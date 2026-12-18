@@ -69,6 +69,12 @@ bool IccValithriaInterruptTrigger::IsActive()
     return GetVdInterrupt(botAI, spell) != nullptr;
 }
 
+bool IccValithriaBurstKickTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return GetVdBurstKick(botAI, spell) != nullptr;
+}
+
 bool IccValithriaFreedomTrigger::IsActive()
 {
     char const* spell = nullptr;

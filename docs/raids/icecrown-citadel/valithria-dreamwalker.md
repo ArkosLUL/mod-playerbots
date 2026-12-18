@@ -1,12 +1,11 @@
 # Valithria Dreamwalker
 
 Boss id 10, trace slug `valithria-dreamwalker`, prefix `vd.` ([README](README.md)). Code: stem `Valithria`
-(`src/Ai/Raid/ICC/Valithria/`); nodes `icc valithria` dodge, kite slow, kite, interrupt, freedom,
-distract, tank defensive, lust, guardian spirit, amplify, beacon, dream aura, dream mastery, pet,
-dream heal, dream, portal, taunt, tank stand, raid stand, nova, trap, snare, void, ranged stand,
-target, innervate, heal; multipliers `icc valithria splash`, `icc valithria dream totems`, `icc
-valithria worm dots`. Core:
-`boss_valithria_dreamwalker.cpp`. Main guide: the video guide and its assignment sheet.
+(`src/Ai/Raid/ICC/Valithria/`); nodes `icc valithria` dodge, burst kick, kite slow, kite, interrupt,
+freedom, distract, tank defensive, lust, guardian spirit, amplify, beacon, dream aura, dream
+mastery, pet, dream heal, dream, portal, taunt, tank stand, raid stand, nova, trap, snare, void,
+ranged stand, target, innervate, heal; multipliers `icc valithria splash`, `icc valithria dream
+totems`, `icc valithria worm dots`. Core: `boss_valithria_dreamwalker.cpp`. Main guide: the video guide and its assignment sheet.
 
 ## Mechanics
 
@@ -20,11 +19,11 @@ Ids are 10N/25N/10H/25H where they differ; code remaps a difficulty row through
 | Lay Waste 69325/71730 | Skeleton, 15-20 s, every 2 s for 12 s 69326 (row 2095) on the raid | Kill skeletons first | First; fire resistance aura |
 | Frostbolt Volley 70759 (row 2112) | Archmage, 2 s cast every 8-15 s, 40 yd, slows 50% for 8 s, magic snare; archmages are silence immune | Interrupt | Third; one elected kicker per cast (`vd.interrupt`); a slowed kiter freed (`vd.freedom`) |
 | Column of Frost 70704/71747 | Archmage, on a random player past 10 yd: a marker 37918 that 2 s later casts 70702 (row 2101) 11-20k and a knock-up within 3 yd | Move out | Forced dodge, cutting a cast, to 5.5 yd while the marker is under 2.5 s old (`vd.dodge column`) |
-| Mana Void 71179/71741 | Archmage, on a mana user past 15 yd: a void 38068 burning mana within 6 yd every 0.5 s (71086, row 2100) for 30 s; the void lingers to 36 s | Move out | Mana users step to 8.5 yd, finishing their cast first (`vd.void`) |
+| Mana Void 71179/71741 | Archmage, on a mana user past 15 yd: a void 38068 burning mana within 6 yd every 0.5 s (71086, row 2100) for 30 s; the void lingers to 36 s | Move out | Mana users step to 8.5 yd while its burn aura 71085 lasts, finishing their cast first (`vd.void`) |
 | Suppression 70588 | Each suppresser channelling on her: -10% healing taken; it channels only standing still in her melee reach | Kill them before they reach her; Avenger's Shield slows them; a mage Frost Novas them in their path | Second, ranged waiting toward their half's doors (`vd.stand`); snared on their walk in (`vd.snare`); a mage per half novas them, an idle half's mage a second pack (`vd.nova`); a hunter Frost Traps their path (`vd.trap`) |
-| Acid Burst 70744 (row 2096) | A zombie at 1 health roots and casts it, 0.75 s: 9-20k within 15 yd plus a 20 s DoT, then turns unselectable 2 s before despawning. A kick ends the cast: zombies are immune to silence, not interrupt | Nobody near a dying zombie | Everyone but its victim dodges forced, cutting a cast, to 17.5 yd from under 15% until it bursts (`vd.dodge burst`); kite legs keep out |
+| Acid Burst 70744 (row 2096) | A zombie at 1 health roots and casts it, 0.75 s: 9-20k within 15 yd plus a 20 s DoT, then turns unselectable 2 s before despawning. A kick ends the cast: zombies are immune to silence, not interrupt | Nobody near a dying zombie | Bot mages and shamans in reach kick it (`vd.burstkick`); everyone but its victim dodges forced, cutting a cast, to 17.5 yd from under 15% until it bursts (`vd.dodge burst`); kite legs keep out |
 | Zombie melee | Huge swings (30-60k on cloth at 25H) landing within 7.66 yd while both run (5 yd floor plus 2.66 leeway); runs 5 yd/s on normal, 8 on heroic (difficulty rows 38723, 38733), against a player's 7; stun immune. Corrosion 70751 is never applied | Hunters take them with Distracting Shot and kite; snare with Chains of Ice; ranged only | A bot hunter Distracting Shots one off anyone else (`vd.distract`); its victim kites the 25 yd ring (`vd.kite`), slowing it itself (`vd.kiteslow`); one snare per zombie (`vd.snare`); melee never target one, ranged fourth; area damage held within 10 yd of one |
-| Gut Spray 70633 (row 2002) | Abomination, 10-13 s, instant 104° cone (10N 15°, `spell_cone`) along its facing, 8 yd past the target's combat reach (9.5 yd centre to centre on a player), and anyone within 2 yd of it at any bearing: nature DoT, +25% physical taken, disease | Its half's tank, faced away from the melee; cleanse | Its half's tank (`vd.tank`) holds it at that half's stand (`vd.stand`), damage dealers on it fifth once held; the rest dodge it (`vd.dodge spray`); class cleanses; tank valve (`vd.defensive`) |
+| Gut Spray 70633 (row 2002) | Abomination, 10-13 s, instant 104° cone (10N 15°, `spell_cone`) along its facing, 8 yd past the target's combat reach (9.5 yd centre to centre on a player), and anyone within 2 yd of it at any bearing: nature DoT, +25% physical taken, disease | Its half's tank, faced away from the melee; cleanse | Its half's tank (`vd.tank`) holds it at that half's stand (`vd.stand`), damage dealers on it fifth once held; the rest dodge its own cone (`vd.dodge spray`); class cleanses; tank valve (`vd.defensive`) |
 | Rot Worms 37907 | An abomination's death spawns them on random players: Flesh Rot 72963 stacks | AoE them | Fifth, with abominations; area damage allowed; tanks taunt them off anyone; warlocks put no DoT on one off a tank |
 | Portals | Every 45-48 s, first at 45-48 s: 3 (10-man) or 8 (25-man) pre-effects 38186 (heroic 38429) 20-30 yd from her, on her north half on 10-man; their visual 71304 (71986) shows 15 s, then a real portal 37945 (38430) opens on the spot for 10 s and the pre-effect lingers 6 s | 1 healer outside on 10-man, 1-2 on 25-man | Bot healer split; portal healers claim one each (`vd.healer`, `vd.portalclaim`) |
 | Dream State 70766 | The portal's spell click: 20 s, phase 16, flight at +100%; phased from her, the adds and everyone outside. Dream Clouds 37985 (heroic Nightmare 38421) hover 17-24 yd up, 25-48 yd round her, wandering 10 yd, back 10 s (25 s) after use; a player within 5 yd bursts one 0.5-1.25 s later. Each Nightmare Cloud casts Nightmares on her every 3 s until burst, 5.5k (25H 8k) | Pop the nearest at once, then fly together; fly low before the end; Crusader Aura, with Aura Mastery, speeds the flight | Flight mover (`vd.dream`, `vd.cloud`); a paladin bot dreamer runs Crusader Aura and Aura Mastery |
@@ -131,11 +130,14 @@ settles at 364.873. Two exceptions:
   starting no cast below the dreamer heals (`approach`), and from 7 s left
   flies into it (`carry`), from 8.5 s once another dreamer is within 8 yd of it (`join`); otherwise
   it holds 15 yd from her on the shared cloud's bearing (else its own), 5 yd up, under and inside
-  the ring the clouds spawn on (`clear`). A flight re-aims once its point moves 2 yd. The clouds are
-  read from the combat trigger, which shares the Dream State phase; she doesn't. Descent in the last
-  3.5 s; once out, a bot still flagged drops through `MoveFall` and `HandleFall`, since no client
-  sends the landing that applies fall damage. `PlayerbotAI::CastSpell` exempts Dream State 70766
-  from its in-flight refusal, as it does Gravity Lapse, so heroic dreamers heal each other.
+  the ring the clouds spawn on (`clear`). With no shared cloud left, an uncapped bot dreamer whose
+  Vigor won't carry waits 9 yd off the nearest cloud another dreamer holds, inside the burst's 10 yd
+  and outside its 5 yd trigger (`wait`), else stays put (`hover`). A flight re-aims once its point
+  moves 2 yd. The clouds are read from the combat trigger, which shares the Dream State phase; she
+  doesn't. Descent in the last 3.5 s; once out, a bot still flagged drops through `MoveFall` and
+  `HandleFall`, since no client sends the landing that applies fall damage. `PlayerbotAI::CastSpell`
+  exempts Dream State 70766 from its in-flight refusal, as it does Gravity Lapse, so heroic dreamers
+  heal each other.
 - **Crusader Aura in the dream**: a paladin bot in Dream State without it casts it, and its other
   auras, the ICC resistance-aura raise included, are held until it leaves. Its +20% (aura 210, not
   stacking, party-wide) is the base `Unit::UpdateSpeed` applies Dream State's +100% to, so its
@@ -221,17 +223,21 @@ settles at 364.873. Two exceptions:
   the walk; Freezing Trap, sharing the 30 s cooldown, is blocked all fight.
 - **Kicker** (`vd.interrupt`): per archmage casting Frostbolt Volley, the nearest bot not casting,
   dreaming or kiting with a kick ready, in reach and sight, one per archmage, elected in the 200 ms scan.
+- **Burst kick** (`vd.burstkick`): per zombie casting Acid Burst, every bot mage and shaman alive,
+  in control, not dreaming or in Evocation, with Counterspell or Wind Shear ready, paid for, in
+  reach and sight, one zombie each, elected in the 200 ms scan, which breaks its cast or channel;
+  the node runs above the kite and its slow.
 - **Freedom** (`vd.freedom`): a kiter the Volley slowed frees itself where it can (Hand of Freedom,
   Cleanse, Dispel Magic), else the nearest paladin bot with Hand of Freedom, else the nearest bot that
   can dispel it, within 30 yd and in sight.
 - **Spray dodge** (`vd.dodge spray`): a bot not tanking, claiming a portal, dreaming or kiting,
-  within 2.75 yd of an abomination with another victim, or inside its cone widened to 120° and 8.75
-  yd past both combat reaches, walks forced, cutting a cast, to the nearest of 4 probed spots clear
-  of every such cone (140°, 10.5 yd past both reaches), 3.25 yd core and the column, burst and void
-  hazards: melee on rings at its melee reach and 1 yd inside round its target, over 100° off its
-  facing unless it is on the bot; ranged on rings 2-12 yd round itself, within spell reach of its
-  target; healers within 34 yd of her, or no farther than now. The generic stand-behind parks melee
-  1.2-1.5 yd from an abomination's centre, inside the core.
+  within 2.75 yd of an abomination with another victim, or inside its spray's own cone widened by
+  16° and 8.75 yd past both combat reaches, walks forced, cutting a cast, to the nearest of 4 probed
+  spots clear of every such cone (widened by 36°, 10.5 yd past both reaches), 3.25 yd core and the
+  column, burst and void hazards: melee on rings at its melee reach and 1 yd inside round its
+  target, over 100° off its facing unless it is on the bot; ranged on rings 2-12 yd round itself,
+  within spell reach of its target; healers within 34 yd of her, or no farther than now. The generic
+  stand-behind parks melee 1.2-1.5 yd from an abomination's centre, inside the core.
 - **Tank valve** (`vd.defensive`): a bot tank its abomination hits spends `NextTankDefensive`
   (physical) under 40%, 50% under Gut Spray; the class nodes keep theirs to 25%; a human tank in that
   state is called (`vd.humancall`).
@@ -276,6 +282,9 @@ it flees 5 yd at most, against the dodges.
   carry. Hence the held carry cloud. The cap was 25 until then (208: raised once zombie and worm
   deaths fell, 12.5 → 3.7 and 4.9 → 1.7 a pull): with the buff, portal healers at 30-39 stacks died
   to Twisted Nightmares 0 times in 2,243 s out of the dream, 0.7 per 1000 s in it; 40+ untested.
+  On `50b75b0cb` (cap 30, the buff on) every 25H pull held the cap, and 30-39 stacks cost 3 deaths
+  in 9,756 s; of 2 lapses one was an uncapped dreamer hovering 7.6 s once every cloud left was
+  held for a carry. Hence the wait.
 - **Dreamers kept alive** (plan decision 157): heroic portal healers survive Twisted Nightmares with
   their stacks by healing each other, and at high stacks by the cap; the dreamer heals outrank her
   and the dream flight, so gathering slows at high stacks. On `f12edcb70` a portal healer died first
@@ -351,6 +360,8 @@ it flees 5 yd at most, against the dodges.
 - **Beacon on her** for raid healers and on heroic (WT and Wowhead heroic tips); Earth Shield stays on
   the tank, no guide asking for it on her and her rarely being hit.
 - **Volley is kicked** (both guides), and a kiter it still slows is freed, rather than the kite reversing.
+- **Acid Burst is kicked** (plan decision 267) by every bot mage and shaman in reach, its cast
+  lasting 0.75 s; on `50b75b0cb` 29 of 360 bursts at 25N and 14 of 358 at 25H met a kick by chance.
 - **No opening positions**: the archmages channel on her and pull on approach, so any stand near her
   starts the fight.
 - **Resist hook**: fire and frost; nature only while a living hunter is off Viper with 30%+ mana,
@@ -402,20 +413,23 @@ of 10 clean in each design, 27 of 30 on `f094c7a60`, 28 of 30 on `f6aff54e5`, 27
 `f12edcb70`, 30 of 30 on `5d8570dba` (clean 10/9/10 in A/B/C), 26 of 30 on `852104884` (clean
 10/8/8), 30 of 30 on `347e9b710` (clean 10/9/10) and on `ab30657c7` (clean 9/10/9), 29 of 30 on
 `eb505e4c1` (clean 9/9/10, a median 6:14 and 1 death, passing the 8-of-10 rule) and 27 of 30 on
-`72e8bfe59` (clean 8/9/7, a median 2.5 deaths). 25H wiped every pull through `eb505e4c1` (a median
-6:31 and 32 deaths, her peak at best 85%); with the zone buff it killed 24 of 30 on `72e8bfe59`
-(clean 6/6/8), a median 6:23 and 3.5 deaths.
+`72e8bfe59` (clean 8/9/7, a median 2.5 deaths) and 30 of 30 on `50b75b0cb` (clean 10/10/10, a
+median 6:17 and 1 death). 25H wiped every pull through `eb505e4c1` (a median 6:31 and 32 deaths,
+her peak at best 85%); with the zone buff it killed 24 of 30 on `72e8bfe59` (clean 6/6/8), a median
+6:23 and 3.5 deaths, and 30 of 30 on `50b75b0cb` (clean 9/7/8, B one short), a median 6:11 and 2
+deaths.
 
-**`--guide` over the 60 pulls on `72e8bfe59`** (fails of 30, 25N/25H): suppressers on her 6/3 (25H
-16 on `eb505e4c1`), stacks kept 0/7, stacks per dream 0/5 (3 counting only dreams left under the
-cap), dreamers alive (heroic only) 6, suppressers novaed 0/1, nitro close 0/1; the rest pass every
-pull, and no hunter laid a Frost Trap.
+**`--guide` over the 60 pulls on `50b75b0cb`** (fails of 30, 25N/25H): dreamers alive (heroic only)
+4, stacks kept 1/2, stacks per dream 0/3, frost trap 1/1 (71% of half-waves slicked), suppressers
+on her 1/0, suppressers novaed 1/0; the rest pass every pull. `acid burst kicked` read 0-27% there,
+before the kick.
 
-**Open** (a pull on `72e8bfe59`, 25N/25H): zombie melee 1.3/3.7, abomination melee 1.4/1.7, worm
-melee 1.7/1.7, Gut Spray 0.2/0.3; suppressers reaching her in pulls with a wipe or 6+ deaths;
-heroic stack lapses (10 in 7 pulls); Frost Nova late on 21 of 289 heroic half-waves on
-`852104884` (the spray-cone walk loop); a paladin dreamer back at low health re-beacons her before
-healing itself.
+**Open** (a pull on `50b75b0cb`, 25N/25H): zombie melee 0.5/1.1, worm melee 0.6/0.8, abomination
+melee 0.1/0.4, Flesh Rot 0.1/0.1; heroic dreamers dying at 25-37 stacks when add melee, a Gut Spray
+or an Acid Burst lands on top of Twisted Nightmares (4 pulls); Frost Nova late on 21 of 289 heroic
+half-waves on `852104884` (the spray-cone walk loop); a paladin dreamer back at low health
+re-beacons her before healing itself; heroic Nightmare Clouds left unburst wear her down (8k every
+3 s each at 25H), unmeasured.
 
 ## What a trace answers
 
@@ -426,7 +440,7 @@ healing itself.
 | `vd.healer` | traced map, healer → duty | `1` raid, `2` portal, `0` released |
 | `vd.portalclaim` | traced map, healer → pre-effect | The claimed portal; `0` once it lapses |
 | `vd.lowheal` | per bot healer | `dream`, `dire` or `out` and the low dreamer it heals first; `fly` with instants only while its stacks need a later cloud, `descent` in the last 3.5 s; `hold` while its heal on one casts in Dream State; `kite` and itself while it heals itself on a kite; `none` |
-| `vd.dream` | per bot | The flight rule: `refresh`, `cloud`, `human`, `hover`, capped `clear`, `approach`, `carry`, `join`, `descend`, `land`, `none`; `gather` (onto the leader) in older traces |
+| `vd.dream` | per bot | The flight rule: `refresh`, `cloud`, `human`, `wait`, `hover`, capped `clear`, `approach`, `carry`, `join`, `descend`, `land`, `none`; `gather` (onto the leader) in older traces |
 | `vd.cloud` | the bot that moves the shared cloud | `cloud` and the unit, `none` |
 | `vd.target` | per tank and damage dealer | `skull`, `owned`, the add kind, `none` |
 | `vd.side` | traced map, tank or damage dealer → half | `1` west (+y of her), `2` east |
@@ -442,6 +456,7 @@ healing itself.
 | `vd.dodge` | per bot | `column`, `burst`, `spray`, `blocked`, `none` |
 | `vd.void` | per mana user | `step`, `blocked`, `none` |
 | `vd.interrupt` | per bot | `volley` while elected to kick, `none` |
+| `vd.burstkick` | per bot mage and shaman | `counterspell`, `wind shear` while elected to kick an Acid Burst, `none` |
 | `vd.freedom` | per bot | `hand`, `dispel` while elected to free a slowed kiter, `none` |
 | `vd.push` | per shaman and priest bot asking | `open`, `closed` |
 | `vd.beacon` | per paladin bot healer | `her`, `none` |
@@ -504,6 +519,10 @@ and `--summary` adds the first four sections:
 - `--nitro`: each bot's Nitro Boosts use with its `vd.kite`, the chasing zombie's yards and speed
   (nearest snapshot within 1 s) and a zombie kill within 20 s; per zombie kill, boots spent in the
   3 min before;
+- `--bursts`: per zombie's Acid Burst cast, the first bot Counterspell or Wind Shear on it within
+  1 s and its delay, the players the burst hit within 3 s, and the ready kickers in reach: bot mages
+  and shamans alive, out of Dream State and within their kick's range plus 2 yd in the nearest
+  snapshot, its cooldown past since their last cast of it; `vd.burstkick` counts;
 - `--novas`: per suppresser half-wave (a half's suppressers first sampled within 4 s) with a living
   bot mage of that half, how many a bot Frost Nova reached, the mage's first `vd.nova` walk, post,
   cast and blocked after first sight, and why none was reached: the mage died, `spent before` (its
@@ -536,6 +555,7 @@ and `--summary` adds the first four sections:
   suppressers snared, novaed or slicked at least once (50%+); suppressers first sampled while a bot
   mage of their half lived, within 11 yd of a bot mage's Frost Nova in the nearest snapshot (50%+,
   n/a without such a suppresser); half-waves with a living bot hunter with a suppresser slicked
-  (`frost trap`, 50%+); bot Nitro Boosts uses with the zombie within 14 yd (75%+); bot
+  (`frost trap`, 50%+); bot Nitro Boosts uses with the zombie within 14 yd (75%+); Acid Bursts
+  kicked, of those met by a kick or a ready kicker in reach as `--bursts` reads them (75%+); bot
   paladins' Holy Lights on the `vd.pet` pet among those on her or it while parked and the pet lived
   (75%+).

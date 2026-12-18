@@ -10,10 +10,11 @@ pick's target switch in `--suppressers`, abomination kills against their tanks i
 add lives and their killers' age, targeting and adds ahead in `--lives`, Gut Spray bystanders in
 `--spray`, damage dealers' live time per pick in `--adds`, Vigor gains per bot dream in `--vigor`,
 each stack lapse against the dream before it in `--lapses`, Nitro Boosts uses and zombie kills
-against spent boots in `--nitro`, each half-wave's Frost Nova post and miss in `--novas`, Frost
-Traps, trap walks, kite slows and each half-wave's slicked suppressers in `--traps`, each guide
-tactic scored in `--guide`), tests `tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics
-and decisions: `docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
+against spent boots in `--nitro`, each Acid Burst's kick, hits and ready kickers in `--bursts`,
+each half-wave's Frost Nova post and miss in `--novas`, Frost Traps, trap walks, kite slows and
+each half-wave's slicked suppressers in `--traps`, each guide tactic scored in `--guide`), tests
+`tools/botobs/tests/test_valithria_dreamwalker.py`. Mechanics and decisions:
+`docs/raids/icecrown-citadel/valithria-dreamwalker.md`. Older rounds:
 `history/valithria-dreamwalker.md`.
 
 ## State
@@ -32,41 +33,42 @@ yd from her in about 10 s, and channel about 9.5 s after first sight; Suppressio
 and they are stun-immune, but roots and snares hold. At 25 the two doors are random of four, so a
 third of waves bring six to one half. Zombies follow threat and one-shot a caster in reach; heroic
 ones run 8 yd/s (normal 5) against a player's 7, so there the kite holds only while a snare or Nitro
-Boosts does. Distracting Shot's taunt holds a zombie 6 s against an 8 s cooldown. Each dead
-abomination leaves 8 worms at 25, each biting a random player. On heroic, every Vigor stack is a
-Twisted Nightmares stack (71941 and 71940 move together), 200 nature a stack a second, so kept
-stacks keep growing its damage. In a dream only fellow dreamers can heal them. Once a tank dies, the
-loose abominations, worms and zombies cascade through the raid. From `72e8bfe59` 25H pulls run with
-the 30% zone buff (decision 205): there portal healers at 30-39 stacks died to Twisted Nightmares 0
-times in 2,243 s out of the dream (0.7 per 1000 s in it).
+Boosts does. At 1 health a zombie roots and casts Acid Burst for 0.75 s, which a kick ends.
+Distracting Shot's taunt holds a zombie 6 s against an 8 s cooldown. Each dead abomination leaves 8
+worms at 25, each biting a random player. On heroic, every Vigor stack is a Twisted Nightmares stack
+(71941 and 71940 move together), 200 nature a stack a second, so kept stacks keep growing its
+damage. In a dream only fellow dreamers can heal them. Heroic Nightmare Clouds hit her 8k every 3 s
+each until burst (unmeasured). Once a tank dies, the loose abominations, worms and zombies cascade
+through the raid. From `72e8bfe59` 25H pulls run with the 30% zone buff (decision 205): portal
+healers at 30-39 stacks died to Twisted Nightmares 3 times in 9,756 s on `50b75b0cb` (0.35 per
+1000 s out of the dream, 0.25 in), none reaching 40.
 
-**Compositions on `72e8bfe59`** (10 pulls each; round 18's strategy, 25H with the zone buff):
+**Compositions on `50b75b0cb`** (10 pulls each; round 19's strategy, 25H with the zone buff):
 
 | | 25N | 25H |
 |---|---|---|
-| A | 8 clean, 9 kills | 6 clean, 8 kills |
-| B | 9 clean, 10 kills | 6 clean, 7 kills |
-| C | 7 clean, 8 kills | 8 clean, 9 kills |
+| A | 10 clean, 10 kills | 9 clean, 10 kills |
+| B | 10 clean, 10 kills | 7 clean, 10 kills |
+| C | 10 clean, 10 kills | 8 clean, 10 kills |
 
-25N: 27 kills, a median 6:21 and 2.5 deaths; clean A 10→9→9→8, B 9→10→9→9, C 10→9→10→7 over the
-last four windows (8-of-10 met on `eb505e4c1`, missed by C now). 25H: its first kills, 24, a median
-6:23 and 3.5 deaths (32 on `eb505e4c1` without the buff). Not polished: `--guide` checks fail at
-both sizes.
+25N: 30 kills, a median 6:17 and 1 death; clean A 9→9→8→10, B 10→9→9→10, C 9→10→7→10 over the
+last four windows (8-of-10 met). 25H: 30 kills (24 on `72e8bfe59`), a median 6:11 and 2 deaths
+(3.5); clean A 6→9, B 6→7, C 8→8, B one short. Not polished: `--guide` checks fail at both sizes.
 
-**Mechanics missed, by pulls of 30 on `72e8bfe59` (25N/25H), `--guide`:**
+**Mechanics missed, by pulls of 30 on `50b75b0cb` (25N/25H), `--guide`:**
 
-1. Suppressers on her 6/3 (25N A 2, B 1, C 3; 25H A 1, B 2), every one a wipe or 6+ deaths; 25H 16
-   on `eb505e4c1`.
-2. Stacks kept 0/7 (A 2, B 4, C 1), 10 lapses: five from clouds run out, round 19's carry cloud.
-3. Dreamers alive (heroic only) 6 (B 4, A 1, C 1), one Twisted Nightmares death each.
-4. Stacks per dream 0/5 (3 under round 19's reader rule), suppressers novaed 0/1 (icch15), nitro
-   close 0/1 (icch20). Everything else passes 30/30. No hunter laid a Frost Trap: round 19's
-   `frost trap` check would fail all 60.
+1. Acid burst kicked 30/30 (round 20's line; 0-27%): 29 of 360 bursts at 25N and 14 of 358 at 25H
+   met a kick by chance; the build for decision 267.
+2. Dreamers alive (heroic only) 4 (icch12, icch21, icch28, icch3): dreamers at 25-37 stacks dying
+   to worms and an abomination, Gut Spray, zombie melee or Acid Burst on top of Twisted Nightmares.
+3. Stacks kept 1/2 (iccn16, icch18, icch22); stacks per dream 0/3 (icch1, icch6, icch23, a median
+   5 each).
+4. Frost trap 1/1 (iccn1 40%, icch2 43%), suppressers on her 1/0 (iccn29, mean 0.55), suppressers
+   novaed 1/0 (iccn12, 44%). Everything else passes 60/60.
 
-**Deaths across the 60 (25N/25H):** zombie melee 39/112 (25H 3.7 a pull, 12.5 on `eb505e4c1`),
-abomination melee 42/52 (1.7, 8.6), worm melee 50/51 (1.7, 4.9), Gut Spray 7/10, Flesh Rot 7/5,
-Frostbolt Volley 6/5, Acid Burst 6/3, Twisted Nightmares 0/6, Lay Waste 0/5. Of 113 players worms
-killed, 35 were warlocks and 9 healers.
+**Deaths across the 60 (25N/25H):** worm melee 18/25 (25H 0.8 a pull, 1.7 on `72e8bfe59`), zombie
+melee 16/32 (1.1, 3.7), abomination melee 3/11 (0.4, 1.7), Flesh Rot 3/4, Twisted Nightmares 0/4,
+Acid Burst 1/2, archmage melee 1/0, Column of Frost 0/1, Gut Spray 0/1. No wipe.
 
 **Fixes in place:**
 
@@ -110,7 +112,11 @@ killed, 35 were warlocks and 9 healers.
   buff confounding); join and approach held, the lapses left coming from clouds run out.
 - Round 19, stack cap 30 (decision 208) with a held carry cloud, heroic ranged on zombies first
   (207), hunters' Frost Trap duty (221), second-pack nova (222), kite slows, worms taunted off
-  anyone, no warlock DoTs on loose worms, portal healers heal her only: untested.
+  anyone, no warlock DoTs on loose worms, portal healers heal her only: worked on `50b75b0cb`
+  (round 20's verdict).
+- Round 20, bot mages and shamans kick Acid Burst (decision 267), voids live only while burning and
+  the spray dodge on the spray's own cone (both 265), an uncapped dreamer's `wait` off a held cloud:
+  untested.
 
 **Ideas tried and rejected:**
 
@@ -150,85 +156,85 @@ heroic portal healers survive Twisted Nightmares with their stacks, dreamers hea
 before her and stacks never dropping (157); the stuck rule waived for `suppressers on her` while
 each round's fix holds for its own cause (193); heroic capped dreamers keep clear of group bursts
 and take clouds only to carry their stacks (194), two clouds a dream at the cap (202), the cap 30
-(208, built round 19), the capped join from 11.5 s in (223); each half's ranged but hunters wait
-30-35 yd out toward their doors between waves (201 option b); hunters off the door stands but
-laying Frost Trap on the walk-in, placement and timing measured on both jobs (221); 25H pulls with
-the 30% zone buff (205); the chased bot slows its own zombie, tanks taunt worms off anyone,
-warlocks keep DoTs off loose worms, portal healers heal her, not the raid (agreed round 18). Done
-call: not done; 25N met the 8-of-10 rule on `eb505e4c1` (9/9/10), missed it on `72e8bfe59` (C 7);
-25H 6/6/8.
+(208), the capped join from 11.5 s in (223); each half's ranged but hunters wait 30-35 yd out
+toward their doors between waves (201 option b); hunters off the door stands but laying Frost Trap
+on the walk-in, placement and timing measured on both jobs (221); 25H pulls with the 30% zone buff
+(205); the chased bot slows its own zombie, tanks taunt worms off anyone, warlocks keep DoTs off
+loose worms, portal healers heal her, not the raid (agreed round 18); decisions 144, 158, 194, 201,
+202, 223 and 208 within 30-35 stacks lane may tune (264); voids past their burn and the 10N spray
+dodge fixed as botched mechanics (265); bot mages and shamans in reach kick each Acid Burst (267,
+built round 20). Done call: not done; 25N met the 8-of-10 rule on `50b75b0cb` (10/10/10); 25H
+9/7/8, B one short; `--guide` fails at both.
 
-**Open questions:** none.
+**Open questions:** none; facts gap 4 (unburst Nightmare Clouds wear her down) stays unasked while
+25H kills 30 of 30.
 
-**Watch:** 25N deaths before the first tank death (about 95 on `72e8bfe59` against about 50,
-worms leading, bots on door stands only 16 of them); `hunters on zombies` with hunters walking out
-to trap; paladin dreamers back at low health re-beaconing her before healing themselves; Frost Nova
-`late` on heroic half-waves (the spray-cone walk loop).
+**Watch:** paladin dreamers back at low health re-beaconing her before healing themselves; Frost
+Nova `late` on heroic half-waves (the spray-cone walk loop); the trap duty dropping once a pack's
+lead is within 28 yd (iccn1, icch2); heroic group pace at 4-6 clouds a dream with nobody capped
+(`stacks per dream`); a portal healer kiting at a wave swapping portals and entering late (iccn16,
+6.3 s after its portal opened).
 
-## Round 19 (traces on `72e8bfe59`)
+## Round 20 (traces on `50b75b0cb`)
 
-**Read:** window reports `w154-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60
-traces through `--guide`, `--suppressers`, `--stacks`, `--lapses` and `--vigor`, window 153's
-(`eb505e4c1`) to compare; by scripts over all 60, deaths by place and role, Frost Trap casts and
-slicks, hunters' yards from her, clouds and refreshes per dream around each lapse, and worm kills
-by class.
+**Read:** window reports `w156-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60
+traces through `--guide`, `--stacks`, `--vigor`, `--traps` and `--lapses`; by scripts over all 60,
+Acid Burst casts with their kicks and ready kickers, hovers per heroic dream, and the four heroic
+dreamers' deaths.
 
-**Deaths by mechanic** (25N/25H): as in State. 25N wipes iccn19 (A), iccn12 and iccn30 (C), 32-33
-deaths each; 25H wipes icch1 and icch16 (A), icch2, icch5 and icch8 (B), icch24 (C), 30-32 each.
+**Deaths by mechanic** (25N/25H): as in State; no wipe.
 
-**Verdict on round 18** (`eb505e4c1` → `72e8bfe59`):
+**Verdict on round 19** (`72e8bfe59` → `50b75b0cb`), each fix by its mechanic:
 
-- Door stand (decision 201 b): held for its cause. Ranged at a half-wave's first sample a median
-  25 yd from her (17/20), first cast 3.2-3.3 s after first sight (4.2/4.4) with the suppresser 59-60
-  yd out (53/52). `suppressers on her` 25H 16 → 3 (the zone buff confounds), 25N 4 → 6, all six in
-  wipes or 6+ deaths. 25N deaths before the first tank death about 50 → 95, worms leading and melee
-  worm deaths up; bots on a door stand died 16 of those, so the stand is not the cause on one build.
-- Capped join and `approach`: no capped lapse beside a burst it waited for. Lapses 10 in 7 pulls
-  (11 in 11): five from clouds run out (icch14 Ichoba and Ichoaf, icch2 Ichcba and Ichcac, icch8
-  Ichiba at about 6:25), the rest in the dream after a late next entry or with no next entry.
+- Frost Trap duty (221): worked; `frost trap` passes 58 of 60, 409 of 573 half-waves slicked (71%),
+  none before; `hunters on zombies` still 60/60.
+- Kite slows and heroic ranged on zombies first (207): zombie melee deaths 1.3/3.7 → 0.5/1.1 a pull.
+- Worms off anyone, no warlock DoTs on loose worms: worm deaths 1.7/1.7 → 0.6/0.8 a pull.
+- Held carry cloud and cap 30 (208): no capped lapse from clouds run out; 25H `stacks kept` fails
+  7 → 2, `stack cap` passes 30/30; at 30-39 stacks 3 Twisted Nightmares deaths in 9,756 s.
+- Second-pack nova (222): `suppressers novaed` fails 0/1 → 1/0 (iccn12, 44%); `suppressers on her`
+  6/3 → 1/0.
+- Portal healers heal her only: 25N clean 8/9/7 → 10/10/10.
 
-**Stack lapses, clouds run out** (5). A solo uncapped dreamer's refreshes took 5-7 clouds while 2-3
-capped dreamers spent theirs on refreshes; by the carry window no unburst cloud was left. Fix:
-`ReserveCarries` (`ValithriaDream.cpp`) holds, per capped dreamer whose Vigor won't carry, by guid
-its nearest unburst cloud no other holds, the shared one last, until burst; `CappedFlight`
-approaches and carries into it; the shared cloud never takes a held one and `NearestUnburst` takes
-one last.
+**Acid Burst kicks** (decision 267). No bot kicked one on purpose: 29 of 360 bursts at 25N and 14
+of 358 at 25H met a kick by chance; in a sampled pull each burst had 2-5 ready bot mages or shamans
+in reach. Acid Burst killed 1/2, among them a 32-stack heroic dreamer (icch12, 18.7k). Fix:
+`AssignBurstKicks` (`ValithriaControl.cpp`), in the 200 ms scan, elects per bursting zombie every
+bot mage and shaman alive, in control, out of the dream and not in Evocation, with Counterspell or
+Wind Shear ready, paid for, in reach and sight, one zombie each, and breaks its cast or channel
+(`RequestSpellInterrupt`); `GetVdBurstKick` and node `icc valithria burst kick`
+(`ACTION_EMERGENCY + 5.3`, above kite slow and kite, under freedom and dodge) cast it. Everyone in
+reach kicks, since the cast lasts 0.75 s.
 
-**Stack cap 30** (decision 208, due: 25H zombie and worm deaths 12.5 → 3.7 and 4.9 → 1.7 a pull).
-Out of the dream at 30-39 stacks no Twisted Nightmares death in 2,243 s, 0.7 per 1000 s in it, 0.4
-out at 20-29; 40+ untested under the buff, so 30, not 35 (`VD_STACK_CAP`).
+**Voids past their burn** (265, facts gap 2). The scan kept a void live for the creature's 36 s
+against its 30 s burn aura 71085. Fix: `ValithriaTick.cpp` adds a void only while it carries 71085
+(`SPELL_VD_MANA_VOID_BURN`), so the step, the hazard spots and the portal wait end with the burn.
 
-**Hunters and Frost Trap** (decision 221). No bot Frost Trap and no slick in 60 pulls; hunters stood
-a median 24 yd from her (p25 17, p90 31). Fix: `AssignTraps` and `GetVdTrap`
-(`ValithriaControl.cpp`), node `icc valithria trap` at `ACTION_RAID + 6.2` under the nova: per
-pack whose lead is over 38 yd out, the half's nearest free hunter walks to 28 yd on the lead's
-bearing and lays the trap; Distracting Shot (`+14`) outranks it, and from 28 yd covers the ring
-within ±82° of the hunter's bearing. Freezing Trap is blocked. Measured on both by `--traps` and
-`frost trap` against `hunters on zombies`. Review: the duty follows the pack (half and door), not
-the lead, whose latched side died with it.
+**10N Gut Spray** (265, facts gap 3). The dodge used 104° at every size; 10N's cone is 15°
+(`spell_cone` 70633). Fix: `SprayArc` (`ValithriaHazards.cpp`) reads the difficulty id's cone, else
+104°, widened by 16° to trigger and 36° to clear: 120° and 140° on 104° as before, 31° and 51° at
+10N. Untested until the 10N check.
 
-**Second pack** (decision 222): `PackLeads` splits a half's walking suppressers by door; the other
-half's mage takes the second pack once its own half is empty.
+**Stacks kept, clouds run out** (icch22 Ichxba, uncapped at 29 stacks). Once every unburst cloud
+was held for capped dreamers' carries the shared cloud went empty; it hovered 7.6 s, its last cloud
+came 9.2 s into the dream, and its stacks lapsed. 12 heroic dreams held a hover of 3 s or more. Fix:
+flight `wait` (`GetVdFlight`, `ValithriaDream.cpp`): with no shared cloud, an uncapped bot whose
+Vigor won't carry waits 9 yd off the nearest held cloud, outside its 5 yd trigger and inside the
+10 yd Vigor burst, so the holder's carry refreshes it too.
 
-**Agreed polish:** `GetVdKiteSlow` (node `icc valithria kite slow`, `ACTION_EMERGENCY + 5.2`): a
-kiter Disengages, snares or lays Frost Trap on its own zombie; `GetVdTankTaunt` takes worms off any
-non-tank, healers first; `IccValithriaWormDotMultiplier` zeroes a warlock's DoT on a worm off a tank
-(35 of 113 worm kills were warlocks); `GetVdHealTarget` keeps portal healers on her. Heroic ranged
-rank zombies before archmages (`TierOf`, decision 207).
+**Not picked:** dreamers alive (4 composite deaths, the kick answering one); stacks per dream (3,
+heroic group pace; `wait` may add a cloud); lapses after a late next entry (icch18, iccn16); frost
+trap (2), suppressers on her (iccn29) and novaed (iccn12), one or two pulls each.
 
-**Not picked:** dreamers alive (6 deaths, one a pull); suppressers novaed (icch15) and nitro close
-(icch20), one pull each; lapses after a late next entry (4).
+**Reader:** `--bursts` and the `acid burst kicked` guide line (75%+ of bursts met by a kick or a
+ready kicker in reach); `wait` among the flights; `vd.burstkick` in the banner. Tests for each.
 
-**Reader:** `STACK_CAP` 30; `stacks per dream` counts only heroic dreams left under the cap (5 → 3
-fails on `72e8bfe59`); `kill order` ranks heroic ranged's zombies first; `--traps` and the `frost
-trap` guide line; slicked suppressers count as slowed. Tests for each.
+**Next window should show:** `vd.burstkick` notes and `acid burst kicked` passing in most pulls,
+Acid Burst deaths (1/2) and hits down; no `vd.void` step 30 s or more after its void's first sample;
+`wait` flights in 25H dreams, fewer than 12 hovers of 3 s or more and no uncapped lapse from clouds
+run out; `stacks per dream` failing under 3; 25N clean 8+ in each design, 25H B back to 8+.
 
-**Next window should show:** `vd.trap` `walk` and `cast` on hunters, `frost trap` passing (a slicked
-suppresser in half the half-waves) with `hunters on zombies` still 85%+; `vd.kiteslow` on kiters and
-25H zombie deaths under 3.7 a pull; no capped lapse from clouds run out, `stacks kept` failing under
-7 of 30, `stack cap` passing at 30+ and `--stacks` deaths at 30-39 still near 0; worm deaths under
-1.7 a pull, warlocks fewer than 35 of them; `vd.nova` on the idle half's mage in six-suppresser
-half-waves; 25N `suppressers on her` failing 4 or fewer and clean 8+ in each design.
+**Retunes:** none.
 
 **Questions:** none.
 

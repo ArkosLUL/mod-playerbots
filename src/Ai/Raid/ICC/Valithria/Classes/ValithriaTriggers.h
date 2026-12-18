@@ -118,6 +118,15 @@ public:
     bool IsActive() override;
 };
 
+class IccValithriaBurstKickTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc valithria burst kick";
+
+    IccValithriaBurstKickTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccValithriaFreedomTrigger : public Trigger
 {
 public:

@@ -35,6 +35,7 @@ void DefineValithria(EncounterBuilder& e)
 {
     e.Node<IccValithriaDodgeTrigger, IccValithriaDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccValithriaFreedomTrigger, IccValithriaFreedomAction>(ACTION_EMERGENCY + 5.5f);
+    e.Node<IccValithriaBurstKickTrigger, IccValithriaBurstKickAction>(ACTION_EMERGENCY + 5.3f);
     e.Node<IccValithriaKiteSlowTrigger, IccValithriaKiteSlowAction>(ACTION_EMERGENCY + 5.2f);
     e.Node<IccValithriaKiteTrigger, IccValithriaKiteAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccValithriaInterruptTrigger, IccValithriaInterruptAction>(ACTION_RAID + 15);

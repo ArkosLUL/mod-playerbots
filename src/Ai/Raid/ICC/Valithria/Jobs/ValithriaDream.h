@@ -25,7 +25,8 @@ enum class VdFlight : uint8
     Clear,
     Approach,
     Carry,
-    Join
+    Join,
+    Wait
 };
 
 void UpdateDream(VdState& st, Player* bot, std::vector<Player*> const& members, uint32 now);

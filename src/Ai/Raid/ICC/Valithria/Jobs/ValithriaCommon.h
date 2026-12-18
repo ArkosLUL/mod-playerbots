@@ -44,6 +44,7 @@ constexpr uint32 SPELL_VD_FROSTBOLT_VOLLEY = 70759;
 constexpr uint32 SPELL_VD_GUT_SPRAY = 70633;
 constexpr uint32 SPELL_VD_CRUSADER_AURA = 32223;
 constexpr uint32 SPELL_VD_TWISTED_NIGHTMARES = 71940;
+constexpr uint32 SPELL_VD_MANA_VOID_BURN = 71085;
 
 constexpr int32 VD_DESCENT_MS = 3500;
 constexpr int32 VD_VIGOR_CARRY_MS = 33000;

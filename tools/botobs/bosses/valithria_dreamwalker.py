@@ -21,6 +21,7 @@
     valithria_dreamwalker.py <file> --zombies  kites, snares, kicks, freedom, dodges and void steps per bot
     valithria_dreamwalker.py <file> --push     the push window, lust, Guardian Spirit and Beacon of Light
     valithria_dreamwalker.py <file> --nitro    each Nitro Boosts use: the kite and chasing zombie then, zombie kills
+    valithria_dreamwalker.py <file> --bursts   each Acid Burst cast: its kick, the players it hit, the kickers in reach
     valithria_dreamwalker.py <file> --novas    each suppresser half-wave: its Frost Nova post and why none reached them
     valithria_dreamwalker.py <file> --traps    bot Frost Traps, trap walks, kite slows; each half-wave and its slicked suppressers
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
@@ -42,7 +43,8 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 - **Dream State is the `aura` stream**, spell 70766 for 20 s, so no probe repeats it. A bot inside is
   phased away from the adds, and from everyone outside. `vd.dream` is the flight rule per bot:
   `refresh` (its nearest cloud), `gather` (onto the group's leader, older builds only), `cloud` (the
-  shared one), `human` (onto a player in Dream State), `hover`, `descend` (the last 3.5 s), `land`
+  shared one), `human` (onto a player in Dream State), `wait` (9 yd off a cloud another dreamer holds for
+  its carry, while its own stacks won't carry and no shared cloud is left), `hover`, `descend` (the last 3.5 s), `land`
   (still in the air after it), `none`; a heroic bot at the stack cap (`STACK_CAP`, 30; 25 up to build
   72e8bfe59) or more flies `clear` (low under the
   shared cloud's bearing), `approach` (12 yd off the cloud it will take, from 10 s left) and `carry`
@@ -66,6 +68,11 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   on the pet are `cast` rows aimed at it.
 - **Nitro Boosts 55004 is a `cast` row**; `--nitro` reads the chasing zombie's yards and speed off the
   nearest snapshot within 1 s.
+- **Acid Burst is the zombie's 750 ms `cast` row** (70744, 71733, 72017, 72018) at 1 health. `vd.burstkick`
+  is a bot mage's or shaman's kick on it, `counterspell` or `wind shear`, else `none`; the kick is a bot
+  `cast` row aimed at the zombie within 1 s of the cast's start. No cooldown reaches a trace, so `--bursts`
+  takes a kick as ready 24 s (Counterspell) or 6 s (Wind Shear) after its caster's last, and counts a
+  kicker in reach within the kick's range plus 2 yd in the nearest snapshot.
 - **Twisted Nightmares 71940 is heroic's DoT**, 200 nature a stack a second, its stacks those of 71941, so
   `--nightmares` takes a death as its when the last damaging hit before it was 71940, and names a cause:
   `hit` (other damage 40% or more of its last 5 s), `dream`, `exit` (within 5 s of leaving it), `kite` (3 s
@@ -165,8 +172,8 @@ TITLE = "Valithria Dreamwalker"
 DREAM_STATE = 70766
 NO_CLAIM = "0"
 HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
-FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "clear", "approach", "carry", "join", "descend", "land",
-           "none")
+FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "wait", "clear", "approach", "carry", "join", "descend",
+           "land", "none")
 TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "zombie", "abomination", "worm", "none")
 KILL_RANK = {"skeleton": 0, "suppresser": 1, "archmage": 2, "zombie": 3, "abomination": 4, "worm": 4}
 HEROIC_RANGED_RANK = {**KILL_RANK, "zombie": 2, "archmage": 3}
@@ -252,6 +259,15 @@ STACK_STEP_MS = 250
 STACK_CAP = 30
 CAPPED_CLOUDS = 2
 PORTAL_DUTY = "2"
+CLASS_SHAMAN = 7
+ACID_BURST = {70744, 71733, 72017, 72018}
+ACID_CAST_MS = 750
+KICK_LATE_MS = 250
+BURST_HIT_MS = 3000
+BURST_KICKS = {2139: (CLASS_MAGE, 30.0, 24000), 57994: (CLASS_SHAMAN, 25.0, 6000)}
+BURST_SPELL_NAMES = {2139: "counterspell", 57994: "wind shear"}
+KICK_REACH_SLACK = 2.0
+BURST_KEY = "vd.burstkick"
 
 
 def mine(trace: Trace) -> bool:
@@ -1435,6 +1451,90 @@ def show_nitro(trace: Trace) -> None:
               f"{sum(kill['bot'] in wearers for kill in kills)}")
 
 
+def acid_bursts(trace: Trace) -> list[dict]:
+    """Per Blistering Zombie Acid Burst cast inside the pull: `t`, `zombie`; the first bot Counterspell or Wind
+    Shear aimed at it from the cast's start to `ACID_CAST_MS` + `KICK_LATE_MS` after (`kicker`, `spell`, `ms`,
+    None when none); the players its Acid Burst damaged within `BURST_HIT_MS` (`hit`); and `reach`, the bot
+    mages and shamans alive and out of Dream State in the nearest snapshot within `SAMPLE_GAP_MS`, within
+    their kick's range plus `KICK_REACH_SLACK` of the zombie, their kick taken as ready once its cooldown has
+    passed since their last cast of it."""
+    end = icc.pull_end(trace)
+    classes = roster_classes(trace)
+    kicks = bot_casts(trace, BURST_KICKS)
+    windows = dream_windows(trace)
+    snaps = live_snaps(trace)
+    times = [when for when, _ in snaps]
+    damage: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in ACID_BURST:
+            damage[rec.get("s")].append((rec["t"], rec.get("d")))
+
+    def ready(guid: int, spell: int, cooldown: int, when: int) -> bool:
+        last = max((rec["t"] for rec in kicks if rec["s"] == guid and rec["sp"] == spell and rec["t"] < when),
+                   default=None)
+        return last is None or when - last >= cooldown
+
+    rows = []
+    for rec in trace.of("cast"):
+        zombie, start = rec.get("s"), rec["t"]
+        if rec.get("sp") not in ACID_BURST or trace.entries.get(zombie) != ZOMBIE or not 0 <= start <= end:
+            continue
+        kick = next((cast for cast in kicks if cast.get("tgt") == zombie
+                     and start <= cast["t"] <= start + ACID_CAST_MS + KICK_LATE_MS), None)
+        index = bisect.bisect_left(times, start)
+        near = [i for i in (index - 1, index) if 0 <= i < len(snaps) and abs(times[i] - start) <= SAMPLE_GAP_MS]
+        units = snaps[min(near, key=lambda i: abs(times[i] - start))][1] if near else {}
+        spot = units.get(zombie)
+        reach = []
+        for spell, (klass, yards, cooldown) in BURST_KICKS.items():
+            for guid in sorted(guid for guid, member in classes.items() if member == klass and guid not in trace.humans):
+                row = units.get(guid)
+                if (spot and row and alive(row) and not dreaming(windows, guid, start)
+                        and math.hypot(row[1] - spot[1], row[2] - spot[2]) <= yards + KICK_REACH_SLACK
+                        and ready(guid, spell, cooldown, start)):
+                    reach.append(guid)
+        rows.append({"t": start, "zombie": zombie, "kicker": kick["s"] if kick else None,
+                     "spell": kick["sp"] if kick else None, "ms": kick["t"] - start if kick else None,
+                     "hit": sorted({victim for when, victim in damage.get(zombie, [])
+                                    if start <= when <= start + BURST_HIT_MS}),
+                     "reach": reach})
+    return rows
+
+
+def burst_kicks(trace: Trace) -> dict:
+    """Acid Burst casts (`casts`), those with a kick or a ready bot kicker in reach (`reachable`) and the share
+    of those kicked (`kicked`, None without one)."""
+    rows = acid_bursts(trace)
+    reachable = [row for row in rows if row["kicker"] is not None or row["reach"]]
+    return {"casts": len(rows), "reachable": len(reachable),
+            "kicked": share(sum(row["kicker"] is not None for row in reachable), len(reachable))}
+
+
+def show_bursts(trace: Trace) -> None:
+    if refuse(trace, "BURSTS"):
+        return
+    rows = acid_bursts(trace)
+    if not rows:
+        print("  no Acid Burst cast in this pull")
+        return
+    kicks = burst_kicks(trace)
+    total = sum(value_counts(trace, BURST_KEY).values(), collections.Counter())
+    total.pop("none", None)
+    print(f"  {kicks['casts']} Acid Burst cast(s), {sum(row['kicker'] is not None for row in rows)} kicked; "
+          f"{kicks['reachable']} with a kick or a ready bot mage or shaman in reach, {pct(kicks['kicked'])} of "
+          f"them kicked; {sum(1 for row in rows if row['hit'])} hit someone")
+    print(f"  {BURST_KEY}: {counted(total)}")
+    print("  per cast: the kick and its delay after the cast's start, the players its burst hit, the ready bot "
+          "kickers in reach\n")
+    print(f"    {'when':>9}  {'kicked by':<14}  {'spell':<12}  {'ms':>4}  {'hit':>3}  reach")
+    for row in rows:
+        kicker = trace.name(row["kicker"]) if row["kicker"] is not None else "-"
+        spell = BURST_SPELL_NAMES.get(row["spell"], "-")
+        ms = str(row["ms"]) if row["ms"] is not None else "-"
+        reach = ", ".join(trace.name(guid) for guid in row["reach"]) or "-"
+        print(f"    {clock(row['t']):>9}  {kicker:<14}  {spell:<12}  {ms:>4}  {len(row['hit']):>3}  {reach}")
+
+
 def show_defensives(trace: Trace) -> None:
     if refuse(trace, "DEFENSIVES"):
         return
@@ -2164,6 +2264,12 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
     lines.append(("nitro close", verdict(boots["close"], lambda v: v >= 0.75),
                   f"{pct(boots['close'])} of {boots['uses']} bot use(s) with the zombie within {NITRO_CLOSE_YD:g} yd",
                   ">= 75%"))
+    bursts = burst_kicks(trace)
+    lines.append(("acid burst kicked", verdict(bursts["kicked"], lambda v: v >= 0.75),
+                  f"{pct(bursts['kicked'])} of {bursts['reachable']} with a ready bot mage or shaman in reach, "
+                  f"{bursts['casts']} Acid Burst(s) in all" if bursts["kicked"] is not None
+                  else f"none of {bursts['casts']} Acid Burst(s) with a ready bot mage or shaman in reach"
+                  if bursts["casts"] else "no Acid Burst cast", ">= 75%"))
     pet = pet_heals(trace)
     lines.append(("pet beacon", verdict(pet["pet"], lambda v: v >= 0.75),
                   f"{pct(pet['pet'])} of {pet['lights']} paladin Holy Light(s) on the parked pet"
@@ -2206,6 +2312,8 @@ SECTIONS = (
     ("push", "the push window, lust, Guardian Spirit and Beacon of Light", show_push),
     ("nitro", "each Nitro Boosts use: the kite and chasing zombie then, zombie deaths with boots spent",
      show_nitro),
+    ("bursts", "each Acid Burst cast: its kick, the players it hit and the ready bot mages and shamans in reach",
+     show_bursts),
     ("novas", "each suppresser half-wave with a living bot mage of its half: its Frost Nova post and why none "
      "reached them", show_novas),
     ("traps", "bot Frost Traps, trap walks and kite slows; each suppresser half-wave with a living bot hunter "

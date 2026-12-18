@@ -38,6 +38,7 @@ constexpr int32 CARRY_MS = 7000;
 constexpr int32 JOIN_MS = 8500;
 constexpr int32 APPROACH_MS = 10000;
 constexpr float CARRY_STANDOFF = 12.0f;
+constexpr float WAIT_STANDOFF = 9.0f;
 constexpr float JOIN_RANGE = 8.0f;
 constexpr float CLEAR_RADIUS = 15.0f;
 constexpr float CLEAR_HEIGHT = 5.0f;
@@ -118,6 +119,26 @@ Creature* NearestUnburst(VdState const& st, std::vector<Creature*> const& clouds
     }
 
     return nearest ? nearest : shared ? shared : reserved;
+}
+
+Creature* HeldCloud(VdState const& st, std::vector<Creature*> const& clouds, Player* bot)
+{
+    Creature* nearest = nullptr;
+    for (Creature* cloud : clouds)
+        if (!st.popped.count(cloud->GetGUID()) && CarriesFor(st, cloud->GetGUID(), bot->GetGUID()) &&
+            (!nearest || bot->GetExactDist(cloud) < bot->GetExactDist(nearest)))
+            nearest = cloud;
+
+    return nearest;
+}
+
+Position Standoff(Player* bot, Creature* cloud, float yards)
+{
+    float const gap = bot->GetExactDist(cloud);
+    float const scale = gap > 0.0f ? yards / gap : 0.0f;
+    return Position(cloud->GetPositionX() + (bot->GetPositionX() - cloud->GetPositionX()) * scale,
+                    cloud->GetPositionY() + (bot->GetPositionY() - cloud->GetPositionY()) * scale,
+                    cloud->GetPositionZ() + (bot->GetPositionZ() - cloud->GetPositionZ()) * scale);
 }
 
 Creature* OwnCarryCloud(VdState const& st, std::vector<Creature*> const& clouds, Player* bot)
@@ -201,11 +222,7 @@ VdFlight CappedFlight(Player* bot, Creature* valithria, VdState const* st, std::
             return refresh ? VdFlight::Refresh : join ? VdFlight::Join : VdFlight::Carry;
         }
 
-        float const gap = bot->GetExactDist(cloud);
-        float const scale = gap > 0.0f ? CARRY_STANDOFF / gap : 0.0f;
-        dest.Relocate(cloud->GetPositionX() + (bot->GetPositionX() - cloud->GetPositionX()) * scale,
-                      cloud->GetPositionY() + (bot->GetPositionY() - cloud->GetPositionY()) * scale,
-                      cloud->GetPositionZ() + (bot->GetPositionZ() - cloud->GetPositionZ()) * scale);
+        dest = Standoff(bot, cloud, CARRY_STANDOFF);
         NoteDerived(bot, "vd.dream", "approach");
         return VdFlight::Approach;
     }
@@ -362,6 +379,13 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
         dest = shared->GetPosition();
         NoteDerived(bot, "vd.dream", "cloud");
         return VdFlight::Cloud;
+    }
+
+    if (Creature* held = st && !VigorCarries(bot, dream) ? HeldCloud(*st, clouds, bot) : nullptr)
+    {
+        dest = Standoff(bot, held, WAIT_STANDOFF);
+        NoteDerived(bot, "vd.dream", "wait");
+        return VdFlight::Wait;
     }
 
     dest = bot->GetPosition();
