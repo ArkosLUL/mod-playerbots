@@ -51,11 +51,18 @@ the core removes them only on a win). Gunship drop (-437.078, 2390.1,
 3 yd. Window 161 on `8a026e2a0`: group B plus the Gunship's first pulls on
 `iccn1`-`iccn3` and `icch1`-`icch3`.
 
-Window 160's questions answered (2026-12-19): decisions 276-284. Lich King
-r23 merged `ff22e67b6`, r24 (decisions 277-279) `28812e801`; Deathwhisper
-r22 (decision 284) `7a90cbe3f`, with two questions for the user in its
-polish log (waive the stuck rule for dominated deaths; keep the push hold
-past its back-out count, since none of the 4 Berserk wipes came from it).
+Window 160's questions answered (2026-12-19): decisions 276-284. Merged
+since, none yet pulled: Lich King r23 `ff22e67b6` and r24 (decisions
+277-279) `28812e801`, Deathwhisper r22 (284) `7a90cbe3f`, Sindragosa r14
+`485befdb2` (stands, hides and dodges kept on the balcony floor: 329 deaths
+were falls), Putricide r23 (280, 281) `b6da68d7d`.
+
+For the user with the next window report (each in its polish log's open
+questions): Deathwhisper r22's two (waive the stuck rule for dominated
+deaths; keep the push hold past its back-out count, since none of the 4
+Berserk wipes came from it), Sindragosa r14's one (the free tank hides
+behind B's tombs only), Putricide r23's one (239: judge only phase three's
+start by the table).
 
 **Window 162, build `8a026e2a0`** (2026-12-19): filler, the Gunship on every
 pool, 60 of 60 valid kills, no crash. 25N 30 kills, clean 4 / 5 / 8, 1:54,
@@ -64,13 +71,10 @@ the enemy captain's Cleave 4.8 deaths a pull; 25H 30 kills, clean
 Cleave deaths: polishing on (decision 285).
 
 **Paused 2026-12-19 ~01:30** (the user turns the PC off; no new window or
-build). Lanes in flight then, each on its worktree branch from Custom: Lich
-King r24 (decisions 277-279, on window 160's reports), Sindragosa r14
-(decision 276), Deathwhisper r22 (decision 284) and Putricide r23 (280,
-281), both on window 161's. A lane that merged before the pause is listed
-above; on resume, rerun any other from a fresh branch (an unmerged branch
-may hold a half round), then build and run group A's window (Lich King,
-Sindragosa), then group B's. The Gunship's facts sheet
+build). Every lane merged before the pause. On resume: build and run group
+A's window (Lich King, Sindragosa), then group B's (Putricide,
+Deathwhisper), each group's lanes starting on its own reports. The Gunship's
+facts sheet
 ([facts/icecrown-gunship-battle.md](facts/icecrown-gunship-battle.md)) has
 its script and measured parts; its gap list, tactic table and interview
 (decision 285) can run meanwhile.
