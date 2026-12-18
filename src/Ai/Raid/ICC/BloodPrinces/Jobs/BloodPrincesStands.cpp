@@ -19,6 +19,7 @@
 #include "BloodPrincesTanks.h"
 #include "BloodPrincesVortex.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
@@ -63,6 +64,8 @@ constexpr uint32 BPC_PRISON_REST_STACKS = 6;
 
 constexpr float WALK_IN_SLACK = 1.5f;
 constexpr float WALK_IN_RISE = 2.5f;
+constexpr uint32 REGAIN_AFTER_MS = 5000;
+constexpr float REGAIN_REACH = TAUNT_RANGE - 5.0f;
 
 constexpr float VORTEX_TARGETS = 30.0f + 1.5f;
 constexpr float VORTEX_SHARED = VORTEX_RADIUS + BPC_STAND_PARK;
@@ -270,6 +273,47 @@ bool KelesethWalkIn(BpcState const& st, Player* bot, Stand& stand, Position& spo
     spot.Relocate(x, y, z > INVALID_HEIGHT ? z : keleseth->GetPositionZ());
     bool const clear = !InVortex(st, spot, VORTEX_CLEAR);
     NoteDerived(bot, "bpc.walkin", clear ? "walk" : "wait");
+    return clear;
+}
+
+bool KelesethRegain(BpcState const& st, Player* bot, Stand& stand, Position& spot)
+{
+    Creature* keleseth = LivePrince(bot, BPC_PRINCE_KELESETH);
+    if (!keleseth || !keleseth->GetVictim() || keleseth->GetVictim() == bot)
+    {
+        stand.lostMs = 0;
+        stand.regained = false;
+        NoteDerived(bot, "bpc.regain", "none");
+        return false;
+    }
+
+    uint32 const now = getMSTime();
+    if (!stand.lostMs)
+        stand.lostMs = now ? now : 1;
+
+    if (stand.regained || getMSTimeDiff(stand.lostMs, now) < REGAIN_AFTER_MS)
+    {
+        NoteDerived(bot, "bpc.regain", "off");
+        return false;
+    }
+
+    uint32 const tauntId = IcecrownHelpers::TauntSpellId(bot);
+    bool const reach = tauntId ? EncounterHelpers::IsInSpellReach(bot, keleseth, tauntId)
+                               : bot->GetExactDist(keleseth) <= TAUNT_RANGE;
+    if (reach && bot->IsWithinLOSInMap(keleseth))
+    {
+        stand.regained = true;
+        NoteDerived(bot, "bpc.regain", "in");
+        return false;
+    }
+
+    float const angle = keleseth->GetAngle(bot);
+    float const x = keleseth->GetPositionX() + REGAIN_REACH * std::cos(angle);
+    float const y = keleseth->GetPositionY() + REGAIN_REACH * std::sin(angle);
+    float const z = bot->GetMapHeight(x, y, keleseth->GetPositionZ() + WALK_IN_RISE);
+    spot.Relocate(x, y, z > INVALID_HEIGHT ? z : keleseth->GetPositionZ());
+    bool const clear = !InVortex(st, spot, VORTEX_CLEAR);
+    NoteDerived(bot, "bpc.regain", clear ? "walk" : "wait");
     return clear;
 }
 
@@ -689,6 +733,12 @@ void UpdateStand(BpcState& st, Player* bot)
     StandKind kind = StandKind::None;
     Position spot;
     uint8 const owned = OwnedBy(st, bot);
+    if (!owned || !StandInStays(st, bot))
+    {
+        stand.lostMs = 0;
+        stand.regained = false;
+    }
+
     if (owned)
     {
         bool holdingAll = true;
@@ -717,6 +767,8 @@ void UpdateStand(BpcState& st, Player* bot)
                   : owned == BPC_PRINCE_KELESETH && st.kelesethParked && !PlayerbotAI::IsRanged(bot);
         Position walkIn;
         bool const walksIn = stays && KelesethWalkIn(st, bot, stand, walkIn);
+        Position regain;
+        bool const regains = stays && KelesethRegain(st, bot, stand, regain);
         stand.walkingIn = false;
         Position clear;
         if (holdingAll && !letGo && TankStandClear(st, bot, stand, spot, (owned & BPC_PRINCE_PAIR) != 0, clear))
@@ -729,6 +781,11 @@ void UpdateStand(BpcState& st, Player* bot)
             kind = StandKind::Tank;
             spot = walkIn;
             stand.walkingIn = true;
+        }
+        else if (regains)
+        {
+            kind = StandKind::Tank;
+            spot = regain;
         }
 
         if ((owned & BPC_PRINCE_PAIR) == BPC_PRINCE_PAIR &&

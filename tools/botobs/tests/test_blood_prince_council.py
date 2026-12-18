@@ -35,6 +35,7 @@ NUCLEUS_B = CREATURE | 906
 NUCLEUS_C = CREATURE | 907
 NUCLEUS_D = CREATURE | 908
 WOLF = CREATURE | 909
+TOTEM = CREATURE | 910
 BULWARK = 7501  # main tank
 AEGIS = 7502    # assist tank
 VOLLEY = 7503   # hunter
@@ -169,6 +170,9 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         # Mend dispels Glittering Sparks off Bulwark
         note(70000, BULWARK, "bpc.dispel", str(MEND)),
         note(70500, BULWARK, "bpc.dispel", "0"),
+        note(75000, MEND, "bpc.massdispel", str(BULWARK)),
+        cast(75100, MEND, 32375, BULWARK, 1500),
+        note(76700, MEND, "bpc.massdispel", "0"),
         note(11000, AEGIS, "bpc.nucleus", "cast 0"),
         note(12000, AEGIS, "bpc.nucleus", "cooldown"),
         note(22000, AEGIS, "bpc.nucleus", "cast 1"),
@@ -201,6 +205,7 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(60000, MEND, "bpc.rest", "none"),
         note(60000, BULWARK, "bpc.lead", "go"),
         note(60000, AEGIS, "bpc.walkin", "none"),
+        note(60000, AEGIS, "bpc.regain", "none"),
         note(61000, MEND, "bpc.hymn", "1"),
         note(64000, MEND, "bpc.hymn", "0"),
         note(61000, MEND, "bpc.hymncast", "due"),
@@ -438,9 +443,59 @@ class Dispels(unittest.TestCase):
     def test_section_counts_each_dispeller(self):
         self.assertEqual(printed(bpc.show_dispels, load(pull())), (
             "DISPELS\n"
-            "  per dispeller: Glittering Sparks carriers it was dealt\n"
+            "  per dispeller: Glittering Sparks carriers it was dealt; Mass Dispels dealt and cast\n"
             "\n"
-            "    Mend  1\n"))
+            "    Mend  1  mass dispel 1 dealt, 1 cast\n"))
+
+
+def idle_pull(*extra: dict) -> list[dict]:
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "pull", "unit", "spell", "end")]
+    return records + [
+        {"t": 1, "e": "spell", "sp": 5019, "n": "Shoot"},
+        {"t": 1, "e": "spell", "sp": 47468, "n": "Claw"},
+        {"t": 1, "e": "spell", "sp": 47471, "n": "Execute"},
+        {"t": 1, "e": "unit", "g": TOTEM, "en": 31165, "n": "Searing Totem X", "own": SHIV},
+        note(100, BULWARK, "bpc.phase", "valanar"),
+        note(45000, BULWARK, "bpc.phase", "keleseth"),
+        note(50, BULWARK, "bpc.tank", "5"),
+        note(50, AEGIS, "bpc.tank", "2"),
+        cast(500, MEND, 5019, KELESETH),
+        cast(10000, MEND, 5019, KELESETH),
+        cast(10500, AEGIS, 1752, KELESETH),
+        cast(11000, WOLF, 47468, TALDARAM),
+        cast(12000, SHIV, 1752, VALANAR),
+        cast(30000, TOTEM, 58702, TALDARAM),
+        cast(45500, SHIV, 1752, VALANAR),
+        cast(47000, SHIV, 47471, VALANAR),
+        {"t": 48000, "e": "cast", "s": SHIV, "sp": 47471, "tgt": VALANAR, "tr": 1},
+        *extra,
+    ]
+
+
+class Idle(unittest.TestCase):
+    def test_casts_skip_owners_the_empowered_prince_the_swap_triggered_and_totems(self):
+        self.assertEqual(bpc.idle_casts(load(idle_pull())),
+                         [(10000, MEND, 5019), (11000, WOLF, 47468), (47000, SHIV, 47471)])
+
+    def test_section(self):
+        self.assertEqual(printed(bpc.show_idle, load(idle_pull())), (
+            "IDLE\n"
+            "  casts on a prince without the Invocation by members that don't own him and pets, from 1.5 s after"
+            "\n  each Invocation move, by spell, then by role\n"
+            "\n"
+            "    Shoot 5019  1\n"
+            "    Claw 47468  1\n"
+            "    Execute 47471  1\n"
+            "  3 casts: healer 1, melee 1, pet 1; Searing Totem attacks left out 1\n"))
+
+    def test_guide_fails_past_ten(self):
+        self.assertEqual(bpc.guide_idle(load(idle_pull())), (True, "3 casts on an idle prince by non-owners"))
+        more = [cast(20000 + 100 * n, MEND, 5019, TALDARAM) for n in range(8)]
+        self.assertEqual(bpc.guide_idle(load(idle_pull(*more))), (False, "11 casts on an idle prince by non-owners"))
+        self.assertIsNone(bpc.guide_idle(load(bare_pull()))[0])
+
+    def test_none_cast(self):
+        self.assertIn("no cast on an idle prince", printed(bpc.show_idle, load(bare_pull())))
 
 
 def walking_owner() -> list[dict]:
@@ -889,6 +944,15 @@ def standin_pull() -> list[dict]:
         note(34000, SHIV, "bpc.walkin", "none"),
         note(35000, SHIV, "bpc.walkin", "wait"),
         note(36000, SHIV, "bpc.walkin", "none"),
+        note(40000, SHIV, "bpc.regain", "off"),
+        note(45000, SHIV, "bpc.regain", "walk"),
+        note(46000, SHIV, "bpc.regain", "wait"),
+        note(46500, SHIV, "bpc.regain", "walk"),
+        note(47000, SHIV, "bpc.regain", "in"),
+        note(47250, SHIV, "bpc.regain", "off"),
+        note(60000, SHIV, "bpc.regain", "none"),
+        note(70000, SHIV, "bpc.regain", "walk"),
+        note(72000, SHIV, "bpc.regain", "none"),
         lance(25000, SHIV, 90000),
         lance(26000, VOLLEY, 90000),
         {"t": 1, "e": "spell", "sp": 10278, "n": "Hand of Protection"},
@@ -903,9 +967,9 @@ class StandIns(unittest.TestCase):
     def test_rows_skip_tanks_and_read_class_stacks_and_death(self):
         rows = bpc.standin_rows(load(standin_pull()))
         self.assertEqual([(row["guid"], row["cls"], row["start"], row["held"], row["stacks"], row["died"], row["by"],
-                           row["walks"], row["reached"]) for row in rows],
-                         [(ARCANE, "warlock", 1000, 19000, [2, 1], 19800, "Empowered Shadow Lance 72811", 0, 0),
-                          (SHIV, "death knight", 20000, 100000, [0], None, None, 3, 2)])
+                           row["walks"], row["reached"], row["regains"], row["regained"]) for row in rows],
+                         [(ARCANE, "warlock", 1000, 19000, [2, 1], 19800, "Empowered Shadow Lance 72811", 0, 0, 0, 0),
+                          (SHIV, "death knight", 20000, 100000, [0], None, None, 3, 2, 2, 1)])
 
     def test_section(self):
         self.assertEqual(printed(bpc.show_standins, load(standin_pull())), (
@@ -915,7 +979,8 @@ class StandIns(unittest.TestCase):
             "\n  held him\n"
             "\n"
             "    Arcane  warlock  0:01.000  19.0 s  lances 2 at 2, 1  died 0:19.800 Empowered Shadow Lance 72811\n"
-            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0  walked in 2 of 3  Hand of Protection 0:30.000\n"
+            "    Shiv  death knight  0:20.000  100.0 s  lances 1 at 0  walked in 2 of 3  back in taunt reach 1 of 2"
+            "  Hand of Protection 0:30.000\n"
             "  2 stand-ins: death knight 1, warlock 1; died holding him 1\n"))
 
     def test_tanks_only(self):
@@ -1098,7 +1163,8 @@ class Guide(unittest.TestCase):
             "    inferno soak     pass  16.0k per member hit against a plain ball's 10.0k (1.6x)"
             "  [<= 2x a plain ball]\n"
             "    heroism          pass  first at 0:46.500 with keleseth empowered  [keleseth empowered]\n"
-            "    shadow prison    FAIL  deaths 1, peak 4 stacks, bpc.prison buttons 1  [no death to it]\n"))
+            "    shadow prison    FAIL  deaths 1, peak 4 stacks, bpc.prison buttons 1  [no death to it]\n"
+            "    idle princes     pass  0 casts on an idle prince by non-owners  [<= 10 a pull]\n"))
 
     def test_normal_has_no_prison_and_bare_pull_reads_na(self):
         out = printed(bpc.show_guide, load(guide_pull(diff=1)))

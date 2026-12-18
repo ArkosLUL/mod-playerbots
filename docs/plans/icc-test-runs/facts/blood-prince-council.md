@@ -74,8 +74,9 @@ source. Paired figures `a / b` are 25N / 25H.
    Wrath 35 / 45, Kill Shot 22 / 41, Shadow Word: Death 23 / 25, Execute 17 /
    19, Drain Soul 8 / 11; wand Shoot 1,439 / 1,420, 1,418 / 1,249 of them by
    healers. Each deals nothing and puts threat on a prince the threat brake
-   (raid doc, Threat brake) watches only once he is empowered. No decision rests
-   on it.
+   (raid doc, Threat brake) watches only once he is empowered. Decision 265:
+   fixed as botched in r21 (raid doc, Hands off; reader `--idle`, `--guide`
+   `idle princes`).
 
 ## Fact sheet: boss_blood_prince_council
 

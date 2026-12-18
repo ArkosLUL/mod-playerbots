@@ -34,6 +34,14 @@ struct Stand
     uint32 holdingMs = 0;
     bool walkedIn = false;
     bool walkingIn = false;
+    uint32 lostMs = 0;
+    bool regained = false;
+};
+
+struct BombSeen
+{
+    float rise = 0.0f;
+    uint32 firstMs = 0;
 };
 
 struct BpcState
@@ -43,6 +51,7 @@ struct BpcState
     std::vector<ObjectGuid> bombs;
     std::vector<Position> bombTargets;
     std::unordered_set<ObjectGuid> landedBombs;
+    std::unordered_map<ObjectGuid, BombSeen> bombSeen;
     uint32 landedMs = 0;
     std::vector<ObjectGuid> nuclei;
     std::vector<ObjectGuid> balls;
@@ -59,6 +68,7 @@ struct BpcState
     ObjectGuid soakVictim;
     RaidObs::ObsGuidSet hymn{"bpc.hymn"};
     RaidObs::ObsGuidMap<ObjectGuid> dispel{"bpc.dispel"};
+    RaidObs::ObsGuidMap<ObjectGuid> massDispel{"bpc.massdispel"};
     RaidObs::ObsGuidSet brake{"bpc.brake"};
     std::unordered_set<ObjectGuid> scatter;
     std::unordered_set<ObjectGuid> scatterShared;

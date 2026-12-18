@@ -1576,3 +1576,105 @@ stacks, 25H Flames deaths under 37; no rise in Shadow Prison or prince
 melee deaths. 25N at the done rule.
 
 Shared code: none.
+
+## Round 20 (build `490b0daf0`)
+
+Read: window reports `w155-blood-prince-council-25n-job1.md` and
+`-25h-job2.md` (60 pulls), `w154` for `72e8bfe59`; every trace through
+`--guide`, `--vhits`, `--infernos`, `--standins`; scratch scans (now the
+reader's `--hymns` and `--refused`) of each landing's priests, casts and
+actions, of soak and ball walks the movement lock refused, of stacked
+balls' soakers and victims, of tank deaths after a `bpc.detour` `wait`.
+
+**Deaths** (25N/25H, pulls): Flames 27 (3)/35 (8), Taldaram melee 20
+(7)/20 (6), Empowered Shadow Lance 10 (4)/105 (12), Valanar melee 7
+(3)/14 (6); 25H also Shadow Prison 33 (12), Shadow Lance 19 (7),
+Empowered Shock Vortex 13 (9), Kinetic Bomb 11 (4). 25N: kills 29, clean
+26; iccn5 wipe (one Inferno switched to a healer 14.7 yd off, 14 dead,
+then the raid), iccn25 10 to one Inferno whose victim walked through it
+on the phase stand walk (birth 14.3 yd, chase 4.0). 25H wipes icch16, 19,
+20, 27, 28, 30 (icch30: Keleseth on healers from 0:06, stand-in 44-59 yd
+off, 13 lance deaths from 1:33).
+
+**Verdict on r19:** vortex part held, per composition: `--vhits` stand
+walks in on `blocked` 46/36 to 1/0 (266/98 `wait` notes), melee reach
+walking in 59/38 to 12/0, nucleus walks in 10/9 to 3/2, `vortex dodge`
+fails 10/7 to 9/3. Waits did not kill tanks: 1 of 12 25N and 0 of 21 25H
+tank deaths had a `wait` before them; 25N's are Valanar and Taldaram
+swings on the normal main tank (iccn17 1:40, 23.4k + 25.5k from 80%).
+Soak part partial: dealt soakers hit nearly always (hit under dealt 1/11
+balls), but balls with nobody dealt 12 of 104 and 19 of 135 (0/88, 1/132),
+with stacks left 5/104 and 14/135 (1/88, 9/132). The stacked ones had no
+bot that could reach the path (iccn5 3:28.987, icch30 3:07.555, icch2
+2:03.108) or the victim within 16.5 yd of the ball at the chase (iccn25,
+17, 19), so reach-dealing lost none; melee-first dealing did put soakers
+on reach walks the lock refused (below).
+
+**Stuck check:** Flames picked r19 and r20; nothing three rounds running.
+
+**Picked: `hymn on landing` (17/16).** `--hymns` on the scan: a Hymn
+after 20 of 94 (25N) and 21 of 129 (25H) landings hitting 3 or more.
+Every pull has two heal priests. icch4 0:52.240: Icheba in a Prayer of
+Healing 0:55.0-0:57.2, Icheac walking with about the same hurt count,
+no `icc bpc cast raid cover` from either. Cause: `HymnCoverDue`
+(`Jobs/BloodPrincesDefensives.cpp:237` on `fca4e5815`) let each priest
+defer to another free one with more hurt or a lower guid, which a priest
+mid-cast never answers: `UpdateAI` returns while a cast is preparing
+(`src/Bot/PlayerbotAI.cpp:342`), so no trigger runs until it ends.
+
+Change: `AssignHymn` in the duty tick (`State/BloodPrincesTick.cpp`) deals
+the landing's Hymn to one priest (`bpc.hymn`, same pick: free, most hurt
+in 40 yd, at least 3, lower guid), kept while it stays free, released
+when the 4 s window closes; `BreakHealForHymn` requests a spell interrupt
+on that priest's preparing cast once Hymn is off its global cooldown;
+`HymnCoverDue` fires only for the dealt priest.
+
+**Picked: soak and ball walks refused (Flames).** `--refused` (25N/25H):
+soak walks refused while turning over 45 degrees 3/62 (0/21 on
+`72e8bfe59`), under reach melee 28 and stand walks 25 at 25H; soak moves
+ok to refused 5/31 and 33/118 (10/1, 27/40). Ball-victim walks refused
+turning 154/226 (139/250), under stand walks 83/119, ball 38/66, dodges
+19/25: icch2 2:07 victim Ichcas got `fewest`, then `away` refused (`r`
+`wait`), 7 dead. Cause: ball and soak walks go at `MOVEMENT_COMBAT`
+(`Classes/BloodPrincesActions.cpp:266`, `345`), as stand walks and reach,
+and `IsWaitingForLastMove` (`src/Ai/Base/Actions/MovementActions.cpp:1061`)
+refuses a move not above the last one's priority while it runs.
+
+Change: `IccBpcWalkAction::ClaimWalk` clears the last movement before a
+ball or soak walk unless the walk in flight heads within 45 degrees of
+the new point.
+
+Every mode: landings and Inferno balls are in all four. Reader: `--hymns`,
+`--refused` (sections, tests); the synthetic pull carries `bpc.hymn`.
+
+Not root-caused: `vortex spread` (capacity), `kinetic bombs`, `inferno
+away`, the keep-out reading only a walk's end (iccn25), the lance and
+nucleus checks (`lance externals` fails mostly on flicked non-owners at
+0 stacks and owner lances at 2 stacks and full health, which the
+strategy skips by its 25% floor: a reader rule to check next),
+`stair-top tanks`, `shadow prison`, icch30 (question).
+
+**Next window should show:** `--hymns` a dealt priest on nearly every
+landing and a Hymn after most, `hymn on landing` failing far under 17/16;
+`--refused` turned ball walks far under 154/226 and turned soak walks
+next to none, soak moves mostly ok; 25H Flames under 35, 25N none or near;
+no rise in vortex hits (193/146), Shadow Prison or prince melee deaths.
+25N at the done rule.
+
+Shared code: none.
+
+**Review.** The Hymn cause holds for few misses. icch4 0:52: Icheac and
+Icheba stood 0.4 yd apart with equal hurt counts (6 to 14) all window, so
+the old pick was Icheac (lower guid), not casting; Icheba's Prayer of
+Healing doesn't explain it. Over `490b0daf0`, of 113 landings with a
+priest's Hymn ready and 3 hurt in reach, that priest was mid-cast in 5;
+iccn3 1:44 and 3:23 had it walking or idle on many trigger checks (953
+checks, 0 fires all pull). So most misses sit in another gate the deal
+keeps (window, knockback, cast check): `bpc.hymncast` (`knocked`, `cast`,
+`channel`, `due`) on the dealt priest says which. icch2 2:07 (Ichcas):
+the pick flips `fewest`/`away`/`fewest` within 0.5 s, so `ClaimWalk`
+follows it back east as before; 4 of 104 refusals turning off the bot's
+own ball walk flipped back so within 1.5 s (watch `bpc.ball` flips).
+Review fixes: `HymnReady` checks Hymn's mana (an OOM dealt priest kept the
+deal and had every heal broken for 4 s); `HymnChanneling` reads any
+member's channel, a player's Hymn included.

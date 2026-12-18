@@ -45,10 +45,19 @@ struct TargetMemo
     Unit* pick = nullptr;
 };
 
-bool IsPrinceUnit(Unit* unit)
+bool IsEmpoweredPrinceUnit(Unit* unit)
 {
-    uint32 const entry = unit ? unit->GetEntry() : 0;
-    return entry == NPC_BPC_VALANAR || entry == NPC_BPC_KELESETH || entry == NPC_BPC_TALDARAM;
+    switch (unit ? unit->GetEntry() : 0)
+    {
+        case NPC_BPC_VALANAR:
+            return unit->HasAura(SPELL_BPC_INVOCATION_VALANAR);
+        case NPC_BPC_KELESETH:
+            return unit->HasAura(SPELL_BPC_INVOCATION_KELESETH);
+        case NPC_BPC_TALDARAM:
+            return unit->HasAura(SPELL_BPC_INVOCATION_TALDARAM);
+        default:
+            return false;
+    }
 }
 
 Player* OwnerOf(BpcState const& st, Player* bot, uint8 bit)
@@ -94,7 +103,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
 
     Creature* empowered = EmpoweredPrince(bot);
     bool const braked = empowered && st.brake.count(bot->GetGUID());
-    if (Unit* skull = GetRaidHumanSkull(botAI, &IsPrinceUnit))
+    if (Unit* skull = GetRaidHumanSkull(botAI, &IsEmpoweredPrinceUnit))
         if (!braked || skull != empowered)
         {
             NoteDerived(bot, "bpc.target", "skull");
@@ -111,6 +120,8 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
     return empowered;
 }
 
+bool IdlePrince(Unit* unit) { return PrinceBit(unit) && unit->IsAlive() && !IsEmpoweredPrinceUnit(unit); }
+
 bool HandsOff(BpcState const& st, Player* bot, Unit* unit)
 {
     switch (unit ? unit->GetEntry() : 0)
@@ -119,6 +130,10 @@ bool HandsOff(BpcState const& st, Player* bot, Unit* unit)
             return ShotFor(st, bot) != unit;
         case NPC_BPC_DARK_NUCLEUS:
             return !IsNucleusOwner(st, bot);
+        case NPC_BPC_VALANAR:
+        case NPC_BPC_KELESETH:
+        case NPC_BPC_TALDARAM:
+            return !(OwnedBy(st, bot) & PrinceBit(unit)) && IdlePrince(unit);
         default:
             return false;
     }
@@ -132,6 +147,10 @@ bool MinionHandsOff(BpcState const& st, Player* bot, Creature* minion, Unit* uni
             return minion != bot->GetGuardianPet() || PetShotFor(st, bot) != unit;
         case NPC_BPC_DARK_NUCLEUS:
             return true;
+        case NPC_BPC_VALANAR:
+        case NPC_BPC_KELESETH:
+        case NPC_BPC_TALDARAM:
+            return IdlePrince(unit);
         default:
             return false;
     }

@@ -13,6 +13,7 @@
 
 namespace IccBloodPrinces
 {
+float BombRise(BpcState const& st, Creature* bomb);
 void AssignPetBombs(BpcState& st, Player* bot, std::vector<Player*> const& members);
 void AssignBombs(BpcState& st, Player* bot, std::vector<Player*> const& members);
 Creature* ShotFor(BpcState const& st, Player* bot);

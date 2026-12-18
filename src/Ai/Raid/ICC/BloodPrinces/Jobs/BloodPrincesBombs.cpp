@@ -93,6 +93,8 @@ Creature* DutyBomb(BpcState const& st, Player* bot, uint8& node)
 }
 }
 
+float BombRise(BpcState const& st, Creature* bomb) { return bomb->GetPositionZ() - BombGround(st, bomb); }
+
 void AssignPetBombs(BpcState& st, Player* bot, std::vector<Player*> const& members)
 {
     std::vector<Creature*> const bombs = Resolve(bot, st.bombs);
@@ -313,6 +315,10 @@ Unit* GetBpcPetTarget(PlayerbotAI* botAI)
 
     Unit* pick = GetBpcTarget(botAI);
     uint32 const entry = pick ? pick->GetEntry() : 0;
-    return entry == NPC_BPC_DARK_NUCLEUS || entry == NPC_BPC_KINETIC_BOMB ? nullptr : pick;
+    if (entry == NPC_BPC_DARK_NUCLEUS || entry == NPC_BPC_KINETIC_BOMB)
+        return nullptr;
+
+    Creature* empowered = EmpoweredPrince(botAI->GetBot());
+    return PrinceBit(pick) && pick != empowered ? empowered : pick;
 }
 }
