@@ -952,3 +952,88 @@ under 1.13; 25H `cold healers` at 94% or better.
 **Verdicts:** r11 in State; the 25H Tail Smash pick holds at 0.57 hits a
 pull, its splash remainder picked here, the third round picking it: hits
 left next window meet the stuck rule.
+
+## Round 13 (build 7f46b4b07, first window)
+
+**Read:** window 159 reports 25N job 7 and 25H job 8; `--guide` and `--hits`
+on all 60 pulls; scans of healer reach at Cold landings, Frost Bomb deaths,
+`sg.swap` walks, Tail Smash casts against her facing and holder changes,
+unloaded grips; tracks in icch28, icch26, iccn9, iccn25, icch6.
+
+**Deaths a pull** (25N; 25H): Frost Aura 12.1; 11.0, her melee 5.3; 6.9,
+Asphyxiation 3.9; 4.9, Cleave 3.8; 2.5, Frost Breath 3.1; 3.2, Chilled 1.6;
+0.9, Backlash 0.7; 0.4, Ice Tomb 0.6; 0.3, Frost Bomb -; 1.2, Blistering
+Cold 0.1; 0.2, Tail Smash 0.1; 0.2.
+
+**Stuck, nothing changed.** `131 tail smash`, picked in rounds animated (the
+wait), 11 (the dodge) and 12 (splash spots out of the zone), still fails 23
+of 60 pulls (25N A 4, B 1, C 6; 25H 4 each): 35 25N hits, 1.17 a pull
+(1.13), and 37 25H, 1.23 (0.57); 61 of 72 in the last phase, in clusters of
+4-10. No waiver covers it. What is left, by hits on bots (77, tanks too):
+
+- She turns over 30° within 2 s of the cast: 37 hits in 12 casts, a bare
+  180° flip in iccn24 6:43.3, iccn10 7:07.2, iccn30 7:09.5. In iccn25 7:38.9
+  she stepped 13 yd and turned from 335° to 151°: the victims stood 3-7 yd
+  off the tail point of her facing 0.25 s before the cast, 34-38 yd off the
+  one at the cast. `TailWaitDue` and `TailDodgeDue` read `TailSmashPoint`
+  and her live orientation, so a last-second swing leaves no time to step
+  out; `--hits` misstates such victims' tail range (it reads her facing
+  0.3 s before the hit).
+- A holder change within 4 s, steady facing: 20 hits in 5 casts (icch24
+  6:47.3 10 hits, iccn18 7:15.9 7).
+- Buffet hides behind a short tomb in her back half: icch29 6:49.4, 6 bots
+  behind tomb 1156 at -175°, 10 yd off her.
+
+**Review.** The turns and holder changes share one cause: her holder within
+5 yd of her. At 0 yd her facing flips 0°/180° on a 0.2 yd step (iccn24
+Icnyab from 6:40.8 to the cast, iccn10, iccn30, icch29); in iccn25 the
+335° to 151° turn came as she reached Icnzam (0.05 yd); in icch24 and
+iccn18 she ran 18-29 yd onto the new holder (2.3, 0.0 yd) just before the
+cast. The 13 of 133 last-phase casts with her holder within 5 yd from 2 s
+before the cast to the hit, 10 at x 4452-4472, hit bots 12 times, 58 of
+the 66 last-phase hits (46 at the 10 within 1 yd); the other 120 hit 8.
+A zone latched at the cast's start reads the same noise.
+
+**r12 verdicts** (pulls passing per composition A, B, C)
+
+1. Latch drop outside 29.5 yd: holds. 25H `cold hits` 8, 9, 8 (7 hits, 33
+   on fffd5c2d1), 25N 9, 8, 10; no healer death at 2:05-2:14 (about 11).
+   Cost: 25H `cold healers` 5, 2, 3 (74%, 94%); 53 of 68 misses are healer
+   carriers whose Unchained Magic dropped 0-4 s before the landing, held on
+   their own node 25-31 yd off her (icch26 2:11.6 Icicac, Icicaf, Icicba at
+   40-56 yd off the holder). 25N 10, 6, 9 (98%).
+2. Healer carriers' nodes on S's side (254): no healer Cleave hit or death
+   at 0:38-0:50. One-build cost, not a trend: 25H Frost Bomb deaths 18 to
+   36, 33 of them healers, 29 on `sg.stand` `wait` at x 4374-4429, y
+   2430-2458 when the marker dropped: 9 carriers at the first air phase's
+   first blast (icch28 1:07.2 Icieba from (4407, 2437), Iciead from (4382,
+   2432), hide tomb 732 not reached), 18 non-carriers waiting out others'
+   Instability at the second's (2:57). 25H `grip hots` 17/30 fail (11/60):
+   at 15 of 22 unloaded grips no healer held the tank duty.
+3. Swap taunt within 5 yd of T: last-phase Frost Breath hits on non-tanks
+   31 25N, 22 25H (about 77 from M taunts); `swap stacks` 23/28 25N, 12/13
+   25H. Back-out line met at 25N, 9 of 77 walks stale and unflipped (11.7%;
+   25H 2 of 31): 8 of the 9 stayed 6.6 yd or more off T until the next
+   breath, where the old code taunted from M. Not backed out: stuck.
+4. Splash spots out of the zone: 15 hits still within 6 s of a splash dodge
+   (icch6 5:55.4 6, her turning 150°). Back-out line met once: iccn9 Icnjac
+   tombed at 6:46.7 without a beacon after four restarted dodges from 6:39.9;
+   the rule was off from the smash at 6:42.3, so not its doing.
+5. `246 breath buttons` excuse: 21 of 22 graded pulls pass.
+
+**Next round, if waived** (window 159's traces stand): why her holder ends
+up within 5 yd of her, and keeping it out (Review); no buffet hide in a due
+zone; 25H S-side healers leave for the stage before the first marker; a
+healer carrier whose Unchained Magic drops before a Cold reaches the holder
+without crossing her; a call on the `SWAP_TAUNT_NEAR` back-out; `--hits`
+tail range from her facing at the cast's start.
+
+**Question for the user.** Waive the stuck rule for `131 tail smash`, as
+for Backlash (187) and Asphyxiation (188)? It matters because a stuck lane
+changes nothing, so the 25H healer bomb deaths and Cold reach above wait
+too, and none of the three rounds touched the cause the Review found.
+Recommended: yes, while each round's fix holds for its own cause.
+
+**Code, shared code:** none.
+
+**Next window should show:** nothing new; the build is unchanged.

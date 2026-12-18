@@ -40,6 +40,8 @@ constexpr float PARK = 1.0f;
 constexpr float UNPARK = 2.5f;
 static_assert(PARK < UNPARK, "a walk has to end inside its own trigger");
 constexpr float FLOOR_TOLERANCE = 1.5f;
+constexpr float FLOOR_Z_SLACK = 10.0f;
+constexpr float EDGE_KEEP = 2.0f;
 constexpr float COLD_RANGE = 29.5f;
 constexpr float SPLASH_TRIGGER = 12.0f;
 constexpr float SPLASH_CLEAR = 13.5f;
@@ -105,11 +107,50 @@ Position Behind(Position const& from, Position const& cover, float behind)
 bool FloorSpot(Player* bot, Position const& wanted, Position& out)
 {
     Position const floor = ValidateStaticFloorPoint(bot, wanted);
-    if (floor.GetExactDist2d(wanted) > FLOOR_TOLERANCE)
+    if (floor.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
+        std::fabs(floor.GetPositionZ() - wanted.GetPositionZ()) > FLOOR_Z_SLACK)
         return false;
 
     out = floor;
     return true;
+}
+
+bool EdgeSpot(Player* bot, Position const& from, Position const& wanted, Position& out)
+{
+    float const length = from.GetExactDist2d(wanted);
+    PathGenerator path(bot);
+    path.SetUseRaycast(true);
+    if (length <= EDGE_KEEP ||
+        !path.CalculatePath(from.GetPositionX(), from.GetPositionY(), from.GetPositionZ(), wanted.GetPositionX(),
+                            wanted.GetPositionY(), from.GetPositionZ(), false) ||
+        path.GetPath().empty() ||
+        (path.GetPathType() & ~(PATHFIND_NORMAL | PATHFIND_SHORTCUT | PATHFIND_INCOMPLETE | PATHFIND_FARFROMPOLY_END)))
+        return false;
+
+    G3D::Vector3 const& end = path.GetPath().back();
+    bool const reached = wanted.GetExactDist2d(end.x, end.y) <= FLOOR_TOLERANCE;
+    float const reach = reached ? length : std::min(from.GetExactDist2d(end.x, end.y), length) - EDGE_KEEP;
+    if (std::fabs(end.z - from.GetPositionZ()) > FLOOR_Z_SLACK || reach <= PARK)
+        return false;
+
+    float const share = reach / length;
+    float const x = from.GetPositionX() + (wanted.GetPositionX() - from.GetPositionX()) * share;
+    float const y = from.GetPositionY() + (wanted.GetPositionY() - from.GetPositionY()) * share;
+    float const ground = bot->GetMapWaterOrGroundLevel(x, y, from.GetPositionZ());
+    if (ground <= INVALID_HEIGHT || std::fabs(ground - from.GetPositionZ()) > FLOOR_Z_SLACK)
+        return false;
+
+    out = Position(x, y, ground);
+    return true;
+}
+
+Position FloorOrEdge(Player* bot, Position const& from, Position const& wanted)
+{
+    Position spot;
+    if (FloorSpot(bot, wanted, spot) || EdgeSpot(bot, from, wanted, spot))
+        return spot;
+
+    return wanted;
 }
 
 bool TombFloorSpot(Player* bot, Position const& tomb, Position const& wanted, Position& out)
@@ -131,7 +172,8 @@ bool TombFloorSpot(Player* bot, Position const& tomb, Position const& wanted, Po
         spot = Position(end.x, end.y, ground > INVALID_HEIGHT ? ground : end.z);
     }
 
-    if (spot.GetExactDist2d(wanted) > FLOOR_TOLERANCE)
+    if (spot.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
+        std::fabs(spot.GetPositionZ() - tomb.GetPositionZ()) > FLOOR_Z_SLACK)
         return false;
 
     out = spot;
@@ -161,7 +203,7 @@ Position FloorStand(Player* bot, Position const& anchor, Polar const& polar)
             return spot;
     }
 
-    return PolarSpot(anchor, polar);
+    return FloorOrEdge(bot, anchor, PolarSpot(anchor, polar));
 }
 
 bool IsHolderOrSwapper(SgState const& st, Player* bot)
@@ -388,13 +430,17 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     bs.cold = true;
     if (st.holder == bot->GetGUID())
     {
-        bs.coldSpot = PolarSpot(her, COLD_HOLDER);
+        bool found = false;
         for (float turn : TOUT_TURNS)
             if (Position spot; FloorSpot(bot, PolarSpot(her, {COLD_HOLDER.deg + turn, COLD_HOLDER.r}), spot))
             {
                 bs.coldSpot = spot;
+                found = true;
                 break;
             }
+
+        if (!found)
+            bs.coldSpot = FloorOrEdge(bot, her, PolarSpot(her, COLD_HOLDER));
 
         bs.coldNote = "tout";
         return;
@@ -415,6 +461,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     }
 
     size_t best = 0;
+    bool bestOff = false;
     std::pair<bool, float> bestKey;
     for (size_t i = 0; i < sizeof(COLD_ESCAPES) / sizeof(COLD_ESCAPES[0]); ++i)
     {
@@ -424,10 +471,14 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         if (!i || key < bestKey)
         {
             best = i;
+            bestOff = off;
             bestKey = key;
             bs.coldSpot = spot;
         }
     }
+
+    if (bestOff)
+        bs.coldSpot = FloorOrEdge(bot, her, bs.coldSpot);
 
     bs.coldNote = "escape " + std::to_string(best + 1);
 }
@@ -815,7 +866,7 @@ void UpdateStands(SgState& st, Player* bot)
     bool const drag = st.anchor.GetPositionX() < ICC_SG_HOLD.GetPositionX() - DRAG_SLACK;
     stands.valid = true;
     stands.anchor = st.anchor;
-    stands.tank = PolarSpot(st.anchor, STAND_HOLDER);
+    stands.tank = FloorOrEdge(bot, st.anchor, PolarSpot(st.anchor, STAND_HOLDER));
     stands.melee = FloorStand(bot, st.anchor, STAND_MELEE);
     stands.ranged = FloorStand(bot, st.anchor, STAND_RANGED);
     for (size_t i = 0; i < sizeof(TOMB_SPOTS) / sizeof(TOMB_SPOTS[0]); ++i)

@@ -619,6 +619,25 @@ class Hits(unittest.TestCase):
             "  by spell and sg.stand: cleave at S 1, tail at M 1\n"))
 
 
+class Tail(unittest.TestCase):
+    def test_section(self):
+        records = guide_pull() + [
+            snap(18000, row(SINDRAGOSA, LAND, 0.0), row(BULWARK, spot(0, 3))),
+            snap(21000, row(SINDRAGOSA, LAND, FACING), row(BULWARK, spot(0, 2))),
+            cast(241000, SINDRAGOSA, sg.TAIL_SMASH, 1000),
+            snap(241500, row(SINDRAGOSA, LAND, FACING), row(AEGIS, spot(90, 12))),
+        ]
+        self.assertEqual(printed(sg.show_tail, load(records)), (
+            "TAIL\n"
+            "  per Tail Smash: phase, her spot at the hit, her turn from 2 s before the cast to the hit, her holder's "
+            "nearest range over that span (new: a holder change within 4 s), its hits on bots\n"
+            "\n"
+            "    0:20.000  ground (4419.2, 2484.6)  turn  90 deg  Bulwark  2.0 yd  hits 1: Shiv\n"
+            "    4:01.000  last   (4419.2, 2484.6)  turn   0 deg  Aegis 12.0 yd new  hits 0: -\n"
+            "\n"
+            "  holder within 5 yd: 1 cast(s), 1 hit(s); farther or none: 1 cast(s), 0 hit(s)\n"))
+
+
 class Air(unittest.TestCase):
     def test_hides_count_until_the_next_bomb(self):
         rows = sg.air_rows(load(boss_pull()))
@@ -817,6 +836,8 @@ class Guide(unittest.TestCase):
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"
             "  far side           PASS  2 of 2  [she stands at x 4423 or more within 15 s of the pull and of each "
             "landing]\n"
+            "  balcony floor      PASS  0 death(s)  [no bot dies below the balcony floor (z under 200): no walk "
+            "takes one off its edge]\n"
             "  air damage         PASS  1 of 1 air phase(s): 0.50%  [her snapshot health drops in each air phase: "
             "bots damage her while she rises, beacons or lands in their reach]\n"
             "  air tombs          FAIL  2 tomb(s) for 1 beacon(s)  [each air phase lands one Ice Tomb per Frost "
@@ -1121,6 +1142,17 @@ class Guide(unittest.TestCase):
     def test_no_tail_smash_hit_passes(self):
         records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("dmg", 21000)]
         self.assertEqual(self.guide_line(records, "131 tail smash"), (sg.PASS, "0 hit(s) over 1 cast(s)"))
+
+    def test_a_bot_dying_below_the_floor_fails_the_balcony_floor(self):
+        records = guide_pull() + [
+            {"t": 150000, "e": "move", "g": SHIV, "k": "point", "x": 4467.2, "y": 2453.2, "z": -115.8, "ok": 1,
+             "by": "icc sindragosa stand"},
+            {"t": 152000, "e": "death", "g": SHIV, "killer": SHIV, "x": 4467.2, "y": 2453.2, "z": -115.8},
+            {"t": 160000, "e": "death", "g": ARKOS, "killer": ARKOS, "x": 4467.2, "y": 2453.2, "z": -115.8},
+            {"t": 170000, "e": "death", "g": ARCANE, "killer": SINDRAGOSA, "x": 4440.0, "y": 2484.6, "z": 203.4},
+        ]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "balcony floor")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 death(s), last walk: stand 1"))
 
     def test_a_normal_pull_grades_no_grip(self):
         records = guide_pull() + [cast(126000, SINDRAGOSA, sg.ICY_GRIP)]

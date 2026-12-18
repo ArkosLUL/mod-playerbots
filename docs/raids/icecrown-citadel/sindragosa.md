@@ -63,7 +63,11 @@ Ground stands are polar from her latched spot, re-latched once she stands still 
 after a wipe. A stand parks within 1 yd and walks back past 2.5. Floor checks (`ValidateStaticFloorPoint`, 1.5 yd): M, S, A
 and B once per latch, turned 10° toward her tail while off the floor, up to 60° and never within 23 yd
 of the Tail Smash point; Tout at 0, +15, −15, +30, −30°; escapes off the floor rank last; hides where
-used.
+used. A floor point over 10 yd off the height asked (her latched spot, the tomb) is off the floor: off
+the balcony the check returns the ground far below (z about −115), and her snapshot z reads up to 3.4
+yd over the floor. With no floor spot, T (never turned), M, S, A, B, Tout and the best escape take the
+spot 2 yd short of where a navmesh raycast from her along the stand's bearing leaves the floor, else the
+raw spot.
 
 | Stand | θ, r | Who |
 |---|---|---|
@@ -486,8 +490,10 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   a non-tank before the holder's threat builds; on 852104884 one 25N pull had no tank on her for 34 s
   though the holder taunted at the pull.
 - The far-side spots are unprobed. A long last phase drifts her onto the narrowing balcony, where the
-  floor checks bend S, A, the escapes and Tout toward her tail; with none on the floor the raw spot
-  stands.
+  floor checks bend S, A, the escapes and Tout toward her tail; with none on the floor the edge spot
+  (Layout) stands, near the edge a few yards off her. While the floor checks read x and y only, 59 of
+  117 pulls on 7f46b4b07 and 251390026 lost bots off the balcony: 329 deaths, 4.6 a 25N pull, on
+  stand, splash, Buffet hide, last-phase beacon and Cold walks (`balcony floor`).
 - One bot tank: the lone holder takes every last-phase breath on its Buffet stacks, and each healer's
   external covers one breath per 2-3 min cooldown; `--tanks` (`sg.cover`, the buttons) shows when they
   run out.
@@ -506,11 +512,14 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 - Last-phase Tail Smash: the wait and dodge read her live facing, which is noise while her holder
   stands within a few yards of her: at 0 yd it flips 0° to 180° on a 0.2 yd step, and she turns as
   she runs onto a new or moving holder just before the cast, swinging the zone onto bots clear a
-  second before. On 7f46b4b07 the 13 of 133 last-phase casts with her holder within 5 yd of her from
-  2 s before the cast to the hit, 10 of them at x 4452-4472, hit bots 12 times, 58 of the 66
-  last-phase hits; the other 120 hit 8. A hide behind a tomb that landed short in her back half
-  lies in the zone too. `--hits` reads her facing 0.3 s before the hit, so it misstates such a
-  victim's tail range.
+  second before. On 7f46b4b07 and 251390026 (same code) the 18 of 251 last-phase casts with her
+  holder within 5 yd of her from 2 s before the cast to the hit, most at the balcony's north-east
+  corner (x 4451-4473, y 2457-2475), hit bots 97 times; the other 233 hit 50, mostly at a holder
+  change within 4 s. Most follow a holder death: the free tank, hiding from Mystic Buffet behind A's
+  tomb near the east edge, takes her, she runs 16-31 yd onto it (`--tail`), and its T there lay off
+  the floor until the floor checks read height, so it parked under her at the edge. A hide behind a
+  tomb that landed short in her back half lies in the zone too. `--hits` reads her facing 0.3 s
+  before the hit, so it misstates such a victim's tail range.
 - A last-phase Divine Shield or Ice Block on Unchained Magic leaves that paladin or mage none for its
   own emergencies for up to 5 minutes.
 - Whether a hiding melee bot reaches the newest tomb through its ice block is untested; `--targets`
@@ -605,20 +614,28 @@ Frost Breath hits on non-tanks fell to 31 at 25N and 22 at 25H. Tail Smash staye
 pull at 25N and rose to 1.23 at 25H, 61 of 72 in the last phase (Known gaps); its third pick met the
 stuck rule, so the build did not change.
 
-**Open**, ranked by pulls missed:
+On 251390026 (27 25N pulls, 30 25H; Sindragosa as on 7f46b4b07): no kill. 25N closest 7.6%, medians
+22-23%; a pull lost 12.4 to Frost Aura, 5.3 to her melee, 4.7 to Asphyxiation, and 4.4 bots below the
+balcony floor, booked under those. 25H closest 27%, medians 46-53%, 8 of 30 in the last phase (13 on
+7f46b4b07); Frost Aura 9.3 a pull, her melee 7.2, Asphyxiation 5.5, Frost Breath 3.7, Cleave 3.2.
 
-1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` 60 of 60, `spare tombs`
-   48.
-2. Her Cleave and Frost Breath on non-tank bots (Known gaps): `front hits` 55 of 60.
-3. The last phase: `buffet peak` 36 of 41, `245 tomb spots` 18, `healer hide` 17, `last covers` 12,
-   `chilled last` and `244 unchained last` 9, `tomb pace` and `245 B healers` 7, `swap stacks` 6.
-4. Colds: `cold aura` 27 of 60, `cold healers` 25 (25H 20, Known gaps), `cold hits` 8, `cold drift`
-   7.
-5. Tail Smash: `131 tail smash` 23 of 60 (Known gaps), stuck.
-6. 25H Frost Bomb, 36 deaths (Known gaps); `grip hots` 20 of 60 (25H 17).
-7. `melee flank` 18, `tank heal` and 25H `backlash` 12, `tomb victim` 11, `249 cloak` 8.
+**Open**, ranked by pulls missed on 7f46b4b07 and 251390026 (117 pulls):
 
-**Next pulls should show:** nothing new; the build is unchanged since 7f46b4b07.
+1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` 117, `spare tombs` 97.
+2. Her Cleave and Frost Breath on non-tank bots (Known gaps): `front hits` 105.
+3. The last phase: `buffet peak` 64 of 75, `245 tomb spots` 33 of 70, `healer hide` 28, `last
+   covers` 24, `swap stacks` 18, `tomb pace` 16, `chilled last` and `244 unchained last` 15, `245 B
+   healers` 13.
+4. Bots off the balcony (Known gaps): `balcony floor` 59, now height-checked.
+5. Colds: `cold aura` 52, `cold healers` 51 (25H 37 of 60, Known gaps), `cold hits` 19, `cold drift`
+   18.
+6. Tail Smash: `131 tail smash` 45 (Known gaps), on a holder death in the last phase.
+7. 25H Frost Bomb, 78 deaths (Known gaps); `grip hots` 33 (25H 30 of 60).
+8. `melee flank` 37, `tank heal` 27, 25H `backlash` 24, `tomb victim` 21, `249 cloak` 17.
+
+**Next pulls should show:** `balcony floor` passing in most pulls and no bot walk target below z 200;
+25N Frost Aura deaths down by part of the 4.4 a pull below the floor; fewer last-phase Tail Smash
+casts with her holder within 5 yd (`--tail`).
 
 ## What a trace answers
 
@@ -658,6 +675,8 @@ air (on a bot walking to the stage split out), walking to a node re-picked withi
 without one),
 `--chilled`, `--hits` (each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: phase, bearing
 off her facing, range to her and to the Tail Smash point, its walk notes then and 3 s before),
+`--tail` (each Tail Smash: phase, her spot, her turn from 2 s before the cast to the hit, her
+holder's nearest range then, a holder change within 4 s, hits on bots; split by a holder within 5 yd),
 `--air` (per air phase, beacon spots, dodges, hides per bomb, tomb hold, each tomb's
 snapshot health as the hold ends, the kept tombs with the hides behind them and each spare's health,
 break picks and death by the release, each prisoner's stay and Asphyxiation ticks; at the landing,
@@ -711,6 +730,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | 246 breath buttons | each last-phase breath whose `dmg` rows hit a tank at 3+ stacks (her cast row names no target) meets that tank's own button from 8 s before, or from 5 stacks an external, or `sg.defensive` notes one running (`covered`); not graded where the ladder noted `none`, offered no button and, from 5 stacks, no healer bot had an external ready |
 | last beacons | every last-phase beacon on a bot gets `sg.beacon` 7 or 8 |
 | far side | she stands at x ≥ 4423 within 15 s of the pull and of each landing |
+| balcony floor | no bot death below z 200; the value counts each fallen bot's last `move` walk |
 | air damage | her snapshot health drops in every air phase (`dmg` rows carry only damage to players) |
 | air tombs | air-phase Ice Tombs no more than Frost Beacons |
 | heal split | the fullest `sg.healer` split is the two-in-five raid share of the healers in it, n/a under two healer bots |
