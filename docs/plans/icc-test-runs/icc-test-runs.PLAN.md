@@ -52,8 +52,14 @@ the core removes them only on a win). Gunship drop (-437.078, 2390.1,
 `iccn1`-`iccn3` and `icch1`-`icch3`.
 
 Window 160's questions answered (2026-12-19): decisions 276-284. Lich King
-r23 merged `ff22e67b6`. Window 162 (filler on `8a026e2a0`): the Gunship on
-every pool, a done-rule check.
+r23 merged `ff22e67b6`.
+
+**Window 162, build `8a026e2a0`** (2026-12-19): filler, the Gunship on every
+pool, 60 of 60 valid kills, no crash. 25N 30 kills, clean 4 / 5 / 8, 1:54,
+the enemy captain's Cleave 4.8 deaths a pull; 25H 30 kills, clean
+10 / 9 / 10, 2:37, Cleave 1.6. 25H meets the done rule, 25N misses it on
+Cleave deaths. Put to the user: call it done, or facts sheet, interview and
+polish lanes for the boarding party (recommended).
 
 **Paused 2026-12-19 ~01:30** (the user turns the PC off; no new window or
 build). Lanes in flight then, each on its worktree branch from Custom: Lich
@@ -62,8 +68,7 @@ King r24 (decisions 277-279, on window 160's reports), Sindragosa r14
 281), both on window 161's. A lane that merged before the pause is listed
 above; on resume, rerun any other from a fresh branch (an unmerged branch
 may hold a half round), then build and run group A's window (Lich King,
-Sindragosa, the Gunship if window 162 left it short of the done rule), then
-group B's.
+Sindragosa; the Gunship after the user's answer above), then group B's.
 
 **Window 161, build `8a026e2a0`, DC `446c72a`** (2026-12-19): group B and
 the Gunship's first pulls, 126 of 126 valid, no crash (window 159 in
