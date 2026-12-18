@@ -23,39 +23,43 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 **Stuck rule** waived for `add tank` and `enrage` (plan decision 192, in
 decision 177's form): rounds go on while each round's fix holds for its own
 cause, and stop once one fails. `add tank` picked in r13-r15, r17, r19 and
-r20, `enrage` in r18.
+r20, `enrage` in r18. Counting: `226 plague` picked in r20 and r22, `winter
+adds` in r21 and r22.
 
-**Fight model** (builds `71cd04ca2` to `fffd5c2d1`):
+**Fight model** (builds `71cd04ca2` to `7f46b4b07`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5), AT (140°, 30)
   19 yd from him, ranged and healers on four squares at 195-230°, 18.5-35.5
-  yd; S2 and S3 (the ranged groups) sit 41.4 and 39.2 yd from AT, past every
-  caster's 30 yd (r21). Ghouls spawn beside him at 10 s then every 30 s;
-  Shamblings in front of him, 1-30 yd out, at about 0:16, then every
-  60.4-61.1 s, a median 28 yd from AT, 44-57 yd at 25h once traps move him.
-  Each is in zone combat from its spawn, passive 5 s, then attacks its top
-  threat, else a random non-tank. A ghoul wave emerges about 5 s before each
-  Shambling.
-- Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. With
-  DPS on him he reaches 70% at about 2:05 at 25n, the second Shambling (out
-  at about 1:21) still alive (30 of 30 at 25n on `fffd5c2d1`). Each plague
-  removal gives him a Plague Siphon stack (+2% physical).
+  yd, 27-41 yd from AT; S2 and S3 (the ranged groups) sit 41.4 and 39.2 yd
+  from AT, past every caster's 30 yd. Ghouls spawn beside him at 10 s then
+  every 30 s; Shamblings in front of him, 1-30 yd out, summoned at about
+  0:16, 1:16, 2:16, 3:16 (within 1 s), out 5 s later, a median 28 yd from
+  AT, 44-57 yd at 25h once traps move him. Each is in zone combat from its
+  spawn, passive 5 s, then attacks its top threat, else a random non-tank.
+- His 70% phase change waits while he casts (the 1 s Shambling summon, the
+  ghoul channel): a crossing during a summon brings the new Shambling into
+  the winter.
+- Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. 75%
+  comes at about 1:40 at 25n, 2:00-2:45 at 25h. Under the hold he drains
+  0.01-0.06% a second at 25n, 0.002-0.014 at 25h (DoTs, Mirror Image, Risen
+  Ghoul; Mirror Image has no CharmInfo, so no brake stops it).
 - Necrotic Plague: 15 s, a tick every 5 s (100k at 25n, 150k at 25h per
   stack), the first 5 s after landing. A dispel jumps it with its stacks,
   expiry or death adds one; it jumps to the nearest unit within 10 yd,
   player, ghoul or Shambling. A carrier lands before the state tick lists it.
-- A Shambling's swing on a non-tank is 30-78k. Its Shockwave (every 20-25 s,
-  1.25 s cast) goes at its victim from wherever it stands and hits a 104°
-  cone (90° at 10n) out to about 20 yd plus anyone within 2 yd of its
-  centre. A victim change mid-cast turns the cone. One stunned on its walk in
-  fires at the free tank across whoever stands between; a held one fires
-  across the raid once the free tank walks off it (r20). A stun cancels its
-  1 s Enrage cast. The free tank's death turns its Shambling onto the holder
-  within 0.1 s.
+  Each removal gives him a Plague Siphon stack (+2% physical).
+- A Shambling's swing on a non-tank is 30-78k (73.8k enraged on the free
+  tank). Its Shockwave (every 20-25 s, 1.25 s cast) goes at its victim from
+  wherever it stands and hits a 104° cone (90° at 10n) out to about 20 yd
+  plus anyone within 2 yd of its centre. A victim change mid-cast turns the
+  cone. The free tank's death turns its Shambling onto the holder within
+  0.1 s. A stun cancels its 1 s Enrage cast.
 - Tranquilizing Shot (19801): 35 yd, 8 s cooldown, flies at 40 yd/s; the
   core refuses it within the target's melee range.
-- Shadow Traps (25h) land near AT or the free tank's reach spot in about one
-  pull in four, and at L1. Anyone within 10.5 yd dodges.
+- Shadow Traps (25h): arm after 5 s, trigger at 3 yd, knock back everyone
+  within 10 yd, last 60 s or until triggered, one every 15.5 s; they land
+  near AT, the free tank's reach spot and L1, and between the squares and
+  the pile. Anyone within 10.5 yd dodges.
 - Infest lands at about 0:07, 0:30, 0:52, 1:15 and 1:38 in phase one, 14.0k
   a member at 25h; its ticks kill cloth in about 5 s unless healed past 90%.
 - At 25n each winter a Raging Spirit (2.66M) spawns every 20 s; DPS wait until
@@ -65,42 +69,39 @@ r20, `enrage` in r18.
   after the first Quake, then every 45 s) within 5 s of it moves one of them.
 - Externals: the first Soul Reaper comes about 100 s after the first winter
   starts; Guardian Spirit and Pain Suppression have 3 min cooldowns.
-- Inferno (1122) is warlock class quest 7603's reward, not a trainer spell;
-  bots learn quest spells only with `Playerbots.PreQuests` (0), so no
-  warlock knew it before r21.
 - The second winter: the ring is down until its cast; bots wait on the spurs
-  at 46 yd. Reached in 2 of 60 pulls on `fffd5c2d1`.
+  at 46 yd.
 
-**Compositions on `fffd5c2d1`** (10 pulls each, all wipes, 0 clean; furthest
+**Compositions on `7f46b4b07`** (10 pulls each, all wipes, 0 clean; furthest
 phase, then best and median of each pull's lowest point):
 
 | | 25n | 25h |
 |---|---|---|
-| A | phase three 1, second winter 1, phase two 8; 39%, 62% | phase two 1, first winter 8, phase one 1; 69%, 69% |
-| B | phase two 10; 45%, 68% | phase two 1, first winter 4, phase one 5; 69%, 70% |
-| C | phase two 10; 53%, 68% | phase two 1, first winter 4, phase one 5; 69%, 70% |
+| A | phase three 2, second winter 1, phase two 5, first winter 1, phase one 1; 39%, 68% | phase two 1, first winter 2, phase one 7; 69%, 70% |
+| B | phase two 9, phase one 1; 42%, 69% | phase two 2, phase one 8; 69%, 72% |
+| C | phase two 10; 50%, 68% | phase two 1, phase one 9; 70%, 74% |
 
-25n deaths: his melee 296, Soul Shriek 170, Raging Spirit melee 163,
-Shockwave 90, Infest 79; median wipe 5:37. 25h: Shockwave 237, Shambling
-melee 212, Remorseless Winter 129, Pain and Suffering 79, Raging Spirit melee
-70; median 4:33.
+25n deaths: his melee 243, Raging Spirit melee 178, Soul Shriek 152,
+Shockwave 104, Infest 83; median wipe 5:36. 25h: Shambling melee 281,
+Shockwave 264, his melee 141, ghoul melee 75, Infest 69; median 3:55.
 
-**Open failures**, ranked by pulls missed on `fffd5c2d1` (25n + 25h):
+**Open failures**, ranked by pulls missed on `7f46b4b07` (25n + 25h):
 
-1. `winter adds` 47 (25n 10/10/10; 25h A 9, B 4, C 4): DPS on him; r21
-   builds 253.
-2. `add tank` 46 (25n A 8, B 4, C 8; 25h A 8, B 8, C 10): 25h loose
-   Shamblings on non-tanks (71 hits past the victim in phase one), free tank
-   hits (75); 25n first winter (62 hits past the victim, 51 died).
-3. `226 plague` 34 (25n A 5, B 2, C 4; 25h A 5, B 10, C 8).
-4. `233c shriek` 30 (25n 29) and `231 inferno` 28 (25n 27): r21 found
-   Inferno unknown to the bots.
-5. `enrage` 27 (25h A 7, B 7, C 9); `229 squares` 24 at 25h (A 9, B 8,
-   C 7); `healer split` 19; `233b burst` 19; `233a frenzy` 15 at 25h.
-6. `valkyr drag` 13, `valkyr split` 10, `valkyr drops` 10 at 25n; `holder
-   adds` 9; `ghouls` 7 and `nitro` 7, mostly 25h; `227 p2 shield` 7.
-7. No guide line: his melee 296 and Raging Spirit melee 163 at 25n; 25h
-   Remorseless Winter 129 and Pain and Suffering 79.
+1. `226 plague` 44 (25n 7/5/6, 25h 9/9/8): the first two onto a member in
+   12 of 60 at 25n, 30 of 60 at 25h; r22 isolates carriers with no walk.
+2. `add tank` 43 (25n 4/6/5, 25h 10/8/10): at 25h the free tank dies under
+   two or more Shamblings in 19 of 30 (9 before focus); at 25n the first
+   Shambling's Shockwave into the melee as the free tank fetches it off him
+   (iccn4, 14, 19; question 3).
+3. `233c shriek` 28 (25n 8/7/10); `229 squares` 24 at 25h (9/8/7).
+4. `healer split` 21; `enrage` 19 (25h 5/8/5, mostly after the hunters
+   died); `233a frenzy` 19 at 25h; `233b burst` 17; `valkyr drag` 16;
+   `valkyr split` and `drops` 12 each; `holder adds` 11; `nitro` 11.
+5. `winter adds` 8 (25n 3/2/0, 25h 2/0/1): r22's hold lead and 72%.
+6. `reaper cover` 9, `227 p2 shield` 8, `231 inferno` 6, `ghouls` 6,
+   `253 focus` 3 (25h; never on in 6 25h pulls).
+7. No guide line: his melee 243 and Raging Spirit melee 178 at 25n; ghoul
+   melee 75 at 25h.
 
 **Fixes in place:**
 
@@ -135,12 +136,13 @@ melee 212, Remorseless Winter 129, Pain and Suffering 79, Raging Spirit melee
   before); `229 squares` PASS at 25n; `228 redirects` mostly PASS.
 - r20 on `fffd5c2d1`: disease cures held all fight, the pile on the free
   tank's adds, plague nitro against the next tick, no fetch off a held
-  Shambling. Works: 25n Shockwave deaths 304 to 90, phase one hits past the
-  victim 172 to 22; `226 plague` misses 24 to 11 (25n), 30 to 23 (25h);
-  `226 dps` PASS in 60; 25n phase two in 30 (21), 25h first winter in 19
-  (13).
-- r21: decision 253 (focus from 75%, the hold from 71%, the ranged focus
-  walk); warlock bots learn Inferno from level 50. Verdict pending.
+  Shambling. Works.
+- r21 on `7f46b4b07`: decision 253 (focus from 75%, the hold from 71%, the
+  ranged focus walk, kept by 272); warlock bots learn Inferno. Works:
+  `winter adds` 47 to 8, `231 inferno` 28 to 6, `253 focus` misses 3.
+- r22: the hold from 72% and also 15 s before a due Shambling; the holder
+  unbraked under the hold; a pile plague carrier with no walk isolates
+  (`stranded`). Verdict pending.
 
 **Ideas tried and rejected:**
 
@@ -150,6 +152,9 @@ melee 212, Remorseless Winter 129, Pain and Suffering 79, Raging Spirit melee
   DoTs carry a braked DPS past 130% by the taunt aura's end.
 - Dragging him out at 70% (r10's check): about 1.6 s more walk-back damage
   for about 2.6 s of melee chase, and him out of the ranged's 30 yd reach.
+- Focus from 80% at 25h (r22, reasoned): saves the free tank in about 2 of
+  the 9 early deaths; killing the first Shambling before the second needs
+  about 88% (question 1).
 
 **User answers in force:** the ICC decisions in
 `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off but 30% on
@@ -159,107 +164,111 @@ Infest shields (47), five healers at 25 (61), the video guides (62), every
 difficulty and size unless heroic only (30); 86, 87, 88, 92, 95, 96, 97, 114,
 123, 146, 159, 173, 174, 190; kept as they are: 90, 94; the stuck rule waived
 for `add tank` and `enrage`, melee out of a held Shambling's cone (192); the
-cover hunter (200); the fetch (218); r19's polish. The animated guide (225):
-the first two phase one plagues on the add pile, later ones away from
-everyone (226, replacing 11, 91, 206); 227; 228; the trap squares and AT
-along the ring (229); 230; Inferno as backup Val'kyr stun in waves 1-3
-(231); 232; 233; 33, 47, 146, 200 and 218 lane may tune (234). Focus (253,
-2026-12-18): from 75% while a Shambling lives DPS switch to it, nobody takes
+cover hunter (200); the fetch outward from C (218); r19's polish. The
+animated guide (225): the first two phase one plagues on the add pile, later
+ones away from everyone (226, replacing 11, 91, 206); 227; 228; the trap
+squares and AT along the ring (229); 230; Inferno as backup Val'kyr stun in
+waves 1-3 (231); 232; 233; 33, 47, 146, 200 and 218 lane may tune (234).
+Focus (253): from 75% while a Shambling lives DPS switch to it, nobody takes
 him under 71% until it dies, both lane may tune; replaces 226's DPS on him.
-Every mechanic is polished until bots do it in every pull, not some.
+The ranged focus walk kept (272). Every mechanic is polished until bots do
+it in every pull, not some.
 
 **Open questions** (recommendation after each):
 
-1. Keep the ranged focus walk? Under 253 a ranged DPS bot whose square is
-   over 28 yd from the focus Shambling walks to 26 yd of it, 12-17 yd off its
-   square (with the Shambling at AT: S2's group to (198°, 20.9 yd), S3's to
-   (193°, 28.2 yd)), and back once it dies. S2 and S3 sit 39-41 yd from AT,
-   so without the walk their ranged can't reach it and stay on him, or idle
-   under the hold. Recommended: keep it; the other way is to let only the
-   melee switch, which slows each kill by about a third.
+1. At 25H, switch DPS to a held Shambling from the pull, not from 75%? The
+   free tank died under two or more Shamblings in 19 of 30 25H pulls, 9
+   before 75% (reached at 2:00-2:45; the second Shambling is out at 1:21),
+   e.g. icch9 at 2:00 to a 73.8k enraged hit. Recommended: yes at 25H (the
+   72% hold stays), 25N keeps 75%, where phase one holds.
+2. Should a pile plague whose carrier can't reach the pile before the first
+   tick isolate too? Squares are 27-41 yd from AT against about 4 s to the
+   tick; about 20 walkers on `7f46b4b07` were cured short of it and the jump
+   took a melee, tank or healer. Recommended: yes, isolate any carrier over
+   20 yd from the pile, so at 25H only plagues near the pile and the free
+   tank's own grow there; the other way is moving AT or the squares over
+   5 yd.
+3. Change the fetch (218) when the Shambling stands by him? The free tank
+   goes 2.5 yd past it outward from C, which there points its cone through
+   the melee behind him: 25n's first Shambling killed 7-10 at 0:36 in
+   iccn4, 14 and 19. Recommended: within 10 yd of him, the free tank stands
+   on its AT side, so the cone points toward AT.
 
-**Watch next** (the window after r21): see round 21.
+**Watch next** (the window after r22): see round 22.
 
-## Round 21 (build `fffd5c2d1`)
+## Round 22 (build `7f46b4b07`)
 
-**Read:** the window reports for `fffd5c2d1` (25n job 1, 25h job 2, 30
-pulls each), `--guide` on all 60, `--shockwave --plague --shamblings --adds`
-on all 60; scratch scripts: Shockwave hits past the victim by phase and
-victim duty, Val'kyr stuns and Inferno readiness per wave, free warlocks
-near unstunned carriers. Plan decisions 218, 225-234, 253. The core's
-`trainer_spell`, quest 7603 and `SpellMgr.cpp` diminishing returns.
+**Read:** the window reports for `7f46b4b07` (25n job 5, 25h job 6, 30
+pulls each); `--guide` on all 60, `--adds` at 25h; scratch scripts: focus
+and hold spans against his health and the Shambling summons, drain sources
+under the hold, plague carriers' walks and landings, free tank deaths by
+Shamblings on it, Shockwave hits by victim stand, his melee on non-tanks
+under the hold. Plan decisions 218, 226, 253, 272. The core's 70% phase
+change (`HasUnitState(UNIT_STATE_CASTING)` guard).
 
-**Deaths:** 25n his melee 296, Soul Shriek 170, Raging Spirit melee 163,
-Shockwave 90 (304 on `bb27ea40b`), Infest 79; 25h Shockwave 237, Shambling
-melee 212, Remorseless Winter 129, Pain and Suffering 79. Shockwave hits past
-the victim (died within 1 s): 25n phase one 22 (19), first winter 62 (51),
-phase two 19 (17); 25h phase one 185 (170: free tank 75, loose on non-tanks
-71, holder 21, stand-in 18), first winter 40 (38).
+**Deaths:** 25n his melee 243, Raging Spirit melee 178, Soul Shriek 152,
+Shockwave 104, Infest 83; 25h Shambling melee 281, Shockwave 264, his melee
+141, ghoul melee 75, Infest 69.
 
-**Verdict on r20:** the fetch hold works at 25n (phase one hits past the
-victim 172 to 22; `add tank` misses 27 to 20), partly at 25h (222 to 185, 30
-to 26). The cure hold and pile restriction work at 25n (`226 plague` 24 to
-11), partly at 25h (30 to 23). `226 dps` PASS in all 60.
+**Verdict on r21:** 25n `winter adds` 10/10/10 to 3/2/0, 25h 9/4/4 to
+2/0/1 (targets under 15 and 9 met); `253 focus` misses 3 (25h);
+`231 inferno` 27 to 6 at 25n; `229 squares` still PASS at 25n, so the walk
+stays (272 keeps it anyway). Phase one Infest deaths did not double (79 to
+83), so 75% stays. The 71% back-out fired: he crossed 70% under the hold
+with a Shambling alive (iccn13 71.0% to 70% in 19 s, icch16 70.6% to 70%
+in 45 s). The holder's brake back-out fired too: his melee on a non-tank
+under the hold with the holder alive in 5 pulls (9 counting a dead
+holder). 25h first winter 19 to 6: one build, no regression call.
 
-**Picked:** `winter adds` (47 pulls), the user's decision 253; `231 inferno`
-(28), the user's question.
+**Picked:** `winter adds` (8), `226 plague` (44), and the holder's brake.
 
 **Root causes:**
 
-1. With every DPS on him (226), he reaches 70% while the second Shambling
-   lives: 30 of 30 at 25n, 17 of 19 at 25h reaching the winter. It follows
-   the free tank into the winter, where 25n's 62 Shockwave hits past the
-   victim killed 51.
-2. No Inferno in 60 traces: `LkReadyInferno` (`Jobs/LichKingControl.cpp:483`)
-   needs `KnownReady(member, SPELL_LK_INFERNO)`, and no warlock bot knew the
-   spell. `PlayerbotFactory::InitAvailableSpells`
-   (`src/Bot/Factory/PlayerbotFactory.cpp:3826`) learns trainer spells; 1122
-   is quest 7603's reward (via 1413), learnt only with `PreQuests` (`:732`,
-   0 in the config, no env override). Not DR or immunity: 22703 is a cast
-   stun the Val'kyrs (immunities -219, no stun) take, and carriers were held
-   by no elected stunner in about 99% of carrying samples, with free
-   warlocks within 28 yd at 63-100% mana in waves 1-3.
+1. Six of eight winter adds (iccn11, 19, 23, 28, icch6, 7): the last
+   Shambling died, `lk.focus` dropped to `0`, DPS took him to 70.1-70.8%,
+   and the next summon came while he was within 1% of 70. His phase change
+   waits out the cast, so the new Shambling came along (icch7: summoned
+   3:16.845, phase 3:16.851). The other two drained under the hold.
+2. 22 of the 42 first-two plague misses, all at 25h: `PlagueWalkSpot`
+   found no spot (every line from the square to the pile, 24-43 yd off,
+   passes within 10.5 yd of a trap), so the carrier noted `walk` with no
+   add, stood still and was emergency cured 4.2-4.7 s after landing; the
+   jump took a neighbour. About 20 more walked and were cured short of the
+   pile (question 2).
 
 **Fixes:**
 
-- `UpdateFocus` (`Jobs/LichKingTanks.cpp`, called from `RefreshDuties`) sets
-  `lk.focus`: `1` in phase one at 75% or under while any Shambling lives,
-  `2` at 71% or under (`FOCUS_FROM_PCT`, `FOCUS_HOLD_PCT`).
-- `UpdateBrake`: under `2` every bot, the holder too, is braked on him.
-- `PhaseOnePick` (`Jobs/LichKingTargets.cpp`): DPS bots under focus take the
-  lowest held Shambling they aren't braked on, ranged within 30 yd
-  (`focus`), after heroic melee's Frenzy pick.
-- `UpdateCover` (`Jobs/LichKingStands.cpp`) also walks a ranged DPS bot whose
-  seat is over 28 yd (26 once latched) from `FocusShambling` to 26 yd of it
-  toward its square, seat offset kept, else a cover spot at any side
-  (`lk.stand` `focus <add>`).
-- Review: a focus spot is re-picked past 29 yd of its Shambling
-  (`FOCUS_KEEP`), not 30: one held on its walk to AT can leave the spot
-  29-30 yd off, and a bot parked up to 1 yd beyond it fails the `focus`
-  pick's 30 yd.
-- `PlayerbotFactory::InitClassSpells` teaches warlocks Inferno from level 50
-  (shared code; reaches bots by maintenance, like the stones).
-- Reader: `253 focus` guide line, `226 dps` outside `lk.focus`, `229
-  squares` without `focus` walks, `focus` picks in `--shamblings`, `lk.focus`
-  a phase one key; tests.
+- `UpdateFocus` (`Jobs/LichKingTanks.cpp`) takes `now`; `FOCUS_HOLD_PCT`
+  72; `ShamblingSoon` holds (`2`) under 72% with no Shambling alive from
+  `FOCUS_LEAD_MS` (15 s) before the next summon (`shamblingMs` + 60 s) to
+  3 s late.
+- `UpdateBrake`: the hold no longer brakes the holder.
+- `UpdatePlague` (`Jobs/LichKingPlague.cpp`): a pile-bound carrier whose
+  `PlagueWalkSpot` fails, and that isn't `delivered`, latches
+  `plagueNoPile` (`State/LichKingState.h`) until the plague ends and
+  isolates; `PileBound` is false for it, so its curer dispels on
+  `isolated`. `lk.plague` notes it `stranded`.
+- Reader: `--focus` (each focus span with his health at both ends, the
+  Shamblings alive at its start, those alive into the first winter with
+  their first sighting); `226 plague` also counts the first two landing on
+  a member; tests.
 
-**Retunes and back-outs:** 75% (user's, lane may tune): raise to 78% if
-`winter adds` still misses in over 15 of 30 at 25n; lower to 73% if 25n
-phase one Infest deaths double (79). 71%: raise to 72% if he still crosses
-70% with a Shambling alive under the hold. The holder's brake under the
-hold: drop it if his melee lands on a non-tank during a hold in over 3
-pulls. The focus walk (28/26 yd): drop it if ranged on `focus` walks take
-over 10 Shockwave deaths per difficulty or `229 squares` falls under 75% at
-25n. Inferno: drop it if a warlock bot casts it outside `lk.valkyr`
-`inferno`.
+**Retunes and back-outs:** 72% (back-out of 71%): back to 71% if 25n
+phase two falls under 24 of 30 (27) with `winter adds` not under 5. The
+15 s lead: cut to 8 s if 25n Infest deaths pass 125 (83). The holder
+unbraked: brake him again if he crosses 70% under a hold with a Shambling
+alive in over 2 pulls per difficulty.
+`stranded`: drop it if 25h first-two plagues onto an add fall under 25 of
+60 (30).
 
-**Next window should show:** `lk.focus` `1` and `2` in every pull past 75%,
-`253 focus` PASS; `winter adds` under 15 of 30 at 25n and under 9 at 25h;
-25n first winter Shockwave hits past the victim under 31 (62); `lk.stand`
-`focus` walks from S2 and S3; `231 inferno` with Inferno casts in waves 1-3
-at 25n; `226 dps` PASS. No worse: 25n phase two in 30, 25h first winter in
-19, median lows 68% and 70%.
+**Next window should show:** `winter adds` under 3 of 30 at 25n (5) and
+under 2 at 25h (3); `--focus` holds starting with no Shambling up before
+summons and no Shambling first seen with him under 71% outside a hold;
+`253 focus` misses 3 or fewer; 25h first-two plagues onto a member under
+15 of 60 (30), `stranded` carriers at 25h; his melee on a non-tank under
+the hold with the holder alive in 3 pulls or fewer. No worse: 25n phase two
+in 27, 25h first winter in 6, median lows 68% and 72%.
 
-**Question:** State, open question 1.
+**Question:** State, open questions 1-3.
 
-Shared code: `PlayerbotFactory::InitClassSpells` (`src/Bot/Factory/PlayerbotFactory.cpp`).
+Shared code: none.

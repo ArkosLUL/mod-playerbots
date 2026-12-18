@@ -1742,3 +1742,87 @@ first winter in 13, 25n phase two in 21.
 **Question:** State, open question 1.
 
 Shared code: none.
+
+## Round 21 (build `fffd5c2d1`)
+
+**Read:** the window reports for `fffd5c2d1` (25n job 1, 25h job 2, 30
+pulls each), `--guide` on all 60, `--shockwave --plague --shamblings --adds`
+on all 60; scratch scripts: Shockwave hits past the victim by phase and
+victim duty, Val'kyr stuns and Inferno readiness per wave, free warlocks
+near unstunned carriers. Plan decisions 218, 225-234, 253. The core's
+`trainer_spell`, quest 7603 and `SpellMgr.cpp` diminishing returns.
+
+**Deaths:** 25n his melee 296, Soul Shriek 170, Raging Spirit melee 163,
+Shockwave 90 (304 on `bb27ea40b`), Infest 79; 25h Shockwave 237, Shambling
+melee 212, Remorseless Winter 129, Pain and Suffering 79. Shockwave hits past
+the victim (died within 1 s): 25n phase one 22 (19), first winter 62 (51),
+phase two 19 (17); 25h phase one 185 (170: free tank 75, loose on non-tanks
+71, holder 21, stand-in 18), first winter 40 (38).
+
+**Verdict on r20:** the fetch hold works at 25n (phase one hits past the
+victim 172 to 22; `add tank` misses 27 to 20), partly at 25h (222 to 185, 30
+to 26). The cure hold and pile restriction work at 25n (`226 plague` 24 to
+11), partly at 25h (30 to 23). `226 dps` PASS in all 60.
+
+**Picked:** `winter adds` (47 pulls), the user's decision 253; `231 inferno`
+(28), the user's question.
+
+**Root causes:**
+
+1. With every DPS on him (226), he reaches 70% while the second Shambling
+   lives: 30 of 30 at 25n, 17 of 19 at 25h reaching the winter. It follows
+   the free tank into the winter, where 25n's 62 Shockwave hits past the
+   victim killed 51.
+2. No Inferno in 60 traces: `LkReadyInferno` (`Jobs/LichKingControl.cpp:483`)
+   needs `KnownReady(member, SPELL_LK_INFERNO)`, and no warlock bot knew the
+   spell. `PlayerbotFactory::InitAvailableSpells`
+   (`src/Bot/Factory/PlayerbotFactory.cpp:3826`) learns trainer spells; 1122
+   is quest 7603's reward (via 1413), learnt only with `PreQuests` (`:732`,
+   0 in the config, no env override). Not DR or immunity: 22703 is a cast
+   stun the Val'kyrs (immunities -219, no stun) take, and carriers were held
+   by no elected stunner in about 99% of carrying samples, with free
+   warlocks within 28 yd at 63-100% mana in waves 1-3.
+
+**Fixes:**
+
+- `UpdateFocus` (`Jobs/LichKingTanks.cpp`, called from `RefreshDuties`) sets
+  `lk.focus`: `1` in phase one at 75% or under while any Shambling lives,
+  `2` at 71% or under (`FOCUS_FROM_PCT`, `FOCUS_HOLD_PCT`).
+- `UpdateBrake`: under `2` every bot, the holder too, is braked on him.
+- `PhaseOnePick` (`Jobs/LichKingTargets.cpp`): DPS bots under focus take the
+  lowest held Shambling they aren't braked on, ranged within 30 yd
+  (`focus`), after heroic melee's Frenzy pick.
+- `UpdateCover` (`Jobs/LichKingStands.cpp`) also walks a ranged DPS bot whose
+  seat is over 28 yd (26 once latched) from `FocusShambling` to 26 yd of it
+  toward its square, seat offset kept, else a cover spot at any side
+  (`lk.stand` `focus <add>`).
+- Review: a focus spot is re-picked past 29 yd of its Shambling
+  (`FOCUS_KEEP`), not 30: one held on its walk to AT can leave the spot
+  29-30 yd off, and a bot parked up to 1 yd beyond it fails the `focus`
+  pick's 30 yd.
+- `PlayerbotFactory::InitClassSpells` teaches warlocks Inferno from level 50
+  (shared code; reaches bots by maintenance, like the stones).
+- Reader: `253 focus` guide line, `226 dps` outside `lk.focus`, `229
+  squares` without `focus` walks, `focus` picks in `--shamblings`, `lk.focus`
+  a phase one key; tests.
+
+**Retunes and back-outs:** 75% (user's, lane may tune): raise to 78% if
+`winter adds` still misses in over 15 of 30 at 25n; lower to 73% if 25n
+phase one Infest deaths double (79). 71%: raise to 72% if he still crosses
+70% with a Shambling alive under the hold. The holder's brake under the
+hold: drop it if his melee lands on a non-tank during a hold in over 3
+pulls. The focus walk (28/26 yd): drop it if ranged on `focus` walks take
+over 10 Shockwave deaths per difficulty or `229 squares` falls under 75% at
+25n. Inferno: drop it if a warlock bot casts it outside `lk.valkyr`
+`inferno`.
+
+**Next window should show:** `lk.focus` `1` and `2` in every pull past 75%,
+`253 focus` PASS; `winter adds` under 15 of 30 at 25n and under 9 at 25h;
+25n first winter Shockwave hits past the victim under 31 (62); `lk.stand`
+`focus` walks from S2 and S3; `231 inferno` with Inferno casts in waves 1-3
+at 25n; `226 dps` PASS. No worse: 25n phase two in 30, 25h first winter in
+19, median lows 68% and 70%.
+
+**Question:** State, open question 1.
+
+Shared code: `PlayerbotFactory::InitClassSpells` (`src/Bot/Factory/PlayerbotFactory.cpp`).

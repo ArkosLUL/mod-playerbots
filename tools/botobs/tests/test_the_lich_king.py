@@ -673,6 +673,35 @@ class Shamblings(unittest.TestCase):
         self.assertIn("shamblings", lk.SUMMARY)
 
 
+def focus_pull() -> list[dict]:
+    return pull() + [
+        note(30000, 0, "lk.focus", "1"), note(40000, 0, "lk.focus", "2"), note(50000, 0, "lk.focus", "0"),
+        note(54000, 0, "lk.focus", "2"), note(60000, 0, "lk.focus", "0"),
+        snap(30000, LICH_KING, BULWARK, 74.9), snap(40000, LICH_KING, BULWARK, 71.9),
+        snap(50000, LICH_KING, BULWARK, 71.6), snap(54000, LICH_KING, BULWARK, 71.5),
+        snap(57000, LICH_KING, BULWARK, 70.3), snap(60000, LICH_KING, BULWARK, 70.0),
+        snap(29500, SHAMBLING, BASTION), snap(40500, SHAMBLING, BASTION, 30.0), snap(49000, SHAMBLING, BASTION, 0.0),
+        snap(57000, GHOUL, BASTION), snap(62000, GHOUL, BASTION),
+        {"t": 1, "e": "unit", "g": CREATURE | 982, "en": 37698, "n": "Shambling Horror"},
+        snap(57000, CREATURE | 982, 0), snap(62000, CREATURE | 982, BASTION),
+    ]
+
+
+class Focus(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(lk.show_focus, load(focus_pull())), (
+            "FOCUS\n"
+            "  each lk.focus span: switch or hold, his health at its start and end, Shamblings alive at its start\n"
+            "    0:30.000-0:40.000  switch  74.9% -> 71.9%  1 Shambling(s)\n"
+            "    0:40.000-0:50.000  hold  71.9% -> 71.6%  1 Shambling(s)\n"
+            "    0:54.000-1:00.000  hold  71.5% -> 70.0%  0 Shambling(s)\n"
+            "  first winter at 1:00.000: 1 Shambling(s) alive into it\n"
+            "    Shambling Horror 982 first seen 0:57.000, him at 70.3%\n"))
+
+    def test_no_focus_says_so(self):
+        self.assertIn("  lk.focus never on\n", printed(lk.show_focus, load(pull())))
+
+
 def placed(when: int, rows: tuple, facing: float = 0.0) -> dict:
     return {"t": when, "e": "snap",
             "u": [[guid, x, -2120.0, 840.86, facing, 100.0, 0.0, victim, 0, 0, 0, 0, 1, 0.0]
@@ -1511,7 +1540,8 @@ def sphere_row(when: int, victim: int) -> dict:
 class GuideDecisions(unittest.TestCase):
     def test_the_first_two_plagues_on_the_adds_and_a_clean_later_one_pass(self):
         self.assertEqual(guide_line(plague_pull(), "226 plague"),
-                         "    226 plague    first 2: 2 jumped onto an add; later 1: 1 ended with nobody within 10 yd"
+                         "    226 plague    first 2: 2 jumped onto an add, 0 onto a member; later 1: 1 ended with"
+                         " nobody within 10 yd"
                          "  [first two onto an add, later ones onto nobody]  PASS")
 
     def test_a_later_plague_with_a_member_in_reach_fails(self):
@@ -1530,14 +1560,14 @@ class GuideDecisions(unittest.TestCase):
     def test_an_early_plague_kept_off_the_adds_fails(self):
         records = moved(plague_pull(), 24000, ((SHIV, (480.0, -2110.0), 0, 100.0),
                                                (GHOUL, (465.0, -2110.0), BASTION, 100.0)))
-        self.assertIn("first 2: 1 jumped onto an add", guide_line(records, "226 plague"))
+        self.assertIn("first 2: 1 jumped onto an add, 0 onto a member", guide_line(records, "226 plague"))
         self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
 
     def test_an_early_plague_onto_a_member_beside_an_add_fails(self):
         records = moved(plague_pull(), 13000, ((MEND, (495.0, -2125.0), 0, 100.0),
                                                (SHAMBLING, (499.0, -2125.0), BASTION, 100.0),
                                                (ARCANE, (496.0, -2125.0), 0, 100.0)))
-        self.assertIn("first 2: 1 jumped onto an add", guide_line(records, "226 plague"))
+        self.assertIn("first 2: 1 jumped onto an add, 1 onto a member", guide_line(records, "226 plague"))
 
     def test_dps_on_him_passes(self):
         records = guide_pull() + [cast(10000 + step * 100, ARCANE, 686, LICH_KING) for step in range(18)]
