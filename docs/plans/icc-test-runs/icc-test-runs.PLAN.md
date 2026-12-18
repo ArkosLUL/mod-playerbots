@@ -42,6 +42,28 @@ first window. DC lane `rt/dc-icc-c` builds decision 274 and the stage C row
 Deathwhisper r20's push hold (wave lead and cap) hit its back-out: 4 25H
 wipes at the 10 min Berserk, over its 2; r21 backs it out.
 
+Merged: Sindragosa r13 `c794edde5` (stuck on Tail Smash, docs only), Lich
+King r22 `251390026`, Putricide r22 `1238aa296`, Deathwhisper r21
+`8a026e2a0`, DC stage C `446c72a` (decision 274 adds nothing to re-pulled
+rows: their first pull already got the refresh; rocket packs survive a wipe,
+the core removes them only on a win). Gunship drop (-437.078, 2390.1,
+191.233), spell 70446's Rampart landing, navprobed: floor on the mesh within
+3 yd. Window 161 on `8a026e2a0`: group B plus the Gunship's first pulls on
+`iccn1`-`iccn3` and `icch1`-`icch3`.
+
+Put to the user with window 160, unanswered so far: Sindragosa's stuck
+waiver for Tail Smash; Lich King r22's questions 1-3, Putricide r22's 1-4
+and Deathwhisper r21's 1 (each in its polish log's open questions).
+
+**Window 160, build `251390026`** (2026-12-19): group A, 117 of 120 pulls
+valid (Sindragosa 25N cut at 27 by the stop file), no crash, no kill
+(window 159 in brackets):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Lich King r22 | closest 39% (39%), medians 69-70% (68-69%), Raging Spirit melee 6.6 a pull, his melee 6.3 (8.1) | closest 69% (69%), medians 71-72% (70-74%), Shambling melee 11.5 (9.4), Shockwave 9.7 (8.8) |
+| Sindragosa, unchanged | closest 7.6% (16%), medians 22-23% (23%) | closest 27% (21%), medians 46-53% (31-44%) |
+
 **Window 159, build `7f46b4b07`** (2026-12-18): the round above, all eleven
 bosses. Reports in the session scratchpad `window159/`, no crash, 660 of 660
 pulls valid. Kills (clean per design A, B, C; the boss's previous window in
@@ -1489,9 +1511,9 @@ a DC change for a focus-less row. Start: board every member onto the docked raid
 ship (their transport must be the ship; bots self-board within 1 s near a
 transport), then gossip Muradin 36948 menu 10875 option 0 (Horde 36939, 10954).
 Wipe: the core teleports the raid to the Rampart 8 s after FAIL and builds a new
-ship 30 s later, colliding with DC's own teleport to the drop; each pull needs
-new rocket packs from Zafod 37184. Dock position unknown offline (taxi path
-1814): read it live.
+ship 30 s later, colliding with DC's own teleport to the drop. Rocket packs
+(Zafod 37184) survive a wipe. Dock position unknown offline (taxi path 1814):
+DC boards by ship-local position. Built in DC `446c72a`.
 
 ## Phases
 
