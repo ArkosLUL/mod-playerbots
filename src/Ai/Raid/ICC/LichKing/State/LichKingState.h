@@ -225,6 +225,7 @@ struct LkState
     ObjectGuid freeTank;
     ObjectGuid standIn;
     RaidObs::ObsGuidMap<uint8> tank{"lk.tank"};
+    RaidObs::ObsValue<uint8> focus{"lk.focus"};
     RaidObs::ObsGuidSet brake{"lk.brake"};
     RaidObs::ObsGuidSet addBrake{"lk.addbrake"};
     RaidObs::ObsGuidSet spiritBrake{"lk.spiritbrake"};

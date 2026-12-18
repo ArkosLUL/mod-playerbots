@@ -58,7 +58,7 @@ KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.b
         "lk.spiritbrake", "lk.spiritwait", "lk.infest", "lk.stand", "lk.plague",
         "lk.cure", "lk.enrage", "lk.stun", "lk.trap", "lk.silence", "lk.target", "lk.stack", "lk.defile",
         "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge",
-        "lk.cover", "lk.external")
+        "lk.cover", "lk.external", "lk.focus")
 UNUSED_KEYS = ("lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot")
 DECLARED = {key: (probes.HOLDER, "ICCHelpers_LichKing.cpp:1") for key in KEYS + UNUSED_KEYS}
 
@@ -167,6 +167,7 @@ def phase_one() -> list[dict]:
         note(56000, SHIV, "lk.target", tag("boss", LICH_KING)),
         note(53000, SHIV, "lk.addbrake", "1"),
         note(54500, SHIV, "lk.addbrake", "0"),
+        note(100, 0, "lk.focus", "0"),
         note(100, BULWARK, "lk.infest", "1"),
         note(7000, BULWARK, "lk.infest", "0"),
         note(5100, MEND, "lk.cover", "1"),
@@ -660,6 +661,10 @@ class Shamblings(unittest.TestCase):
                                                            and rec["t"] == 52000)]
         records.append(note(25000, ARCANE, "lk.target", tag("loose", SHAMBLING)))
         self.assertIn("      no DPS; gone 0:35.000 at 4%\n", printed(lk.show_shamblings, load(records)))
+
+    def test_a_focus_pick_counts_as_dps_on_it(self):
+        records = shambling_pull() + [note(25000, ARCANE, "lk.target", tag("focus", SHAMBLING))]
+        self.assertIn("      2 DPS from 0:25.000; gone 0:35.000 at 4%\n", printed(lk.show_shamblings, load(records)))
 
     def test_a_pull_with_no_snapshot_says_so(self):
         self.assertIn("  no Shambling in the snapshots\n", printed(lk.show_shamblings, load(pull())))
@@ -1280,7 +1285,7 @@ class Guide(unittest.TestCase):
             "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"
             "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"
             "    226 plague    no phase one Necrotic Plague  [first two onto an add, later ones onto nobody]  -\n"
-            "    226 dps       0% of 2 phase one DPS casts on him  [90% on him]  FAIL\n"
+            "    226 dps       0% of 2 phase one DPS casts on him outside lk.focus  [90% on him]  FAIL\n"
             "    227 p2 shield no phase two Infest hit  [a third]  -\n"
             "    228 redirects no hunter or rogue  [every winter]  -\n"
             "    229 squares   no ranged or healer sample in phase one  [75% within 6 yd]  -\n"
@@ -1291,7 +1296,8 @@ class Guide(unittest.TestCase):
             "    233b burst    no Ice Burst hit  [0]  -\n"
             "    233c shriek   no phase two Soul Shriek  [0]  -\n"
             "    233d harvest  no heroic Harvest Souls  [a third]  -\n"
-            "    233e fm cover no heroic Harvest Souls  [every one]  -\n"))
+            "    233e fm cover no heroic Harvest Souls  [every one]  -\n"
+            "    253 focus     lk.focus never on  [50% on a Shambling, 0 on him under the hold]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1536,13 +1542,38 @@ class GuideDecisions(unittest.TestCase):
     def test_dps_on_him_passes(self):
         records = guide_pull() + [cast(10000 + step * 100, ARCANE, 686, LICH_KING) for step in range(18)]
         self.assertEqual(guide_line(records, "226 dps"),
-                         "    226 dps       90% of 20 phase one DPS casts on him  [90% on him]  PASS")
+                         "    226 dps       90% of 20 phase one DPS casts on him outside lk.focus  [90% on him]  PASS")
 
     def test_triggered_casts_on_an_add_do_not_count(self):
         records = guide_pull() + [cast(10000 + step * 100, ARCANE, 686, LICH_KING) for step in range(18)] + [
             {**cast(12000 + step * 100, ARCANE, 52212, GHOUL), "tr": 1} for step in range(10)]
         self.assertEqual(guide_line(records, "226 dps"),
-                         "    226 dps       90% of 20 phase one DPS casts on him  [90% on him]  PASS")
+                         "    226 dps       90% of 20 phase one DPS casts on him outside lk.focus  [90% on him]  PASS")
+
+    def test_casts_on_a_shambling_under_lk_focus_leave_the_dps_line(self):
+        records = guide_pull() + [note(15000, 0, "lk.focus", "1"), note(35000, 0, "lk.focus", "0")] + [
+            cast(10000 + step * 100, ARCANE, 686, LICH_KING) for step in range(18)]
+        self.assertEqual(guide_line(records, "226 dps"),
+                         "    226 dps       100% of 18 phase one DPS casts on him outside lk.focus  [90% on him]  PASS")
+
+    def test_dps_on_the_shambling_under_lk_focus_pass(self):
+        records = guide_pull() + [note(15000, 0, "lk.focus", "1"), note(25000, 0, "lk.focus", "2"),
+                                  cast(26000, ARCANE, 686, SHAMBLING), cast(25500, ARCANE, 686, LICH_KING)]
+        self.assertEqual(guide_line(records, "253 focus"),
+                         "    253 focus     75% of 4 DPS casts while lk.focus was on went to a Shambling, 0 to him"
+                         " under the hold  [50% on a Shambling, 0 on him under the hold]  PASS")
+
+    def test_a_cast_on_him_well_into_the_hold_fails(self):
+        records = guide_pull() + [note(15000, 0, "lk.focus", "1"), note(25000, 0, "lk.focus", "2"),
+                                  cast(26000, ARCANE, 686, SHAMBLING), cast(26000, ARCANE, 686, LICH_KING)]
+        self.assertIn("1 to him under the hold", guide_line(records, "253 focus"))
+        self.assertTrue(guide_line(records, "253 focus").endswith("FAIL"))
+
+    def test_casts_on_him_under_the_switch_alone_fail_the_share(self):
+        records = guide_pull() + [note(15000, 0, "lk.focus", "1"), note(35000, 0, "lk.focus", "0")] + [
+            cast(16000 + step * 100, ARCANE, 686, LICH_KING) for step in range(3)]
+        self.assertIn("40% of 5 DPS casts", guide_line(records, "253 focus"))
+        self.assertTrue(guide_line(records, "253 focus").endswith("FAIL"))
 
     def test_a_phase_two_infest_with_a_third_shielded_passes(self):
         records = guide_pull() + [
@@ -1594,6 +1625,14 @@ class GuideDecisions(unittest.TestCase):
         self.assertEqual(guide_line(records, "229 squares"),
                          "    229 squares   50% of 2 phase one ranged and healer samples in a square"
                          "  [75% within 6 yd]  FAIL")
+
+    def test_ranged_on_a_focus_walk_leave_the_squares_line(self):
+        records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(0, 10)),
+                                  note(20500, ARCANE, "lk.stand", tag("focus", SHAMBLING)),
+                                  note(21500, ARCANE, "lk.stand", "square 2")]
+        self.assertEqual(guide_line(records, "229 squares"),
+                         "    229 squares   100% of 1 phase one ranged and healer samples in a square"
+                         "  [75% within 6 yd]  PASS")
 
     def test_one_inferno_in_the_first_wave_passes(self):
         records = guide_pull() + [cast(152500, ARCANE, 1122, VALKYR_A)]

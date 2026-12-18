@@ -36,6 +36,8 @@ namespace
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
+constexpr float FOCUS_FROM_PCT = 75.0f;
+constexpr float FOCUS_HOLD_PCT = 71.0f;
 constexpr float HOLDER_SPLASH_LEAD = 40000.0f;
 constexpr float AOE_TAUNT_RADIUS = 10.0f;
 constexpr float AOE_TAUNT_SLACK = 2.0f;
@@ -447,6 +449,30 @@ bool KillableShambling(AddInfo const& add)
     return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held;
 }
 
+void UpdateFocus(LkState& st, Creature* boss)
+{
+    uint8 focus = 0;
+    bool const shambling = std::any_of(st.adds.begin(), st.adds.end(), [](AddInfo const& add)
+                                       { return add.entry == NPC_LK_SHAMBLING_HORROR; });
+    if (st.phase == IccLichKingPhaseId::One && boss->IsInCombat() && shambling && !boss->HealthAbovePct(FOCUS_FROM_PCT))
+        focus = boss->HealthAbovePct(FOCUS_HOLD_PCT) ? FOCUS_SWITCH : FOCUS_HOLD;
+
+    st.focus = focus;
+}
+
+AddInfo const* FocusShambling(LkState const& st)
+{
+    if (!st.focus.Get())
+        return nullptr;
+
+    AddInfo const* best = nullptr;
+    for (AddInfo const& add : st.adds)
+        if (KillableShambling(add) && (!best || add.healthPct < best->healthPct))
+            best = &add;
+
+    return best;
+}
+
 bool HolderMayFlip(Player* holder, AddInfo const& add)
 {
     if (add.entry != NPC_LK_SHAMBLING_HORROR || add.victim == holder->GetGUID())
@@ -465,9 +491,9 @@ bool HolderMayFlip(Player* holder, AddInfo const& add)
 
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
 {
-    bool hold = false;
+    bool hold = st.focus.Get() == FOCUS_HOLD;
     Player* holder = PlayerOf(bot, st.holder);
-    if (boss->IsInCombat() && IsFighting(st.phase) && !boss->HasReactState(REACT_PASSIVE) && holder &&
+    if (!hold && boss->IsInCombat() && IsFighting(st.phase) && !boss->HasReactState(REACT_PASSIVE) && holder &&
         holder != bot)
     {
         float const top = boss->GetThreatMgr().GetThreat(holder);
