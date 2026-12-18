@@ -8,9 +8,7 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 
 ## Status
 
-**Loop stopped after window 156** (2026-12-14, the user's call): no lanes or
-windows run until the user restarts it. The restart begins with
-[restart-interview.md](restart-interview.md), before any lane; the seven
+**Loop stopped after window 156** (2026-12-14, the user's call). The seven
 bosses still polished have fight-model sheets in [facts/](facts/).
 
 **Restarted for the Lich King, Putricide and Sindragosa** (2026-12-15):
@@ -23,19 +21,12 @@ Infernal Stones since window 158's build (the user's yes, 2026-12-15). Polish
 rounds merged: Lich King r20 `58f1b37ab`, Putricide r20 `f102d396d`,
 Sindragosa r11 `fffd5c2d1`.
 
-**Loop stopped again after window 158** (the user, 2026-12-15): no new lanes
-or windows until the user restarts it. Put to the user with the window 158
-report, unanswered so far; a restart builds the answers first:
-
-- Putricide: drop decision 235's puddle hold and eat each pair whole as it
-  lands, keeping decision 217? Recommended: the hold needs about 1 eat a
-  second, the driver manages 0.42.
-- Lich King: from 75%, DPS switch to a living Shambling and nobody takes him
-  under 71% until it dies (lane may tune)? A Shambling lived into the first
-  winter in 30 of 30 window 158 25N pulls.
-- Sindragosa: heal-range Cold nodes on S's side only, as r11 built them, or
-  keep the tank-side node? In window 157, heroic healer carriers walking back
-  across her front died to Cleave in 6 of 30 pulls.
+**Loop stopped again after window 158** (the user, 2026-12-15). **Restarted
+for one window** (the user, 2026-12-18): window 158's three questions are
+decisions 252-254, the restart interview for the other bosses 255-268. One
+round of lanes for the seven bosses still polished (the Blood-Queen's dais
+probe, decision 259, before her lane), window 159 on all eleven bosses, then
+the loop stops again.
 
 The Lich King Inferno backup never fired in window 158's 60 pulls although
 every warlock carried the stones; the next Lich King lane finds out why.
@@ -1268,6 +1259,66 @@ which rewrote them after those docs were written.
 251. **Restart-interview items for these bosses** (2026-12-15): item 1 is
     decision 241, 5 is 232, 6 is 226, 7 is 243, 8 is 234, 9 is 250. Items
     2-4 and 10-13 wait for the other bosses' restart.
+252. **Putricide eats each puddle pair whole** (2026-12-18): the abomination
+    eats each pair whole as it lands; the hold needed about 1 eat a second
+    against the driver's 0.42. Replaces decision 235 and 243's leftover
+    size; decision 217 stays.
+253. **Lich King DPS on a living Shambling before the first winter**
+    (2026-12-18): from 75%, while a Shambling Horror lives, damage dealers
+    switch to it, and nobody takes him under 71% until it dies (both lane may
+    tune). Replaces decision 226's damage dealers staying on him.
+254. **Sindragosa healer carriers on S's side only** (2026-12-18): a healer
+    carrying Unchained Magic gets heal-range Cold nodes on S's side of her
+    breath line only, as r11 built them, so its walk back never crosses her
+    front; no tank-side node.
+255. **Blood-Queen keeps polishing** (2026-12-18): though window 156 met the
+    done rule (25N 9/10/10, 25H 10/10/10 clean). Restart item 3 closed
+    unasked: window 156's 60 first bites all landed on the planned player,
+    6 of them ranged.
+256. **Council stand-in walks back to Keleseth** (2026-12-18): once he has
+    been off his stand-in 5 s (lane may tune), it walks into taunt range,
+    one walk each time it loses him. Adds to decision 154. Window 156 25H:
+    13 turns off a stand-in over 40 yd away, 12 of those players died.
+257. **Council numbers** (2026-12-18): decisions 23, 153, 163, 185 and 161
+    (lane may tune).
+258. **Deathwhisper numbers** (2026-12-18): decision 57 (lane may tune);
+    decision 41 stays the user's.
+259. **Blood-Queen dais edge** (2026-12-18): the orchestrator navprobes the
+    dais floor at x 4628-4640, y 2760-2780 before her lane; druids hold
+    Force of Nature while she stands past the probed edge (a treant fell off
+    and pulled Crimson Hall trash, window 155's only 25H wipe).
+260. **Blood-Queen numbers** (2026-12-18): decisions 155, 189, 156, 224,
+    114, 35 and 40 (lane may tune).
+261. **Blood-Queen Aura Mastery at the Pacts only** (2026-12-18): it leaves
+    the Whirl cover for the Pacts (decision 81); the Whirls keep their other
+    raid cooldowns. A Whirl hit is shadow and arcane, resisted by the lower
+    school, so Aura Mastery does nothing for it.
+262. **Deathwhisper shade targets** (2026-12-18): a shade's target slowed by
+    Frostbolt Volley comes first for magic dispels and Hand of Freedom, and
+    the target uses its own escape (Feign Death, Vanish, Divine Shield, Ice
+    Block) as the shade nears (that distance: lane may tune); a shade
+    despawns without a blast then.
+263. **Deathwhisper Deformed Fanatic slowed and stunned** (2026-12-18):
+    ranged snare it while it chases its kiter, and it joins the stun
+    rotation (adds to decision 213); decisions 65 and 179's hops stay. It
+    is immune to roots only.
+264. **Valithria numbers** (2026-12-18): decisions 144, 158, 194, 201, 202,
+    223 and 208 within 30-35 stacks (lane may tune).
+265. **Restart assumptions** (2026-12-18): lanes fix as botched mechanics
+    (decision 131), without asking, Sindragosa's 25H Tail Smash hits, the
+    Council's casts on idle princes, the Blood-Queen's Whirl estimate and
+    Frenzy dispels, Valithria's voids avoided 6 s past their burn and the
+    10N Gut Spray dodge. The three kept-as-built items went to the user one
+    by one (266-268).
+266. **Council Mass Dispel for Glittering Sparks** (2026-12-18): a priest
+    casts Mass Dispel when 3 or more players carry it (lane may tune); single
+    dispels stay for fewer. The cone hits everyone within 90 yd ahead of
+    Taldaram, a median 4 carriers a cast, up to 22 at 25H.
+267. **Valithria ranged interrupt Acid Burst** (2026-12-18): mages and
+    shamans in range interrupt each Blistering Zombie's 750 ms Acid Burst
+    (Counterspell, Wind Shear); an interrupted zombie never recasts it.
+268. **Deathwhisper reanimated add orders stay** (2026-12-18): the tank
+    pickup order and the melee kill order (decisions 42, 152) stay as built.
 
 ## Facts
 
