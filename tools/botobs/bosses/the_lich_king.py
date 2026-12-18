@@ -8,7 +8,8 @@
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
-    the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn and far casts; boundary and cone steps; fetch walks
+    the_lich_king.py <file> --focus        lk.focus spans with his health at each end; Shamblings alive into the first winter
+    the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn and far casts; boundary and cone steps; fetch walks
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
@@ -35,8 +36,9 @@ What the generic views miss here:
   ghouls with no other tank player, `0` off. `--tanks` ends with each phase two holder change and the
   Raging Spirits whose first snapshot within 1 s has them on the new holder, with how long until each
   leaves it or dies. `lk.brake` is `1` while braked, past 90% of the holder's
-  threat until under 80%, or while `lk.focus` holds. `lk.focus` is raid-wide: `1` from 75% while a
-  Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: nobody on him) while one lives or
+  threat until under 80%, or, the holder aside, while `lk.focus` holds. `lk.focus` is raid-wide:
+  `1` from 75% while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
+  holder on him) while one lives or
   the next is due within 15 s, else `0`.
   `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
   role per healer bot: `1` on the tanks, `2` free, `3` on the raid.

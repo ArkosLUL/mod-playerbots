@@ -150,8 +150,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   its cast for one that holds it. An Enrage no hunter answers, and heroic Frenzy, get one stun in
   flight, the next stunner at 0.5 s left; a stunner that hasn't landed in 1.5 s sits out 2 s. Heroic
   melee DPS kill a Frenzied Shambling. Focus (`lk.focus`): in phase one from 75% while a Shambling
-  lives (`1`), DPS bots kill the lowest held one; from 72% (`2`) nobody takes him until none lives,
-  nor while none lives but the next is due within 15 s (to 3 s late).
+  lives (`1`), DPS bots kill the lowest held one; from 72% (`2`) only the holder takes him until
+  none lives, nor while none lives but the next is due within 15 s (to 3 s late).
 - **Control**: stuns (only below the immune DR) Hammer of Justice, Concussion Blow, Bash, Kidney Shot,
   Shockwave, Holy Wrath, Shadowfury, War Stomp, Intimidation and Gnaw with the pet in melee
   (Intimidation's DR read off its pet's stun 24394); slows
