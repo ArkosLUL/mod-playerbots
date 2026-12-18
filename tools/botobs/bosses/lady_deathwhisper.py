@@ -139,9 +139,9 @@ What the generic views miss here:
   record, and a tank counts out of reach over 35 yd from the ring's centre, named by its `ldw.role`.
 - **`--barrier` splits phase 1 picks by role**: melee take a Reanimated Adherent, then fanatics, before
   the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares. It
-  totals the `ldw.push` holds, the part `ldw.pushwave` read `1` (no add up yet, her next wave due before a
-  push at 0.5%/s plus 2 s could finish), and the `ldw.pushstop` notes: a bot's own attack (`self`), its
-  pet's (`pet`) or both (`both`) stopped on her during a hold.
+  totals the `ldw.push` holds, the part `ldw.pushwave` read `1` (her next wave due before a push at
+  0.5%/s plus 2 s could finish, or up to 3 s late), and the `ldw.pushstop` notes: a bot's own attack
+  (`self`), its pet's (`pet`) or both (`both`) stopped on her during a hold.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets, from positions,
   casts and auras, so an old trace reads too; only the Dominate Mind hold needs `ldw.dmdue` (`1` from 1 s
   before her next Dominate Mind is due to 2.5 s after). The tank share reads her time on the tank whose
@@ -681,7 +681,6 @@ def barrier_drain(trace: Trace) -> dict:
 
 
 def push_holds(trace: Trace) -> dict:
-    """`ldw.push` spans reading `1`, their total, the part `ldw.pushwave` also read `1`, `ldw.pushstop` notes."""
     end = pull_end(trace)
     spans = [(start, stop) for value, start, stop in latch_spans(trace, PUSH, end) if value == "1"]
     wave = sum(stop - start for value, start, stop in latch_spans(trace, PUSH_WAVE, end) if value == "1")
@@ -814,13 +813,6 @@ def volley_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
 
 
 def shade_frees(trace: Trace) -> dict:
-    """Each shade's first victim and how decision 262 answered it.
-
-    `slowed`: shades whose victim carried a Frostbolt Volley slow 2 s after the shade first showed (its
-    unroot); `free`: `ldw.free` duties and those cast by the holder on that victim; `frees`: Hand of Freedom,
-    Cleanse and Dispel Magic casts on a chased victim by name; `escapes`: `ldw.escape` notes by spell;
-    `clean`: those whose shade never blasted.
-    """
     shades = guids_of_entry(trace, SHADE)
     first: dict[int, tuple[int, int]] = {}
     last: dict[int, int] = {}

@@ -233,7 +233,9 @@ deaths rose 43 to 57.
      before mana / `LDW_PUSH_RATE_PCT` (0.5%/s) plus `LDW_PUSH_MARGIN_MS` (2 s),
      `ldw.pushwave`;
    - cap anchor: one wave interval from the later of the hold's start and the
-     latest wave's, at most `LDW_PUSH_CAP_WAVES` (2) from the hold's start;
+     latest wave's, on while the wave lead holds (review: else the hold dropped
+     for a scan when the next wave spawned a moment past the interval), at most
+     `LDW_PUSH_CAP_WAVES` (2) from the hold's start;
    - stop: `icc lady deathwhisper push stop` (`ACTION_RAID + 7.1`) stops a bot's
      swing, shot, wand or channel on her and sends its pets to its pick, else
      stops them (`ldw.pushstop`); the targeting rule holds through the hold;
@@ -242,9 +244,11 @@ deaths rose 43 to 57.
    1.5 s timeout: Hand of Freedom, Cleanse, Dispel Magic, the victim itself
    first, then non-tanks, spell order, nearest (`ACTION_EMERGENCY + 6.5`).
    `ldw.escape` (`ACTION_EMERGENCY + 7`): a non-tank within `LDW_ESCAPE_REACH`
-   9 yd of its shade casts Divine Shield or Ice Block (rooted shade or not),
-   else Feign Death or Vanish once unrooted; the tick cancels that Ice Block
-   once no live shade has the mage.
+   9 yd of its unrooted shade casts Divine Shield, Ice Block, Feign Death or
+   Vanish; the tick cancels that Ice Block once no live shade has the mage.
+   Review: while rooted 1342 of 2041 25H shades on `50b75b0cb` stood within
+   9 yd of their victims (247 paladins' and mages'), so Divine Shield and Ice
+   Block on a rooted shade would have spent each on its first shade.
 3. Decision 263: `ldw.snare` (`DeathwhisperKite.cpp`), every 200 ms, 2 s
    timeout: Concussive Shot, Curse of Exhaustion, Frost Shock, Mind Flay,
    Frostbolt, a ranged non-healer under 80% of the kiter's threat on it

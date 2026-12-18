@@ -158,7 +158,7 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
         uint32 const anchor = state.waveStartMs && static_cast<int32>(state.waveStartMs - state.pushSince) > 0
                                   ? state.waveStartMs
                                   : state.pushSince;
-        hold = getMSTimeDiff(anchor, now) < period &&
+        hold = (getMSTimeDiff(anchor, now) < period || waveSoon) &&
                getMSTimeDiff(state.pushSince, now) < LDW_PUSH_CAP_WAVES * period;
     }
     else if (!pending)

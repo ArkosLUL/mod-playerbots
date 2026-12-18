@@ -40,7 +40,17 @@ struct LdwClassSpell
 constexpr LdwClassSpell LDW_FREE_SPELLS[] = {
     {CLASS_PALADIN, "hand of freedom"}, {CLASS_PALADIN, "cleanse"}, {CLASS_PRIEST, "dispel magic"}};
 
-constexpr LdwClassSpell LDW_UNROOTED_ESCAPES[] = {{CLASS_HUNTER, "feign death"}, {CLASS_ROGUE, "vanish"}};
+struct LdwEscape
+{
+    uint8 cls;
+    char const* name;
+    uint32 lockout;
+};
+
+constexpr LdwEscape LDW_ESCAPES[] = {{CLASS_PALADIN, "divine shield", SPELL_LDW_FORBEARANCE},
+                                     {CLASS_MAGE, "ice block", SPELL_LDW_HYPOTHERMIA},
+                                     {CLASS_HUNTER, "feign death", 0},
+                                     {CLASS_ROGUE, "vanish", 0}};
 
 uint32 VolleyId(Unit* boss) { return sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_FROSTBOLT_VOLLEY, boss); }
 
@@ -206,27 +216,13 @@ char const* LdwShadeEscapeSpell(PlayerbotAI* botAI)
         return nullptr;
 
     Creature* shade = LdwShadeChasing(botAI);
-    if (!shade || shade->HasUnitState(UNIT_STATE_STUNNED) || bot->GetExactDist2d(shade) > LDW_ESCAPE_REACH)
+    if (!shade || shade->HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_ROOT) ||
+        bot->GetExactDist2d(shade) > LDW_ESCAPE_REACH)
         return nullptr;
 
-    switch (bot->getClass())
-    {
-        case CLASS_PALADIN:
-            return !bot->HasAura(SPELL_LDW_FORBEARANCE) && ReadySpell(botAI, bot, "divine shield", bot)
-                       ? "divine shield"
-                       : nullptr;
-        case CLASS_MAGE:
-            return !bot->HasAura(SPELL_LDW_HYPOTHERMIA) && ReadySpell(botAI, bot, "ice block", bot) ? "ice block"
-                                                                                                    : nullptr;
-        default:
-            break;
-    }
-
-    if (shade->HasUnitState(UNIT_STATE_ROOT))
-        return nullptr;
-
-    for (LdwClassSpell const& escape : LDW_UNROOTED_ESCAPES)
-        if (escape.cls == bot->getClass() && ReadySpell(botAI, bot, escape.name, bot))
+    for (LdwEscape const& escape : LDW_ESCAPES)
+        if (escape.cls == bot->getClass() && (!escape.lockout || !bot->HasAura(escape.lockout)) &&
+            ReadySpell(botAI, bot, escape.name, bot))
             return escape.name;
 
     return nullptr;
