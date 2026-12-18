@@ -131,6 +131,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccValithriaBurstKickAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc valithria burst kick";
+
+    IccValithriaBurstKickAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccValithriaFreedomAction : public Action
 {
 public:

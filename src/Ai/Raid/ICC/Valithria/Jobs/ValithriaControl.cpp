@@ -12,6 +12,7 @@
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "AiObjectContext.h"
@@ -50,6 +51,7 @@ constexpr uint32 DISTRACT_FLIGHT_MS = 1500;
 constexpr int32 DISTRACT_CHAIN_MS = 1500;
 
 constexpr char const* KICKS[] = {"kick", "pummel", "shield bash", "mind freeze", "counterspell", "wind shear"};
+constexpr char const* BURST_KICKS[] = {"counterspell", "wind shear"};
 
 struct Freedom
 {
@@ -209,6 +211,40 @@ bool CastingVolley(Creature* archmage)
     Spell* spell = archmage->GetCurrentSpell(CURRENT_GENERIC_SPELL);
     return spell && spell->GetSpellInfo() &&
            spell->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(SPELL_VD_FROSTBOLT_VOLLEY, archmage);
+}
+
+bool CastingBurst(Creature* zombie)
+{
+    return !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+           zombie->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_ACID_BURST, zombie));
+}
+
+char const* ReadyBurstKick(Player* member, Creature* zombie)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    if (!memberAI || member->HasUnitState(UNIT_STATE_LOST_CONTROL) || !member->IsWithinLOSInMap(zombie))
+        return nullptr;
+
+    for (char const* kick : BURST_KICKS)
+    {
+        uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", kick)->Get();
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (info && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) &&
+            CanPayFor(member, info) && info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK &&
+            member->IsWithinCombatRange(zombie, member->GetSpellMaxRangeForTarget(zombie, info)))
+            return kick;
+    }
+
+    return nullptr;
+}
+
+bool Evocating(Player* member)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    Spell* channel = member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    uint32 const evocation =
+        memberAI ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "evocation")->Get() : 0;
+    return channel && evocation && channel->GetSpellInfo() && channel->GetSpellInfo()->Id == evocation;
 }
 
 bool Slowed(Player* kiter)
@@ -502,6 +538,63 @@ void AssignKicks(VdState& st, Player* bot, std::vector<Player*> const& members)
 
         if (best)
             st.kicks[best->GetGUID()] = caster->GetGUID();
+    }
+}
+
+void AssignBurstKicks(VdState& st, Player* bot, std::vector<Player*> const& members)
+{
+    st.burstKicks.clear();
+    std::vector<Creature*> bursting;
+    for (Creature* zombie : Resolve(bot, st.zombies))
+        if (zombie->IsAlive() && CastingBurst(zombie))
+            bursting.push_back(zombie);
+
+    if (bursting.empty())
+        return;
+
+    std::vector<std::pair<Player*, std::vector<Creature*>>> kickers;
+    for (Player* member : members)
+    {
+        uint8 const cls = member->getClass();
+        if ((cls != CLASS_MAGE && cls != CLASS_SHAMAN) || !IsDutyBot(member) || !member->IsAlive() ||
+            Dreaming(member) || Evocating(member))
+            continue;
+
+        std::vector<Creature*> reach;
+        for (Creature* zombie : bursting)
+            if (ReadyBurstKick(member, zombie))
+                reach.push_back(zombie);
+
+        if (!reach.empty())
+            kickers.emplace_back(member, std::move(reach));
+    }
+
+    std::sort(kickers.begin(), kickers.end(),
+              [](auto const& a, auto const& b)
+              {
+                  return std::make_tuple(a.second.size(), a.first->GetGUID()) <
+                         std::make_tuple(b.second.size(), b.first->GetGUID());
+              });
+
+    std::unordered_map<ObjectGuid, uint32> taken;
+    auto const load = [&taken](Creature* zombie)
+    {
+        auto const itr = taken.find(zombie->GetGUID());
+        return itr != taken.end() ? itr->second : 0u;
+    };
+
+    for (auto const& [member, reach] : kickers)
+    {
+        Creature* pick = nullptr;
+        for (Creature* zombie : reach)
+            if (!pick || std::make_tuple(load(zombie), member->GetExactDist(zombie), zombie->GetGUID()) <
+                             std::make_tuple(load(pick), member->GetExactDist(pick), pick->GetGUID()))
+                pick = zombie;
+
+        ++taken[pick->GetGUID()];
+        st.burstKicks[member->GetGUID()] = pick->GetGUID();
+        if (PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member))
+            memberAI->RequestSpellInterrupt();
     }
 }
 
@@ -902,6 +995,25 @@ Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell)
     spell = archmage && archmage->IsAlive() && CastingVolley(archmage) ? ReadyKick(bot, archmage) : nullptr;
     NoteDerived(bot, "vd.interrupt", spell ? "volley" : "none");
     return spell ? archmage : nullptr;
+}
+
+Unit* GetVdBurstKick(PlayerbotAI* botAI, char const*& spell)
+{
+    VdState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    spell = nullptr;
+    if (!st || !IsDutyBot(bot) || (bot->getClass() != CLASS_MAGE && bot->getClass() != CLASS_SHAMAN))
+        return nullptr;
+
+    auto const itr = st->burstKicks.find(bot->GetGUID());
+    Creature* zombie = itr != st->burstKicks.end() ? bot->GetMap()->GetCreature(itr->second) : nullptr;
+    if (zombie && zombie->IsAlive() && CastingBurst(zombie))
+        spell = ReadyBurstKick(bot, zombie);
+    if (spell && !botAI->CanCastSpell(spell, zombie))
+        spell = nullptr;
+
+    NoteDerived(bot, "vd.burstkick", spell ? spell : "none");
+    return spell ? zombie : nullptr;
 }
 
 Unit* GetVdFreedom(PlayerbotAI* botAI, char const*& spell)

@@ -91,7 +91,7 @@ void Scan(VdState& st, Creature* valithria, uint32 now)
     found.clear();
     valithria->GetCreatureListWithEntryInGrid(found, NPC_MANA_VOID, SCAN_RANGE);
     for (Creature* manaVoid : found)
-        if (manaVoid->IsAlive())
+        if (manaVoid->IsAlive() && manaVoid->HasAura(SPELL_VD_MANA_VOID_BURN))
             st.voids.push_back(manaVoid->GetPosition());
 
     st.preEffects.clear();
@@ -178,6 +178,7 @@ void TickVdEncounter(PlayerbotAI* botAI)
         UpdateDream(st, bot, members, now);
         NoteDreamExits(st, members, now);
         AssignKicks(st, bot, members);
+        AssignBurstKicks(st, bot, members);
         AssignFreedom(st, members);
         AssignDistracts(st, bot, members);
         CallHumanTank(st, bot, members, now);

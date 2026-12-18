@@ -36,8 +36,8 @@ constexpr float Degrees(float degrees) { return degrees * static_cast<float>(M_P
 
 constexpr float SPRAY_RADIUS = 8.0f;
 constexpr float SPRAY_ARC = Degrees(104.0f);
-constexpr float SPRAY_ARC_DANGER = SPRAY_ARC + Degrees(16.0f);
-constexpr float SPRAY_ARC_CLEAR = SPRAY_ARC + Degrees(36.0f);
+constexpr float SPRAY_WIDEN_DANGER = Degrees(16.0f);
+constexpr float SPRAY_WIDEN_CLEAR = Degrees(36.0f);
 constexpr float SPRAY_CORE_CLEAR_PAD = 1.25f;
 constexpr float FRONT_ARC = Degrees(200.0f);
 constexpr float REACH_SLACK = 0.25f;
@@ -46,8 +46,15 @@ constexpr int SPRAY_BEARINGS = 16;
 constexpr int SPRAY_PROBES = 4;
 constexpr float HEALER_HER_RANGE = 34.0f;
 constexpr char const* SPRAY = "spray";
-static_assert(SPRAY_ARC_DANGER < SPRAY_ARC_CLEAR && DANGER_PAD < CLEAR_PAD && DANGER_PAD < SPRAY_CORE_CLEAR_PAD,
+static_assert(SPRAY_WIDEN_DANGER < SPRAY_WIDEN_CLEAR && DANGER_PAD < CLEAR_PAD && DANGER_PAD < SPRAY_CORE_CLEAR_PAD,
               "a dodge has to end outside its own trigger");
+
+float SprayArc(Creature* abomination)
+{
+    SpellCone const* cone =
+        sSpellMgr->GetSpellCone(sSpellMgr->GetSpellIdForDifficulty(SPELL_VD_GUT_SPRAY, abomination));
+    return cone ? Degrees(static_cast<float>(cone->cone_degrees)) : SPRAY_ARC;
+}
 
 std::vector<HazardCircle> Hazards(VdState const& st, Player* bot, bool voids)
 {
@@ -110,7 +117,7 @@ bool InArc(Position const& from, float facing, float arc, Position const& at)
     return off < arc / 2.0f || off > 2.0f * static_cast<float>(M_PI) - arc / 2.0f;
 }
 
-bool InSpray(Creature* abomination, Player* bot, Position const& at, float corePad, float reachPad, float arc)
+bool InSpray(Creature* abomination, Player* bot, Position const& at, float corePad, float reachPad, float widen)
 {
     float const distance = abomination->GetExactDist2d(at);
     if (distance < MIN_MELEE_REACH + corePad)
@@ -119,6 +126,7 @@ bool InSpray(Creature* abomination, Player* bot, Position const& at, float coreP
     if (distance >= abomination->GetCombatReach() + bot->GetCombatReach() + SPRAY_RADIUS + reachPad)
         return false;
 
+    float const arc = SprayArc(abomination) + widen;
     Position const from = abomination->GetPosition();
     Unit* victim = abomination->GetVictim();
     return InArc(from, abomination->GetOrientation(), arc, at) ||
@@ -134,7 +142,7 @@ bool Sprayed(VdState const& st, Player* bot)
     {
         Unit* victim = abomination->GetVictim();
         if (victim && victim != bot &&
-            InSpray(abomination, bot, bot->GetPosition(), DANGER_PAD, DANGER_PAD, SPRAY_ARC_DANGER))
+            InSpray(abomination, bot, bot->GetPosition(), DANGER_PAD, DANGER_PAD, SPRAY_WIDEN_DANGER))
             return true;
     }
 
@@ -172,7 +180,7 @@ bool SpraySpot(VdState const& st, Player* bot, Creature* valithria, Position& sp
         {
             Unit* victim = abomination->GetVictim();
             if (victim && victim != bot &&
-                InSpray(abomination, bot, at, SPRAY_CORE_CLEAR_PAD, CLEAR_PAD, SPRAY_ARC_CLEAR))
+                InSpray(abomination, bot, at, SPRAY_CORE_CLEAR_PAD, CLEAR_PAD, SPRAY_WIDEN_CLEAR))
                 return false;
         }
 
@@ -281,7 +289,7 @@ bool SpotInHazard(VdState const& st, Player* bot, Position const& spot)
     {
         Unit* victim = abomination->GetVictim();
         if (victim && victim != bot &&
-            InSpray(abomination, bot, spot, SPRAY_CORE_CLEAR_PAD, CLEAR_PAD, SPRAY_ARC_CLEAR))
+            InSpray(abomination, bot, spot, SPRAY_CORE_CLEAR_PAD, CLEAR_PAD, SPRAY_WIDEN_CLEAR))
             return true;
     }
 

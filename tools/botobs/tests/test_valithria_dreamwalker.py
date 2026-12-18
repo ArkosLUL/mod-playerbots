@@ -188,6 +188,7 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         note(31500, ARCANE, "vd.distract", "none"),
         note(1000, ARCANE, "vd.pet", "none"),
         note(1000, FROST, "vd.nova", "none"),
+        note(1000, FROST, "vd.burstkick", "none"),
         note(1000, ARCANE, "vd.trap", "none"),
         note(1000, ARCANE, "vd.kiteslow", "none"),
         {"t": 5100, "e": "cast", "s": LUMEN, "sp": 53563, "tgt": VALITHRIA, "tr": 1},
@@ -1013,6 +1014,7 @@ class Guide(unittest.TestCase):
             "    frost trap            FAIL  0% of 2 suppresser half-wave(s) with a living bot hunter slicked, 0 bot "
             "Frost Trap(s)  [>= 50%]\n"
             "    nitro close           n/a   - of 0 bot use(s) with the zombie within 14 yd  [>= 75%]\n"
+            "    acid burst kicked     n/a   no Acid Burst cast  [>= 75%]\n"
             "    pet beacon            n/a   no pet parked  [>= 75% while parked]\n"))
 
     def test_a_frost_nova_reaches_the_suppressers_near_its_caster(self):
@@ -1243,6 +1245,77 @@ class Traps(unittest.TestCase):
         records = trap_pull()
         records[0] = dict(records[0], roster=[member for member in records[0]["roster"] if member["g"] != ARCANE])
         self.assertIn("no suppresser half-wave met a living bot hunter", printed(vd.show_traps, load(records)))
+
+
+def burst(when: int, zombie: int = ZOMBIE) -> dict:
+    return {"t": when, "e": "cast", "s": zombie, "sp": 72018, "ct": 750}
+
+
+def burst_hit(when: int, victim: int, zombie: int = ZOMBIE) -> dict:
+    return {"t": when, "e": "dmg", "s": zombie, "d": victim, "sp": 72018, "a": 14000, "ok": 0}
+
+
+def burst_pull() -> list[dict]:
+    """Frost (mage) Counterspells the first Acid Burst 300 ms in; the second, 10 s later, finds its kick on
+    cooldown and hits Shiv; the third has no mage within reach and hits nobody."""
+    kept = [rec for rec in pull() if rec.get("e") != "snap"]
+    return kept[:-1] + [
+        unit(ZOMBIE2, 37934, "Blistering Zombie"),
+        snap(30000, row(ZOMBIE, 10, 0, hp=1.0), row(FROST, 10, 20), row(SHIV, 12, 0)),
+        burst(30000),
+        note(30200, FROST, "vd.burstkick", "counterspell"),
+        cast(30300, FROST, 2139, ZOMBIE),
+        note(30400, FROST, "vd.burstkick", "none"),
+        snap(40000, row(ZOMBIE2, -10, 0, hp=1.0), row(FROST, 10, 20), row(SHIV, -12, 0)),
+        burst(40000, ZOMBIE2),
+        burst_hit(40800, SHIV, ZOMBIE2),
+        snap(80000, row(ZOMBIE2, -10, 0, hp=1.0), row(FROST, 30, 20)),
+        burst(80000, ZOMBIE2),
+        kept[-1],
+    ]
+
+
+class Bursts(unittest.TestCase):
+    def test_kicks_hits_and_reach(self):
+        rows = vd.acid_bursts(load(burst_pull()))
+        self.assertEqual([(row["t"], row["zombie"], row["kicker"], row["spell"], row["ms"], row["hit"], row["reach"])
+                          for row in rows], [
+            (30000, ZOMBIE, FROST, 2139, 300, [], [FROST]),
+            (40000, ZOMBIE2, None, None, None, [SHIV], []),
+            (80000, ZOMBIE2, None, None, None, [], []),
+        ])
+
+    def test_guide_scores_the_reachable_casts(self):
+        trace = load(burst_pull())
+        self.assertEqual(vd.burst_kicks(trace), {"casts": 3, "reachable": 1, "kicked": 1.0})
+        lines = {tactic: (outcome, measured) for tactic, outcome, measured, _ in vd.guide_lines(trace)}
+        self.assertEqual(lines["acid burst kicked"], (
+            "PASS", "100% of 1 with a ready bot mage or shaman in reach, 3 Acid Burst(s) in all"))
+
+    def test_reach_and_cooldown_decide_the_count(self):
+        records = [dict(rec, u=[row(ZOMBIE, 10, 0, hp=1.0), row(FROST, 10, 40)]) if rec.get("t") == 30000
+                   and rec.get("e") == "snap" else rec for rec in burst_pull()]
+        records = [rec for rec in records if not (rec.get("e") == "cast" and rec.get("sp") == 2139)]
+        rows = vd.acid_bursts(load(records))
+        self.assertEqual([row["reach"] for row in rows], [[], [FROST], []])
+        self.assertEqual(vd.burst_kicks(load(records)), {"casts": 3, "reachable": 1, "kicked": 0.0})
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_bursts, load(burst_pull())), (
+            "BURSTS\n"
+            "  3 Acid Burst cast(s), 1 kicked; 1 with a kick or a ready bot mage or shaman in reach, 100% of them "
+            "kicked; 1 hit someone\n"
+            "  vd.burstkick: counterspell 1\n"
+            "  per cast: the kick and its delay after the cast's start, the players its burst hit, the ready bot "
+            "kickers in reach\n"
+            "\n"
+            "         when  kicked by       spell           ms  hit  reach\n"
+            "     0:30.000  Frost           counterspell   300    0  Frost\n"
+            "     0:40.000  -               -                -    1  -\n"
+            "     1:20.000  -               -                -    0  -\n"))
+
+    def test_none_without_a_burst(self):
+        self.assertIn("no Acid Burst cast in this pull", printed(vd.show_bursts, load(pull())))
 
 
 def nightmare(when: int, victim: int, amount: int) -> dict:

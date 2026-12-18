@@ -69,6 +69,7 @@ struct VdState
     std::unordered_set<ObjectGuid> escaping;
     std::unordered_map<ObjectGuid, Stand> stands;
     std::unordered_map<ObjectGuid, ObjectGuid> kicks;
+    std::unordered_map<ObjectGuid, ObjectGuid> burstKicks;
     std::unordered_map<ObjectGuid, ObjectGuid> freers;
     std::unordered_map<ObjectGuid, ObjectGuid> novas;
     std::unordered_map<ObjectGuid, TrapDuty> traps;

@@ -1355,3 +1355,72 @@ burst it waited beside, stack cap still passing, `--stacks` time at 30+ no more 
 zombie and abomination deaths no higher (25H 12.5 and 8.6 a pull); 25N clean 8+ in each design.
 
 **Shared code:** none.
+
+## Round 19 (traces on `72e8bfe59`)
+
+**Read:** window reports `w154-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60
+traces through `--guide`, `--suppressers`, `--stacks`, `--lapses` and `--vigor`, window 153's
+(`eb505e4c1`) to compare; by scripts over all 60, deaths by place and role, Frost Trap casts and
+slicks, hunters' yards from her, clouds and refreshes per dream around each lapse, and worm kills
+by class.
+
+**Deaths by mechanic** (25N/25H): as in State. 25N wipes iccn19 (A), iccn12 and iccn30 (C), 32-33
+deaths each; 25H wipes icch1 and icch16 (A), icch2, icch5 and icch8 (B), icch24 (C), 30-32 each.
+
+**Verdict on round 18** (`eb505e4c1` → `72e8bfe59`):
+
+- Door stand (decision 201 b): held for its cause. Ranged at a half-wave's first sample a median
+  25 yd from her (17/20), first cast 3.2-3.3 s after first sight (4.2/4.4) with the suppresser 59-60
+  yd out (53/52). `suppressers on her` 25H 16 → 3 (the zone buff confounds), 25N 4 → 6, all six in
+  wipes or 6+ deaths. 25N deaths before the first tank death about 50 → 95, worms leading and melee
+  worm deaths up; bots on a door stand died 16 of those, so the stand is not the cause on one build.
+- Capped join and `approach`: no capped lapse beside a burst it waited for. Lapses 10 in 7 pulls
+  (11 in 11): five from clouds run out (icch14 Ichoba and Ichoaf, icch2 Ichcba and Ichcac, icch8
+  Ichiba at about 6:25), the rest in the dream after a late next entry or with no next entry.
+
+**Stack lapses, clouds run out** (5). A solo uncapped dreamer's refreshes took 5-7 clouds while 2-3
+capped dreamers spent theirs on refreshes; by the carry window no unburst cloud was left. Fix:
+`ReserveCarries` (`ValithriaDream.cpp`) holds, per capped dreamer whose Vigor won't carry, by guid
+its nearest unburst cloud no other holds, the shared one last, until burst; `CappedFlight`
+approaches and carries into it; the shared cloud never takes a held one and `NearestUnburst` takes
+one last.
+
+**Stack cap 30** (decision 208, due: 25H zombie and worm deaths 12.5 → 3.7 and 4.9 → 1.7 a pull).
+Out of the dream at 30-39 stacks no Twisted Nightmares death in 2,243 s, 0.7 per 1000 s in it, 0.4
+out at 20-29; 40+ untested under the buff, so 30, not 35 (`VD_STACK_CAP`).
+
+**Hunters and Frost Trap** (decision 221). No bot Frost Trap and no slick in 60 pulls; hunters stood
+a median 24 yd from her (p25 17, p90 31). Fix: `AssignTraps` and `GetVdTrap`
+(`ValithriaControl.cpp`), node `icc valithria trap` at `ACTION_RAID + 6.2` under the nova: per
+pack whose lead is over 38 yd out, the half's nearest free hunter walks to 28 yd on the lead's
+bearing and lays the trap; Distracting Shot (`+14`) outranks it, and from 28 yd covers the ring
+within ±82° of the hunter's bearing. Freezing Trap is blocked. Measured on both by `--traps` and
+`frost trap` against `hunters on zombies`. Review: the duty follows the pack (half and door), not
+the lead, whose latched side died with it.
+
+**Second pack** (decision 222): `PackLeads` splits a half's walking suppressers by door; the other
+half's mage takes the second pack once its own half is empty.
+
+**Agreed polish:** `GetVdKiteSlow` (node `icc valithria kite slow`, `ACTION_EMERGENCY + 5.2`): a
+kiter Disengages, snares or lays Frost Trap on its own zombie; `GetVdTankTaunt` takes worms off any
+non-tank, healers first; `IccValithriaWormDotMultiplier` zeroes a warlock's DoT on a worm off a tank
+(35 of 113 worm kills were warlocks); `GetVdHealTarget` keeps portal healers on her. Heroic ranged
+rank zombies before archmages (`TierOf`, decision 207).
+
+**Not picked:** dreamers alive (6 deaths, one a pull); suppressers novaed (icch15) and nitro close
+(icch20), one pull each; lapses after a late next entry (4).
+
+**Reader:** `STACK_CAP` 30; `stacks per dream` counts only heroic dreams left under the cap (5 → 3
+fails on `72e8bfe59`); `kill order` ranks heroic ranged's zombies first; `--traps` and the `frost
+trap` guide line; slicked suppressers count as slowed. Tests for each.
+
+**Next window should show:** `vd.trap` `walk` and `cast` on hunters, `frost trap` passing (a slicked
+suppresser in half the half-waves) with `hunters on zombies` still 85%+; `vd.kiteslow` on kiters and
+25H zombie deaths under 3.7 a pull; no capped lapse from clouds run out, `stacks kept` failing under
+7 of 30, `stack cap` passing at 30+ and `--stacks` deaths at 30-39 still near 0; worm deaths under
+1.7 a pull, warlocks fewer than 35 of them; `vd.nova` on the idle half's mage in six-suppresser
+half-waves; 25N `suppressers on her` failing 4 or fewer and clean 8+ in each design.
+
+**Questions:** none.
+
+**Shared code:** none.

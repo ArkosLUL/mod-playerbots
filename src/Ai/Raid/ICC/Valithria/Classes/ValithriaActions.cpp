@@ -578,6 +578,13 @@ bool IccValithriaInterruptAction::Execute(Event /*event*/)
     return archmage && spell && botAI->CastSpell(spell, archmage);
 }
 
+bool IccValithriaBurstKickAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Unit* zombie = GetVdBurstKick(botAI, spell);
+    return zombie && spell && botAI->CastSpell(spell, zombie);
+}
+
 bool IccValithriaFreedomAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;
