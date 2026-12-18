@@ -31,6 +31,11 @@
 
 namespace IccSindragosa
 {
+namespace
+{
+constexpr float RANGED_SIDE_KEEP_DEG = 45.0f;
+}
+
 std::string Tag(char const* rule, Unit const* unit)
 {
     return unit ? std::string(rule) + " " + std::to_string(unit->GetGUID().GetCounter()) : std::string(rule);
@@ -46,6 +51,14 @@ Position PolarSpot(Position const& anchor, Polar const& polar)
     float const angle = polar.deg * static_cast<float>(M_PI) / 180.0f;
     return Position(anchor.GetPositionX() + polar.r * std::cos(angle),
                     anchor.GetPositionY() + polar.r * std::sin(angle), anchor.GetPositionZ());
+}
+
+bool OnRangedSide(Position const& her, Position const& spot)
+{
+    float const bearing = std::atan2(spot.GetPositionY() - her.GetPositionY(), spot.GetPositionX() - her.GetPositionX());
+    float const offBreath = std::remainder(bearing * 180.0f / static_cast<float>(M_PI) - STAND_HOLDER.deg, 360.0f);
+    float const rangedSide = std::remainder(STAND_RANGED.deg - STAND_HOLDER.deg, 360.0f);
+    return std::fabs(offBreath) >= RANGED_SIDE_KEEP_DEG && offBreath * rangedSide > 0.0f;
 }
 
 Position TailSmashPoint(Unit const* boss)

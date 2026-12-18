@@ -68,9 +68,9 @@ constexpr float TANK_HEAL_PCT = 50.0f;
 constexpr float COLD_HEAL_OUT = 36.0f;
 constexpr float COLD_HEAL_NEAR = 25.0f;
 constexpr float COLD_HEAL_FAR = 32.0f;
-constexpr float COLD_BREATH_KEEP_DEG = 45.0f;
 constexpr float TAIL_WAIT_MARGIN_MS = 1000.0f;
 constexpr int32 TAIL_OVERDUE_MS = 6000;
+constexpr int32 TAIL_SPLASH_LEAD_MS = 7000;
 
 enum class StandKind : uint8
 {
@@ -260,13 +260,13 @@ bool TailDodgeDue(SgState const& st, Player* bot, Creature* boss, std::vector<Po
     float const lateralSide = std::sqrt(std::max(stepOut * stepOut - lateralBack * lateralBack, 0.0f));
     float const sideSign = side > 0.0f ? 1.0f : -1.0f;
 
-    std::vector<std::pair<float, float>> exits;
+    std::vector<std::tuple<float, float, bool>> exits;
     if (fromTail > PARK && fromTailAhead / fromTail * stepOut - TAIL_SMASH.r <= 0.0f)
-        exits.emplace_back(fromTailAhead / fromTail * stepOut - TAIL_SMASH.r, side / fromTail * stepOut);
+        exits.emplace_back(fromTailAhead / fromTail * stepOut - TAIL_SMASH.r, side / fromTail * stepOut, false);
 
-    exits.emplace_back(lateralAhead, sideSign * lateralSide);
-    exits.emplace_back(lateralAhead, -sideSign * lateralSide);
-    for (auto const& [exitAhead, exitSide] : exits)
+    exits.emplace_back(lateralAhead, sideSign * lateralSide, false);
+    exits.emplace_back(lateralAhead, -sideSign * lateralSide, true);
+    for (auto const& [exitAhead, exitSide, across] : exits)
     {
         Position const wanted(boss->GetPositionX() + exitAhead * fx - exitSide * fy,
                               boss->GetPositionY() + exitAhead * fy + exitSide * fx, boss->GetPositionZ());
@@ -275,7 +275,11 @@ bool TailDodgeDue(SgState const& st, Player* bot, Creature* boss, std::vector<Po
             NearestHazard(hazards, spot) < SPLASH_TRIGGER)
             continue;
 
-        if (static_cast<float>(left) >= bot->GetExactDist2d(spot) / speed * 1000.0f + TAIL_WAIT_MARGIN_MS)
+        float const walkMs = bot->GetExactDist2d(spot) / speed * 1000.0f;
+        if (across && walkMs > static_cast<float>(left))
+            continue;
+
+        if (static_cast<float>(left) >= walkMs + TAIL_WAIT_MARGIN_MS)
             return false;
 
         out = spot;
@@ -318,20 +322,14 @@ bool HolderSideEscape(SgState const& st, Player* bot, Position const& her, std::
     std::vector<Position> const backlash = IsHeroic(bot) ? BacklashHazards(st, bot) : std::vector<Position>();
     std::vector<Position> const cold =
         bot->GetExactDist2d(her) > COLD_RANGE ? std::vector<Position>{her} : std::vector<Position>();
-    float const rangedSide = std::remainder(STAND_RANGED.deg - STAND_HOLDER.deg, 360.0f);
     bool found = false;
     float best = 0.0f;
     for (Position const& node : ProbedNodesWithin(her, COLD_HEAL_OUT))
     {
-        float const dx = node.GetPositionX() - her.GetPositionX();
-        float const dy = node.GetPositionY() - her.GetPositionY();
-        float const offBreath =
-            std::remainder(std::atan2(dy, dx) * 180.0f / static_cast<float>(M_PI) - STAND_HOLDER.deg, 360.0f);
         float const toHolder = node.GetExactDist2d(holder);
         float const distance = bot->GetExactDist2d(node);
         if (node.GetExactDist2d(her) <= COLD_RANGE || toHolder < COLD_HEAL_NEAR || toHolder > COLD_HEAL_FAR ||
-            std::fabs(offBreath) < COLD_BREATH_KEEP_DEG || offBreath * rangedSide < 0.0f ||
-            EscapeFouled(st, hazards, node) || NearestHazard(backlash, node) < BACKLASH_KEEP ||
+            !OnRangedSide(her, node) || EscapeFouled(st, hazards, node) || NearestHazard(backlash, node) < BACKLASH_KEEP ||
             !SegmentClear(cold, bot->GetPosition(), node, COLD_CLEAR) || (found && distance >= best))
             continue;
 
@@ -367,11 +365,11 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     }
 
     bool const healsHolder = HealsHolderInCold(st, bot);
-    if (bs.cold && healsHolder && !CarriesUnchained(bot) && bs.coldNote.rfind("unchained", 0) == 0)
+    bool const out = bot->GetExactDist2d(boss) > COLD_RANGE;
+    if (bs.cold && healsHolder && out && !CarriesUnchained(bot) && bs.coldNote.rfind("unchained", 0) == 0)
         bs.cold = false;
 
     bool const nearHolder = !healsHolder || bot->GetExactDist2d(HolderColdSpot(st, her)) <= COLD_HEAL_FAR;
-    bool const out = bot->GetExactDist2d(boss) > COLD_RANGE;
     bs.coldHold = !bs.cold && out && nearHolder;
     if (bs.cold || bs.coldHold)
         return;
@@ -434,7 +432,17 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     bs.coldNote = "escape " + std::to_string(best + 1);
 }
 
-void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& hazards, Position const* destination)
+bool TailSplashDue(SgState const& st, Creature* boss, uint32 now)
+{
+    if (!boss->IsInCombat() || st.phase == IccSindragosaPhaseId::Air || !st.tailHitMs)
+        return false;
+
+    int32 const left = static_cast<int32>(st.tailHitMs - now);
+    return left >= -TAIL_OVERDUE_MS && left <= TAIL_SPLASH_LEAD_MS;
+}
+
+void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& hazards, Position const* destination,
+                  std::vector<HazardCircle> const& tail)
 {
     if (hazards.empty() || IsBeaconed(bot) || IsTombed(bot))
     {
@@ -451,10 +459,16 @@ void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& haza
         return;
     }
 
-    if (bs.splash && NearestHazard(hazards, bs.splashSpot) >= SPLASH_CLEAR)
+    auto const inTail = [&](Position const& spot)
+    {
+        return std::any_of(tail.begin(), tail.end(),
+                           [&](HazardCircle const& circle) { return circle.first.GetExactDist2d(spot) < circle.second; });
+    };
+
+    if (bs.splash && NearestHazard(hazards, bs.splashSpot) >= SPLASH_CLEAR && !inTail(bs.splashSpot))
         return;
 
-    if (destination && NearestHazard(hazards, *destination) >= SPLASH_CLEAR &&
+    if (destination && NearestHazard(hazards, *destination) >= SPLASH_CLEAR && !inTail(*destination) &&
         SegmentClear(hazards, bot->GetPosition(), *destination, SPLASH_TRIGGER))
     {
         bs.splash = true;
@@ -471,8 +485,16 @@ void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& haza
     for (Position const& hazard : hazards)
         circles.emplace_back(hazard, SPLASH_CLEAR + PARK);
 
-    Position const found = FindNearestPositionClearOfHazards(bot, circles, SPLASH_SWEEP, 2.0f,
-                                                             static_cast<float>(M_PI) / 8.0f, destination);
+    circles.insert(circles.end(), tail.begin(), tail.end());
+    Position found = FindNearestPositionClearOfHazards(bot, circles, SPLASH_SWEEP, 2.0f,
+                                                       static_cast<float>(M_PI) / 8.0f, destination);
+    if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f && !tail.empty())
+    {
+        circles.resize(hazards.size());
+        found = FindNearestPositionClearOfHazards(bot, circles, SPLASH_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
+                                                  destination);
+    }
+
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
     {
         bs.splash = false;
@@ -890,7 +912,11 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
         destination = &standSpot;
 
     std::vector<Position> const hazards = live ? BeaconHazards(st, bot) : std::vector<Position>();
-    UpdateSplash(bs, bot, hazards, destination);
+    std::vector<HazardCircle> tail;
+    if (TailSplashDue(st, boss, now))
+        tail.emplace_back(TailSmashPoint(boss), TAIL_KEEP);
+
+    UpdateSplash(bs, bot, hazards, destination, tail);
 
     auto const beaconSpot = st.beaconSpots.find(bot->GetGUID());
     bool const beaconWalk = live && IsBeaconed(bot) && !IsTombed(bot) && beaconSpot != st.beaconSpots.end();

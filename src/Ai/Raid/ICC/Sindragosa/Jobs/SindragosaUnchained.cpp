@@ -203,7 +203,8 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
         {
             uint16 const index = static_cast<uint16>(row * UNCHAINED_GRID_COLS + col);
             Position node;
-            if (!UnchainedNode(index, node) || !UnchainedNodeClear(st.anchor, raid, node) || crowded(node))
+            if (!UnchainedNode(index, node) || !UnchainedNodeClear(st.anchor, raid, node) || crowded(node) ||
+                (healer && !OnRangedSide(st.anchor, node)))
                 continue;
 
             float const toRanged = node.GetExactDist2d(ranged);
@@ -271,6 +272,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     std::vector<Player*> others;
     std::unordered_set<ObjectGuid> roster;
     std::unordered_set<ObjectGuid> unstable;
+    std::unordered_set<ObjectGuid> healing;
     for (Player* member : members)
     {
         if (!IsDutyBot(member) || !CarriesUnchained(member) || IsTombed(member))
@@ -280,7 +282,13 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         if (member->HasAura(SPELL_SG_INSTABILITY))
             unstable.insert(member->GetGUID());
 
-        (IsHealer(member) ? healers : others).push_back(member);
+        if (IsHealer(member))
+        {
+            healers.push_back(member);
+            healing.insert(member->GetGUID());
+        }
+        else
+            others.push_back(member);
     }
 
     bool const air = st.phase == IccSindragosaPhaseId::Air;
@@ -292,7 +300,8 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         Position node;
         bool const keep = air ? unstable.count(guid) != 0
                               : roster.count(guid) && steady && UnchainedNode(itr->second, node) &&
-                                    UnchainedNodeClear(st.anchor, raid, node);
+                                    UnchainedNodeClear(st.anchor, raid, node) &&
+                                    (!healing.count(guid) || OnRangedSide(st.anchor, node));
         if (!keep)
             st.unchainedNear.erase(guid);
 

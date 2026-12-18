@@ -774,3 +774,98 @@ twice); `tomb pace`, `buffet peak` and `healer hide` no worse.
 
 **Verdict on r10:** not judged; 50b75b0cb carries it, so the next polish
 round judges r10 and this round together.
+
+## Round 11 (build bb27ea40b, first window)
+
+**Read:** window reports 25N job 5 and 25H job 6; `--guide` on all 60
+pulls; scans of every Tail Smash, Cleave and Frost Breath hit on a non-tank
+bot (now `--hits`), the Cold button and cover windows against `sg.defensive`
+and `sg.cover`, every heal-range run's side, tank deaths; tracks in
+`631_153` (icch13), `631_162` (icch10), icch1.
+
+**Deaths a pull** (25N; 25H): Frost Aura 11.7; 11.7, her melee 4.8; 6.7,
+Asphyxiation 4.6; 5.3, Frost Breath 3.9; 2.5, Cleave 3.2; 3.0, Chilled 1.4;
+0.8, Ice Tomb 0.8; -, Frost Bomb -; 0.5, Tail Smash -; 0.4, Backlash 0.4;
+0.3. 25H healers dead before 2:30: Cleave 11, Frost Aura 11 (mostly tomb
+prisoners), Frost Bomb 5, Frost Breath 4, Asphyxiation 3.
+
+**Picked, with root causes**
+
+1. Healers killed by Cleave at 0:41-0:42 (icch13, icch10, icch23, icch26,
+   icch6, icch17 two, iccn10 three). Icy Grip drops a healer on her center
+   and it takes the nearest heal-range node. With her latched 1.8 yd east of
+   the grid's axis, 456 lay 28.7 yd off her, inside 29.5, so 466 west of her
+   won: 180 of 837 healer runs went west. After the Cold the walk back to S
+   crossed her front 8-13 yd off her, in Cleave's chain off T: Ichnab left
+   466 (4444.2, 2509.6) at 0:39.6 and died 11.8 yd off her at 0:42.8
+   (`631_153`); `631_162`'s Ichkac made the same walk from its carrier node
+   466 (open question). Fix: S's side only; `COLD_HEAL_OUT` 34 to 36 (209
+   numbers, 250), so 455 (32.9 yd off her, 30.0 off Tout) and 480/505 back
+   the one S node up.
+2. 25H Tail Smash, 92 hits, about 45 at 2:13-2:17, 4:03-4:05 and
+   5:52-5:55: the smash due during the Cold fires as it lands, when damage
+   dealer carriers on their Cold run to nodes behind her (158-164,
+   183-189) stand 19-20 yd off the point (icch1 Ichbao 2:14.38). `TailWaitDue` stops
+   neither a bot already inside the zone nor a Cold walk. 25N hits: melee at
+   or under her in the last phase, buffet hides behind tombs inside the zone
+   (iccn28 7:32 five bots, iccn3 6:51 five healers). Fix: `TailDodgeDue`.
+3. 25H `cold healers`: 35 of 36 misses are healer carriers latched to their
+   Cold run to their own node (375 or 350, about 55 yd east) whose Unchained
+   Magic dropped under 4 s before the landing (27 under 2 s). 15 were within
+   38 yd of the holder at the drop and kept running (icch1 Ichbae 28 yd then,
+   38 at 2:13.1); 20 dropped it at or near their node, 43-63 yd off, which no
+   re-pick reaches in time (the third healer carrier's node, open question).
+   Fix: `UpdateCold` drops that latch.
+4. `cold button` (25H 43 of 101) and `cold cover` (25H 93 of 131, 25N 130
+   of 149) were the reader's rule. Every button miss had the ladder noting
+   `none` (Divine Protection's 2 min from Cold 1 to Cold 2, Last Stand and
+   Shield Wall spent under 40% at 0:02-0:33) or `covered`; most cover misses
+   had every external spent at Cold 1 or the first landing, and three
+   first-landing misses read the holder before the roles flipped.
+
+**Code** (`Jobs/SindragosaWalks.cpp`; `tailDodge` in
+`State/SindragosaState.h`, `IsSgTailDodge` in `Jobs/SindragosaWalks.h`, the
+stand action cutting casts for it in `Classes/SindragosaActions.cpp`):
+
+- `HolderSideEscape`: a node's bearing off the breath line shares S's sign.
+- `UpdateCold`: a heal-range runner on an `unchained N` run that no longer
+  carries unlatches and picks again.
+- `TailDodgeDue`: inside 23 yd of the point while the smash is due before it
+  could step out plus 1 s (to 6 s past due), a walk to 24 yd off it, straight
+  away unless that lies ahead of her center, else sideways at x ≤ 0 in her
+  frame, own side first; floor-checked, 12 yd off beacons, from and to
+  outside 29.5 yd while she casts the Cold. It ranks after splash, bomb hide
+  and beacon walks, before buffet, Unchained and stand walks, and over a
+  Cold walk or hold once outside 29.5 yd; `sg.stand` `dodge`.
+- `TailWaitDue` now also on a Cold walk outside 29.5 yd and on buffet walks,
+  never for a beaconed bot (review: a last-phase beacon Cold run must not
+  wait); `TailDodgeDue` skips its floor checks while no exit could be due.
+
+**Reader** (tests): `cold button` grades only where a button was cast or the
+ladder offered one, `covered` counting; `cold cover` counts an external held
+by any holder in the window and skips windows where every healing priest
+and paladin bot had its own on cooldown; new `front hits` line and `--hits`
+section. Re-read on bb27ea40b: `cold button` 0/60, `cold cover` 4/60 (25H:
+icch15's dealer held by Unchained Magic, icch1's Pain Suppression on the
+priest itself, icch30, icch27), `front hits` 56/60.
+
+**Retune and back-out:** `COLD_HEAL_OUT` 34 to 36: back it out if 25N `cold
+healers` falls under 95% of healer landings (359 of 361) or a heal-range
+runner takes a Cold hit (0 now).
+
+**Not built:** the healer carriers' side (question above); melee at M under
+her breath and Cleave when she turns onto the free tank (`front hits`).
+
+**Shared code:** none. **Dead code removed:** none.
+
+**Next window should show:** no healer killed by Cleave at 0:40-0:43 and no
+heal-range run west of her (180 of 837); 25H `cold healers` at about 92%
+of landings (87%; 263 of 284 with the 15 fixed), 25N no worse; 25H `131
+tail smash` under 1.5 hits a pull (3.1) with `sg.stand` `dodge` spans before
+the smashes, 25N under 1.4;
+`cold button` and `cold cover` passing; `front hits` against 56/60; Cold
+hits no worse (8 pulls).
+
+**Verdicts:** r10 holds (State). Animated: `244 purge`, `249 cloak`, `244
+unchained last`, `248 melee wear` mostly pass; the Tail Smash wait halved
+25H hits but left the Cold-landing smash, picked again here (second round).

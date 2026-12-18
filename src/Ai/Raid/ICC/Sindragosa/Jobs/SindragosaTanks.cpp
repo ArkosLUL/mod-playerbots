@@ -30,6 +30,7 @@ constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr uint32 SWAP_TAUNT_MS = 16000;
+constexpr float SWAP_TAUNT_NEAR = 5.0f;
 constexpr uint32 SWAP_MISS_MS = 1000;
 constexpr uint32 SWAP_BUFFET_MAX = 1;
 constexpr float TAUNT_RANGE = 30.0f;
@@ -232,7 +233,8 @@ Unit* GetSgTauntTarget(PlayerbotAI* botAI, bool& swap)
         return nullptr;
 
     if (st->swapper == bot->GetGUID() && !st->swapTaunted && st->lastBreathMs &&
-        getMSTimeDiff(st->lastBreathMs, getMSTime()) >= SWAP_TAUNT_MS)
+        getMSTimeDiff(st->lastBreathMs, getMSTime()) >= SWAP_TAUNT_MS &&
+        bot->GetExactDist2d(st->stands.tank) <= SWAP_TAUNT_NEAR)
     {
         swap = true;
         return boss;
