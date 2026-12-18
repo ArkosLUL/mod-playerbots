@@ -153,8 +153,9 @@ What the generic views miss here:
   fear's flee is the core's, not the bot's walk.
   Bite timing, lust and saved buttons count only air spreads and Whirls before her Berserk. `pact
   cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end,
-  those cast at the last Whirl before Berserk, and Aura Mastery cast at any Whirl, which fails it
-  (it does nothing for a Whirl's shadow and arcane bolts); `first vampire` compares the last
+  those cast at the last Whirl before Berserk, which needs Divine Sacrifice if the pull casts any (a
+  10-man paladin without Divine Guardian never does), and Aura Mastery cast at any Whirl, which fails
+  it (it does nothing for a Whirl's shadow and arcane bolts); `first vampire` compares the last
   Misdirection on a player who is no tank before her first bite (the 70867 row), or with no bot hunter
   the last `bql.firstvampire`, with the player she bit and that player's damage rank; `nitro` sorts
   each Nitro Boosts 54861 by walk: `bite` while frenzied, `keeper` the ward keeper in the 8 s before an
@@ -2052,9 +2053,10 @@ def guide_pact_cover(trace: Trace) -> dict | None:
     at_last = sorted({name for row in rows if row["start"] == last for _, name in row["cast"]
                       if name in PACT_COVER_SPELLS.values()})
     mastery = sum(name == "Aura Mastery" for row in rows for _, name in row["cast"])
+    sacrifice = any(name == "Divine Sacrifice" for _, name in casts)
     dealt = sum(str(rec.get("txt")) != "0" for rec in notes(trace, PACT_COVER))
     return {"pacts": len(pacts), "covered": covered, "dealt": dealt, "last": last, "at_last": at_last,
-            "mastery": mastery}
+            "mastery": mastery, "sacrifice": sacrifice}
 
 
 def guide_first_vampire(trace: Trace) -> dict | None:
@@ -2227,7 +2229,8 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
                  f"{WALK_BACK_PASS:.0f} per trail"))
 
     cover = guide_pact_cover(trace)
-    threshold = f"{PACT_COVER_PASS} Pacts and the last Whirl before Berserk, no Aura Mastery at a Whirl"
+    threshold = (f"{PACT_COVER_PASS} Pacts, Divine Sacrifice at the last Whirl before Berserk if the pull casts"
+                 f" one, no Aura Mastery at a Whirl")
     if cover is None:
         rows.append(("pact cover", "n/a", "no Pact or no bot paladin", threshold))
     else:
@@ -2235,8 +2238,11 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
         split = ", ".join(f"{name} {count}" for name, count in sorted(cover["covered"].items()))
         whirl = ("no Whirl before Berserk" if cover["last"] is None else
                  f"last Whirl before Berserk {clock(cover['last'])}: {', '.join(cover['at_last']) or 'none'}")
-        passed = (total >= PACT_COVER_PASS and (cover["last"] is None or bool(cover["at_last"]))
-                  and not cover["mastery"])
+        if not cover["sacrifice"]:
+            whirl += " (no Divine Sacrifice cast)"
+        last_covered = (cover["last"] is None or not cover["sacrifice"]
+                        or "Divine Sacrifice" in cover["at_last"])
+        passed = total >= PACT_COVER_PASS and last_covered and not cover["mastery"]
         rows.append(("pact cover", "PASS" if passed else "FAIL",
                      f"{total} of {cover['pacts']} Pact(s) covered" + (f" ({split})" if split else "")
                      + f", {cover['dealt']} dealt; {whirl}; Aura Mastery at a Whirl {cover['mastery']}",

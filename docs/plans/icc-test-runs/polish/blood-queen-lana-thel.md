@@ -116,7 +116,8 @@ all 60. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of 30 on
 - r21: Aura Mastery off the Whirl cover (single-school `ResistAuraOf`); the
   Whirl hit as bolts at base plus Shroud times her damage done; Frenzy
   pacify on `dispel_whitelist`; `icc bql treant hold` past 32 yd; reader
-  `--dispels`, `--treants`, `pact cover` failing on Aura Mastery at a Whirl.
+  `--dispels`, `--treants`, `pact cover` failing on Aura Mastery at a Whirl
+  and wanting Divine Sacrifice at the last one only in a pull casting any.
   Pending.
 
 **Tried and rejected:**
@@ -231,7 +232,9 @@ shadows and Shroud at Berserk (stuck), the landing volley (cost).
   `frenzied bloodthirst` (only 70877, 71474, 72151, 72648, 72649 and 72650
   carry the name).
 - Reader: `--dispels`, `--treants`; `pact cover` fails on Aura Mastery at a
-  Whirl; tests.
+  Whirl, and wants Divine Sacrifice at the last Whirl before Berserk only in
+  a pull casting any (review: of the newest 40 10H pulls, 20 cast none, 13
+  of them passing the last Whirl on Aura Mastery alone); tests.
 
 Retune: the 32 yd treant hold; lower it to 30 if a treant lands under z 395,
 look again if it holds Force of Nature in over 20% of casts.

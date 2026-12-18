@@ -1163,9 +1163,9 @@ class Guide(unittest.TestCase):
             " 1:40.000  (pass: 0)\n"
             "    walk back        PASS  1 shadow tick(s) over 1 trail(s) in the 10 s after, 0 more under her fear;"
             " 1 on others; 1 walk(s) round shadows  (pass: 1 per trail)\n"
-            "    pact cover       FAIL  0 of 1 Pact(s) covered, 1 dealt; last Whirl before Berserk 2:15.000: none;"
-            " Aura Mastery at a Whirl 0  (pass: 2 Pacts and the last Whirl before Berserk, no Aura Mastery at a"
-            " Whirl)\n"
+            "    pact cover       FAIL  0 of 1 Pact(s) covered, 1 dealt; last Whirl before Berserk 2:15.000: none"
+            " (no Divine Sacrifice cast); Aura Mastery at a Whirl 0  (pass: 2 Pacts, Divine Sacrifice at the last"
+            " Whirl before Berserk if the pull casts one, no Aura Mastery at a Whirl)\n"
             "    first vampire    n/a   no bite, or no bot hunter and no plan  (pass: Misdirection, with no bot hunter"
             " the plan, on the player she bites)\n"
             "    nitro            PASS  0 used  (pass: none outside a bite, keeper, mirror or Pact walk)\n"))
@@ -1175,14 +1175,13 @@ class Guide(unittest.TestCase):
         self.assertEqual(bql.guide_lust(load(records))["releases"], [])
         self.assertEqual(bql.guide_saved(load(records)), [])
 
-    def pact_covers(self, whirl_cover: int) -> list[dict]:
+    def pact_covers(self, whirl_cover: int | None, first_pact: int = 64205) -> list[dict]:
         return guided() + [
-            {"t": 20200, "e": "cast", "s": MEND, "sp": 64205, "tgt": MEND},
+            {"t": 20200, "e": "cast", "s": MEND, "sp": first_pact, "tgt": MEND},
             aura(50000, ARCANE, 71340), aura(50000, SHIV, 71340),
             aura(54000, ARCANE, 71340, 1), aura(54000, SHIV, 71340, 1),
             {"t": 45000, "e": "cast", "s": MEND, "sp": 31821, "tgt": MEND},
-            {"t": 135500, "e": "cast", "s": MEND, "sp": whirl_cover, "tgt": MEND},
-        ]
+        ] + ([{"t": 135500, "e": "cast", "s": MEND, "sp": whirl_cover, "tgt": MEND}] if whirl_cover else [])
 
     def test_pact_cover_counts_pacts_and_the_last_whirl(self):
         records = self.pact_covers(64205)
@@ -1197,6 +1196,12 @@ class Guide(unittest.TestCase):
         self.assertEqual(bql.guide_pact_cover(load(records))["mastery"], 1)
         rows = {row[0]: row[1] for row in bql.guide_rows(load(records))}
         self.assertEqual(rows["pact cover"], "FAIL")
+
+    def test_the_last_whirl_needs_divine_sacrifice_only_where_the_pull_casts_one(self):
+        rows = {row[0]: row[1] for row in bql.guide_rows(load(self.pact_covers(None)))}
+        self.assertEqual(rows["pact cover"], "FAIL")
+        rows = {row[0]: row[1] for row in bql.guide_rows(load(self.pact_covers(None, first_pact=31821)))}
+        self.assertEqual(rows["pact cover"], "PASS")
 
     def test_pact_cover_needs_a_bot_paladin(self):
         records = guided()

@@ -785,9 +785,10 @@ off one, back for it, on `eb505e4c1`), none by a carrier from 5 s before its Swa
 after (Cloak of Shadows wipes the warning), bite timing, lust and saved buttons over spreads and Whirls
 before Berserk only; shadow ticks in the 10 s after a bot's own trail, those under her fear apart
 unless the player took one in the 600 ms before it landed; Pacts with Aura Mastery or Divine Sacrifice
-cast from 6 s before to their end, `bql.pactcover` deals, the covers at the last Whirl before Berserk
-and any Aura Mastery at a Whirl, which fails it; the last Misdirection on a player who is no tank
-before her first bite, with no bot hunter the last `bql.firstvampire`, against the player she bit and
-its damage rank; each Nitro Boosts 54861 by walk: `bite`, `keeper` in the 8 s before an Incite Terror
-or the pull's end, `mirror` over 15 yd from the main tank, `pact`, `other`).
+cast from 6 s before to their end, `bql.pactcover` deals, Divine Sacrifice at the last Whirl before
+Berserk in a pull that casts any, and any Aura Mastery at a Whirl, which fails it; the last
+Misdirection on a player who is no tank before her first bite, with no bot hunter the last
+`bql.firstvampire`, against the player she bit and its damage rank; each Nitro Boosts 54861 by walk:
+`bite`, `keeper` in the 8 s before an Incite Terror or the pull's end, `mirror` over 15 yd from the
+main tank, `pact`, `other`).
 `--summary` is `--pace`, `--mirror` and `--whirl`.
