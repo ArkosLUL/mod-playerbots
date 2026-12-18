@@ -19,6 +19,7 @@
 #include "PutricideStack.h"
 #include "PutricideStands.h"
 #include "PutricideTanks.h"
+#include "PutricideTargets.h"
 #include "TemporarySummon.h"
 
 using namespace IccPutricide;
@@ -70,7 +71,8 @@ bool IccPutricideAbominationTrigger::IsActive()
 bool IccPutricideBrakeTrigger::IsActive()
 {
     Creature* boss = IsPpBraked(botAI) ? GetPpBoss(botAI) : nullptr;
-    return boss && (bot->GetVictim() == boss || AI_VALUE(Unit*, "current target") == boss);
+    return boss && (bot->GetVictim() == boss || AI_VALUE(Unit*, "current target") == boss ||
+                    IsPpMinionOnHeldBoss(botAI));
 }
 
 bool IccPutricideStandTrigger::IsActive()

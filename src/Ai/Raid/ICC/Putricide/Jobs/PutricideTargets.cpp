@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -73,7 +74,7 @@ uint32 NextExperimentMs(PpState const& st)
     uint32 due = st.experimentMs ? st.experimentMs + EXPERIMENT_EVERY_MS : st.engageMs + EXPERIMENT_FIRST_MS;
     bool const delayed = st.phase2Ms && (!st.experimentMs || static_cast<int32>(st.phase2Ms - st.experimentMs) > 0);
     if (delayed)
-        due += TRANSITION_DELAY_MS + HEROIC_TRANSITION_DELAY_MS;
+        due += TRANSITION_DELAY_MS + (st.heroic ? HEROIC_TRANSITION_DELAY_MS : 0);
 
     return due;
 }
@@ -170,11 +171,32 @@ Unit* ResolveTarget(PlayerbotAI* botAI, PpState const& st, Creature* boss)
     NoteDerived(bot, "pp.target", braked ? "brake" : "boss");
     return fallback;
 }
+
+Creature* HeldBoss(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    PpState const* st = LiveState(botAI, &boss);
+    return st && IsPpGateHolding(*st) && st->brake.count(botAI->GetBot()->GetGUID()) ? boss : nullptr;
+}
+
+std::vector<Creature*> MinionsOn(Player* bot, Unit* target)
+{
+    std::vector<Creature*> out;
+    for (Unit* controlled : bot->m_Controlled)
+    {
+        Creature* minion = controlled ? controlled->ToCreature() : nullptr;
+        if (minion && !minion->IsTotem() && EncounterHelpers::IsControllableMinion(minion) &&
+            minion->GetVictim() == target)
+            out.push_back(minion);
+    }
+
+    return out;
+}
 }
 
 void UpdateGate(PpState& st, bool heroic, uint32 now)
 {
-    if (!heroic || !NearTransition(st))
+    if ((!heroic && st.phase == 1) || !NearTransition(st))
     {
         st.gateSinceMs = 0;
         st.gate = PpGate::Off;
@@ -253,5 +275,26 @@ bool IsPpBraked(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);
     return st && st->brake.count(botAI->GetBot()->GetGUID());
+}
+
+bool IsPpMinionOnHeldBoss(PlayerbotAI* botAI)
+{
+    Creature* boss = HeldBoss(botAI);
+    return boss && !MinionsOn(botAI->GetBot(), boss).empty();
+}
+
+bool StopPpMinionsOnHeldBoss(PlayerbotAI* botAI)
+{
+    Creature* boss = HeldBoss(botAI);
+    if (!boss)
+        return false;
+
+    std::vector<Creature*> const minions = MinionsOn(botAI->GetBot(), boss);
+    Unit* pick = minions.empty() ? nullptr : GetPpTarget(botAI);
+    for (Creature* minion : minions)
+        if (!pick || pick == boss || !EncounterHelpers::CommandPetAttack(minion, pick))
+            minion->AttackStop();
+
+    return !minions.empty();
 }
 }

@@ -1757,3 +1757,86 @@ under 41; 242 slash at most 5 (11); healers off the ooze stack at most 15
 deaths pass 160 (25N) or 240 (25H) again. No retunes.
 
 **Shared code:** none. **Questions:** State 1-3.
+
+## Round 22 (build `7f46b4b07`, round 21's code)
+
+**Read:** window reports `w159-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide` over all 60; scratch counts
+of P3 tank distances with their `pp.brake` notes, stacks per application,
+transition energy and bloat slows, cloud health over time, Gas Variable
+damage by target, catches by phase.
+
+**Deaths** (25N, 25H): his melee 301, 117; Mutated Plague 270 (25N, 15
+pulls); Expunged Gas 81, 434; Mutated Slime/Slime Puddle 78, 21; Eruption
+46, 140; Transformation 30, 97; Bloat 20, 79; Choking Gas Explosion 41
+(25N). 25N killed twice (B: iccn2, 3 deaths; iccn11, 2), closest wipes
+0.2% (A) and 4.7% (C); 25H closest 30%.
+
+**1. The off-tank out of taunt range** (new line 24, plague holders healed
+23; Mutated Plague 270 and his melee 301 on 25N). In P3 the tank not
+holding him stood past 30 yd of him 20-78% of the time in nearly every
+25N pull; at 69 of 277 25N applications after the first no other tank bot
+was within 30 yd 1.5 s before, so `SwapTaunter`'s `CanTaunt` (`PutricideTanks.cpp`)
+found no taker and stacks peaked at 4-8 (the guides: never 4). In iccn10
+(631_10_…1797621676) Icnkam took him at 6:19, the share went to Icnkah at
+6:38, Icnkaa took him back at 6:41.5 and held 3 to 8 stacks while Icnkam
+sat braked (`pp.brake` 1, `pp.target` brake) at (4388.8, 3234.9), 34-57 yd
+off: the brake blocks follow and pickers, the holder drags him to the
+spot, and nothing walked the off-tank after him. Fix: `ReachSpot` in
+`UpdateStand` (`PutricideStands.cpp`): in P3, not passive, a bot tank
+neither holding nor waiting, 24+ yd off him, takes `STAND_REACH`: of 16
+points on a 13 yd ring round him, the one nearest it within 42 yd of the
+centre and 2.5 yd clear of its `HazardsFor`, held until within 16 yd. 13
+yd stays inside goo's 16.3 yd exclusion.
+
+**2. Gas cloud kited** (42; 25H 28, 25N 14). 25H: the transition cloud
+lives 60-80 s with only the Gas Variable half on it; the Gas Variable
+ranged put 26.3M on him and 9.9M on the cloud over 29 transitions, the
+slowed kiter drifting 35-50 yd from the stack. Its first bloat is slowed
+and runs out; its re-pick about 24 s on ran unslowed in 26 of 29, caught
+at 4-9 stacks, the abomination having met 80% with a
+median 63 energy (34-95). Every Gas Variable bot on it (about 46k a second
+against 2.6M) still leaves it alive for that re-pick: question 1. icch4:
+an eruption threw the slowed transition kiter 17 yd into its cloud,
+caught at 9, 23 dead. 25N: 14 of 20 catches came in P3 from the cloud left
+over from 35%, unslowed with no abomination and no gate (182): question 2.
+iccn5: an off-tank chasing the cloud in melee was re-picked 13 yd off,
+caught at 9, 23 dead.
+
+**3. 239 by his table** (27). Spot 34 is fouled by the first P3 pair
+about 25 s in, nobody eating in P3, so the spot leaves the table. Not
+picked: the swap fix should shorten P3 first.
+
+**4. Abomination out of puddles** (26): most fails at 10-18% of its puddle
+damage off its meal, just past the line. Not picked.
+
+**5. Decision 271** retires 109: `UpdateOpening` no longer ends the
+opening at the first puddle, so the slots hold until P2 or 16 s; the
+reader's `first puddles at a wall` line, `WALL_YD` and their tests go.
+
+**Reader:** `off-tank in taunt range` (`guide_taunt_reach`, `unit_rows`:
+each unit's own last row up to 5 s old, as snapshots can leave units out),
+from the second P3 application: no swap precedes the first, and on 25N
+Tear Gas frees the raid 0.1-1.5 s before it, so 17 of 25 pulls missed it
+however the tanks stood (review). On `7f46b4b07`: 25N 23 of 25 pulls
+fail, 69 of 277 applications; 25H 1 of 2, 1 of 4. Tests.
+
+**Verdict on round 21** (25N, 25H): holds. 252 fails 60 to 2 (0, 2), a
+median 7 to 0 puddles live at 2:00; 236 59 to 2; the heroic pre-stack 10
+of 11 to 3 of 29; the abomination's puddles 60 to 26; kiters healed 41 to
+21; 242 slash 23 to 1 (target 5, met); healers off the ooze stack 22 to 14
+(15, met); 240 Blink 8 to 8 (5, missed). Mutated Slime 349 to 78, Slime
+Puddle 339 to 21; Eruption 186 to 46 and 248 to 140, inside the eruption
+dodge's back-out (160, 240). 25N reached P3 in 25 pulls (0) and killed
+twice.
+
+**Next window should show:** `off-tank in taunt range` failing at most 5
+of the 25N pulls reaching P3 (23 of 25) and at most 15 of their
+applications (69 of 277); 25N Mutated Plague peaks of 4 or fewer in most
+pulls (4-8); Mutated Plague deaths under 270 and his melee under 301
+(25N); plague holders healed failing under 22. 271 changes no line. New
+numbers (lane may tune): the 24 yd trigger, 16 yd release, 13 yd ring.
+Back-out: drop the reach stand if the taunt-range line still fails 15+ of
+the 25N pulls reaching P3. No retunes.
+
+**Shared code:** none. **Questions:** State 1-4.
