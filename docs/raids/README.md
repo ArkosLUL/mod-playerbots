@@ -465,7 +465,9 @@ fights" hides the fallback. The call carries any spell id, so it can ask a human
   members under the floor: one bot per cooldown and one cooldown per bot, among bots that know it, have
   it ready and can pay; latched for the hit, cast only inside its window. A cooldown nobody could take
   then is dealt on a later read, every 250 ms until the hit lands, to a bot holding none. Aura Mastery
-  only from a paladin holding its own resistance aura of the hit's school, Divine Sacrifice only with
+  only for a fire, frost or shadow hit, from a paladin holding its own resistance aura of that school:
+  a hit of several schools resists on the lowest (`Unit::GetResistance`), so none for it (Blood-Queen's
+  shadow and arcane Whirl). Divine Sacrifice only with
   Divine Guardian at 50% health or more, Anti-Magic Zone only with `RAID_COVER_MIN_UNDER` members
   inside it.
 - **`GetRaidPersonalDefensive`'s ladder**: `NextMagicDefensive`'s row for what is left of the hit (for

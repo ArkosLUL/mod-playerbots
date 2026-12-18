@@ -86,6 +86,7 @@ std::vector<std::string> PlayerbotAI::dispel_whitelist = {
     "dreamless sleep",
     "greater dreamless sleep",
     "major dreamless sleep",
+    "frenzied bloodthirst",
 };
 
 std::vector<std::string>& split(std::string const s, char delim, std::vector<std::string>& elems);

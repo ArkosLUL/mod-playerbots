@@ -40,6 +40,10 @@
                                                   tank then and its immunity, deaths to her melee or Blood Mirror
     blood_queen_lana_thel.py <file> --covers      each Bloodbolt Whirl: raid cooldowns cast and held for a later one;
                                                   casts outside a Whirl
+    blood_queen_lana_thel.py <file> --dispels     Dispel Magic, Cleanse and Cleanse Spirit on a frenzied player,
+                                                  and the pacify each lifted
+    blood_queen_lana_thel.py <file> --treants     each Force of Nature: her distance from the room centre, each
+                                                  treant's and its height; the reads icc bql treant hold vetoed
     blood_queen_lana_thel.py <file> --cheats      this encounter's cheat uses
     blood_queen_lana_thel.py <file> --guide       each video guide tactic: what the pull measured against its pass
                                                   threshold
@@ -148,8 +152,10 @@ What the generic views miss here:
   unless the bot also took one in the 0.6 s before the fear landed (a shadow ticks every 0.5 s), as the
   fear's flee is the core's, not the bot's walk.
   Bite timing, lust and saved buttons count only air spreads and Whirls before her Berserk. `pact
-  cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end, and
-  those cast at the last Whirl before Berserk; `first vampire` compares the last
+  cover` counts Pacts with Aura Mastery or Divine Sacrifice cast from 6 s before one to its end,
+  those cast at the last Whirl before Berserk, which needs Divine Sacrifice if the pull casts any (a
+  10-man paladin without Divine Guardian never does), and Aura Mastery cast at any Whirl, which fails
+  it (it does nothing for a Whirl's shadow and arcane bolts); `first vampire` compares the last
   Misdirection on a player who is no tank before her first bite (the 70867 row), or with no bot hunter
   the last `bql.firstvampire`, with the player she bit and that player's damage rank; `nitro` sorts
   each Nitro Boosts 54861 by walk: `bite` while frenzied, `keeper` the ward keeper in the 8 s before an
@@ -294,6 +300,14 @@ PACT_COVER = "bql.pactcover"
 PACT_COVER_SPELLS = {31821: "Aura Mastery", 64205: "Divine Sacrifice"}
 COVER_RUN_MS = 6000
 PACT_COVER_PASS = 2
+FRIENDLY_DISPELS = {527: "Dispel Magic", 988: "Dispel Magic", 4987: "Cleanse", 51886: "Cleanse Spirit"}
+FRENZY_PACIFY = (72649, 72650)
+PACIFY_LIFT_MS = 1500
+FORCE_OF_NATURE = 33831
+TREANT = 1964
+TREANT_SEEN_MS = 2000
+TREANT_HOLD = "icc bql treant hold"
+UPPER_FLOOR_Z = 395.0
 FIRST_VAMPIRE = "bql.firstvampire"
 MISDIRECTION = 34477
 MISDIRECTION_PROC = 35079
@@ -1727,6 +1741,78 @@ def show_covers(trace: Trace) -> None:
                                             for when, guid, name in outside) or "none"))
 
 
+def dispel_rows(trace: Trace) -> tuple[int, list[dict]]:
+    roster = roster_guids(trace)
+    frenzies = aura_windows(trace, FRENZIED_BLOODTHIRST)
+    lifted = [(rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") in FRENZY_PACIFY and rec.get("r")]
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") in FRIENDLY_DISPELS and rec.get("s") in roster]
+    rows = []
+    for rec in casts:
+        when, target = rec["t"], rec.get("tgt")
+        if not any(player == target and start <= when <= stop for player, start, stop in frenzies):
+            continue
+        rows.append({"t": when, "caster": rec["s"], "spell": FRIENDLY_DISPELS[rec["sp"]], "target": target,
+                     "lifted": any(player == target and when <= off <= when + PACIFY_LIFT_MS
+                                   for off, player in lifted)})
+    return len(casts), rows
+
+
+def show_dispels(trace: Trace) -> None:
+    if refuse(trace, "DISPELS"):
+        return
+    total, rows = dispel_rows(trace)
+    print(f"  the roster's dispels on a player in Frenzied Bloodthirst, and whether its pacify (72649, 72650)"
+          f" came off within {PACIFY_LIFT_MS / 1000:.1f} s\n")
+    healers = sum(trace.role(row["caster"]) == "heal" for row in rows)
+    print(f"    {len(rows)} of {total} dispel(s) on a frenzied player, {sum(row['lifted'] for row in rows)}"
+          f" lifted its pacify; {healers} by healers")
+    for row in rows:
+        print(f"    {clock(row['t']):>9}  {trace.name(row['caster'])} {row['spell']} on {trace.name(row['target'])}"
+              + (", lifted" if row["lifted"] else ""))
+
+
+def treant_rows(trace: Trace) -> tuple[list[dict], int]:
+    queen = next((guid for guid, entry in trace.entries.items() if entry == NPC_BLOOD_QUEEN), None)
+    at = positions(trace)
+    treants: dict[int, list[int]] = collections.defaultdict(list)
+    for guid, owner in trace.owners.items():
+        if trace.entries.get(guid) == TREANT:
+            treants[owner].append(guid)
+    first: dict[int, tuple[int, float, float, float]] = {}
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if len(row) > 3 and row[0] not in first:
+                first[row[0]] = (snap["t"], row[1], row[2], row[3])
+    held = sum(rec.get("m") == TREANT_HOLD and rec.get("a") == "force of nature" for rec in trace.of("veto"))
+    rows = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") != FORCE_OF_NATURE:
+            continue
+        where = at(rec["t"]).get(queen) if queen else None
+        spawned = [first[guid] for guid in treants.get(rec["s"], [])
+                   if guid in first and rec["t"] <= first[guid][0] <= rec["t"] + TREANT_SEEN_MS]
+        rows.append({"t": rec["t"], "druid": rec["s"],
+                     "her": geometry.dist2(where, ROOM_CENTER) if where else None,
+                     "treants": [(geometry.dist2((x, y), ROOM_CENTER), z) for _, x, y, z in spawned]})
+    return rows, held
+
+
+def show_treants(trace: Trace) -> None:
+    if refuse(trace, "TREANTS"):
+        return
+    rows, held = treant_rows(trace)
+    print(f"  each Force of Nature: her distance from the room centre, each treant's at first sight and its"
+          f" height, under {UPPER_FLOOR_Z:.0f} below the dais; reads the {TREANT_HOLD} vetoed\n")
+    for row in rows:
+        her = f"{row['her']:.1f} yd" if row["her"] is not None else "-"
+        spawned = ", ".join(f"{dist:.1f} yd z {z:.1f}" + (" FELL" if z < UPPER_FLOOR_Z else "")
+                            for dist, z in row["treants"]) or "none seen"
+        print(f"    {clock(row['t']):>9}  {trace.name(row['druid'])}: her {her}; treants {spawned}")
+    if not rows:
+        print("    no Force of Nature cast")
+    print(f"  {held} read(s) vetoed by {TREANT_HOLD}")
+
+
 def show_cheats(trace: Trace) -> None:
     if refuse(trace, "CHEATS"):
         return
@@ -1966,8 +2052,11 @@ def guide_pact_cover(trace: Trace) -> dict | None:
     rows, _ = cover_rows(trace)
     at_last = sorted({name for row in rows if row["start"] == last for _, name in row["cast"]
                       if name in PACT_COVER_SPELLS.values()})
+    mastery = sum(name == "Aura Mastery" for row in rows for _, name in row["cast"])
+    sacrifice = any(name == "Divine Sacrifice" for _, name in casts)
     dealt = sum(str(rec.get("txt")) != "0" for rec in notes(trace, PACT_COVER))
-    return {"pacts": len(pacts), "covered": covered, "dealt": dealt, "last": last, "at_last": at_last}
+    return {"pacts": len(pacts), "covered": covered, "dealt": dealt, "last": last, "at_last": at_last,
+            "mastery": mastery, "sacrifice": sacrifice}
 
 
 def guide_first_vampire(trace: Trace) -> dict | None:
@@ -2140,7 +2229,8 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
                  f"{WALK_BACK_PASS:.0f} per trail"))
 
     cover = guide_pact_cover(trace)
-    threshold = f"{PACT_COVER_PASS} Pacts and the last Whirl before Berserk"
+    threshold = (f"{PACT_COVER_PASS} Pacts, Divine Sacrifice at the last Whirl before Berserk if the pull casts"
+                 f" one, no Aura Mastery at a Whirl")
     if cover is None:
         rows.append(("pact cover", "n/a", "no Pact or no bot paladin", threshold))
     else:
@@ -2148,10 +2238,15 @@ def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
         split = ", ".join(f"{name} {count}" for name, count in sorted(cover["covered"].items()))
         whirl = ("no Whirl before Berserk" if cover["last"] is None else
                  f"last Whirl before Berserk {clock(cover['last'])}: {', '.join(cover['at_last']) or 'none'}")
-        passed = total >= PACT_COVER_PASS and (cover["last"] is None or bool(cover["at_last"]))
+        if not cover["sacrifice"]:
+            whirl += " (no Divine Sacrifice cast)"
+        last_covered = (cover["last"] is None or not cover["sacrifice"]
+                        or "Divine Sacrifice" in cover["at_last"])
+        passed = total >= PACT_COVER_PASS and last_covered and not cover["mastery"]
         rows.append(("pact cover", "PASS" if passed else "FAIL",
                      f"{total} of {cover['pacts']} Pact(s) covered" + (f" ({split})" if split else "")
-                     + f", {cover['dealt']} dealt; {whirl}", threshold))
+                     + f", {cover['dealt']} dealt; {whirl}; Aura Mastery at a Whirl {cover['mastery']}",
+                     threshold))
 
     first = guide_first_vampire(trace)
     bitten_pass = "Misdirection, with no bot hunter the plan, on the player she bites"
@@ -2222,6 +2317,9 @@ SECTIONS = (
      show_loose),
     ("covers", "each Bloodbolt Whirl: raid cooldowns cast and held for a later one; casts outside a Whirl",
      show_covers),
+    ("dispels", "dispels on a frenzied player and the pacify they lifted", show_dispels),
+    ("treants", "each Force of Nature: her distance from the room centre, where its treants appeared",
+     show_treants),
     ("cheats", "this encounter's cheat uses", show_cheats),
     ("guide", "each video guide tactic: what the pull measured against its pass threshold", show_guide),
 )

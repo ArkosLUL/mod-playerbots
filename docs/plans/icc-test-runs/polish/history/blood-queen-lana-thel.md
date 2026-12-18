@@ -1668,3 +1668,102 @@ of 20: works for its cause; its free shots after the transfer cost A 3
 pulls (fixed r19). Bite aim: no link onto a biter at any landing: works.
 Reader: nitro and saved buttons PASS 60 of 60. Her 25N 5:00 health A 13.1%,
 B 11.7, C 11.4 (13.4, 12.7, 11.0): within noise.
+
+## Round 20 (build `490b0daf0`)
+
+Read: window reports `w155-blood-queen-lana-thel-25n-job5.md` and
+`w155-blood-queen-lana-thel-25h-job6.md`; all 60 traces through `--guide`,
+`--firstbite`, `--pace`, `--landings`, `--whirl`, `--fear`, `--loops` (and
+the 60 of `72e8bfe59`); damage dealt, threat, positions and casts from 7 to
+15 s in the 3 misses and every planned player; burst casts before the bite;
+every Force of Nature cast and its treants; the stand and dodge moves with
+`bql.detour` in all 120.
+
+**Deaths by mechanic.** 25N: Shroud 128 (iccn1, iccn4, iccn27 at Berserk
+from 5:31; iccn26 from 4:07; iccn7 from 5:31; iccn15 one at 3:55), Blood
+Mirror 6 (5 at Berserk, iccn19 4:14), her melee 5, Swarming Shadows 4
+(iccn26 4:00, iccn7 two and iccn27 one at Berserk), Vampiric Bite 2,
+Twilight Bloodbolt 2 (iccn19 2:21, iccn27), Bloodbolt Splash 1 (iccn26
+2:20). 25H: icch14 B 32 from 0:50, Crimson Hall trash 20 then the raid;
+icch3 C Swarming Shadows 1 (ward keeper, 3:54); icch24 C Bloodbolt Splash 1
+(2:22).
+
+**Picked:** decision 224; the Killing Spree; iccn19's landing links; the
+stand and dodge turns (new, found here). Not fixed: the ranged plan
+(question 1), the treant (question 2), Shroud and Swarming Shadows (stuck).
+
+**Root causes:**
+
+- iccn1 A: planned arcane mage Icnbag (9.8k dealt at 8 s) walked 39.7 yd
+  from x 4575 to the vampire spot 8.05-14.26 s, dealing nothing; the
+  Misdirecting hunter Icnbaj (26.9k own before its redirect) was held from
+  13.35 s, but Explosive Shot ticks landed at 13.53 and 14.48: bitten.
+  icch8 B: planned mage Ichiah walked 43.3 yd 9.5-14.3 s, stuck at 33.3k;
+  the Misdirection came late (10.67 s, transfer 11.70-15.65); priest Ichiaf
+  (186.7k healing, about 93k threat) was bitten.
+- icch14 B: combat rogue Ichoag's Tricks ended 12.74 s; its Killing Spree
+  from 12.58 s ran to 14.58 (59k to 166k dealt), braked only at 14.65,
+  bitten at 14.98; the planned warrior Ichoax had walked 19.2 yd (25.3k).
+  Killing Spree came before the bite in 55 of 60 pulls.
+- icch14 B wipe: druid Ichoas cast Force of Nature at 14.62 s on her at
+  (4633.7, 2769.4); a treant appeared at (4635.4, 2770.1, z 361.2), on the
+  hall floor, and its first target was trash at 14.66 s. Of 159 casts in
+  120 pulls, 3 had her east of x 4628 (1 fell), 156 west of it (none).
+- iccn19 A: at both landings (2:30.9, 4:13.7) a caster re-dealt node 29 to
+  28 (29 shadow-fouled) walked x 4627.46 past the main tank at 3.25-3.4 yd,
+  outside the 3 yd ring, while the mirror DK came back 7-19 yd off: Blood
+  Mirror linked it, the second time to death (Icntau, 27.9k). Only pull of
+  120 with a landing link.
+- Stand and dodge turns: `AssignSlots` and `AssignAirSlots`
+  (`BloodQueenStands.cpp`) dealt the nearest node by straight distance; a
+  trail between bot and node left `GetBqlWalkVia` (`BloodQueenShadows.cpp`)
+  no via in 16 yd and +8 yd, so `IccBqlStandAction` walked straight
+  (`blocked`), the dodge (forced) stepped it out, and the two took turns
+  until the node changed or the trail ended. Seen: iccn13 warlock Icnnav
+  at 0:36, 177 turns toward node 15 32 yd behind a trail, its damage rate
+  about halved; icch24 Ichzaj looped beside Ichzam after a bite and died to
+  its splash at the first Whirl. Turns cut casts in 51 of 60 pulls.
+- Holds' damage cost (the brief's ask): her 25N health at 15 s A 98.49%
+  (98.47 on `72e8bfe59`), at 60 s A 85.67, B 85.16, C 85.10 (85.57, 85.13,
+  85.03), at 5:00 A 14.0, B 12.6, C 11.5 (13.4, 12.1, 11.6): none seen.
+
+**Fix** (Blood-Queen files only, the same at 10/25, normal/heroic, with or
+without a player; no shared code touched):
+
+- `BloodQueenTargets.cpp`: `FIRST_VAMPIRE_CAP` 0.85, release 0.8 (224).
+- `BloodQueenDefinition.cpp`: `icc bql opening burst hold` blocks
+  `bladestorm` and `killing spree` until a vampire exists.
+- `GetBqlWalkVia`: the victim ring is the mirror tank's distance from her
+  victim plus 1 yd, at least 3, at most the walk's nearer end less 0.5 yd,
+  none under 3; `MirrorTank` moved to `BloodQueenState`. A `blocked` out
+  flag says a shadow lies across the straight walk.
+- `IccBqlStandAction`: a Node, Air, Group or Tremor stand walk blocked by a
+  shadow stops (an in-flight walk stopped) and lets the bot cast.
+- `AssignSlots`, `AssignAirSlots` (`WalkOpen`): a node whose straight walk
+  crosses no shadow's 4.5 yd goes before a nearer one (air: after the
+  Tremor reach); a held node whose walk a shadow cuts is traded for such a
+  node no other bot holds as ground or air node (review: a replay put half
+  the trades on a held node), frozen or not, else kept.
+- Reader: `--loops` (runs of 5 or more stand and dodge turns, each within
+  0.7 s, with `bql.detour`; bot-seconds by value); `--firstbite` lists
+  Bladestorm and Killing Spree; docstring brake 85/80; tests.
+
+**Next window should show:** `--loops` few runs, none `blocked` (51 of 60
+pulls, 25N mean 74 s, 25H 50 s here); `--firstbite` no Bladestorm or
+Killing Spree before the bite; `--targets` more `brake` from 8 s with her
+25N health at 15 s and 60 s within noise of A 98.5% and 85.7%; `--guide`
+first vampire PASS but a planned ranged's walk (57 of 60 here); `--landings`
+no link off the mirror tank (2 in iccn19; review replay of iccn19's walks: the
+ring left no via within 8 yd extra until 6 yd from the main tank, so they still
+walk straight, and a clean landing proves nothing); her 25N 5:00 health
+lower; 25N 8 of 10 clean per design, 25H 8 kills of 10.
+
+**Previous verdict** (r19, per composition): the hunter's hold from its
+35079's end: held to the bite in A, B, C wherever the transfer ended first;
+bitten once (iccn1 A) behind a walking mage, another cause: works. No
+Bladestorm before the bite in A, B, C 20 of 20 (39 of 60 before): works;
+Killing Spree still ran (icch14 B). The 3 yd victim ring: no ground link off
+the mirror while it stood on the main tank in A, B, C: works for its cause;
+iccn19 A's landing links passed outside it with the mirror away: partial.
+Reader `--firstbite`: works. The holds cost no 25N health at 15 s, 60 s or
+5:00 in any composition.

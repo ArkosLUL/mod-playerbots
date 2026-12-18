@@ -31,6 +31,7 @@ namespace IccBloodQueen
 namespace
 {
 constexpr float LIVE_RANGE = 70.0f;
+constexpr float TREANT_HOLD_YD = 32.0f;
 
 constexpr uint32 LUST_LATEST_MS = 280000;
 constexpr uint32 VAMPIRE_PEAK_10 = 8;
@@ -100,6 +101,17 @@ bool IsBqlQueenOffGround(PlayerbotAI* botAI)
 {
     Creature* queen = GetBqlQueen(botAI);
     return queen && PhaseOf(queen) != IccBqlPhase::Ground;
+}
+
+bool IsBqlTreantHeld(PlayerbotAI* botAI)
+{
+    Creature* queen = GetBqlQueen(botAI);
+    if (!queen)
+        return false;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    return queen->GetExactDist2d(ICC_BQL_ROOM_CENTER) > TREANT_HOLD_YD ||
+           (target && target->GetExactDist2d(ICC_BQL_ROOM_CENTER) > TREANT_HOLD_YD);
 }
 
 Creature* GetBqlQueen(PlayerbotAI* botAI)

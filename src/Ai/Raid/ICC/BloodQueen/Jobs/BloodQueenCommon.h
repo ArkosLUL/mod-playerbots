@@ -37,7 +37,6 @@ constexpr uint32 SPELL_BQL_SHADOWS_WARNING = 71264;
 constexpr uint32 SPELL_BQL_SHADOWS_TRAIL = 71265;
 constexpr uint32 SPELL_BQL_BLOOD_MIRROR_LINK = 70838;
 constexpr uint32 SPELL_BQL_BLOODBOLT_WHIRL = 71772;
-constexpr uint32 SPELL_BQL_PRESENCE = 70995;
 constexpr uint32 SPELL_BQL_INCITE_TERROR = 73070;
 
 inline Position const ICC_BQL_ROOM_CENTER(4595.709f, 2769.419f, 400.138f);
@@ -126,6 +125,7 @@ IccBqlPhase IccBqlPhaseOf(Player* bot, Unit* boss);
 
 bool IsBqlLive(PlayerbotAI* botAI);
 bool IsBqlQueenOffGround(PlayerbotAI* botAI);
+bool IsBqlTreantHeld(PlayerbotAI* botAI);
 bool IsBqlLustHeld(PlayerbotAI* botAI);
 Creature* GetBqlQueen(PlayerbotAI* botAI);
 
