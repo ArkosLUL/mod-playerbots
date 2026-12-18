@@ -51,7 +51,19 @@ the core removes them only on a win). Gunship drop (-437.078, 2390.1,
 3 yd. Window 161 on `8a026e2a0`: group B plus the Gunship's first pulls on
 `iccn1`-`iccn3` and `icch1`-`icch3`.
 
-Window 160's questions answered (2026-12-19): decisions 276-284.
+Window 160's questions answered (2026-12-19): decisions 276-284. Lich King
+r23 merged `ff22e67b6`. Window 162 (filler on `8a026e2a0`): the Gunship on
+every pool, a done-rule check.
+
+**Window 161, build `8a026e2a0`, DC `446c72a`** (2026-12-19): group B and
+the Gunship's first pulls, 126 of 126 valid, no crash (window 159 in
+brackets):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Putricide r22 | 8 (3, 1, 4) (2), Mutated Plague 8.9 a pull, his melee 5.2 (10.0), Expunged Gas 4.0 (2.7) | 0, closest 1.7% (30%), medians 71-73% (71-75%), Expunged Gas 13.2 (14.5) |
+| Deathwhisper r21 | 30 (10, 10, 10) | 26 (8, 5, 5) (26 (5, 6, 7)) |
+| Gunship, first pulls | 3 of 3 clean (`iccn1`-`iccn3`), 1:36, Cleave 2.0 deaths a pull | 3 of 3 clean (`icch1`-`icch3`), 2:38 |
 
 **Window 160, build `251390026`** (2026-12-19): group A, 117 of 120 pulls
 valid (Sindragosa 25N cut at 27 by the stop file), no crash, no kill
