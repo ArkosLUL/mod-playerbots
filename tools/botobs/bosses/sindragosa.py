@@ -9,6 +9,7 @@
     sindragosa.py <file> --unchained  each Unchained Magic carrier: its rules, peak Instability, splash sources
     sindragosa.py <file> --chilled    per player: Chilled to the Bone stops and peak stacks
     sindragosa.py <file> --hits       each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood
+    sindragosa.py <file> --tail       each Tail Smash: her turn into it, her holder's range, its hits on bots
     sindragosa.py <file> --air        each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners
     sindragosa.py <file> --last       the last phase: beacon spots, Mystic Buffet hides and peaks
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
@@ -233,6 +234,12 @@ HIT_KINDS = {TAIL_SMASH: "tail", CLEAVE: "cleave", **{spell: "breath" for spell 
 HIT_LOOKBACK_MS = 300
 HIT_BEFORE_MS = 3000
 HIT_NOTES = ("sg.stand", "sg.cold", "sg.unchained", "sg.hide")
+TAIL_CAST_MS = 1000
+TAIL_TURN_MS = 2000
+TAIL_HIT_MS = 2000
+TAIL_CHANGE_MS = 4000
+HOLDER_NEAR = 5.0
+FLOOR_Z = 200.0
 DIVINE_SHIELD = 642
 ICE_BLOCK = 45438
 CLOAK_OF_SHADOWS = 31224
@@ -729,6 +736,74 @@ def show_hits(trace: Trace) -> None:
         print(f"    {clock(when)}  {kind:<6} {phase:<6} {icc.who(trace, guid)}  {where}  "
               f"{hit_notes(spans, guid, when - HIT_LOOKBACK_MS)} | {hit_notes(spans, guid, when - HIT_BEFORE_MS)}")
     print(f"\n  by spell and sg.stand: {counted(kinds)}")
+
+
+class TailCast(NamedTuple):
+    when: int
+    phase: str
+    her: tuple | None
+    turn: float | None
+    holder: int | None
+    near: float | None
+    changed: bool
+    victims: list[int]
+
+
+def tail_casts(trace: Trace) -> list[TailCast]:
+    """Her Tail Smash casts: her turn from 2 s before to the hit, her holder's nearest range over it, hits on bots."""
+    boss = boss_guid(trace)
+    if boss is None:
+        return []
+    tanks = holder_spans(trace, "sg.tank", icc.pull_end(trace))
+    steps = icc.phase_steps(trace)
+    roster = roster_guids(trace) - trace.humans
+    pos = Positions(trace, {boss} | set(tanks))
+    landed = [(rec["t"], rec["d"]) for rec in trace.of("dmg")
+              if rec.get("sp") == TAIL_SMASH and rec.get("s") == boss and rec.get("d") in roster]
+    out = []
+    for rec in casts_of(trace, (TAIL_SMASH,)):
+        if rec.get("s") != boss:
+            continue
+        when = rec["t"]
+        hit = when + TAIL_CAST_MS
+        before, her = pos.at(boss, when - TAIL_TURN_MS), pos.at(boss, hit)
+        turn = (abs(math.degrees((her[3] - before[3] + math.pi) % (2 * math.pi) - math.pi))
+                if before and her else None)
+        holder = holder_at(tanks, when)
+        ranges = [apart(row, pos.at(boss, row[0])) for row in pos.rows.get(holder, [])
+                  if when - TAIL_TURN_MS <= row[0] <= hit and pos.at(boss, row[0])]
+        phase = next((value for value, start, stop in steps if start <= when < stop), "?")
+        out.append(TailCast(when, phase, her, turn, holder, min(ranges) if ranges else None,
+                            holder_at(tanks, when - TAIL_CHANGE_MS) != holder,
+                            [guid for at, guid in landed if when <= at <= when + TAIL_HIT_MS]))
+    return out
+
+
+def show_tail(trace: Trace) -> None:
+    if refuse(trace, "TAIL"):
+        return
+    casts = tail_casts(trace)
+    if not casts:
+        print("  no Tail Smash")
+        return
+    print(f"  per Tail Smash: phase, her spot at the hit, her turn from {TAIL_TURN_MS // 1000} s before the cast "
+          f"to the hit, her holder's nearest range over that span (new: a holder change within "
+          f"{TAIL_CHANGE_MS // 1000} s), its hits on bots\n")
+    split: dict[bool, list[int]] = {True: [0, 0], False: [0, 0]}
+    for cast in casts:
+        her = f"({cast.her[1]:.1f}, {cast.her[2]:.1f})" if cast.her else "no position"
+        turn = f"turn {cast.turn:3.0f} deg" if cast.turn is not None else "turn ?"
+        holder = "no holder"
+        if cast.holder:
+            holder = icc.who(trace, cast.holder) + (f" {cast.near:4.1f} yd" if cast.near is not None else " ?")
+        names = joined([icc.who(trace, guid) for guid in cast.victims], ", ")
+        print(f"    {clock(cast.when)}  {cast.phase:<6} {her}  {turn}  {holder}{' new' if cast.changed else ''}  "
+              f"hits {len(cast.victims)}: {names}")
+        near = cast.near is not None and cast.near < HOLDER_NEAR
+        split[near][0] += 1
+        split[near][1] += len(cast.victims)
+    print(f"\n  holder within {HOLDER_NEAR:g} yd: {split[True][0]} cast(s), {split[True][1]} hit(s); "
+          f"farther or none: {split[False][0]} cast(s), {split[False][1]} hit(s)")
 
 
 def tomb_stays(trace: Trace) -> list[tuple[int, int, int, int]]:
@@ -2019,6 +2094,29 @@ def guide_far_side(trace: Trace) -> GuideLine:
     return GuideLine("far side", f"{held} of {len(starts)}", verdict(held == len(starts)), rule)
 
 
+def floor_deaths(trace: Trace) -> list[tuple[int, int, str]]:
+    """`(t, bot, walk)` per bot death below the balcony floor, `walk` the mover of its last move before it."""
+    roster = roster_guids(trace) - trace.humans
+    moves: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        moves[rec.get("g")].append((rec["t"], str(rec.get("by", ""))))
+    out = []
+    for rec in death_records(trace):
+        if rec.get("g") not in roster or rec.get("z", FLOOR_Z) >= FLOOR_Z:
+            continue
+        last = [by for when, by in moves[rec["g"]] if when <= rec["t"]]
+        out.append((rec["t"], rec["g"], (last[-1].removeprefix(WALK_PREFIX) if last else "") or "unknown"))
+    return out
+
+
+def guide_floor(trace: Trace) -> GuideLine:
+    rule = f"no bot dies below the balcony floor (z under {FLOOR_Z:g}): no walk takes one off its edge"
+    walks = collections.Counter(walk for _, _, walk in floor_deaths(trace))
+    total = sum(walks.values())
+    return GuideLine("balcony floor", f"{total} death(s)" + (f", last walk: {counted(walks)}" if total else ""),
+                     verdict(not total), rule)
+
+
 def guide_air_damage(trace: Trace) -> GuideLine:
     rule = ("her snapshot health drops in each air phase: bots damage her while she rises, beacons or lands in "
             "their reach")
@@ -2163,8 +2261,8 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_tail
          guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns,
          guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_tomb_victim, guide_spare_tombs, guide_rear_tombs,
          guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_buffet_peak, guide_swap_stacks,
-         guide_breath_buttons, guide_last_beacons, guide_far_side, guide_air_damage, guide_air_tombs, guide_heal_split,
-         guide_tank_heal, guide_nitro, guide_spare_mastery)
+         guide_breath_buttons, guide_last_beacons, guide_far_side, guide_floor, guide_air_damage, guide_air_tombs,
+         guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:
@@ -2190,6 +2288,7 @@ SECTIONS = (
     ("chilled", "per player: Chilled to the Bone stops and peak stacks", show_chilled),
     ("hits", "each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood, its walk notes",
      show_hits),
+    ("tail", "each Tail Smash: her turn into it, her holder's range, its hits on bots", show_tail),
     ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners", show_air),
     ("last", "the last phase: beacon spots, Mystic Buffet hides and peaks", show_last),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
