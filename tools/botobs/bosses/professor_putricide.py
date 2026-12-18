@@ -147,6 +147,8 @@ What the generic views miss here:
   each new cloud, every living melee or tank bot without Ooze Variable within 15 yd of it in the snapshot
   before must hit it from 1 s before the cast to 1.5 s in. The spit hold reads his first snapshot at 82%
   or 37%; the Bloodlust line the last Tear Gas removal within 50 s of 35%, else his first swing 10 s on.
+  The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
+  Mutated Plague application, judging only those with him and another living tank bot seen.
 """
 from __future__ import annotations
 
@@ -256,8 +258,10 @@ RIDE_SHARE_PCT = 90
 STACK_MIN_YD = 0.5
 STACK_ANGLE_DEG = 45
 ERUPTION_YD = 10.0
-WALL_YD = 24.0
 P3_COVER_STACKS = 3
+TAUNT_YD = 30.0
+TAUNT_LEAD_MS = 1500
+SEEN_MS = 5000
 PET_SHARE_PCT = 50
 SHARE_TAUNT_SLACK_MS = 500
 RECEIVER_SHARE_PCT = 80
@@ -1689,17 +1693,6 @@ def guide_cloud_hits(trace: Trace) -> tuple[str, str]:
          f"within {FRESH_REACH_YD:.0f} yd of a transition's new cloud never hit it")
 
 
-def guide_wall_puddle(trace: Trace) -> tuple[str, str]:
-    first = next(((rec["t"], [row for row in rec.get("u", []) if trace.entries.get(row[0]) == PUDDLE])
-                  for rec in trace.of("snap") if rec["t"] >= 0
-                  and any(trace.entries.get(row[0]) == PUDDLE for row in rec.get("u", []))), None)
-    if first is None:
-        return "n/a", "no puddle seen"
-    when, rows = first
-    yards = min(math.dist(row[1:3], ROOM_CENTRE) for row in rows)
-    return ("pass" if yards >= WALL_YD else "FAIL"), f"first puddle(s) at {clock(when)}, {yards:.0f} yd off the middle"
-
-
 def phase_three(trace: Trace) -> int | None:
     return next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
 
@@ -1850,6 +1843,52 @@ def guide_p3_covers(trace: Trace) -> tuple[str, str]:
     return ("pass" if casts else "FAIL"), \
         (f"from {P3_COVER_STACKS} stacks at {clock(hot)}: Divine Sacrifice {sacrifices}, "
          f"Aura Mastery {len(casts) - sacrifices}")
+
+
+def unit_rows(trace: Trace):
+    """A lookup `(guid, when) -> row`: the unit's own last snapshot row at or before `when`, if 5 s old or less.
+    A snapshot can leave units out, so the last whole snapshot would lose them."""
+    tracks: dict[int, tuple[list[int], list]] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if len(row) > HEALTH:
+                times, rows = tracks.setdefault(row[0], ([], []))
+                times.append(rec["t"])
+                rows.append(row)
+
+    def at(guid: int, when: int) -> list | None:
+        times, rows = tracks.get(guid, ([], []))
+        index = bisect.bisect_right(times, when) - 1
+        return rows[index] if index >= 0 and when - times[index] <= SEEN_MS else None
+    return at
+
+
+def guide_taunt_reach(trace: Trace) -> tuple[str, str]:
+    third = phase_three(trace)
+    if third is None:
+        return "n/a", "no phase 3"
+    applied = [(rec["t"], rec["d"]) for rec in trace.of("aura")
+               if rec["t"] >= third and rec.get("sp") in MUTATED_PLAGUE and not rec.get("r")]
+    if not applied:
+        return "n/a", "no Mutated Plague in phase 3"
+    boss = next((guid for guid, entry in trace.entries.items() if entry == PUTRICIDE), None)
+    tanks = [guid for guid in roster_guids(trace) if trace.role(guid) == "tank" and guid not in trace.humans]
+    at = unit_rows(trace)
+    judged = missed = 0
+    for when, holder in applied:
+        him = at(boss, when - TAUNT_LEAD_MS) if boss is not None else None
+        others = [row for row in (at(guid, when - TAUNT_LEAD_MS) for guid in tanks if guid != holder)
+                  if row is not None and row[HEALTH] > 0]
+        if him is None or not others:
+            continue
+        judged += 1
+        missed += all(math.dist(row[1:3], him[1:3]) > TAUNT_YD for row in others)
+    if not judged:
+        return "n/a", "no snapshot of him and another living tank bot before a phase 3 application"
+    peak = max(plague_peaks(trace).values())
+    return ("pass" if not missed else "FAIL"), \
+        (f"{missed} of {judged} phase 3 application(s) with no other tank bot within {TAUNT_YD:.0f} yd of him; "
+         f"peak {peak} stacks")
 
 
 def healers_first_on(trace: Trace, windows: list[dict]) -> set[int]:
@@ -2145,7 +2184,6 @@ GUIDE = (
     ("kiters healed", "no kiter of a slowed cloud dies", guide_kiter_heal),
     ("abomination out of puddles", f"under {STRAY_PUDDLE_PCT}% of its puddle damage from one it isn't eating",
      guide_abom_puddles),
-    ("first puddles at a wall", f"the first puddles {WALL_YD:.0f}+ yd off the middle", guide_wall_puddle),
     ("252 pairs eaten as they land",
      f"every puddle of a pair ridden from within {EAT_RIDE_LEAD_MS // 1000} s of its landing gone before the "
      f"next lands", guide_pairs_eaten),
@@ -2180,6 +2218,9 @@ GUIDE = (
      f"no eruption bare while a Divine Guardian paladin bot within {GUARDIAN_REACH_YD:.0f} yd had it ready",
      guide_eruption_cover),
     ("phase 3 covers in turn", f"a cover cast once his plague reaches {P3_COVER_STACKS} stacks", guide_p3_covers),
+    ("off-tank in taunt range",
+     f"another living tank bot within {TAUNT_YD:.0f} yd of him {TAUNT_LEAD_MS / 1000:.1f} s before each phase 3 "
+     f"Mutated Plague", guide_taunt_reach),
     ("plague holders healed", "no Mutated Plague holding ends in a death", guide_holder_heal),
     ("pets share the eruption", f"pets sent on {PET_SHARE_PCT}%+ of erupting oozes", guide_pets),
     ("Nitro on kites", "every Nitro Boosts use on a kite", guide_nitro),

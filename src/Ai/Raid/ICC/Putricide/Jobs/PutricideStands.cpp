@@ -47,6 +47,11 @@ constexpr float BACK_STEP_DEG = 16.0f;
 constexpr uint8 SLOT_COUNT = GROUP_SLOTS + BACK_SLOTS;
 constexpr uint8 STAND_TANK = SLOT_COUNT + 1;
 constexpr uint8 STAND_STAY = STAND_TANK + 1;
+constexpr uint8 STAND_REACH = STAND_STAY + 1;
+constexpr float REACH_LEAVE = 24.0f;
+constexpr float REACH_BACK = 16.0f;
+constexpr float REACH_RADIUS = 13.0f;
+constexpr uint8 REACH_BEARINGS = 16;
 
 constexpr uint8 SPOT_CENTRE = 1;
 constexpr uint8 RING_FIRST = 10;
@@ -263,6 +268,37 @@ Position StaySpot(Player* bot, Creature* boss)
                     ICC_PP_CENTER.GetPositionZ());
 }
 
+bool ReachSpot(PpState const& st, Player* bot, Creature* boss, Stand const& stand, Position& spot)
+{
+    if (st.phase != 3 || st.passive || !IsTankPlayer(bot))
+        return false;
+
+    bool const reaching = stand.held && stand.id == STAND_REACH;
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
+    if (!botAI || bot->GetExactDist2d(boss) <= (reaching ? REACH_BACK : REACH_LEAVE))
+        return false;
+
+    std::vector<Hazard> const& hazards = HazardsFor(botAI, st);
+    bool found = false;
+    float best = 0.0f;
+    for (uint8 step = 0; step < REACH_BEARINGS; ++step)
+    {
+        Position const at = RingPoint(boss->GetPosition(), REACH_RADIUS, step * 360.0f / REACH_BEARINGS);
+        if (at.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS || Covered(hazards, at, DODGE_MARGIN))
+            continue;
+
+        float const distance = bot->GetExactDist2d(at);
+        if (!found || distance < best)
+        {
+            spot = at;
+            best = distance;
+            found = true;
+        }
+    }
+
+    return found;
+}
+
 bool SlotUsable(PpState const& st, uint8 group, uint8 id, uint32 now, bool ahead = false)
 {
     Position const spot = SlotPos(st, group, id);
@@ -390,8 +426,7 @@ uint8 TableSpot(PpState const& st, float extra)
 
 void UpdateOpening(PpState& st, uint32 now)
 {
-    if (!st.openingEndMs &&
-        (st.phase > 1 || !st.puddles.empty() || getMSTimeDiff(st.engageMs, now) >= OPENING_MAX_MS))
+    if (!st.openingEndMs && (st.phase > 1 || getMSTimeDiff(st.engageMs, now) >= OPENING_MAX_MS))
         st.openingEndMs = now;
 }
 }
@@ -568,6 +603,8 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
                 spot = st.tankStand;
             }
         }
+        else if (ReachSpot(st, bot, boss, stand, spot))
+            id = STAND_REACH;
         else if (IsStaying(st, bot))
         {
             id = STAND_STAY;
