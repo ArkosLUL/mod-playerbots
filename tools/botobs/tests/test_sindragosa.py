@@ -812,7 +812,8 @@ class Guide(unittest.TestCase):
             "or fewer]\n"
             "  246 breath buttons PASS  1 of 1  [each last-phase Frost Breath hitting a tank at 3+ Mystic Buffet "
             "stacks, by its damage rows, meets that tank's own button from 8 s before, or from 5 stacks an "
-            "external]\n"
+            "external, or sg.defensive notes one still running there (covered); not graded where its ladder noted "
+            "none ready, offered no button and, from 5 stacks, no healer bot had an external ready]\n"
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"
             "  far side           PASS  2 of 2  [she stands at x 4423 or more within 15 s of the pull and of each "
             "landing]\n"
@@ -1062,6 +1063,22 @@ class Guide(unittest.TestCase):
     def test_a_breath_cast_naming_a_tank_it_never_hit_is_not_graded(self):
         records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("dmg", 237600)]
         self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.NONE, "no breath on a tank at 3+ stacks"))
+
+    def test_a_breath_whose_ladder_had_no_button_ready_is_not_graded(self):
+        records = guide_pull() + [aura(257000, AEGIS, 72530, 3), note(250000, AEGIS, "sg.defensive", "none"),
+                                  note(262000, AEGIS, "sg.defensive", "idle")]
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.PASS, "1 of 1, 1 with no button ready"))
+
+    def test_a_running_button_the_ladder_notes_covered_passes_the_breath(self):
+        records = guide_pull() + [aura(257000, AEGIS, 72530, 3), note(255000, AEGIS, "sg.defensive", "covered")]
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.PASS, "2 of 2"))
+
+    def test_a_five_stack_breath_is_graded_while_a_healer_has_its_external(self):
+        records = guide_pull() + [aura(257000, AEGIS, 72530, 5), note(250000, AEGIS, "sg.defensive", "none"),
+                                  aura(240000, MEND, sg.ICE_TOMB, removed=1)]
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.FAIL, "1 of 2"))
+        records.append(cast(200000, MEND, 33206, target=BULWARK))
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.PASS, "1 of 1, 1 with no button ready"))
 
     def test_a_chilled_melee_waiting_beside_a_standing_tomb_fails_the_wear(self):
         records = guide_pull() + [snap(215000, row(TOMB2, spot(140, 31), hp=80)),

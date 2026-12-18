@@ -1952,7 +1952,8 @@ def guide_breath_buttons(trace: Trace) -> GuideLine:
     tactic = "246 breath buttons"
     rule = (f"each last-phase Frost Breath hitting a tank at {BUTTON_STACKS}+ Mystic Buffet stacks, by its damage rows, "
             f"meets that tank's own button from {BUTTON_LEAD_MS // 1000} s before, or from {EXTERNAL_STACKS} stacks an "
-            f"external")
+            f"external, or sg.defensive notes one still running there (covered); not graded where its ladder noted "
+            f"none ready, offered no button and, from {EXTERNAL_STACKS} stacks, no healer bot had an external ready")
     start = last_start(trace)
     if start is None:
         return GuideLine(tactic, "no last phase", NONE, rule)
@@ -1962,13 +1963,27 @@ def guide_breath_buttons(trace: Trace) -> GuideLine:
     if not hard:
         return GuideLine(tactic, f"no breath on a tank at {BUTTON_STACKS}+ stacks", NONE, rule)
     own = [(when, guid) for when, guid, _ in casts_named(trace, TANK_BUTTONS)]
-    externals = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast") if rec.get("sp") in EXTERNALS]
-    met = 0
+    roster = roster_guids(trace)
+    external_casts = sorted((rec["t"], rec["s"], rec["sp"], rec.get("tgt")) for rec in trace.of("cast")
+                            if rec.get("sp") in EXTERNALS and rec.get("s") in roster)
+    externals = [(when, target) for when, _, _, target in external_casts]
+    ladder = spans_of(trace, "sg.defensive")
+    graded = met = 0
     for when, cast_ms, tank, stacks in hard:
         low, high = when - BUTTON_LEAD_MS, when + cast_ms + WINDOW_TAIL_MS
-        pool = own + (externals if stacks >= EXTERNAL_STACKS else [])
-        met += any(guid == tank and low <= at <= high for at, guid in pool)
-    return GuideLine(tactic, f"{met} of {len(hard)}", verdict(met == len(hard)), rule)
+        outside = stacks >= EXTERNAL_STACKS
+        cast = any(guid == tank and low <= at <= high for at, guid in own + (externals if outside else []))
+        noted = {value for value, begin, end in ladder.get(tank, []) if begin <= high and end >= low}
+        if (not cast and DEFENSIVE_NONE in noted and not noted - {DEFENSIVE_NONE, DEFENSIVE_OFF}
+                and (not outside or no_external_ready(trace, external_casts, low))):
+            continue
+        graded += 1
+        met += cast or DEFENSIVE_COVERED in noted
+    excused = len(hard) - graded
+    if not graded:
+        return GuideLine(tactic, f"no button ready at {excused} breath(s)", NONE, rule)
+    value = f"{met} of {graded}" + (f", {excused} with no button ready" if excused else "")
+    return GuideLine(tactic, value, verdict(met == graded), rule)
 
 
 def guide_last_beacons(trace: Trace) -> GuideLine:
