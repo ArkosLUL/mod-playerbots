@@ -51,9 +51,7 @@ the core removes them only on a win). Gunship drop (-437.078, 2390.1,
 3 yd. Window 161 on `8a026e2a0`: group B plus the Gunship's first pulls on
 `iccn1`-`iccn3` and `icch1`-`icch3`.
 
-Put to the user with window 160, unanswered so far: Sindragosa's stuck
-waiver for Tail Smash; Lich King r22's questions 1-3, Putricide r22's 1-4
-and Deathwhisper r21's 1 (each in its polish log's open questions).
+Window 160's questions answered (2026-12-19): decisions 276-284.
 
 **Window 160, build `251390026`** (2026-12-19): group A, 117 of 120 pulls
 valid (Sindragosa 25N cut at 27 by the stop file), no crash, no kill
@@ -1389,6 +1387,34 @@ which rewrote them after those docs were written.
 275. **Gunship joins the loop** (2026-12-18): stage C through phases 1, 3 and
     4, then its facts sheet, tactic table and interview before any polish
     lane.
+276. **Sindragosa Tail Smash keeps polishing** (2026-12-19): the stuck rule
+    is waived for `131 tail smash` in decision 177's form, as 187 and 188.
+277. **Lich King DPS on a held Shambling from the pull** (2026-12-19): at
+    every difficulty, not from 75%; the 72% stop stays. Replaces decision
+    253's 75% start.
+278. **Lich King far plague carriers isolate** (2026-12-19): a phase-one pile
+    plague whose carrier stands over 20 yd from the pile isolates instead of
+    walking to it.
+279. **Lich King free tank fetches from its AT side** (2026-12-19): a
+    Shambling within 10 yd of him is fetched from its AT side, so its
+    Shockwave points toward AT, not through the melee behind him. Amends
+    decision 218.
+280. **Putricide 25H energy saved for the transition clouds** (2026-12-19):
+    from 82% on heroic the abomination driver spits on nothing until the
+    transition, then on its cloud only, first bloat and re-pick (Putricide
+    r22's option b). Back out if 25H Expunged Gas stays over 300 deaths or
+    catches outside transitions double.
+281. **Putricide 37% hold on normal too** (2026-12-19): the hold from 37%
+    until the leftover cloud dies (45 s at most) and its `--guide` line run
+    at every difficulty; the 82% hold stays heroic only. Amends decision 182.
+282. **Putricide heroic 1.5 s melee window on every pick kept** (2026-12-19).
+283. **Putricide heroic pre-stack 12 yd south of his table kept**
+    (2026-12-19).
+284. **Deathwhisper kicker for a shrouded Empowered Adherent** (2026-12-19):
+    at every difficulty, when an Empowered Adherent gains Shroud of the
+    Occult, the nearest free rogue or warrior walks to it and holds its kick
+    for the next Deathchill Blast, off its fanatic pick until the Blast is
+    kicked.
 
 ## Facts
 
