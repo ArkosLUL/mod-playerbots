@@ -99,6 +99,9 @@ constexpr uint8 WINTER_FIRST = 1;
 constexpr uint8 WINTER_SECOND = 2;
 constexpr uint8 WINTERS_UNKNOWN = WINTER_FIRST | WINTER_SECOND;
 
+constexpr uint8 FOCUS_SWITCH = 1;
+constexpr uint8 FOCUS_HOLD = 2;
+
 constexpr float PLATFORM_REACH = 120.0f;
 constexpr float ANCHOR_MAX_R = 40.0f;
 constexpr float SPOT_MOVED = 0.5f;

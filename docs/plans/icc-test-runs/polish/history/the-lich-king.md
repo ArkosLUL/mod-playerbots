@@ -1664,3 +1664,81 @@ without changing it).
 until warlocks carry Infernal Stones. Then judge Plague Siphon peaks (7-81
 at 25h) and whether the adds still die before the first winter
 (`winter adds`).
+
+## Round 20 (build `bb27ea40b`)
+
+**Read:** the window reports for `bb27ea40b` (25n job 1, 25h job 2, 30 pulls
+each, traces `631_1` to `631_30` and `631_31` to `631_60`), `--guide` on all
+60; one-off scratch scripts: Shockwave hits past the victim by phase, victim
+duty and stand; the fate of phase one's first two plagues; the plague chain
+and carriers' walks; Shamblings' spawn distance from AT. Plan decisions 218
+and 225-251; the core's plague scripts. Warlocks had no Infernal Stones, so
+no Inferno was cast.
+
+**Deaths:** 25n Shockwave 304 (26 pulls, first at a median 1:25), Raging
+Spirit melee 217, Soul Shriek 125, Shambling melee 90, his melee 88; 25h
+Shambling melee 282 (30), Shockwave 274 (30, first 1:49), Remorseless
+Winter 96, ghouls 86, his melee 83. Shockwave hits past the victim (died
+within 1 s): 25n phase one 172 (143), first winter 126 (103), phase two 36
+(36); 25h phase one 222 (209), first winter 27 (27).
+
+**Verdict on round animated** (per mechanic and composition, State): its
+phase one let 25h reach the first winter (13 of 30; median lowest 72%, 80%
+on `72e8bfe59`) but raised 25n Shockwave deaths to 304 (44 there);
+25n reached phase two in 21 against 28 on `50b75b0cb`.
+
+**Picked:** `add tank` (57 pulls) and `226 plague` (54); `226 dps` (60) is a
+reader fix.
+
+**Root causes:**
+
+1. The free tank's fetch drags a held Shambling's cone. Shockwave on the free
+   tank on its `addtank fetch` walk over 8 yd off: 25n 22 casts hit 94 past
+   it, 78 died, in 16 pulls; 25h 29, 54, 47 in 15. Mostly the first
+   Shambling, held at AT for 10 s, firing at 1:20-1:28 as the second
+   emerges and the free tank walks off to it: `FetchShambling`
+   (`Jobs/LichKingStands.cpp`) ignored another one held within 8 yd.
+2. Fresh plagues cured on landing: of phase one's first two (60 per
+   difficulty), a class cure without an `lk.cure` note removed 14 at 25n and
+   13 at 25h within 1 s. `IccLichKingCureHoldMultiplier`
+   (`Classes/LichKingMultipliers.cpp`) held class cures only while
+   `IsLkCureHeld` found a carrier, listed at the next state tick.
+3. Late emergencies: 22 of 60 at 25h (9 at 25n) cured as `emergency`, 23
+   and 36 `delivered`. The walk went to the nearest add, often a loose ghoul
+   among the squares (`PlagueWalkSpot`, `NearestJumpUnit` in
+   `Jobs/LichKingPlague.cpp`), and `IsLkPlagueRunTight`
+   (`Jobs/LichKingWalks.cpp`) timed it against the plague's 15 s, so nitro
+   never fired.
+4. Reader: `226 dps` counted triggered casts (Death and Decay, disease
+   spreads) on adds; untriggered casts were 98.8-99.7% on him.
+
+**Fixes** (under `src/Ai/Raid/ICC/LichKing/`):
+
+- `IccLichKingCureHoldMultiplier` zeroes class disease cures all fight and
+  combined cures on a carrier; `IsLkCureHeld` removed.
+- `IsLkPlagueRunTight` times the walk against the next tick
+  (`GetPeriodicTimer`) less `PLAGUE_TICK_MARGIN_MS`, now in
+  `Jobs/LichKingPlague.h`.
+- The pile is the adds on the free tank or stand-in (`InPile`, `PileUp`),
+  any add while they hold none; `JumpPick::pile` decides `delivered` in
+  `UpdatePlague` and `DueRule` (`Jobs/LichKingDispels.cpp`).
+- `FetchShambling` holds while another emerged Shambling of the free tank's
+  is within 8 yd (218, lane may tune).
+- Reader: `226 dps` counts untriggered casts only, with a test.
+
+**Back out:** the fetch hold if Shockwave deaths from a Shambling over 8 yd
+off its free tank don't fall, or a far stunned Shambling's casts rise; the
+pile restriction if first-two `emergency` cures rise; the plague walk's nitro
+if first-two carriers' first winter Remorseless Winter deaths rise (2 of 58
+at 25n, 6 of 26 at 25h on `bb27ea40b`): its 3 min cooldown outlasts phase
+one, and 45 and 19 of them used one in that winter.
+
+**Next window should show:** of phase one's first two plagues, `delivered`
+over 36 of 60 at 25n and 23 at 25h, no class cure within 1 s, the plague
+walk's nitro used; `addtank fetch` Shockwave deaths near 0 and `add tank`
+misses under 27 and 30; `226 dps` PASS; `231 inferno` cast. No worse: 25h
+first winter in 13, 25n phase two in 21.
+
+**Question:** State, open question 1.
+
+Shared code: none.

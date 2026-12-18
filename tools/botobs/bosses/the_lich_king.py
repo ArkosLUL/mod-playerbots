@@ -7,7 +7,7 @@
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
-    the_lich_king.py <file> --shamblings   each Shambling's victims by role, heroic Frenzy DPS and end; the add brake, casts on the adds
+    the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
     the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn and far casts; boundary and cone steps; fetch walks
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
@@ -35,7 +35,9 @@ What the generic views miss here:
   ghouls with no other tank player, `0` off. `--tanks` ends with each phase two holder change and the
   Raging Spirits whose first snapshot within 1 s has them on the new holder, with how long until each
   leaves it or dies. `lk.brake` is `1` while braked, past 90% of the holder's
-  threat until under 80%. `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
+  threat until under 80%, or while `lk.focus` holds. `lk.focus` is raid-wide: `1` from 75% while a
+  Shambling lives (DPS on the lowest held one), `2` from 71% (the hold: nobody on him), else `0`.
+  `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
   role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
 - **The other per-bot keys note `none` when their duty ends**, and a value leads with its rule, which
   this reader counts. A unit in a value is its guid counter or its whole guid. `lk.stun`, `lk.enrage`,
@@ -51,7 +53,8 @@ What the generic views miss here:
 - **`lk.stand` `cover N` is a hunter bot covering Shambling N** in phase one, inside Tranquilizing Shot's
   reach on its C side. `--adds` gives each hunter's distance to it each second of the cover (share within
   30 yd), and per open Enrage each hunter's distance at the cast, counting those with every living hunter
-  past the shot's 35 yd.
+  past the shot's 35 yd. `focus N` is a ranged DPS bot whose square is past 28 yd from `lk.focus`'s
+  Shambling N, on a spot 26 yd from it.
 - **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
   from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
@@ -65,8 +68,8 @@ What the generic views miss here:
   it from 5 s before the external to 1 s after, and sums each Beacon of Light aura's time by its
   target's role.
 - **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
-  another member and on anything else (a pet, Army of the Dead ghouls), the heroic melee `lk.target`
-  sent to it on a Frenzy (`frenzy`; everyone else stays on him), its last snapshot (`gone` before the
+  another member and on anything else (a pet, Army of the Dead ghouls), the DPS `lk.target` sent to it
+  (`frenzy`, heroic melee on a Frenzy; `focus`, under `lk.focus`), its last snapshot (`gone` before the
   pull's end: killed or out of reach), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
   threat until 80%), and the casts non-tank members aimed at Shamblings and ghouls (ghouls are
   plague fodder). `--summary` prints it.
@@ -133,15 +136,18 @@ What the generic views miss here:
   fresh plagues whose carrier, at the samples closest to the plague's removal, had an add as its
   nearest living member or add within 10 yd, the later ones with nobody there (the core casts the jump
   on every removal, reach or not, so its cast row can't tell them apart); the share of phase one DPS
-  casts on him or an add that went to him, triggered ones (procs, area ticks, disease spreads) left
-  out; phase two Infest hits shielded; per winter with a hunter or
+  casts on him or an add outside `lk.focus` that went to him, triggered ones (procs, area ticks,
+  disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
   rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
   victim from 0.5 s before to the window's end; living ranged and healer phase one samples within
-  6 yd of a square centre; Inferno casts by Val'kyr wave and warlock; second winter deaths whose
+  6 yd of a square centre, a bot's `lk.stand` `focus` walk left out; Inferno casts by Val'kyr wave and
+  warlock; second winter deaths whose
   rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
   to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
-  past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; and a
-  raid cooldown around the landing in Frostmourne 6.25 s after it. Not in `--summary`.
+  past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; a
+  raid cooldown around the landing in Frostmourne 6.25 s after it; and the share of those DPS casts on
+  him or a Shambling while `lk.focus` is on that went to a Shambling, with the casts on him under the
+  hold 1 s past its start. Not in `--summary`.
 """
 from __future__ import annotations
 
@@ -199,6 +205,7 @@ KEY_PHASES = {
     "lk.harvest": frozenset({"three"}),
     "lk.bombdodge": frozenset({"frostmourne"}),
     "lk.healer": frozenset({"one"}),
+    "lk.focus": frozenset({"one"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -327,6 +334,11 @@ PILE_PLAGUES = 2
 PLAGUE_JUMP_YD = 10.0
 PLAGUE_SAMPLE_MS = 1000
 DPS_ON_HIM = 0.9
+FOCUS = "lk.focus"
+FOCUS_HOLD = "2"
+FOCUS_SHARE = 0.5
+FOCUS_GRACE_MS = 1000
+FOCUS_STAND = "focus"
 SQUARES = ((213.0, 18.5), (230.4, 28.3), (213.0, 35.5), (195.6, 28.3))
 SQUARE_NEAR_YD = 6.0
 SQUARE_SHARE = 0.75
@@ -912,7 +924,12 @@ def dps_pickers(trace: Trace, wanted: str) -> dict[int, tuple[set[int], int]]:
 
 
 def shambling_pickers(trace: Trace) -> dict[int, tuple[set[int], int]]:
-    return dps_pickers(trace, "frenzy")
+    out: dict[int, tuple[set[int], int]] = {}
+    for rule in ("frenzy", FOCUS_STAND):
+        for unit, (bots, since) in dps_pickers(trace, rule).items():
+            known, first = out.get(unit, (set(), since))
+            out[unit] = (known | bots, min(first, since))
+    return out
 
 
 def shambling_end(trace: Trace, unit: int, ends: dict[int, tuple[int, float]]) -> str:
@@ -2415,19 +2432,47 @@ def guide_plague(trace: Trace) -> tuple[str, bool | None]:
             f" {PLAGUE_JUMP_YD:.0f} yd", piled == first and clear == later)
 
 
-def guide_dps(trace: Trace) -> tuple[str, bool | None]:
+def focus_spans(trace: Trace) -> list[tuple[str, int, int]]:
+    return [span for span in latch_spans(trace, FOCUS, icc.pull_end(trace)) if not off(span[0])]
+
+
+def span_at(spans: list[tuple[str, int, int]], when: int) -> tuple[str, int, int] | None:
+    return next((span for span in spans if span[1] <= when < span[2]), None)
+
+
+def phase_one_dps_casts(trace: Trace) -> list[tuple[int, int]]:
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
-    aimed = collections.Counter(
-        trace.entries.get(rec.get("tgt")) for rec in trace.of("cast")
-        if rec.get("s") in roster and trace.role(rec["s"]) in ("melee", "ranged") and not rec.get("tr")
-        and phase_at(steps, rec["t"]) == "one"
-        and trace.entries.get(rec.get("tgt")) in (THE_LICH_KING, SHAMBLING_HORROR, DRUDGE_GHOUL))
+    return [(rec["t"], trace.entries.get(rec.get("tgt"))) for rec in trace.of("cast")
+            if rec.get("s") in roster and trace.role(rec["s"]) in ("melee", "ranged") and not rec.get("tr")
+            and phase_at(steps, rec["t"]) == "one"
+            and trace.entries.get(rec.get("tgt")) in (THE_LICH_KING, SHAMBLING_HORROR, DRUDGE_GHOUL)]
+
+
+def guide_dps(trace: Trace) -> tuple[str, bool | None]:
+    spans = focus_spans(trace)
+    aimed = collections.Counter(entry for when, entry in phase_one_dps_casts(trace) if not span_at(spans, when))
     total = sum(aimed.values())
     if not total:
-        return "no phase one DPS cast on him or an add", None
+        return "no phase one DPS cast on him or an add outside lk.focus", None
     share = aimed[THE_LICH_KING] / total
-    return f"{share:.0%} of {total} phase one DPS casts on him", share >= DPS_ON_HIM
+    return f"{share:.0%} of {total} phase one DPS casts on him outside lk.focus", share >= DPS_ON_HIM
+
+
+def guide_focus(trace: Trace) -> tuple[str, bool | None]:
+    spans = focus_spans(trace)
+    if not spans:
+        return "lk.focus never on", None
+    aimed = [(when, entry, span_at(spans, when)) for when, entry in phase_one_dps_casts(trace)
+             if entry in (THE_LICH_KING, SHAMBLING_HORROR)]
+    aimed = [(when, entry, span) for when, entry, span in aimed if span]
+    if not aimed:
+        return "no DPS cast on him or a Shambling while lk.focus was on", None
+    share = sum(entry == SHAMBLING_HORROR for _, entry, _ in aimed) / len(aimed)
+    held = sum(entry == THE_LICH_KING and span[0] == FOCUS_HOLD and when - span[1] >= FOCUS_GRACE_MS
+               for when, entry, span in aimed)
+    return (f"{share:.0%} of {len(aimed)} DPS casts while lk.focus was on went to a Shambling, {held} to him"
+            f" under the hold"), share >= FOCUS_SHARE and held == 0
 
 
 def guide_p2_shields(trace: Trace) -> tuple[str, bool | None]:
@@ -2465,12 +2510,16 @@ def guide_squares(trace: Trace) -> tuple[str, bool | None]:
     standers = {guid for guid in roster if trace.role(guid) in ("ranged", "heal")}
     centres = [(LK_CENTRE[0] + r * math.cos(math.radians(deg)), LK_CENTRE[1] + r * math.sin(math.radians(deg)))
                for deg, r in SQUARES]
+    stands = spans_of(trace, "lk.stand")
     inside = total = 0
     for rec in trace.of("snap"):
         if phase_at(steps, rec["t"]) != "one":
             continue
         for row in rec.get("u", []):
             if row[0] not in standers or len(row) <= SNAP_HEALTH or row[SNAP_HEALTH] <= 0:
+                continue
+            stand = span_at(stands.get(row[0], []), rec["t"])
+            if stand and rule_of(stand[0]) == FOCUS_STAND:
                 continue
             total += 1
             inside += any(math.hypot(row[1] - x, row[2] - y) <= SQUARE_NEAR_YD for x, y in centres)
@@ -2628,6 +2677,7 @@ GUIDE = (
     ("233c shriek", "0", guide_p2_shriek),
     ("233d harvest", "a third", guide_harvest_shields),
     ("233e fm cover", "every one", guide_harvest_cover),
+    ("253 focus", f"{FOCUS_SHARE:.0%} on a Shambling, 0 on him under the hold", guide_focus),
 )
 
 
@@ -2649,7 +2699,7 @@ SECTIONS = (
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
-    ("shamblings", "each Shambling's victims by role, heroic Frenzy DPS and end; the add brake, casts on the adds",
+    ("shamblings", "each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds",
      show_shamblings),
     ("shockwave", "Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps",
      show_shockwave),

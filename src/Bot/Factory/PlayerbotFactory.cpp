@@ -3933,6 +3933,8 @@ void PlayerbotFactory::InitClassSpells()
             bot->learnSpell(168, true);
             break;
         case CLASS_WARLOCK:
+        {
+            constexpr uint32 INFERNO = 1122;
             bot->learnSpell(687, true);
             bot->learnSpell(686, true);
             bot->learnSpell(688, false);  // summon imp
@@ -3942,7 +3944,10 @@ void PlayerbotFactory::InitClassSpells()
                 bot->learnSpell(712, false);  // summon succubus
             if (level >= 30)
                 bot->learnSpell(691, false);  // summon felhunter
+            if (level >= 50)
+                bot->learnSpell(INFERNO, false);
             break;
+        }
         case CLASS_DRUID:
             bot->learnSpell(5176, true);
             bot->learnSpell(5185, true);
