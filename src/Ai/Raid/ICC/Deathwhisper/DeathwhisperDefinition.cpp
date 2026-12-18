@@ -8,6 +8,7 @@
 
 #include "DeathwhisperActions.h"
 #include "ICCEncounterGate.h"
+#include "DeathwhisperBrake.h"
 #include "DeathwhisperCleave.h"
 #include "DeathwhisperCommon.h"
 #include "DeathwhisperDefensives.h"
@@ -34,6 +35,8 @@ bool LdwFightLive(PlayerbotAI* botAI) { return LdwBoss(botAI) != nullptr; }
 
 bool LdwDodging(PlayerbotAI* botAI) { return LdwDodgeKind(botAI) != LdwHazardKind::None; }
 
+bool LdwOwnsTargeting(PlayerbotAI* botAI) { return IccResolverPicks<&LdwTarget>(botAI) || LdwPushHeld(botAI); }
+
 bool InLdwRoom(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -42,6 +45,8 @@ bool InLdwRoom(PlayerbotAI* botAI)
 
 void DefineDeathwhisper(EncounterBuilder& e)
 {
+    e.Node<IccLadyDeathwhisperShadeEscapeTrigger, IccLadyDeathwhisperShadeEscapeAction>(ACTION_EMERGENCY + 7);
+    e.Node<IccLadyDeathwhisperShadeFreeTrigger, IccLadyDeathwhisperShadeFreeAction>(ACTION_EMERGENCY + 6.5f);
     e.Node<IccLadyDeathwhisperDodgeTrigger, IccLadyDeathwhisperDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.BetweenPulls(&InLdwRoom,
                    [](EncounterBuilder& s)
@@ -54,6 +59,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Node<IccLadyDeathwhisperDefensiveTrigger, IccLadyDeathwhisperDefensiveAction>(ACTION_RAID + 8);
     e.Node<IccLadyDeathwhisperBoltKickTrigger, IccLadyDeathwhisperBoltKickAction>(ACTION_RAID + 7.5f);
     e.Node<IccLadyDeathwhisperCapSwapTrigger, IccLadyDeathwhisperCapSwapAction>(ACTION_RAID + 7.2f);
+    e.Node<IccLadyDeathwhisperPushStopTrigger, IccLadyDeathwhisperPushStopAction>(ACTION_RAID + 7.1f);
     e.Node<IccLadyDeathwhisperCleaveTrigger, IccLadyDeathwhisperCleaveAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccLadyDeathwhisperKiteTrigger, IccLadyDeathwhisperKiteAction>(ACTION_RAID + 6.8f, EncounterRow::Mover);
     e.Node<IccLadyDeathwhisperFrostboltTrigger, IccLadyDeathwhisperFrostboltAction>(ACTION_RAID + 6);
@@ -62,6 +68,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Node<IccLadyDeathwhisperSalvationTrigger, IccLadyDeathwhisperSalvationAction>(ACTION_RAID + 4.4f);
     e.Node<IccLadyDeathwhisperTauntTrigger, IccLadyDeathwhisperTauntAction>(ACTION_RAID + 4);
     e.Node<IccLadyDeathwhisperStunTrigger, IccLadyDeathwhisperStunAction>(ACTION_RAID + 3.9f);
+    e.Node<IccLadyDeathwhisperSnareTrigger, IccLadyDeathwhisperSnareAction>(ACTION_RAID + 3.8f);
     e.Node<IccLadyDeathwhisperPickupNitroTrigger, IccLadyDeathwhisperPickupNitroAction>(ACTION_RAID + 3.6f);
     e.Node<IccLadyDeathwhisperTakeoverTrigger, IccLadyDeathwhisperTakeoverAction>(ACTION_RAID + 3.5f);
     e.Node<IccLadyDeathwhisperHealFirstTrigger, IccLadyDeathwhisperHealFirstAction>(ACTION_RAID + 3.2f);
@@ -77,7 +84,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
                                                                                   EncounterRow::Mover);
 
     e.LiveMultiplier<IccLadyDeathwhisperMultiplier>(Family::Spell);
-    e.LiveMultiplier<IccLadyDeathwhisperBrakeMultiplier>(Family::Spell | Family::Melee);
+    e.LiveMultiplier<IccLadyDeathwhisperBrakeMultiplier>(Family::Spell | Family::Melee | Family::PetAttack);
     e.LiveMultiplier<IccLadyDeathwhisperShadeCastMultiplier>(Family::Spell);
     e.LiveMultiplier<IccLadyDeathwhisperKiteCastMultiplier>(Family::Spell);
     e.LiveMultiplier<IccLadyDeathwhisperKickHoldMultiplier>(Family::Spell);
@@ -125,7 +132,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Block("lady deathwhisper cover reserve", Role::Any, &LdwFightLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("lady deathwhisper misdirection reserve", Role::Any, &LdwBarrierHeld, 0, {"misdirection on main tank"});
     e.Block("lady deathwhisper volley cover hold", Role::Any, &IsLdwVolleyCoverHeld, 0, RaidCoverClassNodes());
-    e.OwnTargeting("lady deathwhisper targeting", Role::Any, &IccResolverPicks<&LdwTarget>);
+    e.OwnTargeting("lady deathwhisper targeting", Role::Any, &LdwOwnsTargeting);
 
     e.Tick(&LdwTick);
     e.OnFightEnd(&LdwReset);

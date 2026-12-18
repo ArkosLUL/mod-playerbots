@@ -18,6 +18,8 @@ class PlayerbotAI;
 
 namespace IccDeathwhisper
 {
+struct LdwState;
+
 bool LdwIsDeformed(Creature* add);
 bool LdwDeformedOnNonTank(Creature* add);
 float LdwDeformedTrigger(Creature* add, Player* member);
@@ -26,6 +28,8 @@ bool LdwKitesDeformed(PlayerbotAI* botAI);
 bool LdwKiteDue(PlayerbotAI* botAI);
 std::optional<uint32> LdwKiteLeadMs(PlayerbotAI* botAI);
 Position FindLdwKiteSpot(PlayerbotAI* botAI);
+void LdwUpdateSnares(PlayerbotAI* botAI, LdwState& state);
+Creature* LdwSnareDuty(PlayerbotAI* botAI, char const*& spell);
 }
 
 #endif

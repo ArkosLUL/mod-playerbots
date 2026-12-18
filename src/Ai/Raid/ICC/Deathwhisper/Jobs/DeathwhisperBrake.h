@@ -14,6 +14,8 @@ namespace IccDeathwhisper
 void UpdateBrake(Player* bot, Creature* boss, LdwState& state);
 bool LdwThreatBraked(PlayerbotAI* botAI);
 bool LdwPushHeld(PlayerbotAI* botAI);
+bool LdwPushStopDue(PlayerbotAI* botAI);
+bool LdwStopPush(PlayerbotAI* botAI);
 bool LdwDominateDue(PlayerbotAI* botAI);
 bool LdwCappedOnAdd(Player* bot, Unit* add, bool onIt);
 bool LdwCappedAddNear(PlayerbotAI* botAI, Unit* target);

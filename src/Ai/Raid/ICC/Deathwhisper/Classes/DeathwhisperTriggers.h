@@ -238,4 +238,40 @@ public:
     bool IsActive() override;
 };
 
+class IccLadyDeathwhisperSnareTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper snare";
+
+    IccLadyDeathwhisperSnareTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperShadeFreeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper shade free";
+
+    IccLadyDeathwhisperShadeFreeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperShadeEscapeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper shade escape";
+
+    IccLadyDeathwhisperShadeEscapeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperPushStopTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper push stop";
+
+    IccLadyDeathwhisperPushStopTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

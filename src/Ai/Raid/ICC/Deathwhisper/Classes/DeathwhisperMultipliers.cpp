@@ -17,6 +17,7 @@
 #include "DeathwhisperKite.h"
 #include "DeathwhisperState.h"
 #include "GenericSpellActions.h"
+#include "PetsAction.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
 #include "SpellMgr.h"
@@ -133,6 +134,9 @@ float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
 {
     if (!action || dynamic_cast<CastHealingSpellAction*>(action))
         return 1.0f;
+
+    if (dynamic_cast<PetAttackAction*>(action))
+        return LdwPushHeld(botAI) && AI_VALUE(Unit*, "current target") == LdwBoss(botAI) ? 0.0f : 1.0f;
 
     Unit* target = action->GetTarget();
     Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");

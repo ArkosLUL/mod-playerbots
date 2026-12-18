@@ -62,6 +62,15 @@ struct LdwState
     std::unordered_map<ObjectGuid, uint32> salvationSince;
     uint32 salvationUpdatedMs = 0;
 
+    RaidObs::ObsGuidMap<ObjectGuid> snareDuty{"ldw.snare"};
+    std::unordered_map<ObjectGuid, uint32> snareSince;
+    uint32 snareUpdatedMs = 0;
+
+    RaidObs::ObsGuidMap<ObjectGuid> freeDuty{"ldw.free"};
+    std::unordered_map<ObjectGuid, uint32> freeSince;
+    uint32 freeUpdatedMs = 0;
+    std::unordered_set<ObjectGuid> iceBlocked;
+
     RaidObs::ObsValue<ObjectGuid> pickup{"ldw.pickup"};
 
     RaidObs::ObsGuidMap<ObjectGuid> kickDuty{"ldw.kick"};
@@ -87,9 +96,11 @@ struct LdwState
     bool volleyUp = false;
     uint32 waves = 0;
     uint32 waveMs = 0;
+    uint32 waveStartMs = 0;
     std::unordered_set<ObjectGuid> addsSeen;
     uint32 pushSince = 0;
     RaidObs::ObsValue<bool> push{"ldw.push"};
+    RaidObs::ObsValue<bool> pushWave{"ldw.pushwave"};
 
     std::unordered_map<ObjectGuid, LdwCleaveStand> cleaveStands;
     std::unordered_map<ObjectGuid, uint32> cleaveSearchMs;
@@ -106,6 +117,7 @@ struct LdwState
 };
 
 LdwState const* LiveState(PlayerbotAI* botAI);
+void LdwNoteIceBlock(Player* bot);
 void LdwTick(PlayerbotAI* botAI);
 void LdwReset(PlayerbotAI* botAI);
 }

@@ -7,13 +7,20 @@
 #include "DeathwhisperKite.h"
 
 #include <algorithm>
+#include <iterator>
+#include <tuple>
 #include <vector>
 
+#include "DeathwhisperBrake.h"
 #include "DeathwhisperCommon.h"
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
 #include "RaidObs.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "Timer.h"
 
 namespace IccDeathwhisper
 {
@@ -26,6 +33,84 @@ constexpr float LDW_KITE_OPEN = 45.0f;
 constexpr float LDW_PLATFORM_EDGE_X = -625.0f;
 constexpr float LDW_PLATFORM_SOUTH_Y = 2198.0f;
 constexpr float LDW_PLATFORM_NORTH_Y = 2225.0f;
+constexpr uint32 LDW_SNARE_UPDATE_MS = 200;
+constexpr uint32 LDW_SNARE_TIMEOUT_MS = 2000;
+constexpr int32 LDW_SNARE_LEAD_MS = 1000;
+
+using IcecrownHelpers::PlayerOf;
+
+struct LdwSnareSpell
+{
+    uint8 cls;
+    char const* name;
+};
+
+constexpr LdwSnareSpell LDW_SNARE_SPELLS[] = {{CLASS_HUNTER, "concussive shot"},
+                                              {CLASS_WARLOCK, "curse of exhaustion"},
+                                              {CLASS_SHAMAN, "frost shock"},
+                                              {CLASS_PRIEST, "mind flay"},
+                                              {CLASS_MAGE, "frostbolt"}};
+
+bool ChasesKiter(Creature* add)
+{
+    return add && add->IsAlive() && add->GetEntry() == NPC_LDW_DEFORMED_FANATIC && HeldByTank(add);
+}
+
+bool Snared(Creature* add)
+{
+    for (AuraEffect const* slow : add->GetAuraEffectsByType(SPELL_AURA_MOD_DECREASE_SPEED))
+    {
+        int32 const left = slow->GetBase()->GetDuration();
+        if (left < 0 || left > LDW_SNARE_LEAD_MS)
+            return true;
+    }
+
+    return false;
+}
+
+char const* ReadySnare(Player* member, Creature* add, size_t* order = nullptr)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    if (!memberAI || member->HasUnitState(UNIT_STATE_CASTING))
+        return nullptr;
+
+    for (size_t i = 0; i < std::size(LDW_SNARE_SPELLS); ++i)
+    {
+        LdwSnareSpell const& snare = LDW_SNARE_SPELLS[i];
+        if (snare.cls != member->getClass())
+            continue;
+
+        uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", snare.name)->Get();
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (!info || !CanPayFor(member, info) || add->IsImmunedToSpell(info))
+            continue;
+
+        float const range = member->GetSpellMaxRangeForTarget(add, info);
+        if (member->IsWithinCombatRange(add, range) && member->IsWithinLOSInMap(add) &&
+            memberAI->CanCastSpell(spellId, add))
+        {
+            if (order)
+                *order = i;
+            return snare.name;
+        }
+    }
+
+    return nullptr;
+}
+
+bool SnareDutyOn(LdwState const& state, ObjectGuid add)
+{
+    return std::any_of(state.snareDuty.begin(), state.snareDuty.end(),
+                       [add](auto const& duty) { return duty.second == add; });
+}
+
+bool SnareBusy(Player* member, LdwState const& state)
+{
+    ObjectGuid const guid = member->GetGUID();
+    return state.snareDuty.count(guid) || state.kickDuty.count(guid) || state.ccDuty.count(guid) ||
+           state.purgeDuty.count(guid) || state.mdDuty.count(guid) || state.mdSide.count(guid) ||
+           state.salvationDuty.count(guid) || state.stunDuty.count(guid) || state.freeDuty.count(guid);
+}
 
 bool Deforming(Creature* add)
 {
@@ -143,5 +228,90 @@ Position FindLdwKiteSpot(PlayerbotAI* botAI)
         return spot;
 
     return FindLdwChaserEscape(bot, add, reach, reach + LDW_KITE_HOP, hazards);
+}
+
+void LdwUpdateSnares(PlayerbotAI* botAI, LdwState& state)
+{
+    uint32 const now = getMSTime();
+    if (state.snareUpdatedMs && getMSTimeDiff(state.snareUpdatedMs, now) < LDW_SNARE_UPDATE_MS)
+        return;
+    state.snareUpdatedMs = now;
+
+    Player* bot = botAI->GetBot();
+    std::vector<ObjectGuid> done;
+    std::vector<ObjectGuid> timedOut;
+    for (auto const& [holderGuid, addGuid] : state.snareDuty)
+    {
+        Player* holder = PlayerOf(bot, holderGuid);
+        Creature* add = ObjectAccessor::GetCreature(*bot, addGuid);
+        auto const since = state.snareSince.find(holderGuid);
+        bool const stale = since == state.snareSince.end() || getMSTimeDiff(since->second, now) > LDW_SNARE_TIMEOUT_MS;
+        if (!holder || !holder->IsAlive() || IsDominated(holder) || !ChasesKiter(add) || Snared(add) || stale ||
+            LdwShadeLeadMs(holder, state).has_value())
+            done.push_back(holderGuid);
+        if (stale)
+            timedOut.push_back(holderGuid);
+    }
+
+    for (ObjectGuid const& holder : done)
+    {
+        state.snareDuty.erase(holder);
+        state.snareSince.erase(holder);
+    }
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    for (ObjectGuid const& guid : state.adds)
+    {
+        Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+        if (!ChasesKiter(add) || Snared(add) || SnareDutyOn(state, guid))
+            continue;
+
+        Player* best = nullptr;
+        std::tuple<size_t, float, ObjectGuid> bestKey;
+        for (Player* member : members)
+        {
+            if (!IsDutyBot(member) || IsDominated(member) || !PlayerbotAI::IsRanged(member) ||
+                PlayerbotAI::IsHeal(member) || IsTankPlayer(member) || SnareBusy(member, state) ||
+                std::find(timedOut.begin(), timedOut.end(), member->GetGUID()) != timedOut.end() ||
+                LdwShadeLeadMs(member, state).has_value() || LdwCappedOnAdd(member, add, false))
+                continue;
+
+            size_t order = 0;
+            if (!ReadySnare(member, add, &order))
+                continue;
+
+            auto const key = std::make_tuple(order, member->GetExactDist2d(add), member->GetGUID());
+            if (!best || key < bestKey)
+            {
+                best = member;
+                bestKey = key;
+            }
+        }
+
+        if (best)
+        {
+            state.snareDuty[best->GetGUID()] = guid;
+            state.snareSince[best->GetGUID()] = now;
+        }
+    }
+}
+
+Creature* LdwSnareDuty(PlayerbotAI* botAI, char const*& spell)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LiveState(botAI);
+    if (!state)
+        return nullptr;
+
+    auto const duty = state->snareDuty.find(bot->GetGUID());
+    if (duty == state->snareDuty.end())
+        return nullptr;
+
+    Creature* add = ObjectAccessor::GetCreature(*bot, duty->second);
+    if (!ChasesKiter(add) || Snared(add))
+        return nullptr;
+
+    spell = ReadySnare(bot, add);
+    return spell ? add : nullptr;
 }
 }

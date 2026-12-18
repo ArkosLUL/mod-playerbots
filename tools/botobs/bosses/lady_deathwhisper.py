@@ -97,6 +97,13 @@ What the generic views miss here:
   are the `icc lady deathwhisper shade cast hold` rows that kept such a cast from starting, the cast breaks
   the `ldw.castbreak` `shade` notes of a cast broken for the shade's victim. Blink and Disengage leap off
   the caster's target, not the shade, so one cast by a bot a live shade is on can carry it back into reach.
+  A victim counts as slowed when a Frostbolt Volley aura was on it 2 s after its shade first showed (the
+  unroot; a slow with no removal row runs its 4 s). `ldw.free` names the volley-slowed shade victim a
+  paladin or priest is to free, done when the holder cast on it inside the duty or 1 s after; the casts by
+  name are Hand of Freedom, Cleanse and Dispel Magic on a victim while its shade lived (to 0.5 s past its
+  last row, as a shade can go between two snapshots). `ldw.escape` is a
+  victim's own escape (Feign Death, Vanish, Divine Shield, Ice Block), and its shade blasting nobody after
+  is the escape working.
 - **`--kite` counts a Deformed Fanatic's melee from its Dark Transformation cast**, split by whether the
   victim held `ldw.kite` `1` then, and the charges (Charge, Intercept, Feral Charge) a tank used while
   holding it; an `act` row repeats once per 10 s at most, so two of one tank's charges inside 10 s count once.
@@ -114,7 +121,9 @@ What the generic views miss here:
   traces count nearly every cast), and each
   time a tank came within 9 yd of it while it was on another unit (its swing lands up to about 8 yd off,
   so a taunt or a turn there is a hit). Each kill lists its victim, kiting or not, and the yards between
-  them in the snapshot before.
+  them in the snapshot before. `ldw.snare` names the Deformed a ranged bot is to snare while it chases a
+  tank; snares (Concussive Shot, Frost Shock, Curse of Exhaustion, Frostbolt, Mind Flay) and stuns count
+  on it from its Dark Transformation cast.
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
   fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
@@ -129,7 +138,10 @@ What the generic views miss here:
   15 s so the walk in from the stairs is left out; a bot off it is charged to the `by` of its last `move`
   record, and a tank counts out of reach over 35 yd from the ring's centre, named by its `ldw.role`.
 - **`--barrier` splits phase 1 picks by role**: melee take a Reanimated Adherent, then fanatics, before
-  the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares.
+  the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares. It
+  totals the `ldw.push` holds, the part `ldw.pushwave` read `1` (no add up yet, her next wave due before a
+  push at 0.5%/s plus 2 s could finish), and the `ldw.pushstop` notes: a bot's own attack (`self`), its
+  pet's (`pet`) or both (`both`) stopped on her during a hold.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets, from positions,
   casts and auras, so an old trace reads too; only the Dominate Mind hold needs `ldw.dmdue` (`1` from 1 s
   before her next Dominate Mind is due to 2.5 s after). The tank share reads her time on the tank whose
@@ -311,6 +323,16 @@ STUN_DR_IMMUNE = 3
 STUN_SWING_GRACE_MS = 200
 HAND_OF_SALVATION = 1038
 DUTY_GRACE_MS = 1000
+FREE = "ldw.free"
+ESCAPE = "ldw.escape"
+SNARE = "ldw.snare"
+PUSH_WAVE = "ldw.pushwave"
+PUSH_STOP = "ldw.pushstop"
+SHADE_ROOT_MS = 2000
+SHADE_ROW_SLACK_MS = 500
+VOLLEY_SLOW_MS = 4000
+FREE_NAMES = {"Hand of Freedom", "Cleanse", "Dispel Magic"}
+SNARE_NAMES = {"Concussive Shot", "Frost Shock", "Curse of Exhaustion", "Frostbolt", "Mind Flay"}
 
 
 def pull_end(trace: Trace) -> int:
@@ -658,6 +680,15 @@ def barrier_drain(trace: Trace) -> dict:
             "ranged": dict(picks["ranged"]), "melee": dict(picks["melee"])}
 
 
+def push_holds(trace: Trace) -> dict:
+    """`ldw.push` spans reading `1`, their total, the part `ldw.pushwave` also read `1`, `ldw.pushstop` notes."""
+    end = pull_end(trace)
+    spans = [(start, stop) for value, start, stop in latch_spans(trace, PUSH, end) if value == "1"]
+    wave = sum(stop - start for value, start, stop in latch_spans(trace, PUSH_WAVE, end) if value == "1")
+    stops = collections.Counter(str(rec.get("txt")) for rec in trace.of("note") if rec.get("k") == PUSH_STOP)
+    return {"spans": spans, "held": sum(stop - start for start, stop in spans), "wave": wave, "stops": stops}
+
+
 def her_melee_kill(death: dict, bosses: set[int]) -> bool:
     rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 3), key=lambda row: row[0])
     return bool(rewind) and rewind[-1][1] in bosses and not rewind[-1][2]
@@ -763,6 +794,63 @@ def shade_blasts(trace: Trace) -> dict:
     escapes = sum(1 for rec in trace.of("cast")
                   if rec.get("sp") in BACKWARD_ESCAPES and chased(rec.get("s"), rec["t"]))
     return {"shades": len(shades), "blasts": blasts, "holds": holds, "breaks": breaks, "escapes": escapes}
+
+
+def volley_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    since: dict[int, int] = {}
+    for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"]):
+        if rec.get("sp") not in VOLLEY:
+            continue
+        member = rec.get("d")
+        if member in since:
+            start = since.pop(member)
+            spans[member].append((start, min(rec["t"], start + VOLLEY_SLOW_MS)))
+        if not rec.get("r"):
+            since[member] = rec["t"]
+    for member, start in since.items():
+        spans[member].append((start, start + VOLLEY_SLOW_MS))
+    return spans
+
+
+def shade_frees(trace: Trace) -> dict:
+    """Each shade's first victim and how decision 262 answered it.
+
+    `slowed`: shades whose victim carried a Frostbolt Volley slow 2 s after the shade first showed (its
+    unroot); `free`: `ldw.free` duties and those cast by the holder on that victim; `frees`: Hand of Freedom,
+    Cleanse and Dispel Magic casts on a chased victim by name; `escapes`: `ldw.escape` notes by spell;
+    `clean`: those whose shade never blasted.
+    """
+    shades = guids_of_entry(trace, SHADE)
+    first: dict[int, tuple[int, int]] = {}
+    last: dict[int, int] = {}
+    for rec in sorted(trace.of("snap"), key=lambda rec: rec["t"]):
+        for row in rec.get("u", []):
+            if row[0] in shades and len(row) > 7 and row[7]:
+                first.setdefault(row[0], (rec["t"], row[7]))
+                last[row[0]] = rec["t"]
+    blasted = {rec["s"] for rec in trace.of("dmg") if rec.get("s") in shades and rec.get("sp") in BLAST}
+    slows = volley_spans(trace)
+    slowed = sum(1 for born, victim in first.values()
+                 if any(start <= born + SHADE_ROOT_MS < stop for start, stop in slows.get(victim, [])))
+
+    def chasing(victim: int, when: int) -> list[int]:
+        return [shade for shade, (born, target) in first.items()
+                if target == victim and born <= when <= last[shade] + SHADE_ROW_SLACK_MS]
+
+    frees = [rec for rec in casts_named(trace, FREE_NAMES) if chasing(rec.get("tgt"), rec["t"])]
+    escapes: collections.Counter = collections.Counter()
+    clean = 0
+    for rec in trace.of("note"):
+        if rec.get("k") != ESCAPE:
+            continue
+        escapes[str(rec.get("txt"))] += 1
+        chased = chasing(rec.get("g"), rec["t"])
+        clean += 1 if chased and not any(shade in blasted for shade in chased) else 0
+    return {"shades": len(first), "slowed": slowed,
+            "free": duty_casts(holder_spans(trace, FREE, pull_end(trace)), frees),
+            "frees": collections.Counter(trace.spells[rec["sp"]] for rec in frees),
+            "escapes": escapes, "clean": clean}
 
 
 def cleave_hits(trace: Trace) -> dict:
@@ -1009,6 +1097,10 @@ def show_barrier(trace: Trace) -> None:
         if ms:
             rates.append(f"{lost / ms * 1000:.2f}%/s with {label} ({clock(ms)})")
     print(f"  drain {', '.join(rates) or 'unmeasured'}")
+    holds = push_holds(trace)
+    stops = ", ".join(f"{what} {count}" for what, count in sorted(holds["stops"].items()))
+    print(f"  {PUSH} held {len(holds['spans'])} time(s) for {holds['held'] / 1000:.1f} s,"
+          f" {holds['wave'] / 1000:.1f} s of it on {PUSH_WAVE}; {PUSH_STOP}: {stops or 'none'}")
     for role in ("ranged", "melee"):
         picks = report[role]
         total = sum(picks.values())
@@ -1358,6 +1450,13 @@ def show_shades(trace: Trace) -> None:
         print(f"  {clock(when)}  {trace.name(victim)} ({trace.role(victim)})  {hits} hit, {dead} dead  {cast}")
     if len(blasts) > BLASTS_SHOWN:
         print(f"  ... {len(blasts) - BLASTS_SHOWN} more")
+    frees = shade_frees(trace)
+    duties, done = frees["free"]
+    names = ", ".join(f"{name} {count}" for name, count in sorted(frees["frees"].items()))
+    print(f"  victims slowed by a volley at the unroot: {frees['slowed']} of {frees['shades']};"
+          f" {FREE}: {duties} dut(ies), {done} cast by the holder; on a chased victim: {names or 'none'}")
+    escapes = ", ".join(f"{name} {count}" for name, count in sorted(frees["escapes"].items()))
+    print(f"  {ESCAPE}: {escapes or 'none'}; {frees['clean']} with no blast from the shade after")
 
 
 def kite_spans(trace: Trace) -> list[tuple[int, int, int]]:
@@ -1392,7 +1491,16 @@ def kite_watch(trace: Trace) -> dict:
     casts = [rec for rec in trace.of("cast")
              if rec.get("ct", 0) > 0 and not rec.get("tr") and kiting(rec.get("s"), rec["t"])]
     near, unkited = kite_exposure(trace, born, kiting)
-    return {"born": born, "spans": spans, "charges": charges, "swings": swings, "kills": kills,
+    roster = roster_guids(trace)
+    snares = [rec for rec in trace.of("cast")
+              if rec.get("tgt") in born and rec.get("s") in roster
+              and trace.spells.get(rec.get("sp"), "") in SNARE_NAMES and rec["t"] >= born[rec["tgt"]]]
+    stuns = [rec for rec in trace.of("cast")
+             if rec.get("sp") in STUNS and rec.get("tgt") in born and rec["t"] >= born[rec["tgt"]]]
+    return {"snare": duty_casts(holder_spans(trace, SNARE, pull_end(trace)), snares),
+            "snares": collections.Counter(trace.spells[rec["sp"]] for rec in snares),
+            "stuns": collections.Counter(STUNS[rec["sp"]] for rec in stuns),
+            "born": born, "spans": spans, "charges": charges, "swings": swings, "kills": kills,
             "turns": deformed_turns(trace, born), "stalls": stalls,
             "kited_swings": kited_swing_spots(trace, [(when, victim) for when, victim, kiting, _ in swings if kiting]),
             "hops": len(hops), "platform_hops": sum(1 for rec in hops if on_platform_at(rec.get("x", 0.0),
@@ -1543,6 +1651,11 @@ def show_kite(trace: Trace) -> None:
     breaks = sum(1 for rec in trace.of("note") if rec.get("k") == CAST_BREAK and rec.get("txt") == "deformed")
     print(f"  non-tanks: melee picked it {picks} time(s), walked out of its reach {walks} time(s) by {walkers} bot(s),"
           f" {breaks} cast(s) broken")
+    duties, done = report["snare"]
+    snares = ", ".join(f"{name} {count}" for name, count in sorted(report["snares"].items()))
+    stuns = ", ".join(f"{name} {count}" for name, count in sorted(report["stuns"].items()))
+    print(f"  {SNARE}: {duties} dut(ies), {done} cast by the holder; snares on it: {snares or 'none'};"
+          f" stuns on it: {stuns or 'none'}")
     for start, stop, tank in report["spans"][:KITES_SHOWN]:
         hits = [dead for when, victim, _, dead in report["swings"] if victim == tank and start <= when < stop]
         charged = sum(1 for when, guid, _ in report["charges"] if guid == tank and start <= when < stop)

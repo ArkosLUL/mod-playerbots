@@ -1494,3 +1494,89 @@ her (platform hops near 12 of 338); 25N done rule met with the break near
 **Not picked**, not root-caused this round: 25H berserk (14 wipes, phase 2
 damage); reanimated 25H 13; dominated 25H 13, 25N 5 (splash); Blast 25H 11;
 Bolts 25N 6 (all design B); two tanks share her 25N 5.
+
+## Round 19 (on `490b0daf0`)
+
+**Read.** `w155-lady-deathwhisper-25n-job3.md`,
+`w155-lady-deathwhisper-25h-job4.md`: 30 traces each; `--guide` and
+`--control` over all 60; scratch scripts for damage on dominated players by
+spell, casts and holds near a victim, the push hold's caps and leaks, shades
+and Divine Sacrifice timing, stun casts and their action results.
+
+**Deaths.** 25N: 30 kills, 0-2 deaths: Cult Fanatic melee 6 in 6 pulls,
+Consecration 3, Starfall 3. 25H: in State.
+
+**Stop rules.** 25N meets the done rule (A 10, B 10, C 10), `--guide` fails in
+17 of 30. 25H clean 6/7/4. Nothing was picked three rounds running.
+
+**Verdict on R18**, per design A/B/C. 25H: kills 16 to 25, clean 3/4/5 to
+6/7/4, berserk wipes 14 to 5; Cult Fanatic melee 76 to 43, her melee 178 to
+75. Front stand: holds, stand line 3/0/0. Stuns: cast (25H 214 of 549, 262 of
+489, 310 of 629 duties; 25N 99/178, 125/191, 95/156) but held fanatics
+stunned a median 15.5/20/17.5% at 25H, 26/29/25.5% at 25N. Side Misdirection
+35/39, 39/40, 37/42; Salvation 97/110, 127/150, 140/148. Push: 5/2/6 (9/8/9).
+Divine Sacrifice 2/3/3 (1/0/3). 25N: done rule held, dominated 1/4/5 (0/2/3).
+
+**Picked.**
+
+1. Dominated deaths (`IccLadyDeathwhisperMultiplier`,
+   `DeathwhisperMultipliers.cpp`). Raid damage on dominated players at 25H:
+   Consecration 15%, Starfall 12%, Explosive Trap 10%, Hammer of the Righteous
+   9%, Magma Totem 7%, Death and Decay 5%, Living Bomb 5%. Two holes: (a) any
+   Cyclone lifted the hold, though the area outlives it: within 15 yd of a
+   Cycloned victim during dominations bots cast Consecration 116 times, Seed
+   95, Death and Decay 69, Volley 36, Explosive Trap 22; (b) Starfall, Hammer
+   of the Righteous, Avenger's Shield and Living Bomb carry no area tag: 0
+   vetoes while they went off near a free victim 505 times (260, 115, 86, 44).
+2. Stuns (`ReadyStun`, `DeathwhisperStuns.cpp`): the reader's stunned share
+   was 0 by construction (creature auras are never traced); off the casts,
+   45 of 47 stuns on a swinging fanatic held its swing 3 s. Rogue stun casts
+   at 25H failed 420 times against 104 (25N 56/11), druids 152/235: Kidney
+   Shot and Maim need combo points on that fanatic.
+3. Divine Sacrifice (`LdwBlastCoverDue`): casts landed 283-801 ms after the
+   blast (icch24, icch19, icch21), on a shade the core had stunned for its
+   despawn.
+4. Phase 1 stand: the r18 answer gives the side stands.
+
+**Fixes.**
+
+1. Splash hold: `LdwSplashVictims` (`DeathwhisperDominateMind.cpp`) returns
+   each victim with its Cyclone time left; the multiplier holds a Cycloned
+   victim unless the Cyclone outlasts cast time plus `AreaLastsMs` (channel,
+   persistent area, summon, periodic aura) plus 0.5 s; Starfall, Hammer of the
+   Righteous, Avenger's Shield and Living Bomb counted by name, Starfall's
+   reach 35 yd.
+2. `ReadyStun` skips a finisher with no combo points on the fanatic.
+3. `LdwBlastCoverDue` and the shade hazard skip a stunned shade.
+4. `LDW_FRONT_SIDE_STANDS`: `LdwDoorStand` sends `low` and `high` to the side
+   stands (`ldw.door` `front low`, `front high`), the spare stays `front`;
+   `LDW_PICKUP_REACH` 12 to 13 yd, as a side stand is 10.2 yd from her and a
+   two-tank raid's pickup tank stands there.
+5. Reader: `--control` models stuns from the casts (duration, diminishing
+   returns, cut at the next swing); the stand line knows the side stands;
+   tested.
+
+Shared code touched: none.
+
+**Next window should show** (A/B/C): `--guide` dominated deaths 25H under 14
+(3/8/3), 25N under 10 (1/4/5), with Consecration, Starfall, Explosive Trap
+and Hammer of the Righteous damage on dominated players down and the 25H
+break not past a median of about 3:20 (25N 2:43); stand line passing at
+`front low`/`front high`, Cult Fanatic melee 25H at most 43, push FAIL not
+above 13; rogue and druid stun FAILED rows near 0 and the stunned share up
+from 15-20% (25H) and 25-29% (25N); Divine Sacrifice under 8 (2/3/3); 25N
+done rule held.
+
+**Not picked:** 25H berserk (5 wipes, design C); the push hold's 7 caps
+(slow waves) and 6 leaks (area cast from over 12 yd, DoTs, pets), next to
+root-cause; reanimated 25H 9; shades and Blast 25H 4 each; next door's add
+tank 3; 25N Bolts 3, two tanks share her 3; kills by dominated players (59 at
+25H before the berserk), the CC chain.
+
+**Review.** Over the 25H window's 3,730 area hits on dominated players, the
+two holes account for about a fifth (casts near a Cycloned victim, the named
+four). About two thirds came from areas laid before the Mind landed, outside
+every hold (Consecration 604 of 764 ticks, Death and Decay 409 of 519, Magma
+Totem 413 of 496), and Wandering Plague procs 342: dominated deaths may fall
+less than expected above. A lasting area held for its life ahead of the due
+window is next to root-cause and weigh against tank threat.
