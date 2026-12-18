@@ -29,12 +29,14 @@ column 45-59° off her facing, its middle tomb on her breath line. Blistering
 Cold: Icy Grip (33.5 s after the pull, 32-37 s after she touches down) pulls
 everyone onto her, then a 5 s cast, 25 yd. Tail Smash 20 s after the pull,
 16-20 s after she touches down, then every 22-27 s: 1 s cast, 20 yd round a
-point 20 yd behind her; one due during the Cold cast fires as it lands.
-Cleave chains 10 yd off her victim through her front half. What kills
-raids: Frost Aura once the holder or healers fall, her melee, Asphyxiation
-in air tombs still standing after touchdown, Cleave and Frost Breath on the
-raid, Frost Aura on Mystic Buffet stacks in the last phase; 25H Backlash.
-25H runs under the 30% zone buff (decision 205) from 72e8bfe59.
+point 20 yd behind her; one due during the Cold cast fires as it lands. In
+the last phase she can turn up to 180° or step onto a new victim within 2 s
+of a Tail Smash, swinging its zone. Cleave chains 10 yd off her victim
+through her front half. What kills raids: Frost Aura once the holder or
+healers fall, her melee, Asphyxiation in air tombs still standing after
+touchdown, Cleave and Frost Breath on the raid, Frost Aura on Mystic Buffet
+stacks in the last phase; 25H Backlash and Frost Bomb. 25H runs under the
+30% zone buff (decision 205) from 72e8bfe59.
 
 **Her chase (core `ChaseMovementGenerator`).** She stops 20.75 yd off a
 still victim (both combat reaches 20.25 plus 0.5). A victim that moves while
@@ -52,44 +54,52 @@ to navprobe); r11 heal-range escape on the probed Unchained grid, S's side
 only (29.5-36 yd off her, 25-32 off Tout, 45° off her breath line: 431 or
 456 near L and H, 455/480/505 backing them up, none 18 yd north of H; at x
 4429 and 4439-4443 the one node lies 4-5 yd off A); r12 heroic healer
-carriers' nodes under the same S's-side rule (`OnRangedSide`). Air: stage
-(4453.0, 2484.57), tomb columns x 4426 and 4439 at y 2471.57, 2484.57,
-2497.57 (10-man (4432.5, 2478.07), (4432.5, 2491.07)).
+carriers' nodes under the same S's-side rule (`OnRangedSide`), at x
+4374-4429, y 2430-2458, 40-60 yd off the nearest air tomb. Air: stage (4453.0,
+2484.57), tomb columns x 4426 and 4439 at y 2471.57, 2484.57, 2497.57
+(10-man (4432.5, 2478.07), (4432.5, 2491.07)).
 
-**Status on fffd5c2d1** (30 pulls per difficulty, one per pool; 0 clean),
+**Status on 7f46b4b07** (30 pulls per difficulty, one per pool; 0 clean),
 closest and median:
 
-- A: 25N 16%, 23%; 25H 25%, 33%.
-- B: 25N 13%, 26%; 25H 26%, 44%.
-- C: 25N 17%, 23%; 25H 26%, 35%.
+- A: 25N 19%, 23%; 25H 23%, 39%.
+- B: 25N 18%, 23%; 25H 26%, 44%.
+- C: 25N 16%, 23%; 25H 21%, 31%.
 
 **Open failures**, ranked by pulls missed (`--guide` fails of graded pulls,
 r12 reader):
 
 1. `asphyxiation` 60/60, `spare tombs` 48/60: raid damage on tombs, not the
    break order, is the limit.
-2. `front hits` 56/60: Frost Breath 4.4 (25N) and 3.4 (25H) deaths a pull,
-   Cleave 2.7 and 2.4. Swap taunts from M (r12 fix); once a holder dies the
-   free tank at M takes her and her breath sweeps M and S.
-3. Last phase: `buffet peak` 31/43, `tomb pace` and `245 tomb spots` 16,
-   `healer hide` 14, `swap stacks` 13, `245 B healers` 12, `last covers` 11.
-4. Colds: `cold hits` 23/60 (25H 17: r12 fix), `cold healers` 21/60 (25N
-   11, all last phase: tomb A on or blocking the one S-side heal-range
-   node, the healers on escapes 40-52 yd off the holder; candidate
-   `COLD_HEAL_FAR` 32 to 36 in the last phase, a 209 number), `cold drift`
-   13.
-5. `131 tail smash` 22/60: 25N 34 hits (1.13 a pull), 25H 17 (0.57);
-   about 22 after a splash dodge (r12 fix).
-6. `tank heal` 20/56, `melee flank` 17, `cold aura` and `249 cloak` 12,
-   `grip hots` 11, `backlash` 8 (25H), `tomb victim` 8, `air covers` 7,
-   `248 melee wear` 6, `chilled last` and `244 unchained last` 5, `cold
-   step` 4, `cold cover`, `cover deals` and `heroism` 3; `cold button` and
-   `246 breath buttons` pass.
+2. `front hits` 55/60: Cleave 3.8 (25N, 100 of 106 hits in the last phase)
+   and 2.5 (25H, 51 of 65 on the ground) deaths a pull, Frost Breath 3.1 and
+   3.2; once a holder dies the free tank at M takes her and her breath
+   sweeps M and S.
+3. Last phase: `buffet peak` 36/41, `245 tomb spots` 18, `healer hide` 17,
+   `last covers` 12, `chilled last` and `244 unchained last` 9, `tomb pace`
+   and `245 B healers` 7, `swap stacks` 6.
+4. Colds: `cold aura` 27/60, `cold healers` 25/60 (25H 20, 74% of healers in
+   reach: a healer carrier whose Unchained Magic drops 0-4 s before the
+   landing keeps its own node 25-31 yd off her, 38-60 yd off the holder,
+   since r12's latch drop waits for 29.5 yd), `cold hits` 8, `cold drift` 7,
+   `cold step` and `cold cover` 4.
+5. `131 tail smash` 23/60, stuck: 35 25N hits, 37 25H, 61 of 72 in the
+   last phase; of 77 hits on bots, 37 with her turning over 30° within 2 s
+   of the cast, 20 within 4 s of a holder change, the rest mostly buffet
+   hides behind a short tomb in her back half (round 13).
+6. 25H Frost Bomb 36 deaths (18 on fffd5c2d1), 33 healers, 29 of them
+   waiting on S-side nodes into the air phase, 40-60 yd off the nearest
+   tomb at the marker; `grip hots` 20/60 (25H 17) follows: no healer left
+   on the tank duty.
+7. `melee flank` 18, `tank heal` and 25H `backlash` 12, `tomb victim` 11,
+   `249 cloak` 8, `248 melee wear` 7, `air covers` and `244 purge` 4,
+   `unchained hold` 3, `far side` and `cover deals` 2; `cold button`
+   passes.
 
-**Fixes in place** (verdicts on fffd5c2d1)
+**Fixes in place** (verdicts on 7f46b4b07)
 
 - r1 far side (120); air tombs (117), heal split (85), Nitro (114), spare AM
-  (118) pass; Instability hold (83, 84) `unchained hold` passes.
+  (118) pass; Instability hold (83, 84) `unchained hold` 57/60.
 - r2 holder (wait, T 18, latch while still, drag spot); pets off a floored
   held tomb hold; reader lines: `air damage` passes.
 - r3 tank stance from her fly-in: `opening` passes; heroic grip stop (141)
@@ -108,20 +118,20 @@ r12 reader):
   at once.
 - r10 decisions 219 and 209, the re-pick and wait fix, the tombed-holder
   taunt: hold.
-- animated (244-246, 248, 249, Tail Smash wait 131): `244 purge` passes,
-  `249 cloak` 48/60, `244 unchained last` 38/43, `248 melee wear` 30/36,
-  `245 tomb spots` 22/38 at 27-28 yd.
-- r11 heal-range nodes on S's side, `COLD_HEAL_OUT` 36: no heal-range run
-  west of her; Cleave still killed 25H healers at 0:41-0:48, all from
-  tank-side carrier nodes (r12). 25H `cold healers` 87% to 94%, 25N 99% to
-  94% (tomb A, item 4). Its latch drop re-picked 25H healer carriers inside
-  29.5 yd: 18 of 33 Cold hits (r12). Tail Smash dodge: 25H 3.1 to 0.57
-  hits a pull, 25N 1.4 to 1.13. Reader `cold button` 0/59, `cold cover`
-  3/60 fails.
-- r12 latch drop only outside 29.5 yd; healer carriers' nodes on S's side
-  (254); swap taunt within 5 yd of T; splash spots out of the Tail Smash
-  zone from 7 s before it; the far-side tail exit only if reached first;
-  reader `246 breath buttons` excused like `cold button`. Not yet judged.
+- animated (244-246, 248, 249, Tail Smash wait 131): `244 purge` 30/34,
+  `249 cloak` 52/60, `244 unchained last` 32/41, `248 melee wear` 32/39,
+  `245 tomb spots` 22/40.
+- r11 heal-range nodes on S's side, `COLD_HEAL_OUT` 36: hold; Tail Smash
+  dodge: hits 1.17 a pull 25N, 1.23 25H (1.13, 0.57).
+- r12 latch drop only outside 29.5 yd: 25H Cold hits 33 to 7, no healer
+  death at 2:05-2:14 (about 11); cost 25H `cold healers` 94% to 74%.
+  Healer carriers' nodes on S's side (254): no healer Cleave death at
+  0:38-0:50; 25H Frost Bomb deaths doubled (item 6). Swap taunt within 5 yd
+  of T: last-phase breath hits on non-tanks 31 25N, 22 25H; back-out line
+  met at 25N (9 of 77 walks stale and unflipped, 11.7%), not backed out
+  (stuck). Splash spots out of the Tail Smash zone: misses its aim; its
+  back-out line met once, not by the rule (round 13). `246 breath buttons`
+  excuse: 21/22.
 
 **Ideas rejected**
 
@@ -175,89 +185,81 @@ casts Cloak of Shadows when ready and keeps attacking (249); 83, 211, 117,
 141, 171, 197 and 209 numbers lane-tunable (250); heal-range Cold nodes and
 healer carriers' nodes on S's side only, no tank-side node (254); 25H Tail
 Smash hits are a botched mechanic to fix without asking (265). Done call:
-not done; baseline f6aff54e5, fffd5c2d1 0 clean of 60.
+not done; baseline f6aff54e5, 7f46b4b07 0 clean of 60.
 
-**Open questions:** none.
+**Open questions:** round 13's: waive the stuck rule for `131 tail smash`?
 
-## Round 12 (build fffd5c2d1, first window)
+## Round 13 (build 7f46b4b07, first window)
 
-**Read:** window reports 25N job 5 and 25H job 6; `--guide` on all 60
-pulls (r11 and r12 readers); `--cold` and `--hits` on all 60; scans of
-every Cold hit against `sg.cold` notes and tracks, healer and tank deaths,
-swap taunts against her breaths, Tail Smash hits against `sg.splash` and
-`sg.stand` `dodge`; tracks in icch4, icch1, icch25, iccn13, iccn3.
+**Read:** window 159 reports 25N job 7 and 25H job 8; `--guide` and `--hits`
+on all 60 pulls; scans of healer reach at Cold landings, Frost Bomb deaths,
+`sg.swap` walks, Tail Smash casts against her facing and holder changes,
+unloaded grips; tracks in icch28, icch26, iccn9, iccn25, icch6.
 
-**Deaths a pull** (25N; 25H): Frost Aura 11.1; 11.1, her melee 5.4; 5.0,
-Asphyxiation 4.2; 5.6, Frost Breath 4.4; 3.4, Cleave 2.7; 2.4, Chilled
-1.6; 1.6, Ice Tomb 0.8; 0.4, Backlash 0.7; 0.5, Blistering Cold 0.3; 0.8,
-Frost Bomb -; 0.6, Tail Smash 0.2; -.
+**Deaths a pull** (25N; 25H): Frost Aura 12.1; 11.0, her melee 5.3; 6.9,
+Asphyxiation 3.9; 4.9, Cleave 3.8; 2.5, Frost Breath 3.1; 3.2, Chilled 1.6;
+0.9, Backlash 0.7; 0.4, Ice Tomb 0.6; 0.3, Frost Bomb -; 1.2, Blistering
+Cold 0.1; 0.2, Tail Smash 0.1; 0.2.
 
-**Picked, with root causes**
+**Stuck, nothing changed.** `131 tail smash`, picked in rounds animated (the
+wait), 11 (the dodge) and 12 (splash spots out of the zone), still fails 23
+of 60 pulls (25N A 4, B 1, C 6; 25H 4 each): 35 25N hits, 1.17 a pull
+(1.13), and 37 25H, 1.23 (0.57); 61 of 72 in the last phase, in clusters of
+4-10. No waiver covers it. What is left, by hits on bots (77, tanks too):
 
-1. 25H Cold hits (17 pulls, 8 on bb27ea40b): 18 of 33 hits fell on healer
-   carriers noting `unchained N` then the heal-range run. r11's latch drop
-   fired while they stood inside 29.5 yd, and `HolderSideEscape` checks no
-   segment from inside, so they re-picked and walked across her (icch4
-   Icheac 26.6 yd at the drop, 20.5 at the landing, dead; icch1 Ichbac and
-   Ichbae re-picked 13-18 yd off her at 2:10.5, crossed her front, dead at
-   2:12.5; icch25 Icibae 28.1 to 24.7 yd at 0:39.8). About 11 healers died
-   at 2:10-2:14 in 9 25H pulls, ahead of the early 25H tank deaths
-   (2:01-2:25, 6 pulls). Fix: the drop only outside 29.5 yd.
-2. 25H healers killed by Cleave at 0:41-0:48 (icch26 Icicaf from node 565,
-   icch24 Ichzae 350, icch4 Ichead 531, icch18 Ichsba 565/350): carriers on
-   tank-side nodes walking back to S across her front. Fix: decision 254,
-   healer carriers' nodes 45° or more off her breath line on S's side, in
-   `PickUnchainedNode` and kept nodes in `AssignUnchained`.
-3. Swap taunts from M: `GetSgTauntTarget` taunts once 16 s pass since her
-   last breath, so a swapper elected at the last phase's start or late
-   taunts on its walk's first tick (iccn3 Growl at 5:40.632 from -103°/17
-   yd, breath at 5:41.2 hit 21 non-tanks; iccn18 6:00.0, 18; iccn17 5:41.6,
-   13; iccn21 7:09.9, 11; iccn28 and iccn7 7). About 77 breath hits. Fix:
-   taunt only within 5 yd of T; a swap not reached by the next breath goes
-   stale as before.
-4. Tail Smash (decision 265): about 22 of 51 hits followed a beacon's splash
-   dodge into the zone (iccn13 three, iccn14 three, iccn29 three, icch9
-   six, icch16 three); iccn13 Icnnah splashed in at 6:55.685, then the
-   dodge took the far lateral exit across her back and was hit at 6:59.1.
-   Fix: `TailSplashDue` (7 s before due to 6 s past, ground only) adds the
-   zone to the splash search and rejects a splash spot or destination in it,
-   falling back to the plain search; the far exit only if the walk ends
-   before the smash. Rest: carriers on nodes after tank deaths, buffet hides
-   as she turns.
-5. `246 breath buttons` 20/28 was the reader: 19 of 24 misses had the ladder
-   noting only `none`/`idle` (buttons spent on Colds, 209), 5 `covered`.
+- She turns over 30° within 2 s of the cast: 37 hits in 12 casts, a bare
+  180° flip in iccn24 6:43.3, iccn10 7:07.2, iccn30 7:09.5. In iccn25 7:38.9
+  she stepped 13 yd and turned from 335° to 151°: the victims stood 3-7 yd
+  off the tail point of her facing 0.25 s before the cast, 34-38 yd off the
+  one at the cast. `TailWaitDue` and `TailDodgeDue` read `TailSmashPoint`
+  and her live orientation, so a last-second swing leaves no time to step
+  out; `--hits` misstates such victims' tail range (it reads her facing
+  0.3 s before the hit).
+- A holder change within 4 s, steady facing: 20 hits in 5 casts (icch24
+  6:47.3 10 hits, iccn18 7:15.9 7).
+- Buffet hides behind a short tomb in her back half: icch29 6:49.4, 6 bots
+  behind tomb 1156 at -175°, 10 yd off her.
 
-**Code** (`Jobs/SindragosaWalks.cpp`, `Jobs/SindragosaUnchained.cpp`,
-`Jobs/SindragosaTanks.cpp`, `OnRangedSide` in `Jobs/SindragosaCommon.*`):
-`UpdateCold` latch drop gated on `out`; `HolderSideEscape` and the healer
-carrier node picks share `OnRangedSide`; `SWAP_TAUNT_NEAR` 5;
-`TAIL_SPLASH_LEAD_MS` 7000 and `UpdateSplash`'s tail circles; the
-`TailDodgeDue` exits carry an `across` flag.
+**r12 verdicts** (pulls passing per composition A, B, C)
 
-**Reader** (tests): `246 breath buttons` skips breaths with no cast where
-the ladder noted only `none`/`idle` and, from 5 stacks, no healer bot had
-an external ready; `covered` counts. Re-read on fffd5c2d1: 0 of 23 graded
-pulls fail, 5 pulls all excused.
+1. Latch drop outside 29.5 yd: holds. 25H `cold hits` 8, 9, 8 (7 hits, 33
+   on fffd5c2d1), 25N 9, 8, 10; no healer death at 2:05-2:14 (about 11).
+   Cost: 25H `cold healers` 5, 2, 3 (74%, 94%); 53 of 68 misses are healer
+   carriers whose Unchained Magic dropped 0-4 s before the landing, held on
+   their own node 25-31 yd off her (icch26 2:11.6 Icicac, Icicaf, Icicba at
+   40-56 yd off the holder). 25N 10, 6, 9 (98%).
+2. Healer carriers' nodes on S's side (254): no healer Cleave hit or death
+   at 0:38-0:50. One-build cost, not a trend: 25H Frost Bomb deaths 18 to
+   36, 33 of them healers, 29 on `sg.stand` `wait` at x 4374-4429, y
+   2430-2458 when the marker dropped: 9 carriers at the first air phase's
+   first blast (icch28 1:07.2 Icieba from (4407, 2437), Iciead from (4382,
+   2432), hide tomb 732 not reached), 18 non-carriers waiting out others'
+   Instability at the second's (2:57). 25H `grip hots` 17/30 fail (11/60):
+   at 15 of 22 unloaded grips no healer held the tank duty.
+3. Swap taunt within 5 yd of T: last-phase Frost Breath hits on non-tanks
+   31 25N, 22 25H (about 77 from M taunts); `swap stacks` 23/28 25N, 12/13
+   25H. Back-out line met at 25N, 9 of 77 walks stale and unflipped (11.7%;
+   25H 2 of 31): 8 of the 9 stayed 6.6 yd or more off T until the next
+   breath, where the old code taunted from M. Not backed out: stuck.
+4. Splash spots out of the zone: 15 hits still within 6 s of a splash dodge
+   (icch6 5:55.4 6, her turning 150°). Back-out line met once: iccn9 Icnjac
+   tombed at 6:46.7 without a beacon after four restarted dodges from 6:39.9;
+   the rule was off from the smash at 6:42.3, so not its doing.
+5. `246 breath buttons` excuse: 21 of 22 graded pulls pass.
 
-**Retunes:** none of the user's numbers. New lane numbers: `SWAP_TAUNT_NEAR`
-5 yd (back out by removing the check if over 10% of `sg.swap` walks end
-stale or `missed`, unflipped: 2 of 101 25N, 1 of 22 25H on fffd5c2d1);
-`TAIL_SPLASH_LEAD_MS` 7 s (back out to 0 if a last-phase Ice Tomb lands on
-a bot without a beacon: none of 96 25N and 16 25H on fffd5c2d1; `blocked`
-can't show it, the sweep drops the zone before blocking).
+**Next round, if waived** (window 159's traces stand): her Tail Smash zone
+taken at the cast's start and held through a turn or holder change; no
+buffet hide in a due zone; 25H S-side healers leave for the stage before
+the first marker; a healer carrier whose Unchained Magic drops before a
+Cold reaches the holder without crossing her; a call on the
+`SWAP_TAUNT_NEAR` back-out; `--hits` tail range from her facing at the
+cast's start.
 
-**Not built:** last-phase heal-range node blocked by tomb A (State item 4);
-the free tank at M taking her after a holder death.
+**Question for the user.** Waive the stuck rule for `131 tail smash`, as
+for Backlash (187) and Asphyxiation (188)? It matters because a stuck lane
+changes nothing, so the 25H healer bomb deaths and Cold reach above wait
+too. Recommended: yes, while each round's fix holds for its own cause.
 
-**Shared code:** none. **Dead code removed:** none.
+**Code, shared code:** none.
 
-**Next window should show:** no Cold hit on a 25H healer carrier
-re-picking inside 29.5 yd and no healer death at 2:05-2:14; no healer
-killed by Cleave at 0:40-0:48 from a tank-side node; every swap taunt
-within 5 yd of T and last-phase breath hits on non-tanks well under 77;
-no Tail Smash hit after a splash dodge, 25H at most 0.57 hits a pull, 25N
-under 1.13; 25H `cold healers` at 94% or better.
-
-**Verdicts:** r11 in State; the 25H Tail Smash pick holds at 0.57 hits a
-pull, its splash remainder picked here, the third round picking it: hits
-left next window meet the stuck rule.
+**Next window should show:** nothing new; the build is unchanged.
