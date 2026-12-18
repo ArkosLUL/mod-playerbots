@@ -31,26 +31,16 @@ the loop stops again. Lanes merged: Putricide r21 `c8a8c7f80`, Valithria r20
 King r21 `2fb497539` (its two ranged focus seats probed: floor and sight
 clear), Council r21 `176cebe3a`, Deathwhisper r20 `7f46b4b07`.
 
-**Loop stopped after window 159** (2026-12-18, as the user set it). Put to
-the user with the window 159 report, unanswered so far; a restart builds the
-answers first:
-
-- Done calls: the Blood-Queen, Council and Valithria met the done rule on
-  `7f46b4b07` at both difficulties. Recommended: done.
-- Putricide: retire decision 109 (first puddles at a wall)? Under decision
-  236 they land 19-28 yd off the middle. Recommended: retire.
-- Lich King: keep the focus walk, S2/S3 ranged moving 12-17 yd to stay in
-  reach of the focus Shambling (decision 253)? Recommended: keep.
-- Deathwhisper: Shadowfury and Intimidation also stun the Deformed Fanatic?
-  Recommended: yes.
-- Test runs: clear cooldowns and Sated at the start of each DC run, not only
-  after a wipe? The Council lane found Divine Hymn still cooling down from
-  the window's previous boss at 20 and 16 bomb landings (25N, 25H) and
-  Heroism unusable in 32 of 60 pulls. Recommended: yes, in DC.
+**Loop stopped after window 159** (2026-12-18). **Resumed** the same day
+(the user): window 159's five questions are decisions 269-274, the Gunship
+joins (275). Two boss groups take turns: A the Lich King and Sindragosa
+(the Gunship once its row pulls), B Putricide and Deathwhisper. Both groups'
+lanes start on window 159's reports; the group that merges first takes the
+first window. DC lane `rt/dc-icc-c` builds decision 274 and the stage C row
+([g-dc-stage-c.PLAN.md](g-dc-stage-c.PLAN.md)).
 
 Deathwhisper r20's push hold (wave lead and cap) hit its back-out: 4 25H
-wipes at the 10 min Berserk, over its 2; the next Deathwhisper lane backs it
-out.
+wipes at the 10 min Berserk, over its 2; r21 backs it out.
 
 **Window 159, build `7f46b4b07`** (2026-12-18): the round above, all eleven
 bosses. Reports in the session scratchpad `window159/`, no crash, 660 of 660
@@ -1356,6 +1346,27 @@ which rewrote them after those docs were written.
     (Counterspell, Wind Shear); an interrupted zombie never recasts it.
 268. **Deathwhisper reanimated add orders stay** (2026-12-18): the tank
     pickup order and the melee kill order (decisions 42, 152) stay as built.
+269. **Blood-Queen, Council and Valithria done** (2026-12-18): as decision
+    191, on `7f46b4b07`; their open questions close unbuilt.
+270. **Done bosses run only after upstream merges** (2026-12-18): a window
+    after an upstream merge into Custom runs every done boss; other windows
+    run none, whatever shared code changed. Replaces decisions 191's and
+    216's regression jobs in every window.
+271. **Putricide decision 109 retired** (2026-12-18): first puddles land where
+    decision 236 puts them (19-28 yd off the middle); code serving only 109
+    goes.
+272. **Lich King focus walk kept** (2026-12-18): S2/S3 ranged walk 12-17 yd to
+    stay in reach of the focus Shambling, as r21 built decision 253.
+273. **Deathwhisper Deformed Fanatic stunned by Shadowfury and Intimidation
+    too** (2026-12-18): adds to decision 263's stun rotation.
+274. **DC clears cooldowns and Sated at the start of every run** (2026-12-18):
+    before the first pull, as after a wipe. On `7f46b4b07` the Council's
+    Divine Hymn was still cooling down from the window's previous boss at 20
+    (25N) and 16 (25H) bomb landings, and Heroism was unusable in 32 of 60
+    pulls.
+275. **Gunship joins the loop** (2026-12-18): stage C through phases 1, 3 and
+    4, then its facts sheet, tactic table and interview before any polish
+    lane.
 
 ## Facts
 

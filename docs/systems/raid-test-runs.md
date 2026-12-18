@@ -371,8 +371,9 @@ One orchestrator session owns the server; lanes do the code.
   with runs in flight.
 - **Job order:** polish jobs first, the boss whose lanes run longer first;
   then filler so the server never waits for merges: pending 10-man checks,
-  done bosses whose shared code changed or that lack a pull on every pool,
-  extra pulls; longest runs first, so a window ends on short fights.
+  done bosses that lack a pull on every pool, extra pulls; longest runs
+  first, so a window ends on short fights. The first window after an
+  upstream merge runs every done boss; a shared-code change alone never does.
 - **Lanes** run through the Workflow tool with
   `build-toc-wt/raid-polish-lane.js` (outside the repo; kinds `polish`, `dc`,
   `strategy`, `research`, `runner`; `agentType: "raid-lane"`, defined in
