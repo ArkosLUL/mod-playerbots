@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCDEATHWHISPERSTUNS_H
 
 class Creature;
+class Player;
 class PlayerbotAI;
 
 namespace IccDeathwhisper
@@ -18,6 +19,7 @@ constexpr char const* LDW_INTIMIDATION = "intimidation";
 
 void LdwUpdateStuns(PlayerbotAI* botAI, LdwState& state);
 Creature* LdwStunDuty(PlayerbotAI* botAI, char const*& spell);
+bool LdwPetIntimidating(Player* bot);
 }
 
 #endif

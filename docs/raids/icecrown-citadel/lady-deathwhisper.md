@@ -317,11 +317,13 @@ Every difficulty, both phases, from the tick every 200 ms:
   with no duty, goes to the nearest free melee or tank bot with Hammer of Justice, Concussion Blow, Kidney
   Shot, Bash or Maim payable, usable in its form, in range and sight, and the fanatic short of stun immunity
   by diminishing returns; Kidney Shot and Maim only with combo points on that fanatic. A Deformed Fanatic
-  also goes to a ranged non-healer bot: a warlock's Shadowfury, or a hunter's Intimidation once its pet
-  stands in melee reach of the add, the pet sent onto it. Free: undominated, no shade, kiting no other
-  Deformed, holding no stun, kick, CC, purge, Misdirection, Salvation, freedom or snare duty. The duty
-  ends once the stun lands, its holder or the add is lost, or after 2 s uncast (another bot takes it).
-  The cast is `ACTION_RAID + 3.9`.
+  also goes to a ranged non-healer bot: a warlock's Shadowfury, unless her Dominate Mind is due or a
+  victim with at most 0.5 s of Cyclone left stands within 15 yd of the add, or a hunter's Intimidation
+  once its pet stands in melee reach of the add, the pet sent onto it. Intimidation stuns whatever the pet
+  hits next, so the target node leaves a pet carrying it on a Deformed there. Free: undominated, no shade,
+  kiting no other Deformed, holding no stun, kick, CC, purge, Misdirection, Salvation, freedom or snare
+  duty. The duty ends once the stun lands, its holder or the add is lost, or after 2 s uncast (another bot
+  takes it). The cast is `ACTION_RAID + 3.9`.
 - **Hand of Salvation** (`ldw.salv`, paladin → dealer): each damage dealer, a player's too, without it whose
   threat on a held Cult or Deformed Fanatic reached the 90% [fanatic cap](#dominate-mind), highest ratio
   first, goes to a bot paladin, non-tanks before tanks, then the nearest, with it ready in range and sight

@@ -420,6 +420,15 @@ bool IccLadyDeathwhisperShadeEscapeAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccLadyDeathwhisperTargetAction::Execute(Event event)
+{
+    if (!LdwPetIntimidating(bot))
+        return IccDirectAttackAction::Execute(event);
+
+    Unit* target = LdwTarget(botAI);
+    return target && AI_VALUE(Unit*, "current target") != target && Attack(target);
+}
+
 bool IccLadyDeathwhisperPushStopAction::Execute(Event /*event*/) { return LdwStopPush(botAI); }
 
 bool IccLadyDeathwhisperSplashStopAction::Execute(Event /*event*/) { return LdwStopSplash(botAI); }

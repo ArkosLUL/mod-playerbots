@@ -10,7 +10,9 @@
 #include <string_view>
 #include <vector>
 
+#include "DeathwhisperBrake.h"
 #include "DeathwhisperCommon.h"
+#include "DeathwhisperDominateMind.h"
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperKite.h"
 #include "DeathwhisperState.h"
@@ -25,7 +27,10 @@ namespace
 {
 constexpr uint32 LDW_STUN_UPDATE_MS = 200;
 constexpr uint32 LDW_STUN_TIMEOUT_MS = 2000;
+constexpr uint32 SPELL_LDW_INTIMIDATION = 19577;
 constexpr uint32 SPELL_LDW_INTIMIDATION_STUN = 24394;
+constexpr float LDW_AREA_STUN_HOLD = 15.0f;
+constexpr uint32 LDW_AREA_STUN_CYCLONE_MS = 500;
 
 using IcecrownHelpers::PlayerOf;
 
@@ -65,6 +70,20 @@ bool IntimidationReady(PlayerbotAI* memberAI, Player* member, Creature* add, uin
            memberAI->CanCastSpell(spellId, member);
 }
 
+bool SplashesVictim(PlayerbotAI* memberAI, Creature* add)
+{
+    if (LdwDominateDue(memberAI))
+        return true;
+
+    std::vector<LdwSplashVictim> const victims = LdwSplashVictims(memberAI);
+    return std::any_of(victims.begin(), victims.end(),
+                       [add](LdwSplashVictim const& victim)
+                       {
+                           return victim.cycloneMs <= LDW_AREA_STUN_CYCLONE_MS &&
+                                  add->GetExactDist2d(victim.pos) <= LDW_AREA_STUN_HOLD;
+                       });
+}
+
 char const* ReadyStun(Player* member, Creature* add)
 {
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
@@ -88,6 +107,9 @@ char const* ReadyStun(Player* member, Creature* add)
                 return spell.name;
             continue;
         }
+
+        if (info->IsAffectingArea() && SplashesVictim(memberAI, add))
+            continue;
 
         float const range = member->GetSpellMaxRangeForTarget(add, info);
         if (StunLands(add, info) && member->IsWithinCombatRange(add, range) && member->IsWithinLOSInMap(add) &&
@@ -194,5 +216,12 @@ Creature* LdwStunDuty(PlayerbotAI* botAI, char const*& spell)
 
     spell = ReadyStun(bot, add);
     return spell ? add : nullptr;
+}
+
+bool LdwPetIntimidating(Player* bot)
+{
+    Pet* pet = bot->GetPet();
+    Unit* victim = pet && pet->IsAlive() ? pet->GetVictim() : nullptr;
+    return victim && victim->GetEntry() == NPC_LDW_DEFORMED_FANATIC && pet->HasAura(SPELL_LDW_INTIMIDATION);
 }
 }

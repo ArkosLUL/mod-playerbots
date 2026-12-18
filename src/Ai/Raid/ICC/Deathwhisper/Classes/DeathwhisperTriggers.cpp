@@ -21,6 +21,7 @@
 #include "DeathwhisperStuns.h"
 #include "DeathwhisperTanks.h"
 #include "Playerbots.h"
+#include "RaidDirectTargeting.h"
 
 using namespace IccDeathwhisper;
 
@@ -119,6 +120,13 @@ bool IccLadyDeathwhisperShadeFreeTrigger::IsActive()
 }
 
 bool IccLadyDeathwhisperShadeEscapeTrigger::IsActive() { return LdwShadeEscapeSpell(botAI) != nullptr; }
+
+bool IccLadyDeathwhisperTargetTrigger::IsActive()
+{
+    Unit* pick = LdwTarget(botAI);
+    return pick && (AI_VALUE(Unit*, "current target") != pick ||
+                    (RaidPetOffPick(botAI, pick) && !LdwPetIntimidating(bot)));
+}
 
 bool IccLadyDeathwhisperPushStopTrigger::IsActive() { return LdwPushStopDue(botAI); }
 

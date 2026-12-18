@@ -261,20 +261,21 @@ Bash) in 25N.
    `LdwStopSplash`; trigger and action in `Classes/`, `ACTION_RAID + 7.15`):
    an undominated bot within 8 yd of a dominated player with at most 1 s of
    Cyclone left cancels Blade Flurry; a shaman whose own Magma Totem stands
-   within 10.5 yd of one despawns it; each writes `ldw.splashstop`. Blade
-   Flurry and Magma Totem join the splash hold's named spells
-   (`DeathwhisperMultipliers.cpp`), so neither is recast near a victim or in
-   the due window.
+   within 10.5 yd of one despawns it; each writes `ldw.splashstop`. The splash
+   hold already keeps either from being recast near a victim or in the due
+   window: the shared area list (`RaidSplash.cpp`) names both.
 3. Swap taunt (`Jobs/DeathwhisperTanks.cpp` `LdwSwapTaunt`): off the add tank
    at any stack count, by a tank under 3 stacks; off a tank at 3 stacks by one
    free of stacks; off a non-tank by any; fewest stacks first, then lowest
    guid; the add tank never takes.
-4. Decision 273 (`Jobs/DeathwhisperStuns.cpp`,
-   `Classes/DeathwhisperActions.cpp`): Shadowfury and Intimidation join the
-   rotation for a Deformed Fanatic only; a ranged non-healer may take that
-   duty. Intimidation needs the hunter's pet in melee reach of the add, its
-   24394 stun landing, and sends the pet onto it before the cast. A bot on a
-   snare duty takes no stun duty.
+4. Decision 273 (`Jobs/DeathwhisperStuns.cpp`, the stun and target nodes in
+   `Classes/`): Shadowfury and Intimidation join the rotation for a Deformed
+   Fanatic only; a ranged non-healer may take that duty. Intimidation needs the hunter's pet in melee reach of the add, its
+   24394 stun landing, and sends the pet onto it before the cast; the target
+   node leaves a pet carrying Intimidation on a Deformed there, since the stun
+   procs on the pet's next hit, whatever its victim. Shadowfury waits while her
+   Dominate Mind is due or a victim with at most 0.5 s of Cyclone stands within
+   15 yd of the add. A bot on a snare duty takes no stun duty.
 5. Reader: `--barrier` prints the `ldw.pushwave` share only where written;
    `--cc` counts `ldw.splashstop`; `--control` and `--kite` credit a
    Shadowfury or Intimidation (logged without the add) to its caster's

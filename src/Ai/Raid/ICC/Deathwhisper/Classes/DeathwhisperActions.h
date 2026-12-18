@@ -218,6 +218,7 @@ public:
 
     IccLadyDeathwhisperTargetAction(PlayerbotAI* botAI)
         : IccDirectAttackAction(botAI, Name, &IccDeathwhisper::LdwTarget) {}
+    bool Execute(Event event) override;
 };
 
 class IccLadyDeathwhisperCapSwapAction : public RaidDirectAttackAction
