@@ -37,7 +37,8 @@ constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr float FOCUS_FROM_PCT = 75.0f;
-constexpr float FOCUS_HOLD_PCT = 71.0f;
+constexpr float FOCUS_HOLD_PCT = 72.0f;
+constexpr uint32 FOCUS_LEAD_MS = 15000;
 constexpr float HOLDER_SPLASH_LEAD = 40000.0f;
 constexpr float AOE_TAUNT_RADIUS = 10.0f;
 constexpr float AOE_TAUNT_SLACK = 2.0f;
@@ -76,6 +77,15 @@ bool ShamblingDue(LkState const& st, uint32 now)
     uint32 const since = getMSTimeDiff(st.shamblingMs, now);
     return since + TAUNT_COOLDOWN_MS >= SHAMBLING_PERIOD_MS + SHAMBLING_EMERGE_MS - EMERGE_TAUNT_LEAD_MS &&
            since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
+}
+
+bool ShamblingSoon(LkState const& st, uint32 now)
+{
+    if (!st.shamblingMs)
+        return false;
+
+    uint32 const since = getMSTimeDiff(st.shamblingMs, now);
+    return since + FOCUS_LEAD_MS >= SHAMBLING_PERIOD_MS && since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
 }
 
 uint32 AoeTauntSpell(Player* tank, Creature* boss)
@@ -449,13 +459,19 @@ bool KillableShambling(AddInfo const& add)
     return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held;
 }
 
-void UpdateFocus(LkState& st, Creature* boss)
+void UpdateFocus(LkState& st, Creature* boss, uint32 now)
 {
     uint8 focus = 0;
     bool const shambling = std::any_of(st.adds.begin(), st.adds.end(), [](AddInfo const& add)
                                        { return add.entry == NPC_LK_SHAMBLING_HORROR; });
-    if (st.phase == IccLichKingPhaseId::One && boss->IsInCombat() && shambling && !boss->HealthAbovePct(FOCUS_FROM_PCT))
-        focus = boss->HealthAbovePct(FOCUS_HOLD_PCT) ? FOCUS_SWITCH : FOCUS_HOLD;
+    if (st.phase == IccLichKingPhaseId::One && boss->IsInCombat() && !boss->HealthAbovePct(FOCUS_FROM_PCT))
+    {
+        bool const held = !boss->HealthAbovePct(FOCUS_HOLD_PCT);
+        if (shambling)
+            focus = held ? FOCUS_HOLD : FOCUS_SWITCH;
+        else if (held && ShamblingSoon(st, now))
+            focus = FOCUS_HOLD;
+    }
 
     st.focus = focus;
 }
@@ -491,7 +507,7 @@ bool HolderMayFlip(Player* holder, AddInfo const& add)
 
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
 {
-    bool hold = st.focus.Get() == FOCUS_HOLD;
+    bool hold = st.focus.Get() == FOCUS_HOLD && bot->GetGUID() != st.holder;
     Player* holder = PlayerOf(bot, st.holder);
     if (!hold && boss->IsInCombat() && IsFighting(st.phase) && !boss->HasReactState(REACT_PASSIVE) && holder &&
         holder != bot)

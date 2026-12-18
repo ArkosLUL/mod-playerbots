@@ -8,7 +8,8 @@
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
-    the_lich_king.py <file> --shockwave    Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn and far casts; boundary and cone steps; fetch walks
+    the_lich_king.py <file> --focus        lk.focus spans with his health at each end; Shamblings alive into the first winter
+    the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn and far casts; boundary and cone steps; fetch walks
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
@@ -35,8 +36,10 @@ What the generic views miss here:
   ghouls with no other tank player, `0` off. `--tanks` ends with each phase two holder change and the
   Raging Spirits whose first snapshot within 1 s has them on the new holder, with how long until each
   leaves it or dies. `lk.brake` is `1` while braked, past 90% of the holder's
-  threat until under 80%, or while `lk.focus` holds. `lk.focus` is raid-wide: `1` from 75% while a
-  Shambling lives (DPS on the lowest held one), `2` from 71% (the hold: nobody on him), else `0`.
+  threat until under 80%, or, the holder aside, while `lk.focus` holds. `lk.focus` is raid-wide:
+  `1` from 75% while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
+  holder on him) while one lives or
+  the next is due within 15 s, else `0`.
   `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
   role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
 - **The other per-bot keys note `none` when their duty ends**, and a value leads with its rule, which
@@ -338,6 +341,7 @@ FOCUS = "lk.focus"
 FOCUS_HOLD = "2"
 FOCUS_SHARE = 0.5
 FOCUS_GRACE_MS = 1000
+FOCUS_SAMPLE_MS = 1000
 FOCUS_STAND = "focus"
 SQUARES = ((213.0, 18.5), (230.4, 28.3), (213.0, 35.5), (195.6, 28.3))
 SQUARE_NEAR_YD = 6.0
@@ -1067,6 +1071,55 @@ def shockwave_rows(trace: Trace) -> list[dict]:
             row["died"] += any(0 <= died - hit["t"] <= DEATH_AFTER_HIT_MS for died in deaths.get(hit["d"], []))
         rows.append(row)
     return rows
+
+
+def his_health(trace: Trace) -> tuple[list[int], list[float]]:
+    rows = [(when, row[SNAP_HEALTH]) for when, row in samples_of(trace, THE_LICH_KING) if len(row) > SNAP_HEALTH]
+    return [when for when, _ in rows], [pct for _, pct in rows]
+
+
+def health_at(health: tuple[list[int], list[float]], when: int) -> str:
+    stamps, pcts = health
+    if not stamps:
+        return "?"
+    return f"{pcts[max(bisect.bisect_right(stamps, when) - 1, 0)]:.1f}%"
+
+
+def winter_shamblings(trace: Trace, first: int) -> set[int]:
+    rows = samples_of(trace, SHAMBLING_HORROR)
+    before = {row[0] for when, row in rows if when < first}
+    after = {row[0] for when, row in rows
+             if when >= first + SHAMBLING_GONE_MS and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
+    return before & after
+
+
+def show_focus(trace: Trace) -> None:
+    if refuse(trace, "FOCUS"):
+        return
+    health = his_health(trace)
+    shamblings = samples_of(trace, SHAMBLING_HORROR)
+    spans = focus_spans(trace)
+    if spans:
+        print("  each lk.focus span: switch or hold, his health at its start and end, Shamblings alive at its start")
+    else:
+        print("  lk.focus never on")
+    for value, start, stop in spans:
+        alive = {row[0] for when, row in shamblings
+                 if abs(when - start) <= FOCUS_SAMPLE_MS and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
+        kind = "hold" if value == FOCUS_HOLD else "switch"
+        print(f"    {clock(start)}-{clock(stop)}  {kind}  {health_at(health, start)} -> {health_at(health, stop)}"
+              f"  {len(alive)} Shambling(s)")
+    first = next((start for value, start, _ in icc.phase_steps(trace) if value == "winter1"), None)
+    if first is None:
+        return
+    seen: dict[int, int] = {}
+    for when, row in shamblings:
+        seen.setdefault(row[0], when)
+    late = sorted(winter_shamblings(trace, first), key=seen.get)
+    print(f"  first winter at {clock(first)}: {len(late)} Shambling(s) alive into it")
+    for unit in late:
+        print(f"    {trace.name(unit)} {unit & COUNTER_MASK} first seen {clock(seen[unit])}, him at"
+              f" {health_at(health, seen[unit])}")
 
 
 def show_shockwave(trace: Trace) -> None:
@@ -2252,11 +2305,7 @@ def guide_winter_adds(trace: Trace) -> tuple[str, bool | None]:
     first = next((start for value, start, _ in icc.phase_steps(trace) if value == "winter1"), None)
     if first is None:
         return "first winter not reached", None
-    rows = samples_of(trace, SHAMBLING_HORROR)
-    before = {row[0] for when, row in rows if when < first}
-    after = {row[0] for when, row in rows
-             if when >= first + SHAMBLING_GONE_MS and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
-    alive = before & after
+    alive = winter_shamblings(trace, first)
     return f"{len(alive)} Shambling(s) alive into the first winter", not alive
 
 
@@ -2418,18 +2467,19 @@ def guide_plague(trace: Trace) -> tuple[str, bool | None]:
     adds = {guid for guid, entry in trace.entries.items() if entry in (SHAMBLING_HORROR, DRUDGE_GHOUL)}
     units = roster | adds
     alive = alive_check(trace, units)
-    piled = clear = 0
+    piled = spread = clear = 0
     for index, (when, carrier) in enumerate(fresh):
         end = next((stamp for stamp in removed.get(carrier, []) if stamp >= when), None)
         sampled, landing = plague_landing(trace, carrier, end, units, alive) if end is not None else (False, None)
         if index < PILE_PLAGUES:
             piled += landing in adds
+            spread += landing in roster
         else:
             clear += sampled and landing is None
     first = min(len(fresh), PILE_PLAGUES)
     later = len(fresh) - first
-    return (f"first {first}: {piled} jumped onto an add; later {later}: {clear} ended with nobody within"
-            f" {PLAGUE_JUMP_YD:.0f} yd", piled == first and clear == later)
+    return (f"first {first}: {piled} jumped onto an add, {spread} onto a member; later {later}: {clear} ended with"
+            f" nobody within {PLAGUE_JUMP_YD:.0f} yd", piled == first and clear == later)
 
 
 def focus_spans(trace: Trace) -> list[tuple[str, int, int]]:
@@ -2701,6 +2751,7 @@ SECTIONS = (
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds",
      show_shamblings),
+    ("focus", "lk.focus spans with his health at each end; Shamblings alive into the first winter", show_focus),
     ("shockwave", "Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps",
      show_shockwave),
     ("redirects", "Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient",

@@ -183,6 +183,7 @@ struct LkBotState
     Position plagueBasis;
     Position plagueSpot;
     bool plagueValid = false;
+    bool plagueNoPile = false;
     uint32 plagueBlockedMs = 0;
 
     bool quake = false;

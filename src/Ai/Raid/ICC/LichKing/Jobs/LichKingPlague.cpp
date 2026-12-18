@@ -112,6 +112,10 @@ bool PileBound(LkState const& st, Player* carrier, JumpPick const& jump)
     if (guid == st.freeTank || guid == st.standIn)
         return true;
 
+    LkBotState const* bs = BotOf(st, carrier);
+    if (bs && bs->plagueNoPile)
+        return false;
+
     auto const cast = st.plagueCast.find(guid);
     if (cast != st.plagueCast.end())
         return cast->second <= PILE_PLAGUES;
@@ -143,6 +147,7 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
     {
         bs.plague = PlagueMode::None;
         bs.plagueValid = false;
+        bs.plagueNoPile = false;
         bs.plagueAdd.Clear();
         bs.plagueJump.Clear();
         return;
@@ -174,7 +179,10 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
 
         bs.plagueValid = PlagueWalkSpot(st, bot, bs.plagueAdd, bs.plagueBasis, bs.plagueSpot);
         bs.plagueBlockedMs = bs.plagueValid ? 0 : now;
-        return;
+        if (bs.plagueValid || bs.plague == PlagueMode::Delivered)
+            return;
+
+        bs.plagueNoPile = true;
     }
 
     std::vector<HazardCircle> circles;
@@ -235,7 +243,7 @@ std::string PlagueNote(LkBotState const& bs)
         case PlagueMode::Delivered:
             return Tag("delivered", bs.plagueJump);
         case PlagueMode::Isolate:
-            return "isolate";
+            return bs.plagueNoPile ? "stranded" : "isolate";
         default:
             return "none";
     }
