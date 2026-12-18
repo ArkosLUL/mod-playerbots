@@ -26,10 +26,47 @@ for one window** (the user, 2026-12-18): window 158's three questions are
 decisions 252-254, the restart interview for the other bosses 255-268. One
 round of lanes for the seven bosses still polished (the Blood-Queen's dais
 probe, decision 259, before her lane), window 159 on all eleven bosses, then
-the loop stops again.
+the loop stops again. Lanes merged: Putricide r21 `c8a8c7f80`, Valithria r20
+`0018e94ca`, Blood-Queen r21 `7f22c1a49`, Sindragosa r12 `6fa75de6c`, Lich
+King r21 `2fb497539` (its two ranged focus seats probed: floor and sight
+clear), Council r21 `176cebe3a`, Deathwhisper r20 `7f46b4b07`.
 
-The Lich King Inferno backup never fired in window 158's 60 pulls although
-every warlock carried the stones; the next Lich King lane finds out why.
+**Loop stopped after window 159** (2026-12-18, as the user set it). Put to
+the user with the window 159 report, unanswered so far; a restart builds the
+answers first:
+
+- Done calls: the Blood-Queen, Council and Valithria met the done rule on
+  `7f46b4b07` at both difficulties. Recommended: done.
+- Putricide: retire decision 109 (first puddles at a wall)? Under decision
+  236 they land 19-28 yd off the middle. Recommended: retire.
+- Lich King: keep the focus walk, S2/S3 ranged moving 12-17 yd to stay in
+  reach of the focus Shambling (decision 253)? Recommended: keep.
+- Deathwhisper: Shadowfury and Intimidation also stun the Deformed Fanatic?
+  Recommended: yes.
+- Test runs: clear cooldowns and Sated at the start of each DC run, not only
+  after a wipe? The Council lane found Divine Hymn still cooling down from
+  the window's previous boss at 20 and 16 bomb landings (25N, 25H) and
+  Heroism unusable in 32 of 60 pulls. Recommended: yes, in DC.
+
+Deathwhisper r20's push hold (wave lead and cap) hit its back-out: 4 25H
+wipes at the 10 min Berserk, over its 2; the next Deathwhisper lane backs it
+out.
+
+**Window 159, build `7f46b4b07`** (2026-12-18): the round above, all eleven
+bosses. Reports in the session scratchpad `window159/`, no crash, 660 of 660
+pulls valid. Kills (clean per design A, B, C; the boss's previous window in
+brackets, 158 for Putricide, the Lich King and Sindragosa, else 156):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Putricide | 2 (0, 2, 0), closest 0.2%, medians 11-17% (0, closest 65%) | 0, closest 30% (78%), medians 71-75%, Expunged Gas 14.5 a pull |
+| Council | 30 (9, 10, 10) | 29 (8, 10, 8) (30 (5, 10, 10)) |
+| Lich King | 0, closest 39% (39%), medians 68-69%; Inferno cast in 22 of 60 pulls (0) | 0, closest 69% (69%), medians 70-74% |
+| Sindragosa | 0, closest 16% (13%), medians 23% | 0, closest 21% (25%), medians 31-44% |
+| Valithria | 28 (10, 8, 10) (30 (10, 10, 10)) | 30 (9, 8, 9) (30 (9, 7, 8)) |
+| Deathwhisper | 30 (10, 10, 10) | 26 (5, 6, 7) (28 (8, 7, 7)) |
+| Blood-Queen | 30 (10, 10, 10) (29 (9, 10, 10)) | 30 (10, 10, 10) |
+| Saurfang, Rotface, Festergut, Marrowgar | 30 (10, 10, 10) | 30 (10, 10, 10) |
 
 **Window 158, build `fffd5c2d1`** (2026-12-15): polish rounds above. Reports
 in the session scratchpad `window158/`, no crash, 180 of 180 pulls valid, no
