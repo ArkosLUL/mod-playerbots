@@ -24,7 +24,7 @@ the base id through `GetSpellIdForDifficulty`. `GetEntry` reports the 10N entry 
 | Adds | Phase 1 waves from 5 s, then 60 s (normal) or 45 s (heroic): 10-man 3 from one door, alternating; 25-man both doors, always fanatic-adherent-fanatic at the low and adherent-fanatic-adherent at the high, plus one at the entrance. Heroic phase 2 every 45 s: 25H 3 from one door, 10H 1 at the entrance. Each goes for a random player | A tank per side, a third takes her in phase 2; kill by immunity, melee on adherents, casters on fanatics | Phase 1: each bot tank owns one side by her y, the main tank the lower (east) one, the spare a share of the fanatics; all hold their adds at the front stand in front of her and taunt their own adds a non-tank holds; hunters Misdirect the entrance add and the side tanks' fanatics ([Add pickup](#add-pickup)). Phase 2: the [add tank](#add-pickup) (else the tanks she isn't on, the pickup tank aside) takes any loose add. DPS kill order below |
 | Dark Empowerment 70901, Dark Transformation 70900 | Phase 1 only (the event is phase-bound): a random cultist every 18-25 s from 20-30 s, or Dark Martyrdom instead. Empowered Adherent: Deathchill Blast 70906 10 yd, a kickable 2 s cast (Dark Empowerment's mask 1794 grants no immunity). Dark Transformation: a 2.5 s cast, not interruptible, the fanatic turning Deformed at its end. Deformed Fanatic: damage x3 (entry 38135 modifier 76.2 against 25.4) plus a +99% aura, 4 yd/s against 8; its immunities (-204) add fear and polymorph to the Cult ones, not stun or snare | Bounce the Deformed one between tanks and hunters; no face-tank without a major defensive. Kick the Blast | Kill order below; heroic phase 1 casters take a Deformed Fanatic off her. The Blast on the [kick duty](#bolt-kicks). Deformed, or transforming, on a bot tank: [kited](#deformed-kite), the Deformed snared and [stunned](#fanatic-control); in its melee, a [defensive window](#tank-defensives) |
 | Dark Martyrdom 70903 (adherent), 71236 (fanatic) | 4 s cast, then 15 yd, 12k (25k heroic); back 6 s later as Reanimated: adherent takes no magic damage (71234; a spell kick still lands), fanatic no physical (71235). Reanimated and Empowered adds have damage modifier 7.5, so they swing for about a tenth of a Cult add; Shadow Cleave stays full | Move away; right school on each | Hazard of 15 yd (17.5 clear) while it casts; the kill order skips what the bot's school can't hurt |
-| Shroud of the Occult 70768 | Adherent: 50k absorb, reflects spells, so a spell kick bounces; a physical kick still interrupts (47 of 48 bolts on `b377e9b0b`) | Break it with physical damage | Casters skip a shrouded adherent; only a physical kick is tried on it |
+| Shroud of the Occult 70768 | Adherent: 50k absorb, reflects spells, so a spell kick bounces; a physical kick still interrupts (47 of 48 bolts on `b377e9b0b`) | Break it with physical damage | Casters skip a shrouded adherent; only a physical kick is tried on it; a shrouded Empowered one draws a [shroud kicker](#bolt-kicks) |
 | Necrotic Strike 70659 (72490-72492) | Fanatic on its victim, every 11-13 s from 10-12 s: 70% of a swing and a heal absorb of 9k/14k/14k/20k | | Generic |
 | Shadow Cleave 70670 (72006, 72493, 72494) | Fanatic, first 14-16 s then every 9.5-11 s: frontal cone, 8 yd, 14-21k; 60 degrees on 10N (`spell_cone`), 104 on the rest | Tanks face fanatics away; melee behind | Generic tank facing. A non-tank bot within 1 yd of a fanatic's cone (aimed at the fanatic's victim: 8 yd plus the bot's combat reach, 104 degrees, all round within 2.5 yd) walks to the nearest spot 2 yd clear of every cone and of her hazards, melee in reach of their target, the rest within 10 yd and no farther from theirs. There only attacks, reach and the dodges move it, until its target changes, a melee target moves 2 yd, a cone comes within 1 yd of the spot, a ranged bot has no fanatic within 6 yd of its cone, or, once there, it is moved 2.5 yd off onto ground clear of every cone. A bot on a Dominate Mind duty takes no stand (`ldw.cleave`) |
 | Vampiric Might 70674 | Fanatic every 20-27 s on a timer (the Tavern guide says at 25% health): +25% damage, heals 300% of what it deals; a stealable Magic buff | Purge or Spellsteal at once | [Purge duty](#vampiric-might) |
@@ -33,7 +33,7 @@ the base id through `GetSpellIdForDifficulty`. `GetEntry` reports the 10N entry 
 | Deathchill Bolt 70594 (72005, 72488, 72489) | Adherent, 2 s cast on its victim, then every 9-13 s | Interrupt | Kick duty (`ldw.kick`), see [Bolt kicks](#bolt-kicks) |
 | Frostbolt 71420/72007/72501/72502 | Phase 2, on her victim from 10-12 s, every 12 s; 2 s cast, 41-62k | Interrupt every one | The [Frostbolt rotation](#bolt-kicks)'s bot with a kick in reach and castable in its form (`ldw.interrupter`); she is immune to silence. Unkicked, a [defensive window](#tank-defensives) |
 | Frostbolt Volley 72905 (72906-72908) | Phase 2, raid-wide every 13-15 s from 19-21 s, instant, frost, 30% slow for 4 s | Aura Mastery on Frost Resistance Aura, in turn | From the break a paladin holds Frost Resistance Aura, the Aura Mastery one when it can (`icc.aura`). Each volley is due 20 s after the break, then 14 s after the last one seen (the slow on a member), and gets the [Aura Mastery turn](#raid-covers), else the raid cover planner (`icc.cover`, offered from 3 s before to 1 s after) minus Divine Sacrifice; its class cooldown nodes are held from the lead-in |
-| Touch of Insignificance 71204 | Phase 2, on her victim every 6-9 s from 6-9 s: -20% threat a stack, 5 stacks, 30 s. Heroic: no taunt or attack-me all fight (`creature_immunities` -287) | Normal: the second tank taunts. Heroic, no taunt: two tanks keep level on threat, Misdirection and Tricks on the tank, Divine Shield drops the stacks | Normal: when she holds a non-tank, the add tank, or another tank at 3 stacks, a tank with its taunt ready within 30 yd taunts, the add tank excluded, fewest stacks first, then lowest guid: off a tank at 3 stacks only one free of stacks, off the add tank one under 3. Stacks last 30 s, so each later swap waits for the taunter's stacks to fade and lands at 4-5. Heroic: every tank she isn't on, the add tank excluded, keeps hitting her; hunters and rogues redirect onto her tank, or the [pickup tank](#add-pickup) while she is on none. Every difficulty: a damage dealer holds fire on her, area damage within 12 yd of her included, from 90% of the top tank's threat until it falls under 80% (`ldw.brake`) |
+| Touch of Insignificance 71204 | Phase 2, on her victim every 6-9 s from 6-9 s: -20% threat a stack, 5 stacks, 30 s. Heroic: no taunt or attack-me all fight (`creature_immunities` -287) | Normal: the second tank taunts. Heroic, no taunt: two tanks keep level on threat, Misdirection and Tricks on the tank, Divine Shield drops the stacks | Normal: when she holds a non-tank, the add tank, or another tank at 3 stacks, a tank with its taunt ready within 30 yd taunts, the add tank excluded, fewest stacks first, then lowest guid: off a tank at 3 stacks only one free of stacks, off the add tank one under 3. Stacks last 30 s, so each later swap waits for the taunter's stacks to fade and lands at 4-5. Heroic: every tank she isn't on, the add tank excluded, keeps hitting her; hunters and rogues redirect onto her tank, or the [pickup tank](#add-pickup) while she is on none. Every difficulty: a damage dealer holds fire on her, area damage within 12 yd of her included, from 90% of the top tank's threat until it falls under 80%, and under the [open hold](#add-pickup) (`ldw.brake`) |
 | Vengeful Shade 38222 | Phase 2 every 12 s from 12-15 s, near 1/2/1/3 non-tanks (10N/25N/10H/25H). Summoned for 7 s (spell 71426), rooted 2 s, then chases the player nearest its spawn at 5.25 yd/s for 5 s (26 yd); not attackable or selectable, so no player spell reaches it. It despawns without a blast once its victim is not its target after the root: death, Dominate Mind, Feign Death, Vanish, or immunity to its melee (Divine Shield, Ice Block, Hand of Protection). Its first swing casts Vengeful Blast: 71544/72010 on that player, 72011 15 yd, 72012 20 yd round it. It blasts only on reaching that player: 71494 procs on the shade's own melee auto attack (aura 42, `ProcTypeMask` 4), which hits only its victim | Run, Nitro Boosts; never let one touch | [Shade escape](#shade-escape). While chased the victim starts no cast-time spell outlasting the shade's walk to 15 yd at its live speed, and holds no Dominate Mind duty. Heroic: everyone else clears the victim by the blast plus 2.5 once the shade is within 10 yd of it, its cast broken too; a [Divine Sacrifice](#raid-covers) answers the blast |
 | Berserk | 10 min | | |
 | Dark Reckoning 69483 | Trash, the High Priest: from 5-10 s, every 10-15 s on a random player; 8 s later 15k to everyone within 15 yd of it | | Between pulls too, within 70 yd of her spawn, where both priests stand. A marked non-tank bot walks 17.5 yd clear of every member; the rest clear a marked tank, which keeps the priest where he is, or a player, who decides for himself |
@@ -110,6 +110,10 @@ drops it for its pick, else stops (`ldw.capswap` `swap`, `stop`).
   the nearer to her on a tie. Kept until she is on a tank or it dies or is dominated. Its adds walk with
   it; hunters and rogues redirect onto it. On normal the walk in brings it into the swap taunt's 30 yd.
   Over 20 yd from her it uses Nitro Boosts (`ldw.nitro` `pickup <yd>`).
+- **Open hold** (`ldw.open`), phase 2, every difficulty: while she is on no tank and a tank lives, for up
+  to 10 s from the break or from her leaving a tank, every bot damage dealer holds fire on her as under
+  the push hold (`ldw.brake` `1`; stops logged as `ldw.openstop`), one with no add to take reading
+  `open`.
 - **Center** (`ldw.center`), phase 2, every difficulty: the bot tank she is on walks her to the room's
   middle (-598.0, 2211.13, 50.01), halfway between the door stands, and holds there while she stays on
   it, moved only by the walk, the dodges and a battle res. It walks from over 5 yd off, on a straight path
@@ -261,10 +265,17 @@ castable one goes out (`ACTION_RAID + 3.5`), Dancing Rune Weapon on her.
   Blast, with no duty on it, lowest guid first, goes to its spot interrupter when that one is free with a
   kick ready in reach, else to the lowest-guid free bot with one: Kick, Pummel, Shield Bash, Mind Freeze,
   Counterspell or Wind Shear, castable in its form, and only the first three on a shrouded one.
-- Free: alive, undominated, mid-cast in nothing, holding no kick or CC duty. Once the barrier is down the
-  lowest-guid pick skips the Frostbolt rotation; a spot interrupter in it still takes its own spot's.
+- Free: alive, undominated, mid-cast in nothing, holding no kick, CC or shroud duty. Once the barrier is
+  down the lowest-guid pick skips the Frostbolt rotation; a spot interrupter in it still takes its own
+  spot's. A shrouded Empowered Adherent's shroud kicker in reach takes its Blast first.
 - The duty ends with the cast, or once its holder dies, is dominated or loses the kick. The kick
   (`ACTION_RAID + 7.5`) outranks the cleave stand.
+- **Shroud kicker** (`ldw.shroudkick`, decision 284): each live Empowered Adherent carrying Shroud of the
+  Occult goes to the nearest free bot rogue or warrior, no tank, with Kick, Pummel or Shield Bash castable
+  in its form and gear, no other duty or shade near. It targets the adherent (`ldw.target` `shroud`,
+  ahead of its spot and fanatic picks), which walks it into reach, and takes no other kick, Frostbolt
+  or stun. Kept while the adherent stays shrouded or casts the Blast and its holder lives undominated,
+  no shade near.
 
 Both lists are re-dealt every second from the bot damage dealers knowing a kick, slots kept while their
 holders stay eligible:
@@ -273,9 +284,9 @@ holders stay eligible:
   middle (-598.9, 2155.0), high outer (-619.4, 2268.5) and (-578.7, 2269.9), entrance (-524.2, 2211.9),
   which hold every adherent of every wave and difficulty (an add's spot is its summon home within 3 yd).
   Physical kickers first, then ranged spell kickers, then melee ones, by guid. A melee holder targets its
-  spot's live adherent (`ldw.target` `spot`); the only walk to an adherent. On heroic, while that
-  adherent casts nothing kickable and isn't Reanimated itself, it takes a Reanimated Adherent instead
-  (`risen`), its current one first, else the lowest health, then guid.
+  spot's live adherent (`ldw.target` `spot`), the only walk to an adherent but the shroud kicker's. On
+  heroic, while that adherent casts nothing kickable and isn't Reanimated itself, it takes a Reanimated
+  Adherent instead (`risen`), its current one first, else the lowest health, then guid.
 - **Frostbolt rotation** (`ldw.rota`): slots 1-3 and their backups 4-6 from the kickers left in the same
   order, then from the spot interrupters, physical ones last. Her nth Frostbolt is slot
   ((n-1) mod 3)+1's, else its backup's, else the lowest-guid bot with a kick in reach.
@@ -366,7 +377,7 @@ the healer comes first (`yield`). The walk (`ACTION_MOVE + 7`) outranks most hea
 | No opening positions | The guides put the raid behind her, inside her 23 yd aggro radius (detection 20, three levels up) | a stand that pulls her |
 | Phase 2: her tank walks her to the room's middle and holds her there | The video guide (melee behind her, ranged and healers round the room) | tanked where she stands; Wowhead's drag to each heroic wave's side |
 | Kill order by school, melee on adherents and casters on fanatics, each school's only kill (a Reanimated add) first | instant-carry; the immunities 71234, 71235 and Shroud; the video guide: a reanimated add is called on the school that can hurt it | one kill order |
-| The push waits for the wave and the pickup tank: from 5% of her mana, with an add up or the pickup tank over 13 yd from her, nobody hits her and bots' swings and pets on her stop, once per pull, for at most one wave interval | The video guide: never enter phase 2 with a fresh wave up. 13 yd takes in every front stand: up to 10.2 yd from her, a tank resting up to 2 yd off it; with two bot tanks a side tank is the pickup tank. On `72e8bfe59` 25H the 25 s cap ran out with 4-10 adds still up in most pulls, the adds dying a median 48 s after the hold began (5-113 s), and her melee killed 34 within 30 s of the break, 31 of them ranged. The wave interval cap keeps a stray add from stalling phase 1 past the next wave. On `50b75b0cb` 25H 13 pulls broke with adds up: 4 pushes began within about 5 s of the next wave, 3 holds ran out at 45 s with that wave alive, and in the rest the hold leaked, her mana draining 0.36-0.47% a second with melee swinging in reach (0.12 with none) and 0.23-0.39 with pets on her, while dps and tank assist picked her. On `7f46b4b07` holding for a wave due before the push could end (at 0.5% a second plus 2 s), up to two intervals from the latest wave's start, held 25H for up to 114 s: the median break moved from 3:08 to 3:46 and 4 of 30 pulls met her berserk. A hold restarting at each clear would meet each next wave spawning in the drain | push free; at most 25 s (until `72e8bfe59`); swings and pets left running (until `50b75b0cb`); a new hold after each clear, a wave lead, up to two intervals from the latest wave (until `7f46b4b07`) |
+| The push waits for the wave and the pickup tank: from 5% of her mana, with an add up or the pickup tank over 13 yd from her, nobody hits her and bots' swings and pets on her stop, once per pull, for at most one wave interval | The video guide: never enter phase 2 with a fresh wave up. 13 yd takes in every front stand: up to 10.2 yd from her, a tank resting up to 2 yd off it; with two bot tanks a side tank is the pickup tank. On `72e8bfe59` 25H the 25 s cap ran out with 4-10 adds still up in most pulls, the adds dying a median 48 s after the hold began (5-113 s), and her melee killed 34 within 30 s of the break, 31 of them ranged. The wave interval cap keeps a stray add from stalling phase 1 past the next wave. On `50b75b0cb` 25H 13 pulls broke with adds up: 4 pushes began within about 5 s of the next wave, 3 holds ran out at 45 s with that wave alive, and in the rest the hold leaked, her mana draining 0.36-0.47% a second with melee swinging in reach (0.12 with none) and 0.23-0.39 with pets on her, while dps and tank assist picked her. On `7f46b4b07` holding for a wave due before the push could end (at 0.5% a second plus 2 s), up to two intervals from the latest wave's start, held 25H for up to 114 s: the median break moved from 3:08 to 3:46 and 4 of 30 pulls met her berserk. A hold restarting at each clear would meet each next wave spawning in the drain. One hold per pull on `8a026e2a0`: a median break of 3:08 (2:47-4:31), 10 of 30 25H pulls breaking with adds up, mostly a wave spawning in the drain after the hold ended; 4 met her berserk at 7-43% left, two of them after holds of 5-13 s | push free; at most 25 s (until `72e8bfe59`); swings and pets left running (until `50b75b0cb`); a new hold after each clear, a wave lead, up to two intervals from the latest wave (until `7f46b4b07`) |
 | Area damage holds round each Dominate Mind due | The video guide: stop cleave and AoE when it is due, or the raid kills its own | the 15 yd victim hold only |
 | Vampiric Might goes to a purge duty | The video guide: dispel it at once. Generic purges took 4-6 of 19-21 25H casts within 3 s on the old build (`--guide`) | generic purges |
 | Frost Resistance Aura from the break, Aura Mastery through the cover planner | The video guide: Aura Masteries on Frost Resistance Aura for the volleys, in turn | heal through |
@@ -396,6 +407,8 @@ the healer comes first (`yield`). The walk (`ACTION_MOVE + 7`) outranks most hea
 | Nitro Boosts only where the run decides a death: heroic shade escapes, normal ones the blast would kill, the pickup walk past 20 yd | Decision 114. On `f1cd37a61` all went to shade escapes: 25H 266 (7 blasted anyway), 25N 214, where the blast hits only its victim, for 1 death in 15 blasts | every shade escape |
 | Tank damage cooldowns wait for her takeover | Decision 67: fired at the pull they buy no threat when damage dealers break on her | the class nodes |
 | Aura Mastery in turn on every volley, Divine Sacrifice saved for shade blasts | Decision 99, the video guide's sheet. On `f1cd37a61` 25H Volley killed 59 in 15 of 30 pulls and the blasts 38; 4 of 8 Aura Masteries in one pull missed a volley | the cover planner on volleys only |
+| A shrouded Empowered Adherent: the nearest free rogue or warrior walks to it and keeps its kick for the Blast | Decision 284. The shroud reflects spells, so only Kick, Pummel or Shield Bash land, and the kick duty goes only to a kicker already in reach: on `7f46b4b07` 4 25H pulls lost a Blast with every rogue and warrior 21-40 yd off (1 of 3 on `8a026e2a0`, the nearest 15 yd off) | a physical kick only from a kicker already in reach (until `8a026e2a0`) |
+| Bot damage dealers hold fire on her while she is on no tank, up to 10 s | The brake caps a dealer at 90% of the top tank's threat, and after the break's threat wipe no tank has any, so the ranged on her platform took her: on `8a026e2a0` her melee killed 28 within 15 s of the break in 17 of 30 25H pulls (2-4 in 7 of them). The cap keeps a far or slow pickup from stalling her | no hold while no tank has threat (until `8a026e2a0`) |
 | A fixed interrupter per adherent spawn spot, her Frostbolt on a three-bot rotation with backups | Decision 100. On `f1cd37a61` 25H Deathchill Blast was kicked 0 of 29 times, Deathchill Bolt and Blast killed 33, and 5 of 22 Frostbolts in one pull had nobody elected | the dynamic duty alone |
 | Class interrupts held but for her Frostbolt and the adherents' Deathchill Bolt and Blast | Her Shadow Bolt can't be kicked, and the generic nodes spent kicks on it: on `5d8570dba`, up to the first tank death, 615 on her at 25H (1930 at 25N) and 260 (221) on adds, 108 (56) of them on a Curse of Torpor, which decurse answers; of 144 unkicked 25H Deathchill Bolts, 85 had a kicker in reach whose kick was cooling down from her, as had 17 of 29 Blasts | generic interrupts free |
 | On heroic a melee spot interrupter takes a Reanimated Adherent while its spot's adherent casts nothing kickable | Decision 152. On `5d8570dba` 25H 0-4 of a pull's 2-9 reanimated adds died within 20 s, adherents living a median 15-53 s | its spot's adherent all along |
@@ -447,11 +460,12 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
 
 ## Known gaps
 
-- The brake holds spells and swings, not an auto attack already running, and waits for a tank to have
-  threat: at phase 2's open, before the tanks reach her, only the redirects and the buffs hold a ranged
-  bot back. The push hold misses area damage cast from over 12 yd that lands on her, and DoTs and spells
-  in flight land: on `50b75b0cb` 25H a hold drained her 0.31% mana a second in its first 5 s, 0.15 the
-  next 5, about 0.03-0.06 from 15 s. It holds once per pull, so a push that meets the next wave goes on.
+- The brake holds spells and swings, not an auto attack already running (the push and open holds stop
+  those). The breaking hit's maker keeps her threat, and DoTs, heal threat and spells in flight run on
+  past the open hold. The push hold misses area damage cast from over 12 yd that lands on her, and DoTs
+  and spells in flight land: on `50b75b0cb` 25H a hold drained her 0.31% mana a second in its first 5 s,
+  0.15 the next 5, about 0.03-0.06 from 15 s. It holds once per pull, so a push that meets the next wave
+  goes on.
 - The 25H phase 2 door stand trusts the tick's wave count: a wave it missed puts the add tank at the
   wrong door.
 - With no instant CC in the raid the follow-up is a Cyclone recast, leaving the victim free 1.5-2 s, and
@@ -482,13 +496,15 @@ raid-wide strip takes the 1% Threat off once her fight ends ([README.md](README.
   before the first tank death.
 - A heal target out of the healer stand's reach draws a healer away, and the stand walks it back once
   that target is healed or in range.
-- A bolt with no free kicker already in reach lands ([Bolt kicks](#bolt-kicks)). A shrouded Empowered
-  Adherent takes only a physical kick, and none walks to it: on `7f46b4b07` Deathchill Blasts went
-  unkicked in 4 25H pulls, the duty unassigned, every rogue and warrior 21-40 yd off.
+- A bolt with no free kicker already in reach lands ([Bolt kicks](#bolt-kicks)), and a duty drops once
+  its holder or the adherent walks out of reach: on `8a026e2a0` 2 unshrouded 25H Blasts landed so. A
+  shroud kicker needs time to close on a Blast cast seconds after the shroud, and a shrouded Cult
+  Adherent gets none.
 - The splash hold misses cleaves, Maul, Revenge, Wandering Plague, pets, ground effects laid before it
-  (Consecration, Death and Decay, traps, Blizzard, Flamestrike, the victim's own Magma Totem) and DoTs: on
+  (Consecration, Death and Decay, traps, Blizzard, Flamestrike, the victim's own Magma Totem), channels
+  begun before its window (Volley, Hurricane, Blizzard at 25N's first Mind at 0:30) and DoTs: on
   `490b0daf0` a dominated player died in 10 25N and 14 25H pulls (5 and 13 on `72e8bfe59`, 2 and 5 on
-  `7f46b4b07`), stunned victims too.
+  `7f46b4b07`, 7 and 7 on `8a026e2a0`), stunned victims too.
 
 ## Test runs
 
@@ -499,13 +515,14 @@ its 30% on every member and pet (plan decision 205), so earlier 25H figures are 
 tanks and five healers at 25, two and two at 10; 25N and 25H first, the 10-man checks after.
 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
-are clean: a kill with at most 5 deaths. 25N met it on every build from `e01f91cf8` to `7f46b4b07` (A 10,
+are clean: a kill with at most 5 deaths. 25N met it on every build from `e01f91cf8` to `8a026e2a0` (A 10,
 B 10, C 10 on the last), at worst A 8 of 9 (`f6aff54e5`), but `f12edcb70` (A 10, B 6, C 8), its normal hold
 fire meeting her berserk. A size is polished only once every `--guide` line also passes in every pull it
-applies to; 25N on `7f46b4b07` failed in 10 of 30 (16 on `50b75b0cb`): two tanks sharing her in 5 (4),
-Deathchill Bolt kicks in 3 (4), a dominated player's death in 2 (5), takeover cooldowns in 1. The Deformed
-kite met the polish loop's stuck rule on `852104884`, picked in three rounds and still failing; plan
-decision 179 waives it while each round's fix holds for its own cause.
+applies to; 25N on `8a026e2a0` failed in 12 of 30 (10 on `7f46b4b07`): a dominated player's death in 7
+(2), Deathchill Bolt kicks, reanimated adds and takeover cooldowns in 2 each, two tanks sharing her (5),
+shades, Vampiric Might and the push in 1 each. The Deformed kite met the polish loop's stuck rule on
+`852104884`, picked in three rounds and still failing; plan decision 179 waives it while each round's fix
+holds for its own cause. A dominated player's death met it on `8a026e2a0`, picked in three rounds.
 
 **Barrier.** Until mod-dungeon-scale's local commit `1092464`, its creature reset (`ResetCreatureIfNeeded`)
 kept mana as `GetPower / GetMaxPower`, an integer division that zeroed any mana not full, so her next hit
@@ -515,7 +532,7 @@ phase 1 drains to a break at a median 2:50-2:59 (3:53 on `f094c7a60`, 7:05 under
 on `7f46b4b07`), kills at 3:58-6:39. 25H without the zone buff needed about 5 min of phase 1 and broke in
 0-20 of 30 pulls a build; with it all 30 broke, at 3:02-4:24 (median 3:38) on `72e8bfe59`, 2:31-4:31
 (median 3:06) on `490b0daf0`, 2:31-3:51 (median 3:08) on `50b75b0cb`, 2:56-4:51 (median 3:46) on
-`7f46b4b07`.
+`7f46b4b07`, 2:47-4:31 (median 3:08) on `8a026e2a0`.
 
 **Baseline** `e01f91cf8`, 30 pulls each. 25N: 30 kills at 1:38-5:00, 0-5 deaths. 25H: 30 wipes at 2:29-8:56
 with 26-33 deaths, phase 2 reached in 3. 25H deaths by the blow: Cult Fanatic melee 476, Shadow Cleave 160,
@@ -526,17 +543,18 @@ was on another target in 364. On `eb505e4c1`, the last build without the zone bu
 
 **Open**, ranked:
 
-1. 25H on `7f46b4b07` (zone buff): 26 kills (A 5, B 6, C 7 clean; 28 and 8/7/7 on `50b75b0cb`) at
-   6:44-10:11; 4 wipes at her berserk (2-28% left), the push holding up to 114 s. Deaths: her melee 74 in
-   19 pulls (33 on `50b75b0cb`), Cult Fanatic melee 59 in 25 (57), Frostbolt Volley 53 in 5 (23), Holy
-   Shock 11, Death and Decay 9, Consecration 8.
-2. 25H push: `--guide` failed it in 8 of 30 (A 2, B 2, C 4; 13 on `50b75b0cb`, 26 on `72e8bfe59`); the
-   causes are in the push row of [Decisions](#decisions).
-3. 25H `--guide`, besides: a dominated player's death in 5 (7), Deathchill Blast kicks in 4 (shrouded
-   adherents, [Known gaps](#known-gaps)), the next door's add tank in 3 (4), takeover cooldowns, shades
-   and reanimated adds in 2 each, Vampiric Might and Divine Sacrifice in 1 each.
-4. Held Cult Fanatics spent a median 17-20% of their held time stunned at 25H, 23-32% at 25N, per design,
-   on `7f46b4b07` (15-22% and 27-29% on `50b75b0cb`).
+1. 25H on `8a026e2a0` (zone buff): 26 kills (A 8, B 5, C 5 clean; 26 and 5/6/7 on `7f46b4b07`) at
+   6:47-9:52; 4 design C wipes at her berserk (7-43% left), two of them broken at 3:09-3:10. Deaths: her
+   melee 75 in 20 pulls (74), 28 of them within 15 s of the break in 17 pulls; Frostbolt Volley 51 in 5
+   (53), Cult Fanatic melee 43 in 20 (59), Consecration 8, Death and Decay 8, Holy Shock 7.
+2. 25H push: `--guide` failed it in 10 of 30 (A 1, B 3, C 6; 8 on `7f46b4b07`, 13 on `50b75b0cb`, 26 on
+   `72e8bfe59`); the causes are in the push row of [Decisions](#decisions).
+3. 25H `--guide`, failing in 20 of 30 (18), besides: a dominated player's death in 7 (5), the next door's
+   add tank in 5 (3), reanimated adds in 4 (2), Deathchill Blast kicks in 3 (4, [Known
+   gaps](#known-gaps)), shades in 3 (2), Deathchill Bolt kicks and Frost Trap in 2 each, the pickup and
+   Divine Sacrifice in 1 each.
+4. Held Cult Fanatics spent a median 16.5-20% of their held time stunned at 25H, 25-34.5% at 25N, per
+   design, on `8a026e2a0` (17-20% and 23.5-31.5% on `7f46b4b07`).
 5. Unchecked on a trace: every Dominate Mind free under 2 s, every Frostbolt with an interrupter (read
    `--defensives` beside any without one), no death to a pool, reanimated adds only on the right school;
    25H: `--brake` shows the holds, a Deformed Fanatic on a tank shows a `ldw.defensive` button.
@@ -546,7 +564,7 @@ was on another target in 364. On `eb505e4c1`, the last build without the zone bu
 | Key | Shape | Says |
 |---|---|---|
 | `ldw.phase` | per bot | `1` while Mana Barrier holds, `2` after |
-| `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `pickup` (her, for the pickup tank), `loose`, `threat` (a held Cult or Deformed Fanatic at risk) or `held` (a tank's add), `skull`, `entrance` and `misdirect` (the entrance and side Misdirection duties), `spot` (a melee spot interrupter's adherent), `risen` (its heroic Reanimated Adherent), `push` (nothing to take under the push hold), `hold` (her, fire held: `f12edcb70` only), `none` |
+| `ldw.target` | per bot | The resolver's pick: an add kind, `boss`, `pickup` (her, for the pickup tank), `loose`, `threat` (a held Cult or Deformed Fanatic at risk) or `held` (a tank's add), `skull`, `entrance` and `misdirect` (the entrance and side Misdirection duties), `spot` (a melee spot interrupter's adherent), `risen` (its heroic Reanimated Adherent), `shroud` (a shroud kicker's adherent), `push` and `open` (nothing to take under the push or open hold), `hold` (her, fire held: `f12edcb70` only), `none` |
 | `ldw.pickup` | raid | The [pickup tank](#add-pickup)'s guid, `0` none |
 | `ldw.role` | per bot tank | Its [role](#add-pickup): `low`, `high`, `spare`, `boss`, `adds`, `any` |
 | `ldw.door` | per tank | `front` (the spare), `front low` or `front high` while it holds a phase 1 front stand (through `490b0daf0` `front` for all three), `low` or `high` the 25H phase 2 door stand (through `72e8bfe59` also the side tanks' phase 1 corners), `none` |
@@ -562,6 +580,8 @@ was on another target in 364. On `eb505e4c1`, the last build without the zone bu
 | `ldw.push` | raid | `1` while the push hold stops damage on her |
 | `ldw.pushwave` | raid | `1` while the push hold waited on a wave due before a push could end (`7f46b4b07` only) |
 | `ldw.pushstop` | note | Under the push hold, an attack on her stopped: the bot's own (`self`), its pet's (`pet`) or both (`both`) |
+| `ldw.open` | raid | `1` while the [open hold](#add-pickup) stops damage on her |
+| `ldw.openstop` | note | As `ldw.pushstop`, under the open hold |
 | `ldw.dmdue` | raid | `1` while area damage holds for her next Dominate Mind |
 | `ldw.purge` | bot → add | The [Vampiric Might](#vampiric-might) duty; `0` released |
 | `ldw.entrance` | add → tank | The bot tank an entrance add belongs to |
@@ -578,6 +598,7 @@ was on another target in 364. On `eb505e4c1`, the last build without the zone bu
 | `ldw.splashstop` | note | A bot's [splash stop](#dominate-mind) near a dominated player: `blade flurry`, `magma totem` |
 | `ldw.interrupter` | per bot | `1` for the bot elected to kick a Frostbolt |
 | `ldw.kick` | bot → adherent | The [bolt kick](#bolt-kicks) duty, Blasts included; `0` released |
+| `ldw.shroudkick` | bot → adherent | The [shroud kicker](#bolt-kicks) duty; `0` released |
 | `ldw.dodge` | per bot | The hazard walked out of: `dnd`, `martyrdom`, `shade`, `blast`, `deformed`, `none` |
 | `ldw.castbreak` | note | A cast the tick broke: `shade` for a shade's victim, `deformed` for a Deformed Fanatic's non-tank victim |
 | `ldw.cleave` | per non-tank bot | Its Shadow Cleave stand: `walk`, `parked`, `blocked` (no clear spot), `clear` (out of every cone), `duty` (on a Dominate Mind duty) |
@@ -592,12 +613,15 @@ Cheat keys: `ldw.nothreat`, `ldw.spitefulfury`. `tools/botobs/bosses/lady_deathw
 drain a second with a live add and with none; the `ldw.push` holds, the share on `ldw.pushwave` where
 written, and the `ldw.pushstop` notes; ranged and melee bots' phase 1 picks), `--pickup` (in `--summary`:
 each phase 2 span of 1 s or more with her on no tank, the tank that ended it, the `ldw.pickup` tank with
-its yards to her and adds then, non-tank deaths to her melee in it), `--targets`, `--cc` (each
+its yards to her and adds then, non-tank deaths to her melee in it; the `ldw.open` holds and `ldw.openstop`
+notes), `--targets`, `--cc` (each
 Dominate Mind, its duty, every control aura with its offset and the time free of the 12 s; the
 `ldw.splashstop` counts), `--kicks`
 (each Frostbolt and its interrupter; up to the first tank death the class interrupts on her or an add
 casting nothing kickable, by spell, and the adherents' Deathchill Bolts: on a tank, landed, kicked,
-under `ldw.kick` and kicked by its holder, kicks by spell), `--dodges`,
+under `ldw.kick` and kicked by its holder, kicks by spell; over the whole pull each Deathchill Blast with
+its adherent's last Shroud of the Occult cast, landed, the kick, and the `ldw.shroudkick` holder with its
+yards), `--dodges`,
 `--defensives`, `--brake` (both caps), `--control` (the time Cult Fanatics spent on a tank and the share
 stunned, stuns by spell, each stun read off its cast for the spell's full duration less diminishing
 returns, cut at the fanatic's next swing, since no trace records an aura on a creature; a Shadowfury or

@@ -7,7 +7,7 @@
     lady_deathwhisper.py <file> --pickup     phase 2: each span with her off a tank, the ldw.pickup tank, her kills
     lady_deathwhisper.py <file> --targets    what the resolver had the bots on, by add kind
     lady_deathwhisper.py <file> --cc         each Dominate Mind, its ldw.cc caster, the CC chain and the time free
-    lady_deathwhisper.py <file> --kicks      her Frostbolts and ldw.interrupter; the adherents' bolts and ldw.kick
+    lady_deathwhisper.py <file> --kicks      her Frostbolts and ldw.interrupter; the adherents' bolts, ldw.kick, blasts
     lady_deathwhisper.py <file> --dodges     ldw.dodge: who walked out of which hazard
     lady_deathwhisper.py <file> --defensives ldw.defensive: the tanks' buttons, and the human tank calls
     lady_deathwhisper.py <file> --brake      ldw.brake and ldw.addcap: the damage dealers that held fire
@@ -36,15 +36,18 @@ What the generic views miss here:
   her rows' victim column from the break: each span of 1 s or more with her victim no tank (a row with
   no victim keeps the state before it), how long until she was on a tank and which, the `ldw.pickup`
   tank latched for it with its yards to her and the adds on it then, and the non-tank deaths whose
-  last hit was her melee swing inside the span.
+  last hit was her melee swing inside the span. `ldw.open` is `1` while she is on no tank in phase 2,
+  for at most 10 s from the break or from her leaving a tank, with a tank alive: every bot damage
+  dealer holds fire on her then, and `ldw.openstop` counts a swing, shot or pet stopped on her for it.
 - **`ldw.target` is the kind of unit picked, per bot.** Hunters take the adherents first, melee too once
   the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `hold` her with
   fire held (build `f12edcb70` only: normal, a platform bot with no add in reach), `pickup` her for the
   tank going to take her, `loose`, `threat` and `held` a tank's add, `entrance` and `misdirect` the add a
   hunter Misdirects onto a tank, `skull` a player's mark, `spot` a melee
   spot interrupter's adherent and `risen` the Reanimated Adherent it took instead (heroic, its own adherent
-  casting nothing). Melee never take a Deformed Fanatic or one casting Dark Transformation (through
-  `347e9b710` only while a tank held it).
+  casting nothing), `shroud` the shrouded Empowered Adherent of its `ldw.shroudkick` duty, `open` a damage
+  dealer with no add to take under `ldw.open`. Melee never take a Deformed Fanatic or one casting Dark
+  Transformation (through `347e9b710` only while a tank held it).
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
@@ -58,7 +61,11 @@ What the generic views miss here:
   interrupt cast on it inside the cast), under a duty, and kicked by the duty's holder. Its wasted kicks are
   class interrupts on her outside a Frostbolt or on an add outside a Deathchill Bolt or Blast (her Shadow
   Bolt has no interrupt flag, a fanatic no kickable cast, and Curse of Torpor is decursed), up to the same
-  cut: each one is a kick on cooldown when a bolt comes.
+  cut: each one is a kick on cooldown when a bolt comes. Its Deathchill Blast rows run the whole pull:
+  each Blast with the adherent's last Shroud of the Occult cast before it (its 50k absorb may be gone by
+  then: no trace records a creature's aura), landed or stopped, the kick inside the cast, and the
+  `ldw.shroudkick` holder (the rogue or warrior sent to a shrouded Empowered Adherent to kick its next
+  Blast) with its yards to the adherent in the snapshot before the cast.
 - **`ldw.defensive` is the ladder's answer when a tank asked for a button**: the cast name, `covered`
   while one runs, `none` with nothing off cooldown. `ldw.brake` is `1` while a damage dealer holds fire
   at 90% of the top tank's threat.
@@ -335,6 +342,10 @@ SNARE = "ldw.snare"
 PUSH_WAVE = "ldw.pushwave"
 PUSH_STOP = "ldw.pushstop"
 SPLASH_STOP = "ldw.splashstop"
+OPEN = "ldw.open"
+OPEN_STOP = "ldw.openstop"
+SHROUD_KICK = "ldw.shroudkick"
+SHROUD_OF_THE_OCCULT = 70768
 SHADE_ROOT_MS = 2000
 SHADE_ROW_SLACK_MS = 500
 VOLLEY_SLOW_MS = 4000
@@ -696,6 +707,13 @@ def push_holds(trace: Trace) -> dict:
     return {"spans": spans, "held": sum(stop - start for start, stop in spans), "wave": wave, "stops": stops}
 
 
+def open_holds(trace: Trace) -> dict:
+    end = pull_end(trace)
+    spans = [(start, stop) for value, start, stop in latch_spans(trace, OPEN, end) if value == "1"]
+    stops = collections.Counter(str(rec.get("txt")) for rec in trace.of("note") if rec.get("k") == OPEN_STOP)
+    return {"spans": spans, "held": sum(stop - start for start, stop in spans), "stops": stops}
+
+
 def her_melee_kill(death: dict, bosses: set[int]) -> bool:
     rewind = sorted((row for row in death.get("rewind") or [] if len(row) >= 3), key=lambda row: row[0])
     return bool(rewind) and rewind[-1][1] in bosses and not rewind[-1][2]
@@ -1019,6 +1037,43 @@ def bolt_kicks(trace: Trace) -> dict:
     return {"cut": cut, "bolts": sorted(bolts)}
 
 
+def blast_kicks(trace: Trace) -> list[tuple]:
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    casts = sorted(trace.of("cast"), key=lambda rec: rec["t"])
+    hits: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in DEATHCHILL_BLAST:
+            hits[rec.get("s")].append(rec["t"])
+    shrouds: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in casts:
+        if rec.get("sp") == SHROUD_OF_THE_OCCULT:
+            shrouds[rec.get("s")].append(rec["t"])
+    duties = holder_spans(trace, SHROUD_KICK, pull_end(trace))
+    snaps = trace.of("snap")
+    stamps = [rec["t"] for rec in snaps]
+    rows = []
+    for rec in casts:
+        if rec.get("sp") not in DEATHCHILL_BLAST or rec.get("s") not in adds:
+            continue
+        when, add = rec["t"], rec["s"]
+        end = when + int(rec.get("ct", 2000))
+        shroud = max((stamp for stamp in shrouds.get(add, []) if stamp <= when), default=None)
+        landed = any(when <= stamp <= end + BOLT_FLIGHT_MS for stamp in hits.get(add, []))
+        kick = next(((kick["t"], kick.get("s", 0), KICK_SPELLS[kick["sp"]]) for kick in casts
+                     if kick.get("sp") in KICK_SPELLS and kick.get("tgt") == add and when <= kick["t"] <= end), None)
+        holder = next((bot for bot, spans in duties.items()
+                       if any(value == str(add) and start <= end and stop >= when for value, start, stop in spans)),
+                      None)
+        yards = None
+        index = bisect.bisect_right(stamps, when) - 1
+        if holder is not None and index >= 0:
+            seen = snap_rows(snaps[index])
+            if holder in seen and add in seen:
+                yards = round(math.hypot(seen[holder][1] - seen[add][1], seen[holder][2] - seen[add][2]))
+        rows.append((when, add, shroud, landed, kick, holder, yards))
+    return rows
+
+
 def frostbolts(trace: Trace) -> list[tuple[int, list[int]]]:
     """`(cast start, bots latched interrupter during it)` per Frostbolt she began."""
     bosses = boss_guids(trace)
@@ -1122,6 +1177,10 @@ def show_pickup(trace: Trace) -> None:
     total = sum((stop if stop is not None else end) - start for start, stop, _, _, _ in rows)
     print(f"  {len(rows)} phase 2 span(s) of 1 s or more with her off a tank, {total / 1000:.1f} s in all,"
           f" {sum(row[4] for row in rows)} non-tank death(s) to her melee in them")
+    holds = open_holds(trace)
+    stops = ", ".join(f"{what} {count}" for what, count in sorted(holds["stops"].items()))
+    print(f"  {OPEN} held {len(holds['spans'])} time(s) for {holds['held'] / 1000:.1f} s;"
+          f" {OPEN_STOP}: {stops or 'none'}")
     for start, stop, tank, pickup, dead in rows[:OFF_TANK_SHOWN]:
         landed = (f"{(stop - start) / 1000:.1f} s, then on {trace.name(tank)}" if stop is not None
                   else f"{(end - start) / 1000:.1f} s to the end")
@@ -1205,15 +1264,31 @@ def show_kicks(trace: Trace) -> None:
     bolts = report["bolts"]
     if not bolts:
         print(f"  no adherent began one before {until}")
+    else:
+        kicked = [bolt for bolt in bolts if bolt[4]]
+        print(f"  until {until}: {len(bolts)} cast(s),"
+              f" {sum(1 for bolt in bolts if trace.role(bolt[2]) == 'tank')} on a tank,"
+              f" {sum(1 for bolt in bolts if bolt[3])} landed, {len(kicked)} kicked;"
+              f" {KICK} on {sum(1 for bolt in bolts if bolt[5])}, its holder kicked"
+              f" {sum(1 for bolt in kicked if bolt[4][1] == bolt[5])}")
+        spells = collections.Counter(bolt[4][2] for bolt in kicked)
+        if spells:
+            print("  kicks: " + ", ".join(f"{spell} {count}" for spell, count in sorted(spells.items())))
+    print("DEATHCHILL BLAST")
+    blasts = blast_kicks(trace)
+    if not blasts:
+        print("  no Empowered Adherent began one")
         return
-    kicked = [bolt for bolt in bolts if bolt[4]]
-    print(f"  until {until}: {len(bolts)} cast(s), {sum(1 for bolt in bolts if trace.role(bolt[2]) == 'tank')} on a"
-          f" tank, {sum(1 for bolt in bolts if bolt[3])} landed, {len(kicked)} kicked;"
-          f" {KICK} on {sum(1 for bolt in bolts if bolt[5])}, its holder kicked"
-          f" {sum(1 for bolt in kicked if bolt[4][1] == bolt[5])}")
-    spells = collections.Counter(bolt[4][2] for bolt in kicked)
-    if spells:
-        print("  kicks: " + ", ".join(f"{spell} {count}" for spell, count in sorted(spells.items())))
+    print(f"  {len(blasts)} cast(s), {sum(1 for row in blasts if row[2] is not None)} after a shroud,"
+          f" {sum(1 for row in blasts if row[3])} landed, {sum(1 for row in blasts if row[4])} kicked;"
+          f" {SHROUD_KICK} on {sum(1 for row in blasts if row[5] is not None)}")
+    for when, add, shroud, landed, kick, holder, yards in blasts:
+        shrouded = f"shroud {clock(shroud)}" if shroud is not None else "no shroud"
+        outcome = "landed" if landed else "stopped"
+        kicker = f"{kick[2]} by {trace.name(kick[1])}" if kick else "no kick"
+        duty = (f"{SHROUD_KICK} {trace.name(holder)}" + (f" {yards} yd off" if yards is not None else "")
+                if holder is not None else f"no {SHROUD_KICK}")
+        print(f"  {clock(when)}  {trace.name(add)}  {shrouded}; {outcome}, {kicker}; {duty}")
 
 
 def show_dodges(trace: Trace) -> None:
@@ -2372,11 +2447,12 @@ SECTIONS = (
     ("phases", "ldw.phase: 1 while Mana Barrier holds, 2 once it breaks", show_phases),
     ("barrier", "phase 1: the break and her mana before it, the drain with and without adds, picks by role",
      show_barrier),
-    ("pickup", "phase 2: each span with her off a tank, the ldw.pickup tank, deaths to her melee", show_pickup),
+    ("pickup", "phase 2: each span with her off a tank, the ldw.pickup tank, deaths to her melee, the ldw.open"
+     " holds", show_pickup),
     ("targets", "what the resolver had the bots on, by add kind", show_targets),
     ("cc", "each Dominate Mind, its ldw.cc caster, the CC chain and the time free", show_cc),
-    ("kicks", "her Frostbolts and who held ldw.interrupter; the adherents' Deathchill Bolts, kicks and ldw.kick",
-     show_kicks),
+    ("kicks", "her Frostbolts and who held ldw.interrupter; the adherents' Deathchill Bolts, kicks and ldw.kick;"
+     " each Deathchill Blast, its shroud and ldw.shroudkick", show_kicks),
     ("dodges", "ldw.dodge: who walked out of which hazard", show_dodges),
     ("defensives", "ldw.defensive: the tanks' buttons, and the human tank calls", show_defensives),
     ("brake", "ldw.brake and ldw.addcap: the damage dealers that held fire", show_brake),

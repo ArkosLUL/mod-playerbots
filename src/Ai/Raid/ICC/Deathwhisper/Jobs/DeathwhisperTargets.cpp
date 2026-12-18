@@ -177,6 +177,12 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
         return nullptr;
     }
 
+    if (state.open.Get() && IsDutyBot(bot))
+    {
+        why = "open";
+        return nullptr;
+    }
+
     if (Usable(bot, boss))
     {
         why = "boss";
@@ -420,6 +426,13 @@ Unit* ResolveTarget(PlayerbotAI* botAI)
                                   LDW_SPAWN_MATCH;
         RaidObs::NoteDerived(bot, "ldw.target", entrance ? "entrance" : "misdirect");
         return misdirected;
+    }
+
+    Creature* shrouded = !tank && PlayerbotAI::IsMelee(bot) ? LdwShroudKickDuty(botAI) : nullptr;
+    if (shrouded && Usable(bot, shrouded))
+    {
+        RaidObs::NoteDerived(bot, "ldw.target", "shroud");
+        return shrouded;
     }
 
     Creature* spot = !tank && PlayerbotAI::IsMelee(bot) ? LdwSpotAdherent(botAI) : nullptr;

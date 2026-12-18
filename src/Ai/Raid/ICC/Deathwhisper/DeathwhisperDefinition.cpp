@@ -35,7 +35,10 @@ bool LdwFightLive(PlayerbotAI* botAI) { return LdwBoss(botAI) != nullptr; }
 
 bool LdwDodging(PlayerbotAI* botAI) { return LdwDodgeKind(botAI) != LdwHazardKind::None; }
 
-bool LdwOwnsTargeting(PlayerbotAI* botAI) { return IccResolverPicks<&LdwTarget>(botAI) || LdwPushHeld(botAI); }
+bool LdwOwnsTargeting(PlayerbotAI* botAI)
+{
+    return IccResolverPicks<&LdwTarget>(botAI) || LdwPushHeld(botAI) || LdwOpenHeld(botAI);
+}
 
 bool InLdwRoom(PlayerbotAI* botAI)
 {

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "DeathwhisperCommon.h"
+#include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
 #include "RaidObs.h"
 #include "SpellInfo.h"
@@ -98,6 +99,8 @@ Player* SlotHolder(Player* bot, RaidObs::ObsGuidMap<uint8> const& slots, uint8 s
 
 bool InRotation(LdwState const& state, Player* member) { return state.boltRota.count(member->GetGUID()) != 0; }
 
+bool ShroudBound(LdwState const& state, Player* member) { return state.shroudKick.count(member->GetGUID()) != 0; }
+
 Player* FrostboltKicker(Player* bot, Creature* boss, LdwState const& state)
 {
     if (state.bolts)
@@ -106,14 +109,16 @@ Player* FrostboltKicker(Player* bot, Creature* boss, LdwState const& state)
         for (uint8 pick : {slot, static_cast<uint8>(slot + LDW_ROTA_SLOTS)})
         {
             Player* holder = SlotHolder(bot, state.boltRota, pick);
-            if (holder && holder->IsAlive() && !IsDominated(holder) && LdwReadyInterrupt(holder, boss))
+            if (holder && holder->IsAlive() && !IsDominated(holder) && !ShroudBound(state, holder) &&
+                LdwReadyInterrupt(holder, boss))
                 return holder;
         }
     }
 
     Player* first = nullptr;
     for (Player* member : MembersOnMap(bot))
-        if (IsDutyBot(member) && (!first || member->GetGUID() < first->GetGUID()) && LdwReadyInterrupt(member, boss))
+        if (IsDutyBot(member) && !ShroudBound(state, member) && (!first || member->GetGUID() < first->GetGUID()) &&
+            LdwReadyInterrupt(member, boss))
             first = member;
 
     return first;
@@ -146,6 +151,85 @@ bool KickHeldFor(LdwState const& state, ObjectGuid add)
 {
     return std::any_of(state.kickDuty.begin(), state.kickDuty.end(),
                        [add](auto const& duty) { return duty.second == add; });
+}
+
+Player* ShroudKicker(Player* bot, LdwState const& state, ObjectGuid add)
+{
+    for (auto const& [kicker, held] : state.shroudKick)
+        if (held == add)
+            return PlayerOf(bot, kicker);
+
+    return nullptr;
+}
+
+bool ShroudedEmpowered(Creature* add)
+{
+    return add && add->IsAlive() && add->IsInCombat() && add->GetEntry() == NPC_LDW_EMPOWERED_ADHERENT &&
+           add->HasAura(SPELL_LDW_SHROUD_OF_THE_OCCULT);
+}
+
+bool KeepsShroudKick(Player* holder, Creature* add, LdwState const& state)
+{
+    return holder && holder->IsAlive() && !IsDominated(holder) && add && add->IsAlive() &&
+           add->GetEntry() == NPC_LDW_EMPOWERED_ADHERENT &&
+           (add->HasAura(SPELL_LDW_SHROUD_OF_THE_OCCULT) || CastingKickableBolt(add)) &&
+           !LdwShadeLeadMs(holder, state).has_value();
+}
+
+bool KicksShroud(Player* member)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    if (!memberAI || (member->getClass() != CLASS_ROGUE && member->getClass() != CLASS_WARRIOR))
+        return false;
+
+    for (char const* name : LDW_INTERRUPTS)
+    {
+        SpellInfo const* info = InterruptInfo(memberAI, name);
+        if (info && (info->SchoolMask & SPELL_SCHOOL_MASK_NORMAL) &&
+            info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK &&
+            member->HasItemFitToSpellRequirements(info))
+            return true;
+    }
+
+    return false;
+}
+
+bool FreeForShroud(Player* member, LdwState const& state)
+{
+    ObjectGuid const guid = member->GetGUID();
+    return IsDutyBot(member) && member->IsAlive() && !IsDominated(member) && !IsTankPlayer(member) &&
+           !state.shroudKick.count(guid) && !state.kickDuty.count(guid) && !state.ccDuty.count(guid) &&
+           !state.stunDuty.count(guid) && !state.purgeDuty.count(guid) && !state.mdDuty.count(guid) &&
+           !state.mdSide.count(guid) && !state.salvationDuty.count(guid) && !state.freeDuty.count(guid) &&
+           !state.snareDuty.count(guid) && !LdwShadeLeadMs(member, state).has_value() && KicksShroud(member);
+}
+
+void UpdateShroudKicks(Player* bot, LdwState& state)
+{
+    std::vector<ObjectGuid> done;
+    for (auto const& [kicker, addGuid] : state.shroudKick)
+        if (!KeepsShroudKick(PlayerOf(bot, kicker), ObjectAccessor::GetCreature(*bot, addGuid), state))
+            done.push_back(kicker);
+
+    for (ObjectGuid const& kicker : done)
+        state.shroudKick.erase(kicker);
+
+    std::vector<Player*> const members = MembersOnMap(bot);
+    for (ObjectGuid const& guid : state.adds)
+    {
+        Creature* add = ObjectAccessor::GetCreature(*bot, guid);
+        if (!ShroudedEmpowered(add) || ShroudKicker(bot, state, guid))
+            continue;
+
+        Player* best = nullptr;
+        for (Player* member : members)
+            if (FreeForShroud(member, state) &&
+                (!best || member->GetExactDist2d(add) < best->GetExactDist2d(add)))
+                best = member;
+
+        if (best)
+            state.shroudKick[best->GetGUID()] = guid;
+    }
 }
 
 bool IsLdwCaster(uint32 entry)
@@ -329,6 +413,8 @@ void LdwUpdateBoltKicks(PlayerbotAI* botAI, Creature* boss, LdwState& state)
     state.boltCasting = frostbolt;
 
     Player* bot = botAI->GetBot();
+    UpdateShroudKicks(bot, state);
+
     std::vector<ObjectGuid> done;
     for (auto const& [kicker, addGuid] : state.kickDuty)
     {
@@ -357,7 +443,7 @@ void LdwUpdateBoltKicks(PlayerbotAI* botAI, Creature* boss, LdwState& state)
     std::vector<Player*> free;
     for (Player* member : MembersOnMap(bot))
         if (IsDutyBot(member) && member->IsAlive() && !IsDominated(member) && !state.kickDuty.count(member->GetGUID()) &&
-            !state.ccDuty.count(member->GetGUID()))
+            !state.ccDuty.count(member->GetGUID()) && !ShroudBound(state, member))
             free.push_back(member);
 
     std::sort(free.begin(), free.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
@@ -365,6 +451,13 @@ void LdwUpdateBoltKicks(PlayerbotAI* botAI, Creature* boss, LdwState& state)
 
     for (Creature* add : casting)
     {
+        Player* bound = ShroudKicker(bot, state, add->GetGUID());
+        if (bound && !state.kickDuty.count(bound->GetGUID()) && LdwReadyInterrupt(bound, add))
+        {
+            state.kickDuty[bound->GetGUID()] = add->GetGUID();
+            continue;
+        }
+
         int const spot = LdwAdherentSpot(add);
         Player* holder = spot >= 0 ? SlotHolder(bot, state.spotKick, static_cast<uint8>(spot + 1)) : nullptr;
         auto pick = std::find(free.begin(), free.end(), holder);
@@ -396,5 +489,20 @@ Creature* LdwBoltKickDuty(PlayerbotAI* botAI)
 
     Creature* add = ObjectAccessor::GetCreature(*bot, duty->second);
     return CastingKickableBolt(add) && LdwReadyInterrupt(bot, add) ? add : nullptr;
+}
+
+Creature* LdwShroudKickDuty(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LiveState(botAI);
+    if (!state)
+        return nullptr;
+
+    auto const duty = state->shroudKick.find(bot->GetGUID());
+    if (duty == state->shroudKick.end())
+        return nullptr;
+
+    Creature* add = ObjectAccessor::GetCreature(*bot, duty->second);
+    return add && add->IsAlive() ? add : nullptr;
 }
 }

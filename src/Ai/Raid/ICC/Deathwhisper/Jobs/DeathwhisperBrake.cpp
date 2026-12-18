@@ -62,7 +62,7 @@ void UpdateBrake(Player* bot, Creature* boss, LdwState& state)
 
         float const own = boss->GetThreatMgr().GetThreat(bot);
         float const share = state.braked.count(bot->GetGUID()) ? LDW_THREAT_RELEASE : LDW_THREAT_CAP;
-        hold = top > 0.0f && own > 0.0f && own >= share * top;
+        hold = state.open.Get() || (top > 0.0f && own > 0.0f && own >= share * top);
     }
 
     if (hold)
@@ -84,10 +84,18 @@ bool LdwPushHeld(PlayerbotAI* botAI)
     return state && state->push.Get();
 }
 
+bool LdwOpenHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LiveState(botAI);
+    return state && state->open.Get() && IsDutyBot(bot) && IsRaidDpsBot(bot);
+}
+
 bool LdwPushStopDue(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    Creature* boss = LdwPushHeld(botAI) && !IsDominated(bot) ? LdwBoss(botAI) : nullptr;
+    Creature* boss =
+        (LdwPushHeld(botAI) || LdwOpenHeld(botAI)) && !IsDominated(bot) ? LdwBoss(botAI) : nullptr;
     return boss && (EncounterHelpers::IsAttackingTarget(bot, boss) || !MinionsOn(bot, boss).empty());
 }
 
@@ -108,7 +116,8 @@ bool LdwStopPush(PlayerbotAI* botAI)
     if (!self && minions.empty())
         return false;
 
-    RaidObs::Note(bot, "ldw.pushstop", minions.empty() ? "self" : (self ? "both" : "pet"));
+    RaidObs::Note(bot, LdwPushHeld(botAI) ? "ldw.pushstop" : "ldw.openstop",
+                  minions.empty() ? "self" : (self ? "both" : "pet"));
     return true;
 }
 
