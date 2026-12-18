@@ -503,12 +503,14 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 - The Tail Smash wait and dodge time her repeat from its earliest, 22 s after a cast plus the 1 s
   cast; one that comes up to 5 s later keeps crossing walks waiting and dodgers out, past 6 s none.
   A bot whose own chase or cast carries it back into the zone dodges again from its edge.
-- Last-phase Tail Smash: the wait and dodge read her live facing, and she can turn up to 180° or
-  step onto a new victim within 2 s of the cast, swinging the zone onto stands and Mystic Buffet
-  hides clear a second before: on 7f46b4b07, of 77 hits on bots, 37 came with a turn over 30° and
-  20 within 4 s of a holder change. A hide behind a tomb that landed short in her back half lies in
-  the zone too. `--hits` reads her facing 0.3 s before the hit, so it misstates such a victim's
-  tail range.
+- Last-phase Tail Smash: the wait and dodge read her live facing, which is noise while her holder
+  stands within a few yards of her: at 0 yd it flips 0° to 180° on a 0.2 yd step, and she turns as
+  she runs onto a new or moving holder just before the cast, swinging the zone onto bots clear a
+  second before. On 7f46b4b07 the 13 of 133 last-phase casts with her holder within 5 yd of her from
+  2 s before the cast to the hit, 10 of them at x 4452-4472, hit bots 12 times, 58 of the 66
+  last-phase hits; the other 120 hit 8. A hide behind a tomb that landed short in her back half
+  lies in the zone too. `--hits` reads her facing 0.3 s before the hit, so it misstates such a
+  victim's tail range.
 - A last-phase Divine Shield or Ice Block on Unchained Magic leaves that paladin or mage none for its
   own emergencies for up to 5 minutes.
 - Whether a hiding melee bot reaches the newest tomb through its ice block is untested; `--targets`

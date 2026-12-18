@@ -29,9 +29,9 @@ column 45-59° off her facing, its middle tomb on her breath line. Blistering
 Cold: Icy Grip (33.5 s after the pull, 32-37 s after she touches down) pulls
 everyone onto her, then a 5 s cast, 25 yd. Tail Smash 20 s after the pull,
 16-20 s after she touches down, then every 22-27 s: 1 s cast, 20 yd round a
-point 20 yd behind her; one due during the Cold cast fires as it lands. In
-the last phase she can turn up to 180° or step onto a new victim within 2 s
-of a Tail Smash, swinging its zone. Cleave chains 10 yd off her victim
+point 20 yd behind her; one due during the Cold cast fires as it lands. A
+holder within 5 yd of her makes her facing noise (0°/180° flips at 0 yd),
+swinging a Tail Smash's zone. Cleave chains 10 yd off her victim
 through her front half. What kills raids: Frost Aura once the holder or
 healers fall, her melee, Asphyxiation in air tombs still standing after
 touchdown, Cleave and Frost Breath on the raid, Frost Aura on Mystic Buffet
@@ -84,9 +84,9 @@ r12 reader):
    since r12's latch drop waits for 29.5 yd), `cold hits` 8, `cold drift` 7,
    `cold step` and `cold cover` 4.
 5. `131 tail smash` 23/60, stuck: 35 25N hits, 37 25H, 61 of 72 in the
-   last phase; of 77 hits on bots, 37 with her turning over 30° within 2 s
-   of the cast, 20 within 4 s of a holder change, the rest mostly buffet
-   hides behind a short tomb in her back half (round 13).
+   last phase; 58 of the 66 last-phase hits on bots (tanks too) came at
+   the 13 of 133 casts with her holder within 5 yd of her, where her
+   facing is noise; the other 120 hit 8 (round 13 Review).
 6. 25H Frost Bomb 36 deaths (18 on fffd5c2d1), 33 healers, 29 of them
    waiting on S-side nodes into the air phase, 40-60 yd off the nearest
    tomb at the marker; `grip hots` 20/60 (25H 17) follows: no healer left
@@ -220,6 +220,16 @@ of 60 pulls (25N A 4, B 1, C 6; 25H 4 each): 35 25N hits, 1.17 a pull
 - Buffet hides behind a short tomb in her back half: icch29 6:49.4, 6 bots
   behind tomb 1156 at -175°, 10 yd off her.
 
+**Review.** The turns and holder changes share one cause: her holder within
+5 yd of her. At 0 yd her facing flips 0°/180° on a 0.2 yd step (iccn24
+Icnyab from 6:40.8 to the cast, iccn10, iccn30, icch29); in iccn25 the
+335° to 151° turn came as she reached Icnzam (0.05 yd); in icch24 and
+iccn18 she ran 18-29 yd onto the new holder (2.3, 0.0 yd) just before the
+cast. The 13 of 133 last-phase casts with her holder within 5 yd from 2 s
+before the cast to the hit, 10 at x 4452-4472, hit bots 12 times, 58 of
+the 66 last-phase hits (46 at the 10 within 1 yd); the other 120 hit 8.
+A zone latched at the cast's start reads the same noise.
+
 **r12 verdicts** (pulls passing per composition A, B, C)
 
 1. Latch drop outside 29.5 yd: holds. 25H `cold hits` 8, 9, 8 (7 hits, 33
@@ -247,18 +257,18 @@ of 60 pulls (25N A 4, B 1, C 6; 25H 4 each): 35 25N hits, 1.17 a pull
    the rule was off from the smash at 6:42.3, so not its doing.
 5. `246 breath buttons` excuse: 21 of 22 graded pulls pass.
 
-**Next round, if waived** (window 159's traces stand): her Tail Smash zone
-taken at the cast's start and held through a turn or holder change; no
-buffet hide in a due zone; 25H S-side healers leave for the stage before
-the first marker; a healer carrier whose Unchained Magic drops before a
-Cold reaches the holder without crossing her; a call on the
-`SWAP_TAUNT_NEAR` back-out; `--hits` tail range from her facing at the
-cast's start.
+**Next round, if waived** (window 159's traces stand): why her holder ends
+up within 5 yd of her, and keeping it out (Review); no buffet hide in a due
+zone; 25H S-side healers leave for the stage before the first marker; a
+healer carrier whose Unchained Magic drops before a Cold reaches the holder
+without crossing her; a call on the `SWAP_TAUNT_NEAR` back-out; `--hits`
+tail range from her facing at the cast's start.
 
 **Question for the user.** Waive the stuck rule for `131 tail smash`, as
 for Backlash (187) and Asphyxiation (188)? It matters because a stuck lane
 changes nothing, so the 25H healer bomb deaths and Cold reach above wait
-too. Recommended: yes, while each round's fix holds for its own cause.
+too, and none of the three rounds touched the cause the Review found.
+Recommended: yes, while each round's fix holds for its own cause.
 
 **Code, shared code:** none.
 
