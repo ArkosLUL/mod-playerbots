@@ -23,6 +23,8 @@ void LdwUpdateCcDuties(PlayerbotAI* botAI, LdwState& state);
 Unit* LdwCcDuty(PlayerbotAI* botAI, char const*& spell, bool& waiting);
 void LdwLeaveFormFor(PlayerbotAI* botAI, char const* spell);
 std::vector<LdwSplashVictim> LdwSplashVictims(PlayerbotAI* botAI);
+char const* LdwSplashStopDue(PlayerbotAI* botAI);
+bool LdwStopSplash(PlayerbotAI* botAI);
 }
 
 #endif

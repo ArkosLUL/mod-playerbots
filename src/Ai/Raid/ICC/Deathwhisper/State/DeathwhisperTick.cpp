@@ -66,30 +66,9 @@ void CountWave(LdwState& state, Creature* add, uint32 now)
         return;
 
     if (!state.waveMs || getMSTimeDiff(state.waveMs, now) > LDW_WAVE_GAP_MS)
-    {
         ++state.waves;
-        state.waveStartMs = now;
-    }
 
     state.waveMs = now;
-}
-
-uint32 WavePeriodMs(Player* bot) { return IsHeroic(bot) ? LDW_WAVE_MS_HEROIC : LDW_WAVE_MS_NORMAL; }
-
-bool WaveBeforePush(LdwState const& state, Player* bot, Creature* boss, uint32 now)
-{
-    if (!state.waveStartMs)
-        return false;
-
-    uint32 const period = WavePeriodMs(bot);
-    uint32 const since = getMSTimeDiff(state.waveStartMs, now);
-    if (since > period + LDW_WAVE_GAP_MS)
-        return false;
-
-    uint32 const left = since < period ? period - since : 0;
-    uint32 const need =
-        static_cast<uint32>(boss->GetPowerPct(POWER_MANA) / LDW_PUSH_RATE_PCT * IN_MILLISECONDS) + LDW_PUSH_MARGIN_MS;
-    return left < need;
 }
 
 bool AnyAddUp(LdwState const& state, Player* bot)
@@ -144,28 +123,19 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
     state.volleyUp = volleyUp;
 
     Player* pickup = barrier ? LdwPickupCandidate(bot, boss, state) : nullptr;
-    bool const low = barrier && boss->GetPowerPct(POWER_MANA) <= LDW_PUSH_MANA_PCT;
-    bool const waveSoon = low && WaveBeforePush(state, bot, boss, now);
-    bool const pending =
-        AnyAddUp(state, bot) || waveSoon || (pickup && pickup->GetExactDist2d(boss) > LDW_PICKUP_REACH);
+    bool const pending = AnyAddUp(state, bot) || (pickup && pickup->GetExactDist2d(boss) > LDW_PICKUP_REACH);
     bool hold = false;
-    if (low && pending)
+    if (barrier && pending && !state.pushDone && boss->GetPowerPct(POWER_MANA) <= LDW_PUSH_MANA_PCT)
     {
         if (!state.pushSince)
             state.pushSince = now;
 
-        uint32 const period = WavePeriodMs(bot);
-        uint32 const anchor = state.waveStartMs && static_cast<int32>(state.waveStartMs - state.pushSince) > 0
-                                  ? state.waveStartMs
-                                  : state.pushSince;
-        hold = (getMSTimeDiff(anchor, now) < period || waveSoon) &&
-               getMSTimeDiff(state.pushSince, now) < LDW_PUSH_CAP_WAVES * period;
+        hold = getMSTimeDiff(state.pushSince, now) < (IsHeroic(bot) ? LDW_WAVE_MS_HEROIC : LDW_WAVE_MS_NORMAL);
     }
-    else if (!pending)
-        state.pushSince = 0;
+    else if (!pending && state.pushSince)
+        state.pushDone = true;
 
     state.push = hold;
-    state.pushWave = hold && waveSoon;
 }
 
 char const* JobName(LdwTankJob job)

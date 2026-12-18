@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <limits>
 #include <vector>
 
 #include "DeathwhisperBrake.h"
@@ -400,23 +401,33 @@ bool LdwSwapTaunt(PlayerbotAI* botAI)
     if (!victim || victim == bot)
         return false;
 
+    std::vector<Player*> const tanks = BotTanks(bot);
     bool const victimIsTank = victim->IsPlayer() && IsTankPlayer(victim->ToPlayer());
-    if (victimIsTank && TouchStacks(victim) < LDW_SWAP_STACKS)
+    bool const onAddTank = victimIsTank && LdwJobOf(victim->ToPlayer(), boss, tanks) == LdwTankJob::Adds;
+    if (victimIsTank && !onAddTank && TouchStacks(victim) < LDW_SWAP_STACKS)
         return false;
 
-    std::vector<Player*> const tanks = BotTanks(bot);
-    auto canTake = [boss, victimIsTank, &tanks](Player* tank)
+    uint8 const maxStacks = !victimIsTank ? std::numeric_limits<uint8>::max()
+                            : onAddTank   ? static_cast<uint8>(LDW_SWAP_STACKS - 1)
+                                          : uint8(0);
+    auto canTake = [boss, maxStacks, &tanks](Player* tank)
     {
         PlayerbotAI* tankAI = GET_PLAYERBOT_AI(tank);
-        return tankAI && LdwJobOf(tank, boss, tanks) != LdwTankJob::Adds && (!victimIsTank || !TouchStacks(tank)) &&
+        return tankAI && LdwJobOf(tank, boss, tanks) != LdwTankJob::Adds && TouchStacks(tank) <= maxStacks &&
                tank->GetExactDist2d(boss) <= LDW_TAUNT_RANGE && EncounterHelpers::ClassTauntReady(tankAI);
+    };
+    auto before = [](Player* a, Player* b)
+    {
+        uint8 const stacksA = TouchStacks(a);
+        uint8 const stacksB = TouchStacks(b);
+        return stacksA != stacksB ? stacksA < stacksB : a->GetGUID() < b->GetGUID();
     };
 
     if (!canTake(bot))
         return false;
 
     for (Player* tank : tanks)
-        if (tank != bot && tank != victim && tank->GetGUID() < bot->GetGUID() && canTake(tank))
+        if (tank != bot && tank != victim && before(tank, bot) && canTake(tank))
             return false;
 
     return true;

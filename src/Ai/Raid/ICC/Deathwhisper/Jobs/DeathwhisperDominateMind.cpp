@@ -8,10 +8,12 @@
 
 #include <algorithm>
 #include <iterator>
+#include <string_view>
 #include <vector>
 
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
+#include "RaidObs.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -278,5 +280,69 @@ std::vector<LdwSplashVictim> LdwSplashVictims(PlayerbotAI* botAI)
     }
 
     return victims;
+}
+
+namespace
+{
+constexpr float LDW_FLURRY_REACH = 8.0f;
+constexpr float LDW_MAGMA_REACH = 10.5f;
+constexpr uint32 LDW_SPLASH_STOP_CYCLONE_MS = 1000;
+constexpr char const* LDW_BLADE_FLURRY = "blade flurry";
+constexpr char const* LDW_MAGMA_TOTEM = "magma totem";
+
+Creature* OwnMagmaTotem(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_SHAMAN)
+        return nullptr;
+
+    Creature* totem = bot->GetMap()->GetCreature(bot->m_SummonSlot[SUMMON_SLOT_TOTEM_FIRE]);
+    if (!totem || !totem->IsAlive() || !totem->IsTotem())
+        return nullptr;
+
+    uint32 const magma = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", LDW_MAGMA_TOTEM)->Get();
+    return magma && totem->GetUInt32Value(UNIT_CREATED_BY_SPELL) == magma ? totem : nullptr;
+}
+}
+
+char const* LdwSplashStopDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsDutyBot(bot) || !bot->IsAlive() || IsDominated(bot))
+        return nullptr;
+
+    bool const flurry = bot->getClass() == CLASS_ROGUE && botAI->HasAura(LDW_BLADE_FLURRY, bot);
+    Creature* totem = OwnMagmaTotem(botAI);
+    if (!flurry && !totem)
+        return nullptr;
+
+    for (LdwSplashVictim const& victim : LdwSplashVictims(botAI))
+    {
+        if (victim.cycloneMs > LDW_SPLASH_STOP_CYCLONE_MS)
+            continue;
+
+        if (flurry && bot->GetExactDist2d(victim.pos) <= LDW_FLURRY_REACH)
+            return LDW_BLADE_FLURRY;
+
+        if (totem && totem->GetExactDist2d(victim.pos) <= LDW_MAGMA_REACH)
+            return LDW_MAGMA_TOTEM;
+    }
+
+    return nullptr;
+}
+
+bool LdwStopSplash(PlayerbotAI* botAI)
+{
+    char const* splash = LdwSplashStopDue(botAI);
+    if (!splash)
+        return false;
+
+    if (std::string_view(splash) == LDW_BLADE_FLURRY)
+        botAI->RemoveAura(LDW_BLADE_FLURRY);
+    else if (Creature* totem = OwnMagmaTotem(botAI))
+        totem->DespawnOrUnsummon();
+
+    RaidObs::Note(botAI->GetBot(), "ldw.splashstop", splash);
+    return true;
 }
 }

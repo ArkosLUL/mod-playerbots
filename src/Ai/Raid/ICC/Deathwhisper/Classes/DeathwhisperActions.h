@@ -218,6 +218,7 @@ public:
 
     IccLadyDeathwhisperTargetAction(PlayerbotAI* botAI)
         : IccDirectAttackAction(botAI, Name, &IccDeathwhisper::LdwTarget) {}
+    bool Execute(Event event) override;
 };
 
 class IccLadyDeathwhisperCapSwapAction : public RaidDirectAttackAction
@@ -280,6 +281,15 @@ public:
     static constexpr char const* Name = "icc lady deathwhisper push stop";
 
     IccLadyDeathwhisperPushStopAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperSplashStopAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper splash stop";
+
+    IccLadyDeathwhisperSplashStopAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

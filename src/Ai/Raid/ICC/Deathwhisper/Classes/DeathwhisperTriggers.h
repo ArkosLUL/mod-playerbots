@@ -200,6 +200,7 @@ public:
 
     IccLadyDeathwhisperTargetTrigger(PlayerbotAI* botAI)
         : IccDirectTargetTrigger(botAI, Name, &IccDeathwhisper::LdwTarget) {}
+    bool IsActive() override;
 };
 
 class IccLadyDeathwhisperCapSwapTrigger : public Trigger
@@ -271,6 +272,15 @@ public:
     static constexpr char const* Name = "icc lady deathwhisper push stop";
 
     IccLadyDeathwhisperPushStopTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperSplashStopTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper splash stop";
+
+    IccLadyDeathwhisperSplashStopTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

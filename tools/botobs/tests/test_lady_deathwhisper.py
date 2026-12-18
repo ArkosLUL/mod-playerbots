@@ -175,6 +175,13 @@ class SyntheticPull(unittest.TestCase):
         text = printed(ldw.show_cc, self.trace)
         self.assertIn("Mend  duty Bramble  Cyclone +1400 ms, Hammer of Justice +7500 ms  free 1500 ms", text)
         self.assertIn("Arkos human  duty no duty  no CC  free 12000 ms", text)
+        self.assertIn("ldw.splashstop: none", text)
+
+    def test_cc_section_counts_the_splash_stops(self):
+        records = pull() + [note(31500, BRAMBLE, ldw.SPLASH_STOP, "blade flurry"),
+                            note(32000, BRAMBLE, ldw.SPLASH_STOP, "magma totem"),
+                            note(33000, MEND, ldw.SPLASH_STOP, "blade flurry")]
+        self.assertIn("ldw.splashstop: blade flurry 2, magma totem 1", printed(ldw.show_cc, load(records)))
 
     def test_defensives_count_each_answer_and_the_human_calls(self):
         self.assertEqual(ldw.defensive_rows(self.trace),
@@ -372,6 +379,11 @@ class Barrier(unittest.TestCase):
                           note(31500, BRAMBLE, ldw.PUSH_STOP, "self"), note(32000, BRAMBLE, ldw.PUSH_STOP, "pet")]
         self.assertIn("ldw.push held 1 time(s) for 5.0 s, 2.0 s of it on ldw.pushwave; ldw.pushstop: pet 1, self 1",
                       printed(ldw.show_barrier, load(records)))
+
+    def test_push_holds_on_a_trace_without_a_wave_lead_leave_it_out(self):
+        records = barrier_pull()
+        records[-1:-1] = [note(31000, BULWARK, ldw.PUSH, "1"), note(36000, BULWARK, ldw.PUSH, "0")]
+        self.assertIn("ldw.push held 1 time(s) for 5.0 s; ldw.pushstop: none", printed(ldw.show_barrier, load(records)))
 
     def test_no_break_reads_the_mana_left_at_the_end(self):
         self.assertIn("never broke: 93.0% mana left at 0:50.000", printed(ldw.show_barrier, load(barrier_pull(False))))
@@ -1091,6 +1103,13 @@ class Setup(unittest.TestCase):
         self.assertIn("ldw.snare: 2 dut(ies), 1 cast by the holder; snares on it: Concussive Shot 1;"
                       " stuns on it: Hammer of Justice 1", out)
 
+    def test_kite_credits_a_shadowfury_to_its_holders_stun_duty(self):
+        extra = [note(32000, BRAMBLE, ldw.STUN, str(FANATIC)),
+                 {"t": 32500, "e": "cast", "s": BRAMBLE, "sp": 47847, "tgt": 0, "ct": 0},
+                 note(32600, BRAMBLE, ldw.STUN, "0"),
+                 {"t": 33500, "e": "cast", "s": MEND, "sp": 47847, "tgt": 0, "ct": 0}]
+        self.assertIn("stuns on it: Shadowfury 1", printed(ldw.show_kite, load(setup_pull() + extra)))
+
     def test_kite_lists_each_kill_with_its_victim_and_yards(self):
         extra = [snap(34000, [(FANATIC, -620.0, 2200.0, 100.0, ARKOS), (ARKOS, -624.0, 2203.0, 100.0, 0)])]
         out = printed(ldw.show_kite, load(setup_pull() + extra))
@@ -1159,6 +1178,21 @@ class Control(unittest.TestCase):
         self.assertEqual((report["held"], report["stunned"]), (4000, 2000))
         self.assertEqual((report["stun"], report["side"], report["salv"]), ((2, 1), (1, 1), (1, 1)))
         self.assertEqual(report["hands"], (2, 1))
+
+    def test_an_untargeted_stun_goes_to_its_holders_duty_add_and_counts_on_a_deformed(self):
+        deformed = 8004
+        records = control_pull()
+        records[-1:-1] = [{"t": 0, "e": "unit", "g": deformed, "en": 38135, "n": "Deformed Fanatic"},
+                          note(2000, BRAMBLE, ldw.STUN, str(deformed)),
+                          {"t": 2400, "e": "cast", "s": BRAMBLE, "sp": ldw.INTIMIDATION, "tgt": BRAMBLE, "ct": 0},
+                          note(2500, BRAMBLE, ldw.STUN, "0"),
+                          {"t": 3000, "e": "cast", "s": MEND, "sp": 47847, "tgt": 0, "ct": 0}]
+        trace = load(records)
+        aimed = [rec for rec in ldw.duty_aimed(trace, trace.of("cast")) if rec["sp"] in ldw.UNAIMED_STUNS]
+        self.assertEqual([(rec["s"], rec["tgt"]) for rec in aimed], [(BRAMBLE, deformed)])
+        report = ldw.fanatic_control(trace)
+        self.assertEqual(report["stun"], (3, 2))
+        self.assertEqual(report["stuns"], {"Hammer of Justice": 1})
 
     def test_stuns_diminish_and_end_at_the_next_swing(self):
         def stun(when: int) -> dict:

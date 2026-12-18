@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 
 #include "DeathwhisperBrake.h"
 #include "DeathwhisperCleave.h"
@@ -26,6 +27,7 @@
 #include "RaidCombatHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
+#include "Pet.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "Spell.h"
@@ -371,7 +373,18 @@ bool IccLadyDeathwhisperStunAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;
     Creature* add = LdwStunDuty(botAI, spell);
-    return add && spell && botAI->CastSpell(spell, add);
+    if (!add || !spell)
+        return false;
+
+    if (std::string_view(spell) != LDW_INTIMIDATION)
+        return botAI->CastSpell(spell, add);
+
+    Pet* pet = bot->GetPet();
+    if (!pet)
+        return false;
+
+    EncounterHelpers::CommandPetAttack(pet, add);
+    return botAI->CastSpell(spell, bot);
 }
 
 bool IccLadyDeathwhisperSalvationAction::Execute(Event /*event*/)
@@ -407,7 +420,18 @@ bool IccLadyDeathwhisperShadeEscapeAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccLadyDeathwhisperTargetAction::Execute(Event event)
+{
+    if (!LdwPetIntimidating(bot))
+        return IccDirectAttackAction::Execute(event);
+
+    Unit* target = LdwTarget(botAI);
+    return target && AI_VALUE(Unit*, "current target") != target && Attack(target);
+}
+
 bool IccLadyDeathwhisperPushStopAction::Execute(Event /*event*/) { return LdwStopPush(botAI); }
+
+bool IccLadyDeathwhisperSplashStopAction::Execute(Event /*event*/) { return LdwStopSplash(botAI); }
 
 bool IccLadyDeathwhisperHealFirstAction::Execute(Event /*event*/)
 {

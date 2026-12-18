@@ -96,11 +96,10 @@ struct LdwState
     bool volleyUp = false;
     uint32 waves = 0;
     uint32 waveMs = 0;
-    uint32 waveStartMs = 0;
     std::unordered_set<ObjectGuid> addsSeen;
     uint32 pushSince = 0;
+    bool pushDone = false;
     RaidObs::ObsValue<bool> push{"ldw.push"};
-    RaidObs::ObsValue<bool> pushWave{"ldw.pushwave"};
 
     std::unordered_map<ObjectGuid, LdwCleaveStand> cleaveStands;
     std::unordered_map<ObjectGuid, uint32> cleaveSearchMs;

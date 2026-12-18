@@ -1580,3 +1580,98 @@ every hold (Consecration 604 of 764 ticks, Death and Decay 409 of 519, Magma
 Totem 413 of 496), and Wandering Plague procs 342: dominated deaths may fall
 less than expected above. A lasting area held for its life ahead of the due
 window is next to root-cause and weigh against tank threat.
+
+## Round 20 (on `50b75b0cb`)
+
+**Read.** `w156-lady-deathwhisper-25n-job13.md`,
+`w156-lady-deathwhisper-25h-job14.md`: 30 traces each; `--guide` over all 60;
+scratch scripts for the push hold's drain by time in the hold and by who was on
+her, push starts against the next wave, each shade's distance to its victim
+after the unroot, and the new `--barrier`, `--shades` and `--kite` views as
+baselines.
+
+**Deaths.** 25N: 30 kills, Cult Fanatic melee 5. 25H: in State.
+
+**Stop rules.** 25N meets the done rule (A 10, B 10, C 10), `--guide` fails in
+16 of 30. 25H clean 8/7/7. Nothing was picked three rounds running (the push
+in R18 and R20).
+
+**Verdict on R19**, per design A/B/C. 25H: kills 25 to 28, clean 6/7/4 to
+8/7/7, berserk wipes 5 to 1. Splash hold: dominated deaths 25H 3/8/3 to 2/5/0,
+25N 1/4/5 to 0/3/2: works, halved. Spent-shade skip: Divine Sacrifice 2/3/3 to
+1/1/0: works. Side stands: stand line 3/0/0 to 0/0/0: works. Combo points:
+stunned share 25H 15.5/20/17.5% to 14.8/21.6/19.5%, 25N 26/29/25.5% to
+27.3/27.2/28.6%: no gain. Pickup reach 13 yd: pickup 1 (1). Cult Fanatic melee
+deaths rose 43 to 57.
+
+**Picked.**
+
+1. Push (25H 13, 25N 2). In the 13 25H: 4 pushes began within about 5 s of
+   the next wave (icch15, 19, 26, 27; waves at 2:22, 3:07, 3:52), which spawned
+   mid-push; 3 holds ran out at the 45 s cap with the 3:07 wave alive (icch1,
+   4, 8); 6 leaked. Her mana fell 0.31%/s in a hold's first 5 s, 0.15 at 5-10,
+   0.09 at 10-15, then 0.03-0.06 (DoTs, spells in flight); melee swinging within
+   7 yd took it to 0.36-0.47%/s against 0.12 with none, pets on her to
+   0.23-0.39 (icch25 many melee, icch11 a bear on her 77% of the hold, icch21
+   pets 45%). Under the hold `LdwTarget` returns none, so the targeting rule's
+   predicate let dps and tank assist pick her, and nothing stopped a running
+   swing or pet.
+2. Decision 262: 242 of 2041 25H shades' victims (42 of 381 25N) carried the
+   volley slow at the unroot; shades 25H 1, 25N 1.
+3. Decision 263: Deformed kite 25H 2; on `50b75b0cb` 25H the Deformed took 62
+   snares (Mind Flay 43, Frostbolt 19) and 2 stuns, none on a duty.
+
+**Fixes.**
+
+1. Push (`DeathwhisperTick.cpp` `TrackFight`, `DeathwhisperBrake.cpp`,
+   `DeathwhisperDefinition.cpp`, `DeathwhisperMultipliers.cpp`):
+   - wave lead: `CountWave` stamps each wave's start; from 5% mana the hold also
+     runs while the next wave (start plus 45/60 s, up to 3 s late) is due
+     before mana / `LDW_PUSH_RATE_PCT` (0.5%/s) plus `LDW_PUSH_MARGIN_MS` (2 s),
+     `ldw.pushwave`;
+   - cap anchor: one wave interval from the later of the hold's start and the
+     latest wave's, on while the wave lead holds (review: else the hold dropped
+     for a scan when the next wave spawned a moment past the interval), at most
+     `LDW_PUSH_CAP_WAVES` (2) from the hold's start;
+   - stop: `icc lady deathwhisper push stop` (`ACTION_RAID + 7.1`) stops a bot's
+     swing, shot, wand or channel on her and sends its pets to its pick, else
+     stops them (`ldw.pushstop`); the targeting rule holds through the hold;
+     the brake zeroes `pet attack` on her.
+2. Decision 262 (`Jobs/DeathwhisperShadeEscape.cpp`): `ldw.free`, every 100 ms,
+   1.5 s timeout: Hand of Freedom, Cleanse, Dispel Magic, the victim itself
+   first, then non-tanks, spell order, nearest (`ACTION_EMERGENCY + 6.5`).
+   `ldw.escape` (`ACTION_EMERGENCY + 7`): a non-tank within `LDW_ESCAPE_REACH`
+   9 yd of its unrooted shade casts Divine Shield, Ice Block, Feign Death or
+   Vanish; the tick cancels that Ice Block once no live shade has the mage.
+   Review: while rooted 1342 of 2041 25H shades on `50b75b0cb` stood within
+   9 yd of their victims (247 paladins' and mages'), so Divine Shield and Ice
+   Block on a rooted shade would have spent each on its first shade.
+3. Decision 263: `ldw.snare` (`DeathwhisperKite.cpp`), every 200 ms, 2 s
+   timeout: Concussive Shot, Curse of Exhaustion, Frost Shock, Mind Flay,
+   Frostbolt, a ranged non-healer under 80% of the kiter's threat on it
+   (`ACTION_RAID + 3.8`). The stun rotation (`DeathwhisperStuns.cpp`) takes a
+   held Deformed, its kiter included.
+4. Reader: `--barrier` push holds, `--shades` freedom and escapes, `--kite`
+   snares and stuns; tested.
+
+Shared code touched: none.
+
+**Retunes and back-outs.**
+
+- Wave lead (0.5%/s plus 2 s), cap anchor, two-interval cap: back out if the
+  25H median break passes 3:30 (3:08), more than 2 of 30 25H pulls meet her
+  berserk (1), or 25N loses the done rule.
+- Escape reach 9 yd: shrink if escapes fire on more than 5% of 25H shades
+  (about 100 of 2041); widen if 25H blasts stay at 8 or more.
+
+**Next window should show** (A/B/C): push FAIL 25H under 13 (5/4/4), 25N
+under 2 (1/0/1), `ldw.pushstop` notes in holds and a hold drain past 5 s under
+0.1%/s; `ldw.free` duties cast, volley-slowed victims at the unroot under 242
+of 2041 (25H) and 42 of 381 (25N); `ldw.escape` mostly with no blast after;
+25H blasts under 8, shades FAIL at most 1; `ldw.snare` duties cast, Deformed
+kite FAIL at most 2 (1/0/1); 25N done rule held.
+
+**Not picked:** dominated deaths (areas laid before the Mind lands, about two
+thirds of R19's hits); Cult Fanatic melee 43 to 57 (not root-caused);
+reanimated 25H 5 (decision 268 keeps the orders); next door's add tank 4;
+Frost Trap 3; 25N two tanks share her 4, Bolts 4.

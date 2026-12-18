@@ -59,6 +59,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Node<IccLadyDeathwhisperDefensiveTrigger, IccLadyDeathwhisperDefensiveAction>(ACTION_RAID + 8);
     e.Node<IccLadyDeathwhisperBoltKickTrigger, IccLadyDeathwhisperBoltKickAction>(ACTION_RAID + 7.5f);
     e.Node<IccLadyDeathwhisperCapSwapTrigger, IccLadyDeathwhisperCapSwapAction>(ACTION_RAID + 7.2f);
+    e.Node<IccLadyDeathwhisperSplashStopTrigger, IccLadyDeathwhisperSplashStopAction>(ACTION_RAID + 7.15f);
     e.Node<IccLadyDeathwhisperPushStopTrigger, IccLadyDeathwhisperPushStopAction>(ACTION_RAID + 7.1f);
     e.Node<IccLadyDeathwhisperCleaveTrigger, IccLadyDeathwhisperCleaveAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccLadyDeathwhisperKiteTrigger, IccLadyDeathwhisperKiteAction>(ACTION_RAID + 6.8f, EncounterRow::Mover);
