@@ -54,7 +54,6 @@ constexpr uint32 GOO_GRACE_MS = 400;
 constexpr uint32 GOO_RETENTION_MS = 16000;
 constexpr uint32 EXPERIMENT_SEEN_MS = 5000;
 constexpr uint32 ADD_KILL_MIN_MS = 5000;
-constexpr uint32 PAIR_SPREAD_MS = 6000;
 constexpr int32 CLOUD_HIT_MS = 1500;
 
 using IcecrownHelpers::IsHeroic;
@@ -91,25 +90,6 @@ void TrackAddKills(PpState& st, std::vector<Creature*> const& adds, uint32 now)
             st.addKillPerMs = static_cast<float>(seen->second.maxHealth) / static_cast<float>(lived);
 
         seen = st.addSeen.erase(seen);
-    }
-}
-
-void TrackPuddlePairs(PpState& st, uint32 now)
-{
-    for (Puddle const& puddle : st.puddles)
-        if (st.puddleBornMs.emplace(puddle.guid, now).second &&
-            (!st.pairMs || getMSTimeDiff(st.pairMs, now) > PAIR_SPREAD_MS))
-        {
-            st.prevPairMs = st.pairMs;
-            st.pairMs = now;
-        }
-
-    for (auto born = st.puddleBornMs.begin(); born != st.puddleBornMs.end();)
-    {
-        ObjectGuid const guid = born->first;
-        bool const alive = std::any_of(st.puddles.begin(), st.puddles.end(),
-                                       [guid](Puddle const& puddle) { return puddle.guid == guid; });
-        born = alive ? std::next(born) : st.puddleBornMs.erase(born);
     }
 }
 
@@ -225,8 +205,6 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         st.puddles.push_back(
             {puddle->GetGUID(), puddle->GetPosition(), PP_PUDDLE_SCALE_RADIUS * puddle->GetObjectScale()});
 
-    TrackPuddlePairs(st, now);
-
     for (Creature* bomb : IccGetCreaturesByEntries(boss, {NPC_PP_GAS_BOMB}, SCAN_RANGE))
     {
         TempSummon* summon = bomb->ToTempSummon();
@@ -303,7 +281,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     AssignSlots(st, members, now);
     UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);
-    UpdateEating(st, now);
+    UpdateEating(st);
     UpdateStoners(st, members);
     UpdateReceivers(st, boss, members);
     UpdateCovers(st, boss, members);
@@ -322,12 +300,7 @@ void NoteDuties(PpState const& st, PlayerbotAI* botAI)
     {
         PpAbomPlan plan;
         GetPpAbomPlan(botAI, plan);
-        ObjectGuid const meal = plan.duty == PpAbomDuty::Eat && plan.target ? plan.target->GetGUID() : ObjectGuid::Empty;
-        uint32 const now = getMSTime();
-        auto const stored = [&](Puddle const& puddle)
-        { return puddle.guid == meal && RoleOf(st, puddle, now) == PuddleRole::Store; };
-        bool const trim = !meal.IsEmpty() && std::any_of(st.puddles.begin(), st.puddles.end(), stored);
-        char const* duty = trim ? "trim" : PpAbomDutyName(plan.duty);
+        char const* duty = PpAbomDutyName(plan.duty);
         NoteDerived(bot, "pp.abom", plan.target ? std::string(duty) + " " + DescribeGuid(plan.target) : duty);
     }
 

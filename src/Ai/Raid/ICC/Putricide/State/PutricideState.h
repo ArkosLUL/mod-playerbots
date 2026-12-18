@@ -85,13 +85,6 @@ enum class PpGate : uint8
     Push
 };
 
-enum class PuddleRole : uint8
-{
-    Held,
-    Store,
-    Old
-};
-
 struct PpState
 {
     uint32 scanMs = 0;
@@ -111,9 +104,6 @@ struct PpState
     std::vector<Add> clouds;
     std::unordered_set<ObjectGuid> pickedClouds;
     std::vector<Puddle> puddles;
-    std::unordered_map<ObjectGuid, uint32> puddleBornMs;
-    uint32 pairMs = 0;
-    uint32 prevPairMs = 0;
     std::vector<Bomb> bombs;
     std::vector<Goo> goo;
     std::vector<GooOrigin> gooOrigins;
@@ -181,8 +171,7 @@ Creature* FreshCloud(PpState const& st, Player* bot);
 bool CloudSlowCovers(Add const& cloud, Aura const* slow);
 Creature* KiteCloud(PpState const& st, Player* bot);
 bool IsCarrier(PpState const& st, Player* bot);
-PuddleRole RoleOf(PpState const& st, Puddle const& puddle, uint32 now);
-bool IsEatenPuddle(PpState const& st, Puddle const& puddle, uint32 now);
+bool PuddlesEaten(PpState const& st);
 bool InHeroicTransition(PpState const& st);
 bool PlagueBounces(PpState const& st);
 

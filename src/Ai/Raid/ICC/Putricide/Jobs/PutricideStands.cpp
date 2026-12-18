@@ -153,11 +153,11 @@ Position SlotPos(PpState const& st, uint8 group, uint8 id)
     return RingPoint(spot, BACK_RADIUS, bearing * 180.0f / PI_F + step);
 }
 
-bool SpotFouled(PpState const& st, Position const& at, float extra, uint32 now)
+bool SpotFouled(PpState const& st, Position const& at, float extra)
 {
+    float const clear = PuddlesEaten(st) ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
     for (Puddle const& puddle : st.puddles)
     {
-        float const clear = IsEatenPuddle(st, puddle, now) ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
         if (puddle.at.GetExactDist2d(at) < puddle.radius + clear + extra)
             return true;
     }
@@ -204,14 +204,17 @@ Position TankStandFor(Position const& spot, Position const& from, Creature* boss
                     ICC_PP_CENTER.GetPositionZ());
 }
 
-bool FlankOf(PpState const& st, Position const& spot, uint32 now, float& dx, float& dy)
+bool FlankOf(PpState const& st, Position const& spot, float& dx, float& dy)
 {
+    if (!PuddlesEaten(st))
+        return false;
+
     Puddle const* flank = nullptr;
     float gap = 0.0f;
     for (Puddle const& puddle : st.puddles)
     {
         float const edge = puddle.at.GetExactDist2d(spot) - puddle.radius;
-        if (edge <= FLANK_GAP && IsEatenPuddle(st, puddle, now) && (!flank || edge < gap))
+        if (edge <= FLANK_GAP && (!flank || edge < gap))
         {
             flank = &puddle;
             gap = edge;
@@ -364,14 +367,14 @@ uint8 WidestSpot(PpState const& st, uint8 from)
     return from && bestClearance < SpotClearance(st, SpotPos(from)) + SPOT_SWITCH_MARGIN ? from : best;
 }
 
-uint8 TableSpot(PpState const& st, float extra, uint32 now)
+uint8 TableSpot(PpState const& st, float extra)
 {
     uint8 best = 0;
     float bestDist = 0.0f;
     for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
     {
         Position const at = SpotPos(candidate);
-        if (SpotFouled(st, at, extra, now))
+        if (SpotFouled(st, at, extra))
             continue;
 
         float const dist = at.GetExactDist2d(ICC_PP_TABLE);
@@ -398,13 +401,13 @@ void UpdateSpot(PpState& st, Creature* boss, uint32 now)
     UpdateOpening(st, now);
     uint8 const id = st.spot;
     uint8 next = id;
-    if (!id || SpotFouled(st, SpotPos(id), 0.0f, now))
+    if (!id || SpotFouled(st, SpotPos(id), 0.0f))
     {
-        next = TableSpot(st, SPOT_PICK_MARGIN, now);
+        next = TableSpot(st, SPOT_PICK_MARGIN);
         if (!next)
             next = WidestSpot(st, id);
     }
-    else if (uint8 const back = TableSpot(st, SPOT_PICK_MARGIN + SPOT_SWITCH_MARGIN, now))
+    else if (uint8 const back = TableSpot(st, SPOT_PICK_MARGIN + SPOT_SWITCH_MARGIN))
     {
         if (SpotPos(back).GetExactDist2d(ICC_PP_TABLE) < SpotPos(id).GetExactDist2d(ICC_PP_TABLE))
             next = back;
@@ -413,7 +416,7 @@ void UpdateSpot(PpState& st, Creature* boss, uint32 now)
     Position const spot = SpotPos(next);
     float dx = 0.0f;
     float dy = 0.0f;
-    bool const flank = next != PP_SPOT_TABLE && FlankOf(st, spot, now, dx, dy);
+    bool const flank = next != PP_SPOT_TABLE && FlankOf(st, spot, dx, dy);
     if (next == PP_SPOT_TABLE)
         st.tankStand = ICC_PP_DRINK_STAND;
     else if (next != id)

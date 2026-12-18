@@ -38,6 +38,7 @@ constexpr float BLINK_OFFSETS[] = {0.0f,       PI_F / 8.0f,         -PI_F / 8.0f
 constexpr float CIRCLE_GAIN = 10.0f;
 constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 constexpr size_t SLOT_HEALERS = 2;
+constexpr uint32 SPELL_SPIRIT_OF_REDEMPTION = 27827;
 constexpr float PRESTACK_REACH = 13.0f;
 constexpr float PRESTACK_CLEAR = 4.0f;
 constexpr float PRESTACK_PARK = 1.5f;
@@ -49,9 +50,9 @@ namespace
 {
 bool BusyElsewhere(PpState const& st, Player* bot)
 {
-    return !bot->IsAlive() || !IsDutyBot(bot) || IsTankHolder(bot, st) || RiddenAbomination(bot) ||
-           KiteCloud(st, bot) || (IsCarrier(st, bot) && !PlagueBounces(st)) || bot->GetGUID() == st.driver.Get() ||
-           bot->GetGUID() == st.waiter.Get();
+    return !bot->IsAlive() || bot->HasAura(SPELL_SPIRIT_OF_REDEMPTION) || !IsDutyBot(bot) || IsTankHolder(bot, st) ||
+           RiddenAbomination(bot) || KiteCloud(st, bot) || (IsCarrier(st, bot) && !PlagueBounces(st)) ||
+           bot->GetGUID() == st.driver.Get() || bot->GetGUID() == st.waiter.Get();
 }
 
 bool StackRole(PpState const& st, Player* bot)

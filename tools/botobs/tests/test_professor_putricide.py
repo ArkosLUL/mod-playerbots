@@ -824,12 +824,12 @@ class Guide(unittest.TestCase):
             "    abomination out of puddles    n/a   [under 10% of its puddle damage from one it isn't eating] no "
             "Slime Puddle on the abomination\n"
             "    first puddles at a wall       n/a   [the first puddles 24+ yd off the middle] no puddle seen\n"
-            "    235 puddle pairs held         n/a   [no eat on a pair before the next lands or 35 s pass; a trim by "
-            "pair 3] no puddle eaten\n"
+            "    252 pairs eaten as they land  n/a   [every puddle of a pair ridden from within 10 s of its landing "
+            "gone before the next lands] no pair ridden from its landing to the next\n"
             "    236 tanked by his table       n/a   [50%+ of phases 1-2 within 30 yd of his table, the ranged and "
             "healers a median 15 yd or less from him] no snapshot of him in phases 1-2\n"
-            "    242 slash while eating        n/a   [80%+ of eats with its target within 8 yd slash within 1 s] no "
-            "Eat Ooze cast\n"
+            "    242 slash while eating        n/a   [80%+ of eats with its target in reach (5.5 yd for an add, 8 for "
+            "him) slash within 1 s] no Eat Ooze cast\n"
             "    242 no ooze spit at 82%/37%   n/a   [no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to "
             "35%] no snapshot of him at 82% before 80% or at 37% before 35%\n"
             "    237 stacked before the pick   n/a   [at each heroic transition's first ooze pick, the ranged and "
@@ -913,34 +913,28 @@ class Guide(unittest.TestCase):
                          ("FAIL", "first ride at 0:40.000, ridden 100% of the 0:40.000 from it to the pickup exit at "
                                   "1:20.000; spits on oozes 0, clouds 2"))
 
-    def test_pair_waits_for_the_next_pair(self):
-        held = ("FAIL", "1 of 1 eat(s) on a pair before the next landed or 35 s passed; 0 trim(s) over 2 pair(s)")
+    def test_pairs_group_by_first_sight(self):
         self.assertEqual(pp.puddle_pairs(load(paired())),
                          {PUDDLE: 10000, CREATURE | 804: 10000, CREATURE | 805: 45000})
-        self.assertEqual(pp.guide_pairs(load(paired(note(20000, AEGIS, "pp.abom", f"eat {PUDDLE}")))), held)
-        self.assertEqual(pp.guide_pairs(load(paired(note(44000, AEGIS, "pp.abom", f"eat {PUDDLE}")))),
-                         ("pass", "0 of 1 eat(s) on a pair before the next landed or 35 s passed; 0 trim(s) over 2 "
-                                  "pair(s)"))
-        self.assertEqual(pp.guide_pairs(load(paired(note(46000, AEGIS, "pp.abom", f"trim {PUDDLE}")))),
-                         ("pass", "0 of 1 eat(s) on a pair before the next landed or 35 s passed; 1 trim(s) over 2 "
-                                  "pair(s)"))
-        last = CREATURE | 805
-        self.assertEqual(pp.guide_pairs(load(paired(note(50000, AEGIS, "pp.abom", f"eat {last}")))), held)
-        self.assertEqual(pp.guide_pairs(load(paired(note(79000, AEGIS, "pp.abom", f"trim {last}")))),
-                         ("pass", "0 of 1 eat(s) on a pair before the next landed or 35 s passed; 1 trim(s) over 2 "
-                                  "pair(s)"))
 
-    def test_third_pair_without_a_trim_fails(self):
-        third = [{"t": 1, "e": "unit", "g": CREATURE | 806, "en": 37690, "n": "Growing Ooze Puddle"},
-                 snap(80000, (CREATURE | 806, 4330.0, 3190.0))]
-        eaten = paired(note(82000, AEGIS, "pp.abom", f"eat {PUDDLE}"), *third)
-        self.assertEqual(pp.guide_pairs(load(eaten)),
-                         ("FAIL", "0 of 1 eat(s) on a pair before the next landed or 35 s passed; 0 trim(s) over 3 "
-                                  "pair(s)"))
-        trimmed = eaten + [note(60000, AEGIS, "pp.abom", f"trim {PUDDLE}")]
-        self.assertEqual(pp.guide_pairs(load(trimmed)),
-                         ("pass", "0 of 2 eat(s) on a pair before the next landed or 35 s passed; 1 trim(s) over 3 "
-                                  "pair(s)"))
+    def test_a_ridden_pair_left_as_the_next_lands_fails(self):
+        self.assertEqual(pp.guide_pairs_eaten(load(growing(*Puddles.EATS))),
+                         ("FAIL", "0 of 2 puddle(s) of 1 ridden pair(s) gone before the next pair landed, the biggest "
+                                  "left at 27 stacks"))
+
+    def test_a_ridden_pair_gone_as_the_next_lands_passes(self):
+        third = CREATURE | 805
+        records = [rec for rec in growing() if rec["e"] != "snap"] + [
+            riding(10000, (PUDDLE, 4356.0, 3232.0), (CREATURE | 804, 4380.0, 3200.0)),
+            riding(30000), riding(40000, (third, 4330.0, 3200.0)), riding(70000, (third, 4330.0, 3200.0))]
+        self.assertEqual(pp.guide_pairs_eaten(load(records)),
+                         ("pass", "2 of 2 puddle(s) of 1 ridden pair(s) gone before the next pair landed"))
+
+    def test_a_pair_landing_long_before_the_ride_is_not_counted(self):
+        late = [rec for rec in growing() if not (rec["e"] == "snap" and rec["t"] == 10000)] + [
+            snap(10000, (PUDDLE, 4356.0, 3232.0), (CREATURE | 804, 4380.0, 3200.0))]
+        self.assertEqual(pp.guide_pairs_eaten(load(late)), ("n/a", "no pair ridden from its landing to the next"))
+        self.assertEqual(pp.guide_pairs_eaten(load(pull())), ("n/a", "no pair ridden from its landing to the next"))
 
     def test_tanked_by_his_table_with_the_raid_on_him(self):
         self.assertEqual(pp.guide_table_layout(load(guided())),
@@ -957,11 +951,20 @@ class Guide(unittest.TestCase):
         aimed["u"][0][pp.TARGET] = PUTRICIDE
         eats = [aimed, cast(10000, ABOMINATION, 72527), cast(10400, ABOMINATION, 70542)]
         self.assertEqual(pp.guide_eat_slash(load(pull() + eats)),
-                         ("pass", "1 of 1 eat(s) with its target within 8 yd slashed within 1 s; 1 eat(s) in all"))
+                         ("pass", "1 of 1 eat(s) with its target in reach slashed within 1 s; 1 eat(s) in all"))
         self.assertEqual(pp.guide_eat_slash(load(pull() + eats + [cast(20000, ABOMINATION, 72527)])),
-                         ("FAIL", "1 of 2 eat(s) with its target within 8 yd slashed within 1 s; 2 eat(s) in all"))
+                         ("FAIL", "1 of 2 eat(s) with its target in reach slashed within 1 s; 2 eat(s) in all"))
         self.assertEqual(pp.guide_eat_slash(load(pull() + [cast(10000, ABOMINATION, 72527)])),
-                         ("n/a", "no eat with its target within 8 yd; 1 eat(s) in all"))
+                         ("n/a", "no eat with its target in reach; 1 eat(s) in all"))
+
+    def test_an_add_six_yards_off_is_out_of_reach(self):
+        aimed = snap(9900, (ABOMINATION, 4356.0, 3230.0), (OOZE, 4356.0, 3236.0))
+        aimed["u"][0][pp.TARGET] = OOZE
+        self.assertEqual(pp.guide_eat_slash(load(pull() + [aimed, cast(10000, ABOMINATION, 72527)])),
+                         ("n/a", "no eat with its target in reach; 1 eat(s) in all"))
+        aimed["u"][1][2] = 3235.0
+        self.assertEqual(pp.guide_eat_slash(load(pull() + [aimed, cast(10000, ABOMINATION, 72527)])),
+                         ("FAIL", "0 of 1 eat(s) with its target in reach slashed within 1 s; 1 eat(s) in all"))
 
     def test_no_ooze_spit_in_the_last_two_percent(self):
         low = snap(80000, (PUTRICIDE, 4356.6, 3242.8))

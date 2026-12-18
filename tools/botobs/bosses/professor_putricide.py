@@ -40,10 +40,11 @@ What the generic views miss here:
   (the walk was refused). `--chases` counts a chase's accepted kite walks heading against the one before:
   a kiter boxed at the wall between hazards turns back at tick rate and stands still.
 - **`pp.driver` is the abomination's driver, `pp.abom` its duty**: `drink`, `spit <unit>` (Regurgitated
-  Ooze), `eat <puddle>`, `trim <puddle>` (eating a stored puddle down to its leftover), `slash <unit>`,
-  `exit` (a riding tank leaving to pick him up), `close <unit>` (driving at a chasing cloud past spit range
-  with a spit held), `leave` (driving out of a puddle with nothing to hit), `none`. An eat or trim still
-  slashes its target in melee reach. A damage dealer drives when no bot tank is free. `--abom` names the tank
+  Ooze), `eat <puddle>`, `trim <puddle>` (traces through `fffd5c2d1` only: a held pair eaten down to its
+  leftover), `slash <unit>`, `exit` (a riding tank leaving to pick him up), `close <unit>` (driving at a
+  chasing cloud past spit range with a spit held), `leave` (driving out of a puddle with nothing to hit),
+  `none`. An eat still slashes whatever add or him is in melee reach. A damage dealer drives when no bot
+  tank is free. `--abom` names the tank
   whose death an exit followed and how soon it stood up again, a soulstone's rise reading 0.2-0.6 s, and
   splits the Slime Puddle damage on the abomination by the duty noted before each tick: from the puddle an
   `eat` or `trim` names, or not. It counts the Eat Ooze casts at over 96 energy in the snapshot before, whose
@@ -134,10 +135,11 @@ What the generic views miss here:
   abomination out of puddles fails on 10%+ of its Slime Puddle damage off its meal, as `--abom` splits
   it. Nitro Boosts reads its speed aura against the bot's last accepted walk.
   Puddle pairs group puddles by first snapshot, a new pair from one seen over 6 s after the last pair's
-  start; an `eat` or `trim` fails when it starts over 2 s before its pair turns 35 s or the next pair shows,
-  and a pull with 3 pairs and no `trim` fails.
-  The slash while eating reads each Eat Ooze cast with the abomination's snapshot target within 8 yd, a
-  Mutated Slash within 1 s either side passing it, n/a with no such eat. The heroic transition lines
+  start; a pair counts while one ride runs from within 10 s of its start to the next pair's, in phases 1-2,
+  and fails on any of its puddles still seen as the next pair shows, with its estimated stacks then.
+  The slash while eating reads each Eat Ooze cast with the abomination's snapshot target in reach, 8 yd for
+  him and 5.5 for an ooze or cloud (slashes on adds land a median 4 yd off, the core's melee range at least
+  5), a Mutated Slash within 1 s either side passing it, n/a with no such eat. The heroic transition lines
   start at each 80%/35% rise: the stack at the first Volatile Ooze cast after it, as the coordinate median
   of the living ranged and healer bots; the kiter of the first Gaseous Bloat after it, closest to the
   first eruption's victim between the bloat and that eruption; melee and tank bot hits on a cloud against
@@ -267,14 +269,13 @@ MUTATED_SLASH = (70542,)
 EAT_ENERGY = 4
 FULL_ENERGY = 100
 PAIR_SPREAD_MS = 6000
-PAIR_HOLD_MS = 35000
-PAIR_SLACK_MS = 2000
-TRIM_PAIRS = 3
+EAT_RIDE_LEAD_MS = 10000
 NEAR_TABLE_YD = 30.0
 NEAR_TABLE_PCT = 50
 STACKED_YD = 15.0
 EAT_SLASH_MS = 1000
 SLASH_REACH_YD = 8.0
+ADD_SLASH_REACH_YD = 5.5
 EAT_SLASH_PCT = 80
 PRESTACK_SPREAD_YD = 4.0
 PRESTACK_FROM_BOSS_YD = 15.0
@@ -1458,26 +1459,31 @@ def show_puddles(trace: Trace) -> None:
         print(f"    {minute(start):>5}  " + "; ".join(cells))
 
 
-def guide_pairs(trace: Trace) -> tuple[str, str]:
+def guide_pairs_eaten(trace: Trace) -> tuple[str, str]:
     pairs = puddle_pairs(trace)
     starts = sorted(set(pairs.values()))
-    eats = held = trims = 0
-    for spans in holder_spans(trace, "pp.abom", icc.pull_end(trace)).values():
-        for value, start, _ in spans:
-            fields = value.split()
-            if len(fields) != 2 or fields[0] not in EATING or not fields[1].isdigit() or int(fields[1]) not in pairs:
-                continue
-            pair = pairs[int(fields[1])]
-            freed = min([when for when in starts if when > pair] + [pair + PAIR_HOLD_MS])
-            eats += 1
-            trims += fields[0] == "trim"
-            held += start + PAIR_SLACK_MS < freed
-    if not eats:
-        return "n/a", "no puddle eaten"
-    untrimmed = len(starts) >= TRIM_PAIRS and not trims
-    return ("pass" if not held and not untrimmed else "FAIL"), \
-        (f"{held} of {eats} eat(s) on a pair before the next landed or {PAIR_HOLD_MS // 1000} s passed; {trims} "
-         f"trim(s) over {len(starts)} pair(s)")
+    lives = puddle_lives(trace)
+    eats = puddle_eats(trace, lives)
+    rides = ride_rows(trace)
+    stop = p1_p2_end(trace)
+    ridden = gone = 0
+    left: list[int] = []
+    for start, until in zip(starts, starts[1:]):
+        if until > stop or not any(ride["start"] <= start + EAT_RIDE_LEAD_MS and ride["stop"] >= until
+                                   for ride in rides):
+            continue
+        ridden += 1
+        for guid in (guid for guid, pair in pairs.items() if pair == start):
+            born, end, _ = lives[guid]
+            if end is not None and end <= until:
+                gone += 1
+            else:
+                left.append(puddle_stacks(born, until, [when for when in eats.get(guid, []) if when <= until])[0])
+    if not ridden:
+        return "n/a", "no pair ridden from its landing to the next"
+    shown = f", the biggest left at {max(left)} stacks" if left else ""
+    return ("pass" if not left else "FAIL"), \
+        f"{gone} of {gone + len(left)} puddle(s) of {ridden} ridden pair(s) gone before the next pair landed{shown}"
 
 
 def bearing_off_table(victim: tuple[float, float], stacker: tuple[float, float]) -> float | None:
@@ -1564,17 +1570,19 @@ def guide_eat_slash(trace: Trace) -> tuple[str, str]:
         seen = at(rec["t"])
         row = seen.get(rec.get("s"))
         target = seen.get(row[TARGET]) if row and len(row) > TARGET else None
-        if not target or len(target) <= HEALTH or target[HEALTH] <= 0 \
-                or math.dist(row[1:3], target[1:3]) > SLASH_REACH_YD:
+        if not target or len(target) <= HEALTH or target[HEALTH] <= 0:
+            continue
+        limit = SLASH_REACH_YD if trace.entries.get(target[0]) == PUTRICIDE else ADD_SLASH_REACH_YD
+        if math.dist(row[1:3], target[1:3]) > limit:
             continue
         reach += 1
         paired += any(abs(when - rec["t"]) <= EAT_SLASH_MS for when in slashes.get(rec.get("s"), ()))
     if not reach:
-        return "n/a", f"no eat with its target within {SLASH_REACH_YD:.0f} yd; {len(eats)} eat(s) in all"
+        return "n/a", f"no eat with its target in reach; {len(eats)} eat(s) in all"
     share = 100 * paired // reach
     return ("pass" if share >= EAT_SLASH_PCT else "FAIL"), \
-        (f"{paired} of {reach} eat(s) with its target within {SLASH_REACH_YD:.0f} yd slashed within "
-         f"{EAT_SLASH_MS / 1000:.0f} s; {len(eats)} eat(s) in all")
+        (f"{paired} of {reach} eat(s) with its target in reach slashed within {EAT_SLASH_MS / 1000:.0f} s; "
+         f"{len(eats)} eat(s) in all")
 
 
 def crossings(trace: Trace) -> list[tuple[str, int]]:
@@ -2138,15 +2146,15 @@ GUIDE = (
     ("abomination out of puddles", f"under {STRAY_PUDDLE_PCT}% of its puddle damage from one it isn't eating",
      guide_abom_puddles),
     ("first puddles at a wall", f"the first puddles {WALL_YD:.0f}+ yd off the middle", guide_wall_puddle),
-    ("235 puddle pairs held",
-     f"no eat on a pair before the next lands or {PAIR_HOLD_MS // 1000} s pass; a trim by pair {TRIM_PAIRS}",
-     guide_pairs),
+    ("252 pairs eaten as they land",
+     f"every puddle of a pair ridden from within {EAT_RIDE_LEAD_MS // 1000} s of its landing gone before the "
+     f"next lands", guide_pairs_eaten),
     ("236 tanked by his table",
      f"{NEAR_TABLE_PCT}%+ of phases 1-2 within {NEAR_TABLE_YD:.0f} yd of his table, the ranged and healers a median "
      f"{STACKED_YD:.0f} yd or less from him", guide_table_layout),
     ("242 slash while eating",
-     f"{EAT_SLASH_PCT}%+ of eats with its target within {SLASH_REACH_YD:.0f} yd slash within "
-     f"{EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
+     f"{EAT_SLASH_PCT}%+ of eats with its target in reach ({ADD_SLASH_REACH_YD} yd for an add, "
+     f"{SLASH_REACH_YD:.0f} for him) slash within {EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
     ("242 no ooze spit at 82%/37%", "no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to 35%",
      guide_spit_hold),
     ("237 stacked before the pick",
