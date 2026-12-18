@@ -24,6 +24,8 @@ void UpdateBrake(PpState& st, Player* bot, Creature* boss);
 
 Unit* GetPpTarget(PlayerbotAI* botAI);
 bool IsPpBraked(PlayerbotAI* botAI);
+bool IsPpMinionOnHeldBoss(PlayerbotAI* botAI);
+bool StopPpMinionsOnHeldBoss(PlayerbotAI* botAI);
 }
 
 #endif

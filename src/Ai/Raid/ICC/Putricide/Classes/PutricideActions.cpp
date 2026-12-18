@@ -418,7 +418,7 @@ bool IccPutricideBrakeStopAction::Execute(Event /*event*/)
     if (!boss || !IsPpBraked(botAI))
         return false;
 
-    bool stopped = false;
+    bool stopped = StopPpMinionsOnHeldBoss(botAI);
     if (bot->GetVictim() == boss)
     {
         bot->AttackStop();

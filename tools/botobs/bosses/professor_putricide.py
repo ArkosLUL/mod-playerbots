@@ -108,10 +108,10 @@ What the generic views miss here:
   first (3-12 yd off the spot, 10-17 yd in heroic phase 3), 20-26 the back row at 18 yd; `0` is a
   release. **`pp.rings`** is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd
   off it unless a bot tank drags him.
-- **`pp.gate` is the hold before a heroic transition**, from his 82% in phase 1 and 37% in phase 2: `0`
-  off, `1` an ooze or cloud alive, `2` an Unstable Experiment landing or due within 10 s, `3` pushing. While
-  `1` or `2`, every damage dealer is in `pp.brake`. Normal never holds, and `--guide` reads its transition
-  check on heroic only.
+- **`pp.gate` is the hold before a transition**, from his 82% in phase 1 on heroic and 37% in phase 2 at
+  every difficulty: `0` off, `1` an ooze or cloud alive, `2` an Unstable Experiment landing or due within
+  the push's lead, `3` pushing. While `1` or `2`, every damage dealer is in `pp.brake`; `--guide` gives the
+  time held and the health he lost in it.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
   adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
   ride off the abomination's snapshots, from the pull; the stack side off stacker positions before each
@@ -146,7 +146,9 @@ What the generic views miss here:
   each Gaseous Bloat cast it starts, 2.5 s in allowing 1 s to walk off; and at a transition's first pick of
   each new cloud, every living melee or tank bot without Ooze Variable within 15 yd of it in the snapshot
   before must hit it from 1 s before the cast to 1.5 s in. The spit hold reads his first snapshot at 82%
-  or 37%; the Bloodlust line the last Tear Gas removal within 50 s of 35%, else his first swing 10 s on.
+  or 37%; the transition spits the cloud first seen from 80% until he resumes (his first swing 10 s on) and
+  its first two Gaseous Bloats as `--chases` reads them; the Bloodlust line the last Tear Gas removal within
+  50 s of 35%, else his first swing 10 s on.
   The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
   Mutated Plague application after the first, judging only those with him and another living tank bot
   seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
@@ -308,6 +310,8 @@ STACK_SCALE = 0.2
 LIVE_STEP_MS = 30000
 BLINK_SETTLE_MS = 1000
 SPIT_HOLD_PCT = (("2", 82, "80%"), ("3", 37, "35%"))
+SPIT_SAVE_PCT = 82
+TRANSITION_SPITS = 2
 LUST = (2825, 32182)
 TEAR_GAS = (71615,)
 LUST_SLACK_MS = 500
@@ -710,7 +714,8 @@ def chase_rows(trace: Trace) -> list[dict]:
         kiter, cloud, start, stop = window["victim"], window["source"], window["start"], window["stop"]
         seen = rows(start)
         held = bloat_at(trace, cloud, stop - 1)
-        chase = {"start": start, "kiter": kiter, "secs": (stop - start) / 1000, "stacks": held[1] if held else 0,
+        chase = {"start": start, "kiter": kiter, "cloud": cloud, "secs": (stop - start) / 1000,
+                 "stacks": held[1] if held else 0,
                  "turns": kite_turns(walks, rows, kiter, start, stop),
                  "first": any(start <= when <= stop and value == str(kiter) for _, when, value in firsts),
                  "iceblock": any(guid == kiter and start <= when <= stop for guid, when in blocks),
@@ -1314,15 +1319,30 @@ def phase_rises(trace: Trace) -> list[tuple[str, int]]:
     return rises
 
 
+def gate_hold(trace: Trace) -> tuple[int, float]:
+    boss = [(rec["t"], row[HEALTH]) for rec in trace.of("snap") for row in rec.get("u", [])
+            if trace.entries.get(row[0]) == PUTRICIDE and len(row) > HEALTH and row[HEALTH] > 0]
+    held, lost = 0, 0.0
+    for value, start, stop in latch_spans(trace, "pp.gate", icc.pull_end(trace)):
+        if value not in GATE_HOLDS:
+            continue
+        held += stop - start
+        first = next((pct for when, pct in boss if start <= when <= stop), None)
+        last = next((pct for when, pct in reversed(boss) if start <= when <= stop), None)
+        if first is not None and last is not None:
+            lost += max(0.0, first - last)
+    return held, lost
+
+
 def guide_gate(trace: Trace) -> tuple[str, str]:
     marks = crossings(trace)
-    held = sum(stop - start for value, start, stop in latch_spans(trace, "pp.gate", icc.pull_end(trace))
-               if value in GATE_HOLDS)
-    gate = f"; pp.gate held {held / 1000:.1f} s" if notes(trace, "pp.gate") else "; pp.gate not written"
+    held, lost = gate_hold(trace)
+    gate = f"; pp.gate held {held / 1000:.1f} s, he lost {lost:.1f}% in it" if notes(trace, "pp.gate") \
+        else "; pp.gate not written"
     if not heroic(trace):
-        return "n/a", "normal mode: Tear Gas stuns the adds, no hold" + gate
+        marks = [(label, when) for label, when in marks if label == "35%"]
     if not marks:
-        return "n/a", "he never reached 80%" + gate
+        return "n/a", f"he never reached {'80' if heroic(trace) else '35'}%" + gate
     casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT and not rec.get("tr")]
     shown = []
     for label, when in marks:
@@ -1351,11 +1371,11 @@ def guide_ride(trace: Trace) -> tuple[str, str]:
          f"spits on oozes {spits[VOLATILE_OOZE]}, clouds {spits[GAS_CLOUD]}")
 
 
-def puddle_births(trace: Trace) -> dict[int, int]:
+def births(trace: Trace, entry: int) -> dict[int, int]:
     born: dict[int, int] = {}
     for rec in trace.of("snap"):
         for row in rec.get("u", []):
-            if trace.entries.get(row[0]) == PUDDLE:
+            if trace.entries.get(row[0]) == entry:
                 born.setdefault(row[0], rec["t"])
     return born
 
@@ -1363,7 +1383,7 @@ def puddle_births(trace: Trace) -> dict[int, int]:
 def puddle_pairs(trace: Trace) -> dict[int, int]:
     pairs: dict[int, int] = {}
     start = None
-    for guid, when in sorted(puddle_births(trace).items(), key=lambda item: item[1]):
+    for guid, when in sorted(births(trace, PUDDLE).items(), key=lambda item: item[1]):
         if start is None or when - start > PAIR_SPREAD_MS:
             start = when
         pairs[guid] = start
@@ -1763,6 +1783,31 @@ def guide_spit_hold(trace: Trace) -> tuple[str, str]:
     if not shown:
         return "n/a", "no snapshot of him at 82% before 80% or at 37% before 35%" if rises else "he never reached 80%"
     return ("pass" if not spat else "FAIL"), "; ".join(shown)
+
+
+def guide_transition_spits(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal mode: Tear Gas stuns the adds"
+    rise = dict(phase_rises(trace)).get("2")
+    if rise is None:
+        return "n/a", "he never reached 80%"
+    resumed = resumed_at(trace, rise)
+    until = resumed if resumed is not None else icc.pull_end(trace)
+    start = health_cross(trace, SPIT_SAVE_PCT)
+    spits = spit_rows(trace)
+    early = sum(1 for when, _, _ in spits if start is not None and start <= when < rise)
+    oozes = sum(1 for when, target, _ in spits if rise <= when < until and trace.entries.get(target) == VOLATILE_OOZE)
+    cloud = next((guid for guid, when in sorted(births(trace, GAS_CLOUD).items(), key=lambda item: item[1])
+                  if rise <= when < until), None)
+    chases = [chase for chase in chase_rows(trace) if chase["cloud"] == cloud][:TRANSITION_SPITS]
+    energy = next((row[13] for guid, row in rows_before(trace)(rise).items()
+                   if trace.entries.get(guid) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY), None)
+    good = not early and not oozes and all(chase["spit"] is not None for chase in chases)
+    slowed = ", ".join("slowed" if chase["spit"] is not None else "unslowed" for chase in chases) or "none"
+    saved = f"{early} spit(s) from {SPIT_SAVE_PCT}% to 80%" if start is not None else f"no snapshot at {SPIT_SAVE_PCT}%"
+    held = f", {energy:.0f} energy at 80%" if energy is not None else ", not ridden at 80%"
+    return ("pass" if good else "FAIL"), \
+        f"{saved}{held}; until he resumed {oozes} ooze spit(s), its cloud's first chases: {slowed}"
 
 
 def guide_lust(trace: Trace) -> tuple[str, str]:
@@ -2178,7 +2223,8 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
 
 
 GUIDE = (
-    ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 80% and 35%", guide_gate),
+    ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 35% and, on heroic, 80%",
+     guide_gate),
     ("abomination rides",
      f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3 or a pickup exit", guide_ride),
     ("gas cloud kited", f"no cloud catches its kiter above {KITE_SAFE_STACKS} stacks", guide_kites),
@@ -2196,6 +2242,9 @@ GUIDE = (
      f"{SLASH_REACH_YD:.0f} for him) slash within {EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
     ("242 no ooze spit at 82%/37%", "no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to 35%",
      guide_spit_hold),
+    ("280 spits kept for its cloud",
+     f"on heroic no Regurgitated Ooze from {SPIT_SAVE_PCT}% to 80%, none on an ooze until he resumes, the "
+     f"transition cloud's first {TRANSITION_SPITS} chases slowed", guide_transition_spits),
     ("237 stacked before the pick",
      f"at each heroic transition's first ooze pick, the ranged and healers a median {PRESTACK_SPREAD_YD:.0f} yd "
      f"or less off their middle, it {PRESTACK_FROM_BOSS_YD:.0f} yd or less from him", guide_prestack),
