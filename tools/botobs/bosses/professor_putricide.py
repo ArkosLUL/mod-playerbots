@@ -148,7 +148,8 @@ What the generic views miss here:
   before must hit it from 1 s before the cast to 1.5 s in. The spit hold reads his first snapshot at 82%
   or 37%; the Bloodlust line the last Tear Gas removal within 50 s of 35%, else his first swing 10 s on.
   The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
-  Mutated Plague application, judging only those with him and another living tank bot seen.
+  Mutated Plague application after the first, judging only those with him and another living tank bot
+  seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
 """
 from __future__ import annotations
 
@@ -1869,13 +1870,13 @@ def guide_taunt_reach(trace: Trace) -> tuple[str, str]:
         return "n/a", "no phase 3"
     applied = [(rec["t"], rec["d"]) for rec in trace.of("aura")
                if rec["t"] >= third and rec.get("sp") in MUTATED_PLAGUE and not rec.get("r")]
-    if not applied:
-        return "n/a", "no Mutated Plague in phase 3"
+    if len(applied) < 2:
+        return "n/a", "under 2 Mutated Plague applications in phase 3"
     boss = next((guid for guid, entry in trace.entries.items() if entry == PUTRICIDE), None)
     tanks = [guid for guid in roster_guids(trace) if trace.role(guid) == "tank" and guid not in trace.humans]
     at = unit_rows(trace)
     judged = missed = 0
-    for when, holder in applied:
+    for when, holder in applied[1:]:
         him = at(boss, when - TAUNT_LEAD_MS) if boss is not None else None
         others = [row for row in (at(guid, when - TAUNT_LEAD_MS) for guid in tanks if guid != holder)
                   if row is not None and row[HEALTH] > 0]
@@ -1884,11 +1885,11 @@ def guide_taunt_reach(trace: Trace) -> tuple[str, str]:
         judged += 1
         missed += all(math.dist(row[1:3], him[1:3]) > TAUNT_YD for row in others)
     if not judged:
-        return "n/a", "no snapshot of him and another living tank bot before a phase 3 application"
+        return "n/a", "no snapshot of him and another living tank bot before a later phase 3 application"
     peak = max(plague_peaks(trace).values())
     return ("pass" if not missed else "FAIL"), \
-        (f"{missed} of {judged} phase 3 application(s) with no other tank bot within {TAUNT_YD:.0f} yd of him; "
-         f"peak {peak} stacks")
+        (f"{missed} of {judged} later phase 3 application(s) with no other tank bot within {TAUNT_YD:.0f} yd of "
+         f"him; peak {peak} stacks")
 
 
 def healers_first_on(trace: Trace, windows: list[dict]) -> set[int]:
@@ -2220,7 +2221,7 @@ GUIDE = (
     ("phase 3 covers in turn", f"a cover cast once his plague reaches {P3_COVER_STACKS} stacks", guide_p3_covers),
     ("off-tank in taunt range",
      f"another living tank bot within {TAUNT_YD:.0f} yd of him {TAUNT_LEAD_MS / 1000:.1f} s before each phase 3 "
-     f"Mutated Plague", guide_taunt_reach),
+     f"Mutated Plague after the first", guide_taunt_reach),
     ("plague holders healed", "no Mutated Plague holding ends in a death", guide_holder_heal),
     ("pets share the eruption", f"pets sent on {PET_SHARE_PCT}%+ of erupting oozes", guide_pets),
     ("Nitro on kites", "every Nitro Boosts use on a kite", guide_nitro),

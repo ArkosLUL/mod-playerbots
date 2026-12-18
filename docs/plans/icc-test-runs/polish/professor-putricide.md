@@ -97,7 +97,7 @@ Pulls missed by `--guide` on `7f46b4b07` (60 pulls; 25N, 25H):
    35% chase in P3 (question 2).
 2. **239 by his table** 27 (23, 4): nobody eats P3's first pair, which
    fouls spot 34 about 25 s in.
-3. **Off-tank in taunt range** 26 (24, 2), **plague holders healed** 23
+3. **Off-tank in taunt range** 24 (23, 1), **plague holders healed** 23
    (22, 1): round 22.
 4. **Abomination out of puddles** 26 (14, 12), most at 10-18%.
 5. **Healers off the ooze stack** 14 (5, 9): slot healers' late step.
@@ -218,11 +218,11 @@ pulls); Expunged Gas 81, 434; Mutated Slime/Slime Puddle 78, 21; Eruption
 (25N). 25N killed twice (B: iccn2, 3 deaths; iccn11, 2), closest wipes
 0.2% (A) and 4.7% (C); 25H closest 30%.
 
-**1. The off-tank out of taunt range** (new line 26, plague holders healed
+**1. The off-tank out of taunt range** (new line 24, plague holders healed
 23; Mutated Plague 270 and his melee 301 on 25N). In P3 the tank not
 holding him stood past 30 yd of him 20-78% of the time in nearly every
-25N pull; at 87 of 302 25N applications no other tank bot was within 30
-yd 1.5 s before, so `SwapTaunter`'s `CanTaunt` (`PutricideTanks.cpp`)
+25N pull; at 69 of 277 25N applications after the first no other tank bot
+was within 30 yd 1.5 s before, so `SwapTaunter`'s `CanTaunt` (`PutricideTanks.cpp`)
 found no taker and stacks peaked at 4-8 (the guides: never 4). In iccn10
 (631_10_…1797621676) Icnkam took him at 6:19, the share went to Icnkah at
 6:38, Icnkaa took him back at 6:41.5 and held 3 to 8 stacks while Icnkam
@@ -261,9 +261,11 @@ opening at the first puddle, so the slots hold until P2 or 16 s; the
 reader's `first puddles at a wall` line, `WALL_YD` and their tests go.
 
 **Reader:** `off-tank in taunt range` (`guide_taunt_reach`, `unit_rows`:
-each unit's own last row up to 5 s old, as snapshots can leave units out).
-On `7f46b4b07`: 25N 24 of 25 pulls fail, 87 of 302 applications; 25H 2 of
-2, 2 of 6. Tests.
+each unit's own last row up to 5 s old, as snapshots can leave units out),
+from the second P3 application: no swap precedes the first, and on 25N
+Tear Gas frees the raid 0.1-1.5 s before it, so 17 of 25 pulls missed it
+however the tanks stood (review). On `7f46b4b07`: 25N 23 of 25 pulls
+fail, 69 of 277 applications; 25H 1 of 2, 1 of 4. Tests.
 
 **Verdict on round 21** (25N, 25H): holds. 252 fails 60 to 2 (0, 2), a
 median 7 to 0 puddles live at 2:00; 236 59 to 2; the heroic pre-stack 10
@@ -275,8 +277,8 @@ dodge's back-out (160, 240). 25N reached P3 in 25 pulls (0) and killed
 twice.
 
 **Next window should show:** `off-tank in taunt range` failing at most 5
-of the 25N pulls reaching P3 (24 of 25) and at most 15 of their
-applications (87 of 302); 25N Mutated Plague peaks of 4 or fewer in most
+of the 25N pulls reaching P3 (23 of 25) and at most 15 of their
+applications (69 of 277); 25N Mutated Plague peaks of 4 or fewer in most
 pulls (4-8); Mutated Plague deaths under 270 and his melee under 301
 (25N); plague holders healed failing under 22. 271 changes no line. New
 numbers (lane may tune): the 24 yd trigger, 16 yd release, 13 yd ring.

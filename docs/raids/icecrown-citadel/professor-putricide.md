@@ -296,7 +296,7 @@ off the centre).
 | Stack, plague and kite walks take over a booking of their own priority | A booking refuses its own priority until it lapses ([pitfalls](../../engine/pitfalls.md)); on `71cd04ca2` the stand's walk back held 448 of 476 refused stack walks 1-3 s, the ooze reaching its victim in 1-4 s | Wait the booking out |
 | Holds of 2 applications, ending at 3 stacks after one when a taker has fewer and DR is under level 3; DPS sharers of one | Wowhead's rotation, taunts 20 s apart clear DR; WT: never 4, delay 3; script: 3+3 costs 31% less a tick than 4+2 | Tanks only; the old swap on every application (immune by the fourth taunt); holds of 2 only (4 by the third hold) |
 | Brake on every non-holder | Festergut's 90/80% | Tanks only |
-| A P3 bot tank off him walks back within 16 yd once 24 yd off | The swap's taunt reaches 30 yd; on `7f46b4b07` the braked off-tank stood still while the holder dragged him, past 30 yd at 87 of 302 25N P3 applications, and stacks peaked at 4-8 | Stand where the brake leaves it (through `7f46b4b07`) |
+| A P3 bot tank off him walks back within 16 yd once 24 yd off | The swap's taunt reaches 30 yd; on `7f46b4b07` the braked off-tank stood still while the holder dragged him, past 30 yd at 69 of 277 25N P3 applications after the first, and stacks peaked at 4-8 | Stand where the brake leaves it (through `7f46b4b07`) |
 | Unbound Plague pass line in P1-P2 from tick 8 | WT: about 10 s each; decision 238 (lane may tune within 6-10) | Battle-res a dead carrier |
 | Receivers healers and ranged first | Video guide: run it out of melee to the ranged, ideally a healer | Ranged DPS, melee, healers, tanks (through `6e62e1cd2`) |
 | Tank buttons for P3 holds | WT/Wowhead: Mutated Strength | Also P1-P2 swings |
@@ -481,15 +481,15 @@ reaching P3; 25H none, closest 30% (A, C; B 70%), median 3:23. Deaths, 25N: his 
 270 (15 pulls), Expunged Gas 81, Mutated Slime 78 (349), Eruption 46 (186), Choking Gas Explosion 41; 25H:
 Expunged Gas 434 (28 pulls), Eruption 140 (248), his melee 117, Transformation 97, Bloat 79, Slime Puddle 21
 (339). A median 0 puddles live at 2:00 (7); 252 fails 2 of 60 (60), 236 2 (59), the slash 1 (23). In P3
-the braked off-tank stood still as the holder dragged him: no other tank within 30 yd at 87 of 302 25N
-applications, stacks peaking at 4-8.
+the braked off-tank stood still as the holder dragged him: no other tank within 30 yd at 69 of 277 25N
+applications after the first, stacks peaking at 4-8.
 
 **Open**, ranked by pulls missed on `7f46b4b07` (25N, 25H):
 
 1. Gas cloud kited 42 (14, 28), kiters healed 21 (4, 17): on 25H the transition cloud's unslowed re-pick,
    on 25N a cloud left from 35% (Known gaps).
 2. 239 by his table 27 (23, 4): no abomination eats P3's puddles, which foul his table about 25 s in.
-3. Off-tank in taunt range 26 (24, 2), plague holders healed 23 (22, 1): the P3 reach stand (Swap)
+3. Off-tank in taunt range 24 (23, 1), plague holders healed 23 (22, 1): the P3 reach stand (Swap)
    came after this build.
 4. The abomination's puddles 26 (14, 12), most at 10-18% off its meal.
 5. Healers off the ooze stack 14: slot healers' late dodge (Known gaps).
@@ -582,8 +582,9 @@ in 3 min; 238 P3 pass and receive walks; 242 the first Bloodlust or Heroism agai
 removal within 50 s of 35%, else his first swing 10 s on; eruptions under Divine Guardian and those bare
 while a Divine Guardian paladin bot within 26 yd of the victim, at 50% health or more and not driving, had
 cast no Divine Sacrifice in its 2 min cooldown; P3 Divine Sacrifice and Aura Mastery casts from 3 stacks;
-P3 Mutated Plague applications with no other living tank bot within 30 yd of him 1.5 s before (each
-unit's own snapshot row up to 5 s old); Mutated Plague holdings ending in a death; erupting oozes a pet
+P3 Mutated Plague applications after the first with no other living tank bot within 30 yd of him 1.5 s
+before (each unit's own snapshot row up to 5 s old; no swap precedes the first, which on normal lands
+0.1-1.5 s after Tear Gas frees the raid); Mutated Plague holdings ending in a death; erupting oozes a pet
 was sent on; each Nitro Boosts use by the walk it served; share taunts bare while the sharer was free of
 Forbearance and the Avenging Wrath marker and a living paladin bot had cast no hand in 5 min; eruptions on
 hunters rooted 1 s or more with no Feign Death in the 30 s before (an adhesive landing in the ooze's reach
@@ -594,8 +595,8 @@ and any jump landing no farther 1 s on; heroic receivers' roles; soulstoned carr
 `--cheats`.
 
 Next pull (a P3 bot tank off him walking back into taunt range): `off-tank in taunt range` failing at most
-5 of the 25N pulls reaching P3 (24 of 25 on `7f46b4b07`) and at most 15 of their applications (87 of
-302); 25N Mutated Plague peaks of 4 or fewer in most pulls (4-8), Mutated Plague deaths under 270, his
+5 of the 25N pulls reaching P3 (23 of 25 on `7f46b4b07`) and at most 15 of their applications (69 of
+277); 25N Mutated Plague peaks of 4 or fewer in most pulls (4-8), Mutated Plague deaths under 270, his
 melee under 301, plague holders healed failing under 22. Kept: 252 failing at most 2 (2 of 60), a median 0
 live puddles at 2:00; 236 and the heroic pre-stack failing at most 3; Mutated Slime under 100 (78, 25N),
 Slime Puddle under 40 (21, 25H); 242 slash while eating at most 2 (1); `healers off the ooze stack` at
