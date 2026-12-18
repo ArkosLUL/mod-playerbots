@@ -2289,7 +2289,7 @@ SECTIONS = (
     ("hits", "each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood, its walk notes",
      show_hits),
     ("tail", "each Tail Smash: her turn into it, her holder's range, its hits on bots", show_tail),
-    ("air","each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners", show_air),
+    ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners", show_air),
     ("last", "the last phase: beacon spots, Mystic Buffet hides and peaks", show_last),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("drakes", "Rimefang and Spinestalker: tanks, flights, brake, dodges, stands, targets, buttons", show_drakes),

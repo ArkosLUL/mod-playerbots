@@ -136,7 +136,8 @@ r14 reader, both builds, 117 pulls):
   (254): no healer Cleave death at 0:38-0:50, cost 25H Frost Bomb (item 7).
   Swap taunt within 5 yd of T: back-out line met at 25N on 7f46b4b07, not
   backed out. Splash spots out of the Tail Smash zone: misses its aim.
-- r14 floor height check and edge spots (round 14): to judge.
+- r14 floor height check, edge spots, splash sweep floor check (round 14):
+  to judge.
 
 **Ideas rejected**
 
@@ -237,18 +238,22 @@ far below (z −115 to −119), within 1.5 yd in 2D, so it passed. T and
 in the traces: iccn17 Icnram M (4467.18, 2453.22, −115.78), a buffet hide
 (4463.89, 2456.05, −118.98). `balcony floor` (new) fails 59 of 117 pulls:
 329 bot deaths below z 200 (25N 263, 25H 66), last walk stand 187, splash 45
-(toward an off-floor stand), buffet hide 42, frost beacon 37 (A, B), cold
-16, unchained 2.
+(28 toward an off-floor stand, 17 to an off-floor hazard-sweep spot), buffet
+hide 42, frost beacon 37 (A, B), cold 16, unchained 2.
 
 **Fix** (bug, every mode, `SindragosaWalks.cpp`): `FloorSpot` and
 `TombFloorSpot` also reject a floor more than 10 yd (`FLOOR_Z_SLACK`) off
-the height asked (her latched spot, the tomb). New `EdgeSpot`: a navmesh
-raycast from her spot along the stand's bearing, the spot 2 yd
-(`EDGE_KEEP`) short of where the floor ends, its ground within 10 yd of her
-height. T, `FloorStand`'s fallback (M, S, A, B), Tout with no turn on the
-floor and an off-floor best escape take the floor spot, else the edge spot,
-else the raw spot as before. Spots already on the floor are unchanged. Not
-touched: the holder change that brings her to the corner (question).
+the height asked (her latched spot, the tomb). New `EdgeSpot`: the ground
+probed every 0.5 yd from her spot along the stand's bearing, the spot 2 yd
+(`EDGE_KEEP`) short of where it first lies over 10 yd off her height, her
+own spot when that is within 2 yd (review: a navmesh raycast, the first
+draft, skips a spot over 3 yd off the mesh for a bot, `pitfalls.md`, so T
+at the north-east corner stayed raw). T, `FloorStand`'s fallback (M, S, A,
+B), Tout with no turn on the floor and an off-floor best escape take the
+floor spot, else the edge spot, else the raw spot as before. The splash
+sweep takes only spots whose ground lies within 10 yd of the bot's height
+(review). Spots already on the floor are unchanged. Not touched: the holder
+change that brings her to the corner (question).
 
 **Reader:** `--tail` (each Tail Smash: phase, her spot, her turn from 2 s
 before the cast to the hit, her holder's nearest range then, a new holder,

@@ -65,9 +65,10 @@ and B once per latch, turned 10° toward her tail while off the floor, up to 60�
 of the Tail Smash point; Tout at 0, +15, −15, +30, −30°; escapes off the floor rank last; hides where
 used. A floor point over 10 yd off the height asked (her latched spot, the tomb) is off the floor: off
 the balcony the check returns the ground far below (z about −115), and her snapshot z reads up to 3.4
-yd over the floor. With no floor spot, T (never turned), M, S, A, B, Tout and the best escape take the
-spot 2 yd short of where a navmesh raycast from her along the stand's bearing leaves the floor, else the
-raw spot.
+yd over the floor. With no floor spot, T (never turned), M, S, A, B, Tout and the best escape probe the
+ground from her along the stand's bearing every 0.5 yd and take the spot 2 yd short of where it first
+lies over 10 yd off her height, her own spot when that is within 2 yd of her. Not a navmesh raycast: a
+bot's raycast skips a spot with no navmesh within 3 yd ([pitfalls](../../engine/pitfalls.md)).
 
 | Stand | θ, r | Who |
 |---|---|---|
@@ -196,12 +197,12 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
 - **Air phase**: at takeoff all but beacons and heroic carriers kept on their node walk to the
   stage; beacons (70126, `sg.beacon` 1-6) walk to their spot, forced, the cast interrupted. A
   non-beacon within 12 yd of a beaconed player or its spot moves to 13.5 yd (`sg.splash`): to its
-  next destination when that and the straight walk there are clear, else a hazard sweep retried
-  after 1 s; on the ground, from 7 s before a Tail Smash is due to 6 s past, neither within 23 yd of
-  its point unless the sweep finds nothing else. A stand whose straight walk passes within 12 yd of
-  one (the columns sit between the ground stands and the stage) waits, its walk stopped (`sg.stand`
-  `wait`); heroic, so does a stage walk passing within 23 yd of another member holding Instability (a
-  carrier kept on its node).
+  next destination when that and the straight walk there are clear, else a hazard sweep, its ground
+  within 10 yd of the bot's height, retried after 1 s; on the ground, from 7 s before a Tail Smash
+  is due to 6 s past, neither within 23 yd of its point unless the sweep finds nothing else. A stand
+  whose straight walk passes within 12 yd of one (the columns sit between the ground stands and the
+  stage) waits, its walk stopped (`sg.stand` `wait`); heroic, so does a stage walk passing within 23
+  yd of another member holding Instability (a carrier kept on its node).
   Healers put Renew, Power Word: Shield, Rejuvenation or Riptide on beaconed members. Once tombs
   exist, the live marker that goes off first sends every bot 3.5 yd behind a tomb on its far side (a
   hide spot), among tombs 3 yd or more off the marker. Of the hides it reaches at run speed 1 s

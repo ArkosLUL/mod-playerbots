@@ -42,6 +42,7 @@ static_assert(PARK < UNPARK, "a walk has to end inside its own trigger");
 constexpr float FLOOR_TOLERANCE = 1.5f;
 constexpr float FLOOR_Z_SLACK = 10.0f;
 constexpr float EDGE_KEEP = 2.0f;
+constexpr float EDGE_STEP = 0.5f;
 constexpr float COLD_RANGE = 29.5f;
 constexpr float SPLASH_TRIGGER = 12.0f;
 constexpr float SPLASH_CLEAR = 13.5f;
@@ -115,32 +116,38 @@ bool FloorSpot(Player* bot, Position const& wanted, Position& out)
     return true;
 }
 
+bool GroundAt(Player* bot, Position const& from, float x, float y, float& z)
+{
+    z = bot->GetMapWaterOrGroundLevel(x, y, from.GetPositionZ());
+    return z > INVALID_HEIGHT && std::fabs(z - from.GetPositionZ()) <= FLOOR_Z_SLACK;
+}
+
 bool EdgeSpot(Player* bot, Position const& from, Position const& wanted, Position& out)
 {
     float const length = from.GetExactDist2d(wanted);
-    PathGenerator path(bot);
-    path.SetUseRaycast(true);
-    if (length <= EDGE_KEEP ||
-        !path.CalculatePath(from.GetPositionX(), from.GetPositionY(), from.GetPositionZ(), wanted.GetPositionX(),
-                            wanted.GetPositionY(), from.GetPositionZ(), false) ||
-        path.GetPath().empty() ||
-        (path.GetPathType() & ~(PATHFIND_NORMAL | PATHFIND_SHORTCUT | PATHFIND_INCOMPLETE | PATHFIND_FARFROMPOLY_END)))
+    if (length <= EDGE_KEEP)
         return false;
 
-    G3D::Vector3 const& end = path.GetPath().back();
-    bool const reached = wanted.GetExactDist2d(end.x, end.y) <= FLOOR_TOLERANCE;
-    float const reach = reached ? length : std::min(from.GetExactDist2d(end.x, end.y), length) - EDGE_KEEP;
-    if (std::fabs(end.z - from.GetPositionZ()) > FLOOR_Z_SLACK || reach <= PARK)
+    float const dx = (wanted.GetPositionX() - from.GetPositionX()) / length;
+    float const dy = (wanted.GetPositionY() - from.GetPositionY()) / length;
+    float z = from.GetPositionZ();
+    float solid = 0.0f;
+    while (solid < length)
+    {
+        float const next = std::min(solid + EDGE_STEP, length);
+        if (!GroundAt(bot, from, from.GetPositionX() + dx * next, from.GetPositionY() + dy * next, z))
+            break;
+
+        solid = next;
+    }
+
+    float const reach = solid < length ? std::max(solid - EDGE_KEEP, 0.0f) : length;
+    float const x = from.GetPositionX() + dx * reach;
+    float const y = from.GetPositionY() + dy * reach;
+    if (!GroundAt(bot, from, x, y, z))
         return false;
 
-    float const share = reach / length;
-    float const x = from.GetPositionX() + (wanted.GetPositionX() - from.GetPositionX()) * share;
-    float const y = from.GetPositionY() + (wanted.GetPositionY() - from.GetPositionY()) * share;
-    float const ground = bot->GetMapWaterOrGroundLevel(x, y, from.GetPositionZ());
-    if (ground <= INVALID_HEIGHT || std::fabs(ground - from.GetPositionZ()) > FLOOR_Z_SLACK)
-        return false;
-
-    out = Position(x, y, ground);
+    out = Position(x, y, z);
     return true;
 }
 
@@ -536,14 +543,21 @@ void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& haza
     for (Position const& hazard : hazards)
         circles.emplace_back(hazard, SPLASH_CLEAR + PARK);
 
+    Position const at = bot->GetPosition();
+    auto const onFloor = [&](float x, float y)
+    {
+        float z = 0.0f;
+        return GroundAt(bot, at, x, y, z);
+    };
+
     circles.insert(circles.end(), tail.begin(), tail.end());
     Position found = FindNearestPositionClearOfHazards(bot, circles, SPLASH_SWEEP, 2.0f,
-                                                       static_cast<float>(M_PI) / 8.0f, destination);
+                                                       static_cast<float>(M_PI) / 8.0f, destination, onFloor);
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f && !tail.empty())
     {
         circles.resize(hazards.size());
         found = FindNearestPositionClearOfHazards(bot, circles, SPLASH_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
-                                                  destination);
+                                                  destination, onFloor);
     }
 
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
