@@ -1675,3 +1675,113 @@ kite FAIL at most 2 (1/0/1); 25N done rule held.
 thirds of R19's hits); Cult Fanatic melee 43 to 57 (not root-caused);
 reanimated 25H 5 (decision 268 keeps the orders); next door's add tank 4;
 Frost Trap 3; 25N two tanks share her 4, Bolts 4.
+
+## Round 21 (on `7f46b4b07`)
+
+**Read.** `w159-lady-deathwhisper-25n-job11.md`,
+`w159-lady-deathwhisper-25h-job12.md`: 30 traces each; `--guide`, `--barrier`,
+`--control` over all 60; scratch scripts for R18's cap with R20's stop replayed
+on these traces, the damage on each dominated death, each blast victim's
+escapes, the Blast and Bolt kick coverage, and her victim spans in 25N phase 2.
+
+**Deaths.** 25N: 30 kills, Cult Fanatic melee 8, her melee 2. 25H: in State.
+
+**Stop rules.** 25N meets the done rule (A 10, B 10, C 10), `--guide` fails in
+10 of 30. 25H clean 5/6/7. The push was picked in R18 and R20 and its FAIL
+fell each time (26, 13, 8); R21's change is R20's back-out, not a new pick.
+Dominated deaths were picked in R12 and R19, falling 14 to 7 to 5 (25H): R21
+is their third pick, so a FAIL next window makes them stuck.
+
+**Verdict on R20**, per design A/B/C. Push: 25H FAIL 5/4/4 to 2/2/4, 25N 1/0/1
+to 0/0/0, with `ldw.pushstop` notes in the holds; but the 25H median break went
+3:08 to 3:46 and berserk wipes 1 to 4 (B 3, C 1): its back-out condition (over
+2 wipes, past 3:30) is met, backed out below. iccn13 broke at 5:03 after 3
+holds of 120.8 s: the hold restarts after each clear. Decision 262: works
+(numbers in State); `ldw.escape` fired 3 times (Feign Death 1, Vanish 2); 25H
+blasts 15 (1 death), 25N 0; shades 25H 2/0/0 (icch16 3 blasts, icch4 2).
+Decision 263: kite 25H 1/0/1 to 0/0/0, no Deformed kill; snares 62 duties, 61
+cast; stuns on the Deformed 18 Hammers of Justice in 25H, about 11 (Hammer,
+Bash) in 25N.
+
+**Picked.**
+
+1. The push back-out. Replaying R18's 45/60 s cap with R20's stop on these
+   traces, the holds end at the clear (2:54-3:06) or the cap (3:17-3:55), a
+   break near 3:05-3:10; but R18 restarts the hold once the adds clear, and
+   with the stop a wave spawning in the drain would hold again in about 14 of
+   30 25H pulls (iccn13 shows it).
+2. Dominated deaths, 25H 5, 25N 2. The killing damage per pull: Blade Flurry
+   (icch1 A, icch9 C, icch25 A), Magma Totem (another shaman's in icch8 B and
+   iccn26 B, the victim's own in icch9 and icch25), Consecration laid before
+   the Mind (icch8, icch25, iccn26, iccn13), Wandering Plague, Explosive Trap
+   (icch10 A at 0:36, iccn13 A), Revenge and Maul (iccn26), the victim's own
+   fire elemental (iccn13). Blind broke on that damage in icch8. Blade Flurry
+   and a running Magma Totem pass every hold: neither is a new cast.
+3. Two tanks share her, 25N 5 (iccn10, 13, 20, 21, 30). `LdwSwapTaunt`
+   returned early when she was on the add tank under 3 Touch stacks, and its
+   takers needed 0 stacks: she stayed on the add tank 20 s in iccn20
+   (2:47-3:07) and 16 s in iccn30 (3:20-3:36) with its adds still up.
+4. Decision 273, the user's answer to R20's question 1.
+
+**Fixes.**
+
+1. Push (`State/DeathwhisperTick.cpp` `TrackFight`, `DeathwhisperState.h`,
+   `Jobs/DeathwhisperCommon.h`): wave lead, `ldw.pushwave`, the wave start
+   stamp, the cap anchor and the two-interval cap removed; from 5% mana with
+   an add up or the pickup tank over 13 yd, one hold of at most 45/60 s from
+   its start, and `pushDone` keeps it off for the rest of the pull once the
+   adds clear. The push stop (`ACTION_RAID + 7.1`) and the targeting hold
+   stay.
+2. Splash stop (`Jobs/DeathwhisperDominateMind.cpp` `LdwSplashStopDue`,
+   `LdwStopSplash`; trigger and action in `Classes/`, `ACTION_RAID + 7.15`):
+   an undominated bot within 8 yd of a dominated player with at most 1 s of
+   Cyclone left cancels Blade Flurry; a shaman whose own Magma Totem stands
+   within 10.5 yd of one despawns it; each writes `ldw.splashstop`. The splash
+   hold already keeps either from being recast near a victim or in the due
+   window: the shared area list (`RaidSplash.cpp`) names both.
+3. Swap taunt (`Jobs/DeathwhisperTanks.cpp` `LdwSwapTaunt`): off the add tank
+   at any stack count, by a tank under 3 stacks; off a tank at 3 stacks by one
+   free of stacks; off a non-tank by any; fewest stacks first, then lowest
+   guid; the add tank never takes.
+4. Decision 273 (`Jobs/DeathwhisperStuns.cpp`, the stun and target nodes in
+   `Classes/`): Shadowfury and Intimidation join the rotation for a Deformed
+   Fanatic only; a ranged non-healer may take that duty. Intimidation needs the hunter's pet in melee reach of the add, its
+   24394 stun landing, and sends the pet onto it before the cast; the target
+   node leaves a pet carrying Intimidation on a Deformed there, since the stun
+   procs on the pet's next hit, whatever its victim. Shadowfury waits while her
+   Dominate Mind is due or a victim with at most 0.5 s of Cyclone stands within
+   15 yd of the add. A bot on a snare duty takes no stun duty.
+5. Reader: `--barrier` prints the `ldw.pushwave` share only where written;
+   `--cc` counts `ldw.splashstop`; `--control` and `--kite` credit a
+   Shadowfury or Intimidation (logged without the add) to its caster's
+   `ldw.stun` add, and `--control` counts a stun duty done on a Deformed too;
+   tested.
+
+Shared code touched: none.
+
+**Retunes and back-outs.**
+
+- One hold per pull at 45/60 s: back out to a hold after each clear if 25H push
+  FAIL rises above 13 (R18's level) while the median break stays under 3:15.
+  Back out the whole hold if the 25H median break passes 3:30, more than 2 of
+  30 25H pulls meet her berserk, or 25N loses the done rule.
+- Splash stop reach 8 yd (Blade Flurry) and 10.5 yd (Magma Totem): widen by
+  2 yd if either still hits a dominated player who dies; drop it if 25H
+  dominated deaths rise above 7.
+- Escape reach 9 yd kept, although 25H blasts were 15 (rule: widen at 8 or
+  more): 14 of the 15 blast victims had no escape spell (druid tanks 3, frost
+  death knights 3, shadow priests 2, warlocks 2, two shamans, a restoration
+  and a cat druid; the 15th a rogue), so a wider reach changes nothing.
+
+**Next window should show** (A/B/C): 25H median break 3:05-3:15, at most 2
+berserk wipes, push FAIL at most 13 and `ldw.push` holding once per pull;
+`ldw.splashstop` notes in 25H, no dominated death to Blade Flurry or another
+bot's Magma Totem, dominated FAIL under 5 (3/1/1) and 25N under 2; 25N two
+tanks share her under 5 (2/1/2), aim 0; Shadowfury and Intimidation casts on
+the Deformed under `ldw.stun` in `--kite`; 25N done rule held.
+
+**Not picked:** Deathchill Blast 25H 4 and Bolts 25N 3 (no kicker in reach;
+question 1); Cult Fanatic melee 59 (not root-caused); next door's add tank 3;
+takeover cooldowns 3; reanimated 2 (decision 268); Vampiric Might 1; Divine
+Sacrifice 1; dominated deaths to Consecration, Wandering Plague and traps laid
+before the Mind (no hold reaches them).

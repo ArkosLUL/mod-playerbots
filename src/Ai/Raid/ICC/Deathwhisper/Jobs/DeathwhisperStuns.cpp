@@ -131,7 +131,8 @@ bool Busy(Player* member, LdwState const& state)
     ObjectGuid const guid = member->GetGUID();
     return state.stunDuty.count(guid) || state.kickDuty.count(guid) || state.ccDuty.count(guid) ||
            state.purgeDuty.count(guid) || state.mdDuty.count(guid) || state.mdSide.count(guid) ||
-           state.salvationDuty.count(guid) || state.freeDuty.count(guid) || state.snareDuty.count(guid);
+           state.salvationDuty.count(guid) || state.freeDuty.count(guid) || state.snareDuty.count(guid) ||
+           state.shroudKick.count(guid);
 }
 
 bool KitingOther(PlayerbotAI* memberAI, Creature* add)

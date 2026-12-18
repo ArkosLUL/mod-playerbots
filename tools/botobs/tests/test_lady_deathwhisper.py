@@ -8,7 +8,8 @@ cap, the add waves with their pickups, tanks, losses (a fanatic's with the tank'
 and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins the
 shade blasts with the cast that pinned each victim, the volley-slowed victims, the `ldw.free` duties and the
 `ldw.escape` notes; a third the barrier's break, drain, picks by role and push holds;
-a fourth the phase 2 spans with her off a tank, their pickup tank and her melee kills; a fifth the Shadow
+a fourth the phase 2 spans with her off a tank, their pickup tank, her melee kills and the `ldw.open` holds,
+then each Deathchill Blast with its shroud, kick and `ldw.shroudkick` holder; a fifth the Shadow
 Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
 the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
 Deathchill Bolts with their landing, kick and `ldw.kick` holder; an eighth each entrance add's owner against
@@ -436,6 +437,57 @@ class Pickup(unittest.TestCase):
 
     def test_no_phase_two_reads_as_such(self):
         self.assertIn("phase 2 never came", printed(ldw.show_pickup, load(barrier_pull(False))))
+
+    def test_open_holds_total_their_spans_and_stops(self):
+        extra = [{"t": 40000, "e": "note", "k": ldw.OPEN, "txt": "1"},
+                 note(40100, BRAMBLE, ldw.OPEN_STOP, "self"),
+                 note(40200, MEND, ldw.OPEN_STOP, "pet"),
+                 {"t": 45000, "e": "note", "k": ldw.OPEN, "txt": "0"},
+                 {"t": 48000, "e": "note", "k": ldw.OPEN, "txt": "1"}]
+        trace = load(pickup_pull() + extra)
+        self.assertEqual(ldw.open_holds(trace)["spans"], [(40000, 45000), (48000, 50000)])
+        self.assertIn("ldw.open held 2 time(s) for 7.0 s; ldw.openstop: pet 1, self 1",
+                      printed(ldw.show_pickup, trace))
+
+    def test_a_pull_with_no_open_hold_reads_none(self):
+        self.assertIn("ldw.open held 0 time(s) for 0.0 s; ldw.openstop: none",
+                      printed(ldw.show_pickup, load(pickup_pull())))
+
+
+SHROUDED = 8020
+
+
+def blast_pull() -> list[dict]:
+    return pull()[:3] + [
+        {"t": 0, "e": "unit", "g": SHROUDED, "en": 38136, "n": "Empowered Adherent"},
+        {"t": 10000, "e": "cast", "s": SHROUDED, "sp": 72487, "tgt": BULWARK, "ct": 2000},
+        {"t": 11000, "e": "cast", "s": ARKOS, "sp": 1766, "tgt": SHROUDED},
+        {"t": 20000, "e": "cast", "s": SHROUDED, "sp": ldw.SHROUD_OF_THE_OCCULT},
+        note(20100, BRAMBLE, ldw.SHROUD_KICK, str(SHROUDED)),
+        snap(21000, [(SHROUDED, -620.0, 2210.0, 100.0, BULWARK), (BRAMBLE, -623.0, 2214.0, 100.0, SHROUDED)]),
+        {"t": 22000, "e": "cast", "s": SHROUDED, "sp": 72487, "tgt": BULWARK, "ct": 2000},
+        {"t": 22500, "e": "cast", "s": MEND, "sp": 47528, "tgt": BULWARK},
+        {"t": 24500, "e": "dmg", "s": SHROUDED, "d": BULWARK, "sp": 72487, "a": 15000},
+        note(25000, BRAMBLE, ldw.SHROUD_KICK, "0"),
+        {"t": 30000, "e": "end", "out": "kill"},
+    ]
+
+
+class Blasts(unittest.TestCase):
+    def test_each_blast_pairs_its_shroud_landing_kick_and_shroud_kicker(self):
+        self.assertEqual(ldw.blast_kicks(load(blast_pull())),
+                         [(10000, SHROUDED, None, False, (11000, ARKOS, "Kick"), None, None),
+                          (22000, SHROUDED, 20000, True, None, BRAMBLE, 5)])
+
+    def test_kicks_section_lists_the_blasts(self):
+        text = printed(ldw.show_kicks, load(blast_pull()))
+        self.assertIn("2 cast(s), 1 after a shroud, 1 landed, 1 kicked; ldw.shroudkick on 1", text)
+        self.assertIn("0:10.000  Empowered Adherent  no shroud; stopped, Kick by Arkos; no ldw.shroudkick", text)
+        self.assertIn("0:22.000  Empowered Adherent  shroud 0:20.000; landed, no kick;"
+                      " ldw.shroudkick Bramble 5 yd off", text)
+
+    def test_no_blast_reads_as_such(self):
+        self.assertIn("no Empowered Adherent began one", printed(ldw.show_kicks, load(pull())))
 
 
 def cleave(when: int, target: int, dead: bool = False) -> dict:

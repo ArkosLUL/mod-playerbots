@@ -103,7 +103,10 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
 
     bool const barrier = boss->HasAura(SPELL_LDW_MANA_BARRIER);
     if (!barrier && !state.breakMs)
+    {
         state.breakMs = now;
+        state.herTankMs = now;
+    }
 
     Unit* victim = boss->GetVictim();
     ObjectGuid const herTank = !barrier && victim && victim->IsPlayer() && IsTankPlayer(victim->ToPlayer())
@@ -114,6 +117,10 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
         state.herTank = herTank;
         state.herTankMs = now;
     }
+
+    state.open = !barrier && herTank.IsEmpty() && getMSTimeDiff(state.herTankMs, now) < LDW_OPEN_HOLD_MS &&
+                 std::any_of(members.begin(), members.end(), [](Player* member)
+                             { return IsTankPlayer(member) && member->IsAlive() && !IsDominated(member); });
 
     uint32 const volleyId = sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_FROSTBOLT_VOLLEY, boss);
     bool const volleyUp = !barrier && std::any_of(members.begin(), members.end(),

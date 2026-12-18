@@ -74,6 +74,7 @@ struct LdwState
     RaidObs::ObsValue<ObjectGuid> pickup{"ldw.pickup"};
 
     RaidObs::ObsGuidMap<ObjectGuid> kickDuty{"ldw.kick"};
+    RaidObs::ObsGuidMap<ObjectGuid> shroudKick{"ldw.shroudkick"};
     uint32 kickUpdatedMs = 0;
     RaidObs::ObsGuidMap<uint8> spotKick{"ldw.spot"};
     RaidObs::ObsGuidMap<uint8> boltRota{"ldw.rota"};
@@ -83,6 +84,7 @@ struct LdwState
 
     ObjectGuid herTank;
     uint32 herTankMs = 0;
+    RaidObs::ObsValue<bool> open{"ldw.open"};
 
     RaidObs::ObsGuidMap<ObjectGuid> purgeDuty{"ldw.purge"};
     std::unordered_map<ObjectGuid, uint32> purgeSince;

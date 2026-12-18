@@ -23,6 +23,7 @@ bool LdwIsFrostboltInterrupter(PlayerbotAI* botAI);
 void LdwUpdateKickPlan(PlayerbotAI* botAI, LdwState& state);
 void LdwUpdateBoltKicks(PlayerbotAI* botAI, Creature* boss, LdwState& state);
 Creature* LdwBoltKickDuty(PlayerbotAI* botAI);
+Creature* LdwShroudKickDuty(PlayerbotAI* botAI);
 int LdwAdherentSpot(Unit* add);
 Creature* LdwSpotAdherent(PlayerbotAI* botAI);
 bool LdwCastingKickable(Unit* unit);
