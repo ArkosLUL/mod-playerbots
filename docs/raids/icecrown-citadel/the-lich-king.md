@@ -380,9 +380,10 @@ Source, then the choice:
   the hold (DoTs, Mirror Image, Risen Ghoul, the holder; a median 0.02% a second at 25N, holder
   braked or not). A fixed 15 s lead shut the push: at 25N a Shambling dies 45-60 s after its summon,
   so on `251390026` holds ran 60-128 s from 72% and drained him through 70% with the next Shambling
-  up in 18 of 29 pulls. The lead is the push itself, about 7.5 s a percent at 25N (6k a second per
-  DPS member) and 10-11 s at 25H, plus 3 s. The holder keeps hitting him under the hold: braked
-  too, his melee went to a non-tank there with the holder alive in 5 pulls.
+  up in 18 of 29 pulls. The lead is the push at 6k a second per living DPS member, plus 3 s: 7.5 s
+  a percent at 25N as measured, 12.4 s at 25H against a measured 10-11 s. The holder keeps hitting
+  him under the hold: braked too, his melee went to a non-tank there with the holder alive in 5
+  pulls.
 - VG's map (plan decision 92; Shockwave killed 161 at 25H on `f1cd37a61`, in 28 of 30 pulls): AT
   beside him, where Shamblings spawn a median 20.1 yd off (90th percentile 29.3), in taunt range;
   the tank stands past its Shambling from C, so the cone points out. AG (plan decision 229): AT
