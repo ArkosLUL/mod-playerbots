@@ -67,7 +67,9 @@ King r24 (decisions 277-279, on window 160's reports), Sindragosa r14
 281), both on window 161's. A lane that merged before the pause is listed
 above; on resume, rerun any other from a fresh branch (an unmerged branch
 may hold a half round), then build and run group A's window (Lich King,
-Sindragosa), then group B's. The Gunship's facts sheet and interview
+Sindragosa), then group B's. The Gunship's facts sheet
+([facts/icecrown-gunship-battle.md](facts/icecrown-gunship-battle.md)) has
+its script and measured parts; its gap list, tactic table and interview
 (decision 285) can run meanwhile.
 
 **Window 161, build `8a026e2a0`, DC `446c72a`** (2026-12-19): group B and
