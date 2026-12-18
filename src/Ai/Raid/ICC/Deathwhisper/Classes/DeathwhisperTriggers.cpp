@@ -122,6 +122,8 @@ bool IccLadyDeathwhisperShadeEscapeTrigger::IsActive() { return LdwShadeEscapeSp
 
 bool IccLadyDeathwhisperPushStopTrigger::IsActive() { return LdwPushStopDue(botAI); }
 
+bool IccLadyDeathwhisperSplashStopTrigger::IsActive() { return LdwSplashStopDue(botAI) != nullptr; }
+
 bool IccLadyDeathwhisperRedirectTrigger::IsActive()
 {
     uint8 const cls = bot->getClass();

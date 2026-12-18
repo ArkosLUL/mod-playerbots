@@ -274,4 +274,13 @@ public:
     bool IsActive() override;
 };
 
+class IccLadyDeathwhisperSplashStopTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper splash stop";
+
+    IccLadyDeathwhisperSplashStopTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

@@ -283,6 +283,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLadyDeathwhisperSplashStopAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper splash stop";
+
+    IccLadyDeathwhisperSplashStopAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLadyDeathwhisperHealFirstAction : public Action
 {
 public:

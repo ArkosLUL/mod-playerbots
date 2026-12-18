@@ -8,13 +8,14 @@ member and pet on heroic from `72e8bfe59` (plan decision 205). Comps: 25 3
 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 `tools/botobs/bosses/lady_deathwhisper.py` (`--summary` runs `--barrier` (with
 the push holds), `--pickup`, `--adds` and `--shades` (with the freedom duty and
-own escapes); `--cleave` reads the Shadow Cleave stand, `--healers` the healer
-stand, `--platform` who stays on her platform and what took them off, `--kicks`
-the Frostbolt and Deathchill Bolt kicks and class interrupts wasted on nothing
-kickable, `--kite` the Deformed kite, its turns onto non-tanks, tanks left in
-its reach, each kill, its snare duty and the snares and stuns on it,
-`--control` the Cult Fanatic stuns, side Misdirections, Hands of Salvation, cap
-swaps and fanatic shares, `--guide` the video guide's tactics), tests in
+own escapes); `--cc` the Dominate Mind CC chain and splash stops, `--cleave`
+the Shadow Cleave stand, `--healers` the healer stand, `--platform` who stays
+on her platform and what took them off, `--kicks` the Frostbolt and Deathchill
+Bolt kicks and class interrupts wasted on nothing kickable, `--kite` the
+Deformed kite, its turns onto non-tanks, tanks left in its reach, each kill,
+its snare duty and the snares and stuns on it, `--control` the fanatic stuns,
+side Misdirections, Hands of Salvation, cap swaps and fanatic shares, `--guide`
+the video guide's tactics), tests in
 `tools/botobs/tests/test_lady_deathwhisper.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/lady-deathwhisper.md`. Older rounds:
 `history/lady-deathwhisper.md`.
@@ -36,88 +37,95 @@ Deformed runs 4 yd/s against a tank's 7-8, lands swings up to 8.2 yd off while
 both move, tauntable; a kiting tank builds no threat on it. Reanimated adds
 carry twice the 25N health at 25H and swing for about a tenth. Every fanatic
 kind casts Shadow Cleave on its victim (104 degree cone, 60 on 10N). Adherents
-cast Deathchill Bolt (2 s, kickable); Shroud of the Occult reflects spells, so
-only a physical kick lands on a shrouded one. The core switches an add's victim
-at 110% of its threat in melee reach, 130% outside. Phase 2: every 12 s 3
-shades (25H) each chase the player nearest its spawn bar her victim, rooted
-2 s, then 5.1-5.3 yd/s for 5 s, blasting only its own victim, 20 yd round it
-(25N the victim only); a blasted shade is stunned 0.5 s until its despawn. No
-player spell reaches a shade; it despawns without a blast once its victim
-leaves its threat list after the root (Feign Death, Vanish, Divine Shield, Ice
-Block, death, Dominate Mind). Frostbolt Volley's 4 s slow is Magic. A bot
-mid-cast runs no triggers. Her combat reach is 6: Auto Shot needs 13.8 yd from
-her. No trace records an aura on a creature.
+cast Deathchill Bolt (2 s, kickable), an Empowered one Deathchill Blast; Shroud
+of the Occult reflects spells, so only a physical kick (Kick, Pummel, Shield
+Bash) lands on a shrouded one. The core switches an add's victim at 110% of
+its threat in melee reach, 130% outside. Phase 2: every 12 s 3 shades (25H)
+each chase the player nearest its spawn bar her victim, rooted 2 s, then
+5.1-5.3 yd/s for 5 s, blasting only its own victim, 20 yd round it (25N the
+victim only); a blasted shade is stunned 0.5 s until its despawn. No player
+spell reaches a shade; it despawns without a blast once its victim leaves its
+threat list after the root (Feign Death, Vanish, Divine Shield, Ice Block,
+death, Dominate Mind). Frostbolt Volley's 4 s slow is Magic. A bot mid-cast
+runs no triggers. Her combat reach is 6: Auto Shot needs 13.8 yd from her. No
+trace records an aura on a creature. The Touch of Insignificance swap taunt
+runs on normal only: heroic can't taunt her.
 
-**Barrier.** 25N breaks at a median 2:45 (2:15-2:54 on `50b75b0cb`). 25H with
-the zone buff: all 30 broke on `490b0daf0` (median 3:06) and `50b75b0cb`
-(2:31-3:51, median 3:08).
+**Barrier.** 25N breaks at a median 2:43 (2:36-5:03 on `7f46b4b07`). 25H with
+the zone buff: 3:06 on `490b0daf0`, 3:08 on `50b75b0cb` (2:31-3:51), 3:46 on
+`7f46b4b07` (2:56-4:51, R20's push hold).
 
-**What kills 25H on `50b75b0cb`:** 28 kills at 7:02-9:39; 2 wipes, icch19 at
-her berserk (10:15, 7% left), icch11 at 55%. Deaths: Cult Fanatic melee 57 in
-24 pulls (43 on `490b0daf0`), her melee 33 (75), Frostbolt Volley 23 in 5
-pulls (45), Consecration 9, Holy Shock 8. 25N: Cult Fanatic melee 5.
+**What kills 25H on `7f46b4b07`:** 26 kills at 6:44-10:11; 4 wipes at her
+berserk (icch5 B 10%, icch12 C 28%, icch23 B 7%, icch26 B 2% left). Deaths:
+her melee 74 in 19 pulls (33 on `50b75b0cb`), Cult Fanatic melee 59 in 25 (57),
+Frostbolt Volley 53 in 5 (23, mostly the berserk wipes), Holy Shock 11, Death
+and Decay 9, Consecration 8, Necrotic Strike 6, Shadow Cleave 5. 25N: Cult
+Fanatic melee 8, her melee 2.
 
-**Status on `50b75b0cb`** (R19's code). 25N: A 10/10, B 10/10, C 10/10 clean,
-30 kills at 4:01-4:27: done rule met, `--guide` failing in 16 of 30 (17 on
-`490b0daf0`). 25H: 28 kills (25), clean A 8, B 7, C 7 (6/7/4), `--guide`
-failing in 22 of 30 (27). R20 builds decisions 262 (freedom duty, own escapes)
-and 263 (Deformed snares and stuns) and the push's wave lead, cap anchor and
-attack stop.
+**Status on `7f46b4b07`** (R20's code). 25N: A 10/10, B 10/10, C 10/10 clean,
+30 kills at 4:04-6:39: done rule met, `--guide` failing in 10 of 30 (16 on
+`50b75b0cb`). 25H: 26 kills (28), clean A 5, B 6, C 7 (8/7/7), `--guide`
+failing in 18 of 30 (22). R21 backs out R20's push wave lead and cap (its
+back-out condition: 4 berserk wipes, over 2), holds once per pull, builds
+decision 273 and the splash stop, and fixes the 25N swap taunt off the add
+tank.
 
-**Open failures, ranked** (`--guide` FAIL pulls on `50b75b0cb`, 30 each, per
+**Open failures, ranked** (`--guide` FAIL pulls on `7f46b4b07`, 30 each, per
 A/B/C):
 
-1. Wave cleared before the push: 25H 13 (5/4/4), 25N 2 (1/0/1). R20.
-2. No dominated player dies: 25H 7 (2/5/0), 25N 5 (0/3/2). Areas laid before
-   the Mind lands, next to root-cause.
-3. 25H Cult Fanatic melee deaths 57 in 24 pulls (43 in 21): not root-caused.
-4. Reanimated adds die fast: 25H 5 (1/4/0); decision 268 keeps the orders.
-5. 25H: next door's add tank 4 (1/3/0), Frost Trap 3 (0/1/2), Deformed kite
-   2 (1/0/1, R20 snares), Divine Sacrifice 2 (1/1/0), raid on platform, pickup,
-   takeover cooldowns and shades 1 each (shades R20).
-6. 25N: two tanks share her 4 (3/0/1), Deathchill Bolts 4 (0/2/2), Frostbolt
-   rotation 2 (0/1/1); lust, Blast, Vampiric Might, reanimated, Aura Mastery and
-   shades 1 each.
-7. Held Cult Fanatics stunned a median 15/22/20% of held time at 25H, 27/27/29%
-   at 25N (aim a third).
+1. Wave cleared before the push: 25H 8 (2/2/4), 25N 0. R21 one hold.
+2. No dominated player dies: 25H 5 (3/1/1), 25N 2 (1/1/0). R21 splash stop,
+   third pick (R12, R19, R21).
+3. Two tanks share her: 25N 5 (2/1/2). R21 swap off the add tank.
+4. Deathchill Blast kicked: 25H 4 (1/0/3); Deathchill Bolts 25N 3 (0/1/2).
+   Question 1.
+5. 25H Cult Fanatic melee deaths 59 in 25 pulls (57): not root-caused.
+6. 25H: next door's add tank 3 (0/2/1), takeover cooldowns 2 (0/2/0, 25N 1),
+   shades 2 (2/0/0), reanimated 2 (0/1/1, decision 268), Vampiric Might 1,
+   Divine Sacrifice 1.
+7. Held Cult Fanatics stunned a median 17/19/20% of held time at 25H,
+   23.5/31.5/27.5% at 25N (aim a third).
 8. Healers spend about half their phase 1 effective healing on non-tanks
    (generic heal engine, not this boss's code).
 
 Every other `--guide` line passed in every pull it applied to on
-`50b75b0cb`, both sizes.
+`7f46b4b07`, both sizes.
 
-**Fixes in place** (verdicts on `50b75b0cb`, FAIL A/B/C).
+**Fixes in place** (verdicts on `7f46b4b07`, FAIL A/B/C).
 
 - R1 fanatic cap (`ldw.addcap`), R18 area retune and cap swap: Cult Fanatic
-  melee 25H 57 (43), 25N 5 (6). Kept.
-- R2 shade-cast hold, R11 shade cast break: shades 25H 1, 25N 1.
+  melee 25H 59 (57), 25N 8 (5). Kept.
+- R2 shade-cast hold, R11 shade cast break, R20 freedom duty and own escapes
+  (262): shades 25H 2 (1), 25N 0 (1); volley-slowed victims at the unroot 25H
+  19 of 1983 (242 of 2041), 25N 5 of 368 (42 of 381). Works.
 - R2 entrance owner, Misdirection duty, R8 fewest adds (56): works. R2 door
-  stands: the 25H phase 2 add tank only (4).
-- R3 tank pick, R4 pickup tank, R19 13 yd reach: 25H pickup 1.
+  stands: the 25H phase 2 add tank only (3).
+- R3 tank pick, R4 pickup tank, R19 13 yd reach: pickup 0.
 - R3/R4 phase 1 ranged on her (29): heroic only.
 - R5 Shadow Cleave stand, R6 melee fanatics first (42), healer stand (41): no
   failing line.
-- R7 bolt kick duty, R13 class interrupt hold: Bolts 25N 4 (3), 25H 0; Blast
-  25N 1, 25H 0 (4).
-- R9 platform, Frost Trap: platform 25H 1, Frost Trap 25H 3.
-- R9 Deformed kite (65) to R17, decision 179: kite 25H 2; R20 snares and stuns
-  (263).
+- R7 bolt kick duty, R13 class interrupt hold: Bolts 25N 3 (4), 25H 0; Blast
+  25H 4 (0), shrouded adherents (question 1).
+- R9 platform, Frost Trap: 0 at both sizes (25H 1 and 3).
+- R9 Deformed kite (65) to R17, decision 179, R20 snares and stuns (263): kite
+  25H 0 (2), no Deformed kill; 25H snare duties 62, 61 cast; 18 Hammers of
+  Justice on 55 Deformed (2 in 30 pulls). R21 Shadowfury and Intimidation
+  (273).
 - R9 shade escape, Nitro (66, 114), Aura Mastery, Divine Sacrifice (99), R19
-  spent-shade skip: Divine Sacrifice 25H 2 (8); R20 freedom and own escapes
-  (262).
-- R9 takeover cooldowns (67): 25H 1. R9 spot interrupters, Frostbolt rotation
-  (100): 25N 2.
+  spent-shade skip: Divine Sacrifice 25H 1 (2).
+- R9 takeover cooldowns (67): 25H 2, 25N 1. R9 spot interrupters, Frostbolt
+  rotation (100): 0 (25N 2).
 - R11 stand walk release: works.
-- R12 `attack enemy player` block, R19 splash hold: dominated deaths 25H 7
-  (14), 25N 5 (10). Kept.
-- R13 Polymorph block: works. R13 decision 152 `risen`: reanimated 25H 5 (9).
-- R13 Vampiric Might reader rule: 25N 1.
+- R12 `attack enemy player` block, R19 splash hold: dominated deaths 25H 5 (7),
+  25N 2 (5). R21 splash stop.
+- R13 Polymorph block: works. R13 decision 152 `risen`: reanimated 25H 2 (5).
 - R18 front stand (212), R19 side stands: stand line 0 at both sizes.
-- R18 stun rotation (213), R19 combo points: stunned share unchanged.
+- R18 stun rotation (213), R19 combo points: stunned share 25H 17/19/20%
+  (15/22/20), 25N 23.5/31.5/27.5% (27/27/29).
 - R18 side Misdirection, Hand of Salvation (214), fanatic window from 60% (57),
   spare share, heal first: works, no failing line.
-- R18 push: 25H 13 (13); R20 wave lead, cap anchor, attack stop.
-- R20: not run yet.
+- R18 push, R20 attack stop: kept. R21 one hold per pull.
+- R21: not run yet.
 
 **Tried and rejected.**
 
@@ -134,6 +142,10 @@ Every other `--guide` line passed in every pull it applied to on
   `347e9b710`): once on a melee no tank held it and every melee picked it.
 - R18 all three phase 1 tanks on the trap spot (`490b0daf0`): replaced by the
   navprobed side stands.
+- R20 push wave lead (0.5%/s plus 2 s), cap from the latest wave, two-interval
+  cap (`7f46b4b07`): push FAIL 25H 13 to 8, but holds of up to 114 s moved the
+  median break 3:08 to 3:46 and 4 of 30 25H pulls into her berserk. Backed out
+  in R21.
 
 **User answers in force.** Three tanks, five healers at 25, two and two at 10
 (61). The video guide is the tactics source (62). The loop runs without
@@ -146,7 +158,8 @@ retuned so area damage still hits there (212), the low tank at (-626.0,
 2206.0), the high at (-626.0, 2216.5), the spare on the Frost Trap spot
 (-626.0, 2211.4), all navprobed (answer to r18); melee and tanks rotate stuns
 on each held Cult Fanatic (213), the Deformed included, and ranged snare a
-Deformed chasing its kiter, the hops kept (263); hunters Misdirect onto the
+Deformed chasing its kiter, the hops kept (263); warlocks' Shadowfury and
+hunters' Intimidation stun the Deformed too (273); hunters Misdirect onto the
 side tanks under the barrier, one keeping it for the entrance add, and paladins
 Hand of Salvation dealers held by the cap (214); the Deformed kited while
 casters kill it (65), melee never on it, a tank taunting one off a non-tank
@@ -173,108 +186,126 @@ fanatics, before adherents in phase 1 (42); the reanimated pickup and kill
 orders stay as built (268). mod-dungeon-scale keeps the mana percent on a
 rescale (43). Stuck rule waived for the Deformed kite (179) while each round's
 fix holds for its own cause. Done call: 25N met on every build from
-`e01f91cf8` to `50b75b0cb` but `f12edcb70`; no change may cost 25N.
+`e01f91cf8` to `7f46b4b07` but `f12edcb70`; no change may cost 25N.
 
 **Open questions.**
 
-1. Ranged stuns on the Deformed Fanatic: melee and tank stuns rarely reach a
-   kited one (non-tank melee walk out 6 yd past its reach; Hammer of Justice
-   reaches 10 yd, its kiter hops at about 11; 2 stuns on it in 30 25H pulls).
-   Let Shadowfury (destruction warlock, every design) and Intimidation (beast
-   mastery hunter, designs A and C) join its stun rotation? Recommended: yes,
-   for the Deformed only.
+1. Deathchill Blast on a shrouded Empowered Adherent: Shroud of the Occult
+   reflects spells, so only Kick, Pummel or Shield Bash stop the Blast, and the
+   kick duty goes only to a kicker already in reach. On `7f46b4b07` 4 25H
+   pulls failed the Blast line (icch4, 12, 15, 18): the shrouded adherent
+   stood at about (-630, 2227) or (-618, 2177) while every rogue and warrior
+   was 21-40 yd off, so no `ldw.kick` duty went out (icch18's one Mind Freeze
+   didn't stop it). Add a job: when an Empowered Adherent shrouds, the nearest
+   free rogue or warrior walks to it and holds its kick for the next Blast?
+   Recommended: yes, every difficulty, rogue or warrior only, the walk taking
+   it off its fanatic pick until the Blast is kicked.
 
-## Round 20 (on `50b75b0cb`)
+## Round 21 (on `7f46b4b07`)
 
-**Read.** `w156-lady-deathwhisper-25n-job13.md`,
-`w156-lady-deathwhisper-25h-job14.md`: 30 traces each; `--guide` over all 60;
-scratch scripts for the push hold's drain by time in the hold and by who was on
-her, push starts against the next wave, each shade's distance to its victim
-after the unroot, and the new `--barrier`, `--shades` and `--kite` views as
-baselines.
+**Read.** `w159-lady-deathwhisper-25n-job11.md`,
+`w159-lady-deathwhisper-25h-job12.md`: 30 traces each; `--guide`, `--barrier`,
+`--control` over all 60; scratch scripts for R18's cap with R20's stop replayed
+on these traces, the damage on each dominated death, each blast victim's
+escapes, the Blast and Bolt kick coverage, and her victim spans in 25N phase 2.
 
-**Deaths.** 25N: 30 kills, Cult Fanatic melee 5. 25H: in State.
+**Deaths.** 25N: 30 kills, Cult Fanatic melee 8, her melee 2. 25H: in State.
 
 **Stop rules.** 25N meets the done rule (A 10, B 10, C 10), `--guide` fails in
-16 of 30. 25H clean 8/7/7. Nothing was picked three rounds running (the push
-in R18 and R20).
+10 of 30. 25H clean 5/6/7. The push was picked in R18 and R20 and its FAIL
+fell each time (26, 13, 8); R21's change is R20's back-out, not a new pick.
+Dominated deaths were picked in R12 and R19, falling 14 to 7 to 5 (25H): R21
+is their third pick, so a FAIL next window makes them stuck.
 
-**Verdict on R19**, per design A/B/C. 25H: kills 25 to 28, clean 6/7/4 to
-8/7/7, berserk wipes 5 to 1. Splash hold: dominated deaths 25H 3/8/3 to 2/5/0,
-25N 1/4/5 to 0/3/2: works, halved. Spent-shade skip: Divine Sacrifice 2/3/3 to
-1/1/0: works. Side stands: stand line 3/0/0 to 0/0/0: works. Combo points:
-stunned share 25H 15.5/20/17.5% to 14.8/21.6/19.5%, 25N 26/29/25.5% to
-27.3/27.2/28.6%: no gain. Pickup reach 13 yd: pickup 1 (1). Cult Fanatic melee
-deaths rose 43 to 57.
+**Verdict on R20**, per design A/B/C. Push: 25H FAIL 5/4/4 to 2/2/4, 25N 1/0/1
+to 0/0/0, with `ldw.pushstop` notes in the holds; but the 25H median break went
+3:08 to 3:46 and berserk wipes 1 to 4 (B 3, C 1): its back-out condition (over
+2 wipes, past 3:30) is met, backed out below. iccn13 broke at 5:03 after 3
+holds of 120.8 s: the hold restarts after each clear. Decision 262: works
+(numbers in State); `ldw.escape` fired 3 times (Feign Death 1, Vanish 2); 25H
+blasts 15 (1 death), 25N 0; shades 25H 2/0/0 (icch16 3 blasts, icch4 2).
+Decision 263: kite 25H 1/0/1 to 0/0/0, no Deformed kill; snares 62 duties, 61
+cast; stuns on the Deformed 18 Hammers of Justice in 25H, about 11 (Hammer,
+Bash) in 25N.
 
 **Picked.**
 
-1. Push (25H 13, 25N 2). In the 13 25H: 4 pushes began within about 5 s of
-   the next wave (icch15, 19, 26, 27; waves at 2:22, 3:07, 3:52), which spawned
-   mid-push; 3 holds ran out at the 45 s cap with the 3:07 wave alive (icch1,
-   4, 8); 6 leaked. Her mana fell 0.31%/s in a hold's first 5 s, 0.15 at 5-10,
-   0.09 at 10-15, then 0.03-0.06 (DoTs, spells in flight); melee swinging within
-   7 yd took it to 0.36-0.47%/s against 0.12 with none, pets on her to
-   0.23-0.39 (icch25 many melee, icch11 a bear on her 77% of the hold, icch21
-   pets 45%). Under the hold `LdwTarget` returns none, so the targeting rule's
-   predicate let dps and tank assist pick her, and nothing stopped a running
-   swing or pet.
-2. Decision 262: 242 of 2041 25H shades' victims (42 of 381 25N) carried the
-   volley slow at the unroot; shades 25H 1, 25N 1.
-3. Decision 263: Deformed kite 25H 2; on `50b75b0cb` 25H the Deformed took 62
-   snares (Mind Flay 43, Frostbolt 19) and 2 stuns, none on a duty.
+1. The push back-out. Replaying R18's 45/60 s cap with R20's stop on these
+   traces, the holds end at the clear (2:54-3:06) or the cap (3:17-3:55), a
+   break near 3:05-3:10; but R18 restarts the hold once the adds clear, and
+   with the stop a wave spawning in the drain would hold again in about 14 of
+   30 25H pulls (iccn13 shows it).
+2. Dominated deaths, 25H 5, 25N 2. The killing damage per pull: Blade Flurry
+   (icch1 A, icch9 C, icch25 A), Magma Totem (another shaman's in icch8 B and
+   iccn26 B, the victim's own in icch9 and icch25), Consecration laid before
+   the Mind (icch8, icch25, iccn26, iccn13), Wandering Plague, Explosive Trap
+   (icch10 A at 0:36, iccn13 A), Revenge and Maul (iccn26), the victim's own
+   fire elemental (iccn13). Blind broke on that damage in icch8. Blade Flurry
+   and a running Magma Totem pass every hold: neither is a new cast.
+3. Two tanks share her, 25N 5 (iccn10, 13, 20, 21, 30). `LdwSwapTaunt`
+   returned early when she was on the add tank under 3 Touch stacks, and its
+   takers needed 0 stacks: she stayed on the add tank 20 s in iccn20
+   (2:47-3:07) and 16 s in iccn30 (3:20-3:36) with its adds still up.
+4. Decision 273, the user's answer to R20's question 1.
 
 **Fixes.**
 
-1. Push (`DeathwhisperTick.cpp` `TrackFight`, `DeathwhisperBrake.cpp`,
-   `DeathwhisperDefinition.cpp`, `DeathwhisperMultipliers.cpp`):
-   - wave lead: `CountWave` stamps each wave's start; from 5% mana the hold also
-     runs while the next wave (start plus 45/60 s, up to 3 s late) is due
-     before mana / `LDW_PUSH_RATE_PCT` (0.5%/s) plus `LDW_PUSH_MARGIN_MS` (2 s),
-     `ldw.pushwave`;
-   - cap anchor: one wave interval from the later of the hold's start and the
-     latest wave's, on while the wave lead holds (review: else the hold dropped
-     for a scan when the next wave spawned a moment past the interval), at most
-     `LDW_PUSH_CAP_WAVES` (2) from the hold's start;
-   - stop: `icc lady deathwhisper push stop` (`ACTION_RAID + 7.1`) stops a bot's
-     swing, shot, wand or channel on her and sends its pets to its pick, else
-     stops them (`ldw.pushstop`); the targeting rule holds through the hold;
-     the brake zeroes `pet attack` on her.
-2. Decision 262 (`Jobs/DeathwhisperShadeEscape.cpp`): `ldw.free`, every 100 ms,
-   1.5 s timeout: Hand of Freedom, Cleanse, Dispel Magic, the victim itself
-   first, then non-tanks, spell order, nearest (`ACTION_EMERGENCY + 6.5`).
-   `ldw.escape` (`ACTION_EMERGENCY + 7`): a non-tank within `LDW_ESCAPE_REACH`
-   9 yd of its unrooted shade casts Divine Shield, Ice Block, Feign Death or
-   Vanish; the tick cancels that Ice Block once no live shade has the mage.
-   Review: while rooted 1342 of 2041 25H shades on `50b75b0cb` stood within
-   9 yd of their victims (247 paladins' and mages'), so Divine Shield and Ice
-   Block on a rooted shade would have spent each on its first shade.
-3. Decision 263: `ldw.snare` (`DeathwhisperKite.cpp`), every 200 ms, 2 s
-   timeout: Concussive Shot, Curse of Exhaustion, Frost Shock, Mind Flay,
-   Frostbolt, a ranged non-healer under 80% of the kiter's threat on it
-   (`ACTION_RAID + 3.8`). The stun rotation (`DeathwhisperStuns.cpp`) takes a
-   held Deformed, its kiter included.
-4. Reader: `--barrier` push holds, `--shades` freedom and escapes, `--kite`
-   snares and stuns; tested.
+1. Push (`State/DeathwhisperTick.cpp` `TrackFight`, `DeathwhisperState.h`,
+   `Jobs/DeathwhisperCommon.h`): wave lead, `ldw.pushwave`, the wave start
+   stamp, the cap anchor and the two-interval cap removed; from 5% mana with
+   an add up or the pickup tank over 13 yd, one hold of at most 45/60 s from
+   its start, and `pushDone` keeps it off for the rest of the pull once the
+   adds clear. The push stop (`ACTION_RAID + 7.1`) and the targeting hold
+   stay.
+2. Splash stop (`Jobs/DeathwhisperDominateMind.cpp` `LdwSplashStopDue`,
+   `LdwStopSplash`; trigger and action in `Classes/`, `ACTION_RAID + 7.15`):
+   an undominated bot within 8 yd of a dominated player with at most 1 s of
+   Cyclone left cancels Blade Flurry; a shaman whose own Magma Totem stands
+   within 10.5 yd of one despawns it; each writes `ldw.splashstop`. Blade
+   Flurry and Magma Totem join the splash hold's named spells
+   (`DeathwhisperMultipliers.cpp`), so neither is recast near a victim or in
+   the due window.
+3. Swap taunt (`Jobs/DeathwhisperTanks.cpp` `LdwSwapTaunt`): off the add tank
+   at any stack count, by a tank under 3 stacks; off a tank at 3 stacks by one
+   free of stacks; off a non-tank by any; fewest stacks first, then lowest
+   guid; the add tank never takes.
+4. Decision 273 (`Jobs/DeathwhisperStuns.cpp`,
+   `Classes/DeathwhisperActions.cpp`): Shadowfury and Intimidation join the
+   rotation for a Deformed Fanatic only; a ranged non-healer may take that
+   duty. Intimidation needs the hunter's pet in melee reach of the add, its
+   24394 stun landing, and sends the pet onto it before the cast. A bot on a
+   snare duty takes no stun duty.
+5. Reader: `--barrier` prints the `ldw.pushwave` share only where written;
+   `--cc` counts `ldw.splashstop`; `--control` and `--kite` credit a
+   Shadowfury or Intimidation (logged without the add) to its caster's
+   `ldw.stun` add, and `--control` counts a stun duty done on a Deformed too;
+   tested.
 
 Shared code touched: none.
 
 **Retunes and back-outs.**
 
-- Wave lead (0.5%/s plus 2 s), cap anchor, two-interval cap: back out if the
-  25H median break passes 3:30 (3:08), more than 2 of 30 25H pulls meet her
-  berserk (1), or 25N loses the done rule.
-- Escape reach 9 yd: shrink if escapes fire on more than 5% of 25H shades
-  (about 100 of 2041); widen if 25H blasts stay at 8 or more.
+- One hold per pull at 45/60 s: back out to a hold after each clear if 25H push
+  FAIL rises above 13 (R18's level) while the median break stays under 3:15.
+  Back out the whole hold if the 25H median break passes 3:30, more than 2 of
+  30 25H pulls meet her berserk, or 25N loses the done rule.
+- Splash stop reach 8 yd (Blade Flurry) and 10.5 yd (Magma Totem): widen by
+  2 yd if either still hits a dominated player who dies; drop it if 25H
+  dominated deaths rise above 7.
+- Escape reach 9 yd kept, although 25H blasts were 15 (rule: widen at 8 or
+  more): 14 of the 15 blast victims had no escape spell (druid tanks 3, frost
+  death knights 3, shadow priests 2, warlocks 2, two shamans, a restoration
+  and a cat druid; the 15th a rogue), so a wider reach changes nothing.
 
-**Next window should show** (A/B/C): push FAIL 25H under 13 (5/4/4), 25N
-under 2 (1/0/1), `ldw.pushstop` notes in holds and a hold drain past 5 s under
-0.1%/s; `ldw.free` duties cast, volley-slowed victims at the unroot under 242
-of 2041 (25H) and 42 of 381 (25N); `ldw.escape` mostly with no blast after;
-25H blasts under 8, shades FAIL at most 1; `ldw.snare` duties cast, Deformed
-kite FAIL at most 2 (1/0/1); 25N done rule held.
+**Next window should show** (A/B/C): 25H median break 3:05-3:15, at most 2
+berserk wipes, push FAIL at most 13 and `ldw.push` holding once per pull;
+`ldw.splashstop` notes in 25H, no dominated death to Blade Flurry or another
+bot's Magma Totem, dominated FAIL under 5 (3/1/1) and 25N under 2; 25N two
+tanks share her under 5 (2/1/2), aim 0; Shadowfury and Intimidation casts on
+the Deformed under `ldw.stun` in `--kite`; 25N done rule held.
 
-**Not picked:** dominated deaths (areas laid before the Mind lands, about two
-thirds of R19's hits); Cult Fanatic melee 43 to 57 (not root-caused);
-reanimated 25H 5 (decision 268 keeps the orders); next door's add tank 4;
-Frost Trap 3; 25N two tanks share her 4, Bolts 4.
+**Not picked:** Deathchill Blast 25H 4 and Bolts 25N 3 (no kicker in reach;
+question 1); Cult Fanatic melee 59 (not root-caused); next door's add tank 3;
+takeover cooldowns 3; reanimated 2 (decision 268); Vampiric Might 1; Divine
+Sacrifice 1; dominated deaths to Consecration, Wandering Plague and traps laid
+before the Mind (no hold reaches them).

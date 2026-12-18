@@ -31,8 +31,8 @@ constexpr float LDW_SPLASH_HOLD_RANGE = 15.0f;
 constexpr float LDW_STARFALL_REACH = 35.0f;
 constexpr uint32 LDW_CYCLONE_MARGIN_MS = 500;
 
-std::set<std::string> const LDW_TRIGGERED_SPLASHES = {"starfall", "hammer of the righteous", "avenger's shield",
-                                                      "living bomb"};
+std::set<std::string> const LDW_TRIGGERED_SPLASHES = {"starfall",    "hammer of the righteous", "avenger's shield",
+                                                      "living bomb", "blade flurry",            "magma totem"};
 
 uint32 AreaLastsMs(SpellInfo const* info)
 {

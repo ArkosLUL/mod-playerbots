@@ -48,7 +48,8 @@ What the generic views miss here:
 - **A Dominate Mind victim takes no damage under Cyclone**, so the area-damage hold lifts once one lands.
   The CC column lists every control aura on the victim inside its 12 s with the offset it landed at,
   and `free` is the time inside the window with none: a second Cyclone can't start until the first
-  fades, so an instant CC from another class is what keeps it short.
+  fades, so an instant CC from another class is what keeps it short. `ldw.splashstop` counts a duty
+  bot's Blade Flurry cancelled or Magma Totem pulled near an uncycloned victim.
 - **`ldw.interrupter` is `1` only inside a Frostbolt cast**, for the one bot elected to kick; generic
   interrupts on her current target can beat it to the kick. `ldw.kick` names the adherent whose Deathchill
   Bolt (an Empowered Adherent's Deathchill Blast) a bot is to kick, `0` once the cast ends; `ldw.purge` the
@@ -68,11 +69,13 @@ What the generic views miss here:
   from a bot's stun cast on it for the spell's full duration (a finisher's at 5 combo points), halved for
   each stun before it in a chain where each lands within 18 s of the last one's end (immune from the
   fourth), cut at the fanatic's next swing. `ldw.stun` names the Cult Fanatic a melee bot or tank is to
-  stun, `ldw.mdside` the side tank a hunter is to Misdirect onto, `ldw.salv` the capped damage dealer a
-  paladin is to Hand of Salvation; a duty counts as done when its holder cast on that unit inside it or 1 s
-  after (the duty drops a tick after the stun lands). `ldw.capswap` is a melee bot leaving a fanatic it is capped on:
-  `swap` onto another pick, `stop` with none. `ldw.share` names the tank owning a loose fanatic, keyed by
-  the add, so the first value per add is the spare's or side tank's share.
+  stun (a Deformed one also a warlock's Shadowfury or a hunter's Intimidation, logged without it as target,
+  so each is credited to its holder's duty add or dropped), `ldw.mdside` the side tank a hunter is to
+  Misdirect onto, `ldw.salv` the capped damage dealer a paladin is to Hand of Salvation; a duty counts as
+  done when its holder cast on that unit inside it or 1 s after (the duty drops a tick after the stun
+  lands). `ldw.capswap` is a melee bot leaving a fanatic it is capped on: `swap` onto another pick,
+  `stop` with none. `ldw.share` names the tank owning a loose fanatic, keyed by the add, so the first
+  value per add is the spare's or side tank's share.
 - **`--adds` reads the add rows' victim column**, so it needs no probe; it lists the first 5 waves and 3 entrance
   adds (`--shades` the first 4 blasts). A wave is the adds first seen
   within 3 s of each other; an add's spawn is the entrance east of x -560, else the door on its side of
@@ -139,9 +142,9 @@ What the generic views miss here:
   record, and a tank counts out of reach over 35 yd from the ring's centre, named by its `ldw.role`.
 - **`--barrier` splits phase 1 picks by role**: melee take a Reanimated Adherent, then fanatics, before
   the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares. It
-  totals the `ldw.push` holds, the part `ldw.pushwave` read `1` (her next wave due before a push at
-  0.5%/s plus 2 s could finish, or up to 3 s late), and the `ldw.pushstop` notes: a bot's own attack
-  (`self`), its pet's (`pet`) or both (`both`) stopped on her during a hold.
+  totals the `ldw.push` holds, on a `7f46b4b07` trace the part `ldw.pushwave` read `1` (her next wave
+  due before a push at 0.5%/s plus 2 s could finish, or up to 3 s late), and the `ldw.pushstop` notes: a
+  bot's own attack (`self`), its pet's (`pet`) or both (`both`) stopped on her during a hold.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets, from positions,
   casts and auras, so an old trace reads too; only the Dominate Mind hold needs `ldw.dmdue` (`1` from 1 s
   before her next Dominate Mind is due to 2.5 s after). The tank share reads her time on the tank whose
@@ -313,11 +316,14 @@ SALVATION = "ldw.salv"
 CAP_SWAP = "ldw.capswap"
 SHARE = "ldw.share"
 CULT_FANATIC = 37890
+SHADOWFURY = {30283, 30413, 30414, 47846, 47847}
+INTIMIDATION = 19577
 STUNS = {853: "Hammer of Justice", 5588: "Hammer of Justice", 5589: "Hammer of Justice", 10308: "Hammer of Justice",
          12809: "Concussion Blow", 408: "Kidney Shot", 8643: "Kidney Shot", 5211: "Bash", 6798: "Bash", 8983: "Bash",
-         22570: "Maim", 49802: "Maim"}
+         22570: "Maim", 49802: "Maim", INTIMIDATION: "Intimidation", **{rank: "Shadowfury" for rank in SHADOWFURY}}
 STUN_MS = {853: 3000, 5588: 4000, 5589: 5000, 10308: 6000, 12809: 5000, 408: 5000, 8643: 6000, 5211: 2000,
-           6798: 3000, 8983: 4000, 22570: 5000, 49802: 5000}
+           6798: 3000, 8983: 4000, 22570: 5000, 49802: 5000, INTIMIDATION: 3000, **{rank: 3000 for rank in SHADOWFURY}}
+UNAIMED_STUNS = SHADOWFURY | {INTIMIDATION}
 STUN_DR_MS = 18000
 STUN_DR_IMMUNE = 3
 STUN_SWING_GRACE_MS = 200
@@ -328,6 +334,7 @@ ESCAPE = "ldw.escape"
 SNARE = "ldw.snare"
 PUSH_WAVE = "ldw.pushwave"
 PUSH_STOP = "ldw.pushstop"
+SPLASH_STOP = "ldw.splashstop"
 SHADE_ROOT_MS = 2000
 SHADE_ROW_SLACK_MS = 500
 VOLLEY_SLOW_MS = 4000
@@ -683,7 +690,8 @@ def barrier_drain(trace: Trace) -> dict:
 def push_holds(trace: Trace) -> dict:
     end = pull_end(trace)
     spans = [(start, stop) for value, start, stop in latch_spans(trace, PUSH, end) if value == "1"]
-    wave = sum(stop - start for value, start, stop in latch_spans(trace, PUSH_WAVE, end) if value == "1")
+    waves = latch_spans(trace, PUSH_WAVE, end)
+    wave = sum(stop - start for value, start, stop in waves if value == "1") if waves else None
     stops = collections.Counter(str(rec.get("txt")) for rec in trace.of("note") if rec.get("k") == PUSH_STOP)
     return {"spans": spans, "held": sum(stop - start for start, stop in spans), "wave": wave, "stops": stops}
 
@@ -1091,8 +1099,9 @@ def show_barrier(trace: Trace) -> None:
     print(f"  drain {', '.join(rates) or 'unmeasured'}")
     holds = push_holds(trace)
     stops = ", ".join(f"{what} {count}" for what, count in sorted(holds["stops"].items()))
-    print(f"  {PUSH} held {len(holds['spans'])} time(s) for {holds['held'] / 1000:.1f} s,"
-          f" {holds['wave'] / 1000:.1f} s of it on {PUSH_WAVE}; {PUSH_STOP}: {stops or 'none'}")
+    wave = f", {holds['wave'] / 1000:.1f} s of it on {PUSH_WAVE}" if holds["wave"] is not None else ""
+    print(f"  {PUSH} held {len(holds['spans'])} time(s) for {holds['held'] / 1000:.1f} s{wave};"
+          f" {PUSH_STOP}: {stops or 'none'}")
     for role in ("ranged", "melee"):
         picks = report[role]
         total = sum(picks.values())
@@ -1147,6 +1156,8 @@ def show_cc(trace: Trace) -> None:
         duty = names(trace, casters) if casters else "no duty"
         landed = ", ".join(f"{spell} +{at - when} ms" for at, spell in chain) or "no CC"
         print(f"  {clock(when)}  {trace.name(victim)}{human}  duty {duty}  {landed}  free {free} ms")
+    stops = collections.Counter(str(rec.get("txt")) for rec in trace.of("note") if rec.get("k") == SPLASH_STOP)
+    print(f"  {SPLASH_STOP}: " + (", ".join(f"{what} {count}" for what, count in sorted(stops.items())) or "none"))
 
 
 def wasted_kicks(trace: Trace) -> dict[str, collections.Counter]:
@@ -1246,6 +1257,22 @@ def show_brake(trace: Trace) -> None:
             print(f"    {trace.name(guid):<14}{times:>3} hold(s)  {clock(held):>9} held in all")
 
 
+def duty_aimed(trace: Trace, casts: list[dict]) -> list[dict]:
+    """The casts with each Shadowfury (logged with no target) or Intimidation (cast on the hunter) by an `ldw.stun`
+    holder aimed at its duty's add; one by nobody on a duty is left out."""
+    duties = holder_spans(trace, STUN, pull_end(trace))
+    out = []
+    for rec in casts:
+        if rec.get("sp") in UNAIMED_STUNS:
+            add = next((value for value, start, stop in duties.get(rec.get("s"), [])
+                        if value != "0" and start <= rec["t"] <= stop + DUTY_GRACE_MS), None)
+            if add is None or not add.isdigit():
+                continue
+            rec = {**rec, "tgt": int(add)}
+        out.append(rec)
+    return out
+
+
 def stun_spans(trace: Trace, adds: set[int], stop: int) -> dict[int, list[tuple[int, int]]]:
     roster = roster_guids(trace)
     swings: dict[int, list[int]] = collections.defaultdict(list)
@@ -1256,7 +1283,7 @@ def stun_spans(trace: Trace, adds: set[int], stop: int) -> dict[int, list[tuple[
         times.sort()
     spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     returns: dict[int, tuple[int, int]] = {}
-    for rec in sorted(trace.of("cast"), key=lambda rec: rec["t"]):
+    for rec in duty_aimed(trace, sorted(trace.of("cast"), key=lambda rec: rec["t"])):
         add, when = rec.get("tgt"), rec["t"]
         if add not in adds or rec.get("sp") not in STUN_MS or rec.get("s") not in roster:
             continue
@@ -1302,7 +1329,7 @@ def fanatic_control(trace: Trace) -> dict:
             if guid in cult and row[5] > 0 and trace.role(row[7]) == "tank":
                 held += gap
                 covered += gap if any(start <= rec["t"] < stop for start, stop in stunned.get(guid, [])) else 0
-    casts = [rec for rec in trace.of("cast") if rec.get("s") in roster]
+    casts = duty_aimed(trace, [rec for rec in trace.of("cast") if rec.get("s") in roster])
     stuns = [rec for rec in casts if rec.get("sp") in STUNS and rec.get("tgt") in cult]
     misdirects = [rec for rec in casts if rec.get("sp") == MISDIRECTION]
     hands = [rec for rec in casts if rec.get("sp") == HAND_OF_SALVATION]
@@ -1316,7 +1343,7 @@ def fanatic_control(trace: Trace) -> dict:
             owners.setdefault(rec.get("g"), int(rec["txt"]))
     return {"held": held, "stunned": covered,
             "stuns": collections.Counter(STUNS[rec["sp"]] for rec in stuns),
-            "stun": duty_casts(holder_spans(trace, STUN, end), stuns),
+            "stun": duty_casts(holder_spans(trace, STUN, end), [rec for rec in casts if rec.get("sp") in STUNS]),
             "side": duty_casts(holder_spans(trace, SIDE_MISDIRECT, end), misdirects),
             "misdirects": len(misdirects),
             "salv": duty_casts(holder_spans(trace, SALVATION, end), hands),
@@ -1487,7 +1514,7 @@ def kite_watch(trace: Trace) -> dict:
     snares = [rec for rec in trace.of("cast")
               if rec.get("tgt") in born and rec.get("s") in roster
               and trace.spells.get(rec.get("sp"), "") in SNARE_NAMES and rec["t"] >= born[rec["tgt"]]]
-    stuns = [rec for rec in trace.of("cast")
+    stuns = [rec for rec in duty_aimed(trace, trace.of("cast"))
              if rec.get("sp") in STUNS and rec.get("tgt") in born and rec["t"] >= born[rec["tgt"]]]
     return {"snare": duty_casts(holder_spans(trace, SNARE, pull_end(trace)), snares),
             "snares": collections.Counter(trace.spells[rec["sp"]] for rec in snares),

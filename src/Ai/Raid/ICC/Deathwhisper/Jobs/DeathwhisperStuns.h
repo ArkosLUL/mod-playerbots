@@ -14,6 +14,8 @@ namespace IccDeathwhisper
 {
 struct LdwState;
 
+constexpr char const* LDW_INTIMIDATION = "intimidation";
+
 void LdwUpdateStuns(PlayerbotAI* botAI, LdwState& state);
 Creature* LdwStunDuty(PlayerbotAI* botAI, char const*& spell);
 }
