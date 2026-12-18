@@ -29,7 +29,7 @@ AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss);
 bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid);
 bool KillableShambling(AddInfo const& add);
-void UpdateFocus(LkState& st, Creature* boss, uint32 now);
+void UpdateFocus(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
 AddInfo const* FocusShambling(LkState const& st);
 bool HolderMayFlip(Player* holder, AddInfo const& add);
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now);

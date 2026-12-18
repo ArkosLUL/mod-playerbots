@@ -23,10 +23,10 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 **Stuck rule** waived for `add tank` and `enrage` (plan decision 192, in
 decision 177's form): rounds go on while each round's fix holds for its own
 cause, and stop once one fails. `add tank` picked in r13-r15, r17, r19 and
-r20, `enrage` in r18. Counting: `226 plague` picked in r20 and r22, `winter
-adds` in r21 and r22.
+r20, `enrage` in r18. Counting: `winter adds` picked in r21, r22 and r23 (a
+miss after r23 is stuck), `226 plague` in r20 and r22.
 
-**Fight model** (builds `71cd04ca2` to `7f46b4b07`):
+**Fight model** (builds `71cd04ca2` to `251390026`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5), AT (140°, 30)
   19 yd from him, ranged and healers on four squares at 195-230°, 18.5-35.5
@@ -38,11 +38,13 @@ adds` in r21 and r22.
   spawn, passive 5 s, then attacks its top threat, else a random non-tank.
 - His 70% phase change waits while he casts (the 1 s Shambling summon, the
   ghoul channel): a crossing during a summon brings the new Shambling into
-  the winter.
+  the winter, first seen up to 20 ms after the winter starts.
 - Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. 75%
-  comes at about 1:40 at 25n, 2:00-2:45 at 25h. Under the hold he drains
-  0.01-0.06% a second at 25n, 0.002-0.014 at 25h (DoTs, Mirror Image, Risen
-  Ghoul; Mirror Image has no CharmInfo, so no brake stops it).
+  comes at about 1:40 at 25n, 2:05-2:56 at 25h. Under the hold he drains a
+  median 0.02% a second at 25n (0.008-0.057; DoTs, Mirror Image, Risen
+  Ghoul, the holder about 0.003), 0.002-0.014 at 25h. The raid pushes him
+  about 7.5 s a percent at 25n, 10-11 s at 25h (6k and 7k a second per DPS
+  member). A 25n Shambling under focus dies 45-60 s after its summon.
 - Necrotic Plague: 15 s, a tick every 5 s (100k at 25n, 150k at 25h per
   stack), the first 5 s after landing. A dispel jumps it with its stacks,
   expiry or death adds one; it jumps to the nearest unit within 10 yd,
@@ -64,7 +66,8 @@ adds` in r21 and r22.
   a member at 25h; its ticks kill cloth in about 5 s unless healed past 90%.
 - At 25n each winter a Raging Spirit (2.66M) spawns every 20 s; DPS wait until
   it has stood 3 s at a tank. Soul Shriek turns on the raid wherever a spirit
-  tank walks through its spirit, and on phase two's walk in.
+  tank walks through its spirit, and on phase two's walk in; like Shockwave
+  it takes anyone within 2 yd of the spirit's centre.
 - Defile: 38 s after each Quake, then every 32.5 s; a Val'kyr wave (20 s
   after the first Quake, then every 45 s) within 5 s of it moves one of them.
 - Externals: the first Soul Reaper comes about 100 s after the first winter
@@ -72,36 +75,38 @@ adds` in r21 and r22.
 - The second winter: the ring is down until its cast; bots wait on the spurs
   at 46 yd.
 
-**Compositions on `7f46b4b07`** (10 pulls each, all wipes, 0 clean; furthest
+**Compositions on `251390026`** (10 pulls each, all wipes, 0 clean; furthest
 phase, then best and median of each pull's lowest point):
 
 | | 25n | 25h |
 |---|---|---|
-| A | phase three 2, second winter 1, phase two 5, first winter 1, phase one 1; 39%, 68% | phase two 1, first winter 2, phase one 7; 69%, 70% |
-| B | phase two 9, phase one 1; 42%, 69% | phase two 2, phase one 8; 69%, 72% |
-| C | phase two 10; 50%, 68% | phase two 1, phase one 9; 70%, 74% |
+| A | phase two 10; 50%, 69% | phase two 1, phase one 9; 69%, 71% |
+| B | phase two 8, first winter 1, phase one 1; 41%, 70% | phase one 10; 71%, 72% |
+| C | phase three 1, phase two 9; 39%, 69% | phase two 1, first winter 1, phase one 8; 69%, 72% |
 
-25n deaths: his melee 243, Raging Spirit melee 178, Soul Shriek 152,
-Shockwave 104, Infest 83; median wipe 5:36. 25h: Shambling melee 281,
-Shockwave 264, his melee 141, ghoul melee 75, Infest 69; median 3:55.
+25n deaths: Raging Spirit melee 198, his melee 189, Soul Shriek 172,
+Shockwave 121, Shambling melee 79, Infest 63; median pull 5:45. 25h:
+Shambling melee 345, Shockwave 290, his melee 138, ghoul melee 72, Infest
+30; median 4:00.
 
-**Open failures**, ranked by pulls missed on `7f46b4b07` (25n + 25h):
+**Open failures**, ranked by pulls missed on `251390026` (25n + 25h):
 
-1. `226 plague` 44 (25n 7/5/6, 25h 9/9/8): the first two onto a member in
-   12 of 60 at 25n, 30 of 60 at 25h; r22 isolates carriers with no walk.
-2. `add tank` 43 (25n 4/6/5, 25h 10/8/10): at 25h the free tank dies under
-   two or more Shamblings in 19 of 30 (9 before focus); at 25n the first
-   Shambling's Shockwave into the melee as the free tank fetches it off him
-   (iccn4, 14, 19; question 3).
-3. `233c shriek` 28 (25n 8/7/10); `229 squares` 24 at 25h (9/8/7).
-4. `healer split` 21; `enrage` 19 (25h 5/8/5, mostly after the hunters
-   died); `233a frenzy` 19 at 25h; `233b burst` 17; `valkyr drag` 16;
-   `valkyr split` and `drops` 12 each; `holder adds` 11; `nitro` 11.
-5. `winter adds` 8 (25n 3/2/0, 25h 2/0/1): r22's hold lead and 72%.
-6. `reaper cover` 9, `227 p2 shield` 8, `231 inferno` 6, `ghouls` 6,
-   `253 focus` 3 (25h; never on in 6 25h pulls).
-7. No guide line: his melee 243 and Raging Spirit melee 178 at 25n; ghoul
-   melee 75 at 25h.
+1. `add tank` 46 (25n 5/5/6, 25h 10/10/10): at 25n 12 of 16 are a winter
+   add's Shockwave at the spirit stands, the rest the first Shambling
+   (question 3); at 25h the free tank dies under two or more (question 1).
+2. `226 plague` 39 (25n 5/3/3, 25h 8/10/10): the first two onto a member 3
+   and 3 of 60; at 25h stranded carriers isolate, so only 30 of 60 reach an
+   add (question 2); at 25n a later plague catches someone.
+3. `233c shriek` 26 (25n 9/8/8): see round 23's findings.
+4. `229 squares` 25 at 25h (9/7/9, 49-74% in a square).
+5. `healer split` 22 (raid healers 43-50% on the rest); `233a frenzy` 22 at
+   25h; `enrage` 21 (25n 0/4/2, 25h 5/5/5).
+6. `winter adds` 18 at 25n (5/8/5 of 29): r23.
+7. `233b burst` 17, `231 inferno` 14, `valkyr drag` 13, `holder adds` 11,
+   `valkyr drops` 10, `ghouls` 10, `253 focus` 8 (25h: no held Shambling to
+   pick), `nitro` 7, `valkyr split` 6, `tanks` 6, `reaper cover` 5.
+8. No guide line: Raging Spirit melee 198 and his melee 189 at 25n; ghoul
+   melee 72 at 25h.
 
 **Fixes in place:**
 
@@ -137,12 +142,13 @@ Shockwave 264, his melee 141, ghoul melee 75, Infest 69; median 3:55.
 - r20 on `fffd5c2d1`: disease cures held all fight, the pile on the free
   tank's adds, plague nitro against the next tick, no fetch off a held
   Shambling. Works.
-- r21 on `7f46b4b07`: decision 253 (focus from 75%, the hold from 71%, the
-  ranged focus walk, kept by 272); warlock bots learn Inferno. Works:
-  `winter adds` 47 to 8, `231 inferno` 28 to 6, `253 focus` misses 3.
-- r22: the hold from 72% and also 15 s before a due Shambling; the holder
-  unbraked under the hold; a pile plague carrier with no walk isolates
-  (`stranded`). Verdict pending.
+- r21 on `7f46b4b07`: decision 253 (focus from 75%, the hold, the ranged
+  focus walk, kept by 272); warlock bots learn Inferno. Works.
+- r22 on `251390026`: the hold from 72% (holds); the holder unbraked under
+  it (holds: his melee on a non-tank there in 1 25n pull); `stranded` pile
+  carriers isolate (works: first two onto a member 30 to 3 at 25h). Its 15 s
+  lead failed: `winter adds` 5 to 18 at 25n.
+- r23: the hold's lead is the raid's push time to 70%. Verdict pending.
 
 **Ideas tried and rejected:**
 
@@ -155,6 +161,12 @@ Shockwave 264, his melee 141, ghoul melee 75, Infest 69; median 3:55.
 - Focus from 80% at 25h (r22, reasoned): saves the free tank in about 2 of
   the 9 early deaths; killing the first Shambling before the second needs
   about 88% (question 1).
+- A fixed 15 s hold lead (r22): a 25n Shambling dies 45-60 s after its
+  summon, so the lead shut the push and holds of 60-128 s drained him
+  through 70% with the next one up.
+- Braking the holder again (r22's back-out, reasoned on r23): he drains a
+  median 0.019% a second braked (`7f46b4b07`), 0.022 unbraked; the holds'
+  length, not the holder, did the crossing.
 
 **User answers in force:** the ICC decisions in
 `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off but 30% on
@@ -170,17 +182,18 @@ ones away from everyone (226, replacing 11, 91, 206); 227; 228; the trap
 squares and AT along the ring (229); 230; Inferno as backup Val'kyr stun in
 waves 1-3 (231); 232; 233; 33, 47, 146, 200 and 218 lane may tune (234).
 Focus (253): from 75% while a Shambling lives DPS switch to it, nobody takes
-him under 71% until it dies, both lane may tune; replaces 226's DPS on him.
+him under 72% until it dies, both lane may tune; replaces 226's DPS on him.
 The ranged focus walk kept (272). Every mechanic is polished until bots do
 it in every pull, not some.
 
 **Open questions** (recommendation after each):
 
 1. At 25H, switch DPS to a held Shambling from the pull, not from 75%? The
-   free tank died under two or more Shamblings in 19 of 30 25H pulls, 9
-   before 75% (reached at 2:00-2:45; the second Shambling is out at 1:21),
-   e.g. icch9 at 2:00 to a 73.8k enraged hit. Recommended: yes at 25H (the
-   72% hold stays), 25N keeps 75%, where phase one holds.
+   free tank died under two or more Shamblings in 19 of 30 25H pulls on
+   `7f46b4b07`, 9 before 75% (reached at 2:00-2:45; the second Shambling is
+   out at 1:21), e.g. icch9 at 2:00 to a 73.8k enraged hit; on `251390026`
+   `add tank` missed in 30 of 30 25H pulls. Recommended: yes at 25H (the 72%
+   hold stays), 25N keeps 75%, where phase one holds.
 2. Should a pile plague whose carrier can't reach the pile before the first
    tick isolate too? Squares are 27-41 yd from AT against about 4 s to the
    tick; about 20 walkers on `7f46b4b07` were cured short of it and the jump
@@ -191,84 +204,100 @@ it in every pull, not some.
 3. Change the fetch (218) when the Shambling stands by him? The free tank
    goes 2.5 yd past it outward from C, which there points its cone through
    the melee behind him: 25n's first Shambling killed 7-10 at 0:36 in
-   iccn4, 14 and 19. Recommended: within 10 yd of him, the free tank stands
-   on its AT side, so the cone points toward AT.
+   iccn4, 14 and 19 on `7f46b4b07`, 6 in iccn27 on `251390026`.
+   Recommended: within 10 yd of him, the free tank stands on its AT side,
+   so the cone points toward AT.
 
-**Watch next** (the window after r22): see round 22.
+**Watch next** (the window after r23): see round 23.
 
-## Round 22 (build `7f46b4b07`)
+## Round 23 (build `251390026`)
 
-**Read:** the window reports for `7f46b4b07` (25n job 5, 25h job 6, 30
-pulls each); `--guide` on all 60, `--adds` at 25h; scratch scripts: focus
-and hold spans against his health and the Shambling summons, drain sources
-under the hold, plague carriers' walks and landings, free tank deaths by
-Shamblings on it, Shockwave hits by victim stand, his melee on non-tanks
-under the hold. Plan decisions 218, 226, 253, 272. The core's 70% phase
-change (`HasUnitState(UNIT_STATE_CASTING)` guard).
+**Read:** the window reports for `251390026` (25n job 1, 25h job 2, 30
+pulls each); `--guide`, `--focus`, `--adds`, `--shamblings`, `--plague`
+and `--tanks` on all 60; `--shockwave` on iccn15, 17, 27, 29; `--shriek`
+and `--spirits` on iccn4, 6, 10, 28; `--focus` on the 30 25n pulls of
+`7f46b4b07`. Scratch scripts: casts on him under the hold by role, his
+melee on non-tanks under the hold, phase two Soul Shriek hits by the
+victim's and the hit members' `lk.stack`.
 
-**Deaths:** 25n his melee 243, Raging Spirit melee 178, Soul Shriek 152,
-Shockwave 104, Infest 83; 25h Shambling melee 281, Shockwave 264, his melee
-141, ghoul melee 75, Infest 69.
+**Deaths:** 25n Raging Spirit melee 198, his melee 189, Soul Shriek 172,
+Shockwave 121, Shambling melee 79; 25h Shambling melee 345, Shockwave 290,
+his melee 138, ghoul melee 72, Infest 30. 25h wipes at a median 72%: 27
+pulls never leave phase one.
 
-**Verdict on r21:** 25n `winter adds` 10/10/10 to 3/2/0, 25h 9/4/4 to
-2/0/1 (targets under 15 and 9 met); `253 focus` misses 3 (25h);
-`231 inferno` 27 to 6 at 25n; `229 squares` still PASS at 25n, so the walk
-stays (272 keeps it anyway). Phase one Infest deaths did not double (79 to
-83), so 75% stays. The 71% back-out fired: he crossed 70% under the hold
-with a Shambling alive (iccn13 71.0% to 70% in 19 s, icch16 70.6% to 70%
-in 45 s). The holder's brake back-out fired too: his melee on a non-tank
-under the hold with the holder alive in 5 pulls (9 counting a dead
-holder). 25h first winter 19 to 6: one build, no regression call.
+**Verdict on r22:** `winter adds` at 25n 5 to 18 of 29 (target under 3):
+the lead failed. 25h first winter in 3 (6), phase two in 2 (4); no 25h
+winter add. 25n phase two in 28 (27), so the 72% back-out (under 24) did
+not fire. 25h first two plagues onto a member 30 to 3 of 60 (target under
+15), onto an add 30 (back-out under 25 not fired): `stranded` works. His
+melee on a non-tank under the hold: 25n 1 pull (target 3 or fewer; 2 on
+`7f46b4b07` by the same scan), 25h 13 pulls, where tanks die under
+Shamblings. `253 focus` 8 at 25h (3): DPS under focus with no held
+Shambling to pick. The holder back-out's wording fired (he crossed 70%
+under the hold with a Shambling up in 18 25n pulls), but not its cause: see
+root cause 1. Infest deaths 63 at 25n (back-out at 125 not fired).
 
-**Picked:** `winter adds` (8), `226 plague` (44), and the holder's brake.
+**Picked:** `winter adds` (18, third pick), and the reader's count of it.
 
 **Root causes:**
 
-1. Six of eight winter adds (iccn11, 19, 23, 28, icch6, 7): the last
-   Shambling died, `lk.focus` dropped to `0`, DPS took him to 70.1-70.8%,
-   and the next summon came while he was within 1% of 70. His phase change
-   waits out the cast, so the new Shambling came along (icch7: summoned
-   3:16.845, phase 3:16.851). The other two drained under the hold.
-2. 22 of the 42 first-two plague misses, all at 25h: `PlagueWalkSpot`
-   found no spot (every line from the square to the pile, 24-43 yd off,
-   passes within 10.5 yd of a trap), so the carrier noted `walk` with no
-   add, stood still and was emergency cured 4.2-4.7 s after landing; the
-   jump took a neighbour. About 20 more walked and were cured short of the
-   pile (question 2).
+1. Every 25n winter add came from a hold that never let go. The first two
+   Shamblings die on the switch at about 73.5%; DPS take him to 72% at
+   2:05-2:23, inside the 15 s lead of the 2:16 summon, so the hold starts.
+   That Shambling dies 45-60 s after its summon, at or after the next lead
+   (45 s), so the hold runs on: spans of 60-128 s (iccn2 2:05-4:01, iccn20
+   2:19-4:18, iccn23 2:22-4:30) against 10-78 s on `7f46b4b07`. He drains
+   a median 0.022% a second there (0.019 on `7f46b4b07` with the holder
+   braked; casts on him under the hold are the holder's, then a mage's
+   Winter's Chill, Death and Decay, Blade Flurry, totems), so he reaches
+   70.0-70.5% by the next summon and crosses with that Shambling up
+   (iccn11: summoned 3:16.99 at 70.0%, winter 3:23). Pushes from 71% take
+   7.5-10 s (iccn14, 15, 19, 22, 27, 30, 1: 7.0-7.8 s a percent); 25h 9-11.
+2. Reader: `winter adds` counted only Shamblings seen before the winter
+   started; iccn17's (4:16 summon, winter 4:17.171) was first seen 16 ms
+   after, so it passed with a winter add.
 
 **Fixes:**
 
-- `UpdateFocus` (`Jobs/LichKingTanks.cpp`) takes `now`; `FOCUS_HOLD_PCT`
-  72; `ShamblingSoon` holds (`2`) under 72% with no Shambling alive from
-  `FOCUS_LEAD_MS` (15 s) before the next summon (`shamblingMs` + 60 s) to
-  3 s late.
-- `UpdateBrake`: the hold no longer brakes the holder.
-- `UpdatePlague` (`Jobs/LichKingPlague.cpp`): a pile-bound carrier whose
-  `PlagueWalkSpot` fails, and that isn't `delivered`, latches
-  `plagueNoPile` (`State/LichKingState.h`) until the plague ends and
-  isolates; `PileBound` is false for it, so its curer dispels on
-  `isolated`. `lk.plague` notes it `stranded`.
-- Reader: `--focus` (each focus span with his health at both ends, the
-  Shamblings alive at its start, those alive into the first winter with
-  their first sighting); `226 plague` also counts the first two landing on
-  a member; tests.
+- `UpdateFocus` (`Jobs/LichKingTanks.cpp`) takes `members`;
+  `PushOutrunsShambling` replaces `ShamblingSoon`: with no Shambling alive
+  under 72%, the hold starts only once the next summon (to 3 s late) comes
+  before the push would end: his health over 70% at `PUSH_DPS_PER_MEMBER`
+  (6000) a second per living DPS member, plus `PUSH_MARGIN_MS` (3 s). At
+  25n that is 17.7 s from 72%, 10.3 s from 71%, 5.2 s from 70.3%; at 25h
+  27.8 s from 72%, 15.4 s from 71%. Replayed by hand on iccn2, 10 and 21
+  (the third Shambling dead 45-49 s after its summon at about 71%) it
+  pushes; iccn13 (60 s) still holds.
+- Reader: `winter_shamblings` counts every Shambling alive 1 s into the
+  first winter; test `test_a_shambling_first_seen_in_the_winter_fails`.
+  25n `winter adds` on `251390026` is 18 by it (17 before).
 
-**Retunes and back-outs:** 72% (back-out of 71%): back to 71% if 25n
-phase two falls under 24 of 30 (27) with `winter adds` not under 5. The
-15 s lead: cut to 8 s if 25n Infest deaths pass 125 (83). The holder
-unbraked: brake him again if he crosses 70% under a hold with a Shambling
-alive in over 2 pulls per difficulty.
-`stranded`: drop it if 25h first-two plagues onto an add fall under 25 of
-60 (30).
+**Retunes and back-outs:** the push lead (6k per DPS member, 3 s margin):
+raise the margin to 6 s if 4 or more 25n Shamblings are first seen within
+1 s of the winter start (summoned in the crossing; 3 now, iccn16, 17 and
+20, all under the hold); back to
+the fixed 15 s lead if 25n `winter adds` is not under 18. Holder unbraked
+kept: brake him again if the 25n median drain under the hold passes 0.03% a
+second with `winter adds` not under 9.
 
-**Next window should show:** `winter adds` under 3 of 30 at 25n (5) and
-under 2 at 25h (3); `--focus` holds starting with no Shambling up before
-summons and no Shambling first seen with him under 71% outside a hold;
-`253 focus` misses 3 or fewer; 25h first-two plagues onto a member under
-15 of 60 (30), `stranded` carriers at 25h; his melee on a non-tank under
-the hold with the holder alive in 3 pulls or fewer. No worse: 25n phase two
-in 27, 25h first winter in 6, median lows 68% and 72%.
+**Findings for later** (`233c shriek`, 25n): about 190 phase two hits
+past the victim. By the victim's `lk.stack`: the free tank on `leftover`
+29 casts, 80 hits (22 on `p2 spirit` melee 0.6-2.0 yd behind the spirit,
+inside its boundary, though the walk is 3 yd behind with 1 yd park; 10
+casts while a drag frame turned the leftover spot, `p2 drag leftover`);
+the holder with a spirit and no able spare tank (`p2 holder`, e.g. iccn10
+after the free tank died at 4:11) 13 casts, 47 hits, the spirit coming
+from north through the holder into the stack; a non-tank 16 casts, 55
+hits; an Army of the Dead ghoul or Shadowfiend 2 casts, 19 hits. Decision
+33 puts the leftover north of the spare tank's spot; `LeftoverSpot` turns
+it with the drag frame.
 
-**Question:** State, open questions 1-3.
+**Next window should show:** 25n `winter adds` under 9 of 30 (18), `--focus`
+holds that end when the last Shambling dies with the winter before the next
+summon, at most 3 Shamblings first seen within 1 s of a winter start; 25n
+`add tank` under 10 (16). No worse: 25n phase two in 28, 25h first winter
+in 3, median lows 69% and 72%, 25n Infest deaths under 125 (63).
+
+**Question:** State, open questions 1-3 (still with the user).
 
 Shared code: none.

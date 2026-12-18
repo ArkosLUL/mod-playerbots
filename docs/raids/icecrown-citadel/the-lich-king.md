@@ -151,7 +151,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   flight, the next stunner at 0.5 s left; a stunner that hasn't landed in 1.5 s sits out 2 s. Heroic
   melee DPS kill a Frenzied Shambling. Focus (`lk.focus`): in phase one from 75% while a Shambling
   lives (`1`), DPS bots kill the lowest held one; from 72% (`2`) only the holder takes him until
-  none lives, nor while none lives but the next is due within 15 s (to 3 s late).
+  none lives, nor while none lives but the next is due (to 3 s late) before the push to 70% ends:
+  his health over 70% at 6k a second per living DPS member, plus 3 s.
 - **Control**: stuns (only below the immune DR) Hammer of Justice, Concussion Blow, Bash, Kidney Shot,
   Shockwave, Holy Wrath, Shadowfury, War Stomp, Intimidation and Gnaw with the pet in melee
   (Intimidation's DR read off its pet's stun 24394); slows
@@ -373,12 +374,16 @@ Source, then the choice:
   lives, the hold from 72% (both lane may tune), replacing 226's DPS on him there. Only a held
   Shambling is picked, so a loose one never draws the DPS round the raid. S2 and S3 sit 39-41 yd
   from AT, past every caster's 30 yd, so their ranged take the focus walk (kept, plan decision
-  272). The hold also covers the 15 s before a due Shambling: on `7f46b4b07` six of eight
-  Shamblings alive into the first winter were summoned with him under 71% and no Shambling up (the
-  phase change waits out his summon cast, so a crossing during it brings the new one along), and
-  two drained through 71% under the hold (DoTs, Mirror Image, Risen Ghoul; 0.01-0.06% a second at
-  25N). The holder keeps hitting him under the hold: braked too, his melee went to a non-tank there
-  with the holder alive in 5 pulls.
+  272). The hold also covers a due Shambling: on `7f46b4b07` six of eight Shamblings alive into the
+  first winter were summoned with him under 71% and no Shambling up (the phase change waits out his
+  summon cast, so a crossing during it brings the new one along), and two drained through 71% under
+  the hold (DoTs, Mirror Image, Risen Ghoul, the holder; a median 0.02% a second at 25N, holder
+  braked or not). A fixed 15 s lead shut the push: at 25N a Shambling dies 45-60 s after its summon,
+  so on `251390026` holds ran 60-128 s from 72% and drained him through 70% with the next Shambling
+  up in 18 of 29 pulls. The lead is the push at 6k a second per living DPS member, plus 3 s: 7.5 s
+  a percent at 25N as measured, 12.4 s at 25H against a measured 10-11 s. The holder keeps hitting
+  him under the hold: braked too, his melee went to a non-tank there with the holder alive in 5
+  pulls.
 - VG's map (plan decision 92; Shockwave killed 161 at 25H on `f1cd37a61`, in 28 of 30 pulls): AT
   beside him, where Shamblings spawn a median 20.1 yd off (90th percentile 29.3), in taunt range;
   the tank stands past its Shambling from C, so the cone points out. AG (plan decision 229): AT
@@ -724,21 +729,27 @@ Soul Shriek (170); 25H the first winter in 19, phase two in 3, best 69%, median 
 (237) and Shambling melee (212). `--guide` missed winter adds in 30 and 17, 233c shriek in 29 at
 25N, 229 squares in 24 at 25H.
 
-**Now** on `7f46b4b07` (the Shambling focus from 75% and hold from 71%, the ranged focus walk,
-warlocks with Inferno), 30 pulls each, all wipes: 25N reaches phase two in 27, the second winter in
-3, phase three in 2, best 39%, median 68%, dying to his melee (243), Raging Spirit melee (178),
-Soul Shriek (152), Shockwave (104) and Infest (83); 25H reaches the first winter in 6, phase two in
-4, best 69%, median 72%, dying to Shambling melee (281), Shockwave (264), his melee (141), ghoul
-melee (75) and Infest (69). `--guide` misses of 30 (25N and 25H): 226 plague 18 and 26, add tank 15
-and 28, enrage 1 and 18, winter adds 5 and 3, 253 focus 0 and 3; at 25N 233c shriek 25, 231
-inferno 6; at 25H 229 squares 24, 233a frenzy 19. Of 60: healer split 21, 233b burst 17, valkyr
-drag 16, valkyr split and drops 12 each, holder adds and nitro 11 each.
+**Then** on `7f46b4b07` (the Shambling focus from 75% and hold from 71%, the ranged focus walk,
+warlocks with Inferno): 25N reached phase two in 27, phase three in 2, best 39%, median 68%; 25H
+the first winter in 6, phase two in 4, median 72%. `--guide` missed winter adds in 5 and 3, the
+first two plagues onto a member in 12 and 30 of 60.
 
-**Open:** Shamblings into the first winter (a fresh one summoned as he crosses 70%), the 25H free
-tank dying under two or more Shamblings, loose ones on the 25H squares, the plague pile's delivery
-at 25H, Enrage and Frenzy at 25H, his melee and Soul Shriek at 25N, the first Shambling's Shockwave
-into the 25N melee as the free tank fetches it off him, Raging Spirit melee at both, the Val'kyr
-drag, split and drops, Soul Reaper cover, the second winter.
+**Now** on `251390026` (the hold from 72% and before a due Shambling, the holder unbraked under it,
+stranded pile carriers isolating), 30 pulls each, all wipes: 25N reaches phase two in 28, phase
+three in 1, best 39%, median 69%, dying to Raging Spirit melee (198), his melee (189), Soul Shriek
+(172), Shockwave (121) and Shambling melee (79); 25H reaches the first winter in 3, phase two in 2,
+best 69%, median 72%, dying to Shambling melee (345), Shockwave (290), his melee (138) and ghoul
+melee (72). `--guide` misses of 30 (25N and 25H): add tank 16 and 30, 226 plague 11 and 28 (the
+first two onto a member in 3 and 3 of 60), winter adds 18 of 29 at 25N, enrage 6 and 15, 253 focus
+0 and 8; at 25N 233c shriek 25 of 28, 233b burst 14, 231 inferno 13, valkyr drag 13; at 25H 229
+squares 25, 233a frenzy 22. Of 60: healer split 22, holder adds 11, ghouls 10.
+
+**Open:** Shamblings into the first winter (holds draining him through 70% with one up), the 25H
+free tank dying under two or more Shamblings, loose ones on the 25H squares, the plague pile's
+delivery at 25H, Enrage and Frenzy at 25H, his melee and Soul Shriek at 25N (phase two: a spirit
+on a tank walking across the stack, melee inside a spirit's 2 yd boundary), the first Shambling's
+Shockwave into the 25N melee as the free tank fetches it off him, Raging Spirit melee at both, the
+Val'kyr drag, split and drops, Soul Reaper cover, the second winter.
 
 ## What a trace answers
 
@@ -748,7 +759,7 @@ drag, split and drops, Soul Reaper cover, the second winter.
 | `lk.tank` | traced map, tank | `1` holder, `2` free, `3` stand-in, `0` off |
 | `lk.healer` | traced map, healer bot | `1` on the tanks, `2` free, `3` on the raid |
 | `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat or focus's hold; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
-| `lk.focus` | traced value | `1` from 75%, `2` from 72%, while a Shambling lives in phase one; `2` too from 72% while the next is due within 15 s; `0` |
+| `lk.focus` | traced value | `1` from 75%, `2` from 72%, while a Shambling lives in phase one; `2` too from 72% while the next is due before the push to 70% ends; `0` |
 | `lk.infest` | traced value | the shield window before `1` a phase one or two Infest, `2` a heroic Harvest Souls; `0` |
 | `lk.stun` | traced map, bot | the Shambling its stun goes on: an Enrage cast, an unanswered Enrage, heroic Frenzy |
 | `lk.cover` | traced map, bot | the raid cooldown it casts on the next hit, `1`-`5` as in Duties |
@@ -831,8 +842,9 @@ anything else), the DPS `lk.target` sent to it (`frenzy`, `focus`) and its last 
 before the pull's end), prints `lk.addbrake`, and counts non-tank casts aimed at Shamblings and
 ghouls; `--focus` gives each `lk.focus` span his health at both ends and the Shamblings alive at
 its start, then each Shambling alive into the first winter with its first sighting and his health
-then; `--shockwave` places each cast's victim and every other member hit off the snapshots (inside
-the 2 yd boundary or in the cone, dead within 1 s), sums those hits by the victim's `lk.tank` duty
+then (`winter adds` too counts one first seen after the winter starts: it came with the crossing);
+`--shockwave` places each cast's victim and every other member hit off the snapshots (inside the 2
+yd boundary or in the cone, dead within 1 s), sums those hits by the victim's `lk.tank` duty
 at the landing (cone hits split at 8 yd), sorts the free tank's casts by how far the Shambling's
 facing turned off the line out from C (45° and 90° bands) and counts those landing more than 8 yd
 off it, counts `lk.boundary` steps by rule and `lk.stand` `addtank fetch` walks; `--redirects` reads

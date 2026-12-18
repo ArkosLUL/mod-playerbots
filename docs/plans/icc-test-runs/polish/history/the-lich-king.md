@@ -1826,3 +1826,80 @@ at 25n; `226 dps` PASS. No worse: 25n phase two in 30, 25h first winter in
 **Question:** State, open question 1.
 
 Shared code: `PlayerbotFactory::InitClassSpells` (`src/Bot/Factory/PlayerbotFactory.cpp`).
+
+## Round 22 (build `7f46b4b07`)
+
+**Read:** the window reports for `7f46b4b07` (25n job 5, 25h job 6, 30
+pulls each); `--guide` on all 60, `--adds` at 25h; scratch scripts: focus
+and hold spans against his health and the Shambling summons, drain sources
+under the hold, plague carriers' walks and landings, free tank deaths by
+Shamblings on it, Shockwave hits by victim stand, his melee on non-tanks
+under the hold. Plan decisions 218, 226, 253, 272. The core's 70% phase
+change (`HasUnitState(UNIT_STATE_CASTING)` guard).
+
+**Deaths:** 25n his melee 243, Raging Spirit melee 178, Soul Shriek 152,
+Shockwave 104, Infest 83; 25h Shambling melee 281, Shockwave 264, his melee
+141, ghoul melee 75, Infest 69.
+
+**Verdict on r21:** 25n `winter adds` 10/10/10 to 3/2/0, 25h 9/4/4 to
+2/0/1 (targets under 15 and 9 met); `253 focus` misses 3 (25h);
+`231 inferno` 27 to 6 at 25n; `229 squares` still PASS at 25n, so the walk
+stays (272 keeps it anyway). Phase one Infest deaths did not double (79 to
+83), so 75% stays. The 71% back-out fired: he crossed 70% under the hold
+with a Shambling alive (iccn13 71.0% to 70% in 19 s, icch16 70.6% to 70%
+in 45 s). The holder's brake back-out fired too: his melee on a non-tank
+under the hold with the holder alive in 5 pulls (9 counting a dead
+holder). 25h first winter 19 to 6: one build, no regression call.
+
+**Picked:** `winter adds` (8), `226 plague` (44), and the holder's brake.
+
+**Root causes:**
+
+1. Six of eight winter adds (iccn11, 19, 23, 28, icch6, 7): the last
+   Shambling died, `lk.focus` dropped to `0`, DPS took him to 70.1-70.8%,
+   and the next summon came while he was within 1% of 70. His phase change
+   waits out the cast, so the new Shambling came along (icch7: summoned
+   3:16.845, phase 3:16.851). The other two drained under the hold.
+2. 22 of the 42 first-two plague misses, all at 25h: `PlagueWalkSpot`
+   found no spot (every line from the square to the pile, 24-43 yd off,
+   passes within 10.5 yd of a trap), so the carrier noted `walk` with no
+   add, stood still and was emergency cured 4.2-4.7 s after landing; the
+   jump took a neighbour. About 20 more walked and were cured short of the
+   pile (question 2).
+
+**Fixes:**
+
+- `UpdateFocus` (`Jobs/LichKingTanks.cpp`) takes `now`; `FOCUS_HOLD_PCT`
+  72; `ShamblingSoon` holds (`2`) under 72% with no Shambling alive from
+  `FOCUS_LEAD_MS` (15 s) before the next summon (`shamblingMs` + 60 s) to
+  3 s late.
+- `UpdateBrake`: the hold no longer brakes the holder.
+- `UpdatePlague` (`Jobs/LichKingPlague.cpp`): a pile-bound carrier whose
+  `PlagueWalkSpot` fails, and that isn't `delivered`, latches
+  `plagueNoPile` (`State/LichKingState.h`) until the plague ends and
+  isolates; `PileBound` is false for it, so its curer dispels on
+  `isolated`. `lk.plague` notes it `stranded`.
+- Reader: `--focus` (each focus span with his health at both ends, the
+  Shamblings alive at its start, those alive into the first winter with
+  their first sighting); `226 plague` also counts the first two landing on
+  a member; tests.
+
+**Retunes and back-outs:** 72% (back-out of 71%): back to 71% if 25n
+phase two falls under 24 of 30 (27) with `winter adds` not under 5. The
+15 s lead: cut to 8 s if 25n Infest deaths pass 125 (83). The holder
+unbraked: brake him again if he crosses 70% under a hold with a Shambling
+alive in over 2 pulls per difficulty.
+`stranded`: drop it if 25h first-two plagues onto an add fall under 25 of
+60 (30).
+
+**Next window should show:** `winter adds` under 3 of 30 at 25n (5) and
+under 2 at 25h (3); `--focus` holds starting with no Shambling up before
+summons and no Shambling first seen with him under 71% outside a hold;
+`253 focus` misses 3 or fewer; 25h first-two plagues onto a member under
+15 of 60 (30), `stranded` carriers at 25h; his melee on a non-tank under
+the hold with the holder alive in 3 pulls or fewer. No worse: 25n phase two
+in 27, 25h first winter in 6, median lows 68% and 72%.
+
+**Question:** State, open questions 1-3.
+
+Shared code: none.
