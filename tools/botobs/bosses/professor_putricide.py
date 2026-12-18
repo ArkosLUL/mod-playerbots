@@ -1320,7 +1320,6 @@ def phase_rises(trace: Trace) -> list[tuple[str, int]]:
 
 
 def gate_hold(trace: Trace) -> tuple[int, float]:
-    """The time `pp.gate` held and the health he lost in it."""
     boss = [(rec["t"], row[HEALTH]) for rec in trace.of("snap") for row in rec.get("u", [])
             if trace.entries.get(row[0]) == PUTRICIDE and len(row) > HEALTH and row[HEALTH] > 0]
     held, lost = 0, 0.0
@@ -1373,7 +1372,6 @@ def guide_ride(trace: Trace) -> tuple[str, str]:
 
 
 def births(trace: Trace, entry: int) -> dict[int, int]:
-    """Per unit of `entry`, its first snapshot."""
     born: dict[int, int] = {}
     for rec in trace.of("snap"):
         for row in rec.get("u", []):
