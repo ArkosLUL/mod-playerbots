@@ -55,6 +55,16 @@ Window 160's questions answered (2026-12-19): decisions 276-284. Lich King
 r23 merged `ff22e67b6`. Window 162 (filler on `8a026e2a0`): the Gunship on
 every pool, a done-rule check.
 
+**Paused 2026-12-19 ~01:30** (the user turns the PC off; no new window or
+build). Lanes in flight then, each on its worktree branch from Custom: Lich
+King r24 (decisions 277-279, on window 160's reports), Sindragosa r14
+(decision 276), Deathwhisper r22 (decision 284) and Putricide r23 (280,
+281), both on window 161's. A lane that merged before the pause is listed
+above; on resume, rerun any other from a fresh branch (an unmerged branch
+may hold a half round), then build and run group A's window (Lich King,
+Sindragosa, the Gunship if window 162 left it short of the done rule), then
+group B's.
+
 **Window 161, build `8a026e2a0`, DC `446c72a`** (2026-12-19): group B and
 the Gunship's first pulls, 126 of 126 valid, no crash (window 159 in
 brackets):
