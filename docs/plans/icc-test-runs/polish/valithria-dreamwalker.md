@@ -204,7 +204,8 @@ bot mage and shaman alive, in control, out of the dream and not in Evocation, wi
 Wind Shear ready, paid for, in reach and sight, one zombie each, and breaks its cast or channel
 (`RequestSpellInterrupt`); `GetVdBurstKick` and node `icc valithria burst kick`
 (`ACTION_EMERGENCY + 5.3`, above kite slow and kite, under freedom and dodge) cast it. Everyone in
-reach kicks, since the cast lasts 0.75 s.
+reach kicks, since the cast lasts 0.75 s. Review: 27 of 718 bursts came within 750 ms of another
+zombie's, so a kicker takes the reachable one with the fewest kickers so far, not the first listed.
 
 **Voids past their burn** (265, facts gap 2). The scan kept a void live for the creature's 36 s
 against its 30 s burn aura 71085. Fix: `ValithriaTick.cpp` adds a void only while it carries 71085

@@ -5,7 +5,8 @@ Boss id 10, trace slug `valithria-dreamwalker`, prefix `vd.` ([README](README.md
 freedom, distract, tank defensive, lust, guardian spirit, amplify, beacon, dream aura, dream
 mastery, pet, dream heal, dream, portal, taunt, tank stand, raid stand, nova, trap, snare, void,
 ranged stand, target, innervate, heal; multipliers `icc valithria splash`, `icc valithria dream
-totems`, `icc valithria worm dots`. Core: `boss_valithria_dreamwalker.cpp`. Main guide: the video guide and its assignment sheet.
+totems`, `icc valithria worm dots`. Core: `boss_valithria_dreamwalker.cpp`. Main guide: the video
+guide and its assignment sheet.
 
 ## Mechanics
 
@@ -223,10 +224,11 @@ settles at 364.873. Two exceptions:
   the walk; Freezing Trap, sharing the 30 s cooldown, is blocked all fight.
 - **Kicker** (`vd.interrupt`): per archmage casting Frostbolt Volley, the nearest bot not casting,
   dreaming or kiting with a kick ready, in reach and sight, one per archmage, elected in the 200 ms scan.
-- **Burst kick** (`vd.burstkick`): per zombie casting Acid Burst, every bot mage and shaman alive,
-  in control, not dreaming or in Evocation, with Counterspell or Wind Shear ready, paid for, in
-  reach and sight, one zombie each, elected in the 200 ms scan, which breaks its cast or channel;
-  the node runs above the kite and its slow.
+- **Burst kick** (`vd.burstkick`): every bot mage and shaman alive, in control, not dreaming or in
+  Evocation, with Counterspell or Wind Shear ready, paid for, in reach and sight of a zombie casting
+  Acid Burst kicks one: of those it reaches, the one with the fewest kickers so far, nearest on a
+  tie, bots reaching fewer choosing first. Elected in the 200 ms scan, which breaks its cast or
+  channel; the node runs above the kite and its slow.
 - **Freedom** (`vd.freedom`): a kiter the Volley slowed frees itself where it can (Hand of Freedom,
   Cleanse, Dispel Magic), else the nearest paladin bot with Hand of Freedom, else the nearest bot that
   can dispel it, within 30 yd and in sight.

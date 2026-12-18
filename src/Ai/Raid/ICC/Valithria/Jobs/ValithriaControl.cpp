@@ -12,6 +12,7 @@
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "AiObjectContext.h"
@@ -543,23 +544,57 @@ void AssignKicks(VdState& st, Player* bot, std::vector<Player*> const& members)
 void AssignBurstKicks(VdState& st, Player* bot, std::vector<Player*> const& members)
 {
     st.burstKicks.clear();
+    std::vector<Creature*> bursting;
     for (Creature* zombie : Resolve(bot, st.zombies))
+        if (zombie->IsAlive() && CastingBurst(zombie))
+            bursting.push_back(zombie);
+
+    if (bursting.empty())
+        return;
+
+    std::vector<std::pair<Player*, std::vector<Creature*>>> kickers;
+    for (Player* member : members)
     {
-        if (!zombie->IsAlive() || !CastingBurst(zombie))
+        uint8 const cls = member->getClass();
+        if ((cls != CLASS_MAGE && cls != CLASS_SHAMAN) || !IsDutyBot(member) || !member->IsAlive() ||
+            Dreaming(member) || Evocating(member))
             continue;
 
-        for (Player* member : members)
-        {
-            uint8 const cls = member->getClass();
-            if ((cls != CLASS_MAGE && cls != CLASS_SHAMAN) || !IsDutyBot(member) || !member->IsAlive() ||
-                Dreaming(member) || Evocating(member) || st.burstKicks.count(member->GetGUID()) ||
-                !ReadyBurstKick(member, zombie))
-                continue;
+        std::vector<Creature*> reach;
+        for (Creature* zombie : bursting)
+            if (ReadyBurstKick(member, zombie))
+                reach.push_back(zombie);
 
-            st.burstKicks[member->GetGUID()] = zombie->GetGUID();
-            if (PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member))
-                memberAI->RequestSpellInterrupt();
-        }
+        if (!reach.empty())
+            kickers.emplace_back(member, std::move(reach));
+    }
+
+    std::sort(kickers.begin(), kickers.end(),
+              [](auto const& a, auto const& b)
+              {
+                  return std::make_tuple(a.second.size(), a.first->GetGUID()) <
+                         std::make_tuple(b.second.size(), b.first->GetGUID());
+              });
+
+    std::unordered_map<ObjectGuid, uint32> taken;
+    auto const load = [&taken](Creature* zombie)
+    {
+        auto const itr = taken.find(zombie->GetGUID());
+        return itr != taken.end() ? itr->second : 0u;
+    };
+
+    for (auto const& [member, reach] : kickers)
+    {
+        Creature* pick = nullptr;
+        for (Creature* zombie : reach)
+            if (!pick || std::make_tuple(load(zombie), member->GetExactDist(zombie), zombie->GetGUID()) <
+                             std::make_tuple(load(pick), member->GetExactDist(pick), pick->GetGUID()))
+                pick = zombie;
+
+        ++taken[pick->GetGUID()];
+        st.burstKicks[member->GetGUID()] = pick->GetGUID();
+        if (PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member))
+            memberAI->RequestSpellInterrupt();
     }
 }
 
