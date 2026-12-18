@@ -240,9 +240,11 @@ an external ready; `covered` counts. Re-read on fffd5c2d1: 0 of 23 graded
 pulls fail, 5 pulls all excused.
 
 **Retunes:** none of the user's numbers. New lane numbers: `SWAP_TAUNT_NEAR`
-5 yd (back out by removing the check if swaps go `missed` or stale far
-more often); `TAIL_SPLASH_LEAD_MS` 7 s (back out to 0 if splash dodges
-fail to reach clear spots, `sg.splash` `blocked`).
+5 yd (back out by removing the check if over 10% of `sg.swap` walks end
+stale or `missed`, unflipped: 2 of 101 25N, 1 of 22 25H on fffd5c2d1);
+`TAIL_SPLASH_LEAD_MS` 7 s (back out to 0 if a last-phase Ice Tomb lands on
+a bot without a beacon: none of 96 25N and 16 25H on fffd5c2d1; `blocked`
+can't show it, the sweep drops the zone before blocking).
 
 **Not built:** last-phase heal-range node blocked by tomb A (State item 4);
 the free tank at M taking her after a holder death.
