@@ -6,6 +6,7 @@
 
 #include "DeathwhisperTriggers.h"
 
+#include "DeathwhisperBrake.h"
 #include "DeathwhisperCleave.h"
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
@@ -16,6 +17,7 @@
 #include "DeathwhisperPlatform.h"
 #include "DeathwhisperPurge.h"
 #include "DeathwhisperSalvation.h"
+#include "DeathwhisperShadeEscape.h"
 #include "DeathwhisperStuns.h"
 #include "DeathwhisperTanks.h"
 #include "Playerbots.h"
@@ -103,6 +105,22 @@ bool IccLadyDeathwhisperStunTrigger::IsActive()
 bool IccLadyDeathwhisperSalvationTrigger::IsActive() { return LdwSalvationDuty(botAI) != nullptr; }
 
 bool IccLadyDeathwhisperHealFirstTrigger::IsActive() { return LdwHealFirst(botAI) != nullptr; }
+
+bool IccLadyDeathwhisperSnareTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return LdwSnareDuty(botAI, spell) != nullptr;
+}
+
+bool IccLadyDeathwhisperShadeFreeTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return LdwShadeFreeDuty(botAI, spell) != nullptr;
+}
+
+bool IccLadyDeathwhisperShadeEscapeTrigger::IsActive() { return LdwShadeEscapeSpell(botAI) != nullptr; }
+
+bool IccLadyDeathwhisperPushStopTrigger::IsActive() { return LdwPushStopDue(botAI); }
 
 bool IccLadyDeathwhisperRedirectTrigger::IsActive()
 {

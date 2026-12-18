@@ -8,8 +8,12 @@
 
 #include <algorithm>
 #include <limits>
+#include <vector>
 
+#include "DeathwhisperTargets.h"
+#include "EncounterHelpers.h"
 #include "RaidCombatHelpers.h"
+#include "RaidObs.h"
 #include "ThreatManager.h"
 
 namespace IccDeathwhisper
@@ -29,6 +33,20 @@ bool AreaCappedOn(Player* bot, Unit* add)
     float const own = add->GetThreatMgr().GetThreat(bot);
     float const cap = add->IsWithinMeleeRange(bot) ? LDW_AREA_CAP_MELEE : LDW_AREA_CAP_RANGED;
     return held > 0.0f && own > 0.0f && own >= cap * held;
+}
+
+std::vector<Creature*> MinionsOn(Player* bot, Unit* target)
+{
+    std::vector<Creature*> out;
+    for (Unit* controlled : bot->m_Controlled)
+    {
+        Creature* minion = controlled ? controlled->ToCreature() : nullptr;
+        if (minion && !minion->IsTotem() && EncounterHelpers::IsControllableMinion(minion) &&
+            minion->GetVictim() == target)
+            out.push_back(minion);
+    }
+
+    return out;
 }
 }
 
@@ -64,6 +82,34 @@ bool LdwPushHeld(PlayerbotAI* botAI)
 {
     LdwState const* state = LiveState(botAI);
     return state && state->push.Get();
+}
+
+bool LdwPushStopDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Creature* boss = LdwPushHeld(botAI) && !IsDominated(bot) ? LdwBoss(botAI) : nullptr;
+    return boss && (EncounterHelpers::IsAttackingTarget(bot, boss) || !MinionsOn(bot, boss).empty());
+}
+
+bool LdwStopPush(PlayerbotAI* botAI)
+{
+    if (!LdwPushStopDue(botAI))
+        return false;
+
+    Player* bot = botAI->GetBot();
+    Creature* boss = LdwBoss(botAI);
+    bool const self = EncounterHelpers::StopAttackingTarget(bot, boss);
+    std::vector<Creature*> const minions = MinionsOn(bot, boss);
+    Unit* pick = minions.empty() ? nullptr : LdwTarget(botAI);
+    for (Creature* minion : minions)
+        if (!pick || pick == boss || !EncounterHelpers::CommandPetAttack(minion, pick))
+            minion->AttackStop();
+
+    if (!self && minions.empty())
+        return false;
+
+    RaidObs::Note(bot, "ldw.pushstop", minions.empty() ? "self" : (self ? "both" : "pet"));
+    return true;
 }
 
 bool LdwDominateDue(PlayerbotAI* botAI)

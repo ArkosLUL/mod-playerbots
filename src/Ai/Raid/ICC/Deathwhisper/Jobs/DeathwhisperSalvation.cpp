@@ -80,7 +80,7 @@ bool Busy(Player* member, LdwState const& state)
 {
     ObjectGuid const guid = member->GetGUID();
     return state.salvationDuty.count(guid) || state.kickDuty.count(guid) || state.ccDuty.count(guid) ||
-           state.purgeDuty.count(guid) || state.stunDuty.count(guid);
+           state.purgeDuty.count(guid) || state.stunDuty.count(guid) || state.freeDuty.count(guid);
 }
 }
 

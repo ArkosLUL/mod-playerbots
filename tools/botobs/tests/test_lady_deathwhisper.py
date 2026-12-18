@@ -6,7 +6,8 @@ A synthetic 25N pull pins the phase steps, the pick totals, the Dominate Mind ro
 chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake and add
 cap, the add waves with their pickups, tanks, losses (a fanatic's with the tank's pick and a capped taker)
 and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins the
-shade blasts with the cast that pinned each victim; a third the barrier's break, drain and picks by role;
+shade blasts with the cast that pinned each victim, the volley-slowed victims, the `ldw.free` duties and the
+`ldw.escape` notes; a third the barrier's break, drain, picks by role and push holds;
 a fourth the phase 2 spans with her off a tank, their pickup tank and her melee kills; a fifth the Shadow
 Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
 the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
@@ -303,6 +304,29 @@ class Shades(unittest.TestCase):
     def test_no_shade_reads_as_phase_one_only(self):
         self.assertIn("no Vengeful Shade", printed(ldw.show_shades, load(pull())))
 
+    def test_a_slowed_victim_its_free_duty_and_the_escapes_read_back(self):
+        records = shade_pull()
+        records[-1:-1] = [{"e": "spell", "sp": 1044, "n": "Hand of Freedom"},
+                          aura(61000, BRAMBLE, 72908),
+                          aura(59000, AEGIS, 72908),
+                          note(61500, MEND, ldw.FREE, str(BRAMBLE)),
+                          {"t": 61600, "e": "cast", "s": MEND, "sp": 1044, "tgt": BRAMBLE, "ct": 0},
+                          aura(61650, BRAMBLE, 72908, removed=1),
+                          note(61700, MEND, ldw.FREE, "0"),
+                          {"t": 70000, "e": "cast", "s": MEND, "sp": 1044, "tgt": AEGIS, "ct": 0},
+                          note(60300, MEND, ldw.ESCAPE, "ice block"),
+                          note(63200, AEGIS, ldw.ESCAPE, "divine shield")]
+        trace = load(records)
+        self.assertEqual(ldw.shade_frees(trace),
+                         {"shades": 3, "slowed": 0, "free": (1, 1), "frees": {"Hand of Freedom": 1},
+                          "escapes": {"ice block": 1, "divine shield": 1}, "clean": 1})
+        records = [rec for rec in records if not (rec.get("e") == "aura" and rec.get("r"))]
+        self.assertEqual(ldw.shade_frees(load(records))["slowed"], 1)
+        text = printed(ldw.show_shades, trace)
+        self.assertIn("victims slowed by a volley at the unroot: 0 of 3; ldw.free: 1 dut(ies), 1 cast by the holder;"
+                      " on a chased victim: Hand of Freedom 1", text)
+        self.assertIn("ldw.escape: divine shield 1, ice block 1; 1 with no blast from the shade after", text)
+
 
 def barrier_snap(when: int, mana: float, add_hp: float) -> dict:
     return {"t": when, "e": "snap", "u": [[BOSS, -634.0, 2211.0, 52.0, 0.0, 100.0, mana, BULWARK],
@@ -340,6 +364,14 @@ class Barrier(unittest.TestCase):
         self.assertIn("drain 0.10%/s with adds up (0:20.000), 0.50%/s with no add (0:10.000)", text)
         self.assertIn("ranged picks in phase 1: boss 86%, fanatic 13%", text)
         self.assertIn("melee picks in phase 1: adherent 100%", text)
+
+    def test_push_holds_their_wave_lead_and_stops_add_up(self):
+        records = barrier_pull()
+        records[-1:-1] = [note(31000, BULWARK, ldw.PUSH, "1"), note(36000, BULWARK, ldw.PUSH, "0"),
+                          note(31000, BULWARK, ldw.PUSH_WAVE, "1"), note(33000, BULWARK, ldw.PUSH_WAVE, "0"),
+                          note(31500, BRAMBLE, ldw.PUSH_STOP, "self"), note(32000, BRAMBLE, ldw.PUSH_STOP, "pet")]
+        self.assertIn("ldw.push held 1 time(s) for 5.0 s, 2.0 s of it on ldw.pushwave; ldw.pushstop: pet 1, self 1",
+                      printed(ldw.show_barrier, load(records)))
 
     def test_no_break_reads_the_mana_left_at_the_end(self):
         self.assertIn("never broke: 93.0% mana left at 0:50.000", printed(ldw.show_barrier, load(barrier_pull(False))))
@@ -1045,6 +1077,19 @@ class Setup(unittest.TestCase):
         self.assertIn("kite hops onto her platform: 1 of 2; cast-time casts while kiting: 1", out)
         self.assertIn("on a tank not holding ldw.kite: 1 time(s) for 1 s or more;"
                       " a tank within 9 yd of it on another: 2 time(s)", out)
+
+    def test_kite_reads_the_snare_duty_and_the_snares_and_stuns_on_it(self):
+        extra = [{"e": "spell", "sp": 5116, "n": "Concussive Shot"},
+                 {"t": 29000, "e": "cast", "s": BRAMBLE, "sp": 5116, "tgt": FANATIC, "ct": 0},
+                 note(32000, BRAMBLE, ldw.SNARE, str(FANATIC)),
+                 {"t": 32100, "e": "cast", "s": BRAMBLE, "sp": 5116, "tgt": FANATIC, "ct": 0},
+                 note(32200, BRAMBLE, ldw.SNARE, "0"),
+                 note(34000, MEND, ldw.SNARE, str(FANATIC)),
+                 note(34200, MEND, ldw.SNARE, "0"),
+                 {"t": 33000, "e": "cast", "s": BULWARK, "sp": 10308, "tgt": FANATIC, "ct": 0}]
+        out = printed(ldw.show_kite, load(setup_pull() + extra))
+        self.assertIn("ldw.snare: 2 dut(ies), 1 cast by the holder; snares on it: Concussive Shot 1;"
+                      " stuns on it: Hammer of Justice 1", out)
 
     def test_kite_lists_each_kill_with_its_victim_and_yards(self):
         extra = [snap(34000, [(FANATIC, -620.0, 2200.0, 100.0, ARKOS), (ARKOS, -624.0, 2203.0, 100.0, 0)])]

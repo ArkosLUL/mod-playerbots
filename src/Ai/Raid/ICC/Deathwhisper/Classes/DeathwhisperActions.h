@@ -247,6 +247,42 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLadyDeathwhisperSnareAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper snare";
+
+    IccLadyDeathwhisperSnareAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperShadeFreeAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper shade free";
+
+    IccLadyDeathwhisperShadeFreeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperShadeEscapeAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper shade escape";
+
+    IccLadyDeathwhisperShadeEscapeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperPushStopAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper push stop";
+
+    IccLadyDeathwhisperPushStopAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLadyDeathwhisperHealFirstAction : public Action
 {
 public:

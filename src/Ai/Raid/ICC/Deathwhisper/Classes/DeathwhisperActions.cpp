@@ -7,7 +7,9 @@
 #include "DeathwhisperActions.h"
 
 #include <algorithm>
+#include <string>
 
+#include "DeathwhisperBrake.h"
 #include "DeathwhisperCleave.h"
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
@@ -18,6 +20,7 @@
 #include "DeathwhisperPlatform.h"
 #include "DeathwhisperPurge.h"
 #include "DeathwhisperSalvation.h"
+#include "DeathwhisperShadeEscape.h"
 #include "DeathwhisperStuns.h"
 #include "EncounterHelpers.h"
 #include "RaidCombatHelpers.h"
@@ -376,6 +379,35 @@ bool IccLadyDeathwhisperSalvationAction::Execute(Event /*event*/)
     Player* target = LdwSalvationDuty(botAI);
     return target && botAI->CastSpell("hand of salvation", target);
 }
+
+bool IccLadyDeathwhisperSnareAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Creature* add = LdwSnareDuty(botAI, spell);
+    return add && spell && botAI->CastSpell(spell, add);
+}
+
+bool IccLadyDeathwhisperShadeFreeAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Player* target = LdwShadeFreeDuty(botAI, spell);
+    return target && spell && botAI->CastSpell(spell, target);
+}
+
+bool IccLadyDeathwhisperShadeEscapeAction::Execute(Event /*event*/)
+{
+    char const* spell = LdwShadeEscapeSpell(botAI);
+    if (!spell || !botAI->CastSpell(spell, bot))
+        return false;
+
+    if (std::string(spell) == "ice block")
+        LdwNoteIceBlock(bot);
+
+    RaidObs::Note(bot, "ldw.escape", spell);
+    return true;
+}
+
+bool IccLadyDeathwhisperPushStopAction::Execute(Event /*event*/) { return LdwStopPush(botAI); }
 
 bool IccLadyDeathwhisperHealFirstAction::Execute(Event /*event*/)
 {

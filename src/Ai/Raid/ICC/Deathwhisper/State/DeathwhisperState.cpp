@@ -26,4 +26,6 @@ LdwState const* LiveState(PlayerbotAI* botAI)
 
     return LdwBoss(botAI) ? state : nullptr;
 }
+
+void LdwNoteIceBlock(Player* bot) { sLdwState.For(bot->GetInstanceId()).iceBlocked.insert(bot->GetGUID()); }
 }

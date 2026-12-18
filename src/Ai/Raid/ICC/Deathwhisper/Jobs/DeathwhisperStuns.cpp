@@ -39,8 +39,9 @@ constexpr LdwStunSpell LDW_STUN_SPELLS[] = {
 
 bool Stunnable(Creature* add)
 {
-    return add && add->IsAlive() && add->GetEntry() == NPC_LDW_CULT_FANATIC && HeldByTank(add) &&
-           !add->HasUnitState(UNIT_STATE_STUNNED);
+    return add && add->IsAlive() &&
+           (add->GetEntry() == NPC_LDW_CULT_FANATIC || add->GetEntry() == NPC_LDW_DEFORMED_FANATIC) &&
+           HeldByTank(add) && !add->HasUnitState(UNIT_STATE_STUNNED);
 }
 
 char const* ReadyStun(Player* member, Creature* add)
@@ -81,7 +82,13 @@ bool Busy(Player* member, LdwState const& state)
     ObjectGuid const guid = member->GetGUID();
     return state.stunDuty.count(guid) || state.kickDuty.count(guid) || state.ccDuty.count(guid) ||
            state.purgeDuty.count(guid) || state.mdDuty.count(guid) || state.mdSide.count(guid) ||
-           state.salvationDuty.count(guid);
+           state.salvationDuty.count(guid) || state.freeDuty.count(guid);
+}
+
+bool KitingOther(PlayerbotAI* memberAI, Creature* add)
+{
+    Creature* kited = LdwDeformedOn(memberAI);
+    return kited && kited != add;
 }
 }
 
@@ -127,7 +134,7 @@ void LdwUpdateStuns(PlayerbotAI* botAI, LdwState& state)
             PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
             if (!memberAI || !IsDutyBot(member) || IsDominated(member) || !PlayerbotAI::IsMelee(member) ||
                 Busy(member, state) || std::find(timedOut.begin(), timedOut.end(), member->GetGUID()) != timedOut.end() ||
-                LdwShadeLeadMs(member, state).has_value() || LdwDeformedOn(memberAI) || !ReadyStun(member, add))
+                LdwShadeLeadMs(member, state).has_value() || KitingOther(memberAI, add) || !ReadyStun(member, add))
                 continue;
 
             if (!best || member->GetExactDist2d(add) < best->GetExactDist2d(add))
