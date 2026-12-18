@@ -380,7 +380,7 @@ Source, then the choice:
   every difficulty (plan decision 277, replacing 253's start at 75%): at 25H on `7f46b4b07` the
   free tank died under two or more Shamblings in 19 of 30 pulls, 9 before 75% (reached at
   2:00-2:45, the second Shambling out at 1:21); on `251390026` one was still alive when the next
-  emerged in 79 of 97 25H and 31 of 89 25N gaps. Its cost is his push: a fresh 25N Shambling under
+  emerged in 81 of 97 25H and 31 of 89 25N gaps. Its cost is his push: a fresh 25N Shambling under
   focus died 36-43 s after its emerge there, and 25N reached 75% at a median 1:38. Only a held
   Shambling is picked, so a loose one never draws the DPS round the raid. S2 and S3 sit 39-41 yd
   from AT, past every caster's 30 yd, so their ranged take the focus walk (kept, plan decision
@@ -428,8 +428,8 @@ Source, then the choice:
   `--shockwave` on `72e8bfe59` (25H: 15 free tank casts more than 8 yd off its Shambling, stunned or
   slowed on its walk in, killed 28, 22 before any tank died): the free tank fetches it. Within 10 yd
   of him it fetches from its AT side (plan decision 279): outward from C there pointed the cone
-  through the melee behind him, the first 25N Shambling killing 7-10 at 0:36 in three pulls on
-  `7f46b4b07`; on `251390026` 16 25H free tank casts there killed 31. `--shockwave`
+  through the melee behind him, the first 25N Shambling killing 2, 7 and 10 at 0:36 in three pulls
+  on `7f46b4b07`; on `251390026` 16 25H free tank casts there killed 31. `--shockwave`
   on `72e8bfe59` (25H: 46 of 47 melee hits within 8 yd of a Shambling came with no boundary step and
   a trap within 15 yd, every back-half 4 yd spot inside its 11 yd): the step tries wider rings.
 - `--spirits` on `4f95646ef` (25N first winter: the spirit tank at (7, 62) died in 17 of 24 pulls,
@@ -649,8 +649,11 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   from where it stands until the fetching free tank arrives, and none is fetched while the free tank
   holds another within 8 yd. One beside him that the holder out-threatens goes back to the holder
   as the free tank's taunt aura ends and fires through the melee whatever the fetch side (25N on
-  `251390026`: 6 died at 0:36 in one pull). On `72e8bfe59` 13 of 47 melee hits beside a trap had a
-  clear back-half spot yet no boundary step, cause unknown.
+  `251390026`: 6 died at 0:36 in one pull). A cone pointed at AT still crosses the raid once
+  heroic traps drag him near AT (25H on `251390026`: of 34 hits past the victim from free tank
+  casts within 10 yd of him, 13 came from casts within 90° of the line to AT, 7 deaths from one
+  with him 7 yd from AT). On `72e8bfe59` 13 of 47 melee hits beside a trap had a clear back-half
+  spot yet no boundary step, cause unknown.
 - Focus picks only a held Shambling, so while none is held the hold leaves the DPS idle, and with
   both tanks dead nothing ends it but the Shamblings' deaths. DoTs, pets' and totems' last hits and
   human players still land on him under the hold.
@@ -857,8 +860,9 @@ past its start). Besides the probes it counts plague ticks, Enrage and Frenzy ca
 Shot, trap, Defile and bomb hits, and Spirit Burst hits by source;
 `--shamblings` reads each Shambling's victim off the snapshots (time on tanks, other members and
 anything else), the DPS `lk.target` sent to it (`frenzy`, `focus`) and its last snapshot (`gone`
-before the pull's end), counts the Shamblings whose last snapshot comes at or after the next one's
-first victim, prints `lk.addbrake`, and counts non-tank casts aimed at Shamblings and ghouls;
+before the pull's end), counts the Shamblings whose first victim comes with an earlier one's last
+snapshot at or after it, prints `lk.addbrake`, and counts non-tank casts aimed at Shamblings and
+ghouls;
 `--focus` gives each `lk.focus` span his health at both ends and the Shamblings alive at its
 start, then each Shambling alive into the first winter with its first sighting and his health then
 (`winter adds` too counts one first seen after the winter starts: it came with the crossing);

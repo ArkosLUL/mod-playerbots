@@ -41,6 +41,7 @@ VILE = CREATURE | 979
 WICKED = CREATURE | 980
 BOMB = CREATURE | 981
 SHAMBLING_B = CREATURE | 982
+SHAMBLING_C = CREATURE | 983
 BULWARK = 7801  # tank
 BASTION = 7802  # tank
 MEND = 7803     # healer
@@ -53,7 +54,8 @@ ROSTER = ((BULWARK, "Bulwark", "tank", 0), (BASTION, "Bastion", "tank", 0), (MEN
 UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"), (TRAP, 39137, "Shadow Trap"),
          (SPHERE, 36633, "Ice Sphere"), (RAGING, 36701, "Raging Spirit"), (VALKYR_A, 36609, "Val'kyr Shadowguard"),
          (VALKYR_B, 36609, "Val'kyr Shadowguard"), (PUDDLE, 38757, "Defile"), (VILE, 37799, "Vile Spirit"),
-         (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"), (SHAMBLING_B, 37698, "Shambling Horror"))
+         (WICKED, 39190, "Wicked Spirit"), (BOMB, 39189, "Spirit Bomb"), (SHAMBLING_B, 37698, "Shambling Horror"),
+         (SHAMBLING_C, 37698, "Shambling Horror"))
 
 KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake",
         "lk.spiritbrake", "lk.spiritwait", "lk.infest", "lk.stand", "lk.plague",
@@ -656,13 +658,20 @@ class Shamblings(unittest.TestCase):
     def test_a_shambling_alive_when_the_next_emerges_counts(self):
         records = phase_one_only() + [snap(21000, SHAMBLING, BASTION), snap(50000, SHAMBLING, BASTION, 40.0),
                                       snap(45000, SHAMBLING_B, BASTION), snap(55000, SHAMBLING_B, BASTION)]
-        self.assertIn("  Shamblings still alive when the next one emerged: 1 of 1\n",
+        self.assertIn("  emerges with an earlier Shambling still alive: 1 of 1\n",
                       printed(lk.show_shamblings, load(records)))
 
     def test_a_shambling_dead_before_the_next_emerges_does_not_count(self):
         records = phase_one_only() + [snap(21000, SHAMBLING, BASTION), snap(40000, SHAMBLING, BASTION, 0.0),
                                       snap(45000, SHAMBLING_B, BASTION), snap(55000, SHAMBLING_B, BASTION)]
-        self.assertIn("  Shamblings still alive when the next one emerged: 0 of 1\n",
+        self.assertIn("  emerges with an earlier Shambling still alive: 0 of 1\n",
+                      printed(lk.show_shamblings, load(records)))
+
+    def test_an_older_shambling_outliving_the_previous_one_counts(self):
+        records = phase_one_only() + [snap(21000, SHAMBLING, MEND), snap(58000, SHAMBLING, MEND, 40.0),
+                                      snap(30000, SHAMBLING_B, BASTION), snap(40000, SHAMBLING_B, BASTION, 0.0),
+                                      snap(50000, SHAMBLING_C, BASTION), snap(55000, SHAMBLING_C, BASTION)]
+        self.assertIn("  emerges with an earlier Shambling still alive: 2 of 2\n",
                       printed(lk.show_shamblings, load(records)))
 
     def test_no_brake_says_so(self):

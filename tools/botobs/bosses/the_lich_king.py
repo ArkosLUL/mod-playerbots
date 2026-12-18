@@ -75,8 +75,8 @@ What the generic views miss here:
 - **`--shamblings` reads victims and ends off the snapshots**: each Shambling's time on a tank, on
   another member and on anything else (a pet, Army of the Dead ghouls), the DPS `lk.target` sent to it
   (`frenzy`, heroic melee on a Frenzy; `focus`, under `lk.focus`), its last snapshot (`gone` before the
-  pull's end: killed or out of reach), how many were still alive (a last snapshot at or after it) when
-  the next one first had a victim, `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
+  pull's end: killed or out of reach), how many first had a victim with any earlier one still alive
+  (its last snapshot at or after that), `lk.addbrake` (a DPS bot at 90% of a Shambling's tank's
   threat until 80%), and the casts non-tank members aimed at Shamblings and ghouls (ghouls are
   plague fodder). `--summary` prints it.
 - **`--shockwave` places each hit off the snapshots**: per Shambling cast, its victim when it landed and
@@ -1035,8 +1035,9 @@ def show_shamblings(trace: Trace) -> None:
         emerges.append((emerged, unit))
     emerges.sort()
     if len(emerges) > 1:
-        overlaps = sum(ends[unit][0] >= after for (_, unit), (after, _) in zip(emerges, emerges[1:]))
-        print(f"  Shamblings still alive when the next one emerged: {overlaps} of {len(emerges) - 1}")
+        overlaps = sum(any(ends[unit][0] >= after for _, unit in emerges[:index])
+                       for index, (after, _) in enumerate(emerges) if index)
+        print(f"  emerges with an earlier Shambling still alive: {overlaps} of {len(emerges) - 1}")
     show_holds(trace, "lk.addbrake", "braked on a Shambling")
     show_add_casts(trace, SHAMBLING_HORROR, "Shamblings", True)
     show_add_casts(trace, DRUDGE_GHOUL, "ghouls", False)

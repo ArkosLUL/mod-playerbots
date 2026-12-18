@@ -219,7 +219,7 @@ aimed at `add tank` (46) and `226 plague` (39).
 
 1. 277: with focus from 75% (25n a median 1:38, 25h 2:05-2:56), a
    Shambling was still alive when the next emerged in 31 of 89 25n gaps
-   (one in every pull: the first at the second's emerge) and 79 of 97 25h
+   (one in every pull: the first at the second's emerge) and 81 of 97 25h
    gaps. A fresh 25n Shambling under focus died 36-43 s after its emerge
    (iccn2 2:22-3:05 and 3:22-4:01, iccn10 2:22-3:02, iccn4 3:22-3:58). Cost
    estimate at 25n: about 20 s of push a cycle plus braked DPS on him
@@ -239,7 +239,10 @@ aimed at `add tank` (46) and `226 plague` (39).
    holder, 6 died. 279 leaves that one as is (Known gaps). Free tank casts
    with the Shambling within 10 yd of him on `251390026`: 25n 14 in 10
    pulls (none past 90° off the line to AT, 2 hit, 1 died), 25h 16 in 8
-   pulls (6 past 90°, 34 hit, 31 died).
+   pulls (6 past 90°, 34 hit, 31 died). Review: of those 25h hits, 21 (19
+   died) came from the past-90° casts and 13 (12 died) from casts already
+   within 90° of the line to AT, which 279 can't move: icch24 2:05 (him
+   dragged by traps 7 yd from AT, 8 hit, 7 died), icch19 2:39, icch27 1:04.
 
 **Fixes:**
 
@@ -254,8 +257,8 @@ aimed at `add tank` (46) and `226 plague` (39).
   outward from C.
 - Reader: `226 plague` judges a first-two plague whose carrier stood over
   20 yd from the pile at the cast by the later rule; `253 focus` is
-  `277 focus`; `--shamblings` counts Shamblings still alive when the next
-  emerged; `--shockwave` bands the free tank's casts within 10 yd of him
+  `277 focus`; `--shamblings` counts emerges with any earlier Shambling
+  still alive; `--shockwave` bands the free tank's casts within 10 yd of him
   by the turn off the line to AT. Tests for each.
 
 **Retunes:** none (20 yd, 10 yd and the focus start are the user's).
@@ -264,7 +267,7 @@ aimed at `add tank` (46) and `226 plague` (39).
 
 - 277: restore 75% at 25n if 25n reaches the first winter in under 20 of
   30 pulls (29) or any pull meets Berserk; at 25h if Shamblings alive at
-  the next emerge stay over half the gaps (79 of 97) with `add tank` not
+  the next emerge stay over half the gaps (81 of 97) with `add tank` not
   under 25 (30).
 - 278: walk far carriers again if under three quarters of far first-two
   plagues end on nobody, or Necrotic Plague deaths pass 15 at either
@@ -274,15 +277,16 @@ aimed at `add tank` (46) and `226 plague` (39).
 
 **Next window should show:** 277: `--shamblings` a `focus` pick within
 about 5 s of each emerge; alive at the next emerge 25n under 10 of the
-gaps (31 of 89), 25h under half (79 of 97); `add tank` 25h under 25 (30),
+gaps (31 of 89), 25h under half (81 of 97); `add tank` 25h under 25 (30),
 25n under 10 (16); `277 focus` PASS everywhere; 25n first winter in 24+
 of 30 (29), median start under 5:30 (3:37). 278: `--plague` `far` on
 first-two carriers over 20 yd; `226 plague` far ones onto nobody in every
 pull, first two onto a member at most 3 of 60 each. 279: no free tank
 cast within 10 yd of him past 90° off the line to AT (25h 6 of 16), 25h
-hits past it under 10 (34). Round 23's measures also stand: 25n
-`winter adds` under 9 of 30 (18), at most 3 Shamblings first seen within
-1 s of a winter start; 25n Infest deaths under 125 (63).
+hits past it under 14 (34; 13 from casts already within 90°). Round
+23's measures also stand: 25n `winter adds` under 9 of 30 (18), at most 3
+Shamblings first seen within 1 s of a winter start; 25n Infest deaths
+under 125 (63).
 
 **Question:** none.
 
