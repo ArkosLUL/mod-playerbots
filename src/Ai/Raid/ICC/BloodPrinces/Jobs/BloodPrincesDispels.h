@@ -15,6 +15,7 @@ namespace IccBloodPrinces
 {
 void UpdateDispel(BpcState& st, Player* bot, std::vector<Player*> const& members);
 Player* GetBpcDispelTarget(PlayerbotAI* botAI, char const*& spell);
+bool IsBpcMassDispel(char const* spell);
 }
 
 #endif

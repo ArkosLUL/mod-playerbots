@@ -113,9 +113,11 @@ state as missing 1 s after the last scan.
   his spot only with no healer within 36 yd (38 once it stays), reach and charge held (`icc bpc
   stand-in stay`); in his phase a melee one also walks, once each time he turns on it, to melee
   range less 1.5 yd off him, waiting while a Shock Vortex covers that point, then fights him
-  wherever it stands (`bpc.walkin`).
-- **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull, else the
-  empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
+  wherever it stands (`bpc.walkin`). Once he has been off it 5 s it walks, once per loss, toward the
+  point 25 yd off him on its side until its taunt reaches him in sight (30 yd without one), waiting
+  while a Shock Vortex covers that point (`bpc.regain`).
+- **Targets**: a stand-in's nucleus, owners their princes, a bomb shot, a player's skull on the
+  empowered prince, else the empowered prince. Area damage is held within 12 yd of a prince without the Invocation, whose damage
   becomes threat, or of a nucleus: area searches skip it, but a cleave or chain takes it, and the
   splash test can't tell them apart. Tanks hold only near a nucleus, counting Hammer of the Righteous
   and Avenger's Shield, which jump to a second target; a tank holding Keleseth never. A bot's pet with
@@ -123,7 +125,8 @@ state as missing 1 s after the last scan.
   autocasts (Cleave, Swipe) off, restored once clear and at fight end (`bpc.petsplash`). On a bomb
   shot or a nucleus grab, spells that deal no damage on landing are held (`icc bpc direct hit`).
 - **Hands off** (`icc bpc hands off`): a bomb belongs to the bot whose shot it is now, and to that
-  bot's duty pet inside the same window; a nucleus to Keleseth's owner, never a pet. The multiplier
+  bot's duty pet inside the same window; a nucleus to Keleseth's owner, never a pet; a prince without
+  the Invocation to his owners, never a pet, so an owner's pet takes the empowered prince. The multiplier
   zeroes spells, attacks, reach and pet attacks on anyone else's; the node clears a bot's victim,
   current target or Auto Shot and wand off one, and sends its minions on one to its pet pick or the
   empowered prince, else stops them. Totems are left out.
@@ -202,9 +205,12 @@ state as missing 1 s after the last scan.
   health whose Divine Guardian (30 yd) reaches the most members within the vortex's 30 yd of
   Valanar, guid breaking ties, casts Divine Sacrifice, removed again once Divine Guardian is up.
   Healers stand outside the vortex, so without a prot paladin it is the holy one from its node.
-- **Glittering Sparks**: per carrier the nearest priest (Dispel Magic) or paladin (Cleanse) bot that can
-  land it now within 30 yd, kept while it can; nobody walks and no Mass Dispel: the cone hits several,
-  yet one dispel per carrier keeps up, and nodes block the walk.
+- **Glittering Sparks**: with 3 or more carriers within 15 yd of one a priest bot reaches (30 yd, in
+  sight), the priest covering the most, nearest breaking ties, kept while it covers 3, casts Mass
+  Dispel on that carrier, stopping its walk (`bpc.massdispel`); no priest on Hymn, soak, scatter, a
+  ball or a bomb. Each other carrier gets the nearest other priest (Dispel Magic) or paladin (Cleanse)
+  bot that can land it now within 30 yd, kept while it can (`bpc.dispel`). Nobody walks: nodes block
+  the walk.
 - **Hooks for the merge stage** (`HookRows()`): burst `IccBloodPrincesBurstWindow` (lust in Keleseth's
   phase, the guide's quietest), opener `GetBpcOpenerBosses` (Valanar), resist
   `IccBloodPrincesResistSchools` (shadow and fire all fight), `IccBloodPrincesFireWantsMastery` (fire
@@ -346,10 +352,12 @@ while a bot holds either.
   Prison ticks up to 15k.
 - On heroic the stand-in stays where his last grab left it and lets him come, walking only for
   nuclei and back into healer reach (the user's call): every walk stacks Shadow Prison, which killed
-  9 of 26 first DK stand-ins on `6e62e1cd2`. In his phase a melee stand-in walks into his melee
-  reach once per hold and fights him there (the user's call): staying 13 yd off, the DK landed one
-  or two Icy Touches a phase and held him on taunts alone (Known gaps). A ranged one deals its full
-  damage from where it stands, so it keeps staying.
+  9 of 26 first DK stand-ins on `6e62e1cd2`. Once he has been off it 5 s it walks back into taunt
+  range, once per loss (the user's call, the 5 s lane may tune): on `50b75b0cb` (25H) he turned 13
+  times off a stand-in over 40 yd away, which never came back, and 12 of those turns killed. In his
+  phase a melee stand-in walks into his melee reach once per hold and fights him there (the user's
+  call): staying 13 yd off, the DK landed one or two Icy Touches a phase and held him on taunts alone
+  (Known gaps). A ranged one deals its full damage from where it stands, so it keeps staying.
 - Keleseth's owner walks for nuclei in his phase too: a nucleus lives 75 s and spawns 35-60 yd off
   him, so an owner that only holds through his 46 s phase loses one every 10-15 s. On `6e62e1cd2`
   (25H), with no walk in his phase, 70 of the 123 beams that left a living owner there aged out
@@ -380,9 +388,12 @@ while a bot holds either.
 - A priest's Divine Hymn follows a bomb landing (the user's call); Divine Sacrifice stays on the
   Empowered Shock Vortex. On `f1cd37a61` (25H) landings killed 28 in 16 of 30 pulls, and the class
   node's hymns came 0-2 a pull away from any landing. The landing reads as the bomb going
-  unselectable, about 1 s after it goes off. The priest stops walking for it: a moving bot can't start
-  a channel, and on `f094c7a60` a landing's knockback had the stacked priests walking back through
-  80% of the 4 s window at 74 of 142 priest-landings with Hymn ready; Hymn followed 27 of 104 landings.
+  unselectable about 1 s after it goes off, or dying or leaving the scan under 6 yd over its target:
+  the blast strips its absorb, so shots kill most bombs at once, and on `50b75b0cb` (25H) a priest was
+  dealt for 5 of 68 such landings against 9 of 9 whose bomb lived on. The priest stops walking for
+  it: a moving bot can't start a channel, and on `f094c7a60` a landing's knockback had the stacked
+  priests walking back through 80% of the 4 s window at 74 of 142 priest-landings with Hymn ready;
+  Hymn followed 27 of 104 landings.
   Not mid-knockback: a bot's knockback is a spline, and a stop cuts it in the air. Not a ball victim
   or soaker either: stopped, it stays in the ball's way, and its next ball walk cuts the channel.
   Dealt, and breaking a cast: a priest mid-cast sees no trigger until the cast ends (the AI sleeps
@@ -405,6 +416,13 @@ while a bot holds either.
   three paladins: it doubles only its caster's own aura. Divine Sacrifice only with Divine Guardian,
   whose 20% cut is the point: alone its redirect only drains the paladin.
 - The Shadow Prison button is heroic only, as the prison is (decision 30).
+- A priest Mass Dispels Glittering Sparks once 3 or more carry it, single dispels for fewer (the
+  user's call, the 3 lane may tune): the cone hits everyone within 90 yd ahead of Taldaram, a median
+  4 carriers a cast, up to 22 at 25H. The 3 counts carriers one cast covers.
+- Nobody but his owners touches a prince without the Invocation, pets included, and a skull on him
+  is ignored: he sits at 1 hp and takes no damage, so executes (Hammer of Wrath, Kill Shot, Shadow
+  Word: Death, Execute, Drain Soul), wands and pets went on him, a median 113 casts a pull on
+  `50b75b0cb` at 25N and 25H, mostly healers' wands and pets, each only threat on him.
 
 ## Cheats
 
@@ -480,9 +498,13 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   270 empowered lance deaths 71 were stand-ins, 80 others with one alive and 103 others within 15 s
   of one dying; on `eb505e4c1` 137 flicks, the stand-in within 5 yd of him a median 23% of his
   phase. Its walk-in comes once per hold, so after a nucleus walk (they spawn 35-60 yd off him) it
-  fights from 13 yd until he next turns on it.
+  fights from 13 yd until he next turns on it: on `50b75b0cb` (25H, `icch28`) he flicked to braked
+  ranged with it 13-20 yd off, within 5 yd of him 7-9% of his phase.
 - Glittering Sparks on a carrier with no priest or paladin bot within 30 yd waits for the class
-  dispel nodes.
+  dispel nodes; one Mass Dispel at a time.
+- Divine Hymn's 8 min cooldown carries over from the same pool's Putricide pull just before: on
+  `50b75b0cb` it held 20 25N and 16 25H landings with no deal. `--guide` `heroism` read n/a (none
+  cast) in 32 of 60 pulls, likely Sated from there too.
 - The brake is blind at a threat wipe, a braked bot idles, and its pet keeps hitting the empowered
   prince: only the bot's own threat is braked (`--brake` against his target changes).
 - Humans hold no duty.
@@ -508,15 +530,15 @@ DPS stands in on Keleseth.
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks.
 25N met it on `4f95646ef`, `ba0a7ffd7`, `f1cd37a61`, `f12edcb70`, `5d8570dba`, `852104884` (clean
 A 10, B 10, C 10), `347e9b710` (9, 9, 10), `ab30657c7` (10, 10, 9), `eb505e4c1` (9, 10, 8),
-`72e8bfe59` (10, 10, 10) and `490b0daf0` (9, 8, 9), not on `6e62e1cd2`, `f094c7a60` or `f6aff54e5`;
-25H not yet: on
+`72e8bfe59` (10, 10, 10), `490b0daf0` (9, 8, 9) and `50b75b0cb` (9, 10, 10), not on `6e62e1cd2`,
+`f094c7a60` or `f6aff54e5`; 25H not yet: on
 `f1cd37a61` clean A 3, B 2, C 4, kills 4, 4, 5, under the split (a stand-in on Keleseth); none on
 `f094c7a60` and `f6aff54e5` (a DPS warrior on Taldaram) or `f12edcb70` (Valanar's tank on both); on
 `5d8570dba` kills 1, 2, 1, clean B 1; on `852104884` kills 1, 0, 3, none clean (Valanar's tank on
 both); on `347e9b710` (split again) kills 1, 2, 1, clean B 1, C 1; on `ab30657c7` kills 2, 0, 1,
 clean A 2; on `eb505e4c1` kills 3, 4, 0, clean B 3; on `72e8bfe59`, the first with the zone buff,
 so not like-for-like, kills 9, 10, 9, clean A 7, B 8, C 5; on `490b0daf0` kills 7, 9, 8, clean 7, 6,
-7.
+7; on `50b75b0cb` kills 10, 10, 10, clean A 5, B 10, C 10.
 Deaths on `eb505e4c1` at 25N: Flames 28, Taldaram melee 21, Valanar melee 18, Empowered Shadow Lance
 12; at 25H: Empowered Shadow Lance 222 (217 on `ab30657c7`, 270 on `347e9b710`, 98 on `852104884`),
 Taldaram melee 148 (153; 287 on `852104884`), Shadow Prison 117 (109; 272 on `f12edcb70`), Valanar
@@ -525,7 +547,10 @@ Empowered Shadow Lance 77 (16 pulls), Flames 37 (4), Shadow Prison 19 (9), Empow
 (7), Taldaram melee 10 (2). On `490b0daf0` 25N Flames 27 (3 pulls), Taldaram melee 20 (7),
 Empowered Shadow Lance 10 (4), Valanar melee 7 (3); 25H Empowered Shadow Lance 105 (12), Flames 35
 (8), Shadow Prison 33 (12), Taldaram melee 20 (6), Shadow Lance 19 (7), Valanar melee 14 (6),
-Empowered Shock Vortex 13 (9), Kinetic Bomb 11 (4).
+Empowered Shock Vortex 13 (9), Kinetic Bomb 11 (4). On `50b75b0cb` 25N Flames 21 (1, the `iccn1`
+wipe: two Inferno balls no soaker was dealt to), Empowered Shadow Lance 5 (2), Taldaram melee 4,
+Valanar melee 2; 25H Empowered Shadow Lance 48 (14), Shadow Prison 7 (5), Empowered Shock Vortex 6
+(6), Flames 6 (2), Taldaram melee 2 (1).
 
 **Open**, ranked:
 
@@ -533,18 +558,14 @@ Empowered Shock Vortex 13 (9), Kinetic Bomb 11 (4).
    `--standins`, Known gaps); its stacks fall as nuclei age out (`--beams`), and healers rarely had
    it topped (`--guide` `keleseth heals`). On `eb505e4c1` the first stand-in died to it in 21 of 30
    pulls, a bomb landing throwing it out of its nuclei's 15 yd first in 9; each replacement starts at
-   0 stacks. On `490b0daf0` 105 deaths in 12 of 30 pulls; in one wipe Keleseth sat on healers from
-   0:06, the stand-in parked 44-59 yd off him, out of taunt range (Decisions: it walks only for
-   nuclei and back into healer reach).
+   0 stacks. On `50b75b0cb` 48 deaths in 14 of 30 pulls, 12 on turns off a stand-in 44-61 yd away
+   that never came back (Decisions: the walk back into taunt range).
 2. Flames (`--infernos`): an Inferno ball switched to a healer in the stack (Known gaps). On
-   `490b0daf0` 27 25N deaths in 3 pulls, 35 25H in 8: balls whose path no soaker could reach, a
-   victim walking through its ball before the chase (the keep-out reads only a walk's end), soak
-   walks refused behind a walk in flight (`--refused`; 62 turned at 25H, 21 on `72e8bfe59`).
-   `--guide` `inferno away` failed 9 and 13 of 30 (tanks, melee victims, side steps), `aura
-   mastery` 1 and 7.
-3. Shadow Prison at 25H (`--prison`, Known gaps): 33 deaths in 12 pulls on `490b0daf0`.
-4. Empowered Shock Vortex scatter (Known gaps): `vortex spread` failed all 60 pulls on `490b0daf0`,
-   13 25H deaths.
+   `50b75b0cb` 21 25N deaths in 1 pull (two balls no soaker was dealt to), 6 25H in 2. `--guide`
+   `inferno away` failed 12 and 11 of 30 (tanks, melee victims, side steps).
+3. Shadow Prison at 25H (`--prison`, Known gaps): 7 deaths in 5 pulls on `50b75b0cb`.
+4. Empowered Shock Vortex scatter (Known gaps): `vortex spread` failed all 60 pulls on `50b75b0cb`,
+   6 25H deaths.
 5. Prince melee at 25H (`--swings`): pairs killed 4 of 30 on `ab30657c7` after a tank fell.
 6. Landing bombs kill and throw the tanks off their spots (`--landings`, `--offspot`); `--guide`
    `kinetic bombs` failed 54 of 60 pulls on `eb505e4c1` and all 60 on `490b0daf0`: 61 of 151 25H
@@ -556,10 +577,14 @@ Empowered Shock Vortex 13 (9), Kinetic Bomb 11 (4).
 8. At 25H Keleseth turns on healers for about 4 s between the stand-in's taunts in the first
    seconds (`--opening`), no deaths on `ab30657c7`.
 
-**Next pulls should show:** 25N holding the done rule; `--hymns` a priest dealt on nearly every
-landing and a Hymn after most (20 of 94 and 21 of 129 on `490b0daf0`), `--guide` `hymn on landing`
-failing far under 17 and 16 of 30; `--refused` next to no ball or soak walk refused while turning
-(154 and 226 ball, 3 and 62 soak on `490b0daf0`), 25H Flames deaths under 35;
+**Next pulls should show:** 25N holding the done rule; `--hymns` a priest dealt on every landing
+hitting 3 or more with a priest's Hymn ready, bombs shot dead at the blast included (15 of 71 and
+15 of 81 dealt on `50b75b0cb`), `--guide` `hymn on landing` failing far under 19 and 16 of 30;
+`--guide` `idle princes` passing nearly every pull (a median 113 casts a pull on `50b75b0cb`);
+`--standins` `back in taunt reach` on the 25H stand-ins and no turn off one over 40 yd away lasting
+past 10 s, 25H Empowered Shadow Lance deaths under 48; `--dispels` Mass Dispels dealt and cast,
+`sparks dispels` still passing; `--refused` no walk refused while turning (none on `50b75b0cb`,
+154 and 226 on `490b0daf0`), 25H Flames deaths under 35;
 `--vhits` no stand walk in on a `blocked` detour, melee walking in under 12;
 `--guide` `vortex dodge` passing more than its 21 (25N) and 27 (25H) of 30;
 `--standins` `walked in` on the 25H DK
@@ -610,6 +635,7 @@ pulls of `eb505e4c1` that had one to judge.
 | `bpc.detour` | per bot | `around` (stand or nucleus walk via a point round a Shock Vortex), `hop` (to a point round it where none clears both legs), `wait` (neither, stops), `blocked` (neither, walks straight), `none` |
 | `bpc.rest` | per heroic bot | `rest` (still for Shadow Prison), `none` |
 | `bpc.walkin` | per heroic melee stand-in | `walk` (into Keleseth's melee reach in his phase, once per hold), `wait` (that point under a Shock Vortex), `in`, `none` |
+| `bpc.regain` | per heroic stand-in | `off` (Keleseth off it under 5 s, or this loss's walk done), `walk` (toward 25 yd off him), `wait` (that point under a Shock Vortex), `in` (in taunt reach), `none` (he is on it) |
 | `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot`, `walk` (into reach before the window) or `wait`; its pet's bomb |
 | `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `away`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
 | `bpc.wait` | per bot | `stop <ball>` (walk toward a waiting Inferno ball stopped), the ball's guid counter |
@@ -620,6 +646,7 @@ pulls of `eb505e4c1` that had one to judge.
 | `bpc.petsplash` | per pet owner | `held` (splash autocasts off near a nucleus), `free`, `none` (nothing to hold) |
 | `bpc.brake` | per bot | `1` held, `0` freed |
 | `bpc.dispel` | per carrier | the bot dealt to dispel it, `0` done |
+| `bpc.massdispel` | per priest | the carrier its Mass Dispel centres on, `0` released |
 | `bpc.defensive`, `bpc.humancall` | per tank | the button spent, `idle`; the call to a human tank |
 
 `tools/botobs/bosses/blood_prince_council.py`: `--phases`, `--targets`, `--tanks` (owners, then each
@@ -652,10 +679,12 @@ phase), `--opening` (the first 15 s:
 each prince's victim as it changes, taunts and Righteous Defense, `bpc.lead` changes, deaths; each
 prince's time off a tank), `--standins` (each non-tank
 holding Keleseth: class, hold, empowered lances on it and its stacks as each landed, `bpc.walkin`
-walks reached of those started, Hand of Protection, Divine Shield or Ice Block on it, death while
-holding him), `--prison` (heroic, per
+and `bpc.regain` walks reached of those started, Hand of Protection, Divine Shield or Ice Block on
+it, death while holding him), `--prison` (heroic, per
 member: Shadow Prison damage by what moved it, knockback, the last walk or none, peak stacks,
-deaths, `rest` time), `--brake`, `--dispels`,
+deaths, `rest` time), `--brake`, `--dispels` (also Mass Dispels dealt and cast), `--idle` (casts on
+a prince without the Invocation by members that don't own him and by pets, from 1.5 s after each
+`bpc.phase` step, by spell and role),
 `--defensives`, `--cheats`, `--guide` (one line per guide tactic, pass or FAIL against the threshold it
 prints, from damage, auras, casts and snapshots, so it reads an older build too; the sheet's tank
 jobs, spots, stacks and opening among them; `tank jobs` counts Keleseth on his stand-in as on a
@@ -663,7 +692,8 @@ tank, `stair-top tanks` a prince only on its owner,
 against the spot that owner holds, `stacks` measures the stack against its own median while a Shock
 Vortex sits on its spot, `aura mastery` judges only a ball that went off with stacks (largest raw
 Flames over the base plus half a stack), `inferno away` the victim's step until the ball chases
-somebody else, and `nitro boosts` matches each use to its `bpc.nitro` row). `--summary` is
+somebody else, `nitro boosts` matches each use to its `bpc.nitro` row, and `idle princes` counts
+the `--idle` casts). `--summary` is
 `--swings`, `--lances`, `--climb` and `--landings`.
 `blood_prince_trash.py` reads a trash file: banner and cheats.
 

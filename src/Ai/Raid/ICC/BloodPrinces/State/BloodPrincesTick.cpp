@@ -8,6 +8,8 @@
 
 #include <list>
 #include <string>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "BloodPrincesBombs.h"
@@ -40,6 +42,7 @@ constexpr uint32 SCAN_MS = 200;
 constexpr uint32 DUTY_MS = 250;
 constexpr float KELESETH_PARKED = 15.0f;
 constexpr float KELESETH_DRIFTED = 19.0f;
+constexpr float BOMB_LANDED_RISE = 6.0f;
 
 void Scan(BpcState& st, Player* bot, uint32 now)
 {
@@ -60,15 +63,26 @@ void Scan(BpcState& st, Player* bot, uint32 now)
 
     collect(NPC_BPC_KINETIC_BOMB, st.bombs);
     collect(NPC_BPC_DARK_NUCLEUS, st.nuclei);
-    for (Creature* bomb : Resolve(bot, st.bombs))
-        if (bomb->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && st.landedBombs.insert(bomb->GetGUID()).second)
-            st.landedMs = now;
 
     std::vector<ObjectGuid> targets;
     collect(NPC_BPC_KINETIC_BOMB_TARGET, targets);
     st.bombTargets.clear();
     for (Creature* target : Resolve(bot, targets))
         st.bombTargets.push_back(target->GetPosition());
+
+    std::unordered_map<ObjectGuid, float> rise;
+    for (Creature* bomb : Resolve(bot, st.bombs))
+    {
+        rise[bomb->GetGUID()] = BombRise(st, bomb);
+        if (bomb->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && st.landedBombs.insert(bomb->GetGUID()).second)
+            st.landedMs = now;
+    }
+
+    for (auto const& [guid, height] : st.bombRise)
+        if (!rise.count(guid) && height <= BOMB_LANDED_RISE && st.landedBombs.insert(guid).second)
+            st.landedMs = now;
+
+    st.bombRise = std::move(rise);
 
     std::vector<ObjectGuid> plain;
     collect(NPC_BPC_BALL_OF_FLAME, plain);

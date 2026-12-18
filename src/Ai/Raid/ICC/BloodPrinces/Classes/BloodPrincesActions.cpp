@@ -204,7 +204,13 @@ bool IccBpcDispelAction::Execute(Event /*event*/)
 {
     char const* spell = nullptr;
     Player* carrier = GetBpcDispelTarget(botAI, spell);
-    return carrier && spell && botAI->CastSpell(spell, carrier);
+    if (!carrier || !spell)
+        return false;
+
+    if (IsBpcMassDispel(spell) && bot->isMoving())
+        bot->StopMoving();
+
+    return botAI->CastSpell(spell, carrier);
 }
 
 bool IccBpcBrakeStopAction::Execute(Event /*event*/)
