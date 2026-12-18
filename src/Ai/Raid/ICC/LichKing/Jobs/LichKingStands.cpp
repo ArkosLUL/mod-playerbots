@@ -39,6 +39,7 @@ constexpr float FACE_REACH = 8.0f;
 constexpr float FACE_GAP = 2.5f;
 constexpr float FETCH_FROM = 8.0f;
 constexpr float FETCH_NEAR = 5.0f;
+constexpr float FETCH_BY_HIM = 10.0f;
 constexpr float TAUNT_REACH = TAUNT_RANGE - 3.0f;
 constexpr float REACH_WALK_HELD = 12.0f;
 constexpr Polar SQUARES[] = {{213.0f, 18.5f}, {230.4f, 28.3f}, {213.0f, 35.5f}, {195.6f, 28.3f}};
@@ -319,7 +320,9 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
                     note = "addtank reach";
                 else if (fetched)
                 {
-                    Position const past = Toward(fetched->pos, LK_CENTER, -FACE_GAP);
+                    Position const past = fetched->pos.GetExactDist2d(*boss) <= FETCH_BY_HIM
+                                              ? Toward(fetched->pos, PolarSpot(ADD_TANK_SPOT), FACE_GAP)
+                                              : Toward(fetched->pos, LK_CENTER, -FACE_GAP);
                     Position const fetch(past.GetPositionX(), past.GetPositionY(), FLOOR_Z);
                     if (!reach || fetch.GetExactDist2d(reach->pos) <= TAUNT_REACH)
                     {

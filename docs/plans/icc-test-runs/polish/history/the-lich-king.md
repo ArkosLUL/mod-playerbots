@@ -1903,3 +1903,95 @@ in 27, 25h first winter in 6, median lows 68% and 72%.
 **Question:** State, open questions 1-3.
 
 Shared code: none.
+
+## Round 23 (build `251390026`)
+
+**Read:** the window reports for `251390026` (25n job 1, 25h job 2, 30
+pulls each); `--guide`, `--focus`, `--adds`, `--shamblings`, `--plague`
+and `--tanks` on all 60; `--shockwave` on iccn15, 17, 27, 29; `--shriek`
+and `--spirits` on iccn4, 6, 10, 28; `--focus` on the 30 25n pulls of
+`7f46b4b07`. Scratch scripts: casts on him under the hold by role, his
+melee on non-tanks under the hold, phase two Soul Shriek hits by the
+victim's and the hit members' `lk.stack`.
+
+**Deaths:** 25n Raging Spirit melee 198, his melee 189, Soul Shriek 172,
+Shockwave 121, Shambling melee 79; 25h Shambling melee 345, Shockwave 290,
+his melee 138, ghoul melee 72, Infest 30. 25h wipes at a median 72%: 27
+pulls never leave phase one.
+
+**Verdict on r22:** `winter adds` at 25n 5 to 18 of 29 (target under 3):
+the lead failed. 25h first winter in 3 (6), phase two in 2 (4); no 25h
+winter add. 25n phase two in 28 (27), so the 72% back-out (under 24) did
+not fire. 25h first two plagues onto a member 30 to 3 of 60 (target under
+15), onto an add 30 (back-out under 25 not fired): `stranded` works. His
+melee on a non-tank under the hold: 25n 1 pull (target 3 or fewer; 2 on
+`7f46b4b07` by the same scan), 25h 13 pulls, where tanks die under
+Shamblings. `253 focus` 8 at 25h (3): DPS under focus with no held
+Shambling to pick. The holder back-out's wording fired (he crossed 70%
+under the hold with a Shambling up in 18 25n pulls), but not its cause: see
+root cause 1. Infest deaths 63 at 25n (back-out at 125 not fired).
+
+**Picked:** `winter adds` (18, third pick), and the reader's count of it.
+
+**Root causes:**
+
+1. Every 25n winter add came from a hold that never let go. The first two
+   Shamblings die on the switch at about 73.5%; DPS take him to 72% at
+   2:05-2:23, inside the 15 s lead of the 2:16 summon, so the hold starts.
+   That Shambling dies 45-60 s after its summon, at or after the next lead
+   (45 s), so the hold runs on: spans of 60-128 s (iccn2 2:05-4:01, iccn20
+   2:19-4:18, iccn23 2:22-4:30) against 10-78 s on `7f46b4b07`. He drains
+   a median 0.022% a second there (0.019 on `7f46b4b07` with the holder
+   braked; casts on him under the hold are the holder's, then a mage's
+   Winter's Chill, Death and Decay, Blade Flurry, totems), so he reaches
+   70.0-70.5% by the next summon and crosses with that Shambling up
+   (iccn11: summoned 3:16.99 at 70.0%, winter 3:23). Pushes from 71% take
+   7.5-10 s (iccn14, 15, 19, 22, 27, 30, 1: 7.0-7.8 s a percent); 25h 9-11.
+2. Reader: `winter adds` counted only Shamblings seen before the winter
+   started; iccn17's (4:16 summon, winter 4:17.171) was first seen 16 ms
+   after, so it passed with a winter add.
+
+**Fixes:**
+
+- `UpdateFocus` (`Jobs/LichKingTanks.cpp`) takes `members`;
+  `PushOutrunsShambling` replaces `ShamblingSoon`: with no Shambling alive
+  under 72%, the hold starts only once the next summon (to 3 s late) comes
+  before the push would end: his health over 70% at `PUSH_DPS_PER_MEMBER`
+  (6000) a second per living DPS member, plus `PUSH_MARGIN_MS` (3 s). At
+  25n that is 17.7 s from 72%, 10.3 s from 71%, 5.2 s from 70.3%; at 25h
+  27.8 s from 72%, 15.4 s from 71%. Replayed by hand on iccn2, 10 and 21
+  (the third Shambling dead 45-49 s after its summon at about 71%) it
+  pushes; iccn13 (60 s) still holds.
+- Reader: `winter_shamblings` counts every Shambling alive 1 s into the
+  first winter; test `test_a_shambling_first_seen_in_the_winter_fails`.
+  25n `winter adds` on `251390026` is 18 by it (17 before).
+
+**Retunes and back-outs:** the push lead (6k per DPS member, 3 s margin):
+raise the margin to 6 s if 4 or more 25n Shamblings are first seen within
+1 s of the winter start (summoned in the crossing; 3 now, iccn16, 17 and
+20, all under the hold); back to
+the fixed 15 s lead if 25n `winter adds` is not under 18. Holder unbraked
+kept: brake him again if the 25n median drain under the hold passes 0.03% a
+second with `winter adds` not under 9.
+
+**Findings for later** (`233c shriek`, 25n): about 190 phase two hits
+past the victim. By the victim's `lk.stack`: the free tank on `leftover`
+29 casts, 80 hits (22 on `p2 spirit` melee 0.6-2.0 yd behind the spirit,
+inside its boundary, though the walk is 3 yd behind with 1 yd park; 10
+casts while a drag frame turned the leftover spot, `p2 drag leftover`);
+the holder with a spirit and no able spare tank (`p2 holder`, e.g. iccn10
+after the free tank died at 4:11) 13 casts, 47 hits, the spirit coming
+from north through the holder into the stack; a non-tank 16 casts, 55
+hits; an Army of the Dead ghoul or Shadowfiend 2 casts, 19 hits. Decision
+33 puts the leftover north of the spare tank's spot; `LeftoverSpot` turns
+it with the drag frame.
+
+**Next window should show:** 25n `winter adds` under 9 of 30 (18), `--focus`
+holds that end when the last Shambling dies with the winter before the next
+summon, at most 3 Shamblings first seen within 1 s of a winter start; 25n
+`add tank` under 10 (16). No worse: 25n phase two in 28, 25h first winter
+in 3, median lows 69% and 72%, 25n Infest deaths under 125 (63).
+
+**Question:** State, open questions 1-3 (still with the user).
+
+Shared code: none.

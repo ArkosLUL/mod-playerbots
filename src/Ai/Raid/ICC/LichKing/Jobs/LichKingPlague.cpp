@@ -27,6 +27,7 @@ constexpr float PLAGUE_JUMP = 10.0f;
 constexpr float PLAGUE_SIDE = 2.0f;
 constexpr float PLAGUE_ISOLATE = 12.0f;
 constexpr float PLAGUE_SWEEP = 30.0f;
+constexpr float PLAGUE_FAR = 20.0f;
 constexpr uint8 PILE_PLAGUES = 2;
 
 bool InPile(LkState const& st, AddInfo const& add)
@@ -37,6 +38,13 @@ bool InPile(LkState const& st, AddInfo const& add)
 bool PileUp(LkState const& st)
 {
     return std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add) { return InPile(st, add); });
+}
+
+bool FarFromPile(LkState const& st, Player* bot)
+{
+    bool const pileUp = PileUp(st);
+    return std::none_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
+                        { return (!pileUp || InPile(st, add)) && bot->GetExactDist2d(add.pos) <= PLAGUE_FAR; });
 }
 
 bool PlagueWalkSpot(LkState const& st, Player* bot, ObjectGuid& add, Position& basis, Position& spot)
@@ -148,15 +156,24 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
         bs.plague = PlagueMode::None;
         bs.plagueValid = false;
         bs.plagueNoPile = false;
+        bs.plagueFar = false;
         bs.plagueAdd.Clear();
         bs.plagueJump.Clear();
         return;
     }
 
     JumpPick const jump = NearestJumpUnit(st, bot, members);
-    if (PileBound(st, bot, jump))
+    bool const walking = bs.plague == PlagueMode::Walk || bs.plague == PlagueMode::Delivered;
+    bool pile = PileBound(st, bot, jump);
+    if (pile && !walking && FarFromPile(st, bot))
     {
-        if (bs.plague != PlagueMode::Walk && bs.plague != PlagueMode::Delivered)
+        bs.plagueFar = bs.plagueNoPile = true;
+        pile = false;
+    }
+
+    if (pile)
+    {
+        if (!walking)
         {
             bs.plagueValid = false;
             bs.plagueBlockedMs = 0;
@@ -243,7 +260,7 @@ std::string PlagueNote(LkBotState const& bs)
         case PlagueMode::Delivered:
             return Tag("delivered", bs.plagueJump);
         case PlagueMode::Isolate:
-            return bs.plagueNoPile ? "stranded" : "isolate";
+            return bs.plagueFar ? "far" : bs.plagueNoPile ? "stranded" : "isolate";
         default:
             return "none";
     }
