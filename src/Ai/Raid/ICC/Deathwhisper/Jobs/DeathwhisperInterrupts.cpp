@@ -186,7 +186,8 @@ bool KicksShroud(Player* member)
     {
         SpellInfo const* info = InterruptInfo(memberAI, name);
         if (info && (info->SchoolMask & SPELL_SCHOOL_MASK_NORMAL) &&
-            info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK)
+            info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK &&
+            member->HasItemFitToSpellRequirements(info))
             return true;
     }
 

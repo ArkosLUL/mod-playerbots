@@ -272,10 +272,10 @@ castable one goes out (`ACTION_RAID + 3.5`), Dancing Rune Weapon on her.
   (`ACTION_RAID + 7.5`) outranks the cleave stand.
 - **Shroud kicker** (`ldw.shroudkick`, decision 284): each live Empowered Adherent carrying Shroud of the
   Occult goes to the nearest free bot rogue or warrior, no tank, with Kick, Pummel or Shield Bash castable
-  in its form and no other duty or shade near. It targets the adherent (`ldw.target` `shroud`, ahead of
-  its spot and fanatic picks), which walks it into reach, and takes no other kick, Frostbolt or stun.
-  Kept while the adherent stays shrouded or casts the Blast and its holder lives undominated, no shade
-  near.
+  in its form and gear, no other duty or shade near. It targets the adherent (`ldw.target` `shroud`,
+  ahead of its spot and fanatic picks), which walks it into reach, and takes no other kick, Frostbolt
+  or stun. Kept while the adherent stays shrouded or casts the Blast and its holder lives undominated,
+  no shade near.
 
 Both lists are re-dealt every second from the bot damage dealers knowing a kick, slots kept while their
 holders stay eligible:

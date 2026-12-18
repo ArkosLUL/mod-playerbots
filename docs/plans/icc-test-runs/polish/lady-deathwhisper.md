@@ -262,11 +262,11 @@ in R18 and R20 (R21 was R20's back-out): not picked.
    `Jobs/DeathwhisperTargets.cpp` `ResolveTarget`;
    `Jobs/DeathwhisperStuns.cpp`): every difficulty, each live Empowered
    Adherent with Shroud of the Occult goes to the nearest free bot rogue or
-   warrior (no tank, Kick, Pummel or Shield Bash castable in its form, no
-   other duty, no shade near), `ldw.shroudkick`. It targets the adherent
-   (`ldw.target` `shroud`, ahead of its spot), which walks it into reach,
-   takes that adherent's Blast kick first and no other kick, Frostbolt slot or
-   stun; kept while the adherent stays shrouded or casts the Blast.
+   warrior (no tank, Kick, Pummel or Shield Bash castable in its form and
+   gear, no other duty, no shade near), `ldw.shroudkick`. It targets the
+   adherent (`ldw.target` `shroud`, ahead of its spot), which walks it into
+   reach, takes that adherent's Blast kick first and no other kick, Frostbolt
+   slot or stun; kept while the adherent stays shrouded or casts the Blast.
 2. Open hold (`State/DeathwhisperTick.cpp` `TrackFight`, `ldw.open`;
    `Jobs/DeathwhisperBrake.cpp` `LdwOpenHeld`; `Jobs/DeathwhisperTargets.cpp`
    `DpsPick`; `DeathwhisperDefinition.cpp` `LdwOwnsTargeting`;
