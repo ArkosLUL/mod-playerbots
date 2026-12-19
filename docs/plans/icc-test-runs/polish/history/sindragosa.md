@@ -1385,3 +1385,76 @@ no miss by a healer carrier whose Unchained Magic dropped before the landing
 (`--cold`); 25H `backlash` failing at most 13 pulls and no Cold hit on a
 healer carrier's heal-range run; `293 free flank` passing; 25H Asphyxiation
 at most 0.40 deaths per air-phase prisoner (`--air`).
+
+## Round 18 (build 1a2673e0e, first window)
+
+**Read:** the 25N job 1 and 25H job 2 window reports; `--guide` (r18
+reader) and `--air` on all 60 pulls; Asphyxiation deaths per air-phase
+prisoner; Frost Bomb hits on players inside a block; healer-bot casts on
+asphyxiating prisoners against the healer's range; tomb snapshot health as
+the hold ends; the last phase's free-tank stands and casts.
+
+**Deaths a pull** (25N; 25H): Frost Aura 9.2; 10.1, her melee 7.0; 8.2,
+Asphyxiation 4.6; 5.9, Frost Breath 4.2; 2.7, Cleave 3.8; 3.1, Chilled 1.2;
+0.7, Backlash 0.6; 0.4, Frost Bomb 0; 0.1.
+
+**Verdict on r17.** Works in A, B and C: 25H `cold healers` fails 4 pulls
+(25), healers in reach at 241 of 246 Cold landings (98%; 71%); 25N 6. 25H
+`backlash` 13, at the back-out line (over 13), and the one 25H Cold hit
+(`escape 3`) was not on a heal-range run: kept. The r15 blast hold holds:
+0.33 25H deaths per air-phase prisoner over 535 (0.35), 25N 0.27 over 499.
+`293 free flank` passes 60/60.
+
+**Built 298** (the user's). `OnFlank` (`SindragosaState.cpp`) restrains the
+last phase's free tank as on the ground: at F, no target, braked, auto
+attack off, unless it is the elected swapper and its taunt has not missed.
+Unchained raid spots keep off F in the last phase too. Baseline: `298 last
+flank` fails all 36 graded pulls, 0 s at F, 16-68 s at T or M, with casts on
+her. Risk: its F-to-B buffet hide walk passes about 2 yd from her centre.
+
+**Built 299** (the user's; numbers lane-tuned). Air tomb floor 10% at 25,
+15% at 10 (`AIR_TOMB_FLOOR_PCT_25`, `_10`), wear line 15 points over it
+(`AIR_TOMB_WEAR_MARGIN_PCT`), so DoTs and area damage stop at 25% (30%); the
+last phase keeps 20% (40%) and 25. On 1a2673e0e no held air tomb broke
+before the 3rd blast: 1,034 tombs, lowest 13%, median 38% as the hold ended;
+`299 air wear` 0-10 worn and 4-27 high a pull. DPS bots fire personal burst
+(offensive potion included) only on an air tomb unheld or above its wear
+line (`IsSgBurstTomb`), never elsewhere before the last phase; the Ice Tomb
+joins the shared `AllowPersonalBurstOnAdds`. `299 cooldowns` fails 60/60
+(none on air tombs). Back-outs: floor back toward 20% (25%) on over 2 held
+air tombs broken before the 3rd blast in a window (0 now); margin back toward
+25 if tombs held at the wear line drop under the floor before the 3rd blast.
+No 10-man traces: its 15% is untested. Review: no Army of the Dead, Summon
+Gargoyle, Mirror Image, Force of Nature or Fire Elemental Totem while a bot
+targets a held tomb (`IsSgOnHeldTomb`), since the hold can't stop what they
+summon at the floor.
+
+**Built 300** (the user's), checked first. Asphyxiation strips 69700, but
+the ice block (GO 201722) blocks sight: healer-bot casts on asphyxiating
+prisoners came from 0.3-2.3 yd (24) and one from 3.3; prisoners whose
+nearest healer stood 0-2 yd off were healed in 14 of 97, 2-4 yd 0 of 338.
+`GetSgHealTarget` (`SindragosaHeals.cpp`) now ranks a prisoner without 69700
+first, like a beacon, still checking sight and range. `300 prisoner heals`
+fails 41 of 44 graded (mostly 0-2 of 1-9 in reach healed).
+
+**Question for the user.** Healers hide from bombs 3.5 yd behind a tomb,
+outside its block, so 300 reaches few prisoners. Options: (a) a raid healer
+bot (`sg.healer` 2) hides inside the block, about 1.5 yd from the tomb
+centre, once that tomb's prisoner asphyxiates; (b) every healer does; (c)
+leave it. Players inside a block took no Frost Bomb hit on 1a2673e0e (7 bomb
+hits in all). Recommended: (a), watching healer bomb deaths.
+
+**Reader.** New `298 last flank`, `299 cooldowns` (replaces `cooldowns
+saved`), `299 air wear`, `300 prisoner heals`; tests.
+
+**Code, shared code:** Sindragosa `State`, `Unchained`, `Targets`,
+`Multipliers`, `Actions`, `Walks`, `Common`, `Heals`, `Definition`; shared:
+the `ICCScripts.cpp` loader calls `AddSC_IccSindragosaBotScripts`, which
+registers the Ice Tomb with `AllowPersonalBurstOnAdds`; `BurstCooldowns` and
+`BurstWindowStrategy` unchanged.
+
+**Next window should show:** `298 last flank` passing with no rise in
+`front hits`; `299 cooldowns` passing; `299 air wear` more tombs worn, at
+most 2 broken before the 3rd blast; Asphyxiation deaths per air-phase
+prisoner under 0.33 (25H) and 0.27 (25N), at most 0.40; `300 prisoner heals`
+passing where graded.

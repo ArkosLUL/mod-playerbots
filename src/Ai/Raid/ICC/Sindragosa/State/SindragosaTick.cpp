@@ -21,6 +21,7 @@
 #include "SindragosaStateWrite.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
+#include "SindragosaTargets.h"
 #include "SindragosaUnchained.h"
 #include "SindragosaWalks.h"
 #include "Map.h"
@@ -288,6 +289,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
 
     UpdatePhase(st, boss, now);
     UpdateKeptTombs(st, bot, now);
+    CutFlooredTombCasts(st, members);
     UpdateGrip(st, boss, now);
     UpdateStands(st, bot);
     AssignTanks(st, bot, members, tanks, boss);
