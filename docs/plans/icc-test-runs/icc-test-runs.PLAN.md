@@ -154,8 +154,9 @@ r33, Sindragosa r23 and Putricide r34 lanes, and windows again.
 **Stopped after window 196** (the user, 2026-12-20: "Do not start new
 windows or lanes when the current finishes", then "Let 196 run"). Start no
 lane or window until the user restarts the loop. Next rounds then: Lich
-King r34 backs 323 out at 25N (its back-out fired on window 196) and takes
-on 25H's Remorseless Winter deaths; Sindragosa r24 keeps the free tank's
+King r34 polishes the plague handling so it kills the Shamblings at every
+difficulty (decision 332, not 323's 25N back-out) and takes on 25H's
+Remorseless Winter deaths; Sindragosa r24 keeps the free tank's
 waits on the 203.4 floor and finds why the wipe point held once the swaps
 ran; Putricide r35 on window 195.
 
@@ -1966,6 +1967,14 @@ which rewrote them after those docs were written.
     difficulty; 84% stays (the video study's Q3, option b). Replaces 317.
     Holding only while an add lives (option c) waits until 330 shortens
     phase-one add life.
+332. **Lich King plague kills the Shamblings at every difficulty**
+    (2026-12-20): 323's 25N back-out, fired on window 196, is not applied.
+    The next round polishes the plague handling instead (each Necrotic
+    Plague brought to the Shambling pile, its dispel timing, its stacks)
+    until it kills the Shamblings before the first winter at both
+    difficulties. The user's words: "I would rather polish the handling of
+    plague so it kills shambling horrors instead of splitting the strategy
+    by difficulty". Amends 323 (drops its per-difficulty back-out).
 
 ## Facts
 
