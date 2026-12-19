@@ -914,6 +914,13 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
     return unit;
 }
 
+bool IsLkReaperTauntDue(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    uint32 aoeSpell = 0;
+    return st && TakesReaper(*st, botAI->GetBot()) && GetLkTauntTarget(botAI, aoeSpell);
+}
+
 Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId)
 {
     spellId = 0;

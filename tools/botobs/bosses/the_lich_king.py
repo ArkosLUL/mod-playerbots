@@ -92,8 +92,8 @@ What the generic views miss here:
   member hit, counted inside its 2 yd boundary (the core's cone takes those at any bearing) or in its
   cone, and how many died within 1 s; then those hits summed by the victim's `lk.tank` duty, the cone
   ones split at 8 yd from the Shambling (melee reach and a little more); then the free tank's casts by
-  how far the Shambling's snapshot facing at the landing turned off the line out from C through it
-  (up to 45°, 45-90°, past 90°), those landing with it more than 8 yd off, and those with the
+  how far the Shambling's snapshot facing at the landing turned off the line from it to the ice shard at
+  (137°, 41) (up to 45°, 45-90°, past 90°), those landing with it more than 8 yd off, and those with the
   Shambling within 10 yd of him by the same bands off the line from it to AT (fetched from AT's side,
   its cone points away from the melee behind him), with their hits and deaths; then `lk.boundary`, the
   melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`); then `lk.stand`
@@ -131,7 +131,8 @@ What the generic views miss here:
   its cast time is up, or a stun cast on it inside the cast after its last snapshot still casting, it
   still alive), else Tranquilized or stunned while it lasts, gone, or open;
   each Soul Reaper on a member with another tank alive and holding `lk.tank` 1 or 2 at it followed
-  within 3 s by his target on another `lk.tank` tank, and an external (Pain Suppression, Hand of
+  within 3 s by his target on another `lk.tank` tank (leaving out one whose 3 s reach a phase step: his
+  walk to C makes the swap moot), and an external (Pain Suppression, Hand of
   Sacrifice, Guardian Spirit) on its victim from 1 s before to its hit; each phase
   one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
   Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, and in phase
@@ -308,6 +309,7 @@ TURNERS = (THE_LICH_KING, SHAMBLING_HORROR, RAGING_SPIRIT)
 SNAP_CASTING = 10
 LK_CENTRE = (503.63, -2124.66)
 ADD_TANK = (LK_CENTRE[0] + 30.0 * math.cos(math.radians(140.0)), LK_CENTRE[1] + 30.0 * math.sin(math.radians(140.0)))
+ADD_SHARD = (LK_CENTRE[0] + 41.0 * math.cos(math.radians(137.0)), LK_CENTRE[1] + 41.0 * math.sin(math.radians(137.0)))
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
 ENRAGE_CAST_MS = 1000
@@ -1166,7 +1168,7 @@ def line_turn(sample: tuple | None, start: tuple[float, float], end: tuple[float
 
 
 def cone_turn(sample: tuple | None) -> float | None:
-    return line_turn(sample, LK_CENTRE, sample[1:3]) if sample else None
+    return line_turn(sample, sample[1:3], ADD_SHARD) if sample else None
 
 
 def at_turn(sample: tuple | None) -> float | None:
@@ -1323,7 +1325,7 @@ def show_shockwave_duties(rows: list[dict]) -> None:
     turns = [row["turn"] for row in rows if row["duty"] == "free" and row["turn"] is not None]
     if turns:
         low, high = CONE_TURNS
-        print(f"  the free tank's casts by the cone's turn off the line out from C in degrees: up to {low}"
+        print(f"  the free tank's casts by the cone's turn off the line toward the ice shard in degrees: up to {low}"
               f" {sum(1 for turn in turns if turn <= low)}, {low}-{high} {sum(1 for turn in turns if low < turn <= high)},"
               f" past {high} {sum(1 for turn in turns if turn > high)}")
     if any(row["duty"] == "free" for row in rows):
@@ -2158,11 +2160,12 @@ def tank_guids(trace: Trace) -> set[int]:
 
 def reaper_rows(trace: Trace) -> list[dict]:
     """Per Soul Reaper on a roster member: `t`, `victim`, `swap` (his target a tank other than the victim
-    within REAPER_SWAP_MS), `spare` (another tank alive and holding `lk.tank` 1 or 2), `external` (its name,
-    or None)."""
+    within REAPER_SWAP_MS), `spare` (another tank alive and holding `lk.tank` 1 or 2), `moot` (a phase step
+    inside that window), `external` (its name, or None)."""
     roster = roster_guids(trace)
     tanks = tank_guids(trace)
     roles = spans_of(trace, "lk.tank")
+    steps = icc.phase_steps(trace)
     targets = [(when, row[SNAP_VICTIM]) for when, row in samples_of(trace, THE_LICH_KING) if len(row) > SNAP_VICTIM]
     health: dict[int, list[tuple[int, float]]] = {}
     for rec in trace.of("snap"):
@@ -2193,6 +2196,7 @@ def reaper_rows(trace: Trace) -> list[dict]:
                         for stamp, target in targets),
             "spare": any(tank != victim and alive(tank, when) and role_at(roles, tank, when) in ("holder", "free")
                          for tank in tanks),
+            "moot": phase_at(steps, when) != phase_at(steps, when + REAPER_SWAP_MS),
             "external": next((name for stamp, member, name in externals
                               if member == victim and when - EXTERNAL_LEAD_MS <= stamp <= when + REAPER_HIT_MS),
                              None),
@@ -2201,7 +2205,7 @@ def reaper_rows(trace: Trace) -> list[dict]:
 
 
 def guide_reaper_swap(trace: Trace) -> tuple[str, bool | None]:
-    rows = [row for row in reaper_rows(trace) if row["spare"]]
+    rows = [row for row in reaper_rows(trace) if row["spare"] and not row["moot"]]
     if not rows:
         return "no Soul Reaper with a second tank alive", None
     swapped = sum(row["swap"] for row in rows)

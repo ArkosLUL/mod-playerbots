@@ -35,8 +35,10 @@ constexpr uint32 STAND_REST_MS = 3000;
 
 constexpr Polar HOLDER_SPOT{180.0f, 12.0f};
 constexpr Polar OPENING_SPOT{180.0f, 14.0f};
-constexpr float FACE_REACH = 8.0f;
 constexpr float FACE_GAP = 2.5f;
+constexpr float FACE_STAND = 4.0f;
+constexpr float FACE_TURN_DEG = 15.0f;
+constexpr char const* FACE_NOTE = "addtank face";
 constexpr float FETCH_FROM = 8.0f;
 constexpr float FETCH_NEAR = 5.0f;
 constexpr float FETCH_BY_HIM = 10.0f;
@@ -167,32 +169,42 @@ Position WinterSlotSpot(WinterSlot const& slot, bool tenNormal, bool standable)
 bool AddTankStand(LkState const& st, Player* bot, Position& out)
 {
     out = PolarSpot(ADD_TANK_SPOT);
+    std::vector<Position> held;
     float sumX = 0.0f;
     float sumY = 0.0f;
-    float outer = 0.0f;
-    size_t held = 0;
     for (AddInfo const& add : st.adds)
     {
-        float const radius = add.pos.GetExactDist2d(LK_CENTER);
         if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.held || add.victim != bot->GetGUID() ||
-            add.pos.GetExactDist2d(out) > FACE_REACH || radius < FACE_GAP)
+            add.pos.GetExactDist2d(out) > FACE_REACH)
             continue;
 
         sumX += add.pos.GetPositionX();
         sumY += add.pos.GetPositionY();
-        outer = std::max(outer, radius);
-        ++held;
+        held.push_back(add.pos);
     }
 
-    if (!held)
+    if (held.empty())
         return false;
 
-    float const count = static_cast<float>(held);
+    float const count = static_cast<float>(held.size());
     Position const centroid(sumX / count, sumY / count, FLOOR_Z);
-    if (centroid.GetExactDist2d(LK_CENTER) < FACE_GAP)
+    Position const shard = PolarSpot(ADD_SHARD);
+    float const toShard = centroid.GetExactDist2d(shard);
+    if (toShard < FACE_GAP)
         return false;
 
-    Position const facing = Toward(LK_CENTER, centroid, outer + FACE_GAP);
+    float const ux = (shard.GetPositionX() - centroid.GetPositionX()) / toShard;
+    float const uy = (shard.GetPositionY() - centroid.GetPositionY()) / toShard;
+    float lead = 0.0f;
+    for (Position const& pos : held)
+        lead = std::max(lead, (pos.GetPositionX() - centroid.GetPositionX()) * ux +
+                                  (pos.GetPositionY() - centroid.GetPositionY()) * uy);
+
+    float const reach = std::min(lead + FACE_STAND, toShard - SHARD_CLEAR);
+    if (reach <= lead)
+        return false;
+
+    Position const facing = Toward(centroid, shard, reach);
     out = Position(facing.GetPositionX(), facing.GetPositionY(), FLOOR_Z);
     return true;
 }
@@ -363,7 +375,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         {
             kind = StandKind::AddTank;
             wanted = PolarSpot(ADD_TANK_SPOT);
-            note = live && AddTankStand(st, bot, wanted) ? "addtank face" : "addtank";
+            note = live && AddTankStand(st, bot, wanted) ? FACE_NOTE : "addtank";
             faced = live ? TankedShambling(st, bot) : nullptr;
             if (live && bot->GetGUID() == st.freeTank)
             {
@@ -742,7 +754,10 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
         bs.coverAdd.Clear();
     }
 
-    if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > RELATCH))
+    bool const turned = kind == StandKind::AddTank && faced && note == FACE_NOTE &&
+                        !FacesShard(faced->pos, bot->GetPosition(), FACE_TURN_DEG);
+    float const relatch = turned ? SPOT_MOVED : RELATCH;
+    if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > relatch))
     {
         bs.stand = kind;
         bs.standWanted = wanted;
@@ -794,7 +809,7 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     Position const* add = faced ? &faced->pos : nullptr;
     if (!bs.standHeld && bs.standSpot.GetExactDist2d(bs.standWanted) > 0.1f && !fouled(bs.standSpot) &&
         (!anchor || bs.standSpot.GetExactDist2d(*anchor) <= within) &&
-        (!add || FacesOutward(*add, bs.standSpot, OUTWARD_KEEP_DEG)))
+        (!add || FacesShard(*add, bs.standSpot, FACE_KEEP_DEG)))
         return;
 
     if (bs.standBlockedMs && getMSTimeDiff(bs.standBlockedMs, now) < SWEEP_RETRY_MS)
@@ -806,8 +821,8 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     {
         bs.standSpot = clear;
         bs.standHeld = false;
-        bool const outward = !add || FacesOutward(*add, clear, OUTWARD_PICK_DEG);
-        bs.standBlockedMs = (anchor && !reaches) || !outward ? now : 0;
+        bool const faces = !add || FacesShard(*add, clear, FACE_PICK_DEG);
+        bs.standBlockedMs = (anchor && !reaches) || !faces ? now : 0;
         return;
     }
 

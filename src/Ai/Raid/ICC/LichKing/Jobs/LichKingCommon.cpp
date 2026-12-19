@@ -46,7 +46,7 @@ constexpr float FM_SPOT_RADIUS = 20.0f;
 constexpr float FLOOR_MAX_R = 44.0f;
 constexpr float SIDE_EAST_DEG = 270.0f;
 constexpr float SIDE_WEST_DEG = 90.0f;
-constexpr float OUTWARD_MIN = 1.0f;
+constexpr float FACE_MIN = 1.0f;
 
 struct FloorMemo
 {
@@ -129,18 +129,22 @@ Position Toward(Position const& from, Position const& to, float distance)
                     from.GetPositionZ());
 }
 
-bool FacesOutward(Position const& add, Position const& tank, float arcDeg)
+bool FacesShard(Position const& add, Position const& tank, float arcDeg)
 {
-    float const ox = add.GetPositionX() - LK_CENTER.GetPositionX();
-    float const oy = add.GetPositionY() - LK_CENTER.GetPositionY();
+    Position const shard = PolarSpot(ADD_SHARD);
+    if (tank.GetExactDist2d(shard) < SHARD_CLEAR)
+        return false;
+
+    float const sx = shard.GetPositionX() - add.GetPositionX();
+    float const sy = shard.GetPositionY() - add.GetPositionY();
     float const tx = tank.GetPositionX() - add.GetPositionX();
     float const ty = tank.GetPositionY() - add.GetPositionY();
-    float const out = std::sqrt(ox * ox + oy * oy);
+    float const out = std::sqrt(sx * sx + sy * sy);
     float const reach = std::sqrt(tx * tx + ty * ty);
-    if (out < OUTWARD_MIN || reach < OUTWARD_MIN)
+    if (out < FACE_MIN || reach < FACE_MIN)
         return true;
 
-    return (ox * tx + oy * ty) / (out * reach) >= std::cos(arcDeg * static_cast<float>(M_PI) / 180.0f);
+    return (sx * tx + sy * ty) / (out * reach) >= std::cos(arcDeg * static_cast<float>(M_PI) / 180.0f);
 }
 
 bool InRoom(Player* bot)

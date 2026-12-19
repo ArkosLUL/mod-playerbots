@@ -45,6 +45,7 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsLkTankFormDue(PlayerbotAI* botAI);
 char const* GetLkTankStance(PlayerbotAI* botAI);
 Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
+bool IsLkReaperTauntDue(PlayerbotAI* botAI);
 Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId);
 bool IsLkReaperTauntKept(PlayerbotAI* botAI);
 Player* GetLkShamblingRedirectTank(PlayerbotAI* botAI);
