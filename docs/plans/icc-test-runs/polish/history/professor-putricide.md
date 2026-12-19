@@ -1840,3 +1840,87 @@ Back-out: drop the reach stand if the taunt-range line still fails 15+ of
 the 25N pulls reaching P3. No retunes.
 
 **Shared code:** none. **Questions:** State 1-4.
+
+## Round 23 (build `8a026e2a0`, round 22's code)
+
+**Read:** window reports `w161-professor-putricide-25n-job3.md` and
+`-25h-job4.md` (30 valid pulls each); `--guide` over all 60; scratch counts
+of catches by segment with the driver's energy and spits, the 25H
+transition cloud's first chases, the gate's holds with his health lost and
+the casts on him, P3 applications per hold.
+
+**Deaths** (25N, 25H): Mutated Plague 266 (14 pulls), 19 (1); his melee
+157, 109; Expunged Gas 119, 395; Mutated Slime/Slime Puddle 68, 13;
+Eruption 8, 137; Transformation 7, 120; Bloat 14, 82; Choking Gas
+Explosion 24, 7. 25N killed 8, all clean; 25H closest 1.7% (icch25, A).
+
+**1. 25H transition cloud unslowed** (gas cloud kited 30 of 30, Expunged
+Gas 395). The driver spat on a P1 cloud from 82% to 80% in 29 of 30 pulls
+(31 spits) and met 80% with a median 65 energy (30-99), so only the
+transition cloud's first bloat was slowed: its first two chases ran
+slowed then unslowed in 24 pulls, unslowed twice in 5, slowed twice in 1;
+18 of 19 transition catches were unslowed. Nothing refills it there: the
+puddle timer waits out the transition. icch22: a spit at 1:19, 42 energy
+at 80%, both transition chases unslowed, kiters dead. Fix, decision 280 in
+`GetPpAbomPlan` (`PutricideAbomination.cpp`): on heroic no spit while the
+P1 gate is on (`SavingForTransition`); in the 80% transition spits only on
+a cloud first seen at or after `phase2Ms` (`TransitionCloud`), none on an
+ooze. The ooze hold under the gate stays heroic only.
+
+**2. 25N cloud left from 35%** (gas cloud kited 14, Expunged Gas 119): 14
+of 18 catches came in P3, all unslowed, from a cloud up at 35%; 18 of 27
+pulls met 35% with an add up or an experiment cast (a cloud in 10, an
+experiment in 7, an ooze in 2). Fix, decision 281: `UpdateGate`
+(`PutricideTargets.cpp`) runs from 37% at every difficulty, from 82% on
+heroic only; `NextExperimentMs` adds 24 s for a normal transition, 49 on
+heroic.
+
+**3. The gate's hold leaks** (25H): in its holds he lost a median 2.2% per
+45 s (0.9-4.2%), more than the 2% from 82% to 80%; the heroic gate fails 5
+(an add up at 80%). Casts on him in the holds: pets and guardians 735,
+Starfall 364, healers' wand Shoot 131, the holder's seals and judgements,
+Death and Decay, Wandering Plague, Ignite. The brake stopped a bot's own
+damage but not its pets: a bug. Fix: `StopPpMinionsOnHeldBoss`
+(`PutricideTargets.cpp`) sends a braked bot's controllable pets and
+guardians on him to its pick, else stops them; `BrakeTrigger` also fires
+while one is on him. Starfall from past 18 yd, wands, damage over time and
+the holder stay (Known gaps).
+
+**4. 239 by his table** (29): question 1.
+
+**5. Off-tank in taunt range** (12) and **plague holders healed** (15):
+stacks still peak at 4-7. In iccn7 holds ran 3+ applications and, Mutated
+Plague lasting 180 s, stacks reached 6-7 and the raid tick wiped it. Not
+picked: decisions 280 and 281 first.
+
+**Not picked:** abomination out of puddles 28; healers off the ooze stack
+18 (14); Divine Sacrifice 10.
+
+**Reader:** `guide_gate` reads 35% on normal and gives his health lost
+while held (`gate_hold`); new `280 spits kept for its cloud`
+(`guide_transition_spits`: spits from 82% to 80%, energy at 80%, ooze
+spits until he resumes, the transition cloud's first 2 chases); `births`
+takes any entry. Tests.
+
+**Verdict on round 22** (25N): holds. Off-tank in taunt range 23 of 25 to
+10 of 27 P3 pulls (target 5, missed), applications 69 to 13 (15, met);
+Mutated Plague deaths 270 to 266, his melee 301 to 157, plague holders
+healed 22 to 13 (all met); peaks 4-7 (4 or fewer, missed). Back-out (15+
+pulls) clear. Clean kills 2 to 8 (A 0 to 3, B 2 to 1, C 0 to 4). Kept
+lines: 252 2 to 1, 236 2 to 0, slash 1 to 2, healers off the ooze stack 14
+to 18 (15, missed), Mutated Slime 78 to 68, Slime Puddle 21 to 13, Eruption
+46 to 8 and 140 to 137. 25H closest 30% to 1.7%.
+
+**Next window should show:** on 25H `280 spits kept for its cloud` passing
+most pulls (0 of 30), a median 90+ energy at 80% (65), the transition
+cloud's re-pick slowed in most pulls (1 of 30), Expunged Gas under 300
+(395), catches outside transitions not doubling (27: P2 24, P3 3); on 25N
+`no add at a transition` failing well under 18 of 27, P3 catches under 14,
+Expunged Gas under 119, 8 or more clean kills, no more than 1 berserk
+wipe; 25H he loses under a median 2.2% per 45 s held, the gate failing at
+most 5. Back-outs: 280's own (above); the pet stop if the 25H leak stays at
+2.2%+ per 45 s; 281 (proposed) to heroic only if 25N clean kills fall
+under 8 or berserk wipes rise. No retunes.
+
+**Shared code:** none (`EncounterHelpers::IsControllableMinion` and
+`CommandPetAttack` used unchanged). **Questions:** State 1.

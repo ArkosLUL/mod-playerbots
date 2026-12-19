@@ -651,6 +651,12 @@ Stand const* HeldStand(PlayerbotAI* botAI)
 
 bool IsPpHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }
 
+bool IsPpReachingTank(PlayerbotAI* botAI)
+{
+    Stand const* stand = HeldStand(botAI);
+    return stand && stand->id == STAND_REACH && !stand->parked;
+}
+
 bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     PpState const* st = LiveState(botAI);

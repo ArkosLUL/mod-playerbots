@@ -831,9 +831,6 @@ class Guide(unittest.TestCase):
             "him) slash within 1 s] no Eat Ooze cast\n"
             "    242 no ooze spit at 82%/37%   n/a   [no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to "
             "35%] no snapshot of him at 82% before 80% or at 37% before 35%\n"
-            "    280 spits kept for its cloud  pass  [on heroic no Regurgitated Ooze from 82% to 80%, none on an ooze "
-            "until he resumes, the transition cloud's first 2 chases slowed] no snapshot at 82%, not ridden at 80%; "
-            "until he resumed 0 ooze spit(s), its cloud's first chases: none\n"
             "    237 stacked before the pick   n/a   [at each heroic transition's first ooze pick, the ranged and "
             "healers a median 4 yd or less off their middle, it 15 yd or less from him] 80% no ooze pick seen, 35% no "
             "ooze pick seen\n"
@@ -992,31 +989,6 @@ class Guide(unittest.TestCase):
                          ("FAIL", "82-80% 1 ooze spit(s), 100 energy at 80%"))
         self.assertEqual(pp.guide_spit_hold(load(pull(diff=1))), ("n/a", "normal mode: no transition hold"))
 
-    def test_spits_kept_for_the_transition_cloud(self):
-        fresh = CREATURE | 806
-        low = snap(80000, (PUTRICIDE, 4356.6, 3242.8))
-        low["u"][0][pp.HEALTH] = 81.0
-        records = pull() + [
-            {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
-            {"t": 1, "e": "unit", "g": fresh, "en": 37562, "n": "Gas Cloud"},
-            low, riding(89000), snap(92000, (fresh, 4340.0, 3211.0)),
-            aura(95000, MEND, 72455, fresh, stacks=10), aura(105000, MEND, 72455, fresh, removed=1),
-            aura(120000, ARCANE, 72455, fresh, stacks=10), aura(130000, ARCANE, 72455, fresh, removed=1),
-            {"t": 95500, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": fresh}]
-        repick = {"t": 120500, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": fresh}
-        self.assertEqual(pp.guide_transition_spits(load(records + [repick])),
-                         ("pass", "0 spit(s) from 82% to 80%, 100 energy at 80%; until he resumed 0 ooze spit(s), "
-                                  "its cloud's first chases: slowed, slowed"))
-        self.assertEqual(pp.guide_transition_spits(load(records)),
-                         ("FAIL", "0 spit(s) from 82% to 80%, 100 energy at 80%; until he resumed 0 ooze spit(s), "
-                                  "its cloud's first chases: slowed, unslowed"))
-        early = {"t": 85000, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": CLOUD}
-        ooze = {"t": 93000, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": OOZE}
-        self.assertEqual(pp.guide_transition_spits(load(records + [repick, early, ooze])),
-                         ("FAIL", "1 spit(s) from 82% to 80%, 100 energy at 80%; until he resumed 1 ooze spit(s), "
-                                  "its cloud's first chases: slowed, slowed"))
-        self.assertEqual(pp.guide_transition_spits(load(pull(diff=1))), ("n/a", "normal mode: Tear Gas stuns the adds"))
-
     def test_stacked_on_him_before_the_transition_pick(self):
         pick = cast(92000, OOZE, 72836)
         tight = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4356.3, 3250.9), (MEND, 4357.3, 3251.4))
@@ -1079,8 +1051,16 @@ class Guide(unittest.TestCase):
             return pull() + [rec, snap(when + 1000, (PUTRICIDE, 4356.6, 3262.0))]
         unseen = ("n/a", "no snapshot of him and another living tank bot before a later phase 3 application")
         self.assertEqual(pp.guide_taunt_reach(load(at(3222.0))),
-                         ("FAIL", "1 of 1 later phase 3 application(s) with no other tank bot within 30 yd of him; "
-                                  "peak 2 stacks"))
+                         ("FAIL", "1 of 1 later phase 3 application(s) with no other tank bot within 30 yd of him, "
+                                  "0 with its stand walk and a dodge in the 6 s before; peak 2 stacks"))
+        bounced = at(3222.0) + [walk(214000, AEGIS, "icc putricide stand"), walk(216000, AEGIS, "icc putricide dodge")]
+        self.assertEqual(pp.guide_taunt_reach(load(bounced)),
+                         ("FAIL", "1 of 1 later phase 3 application(s) with no other tank bot within 30 yd of him, "
+                                  "1 with its stand walk and a dodge in the 6 s before; peak 2 stacks"))
+        refused = at(3222.0) + [walk(214000, AEGIS, "icc putricide stand", ok=0),
+                                walk(216000, AEGIS, "icc putricide dodge")]
+        self.assertEqual(pp.guide_taunt_reach(load(refused))[1].split(", ")[1],
+                         "0 with its stand walk and a dodge in the 6 s before; peak 2 stacks")
         self.assertEqual(pp.guide_taunt_reach(load(at(3240.0))),
                          ("pass", "0 of 1 later phase 3 application(s) with no other tank bot within 30 yd of him; "
                                   "peak 2 stacks"))
