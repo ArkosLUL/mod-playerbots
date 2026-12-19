@@ -63,6 +63,9 @@ constexpr float SPOT_EATEN_CLEAR = 5.0f;
 constexpr float SPOT_BOMB_CLEAR = 9.0f;
 constexpr float SPOT_PICK_MARGIN = 1.0f;
 constexpr float SPOT_SWITCH_MARGIN = 2.0f;
+constexpr float SPOT_PICK_AHEAD_S = 15.0f;
+constexpr float PUDDLE_GROW_YD_PER_S = PP_PUDDLE_SCALE_RADIUS * 0.2f / 1.5f;
+constexpr float PUDDLE_MAX_RADIUS = PP_PUDDLE_SCALE_RADIUS * (1.0f + 0.2f * 50.0f);
 constexpr float FLANK_GAP = 10.0f;
 constexpr float DRAG_SHORT = 1.5f;
 constexpr float RING_RELEASE = 15.0f;
@@ -158,12 +161,15 @@ Position SlotPos(PpState const& st, uint8 group, uint8 id)
     return RingPoint(spot, BACK_RADIUS, bearing * 180.0f / PI_F + step);
 }
 
-bool SpotFouled(PpState const& st, Position const& at, float extra)
+bool SpotFouled(PpState const& st, Position const& at, float extra, float aheadS = 0.0f)
 {
-    float const clear = PuddlesEaten(st) ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
+    bool const eaten = PuddlesEaten(st);
+    float const clear = eaten ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
+    float const growth = eaten ? 0.0f : PUDDLE_GROW_YD_PER_S * aheadS;
     for (Puddle const& puddle : st.puddles)
     {
-        if (puddle.at.GetExactDist2d(at) < puddle.radius + clear + extra)
+        float const radius = std::max(puddle.radius, std::min(puddle.radius + growth, PUDDLE_MAX_RADIUS));
+        if (puddle.at.GetExactDist2d(at) < radius + clear + extra)
             return true;
     }
 
@@ -410,7 +416,7 @@ uint8 TableSpot(PpState const& st, float extra)
     for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
     {
         Position const at = SpotPos(candidate);
-        if (SpotFouled(st, at, extra))
+        if (SpotFouled(st, at, extra, SPOT_PICK_AHEAD_S))
             continue;
 
         float const dist = at.GetExactDist2d(ICC_PP_TABLE);

@@ -578,6 +578,55 @@ class Spread(unittest.TestCase):
                          ["0", "0deg", "67.5deg", "337.5deg"])
 
 
+def dragged() -> list[dict]:
+    def at(when: int, target: int, holder: tuple[int, float, float, float, int]) -> dict:
+        guid, x, y, facing, moving = holder
+        return {"t": when, "e": "snap",
+                "u": [[PUTRICIDE, 4356.0, 3230.0, 389.4, 0.0, 30.0, 100.0, target, 0, 0, 0, 0, 0, 100.0],
+                      [guid, x, y, 389.4, facing, 100.0, 100.0, 0, moving, 0, 0, 0, 0, 100.0]]}
+    north, south = 1.5708, -1.5708
+    records = pull() + [
+        note(205000, 0, "pp.spot", "34"),
+        note(220000, 0, "pp.spot", "12"),
+        note(240000, 0, "pp.spot", "20"),
+        at(211000, BULWARK, (BULWARK, 4356.0, 3225.0, north, 0)),
+        at(213000, BULWARK, (BULWARK, 4356.0, 3220.0, south, 1)),
+        at(215000, BULWARK, (BULWARK, 4356.0, 3225.0, north, 0)),
+        at(217000, AEGIS, (AEGIS, 4356.0, 3225.0, south, 0)),
+        at(219000, ARKOS, (ARKOS, 4356.0, 3225.0, north, 0)),
+        at(221000, ARKOS, (ARKOS, 4356.0, 3225.0, north, 0)),
+        hit(211000, BULWARK, 0, PUTRICIDE, 20000),
+        hit(212000, BULWARK, 0, PUTRICIDE, 20000),
+        hit(213500, BULWARK, 0, PUTRICIDE, 25000),
+        hit(214500, BULWARK, 0, PUTRICIDE, 20000, 5000),
+        hit(216000, BULWARK, 0, PUTRICIDE, 30000),
+        hit(218000, AEGIS, 0, PUTRICIDE, 10000),
+        hit(218500, BULWARK, 0, PUTRICIDE, 5000),
+        hit(220000, ARKOS, 0, PUTRICIDE, 9000),
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", float("-inf")))
+
+
+class Drag(unittest.TestCase):
+    def test_rows_split_the_holder_walking_with_him_behind(self):
+        data = pp.drag_rows(load(dragged()))
+        self.assertEqual((data["start"], data["moves"], data["ms"], data["swings"], data["damage"]),
+                         (211000, 2, {True: 2000, False: 6000}, {True: 2, False: 4}, {True: 50000, False: 80000}))
+
+    def test_section(self):
+        self.assertEqual(printed(pp.show_drag, load(dragged())), (
+            "DRAG\n"
+            "  phase 3 from his first swing at 3:31.000 (49.0 s): the boss spot's moves, and\n"
+            "  the bot tank he hits by whether it walked with him at its back, where it can't dodge, parry or block\n"
+            "\n"
+            "    spot moves 2, 2.4 a minute\n"
+            "    walking, him behind       2 s   25% of 8 s held  swings   2, 1.00 a second, 25.0k a second\n"
+            "    facing him or still       6 s   75% of 8 s held  swings   4, 0.67 a second, 13.3k a second\n"))
+
+    def test_no_phase_three_swing(self):
+        self.assertIn("  no phase 3 swing\n", printed(pp.show_drag, load(pull())))
+
+
 class Reach(unittest.TestCase):
     def test_rows_measure_from_the_snapshot_before_the_adhesive(self):
         self.assertEqual(pp.reach_rows(load(pull())), [(36000, AEGIS, 22.0, True), (36000, MEND, 8.0, True)])
