@@ -242,7 +242,8 @@ point holds: blast and goo hits on stackers 181 to 63 (25N A 24 to 15, B
 transition ooze hold failed 5 to 9 (A 1 to 2, B 0 to 7, C 4 to 0): fix 1.
 
 **1. The transition ooze hold until he is back in melee** (303 failing
-9). Every spit came after the bots' `resumedMs`, his react state turning
+9). Every spit came after the bots' `resumedMs` (`PutricideTick.cpp:107`,
+read at `PutricideAbomination.cpp:417`), his react state turning
 aggressive at the table, and 0.5-6.1 s before his first swing, the
 reader's resume, as he walked back (spit against swing): icch22 2:55.7 /
 3:01.8, icch2 3:08.1 / 3:11.2, icch14 3:25.5 / 3:27.4, icch17 3:02.3 /
@@ -251,7 +252,10 @@ reader's resume, as he walked back (spit against swing): icch22 2:55.7 /
 `PpState::backInMeleeMs` latches the first scan he is aggressive with his
 victim in melee reach, or 10 s after the flip, and clears while he is
 passive; heroic phase 2 holds ooze spits until it is set. The cap keeps a
-victim he can't reach from holding the spit for good.
+victim he can't reach from holding the spit for good. His swing tests the
+same `IsWithinMeleeRange` (`UnitAI::DoMeleeAttackIfReady`), with his attack
+timer run down on the walk, so the latch lands within one 200 ms scan of
+his first swing.
 
 **Reader:** `--puddles` shows the abomination's energy as each pair
 landed (`-` unridden); test.
