@@ -906,8 +906,6 @@ def resumed_at(trace: Trace, after: int) -> int | None:
 
 
 def back_in_reach(trace: Trace, after: int) -> int | None:
-    """His first snapshot from 10 s after `after` with his target within his melee reach, or 10 s after that
-    target first shows, whichever is first: a swing the tank avoids writes no `dmg` row."""
     targeted = None
     for rec in trace.of("snap"):
         if rec["t"] < after + RESUME_AFTER_MS:
