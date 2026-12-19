@@ -1871,6 +1871,14 @@ which rewrote them after those docs were written.
     Raging Spirit nobody took is tanked beside him, its Soul Shriek turned
     away from the stack, so the stack's cleave kills it (the video study's
     Q3, option b). Every difficulty. Amends decision 33.
+325. **Putricide abomination saves one puddle for the heroic 80% transition**
+    (2026-12-19): from the 84% gate it eats the first puddle of the next
+    pair whole as it lands, and the second only down to a small radius
+    (lane may tune); that leftover regrows and is eaten in the transition
+    for its spits. Reading to confirm with the user. The user's
+    words: "Save only 1 puddle (the second one in the pair) and eat it to a
+    small radius". Heroic only: on normal Tear Gas stuns the raid and adds
+    through the transition. Amends decision 252 (the video study's Q2).
 
 ## Facts
 
