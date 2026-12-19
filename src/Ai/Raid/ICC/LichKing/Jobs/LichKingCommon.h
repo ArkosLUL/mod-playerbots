@@ -158,6 +158,7 @@ std::string Tag(char const* rule, Unit const* unit);
 Position PolarSpot(Polar const& polar);
 Position AtRadius(Position const& pos, float r);
 Position Toward(Position const& from, Position const& to, float distance);
+bool OnShardLine(Position const& add, Position const& tank, float arcDeg);
 bool FacesShard(Position const& add, Position const& tank, float arcDeg);
 using IcecrownHelpers::IsHeroic;
 bool InRoom(Player* bot);

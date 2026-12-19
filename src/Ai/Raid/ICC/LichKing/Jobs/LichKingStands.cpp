@@ -755,7 +755,7 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     }
 
     bool const turned = kind == StandKind::AddTank && faced && note == FACE_NOTE &&
-                        !FacesShard(faced->pos, bot->GetPosition(), FACE_TURN_DEG);
+                        !OnShardLine(faced->pos, bot->GetPosition(), FACE_TURN_DEG);
     float const relatch = turned ? SPOT_MOVED : RELATCH;
     if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > relatch))
     {
