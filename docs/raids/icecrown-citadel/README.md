@@ -49,8 +49,8 @@ Raid-wide parts:
   next GCD.
 - `Shared/ICCScripts.{h,cpp}`: per-instance state, the spell listeners, the state reset, the Blood
   Prince trash hook and the RaidObs name table, registered by `AddSC_IcecrownBotScripts` from
-  `src/Script/Playerbots.cpp`; it also registers the Blood-Queen's damage hook
-  (`AddSC_IccBloodQueenBotScripts`, `BloodQueen/Jobs/BloodQueenDamage.cpp`).
+  `src/Script/Playerbots.cpp`; it also calls each stem's own `AddSC_Icc<Stem>BotScripts` (Blood-Queen,
+  Festergut, Gunship, Putricide), which registers that stem's hooks and lists.
 - Umbrellas `ICCActions.h`, `ICCTriggers.h`, `ICCMultipliers.h` include
   every stem; `RS/RSMultipliers.cpp` includes `ICCActions.h`.
 

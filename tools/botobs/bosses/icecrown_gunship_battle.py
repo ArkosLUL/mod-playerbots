@@ -11,6 +11,7 @@
     icecrown_gunship_battle.py <file> --dodges    Rocket Artillery and Burning Pitch dodges
     icecrown_gunship_battle.py <file> --defensives  the tank buttons spent on the captain's stacks and boarding waves
     icecrown_gunship_battle.py <file> --cleave    each Cleave of the enemy captain, who it chained to and from where
+    icecrown_gunship_battle.py <file> --burst     damage dealers' burst cooldowns by pick, the gate's holds, lust
     icecrown_gunship_battle.py <file> --cheats    this encounter's cheat uses
     icecrown_gunship_battle.py <file> --guide     the captain-hold tactic: pass or FAIL against its rule
 
@@ -46,6 +47,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
+from raidobs.cooldowns import BURST_SPELLS  # noqa: E402
 from raidobs.encounter import encounter_of, prefix_matches_boss  # noqa: E402
 from raidobs.geometry import at, dist2, track  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans  # noqa: E402
@@ -78,6 +80,11 @@ CAPTAINS = (36939, 36948)
 CLEAVE_JUMP = 10.0
 HIT_GROUP_MS = 400
 CLEAVE_LINES = 8
+BURST_GATE = "hold burst until tank engaged"
+LUST = {32182: "Heroism", 2825: "Bloodlust"}
+FOR_OTHERS = frozenset({"heroism", "bloodlust", "hysteria"})
+DEALERS = ("melee", "ranged")
+BURST_LINES = 8
 
 
 def pull_end(trace: Trace) -> int:
@@ -281,6 +288,42 @@ def deck_at(trace: Trace, guid: int, when: int) -> str:
         if start <= when < stop:
             return value
     return "?"
+
+
+def dealers(trace: Trace) -> set:
+    return {guid for guid in roster_guids(trace) if trace.role(guid) in DEALERS}
+
+
+def burst_casts(trace: Trace) -> list[tuple[int, int, str, str]]:
+    """`(t, guid, spell name, pick)` per personal burst cast of a damage dealer, `pick` its `gsb.target` then.
+    Trinkets are procs with no one id, so only their veto rows show."""
+    picks = holder_spans(trace, TARGET, pull_end(trace))
+    who = dealers(trace)
+    return [(rec["t"], rec["s"], BURST_SPELLS[rec["sp"]], value_at(picks.get(rec["s"], []), rec["t"]) or "none")
+            for rec in trace.of("cast")
+            if rec.get("sp") in BURST_SPELLS and rec.get("s") in who and not rec.get("tr")]
+
+
+def gate_holds(trace: Trace) -> tuple[collections.Counter, set]:
+    """The base burst gate's veto rows on a damage dealer's personal cooldown, by its `gsb.target` then, and
+    the bots held. A row is written only when the verdict changes, so these count rows, not ticks."""
+    picks = holder_spans(trace, TARGET, pull_end(trace))
+    who = dealers(trace)
+    rows = collections.Counter()
+    bots = set()
+    for rec in trace.of("veto"):
+        guid = rec.get("g")
+        if rec.get("m") != BURST_GATE or guid not in who or rec.get("a") in FOR_OTHERS:
+            continue
+        rows[value_at(picks.get(guid, []), rec["t"]) or "none"] += 1
+        bots.add(guid)
+    return rows, bots
+
+
+def lust_casts(trace: Trace) -> list[tuple[int, int, str]]:
+    roster = roster_guids(trace)
+    return [(rec["t"], rec["s"], LUST[rec["sp"]]) for rec in trace.of("cast")
+            if rec.get("sp") in LUST and rec.get("s") in roster]
 
 
 def own_cheats(trace: Trace) -> list[tuple[str, dict]]:
@@ -497,6 +540,35 @@ def show_guide(trace: Trace) -> None:
         print(f"    {name:<24} {verdict:<4}  [{rule}] {measured}")
 
 
+def by_pick(counts: collections.Counter) -> str:
+    return ", ".join(f"{pick} {count}" for pick, count in counts.most_common())
+
+
+def show_burst(trace: Trace) -> None:
+    print("BURST")
+    if not mine(trace):
+        return
+    casts = burst_casts(trace)
+    total = len(dealers(trace))
+    if casts:
+        picks = collections.Counter(pick for _, _, _, pick in casts)
+        print(f"  personal: {len(casts)} cast(s) by {len({guid for _, guid, _, _ in casts})} of {total} damage "
+              f"dealer(s), on {by_pick(picks)}")
+        for when, guid, spell, pick in sorted(casts)[:BURST_LINES]:
+            print(f"    {clock(when)}  {trace.name(guid)} {spell} on its {pick} pick")
+        if len(casts) > BURST_LINES:
+            print(f"    ... {len(casts) - BURST_LINES} more")
+    else:
+        print(f"  personal: none cast by {total} damage dealer(s)")
+    rows, bots = gate_holds(trace)
+    if rows:
+        print(f"  held by the boss-only gate: {sum(rows.values())} veto row(s) by {len(bots)} bot(s), on "
+              f"{by_pick(rows)}")
+    lusts = lust_casts(trace)
+    print("  lust: " + (", ".join(f"{spell} {trace.name(guid)} {clock(when)}" for when, guid, spell in lusts)
+                        or "none cast"))
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -519,6 +591,7 @@ SECTIONS = (
     ("dodges", "Rocket Artillery and Burning Pitch dodges", show_dodges),
     ("defensives", "the tank buttons spent on the captain's stacks and boarding waves", show_defensives),
     ("cleave", "each Cleave of the enemy captain, who it chained to and from where", show_cleave),
+    ("burst", "damage dealers' burst cooldowns by pick, the gate's holds, lust", show_burst),
     ("cheats", "this encounter's cheat uses", show_cheats),
     ("guide", "the captain-hold tactic: pass or FAIL against its rule", show_guide),
 )

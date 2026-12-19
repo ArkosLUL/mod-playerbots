@@ -111,10 +111,13 @@ open about 9.5 s and 19 s into a hold and the retreat at 38 s (heroic 9.5, 17 an
 covers each leg. A Veteran needs 170 s alive, so the wave of 3 is the usual trigger.
 
 **Burst.** Lust waits for the base gate, which resolves the boss from the main tank's victim: it goes
-once any tank has held the captain 3 s, which is the boarding. Personal cooldowns stay held for the whole
-fight: the base gate saves them for boss-flagged targets and the freeze mage is not one (type flags 72;
-the captain is, and cannot die). A per-boss window only holds, so releasing them on the mage needs an
-entry-keyed exemption in the shared gate (`BurstCooldowns.cpp`, outside this stem).
+once any tank has held the captain 3 s, which is the boarding. Personal cooldowns are spent, not saved
+(plan decision 295): the base gate saves them for boss-flagged targets and only the captain is one (the
+freeze mage's type flags are 72), so `AddSC_IccGunshipBotScripts` puts both sides' freeze mage, gunners,
+mortars and boarders on the gate's personal-only list
+([burst gate](../../systems/consumables-and-burst.md#the-burst-gate)). A damage dealer fires them as soon
+as its pick is one of those. Lust and Hysteria stay off it: the main tank (the board tank) holds the
+boarders on the raid's deck, so they would go at the first wave, about 0:12.
 
 ## Coordinates
 
@@ -163,7 +166,12 @@ fall.
 ## Known gaps
 
 - No coordinate or line of sight is checked: the decks are gameobject floors (see Coordinates).
-- Personal burst cooldowns stay held on the freeze mage (see Defensives).
+- Lust seldom goes at the boarding: on `81843dbe3` Heroism went out in 8 of 120 pulls, at 0:53 to 2:40.
+  The shamans' lust node first arms long after the first hold (1:10 in 25N iccn1); not root-caused.
+- A damage dealer with no pick (`gsb.target` `none`) falls back on the generic target, which can be the
+  captain: on `81843dbe3` 149 of the 150 personal burst and potion casts went on him, in 33 of 120 pulls.
+- The boarding party fights the first boarders from about 0:12, so its personal burst goes there and
+  most of it is still cooling down for the first freeze mage (boarding about 0:30).
 - The defensive thresholds are guesses until a pull shows the stacks against the tank's health.
 - A home tank's window latch ends once fewer than 3 boarders sit on it (and none is a Veteran), so a wave
   that flaps around 3 can cost a second button every 12 s or so. Kept so each fresh wave gets one.
@@ -173,21 +181,23 @@ fall.
 
 Scenario `icc-gunship` ([raid test runs](../../systems/raid-test-runs.md), DC `446c72a`): Marrowgar and
 Deathwhisper set done, every member boarded on the docked raid ship, Muradin's gossip starts the battle.
-Every pool is Alliance, so the Skybreaker has never been the enemy ship. 25N and 25H; no 10-man check yet.
+Every pool is Alliance, so the Skybreaker has never been the enemy ship. 25N and 25H, with the 10-man
+check at 10N and 10H.
 
-**Done** by the rule, 8 of 10 clean per roster design at 25N and at 25H on one build, with the `--guide`
-line passing in every pull. On `8a026e2a0` 25H met the count (clean A 10, B 9, C 10) and 25N missed it
-(A 4, B 5, C 8); the guide line, written after, fails in every traced pull of both.
+**Done** by the rule, 8 of 10 clean per roster design on one build, with the `--guide` line passing in
+every pull. Met at all four difficulties on `81843dbe3` (the near-rail spot): clean 25N A 9, B 9, C 9;
+25H 10, 9, 10; 10N and 10H 30 of 30. The guide line passed in 116 of 120 pulls (failing 25N iccn30, 25H
+icch17, icch18, icch23).
 
-**Baseline** `8a026e2a0`, 30 kills each. 25N: median 1:54 and 5 deaths, 138 to the captain's Cleave and
-11 to his melee. 25H: median 2:37 and 2 deaths, 42 to Cleave and 6 to his melee. The tank held him 6 yd
-from the landing point toward the mage, so in the 27 traced pulls of each his Cleave chained to 154 (25N)
-and 229 (25H) bots on the landing point, 78 and 112 elsewhere. His post lay 34 yd from that spot, past
-taunt range: a tank held him a median 8.5 s after landing, and the party boarded before he was held, at
-the 15 s cap, in 20 of 44 (25N) and 29 of 54 (25H) freezes.
+**Baseline** `81843dbe3`, 30 kills each, median deaths 0 everywhere. 25N: 1:52, Cleave 27 and his melee
+12 deaths, all in 5 pulls, 35 of them in three kills past 4:15 (iccn4, iccn26, iccn30). 25H: 2:32, Cleave
+12 and melee 5 in 4 pulls. 10N 1:32, one death; 10H 2:15, 8. The party went a median 12.5 to 14.8 s
+after a freeze, never at the 30 s cap. Before it (`8a026e2a0`, tank 6 yd from the landing point) 25N lost
+138 to Cleave and 25H 42.
 
 **Open:** the defensive thresholds against the tank's health (`--defensives`), dodges against Explosion
-hits, deaths by falls (the rescue's teleport 67335).
+hits, deaths by falls (the rescue's teleport 67335), the personal burst release (`--burst`, no pull
+yet), lust at the boarding (Known gaps).
 
 ## What a trace answers
 
@@ -211,5 +221,6 @@ Each mortar cast is a hazard circle (69679, 4 yd). No cheat key. `tools/botobs/b
 `--phases`, `--duties`, `--decks`, `--boarding` (per freeze: the tank's go, a tank holding the captain, the
 party's go, the return), `--targets`, `--cannons`, `--dodges`, `--defensives`, `--cleave` (each Cleave's
 chain victims with their stand and distance from his target, and that target's distance from the landing
-point's bots; `--summary`), `--cheats`, `--guide` (his Cleave target never within 10 yd of a board healer
-on the landing point).
+point's bots; `--summary`), `--burst` (damage dealers' burst casts by their `gsb.target` pick, the base
+gate's veto rows on personal cooldowns, lust casts), `--cheats`, `--guide` (his Cleave target never
+within 10 yd of a board healer on the landing point).

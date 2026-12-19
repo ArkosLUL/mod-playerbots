@@ -58,6 +58,12 @@ namespace
         return adds;
     }
 
+    std::unordered_set<uint32>& PersonalBurstAdds()
+    {
+        static std::unordered_set<uint32> adds;
+        return adds;
+    }
+
     // Trial of the Crusader's Faction Champions, both rosters. Their script resets every player's
     // threat on the pull, 2 s later, then every ~9 s, weighted by distance, health and armour.
     std::unordered_set<uint32> const unstableVictimBosses = {
@@ -88,6 +94,13 @@ bool BurstAllowedOnAdd(Unit const* unit)
 }
 
 void AllowBurstOnAdds(std::initializer_list<uint32> entries) { BurstAdds().insert(entries); }
+
+bool PersonalBurstAllowedOnAdd(Unit const* unit)
+{
+    return unit && PersonalBurstAdds().count(unit->GetEntry());
+}
+
+void AllowPersonalBurstOnAdds(std::initializer_list<uint32> entries) { PersonalBurstAdds().insert(entries); }
 
 bool IsManaReturnCooldown(Player* bot, std::string const& actionName)
 {
