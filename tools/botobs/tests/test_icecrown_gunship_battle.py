@@ -3,8 +3,8 @@
     python -m unittest discover -s tools/botobs/tests
 
 A synthetic pull pins the freeze steps, the thaw stacks, the roster, the deck times, the boarding windows,
-the cannon aims, the dodges and the captain-name alias, and the shared v14 fixture shows every section
-reads empty on a trace that is not the gunship.
+the cannon aims, the dodges, the captain-name alias and the captain's Cleave chains, and the shared v14
+fixture shows every section reads empty on a trace that is not the gunship.
 """
 from __future__ import annotations
 
@@ -28,11 +28,23 @@ BULWARK = 6301  # board tank
 ARROW = 6302    # ranged cannoneer
 SHIV = 6303     # melee boarder
 WARD = 6304     # home tank
+MEND = 6305
 ADD = (1 << 32) | 900
+CAPTAIN = (1 << 32) | 901
+FRIEND = (1 << 32) | 902
 
 
 def note(when: int, guid: int, key: str, value: str) -> dict:
     return {"t": when, "e": "note", "g": guid, "k": key, "txt": value}
+
+
+def row(guid: int, x: float, target: int = 0) -> list:
+    return [guid, x, 0.0, 467.0, 0.0, 100.0, 100.0, target, 0, 0, 0, 0, 0, 100.0]
+
+
+def cleave(when: int, victim: int, overkill: int = 0) -> dict:
+    return {"t": when, "e": "dmg", "s": CAPTAIN, "d": victim, "sp": gsb.CLEAVE, "a": 20000, "ok": overkill,
+            "hp": 100.0}
 
 
 def pull(boss: str = "icecrown-gunship-battle") -> list[dict]:
@@ -41,8 +53,25 @@ def pull(boss: str = "icecrown-gunship-battle") -> list[dict]:
          "cfg": {"cheats": "food,taxi,raid", "iccbuffs": 0},
          "roster": [{"g": guid, "n": name, "r": role, "c": "x", "h": 0}
                     for guid, name, role in ((BULWARK, "Bulwark", "tank"), (ARROW, "Arrow", "ranged"),
-                                             (SHIV, "Shiv", "melee"), (WARD, "Ward", "tank"))]},
+                                             (SHIV, "Shiv", "melee"), (WARD, "Ward", "tank"),
+                                             (MEND, "Mend", "heal"))]},
         {"t": 0, "e": "pull", "boss": boss, "src": "bossstate"},
+        {"t": 0, "e": "unit", "g": CAPTAIN, "en": 36939, "n": "High Overlord Saurfang"},
+        {"t": 0, "e": "unit", "g": FRIEND, "en": 36948, "n": "Muradin Bronzebeard"},
+        {"t": 0, "e": "unit", "g": ADD, "en": 36957, "n": "Kor'kron Reaver"},
+        note(100, MEND, gsb.DUTY, "boardheal"),
+        note(33000, MEND, gsb.STAND, "landing"),
+        note(33000, BULWARK, gsb.STAND, "tank"),
+        {"t": 32000, "e": "snap", "u": [row(CAPTAIN, 30.0), row(BULWARK, 2.0), row(MEND, 8.0)]},
+        {"t": 34000, "e": "snap", "u": [row(CAPTAIN, 0.0, BULWARK), row(BULWARK, 2.0), row(MEND, 8.0),
+                                        row(SHIV, 20.0), row(FRIEND, 90.0, ADD)]},
+        {"t": 34500, "e": "cast", "s": CAPTAIN, "sp": gsb.CLEAVE, "tgt": BULWARK},
+        cleave(35000, BULWARK),
+        cleave(35000, MEND, overkill=1500),
+        {"t": 36000, "e": "dmg", "s": FRIEND, "d": ADD, "sp": gsb.CLEAVE, "a": 9000, "ok": 0, "hp": 100.0},
+        note(36000, MEND, gsb.STAND, "none"),
+        {"t": 40500, "e": "cast", "s": CAPTAIN, "sp": gsb.CLEAVE, "tgt": BULWARK},
+        cleave(41000, BULWARK),
         note(100, BULWARK, gsb.DUTY, "boardtank"),
         note(100, ARROW, gsb.DUTY, "cannon"),
         note(100, SHIV, gsb.DUTY, "boarder"),
@@ -114,7 +143,8 @@ class SyntheticPull(unittest.TestCase):
         self.assertEqual(gsb.instance_marks(self.trace, gsb.RETREAT), [])
 
     def test_roster(self):
-        self.assertEqual(gsb.duties(self.trace), {"boardtank": [BULWARK], "cannon": [ARROW], "boarder": [SHIV]})
+        self.assertEqual(gsb.duties(self.trace),
+                         {"boardtank": [BULWARK], "cannon": [ARROW], "boarder": [SHIV], "boardheal": [MEND]})
 
     def test_deck_time_and_trips(self):
         shiv = gsb.deck_rows(self.trace)[SHIV]
@@ -122,8 +152,45 @@ class SyntheticPull(unittest.TestCase):
         self.assertEqual(shiv["trips"], 1)
 
     def test_boarding_window(self):
-        [row] = gsb.boarding(self.trace)
-        self.assertEqual((row["go"], row["back"], row["went"], row["retreats"]), (30000, 50000, [BULWARK, SHIV], 0))
+        [freeze] = gsb.boarding(self.trace)
+        self.assertEqual((freeze["go"], freeze["held"], freeze["party"], freeze["back"], freeze["went"],
+                          freeze["retreats"]), (30000, 32000, 31000, 50000, [BULWARK, SHIV], 0))
+
+    def test_a_go_between_his_last_free_snapshot_and_the_held_one_follows_the_hold(self):
+        late = [note(33000, SHIV, gsb.BOARD, "go") if rec.get("g") == SHIV and rec.get("k") == gsb.BOARD and
+                rec.get("txt") == "go" else rec for rec in pull()]
+        [freeze] = gsb.boarding(load(late))
+        self.assertEqual((freeze["held"], freeze["party"]), (32000, 33000))
+
+    def test_the_enemy_captain_is_the_one_hitting_the_raid(self):
+        self.assertEqual(gsb.enemy_captain(self.trace), CAPTAIN)
+
+    def test_a_cleave_chains_from_the_target_its_cast_named(self):
+        first, second = gsb.cleaves(self.trace)
+        self.assertEqual((first["t"], first["target"], first["hit"], first["killed"], first["gap"]),
+                         (35000, BULWARK, True, [MEND], 6.0))
+        self.assertEqual(first["others"], [(MEND, "landing", 6.0, True)])
+        self.assertEqual((second["t"], second["others"], second["gap"]), (41000, [], None))
+
+    def test_cleave_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gsb.show_cleave(self.trace)
+        self.assertEqual(out.getvalue(), (
+            "CLEAVE\n"
+            "  2 swing(s): 1 on his target alone, 1 chained to 1 more (landing 1), 1 killed\n"
+            "  his target within 10 yd of a bot on the landing point: 1 of 1 swing(s) with one there, closest 6.0 yd\n"
+            "    0:35.000  on Bulwark + Mend landing 6.0 yd killed\n"))
+
+    def test_the_guide_fails_a_cleave_in_reach_of_the_landing(self):
+        self.assertEqual(gsb.guide_landing(self.trace),
+                         ("FAIL", "1 of 1 swing(s) in reach, 1 chain hit(s) on the landing point"))
+
+    def test_the_guide_passes_a_hold_off_the_landing(self):
+        far = [dict(rec, u=[row(CAPTAIN, 0.0, BULWARK), row(BULWARK, 2.0), row(MEND, 18.0)])
+               if rec.get("e") == "snap" else rec for rec in pull() if rec.get("d") != MEND]
+        self.assertEqual(gsb.guide_landing(load(far)),
+                         ("pass", "0 of 1 swing(s) in reach, 0 chain hit(s) on the landing point"))
 
     def test_cannon_aims(self):
         self.assertEqual(set(gsb.span_time(self.trace, gsb.CANNON)), {"mortar", "none", "gunner"})

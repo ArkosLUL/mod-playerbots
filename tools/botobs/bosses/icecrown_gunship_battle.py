@@ -10,7 +10,9 @@
     icecrown_gunship_battle.py <file> --cannons   what the cannons aimed at, and any overheat
     icecrown_gunship_battle.py <file> --dodges    Rocket Artillery and Burning Pitch dodges
     icecrown_gunship_battle.py <file> --defensives  the tank buttons spent on the captain's stacks and boarding waves
+    icecrown_gunship_battle.py <file> --cleave    each Cleave of the enemy captain, who it chained to and from where
     icecrown_gunship_battle.py <file> --cheats    this encounter's cheat uses
+    icecrown_gunship_battle.py <file> --guide     the captain-hold tactic: pass or FAIL against its rule
 
 What the generic views miss here:
 
@@ -29,6 +31,10 @@ What the generic views miss here:
   known through these windows.
 - **A pull can file under the captain's name.** The credit is a spell, so without the boss-state table
   the trace takes `muradin-bronzebeard` or `high-overlord-saurfang`, which the aliases fold here.
+- **Both captains are in the unit table**, the raid's own too, so the enemy one is the captain that hit
+  the raid. His Cleave chains from the target his cast names to up to 2 players within 10 yd of it in
+  his front half; `--cleave` gives each chain victim's `gsb.stand` and distance from that target, and how
+  far the target stood from the nearest bot holding the `landing` stand.
 """
 from __future__ import annotations
 
@@ -41,6 +47,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of, prefix_matches_boss  # noqa: E402
+from raidobs.geometry import at, dist2, track  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans  # noqa: E402
 from raidobs.trace import Trace, cheat_uses, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
@@ -66,6 +73,11 @@ WINDOW_TAIL_MS = 4000
 TANK_BUTTONS = frozenset({"Last Stand", "Shield Wall", "Divine Protection", "Barkskin", "Frenzied Regeneration",
                           "Survival Instincts", "Anti-Magic Shell", "Vampiric Blood", "Icebound Fortitude"})
 DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
+CLEAVE = 15284
+CAPTAINS = (36939, 36948)
+CLEAVE_JUMP = 10.0
+HIT_GROUP_MS = 400
+CLEAVE_LINES = 8
 
 
 def pull_end(trace: Trace) -> int:
@@ -120,12 +132,81 @@ def deck_rows(trace: Trace) -> dict[int, dict]:
     return out
 
 
+def enemy_captain(trace: Trace) -> int | None:
+    captains = {guid for guid, entry in trace.entries.items() if entry in CAPTAINS}
+    roster = roster_guids(trace)
+    hits = collections.Counter(rec.get("s") for rec in trace.of("dmg")
+                               if rec.get("s") in captains and rec.get("d") in roster)
+    return hits.most_common(1)[0][0] if hits else None
+
+
+def captain_held(trace: Trace, start: int, stop: int) -> int | None:
+    captain = enemy_captain(trace)
+    if captain is None:
+        return None
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    last_unheld = start
+    for when, target in track(trace, {captain}, cols=("t", "target")).get(captain, []):
+        if when > stop:
+            break
+        if when >= start and target in tanks:
+            return last_unheld
+        last_unheld = max(last_unheld, when)
+    return None
+
+
+def value_at(spans: list[tuple[str, int, int]], when: int) -> str | None:
+    for value, start, stop in spans:
+        if start <= when < stop:
+            return value
+    return None
+
+
+def cleaves(trace: Trace) -> list[dict]:
+    captain = enemy_captain(trace)
+    if captain is None:
+        return []
+    picks = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast")
+             if rec.get("s") == captain and rec.get("sp") == CLEAVE]
+    groups: list[list[dict]] = []
+    for rec in trace.of("dmg"):
+        if rec.get("s") != captain or rec.get("sp") != CLEAVE:
+            continue
+        if groups and rec["t"] - groups[-1][0]["t"] <= HIT_GROUP_MS:
+            groups[-1].append(rec)
+        else:
+            groups.append([rec])
+    stands = holder_spans(trace, STAND, pull_end(trace))
+    out = []
+    for group in groups:
+        when = group[0]["t"]
+        named = [target for cast_at, target in picks if cast_at <= when]
+        target = named[-1] if named else group[0]["d"]
+        spot = at(trace, target, when)
+        landing = [at(trace, guid, when) for guid, spans in stands.items()
+                   if guid != target and value_at(spans, when) == "landing"]
+        gaps = [dist2(spot, where) for where in landing if spot and where]
+        others = []
+        for rec in group:
+            if rec["d"] == target:
+                continue
+            where = at(trace, rec["d"], when)
+            others.append((rec["d"], value_at(stands.get(rec["d"], []), when) or "none",
+                           dist2(spot, where) if spot and where else None, bool(rec.get("ok"))))
+        out.append({"t": when, "target": target, "hit": any(rec["d"] == target for rec in group),
+                    "killed": sorted(rec["d"] for rec in group if rec.get("ok")),
+                    "gap": min(gaps) if gaps else None, "others": others})
+    return out
+
+
 def boarding(trace: Trace) -> list[dict]:
-    """Per freeze: its window, and the first `go` and `back` any bot noted inside it, with who went."""
+    """Per freeze: its window, when a tank first held the captain, the first `go` and `back` any bot
+    noted inside it, `party`, the first `go` of a bot other than the board tank, and who went."""
     boards = holder_spans(trace, BOARD, pull_end(trace))
+    board_tanks = set(duties(trace).get("boardtank", []))
     out = []
     for start, stop in freezes(trace):
-        went, first_go, first_back, retreats = set(), None, None, 0
+        went, first_go, first_back, party, retreats = set(), None, None, None, 0
         for guid, spans in boards.items():
             for value, begin, _ in spans:
                 if not start <= begin <= stop + 15000:
@@ -133,12 +214,14 @@ def boarding(trace: Trace) -> list[dict]:
                 if value == "go":
                     went.add(guid)
                     first_go = begin if first_go is None else min(first_go, begin)
+                    if guid not in board_tanks:
+                        party = begin if party is None else min(party, begin)
                 elif value == "back":
                     first_back = begin if first_back is None else min(first_back, begin)
                 elif value == "retreat":
                     retreats += 1
-        out.append({"start": start, "stop": stop, "go": first_go, "back": first_back, "went": sorted(went),
-                    "retreats": retreats})
+        out.append({"start": start, "stop": stop, "held": captain_held(trace, start, stop), "go": first_go,
+                    "party": party, "back": first_back, "went": sorted(went), "retreats": retreats})
     return out
 
 
@@ -272,10 +355,11 @@ def show_boarding(trace: Trace) -> None:
         print("  no freeze")
         return
     for row in rows:
-        went = f"go +{clock(row['go'] - row['start'])}" if row["go"] is not None else "nobody went"
-        back = f"back +{clock(row['back'] - row['start'])}" if row["back"] is not None else "no return"
+        steps = ", ".join(f"{label} +{clock(row[label] - row['start'])}" if row[label] is not None else missing
+                          for label, missing in (("go", "nobody went"), ("held", "no tank held him"),
+                                                 ("party", "no party"), ("back", "no return")))
         retreat = f"  {row['retreats']} retreat(s)" if row["retreats"] else ""
-        print(f"  frozen {clock(row['start'])} for {clock(row['stop'] - row['start'])}: {went}, {back}{retreat}"
+        print(f"  frozen {clock(row['start'])} for {clock(row['stop'] - row['start'])}: {steps}{retreat}"
               f"  ({len(row['went'])} bot(s))")
 
 
@@ -355,6 +439,64 @@ def show_defensives(trace: Trace) -> None:
           " 50% to his hit, the second at 100%")
 
 
+def yards(value: float | None) -> str:
+    return f"{value:.1f} yd" if value is not None else "? yd"
+
+
+def show_cleave(trace: Trace) -> None:
+    print("CLEAVE")
+    if not mine(trace):
+        return
+    swings = cleaves(trace)
+    if not swings:
+        print("  no Cleave landed")
+        return
+    chained = [swing for swing in swings if swing["others"]]
+    stands = collections.Counter(stand for swing in chained for _, stand, _, _ in swing["others"])
+    killed = sum(len(swing["killed"]) for swing in swings)
+    print(f"  {len(swings)} swing(s): {len(swings) - len(chained)} on his target alone, {len(chained)} chained to "
+          f"{sum(stands.values())} more (" + ", ".join(f"{stand} {count}" for stand, count in stands.most_common())
+          + f"), {killed} killed")
+    gapped = [swing["gap"] for swing in swings if swing["gap"] is not None]
+    if gapped:
+        close = sum(1 for gap in gapped if gap < CLEAVE_JUMP)
+        print(f"  his target within {CLEAVE_JUMP:.0f} yd of a bot on the landing point: {close} of {len(gapped)} "
+              f"swing(s) with one there, closest {min(gapped):.1f} yd")
+    for swing in chained[:CLEAVE_LINES]:
+        dead = set(swing["killed"])
+        others = ", ".join(f"{trace.name(guid)} {stand} {yards(gap)}" + (" killed" if guid in dead else "")
+                           for guid, stand, gap, _ in swing["others"])
+        missed = "" if swing["hit"] else " (missed)"
+        print(f"    {clock(swing['t'])}  on {trace.name(swing['target'])}{missed} + {others}")
+    if len(chained) > CLEAVE_LINES:
+        print(f"    ... {len(chained) - CLEAVE_LINES} more chained swing(s)")
+
+
+def guide_landing(trace: Trace) -> tuple[str, str]:
+    swings = cleaves(trace)
+    gapped = [swing["gap"] for swing in swings if swing["gap"] is not None]
+    close = sum(1 for gap in gapped if gap < CLEAVE_JUMP)
+    hits = sum(1 for swing in swings for _, stand, _, _ in swing["others"] if stand == "landing")
+    return ("pass" if not close else "FAIL"), (f"{close} of {len(gapped)} swing(s) in reach, {hits} chain hit(s) on "
+                                               "the landing point")
+
+
+GUIDE = (
+    ("captain off the landing",
+     f"no Cleave target within {CLEAVE_JUMP:.0f} yd of a board healer on the landing point", guide_landing),
+)
+
+
+def show_guide(trace: Trace) -> None:
+    print("GUIDE")
+    if not mine(trace):
+        return
+    print("  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n")
+    for name, rule, measure in GUIDE:
+        verdict, measured = measure(trace)
+        print(f"    {name:<24} {verdict:<4}  [{rule}] {measured}")
+
+
 def show_cheats(trace: Trace) -> None:
     print("CHEATS")
     if not mine(trace):
@@ -376,12 +518,16 @@ SECTIONS = (
     ("cannons", "what the cannons aimed at, and any overheat", show_cannons),
     ("dodges", "Rocket Artillery and Burning Pitch dodges", show_dodges),
     ("defensives", "the tank buttons spent on the captain's stacks and boarding waves", show_defensives),
+    ("cleave", "each Cleave of the enemy captain, who it chained to and from where", show_cleave),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("guide", "the captain-hold tactic: pass or FAIL against its rule", show_guide),
 )
+
+SUMMARY = ("cleave",)
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":
