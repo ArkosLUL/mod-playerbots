@@ -17,6 +17,7 @@
     professor_putricide.py <file> --wear     up to the first death: damage taken by source, healing, Transformation uptime; eruption deaths' health
     professor_putricide.py <file> --healers  up to the first death: each healer's time moving by the raid's health, the walks, its healing still and moving; up to the first tank death, their time past heal distance of the player he hits
     professor_putricide.py <file> --spread   the boss spot, the group's bearing, the slots' hold and each bot's slot
+    professor_putricide.py <file> --drag     phase 3: the boss spot's moves, and the tank he hits walking with him at its back
     professor_putricide.py <file> --guide    one line per video guide tactic, pass or fail against its rule
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
@@ -104,7 +105,11 @@ What the generic views miss here:
   22.5 degrees in steps of 45, 18-33 the wall ring at 31 yd from 0 degrees in steps of 22.5, 34 his table
   (phase 3 only, the tank at the drink stand). Phases 1-2 open on 22, the wall spot nearest his table; a
   fouled spot moves to the clear spot nearest the table, and back nearer it once that one is clear by 2 yd
-  more. Phase 3 does the same from 34.
+  more, each puddle nobody eats counted at its size 15 s on, save at 34. Phase 3 does the same from 34.
+  **`--drag` reads his snapshot row's target** as the holder from his first phase 3 swing, each snapshot
+  standing until the next: the holder walks with him at its back while its moving flag is set and his
+  bearing lies over 90 degrees off its facing, as the core's melee roll reads it (no dodge, parry or
+  block from behind). His melee rows on the holder fall in the snapshot before them.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
   first (3-12 yd off the spot, 10-17 yd in heroic phase 3), 20-26 the back row at 18 yd; `0` is a
@@ -224,6 +229,7 @@ SPIT_SPEED = 20.0
 SPIT_RANGE_YD = 45.0
 COVERING_SPIT_MS = BLOAT_REPICK_MS - SLOW_MS - int(SPIT_RANGE_YD / SPIT_SPEED * 1000)
 MISSILE_MIN_YD = 5.0
+ORIENTATION = 4
 HEALTH = 5
 TARGET = 7
 MOVING = 8
@@ -1375,6 +1381,63 @@ def show_spread(trace: Trace) -> None:
         print(f"    {trace.name(guid):<14}  {held}")
 
 
+def him_behind(holder: list, him: list) -> bool:
+    bearing = math.atan2(him[2] - holder[2], him[1] - holder[1])
+    return abs(math.remainder(bearing - holder[ORIENTATION], 2 * math.pi)) > math.pi / 2
+
+
+def drag_rows(trace: Trace) -> dict | None:
+    third = next((when for value, when in phase_rises(trace) if value == "3"), None)
+    start = resumed_at(trace, third) if third is not None else None
+    if start is None:
+        return None
+    end = icc.pull_end(trace)
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank" and guid not in trace.humans}
+    swings = [rec for rec in trace.of("dmg") if start <= rec["t"] <= end and rec.get("sp") == MELEE
+              and trace.entries.get(rec.get("s")) == PUTRICIDE]
+    out = {"start": start, "end": end, "ms": {True: 0, False: 0}, "swings": {True: 0, False: 0},
+           "damage": {True: 0, False: 0},
+           "moves": sum(1 for _, when, _ in latch_spans(trace, "pp.spot", end)[1:] if start <= when)}
+    stamps = [rec for rec in trace.of("snap") if start <= rec["t"] <= end]
+    index = 0
+    for this, after in zip(stamps, stamps[1:]):
+        rows = {row[0]: row for row in this.get("u", []) if len(row) > MOVING}
+        him = next((row for guid, row in rows.items() if trace.entries.get(guid) == PUTRICIDE), None)
+        holder = rows.get(him[TARGET]) if him else None
+        while index < len(swings) and swings[index]["t"] < this["t"]:
+            index += 1
+        if not holder or holder[0] not in tanks or holder[HEALTH] <= 0:
+            continue
+        turned = bool(holder[MOVING]) and him_behind(holder, him)
+        out["ms"][turned] += after["t"] - this["t"]
+        for rec in swings[index:]:
+            if rec["t"] >= after["t"]:
+                break
+            if rec.get("d") == holder[0]:
+                out["swings"][turned] += 1
+                out["damage"][turned] += rec.get("a", 0) + rec.get("ab", 0)
+    return out
+
+
+def show_drag(trace: Trace) -> None:
+    if refuse(trace, "DRAG"):
+        return
+    data = drag_rows(trace)
+    if data is None:
+        print("  no phase 3 swing")
+        return
+    span = data["end"] - data["start"]
+    held = data["ms"][True] + data["ms"][False]
+    print(f"  phase 3 from his first swing at {clock(data['start'])} ({span / 1000:.1f} s): the boss spot's moves, and\n"
+          f"  the bot tank he hits by whether it walked with him at its back, where it can't dodge, parry or block\n")
+    print(f"    spot moves {data['moves']}, {data['moves'] * 60000 / max(span, 1):.1f} a minute")
+    for turned, label in ((True, "walking, him behind"), (False, "facing him or still")):
+        ms = data["ms"][turned]
+        rate = f"{data['swings'][turned] * 1000 / ms:.2f}" if ms else "-"
+        print(f"    {label:<20}  {ms / 1000:>5.0f} s  {100 * ms // max(held, 1):>3}% of {held / 1000:.0f} s held  "
+              f"swings {data['swings'][turned]:>3}, {rate} a second, {per_second(data['damage'][turned], ms)} a second")
+
+
 def p1_p2_end(trace: Trace) -> int:
     return next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), icc.pull_end(trace))
 
@@ -2454,6 +2517,7 @@ SECTIONS = (
     ("healers", "up to the first death: each healer's time moving by the raid's health, the walks, its healing "
                 "still and moving", show_healers),
     ("spread", "the boss spot, the group's bearing, the slots' hold and each bot's slot", show_spread),
+    ("drag", "phase 3: the boss spot's moves, and the tank he hits walking with him at its back", show_drag),
     ("guide", "one line per video guide tactic, pass or fail against its rule", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )

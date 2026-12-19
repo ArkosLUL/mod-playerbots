@@ -2172,3 +2172,84 @@ catches pass 7 or slowed-chase kiter deaths with 10 or fewer of the raid
 dead reach 6. No retunes.
 
 **Shared code:** none. **Questions:** State 1.
+
+## Round 27 (build `6fc91c3e1`, round 26's code)
+
+**Read:** window reports `w174-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide`, `--chases`, `--abom` and
+`--transition` over all 60; scratch: each driver's first `icc putricide
+abomination` move and its cast from the pull's first snapshot, the 25H
+transition's ooze spits and energy at 80%, slowed-chase kiter deaths by
+raid dead.
+
+**Deaths** (25N, 25H): his melee 185 (20 pulls), 97; Mutated Plague 93
+(9), 18 (1); Mutated Slime/Slime Puddle 81 (15), 16; Expunged Gas 73 (4),
+380 (27); Transformation 34, 84; Choking Gas Explosion 26, 29; Eruption
+23, 158 (24); Malleable Goo 15, 6; Bloat 11, 85; Unbound Plague 0, 19.
+25N killed 13, 11 clean; wipes 2 in P1, 3 in P2, 12 in P3. 25H closest
+15% (icch30, C).
+
+**Verdict on round 26:**
+
+- **Idle-ooze hazard for slot healers:** holds. Healers off the ooze stack
+  16 to 1 pull (icch4; target 6). 25N early P2 wipes 3, inside the
+  back-out. 25N clean kills 12 to 11, 2 P1 wipes coming from fix 1's bug.
+- **Onward-leg rank (round 25):** its back-out met; backed out (fix 3).
+- 239 3 read anew (target 2), 252 4 (3), out of puddles 3 (met), boxed
+  slowed chases 18 25N (met) and 29 25H (14).
+
+**1. A driver channelling Ritual of Souls never drinks** (abomination
+rides 3: iccn30, iccn14, icch6, wiping at 88%, 85% and 82%). The druid
+driver clicked the warlock's portal before the pull (shared Base
+`RitualOfSoulsActions.cpp`, its trigger needing no combat), and its
+channel (58887) ran from the pull's first snapshot to 30.3-31.5 s.
+`IccPutricideWalkAction::WalkTo` refuses while
+`IsMovementPreventedByCasting()`, so the drink walk never reached MoveTo
+(no `move` row); it first rode at 0:47-0:48 against about 0:17 elsewhere,
+other drivers walking by 0.2-0.6 s. Bug. Fix: the Drink walk interrupts a
+non-melee cast blocking it, then walks. Every difficulty and size.
+Non-driver clickers channel up to 18 s into pulls too: shared code, left
+(boss doc Known gaps).
+
+**2. No heroic ooze spit in P1 (decision 296).** `GetPpAbomPlan` holds the
+ooze spit on heroic in P1, as under the gate. On `6fc91c3e1` 7 25H pulls
+spat on a P1 ooze (icch1, 12, 13, 18, 22, 23, 26); icch1, 13, 18 and 23 met
+80% with 30-38 energy and no slowed transition chase.
+
+**3. Onward-leg rank backed out.** Its back-out met: slowed catches 7 (3,
+4), kiters dying in a slowed chase with 10 or fewer dead 7 (iccn6 1:37,
+icch6 1:19, icch13 2:45, icch11 3:11, icch28 2:24, 2:36, 6:56) against 2;
+25H boxed slowed chases 14 to 29 (24 before the rank), 25N 19 to 18 (23).
+The rank demotes the healer bucket: those kiters had 2 healers in reach
+35-50% of their chase. `SlowedKite` ranks by bucket and score again;
+`SlowedLegOpen` stays.
+
+**4. Reader fixes.** 239's first P3 swing could be the one crossing 35%
+(iccn3, iccn6, 0.0-0.1 s after): it reads his first swing 10 s or more
+after 35% (`resumed_at`), 5 fails to 3. `242/296 no heroic ooze spit`
+counts P1 from the pull, not from 82%, and shows the 80% transition's
+ooze spits apart: 7 of 30 25H pulls fail, 3 more spat only in the
+transition. `--abom` names the first drink
+walk and a cast the driver held from the pull.
+
+**Not picked:** the 25H transition ooze spit at 90+ (icch4, icch9, icch16,
+16, 17 and 11 dead to the unslowed re-pick): the 90 rule allows it, so a
+rule change (question 1). 25N P3 tank deaths and plague holders: tanks
+take 28-34k swings and die walking to stands, stacks 4-6, no root cause
+read. No add at a transition 13 (the cap); Blink 7, off-tank in taunt
+range 6, 237 pre-stack 4, not root-caused.
+
+**Reader:** the above, tests for the P1 count with the transition apart,
+the swing crossing 35% and the held cast.
+
+**Next window should show:** abomination rides failing 0 (3), every first
+drink walk within 1 s of the pull, no 25N P1 wipe (2); 242/296 failing 0
+(7), the 25H driver meeting 80% with a median 70+ (about 67), no 25H
+eruption death before 80%; slowed-chase kiter deaths with 10 or fewer
+dead under 4 (7), slowed catches under 7 (7), boxed slowed chases at most
+23 (25N) and 24 (25H); healers off the stack at most 3 (1), 239 at most
+3; 25N 11+ clean kills. Back-outs: the drink walk's interrupt needs none
+(a bug fix); 296 is the user's. No retunes.
+
+**Shared code:** none touched; the Ritual of Souls clickers' channel into
+the pull is shared Base behaviour, flagged. **Questions:** State 1.
