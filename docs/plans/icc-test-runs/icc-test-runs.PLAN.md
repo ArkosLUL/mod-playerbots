@@ -151,6 +151,10 @@ user.
 running finish and merge; their windows wait for the user's go. Lich King
 r33 (decisions 322-324, on window 191) waits for the user too.
 
+Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
+(25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
+the user.
+
 **Window 191, build `00b1d1cb9`** (2026-12-19): Lich King r32, 60 of 60
 valid, no crash, no kill. 25N closest 38% (38%), medians 44-48% (49-69%),
 10:26 (9:08); 25H closest 69% (69%), medians 71-73% (70-74%), Shambling
