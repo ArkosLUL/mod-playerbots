@@ -9,9 +9,74 @@ DBCs; `measure` on window 162's 30 25N and 30 25H traces (build
 
 ## Gaps
 
-Not written yet: the gap list against
-[the raid doc](../../../raids/icecrown-citadel/icecrown-gunship-battle.md),
-then the tactic table and the interview (decisions 275, 285).
+Against [the raid doc](../../../raids/icecrown-citadel/icecrown-gunship-battle.md)
+("doc"), settled from the core and window 162 (the Alliance raid: the
+enemy ship is Orgrim's Hammer, its captain High Overlord Saurfang).
+
+1. **Cleave 15284 reaches 10 yd past his target** (doc: no reach). A melee
+   chain of 3: his target, then the nearest players within 10 yd of that
+   target and in his front half, in its line of sight (core
+   `Spell::SearchChainTargets`: melee jump radius 10 yd, `HasInArc(π)` for
+   non-bouncing chains; no `spell_jump_distance` row). Window 162's extra
+   victims (`cleave_geo.py` in the session scratchpad `gunship/`): 25N 52 of
+   70 were board healers on the landing point, 6.0 yd from the board tank,
+   9.7 yd ahead of the captain and 22° off his facing; 16 melee boarders
+   near him going in or walking from the mage back to the landing point.
+   25H: 59 of 102 board healers on the landing point, 42 melee boarders.
+   Deaths: 25N 138 (27 of 27 pulls, first at 0:51 median), 25H 42.
+2. **25N hits harder than 25H** on the Alliance raid's side: Saurfang's
+   damage modifier is 90 on 25N, 72.6 on 25H (Muradin 90 and 114.7; §
+   Creatures). Measured Cleave p50 25.7k against 23.2k, swing 16.5k
+   against 12.6k: the same layout kills on 25N what 25H's healers survive.
+3. **His swing runs 1.9 s, not 1.5 s** (doc, Defensives): the DB says
+   1.5 s, but a Battle Fury stack lands every 1.9 s p50 and auto attacks
+   2.2 s apart (Cleave takes a swing). The windows open about 9.5 s and
+   19 s into a hold, the retreat at 38 s (32 s on heroic).
+4. **The guides hold him at the edge between the ships.** Warcraft Tavern
+   25: "Bring the commander close to the edge between ships, being careful
+   not to fall off." Wowhead: "drag the Commander all the way to the side
+   of the ship to be within range of the raid healers still standing on
+   your ship." The strategy's tank spot is 6 yd in from the landing point
+   toward the mage (`GunshipStands.cpp` `TankSpot`), which leaves the
+   landing point in his front half and within 10 yd of his target.
+5. **The near rail has deck along it** (window 162, 4 25N traces, frame
+   Orgrim's Hammer at (-384.9, 1989.8) heading 17.6°): the axethrowers'
+   slots run along it at transport-local y 22-28 from x -17 to 12, other
+   units stood at y 24-26 up to x 26; the landing point is (12, 31), the
+   tank spot (12, 25), the mage's area (15, -1). The Skybreaker (the Horde
+   raid's enemy) is unmeasured: the pools are all Alliance.
+
+## Tactic table
+
+Guide is Warcraft Tavern 25 (WT), Wowhead (WH) or instant-carry (IC);
+strategy is the doc.
+
+| # | Tactic | Guide | Strategy | Server fact | Outcome |
+|---|---|---|---|---|---|
+| 1 | Where the board tank holds the captain | the edge between the ships (WT), the ship's side in range of the home healers (WH) | 6 yd in from the landing point toward the mage | gap 1 | differs: question 1 |
+| 2 | Board healers | 1-2 board (WH); all but the 2 home healers (WT) | all but the 2 home healers, on the landing point | gap 1 | count same; stand follows question 1 |
+| 3 | Home deck crew | 1 tank, 2 healers (WT, WH) | same | - | same |
+| 4 | Boarding order | the tank first, the rest once he holds the captain (WT, WH) | the board tank at the freeze, the rest once a tank holds him or 15 s on | - | same |
+| 5 | Who boards | the non-ranged (WT), all DPS (WH) | melee DPS; ranged only with no melee DPS | - | same as WT |
+| 6 | Leaving | once the mage dies, the tank after everyone (WH) | same, the tank after the others or 10 s | he turns on whoever is left | same |
+| 7 | Battle Fury | leave briefly or use defensives (IC) | defensives at +50% and +100%, retreat at +200% | 16 s per stack | same |
+| 8 | Cannons | any DPS or healer (WT), ranged and spare healers (WH); Blast, Incinerate near full | ranged DPS, then melee; Incinerate from 90 heat | Overheat at 100 | same |
+| 9 | Cannon targets | the rocketeers (WT) | mortars, then gunners, then the rest | - | same |
+| 10 | Home ranged | axethrowers first (WT) | home-deck boarders first, then axethrowers, then mortars, in range | Hurl Axe killed 1 in 60 pulls | assumption 1 |
+| 11 | Rocket artillery | move out (WT, WH) | dodge spots | Explosion 4 yd | same |
+| 12 | Home tank | gathers the boarders (WH) | portal exit, taunts loose boarders | - | same |
+| 13 | Heroism | - | at the first boarding (a tank held the captain 3 s) | - | assumption 2 |
+| 14 | Personal burst | - | held all fight: the gate saves it for boss-flagged targets and the mage is not one | - | assumption 3 |
+
+Assumptions (agreed rows the user may veto): 1. home ranged kill boarders
+on our deck before the axethrowers; 2. Heroism at the first boarding; 3.
+personal cooldowns stay held on the freeze mage (releasing them needs a
+shared-gate change).
+
+Question 1, where the board tank holds the captain: answered as decision
+286 (along the near rail about 15 yd from the landing point, facing the
+rail). Not taken: the healers behind him about 12 yd from the tank; the
+board healers staying home to heal across.
 
 ## Fact sheet: boss_icecrown_gunship_battle
 

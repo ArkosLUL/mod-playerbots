@@ -1454,6 +1454,13 @@ which rewrote them after those docs were written.
 285. **Gunship keeps polishing** (2026-12-19): not done on window 162; facts
     sheet, tactic table and interview (decision 275), then polish lanes on
     25N's boarding party deaths to the enemy captain's Cleave.
+286. **Gunship captain held along the near rail** (2026-12-19): at every
+    difficulty the board tank drags the enemy captain along the rail facing
+    the raid's ship to about 15 yd from the landing point `(lane may
+    tune)`, his face toward the rail; the board healers keep the landing
+    point. Cleave reaches 10 yd past his target in his front half
+    ([facts](facts/icecrown-gunship-battle.md) § Gaps). The tactic table's
+    three assumptions stand unless the user vetoes them.
 
 ## Facts
 
