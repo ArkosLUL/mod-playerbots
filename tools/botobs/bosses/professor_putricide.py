@@ -117,10 +117,11 @@ What the generic views miss here:
   first (3-12 yd off the spot, 10-17 yd in heroic phase 3), 20-26 the back row at 18 yd; `0` is a
   release. **`pp.rings`** is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd
   off it unless a bot tank drags him.
-- **`pp.gate` is the hold before a transition**, from his 84% in phase 1 on heroic and 37% in phase 2 at
-  every difficulty: `0` off, `1` an ooze or cloud alive, `2` an Unstable Experiment landing or due within
-  the push's lead, `3` pushing, `4` (heroic 84% only) the abomination short of 90 energy. While `1`, `2` or
-  `4`, every damage dealer is in `pp.brake`; `--guide` gives the time held and the health he lost in it.
+- **`pp.gate` is the hold before a transition**, from his 84% in phase 1 on heroic and 39% in phase 2 at
+  every difficulty (37% through `9afb6ab40`): `0` off, `1` an ooze or cloud alive, `2` an Unstable
+  Experiment landing or due within the push's lead, `3` pushing, `4` (heroic 84% only) the abomination
+  short of 90 energy. While `1`, `2` or `4`, every damage dealer is in `pp.brake`; `--guide` gives the time
+  held and the health he lost in it.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
   adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
   ride off the abomination's snapshots, from the pull; the stack side off stacker positions before each
@@ -156,7 +157,9 @@ What the generic views miss here:
   each Gaseous Bloat cast it starts, 2.5 s in allowing 1 s to walk off; and at a transition's first pick of
   each new cloud, every living melee or tank bot without Ooze Variable within 15 yd of it in the snapshot
   before must hit it from 1 s before the cast to 1.5 s in. The ooze spit hold covers phase 1, his 80%
-  transition until he resumes (his first swing 10 s on) and his first snapshot at 37% to 35%; the
+  transition until he resumes (from 10 s on, his first swing, his first snapshot with his target within
+  8 yd, or 10 s after his target first shows, whichever is first: a swing the tank avoids writes no `dmg`
+  row) and his first snapshot at 39% to 35%; the
   transition spits the cloud first seen from 80% until he resumes and
   its first two Gaseous Bloats as `--chases` reads them; the Bloodlust line the last Tear Gas removal within
   50 s of 35%, else his first swing 10 s on.
@@ -248,6 +251,7 @@ HEAL_DISTANCE = 38.5
 HOLD_PCT = 85
 TRANSITION_MS = 50000
 RESUME_AFTER_MS = 10000
+RESUME_WALK_CAP_MS = 10000
 PUDDLE = 37690
 UNSTABLE_EXPERIMENT = (70351, 71966, 71967, 71968)
 HAND_OF_PROTECTION = (1022, 5599, 10278)
@@ -342,7 +346,7 @@ PUDDLE_SCALE_YD = 2.5
 STACK_SCALE = 0.2
 LIVE_STEP_MS = 30000
 BLINK_SETTLE_MS = 1000
-SPIT_HOLD_LATE_PCT = 37
+SPIT_HOLD_LATE_PCT = 39
 LUST = (2825, 32182)
 TEAR_GAS = (71615,)
 LUST_SLACK_MS = 500
@@ -899,6 +903,22 @@ def health_cross(trace: Trace, pct: float) -> int | None:
 def resumed_at(trace: Trace, after: int) -> int | None:
     return next((rec["t"] for rec in trace.of("dmg") if rec["t"] >= after + RESUME_AFTER_MS
                  and rec.get("sp") == MELEE and trace.entries.get(rec.get("s")) == PUTRICIDE), None)
+
+
+def back_in_reach(trace: Trace, after: int) -> int | None:
+    targeted = None
+    for rec in trace.of("snap"):
+        if rec["t"] < after + RESUME_AFTER_MS:
+            continue
+        rows = {row[0]: row for row in rec.get("u", []) if len(row) > TARGET}
+        him = next((row for guid, row in rows.items() if trace.entries.get(guid) == PUTRICIDE), None)
+        victim = rows.get(him[TARGET]) if him and him[TARGET] else None
+        if victim is None:
+            continue
+        targeted = rec["t"] if targeted is None else targeted
+        if math.dist(him[1:3], victim[1:3]) <= SLASH_REACH_YD or rec["t"] - targeted >= RESUME_WALK_CAP_MS:
+            return rec["t"]
+    return None
 
 
 def death_blow(trace: Trace, death: dict) -> str:
@@ -1999,8 +2019,8 @@ def guide_spit_hold(trace: Trace) -> tuple[str, str]:
     second, third = rises.get("2"), rises.get("3")
     windows = [("phase 1", 0, end if second is None else second)]
     if second is not None:
-        resumed = resumed_at(trace, second)
-        windows.append(("80% transition", second, end if resumed is None else resumed))
+        marks = [mark for mark in (resumed_at(trace, second), back_in_reach(trace, second)) if mark is not None]
+        windows.append(("80% transition", second, min(marks, default=end)))
     late = health_cross(trace, SPIT_HOLD_LATE_PCT) if third is not None else None
     if late is not None and late <= third:
         windows.append((f"{SPIT_HOLD_LATE_PCT}-35%", late, third))

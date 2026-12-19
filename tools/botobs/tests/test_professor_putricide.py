@@ -932,7 +932,7 @@ class Guide(unittest.TestCase):
             "    242 slash while eating        n/a   [80%+ of eats with its target in reach (5.5 yd for an add, 8 for "
             "him) slash within 1 s] no Eat Ooze cast\n"
             "    303 no heroic ooze spit       pass  [on heroic, no Regurgitated Ooze on a green ooze in phase 1, his "
-            "80% transition or from 37% to 35%] phase 1 0, 80% transition 0 ooze spit(s); not ridden at 80%\n"
+            "80% transition or from 39% to 35%] phase 1 0, 80% transition 0 ooze spit(s); not ridden at 80%\n"
             "    237 stacked before the pick   n/a   [at each heroic transition's first ooze pick, the ranged and "
             "healers a median 4 yd or less off their middle, it 15 yd or less from him] 80% no ooze pick seen, 35% no "
             "ooze pick seen\n"
@@ -1115,6 +1115,25 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_spit_hold(load(records + [spit(106000)])),
                          ("pass", "phase 1 0, 80% transition 0 ooze spit(s); 100 energy at 80%"))
         self.assertEqual(pp.guide_spit_hold(load(pull(diff=1))), ("n/a", "normal mode: no ooze spit hold"))
+
+    def test_the_transition_hold_ends_with_his_victim_in_reach(self):
+        def facing(when: int, yards: float) -> dict:
+            row = snap(when, (PUTRICIDE, 4356.0, 3240.0), (BULWARK, 4356.0, 3240.0 - yards))
+            row["u"][0][pp.TARGET] = BULWARK
+            return row
+
+        records = pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+                            riding(89000), hit(105000, BULWARK, 0, PUTRICIDE, 6000)]
+        spit = {"t": 102500, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": OOZE}
+        self.assertEqual(pp.back_in_reach(load(records + [facing(101000, 20.0), facing(102000, 6.0)]), 90000),
+                         102000)
+        self.assertEqual(pp.guide_spit_hold(load(records + [facing(101000, 20.0), facing(102000, 6.0), spit])),
+                         ("pass", "phase 1 0, 80% transition 0 ooze spit(s); 100 energy at 80%"))
+        self.assertEqual(pp.guide_spit_hold(load(records + [facing(101000, 20.0), facing(103000, 6.0), spit])),
+                         ("FAIL", "phase 1 0, 80% transition 1 ooze spit(s); 100 energy at 80%"))
+        far = [facing(when, 20.0) for when in range(101000, 113000, 1000)]
+        self.assertEqual(pp.back_in_reach(load(pull() + far), 90000), 111000)
+        self.assertIsNone(pp.back_in_reach(load(pull() + [facing(99000, 6.0)]), 90000))
 
     def test_stacked_on_him_before_the_transition_pick(self):
         pick = cast(92000, OOZE, 72836)

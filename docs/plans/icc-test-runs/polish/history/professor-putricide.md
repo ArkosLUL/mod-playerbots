@@ -2488,3 +2488,63 @@ Back out the stack point if eruption deaths pass 60 on 25N (41) or 220 on
 25H (183), or `healers off the ooze stack` fails over 6 (3).
 
 **Shared code:** none touched. **Questions:** State 1 and 2.
+
+## Round 31 (build `fecf2eaa0`, round 30's code)
+
+**Read:** window reports `w184-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide`, `--transition` and
+`--puddles` over all 60 and over `67d59dd12`'s 60; scratch: the driver's
+energy as each pair landed, the 25H gate's timeline, transition kiters
+against eruptions, per-design tallies.
+
+**Deaths** (25N, 25H; `67d59dd12` in brackets): Mutated Plague 175 in 10
+pulls (72), 1; Expunged Gas 71 in 4 (51), 322 in 22 (345); his melee 65 in
+19 (119), 98 (110); Eruption 6 (41), 161 (183); Mutated Slime/Slime Puddle
+37 (37), 80 in 14 (28 in 8); Transformation 7, 101 (74); Bloat 6, 81 (56);
+Choking Gas Explosion 10 (33), 16; Malleable Goo 10 (33); Unbound Plague
+16 (25H).
+
+**Verdict on round 30.** 316: 25H pulls meeting 80% with an add up fell
+16 to 11 (A 4 to 3, B 6 to 4, C 6 to 4), short of under 10; the driver met
+80% with a median 99 energy (A 99, B 98.5, C 99; B 77), the re-pick still
+unslowed in 8 pulls (icch1, 3, 6, 10, 14, 27, 28, 29; target under 3).
+Kept: the user's decision; question 3 asks about its cost. The stack
+point holds: blast and goo hits on stackers 181 to 63 (25N A 24 to 15, B
+51 to 22, C 41 to 11; 25H A 52 to 0, B 3 to 15, C 10 to 0), pulls 20 to
+8; its back-outs stay clear (eruption deaths 25N 41 to 6, limit 60; 25H
+183 to 161, limit 220; healers off the ooze stack 3 to 2, limit 6). The
+transition ooze hold failed 5 to 9 (A 1 to 2, B 0 to 7, C 4 to 0): fix 1.
+
+**1. The transition ooze hold until he is back in melee** (303 failing
+9). Every spit came after the bots' `resumedMs` (`PutricideTick.cpp:107`,
+read at `PutricideAbomination.cpp:417`), his react state turning
+aggressive at the table, and 0.5-6.1 s before his first swing, the
+reader's resume, as he walked back (spit against swing): icch22 2:55.7 /
+3:01.8, icch2 3:08.1 / 3:11.2, icch14 3:25.5 / 3:27.4, icch17 3:02.3 /
+3:03.2, icch23 3:33.7 / 3:34.2, icch26 3:10.7 / 3:12.9, icch5 2:59.4 /
+3:02.7, icch7 2:57.5 / 2:58.0, icch8 3:04.0 / 3:04.5. Built:
+`PpState::backInMeleeMs` latches the first scan he is aggressive with his
+victim in melee reach, or 10 s after the flip, and clears while he is
+passive; heroic phase 2 holds ooze spits until it is set. The cap keeps a
+victim he can't reach from holding the spit for good. His swing tests the
+same `IsWithinMeleeRange` (`UnitAI::DoMeleeAttackIfReady`), with his attack
+timer run down on the walk, so the latch lands within one 200 ms scan of
+his first swing.
+
+**Reader:** `--puddles` shows the abomination's energy as each pair
+landed (`-` unridden); test.
+
+**Not picked:** question 3; eruptions throwing transition kiters holding
+in the stack (7 thrown closer to the cloud, 7 on `67d59dd12`; decision 237
+runs the cloud through the stack as the green erupts); 25N P1-P2 wipes
+(iccn15's P1 bloat dropped after 0.4 s and re-picked on a stale slow,
+iccn4 and iccn23 boxed slowed kiters); Divine Sacrifice 1 eruption short a
+pull in 9; 6 mages with Blink free staying or finding no landing.
+
+**Next window should show:** 25H 303 ooze spit at most 1 (9), every ooze
+spit after his first swing; watch 25H `no add at a transition` (11), 252
+(11) and the driver's energy at each pair (`--puddles`). Back out the
+melee latch if the 25H transition re-pick runs unslowed in more than 8
+pulls (8) or 25H Expunged Gas passes 360 (322).
+
+**Shared code:** none touched. **Questions:** State 1-3.
