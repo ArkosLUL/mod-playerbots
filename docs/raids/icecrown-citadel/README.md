@@ -134,7 +134,8 @@ definition alone:
   nor note.
   Rows: Marrowgar's opener (boss 36612), burst window (lust waits for the main tank on its spot, at
   most 15 s) and resist schools (frost while a non-tank bot paladin lives), Deathwhisper's burst
-  window (lust waits for phase 2),
+  window (lust waits for phase 2), the Gunship's burst window (the boarding party's damage dealers
+  save theirs for the first freeze mage),
   Saurfang's opener (boss 37813) and burst window (lust waits for Frenzy), Festergut's opener (boss
   36626) and resist schools (shadow: Gaseous Blight, Blighted Spores, Pungent Blight) with Aura Mastery
   wanted on shadow, Putricide's opener

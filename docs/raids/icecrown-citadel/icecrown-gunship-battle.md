@@ -116,8 +116,14 @@ once any tank has held the captain 3 s, which is the boarding. Personal cooldown
 freeze mage's type flags are 72), so `AddSC_IccGunshipBotScripts` puts both sides' freeze mage, gunners,
 mortars and boarders on the gate's personal-only list
 ([burst gate](../../systems/consumables-and-burst.md#the-burst-gate)). A damage dealer fires them as soon
-as its pick is one of those. Lust and Hysteria stay off it: the main tank (the board tank) holds the
-boarders on the raid's deck, so they would go at the first wave, about 0:12.
+as its current target is one of those. Lust and Hysteria stay off it: the main tank (the board tank) holds
+the boarders on the raid's deck, so they would go at the first wave, about 0:12.
+
+The boarding party saves its burst for the first freeze mage (decision 297), whose death ends the freeze.
+Until the first freeze ends (`GsbState::thawed`), `IccGunshipBurstWindow` (the `icc burst window` hook)
+holds every burst action but lust of a damage dealer that boards at a freeze (boarder, melee cannoneer,
+ranged ones when no melee damage dealer exists) unless it stands on his deck with the freeze mage as its
+target. From the first thaw it spends like everyone else.
 
 ## Coordinates
 
@@ -166,12 +172,13 @@ fall.
 ## Known gaps
 
 - No coordinate or line of sight is checked: the decks are gameobject floors (see Coordinates).
-- Lust seldom goes at the boarding: on `81843dbe3` Heroism went out in 8 of 120 pulls, at 0:53 to 2:40.
+- Lust seldom goes at the boarding: Heroism went out in 8 of 120 pulls on `81843dbe3`, at 0:53 to 2:40,
+  and 11 of 120 on `670b6c835`.
   The shamans' lust node first arms long after the first hold (1:10 in 25N iccn1); not root-caused.
-- A damage dealer with no pick (`gsb.target` `none`) falls back on the generic target, which can be the
-  captain: on `81843dbe3` 149 of the 150 personal burst and potion casts went on him, in 33 of 120 pulls.
-- The boarding party fights the first boarders from about 0:12, so its personal burst goes there and
-  most of it is still cooling down for the first freeze mage (boarding about 0:30).
+- A damage dealer with no pick (`gsb.target` `none`) falls back on the generic target, which the burst gate
+  reads: the captain (25N 34 of 2063 personal casts on `670b6c835`) or an axethrower on the enemy ship,
+  out of a melee dealer's reach. The boarding party's hold covers this until the first thaw; after it,
+  boarders cast on gunners again (25N 246 casts on `670b6c835`, decks not split).
 - The defensive thresholds are guesses until a pull shows the stacks against the tank's health.
 - A home tank's window latch ends once fewer than 3 boarders sit on it (and none is a Veteran), so a wave
   that flaps around 3 can cost a second button every 12 s or so. Kept so each fresh wave gets one.
@@ -184,19 +191,21 @@ Deathwhisper set done, every member boarded on the docked raid ship, Muradin's g
 Every pool is Alliance, so the Skybreaker has never been the enemy ship. 25N and 25H, with the 10-man
 check at 10N and 10H.
 
-**Done** by the rule, 8 of 10 clean per roster design on one build, with the `--guide` line passing in
+**Done** by the rule, 8 of 10 clean per roster design on one build, with every `--guide` line passing in
 every pull. Met at all four difficulties on `81843dbe3` (the near-rail spot): clean 25N A 9, B 9, C 9;
-25H 10, 9, 10; 10N and 10H 30 of 30. The guide line passed in 116 of 120 pulls (failing 25N iccn30, 25H
-icch17, icch18, icch23).
+25H 10, 9, 10; 10N and 10H 30 of 30; the captain guide line passed in 116 of 120 pulls. Met again on
+`670b6c835` (personal burst released): 25N and 25H 30 of 30 clean, 10N 30, 10H 29; the captain line
+passed in 118 of 120, the saved-burst line, written after that build, in 1.
 
-**Baseline** `81843dbe3`, 30 kills each, median deaths 0 everywhere. 25N: 1:52, Cleave 27 and his melee
-12 deaths, all in 5 pulls, 35 of them in three kills past 4:15 (iccn4, iccn26, iccn30). 25H: 2:32, Cleave
-12 and melee 5 in 4 pulls. 10N 1:32, one death; 10H 2:15, 8. The party went a median 12.5 to 14.8 s
-after a freeze, never at the 30 s cap. Before it (`8a026e2a0`, tank 6 yd from the landing point) 25N lost
-138 to Cleave and 25H 42.
+**Baseline** `670b6c835`, 30 kills each, median deaths 0 everywhere. 25N: 1:40, Cleave 3 and his melee 5
+deaths in 5 pulls. 25H: 2:30, 7 in 2. 10N 1:29, 3 in 1; 10H 2:13, 11 in 3. The first freeze lasted a
+median 34.3 s (25N), 35.8 (25H), 27.3 (10N), 29.9 (10H). The party went at the 15 s no-hold clause, before
+any tank held the captain, in about 40% of freezes, where most deaths fall. Before the release
+(`81843dbe3`) 25N lost 39 and kills took 1:52; before the near-rail spot (`8a026e2a0`, tank 6 yd from the
+landing point) 25N lost 138 to Cleave and 25H 42.
 
 **Open:** the defensive thresholds against the tank's health (`--defensives`), dodges against Explosion
-hits, deaths by falls (the rescue's teleport 67335), the personal burst release (`--burst`, no pull
+hits, deaths by falls (the rescue's teleport 67335), the boarding party's saved burst (`--guide`, no pull
 yet), lust at the boarding (Known gaps).
 
 ## What a trace answers
@@ -222,5 +231,6 @@ Each mortar cast is a hazard circle (69679, 4 yd). No cheat key. `tools/botobs/b
 party's go, the return), `--targets`, `--cannons`, `--dodges`, `--defensives`, `--cleave` (each Cleave's
 chain victims with their stand and distance from his target, and that target's distance from the landing
 point's bots; `--summary`), `--burst` (damage dealers' burst casts by their `gsb.target` pick, the base
-gate's veto rows on personal cooldowns, lust casts), `--cheats`, `--guide` (his Cleave target never
-within 10 yd of a board healer on the landing point).
+gate's veto rows on personal cooldowns, the boarding party's casts and `icc burst window` holds until the
+first mage died, lust casts), `--cheats`, `--guide` (his Cleave target never within 10 yd of a board
+healer on the landing point; no boarding-party burst before the first mage died but on its `mage` pick).

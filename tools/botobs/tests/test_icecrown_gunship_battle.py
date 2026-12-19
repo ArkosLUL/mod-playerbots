@@ -3,8 +3,9 @@
     python -m unittest discover -s tools/botobs/tests
 
 A synthetic pull pins the freeze steps, the thaw stacks, the roster, the deck times, the boarding windows,
-the cannon aims, the dodges, the captain-name alias, the captain's Cleave chains and the burst cooldowns,
-and the shared v14 fixture shows every section reads empty on a trace that is not the gunship.
+the cannon aims, the dodges, the captain-name alias, the captain's Cleave chains, the burst cooldowns and
+the boarding party's burst saved for the first mage, and the shared v14 fixture shows every section reads
+empty on a trace that is not the gunship.
 """
 from __future__ import annotations
 
@@ -273,13 +274,44 @@ class SyntheticPull(unittest.TestCase):
             "  personal: 1 cast(s) by 1 of 2 damage dealer(s), on mage 1\n"
             "    0:34.000  Shiv Death Wish on its mage pick\n"
             "  held by the boss-only gate: 1 veto row(s) by 1 bot(s), on boarder 1\n"
+            "  boarding party, 1 damage dealer(s), until the first mage died at 0:50.000: 1 cast(s) on him,"
+            " 0 elsewhere; 0 hold row(s) by 0 bot(s)\n"
             "  lust: Heroism Ward 0:36.000\n"))
 
     def test_burst_section_with_nothing_cast(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             gsb.show_burst(self.trace)
-        self.assertEqual(out.getvalue(), "BURST\n  personal: none cast by 2 damage dealer(s)\n  lust: none cast\n")
+        self.assertEqual(out.getvalue(), (
+            "BURST\n"
+            "  personal: none cast by 2 damage dealer(s)\n"
+            "  boarding party, 1 damage dealer(s), until the first mage died at 0:50.000: 0 cast(s) on him,"
+            " 0 elsewhere; 0 hold row(s) by 0 bot(s)\n"
+            "  lust: none cast\n"))
+
+    def test_the_boarding_party_keeps_its_burst_for_the_first_mage(self):
+        burst = gsb.party_burst(load(burst_pull()))
+        self.assertEqual((burst["thaw"], burst["party"], burst["kept"], burst["spent"]),
+                         (50000, {SHIV}, [(34000, SHIV, "Death Wish", "mage")], []))
+        self.assertEqual(gsb.guide_party_burst(load(burst_pull())), ("pass", "1 on the mage, 0 elsewhere"))
+
+    def test_the_guide_fails_a_boarder_spending_its_burst_on_a_boarder_first(self):
+        records = burst_pull() + [
+            note(12000, SHIV, gsb.TARGET, "boarder"),
+            {"t": 12500, "e": "cast", "s": SHIV, "sp": 13750, "tgt": SHIV},
+            {"t": 13000, "e": "veto", "g": SHIV, "m": gsb.MAGE_HOLD, "a": "death wish"},
+            {"t": 60000, "e": "cast", "s": SHIV, "sp": 1719, "tgt": SHIV},
+        ]
+        burst = gsb.party_burst(load(records))
+        self.assertEqual(burst["spent"], [(12500, SHIV, "Adrenaline Rush", "boarder")])
+        self.assertEqual(len(burst["held"]), 1)
+        self.assertEqual(gsb.guide_party_burst(load(records)),
+                         ("FAIL", "1 on the mage, 1 elsewhere (boarder 1)"))
+
+    def test_the_saved_burst_does_not_apply_without_a_freeze(self):
+        records = [rec for rec in burst_pull() if rec.get("k") != gsb.PHASE]
+        self.assertIsNone(gsb.party_burst(load(records)))
+        self.assertEqual(gsb.guide_party_burst(load(records)), ("n/a", "no freeze"))
 
     def test_a_captain_named_trace_is_the_gunship(self):
         self.assertTrue(gsb.mine(load(pull(boss="muradin-bronzebeard"))))
