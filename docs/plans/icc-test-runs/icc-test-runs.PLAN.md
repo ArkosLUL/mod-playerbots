@@ -136,6 +136,17 @@ beacons alternate A/B; its question, the last-phase free tank's reset, is
 with the user). The user's answers to the video study: decisions 322-324,
 for Lich King r33 (r32 began before them).
 
+Merged since: Lich King r32 (319, 321) `00b1d1cb9`. Its add-tank face spot
+toward the 137° ice shard moves with the adds; the area it uses, x
+475.5-479.5, y -2103.5 to -2099.5 at 1 yd, and the points (478.13,
+-2102.27) and (476.78, -2100.59), navprobed: all on the floor at 840.857.
+
+**Window 190, build `a3685abc6`** (2026-12-19): Sindragosa r21, 60 of 60
+valid, no crash, no kill. 25N closest 8.8% (12%), medians 19-22%
+(18-22%); 25H closest 16% (15%), medians 24-27% (21-25%), Asphyxiation 2.0
+a pull (1.6). Sindragosa r22 starts on it; r21's question is with the
+user.
+
 **Window 189, build `55efd424b`** (2026-12-19): Putricide r32, 60 of 60
 valid, no crash. 25N 15 kills (18), clean 5 / 4 / 6 (4 / 6 / 7), median 16
 deaths (2), his melee 4.8 a pull (2.4), Mutated Plague 4.3 (1.7), 8:59
