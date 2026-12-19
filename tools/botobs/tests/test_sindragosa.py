@@ -873,8 +873,8 @@ class Guide(unittest.TestCase):
             "from a tick before its first: a heal sees its prisoner only from inside the ice block]\n"
             "  313 block heals    n/a   0 of 0 raid healer(s) in a block over 0 window(s), 0 healer bomb death(s)  "
             "[while a prisoner asphyxiates for 6 s or more, each raid healer bot (sg.healer 2) free of beacons, "
-            "Unchained Magic and tombs as it starts stands within 2 yd of an asphyxiating prisoner, inside its block, "
-            "before it ends; healer Frost Bomb deaths counted apart]\n"
+            "Unchained Magic, Instability and tombs as it starts, up to one per asphyxiating prisoner, stands within 2 "
+            "yd of an asphyxiating prisoner, inside its block, before it ends; healer Frost Bomb deaths counted apart]\n"
             "  tomb victim        PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
             "lives]\n"
             "  spare tombs        n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots "
@@ -1321,6 +1321,16 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(records, "313 block heals")[0], sg.NONE)
         records = self.asphyxiating(3.5, aura(79000, MEND, sg.FROST_BEACON))
         self.assertEqual(self.guide_line(records, "313 block heals")[0], sg.NONE)
+
+    def test_a_raid_healer_with_instability_is_not_graded(self):
+        records = self.asphyxiating(3.5, aura(79000, MEND, sg.INSTABILITY))
+        self.assertEqual(self.guide_line(records, "313 block heals")[0], sg.NONE)
+
+    def test_one_raid_healer_per_prisoner_is_graded(self):
+        records = self.asphyxiating(1.0, note(60000, GROVE, "sg.healer", "2"), snap(80500, row(GROVE, spot(140, 40))))
+        records[0]["roster"].append({"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0})
+        self.assertEqual(self.guide_line(records, "313 block heals"),
+                         (sg.PASS, "1 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
 
     def test_a_short_asphyxiation_is_not_graded(self):
         self.assertEqual(self.guide_line(self.prisoner(3.5, note(60000, MEND, "sg.healer", "2")), "313 block heals"),

@@ -266,7 +266,8 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   healer per tomb; it keeps its tomb while open, else takes the one DPS break last (prisoner other,
   healer, then tank; the healthiest; the nearest). On the ground a tomb is open only 40° or more off
   her line to her victim (else her facing) or over 62 yd from her, out of Frost Breath. A bomb hide
-  behind another tomb and a Tail Smash dodge go first; the walk cuts no cast.
+  behind another tomb and a Tail Smash dodge go first, and it waits out a due Tail Smash it would
+  walk into (`sg.stand` `tail`); the walk cuts no cast.
 - **Hand of Freedom**: the nearest paladin within 30 yd with it ready, one per tank, on each tank
   carrying Frost Breath in the first 6 s of an air phase and on the holder at 3 breath stacks.
 - **Tank buttons** (`sg.defensive`, `sg.humancall`): the holder on each breath cast at 3 Buffet stacks
@@ -847,7 +848,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | 248 melee wear | no last-phase `sg.target` `chilled` span of 1 s or more on a melee DPS bot starts while the newest last-phase tomb, sampled in the last 1.5 s, stands over floor + 10%; the value counts `wear` picks too |
 | asphyxiation | ≤ 3 Asphyxiation ticks per player per tomb; the first comes about as the 4th bomb lands |
 | 300 prisoner heals | each asphyxiating prisoner a healer bot, untombed, stood within 2 yd of from its first tick to 1 s before its last gets a healer bot cast, not a proc, from 1 s before its first tick; n/a with none in reach |
-| 313 block heals | in each stretch of 6 s or more with a prisoner asphyxiating, every raid healer bot (`sg.healer` `2`) alive and free of beacon, Unchained Magic and tomb as it starts stands within 2 yd of an asphyxiating prisoner, not itself, before it ends; the value counts healer Frost Bomb deaths |
+| 313 block heals | in each stretch of 6 s or more with a prisoner asphyxiating, every raid healer bot (`sg.healer` `2`) alive and free of beacon, Unchained Magic, Instability and tomb as it starts, up to one per asphyxiating prisoner, stands within 2 yd of an asphyxiating prisoner, not itself, before it ends; the value counts healer Frost Bomb deaths |
 | tomb victim | none of her melee lands on a tombed player while an untombed tank bot lives |
 | spare tombs | every air phase reaching its 4th bomb keeps tombs (`sg.tombkeep`), and a bot takes each spare as a `break` before the release; the line counts spares dead by then |
 | kept tombs | each tomb bots hide behind from the 4th Frost Bomb (`--air` kept tombs) stands until that bomb blasts, 5.5 s after its marker, gone at its prisoner's release (within 3 yd) or else its last snapshot; the value gives the lowest health |

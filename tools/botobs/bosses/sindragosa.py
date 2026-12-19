@@ -2188,27 +2188,29 @@ def asphyxiation_windows(stays: list[tuple[int, int, int]]) -> list[tuple[int, i
 def guide_block_heals(trace: Trace) -> GuideLine:
     tactic = "313 block heals"
     rule = (f"while a prisoner asphyxiates for {BLOCK_GRADE_MS / 1000:g} s or more, each raid healer bot (sg.healer "
-            f"2) free of beacons, Unchained Magic and tombs as it starts stands within {PRISONER_REACH:g} yd of an "
-            f"asphyxiating prisoner, inside its block, before it ends; healer Frost Bomb deaths counted apart")
+            f"2) free of beacons, Unchained Magic, Instability and tombs as it starts, up to one per asphyxiating "
+            f"prisoner, stands within {PRISONER_REACH:g} yd of an asphyxiating prisoner, inside its block, before it "
+            f"ends; healer Frost Bomb deaths counted apart")
     healers = bots(trace, ("heal",))
     bombed = sum(1 for _, guid, _, _ in bomb_deaths(trace) if guid in healers)
     stays = asphyxiations(trace)
     windows = [(first, last) for first, last in asphyxiation_windows(stays) if last - first >= BLOCK_GRADE_MS]
     duties = spans_of(trace, "sg.healer")
-    held = aura_windows(trace, (FROST_BEACON, UNCHAINED_MAGIC, ICE_TOMB))
+    held = aura_windows(trace, (FROST_BEACON, UNCHAINED_MAGIC, INSTABILITY, ICE_TOMB))
     pos = Positions(trace, healers | {guid for guid, _, _ in stays})
     graded = met = 0
     for first, last in windows:
         inmates = [(guid, low, high) for guid, low, high in stays if low <= last and high >= first]
-        for healer in healers:
-            if (span_value(duties, healer, first) != "2" or dead_at(trace, healer, first)
-                    or any(who == healer and low <= first <= high for who, low, high in held)):
-                continue
-            graded += 1
-            met += any(first <= sample[0] <= last and sample[4] > 0 and any(
+        free = [healer for healer in healers
+                if span_value(duties, healer, first) == "2" and not dead_at(trace, healer, first)
+                and not any(who == healer and low <= first <= high for who, low, high in held)]
+        need = min(len(free), len({guid for guid, _, _ in inmates}))
+        graded += need
+        met += min(need, sum(1 for healer in free if any(
+            first <= sample[0] <= last and sample[4] > 0 and any(
                 low <= sample[0] <= high and (cell := pos.at(guid, sample[0])) is not None
                 and apart(cell, sample) <= PRISONER_REACH for guid, low, high in inmates if guid != healer)
-                for sample in pos.rows[healer])
+            for sample in pos.rows[healer])))
     value = (f"{met} of {graded} raid healer(s) in a block over {len(windows)} window(s), "
              f"{bombed} healer bomb death(s)")
     if not graded:

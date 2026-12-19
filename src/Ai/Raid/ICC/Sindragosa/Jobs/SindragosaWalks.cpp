@@ -1181,7 +1181,10 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     else if (bs.splash)
         SetWalk(bs, bot, WalkKind::Splash, bs.splashSpot);
     else if (block && !dodge)
-        SetWalk(bs, bot, WalkKind::Block, bs.blockSpot);
+    {
+        bs.tailWait = TailWaitDue(st, bot, boss, bs.blockSpot, now);
+        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::Block, bs.blockSpot);
+    }
     else if (bs.hideTomb && bs.hideMarker)
         SetWalk(bs, bot, WalkKind::BombHide, bs.hideSpot);
     else if (beaconWalk)

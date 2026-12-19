@@ -84,7 +84,7 @@ reader):
    `chilled last` 7, `248 melee wear` 7, `244 unchained last` 5, `244
    purge` 5, `245 B healers` 4. Not root-caused.
 3. `300 prisoner heals` 40/42 graded; `313 block heals` (new, r20 builds
-   it) 60/60, 47 of 293 raid healer windows met by chance.
+   it) 60/60, 47 of 292 raid healer windows met by chance.
 4. `front hits` 31 (25N 13, 25H 18): on 2d1369fdf mostly within 6 s of a
    holder death; the x 4439 middle prisoner (302, deferred).
 5. `131 tail smash` 25 (waived, 276).
@@ -261,7 +261,9 @@ walk (`ACTION_RAID` + 2) outranks the heal (`ACTION_MEDIUM_HEAL` + 7.5).
   (`HideSpot`, floor-checked). On the ground a tomb is open only 40° or
   more off her line to her victim (10N's 75° breath cone is 37.5° a side)
   or over 62 yd from her. A Cold run, a splash dodge, a bomb hide on
-  another tomb and a Tail Smash dodge go first. Parked, its heal pick
+  another tomb and a Tail Smash dodge go first; it waits out a due Tail
+  Smash it would walk into (review: the x 4426 column lies inside
+  `TAIL_KEEP` after touchdown). Parked, its heal pick
   returns that prisoner first, under `AlmostFullHealth`, in reach and
   sight. The walk is `MOVEMENT_COMBAT` without an interrupt, so a holy
   priest's Hymn channel isn't cut. `TombInfo` records its prisoner's guid;
@@ -272,11 +274,11 @@ and `front hits` not root-caused this round.
 
 **Reader.** New `313 block heals`: in each stretch of 6 s or more with a
 prisoner asphyxiating, every raid healer bot alive and free of beacon,
-Unchained Magic and tomb as it starts stands within 2 yd of an
-asphyxiating prisoner before it ends; healer Frost Bomb deaths counted.
-Baseline on 6fb397d49: 25H fails 30/30, 24 of 120 raid healer windows
-met, 2 healer bomb deaths (0.07 a pull); 25N fails 30/30, 23 of 173
-met, none. `--air`
+Unchained Magic, Instability and tomb as it starts, up to one per
+asphyxiating prisoner, stands within 2 yd of one before it ends; healer
+Frost Bomb deaths counted. Baseline on 6fb397d49: 25H fails 30/30, 24 of
+120 raid healer windows met, 2 healer bomb deaths (0.07 a pull); 25N
+fails 30/30, 23 of 172 met, none. `--air`
 prisoner lines add the tomb's kind and health at the 4th marker, its
 block healers and a death. `KEPT_MARGIN_PCT` 5. Tests.
 
