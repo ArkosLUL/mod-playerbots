@@ -3,7 +3,7 @@
 
     the_lich_king.py <file>                every section
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
-    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder
+    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder, phase two's tank pickup
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
@@ -35,7 +35,10 @@ What the generic views miss here:
 - **`lk.tank` is a role per tank**: `1` the holder, `2` free, `3` the damage dealer standing in for the
   ghouls with no other tank player, `0` off. `--tanks` ends with each phase two holder change and the
   Raging Spirits whose first snapshot within 1 s has them on the new holder, with how long until each
-  leaves it or dies. `lk.brake` is `1` while braked, past 90% of the holder's
+  leaves it or dies, then phase two's pickup: the `1`/`2` tanks' deaths within 15 s of its start, their
+  damage taken and the effective healing from `lk.healer`'s tank healers at the start in its first 8 s,
+  and how many of those healers noted an `lk.stack` ending ` heal` (the stack walk held for a tank
+  under the almost-full threshold in heal reach) within 15 s. `lk.brake` is `1` while braked, past 90% of the holder's
   threat until under 80%, or, the holder aside, while `lk.focus` holds. `lk.focus` is raid-wide:
   `1` while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
   holder on him) while one lives or the next is due before the raid's push to 70% would end
@@ -373,6 +376,9 @@ FRENZY_ANSWER_MS = 5000
 ICE_BURST = (69108, 73773, 73774, 73775)
 HARVEST_SOULS = (73654, 74295, 74296, 74297)
 HARVEST_LAND_MS = 6250
+PICKUP_DEATH_MS = 15000
+PICKUP_HEAL_MS = 8000
+STACK_HEAL = " heal"
 
 
 def mine(trace: Trace) -> bool:
@@ -762,6 +768,37 @@ def beacon_time(trace: Trace) -> collections.Counter:
     return time
 
 
+def phase_two_pickup(trace: Trace) -> dict | None:
+    two = next((start for value, start, _ in icc.phase_steps(trace) if value == "two"), None)
+    if two is None:
+        return None
+    tanks = tank_guids(trace)
+    healers = {guid for guid, spans in spans_of(trace, "lk.healer").items()
+               if any(value == "1" and start <= two < stop for value, start, stop in spans)}
+    deaths = sorted(death["t"] for death in combat_deaths(trace)
+                    if death["g"] in tanks and two <= death["t"] <= two + PICKUP_DEATH_MS)
+    taken = sum(rec.get("a", 0) for rec in trace.of("dmg")
+                if rec.get("d") in tanks and two <= rec["t"] <= two + PICKUP_HEAL_MS)
+    healed = sum(max(0, rec.get("a", 0) - rec.get("oh", 0)) for rec in trace.of("heal")
+                 if rec.get("s") in healers and rec.get("d") in tanks and two <= rec["t"] <= two + PICKUP_HEAL_MS)
+    held = {rec.get("g") for rec in notes(trace, "lk.stack")
+            if rec.get("g") in healers and two <= rec["t"] <= two + PICKUP_DEATH_MS
+            and str(rec.get("txt", "")).endswith(STACK_HEAL)}
+    return {"t": two, "deaths": deaths, "taken": taken, "healed": healed, "held": len(held),
+            "healers": len(healers)}
+
+
+def show_phase_two_pickup(trace: Trace) -> None:
+    row = phase_two_pickup(trace)
+    if row is None:
+        return
+    first = f", the first at +{(row['deaths'][0] - row['t']) / 1000:.1f} s" if row["deaths"] else ""
+    print(f"  phase two pickup from {clock(row['t'])}: {len(row['deaths'])} tank death(s) within "
+          f"{PICKUP_DEATH_MS // 1000} s{first}; in {PICKUP_HEAL_MS // 1000} s the tanks took {row['taken'] // 1000}k "
+          f"and tank healers healed them {row['healed'] // 1000}k; {row['held']} of {row['healers']} tank "
+          f"healer(s) held the stack walk to heal")
+
+
 def show_tanks(trace: Trace) -> None:
     if refuse(trace, "TANKS"):
         return
@@ -790,6 +827,7 @@ def show_tanks(trace: Trace) -> None:
     for row in flips:
         lags = ", ".join("never" if lag is None else f"{lag / 1000:.1f} s" for lag in row["lags"]) or "none"
         print(f"    {clock(row['t'])}  {icc.who(trace, row['holder'])}  {lags}")
+    show_phase_two_pickup(trace)
 
 
 def side_steps(trace: Trace) -> list[tuple[str, int]]:
@@ -2872,7 +2910,7 @@ def show_guide(trace: Trace) -> None:
 SECTIONS = (
     ("phases", "lk.phase: one, winter1, two, winter2, three, frostmourne, outro", show_phases),
     ("tanks", "tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls,"
-     " externals before the first Soul Reaper, spirits on a new phase two holder",
+     " externals before the first Soul Reaper, spirits on a new phase two holder, phase two's tank pickup",
      show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses", show_plague),

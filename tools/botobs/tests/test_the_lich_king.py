@@ -481,7 +481,25 @@ class Tanks(unittest.TestCase):
             "  externals by their target's lk.tank role: none\n"
             "  Beacon of Light time by its target's lk.tank role: none\n"
             "  phase two holder flips: the Raging Spirits on the new holder, how long until each left it or died\n"
-            "    3:20.000  Bastion  none\n"))
+            "    3:20.000  Bastion  none\n"
+            "  phase two pickup from 2:05.000: 0 tank death(s) within 15 s; in 8 s the tanks took 0k and tank"
+            " healers healed them 0k; 0 of 0 tank healer(s) held the stack walk to heal\n"))
+
+    def test_phase_two_pickup_reads_tank_deaths_heals_and_heal_holds(self):
+        records = pull() + [note(50, MEND, "lk.healer", "1"), note(50, ARCANE, "lk.healer", "3"),
+                            dmg(126000, BULWARK, 72350), dmg(127000, BULWARK, 72350), dmg(134000, BASTION, 72350),
+                            dmg(120000, BULWARK, 72350), heal(126500, MEND, BULWARK, 6000),
+                            heal(126600, ARCANE, BULWARK, 9000), heal(127000, MEND, SHIV, 9000),
+                            heal(134000, MEND, BULWARK, 9000), note(126000, MEND, "lk.stack", "p2 2 heal"),
+                            note(127000, ARCANE, "lk.stack", "p2 1 heal"),
+                            {"t": 128800, "e": "death", "g": BULWARK, "killer": LICH_KING},
+                            {"t": 141000, "e": "death", "g": BASTION, "killer": LICH_KING}]
+        self.assertIn("  phase two pickup from 2:05.000: 1 tank death(s) within 15 s, the first at +3.8 s; in 8 s the"
+                      " tanks took 20k and tank healers healed them 6k; 1 of 1 tank healer(s) held the stack walk to"
+                      " heal\n", printed(lk.show_tanks, load(records)))
+
+    def test_phase_two_pickup_stays_silent_without_phase_two(self):
+        self.assertNotIn("phase two pickup", printed(lk.show_tanks, load(phase_one_only())))
 
     def test_externals_count_by_their_targets_role(self):
         records = pull() + [cast(20000, MEND, 6940, BULWARK), cast(130000, LICH_KING, 73799, BULWARK),

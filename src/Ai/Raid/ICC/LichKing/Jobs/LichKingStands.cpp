@@ -41,7 +41,7 @@ constexpr float FETCH_FROM = 8.0f;
 constexpr float FETCH_NEAR = 5.0f;
 constexpr float FETCH_BY_HIM = 10.0f;
 constexpr float TAUNT_REACH = TAUNT_RANGE - 3.0f;
-constexpr float REACH_WALK_HELD = 12.0f;
+constexpr float REACH_WALK_HELD = 28.0f;
 constexpr Polar SQUARES[] = {{213.0f, 18.5f}, {230.4f, 28.3f}, {213.0f, 35.5f}, {195.6f, 28.3f}};
 constexpr uint8 SQUARE_COUNT = std::size(SQUARES);
 static_assert(SQUARE_GROUPS < SQUARE_COUNT, "a group whose square a trap fouls needs a free one to move to");

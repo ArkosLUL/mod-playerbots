@@ -33,6 +33,7 @@ bool GetLkDefileWalk(PlayerbotAI* botAI, Position& spot);
 bool GetLkVileWalk(PlayerbotAI* botAI, Position& spot);
 bool GetLkFrostmourneWalk(PlayerbotAI* botAI, Position& spot);
 bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot);
+bool IsLkStackHeldToHeal(PlayerbotAI* botAI);
 bool IsLkDefileRun(PlayerbotAI* botAI);
 bool IsLkFrostmourneUrgent(PlayerbotAI* botAI);
 

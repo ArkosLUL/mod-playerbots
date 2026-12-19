@@ -87,7 +87,7 @@ next. Frostmourne is judged in 2D: its creatures hang up to 20 yd above the floo
 | Stand | θ, r | Who |
 |---|---|---|
 | L1 | 180, 12 | the holder, he faces it; (180, 14) during the intro, in taunt range of his stop |
-| AT | 140, 30 | the free tank, beside him, further along the ring's edge than the squares; with a Shambling it holds within 8 yd, 2.5 yd past it from C, so Shockwave points out; with its taunt's Shambling, else the nearest emerging one, past 27 yd, 27 yd from it, unless it holds one and that walk passes 12 yd (`addtank reach`); else, with its own Shambling over 8 yd off, not within 2.5 yd of C, and no other of its own within 8 yd (walking off one drags its cone over the raid), 2.5 yd past that one from C (within 10 yd of him, 2.5 yd from it toward AT, so its cone points at AT, not the melee behind him) while that spot stays within 27 yd of the taunt's Shambling, latched until within 5 yd of it and it isn't stunned or rooted, then back with it (`addtank fetch`); a trap fouling its spot re-latches it within 27 yd of that Shambling, else anywhere clear, retried each second; while a Shambling is on it, its trap dodge and re-latch first take a spot within 45° of the line out from C through that Shambling, and a re-latch spot past 70° off that line is retried each second |
+| AT | 140, 30 | the free tank, beside him, further along the ring's edge than the squares; with a Shambling it holds within 8 yd, 2.5 yd past it from C, so Shockwave points out; with its taunt's Shambling, else the nearest emerging one, past 27 yd, 27 yd from it, unless it holds one and that walk passes 28 yd (`addtank reach`); else, with its own Shambling over 8 yd off, not within 2.5 yd of C, and no other of its own within 8 yd (walking off one drags its cone over the raid), 2.5 yd past that one from C (within 10 yd of him, 2.5 yd from it toward AT, so its cone points at AT, not the melee behind him) while that spot stays within 27 yd of the taunt's Shambling, latched until within 5 yd of it and it isn't stunned or rooted, then back with it (`addtank fetch`); a trap fouling its spot re-latches it within 27 yd of that Shambling, else anywhere clear, retried each second; while a Shambling is on it, its trap dodge and re-latch first take a spot within 45° of the line out from C through that Shambling, and a re-latch spot past 70° off that line is retried each second |
 | squares | 213, 18.5; 230.4, 28.3; 213, 35.5; 195.6, 28.3 | ranged and healers in three groups: healers, then each ranged in the group it already holds, a new one in the smaller of the other two, each group spread 2.5 yd round its square's centre, starting in the first three; in phase one, nearest trap first, a group whose square has a trap within 13.5 yd moves to the free square farthest from any trap, when that is farther than its own |
 | cover | 24 yd from a Shambling toward C, else 27 or 20, up to 60° off | phase one: the hunter bot nearest each Shambling, kept while both live (`cover`); re-picked once past 30 yd, under 12, 75° off C, within 12 yd of a trap, or inside any Shambling's 3.5 yd or, within 22 yd, 70° of its victim; then back to its square |
 | focus | 26 yd from the Shambling toward its square's centre, the seat's 2.5 yd offset kept; else as cover | under focus, a ranged DPS bot whose seat is over 28 yd (26 once latched) from the lowest held Shambling: S2's (198, 20.9) and S3's (193, 28.2) with it at AT (`focus`); re-picked as cover, but past 29 yd (a parked bot's 1 yd short of the pick's 30) and at any side; then back to its square |
@@ -202,7 +202,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   healer bots keep their Beacon of Light on the holder, recast under 5 s left, in heal range and
   sight, outside Frostmourne and the outro, the class beacon nodes held while live (`beacon hold`);
   a paladin tank healer whose Beacon is on the holder first heals the lowest of the free tank under
-  the almost-full threshold and any Infested member, so Beacon copies each heal to the holder.
+  the almost-full threshold and any Infested member, so Beacon copies each heal to the holder. In
+  phase two but the edge set, a tank healer with such a tank to heal holds its plain stack walk
+  (`lk.stack` ending `heal`), its split heal stopping a walk in flight; Defile, Val'kyr and edge
+  caster walks still run.
 - **Soulstones**: warlock bots by guid stone the main tank (the holder, else the one the holder pick
   would choose), then the first two healers by that rank, from 30 yd in sight, whenever the target
   has none and the stone is off cooldown, between pulls too.
@@ -420,8 +423,9 @@ Source, then the choice:
 - `--guide` `add tank` on `f12edcb70` (an emerge with the free tank past Taunt's 30 yd went
   untaunted to a non-tank, 12 of 61 at 25H, 11 of 108 at 25N; a Shambling lands 1-30 yd in front
   of him, up to 57 yd from AT at 25H once traps move him): the free tank walks to 27 yd of the
-  Shambling it must taunt, capped at 12 yd while holding another, whose cone it would drag at the
-  raid.
+  Shambling it must taunt, capped at 28 yd while holding another, whose cone it would drag at the
+  raid. The cap was 12 yd until `add6f2e78`: there all 12 heroic emerges needing a longer walk went
+  untaunted (to healers 9 times), against 5 of 56 within it.
 - Deaths on `f12edcb70` (25H: a warrior tank without Defensive Stance at the pull in 7 of 10 pulls,
   dead in 6, his hits 53-72k against 58.7k health, 41-45k with it; a druid out of Bear Form took
   103k; the class stance node ranks under the raid rows): tanks take their form from the intro.
@@ -599,7 +603,13 @@ Source, then the choice:
   raid healers leave group heals to the engine. The user, `--tanks` on `72e8bfe59` (the class node
   beacons the lowest tank: Beacon of Light spent 2,419 s on the free tank against the holder's 4,437
   at 25H, 5,898 against 4,831 at 25N): Beacon stays on the holder, and paladin tank healers heal the
-  free tank and Infested members through it.
+  free tank and Infested members through it. `--tanks` on `add6f2e78` (25N: at the phase two change
+  every healer walked from its square to the stack, the stack node ranking over the split heal; the
+  tank healers healed the tanks 9-102k, median 33k, of a median 113k taken in its first 8 s, and 7
+  of 29 pulls lost a tank within 11 s): phase two tank healers hold the walk to heal, stopping one
+  already in flight (iccn21 and iccn13 walked before a tank was in reach and low). Not in the edge
+  set: held within heal reach (38.5 yd) of the holder 37 yd out, they would wait near C for the
+  second winter's run.
 - Plan decision 114 (5 s at +150% on a 3 min cooldown; a median 26 a pull at 25N on `f1cd37a61`,
   mostly winter stands, where users took 0.05 first-winter ticks against walkers' 2.54, 18.4k, with
   deaths alike): Nitro Boosts only where the run decides a hit.
@@ -788,25 +798,37 @@ phase two in 28, phase three in 1, best 39%, median 67-69%, dying to his melee (
 (352) and Shockwave (278). `--guide` missed add tank in 15 and 30, 226 plague in 16 and 22, 233c
 shriek in 26 at 25N.
 
-**Now** on `241489236` (focus from 75% on heroic, the free tank's stand walk re-aiming mid-walk, the
+**Then** on `241489236` (focus from 75% on heroic, the free tank's stand walk re-aiming mid-walk, the
 pile spot clear of members, jump reach counting an add's combat reach), 30 pulls each, all wipes:
-25N reaches phase two in 30, the second winter in 5, phase three in 3, best 38%, median 55-68%,
+25N reached phase two in 30, the second winter in 5, phase three in 3, best 38%, median 55-68%,
 dying to his melee (345), Raging Spirit melee (191), Soul Shriek (138) and Infest (101), Shockwave
-at most 8; 25H leaves phase one once, best 70%, median 72-73%, dying to Shambling melee (370),
+at most 8; 25H left phase one once, best 70%, median 72-73%, dying to Shambling melee (370),
 Shockwave (294), his melee (142) and ghoul melee (83). `--guide` misses of 30 (25N and 25H): add
 tank 1 and 30, 226 plague 7 and 21 (8 and 14 read by the jump aura), enrage 0 and 23; at 25N 233c
 shriek 29, valkyr drag 18, 233b burst 14, valkyr drops 13, valkyr split 11; at 25H 229 squares 24
 (17 leaving out the cover hunter), 233a frenzy 18, ghouls 10. Of 60: healer split 17, holder adds
 11.
 
-**Open:** the 25H free tank dying under two or more Shamblings that outlive the summon gap, loose
-ones' Shockwave on the 25H squares, square stands a nearby trap holds bots off, later 25N plague
-carriers catching someone and 25H ones ending by an add, Enrage and Frenzy at 25H, at 25N his melee
-(a tank dying early in phase two) and Soul Shriek (the leftover spirit outward of the free tank,
-melee just behind a spirit, cones during the Val'kyr drag, a spirit on the holder by C aimed at the
-raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover, the
-second winter (11 members falling through the floor 45-49 yd out in each of two 25N pulls on
-`ba5375e96`, cause unchecked).
+**Now** on `add6f2e78` (the free tank's Shockwave aim, no melee trap hold inside a cone, the plague
+jump read off its aura), 30 pulls each, all wipes: 25N reaches phase two in 29, the second winter in
+8, phase three in 7, best 39%, median 65-67%, dying to his melee (284), Raging Spirit melee (202),
+Soul Shriek (132) and Infest (109), Shockwave 8; 25H reaches the first winter once, best 70%, median
+72-73%, dying to Shambling melee (399), Shockwave (218), his melee (146) and Infest (84). The free
+tank's Shockwave hits past its victim fell from 71 to 34 at 25H. `--guide` misses of 30 (25N and
+25H): add tank 2 and 30, 226 plague 6 and 18, enrage 1 and 23; at 25N 233c shriek 26, 233b burst 18,
+valkyr drag 17, reaper cover 13, valkyr split 10; at 25H 229 squares 20, 233a frenzy 17. Of 60:
+healer split 21.
+
+**Open:** the 25H free tank dying under two to four Shamblings (114 of 185 hits past a victim came
+with it dead) and emerges past its reach going to healers, loose ones' Shockwave on the 25H
+squares, square stands a nearby trap holds bots off, 25H plague carriers ending by an add, Enrage
+once the hunters die and Frenzy with the tank buttons spent at 25H, at 25N a tank dying in phase
+two's first seconds and the free tank taking the first Soul Reaper swap at 35-69% with a leftover
+spirit on it, Soul Shriek (the leftover spirit outward of the free tank, melee just behind a
+spirit, cones during the Val'kyr drag, a spirit on the holder by C aimed at the raid), Raging
+Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover, the second winter (11
+members falling through the floor 45-49 yd out in each of two 25N pulls on `ba5375e96`, cause
+unchecked).
 
 ## What a trace answers
 
@@ -823,7 +845,7 @@ second winter (11 members falling through the floor 45-49 yd out in each of two 
 | `lk.external` | traced map, bot | the Soul Reaper victim or low holder its external goes on |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
 | `lk.stand` | per bot | `opening`, `holder`, `addtank`, `addtank face` (past its Shambling), `addtank reach` (to taunt range), `addtank fetch` (to its far Shambling), `square <n>` (the square it holds, 1-4), `cover <shambling>`, `focus <shambling>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `winter sphere`, `spirit`, `quake`, `none` |
-| `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit is on it), `p2 free`, `p2 leftover` (the free tank while a spirit lives), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` or `p2 edge …`, `p3 east\|west holder\|free\|<n>\|spirit`, `fm`, `none` (n from 1, nearest him); a walk detouring or held by a Soul Shriek cone ends `cone` |
+| `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit is on it), `p2 free`, `p2 leftover` (the free tank while a spirit lives), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` or `p2 edge …`, `p3 east\|west holder\|free\|<n>\|spirit`, `fm`, `none` (n from 1, nearest him); a walk detouring or held by a Soul Shriek cone ends `cone`, a phase two tank healer's walk held to heal ends `heal` |
 | `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `spirit`, `add`, `emerge` with the unit, `none` |
 | `lk.plague` | per bot | `walk <add>`, `delivered <add>`, `isolate`, a pile plague isolating: `far` (landed over 20 yd from the pile), `stranded` (no walk found); `none` |
 | `lk.cure` | per priest, paladin, shaman | `delivered`, `addtank`, `isolated`, `emergency` with the carrier, `totem`, `none` |
@@ -848,7 +870,9 @@ Change-only per bot; units are guid counters.
 `--guide`; `--summary` is the banner, `--shamblings`, `--shockwave`, `--spirits`, `--shriek` and
 `--infest`. `--tanks` counts externals by their target's `lk.tank` role (the holder split by a Soul
 Reaper on it), sums Beacon of Light time by role, and ends with each phase two holder change and
-how long its spirits stayed on the new holder;
+how long its spirits stayed on the new holder, then phase two's pickup: tank deaths within 15 s of
+its start, the tanks' damage taken and the tank healers' healing on them in its first 8 s, and the
+tank healers holding their walk to heal;
 `--traps` names the walk each bot took in the 1.5 s before a fresh dodge; `--defile` counts the
 members within 5 yd of another at each landing by their duty 1.5 s before; `--adds` gives each open
 Enrage every hunter's distance at the cast (counting those with every living one past 35 yd) and

@@ -267,4 +267,6 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
                                             : std::string("p3 ") + SideName(st.side.Get()) + " " + tag;
     return true;
 }
+
+bool StackOnEdge(LateState const& st) { return st.frameFor == FRAME_EDGE; }
 }

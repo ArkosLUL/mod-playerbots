@@ -17,6 +17,7 @@
 #include "Creature.h"
 #include "LichKingDefile.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingHealers.h"
 #include "LichKingPlague.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
@@ -603,6 +604,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
     Position spot;
     float unpark = UNPARK;
     bool hold = false;
+    bool healHeld = false;
 
     bool const platformPhase = phase == IccLichKingPhaseId::Two || phase == IccLichKingPhaseId::Three;
     bool const stuck = !bot->IsAlive() || bot->GetVehicle() || HarvestStunned(bot, boss);
@@ -685,7 +687,13 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
                     stackNote += " cone";
 
                 Position step;
-                if (path != ShriekPath::Blocked && PlanStep(st, bot, target, step))
+                if (phase == IccLichKingPhaseId::Two && !StackOnEdge(st) && IsLkTankHealDue(botAI))
+                {
+                    stackNote += " heal";
+                    hold = true;
+                    healHeld = true;
+                }
+                else if (path != ShriekPath::Blocked && PlanStep(st, bot, target, step))
                 {
                     kind = LateWalkKind::Stack;
                     spot = step;
@@ -710,6 +718,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
 
     SetWalk(bs, bot, kind, spot, unpark);
     bs.owned = kind != LateWalkKind::None || hold;
+    bs.healHeld = healHeld;
     bs.reachHeld = kind == LateWalkKind::Round || (inFm && bot->IsAlive() && IsHeroic(bot));
 
     bool const siphoning = phase == IccLichKingPhaseId::Two && bot->GetGUID() == st.freeTank &&
@@ -772,6 +781,13 @@ bool IsLkLateReachHeld(PlayerbotAI* botAI)
 bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot)
 {
     return WalkOf(botAI, {LateWalkKind::Stack, LateWalkKind::Round, LateWalkKind::Edge}, spot);
+}
+
+bool IsLkStackHeldToHeal(PlayerbotAI* botAI)
+{
+    LateState const* st = LateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->healHeld;
 }
 
 bool IsLkDefileRun(PlayerbotAI* botAI)
