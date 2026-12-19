@@ -702,11 +702,12 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
         if (entry.first != bot->GetGUID() && entry.second.hideMarker == marker->guid && entry.second.hideTomb)
             ++takers[entry.second.hideTomb];
 
-    float const floorPct = TombFloorPct(bot->GetMap());
+    Map const* map = bot->GetMap();
     auto const share = [&](Hide const& hide)
     {
         auto const itr = takers.find(hide.tomb->guid);
         float const taken = itr == takers.end() ? 0.0f : static_cast<float>(itr->second);
+        float const floorPct = TombFloorPct(map, hide.tomb->air);
         return (std::max(hide.tomb->healthPct - floorPct, 0.0f) + 1.0f) / (taken + 1.0f);
     };
 

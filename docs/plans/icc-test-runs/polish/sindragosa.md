@@ -19,14 +19,17 @@ every 18-22 s), no more air phases. Air phase: she rises where she stands,
 flies to the beacon point (4476.0, 2484.4, 247.9), casts 2/5/2/6 beacons,
 hangs at the far station for all four bombs (blast 5.5 s after each marker,
 sight-blocked by tombs), and lands at L 5.5 s after the 4th. Air damage only
-as she rises, beacons and lands. Ice Tombs 652,626 in 25-man traces; they
-land about 17 s before the 3rd blast, the 4th marker drops about 0.5 s after
-the 3rd blast, the release comes about 6 s after it, and Asphyxiation (8% max
-health per s) starts about 1.4 s before the release and strips the tomb's 99%
-frost cut (69700). At touchdown she faces her holder on the drag spot and
-stops at x 4426-4431 within about 1 s; the x 4426 tomb column and the H tomb
-then lie in her back half, the x 4439 column 45-59° off her facing, its
-middle tomb (4439.0, 2484.57) on her breath line. Blistering Cold: Icy Grip
+as she rises, beacons and lands. Ice Tombs 652,626 in 25-man traces (left so,
+301); they land about 17 s before the 3rd blast, the 4th marker drops about
+0.5 s after the 3rd blast, the release comes about 6 s after it, and
+Asphyxiation (8% max health per s) starts about 1.4 s before the release and
+strips the tomb's 99% frost cut and untargetability (69700): the prisoner is
+healable from then, but its ice block (GO 201722) blocks sight, so only from
+within about 2 yd of its centre. At touchdown she faces her holder on the
+drag spot and stops at x 4426-4431 within about 1 s; the x 4426 tomb column
+and the H tomb then lie in her back half, the x 4439 column 45-59° off her
+facing, its middle tomb (4439.0, 2484.57) on her breath line. Blistering
+Cold: Icy Grip
 (33.5 s after the pull, 32-37 s after she touches down) pulls everyone onto
 her (a forced Icy Grip jump 70122 cast on her), then a 5 s cast, 25 yd. Tail
 Smash 20 s after the pull, 16-20 s after she touches down, then every 22-27
@@ -50,7 +53,8 @@ her (`sg.stand` `hold`). A new holder far off pulls her 16-31 yd across.
 drag spot (4446.75) while she lies over 2 yd south of H and for every tank
 after the air release. Stands polar from her latched spot (latched while she
 stands still, 2 yd drift; round L through the fly-in): T 0°/18, M 257°/17, F
-45°/18 (293; the ground's free tank, at H (4438.73, 2497.30)), S 270°/30,
+45°/18 (the free tank between swaps, 293 and 298; at H (4438.73, 2497.30),
+13.8 yd off T; its walk to B passes 2 yd from her), S 270°/30,
 Tout 0°/27, escapes 270°/30, 250°/30, 230°/31, A 310°/27, B 235°/28 (245; at
 H A (4443.36, 2463.89), B (4409.94, 2461.63)); a last-phase beacon takes B
 only while a tomb sits within 6 yd of A. Heal-range escape on the probed
@@ -62,38 +66,37 @@ her breath line); heroic healer carriers' nodes under the same rule, at x
 checked by the bot's navmesh path. Floor z 203.4 (a lower step at (4437.1,
 2445.2) z 199.5); her snapshot z reads up to 3.4 yd over the floor.
 
-**Status on a4720a670** (60 pulls, one per pool; 0 clean), closest and
+**Status on 1a2673e0e** (60 pulls, one per pool; 0 clean), closest and
 median:
 
-- A: 25N 16%, 23%; 25H 17%, 38%.
-- B: 25N 15%, 23%; 25H 25%, 46%.
-- C: 25N 17%, 25%; 25H 18%, 40%.
+- A: 25N 12%, 23%; 25H 23%, 43%.
+- B: 25N 18%, 24%; 25H 21%, 55% (four wipes at 2:24-3:24).
+- C: 25N 17%, 22%; 25H 16%, 37%.
 
-**Open failures**, ranked by pulls missed (`--guide` fails, 60 pulls, r17
+**Open failures**, ranked by pulls missed (`--guide` fails, 60 pulls, r18
 reader):
 
-1. `asphyxiation` 60/60, `spare tombs` 55: raid damage on tombs. 25H 6.3 a
-   pull (5.2) from longer pulls; per prisoner unchanged.
-2. `front hits` 43 (25N 19, 25H 24), counted with a tank up: her first
-   breath after touchdown on the x 4439 middle prisoner (r17 question), hits
-   within 6 s of a holder death, 25N last-phase free tank at M (r16
-   question).
-3. Last phase: `buffet peak` 32/37, `healer hide` 19, `last covers` 17,
-   `245 tomb spots` 15, `tomb pace` 8, `swap stacks` 8, `245 B healers` 7,
-   `244 unchained last` 6, `chilled last` 5; few B tombs (A 119 of 158
-   beacons). Not root-caused.
-4. Colds: `cold healers` 36 (25H 25, r17 fix), `cold aura` 15, `cold drift`
-   10, `cold hits` 6, `cold cover` 4.
-5. `131 tail smash` 24/60 (waived, 276): last-phase casts after a holder
+1. `asphyxiation` 60/60, `spare tombs` 53: raid damage on tombs (r18
+   builds 299; `299 air wear`, `299 cooldowns` 60/60).
+2. `front hits` 42 (25N 19, 25H 23), counted with a tank up: her first
+   breath after touchdown on the x 4439 middle prisoner (302, deferred),
+   hits within 6 s of a holder death, the last-phase free tank at T or M
+   (r18 builds 298; `298 last flank` 36/36).
+3. Last phase: `buffet peak` 31/37, `245 tomb spots` 19, `healer hide` 17,
+   `last covers` 13, `swap stacks` 12, `244 unchained last` 8, `tomb pace`
+   8, `245 B healers` 7/25, `chilled last` 5; few B tombs. Not root-caused.
+4. `131 tail smash` 17 (waived, 276): last-phase casts after a holder
    change.
-6. `tank heal` 15, `tomb victim` 13, 25H `backlash` 13, `melee flank` 12,
-   `grip hots` 11, `249 cloak` 11; 25N Backlash 40 deaths (22), mostly in a
-   wipe's last minute.
-7. Pass every pull: `293 free flank`, `292 free hide` (16 graded),
-   `opening`, `first swing`, `fly-in hots`, `cold button`, `air tombs`,
-   `air damage`, `heal split`, `balcony floor`, `cover deals`.
+5. `tank heal` 16, `tomb victim` 15, 25H `backlash` 13, `melee flank` 13,
+   `grip hots` 10, `far side` 6.
+6. Colds: `cold drift` 13, `cold healers` 10 (25H 4), `cold aura` 8, `cold
+   cover` 8, `cold hits` 5.
+7. `300 prisoner heals` 41/44 graded (r18 builds 300).
+8. Pass every pull: `293 free flank`, `292 free hide` (17 graded),
+   `fly-in hots`, `cold button`, `air tombs`, `heal split`, `balcony
+   floor`, `rear tombs`, `246 breath buttons`, `last beacons`.
 
-**Fixes in place** (verdicts on a4720a670)
+**Fixes in place** (verdicts on 1a2673e0e)
 
 - r1 far side (120); air tombs (117), heal split (85), Nitro (114), spare AM
   (118) pass; Instability hold (83, 84) holds.
@@ -118,7 +121,7 @@ reader):
   within 5 yd of T: hold.
 - r14 floor height check, edge spots: hold.
 - r15 heroic blast hold `BLAST_HOLD_MS` 4000: holds; back-out at 25H
-  Asphyxiation over 0.40 deaths per air-phase prisoner (0.35; 0.31).
+  Asphyxiation over 0.40 deaths per air-phase prisoner (0.33; 0.35).
 - r15/r16 stage detour, path-checked: works, 25H Frost Bomb 20 deaths in 14
   pulls to 7 in 5.
 - r16 ground free tank at F, held off her (293): works, 25H ground Cleave on
@@ -127,7 +130,15 @@ reader):
 - r16 last-phase free tank hides behind B's tombs only (292): passes 16/16
   graded, few B tombs.
 - r17 heal-range Cold run for a healer carrier whose Unchained Magic ends by
-  1 s after the landing (`COLD_CARRIER_LEAD_MS` 1000): to judge.
+  1 s after the landing (`COLD_CARRIER_LEAD_MS` 1000): works, 25H healers in
+  reach at 98% of landings (71%), `cold healers` 4 (25); `backlash` 13, at
+  the back-out line.
+- r18 the last phase's free tank at F between swaps (298): to judge.
+- r18 air tomb floor 10% (10-man 15%), wear line 15 over it; DPS personal
+  burst only on air tombs above it (299): to judge. Back-outs: floor up
+  toward 20% (25%) on over 2 held air tombs broken before the 3rd blast in a
+  window (0); margin up toward 25 if DoTs overshoot.
+- r18 an asphyxiating prisoner in sight heals first (300): to judge.
 
 **Ideas rejected**
 
@@ -136,7 +147,8 @@ reader):
 - Holding her on the balcony itself (x 4450): S lands on its edge.
 - Re-dragging her south in the last phase: the holder would walk round her,
   sweeping breath and tail over the raid.
-- A `sg.tombhp` probe: snapshots already carry every tomb's health.
+- A `sg.tombhp` probe: snapshots already carry every tomb's health (RaidObs
+  records no damage to tombs).
 - Bomb hides on the nearest tomb within 5% of the healthiest (r3): all pile
   onto one tomb.
 - Back to one hide tomb per bomb: against 142.
@@ -152,6 +164,8 @@ reader):
   prisoner unchanged, the rise is longer pulls.
 - Letting the F free tank cast for threat (r17): holder deaths showed no
   cost from its low threat.
+- Burst cooldowns on held air tombs already at the wear line (r18): they
+  overshoot the floor; burst goes to unheld or still-high air tombs.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every
 difficulty and size, a design without the class skips the job (30);
@@ -184,93 +198,85 @@ lane-tunable (250); heal-range Cold nodes and healer carriers' nodes on S's
 side only, no tank-side node (254); 25H Tail Smash hits are a botched
 mechanic to fix without asking (265); the last phase's free tank hides
 behind B's tombs only (292); the ground's free tank waits on her front flank
-with auto attack off (293). Done call: not done; baseline f6aff54e5, 0 clean
-of 60 on a4720a670.
+with auto attack off (293); the last phase's free tank waits at F between
+swaps and walks to T for each (298); air tombs worn below 20% (lane may
+tune), DoTs and area damage closer to the floor than 25 points above it
+(lane may tune), DPS personal burst saved for air tombs (299); asphyxiating
+prisoners healed where healers reach them (300); Ice Tomb health left as the
+server has it (301); ranged breaking the x 4439 middle tomb first after
+touchdown deferred (302). Done call: not done; baseline f6aff54e5, 0 clean
+of 60 on 1a2673e0e.
 
-**Open questions:** round 16's: where the last phase's free tank waits
-between swaps (recommended: F, held off her like the ground's). Round 17's:
-the post-touchdown breath on the x 4439 middle prisoner (recommended: ranged
-break that tomb first after touchdown).
+**Open questions:** round 18's: raid healers hide inside the ice block to
+heal its asphyxiating prisoner (recommended: yes, see Round 18).
 
-## Round 17 (build a4720a670, first window)
+## Round 18 (build 1a2673e0e, first window)
 
-**Read:** the 25N job 1 and 25H job 2 window reports; `--guide` (r16 and
-r17 readers), `--hits`, `--tanks`, `--air`, `--cold`, `--last` on all 60
-pulls and on 2d065a8dd's 60; holder deaths with the free tank alive;
-free-tank hits, deaths and Backlash; healer distances at Cold landings
-against their Unchained Magic timing.
+**Read:** the 25N job 1 and 25H job 2 window reports; `--guide` (r18
+reader) and `--air` on all 60 pulls; Asphyxiation deaths per air-phase
+prisoner; Frost Bomb hits on players inside a block; healer-bot casts on
+asphyxiating prisoners against the healer's range; tomb snapshot health as
+the hold ends; the last phase's free-tank stands and casts.
 
-**Deaths a pull** (25N; 25H): Frost Aura 9.3; 10.5, her melee 6.7; 7.4,
-Asphyxiation 5.1; 6.3, Cleave 3.4; 2.6, Frost Breath 2.8; 3.1, Chilled 1.9;
-0.9, Backlash 1.3; 0.4, Ice Tomb 0.8; 0.17, Blistering Cold 0; 0.33, Frost
-Bomb 0.03; 0.23.
+**Deaths a pull** (25N; 25H): Frost Aura 9.2; 10.1, her melee 7.0; 8.2,
+Asphyxiation 4.6; 5.9, Frost Breath 4.2; 2.7, Cleave 3.8; 3.1, Chilled 1.2;
+0.7, Backlash 0.6; 0.4, Frost Bomb 0; 0.1.
 
-**Verdict on r16.** Fix 1 (path-checked stage detour) works in A, B and C:
-25H Frost Bomb 20 deaths in 14 pulls to 7 in 5, 25N 1. 293 (F) works: 25H
-ground Cleave on non-tanks with a tank on her 17 to 2, breath 19 to 13;
-ground totals breath 104 to 63, Cleave 52 to 48, the rest with no tank up
-(breath 21, Cleave 34) or within 6 s of a tank death (24, 8). `293 free
-flank` failed 58 of 60 on the r16 reader only because Icy Grip's forced jump
-70122 counted as a cast on her; positions held 0-3% on the raid's side. 292
-passes 16 of 16 graded, but last-phase beacons went A 119, B 39. Review fix
-(F off carrier nodes): one 25H Backlash on the free tank, walking to F.
+**Verdict on r17.** Works in A, B and C: 25H `cold healers` fails 4 pulls
+(25), healers in reach at 241 of 246 Cold landings (98%; 71%); 25N 6. 25H
+`backlash` 13, at the back-out line (over 13), and the one 25H Cold hit
+(`escape 3`) was not on a heal-range run: kept. The r15 blast hold holds:
+0.33 25H deaths per air-phase prisoner over 535 (0.35), 25N 0.27 over 499.
+`293 free flank` passes 60/60.
 
-**Reviewer points.** (1) The flank tank's zero threat: 25H ground holder
-deaths with it alive 47 (45); its taunt median 0.3 s after the death on both
-builds, her swing back onto a tank median 1.9 s (2.8); her melee on non-tanks
-with a tank up on the ground 25H 21 in 9 pulls (25 in 9), 25N 18 in 3 (7 in
-2; 12 of them iccn1 5:16-5:31 after a landing). Soulstone self-resurrection
-(47882) explains icch26 0:08 and icch23 6:03. No harm shown; no change. (2)
-Its walk back to F from a Cold: no Cleave or breath hit on it with a Cold
-walk in the 3 s before; its ground hits all came at F, its ground deaths
-mostly tombed at landings. No change.
+**Built 298** (the user's). `OnFlank` (`SindragosaState.cpp`) restrains the
+last phase's free tank as on the ground: at F, no target, braked, auto
+attack off, unless it is the elected swapper and its taunt has not missed.
+Unchained raid spots keep off F in the last phase too. Baseline: `298 last
+flank` fails all 36 graded pulls, 0 s at F, 16-68 s at T or M, with casts on
+her. Risk: its F-to-B buffet hide walk passes about 2 yd from her centre.
 
-**25H Asphyxiation 6.3 against the 5.5 back-out.** Per prisoner unchanged:
-8.4 ticks mean on both builds, freed p50 8.2 s and p90 11.7 s after the
-release on both, tomb health at the hold's end median 38% (39%), spare
-health at the 4th bomb 52% (51%). Pulls ran longer with fewer bomb deaths:
-91 air phases (84), 542 prisoners (497), 0.35 deaths per prisoner (0.31).
-Blast hold code unchanged since 2d065a8dd: kept, back-out restated per
-prisoner at 0.40.
+**Built 299** (the user's; numbers lane-tuned). Air tomb floor 10% at 25,
+15% at 10 (`AIR_TOMB_FLOOR_PCT_25`, `_10`), wear line 15 points over it
+(`AIR_TOMB_WEAR_MARGIN_PCT`), so DoTs and area damage stop at 25% (30%); the
+last phase keeps 20% (40%) and 25. On 1a2673e0e no held air tomb broke
+before the 3rd blast: 1,034 tombs, lowest 13%, median 38% as the hold ended;
+`299 air wear` 0-10 worn and 4-27 high a pull. DPS bots fire personal burst
+(offensive potion included) only on an air tomb unheld or above its wear
+line (`IsSgBurstTomb`), never elsewhere before the last phase; the Ice Tomb
+joins the shared `AllowPersonalBurstOnAdds`. `299 cooldowns` fails 60/60
+(none on air tombs). Back-outs: floor back toward 20% (25%) on over 2 held
+air tombs broken before the 3rd blast in a window (0 now); margin back toward
+25 if tombs held at the wear line drop under the floor before the 3rd blast.
+No 10-man traces: its 15% is untested.
 
-**Picked 1: 25H `cold healers`** (25 of 30 pulls; 192 of 270 landings, 71%,
-against 187 of 229, 82%). 70 of the 78 misses were healer carriers whose
-Unchained Magic dropped in the 6 s before the landing, left on far nodes
-(183, 251, 375, 350, 180, 226; 40-69 yd off the holder) on `sg.cold`
-`unchained N` or a late `heal range` re-pick. More of them live into a Cold
-now that fewer die to Frost Bombs; rounds 11 and 13 named this. Root cause:
-`UpdateCold` (`SindragosaWalks.cpp`) sends a carrier to its node while the
-aura lasts and re-picks only once it drops, too late to reach heal range.
-Fix (bug, every mode; only heroic carriers have nodes): a heal-range runner
-without Instability whose Unchained Magic ends by 1 s after the Cold lands
-(`UnchainedEndsInCold`, `COLD_CARRIER_LEAD_MS` 1000 against the cast's time
-left) runs as a non-carrier from the start. Heroic carriers cast nothing
-from the grip stop on, so it gains no Instability on the way. Back-out: drop
-the lead if 25H `backlash` fails over 13 pulls or a Cold hit lands on a
-healer carrier on its heal-range run.
+**Built 300** (the user's), checked first. Asphyxiation strips 69700, but
+the ice block (GO 201722) blocks sight: healer-bot casts on asphyxiating
+prisoners came from 0.3-2.3 yd (24) and one from 3.3; prisoners whose
+nearest healer stood 0-2 yd off were healed in 14 of 97, 2-4 yd 0 of 338.
+`GetSgHealTarget` (`SindragosaHeals.cpp`) now ranks a prisoner without 69700
+first, like a beacon, still checking sight and range. `300 prisoner heals`
+fails 41 of 44 graded (mostly 0-2 of 1-9 in reach healed).
 
-**Picked 2: reader.** `293 free flank` leaves out Icy Grip's forced jump;
-`front hits` grades only while a tank lives untombed and counts the rest
-apart (25N 19, 25H 24 failing; 26 and 30 on the r16 reader). Tests.
+**Question for the user.** Healers hide from bombs 3.5 yd behind a tomb,
+outside its block, so 300 reaches few prisoners. Options: (a) a raid healer
+bot (`sg.healer` 2) hides inside the block, about 1.5 yd from the tomb
+centre, once that tomb's prisoner asphyxiates; (b) every healer does; (c)
+leave it. Players inside a block took no Frost Bomb hit on 1a2673e0e (7 bomb
+hits in all). Recommended: (a), watching healer bomb deaths.
 
-**Not built:** the post-touchdown breath on the x 4439 middle prisoner
-(question below); 25N last-phase Cleave (r16 question); the last phase's
-`buffet peak` 32/37, not root-caused.
+**Reader.** New `298 last flank`, `299 cooldowns` (replaces `cooldowns
+saved`), `299 air wear`, `300 prisoner heals`; tests.
 
-**Question for the user.** After each touchdown her first Frost Breath hits
-the prisoner on the x 4439 column's middle spot (4439.0, 2484.57), on her
-breath line; once Asphyxiation starts its tomb no longer cuts frost, so the
-breath lands in full (icch9 Ichjan 49,524 at 1:37.9): about 10 25H and 12
-25N hits. Options: (a) after touchdown ranged break that tomb first (a
-target-order change); (b) leave that spot empty when there are fewer beacons
-than spots (25N only, 5 of 6); (c) leave it. Recommended: (a), which covers
-every mode and only reorders tombs ranged break anyway.
+**Code, shared code:** Sindragosa `State`, `Unchained`, `Targets`,
+`Multipliers`, `Actions`, `Walks`, `Common`, `Heals`; shared: the
+`ICCScripts.cpp` loader calls `AddSC_IccSindragosaBotScripts`, which
+registers the Ice Tomb with `AllowPersonalBurstOnAdds`; `BurstCooldowns` and
+`BurstWindowStrategy` unchanged.
 
-**Code, shared code:** `SindragosaWalks.cpp`; reader and tests; shared
-none.
+**Next window should show:** `298 last flank` passing with no rise in
+`front hits`; `299 cooldowns` passing; `299 air wear` more tombs worn, at
+most 2 broken before the 3rd blast; Asphyxiation deaths per air-phase
+prisoner under 0.33 (25H) and 0.27 (25N), at most 0.40; `300 prisoner heals`
+passing where graded.
 
-**Next window should show:** 25H `cold healers` back to 82% or more, near
-no miss by a healer carrier whose Unchained Magic dropped before the landing
-(`--cold`); 25H `backlash` failing at most 13 pulls and no Cold hit on a
-healer carrier's heal-range run; `293 free flank` passing; 25H Asphyxiation
-at most 0.40 deaths per air-phase prisoner (`--air`).

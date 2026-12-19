@@ -33,13 +33,28 @@ namespace
 constexpr float TOMB_FLOOR_PCT_25 = 20.0f;
 constexpr float TOMB_FLOOR_PCT_10 = 40.0f;
 constexpr float TOMB_WEAR_MARGIN_PCT = 25.0f;
+constexpr float AIR_TOMB_FLOOR_PCT_25 = 10.0f;
+constexpr float AIR_TOMB_FLOOR_PCT_10 = 15.0f;
+constexpr float AIR_TOMB_WEAR_MARGIN_PCT = 15.0f;
 constexpr float AIR_REACH = 30.0f;
 }
 
-float TombFloorPct(Map const* map) { return map && map->Is25ManRaid() ? TOMB_FLOOR_PCT_25 : TOMB_FLOOR_PCT_10; }
+float TombFloorPct(Map const* map, bool air)
+{
+    bool const big = map && map->Is25ManRaid();
+    if (air)
+        return big ? AIR_TOMB_FLOOR_PCT_25 : AIR_TOMB_FLOOR_PCT_10;
+
+    return big ? TOMB_FLOOR_PCT_25 : TOMB_FLOOR_PCT_10;
+}
 
 namespace
 {
+float TombWearPct(Map const* map, bool air)
+{
+    return TombFloorPct(map, air) + (air ? AIR_TOMB_WEAR_MARGIN_PCT : TOMB_WEAR_MARGIN_PCT);
+}
+
 bool TakesRearTomb(SgState const& st, Player* bot)
 {
     return !st.rearTombs.empty() && IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot);
@@ -103,7 +118,7 @@ bool Breakable(SgState const& st, TombInfo const& tomb)
 Unit* NewestToWear(SgState const& st, Player* bot)
 {
     TombInfo const* tomb = st.phase == IccSindragosaPhaseId::Last ? FindTomb(st, st.newestTomb) : nullptr;
-    if (!tomb || !TombHeld(st, *tomb) || tomb->healthPct <= TombFloorPct(bot->GetMap()))
+    if (!tomb || !TombHeld(st, *tomb) || tomb->healthPct <= TombFloorPct(bot->GetMap(), tomb->air))
         return nullptr;
 
     return TombUnit(bot, *tomb);
@@ -174,10 +189,10 @@ Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, s
             return unit;
         }
 
-    float const floorPct = TombFloorPct(bot->GetMap());
+    Map const* map = bot->GetMap();
     if (bs && bs->coverTomb)
         if (TombInfo const* tomb = FindTomb(st, bs->coverTomb))
-            if (TombHeld(st, *tomb) && tomb->healthPct > floorPct)
+            if (TombHeld(st, *tomb) && tomb->healthPct > TombFloorPct(map, tomb->air))
                 if (Unit* unit = TombUnit(bot, *tomb))
                 {
                     rule = "hide";
@@ -189,7 +204,7 @@ Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, s
 
     std::vector<TombInfo const*> held;
     for (TombInfo const& tomb : st.tombs)
-        if (TombHeld(st, tomb) && tomb.healthPct > floorPct)
+        if (TombHeld(st, tomb) && tomb.healthPct > TombFloorPct(map, tomb.air))
             held.push_back(&tomb);
 
     std::sort(held.begin(), held.end(),
@@ -390,24 +405,33 @@ uint8 GetSgHoldDue(PlayerbotAI* botAI)
         due |= SG_HOLD_CAST;
 
     Guardian* pet = bot->GetGuardianPet();
-    auto const atFloor = [&](Unit* unit) { return unit && IsSgAtTombFloor(unit) && IsSgHeldTomb(botAI, unit); };
+    auto const atFloor = [&](Unit* unit) { return IsSgHeldTombAtFloor(botAI, unit); };
     if (atFloor(victim) || atFloor(target) || atFloor(shot) || (pet && atFloor(pet->GetVictim())))
         due |= SG_HOLD_TOMB;
 
     return due;
 }
 
-bool IsSgHeldTomb(PlayerbotAI* botAI, Unit* unit)
+bool IsSgHeldTombAtFloor(PlayerbotAI* botAI, Unit* unit)
 {
     if (!unit || unit->GetEntry() != NPC_SG_ICE_TOMB)
         return false;
 
     SgState const* st = LiveStateOf(botAI);
     TombInfo const* tomb = st ? FindTomb(*st, unit->GetGUID()) : nullptr;
-    return tomb && TombHeld(*st, *tomb);
+    return tomb && TombHeld(*st, *tomb) && unit->GetHealthPct() <= TombFloorPct(unit->GetMap(), tomb->air);
 }
 
-bool IsSgAtTombFloor(Unit* tomb) { return tomb && tomb->GetHealthPct() <= TombFloorPct(tomb->GetMap()); }
+bool IsSgBurstTomb(PlayerbotAI* botAI, Unit* unit)
+{
+    if (!unit || unit->GetEntry() != NPC_SG_ICE_TOMB)
+        return false;
+
+    SgState const* st = LiveStateOf(botAI);
+    TombInfo const* tomb = st ? FindTomb(*st, unit->GetGUID()) : nullptr;
+    return tomb && tomb->air &&
+           (!TombHeld(*st, *tomb) || unit->GetHealthPct() > TombWearPct(unit->GetMap(), tomb->air));
+}
 
 void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out)
 {
@@ -416,9 +440,10 @@ void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out)
     if (!st)
         return;
 
-    float const wornPct = TombFloorPct(botAI->GetBot()->GetMap()) + TOMB_WEAR_MARGIN_PCT;
+    Map const* map = botAI->GetBot()->GetMap();
     for (TombInfo const& tomb : st->tombs)
         if (TombHeld(*st, tomb))
-            out.push_back({tomb.guid, tomb.pos, tomb.healthPct <= wornPct});
+            out.push_back({tomb.guid, tomb.pos, TombFloorPct(map, tomb.air),
+                           tomb.healthPct <= TombWearPct(map, tomb.air)});
 }
 }

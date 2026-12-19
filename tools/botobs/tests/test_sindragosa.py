@@ -32,6 +32,7 @@ SINDRAGOSA = CREATURE | 950
 TOMB1 = CREATURE | 951
 TOMB2 = CREATURE | 952
 TOMB3 = CREATURE | 953
+TOMB4 = CREATURE | 954
 RIMEFANG = CREATURE | 960
 SPINESTALKER = CREATURE | 961
 BULWARK = 7701  # tank
@@ -776,6 +777,10 @@ class Guide(unittest.TestCase):
             "casts nothing on her but Icy Grip's forced jump, and at most 10% of its samples within 25 yd of her "
             "lie on the raid's side (y below hers); not graded in the first 10 s of each ground phase nor for 16 s "
             "from each Icy Grip]\n"
+            "  298 last flank     n/a   no graded free tank stand  [in the last phase a free tank bot (sg.tank 2) "
+            "neither on its swap (sg.swap walk or taunt) nor hiding from Mystic Buffet holds no T or M stand "
+            "(sg.stand) and casts nothing on her but Icy Grip's forced jump; its first 1 s as the free tank not "
+            "graded]\n"
             "  131 tail smash     FAIL  1 hit(s) over 1 cast(s)  [no Tail Smash hit on a bot]\n"
             "  front hits         PASS  0 Cleave, 0 Frost Breath  [no Cleave or Frost Breath of hers hits a non-tank "
             "bot while an untombed tank, bot or player, lives; hits with none left are counted apart]\n"
@@ -831,8 +836,12 @@ class Guide(unittest.TestCase):
             "closes]\n"
             "  heroism            PASS  3:23.000 (+3.0s from it)  [the first Bloodlust or Heroism goes out within 15 "
             "s of the last phase]\n"
-            "  cooldowns saved    FAIL  1 cast(s): Icy Veins 1  [no DPS bot casts a burst cooldown before the last "
-            "phase]\n"
+            "  299 cooldowns      FAIL  0 on air tombs, 1 elsewhere: Icy Veins 1  [before the last phase a DPS bot "
+            "casts a burst cooldown only while its sg.target names an air tomb, and some do once an air phase "
+            "came]\n"
+            "  299 air wear       n/a   no held air tomb  [each air tomb still standing as its phase's hold "
+            "(sg.tombhold) ends stands at 20% or less, and none breaks before its phase's 3rd Frost Bomb blasts or "
+            "its prisoner's Asphyxiation starts]\n"
             "  tomb pace          PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when "
             "the next one lands]\n"
             "  248 melee wear     n/a   no last-phase wear or chilled wait beside a tomb  [in the last phase a melee "
@@ -840,6 +849,9 @@ class Guide(unittest.TestCase):
             "30%: no chilled wait of 1 s or more starts beside one]\n"
             "  asphyxiation       PASS  worst 1 over 3 tomb(s), air 1, ground 0  [no player takes more than 3 "
             "Asphyxiation ticks in one tomb, the first coming about as the air phase's last bomb lands]\n"
+            "  300 prisoner heals n/a   0 of 0 in reach healed, 0 of 1 healed  [an asphyxiating prisoner a healer "
+            "bot stood within 2 yd of, at least 1 s before its last tick, gets a cast (not a proc) from a healer bot "
+            "from a tick before its first: a heal sees its prisoner only from inside the ice block]\n"
             "  tomb victim        PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
             "lives]\n"
             "  spare tombs        n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots "
@@ -1163,6 +1175,88 @@ class Guide(unittest.TestCase):
     def test_a_free_tank_pulled_in_by_icy_grip_is_not_graded(self):
         records = self.free_tank_at(257, cast(118000, SINDRAGOSA, sg.ICY_GRIP))
         self.assertEqual(self.guide_line(records, "293 free flank"), (sg.NONE, "no free tank sample near her"))
+
+    @staticmethod
+    def last_free_tank(stand: str, *extra: dict) -> list[dict]:
+        return guide_pull() + [note(200000, AEGIS, "sg.stand", stand), note(230000, AEGIS, "sg.stand", "none"),
+                               *extra]
+
+    def test_a_last_phase_free_tank_at_its_flank_passes(self):
+        self.assertEqual(self.guide_line(self.last_free_tank("F"), "298 last flank"),
+                         (sg.PASS, "29 s at F, 0 s at T or M, 0 cast(s) on her"))
+
+    def test_a_last_phase_free_tank_at_the_melee_stand_fails(self):
+        self.assertEqual(self.guide_line(self.last_free_tank("M"), "298 last flank"),
+                         (sg.FAIL, "0 s at F, 29 s at T or M, 0 cast(s) on her"))
+
+    def test_the_swap_walk_to_t_is_not_graded(self):
+        records = self.last_free_tank("F", note(220000, AEGIS, "sg.swap", "walk"), note(220000, AEGIS, "sg.stand", "T"),
+                                      note(230000, AEGIS, "sg.swap", "none"))
+        self.assertEqual(self.guide_line(records, "298 last flank"),
+                         (sg.PASS, "19 s at F, 0 s at T or M, 0 cast(s) on her"))
+
+    def test_a_last_phase_free_tank_casting_on_her_fails(self):
+        records = self.last_free_tank("F", cast(215000, AEGIS, 48827, target=SINDRAGOSA))
+        self.assertEqual(self.guide_line(records, "298 last flank"),
+                         (sg.FAIL, "29 s at F, 0 s at T or M, 1 cast(s) on her"))
+
+    def test_a_burst_on_an_air_tomb_passes_the_cooldowns(self):
+        records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("cast", 150000)]
+        records += [note(59000, ARCANE, "sg.target", f"tomb {counter(TOMB1)}"), cast(60000, ARCANE, 12472),
+                    note(70000, ARCANE, "sg.target", "none")]
+        self.assertEqual(self.guide_line(records, "299 cooldowns"), (sg.PASS, "1 on air tombs, 0 elsewhere"))
+
+    def test_no_burst_on_an_air_tomb_fails_the_cooldowns(self):
+        records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("cast", 150000)]
+        self.assertEqual(self.guide_line(records, "299 cooldowns"), (sg.FAIL, "0 on air tombs, 0 elsewhere"))
+
+    @staticmethod
+    def air_hold(*extra: dict) -> list[dict]:
+        return guide_pull() + [
+            note(60000, BULWARK, "sg.tombhold", "1"), note(88000, BULWARK, "sg.tombhold", "0"),
+            note(61000, MEND, "sg.bombs", "1"), note(67000, MEND, "sg.bombs", "2"), note(73000, MEND, "sg.bombs", "3"),
+            *extra]
+
+    def test_an_air_tomb_near_its_floor_as_the_hold_ends_passes_the_wear(self):
+        records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=15)))
+        self.assertEqual(self.guide_line(records, "299 air wear"),
+                         (sg.PASS, "1 worn, 0 high, 0 broken before the 3rd blast"))
+
+    def test_an_air_tomb_far_over_its_floor_fails_the_wear(self):
+        records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=45)))
+        self.assertEqual(self.guide_line(records, "299 air wear"),
+                         (sg.FAIL, "0 worn, 1 high, 0 broken before the 3rd blast"))
+
+    def test_an_air_tomb_gone_before_the_3rd_blast_fails_the_wear(self):
+        records = self.air_hold({"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb"},
+                                snap(58000, row(TOMB4, spot(120, 31))), snap(70000, row(TOMB4, spot(120, 31), hp=3)),
+                                snap(88000, row(TOMB1, spot(140, 31), hp=15)))
+        self.assertEqual(self.guide_line(records, "299 air wear"),
+                         (sg.FAIL, "1 worn, 0 high, 1 broken before the 3rd blast"))
+
+    @staticmethod
+    def prisoner(healer_yd: float, *extra: dict) -> list[dict]:
+        cell = spot(140, 31)
+        return guide_pull() + [dmg(81000, ARCANE, sg.ASPHYXIATION), dmg(82000, ARCANE, sg.ASPHYXIATION),
+                               snap(80000, row(ARCANE, cell), row(MEND, (cell[0] + healer_yd, cell[1]))), *extra]
+
+    def test_a_healer_inside_the_block_healing_its_prisoner_passes(self):
+        records = self.prisoner(1.0, cast(80500, MEND, 2061, target=ARCANE))
+        self.assertEqual(self.guide_line(records, "300 prisoner heals"),
+                         (sg.PASS, "1 of 1 in reach healed, 1 of 1 healed"))
+
+    def test_a_healer_inside_the_block_not_healing_its_prisoner_fails(self):
+        self.assertEqual(self.guide_line(self.prisoner(1.0), "300 prisoner heals"),
+                         (sg.FAIL, "0 of 1 in reach healed, 0 of 1 healed"))
+
+    def test_a_proc_on_the_prisoner_is_no_heal(self):
+        records = self.prisoner(1.0, {"t": 80500, "e": "cast", "s": MEND, "sp": 48111, "tgt": ARCANE, "tr": 1})
+        self.assertEqual(self.guide_line(records, "300 prisoner heals"),
+                         (sg.FAIL, "0 of 1 in reach healed, 0 of 1 healed"))
+
+    def test_a_healer_outside_the_block_is_not_graded(self):
+        self.assertEqual(self.guide_line(self.prisoner(3.5), "300 prisoner heals"),
+                         (sg.NONE, "0 of 0 in reach healed, 0 of 1 healed"))
 
     def test_a_breath_on_a_tank_at_three_stacks_needs_its_own_button(self):
         records = guide_pull() + [aura(257000, AEGIS, 72530, 3), cast(255000, MEND, 33206, target=AEGIS)]

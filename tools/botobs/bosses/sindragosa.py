@@ -26,7 +26,7 @@ What the generic views miss here:
 - **`sg.phase` is her script's own state**, per bot: `air` from takeoff to touchdown, `last` at 35%
   or under on the ground, `ground` otherwise.
 - **`sg.tank` is a role per tank**: `1` the holder at her tank stand, `2` free, at her flank and off her
-  on the ground, at the melee stand in the last phase, `0` off. The roles flip at each last-phase
+  on the ground and between last-phase swaps, `0` off. The roles flip at each last-phase
   swap, and `sg.swap` is the free tank's steps through it, `missed` when she stayed on the holder a
   second past its taunt. `sg.breath` counts her breaths, the swap's clock. `sg.cover` is the external a
   healer owes a holder no swap relieves before a last-phase breath, at 5 Mystic Buffet stacks or more,
@@ -41,16 +41,18 @@ What the generic views miss here:
 - **The fight is held on the far side**: `sg.drag` is `1` while she stands over 2 yd south of her hold
   spot, `0` once she is past that. The holder takes the drag spot north of her landing while it is `1`,
   and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
-  the air within a ranged bot's 30 yd, `flank` the free tank kept off her on the ground, `opener` a DPS
+  the air within a ranged bot's 30 yd, `flank` the free tank kept off her on the ground and between
+  last-phase swaps, `opener` a DPS
   bot kept off her while the ICC opener holds it, `rear <tomb>` a melee DPS bot on an air tomb in her
   back half after she lands, `wear <tomb>` a last-phase melee DPS bot on the newest tomb while chilled
   or hiding behind it.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
-  markers and `sg.tombhold` is `1` while its tombs are held at 20%. `sg.tombkeep` is how many held
-  tombs stay as hides for the 4th bomb once the 3rd has blasted, `0` before; every other one is
-  broken. `sg.hide` is `bomb <tomb>` behind a tomb from a marker, `buffet <tomb>` from Mystic Buffet. `sg.gripstop` is `1` on the ground from 6.5 s before
+  markers and `sg.tombhold` is `1` while its tombs are held at their floor, 10% on 25-man and 15% on
+  10-man. `sg.tombkeep` is how many held tombs stay as hides for the 4th bomb once the 3rd has
+  blasted, `0` before; every other one is broken. `sg.hide` is `bomb <tomb>` behind a tomb from a
+  marker, `buffet <tomb>` from Mystic Buffet. `sg.gripstop` is `1` on the ground from 6.5 s before
   her earliest Icy Grip until the Cold ends, when heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `F` the free
   tank's flank, `S`, `stage`, `drag`; `wait` while its walk would cut through a beacon's splash or,
@@ -204,7 +206,14 @@ CHILLED_LAST_PEAK = 5
 TOMB_SAME_MS = 1000
 TOMB_GONE_MS = 1500
 TOMB_FLOOR_PCT = {True: 20, False: 40}
+AIR_FLOOR_PCT = {True: 10, False: 15}
 TOMB_SLACK_PCT = 10
+FREE_ROLE_GRACE_MS = 1000
+STAND_STEP_MS = 500
+PRISONER_REACH = 2.0
+PRISONER_NEAR_MS = 1000
+TICK_MS = 1000
+ASPHYXIATION_AFTER_MS = 22500
 HEALER_HIDE_STACKS = 2
 BUFFET_PEAK = 4
 SWAP_STACKS = 5
@@ -1278,6 +1287,45 @@ def guide_free_flank(trace: Trace) -> GuideLine:
                      verdict(raid_side <= FRONT_SHARE * total and not cast), rule)
 
 
+def guide_last_flank(trace: Trace) -> GuideLine:
+    tactic = "298 last flank"
+    rule = (f"in the last phase a free tank bot (sg.tank 2) neither on its swap (sg.swap walk or taunt) nor hiding "
+            f"from Mystic Buffet holds no T or M stand (sg.stand) and casts nothing on her but Icy Grip's forced "
+            f"jump; its first {FREE_ROLE_GRACE_MS / 1000:g} s as the free tank not graded")
+    boss = boss_guid(trace)
+    start = last_start(trace)
+    if boss is None or start is None:
+        return GuideLine(tactic, "no last phase", NONE, rule)
+    free = [(guid, max(low, start), high) for guid, spans in spans_of(trace, "sg.tank").items()
+            if guid not in trace.humans for value, low, high in spans if value == "2" and high > start]
+    if not free:
+        return GuideLine(tactic, "no last-phase free tank bot", NONE, rule)
+    swaps = spans_of(trace, "sg.swap")
+    hides = spans_of(trace, "sg.hide")
+    stands = spans_of(trace, "sg.stand")
+
+    def graded(guid, when: int) -> bool:
+        return (any(who == guid and low + FREE_ROLE_GRACE_MS <= when < high for who, low, high in free)
+                and span_value(swaps, guid, when) not in ("walk", "taunt")
+                and not span_value(hides, guid, when).startswith("buffet "))
+
+    at_flank = wrong = 0
+    for guid, low, high in free:
+        for when in range(low, high, STAND_STEP_MS):
+            if not graded(guid, when):
+                continue
+            value = span_value(stands, guid, when)
+            at_flank += value == "F"
+            wrong += value in ("T", "M")
+    cast = sum(1 for rec in trace.of("cast")
+               if rec.get("tgt") == boss and rec.get("sp") != ICY_GRIP_JUMP and graded(rec.get("s"), rec["t"]))
+    if not at_flank and not wrong and not cast:
+        return GuideLine(tactic, "no graded free tank stand", NONE, rule)
+    step = STAND_STEP_MS / 1000
+    return GuideLine(tactic, f"{at_flank * step:g} s at F, {wrong * step:g} s at T or M, {cast} cast(s) on her",
+                     verdict(not wrong and not cast), rule)
+
+
 def guide_tail_smash(trace: Trace) -> GuideLine:
     tactic = "131 tail smash"
     rule = "no Tail Smash hit on a bot"
@@ -1894,18 +1942,72 @@ def guide_heroism(trace: Trace) -> GuideLine:
     return GuideLine("heroism", f"{clock(first)}{late}", verdict(ok), rule)
 
 
+def air_tomb_counters(trace: Trace) -> set[str]:
+    """The guid counters, as probe values name them, of the Ice Tombs first sampled in an air phase."""
+    windows = phase_windows(trace, "air")
+    pos = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY})
+    return {str(guid & 0xFFFFFFFF) for guid, rows in pos.rows.items() if rows and inside(windows, rows[0][0])}
+
+
 def guide_cooldowns(trace: Trace) -> GuideLine:
-    rule = "no DPS bot casts a burst cooldown before the last phase"
+    tactic = "299 cooldowns"
+    rule = ("before the last phase a DPS bot casts a burst cooldown only while its sg.target names an air tomb, and "
+            "some do once an air phase came")
     start = last_start(trace)
     stop = start if start is not None else icc.pull_end(trace)
     dps = bots(trace, ("melee", "ranged"))
     names = burst_names()
-    spent = collections.Counter(trace.spells.get(rec["sp"], "") for rec in trace.of("cast")
-                                if rec.get("s") in dps and 0 <= rec["t"] < stop and not rec.get("tr")
-                                and trace.spells.get(rec.get("sp"), "").lower() in names)
-    total = sum(spent.values())
-    return GuideLine("cooldowns saved", f"{total} cast(s)" + (f": {counted(spent)}" if spent else ""),
-                     verdict(not total), rule)
+    tombs = air_tomb_counters(trace)
+    targets = spans_of(trace, "sg.target")
+    on_tomb = 0
+    elsewhere = collections.Counter()
+    for rec in trace.of("cast"):
+        name = trace.spells.get(rec.get("sp"), "")
+        if rec.get("s") not in dps or not 0 <= rec["t"] < stop or rec.get("tr") or name.lower() not in names:
+            continue
+        words = span_value(targets, rec["s"], rec["t"]).split()
+        if len(words) > 1 and words[1] in tombs:
+            on_tomb += 1
+        else:
+            elsewhere[name] += 1
+    air = any(low < stop for low, _ in phase_windows(trace, "air"))
+    if not on_tomb and not elsewhere and not air:
+        return GuideLine(tactic, "no air phase and no burst cast", NONE, rule)
+    value = f"{on_tomb} on air tombs, {sum(elsewhere.values())} elsewhere"
+    return GuideLine(tactic, value + (f": {counted(elsewhere)}" if elsewhere else ""),
+                     verdict(not elsewhere and (on_tomb or not air)), rule)
+
+
+def guide_air_wear(trace: Trace) -> GuideLine:
+    tactic = "299 air wear"
+    limit = AIR_FLOOR_PCT[trace.header.get("diff") in RAID_25] + TOMB_SLACK_PCT
+    rule = (f"each air tomb still standing as its phase's hold (sg.tombhold) ends stands at {limit}% or less, and "
+            f"none breaks before its phase's 3rd Frost Bomb blasts or its prisoner's Asphyxiation starts")
+    end = icc.pull_end(trace)
+    holds = [(low, high) for value, low, high in latch_spans(trace, "sg.tombhold", end) if value == "1"]
+    marks = [(int(value), at) for value, at, _ in latch_spans(trace, "sg.bombs", end) if value.isdigit()]
+    pos = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY})
+    worn = high = early = 0
+    for start, stop in phase_windows(trace, "air"):
+        held = [high_at for low, high_at in holds if low < stop and high_at > start]
+        if not held:
+            continue
+        release = max(held)
+        third = next((at + BOMB_LANDS_MS for count, at in marks if count >= 3 and start <= at < stop), None)
+        for guid, rows in pos.rows.items():
+            if not rows or not start <= rows[0][0] < release:
+                continue
+            last = rows[-1][0]
+            if third is not None and last < min(third, rows[0][0] + ASPHYXIATION_AFTER_MS) - SNAP_SLACK_MS:
+                early += 1
+            elif last >= release - SNAP_SLACK_MS and pos.at(guid, release)[4] <= limit:
+                worn += 1
+            elif last >= release - SNAP_SLACK_MS:
+                high += 1
+    if not worn and not high and not early:
+        return GuideLine(tactic, "no held air tomb", NONE, rule)
+    return GuideLine(tactic, f"{worn} worn, {high} high, {early} broken before the 3rd blast",
+                     verdict(not high and not early), rule)
 
 
 def guide_tomb_pace(trace: Trace) -> GuideLine:
@@ -1972,6 +2074,50 @@ def guide_asphyxiation(trace: Trace) -> GuideLine:
     worst = max(ticks for *_, ticks in stays)
     return GuideLine("asphyxiation", f"worst {worst} over {len(stays)} tomb(s), air {air}, ground {total - air}",
                      verdict(worst <= ASPHYXIATION_TICKS), rule)
+
+
+def asphyxiations(trace: Trace) -> list[tuple[int, int, int]]:
+    """`(prisoner, first tick, last tick)` per Ice Tomb on a player its Asphyxiation ticked in."""
+    roster = roster_guids(trace)
+    ticks = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") == ASPHYXIATION and rec.get("d") in roster:
+            ticks[rec["d"]].append(rec["t"])
+    out = []
+    for guid, start, stop in aura_windows(trace, (ICE_TOMB,)):
+        times = [when for when in ticks.get(guid, []) if start <= when <= stop + MERGE_GAP_MS]
+        if times:
+            out.append((guid, times[0], times[-1]))
+    return out
+
+
+def guide_prisoner_heals(trace: Trace) -> GuideLine:
+    tactic = "300 prisoner heals"
+    rule = (f"an asphyxiating prisoner a healer bot stood within {PRISONER_REACH:g} yd of, at least "
+            f"{PRISONER_NEAR_MS / 1000:g} s before its last tick, gets a cast (not a proc) from a healer bot from a "
+            f"tick before its first: a heal sees its prisoner only from inside the ice block")
+    stays = asphyxiations(trace)
+    if not stays:
+        return GuideLine(tactic, "no Asphyxiation tick", NONE, rule)
+    healers = bots(trace, ("heal",))
+    pos = Positions(trace, healers | {guid for guid, _, _ in stays})
+    tombed = aura_windows(trace, (ICE_TOMB,))
+    casts = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast") if rec.get("s") in healers and not rec.get("tr")]
+    reached = healed = reached_healed = 0
+    for guid, first, last in stays:
+        prisoner = pos.at(guid, first)
+        samples = [sample for healer in healers - {guid} for sample in pos.rows[healer]
+                   if first <= sample[0] <= last - PRISONER_NEAR_MS and sample[4] > 0
+                   and not any(who == healer and low <= sample[0] <= high for who, low, high in tombed)]
+        near = prisoner is not None and any(apart(prisoner, sample) <= PRISONER_REACH for sample in samples)
+        cast = any(target == guid and first - TICK_MS <= when <= last for when, target in casts)
+        reached += near
+        healed += cast
+        reached_healed += near and cast
+    value = f"{reached_healed} of {reached} in reach healed, {healed} of {len(stays)} healed"
+    if not reached:
+        return GuideLine(tactic, value, NONE, rule)
+    return GuideLine(tactic, value, verdict(reached_healed == reached), rule)
 
 
 def guide_spare_tombs(trace: Trace) -> GuideLine:
@@ -2385,12 +2531,14 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
     return GuideLine("spare mastery", f"{cast} of {len(dealt)} cast", verdict(cast == len(dealt)), rule)
 
 
-GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free_flank, guide_tail_smash,
+GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free_flank, guide_last_flank,
+         guide_tail_smash,
          guide_front_hits, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_cold_button, guide_cold_healers,
          guide_cold_aura, guide_cold_cover, guide_grip_hots, guide_chilled_ground, guide_chilled_reset,
          guide_chilled_last, guide_cloak, guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast,
          guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism,
-         guide_cooldowns, guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_tomb_victim, guide_spare_tombs,
+         guide_cooldowns, guide_air_wear, guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_prisoner_heals,
+         guide_tomb_victim, guide_spare_tombs,
          guide_rear_tombs, guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_free_hide, guide_buffet_peak,
          guide_swap_stacks,
          guide_breath_buttons, guide_last_beacons, guide_far_side, guide_floor, guide_air_damage, guide_air_tombs,

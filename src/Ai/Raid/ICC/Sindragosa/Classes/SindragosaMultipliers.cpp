@@ -122,7 +122,8 @@ float IccSindragosaTombMultiplier::GetValue(Action* action)
 
     if (target && target->GetEntry() == NPC_SG_ICE_TOMB)
         for (SgHeldTomb const& tomb : _held)
-            if (tomb.guid == target->GetGUID() && (IsSgAtTombFloor(target) || ((kind & KIND_DOT) && tomb.worn)))
+            if (tomb.guid == target->GetGUID() &&
+                (target->GetHealthPct() <= tomb.floorPct || ((kind & KIND_DOT) && tomb.worn)))
                 return 0.0f;
 
     if (!(kind & KIND_SPLASH))
