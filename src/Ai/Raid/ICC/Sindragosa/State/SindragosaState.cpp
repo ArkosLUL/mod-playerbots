@@ -65,6 +65,11 @@ TankRole RoleOf(SgState const& st, Player* bot)
     return itr != st.tank.end() ? static_cast<TankRole>(itr->second) : TankRole::None;
 }
 
+bool OnFlank(SgState const& st, Player* bot)
+{
+    return st.phase == IccSindragosaPhaseId::Ground && RoleOf(st, bot) == TankRole::Free;
+}
+
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now)
 {
     if (!boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Ground)

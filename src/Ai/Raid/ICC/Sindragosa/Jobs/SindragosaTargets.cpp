@@ -228,8 +228,9 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
     }
 
     bool const hiding = bs && bs->buffetTomb;
+    bool const flank = OnFlank(st, bot);
     bool const braked = st.brake.count(bot->GetGUID()) != 0;
-    bool const restrained = braked || (bs && bs->chilled);
+    bool const restrained = flank || braked || (bs && bs->chilled);
     if (!hiding)
         if (Unit* skull = GetRaidHumanSkull(botAI, &IsSkullUnit))
             if (!restrained || skull != boss)
@@ -290,7 +291,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
 
     if (restrained)
     {
-        NoteDerived(bot, "sg.target", braked ? "brake" : "chilled");
+        NoteDerived(bot, "sg.target", flank ? "flank" : braked ? "brake" : "chilled");
         return nullptr;
     }
 
@@ -357,8 +358,9 @@ bool IsSgRestrained(PlayerbotAI* botAI)
     if (!st)
         return false;
 
-    SgBotState const* bs = BotOf(*st, botAI->GetBot());
-    return st->brake.count(botAI->GetBot()->GetGUID()) || (bs && bs->chilled);
+    Player* bot = botAI->GetBot();
+    SgBotState const* bs = BotOf(*st, bot);
+    return st->brake.count(bot->GetGUID()) || OnFlank(*st, bot) || (bs && bs->chilled);
 }
 
 uint8 GetSgHoldDue(PlayerbotAI* botAI)
@@ -380,7 +382,7 @@ uint8 GetSgHoldDue(PlayerbotAI* botAI)
     if (bs->buffetTomb && (offTomb(victim) || offTomb(target) || (autoRepeat && !shot) || offTomb(shot)))
         due |= SG_HOLD_ALL;
 
-    bool const restrained = st->brake.count(bot->GetGUID()) || bs->chilled;
+    bool const restrained = st->brake.count(bot->GetGUID()) || OnFlank(*st, bot) || bs->chilled;
     if (restrained && (victim == boss || target == boss || shot == boss))
         due |= SG_HOLD_HER;
 

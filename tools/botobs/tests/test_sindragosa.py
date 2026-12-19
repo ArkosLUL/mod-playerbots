@@ -772,6 +772,9 @@ class Guide(unittest.TestCase):
             "its first 3.5 s, none cast on it since]\n"
             "  melee flank        PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on "
             "the ground in her front half]\n"
+            "  293 free flank     n/a   no free tank sample near her  [a free tank bot (sg.tank 2) on the ground "
+            "casts nothing on her, and at most 10% of its samples within 25 yd of her lie on the raid's side (y below "
+            "hers); not graded in the first 10 s of each ground phase nor for 16 s from each Icy Grip]\n"
             "  131 tail smash     FAIL  1 hit(s) over 1 cast(s)  [no Tail Smash hit on a bot]\n"
             "  front hits         PASS  0 Cleave, 0 Frost Breath  [no Cleave or Frost Breath of hers hits a non-tank "
             "bot]\n"
@@ -849,6 +852,8 @@ class Guide(unittest.TestCase):
             "stacks or fewer]\n"
             "  245 B healers      n/a   no raid healer bot  [a raid healer bot (sg.healer 2) hides from Mystic "
             "Buffet behind a spot B tomb, where one landed]\n"
+            "  292 free hide      n/a   no free tank hide  [a free tank bot (sg.tank 2) hides from Mystic Buffet "
+            "only behind a spot B tomb]\n"
             "  buffet peak        PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
             "  swap stacks        PASS  worst 5 over 1 swap(s)  [the holder hands her over at 5 Mystic Buffet stacks "
             "or fewer]\n"
@@ -1099,6 +1104,44 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(self.raid_healer(TOMB2), "245 B healers"),
                          (sg.FAIL, "0 of 1 raid healer hide(s) on 1 B tomb(s)"))
 
+    @staticmethod
+    def free_tank_hide(hide: int) -> list[dict]:
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (210000, 229000, 230000))]
+        return records + [
+            her(209000), snap(210000, row(TOMB2, spot(310, 27))), snap(230000, row(TOMB3, spot(235, 28))),
+            note(231000, AEGIS, "sg.hide", f"buffet {counter(hide)}"), note(236000, AEGIS, "sg.hide", "none")]
+
+    def test_a_free_tank_behind_a_spot_b_tomb_passes(self):
+        self.assertEqual(self.guide_line(self.free_tank_hide(TOMB3), "292 free hide"),
+                         (sg.PASS, "1 of 1 on 1 B tomb(s)"))
+
+    def test_a_free_tank_behind_a_spot_a_tomb_fails(self):
+        self.assertEqual(self.guide_line(self.free_tank_hide(TOMB2), "292 free hide"),
+                         (sg.FAIL, "0 of 1 on 1 B tomb(s)"))
+
+    @staticmethod
+    def free_tank_at(deg: float, *extra: dict) -> list[dict]:
+        flank = (HOLD[0] + 18 * math.cos(math.radians(deg)), HOLD[1] + 18 * math.sin(math.radians(deg)))
+        return guide_pull() + [snap(when, row(SINDRAGOSA, HOLD, 0.0), row(AEGIS, flank))
+                               for when in range(120000, 130000, 1000)] + list(extra)
+
+    def test_a_free_tank_on_her_flank_passes(self):
+        self.assertEqual(self.guide_line(self.free_tank_at(45), "293 free flank"),
+                         (sg.PASS, "0% of 10 on the raid's side, 0 cast(s) on her"))
+
+    def test_a_free_tank_at_the_melee_stand_fails(self):
+        self.assertEqual(self.guide_line(self.free_tank_at(257), "293 free flank"),
+                         (sg.FAIL, "100% of 10 on the raid's side, 0 cast(s) on her"))
+
+    def test_a_free_tank_casting_on_her_fails(self):
+        records = self.free_tank_at(45, cast(125000, AEGIS, 48827, target=SINDRAGOSA))
+        self.assertEqual(self.guide_line(records, "293 free flank"),
+                         (sg.FAIL, "0% of 10 on the raid's side, 1 cast(s) on her"))
+
+    def test_a_free_tank_pulled_in_by_icy_grip_is_not_graded(self):
+        records = self.free_tank_at(257, cast(118000, SINDRAGOSA, sg.ICY_GRIP))
+        self.assertEqual(self.guide_line(records, "293 free flank"), (sg.NONE, "no free tank sample near her"))
+
     def test_a_breath_on_a_tank_at_three_stacks_needs_its_own_button(self):
         records = guide_pull() + [aura(257000, AEGIS, 72530, 3), cast(255000, MEND, 33206, target=AEGIS)]
         self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.FAIL, "1 of 2"))
@@ -1228,7 +1271,7 @@ class Guide(unittest.TestCase):
         lines = {line.tactic: line.verdict for line in sg.guide_lines(load(records))}
         for tactic in ("chilled reset", "chilled last", "244 unchained last", "244 purge", "244 free cast",
                        "last covers", "heroism", "tomb pace", "248 melee wear", "245 tomb spots", "245 B healers",
-                       "buffet peak", "swap stacks", "246 breath buttons", "last beacons"):
+                       "292 free hide", "buffet peak", "swap stacks", "246 breath buttons", "last beacons"):
             self.assertEqual(lines[tactic], sg.NONE, tactic)
 
     def test_a_drakes_pull_is_no_boss_pull(self):

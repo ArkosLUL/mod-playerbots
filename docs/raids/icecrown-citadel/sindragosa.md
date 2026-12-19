@@ -60,20 +60,22 @@ out: her chase stop less the 2 yd latch drift.
 
 Ground stands are polar from her latched spot, re-latched once she stands still 2 yd off it (θ from
 +x, north, toward +y, west; r in yd), round L through her fly-in and nowhere while she idles at L
-after a wipe. A stand parks within 1 yd and walks back past 2.5. Floor checks (`ValidateStaticFloorPoint`, 1.5 yd): M, S, A
-and B once per latch, turned 10° toward her tail while off the floor, up to 60° and never within 23 yd
-of the Tail Smash point; Tout at 0, +15, −15, +30, −30°; escapes off the floor rank last; hides where
-used. A floor point over 10 yd off the height asked (her latched spot, the tomb) is off the floor: off
-the balcony the check returns the ground far below (z about −115), and her snapshot z reads up to 3.4
-yd over the floor. With no floor spot, T (never turned), M, S, A, B, Tout and the best escape probe the
-ground from her along the stand's bearing every 0.5 yd and take the spot 2 yd short of where it first
-lies over 10 yd off her height, her own spot when that is within 2 yd of her. Not a navmesh raycast: a
-bot's raycast skips a spot with no navmesh within 3 yd ([pitfalls](../../engine/pitfalls.md)).
+after a wipe. A stand parks within 1 yd and walks back past 2.5. Floor checks
+(`ValidateStaticFloorPoint`, 1.5 yd): M, F, S, A and B once per latch, turned 10° toward her tail
+while off the floor, up to 60° and never within 23 yd of the Tail Smash point; Tout at 0, +15, −15,
++30, −30°; escapes off the floor rank last; hides where used. A floor point over 10 yd off the
+height asked (her latched spot, the tomb) is off the floor: off the balcony the check returns the
+ground far below (z about −115), and her snapshot z reads up to 3.4 yd over the floor. With no floor
+spot, T (never turned), M, F, S, A, B, Tout and the best escape probe the ground from her along the
+stand's bearing every 0.5 yd and take the spot 2 yd short of where it first lies over 10 yd off her
+height, her own spot when that is within 2 yd of her. Not a navmesh raycast: a bot's raycast skips a
+spot with no navmesh within 3 yd ([pitfalls](../../engine/pitfalls.md)).
 
 | Stand | θ, r | Who |
 |---|---|---|
 | T | 0, 18 | the holder; the swapper from 12 s after a last-phase breath |
-| M | 257, 17 | melee and the free tank: 103° off her facing, 23.2 yd off the Tail Smash point |
+| M | 257, 17 | melee, and the free tank in the last phase: 103° off her facing, 23.2 yd off the Tail Smash point |
+| F | 45, 18 | the free tank on the ground: her front flank, away from M and S; (4438.73, 2497.30) at H, on the navmesh |
 | S | 270, 30 | ranged and healers |
 | Tout | 0, 27 | the holder's Blistering Cold run |
 | heal-range escape | the nearest grid node 29.5-36 yd off her, 25-32 yd off the holder's Tout and 45° or more off her breath line on S's side (clears the 10N cone too; the walk back to S from the other side crosses her front within Cleave's 10 yd of T) | healers' and a paladin's under its own Frost Resistance Aura run; one 12 yd clear of beacons, 8 yd of tombs and, heroic, 23 yd of anyone holding Instability, else the escapes |
@@ -95,17 +97,16 @@ whether her sight ray starts at her full combat reach or 70% of it.
 450 nodes, `navprobe --nav 0x09` settled Z 203.373-203.389, static sight to her at L and 15 and 30 yd
 west; 7 nodes failing that sight are out. A node serves a carrier while it is 28 yd or more off her,
 22° or more off her breath line toward T within 62 yd, 23 yd off the Tail Smash point (θ180, 20), 24
-yd off T, Tout, M, S, the escapes and, in the last phase, A, B and their hides, and 25 yd off every
-other carrier's node. Healers pick first, only nodes 45° or more off her breath line on S's side: T
-within 38 yd and in static sight (eight sight tries), else S within 38, else the node nearest S; the
-rest within 46 yd of her (a 30 yd spell plus both combat reaches), nearest S. A carrier keeps its
-node until her drift fouls it, a healer also once its node leaves S's side. One carrying Instability
-then (or with no node) takes the clear node nearest itself at any distance from her, those whose
-straight walk stays 23 yd off the raid's spots and every non-carrier first, and gives it up once
-Instability drops: a walk to the node nearest S, or one within 46 yd of her, crossed the raid and
-splashed Backlash on it. In an
-air phase a carrier keeps its node only while Instability lasts, and picks none. Not re-modelled for
-the far side.
+yd off T, Tout, M, S, the escapes, on the ground F, in the last phase A, B and their hides, and 25 yd
+off every other carrier's node. Healers pick first, only nodes 45° or more off her breath line on
+S's side: T within 38 yd and in static sight (eight sight tries), else S within 38, else the node
+nearest S; the rest within 46 yd of her (a 30 yd spell plus both combat reaches), nearest S. A
+carrier keeps its node until her drift fouls it, a healer also once its node leaves S's side. One
+carrying Instability then (or with no node) takes the clear node nearest itself at any distance
+from her, those whose straight walk stays 23 yd off the raid's spots and every non-carrier first,
+and gives it up once Instability drops: a walk to the node nearest S, or one within 46 yd of her,
+crossed the raid and splashed Backlash on it. In an air phase a carrier keeps its node only while
+Instability lasts, and picks none. Not re-modelled for the far side.
 
 Air phase, absolute, z 203.38: everyone not beaconed stages on the balcony at (4453.0, 2484.57);
 beacons take the free spot nearest them, the nearest bot and spot paired first: 25-man two columns
@@ -133,9 +134,10 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
 
 - **Tanks** (`sg.tank`): the holder is her victim when a group tank, else the last holder while alive
   and untombed, else the group's main tank, else the first untombed bot tank; other bot tanks are free.
-  The holder taunts her back off a non-tank or a tombed tank (no taunt DR); generic taunts are
-  blocked. From her fly-in, warrior tank bots take Defensive Stance and druid ones bear form, which
-  Taunt and Growl need.
+  On the ground a free tank waits at F, held off her like the brake (no target, auto attack off,
+  `sg.target` `flank`), until a holder death makes it the holder. The holder taunts her back off a
+  non-tank or a tombed tank (no taunt DR); generic taunts are blocked. From her fly-in, warrior tank
+  bots take Defensive Stance and druid ones bear form, which Taunt and Growl need.
 - **Fly-in** (she is unattackable and out of combat): healer bots put Power Word: Shield, Renew,
   Rejuvenation, Lifebloom or Riptide on each tank in 38 yd and sight, the holder first; a paladin's
   Sacred Shield goes on the first only, since a recast moves it. On the ground, while `sg.gripstop`
@@ -202,9 +204,11 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   is due to 6 s past, neither within 23 yd of its point unless the sweep finds nothing else. A stand
   whose straight walk passes within 12 yd of one (the columns sit between the ground stands and the
   stage) waits, its walk stopped (`sg.stand` `wait`), except a stage walk that finds a detour: a
-  point 12-30 yd east or west of the stage, every 3 yd, on the floor, 12 yd clear of each beaconed
-  player and spot, the leg to it too, shortest walk via it first. Heroic, a stage walk passing within
-  23 yd of another member holding Instability (a carrier kept on its node) waits too.
+  point 12-30 yd east or west of the stage, every 3 yd, 12 yd clear of each beaconed player and
+  spot, as are the bot's straight line there and its navmesh path (a normal path ending within 1.5
+  yd of the point), shortest walk via it first. A floor raycast from the bot instead failed every
+  detour for healers on S's far nodes, across the lower step. Heroic, a stage walk passing within 23
+  yd of another member holding Instability (a carrier kept on its node) waits too.
   Healers put Renew, Power Word: Shield, Rejuvenation or Riptide on beaconed members. Once tombs
   exist, the live marker that goes off first sends every bot 3.5 yd behind a tomb on its far side (a
   hide spot), among tombs 3 yd or more off the marker. Of the hides it reaches at run speed 1 s
@@ -219,11 +223,12 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   hiding elsewhere re-pick among them; the rest are spare: no longer held.
 - **Last phase**: a beacon walks to A, or to B while a tomb sits within 6 yd of A (`sg.beacon` 7, 8).
   At 3 Mystic Buffet stacks (the free tank and healers at 1, so the free tank meets the swap at 1 or
-  less) a non-holder hides 4 yd behind the newest tomb from her (a hide spot), auto attack off unless
-  on a tomb, until the aura drops (a healer stays) or the tomb dies, one try per tomb (`sg.hide`
-  `buffet`). Raid healers (`sg.healer` `2`) hide behind any tomb, other healers only where the holder
-  stays within 38 yd of the spot (behind A, not B), the holder and swapper never, a heroic carrier
-  only without Instability.
+  less) a non-holder hides 4 yd behind the newest tomb from her (a hide spot), the free tank behind
+  the newest one nearer B than A (none, it stays at M), auto attack off unless on a tomb, until the
+  aura drops (a healer stays) or the tomb dies, one try per tomb (`sg.hide` `buffet`). Raid healers
+  (`sg.healer` `2`) hide behind any tomb, other healers only where the holder stays within 38 yd of
+  the spot (behind A, not B), the holder and swapper never, a heroic carrier only without
+  Instability.
 - **Hide spots** step 1 yd toward the tomb, twice at most, while off the floor, checked by a navmesh
   raycast from the tomb: one from the bot fails along the floor's edge, so ranged and healers at S
   skipped hides behind A that melee took.
@@ -258,10 +263,11 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
 - **Hooks**: lust, and DPS bots' burst cooldowns, only in the last phase; opener boss 36853; frost
   resistance all fight, its aura going to an Aura Mastery paladin.
 
-`GetSgTarget` (`sg.target`), tanks and DPS: a player's skull on her or a tomb, except her for a braked
-or chilled bot, to whom tombs stay open since Permeating Chill procs and threat build only on her;
-nothing for a tombed or unchained-held bot, nor for a DPS bot while the ICC opener holds it on her
-(`opener`), and a buffet-hiding one gets no skull and only a tomb in its sight. In the air, ranged
+`GetSgTarget` (`sg.target`), tanks and DPS: a player's skull on her or a tomb, except her for a
+restrained bot (braked, chilled, or a free tank on the ground), to whom tombs stay open since
+Permeating Chill procs and threat build only on her; nothing for a tombed or unchained-held bot, nor
+for a DPS bot while the ICC opener holds it on her (`opener`), and a buffet-hiding one gets no skull
+and only a tomb in its sight. In the air, ranged
 break an asphyxiating or spare tomb in sight nobody hides behind from a live bomb (a player hides
 within 3.5 yd of the spot 3.5 yd behind it), on heroic none within 4 s of a blast (the oldest live
 marker's 5.5 s), then each bot takes its last hide's tomb above the floor and ranged also the
@@ -273,7 +279,7 @@ its floor (`tomb`); in the last phase a melee DPS bot chilled or hiding behind t
 wears that one to its floor, in sight while hiding, and drops its M stand while on it (`wear`);
 melee DPS bots not hiding, braked or chilled ones too, break air tombs in her back half, 90° or more
 off her line to her victim (else her facing), and drop their M stand while on one (`rear`); else
-her, but nothing for a braked, chilled or hiding bot.
+her, but nothing for a restrained or hiding bot.
 Tombs go danger first, then prisoner tank, healer, other, lowest first (`rear` nearest first); one
 the bot can't attack yields the next.
 
@@ -319,6 +325,12 @@ Source, then the choice:
   than share the breath, and the holder's cover takes over.
 - The swapper taunts only from T: on fffd5c2d1 swappers elected at the last phase's start or late
   taunted from M or mid-walk, turning her breath onto the raid (about 77 hits in 6 25N pulls).
+- The user: on the ground the free tank waits at her front flank, F, off her, rather than at M,
+  where each turn of hers onto it swept her breath and Cleave through M and S (on 2d065a8dd 104 25H
+  ground Frost Breath and 52 Cleave hits on non-tanks). With no damage of its own it can't pull her
+  off the holder, so on a holder death she takes the top damage dealer until its taunt lands.
+- The user: in the last phase the free tank hides from Mystic Buffet behind B's tombs only: behind
+  A's, near the east edge, a holder death ran her 16-31 yd onto it there (Known gaps, Tail Smash).
 - Backlash's 20 yd plus both parks, and WH (carriers leave the stack): heroic carriers on the probed
   grid, 25 yd apart and 24 yd off the raid's spots, picked live since she drifts. Healers toward the
   holder, else the raid, rather than WH's fixed head and tail sides, which run out of floor once she
@@ -473,17 +485,18 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   `--last` shows hides and peaks per bot.
 - Heroic: a damage-dealer carrier's first walk to its node, without Instability, still crosses her
   front when the node lies across her (the third damage-dealer node).
-- Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`): melee at M when she
-  turns onto the free tank there, and once a holder dies the free tank at M takes her and turns her
-  breath through M and S: 58 of 60 pulls on ba5375e96, 68 25H ground breath hits; at 25N 116
-  last-phase Cleave hits.
+- Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`): in the last phase the
+  free tank still stands at M, where a holder death turns her through M and S, 121 25N last-phase
+  Cleave hits on 2d065a8dd (`front hits` failing 58 of 60 pulls); the ground's free tank moved to F
+  after that build.
 - Heroic healer carriers: with her at H only two nodes lie within 38 yd of T (25.5 and 31.7 yd), so
   a third healer carrier takes one about 58 yd off; with her at L all three fit.
 - Heroic healers on S's side nodes (x 4374-4429, y 2430-2458, 40-60 yd off the nearest air tomb)
   wait there into an air phase, on their own or another carrier's Instability. A stage walk the
   beacon columns block with no detour waits until the tombs land and leaves for a bomb hide only once
-  the marker drops, 5.5 s before the blast: 22 of 32 25H Frost Bomb deaths on ba5375e96, each at an
-  air phase's first blast, 18 of them those healers (`--air` bomb deaths and the stand each held).
+  the marker drops, 5.5 s before the blast: 19 of 20 25H Frost Bomb deaths on 2d065a8dd, those
+  healers at x 4399-4429, y 2429-2440, whose detours all failed the floor raycast (Duties, Air
+  phase; `--air` bomb deaths and the stand each held).
 - A Frost Bomb also kills a prisoner still in its tomb near it (2 of 32 25H deaths on ba5375e96).
 - A healer carrier whose Unchained Magic drops just before a Blistering Cold keeps its own node
   while within 29.5 yd of her, 38-60 yd off the holder: 53 of 68 25H `cold healers` misses on
@@ -521,10 +534,10 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   holder within 5 yd of her from 2 s before the cast to the hit, most at the balcony's north-east
   corner (x 4451-4473, y 2457-2475), hit bots 97 times; the other 233 hit 50, mostly at a holder
   change within 4 s. Most follow a holder death: the free tank, hiding from Mystic Buffet behind A's
-  tomb near the east edge, takes her, she runs 16-31 yd onto it (`--tail`), and its T there lay off
-  the floor until the floor checks read height, so it parked under her at the edge. A hide behind a
-  tomb that landed short in her back half lies in the zone too. `--hits` reads her facing 0.3 s
-  before the hit, so it misstates such a victim's tail range.
+  tomb near the east edge (now B's only, Decisions), takes her, she runs 16-31 yd onto it
+  (`--tail`), and its T there lay off the floor until the floor checks read height, so it parked
+  under her at the edge. A hide behind a tomb that landed short in her back half lies in the zone
+  too. `--hits` reads her facing 0.3 s before the hit, so it misstates such a victim's tail range.
 - A last-phase Divine Shield or Ice Block on Unchained Magic leaves that paladin or mage none for its
   own emergencies for up to 5 minutes.
 - Whether a hiding melee bot reaches the newest tomb through its ice block is untested; `--targets`
@@ -631,21 +644,31 @@ the height checks); four 25N deaths at z 199.5 lay on a lower step at (4437.1, 2
 her melee 8.0, Asphyxiation 5.1, Cleave 3.2, Frost Breath 3.1, Frost Bomb 1.1 (none at 25N).
 `131 tail smash` fails 20 of 60 (45 of 117).
 
-**Open**, ranked by pulls missed on ba5375e96 (60 pulls):
+On 2d065a8dd (30 pulls each): no kill. 25N closest 11%, medians 21-26%; a pull lost 8.9 to Frost
+Aura, 6.3 to her melee, 4.5 to Asphyxiation, 4.1 to Cleave, 2.3 to Frost Breath. 25H closest 25%,
+medians 39-54%; Frost Aura 9.9 a pull, her melee 7.9, Asphyxiation 5.2, Frost Breath 3.3, Cleave
+3.0, Frost Bomb 0.67 (1.1), 19 of its 20 deaths on a stage walker's `wait` (Known gaps), none on a
+prisoner freed under 4 s before its blast (7 on ba5375e96). `293 free flank` fails 60 of 60 and
+`292 free hide` 31 of 33 graded, both decided after this build.
 
-1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` 60, `spare tombs` 52.
-2. Her Cleave and Frost Breath on non-tank bots (Known gaps): `front hits` 58.
-3. The last phase: `buffet peak` 33 of 45, `healer hide` 21 of 42, `245 tomb spots` 20 of 42, `last
-   covers` 19 of 41, `tomb pace` 10, `swap stacks` 9, `245 B healers` and `244 unchained last` 7.
-4. Colds: `cold healers` 26 (25H 20 of 30, Known gaps), `cold aura` 22 (13 of them the reader
-   missing an aura held from before the trace opened), `cold drift` 12, `cold hits` 10.
-5. Tail Smash: `131 tail smash` 20 (Known gaps), on a holder death in the last phase.
-6. 25H Frost Bomb, 32 deaths in 23 pulls (Known gaps).
-7. `melee flank` 16, `tank heal` 16, 25H `backlash` 13, `grip hots` 12, `249 cloak` 11.
+**Open**, ranked by pulls missed on 2d065a8dd (60 pulls):
 
-**Next pulls should show:** 25H Frost Bomb deaths well under 32, none on a bot that `wait`ed for
-the stage or one freed under 4 s before its blast (`--air` bomb deaths); 25H Asphyxiation at most
-5.5 a pull (5.1); `balcony floor` passing.
+1. Air tomb wear and the Asphyxiation it costs (Known gaps): `asphyxiation` 60, `spare tombs` 50.
+2. Her Cleave and Frost Breath on non-tank bots (Known gaps): `front hits` 58; 25H on the ground 104
+   breath and 52 Cleave hits, 25N in the last phase 121 Cleave.
+3. The last phase: `buffet peak` 28, `last covers` 15, `healer hide` 13, `chilled last` and `245
+   tomb spots` 10, `tomb pace` and `swap stacks` 8, `244 unchained last` 7, `245 B healers` 5.
+4. Colds: `cold healers` 26 (Known gaps), `cold drift` 18, `cold hits` and `cold aura` 13, `cold
+   step` 9.
+5. Tail Smash: `131 tail smash` 24 (Known gaps), on a holder death in the last phase.
+6. `melee flank` 22, 25H `grip hots` 15 (mostly the last grip before a wipe, healers dead), `tank
+   heal` 14, 25H `backlash` 10, `249 cloak` and `tomb victim` 8.
+7. 25H Frost Bomb, 20 deaths in 14 pulls (Known gaps).
+
+**Next pulls should show:** 25H Frost Bomb deaths near none on a `wait` stand, far healers taking
+stage detours (`--air` bomb deaths, `sg.stand`); `293 free flank` and `292 free hide` passing; 25H
+ground Frost Breath and Cleave hits on non-tanks well under 104 and 52 (`--hits`); 25H Asphyxiation
+at most 5.5 a pull (5.2); 25H no Backlash on the free tank at F (`--unchained`).
 
 ## What a trace answers
 
@@ -660,13 +683,13 @@ the stage or one freed under 4 s before its blast (`--air` bomb deaths); 25H Asp
 | `sg.beacon` | traced map, beaconed bot | air spot 1-6, `7` A, `8` B, `0` once it ends |
 | `sg.swap` | per tank bot | `walk`, `taunt`, `missed`, `none` |
 | `sg.cover` | per healer bot | the external it owes the holder, `none` |
-| `sg.stand` | per bot | `T`, `M`, `S`, `stage`, `drag`, `wait` (a beacon's splash, or heroic a Backlash on a stage or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `dodge` (it steps out of that Tail Smash), `none` |
+| `sg.stand` | per bot | `T`, `M`, `F` (the free tank on the ground), `S`, `stage`, `drag`, `wait` (a beacon's splash, or heroic a Backlash on a stage or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `dodge` (it steps out of that Tail Smash), `none` |
 | `sg.cold` | per bot | `tout`, `unchained N`, `heal range`, `escape N`, `beacon` (a last-phase beacon's own spot), `none` |
 | `sg.unchained` | per bot | `carrier` or `spot N` (grid node), either with ` wait` (its Instability walk would splash) and ` hold`; `none` |
 | `sg.chilled` | per bot | `stop`, `none` |
 | `sg.splash` | per bot | `dodge`, `blocked`, `none` |
 | `sg.hide` | per bot | `bomb <tomb>`, `buffet <tomb>` (guid counter), `none` |
-| `sg.target` | per bot | `skull`, `boss`, `break`, `tomb`, `hide`, `held`, `tombed`, `opener`, `air`, `flying`, `brake`, `chilled`, `none`; air picks `hide`, `tomb`, `release`, `break`, and ground `rear` and `wear`, with the tomb |
+| `sg.target` | per bot | `skull`, `boss`, `break`, `tomb`, `hide`, `held`, `tombed`, `opener`, `air`, `flying`, `brake`, `chilled`, `flank` (the free tank on the ground), `none`; air picks `hide`, `tomb`, `release`, `break`, and ground `rear` and `wear`, with the tomb |
 | `sg.defensive`, `sg.humancall` | per tank | the button, `covered` (one running covers the hit), `none` (none ready), `idle`; the call to a human tank |
 | `sg.raidcover` | traced map, cover bot | `1` Aura Mastery, `2` Divine Sacrifice, `4` Divine Hymn dealt for the next hit, `0` as it lands |
 | `sg.spare` | traced value | spare Aura Mastery deals, `0` until one |
@@ -707,6 +730,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | first swing | her first melee swing on a player after the pull lands on a tank, bot or player |
 | fly-in hots | every tank shows a tick or absorb of Renew, Rejuvenation, Lifebloom, Riptide, Power Word: Shield or Sacred Shield in the pull's first 3.5 s, none of that spell cast on it since the pull |
 | melee flank | ≤ 10% of melee samples within 25 yd of her on the ground sit in her front 180° |
+| 293 free flank | a free tank bot (`sg.tank` `2`) on the ground casts nothing on her, and ≤ 10% of its samples within 25 yd of her lie at y below hers (the raid's side); not graded in a ground phase's first 10 s nor for 16 s from an Icy Grip |
 | 131 tail smash | no Tail Smash 71077 `dmg` row on a bot |
 | front hits | no `dmg` row of her Cleave 19983 or Frost Breath on a non-tank bot |
 | cold step, cold drift | the holder 25-30 yd from her as each Cold lands; she moves ≤ 8 yd from its cast to 3 s after (her chase to Tout is 6.25) |
@@ -738,6 +762,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | 245 tomb spots | each tomb first sampled in the last phase lies 25-30 yd from her |
 | healer hide | each healer buffet hide starts at ≤ 2 stacks |
 | 245 B healers | a raid healer bot (`sg.healer` `2`) notes `buffet` on a spot B tomb (bearing from her nearer 235° than 310°) where one landed |
+| 292 free hide | every `buffet` a free tank bot notes is on a spot B tomb |
 | buffet peak, swap stacks | non-tank last-phase peak ≤ 4; the holder hands over at ≤ 5 |
 | 246 breath buttons | each last-phase breath whose `dmg` rows hit a tank at 3+ stacks (her cast row names no target) meets that tank's own button from 8 s before, or from 5 stacks an external, or `sg.defensive` notes one running (`covered`); not graded where the ladder noted `none`, offered no button and, from 5 stacks, no healer bot had an external ready |
 | last beacons | every last-phase beacon on a bot gets `sg.beacon` 7 or 8 |
