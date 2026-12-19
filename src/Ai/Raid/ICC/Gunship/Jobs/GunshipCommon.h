@@ -59,7 +59,6 @@ constexpr uint8 GSB_WAVE_RANK_FIRST = 2;
 constexpr uint8 GSB_WAVE_RANK_SECOND = 3;
 constexpr float GSB_JUMP_READY = 2.5f;
 constexpr float GSB_ZAFOD_RANGE = 150.0f;
-constexpr float GSB_TANK_SPOT_DEPTH = 6.0f;
 constexpr float GSB_TAUNT_RANGE = 30.0f;
 constexpr float GSB_STAND_PARK = 1.0f;
 constexpr float GSB_STAND_UNPARK = 2.5f;
@@ -85,7 +84,7 @@ struct GsbSide
     float deckZ;
     Position launch;
     Position landing;
-    Position mageArea;
+    Position tankSpot;
     Position portalExit;
 };
 

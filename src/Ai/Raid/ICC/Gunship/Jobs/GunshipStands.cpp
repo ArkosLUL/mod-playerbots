@@ -6,9 +6,6 @@
 
 #include "GunshipStands.h"
 
-#include <algorithm>
-#include <cmath>
-
 #include "GunshipBoarding.h"
 #include "GunshipCannons.h"
 #include "GunshipHazards.h"
@@ -50,26 +47,15 @@ bool AnyBoarderOnHomeDeck(GsbState const& state, GsbSide const& side, Player* bo
     return false;
 }
 
-Position TankSpot(GsbSide const& side)
+bool OnShip(Transport* ship, Position const& local, Position& spot)
 {
-    float const dx = side.mageArea.GetPositionX() - side.landing.GetPositionX();
-    float const dy = side.mageArea.GetPositionY() - side.landing.GetPositionY();
-    float const length = std::max(0.1f, std::sqrt(dx * dx + dy * dy));
-    return Position(side.landing.GetPositionX() + dx / length * GSB_TANK_SPOT_DEPTH,
-                    side.landing.GetPositionY() + dy / length * GSB_TANK_SPOT_DEPTH,
-                    side.landing.GetPositionZ());
-}
-
-bool ExitSpot(GsbState const& state, GsbSide const& side, Player* bot, Position& spot)
-{
-    Transport* home = Ship(bot, state.homeShip);
-    if (!home)
+    if (!ship)
         return false;
 
-    float x = side.portalExit.GetPositionX();
-    float y = side.portalExit.GetPositionY();
-    float z = side.portalExit.GetPositionZ();
-    home->CalculatePassengerPosition(x, y, z);
+    float x = local.GetPositionX();
+    float y = local.GetPositionY();
+    float z = local.GetPositionZ();
+    ship->CalculatePassengerPosition(x, y, z);
     spot = Position(x, y, z);
     return true;
 }
@@ -93,10 +79,7 @@ GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide con
     if (deck == GsbDeck::Enemy)
     {
         if (duty == GsbDuty::BoardTank)
-        {
-            spot = TankSpot(side);
-            return GsbStandKind::Tank;
-        }
+            return OnShip(Ship(bot, state.enemyShip), side.tankSpot, spot) ? GsbStandKind::Tank : GsbStandKind::None;
 
         if (duty == GsbDuty::BoardHeal && board == GsbBoard::Go)
         {
@@ -128,7 +111,8 @@ GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide con
             spot = side.launch;
             return GsbStandKind::Launch;
         case GsbDuty::HomeTank:
-            return !boardersHere && ExitSpot(state, side, bot, spot) ? GsbStandKind::Exit : GsbStandKind::None;
+            return !boardersHere && OnShip(Ship(bot, state.homeShip), side.portalExit, spot) ? GsbStandKind::Exit
+                                                                                              : GsbStandKind::None;
         case GsbDuty::HomeHeal:
         case GsbDuty::BoardHeal:
         case GsbDuty::HomeRanged:

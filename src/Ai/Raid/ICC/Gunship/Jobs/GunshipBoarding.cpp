@@ -16,6 +16,8 @@ namespace IccGunship
 namespace
 {
 constexpr uint32 GSB_NO_TANK_GO_MS = 15000;
+constexpr uint32 GSB_BOARD_CAP_MS = 30000;
+constexpr float GSB_LANDING_CLEAR = 12.0f;
 
 char const* BoardName(GsbBoard board)
 {
@@ -58,6 +60,16 @@ bool CaptainHeld(GsbSide const& side, Creature* captain)
     return player && IsTankPlayer(player) && GsbDeckOf(side, player) == GsbDeck::Enemy;
 }
 
+bool LandingClear(GsbSide const& side, Creature* captain)
+{
+    if (!captain)
+        return true;
+
+    Unit* victim = captain->GetVictim();
+    return captain->GetExactDist2d(side.landing) >= GSB_LANDING_CLEAR &&
+           (!victim || victim->GetExactDist2d(side.landing) >= GSB_LANDING_CLEAR);
+}
+
 uint32 RetreatStacks(Creature* captain)
 {
     int32 const perStack = FuryPerStack(captain);
@@ -78,8 +90,12 @@ GsbBoard DeriveBoard(GsbState const& state, GsbSide const& side, Player* bot)
     if (duty == GsbDuty::BoardTank || deck == GsbDeck::Enemy)
         return GsbBoard::Go;
 
-    if (CaptainHeld(side, AliveCreature(bot, state.captain)) ||
-        getMSTimeDiff(state.frozenSinceMs, getMSTime()) > GSB_NO_TANK_GO_MS)
+    uint32 const frozenMs = getMSTimeDiff(state.frozenSinceMs, getMSTime());
+    if (frozenMs > GSB_BOARD_CAP_MS)
+        return GsbBoard::Go;
+
+    Creature* captain = AliveCreature(bot, state.captain);
+    if (LandingClear(side, captain) && (CaptainHeld(side, captain) || frozenMs > GSB_NO_TANK_GO_MS))
         return GsbBoard::Go;
 
     return GsbBoard::Wait;
