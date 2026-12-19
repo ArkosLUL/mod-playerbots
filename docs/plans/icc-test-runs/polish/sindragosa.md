@@ -235,7 +235,8 @@ Ichkae waited 50.3-62.0 s, died at 67.2 s at (4425.2, 2464.7); icch13
 asphyxiating tombs break at any time (`AirBreakable`,
 `SindragosaTargets.cpp`); icch5 Ichfaa was freed 1.6 s before the blast and
 died short of its hide at (4441.1, 2486.3). At 25N 12 prisoners freed within
-3 s of the 4th blast all lived.
+3 s of the 4th blast all lived. The tomb shields its prisoner: 174 of 176 25H
+prisoners tombed through a blast lived, 1 of 8 freed under 2 s before one.
 
 **Fix 1** (bug, every mode, `StageDetour`): a stage walk a beacon blocks
 heads for a point 12-30 yd east or west of the stage (every 3 yd), on the
@@ -276,6 +277,6 @@ off) can block it after a landing.
 `SindragosaState.h`, `SindragosaTick.cpp`; shared none.
 
 **Next window should show:** 25H Frost Bomb deaths well under 32, none on a
-`wait` stand or freed under 4 s before its blast (`--air` bomb deaths); 25H
-Asphyxiation at most 5.5 a pull; `balcony floor` passing; `cold aura` near
-its 9 real misses.
+`wait` stand or freed under 4 s before its blast, `in tomb` near 2 (`--air`
+bomb deaths); 25H Asphyxiation at most 5.5 a pull; `balcony floor` passing;
+`cold aura` near its 9 real misses.

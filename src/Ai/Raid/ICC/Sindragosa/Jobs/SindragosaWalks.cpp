@@ -48,6 +48,7 @@ constexpr float SPLASH_TRIGGER = 12.0f;
 constexpr float SPLASH_CLEAR = 13.5f;
 constexpr float SPLASH_SWEEP = 25.0f;
 constexpr uint32 SPLASH_RETRY_MS = 1000;
+constexpr float STAGE_DETOUR_DEG = 270.0f;
 constexpr float STAGE_DETOUR_MIN = 12.0f;
 constexpr float STAGE_DETOUR_STEP = 3.0f;
 constexpr uint8 STAGE_DETOUR_STEPS = 6;
@@ -353,7 +354,7 @@ bool StageDetour(Player* bot, std::vector<Position> const& hazards, Position con
 {
     Position const from = bot->GetPosition();
     std::vector<std::pair<float, Position>> ways;
-    for (float side : {STAND_RANGED.deg, STAND_RANGED.deg + 180.0f})
+    for (float side : {STAGE_DETOUR_DEG, STAGE_DETOUR_DEG + 180.0f})
         for (uint8 step = 0; step <= STAGE_DETOUR_STEPS; ++step)
         {
             Position const way = PolarSpot(stage, {side, STAGE_DETOUR_MIN + step * STAGE_DETOUR_STEP});
