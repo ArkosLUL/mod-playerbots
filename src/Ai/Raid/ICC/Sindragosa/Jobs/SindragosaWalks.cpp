@@ -520,7 +520,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         return;
     }
 
-    if (RoleOf(st, bot) == TankRole::Free && bot->HasAura(SPELL_SG_TANK_MARKER))
+    if (RoleOf(st, bot) == TankRole::Free && bot->GetExactDist2d(her) > BODY_KEEP)
     {
         bs.coldSpot = TankColdSpot(bot, her, STAND_FLANK.deg, FREE_OUT_TURNS);
         bs.coldNote = "free out";

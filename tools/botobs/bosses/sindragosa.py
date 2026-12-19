@@ -62,8 +62,8 @@ What the generic views miss here:
   stops its walk for a tank under 50% in its 38 yd, `tail` while its walk would cross her next Tail
   Smash, `dodge` while it steps out of that Tail Smash's reach, overriding a Blistering Cold walk once
   out of the Cold's), `sg.cold` (`tout` the
-  holder's step out, `free out` the free tank's step out on its flank while her Tank Marker keeps it out
-  of Icy Grip, `escape N` one of the three far escapes, `heal range` a healer's or frost aura
+  holder's step out, `free out` the free tank's step out on its flank from over 4.5 yd off her, where
+  Icy Grip left it, `escape N` one of the three far escapes, `heal range` a healer's or frost aura
   paladin's grid node in reach of the holder, `unchained N` a carrier's own node, `beacon` a last-phase
   beaconed bot's own spot), `sg.unchained` (`spot N`, N a node of the
   heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass

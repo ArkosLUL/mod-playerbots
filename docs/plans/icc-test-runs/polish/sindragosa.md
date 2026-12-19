@@ -121,9 +121,10 @@ median:
   (37), yet `swap stacks` unchanged (question 1).
 - r22 (to judge): ground blocks on every side again, over `BODY_KEEP` 4.5
   yd and 40° off her line; melee rear tombs under her body again (both
-  r21 back-outs); a free tank under her Tank Marker runs the Cold to
-  `free out` (bug). Back-outs: blocks S's side only on over 3 block
-  healer Cleave or Frost Breath deaths in 60 pulls; rear 4.5 yd back on
+  r21 back-outs); a free tank over 4.5 yd off her (Tank Marker, or a
+  grip jump its stand action cut short) runs the Cold to `free out`
+  (bug). Back-outs: blocks S's side only on over 3 block healer Cleave
+  or Frost Breath deaths in 60 pulls; rear 4.5 yd back on
   over 10 ground hits on melee within 2.5 yd of her centre unless H
   prisoner deaths after touchdown fall under 25 (35); `free out` off on a
   Cold or Frost Breath hit on a free tank there, or tank Cold hits in 6
@@ -248,11 +249,16 @@ in), so it stays at F (45°/18) and runs to the nearest escape (270°/30)
 across her front: iccn5 Icnfaa left (4450.2, 2497.3) at 6:41.75, passed
 8.6 yd from her and stood 20.5 yd out as the Cold landed, dead at 6:46.
 Tank Cold hits in 11 pulls (iccn6, 1, 5, 14, 20, 7, 9, 4, 13, 22,
-icch24); iccn20 Icnuab 6:21 the pull's first death.
+icch24); iccn20 Icnuab 6:21 the pull's first death. Only 6 had the
+marker at the grip. The other 5 (Icnhaa, Icnuab, Ichzaa, Icngab, Icnjaa)
+cast the grip's jump 70122, then `icc sindragosa stand` fired 50-210 ms
+later and stopped it 1-4 yd in: all 11 stood 14-18 yd off her on F's
+bearing as the Cold began (review).
 
 **Built.**
 
-- Bug: a free tank under her Tank Marker runs the Cold straight out on
+- Bug: a free tank over `BODY_KEEP` 4.5 yd off her as the Cold starts
+  (a gripped one has landed on her by then) runs it straight out on
   F's bearing to 27 yd (`free out`), turning 15° then 30° off her breath
   line for the floor (`FREE_OUT_TURNS`). Navprobe with her at H:
   (4445.09, 2503.66), (4439.50, 2507.95), (4432.99, 2510.65); the spot
