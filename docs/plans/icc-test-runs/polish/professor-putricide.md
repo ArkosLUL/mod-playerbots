@@ -99,7 +99,8 @@ Pulls missed by `--guide` on `67d59dd12` (60 pulls; 25N, 25H):
    transition re-pick unslowed in 8 pulls.
 3. **Plague holders healed** 17 (9, 8), his melee 119, Mutated Plague 72:
    B's P3 tanks (above).
-4. **Stack out of blasts and goo** (new) 20 (13, 7): built, round 30.
+4. **Stack out of blasts and goo** (new) 20 (13, 7): built within 4 yd,
+   round 30 (question 2).
 5. 237 stacked before the pick 15 (25H), Divine Sacrifice 9 (8, 1), Blink 8
    (1, 7).
 6. Off-tank in taunt range 5, 242 slash 5, 303 ooze spit 5 (25H; fixed in
@@ -112,7 +113,7 @@ Pulls missed by `--guide` on `67d59dd12` (60 pulls; 25N, 25H):
 |---|---|---|
 | 1-27 | Bookings, cloud spits, stackers stay, the video and animated guides (62, 235-242), covers, heals, kite walks, slot healers, 217, 252, the slash, a P3 tank back into taunt range, 271, 281, the meal spot, the driver's drink, 296; 280, the onward leg and round 28's look-ahead backed out | hold (history) |
 | 29 | 303: the heroic 82% hold waits for the driver's 90 energy (gate `4`), no ooze spit in the 80% transition; 306: a fouled P3 spot moves to the clear one nearest it, the holder backs him | holds: 25N clean 8 to 16, kills 17, 25H's first 2 kills; see Round 30 |
-| 30 | 316: the heroic gate from 84%; the ooze stack point clear of bomb gas, blasts and goo; the transition ooze hold from 80% itself | pending |
+| 30 | 316: the heroic gate from 84%; the ooze stack point clear of bomb gas, blasts and goo within 4 yd of the victim; the transition ooze hold from 80% itself | pending |
 
 ### Rejected
 
@@ -197,6 +198,17 @@ Pulls missed by `--guide` on `67d59dd12` (60 pulls; 25N, 25H):
    (c) the holder stops attacking while the gate holds. Recommend (b): one
    number, as 316 did for 80%; 25N kills end 7:49-9:21, under the 10 min
    berserk.
+2. **Ooze stackers leave the victim for a blast or goo?** (round 30) The
+   stack point now dodges within 4 yd of the rooted victim, where the
+   eruption is still shared, but decision 38 keeps stackers on the victim,
+   so they stay when an armed Choking Gas blast (10 yd) or landing goo
+   (5 yd) covers every point that close: on `67d59dd12` that was 84 of the
+   116 25N stacker hits and 43 of the 65 25H (iccn20: one blast, 17
+   stackers, 6 dead). Options: (a) stay, as now; (b) step to the nearest
+   spot clear of it, up to 30 yd off, and back once it lands (the blast
+   arms 2 s before it goes off, goo lands within 2 s): an eruption in that
+   window falls on the victim, melee and pets alone. Recommend (b): a blast
+   costs each stacker 14-20k (25N) against one eruption share.
 
 ## Round 30 (build `67d59dd12`, round 29's code)
 
@@ -241,9 +253,15 @@ of it; else the ring point nearest it, 1.5, 2.75 or 4 yd off the victim
 (16 bearings, in the room), clear of gas, armed blasts, goo landing within
 2 s, every bomb's 10 yd blast, goo in flight and puddles; else the base
 point if only blasts and goo still to come cover it; else a ring point
-clear of all but those; else the dodge's nearest clear spot. Within 4 yd
-the eruption is still shared. Reader: `--guide` `stack out of blasts and
-goo`, hits of either on a bot whose `pp.stack` names a victim; test.
+clear of all but those; else one clear of gas and puddles; else the base
+point. A stacker inside gas, an armed blast or landing goo walks out even
+within 1.5 yd of the point. Within 4 yd the eruption is still shared.
+Reader: `--guide` `stack out of blasts and goo`, hits of either on a bot
+whose `pp.stack` names a victim; test. Review: the lane's last resort, the
+dodge's nearest clear spot up to 30 yd off, was backed out as a plan
+change (decision 38, question 2); 84 of the 116 25N hits and 43 of the 65
+25H came from a blast or goo covering every point within 4 yd (the
+blast's bomb, the goo's landing point, at radius plus 1 yd).
 
 **3. The transition ooze hold from 80% itself** (303 failing 5). icch12,
 icch16 and icch21 spat on the P1 ooze 0-106 ms after 80%: the bots see
@@ -257,12 +275,12 @@ stacked 15, Blink 8, iccn8's goo at 5:12 killing 10 who dodged to one
 point: not root-caused.
 
 **Next window should show:** no Choking Gas Explosion or Malleable Goo hit
-on a stacker (25N 116 in 13 pulls, 25H 65 in 7); 25N Choking Gas Explosion
-deaths under 15 (33) and Goo under 20 (33); 25H `no add at a transition`
-under 10 (17), driver energy at 80% a median 90+ in B (77); 25H 303 ooze
-spit at most 2 (5); 25H transition re-pick unslowed in under 3 pulls (8).
+on a stacker but from a blast or goo covering every point within 4 yd of
+the victim (on `67d59dd12` 25N 32 of 116, 25H 22 of 65); 25H `no add at a
+transition` under 10 (17), driver energy at 80% a median 90+ in B (77);
+25H 303 ooze spit at most 2 (5); 25H transition re-pick unslowed in under
+3 pulls (8).
 Back out the stack point if eruption deaths pass 60 on 25N (41) or 220 on
 25H (183), or `healers off the ooze stack` fails over 6 (3).
 
-**Shared code:** none touched (`FindNearestPositionClearOfHazards` only
-called). **Questions:** State 1.
+**Shared code:** none touched. **Questions:** State 1 and 2.
