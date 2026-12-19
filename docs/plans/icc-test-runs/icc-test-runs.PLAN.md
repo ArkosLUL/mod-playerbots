@@ -90,7 +90,9 @@ pulls (25H direct heals landed about 30 times in 546 Asphyxiations on
 
 Merged since: Putricide r27 (296) `c65fdb234`, Lich King r28 `3f864d085`.
 The user's answers: decisions 303-305. Putricide r29 builds 303 (r28 began
-before it), Lich King r29 builds 304.
+before it), Lich King r29 builds 304. 305 built outside the lanes
+(`72125c6a8`, `PlayerbotAI::UpdateAI`). Then merged: Putricide r28
+`a4e318304` (phase three spots forecast puddle growth).
 
 **Window 177, build `c65fdb234`** (2026-12-19): Putricide r27, 60 of 60
 valid, no crash. 25N 13 kills, clean 5 / 1 / 7 (5 / 1 / 5); 25H no kill,
