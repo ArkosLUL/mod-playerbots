@@ -175,6 +175,12 @@ melee 8.8 a pull (7.8), Shockwave 5.8 (5.5). Of the 175 25H Shockwave
 deaths 157 stood within 45° of the add's front, but only 43 adds had a tank
 as target: most hit while loose, off the free tank.
 
+**Window 192, build `9a634e662`** (2026-12-19): Sindragosa r22 alone, run
+while the r23 lane works, as its baseline. 60 of 60 valid, no crash, no
+kill. 25N closest 11% (8.8%), medians 19-20% (19-22%); 25H closest 17%
+(16%), medians 24-29% (24-27%); Frost Aura 10.9 and 12.7 a pull (10.1,
+13.2). Window 193 does the same for Putricide r33.
+
 **Window 189, build `55efd424b`** (2026-12-19): Putricide r32, 60 of 60
 valid, no crash. 25N 15 kills (18), clean 5 / 4 / 6 (4 / 6 / 7), median 16
 deaths (2), his melee 4.8 a pull (2.4), Mutated Plague 4.3 (1.7), 8:59
