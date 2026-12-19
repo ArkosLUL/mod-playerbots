@@ -2548,3 +2548,80 @@ melee latch if the 25H transition re-pick runs unslowed in more than 8
 pulls (8) or 25H Expunged Gas passes 360 (322).
 
 **Shared code:** none touched. **Questions:** State 1-3.
+
+## Round 32 (build `9afb6ab40`, round 31's code)
+
+**Read:** window reports `w187-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide` over all 60, `--puddles`
+and `--abom` over 25H; scratch: blast and goo hits on ooze stackers
+against the 4 yd ring, his victim's distance at each transition ooze spit,
+Eat Ooze casts at full energy in older traces.
+
+**Deaths** (25N, 25H; `fecf2eaa0` in brackets): Expunged Gas 88 in 4
+pulls (71), 256 in 17 (322); his melee 73 in 15 (65), 103 (98); Eruption
+41 in 8 (6), 141 in 24 (161); Mutated Plague 50 in 3 (175), 11; Malleable
+Goo 49 in 5 (10), 6; Mutated Slime/Slime Puddle 30 (37), 91 in 13 (80);
+Transformation 21 (7), 127 (101); Bloat 13 (6), 56 (81); Choking Gas
+Explosion 13 (10), 10 (16); Unbound Plague 17 (16, 25H).
+
+**Verdict on round 31.** The melee latch holds: 25H transition ooze spits
+9 to 2 (A 2 to 1, B 7 to 1, C 0), both with his victim already in reach:
+icch2's tank 1.0 yd off him at 3:40.4, the spit at 3:42.7, his first
+landed swing at 3:43.9; icch7's victim 7.9 yd off as he turned aggressive
+at 2:55.5, the spit at 2:55.7, the swing at 2:58.6. Avoided swings write no
+`dmg` row, so the reader's resume lagged: reader fix below, 0 failing.
+Back-outs clear: the re-pick unslowed in 8 pulls (icch1, 2, 4, 8, 9, 10,
+11, 24; limit more than 8), 25H Expunged Gas 256 (limit 360).
+
+**1. The gate from 39%** (decision 317, amends 281; 25N `no add at a
+transition` 8). iccn1, 4, 5, 8, 12, 16, 26 and 27 met 35% with a cloud or
+ooze up after 37% holds of 42-66 s leaking 0.8-1.7%: past the cap the push
+started at 35.3-36.2% with the add alive. Built: `GATE_PHASE2_PCT` 39
+(`PutricideTargets.cpp:35`).
+
+**2. Ooze stackers step out** (decision 318, amends 38; `stack out of
+blasts and goo` 19). 95 of 136 blast and goo hits on stackers came with
+every point within 4 yd of the victim covered (25N goo 76, blast 13; 25H
+goo 6); iccn30's two goos killed 18. Built
+(`PutricideStack.cpp:257-315`, `:360`): when an armed blast or landing goo
+plus 1 yd covers every ring point outside a puddle, one at least,
+`StepOut` keeps the stacker's own spot if clear, else takes the nearest on
+2 yd rings round it in the room and within 30 yd of the victim, a yard
+clear of gas, armed blasts and landing goo and out of puddles (goo in
+flight too where it can). Once it lands the ring clears and they walk
+back. The other 41 hits came with the ring open, mostly stackers walking
+in from afar: not changed.
+
+**3. The full driver eats the newest pair** (decision 320, amends 217;
+252 11, 237 stacked before the pick 20). Pairs landing at 99 energy got 0
+eats, and at 75 the driver stopped mid-pair as it crossed 96 (icch18,
+icch12, icch2 `--puddles`). Built: the scan stamps each puddle's first
+sighting and the newest one's (`PutricideTick.cpp:213-225`); while an eat
+would overflow, `Edible` (`PutricideAbomination.cpp:48-57`) keeps the meal
+and picks only puddles first seen within 6 s of the newest, and the plan's
+eat gate lets those through (`:465`). The core's 1 s cooldown paces the
+eats: older eats at full energy came at least 1 s apart.
+
+**Reader:** 303's 80% window now ends at his first swing or his first
+snapshot with his victim within 8 yd (or 10 s after it first shows), each
+10 s or more after 80%; the late window opens at 39%; test. All 9
+`fecf2eaa0` spits still fail.
+
+**Not picked:** 13 25H pulls meeting 80% with an add up after 62-77 s
+holds (not root-caused); the 25H re-pick unslowed 8 (Known gaps); Divine
+Sacrifice 10, Blink 10, plague holders healed 9.
+
+**Next window should show:** 25N `no add at a transition` at 35% in at
+most 3 pulls (8); `stack out of blasts and goo` at most 3 (19), stacker
+hits under 30 (136), 25N Malleable Goo deaths under 15 (49); 25H `252
+pairs eaten as they land` at most 2 (11), `237 stacked before the pick`
+at most 10 (20), Slime Puddle deaths under 60 (91), `--puddles` pairs
+landing over 96 energy eaten; 303 0 (2).
+Back out 317 (ask the user) if the 25N median kill passes 8:30 (7:52) or
+more than 2 25N wipes last past 9:30 (2); 318 if Eruption deaths pass 60
+on 25N (41) or 200 on 25H (141), or `healers off the ooze stack` or `ooze
+stack on the table side` fails over 3 (1, 1); 320 if `abomination out of
+puddles` fails over 10 (7), Slime Puddle kills the abomination in more
+than 3 25H pulls, or 25H Transformation deaths pass 160 (127).
+
+**Shared code:** none touched. **Questions:** none.

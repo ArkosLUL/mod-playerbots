@@ -1011,6 +1011,33 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.phase_rises(load(records)), [("2", 90000), ("3", 200000)])
         self.assertEqual(pp.guide_gate(load(records)), ("pass", "80% clean, 35% clean; pp.gate not written"))
 
+    def gated(self) -> list[dict]:
+        held = riding(85000, (PUTRICIDE, 4356.6, 3242.8), (CLOUD, 4340.0, 3211.0))
+        held["u"][0][13], held["u"][1][pp.HEALTH] = 72.0, 81.6
+        pushed = riding(88000, (PUTRICIDE, 4356.6, 3242.8))
+        pushed["u"][0][13], pushed["u"][1][pp.HEALTH] = 80.0, 80.9
+        return guided() + [held, pushed, experiment(86000)]
+
+    def test_gate_rows_split_the_hold_by_state_to_the_crossing(self):
+        self.assertEqual(pp.gate_rows(load(self.gated())), [
+            {"start": 85000, "stop": 91000,
+             "spans": [{"state": "add", "start": 85000, "stop": 88000, "pct": 81.6, "adds": ["cloud"], "energy": 72.0},
+                       {"state": "push", "start": 88000, "stop": 91000, "pct": 80.9, "adds": [], "energy": 80.0}],
+             "casts": [86000], "cross": {"label": "80%", "when": 90000, "adds": ["cloud"], "landing": True}}])
+
+    def test_gate_section(self):
+        self.assertEqual(printed(pp.show_gate, load(self.gated())), (
+            "GATE\n"
+            "  each hold before a transition: its pp.gate states, with his health, the adds up and the abomination's\n"
+            "  energy as each began; the experiments cast from its start to the crossing, the adds up as he crossed\n"
+            "\n"
+            "    from 1:25.000: add 3.0 s, push 3.0 s\n"
+            "       1:25.000  add          81.6%  cloud            abom 72\n"
+            "       1:28.000  push         80.9%  no add           abom 80\n"
+            "      experiments cast: 1:26.000\n"
+            "      80% at 1:30.000: cloud and experiment up\n"))
+        self.assertEqual(printed(pp.show_gate, load(pull())), "GATE\n  pp.gate never held\n")
+
     def test_slot_healers_stay_out_of_the_eruption(self):
         spared = [rec for rec in pull() if not (rec.get("e") == "dmg" and rec.get("sp") == 72625
                                                 and rec["d"] == MEND)]
@@ -1024,11 +1051,22 @@ class Guide(unittest.TestCase):
     def test_stack_clear_counts_only_hits_on_a_stacker(self):
         bystander = [hit(33000, SHIV, 72459, PUTRICIDE, 20000), hit(40000, MEND, 72458, PUTRICIDE, 19000)]
         self.assertEqual(pp.guide_stack_clear(load(pull() + bystander)),
-                         ("pass", "0 of 2 hit(s) on a bot stacked on an ooze's victim: 0 blast, 0 goo, 0 fatal"))
+                         ("pass", "0 of 2 hit(s) on a bot stacked on an ooze's victim: 0 blast, 0 goo, 0 fatal, "
+                                  "0 on a victim with no stack point in the room"))
         caught = bystander + [hit(33000, MEND, 72459, PUTRICIDE, 20000), hit(34000, AEGIS, 72458, PUTRICIDE, 19000),
                               {"t": 33100, "e": "death", "g": MEND, "killer": PUTRICIDE}]
         self.assertEqual(pp.guide_stack_clear(load(pull() + caught)),
-                         ("FAIL", "2 of 4 hit(s) on a bot stacked on an ooze's victim: 1 blast, 1 goo, 1 fatal"))
+                         ("FAIL", "2 of 4 hit(s) on a bot stacked on an ooze's victim: 1 blast, 1 goo, 1 fatal, "
+                                  "0 on a victim with no stack point in the room"))
+
+    def test_stack_clear_counts_a_victim_by_his_table_apart(self):
+        caught = [hit(33000, MEND, 72459, PUTRICIDE, 20000), hit(34000, AEGIS, 72458, PUTRICIDE, 19000),
+                  snap(33500, (ARCANE, 4356.19, 3262.9))]
+        self.assertEqual(pp.guide_stack_clear(load(pull() + caught)),
+                         ("FAIL", "2 of 2 hit(s) on a bot stacked on an ooze's victim: 1 blast, 1 goo, 0 fatal, "
+                                  "1 on a victim with no stack point in the room"))
+        self.assertTrue(pp.stack_ring_empty((4356.19, 3262.9)))
+        self.assertFalse(pp.stack_ring_empty((4356.6, 3255.0)))
 
     def test_ride_counts_to_phase_three_or_the_pickup_exit(self):
         self.assertEqual(pp.guide_ride(load(guided())),
