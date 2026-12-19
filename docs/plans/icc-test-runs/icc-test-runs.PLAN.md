@@ -159,6 +159,15 @@ with her at H, (4445.09, 2503.66), (4439.50, 2507.95), (4432.99, 2510.65),
 each and 1.5 yd round it on the mesh at 203.385. Its question (the
 last-phase free tank's Buffet reset) is still with the user.
 
+**Video studies** (the user, 2026-12-19, progress on both had stalled):
+`facts/sindragosa-video.md` and `facts/professor-putricide-video.md`, each
+from two 25H first kills. Their questions are with the user and replace the
+two above: Sindragosa's swap rhythm (tanks trade every 14-31 s, free tank
+resets behind the newest tomb on either side; ours holds 34-53 s and dies),
+Putricide's heroic 80% transition (raid waits north-east on the disc,
+abomination spits four times, cloud dies in about 40 s) and the 37% hold.
+Lane-only items are listed in each doc.
+
 **Window 191, build `00b1d1cb9`** (2026-12-19): Lich King r32, 60 of 60
 valid, no crash, no kill. 25N closest 38% (38%), medians 44-48% (49-69%),
 10:26 (9:08); 25H closest 69% (69%), medians 71-73% (70-74%), Shambling
