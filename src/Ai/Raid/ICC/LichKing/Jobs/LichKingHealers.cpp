@@ -23,6 +23,7 @@
 #include "Playerbots.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
+#include "Timer.h"
 #include "Trigger.h"
 
 namespace IccLichKing
@@ -68,6 +69,18 @@ Player* BeaconFeed(LkState const& st, Player* bot)
     }
 
     return lowest;
+}
+
+Player* ReaperTaker(LkState const& st, Player* bot)
+{
+    if (!IsReaperDue(st, getMSTime()))
+        return nullptr;
+
+    Player* taker = LkReaperTaker(st, bot);
+    return taker && taker->IsAlive() && !taker->GetVehicle() && !InFrostmourne(taker) &&
+                   taker->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth && InHealReach(bot, taker)
+               ? taker
+               : nullptr;
 }
 
 int8 TankHealRank(Player* member)
@@ -185,10 +198,14 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
         if (groupHeal && groupHeal->IsActive())
             return nullptr;
     }
-    else if (bot->getClass() == CLASS_PALADIN)
+    else
     {
-        if (Player* feed = BeaconFeed(*st, bot))
-            return feed;
+        if (Player* taker = ReaperTaker(*st, bot))
+            return taker;
+
+        if (bot->getClass() == CLASS_PALADIN)
+            if (Player* feed = BeaconFeed(*st, bot))
+                return feed;
     }
 
     float const below = tanks ? sPlayerbotAIConfig.AlmostFullHealth : sPlayerbotAIConfig.MediumHealth;
