@@ -62,6 +62,7 @@ constexpr float DRAG_SLACK = 2.0f;
 constexpr float STAND_TURN_DEG = 10.0f;
 constexpr uint8 STAND_TURNS = 6;
 constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
+constexpr float FREE_OUT_TURNS[] = {0.0f, 15.0f, 30.0f};
 constexpr uint32 BOMB_LANDS_MS = 5500;
 constexpr int32 BLAST_HOLD_MS = 4000;
 constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
@@ -425,6 +426,16 @@ bool UnchainedEndsInCold(SgState const& st, Player* bot, Spell* cold)
            magic->GetDuration() <= cold->GetCastTimeRemaining() + COLD_CARRIER_LEAD_MS;
 }
 
+template <size_t N>
+Position TankColdSpot(Player* bot, Position const& her, float deg, float const (&turns)[N])
+{
+    for (float turn : turns)
+        if (Position spot; FloorSpot(bot, PolarSpot(her, {deg + turn, COLD_HOLDER.r}), spot))
+            return spot;
+
+    return FloorOrEdge(bot, her, PolarSpot(her, {deg, COLD_HOLDER.r}));
+}
+
 Position HolderColdSpot(SgState const& st, Position const& her)
 {
     auto const itr = st.bots.find(st.holder);
@@ -504,19 +515,15 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     bs.cold = true;
     if (st.holder == bot->GetGUID())
     {
-        bool found = false;
-        for (float turn : TOUT_TURNS)
-            if (Position spot; FloorSpot(bot, PolarSpot(her, {COLD_HOLDER.deg + turn, COLD_HOLDER.r}), spot))
-            {
-                bs.coldSpot = spot;
-                found = true;
-                break;
-            }
-
-        if (!found)
-            bs.coldSpot = FloorOrEdge(bot, her, PolarSpot(her, COLD_HOLDER));
-
+        bs.coldSpot = TankColdSpot(bot, her, COLD_HOLDER.deg, TOUT_TURNS);
         bs.coldNote = "tout";
+        return;
+    }
+
+    if (RoleOf(st, bot) == TankRole::Free && bot->GetExactDist2d(her) > BODY_KEEP)
+    {
+        bs.coldSpot = TankColdSpot(bot, her, STAND_FLANK.deg, FREE_OUT_TURNS);
+        bs.coldNote = "free out";
         return;
     }
 
@@ -757,7 +764,7 @@ bool BlockOpen(SgState const& st, Player* bot, Creature* boss, TombInfo const& t
     if (st.phase == IccSindragosaPhaseId::Air || boss->GetExactDist2d(tomb.pos) > BLOCK_BREATH_REACH)
         return true;
 
-    if (boss->GetExactDist2d(tomb.pos) <= BODY_KEEP || !OnRangedSide(boss->GetPosition(), tomb.pos))
+    if (boss->GetExactDist2d(tomb.pos) <= BODY_KEEP)
         return false;
 
     Unit* victim = boss->GetVictim();

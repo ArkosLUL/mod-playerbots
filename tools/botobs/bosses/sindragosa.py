@@ -62,7 +62,8 @@ What the generic views miss here:
   stops its walk for a tank under 50% in its 38 yd, `tail` while its walk would cross her next Tail
   Smash, `dodge` while it steps out of that Tail Smash's reach, overriding a Blistering Cold walk once
   out of the Cold's), `sg.cold` (`tout` the
-  holder's step out, `escape N` one of the three far escapes, `heal range` a healer's or frost aura
+  holder's step out, `free out` the free tank's step out on its flank from over 4.5 yd off her, where
+  Icy Grip left it, `escape N` one of the three far escapes, `heal range` a healer's or frost aura
   paladin's grid node in reach of the holder, `unchained N` a carrier's own node, `beacon` a last-phase
   beaconed bot's own spot), `sg.unchained` (`spot N`, N a node of the
   heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass
@@ -239,7 +240,6 @@ REAR_TAKE_MS = 5000
 BODY_KEEP = 4.5
 BLOCK_BREATH_KEEP_DEG = 40.0
 BLOCK_BREATH_REACH = 62.0
-RANGED_SIDE_KEEP_DEG = 45.0
 TANK_HEAL_PCT = 50.0
 TANK_HEAL_REACH = 38.0
 TANK_HEAL_STOP_MS = 1000
@@ -2208,9 +2208,9 @@ def block_open(her: tuple | None, cell: tuple | None) -> bool:
     gap = apart(her, cell)
     if gap > BLOCK_BREATH_REACH:
         return True
-    bearing = math.degrees(math.atan2(cell[2] - her[2], cell[1] - her[1]))
-    if gap <= BODY_KEEP or (bearing + 180.0) % 360.0 - 180.0 > -RANGED_SIDE_KEEP_DEG:
+    if gap <= BODY_KEEP:
         return False
+    bearing = math.degrees(math.atan2(cell[2] - her[2], cell[1] - her[1]))
     return bearing_off(bearing, math.degrees(her[3])) >= BLOCK_BREATH_KEEP_DEG
 
 
@@ -2219,9 +2219,9 @@ def guide_block_heals(trace: Trace) -> GuideLine:
     rule = (f"while a prisoner asphyxiates for {BLOCK_GRADE_MS / 1000:g} s or more, each raid healer bot (sg.healer "
             f"2) free of beacons, Unchained Magic, Instability and tombs as it starts, up to one per asphyxiating "
             f"prisoner, stands within {PRISONER_REACH:g} yd of an asphyxiating prisoner, inside its block, before it "
-            f"ends; on the ground only prisoners over {BLOCK_BREATH_REACH:g} yd from her count, or ones on S's side "
-            f"{RANGED_SIDE_KEEP_DEG:g} deg or more off T, {BLOCK_BREATH_KEEP_DEG:g} deg or more off her facing and "
-            f"over {BODY_KEEP:g} yd from her centre; healer Frost Bomb deaths counted apart")
+            f"ends; on the ground only prisoners over {BLOCK_BREATH_REACH:g} yd from her count, or ones "
+            f"{BLOCK_BREATH_KEEP_DEG:g} deg or more off her facing and over {BODY_KEEP:g} yd from her centre; healer "
+            f"Frost Bomb deaths counted apart")
     healers = bots(trace, ("heal",))
     bombed = sum(1 for _, guid, _, _ in bomb_deaths(trace) if guid in healers)
     stays = asphyxiations(trace)
@@ -2325,7 +2325,7 @@ def rear_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
         for guid in tombs:
             row = pos.at(guid, when)
             if (her and row and row[4] > 0 and when - row[0] <= SNAP_SLACK_MS and pos.rows[guid][0][0] < land
-                    and not in_front(her, row) and apart(her, row) > BODY_KEEP):
+                    and not in_front(her, row)):
                 rear += 1
         alive = [guid for guid in melee if (pos.at(guid, land) or (0, 0, 0, 0, 0))[4] > 0]
         took = sum(1 for guid in alive if any(value.startswith("rear ") and land <= at <= land + REAR_TAKE_MS
@@ -2336,8 +2336,7 @@ def rear_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
 
 def guide_rear_tombs(trace: Trace) -> GuideLine:
     rule = (f"once she lands, a melee DPS bot takes an air tomb in her back half within {REAR_TAKE_MS // 1000} s, "
-            f"graded where one stands there {REAR_SETTLE_MS // 1000} s after touchdown, over {BODY_KEEP:g} yd from "
-            f"her centre")
+            f"graded where one stands there {REAR_SETTLE_MS // 1000} s after touchdown")
     rows = [row for row in rear_landings(trace) if row[1] and row[2]]
     if not rows:
         return GuideLine("rear tombs", "no air tomb behind her with melee alive", NONE, rule)

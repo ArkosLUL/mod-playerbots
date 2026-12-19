@@ -274,8 +274,7 @@ void UpdateRearTombs(SgState& st, Creature* boss)
     Unit* victim = boss->GetVictim();
     float const facing = victim ? boss->GetAbsoluteAngle(victim) : boss->GetOrientation();
     for (TombInfo const& tomb : st.tombs)
-        if (tomb.air && std::cos(boss->GetAbsoluteAngle(tomb.pos) - facing) <= 0.0f &&
-            boss->GetExactDist2d(tomb.pos) > BODY_KEEP)
+        if (tomb.air && std::cos(boss->GetAbsoluteAngle(tomb.pos) - facing) <= 0.0f)
             st.rearTombs.insert(tomb.guid);
 }
 

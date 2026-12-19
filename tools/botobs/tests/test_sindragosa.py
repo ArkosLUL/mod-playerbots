@@ -878,8 +878,8 @@ class Guide(unittest.TestCase):
             "[while a prisoner asphyxiates for 6 s or more, each raid healer bot (sg.healer 2) free of beacons, "
             "Unchained Magic, Instability and tombs as it starts, up to one per asphyxiating prisoner, stands within 2 "
             "yd of an asphyxiating prisoner, inside its block, before it ends; on the ground only prisoners over 62 yd "
-            "from her count, or ones on S's side 45 deg or more off T, 40 deg or more off her facing and over 4.5 yd "
-            "from her centre; healer Frost Bomb deaths counted apart]\n"
+            "from her count, or ones 40 deg or more off her facing and over 4.5 yd from her centre; healer Frost Bomb "
+            "deaths counted apart]\n"
             "  tomb victim        PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
             "lives]\n"
             "  spare tombs        n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots "
@@ -888,8 +888,7 @@ class Guide(unittest.TestCase):
             "  kept tombs         n/a   no tomb kept for a 4th bomb  [each tomb bots hide behind from the 4th Frost "
             "Bomb stands until that bomb blasts, 5.5 s after its marker]\n"
             "  rear tombs         n/a   no air tomb behind her with melee alive  [once she lands, a melee DPS bot "
-            "takes an air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown, over "
-            "4.5 yd from her centre]\n"
+            "takes an air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown]\n"
             "  245 tomb spots     FAIL  0 of 2, 31.8-31.8 yd  [each last-phase tomb lands 25-30 yd from her: spots A "
             "and B lie 27 and 28 yd out]\n"
             "  healer hide        PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 "
@@ -930,10 +929,10 @@ class Guide(unittest.TestCase):
         line = next(line for line in sg.guide_lines(load(rear_pull(picked=True))) if line.tactic == "rear tombs")
         self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 landing(s), at most 1 bot(s)"))
 
-    def test_a_tomb_under_her_body_is_no_rear_tomb(self):
+    def test_a_tomb_under_her_body_is_a_rear_tomb(self):
         records = rear_pull(picked=True, behind=(HOLD[0] - 2.0, HOLD[1]))
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "rear tombs")
-        self.assertEqual(line.verdict, sg.NONE)
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 landing(s), at most 1 bot(s)"))
 
     def test_no_melee_bot_on_the_tomb_behind_her_fails_rear_tombs(self):
         line = next(line for line in sg.guide_lines(load(rear_pull(picked=False))) if line.tactic == "rear tombs")
@@ -1358,12 +1357,13 @@ class Guide(unittest.TestCase):
             aura(128000, ARCANE, 70157, removed=1),
             snap(121000, row(SINDRAGOSA, LAND, FACING), row(ARCANE, cell), row(MEND, (cell[0] + 1.0, cell[1])))]
 
-    def test_a_ground_block_on_the_raid_side_is_graded(self):
-        self.assertEqual(self.guide_line(self.ground_prisoner(270, 20), "313 block heals"),
-                         (sg.PASS, "1 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
+    def test_a_ground_block_off_her_breath_line_on_either_side_is_graded(self):
+        for deg in (270, 140):
+            self.assertEqual(self.guide_line(self.ground_prisoner(deg, 20), "313 block heals"),
+                             (sg.PASS, "1 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
 
-    def test_a_ground_block_off_the_raid_side_or_under_her_is_not_graded(self):
-        for deg, yards in ((140, 31), (270, 3)):
+    def test_a_ground_block_near_her_breath_line_or_under_her_is_not_graded(self):
+        for deg, yards in ((110, 20), (270, 3)):
             self.assertEqual(self.guide_line(self.ground_prisoner(deg, yards), "313 block heals")[1],
                              "0 of 0 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)")
 

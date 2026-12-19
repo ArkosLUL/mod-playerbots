@@ -26,20 +26,19 @@ only within about 2 yd of its block's centre. At touchdown she faces the
 holder on the drag spot and stops at x 4426-4431: the x 4426 column and
 the H tomb lie behind her, the x 4439 column 45-59° off, its middle
 (4439.0, 2484.57) on her breath line. Blistering Cold: Icy Grip 33.5 s
-after the pull (32-37 s after touchdown), then a 5 s cast, 25 yd. Tail
+after the pull (32-37 s after touchdown), skipping holders of her Tank
+Marker 71038 (her melee in the last 30 s), then a 5 s cast, 25 yd. Tail
 Smash 20 s after the pull (16-20 s after touchdown), then every 22-27 s, 1
 s cast, 20 yd round a point 20 yd behind her; one due in the Cold cast
 fires as it lands; a holder within 5 yd of her makes her facing noise.
 Cleave chains 10 yd off her victim through her front; Frost Breath is a
 24° cone (10N 75°), 60 yd, plus anyone within 2 yd of her centre.
-What kills: Frost Aura once the holder or healers fall, her melee,
-Asphyxiation, Cleave and Frost Breath on the raid, Frost Aura on Buffet
-stacks; 25H Backlash and Frost Bomb (150-200k, prisoners too). 25H runs
-under the 30% zone buff (205).
+25H Frost Bomb hits 150-200k, prisoners too; 25H runs under the 30% zone
+buff (205).
 
-**Her chase.** She stops 20.75 yd off a still victim; one moving while she
-chase-moves, or 20.75-21.6 yd off as she re-paths, pulls her to contact
-(the holder waits, `sg.stand` `hold`); a far new holder pulls her 16-31 yd.
+**Her chase.** She stops 20.75 yd off a still victim; one moving as she
+chases, or 20.75-21.6 yd off as she re-paths, pulls her to contact (the
+holder waits, `sg.stand` `hold`); a far new holder pulls her 16-31 yd.
 
 **Layout (decision 120)**: hold spot H (4426.0, 2484.57), her facing north;
 drag spot (4446.75) while she lies over 2 yd south of H and for every tank
@@ -47,87 +46,89 @@ after the air release. Stands polar from her latched spot (latched while she
 stands still, 2 yd drift; round L through the fly-in): T 0°/18, M 257°/17, F
 45°/18 (the free tank between swaps, 293 and 298; at H (4438.73, 2497.30),
 13.8 yd off T; its walk to B passes 2 yd from her), S 270°/30,
-Tout 0°/27, escapes 270°/30, 250°/30, 230°/31, A 310°/27, B 235°/28 (245; at
-H A (4443.36, 2463.89), B (4409.94, 2461.63)); last-phase beacons alternate,
-A first (r21). Heal-range escape on the probed Unchained grid, S's side
-only (29.5-36 yd off her, 25-32 off Tout, 45° off her breath line), heroic
-healer carriers' nodes too. Air: stage (4453.0, 2484.57), tomb columns x
+Tout 0°/27, free out 45°/27 (r22, 60° or 75° for the floor), escapes
+270°/30, 250°/30, 230°/31, A 310°/27, B 235°/28 (245; at H A (4443.36,
+2463.89), B (4409.94, 2461.63)); last-phase beacons alternate, A first.
+Heal-range escape on the probed Unchained grid, S's side only (29.5-36 yd
+off her, 25-32 off Tout, 45° off her breath line), heroic healer carriers'
+nodes too. Air: stage (4453.0, 2484.57), tomb columns x
 4426 and 4439 at y 2471.57, 2484.57, 2497.57 (10-man (4432.5, 2478.07),
 (4432.5, 2491.07)); stage detours path-checked. Floor z 203.4 (a lower
 step at (4437.1, 2445.2) z 199.5); her snapshot z up to 3.4 yd over it.
 
-**Status on abed8d895** (60 pulls, one per pool; 0 clean), closest and
+**Status on 7a2e2c5b5** (60 pulls, one per pool; 0 clean), closest and
 median:
 
-- A: 25N 12%, 22%; 25H 15%, 25%.
-- B: 25N 12%, 20%; 25H 20%, 25%.
-- C: 25N 13%, 18%; 25H 20%, 21%.
+- A: 25N 14%, 20%; 25H 16%, 27%.
+- B: 25N 19%, 22%; 25H 18%, 25%.
+- C: 25N 8.8%, 19%; 25H 17%, 24%.
 
-**Open failures**, ranked by pulls missed (`--guide` fails, 60 pulls, r21
-reader):
+**Open failures**, ranked by `--guide` fails of 60 pulls (r21 reader):
 
-1. `asphyxiation` 60/60, `299 air wear` 60, `spare tombs` 53;
-   Asphyxiation killing blows per air-phase prisoner about 0.10 at 25H,
-   0.03 at 25N.
-2. Last phase, its swaps stalled (r21, question 1): `buffet peak` 50/55,
-   `swap stacks` 44/55 (worst a median 9 stacks 25N, 6 25H), `last
-   beacons` 37/55, `healer hide` 36/53, `last covers` 25/53, `245 tomb
-   spots` 24/53, `245 B healers` 10/44, `tomb pace` 9/52, `244 purge`
-   8/51, `chilled last` 6, `244 unchained last` 6, `248 melee wear` 5.
-3. `front hits` 45 (31): 296 of 380 hits in the last phase; on the ground
-   18 within 2.5 yd of her centre (r21) and the x 4439 middle prisoner
-   (302, deferred).
-4. `300 prisoner heals` 25/60; `313 block heals` 4/59.
-5. `melee flank` 23 (7; not root-caused); `131 tail smash` 21 (waived,
-   276).
-6. `tank heal` 15/56.
-7. Colds: `cold hits` 12, `cold healers` 12, `cold drift` 11, `cold aura` 7.
-8. 25H `backlash` 12, `249 cloak` 9, `tomb victim` 6, `grip hots` 5,
-   `heroism` 3.
+1. `asphyxiation` 60/60, `299 air wear` 60, `spare tombs` 47;
+   Asphyxiation killing blows per air-phase prisoner 0.12 at 25H, 0.07 at
+   25N (r21 back-outs, r22).
+2. Last phase, its swaps stalled (question 1): `buffet peak` 51/55, `swap
+   stacks` 44/55 (worst a median 8-10 stacks 25N, 4.5-8 25H), `healer
+   hide` 34/55, `last covers` 32, `245 tomb spots` 28, `245 B healers`
+   8/51, `244 unchained last` 8, `chilled last` 6, `246 breath buttons`
+   6/49; three more at 5.
+3. `front hits` 42 (45): on the ground the H prisoner (8 of 9 hits within
+   2.5 yd of her centre) and the x 4439 middle one (302, deferred).
+4. `300 prisoner heals` 41 (25), most missing 1-2 in reach; `313 block
+   heals` 3/60.
+5. `131 tail smash` 21 (waived, 276); `melee flank` 11 (23).
+6. Colds: `cold hits` 19 (12; 11 the last-phase free tank, r22), `cold
+   aura` 7, `cold drift` 6, `cold healers` 4, `cold cover` 3.
+7. `tank heal` 13; 25H `249 cloak` 15 (9), `backlash` 10, `grip hots` 6,
+   `tomb victim` 5.
 
-**Fixes in place** (verdicts on abed8d895)
+**Fixes in place** (verdicts on 7a2e2c5b5)
 
-- r1-r10 hold or pass: far side (120), air tombs (117), heal split (85),
-  Nitro (114), spare AM (118), Instability hold (83, 84); the r2 holder
-  (wait, T 18, latch, drag spot), pets off a floored tomb; r3 tank stance,
-  heroic grip stop (141) and its cast cut; r4 bomb hide spread (142),
-  raycast hide spots, heroic crowded cast cut; r5 carriers' node into the
-  air (149); r6 spare tombs (171), fly-in HoTs (172); r7 no opener target
-  for DPS, heroic stage walk clear of Instability; r8 rear tombs (196); r9
-  healers stop for a falling tank (197); r10 219, 209, re-pick and wait
-  fix, tombed-holder taunt.
+- r1-r10 hold or pass (user answers below): 120, 117, 85, 114, 118, 83,
+  84; the r2 holder (wait, T 18, latch, drag spot), pets off a floored
+  tomb; r3 tank stance, 141 and its cast cut; r4 142, raycast hide spots,
+  heroic crowded cast cut; r5 149; r6 171, 172; r7 no opener target for
+  DPS, heroic stage walk clear of Instability; r8 196; r9 197; r10 219,
+  209, re-pick and wait fix, tombed-holder taunt.
 - animated (244-246, 248, 249, Tail Smash wait 131): mostly pass.
 - r11 heal-range nodes on S's side, `COLD_HEAL_OUT` 36; r12 latch drop
   outside 29.5 yd, healer carriers' nodes on S's side (254), swap taunt
   within 5 yd of T; r14 floor height check, edge spots; r15/r16 stage
   detour, path-checked: hold.
 - r15 heroic blast hold `BLAST_HOLD_MS` 4000: holds; back-out at 25H
-  Asphyxiation over 0.40 deaths per air-phase prisoner (about 0.10).
+  Asphyxiation over 0.40 deaths per air-phase prisoner (0.12).
 - r16 ground free tank at F (293), last-phase free tank behind B's tombs
   only (292); r18 last-phase free tank at F between swaps (298): pass, but
   together they leave the free tank no reset (question 1).
 - r17 heal-range Cold run for a healer carrier losing Unchained Magic by 1
   s after the landing (`COLD_CARRIER_LEAD_MS` 1000): works; 25H `backlash`
-  12, back-out over 13.
+  10, back-out over 13.
 - r18 air tomb floor 10% (10-man 15%), wear line 15 over it; DPS personal
-  burst only on air tombs above it (299): holds, `299 cooldowns` 60/60.
-  Back-outs: floor up toward 20% (25%) on over 2 held air tombs broken
-  before the 3rd blast in a window; margin up toward 25 if DoTs overshoot.
+  burst only on air tombs above it (299): holds, 1 held tomb broken before
+  the 3rd blast, `299 cooldowns` 59/60. Back-outs: floor up toward 20%
+  (25%) on over 2 such breaks in a window; margin up toward 25 if DoTs
+  overshoot.
 - r18 asphyxiating prisoner heals first (300); r20 block heals (313):
-  work, 279 of 283 windows met, Asphyxiation 0.29 to 0.10 (25H) and 0.20
-  to 0.03 (25N). Off if 25H healer Frost Bomb deaths pass 0.3 a pull
-  (0.07).
+  work, `313 block heals` 57/60. Off if 25H healer Frost Bomb deaths pass
+  0.3 a pull (0.17).
 - r19 kept tombs, r20 `KEPT_TOMB_MARGIN_PCT` 5 (15%, 10-man 20%): hold,
-  `kept tombs` 60/60, the lowest 2-5%; 25H Frost Bomb 0.57 a pull.
-  Back-out: margin back toward 10 if a kept tomb breaks before the 4th
-  blast or 25H Frost Bomb deaths pass about 1.0 a pull.
-- r21 (to judge): last-phase beacons alternate, A first (bug); ground block
-  heals only on S's side over `BODY_KEEP` 4.5 yd from her centre (313's
-  ground back-out fired, narrowed); melee rear tombs over 4.5 yd from her
-  centre (196). Back-outs: ground blocks back to every side, keeping 4.5
-  yd, if Asphyxiation passes about 0.15 (25H) or 0.06 (25N) killing blows
-  per air-phase prisoner; rear tombs' 4.5 yd off if `rear tombs` fails
-  more than 2 of 58 graded pulls or post-landing Asphyxiation deaths rise.
+  `kept tombs` 58/60 (iccn24's, at its floor, broke before the blast, no
+  25N death; icch19's prisoner died to the blast); 25H Frost Bomb 0.53.
+  Back-out: margin toward 10 on a 25H bomb death behind a worn kept tomb
+  or 25H Frost Bomb past about 1.0 a pull.
+- r21 last-phase beacons alternate (bug): works, `last beacons` 55/55
+  (37), yet `swap stacks` unchanged (question 1).
+- r22 (to judge): ground blocks on every side again, over `BODY_KEEP` 4.5
+  yd and 40° off her line; melee rear tombs under her body again (both
+  r21 back-outs); a free tank over 4.5 yd off her (Tank Marker, or a
+  grip jump its stand action cut short) runs the Cold to `free out`
+  (bug). Back-outs: blocks S's side only on over 3 block healer Cleave
+  or Frost Breath deaths in 60 pulls; rear 4.5 yd back on
+  over 10 ground hits on melee within 2.5 yd of her centre unless H
+  prisoner deaths after touchdown fall under 25 (35); `free out` off on a
+  Cold or Frost Breath hit on a free tank there, or tank Cold hits in 6
+  or more pulls (11).
 
 **Ideas rejected**
 
@@ -143,9 +144,8 @@ reader):
   crosses the Tail Smash zone: every one from S does. A west heal-range
   node (r11): Cleave killed its walk back. `COLD_HEAL_OUT` 34 (r12). A 2 yd
   floor height check (r14): her z sits 3.4 yd over H's floor.
-- The blast hold at normal (r15): costs Asphyxiation, one 25N death saved.
-- Backing the blast hold out on 25H Asphyxiation 6.3 a pull (r17): longer
-  pulls, not more per prisoner.
+- The blast hold at normal (r15): costs Asphyxiation, one 25N death saved;
+  backing it out at 25H (r17): longer pulls, not more per prisoner.
 - Letting the F free tank cast for threat (r17): its low threat cost no
   holder.
 - Burst cooldowns on held air tombs already at the wear line (r18): they
@@ -153,8 +153,11 @@ reader):
 - Backing every air tomb out to 20% (r19): only kept tombs broke, and the
   10% floor halved Asphyxiation deaths.
 - Kept margin straight to 0 (r20): at 10 the lowest was 6%, 0 broke.
-- Ground block heals air-only (r20's back-out, r21): every hit healer
-  stood on her far side or walked through her body; S's side keeps them.
+- Ground block heals air-only (r20) or S's side only (r21): far-side
+  north row prisoners died 84 times in 60 pulls (33).
+- Melee off tombs within 4.5 yd of her centre (r21): the H prisoner died
+  after touchdown 35 times (16).
+- The H spot moved west off her body (r22): the 25N beacon pick drops it.
 - A higher last-phase tomb floor so B hides last (r21): the free tank
   still arrives 14-15 s after landing; tomb damage is untraced.
 
@@ -196,100 +199,90 @@ health as the server has it (301); ranged breaking the x 4439 middle tomb
 first after touchdown deferred (302); one raid healer bot inside each
 asphyxiating prisoner's block, about 1.5 yd from the centre, watching
 healer Frost Bomb deaths (313). Done call: not done; baseline f6aff54e5, 0
-clean of 60 on abed8d895.
+clean of 60 on 7a2e2c5b5.
 
 **Open questions**
 
 1. The last phase's free tank has no Buffet reset: at F (298) it stacks
    in her sight, and it may hide only behind B's tombs (292), reaching
    one 14-15 s after it lands, as the tomb dies. So after the first swap
-   the holder keeps her about 50 s (25N) and dies. Options: (a) on a B
-   beacon the free tank walks toward B's hide, waits 12 yd off the beacon
-   and steps in as the tomb lands, back to F after its reset; (b) it may
-   hide behind A's tombs too (undoes 292); (c) it swaps at up to 3 stacks
-   once the holder passes 5 (the video's every 3-5). Recommend (a).
+   the holder keeps her about 50 s (25N) and dies, beacons alternating
+   or not (r21). Options: (a) on a B beacon the free tank walks toward
+   B's hide, waits 12 yd off the beacon and steps in as the tomb lands,
+   back to F after its reset; (b) it may hide behind A's tombs too
+   (undoes 292); (c) it swaps at up to 3 stacks once the holder passes 5
+   (the video's every 3-5). Recommend (a).
 
-## Round 21 (build abed8d895, first window)
+## Round 22 (build 7a2e2c5b5, first window)
 
-**Read:** the 25N job 1 and 25H job 2 window reports (round 20's first
-pulls); `--guide` on all 60 pulls on the r20 and r21 readers; `--air`
-prisoner ticks and deaths per composition; `--last`, `--tanks` and
-`--hits` on all 60; last-phase tomb landings, lifetimes, holds and deaths
-per pull; ground front hits by range from her centre; the ground block
-healers hit (icch16, iccn26, iccn11, iccn5).
+**Read:** the 25N job 1 and 25H job 2 window reports (round 21's first
+pulls); `--guide --last --tanks --air` and `--hits --tail --cold` on all
+60 pulls; abed8d895's 60 `--air --hits` for comparison; air prisoners'
+deaths by spot, ground front hits by range from her centre, tank Cold
+hits and the free tank's runs (iccn5, iccn20 tracks); kept tomb breaks
+(iccn24, icch19); the core's `spell_sindragosa_icy_grip`.
 
-**Deaths a pull** (25N; 25H): Frost Aura 10.8; 12.9, her melee 6.9; 8.7,
-Frost Breath 4.7; 2.2, Cleave 4.0; 3.4, Chilled 2.2; 1.3, Backlash 1.2;
-0.23, Ice Tomb 0.57; 0.37, Asphyxiation 0.5; 1.6, 25H Frost Bomb 0.57.
+**Deaths a pull** (25N; 25H): Frost Aura 10.1; 13.2, her melee 6.5; 7.7,
+Cleave 4.3; 3.4, Frost Breath 3.6; 2.2, Chilled 2.7; 1.1, Backlash 1.2;
+0.3, Asphyxiation 1.0; 2.0, Tail Smash 0.57; 0.03, Ice Tomb 0.4; 0.37,
+Blistering Cold 0.4; 0.2, 25H Frost Bomb 0.53.
 
-**Verdict on r20.** Block heals (313) work in A, B and C: 279 of 283
-windows met (47 of 292), `313 block heals` 55/59. Asphyxiation killing
-blows per air-phase prisoner fell from 0.29 to about 0.10 at 25H (48/490)
-and from 0.20 to 0.03 at 25N (15/455), ticks per prisoner 7.7 to 7.0 (25H)
-and 7.7 to 7.9 (25N, healed through). Air prisoners dead of anything: 25H
-A 0.15, B 0.26, C 0.15; 25N A 0.08, B 0.07, C 0.05. Kept margin 5: `kept
-tombs` 60/60, the lowest 2-5% in a few pulls; 25H Frost Bomb 0.33 to 0.57
-a pull, healer bomb deaths 2 in 30 25H pulls, both under their back-outs.
-25H kept-tomb prisoners without a block healer took 5.0 ticks (under 7.5).
-Medians fell to 25H 21-25% (29-41%) and 25N 18-22% (21-22%). The ground
-back-out fired, 4 hits and 3 deaths: icch16 Ichqba Cleave 1:43 walking
-back to S from a far-side block at (4440, 2498) across her front; iccn26
-Icobae Cleave 3:33 after a block; iccn11 Icnlaf Frost Breath 5:16 walking
-between blocks through her centre (0.8 yd); iccn5 Icnfaf breath 1:38
-after a block. All on her far side or through her body: narrowed, not
-air-only.
+**Verdict on r21.** Beacons alternate in every last phase (`last
+beacons` 55/55, 37), but `swap stacks` still fails 44/55: worst medians
+25N A 10, B 8, C 9, 25H A 7, B 4.5, C 8 (9 and 6); iccn21 ABABABA still
+held 49, 38 and 41 s, peaks 10, 8, 8. Question 1 stands. The ground
+block back-out fired: Asphyxiation killing blows per air-phase prisoner
+0.068 at 25N (31/455; 0.033, back-out 0.06) and 0.117 at 25H (59/504;
+0.098, under 0.15). The north row (spots 2, 4, y 2497.57, the far side)
+lost 84 prisoners in 60 pulls (33), 25N spot 4 alone 17 (3); 25N A lost
+33 prisoners, B and C 11 each. No ground block healer was hit (4 hits, 3
+deaths). Backed out to every side. The rear tomb 4.5 yd keep cleared the
+melee clusters (front hits within 2.5 yd of her centre 9 in 8 pulls, 18
+in 10; one on melee, icch14 Ichoaw at M), but the H prisoner under her
+body, left to ranged, died after touchdown 35 times (16), and 8 of those
+9 hits were it, after 12-14 Asphyxiation ticks: back-out fired, removed.
 
-**Why the last phase wipes.** After the opening swap (about +5 s) the new
-holder keeps her a median of about 50 s at 25N, peaking at 7-12 Buffet
-stacks, and dies 45-80 s in, the first tank death in most 25N pulls; at
-25H the holder dies at 3-4 stacks 22-30 s in, to Frost Breath 73064. The
-free tank stacks as fast at F and resets only behind a B tomb (292).
-Beacons took B only while a tomb sat within 6 yd of A; A's tomb dies
-14-18 s after landing and her drift moves A, so 68 of 176 later beacons
-repeated a spot (iccn17 AAAAA; icch18, 22, 26, 28 AAAA). Where beacons
-alternated (iccn28 ABABABA) the holder still held 53 s: the free tank
-walks about 45 yd from F to B's hide past her centre, waits out Tail
-Smash, and arrives 14-15 s after the B tomb lands, as it dies (15-18 s;
-under its 20% floor after 6-12 s, untraced damage, so the overshoot is
-unproven). Question 1.
-
-**Why ground front hits rose (45 pulls, from 31).** 296 of 380 hits fell
-in the last phase, after holder deaths. Of 84 ground hits, 18 in 10 pulls
-fell within 2.5 yd of her centre, where the core's cone check passes any
-bearing (`IsWithinBoundaryRadius`, 2 yd): melee on the H rear tomb under
-her (iccn13 5:19, five melee at 0 yd; iccn19 3:27, the H prisoner and
-melee). Most others hit the x 4439 middle prisoner (302).
+**Why free tanks die to the last phase's first Cold.** Icy Grip skips a
+holder of her Tank Marker 71038 (her melee in the last 30 s). The free
+tank, holder until the opening swap, keeps it at the first Cold (35-42 s
+in), so it stays at F (45°/18) and runs to the nearest escape (270°/30)
+across her front: iccn5 Icnfaa left (4450.2, 2497.3) at 6:41.75, passed
+8.6 yd from her and stood 20.5 yd out as the Cold landed, dead at 6:46.
+Tank Cold hits in 11 pulls (iccn6, 1, 5, 14, 20, 7, 9, 4, 13, 22,
+icch24); iccn20 Icnuab 6:21 the pull's first death. Only 6 had the
+marker at the grip. The other 5 (Icnhaa, Icnuab, Ichzaa, Icngab, Icnjaa)
+cast the grip's jump 70122, then `icc sindragosa stand` fired 50-210 ms
+later and stopped it 1-4 yd in: all 11 stood 14-18 yd off her on F's
+bearing as the Cold began (review).
 
 **Built.**
 
-- Bug: last-phase beacons alternate (`lastBeaconSpot`): the first to A,
-  each later one to the spot the last did not take unless a tomb within 6
-  yd fouls it and not the other. 292's free tank and 245's raid healers
-  get a B tomb every other beacon.
-- Retune (313, distance): a ground block opens only on S's side
-  (`OnRangedSide`, 45° off T) and over `BODY_KEEP` 4.5 yd from her centre,
-  besides 40° off her line; the air unchanged.
-- Retune (196, distance): a melee rear tomb lies over 4.5 yd from her
-  centre.
+- Bug: a free tank over `BODY_KEEP` 4.5 yd off her as the Cold starts
+  (a gripped one has landed on her by then) runs it straight out on
+  F's bearing to 27 yd (`free out`), turning 15° then 30° off her breath
+  line for the floor (`FREE_OUT_TURNS`). Navprobe with her at H:
+  (4445.09, 2503.66), (4439.50, 2507.95), (4432.99, 2510.65); the spot
+  moves with her (x 4426-4437).
+- Back-out (313): ground blocks open on every side again, over
+  `BODY_KEEP` 4.5 yd and 40° off her line.
+- Back-out (196): a melee rear tomb may lie under her body again.
 
-**Other failures read, not fixed.** `melee flank` 7 to 23 not
-root-caused; `healer hide` 36 and `last covers` 25 follow the swap stall.
+**Other failures read, not fixed.** `300 prisoner heals` 41 (25): one or
+two prisoners in reach missed, with more asphyxiating; `245 tomb spots`
+28: last-phase tombs landing after she ran in a collapse; 25H tanks dead
+2:18-2:30 after the 2nd Cold (icch8's warrior holder at 12-16 Chilled
+stacks, buttons spent), not root-caused; `299 air wear` stays out of the
+raid's damage (Known gaps).
 
-**Reader.** `swap stacks` grades every last-phase hold: no holder over 5
-stacks while another tank lives (it read stacks at each handover, which a
-stall never reaches); baseline 44/55. `last beacons` grades alternation
-too, A first (37/55). `313 block heals` counts ground prisoners only where
-a block opens; `rear tombs` only tombs over 4.5 yd from her. `--last`
-adds tombs by spot with how long each stood, and holds with peak stacks.
-Tests.
+**Reader.** `313 block heals` grades ground blocks on every side again
+(over 4.5 yd, 40° off her facing); `rear tombs` grades every back-half
+tomb; `sg.cold` `free out`. Tests.
 
-**Code, shared code:** Sindragosa `State`, `Beacons`, `Common`, `Walks`,
-`Tick`; none shared.
+**Code, shared code:** Sindragosa `Common`, `Walks`, `Tick`; none shared.
 
-**Next window should show:** `last beacons` alternating in every last
-phase; more `292 free hide` and `245 B healers` graded; `swap stacks`
-worst under a median 9 (25N) and 6 (25H); no ground block healer hit by
-Cleave or Frost Breath; no ground front hit within 2.5 yd of her centre;
-`313 block heals` still passing; Asphyxiation at most about 0.10 (25H)
-and 0.03 (25N) killing blows per air-phase prisoner.
-
+**Next window should show:** no last-phase free tank Cold hit (11
+pulls), `--cold` `free out` runs at its spot; Asphyxiation back to about
+0.03 (25N) and 0.10 (25H) killing blows per air-phase prisoner, north row
+and H prisoners dying less (84, 35); no ground block healer hit; melee
+within 2.5 yd of her centre under 10 ground hits; `last beacons`, `rear
+tombs` and `313 block heals` still passing.
