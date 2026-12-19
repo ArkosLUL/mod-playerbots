@@ -78,9 +78,9 @@ at 25h and 279 at 25n. `enrage` (r18) stays waived.
   starts; Guardian Spirit and Pain Suppression have 3 min cooldowns.
 - Berserk at 15:00 (spell 47008).
 - The second winter: the ring is down until its cast; bots wait on the spurs
-  at 46 yd. In iccn25 and iccn28 (`ba5375e96`) 12 members each fell through
-  the floor 24-34 s into it, 47-49 yd from C, inside the crack triggers at
-  47-51; cause unchecked.
+  at 46 yd. In iccn25 and iccn28 (`ba5375e96`) 11 members each fell through
+  the floor (12 deaths) 24-34 s into it, 45-49 yd from C, by the crack
+  triggers at 47-51; cause unchecked.
 
 **Compositions on `ba5375e96`** (10 pulls each, all wipes, 0 clean; furthest
 phase, then best and median of each pull's lowest point):
@@ -100,7 +100,7 @@ phase, then best and median of each pull's lowest point):
 1. `add tank` 45 (25n 5/5/5, 25h 10/10/10): at 25h the free tank dies under
    two or more (one still alive at the next emerge in 75 of 112 gaps); at
    25n 22 killing casts: 14 on a tank (6 the third Shambling's first, at
-   2:38-2:41; iccn18's and iccn5 5:02 the free tank's fetch run past one
+   2:38-2:41; iccn18 2:40 and iccn5 5:02 the free tank's fetch run past one
    beside him, round 25), 5 on a ranged member 10-28 yd off, 3 on a melee
    member.
 2. `226 plague` 42 (25n 9/3/6, 25h 8/8/8): later plagues onto someone 18 of
@@ -230,7 +230,7 @@ iccn4, 5, 18 and 21; Shambling kill times by summon order; deaths under Z
 **Deaths** (`251390026` in brackets): 25n his melee 229 (189), Soul Shriek
 178 (172), Raging Spirit melee 155 (198), Infest 88 (63), Shockwave 85
 (121), Shambling melee 59 (79), median 6:53 (5:45); phase two in 28 (28),
-second winter 2, phase three 1, medians 67-69% (69-70%). 25h Shambling melee
+second winter 3, phase three 1, medians 67-69% (69-70%). 25h Shambling melee
 352 (345), Shockwave 278 (290), ghoul melee 136 (72), his melee 108 (138),
 Infest 86 (30), median 4:51 (4:00); every pull ends in phase one (first
 winter in 3), medians 82-84% (71-72%), best 71% (69%).
@@ -284,7 +284,7 @@ split` 6 to 15, `ghouls` 10 to 17, `reaper cover` 5 to 10, `enrage` 21 to
 **For later:** the fetch run (end the walk, not only the note, once the
 fetch ends within 5 yd, or re-aim it at the Shambling's current spot); the
 second winter's falls (State, fight model; `232 spurs` passed iccn28 with
-12 fallen).
+11 fallen).
 
 **Next window:** none needed for this round: nothing changed.
 

@@ -761,7 +761,7 @@ tank in 16 and 30, 226 plague in 11 and 28, winter adds in 18 of 29 at 25N.
 
 **Now** on `ba5375e96` (the hold's lead from the raid's push time to 70%, focus from the pull, far
 pile carriers isolating, the fetch by him from AT's side), 30 pulls each, all wipes: 25N reaches
-phase two in 28, the second winter in 2, phase three in 1, best 39%, median 67-69%, dying to his
+phase two in 28, the second winter in 3, phase three in 1, best 39%, median 67-69%, dying to his
 melee (229), Soul Shriek (178), Raging Spirit melee (155), Infest (88) and Shockwave (85); 25H never
 leaves phase one, best 71%, median 82-84%, dying to Shambling melee (352), Shockwave (278), ghoul
 melee (136), his melee (108) and Infest (86). With every damage dealer on it, a 25H Shambling dies a
@@ -778,7 +778,7 @@ gap, loose ones on the 25H squares, later plague carriers catching someone, Enra
 25H, his melee and Soul Shriek at 25N (phase two: a spirit on a tank walking across the stack,
 melee inside a spirit's 2 yd boundary), the free tank's fetch run carrying it past a Shambling by
 him so its Shockwave turns into the 25N melee, Raging Spirit melee at both, the Val'kyr drag, split
-and drops, Soul Reaper cover, the second winter (12 members falling through the floor at 47-49 yd
+and drops, Soul Reaper cover, the second winter (11 members falling through the floor 45-49 yd out
 in each of two 25N pulls, cause unchecked).
 
 ## What a trace answers
