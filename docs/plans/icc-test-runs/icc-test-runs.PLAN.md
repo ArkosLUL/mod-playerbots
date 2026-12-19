@@ -88,6 +88,17 @@ answers: decisions 298-302; Sindragosa r18 builds 298-300 on window 176's
 pulls (25H direct heals landed about 30 times in 546 Asphyxiations on
 `a4720a670`).
 
+**Window 176, build `1a2673e0e`** (2026-12-19): Sindragosa r17 25N and 25H,
+Gunship r3 at all four difficulties, 180 of 180 valid, no crash. Sindragosa
+no kill: 25N closest 12% (15%), medians 22-24% (23-25%); 25H closest 16%
+(17%), medians 37-55% (38-46%), Asphyxiation 5.9 a pull (6.3). Gunship 25N
+30 clean, 25H 29, 10N 30, 10H 30: still done, so it runs again only after
+upstream merges.
+
+**Window 175, build `add6f2e78`** (2026-12-19): Lich King r27, 60 of 60
+valid, no crash, no kill. 25N closest 39% (38%), medians 65-67% (55-68%);
+25H closest 70%, medians 72-73% (72-73%), Shockwave 7.3 a pull (9.8).
+
 **Window 174, build `6fc91c3e1`** (2026-12-19): Putricide r26, 60 of 60
 valid, no crash. 25N 13 kills, clean 5 / 1 / 5 (13, clean 12); 25H no kill,
 closest 15% (31%), medians 69-74% (72-75%), Expunged Gas 12.7 a pull
