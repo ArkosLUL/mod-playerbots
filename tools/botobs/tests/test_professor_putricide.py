@@ -469,7 +469,8 @@ class Transition(unittest.TestCase):
             "    ride: mounted at 85%, energy 47 at 80%, ended 1:35.000 (exit)\n"
             "    ooze spits before 80%: 1\n"
             "    chases: unslowed 1 (caught 1, 1 died), slowed 0 (caught 0, 0 died)\n"
-            "    deaths: 1: Expunged Gas 70701 1\n"))
+            "    deaths: 1: Expunged Gas 70701 1\n"
+            "    no cloud born in the 15 s after 80%\n"))
 
     def test_a_swing_inside_the_first_10_s_is_not_the_resume(self):
         records = [rec for rec in transition() if not (rec.get("e") == "dmg" and rec["t"] == 120000)]
@@ -479,6 +480,146 @@ class Transition(unittest.TestCase):
     def test_no_phase_two(self):
         records = [rec for rec in pull() if not (rec.get("k") == "pp.phase" and rec["txt"] != "1")]
         self.assertIn("he never reached 80%", printed(pp.show_transition, load(records)))
+
+    def test_cloud_reads_its_life_spits_variables_and_kite(self):
+        cloud = pp.transition_cloud(load(cloudy()), 90000, 120000)
+        self.assertEqual((cloud["born"], cloud["gone"], cloud["at_resume"], cloud["spits"], dict(cloud["all_spits"]),
+                          cloud["near"], cloud["variable"], cloud["health"], dict(cloud["dealt"])),
+                         (92000, 112000, None, [93000], {"cloud": 1}, 1, 1, 1000000.0,
+                          {"gas": 150000, "ooze": 20000, "none": 50000}))
+        self.assertEqual([(chase["kiter"], round(offset)) for chase, offset in cloud["chases"]], [(ARCANE, 57)])
+
+    def test_cloud_section(self):
+        shown = printed(pp.show_transition, load(cloudy()))
+        self.assertIn(
+            "\n    its cloud, born +2.0 s: lived 20 s; spits on it +3.0 s\n"
+            "      spits in the 52 s after 80%: 1 (cloud 1)\n"
+            "      Gas Variable bots within 30 yd until he resumed: median 1 of 1 living\n"
+            "      its health lost 1.00M, dealt by players with Gas Variable 15%, Ooze Variable 2%, neither 5%\n"
+            "      bloat +10.0 s on Arcane: spit -7.0 s, caught at 10 stacks after 8.0 s, 40.0 yd off, 1 died, kiter a "
+            "median 57 yd off the stack's middle\n", shown)
+
+    def test_cloud_despawned_at_a_wipe_shows_its_health_left(self):
+        records = [rec for rec in cloudy() if not (rec["e"] == "snap" and rec["t"] in (112000, 149000, 154900))]
+        records.append(snap(112000, (CLOUD, 4340.0, 3211.0)))
+        records[-1]["u"][0][pp.HEALTH] = 40.0
+        shown = printed(pp.show_transition, load(sorted(records, key=lambda rec: rec.get("t", float("-inf")))))
+        self.assertIn("its cloud, born +2.0 s: gone at 40% after 58 s, 40% as he resumed;", shown)
+        self.assertIn("its health lost 0.60M,", shown)
+
+    def test_no_cloud_after_80(self):
+        self.assertIn("    no cloud born in the 15 s after 80%\n", printed(pp.show_transition, load(transition())))
+
+
+def unit_row(guid: int, x: float, y: float, health: float = 100.0, target: int = 0, dealt: int = 0) -> list:
+    return [guid, x, y, 389.4, 0.0, health, 100.0, target, 0, 0, 0, dealt, 0, 100.0]
+
+
+def cloudy() -> list[dict]:
+    def stamp(when: int, cloud: float, shiv: tuple[float, int], mend: int, arcane: int, *extra: list) -> dict:
+        return {"t": when, "e": "snap", "u": [unit_row(CLOUD, 4340.0, 3211.0, cloud),
+                                             unit_row(SHIV, shiv[0], 3211.0, target=CLOUD, dealt=shiv[1]),
+                                             unit_row(MEND, 4356.0, 3201.0, target=CLOUD, dealt=mend),
+                                             unit_row(ARCANE, 4300.0, 3211.0, target=CLOUD, dealt=arcane), *extra]}
+    base = transition()
+    ride = next(rec for rec in base if rec["e"] == "snap" and rec["t"] == 95000)
+    records = [rec for rec in base if rec is not ride] + [
+        {"t": 1, "e": "unit", "g": CLOUD, "en": 37562, "n": "Gas Cloud", "mhp": 1000000},
+        aura(90000, SHIV, 74119, PUTRICIDE), aura(90000, MEND, 74118, PUTRICIDE),
+        aura(104000, SHIV, 74119, PUTRICIDE, removed=1), aura(104000, MEND, 74118, PUTRICIDE, removed=1),
+        stamp(92000, 100.0, (4345.0, 0), 0, 0),
+        stamp(95000, 95.0, (4345.0, 50000), 0, 0, *ride["u"]),
+        stamp(96000, 90.0, (4345.0, 100000), 20000, 0),
+        stamp(104000, 80.0, (4380.0, 150000), 20000, 0),
+        stamp(112000, 0.0, (4380.0, 150000), 20000, 50000),
+        {"t": 93000, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": CLOUD},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", float("-inf")))
+
+
+def saved() -> list[dict]:
+    first, second, third, fourth = PUDDLE, CREATURE | 804, CREATURE | 805, CREATURE | 806
+    spots = {first: (4340.0, 3200.0), second: (4370.0, 3200.0), third: (4340.0, 3230.0), fourth: (4370.0, 3230.0)}
+
+    def seen(when: int, abom: int, *puddles: int) -> dict:
+        rec = snap(when, (ABOMINATION, *spots[abom]), *((guid, *spots[guid]) for guid in puddles))
+        rec["u"][0][12] = pp.ENERGY
+        return rec
+    records = [rec for rec in pull() if rec["e"] != "snap"] + [
+        {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+        {"t": 1, "e": "unit", "g": second, "en": 37690, "n": "Growing Ooze Puddle"},
+        {"t": 1, "e": "unit", "g": third, "en": 37690, "n": "Growing Ooze Puddle"},
+        {"t": 1, "e": "unit", "g": fourth, "en": 37690, "n": "Growing Ooze Puddle"},
+        seen(10000, first, first), seen(12000, second, first, second), seen(20000, second, second),
+        seen(50000, third, second, third), seen(52000, fourth, second, third, fourth), seen(60000, fourth, fourth),
+        seen(94000, fourth, fourth), seen(100000, fourth),
+        note(100, 0, "pp.reserve", "0"), note(10000, 0, "pp.reserve", str(first)),
+        note(12000, 0, "pp.reserve", str(second)), note(50000, 0, "pp.reserve", str(third)),
+        note(52000, 0, "pp.reserve", str(fourth)), note(100000, 0, "pp.reserve", "0"),
+        *(cast(when, ABOMINATION, 72527) for when in (14000, 15000, 54000, 95000, 96000)),
+        hit(110000, BULWARK, 0, PUTRICIDE, 6000),
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", float("-inf")))
+
+
+class Saved(unittest.TestCase):
+    def test_marks_skip_the_zeros(self):
+        self.assertEqual(pp.reserve_marks(load(saved())),
+                         [(PUDDLE, 10000, 12000), (CREATURE | 804, 12000, 50000), (CREATURE | 805, 50000, 52000),
+                          (CREATURE | 806, 52000, 100000)])
+
+    def test_row_counts_each_pairs_second_and_the_one_at_80(self):
+        row = pp.reserve_row(load(saved()), 90000)
+        self.assertEqual((row["saved"], row["trimmed"], row["held"]),
+                         ([(CREATURE | 804, 3)], 5,
+                          {"guid": CREATURE | 806, "stacks": 29, "gone": 100000, "eats": [95000, 96000]}))
+
+    def test_guide_passes_a_trimmed_puddle_eaten_in_the_transition(self):
+        self.assertEqual(pp.guide_reserve(load(saved())), (
+            "pass", "1 of 1 saved puddle(s) before 80% trimmed; at 80% one at 29 stacks (17 yd), trimmed, 2 eat(s) "
+                    "before he resumed, gone +10.0 s"))
+
+    def test_guide_fails_an_untrimmed_saved_puddle(self):
+        records = [rec for rec in saved() if not (rec["e"] == "cast" and rec["t"] in (14000, 15000))]
+        self.assertEqual(pp.guide_reserve(load(records))[0], "FAIL")
+
+    def test_guide_fails_with_none_saved_at_80(self):
+        records = sorted(saved() + [note(85000, 0, "pp.reserve", "0")], key=lambda rec: rec.get("t", float("-inf")))
+        self.assertEqual(pp.guide_reserve(load(records)),
+                         ("FAIL", "none saved at 80%; 2 of 2 saved puddle(s) before 80% trimmed"))
+
+    def test_guide_reads_normal_and_old_traces_as_n_a(self):
+        self.assertEqual(pp.guide_reserve(load(pull(diff=1))), ("n/a", "normal mode: no 84% hold"))
+        self.assertEqual(pp.guide_reserve(load(pull())),
+                         ("n/a", "pp.reserve never written: a build before the saved puddle"))
+
+    def test_saved_marks_drop_a_pairs_first(self):
+        self.assertEqual([guid for guid, _, _ in pp.saved_marks(load(saved()))], [CREATURE | 804, CREATURE | 806])
+
+    def test_pairs_eaten_leaves_the_saved_puddle_out(self):
+        self.assertEqual(pp.guide_pairs_eaten(load(saved())),
+                         ("pass", "1 of 1 puddle(s) of 1 ridden pair(s) gone before the next pair landed"))
+        records = [rec for rec in saved() if rec.get("k") != "pp.reserve"]
+        self.assertEqual(pp.guide_pairs_eaten(load(records))[0], "FAIL")
+
+    def test_pairs_eaten_counts_a_superseded_puddle_with_the_pair_after_it(self):
+        fifth = CREATURE | 807
+        spots = {CREATURE | 804: (4370.0, 3200.0), CREATURE | 806: (4370.0, 3230.0), fifth: (4340.0, 3260.0)}
+
+        def third_pair(*puddles: int) -> list[dict]:
+            rec = snap(85000, (ABOMINATION, *spots[CREATURE | 806]), *((guid, *spots[guid]) for guid in puddles))
+            rec["u"][0][12] = pp.ENERGY
+            extra = [{"t": 1, "e": "unit", "g": fifth, "en": 37690, "n": "Growing Ooze Puddle"}, rec]
+            return sorted(saved() + extra, key=lambda rec: rec.get("t", float("-inf")))
+
+        self.assertEqual(pp.superseded_pairs(load(third_pair(CREATURE | 806, fifth))), {CREATURE | 804: 50000})
+        self.assertEqual(pp.guide_pairs_eaten(load(third_pair(CREATURE | 806, fifth))),
+                         ("pass", "3 of 3 puddle(s) of 2 ridden pair(s) gone before the next pair landed"))
+        self.assertEqual(pp.guide_pairs_eaten(load(third_pair(CREATURE | 804, CREATURE | 806, fifth)))[0], "FAIL")
+
+    def test_transition_shows_the_saved_puddle(self):
+        self.assertIn("    saved puddle: 29 stacks at 80%, eats before he resumed +5.0 s, +6.0 s, gone +10.0 s\n",
+                      printed(pp.show_transition, load(saved())))
 
 
 class Bursts(unittest.TestCase):
@@ -926,16 +1067,19 @@ class Guide(unittest.TestCase):
             "    abomination out of puddles    n/a   [under 10% of its puddle damage from one it isn't eating and could "
             "stand clear of] no Slime Puddle on the abomination\n"
             "    252 pairs eaten as they land  n/a   [every puddle of a pair ridden from within 10 s of its landing "
-            "gone before the next lands] no pair ridden from its landing to the next\n"
+            "gone before the next lands, a saved one aside] no pair ridden from its landing to the next\n"
+            "    325 one puddle saved for 80%  n/a   [on heroic, each puddle saved from 84% trimmed to 5 stacks or "
+            "less, the one saved at 80% eaten before he resumes] pp.reserve never written: a build before the saved "
+            "puddle\n"
             "    236 tanked by his table       n/a   [50%+ of phases 1-2 within 30 yd of his table, the ranged and "
             "healers a median 15 yd or less from him] no snapshot of him in phases 1-2\n"
             "    242 slash while eating        n/a   [80%+ of eats with its target in reach (5.5 yd for an add, 8 for "
             "him) slash within 1 s] no Eat Ooze cast\n"
             "    303 no heroic ooze spit       pass  [on heroic, no Regurgitated Ooze on a green ooze in phase 1, his "
-            "80% transition or from 39% to 35%] phase 1 0, 80% transition 0 ooze spit(s); not ridden at 80%\n"
+            "80% transition or from 37% to 35%] phase 1 0, 80% transition 0 ooze spit(s); not ridden at 80%\n"
             "    237 stacked before the pick   n/a   [at each heroic transition's first ooze pick, the ranged and "
-            "healers a median 4 yd or less off their middle, it 15 yd or less from him] 80% no ooze pick seen, 35% no "
-            "ooze pick seen\n"
+            "healers a median 4 yd or less off their middle, it 8 yd or less from the disc point at 80%, 15 or less "
+            "from him at 35%] 80% no ooze pick seen, 35% no ooze pick seen\n"
             "    237 cloud kited through       n/a   [each heroic transition's first kiter within 10 yd of the ooze's "
             "target before it erupts] 80% no bloat, 35% no bloat\n"
             "    237 melee off a picking cloud n/a   [no melee hit 2.5-3 s into a heroic pick; every melee bot within "
@@ -1173,14 +1317,18 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.back_in_reach(load(pull() + far), 90000), 111000)
         self.assertIsNone(pp.back_in_reach(load(pull() + [facing(99000, 6.0)]), 90000))
 
-    def test_stacked_on_him_before_the_transition_pick(self):
+    def test_stacked_on_the_disc_point_at_80_and_by_him_at_35(self):
         pick = cast(92000, OOZE, 72836)
-        tight = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4356.3, 3250.9), (MEND, 4357.3, 3251.4))
+        tight = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4361.0, 3222.0), (MEND, 4362.0, 3223.5))
         self.assertEqual(pp.guide_prestack(load(pull() + [pick, tight])),
-                         ("pass", "80% 1 yd spread 12 yd from him, 35% no ooze pick seen"))
-        loose = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4356.3, 3250.9), (MEND, 4356.0, 3230.0))
+                         ("pass", "80% 1 yd spread 0 yd from the disc point, 35% no ooze pick seen"))
+        loose = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4361.0, 3222.0), (MEND, 4361.0, 3242.0))
         self.assertEqual(pp.guide_prestack(load(pull() + [pick, loose])),
-                         ("FAIL", "80% 10 yd spread 22 yd from him, 35% no ooze pick seen"))
+                         ("FAIL", "80% 10 yd spread 9 yd from the disc point, 35% no ooze pick seen"))
+        late = [cast(202000, OOZE, 72836),
+                snap(201900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4356.3, 3250.9), (MEND, 4357.3, 3251.4))]
+        self.assertEqual(pp.guide_prestack(load(pull() + late)),
+                         ("pass", "80% no ooze pick seen, 35% 1 yd spread 12 yd from him"))
         self.assertEqual(pp.guide_prestack(load(pull(diff=1))), ("n/a", "normal mode: Tear Gas stuns the adds"))
 
     def test_transition_kiter_passes_the_ooze_stack(self):

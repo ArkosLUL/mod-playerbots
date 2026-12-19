@@ -22,6 +22,7 @@ enum class PpAbomDuty : uint8
     Drink,
     Spit,
     Eat,
+    Trim,
     Slash,
     Exit,
     Close,
