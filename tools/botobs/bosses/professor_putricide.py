@@ -6,7 +6,7 @@
     professor_putricide.py <file> --phases   pp.phase, 1 to 3
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
-    professor_putricide.py <file> --abom     the driver, duties, Slime Puddle damage on it, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
+    professor_putricide.py <file> --abom     the driver, its first drink walk and a cast it held from the pull, duties, Slime Puddle damage on it, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
     professor_putricide.py <file> --puddles  each puddle pair's estimated stacks as the next pair shows, the eats on it, the live puddles every 30 s, the abomination's time near full energy
     professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals first, Ice Block, the kite legs turned back, a slowed kite boxed in
     professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
@@ -227,6 +227,8 @@ MISSILE_MIN_YD = 5.0
 HEALTH = 5
 TARGET = 7
 MOVING = 8
+CASTING = 10
+ABOM_WALK = "icc putricide abomination"
 HEAL_BAND = 80
 REPICK_MS = 8000
 PUTRICIDE = 36678
@@ -322,7 +324,7 @@ PUDDLE_SCALE_YD = 2.5
 STACK_SCALE = 0.2
 LIVE_STEP_MS = 30000
 BLINK_SETTLE_MS = 1000
-SPIT_HOLD_PCT = (("2", 82, "80%"), ("3", 37, "35%"))
+SPIT_HOLD_LATE_PCT = 37
 LUST = (2825, 32182)
 TEAR_GAS = (71615,)
 LUST_SLACK_MS = 500
@@ -549,6 +551,28 @@ def eat_energies(trace: Trace) -> list[float]:
     return energies
 
 
+def first_drink(trace: Trace) -> dict | None:
+    driver = next((int(value) for value, _, _ in latch_spans(trace, "pp.driver")
+                   if value.isdigit() and value != "0"), None)
+    if driver is None:
+        return None
+    walk = next((rec["t"] for rec in trace.of("move")
+                 if rec["t"] >= 0 and rec.get("g") == driver and rec.get("by") == ABOM_WALK), None)
+    spell = until = None
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        row = next((row for row in rec.get("u", []) if row[0] == driver and len(row) > CASTING), None)
+        if row is None:
+            continue
+        if spell is None:
+            spell = row[CASTING]
+        if not spell or row[CASTING] != spell:
+            break
+        until = rec["t"]
+    return {"driver": driver, "walk": walk, "spell": spell or None, "until": until if spell else None}
+
+
 def show_abom(trace: Trace) -> None:
     if refuse(trace, "ABOMINATION"):
         return
@@ -556,6 +580,12 @@ def show_abom(trace: Trace) -> None:
     drivers = [f"{'none' if value in ('', '0') else resolve_guids(trace, value)}@{clock(start)}"
                for value, start, _ in latch_spans(trace, "pp.driver", end)]
     print("  driver: " + (", ".join(drivers) if drivers else "never written"))
+    drink = first_drink(trace)
+    if drink is not None and (drink["walk"] is not None or drink["spell"]):
+        walked = f"first drink walk at {clock(drink['walk'])}" if drink["walk"] is not None else "no drink walk"
+        held = f", casting {trace.spell(drink['spell'])} from the pull to {clock(drink['until'])}" \
+            if drink["spell"] else ""
+        print(f"  {trace.name(drink['driver'])}: {walked}{held}")
     counts = duty_counts(trace)
     if counts:
         print("  duty switches: " + ", ".join(f"{duty} {n}" for duty, n in sorted(counts.items())))
@@ -1807,10 +1837,9 @@ def guide_p3_table(trace: Trace) -> tuple[str, str]:
     third = phase_three(trace)
     if third is None:
         return "n/a", "no phase 3"
-    swing = next((rec["t"] for rec in trace.of("dmg") if rec["t"] >= third and rec.get("sp") == MELEE
-                  and trace.entries.get(rec.get("s")) == PUTRICIDE), None)
+    swing = resumed_at(trace, third)
     if swing is None:
-        return "n/a", "no swing of his in phase 3"
+        return "n/a", f"no swing of his from {RESUME_AFTER_MS // 1000} s after 35%"
     fouled = table_fouled(trace, third)
     if fouled is not None and fouled <= swing:
         return "n/a", (f"a puddle fouled his table {(fouled - third) / 1000:.1f} s after 35%, before his first "
@@ -1855,25 +1884,28 @@ def guide_bounce(trace: Trace) -> tuple[str, str]:
 
 def guide_spit_hold(trace: Trace) -> tuple[str, str]:
     if not heroic(trace):
-        return "n/a", "normal mode: no transition hold"
+        return "n/a", "normal mode: no ooze spit hold"
+    end = icc.pull_end(trace)
     rises = dict(phase_rises(trace))
-    spits = [(when, target) for when, target, _ in spit_rows(trace) if trace.entries.get(target) == VOLATILE_OOZE]
-    at = rows_before(trace)
-    shown, spat = [], 0
-    for phase, pct, label in SPIT_HOLD_PCT:
-        rise = rises.get(phase)
-        start = health_cross(trace, pct) if rise is not None else None
-        if start is None or start > rise:
-            continue
-        held = sum(1 for when, _ in spits if start <= when < rise)
-        energy = next((row[13] for guid, row in at(rise).items()
+    second, third = rises.get("2"), rises.get("3")
+    windows = [("phase 1", 0, end if second is None else second)]
+    late = health_cross(trace, SPIT_HOLD_LATE_PCT) if third is not None else None
+    if late is not None and late <= third:
+        windows.append((f"{SPIT_HOLD_LATE_PCT}-35%", late, third))
+    spits = [when for when, target, _ in spit_rows(trace) if trace.entries.get(target) == VOLATILE_OOZE]
+
+    def spat(start: int, stop: int) -> int:
+        return sum(1 for when in spits if start <= when < stop)
+
+    counts = [(label, spat(start, stop)) for label, start, stop in windows]
+    shown = ", ".join(f"{label} {count}" for label, count in counts) + " ooze spit(s)"
+    if second is not None:
+        energy = next((row[13] for guid, row in rows_before(trace)(second).items()
                        if trace.entries.get(guid) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY), None)
-        spat += held
-        shown.append(f"{pct}-{label} {held} ooze spit(s), " +
-                     (f"{energy:.0f} energy at {label}" if energy is not None else "not ridden at " + label))
-    if not shown:
-        return "n/a", "no snapshot of him at 82% before 80% or at 37% before 35%" if rises else "he never reached 80%"
-    return ("pass" if not spat else "FAIL"), "; ".join(shown)
+        shown += f"; {energy:.0f} energy at 80%" if energy is not None else "; not ridden at 80%"
+        resumed = resumed_at(trace, second)
+        shown += f", {spat(second, end if resumed is None else resumed)} in its transition"
+    return ("pass" if not any(count for _, count in counts) else "FAIL"), shown
 
 
 def guide_lust(trace: Trace) -> tuple[str, str]:
@@ -2326,7 +2358,8 @@ GUIDE = (
     ("242 slash while eating",
      f"{EAT_SLASH_PCT}%+ of eats with its target in reach ({ADD_SLASH_REACH_YD} yd for an add, "
      f"{SLASH_REACH_YD:.0f} for him) slash within {EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
-    ("242 no ooze spit at 82%/37%", "no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to 35%",
+    ("242/296 no heroic ooze spit",
+     f"on heroic, no Regurgitated Ooze on a green ooze in phase 1 or from {SPIT_HOLD_LATE_PCT}% to 35%",
      guide_spit_hold),
     ("237 stacked before the pick",
      f"at each heroic transition's first ooze pick, the ranged and healers a median {PRESTACK_SPREAD_YD:.0f} yd "
@@ -2341,7 +2374,8 @@ GUIDE = (
     ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
     ("healers off the ooze stack", f"each eruption misses {SLOT_HEALERS} living healer bots", guide_slot_healers),
     ("239 phase 3 by his table",
-     f"his first phase 3 swing within {P3_TABLE_YD:.0f} yd of his table, then {NEAR_TABLE_PCT}%+ within "
+     f"his first swing {RESUME_AFTER_MS // 1000}+ s after 35% within {P3_TABLE_YD:.0f} yd of his table, then "
+     f"{NEAR_TABLE_PCT}%+ within "
      f"{NEAR_TABLE_YD:.0f} yd until a puddle comes within {TABLE_FOUL_YD:.0f} yd of it", guide_p3_table),
     ("239 Pain Suppression share", "no share taunt bare while a discipline priest bot had Pain Suppression free",
      guide_pain),
@@ -2402,8 +2436,9 @@ SECTIONS = (
     ("phases", "pp.phase, 1 to 3", show_phases),
     ("bursts", "each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage", show_bursts),
     ("adds", "Volatile Ooze victims and stacks, Gas Cloud bloats and kites", show_adds),
-    ("abom", "the abomination's driver, duty, Slime Puddle damage on it, rides with the tank death an exit "
-             "followed, and each Regurgitated Ooze cast, cancelled or not", show_abom),
+    ("abom", "the abomination's driver, its first drink walk and a cast it held from the pull, duty, Slime Puddle "
+             "damage on it, rides with the tank death an exit followed, and each Regurgitated Ooze cast, cancelled "
+             "or not", show_abom),
     ("puddles", "each puddle pair's estimated stacks as the next pair shows, the eats on it, the live puddles "
                 "every 30 s, the abomination's time near full energy", show_puddles),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals "

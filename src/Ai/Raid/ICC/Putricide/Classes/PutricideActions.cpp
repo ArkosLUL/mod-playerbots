@@ -331,6 +331,9 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
                 if (inFlight->GetExactDist2d(plan.spot) <= WALK_SPOT_TOLERANCE)
                     return true;
 
+            if (bot->IsMovementPreventedByCasting())
+                bot->InterruptNonMeleeSpells(true);
+
             return WalkTo(plan.spot, MovementPriority::MOVEMENT_COMBAT);
         }
 
