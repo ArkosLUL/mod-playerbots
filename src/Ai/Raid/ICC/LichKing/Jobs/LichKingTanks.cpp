@@ -38,11 +38,6 @@ namespace
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
-constexpr float FOCUS_FROM_HEROIC_PCT = 75.0f;
-constexpr float FOCUS_HOLD_PCT = 72.0f;
-constexpr int32 PHASE_TWO_PCT = 70;
-constexpr float PUSH_DPS_PER_MEMBER = 6000.0f;
-constexpr uint32 PUSH_MARGIN_MS = 3000;
 constexpr float HOLDER_SPLASH_LEAD = 40000.0f;
 constexpr float AOE_TAUNT_RADIUS = 10.0f;
 constexpr float AOE_TAUNT_SLACK = 2.0f;
@@ -98,26 +93,6 @@ bool ShamblingDue(LkState const& st, uint32 now)
     uint32 const since = getMSTimeDiff(st.shamblingMs, now);
     return since + TAUNT_COOLDOWN_MS >= SHAMBLING_PERIOD_MS + SHAMBLING_EMERGE_MS - EMERGE_TAUNT_LEAD_MS &&
            since < SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS;
-}
-
-bool PushOutrunsShambling(LkState const& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
-{
-    if (!st.shamblingMs)
-        return true;
-
-    uint32 const since = getMSTimeDiff(st.shamblingMs, now);
-    if (since >= SHAMBLING_PERIOD_MS + SHAMBLING_LATE_MS)
-        return true;
-
-    size_t const dps = std::count_if(members.begin(), members.end(), [](Player* member)
-                                     { return IsRaidDpsBot(member) && !UnableToAct(member); });
-    if (!dps)
-        return false;
-
-    float const left = static_cast<float>(boss->GetHealth()) -
-                       static_cast<float>(boss->CountPctFromMaxHealth(PHASE_TWO_PCT));
-    float const pushMs = std::max(left, 0.0f) / (static_cast<float>(dps) * PUSH_DPS_PER_MEMBER) * 1000.0f;
-    return static_cast<float>(since + PUSH_MARGIN_MS) + pushMs < static_cast<float>(SHAMBLING_PERIOD_MS);
 }
 
 uint32 AoeTauntSpell(Player* tank, Creature* boss)
@@ -620,46 +595,6 @@ bool KillableShambling(AddInfo const& add)
     return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held && add.settled;
 }
 
-void UpdateFocus(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
-{
-    uint8 focus = 0;
-    size_t shamblings = 0;
-    bool freeHolds = false;
-    for (AddInfo const& add : st.adds)
-        if (add.entry == NPC_LK_SHAMBLING_HORROR)
-        {
-            ++shamblings;
-            freeHolds = add.emerged && add.held && add.victim == st.freeTank;
-        }
-
-    bool const shambling = shamblings != 0;
-    bool const released = st.heroic && st.freeTank && (!shambling || (shamblings == 1 && freeHolds));
-    if (st.phase == IccLichKingPhaseId::One && boss->IsInCombat() &&
-        (!st.heroic || !boss->HealthAbovePct(FOCUS_FROM_HEROIC_PCT)))
-    {
-        bool const held = !boss->HealthAbovePct(FOCUS_HOLD_PCT) && !released;
-        if (shambling)
-            focus = held ? FOCUS_HOLD : FOCUS_SWITCH;
-        else if (held && !PushOutrunsShambling(st, boss, members, now))
-            focus = FOCUS_HOLD;
-    }
-
-    st.focus = focus;
-}
-
-AddInfo const* FocusShambling(LkState const& st)
-{
-    if (!st.focus.Get())
-        return nullptr;
-
-    AddInfo const* best = nullptr;
-    for (AddInfo const& add : st.adds)
-        if (KillableShambling(add) && (!best || add.healthPct < best->healthPct))
-            best = &add;
-
-    return best;
-}
-
 bool HolderMayFlip(Player* holder, AddInfo const& add)
 {
     if (add.entry != NPC_LK_SHAMBLING_HORROR || add.victim == holder->GetGUID())
@@ -678,9 +613,9 @@ bool HolderMayFlip(Player* holder, AddInfo const& add)
 
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
 {
-    bool hold = st.focus.Get() == FOCUS_HOLD && bot->GetGUID() != st.holder;
+    bool hold = false;
     Player* holder = PlayerOf(bot, st.holder);
-    if (!hold && boss->IsInCombat() && IsFighting(st.phase) && !boss->HasReactState(REACT_PASSIVE) && holder &&
+    if (boss->IsInCombat() && IsFighting(st.phase) && !boss->HasReactState(REACT_PASSIVE) && holder &&
         holder != bot)
     {
         float const top = boss->GetThreatMgr().GetThreat(holder);
@@ -713,13 +648,12 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
             return top > 0.0f && own > 0.0f && own >= share * top;
         };
 
-        if (st.phase == IccLichKingPhaseId::One)
-            for (AddInfo const& add : st.adds)
-                if (KillableShambling(add) && over(add.guid))
-                {
-                    braked.insert(add.guid);
-                    shambling = true;
-                }
+        for (AddInfo const& add : st.adds)
+            if (KillableShambling(add) && over(add.guid))
+            {
+                braked.insert(add.guid);
+                shambling = true;
+            }
 
         bool const taker = IsWinter(st.phase) ? !st.spiritTanks.empty() : static_cast<bool>(st.freeTank);
         for (SpiritInfo const& info : st.spirits)

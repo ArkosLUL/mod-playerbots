@@ -63,11 +63,6 @@ constexpr float COVER_SIDE_MIN = 3.0f;
 constexpr float COVER_CONE_REACH = 22.0f;
 constexpr float COVER_CONE_DEG = 70.0f;
 constexpr float COVER_BOUNDARY = 3.5f;
-constexpr float FOCUS_REACH = 28.0f;
-constexpr float FOCUS_STAND = 26.0f;
-constexpr float FOCUS_KEEP = RANGED_REACH - PARK;
-constexpr float FOCUS_SIDE_DEG = 180.0f;
-static_assert(FOCUS_STAND + SQUARE_SPREAD <= FOCUS_KEEP, "a focus seat has to stay inside the reach it keeps");
 
 constexpr float WINTER_INNER = 51.0f;
 constexpr float WINTER_OUTER = 57.0f;
@@ -531,48 +526,22 @@ bool PickCover(LkState const& st, Player* bot, AddInfo const& add, Position& out
     return false;
 }
 
-AddInfo const* CoveredAdd(LkState const& st, LkBotState const& bs, Player* bot, Position const& seat, bool& focus)
+AddInfo const* CoveredAdd(LkState const& st, Player* bot)
 {
-    focus = false;
     auto const itr = st.addHunter.find(bot->GetGUID());
-    if (itr != st.addHunter.end())
-    {
-        for (AddInfo const& add : st.adds)
-            if (add.guid == itr->second)
-                return &add;
-
+    if (itr == st.addHunter.end())
         return nullptr;
-    }
 
-    AddInfo const* add = IsRaidDpsBot(bot) ? FocusShambling(st) : nullptr;
-    float const reach = add && bs.coverAdd == add->guid ? FOCUS_REACH - RELATCH : FOCUS_REACH;
-    focus = add && add->pos.GetExactDist2d(seat) > reach;
-    return focus ? add : nullptr;
-}
+    for (AddInfo const& add : st.adds)
+        if (add.guid == itr->second)
+            return &add;
 
-bool PickFocus(LkState const& st, Player* bot, AddInfo const& add, Position const& seat, Position& out)
-{
-    auto const found = st.squareSeat.find(bot->GetGUID());
-    Position const centre =
-        found != st.squareSeat.end() ? PolarSpot(SQUARES[st.squareOf[found->second.group]]) : seat;
-    Position const step = Toward(add.pos, centre, FOCUS_STAND);
-    Position const spot(step.GetPositionX() + seat.GetPositionX() - centre.GetPositionX(),
-                        step.GetPositionY() + seat.GetPositionY() - centre.GetPositionY(), FLOOR_Z);
-    if (FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), FloorContextOf(bot)) &&
-        CoverHolds(st, bot, add, spot, FOCUS_SIDE_DEG) &&
-        (st.traps.empty() || SegmentClearOfTraps(st, bot->GetPosition(), spot)))
-    {
-        out = spot;
-        return true;
-    }
-
-    return PickCover(st, bot, add, out);
+    return nullptr;
 }
 
 void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wanted, std::string& note, uint32 now)
 {
-    bool focus = false;
-    AddInfo const* add = CoveredAdd(st, bs, bot, wanted, focus);
+    AddInfo const* add = CoveredAdd(st, bot);
     if (!add || bs.coverAdd != add->guid)
     {
         bs.coverValid = false;
@@ -582,14 +551,12 @@ void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wante
             return;
     }
 
-    float const sideDeg = focus ? FOCUS_SIDE_DEG : COVER_KEEP_DEG;
-    if (bs.coverValid && (!CoverHolds(st, bot, *add, bs.coverSpot, sideDeg) ||
-                          (focus && bs.coverSpot.GetExactDist2d(add->pos) > FOCUS_KEEP)))
+    if (bs.coverValid && !CoverHolds(st, bot, *add, bs.coverSpot, COVER_KEEP_DEG))
         bs.coverValid = false;
 
     if (!bs.coverValid && (!bs.coverBlockedMs || getMSTimeDiff(bs.coverBlockedMs, now) >= SWEEP_RETRY_MS))
     {
-        bs.coverValid = focus ? PickFocus(st, bot, *add, wanted, bs.coverSpot) : PickCover(st, bot, *add, bs.coverSpot);
+        bs.coverValid = PickCover(st, bot, *add, bs.coverSpot);
         bs.coverBlockedMs = bs.coverValid ? 0 : now;
     }
 
@@ -597,7 +564,7 @@ void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wante
         return;
 
     wanted = bs.coverSpot;
-    note = Tag(focus ? "focus" : "cover", add->guid);
+    note = Tag("cover", add->guid);
 }
 }
 
