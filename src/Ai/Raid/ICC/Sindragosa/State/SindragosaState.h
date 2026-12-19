@@ -189,6 +189,7 @@ struct SgState
 
     RaidObs::ObsGuidMap<uint8> beacon{"sg.beacon"};
     std::unordered_map<ObjectGuid, Position> beaconSpots;
+    uint8 lastBeaconSpot = 0;
     std::vector<ObjectGuid> beaconed;
     std::vector<Position> nonCarriers;
     std::vector<ObjectGuid> unstable;

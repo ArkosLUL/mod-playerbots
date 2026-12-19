@@ -420,8 +420,8 @@ def guide_pull() -> list[dict]:
     ]
 
 
-def rear_pull(picked: bool) -> list[dict]:
-    behind, ahead = (HOLD[0] - 4.0, HOLD[1] - 13.0), (HOLD[0] + 13.0, HOLD[1] - 13.0)
+def rear_pull(picked: bool, behind: tuple[float, float] = (HOLD[0] - 4.0, HOLD[1] - 13.0)) -> list[dict]:
+    ahead = (HOLD[0] + 13.0, HOLD[1] - 13.0)
     records = [
         *opening(3, "bossstate"),
         {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
@@ -723,9 +723,12 @@ class Last(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(sg.show_last, load(boss_pull())), (
             "LAST\n"
-            "  last phase from 3:20.000: beacon spots, Mystic Buffet hides, peak Buffet stacks\n"
+            "  last phase from 3:20.000: beacon spots, tombs by spot and how long each stood, holds with the holder's "
+            "peak Buffet stacks, Mystic Buffet hides, peak Buffet stacks\n"
             "\n"
             "    beacons  Mend A 3:27.000, Arcane B 3:46.000\n"
+            "    tombs  none\n"
+            "    holds  Bulwark 3:20.000 16s peak 0, Aegis 3:36.000 84s peak 0\n"
             "    Arcane  hides 0, 0:00.000 hidden  peak 2\n"
             "    Shiv  hides 1, 0:08.000 hidden  peak 4\n"))
 
@@ -874,7 +877,9 @@ class Guide(unittest.TestCase):
             "  313 block heals    n/a   0 of 0 raid healer(s) in a block over 0 window(s), 0 healer bomb death(s)  "
             "[while a prisoner asphyxiates for 6 s or more, each raid healer bot (sg.healer 2) free of beacons, "
             "Unchained Magic, Instability and tombs as it starts, up to one per asphyxiating prisoner, stands within 2 "
-            "yd of an asphyxiating prisoner, inside its block, before it ends; healer Frost Bomb deaths counted apart]\n"
+            "yd of an asphyxiating prisoner, inside its block, before it ends; on the ground only prisoners over 62 yd "
+            "from her count, or ones on S's side 45 deg or more off T, 40 deg or more off her facing and over 4.5 yd "
+            "from her centre; healer Frost Bomb deaths counted apart]\n"
             "  tomb victim        PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
             "lives]\n"
             "  spare tombs        n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots "
@@ -883,7 +888,8 @@ class Guide(unittest.TestCase):
             "  kept tombs         n/a   no tomb kept for a 4th bomb  [each tomb bots hide behind from the 4th Frost "
             "Bomb stands until that bomb blasts, 5.5 s after its marker]\n"
             "  rear tombs         n/a   no air tomb behind her with melee alive  [once she lands, a melee DPS bot "
-            "takes an air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown]\n"
+            "takes an air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown, over "
+            "4.5 yd from her centre]\n"
             "  245 tomb spots     FAIL  0 of 2, 31.8-31.8 yd  [each last-phase tomb lands 25-30 yd from her: spots A "
             "and B lie 27 and 28 yd out]\n"
             "  healer hide        PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 "
@@ -893,13 +899,14 @@ class Guide(unittest.TestCase):
             "  292 free hide      n/a   no free tank hide  [a free tank bot (sg.tank 2) hides from Mystic Buffet "
             "only behind a spot B tomb]\n"
             "  buffet peak        PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
-            "  swap stacks        PASS  worst 5 over 1 swap(s)  [the holder hands her over at 5 Mystic Buffet stacks "
-            "or fewer]\n"
+            "  swap stacks        PASS  worst 5 over 2 hold(s), 1 swap(s)  [the holder hands her over at 5 Mystic "
+            "Buffet stacks or fewer: no last-phase holder carries more while another tank lives]\n"
             "  246 breath buttons PASS  1 of 1  [each last-phase Frost Breath hitting a tank at 3+ Mystic Buffet "
             "stacks, by its damage rows, meets that tank's own button from 8 s before, or from 5 stacks an "
             "external, or sg.defensive notes one still running there (covered); not graded where its ladder noted "
             "none ready, offered no button and, from 5 stacks, no healer bot had an external ready]\n"
-            "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"
+            "  last beacons       FAIL  1 of 2, 1 of 1 on the turn (A)  [every last-phase Frost Beacon on a bot sends "
+            "it to spot A or B, A first, then the other spot from the beacon before]\n"
             "  far side           PASS  2 of 2  [she stands at x 4423 or more within 15 s of the pull and of each "
             "landing]\n"
             "  balcony floor      PASS  0 death(s)  [no bot dies below the balcony floor (z under 150): no walk "
@@ -922,6 +929,11 @@ class Guide(unittest.TestCase):
     def test_a_melee_bot_on_the_tomb_behind_her_passes_rear_tombs(self):
         line = next(line for line in sg.guide_lines(load(rear_pull(picked=True))) if line.tactic == "rear tombs")
         self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 landing(s), at most 1 bot(s)"))
+
+    def test_a_tomb_under_her_body_is_no_rear_tomb(self):
+        records = rear_pull(picked=True, behind=(HOLD[0] - 2.0, HOLD[1]))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "rear tombs")
+        self.assertEqual(line.verdict, sg.NONE)
 
     def test_no_melee_bot_on_the_tomb_behind_her_fails_rear_tombs(self):
         line = next(line for line in sg.guide_lines(load(rear_pull(picked=False))) if line.tactic == "rear tombs")
@@ -1336,11 +1348,47 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(self.prisoner(3.5, note(60000, MEND, "sg.healer", "2")), "313 block heals"),
                          (sg.NONE, "0 of 0 raid healer(s) in a block over 0 window(s), 0 healer bomb death(s)"))
 
+    @staticmethod
+    def ground_prisoner(deg: float, yards: float) -> list[dict]:
+        cell = spot(deg, yards)
+        ticks = [dmg(when, ARCANE, sg.ASPHYXIATION) for when in range(121000, 128000, 1000)]
+        return guide_pull() + [
+            note(60000, MEND, "sg.healer", "2"), aura(90000, ARCANE, 70157, removed=1), aura(118000, ARCANE, 70157),
+            *ticks,
+            aura(128000, ARCANE, 70157, removed=1),
+            snap(121000, row(SINDRAGOSA, LAND, FACING), row(ARCANE, cell), row(MEND, (cell[0] + 1.0, cell[1])))]
+
+    def test_a_ground_block_on_the_raid_side_is_graded(self):
+        self.assertEqual(self.guide_line(self.ground_prisoner(270, 20), "313 block heals"),
+                         (sg.PASS, "1 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
+
+    def test_a_ground_block_off_the_raid_side_or_under_her_is_not_graded(self):
+        for deg, yards in ((140, 31), (270, 3)):
+            self.assertEqual(self.guide_line(self.ground_prisoner(deg, yards), "313 block heals")[1],
+                             "0 of 0 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)")
+
     def test_a_healer_killed_by_a_frost_bomb_is_counted(self):
         records = self.asphyxiating(1.0, dmg(86000, MEND, sg.FROST_BOMB[3]),
                                     {"t": 86000, "e": "death", "g": MEND, "killer": SINDRAGOSA})
         self.assertEqual(self.guide_line(records, "313 block heals")[1],
                          "1 of 1 raid healer(s) in a block over 1 window(s), 1 healer bomb death(s)")
+
+    def test_a_holder_stacking_past_five_before_its_swap_fails(self):
+        records = guide_pull() + [aura(238000, BULWARK, 72530, 7)]
+        self.assertEqual(self.guide_line(records, "swap stacks"), (sg.FAIL, "worst 7 over 2 hold(s), 1 swap(s)"))
+
+    def test_holder_stacks_with_no_other_tank_alive_are_free(self):
+        records = guide_pull() + [aura(238000, BULWARK, 72530, 7),
+                                  {"t": 237000, "e": "death", "g": AEGIS, "killer": SINDRAGOSA}]
+        self.assertEqual(self.guide_line(records, "swap stacks"), (sg.PASS, "worst 5 over 2 hold(s), 1 swap(s)"))
+
+    def test_last_beacons_turning_between_spots_pass(self):
+        records = guide_pull() + [note(223200, ARCANE, "sg.beacon", "8")]
+        self.assertEqual(self.guide_line(records, "last beacons"), (sg.PASS, "2 of 2, 2 of 2 on the turn (AB)"))
+
+    def test_last_beacons_repeating_a_spot_fail(self):
+        records = guide_pull() + [note(223200, ARCANE, "sg.beacon", "7")]
+        self.assertEqual(self.guide_line(records, "last beacons"), (sg.FAIL, "2 of 2, 1 of 2 on the turn (AA)"))
 
     def test_a_breath_on_a_tank_at_three_stacks_needs_its_own_button(self):
         records = guide_pull() + [aura(257000, AEGIS, 72530, 3), cast(255000, MEND, 33206, target=AEGIS)]
