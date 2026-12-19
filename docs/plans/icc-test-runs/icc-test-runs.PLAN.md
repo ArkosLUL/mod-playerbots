@@ -102,6 +102,22 @@ Merged since: Sindragosa r18 (298-300) `2d1369fdf`, Lich King r29 (304)
 questions are with the user, with Sindragosa r18's (a raid healer inside an
 asphyxiating prisoner's block) and Lich King r29's two.
 
+The user's answers: decisions 308-313. Lich King r30 builds 308-310 and
+312 with the findings' lane fixes on window 181's pulls; Sindragosa r20
+builds 313 (r19 began before it). Lich King r29's two questions (a
+defensive on every reaper taunt; the taunt spared 8 s before Soul Reaper)
+are still open.
+
+**Window 180, build `2d1369fdf`** (2026-12-19): Sindragosa r18, 60 of 60
+valid, no crash, no kill. 25N closest 11% (12%), medians 18-22% (22-24%);
+25H closest 18% (16%), medians 24-37% (37-55%), Asphyxiation 3.4 a pull
+(5.9), Frost Aura 12.3 (10.1).
+
+**Window 179, build `6a0189be0`** (2026-12-19): Putricide r28, 60 of 60
+valid, no crash. 25N 8 kills, clean 2 / 3 / 3 (13, clean 5 / 1 / 7); 25H no
+kill, closest 26% (27%), medians 72-74% (67-72%), Expunged Gas 13.8 a pull
+(16.3).
+
 **Window 178, build `3f864d085`** (2026-12-19): Lich King r28, 60 of 60
 valid, no crash, no kill. 25N closest 39% (39%), medians 55-67% (65-67%),
 10:25 (8:31); 25H closest 70%, medians 72% (72-73%), Shockwave 8.4 a pull
@@ -1653,6 +1669,33 @@ which rewrote them after those docs were written.
     pull on `3f864d085`). A full investigation (guides, the web, core data,
     every death in the traces) comes first, then one tactic interview, then
     the lanes build it.
+308. **Lich King every phase-one plague to the add pile** (2026-12-19): at
+    every difficulty each phase-one Necrotic Plague goes to the free tank's
+    pile to kill the Shamblings, and the trap squares or the pile move so a
+    carrier reaches it before the first tick (navprobed before the merge).
+    Replaces decisions 226's first-two rule and 278; amends 92 and 229
+    where the move needs it.
+309. **Lich King free tank kept alive under Shamblings** (2026-12-19): in
+    phase one one tank healer heals only the free tank and the other the
+    holder; the free tank gets an external (Pain Suppression, Hand of
+    Sacrifice, Guardian Spirit, Divine Sacrifice) while it holds 2 or more
+    Shamblings under a health line `(lane may tune)` or holds a Frenzied
+    one. Every difficulty.
+310. **Lich King heroic past 72% with one held Shambling** (2026-12-19): on
+    heroic the 72% hold releases while at most one Shambling lives and the
+    free tank holds it. Heroic only: only 25H stalls there (1-2 of 30
+    pulls reached the first winter on `3f864d085`, 25N 30).
+311. **Lich King: no rescue for a dead free tank** (2026-12-19): no
+    soulstone, battle res or Shambling stand-in for now; the strategy is
+    tuned so the free tank does not die.
+312. **Lich King redirects onto the free tank at each emerge** (2026-12-19):
+    Misdirection and Tricks of the Trade go onto the free tank as each
+    Shambling emerges, at every difficulty, beside today's redirects onto
+    the holder.
+313. **Sindragosa raid healer inside an asphyxiating prisoner's block**
+    (2026-12-19): once a tomb's prisoner asphyxiates, one raid healer bot
+    hides inside its block, about 1.5 yd from the tomb's centre, to heal it
+    (Sindragosa r18's option a); the round watches healer Frost Bomb deaths.
 
 ## Facts
 
