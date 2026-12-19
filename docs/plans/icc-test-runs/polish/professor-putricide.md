@@ -132,7 +132,7 @@ Pulls missed by `--guide` on `6a0189be0` (60 pulls; 25N, 25H):
 | 1-26 | Bookings, cloud spits, stackers stay, the video and animated guides (62, 235-242), covers, heals, kite walks, slot healers (215, dodging, 12 yd off a picking ooze), no eat past 100 (217), 252, the slash, a P3 tank back into taunt range, 271, 281, the meal spot; 280 and the onward leg backed out | hold (history) |
 | 27 | The driver cuts a cast blocking its drink walk; no heroic P1 ooze spit (296) | holds: rides 3 to 0, 296 7 to 0 |
 | 28 | A new spot counts each puddle nobody eats at its size 15 s on, save at 34 | backed out in 29 by its own condition: Mutated Slime 56 to 85 |
-| 29 | 303: the heroic 82% hold waits for the driver's 90 energy (gate `4`), no ooze spit in the 80% transition; 306: once a puddle fouls 34, a fouled spot moves to the clear one nearest it, never back; the holder backs him to its stand facing him | pending |
+| 29 | 303: the heroic 82% hold waits for the driver's 90 energy (gate `4`), no ooze spit in the 80% transition; 306: once a puddle fouls 34, a fouled spot moves to the clear one nearest it, never back; in P3 the holder backs him to its stand facing him | pending |
 
 ### Rejected
 
@@ -268,8 +268,16 @@ stops; before that, as on `c65fdb234`. The holder: the core's
 moves backwards (MOVEMENTFLAG_BACKWARD) at run-back speed, 4.5 yd/s base
 against 7; `MoveTo`'s `backwards` already wraps it (Anub'arak). The stand
 walk backs when the bot is a holding tank he is hitting and its stand lies
-over 90 degrees off its bearing to him, in every phase and size. Cost:
-each drag takes about 1.5 times as long.
+over 90 degrees off its bearing to him, in P3 at every size. Cost: each
+drag takes about 1.5 times as long.
+
+**Review:** the backward walk is P3 only, as decision 306 is: P1-P2 drags
+were never measured, and a slower drag off a bomb or puddle there is a new
+risk. The transition ooze hold covers the 80% transition only (303), not
+the 35% one, where the abomination's energy goes with it on resume. The
+energy hold reads the ridden abomination whoever drives it, a human too.
+A tie in the nearest-the-fouled pick is within 0.5 yd of the nearest
+clear spot, whatever the scan order.
 
 **Not picked:** the 25H gate leak (question 1). 25N P1-P2 catches after a
 slow ran out (iccn22 at 1:37, its spit 17 s before the bloat), Blink 9,

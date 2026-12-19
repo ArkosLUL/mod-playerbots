@@ -92,8 +92,7 @@ int32 PushLeadMs(PpState const& st)
 
 bool DriverSaving(PpState const& st, bool heroic)
 {
-    return heroic && st.phase == 1 && !st.abomination.IsEmpty() && !st.driver.Get().IsEmpty() &&
-           st.abomEnergy < GATE_DRIVER_ENERGY;
+    return heroic && st.phase == 1 && !st.abomination.IsEmpty() && st.abomEnergy < GATE_DRIVER_ENERGY;
 }
 
 Add const* AddOf(std::vector<Add> const& adds, ObjectGuid guid)

@@ -408,7 +408,6 @@ uint8 NearestSpot(PpState const& st, Position const& from, float extra, bool cle
 {
     uint8 best = 0;
     float bestDist = 0.0f;
-    float bestClear = 0.0f;
     for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
     {
         Position const at = SpotPos(candidate);
@@ -416,17 +415,33 @@ uint8 NearestSpot(PpState const& st, Position const& from, float extra, bool cle
             continue;
 
         float const dist = at.GetExactDist2d(from);
-        float const clear = clearerOnTie ? SpotClearance(st, at) : 0.0f;
-        bool const tie = clearerOnTie && std::fabs(dist - bestDist) <= SPOT_TIE;
-        if (!best || (tie ? clear > bestClear : dist < bestDist))
+        if (!best || dist < bestDist)
         {
             best = candidate;
             bestDist = dist;
-            bestClear = clear;
         }
     }
 
-    return best;
+    if (!best || !clearerOnTie)
+        return best;
+
+    uint8 pick = best;
+    float pickClear = SpotClearance(st, SpotPos(best));
+    for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
+    {
+        Position const at = SpotPos(candidate);
+        if (candidate == best || at.GetExactDist2d(from) > bestDist + SPOT_TIE || SpotFouled(st, at, extra))
+            continue;
+
+        float const clear = SpotClearance(st, at);
+        if (clear > pickClear)
+        {
+            pick = candidate;
+            pickClear = clear;
+        }
+    }
+
+    return pick;
 }
 
 void UpdateOpening(PpState& st, uint32 now)
@@ -685,7 +700,7 @@ bool IsPpDragBackwards(PlayerbotAI* botAI, Position const& spot)
     PpState const* st = LiveState(botAI, &boss);
     Stand const* stand = st ? HeldStand(botAI) : nullptr;
     Player* bot = botAI->GetBot();
-    if (!stand || stand->id != STAND_TANK || boss->GetVictim() != bot)
+    if (!stand || stand->id != STAND_TANK || st->phase != 3 || boss->GetVictim() != bot)
         return false;
 
     float const turn = std::remainder(bot->GetAngle(&spot) - bot->GetAngle(boss), 2.0f * PI_F);
