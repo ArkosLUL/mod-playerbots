@@ -76,6 +76,21 @@ Lich King r26, Sindragosa r16 (293's spot navprobed: on the mesh at z
 203.38, and 1.5 yd round it), Gunship r2 (295; it pulls again after). 294
 waits for Putricide r26 (r25 began before it).
 
+Merged since: Putricide r25 `28862ec37`, Lich King r26 (287-289)
+`241489236`, Sindragosa r16 (292, 293) `a4720a670`, Gunship r2 (295)
+`5f62397ad` (a personal-only add list in the shared burst gate, Gunship
+entries only). Decisions 296 (Putricide r27) and 297 (Gunship r3) answer
+the questions r25 and r2 raised.
+
+**Window 171, build `241489236`** (2026-12-19): Lich King r26, 60 of 60
+valid, no crash, no kill. 25N closest 38% (39%), medians 55-68% (67-69%);
+25H closest 70% (71%), medians 72-73% (82-84%).
+
+**Window 170, build `28862ec37`** (2026-12-19): Putricide r25, 60 of 60
+valid, no crash. 25N 13 kills, clean 5 / 4 / 3 (15, clean 14); 25H no kill,
+closest 31% (12%), medians 72-75% (69-74%), Expunged Gas 15.7 a pull
+(12.1).
+
 **Deathwhisper is done** on `407177dd1` (r23): 25N, 25H, 10N and 10H all meet
 the done rule, so 290 and 291 are not built unless she falls back after an
 upstream merge.
@@ -1531,6 +1546,17 @@ which rewrote them after those docs were written.
 295. **Gunship personal burst not held** (2026-12-19): bots use personal burst
     cooldowns in the Gunship fight instead of holding them; vetoes the
     tactic table's assumption 3. Assumptions 1 and 2 stand.
+296. **Putricide heroic: no ooze spit in phase one either** (2026-12-19): on
+    heroic the abomination spits on no green ooze before 82% too, so it
+    meets the 80% transition with its energy (on `9423e1ad5` a P1 spit at
+    88-96% left 30-34 energy and an unslowed first transition chase in 3 of
+    29 pulls; no 25H eruption killed before 80%). Heroic only: transitions
+    are a fight on heroic, a pause on normal. Amends decision 242.
+297. **Gunship boarding party saves its burst for the mage** (2026-12-19):
+    the boarding party's personal burst waits for the first enemy mage, whose
+    death ends the freeze, instead of the boarders at about 0:12 (Gunship r2
+    found it mostly cooling down by the mage, about 0:30). Amends decision
+    295 for the boarding party.
 
 ## Facts
 
