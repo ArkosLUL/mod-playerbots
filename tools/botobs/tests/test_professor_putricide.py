@@ -619,12 +619,18 @@ class Drag(unittest.TestCase):
             "  phase 3 from his first swing at 3:31.000 (49.0 s): the boss spot's moves, and\n"
             "  the bot tank he hits by whether it walked with him at its back, where it can't dodge, parry or block\n"
             "\n"
-            "    spot moves 2, 2.4 a minute\n"
+            "    spot moves 2, 2.4 a minute; 66 yd spot to spot, 80 a minute, the longest 37 yd\n"
             "    walking, him behind       2 s   25% of 8 s held  swings   2, 1.00 a second, 25.0k a second\n"
             "    facing him or still       6 s   75% of 8 s held  swings   4, 0.67 a second, 13.3k a second\n"))
 
     def test_no_phase_three_swing(self):
         self.assertIn("  no phase 3 swing\n", printed(pp.show_drag, load(pull())))
+
+    def test_spot_positions(self):
+        self.assertEqual(pp.spot_position(34), pp.TABLE)
+        self.assertEqual(pp.spot_position(1), pp.ROOM_CENTRE)
+        self.assertEqual([tuple(round(c, 2) for c in pp.spot_position(spot)) for spot in (2, 10, 22)],
+                         [(4364.64, 3211.78), (4371.42, 3217.9), (4356.64, 3242.78)])
 
 
 class Reach(unittest.TestCase):
@@ -919,8 +925,8 @@ class Guide(unittest.TestCase):
             "healers a median 15 yd or less from him] no snapshot of him in phases 1-2\n"
             "    242 slash while eating        n/a   [80%+ of eats with its target in reach (5.5 yd for an add, 8 for "
             "him) slash within 1 s] no Eat Ooze cast\n"
-            "    242/296 no heroic ooze spit   pass  [on heroic, no Regurgitated Ooze on a green ooze in phase 1 or "
-            "from 37% to 35%] phase 1 0 ooze spit(s); not ridden at 80%, 0 in its transition\n"
+            "    303 no heroic ooze spit       pass  [on heroic, no Regurgitated Ooze on a green ooze in phase 1, his "
+            "80% transition or from 37% to 35%] phase 1 0, 80% transition 0 ooze spit(s); not ridden at 80%\n"
             "    237 stacked before the pick   n/a   [at each heroic transition's first ooze pick, the ranged and "
             "healers a median 4 yd or less off their middle, it 15 yd or less from him] 80% no ooze pick seen, 35% no "
             "ooze pick seen\n"
@@ -972,6 +978,12 @@ class Guide(unittest.TestCase):
         last["u"][0][pp.HEALTH] = 81.1
         self.assertEqual(pp.guide_gate(load(guided() + [first, last])),
                          ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 3.0 s, he lost 0.5% in it"))
+
+    def test_gate_counts_the_energy_hold(self):
+        records = [rec for rec in guided() if not (rec.get("k") == "pp.gate" and rec.get("txt") == "3")]
+        records += [note(88000, 0, "pp.gate", "4"), note(89500, 0, "pp.gate", "3")]
+        self.assertEqual(pp.guide_gate(load(sorted(records, key=lambda rec: rec.get("t", float("-inf"))))),
+                         ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 4.5 s, he lost 0.0% in it"))
 
     def test_gate_reads_only_35_on_normal(self):
         early = [snap(89500, (CLOUD, 4340.0, 3211.0)), snap(150000, (MEND, 4356.0, 3201.0))]
@@ -1078,13 +1090,13 @@ class Guide(unittest.TestCase):
             return {"t": when, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": OOZE}
 
         self.assertEqual(pp.guide_spit_hold(load(records)),
-                         ("pass", "phase 1 0 ooze spit(s); 100 energy at 80%, 0 in its transition"))
+                         ("pass", "phase 1 0, 80% transition 0 ooze spit(s); 100 energy at 80%"))
         self.assertEqual(pp.guide_spit_hold(load(records + [spit(40000)])),
-                         ("FAIL", "phase 1 1 ooze spit(s); 100 energy at 80%, 0 in its transition"))
+                         ("FAIL", "phase 1 1, 80% transition 0 ooze spit(s); 100 energy at 80%"))
         self.assertEqual(pp.guide_spit_hold(load(records + [spit(95000)])),
-                         ("pass", "phase 1 0 ooze spit(s); 100 energy at 80%, 1 in its transition"))
+                         ("FAIL", "phase 1 0, 80% transition 1 ooze spit(s); 100 energy at 80%"))
         self.assertEqual(pp.guide_spit_hold(load(records + [spit(106000)])),
-                         ("pass", "phase 1 0 ooze spit(s); 100 energy at 80%, 0 in its transition"))
+                         ("pass", "phase 1 0, 80% transition 0 ooze spit(s); 100 energy at 80%"))
         self.assertEqual(pp.guide_spit_hold(load(pull(diff=1))), ("n/a", "normal mode: no ooze spit hold"))
 
     def test_stacked_on_him_before_the_transition_pick(self):

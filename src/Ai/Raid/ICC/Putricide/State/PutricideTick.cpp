@@ -129,6 +129,7 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     st.mutated.clear();
     st.sinceAppMs = -1;
     st.abomination.Clear();
+    st.abomEnergy = 0;
 
     uint32 const adhesive = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_ADHESIVE, boss);
     uint32 const bloat = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_GASEOUS_BLOAT, boss);
@@ -240,7 +241,10 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         }
 
     for (Creature* abo : IccGetCreaturesByEntries(boss, {NPC_PP_ABOMINATION_10, NPC_PP_ABOMINATION_25}, SCAN_RANGE))
+    {
         st.abomination = abo->GetGUID();
+        st.abomEnergy = abo->GetPower(POWER_ENERGY);
+    }
 }
 
 void WakeDuties(PpState const& st, std::vector<Player*> const& members)

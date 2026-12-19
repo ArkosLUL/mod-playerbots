@@ -71,7 +71,7 @@ Position const* IccPutricideWalkAction::WalkInFlight()
     return &walkSpot;
 }
 
-bool IccPutricideWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool takeOver)
+bool IccPutricideWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool takeOver, bool backwards)
 {
     if (bot->IsMovementPreventedByCasting())
         return false;
@@ -92,7 +92,7 @@ bool IccPutricideWalkAction::WalkTo(Position const& spot, MovementPriority prior
     walking = true;
     walkIssuedMs = now;
     bool const moved = MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false,
-                              false, false, false, priority);
+                              false, false, false, priority, false, backwards);
     if (!moved && lowered)
         last.priority = booked;
 
@@ -498,5 +498,5 @@ bool IccPutricideStandAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT);
+    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, false, IsPpDragBackwards(botAI, spot));
 }

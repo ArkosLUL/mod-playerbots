@@ -24,7 +24,7 @@ public:
 
 protected:
     Position const* WalkInFlight();
-    bool WalkTo(Position const& spot, MovementPriority priority, bool takeOver = false);
+    bool WalkTo(Position const& spot, MovementPriority priority, bool takeOver = false, bool backwards = false);
     void DropWalk() { walking = false; }
 
 private:

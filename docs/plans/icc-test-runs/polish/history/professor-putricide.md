@@ -2253,3 +2253,79 @@ dead under 4 (7), slowed catches under 7 (7), boxed slowed chases at most
 
 **Shared code:** none touched; the Ritual of Souls clickers' channel into
 the pull is shared Base behaviour, flagged. **Questions:** State 1.
+
+## Round 28 (build `c65fdb234`, round 27's code)
+
+**Read:** window reports `w177-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide`, `--chases` and
+`--transition` over all 60; scratch: P3 swings on the bot tanks by their
+facing and walks, the spot's moves and their causes, a replay of the P3
+spot pick over each 25N trace's puddles and bombs, slowed-chase outcomes.
+
+**Deaths** (25N, 25H): his melee 215 (21 pulls), 88; Mutated Plague 147
+(12), 2; Mutated Slime/Slime Puddle 56 (11), 12; Expunged Gas 54 (6), 488
+(28); Malleable Goo 27, 2; Eruption 15, 109 (26); Transformation 14, 96;
+Bloat 10, 70; Unbound Plague 0, 20. 25N killed 13, all clean; wipes 3 in
+P2, 14 in P3, 3 of them B past the berserk. 25H closest 27% (icch12, C).
+
+**Verdict on round 27:**
+
+- **Drink walk through a held cast:** holds. Rides failing 3 to 0, every
+  first ride by 0:17.2, no 25N P1 wipe (2).
+- **No heroic P1 ooze spit (296):** holds. 242/296 failing 7 to 0; the
+  25H driver met 80% with a median 71 energy (target 70+), no 25H
+  eruption death before 80%.
+- **Onward-leg rank backed out:** slowed kiter deaths with 10 or fewer
+  dead 7 to 3 (target under 4); slowed catches 7 to 10 (3, 7; under 7) and
+  25H boxed slowed chases 29 to 34 (24) missed, but boxed ran 14-34 with
+  and without the rank, so it doesn't track it.
+- Kept targets met: 25N clean 13 (11+), 239 0, out of puddles 1, 252 3.
+  Missed: healers off the stack 7 (3; icch11 at 0:50 the only one before
+  the 25H wipe cascade), and every 25N P3 figure: his melee 215 (200),
+  Mutated Plague 147 (115), plague holders 15 (11), off-tank in taunt
+  range 7 (5), berserk wipes 3 (1); no add 11 (6); 25H Expunged Gas 488
+  (380).
+
+**1. The P3 holder drags him with its back turned** (plague holders 15
+25N pulls, his melee 215, Mutated Plague 147). A player can't dodge,
+parry or block a swing from behind, and the holder's stand lies past the
+spot, so on each spot move it walks there facing away. `--drag` over the
+27 25N pulls with a P3 swing: the spot moved 4.7 times a minute (median
+4.9); the holder walked with him behind 36% of the time held (24-47%),
+taking 0.74 swings a second at 19.1k against 0.51 at 13.3k facing him or
+still (25H, 3 pulls: 26%). Of 268 P3 moves a puddle growing over the spot
+made 103, a new puddle 62, bombs 41, a puddle at full size 12, the move
+back and the rest 50; a spot lived a median 9.4 s, 96 of 250 under 6 s.
+iccn26 went 34, 12, 20, 3, 25, 1, 14 in 45 s, its tank dying at 7:42
+walking to a stand under 28k and 32k swings. The pick read puddles at
+their current size with a yard to spare while each grows 0.33 yd a
+second. Bug. Fix: `TableSpot` (a new spot and the move back) counts each
+puddle nobody eats at its size 15 s on, at most 27.5 yd; the held spot's
+own check and spot 34 read current sizes. Every difficulty and size;
+puddles a driver eats are read as before. Review: read 15 s on, 34 went
+unpicked at P3's start in iccn1 (either pick margin), iccn16 and iccn17
+(the 3 yd move back only), his first swing 20 yd off on 22, failing 239.
+Replaying the 25N P3 pick: 0 s ahead 252 moves (3.8 a minute), 93 yd of
+drag a minute; 10 s 190, 76; 15 s 172 (2.6 a minute), 72; 20 s 169, 72;
+30 s 140, 67: 15 s takes nearly all of 20 s's gain.
+
+**Not picked:** the 25H transition re-pick (question 1). Slowed catches
+killing 15-23 (icch3, icch5, icch15, icch20, iccn14), each kiter boxed
+1-4 legs: not root-caused. iccn4's 77% wipe: after Tear Gas a bloat
+landed 17.4 yd from a cat at the north rim, the driver at 34 energy,
+caught in 2.4 s at 9 stacks, 23 dead: an unslowed chase. No add at a
+transition 12 (the cap); Divine Sacrifice 8, off-tank in taunt range 7,
+Blink 6, not root-caused.
+
+**Reader:** `--drag` (P3 spot moves a minute; the bot tank he hits
+walking with him behind against facing him or still: seconds, share,
+swings, rate, damage a second), with tests. Not in the summary: it reads
+a cause, not the deaths.
+
+**Next window should show:** 25N P3 spot moves under 3.5 a minute (4.7),
+the holder walking with him behind under 30% of the time held (36%);
+plague holders at most 11 (15), his melee under 200 (215), Mutated Plague
+under 115 (147); 25N clean 13+; 239 failing 0 (0). Back-out: P3 spot
+moves not under 4.0 a minute, or Mutated Slime deaths over 80 (56).
+
+**Shared code:** none touched. **Questions:** State 1 and 2.

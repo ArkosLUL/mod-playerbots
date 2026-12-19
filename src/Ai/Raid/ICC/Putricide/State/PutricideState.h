@@ -82,7 +82,8 @@ enum class PpGate : uint8
     Off,
     HoldAdd,
     HoldExperiment,
-    Push
+    Push,
+    HoldEnergy
 };
 
 struct PpState
@@ -108,6 +109,7 @@ struct PpState
     std::vector<Goo> goo;
     std::vector<GooOrigin> gooOrigins;
     ObjectGuid abomination;
+    uint32 abomEnergy = 0;
     std::vector<ObjectGuid> carriers;
     std::unordered_set<ObjectGuid> sick;
     std::unordered_map<ObjectGuid, uint8> mutated;
@@ -116,6 +118,7 @@ struct PpState
     uint32 dutyMs = 0;
     bool dutiesRan = false;
     RaidObs::ObsValue<uint8> spot{"pp.spot"};
+    bool tableLost = false;
     Position spotPos;
     Position tankStand;
     RaidObs::ObsValue<uint8> group{"pp.group"};
