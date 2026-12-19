@@ -325,9 +325,6 @@ def gate_holds(trace: Trace) -> tuple[collections.Counter, set]:
 
 
 def party_burst(trace: Trace) -> dict | None:
-    """The boarding party's personal burst before the first freeze mage died, None with no freeze: `thaw`,
-    `party` (damage dealers that went across in that freeze or held the boarder duty), `kept` and `spent`, its
-    casts on its `mage` pick and on anything else, and `held`, the Gunship burst window's veto rows on it."""
     rows = boarding(trace)
     if not rows:
         return None
