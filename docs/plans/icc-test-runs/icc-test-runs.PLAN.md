@@ -82,6 +82,29 @@ Merged since: Putricide r25 `28862ec37`, Lich King r26 (287-289)
 entries only). Decisions 296 (Putricide r27) and 297 (Gunship r3) answer
 the questions r25 and r2 raised.
 
+Merged since: Putricide r26 (294) `6fc91c3e1`, Lich King r27 `add6f2e78`,
+Sindragosa r17 `661eb2877`, Gunship r3 (297) `9e2893e33`. For the user:
+Sindragosa r16's last-phase free tank at F and r17's first breath on the
+x 4439 middle prisoner (ranged break it first); whether healers can reach a
+prisoner once Asphyxiation starts (the core then drops 69700, so heals are
+valid; 25H direct heals landed about 30 times in 546 Asphyxiations); the Ice
+Tomb's 652,626 health against the DB's 453,600 (mod-dungeon-scale
+suspected, unconfirmed; excluding it is a server setting).
+
+**Window 174, build `6fc91c3e1`** (2026-12-19): Putricide r26, 60 of 60
+valid, no crash. 25N 13 kills, clean 5 / 1 / 5 (13, clean 12); 25H no kill,
+closest 15% (31%), medians 69-74% (72-75%), Expunged Gas 12.7 a pull
+(15.7).
+
+**Window 173, build `670b6c835`** (2026-12-19): Gunship r2 at all four
+difficulties, 120 of 120 valid, no crash: 25N 30 clean (27), 25H 30 (29),
+10N 30, 10H 29. Still done.
+
+**Window 172, build `a4720a670`** (2026-12-19): Sindragosa r16, 60 of 60
+valid, no crash, no kill. 25N closest 15% (11%), medians 23-25% (21-26%);
+25H closest 17% (25%), medians 38-46% (39-54%), Asphyxiation 6.3 a pull
+(5.2).
+
 **Window 171, build `241489236`** (2026-12-19): Lich King r26, 60 of 60
 valid, no crash, no kill. 25N closest 38% (39%), medians 55-68% (67-69%);
 25H closest 70% (71%), medians 72-73% (82-84%).
