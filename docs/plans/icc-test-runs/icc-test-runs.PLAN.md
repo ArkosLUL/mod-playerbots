@@ -124,6 +124,12 @@ spots' floor check) `abed8d895`, Putricide r31 `9afb6ab40`. The user's
 answers: decisions 317-321. Putricide r32 builds 317, 318 and 320, Lich
 King r32 builds 319 and 321 (r31 began before them).
 
+**Window 187, build `9afb6ab40`** (2026-12-19): Putricide r31, 60 of 60
+valid, no crash. 25N 18 kills (18), clean 4 / 6 / 7 (7 / 6 / 5), Mutated
+Plague 1.7 a pull (5.8); 25H 3 kills (1), all group C: icch6 (6 deaths),
+icch21 and icch30 (3); A closest 10%, B 48%, Expunged Gas 8.5 a pull
+(10.7). Putricide r32 builds 317, 318 and 320 on it.
+
 **Window 186, build `abed8d895`** (2026-12-19): Sindragosa r20, 60 of 60
 valid, no crash, no kill. 25N closest 12% (13%), medians 18-22% (21-22%);
 25H closest 15% (19%), medians 21-25% (29-41%), Asphyxiation 1.6 a pull
