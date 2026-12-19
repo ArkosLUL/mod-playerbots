@@ -531,7 +531,7 @@ Transformation 115, his melee 83, Bloat 60. Boxed slowed chases 19 of 156 25N an
 catches 5 (7), 3 of them a kiter at the rim flipping legs 150-300 ms apart as the cloud closed. Of 67
 eruption hits on slot healers, 65 came 3.0-4.2 s after the ooze's adhesive cast began: a pick within its
 reach, so the victim, and with it the old hazard, was known at most 1 s before. 25N P3 opened at his
-table, a puddle fouling it 6-61 s after his first swing (by 35% in 4 pulls); 239's old reading failed 26 of
+table, a puddle fouling it 6-61 s after his first swing (by 35% in 3 pulls); 239's old reading failed 26 of
 26 25N pulls reaching P3. The driver's Slime Puddle off its meal fell from 2,108k to 1,794k, 1,115k of
 it from a puddle covering every spot it could eat its meal from.
 

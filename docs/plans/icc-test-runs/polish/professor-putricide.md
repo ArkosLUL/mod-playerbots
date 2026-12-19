@@ -56,7 +56,7 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   50; they box a kiter at the 36 yd rim. P3's reach 28 yd. Slime Puddle
   (25N's hit is named Mutated Slime) costs 5.4-7.2k a second. P3 opens at
   his table; a puddle fouls spot 34 (radius + 11 yd) 6-61 s after his
-  first swing, or by 35% (25N, 4 of 26).
+  first swing, or by 35% (25N, 3 of 26).
 - Eat budget: a puddle grows 0.67 stacks a second, an eat takes 3 (all of
   one at 3 or fewer); the driver eats about 25 a minute, so a pair eaten
   as it lands takes 6-8 of a 35 s cycle's 14 eats. Energy leaves only by
@@ -265,7 +265,7 @@ radius within 11 yd of his table (spot 34's foul, `SpotFouled`), n/a when
 that comes first. Puddle stacks no longer grow under Tear Gas (the players'
 71615 auras merged, each 20 s at most; `spell_putricide_grow_stacker_aura`
 skips its tick under 71618), in `--puddles` and 252 too. On `28862ec37`:
-23 pass, 2 fail (iccn10, icch22: his first swing 29 yd off at a wipe), 4
+23 pass, 2 fail (iccn10, icch22: his first swing 29 yd off at a wipe), 3
 n/a (fouled at 35%), against 27 fails read the old way.
 
 **3. Reader fixes.** `healers off the ooze stack` counted a healer dead
