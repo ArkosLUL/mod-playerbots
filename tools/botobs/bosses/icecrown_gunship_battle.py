@@ -82,7 +82,7 @@ HIT_GROUP_MS = 400
 CLEAVE_LINES = 8
 BURST_GATE = "hold burst until tank engaged"
 LUST = {32182: "Heroism", 2825: "Bloodlust"}
-LUST_ACTIONS = frozenset({"heroism", "bloodlust"})
+FOR_OTHERS = frozenset({"heroism", "bloodlust", "hysteria"})
 DEALERS = ("melee", "ranged")
 BURST_LINES = 8
 
@@ -313,7 +313,7 @@ def gate_holds(trace: Trace) -> tuple[collections.Counter, set]:
     bots = set()
     for rec in trace.of("veto"):
         guid = rec.get("g")
-        if rec.get("m") != BURST_GATE or guid not in who or rec.get("a") in LUST_ACTIONS:
+        if rec.get("m") != BURST_GATE or guid not in who or rec.get("a") in FOR_OTHERS:
             continue
         rows[value_at(picks.get(guid, []), rec["t"]) or "none"] += 1
         bots.add(guid)

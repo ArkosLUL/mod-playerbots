@@ -123,11 +123,12 @@ def pull(boss: str = "icecrown-gunship-battle") -> list[dict]:
 
 def burst_pull() -> list[dict]:
     """A damage dealer's cooldown on the mage, a tank's and a healer's left out, the gate holding a ranged
-    bot's on a boarder (its lust row read apart), and a Heroism."""
+    bot's on a boarder (its lust and Hysteria rows read apart), and a Heroism."""
     return pull() + [
         note(20000, ARROW, gsb.TARGET, "boarder"),
         {"t": 21000, "e": "veto", "g": ARROW, "m": gsb.BURST_GATE, "a": "rapid fire"},
         {"t": 21000, "e": "veto", "g": ARROW, "m": gsb.BURST_GATE, "a": "heroism"},
+        {"t": 21000, "e": "veto", "g": ARROW, "m": gsb.BURST_GATE, "a": "hysteria"},
         {"t": 21000, "e": "veto", "g": MEND, "m": gsb.BURST_GATE, "a": "use tinker"},
         {"t": 34000, "e": "cast", "s": SHIV, "sp": 12292, "tgt": SHIV},
         {"t": 34000, "e": "cast", "s": BULWARK, "sp": 31884, "tgt": BULWARK},
