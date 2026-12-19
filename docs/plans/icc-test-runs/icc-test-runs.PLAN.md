@@ -121,8 +121,8 @@ square, polar (174°, 32.5) = (471.31, -2121.26), navprobed 5 by 5 at
 
 Merged since: Sindragosa r20 (313; its block spot goes through the hide
 spots' floor check) `abed8d895`, Putricide r31 `9afb6ab40`. The user's
-answers: decisions 317-320. Putricide r32 builds 317, 318 and 320, Lich
-King r32 builds 319 (r31 began before it).
+answers: decisions 317-321. Putricide r32 builds 317, 318 and 320, Lich
+King r32 builds 319 and 321 (r31 began before them).
 
 **Window 186, build `abed8d895`** (2026-12-19): Sindragosa r20, 60 of 60
 valid, no crash, no kill. 25N closest 12% (13%), medians 18-22% (21-22%);
@@ -1778,6 +1778,13 @@ which rewrote them after those docs were written.
     pair whole, the overflow lost, keeping its spit for the transition
     cloud (Putricide r31's question 3, option b). Every difficulty (decision
     30); it comes up on heroic, where the holds keep it full. Amends 217.
+321. **Lich King Shamblings face away from the raid** (2026-12-19): the free
+    tank turns its Shambling Horrors so their front (Shockwave) points away
+    from where the raid stands, not merely outward from the centre. Every
+    difficulty. On `69c58383e` 25H, 141 of 168 Shockwave deaths (88
+    healers, 49 ranged) stood within 45° of the add's front: the adds near
+    the add-tank spot (140°, 30) faced the tank on the rim, where healers
+    and ranged stand at 140-180°, 25-40 yd out.
 
 ## Facts
 
