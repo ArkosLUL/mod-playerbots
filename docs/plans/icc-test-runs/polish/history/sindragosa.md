@@ -1215,3 +1215,90 @@ off) can block it after a landing.
 `wait` stand or freed under 4 s before its blast, `in tomb` near 2 (`--air`
 bomb deaths); 25H Asphyxiation at most 5.5 a pull; `balcony floor` passing;
 `cold aura` near its 9 real misses.
+
+## Round 16 (build 2d065a8dd, first window)
+
+**Read:** window 167 reports 25N job 1 and 25H job 2; `--guide`, `--air`,
+`--hits`, `--tanks`, `--stands` on all 60 pulls; `--air` bomb deaths per
+composition; tracks of the 25H bomb victims (icch8 631_42 Ichiaf and the
+other wait deaths); a replay of `StageDetour` on their positions and the
+beacon spots at each beacon; `ValidateStaticFloorPoint` and `FloorSpot`.
+
+**Deaths a pull** (25N; 25H): Frost Aura 8.9; 9.9, her melee 6.3; 7.9,
+Asphyxiation 4.5; 5.2, Cleave 4.1; 3.0, Frost Breath 2.3; 3.9, Blistering
+Cold 1.5; 0.5, Chilled 1.4; 0.67, Frost Bomb 0.07; 0.67.
+
+**Verdict on r15.** Fix 2 (heroic blast hold) holds in A, B and C: no
+prisoner freed under 4 s before its blast died (7 on ba5375e96), 25H
+Asphyxiation 5.2 a pull (back-out 5.5 not met). Fix 1 (stage detour) fails
+for the walkers it was for, in A, B and C at 25H: Frost Bomb fell from 32
+deaths to 20 (A 8, B 4, C 8), but 19 of them stood on `wait`, 1 in its tomb.
+It works near the stage: 4338 detour moves over 60 pulls. 25N: 2 bomb
+deaths (A one freed 0.1 s before its blast, C one on the stage).
+
+**Picked 1: 25H Frost Bomb waits** (19 deaths, 14 pulls). Every victim was
+a heroic healer carrier held on a far S-side node (x 4399-4429, y
+2429-2440) into the air. icch8 (631_42) Ichiaf at (4429.2, 2429.6): held at
+50.18 s on Ichiad's Instability until 54.39, started for the stage at 54.69,
+waited on the beacons 54.91-61.93, took a bomb hide at 62.39 37.8 yd off and
+died 5.6 yd short at 67.08. The replay finds 3-6 clear east detours (x 4453,
+y 2454-2472) from 1-2 s after the beacons in every case; the C++ found none,
+because `StageDetour`'s `FloorSpot(bot, way)` runs
+`ValidateStaticFloorPoint`, a navmesh raycast from the bot, which fails
+across the lower step south of S. Fix (bug, every mode,
+`DetourWalkClear`): a detour needs a normal `PathGenerator` path from the
+bot ending within 1.5 yd of it, each leg 12 yd clear of beacons and their
+spots; the straight-line hazard check stays as a prefilter.
+
+**Picked 2: 293, the ground's free tank** (`front hits` 58; 25H ground
+breath 104 and Cleave 52 hits on non-tanks, 25N ground 34 and 2). Built as
+decided: on the ground a free tank's stand is F 45°/18 (`StandKind::Flank`,
+`sg.stand` `F`, floor-checked and turned toward her tail like the others),
+and it is restrained like the brake (`OnFlank` in `ResolveTarget`,
+`IsSgRestrained`, `GetSgHoldDue`): no target on her, auto attack stopped,
+its actions on her and area damage within 30 yd zeroed, `sg.target`
+`flank`. A holder death makes it the holder (`AssignTanks`), which lifts the
+restraint before its taunt. Its threat stays low, so she takes the top
+damage dealer until that taunt lands. Its Cold run is unchanged (Tout or the
+escapes). Baseline: `293 free flank` fails 60 of 60 (100% of samples on the
+raid's side, 128-263 casts on her a pull).
+
+**Picked 3: 292, the last phase's free-tank hide.** A free tank's Mystic
+Buffet hide takes only the newest last-phase tomb nearer B than A
+(`NewestOnSpotB`); with none it stays at M. Baseline: `292 free hide` fails
+31 of 33 graded (25N 24/25, 25H 7/8).
+
+**Reader:** `293 free flank` (free tank samples within 25 yd of her on the
+raid's side, y below hers, at most 10%, and no cast on her; not graded in a
+ground phase's first 10 s nor 16 s from each Icy Grip) and `292 free hide`
+(every free-tank `buffet` on a B tomb); docstring keys `F`, `flank`. Tests.
+
+**Review fix:** F joins the raid spots a heroic carrier's node keeps 24 yd
+off on the ground (`UnchainedRaidSpots`): with her at H the third
+damage-dealer node, (4439.19, 2509.57), lay 12.3 yd off F, so the free tank
+stood in its Backlash and held its spells (23 yd). Untested: the free tank's
+walk back to F from a Cold escape on S's side crosses her front about 9 yd
+off T, and its walk to M at 35% passes 5.5 yd ahead of her (Cleave, breath).
+
+**Not built:** 25H `grip hots` (mostly the last grip of a wipe with healers
+dead); 25N last-phase Cleave (question below).
+
+**Question for the user.** In the last phase the free tank still waits at M
+with the melee between swaps (decision 120): a holder death turns her onto M
+and S, 121 25N last-phase Cleave hits on non-tanks. The options: (a) it
+waits at F, held off her like on the ground, walking to T for each swap
+(13.8 yd, about half M's walk); (b) keep M, attacking. Recommended: (a); its
+cost is the free tank's damage in the last phase, and the swap walk gets
+shorter. A stand moved over 5 yd, so not built.
+
+**Code, shared code:** `SindragosaCommon.h`, `SindragosaState.h`/`.cpp`,
+`SindragosaWalks.cpp`, `SindragosaTargets.cpp`, `SindragosaUnchained.cpp`;
+shared none.
+
+**Next window should show:** 25H Frost Bomb deaths near none on a `wait`
+stand, far healers taking detours (`--air` bomb deaths); `293 free flank`
+and `292 free hide` passing; 25H ground Frost Breath and Cleave hits on
+non-tanks well under 104 and 52 (`--hits`); 25H Asphyxiation at most 5.5 a
+pull (5.2); no rise in deaths to her melee at a holder death (the flank
+tank's low threat); 25H no Backlash on the free tank at F (`--unchained`)
+and no free tank death to Cleave or breath on its walk back from a Cold.

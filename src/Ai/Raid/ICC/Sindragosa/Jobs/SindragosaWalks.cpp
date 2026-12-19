@@ -76,6 +76,7 @@ constexpr float TANK_HEAL_PCT = 50.0f;
 constexpr float COLD_HEAL_OUT = 36.0f;
 constexpr float COLD_HEAL_NEAR = 25.0f;
 constexpr float COLD_HEAL_FAR = 32.0f;
+constexpr int32 COLD_CARRIER_LEAD_MS = 1000;
 constexpr float TAIL_WAIT_MARGIN_MS = 1000.0f;
 constexpr int32 TAIL_OVERDUE_MS = 6000;
 constexpr int32 TAIL_SPLASH_LEAD_MS = 7000;
@@ -413,6 +414,13 @@ bool HealsHolderInCold(SgState const& st, Player* bot)
            (IsHealer(bot) || bot->GetAuraOfRankedSpell(SPELL_FROST_RESISTANCE_AURA_RANK_1, bot->GetGUID()));
 }
 
+bool UnchainedEndsInCold(SgState const& st, Player* bot, Spell* cold)
+{
+    Aura const* magic = bot->GetAura(SPELL_SG_UNCHAINED_MAGIC);
+    return magic && HealsHolderInCold(st, bot) && !bot->HasAura(SPELL_SG_INSTABILITY) &&
+           magic->GetDuration() <= cold->GetCastTimeRemaining() + COLD_CARRIER_LEAD_MS;
+}
+
 Position HolderColdSpot(SgState const& st, Position const& her)
 {
     auto const itr = st.bots.find(st.holder);
@@ -447,8 +455,8 @@ bool HolderSideEscape(SgState const& st, Player* bot, Position const& her, std::
 
 void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 {
-    bool const casting = boss->IsInCombat() && st.phase != IccSindragosaPhaseId::Air && ColdCast(boss);
-    if (!casting || IsTombed(bot))
+    Spell* cast = boss->IsInCombat() && st.phase != IccSindragosaPhaseId::Air ? ColdCast(boss) : nullptr;
+    if (!cast || IsTombed(bot))
     {
         bs.cold = false;
         bs.coldHold = false;
@@ -469,8 +477,9 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     }
 
     bool const healsHolder = HealsHolderInCold(st, bot);
+    bool const carrier = CarriesUnchained(bot) && !UnchainedEndsInCold(st, bot, cast);
     bool const out = bot->GetExactDist2d(boss) > COLD_RANGE;
-    if (bs.cold && healsHolder && out && !CarriesUnchained(bot) && bs.coldNote.rfind("unchained", 0) == 0)
+    if (bs.cold && healsHolder && out && !carrier && bs.coldNote.rfind("unchained", 0) == 0)
         bs.cold = false;
 
     bool const nearHolder = !healsHolder || bot->GetExactDist2d(HolderColdSpot(st, her)) <= COLD_HEAL_FAR;
@@ -480,8 +489,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 
     if (out)
     {
-        bs.cold = !(bs.unchainedValid && CarriesUnchained(bot)) &&
-                  HolderSideEscape(st, bot, her, BeaconHazards(st, bot), bs.coldSpot);
+        bs.cold = !(bs.unchainedValid && carrier) && HolderSideEscape(st, bot, her, BeaconHazards(st, bot), bs.coldSpot);
         bs.coldHold = !bs.cold;
         if (bs.cold)
             bs.coldNote = "heal range";
@@ -508,7 +516,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         return;
     }
 
-    if (bs.unchainedValid && CarriesUnchained(bot))
+    if (bs.unchainedValid && carrier)
     {
         bs.coldSpot = bs.unchainedSpot;
         bs.coldNote = "unchained " + std::to_string(bs.unchainedFor);
