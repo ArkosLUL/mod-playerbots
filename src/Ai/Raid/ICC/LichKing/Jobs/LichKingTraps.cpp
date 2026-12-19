@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingWalks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Timer.h"
@@ -184,6 +185,12 @@ void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, 
         found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
                                                   prefer, outward, &cache);
     }
+
+    auto const clean = [&](float x, float y)
+    { return accept(x, y) && !ShamblingFouls(st, bot, Position(x, y, FLOOR_Z)); };
+    if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
+        found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
+                                                  prefer, clean, &cache);
 
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
         found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,

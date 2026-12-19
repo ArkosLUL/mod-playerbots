@@ -11,6 +11,7 @@
 
 namespace IccLichKing
 {
+bool ShamblingFouls(LkState const& st, Player* bot, Position const& spot);
 void UpdateQuake(LkState& st, Creature* boss, uint32 now);
 void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit* pick, uint32 now);
 void Leave(LateState& st, Player* bot);

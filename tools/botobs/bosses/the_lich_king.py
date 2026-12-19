@@ -142,9 +142,10 @@ What the generic views miss here:
   platform, the median over landings; phase three Vile Spirits
   waves with a Divine Sacrifice before the next; and Nitro Boosts used outside a winter, a Necrotic
   Plague and a Defile on the user. The lines named by a decision number follow: phase one's first two
-  fresh plagues whose carrier, at the samples closest to the plague's removal, had an add as its
-  nearest living member or add within 10 yd, the later ones with nobody there (the core casts the jump
-  on every removal, reach or not, so its cast row can't tell them apart), and one of the first two whose
+  fresh plagues that landed on an add, the later ones on nobody; a plague landed on the member whose
+  jump aura was applied within 0.25 s of its removal, else on the carrier's nearest living add within
+  10 yd at the samples closest to the removal (the core casts the jump on every removal, reach or not,
+  so its cast row can't tell them apart, and traces log no aura on an add), and one of the first two whose
   carrier's sample nearest the cast stood over 20 yd from every living add on the free tank or stand-in
   (every living add while they hold none) judged as a later one, and a later one cast on the free tank
   or stand-in (`lk.tank` at the cast) judged as a pile one, its cure jumps it onto their adds; the
@@ -153,8 +154,8 @@ What the generic views miss here:
   disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
   rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
   victim from 0.5 s before to the window's end; living ranged and healer phase one samples within
-  6 yd of a square centre, a bot's `lk.stand` `focus` walk left out; Inferno casts by Val'kyr wave and
-  warlock; second winter deaths whose
+  6 yd of a square centre, a bot's `lk.stand` `focus` or `cover` walk left out; Inferno casts by
+  Val'kyr wave and warlock; second winter deaths whose
   rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
   to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
   past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; a
@@ -279,6 +280,7 @@ SHRIEK_HIT_MS = 1000
 VILE_SPIRIT = 37799
 WICKED_SPIRIT = 39190
 NECROTIC_PLAGUE = (70337, 73912, 73913, 73914)
+PLAGUE_JUMPED = (70338, 73785, 73786, 73787)
 ENRAGE = (72143, 72146, 72147, 72148)
 FRENZY = (28747,)
 TRANQUILIZING_SHOT = (19801,)
@@ -352,6 +354,7 @@ PILE_TANKS = ("free", "stand-in")
 PLAGUE_JUMP_YD = 10.0
 PLAGUE_FAR_YD = 20.0
 PLAGUE_SAMPLE_MS = 1000
+PLAGUE_LAND_MS = 250
 DPS_ON_HIM = 0.9
 FOCUS = "lk.focus"
 FOCUS_HOLD = "2"
@@ -359,6 +362,7 @@ FOCUS_SHARE = 0.5
 FOCUS_GRACE_MS = 1000
 FOCUS_SAMPLE_MS = 1000
 FOCUS_STAND = "focus"
+COVER_STAND = "cover"
 SQUARES = ((213.0, 18.5), (230.4, 28.3), (213.0, 35.5), (195.6, 28.3))
 SQUARE_NEAR_YD = 6.0
 SQUARE_SHARE = 0.75
@@ -886,7 +890,7 @@ def hunter_cover_rows(trace: Trace) -> dict[int, tuple[int, list[float]]]:
         count, distances = 0, []
         for value, start, stop in spans:
             words = value.split()
-            if not words or words[0] != "cover":
+            if not words or words[0] != COVER_STAND:
                 continue
             count += 1
             unit = unit_of(trace, words[1]) if len(words) > 1 else None
@@ -2497,12 +2501,16 @@ def guide_nitro(trace: Trace) -> tuple[str, bool | None]:
             f"Defile {why['Defile']}, other {why['other']}"), why["other"] == 0
 
 
-def plague_landing(trace: Trace, carrier: int, when: int, units: set[int], alive) -> tuple[bool, int | None]:
+def plague_landing(trace: Trace, carrier: int, when: int, adds: set[int], alive,
+                   caught: list[tuple[int, int]]) -> tuple[bool, int | None]:
+    member = next((guid for stamp, guid in caught if when <= stamp <= when + PLAGUE_LAND_MS and guid != carrier), None)
+    if member is not None:
+        return True, member
     origin = at(trace, carrier, when, NEAREST, PLAGUE_SAMPLE_MS)
     if origin is None:
         return False, None
     best = None
-    for guid in units:
+    for guid in adds:
         if guid == carrier or not alive(guid, when):
             continue
         spot = at(trace, guid, when, NEAREST, PLAGUE_SAMPLE_MS)
@@ -2553,15 +2561,17 @@ def plague_rows(trace: Trace) -> list[dict]:
     for rec in trace.of("aura"):
         if rec.get("sp") in NECROTIC_PLAGUE and rec.get("r") and rec.get("d") in roster:
             removed.setdefault(rec["d"], []).append(rec["t"])
+    caught = sorted((rec["t"], rec["d"]) for rec in trace.of("aura")
+                    if rec.get("sp") in PLAGUE_JUMPED and not rec.get("r") and rec.get("d") in roster)
     adds = {guid for guid, entry in trace.entries.items() if entry in (SHAMBLING_HORROR, DRUDGE_GHOUL)}
-    units = roster | adds
-    alive = alive_check(trace, units)
+    alive = alive_check(trace, adds)
     victims = victims_of(trace, (SHAMBLING_HORROR, DRUDGE_GHOUL))
     tanks = spans_of(trace, "lk.tank")
     rows = []
     for index, (when, carrier) in enumerate(fresh):
         end = next((stamp for stamp in removed.get(carrier, []) if stamp >= when), None)
-        sampled, landing = plague_landing(trace, carrier, end, units, alive) if end is not None else (False, None)
+        sampled, landing = (plague_landing(trace, carrier, end, adds, alive, caught) if end is not None
+                            else (False, None))
         gap = pile_gap(trace, carrier, when, adds, alive, victims, tanks) if index < PILE_PLAGUES else None
         onto = "add" if landing in adds else "member" if landing in roster else "nobody" if sampled else "unsampled"
         if gap is not None and gap > PLAGUE_FAR_YD:
@@ -2587,7 +2597,7 @@ def show_plague_misses(trace: Trace) -> None:
     if not misses:
         return
     wanted = {"pile": "onto an add", "tank": "onto an add", "far": "onto nobody", "later": "onto nobody"}
-    print("  226 misses: each phase one plague not ending where 226 wants: its kind, end, and nearest unit in reach")
+    print("  226 misses: each phase one plague not ending where 226 wants: its kind, end, and where it landed")
     for row in misses:
         end = clock(row["end"]) if row["end"] is not None else "never"
         landing = row["onto"]
@@ -2686,7 +2696,7 @@ def guide_squares(trace: Trace) -> tuple[str, bool | None]:
             if row[0] not in standers or len(row) <= SNAP_HEALTH or row[SNAP_HEALTH] <= 0:
                 continue
             stand = span_at(stands.get(row[0], []), rec["t"])
-            if stand and rule_of(stand[0]) == FOCUS_STAND:
+            if stand and rule_of(stand[0]) in (FOCUS_STAND, COVER_STAND):
                 continue
             total += 1
             inside += any(math.hypot(row[1] - x, row[2] - y) <= SQUARE_NEAR_YD for x, y in centres)
