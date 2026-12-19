@@ -130,7 +130,8 @@ What the generic views miss here:
   that order it: each Enrage cut short in its 1 s cast (a Shambling snapshot without the cast before
   its cast time is up, or a stun cast on it inside the cast after its last snapshot still casting, it
   still alive), else Tranquilized or stunned while it lasts, gone, or open;
-  each Soul Reaper on a member followed within 3 s by his target on another `lk.tank` tank, and an external (Pain
+  each Soul Reaper on a member with another tank alive and holding `lk.tank` 1 or 2 at it followed within 3 s
+  by his target on another `lk.tank` tank, and an external (Pain
   Suppression, Hand of Sacrifice, Guardian Spirit) on its victim from 1 s before to its hit; each phase
   one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
   Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, and in phase
@@ -368,7 +369,7 @@ FOCUS_GRACE_MS = 1000
 FOCUS_SAMPLE_MS = 1000
 FOCUS_STAND = "focus"
 COVER_STAND = "cover"
-SQUARES = ((174.0, 32.5), (213.0, 18.5), (195.6, 28.3), (213.0, 35.5))
+SQUARES = ((181.5, 34.9), (213.0, 18.5), (195.6, 28.3), (213.0, 35.5))
 SQUARE_NEAR_YD = 6.0
 SQUARE_SHARE = 0.75
 INFERNO = (1122,)
@@ -2157,9 +2158,11 @@ def tank_guids(trace: Trace) -> set[int]:
 
 def reaper_rows(trace: Trace) -> list[dict]:
     """Per Soul Reaper on a roster member: `t`, `victim`, `swap` (his target a tank other than the victim
-    within REAPER_SWAP_MS), `spare` (another tank alive), `external` (its name, or None)."""
+    within REAPER_SWAP_MS), `spare` (another tank alive and holding `lk.tank` 1 or 2), `external` (its name,
+    or None)."""
     roster = roster_guids(trace)
     tanks = tank_guids(trace)
+    roles = spans_of(trace, "lk.tank")
     targets = [(when, row[SNAP_VICTIM]) for when, row in samples_of(trace, THE_LICH_KING) if len(row) > SNAP_VICTIM]
     health: dict[int, list[tuple[int, float]]] = {}
     for rec in trace.of("snap"):
@@ -2188,7 +2191,8 @@ def reaper_rows(trace: Trace) -> list[dict]:
             "t": when, "victim": victim,
             "swap": any(when < stamp <= when + REAPER_SWAP_MS and target != victim and target in tanks
                         for stamp, target in targets),
-            "spare": any(tank != victim and alive(tank, when) for tank in tanks),
+            "spare": any(tank != victim and alive(tank, when) and role_at(roles, tank, when) in ("holder", "free")
+                         for tank in tanks),
             "external": next((name for stamp, member, name in externals
                               if member == victim and when - EXTERNAL_LEAD_MS <= stamp <= when + REAPER_HIT_MS),
                              None),

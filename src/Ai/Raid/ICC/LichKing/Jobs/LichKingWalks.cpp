@@ -21,6 +21,7 @@
 #include "LichKingPlague.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
+#include "LichKingTanks.h"
 #include "LichKingTargets.h"
 #include "LichKingTraps.h"
 #include "LichKingValkyrs.h"
@@ -72,6 +73,7 @@ constexpr float SHRIEK_HALF_DEG_10N = 30.0f;
 constexpr float SHRIEK_FLANK_DEG = 20.0f;
 constexpr float SHRIEK_BEHIND = 3.0f;
 constexpr float SHRIEK_SAMPLE = 1.0f;
+constexpr float REAPER_REACH = 25.0f;
 
 struct ShriekCone
 {
@@ -579,6 +581,20 @@ void Leave(LateState& st, Player* bot)
     WriteNotes(bot, "none", "none", "none", "none", "none", "none", true);
 }
 
+void KeepReaperReach(LateState const& st, Player* bot, Creature* boss, Position& want, std::string& note)
+{
+    if (want.GetExactDist2d(boss) <= REAPER_REACH)
+        return;
+
+    Position spot = Toward(boss->GetPosition(), want, REAPER_REACH);
+    spot.m_positionZ = FloorZ();
+    if (!PlatformAccepts(bot, spot) || PuddleFouls(st, spot))
+        return;
+
+    want = spot;
+    note += " reaper";
+}
+
 void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, IccLichKingPhaseId phase, bool inFm,
                uint32 now)
 {
@@ -623,6 +639,9 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
     {
         Position want;
         bool const assigned = StackSpotOf(st, bot, phase, want, stackNote);
+        if (assigned && bot->GetGUID() == st.freeTank && IsLkReaperTauntKept(botAI))
+            KeepReaperReach(st, bot, boss, want, stackNote);
+
         Position const* prefer = assigned ? &want : nullptr;
         EdgeDuty(st, bs, bot, prefer, phase, now);
 

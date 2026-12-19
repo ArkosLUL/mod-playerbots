@@ -2548,3 +2548,102 @@ shriek`; a walk round a trap for square stands; the second winter's falls.
 **Questions:** 1 and 2 (State).
 
 Shared code: none.
+
+## Round 30 (build `d4ae82a96`'s results, decision 307's set)
+
+**Read:** round 29's first reports `w181-the-lich-king-25n-job1.md` and
+`w181-the-lich-king-25h-job2.md` (30 pulls each), the facts in
+`facts/the-lich-king-shambling.md`. Scratch on the 60 traces: `--guide`,
+`--tanks`, `--plague`, `--shockwave` per pull; reaper swaps (taker distance,
+last taunt, DR, cast within 3 s); plague carriers' distance to the nearest
+pile add at landing, walk times, ticks and the nearest curer; each
+Shambling's first victim with the free tank's distance 3.5 s after its
+spawn; a search for a square within a run of the pile, 11 yd off him, clear
+of held cones and the squares kept.
+
+**Deaths:** State's table and lists.
+
+**Stop rules:** 192 and 287 waive stuck for `add tank` and the plague; the
+set is the user's (307-315).
+
+**Verdicts on r29 (`d4ae82a96`):**
+
+- 304 (25n, 223 takeovers): takers under 70% with a button 1 of 7 (all but
+  one: missed), deaths within 15 s 12 (at most 5: missed; 11), tank healers
+  on the first taker a median 9k (over 20k: missed; 10k). Most deaths came
+  at 73-100% with no button (Icnnam 100%, Vampiric Blood, died at +5.5 s):
+  314 replaces the 70% line.
+- Face spot (25h): the free tank's own hits past its victim 51 (at most 34:
+  missed; 57), turns past 90° 21 (at most 5: missed; 24), Shockwave deaths
+  231 (under 280). Kept.
+- `reaper swap` 10 (at most 2: missed): question 1.
+
+**Picked** (every difficulty unless named):
+
+1. 308 (`Jobs/LichKingPlague.cpp`): 25n first steps isolate 187 of 235, 25h
+   178; 12 ticks on members, 9 with no curer within 30 yd (icch22 free tank
+   Ichxam 466k at 5.0 s, curer 31.7 yd; healers' S1 sat 30.3 yd from AT).
+   `PileBound` takes every phase one plague; `FarFromPile` isolates only a
+   carrier whose distance less jump reach and the add's reach exceeds its
+   run to 1.5 s before the tick; isolation spots within 27 yd of a curer
+   while one exists. `SQUARES` (`Jobs/LichKingStands.cpp`): healers (174°,
+   32.5), ranged (213°, 18.5) and (195.6°, 28.3), spare (213°, 35.5); (230.4°,
+   28.3) dropped. Navprobe pending.
+2. 309 (`Jobs/LichKingHealers.cpp` `tankHealerOf`): with two tank healers in
+   phase one the first (a paladin, Beacon on the holder) heals only the free
+   tank, the second only the holder. `AssignReaperExternal`: the free tank
+   holding 2 Shamblings under 60% or a Frenzied one, ahead of a low holder;
+   Divine Sacrifice from a paladin in its party within 30 yd added last.
+3. Fix 3 (`GetLkTankDefensive`): its own button on 3 Shamblings, or 2
+   under 60%.
+4. 310 (`UpdateFocus`): heroic, no hold while none lives or the free tank
+   holds the only one.
+5. 312: node `icc lich king shambling redirect` (`ACTION_RAID + 4.25`):
+   Misdirection or Tricks onto the free tank from 1.5 s before each emerge
+   to 10 s after, charges shot at that Shambling.
+6. 314, 315 (`ReaperKept`): the reaper taunt's button at any health (bots
+   and the human call); from 15 s before the due Soul Reaper the taker's
+   other buttons only under 40%; from 8 s before no spirit or siphon taunt.
+7. Fix 2 (`State/LichKingTick.cpp` `addTanked`): a Shambling is killable
+   (focus, brake, splash) 3 s after its first tank victim.
+8. Fix 1: a spell triggering an area spell (Mind Sear) counts as splash;
+   node `icc lich king splash stop` (`ACTION_RAID + 9.25`) breaks a running
+   area channel whose radius plus 3 yd reaches an unheld Shambling.
+9. Fix 5: `REACH_WALK_HELD` 28 to 35 yd, the reach walk forced and never
+   rested.
+10. 311: nothing built. Reader: `308 plague` (every plague onto an add, onto
+    nobody past 35 yd), new `SQUARES`; tests.
+
+**Not picked:** `233c shriek`, `healer split`, `enrage`, `valkyr drag`, the
+five untried swap taunts (question 1).
+
+**Retunes and back-outs:**
+
+- 60% load line (309, fix 3): to 70% if the 25h free tank still dies first
+  in over 20 of 30 with no external on it; to 50% if 25n `reaper cover`
+  rises over 12 (12).
+- 3 s settle: to 1.5 s if 25h `277 focus` misses rise over 5 (2).
+- 35 yd reach cap: back to 28 if the 25h free tank's own hits past its
+  victim rise over 60 (51) or Shockwave deaths over 280 (231).
+- The far rule's 0.5 s lag: to 1 s if over 3 carriers whose walk ran take
+  a tick.
+
+**Next window must show:** 25h Shambling melee under 200 (402), Shambling
+first victims off a tank with the free tank alive at most 5 (17 of 135),
+`308 plague` misses at most 5 per size, ticks on members at most 3 (12),
+`229 squares` at most 10 (18), the first winter in 10 of 30 (2);
+`--redirects` a window on the free tank at each emerge with a hunter or
+rogue alive; 25n takeovers with a button at the taunt in all but two and
+deaths within 15 s at most 5 (12), `reaper swap` at most 2 (10).
+
+**For later:** `233c shriek`; a walk round a trap for square stands; the
+second winter's falls.
+
+**Questions:** 1 (State).
+
+**Review fixes:** the splash stop and the triggered-area test count only enemy area effects (they
+cut Divine Hymn and Tranquility, the Infest covers); a trap walk replaces a booked move (the forced
+reach walk held it up to 5 s); the human free tank is called under the load; `--plague` ticks count
+jumped plagues (icch22's 466k was one, unlisted before).
+
+Shared code: none.
