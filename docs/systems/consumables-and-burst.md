@@ -37,13 +37,19 @@ non-DPS; `avenging wrath` and `power infusion` pass untouched for a healer (`IsH
 the raid damage, not the pull; `shadowfiend` doubles as a mana return, so it stays available on trash.
 
 **A per-boss `RaidBurstWindow` can only hold, never release.** A kill-race add that is not
-boss-flagged (the Gunship freeze mage, `type_flags` 72) gets no personal burst from the base gate
-under `BurstOnBossOnly`, and releasing it needs an entry-keyed exemption in `BurstCooldowns.cpp` or
-`BurstWindowStrategy.cpp`. `BurstAllowedOnAdd` is that list, read for DPS bots only: Yogg-Saron's Immortal
-Guardians and platform tentacles, whose phase 2 the Ulduar window still holds
-([Yogg-Saron](../raids/ulduar/yogg-saron.md#phase-3-cooldowns-and-casts)). An encounter adds its own
-entries through `AllowBurstOnAdds`, at script load only, since map threads read the list unlocked:
-Putricide's Volatile Ooze and Gas Cloud.
+boss-flagged gets no burst from the base gate under `BurstOnBossOnly`; two entry-keyed lists in
+`BurstCooldowns.cpp`, read for DPS bots only, release it:
+
+- `BurstAllowedOnAdd`, every burst name: Yogg-Saron's Immortal Guardians and platform tentacles,
+  whose phase 2 the Ulduar window still holds
+  ([Yogg-Saron](../raids/ulduar/yogg-saron.md#phase-3-cooldowns-and-casts)); Putricide's Volatile
+  Ooze and Gas Cloud.
+- `PersonalBurstAllowedOnAdd`, all but lust and `hysteria`: the Gunship's enemy adds (freeze mage,
+  `type_flags` 72; gunners, mortars, boarders). Those two read the main tank's victim (below), so
+  an entry a tank holds, as the Gunship boarders are, would release them too.
+
+An encounter adds entries through `AllowBurstOnAdds` or `AllowPersonalBurstOnAdds`, at script load
+only, since map threads read the lists unlocked.
 
 **The Ulduar PR branches carry neither `BurstWindowStrategy` nor `BurstOnBossOnly`**, so an encounter
 window there must hold non-boss targets itself: Yogg-Saron phase 2 spent every cooldown on tentacles
@@ -61,7 +67,7 @@ Shadowfiend still waits out its dwell there.
 | Case | Result |
 |---|---|
 | Not a burst cooldown | `1.0f` — leaves rotation, mitigation and mana casts untouched |
-| Non-boss target, grouped, `BurstOnBossOnly` on | `0.0f` — save it for the boss; `1.0f` for a DPS bot on a `BurstAllowedOnAdd` entry |
+| Non-boss target, grouped, `BurstOnBossOnly` on | `0.0f` — save it for the boss; `1.0f` for a DPS bot on a `BurstAllowedOnAdd` entry, or on a `PersonalBurstAllowedOnAdd` one bar lust and `hysteria` |
 | Non-boss target, solo or config off | `1.0f` — solo bots still burst tough elites |
 | Boss target, bot is the main tank (not for `hysteria`) or ungrouped | `1.0f` — never gated on itself |
 | Boss target on a vehicle, `BossTakesNoVictim` or `BossHasNoStableVictim` | `1.0f` — no tank can hold it (below) |

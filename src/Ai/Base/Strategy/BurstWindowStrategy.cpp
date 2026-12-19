@@ -71,6 +71,10 @@ float HoldBurstUntilTankEngagedMultiplier::GetValue(Action* action)
             (PlayerbotAI::IsDps(bot) && BurstAllowedOnAdd(target)))
             return 1.0f;
 
+        // never for lust or hysteria, they read the main tank's target and he holds the gunship boarders
+        if (!forOthers && PlayerbotAI::IsDps(bot) && PersonalBurstAllowedOnAdd(target))
+            return 1.0f;
+
         return 0.0f;
     }
 

@@ -9,10 +9,12 @@ the Horde side (boarding the Skybreaker) is never pulled. Reader
 each Cleave's chain victims by stand and their distance from his target;
 `--boarding` per freeze the tank's go, the hold, the party's go, the return;
 `--guide` his Cleave target never within 10 yd of a landing-point healer;
+`--burst` damage dealers' burst casts by pick, the gate's holds, lust;
 `--decks`, `--targets`, `--cannons`, `--dodges`, `--defensives`), tests in
 `tools/botobs/tests/test_icecrown_gunship_battle.py`. Mechanics, decisions and
 coordinates: `docs/raids/icecrown-citadel/icecrown-gunship-battle.md`; the
 server's fight model: `docs/plans/icc-test-runs/facts/icecrown-gunship-battle.md`.
+Older rounds: [history](history/icecrown-gunship-battle.md).
 
 ## State
 
@@ -23,35 +25,41 @@ the melee kill the freeze mage, everyone jumps home. The enemy captain (36939
 Saurfang on Orgrim's Hammer) attacks only players on his deck, never dies,
 stacks Battle Fury per hit (retreat at +200%) and casts Cleave 15284, which
 chains to the 2 players nearest his target within 10 yd of it in his front
-half. Boarders, gunners and mortars hit the home deck; they killed 1 bot in 60
-pulls on `8a026e2a0`. What kills raids: Cleave on the boarding party, then his
-melee on non-tanks.
+half. Boarders (from 0:11, every 60 s), gunners and mortars hit the home deck;
+they killed 1 bot in 60 pulls on `8a026e2a0`. Only the captain is
+boss-flagged. What kills raids: Cleave and his melee on the boarding party.
 
-**Status on `8a026e2a0`** (before R1). 25N: 30 kills, clean A 4, B 5, C 8,
-median 1:54 and 5 deaths; done rule missed. 25H: 30 kills, clean A 10, B 9, C
-10, median 2:37 and 2 deaths; count met. `--guide` (written in R1) fails in
-all 27 traced pulls of each, A/B/C 9/9/9.
+**Status on `81843dbe3`** (R1). Done rule met at all four difficulties. 25N:
+clean A 9, B 9, C 9, kill median 1:52, median deaths 0. 25H: 10, 9, 10, 2:32,
+0. 10N and 10H: 30 of 30 clean, 1:32 and 2:15. `--guide` passes 116 of 120
+(fails 25N iccn30; 25H icch17, icch18, icch23).
 
-**Open failures, ranked** (pulls failing, 27 traced each on `8a026e2a0`):
+**Open failures, ranked** (pulls failing on `81843dbe3`, 120 pulls):
 
-1. Cleave chained onto the landing point: guide FAIL 25N 27, 25H 27. Deaths
-   25N 138 in 27 pulls (first death median 0:51, mostly board healers), 25H 42
-   in 16. R1 rail spot.
-2. Party boards before a tank holds him, at the 15 s cap: 25N 20 of 44
-   freezes, 25H 29 of 54.
-   R1 landing-clear wait.
-3. His melee on non-tanks: 25N 11 deaths in 4 pulls, 25H 6 in 6; his victim
-   left the board tank 26 times (25N) and 63 (25H), mostly to boarders after
-   the tank went home. Not root-caused.
+1. Personal burst held all fight (decision 295 vetoes it): no personal
+   cooldown cast on an add in 120 of 120; 149 of 150 burst and potion casts
+   (33 pulls) went on the captain, by bots whose pick was `none`. R2 fix.
+2. Party boards before a tank holds him, at the 15 s no-hold clause: 25N 18
+   of 44 freezes, 25H 24 of 56, 10N 17 of 42, 10H 21 of 52 (R1's wait did not
+   change the share). Deaths low; not root-caused.
+3. His Cleave and melee on non-tanks: 25N 39 deaths in 5 pulls (35 in iccn4,
+   iccn26, iccn30, kills past 4:15), 25H 17 in 4 (11 in icch23), 10H 8 in 5;
+   chain victims mostly 0-4 yd from his target. Not root-caused.
+4. Lust at the boarding (tactic table assumption 2): Heroism in 8 of 120
+   pulls, at 0:53-2:40; the shamans' lust node first arms about 1:10 (iccn1).
+   Not root-caused.
+5. Cleave target within 10 yd of the landing point: `--guide` FAIL 4 of 120.
 
 **Fixes in place.**
 
 - R1 near-rail tank spot (decision 286): Hammer (26, 24, 36.1), Skybreaker
-  (0, -20.5, 20.6), transport-local, about 16 yd from the landing point.
-  Not run yet.
-- R1 landing-clear wait: the party goes once the captain and his target are
-  12 yd off the landing point and a tank holds him (or 15 s), from 30 s
-  regardless. Not run yet.
+  (0, -20.5, 20.6), transport-local. Works: guide 116 of 120 (0 of 54
+  before), Cleave deaths 25N 138 to 27, 25H 42 to 12; no board tank fall.
+- R1 landing-clear wait (12 yd, cap 30 s): neutral, kept. Party go a median
+  12.5-14.8 s after a freeze, the 30 s cap never fired.
+- R2 personal burst released (decision 295): the base gate's personal-only add
+  list holds both sides' freeze mage, gunners, mortars and boarders; lust and
+  Hysteria untouched. Not run yet.
 
 **Tried and rejected.**
 
@@ -61,6 +69,12 @@ all 27 traced pulls of each, A/B/C 9/9/9.
 - Turning him by hand to face the rail: the spot does it, since he comes from
   his post and faces the rail on arrival (97-126 degrees against the rail's 90
   on the Hammer, 234-264 against 270 on the Skybreaker).
+- Releasing the adds through the existing `AllowBurstOnAdds`: it releases lust
+  and Hysteria too whenever the main tank's victim is a listed add, and the
+  board tank (the main tank) holds the boarders from 0:12, so Heroism would
+  leave the boarding.
+- Releasing only the mage, gunners and mortars: home ranged would still hold,
+  since they pick a gunner 22-31 s of a pull and boarders or nothing the rest.
 
 **User answers in force.**
 
@@ -68,74 +82,71 @@ all 27 traced pulls of each, A/B/C 9/9/9.
 - 286: the board tank holds the captain on the near rail about 15 yd from the
   landing point `(lane may tune)`, his face toward the rail; the board healers
   keep the landing point.
-- Tactic table assumptions: home ranged kill boarders on the raid's deck
-  before the axethrowers; Heroism at the first boarding; personal cooldowns
-  stay held on the freeze mage.
-- Done call: none. 25H met the count on `8a026e2a0` but fails `--guide`.
+- Tactic table: home ranged kill boarders on the raid's deck before the
+  axethrowers; Heroism at the first boarding.
+- 295: personal burst is used in the fight, not held (vetoes assumption 3).
+- Done call: done on `81843dbe3`, all four difficulties met the done rule.
 
-**Open questions.** None.
+**Open questions.**
 
-## Round 1 (on `8a026e2a0`)
+- Q1 (R2), the boarding party's burst: it now goes on the first boarders at
+  about 0:12 and is mostly still cooling down when the party reaches the first
+  freeze mage (about 0:30). Should the boarding party keep its personal burst
+  for the mage, everyone else spending theirs on what they fight? Recommended:
+  yes. The mage's death ends the freeze, so his kill time is the fight's pace;
+  boarders killed 1 bot in 60 pulls.
 
-**Read.** `w162-icecrown-gunship-battle-25n-job1.md` and `-25h-job2.md`, 30
-pulls each on `8a026e2a0`, 27 traced each; every traced pull through
-`--cleave`, `--boarding`, `--guide`; snapshot sweeps of the captain's and the
-board tank's spots, his victims and the deck cells players and crew walked.
+## Round 2 (on `81843dbe3`)
 
-**Deaths.** 25N: Cleave 138 in 27 of 27 pulls (first death median 0:51, the
-first two nearly always board healers), his melee 11 in 4, Hurl Axe 1; not
-clean: A iccn4 9, iccn7 9, iccn10 8, iccn13 7, iccn16 6, iccn22 6; B iccn5 16,
-iccn11 8, iccn14 6, iccn23 6, iccn26 8; C iccn15 8, iccn30 7. 25H: Cleave 42 in
-16 of 27, his melee 6 in 6; not clean: B icch20 8.
+**Read.** `w164-icecrown-gunship-battle-25n-job1.md`, `-25h-job2.md`,
+`w165-icecrown-gunship-battle-10n-job1.md`, `-10h-job2.md`: 30 pulls each on
+`81843dbe3`, all traced; every pull through `--guide` and the new `--burst`;
+per freeze hold, party go and falls from `boarding()` and `gsb.deck` on all
+120 (scratch); `--targets`, `--duties` on 25N iccn1 and iccn26; burst casts'
+snapshot targets on the 33 pulls with one.
 
-**Root cause 1, Cleave onto the landing point.** The board tank's spot was 6 yd
-from the landing point (11.8, 30.9) toward the mage, (12, 25) local
-(`GunshipStands.cpp:53-60` and `GSB_TANK_SPOT_DEPTH` at `GunshipCommon.h:62`
-before R1). He came from his post (36.4, 0.2) and stood at (16, 21) in nearly
-every freeze, facing the tank at about 135 degrees, so the healers on the
-landing point stood 6 yd behind his target in his front half. The core chains
-Cleave from the target to 2 players within 10 yd in the caster's front half
-(`Spell::SearchChainTargets`, `HasInArc(pi)`). `--cleave`: his target within
-10 yd of a landing-point bot in nearly every swing of every pull (e.g. iccn10
-11 of 11, icch18 11 of 11); chain victims 154 (25N) and 229 (25H) on the
-landing point, 78 and 112 elsewhere, mostly melee walking from the landing
-point to the mage past the tank.
+**Deaths.** 25N: Cleave 27, his melee 12: iccn4 (A) 9, iccn26 (B) 10, iccn30
+(C) 16, iccn5 (B) 3, iccn7 (A) 1. 25H: Cleave 12, melee 5: icch23 (B) 11,
+icch17 (B) 4, icch18 (C) 1, icch21 (C) 1. 10N: melee 1 (iccn30). 10H: melee
+5, Cleave 3: icch20 (B) 3, icch26 (B) 2, icch6 (C), icch17 (B), icch23 (B) 1.
 
-**Root cause 2, the party boards before the hold.** The party went once a
-tank held him or 15 s after the freeze (`GunshipBoarding.cpp:81-83` before
-R1). The old spot lay 34.4 yd from his post, past the 30 yd taunt range
-(`GSB_TAUNT_RANGE`), so the core's own pick took him to the tank a median 8.5 s
-after it landed; in 20 of 44 (25N) and 29 of 54 (25H) freezes the party went
-first, at the 15 s cap, and he met them on the landing point; in the rest it
-went the moment he was held. `--boarding` gives the hold as his last snapshot
-before a tank target, so a go the hold set off reads after it.
+**Verdict on R1.** The spot works, per composition `--guide` pass: 25N A 10,
+B 10, C 9; 25H A 10, B 8, C 9; 10N and 10H 10 each. No board tank fell. The
+landing-clear wait did not move the hold before the party: the party still
+went first at the 15 s clause in about 40% of freezes at every difficulty
+(25N 18 of 44, 25H 24 of 56). Neither back-out fired (median go 12.5-14.8 s,
+30 s cap 0).
 
-**Fix.** Decision 286 at every difficulty: `GsbSide::tankSpot` replaces the
-mage area as a transport-local spot on the enemy ship's near rail, on his side
-of the landing point: Orgrim's Hammer (26, 24, 36.1), 15.8 yd from the landing
-point and 26 yd from his post, 1.3 yd inboard of the axethrower slots, on deck
-the axethrowers walked; the Skybreaker (0, -20.5, 20.6), 16.1 yd from the
-landing point, 20-24 yd from Muradin's spawns, on the edge-slot row the
-Alliance raid stands on its own Skybreaker. Within taunt range of his post, he
-walks to it facing the rail; the landing point is about 16 yd and the melee
-path to the mage about 14 yd from the tank, outside the 10 yd chain with the
-2.5 yd latch slack on both. The party waits at the launch point until he and
-his target are both 12 yd off the landing point and a tank holds him (or 15 s);
-from 30 s it goes regardless. The reader gains `--cleave`, `--guide` and the
-hold and party times in `--boarding`.
+**Task: decision 295.** `HoldBurstUntilTankEngagedMultiplier`
+(`BurstWindowStrategy.cpp:63-79` before R2) zeroes every burst action of a
+grouped bot whose target is not boss-flagged, under `BurstOnBossOnly`. The
+trace's unit rows flag only the captain (`b` 1); the Battle-Mage, Axethrower,
+Rocketeer, Reaver and Sergeant are `b` 0. `--burst` on all 120: no personal
+cooldown cast on an add; the gate wrote 393-1718 veto rows a 25-man pull
+(68-282 at 10) on damage dealers' personal cooldowns, by pick e.g. iccn1
+boarder 284, none 134, mage 49, gunner 6. The 150 casts that did go (33
+pulls, the first at 0:48-2:13) hit the captain in 149, by bots whose pick was
+`none`: the generic target took him.
 
-**Next window should show:** `--guide` PASS in at least 25 of 27 pulls per
-difficulty; chain victims on the landing point near 0; Cleave deaths 25N under
-1 a pull; held before the party's go in nearly every freeze, about 2-3 s after
-the tank lands; 25N clean at least 8 per design.
+**Fix.** A second entry list in the shared gate: `AllowPersonalBurstOnAdds`
+and `PersonalBurstAllowedOnAdd` (`BurstCooldowns.{h,cpp}`); the gate passes a
+DPS bot's burst action on a listed target unless it is lust or Hysteria
+(`forOthers`). `AddSC_IccGunshipBotScripts` (`GunshipCommon.cpp`, called from
+`ICCScripts.cpp`) lists both sides' freeze mage, gunner, mortar, marine or
+reaver and sergeant. Lust stays as it was: it reads the main tank's victim,
+and he holds boarders. Offensive potions stay boss-only (their trigger).
+Shared code: `BurstCooldowns.{h,cpp}`, `BurstWindowStrategy.cpp`; only units on
+the new list change, and only Gunship entries are on it, so no other fight
+changes. The reader gains `--burst`.
 
-**Retunes and back-outs.**
+**Next window should show:** `--burst` in every pull: personal casts on add
+picks (25-man most of the 18 damage dealers, the home ranged within 0:15 on
+boarders or gunners, the boarding party on boarders or the mage); captain
+casts near 0; Heroism in about as few pulls as now (lust unchanged); done rule
+still met at all four with deaths not up (25N 39, 25H 17, 10N 1, 10H 8).
+Watch: a damage dealer dying on the enemy deck after its party's `back`
+(Army of the Dead's 4 s channel).
 
-- Spot distance (15.8/16.1 yd): if a board tank or the captain falls near it
-  (`falling` in `--decks`, teleport 67335) in more than 1 pull per difficulty,
-  move it up to 2 yd inboard; if `--guide` still fails on landing hits in more
-  than 3 pulls, move it farther along the rail toward his post.
-- Landing-clear wait (12 yd, cap 30 s): drop it if the median freeze to party
-  go passes 20 s, or the 30 s cap fires in more than 2 pulls per difficulty.
+**Retunes and back-outs.** None: the release is the user's decision.
 
-**Verdict on the previous fix.** None, first round.
+**Question.** Q1 in State.

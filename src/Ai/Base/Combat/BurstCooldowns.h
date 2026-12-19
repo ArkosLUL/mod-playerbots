@@ -65,4 +65,9 @@ bool BurstAllowedOnAdd(Unit const* unit);
 // startup only, map threads read this list without a lock
 void AllowBurstOnAdds(std::initializer_list<uint32> entries);
 
+bool PersonalBurstAllowedOnAdd(Unit const* unit);
+
+// startup only, map threads read this list without a lock
+void AllowPersonalBurstOnAdds(std::initializer_list<uint32> entries);
+
 #endif

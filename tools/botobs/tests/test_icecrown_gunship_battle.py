@@ -3,8 +3,8 @@
     python -m unittest discover -s tools/botobs/tests
 
 A synthetic pull pins the freeze steps, the thaw stacks, the roster, the deck times, the boarding windows,
-the cannon aims, the dodges, the captain-name alias and the captain's Cleave chains, and the shared v14
-fixture shows every section reads empty on a trace that is not the gunship.
+the cannon aims, the dodges, the captain-name alias, the captain's Cleave chains and the burst cooldowns,
+and the shared v14 fixture shows every section reads empty on a trace that is not the gunship.
 """
 from __future__ import annotations
 
@@ -118,6 +118,20 @@ def pull(boss: str = "icecrown-gunship-battle") -> list[dict]:
         {"t": 75100, "e": "cast", "s": WARD, "sp": 498},
         note(75500, ARROW, gsb.HUMAN_CALL, "Shield Wall"),
         {"t": 90000, "e": "end", "out": "kill"},
+    ]
+
+
+def burst_pull() -> list[dict]:
+    """A damage dealer's cooldown on the mage, a tank's and a healer's left out, the gate holding a ranged
+    bot's on a boarder (its lust row read apart), and a Heroism."""
+    return pull() + [
+        note(20000, ARROW, gsb.TARGET, "boarder"),
+        {"t": 21000, "e": "veto", "g": ARROW, "m": gsb.BURST_GATE, "a": "rapid fire"},
+        {"t": 21000, "e": "veto", "g": ARROW, "m": gsb.BURST_GATE, "a": "heroism"},
+        {"t": 21000, "e": "veto", "g": MEND, "m": gsb.BURST_GATE, "a": "use tinker"},
+        {"t": 34000, "e": "cast", "s": SHIV, "sp": 12292, "tgt": SHIV},
+        {"t": 34000, "e": "cast", "s": BULWARK, "sp": 31884, "tgt": BULWARK},
+        {"t": 36000, "e": "cast", "s": WARD, "sp": 32182, "tgt": WARD},
     ]
 
 
@@ -241,6 +255,30 @@ class SyntheticPull(unittest.TestCase):
 
     def test_no_cheat(self):
         self.assertEqual(gsb.own_cheats(self.trace), [])
+
+    def test_burst_reads_each_cast_by_the_dealers_pick(self):
+        trace = load(burst_pull())
+        self.assertEqual(gsb.burst_casts(trace), [(34000, SHIV, "Death Wish", "mage")])
+        rows, bots = gsb.gate_holds(trace)
+        self.assertEqual((dict(rows), bots), ({"boarder": 1}, {ARROW}))
+        self.assertEqual(gsb.lust_casts(trace), [(36000, WARD, "Heroism")])
+
+    def test_burst_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gsb.show_burst(load(burst_pull()))
+        self.assertEqual(out.getvalue(), (
+            "BURST\n"
+            "  personal: 1 cast(s) by 1 of 2 damage dealer(s), on mage 1\n"
+            "    0:34.000  Shiv Death Wish on its mage pick\n"
+            "  held by the boss-only gate: 1 veto row(s) by 1 bot(s), on boarder 1\n"
+            "  lust: Heroism Ward 0:36.000\n"))
+
+    def test_burst_section_with_nothing_cast(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gsb.show_burst(self.trace)
+        self.assertEqual(out.getvalue(), "BURST\n  personal: none cast by 2 damage dealer(s)\n  lust: none cast\n")
 
     def test_a_captain_named_trace_is_the_gunship(self):
         self.assertTrue(gsb.mine(load(pull(boss="muradin-bronzebeard"))))
