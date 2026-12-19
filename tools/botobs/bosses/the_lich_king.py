@@ -922,7 +922,8 @@ def show_plague(trace: Trace) -> None:
     else:
         print("  lk.plague noted no carrier")
     show_duty(trace, "lk.cure", "cures by rule, the carriers", creature=False)
-    print(f"  Necrotic Plague ticks taken: {icc.ranked(trace, hits(trace, NECROTIC_PLAGUE)) or 'none'}")
+    ticks = hits(trace, NECROTIC_PLAGUE + PLAGUE_JUMPED)
+    print(f"  Necrotic Plague ticks taken: {icc.ranked(trace, ticks) or 'none'}")
     show_plague_misses(trace)
 
 

@@ -38,7 +38,7 @@ constexpr float FM_FLOOR_REACH = 50.0f;
 }
 
 bool IccLkWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
-                              NitroRule nitro, bool reaim)
+                              NitroRule nitro, bool reaim, bool preempt)
 {
     Position spot;
     if (!getter(botAI, spot))
@@ -52,7 +52,7 @@ bool IccLkWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementP
             return true;
 
     // boots after the walk, they refuse a bot mid-cast and the walk is what drops the cast
-    bool const walked = WalkTo(spot, priority, interrupt, reaim);
+    bool const walked = WalkTo(spot, priority, interrupt, reaim, preempt);
     if (walked && nitro && bot->GetExactDist2d(spot) > NITRO_FROM && EncounterHelpers::NitroBoostsReady(bot) &&
         nitro(botAI, spot))
         EncounterHelpers::UseNitroBoosts(bot);
@@ -68,7 +68,8 @@ Position const* IccLkWalkAction::WalkInFlight()
     return &walkSpot;
 }
 
-bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim)
+bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim,
+                             bool preempt)
 {
     if (bot->IsMovementPreventedByCasting())
     {
@@ -85,8 +86,9 @@ bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bo
         last.clear();
 
     MovementPriority const booked = last.priority;
-    bool const lowered = ours && bot->isMoving() && booked >= priority &&
-                         (reaim || priority == MovementPriority::MOVEMENT_FORCED);
+    bool const lowered = booked >= priority &&
+                         (preempt || (ours && bot->isMoving() &&
+                                      (reaim || priority == MovementPriority::MOVEMENT_FORCED)));
     if (lowered)
         last.priority = static_cast<MovementPriority>(static_cast<int>(priority) - 1);
 
@@ -118,7 +120,7 @@ bool IccLichKingQuakeAction::Execute(Event /*event*/)
 
 bool IccLichKingShadowTrapAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetLkTrapWalk, MovementPriority::MOVEMENT_FORCED, true);
+    return WalkFor(&GetLkTrapWalk, MovementPriority::MOVEMENT_FORCED, true, nullptr, false, true);
 }
 
 bool IccLichKingCastTankDefensiveAction::Execute(Event /*event*/)

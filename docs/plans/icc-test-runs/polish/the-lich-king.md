@@ -303,4 +303,9 @@ second winter's falls.
 
 **Questions:** 1 (State).
 
+**Review fixes:** the splash stop and the triggered-area test count only enemy area effects (they
+cut Divine Hymn and Tranquility, the Infest covers); a trap walk replaces a booked move (the forced
+reach walk held it up to 5 s); the human free tank is called under the load; `--plague` ticks count
+jumped plagues (icch22's 466k was one, unlisted before).
+
 Shared code: none.

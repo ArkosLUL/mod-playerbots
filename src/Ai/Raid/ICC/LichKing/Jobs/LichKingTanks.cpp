@@ -779,8 +779,9 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
         uint32 const hitInMs = HumanWindowHitMs(st, member, boss, window);
         bool const low = member->GetHealthPct() < LowPct(st, member);
         bool const frenzy = FrenzyOn(st, member);
+        bool const load = FreeTankLoaded(st, member);
         bool const taking = member == taker;
-        if (!low && !window && !frenzy && !taking)
+        if (!low && !window && !frenzy && !load && !taking)
             continue;
 
         bool const reaper = member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
@@ -788,7 +789,8 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
                           : hitInMs ? "Soul Reaper lands"
                           : window  ? "Plague Siphon is high"
                           : taking  ? "Soul Reaper swap"
-                                    : "a Frenzied Shambling is on you";
+                          : frenzy  ? "a Frenzied Shambling is on you"
+                                    : "Shamblings are piling on you";
         if (uint32 const spellId = ReadyTankDefensiveSpell(member, !reaper, 0, hitInMs))
             CallHumanTankDefensive(sender, member, spellId, hitInMs, why, "lk.humancall");
     }

@@ -41,11 +41,20 @@ constexpr float DELIVER_KEEP = 0.5f;
 constexpr float DELIVER_TURNS_DEG[] = {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f};
 constexpr float CHANNEL_SPLASH_SLACK = 3.0f;
 
+bool HitsEnemyArea(SpellEffectInfo const& effect)
+{
+    if (effect.Effect == SPELL_EFFECT_APPLY_AREA_AURA_ENEMY)
+        return true;
+
+    return (effect.IsTargetingArea() || effect.Effect == SPELL_EFFECT_PERSISTENT_AREA_AURA) &&
+           (effect.TargetA.GetCheckType() == TARGET_CHECK_ENEMY || effect.TargetB.GetCheckType() == TARGET_CHECK_ENEMY);
+}
+
 float AreaRadius(SpellInfo const* info)
 {
     float radius = 0.0f;
     for (SpellEffectInfo const& effect : info->Effects)
-        if (effect.HasRadius())
+        if (HitsEnemyArea(effect) && effect.HasRadius())
             radius = std::max(radius, effect.CalcRadius());
 
     return radius;
@@ -353,7 +362,7 @@ bool IsLkTriggeredArea(uint32 spellId)
 
     for (SpellEffectInfo const& effect : info->Effects)
         if (SpellInfo const* triggered = effect.TriggerSpell ? sSpellMgr->GetSpellInfo(effect.TriggerSpell) : nullptr)
-            if (triggered->IsTargetingArea() || triggered->IsAffectingArea())
+            if (std::any_of(std::begin(triggered->Effects), std::end(triggered->Effects), HitsEnemyArea))
                 return true;
 
     return false;

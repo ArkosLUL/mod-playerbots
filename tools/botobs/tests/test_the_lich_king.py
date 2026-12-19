@@ -595,6 +595,10 @@ class Plague(unittest.TestCase):
             "    Mend  addtank 1, emergency 1, isolated 1, totem 1  on Shiv, Bastion, Arcane\n"
             "  Necrotic Plague ticks taken: Bastion 1, Shiv 1\n"))
 
+    def test_a_jumped_plague_tick_counts(self):
+        records = pull() + [dmg(30000, ARCANE, 73787, SHAMBLING)]
+        self.assertIn("Arcane 1", printed(lk.show_plague, load(records)))
+
 
 class Adds(unittest.TestCase):
     def test_section(self):

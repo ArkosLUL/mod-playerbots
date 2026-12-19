@@ -116,7 +116,8 @@ yd, 12 yd or more off the free tank's, else turns it 90° either way.
 Two `RaidInstanceState`s, each a 200 ms scan and 250 ms duty passes, then per bot one walk, highest
 first: quake, trap, plague, boundary, trap reach, stand (`LkState`); Defile, Vile Spirits, the
 Val'kyr chase round a puddle, stack (`LateState`). The walk round a puddle and the stack yield to a
-plague walk; the boundary step and trap reach go on the stand row, since they dodge nothing. A query
+plague walk; the boundary step and trap reach go on the stand row, since they dodge nothing. A move
+waits out one booked at its priority (up to 5 s), but a trap walk replaces any booked move. A query
 reads either state as missing 1 s after its last scan (`LateState`: platform or Frostmourne).
 
 - **Tanks** (`lk.tank`): the holder is his victim when a group tank, else the last holder alive,
@@ -240,9 +241,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   the first ring with any. Reach melee parks a bot inside the boundary of a target that moves, and
   in front of one whenever the trap guard drops set-behind.
 - **Splash**: in phase one, area damage within 12 yd of a Shambling is held, a spell triggering an
-  area one (Mind Sear) counted: a non-tank's near one not yet held 3 s at its tank or one the bot is
-  braked on, and its running area channel stops once the area plus 3 yd reaches one (`splash
-  stop`); the holder's, while a free tank is named,
+  enemy area one (Mind Sear) counted: a non-tank's near one not yet held 3 s at its tank or one the
+  bot is braked on, and its running enemy area channel stops once the area plus 3 yd reaches one
+  (`splash stop`; never a friendly one, so Divine Hymn and Tranquility still cover Infest); the
+  holder's, while a free tank is named,
   near one not on it that isn't held yet or whose victim leads the holder's threat by under 40k.
   Ghouls are cleaved.
 - **Nitro Boosts**: only on a walk past 8 yd that is late without them: the plague walk over the
