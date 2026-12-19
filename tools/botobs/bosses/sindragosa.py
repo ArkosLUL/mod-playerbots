@@ -1943,7 +1943,6 @@ def guide_heroism(trace: Trace) -> GuideLine:
 
 
 def air_tomb_counters(trace: Trace) -> set[str]:
-    """The guid counters, as probe values name them, of the Ice Tombs first sampled in an air phase."""
     windows = phase_windows(trace, "air")
     pos = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY})
     return {str(guid & 0xFFFFFFFF) for guid, rows in pos.rows.items() if rows and inside(windows, rows[0][0])}
@@ -2077,7 +2076,6 @@ def guide_asphyxiation(trace: Trace) -> GuideLine:
 
 
 def asphyxiations(trace: Trace) -> list[tuple[int, int, int]]:
-    """`(prisoner, first tick, last tick)` per Ice Tomb on a player its Asphyxiation ticked in."""
     roster = roster_guids(trace)
     ticks = collections.defaultdict(list)
     for rec in trace.of("dmg"):

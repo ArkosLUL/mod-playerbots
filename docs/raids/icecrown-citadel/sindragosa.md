@@ -267,8 +267,10 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   called on the same windows.
 - **Hooks**: lust only in the last phase; a DPS bot's burst cooldowns on her only in the last phase,
   before it only on an air tomb unheld or over its wear line, never on a last-phase tomb (Ice Tomb
-  36980 registered through `AllowPersonalBurstOnAdds` in the shared ICC script loader); opener boss
-  36853; frost resistance all fight, its aura going to an Aura Mastery paladin.
+  36980 registered through `AllowPersonalBurstOnAdds` in the shared ICC script loader); no Army of
+  the Dead, Summon Gargoyle, Mirror Image, Force of Nature or Fire Elemental Totem while a bot
+  targets a held tomb, whose floor can't stop what they summon; opener boss 36853; frost resistance
+  all fight, its aura going to an Aura Mastery paladin.
 
 `GetSgTarget` (`sg.target`), tanks and DPS: a player's skull on her or a tomb, except her for a
 restrained bot (braked, chilled, or a free tank at F), to whom tombs stay open since
@@ -339,7 +341,7 @@ Source, then the choice:
   off the holder, so on a holder death she takes the top damage dealer until its taunt lands. The
   user: between last-phase swaps too, walking to T for each; on 1a2673e0e the last phase's free
   tank at M held a T or M stand 16-68 s a pull and cast on her in most. Held off her only until
-  elected: a held swapper's taunt would be zeroed with its other actions on her.
+  elected: held, the swapper's attack would stop as its taunt lands.
 - The user: in the last phase the free tank hides from Mystic Buffet behind B's tombs only: behind
   A's, near the east edge, a holder death ran her 16-31 yd onto it there (Known gaps, Tail Smash).
 - Backlash's 20 yd plus both parks, and WH (carriers leave the stack): heroic carriers on the probed

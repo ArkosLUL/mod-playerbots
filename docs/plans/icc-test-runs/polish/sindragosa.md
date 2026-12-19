@@ -248,7 +248,10 @@ joins the shared `AllowPersonalBurstOnAdds`. `299 cooldowns` fails 60/60
 (none on air tombs). Back-outs: floor back toward 20% (25%) on over 2 held
 air tombs broken before the 3rd blast in a window (0 now); margin back toward
 25 if tombs held at the wear line drop under the floor before the 3rd blast.
-No 10-man traces: its 15% is untested.
+No 10-man traces: its 15% is untested. Review: no Army of the Dead, Summon
+Gargoyle, Mirror Image, Force of Nature or Fire Elemental Totem while a bot
+targets a held tomb (`IsSgOnHeldTomb`), since the hold can't stop what they
+summon at the floor.
 
 **Built 300** (the user's), checked first. Asphyxiation strips 69700, but
 the ice block (GO 201722) blocks sight: healer-bot casts on asphyxiating
@@ -269,8 +272,8 @@ hits in all). Recommended: (a), watching healer bomb deaths.
 saved`), `299 air wear`, `300 prisoner heals`; tests.
 
 **Code, shared code:** Sindragosa `State`, `Unchained`, `Targets`,
-`Multipliers`, `Actions`, `Walks`, `Common`, `Heals`; shared: the
-`ICCScripts.cpp` loader calls `AddSC_IccSindragosaBotScripts`, which
+`Multipliers`, `Actions`, `Walks`, `Common`, `Heals`, `Definition`; shared:
+the `ICCScripts.cpp` loader calls `AddSC_IccSindragosaBotScripts`, which
 registers the Ice Tomb with `AllowPersonalBurstOnAdds`; `BurstCooldowns` and
 `BurstWindowStrategy` unchanged.
 

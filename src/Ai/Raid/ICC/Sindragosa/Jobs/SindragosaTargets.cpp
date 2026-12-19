@@ -433,6 +433,17 @@ bool IsSgBurstTomb(PlayerbotAI* botAI, Unit* unit)
            (!TombHeld(*st, *tomb) || unit->GetHealthPct() > TombWearPct(unit->GetMap(), tomb->air));
 }
 
+bool IsSgOnHeldTomb(PlayerbotAI* botAI)
+{
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    if (!target || target->GetEntry() != NPC_SG_ICE_TOMB)
+        return false;
+
+    SgState const* st = LiveStateOf(botAI);
+    TombInfo const* tomb = st ? FindTomb(*st, target->GetGUID()) : nullptr;
+    return tomb && TombHeld(*st, *tomb);
+}
+
 void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out)
 {
     out.clear();

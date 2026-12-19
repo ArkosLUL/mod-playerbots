@@ -119,6 +119,8 @@ void DefineSindragosa(EncounterBuilder& e)
              IccSindragosaRaidCoverAction::Name});
     e.Block("icc sindragosa raid cover hold", Role::Any, &IsSgLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("icc sindragosa hymn hold", Role::Any, &IsSgHymnSaved, 0, {"divine hymn"});
+    e.Block("icc sindragosa held tomb summons", Role::Any, &IsSgOnHeldTomb, 0,
+            {"army of the dead", "summon gargoyle", "mirror image", "force of nature", "fire elemental totem"});
     e.BetweenPulls(&OnSgPlatform,
                    [](EncounterBuilder& s)
                    {

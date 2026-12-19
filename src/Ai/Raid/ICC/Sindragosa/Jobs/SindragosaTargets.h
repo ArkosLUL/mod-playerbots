@@ -38,6 +38,7 @@ uint8 GetSgHoldDue(PlayerbotAI* botAI);
 
 bool IsSgHeldTombAtFloor(PlayerbotAI* botAI, Unit* unit);
 bool IsSgBurstTomb(PlayerbotAI* botAI, Unit* unit);
+bool IsSgOnHeldTomb(PlayerbotAI* botAI);
 
 struct SgHeldTomb
 {
