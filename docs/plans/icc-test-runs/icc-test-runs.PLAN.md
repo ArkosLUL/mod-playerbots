@@ -96,6 +96,12 @@ before it), Lich King r29 builds 304. 305 built outside the lanes
 decisions 306 (Putricide r29 builds it with 303) and 307 (the Shambling
 investigation runs beside Lich King r29, which builds 304).
 
+Merged since: Sindragosa r18 (298-300) `2d1369fdf`, Lich King r29 (304)
+`1c76e5836`. The Shambling findings, lane fixes and five questions are in
+[facts/the-lich-king-shambling.md](facts/the-lich-king-shambling.md); the
+questions are with the user, with Sindragosa r18's (a raid healer inside an
+asphyxiating prisoner's block) and Lich King r29's two.
+
 **Window 178, build `3f864d085`** (2026-12-19): Lich King r28, 60 of 60
 valid, no crash, no kill. 25N closest 39% (39%), medians 55-67% (65-67%),
 10:25 (8:31); 25H closest 70%, medians 72% (72-73%), Shockwave 8.4 a pull
