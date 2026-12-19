@@ -36,6 +36,7 @@ constexpr float GATE_PHASE2_PCT = 37.0f;
 constexpr float TRANSITION_PHASE1_PCT = 80.0f;
 constexpr float TRANSITION_PHASE2_PCT = 35.0f;
 constexpr uint32 GATE_CAP_MS = 45000;
+constexpr uint32 GATE_DRIVER_ENERGY = 90;
 constexpr uint32 EXPERIMENT_LANDS_MS = 8500;
 constexpr int32 EXPERIMENT_LEAD_MS = 10000;
 constexpr float PUSH_SLACK_MS = 1000.0f;
@@ -87,6 +88,11 @@ int32 PushLeadMs(PpState const& st)
     float const crossing = st.phase == 1 ? TRANSITION_PHASE1_PCT : TRANSITION_PHASE2_PCT;
     float const left = std::max(0.0f, st.healthPct - crossing) / 100.0f * static_cast<float>(st.bossMaxHealth);
     return static_cast<int32>(std::min(left / st.addKillPerMs + PUSH_SLACK_MS, PUSH_LEAD_CAP_MS));
+}
+
+bool DriverSaving(PpState const& st, bool heroic)
+{
+    return heroic && st.phase == 1 && !st.abomination.IsEmpty() && st.abomEnergy < GATE_DRIVER_ENERGY;
 }
 
 Add const* AddOf(std::vector<Add> const& adds, ObjectGuid guid)
@@ -215,13 +221,16 @@ void UpdateGate(PpState& st, bool heroic, uint32 now)
         st.gate = PpGate::HoldAdd;
     else if (landing || (!castSinceCap && untilDue < PushLeadMs(st)))
         st.gate = PpGate::HoldExperiment;
+    else if (!capped && DriverSaving(st, heroic))
+        st.gate = PpGate::HoldEnergy;
     else
         st.gate = PpGate::Push;
 }
 
 bool IsPpGateHolding(PpState const& st)
 {
-    return st.gate.Get() == PpGate::HoldAdd || st.gate.Get() == PpGate::HoldExperiment;
+    PpGate const gate = st.gate.Get();
+    return gate == PpGate::HoldAdd || gate == PpGate::HoldExperiment || gate == PpGate::HoldEnergy;
 }
 
 void UpdateBrake(PpState& st, Player* bot, Creature* boss)

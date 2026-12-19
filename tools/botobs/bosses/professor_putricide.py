@@ -105,11 +105,13 @@ What the generic views miss here:
   22.5 degrees in steps of 45, 18-33 the wall ring at 31 yd from 0 degrees in steps of 22.5, 34 his table
   (phase 3 only, the tank at the drink stand). Phases 1-2 open on 22, the wall spot nearest his table; a
   fouled spot moves to the clear spot nearest the table, and back nearer it once that one is clear by 2 yd
-  more, each puddle nobody eats counted at its size 15 s on, save at 34. Phase 3 does the same from 34.
+  more. Phase 3 does the same from 34 until a puddle fouls 34; from then a fouled spot moves to the clear
+  spot nearest it, the one farther from every puddle and bomb on a tie, and never back.
   **`--drag` reads his snapshot row's target** as the holder from his first phase 3 swing, each snapshot
   standing until the next: the holder walks with him at its back while its moving flag is set and his
   bearing lies over 90 degrees off its facing, as the core's melee roll reads it (no dodge, parry or
-  block from behind). His melee rows on the holder fall in the snapshot before them.
+  block from behind); a holder backing away from him faces him. His melee rows on the holder fall in the
+  snapshot before them. Its yards run spot to spot, not the walk.
   **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
   counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
   first (3-12 yd off the spot, 10-17 yd in heroic phase 3), 20-26 the back row at 18 yd; `0` is a
@@ -117,8 +119,8 @@ What the generic views miss here:
   off it unless a bot tank drags him.
 - **`pp.gate` is the hold before a transition**, from his 82% in phase 1 on heroic and 37% in phase 2 at
   every difficulty: `0` off, `1` an ooze or cloud alive, `2` an Unstable Experiment landing or due within
-  the push's lead, `3` pushing. While `1` or `2`, every damage dealer is in `pp.brake`; `--guide` gives the
-  time held and the health he lost in it.
+  the push's lead, `3` pushing, `4` (heroic 82% only) the abomination short of 90 energy. While `1`, `2` or
+  `4`, every damage dealer is in `pp.brake`; `--guide` gives the time held and the health he lost in it.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
   adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
   ride off the abomination's snapshots, from the pull; the stack side off stacker positions before each
@@ -153,8 +155,9 @@ What the generic views miss here:
   first eruption's victim between the bloat and that eruption; melee and tank bot hits on a cloud against
   each Gaseous Bloat cast it starts, 2.5 s in allowing 1 s to walk off; and at a transition's first pick of
   each new cloud, every living melee or tank bot without Ooze Variable within 15 yd of it in the snapshot
-  before must hit it from 1 s before the cast to 1.5 s in. The spit hold reads his first snapshot at 82%
-  or 37%; the transition spits the cloud first seen from 80% until he resumes (his first swing 10 s on) and
+  before must hit it from 1 s before the cast to 1.5 s in. The ooze spit hold covers phase 1, his 80%
+  transition until he resumes (his first swing 10 s on) and his first snapshot at 37% to 35%; the
+  transition spits the cloud first seen from 80% until he resumes and
   its first two Gaseous Bloats as `--chases` reads them; the Bloodlust line the last Tear Gas removal within
   50 s of 35%, else his first swing 10 s on.
   The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
@@ -274,7 +277,14 @@ GUARDIAN_REACH_YD = 26.0
 SACRIFICE_MIN_PCT = 50
 ROOM_CENTRE = (4356.64, 3211.78)
 TABLE = (4356.19, 3262.90)
-GATE_HOLDS = ("1", "2")
+SPOT_TABLE = 34
+SPOT_RING_FIRST = 10
+SPOT_WALL_FIRST = 18
+SPOT_WALL_STEP_DEG = 22.5
+SPOT_RING_NEAR_YD = 8.0
+SPOT_RING_FAR_YD = 16.0
+SPOT_WALL_YD = 31.0
+GATE_HOLDS = ("1", "2", "4")
 GATE_LANDS_MS = 8500
 FIRST_RIDE_MS = 30000
 RIDE_SHARE_PCT = 90
@@ -1386,6 +1396,32 @@ def him_behind(holder: list, him: list) -> bool:
     return abs(math.remainder(bearing - holder[ORIENTATION], 2 * math.pi)) > math.pi / 2
 
 
+def spot_position(spot: int) -> tuple[float, float]:
+    if spot == SPOT_TABLE:
+        return TABLE
+    if spot <= 1:
+        return ROOM_CENTRE
+    if spot >= SPOT_WALL_FIRST:
+        radius, bearing = SPOT_WALL_YD, SPOT_WALL_STEP_DEG * (spot - SPOT_WALL_FIRST)
+    elif spot < SPOT_RING_FIRST:
+        radius, bearing = SPOT_RING_NEAR_YD, 45.0 * (spot - 2)
+    else:
+        radius, bearing = SPOT_RING_FAR_YD, 22.5 + 45.0 * (spot - SPOT_RING_FIRST)
+    angle = math.radians(bearing)
+    return ROOM_CENTRE[0] + radius * math.cos(angle), ROOM_CENTRE[1] + radius * math.sin(angle)
+
+
+def spot_moves(trace: Trace, start: int, end: int) -> list[float]:
+    moves, last = [], None
+    for value, when, _ in latch_spans(trace, "pp.spot", end):
+        if not value.isdigit() or value == "0":
+            continue
+        if last is not None and when >= start and int(value) != last:
+            moves.append(math.dist(spot_position(last), spot_position(int(value))))
+        last = int(value)
+    return moves
+
+
 def drag_rows(trace: Trace) -> dict | None:
     third = next((when for value, when in phase_rises(trace) if value == "3"), None)
     start = resumed_at(trace, third) if third is not None else None
@@ -1395,9 +1431,9 @@ def drag_rows(trace: Trace) -> dict | None:
     tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank" and guid not in trace.humans}
     swings = [rec for rec in trace.of("dmg") if start <= rec["t"] <= end and rec.get("sp") == MELEE
               and trace.entries.get(rec.get("s")) == PUTRICIDE]
+    yards = spot_moves(trace, start, end)
     out = {"start": start, "end": end, "ms": {True: 0, False: 0}, "swings": {True: 0, False: 0},
-           "damage": {True: 0, False: 0},
-           "moves": sum(1 for _, when, _ in latch_spans(trace, "pp.spot", end)[1:] if start <= when)}
+           "damage": {True: 0, False: 0}, "moves": len(yards), "yards": yards}
     stamps = [rec for rec in trace.of("snap") if start <= rec["t"] <= end]
     index = 0
     for this, after in zip(stamps, stamps[1:]):
@@ -1430,7 +1466,10 @@ def show_drag(trace: Trace) -> None:
     held = data["ms"][True] + data["ms"][False]
     print(f"  phase 3 from his first swing at {clock(data['start'])} ({span / 1000:.1f} s): the boss spot's moves, and\n"
           f"  the bot tank he hits by whether it walked with him at its back, where it can't dodge, parry or block\n")
-    print(f"    spot moves {data['moves']}, {data['moves'] * 60000 / max(span, 1):.1f} a minute")
+    yards = data["yards"]
+    longest = f", the longest {max(yards):.0f} yd" if yards else ""
+    print(f"    spot moves {data['moves']}, {data['moves'] * 60000 / max(span, 1):.1f} a minute; "
+          f"{sum(yards):.0f} yd spot to spot, {sum(yards) * 60000 / max(span, 1):.0f} a minute{longest}")
     for turned, label in ((True, "walking, him behind"), (False, "facing him or still")):
         ms = data["ms"][turned]
         rate = f"{data['swings'][turned] * 1000 / ms:.2f}" if ms else "-"
@@ -1952,6 +1991,9 @@ def guide_spit_hold(trace: Trace) -> tuple[str, str]:
     rises = dict(phase_rises(trace))
     second, third = rises.get("2"), rises.get("3")
     windows = [("phase 1", 0, end if second is None else second)]
+    if second is not None:
+        resumed = resumed_at(trace, second)
+        windows.append(("80% transition", second, end if resumed is None else resumed))
     late = health_cross(trace, SPIT_HOLD_LATE_PCT) if third is not None else None
     if late is not None and late <= third:
         windows.append((f"{SPIT_HOLD_LATE_PCT}-35%", late, third))
@@ -1966,8 +2008,6 @@ def guide_spit_hold(trace: Trace) -> tuple[str, str]:
         energy = next((row[13] for guid, row in rows_before(trace)(second).items()
                        if trace.entries.get(guid) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY), None)
         shown += f"; {energy:.0f} energy at 80%" if energy is not None else "; not ridden at 80%"
-        resumed = resumed_at(trace, second)
-        shown += f", {spat(second, end if resumed is None else resumed)} in its transition"
     return ("pass" if not any(count for _, count in counts) else "FAIL"), shown
 
 
@@ -2421,9 +2461,9 @@ GUIDE = (
     ("242 slash while eating",
      f"{EAT_SLASH_PCT}%+ of eats with its target in reach ({ADD_SLASH_REACH_YD} yd for an add, "
      f"{SLASH_REACH_YD:.0f} for him) slash within {EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
-    ("242/296 no heroic ooze spit",
-     f"on heroic, no Regurgitated Ooze on a green ooze in phase 1 or from {SPIT_HOLD_LATE_PCT}% to 35%",
-     guide_spit_hold),
+    ("303 no heroic ooze spit",
+     f"on heroic, no Regurgitated Ooze on a green ooze in phase 1, his 80% transition or from {SPIT_HOLD_LATE_PCT}% "
+     f"to 35%", guide_spit_hold),
     ("237 stacked before the pick",
      f"at each heroic transition's first ooze pick, the ranged and healers a median {PRESTACK_SPREAD_YD:.0f} yd "
      f"or less off their middle, it {PRESTACK_FROM_BOSS_YD:.0f} yd or less from him", guide_prestack),

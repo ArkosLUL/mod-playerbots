@@ -63,9 +63,7 @@ constexpr float SPOT_EATEN_CLEAR = 5.0f;
 constexpr float SPOT_BOMB_CLEAR = 9.0f;
 constexpr float SPOT_PICK_MARGIN = 1.0f;
 constexpr float SPOT_SWITCH_MARGIN = 2.0f;
-constexpr float SPOT_PICK_AHEAD_S = 15.0f;
-constexpr float PUDDLE_GROW_YD_PER_S = PP_PUDDLE_SCALE_RADIUS * 0.2f / 1.5f;
-constexpr float PUDDLE_MAX_RADIUS = PP_PUDDLE_SCALE_RADIUS * (1.0f + 0.2f * 50.0f);
+constexpr float SPOT_TIE = 0.5f;
 constexpr float FLANK_GAP = 10.0f;
 constexpr float DRAG_SHORT = 1.5f;
 constexpr float RING_RELEASE = 15.0f;
@@ -161,23 +159,20 @@ Position SlotPos(PpState const& st, uint8 group, uint8 id)
     return RingPoint(spot, BACK_RADIUS, bearing * 180.0f / PI_F + step);
 }
 
-bool SpotFouled(PpState const& st, Position const& at, float extra, float aheadS = 0.0f)
+bool PuddleFouled(PpState const& st, Position const& at, float extra)
 {
-    bool const eaten = PuddlesEaten(st);
-    float const clear = eaten ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
-    float const growth = eaten ? 0.0f : PUDDLE_GROW_YD_PER_S * aheadS;
-    for (Puddle const& puddle : st.puddles)
-    {
-        float const radius = std::max(puddle.radius, std::min(puddle.radius + growth, PUDDLE_MAX_RADIUS));
-        if (puddle.at.GetExactDist2d(at) < radius + clear + extra)
-            return true;
-    }
+    float const clear = PuddlesEaten(st) ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
+    return std::any_of(st.puddles.begin(), st.puddles.end(), [&](Puddle const& puddle)
+                       { return puddle.at.GetExactDist2d(at) < puddle.radius + clear + extra; });
+}
 
-    for (Bomb const& bomb : st.bombs)
-        if (bomb.at.GetExactDist2d(at) < SPOT_BOMB_CLEAR + extra)
-            return true;
+bool SpotFouled(PpState const& st, Position const& at, float extra)
+{
+    if (PuddleFouled(st, at, extra))
+        return true;
 
-    return false;
+    return std::any_of(st.bombs.begin(), st.bombs.end(),
+                       [&](Bomb const& bomb) { return bomb.at.GetExactDist2d(at) < SPOT_BOMB_CLEAR + extra; });
 }
 
 float SpotClearance(PpState const& st, Position const& at)
@@ -409,17 +404,17 @@ uint8 WidestSpot(PpState const& st, uint8 from)
     return from && bestClearance < SpotClearance(st, SpotPos(from)) + SPOT_SWITCH_MARGIN ? from : best;
 }
 
-uint8 TableSpot(PpState const& st, float extra)
+uint8 NearestSpot(PpState const& st, Position const& from, float extra, bool clearerOnTie)
 {
     uint8 best = 0;
     float bestDist = 0.0f;
     for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
     {
         Position const at = SpotPos(candidate);
-        if (SpotFouled(st, at, extra, candidate == PP_SPOT_TABLE ? 0.0f : SPOT_PICK_AHEAD_S))
+        if (SpotFouled(st, at, extra))
             continue;
 
-        float const dist = at.GetExactDist2d(ICC_PP_TABLE);
+        float const dist = at.GetExactDist2d(from);
         if (!best || dist < bestDist)
         {
             best = candidate;
@@ -427,7 +422,26 @@ uint8 TableSpot(PpState const& st, float extra)
         }
     }
 
-    return best;
+    if (!best || !clearerOnTie)
+        return best;
+
+    uint8 pick = best;
+    float pickClear = SpotClearance(st, SpotPos(best));
+    for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
+    {
+        Position const at = SpotPos(candidate);
+        if (candidate == best || at.GetExactDist2d(from) > bestDist + SPOT_TIE || SpotFouled(st, at, extra))
+            continue;
+
+        float const clear = SpotClearance(st, at);
+        if (clear > pickClear)
+        {
+            pick = candidate;
+            pickClear = clear;
+        }
+    }
+
+    return pick;
 }
 
 void UpdateOpening(PpState& st, uint32 now)
@@ -440,17 +454,20 @@ void UpdateOpening(PpState& st, uint32 now)
 void UpdateSpot(PpState& st, Creature* boss, uint32 now)
 {
     UpdateOpening(st, now);
+    st.tableLost = st.tableLost || (st.phase == 3 && PuddleFouled(st, ICC_PP_TABLE, 0.0f));
     uint8 const id = st.spot;
     uint8 next = id;
     if (!id || SpotFouled(st, SpotPos(id), 0.0f))
     {
-        next = TableSpot(st, SPOT_PICK_MARGIN);
+        bool const nearFouled = st.tableLost && id;
+        next = NearestSpot(st, nearFouled ? SpotPos(id) : ICC_PP_TABLE, SPOT_PICK_MARGIN, nearFouled);
         if (!next)
             next = WidestSpot(st, id);
     }
-    else if (uint8 const back = TableSpot(st, SPOT_PICK_MARGIN + SPOT_SWITCH_MARGIN))
+    else if (!st.tableLost)
     {
-        if (SpotPos(back).GetExactDist2d(ICC_PP_TABLE) < SpotPos(id).GetExactDist2d(ICC_PP_TABLE))
+        uint8 const back = NearestSpot(st, ICC_PP_TABLE, SPOT_PICK_MARGIN + SPOT_SWITCH_MARGIN, false);
+        if (back && SpotPos(back).GetExactDist2d(ICC_PP_TABLE) < SpotPos(id).GetExactDist2d(ICC_PP_TABLE))
             next = back;
     }
 
@@ -675,6 +692,19 @@ bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot)
 
     spot = stand->spot;
     return true;
+}
+
+bool IsPpDragBackwards(PlayerbotAI* botAI, Position const& spot)
+{
+    Creature* boss = nullptr;
+    PpState const* st = LiveState(botAI, &boss);
+    Stand const* stand = st ? HeldStand(botAI) : nullptr;
+    Player* bot = botAI->GetBot();
+    if (!stand || stand->id != STAND_TANK || st->phase != 3 || boss->GetVictim() != bot)
+        return false;
+
+    float const turn = std::remainder(bot->GetAngle(&spot) - bot->GetAngle(boss), 2.0f * PI_F);
+    return std::fabs(turn) > PI_F / 2.0f;
 }
 
 bool IsPpMovementOwned(PlayerbotAI* botAI)

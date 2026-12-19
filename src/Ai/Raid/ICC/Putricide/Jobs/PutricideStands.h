@@ -22,6 +22,7 @@ Stand const* HeldStand(PlayerbotAI* botAI);
 bool IsPpHoldingStand(PlayerbotAI* botAI);
 bool IsPpReachingTank(PlayerbotAI* botAI);
 bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot);
+bool IsPpDragBackwards(PlayerbotAI* botAI, Position const& spot);
 bool IsPpMovementOwned(PlayerbotAI* botAI);
 }
 
