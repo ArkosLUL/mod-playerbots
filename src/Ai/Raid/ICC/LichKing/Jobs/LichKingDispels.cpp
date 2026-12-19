@@ -123,7 +123,7 @@ CureRule DueRule(LkState const& st, Player* carrier, std::vector<Player*> const&
         return carrier->GetGUID() == st.freeTank || carrier->GetGUID() == st.standIn ? CureRule::AddTank
                                                                                       : CureRule::Delivered;
 
-    if (!pile && !NearestJumpUnit(st, carrier, members, ISOLATE_CURE_SLACK).found)
+    if (!pile && !jump.found)
         return CureRule::Isolated;
 
     Aura* aura = PlagueAura(carrier);

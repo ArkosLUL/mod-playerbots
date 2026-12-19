@@ -365,7 +365,7 @@ bool BoundarySweepSpot(LkState const& st, Player* bot, Unit* center, Position& o
             Position const spot(from.GetPositionX() + radius * std::cos(angle),
                                 from.GetPositionY() + radius * std::sin(angle), FLOOR_Z);
             if (!BoundaryStandable(st, bot, from, spot, ctx) ||
-                ShamblingFoul(st, bot, spot, BOUNDARY_ENTER, CONE_ENTER_DEG) != Foul::None)
+                ShamblingFoul(st, bot, spot, BOUNDARY_LEAVE, CONE_LEAVE_DEG) != Foul::None)
                 continue;
 
             float const toward = spot.GetExactDist2d(keep);

@@ -1616,10 +1616,15 @@ class GuideDecisions(unittest.TestCase):
                                                (GHOUL, (525.0, -2125.0), 0, 100.0)))
         self.assertIn("0 far (0 onto nobody)", guide_line(records, "226 plague"))
 
-    def test_a_later_plague_with_a_member_in_reach_fails(self):
-        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),))]
+    def test_a_later_plague_jumping_onto_a_member_fails(self):
+        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),)), aura(36001, BULWARK, 73785)]
         self.assertIn("later 1: 0 ended with nobody within 10 yd", guide_line(records, "226 plague"))
         self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+
+    def test_a_member_sampled_in_reach_that_never_caught_it_passes(self):
+        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),))]
+        self.assertIn("later 1: 1 ended with nobody within 10 yd", guide_line(records, "226 plague"))
+        self.assertTrue(guide_line(records, "226 plague").endswith("PASS"))
 
     def test_a_dead_member_in_reach_does_not_catch_it(self):
         records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 0.0),))]
@@ -1656,10 +1661,10 @@ class GuideDecisions(unittest.TestCase):
         self.assertTrue(line.endswith("FAIL"))
 
     def test_the_plague_section_lists_each_miss(self):
-        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),))]
+        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),)), aura(36001, BULWARK, 73785)]
         out = printed(lk.show_plague, load(records))
-        self.assertIn("  226 misses: each phase one plague not ending where 226 wants: its kind, end, and nearest unit"
-                      " in reach\n"
+        self.assertIn("  226 misses: each phase one plague not ending where 226 wants: its kind, end, and where it"
+                      " landed\n"
                       "    0:30.000  Arcane (ranged) later, wants onto nobody; ended 0:36.000, Bulwark (tank) 4.0 yd off\n",
                       out)
 
@@ -1669,7 +1674,7 @@ class GuideDecisions(unittest.TestCase):
     def test_an_early_plague_onto_a_member_beside_an_add_fails(self):
         records = moved(plague_pull(), 13000, ((MEND, (495.0, -2125.0), 0, 100.0),
                                                (SHAMBLING, (499.0, -2125.0), BASTION, 100.0),
-                                               (ARCANE, (496.0, -2125.0), 0, 100.0)))
+                                               (ARCANE, (496.0, -2125.0), 0, 100.0))) + [aura(13000, ARCANE, 73785)]
         self.assertIn("first 2: 1 jumped onto an add, 1 onto a member", guide_line(records, "226 plague"))
 
     def test_dps_on_him_passes(self):

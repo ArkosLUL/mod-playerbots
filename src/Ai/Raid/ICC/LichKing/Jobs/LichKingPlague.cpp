@@ -113,7 +113,7 @@ bool PlagueWalkSpot(LkState const& st, Player* bot, std::vector<Player*> const& 
 }
 }
 
-JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*> const& members, float slack)
+JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*> const& members)
 {
     JumpPick pick;
     float best = 0.0f;
@@ -128,7 +128,7 @@ JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*
 
     for (Player* member : members)
         if (member != carrier && member->IsAlive())
-            consider(carrier->GetExactDist(member), PLAGUE_JUMP + slack, {true, false, false, member->GetGUID()});
+            consider(carrier->GetExactDist(member), PLAGUE_JUMP, {true, false, false, member->GetGUID()});
 
     bool const pileUp = PileUp(st);
     for (AddInfo const& add : st.adds)
@@ -138,7 +138,7 @@ JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*
             continue;
 
         Position const at = unit ? unit->GetPosition() : add.pos;
-        consider(carrier->GetExactDist2d(at), PLAGUE_JUMP + slack + (unit ? unit->GetCombatReach() : 0.0f),
+        consider(carrier->GetExactDist2d(at), PLAGUE_JUMP + (unit ? unit->GetCombatReach() : 0.0f),
                  {true, true, !pileUp || InPile(st, add), add.guid});
     }
 
@@ -261,7 +261,7 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
              std::none_of(circles.begin(), circles.end(), [&](HazardCircle const& circle)
                           {
                               return circle.first.GetExactDist2d(bs.plagueSpot) <
-                                     circle.second - (PLAGUE_ISOLATE - PLAGUE_JUMP - ISOLATE_CURE_SLACK);
+                                     circle.second - (PLAGUE_ISOLATE - PLAGUE_JUMP);
                           }))
         return;
 

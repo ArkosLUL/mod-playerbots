@@ -167,15 +167,14 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   yd of it. The rest, any with no add alive, every one after phase one, and a pile one whose
   carrier, when it turns pile-bound, stands over 20 yd from every such add (`far`) or finds no such
   walk (`stranded`), either kept till it ends: it walks 12 yd off every member and add's combat
-  reach, re-picking once one comes within 12.5 yd of the spot (winters: outside 49 yd). One curer
-  per carrier, healers then guid, kept while it can cure, dispels a pile plague once the nearest
-  unit in jump reach is a pile add (`delivered`, `addtank`), any other at once with no unit within
-  jump reach plus 1.5 yd (`isolated`), and either with under 1 s to the tick or the carrier under
-  35% (`emergency`), the rule re-checked on live positions at the cast. Class disease cures and
-  Cleansing Totem wait all fight (the plague is its only disease, and a carrier lands before the
-  state tick lists it), cures that also strip a disease (Cleanse, Purify, Cleanse Spirit, Cure
-  Toxins, Stoneform) only off a carrier; a shaman bot's Cleansing Totem already down is replaced by
-  Mana Spring, else Healing Stream (`lk.cure` `totem`).
+  reach (winters: outside 49 yd). One curer per carrier, healers then guid, kept while it can cure,
+  dispels a pile plague once the nearest unit in jump reach is a pile add (`delivered`, `addtank`),
+  any other at once with no unit in reach (`isolated`), and either with under 1 s to the tick or
+  the carrier under 35% (`emergency`), the rule re-checked on live positions at the cast. Class
+  disease cures and Cleansing Totem wait all fight (the plague is its only disease, and a carrier
+  lands before the state tick lists it), cures that also strip a disease (Cleanse, Purify, Cleanse
+  Spirit, Cure Toxins, Stoneform) only off a carrier; a shaman bot's Cleansing Totem already down
+  is replaced by Mana Spring, else Healing Stream (`lk.cure` `totem`).
 - **Infest shields** (`lk.infest`): in phases one and two, from 8 s before each Infest lands (the
   first 7 s after the pull, phase two's first 16 s after the first Quake, the next 24.5 s after the
   last cast began) until it lands, 5 s past a late one at most (`1`), and in heroic phase three from
@@ -223,9 +222,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   less 2 yd from him), then its melee reach less 0.5 yd, each 90° or more off the bearing to its
   victim, then both at 75°, then 8 yd at 90° and 75°. With none, it sweeps rings 2-16 yd round
   itself, 2 yd apart, at 16 bearings, for a spot on the floor, clear of traps and fouled by no
-  Shambling, taking the one nearest the pick in the first ring with any. Reach melee parks a bot
-  inside the boundary of a target that moves, and in front of one whenever the trap guard drops
-  set-behind.
+  Shambling even at 3.5 yd and 70° (so arriving ends the step), taking the one nearest the pick in
+  the first ring with any. Reach melee parks a bot inside the boundary of a target that moves, and
+  in front of one whenever the trap guard drops set-behind.
 - **Splash**: in phase one, area damage within 12 yd of a Shambling is held: a non-tank's near one
   not yet held at its tank or one the bot is braked on; the holder's, while a free tank is named,
   near one not on it that isn't held yet or whose victim leads the holder's threat by under 40k.
@@ -382,9 +381,10 @@ Source, then the choice:
   25N pile plagues jumped onto a member 0.5-1.1 yd off, and later ones onto members 9.4-10 yd off
   (the rule taken at the duty tick, cast later) or adds inside the core's reach (its 10 yd from
   their combat reach): the delivery spot keeps clear of members, and reach and the cure rule follow
-  the core and live positions. On `241489236` 25H later plagues still jumped to members 9.7-10 yd
-  off at an `isolated` cure, a member walking into reach between the rule's check and the removal:
-  that cure and the isolate spot keep 1.5 yd past jump reach.
+  the core and live positions. On `241489236` 11 of the 25H plagues `226 plague` put on members (7
+  later ones 9.7-10 yd off) gave no member the jump aura, its samples lagging the removal up to
+  0.1 s; the core's player reach is exactly 10 yd 3D, checked in the cure's own tick, so the cure
+  rule stays, and `226 plague` reads member landings from the jump aura.
 - The user (plan decision 253), `--guide` `winter adds` (with every DPS on him the second
   Shambling, out at about 1:21, was alive into the first winter in 29 of 30 25N pulls on
   `bb27ea40b`, 30 of 30 on `fffd5c2d1`; it follows the free tank to the spirit stands, and its
@@ -794,17 +794,19 @@ pile spot clear of members, jump reach counting an add's combat reach), 30 pulls
 dying to his melee (345), Raging Spirit melee (191), Soul Shriek (138) and Infest (101), Shockwave
 at most 8; 25H leaves phase one once, best 70%, median 72-73%, dying to Shambling melee (370),
 Shockwave (294), his melee (142) and ghoul melee (83). `--guide` misses of 30 (25N and 25H): add
-tank 1 and 30, 226 plague 7 and 21, enrage 0 and 23; at 25N 233c shriek 29, valkyr drag 18, 233b
-burst 14, valkyr drops 13, valkyr split 11; at 25H 229 squares 24 (17 leaving out the cover hunter),
-233a frenzy 18, ghouls 10. Of 60: healer split 17, holder adds 11.
+tank 1 and 30, 226 plague 7 and 21 (8 and 14 read by the jump aura), enrage 0 and 23; at 25N 233c
+shriek 29, valkyr drag 18, 233b burst 14, valkyr drops 13, valkyr split 11; at 25H 229 squares 24
+(17 leaving out the cover hunter), 233a frenzy 18, ghouls 10. Of 60: healer split 17, holder adds
+11.
 
 **Open:** the 25H free tank dying under two or more Shamblings that outlive the summon gap, loose
-ones' Shockwave on the 25H squares, square stands a nearby trap holds bots off, later plague
-carriers catching someone, Enrage and Frenzy at 25H, at 25N his melee (a tank dying early in phase
-two) and Soul Shriek (the leftover spirit outward of the free tank, melee just behind a spirit,
-cones during the Val'kyr drag, a spirit on the holder by C aimed at the raid), Raging Spirit melee
-at both, the Val'kyr drag, split and drops, Soul Reaper cover, the second winter (11 members
-falling through the floor 45-49 yd out in each of two 25N pulls on `ba5375e96`, cause unchecked).
+ones' Shockwave on the 25H squares, square stands a nearby trap holds bots off, later 25N plague
+carriers catching someone and 25H ones ending by an add, Enrage and Frenzy at 25H, at 25N his melee
+(a tank dying early in phase two) and Soul Shriek (the leftover spirit outward of the free tank,
+melee just behind a spirit, cones during the Val'kyr drag, a spirit on the holder by C aimed at the
+raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover, the
+second winter (11 members falling through the floor 45-49 yd out in each of two 25N pulls on
+`ba5375e96`, cause unchecked).
 
 ## What a trace answers
 
@@ -875,10 +877,12 @@ yd or more from the median living member to its nearest on the platform, the med
 landings), `sacrifice` (a Divine Sacrifice in a phase three Vile Spirits wave), `side` (him a median
 28 yd or more off C in phase three) and `nitro` (no Nitro Boosts outside a winter, a Necrotic Plague
 or a Defile on the user). Then a line per plan decision, named by its number: `226 plague` (phase
-one's first two fresh plagues with a Shambling or ghoul the nearest living unit within 10 yd of the
-carrier at its first removal, the later ones with nobody there, but one on the `lk.tank` free tank
-or stand-in at the cast on an add; the core casts the jump on every removal, reach or not, so
-positions judge it; it also counts the first two landing on a member,
+one's first two fresh plagues landing on a Shambling or ghoul at their first removal, the later ones
+on nobody, but one on the `lk.tank` free tank or stand-in at the cast on an add; a plague lands on
+the member given the jump aura (70338/73785/73786/73787) within 0.25 s of the removal, else on the
+carrier's nearest living add within 10 yd at the samples nearest it, since the core casts the jump
+on every removal, reach or not, and traces log no aura on an add; it also counts the first two
+landing on a member,
 and judges one of them by the later rule when its carrier's nearest sample to the cast stood over
 20 yd from every living add on the free tank or stand-in, or every living add while they hold none),
 `226 dps` (of phase one DPS casts at him or an add outside `lk.focus`, 90% at him), `227 p2 shield`
