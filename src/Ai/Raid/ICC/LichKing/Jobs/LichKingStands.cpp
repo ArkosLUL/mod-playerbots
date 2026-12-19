@@ -42,11 +42,14 @@ constexpr float FETCH_NEAR = 5.0f;
 constexpr float FETCH_BY_HIM = 10.0f;
 constexpr float TAUNT_REACH = TAUNT_RANGE - 3.0f;
 constexpr float REACH_WALK_HELD = 35.0f;
-constexpr Polar SQUARES[] = {{174.0f, 32.5f}, {213.0f, 18.5f}, {195.6f, 28.3f}, {213.0f, 35.5f}};
+constexpr Polar SQUARES[] = {{181.5f, 34.9f}, {213.0f, 18.5f}, {195.6f, 28.3f}, {213.0f, 35.5f}};
 constexpr uint8 SQUARE_COUNT = std::size(SQUARES);
 static_assert(SQUARE_GROUPS < SQUARE_COUNT, "a group whose square a trap fouls needs a free one to move to");
 constexpr float SQUARE_SPREAD = 2.5f;
 constexpr float SQUARE_FOUL = TRAP_CLEAR + SQUARE_SPREAD;
+Position const ENGAGE_SPOT(465.073f, -2123.47f, FLOOR_Z);
+constexpr float ENGAGE_CLEAR = 12.0f;
+constexpr uint32 ENGAGE_HOLD_MS = 10000;
 
 constexpr float COVER_REACH = 30.0f;
 constexpr float COVER_MIN = 12.0f;
@@ -79,15 +82,49 @@ constexpr float SPHERE_SWEEP_DEG = 40.0f;
 
 float SquareClearance(LkState const& st, uint8 square) { return NearestTrap(st, PolarSpot(SQUARES[square])); }
 
-Position SquareSpot(LkState const& st, SquareSeat const& seat)
+Position SeatIn(uint8 square, SquareSeat const& seat)
 {
-    Position const centre = PolarSpot(SQUARES[st.squareOf[seat.group]]);
+    Position const centre = PolarSpot(SQUARES[square]);
     if (seat.count < 2)
         return centre;
 
     float const angle = 2.0f * static_cast<float>(M_PI) * seat.index / seat.count;
     return Position(centre.GetPositionX() + SQUARE_SPREAD * std::cos(angle),
                     centre.GetPositionY() + SQUARE_SPREAD * std::sin(angle), FLOOR_Z);
+}
+
+bool SquareTaken(LkState const& st, uint8 square)
+{
+    return std::any_of(std::begin(st.squareOf), std::end(st.squareOf), [&](uint8 used) { return used == square; });
+}
+
+bool Engaging(LkState const& st, Creature* boss)
+{
+    if (!boss->IsInCombat())
+        return true;
+
+    if (!st.pullMs || getMSTimeDiff(st.pullMs, getMSTime()) > ENGAGE_HOLD_MS)
+        return false;
+
+    Unit* victim = boss->GetVictim();
+    return !victim || !IsLkTankPlayer(victim->ToPlayer());
+}
+
+bool EngageSquare(LkState const& st, Creature* boss, uint8 group, uint8& square)
+{
+    if (PolarSpot(SQUARES[st.squareOf[group]]).GetExactDist2d(ENGAGE_SPOT) >= ENGAGE_CLEAR || !Engaging(st, boss))
+        return false;
+
+    for (uint8 spare = 0; spare < SQUARE_COUNT; ++spare)
+    {
+        if (!SquareTaken(st, spare) && PolarSpot(SQUARES[spare]).GetExactDist2d(ENGAGE_SPOT) >= ENGAGE_CLEAR)
+        {
+            square = spare;
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void MoveFouledSquares(LkState& st)
@@ -107,10 +144,8 @@ void MoveFouledSquares(LkState& st)
 
         for (uint8 square = 0; square < SQUARE_COUNT; ++square)
         {
-            bool const taken =
-                std::any_of(std::begin(st.squareOf), std::end(st.squareOf), [&](uint8 used) { return used == square; });
             float const clear = SquareClearance(st, square);
-            if (!taken && clear > best)
+            if (!SquareTaken(st, square) && clear > best)
             {
                 best = clear;
                 st.squareOf[group] = square;
@@ -361,8 +396,10 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
             if (itr != st.squareSeat.end())
             {
                 kind = StandKind::Ranged;
-                wanted = SquareSpot(st, itr->second);
-                note = "square " + std::to_string(st.squareOf[itr->second.group] + 1);
+                uint8 square = st.squareOf[itr->second.group];
+                bool const engage = EngageSquare(st, boss, itr->second.group, square);
+                wanted = SeatIn(square, itr->second);
+                note = "square " + std::to_string(square + 1) + (engage ? " engage" : "");
             }
         }
 

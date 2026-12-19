@@ -1409,6 +1409,11 @@ class Guide(unittest.TestCase):
         self.assertIn("    edge walk     never at 40%  [25 yd or more]  -\n", out)
         self.assertIn("    sacrifice     no Vile Spirits in phase three  [one or more]  -\n", out)
 
+    def test_a_soul_reaper_with_the_other_tank_off_duty_is_left_out_of_the_swap(self):
+        records = guide_pull() + [note(175000, BULWARK, "lk.tank", "0")]
+        self.assertIn("    reaper swap   swapped on 1 of 1 Soul Reapers within 3 s  [every one]  PASS\n",
+                      printed(lk.show_guide, load(records)))
+
     def test_tank_healers_off_the_tanks_fail(self):
         records = [rec for rec in guide_pull() if rec.get("k") != "lk.healer"] + [note(100, MEND, "lk.healer", "1")]
         self.assertIn("    healer split  tank healers 20% on tanks  [50% each]  FAIL\n",
@@ -1792,7 +1797,7 @@ class GuideDecisions(unittest.TestCase):
                          "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
 
     def test_ranged_in_the_squares_pass(self):
-        records = guide_pull() + [unit_row(20000, MEND, *spot(174, 32.5)), unit_row(21000, ARCANE, *spot(213, 18.5)),
+        records = guide_pull() + [unit_row(20000, MEND, *spot(181.5, 34.9)), unit_row(21000, ARCANE, *spot(213, 18.5)),
                                   unit_row(22000, ARCANE, *spot(195.6, 30)), unit_row(23000, ARCANE, *spot(0, 10))]
         self.assertEqual(guide_line(records, "229 squares"),
                          "    229 squares   75% of 4 phase one ranged and healer samples in a square"
