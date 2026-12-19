@@ -304,6 +304,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignSpareMastery(st, members, boss, now);
     AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
+    UpdateTombCovers(st, bot, boss, now);
     UpdateRearTombs(st, boss);
 
     st.coverTombs.clear();

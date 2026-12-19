@@ -94,6 +94,12 @@ struct SgBotState
     ObjectGuid buffetTomb;
     Position buffetSpot;
     ObjectGuid buffetTried;
+    uint32 buffetSinceMs = 0;
+
+    bool freeWait = false;
+    Position freeWaitSpot;
+    Position freeWaitBeacon;
+    uint32 freeWaitMs = 0;
 
     ObjectGuid blockTomb;
     Position blockSpot;
@@ -199,6 +205,7 @@ struct SgState
     std::unordered_map<ObjectGuid, ObjectGuid> freedom;
     ObjectGuid coverBy;
     ObjectGuid newestTomb;
+    RaidObs::ObsGuidSet tombCover{"sg.tombcover"};
     std::unordered_set<ObjectGuid> coverTombs;
 
     RaidObs::ObsGuidMap<uint8> raidCover{"sg.raidcover"};

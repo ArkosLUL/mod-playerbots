@@ -37,6 +37,7 @@ constexpr float AIR_TOMB_FLOOR_PCT_25 = 10.0f;
 constexpr float AIR_TOMB_FLOOR_PCT_10 = 15.0f;
 constexpr float AIR_TOMB_WEAR_MARGIN_PCT = 15.0f;
 constexpr float KEPT_TOMB_MARGIN_PCT = 5.0f;
+constexpr float TOMB_COVER_MARGIN_PCT = 20.0f;
 constexpr float AIR_REACH = 30.0f;
 
 float TombFloorPct(Map const* map, bool air)
@@ -53,7 +54,10 @@ float KeptTombFloorPct(Map const* map) { return TombFloorPct(map, true) + KEPT_T
 
 float HeldTombFloorPct(SgState const& st, Map const* map, TombInfo const& tomb)
 {
-    return tomb.air && st.keptTombs.count(tomb.guid) ? KeptTombFloorPct(map) : TombFloorPct(map, tomb.air);
+    if (tomb.air)
+        return st.keptTombs.count(tomb.guid) ? KeptTombFloorPct(map) : TombFloorPct(map, true);
+
+    return TombFloorPct(map, false) + (st.tombCover.count(tomb.guid) ? TOMB_COVER_MARGIN_PCT : 0.0f);
 }
 
 namespace
@@ -84,7 +88,8 @@ bool TombHeld(SgState const& st, TombInfo const& tomb)
     if (tomb.air)
         return st.phase == IccSindragosaPhaseId::Air && !st.released && !AirBreakable(st, tomb);
 
-    return !tomb.danger && st.phase == IccSindragosaPhaseId::Last && tomb.guid == st.newestTomb;
+    return !tomb.danger && st.phase == IccSindragosaPhaseId::Last &&
+           (tomb.guid == st.newestTomb || st.tombCover.count(tomb.guid));
 }
 
 bool IsSkullUnit(Unit* unit)
@@ -120,7 +125,7 @@ bool AnyTomb(SgState const&, TombInfo const&) { return true; }
 
 bool Breakable(SgState const& st, TombInfo const& tomb)
 {
-    return tomb.danger || tomb.air || tomb.guid != st.newestTomb;
+    return tomb.danger || tomb.air || (tomb.guid != st.newestTomb && !st.tombCover.count(tomb.guid));
 }
 
 Unit* NewestToWear(SgState const& st, Player* bot)
