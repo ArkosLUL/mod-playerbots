@@ -147,6 +147,9 @@ valid, no crash, no kill. 25N closest 8.8% (12%), medians 19-22%
 a pull (1.6). Sindragosa r22 starts on it; r21's question is with the
 user.
 
+**No new windows after window 191** (the user, 2026-12-19). Lanes still
+running finish and merge; their windows wait for the user's go.
+
 **Window 189, build `55efd424b`** (2026-12-19): Putricide r32, 60 of 60
 valid, no crash. 25N 15 kills (18), clean 5 / 4 / 6 (4 / 6 / 7), median 16
 deaths (2), his melee 4.8 a pull (2.4), Mutated Plague 4.3 (1.7), 8:59
