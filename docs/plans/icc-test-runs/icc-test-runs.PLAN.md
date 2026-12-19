@@ -88,6 +88,15 @@ answers: decisions 298-302; Sindragosa r18 builds 298-300 on window 176's
 pulls (25H direct heals landed about 30 times in 546 Asphyxiations on
 `a4720a670`).
 
+Merged since: Putricide r27 (296) `c65fdb234`, Lich King r28 `3f864d085`.
+The user's answers: decisions 303-305. Putricide r29 builds 303 (r28 began
+before it), Lich King r29 builds 304.
+
+**Window 177, build `c65fdb234`** (2026-12-19): Putricide r27, 60 of 60
+valid, no crash. 25N 13 kills, clean 5 / 1 / 7 (5 / 1 / 5); 25H no kill,
+closest 27% (15%), medians 67-72% (69-74%), Expunged Gas 16.3 a pull
+(12.7).
+
 **Window 176, build `1a2673e0e`** (2026-12-19): Sindragosa r17 25N and 25H,
 Gunship r3 at all four difficulties, 180 of 180 valid, no crash. Sindragosa
 no kill: 25N closest 12% (15%), medians 22-24% (23-25%); 25H closest 16%
@@ -1607,6 +1616,18 @@ which rewrote them after those docs were written.
 302. **Sindragosa first breath on the x 4439 middle prisoner deferred**
     (2026-12-19): ranged breaking that tomb first after touchdown (r17's
     option a) waits.
+303. **Putricide heroic saves both transition spits for the cloud**
+    (2026-12-19): on heroic the abomination spits on no ooze in the 80%
+    transition until he resumes, and the 82% hold lasts until the driver
+    has 90 energy, within its 45 s cap (Putricide r27's option c). Heroic
+    only, like the 82% hold. Amends decisions 242 and 296.
+304. **Lich King free tank's first Soul Reaper taunt covered**
+    (2026-12-19): the free tank takes its defensive with the reaper taunt
+    when under 70%, and the tank healers put it first from 5 s before the
+    due Soul Reaper (Lich King r28's question). Every difficulty.
+305. **Ritual of Souls click channel stops at the pull** (2026-12-19): a bot
+    channelling a Ritual of Souls click stops it when its raid enters
+    combat. Shared Base code, built outside the ICC lanes.
 
 ## Facts
 
