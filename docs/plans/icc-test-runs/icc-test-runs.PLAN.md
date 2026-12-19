@@ -188,6 +188,21 @@ after the build), failed every job as stale; rerun at the built head. 60 of
 9:05 (8:59), Mutated Plague 2.1 a pull (4.3). 25H no kill (2), closest 3.8%,
 medians 71-73% (73-74%), Expunged Gas 16.5 a pull (13.9).
 
+Merged since (2026-12-20), navprobed first:
+- Sindragosa r23 `d0565f70f` (326, 327, a1 tomb cover, a2 reader). Free
+  tank waits 13 yd past each beacon spot with her at H, A (4451.71,
+  2453.93), B (4402.48, 2450.98), and 12 turned fallbacks each: all on the
+  mesh at 203.38 except A's -20°, -40° (no floor, rejected by `FloorSpot`)
+  and -60° (4438.91, 2451.67) on the lower step at 199.5, which passes
+  `FloorSpot`'s 10 yd z slack. Next round: keep waits on the 203.4 floor.
+- Putricide r34 `55814374a` (325, 330, 331, a1-a3): `ICC_PP_DISC_STACK`
+  (4361.23, 3222.87) and its 2/4/6/8 yd rings, 33 points, all on the mesh
+  at 389.40.
+- Lich King r33 `545a25c98` (322-324): leftover spirit spots in phase two
+  with him at the centre, (503.63, -2119.66), (505.40,
+  -2117.89), (503.63, -2129.66), (505.40, -2131.43), each with its 1 yd
+  square: all read 840.857 (the platform is off the mesh everywhere).
+
 **Window 189, build `55efd424b`** (2026-12-19): Putricide r32, 60 of 60
 valid, no crash. 25N 15 kills (18), clean 5 / 4 / 6 (4 / 6 / 7), median 16
 deaths (2), his melee 4.8 a pull (2.4), Mutated Plague 4.3 (1.7), 8:59
