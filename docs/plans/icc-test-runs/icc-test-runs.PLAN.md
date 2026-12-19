@@ -107,6 +107,10 @@ The user's answers: decisions 308-313. Lich King r30 builds 308-310 and
 builds 313 (r19 began before it). Lich King r29's two questions are
 decisions 314 and 315, also for Lich King r30.
 
+Merged since: Putricide r29 (303, 306; r28's spot forecast backed out by its
+own condition) `4f06b0e10`. 305 holds on `6a0189be0`: no Ritual of Souls
+channel ran past a pull's first second in 60 pulls.
+
 **Window 180, build `2d1369fdf`** (2026-12-19): Sindragosa r18, 60 of 60
 valid, no crash, no kill. 25N closest 11% (12%), medians 18-22% (22-24%);
 25H closest 18% (16%), medians 24-37% (37-55%), Asphyxiation 3.4 a pull
