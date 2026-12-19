@@ -43,6 +43,8 @@ bool IccLichKingTauntTrigger::IsActive()
     return GetLkTauntTarget(botAI, aoeSpell) != nullptr;
 }
 
+bool IccLichKingReaperTauntTrigger::IsActive() { return IsLkReaperTauntDue(botAI); }
+
 bool IccLichKingPlagueCureTrigger::IsActive()
 {
     uint32 spellId = 0;

@@ -798,8 +798,8 @@ class Shockwave(unittest.TestCase):
             "    1 more hit only its victim\n"
             "  hits past the victim by its victim's lk.tank duty: free 2 cast(s), 3 hit (1 inside, 1 in it within"
             " 8 yd, 1 past)\n"
-            "  the free tank's casts by the cone's turn off the line out from C in degrees: up to 45 1, 45-90 0,"
-            " past 90 1\n"
+            "  the free tank's casts by the cone's turn off the line toward the ice shard in degrees: up to 45 1,"
+            " 45-90 0, past 90 1\n"
             "  free tank casts over 8 yd off it: 0, 0 hit past it, 0 died\n"
             "  lk.boundary: 1 melee DPS stepped out of a Shambling's boundary 1 time(s), out of its cone 1 time(s)\n"
             "  lk.stand addtank fetch walks: 0\n"
@@ -1408,6 +1408,11 @@ class Guide(unittest.TestCase):
         self.assertIn("    side          phase three not reached  [28 yd or more]  -\n", out)
         self.assertIn("    edge walk     never at 40%  [25 yd or more]  -\n", out)
         self.assertIn("    sacrifice     no Vile Spirits in phase three  [one or more]  -\n", out)
+
+    def test_a_soul_reaper_whose_window_reaches_a_phase_step_is_left_out_of_the_swap(self):
+        records = guide_pull() + [aura(298000, BULWARK, 73799)]
+        self.assertIn("    reaper swap   swapped on 1 of 2 Soul Reapers within 3 s  [every one]  FAIL\n",
+                      printed(lk.show_guide, load(records)))
 
     def test_a_soul_reaper_with_the_other_tank_off_duty_is_left_out_of_the_swap(self):
         records = guide_pull() + [note(175000, BULWARK, "lk.tank", "0")]

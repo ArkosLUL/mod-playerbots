@@ -237,7 +237,20 @@ enum class Foul : uint8
     Inside
 };
 
-Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, float coneDeg)
+bool TurnsToShard(LkState const& st, Unit* shambling)
+{
+    Unit* victim = shambling->GetVictim();
+    return victim && (victim->GetGUID() == st.freeTank || victim->GetGUID() == st.standIn) &&
+           shambling->GetExactDist2d(PolarSpot(ADD_TANK_SPOT)) <= FACE_REACH;
+}
+
+bool InArc(Unit* shambling, Position const& spot, float heading, float arc)
+{
+    float const off = Position::NormalizeOrientation(shambling->GetAbsoluteAngle(spot) - heading);
+    return off < arc || off > 2.0f * static_cast<float>(M_PI) - arc;
+}
+
+Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, float coneDeg, bool turning)
 {
     Unit* victim = shambling->GetVictim();
     if (!victim || victim == bot)
@@ -251,9 +264,9 @@ Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, fl
         return Foul::None;
 
     float const arc = coneDeg * static_cast<float>(M_PI) / 180.0f;
-    float const off =
-        Position::NormalizeOrientation(shambling->GetAbsoluteAngle(spot) - shambling->GetAbsoluteAngle(victim));
-    return off < arc || off > 2.0f * static_cast<float>(M_PI) - arc ? Foul::Cone : Foul::None;
+    bool const cone = InArc(shambling, spot, shambling->GetAbsoluteAngle(victim), arc) ||
+                      (turning && InArc(shambling, spot, shambling->GetAbsoluteAngle(PolarSpot(ADD_SHARD)), arc));
+    return cone ? Foul::Cone : Foul::None;
 }
 
 Foul ShamblingFoul(LkState const& st, Player* bot, Position const& spot, float inside, float coneDeg,
@@ -263,7 +276,7 @@ Foul ShamblingFoul(LkState const& st, Player* bot, Position const& spot, float i
     for (AddInfo const& add : st.adds)
         if (Creature* unit = add.entry == NPC_LK_SHAMBLING_HORROR ? CreatureOf(bot, add.guid) : nullptr)
         {
-            Foul const foul = FoulOf(bot, unit, spot, inside, coneDeg);
+            Foul const foul = FoulOf(bot, unit, spot, inside, coneDeg, TurnsToShard(st, unit));
             if (foul <= worst)
                 continue;
 
@@ -407,7 +420,8 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
         return;
     }
 
-    bool const ownFoul = shambling && FoulOf(bot, center, from, inside, cone) != Foul::None;
+    bool const ownFoul =
+        shambling && FoulOf(bot, center, from, inside, cone, TurnsToShard(st, center)) != Foul::None;
     bool const found = BoundaryRingSpot(st, bot, center, ownFoul, bs.boundarySpot) ||
                        BoundarySweepSpot(st, bot, center, bs.boundarySpot);
     bs.boundary = found;

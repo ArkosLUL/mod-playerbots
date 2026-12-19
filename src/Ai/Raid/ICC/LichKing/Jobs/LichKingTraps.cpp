@@ -99,9 +99,9 @@ bool SweepAround(LkState const& st, Player* bot, Position const& center, Positio
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
-    for (bool const outward : {true, false})
+    for (bool const facing : {true, false})
     {
-        if (outward && !faced)
+        if (facing && !faced)
             continue;
 
         for (float r = RELATCH_SWEEP_STEP; r <= RELATCH_SWEEP_MAX; r += RELATCH_SWEEP_STEP)
@@ -114,7 +114,7 @@ bool SweepAround(LkState const& st, Player* bot, Position const& center, Positio
                 Position const spot(center.GetPositionX() + r * std::cos(angle),
                                     center.GetPositionY() + r * std::sin(angle), center.GetPositionZ());
                 if ((anchor && spot.GetExactDist2d(*anchor) > within) ||
-                    (outward && !FacesOutward(*faced, spot, OUTWARD_PICK_DEG)) ||
+                    (facing && !FacesShard(*faced, spot, FACE_PICK_DEG)) ||
                     NearestTrap(st, spot) < TRAP_CLEAR + PARK ||
                     !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
                     !SegmentClearOfTraps(st, from, spot))
@@ -180,10 +180,10 @@ void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, 
     if (faced)
     {
         Position const add = faced->pos;
-        auto const outward = [&](float x, float y)
-        { return accept(x, y) && FacesOutward(add, Position(x, y, FLOOR_Z), OUTWARD_PICK_DEG); };
+        auto const facing = [&](float x, float y)
+        { return accept(x, y) && FacesShard(add, Position(x, y, FLOOR_Z), FACE_PICK_DEG); };
         found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
-                                                  prefer, outward, &cache);
+                                                  prefer, facing, &cache);
     }
 
     auto const clean = [&](float x, float y)
