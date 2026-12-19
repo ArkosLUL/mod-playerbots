@@ -137,6 +137,7 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     st.sinceAppMs = -1;
     st.abomination.Clear();
     st.abomEnergy = 0;
+    st.abomMaxEnergy = 0;
 
     uint32 const adhesive = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_ADHESIVE, boss);
     uint32 const bloat = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_GASEOUS_BLOAT, boss);
@@ -209,9 +210,19 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         spit = live && static_cast<int32>(spit->second - now) > 0 ? std::next(spit) : st.spitLandsMs.erase(spit);
     }
 
+    std::unordered_map<ObjectGuid, uint32> puddleBornMs;
     for (Creature* puddle : IccGetCreaturesByEntries(boss, {NPC_PP_PUDDLE}, SCAN_RANGE))
+    {
+        auto const seen = st.puddleBornMs.find(puddle->GetGUID());
+        uint32 const bornMs = seen != st.puddleBornMs.end() ? seen->second : now;
+        if (seen == st.puddleBornMs.end())
+            st.pairLandedMs = now;
+
+        puddleBornMs[puddle->GetGUID()] = bornMs;
         st.puddles.push_back(
-            {puddle->GetGUID(), puddle->GetPosition(), PP_PUDDLE_SCALE_RADIUS * puddle->GetObjectScale()});
+            {puddle->GetGUID(), puddle->GetPosition(), PP_PUDDLE_SCALE_RADIUS * puddle->GetObjectScale(), bornMs});
+    }
+    st.puddleBornMs = std::move(puddleBornMs);
 
     for (Creature* bomb : IccGetCreaturesByEntries(boss, {NPC_PP_GAS_BOMB}, SCAN_RANGE))
     {
@@ -251,6 +262,7 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     {
         st.abomination = abo->GetGUID();
         st.abomEnergy = abo->GetPower(POWER_ENERGY);
+        st.abomMaxEnergy = abo->GetMaxPower(POWER_ENERGY);
     }
 }
 

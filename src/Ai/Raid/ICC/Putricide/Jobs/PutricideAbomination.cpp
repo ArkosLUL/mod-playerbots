@@ -36,6 +36,7 @@ constexpr float DRINK_REACH = 2.0f;
 constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
 constexpr uint32 EAT_ENERGY = 4;
+constexpr uint32 PAIR_SPREAD_MS = 6000;
 constexpr uint32 RISE_WAIT_MS = 3000;
 constexpr float DRIVE_CLEAR = 1.0f;
 constexpr float DRIVE_ARRIVED = 1.0f;
@@ -43,6 +44,17 @@ constexpr float DRIVE_RING_STEP = 2.0f;
 constexpr float DRIVE_RING_MAX = 16.0f;
 constexpr uint8 DRIVE_ANGLES = 16;
 constexpr float SLASH_INSIDE = 1.0f;
+
+bool NewestPair(PpState const& st, Puddle const& puddle)
+{
+    return getMSTimeDiff(puddle.bornMs, st.pairLandedMs) <= PAIR_SPREAD_MS;
+}
+
+bool Edible(PpState const& st, Puddle const& puddle)
+{
+    bool const overflows = !st.abomination.IsEmpty() && st.abomEnergy + EAT_ENERGY > st.abomMaxEnergy;
+    return !overflows || NewestPair(st, puddle);
+}
 
 bool FreeOfPuddles(PpState const& st, Position const& at, Puddle const* eaten, float margin)
 {
@@ -307,8 +319,8 @@ void UpdateEating(PpState& st)
         return;
     }
 
-    bool const kept = std::any_of(st.puddles.begin(), st.puddles.end(),
-                                  [&st](Puddle const& puddle) { return puddle.guid == st.eating; });
+    bool const kept = std::any_of(st.puddles.begin(), st.puddles.end(), [&st](Puddle const& puddle)
+                                  { return puddle.guid == st.eating && Edible(st, puddle); });
     if (kept)
         return;
 
@@ -317,7 +329,7 @@ void UpdateEating(PpState& st)
     auto const rank = [&st](Puddle const& puddle)
     { return std::make_pair(puddle.radius, puddle.at.GetExactDist2d(st.spotPos) - puddle.radius); };
     for (Puddle const& puddle : st.puddles)
-        if (!pick || rank(puddle) < rank(*pick))
+        if (Edible(st, puddle) && (!pick || rank(puddle) < rank(*pick)))
             pick = &puddle;
 
     if (pick)
@@ -450,7 +462,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     bool const overflows = abo->GetPower(POWER_ENERGY) + EAT_ENERGY > abo->GetMaxPower(POWER_ENERGY);
     for (Puddle const& puddle : st->puddles)
     {
-        if (passing || overflows || puddle.guid != st->eating)
+        if (passing || puddle.guid != st->eating || (overflows && !NewestPair(*st, puddle)))
             continue;
 
         Creature* unit = bot->GetMap()->GetCreature(puddle.guid);

@@ -26,6 +26,7 @@ struct Puddle
     ObjectGuid guid;
     Position at;
     float radius = 0.0f;
+    uint32 bornMs = 0;
 };
 
 struct Bomb
@@ -106,11 +107,14 @@ struct PpState
     std::vector<Add> clouds;
     std::unordered_set<ObjectGuid> pickedClouds;
     std::vector<Puddle> puddles;
+    std::unordered_map<ObjectGuid, uint32> puddleBornMs;
+    uint32 pairLandedMs = 0;
     std::vector<Bomb> bombs;
     std::vector<Goo> goo;
     std::vector<GooOrigin> gooOrigins;
     ObjectGuid abomination;
     uint32 abomEnergy = 0;
+    uint32 abomMaxEnergy = 0;
     std::vector<ObjectGuid> carriers;
     std::unordered_set<ObjectGuid> sick;
     std::unordered_map<ObjectGuid, uint8> mutated;
