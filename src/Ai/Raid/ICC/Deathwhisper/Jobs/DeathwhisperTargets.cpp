@@ -135,6 +135,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
     Unit* best = nullptr;
     int bestTier = 0;
     bool capped = false;
+    bool fresh = false;
     for (ObjectGuid const& guid : state.adds)
     {
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
@@ -152,6 +153,12 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
             continue;
         }
 
+        if (LdwFreshFanatic(state, add))
+        {
+            fresh = true;
+            continue;
+        }
+
         bool better = !best || tier < bestTier;
         if (best && tier == bestTier && best != current)
             better = add == current || add->GetHealthPct() < best->GetHealthPct() ||
@@ -165,6 +172,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
     }
 
     RaidObs::NoteDerived(bot, "ldw.addcap", capped ? "1" : "0");
+    RaidObs::NoteDerived(bot, "ldw.fresh", fresh ? "1" : "0");
     if (best)
     {
         why = AddName(best);
@@ -463,8 +471,14 @@ bool LdwSwingCapped(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     Unit* swing = bot->GetVictim();
-    return swing && IsDutyBot(bot) && IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot) && LdwBoss(botAI) &&
-           LdwCappedOnAdd(bot, swing, true);
+    if (!swing || !IsDutyBot(bot) || !IsRaidDpsBot(bot) || !PlayerbotAI::IsMelee(bot) || !LdwBoss(botAI))
+        return false;
+
+    if (LdwCappedOnAdd(bot, swing, true))
+        return true;
+
+    LdwState const* state = swing->GetEntry() == NPC_LDW_CULT_FANATIC ? LiveState(botAI) : nullptr;
+    return state && LdwFreshFanatic(*state, swing);
 }
 
 Unit* LdwTarget(PlayerbotAI* botAI)

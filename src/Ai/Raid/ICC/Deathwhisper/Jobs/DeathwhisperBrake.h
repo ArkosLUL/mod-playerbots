@@ -19,6 +19,7 @@ bool LdwPushStopDue(PlayerbotAI* botAI);
 bool LdwStopPush(PlayerbotAI* botAI);
 bool LdwDominateDue(PlayerbotAI* botAI);
 bool LdwCappedOnAdd(Player* bot, Unit* add, bool onIt);
+bool LdwFreshFanatic(LdwState const& state, Unit* add);
 bool LdwCappedAddNear(PlayerbotAI* botAI, Unit* target);
 float LdwPullShare(Unit* add, Player* tank);
 }

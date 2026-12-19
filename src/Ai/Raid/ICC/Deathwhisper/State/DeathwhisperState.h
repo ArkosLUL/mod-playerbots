@@ -84,6 +84,9 @@ struct LdwState
 
     ObjectGuid herTank;
     uint32 herTankMs = 0;
+    bool settling = false;
+    bool tankUp = false;
+    bool addTankUp = false;
     RaidObs::ObsValue<bool> open{"ldw.open"};
 
     RaidObs::ObsGuidMap<ObjectGuid> purgeDuty{"ldw.purge"};
@@ -98,7 +101,8 @@ struct LdwState
     bool volleyUp = false;
     uint32 waves = 0;
     uint32 waveMs = 0;
-    std::unordered_set<ObjectGuid> addsSeen;
+    std::unordered_map<ObjectGuid, uint32> addsSeen;
+    std::unordered_set<ObjectGuid> addsHeld;
     uint32 pushSince = 0;
     bool pushDone = false;
     RaidObs::ObsValue<bool> push{"ldw.push"};
