@@ -481,10 +481,13 @@ void CutFlooredTombCasts(SgState const& st, std::vector<Player*> const& members)
         if (!spell || spell->getState() != SPELL_STATE_PREPARING)
             spell = member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
 
-        Unit* target = spell ? spell->m_targets.GetUnitTarget() : nullptr;
-        TombInfo const* tomb = target && target->GetEntry() == NPC_SG_ICE_TOMB ? FindTomb(st, target->GetGUID())
-                                                                               : nullptr;
-        if (tomb && TombHeld(st, *tomb) && target->GetHealthPct() <= HeldTombFloorPct(st, target->GetMap(), *tomb))
+        ObjectGuid const targetGuid = spell ? spell->m_targets.GetUnitTargetGUID() : ObjectGuid::Empty;
+        TombInfo const* tomb = targetGuid ? FindTomb(st, targetGuid) : nullptr;
+        if (!tomb || !TombHeld(st, *tomb))
+            continue;
+
+        Creature* target = ObjectAccessor::GetCreature(*member, targetGuid);
+        if (target && target->GetHealthPct() <= HeldTombFloorPct(st, target->GetMap(), *tomb))
             ai->RequestSpellInterrupt();
     }
 }
