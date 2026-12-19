@@ -412,7 +412,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                     abo->IsWithinLOSInMap(unit))
                     ooze = unit;
 
-            bool const oozeHeld = st->heroic && st->gate.Get() != PpGate::Off;
+            bool const oozeHeld = st->heroic && (st->phase == 1 || st->gate.Get() != PpGate::Off);
             Unit* pick = cloud && energy >= cost ? cloud : nullptr;
             if (!pick && ooze && !oozeHeld && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
                 pick = ooze;

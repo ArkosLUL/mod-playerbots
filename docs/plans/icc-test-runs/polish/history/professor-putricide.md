@@ -2085,3 +2085,90 @@ most 3 (6), berserk wipes at most 1. Back-outs: the meal spot if 252 fails
 slowed-chase kiter deaths pass 30. No retunes.
 
 **Shared code:** none. **Questions:** State 1, 2.
+
+## Round 26 (build `28862ec37`, round 25's code)
+
+**Read:** window reports `w170-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide`, `--chases`, `--abom` and
+`--puddles` over all 60; scratch: spot 34's estimated foul against
+`pp.spot` leaving 34 (iccn3 +32.1 s against +31.9, iccn6 +36.8 against
++35.6), the driver's off-meal ticks by whether an eating spot cleared the
+other puddle, slot healers at each eruption against the erupting ooze's
+adhesive cast, slowed chases' kite legs and kiter deaths by raid dead.
+
+**Deaths** (25N, 25H): his melee 176 (22 pulls), 83; Mutated Plague 115
+(12), 0; Eruption 64, 132; Malleable Goo 56 (13), 1; Mutated Slime/Slime
+Puddle 51, 6; Expunged Gas 49 (4), 471 (30); Choking Gas Explosion 21, 16;
+Transformation 12, 115; Bloat 11, 60; Adhesive 2, 16; Unbound Plague 0, 8.
+25N killed 13, 12 clean; wipes 3 in P2, 1 at the berserk, 13 in P3. 25H
+closest 31% (icch19, A).
+
+**Verdict on round 25:**
+
+- **Meal spot:** holds, partly. Out of puddles 26 to 18 pulls (target 16);
+  read as round 26 reads it, 3. 252 3 to 2. Back-out (252 5+, out of
+  puddles 26+) clear.
+- **Onward-leg rank:** holds, partly. Boxed slowed chases 23 to 19 (25N) and
+  24 to 14 (25H), target under 12 each missed; slowed catches 7 to 5 (met).
+  Slowed-chase kiter deaths 34 passed the back-out's 30, but 32 came with
+  15-30 of the raid already dead; with 10 or fewer dead, 2 (iccn20; icch30
+  2:45). The back-out counted wipe tails: kept, the back-out restated to
+  kiter deaths with 10 or fewer dead, 6+.
+- 25N clean kills 14 to 12 (target 14), early P2 wipes 6 to 3, berserk
+  wipes 2 to 1, 237 kited through 1 (met).
+
+**1. Slot healers stand in an idle ooze's eruption** (healers off the ooze
+stack 16 by round 26's reading: 7, 9). Of 67 eruption hits on slot healers
+65 came 3.0-4.2 s after the erupting ooze's adhesive cast row: the pick
+landed within its reach and it erupted on the next 1 s search. 33 stood
+within 12 yd of the ooze as the cast began, most others walked in during
+it, back to a slot after the last eruption's dodge (`eruption move 12`,
+`hold`). iccn2
+1:02.118: Icncac (paladin, slot healer) cast Holy Light back to back 5.7 yd
+off, no adhesive row (landed and erupted in one tick), no dodge. Bug:
+`EruptionHazards` (`PutricideDodge.cpp`) builds the slot healers' hazard
+from an ooze's victim, known only once the adhesive aura lands, at most 1 s
+before such an eruption. Fix: a live ooze with no victim is a 12 yd
+`eruption` hazard round itself for slot healers, so they step out, their
+stand walk refuses a slot inside it, and the tick wakes them from casts.
+Every difficulty and size; no other duty changes.
+
+**2. 239's check, built (decision 294).** `guide_p3_table` reads him from
+his first P3 swing until the first snapshot with a live puddle's estimated
+radius within 11 yd of his table (spot 34's foul, `SpotFouled`), n/a when
+that comes first. Puddle stacks no longer grow under Tear Gas (the players'
+71615 auras merged, each 20 s at most; `spell_putricide_grow_stacker_aura`
+skips its tick under 71618), in `--puddles` and 252 too. On `28862ec37`:
+23 pass, 2 fail (iccn10, icch22: his first swing 29 yd off at a wipe), 3
+n/a (fouled at 35%), against 27 fails read the old way.
+
+**3. Reader fixes.** `healers off the ooze stack` counted a healer dead
+after any death, so a resurrected one never counted (iccn21, iccn8,
+icch22): it lives again once a later snapshot shows its health. Out of
+puddles counted a tick from a twin covering every spot within the meal's
+eating depth (radius less 1.5 yd, 1 at least) as stray; `--abom` now shows
+it apart. 1,115k of 1,794k off-meal damage was such; 18 fails to 3 (iccn20
+23%, icch16 15%, icch19 10%).
+
+**Not picked:** slowed kiters flipping legs at the rim (iccn22 2:59.9
+Icnwag: a `reach` leg north into the rim by the table, then legs west and
+east every 200 ms as the gap fell 22 to 10 yd, caught 3:02.6, 23 dead;
+icch29 4:48.4 Icifaj: `back` legs west toward the cloud, one east at
+4:49.012 dropped 300 ms later, gap 18.8 to 8.8 yd in 2 s): 3 of 5 slowed
+catches, but why the east leg is dropped is unread, and ranking reversing
+legs last is untried. 25H unslowed re-picks (question 1); no add at a
+transition 15 (the cap); Blink 10 and 25N P3 tank deaths, not root-caused.
+
+**Reader:** the above, tests for the Tear Gas pause and spans, the foul and
+its n/a, the risen healer and the twin split.
+
+**Next window should show:** healers off the ooze stack at most 6 pulls
+(16), slot-healer eruption hits under 20 (67); 239 at most 2 fails, out of
+puddles at most 4 (3), 252 at most 3 (2); slowed catches under 7 (5), boxed
+slowed chases at most 19 (25N) and 14 (25H); 25N 12+ clean kills, early P2
+wipes at most 3. Back-outs: the idle-ooze hazard if healers off the stack
+fails 12+ pulls or 25N early P2 wipes pass 3; the onward-leg rank if slowed
+catches pass 7 or slowed-chase kiter deaths with 10 or fewer of the raid
+dead reach 6. No retunes.
+
+**Shared code:** none. **Questions:** State 1.

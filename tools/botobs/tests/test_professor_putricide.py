@@ -391,6 +391,21 @@ class Rides(unittest.TestCase):
             "     2:30.000   3:25.000  peak  30  last  30  phase 3\n"
             "  no Regurgitated Ooze cast\n"))
 
+    def test_the_driver_names_a_cast_it_held_from_the_pull(self):
+        def held(when: int, spell: int) -> dict:
+            return {"t": when, "e": "snap", "u": [[AEGIS, 4356.0, 3190.0, 389.4, 0.0, 100.0, 100.0, 0, 0, 0, spell, 0,
+                                                   1, 100.0]]}
+
+        records = ridden(spits=False) + [{"t": 1, "e": "spell", "sp": 58887, "n": "Ritual of Souls"},
+                                         held(500, 58887), held(1500, 58887), held(2500, 0),
+                                         walk(3000, AEGIS, "icc putricide abomination")]
+        trace = load(sorted(records, key=lambda rec: rec.get("t", float("-inf"))))
+        self.assertIn("  Aegis: first drink walk at 0:03.000, casting Ritual of Souls 58887 from the pull to "
+                      "0:01.500\n", printed(pp.show_abom, trace))
+        free = [rec for rec in records if rec.get("e") != "snap" or rec["t"] not in (500, 1500)]
+        trace = load(sorted(free, key=lambda rec: rec.get("t", float("-inf"))))
+        self.assertIn("  Aegis: first drink walk at 0:03.000\n", printed(pp.show_abom, trace))
+
     def test_an_exit_names_the_tank_death_and_its_rise(self):
         def tank(when: int, health: float) -> dict:
             return {"t": when, "e": "snap", "u": [[BULWARK, 4356.0, 3200.0, 389.4, 0.0, health, 100.0, 0, 0, 0, 0, 0,
@@ -855,8 +870,8 @@ class Guide(unittest.TestCase):
             "healers a median 15 yd or less from him] no snapshot of him in phases 1-2\n"
             "    242 slash while eating        n/a   [80%+ of eats with its target in reach (5.5 yd for an add, 8 for "
             "him) slash within 1 s] no Eat Ooze cast\n"
-            "    242 no ooze spit at 82%/37%   n/a   [no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to "
-            "35%] no snapshot of him at 82% before 80% or at 37% before 35%\n"
+            "    242/296 no heroic ooze spit   pass  [on heroic, no Regurgitated Ooze on a green ooze in phase 1 or "
+            "from 37% to 35%] phase 1 0 ooze spit(s); not ridden at 80%, 0 in its transition\n"
             "    237 stacked before the pick   n/a   [at each heroic transition's first ooze pick, the ranged and "
             "healers a median 4 yd or less off their middle, it 15 yd or less from him] 80% no ooze pick seen, 35% no "
             "ooze pick seen\n"
@@ -868,8 +883,8 @@ class Guide(unittest.TestCase):
             "table side over 2 stacker(s), 1 eruption(s)\n"
             "    healers off the ooze stack    FAIL  [each eruption misses 2 living healer bots] 0 of 1 eruption(s) "
             "missed 2 living healer bots\n"
-            "    239 phase 3 by his table      n/a   [his first phase 3 swing within 10 yd of his table, then 50%+ "
-            "within 30 yd until a puddle comes within 11 yd of it] no swing of his in phase 3\n"
+            "    239 phase 3 by his table      n/a   [his first swing 10+ s after 35% within 10 yd of his table, then "
+            "50%+ within 30 yd until a puddle comes within 11 yd of it] no swing of his from 10 s after 35%\n"
             "    239 Pain Suppression share    n/a   [no share taunt bare while a discipline priest bot had Pain "
             "Suppression free] no share taunt\n"
             "    238 plague bounces in phase 3 n/a   [no pass or receive walk in phase 3] no Unbound Plague in phase "
@@ -1006,16 +1021,22 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_eat_slash(load(pull() + [aimed, cast(10000, ABOMINATION, 72527)])),
                          ("FAIL", "0 of 1 eat(s) with its target in reach slashed within 1 s; 1 eat(s) in all"))
 
-    def test_no_ooze_spit_in_the_last_two_percent(self):
-        low = snap(80000, (PUTRICIDE, 4356.6, 3242.8))
-        low["u"][0][pp.HEALTH] = 81.0
-        records = pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"}, low,
-                            riding(89000)]
-        self.assertEqual(pp.guide_spit_hold(load(records)), ("pass", "82-80% 0 ooze spit(s), 100 energy at 80%"))
-        spit = {"t": 85000, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": OOZE}
-        self.assertEqual(pp.guide_spit_hold(load(records + [spit])),
-                         ("FAIL", "82-80% 1 ooze spit(s), 100 energy at 80%"))
-        self.assertEqual(pp.guide_spit_hold(load(pull(diff=1))), ("n/a", "normal mode: no transition hold"))
+    def test_no_heroic_ooze_spit_in_phase_one(self):
+        records = pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+                            riding(89000), hit(105000, BULWARK, 0, PUTRICIDE, 6000)]
+
+        def spit(when: int) -> dict:
+            return {"t": when, "e": "cast", "s": ABOMINATION, "sp": 72457, "tgt": OOZE}
+
+        self.assertEqual(pp.guide_spit_hold(load(records)),
+                         ("pass", "phase 1 0 ooze spit(s); 100 energy at 80%, 0 in its transition"))
+        self.assertEqual(pp.guide_spit_hold(load(records + [spit(40000)])),
+                         ("FAIL", "phase 1 1 ooze spit(s); 100 energy at 80%, 0 in its transition"))
+        self.assertEqual(pp.guide_spit_hold(load(records + [spit(95000)])),
+                         ("pass", "phase 1 0 ooze spit(s); 100 energy at 80%, 1 in its transition"))
+        self.assertEqual(pp.guide_spit_hold(load(records + [spit(106000)])),
+                         ("pass", "phase 1 0 ooze spit(s); 100 energy at 80%, 0 in its transition"))
+        self.assertEqual(pp.guide_spit_hold(load(pull(diff=1))), ("n/a", "normal mode: no ooze spit hold"))
 
     def test_stacked_on_him_before_the_transition_pick(self):
         pick = cast(92000, OOZE, 72836)
@@ -1101,27 +1122,34 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_taunt_reach(load(pull(diff=1)[:6])), ("n/a", "no phase 3"))
 
     def test_phase_three_by_his_table(self):
-        swing = hit(206000, BULWARK, 0, PUTRICIDE, 6000)
-        near = pull() + [snap(205000, (PUTRICIDE, 4356.6, 3265.0)), snap(210000, (PUTRICIDE, 4356.6, 3262.0)), swing]
-        far = pull() + [snap(205000, (PUTRICIDE, 4356.6, 3175.0)), snap(210000, (PUTRICIDE, 4356.6, 3175.0)), swing]
+        swing = hit(215000, BULWARK, 0, PUTRICIDE, 6000)
+        near = pull() + [snap(214000, (PUTRICIDE, 4356.6, 3265.0)), snap(220000, (PUTRICIDE, 4356.6, 3262.0)), swing]
+        far = pull() + [snap(214000, (PUTRICIDE, 4356.6, 3175.0)), snap(220000, (PUTRICIDE, 4356.6, 3175.0)), swing]
         self.assertEqual(pp.guide_p3_table(load(near)),
-                         ("pass", "first phase 3 swing 6.0 s after 35%, 2 yd from his table; 100% of the 54.0 s from "
-                                  "it to the pull's end within 30 yd"))
+                         ("pass", "first phase 3 swing 15.0 s after 35%, 2 yd from his table; 100% of the 45.0 s "
+                                  "from it to the pull's end within 30 yd"))
         self.assertEqual(pp.guide_p3_table(load(far)),
-                         ("FAIL", "first phase 3 swing 6.0 s after 35%, 88 yd from his table; 0% of the 54.0 s from "
+                         ("FAIL", "first phase 3 swing 15.0 s after 35%, 88 yd from his table; 0% of the 45.0 s from "
                                   "it to the pull's end within 30 yd"))
 
+    def test_phase_three_skips_the_swing_crossing_35(self):
+        crossing = [snap(199900, (PUTRICIDE, 4356.6, 3240.0)), hit(200000, BULWARK, 0, PUTRICIDE, 6000)]
+        near = pull() + crossing + [snap(214000, (PUTRICIDE, 4356.6, 3265.0)), hit(215000, BULWARK, 0, PUTRICIDE, 6000)]
+        self.assertEqual(pp.guide_p3_table(load(near))[1].split(";")[0],
+                         "first phase 3 swing 15.0 s after 35%, 2 yd from his table")
+        self.assertEqual(pp.guide_p3_table(load(pull() + crossing)), ("n/a", "no swing of his from 10 s after 35%"))
+
     def test_phase_three_by_his_table_until_a_puddle_fouls_it(self):
-        swing = hit(206000, BULWARK, 0, PUTRICIDE, 6000)
+        swing = hit(215000, BULWARK, 0, PUTRICIDE, 6000)
         puddle = {"t": 1, "e": "unit", "g": CREATURE | 804, "en": 37690, "n": "Growing Ooze Puddle"}
-        dragged = pull() + [puddle, snap(205000, (PUTRICIDE, 4356.6, 3265.0)), swing,
-                            snap(207000, (PUTRICIDE, 4356.6, 3265.0), (CREATURE | 804, 4356.2, 3240.0)),
+        dragged = pull() + [puddle, snap(207000, (PUTRICIDE, 4356.6, 3265.0), (CREATURE | 804, 4356.2, 3240.0)),
+                            swing, snap(216000, (PUTRICIDE, 4356.6, 3265.0), (CREATURE | 804, 4356.2, 3240.0)),
                             snap(230000, (PUTRICIDE, 4356.6, 3205.0), (CREATURE | 804, 4356.2, 3240.0)),
                             snap(240000, (PUTRICIDE, 4356.6, 3205.0), (CREATURE | 804, 4356.2, 3240.0))]
         self.assertEqual(pp.table_fouled(load(dragged), 200000), 230000)
         self.assertEqual(pp.guide_p3_table(load(dragged)),
-                         ("pass", "first phase 3 swing 6.0 s after 35%, 2 yd from his table; 100% of the 24.0 s from "
-                                  "it to a puddle fouled his table within 30 yd"))
+                         ("pass", "first phase 3 swing 15.0 s after 35%, 2 yd from his table; 100% of the 15.0 s "
+                                  "from it to a puddle fouled his table within 30 yd"))
         early = pull() + [puddle, snap(201000, (CREATURE | 804, 4356.2, 3250.0)), swing,
                           snap(205000, (PUTRICIDE, 4356.6, 3265.0), (CREATURE | 804, 4356.2, 3250.0))]
         self.assertEqual(pp.guide_p3_table(load(early)),
