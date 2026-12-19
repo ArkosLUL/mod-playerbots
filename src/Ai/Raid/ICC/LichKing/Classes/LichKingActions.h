@@ -28,11 +28,11 @@ protected:
     using NitroRule = bool (*)(PlayerbotAI*, Position const&);
 
     bool WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
-                 NitroRule nitro = nullptr);
+                 NitroRule nitro = nullptr, bool reaim = false);
 
 private:
     Position const* WalkInFlight();
-    bool WalkTo(Position const& spot, MovementPriority priority, bool interrupt);
+    bool WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim);
     bool BookedOnWalkSpot();
 
     Position walkSpot;

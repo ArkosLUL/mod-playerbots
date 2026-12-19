@@ -5,11 +5,11 @@
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
     the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
-    the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken
+    the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
     the_lich_king.py <file> --focus        lk.focus spans with his health at each end; Shamblings alive into the first winter
-    the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn, far casts and casts beside him; boundary and cone steps; fetch walks
+    the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn, far casts and casts beside him; boundary and cone steps; fetch walks; the free tank's stand moves refused
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
@@ -89,8 +89,9 @@ What the generic views miss here:
   Shambling within 10 yd of him by the same bands off the line from it to AT (fetched from AT's side,
   its cone points away from the melee behind him), with their hits and deaths; then `lk.boundary`, the
   melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`); then `lk.stand`
-  `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off. `--summary`
-  prints it.
+  `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off; then the free
+  tank's `icc lich king stand` moves, issued and refused by the movement lock (`wait`) while its last
+  one ran. `--summary` prints it.
 - **`--redirects` reads the proc auras**, no probe: a Misdirection window opens with the hunter's proc and
   goes to the target of its last Misdirection cast, a Tricks of the Trade window opens with the buff on its
   recipient. Windows count by recipient, `holder` for the tank `lk.tank` held at `1`. A turn is him, a
@@ -145,7 +146,9 @@ What the generic views miss here:
   nearest living member or add within 10 yd, the later ones with nobody there (the core casts the jump
   on every removal, reach or not, so its cast row can't tell them apart), and one of the first two whose
   carrier's sample nearest the cast stood over 20 yd from every living add on the free tank or stand-in
-  (every living add while they hold none) judged as a later one; the share of phase one DPS
+  (every living add while they hold none) judged as a later one, and a later one cast on the free tank
+  or stand-in (`lk.tank` at the cast) judged as a pile one, its cure jumps it onto their adds; the
+  share of phase one DPS
   casts on him or an add outside `lk.focus` that went to him, triggered ones (procs, area ticks,
   disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
   rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
@@ -236,6 +239,8 @@ PRESPREAD_LOOK_MS = 6000
 DUTY_LOOK_MS = 1500
 TRAP_RETURN_MS = 1500
 TRAP_DODGE_WALK = "icc lich king shadow trap"
+STAND_WALK = "icc lich king stand"
+MOVE_WAITING = "wait"
 FLIP_LOOK_MS = 1000
 
 DRUDGE_GHOUL = 37695
@@ -343,6 +348,7 @@ NITRO_BOOSTS = (55004,)
 AREA_TAUNTS = (1161, 5209)
 AREA_TAUNT_YD = 15.5
 PILE_PLAGUES = 2
+PILE_TANKS = ("free", "stand-in")
 PLAGUE_JUMP_YD = 10.0
 PLAGUE_FAR_YD = 20.0
 PLAGUE_SAMPLE_MS = 1000
@@ -818,6 +824,7 @@ def show_plague(trace: Trace) -> None:
         print("  lk.plague noted no carrier")
     show_duty(trace, "lk.cure", "cures by rule, the carriers", creature=False)
     print(f"  Necrotic Plague ticks taken: {icc.ranked(trace, hits(trace, NECROTIC_PLAGUE)) or 'none'}")
+    show_plague_misses(trace)
 
 
 def show_adds(trace: Trace) -> None:
@@ -1182,6 +1189,19 @@ def show_shockwave(trace: Trace) -> None:
         print("  lk.boundary: no melee DPS stepped out of a Shambling's boundary or cone")
     fetches = sum(1 for spans in spans_of(trace, "lk.stand").values() for value, _, _ in spans if value == FETCH_NOTE)
     print(f"  lk.stand {FETCH_NOTE} walks: {fetches}")
+    issued, refused = free_stand_moves(trace)
+    print(f"  the free tank's stand moves: {issued} issued, {refused} refused while its last one ran")
+
+
+def free_stand_moves(trace: Trace) -> tuple[int, int]:
+    tanks = spans_of(trace, "lk.tank")
+    issued = refused = 0
+    for rec in trace.of("move"):
+        if rec.get("by") != STAND_WALK or role_at(tanks, rec.get("g"), rec["t"]) != "free":
+            continue
+        issued += bool(rec.get("ok"))
+        refused += not rec.get("ok") and rec.get("r") == MOVE_WAITING
+    return issued, refused
 
 
 def show_shockwave_duties(rows: list[dict]) -> None:
@@ -2508,12 +2528,28 @@ def pile_gap(trace: Trace, carrier: int, when: int, adds: set[int], alive,
 
 
 def guide_plague(trace: Trace) -> tuple[str, bool | None]:
+    rows = plague_rows(trace)
+    if not rows:
+        return "no phase one Necrotic Plague", None
+    kinds = collections.Counter(row["kind"] for row in rows)
+    misses = collections.Counter(row["kind"] for row in rows if not row["ok"])
+    piled = sum(1 for row in rows if row["kind"] == "pile" and row["onto"] == "add")
+    spread = sum(1 for row in rows if row["kind"] == "pile" and row["onto"] == "member")
+    first = min(len(rows), PILE_PLAGUES)
+    later = len(rows) - first
+    on_tank = (f", {kinds['tank']} on the add tank ({kinds['tank'] - misses['tank']} onto an add)"
+               if kinds["tank"] else "")
+    return (f"first {first}: {piled} jumped onto an add, {spread} onto a member, {kinds['far']} far"
+            f" ({kinds['far'] - misses['far']} onto nobody); later {later}: {kinds['later'] - misses['later']} ended"
+            f" with nobody within {PLAGUE_JUMP_YD:.0f} yd{on_tank}", not misses)
+
+
+def plague_rows(trace: Trace) -> list[dict]:
+    """Each phase one fresh plague on a member: its kind under 226 and whether it ended where that wants."""
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
     fresh = sorted((rec["t"], rec.get("tgt")) for rec in trace.of("cast")
                    if rec.get("sp") in NECROTIC_PLAGUE and rec.get("tgt") in roster and phase_at(steps, rec["t"]) == "one")
-    if not fresh:
-        return "no phase one Necrotic Plague", None
     removed: dict[int, list[int]] = {}
     for rec in trace.of("aura"):
         if rec.get("sp") in NECROTIC_PLAGUE and rec.get("r") and rec.get("d") in roster:
@@ -2523,24 +2559,45 @@ def guide_plague(trace: Trace) -> tuple[str, bool | None]:
     alive = alive_check(trace, units)
     victims = victims_of(trace, (SHAMBLING_HORROR, DRUDGE_GHOUL))
     tanks = spans_of(trace, "lk.tank")
-    piled = spread = clear = far = far_clear = 0
+    rows = []
     for index, (when, carrier) in enumerate(fresh):
         end = next((stamp for stamp in removed.get(carrier, []) if stamp >= when), None)
         sampled, landing = plague_landing(trace, carrier, end, units, alive) if end is not None else (False, None)
         gap = pile_gap(trace, carrier, when, adds, alive, victims, tanks) if index < PILE_PLAGUES else None
+        onto = "add" if landing in adds else "member" if landing in roster else "nobody" if sampled else "unsampled"
         if gap is not None and gap > PLAGUE_FAR_YD:
-            far += 1
-            far_clear += sampled and landing is None
+            kind, ok = "far", onto == "nobody"
         elif index < PILE_PLAGUES:
-            piled += landing in adds
-            spread += landing in roster
+            kind, ok = "pile", onto == "add"
+        elif role_at(tanks, carrier, when) in PILE_TANKS:
+            kind, ok = "tank", onto == "add"
         else:
-            clear += sampled and landing is None
-    first = min(len(fresh), PILE_PLAGUES)
-    later = len(fresh) - first
-    return (f"first {first}: {piled} jumped onto an add, {spread} onto a member, {far} far ({far_clear} onto"
-            f" nobody); later {later}: {clear} ended with nobody within {PLAGUE_JUMP_YD:.0f} yd",
-            piled == first - far and far_clear == far and clear == later)
+            kind, ok = "later", onto == "nobody"
+        apart = None
+        if landing:
+            here, there = at(trace, carrier, end, NEAREST, PLAGUE_SAMPLE_MS), at(trace, landing, end, NEAREST,
+                                                                               PLAGUE_SAMPLE_MS)
+            apart = dist2(here, there) if here and there else None
+        rows.append({"cast": when, "carrier": carrier, "kind": kind, "end": end, "landing": landing,
+                     "onto": onto, "apart": apart, "ok": ok})
+    return rows
+
+
+def show_plague_misses(trace: Trace) -> None:
+    misses = [row for row in plague_rows(trace) if not row["ok"]]
+    if not misses:
+        return
+    wanted = {"pile": "onto an add", "tank": "onto an add", "far": "onto nobody", "later": "onto nobody"}
+    print("  226 misses: each phase one plague not ending where 226 wants: its kind, end, and nearest unit in reach")
+    for row in misses:
+        end = clock(row["end"]) if row["end"] is not None else "never"
+        landing = row["onto"]
+        if row["landing"]:
+            landing = (victim_label(trace, row["landing"]) if row["onto"] == "member"
+                       else f"{trace.name(row['landing'])} {row['landing'] & COUNTER_MASK}")
+            landing += f" {row['apart']:.1f} yd off" if row["apart"] is not None else ""
+        print(f"    {clock(row['cast'])}  {victim_label(trace, row['carrier'])} {row['kind']}, wants"
+              f" {wanted[row['kind']]}; ended {end}, {landing}")
 
 
 def focus_spans(trace: Trace) -> list[tuple[str, int, int]]:
@@ -2777,7 +2834,7 @@ GUIDE = (
     ("side", f"{SIDE_MIN_YD:.0f} yd or more", guide_side),
     ("nitro", "other 0", guide_nitro),
     ("226 plague", f"first two onto an add, onto nobody if landing over {PLAGUE_FAR_YD:.0f} yd off the pile;"
-     " later ones onto nobody", guide_plague),
+     " later ones onto nobody, the add tank's onto an add", guide_plague),
     ("226 dps", f"{DPS_ON_HIM:.0%} on him", guide_dps),
     ("227 p2 shield", "a third", guide_p2_shields),
     ("228 redirects", "every winter", guide_spirit_redirects),
@@ -2809,7 +2866,7 @@ SECTIONS = (
      " externals before the first Soul Reaper, spirits on a new phase two holder",
      show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
-    ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken", show_plague),
+    ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses", show_plague),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds",
      show_shamblings),

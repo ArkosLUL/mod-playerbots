@@ -245,7 +245,7 @@ Unit* GetLkCureTarget(PlayerbotAI* botAI, uint32& spellId)
         return nullptr;
 
     Player* carrier = PlayerOf(bot, itr->second.carrier);
-    if (!carrier || !HasPlague(carrier))
+    if (!carrier || !HasPlague(carrier) || DueRule(*st, carrier, LkMembersOnMap(bot)) == CureRule::None)
         return nullptr;
 
     spellId = CureSpellFor(bot, carrier);
