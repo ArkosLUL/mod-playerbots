@@ -130,6 +130,11 @@ navprobed 5 by 5 at 1.25 yd: all on the floor at 840.857). A video study of
 a real kill (the user's ask) writes
 [facts/the-lich-king-video.md](facts/the-lich-king-video.md).
 
+Merged since: Putricide r32 (317, 318, 320; the step-out spots come from
+the shared hazard sweep) `55efd424b`, Sindragosa r21 `a3685abc6` (last
+beacons alternate A/B; its question, the last-phase free tank's reset, is
+with the user).
+
 **Window 188, build `56e84e0b1`** (2026-12-19): Lich King r31, 60 of 60
 valid, no crash, no kill, no death at 0:00-0:02 (43 of 60 pulls before).
 25N closest 38% (38%), medians 49-69% (53-68%), 9:08 (9:38); 25H closest
