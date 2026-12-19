@@ -113,6 +113,18 @@ channel ran past a pull's first second in 60 pulls. The user's answer:
 decision 316, for Putricide r30 on window 182's pulls. Lich King r30 builds
 the Shambling work on window 181's.
 
+Merged since: Putricide r30 (316) `fecf2eaa0`, Lich King r30 (308-310,
+312, 314, 315 and the Shambling lane fixes) `69c58383e`. Its healers'
+square, polar (174°, 32.5) = (471.31, -2121.26), navprobed 5 by 5 at
+1.25 yd, and its derived focus seat (487.06, -2130.57): all on the floor at
+840.857 (controls past the edge read no floor or the 842.29 lip).
+
+**Window 184, build `fecf2eaa0`** (2026-12-19): Putricide r30, 60 of 60
+valid, no crash. 25N 18 kills (16), clean 7 / 6 / 5 (8 / 2 / 6), median 2
+deaths, Mutated Plague 5.8 a pull (2.4); 25H 1 kill (2), icch16 (A, 5
+deaths, 9:30), B closest 32% (28%), C 69%, medians 74-75%, Expunged Gas
+10.7 a pull (11.5), 4:09 (5:14). Putricide r31 starts on it.
+
 **Window 183, build `f9aa71797`** (2026-12-19): Sindragosa r19 crashed the
 worldserver about 5 minutes in, no pull recorded: `CutFlooredTombCasts`
 read another member's spell target after its ice tomb was gone. Fixed by
