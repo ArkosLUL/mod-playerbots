@@ -47,7 +47,7 @@ bool TakesRearTomb(SgState const& st, Player* bot)
 
 bool AirBreakable(SgState const& st, TombInfo const& tomb)
 {
-    if (st.coverTombs.count(tomb.guid))
+    if (st.blastHold || st.coverTombs.count(tomb.guid))
         return false;
 
     return tomb.asphyxiating || (tomb.air && !st.keptTombs.empty() && !st.keptTombs.count(tomb.guid));

@@ -173,6 +173,7 @@ struct SgState
     uint32 airStartMs = 0;
     bool stationReached = false;
     bool released = false;
+    bool blastHold = false;
     std::unordered_set<ObjectGuid> airMarkers;
     RaidObs::ObsValue<uint32> bombs{"sg.bombs"};
     RaidObs::ObsValue<bool> tombhold{"sg.tombhold"};

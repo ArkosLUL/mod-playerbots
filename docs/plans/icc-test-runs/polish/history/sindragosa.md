@@ -1037,3 +1037,97 @@ Recommended: yes, while each round's fix holds for its own cause.
 **Code, shared code:** none.
 
 **Next window should show:** nothing new; the build is unchanged.
+
+## Round 14 (builds 7f46b4b07 and 251390026, same Sindragosa code)
+
+**Read:** window 160 reports 25N job 3 and 25H job 4 and window 159's;
+`--guide` (r14 reader) on all 117 pulls; scans of Tail Smash casts against
+her holder's range and holder changes, tank deaths, deaths below the floor
+with each bot's last walk, her height; tracks iccn10 (631_264), iccn17,
+iccn29.
+
+**Deaths a pull** on 251390026 (25N 27 pulls; 25H 30): Frost Aura 12.4;
+9.3, her melee 5.3; 7.2, Asphyxiation 4.7; 5.5, Frost Breath 2.8; 3.7,
+Cleave 2.0; 3.2, Chilled 1.7; 0.6, Backlash 1.0; 0.5, Ice Tomb 1.0; 0.4,
+Frost Bomb -; 1.4, Blistering Cold 0.4; 0.2, Tail Smash 0.3; 0.1. Inside
+those, deaths below the floor 4.4; 0.6.
+
+**Picked: `131 tail smash`** (waived, 276), on round 13's cause, and the
+bug under it. `--tail` over 117 pulls: last-phase casts with her holder
+within 5 yd, 25N 15 casts, 72 hits, 25H 3, 25; the other last-phase casts
+25N 188, 40 (31 of them on 251390026: 21 at a farther holder with a holder
+change within 4 s, 9 with none), 25H 45, 10; ground casts 25N 560, 2,
+25H 503, 18. Near casts stood at x 4451-4473, y 2457-2475: the balcony's
+north-east corner.
+
+How she gets there: the holder dies, and the free tank, hiding from Mystic
+Buffet behind A's tomb near the east edge (about (4446-4463, 2460.8)), takes
+her. 25N 35 holder changes onto a free tank on A's side, 22 from over 20 yd,
+15 on B's side; 25H 9 on A's side. She runs 16-31 yd onto it, her tail
+swinging over M and S. Latched there, T (her spot plus 18 yd north) lay off
+the balcony: iccn10 (631_264) 6:52 Icnkam took her at its A hide (4463.1,
+2460.7), T at (4481.1, 2460.7); it walked to the edge and stood 0.0-0.2 yd
+under her from 6:57 to the smash at 7:07.2, her facing flipping. Or the
+holder walked off: 16 25N and 5 25H last-phase holder deaths below the floor
+(iccn29 Icofaa and Icofab, iccn17 Icnraa twice, iccn18 Icnsaa).
+
+**The bug.** `FloorSpot` and the tomb hide check compared x and y only:
+off the balcony `ValidateStaticFloorPoint` returns the point on the ground
+far below (z −115 to −119), within 1.5 yd in 2D, so it passed. T and
+`FloorStand`'s last fallback used the raw polar spot unchecked. Walk targets
+in the traces: iccn17 Icnram M (4467.18, 2453.22, −115.78), a buffet hide
+(4463.89, 2456.05, −118.98). `balcony floor` (new) fails 59 of 117 pulls:
+329 bot deaths below z 200 (25N 263, 25H 66), last walk stand 187, splash 45
+(28 toward an off-floor stand, 17 to an off-floor hazard-sweep spot), buffet
+hide 42, frost beacon 37 (A, B), cold 16, unchained 2.
+
+**Fix** (bug, every mode, `SindragosaWalks.cpp`): `FloorSpot` and
+`TombFloorSpot` also reject a floor more than 10 yd (`FLOOR_Z_SLACK`) off
+the height asked (her latched spot, the tomb). New `EdgeSpot`: the ground
+probed every 0.5 yd from her spot along the stand's bearing, the spot 2 yd
+(`EDGE_KEEP`) short of where it first lies over 10 yd off her height, her
+own spot when that is within 2 yd (review: a navmesh raycast, the first
+draft, skips a spot over 3 yd off the mesh for a bot, `pitfalls.md`, so T
+at the north-east corner stayed raw). T, `FloorStand`'s fallback (M, S, A,
+B), Tout with no turn on the floor and an off-floor best escape take the
+floor spot, else the edge spot, else the raw spot as before. The splash
+sweep takes only spots whose ground lies within 10 yd of the bot's height
+(review). Spots already on the floor are unchanged. Not touched: the holder
+change that brings her to the corner (question).
+
+**Reader:** `--tail` (each Tail Smash: phase, her spot, her turn from 2 s
+before the cast to the hit, her holder's nearest range then, a new holder,
+hits on bots); guide line `balcony floor` (no bot death below z 200, last
+walks counted). Tests.
+
+**Retunes:** none. New lane numbers, with back-outs: `EDGE_KEEP` 2 yd,
+raised to 4 if a bot still falls from a stand, cold or hide walk
+(`balcony floor` last walk); `FLOOR_Z_SLACK` 10 yd, backed out if `--stands`
+shows a stand off its designed spot where that spot is on the floor.
+
+**Verdicts on window 160** (round 13 changed nothing, so r12's fixes on
+more data): latch drop outside 29.5 yd holds, 25H `cold hits` 4/30 (5),
+its cost 25H `cold healers` 17/30 (20); S-side healer carrier nodes cost
+25H Frost Bomb 42 deaths (36), `grip hots` 13/30 (17); swap taunt within
+5 yd: 25N `swap stacks` 11 of 26 (5 of 28), watch; `246 breath buttons`
+passes every graded pull.
+
+**Question for the user.** In the last phase, the free tank hides from
+Mystic Buffet behind whichever tomb is near, often A's near the east edge.
+When the holder dies there, she runs onto that tank at the balcony's
+north-east corner, turning as the Tail Smash comes and leaving the new
+holder no room for T: most last-phase Tail Smash hits come from this. The
+options: (a) the free tank hides only behind B's tombs (south-east, in the
+wide room), so a holder death pulls her south, where the drag spot brings
+her back to H; (b) a new holder walks her back to the drag spot; (c) keep
+it. Recommended: (a); (b) walks her past the raid, as the rejected
+re-drag did.
+
+**Code, shared code:** `SindragosaWalks.cpp`; shared none
+(`ValidateStaticFloorPoint` read, not changed).
+
+**Next window should show:** `balcony floor` passing in most pulls (329
+deaths over 117); no bot target below z 200 in `move` rows; 25N Frost Aura
+deaths a pull down by part of the 4.4 falls; fewer last-phase Tail Smash
+casts with her holder within 5 yd (25N 15, 72 hits over 117 pulls), its
+hits from a holder change unchanged until the question is answered.

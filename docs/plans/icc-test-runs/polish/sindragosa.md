@@ -31,12 +31,13 @@ everyone onto her, then a 5 s cast, 25 yd. Tail Smash 20 s after the pull,
 16-20 s after she touches down, then every 22-27 s: 1 s cast, 20 yd round a
 point 20 yd behind her; one due during the Cold cast fires as it lands. A
 holder within 5 yd of her makes her facing noise (0°/180° flips at 0 yd),
-swinging a Tail Smash's zone. Cleave chains 10 yd off her victim
-through her front half. What kills raids: Frost Aura once the holder or
-healers fall, her melee, Asphyxiation in air tombs still standing after
-touchdown, Cleave and Frost Breath on the raid, Frost Aura on Mystic Buffet
-stacks in the last phase, bots walking off the balcony; 25H Backlash and
-Frost Bomb. 25H runs under the 30% zone buff (decision 205) from 72e8bfe59.
+swinging a Tail Smash's zone. Cleave chains 10 yd off her victim through her
+front half. What kills raids: Frost Aura once the holder or healers fall,
+her melee, Asphyxiation in air tombs still standing after touchdown, Cleave
+and Frost Breath on the raid, Frost Aura on Mystic Buffet stacks in the last
+phase; 25H Backlash and Frost Bomb (150-200k a hit at 25H, also on a
+prisoner still in its tomb; no 25N bomb death on ba5375e96). 25H runs under
+the 30% zone buff (decision 205) from 72e8bfe59.
 
 **Her chase (core `ChaseMovementGenerator`).** She stops 20.75 yd off a
 still victim (both combat reaches 20.25 plus 0.5). A victim that moves while
@@ -57,54 +58,46 @@ only (29.5-36 yd off her, 25-32 off Tout, 45° off her breath line: 431 or
 carriers' nodes under the same S's-side rule (`OnRangedSide`), at x
 4374-4429, y 2430-2458, 40-60 yd off the nearest air tomb. Air: stage (4453.0,
 2484.57), tomb columns x 4426 and 4439 at y 2471.57, 2484.57, 2497.57
-(10-man (4432.5, 2478.07), (4432.5, 2491.07)). Floor z 203.4, the ground
-below the balcony about −115; her snapshot z reads up to 3.4 yd over the
-floor (206.76 at H). r14: floor checks take height too, and T and every
-stand with no floor spot take one 2 yd short of the floor's edge.
+(10-man (4432.5, 2478.07), (4432.5, 2491.07)); r15 stage detours x 4453.0,
+y 2454.57-2472.57 and 2496.57-2514.57, floor-checked live. Floor z 203.4 (a
+lower step at (4437.1, 2445.2) z 199.5), the ground below the balcony about
+−115; her snapshot z reads up to 3.4 yd over the floor (206.76 at H). r14:
+floor checks take height too, and T and every stand with no floor spot take
+one 2 yd short of the floor's edge.
 
-**Status on 7f46b4b07 | 251390026** (same Sindragosa code; 60 and 57
-pulls, one per pool; 0 clean), closest and median:
+**Status on ba5375e96** (60 pulls, one per pool; 0 clean), closest and
+median:
 
-- A: 25N 19%, 23% | 7.6%, 23%; 25H 23%, 39% | 27%, 51%.
-- B: 25N 18%, 23% | 19%, 23%; 25H 26%, 44% | 29%, 53%.
-- C: 25N 16%, 23% | 17%, 22%; 25H 21%, 31% | 27%, 46%.
-
-25H reached the last phase in 13 of 30 and 8 of 30.
+- A: 25N 15%, 28%; 25H 23%, 31%.
+- B: 25N 19%, 25%; 25H 29%, 46%.
+- C: 25N 6.9%, 19%; 25H 20%, 30%.
 
 **Open failures**, ranked by pulls missed (`--guide` fails of graded pulls,
-r14 reader, both builds, 117 pulls):
+r14 reader, 60 pulls):
 
-1. `asphyxiation` 117/117, `spare tombs` 97: raid damage on tombs, not the
+1. `asphyxiation` 60/60, `spare tombs` 52: raid damage on tombs, not the
    break order, is the limit.
-2. `front hits` 105: once a holder dies the free tank takes her and her
-   breath and Cleave sweep M and S.
-3. Last phase: `buffet peak` 64/75, `245 tomb spots` 33/70, `healer hide`
-   28, `last covers` 24, `swap stacks` 18 (25N 11 of 26 on 251390026),
-   `tomb pace` 16, `chilled last` and `244 unchained last` 15, `245 B
-   healers` 13.
-4. `balcony floor` 59/117 (25N 40/57, 25H 19/60): 329 bot deaths below the
-   floor, 4.6 a 25N pull, booked as Frost Aura, melee and the rest; last
-   walk stand 187, splash 45, buffet hide 42, frost beacon 37, cold 16. r14
-   fix (round 14).
-5. Colds: `cold aura` 52, `cold healers` 51 (25H 37/60: a healer carrier
-   whose Unchained Magic drops 0-4 s before the landing keeps its own node
-   38-60 yd off the holder), `cold hits` 19, `cold drift` 18, `cold cover`
-   9.
-6. `131 tail smash` 45/117 (waived, 276): last-phase casts with her holder
-   within 5 yd hit bots 97 times in 18 casts, the other 233 hit 50 (25N on
-   251390026: 21 of the 22 at a farther holder came with a holder change
-   within 4 s); ground 1063 casts hit 20.
-   Cause: the holder dies, the free tank hiding behind A's tomb near the
-   east edge takes her, she runs onto it at the north-east corner, where
-   T lay off the floor until r14 (round 14, question).
-7. 25H Frost Bomb 78 deaths (42 on 251390026), healers on S-side nodes into
-   the air phase; `grip hots` 33 (25H 30/60): no healer left on the tank
-   duty.
-8. `melee flank` 37, `tank heal` 27, 25H `backlash` 24, `tomb victim` 21,
-   `249 cloak` 17, `248 melee wear` 10, `far side` 7; `cold button` passes,
-   `246 breath buttons` fails 1.
+2. `front hits` 58: 25H ground Frost Breath 68 hits, mostly at M and S once
+   the free tank at M takes her on a holder death (round 15 question); 25N
+   last-phase Cleave 116, a holder change onto a free tank hiding by a tomb
+   (round 14 question).
+3. Last phase: `buffet peak` 33/45, `healer hide` 21/42, `245 tomb spots`
+   20/42, `last covers` 19/41, `tomb pace` 10/34, `swap stacks` 9/45, `245 B
+   healers` 7/26, `244 unchained last` 7/29.
+4. Colds: `cold healers` 26 (25H 20/30: a healer carrier whose Unchained
+   Magic drops 0-4 s before the landing keeps its own node 38-60 yd off the
+   holder), `cold aura` 22 (13 of them a reader miss, fixed r15), `cold
+   drift` 12, `cold hits` 10, `cover deals` 8.
+5. `131 tail smash` 20/60 (waived, 276; 45/117 before r14): last-phase
+   casts after a holder change (round 14 question).
+6. 25H Frost Bomb 32 deaths in 23 pulls: 22 stage walkers waiting out the
+   beacon window, 7 prisoners freed 0.2-1.6 s before the 4th blast, 2 in
+   their tombs, 1 on the stage. r15 fixes.
+7. `melee flank` 16 (25H 12), `tank heal` 16/57, 25H `backlash` 13, `grip
+   hots` 12 (25H 11), `249 cloak` 11, `tomb victim` 9.
+8. `balcony floor` 1/60, passing all 60 on the r15 reader (z 150).
 
-**Fixes in place** (verdicts on 7f46b4b07 and 251390026)
+**Fixes in place** (verdicts on ba5375e96)
 
 - r1 far side (120); air tombs (117), heal split (85), Nitro (114), spare AM
   (118) pass; Instability hold (83, 84) holds.
@@ -131,13 +124,15 @@ r14 reader, both builds, 117 pulls):
   spots` half.
 - r11 heal-range nodes on S's side, `COLD_HEAL_OUT` 36: hold; Tail Smash
   dodge: ground casts hit 20 times in 1063.
-- r12 latch drop only outside 29.5 yd: 25H `cold hits` 9 of 60 (33 hits on
-  fffd5c2d1), cost 25H `cold healers`. Healer carriers' nodes on S's side
-  (254): no healer Cleave death at 0:38-0:50, cost 25H Frost Bomb (item 7).
-  Swap taunt within 5 yd of T: back-out line met at 25N on 7f46b4b07, not
-  backed out. Splash spots out of the Tail Smash zone: misses its aim.
-- r14 floor height check, edge spots, splash sweep floor check (round 14):
-  to judge.
+- r12 latch drop only outside 29.5 yd: 25H `cold hits` 4 of 30, cost 25H
+  `cold healers`. Healer carriers' nodes on S's side (254): no healer Cleave
+  death at 0:38-0:50, cost 25H Frost Bomb (item 6). Swap taunt within 5 yd
+  of T: 25N `swap stacks` 8/29. Splash spots out of the Tail Smash zone:
+  misses its aim.
+- r14 floor height check, edge spots, splash sweep floor check: hold, no
+  death below z 150 (329 over 117 pulls before).
+- r15 stage detour round beacon splash, heroic air tombs held through each
+  blast's last 4 s (round 15): to judge.
 
 **Ideas rejected**
 
@@ -163,6 +158,8 @@ r14 reader, both builds, 117 pulls):
   nodes.
 - A 2 yd floor height check (r14): her snapshot z sits 3.4 yd over the
   floor at H, so it would reject every stand there.
+- The blast hold at normal (r15): no 25N bomb death, none of 12 prisoners
+  freed within 3 s of the 4th blast died, and the hold costs Asphyxiation.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every
 difficulty and size, a design without the class skips the job (30);
@@ -194,100 +191,91 @@ keeps attacking (249); 83, 211, 117, 141, 171, 197 and 209 numbers
 lane-tunable (250); heal-range Cold nodes and healer carriers' nodes on S's
 side only, no tank-side node (254); 25H Tail Smash hits are a botched
 mechanic to fix without asking (265). Done call: not done; baseline
-f6aff54e5, 0 clean of 117 on 7f46b4b07 and 251390026.
+f6aff54e5, 0 clean of 60 on ba5375e96.
 
-**Open questions:** round 14's: where the free tank hides in the last phase.
+**Open questions:** round 14's: where the free tank hides in the last phase
+(recommended: behind B's tombs only). Round 15's: where the free tank waits
+in ground phases (recommended: her front flank away from the raid).
 
-## Round 14 (builds 7f46b4b07 and 251390026, same Sindragosa code)
+## Round 15 (build ba5375e96, first window)
 
-**Read:** window 160 reports 25N job 3 and 25H job 4 and window 159's;
-`--guide` (r14 reader) on all 117 pulls; scans of Tail Smash casts against
-her holder's range and holder changes, tank deaths, deaths below the floor
-with each bot's last walk, her height; tracks iccn10 (631_264), iccn17,
-iccn29.
+**Read:** window 163 reports 25N job 3 and 25H job 4; `--guide`, `--tail`,
+`--last`, `--hits`, `--tanks`, `--cold`, `--air`, `--unchained` on all 60
+pulls; scans of deaths below the floor, Frost Bomb deaths against tomb stays
+and `sg.stand`, the height of 65,741 Sindragosa walk targets, Frost
+Resistance Aura rows; tracks icch10 (631_61), icch13 (631_100), icch5,
+icch17, iccn17; a replay of the stage walk on icch10 and icch13 positions.
 
-**Deaths a pull** on 251390026 (25N 27 pulls; 25H 30): Frost Aura 12.4;
-9.3, her melee 5.3; 7.2, Asphyxiation 4.7; 5.5, Frost Breath 2.8; 3.7,
-Cleave 2.0; 3.2, Chilled 1.7; 0.6, Backlash 1.0; 0.5, Ice Tomb 1.0; 0.4,
-Frost Bomb -; 1.4, Blistering Cold 0.4; 0.2, Tail Smash 0.3; 0.1. Inside
-those, deaths below the floor 4.4; 0.6.
+**Deaths a pull** (25N; 25H): Frost Aura 9.5; 9.5, her melee 5.3; 8.0,
+Asphyxiation 4.3; 5.1, Cleave 4.0; 3.2, Frost Breath 2.9; 3.1, Chilled 1.9;
+0.7, Blistering Cold 1.3; 0.4, Backlash 0.9; 0.4, Ice Tomb 0.6; 0.4, Frost
+Bomb -; 1.1.
 
-**Picked: `131 tail smash`** (waived, 276), on round 13's cause, and the
-bug under it. `--tail` over 117 pulls: last-phase casts with her holder
-within 5 yd, 25N 15 casts, 72 hits, 25H 3, 25; the other last-phase casts
-25N 188, 40 (31 of them on 251390026: 21 at a farther holder with a holder
-change within 4 s, 9 with none), 25H 45, 10; ground casts 25N 560, 2,
-25H 503, 18. Near casts stood at x 4451-4473, y 2457-2475: the balcony's
-north-east corner.
+**Verdict on r14** (floor height check): holds in A, B and C at 25N and
+25H. `balcony floor` fails 1 of 60 (59 of 117): iccn17's four 25N deaths at
+(4437.1, 2445.2, z 199.5) stood alive 6-20 s on a lower step and died to her
+at the wipe, so the line now reads z 150 and passes all 60. No Sindragosa
+walk target lies under z 199. 25N Frost Aura 12.4 to 9.5 a pull, Cleave 2.0
+to 4.0. Back-outs not met: no fall, so `EDGE_KEEP` stays 2; no walk target
+off the balcony, so `FLOOR_Z_SLACK` stays (`--stands` carries no positions
+to show a stand moved off its spot).
 
-How she gets there: the holder dies, and the free tank, hiding from Mystic
-Buffet behind A's tomb near the east edge (about (4446-4463, 2460.8)), takes
-her. 25N 35 holder changes onto a free tank on A's side, 22 from over 20 yd,
-15 on B's side; 25H 9 on A's side. She runs 16-31 yd onto it, her tail
-swinging over M and S. Latched there, T (her spot plus 18 yd north) lay off
-the balcony: iccn10 (631_264) 6:52 Icnkam took her at its A hide (4463.1,
-2460.7), T at (4481.1, 2460.7); it walked to the edge and stood 0.0-0.2 yd
-under her from 6:57 to the smash at 7:07.2, her facing flipping. Or the
-holder walked off: 16 25N and 5 25H last-phase holder deaths below the floor
-(iccn29 Icofaa and Icofab, iccn17 Icnraa twice, iccn18 Icnsaa).
+**Picked: 25H Frost Bomb** (32 deaths, 23 pulls; 25N none). `--air` bomb
+deaths (new): 22 bots on `sg.stand` `wait` as the marker dropped, all at an
+air phase's first blast (1:07, 2:57, 4:47); 7 prisoners freed 0.2-1.6 s
+before the 4th blast; 2 killed in their tombs; 1 on the stage.
 
-**The bug.** `FloorSpot` and the tomb hide check compared x and y only:
-off the balcony `ValidateStaticFloorPoint` returns the point on the ground
-far below (z −115 to −119), within 1.5 yd in 2D, so it passed. T and
-`FloorStand`'s last fallback used the raw polar spot unchecked. Walk targets
-in the traces: iccn17 Icnram M (4467.18, 2453.22, −115.78), a buffet hide
-(4463.89, 2456.05, −118.98). `balcony floor` (new) fails 59 of 117 pulls:
-329 bot deaths below z 200 (25N 263, 25H 66), last walk stand 187, splash 45
-(28 toward an off-floor stand, 17 to an off-floor hazard-sweep spot), buffet
-hide 42, frost beacon 37 (A, B), cold 16, unchained 2.
+The waits: heroic healer carriers held on their node into the air (149)
+start for the stage about 2 s in. The straight walk from S's side crosses
+the beacon columns, so `UpdateWalks` yields the stand (`beaconYields`,
+`SindragosaWalks.cpp`) through the 7 s beacon window; the tombs land, the
+marker drops 0.3 s later and the hide lies 40+ yd off. icch10 (631_61)
+Ichkae waited 50.3-62.0 s, died at 67.2 s at (4425.2, 2464.7); icch13
+(631_100) waits match beacons at 164.4 and 274.4 s. The frees: spares and
+asphyxiating tombs break at any time (`AirBreakable`,
+`SindragosaTargets.cpp`); icch5 Ichfaa was freed 1.6 s before the blast and
+died short of its hide at (4441.1, 2486.3). At 25N 12 prisoners freed within
+3 s of the 4th blast all lived.
 
-**Fix** (bug, every mode, `SindragosaWalks.cpp`): `FloorSpot` and
-`TombFloorSpot` also reject a floor more than 10 yd (`FLOOR_Z_SLACK`) off
-the height asked (her latched spot, the tomb). New `EdgeSpot`: the ground
-probed every 0.5 yd from her spot along the stand's bearing, the spot 2 yd
-(`EDGE_KEEP`) short of where it first lies over 10 yd off her height, her
-own spot when that is within 2 yd (review: a navmesh raycast, the first
-draft, skips a spot over 3 yd off the mesh for a bot, `pitfalls.md`, so T
-at the north-east corner stayed raw). T, `FloorStand`'s fallback (M, S, A,
-B), Tout with no turn on the floor and an off-floor best escape take the
-floor spot, else the edge spot, else the raw spot as before. The splash
-sweep takes only spots whose ground lies within 10 yd of the bot's height
-(review). Spots already on the floor are unchanged. Not touched: the holder
-change that brings her to the corner (question).
+**Fix 1** (bug, every mode, `StageDetour`): a stage walk a beacon blocks
+heads for a point 12-30 yd east or west of the stage (every 3 yd), on the
+floor, 12 yd clear of every beaconed player and spot with a clear leg to it,
+shortest walk via it first; with none it waits as before. The replay: from
+about 3 s after the beacons a detour via (4453.0, 2463.57) clears both
+walkers whose direct walk is blocked; earlier a beaconed player crossing
+their path leaves none. To navprobe: x 4453.0, y 2454.57-2472.57 and
+2496.57-2514.57, mainly (4453.0, 2463.57).
 
-**Reader:** `--tail` (each Tail Smash: phase, her spot, her turn from 2 s
-before the cast to the hit, her holder's nearest range then, a new holder,
-hits on bots); guide line `balcony floor` (no bot death below z 200, last
-walks counted). Tests.
+**Fix 2** (retune of 171's timing, heroic): no air tomb breaks within 4 s
+of a due blast (`BLAST_HOLD_MS`, `st.blastHold`); it is held to its floor
+and breaks once the blast passes. Back-out: `BLAST_HOLD_MS` to 0 if 25H
+Asphyxiation rises past 5.5 a pull (5.1) or a prisoner still dies freed
+under 4 s before its blast.
 
-**Retunes:** none. New lane numbers, with back-outs: `EDGE_KEEP` 2 yd,
-raised to 4 if a bot still falls from a stand, cold or hide walk
-(`balcony floor` last walk); `FLOOR_Z_SLACK` 10 yd, backed out if `--stands`
-shows a stand off its designed spot where that spot is on the floor.
+**Reader:** `--air` bomb deaths (the stand before the marker, `in tomb`, or
+freed how long before the blast); `balcony floor` at z 150; an aura held
+from before the trace opened counts from its first row: `cold aura` passes
+13 of the 22 failing pulls on rerun. Tests.
 
-**Verdicts on window 160** (round 13 changed nothing, so r12's fixes on
-more data): latch drop outside 29.5 yd holds, 25H `cold hits` 4/30 (5),
-its cost 25H `cold healers` 17/30 (20); S-side healer carrier nodes cost
-25H Frost Bomb 42 deaths (36), `grip hots` 13/30 (17); swap taunt within
-5 yd: 25N `swap stacks` 11 of 26 (5 of 28), watch; `246 breath buttons`
-passes every graded pull.
+**Not built:** front hits (question below); round 14's question stays open.
 
-**Question for the user.** In the last phase, the free tank hides from
-Mystic Buffet behind whichever tomb is near, often A's near the east edge.
-When the holder dies there, she runs onto that tank at the balcony's
-north-east corner, turning as the Tail Smash comes and leaving the new
-holder no room for T: most last-phase Tail Smash hits come from this. The
-options: (a) the free tank hides only behind B's tombs (south-east, in the
-wide room), so a holder death pulls her south, where the drag spot brings
-her back to H; (b) a new holder walks her back to the drag spot; (c) keep
-it. Recommended: (a); (b) walks her past the raid, as the rejected
-re-drag did.
+**Question for the user.** In ground phases the free tank waits at M with
+the melee (decision 120). When the holder dies, she takes the free tank,
+turns onto M, and her Frost Breath and Cleave sweep M and S: most of the 68
+25H ground breath hits on non-tanks. The options: (a) the free tank waits on
+her front flank away from the raid, 45°/18 (at H (4438.73, 2497.30), to
+navprobe): 13.8 yd off T, outside Cleave's 10 yd from the holder and her 24°
+breath cone (75° on 10N), so a holder death turns her 45° toward the west,
+away from M and S; auto attack off there, since she parries hits from her
+front and parries haste her swings; (b) it waits at T beside the holder,
+taking every breath and Cleave too; (c) keep M. Recommended: (a); its cost
+is the free tank's damage, and a leftover tomb on the x 4439 column (0.4 yd
+off) can block it after a landing.
 
-**Code, shared code:** `SindragosaWalks.cpp`; shared none
-(`ValidateStaticFloorPoint` read, not changed).
+**Code, shared code:** `SindragosaWalks.cpp`/`.h`, `SindragosaTargets.cpp`,
+`SindragosaState.h`, `SindragosaTick.cpp`; shared none.
 
-**Next window should show:** `balcony floor` passing in most pulls (329
-deaths over 117); no bot target below z 200 in `move` rows; 25N Frost Aura
-deaths a pull down by part of the 4.4 falls; fewer last-phase Tail Smash
-casts with her holder within 5 yd (25N 15, 72 hits over 117 pulls), its
-hits from a holder change unchanged until the question is answered.
+**Next window should show:** 25H Frost Bomb deaths well under 32, none on a
+`wait` stand or freed under 4 s before its blast (`--air` bomb deaths); 25H
+Asphyxiation at most 5.5 a pull; `balcony floor` passing; `cold aura` near
+its 9 real misses.

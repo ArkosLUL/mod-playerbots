@@ -287,7 +287,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     std::vector<Player*> const tanks = RankedTanks(members);
 
     UpdatePhase(st, boss, now);
-    UpdateKeptTombs(st, bot);
+    UpdateKeptTombs(st, bot, now);
     UpdateGrip(st, boss, now);
     UpdateStands(st, bot);
     AssignTanks(st, bot, members, tanks, boss);

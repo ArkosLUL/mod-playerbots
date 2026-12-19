@@ -647,7 +647,7 @@ class Air(unittest.TestCase):
         self.assertEqual(printed(sg.show_air, load(boss_pull())), (
             "AIR\n"
             "  1 air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, tomb health "
-            "when the hold ends, the tombs kept for the 4th bomb, prisoners\n"
+            "when the hold ends, the tombs kept for the 4th bomb, prisoners, bomb deaths\n"
             "\n"
             "  0:50.000  held 0:42.000\n"
             "    beacons  Shiv 1, Arcane 2\n"
@@ -674,6 +674,29 @@ class Air(unittest.TestCase):
 
     def test_no_keep_before_the_third_blast(self):
         self.assertEqual(sg.spare_rows(load(boss_pull())), [{"start": 50000, "bombs": 2}])
+
+    @staticmethod
+    def bombed_pull() -> list[dict]:
+        return boss_pull() + [
+            dmg(68500, MEND, sg.FROST_BOMB[1]),
+            {"t": 68600, "e": "death", "g": MEND, "killer": SINDRAGOSA, "x": 4440.0, "y": 2470.0, "z": 203.4},
+            dmg(91000, SHIV, sg.FROST_BOMB[1]),
+            {"t": 91000, "e": "death", "g": SHIV, "killer": SINDRAGOSA, "x": 4426.0, "y": 2471.6, "z": 203.4},
+            dmg(80000, ARCANE, sg.FROST_BOMB[1]),
+            {"t": 85000, "e": "death", "g": ARCANE, "killer": SINDRAGOSA, "x": 4440.0, "y": 2490.0, "z": 203.4},
+            aura(80000, AEGIS, sg.ICE_TOMB),
+            dmg(86000, AEGIS, sg.FROST_BOMB[1]),
+            aura(86001, AEGIS, sg.ICE_TOMB, removed=1),
+            {"t": 86001, "e": "death", "g": AEGIS, "killer": SINDRAGOSA, "x": 4426.0, "y": 2471.6, "z": 203.4},
+        ]
+
+    def test_bomb_deaths_name_the_stand_before_the_marker_and_a_late_release(self):
+        self.assertEqual(sg.bomb_deaths(load(self.bombed_pull())),
+                         [(68600, MEND, "wait", None), (86001, AEGIS, "in tomb", None), (91000, SHIV, "M", 1000)])
+
+    def test_section_shows_the_bomb_deaths(self):
+        self.assertIn("    bomb deaths  Mend 1:08.600 wait; Aegis 1:26.001 in tomb; "
+                      "Shiv 1:31.000 M, freed 1.0s before\n", printed(sg.show_air, load(self.bombed_pull())))
 
 
 class Last(unittest.TestCase):
@@ -836,7 +859,7 @@ class Guide(unittest.TestCase):
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to spot A or B]\n"
             "  far side           PASS  2 of 2  [she stands at x 4423 or more within 15 s of the pull and of each "
             "landing]\n"
-            "  balcony floor      PASS  0 death(s)  [no bot dies below the balcony floor (z under 200): no walk "
+            "  balcony floor      PASS  0 death(s)  [no bot dies below the balcony floor (z under 150): no walk "
             "takes one off its edge]\n"
             "  air damage         PASS  1 of 1 air phase(s): 0.50%  [her snapshot health drops in each air phase: "
             "bots damage her while she rises, beacons or lands in their reach]\n"
@@ -917,6 +940,11 @@ class Guide(unittest.TestCase):
                                   aura(1000, BULWARK, 48945), aura(103000, BULWARK, 48945, removed=1),
                                   aura(1000, AEGIS, 48945)]
         self.assertEqual(self.guide_line(records, "cold aura"), (sg.FAIL, "1 of 2"))
+
+    def test_an_aura_held_from_before_the_session_covers_the_cold(self):
+        records = guide_pull() + [{"t": 1, "e": "spell", "sp": 48945, "n": "Frost Resistance Aura"},
+                                  aura(110000, BULWARK, 48945, removed=1), aura(1000, AEGIS, 48945)]
+        self.assertEqual(self.guide_line(records, "cold aura"), (sg.PASS, "2 of 2"))
 
     def test_externals_on_the_holder_at_the_cold_and_the_landing_pass(self):
         records = guide_pull() + [cast(93000, MEND, 6940, target=BULWARK), cast(104500, MEND, 33206, target=BULWARK)]
@@ -1153,6 +1181,12 @@ class Guide(unittest.TestCase):
         ]
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "balcony floor")
         self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 death(s), last walk: stand 1"))
+
+    def test_a_death_on_the_lower_step_south_is_no_fall(self):
+        records = guide_pull() + [
+            {"t": 152000, "e": "death", "g": SHIV, "killer": SINDRAGOSA, "x": 4437.1, "y": 2445.2, "z": 199.5}]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "balcony floor")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "0 death(s)"))
 
     def test_a_normal_pull_grades_no_grip(self):
         records = guide_pull() + [cast(126000, SINDRAGOSA, sg.ICY_GRIP)]
