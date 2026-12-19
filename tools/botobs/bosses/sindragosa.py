@@ -25,12 +25,13 @@ What the generic views miss here:
   nor `sg.group`, `sg.tomb`, `sg.freedfallback` and `sg.flaredblue`, which no code writes.
 - **`sg.phase` is her script's own state**, per bot: `air` from takeoff to touchdown, `last` at 35%
   or under on the ground, `ground` otherwise.
-- **`sg.tank` is a role per tank**: `1` the holder at her tank stand, `2` free at the melee stand,
-  `0` off. The roles flip at each last-phase swap, and `sg.swap` is the free tank's steps through it,
-  `missed` when she stayed on the holder a second past its taunt. `sg.breath` counts her breaths, the
-  swap's clock. `sg.cover` is the external a healer owes a holder no swap relieves before a last-phase
-  breath, at 5 Mystic Buffet stacks or more, and the one it owes from 1.5 s before each ground
-  Blistering Cold lands to 4 s after, and for 8 s from her first landing.
+- **`sg.tank` is a role per tank**: `1` the holder at her tank stand, `2` free, at her flank and off her
+  on the ground, at the melee stand in the last phase, `0` off. The roles flip at each last-phase
+  swap, and `sg.swap` is the free tank's steps through it, `missed` when she stayed on the holder a
+  second past its taunt. `sg.breath` counts her breaths, the swap's clock. `sg.cover` is the external a
+  healer owes a holder no swap relieves before a last-phase breath, at 5 Mystic Buffet stacks or more,
+  and the one it owes from 1.5 s before each ground Blistering Cold lands to 4 s after, and for 8 s
+  from her first landing.
 - **`sg.brake` is `1` while braked**, past 90% of the holder's threat until under 80%;
   `sg.drake.brake` the same against the drake's holder, for a tank holding no drake all fight and for
   anyone else while Rimefang is up (`sg.drake.air` `1`). `sg.drake.tank` is the drake a tank holds:
@@ -40,9 +41,10 @@ What the generic views miss here:
 - **The fight is held on the far side**: `sg.drag` is `1` while she stands over 2 yd south of her hold
   spot, `0` once she is past that. The holder takes the drag spot north of her landing while it is `1`,
   and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
-  the air within a ranged bot's 30 yd, `opener` a DPS bot kept off her while the ICC opener
-  holds it, `rear <tomb>` a melee DPS bot on an air tomb in her back half after she lands, `wear <tomb>`
-  a last-phase melee DPS bot on the newest tomb while chilled or hiding behind it.
+  the air within a ranged bot's 30 yd, `flank` the free tank kept off her on the ground, `opener` a DPS
+  bot kept off her while the ICC opener holds it, `rear <tomb>` a melee DPS bot on an air tomb in her
+  back half after she lands, `wear <tomb>` a last-phase melee DPS bot on the newest tomb while chilled
+  or hiding behind it.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
@@ -50,12 +52,13 @@ What the generic views miss here:
   tombs stay as hides for the 4th bomb once the 3rd has blasted, `0` before; every other one is
   broken. `sg.hide` is `bomb <tomb>` behind a tomb from a marker, `buffet <tomb>` from Mystic Buffet. `sg.gripstop` is `1` on the ground from 6.5 s before
   her earliest Icy Grip until the Cold ends, when heroic carriers hold.
-- **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `S`, `stage`,
-  `drag`; `wait` while its walk would cut through a beacon's splash or, heroic, a stage walk through
-  the Backlash of a bot holding Instability, or while it waits out its own Instability, `hold` while
-  the holder stands still for her to chase it, `heal` while a healer stops its walk for a tank under
-  50% in its 38 yd, `tail` while its walk would cross her next Tail Smash, `dodge` while it steps out of
-  that Tail Smash's reach, overriding a Blistering Cold walk once out of the Cold's), `sg.cold` (`tout` the
+- **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `F` the free
+  tank's flank, `S`, `stage`, `drag`; `wait` while its walk would cut through a beacon's splash or,
+  heroic, a stage walk through the Backlash of a bot holding Instability, or while it waits out its
+  own Instability, `hold` while the holder stands still for her to chase it, `heal` while a healer
+  stops its walk for a tank under 50% in its 38 yd, `tail` while its walk would cross her next Tail
+  Smash, `dodge` while it steps out of that Tail Smash's reach, overriding a Blistering Cold walk once
+  out of the Cold's), `sg.cold` (`tout` the
   holder's step out, `escape N` one of the three far escapes, `heal range` a healer's or frost aura
   paladin's grid node in reach of the holder, `unchained N` a carrier's own node, `beacon` a last-phase
   beaconed bot's own spot), `sg.unchained` (`spot N`, N a node of the
@@ -187,6 +190,8 @@ BOMB_MARKERS = 4
 SNAP_SLACK_MS = 500
 MELEE_NEAR = 25.0
 FRONT_SHARE = 0.10
+FLANK_SETTLE_MS = 10000
+FLANK_GRIP_MS = 16000
 COLD_REACH = 25.0
 COLD_STEP_MAX = 30.0
 COLD_DRIFT = 8.0
@@ -1221,6 +1226,40 @@ def guide_flank(trace: Trace) -> GuideLine:
                      rule)
 
 
+def guide_free_flank(trace: Trace) -> GuideLine:
+    tactic = "293 free flank"
+    rule = (f"a free tank bot (sg.tank 2) on the ground casts nothing on her, and at most {FRONT_SHARE:.0%} of its "
+            f"samples within {MELEE_NEAR:g} yd of her lie on the raid's side (y below hers); not graded in the "
+            f"first {FLANK_SETTLE_MS // 1000} s of each ground phase nor for {FLANK_GRIP_MS // 1000} s from each "
+            f"Icy Grip")
+    boss = boss_guid(trace)
+    tanks = {guid: spans for guid, spans in spans_of(trace, "sg.tank").items() if guid not in trace.humans}
+    if boss is None or not any(value == "2" for spans in tanks.values() for value, _, _ in spans):
+        return GuideLine(tactic, "no free tank bot", NONE, rule)
+    ground = phase_windows(trace, "ground")
+    skip = [(start, start + FLANK_SETTLE_MS) for start, _ in ground]
+    skip += [(rec["t"], rec["t"] + FLANK_GRIP_MS) for rec in casts_of(trace, (ICY_GRIP,)) if rec.get("s") == boss]
+
+    def graded(guid, when: int) -> bool:
+        return inside(ground, when) and not inside(skip, when) and span_value(tanks, guid, when) == "2"
+
+    pos = Positions(trace, set(tanks) | {boss})
+    raid_side = total = 0
+    for guid in tanks:
+        for row in pos.rows[guid]:
+            her = pos.at(boss, row[0]) if row[4] > 0 and graded(guid, row[0]) else None
+            if her is None or apart(her, row) > MELEE_NEAR:
+                continue
+            total += 1
+            raid_side += row[2] < her[2]
+    cast = sum(1 for rec in trace.of("cast") if rec.get("tgt") == boss and graded(rec.get("s"), rec["t"]))
+    if not total and not cast:
+        return GuideLine(tactic, "no free tank sample near her", NONE, rule)
+    share = raid_side / total if total else 0.0
+    return GuideLine(tactic, f"{share:.0%} of {total} on the raid's side, {cast} cast(s) on her",
+                     verdict(raid_side <= FRONT_SHARE * total and not cast), rule)
+
+
 def guide_tail_smash(trace: Trace) -> GuideLine:
     tactic = "131 tail smash"
     rule = "no Tail Smash hit on a bot"
@@ -2026,6 +2065,19 @@ def guide_b_healers(trace: Trace) -> GuideLine:
                      verdict(on_b > 0), rule)
 
 
+def guide_free_hide(trace: Trace) -> GuideLine:
+    tactic = "292 free hide"
+    rule = "a free tank bot (sg.tank 2) hides from Mystic Buffet only behind a spot B tomb"
+    spot_b = {str(guid & 0xFFFFFFFF) for _, guid, tomb, her in last_tombs(trace) if on_spot_b(tomb, her)}
+    tanks = spans_of(trace, "sg.tank")
+    hides = [value.split()[1] for guid, spans in spans_of(trace, "sg.hide").items() if guid not in trace.humans
+             for value, start, _ in spans if value.startswith("buffet ") and span_value(tanks, guid, start) == "2"]
+    if not hides:
+        return GuideLine(tactic, "no free tank hide", NONE, rule)
+    on_b = sum(1 for tomb in hides if tomb in spot_b)
+    return GuideLine(tactic, f"{on_b} of {len(hides)} on {len(spot_b)} B tomb(s)", verdict(on_b == len(hides)), rule)
+
+
 def guide_buffet_peak(trace: Trace) -> GuideLine:
     rule = f"no non-tank bot past {BUFFET_PEAK} Mystic Buffet stacks"
     start = last_start(trace)
@@ -2296,13 +2348,14 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
     return GuideLine("spare mastery", f"{cast} of {len(dealt)} cast", verdict(cast == len(dealt)), rule)
 
 
-GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_tail_smash, guide_front_hits,
-         guide_cold_step, guide_cold_drift, guide_cold_hits, guide_cold_button, guide_cold_healers, guide_cold_aura,
-         guide_cold_cover, guide_grip_hots, guide_chilled_ground, guide_chilled_reset, guide_chilled_last, guide_cloak,
-         guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast, guide_backlash,
-         guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism, guide_cooldowns,
-         guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_tomb_victim, guide_spare_tombs, guide_rear_tombs,
-         guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_buffet_peak, guide_swap_stacks,
+GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free_flank, guide_tail_smash,
+         guide_front_hits, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_cold_button, guide_cold_healers,
+         guide_cold_aura, guide_cold_cover, guide_grip_hots, guide_chilled_ground, guide_chilled_reset,
+         guide_chilled_last, guide_cloak, guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast,
+         guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism,
+         guide_cooldowns, guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_tomb_victim, guide_spare_tombs,
+         guide_rear_tombs, guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_free_hide, guide_buffet_peak,
+         guide_swap_stacks,
          guide_breath_buttons, guide_last_beacons, guide_far_side, guide_floor, guide_air_damage, guide_air_tombs,
          guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
 

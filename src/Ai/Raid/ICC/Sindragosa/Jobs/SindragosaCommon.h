@@ -76,6 +76,7 @@ struct Polar
 constexpr Polar STAND_HOLDER{0.0f, 18.0f};
 constexpr Polar COLD_HOLDER{0.0f, 27.0f};
 constexpr Polar STAND_MELEE{257.0f, 17.0f};
+constexpr Polar STAND_FLANK{45.0f, 18.0f};
 constexpr Polar STAND_RANGED{270.0f, 30.0f};
 constexpr Polar COLD_ESCAPES[] = {{270.0f, 30.0f}, {250.0f, 30.0f}, {230.0f, 31.0f}};
 constexpr Polar TOMB_SPOTS[] = {{310.0f, 27.0f}, {235.0f, 28.0f}};

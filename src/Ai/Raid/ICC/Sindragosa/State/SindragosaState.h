@@ -115,6 +115,7 @@ struct SgStands
     Position anchor;
     Position tank;
     Position melee;
+    Position flank;
     Position ranged;
     Position tombs[2];
 };
@@ -218,6 +219,7 @@ SgState const* LiveStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 SgBotState const* BotOf(SgState const& st, Player* bot);
 TombInfo const* FindTomb(SgState const& st, ObjectGuid const& guid);
 TankRole RoleOf(SgState const& st, Player* bot);
+bool OnFlank(SgState const& st, Player* bot);
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now);
 bool FirstLanding(SgState const& st, uint32 now);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);

@@ -1131,3 +1131,87 @@ deaths over 117); no bot target below z 200 in `move` rows; 25N Frost Aura
 deaths a pull down by part of the 4.4 falls; fewer last-phase Tail Smash
 casts with her holder within 5 yd (25N 15, 72 hits over 117 pulls), its
 hits from a holder change unchanged until the question is answered.
+
+## Round 15 (build ba5375e96, first window)
+
+**Read:** window 163 reports 25N job 3 and 25H job 4; `--guide`, `--tail`,
+`--last`, `--hits`, `--tanks`, `--cold`, `--air`, `--unchained` on all 60
+pulls; scans of deaths below the floor, Frost Bomb deaths against tomb stays
+and `sg.stand`, the height of 65,741 Sindragosa walk targets, Frost
+Resistance Aura rows; tracks icch10 (631_61), icch13 (631_100), icch5,
+icch17, iccn17; a replay of the stage walk on icch10 and icch13 positions.
+
+**Deaths a pull** (25N; 25H): Frost Aura 9.5; 9.5, her melee 5.3; 8.0,
+Asphyxiation 4.3; 5.1, Cleave 4.0; 3.2, Frost Breath 2.9; 3.1, Chilled 1.9;
+0.7, Blistering Cold 1.3; 0.4, Backlash 0.9; 0.4, Ice Tomb 0.6; 0.4, Frost
+Bomb -; 1.1.
+
+**Verdict on r14** (floor height check): holds in A, B and C at 25N and
+25H. `balcony floor` fails 1 of 60 (59 of 117): iccn17's four 25N deaths at
+(4437.1, 2445.2, z 199.5) stood alive 6-20 s on a lower step and died to her
+at the wipe, so the line now reads z 150 and passes all 60. No Sindragosa
+walk target lies under z 199. 25N Frost Aura 12.4 to 9.5 a pull, Cleave 2.0
+to 4.0. Back-outs not met: no fall, so `EDGE_KEEP` stays 2; no walk target
+off the balcony, so `FLOOR_Z_SLACK` stays (`--stands` carries no positions
+to show a stand moved off its spot).
+
+**Picked: 25H Frost Bomb** (32 deaths, 23 pulls; 25N none). `--air` bomb
+deaths (new): 22 bots on `sg.stand` `wait` as the marker dropped, all at an
+air phase's first blast (1:07, 2:57, 4:47); 7 prisoners freed 0.2-1.6 s
+before the 4th blast; 2 killed in their tombs; 1 on the stage.
+
+The waits: heroic healer carriers held on their node into the air (149)
+start for the stage about 2 s in. The straight walk from S's side crosses
+the beacon columns, so `UpdateWalks` yields the stand (`beaconYields`,
+`SindragosaWalks.cpp`) through the 7 s beacon window; the tombs land, the
+marker drops 0.3 s later and the hide lies 40+ yd off. icch10 (631_61)
+Ichkae waited 50.3-62.0 s, died at 67.2 s at (4425.2, 2464.7); icch13
+(631_100) waits match beacons at 164.4 and 274.4 s. The frees: spares and
+asphyxiating tombs break at any time (`AirBreakable`,
+`SindragosaTargets.cpp`); icch5 Ichfaa was freed 1.6 s before the blast and
+died short of its hide at (4441.1, 2486.3). At 25N 12 prisoners freed within
+3 s of the 4th blast all lived. The tomb shields its prisoner: 174 of 176 25H
+prisoners tombed through a blast lived, 1 of 8 freed under 2 s before one.
+
+**Fix 1** (bug, every mode, `StageDetour`): a stage walk a beacon blocks
+heads for a point 12-30 yd east or west of the stage (every 3 yd), on the
+floor, 12 yd clear of every beaconed player and spot with a clear leg to it,
+shortest walk via it first; with none it waits as before. The replay: from
+about 3 s after the beacons a detour via (4453.0, 2463.57) clears both
+walkers whose direct walk is blocked; earlier a beaconed player crossing
+their path leaves none. To navprobe: x 4453.0, y 2454.57-2472.57 and
+2496.57-2514.57, mainly (4453.0, 2463.57).
+
+**Fix 2** (retune of 171's timing, heroic): no air tomb breaks within 4 s
+of a due blast (`BLAST_HOLD_MS`, `st.blastHold`); it is held to its floor
+and breaks once the blast passes. Back-out: `BLAST_HOLD_MS` to 0 if 25H
+Asphyxiation rises past 5.5 a pull (5.1) or a prisoner still dies freed
+under 4 s before its blast.
+
+**Reader:** `--air` bomb deaths (the stand before the marker, `in tomb`, or
+freed how long before the blast); `balcony floor` at z 150; an aura held
+from before the trace opened counts from its first row: `cold aura` passes
+13 of the 22 failing pulls on rerun. Tests.
+
+**Not built:** front hits (question below); round 14's question stays open.
+
+**Question for the user.** In ground phases the free tank waits at M with
+the melee (decision 120). When the holder dies, she takes the free tank,
+turns onto M, and her Frost Breath and Cleave sweep M and S: most of the 68
+25H ground breath hits on non-tanks. The options: (a) the free tank waits on
+her front flank away from the raid, 45°/18 (at H (4438.73, 2497.30), to
+navprobe): 13.8 yd off T, outside Cleave's 10 yd from the holder and her 24°
+breath cone (75° on 10N), so a holder death turns her 45° toward the west,
+away from M and S; auto attack off there, since she parries hits from her
+front and parries haste her swings; (b) it waits at T beside the holder,
+taking every breath and Cleave too; (c) keep M. Recommended: (a); its cost
+is the free tank's damage, and a leftover tomb on the x 4439 column (0.4 yd
+off) can block it after a landing.
+
+**Code, shared code:** `SindragosaWalks.cpp`/`.h`, `SindragosaTargets.cpp`,
+`SindragosaState.h`, `SindragosaTick.cpp`; shared none.
+
+**Next window should show:** 25H Frost Bomb deaths well under 32, none on a
+`wait` stand or freed under 4 s before its blast, `in tomb` near 2 (`--air`
+bomb deaths); 25H Asphyxiation at most 5.5 a pull; `balcony floor` passing;
+`cold aura` near its 9 real misses.
