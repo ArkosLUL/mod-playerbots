@@ -117,9 +117,9 @@ What the generic views miss here:
   first (3-12 yd off the spot, 10-17 yd in heroic phase 3), 20-26 the back row at 18 yd; `0` is a
   release. **`pp.rings`** is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd
   off it unless a bot tank drags him.
-- **`pp.gate` is the hold before a transition**, from his 82% in phase 1 on heroic and 37% in phase 2 at
+- **`pp.gate` is the hold before a transition**, from his 84% in phase 1 on heroic and 37% in phase 2 at
   every difficulty: `0` off, `1` an ooze or cloud alive, `2` an Unstable Experiment landing or due within
-  the push's lead, `3` pushing, `4` (heroic 82% only) the abomination short of 90 energy. While `1`, `2` or
+  the push's lead, `3` pushing, `4` (heroic 84% only) the abomination short of 90 energy. While `1`, `2` or
   `4`, every damage dealer is in `pp.brake`; `--guide` gives the time held and the health he lost in it.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
   adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
@@ -197,6 +197,8 @@ OOZE_ERUPTION = (70492, 72505, 72624, 72625)
 EXPUNGED_GAS = (70701,)
 TRANSFORMATION = (70402, 72511, 72512, 72513)
 SLIME_PUDDLE = (70346, 72456, 72868, 72869)
+CHOKING_EXPLOSION = (71279, 72459, 72621, 72622)
+MALLEABLE_GOO = (70853, 72458, 72873, 72874)
 MELEE = 0
 WEAR_SOURCES = (("Mutated Transformation", TRANSFORMATION), ("Ooze Eruption", OOZE_ERUPTION),
                 ("Expunged Gas", EXPUNGED_GAS), ("Gaseous Bloat", GASEOUS_BLOAT), ("Slime Puddle", SLIME_PUDDLE),
@@ -2218,6 +2220,27 @@ def guide_slot_healers(trace: Trace) -> tuple[str, str]:
         f"{len(eruptions) - short} of {len(eruptions)} eruption(s) missed {SLOT_HEALERS} living healer bots"
 
 
+def guide_stack_clear(trace: Trace) -> tuple[str, str]:
+    hits = [rec for rec in trace.of("dmg") if rec.get("sp") in CHOKING_EXPLOSION + MALLEABLE_GOO]
+    if not hits:
+        return "n/a", "no Choking Gas Explosion or Malleable Goo hit a player"
+    spans = holder_spans(trace, "pp.stack", icc.pull_end(trace))
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+
+    def stacked(rec: dict) -> bool:
+        return any(start <= rec["t"] < stop and value.isdigit() and value != "0"
+                   for value, start, stop in spans.get(rec.get("d"), ()))
+
+    caught = [rec for rec in hits if stacked(rec)]
+    blasts = sum(rec["sp"] in CHOKING_EXPLOSION for rec in caught)
+    fatal = sum(any(0 <= when - rec["t"] <= BLOW_MS for when in deaths.get(rec["d"], ())) for rec in caught)
+    return ("pass" if not caught else "FAIL"), \
+        (f"{len(caught)} of {len(hits)} hit(s) on a bot stacked on an ooze's victim: {blasts} blast, "
+         f"{len(caught) - blasts} goo, {fatal} fatal")
+
+
 def guide_abom_puddles(trace: Trace) -> tuple[str, str]:
     own, twin, stray = puddle_wear(trace)
     total = own + twin + stray
@@ -2476,6 +2499,8 @@ GUIDE = (
      f"{CLOUD_HIT_MS / 1000:.1f} s", guide_cloud_hits),
     ("ooze stack on the table side", f"median under {STACK_ANGLE_DEG} deg off the table side", guide_stack_side),
     ("healers off the ooze stack", f"each eruption misses {SLOT_HEALERS} living healer bots", guide_slot_healers),
+    ("stack out of blasts and goo", "no Choking Gas Explosion or Malleable Goo on a bot stacked on an ooze's victim",
+     guide_stack_clear),
     ("239 phase 3 by his table",
      f"his first swing {RESUME_AFTER_MS // 1000}+ s after 35% within {P3_TABLE_YD:.0f} yd of his table, then "
      f"{NEAR_TABLE_PCT}%+ within "
