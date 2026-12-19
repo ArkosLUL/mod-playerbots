@@ -119,6 +119,12 @@ square, polar (174°, 32.5) = (471.31, -2121.26), navprobed 5 by 5 at
 1.25 yd, and its derived focus seat (487.06, -2130.57): all on the floor at
 840.857 (controls past the edge read no floor or the 842.29 lip).
 
+**Window 185, build `69c58383e`** (2026-12-19): Lich King r30, 60 of 60
+valid, no crash, no kill. 25N closest 38% (39%), medians 53-68% (45-56%),
+9:38 (11:35); 25H closest 69% (69%), medians 70-72% (72%), Shambling melee
+6.1 a pull (13.4). Lich King r31 starts on it; r30's question (the swap
+taunt above the Defile run) is with the user.
+
 **Window 184, build `fecf2eaa0`** (2026-12-19): Putricide r30, 60 of 60
 valid, no crash. 25N 18 kills (16), clean 7 / 6 / 5 (8 / 2 / 6), median 2
 deaths, Mutated Plague 5.8 a pull (2.4); 25H 1 kill (2), icch16 (A, 5
