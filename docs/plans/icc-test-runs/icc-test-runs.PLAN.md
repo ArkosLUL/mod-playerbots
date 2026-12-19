@@ -147,9 +147,9 @@ valid, no crash, no kill. 25N closest 8.8% (12%), medians 19-22%
 a pull (1.6). Sindragosa r22 starts on it; r21's question is with the
 user.
 
-**No new windows after window 191** (the user, 2026-12-19). Lanes still
-running finish and merge; their windows wait for the user's go. Lich King
-r33 (decisions 322-324, on window 191) waits for the user too.
+**No new windows after window 191** (the user, 2026-12-19), until the
+user resumed the loop the same evening after the video studies: Lich King
+r33, Sindragosa r23 and Putricide r34 lanes, and windows again.
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
@@ -161,8 +161,8 @@ last-phase free tank's Buffet reset) is still with the user.
 
 **Video studies** (the user, 2026-12-19, progress on both had stalled):
 `facts/sindragosa-video.md` and `facts/professor-putricide-video.md`, each
-from two 25H first kills. Their questions are with the user and replace the
-two above: Sindragosa's swap rhythm (tanks trade every 14-31 s, free tank
+from two 25H first kills. Their questions, answered as decisions 325-331,
+replace the two above: Sindragosa's swap rhythm (tanks trade every 14-31 s, free tank
 resets behind the newest tomb on either side; ours holds 34-53 s and dies),
 Putricide's heroic 80% transition (raid waits north-east on the disc,
 abomination spits four times, cloud dies in about 40 s) and the 37% hold.
@@ -1875,10 +1875,36 @@ which rewrote them after those docs were written.
     (2026-12-19): from the 84% gate it eats the first puddle of the next
     pair whole as it lands, and the second only down to a small radius
     (lane may tune); that leftover regrows and is eaten in the transition
-    for its spits. Reading to confirm with the user. The user's
+    for its spits (this reading agreed by the user). The user's
     words: "Save only 1 puddle (the second one in the pair) and eat it to a
     small radius". Heroic only: on normal Tear Gas stuns the raid and adds
     through the transition. Amends decision 252 (the video study's Q2).
+326. **Sindragosa last-phase free tank resets behind the newest tomb**
+    (2026-12-19): from 1 Mystic Buffet stack it hides behind the newest
+    tomb at A or B, and on either beacon it walks ahead, waits 12 yd off
+    the beacon and steps behind the tomb as it lands (the video study's Q1,
+    option c). Every difficulty. Replaces decision 292.
+327. **Sindragosa free tank takes her back at 2 Buffet stacks or less**
+    (2026-12-19), was 1 (`SWAP_BUFFET_MAX`; the video study's Q2, option
+    b). Every difficulty.
+328. **Sindragosa free tank keeps waiting at F** (2026-12-19; the video
+    study's Q3, option a). If a window on 326 shows it reaching its tomb
+    more than 5 s after the tomb lands, the last phase's wait moves to
+    about (325°, 18 yd) between T and A (option b, navprobed first).
+329. **Sindragosa lust stays in the last phase** (2026-12-19; the video
+    study's Q4, option a). Lust at the pull (option b) is tried once a
+    window shows the tanks surviving the last phase's swaps.
+330. **Putricide raid waits out the heroic 80% transition on the disc's
+    north-east edge** (2026-12-19): the transition pre-stack moves from by
+    his table to about (67.5°, 12 yd) from `ICC_PP_CENTER`, an estimate
+    navprobed before merge; spot 22 stays for phases one and two (the video
+    study's Q1, option b). Heroic only, as 325. Amends decision 237. If
+    phase-one adds still live 24-28 s after it, the next step is tanking
+    him there in phases one and two too (option c).
+331. **Putricide hold before 35% starts at 37% again** (2026-12-19), every
+    difficulty; 84% stays (the video study's Q3, option b). Replaces 317.
+    Holding only while an add lives (option c) waits until 330 shortens
+    phase-one add life.
 
 ## Facts
 
