@@ -21,7 +21,8 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   Gas Cloud in turn; a puddle pair every 35 s from 10 s; the off-tank drives
   the abomination. P2 (80-35%) adds goo and gas bombs. The normal transition
   stuns raid and adds with Tear Gas; on heroic he walks to his table, stands
-  passive while both oozes pick any player, and resumes 40-51 s after 80%.
+  passive while both oozes pick any player, and resumes 40-51 s after 80%,
+  turning aggressive 0.5-6 s before his first swing as he walks back.
   His `DamageTaken` reads his health before each hit, so he turns passive
   one hit after crossing 80% or 35%. P3: Mutated Plague every 10 s on his
   victim, tanks swapped by taunt (30 yd); no abomination; live adds stay.
@@ -30,8 +31,8 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   the adhesive lands, then channels the next adhesive 3 s. The eruption
   (25N 165.75k, 25H 243.75k) is split over every unit within 10 yd of the
   ooze, pets included, so any stack point within 4 yd of the victim shares
-  it. Blink and Demonic Circle move a rooted victim. Divine Sacrifice (2
-  min) covers one eruption a paladin.
+  it; it knocks them back. Blink and Demonic Circle move a rooted victim.
+  Divine Sacrifice (2 min) covers one eruption a paladin.
 - Bombs and goo: a Choking Gas Bomb lands within 6 yd of him, its gas 3 yd,
   one blast at about 10 s (armed from 8 s in the code) 10 yd round, 25N
   ~20k; Malleable Goo 5 yd at 6 yd/s, 25N ~19.5k, two in 25-man. Dodges
@@ -49,12 +50,13 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   stacks); P3's reach 28 yd. Slime Puddle (25N: Mutated Slime) 5.4-7.2k a
   second. A puddle fouls spot 34 6-61 s after his first P3 swing.
 - Eat budget: a pair eaten as it lands takes 6-8 of a 35 s cycle's 14 eats;
-  energy leaves only by a 45 spit; from 96 it eats nothing (217).
-- Gate (37% at every difficulty, 84% heroic from round 30): an add lives a
-  median 24-28 s, dying 0-10 s before the next cast. A 45 s 25H hold leaks
-  1.5-2.2%, mostly the holder; B's 2.9% a minute, A 2.2, C 1.7. The 37%
-  hold leaks him to about 35.5% in 45 s, then the push meets 35% with an
-  add up.
+  energy leaves only by a 45 spit; from 96 it eats nothing (217), a bot
+  rule: the core casts Eat Ooze at full energy (`Spell::CheckItems`' full
+  power check covers player item casts only).
+- Gate (37% at every difficulty, 84% heroic): an add lives a median 24-28
+  s, dying 0-10 s before the next cast. A 45 s 25H hold leaks 1.5-2.2%,
+  mostly the holder. The 37% hold leaks him to about 35.5% in 45 s, then
+  the push meets 35% with an add up.
 - Abomination: Mutated Transformation hits all but the driver every 2 s
   (25N 2.9k, 25H 4.4k); an eat gives 4 energy for about 4.85k (25N) or 6.2k
   (25H) of Slime Puddle; a new one starts at 0 energy.
@@ -63,49 +65,39 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 - Healers: never short of mana, moving about half the time under 80% raid
   health. Mutated Plague: 180 s, removal heals him per stack.
 
-### Status on the newest build (`67d59dd12`, round 29's code)
+### Status on the newest build (`fecf2eaa0`, round 30's code)
 
 Clean kills of 10, closest wipe.
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 8/10 (done rule met), 3.2% | 1/10 (icch28), 25% |
-| B | 2/10, 2.8% | 0/10, 28% |
-| C | 6/10 (7 kills), 4.5% | 1/10 (icch6), 26% |
+| A | 7/10, 3.7% | 1/10 (icch16), 24% |
+| B | 6/10, 1% | 0/10, 32% |
+| C | 5/10, 0.1% | 0/10, 69% |
 
-25N median 8:26; 13 wipes: 5 in P2 (41-68%), 8 in P3. 25H median 5:18,
-the first heroic kills, 11 wipes in P3. Deaths, 25N: his melee 119 (16
-pulls), Mutated Plague 72 (9), Expunged Gas 51 (5), Eruption 41, Mutated
-Slime 37, Choking Gas Explosion 33 (8), Malleable Goo 33 (10). 25H:
-Expunged Gas 345 (21), Eruption 183 (24), his melee 110, Transformation
-74, Bloat 56.
-
-What keeps B behind A and C is mostly its roster: he lost a median 0.198%
-a second in P1 (A 0.232, C 0.224) with equal add lives; B's P3 tanks took
-13.7k (warrior) and 16.6k (bear) a second holding (A 10.0-11.1k, C
-10.6-14.2k), dying 77-100 s into P3 (103-137 s); 4 B P2 pulls lost a tank
-after a gas catch killed 11-15. The fixable part: bomb blasts and goo on
-its ooze stackers (25N 51 hits, A 24, C 41), and its 25H holds leaking
-most (2.9% a minute), driver energy at 80% a median 77 (A 93, C 99).
+25N median 8:03, every kill clean; 12 wipes: 3 in P1-P2 at 65-74%
+(Expunged Gas), 9 in P3 losing the Mutated Plague race (P3 2:34-2:53, in
+kills 1:51-2:26). 25H median 4:09; 24 wipes at 62-80%, 6 pulls reaching P3
+(14 on `67d59dd12`). Deaths in Round 31.
 
 ### Open failures, ranked
 
-Pulls missed by `--guide` on `67d59dd12` (60 pulls; 25N, 25H):
+Pulls missed by `--guide` on `fecf2eaa0` (60 pulls; 25N, 25H):
 
-1. **No add at a transition** 31 (14, 17): 16 25H pulls met 80% with an add
-   up, the 82% hold leaking (316 built, round 30); 14 25N pulls met 35% with
-   one past the 37% hold's cap (question 1).
-2. **Gas cloud kited** 28 (6, 22), **kiters healed** 14 (3, 11): the 25H
-   transition re-pick unslowed in 8 pulls.
-3. **Plague holders healed** 17 (9, 8), his melee 119, Mutated Plague 72:
-   B's P3 tanks (above).
-4. **Stack out of blasts and goo** (new) 20 (13, 7): built within 4 yd,
-   round 30 (question 2).
-5. 237 stacked before the pick 15 (25H), Divine Sacrifice 9 (8, 1), Blink 8
-   (1, 7).
-6. Off-tank in taunt range 5, 242 slash 5, 303 ooze spit 5 (25H; fixed in
-   part, round 30), 237 kited through 4, healers off the ooze stack 3, out of
-   puddles 2.
+1. **Gas cloud kited** 27 (4, 23), **kiters healed** 24 (3, 21): the 25H
+   transition re-pick unslowed in 8 pulls; eruptions throw kiters holding
+   in the stack toward it (237).
+2. **No add at a transition** 24 (12, 12): 11 25H pulls met 80% with an
+   add up (316), 12 25N pulls 35% (question 1).
+3. **Uneaten full-driver pairs** (question 3): 237 stacked before the pick
+   19 (25H; mostly the pre-stack fouled, 25-69 yd from him),
+   252 pairs eaten 12 (1, 11), out of puddles 6, 236 by his table 4 (25H).
+4. **Plague holders healed** 11 (8, 3): 25N's P3 wipes.
+5. Divine Sacrifice 9 (5, 4), 303 ooze spit 9 (25H; round 31), stack out
+   of blasts and goo 8 (6, 2; question 2), Blink 7 (1, 6).
+6. 242 slash 5, off-tank in taunt range 4, Bloodlust 2, healers off the
+   ooze stack 2, 237 melee off a picking cloud 2 and kited through 2, P3
+   covers 1.
 
 ### Fixes
 
@@ -113,7 +105,8 @@ Pulls missed by `--guide` on `67d59dd12` (60 pulls; 25N, 25H):
 |---|---|---|
 | 1-27 | Bookings, cloud spits, stackers stay, the video and animated guides (62, 235-242), covers, heals, kite walks, slot healers, 217, 252, the slash, a P3 tank back into taunt range, 271, 281, the meal spot, the driver's drink, 296; 280, the onward leg and round 28's look-ahead backed out | hold (history) |
 | 29 | 303: the heroic 82% hold waits for the driver's 90 energy (gate `4`), no ooze spit in the 80% transition; 306: a fouled P3 spot moves to the clear one nearest it, the holder backs him | holds: 25N clean 8 to 16, kills 17, 25H's first 2 kills; see Round 30 |
-| 30 | 316: the heroic gate from 84%; the ooze stack point clear of bomb gas, blasts and goo within 4 yd of the victim; the transition ooze hold from 80% itself | pending |
+| 30 | 316: the heroic gate from 84%; the ooze stack point clear of bomb gas, blasts and goo within 4 yd of the victim; the transition ooze hold from 80% itself | 316 short: 25H adds at 80% 16 to 11 (under 10), driver at 80% a median 99; stack point holds, stacker hits 181 to 63; ooze hold 5 to 9 (Round 31) |
+| 31 | The heroic transition ooze hold until he is back in melee of his victim, at most 10 s after he turns aggressive | pending |
 
 ### Rejected
 
@@ -188,99 +181,92 @@ Pulls missed by `--guide` on `67d59dd12` (60 pulls; 25N, 25H):
 
 ### Open questions
 
-1. **25N: open the 37% hold higher?** (round 30) On `67d59dd12` 14 25N
-   pulls met 35% with an add up (10 a cloud, 4 an ooze): the 37% hold
-   leaks him to about 35.5% in 45 s, so past the cap the push starts with
-   the add up, damage dealers kill the add first, and he leaks through 35%
-   (iccn1: push at 6:39.8, 35% at 6:54.7). A cloud left from 35% chases
-   unslowed in P3 (iccn5's wipe; iccn11, iccn3, iccn6). Options: (a) keep
-   37%; (b) the hold from 39% at every difficulty, 316's analog for 35%;
-   (c) the holder stops attacking while the gate holds. Recommend (b): one
-   number, as 316 did for 80%; 25N kills end 7:49-9:21, under the 10 min
+1. **25N: open the 37% hold higher?** (round 30) 12 25N pulls met 35%
+   with an add up on `fecf2eaa0` (A 5, B 3, C 4; 14): the 37% hold leaks
+   him to about 35.5% in 45 s, so past the cap the push starts with the
+   add up, damage dealers kill the add first, and he leaks through 35%.
+   A cloud left from 35% chases unslowed in P3. Options: (a) keep 37%;
+   (b) the hold from 39% at every difficulty, 316's analog for 35%; (c)
+   the holder stops attacking while the gate holds. Recommend (b): one
+   number, as 316 did for 80%; 25N kills end 7:13-9:07, under the 10 min
    berserk.
 2. **Ooze stackers leave the victim for a blast or goo?** (round 30) The
-   stack point now dodges within 4 yd of the rooted victim, where the
+   stack point dodges within 4 yd of the rooted victim, where the
    eruption is still shared, but decision 38 keeps stackers on the victim,
    so they stay when an armed Choking Gas blast (10 yd) or landing goo
-   (5 yd) covers every point that close: on `67d59dd12` that was 84 of the
-   116 25N stacker hits and 43 of the 65 25H (iccn20: one blast, 17
-   stackers, 6 dead). Options: (a) stay, as now; (b) step to the nearest
-   spot clear of it, up to 30 yd off, and back once it lands (the blast
-   arms 2 s before it goes off, goo lands within 2 s): an eruption in that
-   window falls on the victim, melee and pets alone. Recommend (b): a blast
-   costs each stacker 14-20k (25N) against one eruption share.
+   (5 yd) covers every point that close: 84 of the 116 25N stacker hits
+   and 43 of the 65 25H on `67d59dd12`; 48 and 15 hits remain on
+   `fecf2eaa0`, in 8 pulls. Options: (a) stay, as now; (b) step to the
+   nearest spot clear of it, up to 30 yd off, and back once it lands (the
+   blast arms 2 s before it goes off, goo lands within 2 s): an eruption
+   in that window falls on the victim, melee and pets alone. Recommend
+   (b): a blast costs each stacker 14-20k (25N) against one eruption share.
+3. **Heroic: the full driver eats a landing pair?** (round 31) With the
+   84% gate and the 90-energy hold, 25H 85% to 80% took a median ~95 s on
+   `fecf2eaa0` (~65), 80% falling at 2:13-2:58 (1:37-2:17), the driver
+   over 96 energy 13.5% of its snapshots (3.5%): 217 stops it eating, 296
+   bars a P1 ooze spit. Pairs landing near 1:56 and 2:31 at 87-100 energy
+   grew uneaten through the 40 s transition to 30-50 stacks (17-28 yd;
+   icch2, 11, 14, 15, 23, 30): 252 failed 11 25H pulls (1), Slime Puddle
+   killed 80 (28), the pre-stack fell on fouled ground (237 stacked 19,
+   15). Options: (a) keep; (b) from 96 energy the driver still eats a new
+   pair whole, the energy lost (amends 217); (c) a heroic P1 ooze spit
+   from 96 (amends 296); (d) the gate back to 82% (backs 316 out).
+   Recommend (b): the spit stays for the transition cloud and the pair
+   goes as 252 asks, at about 6.2k of the driver's life an eat.
 
-## Round 30 (build `67d59dd12`, round 29's code)
+## Round 31 (build `fecf2eaa0`, round 30's code)
 
-**Read:** window reports `w182-professor-putricide-25n-job1.md` and
-`-25h-job2.md` (30 valid pulls each); `--guide`, `--drag`, `--transition`,
-`--abom`, `--chases`, `--plague` and the postmortem over all 60; scratch:
-P1 damage rate and add lives per design, P3 tank damage taken holding and
-tank cooldowns, the brake's time under each holder, bomb blasts and goo
-against `pp.stack`, the 82% and 37% holds' leak, transition spits against
-80%.
+**Read:** window reports `w184-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide`, `--transition` and
+`--puddles` over all 60 and over `67d59dd12`'s 60; scratch: the driver's
+energy as each pair landed, the 25H gate's timeline, transition kiters
+against eruptions, per-design tallies.
 
-**Deaths** (25N, 25H): his melee 119 (16 pulls), 110 (29); Mutated Plague
-72 (9), 0; Expunged Gas 51 (5), 345 (21); Eruption 41 (9), 183 (24);
-Mutated Slime/Slime Puddle 37 (9), 28 (8); Choking Gas Explosion 33 (8), 4;
-Malleable Goo 33 (10), 20 (2); Transformation 22, 74; Bloat 13, 56; Unbound
-Plague 0, 20. 25N killed 17 (8), 16 clean; 25H killed 2 (icch28 A, icch6
-C), the first heroic kills.
+**Deaths** (25N, 25H; `67d59dd12` in brackets): Mutated Plague 175 in 10
+pulls (72), 1; Expunged Gas 71 in 4 (51), 322 in 22 (345); his melee 65 in
+19 (119), 98 (110); Eruption 6 (41), 161 (183); Mutated Slime/Slime Puddle
+37 (37), 80 in 14 (28 in 8); Transformation 7, 101 (74); Bloat 6, 81 (56);
+Choking Gas Explosion 10 (33), 16; Malleable Goo 10 (33); Unbound Plague
+16 (25H).
 
-**Verdict on round 29.** 303 (energy hold): the driver met 80% with a
-median 91 energy (71; A 93, B 77, C 99), 25H gas cloud kited 27 to 22
-(target 20), Expunged Gas 415 to 345, Eruption 183 (back-out 200). Its
-back-out condition, 25H `no add at a transition` over 15, tripped (17): 16
-pulls met 80% with an add up, holds lasting 37-131 s and leaking 0.9-2.8%.
-303 is the user's decision and 316 targets that leak, so kept; judge it
-again on 316's build. 303's ooze spit failed 5 (6), see fix 3. 306: the
-holder walked with him behind a median 12% (33%, target 10%), his melee
-173 to 119, Mutated Slime 85 to 37, plague holders 9 (target 9), 25N clean
-8 to 16. Spot moves rose 3.4 to 4.9 a minute, over the 4.7 back-out, but
-the yards a minute fell 95 to 84 and every harm figure fell: the
-nearest-the-fouled pick is the user's 306, so kept.
+**Verdict on round 30.** 316: 25H pulls meeting 80% with an add up fell
+16 to 11 (A 4 to 3, B 6 to 4, C 6 to 4), short of under 10; the driver met
+80% with a median 99 energy (A 99, B 98.5, C 99; B 77), the re-pick still
+unslowed in 8 pulls (icch1, 3, 6, 10, 14, 27, 28, 29; target under 3).
+Kept: the user's decision; question 3 asks about its cost. The stack
+point holds: blast and goo hits on stackers 181 to 63 (25N A 24 to 15, B
+51 to 22, C 41 to 11; 25H A 52 to 0, B 3 to 15, C 10 to 0), pulls 20 to
+8; its back-outs stay clear (eruption deaths 25N 41 to 6, limit 60; 25H
+183 to 161, limit 220; healers off the ooze stack 3 to 2, limit 6). The
+transition ooze hold failed 5 to 9 (A 1 to 2, B 0 to 7, C 4 to 0): fix 1.
 
-**1. Decision 316** (25H `no add at a transition` 17). The heroic gate
-opens at 84%, not 82%, so a hold leaking up to 2.9% ends above 81%.
+**1. The transition ooze hold until he is back in melee** (303 failing
+9). Every spit came after the bots' `resumedMs`, his react state turning
+aggressive at the table, and 0.5-6.1 s before his first swing, the
+reader's resume, as he walked back (spit against swing): icch22 2:55.7 /
+3:01.8, icch2 3:08.1 / 3:11.2, icch14 3:25.5 / 3:27.4, icch17 3:02.3 /
+3:03.2, icch23 3:33.7 / 3:34.2, icch26 3:10.7 / 3:12.9, icch5 2:59.4 /
+3:02.7, icch7 2:57.5 / 2:58.0, icch8 3:04.0 / 3:04.5. Built:
+`PpState::backInMeleeMs` latches the first scan he is aggressive with his
+victim in melee reach, or 10 s after the flip, and clears while he is
+passive; heroic phase 2 holds ooze spits until it is set. The cap keeps a
+victim he can't reach from holding the spit for good.
 
-**2. The ooze stack point clear of bombs and goo** (25N Choking Gas
-Explosion 33, Malleable Goo 33; 25N stackers 116 hits in 13 pulls, 25H 65
-in 7). Root cause: `Dodges()` skips stack duty, and the stack point, 1.5 yd
-toward his table, ignored every hazard: iccn20's 2:30 blast hit 17
-stackers, inside the gas at 1.9 yd; iccn16's goo killed 8 (A's P2 wipe);
-icch22's goo 24. Built: the point stays while nothing reaches within a yard
-of it; else the ring point nearest it, 1.5, 2.75 or 4 yd off the victim
-(16 bearings, in the room), clear of gas, armed blasts, goo landing within
-2 s, every bomb's 10 yd blast, goo in flight and puddles; else the base
-point if only blasts and goo still to come cover it; else a ring point
-clear of all but those; else one clear of gas and puddles; else the base
-point. A stacker inside gas, an armed blast or landing goo walks out even
-within 1.5 yd of the point. Within 4 yd the eruption is still shared.
-Reader: `--guide` `stack out of blasts and goo`, hits of either on a bot
-whose `pp.stack` names a victim; test. Review: the lane's last resort, the
-dodge's nearest clear spot up to 30 yd off, was backed out as a plan
-change (decision 38, question 2); 84 of the 116 25N hits and 43 of the 65
-25H came from a blast or goo covering every point within 4 yd (the
-blast's bomb, the goo's landing point, at radius plus 1 yd).
+**Reader:** `--puddles` shows the abomination's energy as each pair
+landed (`-` unridden); test.
 
-**3. The transition ooze hold from 80% itself** (303 failing 5). icch12,
-icch16 and icch21 spat on the P1 ooze 0-106 ms after 80%: the bots see
-phase 2 one hit before he turns passive, with the gate already off. Built:
-on heroic, phase 2 holds ooze spits until he has resumed once. icch9 and
-icch30 spat 2.4-3.4 s before his first swing, after he turned aggressive:
-the reader reads the resume off that swing; not changed.
+**Not picked:** question 3; eruptions throwing transition kiters holding
+in the stack (7 thrown closer to the cloud, 7 on `67d59dd12`; decision 237
+runs the cloud through the stack as the green erupts); 25N P1-P2 wipes
+(iccn15's P1 bloat dropped after 0.4 s and re-picked on a stale slow,
+iccn4 and iccn23 boxed slowed kiters); Divine Sacrifice 1 eruption short a
+pull in 9; 6 mages with Blink free staying or finding no landing.
 
-**Not picked:** 25N 35% leak (question 1); B's roster gap (State); 25H 237
-stacked 15, Blink 8, iccn8's goo at 5:12 killing 10 who dodged to one
-point: not root-caused.
+**Next window should show:** 25H 303 ooze spit at most 1 (9), every ooze
+spit after his first swing; watch 25H `no add at a transition` (11), 252
+(11) and the driver's energy at each pair (`--puddles`). Back out the
+melee latch if the 25H transition re-pick runs unslowed in more than 8
+pulls (8) or 25H Expunged Gas passes 360 (322).
 
-**Next window should show:** no Choking Gas Explosion or Malleable Goo hit
-on a stacker but from a blast or goo covering every point within 4 yd of
-the victim (on `67d59dd12` 25N 32 of 116, 25H 22 of 65); 25H `no add at a
-transition` under 10 (17), driver energy at 80% a median 90+ in B (77);
-25H 303 ooze spit at most 2 (5); 25H transition re-pick unslowed in under
-3 pulls (8).
-Back out the stack point if eruption deaths pass 60 on 25N (41) or 220 on
-25H (183), or `healers off the ooze stack` fails over 6 (3).
-
-**Shared code:** none touched. **Questions:** State 1 and 2.
+**Shared code:** none touched. **Questions:** State 1-3.

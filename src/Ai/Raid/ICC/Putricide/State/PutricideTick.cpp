@@ -53,6 +53,7 @@ constexpr float GOO_SPEED = 6.0f;
 constexpr uint32 GOO_GRACE_MS = 400;
 constexpr uint32 GOO_RETENTION_MS = 16000;
 constexpr uint32 EXPERIMENT_SEEN_MS = 5000;
+constexpr uint32 RESUME_WALK_CAP_MS = 10000;
 constexpr uint32 ADD_KILL_MIN_MS = 5000;
 constexpr int32 CLOUD_HIT_MS = 1500;
 
@@ -107,6 +108,12 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         st.resumedMs = now;
 
     st.passive = passive;
+    Unit* victim = boss->GetVictim();
+    if (passive)
+        st.backInMeleeMs = 0;
+    else if (!st.backInMeleeMs && ((victim && boss->IsWithinMeleeRange(victim)) ||
+                                   (st.resumedMs && getMSTimeDiff(st.resumedMs, now) >= RESUME_WALK_CAP_MS)))
+        st.backInMeleeMs = now;
     st.healthPct = boss->GetHealthPct();
     st.bossMaxHealth = boss->GetMaxHealth();
     if (!st.engageMs)

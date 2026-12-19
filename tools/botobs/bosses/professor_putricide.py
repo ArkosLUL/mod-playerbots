@@ -7,7 +7,7 @@
     professor_putricide.py <file> --bursts   each Ooze Eruption and Expunged Gas: players hit, deaths, per-hit damage
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
     professor_putricide.py <file> --abom     the driver, its first drink walk and a cast it held from the pull, duties, Slime Puddle damage on it, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
-    professor_putricide.py <file> --puddles  each puddle pair's estimated stacks as the next pair shows, the eats on it, the live puddles every 30 s, the abomination's time near full energy
+    professor_putricide.py <file> --puddles  each puddle pair's estimated stacks as the next pair shows, the eats on it and the abomination's energy as it landed, the live puddles every 30 s, the abomination's time near full energy
     professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals first, Ice Block, the kite legs turned back, a slowed kite boxed in
     professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
@@ -1670,8 +1670,12 @@ def show_puddles(trace: Trace) -> None:
         print(f"  live every {LIVE_STEP_MS // 1000} s, biggest radius:  " + ", ".join(steps))
     pairs = puddle_pairs(trace)
     starts = sorted(set(pairs.values()))
-    print("\n  each pair: every puddle's stacks and radius as the next pair shows or the pull ends, its eats")
+    rows = rows_before(trace)
+    print("\n  each pair: the abomination's energy as it landed, every puddle's stacks and radius as the next pair "
+          "shows or the pull ends, its eats")
     for index, start in enumerate(starts):
+        energy = next((row[13] for guid, row in rows(start).items()
+                       if trace.entries.get(guid) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY), None)
         until = starts[index + 1] if index + 1 < len(starts) else end
         cells = []
         for guid in sorted(guid for guid, pair in pairs.items() if pair == start):
@@ -1682,7 +1686,8 @@ def show_puddles(trace: Trace) -> None:
                 continue
             stacks = puddle_stacks(born, until, bites, pauses)[0]
             cells.append(f"{stacks} ({puddle_radius(stacks):.0f} yd), {len(bites)} eat(s)")
-        print(f"    {minute(start):>5}  " + "; ".join(cells))
+        ridden = f"{energy:.0f}" if energy is not None else "-"
+        print(f"    {minute(start):>5}  abom {ridden:>3}  " + "; ".join(cells))
 
 
 def guide_pairs_eaten(trace: Trace) -> tuple[str, str]:
@@ -2567,8 +2572,9 @@ SECTIONS = (
     ("abom", "the abomination's driver, its first drink walk and a cast it held from the pull, duty, Slime Puddle "
              "damage on it, rides with the tank death an exit followed, and each Regurgitated Ooze cast, cancelled "
              "or not", show_abom),
-    ("puddles", "each puddle pair's estimated stacks as the next pair shows, the eats on it, the live puddles "
-                "every 30 s, the abomination's time near full energy", show_puddles),
+    ("puddles", "each puddle pair's estimated stacks as the next pair shows, the eats on it and the "
+                "abomination's energy as it landed, the live puddles every 30 s, the abomination's time near full "
+                "energy", show_puddles),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals "
                "first, Ice Block, the kite legs turned back, a slowed kite boxed in", show_chases),
     ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "

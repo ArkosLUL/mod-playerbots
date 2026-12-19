@@ -94,6 +94,7 @@ struct PpState
     uint8 phase = 1;
     bool passive = false;
     uint32 resumedMs = 0;
+    uint32 backInMeleeMs = 0;
     float healthPct = 100.0f;
     uint32 engageMs = 0;
     uint32 experimentMs = 0;
