@@ -18,6 +18,7 @@
     professor_putricide.py <file> --healers  up to the first death: each healer's time moving by the raid's health, the walks, its healing still and moving; up to the first tank death, their time past heal distance of the player he hits
     professor_putricide.py <file> --spread   the boss spot, the group's bearing, the slots' hold and each bot's slot
     professor_putricide.py <file> --drag     phase 3: the boss spot's moves, and the tank he hits walking with him at its back
+    professor_putricide.py <file> --gate     each hold before a transition: its states with his health, adds and the abomination's energy, the experiments cast, the adds up as he crossed
     professor_putricide.py <file> --guide    one line per video guide tactic, pass or fail against its rule
     professor_putricide.py <file> --cheats   this encounter's cheat uses
 
@@ -121,7 +122,9 @@ What the generic views miss here:
   every difficulty (37% through `9afb6ab40`): `0` off, `1` an ooze or cloud alive, `2` an Unstable
   Experiment landing or due within the push's lead, `3` pushing, `4` (heroic 84% only) the abomination
   short of 90 energy. While `1`, `2` or `4`, every damage dealer is in `pp.brake`; `--guide` gives the time
-  held and the health he lost in it.
+  held and the health he lost in it. `--gate` splits each hold, its states up to the crossing, into spans
+  with his snapshot health, the snapshot adds and the abomination's energy as each began, and names the
+  experiments cast from the hold's start to the crossing and the adds up at it.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
   adds and the boss's own experiment `cast` rows (the heroic transition's triggered pair excluded); the
   ride off the abomination's snapshots, from the pull; the stack side off stacker positions before each
@@ -168,6 +171,8 @@ What the generic views miss here:
   seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
   The phase 3 table line runs from his first phase 3 swing to the first snapshot where a live puddle's
   estimated radius reaches within 11 yd of his table, as the bots' spot 34 fouls, n/a when that comes first.
+  The stack-out line counts apart the hits on a victim, in the snapshot before, whose stack ring (1.5, 2.75
+  and 4 yd round it at 16 bearings) lies wholly past the room's 42 yd, as by his table.
 """
 from __future__ import annotations
 
@@ -291,6 +296,7 @@ SPOT_RING_NEAR_YD = 8.0
 SPOT_RING_FAR_YD = 16.0
 SPOT_WALL_YD = 31.0
 GATE_HOLDS = ("1", "2", "4")
+GATE_STATES = {"1": "add", "2": "experiment", "3": "push", "4": "energy"}
 GATE_LANDS_MS = 8500
 FIRST_RIDE_MS = 30000
 RIDE_SHARE_PCT = 90
@@ -338,6 +344,8 @@ BLINK_OOZE_MIN_YD = 15.0
 BLINK_OFFSETS_DEG = (0.0, 22.5, -22.5, 45.0, -45.0, 67.5, -67.5, 90.0, -90.0)
 BLINK_GAIN_YD = 5.0
 ROOM_YD = 42.0
+STACK_RING_YD = (1.5, 2.75, 4.0)
+STACK_BEARINGS = 16
 PUDDLE_STACKS = 7
 PUDDLE_MAX_STACKS = 50
 GROW_MS = 1500
@@ -1553,6 +1561,66 @@ def guide_gate(trace: Trace) -> tuple[str, str]:
     return ("pass" if clean else "FAIL"), ", ".join(shown) + gate
 
 
+def gate_rows(trace: Trace) -> list[dict]:
+    """Each hold before a transition: its `pp.gate` states with his health, the adds and the abomination's energy
+    as each began, the experiments cast from its start to the crossing, and the adds up at the crossing."""
+    rows = rows_before(trace)
+    marks = crossings(trace)
+    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT and not rec.get("tr")]
+
+    def state(when: int) -> dict:
+        seen = rows(when)
+        boss = next((row[HEALTH] for guid, row in seen.items()
+                     if trace.entries.get(guid) == PUTRICIDE and len(row) > HEALTH), None)
+        energy = next((row[13] for guid, row in seen.items()
+                       if trace.entries.get(guid) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY), None)
+        return {"pct": boss, "adds": alive_adds(trace, when), "energy": energy}
+
+    holds: list[dict] = []
+    for value, start, stop in latch_spans(trace, "pp.gate", icc.pull_end(trace)):
+        if value not in GATE_STATES:
+            continue
+        if not holds or start > holds[-1]["stop"]:
+            holds.append({"start": start, "stop": stop, "spans": []})
+        hold = holds[-1]
+        hold["stop"] = stop
+        hold["spans"].append({"state": GATE_STATES[value], "start": start, "stop": stop, **state(start)})
+    for hold in holds:
+        cross = next(((label, when) for label, when in marks if hold["start"] <= when), None)
+        end = cross[1] if cross else hold["stop"]
+        hold["casts"] = [when for when in casts if hold["start"] <= when <= end]
+        hold["cross"] = None if cross is None else \
+            {"label": cross[0], "when": cross[1], "adds": alive_adds(trace, cross[1]),
+             "landing": any(cross[1] - GATE_LANDS_MS <= when <= cross[1] for when in casts)}
+    return holds
+
+
+def show_gate(trace: Trace) -> None:
+    if refuse(trace, "GATE"):
+        return
+    holds = gate_rows(trace)
+    if not holds:
+        print("  pp.gate never held")
+        return
+    print("  each hold before a transition: its pp.gate states, with his health, the adds up and the abomination's\n"
+          "  energy as each began; the experiments cast from its start to the crossing, the adds up as he crossed\n")
+    for hold in holds:
+        took = ", ".join(f"{span['state']} {(span['stop'] - span['start']) / 1000:.1f} s" for span in hold["spans"])
+        print(f"    from {clock(hold['start'])}: {took}")
+        for span in hold["spans"]:
+            pct = f"{span['pct']:.1f}%" if span["pct"] is not None else "-"
+            energy = f"abom {span['energy']:.0f}" if span["energy"] is not None else ""
+            print(f"      {clock(span['start']):>9}  {span['state']:<10}  {pct:>6}  "
+                  f"{' and '.join(span['adds']) or 'no add':<15}  {energy}")
+        print("      experiments cast: " + (", ".join(clock(when) for when in hold["casts"]) or "none"))
+        cross = hold["cross"]
+        if cross is None:
+            print("      no crossing after it")
+            continue
+        late = cross["adds"] + (["experiment"] if cross["landing"] else [])
+        print(f"      {cross['label']} at {clock(cross['when'])}: {' and '.join(late) + ' up' if late else 'clean'}")
+
+
 def guide_ride(trace: Trace) -> tuple[str, str]:
     rides = ride_rows(trace)
     if not rides:
@@ -2245,6 +2313,13 @@ def guide_slot_healers(trace: Trace) -> tuple[str, str]:
         f"{len(eruptions) - short} of {len(eruptions)} eruption(s) missed {SLOT_HEALERS} living healer bots"
 
 
+def stack_ring_empty(victim: tuple[float, float]) -> bool:
+    """Whether every point the stackers try round `victim` lies past the room's disk, as by his table."""
+    return all(math.dist(ROOM_CENTRE, (victim[0] + radius * math.cos(2 * math.pi * step / STACK_BEARINGS),
+                                       victim[1] + radius * math.sin(2 * math.pi * step / STACK_BEARINGS))) > ROOM_YD
+               for radius in STACK_RING_YD for step in range(STACK_BEARINGS))
+
+
 def guide_stack_clear(trace: Trace) -> tuple[str, str]:
     hits = [rec for rec in trace.of("dmg") if rec.get("sp") in CHOKING_EXPLOSION + MALLEABLE_GOO]
     if not hits:
@@ -2254,16 +2329,18 @@ def guide_stack_clear(trace: Trace) -> tuple[str, str]:
     for death in combat_deaths(trace):
         deaths[death["g"]].append(death["t"])
 
-    def stacked(rec: dict) -> bool:
-        return any(start <= rec["t"] < stop and value.isdigit() and value != "0"
-                   for value, start, stop in spans.get(rec.get("d"), ()))
+    def victim_of(rec: dict) -> int | None:
+        return next((int(value) for value, start, stop in spans.get(rec.get("d"), ())
+                     if start <= rec["t"] < stop and value.isdigit() and value != "0"), None)
 
-    caught = [rec for rec in hits if stacked(rec)]
-    blasts = sum(rec["sp"] in CHOKING_EXPLOSION for rec in caught)
-    fatal = sum(any(0 <= when - rec["t"] <= BLOW_MS for when in deaths.get(rec["d"], ())) for rec in caught)
+    at = positions_before(trace)
+    caught = [(rec, victim) for rec in hits if (victim := victim_of(rec)) is not None]
+    blasts = sum(rec["sp"] in CHOKING_EXPLOSION for rec, _ in caught)
+    fatal = sum(any(0 <= when - rec["t"] <= BLOW_MS for when in deaths.get(rec["d"], ())) for rec, _ in caught)
+    ringless = sum(1 for rec, victim in caught if victim in at(rec["t"]) and stack_ring_empty(at(rec["t"])[victim]))
     return ("pass" if not caught else "FAIL"), \
         (f"{len(caught)} of {len(hits)} hit(s) on a bot stacked on an ooze's victim: {blasts} blast, "
-         f"{len(caught) - blasts} goo, {fatal} fatal")
+         f"{len(caught) - blasts} goo, {fatal} fatal, {ringless} on a victim with no stack point in the room")
 
 
 def guide_abom_puddles(trace: Trace) -> tuple[str, str]:
@@ -2609,6 +2686,8 @@ SECTIONS = (
                 "still and moving", show_healers),
     ("spread", "the boss spot, the group's bearing, the slots' hold and each bot's slot", show_spread),
     ("drag", "phase 3: the boss spot's moves, and the tank he hits walking with him at its back", show_drag),
+    ("gate", "each hold before a transition: its states with his health, adds and the abomination's energy, the "
+             "experiments cast, the adds up as he crossed", show_gate),
     ("guide", "one line per video guide tactic, pass or fail against its rule", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )

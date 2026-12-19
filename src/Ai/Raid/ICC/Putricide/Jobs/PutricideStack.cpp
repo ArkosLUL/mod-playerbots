@@ -26,6 +26,7 @@
 using EncounterHelpers::FindNearestPositionClearOfHazards;
 using EncounterHelpers::HazardCircle;
 using EncounterHelpers::HazardSweepCache;
+using EncounterHelpers::SegmentCrossesCircle;
 
 namespace IccPutricide
 {
@@ -254,6 +255,30 @@ StackHazards StackHazardsNow(PpState const& st)
     return out;
 }
 
+bool FlyingGoo(StackHazards const& hazards, Position const& at)
+{
+    return std::any_of(hazards.ahead.begin(), hazards.ahead.end(), [&at](Hazard const& hazard)
+                       { return std::strcmp(hazard.kind, "goo") == 0 && Covered({hazard}, at, STACK_CLEAR); });
+}
+
+bool CrossesStruck(Position const& from, Position const& to, StackHazards const& hazards)
+{
+    return std::any_of(hazards.struck.begin(), hazards.struck.end(), [&](Hazard const& hazard)
+                       { return SegmentCrossesCircle(from, to, {hazard.at, hazard.radius + STACK_CLEAR}); });
+}
+
+Position LeaveStruck(Player* bot, StackHazards const& hazards, Position const& toward)
+{
+    std::vector<HazardCircle> avoid;
+    for (Hazard const& hazard : hazards.struck)
+        avoid.emplace_back(hazard.at, hazard.radius + STACK_CLEAR);
+
+    HazardSweepCache sweep;
+    Position const out =
+        FindNearestPositionClearOfHazards(bot, avoid, STEP_OUT_REACH, STEP_OUT_RING, PI_F / 8.0f, &toward, {}, &sweep);
+    return out != Position() ? out : toward;
+}
+
 bool StruckRing(std::vector<Position> const& ring, StackHazards const& hazards)
 {
     bool struck = false;
@@ -334,6 +359,13 @@ Position OozeStackPoint(Player* bot, Player* victim, StackHazards const& hazards
             if (at.GetExactDist2d(ICC_PP_CENTER) <= ROOM_RADIUS)
                 ring.push_back(at);
         }
+
+    if (ring.empty())
+    {
+        Position out;
+        bool const fouled = Covered(hazards.struck, base, STACK_CLEAR) || FlyingGoo(hazards, base);
+        return fouled && StepOut(bot, victim, hazards, out) ? out : base;
+    }
 
     std::sort(ring.begin(), ring.end(), [&base](Position const& a, Position const& b)
               { return a.GetExactDist2d(base) < b.GetExactDist2d(base); });
@@ -421,11 +453,20 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
 
     StackHazards const hazards = StackHazardsNow(*st);
     Position const at = OozeStackPoint(bot, victim, hazards);
-    bool const stepsOut = Covered(hazards.landing, bot->GetPosition(), 0.0f) && !Covered(hazards.landing, at, 0.0f);
+    Position const here = bot->GetPosition();
+    bool const stepsOut = Covered(hazards.landing, here, 0.0f) && !Covered(hazards.landing, at, 0.0f);
     if (bot->GetExactDist2d(at) <= STACK_PARK && !stepsOut)
         return false;
 
     spot = at;
+    if (!Covered(hazards.struck, at, 0.0f))
+    {
+        if (Covered(hazards.struck, here, STACK_CLEAR))
+            spot = LeaveStruck(bot, hazards, at);
+        else if (CrossesStruck(here, at, hazards))
+            spot = here;
+    }
+
     return true;
 }
 

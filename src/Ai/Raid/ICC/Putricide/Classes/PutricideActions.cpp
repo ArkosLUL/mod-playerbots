@@ -46,6 +46,7 @@ constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
 constexpr float KITE_REPLAN = 3.0f;
 constexpr float KITE_HOLD_YD = 0.5f;
+constexpr float STACK_HOLD_YD = 0.1f;
 constexpr float FOLLOW_REAIM = 1.0f;
 constexpr float DRIVE_REAIM = 2.0f;
 constexpr uint32 DRINK_RETRY_MS = 2000;
@@ -303,6 +304,15 @@ bool IccPutricideStackAction::Execute(Event /*event*/)
     Position spot;
     if (!GetPpStackWalk(botAI, spot))
     {
+        DropWalk();
+        return false;
+    }
+
+    if (spot.GetExactDist2d(bot) < STACK_HOLD_YD)
+    {
+        if (WalkInFlight())
+            bot->StopMoving();
+
         DropWalk();
         return false;
     }
