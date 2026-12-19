@@ -18,121 +18,101 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 ### Fight model
 
 - P1 (100-80%): an Unstable Experiment every 35-40 s, a Volatile Ooze and a
-  Gas Cloud in turn; a puddle pair every 35 s from 10 s, its twin landing
-  1-4.5 s after the first; the off-tank drives the abomination. P2 (80-35%)
-  adds goo and gas bombs. The normal transition stuns raid and adds with
-  Tear Gas and he resumes 18-29 s after 80%; on heroic he walks to his table
-  and stands there passive, both oozes picking any player, and resumes 40-51
-  s after 80%. `ChangePhase` delays the puddle timer with the abilities (24
-  s, heroic 49), so no puddle lands in a transition. P3: Mutated Plague
-  every 10 s on his victim, tanks swapped by taunt (30 yd); no abomination
-  slows a cloud or eats a puddle; live adds stay. Berserk at 10 min.
+  Gas Cloud in turn; a puddle pair every 35 s from 10 s; the off-tank drives
+  the abomination. P2 (80-35%) adds goo and gas bombs. The normal transition
+  stuns raid and adds with Tear Gas; on heroic he walks to his table, stands
+  passive while both oozes pick any player, and resumes 40-51 s after 80%.
+  His `DamageTaken` reads his health before each hit, so he turns passive
+  one hit after crossing 80% or 35%. P3: Mutated Plague every 10 s on his
+  victim, tanks swapped by taunt (30 yd); no abomination; live adds stay.
+  Berserk at 10 min.
 - Ooze: 9 yd/s, erupts within 5 yd of its rooted victim a median 2.0 s after
-  the adhesive lands; then it stands 1 s and channels the next adhesive 3 s,
-  picking at the end, so a pick within 5 yd erupts within 1 s. The
-  eruption (25N 165.75k, 25H 243.75k) is split over every unit within 10
-  yd of the ooze, pets included, with a knockback. Blink and Demonic
-  Circle move a rooted victim, root kept. Hand of Protection blocks Feign
-  Death. Divine Sacrifice (64205, 2 min cooldown) covers one eruption a
-  paladin.
+  the adhesive lands, then channels the next adhesive 3 s. The eruption
+  (25N 165.75k, 25H 243.75k) is split over every unit within 10 yd of the
+  ooze, pets included, so any stack point within 4 yd of the victim shares
+  it. Blink and Demonic Circle move a rooted victim. Divine Sacrifice (2
+  min) covers one eruption a paladin.
+- Bombs and goo: a Choking Gas Bomb lands within 6 yd of him, its gas 3 yd,
+  one blast at about 10 s (armed from 8 s in the code) 10 yd round, 25N
+  ~20k; Malleable Goo 5 yd at 6 yd/s, 25N ~19.5k, two in 25-man. Dodges
+  skip ooze stackers, so only the stack point keeps them clear.
 - Cloud: 8.05 yd/s against the kiter's 7, reaching it at 9.4 yd; unslowed
   catches come in 5-10 s whatever the route. Nitro Boosts or Regurgitated
   Ooze (20 s, -50%) save a chase. Caught at s stacks, Expunged Gas hits the
-  raid for the per-stack amount (25N 1.5k) times s(s+1)/2. The bloat's own
-  ticks kill an unhealed kiter in 2-3 ticks; under a slowed cloud the kiter
-  lives if it stays in heal reach. A cloud re-picks 1 s after a catch, a
-  bloat run out or a kiter's death, then casts a 3 s Gaseous Bloat.
+  raid for the per-stack amount (25N 1.5k) times s(s+1)/2. A cloud re-picks
+  1 s after a catch, a bloat run out or a kiter's death.
 - 25H transition cloud: hit only by the Gas Variable half, it lives 46-110
-  s; its re-pick comes about 24 s after its first bloat, then every 6-12 s
-  as its kiters die. With one spit in hand at 80% the re-pick and early P2
-  clouds chase unslowed until the puddles resume 49 s after 80%. On
-  `6a0189be0` the driver met 80% with a median 71 energy (55-99), 6 pulls
-  spat an ooze in the transition, and only 10 of 30 reached 90 energy
-  before 80%: the push from 82% takes a median 33 s and P1 cloud spits
-  spend it.
-- Puddles: 7 stacks at spawn, +1 every 1.5 s to 50, none while Tear Gas
-  holds them, radius 2.5 x (1 + 0.2 x stacks): 6 yd, 17.5 at 30, 27.5 at
-  50; they box a kiter at the 36 yd rim. P3's reach 28 yd. Slime Puddle
-  (25N's hit is named Mutated Slime) costs 5.4-7.2k a second. P3 opens at
-  his table; a puddle fouls spot 34 (radius + 11 yd) 6-61 s after his
-  first swing, or by 35% (25N, 3 of 26).
-- Eat budget: a puddle grows 0.67 stacks a second, an eat takes 3; the
-  driver eats about 25 a minute, so a pair eaten as it lands takes 6-8 of
-  a 35 s cycle's 14 eats. Energy leaves only by a 45 spit; from 96 it eats
-  nothing (217).
-- A bot preparing a cast runs no triggers until the cast ends; a channel
-  blocks its walks. Ritual of Souls clickers stop their channel entering
-  combat (305): none ran past the pull's first second on `6a0189be0`.
-- Gate (37% at every difficulty, 82% heroic): an add spawns about 7.6 s
-  after the cast and lives a median 24-28 s, dying 0-10 s before the next
-  cast; the push takes about 10-13.5 s at the add kill rate. A 45 s hold
-  costs a median 1.25% on 25H (`ba5375e96`); on `6a0189be0` holds leaked
-  1.5-1.7%, mostly the holder's damage, so he crossed 80% inside a hold
-  in 4 25H pulls.
+  s; its re-pick comes about 24 s after its first bloat, and early P2
+  clouds chase unslowed until the puddles resume 49 s after 80% unless the
+  driver met 80% with two spits (90 energy).
+- Puddles: 7 stacks at spawn, +1 every 1.5 s to 50, radius 2.5 x (1 + 0.2 x
+  stacks); P3's reach 28 yd. Slime Puddle (25N: Mutated Slime) 5.4-7.2k a
+  second. A puddle fouls spot 34 6-61 s after his first P3 swing.
+- Eat budget: a pair eaten as it lands takes 6-8 of a 35 s cycle's 14 eats;
+  energy leaves only by a 45 spit; from 96 it eats nothing (217).
+- Gate (37% at every difficulty, 84% heroic from round 30): an add lives a
+  median 24-28 s, dying 0-10 s before the next cast. A 45 s 25H hold leaks
+  1.5-2.2%, mostly the holder; B's 2.9% a minute, A 2.2, C 1.7. The 37%
+  hold leaks him to about 35.5% in 45 s, then the push meets 35% with an
+  add up.
 - Abomination: Mutated Transformation hits all but the driver every 2 s
-  (25N 2.9k, 25H 4.4k); 16 yd/s; an eat gives 4 energy and costs it about
-  4.85k (25N) or 6.2k (25H) of Slime Puddle; nothing heals it, and a new
-  one starts at 0 energy. Slashes land within 5.2 yd of an add, 9.0 of
-  him (p90).
-- Tanks: a soulstoned bot tank stands up 0.2-0.6 s after dying; braked
-  (`pp.brake`), one stands still. A player can't dodge, parry or block a
-  swing from behind; P3 swings land 25-28k. The holder's stand lies past
-  the spot, so walking forward it drags him with its back turned (25N 33%
-  of the time held on `6a0189be0`; 0.74 swings a second against 0.51 on
-  `c65fdb234`). The core's `MovePointBackwards` (`MoveTo`'s `backwards`)
-  walks a unit backwards, facing away from its heading, at run-back speed:
-  4.5 yd/s against 7.
+  (25N 2.9k, 25H 4.4k); an eat gives 4 energy for about 4.85k (25N) or 6.2k
+  (25H) of Slime Puddle; a new one starts at 0 energy.
+- Tanks: a player can't dodge, parry or block a swing from behind; P3 swings
+  land 25-28k. The P3 holder backs him at 4.5 yd/s to a new stand (306).
 - Healers: never short of mana, moving about half the time under 80% raid
-  health. A priest in Spirit of
-  Redemption counts alive for 15 s.
-- Mutated Plague: lasts 180 s, so P3 holds of 3+ applications pile stacks;
-  removal heals him per stack whether by expiry or death. A sharer's
-  health model reads 0% with no hand or Pain Suppression ready.
+  health. Mutated Plague: 180 s, removal heals him per stack.
 
-### Status on the newest build (`6a0189be0`, round 28's code)
+### Status on the newest build (`67d59dd12`, round 29's code)
 
-Clean kills of 10, closest health.
+Clean kills of 10, closest wipe.
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 2/10, closest wipe 1.5% | 0/10, closest 30% |
-| B | 3/10, closest wipe 0.7% | 0/10, closest 26% |
-| C | 3/10, closest wipe 2% | 0/10, closest 33% |
+| A | 8/10 (done rule met), 3.2% | 1/10 (icch28), 25% |
+| B | 2/10, 2.8% | 0/10, 28% |
+| C | 6/10 (7 kills), 4.5% | 1/10 (icch6), 26% |
 
-25N median 8:26; of 22 wipes none in P1, 8 in P2 (35-57%), 14 in P3 (11
-under 8%, 2 past the berserk). 25H median 3:36, 6 pulls under 37%.
-Deaths, 25N: his melee 173 (24 pulls), Mutated Plague 173 (11), Mutated
-Slime 85 (17), Expunged Gas 79 (5), Eruption 68. 25H: Expunged Gas 415 (27
-pulls), Eruption 165, his melee 119, Transformation 103, Bloat 59.
+25N median 8:26; 13 wipes: 5 in P2 (41-68%), 8 in P3. 25H median 5:18,
+the first heroic kills, 11 wipes in P3. Deaths, 25N: his melee 119 (16
+pulls), Mutated Plague 72 (9), Expunged Gas 51 (5), Eruption 41, Mutated
+Slime 37, Choking Gas Explosion 33 (8), Malleable Goo 33 (10). 25H:
+Expunged Gas 345 (21), Eruption 183 (24), his melee 110, Transformation
+74, Bloat 56.
+
+What keeps B behind A and C is mostly its roster: he lost a median 0.198%
+a second in P1 (A 0.232, C 0.224) with equal add lives; B's P3 tanks took
+13.7k (warrior) and 16.6k (bear) a second holding (A 10.0-11.1k, C
+10.6-14.2k), dying 77-100 s into P3 (103-137 s); 4 B P2 pulls lost a tank
+after a gas catch killed 11-15. The fixable part: bomb blasts and goo on
+its ooze stackers (25N 51 hits, A 24, C 41), and its 25H holds leaking
+most (2.9% a minute), driver energy at 80% a median 77 (A 93, C 99).
 
 ### Open failures, ranked
 
-Pulls missed by `--guide` on `6a0189be0` (60 pulls; 25N, 25H):
+Pulls missed by `--guide` on `67d59dd12` (60 pulls; 25N, 25H):
 
-1. **Gas cloud kited** 32 (5, 27), **kiters healed** 17 (6, 11): the 25H
-   transition re-pick unslowed (303 built, round 29); slowed catches
-   killing 15-23, not root-caused.
-2. **No add at a transition** 22 (10, 12): adds die 0-10 s before the next
-   cast, past the 45 s cap the push meets the transition with the add up,
-   and on 25H the hold leaks him into 80% (question 1).
-3. **Plague holders healed** 13 (11, 2), his melee 173 (24 pulls), Mutated
-   Plague 173 (11), Mutated Slime 85 (17): the back-turned drag and long
-   moves off 34 (306 built, round 29).
-4. Blink 9 (3, 6), off-tank in taunt range 6 (5, 1), 237 stacked 5 and
-   kited through 4 (25H), healers off the ooze stack 4 (25H).
-5. Feign Death 3 (1, 2), 242 slash 3 (1, 2), 239 3 (25N), 252 2 (25N), out
-   of puddles 1 (25H).
-6. 25N P2 wipes 8 (3), opened by Expunged Gas 3, Malleable Goo 3, bomb gas
-   1, an eruption 1: not root-caused.
+1. **No add at a transition** 31 (14, 17): 16 25H pulls met 80% with an add
+   up, the 82% hold leaking (316 built, round 30); 14 25N pulls met 35% with
+   one past the 37% hold's cap (question 1).
+2. **Gas cloud kited** 28 (6, 22), **kiters healed** 14 (3, 11): the 25H
+   transition re-pick unslowed in 8 pulls.
+3. **Plague holders healed** 17 (9, 8), his melee 119, Mutated Plague 72:
+   B's P3 tanks (above).
+4. **Stack out of blasts and goo** (new) 20 (13, 7): built, round 30.
+5. 237 stacked before the pick 15 (25H), Divine Sacrifice 9 (8, 1), Blink 8
+   (1, 7).
+6. Off-tank in taunt range 5, 242 slash 5, 303 ooze spit 5 (25H; fixed in
+   part, round 30), 237 kited through 4, healers off the ooze stack 3, out of
+   puddles 2.
 
 ### Fixes
 
 | Round | Fix | Verdict |
 |---|---|---|
-| 1-26 | Bookings, cloud spits, stackers stay, the video and animated guides (62, 235-242), covers, heals, kite walks, slot healers (215, dodging, 12 yd off a picking ooze), no eat past 100 (217), 252, the slash, a P3 tank back into taunt range, 271, 281, the meal spot; 280 and the onward leg backed out | hold (history) |
-| 27 | The driver cuts a cast blocking its drink walk; no heroic P1 ooze spit (296) | holds: rides 3 to 0, 296 7 to 0 |
-| 28 | A new spot counts each puddle nobody eats at its size 15 s on, save at 34 | backed out in 29 by its own condition: Mutated Slime 56 to 85 |
-| 29 | 303: the heroic 82% hold waits for the driver's 90 energy (gate `4`), no ooze spit in the 80% transition; 306: once a puddle fouls 34, a fouled spot moves to the clear one nearest it, never back; in P3 the holder backs him to its stand facing him | pending |
+| 1-27 | Bookings, cloud spits, stackers stay, the video and animated guides (62, 235-242), covers, heals, kite walks, slot healers, 217, 252, the slash, a P3 tank back into taunt range, 271, 281, the meal spot, the driver's drink, 296; 280, the onward leg and round 28's look-ahead backed out | hold (history) |
+| 29 | 303: the heroic 82% hold waits for the driver's 90 energy (gate `4`), no ooze spit in the 80% transition; 306: a fouled P3 spot moves to the clear one nearest it, the holder backs him | holds: 25N clean 8 to 16, kills 17, 25H's first 2 kills; see Round 30 |
+| 30 | 316: the heroic gate from 84%; the ooze stack point clear of bomb gas, blasts and goo; the transition ooze hold from 80% itself | pending |
 
 ### Rejected
 
@@ -179,7 +159,7 @@ Pulls missed by `--guide` on `6a0189be0` (60 pulls; 25N, 25H):
   P1-P2, bouncing in the P3 pack (238); P3 by his table with Pain
   Suppression on sharers (239; checked from his first P3 swing until a
   puddle fouls spot 34, 294); Blink away from the ooze (240); slash while
-  eating, no heroic ooze spit from 82%/37% (242), in P1 (296) nor in the
+  eating, no heroic ooze spit from the hold (242), in P1 (296) nor in the
   80% transition until he resumes (303), normal lust after Tear Gas (242).
   Lanes may tune (243): decision 199, the pass second (6-10), the 1.5 s.
   The 1.5 s window and the pre-stack 12 yd south of his table stay as
@@ -197,107 +177,92 @@ Pulls missed by `--guide` on `6a0189be0` (60 pulls; 25N, 25H):
   healers (199, narrowing 180).
 - The driver stays out of slime puddles except its meal, never eating past
   100 energy; no healer on it (181, 217).
-- The hold before each transition and its check: 82% on heroic only, 37%
-  at every difficulty, adds holding it 45 s at most (182, 281); on heroic
-  the 82% hold lasts until the driver has 90 energy, within that cap
-  (303).
+- The hold before each transition and its check: 84% on heroic only (316,
+  amending 182's 82%), 37% at every difficulty, adds holding it 45 s at
+  most (182, 281); on heroic the 84% hold lasts until the driver has 90
+  energy, within that cap (303).
 - A bot channelling Ritual of Souls stops when it enters combat (305,
   shared code).
 - No done call.
 
 ### Open questions
 
-1. **25H: keep the 82% hold from leaking him into 80%?** (round 29) On
-   `6a0189be0` 12 25H pulls failed `no add at a transition`: in 4 he
-   crossed 80% inside a hold for an experiment due (icch14: push at 1:41.0,
-   back to hold at 1:41.6, the experiment at 1:48.2, 80% at 1:51.2), the
-   hold leaking 1.5-1.7%, mostly the holder's damage; 4 more came past the
-   45 s cap; the energy hold (303) holds longer still. Options: (a) keep;
-   (b) the heroic gate at 84%, not 82%, so a leaking hold ends above 82%;
-   (c) the holder stops attacking him while the gate holds. Recommend (b):
-   one number, and the push, roughly 30 s longer, fits 25H pulls that end
-   far before the berserk (median 3:36).
+1. **25N: open the 37% hold higher?** (round 30) On `67d59dd12` 14 25N
+   pulls met 35% with an add up (10 a cloud, 4 an ooze): the 37% hold
+   leaks him to about 35.5% in 45 s, so past the cap the push starts with
+   the add up, damage dealers kill the add first, and he leaks through 35%
+   (iccn1: push at 6:39.8, 35% at 6:54.7). A cloud left from 35% chases
+   unslowed in P3 (iccn5's wipe; iccn11, iccn3, iccn6). Options: (a) keep
+   37%; (b) the hold from 39% at every difficulty, 316's analog for 35%;
+   (c) the holder stops attacking while the gate holds. Recommend (b): one
+   number, as 316 did for 80%; 25N kills end 7:49-9:21, under the 10 min
+   berserk.
 
-## Round 29 (build `6a0189be0`, round 28's code)
+## Round 30 (build `67d59dd12`, round 29's code)
 
-**Read:** window reports `w179-professor-putricide-25n-job1.md` and
+**Read:** window reports `w182-professor-putricide-25n-job1.md` and
 `-25h-job2.md` (30 valid pulls each); `--guide`, `--drag`, `--transition`,
-`--abom`, `--chases` and `--plague` over all 60; scratch: Ritual of Souls
-channels at the pull, Mutated Slime deaths against the P3 spot moves, P3
-move lengths, the 82% gate's hold against the driver's energy.
+`--abom`, `--chases`, `--plague` and the postmortem over all 60; scratch:
+P1 damage rate and add lives per design, P3 tank damage taken holding and
+tank cooldowns, the brake's time under each holder, bomb blasts and goo
+against `pp.stack`, the 82% and 37% holds' leak, transition spits against
+80%.
 
-**Deaths** (25N, 25H): his melee 173 (24 pulls), 119 (29); Mutated Plague
-173 (11), 0; Mutated Slime/Slime Puddle 85 (17), 10; Expunged Gas 79 (5),
-415 (27); Eruption 68 (12), 165 (26); Choking Gas Explosion 35, 24;
-Transformation 31, 103; Malleable Goo 25, 4; Bloat 16, 59; Unbound Plague
-0, 16. 25N killed 8 (13), all clean; wipes 8 in P2 (3), 14 in P3, 2 past
-the berserk. 25H closest 26% (icch2, B).
+**Deaths** (25N, 25H): his melee 119 (16 pulls), 110 (29); Mutated Plague
+72 (9), 0; Expunged Gas 51 (5), 345 (21); Eruption 41 (9), 183 (24);
+Mutated Slime/Slime Puddle 37 (9), 28 (8); Choking Gas Explosion 33 (8), 4;
+Malleable Goo 33 (10), 20 (2); Transformation 22, 74; Bloat 13, 56; Unbound
+Plague 0, 20. 25N killed 17 (8), 16 clean; 25H killed 2 (icch28 A, icch6
+C), the first heroic kills.
 
-**Verdict on round 28 (puddles read 15 s on):** backed out by its own
-condition, Mutated Slime deaths 56 to 85 (over 80). Spot moves fell 4.7 to
-3.4 a minute (under 4.0) and 114 to 95 yd a minute, but the median move
-grew 20 to 24 yd: moves off 34 ran 48-81 yd (iccn1 34 to 16, 66 yd, then
-16 to 27, 8 deaths at 7:12-7:15; iccn23 34 to 29, 81 yd), and Mutated
-Slime deaths with a tank up rose 15 to 39, 3-10 s after such moves. The
-holder walked with him behind 36% to 33% (under 30% missed); his melee 215
-to 173 (met), plague holders 15 to 11 (met), Mutated Plague 147 to 173
-(missed), 239 0 to 3 (iccn3, iccn25, iccn29). 25N P2 wipes 3 to 8, not
-root-caused; P2 puddles are eaten and were read as before.
+**Verdict on round 29.** 303 (energy hold): the driver met 80% with a
+median 91 energy (71; A 93, B 77, C 99), 25H gas cloud kited 27 to 22
+(target 20), Expunged Gas 415 to 345, Eruption 183 (back-out 200). Its
+back-out condition, 25H `no add at a transition` over 15, tripped (17): 16
+pulls met 80% with an add up, holds lasting 37-131 s and leaking 0.9-2.8%.
+303 is the user's decision and 316 targets that leak, so kept; judge it
+again on 316's build. 303's ooze spit failed 5 (6), see fix 3. 306: the
+holder walked with him behind a median 12% (33%, target 10%), his melee
+173 to 119, Mutated Slime 85 to 37, plague holders 9 (target 9), 25N clean
+8 to 16. Spot moves rose 3.4 to 4.9 a minute, over the 4.7 back-out, but
+the yards a minute fell 95 to 84 and every harm figure fell: the
+nearest-the-fouled pick is the user's 306, so kept.
 
-**Decision 305:** 111 bots channelled Ritual of Souls before the pull, none
-past the pull's first second in 60 pulls; every first ride by 0:17.25.
+**1. Decision 316** (25H `no add at a transition` 17). The heroic gate
+opens at 84%, not 82%, so a hold leaking up to 2.9% ends above 81%.
 
-**1. Decision 303** (25H gas cloud kited 27, kiters healed 11, Expunged
-Gas 415). The driver met 80% with a median 71 energy (55-99), 6 of 30
-spat an ooze in the transition, and the re-pick ran unslowed (typically 2
-unslowed chases with many dead against 1 slowed). From 82% the gate held a
-median 28 s and the crossing to 80% took a median 33 s; energy at 82% a
-median 80, 10 of 30 reaching 90 before 80%, P1 cloud spits spending it.
-Built: the tick reads the ridden abomination's energy; on heroic P1 with a
-driver the gate holds as `4` while it has under 90, after the add and
-experiment holds and inside the 45 s cap; the driver spits no ooze in the
-heroic transition until he resumes. Heroic only, 10 and 25. Reader: 303
-fails on a transition ooze spit, gate `4` counts as held.
+**2. The ooze stack point clear of bombs and goo** (25N Choking Gas
+Explosion 33, Malleable Goo 33; 25N stackers 116 hits in 13 pulls, 25H 65
+in 7). Root cause: `Dodges()` skips stack duty, and the stack point, 1.5 yd
+toward his table, ignored every hazard: iccn20's 2:30 blast hit 17
+stackers, inside the gas at 1.9 yd; iccn16's goo killed 8 (A's P2 wipe);
+icch22's goo 24. Built: the point stays while nothing reaches within a yard
+of it; else the ring point nearest it, 1.5, 2.75 or 4 yd off the victim
+(16 bearings, in the room), clear of gas, armed blasts, goo landing within
+2 s, every bomb's 10 yd blast, goo in flight and puddles; else the base
+point if only blasts and goo still to come cover it; else a ring point
+clear of all but those; else the dodge's nearest clear spot. Within 4 yd
+the eruption is still shared. Reader: `--guide` `stack out of blasts and
+goo`, hits of either on a bot whose `pp.stack` names a victim; test.
 
-**2. Decision 306** (25N his melee 173, Mutated Slime 85, plague holders
-11). Round 28's look-ahead is backed out. Once a puddle fouls 34 (latched
-for the pull), a fouled spot moves to the clear one nearest it (within 0.5
-yd, the wider), else the widest, and the move back toward the table
-stops; before that, as on `c65fdb234`. The holder: the core's
-`MovePointBackwards` runs an inverted-orientation spline, so the unit
-moves backwards (MOVEMENTFLAG_BACKWARD) at run-back speed, 4.5 yd/s base
-against 7; `MoveTo`'s `backwards` already wraps it (Anub'arak). The stand
-walk backs when the bot is a holding tank he is hitting and its stand lies
-over 90 degrees off its bearing to him, in P3 at every size. Cost: each
-drag takes about 1.5 times as long.
+**3. The transition ooze hold from 80% itself** (303 failing 5). icch12,
+icch16 and icch21 spat on the P1 ooze 0-106 ms after 80%: the bots see
+phase 2 one hit before he turns passive, with the gate already off. Built:
+on heroic, phase 2 holds ooze spits until he has resumed once. icch9 and
+icch30 spat 2.4-3.4 s before his first swing, after he turned aggressive:
+the reader reads the resume off that swing; not changed.
 
-**Review:** the backward walk is P3 only, as decision 306 is: P1-P2 drags
-were never measured, and a slower drag off a bomb or puddle there is a new
-risk. The transition ooze hold covers the 80% transition only (303), not
-the 35% one, where the abomination's energy goes with it on resume. The
-energy hold reads the ridden abomination whoever drives it, a human too.
-A tie in the nearest-the-fouled pick is within 0.5 yd of the nearest
-clear spot, whatever the scan order.
+**Not picked:** 25N 35% leak (question 1); B's roster gap (State); 25H 237
+stacked 15, Blink 8, iccn8's goo at 5:12 killing 10 who dodged to one
+point: not root-caused.
 
-**Not picked:** the 25H gate leak (question 1). 25N P1-P2 catches after a
-slow ran out (iccn22 at 1:37, its spit 17 s before the bloat), Blink 9,
-P2 wipes 8: not root-caused.
+**Next window should show:** no Choking Gas Explosion or Malleable Goo hit
+on a stacker (25N 116 in 13 pulls, 25H 65 in 7); 25N Choking Gas Explosion
+deaths under 15 (33) and Goo under 20 (33); 25H `no add at a transition`
+under 10 (17), driver energy at 80% a median 90+ in B (77); 25H 303 ooze
+spit at most 2 (5); 25H transition re-pick unslowed in under 3 pulls (8).
+Back out the stack point if eruption deaths pass 60 on 25N (41) or 220 on
+25H (183), or `healers off the ooze stack` fails over 6 (3).
 
-**Reader:** `--drag` adds yards spot to spot a minute and the longest
-move; 303 reads the 80% transition; gate `4` counts as held; tests.
-
-**Next window should show:** 25H `303 no heroic ooze spit` failing 0 (6
-with a transition spit), the driver meeting 80% with a median 90+ energy
-(71), the re-pick slowed in most pulls, gas cloud kited at most 20 (27),
-Expunged Gas under 415. 25N: the holder walking with him behind under 10%
-of the time held (33%), spot moves under 3.5 a minute (3.4) with a median
-under 22 yd (24), Mutated Slime under 60 (85) and under 20 with a tank up
-(39), his melee under 173, plague holders at most 9 (11), clean 10+ (8).
-Back out the energy hold if 25H `no add at a transition` fails over 15
-(12) or under 27 pulls reach 80% (30); the transition spit hold if 25H
-Eruption deaths pass 200 (165); the nearest-the-fouled pick if P3 spot
-moves pass 4.7 a minute or Mutated Slime 85; the backward walk if his
-melee passes 200.
-
-**Shared code:** none touched (`MoveTo`'s `backwards` already existed).
-**Questions:** State 1.
+**Shared code:** none touched (`FindNearestPositionClearOfHazards` only
+called). **Questions:** State 1.

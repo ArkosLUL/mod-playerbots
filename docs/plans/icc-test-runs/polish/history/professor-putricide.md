@@ -2329,3 +2329,87 @@ under 115 (147); 25N clean 13+; 239 failing 0 (0). Back-out: P3 spot
 moves not under 4.0 a minute, or Mutated Slime deaths over 80 (56).
 
 **Shared code:** none touched. **Questions:** State 1 and 2.
+
+## Round 29 (build `6a0189be0`, round 28's code)
+
+**Read:** window reports `w179-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide`, `--drag`, `--transition`,
+`--abom`, `--chases` and `--plague` over all 60; scratch: Ritual of Souls
+channels at the pull, Mutated Slime deaths against the P3 spot moves, P3
+move lengths, the 82% gate's hold against the driver's energy.
+
+**Deaths** (25N, 25H): his melee 173 (24 pulls), 119 (29); Mutated Plague
+173 (11), 0; Mutated Slime/Slime Puddle 85 (17), 10; Expunged Gas 79 (5),
+415 (27); Eruption 68 (12), 165 (26); Choking Gas Explosion 35, 24;
+Transformation 31, 103; Malleable Goo 25, 4; Bloat 16, 59; Unbound Plague
+0, 16. 25N killed 8 (13), all clean; wipes 8 in P2 (3), 14 in P3, 2 past
+the berserk. 25H closest 26% (icch2, B).
+
+**Verdict on round 28 (puddles read 15 s on):** backed out by its own
+condition, Mutated Slime deaths 56 to 85 (over 80). Spot moves fell 4.7 to
+3.4 a minute (under 4.0) and 114 to 95 yd a minute, but the median move
+grew 20 to 24 yd: moves off 34 ran 48-81 yd (iccn1 34 to 16, 66 yd, then
+16 to 27, 8 deaths at 7:12-7:15; iccn23 34 to 29, 81 yd), and Mutated
+Slime deaths with a tank up rose 15 to 39, 3-10 s after such moves. The
+holder walked with him behind 36% to 33% (under 30% missed); his melee 215
+to 173 (met), plague holders 15 to 11 (met), Mutated Plague 147 to 173
+(missed), 239 0 to 3 (iccn3, iccn25, iccn29). 25N P2 wipes 3 to 8, not
+root-caused; P2 puddles are eaten and were read as before.
+
+**Decision 305:** 111 bots channelled Ritual of Souls before the pull, none
+past the pull's first second in 60 pulls; every first ride by 0:17.25.
+
+**1. Decision 303** (25H gas cloud kited 27, kiters healed 11, Expunged
+Gas 415). The driver met 80% with a median 71 energy (55-99), 6 of 30
+spat an ooze in the transition, and the re-pick ran unslowed (typically 2
+unslowed chases with many dead against 1 slowed). From 82% the gate held a
+median 28 s and the crossing to 80% took a median 33 s; energy at 82% a
+median 80, 10 of 30 reaching 90 before 80%, P1 cloud spits spending it.
+Built: the tick reads the ridden abomination's energy; on heroic P1 with a
+driver the gate holds as `4` while it has under 90, after the add and
+experiment holds and inside the 45 s cap; the driver spits no ooze in the
+heroic transition until he resumes. Heroic only, 10 and 25. Reader: 303
+fails on a transition ooze spit, gate `4` counts as held.
+
+**2. Decision 306** (25N his melee 173, Mutated Slime 85, plague holders
+11). Round 28's look-ahead is backed out. Once a puddle fouls 34 (latched
+for the pull), a fouled spot moves to the clear one nearest it (within 0.5
+yd, the wider), else the widest, and the move back toward the table
+stops; before that, as on `c65fdb234`. The holder: the core's
+`MovePointBackwards` runs an inverted-orientation spline, so the unit
+moves backwards (MOVEMENTFLAG_BACKWARD) at run-back speed, 4.5 yd/s base
+against 7; `MoveTo`'s `backwards` already wraps it (Anub'arak). The stand
+walk backs when the bot is a holding tank he is hitting and its stand lies
+over 90 degrees off its bearing to him, in P3 at every size. Cost: each
+drag takes about 1.5 times as long.
+
+**Review:** the backward walk is P3 only, as decision 306 is: P1-P2 drags
+were never measured, and a slower drag off a bomb or puddle there is a new
+risk. The transition ooze hold covers the 80% transition only (303), not
+the 35% one, where the abomination's energy goes with it on resume. The
+energy hold reads the ridden abomination whoever drives it, a human too.
+A tie in the nearest-the-fouled pick is within 0.5 yd of the nearest
+clear spot, whatever the scan order.
+
+**Not picked:** the 25H gate leak (question 1). 25N P1-P2 catches after a
+slow ran out (iccn22 at 1:37, its spit 17 s before the bloat), Blink 9,
+P2 wipes 8: not root-caused.
+
+**Reader:** `--drag` adds yards spot to spot a minute and the longest
+move; 303 reads the 80% transition; gate `4` counts as held; tests.
+
+**Next window should show:** 25H `303 no heroic ooze spit` failing 0 (6
+with a transition spit), the driver meeting 80% with a median 90+ energy
+(71), the re-pick slowed in most pulls, gas cloud kited at most 20 (27),
+Expunged Gas under 415. 25N: the holder walking with him behind under 10%
+of the time held (33%), spot moves under 3.5 a minute (3.4) with a median
+under 22 yd (24), Mutated Slime under 60 (85) and under 20 with a tank up
+(39), his melee under 173, plague holders at most 9 (11), clean 10+ (8).
+Back out the energy hold if 25H `no add at a transition` fails over 15
+(12) or under 27 pulls reach 80% (30); the transition spit hold if 25H
+Eruption deaths pass 200 (165); the nearest-the-fouled pick if P3 spot
+moves pass 4.7 a minute or Mutated Slime 85; the backward walk if his
+melee passes 200.
+
+**Shared code:** none touched (`MoveTo`'s `backwards` already existed).
+**Questions:** State 1.

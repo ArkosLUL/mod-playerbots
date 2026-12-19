@@ -938,6 +938,8 @@ class Guide(unittest.TestCase):
             "table side over 2 stacker(s), 1 eruption(s)\n"
             "    healers off the ooze stack    FAIL  [each eruption misses 2 living healer bots] 0 of 1 eruption(s) "
             "missed 2 living healer bots\n"
+            "    stack out of blasts and goo   n/a   [no Choking Gas Explosion or Malleable Goo on a bot stacked on an "
+            "ooze's victim] no Choking Gas Explosion or Malleable Goo hit a player\n"
             "    239 phase 3 by his table      n/a   [his first swing 10+ s after 35% within 10 yd of his table, then "
             "50%+ within 30 yd until a puddle comes within 11 yd of it] no swing of his from 10 s after 35%\n"
             "    239 Pain Suppression share    n/a   [no share taunt bare while a discipline priest bot had Pain "
@@ -1012,6 +1014,15 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_slot_healers(load(dead)), ("pass", "1 of 1 eruption(s) missed 2 living healer bots"))
         risen = dead + [snap(35500, (MEND, 4356.0, 3201.0))]
         self.assertEqual(pp.guide_slot_healers(load(risen)), ("FAIL", "0 of 1 eruption(s) missed 2 living healer bots"))
+
+    def test_stack_clear_counts_only_hits_on_a_stacker(self):
+        bystander = [hit(33000, SHIV, 72459, PUTRICIDE, 20000), hit(40000, MEND, 72458, PUTRICIDE, 19000)]
+        self.assertEqual(pp.guide_stack_clear(load(pull() + bystander)),
+                         ("pass", "0 of 2 hit(s) on a bot stacked on an ooze's victim: 0 blast, 0 goo, 0 fatal"))
+        caught = bystander + [hit(33000, MEND, 72459, PUTRICIDE, 20000), hit(34000, AEGIS, 72458, PUTRICIDE, 19000),
+                              {"t": 33100, "e": "death", "g": MEND, "killer": PUTRICIDE}]
+        self.assertEqual(pp.guide_stack_clear(load(pull() + caught)),
+                         ("FAIL", "2 of 4 hit(s) on a bot stacked on an ooze's victim: 1 blast, 1 goo, 1 fatal"))
 
     def test_ride_counts_to_phase_three_or_the_pickup_exit(self):
         self.assertEqual(pp.guide_ride(load(guided())),

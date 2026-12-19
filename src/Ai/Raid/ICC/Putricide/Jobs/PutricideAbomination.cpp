@@ -413,7 +413,8 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                     ooze = unit;
 
             bool const oozeHeld =
-                st->heroic && (st->phase == 1 || st->gate.Get() != PpGate::Off || (st->phase == 2 && st->passive));
+                st->heroic && (st->phase == 1 || st->gate.Get() != PpGate::Off ||
+                               (st->phase == 2 && (st->passive || !st->resumedMs)));
             Unit* pick = cloud && energy >= cost ? cloud : nullptr;
             if (!pick && ooze && !oozeHeld && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
                 pick = ooze;

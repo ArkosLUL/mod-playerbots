@@ -8,9 +8,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <vector>
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "GameObject.h"
 #include "Map.h"
 #include "PetAI.h"
@@ -19,6 +21,7 @@
 #include "TemporarySummon.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "Timer.h"
 
 namespace IccPutricide
 {
@@ -26,6 +29,10 @@ namespace
 {
 constexpr float STACK_OFFSET = 1.5f;
 constexpr float STACK_PARK = 1.5f;
+constexpr float STACK_REACH = 4.0f;
+constexpr float STACK_RING_STEP = 1.25f;
+constexpr uint8 STACK_BEARINGS = 16;
+constexpr float STACK_CLEAR = 1.0f;
 constexpr float PLAGUE_STACK = PP_CARRIER_CLEAR + 1.5f;
 constexpr float PLAGUE_STACK_PARK = 1.5f;
 constexpr float FEIGN_REACH = 12.0f;
@@ -199,6 +206,91 @@ void UpdateStay(PpState& st, Player* bot)
 
 bool IsStaying(PpState const& st, Player* bot) { return st.stay.count(bot->GetGUID()) != 0; }
 
+namespace
+{
+struct StackHazards
+{
+    std::vector<Hazard> landing;
+    std::vector<Hazard> ahead;
+    std::vector<Hazard> puddles;
+};
+
+StackHazards StackHazardsNow(PpState const& st)
+{
+    uint32 const now = getMSTime();
+    StackHazards out;
+    std::vector<Hazard> floor;
+    FloorHazards(st, now, floor);
+    for (Hazard const& hazard : floor)
+        if (std::strcmp(hazard.kind, "puddle") == 0)
+            out.puddles.push_back(hazard);
+        else if (std::strcmp(hazard.kind, "goo") != 0 || hazard.urgent)
+            out.landing.push_back(hazard);
+
+    for (Bomb const& bomb : st.bombs)
+        out.ahead.push_back({bomb.at, PP_BLAST_RADIUS, "blast", false});
+
+    for (Goo const& goo : st.goo)
+        if (static_cast<int32>(goo.landsMs - now) > 0)
+            out.ahead.push_back({goo.at, PP_GOO_RADIUS, "goo", false});
+
+    return out;
+}
+
+Position OozeStackPoint(Player* bot, PpState const& st, Player* victim)
+{
+    float const toTable = victim->GetExactDist2d(ICC_PP_TABLE);
+    float const dx = toTable > 0.01f ? (ICC_PP_TABLE.GetPositionX() - victim->GetPositionX()) / toTable : 0.0f;
+    float const dy = toTable > 0.01f ? (ICC_PP_TABLE.GetPositionY() - victim->GetPositionY()) / toTable : 1.0f;
+    Position const base(victim->GetPositionX() + dx * STACK_OFFSET, victim->GetPositionY() + dy * STACK_OFFSET,
+                        victim->GetPositionZ());
+    StackHazards const hazards = StackHazardsNow(st);
+    if (!Covered(hazards.landing, base, STACK_CLEAR) && !Covered(hazards.ahead, base, STACK_CLEAR))
+        return base;
+
+    std::vector<Position> ring;
+    for (float radius = STACK_OFFSET; radius <= STACK_REACH + 0.01f; radius += STACK_RING_STEP)
+        for (uint8 step = 0; step < STACK_BEARINGS; ++step)
+        {
+            float const angle = 2.0f * PI_F * step / STACK_BEARINGS;
+            Position const at(victim->GetPositionX() + radius * std::cos(angle),
+                              victim->GetPositionY() + radius * std::sin(angle), victim->GetPositionZ());
+            if (at.GetExactDist2d(ICC_PP_CENTER) <= ROOM_RADIUS)
+                ring.push_back(at);
+        }
+
+    std::sort(ring.begin(), ring.end(), [&base](Position const& a, Position const& b)
+              { return a.GetExactDist2d(base) < b.GetExactDist2d(base); });
+    auto const clearOf = [&](bool ahead) -> Position const*
+    {
+        for (Position const& at : ring)
+            if (!Covered(hazards.landing, at, STACK_CLEAR) && !Covered(hazards.puddles, at, 0.0f) &&
+                (!ahead || !Covered(hazards.ahead, at, STACK_CLEAR)))
+                return &at;
+
+        return nullptr;
+    };
+
+    if (Position const* clear = clearOf(true))
+        return *clear;
+
+    if (!Covered(hazards.landing, base, STACK_CLEAR))
+        return base;
+
+    if (Position const* clear = clearOf(false))
+        return *clear;
+
+    std::vector<EncounterHelpers::HazardCircle> circles;
+    for (Hazard const& hazard : hazards.landing)
+        circles.emplace_back(hazard.at, hazard.radius + DODGE_MARGIN);
+
+    Position const anchor = victim->GetPosition();
+    Position const step = EncounterHelpers::FindNearestPositionClearOfHazards(bot, circles, DODGE_SWEEP_RADIUS, 2.0f,
+                                                                              PI_F / 8.0f, &anchor);
+    return step != Position() ? step : base;
+}
+}
+
 bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
 {
     PpState const* st = LiveState(botAI);
@@ -251,11 +343,7 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
         return true;
     }
 
-    float const toTable = victim->GetExactDist2d(ICC_PP_TABLE);
-    float const dx = toTable > 0.01f ? (ICC_PP_TABLE.GetPositionX() - victim->GetPositionX()) / toTable : 0.0f;
-    float const dy = toTable > 0.01f ? (ICC_PP_TABLE.GetPositionY() - victim->GetPositionY()) / toTable : 1.0f;
-    Position const at(victim->GetPositionX() + dx * STACK_OFFSET, victim->GetPositionY() + dy * STACK_OFFSET,
-                      victim->GetPositionZ());
+    Position const at = OozeStackPoint(bot, *st, victim);
     if (bot->GetExactDist2d(at) <= STACK_PARK)
         return false;
 
