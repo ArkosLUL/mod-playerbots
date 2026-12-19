@@ -160,17 +160,6 @@ bool RiderExits(PpState const& st, Player* bot, Creature* boss)
                         { return member != bot && IsTankPlayer(member) && !RiddenAbomination(member); });
 }
 
-bool SavingForTransition(PpState const& st)
-{
-    return st.heroic && st.phase == 1 && st.gate.Get() != PpGate::Off;
-}
-
-bool TransitionCloud(PpState const& st, Add const& cloud)
-{
-    auto const seen = st.addSeen.find(cloud.guid);
-    return seen != st.addSeen.end() && st.phase2Ms && static_cast<int32>(seen->second.sinceMs - st.phase2Ms) >= 0;
-}
-
 Unit* SlashInReach(PpState const& st, Player* bot, Creature* abo, Creature* boss, Unit* target)
 {
     if (target && abo->IsWithinMeleeRange(target))
@@ -331,8 +320,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     AiObjectContext* context = botAI->GetAiObjectContext();
     uint32 const spitId = context->GetValue<uint32>("vehicle spell id", "Regurgitated Ooze")->Get();
     SpellInfo const* spit = spitId ? sSpellMgr->GetSpellInfo(spitId) : nullptr;
-    bool const transition = InHeroicTransition(*st) && st->phase == 2;
-    if (spit && spit->PowerType == POWER_ENERGY && !SavingForTransition(*st))
+    if (spit && spit->PowerType == POWER_ENERGY)
     {
         int32 const cost = spit->CalcPowerCost(abo, spit->GetSchoolMask());
         int32 const energy = static_cast<int32>(abo->GetPower(POWER_ENERGY));
@@ -344,7 +332,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         for (Add const& add : st->clouds)
         {
             Creature* unit = bot->GetMap()->GetCreature(add.guid);
-            if (!unit || !unit->IsAlive() || !unit->IsInCombat() || (transition && !TransitionCloud(*st, add)))
+            if (!unit || !unit->IsAlive() || !unit->IsInCombat())
                 continue;
 
             if (Aura const* slow = unit->GetAura(slowId))
@@ -374,7 +362,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
                     abo->IsWithinLOSInMap(unit))
                     ooze = unit;
 
-            bool const oozeHeld = transition || (st->heroic && st->gate.Get() != PpGate::Off);
+            bool const oozeHeld = st->heroic && st->gate.Get() != PpGate::Off;
             Unit* pick = cloud && energy >= cost ? cloud : nullptr;
             if (!pick && ooze && !oozeHeld && (energy >= 2 * cost || (!spitHeld && energy >= cost)))
                 pick = ooze;

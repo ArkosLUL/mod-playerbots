@@ -7,6 +7,7 @@
 #include "PutricideDodge.h"
 
 #include <algorithm>
+#include <cstring>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -150,8 +151,10 @@ char const* GetPpHazardKind(PlayerbotAI* botAI)
     if (!st || !Dodges(*st, bot))
         return nullptr;
 
+    bool const wading = IsPpReachingTank(botAI);
     for (Hazard const& hazard : HazardsFor(botAI, *st))
-        if (hazard.at.GetExactDist2d(bot) < hazard.radius + DODGE_TRIGGER)
+        if (!(wading && std::strcmp(hazard.kind, "puddle") == 0) &&
+            hazard.at.GetExactDist2d(bot) < hazard.radius + DODGE_TRIGGER)
             return hazard.kind;
 
     return nullptr;

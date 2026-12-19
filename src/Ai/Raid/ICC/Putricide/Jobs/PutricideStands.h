@@ -20,6 +20,7 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss);
 Stand const* HeldStand(PlayerbotAI* botAI);
 
 bool IsPpHoldingStand(PlayerbotAI* botAI);
+bool IsPpReachingTank(PlayerbotAI* botAI);
 bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsPpMovementOwned(PlayerbotAI* botAI);
 }

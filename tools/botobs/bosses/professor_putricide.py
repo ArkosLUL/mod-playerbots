@@ -195,6 +195,8 @@ WALK_PREFIX = "icc putricide "
 KITE_BRANCHES = ("hold", "reach", "away", "wall", "puddle", "wade", "back", "cross", "none", "locked")
 KITER_HEALERS = 2
 KITE_WALK = "icc putricide kite"
+STAND_WALK = "icc putricide stand"
+DODGE_WALK = "icc putricide dodge"
 TURNED_MANY = 5
 SWAP_KINDS = ("take", "share", "back", "pickup")
 PLAGUE_BRANCHES = ("hold", "clear", "pass", "stoned")
@@ -264,6 +266,7 @@ ERUPTION_YD = 10.0
 P3_COVER_STACKS = 3
 TAUNT_YD = 30.0
 TAUNT_LEAD_MS = 1500
+BOUNCE_LOOKBACK_MS = 6000
 SEEN_MS = 5000
 PET_SHARE_PCT = 50
 SHARE_TAUNT_SLACK_MS = 500
@@ -310,8 +313,6 @@ STACK_SCALE = 0.2
 LIVE_STEP_MS = 30000
 BLINK_SETTLE_MS = 1000
 SPIT_HOLD_PCT = (("2", 82, "80%"), ("3", 37, "35%"))
-SPIT_SAVE_PCT = 82
-TRANSITION_SPITS = 2
 LUST = (2825, 32182)
 TEAR_GAS = (71615,)
 LUST_SLACK_MS = 500
@@ -1785,31 +1786,6 @@ def guide_spit_hold(trace: Trace) -> tuple[str, str]:
     return ("pass" if not spat else "FAIL"), "; ".join(shown)
 
 
-def guide_transition_spits(trace: Trace) -> tuple[str, str]:
-    if not heroic(trace):
-        return "n/a", "normal mode: Tear Gas stuns the adds"
-    rise = dict(phase_rises(trace)).get("2")
-    if rise is None:
-        return "n/a", "he never reached 80%"
-    resumed = resumed_at(trace, rise)
-    until = resumed if resumed is not None else icc.pull_end(trace)
-    start = health_cross(trace, SPIT_SAVE_PCT)
-    spits = spit_rows(trace)
-    early = sum(1 for when, _, _ in spits if start is not None and start <= when < rise)
-    oozes = sum(1 for when, target, _ in spits if rise <= when < until and trace.entries.get(target) == VOLATILE_OOZE)
-    cloud = next((guid for guid, when in sorted(births(trace, GAS_CLOUD).items(), key=lambda item: item[1])
-                  if rise <= when < until), None)
-    chases = [chase for chase in chase_rows(trace) if chase["cloud"] == cloud][:TRANSITION_SPITS]
-    energy = next((row[13] for guid, row in rows_before(trace)(rise).items()
-                   if trace.entries.get(guid) in ABOMINATIONS and len(row) > 13 and row[12] == ENERGY), None)
-    good = not early and not oozes and all(chase["spit"] is not None for chase in chases)
-    slowed = ", ".join("slowed" if chase["spit"] is not None else "unslowed" for chase in chases) or "none"
-    saved = f"{early} spit(s) from {SPIT_SAVE_PCT}% to 80%" if start is not None else f"no snapshot at {SPIT_SAVE_PCT}%"
-    held = f", {energy:.0f} energy at 80%" if energy is not None else ", not ridden at 80%"
-    return ("pass" if good else "FAIL"), \
-        f"{saved}{held}; until he resumed {oozes} ooze spit(s), its cloud's first chases: {slowed}"
-
-
 def guide_lust(trace: Trace) -> tuple[str, str]:
     if heroic(trace):
         return "n/a", "heroic: no Tear Gas"
@@ -1919,22 +1895,30 @@ def guide_taunt_reach(trace: Trace) -> tuple[str, str]:
         return "n/a", "under 2 Mutated Plague applications in phase 3"
     boss = next((guid for guid, entry in trace.entries.items() if entry == PUTRICIDE), None)
     tanks = [guid for guid in roster_guids(trace) if trace.role(guid) == "tank" and guid not in trace.humans]
+    walks = [(rec["g"], rec["t"], rec.get("by")) for rec in trace.of("move")
+             if rec.get("ok") and rec.get("by") in (STAND_WALK, DODGE_WALK)]
     at = unit_rows(trace)
-    judged = missed = 0
+    judged = missed = bounced = 0
     for when, holder in applied[1:]:
         him = at(boss, when - TAUNT_LEAD_MS) if boss is not None else None
-        others = [row for row in (at(guid, when - TAUNT_LEAD_MS) for guid in tanks if guid != holder)
-                  if row is not None and row[HEALTH] > 0]
+        others = [(guid, row) for guid, row in ((guid, at(guid, when - TAUNT_LEAD_MS)) for guid in tanks
+                                                if guid != holder) if row is not None and row[HEALTH] > 0]
         if him is None or not others:
             continue
         judged += 1
-        missed += all(math.dist(row[1:3], him[1:3]) > TAUNT_YD for row in others)
+        if any(math.dist(row[1:3], him[1:3]) <= TAUNT_YD for _, row in others):
+            continue
+        missed += 1
+        recent = {(guid, by) for guid, moved, by in walks if when - BOUNCE_LOOKBACK_MS <= moved <= when}
+        bounced += any((guid, STAND_WALK) in recent and (guid, DODGE_WALK) in recent for guid, _ in others)
     if not judged:
         return "n/a", "no snapshot of him and another living tank bot before a later phase 3 application"
     peak = max(plague_peaks(trace).values())
+    turned = f", {bounced} with its stand walk and a dodge in the {BOUNCE_LOOKBACK_MS // 1000} s before" \
+        if missed else ""
     return ("pass" if not missed else "FAIL"), \
         (f"{missed} of {judged} later phase 3 application(s) with no other tank bot within {TAUNT_YD:.0f} yd of "
-         f"him; peak {peak} stacks")
+         f"him{turned}; peak {peak} stacks")
 
 
 def healers_first_on(trace: Trace, windows: list[dict]) -> set[int]:
@@ -2242,9 +2226,6 @@ GUIDE = (
      f"{SLASH_REACH_YD:.0f} for him) slash within {EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
     ("242 no ooze spit at 82%/37%", "no Regurgitated Ooze on a green ooze from 82% to 80% and 37% to 35%",
      guide_spit_hold),
-    ("280 spits kept for its cloud",
-     f"on heroic no Regurgitated Ooze from {SPIT_SAVE_PCT}% to 80%, none on an ooze until he resumes, the "
-     f"transition cloud's first {TRANSITION_SPITS} chases slowed", guide_transition_spits),
     ("237 stacked before the pick",
      f"at each heroic transition's first ooze pick, the ranged and healers a median {PRESTACK_SPREAD_YD:.0f} yd "
      f"or less off their middle, it {PRESTACK_FROM_BOSS_YD:.0f} yd or less from him", guide_prestack),
