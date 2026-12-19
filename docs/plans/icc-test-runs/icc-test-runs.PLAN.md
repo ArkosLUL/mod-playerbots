@@ -109,7 +109,14 @@ decisions 314 and 315, also for Lich King r30.
 
 Merged since: Putricide r29 (303, 306; r28's spot forecast backed out by its
 own condition) `4f06b0e10`. 305 holds on `6a0189be0`: no Ritual of Souls
-channel ran past a pull's first second in 60 pulls.
+channel ran past a pull's first second in 60 pulls. The user's answer:
+decision 316, for Putricide r30 on window 182's pulls. Lich King r30 builds
+the Shambling work on window 181's.
+
+**Window 181, build `d4ae82a96`** (2026-12-19): Lich King r29, 60 of 60
+valid, no crash, no kill. 25N closest 39% (39%), medians 45-56% (55-67%),
+11:35 (10:25); 25H closest 69% (70%), medians 72% (72%), Shambling melee
+13.4 a pull (13.9).
 
 **Window 180, build `2d1369fdf`** (2026-12-19): Sindragosa r18, 60 of 60
 valid, no crash, no kill. 25N closest 11% (12%), medians 18-22% (22-24%);
@@ -1708,6 +1715,9 @@ which rewrote them after those docs were written.
     8 s (its taunt's cooldown) before the due Soul Reaper until the swap,
     the free tank taunts nothing else (Lich King r29's question 2). Every
     difficulty.
+316. **Putricide heroic hold from 84%** (2026-12-19): the heroic gate before
+    the 80% transition starts at 84%, not 82%, so a hold leaking 1.5-1.7%
+    ends above 80% (Putricide r29's option b). Amends decision 182's 82%.
 
 ## Facts
 
