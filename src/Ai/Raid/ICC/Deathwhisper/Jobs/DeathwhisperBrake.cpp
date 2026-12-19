@@ -15,6 +15,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidObs.h"
 #include "ThreatManager.h"
+#include "Timer.h"
 
 namespace IccDeathwhisper
 {
@@ -139,6 +140,16 @@ bool LdwCappedOnAdd(Player* bot, Unit* add, bool onIt)
     float const held = add->GetThreatMgr().GetThreat(holder);
     float const own = add->GetThreatMgr().GetThreat(bot);
     return held > 0.0f && own > 0.0f && own >= (onIt ? LDW_THREAT_CAP : LDW_THREAT_RELEASE) * held;
+}
+
+bool LdwFreshFanatic(LdwState const& state, Unit* add)
+{
+    if (!add || add->GetEntry() != NPC_LDW_CULT_FANATIC || !state.tankUp || HeldByTank(add) ||
+        state.addsHeld.count(add->GetGUID()))
+        return false;
+
+    auto const seen = state.addsSeen.find(add->GetGUID());
+    return seen != state.addsSeen.end() && getMSTimeDiff(seen->second, getMSTime()) < LDW_FRESH_HOLD_MS;
 }
 
 bool LdwCappedAddNear(PlayerbotAI* botAI, Unit* target)

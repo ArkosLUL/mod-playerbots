@@ -3,15 +3,15 @@
     python -m unittest discover -s tools/botobs/tests
 
 A synthetic 25N pull pins the phase steps, the pick totals, the Dominate Mind rows with their duty, CC
-chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake and add
-cap, the add waves with their pickups, tanks, losses (a fanatic's with the tank's pick and a capped taker)
-and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins the
-shade blasts with the cast that pinned each victim, the volley-slowed victims, the `ldw.free` duties and the
+chain and free time, the Frostbolt kicks, the dodge counts, the tank defensives, the threat brake, add
+cap and fresh fanatic holds, the add waves with their pickups, tanks, losses (a fanatic's with the tank's
+pick and a capped taker) and deaths, the entrance add's Misdirection, and the cheat filter; a second one pins
+the shade blasts with the cast that pinned each victim, the volley-slowed victims, the `ldw.free` duties and the
 `ldw.escape` notes; a third the barrier's break, drain, picks by role and push holds;
-a fourth the phase 2 spans with her off a tank, their pickup tank, her melee kills and the `ldw.open` holds,
-then each Deathchill Blast with its shroud, kick and `ldw.shroudkick` holder; a fifth the Shadow
-Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding adds and
-the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
+a fourth the phase 2 spans with her off a tank, the tank she came off, their pickup tank, her melee kills and
+the `ldw.open` holds, then each Deathchill Blast with its shroud, kick and `ldw.shroudkick` holder; a fifth
+the Shadow Cleave bystanders with their `ldw.cleave` stand; a sixth the healers in reach of each tank holding
+adds and the `ldw.heal` walks; a seventh each tank's add load, the first dying tank's last 10 s and the adherents'
 Deathchill Bolts with their landing, kick and `ldw.kick` holder; an eighth each entrance add's owner against
 the adds on every tank when it spawned; a ninth the stand walks kept past the stand's end and the
 `ldw.release` notes; a tenth, 25H with a third tank, every `--guide` line; an eleventh the setup, kite,
@@ -198,6 +198,13 @@ class SyntheticPull(unittest.TestCase):
 
     def test_add_cap_reads_like_the_brake_and_ends_at_a_death(self):
         self.assertEqual(ldw.brake_holds(self.trace, ldw.ADD_CAP), {BRAMBLE: (2, 700)})
+
+    def test_fresh_fanatic_holds_print_under_the_brake(self):
+        self.assertIn("ldw.fresh never held a damage dealer", printed(ldw.show_brake, self.trace))
+        records = pull() + [note(5500, BRAMBLE, ldw.FRESH, "1"), note(7000, BRAMBLE, ldw.FRESH, "0")]
+        trace = load(records)
+        self.assertEqual(ldw.brake_holds(trace, ldw.FRESH), {BRAMBLE: (1, 1500)})
+        self.assertIn("ldw.fresh, on a Cult Fanatic no tank has held yet:", printed(ldw.show_brake, trace))
 
     def test_adds_group_waves_and_time_the_pickup(self):
         report = ldw.add_handling(self.trace)
@@ -427,13 +434,24 @@ def pickup_pull() -> list[dict]:
 class Pickup(unittest.TestCase):
     def test_spans_off_a_tank_skip_short_ones_and_rows_with_no_victim(self):
         self.assertEqual(ldw.off_tank_stretches(load(pickup_pull())),
-                         [(40000, 45000, AEGIS, (AEGIS, 30, 1), 1), (48000, None, None, (BULWARK, 40, 0), 0)])
+                         [(40000, 45000, AEGIS, (AEGIS, 30, 1), 1, None),
+                          (48000, None, None, (BULWARK, 40, 0), 0, (BULWARK, 1500))])
 
     def test_pickup_section_totals_and_lists_each_span(self):
         text = printed(ldw.show_pickup, load(pickup_pull()))
         self.assertIn("2 phase 2 span(s) of 1 s or more with her off a tank, 7.0 s in all, 1 non-tank death(s)", text)
-        self.assertIn("0:40.000  5.0 s, then on Aegis; pickup Aegis 30 yd off with 1 add(s); 1 dead to her melee", text)
-        self.assertIn("0:48.000  2.0 s to the end; pickup Bulwark 40 yd off with 0 add(s); 0 dead", text)
+        self.assertIn("in them; 1 off a tank she was on under 6 s", text)
+        self.assertIn("0:40.000  from the break; 5.0 s, then on Aegis; pickup Aegis 30 yd off with 1 add(s);"
+                      " 1 dead to her melee", text)
+        self.assertIn("0:48.000  off Bulwark after 1.5 s; 2.0 s to the end; pickup Bulwark 40 yd off with 0 add(s);"
+                      " 0 dead", text)
+
+    def test_a_tank_she_stayed_on_six_seconds_is_not_counted(self):
+        records = [rec for rec in pickup_pull() if rec.get("t", 0) < 48000 and rec.get("e") != "end"]
+        records += [her_snap(53000, BRAMBLE), {"t": 55000, "e": "end", "out": "wipe"}]
+        trace = load(records)
+        self.assertEqual(ldw.off_tank_stretches(trace)[-1][5], (BULWARK, 6500))
+        self.assertIn("in them; 0 off a tank she was on under 6 s", printed(ldw.show_pickup, trace))
 
     def test_no_phase_two_reads_as_such(self):
         self.assertIn("phase 2 never came", printed(ldw.show_pickup, load(barrier_pull(False))))

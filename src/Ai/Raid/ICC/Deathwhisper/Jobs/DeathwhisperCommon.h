@@ -80,7 +80,9 @@ constexpr float LDW_PUSH_MANA_PCT = 5.0f;
 constexpr uint32 LDW_WAVE_MS_NORMAL = 60000;
 constexpr uint32 LDW_WAVE_MS_HEROIC = 45000;
 constexpr float LDW_PICKUP_REACH = 13.0f;
-constexpr uint32 LDW_OPEN_HOLD_MS = 10000;
+constexpr uint32 LDW_OPEN_HOLD_MS = 5000;
+constexpr uint32 LDW_OPEN_SETTLE_MS = 3000;
+constexpr uint32 LDW_FRESH_HOLD_MS = 10000;
 
 constexpr uint32 LDW_DOMINATE_FIRST_MS = 30000;
 constexpr uint32 LDW_DOMINATE_MIN_MS = 40000;

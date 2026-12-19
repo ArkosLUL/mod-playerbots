@@ -62,7 +62,7 @@ void HeroicBuffs(PlayerbotAI* botAI, Creature* boss)
 
 void CountWave(LdwState& state, Creature* add, uint32 now)
 {
-    if (!state.addsSeen.insert(add->GetGUID()).second)
+    if (!state.addsSeen.emplace(add->GetGUID(), now).second)
         return;
 
     if (!state.waveMs || getMSTimeDiff(state.waveMs, now) > LDW_WAVE_GAP_MS)
@@ -114,13 +114,16 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
                                    : ObjectGuid::Empty;
     if (herTank != state.herTank)
     {
+        state.settling = !herTank.IsEmpty() && state.herTank.IsEmpty();
         state.herTank = herTank;
         state.herTankMs = now;
     }
 
-    state.open = !barrier && herTank.IsEmpty() && getMSTimeDiff(state.herTankMs, now) < LDW_OPEN_HOLD_MS &&
-                 std::any_of(members.begin(), members.end(), [](Player* member)
-                             { return IsTankPlayer(member) && member->IsAlive() && !IsDominated(member); });
+    state.tankUp = std::any_of(members.begin(), members.end(), [](Player* member)
+                               { return IsTankPlayer(member) && member->IsAlive() && !IsDominated(member); });
+    uint32 const onTankMs = getMSTimeDiff(state.herTankMs, now);
+    state.open = !barrier && state.tankUp &&
+                 (herTank.IsEmpty() ? onTankMs < LDW_OPEN_HOLD_MS : state.settling && onTankMs < LDW_OPEN_SETTLE_MS);
 
     uint32 const volleyId = sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_FROSTBOLT_VOLLEY, boss);
     bool const volleyUp = !barrier && std::any_of(members.begin(), members.end(),
@@ -199,6 +202,8 @@ void Scan(LdwState& state, Player* bot, Creature* boss)
     {
         state.adds.push_back(add->GetGUID());
         CountWave(state, add, now);
+        if (HeldByTank(add))
+            state.addsHeld.insert(add->GetGUID());
     }
 
     for (Creature* shade : IccGetCreaturesByEntries(boss, {NPC_SHADE}, LDW_SCAN_RANGE))

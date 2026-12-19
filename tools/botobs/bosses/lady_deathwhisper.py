@@ -10,7 +10,7 @@
     lady_deathwhisper.py <file> --kicks      her Frostbolts and ldw.interrupter; the adherents' bolts, ldw.kick, blasts
     lady_deathwhisper.py <file> --dodges     ldw.dodge: who walked out of which hazard
     lady_deathwhisper.py <file> --defensives ldw.defensive: the tanks' buttons, and the human tank calls
-    lady_deathwhisper.py <file> --brake      ldw.brake and ldw.addcap: the damage dealers that held fire
+    lady_deathwhisper.py <file> --brake      ldw.brake, ldw.addcap and ldw.fresh: the damage dealers that held fire
     lady_deathwhisper.py <file> --control    Cult Fanatics stunned on their tank, side Misdirections, Salvations
     lady_deathwhisper.py <file> --adds       each wave's pickup and tanks, the entrance Misdirection, losses, deaths
     lady_deathwhisper.py <file> --shades     each Vengeful Blast, its toll, and the cast that pinned the victim
@@ -35,10 +35,12 @@ What the generic views miss here:
 - **The break wipes her threat, so phase 2 opens with her on whoever hits her first.** `--pickup` reads
   her rows' victim column from the break: each span of 1 s or more with her victim no tank (a row with
   no victim keeps the state before it), how long until she was on a tank and which, the `ldw.pickup`
-  tank latched for it with its yards to her and the adds on it then, and the non-tank deaths whose
-  last hit was her melee swing inside the span. `ldw.open` is `1` while she is on no tank in phase 2,
-  for at most 10 s from the break or from her leaving a tank, with a tank alive: every bot damage
-  dealer holds fire on her then, and `ldw.openstop` counts a swing, shot or pet stopped on her for it.
+  tank latched for it with its yards to her and the adds on it then, the non-tank deaths whose
+  last hit was her melee swing inside the span, and the tank she came off with the time she was on it
+  (the header counts the spans off a tank she was on under 6 s). `ldw.open` is `1` in phase 2 with a
+  tank alive while she is on no tank, for at most 5 s from the break or from her leaving a tank, and
+  for the first 3 s after she lands on a tank from no tank: every bot damage dealer holds fire on her
+  then, and `ldw.openstop` counts a swing, shot or pet stopped on her for it.
 - **`ldw.target` is the kind of unit picked, per bot.** Hunters take the adherents first, melee too once
   the barrier breaks (the fanatics while it holds), casters the fanatics; `boss` is her, `hold` her with
   fire held (build `f12edcb70` only: normal, a platform bot with no add in reach), `pickup` her for the
@@ -70,7 +72,8 @@ What the generic views miss here:
   while one runs, `none` with nothing off cooldown. `ldw.brake` is `1` while a damage dealer holds fire
   at 90% of the top tank's threat.
 - **`ldw.addcap` is `1` while the resolver skipped a fanatic** a tank holds because the bot sat at 90% of
-  that tank's threat on it (80% to come back).
+  that tank's threat on it (80% to come back). `ldw.fresh` is `1` while it skipped a Cult Fanatic no
+  tank has held yet, for up to 10 s from its first sighting, with a tank alive.
 - **`--control` reads the fanatic jobs from their duty probes and casts**, over the whole pull: a Cult
   Fanatic counts as held while a tank is its victim. No trace records an aura on a creature, so a stun runs
   from a bot's stun cast on it for the spell's full duration (a finisher's at 5 combo points), halved for
@@ -195,6 +198,7 @@ DODGE = "ldw.dodge"
 DEFENSIVE = "ldw.defensive"
 BRAKE = "ldw.brake"
 ADD_CAP = "ldw.addcap"
+FRESH = "ldw.fresh"
 HUMAN_CALL = "ldw.humancall"
 DOOR = "ldw.door"
 DOOR_WALK = "icc lady deathwhisper door"
@@ -207,6 +211,7 @@ MISDIRECT = "ldw.md"
 PICKUP = "ldw.pickup"
 OFF_TANK_MIN_MS = 1000
 OFF_TANK_SHOWN = 5
+FRESH_TANK_MS = 6000
 MISDIRECTION = 34477
 DOOR_STANDS = {"low door": (-598.0, 2179.0), "high door": (-598.0, 2243.26)}
 ENTRY = 36855
@@ -445,7 +450,8 @@ def human_calls(trace: Trace) -> list[tuple[int, int, str]]:
 
 
 def brake_holds(trace: Trace, key: str = BRAKE) -> dict[int, tuple[int, int]]:
-    """Per damage dealer: `(times the key went to 1, ms it held 1)`: `ldw.brake` on her, `ldw.addcap` on fanatics."""
+    """Per damage dealer: `(times the key went to 1, ms it held 1)`: `ldw.brake` on her, `ldw.addcap` and
+    `ldw.fresh` on fanatics."""
     deaths = collections.defaultdict(list)
     for death in death_records(trace):
         deaths[death.get("g")].append(death["t"])
@@ -729,6 +735,9 @@ def off_tank_stretches(trace: Trace) -> list[tuple]:
     latches = [(int(value), start, stop) for value, start, stop in latch_spans(trace, PICKUP, end) if value != "0"]
     spans = []
     open_at = None
+    left = None
+    tank = None
+    tank_at = 0
     for rec in trace.of("snap"):
         when = rec["t"]
         if when < broke:
@@ -738,19 +747,23 @@ def off_tank_stretches(trace: Trace) -> list[tuple]:
         if not her or not her[7]:
             continue
         on_tank = trace.role(her[7]) == "tank"
+        if on_tank and her[7] != tank:
+            tank, tank_at = her[7], when
         if open_at is None and not on_tank:
             open_at = when
+            left = (tank, when - tank_at) if tank is not None else None
+            tank = None
         elif open_at is not None and on_tank:
-            spans.append((open_at, when, her[7]))
+            spans.append((open_at, when, her[7], left))
             open_at = None
     if open_at is not None:
-        spans.append((open_at, None, None))
+        spans.append((open_at, None, None, left))
 
     snaps = [rec for rec in trace.of("snap") if rec["t"] >= broke]
     deaths = [death for death in combat_deaths(trace)
               if trace.role(death.get("g")) != "tank" and her_melee_kill(death, bosses)]
     out = []
-    for start, stop, tank in spans:
+    for start, stop, tank, left in spans:
         last = stop if stop is not None else end
         if last - start < OFF_TANK_MIN_MS:
             continue
@@ -766,7 +779,7 @@ def off_tank_stretches(trace: Trace) -> list[tuple]:
             held = sum(1 for guid, row in rows.items() if guid in adds and row[5] > 0 and row[7] == latch[0])
             pickup = (latch[0], yards, held)
         dead = sum(1 for death in deaths if start <= death["t"] <= last)
-        out.append((start, stop, tank, pickup, dead))
+        out.append((start, stop, tank, pickup, dead, left))
     return out
 
 
@@ -1174,20 +1187,23 @@ def show_pickup(trace: Trace) -> None:
         print("  phase 2 never came")
         return
     end = pull_end(trace)
-    total = sum((stop if stop is not None else end) - start for start, stop, _, _, _ in rows)
+    total = sum((stop if stop is not None else end) - start for start, stop, _, _, _, _ in rows)
+    early = sum(1 for row in rows if row[5] and row[5][1] < FRESH_TANK_MS)
     print(f"  {len(rows)} phase 2 span(s) of 1 s or more with her off a tank, {total / 1000:.1f} s in all,"
-          f" {sum(row[4] for row in rows)} non-tank death(s) to her melee in them")
+          f" {sum(row[4] for row in rows)} non-tank death(s) to her melee in them;"
+          f" {early} off a tank she was on under {FRESH_TANK_MS // 1000} s")
     holds = open_holds(trace)
     stops = ", ".join(f"{what} {count}" for what, count in sorted(holds["stops"].items()))
     print(f"  {OPEN} held {len(holds['spans'])} time(s) for {holds['held'] / 1000:.1f} s;"
           f" {OPEN_STOP}: {stops or 'none'}")
-    for start, stop, tank, pickup, dead in rows[:OFF_TANK_SHOWN]:
+    for start, stop, tank, pickup, dead, left in rows[:OFF_TANK_SHOWN]:
         landed = (f"{(stop - start) / 1000:.1f} s, then on {trace.name(tank)}" if stop is not None
                   else f"{(end - start) / 1000:.1f} s to the end")
         latch = (f"pickup {trace.name(pickup[0])}"
                  + (f" {pickup[1]} yd off" if pickup[1] is not None else "") + f" with {pickup[2]} add(s)"
                  if pickup else "no pickup")
-        print(f"  {clock(start)}  {landed}; {latch}; {dead} dead to her melee")
+        came = f"off {trace.name(left[0])} after {left[1] / 1000:.1f} s" if left else "from the break"
+        print(f"  {clock(start)}  {came}; {landed}; {latch}; {dead} dead to her melee")
 
 
 def show_targets(trace: Trace) -> None:
@@ -1322,7 +1338,8 @@ def show_brake(trace: Trace) -> None:
     print("THREAT BRAKE")
     if not mine(trace):
         return
-    for key, what in ((BRAKE, "on her"), (ADD_CAP, "on a tank's fanatic")):
+    for key, what in ((BRAKE, "on her"), (ADD_CAP, "on a tank's fanatic"),
+                      (FRESH, "on a Cult Fanatic no tank has held yet")):
         rows = brake_holds(trace, key)
         if not rows:
             print(f"  {key} never held a damage dealer")
@@ -2455,7 +2472,7 @@ SECTIONS = (
      " each Deathchill Blast, its shroud and ldw.shroudkick", show_kicks),
     ("dodges", "ldw.dodge: who walked out of which hazard", show_dodges),
     ("defensives", "ldw.defensive: the tanks' buttons, and the human tank calls", show_defensives),
-    ("brake", "ldw.brake and ldw.addcap: the damage dealers that held fire", show_brake),
+    ("brake", "ldw.brake, ldw.addcap and ldw.fresh: the damage dealers that held fire", show_brake),
     ("control", "Cult Fanatics stunned on their tank, side Misdirections, Hands of Salvation, cap swaps, shares",
      show_control),
     ("adds", "each wave's pickup and tanks, the entrance Misdirection, losses, deaths", show_adds),

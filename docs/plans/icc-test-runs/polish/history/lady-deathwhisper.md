@@ -1785,3 +1785,96 @@ question 1); Cult Fanatic melee 59 (not root-caused); next door's add tank 3;
 takeover cooldowns 3; reanimated 2 (decision 268); Vampiric Might 1; Divine
 Sacrifice 1; dominated deaths to Consecration, Wandering Plague and traps laid
 before the Mind (no hold reaches them).
+
+## Round 22 (on `8a026e2a0`)
+
+**Read.** `w161-lady-deathwhisper-25n-job1.md`,
+`w161-lady-deathwhisper-25h-job2.md`: 30 traces each; `--guide` over all 60;
+scratch scripts for each Deathchill Blast with its adherent's last shroud and
+the nearest physical kicker, each break with its push hold, her victim spans
+after the break with the non-tank deaths to her melee, the damage on each
+dominated death, and the stunned shares.
+
+**Deaths.** 25N: 30 kills, median 4:14, Cult Fanatic melee 4, Wandering Plague
+2, the rest single. 25H: in State.
+
+**Stop rules.** 25N meets the done rule (A 10, B 10, C 10), `--guide` fails in
+12 of 30. 25H clean 8/5/5. Dominated deaths had their third pick in R21 and
+still fail (25H 7, 25N 7): stuck, not picked, question 1. The push was picked
+in R18 and R20 (R21 was R20's back-out): not picked.
+
+**Verdict on R21**, per design A/B/C.
+
+- One push hold per pull: 25H median break 3:08 (2:47-4:31), in R21's 3:05-3:15
+  aim; push FAIL 2/2/4 to 1/3/6, 25N 0/0/0 to 1/0/0 (iccn13, 27.4 s held, 2
+  adds up). Berserk wipes 1 to 4, all C: icch9 21% left (break 3:26 after 45 s
+  held), icch12 43% (3:10, 13.2 s), icch15 7% (3:09, 4.7 s), icch24 21% (4:31,
+  45 s). Its back-out count is met; kept, question 2.
+- Splash stop: 211 `ldw.splashstop` notes (Magma Totem 191, Blade Flurry 20),
+  no dominated death to either; dominated FAIL 25H 3/1/1 to 2/4/1, 25N 1/1/0
+  to 2/4/1, to what no stop reaches (question 1).
+- Swap taunt off the add tank: 25N two tanks share her 2/1/2 to 0/1/0 (iccn29,
+  12% on the add tank). Works.
+- Decision 273: 19 Shadowfuries and no Intimidation on the Deformed over 25H,
+  11 Hammers of Justice; kite 0 at both sizes, no Deformed kill.
+
+**Picked.**
+
+1. Decision 284, the user's answer to R21's question 1: icch24 C lost a Blast
+   cast 3.7 s after its adherent shrouded, the nearest physical kicker 15 yd
+   off.
+2. Her melee right after the break: 28 deaths within 15 s of it in 17 of 30
+   25H pulls, 2-4 in 7 (icch3, 9, 10, 15, 18, 24, 26), three of the 4 berserk
+   wipes among those 7. The break wipes all threat; the brake holds a dealer
+   at 90% of the top tank's threat only while some tank has any, so nothing
+   held the dealers on her while the pickup tank closed in, and she turned on
+   them.
+
+**Fixes.**
+
+1. Shroud kicker (`Jobs/DeathwhisperInterrupts.cpp` `UpdateShroudKicks`,
+   `LdwShroudKickDuty`; `State/DeathwhisperState.h` `shroudKick`;
+   `Jobs/DeathwhisperTargets.cpp` `ResolveTarget`;
+   `Jobs/DeathwhisperStuns.cpp`): every difficulty, each live Empowered
+   Adherent with Shroud of the Occult goes to the nearest free bot rogue or
+   warrior (no tank, Kick, Pummel or Shield Bash castable in its form and
+   gear, no other duty, no shade near), `ldw.shroudkick`. It targets the
+   adherent (`ldw.target` `shroud`, ahead of its spot), which walks it into
+   reach, takes that adherent's Blast kick first and no other kick, Frostbolt
+   slot or stun; kept while the adherent stays shrouded or casts the Blast.
+2. Open hold (`State/DeathwhisperTick.cpp` `TrackFight`, `ldw.open`;
+   `Jobs/DeathwhisperBrake.cpp` `LdwOpenHeld`; `Jobs/DeathwhisperTargets.cpp`
+   `DpsPick`; `DeathwhisperDefinition.cpp` `LdwOwnsTargeting`;
+   `Classes/DeathwhisperMultipliers.cpp`): phase 2, every difficulty, while she
+   is on no tank and a tank lives undominated, up to `LDW_OPEN_HOLD_MS` (10 s)
+   from the break or from her leaving a tank: the brake holds every bot dealer
+   on her, the push stop ends swings and pets on her (`ldw.openstop`), and a
+   dealer with no add to take reads `open`.
+3. Reader: `--kicks` lists each Deathchill Blast with its adherent's last
+   shroud, the kick and the `ldw.shroudkick` holder's yards; `--pickup` the
+   `ldw.open` holds and `ldw.openstop` notes; tested.
+
+Shared code touched: none.
+
+**Retunes and back-outs.**
+
+- Open hold 10 s: shorten to 5 s if 25H berserk wipes rise above 4 or the
+  median 25H pull passes 8:15 (8:00); drop it if 25N loses the done rule.
+  Lengthen to 15 s if her melee still kills over 14 within 15 s of the break
+  with `ldw.open` ending before a tank takes her.
+- One push hold kept past its back-out count (question 2); drop it if the 25H
+  median break passes 3:30 or 25N loses the done rule.
+
+**Next window should show** (A/B/C): `ldw.shroudkick` duties on shrouded
+Empowered Adherents in 25H, Blast FAIL under 3 (0/0/3), no shrouded Blast lost
+with a kicker on duty; `ldw.open` at each break with `ldw.openstop` notes, her
+melee deaths within 15 s of the break well under 28 (17 pulls), berserk wipes
+under 4, 25H clean above 8/5/5; push FAIL at most 10; 25N done rule held.
+
+**Not picked:** push 25H 10 (5-7 adds up at the break in 9: a wave spawning
+after the hold ended, or the 45 s cap); dominated deaths (stuck, question 1);
+next door's add tank 25H 5; reanimated 25H 4, 25N 2 (decision 268); shades 25H
+3; Bolts 25H 2, 25N 2; Frost Trap 2; 25N takeover cooldowns 2; pickup 1
+(icch10 32.6 s); Vampiric Might 1; Divine Sacrifice 1; Cult Fanatic melee 43
+(not root-caused); unshrouded Blasts lost to a duty dropped out of reach
+(icch21, Known gaps).
