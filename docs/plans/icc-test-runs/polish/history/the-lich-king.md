@@ -2087,3 +2087,111 @@ under 125 (63).
 **Question:** none.
 
 Shared code: none.
+
+## Round 25 (build `ba5375e96`)
+
+**Read:** window reports `w163-the-lich-king-25n-job1.md` and
+`w163-the-lich-king-25h-job2.md` (30 pulls each, all wipes; the first pulls
+of r23 and r24). `--guide`, `--focus`, `--shamblings`, `--plague`,
+`--shockwave` and `--phases` on all 60. Scratch: Berserk (47008) in the 25n
+traces; positions round the free tank's Shockwaves within 10 yd of him in
+iccn4, 5, 18 and 21; Shambling kill times by summon order; deaths under Z
+800 in iccn25 and iccn28.
+
+**Deaths** (`251390026` in brackets): 25n his melee 229 (189), Soul Shriek
+178 (172), Raging Spirit melee 155 (198), Infest 88 (63), Shockwave 85
+(121), Shambling melee 59 (79), median 6:53 (5:45); phase two in 28 (28),
+second winter 3, phase three 1, medians 67-69% (69-70%). 25h Shambling melee
+352 (345), Shockwave 278 (290), ghoul melee 136 (72), his melee 108 (138),
+Infest 86 (30), median 4:51 (4:00); every pull ends in phase one (first
+winter in 3), medians 82-84% (71-72%), best 71% (69%).
+
+**Stop rules:** stuck (State). No code change; the back-outs that fire undo
+user decisions, so they go to the user (questions 2-4).
+
+**Verdict on r23** (the push lead): works. 25n `winter adds` 18 to 4 of 28
+(target under 9), none first seen within 1 s of a winter start, so neither
+back-out fires; 25n Infest deaths 88 (back-out 125). The 4 (iccn2, 7, 17,
+30): holds from 70.7-72% with the next summon due, then his drain carried
+him through 70% 11-34 s after that Shambling emerged (iccn17: hold 3:12 at
+72.0%, Shambling 748 first seen 4:17.5 at 70.1%, winter 4:33.6). `add tank`
+25n 15 (target under 10, 16).
+
+**Verdict on r24:**
+
+- 277: 25n a Shambling alive at the next emerge 31 of 89 gaps to 5 of 103;
+  first winter in 28 of 30 at a median 4:08 (3:37); `277 focus` PASS in 30.
+  Back-out wording fires (a pull met Berserk): iccn13 and iccn19 cast it at
+  15:00, after 9:57 and 9:35 in phase two, the first winter on time (4:04,
+  4:16). 25h: alive at the next emerge 81 of 97 to 75 of 112, `add tank`
+  30: back-out fires (over half, `add tank` not under 25). A 25h Shambling
+  under focus dies a median 65 s after its first victim (first summon; 60
+  s second, 74 s third), so the focus can't end the overlap; it took the
+  damage off him and the ghouls (`ghouls` 17 misses, ghoul melee 72 to
+  136). `277 focus` 25h fails 5 (icch2, 7, 10, 25, 28: 24-49%).
+- 278: works. Far first-two plagues onto nobody 28 of 29 (25n), 26 of 27
+  (25h); Necrotic Plague deaths 6 at each (back-out 15). First two onto a
+  member 7 (3) at 25n, 3 (3) at 25h.
+- 279: 25h free tank casts within 10 yd of him past 90° off the line to AT
+  6 of 16 to 2 of 9, hits past the victim 34 to 13, deaths 31 to 12: holds.
+  25n deaths there 1 to 12: back-out fires (over 5). iccn18 2:40.3 (4
+  died): Shambling 714 left him at (162°, 15.1) for the free tank at AT,
+  whose fetch began at the cast; the tank ran from (143°, 26.4) to (153°,
+  18.5) during it, past the Shambling at (148°, 21.4): the fetch note ended
+  within 5 yd, the run went on, the cone faced 180° off the line to AT.
+  iccn5 5:02.3 (5 died): the same run, (141°, 29.7) to (185°, 24.5) past
+  the Shambling at (175°, 24.2), onto squares 1 and 3. iccn21 0:37.6 (2)
+  and iccn4 2:41.5 (1): cones at AT as planned, the dead melee inside the 2
+  yd boundary (iccn21's Shambling at (205°, 12.6), so its line to AT also
+  crossed the holder at L1, who lived).
+
+**Mechanics missed:** State's open failures; against `251390026`: `winter
+adds` 18 to 4, `231 inferno` 14 to 5, `233b burst` 17 to 10, `valkyr
+split` 6 to 15, `ghouls` 10 to 17, `reaper cover` 5 to 10, `enrage` 21 to
+26, `healer split` 22 to 18, the rest within 3.
+
+**Picked:** none (stuck).
+
+**For later:** the fetch run (end the walk, not only the note, once the
+fetch ends within 5 yd, or re-aim it at the Shambling's current spot); the
+second winter's falls (State, fight model; `232 spurs` passed iccn28 with
+11 fallen).
+
+**Next window:** none needed for this round: nothing changed.
+
+**Questions** for the user:
+
+1. **Keep polishing the Lich King?** I recommend yes, with the stuck rule
+   waived for `winter adds` and `226 plague` the way decision 192 waives it
+   for `add tank`, and that waiver kept. The loop stopped because two
+   mechanics picked in three rounds are still missed: a Shambling alive
+   when the first winter starts (4 of 28 25N pulls, 18 before round 23) and
+   a plague not ending on an add or on nobody (42 of 60). The 4 Shamblings
+   share one cause: the raid stopped hitting him at 70.7-72% to wait for
+   the next Shambling, and the damage still landing on him (DoTs, pets, the
+   holder) took him through 70% 11-34 s after it came out, before the raid
+   could kill it (a median 39-45 s).
+2. **Start the Shambling focus at 75% again on 25H?** I recommend yes:
+   round 24's condition for going back fired. On 25H the whole raid needs a
+   median 60-86 s to kill each Shambling, and one comes every 60 s, so
+   focusing from the pull still left one alive when the next came out in 75
+   of 112 cases (81 of 97 before), and the free tank died under two in all
+   30 pulls. Meanwhile his lowest health went from 71-72% to 82-84% and no
+   pull reached the first winter (3 before).
+3. **Keep the focus from the pull on 25N?** I recommend yes. Round 24's
+   condition for going back fired there too, as iccn13 and iccn19 reached
+   Berserk at 15:00. But both reached the first winter on time (4:04, 4:16;
+   median 4:08) and met Berserk after nearly 10 min of phase two with a
+   thinned raid. On 25N the focus works: a Shambling still alive when the
+   next came out fell from 31 of 89 cases to 5 of 103.
+4. **Keep the free tank fetching from AT's side (decision 279) on 25N?** I
+   recommend yes, with the next round fixing the fetch walk. On 25N,
+   Shockwaves from its Shambling within 10 yd of him killed 12 (1 before;
+   round 24's limit 5). 9 came from two casts (iccn18 2:40, iccn5 5:02): the
+   tank ran from AT to a spot beside where the Shambling had stood, the
+   Shambling walked to meet it, the run carried the tank past it, and the
+   cone turned onto the players by him and on the squares. The other 3 were
+   melee inside the Shambling's 2 yd boundary. On 25H the rule works: hits
+   there fell from 34 to 13.
+
+Shared code: none.

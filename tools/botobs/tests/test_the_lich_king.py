@@ -765,7 +765,16 @@ class Shockwave(unittest.TestCase):
             " past 90 1\n"
             "  free tank casts over 8 yd off it: 0, 0 hit past it, 0 died\n"
             "  lk.boundary: 1 melee DPS stepped out of a Shambling's boundary 1 time(s), out of its cone 1 time(s)\n"
-            "  lk.stand addtank fetch walks: 0\n"))
+            "  lk.stand addtank fetch walks: 0\n"
+            "  the free tank's stand moves: 0 issued, 0 refused while its last one ran\n"))
+
+    def test_the_free_tanks_stand_moves_count_issued_and_refused(self):
+        refused = {**walk(33000, BASTION, lk.STAND_WALK), "ok": 0, "r": "wait"}
+        records = shockwave_pull() + [walk(32000, BASTION, lk.STAND_WALK), refused,
+                                      walk(32500, BULWARK, lk.STAND_WALK),
+                                      {**walk(33500, BASTION, "icc lich king plague walk"), "ok": 0, "r": "wait"}]
+        out = printed(lk.show_shockwave, load(records))
+        self.assertIn("  the free tank's stand moves: 1 issued, 1 refused while its last one ran\n", out)
 
     def test_a_far_free_tank_cast_and_a_fetch_count(self):
         records = shockwave_pull() + [placed(29500, ((BASTION, 512.0, 0),)),
@@ -1341,7 +1350,7 @@ class Guide(unittest.TestCase):
             "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"
             "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"
             "    226 plague    no phase one Necrotic Plague  [first two onto an add, onto nobody if landing over 20 yd"
-            " off the pile; later ones onto nobody]  -\n"
+            " off the pile; later ones onto nobody, the add tank's onto an add]  -\n"
             "    226 dps       0% of 2 phase one DPS casts on him outside lk.focus  [90% on him]  FAIL\n"
             "    227 p2 shield no phase two Infest hit  [a third]  -\n"
             "    228 redirects no hunter or rogue  [every winter]  -\n"
@@ -1578,7 +1587,7 @@ class GuideDecisions(unittest.TestCase):
                          "    226 plague    first 2: 2 jumped onto an add, 0 onto a member, 0 far (0 onto nobody);"
                          " later 1: 1 ended with nobody within 10 yd"
                          "  [first two onto an add, onto nobody if landing over 20 yd off the pile;"
-                         " later ones onto nobody]  PASS")
+                         " later ones onto nobody, the add tank's onto an add]  PASS")
 
     def test_a_first_plague_landing_far_from_the_pile_and_ending_on_nobody_passes(self):
         far = (MEND, (530.0, -2125.0), 0, 100.0)
@@ -1625,6 +1634,37 @@ class GuideDecisions(unittest.TestCase):
                                                (GHOUL, (465.0, -2110.0), BASTION, 100.0)))
         self.assertIn("first 2: 1 jumped onto an add, 0 onto a member", guide_line(records, "226 plague"))
         self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+
+    def test_a_later_plague_on_the_add_tank_onto_its_add_passes(self):
+        records = plague_pull() + [
+            cast(40000, LICH_KING, 73912, BASTION),
+            aura(40300, BASTION, 73912, removed=1),
+            frame(40300, ((BASTION, (470.0, -2125.0), 0, 100.0), (GHOUL, (472.0, -2125.0), BASTION, 100.0))),
+        ]
+        line = guide_line(records, "226 plague")
+        self.assertIn("later 2: 1 ended with nobody within 10 yd, 1 on the add tank (1 onto an add)", line)
+        self.assertTrue(line.endswith("PASS"))
+
+    def test_a_later_plague_on_the_add_tank_kept_off_its_adds_fails(self):
+        records = plague_pull() + [
+            cast(40000, LICH_KING, 73912, BASTION),
+            aura(40300, BASTION, 73912, removed=1),
+            frame(40300, ((BASTION, (470.0, -2125.0), 0, 100.0), (GHOUL, (440.0, -2125.0), BASTION, 100.0))),
+        ]
+        line = guide_line(records, "226 plague")
+        self.assertIn("1 on the add tank (0 onto an add)", line)
+        self.assertTrue(line.endswith("FAIL"))
+
+    def test_the_plague_section_lists_each_miss(self):
+        records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),))]
+        out = printed(lk.show_plague, load(records))
+        self.assertIn("  226 misses: each phase one plague not ending where 226 wants: its kind, end, and nearest unit"
+                      " in reach\n"
+                      "    0:30.000  Arcane (ranged) later, wants onto nobody; ended 0:36.000, Bulwark (tank) 4.0 yd off\n",
+                      out)
+
+    def test_the_plague_section_lists_no_miss_when_every_plague_lands_right(self):
+        self.assertNotIn("226 misses", printed(lk.show_plague, load(plague_pull())))
 
     def test_an_early_plague_onto_a_member_beside_an_add_fails(self):
         records = moved(plague_pull(), 13000, ((MEND, (495.0, -2125.0), 0, 100.0),

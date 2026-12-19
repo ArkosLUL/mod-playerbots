@@ -37,7 +37,7 @@ constexpr float FM_FLOOR_REACH = 50.0f;
 }
 
 bool IccLkWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
-                              NitroRule nitro)
+                              NitroRule nitro, bool reaim)
 {
     Position spot;
     if (!getter(botAI, spot))
@@ -51,7 +51,7 @@ bool IccLkWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementP
             return true;
 
     // boots after the walk, they refuse a bot mid-cast and the walk is what drops the cast
-    bool const walked = WalkTo(spot, priority, interrupt);
+    bool const walked = WalkTo(spot, priority, interrupt, reaim);
     if (walked && nitro && bot->GetExactDist2d(spot) > NITRO_FROM && EncounterHelpers::NitroBoostsReady(bot) &&
         nitro(botAI, spot))
         EncounterHelpers::UseNitroBoosts(bot);
@@ -67,7 +67,7 @@ Position const* IccLkWalkAction::WalkInFlight()
     return &walkSpot;
 }
 
-bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool interrupt)
+bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim)
 {
     if (bot->IsMovementPreventedByCasting())
     {
@@ -83,9 +83,11 @@ bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bo
     if (ours && !bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS)
         last.clear();
 
-    bool const lowered = ours && bot->isMoving() && last.priority == MovementPriority::MOVEMENT_FORCED;
+    MovementPriority const booked = last.priority;
+    bool const lowered = ours && bot->isMoving() && booked >= priority &&
+                         (reaim || priority == MovementPriority::MOVEMENT_FORCED);
     if (lowered)
-        last.priority = MovementPriority::MOVEMENT_COMBAT;
+        last.priority = static_cast<MovementPriority>(static_cast<int>(priority) - 1);
 
     walkSpot = spot;
     walking = true;
@@ -96,7 +98,7 @@ bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bo
         return true;
 
     if (lowered)
-        last.priority = MovementPriority::MOVEMENT_FORCED;
+        last.priority = booked;
 
     return false;
 }
@@ -301,5 +303,5 @@ bool IccLichKingStandAction::Execute(Event /*event*/)
 {
     bool const urgent = IsLkStandUrgent(botAI);
     return WalkFor(&GetLkStandWalk, urgent ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT,
-                   false, urgent ? &IsLkWinterRunTight : nullptr);
+                   false, urgent ? &IsLkWinterRunTight : nullptr, true);
 }

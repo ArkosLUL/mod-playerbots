@@ -7,10 +7,12 @@
 #include "LichKingPlague.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+#include "Creature.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
 #include "Player.h"
@@ -28,11 +30,26 @@ constexpr float PLAGUE_SIDE = 2.0f;
 constexpr float PLAGUE_ISOLATE = 12.0f;
 constexpr float PLAGUE_SWEEP = 30.0f;
 constexpr float PLAGUE_FAR = 20.0f;
+constexpr float DELIVER_CLEAR = 1.5f;
+constexpr float DELIVER_KEEP = 0.5f;
+constexpr float DELIVER_TURNS_DEG[] = {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f};
 constexpr uint8 PILE_PLAGUES = 2;
 
 bool InPile(LkState const& st, AddInfo const& add)
 {
     return !add.victim.IsEmpty() && (add.victim == st.freeTank || add.victim == st.standIn);
+}
+
+float AddReach(Player* bot, AddInfo const& add)
+{
+    Creature* unit = CreatureOf(bot, add.guid);
+    return unit ? unit->GetCombatReach() : 0.0f;
+}
+
+bool Crowded(Player* bot, std::vector<Player*> const& members, Position const& spot, float radius)
+{
+    return std::any_of(members.begin(), members.end(), [&](Player* member)
+                       { return member != bot && member->IsAlive() && member->GetExactDist2d(spot) < radius; });
 }
 
 bool PileUp(LkState const& st)
@@ -47,7 +64,8 @@ bool FarFromPile(LkState const& st, Player* bot)
                         { return (!pileUp || InPile(st, add)) && bot->GetExactDist2d(add.pos) <= PLAGUE_FAR; });
 }
 
-bool PlagueWalkSpot(LkState const& st, Player* bot, ObjectGuid& add, Position& basis, Position& spot)
+bool PlagueWalkSpot(LkState const& st, Player* bot, std::vector<Player*> const& members, ObjectGuid& add,
+                    Position& basis, Position& spot)
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
@@ -61,51 +79,67 @@ bool PlagueWalkSpot(LkState const& st, Player* bot, ObjectGuid& add, Position& b
     std::sort(adds.begin(), adds.end(), [&](AddInfo const* a, AddInfo const* b)
               { return bot->GetExactDist2d(a->pos) < bot->GetExactDist2d(b->pos); });
 
+    bool found = false;
+    float const pi = static_cast<float>(M_PI);
     for (AddInfo const* info : adds)
     {
-        Position const away = info->pos.GetExactDist2d(addTank) > 0.5f
-                                  ? Toward(info->pos, addTank, -PLAGUE_SIDE)
-                                  : Toward(info->pos, LK_CENTER, PLAGUE_SIDE);
-        if (!FloorAccepts(bot, away.GetPositionX(), away.GetPositionY(), ctx) || NearestTrap(st, away) < TRAP_CLEAR ||
-            !SegmentClearOfTraps(st, from, away))
-            continue;
+        Position const side = info->pos.GetExactDist2d(addTank) > 0.5f ? Toward(info->pos, addTank, -PLAGUE_SIDE)
+                                                                         : Toward(info->pos, LK_CENTER, PLAGUE_SIDE);
+        float const base = info->pos.GetAbsoluteAngle(side);
+        for (float const turn : DELIVER_TURNS_DEG)
+        {
+            float const angle = base + turn * pi / 180.0f;
+            Position const away(info->pos.GetPositionX() + PLAGUE_SIDE * std::cos(angle),
+                                info->pos.GetPositionY() + PLAGUE_SIDE * std::sin(angle), FLOOR_Z);
+            if (!FloorAccepts(bot, away.GetPositionX(), away.GetPositionY(), ctx) ||
+                NearestTrap(st, away) < TRAP_CLEAR || !SegmentClearOfTraps(st, from, away))
+                continue;
 
-        add = info->guid;
-        basis = info->pos;
-        spot = Position(away.GetPositionX(), away.GetPositionY(), FLOOR_Z);
-        return true;
+            bool const clear = !Crowded(bot, members, away, PLAGUE_SIDE + DELIVER_CLEAR);
+            if (!found || clear)
+            {
+                found = true;
+                add = info->guid;
+                basis = info->pos;
+                spot = away;
+            }
+
+            if (clear)
+                return true;
+        }
     }
 
-    return false;
+    return found;
 }
 }
 
 JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*> const& members)
 {
     JumpPick pick;
-    float best = PLAGUE_JUMP;
-    for (Player* member : members)
+    float best = 0.0f;
+    auto const consider = [&](float distance, float reach, JumpPick const& unit)
     {
-        if (member == carrier || !member->IsAlive())
-            continue;
+        if (distance > reach || (pick.found && distance > best))
+            return;
 
-        float const distance = carrier->GetExactDist(member);
-        if (distance <= best)
-        {
-            best = distance;
-            pick = {true, false, false, member->GetGUID()};
-        }
-    }
+        best = distance;
+        pick = unit;
+    };
+
+    for (Player* member : members)
+        if (member != carrier && member->IsAlive())
+            consider(carrier->GetExactDist(member), PLAGUE_JUMP, {true, false, false, member->GetGUID()});
 
     bool const pileUp = PileUp(st);
     for (AddInfo const& add : st.adds)
     {
-        float const distance = carrier->GetExactDist(add.pos);
-        if (distance <= best)
-        {
-            best = distance;
-            pick = {true, true, !pileUp || InPile(st, add), add.guid};
-        }
+        Creature* unit = CreatureOf(carrier, add.guid);
+        if (unit && !unit->IsAlive())
+            continue;
+
+        Position const at = unit ? unit->GetPosition() : add.pos;
+        consider(carrier->GetExactDist2d(at), PLAGUE_JUMP + (unit ? unit->GetCombatReach() : 0.0f),
+                 {true, true, !pileUp || InPile(st, add), add.guid});
     }
 
     return pick;
@@ -157,6 +191,7 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
         bs.plagueValid = false;
         bs.plagueNoPile = false;
         bs.plagueFar = false;
+        bs.plagueCrowdMs = 0;
         bs.plagueAdd.Clear();
         bs.plagueJump.Clear();
         return;
@@ -188,13 +223,17 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
                 add = &info;
 
         bool const moved = !add || add->pos.GetExactDist2d(bs.plagueBasis) > RELATCH;
-        if (bs.plagueValid && !moved)
+        bool const crowded = bs.plagueValid && !moved &&
+                             (!bs.plagueCrowdMs || getMSTimeDiff(bs.plagueCrowdMs, now) >= SWEEP_RETRY_MS) &&
+                             Crowded(bot, members, bs.plagueSpot, PLAGUE_SIDE + DELIVER_KEEP);
+        if (bs.plagueValid && !moved && !crowded)
             return;
 
         if (!bs.plagueValid && bs.plagueBlockedMs && getMSTimeDiff(bs.plagueBlockedMs, now) < SWEEP_RETRY_MS)
             return;
 
-        bs.plagueValid = PlagueWalkSpot(st, bot, bs.plagueAdd, bs.plagueBasis, bs.plagueSpot);
+        bs.plagueCrowdMs = crowded ? now : 0;
+        bs.plagueValid = PlagueWalkSpot(st, bot, members, bs.plagueAdd, bs.plagueBasis, bs.plagueSpot);
         bs.plagueBlockedMs = bs.plagueValid ? 0 : now;
         if (bs.plagueValid || bs.plague == PlagueMode::Delivered)
             return;
@@ -208,7 +247,7 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
             circles.emplace_back(member->GetPosition(), PLAGUE_ISOLATE + PARK);
 
     for (AddInfo const& add : st.adds)
-        circles.emplace_back(add.pos, PLAGUE_ISOLATE + PARK);
+        circles.emplace_back(add.pos, PLAGUE_ISOLATE + PARK + AddReach(bot, add));
 
     if (bs.plague != PlagueMode::Isolate)
     {
@@ -220,7 +259,10 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
     }
     else if (bs.plagueValid &&
              std::none_of(circles.begin(), circles.end(), [&](HazardCircle const& circle)
-                          { return circle.first.GetExactDist2d(bs.plagueSpot) < PLAGUE_JUMP + PARK; }))
+                          {
+                              return circle.first.GetExactDist2d(bs.plagueSpot) <
+                                     circle.second - (PLAGUE_ISOLATE - PLAGUE_JUMP);
+                          }))
         return;
 
     if (circles.empty())
