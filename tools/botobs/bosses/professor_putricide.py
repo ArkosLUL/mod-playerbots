@@ -1562,8 +1562,6 @@ def guide_gate(trace: Trace) -> tuple[str, str]:
 
 
 def gate_rows(trace: Trace) -> list[dict]:
-    """Each hold before a transition: its `pp.gate` states with his health, the adds and the abomination's energy
-    as each began, the experiments cast from its start to the crossing, and the adds up at the crossing."""
     rows = rows_before(trace)
     marks = crossings(trace)
     casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT and not rec.get("tr")]
@@ -2314,7 +2312,6 @@ def guide_slot_healers(trace: Trace) -> tuple[str, str]:
 
 
 def stack_ring_empty(victim: tuple[float, float]) -> bool:
-    """Whether every point the stackers try round `victim` lies past the room's disk, as by his table."""
     return all(math.dist(ROOM_CENTRE, (victim[0] + radius * math.cos(2 * math.pi * step / STACK_BEARINGS),
                                        victim[1] + radius * math.sin(2 * math.pi * step / STACK_BEARINGS))) > ROOM_YD
                for radius in STACK_RING_YD for step in range(STACK_BEARINGS))

@@ -437,8 +437,8 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   catch killing 24.
 - Past the P2 gate's 45 s cap a cloud left from 35% chases unslowed in P3: no abomination slows it.
 - An ooze stacker stepped off a blast or goo shares no eruption until it lands, nor does one holding
-  short of one on its walk in (2 s at most). By his table the step-out lands 10 yd or more off the
-  victim, the room's 42 yd keeping it out of the alcove.
+  short of one on its walk in (2 s at most). By his table the room's 42 yd keeps the step-out out of
+  the alcove and at least the victim's yards past 42 off it, about 10 at the table.
 
 ## Test runs
 
