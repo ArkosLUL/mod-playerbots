@@ -72,12 +72,14 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingPlagueWalkTrigger, IccLichKingPlagueWalkAction>(ACTION_RAID + 10, EncounterRow::Mover);
     e.Node<IccLichKingInfestWardTrigger, IccLichKingInfestWardAction>(ACTION_RAID + 9.75f);
     e.Node<IccLichKingInfestShieldTrigger, IccLichKingInfestShieldAction>(ACTION_RAID + 9.5f);
+    e.Node<IccLichKingSplashStopTrigger, IccLichKingSplashStopAction>(ACTION_RAID + 9.25f);
     e.Node<IccLichKingTranquilizeTrigger, IccLichKingTranquilizeAction>(ACTION_RAID + 9);
     e.Node<IccLichKingStunTrigger, IccLichKingStunAction>(ACTION_RAID + 8);
     e.Node<IccLichKingValkyrControlTrigger, IccLichKingValkyrControlAction>(ACTION_RAID + 7);
     e.Node<IccLichKingSilenceDispelTrigger, IccLichKingSilenceDispelAction>(ACTION_RAID + 6);
     e.Node<IccLichKingHarvestSoulTrigger, IccLichKingHarvestSoulAction>(ACTION_RAID + 5);
     e.Node<IccLichKingSpiritRedirectTrigger, IccLichKingSpiritRedirectAction>(ACTION_RAID + 4.25f);
+    e.Node<IccLichKingShamblingRedirectTrigger, IccLichKingShamblingRedirectAction>(ACTION_RAID + 4.25f);
     e.Node<IccLichKingTargetTrigger, IccLichKingTargetAction>(ACTION_RAID + 4);
     e.Node<IccLichKingEdgeCastTrigger, IccLichKingEdgeCastAction>(ACTION_RAID + 3.5f);
     e.Node<IccLichKingStackTrigger, IccLichKingStackAction>(ACTION_RAID + 3, EncounterRow::Mover);

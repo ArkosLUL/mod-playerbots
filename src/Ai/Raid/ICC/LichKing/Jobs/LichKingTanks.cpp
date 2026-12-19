@@ -22,6 +22,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidHumanTankCall.h"
 #include "RaidObs.h"
+#include "RaidRedirectThreat.h"
 #include "RaidTankDefensive.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
@@ -52,6 +53,9 @@ constexpr uint32 SIPHON_DEFENSIVE_STACKS = 15;
 constexpr float TANK_LOW_PCT = 40.0f;
 constexpr float HOLDER_LOW_PCT = 70.0f;
 constexpr float HOLDER_EXTERNAL_PCT = 60.0f;
+constexpr float FREE_LOAD_PCT = 60.0f;
+constexpr size_t FREE_LOAD = 2;
+constexpr size_t FREE_LOAD_ALWAYS = 3;
 constexpr float TANK_LAST_RESORT_PCT = 25.0f;
 constexpr uint32 SHAMBLING_EMERGE_MS = 5000;
 constexpr uint32 TAUNT_AURA_MS = 3000;
@@ -63,14 +67,20 @@ constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
-constexpr char const* EXTERNALS[] = {"pain suppression", "hand of sacrifice", "guardian spirit"};
+constexpr uint32 SPELL_DIVINE_SACRIFICE = 64205;
+constexpr char const* EXTERNALS[] = {"pain suppression", "hand of sacrifice", "guardian spirit", "divine sacrifice"};
 constexpr size_t SACRIFICE_RANK = 1;
+constexpr size_t DIVINE_SACRIFICE_RANK = 3;
+constexpr float DIVINE_SACRIFICE_RANGE = 30.0f;
+constexpr uint32 REDIRECT_TAIL_MS = 10000;
 constexpr char const* TAUNT_REAPER = "reaper";
 constexpr int32 REAPER_FIRST_MS = 40000;
 constexpr int32 REAPER_EVERY_MS = 30500;
 constexpr int32 REAPER_RETURN_MS = 7000;
 constexpr int32 REAPER_LEAD_MS = 5000;
 constexpr int32 REAPER_LATE_MS = 10000;
+constexpr int32 REAPER_SAVE_MS = 15000;
+constexpr int32 REAPER_TAUNT_KEEP_MS = static_cast<int32>(TAUNT_COOLDOWN_MS);
 
 int32 MsAfter(uint32 from, uint32 to) { return static_cast<int32>(to - from); }
 
@@ -161,7 +171,18 @@ void AssignStandIn(LkState& st, std::vector<Player*> const& members)
 bool ExternalOn(Player* member)
 {
     return member->HasAura(SPELL_PAIN_SUPPRESSION) || member->HasAura(SPELL_HAND_OF_SACRIFICE) ||
-           member->HasAura(SPELL_GUARDIAN_SPIRIT);
+           member->HasAura(SPELL_GUARDIAN_SPIRIT) || member->HasAura(SPELL_DIVINE_SACRIFICE);
+}
+
+bool ExternalReaches(Player* member, Player* victim, size_t rank, SpellInfo const* info)
+{
+    if (rank == DIVINE_SACRIFICE_RANK)
+        return member->GetGroup() && member->GetGroup() == victim->GetGroup() &&
+               member->GetSubGroup() == victim->GetSubGroup() &&
+               member->IsWithinDistInMap(victim, DIVINE_SACRIFICE_RANGE);
+
+    return member->IsWithinCombatRange(victim, member->GetSpellMaxRangeForTarget(victim, info)) &&
+           member->IsWithinLOSInMap(victim);
 }
 
 size_t ExternalRank(Player* member, Player* victim, bool sacrificeOnly, uint32* spellId = nullptr)
@@ -174,8 +195,7 @@ size_t ExternalRank(Player* member, Player* victim, bool sacrificeOnly, uint32* 
 
         uint32 const id = SpellIdOf(ai, EXTERNALS[i]);
         SpellInfo const* info = KnownReady(member, id);
-        if (!info || !member->IsWithinCombatRange(victim, member->GetSpellMaxRangeForTarget(victim, info)) ||
-            !member->IsWithinLOSInMap(victim))
+        if (!info || !ExternalReaches(member, victim, i, info))
             continue;
 
         if (spellId)
@@ -247,6 +267,48 @@ bool FrenzyOn(LkState const& st, Player* tank)
     return false;
 }
 
+size_t ShamblingLoad(LkState const& st, Player* tank)
+{
+    return std::count_if(st.adds.begin(), st.adds.end(), [tank](AddInfo const& add)
+                         {
+                             return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat &&
+                                    add.victim == tank->GetGUID();
+                         });
+}
+
+bool FreeTankLoaded(LkState const& st, Player* tank)
+{
+    if (st.phase != IccLichKingPhaseId::One || tank->GetGUID() != st.freeTank)
+        return false;
+
+    size_t const load = ShamblingLoad(st, tank);
+    return load >= FREE_LOAD_ALWAYS || (load >= FREE_LOAD && tank->GetHealthPct() < FREE_LOAD_PCT);
+}
+
+Player* LoadedFreeTank(LkState const& st, Player* bot)
+{
+    Player* tank = PlayerOf(bot, st.freeTank);
+    if (!tank || UnableToAct(tank) || st.phase != IccLichKingPhaseId::One)
+        return nullptr;
+
+    size_t const load = ShamblingLoad(st, tank);
+    return (load >= FREE_LOAD && tank->GetHealthPct() < FREE_LOAD_PCT) || FrenzyOn(st, tank) ? tank : nullptr;
+}
+
+AddInfo const* EmergingShambling(LkState const& st, uint32 now)
+{
+    AddInfo const* pick = nullptr;
+    for (AddInfo const& add : st.adds)
+    {
+        uint32 const age = getMSTimeDiff(add.seenMs, now);
+        if (add.entry == NPC_LK_SHAMBLING_HORROR && age + EMERGE_TAUNT_LEAD_MS >= SHAMBLING_EMERGE_MS &&
+            age < SHAMBLING_EMERGE_MS + REDIRECT_TAIL_MS && (!pick || age < getMSTimeDiff(pick->seenMs, now)))
+            pick = &add;
+    }
+
+    return pick;
+}
+
 uint32 HumanWindowHitMs(LkState const& st, Player* member, Creature* boss, bool& window)
 {
     window = false;
@@ -271,6 +333,40 @@ bool ReaperSwapDue(LkState const& st, Player* holder, Creature* boss)
 {
     return holder && st.phase != IccLichKingPhaseId::One && IsFighting(st.phase) &&
            !boss->HasReactState(REACT_PASSIVE) && boss->GetVictim() == holder && HasReaper(holder, boss);
+}
+
+bool ReaperDueIn(LkState const& st, uint32 now, int32& dueInMs)
+{
+    if ((st.phase != IccLichKingPhaseId::Two && st.phase != IccLichKingPhaseId::Three) || !st.quakeMs)
+        return false;
+
+    uint32 from = st.quakeMs;
+    int32 lead = REAPER_FIRST_MS;
+    if (st.reaperMs && MsAfter(from, st.reaperMs) > 0)
+    {
+        from = st.reaperMs;
+        lead = REAPER_EVERY_MS;
+    }
+
+    if (st.returnMs && MsAfter(from, st.returnMs) > 0)
+    {
+        from = st.returnMs;
+        lead = REAPER_RETURN_MS;
+    }
+
+    dueInMs = lead - MsAfter(from, now);
+    return true;
+}
+
+bool ReaperWithin(LkState const& st, uint32 now, int32 leadMs)
+{
+    int32 dueIn = 0;
+    return ReaperDueIn(st, now, dueIn) && dueIn <= leadMs && dueIn >= -REAPER_LATE_MS;
+}
+
+bool ReaperKept(LkState const& st, Player* tank, uint32 now, int32 leadMs)
+{
+    return tank && LkReaperTaker(st, tank) == tank && ReaperWithin(st, now, leadMs);
 }
 }
 
@@ -300,28 +396,7 @@ void UpdateReaper(LkState& st, Creature* boss, std::vector<Player*> const& membe
     st.reaperOn = fresh != nullptr;
 }
 
-bool IsReaperDue(LkState const& st, uint32 now)
-{
-    if ((st.phase != IccLichKingPhaseId::Two && st.phase != IccLichKingPhaseId::Three) || !st.quakeMs)
-        return false;
-
-    uint32 from = st.quakeMs;
-    int32 lead = REAPER_FIRST_MS;
-    if (st.reaperMs && MsAfter(from, st.reaperMs) > 0)
-    {
-        from = st.reaperMs;
-        lead = REAPER_EVERY_MS;
-    }
-
-    if (st.returnMs && MsAfter(from, st.returnMs) > 0)
-    {
-        from = st.returnMs;
-        lead = REAPER_RETURN_MS;
-    }
-
-    int32 const since = MsAfter(from, now);
-    return since >= lead - REAPER_LEAD_MS && since <= lead + REAPER_LATE_MS;
-}
+bool IsReaperDue(LkState const& st, uint32 now) { return ReaperWithin(st, now, REAPER_LEAD_MS); }
 
 void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss)
 {
@@ -432,7 +507,9 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         if (held && IsLkTankPlayer(held) && !IsLkDutyBot(held))
             continue;
 
-        elect(PlayerOf(bot, itr->second), "spirit", spirit.guid, false);
+        Player* taker = PlayerOf(bot, itr->second);
+        if (!ReaperKept(st, taker, now, REAPER_TAUNT_KEEP_MS))
+            elect(taker, "spirit", spirit.guid, false);
     }
 
     if (Player* standIn = PlayerOf(bot, st.standIn))
@@ -487,6 +564,8 @@ void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& 
     {
         victim = ReaperVictim(members, boss);
         if (!victim)
+            victim = LoadedFreeTank(st, bot);
+        if (!victim)
             victim = LowHolder(st, bot);
     }
 
@@ -538,18 +617,27 @@ AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now)
 
 bool KillableShambling(AddInfo const& add)
 {
-    return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held;
+    return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat && add.held && add.settled;
 }
 
 void UpdateFocus(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
     uint8 focus = 0;
-    bool const shambling = std::any_of(st.adds.begin(), st.adds.end(), [](AddInfo const& add)
-                                       { return add.entry == NPC_LK_SHAMBLING_HORROR; });
+    size_t shamblings = 0;
+    bool freeHolds = false;
+    for (AddInfo const& add : st.adds)
+        if (add.entry == NPC_LK_SHAMBLING_HORROR)
+        {
+            ++shamblings;
+            freeHolds = add.emerged && add.held && add.victim == st.freeTank;
+        }
+
+    bool const shambling = shamblings != 0;
+    bool const released = st.heroic && st.freeTank && (!shambling || (shamblings == 1 && freeHolds));
     if (st.phase == IccLichKingPhaseId::One && boss->IsInCombat() &&
         (!st.heroic || !boss->HealthAbovePct(FOCUS_FROM_HEROIC_PCT)))
     {
-        bool const held = !boss->HealthAbovePct(FOCUS_HOLD_PCT);
+        bool const held = !boss->HealthAbovePct(FOCUS_HOLD_PCT) && !released;
         if (shambling)
             focus = held ? FOCUS_HOLD : FOCUS_SWITCH;
         else if (held && !PushOutrunsShambling(st, boss, members, now))
@@ -691,8 +779,9 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
         uint32 const hitInMs = HumanWindowHitMs(st, member, boss, window);
         bool const low = member->GetHealthPct() < LowPct(st, member);
         bool const frenzy = FrenzyOn(st, member);
-        bool const taking = member == taker && member->GetHealthPct() < HOLDER_LOW_PCT;
-        if (!low && !window && !frenzy && !taking)
+        bool const load = FreeTankLoaded(st, member);
+        bool const taking = member == taker;
+        if (!low && !window && !frenzy && !load && !taking)
             continue;
 
         bool const reaper = member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
@@ -700,7 +789,8 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
                           : hitInMs ? "Soul Reaper lands"
                           : window  ? "Plague Siphon is high"
                           : taking  ? "Soul Reaper swap"
-                                    : "a Frenzied Shambling is on you";
+                          : frenzy  ? "a Frenzied Shambling is on you"
+                                    : "Shamblings are piling on you";
         if (uint32 const spellId = ReadyTankDefensiveSpell(member, !reaper, 0, hitInMs))
             CallHumanTankDefensive(sender, member, spellId, hitInMs, why, "lk.humancall");
     }
@@ -752,8 +842,10 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
                 enrage = enrage || !IsLkEnrageAnswered(*st, unit);
 
     bool const frenzy = FrenzyOn(*st, bot);
-    bool const taking = TakesReaper(*st, bot) && bot->GetHealthPct() < HOLDER_LOW_PCT;
-    if (!low && !reaper && !siphon && !enrage && !frenzy && !taking)
+    bool const load = FreeTankLoaded(*st, bot);
+    bool const taking = TakesReaper(*st, bot);
+    bool const saving = !low && !taking && ReaperKept(*st, bot, getMSTime(), REAPER_SAVE_MS);
+    if (saving || (!low && !reaper && !siphon && !enrage && !frenzy && !load && !taking))
     {
         if (noteKind)
             NoteDerived(bot, noteKind, "idle");
@@ -833,15 +925,63 @@ Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId)
 
     auto const itr = st->external.find(bot->GetGUID());
     Player* victim = itr != st->external.end() ? PlayerOf(bot, itr->second) : nullptr;
-    if (!victim || ExternalOn(victim) ||
-        ExternalRank(bot, victim, SacrificeOnly(*st, victim, boss), &spellId) >= std::size(EXTERNALS) ||
-        !botAI->CanCastSpell(spellId, victim))
+    size_t const rank = victim && !ExternalOn(victim)
+                            ? ExternalRank(bot, victim, SacrificeOnly(*st, victim, boss), &spellId)
+                            : std::size(EXTERNALS);
+    Unit* target = rank == DIVINE_SACRIFICE_RANK ? static_cast<Unit*>(bot) : victim;
+    if (rank >= std::size(EXTERNALS) || !botAI->CanCastSpell(spellId, target))
     {
         spellId = 0;
         return nullptr;
     }
 
-    return victim;
+    return target;
+}
+
+bool IsLkReaperTauntKept(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    return st && (TakesReaper(*st, bot) || ReaperKept(*st, bot, getMSTime(), REAPER_TAUNT_KEEP_MS));
+}
+
+Player* GetLkShamblingRedirectTank(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    uint8 const cls = bot->getClass();
+    if (!st || st->phase != IccLichKingPhaseId::One || (cls != CLASS_HUNTER && cls != CLASS_ROGUE) ||
+        !IsLkDutyBot(bot) || UnableToAct(bot) || !EmergingShambling(*st, getMSTime()))
+        return nullptr;
+
+    Player* tank = PlayerOf(bot, st->freeTank);
+    if (!tank || tank == bot || UnableToAct(tank) ||
+        (cls == CLASS_ROGUE && !bot->IsWithinDistInMap(tank, TRICKS_RANGE)))
+        return nullptr;
+
+    return tank;
+}
+
+Unit* GetLkShamblingDumpTarget(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    AddInfo const* add = st && GetLkShamblingRedirectTank(botAI) ? EmergingShambling(*st, getMSTime()) : nullptr;
+    Creature* unit = add && add->emerged ? CreatureOf(botAI->GetBot(), add->guid) : nullptr;
+    return unit && unit->IsAlive() && botAI->GetBot()->IsValidAttackTarget(unit) ? unit : nullptr;
+}
+
+bool IsLkShamblingRedirectDue(PlayerbotAI* botAI)
+{
+    Player* tank = GetLkShamblingRedirectTank(botAI);
+    if (!tank)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() == CLASS_ROGUE)
+        return botAI->CanCastSpell("tricks of the trade", tank);
+
+    return botAI->CanCastSpell("misdirection", tank) ||
+           (bot->HasAura(SPELL_MISDIRECTION_PROC) && GetLkShamblingDumpTarget(botAI));
 }
 
 bool IsLkExternalHeld(PlayerbotAI* botAI)

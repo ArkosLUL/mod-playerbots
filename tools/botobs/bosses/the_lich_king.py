@@ -5,7 +5,7 @@
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
     the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder, phase two's tank pickup, Soul Reaper takeovers
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
-    the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses
+    the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 308 misses
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
     the_lich_king.py <file> --focus        lk.focus spans with his health at each end; Shamblings alive into the first winter
@@ -149,14 +149,13 @@ What the generic views miss here:
   at each Defile landing the median living member's distance to its nearest neighbour on the
   platform, the median over landings; phase three Vile Spirits
   waves with a Divine Sacrifice before the next; and Nitro Boosts used outside a winter, a Necrotic
-  Plague and a Defile on the user. The lines named by a decision number follow: phase one's first two
-  fresh plagues that landed on an add, the later ones on nobody; a plague landed on the member whose
+  Plague and a Defile on the user. The lines named by a decision number follow: phase one's fresh
+  plagues that landed on an add; a plague landed on the member whose
   jump aura was applied within 0.25 s of its removal, else on the carrier's nearest living add within
   10 yd at the samples closest to the removal (the core casts the jump on every removal, reach or not,
-  so its cast row can't tell them apart, and traces log no aura on an add), and one of the first two whose
-  carrier's sample nearest the cast stood over 20 yd from every living add on the free tank or stand-in
-  (every living add while they hold none) judged as a later one, and a later one cast on the free tank
-  or stand-in (`lk.tank` at the cast) judged as a pile one, its cure jumps it onto their adds; the
+  so its cast row can't tell them apart, and traces log no aura on an add), and one whose carrier's
+  sample nearest the cast stood over 35 yd from every living add on the free tank or stand-in (every
+  living add while they hold none), past a run before its first tick, judged far and wanted on nobody; the
   share of phase one DPS
   casts on him or an add outside `lk.focus` that went to him, triggered ones (procs, area ticks,
   disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
@@ -357,10 +356,8 @@ EDGE_WALK_YD = 25.0
 NITRO_BOOSTS = (55004,)
 AREA_TAUNTS = (1161, 5209)
 AREA_TAUNT_YD = 15.5
-PILE_PLAGUES = 2
-PILE_TANKS = ("free", "stand-in")
 PLAGUE_JUMP_YD = 10.0
-PLAGUE_FAR_YD = 20.0
+PLAGUE_FAR_YD = 35.0
 PLAGUE_SAMPLE_MS = 1000
 PLAGUE_LAND_MS = 250
 DPS_ON_HIM = 0.9
@@ -371,7 +368,7 @@ FOCUS_GRACE_MS = 1000
 FOCUS_SAMPLE_MS = 1000
 FOCUS_STAND = "focus"
 COVER_STAND = "cover"
-SQUARES = ((213.0, 18.5), (230.4, 28.3), (213.0, 35.5), (195.6, 28.3))
+SQUARES = ((174.0, 32.5), (213.0, 18.5), (195.6, 28.3), (213.0, 35.5))
 SQUARE_NEAR_YD = 6.0
 SQUARE_SHARE = 0.75
 INFERNO = (1122,)
@@ -925,7 +922,8 @@ def show_plague(trace: Trace) -> None:
     else:
         print("  lk.plague noted no carrier")
     show_duty(trace, "lk.cure", "cures by rule, the carriers", creature=False)
-    print(f"  Necrotic Plague ticks taken: {icc.ranked(trace, hits(trace, NECROTIC_PLAGUE)) or 'none'}")
+    ticks = hits(trace, NECROTIC_PLAGUE + PLAGUE_JUMPED)
+    print(f"  Necrotic Plague ticks taken: {icc.ranked(trace, ticks) or 'none'}")
     show_plague_misses(trace)
 
 
@@ -2637,17 +2635,10 @@ def guide_plague(trace: Trace) -> tuple[str, bool | None]:
     rows = plague_rows(trace)
     if not rows:
         return "no phase one Necrotic Plague", None
-    kinds = collections.Counter(row["kind"] for row in rows)
-    misses = collections.Counter(row["kind"] for row in rows if not row["ok"])
-    piled = sum(1 for row in rows if row["kind"] == "pile" and row["onto"] == "add")
-    spread = sum(1 for row in rows if row["kind"] == "pile" and row["onto"] == "member")
-    first = min(len(rows), PILE_PLAGUES)
-    later = len(rows) - first
-    on_tank = (f", {kinds['tank']} on the add tank ({kinds['tank'] - misses['tank']} onto an add)"
-               if kinds["tank"] else "")
-    return (f"first {first}: {piled} jumped onto an add, {spread} onto a member, {kinds['far']} far"
-            f" ({kinds['far'] - misses['far']} onto nobody); later {later}: {kinds['later'] - misses['later']} ended"
-            f" with nobody within {PLAGUE_JUMP_YD:.0f} yd{on_tank}", not misses)
+    onto = collections.Counter(row["onto"] for row in rows)
+    far = [row for row in rows if row["kind"] == "far"]
+    return (f"{len(rows)} plagues: {onto['add']} onto an add, {onto['member']} onto a member, {len(far)} far"
+            f" ({sum(1 for row in far if row['ok'])} onto nobody)", all(row["ok"] for row in rows))
 
 
 def plague_rows(trace: Trace) -> list[dict]:
@@ -2666,20 +2657,16 @@ def plague_rows(trace: Trace) -> list[dict]:
     victims = victims_of(trace, (SHAMBLING_HORROR, DRUDGE_GHOUL))
     tanks = spans_of(trace, "lk.tank")
     rows = []
-    for index, (when, carrier) in enumerate(fresh):
+    for when, carrier in fresh:
         end = next((stamp for stamp in removed.get(carrier, []) if stamp >= when), None)
         sampled, landing = (plague_landing(trace, carrier, end, adds, alive, caught) if end is not None
                             else (False, None))
-        gap = pile_gap(trace, carrier, when, adds, alive, victims, tanks) if index < PILE_PLAGUES else None
+        gap = pile_gap(trace, carrier, when, adds, alive, victims, tanks)
         onto = "add" if landing in adds else "member" if landing in roster else "nobody" if sampled else "unsampled"
         if gap is not None and gap > PLAGUE_FAR_YD:
             kind, ok = "far", onto == "nobody"
-        elif index < PILE_PLAGUES:
-            kind, ok = "pile", onto == "add"
-        elif role_at(tanks, carrier, when) in PILE_TANKS:
-            kind, ok = "tank", onto == "add"
         else:
-            kind, ok = "later", onto == "nobody"
+            kind, ok = "pile", onto == "add"
         apart = None
         if landing:
             here, there = at(trace, carrier, end, NEAREST, PLAGUE_SAMPLE_MS), at(trace, landing, end, NEAREST,
@@ -2694,8 +2681,8 @@ def show_plague_misses(trace: Trace) -> None:
     misses = [row for row in plague_rows(trace) if not row["ok"]]
     if not misses:
         return
-    wanted = {"pile": "onto an add", "tank": "onto an add", "far": "onto nobody", "later": "onto nobody"}
-    print("  226 misses: each phase one plague not ending where 226 wants: its kind, end, and where it landed")
+    wanted = {"pile": "onto an add", "far": "onto nobody"}
+    print("  308 misses: each phase one plague not ending where 308 wants: its kind, end, and where it landed")
     for row in misses:
         end = clock(row["end"]) if row["end"] is not None else "never"
         landing = row["onto"]
@@ -2940,8 +2927,8 @@ GUIDE = (
     ("sacrifice", "one or more", guide_sacrifice),
     ("side", f"{SIDE_MIN_YD:.0f} yd or more", guide_side),
     ("nitro", "other 0", guide_nitro),
-    ("226 plague", f"first two onto an add, onto nobody if landing over {PLAGUE_FAR_YD:.0f} yd off the pile;"
-     " later ones onto nobody, the add tank's onto an add", guide_plague),
+    ("308 plague", f"each onto an add, onto nobody if landing over {PLAGUE_FAR_YD:.0f} yd off the pile",
+     guide_plague),
     ("226 dps", f"{DPS_ON_HIM:.0%} on him", guide_dps),
     ("227 p2 shield", "a third", guide_p2_shields),
     ("228 redirects", "every winter", guide_spirit_redirects),
@@ -2974,7 +2961,7 @@ SECTIONS = (
      " Soul Reaper takeovers",
      show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
-    ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses", show_plague),
+    ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 308 misses", show_plague),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds",
      show_shamblings),

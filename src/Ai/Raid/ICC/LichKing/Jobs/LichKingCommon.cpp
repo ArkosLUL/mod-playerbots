@@ -263,11 +263,6 @@ Aura* PlagueAura(Unit* unit)
 
 bool HasPlague(Unit* unit) { return PlagueAura(unit) != nullptr; }
 
-bool HasFreshPlague(Unit* unit)
-{
-    return unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_NECROTIC_PLAGUE, unit));
-}
-
 bool UnableToAct(Player* member)
 {
     return !member->IsAlive() || member->GetVehicle() || IccLichKingInFrostmourne(member) || HarvestStunned(member);

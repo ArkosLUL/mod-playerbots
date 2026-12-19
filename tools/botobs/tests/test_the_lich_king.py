@@ -595,6 +595,10 @@ class Plague(unittest.TestCase):
             "    Mend  addtank 1, emergency 1, isolated 1, totem 1  on Shiv, Bastion, Arcane\n"
             "  Necrotic Plague ticks taken: Bastion 1, Shiv 1\n"))
 
+    def test_a_jumped_plague_tick_counts(self):
+        records = pull() + [dmg(30000, ARCANE, 73787, SHAMBLING)]
+        self.assertIn("Arcane 1", printed(lk.show_plague, load(records)))
+
 
 class Adds(unittest.TestCase):
     def test_section(self):
@@ -1382,8 +1386,8 @@ class Guide(unittest.TestCase):
             "    sacrifice     1 of 1 Vile Spirits waves with a Divine Sacrifice  [one or more]  PASS\n"
             "    side          him a median 33.0 yd from C in phase three  [28 yd or more]  PASS\n"
             "    nitro         3 Nitro Boosts: winter 1, plague 1, Defile 1, other 0  [other 0]  PASS\n"
-            "    226 plague    no phase one Necrotic Plague  [first two onto an add, onto nobody if landing over 20 yd"
-            " off the pile; later ones onto nobody, the add tank's onto an add]  -\n"
+            "    308 plague    no phase one Necrotic Plague  [each onto an add, onto nobody if landing over 35 yd"
+            " off the pile]  -\n"
             "    226 dps       0% of 2 phase one DPS casts on him outside lk.focus  [90% on him]  FAIL\n"
             "    227 p2 shield no phase two Infest hit  [a third]  -\n"
             "    228 redirects no hunter or rogue  [every winter]  -\n"
@@ -1592,6 +1596,7 @@ def plague_pull() -> list[dict]:
         cast(24000, SHIV, 73785),
         frame(24000, ((SHIV, (480.0, -2110.0), 0, 100.0), (GHOUL, (483.0, -2110.0), BASTION, 100.0))),
         cast(30000, LICH_KING, 73912, ARCANE),
+        frame(30000, ((ARCANE, (540.0, -2090.0), 0, 100.0), (SHAMBLING, (497.0, -2125.0), BASTION, 100.0))),
         aura(36000, ARCANE, 73912, removed=1),
         cast(36000, ARCANE, 73785),
         frame(36000, ((ARCANE, (520.0, -2100.0), 0, 100.0), (MEND, (505.0, -2125.0), 0, 100.0))),
@@ -1615,100 +1620,102 @@ def sphere_row(when: int, victim: int) -> dict:
 
 
 class GuideDecisions(unittest.TestCase):
-    def test_the_first_two_plagues_on_the_adds_and_a_clean_later_one_pass(self):
-        self.assertEqual(guide_line(plague_pull(), "226 plague"),
-                         "    226 plague    first 2: 2 jumped onto an add, 0 onto a member, 0 far (0 onto nobody);"
-                         " later 1: 1 ended with nobody within 10 yd"
-                         "  [first two onto an add, onto nobody if landing over 20 yd off the pile;"
-                         " later ones onto nobody, the add tank's onto an add]  PASS")
+    def test_every_plague_onto_the_pile_and_a_far_one_onto_nobody_pass(self):
+        self.assertEqual(guide_line(plague_pull(), "308 plague"),
+                         "    308 plague    3 plagues: 2 onto an add, 0 onto a member, 1 far (1 onto nobody)"
+                         "  [each onto an add, onto nobody if landing over 35 yd off the pile]  PASS")
 
-    def test_a_first_plague_landing_far_from_the_pile_and_ending_on_nobody_passes(self):
-        far = (MEND, (530.0, -2125.0), 0, 100.0)
+    def test_a_plague_landing_far_from_the_pile_and_ending_on_nobody_passes(self):
+        far = (MEND, (535.0, -2125.0), 0, 100.0)
         pile = (SHAMBLING, (497.0, -2125.0), BASTION, 100.0)
         records = moved(moved(plague_pull(), 13000, (far, pile)), 10000, (far, pile))
-        self.assertIn("first 2: 1 jumped onto an add, 0 onto a member, 1 far (1 onto nobody)",
-                      guide_line(records, "226 plague"))
-        self.assertTrue(guide_line(records, "226 plague").endswith("PASS"))
+        self.assertIn("1 onto an add, 0 onto a member, 2 far (2 onto nobody)", guide_line(records, "308 plague"))
+        self.assertTrue(guide_line(records, "308 plague").endswith("PASS"))
 
-    def test_a_far_first_plague_carried_onto_the_pile_fails(self):
-        records = moved(plague_pull(), 10000, ((MEND, (530.0, -2125.0), 0, 100.0),
+    def test_a_far_plague_carried_onto_the_pile_fails(self):
+        records = moved(plague_pull(), 10000, ((MEND, (535.0, -2125.0), 0, 100.0),
                                                (SHAMBLING, (497.0, -2125.0), BASTION, 100.0)))
-        self.assertIn("first 2: 1 jumped onto an add, 0 onto a member, 1 far (0 onto nobody)",
-                      guide_line(records, "226 plague"))
-        self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+        self.assertIn("2 onto an add, 0 onto a member, 2 far (1 onto nobody)", guide_line(records, "308 plague"))
+        self.assertTrue(guide_line(records, "308 plague").endswith("FAIL"))
+
+    def test_a_plague_within_a_run_of_the_pile_is_not_far(self):
+        records = moved(plague_pull(), 10000, ((MEND, (525.0, -2125.0), 0, 100.0),
+                                               (SHAMBLING, (497.0, -2125.0), BASTION, 100.0)))
+        self.assertIn("1 far (1 onto nobody)", guide_line(records, "308 plague"))
+        self.assertTrue(guide_line(records, "308 plague").endswith("PASS"))
 
     def test_an_add_off_the_free_tank_is_not_the_pile_while_it_holds_one(self):
-        records = moved(plague_pull(), 10000, ((MEND, (530.0, -2125.0), 0, 100.0),
+        records = moved(plague_pull(), 10000, ((MEND, (535.0, -2125.0), 0, 100.0),
                                                (SHAMBLING, (497.0, -2125.0), BASTION, 100.0),
                                                (GHOUL, (525.0, -2125.0), 0, 100.0)))
-        self.assertIn("1 far (0 onto nobody)", guide_line(records, "226 plague"))
+        self.assertIn("2 far (1 onto nobody)", guide_line(records, "308 plague"))
 
     def test_with_no_add_on_the_free_tank_any_add_is_the_pile(self):
-        records = moved(plague_pull(), 10000, ((MEND, (530.0, -2125.0), 0, 100.0),
+        records = moved(plague_pull(), 10000, ((MEND, (535.0, -2125.0), 0, 100.0),
                                                (SHAMBLING, (497.0, -2125.0), 0, 100.0),
                                                (GHOUL, (525.0, -2125.0), 0, 100.0)))
-        self.assertIn("0 far (0 onto nobody)", guide_line(records, "226 plague"))
+        self.assertIn("1 far (1 onto nobody)", guide_line(records, "308 plague"))
 
-    def test_a_later_plague_jumping_onto_a_member_fails(self):
+    def test_a_far_plague_jumping_onto_a_member_fails(self):
         records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),)), aura(36001, BULWARK, 73785)]
-        self.assertIn("later 1: 0 ended with nobody within 10 yd", guide_line(records, "226 plague"))
-        self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+        self.assertIn("2 onto an add, 1 onto a member, 1 far (0 onto nobody)", guide_line(records, "308 plague"))
+        self.assertTrue(guide_line(records, "308 plague").endswith("FAIL"))
 
     def test_a_member_sampled_in_reach_that_never_caught_it_passes(self):
         records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),))]
-        self.assertIn("later 1: 1 ended with nobody within 10 yd", guide_line(records, "226 plague"))
-        self.assertTrue(guide_line(records, "226 plague").endswith("PASS"))
+        self.assertIn("1 far (1 onto nobody)", guide_line(records, "308 plague"))
+        self.assertTrue(guide_line(records, "308 plague").endswith("PASS"))
 
     def test_a_dead_member_in_reach_does_not_catch_it(self):
         records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 0.0),))]
-        self.assertTrue(guide_line(records, "226 plague").endswith("PASS"))
+        self.assertTrue(guide_line(records, "308 plague").endswith("PASS"))
 
-    def test_a_later_carrier_never_sampled_is_not_clean(self):
+    def test_a_far_carrier_never_sampled_at_the_end_is_not_clean(self):
         records = moved(plague_pull(), 36000, ((MEND, (505.0, -2125.0), 0, 100.0),))
-        self.assertIn("later 1: 0 ended with nobody within 10 yd", guide_line(records, "226 plague"))
+        self.assertIn("1 far (0 onto nobody)", guide_line(records, "308 plague"))
 
-    def test_an_early_plague_kept_off_the_adds_fails(self):
+    def test_a_plague_kept_off_the_adds_fails(self):
         records = moved(plague_pull(), 24000, ((SHIV, (480.0, -2110.0), 0, 100.0),
                                                (GHOUL, (465.0, -2110.0), BASTION, 100.0)))
-        self.assertIn("first 2: 1 jumped onto an add, 0 onto a member", guide_line(records, "226 plague"))
-        self.assertTrue(guide_line(records, "226 plague").endswith("FAIL"))
+        self.assertIn("3 plagues: 1 onto an add, 0 onto a member", guide_line(records, "308 plague"))
+        self.assertTrue(guide_line(records, "308 plague").endswith("FAIL"))
 
-    def test_a_later_plague_on_the_add_tank_onto_its_add_passes(self):
+    def test_a_plague_on_the_add_tank_onto_its_add_passes(self):
         records = plague_pull() + [
             cast(40000, LICH_KING, 73912, BASTION),
             aura(40300, BASTION, 73912, removed=1),
             frame(40300, ((BASTION, (470.0, -2125.0), 0, 100.0), (GHOUL, (472.0, -2125.0), BASTION, 100.0))),
         ]
-        line = guide_line(records, "226 plague")
-        self.assertIn("later 2: 1 ended with nobody within 10 yd, 1 on the add tank (1 onto an add)", line)
+        line = guide_line(records, "308 plague")
+        self.assertIn("4 plagues: 3 onto an add", line)
         self.assertTrue(line.endswith("PASS"))
 
-    def test_a_later_plague_on_the_add_tank_kept_off_its_adds_fails(self):
+    def test_a_plague_on_the_add_tank_kept_off_its_adds_fails(self):
         records = plague_pull() + [
             cast(40000, LICH_KING, 73912, BASTION),
             aura(40300, BASTION, 73912, removed=1),
             frame(40300, ((BASTION, (470.0, -2125.0), 0, 100.0), (GHOUL, (440.0, -2125.0), BASTION, 100.0))),
         ]
-        line = guide_line(records, "226 plague")
-        self.assertIn("1 on the add tank (0 onto an add)", line)
+        line = guide_line(records, "308 plague")
+        self.assertIn("4 plagues: 2 onto an add", line)
         self.assertTrue(line.endswith("FAIL"))
 
     def test_the_plague_section_lists_each_miss(self):
         records = plague_pull() + [frame(36000, ((BULWARK, (524.0, -2100.0), 0, 100.0),)), aura(36001, BULWARK, 73785)]
         out = printed(lk.show_plague, load(records))
-        self.assertIn("  226 misses: each phase one plague not ending where 226 wants: its kind, end, and where it"
+        self.assertIn("  308 misses: each phase one plague not ending where 308 wants: its kind, end, and where it"
                       " landed\n"
-                      "    0:30.000  Arcane (ranged) later, wants onto nobody; ended 0:36.000, Bulwark (tank) 4.0 yd off\n",
+                      "    0:30.000  Arcane (ranged) far, wants onto nobody; ended 0:36.000, Bulwark (tank) 4.0 yd off\n",
                       out)
 
     def test_the_plague_section_lists_no_miss_when_every_plague_lands_right(self):
-        self.assertNotIn("226 misses", printed(lk.show_plague, load(plague_pull())))
+        self.assertNotIn("308 misses", printed(lk.show_plague, load(plague_pull())))
 
-    def test_an_early_plague_onto_a_member_beside_an_add_fails(self):
+    def test_a_plague_onto_a_member_beside_an_add_fails(self):
         records = moved(plague_pull(), 13000, ((MEND, (495.0, -2125.0), 0, 100.0),
                                                (SHAMBLING, (499.0, -2125.0), BASTION, 100.0),
                                                (ARCANE, (496.0, -2125.0), 0, 100.0))) + [aura(13000, ARCANE, 73785)]
-        self.assertIn("first 2: 1 jumped onto an add, 1 onto a member", guide_line(records, "226 plague"))
+        self.assertIn("3 plagues: 1 onto an add, 1 onto a member", guide_line(records, "308 plague"))
 
     def test_dps_on_him_passes(self):
         records = guide_pull() + [cast(10000 + step * 100, ARCANE, 686, LICH_KING) for step in range(18)]
@@ -1785,7 +1792,7 @@ class GuideDecisions(unittest.TestCase):
                          "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
 
     def test_ranged_in_the_squares_pass(self):
-        records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(230.4, 28.3)),
+        records = guide_pull() + [unit_row(20000, MEND, *spot(174, 32.5)), unit_row(21000, ARCANE, *spot(213, 18.5)),
                                   unit_row(22000, ARCANE, *spot(195.6, 30)), unit_row(23000, ARCANE, *spot(0, 10))]
         self.assertEqual(guide_line(records, "229 squares"),
                          "    229 squares   75% of 4 phase one ranged and healer samples in a square"

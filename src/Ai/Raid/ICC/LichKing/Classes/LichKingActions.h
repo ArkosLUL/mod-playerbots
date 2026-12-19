@@ -28,11 +28,11 @@ protected:
     using NitroRule = bool (*)(PlayerbotAI*, Position const&);
 
     bool WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
-                 NitroRule nitro = nullptr, bool reaim = false);
+                 NitroRule nitro = nullptr, bool reaim = false, bool preempt = false);
 
 private:
     Position const* WalkInFlight();
-    bool WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim);
+    bool WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim, bool preempt);
     bool BookedOnWalkSpot();
 
     Position walkSpot;
@@ -133,6 +133,18 @@ protected:
     Unit* GetThreatDumpTarget() override;
 };
 
+class IccLichKingShamblingRedirectAction : public RaidRedirectThreatAction
+{
+public:
+    static constexpr char const* Name = "icc lich king shambling redirect";
+
+    IccLichKingShamblingRedirectAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
+
+protected:
+    Player* GetRedirectTank() override;
+    Unit* GetThreatDumpTarget() override;
+};
+
 class IccLichKingInfestShieldAction : public Action
 {
 public:
@@ -201,6 +213,15 @@ public:
     static constexpr char const* Name = "icc lich king brake stop";
 
     IccLichKingBrakeStopAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLichKingSplashStopAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king splash stop";
+
+    IccLichKingSplashStopAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

@@ -68,6 +68,7 @@ constexpr float SIPHON_RANGE = 20.0f;
 constexpr float HEROIC_DROP_PCT = 50.0f;
 constexpr float HELD_SLACK = 8.0f;
 constexpr uint32 SPIRIT_SETTLE_MS = 3000;
+constexpr uint32 SHAMBLING_SETTLE_MS = 3000;
 
 void Scan(LkState& st, Creature* boss, uint32 now)
 {
@@ -101,6 +102,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
 
     std::unordered_map<ObjectGuid, uint32> seen;
     std::unordered_set<ObjectGuid> held;
+    std::unordered_map<ObjectGuid, uint32> tanked;
     for (uint32 const entry : {NPC_LK_DRUDGE_GHOUL, NPC_LK_SHAMBLING_HORROR})
         for (Creature* add : found(entry))
         {
@@ -116,14 +118,24 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             if (known == st.addSeen.end() && entry == NPC_LK_SHAMBLING_HORROR && !info.emerged)
                 st.shamblingMs = now;
             info.inCombat = add->IsInCombat();
+            auto const firstTank = st.addTanked.find(info.guid);
+            uint32 tankedMs = firstTank != st.addTanked.end() ? firstTank->second : 0;
             if (Unit* victim = add->GetVictim())
             {
                 info.victim = victim->GetGUID();
-                info.held = IsLkTankPlayer(victim->ToPlayer()) &&
-                            (add->IsWithinMeleeRange(victim) ||
-                             (st.heldAdds.count(info.guid) && add->GetExactDist2d(victim) <= HELD_SLACK));
+                bool const onTank = IsLkTankPlayer(victim->ToPlayer());
+                info.held = onTank && (add->IsWithinMeleeRange(victim) ||
+                                       (st.heldAdds.count(info.guid) && add->GetExactDist2d(victim) <= HELD_SLACK));
                 if (info.held)
                     held.insert(info.guid);
+
+                if (onTank && !tankedMs)
+                    tankedMs = now;
+            }
+            if (tankedMs)
+            {
+                tanked[info.guid] = tankedMs;
+                info.settled = getMSTimeDiff(tankedMs, now) >= SHAMBLING_SETTLE_MS;
             }
             uint32 const enrage = sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add);
             info.enraged = add->HasAura(enrage);
@@ -139,6 +151,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
         }
     st.addSeen.swap(seen);
     st.heldAdds.swap(held);
+    st.addTanked.swap(tanked);
 
     std::unordered_map<ObjectGuid, SpiritHold> holds;
     for (Creature* spirit : found(NPC_LK_RAGING_SPIRIT))
@@ -243,7 +256,6 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
     AssignReaperExternal(st, bot, members, boss);
-    UpdatePlagueCasts(st, members);
     AssignCures(st, members);
     AssignAddHunters(st, boss, members);
     AssignTranquilize(st, members);

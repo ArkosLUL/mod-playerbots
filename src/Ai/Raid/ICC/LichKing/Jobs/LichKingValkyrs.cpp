@@ -17,6 +17,7 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingControl.h"
 #include "LichKingDefile.h"
+#include "LichKingTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -454,7 +455,7 @@ Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     LateBot const* bs = st ? BotOf(*st, bot) : nullptr;
     if (!bs || bs->phase != IccLichKingPhaseId::Two || st->freeTank != bot->GetGUID() || !IsLkDutyBot(bot) ||
-        !IsHeroic(bot) || bot->GetVehicle() || !ClassTauntReady(botAI))
+        !IsHeroic(bot) || bot->GetVehicle() || !ClassTauntReady(botAI) || IsLkReaperTauntKept(botAI))
         return nullptr;
 
     char const* taunt = ClassTauntName(bot);

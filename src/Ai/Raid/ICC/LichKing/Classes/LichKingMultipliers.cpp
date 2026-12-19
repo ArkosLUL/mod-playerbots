@@ -71,8 +71,10 @@ bool IccLichKingSplashMultiplier::Splashes(Action* action)
     if (cached != _splashes.end())
         return cached->second;
 
+    CastSpellAction* cast = dynamic_cast<CastSpellAction*>(action);
     bool const splashes =
-        SpellSplashes(botAI, action) || SummonSplashes(action) || MULTI_TARGET_ACTIONS.count(action->getName());
+        SpellSplashes(botAI, action) || SummonSplashes(action) || MULTI_TARGET_ACTIONS.count(action->getName()) ||
+        (cast && IsLkTriggeredArea(AI_VALUE2(uint32, "spell id", cast->getSpell())));
     _splashes.emplace(action, splashes);
     return splashes;
 }

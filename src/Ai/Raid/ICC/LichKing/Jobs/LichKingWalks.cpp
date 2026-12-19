@@ -747,7 +747,8 @@ bool IsLkStandUrgent(PlayerbotAI* botAI)
 {
     LkState const* st = StateOf(botAI);
     LkBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
-    return bs && (bs->stand == StandKind::Winter || bs->stand == StandKind::Spirit);
+    return bs && (bs->stand == StandKind::Winter || bs->stand == StandKind::Spirit ||
+                  (bs->stand == StandKind::AddTank && bs->standReach));
 }
 
 bool IsLkLateMovementOwned(PlayerbotAI* botAI)

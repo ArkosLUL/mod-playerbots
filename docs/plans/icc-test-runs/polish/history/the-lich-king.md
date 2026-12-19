@@ -2459,3 +2459,92 @@ shriek`; a walk round a trap for square stands; the second winter's falls.
 **Questions:** 1 (State).
 
 Shared code: none.
+
+## Round 29 (build `3f864d085`)
+
+**Read:** round 28's first reports `w178-the-lich-king-25n-job1.md` and
+`w178-the-lich-king-25h-job2.md` (30 pulls each). Scratch on the 60
+traces: `--guide` per pull; `--tanks` pickup line at 25n; each Soul Reaper
+takeover at 25n (the taker's health at its taunt, button, death within 15
+s, tank healers' healing in the 5 s before); Shockwave hits past the victim
+at 25h by the free tank's state and the cone's turn off the line out from
+C; emerges against the free tank's held Shamblings; Soul Shriek deaths by
+winter and role; tank deaths in the 5 s before a Soul Reaper; Spell.dbc
+global cooldowns of the tank buttons and taunts.
+
+**Deaths:** State's table and lists.
+
+**Stop rules:** 192 waives stuck for `add tank`; 304 is the user's pick.
+
+**Verdicts on r28:**
+
+- Heal hold (25n): tank healers' healing on the tanks in phase two's first
+  8 s a median 88k (met, over 60k; 33k), `heal` holds in all 30 pulls
+  (met), a tank dead within 15 s in 6 of 30 (missed, at most 2; 3 of them
+  with one tank healer left). Back-out line (Soul Shriek over 170 with tank
+  healers among the first dead): Shriek 177, but 114 in the first winter,
+  before the hold, and 45 in phase two (3 tank healers); tank healers were
+  among phase two's first three deaths in 5 pulls, tanks in 23 slots. Kept.
+- 28 yd cap (25h): missed emerges with the free tank alive 22 to 14,
+  measured on both builds by its distance to the Shambling at its first
+  victim; hits on non-tanks and the holder with it alive 37 to 16 (met,
+  under 30); holder hits 30 to 22 (under 40); 25n `add tank` 3 (under 4).
+  Its own hits 34 to 57 tripped the over-50 line: 24 from cones turned past
+  90° (5 before).
+
+**Picked:**
+
+1. Decision 304. At 25n 158 takeovers in 20 pulls: 7 takers under 70% at
+   the taunt, 2 with a button, 1 died (iccn26 Icobab 42% with Barkskin);
+   iccn22 (`631_23_the-lich-king_1797689001`) paladin Icnwaa used Divine
+   Protection at 5:41 as the free tank, so none at its 62% taunt at 6:59.8.
+   Tank healers put a median 10k on the first taker in the 5 s before.
+   `UpdateReaper` and `IsReaperDue` (`Jobs/LichKingTanks.cpp`) time the due
+   Soul Reaper off its aura on any member (40 s after a Quake's cast start,
+   30.5 s after the last, 7 s after a heroic return), the window from 5 s
+   before to 10 s after; the free tank elected for its reaper taunt under
+   70% opens its button window (`GetLkTankDefensive`), and a tank healer's
+   split heal takes it first in that window while under almost-full and in
+   reach (`ReaperTaker`, `Jobs/LichKingHealers.cpp`), ahead of the Beacon
+   feed. Every difficulty and size, every reaper taunt. Review: with no bot
+   tank free, a human tank not holding him is the taker (`LkReaperTaker`),
+   healed first and called to its button the same way.
+2. 25h free tank's own Shockwave hits (`add tank`): its face spot was 2.5
+   yd past one held Shambling from C, so one farther out aimed back across
+   C. icch19 (`631_54_the-lich-king_1797689076`): Shamblings at (146°,
+   28.1), (149°, 25.5) and (153°, 25.5) with the tank at (149°, 27.3).
+   `AddTankStand` (`Jobs/LichKingStands.cpp`) now stands on the line out
+   from C through the centre of its held Shamblings within 8 yd, 2.5 yd
+   past the farthest; none held, or the centre within 2.5 yd of C, keeps
+   the old fallback. Bug fix, every difficulty.
+3. Reader: `--tanks` lists each Soul Reaper takeover (taker's health at its
+   reaper taunt, button, death within 15 s, tank healers' healing in the
+   5 s before); tests.
+
+**Not picked:** questions 1 and 2; `233c shriek` (first winter melee);
+`healer split`; `enrage`; `226 plague` at 25h; `229 squares`; `valkyr drag`
+17 to 23 (unexamined).
+
+**Retunes and back-outs:**
+
+- The 28 yd cap stays past its tripped line: back to 12 if the 25h free
+  tank's own hits past the victim stay over 50 after the face fix (57),
+  other hits with it alive rise over 30 (16), or 25n `add tank` over 4 (3).
+- The face spot is a bug fix; back it out if its own 25h hits rise over 57
+  or Shockwave deaths over 280 (251).
+- The reaper window's 10 s late tail: cut to 3 s if tank deaths in the 5 s
+  before a Soul Reaper rise over 6 at 25n (2 of 193).
+
+**Next window must show:** 25h the free tank's own hits past the victim at
+most 34 (57), turns past 90° at most 5 (24), other hits with it alive under
+30 (16); 25n `--tanks` takeovers under 70% with a button in all but one (2
+of 7), takeover deaths within 15 s at most 5 (11), tank healers' healing on
+the first taker in the 5 s before a median over 20k (10k); `reaper swap`
+at most 2 (2).
+
+**For later:** the 25h free tank dying under 2-4 Shamblings; `233c
+shriek`; a walk round a trap for square stands; the second winter's falls.
+
+**Questions:** 1 and 2 (State).
+
+Shared code: none.

@@ -32,6 +32,7 @@ namespace
 {
 constexpr uint32 SOULSTONE_AURAS[] = {20707, 20762, 20763, 20764, 20765, 27239, 47883};
 constexpr size_t STONED_HEALERS = 2;
+constexpr size_t TANK_HEALERS = 2;
 constexpr float SOULSTONE_RANGE = 30.0f;
 constexpr char const* GROUP_HEAL_TRIGGER = "group heal setting";
 constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
@@ -152,7 +153,7 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
 {
     std::vector<Player*> const healers = HealerOrder(members);
     size_t const count = healers.size();
-    size_t const tanks = count >= 4 ? 2 : count >= 2 ? 1 : 0;
+    size_t const tanks = count >= 4 ? TANK_HEALERS : count >= 2 ? 1 : 0;
     size_t const free = count >= 5 ? 1 : 0;
 
     std::unordered_map<ObjectGuid, uint8> roles;
@@ -174,6 +175,13 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
 
     for (auto const& entry : roles)
         st.healer.Set(entry.first, entry.second);
+
+    st.tankHealerOf.clear();
+    if (st.phase == IccLichKingPhaseId::One && tanks == TANK_HEALERS && st.freeTank && st.holder)
+    {
+        st.tankHealerOf[healers[0]->GetGUID()] = st.freeTank;
+        st.tankHealerOf[healers[1]->GetGUID()] = st.holder;
+    }
 }
 
 Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
@@ -202,6 +210,16 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
     {
         if (Player* taker = ReaperTaker(*st, bot))
             return taker;
+
+        auto const own = st->tankHealerOf.find(bot->GetGUID());
+        if (own != st->tankHealerOf.end())
+        {
+            Player* tank = PlayerOf(bot, own->second);
+            return tank && tank->IsAlive() && !tank->GetVehicle() &&
+                           tank->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth && InHealReach(bot, tank)
+                       ? tank
+                       : nullptr;
+        }
 
         if (bot->getClass() == CLASS_PALADIN)
             if (Player* feed = BeaconFeed(*st, bot))
