@@ -92,7 +92,14 @@ Merged since: Putricide r27 (296) `c65fdb234`, Lich King r28 `3f864d085`.
 The user's answers: decisions 303-305. Putricide r29 builds 303 (r28 began
 before it), Lich King r29 builds 304. 305 built outside the lanes
 (`72125c6a8`, `PlayerbotAI::UpdateAI`). Then merged: Putricide r28
-`a4e318304` (phase three spots forecast puddle growth).
+`a4e318304` (phase three spots forecast puddle growth). The user's answers:
+decisions 306 (Putricide r29 builds it with 303) and 307 (the Shambling
+investigation runs beside Lich King r29, which builds 304).
+
+**Window 178, build `3f864d085`** (2026-12-19): Lich King r28, 60 of 60
+valid, no crash, no kill. 25N closest 39% (39%), medians 55-67% (65-67%),
+10:25 (8:31); 25H closest 70%, medians 72% (72-73%), Shockwave 8.4 a pull
+(7.3), Shambling melee 13.9 a pull (13.3).
 
 **Window 177, build `c65fdb234`** (2026-12-19): Putricide r27, 60 of 60
 valid, no crash. 25N 13 kills, clean 5 / 1 / 7 (5 / 1 / 5); 25H no kill,
@@ -1630,6 +1637,16 @@ which rewrote them after those docs were written.
 305. **Ritual of Souls click channel stops at the pull** (2026-12-19): a bot
     channelling a Ritual of Souls click stops it when its raid enters
     combat. Shared Base code, built outside the ICC lanes.
+306. **Putricide phase three moves short, facing him** (2026-12-19): once a
+    puddle fouls spot 34, the holder moves him to the clear spot nearest the
+    fouled one, never back toward his table (Putricide r28's option b), and
+    faces him while dragging him to any new spot instead of turning its back.
+    Every difficulty. Amends decision 239 after spot 34 fouls.
+307. **Lich King Shambling Horror handled with no deaths** (2026-12-19): the
+    goal is no deaths to Shambling Horror melee at any difficulty (25H 13.9 a
+    pull on `3f864d085`). A full investigation (guides, the web, core data,
+    every death in the traces) comes first, then one tactic interview, then
+    the lanes build it.
 
 ## Facts
 
