@@ -840,8 +840,8 @@ class Guide(unittest.TestCase):
             "casts a burst cooldown only while its sg.target names an air tomb, and some do once an air phase "
             "came]\n"
             "  299 air wear       n/a   no held air tomb  [each air tomb still standing as its phase's hold "
-            "(sg.tombhold) ends stands at 20% or less, and none breaks before its phase's 3rd Frost Bomb blasts or "
-            "its prisoner's Asphyxiation starts]\n"
+            "(sg.tombhold) ends stands at 20% or less, a tomb kept for the 4th bomb at 30%, and none breaks before "
+            "its phase's 3rd Frost Bomb blasts or its prisoner's Asphyxiation starts]\n"
             "  tomb pace          PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when "
             "the next one lands]\n"
             "  248 melee wear     n/a   no last-phase wear or chilled wait beside a tomb  [in the last phase a melee "
@@ -857,6 +857,8 @@ class Guide(unittest.TestCase):
             "  spare tombs        n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots "
             "hide from the 4th behind two or three held tombs, both of two, and every other one is taken as a break "
             "before the release]\n"
+            "  kept tombs         n/a   no tomb kept for a 4th bomb  [each tomb bots hide behind from the 4th Frost "
+            "Bomb stands until that bomb blasts, 5.5 s after its marker]\n"
             "  rear tombs         n/a   no air tomb behind her with melee alive  [once she lands, a melee DPS bot "
             "takes an air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown]\n"
             "  245 tomb spots     FAIL  0 of 2, 31.8-31.8 yd  [each last-phase tomb lands 25-30 yd from her: spots A "
@@ -1027,6 +1029,16 @@ class Guide(unittest.TestCase):
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "spare tombs")
         self.assertEqual((line.verdict, line.value),
                          (sg.PASS, "kept 1, 2 of 2 spare fired on, 1 broken by the release"))
+
+    def test_a_kept_tomb_gone_before_the_4th_blast_fails(self):
+        line = next(line for line in sg.guide_lines(load(kept_pull())) if line.tactic == "kept tombs")
+        self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 of 1 broke before the 4th blast, lowest 63%"))
+
+    def test_a_kept_tomb_standing_through_the_4th_blast_passes(self):
+        records = kept_pull() + [snap(86000, [TOMB2, 4426.0, 2471.57, 203.4, 0.0, 25]),
+                                 snap(87000, [TOMB2, 4426.0, 2471.57, 203.4, 0.0, 25])]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "kept tombs")
+        self.assertEqual((line.verdict, line.value), (sg.PASS, "0 of 1 broke before the 4th blast, lowest 25%"))
 
     def test_an_air_phase_with_four_bombs_and_no_keep_fails(self):
         records = [rec for rec in kept_pull() if rec.get("k") != "sg.tombkeep"]
@@ -1224,6 +1236,16 @@ class Guide(unittest.TestCase):
 
     def test_an_air_tomb_far_over_its_floor_fails_the_wear(self):
         records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=45)))
+        self.assertEqual(self.guide_line(records, "299 air wear"),
+                         (sg.FAIL, "0 worn, 1 high, 0 broken before the 3rd blast"))
+
+    def test_a_kept_air_tomb_is_worn_to_its_own_higher_floor(self):
+        keep = [note(79000, MEND, "sg.bombs", "4"), note(79200, BULWARK, "sg.tombkeep", "2"),
+                note(79500, MEND, "sg.hide", f"bomb {counter(TOMB1)}")]
+        records = self.air_hold(*keep, snap(88000, row(TOMB1, spot(140, 31), hp=25)))
+        self.assertEqual(self.guide_line(records, "299 air wear"),
+                         (sg.PASS, "1 worn, 0 high, 0 broken before the 3rd blast"))
+        records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=25)))
         self.assertEqual(self.guide_line(records, "299 air wear"),
                          (sg.FAIL, "0 worn, 1 high, 0 broken before the 3rd blast"))
 

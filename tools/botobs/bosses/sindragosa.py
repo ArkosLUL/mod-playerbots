@@ -207,6 +207,8 @@ TOMB_SAME_MS = 1000
 TOMB_GONE_MS = 1500
 TOMB_FLOOR_PCT = {True: 20, False: 40}
 AIR_FLOOR_PCT = {True: 10, False: 15}
+KEPT_MARGIN_PCT = 10
+PRISONER_MATCH = 3.0
 TOMB_SLACK_PCT = 10
 FREE_ROLE_GRACE_MS = 1000
 STAND_STEP_MS = 500
@@ -1980,12 +1982,14 @@ def guide_cooldowns(trace: Trace) -> GuideLine:
 def guide_air_wear(trace: Trace) -> GuideLine:
     tactic = "299 air wear"
     limit = AIR_FLOOR_PCT[trace.header.get("diff") in RAID_25] + TOMB_SLACK_PCT
-    rule = (f"each air tomb still standing as its phase's hold (sg.tombhold) ends stands at {limit}% or less, and "
-            f"none breaks before its phase's 3rd Frost Bomb blasts or its prisoner's Asphyxiation starts")
+    rule = (f"each air tomb still standing as its phase's hold (sg.tombhold) ends stands at {limit}% or less, a tomb "
+            f"kept for the 4th bomb at {limit + KEPT_MARGIN_PCT}%, and none breaks before its phase's 3rd Frost Bomb "
+            f"blasts or its prisoner's Asphyxiation starts")
     end = icc.pull_end(trace)
     holds = [(low, high) for value, low, high in latch_spans(trace, "sg.tombhold", end) if value == "1"]
     marks = [(int(value), at) for value, at, _ in latch_spans(trace, "sg.bombs", end) if value.isdigit()]
     pos = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY})
+    kept = {row["start"]: set(row.get("hides", [])) for row in spare_rows(trace)}
     worn = high = early = 0
     for start, stop in phase_windows(trace, "air"):
         held = [high_at for low, high_at in holds if low < stop and high_at > start]
@@ -1997,9 +2001,10 @@ def guide_air_wear(trace: Trace) -> GuideLine:
             if not rows or not start <= rows[0][0] < release:
                 continue
             last = rows[-1][0]
+            own = limit + (KEPT_MARGIN_PCT if str(guid & 0xFFFFFFFF) in kept.get(start, set()) else 0)
             if third is not None and last < min(third, rows[0][0] + ASPHYXIATION_AFTER_MS) - SNAP_SLACK_MS:
                 early += 1
-            elif last >= release - SNAP_SLACK_MS and pos.at(guid, release)[4] <= limit:
+            elif last >= release - SNAP_SLACK_MS and pos.at(guid, release)[4] <= own:
                 worn += 1
             elif last >= release - SNAP_SLACK_MS:
                 high += 1
@@ -2137,6 +2142,37 @@ def guide_spare_tombs(trace: Trace) -> GuideLine:
                      f"the release")
         ok = ok and fired == len(row["spare"])
     return GuideLine("spare tombs", "; ".join(parts), verdict(ok), rule)
+
+
+def guide_kept_tombs(trace: Trace) -> GuideLine:
+    rule = ("each tomb bots hide behind from the 4th Frost Bomb stands until that bomb blasts, 5.5 s after its "
+            "marker")
+    end = icc.pull_end(trace)
+    marks = [(int(value), at) for value, at, _ in latch_spans(trace, "sg.bombs", end) if value.isdigit()]
+    pos = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY})
+    stays = tomb_stays(trace)
+    inmates = Positions(trace, {guid for guid, *_ in stays})
+    kept = broke = 0
+    lowest = None
+    for row in spare_rows(trace):
+        fourth = next((at for count, at in marks if count >= BOMB_MARKERS and row["start"] <= at), None)
+        if "latch" not in row or fourth is None:
+            continue
+        blast = fourth + BOMB_LANDS_MS
+        for guid, rows in pos.rows.items():
+            if not rows or str(guid & 0xFFFFFFFF) not in row["hides"]:
+                continue
+            kept += 1
+            low = min(sample[4] for sample in rows if sample[0] <= blast)
+            lowest = low if lowest is None else min(lowest, low)
+            freed = [stop for who, start, stop, _ in stays if start <= rows[0][0] <= stop
+                     and (cell := inmates.at(who, rows[0][0])) and apart(cell, rows[0]) <= PRISONER_MATCH]
+            gone = min(freed) if freed else rows[-1][0] + SNAP_SLACK_MS
+            broke += gone < min(blast, end)
+    if not kept:
+        return GuideLine("kept tombs", "no tomb kept for a 4th bomb", NONE, rule)
+    return GuideLine("kept tombs", f"{broke} of {kept} broke before the 4th blast, lowest {lowest:.0f}%",
+                     verdict(not broke), rule)
 
 
 def rear_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
@@ -2536,7 +2572,7 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free
          guide_chilled_last, guide_cloak, guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast,
          guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism,
          guide_cooldowns, guide_air_wear, guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_prisoner_heals,
-         guide_tomb_victim, guide_spare_tombs,
+         guide_tomb_victim, guide_spare_tombs, guide_kept_tombs,
          guide_rear_tombs, guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_free_hide, guide_buffet_peak,
          guide_swap_stacks,
          guide_breath_buttons, guide_last_beacons, guide_far_side, guide_floor, guide_air_damage, guide_air_tombs,

@@ -21,8 +21,11 @@ class Unit;
 namespace IccSindragosa
 {
 struct SgState;
+struct TombInfo;
 
-float TombFloorPct(Map const* map, bool air);
+float KeptTombFloorPct(Map const* map);
+float HeldTombFloorPct(SgState const& st, Map const* map, TombInfo const& tomb);
+void CutFlooredTombCasts(SgState const& st, std::vector<Player*> const& members);
 bool IsSgRearTombPick(SgState const& st, Player* bot);
 bool IsSgLastTombPick(SgState const& st, Player* bot);
 Unit* GetSgTarget(PlayerbotAI* botAI);

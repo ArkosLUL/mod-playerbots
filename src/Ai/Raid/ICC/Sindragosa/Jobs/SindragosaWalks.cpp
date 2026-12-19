@@ -707,7 +707,7 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     {
         auto const itr = takers.find(hide.tomb->guid);
         float const taken = itr == takers.end() ? 0.0f : static_cast<float>(itr->second);
-        float const floorPct = TombFloorPct(map, hide.tomb->air);
+        float const floorPct = HeldTombFloorPct(st, map, *hide.tomb);
         return (std::max(hide.tomb->healthPct - floorPct, 0.0f) + 1.0f) / (taken + 1.0f);
     };
 
@@ -1003,8 +1003,12 @@ void UpdateKeptTombs(SgState& st, Player* bot, uint32 now)
                 hides.push_back(&tomb);
         }
 
-        auto const key = [](TombInfo const* tomb)
-        { return std::make_tuple(tomb->danger, -static_cast<int32>(tomb->tier), -tomb->healthPct); };
+        float const keptFloor = KeptTombFloorPct(bot->GetMap());
+        auto const key = [keptFloor](TombInfo const* tomb)
+        {
+            return std::make_tuple(tomb->danger, tomb->healthPct <= keptFloor, -static_cast<int32>(tomb->tier),
+                                   -tomb->healthPct);
+        };
         std::sort(hides.begin(), hides.end(), [&](TombInfo const* a, TombInfo const* b) { return key(a) < key(b); });
         size_t const keep = std::max(KEPT_TOMBS_MIN, air / 2);
         for (size_t i = 0; i < hides.size() && i < keep; ++i)
