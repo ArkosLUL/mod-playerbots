@@ -37,10 +37,11 @@ constexpr float LATTICE_STEP = 2.0f;
 constexpr float LATTICE_RADIUS = 4.0f;
 constexpr float ANCHOR_SLIDE_MAX = 20.0f;
 constexpr float ANCHOR_SLIDE_STEP = 1.0f;
-constexpr float LEFTOVER_NORTH = 16.0f;
-constexpr float LEFTOVER_MIN = 12.0f;
-constexpr float LEFTOVER_SLIDE_MAX = 8.0f;
-constexpr float LEFTOVER_TURNS[] = {0.0f, 90.0f, -90.0f};
+constexpr float LEFTOVER_BESIDE = 5.0f;
+constexpr float LEFTOVER_HELD = 8.0f;
+constexpr float LEFTOVER_FACE = 2.5f;
+constexpr float LEFTOVER_SLIDE_MAX = 4.0f;
+constexpr float LEFTOVER_SIDES[] = {90.0f, -90.0f};
 constexpr float DRAG_MIN = 0.5f;
 constexpr float DRAG_MAX_R = 32.0f;
 constexpr float EDGE_R = 34.0f;
@@ -98,13 +99,55 @@ bool SpareTankAble(LateState const& st, Player* bot)
                        { return member->GetGUID() != st.holder && IsLkTankPlayer(member) && !UnableToAct(member); });
 }
 
+Position LeftoverFace(LateState const& st, Player* bot, Position const& beside)
+{
+    float const side = std::max(beside.GetExactDist2d(st.stackCentre), 0.001f);
+    float const sx = (beside.GetPositionX() - st.stackCentre.GetPositionX()) / side;
+    float const sy = (beside.GetPositionY() - st.stackCentre.GetPositionY()) / side;
+    auto const ahead = [&](Position const& pos)
+    { return (pos.GetPositionX() - beside.GetPositionX()) * sx + (pos.GetPositionY() - beside.GetPositionY()) * sy; };
+
+    std::vector<Position> held;
+    float sumX = 0.0f;
+    float sumY = 0.0f;
+    if (LkState const* lk = LkStateOf(bot))
+        for (SpiritInfo const& spirit : lk->spirits)
+            if (spirit.inCombat && spirit.pos.GetExactDist2d(beside) <= LEFTOVER_HELD && ahead(spirit.pos) >= 0.0f)
+            {
+                held.push_back(spirit.pos);
+                sumX += spirit.pos.GetPositionX();
+                sumY += spirit.pos.GetPositionY();
+            }
+
+    Position centroid = beside;
+    if (!held.empty())
+    {
+        float const count = static_cast<float>(held.size());
+        centroid = Position(sumX / count, sumY / count, FloorZ());
+    }
+
+    float const away = std::max(centroid.GetExactDist2d(st.stackCentre), 0.001f);
+    float const ux = (centroid.GetPositionX() - st.stackCentre.GetPositionX()) / away;
+    float const uy = (centroid.GetPositionY() - st.stackCentre.GetPositionY()) / away;
+    float lead = 0.0f;
+    for (Position const& pos : held)
+        lead = std::max(lead, (pos.GetPositionX() - centroid.GetPositionX()) * ux +
+                                  (pos.GetPositionY() - centroid.GetPositionY()) * uy);
+
+    float const reach = lead + LEFTOVER_FACE;
+    return Position(centroid.GetPositionX() + ux * reach, centroid.GetPositionY() + uy * reach, FloorZ());
+}
+
 bool LeftoverSpot(LateState const& st, Player* bot, float frame, Position& out)
 {
-    Accept const accept = [&](Position const& p)
-    { return p.GetExactDist2d(st.freeSpot) >= LEFTOVER_MIN && !PointFouled(st, bot, p); };
-    for (float const turn : LEFTOVER_TURNS)
+    Accept const accept = [&](Position const& p) { return !PointFouled(st, bot, p); };
+    for (float const side : LEFTOVER_SIDES)
     {
-        Position const preferred = PointAt(st.freeSpot, frame + turn, LEFTOVER_NORTH);
+        Position const beside = PointAt(st.anchor, frame + side, LEFTOVER_BESIDE);
+        if (PointFouled(st, bot, beside))
+            continue;
+
+        Position const preferred = LeftoverFace(st, bot, beside);
         if (!PointFouled(st, bot, preferred))
         {
             out = preferred;

@@ -166,11 +166,19 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
         }
 
         if (AddInfo const* add = HeldLeftover(st))
+        {
+            if (braked(add->guid))
+            {
+                rule = "spiritbrake";
+                return nullptr;
+            }
+
             if (Unit* unit = FoeOf(bot, add->guid))
             {
                 rule = "leftover";
                 return unit;
             }
+        }
     }
 
     if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
@@ -181,7 +189,8 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
             return unit;
         }
 
-    if (AddInfo const* add = Lowest<AddInfo>(st.adds, [&](AddInfo const& a) { return a.inCombat && inReach(a.pos); }))
+    if (AddInfo const* add = Lowest<AddInfo>(
+            st.adds, [&](AddInfo const& a) { return a.inCombat && inReach(a.pos) && !braked(a.guid); }))
         if (Unit* unit = FoeOf(bot, add->guid))
         {
             rule = "leftover";
@@ -266,23 +275,12 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
     {
         LkBotState const* bs = BotOf(st, bot);
         auto const braked = [&](AddInfo const& a) { return bs && bs->brakedAdds.count(a.guid); };
-        bool const melee = PlayerbotAI::IsMelee(bot);
-        if (st.heroic && melee)
+        if (st.heroic && PlayerbotAI::IsMelee(bot))
             if (AddInfo const* add = Lowest<AddInfo>(
                     st.adds, [&](AddInfo const& a) { return a.frenzied && a.inCombat && !braked(a); }))
                 if (Unit* unit = FoeOf(bot, add->guid))
                 {
                     rule = "frenzy";
-                    return unit;
-                }
-
-        auto const focus = [&](AddInfo const& a)
-        { return KillableShambling(a) && !braked(a) && (melee || bot->GetExactDist2d(a.pos) <= RANGED_REACH); };
-        if (st.focus.Get())
-            if (AddInfo const* add = Lowest<AddInfo>(st.adds, focus))
-                if (Unit* unit = FoeOf(bot, add->guid))
-                {
-                    rule = "focus";
                     return unit;
                 }
     }
@@ -338,6 +336,18 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
     }
 
     LkBotState const* bs = BotOf(st, bot);
+    if (AddInfo const* add = Lowest<AddInfo>(
+            st.adds, [&](AddInfo const& a)
+            {
+                return a.entry == NPC_LK_SHAMBLING_HORROR && a.inCombat && !(bs && bs->brakedAdds.count(a.guid)) &&
+                       (!ranged || bot->GetExactDist2d(a.pos) <= RANGED_REACH);
+            }))
+        if (Unit* unit = FoeOf(bot, add->guid))
+        {
+            rule = "leftover";
+            return unit;
+        }
+
     if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
             st.spirits, [&](SpiritInfo const& s)
             {

@@ -8,7 +8,7 @@
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 308 misses
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
-    the_lich_king.py <file> --focus        lk.focus spans with his health at each end; Shamblings alive into the first winter
+    the_lich_king.py <file> --leftovers    Shamblings alive into the first winter: on a tank there or not, alive into phase two
     the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn, far casts and casts beside him; boundary and cone steps; fetch walks; the free tank's stand moves refused
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
@@ -44,12 +44,12 @@ What the generic views miss here:
   after, its death within 15 s (timed from the Soul Reaper; his +100% haste runs 5-10 s after it), and
   the effective healing `lk.healer`'s tank healers put on it in the 5 s before the Soul Reaper.
   `lk.brake` is `1` while braked, past 90% of the holder's
-  threat until under 80%, or, the holder aside, while `lk.focus` holds. `lk.focus` is raid-wide:
-  `1` while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
-  holder on him) while one lives or the next is due before the raid's push to 70% would end
-  (his health over 70% at 6k a second per living DPS member, plus 3 s), else `0`. `--focus` and
-  `winter adds` count a Shambling first seen after the first winter starts: only phase one summons
-  them, so it came with the 70% crossing.
+  threat until under 80%. `--leftovers` and `winter adds` count a Shambling first seen after the first
+  winter starts: only phase one summons them, so it came with the 70% crossing. Each one's first-winter
+  snapshots split by its victim, a `lk.tank` 1 or 2 tank or anyone else, and it is alive into phase two
+  with a living snapshot in phase two, the second winter or phase three. Traces before the plague kill
+  (plan decision 323) carry `lk.focus` and `focus` picks and stands, which only `--shamblings` and
+  `229 squares` still read.
   `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
   role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
 - **The other per-bot keys note `none` when their duty ends**, and a value leads with its rule, which
@@ -66,8 +66,7 @@ What the generic views miss here:
 - **`lk.stand` `cover N` is a hunter bot covering Shambling N** in phase one, inside Tranquilizing Shot's
   reach on its C side. `--adds` gives each hunter's distance to it each second of the cover (share within
   30 yd), and per open Enrage each hunter's distance at the cast, counting those with every living hunter
-  past the shot's 35 yd. `focus N` is a ranged DPS bot whose square is past 28 yd from `lk.focus`'s
-  Shambling N, on a spot 26 yd from it.
+  past the shot's 35 yd.
 - **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
   from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
@@ -159,7 +158,7 @@ What the generic views miss here:
   sample nearest the cast stood over 35 yd from every living add on the free tank or stand-in (every
   living add while they hold none), past a run before its first tick, judged far and wanted on nobody; the
   share of phase one DPS
-  casts on him or an add outside `lk.focus` that went to him, triggered ones (procs, area ticks,
+  casts on him or an add that went to him, triggered ones (procs, area ticks,
   disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
   rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
   victim from 0.5 s before to the window's end; living ranged and healer phase one samples within
@@ -167,10 +166,8 @@ What the generic views miss here:
   Val'kyr wave and warlock; second winter deaths whose
   rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
   to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
-  past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; a
-  raid cooldown around the landing in Frostmourne 6.25 s after it; and the share of those DPS casts on
-  him or a Shambling while `lk.focus` is on that went to a Shambling, with the casts on him under the
-  hold 1 s past its start. Not in `--summary`.
+  past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; and a
+  raid cooldown around the landing in Frostmourne 6.25 s after it. Not in `--summary`.
 """
 from __future__ import annotations
 
@@ -228,7 +225,6 @@ KEY_PHASES = {
     "lk.harvest": frozenset({"three"}),
     "lk.bombdodge": frozenset({"frostmourne"}),
     "lk.healer": frozenset({"one"}),
-    "lk.focus": frozenset({"one"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -364,12 +360,8 @@ PLAGUE_FAR_YD = 35.0
 PLAGUE_SAMPLE_MS = 1000
 PLAGUE_LAND_MS = 250
 DPS_ON_HIM = 0.9
-FOCUS = "lk.focus"
-FOCUS_HOLD = "2"
-FOCUS_SHARE = 0.5
-FOCUS_GRACE_MS = 1000
-FOCUS_SAMPLE_MS = 1000
 FOCUS_STAND = "focus"
+LATER_PHASES = ("two", "winter2", "three")
 COVER_STAND = "cover"
 SQUARES = ((181.5, 34.9), (213.0, 18.5), (195.6, 28.3), (213.0, 35.5))
 SQUARE_NEAR_YD = 6.0
@@ -1232,33 +1224,49 @@ def winter_shamblings(trace: Trace, first: int) -> set[int]:
             if when >= first + SHAMBLING_GONE_MS and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
 
 
-def show_focus(trace: Trace) -> None:
-    if refuse(trace, "FOCUS"):
-        return
-    health = his_health(trace)
+def first_winter(trace: Trace) -> int | None:
+    return next((start for value, start, _ in icc.phase_steps(trace) if value == "winter1"), None)
+
+
+def leftover_rows(trace: Trace, first: int) -> list[dict]:
+    """Per Shambling alive into the first winter: `unit`, `seen` (its first snapshot), `tank` and `other` (its
+    first-winter snapshots with a `lk.tank` 1 or 2 victim and with any other), `later` (a living snapshot in
+    phase two, the second winter or phase three)."""
+    steps = icc.phase_steps(trace)
+    roles = spans_of(trace, "lk.tank")
     shamblings = samples_of(trace, SHAMBLING_HORROR)
-    spans = focus_spans(trace)
-    if spans:
-        print("  each lk.focus span: switch or hold, his health at its start and end, Shamblings alive at its start")
-    else:
-        print("  lk.focus never on")
-    for value, start, stop in spans:
-        alive = {row[0] for when, row in shamblings
-                 if abs(when - start) <= FOCUS_SAMPLE_MS and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
-        kind = "hold" if value == FOCUS_HOLD else "switch"
-        print(f"    {clock(start)}-{clock(stop)}  {kind}  {health_at(health, start)} -> {health_at(health, stop)}"
-              f"  {len(alive)} Shambling(s)")
-    first = next((start for value, start, _ in icc.phase_steps(trace) if value == "winter1"), None)
-    if first is None:
-        return
     seen: dict[int, int] = {}
     for when, row in shamblings:
         seen.setdefault(row[0], when)
-    late = sorted(winter_shamblings(trace, first), key=seen.get)
-    print(f"  first winter at {clock(first)}: {len(late)} Shambling(s) alive into it")
-    for unit in late:
-        print(f"    {trace.name(unit)} {unit & COUNTER_MASK} first seen {clock(seen[unit])}, him at"
-              f" {health_at(health, seen[unit])}")
+    rows = {unit: {"unit": unit, "seen": seen[unit], "tank": 0, "other": 0, "later": False}
+            for unit in winter_shamblings(trace, first)}
+    for when, row in shamblings:
+        entry = rows.get(row[0])
+        if entry is None or len(row) <= SNAP_HEALTH or row[SNAP_HEALTH] <= 0:
+            continue
+        phase = phase_at(steps, when)
+        if phase == "winter1" and len(row) > SNAP_VICTIM and row[SNAP_VICTIM]:
+            entry["tank" if role_at(roles, row[SNAP_VICTIM], when) in ("holder", "free") else "other"] += 1
+        elif phase in LATER_PHASES:
+            entry["later"] = True
+    return sorted(rows.values(), key=lambda row: row["seen"])
+
+
+def show_leftovers(trace: Trace) -> None:
+    if refuse(trace, "LEFTOVERS"):
+        return
+    first = first_winter(trace)
+    if first is None:
+        print("  first winter not reached")
+        return
+    health = his_health(trace)
+    rows = leftover_rows(trace, first)
+    print(f"  first winter at {clock(first)}: {len(rows)} Shambling(s) alive into it; each: first seen, him then,"
+          f" its first-winter snapshots on a tank and on anyone else, alive into phase two")
+    for row in rows:
+        print(f"    {trace.name(row['unit'])} {row['unit'] & COUNTER_MASK} first seen {clock(row['seen'])}, him at"
+              f" {health_at(health, row['seen'])}; on a tank {row['tank']}, else {row['other']};"
+              f" {'alive' if row['later'] else 'not seen'} in phase two")
 
 
 def show_shockwave(trace: Trace) -> None:
@@ -2469,11 +2477,14 @@ def guide_holder_adds(trace: Trace) -> tuple[str, bool | None]:
 
 
 def guide_winter_adds(trace: Trace) -> tuple[str, bool | None]:
-    first = next((start for value, start, _ in icc.phase_steps(trace) if value == "winter1"), None)
+    first = first_winter(trace)
     if first is None:
         return "first winter not reached", None
-    alive = winter_shamblings(trace, first)
-    return f"{len(alive)} Shambling(s) alive into the first winter", not alive
+    rows = leftover_rows(trace, first)
+    loose = sum(1 for row in rows if row["other"])
+    later = sum(1 for row in rows if row["later"])
+    return (f"{len(rows)} Shambling(s) alive into the first winter, {loose} on anyone but a tank there,"
+            f" {later} alive into phase two"), not loose and not later
 
 
 def valkyr_sightings(trace: Trace) -> dict[int, list]:
@@ -2702,10 +2713,6 @@ def show_plague_misses(trace: Trace) -> None:
               f" {wanted[row['kind']]}; ended {end}, {landing}")
 
 
-def focus_spans(trace: Trace) -> list[tuple[str, int, int]]:
-    return [span for span in latch_spans(trace, FOCUS, icc.pull_end(trace)) if not off(span[0])]
-
-
 def span_at(spans: list[tuple[str, int, int]], when: int) -> tuple[str, int, int] | None:
     return next((span for span in spans if span[1] <= when < span[2]), None)
 
@@ -2720,29 +2727,12 @@ def phase_one_dps_casts(trace: Trace) -> list[tuple[int, int]]:
 
 
 def guide_dps(trace: Trace) -> tuple[str, bool | None]:
-    spans = focus_spans(trace)
-    aimed = collections.Counter(entry for when, entry in phase_one_dps_casts(trace) if not span_at(spans, when))
+    aimed = collections.Counter(entry for _, entry in phase_one_dps_casts(trace))
     total = sum(aimed.values())
     if not total:
-        return "no phase one DPS cast on him or an add outside lk.focus", None
+        return "no phase one DPS cast on him or an add", None
     share = aimed[THE_LICH_KING] / total
-    return f"{share:.0%} of {total} phase one DPS casts on him outside lk.focus", share >= DPS_ON_HIM
-
-
-def guide_focus(trace: Trace) -> tuple[str, bool | None]:
-    spans = focus_spans(trace)
-    if not spans:
-        return "lk.focus never on", None
-    aimed = [(when, entry, span_at(spans, when)) for when, entry in phase_one_dps_casts(trace)
-             if entry in (THE_LICH_KING, SHAMBLING_HORROR)]
-    aimed = [(when, entry, span) for when, entry, span in aimed if span]
-    if not aimed:
-        return "no DPS cast on him or a Shambling while lk.focus was on", None
-    share = sum(entry == SHAMBLING_HORROR for _, entry, _ in aimed) / len(aimed)
-    held = sum(entry == THE_LICH_KING and span[0] == FOCUS_HOLD and when - span[1] >= FOCUS_GRACE_MS
-               for when, entry, span in aimed)
-    return (f"{share:.0%} of {len(aimed)} DPS casts while lk.focus was on went to a Shambling, {held} to him"
-            f" under the hold"), share >= FOCUS_SHARE and held == 0
+    return f"{share:.0%} of {total} phase one DPS casts on him", share >= DPS_ON_HIM
 
 
 def guide_p2_shields(trace: Trace) -> tuple[str, bool | None]:
@@ -2924,7 +2914,7 @@ GUIDE = (
     ("ghouls", "half", guide_ghouls),
     ("add tank", "0", guide_add_tank),
     ("holder adds", "0", guide_holder_adds),
-    ("winter adds", "0", guide_winter_adds),
+    ("winter adds", "on a tank, none into phase two", guide_winter_adds),
     ("valkyr split", "every wave", guide_valkyr_split),
     ("valkyr drops", "0", guide_valkyr_drops),
     ("valkyr drag", f"{DRAG_YD:.0f} yd or less", guide_drag),
@@ -2937,7 +2927,7 @@ GUIDE = (
     ("nitro", "other 0", guide_nitro),
     ("308 plague", f"each onto an add, onto nobody if landing over {PLAGUE_FAR_YD:.0f} yd off the pile",
      guide_plague),
-    ("226 dps", f"{DPS_ON_HIM:.0%} on him", guide_dps),
+    ("323 dps", f"{DPS_ON_HIM:.0%} on him", guide_dps),
     ("227 p2 shield", "a third", guide_p2_shields),
     ("228 redirects", "every winter", guide_spirit_redirects),
     ("229 squares", f"{SQUARE_SHARE:.0%} within {SQUARE_NEAR_YD:.0f} yd", guide_squares),
@@ -2948,7 +2938,6 @@ GUIDE = (
     ("233c shriek", "0", guide_p2_shriek),
     ("233d harvest", "a third", guide_harvest_shields),
     ("233e fm cover", "every one", guide_harvest_cover),
-    ("277 focus", f"{FOCUS_SHARE:.0%} on a Shambling, 0 on him under the hold", guide_focus),
 )
 
 
@@ -2973,7 +2962,8 @@ SECTIONS = (
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds",
      show_shamblings),
-    ("focus", "lk.focus spans with his health at each end; Shamblings alive into the first winter", show_focus),
+    ("leftovers", "Shamblings alive into the first winter: on a tank there or not, alive into phase two",
+     show_leftovers),
     ("shockwave", "Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps",
      show_shockwave),
     ("redirects", "Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient",
