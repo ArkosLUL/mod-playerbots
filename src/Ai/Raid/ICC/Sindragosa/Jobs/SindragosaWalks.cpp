@@ -48,6 +48,10 @@ constexpr float SPLASH_TRIGGER = 12.0f;
 constexpr float SPLASH_CLEAR = 13.5f;
 constexpr float SPLASH_SWEEP = 25.0f;
 constexpr uint32 SPLASH_RETRY_MS = 1000;
+constexpr float STAGE_DETOUR_DEG = 270.0f;
+constexpr float STAGE_DETOUR_MIN = 12.0f;
+constexpr float STAGE_DETOUR_STEP = 3.0f;
+constexpr uint8 STAGE_DETOUR_STEPS = 6;
 constexpr float BOMB_HIDE_BEHIND = 3.5f;
 constexpr float BOMB_TOMB_MIN = 3.0f;
 constexpr uint32 BUFFET_HIDE_STACKS = 3;
@@ -58,6 +62,7 @@ constexpr float STAND_TURN_DEG = 10.0f;
 constexpr uint8 STAND_TURNS = 6;
 constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
 constexpr uint32 BOMB_LANDS_MS = 5500;
+constexpr int32 BLAST_HOLD_MS = 4000;
 constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
 constexpr float BOMB_HIDE_KEEP = 0.75f;
 constexpr size_t SPARE_AFTER_BLASTS = 3;
@@ -343,6 +348,27 @@ bool UnchainedWalkSplashes(SgState const& st, Player* bot, Position const& node,
     return IsHeroic(bot) && bot->HasAura(SPELL_SG_INSTABILITY) &&
            (waited || NearestHazard(st.nonCarriers, bot->GetPosition()) > BACKLASH_KEEP) &&
            !SegmentClear(st.nonCarriers, bot->GetPosition(), node, BACKLASH_KEEP);
+}
+
+bool StageDetour(Player* bot, std::vector<Position> const& hazards, Position const& stage, Position& out)
+{
+    Position const from = bot->GetPosition();
+    std::vector<std::pair<float, Position>> ways;
+    for (float side : {STAGE_DETOUR_DEG, STAGE_DETOUR_DEG + 180.0f})
+        for (uint8 step = 0; step <= STAGE_DETOUR_STEPS; ++step)
+        {
+            Position const way = PolarSpot(stage, {side, STAGE_DETOUR_MIN + step * STAGE_DETOUR_STEP});
+            if (NearestHazard(hazards, way) >= SPLASH_TRIGGER && SegmentClear(hazards, from, way, SPLASH_TRIGGER))
+                ways.emplace_back(from.GetExactDist2d(way) + way.GetExactDist2d(stage), way);
+        }
+
+    std::sort(ways.begin(), ways.end(),
+              [](std::pair<float, Position> const& a, std::pair<float, Position> const& b) { return a.first < b.first; });
+    for (auto const& entry : ways)
+        if (FloorSpot(bot, entry.second, out))
+            return true;
+
+    return false;
 }
 
 bool EscapeFouled(SgState const& st, std::vector<Position> const& hazards, Position const& spot)
@@ -889,11 +915,12 @@ void UpdateStands(SgState& st, Player* bot)
     st.drag = drag;
 }
 
-void UpdateKeptTombs(SgState& st, Player* bot)
+void UpdateKeptTombs(SgState& st, Player* bot, uint32 now)
 {
     if (st.phase != IccSindragosaPhaseId::Air || st.released)
     {
         st.tombKeep = 0;
+        st.blastHold = false;
         return;
     }
 
@@ -903,6 +930,8 @@ void UpdateKeptTombs(SgState& st, Player* bot)
                                 [&](MarkerInfo const& marker) { return marker.guid == guid; });
 
     MarkerInfo const* marker = OldestMarker(st);
+    st.blastHold = IsHeroic(bot) && marker &&
+                   static_cast<int32>(marker->seenMs + BOMB_LANDS_MS - now) <= BLAST_HOLD_MS;
     if (st.keptTombs.empty() && marker && blasted >= SPARE_AFTER_BLASTS)
     {
         size_t air = 0;
@@ -987,11 +1016,15 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const beaconWalk = live && IsBeaconed(bot) && !IsTombed(bot) && beaconSpot != st.beaconSpots.end();
     std::vector<Position> const unstable =
         live && stand == StandKind::Stage ? BacklashHazards(st, bot) : std::vector<Position>();
-    bool const beaconYields = !hazards.empty() &&
-                              (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
-                               !SegmentClear(hazards, bot->GetPosition(), standSpot, SPLASH_TRIGGER));
+    Position standTarget = standSpot;
+    bool beaconYields = !hazards.empty() &&
+                        (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
+                         !SegmentClear(hazards, bot->GetPosition(), standSpot, SPLASH_TRIGGER));
+    if (beaconYields && stand == StandKind::Stage && StageDetour(bot, hazards, standSpot, standTarget))
+        beaconYields = false;
+
     bool const standYields = stand != StandKind::None &&
-                             (beaconYields || !SegmentClear(unstable, bot->GetPosition(), standSpot, BACKLASH_KEEP));
+                             (beaconYields || !SegmentClear(unstable, bot->GetPosition(), standTarget, BACKLASH_KEEP));
     bool const waits = (stand == StandKind::Tank || stand == StandKind::Drag) && WaitsForHer(st, bot, boss);
 
     Position dodgeSpot;
@@ -1033,8 +1066,8 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     }
     else if (stand != StandKind::None && !standYields && !waits)
     {
-        bs.tailWait = TailWaitDue(st, bot, boss, standSpot, now);
-        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::Stand, standSpot);
+        bs.tailWait = TailWaitDue(st, bot, boss, standTarget, now);
+        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::Stand, standTarget);
         if (live && !bs.walkParked && !bs.tailWait)
             bs.tankHeal = FallingTank(st, bs, bot);
 

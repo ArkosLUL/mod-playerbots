@@ -10,7 +10,7 @@
     sindragosa.py <file> --chilled    per player: Chilled to the Bone stops and peak stacks
     sindragosa.py <file> --hits       each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood
     sindragosa.py <file> --tail       each Tail Smash: her turn into it, her holder's range, its hits on bots
-    sindragosa.py <file> --air        each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners
+    sindragosa.py <file> --air        each air phase: beacons, bombs, hides per bomb, tomb hold, prisoners, bomb deaths
     sindragosa.py <file> --last       the last phase: beacon spots, Mystic Buffet hides and peaks
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
     sindragosa.py <file> --drakes     Rimefang and Spinestalker: tanks, flights, brake, dodges, buttons
@@ -239,7 +239,12 @@ TAIL_TURN_MS = 2000
 TAIL_HIT_MS = 2000
 TAIL_CHANGE_MS = 4000
 HOLDER_NEAR = 5.0
-FLOOR_Z = 200.0
+FLOOR_Z = 150.0
+FROST_BOMB = (69845, 71053, 71054, 71055)
+BOMB_LANDS_MS = 5500
+BOMB_DEATH_MS = 200
+MARKER_LEAD_MS = 500
+TOMB_BLAST_MS = 50
 DIVINE_SHIELD = 642
 ICE_BLOCK = 45438
 CLOAK_OF_SHADOWS = 31224
@@ -376,18 +381,25 @@ def notes_inside(trace: Trace, key: str, start: int, stop: int) -> dict[int, lis
 
 def aura_windows(trace: Trace, spells) -> list[tuple[int, int, int]]:
     """`(player, start, stop)` per stretch the player held any of `spells`, stretches less than half a
-    second apart merged, the last one running to the pull's end."""
+    second apart merged, the last one running to the pull's end; a removal with no row opening it was
+    held from before the session opened, so its stretch runs from the trace's first row."""
     end = icc.pull_end(trace)
+    session = next((rec["t"] for rec in trace.records if "t" in rec), 0)
     held: dict[int, list[list[int]]] = {}
     open_at: dict[tuple[int, int], int] = {}
+    seen: set[tuple[int, int]] = set()
     for rec in trace.of("aura"):
         if rec.get("sp") not in spells:
             continue
         key = (rec["d"], rec["sp"])
+        first = key not in seen
+        seen.add(key)
         if not rec.get("r"):
             open_at.setdefault(key, rec["t"])
         elif key in open_at:
             held.setdefault(rec["d"], []).append([open_at.pop(key), rec["t"]])
+        elif first:
+            held.setdefault(rec["d"], []).append([session, rec["t"]])
     for (player, _), start in open_at.items():
         held.setdefault(player, []).append([start, end])
 
@@ -862,6 +874,30 @@ def air_rows(trace: Trace) -> list[dict]:
     return rows
 
 
+def bomb_deaths(trace: Trace) -> list[tuple[int, int, str, int | None]]:
+    """`(t, bot, stand, freed)` per bot death to a Frost Bomb: its sg.stand just before the bomb's marker dropped,
+    or `in tomb` for a prisoner the blast caught in its Ice Tomb, and how long before the blast the tomb let it
+    out, when that came after the marker."""
+    roster = roster_guids(trace) - trace.humans
+    hits = [(rec["d"], rec["t"]) for rec in trace.of("dmg") if rec.get("sp") in FROST_BOMB]
+    stands = spans_of(trace, "sg.stand")
+    stays = tomb_stays(trace)
+    out = []
+    for rec in death_records(trace):
+        guid, when = rec.get("g"), rec["t"]
+        blast = next((at for who, at in hits if who == guid and abs(at - when) <= BOMB_DEATH_MS), None)
+        if guid not in roster or blast is None:
+            continue
+        marked = blast - BOMB_LANDS_MS
+        stand = next((value for value, low, high in stands.get(guid, []) if low <= marked - MARKER_LEAD_MS < high), "-")
+        if any(who == guid and start <= blast and stop >= blast - TOMB_BLAST_MS for who, start, stop, _ in stays):
+            out.append((when, guid, "in tomb", None))
+            continue
+        freed = min((blast - stop for who, _, stop, _ in stays if who == guid and marked <= stop < blast), default=None)
+        out.append((when, guid, stand, freed))
+    return out
+
+
 def spare_rows(trace: Trace) -> list[dict]:
     end = icc.pull_end(trace)
     keeps = [(int(value), start) for value, start, _ in latch_spans(trace, "sg.tombkeep", end)
@@ -906,8 +942,9 @@ def show_air(trace: Trace) -> None:
         print(f"  no air phase in {PHASE}")
         return
     print(f"  {len(rows)} air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, "
-          f"tomb health when the hold ends, the tombs kept for the 4th bomb, prisoners")
+          f"tomb health when the hold ends, the tombs kept for the 4th bomb, prisoners, bomb deaths")
     landings = {land: rest for land, *rest in rear_landings(trace)}
+    bombed = bomb_deaths(trace)
     for row, spare in zip(rows, spare_rows(trace)):
         print(f"\n  {clock(row['start'])}  held {clock(row['stop'] - row['start'])}")
         print("    beacons  " + (", ".join(f"{trace.name(guid)} {spot}" for guid, spot in row["beacons"]) or "none"))
@@ -927,6 +964,11 @@ def show_air(trace: Trace) -> None:
                   f"spare {spares or 'none'}; released {clock(spare['release'])}")
         for guid, tombed, freed, ticks in row["prisoners"]:
             print(f"    prisoner {icc.who(trace, guid)}  {clock(tombed)} to {clock(freed)}  Asphyxiation {ticks}")
+        deaths = [f"{trace.name(guid)} {clock(when)} {stand}"
+                  + (f", freed {freed / 1000:.1f}s before" if freed is not None else "")
+                  for when, guid, stand, freed in bombed if row["start"] <= when < row["stop"]]
+        if deaths:
+            print("    bomb deaths  " + "; ".join(deaths))
         if row["stop"] in landings:
             rear, alive, took = landings[row["stop"]]
             left = sorted(freed - row["stop"] for _, _, freed, _ in row["prisoners"] if freed > row["stop"])
@@ -2289,7 +2331,7 @@ SECTIONS = (
     ("hits", "each Tail Smash, Cleave and Frost Breath hit on a non-tank bot: where it stood, its walk notes",
      show_hits),
     ("tail", "each Tail Smash: her turn into it, her holder's range, its hits on bots", show_tail),
-    ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners", show_air),
+    ("air", "each air phase: beacon spots, bombs, hides per bomb, tomb hold, prisoners, bomb deaths", show_air),
     ("last", "the last phase: beacon spots, Mystic Buffet hides and peaks", show_last),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("drakes", "Rimefang and Spinestalker: tanks, flights, brake, dodges, stands, targets, buttons", show_drakes),
