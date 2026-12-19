@@ -23,6 +23,7 @@ namespace
 {
 constexpr float TOMB_SPOT_FOUL = 6.0f;
 constexpr uint8 BEACON_SPOT_A = 7;
+constexpr uint8 BEACON_SPOT_B = BEACON_SPOT_A + 1;
 
 uint8 AirBeaconSpotCount(Player* bot)
 {
@@ -117,16 +118,19 @@ void AssignBeacons(SgState& st, Player* bot, std::vector<Player*> const& members
         return;
     }
 
+    auto const spotOf = [&st](uint8 spot) -> Position const&
+    { return st.stands.tombs[spot == BEACON_SPOT_A ? 0 : 1]; };
     for (Player* member : waiting)
     {
-        Position const& a = st.stands.tombs[0];
-        Position const& b = st.stands.tombs[1];
-        bool const freeA = !used[BEACON_SPOT_A] && TombSpotFree(st, a);
-        bool const freeB = !used[BEACON_SPOT_A + 1] && TombSpotFree(st, b);
-        uint8 const spot = freeA || !freeB ? BEACON_SPOT_A : BEACON_SPOT_A + 1;
+        uint8 const wanted = st.lastBeaconSpot == BEACON_SPOT_A ? BEACON_SPOT_B : BEACON_SPOT_A;
+        uint8 const other = wanted == BEACON_SPOT_A ? BEACON_SPOT_B : BEACON_SPOT_A;
+        bool const freeWanted = !used[wanted] && TombSpotFree(st, spotOf(wanted));
+        bool const freeOther = !used[other] && TombSpotFree(st, spotOf(other));
+        uint8 const spot = freeWanted || !freeOther ? wanted : other;
         used[spot] = true;
+        st.lastBeaconSpot = spot;
         st.beacon[member->GetGUID()] = spot;
-        st.beaconSpots[member->GetGUID()] = spot == BEACON_SPOT_A ? a : b;
+        st.beaconSpots[member->GetGUID()] = spotOf(spot);
     }
 }
 

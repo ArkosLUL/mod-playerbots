@@ -1525,3 +1525,85 @@ kept tomb at floor + 20; tests.
 lowest kept tomb at 8% or more; 25H 4th-blast Frost Bomb deaths near 0;
 Asphyxiation killing blows per air-phase prisoner at most 0.27 (25H) and
 0.18 (25N); `299 cooldowns` passing.
+
+## Round 20 (build 6fb397d49, first window)
+
+**Read:** the 25N job 1 and 25H job 2 window reports (round 19's first
+pulls after the crash fix); `--guide` and `--air` on all 60 pulls and
+`--air` on the 60 of 2d1369fdf; each air-phase prisoner's ticks and death
+by its tomb's kind (kept, spare) on both builds; healers within 2 yd of a
+prisoner and what they cast (icch5, iccn11); the new `313 block heals` on
+all 60.
+
+**Deaths a pull** (25N; 25H): Frost Aura 11.2; 11.8, her melee 6.4; 6.9,
+Cleave 4.2; 2.6, Asphyxiation 3.7; 5.1, Frost Breath 2.2; 2.7, Chilled 1.5;
+1.0, Backlash 0.9; 0.3, Ice Tomb 0.7; 0.2, Blistering Cold 0.5; 0.7, Frost
+Bomb 0.1; 0.33.
+
+**Verdict on r19.** Kept tombs work in A, B and C: `kept tombs` 60/60,
+none broke before the 4th blast, 25H Frost Bomb 2.2 to 0.33 a pull (10
+deaths, mostly bots at stand `none` at the 4th blast, some freed just
+before). The lowest kept tomb was 6% in two pulls (icch11, icch15; target
+8%). The floored-tomb cast cut runs without a crash on the guid lookup.
+`299 cooldowns` 60/60. But Asphyxiation rose, counted alike on both
+builds: killing blows per air-phase prisoner 25H 0.20 to 0.29 (97/492 to
+151/524), 25N 0.14 to 0.20 (64/460 to 100/489); ticks per prisoner 6.3 to
+7.7 and 7.0 to 7.7. Kept-tomb prisoners took it: 25H 6.8 to 8.8 ticks,
+0.19 to 0.33 deaths (spare 5.8 to 6.7, 0.20 to 0.26); 25N 8.5 to 9.6
+ticks (spare 6.0 to 6.5). Every composition rose: 25H ticks A 7.0 to 8.3,
+B 6.4 to 7.3, C 5.3 to 7.4; 25N A 7.3 to 8.3, B 6.7 to 7.5, C 6.8 to 7.4.
+Kept tombs at the 4th marker are often the healthiest (58% and up), so
+their prisoners wait longest. The r19 back-out (toward 0 past 0.27 at 25H
+with none broken) fired.
+
+**Why `300 prisoner heals` fails (40/42 graded).** Healers in reach
+rarely cast on the prisoner. icch5: tank healer Ichfac (`sg.healer` 1)
+stood 1.7 yd from prisoner Ichfaw and never healed it, since a tank
+healer skips a raid prisoner. iccn11: raid healer Icnlae passed 1.7 yd
+from prisoner Icnlao on its stand walk to S and cast totems; the stand
+walk (`ACTION_RAID` + 2) outranks the heal (`ACTION_MEDIUM_HEAL` + 7.5).
+
+**Built.**
+
+- Retune (171/299, lane-tunable): `KEPT_TOMB_MARGIN_PCT` 10 to 5, a kept
+  floor of 15% (10-man 20%). Back-outs in State.
+- Decision 313, block heals (`UpdateBlockHeal`, `WalkKind::Block`,
+  `BlockPrisoner`; node `icc sindragosa block heal` at `ACTION_EMERGENCY`
+  + 2, under the beacon walk): a raid healer bot in combat, untombed,
+  unbeaconed, without Unchained Magic and not unchained-held takes one
+  tomb whose prisoner, not itself, asphyxiates, one healer per tomb. It
+  keeps that tomb while open, else takes the one DPS break last (prisoner
+  other, healer, tank; healthiest; nearest). Its spot lies 1.5 yd behind
+  the tomb's centre from the oldest live marker in the air, else from her
+  (`HideSpot`, floor-checked). On the ground a tomb is open only 40° or
+  more off her line to her victim (10N's 75° breath cone is 37.5° a side)
+  or over 62 yd from her. A Cold run, a splash dodge, a bomb hide on
+  another tomb and a Tail Smash dodge go first; it waits out a due Tail
+  Smash it would walk into (review: the x 4426 column lies inside
+  `TAIL_KEEP` after touchdown). Parked, its heal pick
+  returns that prisoner first, under `AlmostFullHealth`, in reach and
+  sight. The walk is `MOVEMENT_COMBAT` without an interrupt, so a holy
+  priest's Hymn channel isn't cut. `TombInfo` records its prisoner's guid;
+  `sg.hide` notes `block <tomb>`.
+
+**Other failures read, not fixed.** Last phase, Colds, `tank heal` 20/56
+and `front hits` not root-caused this round.
+
+**Reader.** New `313 block heals`: in each stretch of 6 s or more with a
+prisoner asphyxiating, every raid healer bot alive and free of beacon,
+Unchained Magic, Instability and tomb as it starts, up to one per
+asphyxiating prisoner, stands within 2 yd of one before it ends; healer
+Frost Bomb deaths counted. Baseline on 6fb397d49: 25H fails 30/30, 24 of
+120 raid healer windows met, 2 healer bomb deaths (0.07 a pull); 25N
+fails 30/30, 23 of 172 met, none. `--air`
+prisoner lines add the tomb's kind and health at the 4th marker, its
+block healers and a death. `KEPT_MARGIN_PCT` 5. Tests.
+
+**Code, shared code:** Sindragosa `State`, `Tick`, `Walks`, `Heals`,
+`Targets`, `Triggers`, `Actions`, `Definition`; none shared.
+
+**Next window should show:** `313 block heals` passing, healer Frost Bomb
+deaths near 0; `300 prisoner heals` passing where graded; `kept tombs`
+still 60/60; Asphyxiation under 0.29 (25H) and 0.20 (25N) killing blows
+per air-phase prisoner, 25H kept-tomb prisoners under 8.8 ticks; no rise
+in Frost Breath or Cleave hits on raid healers.

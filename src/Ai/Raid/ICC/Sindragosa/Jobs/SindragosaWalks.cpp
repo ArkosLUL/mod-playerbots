@@ -757,6 +757,9 @@ bool BlockOpen(SgState const& st, Player* bot, Creature* boss, TombInfo const& t
     if (st.phase == IccSindragosaPhaseId::Air || boss->GetExactDist2d(tomb.pos) > BLOCK_BREATH_REACH)
         return true;
 
+    if (boss->GetExactDist2d(tomb.pos) <= BODY_KEEP || !OnRangedSide(boss->GetPosition(), tomb.pos))
+        return false;
+
     Unit* victim = boss->GetVictim();
     float const line = victim ? boss->GetAbsoluteAngle(victim) : boss->GetOrientation();
     float const off = std::remainder(boss->GetAbsoluteAngle(tomb.pos) - line, 2.0f * static_cast<float>(M_PI));

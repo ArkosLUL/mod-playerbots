@@ -236,6 +236,10 @@ NITRO_LATE_MS = 500
 SPARE_CAST_MS = 3000
 REAR_SETTLE_MS = 2000
 REAR_TAKE_MS = 5000
+BODY_KEEP = 4.5
+BLOCK_BREATH_KEEP_DEG = 40.0
+BLOCK_BREATH_REACH = 62.0
+RANGED_SIDE_KEEP_DEG = 45.0
 TANK_HEAL_PCT = 50.0
 TANK_HEAL_REACH = 38.0
 TANK_HEAL_STOP_MS = 1000
@@ -1061,9 +1065,22 @@ def show_last(trace: Trace) -> None:
     hides = {guid: [(at, until) for value, at, until in spans if at >= start and value.startswith("buffet ")]
              for guid, spans in spans_of(trace, "sg.hide").items()}
     peaks = peak_stacks(trace, MYSTIC_BUFFET, start, icc.pull_end(trace))
-    print(f"  last phase from {clock(start)}: beacon spots, Mystic Buffet hides, peak Buffet stacks\n")
+    print(f"  last phase from {clock(start)}: beacon spots, tombs by spot and how long each stood, holds with the "
+          f"holder's peak Buffet stacks, Mystic Buffet hides, peak Buffet stacks\n")
     print("    beacons  " + (", ".join(f"{trace.name(guid)} {LAST_SPOTS.get(spot, spot)} {clock(at)}"
                                        for at, guid, spot in beacons) or "none"))
+    tombs = last_tombs(trace)
+    stood = Positions(trace, {guid for _, guid, _, _ in tombs})
+    print("    tombs  " + (", ".join(f"{'B' if on_spot_b(tomb, her) else 'A'} {clock(at)} "
+                                     f"{(stood.rows[guid][-1][0] - at) / 1000:.0f}s"
+                                     for at, guid, tomb, her in tombs) or "none"))
+    levels = stack_levels(trace, MYSTIC_BUFFET)
+    holds = sorted((max(at, start), guid, until) for guid, rows in spans_of(trace, "sg.tank").items()
+                   for value, at, until in rows if value == "1" and until > start)
+    print("    holds  " + (", ".join(
+        f"{trace.name(guid)} {clock(at)} {(min(until, icc.pull_end(trace)) - at) / 1000:.0f}s peak "
+        f"{max([level_at(levels, guid, at)] + [level for when, level in levels.get(guid, []) if at < when < until])}"
+        for at, guid, until in holds) or "none"))
     for guid in sorted({guid for guid, rows in hides.items() if rows} | set(peaks), key=trace.name):
         rows = hides.get(guid, [])
         hidden = sum(until - at for at, until in rows)
@@ -2185,22 +2202,41 @@ def asphyxiation_windows(stays: list[tuple[int, int, int]]) -> list[tuple[int, i
     return [(first, last) for first, last in merged]
 
 
+def block_open(her: tuple | None, cell: tuple | None) -> bool:
+    if her is None or cell is None:
+        return False
+    gap = apart(her, cell)
+    if gap > BLOCK_BREATH_REACH:
+        return True
+    bearing = math.degrees(math.atan2(cell[2] - her[2], cell[1] - her[1]))
+    if gap <= BODY_KEEP or (bearing + 180.0) % 360.0 - 180.0 > -RANGED_SIDE_KEEP_DEG:
+        return False
+    return bearing_off(bearing, math.degrees(her[3])) >= BLOCK_BREATH_KEEP_DEG
+
+
 def guide_block_heals(trace: Trace) -> GuideLine:
     tactic = "313 block heals"
     rule = (f"while a prisoner asphyxiates for {BLOCK_GRADE_MS / 1000:g} s or more, each raid healer bot (sg.healer "
             f"2) free of beacons, Unchained Magic, Instability and tombs as it starts, up to one per asphyxiating "
             f"prisoner, stands within {PRISONER_REACH:g} yd of an asphyxiating prisoner, inside its block, before it "
-            f"ends; healer Frost Bomb deaths counted apart")
+            f"ends; on the ground only prisoners over {BLOCK_BREATH_REACH:g} yd from her count, or ones on S's side "
+            f"{RANGED_SIDE_KEEP_DEG:g} deg or more off T, {BLOCK_BREATH_KEEP_DEG:g} deg or more off her facing and "
+            f"over {BODY_KEEP:g} yd from her centre; healer Frost Bomb deaths counted apart")
     healers = bots(trace, ("heal",))
     bombed = sum(1 for _, guid, _, _ in bomb_deaths(trace) if guid in healers)
     stays = asphyxiations(trace)
     windows = [(first, last) for first, last in asphyxiation_windows(stays) if last - first >= BLOCK_GRADE_MS]
     duties = spans_of(trace, "sg.healer")
     held = aura_windows(trace, (FROST_BEACON, UNCHAINED_MAGIC, INSTABILITY, ICE_TOMB))
-    pos = Positions(trace, healers | {guid for guid, _, _ in stays})
+    boss = boss_guid(trace)
+    pos = Positions(trace, healers | {guid for guid, _, _ in stays} | ({boss} if boss else set()))
+    air = phase_windows(trace, "air")
     graded = met = 0
     for first, last in windows:
         inmates = [(guid, low, high) for guid, low, high in stays if low <= last and high >= first]
+        if not inside(air, first):
+            her = pos.at(boss, first) if boss else None
+            inmates = [stay for stay in inmates if block_open(her, pos.at(stay[0], first))]
         free = [healer for healer in healers
                 if span_value(duties, healer, first) == "2" and not dead_at(trace, healer, first)
                 and not any(who == healer and low <= first <= high for who, low, high in held)]
@@ -2289,7 +2325,7 @@ def rear_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
         for guid in tombs:
             row = pos.at(guid, when)
             if (her and row and row[4] > 0 and when - row[0] <= SNAP_SLACK_MS and pos.rows[guid][0][0] < land
-                    and not in_front(her, row)):
+                    and not in_front(her, row) and apart(her, row) > BODY_KEEP):
                 rear += 1
         alive = [guid for guid in melee if (pos.at(guid, land) or (0, 0, 0, 0, 0))[4] > 0]
         took = sum(1 for guid in alive if any(value.startswith("rear ") and land <= at <= land + REAR_TAKE_MS
@@ -2300,7 +2336,8 @@ def rear_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
 
 def guide_rear_tombs(trace: Trace) -> GuideLine:
     rule = (f"once she lands, a melee DPS bot takes an air tomb in her back half within {REAR_TAKE_MS // 1000} s, "
-            f"graded where one stands there {REAR_SETTLE_MS // 1000} s after touchdown")
+            f"graded where one stands there {REAR_SETTLE_MS // 1000} s after touchdown, over {BODY_KEEP:g} yd from "
+            f"her centre")
     rows = [row for row in rear_landings(trace) if row[1] and row[2]]
     if not rows:
         return GuideLine("rear tombs", "no air tomb behind her with melee alive", NONE, rule)
@@ -2402,18 +2439,29 @@ def guide_buffet_peak(trace: Trace) -> GuideLine:
 
 
 def guide_swap_stacks(trace: Trace) -> GuideLine:
-    rule = f"the holder hands her over at {SWAP_STACKS} Mystic Buffet stacks or fewer"
+    rule = (f"the holder hands her over at {SWAP_STACKS} Mystic Buffet stacks or fewer: no last-phase holder carries "
+            f"more while another tank lives")
     start = last_start(trace)
     if start is None:
         return GuideLine("swap stacks", "no last phase", NONE, rule)
-    handovers = [(guid, at) for guid, spans in spans_of(trace, "sg.tank").items()
-                 for (before, _, _), (after, at, _) in zip(spans, spans[1:])
-                 if before == "1" and after != "1" and at >= start]
-    if not handovers:
-        return GuideLine("swap stacks", "no last-phase swap", NONE, rule)
+    spans = spans_of(trace, "sg.tank")
+    holds = [(guid, max(at, start), until) for guid, rows in spans.items()
+             for value, at, until in rows if value == "1" and until > start]
+    if not holds:
+        return GuideLine("swap stacks", "no last-phase holder", NONE, rule)
+    handovers = sum(1 for rows in spans.values() for (before, _, _), (after, at, _) in zip(rows, rows[1:])
+                    if before == "1" and after != "1" and at >= start)
+    deaths = dead_windows(trace, set(spans))
     levels = stack_levels(trace, MYSTIC_BUFFET)
-    worst = max(level_at(levels, guid, at) for guid, at in handovers)
-    return GuideLine("swap stacks", f"worst {worst} over {len(handovers)} swap(s)", verdict(worst <= SWAP_STACKS), rule)
+    worst = 0
+    for guid, at, until in holds:
+        others = [other for other in spans if other != guid]
+        for when, level in [(at, level_at(levels, guid, at))] + [row for row in levels.get(guid, [])
+                                                                   if at < row[0] < until]:
+            if any(not inside(deaths[other], when) for other in others):
+                worst = max(worst, level)
+    return GuideLine("swap stacks", f"worst {worst} over {len(holds)} hold(s), {handovers} swap(s)",
+                     verdict(worst <= SWAP_STACKS), rule)
 
 
 def breath_victims(trace: Trace, start: int) -> list[tuple[int, int, int]]:
@@ -2468,7 +2516,8 @@ def guide_breath_buttons(trace: Trace) -> GuideLine:
 
 
 def guide_last_beacons(trace: Trace) -> GuideLine:
-    rule = "every last-phase Frost Beacon on a bot sends it to spot A or B"
+    rule = ("every last-phase Frost Beacon on a bot sends it to spot A or B, A first, then the other spot from the "
+            "beacon before")
     start = last_start(trace)
     if start is None:
         return GuideLine("last beacons", "no last phase", NONE, rule)
@@ -2481,7 +2530,12 @@ def guide_last_beacons(trace: Trace) -> GuideLine:
     sent = sum(1 for guid, at in marks
                if any(value in LAST_SPOTS and abs(begin - at) <= BEACON_NOTE_MS
                       for value, begin, _ in beacons.get(guid, [])))
-    return GuideLine("last beacons", f"{sent} of {len(marks)}", verdict(sent == len(marks)), rule)
+    order = [value for _, value in sorted((begin, value) for spans in beacons.values()
+                                          for value, begin, _ in spans if begin >= start and value in LAST_SPOTS)]
+    turns = [order[0] == "7"] + [before != after for before, after in zip(order, order[1:])] if order else []
+    kept = sum(turns)
+    value = f"{sent} of {len(marks)}, {kept} of {len(turns)} on the turn ({''.join(LAST_SPOTS[v] for v in order)})"
+    return GuideLine("last beacons", value, verdict(sent == len(marks) and kept == len(turns)), rule)
 
 
 def guide_far_side(trace: Trace) -> GuideLine:
