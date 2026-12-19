@@ -35,12 +35,14 @@ enum class WalkKind : uint8
     Beacon,
     BuffetHide,
     Unchained,
-    Stand
+    Stand,
+    Block
 };
 
 struct TombInfo
 {
     ObjectGuid guid;
+    ObjectGuid prisoner;
     Position pos;
     float healthPct = 100.0f;
     uint8 tier = 2;
@@ -92,6 +94,9 @@ struct SgBotState
     ObjectGuid buffetTomb;
     Position buffetSpot;
     ObjectGuid buffetTried;
+
+    ObjectGuid blockTomb;
+    Position blockSpot;
 
     uint16 unchainedFor = 0;
     Position unchainedSpot;

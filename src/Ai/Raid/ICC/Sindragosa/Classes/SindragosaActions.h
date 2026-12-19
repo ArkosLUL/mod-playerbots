@@ -98,6 +98,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaBlockAction : public IccSindragosaBossWalkAction
+{
+public:
+    static constexpr char const* Name = "icc sindragosa block heal";
+
+    IccSindragosaBlockAction(PlayerbotAI* botAI) : IccSindragosaBossWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaBuffetHideAction : public IccSindragosaBossWalkAction
 {
 public:

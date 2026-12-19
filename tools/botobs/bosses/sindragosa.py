@@ -52,7 +52,8 @@ What the generic views miss here:
   markers and `sg.tombhold` is `1` while its tombs are held at their floor, 10% on 25-man and 15% on
   10-man. `sg.tombkeep` is how many held tombs stay as hides for the 4th bomb once the 3rd has
   blasted, `0` before; every other one is broken. `sg.hide` is `bomb <tomb>` behind a tomb from a
-  marker, `buffet <tomb>` from Mystic Buffet. `sg.gripstop` is `1` on the ground from 6.5 s before
+  marker, `buffet <tomb>` from Mystic Buffet, `block <tomb>` a raid healer inside the ice block of a
+  tomb whose prisoner asphyxiates, to heal it. `sg.gripstop` is `1` on the ground from 6.5 s before
   her earliest Icy Grip until the Cold ends, when heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `F` the free
   tank's flank, `S`, `stage`, `drag`; `wait` while its walk would cut through a beacon's splash or,
@@ -207,13 +208,14 @@ TOMB_SAME_MS = 1000
 TOMB_GONE_MS = 1500
 TOMB_FLOOR_PCT = {True: 20, False: 40}
 AIR_FLOOR_PCT = {True: 10, False: 15}
-KEPT_MARGIN_PCT = 10
+KEPT_MARGIN_PCT = 5
 PRISONER_MATCH = 3.0
 TOMB_SLACK_PCT = 10
 FREE_ROLE_GRACE_MS = 1000
 STAND_STEP_MS = 500
 PRISONER_REACH = 2.0
 PRISONER_NEAR_MS = 1000
+BLOCK_GRADE_MS = 6000
 TICK_MS = 1000
 ASPHYXIATION_AFTER_MS = 22500
 HEALER_HIDE_STACKS = 2
@@ -951,6 +953,43 @@ def spare_rows(trace: Trace) -> list[dict]:
     return rows
 
 
+def prisoner_tombs(trace: Trace, row: dict, spare: dict) -> dict[int, tuple[str, str, float | None]]:
+    """Per prisoner of the air phase: its tomb's guid counter matched by spot as it was tombed, `kept` when
+    bots hid behind it from the 4th bomb, `spare` when they did not, `-` with no keep, and its health
+    at the 4th marker."""
+    tombs = {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}
+    pos = Positions(trace, tombs | {guid for guid, *_ in row["prisoners"]})
+    out = {}
+    for guid, tombed, freed, _ in row["prisoners"]:
+        cell = pos.at(guid, tombed)
+        tomb = next((tomb for tomb in tombs if pos.rows[tomb] and tombed - SNAP_SLACK_MS <= pos.rows[tomb][0][0] <= freed
+                     and cell is not None and apart(cell, pos.rows[tomb][0]) <= PRISONER_MATCH), None)
+        if tomb is None:
+            continue
+        counter = str(tomb & 0xFFFFFFFF)
+        kind = "-" if "latch" not in spare else "kept" if counter in spare["hides"] else "spare"
+        at = pos.at(tomb, spare["latch"]) if "latch" in spare else None
+        out[guid] = (counter, kind, at[4] if at is not None and at[0] >= tombed else None)
+    return out
+
+
+def block_hides(trace: Trace) -> dict[str, list[tuple[int, int, int]]]:
+    """`(healer, start, stop)` per sg.hide `block` span, by its tomb's guid counter."""
+    out: dict[str, list[tuple[int, int, int]]] = collections.defaultdict(list)
+    for guid, spans in spans_of(trace, "sg.hide").items():
+        for value, start, stop in spans:
+            if value.startswith("block "):
+                out[value.split()[1]].append((guid, start, stop))
+    return out
+
+
+def tombed_deaths(trace: Trace, stays) -> set[tuple[int, int]]:
+    """`(prisoner, tombed)` per tomb stay its prisoner died in."""
+    dead = [(rec.get("g"), rec["t"]) for rec in death_records(trace)]
+    return {(guid, tombed) for guid, tombed, freed, _ in stays
+            if any(who == guid and tombed <= when <= freed + MERGE_GAP_MS for who, when in dead)}
+
+
 def show_air(trace: Trace) -> None:
     if refuse(trace, "AIR"):
         return
@@ -959,9 +998,12 @@ def show_air(trace: Trace) -> None:
         print(f"  no air phase in {PHASE}")
         return
     print(f"  {len(rows)} air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, "
-          f"tomb health when the hold ends, the tombs kept for the 4th bomb, prisoners, bomb deaths")
+          f"tomb health when the hold ends, the tombs kept for the 4th bomb, prisoners with their tomb's kind and "
+          f"health at the 4th marker and the healer inside its block, bomb deaths")
     landings = {land: rest for land, *rest in rear_landings(trace)}
     bombed = bomb_deaths(trace)
+    died = tombed_deaths(trace, tomb_stays(trace))
+    blocks = block_hides(trace)
     for row, spare in zip(rows, spare_rows(trace)):
         print(f"\n  {clock(row['start'])}  held {clock(row['stop'] - row['start'])}")
         print("    beacons  " + (", ".join(f"{trace.name(guid)} {spot}" for guid, spot in row["beacons"]) or "none"))
@@ -979,8 +1021,17 @@ def show_air(trace: Trace) -> None:
                                f"{'' if fired else ' unfired'}" for tomb, hp, gone, fired in spare["spare"])
             print(f"    kept {clock(spare['latch'])}  {spare['kept']}, hides {' '.join(spare['hides']) or 'none'}; "
                   f"spare {spares or 'none'}; released {clock(spare['release'])}")
+        cells = prisoner_tombs(trace, row, spare)
         for guid, tombed, freed, ticks in row["prisoners"]:
-            print(f"    prisoner {icc.who(trace, guid)}  {clock(tombed)} to {clock(freed)}  Asphyxiation {ticks}")
+            tomb = ""
+            if guid in cells:
+                counter, kind, health = cells[guid]
+                tomb = f"  {kind} {counter}" + (f" {health:.0f}%" if health is not None else "")
+                healers = sorted({trace.name(healer) for healer, start, stop in blocks.get(counter, [])
+                                  if start <= freed and stop >= tombed})
+                tomb += f"  block {', '.join(healers)}" if healers else ""
+            print(f"    prisoner {icc.who(trace, guid)}  {clock(tombed)} to {clock(freed)}  Asphyxiation {ticks}"
+                  f"{tomb}{'  died' if (guid, tombed) in died else ''}")
         deaths = [f"{trace.name(guid)} {clock(when)} {stand}"
                   + (f", freed {freed / 1000:.1f}s before" if freed is not None else "")
                   for when, guid, stand, freed in bombed if row["start"] <= when < row["stop"]]
@@ -2123,6 +2174,50 @@ def guide_prisoner_heals(trace: Trace) -> GuideLine:
     return GuideLine(tactic, value, verdict(reached_healed == reached), rule)
 
 
+def asphyxiation_windows(stays: list[tuple[int, int, int]]) -> list[tuple[int, int]]:
+    """`(first, last)` tick per stretch some prisoner asphyxiates, overlapping prisoners merged."""
+    merged: list[list[int]] = []
+    for _, first, last in sorted(stays, key=lambda stay: stay[1]):
+        if merged and first <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], last)
+        else:
+            merged.append([first, last])
+    return [(first, last) for first, last in merged]
+
+
+def guide_block_heals(trace: Trace) -> GuideLine:
+    tactic = "313 block heals"
+    rule = (f"while a prisoner asphyxiates for {BLOCK_GRADE_MS / 1000:g} s or more, each raid healer bot (sg.healer "
+            f"2) free of beacons, Unchained Magic, Instability and tombs as it starts, up to one per asphyxiating "
+            f"prisoner, stands within {PRISONER_REACH:g} yd of an asphyxiating prisoner, inside its block, before it "
+            f"ends; healer Frost Bomb deaths counted apart")
+    healers = bots(trace, ("heal",))
+    bombed = sum(1 for _, guid, _, _ in bomb_deaths(trace) if guid in healers)
+    stays = asphyxiations(trace)
+    windows = [(first, last) for first, last in asphyxiation_windows(stays) if last - first >= BLOCK_GRADE_MS]
+    duties = spans_of(trace, "sg.healer")
+    held = aura_windows(trace, (FROST_BEACON, UNCHAINED_MAGIC, INSTABILITY, ICE_TOMB))
+    pos = Positions(trace, healers | {guid for guid, _, _ in stays})
+    graded = met = 0
+    for first, last in windows:
+        inmates = [(guid, low, high) for guid, low, high in stays if low <= last and high >= first]
+        free = [healer for healer in healers
+                if span_value(duties, healer, first) == "2" and not dead_at(trace, healer, first)
+                and not any(who == healer and low <= first <= high for who, low, high in held)]
+        need = min(len(free), len({guid for guid, _, _ in inmates}))
+        graded += need
+        met += min(need, sum(1 for healer in free if any(
+            first <= sample[0] <= last and sample[4] > 0 and any(
+                low <= sample[0] <= high and (cell := pos.at(guid, sample[0])) is not None
+                and apart(cell, sample) <= PRISONER_REACH for guid, low, high in inmates if guid != healer)
+            for sample in pos.rows[healer])))
+    value = (f"{met} of {graded} raid healer(s) in a block over {len(windows)} window(s), "
+             f"{bombed} healer bomb death(s)")
+    if not graded:
+        return GuideLine(tactic, value, NONE, rule)
+    return GuideLine(tactic, value, verdict(met == graded), rule)
+
+
 def guide_spare_tombs(trace: Trace) -> GuideLine:
     rule = ("once the 3rd Frost Bomb blasts, bots hide from the 4th behind two or three held tombs, both of two, and "
             "every other one is taken as a break before the release")
@@ -2572,7 +2667,7 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free
          guide_chilled_last, guide_cloak, guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast,
          guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism,
          guide_cooldowns, guide_air_wear, guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_prisoner_heals,
-         guide_tomb_victim, guide_spare_tombs, guide_kept_tombs,
+         guide_block_heals, guide_tomb_victim, guide_spare_tombs, guide_kept_tombs,
          guide_rear_tombs, guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_free_hide, guide_buffet_peak,
          guide_swap_stacks,
          guide_breath_buttons, guide_last_beacons, guide_far_side, guide_floor, guide_air_damage, guide_air_tombs,

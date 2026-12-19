@@ -117,6 +117,7 @@ void Scan(SgState& st, Player* bot, uint32 now)
 
         if (prisoner)
         {
+            info.prisoner = prisoner->GetGUID();
             info.tier = PrisonerTier(prisoner);
             info.asphyxiating = prisoner->HasAura(SPELL_SG_ASPHYXIATION);
             info.danger = info.asphyxiating || prisoner->GetHealthPct() < PRISONER_LOW_PCT;

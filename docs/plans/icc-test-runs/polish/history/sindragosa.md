@@ -1458,3 +1458,70 @@ registers the Ice Tomb with `AllowPersonalBurstOnAdds`; `BurstCooldowns` and
 most 2 broken before the 3rd blast; Asphyxiation deaths per air-phase
 prisoner under 0.33 (25H) and 0.27 (25N), at most 0.40; `300 prisoner heals`
 passing where graded.
+
+## Round 19 (build 2d1369fdf, first window)
+
+**Read:** the 25N job 1 and 25H job 2 window reports; `--guide` (r19
+reader) and `--air` on all 60 pulls and `--guide` on the 60 of 1a2673e0e;
+kept tombs' health from the 3rd marker to the 4th blast and the prisoner
+releases; casts on a kept tomb as it broke (icch5); icch19's 2:22 breath
+(`--tanks`, `--hits`, her snapshot victim); Asphyxiation per air-phase
+prisoner on both builds; DPS `sg.target` rules in the hold.
+
+**Deaths a pull** (25N; 25H): Frost Aura 10.3; 12.3, her melee 7.7; 7.1,
+Cleave 4.2; 1.8, Frost Breath 2.7; 2.9, Asphyxiation 2.3; 3.4, Frost Bomb
+0; 2.2, Chilled 1.5; 1.0, Backlash 1.2; 0.2.
+
+**Verdict on r18.** 298 works in A, B and C: `298 last flank` 51/53 (two
+pulls, one cast and 0.5 s at M), `front hits` 42 to 28 pulls. 299 works for
+Asphyxiation: killing blows per air-phase prisoner 0.33 to 0.21 at 25H
+(102 over 492), 0.27 to 0.15 at 25N (69 over 460); ticks per prisoner 8.3
+to 6.3 and 8.6 to 7.0; first tick to release 8.0 to 5.5 s (25H). `299
+cooldowns` 59/60 (iccn19: Army of the Dead at 1:38 on the ground,
+braked). No held air tomb broke before the 3rd blast. 300: `300 prisoner
+heals` 28/32 graded, no change (the question).
+
+**Regression, 25H Frost Bomb 0.1 to 2.2 a pull.** Kept tombs: 5 of 237 at
+25H broke 0.06-1.3 s before the 4th blast (icch5, icch9, icch22, icch25,
+icch28; 0 of 245 on 1a2673e0e), and 53 of the 58 4th-blast deaths stood
+behind them (icch28's 19 wiped it at 2:33). Kept tombs' lowest before the
+blast: 25H median 26% (37%), 23 under 5% (0), the lowest per pull 0-3% (8%
+at the 20% floor); 25N none broke, lowest 1%. Cause: hiders target their
+kept tomb (`AirTombPick`, rule `hide`) down to the 10% floor in the 5.5 s
+after the 4th marker, and damage lands past it: icch5 tomb 797 fell 42% at
+the 4th marker to 9.6% at 84.2 s, 6.7% at 84.7 (a Shadow Bolt cast at 82.8
+s, 23%, landing), 2.3% at 84.9 and broke at 85.0, 0.6 s before the blast,
+9 dead behind it. The hold node stops auto attack, target and pet
+(`IccSindragosaHoldAction`) but not a cast in progress, and a bot mid-cast
+runs no triggers. icch28 also kept tomb 868 at 9% at the 4th marker: the
+keep ranks a DPS prisoner's tomb over health. 25H tombs drop 652k at 10%
+by 65k, under a dozen hiders' 1 s.
+
+**Built (retune, decisions 171/299, lane-tunable).**
+`HeldTombFloorPct` (`SindragosaTargets.cpp`): a kept air tomb's floor is
+the air floor plus `KEPT_TOMB_MARGIN_PCT` 10 (20%, 10-man 25%), its wear
+line 15 over that; hide shares (`UpdateBombHide`) use it.
+`UpdateKeptTombs` ranks a tomb at or under that floor after the rest. Bug
+fix: `CutFlooredTombCasts`, from the duty pass every 250 ms, asks a duty bot
+casting or channelling at a held tomb at its floor to interrupt
+(`RequestSpellInterrupt`, as `CutStoppedCasts`). Back-outs in State.
+Rejected backing the whole floor out (State).
+
+**Other failures read, not fixed.** `299 air wear` high tombs are the
+raid's damage: DPS bots spend the hold 58-73% on `hide`, 22-29% tombed,
+3-5% idle; spare tombs at the release median 27-37%. icch19 2:22: her holder
+died to her melee at 2:14.9 and soulstoned, the free tank took her and
+died at 2:19.6; she took a melee DPS at M (4433.6, 2468.0) and her Frost
+Breath, cast at 2:21.2 on it, hit 17 at M and S before the holder's taunt.
+Last phase not root-caused.
+
+**Reader.** New `kept tombs` (a tomb hidden behind from the 4th bomb
+stands until its blast, by its prisoner's release); `299 air wear` grades a
+kept tomb at floor + 20; tests.
+
+**Code, shared code:** Sindragosa `Targets`, `Walks`, `Tick`; none shared.
+
+**Next window should show:** `kept tombs` passing in every pull, the
+lowest kept tomb at 8% or more; 25H 4th-blast Frost Bomb deaths near 0;
+Asphyxiation killing blows per air-phase prisoner at most 0.27 (25H) and
+0.18 (25N); `299 cooldowns` passing.
