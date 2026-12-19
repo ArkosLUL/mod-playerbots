@@ -384,7 +384,6 @@ HARVEST_LAND_MS = 6250
 PICKUP_DEATH_MS = 15000
 PICKUP_HEAL_MS = 8000
 STACK_HEAL = " heal"
-TAKER_LOW_PCT = 70.0
 TAKER_TAUNT_LEAD_MS = 1000
 TAKER_BUTTON_TAIL_MS = 3000
 TAKER_HEAL_LEAD_MS = 5000
@@ -810,11 +809,6 @@ def show_phase_two_pickup(trace: Trace) -> None:
 
 
 def reaper_takers(trace: Trace) -> list[dict]:
-    """Per Soul Reaper whose victim another tank took him from with an `lk.taunt` `reaper` span starting
-    from 1 s before it to 3 s after: `t`, `taker`, `taunt` (the span's start), `pct` (its health there),
-    `button` (a tank button from 1.5 s before the taunt to 3 s after, or None), `died` (ms from the Soul
-    Reaper to its death within 15 s of the taunt, or None), `healed` (effective healing from
-    `lk.healer`'s tank healers in the 5 s before the Soul Reaper)."""
     tanks = tank_guids(trace)
     taunts = sorted((start, guid) for guid, spans in spans_of(trace, "lk.taunt").items() if guid in tanks
                     for value, start, _ in spans if rule_of(value) == "reaper")

@@ -196,10 +196,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 - **Healers** (`lk.healer`): healer bots ranked paladin, discipline priest, druid, shaman, holy
   priest, then guid; the first two (one with two or three healers, none alone) heal the tanks, the
   next, from five, is free, the rest heal the raid. Ahead of the healer engine a tank healer heals
-  the free tank first from 5 s before each due Soul Reaper (40 s after a Quake, 30.5 s after the
-  last one, 7 s after a heroic return; up to 10 s late) until it lands, else the lowest tank, either
-  under the almost-full threshold, and a raid healer the lowest other member under the
-  medium one, in heal range and sight, off vehicles and Frostmourne; the free one, anyone with nobody
+  the reaper taker (the free tank, else a human tank not holding him) first from 5 s before each
+  due Soul Reaper (40 s after a Quake, 30.5 s after the last one, 7 s after a heroic return; up to
+  10 s late) until it lands, else the lowest tank, either under the almost-full threshold, and a
+  raid healer the lowest other member under the medium one, in heal range and sight, off vehicles
+  and Frostmourne; the free one, anyone with nobody
   under, and a raid healer while the engine's group heal trigger fires keep the engine. Paladin
   healer bots keep their Beacon of Light on the holder, recast under 5 s left, in heal range and
   sight, outside Frostmourne and the outro, the class beacon nodes held while live (`beacon hold`);
@@ -266,7 +267,7 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   the free tank under 70% while its reaper taunt is elected (every button but Frenzied Regeneration
   and every taunt is off the global cooldown, so the taunt still lands at once); Anti-Magic Shell
   only on Soul Reaper (Plague Siphon is physical); class buttons held to 25%; a human tank is called
-  on the same windows.
+  on the same windows, as reaper taker while the holder has Soul Reaper.
 - **Defile** (`lk.defilerun`), from the listener's cast start: the target runs, forced,
   interrupting, to a spot 14 yd off every other member, 12 yd past live puddles, within 40 yd of C,
   on its side of the stack, else 16, 12 or 8 yd straight out. Every other bot but the tanks, edge

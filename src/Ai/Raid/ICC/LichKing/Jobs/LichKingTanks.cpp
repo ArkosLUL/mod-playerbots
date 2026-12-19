@@ -266,6 +266,24 @@ bool TakesReaper(LkState const& st, Player* bot)
     auto const itr = st.taunts.find(bot->GetGUID());
     return itr != st.taunts.end() && itr->second.rule && std::string_view(itr->second.rule) == TAUNT_REAPER;
 }
+
+bool ReaperSwapDue(LkState const& st, Player* holder, Creature* boss)
+{
+    return holder && st.phase != IccLichKingPhaseId::One && IsFighting(st.phase) &&
+           !boss->HasReactState(REACT_PASSIVE) && boss->GetVictim() == holder && HasReaper(holder, boss);
+}
+}
+
+Player* LkReaperTaker(LkState const& st, Player* bot)
+{
+    if (Player* freeTank = PlayerOf(bot, st.freeTank))
+        return freeTank;
+
+    for (Player* member : LkMembersOnMap(bot))
+        if (member->GetGUID() != st.holder && IsLkTankPlayer(member) && !UnableToAct(member))
+            return member;
+
+    return nullptr;
 }
 
 void UpdateReaper(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
@@ -394,8 +412,7 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
     Unit* victim = boss->GetVictim();
     bool const aggressive = !boss->HasReactState(REACT_PASSIVE) && IsFighting(st.phase);
 
-    if (aggressive && st.phase != IccLichKingPhaseId::One && holder && freeTank && victim == holder &&
-        holder->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss)))
+    if (freeTank && ReaperSwapDue(st, holder, boss))
         elect(freeTank, TAUNT_REAPER, boss->GetGUID(), false);
 
     if (aggressive && holder && victim && victim != holder)
@@ -664,6 +681,7 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
     if (!boss->IsInCombat())
         return;
 
+    Player* taker = ReaperSwapDue(st, PlayerOf(sender, st.holder), boss) ? LkReaperTaker(st, sender) : nullptr;
     for (Player* member : LkMembersOnMap(sender))
     {
         if (IsLkDutyBot(member) || !IsLkTankPlayer(member))
@@ -673,13 +691,15 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
         uint32 const hitInMs = HumanWindowHitMs(st, member, boss, window);
         bool const low = member->GetHealthPct() < LowPct(st, member);
         bool const frenzy = FrenzyOn(st, member);
-        if (!low && !window && !frenzy)
+        bool const taking = member == taker && member->GetHealthPct() < HOLDER_LOW_PCT;
+        if (!low && !window && !frenzy && !taking)
             continue;
 
         bool const reaper = member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
         char const* why = low       ? "you are low"
                           : hitInMs ? "Soul Reaper lands"
                           : window  ? "Plague Siphon is high"
+                          : taking  ? "Soul Reaper swap"
                                     : "a Frenzied Shambling is on you";
         if (uint32 const spellId = ReadyTankDefensiveSpell(member, !reaper, 0, hitInMs))
             CallHumanTankDefensive(sender, member, spellId, hitInMs, why, "lk.humancall");

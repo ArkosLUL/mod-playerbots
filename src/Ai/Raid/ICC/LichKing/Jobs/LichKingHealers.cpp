@@ -76,7 +76,7 @@ Player* ReaperTaker(LkState const& st, Player* bot)
     if (!IsReaperDue(st, getMSTime()))
         return nullptr;
 
-    Player* taker = PlayerOf(bot, st.freeTank);
+    Player* taker = LkReaperTaker(st, bot);
     return taker && taker->IsAlive() && !taker->GetVehicle() && !InFrostmourne(taker) &&
                    taker->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth && InHealReach(bot, taker)
                ? taker

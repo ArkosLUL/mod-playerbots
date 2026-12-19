@@ -258,7 +258,9 @@ global cooldowns of the tank buttons and taunts.
    70% opens its button window (`GetLkTankDefensive`), and a tank healer's
    split heal takes it first in that window while under almost-full and in
    reach (`ReaperTaker`, `Jobs/LichKingHealers.cpp`), ahead of the Beacon
-   feed. Every difficulty and size, every reaper taunt.
+   feed. Every difficulty and size, every reaper taunt. Review: with no bot
+   tank free, a human tank not holding him is the taker (`LkReaperTaker`),
+   healed first and called to its button the same way.
 2. 25h free tank's own Shockwave hits (`add tank`): its face spot was 2.5
    yd past one held Shambling from C, so one farther out aimed back across
    C. icch19 (`631_54_the-lich-king_1797689076`): Shamblings at (146°,
