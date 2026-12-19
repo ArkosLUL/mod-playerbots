@@ -54,10 +54,17 @@ void EruptionHazards(PpState const& st, Player* bot, std::vector<Hazard>& out)
 {
     for (Add const& add : st.oozes)
     {
-        Player* victim = add.victim == bot->GetGUID() ? nullptr : MemberOf(bot, add.victim);
-        Creature* ooze = victim ? bot->GetMap()->GetCreature(add.guid) : nullptr;
+        bool const picking = add.victim.IsEmpty();
+        Player* victim = picking || add.victim == bot->GetGUID() ? nullptr : MemberOf(bot, add.victim);
+        Creature* ooze = picking || victim ? bot->GetMap()->GetCreature(add.guid) : nullptr;
         if (!ooze || !ooze->IsAlive())
             continue;
+
+        if (picking)
+        {
+            out.push_back({ooze->GetPosition(), ERUPTION_CLEAR, "eruption", true});
+            continue;
+        }
 
         float const gap = victim->GetExactDist2d(ooze);
         float const lead = gap > 0.1f ? std::min(ERUPTION_LEAD, gap) / gap : 0.0f;

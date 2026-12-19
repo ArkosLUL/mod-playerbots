@@ -47,12 +47,13 @@ What the generic views miss here:
   tank is free. `--abom` names the tank
   whose death an exit followed and how soon it stood up again, a soulstone's rise reading 0.2-0.6 s, and
   splits the Slime Puddle damage on the abomination by the duty noted before each tick: from the puddle an
-  `eat` or `trim` names, or not. It counts the Eat Ooze casts at over 96 energy in the snapshot before, whose
-  4 energy overflows 100.
+  `eat` or `trim` names; from another whose estimated radius covers every spot within the meal's eating
+  depth (its estimated radius less 1.5 yd, 1 at least) of the meal's centre; or neither. It counts the
+  Eat Ooze casts at over 96 energy in the snapshot before, whose 4 energy overflows 100.
 - **`--puddles` estimates stacks**, which no row carries: 7 at a puddle's first snapshot, +1 every 1.5 s to
-  50 with Tear Gas's pause left out, 3 off per Eat Ooze cast put on the live puddle nearest the
-  abomination's snapshot before it; the radius is 2.5 yd × (1 + 0.2 × stacks). A puddle is gone at the
-  first snapshot without it.
+  50 but none while Tear Gas stuns the raid (the players' auras merged, each 20 s at most), 3 off per Eat
+  Ooze cast put on the live puddle nearest the abomination's snapshot before it; the radius is 2.5 yd ×
+  (1 + 0.2 × stacks). A puddle is gone at the first snapshot without it.
 - **`pp.swap` is per tank, sharer or guard**: `take` before the next Mutated Plague, `share` (a damage
   dealer taking one), `back` (a tank taking him back from it), `pickup` off anyone else (a Death Knight or
   paladin damage dealer when no tank is left), `none`. `pp.sharehp` is the health share a would-be sharer's
@@ -87,7 +88,8 @@ What the generic views miss here:
   noted standing on that victim before the eruption, and the eruption's hits say who arrived.
 - **`pp.slotheal` is the set of healers held at their slots**, never stacking on an ooze victim: two
   healer bots not busy elsewhere, kept until they are. `--guide` checks the rule off each eruption's hits
-  instead, which should miss two living healer bots.
+  instead, which should miss two living healer bots, one dead earlier living again once a later snapshot
+  shows it with health.
 - **`--wear` stops at the first death**, after which a wipe's tail swamps every source. Mutated
   Transformation's uptime counts its 2 s ticks, so it reads whether the abomination was up; an eruption
   death's health is the `hp` its own `dmg` row carries, read before the hit.
@@ -132,8 +134,9 @@ What the generic views miss here:
   pickup exit (`pp.abom` `exit`), whichever comes first. The kite fails on a catch above 2 stacks, as
   `--chases` reads it. Kiters healed fails on a death inside a Gaseous Bloat with a spit on its cloud in
   the 20 s before, whatever killed the kiter; a death under an unslowed cloud is counted apart. The
-  abomination out of puddles fails on 10%+ of its Slime Puddle damage off its meal, as `--abom` splits
-  it. Nitro Boosts reads its speed aura against the bot's last accepted walk.
+  abomination out of puddles fails on 10%+ of its Slime Puddle damage from neither its meal nor one
+  covering every spot it could eat that from, as `--abom` splits it. Nitro Boosts reads its speed aura
+  against the bot's last accepted walk.
   Puddle pairs group puddles by first snapshot, a new pair from one seen over 6 s after the last pair's
   start; a pair counts while one ride runs from within 10 s of its start to the next pair's, in phases 1-2,
   and fails on any of its puddles still seen as the next pair shows, with its estimated stacks then.
@@ -152,6 +155,8 @@ What the generic views miss here:
   The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
   Mutated Plague application after the first, judging only those with him and another living tank bot
   seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
+  The phase 3 table line runs from his first phase 3 swing to the first snapshot where a live puddle's
+  estimated radius reaches within 11 yd of his table, as the bots' spot 34 fouls, n/a when that comes first.
 """
 from __future__ import annotations
 
@@ -321,6 +326,9 @@ SPIT_HOLD_PCT = (("2", 82, "80%"), ("3", 37, "35%"))
 LUST = (2825, 32182)
 TEAR_GAS = (71615,)
 LUST_SLACK_MS = 500
+TEAR_GAS_MS = 20000
+TABLE_FOUL_YD = 11.0
+EAT_INSIDE_YD = 1.5
 
 
 def mine(trace: Trace) -> bool:
@@ -500,20 +508,33 @@ def duty_counts(trace: Trace) -> collections.Counter:
     return counts
 
 
-def puddle_wear(trace: Trace) -> tuple[int, int]:
+def puddle_wear(trace: Trace) -> tuple[int, int, int]:
     duties = sorted((rec["t"], str(rec.get("txt", "")).split()) for rec in notes(trace, "pp.abom"))
     times = [when for when, _ in duties]
-    own = stray = 0
+    lives = puddle_lives(trace)
+    eats = puddle_eats(trace, lives)
+    pauses = tear_gas_spans(trace)
+
+    def radius(guid: int, when: int) -> float:
+        return puddle_radius(puddle_stacks(lives[guid][0], when, eats.get(guid, []), pauses)[0])
+
+    own = twin = stray = 0
     for rec in trace.of("dmg"):
         if rec.get("sp") not in SLIME_PUDDLE or trace.entries.get(rec.get("d")) not in ABOMINATIONS:
             continue
         at = bisect.bisect_right(times, rec["t"]) - 1
         duty = duties[at][1] if at >= 0 else []
-        eating = len(duty) == 2 and duty[0] in EATING and duty[1] == str(rec.get("s"))
+        meal = int(duty[1]) if len(duty) == 2 and duty[0] in EATING and duty[1].isdigit() else None
+        source = rec.get("s")
         amount = rec.get("a") or 0
-        own += amount if eating else 0
-        stray += 0 if eating else amount
-    return own, stray
+        if meal is not None and meal == source:
+            own += amount
+        elif meal in lives and source in lives and math.dist(lives[meal][2], lives[source][2]) + \
+                max(1.0, radius(meal, rec["t"]) - EAT_INSIDE_YD) <= radius(source, rec["t"]):
+            twin += amount
+        else:
+            stray += amount
+    return own, twin, stray
 
 
 def eat_energies(trace: Trace) -> list[float]:
@@ -538,10 +559,10 @@ def show_abom(trace: Trace) -> None:
     counts = duty_counts(trace)
     if counts:
         print("  duty switches: " + ", ".join(f"{duty} {n}" for duty, n in sorted(counts.items())))
-    own, stray = puddle_wear(trace)
-    if own or stray:
-        print(f"  Slime Puddle on it: {kilo(own)} from the puddle it was eating, {kilo(stray)} from other puddles "
-              f"or while not eating")
+    own, twin, stray = puddle_wear(trace)
+    if own or twin or stray:
+        print(f"  Slime Puddle on it: {kilo(own)} from the puddle it was eating, {kilo(twin)} from another reaching "
+              f"past every spot it could eat that one from, {kilo(stray)} from other puddles or while not eating")
     eats = eat_energies(trace)
     if eats:
         full = sum(1 for energy in eats if energy + EAT_ENERGY > FULL_ENERGY)
@@ -1440,10 +1461,31 @@ def puddle_eats(trace: Trace, lives: dict) -> dict[int, list[int]]:
     return eats
 
 
-def puddle_stacks(born: int, until: int, eats: list[int]) -> tuple[int, int, int]:
+def tear_gas_spans(trace: Trace) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    for row in aura_windows(trace, TEAR_GAS):
+        stop = min(row["stop"], row["start"] + TEAR_GAS_MS)
+        if spans and row["start"] <= spans[-1][1]:
+            spans[-1] = (spans[-1][0], max(spans[-1][1], stop))
+        else:
+            spans.append((row["start"], stop))
+    return spans
+
+
+def grow_ticks(born: int, when: int, pauses: list[tuple[int, int]] | tuple[()]) -> int:
+    due = max(0, (when - born) // GROW_MS)
+    for start, stop in pauses:
+        first = max(1, -(-(start - born) // GROW_MS))
+        last = min(due, (stop - 1 - born) // GROW_MS)
+        due -= max(0, last - first + 1)
+    return due
+
+
+def puddle_stacks(born: int, until: int, eats: list[int],
+                  pauses: list[tuple[int, int]] | tuple[()] = ()) -> tuple[int, int, int]:
     stacks, ticks, grown, eaten = PUDDLE_STACKS, 0, 0, 0
     for when, bite in [(when, EAT_STACKS) for when in sorted(eats) if when <= until] + [(until, 0)]:
-        due = max(0, (when - born) // GROW_MS)
+        due = grow_ticks(born, when, pauses)
         added = min(PUDDLE_MAX_STACKS - stacks, due - ticks)
         stacks, ticks, grown = stacks + added, due, grown + added
         bitten = min(stacks, bite)
@@ -1474,11 +1516,12 @@ def show_puddles(trace: Trace) -> None:
         return
     end = icc.pull_end(trace)
     eats = puddle_eats(trace, lives)
-    totals = [puddle_stacks(born, end if gone is None else gone, eats.get(guid, []))
+    pauses = tear_gas_spans(trace)
+    totals = [puddle_stacks(born, end if gone is None else gone, eats.get(guid, []), pauses)
               for guid, (born, gone, _) in lives.items()]
     gone = sum(life[1] is not None for life in lives.values())
     print(f"  estimated: {PUDDLE_STACKS} stacks at spawn, +1 every {GROW_MS / 1000} s to {PUDDLE_MAX_STACKS} "
-          f"(Tear Gas pauses left out), {EAT_STACKS} off per Eat Ooze at the puddle nearest the abomination")
+          f"(none under Tear Gas), {EAT_STACKS} off per Eat Ooze at the puddle nearest the abomination")
     print(f"  {len(lives)} puddle(s), {gone} gone before the pull's end; {sum(row[1] for row in totals)} stack(s) "
           f"grown, {sum(row[2] for row in totals)} eaten by {sum(map(len, eats.values()))} Eat Ooze cast(s)")
     over, ridden = capped_ride(trace)
@@ -1486,7 +1529,7 @@ def show_puddles(trace: Trace) -> None:
         print(f"  abomination over {FULL_ENERGY - EAT_ENERGY} energy in {100 * over // ridden}% of its snapshots")
     steps = []
     for when in range(LIVE_STEP_MS, end + 1, LIVE_STEP_MS):
-        live = [puddle_stacks(born, when, eats.get(guid, []))[0] for guid, (born, gone, _) in lives.items()
+        live = [puddle_stacks(born, when, eats.get(guid, []), pauses)[0] for guid, (born, gone, _) in lives.items()
                 if born <= when and (gone is None or when < gone)]
         steps.append(f"{minute(when)} {len(live)}" + (f" ({puddle_radius(max(live)):.0f} yd)" if live else ""))
     if steps:
@@ -1503,7 +1546,7 @@ def show_puddles(trace: Trace) -> None:
             if left is not None and left <= until:
                 cells.append(f"gone {minute(left)} after {len(bites)} eat(s)")
                 continue
-            stacks = puddle_stacks(born, until, bites)[0]
+            stacks = puddle_stacks(born, until, bites, pauses)[0]
             cells.append(f"{stacks} ({puddle_radius(stacks):.0f} yd), {len(bites)} eat(s)")
         print(f"    {minute(start):>5}  " + "; ".join(cells))
 
@@ -1513,6 +1556,7 @@ def guide_pairs_eaten(trace: Trace) -> tuple[str, str]:
     starts = sorted(set(pairs.values()))
     lives = puddle_lives(trace)
     eats = puddle_eats(trace, lives)
+    pauses = tear_gas_spans(trace)
     rides = ride_rows(trace)
     stop = p1_p2_end(trace)
     ridden = gone = 0
@@ -1527,7 +1571,8 @@ def guide_pairs_eaten(trace: Trace) -> tuple[str, str]:
             if end is not None and end <= until:
                 gone += 1
             else:
-                left.append(puddle_stacks(born, until, [when for when in eats.get(guid, []) if when <= until])[0])
+                left.append(puddle_stacks(born, until, [when for when in eats.get(guid, []) if when <= until],
+                                          pauses)[0])
     if not ridden:
         return "n/a", "no pair ridden from its landing to the next"
     shown = f", the biggest left at {max(left)} stacks" if left else ""
@@ -1742,6 +1787,22 @@ def phase_three(trace: Trace) -> int | None:
     return next((start for value, start, _ in icc.phase_steps(trace) if value == "3"), None)
 
 
+def table_fouled(trace: Trace, start: int) -> int | None:
+    lives = puddle_lives(trace)
+    eats = puddle_eats(trace, lives)
+    pauses = tear_gas_spans(trace)
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if when < start:
+            continue
+        for guid, (born, gone, spot) in lives.items():
+            if born <= when and (gone is None or when < gone):
+                stacks = puddle_stacks(born, when, eats.get(guid, []), pauses)[0]
+                if math.dist(spot, TABLE) < puddle_radius(stacks) + TABLE_FOUL_YD:
+                    return when
+    return None
+
+
 def guide_p3_table(trace: Trace) -> tuple[str, str]:
     third = phase_three(trace)
     if third is None:
@@ -1750,21 +1811,27 @@ def guide_p3_table(trace: Trace) -> tuple[str, str]:
                   and trace.entries.get(rec.get("s")) == PUTRICIDE), None)
     if swing is None:
         return "n/a", "no swing of his in phase 3"
+    fouled = table_fouled(trace, third)
+    if fouled is not None and fouled <= swing:
+        return "n/a", (f"a puddle fouled his table {(fouled - third) / 1000:.1f} s after 35%, before his first "
+                       f"phase 3 swing")
     boss = boss_row(trace, rows_before(trace)(swing).values())
     if boss is None:
         return "n/a", "no snapshot of him before his first phase 3 swing"
     yards = math.dist(boss[1:3], TABLE)
+    stop = icc.pull_end(trace) if fouled is None else fouled
     near = total = 0
     for rec in trace.of("snap"):
-        row = boss_row(trace, rec.get("u", [])) if rec["t"] >= swing else None
+        row = boss_row(trace, rec.get("u", [])) if swing <= rec["t"] < stop else None
         if row is not None and row[HEALTH] > 0:
             total += 1
             near += math.dist(row[1:3], TABLE) <= NEAR_TABLE_YD
-    share = 100 * near // max(total, 1)
+    share = 100 * near // total if total else 100
+    until = "the pull's end" if fouled is None else "a puddle fouled his table"
     good = yards <= P3_TABLE_YD and share >= NEAR_TABLE_PCT
     return ("pass" if good else "FAIL"), \
         (f"first phase 3 swing {(swing - third) / 1000:.1f} s after 35%, {yards:.0f} yd from his table; "
-         f"{share}% of phase 3 from it within {NEAR_TABLE_YD:.0f} yd")
+         f"{share}% of the {(stop - swing) / 1000:.1f} s from it to {until} within {NEAR_TABLE_YD:.0f} yd")
 
 
 def guide_bounce(trace: Trace) -> tuple[str, str]:
@@ -1998,22 +2065,33 @@ def guide_slot_healers(trace: Trace) -> tuple[str, str]:
     deaths: dict[int, list[int]] = collections.defaultdict(list)
     for death in combat_deaths(trace):
         deaths[death["g"]].append(death["t"])
+    snaps = [(rec["t"], {row[0]: row[HEALTH] for row in rec.get("u", []) if len(row) > HEALTH})
+             for rec in trace.of("snap")]
+
+    def living(guid: int, when: int) -> bool:
+        died = [death for death in deaths.get(guid, ()) if death < when]
+        if not died:
+            return True
+        seen = [rows[guid] for stamp, rows in snaps if max(died) < stamp < when and guid in rows]
+        return bool(seen) and seen[-1] > 0
+
     short = 0
     for burst in eruptions:
-        alive = {guid for guid in healers - {burst["on"][0]}
-                 if not any(when < burst["when"] for when in deaths.get(guid, ()))}
+        alive = {guid for guid in healers - {burst["on"][0]} if living(guid, burst["when"])}
         short += len(alive - burst["hit"]) < min(SLOT_HEALERS, len(alive))
     return ("pass" if not short else "FAIL"), \
         f"{len(eruptions) - short} of {len(eruptions)} eruption(s) missed {SLOT_HEALERS} living healer bots"
 
 
 def guide_abom_puddles(trace: Trace) -> tuple[str, str]:
-    own, stray = puddle_wear(trace)
-    if not own + stray:
+    own, twin, stray = puddle_wear(trace)
+    total = own + twin + stray
+    if not total:
         return "n/a", "no Slime Puddle on the abomination"
-    share = 100 * stray // (own + stray)
+    share = 100 * stray // total
     return ("pass" if share < STRAY_PUDDLE_PCT else "FAIL"), \
-        f"{share}% of its {kilo(own + stray)} Slime Puddle damage from puddles it wasn't eating"
+        (f"{share}% of its {kilo(total)} Slime Puddle damage from puddles it wasn't eating, "
+         f"{100 * twin // total}% from one overlapping its meal past every eating spot")
 
 
 def guide_pets(trace: Trace) -> tuple[str, str]:
@@ -2236,7 +2314,8 @@ GUIDE = (
      f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3 or a pickup exit", guide_ride),
     ("gas cloud kited", f"no cloud catches its kiter above {KITE_SAFE_STACKS} stacks", guide_kites),
     ("kiters healed", "no kiter of a slowed cloud dies", guide_kiter_heal),
-    ("abomination out of puddles", f"under {STRAY_PUDDLE_PCT}% of its puddle damage from one it isn't eating",
+    ("abomination out of puddles",
+     f"under {STRAY_PUDDLE_PCT}% of its puddle damage from one it isn't eating and could stand clear of",
      guide_abom_puddles),
     ("252 pairs eaten as they land",
      f"every puddle of a pair ridden from within {EAT_RIDE_LEAD_MS // 1000} s of its landing gone before the "
@@ -2263,7 +2342,7 @@ GUIDE = (
     ("healers off the ooze stack", f"each eruption misses {SLOT_HEALERS} living healer bots", guide_slot_healers),
     ("239 phase 3 by his table",
      f"his first phase 3 swing within {P3_TABLE_YD:.0f} yd of his table, then {NEAR_TABLE_PCT}%+ within "
-     f"{NEAR_TABLE_YD:.0f} yd", guide_p3_table),
+     f"{NEAR_TABLE_YD:.0f} yd until a puddle comes within {TABLE_FOUL_YD:.0f} yd of it", guide_p3_table),
     ("239 Pain Suppression share", "no share taunt bare while a discipline priest bot had Pain Suppression free",
      guide_pain),
     ("238 plague bounces in phase 3", "no pass or receive walk in phase 3", guide_bounce),

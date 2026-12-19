@@ -250,8 +250,9 @@ class Abomination(unittest.TestCase):
         self.assertIsNone(pp.bloat_at(trace, CLOUD, 155000))
 
     def test_puddle_damage_splits_the_meal_from_the_rest(self):
-        self.assertIn("  Slime Puddle on it: 9.0k from the puddle it was eating, 2.0k from other puddles or while not "
-                      "eating\n", printed(pp.show_abom, load(puddled())))
+        self.assertIn("  Slime Puddle on it: 9.0k from the puddle it was eating, 0.0k from another reaching past every "
+                      "spot it could eat that one from, 2.0k from other puddles or while not eating\n",
+                      printed(pp.show_abom, load(puddled())))
 
     def test_eats_over_96_energy_overflow(self):
         records = with_energy(with_energy(puddled() + [snap(6500), snap(9500)], 6500, 98.0), 9500, 50.0)
@@ -801,7 +802,15 @@ class Puddles(unittest.TestCase):
         self.assertEqual(pp.puddle_stacks(10000, 40000, []), (27, 20, 0))
         self.assertEqual(pp.puddle_stacks(10000, 70000, [41000, 42000, 43000]), (38, 40, 9))
         self.assertEqual(pp.puddle_stacks(0, 100000, []), (50, 43, 0))
+        self.assertEqual(pp.puddle_stacks(10000, 40000, [], [(20000, 30000)]), (20, 13, 0))
+        self.assertEqual(pp.puddle_stacks(10000, 40000, [], [(0, 12000), (20000, 30000)]), (19, 12, 0))
         self.assertAlmostEqual(pp.puddle_radius(7), 6.0)
+
+    def test_tear_gas_spans_merge_the_raid_and_cap_at_twenty_seconds(self):
+        gas = [aura(200000, SHIV, 71615, PUTRICIDE), aura(200100, MEND, 71615, PUTRICIDE),
+               aura(208000, MEND, 71615, PUTRICIDE, removed=1), aura(209000, SHIV, 71615, PUTRICIDE, removed=1),
+               aura(230000, ARCANE, 71615, PUTRICIDE)]
+        self.assertEqual(pp.tear_gas_spans(load(pull() + gas)), [(200000, 209000), (230000, 250000)])
 
     def test_capped_ride_counts_snapshots_over_96(self):
         self.assertEqual(pp.capped_ride(load(growing())), (3, 3))
@@ -809,7 +818,7 @@ class Puddles(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(pp.show_puddles, load(growing(*self.EATS))), (
             "PUDDLES\n"
-            "  estimated: 7 stacks at spawn, +1 every 1.5 s to 50 (Tear Gas pauses left out), 3 off per Eat Ooze at "
+            "  estimated: 7 stacks at spawn, +1 every 1.5 s to 50 (none under Tear Gas), 3 off per Eat Ooze at "
             "the puddle nearest the abomination\n"
             "  3 puddle(s), 1 gone before the pull's end; 129 stack(s) grown, 12 eaten by 4 Eat Ooze cast(s)\n"
             "  abomination over 96 energy in 100% of its snapshots\n"
@@ -838,8 +847,8 @@ class Guide(unittest.TestCase):
             "caught above 2 stacks: 2:30.000 at 8, 1 died\n"
             "    kiters healed                 pass  [no kiter of a slowed cloud dies] 0 of 1 slowed bloat(s) ended "
             "in the kiter's death, 1 death(s) under an unslowed cloud; 0 healer(s) put a kiter first\n"
-            "    abomination out of puddles    n/a   [under 10% of its puddle damage from one it isn't eating] no "
-            "Slime Puddle on the abomination\n"
+            "    abomination out of puddles    n/a   [under 10% of its puddle damage from one it isn't eating and could "
+            "stand clear of] no Slime Puddle on the abomination\n"
             "    252 pairs eaten as they land  n/a   [every puddle of a pair ridden from within 10 s of its landing "
             "gone before the next lands] no pair ridden from its landing to the next\n"
             "    236 tanked by his table       n/a   [50%+ of phases 1-2 within 30 yd of his table, the ranged and "
@@ -860,7 +869,7 @@ class Guide(unittest.TestCase):
             "    healers off the ooze stack    FAIL  [each eruption misses 2 living healer bots] 0 of 1 eruption(s) "
             "missed 2 living healer bots\n"
             "    239 phase 3 by his table      n/a   [his first phase 3 swing within 10 yd of his table, then 50%+ "
-            "within 30 yd] no swing of his in phase 3\n"
+            "within 30 yd until a puddle comes within 11 yd of it] no swing of his in phase 3\n"
             "    239 Pain Suppression share    n/a   [no share taunt bare while a discipline priest bot had Pain "
             "Suppression free] no share taunt\n"
             "    238 plague bounces in phase 3 n/a   [no pass or receive walk in phase 3] no Unbound Plague in phase "
@@ -925,6 +934,8 @@ class Guide(unittest.TestCase):
                          ("pass", "1 of 1 eruption(s) missed 2 living healer bots"))
         dead = pull() + [{"t": 35000, "e": "death", "g": MEND, "killer": PUTRICIDE}]
         self.assertEqual(pp.guide_slot_healers(load(dead)), ("pass", "1 of 1 eruption(s) missed 2 living healer bots"))
+        risen = dead + [snap(35500, (MEND, 4356.0, 3201.0))]
+        self.assertEqual(pp.guide_slot_healers(load(risen)), ("FAIL", "0 of 1 eruption(s) missed 2 living healer bots"))
 
     def test_ride_counts_to_phase_three_or_the_pickup_exit(self):
         self.assertEqual(pp.guide_ride(load(guided())),
@@ -1094,11 +1105,27 @@ class Guide(unittest.TestCase):
         near = pull() + [snap(205000, (PUTRICIDE, 4356.6, 3265.0)), snap(210000, (PUTRICIDE, 4356.6, 3262.0)), swing]
         far = pull() + [snap(205000, (PUTRICIDE, 4356.6, 3175.0)), snap(210000, (PUTRICIDE, 4356.6, 3175.0)), swing]
         self.assertEqual(pp.guide_p3_table(load(near)),
-                         ("pass", "first phase 3 swing 6.0 s after 35%, 2 yd from his table; 100% of phase 3 from it "
-                                  "within 30 yd"))
+                         ("pass", "first phase 3 swing 6.0 s after 35%, 2 yd from his table; 100% of the 54.0 s from "
+                                  "it to the pull's end within 30 yd"))
         self.assertEqual(pp.guide_p3_table(load(far)),
-                         ("FAIL", "first phase 3 swing 6.0 s after 35%, 88 yd from his table; 0% of phase 3 from it "
-                                  "within 30 yd"))
+                         ("FAIL", "first phase 3 swing 6.0 s after 35%, 88 yd from his table; 0% of the 54.0 s from "
+                                  "it to the pull's end within 30 yd"))
+
+    def test_phase_three_by_his_table_until_a_puddle_fouls_it(self):
+        swing = hit(206000, BULWARK, 0, PUTRICIDE, 6000)
+        puddle = {"t": 1, "e": "unit", "g": CREATURE | 804, "en": 37690, "n": "Growing Ooze Puddle"}
+        dragged = pull() + [puddle, snap(205000, (PUTRICIDE, 4356.6, 3265.0)), swing,
+                            snap(207000, (PUTRICIDE, 4356.6, 3265.0), (CREATURE | 804, 4356.2, 3240.0)),
+                            snap(230000, (PUTRICIDE, 4356.6, 3205.0), (CREATURE | 804, 4356.2, 3240.0)),
+                            snap(240000, (PUTRICIDE, 4356.6, 3205.0), (CREATURE | 804, 4356.2, 3240.0))]
+        self.assertEqual(pp.table_fouled(load(dragged), 200000), 230000)
+        self.assertEqual(pp.guide_p3_table(load(dragged)),
+                         ("pass", "first phase 3 swing 6.0 s after 35%, 2 yd from his table; 100% of the 24.0 s from "
+                                  "it to a puddle fouled his table within 30 yd"))
+        early = pull() + [puddle, snap(201000, (CREATURE | 804, 4356.2, 3250.0)), swing,
+                          snap(205000, (PUTRICIDE, 4356.6, 3265.0), (CREATURE | 804, 4356.2, 3250.0))]
+        self.assertEqual(pp.guide_p3_table(load(early)),
+                         ("n/a", "a puddle fouled his table 1.0 s after 35%, before his first phase 3 swing"))
 
     def test_plague_bounces_in_phase_three(self):
         bounce = [aura(210000, BULWARK, 72856, PUTRICIDE), note(210100, BULWARK, "pp.plague", "bounce")]
@@ -1175,11 +1202,24 @@ class Guide(unittest.TestCase):
 
     def test_abomination_puddle_damage_off_its_meal_fails(self):
         records = puddled()
-        self.assertEqual(pp.puddle_wear(load(records)), (9000, 2000))
+        self.assertEqual(pp.puddle_wear(load(records)), (9000, 0, 2000))
         self.assertEqual(pp.guide_abom_puddles(load(records)),
-                         ("FAIL", "18% of its 11.0k Slime Puddle damage from puddles it wasn't eating"))
+                         ("FAIL", "18% of its 11.0k Slime Puddle damage from puddles it wasn't eating, 0% from one "
+                                  "overlapping its meal past every eating spot"))
         self.assertEqual(pp.guide_abom_puddles(load([rec for rec in records if rec.get("t") != 10000])),
-                         ("pass", "0% of its 9.0k Slime Puddle damage from puddles it wasn't eating"))
+                         ("pass", "0% of its 9.0k Slime Puddle damage from puddles it wasn't eating, 0% from one "
+                                  "overlapping its meal past every eating spot"))
+
+    def test_a_puddle_covering_every_eating_spot_is_not_stray(self):
+        other = CREATURE | 804
+
+        def twinned(other_x: float) -> list[dict]:
+            return [rec for rec in puddled() if rec.get("t") != 10000] + [
+                {"t": 1, "e": "unit", "g": other, "en": 37690, "n": "Growing Ooze Puddle"},
+                snap(5000, (PUDDLE, 4356.0, 3230.0), (other, other_x, 3230.0)),
+                hit(8500, ABOMINATION, 72869, other, 2000)]
+        self.assertEqual(pp.puddle_wear(load(twinned(4357.0))), (9000, 2000, 0))
+        self.assertEqual(pp.puddle_wear(load(twinned(4362.0))), (9000, 0, 2000))
 
     def test_pets_sent_on_the_erupting_ooze(self):
         records = with_class(pull(), ARCANE, pp.CLASS_HUNTER)

@@ -2004,3 +2004,84 @@ catches at most 5, at most 1 berserk wipe. Back-out: the wade if
 pass 80. No retunes.
 
 **Shared code:** none. **Questions:** State 1.
+
+## Round 25 (build `9423e1ad5`, round 24's code)
+
+**Read:** window reports `w166-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide` and `--chases` over all 60;
+scratch counts of the abomination's Slime Puddle by where it stood and a
+replay of the new meal spot over its ticks, slowed chases' `pp.kite`
+branches after the spit, 25H energy at 80% and each spit, the transition
+cloud's life, slot healers at each eruption, P3 tanks at each taunt-range
+miss.
+
+**Deaths** (25N, 25H): his melee 143, 113; Mutated Plague 118, 19;
+Eruption 58, 154; Malleable Goo 40 (6 pulls), 3; Mutated Slime/Slime
+Puddle 38, 20; Expunged Gas 33, 363; Choking Gas Explosion 29, 15;
+Transformation 19, 120; Bloat 10, 79; Adhesive 0, 19; Unbound Plague 0,
+11. 25N killed 15, 14
+clean; 6 wipes in P2 at 4:30-6:17 to eruptions and goo on the stack, 2 at
+the berserk. 25H closest 12% (icch12, C), 5 pulls reaching P3.
+
+**Verdict on round 24:**
+
+- **Wade** (25N): holds. Off-tank in taunt range 9 to 4 pulls (1 on 25H),
+  7 of 273 applications (18), 3 after a reach walk and a dodge (16);
+  Mutated Plague 227 to 118, plague holders healed 12 to 9, Mutated Slime
+  61 to 38, clean kills 11 to 14; berserk wipes 1 to 2 (target at most 1).
+  Back-out clear.
+- **280 backed out** (25H): holds. From 82% to 80% 31 chases, all slowed,
+  1 caught (67, 41 caught); 252 10 to 2, Slime Puddle 48 to 20, 1 pull
+  never at 80% (7), medians 69-73% (78-80%). Missed: Expunged Gas 363
+  (under 300), the heroic gate 7 (at most 5), the pre-stack 5 (at most 3):
+  the catches moved to the transition re-pick and early P2 (question 2).
+
+**1. The driver eats from the meal's centre inside another puddle**
+(abomination out of puddles 26: 9, 17). Its Slime Puddle: 18,783k from
+meals, 2,108k from other puddles, 1,528k (72%) of that standing at a
+meal's centre. iccn27: a pair landed at 0:10.8 and 0:11.0, 6.3 yd apart;
+it ate the first from its centre, inside the second, ticked by both from
+0:19.9 to 0:22.9. Bug: with no spot clear by 1 yd (an overlapping pair),
+`GetPpAbomPlan` (`PutricideAbomination.cpp`) sent it to the meal's centre.
+Fix: `LeastFouledMealSpot` takes, of the centre and rings 2 yd apart (16
+bearings) within its eat reach, the point farthest out of every other
+puddle that still eats the meal (nearer its centre than any other's,
+inside the kite disk), staying put where it stands already eats clear of
+them or within 1 yd of that point's clearance. Replay: 86 of 256 centre
+ticks (504k) avoided, 146 shallower; pulls failing about 26 to 16. Every
+difficulty.
+
+**2. A slowed kite boxes itself in** (gas cloud kited 32). With its bloat
+above 2 stacks, 23 of 136 25N slowed chases and 24 of 110 25H fell back to
+an unslowed pass 2+ s after a spit whose slow covers the bloat; 4 of the 7
+slowed catches were among them. icch27 1:20: `hold`, `reach`, `hold` to
+1:25.9, then `back`, `wall`, caught 1:27.4 at 7 stacks, 19 dead; iccn23
+5:32 the same, 19 dead. Bug:
+`SlowedKite` (`PutricideKite.cpp`) ranks a hold or leg by its healer bucket
+only, so it takes an end from which no slowed leg is left. Fix:
+`OnwardLeg` checks, from each end with the cloud closed in for the time to
+reach it, whether one of 18 legs still keeps the gap clear of hazards and
+other victims; holds and legs leaving one rank first, the healer bucket
+second. Every difficulty, the heroic transition's stack bucket too.
+
+**Not picked:** 239 26 (question 1); 25H unslowed re-picks (question 2);
+healers off the ooze stack 18 (mixed: slot healers hit 1-10 yd off with no
+dodge walk, a dead slot healer); no add at a transition 14 (no window
+before the cap); 25N's early P2 wipes (normal's P1-P2 code unchanged since
+`ba5375e96`, watched).
+
+**Reader:** `--chases` marks `boxed N`, the kiter's unslowed `pp.kite`
+legs while its bloat is above 2 stacks, from 2 s after the first spit cast
+at most 6.25 s before the bloat (an earlier one's slow ends first, so the
+bot kites unslowed by design), and counts the boxed slowed chases and
+their catches. Tests.
+
+**Next window should show:** abomination out of puddles at most 16 pulls
+(26), 252 at most 3 (3); boxed slowed chases under 12 25N and 12 25H (23,
+24), slowed catches under 7 (7), slowed-chase kiter deaths under 30 (30),
+237 kited through at most 1 (1); 25N clean kills 14+, early P2 wipes at
+most 3 (6), berserk wipes at most 1. Back-outs: the meal spot if 252 fails
+5+ or out of puddles 26+; the onward-leg rank if slowed catches pass 7 or
+slowed-chase kiter deaths pass 30. No retunes.
+
+**Shared code:** none. **Questions:** State 1, 2.
