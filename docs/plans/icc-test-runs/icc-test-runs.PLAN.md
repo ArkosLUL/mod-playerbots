@@ -104,9 +104,8 @@ asphyxiating prisoner's block) and Lich King r29's two.
 
 The user's answers: decisions 308-313. Lich King r30 builds 308-310 and
 312 with the findings' lane fixes on window 181's pulls; Sindragosa r20
-builds 313 (r19 began before it). Lich King r29's two questions (a
-defensive on every reaper taunt; the taunt spared 8 s before Soul Reaper)
-are still open.
+builds 313 (r19 began before it). Lich King r29's two questions are
+decisions 314 and 315, also for Lich King r30.
 
 **Window 180, build `2d1369fdf`** (2026-12-19): Sindragosa r18, 60 of 60
 valid, no crash, no kill. 25N closest 11% (12%), medians 18-22% (22-24%);
@@ -1696,6 +1695,15 @@ which rewrote them after those docs were written.
     (2026-12-19): once a tomb's prisoner asphyxiates, one raid healer bot
     hides inside its block, about 1.5 yd from the tomb's centre, to heal it
     (Sindragosa r18's option a); the round watches healer Frost Bomb deaths.
+314. **Lich King defensive on every Soul Reaper taunt** (2026-12-19): the
+    free tank takes a defensive with every reaper taunt at any health, and
+    spends no other defensive from 15 s before the due Soul Reaper unless
+    under 40% (Lich King r29's question 1). Every difficulty. Amends 304's
+    70% line.
+315. **Lich King free tank's taunt kept for Soul Reaper** (2026-12-19): from
+    8 s (its taunt's cooldown) before the due Soul Reaper until the swap,
+    the free tank taunts nothing else (Lich King r29's question 2). Every
+    difficulty.
 
 ## Facts
 
