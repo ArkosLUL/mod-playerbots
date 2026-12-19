@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -44,16 +45,78 @@ constexpr float DRIVE_RING_STEP = 2.0f;
 constexpr float DRIVE_RING_MAX = 16.0f;
 constexpr uint8 DRIVE_ANGLES = 16;
 constexpr float SLASH_INSIDE = 1.0f;
+constexpr float RESERVE_LEFTOVER = 5.0f;
+constexpr float HALF_STACK = 0.25f;
 
 bool NewestPair(PpState const& st, Puddle const& puddle)
 {
     return getMSTimeDiff(puddle.bornMs, st.pairLandedMs) <= PAIR_SPREAD_MS;
 }
 
+bool MayEat(PpState const& st, Puddle const& puddle, bool overflows)
+{
+    if (puddle.guid == st.reserve.Get())
+        return st.phase == 1 ? !st.reserveTrimmed : !overflows;
+
+    return !overflows || NewestPair(st, puddle) || st.spentReserves.count(puddle.guid);
+}
+
 bool Edible(PpState const& st, Puddle const& puddle)
 {
     bool const overflows = !st.abomination.IsEmpty() && st.abomEnergy + EAT_ENERGY > st.abomMaxEnergy;
-    return !overflows || NewestPair(st, puddle);
+    return MayEat(st, puddle, overflows);
+}
+
+bool BornLater(Puddle const& puddle, Puddle const& than)
+{
+    int32 const after = static_cast<int32>(puddle.bornMs - than.bornMs);
+    return after > 0 || (after == 0 && than.guid < puddle.guid);
+}
+
+void UpdateReserve(PpState& st)
+{
+    auto const live = [&st](ObjectGuid guid)
+    {
+        return std::any_of(st.puddles.begin(), st.puddles.end(),
+                           [guid](Puddle const& puddle) { return puddle.guid == guid; });
+    };
+
+    for (auto spent = st.spentReserves.begin(); spent != st.spentReserves.end();)
+        spent = live(*spent) ? std::next(spent) : st.spentReserves.erase(spent);
+
+    ObjectGuid reserve = st.reserve.Get();
+    if (st.phase == 3 || !live(reserve))
+        reserve.Clear();
+
+    if (st.heroic && st.phase == 1 && st.gateSinceMs)
+    {
+        Puddle const* newest = nullptr;
+        for (Puddle const& puddle : st.puddles)
+            if (static_cast<int32>(puddle.bornMs - st.gateSinceMs) >= 0 && (!newest || BornLater(puddle, *newest)))
+                newest = &puddle;
+
+        if (newest && newest->guid != reserve)
+        {
+            if (!reserve.IsEmpty())
+                st.spentReserves.insert(reserve);
+
+            st.spentReserves.erase(newest->guid);
+            reserve = newest->guid;
+            st.reserveTrimmed = false;
+        }
+    }
+
+    if (reserve.IsEmpty())
+        st.reserveTrimmed = false;
+    else if (st.phase == 1)
+        for (Puddle const& puddle : st.puddles)
+            if (puddle.guid == reserve && puddle.radius < RESERVE_LEFTOVER + HALF_STACK)
+                st.reserveTrimmed = true;
+
+    if (st.phase == 3)
+        st.spentReserves.clear();
+
+    st.reserve = reserve;
 }
 
 bool FreeOfPuddles(PpState const& st, Position const& at, Puddle const* eaten, float margin)
@@ -313,6 +376,7 @@ void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& membe
 
 void UpdateEating(PpState& st)
 {
+    UpdateReserve(st);
     if (st.driver.Get().IsEmpty())
     {
         st.eating.Clear();
@@ -462,7 +526,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     bool const overflows = abo->GetPower(POWER_ENERGY) + EAT_ENERGY > abo->GetMaxPower(POWER_ENERGY);
     for (Puddle const& puddle : st->puddles)
     {
-        if (passing || puddle.guid != st->eating || (overflows && !NewestPair(*st, puddle)))
+        if (passing || puddle.guid != st->eating || !MayEat(*st, puddle, overflows))
             continue;
 
         Creature* unit = bot->GetMap()->GetCreature(puddle.guid);
@@ -477,7 +541,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         bool const both = target && ClearDriveSpot(*st, puddle.at, inside, target->GetPosition(), &puddle, byTarget) &&
                           byTarget.GetExactDist2d(target) <= reach;
         bool const settled = here.GetExactDist2d(puddle.at) <= inside && FreeOfPuddles(*st, here, &puddle, 0.0f);
-        plan.duty = PpAbomDuty::Eat;
+        plan.duty = st->phase == 1 && puddle.guid == st->reserve.Get() ? PpAbomDuty::Trim : PpAbomDuty::Eat;
         plan.target = unit;
         if (settled && (!both || here.GetExactDist2d(target) <= reach))
             plan.spot = here;
@@ -533,6 +597,8 @@ char const* PpAbomDutyName(PpAbomDuty duty)
             return "spit";
         case PpAbomDuty::Eat:
             return "eat";
+        case PpAbomDuty::Trim:
+            return "trim";
         case PpAbomDuty::Slash:
             return "slash";
         case PpAbomDuty::Exit:

@@ -405,7 +405,7 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
     else
         driving = false;
 
-    if (plan.duty == PpAbomDuty::Eat && plan.cast)
+    if ((plan.duty == PpAbomDuty::Eat || plan.duty == PpAbomDuty::Trim) && plan.cast)
     {
         uint32 const eatId = aiContext->GetValue<uint32>("vehicle spell id", "Eat Ooze")->Get();
         uint32 const before = abo->GetPower(POWER_ENERGY);

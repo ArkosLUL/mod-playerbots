@@ -137,6 +137,9 @@ struct PpState
     RaidObs::ObsValue<ObjectGuid> driver{"pp.driver"};
     std::unordered_map<ObjectGuid, uint32> risingSinceMs;
     ObjectGuid eating;
+    RaidObs::ObsValue<ObjectGuid> reserve{"pp.reserve"};
+    bool reserveTrimmed = false;
+    std::unordered_set<ObjectGuid> spentReserves;
     ObjectGuid lastTank;
     RaidObs::ObsValue<ObjectGuid> waiter{"pp.waiter"};
     RaidObs::ObsGuidMap<RaidCover> cover{"pp.cover"};

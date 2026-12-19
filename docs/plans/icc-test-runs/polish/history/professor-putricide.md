@@ -2625,3 +2625,104 @@ puddles` fails over 10 (7), Slime Puddle kills the abomination in more
 than 3 25H pulls, or 25H Transformation deaths pass 160 (127).
 
 **Shared code:** none touched. **Questions:** none.
+
+## Round 33 (build `55efd424b`, round 32's code)
+
+**Read:** window reports `w189-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide`, `--transition`, `--adds`
+and `--puddles` over all 60, `--phases` over 25N and `--abom` over 25H
+here and on `9afb6ab40`; the new `--gate` over both builds' 120 traces;
+scratch: blast and goo hits on ooze stackers against the victim's distance
+from the room's centre.
+
+**Deaths** (25N, 25H; `9afb6ab40` in brackets): his melee 143 in 16 pulls
+(73), 104 (103); Mutated Plague 129 in 9 (50); Expunged Gas 97 in 8 (88),
+418 in 27 (256); Mutated Slime/Slime Puddle 50 (30), 12 (91); Eruption 23
+(41), 92 (141); Bloat 12, 100 (56); Malleable Goo 12 (49); Transformation
+8, 96 (127); Choking Gas Explosion 7, 9; Unbound Plague 12, Adhesive 11
+(25H).
+
+**Verdict on round 32.**
+317 (39%): back-out fired, so it is the user's call (Open questions).
+- 25N median kill 8:54 (7:52), and 5 wipes ran past 9:30: iccn4, 5, 8, 11
+  and 12.
+- `--gate`: the 39% hold ran a median 95 s to 35% (31 s from 37%), pp.gate
+  holding 67.2 s (26.5).
+- The first push came at a median 48 s and 37.9% (23 s, 35.8%), with an
+  add up in all 27 holds (20 of 25); 18 of 27 pushed twice or more (4).
+- 35% was met with an add up in 13 (8). P2 lasted a median 5:25 (4:30), and
+  P3 wipes rose to 12 (7); 6 of 9 25N cloud catches came from clouds left
+  from 35% (iccn9, 13, 24, 26, 27, 28).
+- Root cause in the Fight model's gate line (`PutricideTargets.cpp:203-228`).
+  The 84% hold shows the same: a median 94-95 s to 80% on both builds, the
+  first push near 50 s and 82.4% with an add up, and 80% met with an add up
+  in 14 of 30 (13). That root-causes 316's open gap.
+
+318: partial.
+- Stack out fails fell from 19 to 11 (8, 3; target at most 3) and stacker
+  hits from 136 to 53 (target under 30).
+- 25N goo deaths fell from 49 to 12 (target met).
+- Back-outs clear: Eruption deaths 23 and 92, healers off the stack 3, table
+  side 0.
+
+320: holds.
+- 252 failed 0 (11), 237 stacked 3 (20), 25H Slime Puddle deaths 12 (91).
+- Back-outs clear: out of puddles 0, Transformation 96.
+- Side effect: the 25H driver met 80% with a median 90.5 energy (98.5), 11
+  under 80 (7). Transition chases ran unslowed 67 times in its first 50 s,
+  over 19 pulls (18 over 8). Kept, one build being no trend; transition-window
+  deaths still fell from 153 to 132.
+
+**1. Stackers by his table** (20 of the 53 hits, 2 pulls).
+- iccn19: goo cast at 6:17.4 landed at 6:20.9 on a victim 52.5 yd from the
+  centre, 12 hits, 7 dead, opening the wipe.
+- iccn8, 5:02.9: a blast on a victim 51 yd out, 8 hits.
+- Cause: `OozeStackPoint` keeps only ring points within 42 yd of the centre
+  (`PutricideStack.cpp:352-361`). Past about 46 yd the ring is empty,
+  `StruckRing` of an empty ring is false (`:282-295`), and the stacker takes
+  the base point inside the hazard.
+- Built (`:363-368`): with an empty ring, `StepOut` runs while an armed blast
+  or landing goo plus 1 yd, or a goo in flight, covers the base point; else
+  the stacker keeps the base point.
+
+**2. Stackers walking in** (the other 33 hits, mostly blasts with a full ring).
+- iccn14: stackers dodged a blast at 5:10.4, then a new victim's stack at
+  5:10.96 walked them back through it: 6 hits and 4 dead at 5:12.2.
+- iccn19, 2:29-2:32: stackers walked 30 yd from near him through the bomb
+  area, 8 hits.
+- Also icch18 6:42 (6), icch21 7:57 (4), iccn30 2:30 (3).
+- Cause: `GetPpStackWalk` walked straight to the point, and nothing checked
+  the walk.
+- Built (`:258-280`, `:461-468`), for a point clear of armed blasts and
+  landing goo: a stacker within 1 yd of one walks to the nearest spot clear
+  of them (2 yd rings to 30 yd, nearest the point first). One whose straight
+  walk crosses one holds, and `IccPutricideStackAction` stops it there, free
+  to cast (`PutricideActions.cpp:311-318`). Holds last 2 s at most: a blast
+  is armed from 8 s and goes off at 10, and goo counts within 2 s of landing.
+
+**Reader:**
+- New `--gate`: each hold split by `pp.gate` state, with his health, the
+  adds and the energy, plus the experiments cast and the adds at the
+  crossing.
+- The stack-out line now counts hits on a victim with no ring point in the
+  room apart. Over this window that gives 20, all in iccn19 and iccn8.
+- Tests added.
+
+**Not picked:** gas cloud kited 37 (320's reserve, the gate); plague holders
+healed 17 (late P3s); Blink 10 (jumps not landing farther, not root-caused).
+
+**Next window should show:**
+- `stack out of blasts and goo` at most 3 (11).
+- Stacker hits under 20 (53), 0 of them on a victim with no ring point in
+  the room (20).
+- 25N Choking Gas Explosion deaths under 5 (7).
+
+Back out round 33's walk-in hold:
+- if Eruption deaths pass 60 on 25N (23) or 200 on 25H (92);
+- or if `healers off the ooze stack` fails in more than 3 pulls (3).
+
+Back out 320 (restore 217's stop at 100) if the 25H driver again meets 80%
+with a median under 95 energy and `gas cloud kited` fails in more than 25
+25H pulls (28).
+
+**Shared code:** none touched. **Questions:** State 1.
