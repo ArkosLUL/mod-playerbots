@@ -895,9 +895,15 @@ class Puddles(unittest.TestCase):
             "  live every 30 s, biggest radius:  0:30 2 (12 yd), 1:00 3 (22 yd), 1:30 2 (28 yd), 2:00 2 (28 yd), "
             "2:30 2 (28 yd), 3:00 2 (28 yd), 3:30 2 (28 yd), 4:00 2 (28 yd)\n"
             "\n"
-            "  each pair: every puddle's stacks and radius as the next pair shows or the pull ends, its eats\n"
-            "     0:10  27 (16 yd), 0 eat(s); 27 (16 yd), 0 eat(s)\n"
-            "     0:40  50 (28 yd), 0 eat(s)\n"))
+            "  each pair: the abomination's energy as it landed, every puddle's stacks and radius as the next pair "
+            "shows or the pull ends, its eats\n"
+            "     0:10  abom 100  27 (16 yd), 0 eat(s); 27 (16 yd), 0 eat(s)\n"
+            "     0:40  abom 100  50 (28 yd), 0 eat(s)\n"))
+
+    def test_pairs_landing_unridden_show_no_energy(self):
+        records = [rec for rec in growing() if rec["e"] != "snap"] + [
+            snap(10000, (PUDDLE, 4356.0, 3232.0), (CREATURE | 804, 4380.0, 3200.0))]
+        self.assertIn("     0:10  abom   -  50 (28 yd)", printed(pp.show_puddles, load(records)))
 
     def test_section_without_puddles(self):
         self.assertEqual(printed(pp.show_puddles, load(pull()[:6])), "PUDDLES\n  no Growing Ooze Puddle seen\n")

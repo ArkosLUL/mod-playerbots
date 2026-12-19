@@ -2413,3 +2413,78 @@ melee passes 200.
 
 **Shared code:** none touched (`MoveTo`'s `backwards` already existed).
 **Questions:** State 1.
+
+## Round 30 (build `67d59dd12`, round 29's code)
+
+**Read:** window reports `w182-professor-putricide-25n-job1.md` and
+`-25h-job2.md` (30 valid pulls each); `--guide`, `--drag`, `--transition`,
+`--abom`, `--chases`, `--plague` and the postmortem over all 60; scratch:
+P1 damage rate and add lives per design, P3 tank damage taken holding and
+tank cooldowns, the brake's time under each holder, bomb blasts and goo
+against `pp.stack`, the 82% and 37% holds' leak, transition spits against
+80%.
+
+**Deaths** (25N, 25H): his melee 119 (16 pulls), 110 (29); Mutated Plague
+72 (9), 0; Expunged Gas 51 (5), 345 (21); Eruption 41 (9), 183 (24);
+Mutated Slime/Slime Puddle 37 (9), 28 (8); Choking Gas Explosion 33 (8), 4;
+Malleable Goo 33 (10), 20 (2); Transformation 22, 74; Bloat 13, 56; Unbound
+Plague 0, 20. 25N killed 17 (8), 16 clean; 25H killed 2 (icch28 A, icch6
+C), the first heroic kills.
+
+**Verdict on round 29.** 303 (energy hold): the driver met 80% with a
+median 91 energy (71; A 93, B 77, C 99), 25H gas cloud kited 27 to 22
+(target 20), Expunged Gas 415 to 345, Eruption 183 (back-out 200). Its
+back-out condition, 25H `no add at a transition` over 15, tripped (17): 16
+pulls met 80% with an add up, holds lasting 37-131 s and leaking 0.9-2.8%.
+303 is the user's decision and 316 targets that leak, so kept; judge it
+again on 316's build. 303's ooze spit failed 5 (6), see fix 3. 306: the
+holder walked with him behind a median 12% (33%, target 10%), his melee
+173 to 119, Mutated Slime 85 to 37, plague holders 9 (target 9), 25N clean
+8 to 16. Spot moves rose 3.4 to 4.9 a minute, over the 4.7 back-out, but
+the yards a minute fell 95 to 84 and every harm figure fell: the
+nearest-the-fouled pick is the user's 306, so kept.
+
+**1. Decision 316** (25H `no add at a transition` 17). The heroic gate
+opens at 84%, not 82%, so a hold leaking up to 2.9% ends above 81%.
+
+**2. The ooze stack point clear of bombs and goo** (25N Choking Gas
+Explosion 33, Malleable Goo 33; 25N stackers 116 hits in 13 pulls, 25H 65
+in 7). Root cause: `Dodges()` skips stack duty, and the stack point, 1.5 yd
+toward his table, ignored every hazard: iccn20's 2:30 blast hit 17
+stackers, inside the gas at 1.9 yd; iccn16's goo killed 8 (A's P2 wipe);
+icch22's goo 24. Built: the point stays while nothing reaches within a yard
+of it; else the ring point nearest it, 1.5, 2.75 or 4 yd off the victim
+(16 bearings, in the room), clear of gas, armed blasts, goo landing within
+2 s, every bomb's 10 yd blast, goo in flight and puddles; else the base
+point if only blasts and goo still to come cover it; else a ring point
+clear of all but those; else one clear of gas and puddles; else the base
+point. A stacker inside gas, an armed blast or landing goo walks out even
+within 1.5 yd of the point. Within 4 yd the eruption is still shared.
+Reader: `--guide` `stack out of blasts and goo`, hits of either on a bot
+whose `pp.stack` names a victim; test. Review: the lane's last resort, the
+dodge's nearest clear spot up to 30 yd off, was backed out as a plan
+change (decision 38, question 2); 84 of the 116 25N hits and 43 of the 65
+25H came from a blast or goo covering every point within 4 yd (the
+blast's bomb, the goo's landing point, at radius plus 1 yd).
+
+**3. The transition ooze hold from 80% itself** (303 failing 5). icch12,
+icch16 and icch21 spat on the P1 ooze 0-106 ms after 80%: the bots see
+phase 2 one hit before he turns passive, with the gate already off. Built:
+on heroic, phase 2 holds ooze spits until he has resumed once. icch9 and
+icch30 spat 2.4-3.4 s before his first swing, after he turned aggressive:
+the reader reads the resume off that swing; not changed.
+
+**Not picked:** 25N 35% leak (question 1); B's roster gap (State); 25H 237
+stacked 15, Blink 8, iccn8's goo at 5:12 killing 10 who dodged to one
+point: not root-caused.
+
+**Next window should show:** no Choking Gas Explosion or Malleable Goo hit
+on a stacker but from a blast or goo covering every point within 4 yd of
+the victim (on `67d59dd12` 25N 32 of 116, 25H 22 of 65); 25H `no add at a
+transition` under 10 (17), driver energy at 80% a median 90+ in B (77);
+25H 303 ooze spit at most 2 (5); 25H transition re-pick unslowed in under
+3 pulls (8).
+Back out the stack point if eruption deaths pass 60 on 25N (41) or 220 on
+25H (183), or `healers off the ooze stack` fails over 6 (3).
+
+**Shared code:** none touched. **Questions:** State 1 and 2.
