@@ -133,14 +133,22 @@ a real kill (the user's ask) writes
 Merged since: Putricide r32 (317, 318, 320; the step-out spots come from
 the shared hazard sweep) `55efd424b`, Sindragosa r21 `a3685abc6` (last
 beacons alternate A/B; its question, the last-phase free tank's reset, is
-with the user).
+with the user). The user's answers to the video study: decisions 322-324,
+for Lich King r33 (r32 began before them).
+
+**Window 189, build `55efd424b`** (2026-12-19): Putricide r32, 60 of 60
+valid, no crash. 25N 15 kills (18), clean 5 / 4 / 6 (4 / 6 / 7), median 16
+deaths (2), his melee 4.8 a pull (2.4), Mutated Plague 4.3 (1.7), 8:59
+(7:52); 25H 2 kills (3), both group A: icch4 (2 deaths), icch10 (0); B
+closest 26%, C 30%, Expunged Gas 13.9 a pull (8.5). Putricide r33 starts
+on it.
 
 **Window 188, build `56e84e0b1`** (2026-12-19): Lich King r31, 60 of 60
 valid, no crash, no kill, no death at 0:00-0:02 (43 of 60 pulls before).
 25N closest 38% (38%), medians 49-69% (53-68%), 9:08 (9:38); 25H closest
 69% (69%), medians 70-74% (70-72%), Shambling melee 7.8 a pull (6.1),
 Shockwave 5.5 (5.6), his melee 4.7 (6.5). Lich King r32 builds 319 and 321
-on it; the video study's three questions are with the user.
+on it.
 
 **Window 187, build `9afb6ab40`** (2026-12-19): Putricide r31, 60 of 60
 valid, no crash. 25N 18 kills (18), clean 4 / 6 / 7 (7 / 6 / 5), Mutated
@@ -1809,6 +1817,21 @@ which rewrote them after those docs were written.
     healers, 49 ranged) stood within 45° of the add's front: the adds near
     the add-tank spot (140°, 30) faced the tank on the rim, where healers
     and ranged stand at 140-180°, 25-40 yd out.
+322. **Lich King trap squares kept** (2026-12-19): the raid keeps its phase
+    one trap squares; one group near the pile, as in the kill videos, cannot
+    dodge the Shadow Traps (the user; the video study's Q1, option a).
+323. **Lich King: the plague kills the Shamblings** (2026-12-19): damage
+    dealers stay on him all of phase one; the phase-one plagues on the pile
+    (308) kill the Shamblings, the free tank keeps any leftover through the
+    first winter, and the 72% hold goes. On heroic a Shambling under 20%
+    (Frenzy) is still killed. Every difficulty (decision 30), with a
+    back-out per difficulty if its phase one gets worse (the video study's
+    Q2, option b). Replaces decisions 253, 277, 288 and 310; restores 226's
+    damage dealers on him.
+324. **Lich King leftover spirit beside him** (2026-12-19): a phase-two
+    Raging Spirit nobody took is tanked beside him, its Soul Shriek turned
+    away from the stack, so the stack's cleave kills it (the video study's
+    Q3, option b). Every difficulty. Amends decision 33.
 
 ## Facts
 
