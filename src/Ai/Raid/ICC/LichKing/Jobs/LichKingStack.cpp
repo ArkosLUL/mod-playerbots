@@ -101,12 +101,18 @@ bool SpareTankAble(LateState const& st, Player* bot)
 
 Position LeftoverFace(LateState const& st, Player* bot, Position const& beside)
 {
+    float const side = std::max(beside.GetExactDist2d(st.stackCentre), 0.001f);
+    float const sx = (beside.GetPositionX() - st.stackCentre.GetPositionX()) / side;
+    float const sy = (beside.GetPositionY() - st.stackCentre.GetPositionY()) / side;
+    auto const ahead = [&](Position const& pos)
+    { return (pos.GetPositionX() - beside.GetPositionX()) * sx + (pos.GetPositionY() - beside.GetPositionY()) * sy; };
+
     std::vector<Position> held;
     float sumX = 0.0f;
     float sumY = 0.0f;
     if (LkState const* lk = LkStateOf(bot))
         for (SpiritInfo const& spirit : lk->spirits)
-            if (spirit.inCombat && spirit.pos.GetExactDist2d(beside) <= LEFTOVER_HELD)
+            if (spirit.inCombat && spirit.pos.GetExactDist2d(beside) <= LEFTOVER_HELD && ahead(spirit.pos) >= 0.0f)
             {
                 held.push_back(spirit.pos);
                 sumX += spirit.pos.GetPositionX();

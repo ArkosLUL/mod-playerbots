@@ -96,7 +96,7 @@ next. Frostmourne is judged in 2D: its creatures hang up to 20 yd above the floo
 | sphere step | own bearing ± 3-40°, own r held to 50-61 | an Ice Sphere's target once it is within 10 yd, ring standing: the nearest spot 11 yd off every other member, latched while that sphere chases it |
 | spurs | slot's bearing, 46 | every winter stand while the ring is down |
 | Quake hold | own bearing, 38 | anyone past 40 yd |
-| phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives on the leftover spot: B beside him at (90, 5), else (-90, 5), the tank 2.5 yd past the spirits within 8 yd of B (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
+| phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives on the leftover spot: B beside him at (90, 5), else (-90, 5), the tank 2.5 yd past the spirits within 8 yd of B and not on its stack side (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
 | drag | first carrier's bearing, up to 32 | him while a Val'kyr carries: the phase two set turned to point 0° at it |
 | edge | 0, 34 | him from 43% to 40%, from when no Val'kyr lives until one carries: the phase two set |
 | edge casters | carrier's bearing, 36, bucket mates 10° apart | warlock and hunter DPS bucketed on a carrier, until the push |
@@ -348,8 +348,9 @@ bucket, siphoner, Vile Spirit, warden, Wicked Spirit), and inside Frostmourne no
 on a vehicle or under Harvest Soul's stun. Winters: spirit tanks their spirit, the free tank then a
 leftover; DPS him in reach while he walks to C, before the Quake and his cast (`walkback`); ranged
 DPS the sphere within 30 yd nearest its target, else a spirit or leftover in that reach; melee DPS
-the held spirit or leftover, then any; healers nothing. A DPS bot skips a spirit it is braked on
-and, left with nothing (melee: braked on the held spirit), waits (`spiritbrake`). Phase one: the
+the held spirit or leftover, then any; healers nothing. A DPS bot skips a spirit or Shambling it
+is braked on and, left with nothing (melee: braked on the held spirit or leftover), waits
+(`spiritbrake`). Phase one: the
 holder him; the free tank a Shambling in its emerge's last 1.5 s (`emerge`), else its lowest
 Shambling, else the nearest loose add, a Shambling first, else its lowest own; the stand-in a loose
 ghoul, else its healthiest, which keeps threat and the plague's fodder alive longest; heroic melee
@@ -502,7 +503,8 @@ Source, then the choice:
   melee on it among them): melee stand behind a spirit, not where reach parks them; ranged take a
   spirit within 30 yd only, since a far node's reach fights its stack walk. Where the free tank
   holds it, the user (plan decision 324, amending 33's spot 16 yd north; at 25N on `00b1d1cb9`
-  spirit melee and Soul Shriek were the second and third killers, early in phase two; in kill A the
+  spirit melee and Soul Shriek were the second and third killers, 91 of their 338 deaths in phase
+  two; in kill A the
   add tank holds it beside him and the stack's cleave takes it from 54.7% to 4.8% in 16 s): beside
   him, the tank past the spirits on the line out from the stack, so Soul Shriek, cast at the tank,
   points away from the stack and the holder.

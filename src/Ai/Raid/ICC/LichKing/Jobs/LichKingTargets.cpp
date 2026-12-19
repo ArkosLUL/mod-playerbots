@@ -166,11 +166,19 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
         }
 
         if (AddInfo const* add = HeldLeftover(st))
+        {
+            if (braked(add->guid))
+            {
+                rule = "spiritbrake";
+                return nullptr;
+            }
+
             if (Unit* unit = FoeOf(bot, add->guid))
             {
                 rule = "leftover";
                 return unit;
             }
+        }
     }
 
     if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
@@ -181,7 +189,8 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
             return unit;
         }
 
-    if (AddInfo const* add = Lowest<AddInfo>(st.adds, [&](AddInfo const& a) { return a.inCombat && inReach(a.pos); }))
+    if (AddInfo const* add = Lowest<AddInfo>(
+            st.adds, [&](AddInfo const& a) { return a.inCombat && inReach(a.pos) && !braked(a.guid); }))
         if (Unit* unit = FoeOf(bot, add->guid))
         {
             rule = "leftover";

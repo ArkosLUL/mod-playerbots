@@ -289,15 +289,23 @@ many live).
   if the first winter comes in under 9 of 30 (12) or Shambling melee plus
   Shockwave deaths pass 480 (440).
 - The leftover spot (B 5 yd, face 2.5 yd, held 8 yd, slide 4 yd): back
-  toward 16 yd north if 25n Soul Shriek deaths pass 165 or Raging Spirit
-  melee 171.
+  toward 16 yd north if 25n phase two Soul Shriek deaths (`--shriek`
+  `two`) pass 36 or `233c shriek` misses pass 29. It acts in phase two
+  only: on `00b1d1cb9` Raging Spirits killed 91 of their 338 there, and
+  `--shriek` counts 87 first winter, 36 phase two, 25 second winter.
 
 **Next window must show:** 25h `323 dps` passing in 25 of 30, the first
 winter in 12 or more (12), Shambling melee under 265, Shockwave deaths
 under 175, `winter adds` misses at most 4 (8 of 12); 25n phase two in 30,
-the median low 48% or better, `233c shriek` under 29, Soul Shriek deaths
-under 140 (165), Raging Spirit melee under 150 (171), `reaper swap` at most
-2 (5).
+the median low 48% or better, `233c shriek` under 29, phase two Soul
+Shriek deaths under 36, `reaper swap` at most 2 (5).
+
+**Review fixes:** a spirit within 8 yd of B on its stack side no longer
+counts toward the leftover tank point (reasoned: one taunted in the stack
+would pin the tank 2.5 yd past it, inside the stack or by the holder, the
+spirit in melee reach never moving); in the winters a DPS bot braked on a
+leftover Shambling skips it, melee on the held one waiting
+(`spiritbrake`), since the add brake now runs there.
 
 **Navprobe** (phase two frame 0, both moving with the spirits and the drag
 frame): leftover B west (90°, 5) = (503.63, -2119.66), its empty-spot tank
