@@ -90,7 +90,8 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   leg under way, keep 15 yd off every other rooted ooze victim: its ooze erupts within 5 yd of it, knocking
   back everyone within 10. In a heroic transition the slowed kite instead ends its legs nearest the stack
   (the green's victim, else the pre-stack point; in 2 yd steps past 10 yd), eruptions ignored, so the
-  stack hits the cloud as the green erupts.
+  stack hits the cloud as the green erupts. Either way a hold or leg whose end leaves another such leg,
+  the cloud closed in for the time to get there, comes first, so the kiter isn't boxed in at the rim.
 - **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to 1.5 yd off the
   rooted victim toward his table (4356.19, 3262.90), until within 1.5 yd of that point, ignoring every
   hazard, as soon as the adhesive lands; 6 yd off it on the ooze's side when it carries Unbound Plague in
@@ -127,8 +128,11 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   to the nearest spot clear by 1 yd more on rings 2 yd apart (16 bearings), inside the 36 yd kite disk:
   1.5 yd inside the meal's edge and nearer its centre than any other's (Eat Ooze takes the nearest), the
   one nearest its slash target when that lies within the target's melee reach less 1 yd; slashing alone,
-  within that reach, else 16 yd of it (nearest the target); within 16 yd to leave. With no spot clear it
-  eats from inside the edge and slashes from melee reach, puddles or not. It holds a spit with 45 energy
+  within that reach, else 16 yd of it (nearest the target); within 16 yd to leave. With no spot clear to
+  eat (an overlapping pair) it takes, on those rings within the edge less 1.5 yd, the point farthest out
+  of the other puddles that still eats the meal, staying put where it stands already clear of them or
+  within 1 yd of that point's clearance; with none clear to slash from it slashes from melee reach,
+  puddles or not. It holds a spit with 45 energy
   until some cloud lives and every live one is covered: slowed for as long as its victim's bloat stays
   above 2 stacks at 2 s a stack, 16 s for a cloud re-picking. A refused vehicle cast answers true, so the
   energy is the receipt for the cooldown stamp: the longer of 1 s and a spit's flight (its distance, at
@@ -379,10 +383,11 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   it spits: a spit held for the heroic gate leaves puddles growing.
 - An ooze picking a victim near it erupts 0.6-1 s after the adhesive lands, too soon for a slot healer's
   12 yd step out: 20 eruption hits on slot healers on `fffd5c2d1`.
-- The 25H transition cloud, hit only by the Gas Variable half, lives 60-80 s; the driver meets 80% with
-  a median 65 energy (`8a026e2a0`), one spit, so its re-pick about 24 s after the first bloat runs
+- The 25H transition cloud, hit only by the Gas Variable half, lives 46-110 s; the driver meets 80% with
+  a median 63 energy (`9423e1ad5`), one spit, so its re-pick about 24 s after the first bloat runs
   unslowed, then it re-picks every 6-12 s as its kiters die, and nothing refills the abomination before
-  the puddles resume.
+  the puddles resume 49 s after 80%, so early P2 clouds chase unslowed too. A P1 ooze spit can leave it
+  short of even the first spit.
 - Past the 37% gate's 45 s cap a cloud left from 35% chases unslowed in P3: no abomination slows it.
 
 ## Test runs
@@ -507,24 +512,35 @@ in most pulls and ate nothing full, 252 failing 10 (1). 25N P3 catches 15 to 5; 
 transition` failed 13 of 25 (18 of 27), its passing pulls killing 9 of 12 against 2 of 13. The 25H hold
 lost him a median 1.25% per 45 s (2.2%). Off-tank in taunt range failed 9 25N pulls and 18 applications,
 16 after a reach walk and a dodge.
+`9423e1ad5` (decision 280 backed out, a reach-walking P3 tank wading puddles) killed 15 of 30 25N, 14
+clean (A 3, B 5, C 6), closest wipes A 1.1%, B 15%, C 2.5%, median 8:10, 6 wipes in P2 at 4:30-6:17 and
+2 past the berserk; 25H none, closest 12% (C; A 35%, B 36%), median 3:47, his health a median 69-73% per
+design, 1 pull never reaching 80%. Deaths, 25N: his melee 143, Mutated Plague 118 (227), Eruption 58,
+Malleable Goo 40 (6 pulls), Mutated Slime 38, Expunged Gas 33; 25H: Expunged Gas 363 (353), Eruption 154,
+Transformation 120, his melee 113, Bloat 79, Slime Puddle 20 (48). From 82% to 80% 1 of 31 chases was
+caught, all slowed (41 of 67); the transition re-pick and early P2 clouds chased unslowed 143 times, 41
+caught, 321 deaths. Off-tank in taunt range failed 4 25N pulls and 7 of 273 applications (9, 18). The
+driver took 2,108k Slime Puddle from puddles it wasn't eating (18,783k from its meals), 72% of it at a
+meal's centre; with its bloat above 2 stacks a slowed kiter fell back to an unslowed leg in 23 of 136 25N
+and 24 of 110 25H slowed chases, 4 of the 7 slowed catches (`--chases` `boxed`).
 
-**Open**, ranked by pulls missed on `ba5375e96` (25N, 25H):
+**Open**, ranked by pulls missed on `9423e1ad5` (25N, 25H):
 
-1. The abomination's puddles 32 (14, 18), most at 10-18% off its meal.
-2. Gas cloud kited 34 (6, 28), kiters healed 17 (2, 15): on 25H mostly the P1 cloud from 82% under
-   decision 280, since backed out.
-3. The gate's `no add at a transition` 31 (13, 18): adds die 0-10 s before the next cast, and past the
+1. Gas cloud kited 32 (4, 28), kiters healed 15 (4, 11): on 25H the transition re-pick and early P2
+   clouds chase unslowed (Known gaps); slowed kites boxed in.
+2. The abomination's puddles 26 (9, 17): eating at a meal's centre inside the other puddle.
+3. 239 by his table 26 (24, 2): no abomination eats P3's puddles, which foul his table 25-60 s in.
+4. Healers off the ooze stack 18 (8, 10): slot healers' late dodge (Known gaps).
+5. The gate's `no add at a transition` 14 (7, 7): adds die 0-10 s before the next cast, and past the
    45 s cap the push meets the transition with the add it waited for.
-4. 239 by his table 24 (25N): no abomination eats P3's puddles, which foul his table 25-60 s in.
-5. Healers off the ooze stack 19 (10, 9): slot healers' late dodge (Known gaps).
-6. 237 stacked 15 (25H, 13 with an add up at 80%), 252 12 (2, 10), plague holders healed 12 and
-   off-tank in taunt range 9 (25N).
-7. 237 kited through 6 and melee 3 (25H), Divine Sacrifice 5 (4, 1), the slash 4 (3, 1), Blink 3 (1,
-   2), the 25N lust 2; stack side, pets, Nitro Boosts and Feign Death 1 each (25H).
-8. His melee (25N 127), his opening swing killing a melee at 0:02-0:05 in 7 25N pulls on
+6. Plague holders healed 10 (9, 1), Blink 9 (5, 4), the slash 6 (3, 3), Divine Sacrifice 6 (3, 3),
+   off-tank in taunt range 5 (4, 1), 237 stacked 5 (25H), 252 3 (1, 2), the 25N lust 2, 237 kited
+   through 1 (25H).
+7. His melee (25N 143), his opening swing killing a melee at 0:02-0:05 in 7 25N pulls on
    `ab30657c7`.
-9. Eruptions (25H 216) on a part stack: 62-69% of stackers are hit, 25-33% starting past 25 yd of the
-   victim as its adhesive lands (`6e62e1cd2`). Transformation (25H 129).
+8. Eruptions (25H 154; 25N 58, with Malleable Goo 40, in early P2 wipes) on a part stack: 62-69% of
+   stackers are hit, 25-33% starting past 25 yd of the victim as its adhesive lands (`6e62e1cd2`).
+   Transformation (25H 120).
 
 ## What a trace answers
 
@@ -576,7 +592,9 @@ each pair's stacks and radius as the next pair shows, the puddles gone, live pud
 biggest radius, the abomination's share of snapshots over 96 energy), `--chases` (each bloat: the gap to
 its cloud as it landed, the spit, the abomination's energy, caught, kiter dead, ran out or dropped; the
 gap at the catch; a healer putting the kiter first, the share with 2 healers in heal reach and the slowed
-chases' median of it, overall and where the kiter died, its Ice Block, kite legs turning back),
+chases' median of it, overall and where the kiter died, its Ice Block, kite legs turning back; `boxed`,
+a slowed kiter's unslowed legs while its bloat is above 2 stacks, from 2 s after the first spit cast at most
+6.25 s before it: an earlier one's slow ends first, so the bot kites unslowed by design),
 `--transition` (his 85%, 80% and
 resuming, read off his first swing 10 s or more after 80%; the ride at 85% and 80% with its energy and end,
 ooze spits before 80%, the chases and deaths of the transition's first 50 s), `--plague` (Mutated Plague
@@ -623,16 +641,19 @@ straight away lands 20 yd on inside the room's 42 yd and 5 yd farther from the o
 and any jump landing no farther 1 s on; heroic receivers' roles; soulstoned carriers that still passed),
 `--cheats`.
 
-Next pull (decision 280 backed out, the P3 reach walk wading puddles): on 25H no more than a few catches
-from 82% to 80% (41 on `ba5375e96`), Expunged Gas under 300 (353), his health a median 73% or lower
-(78-80%), the heroic gate failing at most 5 (18), the heroic pre-stack at most 3 (15), 252 at most 2 (10),
-Slime Puddle under 40 (48); on 25N `off-tank in taunt range` failing at most 4 pulls (9) and 8
-applications (18), next to none after a reach walk and a dodge (16), Mutated Plague deaths under 227,
-plague holders healed under 12, Mutated Slime under 80 (61), 11 or more clean kills. Kept: 25N P3
-catches at most 5, `no add at a transition` at most 13 of the 25N pulls (13 of 25), at most 1 berserk
-wipe; the 25H hold losing under a median 1.5% per 45 s (1.25%); his melee under 157 (127); a median 0 live
-puddles at 2:00; 236 failing at most 3 (1); 242 slash while eating at most 2 (4); `healers off the ooze
-stack` at most 15 (19); Eruption deaths under 160 (40, 25N) and 240 (216, 25H); 242 no ooze spit at 82%/37%,
+Next pull (the driver eating from the meal spot least inside other puddles, slowed kites ranking ends
+with an onward leg first): the abomination's puddles failing at most 16 pulls (26 on `9423e1ad5`), 252 at
+most 3 (3); `boxed` slowed chases under 12 (25N, 23) and 12 (25H, 24), slowed catches under 7 (7),
+slowed-chase kiter deaths under 30 (30), 237 kited through at most 1 (1); 25N 14 or more clean kills, at
+most 3 wipes before 6:30 (6). Kept: 25H Expunged Gas under 300 (363), his health a median 73% or lower
+(69-73%), the heroic gate failing at most 5 (7), the pre-stack at most 3 (5), Slime Puddle under 40 (20); 25N
+`off-tank in taunt range` failing at most 4 pulls and 8 applications (4, 7), Mutated Plague deaths under
+227 (118), plague
+holders healed under 12 (10), Mutated Slime under 80 (38), P3 catches at most 5, `no add at a
+transition` at most 13 of the 25N pulls (7), at most 1 berserk wipe (2); the 25H hold losing under a
+median 1.5% per 45 s; his melee under 157 (143); a median 0 live puddles at 2:00; 236 failing at most 3;
+242 slash while eating at most 2 (6); `healers off the ooze stack` at most 15 (18); Eruption deaths under
+160 (58, 25N) and 240 (154, 25H); 242 no ooze spit at 82%/37%,
 pets, Nitro Boosts on kites and Feign Death passing every pull; `--phases` never stepping back; `--abom`
 next to no Eat Ooze cast over 96 energy; slowed chases with 2 healers in reach a median 85%+; no `healed
 first` on an unslowed chase, no `ice block`; no exit at a tank death that stood up within

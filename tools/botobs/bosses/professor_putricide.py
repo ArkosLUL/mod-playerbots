@@ -8,7 +8,7 @@
     professor_putricide.py <file> --adds     each Volatile Ooze victim and its stack, each Gas Cloud bloat
     professor_putricide.py <file> --abom     the driver, duties, Slime Puddle damage on it, rides with the tank death an exit followed, each Regurgitated Ooze cast with its cloud's chase or the exit cancelling it
     professor_putricide.py <file> --puddles  each puddle pair's estimated stacks as the next pair shows, the eats on it, the live puddles every 30 s, the abomination's time near full energy
-    professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals first, Ice Block, the kite legs turned back
+    professor_putricide.py <file> --chases   each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals first, Ice Block, the kite legs turned back, a slowed kite boxed in
     professor_putricide.py <file> --transition  his phase 2 transition: the ride from his 85% to his resuming, its first 50 s of chases and deaths
     professor_putricide.py <file> --plague   Mutated Plague stacks, swaps and sharer models, heroic Unbound Plague
     professor_putricide.py <file> --dodges   each dodge by hazard and how it went
@@ -193,6 +193,9 @@ BURST_MS = 300
 BLOW_MS = 200
 WALK_PREFIX = "icc putricide "
 KITE_BRANCHES = ("hold", "reach", "away", "wall", "puddle", "wade", "back", "cross", "none", "locked")
+UNSLOWED_BRANCHES = ("away", "wall", "puddle", "wade", "back", "cross", "none")
+BOXED_LEAD_MS = 2000
+BLOAT_REPICK_MS = 16000
 KITER_HEALERS = 2
 KITE_WALK = "icc putricide kite"
 STAND_WALK = "icc putricide stand"
@@ -213,6 +216,8 @@ EXIT_DEATH_MS = 2000
 RISE_MS = 5000
 SPIT_ENERGY = 45
 SPIT_SPEED = 20.0
+SPIT_RANGE_YD = 45.0
+COVERING_SPIT_MS = BLOAT_REPICK_MS - SLOW_MS - int(SPIT_RANGE_YD / SPIT_SPEED * 1000)
 MISSILE_MIN_YD = 5.0
 HEALTH = 5
 TARGET = 7
@@ -701,9 +706,19 @@ def heal_reach(stamps: list[dict], healers: list[int], kiter: int, start: int, s
     return near / total if total else None
 
 
+def boxed_legs(branches: list[tuple[int, int, str]], chase: dict, spit: int | None, stop: int) -> int:
+    if spit is None:
+        return 0
+    start = chase["start"] + max(spit, 0) + BOXED_LEAD_MS
+    until = min(stop, chase["start"] + BLOAT_REPICK_MS)
+    return sum(1 for guid, when, branch in branches
+               if guid == chase["kiter"] and start <= when <= until and branch in UNSLOWED_BRANCHES)
+
+
 def chase_rows(trace: Trace) -> list[dict]:
     rows = rows_before(trace)
     spits = spit_rows(trace)
+    branches = [(rec["g"], rec["t"], str(rec.get("txt", ""))) for rec in notes(trace, "pp.kite")]
     stamps = [rec for rec in trace.of("snap") if rec["t"] >= 0]
     healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
     catches = [burst for burst in burst_rows(trace) if burst["spell"] in EXPUNGED_GAS]
@@ -726,6 +741,9 @@ def chase_rows(trace: Trace) -> list[dict]:
                  "energy": next((row[13] for guid, row in seen.items() if trace.entries.get(guid) in ABOMINATIONS
                                  and len(row) > 13 and row[12] == ENERGY), None),
                  "heal": heal_reach(stamps, healers, kiter, start, stop), "reach": None, "killed": 0}
+        covering = next((when - start for when, target, _ in spits
+                         if target == cloud and start + COVERING_SPIT_MS <= when <= stop), None)
+        chase["boxed"] = boxed_legs(branches, chase, covering, stop)
         caught = next((burst for burst in catches
                        if burst["source"] == cloud and abs(burst["when"] - stop) <= BURST_MS), None)
         if caught:
@@ -775,6 +793,7 @@ def show_chases(trace: Trace) -> None:
         marks += f", {chase['heal']:.0%} in reach" if chase["heal"] is not None else ""
         marks += ", ice block" if chase["iceblock"] else ""
         marks += f", turned back {chase['turns']}" if chase["turns"] else ""
+        marks += f", boxed {chase['boxed']}" if chase["boxed"] else ""
         print(f"    {clock(chase['start']):>9}  {label:<14}  {gap:>7}  {spit:<12}  abom {energy:>3}  "
               f"{chase_end(chase)}{marks}")
     slowed = [chase["end"] == "caught" for chase in chases if chase["spit"] is not None]
@@ -792,6 +811,10 @@ def show_chases(trace: Trace) -> None:
     boxed = [chase["end"] == "caught" for chase in chases if chase["turns"] >= TURNED_MANY]
     if boxed:
         print(f"  turned back {TURNED_MANY}+ times: {len(boxed)}, caught {sum(boxed)}")
+    cornered = [chase["end"] == "caught" for chase in chases if chase["boxed"]]
+    if cornered:
+        print(f"  slowed chases boxed in above 2 stacks (an unslowed leg {BOXED_LEAD_MS / 1000:.0f}+ s after the spit): "
+              f"{len(cornered)} of {len(slowed)}, caught {sum(cornered)}")
 
 
 def health_cross(trace: Trace, pct: float) -> int | None:
@@ -2305,7 +2328,7 @@ SECTIONS = (
     ("puddles", "each puddle pair's estimated stacks as the next pair shows, the eats on it, the live puddles "
                 "every 30 s, the abomination's time near full energy", show_puddles),
     ("chases", "each Gaseous Bloat: the gap to its cloud, the slow, the abomination's energy, the end, heals "
-               "first, Ice Block, the kite legs turned back", show_chases),
+               "first, Ice Block, the kite legs turned back, a slowed kite boxed in", show_chases),
     ("transition", "his phase 2 transition: the ride from his 85 percent to his resuming, its first 50 s of chases "
                    "and deaths", show_transition),
     ("plague", "Mutated Plague stacks and swaps, heroic Unbound Plague", show_plague),

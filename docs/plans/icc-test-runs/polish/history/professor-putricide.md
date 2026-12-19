@@ -1924,3 +1924,83 @@ under 8 or berserk wipes rise. No retunes.
 
 **Shared code:** none (`EncounterHelpers::IsControllableMinion` and
 `CommandPetAttack` used unchanged). **Questions:** State 1.
+
+## Round 24 (build `ba5375e96`, round 23's code)
+
+**Read:** window reports `w163-professor-putricide-25n-job5.md` and
+`-25h-job6.md` (30 valid pulls each); `--guide` over all 60; scratch counts
+of 25H chases by stage (82-80%, transition, P2) with spits and energy
+against `8a026e2a0`, the 25N gate's holds and push rates, P3 applications
+with both tanks' rows and walks, and a replay of the reach stand's 13 yd
+ring against the live puddles at each taunt-range miss.
+
+**Deaths** (25N, 25H): Mutated Plague 227 (12 pulls), 0; his melee 127,
+83; Mutated Slime/Slime Puddle 61, 48; Expunged Gas 56, 353 (27 pulls);
+Eruption 40, 216; Choking Gas Explosion 32, 4; Transformation 25, 129;
+Bloat 13, 51. 25N killed 11, all clean; 25H closest 39% (icch13, A).
+
+**Verdict on round 23:**
+
+- **280** (25H): its back-out condition met, so backed out. Expunged Gas
+  395 to 353 (over 300). From 82% to 80% the P1 cloud chased 67 times, 1
+  slowed, 41 caught, 209 deaths, no spit there (`8a026e2a0`: 31 chases,
+  all slowed, 0 caught). Its aim worked: 99-100 energy at 80% in most
+  pulls, the transition cloud's first 2 chases slowed in 16 of 23 pulls
+  reaching 80% (re-pick 1 of 30). But a full driver eats nothing (217), so
+  252 failed 10 (1); P1 deaths left adds up at 80%: the heroic gate failed
+  18 (5), the pre-stack 15 (2), 13 of them with an add up. Medians 78-80%
+  (71-73%), 7 pulls never at 80%.
+- **281** (25N): holds. Clean kills 8 to 11 (A 3 to 5, B 1 to 3, C 4 to
+  3); P3 catches 15 to 5, their deaths 60 to 26; Expunged Gas 119 to 56;
+  `no add at a transition` 18 of 27 to 13 of 25 (target well under 18,
+  partly); 1 berserk wipe (1). Back-out (clean kills under 8, berserk wipes
+  rising) clear.
+- **Pet stop** (25H): holds, a median 1.25% lost per 45 s held (0.6-1.9%;
+  2.2%).
+
+**1. Off-tank turned back from taunt range** (25N: 9 pulls, 18 later
+applications with no other tank within 30 yd; plague holders healed 12,
+Mutated Plague 227). iccn17: from 7:30 to 8:14 Icnraa alternated its
+`icc putricide stand` walk toward (4364, 3184) with `icc putricide dodge`
+(`puddle move 4`) to (4329, 3205), 36-60 yd off him, while Icnrab stacked
+3 to 7 from 7:34 to 8:14 and the raid died 8:07-8:15; no share after 7:23,
+the sharers' model at 0% with no hand or Pain Suppression ready. In 16 of
+the 18 misses the tank had a stand walk and a dodge in the 6 s before. The
+replay: P3 puddles reach 28 yd; the nearest clear 13 yd point lay across a
+puddle at 14 misses, clear of all at 2, and at 2 no point was clear on
+rings out to 23 yd. Bug: `GetPpHazardKind` (`PutricideDodge.cpp`) fires
+the forced puddle dodge at every puddle edge, so the reach walk
+(`ReachSpot`, `PutricideStands.cpp`, combat priority) never crosses one.
+Fix: `IsPpReachingTank` (a held, unparked reach stand); `GetPpHazardKind`
+skips puddles for it, still dodging bombs, goo and clouds. Its ring point
+stays 2.5 yd clear of puddles, so it parks clear and dodges from there.
+P3 only, every difficulty, bot tanks only.
+
+**2. 280 backed out:** `GetPpAbomPlan` (`PutricideAbomination.cpp`) drops
+`SavingForTransition` and `TransitionCloud`; the ooze hold under the gate
+stays heroic only (`oozeHeld`), as 281 runs the gate on normal too.
+
+**Not picked:** abomination out of puddles 32; gas cloud kited 34 and
+kiters healed 17 (25H mostly 280's P1 catches); the 25N gate 13: the add
+dies 0-10 s before the next cast and the push takes about 10 s, last-add
+rate a median 98k/s against 96-133k/s in clean pushes, so the lead is
+right and no window opens before the user's 45 s cap; healers off the ooze
+stack 19; 239 24 (question 1); Divine Sacrifice 5.
+
+**Reader:** `280 spits kept for its cloud` removed with 280; `off-tank in
+taunt range` counts misses whose tank had accepted `icc putricide stand`
+and `icc putricide dodge` walks in the 6 s before (16 of 18 on
+`ba5375e96`). Tests.
+
+**Next window should show:** on 25H a few catches at most from 82% to 80%
+(41), Expunged Gas under 300 (353), his health a median 73% or lower, the
+heroic gate failing at most 5 (18), the pre-stack at most 3 (15), 252 at
+most 2 (10), Slime Puddle under 40 (48); on 25N `off-tank in taunt range`
+failing at most 4 pulls (9) and 8 applications (18), next to none after a
+reach walk and a dodge (16), Mutated Plague under 227, plague holders
+healed under 12, Mutated Slime under 80 (61), 11 or more clean kills, P3
+catches at most 5, at most 1 berserk wipe. Back-out: the wade if
+`off-tank in taunt range` still fails 9+ 25N pulls or Mutated Slime deaths
+pass 80. No retunes.
+
+**Shared code:** none. **Questions:** State 1.

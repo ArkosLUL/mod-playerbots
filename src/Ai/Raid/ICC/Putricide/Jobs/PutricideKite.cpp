@@ -230,6 +230,35 @@ Position LastKiteDir(PpState const& st, Player* bot)
     return dir != st.kiteDir.end() ? dir->second : Position();
 }
 
+bool SlowedLegOpen(std::vector<Hazard> const& hazards, std::vector<Hazard> const& zones, Position const& from,
+                   Position const& to)
+{
+    return from.GetExactDist2d(to) >= KITE_MIN_TRAVEL && !Covered(hazards, to, KITE_HAZARD_MARGIN) &&
+           !LegCrosses(hazards, from, to, KITE_HAZARD_MARGIN) && !Covered(zones, to, 0.0f) &&
+           !LegCrosses(zones, from, to, 0.0f);
+}
+
+bool OnwardLeg(std::vector<Hazard> const& hazards, std::vector<Hazard> const& zones, Position const& at,
+               Position const& cloud, CloudPace const& pace, float afterSecs, float speed)
+{
+    float const gap = cloud.GetExactDist2d(at);
+    float const share = gap > 0.01f ? std::min(gap, CloudTravel(pace, afterSecs)) / gap : 0.0f;
+    Position const closer(cloud.GetPositionX() + (at.GetPositionX() - cloud.GetPositionX()) * share,
+                          cloud.GetPositionY() + (at.GetPositionY() - cloud.GetPositionY()) * share,
+                          cloud.GetPositionZ());
+    CloudPace const later = {pace.speed, pace.slowed, std::max(0.0f, pace.untilSecs - afterSecs)};
+    for (uint8 heading = 0; heading < KITE_HEADINGS; ++heading)
+    {
+        float const angle = 2.0f * PI_F * heading / KITE_HEADINGS;
+        bool clamped = false;
+        Position const to = KiteEnd(at, std::cos(angle), std::sin(angle), clamped);
+        if (SlowedLegOpen(hazards, zones, at, to) && GapHolds(at, to, closer, later, speed))
+            return true;
+    }
+
+    return false;
+}
+
 bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position& spot, char const*& branch)
 {
     CloudPace pace;
@@ -256,12 +285,12 @@ bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position
                            ? (cast->GetCastTimeRemaining() + KITE_CAST_MARGIN_MS) / 1000.0f
                            : KITE_STAY_SECS;
     bool found = false;
-    std::tuple<int32, uint8, float> best;
+    std::tuple<bool, int32, uint8, float> best;
     if (SafeSecs(pace, here.GetExactDist2d(from)) >= stay && !Covered(hazards, here, KITE_HAZARD_MARGIN) &&
         !Covered(zones, here, 0.0f))
     {
         found = true;
-        best = std::make_tuple(bucket(here), uint8(0), 0.0f);
+        best = std::make_tuple(!OnwardLeg(hazards, zones, here, from, pace, stay, speed), bucket(here), uint8(0), 0.0f);
         spot = here;
         branch = "hold";
     }
@@ -271,16 +300,15 @@ bool SlowedKite(PlayerbotAI* botAI, PpState const& st, Creature* cloud, Position
         float const angle = 2.0f * PI_F * heading / KITE_HEADINGS;
         bool clamped = false;
         Position const to = KiteEnd(here, std::cos(angle), std::sin(angle), clamped);
-        float const travel = here.GetExactDist2d(to);
-        if (travel < KITE_MIN_TRAVEL || Covered(hazards, to, KITE_HAZARD_MARGIN) ||
-            LegCrosses(hazards, here, to, KITE_HAZARD_MARGIN) || Covered(zones, to, 0.0f) ||
-            LegCrosses(zones, here, to, 0.0f) || !GapHolds(here, to, from, pace, speed))
+        if (!SlowedLegOpen(hazards, zones, here, to) || !GapHolds(here, to, from, pace, speed))
             continue;
 
+        float const travel = here.GetExactDist2d(to);
         float const lx = (to.GetPositionX() - here.GetPositionX()) / travel;
         float const ly = (to.GetPositionY() - here.GetPositionY()) / travel;
         float const score = lx * ax + ly * ay + KITE_CONTINUITY * (lx * last.GetPositionX() + ly * last.GetPositionY());
-        auto const key = std::make_tuple(bucket(to), uint8(1), -score);
+        auto const key = std::make_tuple(!OnwardLeg(hazards, zones, to, from, pace, travel / speed, speed), bucket(to),
+                                         uint8(1), -score);
         if (!found || key < best)
         {
             found = true;

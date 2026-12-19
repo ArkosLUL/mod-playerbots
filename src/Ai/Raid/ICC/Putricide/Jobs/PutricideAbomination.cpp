@@ -90,6 +90,56 @@ bool ClearDriveSpot(PpState const& st, Position const& centre, float reach, Posi
     return found;
 }
 
+float OtherPuddleClearance(PpState const& st, Position const& at, Puddle const& eaten)
+{
+    float clearance = 2.0f * PP_KITE_RADIUS;
+    for (Puddle const& puddle : st.puddles)
+        if (puddle.guid != eaten.guid)
+            clearance = std::min(clearance, puddle.at.GetExactDist2d(at) - puddle.radius);
+
+    return clearance;
+}
+
+bool EatsMeal(PpState const& st, Position const& at, Puddle const& eaten, float inside)
+{
+    float const own = eaten.at.GetExactDist2d(at);
+    return own <= inside && at.GetExactDist2d(ICC_PP_CENTER) <= PP_KITE_RADIUS &&
+           std::none_of(st.puddles.begin(), st.puddles.end(), [&](Puddle const& puddle)
+                        { return puddle.guid != eaten.guid && puddle.at.GetExactDist2d(at) <= own; });
+}
+
+Position LeastFouledMealSpot(PpState const& st, Puddle const& eaten, float inside, Position const& here)
+{
+    Position best = eaten.at;
+    float bestClear = OtherPuddleClearance(st, best, eaten);
+    float radius = 0.0f;
+    do
+    {
+        radius = std::min(radius + DRIVE_RING_STEP, inside);
+        for (uint8 step = 0; step < DRIVE_ANGLES; ++step)
+        {
+            float const angle = 2.0f * PI_F * step / DRIVE_ANGLES;
+            Position const at(eaten.at.GetPositionX() + radius * std::cos(angle),
+                              eaten.at.GetPositionY() + radius * std::sin(angle), eaten.at.GetPositionZ());
+            float const clear = OtherPuddleClearance(st, at, eaten);
+            if (clear > bestClear && EatsMeal(st, at, eaten, inside))
+            {
+                best = at;
+                bestClear = clear;
+            }
+        }
+    } while (radius < inside);
+
+    if (EatsMeal(st, here, eaten, inside))
+    {
+        float const clear = OtherPuddleClearance(st, here, eaten);
+        if (clear > 0.0f || clear >= bestClear - DRIVE_ARRIVED)
+            return here;
+    }
+
+    return best;
+}
+
 bool LeavePuddles(PpState const& st, Creature* abo, PpAbomPlan& plan)
 {
     Position const here = abo->GetPosition();
@@ -426,8 +476,8 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
             plan.walk = here.GetExactDist2d(plan.spot) > DRIVE_ARRIVED;
         else
         {
-            plan.spot = puddle.at;
-            plan.walk = here.GetExactDist2d(puddle.at) > inside;
+            plan.spot = LeastFouledMealSpot(*st, puddle, inside, here);
+            plan.walk = here.GetExactDist2d(plan.spot) > DRIVE_ARRIVED;
         }
 
         plan.cast = eatId && !abo->GetSpellHistory()->HasCooldown(eatId) &&
