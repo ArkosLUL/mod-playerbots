@@ -97,17 +97,16 @@ whether her sight ray starts at her full combat reach or 70% of it.
 450 nodes, `navprobe --nav 0x09` settled Z 203.373-203.389, static sight to her at L and 15 and 30 yd
 west; 7 nodes failing that sight are out. A node serves a carrier while it is 28 yd or more off her,
 22° or more off her breath line toward T within 62 yd, 23 yd off the Tail Smash point (θ180, 20), 24
-yd off T, Tout, M, S, the escapes and, in the last phase, A, B and their hides, and 25 yd off every
-other carrier's node. Healers pick first, only nodes 45° or more off her breath line on S's side: T
-within 38 yd and in static sight (eight sight tries), else S within 38, else the node nearest S; the
-rest within 46 yd of her (a 30 yd spell plus both combat reaches), nearest S. A carrier keeps its
-node until her drift fouls it, a healer also once its node leaves S's side. One carrying Instability
-then (or with no node) takes the clear node nearest itself at any distance from her, those whose
-straight walk stays 23 yd off the raid's spots and every non-carrier first, and gives it up once
-Instability drops: a walk to the node nearest S, or one within 46 yd of her, crossed the raid and
-splashed Backlash on it. In an
-air phase a carrier keeps its node only while Instability lasts, and picks none. Not re-modelled for
-the far side.
+yd off T, Tout, M, S, the escapes, on the ground F, in the last phase A, B and their hides, and 25 yd
+off every other carrier's node. Healers pick first, only nodes 45° or more off her breath line on
+S's side: T within 38 yd and in static sight (eight sight tries), else S within 38, else the node
+nearest S; the rest within 46 yd of her (a 30 yd spell plus both combat reaches), nearest S. A
+carrier keeps its node until her drift fouls it, a healer also once its node leaves S's side. One
+carrying Instability then (or with no node) takes the clear node nearest itself at any distance
+from her, those whose straight walk stays 23 yd off the raid's spots and every non-carrier first,
+and gives it up once Instability drops: a walk to the node nearest S, or one within 46 yd of her,
+crossed the raid and splashed Backlash on it. In an air phase a carrier keeps its node only while
+Instability lasts, and picks none. Not re-modelled for the far side.
 
 Air phase, absolute, z 203.38: everyone not beaconed stages on the balcony at (4453.0, 2484.57);
 beacons take the free spot nearest them, the nearest bot and spot paired first: 25-man two columns
@@ -669,7 +668,7 @@ prisoner freed under 4 s before its blast (7 on ba5375e96). `293 free flank` fai
 **Next pulls should show:** 25H Frost Bomb deaths near none on a `wait` stand, far healers taking
 stage detours (`--air` bomb deaths, `sg.stand`); `293 free flank` and `292 free hide` passing; 25H
 ground Frost Breath and Cleave hits on non-tanks well under 104 and 52 (`--hits`); 25H Asphyxiation
-at most 5.5 a pull (5.2).
+at most 5.5 a pull (5.2); 25H no Backlash on the free tank at F (`--unchained`).
 
 ## What a trace answers
 

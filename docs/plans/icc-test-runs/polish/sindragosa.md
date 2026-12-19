@@ -127,8 +127,9 @@ reader):
   far healers (r16 fix); heroic blast hold `BLAST_HOLD_MS` 4000: holds in A,
   B and C, no prisoner freed under 4 s before a blast died (7), 25H
   Asphyxiation 5.2 (back-out 5.5).
-- r16 path-checked stage detour; ground free tank at F, held off her (293);
-  last-phase free tank hides behind B's tombs only (292): to judge.
+- r16 path-checked stage detour; ground free tank at F, held off her (293),
+  heroic carrier nodes 24 yd off F; last-phase free tank hides behind B's
+  tombs only (292): to judge.
 
 **Ideas rejected**
 
@@ -250,6 +251,13 @@ raid's side, y below hers, at most 10%, and no cast on her; not graded in a
 ground phase's first 10 s nor 16 s from each Icy Grip) and `292 free hide`
 (every free-tank `buffet` on a B tomb); docstring keys `F`, `flank`. Tests.
 
+**Review fix:** F joins the raid spots a heroic carrier's node keeps 24 yd
+off on the ground (`UnchainedRaidSpots`): with her at H the third
+damage-dealer node, (4439.19, 2509.57), lay 12.3 yd off F, so the free tank
+stood in its Backlash and held its spells (23 yd). Untested: the free tank's
+walk back to F from a Cold escape on S's side crosses her front about 9 yd
+off T, and its walk to M at 35% passes 5.5 yd ahead of her (Cleave, breath).
+
 **Not built:** 25H `grip hots` (mostly the last grip of a wipe with healers
 dead); 25N last-phase Cleave (question below).
 
@@ -262,11 +270,13 @@ cost is the free tank's damage in the last phase, and the swap walk gets
 shorter. A stand moved over 5 yd, so not built.
 
 **Code, shared code:** `SindragosaCommon.h`, `SindragosaState.h`/`.cpp`,
-`SindragosaWalks.cpp`, `SindragosaTargets.cpp`; shared none.
+`SindragosaWalks.cpp`, `SindragosaTargets.cpp`, `SindragosaUnchained.cpp`;
+shared none.
 
 **Next window should show:** 25H Frost Bomb deaths near none on a `wait`
 stand, far healers taking detours (`--air` bomb deaths); `293 free flank`
 and `292 free hide` passing; 25H ground Frost Breath and Cleave hits on
 non-tanks well under 104 and 52 (`--hits`); 25H Asphyxiation at most 5.5 a
 pull (5.2); no rise in deaths to her melee at a holder death (the flank
-tank's low threat).
+tank's low threat); 25H no Backlash on the free tank at F (`--unchained`)
+and no free tank death to Cleave or breath on its walk back from a Cold.

@@ -141,6 +141,9 @@ std::vector<Position> UnchainedRaidSpots(SgState const& st)
     for (Polar const& escape : COLD_ESCAPES)
         spots.push_back(PolarSpot(st.anchor, escape));
 
+    if (st.phase == IccSindragosaPhaseId::Ground)
+        spots.push_back(st.stands.flank);
+
     if (st.phase == IccSindragosaPhaseId::Last)
         for (Position const& tomb : st.stands.tombs)
         {
