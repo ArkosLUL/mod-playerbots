@@ -602,6 +602,21 @@ class Saved(unittest.TestCase):
         records = [rec for rec in saved() if rec.get("k") != "pp.reserve"]
         self.assertEqual(pp.guide_pairs_eaten(load(records))[0], "FAIL")
 
+    def test_pairs_eaten_counts_a_superseded_puddle_with_the_pair_after_it(self):
+        fifth = CREATURE | 807
+        spots = {CREATURE | 804: (4370.0, 3200.0), CREATURE | 806: (4370.0, 3230.0), fifth: (4340.0, 3260.0)}
+
+        def third_pair(*puddles: int) -> list[dict]:
+            rec = snap(85000, (ABOMINATION, *spots[CREATURE | 806]), *((guid, *spots[guid]) for guid in puddles))
+            rec["u"][0][12] = pp.ENERGY
+            extra = [{"t": 1, "e": "unit", "g": fifth, "en": 37690, "n": "Growing Ooze Puddle"}, rec]
+            return sorted(saved() + extra, key=lambda rec: rec.get("t", float("-inf")))
+
+        self.assertEqual(pp.superseded_pairs(load(third_pair(CREATURE | 806, fifth))), {CREATURE | 804: 50000})
+        self.assertEqual(pp.guide_pairs_eaten(load(third_pair(CREATURE | 806, fifth))),
+                         ("pass", "3 of 3 puddle(s) of 2 ridden pair(s) gone before the next pair landed"))
+        self.assertEqual(pp.guide_pairs_eaten(load(third_pair(CREATURE | 804, CREATURE | 806, fifth)))[0], "FAIL")
+
     def test_transition_shows_the_saved_puddle(self):
         self.assertIn("    saved puddle: 29 stacks at 80%, eats before he resumed +5.0 s, +6.0 s, gone +10.0 s\n",
                       printed(pp.show_transition, load(saved())))

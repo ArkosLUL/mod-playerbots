@@ -790,9 +790,9 @@ Puddle damage from neither its meal nor a puddle covering every spot it could ea
 split); 252 each pair (puddles grouped by first
 snapshot, a new pair from one seen over 6 s after the last pair's start) ridden from within 10 s of its
 landing to the next pair's, every puddle of it gone by then but a saved one (one `pp.reserve` named
-unless the next it named is of its pair); 325 on heroic every saved puddle before 80% trimmed (its
-estimated stacks after an eat 5 or under) and the one held at 80% eaten before he resumes, as 303 reads
-it, n/a without the key; 236 his share of P1-P2 within 30 yd of his
+unless the next it named is of its pair), which counts with the pair superseding it; 325 on heroic every
+saved puddle before 80% trimmed (its estimated stacks after an eat 5 or under) and the one held at 80%
+eaten before he resumes, as 303 reads it, n/a without the key; 236 his share of P1-P2 within 30 yd of his
 table and the ranged and healers' median distance to him; 242 Eat Ooze casts with the abomination's
 target in reach (8 yd for him, 5.5 for an add) and a Mutated Slash within 1 s either side, n/a with none
 in reach; 303 heroic ooze spits in P1, from 80% to whichever comes first 10 s or more after it, his first

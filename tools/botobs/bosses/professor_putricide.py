@@ -160,7 +160,8 @@ What the generic views miss here:
   Puddle pairs group puddles by first snapshot, a new pair from one seen over 6 s after the last pair's
   start; a pair counts while one ride runs from within 10 s of its start to the next pair's, in phases 1-2,
   and fails on any of its puddles still seen as the next pair shows, with its estimated stacks then; a
-  saved puddle is left out: one `pp.reserve` named unless the next one named is of its own pair. The saved
+  saved puddle is left out: one `pp.reserve` named unless the next one named is of its own pair; one the
+  next pair's puddle superseded counts with that pair, which eats it whole. The saved
   puddle line counts one as trimmed once its estimated stacks after an eat
   before 80% reach 5 or under; the one named at 80% passes with an eat before he resumes, as the spit hold
   reads it, n/a on a trace without the key.
@@ -1042,6 +1043,13 @@ def saved_marks(trace: Trace) -> list[tuple[int, int, int]]:
     pairs = puddle_pairs(trace)
     return [mark for index, mark in enumerate(marks)
             if index + 1 == len(marks) or pairs.get(marks[index + 1][0]) != pairs.get(mark[0])]
+
+
+def superseded_pairs(trace: Trace) -> dict[int, int]:
+    marks = reserve_marks(trace)
+    pairs = puddle_pairs(trace)
+    return {guid: pairs[later] for (guid, _, _), (later, _, _) in zip(marks, marks[1:])
+            if later in pairs and pairs[later] != pairs.get(guid)}
 
 
 def reserve_row(trace: Trace, second: int | None) -> dict:
@@ -1976,6 +1984,7 @@ def guide_pairs_eaten(trace: Trace) -> tuple[str, str]:
     rides = ride_rows(trace)
     stop = p1_p2_end(trace)
     saved = {guid for guid, _, _ in saved_marks(trace)}
+    moved = superseded_pairs(trace)
     ridden = gone = 0
     left: list[int] = []
     for start, until in zip(starts, starts[1:]):
@@ -1983,7 +1992,8 @@ def guide_pairs_eaten(trace: Trace) -> tuple[str, str]:
                                    for ride in rides):
             continue
         ridden += 1
-        for guid in (guid for guid, pair in pairs.items() if pair == start and guid not in saved):
+        for guid in (guid for guid, pair in pairs.items()
+                     if (pair == start and guid not in saved) or moved.get(guid) == start):
             born, end, _ = lives[guid]
             if end is not None and end <= until:
                 gone += 1
