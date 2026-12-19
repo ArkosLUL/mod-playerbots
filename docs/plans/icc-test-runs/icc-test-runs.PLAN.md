@@ -148,7 +148,15 @@ a pull (1.6). Sindragosa r22 starts on it; r21's question is with the
 user.
 
 **No new windows after window 191** (the user, 2026-12-19). Lanes still
-running finish and merge; their windows wait for the user's go.
+running finish and merge; their windows wait for the user's go. Lich King
+r33 (decisions 322-324, on window 191) waits for the user too.
+
+**Window 191, build `00b1d1cb9`** (2026-12-19): Lich King r32, 60 of 60
+valid, no crash, no kill. 25N closest 38% (38%), medians 44-48% (49-69%),
+10:26 (9:08); 25H closest 69% (69%), medians 71-73% (70-74%), Shambling
+melee 8.8 a pull (7.8), Shockwave 5.8 (5.5). Of the 175 25H Shockwave
+deaths 157 stood within 45° of the add's front, but only 43 adds had a tank
+as target: most hit while loose, off the free tank.
 
 **Window 189, build `55efd424b`** (2026-12-19): Putricide r32, 60 of 60
 valid, no crash. 25N 15 kills (18), clean 5 / 4 / 6 (4 / 6 / 7), median 16
