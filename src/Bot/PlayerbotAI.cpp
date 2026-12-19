@@ -44,6 +44,7 @@
 #include "RaceMgr.h"
 #include "RandomPlayerbotMgr.h"
 #include "ReactionEngine.h"
+#include "RitualOfSoulsValues.h"
 #include "SayAction.h"
 #include "ScriptMgr.h"
 #include "ServerFacade.h"
@@ -309,6 +310,16 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
             // "attackers" is cached for 1 s; refresh it so the assist actions see the new attacker
             // this tick.
             aiObjectContext->GetValue<GuidVector>("attackers")->Reset();
+            if (Spell* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+            {
+                uint32 const channelId = channel->GetSpellInfo()->Id;
+                if (channelId == SPELL_RITUAL_OF_SOULS_R1 || channelId == SPELL_RITUAL_OF_SOULS_R2)
+                {
+                    bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
+                    isCasting = bot->IsNonMeleeSpellCast(true);
+                }
+            }
+
             if (!isCasting)
                 ResetActionDuration();
         }
