@@ -160,8 +160,8 @@ B 8, C 10) and 17 25h (A 5, B 4, C 8): r31 fix 1.
   a pull, the first winter in 11 (2), takeover deaths 12 to 9; the squares
   cost the engage death and cones on the healers (r31); plague, first
   victims, buttons missed. Partial.
-- r31: the engage seat, the reaper taker's reach, the healers' square 5 yd
-  off AT (round 31 below). Untested.
+- r31: the engage seat, the reaper taker's reach, square 1 moved 5 yd
+  away from AT (round 31 below). Untested.
 
 **Ideas tried and rejected:**
 

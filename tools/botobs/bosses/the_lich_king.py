@@ -130,9 +130,9 @@ What the generic views miss here:
   that order it: each Enrage cut short in its 1 s cast (a Shambling snapshot without the cast before
   its cast time is up, or a stun cast on it inside the cast after its last snapshot still casting, it
   still alive), else Tranquilized or stunned while it lasts, gone, or open;
-  each Soul Reaper on a member with another tank alive and holding `lk.tank` 1 or 2 at it followed within 3 s
-  by his target on another `lk.tank` tank, and an external (Pain
-  Suppression, Hand of Sacrifice, Guardian Spirit) on its victim from 1 s before to its hit; each phase
+  each Soul Reaper on a member with another tank alive and holding `lk.tank` 1 or 2 at it followed
+  within 3 s by his target on another `lk.tank` tank, and an external (Pain Suppression, Hand of
+  Sacrifice, Guardian Spirit) on its victim from 1 s before to its hit; each phase
   one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
   Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, and in phase
   three once Sated, the phase's start and every Raging Spirit seen by then are past; the first holder's
