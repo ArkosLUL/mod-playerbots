@@ -112,6 +112,7 @@ EVER = (-(1 << 62), 1 << 62)
 FROST_BREATH = (69649, 71056, 71057, 71058, 73061, 73062, 73063, 73064)
 BLISTERING_COLD = (70123, 71047, 71048, 71049)
 ICY_GRIP = 70117
+ICY_GRIP_JUMP = 70122
 UNCHAINED_MAGIC = 69762
 INSTABILITY = 69766
 BACKLASH = (69770, 71044, 71045, 71046)
@@ -1177,6 +1178,21 @@ def dead_at(trace: Trace, guid: int, when: int) -> bool:
                    if died < rec["t"] <= when for row in rec.get("u", []))
 
 
+def dead_windows(trace: Trace, guids: set[int]) -> dict[int, list[tuple[int, int]]]:
+    lives: dict[int, list[int]] = {guid: [] for guid in guids}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in lives and len(row) > 5 and row[5] > 0:
+                lives[row[0]].append(rec["t"])
+    windows: dict[int, list[tuple[int, int]]] = {guid: [] for guid in guids}
+    for rec in death_records(trace):
+        guid = rec.get("g")
+        if guid in lives:
+            back = lives[guid][bisect.bisect_right(lives[guid], rec["t"]):]
+            windows[guid].append((rec["t"], back[0] if back else EVER[1]))
+    return windows
+
+
 def none_ready(trace: Trace, casts: list[tuple[int, int, int]], group: tuple[int, ...], land: int) -> bool:
     opens = land - COVER_LEAD_MS
     busy = {player for player, start, stop in aura_windows(trace, (UNCHAINED_MAGIC, ICE_TOMB)) if start <= opens < stop}
@@ -1228,7 +1244,8 @@ def guide_flank(trace: Trace) -> GuideLine:
 
 def guide_free_flank(trace: Trace) -> GuideLine:
     tactic = "293 free flank"
-    rule = (f"a free tank bot (sg.tank 2) on the ground casts nothing on her, and at most {FRONT_SHARE:.0%} of its "
+    rule = (f"a free tank bot (sg.tank 2) on the ground casts nothing on her but Icy Grip's forced jump, and at most "
+            f"{FRONT_SHARE:.0%} of its "
             f"samples within {MELEE_NEAR:g} yd of her lie on the raid's side (y below hers); not graded in the "
             f"first {FLANK_SETTLE_MS // 1000} s of each ground phase nor for {FLANK_GRIP_MS // 1000} s from each "
             f"Icy Grip")
@@ -1252,7 +1269,8 @@ def guide_free_flank(trace: Trace) -> GuideLine:
                 continue
             total += 1
             raid_side += row[2] < her[2]
-    cast = sum(1 for rec in trace.of("cast") if rec.get("tgt") == boss and graded(rec.get("s"), rec["t"]))
+    cast = sum(1 for rec in trace.of("cast")
+               if rec.get("tgt") == boss and rec.get("sp") != ICY_GRIP_JUMP and graded(rec.get("s"), rec["t"]))
     if not total and not cast:
         return GuideLine(tactic, "no free tank sample near her", NONE, rule)
     share = raid_side / total if total else 0.0
@@ -1281,13 +1299,32 @@ def body_hits(trace: Trace) -> list[tuple[int, str, int]]:
 
 
 def guide_front_hits(trace: Trace) -> GuideLine:
-    rule = "no Cleave or Frost Breath of hers hits a non-tank bot"
+    rule = ("no Cleave or Frost Breath of hers hits a non-tank bot while an untombed tank, bot or player, lives; "
+            "hits with none left are counted apart")
     boss = boss_guid(trace)
     if boss is None or not any(rec.get("s") == boss for rec in casts_of(trace, (CLEAVE, *FROST_BREATH))):
         return GuideLine("front hits", "no Cleave or Frost Breath", NONE, rule)
-    kinds = collections.Counter(kind for _, kind, _ in body_hits(trace))
-    return GuideLine("front hits", f"{kinds['cleave']} Cleave, {kinds['breath']} Frost Breath",
-                     verdict(not kinds["cleave"] and not kinds["breath"]), rule)
+    tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
+    tombs = aura_windows(trace, (ICE_TOMB,))
+    dead = dead_windows(trace, tanks)
+
+    def tank_up(when: int) -> bool:
+        return any(not held_at(tombs, guid, when) and not any(start <= when < back for start, back in dead[guid])
+                   for guid in tanks)
+
+    kinds: collections.Counter = collections.Counter()
+    loose = 0
+    for when, kind, _ in body_hits(trace):
+        if kind == "tail":
+            continue
+        if tank_up(when):
+            kinds[kind] += 1
+        else:
+            loose += 1
+    value = f"{kinds['cleave']} Cleave, {kinds['breath']} Frost Breath"
+    if loose:
+        value += f"; {loose} with no tank up"
+    return GuideLine("front hits", value, verdict(not kinds["cleave"] and not kinds["breath"]), rule)
 
 
 def guide_cold_step(trace: Trace) -> GuideLine:

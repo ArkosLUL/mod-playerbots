@@ -773,11 +773,12 @@ class Guide(unittest.TestCase):
             "  melee flank        PASS  10% of 10 in front  [at most 10% of melee bot samples within 25 yd of her on "
             "the ground in her front half]\n"
             "  293 free flank     n/a   no free tank sample near her  [a free tank bot (sg.tank 2) on the ground "
-            "casts nothing on her, and at most 10% of its samples within 25 yd of her lie on the raid's side (y below "
-            "hers); not graded in the first 10 s of each ground phase nor for 16 s from each Icy Grip]\n"
+            "casts nothing on her but Icy Grip's forced jump, and at most 10% of its samples within 25 yd of her "
+            "lie on the raid's side (y below hers); not graded in the first 10 s of each ground phase nor for 16 s "
+            "from each Icy Grip]\n"
             "  131 tail smash     FAIL  1 hit(s) over 1 cast(s)  [no Tail Smash hit on a bot]\n"
             "  front hits         PASS  0 Cleave, 0 Frost Breath  [no Cleave or Frost Breath of hers hits a non-tank "
-            "bot]\n"
+            "bot while an untombed tank, bot or player, lives; hits with none left are counted apart]\n"
             "  cold step          PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold "
             "lands]\n"
             "  cold drift         PASS  worst 1.0 yd over 2  [she moves at most 8 yd from a Blistering Cold's cast "
@@ -930,6 +931,22 @@ class Guide(unittest.TestCase):
     def test_cleave_and_breath_on_non_tank_bots_fail_front_hits(self):
         records = guide_pull() + [dmg(30000, ARCANE, sg.CLEAVE), dmg(31000, SHIV, 73064),
                                   dmg(31000, BULWARK, sg.CLEAVE)]
+        self.assertEqual(self.guide_line(records, "front hits"), (sg.FAIL, "1 Cleave, 1 Frost Breath"))
+
+    def test_front_hits_with_no_tank_up_are_counted_apart(self):
+        records = guide_pull() + [
+            {"t": 29000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA},
+            aura(29000, AEGIS, sg.ICE_TOMB), aura(40000, AEGIS, sg.ICE_TOMB, removed=1),
+            dmg(30000, ARCANE, sg.CLEAVE), dmg(31000, SHIV, 73064)]
+        self.assertEqual(self.guide_line(records, "front hits"),
+                         (sg.PASS, "0 Cleave, 0 Frost Breath; 2 with no tank up"))
+
+    def test_a_human_tank_up_keeps_front_hits_graded(self):
+        records = guide_pull() + [
+            {"t": 29000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA},
+            aura(29000, AEGIS, sg.ICE_TOMB), aura(40000, AEGIS, sg.ICE_TOMB, removed=1),
+            dmg(30000, ARCANE, sg.CLEAVE), dmg(31000, SHIV, 73064)]
+        records[0]["roster"].append({"g": 7710, "n": "Warden", "r": "tank", "c": CLASS_WARRIOR, "h": 1})
         self.assertEqual(self.guide_line(records, "front hits"), (sg.FAIL, "1 Cleave, 1 Frost Breath"))
 
     def test_a_healer_beside_the_holder_as_the_cold_lands_passes(self):
@@ -1137,6 +1154,11 @@ class Guide(unittest.TestCase):
         records = self.free_tank_at(45, cast(125000, AEGIS, 48827, target=SINDRAGOSA))
         self.assertEqual(self.guide_line(records, "293 free flank"),
                          (sg.FAIL, "0% of 10 on the raid's side, 1 cast(s) on her"))
+
+    def test_icy_grips_forced_jump_is_no_cast_of_the_free_tank(self):
+        records = self.free_tank_at(45, cast(125000, AEGIS, sg.ICY_GRIP_JUMP, target=SINDRAGOSA))
+        self.assertEqual(self.guide_line(records, "293 free flank"),
+                         (sg.PASS, "0% of 10 on the raid's side, 0 cast(s) on her"))
 
     def test_a_free_tank_pulled_in_by_icy_grip_is_not_graded(self):
         records = self.free_tank_at(257, cast(118000, SINDRAGOSA, sg.ICY_GRIP))
