@@ -36,7 +36,7 @@ constexpr float TOMB_WEAR_MARGIN_PCT = 25.0f;
 constexpr float AIR_TOMB_FLOOR_PCT_25 = 10.0f;
 constexpr float AIR_TOMB_FLOOR_PCT_10 = 15.0f;
 constexpr float AIR_TOMB_WEAR_MARGIN_PCT = 15.0f;
-constexpr float KEPT_TOMB_MARGIN_PCT = 10.0f;
+constexpr float KEPT_TOMB_MARGIN_PCT = 5.0f;
 constexpr float AIR_REACH = 30.0f;
 
 float TombFloorPct(Map const* map, bool air)

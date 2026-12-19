@@ -166,6 +166,11 @@ bool IccSindragosaTankStanceAction::Execute(Event /*event*/)
     return stance && botAI->CastSpell(stance, bot);
 }
 
+bool IccSindragosaBlockAction::Execute(Event /*event*/)
+{
+    return WalkFor(&GetSgBlockWalk, MovementPriority::MOVEMENT_COMBAT, false, false);
+}
+
 bool IccSindragosaBuffetHideAction::Execute(Event /*event*/)
 {
     return WalkFor(&GetSgBuffetHideWalk, MovementPriority::MOVEMENT_COMBAT, false, false);

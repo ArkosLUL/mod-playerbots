@@ -11,6 +11,7 @@
 #include <string>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -80,6 +81,9 @@ constexpr int32 COLD_CARRIER_LEAD_MS = 1000;
 constexpr float TAIL_WAIT_MARGIN_MS = 1000.0f;
 constexpr int32 TAIL_OVERDUE_MS = 6000;
 constexpr int32 TAIL_SPLASH_LEAD_MS = 7000;
+constexpr float BLOCK_IN = 1.5f;
+constexpr float BLOCK_BREATH_KEEP_DEG = 40.0f;
+constexpr float BLOCK_BREATH_REACH = 62.0f;
 
 enum class StandKind : uint8
 {
@@ -738,6 +742,75 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     bs.hidThisAir = true;
 }
 
+bool BlockHealer(SgState const& st, SgBotState const& bs, Player* bot, Creature* boss)
+{
+    auto const duty = st.healer.find(bot->GetGUID());
+    return boss->IsInCombat() && duty != st.healer.end() && static_cast<HealDuty>(duty->second) == HealDuty::Raid &&
+           !IsTombed(bot) && !IsBeaconed(bot) && !CarriesUnchained(bot) && !bs.unchainedHeld;
+}
+
+bool BlockOpen(SgState const& st, Player* bot, Creature* boss, TombInfo const& tomb)
+{
+    if (!tomb.asphyxiating || !tomb.prisoner || tomb.prisoner == bot->GetGUID())
+        return false;
+
+    if (st.phase == IccSindragosaPhaseId::Air || boss->GetExactDist2d(tomb.pos) > BLOCK_BREATH_REACH)
+        return true;
+
+    Unit* victim = boss->GetVictim();
+    float const line = victim ? boss->GetAbsoluteAngle(victim) : boss->GetOrientation();
+    float const off = std::remainder(boss->GetAbsoluteAngle(tomb.pos) - line, 2.0f * static_cast<float>(M_PI));
+    return std::fabs(off) * 180.0f / static_cast<float>(M_PI) >= BLOCK_BREATH_KEEP_DEG;
+}
+
+void UpdateBlockHeal(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
+{
+    if (!BlockHealer(st, bs, bot, boss))
+    {
+        bs.blockTomb.Clear();
+        return;
+    }
+
+    if (TombInfo const* held = bs.blockTomb ? FindTomb(st, bs.blockTomb) : nullptr)
+        if (BlockOpen(st, bot, boss, *held))
+            return;
+
+    bs.blockTomb.Clear();
+    std::unordered_set<ObjectGuid> taken;
+    for (auto const& entry : st.bots)
+        if (entry.first != bot->GetGUID() && entry.second.blockTomb)
+            taken.insert(entry.second.blockTomb);
+
+    MarkerInfo const* marker = st.phase == IccSindragosaPhaseId::Air ? OldestMarker(st) : nullptr;
+    Position const from = marker ? marker->pos : boss->GetPosition();
+    auto const key = [bot](TombInfo const& tomb)
+    { return std::make_tuple(-static_cast<int32>(tomb.tier), -tomb.healthPct, bot->GetExactDist2d(tomb.pos)); };
+
+    TombInfo const* best = nullptr;
+    Position bestSpot;
+    for (TombInfo const& tomb : st.tombs)
+    {
+        Position spot;
+        if (taken.count(tomb.guid) || !BlockOpen(st, bot, boss, tomb) || (best && key(tomb) >= key(*best)) ||
+            !HideSpot(bot, from, tomb.pos, BLOCK_IN, spot))
+            continue;
+
+        best = &tomb;
+        bestSpot = spot;
+    }
+
+    if (!best)
+        return;
+
+    bs.blockTomb = best->guid;
+    bs.blockSpot = bestSpot;
+}
+
+bool BlockReady(SgBotState const& bs)
+{
+    return bs.blockTomb && (!bs.hideMarker || !bs.hideTomb || bs.hideTomb == bs.blockTomb);
+}
+
 TombInfo const* NewestOnSpotB(SgState const& st)
 {
     Position const& a = st.stands.tombs[0];
@@ -1048,14 +1121,18 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     UpdateCold(st, bs, bot, boss);
     UpdateBombHide(st, bs, bot, boss, now);
     UpdateBuffetHide(st, bs, bot, boss);
+    UpdateBlockHeal(st, bs, bot, boss);
 
     StandKind const stand = StandFor(st, bot, boss, now);
     Position const standSpot = StandSpot(st, stand);
     bool const live = boss->IsInCombat();
     bool const unchainedWalk = live && bs.unchainedValid && CarriesUnchained(bot);
+    bool const block = BlockReady(bs);
 
     Position const* destination = nullptr;
-    if (bs.hideTomb && bs.hideMarker)
+    if (block)
+        destination = &bs.blockSpot;
+    else if (bs.hideTomb && bs.hideMarker)
         destination = &bs.hideSpot;
     else if (bs.buffetTomb)
         destination = &bs.buffetSpot;
@@ -1103,6 +1180,8 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
         SetWalk(bs, bot, WalkKind::None, Position());
     else if (bs.splash)
         SetWalk(bs, bot, WalkKind::Splash, bs.splashSpot);
+    else if (block && !dodge)
+        SetWalk(bs, bot, WalkKind::Block, bs.blockSpot);
     else if (bs.hideTomb && bs.hideMarker)
         SetWalk(bs, bot, WalkKind::BombHide, bs.hideSpot);
     else if (beaconWalk)
@@ -1158,7 +1237,9 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     if (!RaidObs::Active())
         return;
 
-    if (bs.hideTomb && bs.hideMarker)
+    if (bs.walk == WalkKind::Block)
+        NoteDerived(bot, "sg.hide", Tag("block", bs.blockTomb));
+    else if (bs.hideTomb && bs.hideMarker)
         NoteDerived(bot, "sg.hide", Tag("bomb", bs.hideTomb));
     else if (bs.buffetTomb)
         NoteDerived(bot, "sg.hide", Tag("buffet", bs.buffetTomb));
@@ -1173,6 +1254,7 @@ bool GetSgBeaconWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, 
 bool GetSgBuffetHideWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::BuffetHide, spot); }
 bool GetSgUnchainedWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Unchained, spot); }
 bool GetSgStandWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Stand, spot); }
+bool GetSgBlockWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Block, spot); }
 
 bool IsSgMovementOwned(PlayerbotAI* botAI)
 {

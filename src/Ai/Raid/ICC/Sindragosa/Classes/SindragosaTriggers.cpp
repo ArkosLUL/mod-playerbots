@@ -52,6 +52,12 @@ bool IccSindragosaTauntTrigger::IsActive()
 
 bool IccSindragosaTankStanceTrigger::IsActive() { return GetSgTankStance(botAI) != nullptr; }
 
+bool IccSindragosaBlockTrigger::IsActive()
+{
+    Position spot;
+    return GetSgBlockWalk(botAI, spot);
+}
+
 bool IccSindragosaBuffetHideTrigger::IsActive()
 {
     Position spot;

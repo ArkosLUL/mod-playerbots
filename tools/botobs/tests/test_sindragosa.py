@@ -648,7 +648,8 @@ class Air(unittest.TestCase):
         self.assertEqual(printed(sg.show_air, load(boss_pull())), (
             "AIR\n"
             "  1 air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, tomb health "
-            "when the hold ends, the tombs kept for the 4th bomb, prisoners, bomb deaths\n"
+            "when the hold ends, the tombs kept for the 4th bomb, prisoners with their tomb's kind and health at the "
+            "4th marker and the healer inside its block, bomb deaths\n"
             "\n"
             "  0:50.000  held 0:42.000\n"
             "    beacons  Shiv 1, Arcane 2\n"
@@ -672,6 +673,24 @@ class Air(unittest.TestCase):
     def test_section_shows_the_kept_tombs(self):
         self.assertIn("    kept 1:21.200  2, hides 952; spare 951 50% standing unfired, 953 45% broke 1:24.000; "
                       "released 1:28.000\n", printed(sg.show_air, load(kept_pull())))
+
+    def test_a_prisoner_names_its_tomb_kind_health_block_healer_and_death(self):
+        cell = (4439.0, 2497.57)
+        records = boss_pull() + [
+            {"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb"},
+            snap(57000, row(SHIV, cell)),
+            snap(58000, row(TOMB4, cell, hp=90)),
+            snap(81000, row(TOMB4, cell, hp=40)),
+            note(75000, MEND, "sg.bombs", "3"),
+            note(81000, MEND, "sg.bombs", "4"),
+            note(81200, BULWARK, "sg.tombkeep", "1"),
+            note(81500, ARCANE, "sg.hide", f"bomb {counter(TOMB4)}"),
+            note(86500, MEND, "sg.hide", f"block {counter(TOMB4)}"),
+            note(89000, MEND, "sg.hide", "none"),
+            {"t": 90000, "e": "death", "g": SHIV, "killer": SINDRAGOSA},
+        ]
+        self.assertIn("    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2  kept 954 40%  block Mend  died\n",
+                      printed(sg.show_air, load(records)))
 
     def test_no_keep_before_the_third_blast(self):
         self.assertEqual(sg.spare_rows(load(boss_pull())), [{"start": 50000, "bombs": 2}])
@@ -840,7 +859,7 @@ class Guide(unittest.TestCase):
             "casts a burst cooldown only while its sg.target names an air tomb, and some do once an air phase "
             "came]\n"
             "  299 air wear       n/a   no held air tomb  [each air tomb still standing as its phase's hold "
-            "(sg.tombhold) ends stands at 20% or less, a tomb kept for the 4th bomb at 30%, and none breaks before "
+            "(sg.tombhold) ends stands at 20% or less, a tomb kept for the 4th bomb at 25%, and none breaks before "
             "its phase's 3rd Frost Bomb blasts or its prisoner's Asphyxiation starts]\n"
             "  tomb pace          PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when "
             "the next one lands]\n"
@@ -852,6 +871,10 @@ class Guide(unittest.TestCase):
             "  300 prisoner heals n/a   0 of 0 in reach healed, 0 of 1 healed  [an asphyxiating prisoner a healer "
             "bot stood within 2 yd of, at least 1 s before its last tick, gets a cast (not a proc) from a healer bot "
             "from a tick before its first: a heal sees its prisoner only from inside the ice block]\n"
+            "  313 block heals    n/a   0 of 0 raid healer(s) in a block over 0 window(s), 0 healer bomb death(s)  "
+            "[while a prisoner asphyxiates for 6 s or more, each raid healer bot (sg.healer 2) free of beacons, "
+            "Unchained Magic and tombs as it starts stands within 2 yd of an asphyxiating prisoner, inside its block, "
+            "before it ends; healer Frost Bomb deaths counted apart]\n"
             "  tomb victim        PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
             "lives]\n"
             "  spare tombs        n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots "
@@ -1279,6 +1302,35 @@ class Guide(unittest.TestCase):
     def test_a_healer_outside_the_block_is_not_graded(self):
         self.assertEqual(self.guide_line(self.prisoner(3.5), "300 prisoner heals"),
                          (sg.NONE, "0 of 0 in reach healed, 0 of 1 healed"))
+
+    @staticmethod
+    def asphyxiating(healer_yd: float, *extra: dict) -> list[dict]:
+        ticks = [dmg(when, ARCANE, sg.ASPHYXIATION) for when in range(81000, 88000, 1000)]
+        return Guide.prisoner(healer_yd, note(60000, MEND, "sg.healer", "2"), *ticks, *extra)
+
+    def test_a_raid_healer_inside_an_asphyxiating_block_passes(self):
+        self.assertEqual(self.guide_line(self.asphyxiating(1.0), "313 block heals"),
+                         (sg.PASS, "1 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
+
+    def test_a_raid_healer_outside_every_block_fails(self):
+        self.assertEqual(self.guide_line(self.asphyxiating(3.5), "313 block heals"),
+                         (sg.FAIL, "0 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
+
+    def test_a_tank_healer_or_a_beaconed_raid_healer_is_not_graded(self):
+        records = self.asphyxiating(3.5, note(70000, MEND, "sg.healer", "1"))
+        self.assertEqual(self.guide_line(records, "313 block heals")[0], sg.NONE)
+        records = self.asphyxiating(3.5, aura(79000, MEND, sg.FROST_BEACON))
+        self.assertEqual(self.guide_line(records, "313 block heals")[0], sg.NONE)
+
+    def test_a_short_asphyxiation_is_not_graded(self):
+        self.assertEqual(self.guide_line(self.prisoner(3.5, note(60000, MEND, "sg.healer", "2")), "313 block heals"),
+                         (sg.NONE, "0 of 0 raid healer(s) in a block over 0 window(s), 0 healer bomb death(s)"))
+
+    def test_a_healer_killed_by_a_frost_bomb_is_counted(self):
+        records = self.asphyxiating(1.0, dmg(86000, MEND, sg.FROST_BOMB[3]),
+                                    {"t": 86000, "e": "death", "g": MEND, "killer": SINDRAGOSA})
+        self.assertEqual(self.guide_line(records, "313 block heals")[1],
+                         "1 of 1 raid healer(s) in a block over 1 window(s), 1 healer bomb death(s)")
 
     def test_a_breath_on_a_tank_at_three_stacks_needs_its_own_button(self):
         records = guide_pull() + [aura(257000, AEGIS, 72530, 3), cast(255000, MEND, 33206, target=AEGIS)]
