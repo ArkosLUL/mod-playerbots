@@ -163,8 +163,8 @@ bool IccLichKingPlagueWalkAction::Execute(Event /*event*/)
 bool IccLichKingReaperExternalAction::Execute(Event /*event*/)
 {
     uint32 spellId = 0;
-    Unit* victim = GetLkReaperExternal(botAI, spellId);
-    return victim && botAI->CastSpell(spellId, victim);
+    Unit* target = GetLkReaperExternal(botAI, spellId);
+    return target && botAI->CastSpell(spellId, target);
 }
 
 bool IccLichKingInfestCoverAction::Execute(Event /*event*/)
@@ -188,6 +188,10 @@ bool IccLichKingInfestCoverAction::Execute(Event /*event*/)
 }
 
 Player* IccLichKingSpiritRedirectAction::GetRedirectTank() { return GetLkSpiritRedirectTank(botAI); }
+
+Player* IccLichKingShamblingRedirectAction::GetRedirectTank() { return GetLkShamblingRedirectTank(botAI); }
+
+Unit* IccLichKingShamblingRedirectAction::GetThreatDumpTarget() { return GetLkShamblingDumpTarget(botAI); }
 
 Unit* IccLichKingSpiritRedirectAction::GetThreatDumpTarget()
 {
@@ -232,6 +236,15 @@ bool IccLichKingTotemAction::Execute(Event /*event*/)
 {
     char const* totem = GetLkTotemSwap(botAI);
     return totem && botAI->CastSpell(totem, bot);
+}
+
+bool IccLichKingSplashStopAction::Execute(Event /*event*/)
+{
+    if (!bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+        return false;
+
+    bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
+    return true;
 }
 
 bool IccLichKingBrakeStopAction::Execute(Event /*event*/)

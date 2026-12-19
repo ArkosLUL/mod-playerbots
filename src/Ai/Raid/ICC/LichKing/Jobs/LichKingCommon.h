@@ -117,6 +117,7 @@ struct Polar
 };
 
 constexpr Polar ADD_TANK_SPOT{140.0f, 30.0f};
+constexpr float TRICKS_RANGE = 20.0f;
 constexpr uint8 SQUARE_GROUPS = 3;
 constexpr float OUTWARD_PICK_DEG = 45.0f;
 constexpr float OUTWARD_KEEP_DEG = 70.0f;
@@ -173,7 +174,6 @@ uint32 SpellIdOf(PlayerbotAI* ai, char const* name);
 SpellInfo const* KnownReady(Player* member, uint32 spellId);
 Aura* PlagueAura(Unit* unit);
 bool HasPlague(Unit* unit);
-bool HasFreshPlague(Unit* unit);
 bool UnableToAct(Player* member);
 bool RingStandable(Player* bot);
 FloorContext FloorContextOf(Player* bot);

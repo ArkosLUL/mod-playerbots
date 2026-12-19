@@ -17,6 +17,11 @@
 #include "LichKingTraps.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Spell.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -29,11 +34,32 @@ constexpr float PLAGUE_JUMP = 10.0f;
 constexpr float PLAGUE_SIDE = 2.0f;
 constexpr float PLAGUE_ISOLATE = 12.0f;
 constexpr float PLAGUE_SWEEP = 30.0f;
-constexpr float PLAGUE_FAR = 20.0f;
+constexpr int32 PILE_LAG_MS = 500;
+constexpr float ISOLATE_CURE_REACH = 27.0f;
 constexpr float DELIVER_CLEAR = 1.5f;
 constexpr float DELIVER_KEEP = 0.5f;
 constexpr float DELIVER_TURNS_DEG[] = {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f};
-constexpr uint8 PILE_PLAGUES = 2;
+constexpr float CHANNEL_SPLASH_SLACK = 3.0f;
+
+float AreaRadius(SpellInfo const* info)
+{
+    float radius = 0.0f;
+    for (SpellEffectInfo const& effect : info->Effects)
+        if (effect.HasRadius())
+            radius = std::max(radius, effect.CalcRadius());
+
+    return radius;
+}
+
+float ChannelRadius(SpellInfo const* info)
+{
+    float radius = AreaRadius(info);
+    for (SpellEffectInfo const& effect : info->Effects)
+        if (SpellInfo const* triggered = effect.TriggerSpell ? sSpellMgr->GetSpellInfo(effect.TriggerSpell) : nullptr)
+            radius = std::max(radius, AreaRadius(triggered));
+
+    return radius;
+}
 
 bool InPile(LkState const& st, AddInfo const& add)
 {
@@ -59,9 +85,30 @@ bool PileUp(LkState const& st)
 
 bool FarFromPile(LkState const& st, Player* bot)
 {
+    Aura* plague = PlagueAura(bot);
+    AuraEffect const* tick = plague ? plague->GetEffect(EFFECT_0) : nullptr;
+    int32 const left = tick ? tick->GetPeriodicTimer() - PLAGUE_TICK_MARGIN_MS - PILE_LAG_MS : 0;
+    float const run = static_cast<float>(std::max(0, left)) / 1000.0f * std::max(bot->GetSpeed(MOVE_RUN), 1.0f);
     bool const pileUp = PileUp(st);
     return std::none_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
-                        { return (!pileUp || InPile(st, add)) && bot->GetExactDist2d(add.pos) <= PLAGUE_FAR; });
+                        {
+                            return (!pileUp || InPile(st, add)) &&
+                                   bot->GetExactDist2d(add.pos) - PLAGUE_JUMP - AddReach(bot, add) <= run;
+                        });
+}
+
+std::vector<Player*> PlagueCurers(Player* bot, std::vector<Player*> const& members)
+{
+    std::vector<Player*> curers;
+    for (Player* member : members)
+    {
+        uint8 const cls = member->getClass();
+        if (member != bot && !UnableToAct(member) &&
+            (cls == CLASS_PRIEST || cls == CLASS_PALADIN || cls == CLASS_SHAMAN))
+            curers.push_back(member);
+    }
+
+    return curers;
 }
 
 bool PlagueWalkSpot(LkState const& st, Player* bot, std::vector<Player*> const& members, ObjectGuid& add,
@@ -145,7 +192,7 @@ JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*
     return pick;
 }
 
-bool PileBound(LkState const& st, Player* carrier, JumpPick const& jump)
+bool PileBound(LkState const& st, Player* carrier)
 {
     if (st.phase != IccLichKingPhaseId::One || st.adds.empty())
         return false;
@@ -154,33 +201,11 @@ bool PileBound(LkState const& st, Player* carrier, JumpPick const& jump)
     if (guid == st.freeTank || guid == st.standIn)
         return true;
 
-    LkBotState const* bs = BotOf(st, carrier);
-    if (bs && bs->plagueNoPile)
+    if (IsLkTankPlayer(carrier))
         return false;
 
-    auto const cast = st.plagueCast.find(guid);
-    if (cast != st.plagueCast.end())
-        return cast->second <= PILE_PLAGUES;
-
-    return jump.found && jump.add;
-}
-
-void UpdatePlagueCasts(LkState& st, std::vector<Player*> const& members)
-{
-    std::unordered_map<ObjectGuid, uint8> casts;
-    for (Player* member : members)
-    {
-        if (!HasFreshPlague(member))
-            continue;
-
-        auto const known = st.plagueCast.find(member->GetGUID());
-        if (known != st.plagueCast.end())
-            casts[member->GetGUID()] = known->second;
-        else if (st.phase == IccLichKingPhaseId::One)
-            casts[member->GetGUID()] = st.plagueCasts = static_cast<uint8>(std::min(st.plagueCasts + 1, 255));
-    }
-
-    st.plagueCast.swap(casts);
+    LkBotState const* bs = BotOf(st, carrier);
+    return !bs || !bs->plagueNoPile;
 }
 
 void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Player*> const& members, uint32 now)
@@ -199,7 +224,7 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
 
     JumpPick const jump = NearestJumpUnit(st, bot, members);
     bool const walking = bs.plague == PlagueMode::Walk || bs.plague == PlagueMode::Delivered;
-    bool pile = PileBound(st, bot, jump);
+    bool pile = PileBound(st, bot);
     if (pile && !walking && FarFromPile(st, bot))
     {
         bs.plagueFar = bs.plagueNoPile = true;
@@ -277,16 +302,28 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
     bool const winter = IsWinter(st.phase);
+    std::vector<Player*> const curers = PlagueCurers(bot, members);
+    bool cured = !curers.empty();
     auto const accept = [&](float x, float y)
     {
         if (winter && LK_CENTER.GetExactDist2d(x, y) < RING_INNER)
             return false;
 
+        if (cured && std::none_of(curers.begin(), curers.end(), [&](Player* curer)
+                                  { return curer->GetExactDist2d(x, y) <= ISOLATE_CURE_REACH; }))
+            return false;
+
         return FloorAccepts(bot, x, y, ctx) && SegmentClearOfTraps(st, from, Position(x, y, FLOOR_Z));
     };
 
-    Position const found = FindNearestPositionClearOfHazards(bot, circles, PLAGUE_SWEEP, 2.0f,
-                                                             static_cast<float>(M_PI) / 8.0f, nullptr, accept);
+    Position found = FindNearestPositionClearOfHazards(bot, circles, PLAGUE_SWEEP, 2.0f,
+                                                       static_cast<float>(M_PI) / 8.0f, nullptr, accept);
+    if (cured && found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
+    {
+        cured = false;
+        found = FindNearestPositionClearOfHazards(bot, circles, PLAGUE_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
+                                                  nullptr, accept);
+    }
     bs.plagueValid = !(found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f);
     bs.plagueBlockedMs = bs.plagueValid ? 0 : now;
     if (bs.plagueValid)
@@ -306,6 +343,41 @@ std::string PlagueNote(LkBotState const& bs)
         default:
             return "none";
     }
+}
+
+bool IsLkTriggeredArea(uint32 spellId)
+{
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info)
+        return false;
+
+    for (SpellEffectInfo const& effect : info->Effects)
+        if (SpellInfo const* triggered = effect.TriggerSpell ? sSpellMgr->GetSpellInfo(effect.TriggerSpell) : nullptr)
+            if (triggered->IsTargetingArea() || triggered->IsAffectingArea())
+                return true;
+
+    return false;
+}
+
+bool IsLkChannelSplashing(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Spell* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    SpellInfo const* info = channel ? channel->GetSpellInfo() : nullptr;
+    float const radius = info ? ChannelRadius(info) : 0.0f;
+    if (radius <= 0.0f)
+        return false;
+
+    Position centre = bot->GetPosition();
+    if (WorldLocation const* dst = channel->m_targets.HasDst() ? channel->m_targets.GetDstPos() : nullptr)
+        centre = dst->GetPosition();
+    else if (Unit* target = channel->m_targets.GetUnitTarget())
+        centre = target->GetPosition();
+
+    std::vector<Position> adds;
+    GetLkSplashAdds(botAI, adds);
+    return std::any_of(adds.begin(), adds.end(), [&](Position const& add)
+                       { return centre.GetExactDist2d(add) <= radius + CHANNEL_SPLASH_SLACK; });
 }
 
 void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)

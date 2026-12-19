@@ -26,7 +26,6 @@ constexpr float SPIRIT_HELD_NEAR = 8.0f;
 constexpr float SPIRIT_INNER = 3.0f;
 constexpr float PICKUP_FROM = 28.0f;
 constexpr float PICKUP_REACH = 22.0f;
-constexpr float TRICKS_RANGE = 20.0f;
 
 Position SpiritSpot(size_t index, bool standable)
 {

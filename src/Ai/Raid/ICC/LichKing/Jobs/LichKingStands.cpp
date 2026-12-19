@@ -41,8 +41,8 @@ constexpr float FETCH_FROM = 8.0f;
 constexpr float FETCH_NEAR = 5.0f;
 constexpr float FETCH_BY_HIM = 10.0f;
 constexpr float TAUNT_REACH = TAUNT_RANGE - 3.0f;
-constexpr float REACH_WALK_HELD = 28.0f;
-constexpr Polar SQUARES[] = {{213.0f, 18.5f}, {230.4f, 28.3f}, {213.0f, 35.5f}, {195.6f, 28.3f}};
+constexpr float REACH_WALK_HELD = 35.0f;
+constexpr Polar SQUARES[] = {{174.0f, 32.5f}, {213.0f, 18.5f}, {195.6f, 28.3f}, {213.0f, 35.5f}};
 constexpr uint8 SQUARE_COUNT = std::size(SQUARES);
 static_assert(SQUARE_GROUPS < SQUARE_COUNT, "a group whose square a trap fouls needs a free one to move to");
 constexpr float SQUARE_SPREAD = 2.5f;
@@ -313,6 +313,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
     reach = nullptr;
     within = TAUNT_REACH;
     faced = nullptr;
+    bs.standReach = false;
     bool const live = boss->IsInCombat();
     IccLichKingPhaseId const phase = live ? st.phase : IccLichKingPhaseId::One;
     if (phase == IccLichKingPhaseId::One)
@@ -333,7 +334,10 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
             {
                 AddInfo const* fetched = FetchShambling(st, bs, bot);
                 if (AddTankReach(st, bot, wanted, reach))
+                {
                     note = "addtank reach";
+                    bs.standReach = true;
+                }
                 else if (fetched)
                 {
                     Position const past = fetched->pos.GetExactDist2d(*boss) <= FETCH_BY_HIM
@@ -688,7 +692,10 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     if (boss->IsInCombat() || IsIntro(boss))
         StandFor(st, bs, bot, boss, kind, wanted, note, reach, within, faced);
     else
+    {
         bs.fetchAdd.Clear();
+        bs.standReach = false;
+    }
 
     if (kind == StandKind::Ranged && boss->IsInCombat())
         UpdateCover(st, bs, bot, wanted, note, now);
@@ -725,7 +732,7 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     bool const parked = bs.walk == WalkKind::Stand && bs.walkParked;
     if (parked || bs.walk != WalkKind::Stand)
         bs.standSinceMs = now;
-    else if (getMSTimeDiff(bs.standSinceMs, now) > STAND_CAP_MS)
+    else if (!bs.standReach && getMSTimeDiff(bs.standSinceMs, now) > STAND_CAP_MS)
     {
         bs.standResting = true;
         bs.standRestMs = now;

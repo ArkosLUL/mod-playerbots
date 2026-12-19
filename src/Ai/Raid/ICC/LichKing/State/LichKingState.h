@@ -69,6 +69,7 @@ struct AddInfo
     bool inCombat = false;
     ObjectGuid victim;
     bool held = false;
+    bool settled = false;
     bool enraged = false;
     bool enraging = false;
     int32 enrageLeftMs = 0;
@@ -148,6 +149,7 @@ struct LkBotState
     bool standHeld = false;
     uint32 standSinceMs = 0;
     bool standResting = false;
+    bool standReach = false;
     uint32 standRestMs = 0;
     uint32 standBlockedMs = 0;
     std::string standNote = "none";
@@ -206,6 +208,8 @@ struct LkState
     std::vector<AddInfo> adds;
     std::unordered_map<ObjectGuid, uint32> addSeen;
     std::unordered_set<ObjectGuid> heldAdds;
+    std::unordered_map<ObjectGuid, uint32> addTanked;
+    std::unordered_map<ObjectGuid, ObjectGuid> tankHealerOf;
     uint32 shamblingMs = 0;
     std::vector<SpiritInfo> spirits;
     std::unordered_map<ObjectGuid, SpiritHold> spiritHolds;
@@ -240,8 +244,6 @@ struct LkState
     std::unordered_map<ObjectGuid, ObjectGuid> spiritTank;
 
     std::unordered_set<ObjectGuid> carriers;
-    uint8 plagueCasts = 0;
-    std::unordered_map<ObjectGuid, uint8> plagueCast;
     std::unordered_map<ObjectGuid, CureDuty> cures;
     std::unordered_map<ObjectGuid, ObjectGuid> tranq;
     std::unordered_map<ObjectGuid, ObjectGuid> addHunter;

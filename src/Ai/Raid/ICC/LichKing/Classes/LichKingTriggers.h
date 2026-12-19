@@ -101,6 +101,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingShamblingRedirectTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king shambling redirect";
+
+    IccLichKingShamblingRedirectTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingInfestShieldTrigger : public Trigger
 {
 public:
@@ -169,6 +178,15 @@ public:
     static constexpr char const* Name = "icc lich king brake";
 
     IccLichKingBrakeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingSplashStopTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king splash stop";
+
+    IccLichKingSplashStopTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

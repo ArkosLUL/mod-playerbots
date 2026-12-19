@@ -12,6 +12,7 @@
 #include "LichKingDispels.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
+#include "LichKingPlague.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
@@ -96,6 +97,10 @@ bool IccLichKingBrakeTrigger::IsActive()
     return IsLkBrakedOn(botAI, bot->GetVictim()) || IsLkBrakedOn(botAI, AI_VALUE(Unit*, "current target")) ||
            HasLkBrakedMinion(botAI);
 }
+
+bool IccLichKingSplashStopTrigger::IsActive() { return IsLkChannelSplashing(botAI); }
+
+bool IccLichKingShamblingRedirectTrigger::IsActive() { return IsLkShamblingRedirectDue(botAI); }
 
 bool IccLichKingStandTrigger::IsActive()
 {
