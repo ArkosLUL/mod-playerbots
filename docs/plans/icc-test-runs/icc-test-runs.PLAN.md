@@ -83,13 +83,10 @@ entries only). Decisions 296 (Putricide r27) and 297 (Gunship r3) answer
 the questions r25 and r2 raised.
 
 Merged since: Putricide r26 (294) `6fc91c3e1`, Lich King r27 `add6f2e78`,
-Sindragosa r17 `661eb2877`, Gunship r3 (297) `9e2893e33`. For the user:
-Sindragosa r16's last-phase free tank at F and r17's first breath on the
-x 4439 middle prisoner (ranged break it first); whether healers can reach a
-prisoner once Asphyxiation starts (the core then drops 69700, so heals are
-valid; 25H direct heals landed about 30 times in 546 Asphyxiations); the Ice
-Tomb's 652,626 health against the DB's 453,600 (mod-dungeon-scale
-suspected, unconfirmed; excluding it is a server setting).
+Sindragosa r17 `661eb2877`, Gunship r3 (297) `9e2893e33`. The user's
+answers: decisions 298-302; Sindragosa r18 builds 298-300 on window 176's
+pulls (25H direct heals landed about 30 times in 546 Asphyxiations on
+`a4720a670`).
 
 **Window 174, build `6fc91c3e1`** (2026-12-19): Putricide r26, 60 of 60
 valid, no crash. 25N 13 kills, clean 5 / 1 / 5 (13, clean 12); 25H no kill,
@@ -1580,6 +1577,25 @@ which rewrote them after those docs were written.
     death ends the freeze, instead of the boarders at about 0:12 (Gunship r2
     found it mostly cooling down by the mage, about 0:30). Amends decision
     295 for the boarding party.
+298. **Sindragosa last-phase free tank at F** (2026-12-19): between swaps in
+    the last phase the free tank waits at F as on the ground, held off her,
+    and walks to T for each swap (Sindragosa r16's option a).
+299. **Sindragosa air tombs worn lower, with more damage** (2026-12-19): at
+    every difficulty air tombs are worn below 20% `(lane may tune)` and DoTs
+    and area damage run closer to the floor than 25 points above it `(lane
+    may tune)`, so the raid's damage brings every tomb to its floor by the
+    release; damage dealers save their personal burst cooldowns for the air
+    tombs. The raid's 83-93k a second fell short of the 2.6M five 25-man
+    tombs need (tombs at a median 37% at the release).
+300. **Sindragosa asphyxiating prisoners healed if reachable** (2026-12-19):
+    the core drops 69700 (unattackable, -99% frost) when Asphyxiation starts,
+    so heals are valid from then; the next round checks whether healers can
+    reach a prisoner through the ice block and, if they can, heals them.
+301. **Ice Tomb health left as the server has it** (2026-12-19): 652,626 in
+    25-man traces against the DB's 453,600; no mod-dungeon-scale exclusion.
+302. **Sindragosa first breath on the x 4439 middle prisoner deferred**
+    (2026-12-19): ranged breaking that tomb first after touchdown (r17's
+    option a) waits.
 
 ## Facts
 
