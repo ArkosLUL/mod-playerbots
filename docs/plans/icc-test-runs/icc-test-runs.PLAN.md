@@ -113,6 +113,14 @@ channel ran past a pull's first second in 60 pulls. The user's answer:
 decision 316, for Putricide r30 on window 182's pulls. Lich King r30 builds
 the Shambling work on window 181's.
 
+**Window 183, build `f9aa71797`** (2026-12-19): Sindragosa r19 crashed the
+worldserver about 5 minutes in, no pull recorded: `CutFlooredTombCasts`
+read another member's spell target after its ice tomb was gone. Fixed by
+GUID lookup, `6fb397d49`. **Rerun (183b) on `6fb397d49`:** 60 of 60 valid,
+no crash, no kill. 25N closest 13% (11%), medians 21-22% (18-22%); 25H
+closest 19% (18%), medians 29-41% (24-37%), Asphyxiation 5.1 a pull (3.4).
+Sindragosa r20 builds 313 on it.
+
 **Window 182, build `67d59dd12`** (2026-12-19): Putricide r29, 60 of 60
 valid, no crash. 25N 17 kills, clean 8 / 2 / 6 (8, clean 2 / 3 / 3), median
 2 deaths; 25H the first heroic kills, icch28 (A, 1 death) and icch6 (C, 3),
