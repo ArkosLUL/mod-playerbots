@@ -112,7 +112,7 @@ pulls; 25N, 25H):
    185 (20 pulls), Mutated Plague 93 (9); tanks take 28-34k swings and die
    walking to stands, stacks 4-6. Not root-caused.
 3. **No add at a transition** 13 (6, 7): no window before the 45 s cap.
-4. **242/296 no heroic ooze spit** 10 (25H; round 27). **240 Blink** 7
+4. **242/296 no heroic ooze spit** 7 (25H; round 27). **240 Blink** 7
    (1, 6), off-tank in taunt range 6 (5, 1), Divine Sacrifice 5 (3, 2).
 5. 252 4 (3, 1), 237 stacked 4, rides 3 (2, 1; the Ritual channel, round
    27), 236 3, out of puddles 3, 239 3 (2, 1), slash 2, 237 kited through
@@ -267,7 +267,8 @@ The rank demotes the healer bucket: those kiters had 2 healers in reach
 (iccn3, iccn6, 0.0-0.1 s after): it reads his first swing 10 s or more
 after 35% (`resumed_at`), 5 fails to 3. `242/296 no heroic ooze spit`
 counts P1 from the pull, not from 82%, and shows the 80% transition's
-ooze spits apart: 10 of 30 25H pulls fail. `--abom` names the first drink
+ooze spits apart: 7 of 30 25H pulls fail, 3 more spat only in the
+transition. `--abom` names the first drink
 walk and a cast the driver held from the pull.
 
 **Not picked:** the 25H transition ooze spit at 90+ (icch4, icch9, icch16,
@@ -282,7 +283,7 @@ the swing crossing 35% and the held cast.
 
 **Next window should show:** abomination rides failing 0 (3), every first
 drink walk within 1 s of the pull, no 25N P1 wipe (2); 242/296 failing 0
-(10), the 25H driver meeting 80% with a median 70+ (about 67), no 25H
+(7), the 25H driver meeting 80% with a median 70+ (about 67), no 25H
 eruption death before 80%; slowed-chase kiter deaths with 10 or fewer
 dead under 4 (7), slowed catches under 7 (7), boxed slowed chases at most
 23 (25N) and 24 (25H); healers off the stack at most 3 (1), 239 at most

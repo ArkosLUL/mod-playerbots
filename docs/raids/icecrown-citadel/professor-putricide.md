@@ -671,7 +671,7 @@ and any jump landing no farther 1 s on; heroic receivers' roles; soulstoned carr
 
 Next pull (the driver cutting a held cast to drink, no heroic P1 ooze spit, the onward-leg rank backed
 out): `abomination rides` failing 0 (3 on `6fc91c3e1`), `--abom` showing every first drink walk within 1 s
-of the pull, no 25N P1 wipe (2); `242/296 no heroic ooze spit` failing 0 (10), the 25H driver meeting 80%
+of the pull, no 25N P1 wipe (2); `242/296 no heroic ooze spit` failing 0 (7), the 25H driver meeting 80%
 with a median 70 energy or more (about 67), no 25H eruption death before 80%; slowed-chase kiter deaths
 with 10 or fewer of the raid dead under 4 (7), slowed catches under 7 (7), `boxed` slowed chases at most
 23 (25N, 18) and 24 (25H, 29). Kept: `healers off the ooze stack` failing at most 3 pulls (1), 239 at most
