@@ -2545,7 +2545,6 @@ def guide_plague(trace: Trace) -> tuple[str, bool | None]:
 
 
 def plague_rows(trace: Trace) -> list[dict]:
-    """Each phase one fresh plague on a member: its kind under 226 and whether it ended where that wants."""
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
     fresh = sorted((rec["t"], rec.get("tgt")) for rec in trace.of("cast")

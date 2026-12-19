@@ -97,7 +97,9 @@ phase, then best and median of each pull's lowest point):
 2. `226 plague` 38 by r26's reader (25n 16, 25h 22; 42 before): pile
    plagues onto a member (25n 7, 25h 3), later ones onto members (25n 3,
    25h 8) or adds (25n 7, 25h 8); 25h 13 pile carriers ending on nobody
-   (trap-blocked walks). r26 fixes all but the trap-blocked walks.
+   (trap-blocked walks). r26 fixes the pile spot, the stale cure rule and
+   add reach; left: the trap-blocked walks, 12 later carriers still
+   isolating at an emergency cure or death, 3 dying as a plague lands.
 3. `233c shriek` 26 (25n); `enrage` 26 (25n 4, 25h 22).
 4. `229 squares` 25 at 25h.
 5. `233a frenzy` 20 at 25h; `healer split` 18; `ghouls` 17 at 25h;
@@ -215,14 +217,17 @@ reader.
    - Later plagues onto members 9.4-10.0 yd off (25n 3, 25h 4): the cure
      rule came from the 250 ms duty tick and was cast later. Fix:
      `GetLkCureTarget` re-checks it on live positions.
-   - Later plagues onto adds (25n 7, 25h 8; ghouls 0.6-9.9 yd, Shamblings
-     2.6-9.6): the core reaches an add 10 yd from its combat reach in 2D,
-     the bot measured 10 yd 3D to a 200 ms old centre. Fix: jump reach and
-     the isolate circles count an add's combat reach and live position.
-   - Left: 25h 13 pile carriers ending on nobody (trap-blocked walks), 3
-     plagues ending without a jump; 25h later plagues onto members 0.3-1.2
-     yd off, 3 ending within 0.3 s of the cast (deaths or emergency cures,
-     unchecked), 1 after 4.2 s.
+   - Later plagues onto adds (25n 7, 25h 8): 3 `isolated` cures with the
+     add 9.6-9.9 yd off: the core reaches an add 10 yd from its combat
+     reach in 2D, the bot measured 10 yd 3D to a 200 ms old centre. Fix:
+     jump reach and the isolate circles count an add's combat reach and
+     live position. The other 12 ended with the carrier still isolating:
+     6 `emergency` cures 4.0-4.4 s in (add 0.6-7.4 yd off), 6 deaths.
+   - Left: those 12 isolate walks; 25h 13 pile carriers ending on nobody
+     (trap-blocked walks), 3 plagues ending without a jump; 25h later
+     plagues onto members 0.3-1.2 yd off: 3 carriers dying within 0.3 s
+     of the cast, 1 `emergency` cure after 4.2 s on a jumped one still
+     walking to the pile.
 
 **Retunes and back-outs** (lane-tuned numbers):
 
@@ -247,7 +252,8 @@ refused stand moves under 100 per 30 pulls and 25n Shockwave deaths within
 3, later ones onto someone under 10 (25n) and 16 (25h).
 
 **For later:** `winter adds` (holds draining him through 70% before the
-Shambling dies); 25h trap-blocked pile walks (a walk round traps); the
+Shambling dies); 25h trap-blocked pile walks (a walk round traps); later
+carriers not clear of adds a second before the first tick; the
 second winter's falls; `tanks` with a paladin holder he picked.
 
 **Questions:** none.
