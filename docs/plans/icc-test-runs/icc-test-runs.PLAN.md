@@ -124,6 +124,12 @@ spots' floor check) `abed8d895`, Putricide r31 `9afb6ab40`. The user's
 answers: decisions 317-321. Putricide r32 builds 317, 318 and 320, Lich
 King r32 builds 319 and 321 (r31 began before them).
 
+Merged since: Lich King r31 `56e84e0b1` (the engage-swing fix; its
+healers' square moved to polar (181.5°, 34.9) = (468.74, -2125.57),
+navprobed 5 by 5 at 1.25 yd: all on the floor at 840.857). A video study of
+a real kill (the user's ask) writes
+[facts/the-lich-king-video.md](facts/the-lich-king-video.md).
+
 **Window 187, build `9afb6ab40`** (2026-12-19): Putricide r31, 60 of 60
 valid, no crash. 25N 18 kills (18), clean 4 / 6 / 7 (7 / 6 / 5), Mutated
 Plague 1.7 a pull (5.8); 25H 3 kills (1), all group C: icch6 (6 deaths),
