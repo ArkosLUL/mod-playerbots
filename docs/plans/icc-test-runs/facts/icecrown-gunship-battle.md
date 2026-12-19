@@ -71,7 +71,8 @@ strategy is the doc.
 Assumptions (agreed rows the user may veto): 1. home ranged kill boarders
 on our deck before the axethrowers; 2. Heroism at the first boarding; 3.
 personal cooldowns stay held on the freeze mage (releasing them needs a
-shared-gate change).
+shared-gate change). The user vetoed 3: personal burst is used, not held
+(decision 295).
 
 Question 1, where the board tank holds the captain: answered as decision
 286 (along the near rail about 15 yd from the landing point, facing the

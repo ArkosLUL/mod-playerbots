@@ -71,15 +71,11 @@ its own condition: 25H Expunged Gas 353, over 300), Sindragosa r15
 Deathwhisper r23 `e3a549843`. **The Gunship is done** on `81843dbe3`: 25N,
 25H, 10N and 10H all meet the done rule.
 
-For the user with window 163's report (each in its polish log's open
-questions): the Lich King r25's four (keep polishing with the stuck rule
-waived for winter adds and 226 plague; the Shambling focus from 75% again
-on 25H; kept from the pull on 25N; the AT-side fetch kept on 25N, its walk
-fixed), Deathwhisper's two (waive the stuck rule for dominated deaths; keep
-the push hold), Sindragosa r14's (the last-phase free tank hides behind B's
-tombs only) and r15's (the ground-phase free tank waits on her front flank
-at (4438.73, 2497.30), to navprobe), Putricide's 239 (the check reads phase
-three's start only).
+Window 163's questions are answered: decisions 287-295.
+
+**Window 167, build `2d065a8dd`** (2026-12-19): Sindragosa r15, 60 of 60
+valid, no crash, no kill. 25N closest 11% (6.9%), medians 21-26% (19-28%);
+25H closest 25% (20%), medians 39-54% (30-46%).
 
 **Window 166, build `9423e1ad5`** (2026-12-19): Putricide r24, 60 of 60
 valid, no crash. 25N 15 kills, clean 3 / 5 / 6 (11), Mutated Plague 3.9 a
@@ -1487,6 +1483,42 @@ which rewrote them after those docs were written.
     point. Cleave reaches 10 yd past his target in his front half
     ([facts](facts/icecrown-gunship-battle.md) § Gaps). The tactic table's
     three assumptions stand unless the user vetoes them.
+287. **Lich King keeps polishing** (2026-12-19): the stuck rule is waived for
+    `winter adds` and `226 plague` in decision 177's form, as 192 waives it
+    for `add tank` (kept).
+288. **Lich King Shambling focus from 75% on heroic** (2026-12-19): on heroic
+    the DPS on a held Shambling starts at 75% again; on normal it stays from
+    the pull. 277's heroic back-out fired (25H needs 60-86 s per Shambling,
+    one comes every 60 s; his median low went from 71-72% to 82-84%), so
+    heroic loses by it (decision 30). Amends decision 277.
+289. **Lich King AT-side fetch kept** (2026-12-19): decision 279 stays at every
+    difficulty although its 25N back-out fired (12 Shockwave deaths within
+    10 yd of him, limit 5); the next round fixes the fetch walk, whose run
+    carried the tank past its Shambling.
+290. **Deathwhisper dominated deaths keep polishing** (2026-12-19): the stuck
+    rule is waived for dominated deaths in decision 177's form. Next fix: the
+    area hold starts earlier by the lasting spell's length (Consecration 8 s,
+    a channel's).
+291. **Deathwhisper push hold kept** (2026-12-19): it backs out only once over
+    2 25H Berserk wipes in a window are decided by the hold's length, a wipe
+    counting when her health left at Berserk would have fallen in the time
+    held (icch10 3% after 26.8 s, icch18 2% after 45.1 s on `ba5375e96`).
+292. **Sindragosa last-phase free tank hides behind B's tombs only**
+    (2026-12-19): from Mystic Buffet, never behind A's, so a holder death
+    pulls her south, where the drag spot brings her back to H.
+293. **Sindragosa ground-phase free tank on her front flank** (2026-12-19): in
+    ground phases the free tank waits 45° off her facing, 18 yd out, on the
+    side away from M and S, auto attack off there (she parries from her
+    front); a holder death then turns her away from the raid. With her at H
+    the spot is (4438.73, 2497.30), 13.8 yd off T: navprobed on the mesh at
+    z 203.38, and 1.5 yd round it. Replaces the free tank's place at M in
+    decision 120.
+294. **Putricide 239 graded at phase three's start** (2026-12-19): the check
+    reads him by his table from his first phase-three swing until a Slime
+    Puddle fouls spot 34.
+295. **Gunship personal burst not held** (2026-12-19): bots use personal burst
+    cooldowns in the Gunship fight instead of holding them; vetoes the
+    tactic table's assumption 3. Assumptions 1 and 2 stand.
 
 ## Facts
 
