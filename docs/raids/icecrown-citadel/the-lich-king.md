@@ -753,22 +753,33 @@ warlocks with Inferno): 25N reached phase two in 27, phase three in 2, best 39%,
 the first winter in 6, phase two in 4, median 72%. `--guide` missed winter adds in 5 and 3, the
 first two plagues onto a member in 12 and 30 of 60.
 
-**Now** on `251390026` (the hold from 72% and before a due Shambling, the holder unbraked under it,
-stranded pile carriers isolating), 30 pulls each, all wipes: 25N reaches phase two in 28, phase
-three in 1, best 39%, median 69%, dying to Raging Spirit melee (198), his melee (189), Soul Shriek
-(172), Shockwave (121) and Shambling melee (79); 25H reaches the first winter in 3, phase two in 2,
-best 69%, median 72%, dying to Shambling melee (345), Shockwave (290), his melee (138) and ghoul
-melee (72). `--guide` misses of 30 (25N and 25H): add tank 16 and 30, 226 plague 11 and 28 (the
-first two onto a member in 3 and 3 of 60), winter adds 18 of 29 at 25N, enrage 6 and 15, 253 focus
-0 and 8; at 25N 233c shriek 25 of 28, 233b burst 14, 231 inferno 13, valkyr drag 13; at 25H 229
-squares 25, 233a frenzy 22. Of 60: healer split 22, holder adds 11, ghouls 10.
+**Then** on `251390026` (the hold from 72% and before a due Shambling, the holder unbraked under it,
+stranded pile carriers isolating): 25N reached phase two in 28, phase three in 1, best 39%, median
+69%, dying most to Raging Spirit melee (198) and his melee (189); 25H the first winter in 3, phase
+two in 2, best 69%, median 72%, to Shambling melee (345) and Shockwave (290). `--guide` missed add
+tank in 16 and 30, 226 plague in 11 and 28, winter adds in 18 of 29 at 25N.
 
-**Open:** Shamblings into the first winter (holds draining him through 70% with one up), the 25H
-free tank dying under two or more Shamblings, loose ones on the 25H squares, the plague pile's
-delivery at 25H, Enrage and Frenzy at 25H, his melee and Soul Shriek at 25N (phase two: a spirit
-on a tank walking across the stack, melee inside a spirit's 2 yd boundary), the first Shambling's
-Shockwave into the 25N melee as the free tank fetches it off him, Raging Spirit melee at both, the
-Val'kyr drag, split and drops, Soul Reaper cover, the second winter.
+**Now** on `ba5375e96` (the hold's lead from the raid's push time to 70%, focus from the pull, far
+pile carriers isolating, the fetch by him from AT's side), 30 pulls each, all wipes: 25N reaches
+phase two in 28, the second winter in 3, phase three in 1, best 39%, median 67-69%, dying to his
+melee (229), Soul Shriek (178), Raging Spirit melee (155), Infest (88) and Shockwave (85); 25H never
+leaves phase one, best 71%, median 82-84%, dying to Shambling melee (352), Shockwave (278), ghoul
+melee (136), his melee (108) and Infest (86). With every damage dealer on it, a 25H Shambling dies a
+median 60-86 s after it emerges, past the 60 s between summons. `--guide` misses of 30 (25N and
+25H): add tank 15 and 30, 226 plague 18 and 24, enrage 4 and 22, winter adds 4 of 28 at 25N; at
+25N 233c shriek 26 of 28, valkyr drag 16, valkyr split 15; at 25H 229 squares 25, 233a frenzy 20,
+ghouls 17. Of 60: healer split 18, holder adds 11. Stuck by the loop's rule (`winter adds`, `226
+plague`) and round 24's focus and fetch failing their aim at 25H and 25N: polishing waits on the
+user.
+
+**Open:** Shamblings into the first winter (the drain under a hold taking him through 70% before a
+fresh Shambling dies), the 25H free tank dying under two or more Shamblings that outlive the summon
+gap, loose ones on the 25H squares, later plague carriers catching someone, Enrage and Frenzy at
+25H, his melee and Soul Shriek at 25N (phase two: a spirit on a tank walking across the stack,
+melee inside a spirit's 2 yd boundary), the free tank's fetch run carrying it past a Shambling by
+him so its Shockwave turns into the 25N melee, Raging Spirit melee at both, the Val'kyr drag, split
+and drops, Soul Reaper cover, the second winter (11 members falling through the floor 45-49 yd out
+in each of two 25N pulls, cause unchecked).
 
 ## What a trace answers
 
