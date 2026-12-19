@@ -157,8 +157,8 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   him. Generic taunts are blocked, and Death Grip, which would drag the ooze or the cloud off its scripted
   path. In P3, while he isn't passive, a bot tank neither holding nor waiting for him that is 24+ yd off
   him walks to the point nearest it on a 13 yd ring round him (16 bearings, within 42 yd of the centre,
-  2.5 yd clear of its dodge hazards) until within 16 yd, staying in taunt range (30 yd). Until it stands
-  there it wades slime puddles, dodging only the other hazards.
+  2.5 yd clear of its dodge hazards) until within 16 yd, staying in taunt range (30 yd). On the way it
+  wades slime puddles, dodging only the other hazards.
 - **Brake** (`pp.brake`): while live, any bot but a healer, the holder and a rider, past 90% of the
   holder's threat (the waiter's while he hits nobody) until under 80%, or while the gate holds, holds
   damage on him and area spells within 18 yd. Its resolver hands it nothing on him; pickers, follow and
