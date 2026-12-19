@@ -192,6 +192,7 @@ void AddSC_IccBloodQueenBotScripts();
 void AddSC_IccFestergutBotScripts();
 void AddSC_IccGunshipBotScripts();
 void AddSC_IccPutricideBotScripts();
+void AddSC_IccSindragosaBotScripts();
 
 void AddSC_IcecrownBotScripts()
 {
@@ -222,4 +223,5 @@ void AddSC_IcecrownBotScripts()
     AddSC_IccFestergutBotScripts();
     AddSC_IccGunshipBotScripts();
     AddSC_IccPutricideBotScripts();
+    AddSC_IccSindragosaBotScripts();
 }

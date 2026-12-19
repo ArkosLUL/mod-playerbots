@@ -48,6 +48,12 @@ bool CanHeal(SgState const& st, Player* member)
 }
 
 size_t RaidHealerCount(size_t healers) { return healers < 2 ? 0 : std::max<size_t>(1, (healers * 2 + 2) / 5); }
+
+bool HealablePrisoner(Player* member)
+{
+    return IsTombed(member) && member->HasAura(SPELL_SG_ASPHYXIATION) &&
+           !member->HasAura(SPELL_SG_ICE_TOMB_UNTARGETABLE);
+}
 }
 
 void AssignHealers(SgState& st, std::vector<Player*> const& members, Creature* boss)
@@ -103,10 +109,12 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
     for (Player* member : MembersOnMap(bot))
     {
         bool const tank = IsTankPlayer(member) || RoleOf(*st, member) != TankRole::None;
-        bool const beacon = !tanks && IsBeaconed(member);
+        bool const prisoner = HealablePrisoner(member);
+        bool const first = prisoner || (!tanks && IsBeaconed(member));
         float const health = member->GetHealthPct();
-        std::pair<bool, float> const key(!beacon, health);
-        if (tank != tanks || !member->IsAlive() || IsTombed(member) || health >= (beacon ? almostFull : below) ||
+        std::pair<bool, float> const key(!first, health);
+        if (tank != tanks || !member->IsAlive() || (IsTombed(member) && !prisoner) ||
+            health >= (first ? almostFull : below) ||
             (best && key >= bestKey) || bot->GetExactDist(member) > sPlayerbotAIConfig.HealDistance ||
             !bot->IsWithinLOSInMap(member))
             continue;

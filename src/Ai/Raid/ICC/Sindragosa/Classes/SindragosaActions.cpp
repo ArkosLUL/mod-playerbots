@@ -270,7 +270,7 @@ bool IccSindragosaHoldAction::Execute(Event /*event*/)
 
         bool const tomb = unit->GetEntry() == NPC_SG_ICE_TOMB;
         return ((due & SG_HOLD_ALL) && !tomb) || ((due & SG_HOLD_HER) && unit == boss) ||
-               ((due & SG_HOLD_TOMB) && tomb && IsSgAtTombFloor(unit) && IsSgHeldTomb(botAI, unit));
+               ((due & SG_HOLD_TOMB) && tomb && IsSgHeldTombAtFloor(botAI, unit));
     };
 
     bool acted = false;
@@ -294,7 +294,7 @@ bool IccSindragosaHoldAction::Execute(Event /*event*/)
 
     Guardian* pet = bot->GetGuardianPet();
     Unit* petVictim = pet ? pet->GetVictim() : nullptr;
-    if ((due & SG_HOLD_TOMB) && IsSgAtTombFloor(petVictim) && IsSgHeldTomb(botAI, petVictim))
+    if ((due & SG_HOLD_TOMB) && IsSgHeldTombAtFloor(botAI, petVictim))
     {
         EncounterHelpers::StopPet(botAI);
         acted = true;

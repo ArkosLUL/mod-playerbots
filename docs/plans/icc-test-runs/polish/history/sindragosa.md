@@ -1302,3 +1302,86 @@ non-tanks well under 104 and 52 (`--hits`); 25H Asphyxiation at most 5.5 a
 pull (5.2); no rise in deaths to her melee at a holder death (the flank
 tank's low threat); 25H no Backlash on the free tank at F (`--unchained`)
 and no free tank death to Cleave or breath on its walk back from a Cold.
+
+## Round 17 (build a4720a670, first window)
+
+**Read:** the 25N job 1 and 25H job 2 window reports; `--guide` (r16 and
+r17 readers), `--hits`, `--tanks`, `--air`, `--cold`, `--last` on all 60
+pulls and on 2d065a8dd's 60; holder deaths with the free tank alive;
+free-tank hits, deaths and Backlash; healer distances at Cold landings
+against their Unchained Magic timing.
+
+**Deaths a pull** (25N; 25H): Frost Aura 9.3; 10.5, her melee 6.7; 7.4,
+Asphyxiation 5.1; 6.3, Cleave 3.4; 2.6, Frost Breath 2.8; 3.1, Chilled 1.9;
+0.9, Backlash 1.3; 0.4, Ice Tomb 0.8; 0.17, Blistering Cold 0; 0.33, Frost
+Bomb 0.03; 0.23.
+
+**Verdict on r16.** Fix 1 (path-checked stage detour) works in A, B and C:
+25H Frost Bomb 20 deaths in 14 pulls to 7 in 5, 25N 1. 293 (F) works: 25H
+ground Cleave on non-tanks with a tank on her 17 to 2, breath 19 to 13;
+ground totals breath 104 to 63, Cleave 52 to 48, the rest with no tank up
+(breath 21, Cleave 34) or within 6 s of a tank death (24, 8). `293 free
+flank` failed 58 of 60 on the r16 reader only because Icy Grip's forced jump
+70122 counted as a cast on her; positions held 0-3% on the raid's side. 292
+passes 16 of 16 graded, but last-phase beacons went A 119, B 39. Review fix
+(F off carrier nodes): one 25H Backlash on the free tank, walking to F.
+
+**Reviewer points.** (1) The flank tank's zero threat: 25H ground holder
+deaths with it alive 47 (45); its taunt median 0.3 s after the death on both
+builds, her swing back onto a tank median 1.9 s (2.8); her melee on non-tanks
+with a tank up on the ground 25H 21 in 9 pulls (25 in 9), 25N 18 in 3 (7 in
+2; 12 of them iccn1 5:16-5:31 after a landing). Soulstone self-resurrection
+(47882) explains icch26 0:08 and icch23 6:03. No harm shown; no change. (2)
+Its walk back to F from a Cold: no Cleave or breath hit on it with a Cold
+walk in the 3 s before; its ground hits all came at F, its ground deaths
+mostly tombed at landings. No change.
+
+**25H Asphyxiation 6.3 against the 5.5 back-out.** Per prisoner unchanged:
+8.4 ticks mean on both builds, freed p50 8.2 s and p90 11.7 s after the
+release on both, tomb health at the hold's end median 38% (39%), spare
+health at the 4th bomb 52% (51%). Pulls ran longer with fewer bomb deaths:
+91 air phases (84), 542 prisoners (497), 0.35 deaths per prisoner (0.31).
+Blast hold code unchanged since 2d065a8dd: kept, back-out restated per
+prisoner at 0.40.
+
+**Picked 1: 25H `cold healers`** (25 of 30 pulls; 192 of 270 landings, 71%,
+against 187 of 229, 82%). 70 of the 78 misses were healer carriers whose
+Unchained Magic dropped in the 6 s before the landing, left on far nodes
+(183, 251, 375, 350, 180, 226; 40-69 yd off the holder) on `sg.cold`
+`unchained N` or a late `heal range` re-pick. More of them live into a Cold
+now that fewer die to Frost Bombs; rounds 11 and 13 named this. Root cause:
+`UpdateCold` (`SindragosaWalks.cpp`) sends a carrier to its node while the
+aura lasts and re-picks only once it drops, too late to reach heal range.
+Fix (bug, every mode; only heroic carriers have nodes): a heal-range runner
+without Instability whose Unchained Magic ends by 1 s after the Cold lands
+(`UnchainedEndsInCold`, `COLD_CARRIER_LEAD_MS` 1000 against the cast's time
+left) runs as a non-carrier from the start. Heroic carriers cast nothing
+from the grip stop on, so it gains no Instability on the way. Back-out: drop
+the lead if 25H `backlash` fails over 13 pulls or a Cold hit lands on a
+healer carrier on its heal-range run.
+
+**Picked 2: reader.** `293 free flank` leaves out Icy Grip's forced jump;
+`front hits` grades only while a tank lives untombed and counts the rest
+apart (25N 19, 25H 24 failing; 26 and 30 on the r16 reader). Tests.
+
+**Not built:** the post-touchdown breath on the x 4439 middle prisoner
+(question below); 25N last-phase Cleave (r16 question); the last phase's
+`buffet peak` 32/37, not root-caused.
+
+**Question for the user.** After each touchdown her first Frost Breath hits
+the prisoner on the x 4439 column's middle spot (4439.0, 2484.57), on her
+breath line; once Asphyxiation starts its tomb no longer cuts frost, so the
+breath lands in full (icch9 Ichjan 49,524 at 1:37.9): about 10 25H and 12
+25N hits. Options: (a) after touchdown ranged break that tomb first (a
+target-order change); (b) leave that spot empty when there are fewer beacons
+than spots (25N only, 5 of 6); (c) leave it. Recommended: (a), which covers
+every mode and only reorders tombs ranged break anyway.
+
+**Code, shared code:** `SindragosaWalks.cpp`; reader and tests; shared
+none.
+
+**Next window should show:** 25H `cold healers` back to 82% or more, near
+no miss by a healer carrier whose Unchained Magic dropped before the landing
+(`--cold`); 25H `backlash` failing at most 13 pulls and no Cold hit on a
+healer carrier's heal-range run; `293 free flank` passing; 25H Asphyxiation
+at most 0.40 deaths per air-phase prisoner (`--air`).

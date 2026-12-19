@@ -11,12 +11,14 @@
 #include <string>
 #include <vector>
 
+#include "BurstCooldowns.h"
 #include "Creature.h"
 #include "Group.h"
 #include "GroupReference.h"
 #include "ICCData.h"
 #include "ICCSharedHelpers.h"
 #include "Sindragosa.h"
+#include "SindragosaTargets.h"
 #include "InstanceScript.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
@@ -168,7 +170,11 @@ RaidBurstWindow IccSindragosaBurstWindow(PlayerbotAI* botAI)
     Creature* boss = GetSgBoss(botAI);
     bool const last = boss && PhaseOf(boss) == IccSindragosaPhaseId::Last;
     window.allowLust = last;
-    window.allowAll = last || !IsRaidDpsBot(botAI->GetBot());
+    if (!IsRaidDpsBot(botAI->GetBot()))
+        return window;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    window.allowAll = target && target->GetEntry() == NPC_SG_ICE_TOMB ? IsSgBurstTomb(botAI, target) : last;
     return window;
 }
 
@@ -182,3 +188,5 @@ uint8 IccSindragosaResistSchools(PlayerbotAI* /*botAI*/, uint8 /*previous*/) { r
 
 bool IccSindragosaFrostWantsMastery(PlayerbotAI* /*botAI*/) { return true; }
 }
+
+void AddSC_IccSindragosaBotScripts() { AllowPersonalBurstOnAdds({IccSindragosa::NPC_SG_ICE_TOMB}); }

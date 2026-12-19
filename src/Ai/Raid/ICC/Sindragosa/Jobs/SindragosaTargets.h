@@ -22,7 +22,7 @@ namespace IccSindragosa
 {
 struct SgState;
 
-float TombFloorPct(Map const* map);
+float TombFloorPct(Map const* map, bool air);
 bool IsSgRearTombPick(SgState const& st, Player* bot);
 bool IsSgLastTombPick(SgState const& st, Player* bot);
 Unit* GetSgTarget(PlayerbotAI* botAI);
@@ -36,13 +36,15 @@ constexpr uint8 SG_HOLD_CAST = 1 << 2;
 constexpr uint8 SG_HOLD_TOMB = 1 << 3;
 uint8 GetSgHoldDue(PlayerbotAI* botAI);
 
-bool IsSgHeldTomb(PlayerbotAI* botAI, Unit* unit);
-bool IsSgAtTombFloor(Unit* tomb);
+bool IsSgHeldTombAtFloor(PlayerbotAI* botAI, Unit* unit);
+bool IsSgBurstTomb(PlayerbotAI* botAI, Unit* unit);
+bool IsSgOnHeldTomb(PlayerbotAI* botAI);
 
 struct SgHeldTomb
 {
     ObjectGuid guid;
     Position pos;
+    float floorPct = 0.0f;
     bool worn = false;
 };
 

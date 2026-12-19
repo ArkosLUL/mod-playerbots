@@ -67,7 +67,9 @@ TankRole RoleOf(SgState const& st, Player* bot)
 
 bool OnFlank(SgState const& st, Player* bot)
 {
-    return st.phase == IccSindragosaPhaseId::Ground && RoleOf(st, bot) == TankRole::Free;
+    bool const swapping = st.swapper == bot->GetGUID() && !st.swapMissed;
+    return (st.phase == IccSindragosaPhaseId::Ground || st.phase == IccSindragosaPhaseId::Last) &&
+           RoleOf(st, bot) == TankRole::Free && !swapping;
 }
 
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now)
