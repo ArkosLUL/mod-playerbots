@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
+#include "LastMovementValue.h"
 #include "LichKingCommon.h"
 #include "LichKingControl.h"
 #include "LichKingDispels.h"
@@ -279,7 +280,16 @@ bool IccLichKingBrakeStopAction::Execute(Event /*event*/)
 bool IccLichKingSplitHealAction::Execute(Event /*event*/)
 {
     Player* target = GetLkSplitHealTarget(botAI);
-    return target && CastRaidThroughputHeal(botAI, target);
+    if (!target)
+        return false;
+
+    if (bot->isMoving() && IsLkStackHeldToHeal(botAI))
+    {
+        bot->StopMoving();
+        AI_VALUE(LastMovement&, "last movement").clear();
+    }
+
+    return CastRaidThroughputHeal(botAI, target);
 }
 
 bool IccLichKingBeaconAction::Execute(Event /*event*/)

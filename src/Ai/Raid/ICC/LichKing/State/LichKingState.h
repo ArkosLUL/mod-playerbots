@@ -330,6 +330,7 @@ struct LateBot
     bool walkParked = false;
     bool owned = false;
     bool reachHeld = false;
+    bool healHeld = false;
 
     uint32 defileFor = 0;
     bool defileValid = false;

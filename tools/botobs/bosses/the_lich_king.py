@@ -38,7 +38,7 @@ What the generic views miss here:
   leaves it or dies, then phase two's pickup: the `1`/`2` tanks' deaths within 15 s of its start, their
   damage taken and the effective healing from `lk.healer`'s tank healers at the start in its first 8 s,
   and how many of those healers noted an `lk.stack` ending ` heal` (the stack walk held for a tank
-  under 85% in heal reach) within 15 s. `lk.brake` is `1` while braked, past 90% of the holder's
+  under the almost-full threshold in heal reach) within 15 s. `lk.brake` is `1` while braked, past 90% of the holder's
   threat until under 80%, or, the holder aside, while `lk.focus` holds. `lk.focus` is raid-wide:
   `1` while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
   holder on him) while one lives or the next is due before the raid's push to 70% would end
@@ -769,10 +769,6 @@ def beacon_time(trace: Trace) -> collections.Counter:
 
 
 def phase_two_pickup(trace: Trace) -> dict | None:
-    """Phase two's first seconds on the lk.tank tanks: `t` its start, `deaths` their death times within
-    PICKUP_DEATH_MS, `taken` their damage and `healed` the effective healing lk.healer's tank healers at
-    the start put on them within PICKUP_HEAL_MS, `held` of `healers` whose lk.stack ended in a heal hold
-    within PICKUP_DEATH_MS. None without phase two."""
     two = next((start for value, start, _ in icc.phase_steps(trace) if value == "two"), None)
     if two is None:
         return None
@@ -2914,7 +2910,7 @@ def show_guide(trace: Trace) -> None:
 SECTIONS = (
     ("phases", "lk.phase: one, winter1, two, winter2, three, frostmourne, outro", show_phases),
     ("tanks", "tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls,"
-     " externals before the first Soul Reaper, spirits on a new phase two holder",
+     " externals before the first Soul Reaper, spirits on a new phase two holder, phase two's tank pickup",
      show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses", show_plague),

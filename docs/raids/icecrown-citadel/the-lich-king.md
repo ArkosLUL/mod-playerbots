@@ -203,8 +203,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   sight, outside Frostmourne and the outro, the class beacon nodes held while live (`beacon hold`);
   a paladin tank healer whose Beacon is on the holder first heals the lowest of the free tank under
   the almost-full threshold and any Infested member, so Beacon copies each heal to the holder. In
-  phase two a tank healer with such a tank to heal holds its plain stack walk (`lk.stack` ending
-  `heal`); Defile, Val'kyr and edge walks still run.
+  phase two but the edge set, a tank healer with such a tank to heal holds its plain stack walk
+  (`lk.stack` ending `heal`), its split heal stopping a walk in flight; Defile, Val'kyr and edge
+  caster walks still run.
 - **Soulstones**: warlock bots by guid stone the main tank (the holder, else the one the holder pick
   would choose), then the first two healers by that rank, from 30 yd in sight, whenever the target
   has none and the stone is off cooldown, between pulls too.
@@ -605,7 +606,10 @@ Source, then the choice:
   free tank and Infested members through it. `--tanks` on `add6f2e78` (25N: at the phase two change
   every healer walked from its square to the stack, the stack node ranking over the split heal; the
   tank healers healed the tanks 9-102k, median 33k, of a median 113k taken in its first 8 s, and 7
-  of 29 pulls lost a tank within 11 s): phase two tank healers hold the walk to heal.
+  of 29 pulls lost a tank within 11 s): phase two tank healers hold the walk to heal, stopping one
+  already in flight (iccn21 and iccn13 walked before a tank was in reach and low). Not in the edge
+  set: held within heal reach (38.5 yd) of the holder 37 yd out, they would wait near C for the
+  second winter's run.
 - Plan decision 114 (5 s at +150% on a 3 min cooldown; a median 26 a pull at 25N on `f1cd37a61`,
   mostly winter stands, where users took 0.05 first-winter ticks against walkers' 2.54, 18.4k, with
   deaths alike): Nitro Boosts only where the run decides a hit.

@@ -148,8 +148,9 @@ Shambling melee 399, Shockwave 218, his melee 146, Infest 84, ghoul melee
   tank's hits past the victim 71 to 34, on melee 59 to 14, trap `hold` 33
   to 2, Shockwave deaths 294 to 218); `226 plague` by the jump aura: 25n 6
   (met), 25h 18 (missed, at most 14).
-- r28: phase two tank healers hold the stack walk to heal; the free tank's
-  reach walk while holding a Shambling capped at 28 yd (was 12). Untested.
+- r28: phase two tank healers hold the stack walk to heal, stopping one in
+  flight, except in the edge set; the free tank's reach walk while holding a
+  Shambling capped at 28 yd (was 12). Untested.
 
 **Ideas tried and rejected:**
 
@@ -236,7 +237,8 @@ back-out. `226 plague` by the jump aura: 25n 6 (met), 25h 18 (missed).
    tick the tank is low. Tank healers healed the tanks 9-102k (median 33k)
    of a median 113k taken in the first 8 s. Fix (every difficulty and
    size): `IsLkTankHealDue` (`Jobs/LichKingHealers.cpp:210`), a tank healer
-   whose split heal has a tank under 85% in heal reach; in phase two it
+   whose split heal has a tank under the almost-full threshold (92% here,
+   `AC_PLAYERBOTS_ALMOST_FULL_HEALTH`) in heal reach; in phase two it
    holds the plain stack walk (`Jobs/LichKingWalks.cpp:689`, `lk.stack`
    ending ` heal`). Defile, Val'kyr, edge and spirit walks run first and
    are untouched; a tank past heal reach releases the walk.
@@ -252,6 +254,16 @@ back-out. `226 plague` by the jump aura: 25n 6 (met), 25h 18 (missed).
 3. Reader: `--tanks` ends with phase two's pickup line (tank deaths within
    15 s, the tanks' damage taken and the tank healers' healing on them in
    8 s, tank healers holding to heal); tests.
+4. Review: the hold dropped the walk but not its spline, so a healer whose
+   walk began before a tank was in reach and low walked on, refused
+   cast-time heals (iccn21 both walked from +0.1 s, due from +1.3 s;
+   iccn13 one from +0.2, due +0.6). The split heal now stops a held
+   healer and clears its booking (`Classes/LichKingActions.cpp`). The edge
+   set (43-40%) skips the hold: within heal reach of the holder 37 yd out,
+   held healers would wait near C for the second winter's run. In phase
+   two a tank sits under 92% in about half the snapshots (12 25n pulls), so
+   held healers lag set moves; watch `valkyr drops` and second winter
+   deaths.
 
 **Not picked:** the free tank's first Soul Reaper taunt at low health
 (question 1); `233c shriek`'s four causes; `enrage` (hunters dead);
