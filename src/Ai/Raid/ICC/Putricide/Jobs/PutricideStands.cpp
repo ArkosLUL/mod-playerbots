@@ -416,7 +416,7 @@ uint8 TableSpot(PpState const& st, float extra)
     for (uint8 candidate = 1; candidate <= LastSpot(st); ++candidate)
     {
         Position const at = SpotPos(candidate);
-        if (SpotFouled(st, at, extra, SPOT_PICK_AHEAD_S))
+        if (SpotFouled(st, at, extra, candidate == PP_SPOT_TABLE ? 0.0f : SPOT_PICK_AHEAD_S))
             continue;
 
         float const dist = at.GetExactDist2d(ICC_PP_TABLE);

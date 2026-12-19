@@ -129,7 +129,7 @@ Pulls missed by `--guide` on `c65fdb234` (60 pulls; 25N, 25H):
 | 25 | The driver eats from the meal spot least inside other puddles; a slowed kite ranks ends with an onward slowed leg first | meal spot holds (out of puddles 3); onward leg backed out in 27 |
 | 26 | Slot healers keep 12 yd off an ooze picking its victim; 294 | holds: healers off the stack 16 to 1 |
 | 27 | The driver cuts a cast blocking its drink walk; no heroic P1 ooze spit (296); the onward-leg rank backed out | holds: rides 3 to 0, 296 7 to 0, slowed kiter deaths 7 to 3 |
-| 28 | A new spot counts each puddle nobody eats at its size 15 s on | pending |
+| 28 | A new spot counts each puddle nobody eats at its size 15 s on, save at 34 | pending |
 
 ### Rejected
 
@@ -267,11 +267,13 @@ walking to a stand under 28k and 32k swings. The pick read puddles at
 their current size with a yard to spare while each grows 0.33 yd a
 second. Bug. Fix: `TableSpot` (a new spot and the move back) counts each
 puddle nobody eats at its size 15 s on, at most 27.5 yd; the held spot's
-own check reads current sizes. Every difficulty and size; puddles a
-driver eats are read as before. Replaying the 25N P3 pick: 0 s ahead 252
-moves (3.8 a minute), 93 yd of drag a minute; 10 s 190, 76; 15 s 172
-(2.6 a minute), 72; 20 s 169, 72; 30 s 140, 67: 15 s takes nearly all
-of 20 s's gain.
+own check and spot 34 read current sizes. Every difficulty and size;
+puddles a driver eats are read as before. Review: read 15 s on, 34 went
+unpicked at P3's start in iccn1 (either pick margin), iccn16 and iccn17
+(the 3 yd move back only), his first swing 20 yd off on 22, failing 239.
+Replaying the 25N P3 pick: 0 s ahead 252 moves (3.8 a minute), 93 yd of
+drag a minute; 10 s 190, 76; 15 s 172 (2.6 a minute), 72; 20 s 169, 72;
+30 s 140, 67: 15 s takes nearly all of 20 s's gain.
 
 **Not picked:** the 25H transition re-pick (question 1). Slowed catches
 killing 15-23 (icch3, icch5, icch15, icch20, iccn14), each kiter boxed
@@ -289,7 +291,7 @@ a cause, not the deaths.
 **Next window should show:** 25N P3 spot moves under 3.5 a minute (4.7),
 the holder walking with him behind under 30% of the time held (36%);
 plague holders at most 11 (15), his melee under 200 (215), Mutated Plague
-under 115 (147); 25N clean 13+. Back-out: P3 spot moves not under 4.0 a
-minute, or Mutated Slime deaths over 80 (56).
+under 115 (147); 25N clean 13+; 239 failing 0 (0). Back-out: P3 spot
+moves not under 4.0 a minute, or Mutated Slime deaths over 80 (56).
 
 **Shared code:** none touched. **Questions:** State 1 and 2.

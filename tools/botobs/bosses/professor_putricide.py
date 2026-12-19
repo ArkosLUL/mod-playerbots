@@ -105,7 +105,7 @@ What the generic views miss here:
   22.5 degrees in steps of 45, 18-33 the wall ring at 31 yd from 0 degrees in steps of 22.5, 34 his table
   (phase 3 only, the tank at the drink stand). Phases 1-2 open on 22, the wall spot nearest his table; a
   fouled spot moves to the clear spot nearest the table, and back nearer it once that one is clear by 2 yd
-  more, each puddle nobody eats counted at its size 15 s on. Phase 3 does the same from 34.
+  more, each puddle nobody eats counted at its size 15 s on, save at 34. Phase 3 does the same from 34.
   **`--drag` reads his snapshot row's target** as the holder from his first phase 3 swing, each snapshot
   standing until the next: the holder walks with him at its back while its moving flag is set and his
   bearing lies over 90 degrees off its facing, as the core's melee roll reads it (no dodge, parry or
