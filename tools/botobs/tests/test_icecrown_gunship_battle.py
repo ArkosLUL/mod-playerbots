@@ -28,7 +28,7 @@ BULWARK = 6301  # board tank
 ARROW = 6302    # ranged cannoneer
 SHIV = 6303     # melee boarder
 WARD = 6304     # home tank
-MEND = 6305     # board healer
+MEND = 6305
 ADD = (1 << 32) | 900
 CAPTAIN = (1 << 32) | 901
 FRIEND = (1 << 32) | 902
@@ -154,7 +154,13 @@ class SyntheticPull(unittest.TestCase):
     def test_boarding_window(self):
         [freeze] = gsb.boarding(self.trace)
         self.assertEqual((freeze["go"], freeze["held"], freeze["party"], freeze["back"], freeze["went"],
-                          freeze["retreats"]), (30000, 34000, 31000, 50000, [BULWARK, SHIV], 0))
+                          freeze["retreats"]), (30000, 32000, 31000, 50000, [BULWARK, SHIV], 0))
+
+    def test_a_go_between_his_last_free_snapshot_and_the_held_one_follows_the_hold(self):
+        late = [note(33000, SHIV, gsb.BOARD, "go") if rec.get("g") == SHIV and rec.get("k") == gsb.BOARD and
+                rec.get("txt") == "go" else rec for rec in pull()]
+        [freeze] = gsb.boarding(load(late))
+        self.assertEqual((freeze["held"], freeze["party"]), (32000, 33000))
 
     def test_the_enemy_captain_is_the_one_hitting_the_raid(self):
         self.assertEqual(gsb.enemy_captain(self.trace), CAPTAIN)

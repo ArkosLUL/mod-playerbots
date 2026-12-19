@@ -107,7 +107,7 @@ Every bot tank (board and home) spends `NextTankDefensive`, physical only, one b
 - A human holding the captain gets `CallHumanTankDefensive` at the windows and under 40% (`gsb.humancall`).
 
 He swings about every 1.9 s, not the DB's 1.5 s (a stack every 1.9 s p50 on `8a026e2a0`), so the windows
-open about 9.5 s and 19 s into a hold and the retreat at 38 s (32 s on heroic); a button's 12 to 20 s
+open about 9.5 s and 19 s into a hold and the retreat at 38 s (heroic 9.5, 17 and 32 s); a button's 12 to 20 s
 covers each leg. A Veteran needs 170 s alive, so the wave of 3 is the usual trigger.
 
 **Burst.** Lust waits for the base gate, which resolves the boss from the main tank's victim: it goes
@@ -183,8 +183,8 @@ line passing in every pull. On `8a026e2a0` 25H met the count (clean A 10, B 9, C
 11 to his melee. 25H: median 2:37 and 2 deaths, 42 to Cleave and 6 to his melee. The tank held him 6 yd
 from the landing point toward the mage, so in the 27 traced pulls of each his Cleave chained to 154 (25N)
 and 229 (25H) bots on the landing point, 78 and 112 elsewhere. His post lay 34 yd from that spot, past
-taunt range: a tank held him a median 8.5 s after landing, and the party boarded before he was held in 29
-of 44 (25N) and 38 of 54 (25H) freezes.
+taunt range: a tank held him a median 8.5 s after landing, and the party boarded before he was held, at
+the 15 s cap, in 20 of 44 (25N) and 29 of 54 (25H) freezes.
 
 **Open:** the defensive thresholds against the tank's health (`--defensives`), dodges against Explosion
 hits, deaths by falls (the rescue's teleport 67335).

@@ -133,8 +133,6 @@ def deck_rows(trace: Trace) -> dict[int, dict]:
 
 
 def enemy_captain(trace: Trace) -> int | None:
-    """The captain on the enemy ship: of the captain guids in the unit table, the one that hit the raid
-    most. None when neither did."""
     captains = {guid for guid, entry in trace.entries.items() if entry in CAPTAINS}
     roster = roster_guids(trace)
     hits = collections.Counter(rec.get("s") for rec in trace.of("dmg")
@@ -143,14 +141,17 @@ def enemy_captain(trace: Trace) -> int | None:
 
 
 def captain_held(trace: Trace, start: int, stop: int) -> int | None:
-    """The first snapshot inside `[start, stop]` with a roster tank as the enemy captain's target."""
     captain = enemy_captain(trace)
     if captain is None:
         return None
     tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    last_unheld = start
     for when, target in track(trace, {captain}, cols=("t", "target")).get(captain, []):
-        if start <= when <= stop and target in tanks:
-            return when
+        if when > stop:
+            break
+        if when >= start and target in tanks:
+            return last_unheld
+        last_unheld = max(last_unheld, when)
     return None
 
 
@@ -162,10 +163,6 @@ def value_at(spans: list[tuple[str, int, int]], when: int) -> str | None:
 
 
 def cleaves(trace: Trace) -> list[dict]:
-    """Per swing of the enemy captain's Cleave: `t`, `target` (the guid his cast named, else the first
-    hit), `hit` (it struck that target), `killed` (guids it killed), `gap` (yd from the target to the
-    nearest other bot holding the `landing` stand, None with nobody there) and `others`, `(guid, stand,
-    yd from the target, killed)` per chain victim."""
     captain = enemy_captain(trace)
     if captain is None:
         return []

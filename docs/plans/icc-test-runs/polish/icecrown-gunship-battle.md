@@ -37,7 +37,8 @@ all 27 traced pulls of each, A/B/C 9/9/9.
 1. Cleave chained onto the landing point: guide FAIL 25N 27, 25H 27. Deaths
    25N 138 in 27 pulls (first death median 0:51, mostly board healers), 25H 42
    in 16. R1 rail spot.
-2. Party boards before a tank holds him: 25N 29 of 44 freezes, 25H 38 of 54.
+2. Party boards before a tank holds him, at the 15 s cap: 25N 20 of 44
+   freezes, 25H 29 of 54.
    R1 landing-clear wait.
 3. His melee on non-tanks: 25N 11 deaths in 4 pulls, 25H 6 in 6; his victim
    left the board tank 26 times (25N) and 63 (25H), mostly to boarders after
@@ -104,8 +105,10 @@ point to the mage past the tank.
 tank held him or 15 s after the freeze (`GunshipBoarding.cpp:81-83` before
 R1). The old spot lay 34.4 yd from his post, past the 30 yd taunt range
 (`GSB_TAUNT_RANGE`), so the core's own pick took him to the tank a median 8.5 s
-after it landed; in 29 of 44 (25N) and 38 of 54 (25H) freezes the party went
-first, and he met them on the landing point.
+after it landed; in 20 of 44 (25N) and 29 of 54 (25H) freezes the party went
+first, at the 15 s cap, and he met them on the landing point; in the rest it
+went the moment he was held. `--boarding` gives the hold as his last snapshot
+before a tank target, so a go the hold set off reads after it.
 
 **Fix.** Decision 286 at every difficulty: `GsbSide::tankSpot` replaces the
 mage area as a transport-local spot on the enemy ship's near rail, on his side
