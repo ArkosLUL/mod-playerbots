@@ -11,6 +11,7 @@
 #include "Deathwhisper.h"
 #include "ICCDefinitions.h"
 #include "Festergut.h"
+#include "Gunship.h"
 #include "LichKing.h"
 #include "Marrowgar.h"
 #include "Putricide.h"
@@ -28,6 +29,7 @@ std::vector<IccEncounterHooks> const& HookRows()
          &IccMarrowgar::GetLmResistSchools, nullptr},
         {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow, nullptr, &IccDeathwhisperResistSchools, nullptr,
          &IccDeathwhisperFrostWantsMastery},
+        {&IccGunshipDefinition, &IccGunshipBurstWindow},
         {&IccSaurfangDefinition, &IccSaurfangBurstWindow, &GetDbsOpenerBosses, nullptr, nullptr},
         {&IccFestergutDefinition, nullptr, &GetFgOpenerBosses, &IccFestergutResistSchools, nullptr, nullptr,
          &IccFestergutShadowWantsMastery},

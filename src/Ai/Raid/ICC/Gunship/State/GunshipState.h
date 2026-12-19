@@ -59,6 +59,7 @@ struct GsbState
     bool rangedBoard = false;
 
     bool frozen = false;
+    bool thawed = false;
     uint32 frozenSinceMs = 0;
     uint32 releasedMs = 0;
     RaidObs::ObsValue<uint32> retreat{"gsb.retreat", 0};

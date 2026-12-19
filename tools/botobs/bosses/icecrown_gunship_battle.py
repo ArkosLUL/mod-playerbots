@@ -11,9 +11,9 @@
     icecrown_gunship_battle.py <file> --dodges    Rocket Artillery and Burning Pitch dodges
     icecrown_gunship_battle.py <file> --defensives  the tank buttons spent on the captain's stacks and boarding waves
     icecrown_gunship_battle.py <file> --cleave    each Cleave of the enemy captain, who it chained to and from where
-    icecrown_gunship_battle.py <file> --burst     damage dealers' burst cooldowns by pick, the gate's holds, lust
+    icecrown_gunship_battle.py <file> --burst     burst by pick, gate holds, the boarders' to the first mage, lust
     icecrown_gunship_battle.py <file> --cheats    this encounter's cheat uses
-    icecrown_gunship_battle.py <file> --guide     the captain-hold tactic: pass or FAIL against its rule
+    icecrown_gunship_battle.py <file> --guide     the captain hold and the saved burst: pass or FAIL against each rule
 
 What the generic views miss here:
 
@@ -36,6 +36,9 @@ What the generic views miss here:
   the raid. His Cleave chains from the target his cast names to up to 2 players within 10 yd of it in
   his front half; `--cleave` gives each chain victim's `gsb.stand` and distance from that target, and how
   far the target stood from the nearest bot holding the `landing` stand.
+- **The boarding party saves its personal burst for the first freeze mage.** Its damage dealers are those
+  that crossed in the first freeze or held `boarder`; a cast before that mage died counts as saved only on
+  their `mage` pick, which exists on his deck alone. The Gunship's hold shows as `icc burst window` vetoes.
 """
 from __future__ import annotations
 
@@ -81,6 +84,7 @@ CLEAVE_JUMP = 10.0
 HIT_GROUP_MS = 400
 CLEAVE_LINES = 8
 BURST_GATE = "hold burst until tank engaged"
+MAGE_HOLD = "icc burst window"
 LUST = {32182: "Heroism", 2825: "Bloodlust"}
 FOR_OTHERS = frozenset({"heroism", "bloodlust", "hysteria"})
 DEALERS = ("melee", "ranged")
@@ -320,6 +324,25 @@ def gate_holds(trace: Trace) -> tuple[collections.Counter, set]:
     return rows, bots
 
 
+def party_burst(trace: Trace) -> dict | None:
+    """The boarding party's personal burst before the first freeze mage died, None with no freeze: `thaw`,
+    `party` (damage dealers that went across in that freeze or held the boarder duty), `kept` and `spent`, its
+    casts on its `mage` pick and on anything else, and `held`, the Gunship burst window's veto rows on it."""
+    rows = boarding(trace)
+    if not rows:
+        return None
+    who = dealers(trace)
+    boarders = {guid for guid, spans in holder_spans(trace, DUTY, pull_end(trace)).items()
+                if any(value == "boarder" for value, _, _ in spans)}
+    party = (set(rows[0]["went"]) | boarders) & who
+    thaw = rows[0]["stop"]
+    early = [cast for cast in burst_casts(trace) if cast[1] in party and cast[0] < thaw]
+    held = [rec for rec in trace.of("veto") if rec.get("m") == MAGE_HOLD and rec.get("g") in party
+            and rec["t"] < thaw]
+    return {"thaw": thaw, "party": party, "kept": [cast for cast in early if cast[3] == "mage"],
+            "spent": [cast for cast in early if cast[3] != "mage"], "held": held}
+
+
 def lust_casts(trace: Trace) -> list[tuple[int, int, str]]:
     roster = roster_guids(trace)
     return [(rec["t"], rec["s"], LUST[rec["sp"]]) for rec in trace.of("cast")
@@ -524,9 +547,20 @@ def guide_landing(trace: Trace) -> tuple[str, str]:
                                                "the landing point")
 
 
+def guide_party_burst(trace: Trace) -> tuple[str, str]:
+    burst = party_burst(trace)
+    if burst is None:
+        return "n/a", "no freeze"
+    picks = collections.Counter(pick for _, _, _, pick in burst["spent"])
+    measured = f"{len(burst['kept'])} on the mage, {len(burst['spent'])} elsewhere"
+    return ("FAIL" if burst["spent"] else "pass"), measured + (f" ({by_pick(picks)})" if picks else "")
+
+
 GUIDE = (
     ("captain off the landing",
      f"no Cleave target within {CLEAVE_JUMP:.0f} yd of a board healer on the landing point", guide_landing),
+    ("burst saved for the mage",
+     "no boarding-party personal burst before the first freeze mage dies but on him", guide_party_burst),
 )
 
 
@@ -564,6 +598,16 @@ def show_burst(trace: Trace) -> None:
     if rows:
         print(f"  held by the boss-only gate: {sum(rows.values())} veto row(s) by {len(bots)} bot(s), on "
               f"{by_pick(rows)}")
+    party = party_burst(trace)
+    if party is not None:
+        held = party["held"]
+        print(f"  boarding party, {len(party['party'])} damage dealer(s), until the first mage died at "
+              f"{clock(party['thaw'])}: {len(party['kept'])} cast(s) on him, {len(party['spent'])} elsewhere; "
+              f"{len(held)} hold row(s) by {len({rec['g'] for rec in held})} bot(s)")
+        for when, guid, spell, pick in party["spent"][:BURST_LINES]:
+            print(f"    {clock(when)}  {trace.name(guid)} {spell} on its {pick} pick")
+        if len(party["spent"]) > BURST_LINES:
+            print(f"    ... {len(party['spent']) - BURST_LINES} more")
     lusts = lust_casts(trace)
     print("  lust: " + (", ".join(f"{spell} {trace.name(guid)} {clock(when)}" for when, guid, spell in lusts)
                         or "none cast"))
@@ -591,9 +635,9 @@ SECTIONS = (
     ("dodges", "Rocket Artillery and Burning Pitch dodges", show_dodges),
     ("defensives", "the tank buttons spent on the captain's stacks and boarding waves", show_defensives),
     ("cleave", "each Cleave of the enemy captain, who it chained to and from where", show_cleave),
-    ("burst", "damage dealers' burst cooldowns by pick, the gate's holds, lust", show_burst),
+    ("burst", "burst by pick, gate holds, the boarders' to the first mage, lust", show_burst),
     ("cheats", "this encounter's cheat uses", show_cheats),
-    ("guide", "the captain-hold tactic: pass or FAIL against its rule", show_guide),
+    ("guide", "the captain hold and the saved burst: pass or FAIL against each rule", show_guide),
 )
 
 SUMMARY = ("cleave",)

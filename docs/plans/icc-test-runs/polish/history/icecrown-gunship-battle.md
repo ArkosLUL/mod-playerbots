@@ -66,3 +66,58 @@ the tank lands; 25N clean at least 8 per design.
   go passes 20 s, or the 30 s cap fires in more than 2 pulls per difficulty.
 
 **Verdict on the previous fix.** None, first round.
+
+## Round 2 (on `81843dbe3`)
+
+**Read.** `w164-icecrown-gunship-battle-25n-job1.md`, `-25h-job2.md`,
+`w165-icecrown-gunship-battle-10n-job1.md`, `-10h-job2.md`: 30 pulls each on
+`81843dbe3`, all traced; every pull through `--guide` and the new `--burst`;
+per freeze hold, party go and falls from `boarding()` and `gsb.deck` on all
+120 (scratch); `--targets`, `--duties` on 25N iccn1 and iccn26; burst casts'
+snapshot targets on the 33 pulls with one.
+
+**Deaths.** 25N: Cleave 27, his melee 12: iccn4 (A) 9, iccn26 (B) 10, iccn30
+(C) 16, iccn5 (B) 3, iccn7 (A) 1. 25H: Cleave 12, melee 5: icch23 (B) 11,
+icch17 (B) 4, icch18 (C) 1, icch21 (C) 1. 10N: melee 1 (iccn30). 10H: melee
+5, Cleave 3: icch20 (B) 3, icch26 (B) 2, icch6 (C), icch17 (B), icch23 (B) 1.
+
+**Verdict on R1.** The spot works, per composition `--guide` pass: 25N A 10,
+B 10, C 9; 25H A 10, B 8, C 9; 10N and 10H 10 each. No board tank fell. The
+landing-clear wait did not move the hold before the party: the party still
+went first at the 15 s clause in about 40% of freezes at every difficulty
+(25N 18 of 44, 25H 24 of 56). Neither back-out fired (median go 12.5-14.8 s,
+30 s cap 0).
+
+**Task: decision 295.** `HoldBurstUntilTankEngagedMultiplier`
+(`BurstWindowStrategy.cpp:63-79` before R2) zeroes every burst action of a
+grouped bot whose target is not boss-flagged, under `BurstOnBossOnly`. The
+trace's unit rows flag only the captain (`b` 1); the Battle-Mage, Axethrower,
+Rocketeer, Reaver and Sergeant are `b` 0. `--burst` on all 120: no personal
+cooldown cast on an add; the gate wrote 393-1718 veto rows a 25-man pull
+(68-282 at 10) on damage dealers' personal cooldowns, by pick e.g. iccn1
+boarder 284, none 134, mage 49, gunner 6. The 150 casts that did go (33
+pulls, the first at 0:48-2:13) hit the captain in 149, by bots whose pick was
+`none`: the generic target took him.
+
+**Fix.** A second entry list in the shared gate: `AllowPersonalBurstOnAdds`
+and `PersonalBurstAllowedOnAdd` (`BurstCooldowns.{h,cpp}`); the gate passes a
+DPS bot's burst action on a listed target unless it is lust or Hysteria
+(`forOthers`). `AddSC_IccGunshipBotScripts` (`GunshipCommon.cpp`, called from
+`ICCScripts.cpp`) lists both sides' freeze mage, gunner, mortar, marine or
+reaver and sergeant. Lust stays as it was: it reads the main tank's victim,
+and he holds boarders. Offensive potions stay boss-only (their trigger).
+Shared code: `BurstCooldowns.{h,cpp}`, `BurstWindowStrategy.cpp`; only units on
+the new list change, and only Gunship entries are on it, so no other fight
+changes. The reader gains `--burst`.
+
+**Next window should show:** `--burst` in every pull: personal casts on add
+picks (25-man most of the 18 damage dealers, the home ranged within 0:15 on
+boarders or gunners, the boarding party on boarders or the mage); captain
+casts near 0; Heroism in about as few pulls as now (lust unchanged); done rule
+still met at all four with deaths not up (25N 39, 25H 17, 10N 1, 10H 8).
+Watch: a damage dealer dying on the enemy deck after its party's `back`
+(Army of the Dead's 4 s channel).
+
+**Retunes and back-outs.** None: the release is the user's decision.
+
+**Question.** Q1 in State.

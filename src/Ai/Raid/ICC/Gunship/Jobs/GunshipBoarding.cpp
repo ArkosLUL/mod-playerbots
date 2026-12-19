@@ -6,6 +6,7 @@
 
 #include "GunshipBoarding.h"
 
+#include "Gunship.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "SpellAuras.h"
@@ -36,7 +37,7 @@ char const* BoardName(GsbBoard board)
     }
 }
 
-bool InBoardingParty(GsbState const& state, Player* bot, GsbDuty duty)
+bool BoardsAtFreeze(GsbState const& state, Player* bot, GsbDuty duty)
 {
     switch (duty)
     {
@@ -45,12 +46,17 @@ bool InBoardingParty(GsbState const& state, Player* bot, GsbDuty duty)
         case GsbDuty::Boarder:
             return true;
         case GsbDuty::Cannon:
-            return !bot->GetVehicle() && (!IsRangedDpsPlayer(bot) || state.rangedBoard);
+            return !IsRangedDpsPlayer(bot) || state.rangedBoard;
         case GsbDuty::HomeRanged:
             return state.rangedBoard;
         default:
             return false;
     }
+}
+
+bool InBoardingParty(GsbState const& state, Player* bot, GsbDuty duty)
+{
+    return BoardsAtFreeze(state, bot, duty) && (duty != GsbDuty::Cannon || !bot->GetVehicle());
 }
 
 bool CaptainHeld(GsbSide const& side, Creature* captain)
@@ -114,6 +120,7 @@ void UpdateFreeze(PlayerbotAI* botAI, GsbState& state, uint32 now)
 
     if (!frozen && state.frozen)
     {
+        state.thawed = true;
         state.releasedMs = now;
         state.fury = captain ? FuryStacks(captain) : 0u;
         if (state.retreat.Get())
@@ -162,5 +169,21 @@ GsbBoard GsbBoardOf(PlayerbotAI* botAI)
     GsbBoard const board = DeriveBoard(*state, *side, bot);
     RaidObs::NoteDerived(bot, "gsb.board", BoardName(board));
     return board;
+}
+
+RaidBurstWindow IccGunshipBurstWindow(PlayerbotAI* botAI)
+{
+    RaidBurstWindow window;
+    Player* bot = botAI->GetBot();
+    GsbSide const* side = GsbSideOf(bot);
+    GsbState const* state = StateOf(bot);
+    if (!side || !state || state->thawed || !PlayerbotAI::IsDps(bot) ||
+        !BoardsAtFreeze(*state, bot, DutyIn(*state, bot)))
+        return window;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    window.allowAll = target && state->mage && target->GetGUID() == state->mage &&
+                      GsbDeckOf(*side, bot) == GsbDeck::Enemy;
+    return window;
 }
 }
