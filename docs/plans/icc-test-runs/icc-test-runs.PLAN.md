@@ -71,7 +71,19 @@ its own condition: 25H Expunged Gas 353, over 300), Sindragosa r15
 Deathwhisper r23 `e3a549843`. **The Gunship is done** on `81843dbe3`: 25N,
 25H, 10N and 10H all meet the done rule.
 
-Window 163's questions are answered: decisions 287-295.
+Window 163's questions are answered: decisions 287-295. Lanes on them:
+Lich King r26, Sindragosa r16 (293's spot navprobed: on the mesh at z
+203.38, and 1.5 yd round it), Gunship r2 (295; it pulls again after). 294
+waits for Putricide r26 (r25 began before it).
+
+**Deathwhisper is done** on `407177dd1` (r23): 25N, 25H, 10N and 10H all meet
+the done rule, so 290 and 291 are not built unless she falls back after an
+upstream merge.
+
+**Windows 168 and 169, build `407177dd1`** (2026-12-19): Deathwhisper r23,
+120 of 120 valid, no crash. 25N 30 clean (30); 25H 30 kills, clean
+10 / 9 / 8 (23, clean 4 / 5 / 3). The 10-man check: 10N 30 of 30 clean, 10H
+28 kills, clean 9 / 9 / 10.
 
 **Window 167, build `2d065a8dd`** (2026-12-19): Sindragosa r15, 60 of 60
 valid, no crash, no kill. 25N closest 11% (6.9%), medians 21-26% (19-28%);
