@@ -113,6 +113,11 @@ channel ran past a pull's first second in 60 pulls. The user's answer:
 decision 316, for Putricide r30 on window 182's pulls. Lich King r30 builds
 the Shambling work on window 181's.
 
+**Window 182, build `67d59dd12`** (2026-12-19): Putricide r29, 60 of 60
+valid, no crash. 25N 17 kills, clean 8 / 2 / 6 (8, clean 2 / 3 / 3), median
+2 deaths; 25H the first heroic kills, icch28 (A, 1 death) and icch6 (C, 3),
+group B closest 28%, Expunged Gas 11.5 a pull (13.8), 5:14 (3:36).
+
 **Window 181, build `d4ae82a96`** (2026-12-19): Lich King r29, 60 of 60
 valid, no crash, no kill. 25N closest 39% (39%), medians 45-56% (55-67%),
 11:35 (10:25); 25H closest 69% (70%), medians 72% (72%), Shambling melee
