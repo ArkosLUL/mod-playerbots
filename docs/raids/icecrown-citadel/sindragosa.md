@@ -491,7 +491,7 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 - Heroic: a damage-dealer carrier's first walk to its node, without Instability, still crosses her
   front when the node lies across her (the third damage-dealer node).
 - Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`), on a4720a670 mostly
-  with no tank bot alive and untombed or within 6 s of a holder death; in the last phase the free
+  with no tank alive and untombed or within 6 s of a holder death; in the last phase the free
   tank still stands at M, where a holder death turns her through M and S. Her first Frost Breath
   after each touchdown hits the prisoner on the x 4439 column's middle spot (4439.0, 2484.57), on
   her breath line, in full once Asphyxiation has removed the tomb's 99% frost cut (69700): about
@@ -746,7 +746,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | melee flank | ≤ 10% of melee samples within 25 yd of her on the ground sit in her front 180° |
 | 293 free flank | a free tank bot (`sg.tank` `2`) on the ground casts nothing on her but Icy Grip's forced jump 70122, and ≤ 10% of its samples within 25 yd of her lie at y below hers (the raid's side); not graded in a ground phase's first 10 s nor for 16 s from an Icy Grip |
 | 131 tail smash | no Tail Smash 71077 `dmg` row on a bot |
-| front hits | no `dmg` row of her Cleave 19983 or Frost Breath on a non-tank bot while a tank bot lives untombed; rows with none are counted apart |
+| front hits | no `dmg` row of her Cleave 19983 or Frost Breath on a non-tank bot while a tank, bot or player, lives untombed; rows with none are counted apart |
 | cold step, cold drift | the holder 25-30 yd from her as each Cold lands; she moves ≤ 8 yd from its cast to 3 s after (her chase to Tout is 6.25) |
 | cold hits | no Cold hit |
 | cold button | the bot holder casts a tank button from 1.5 s before each ground Cold lands to 4 s after, or `sg.defensive` notes one still running there (`covered`); not graded where the ladder noted `none` and offered no button |

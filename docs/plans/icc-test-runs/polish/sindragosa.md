@@ -250,7 +250,7 @@ the lead if 25H `backlash` fails over 13 pulls or a Cold hit lands on a
 healer carrier on its heal-range run.
 
 **Picked 2: reader.** `293 free flank` leaves out Icy Grip's forced jump;
-`front hits` grades only while a tank bot lives untombed and counts the rest
+`front hits` grades only while a tank lives untombed and counts the rest
 apart (25N 19, 25H 24 failing; 26 and 30 on the r16 reader). Tests.
 
 **Not built:** the post-touchdown breath on the x 4439 middle prisoner

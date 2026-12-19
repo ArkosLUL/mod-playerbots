@@ -778,7 +778,7 @@ class Guide(unittest.TestCase):
             "from each Icy Grip]\n"
             "  131 tail smash     FAIL  1 hit(s) over 1 cast(s)  [no Tail Smash hit on a bot]\n"
             "  front hits         PASS  0 Cleave, 0 Frost Breath  [no Cleave or Frost Breath of hers hits a non-tank "
-            "bot while an untombed tank bot lives; hits with none left are counted apart]\n"
+            "bot while an untombed tank, bot or player, lives; hits with none left are counted apart]\n"
             "  cold step          PASS  27.0, 26.0 yd  [the holder stands 25-30 yd from her as each Blistering Cold "
             "lands]\n"
             "  cold drift         PASS  worst 1.0 yd over 2  [she moves at most 8 yd from a Blistering Cold's cast "
@@ -940,6 +940,14 @@ class Guide(unittest.TestCase):
             dmg(30000, ARCANE, sg.CLEAVE), dmg(31000, SHIV, 73064)]
         self.assertEqual(self.guide_line(records, "front hits"),
                          (sg.PASS, "0 Cleave, 0 Frost Breath; 2 with no tank up"))
+
+    def test_a_human_tank_up_keeps_front_hits_graded(self):
+        records = guide_pull() + [
+            {"t": 29000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA},
+            aura(29000, AEGIS, sg.ICE_TOMB), aura(40000, AEGIS, sg.ICE_TOMB, removed=1),
+            dmg(30000, ARCANE, sg.CLEAVE), dmg(31000, SHIV, 73064)]
+        records[0]["roster"].append({"g": 7710, "n": "Warden", "r": "tank", "c": CLASS_WARRIOR, "h": 1})
+        self.assertEqual(self.guide_line(records, "front hits"), (sg.FAIL, "1 Cleave, 1 Frost Breath"))
 
     def test_a_healer_beside_the_holder_as_the_cold_lands_passes(self):
         records = guide_pull() + [snap(105000, row(BULWARK, spot(90, 27)), row(MEND, spot(40, 31)))]

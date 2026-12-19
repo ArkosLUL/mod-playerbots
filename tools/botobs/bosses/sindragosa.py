@@ -1179,7 +1179,6 @@ def dead_at(trace: Trace, guid: int, when: int) -> bool:
 
 
 def dead_windows(trace: Trace, guids: set[int]) -> dict[int, list[tuple[int, int]]]:
-    """Per player, `(death, back)`: each death to its next living snapshot, `back` past the pull if none."""
     lives: dict[int, list[int]] = {guid: [] for guid in guids}
     for rec in trace.of("snap"):
         for row in rec.get("u", []):
@@ -1300,12 +1299,12 @@ def body_hits(trace: Trace) -> list[tuple[int, str, int]]:
 
 
 def guide_front_hits(trace: Trace) -> GuideLine:
-    rule = ("no Cleave or Frost Breath of hers hits a non-tank bot while an untombed tank bot lives; hits with "
-            "none left are counted apart")
+    rule = ("no Cleave or Frost Breath of hers hits a non-tank bot while an untombed tank, bot or player, lives; "
+            "hits with none left are counted apart")
     boss = boss_guid(trace)
     if boss is None or not any(rec.get("s") == boss for rec in casts_of(trace, (CLEAVE, *FROST_BREATH))):
         return GuideLine("front hits", "no Cleave or Frost Breath", NONE, rule)
-    tanks = bots(trace, ("tank",))
+    tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
     tombs = aura_windows(trace, (ICE_TOMB,))
     dead = dead_windows(trace, tanks)
 
