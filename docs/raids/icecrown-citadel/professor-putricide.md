@@ -521,8 +521,8 @@ Transformation 120, his melee 113, Bloat 79, Slime Puddle 20 (48). From 82% to 8
 caught, all slowed (41 of 67); the transition re-pick and early P2 clouds chased unslowed 143 times, 41
 caught, 321 deaths. Off-tank in taunt range failed 4 25N pulls and 7 of 273 applications (9, 18). The
 driver took 2,108k Slime Puddle from puddles it wasn't eating (18,783k from its meals), 72% of it at a
-meal's centre; with its bloat above 2 stacks a slowed kiter fell back to an unslowed leg in 24 of 136 25N
-and 26 of 110 25H slowed chases, 4 of the 7 slowed catches (`--chases` `boxed`).
+meal's centre; with its bloat above 2 stacks a slowed kiter fell back to an unslowed leg in 23 of 136 25N
+and 24 of 110 25H slowed chases, 4 of the 7 slowed catches (`--chases` `boxed`).
 
 **Open**, ranked by pulls missed on `9423e1ad5` (25N, 25H):
 
@@ -593,7 +593,8 @@ biggest radius, the abomination's share of snapshots over 96 energy), `--chases`
 its cloud as it landed, the spit, the abomination's energy, caught, kiter dead, ran out or dropped; the
 gap at the catch; a healer putting the kiter first, the share with 2 healers in heal reach and the slowed
 chases' median of it, overall and where the kiter died, its Ice Block, kite legs turning back; `boxed`,
-a slowed kiter's unslowed legs from 2 s after the spit while its bloat is above 2 stacks),
+a slowed kiter's unslowed legs while its bloat is above 2 stacks, from 2 s after the first spit cast at most
+6.25 s before it: an earlier one's slow ends first, so the bot kites unslowed by design),
 `--transition` (his 85%, 80% and
 resuming, read off his first swing 10 s or more after 80%; the ride at 85% and 80% with its energy and end,
 ooze spits before 80%, the chases and deaths of the transition's first 50 s), `--plague` (Mutated Plague
@@ -642,7 +643,7 @@ and any jump landing no farther 1 s on; heroic receivers' roles; soulstoned carr
 
 Next pull (the driver eating from the meal spot least inside other puddles, slowed kites ranking ends
 with an onward leg first): the abomination's puddles failing at most 16 pulls (26 on `9423e1ad5`), 252 at
-most 3 (3); `boxed` slowed chases under 12 (25N, 24) and 13 (25H, 26), slowed catches under 7 (7),
+most 3 (3); `boxed` slowed chases under 12 (25N, 23) and 12 (25H, 24), slowed catches under 7 (7),
 slowed-chase kiter deaths under 30 (30), 237 kited through at most 1 (1); 25N 14 or more clean kills, at
 most 3 wipes before 6:30 (6). Kept: 25H Expunged Gas under 300 (363), his health a median 73% or lower
 (69-73%), the heroic gate failing at most 5 (7), the pre-stack at most 3 (5), Slime Puddle under 40 (20); 25N

@@ -305,13 +305,18 @@ class Chases(unittest.TestCase):
     def test_unslowed_legs_after_the_spit_box_a_slowed_kite(self):
         records = [rec for rec in chased() if rec.get("k") != "pp.kite"]
         records += [note(71000, SHIV, "pp.kite", "back"), note(75000, SHIV, "pp.kite", "back"),
-                              note(76000, SHIV, "pp.kite", "hold"), note(87000, SHIV, "pp.kite", "wall"),
-                              note(151000, ARKOS, "pp.kite", "away")]
+                    note(76000, SHIV, "pp.kite", "hold"), note(87000, SHIV, "pp.kite", "wall"),
+                    note(151000, ARKOS, "pp.kite", "away")]
         self.assertEqual([row["boxed"] for row in pp.chase_rows(load(records))], [1, 0])
         shown = printed(pp.show_chases, load(records))
         self.assertIn("ran out after 20.0 s, boxed 1\n", shown)
         self.assertIn("  slowed chases boxed in above 2 stacks (an unslowed leg 2+ s after the spit): 1 of 1, "
                       "caught 0\n", shown)
+
+    def test_a_spit_too_early_to_cover_the_bloat_boxes_nothing(self):
+        records = [rec for rec in chased() if not (rec.get("e") == "cast" and rec["t"] == 71500)]
+        self.assertEqual([(row["spit"], row["boxed"]) for row in pp.chase_rows(load(records))],
+                         [(-10000, 0), (None, 0)])
 
     def test_a_bloat_dropped_early_is_not_a_catch(self):
         records = [rec for rec in chased() if not (rec.get("e") == "dmg" and rec.get("sp") == 70701)]
@@ -335,7 +340,7 @@ class Chases(unittest.TestCase):
                               snap(80000, (SHIV, 4356.0, 3230.0), (MEND, 4356.0, 3180.0))]
         self.assertEqual([row["heal"] for row in pp.chase_rows(load(records))], [0.5, None])
         shown = printed(pp.show_chases, load(records))
-        self.assertIn("ran out after 20.0 s, 50% in reach, boxed 4\n", shown)
+        self.assertIn("ran out after 20.0 s, 50% in reach, boxed 2\n", shown)
         self.assertIn("  slowed chases with 2 healers in reach: median 50% of 1\n", shown)
 
     def test_section(self):
@@ -345,7 +350,7 @@ class Chases(unittest.TestCase):
             "  to the end, the abomination's energy as it landed, how it ended; whether a healer put the kiter\n"
             "  first, the share of it with 2 healers in heal reach and whether the kiter took Ice Block\n"
             "\n"
-            "     1:10.000  Shiv                  -  spit -10.0 s  abom   -  ran out after 20.0 s, boxed 4\n"
+            "     1:10.000  Shiv                  -  spit -10.0 s  abom   -  ran out after 20.0 s, boxed 2\n"
             "     2:30.000  Arkos human     24.0 yd  unslowed      abom  48  "
             "caught at 8 stacks after 5.0 s, 9.5 yd off, 1 died\n"
             "\n"

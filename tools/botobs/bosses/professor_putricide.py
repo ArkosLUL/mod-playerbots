@@ -216,6 +216,8 @@ EXIT_DEATH_MS = 2000
 RISE_MS = 5000
 SPIT_ENERGY = 45
 SPIT_SPEED = 20.0
+SPIT_RANGE_YD = 45.0
+COVERING_SPIT_MS = BLOAT_REPICK_MS - SLOW_MS - int(SPIT_RANGE_YD / SPIT_SPEED * 1000)
 MISSILE_MIN_YD = 5.0
 HEALTH = 5
 TARGET = 7
@@ -704,10 +706,10 @@ def heal_reach(stamps: list[dict], healers: list[int], kiter: int, start: int, s
     return near / total if total else None
 
 
-def boxed_legs(branches: list[tuple[int, int, str]], chase: dict, stop: int) -> int:
-    if chase["spit"] is None:
+def boxed_legs(branches: list[tuple[int, int, str]], chase: dict, spit: int | None, stop: int) -> int:
+    if spit is None:
         return 0
-    start = chase["start"] + max(chase["spit"], 0) + BOXED_LEAD_MS
+    start = chase["start"] + max(spit, 0) + BOXED_LEAD_MS
     until = min(stop, chase["start"] + BLOAT_REPICK_MS)
     return sum(1 for guid, when, branch in branches
                if guid == chase["kiter"] and start <= when <= until and branch in UNSLOWED_BRANCHES)
@@ -739,7 +741,9 @@ def chase_rows(trace: Trace) -> list[dict]:
                  "energy": next((row[13] for guid, row in seen.items() if trace.entries.get(guid) in ABOMINATIONS
                                  and len(row) > 13 and row[12] == ENERGY), None),
                  "heal": heal_reach(stamps, healers, kiter, start, stop), "reach": None, "killed": 0}
-        chase["boxed"] = boxed_legs(branches, chase, stop)
+        covering = next((when - start for when, target, _ in spits
+                         if target == cloud and start + COVERING_SPIT_MS <= when <= stop), None)
+        chase["boxed"] = boxed_legs(branches, chase, covering, stop)
         caught = next((burst for burst in catches
                        if burst["source"] == cloud and abs(burst["when"] - stop) <= BURST_MS), None)
         if caught:

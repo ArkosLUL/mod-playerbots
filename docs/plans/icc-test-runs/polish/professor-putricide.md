@@ -260,10 +260,11 @@ ticks (504k) avoided, 146 shallower; pulls failing about 26 to 16. Every
 difficulty.
 
 **2. A slowed kite boxes itself in** (gas cloud kited 32). With its bloat
-above 2 stacks, 24 of 136 25N slowed chases and 26 of 110 25H fell back to
-an unslowed pass 2+ s after the spit; 4 of the 7 slowed catches were among
-them. icch27 1:20: `hold`, `reach`, `hold` to 1:25.9, then `back`, `wall`,
-caught 1:27.4 at 7 stacks, 19 dead; iccn23 5:32 the same, 19 dead. Bug:
+above 2 stacks, 23 of 136 25N slowed chases and 24 of 110 25H fell back to
+an unslowed pass 2+ s after a spit whose slow covers the bloat; 4 of the 7
+slowed catches were among them. icch27 1:20: `hold`, `reach`, `hold` to
+1:25.9, then `back`, `wall`, caught 1:27.4 at 7 stacks, 19 dead; iccn23
+5:32 the same, 19 dead. Bug:
 `SlowedKite` (`PutricideKite.cpp`) ranks a hold or leg by its healer bucket
 only, so it takes an end from which no slowed leg is left. Fix:
 `OnwardLeg` checks, from each end with the cloud closed in for the time to
@@ -278,12 +279,14 @@ before the cap); 25N's early P2 wipes (normal's P1-P2 code unchanged since
 `ba5375e96`, watched).
 
 **Reader:** `--chases` marks `boxed N`, the kiter's unslowed `pp.kite`
-legs from 2 s after the spit while its bloat is above 2 stacks, and counts
-the boxed slowed chases and their catches. Tests.
+legs while its bloat is above 2 stacks, from 2 s after the first spit cast
+at most 6.25 s before the bloat (an earlier one's slow ends first, so the
+bot kites unslowed by design), and counts the boxed slowed chases and
+their catches. Tests.
 
 **Next window should show:** abomination out of puddles at most 16 pulls
-(26), 252 at most 3 (3); boxed slowed chases under 12 25N and 13 25H (24,
-26), slowed catches under 7 (7), slowed-chase kiter deaths under 30 (30),
+(26), 252 at most 3 (3); boxed slowed chases under 12 25N and 12 25H (23,
+24), slowed catches under 7 (7), slowed-chase kiter deaths under 30 (30),
 237 kited through at most 1 (1); 25N clean kills 14+, early P2 wipes at
 most 3 (6), berserk wipes at most 1. Back-outs: the meal spot if 252 fails
 5+ or out of puddles 26+; the onward-leg rank if slowed catches pass 7 or
