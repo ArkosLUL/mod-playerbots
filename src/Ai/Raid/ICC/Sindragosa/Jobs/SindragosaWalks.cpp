@@ -877,8 +877,9 @@ bool FreeWaitSpot(SgState const& st, Player* bot, Creature* boss, Position const
 {
     Position const her = boss->GetPosition();
     Position const tail = PolarSpot(st.anchor, TAIL_SMASH);
-    float const away = std::atan2(beacon.GetPositionY() - her.GetPositionY(), beacon.GetPositionX() - her.GetPositionX()) *
-                       180.0f / static_cast<float>(M_PI);
+    float const away =
+        std::atan2(beacon.GetPositionY() - her.GetPositionY(), beacon.GetPositionX() - her.GetPositionX()) * 180.0f /
+        static_cast<float>(M_PI);
     for (uint8 turn = 0; turn <= FREE_WAIT_TURNS; ++turn)
     {
         Position sides[2] = {PolarSpot(beacon, {away + turn * FREE_WAIT_TURN_DEG, FREE_WAIT_OFF}),
@@ -1349,10 +1350,12 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
         NoteDerived(bot, "sg.hide", "none");
 }
 
-void UpdateTombCovers(SgState& st, Player* bot, Creature* boss, uint32 now)
+void UpdateTombCovers(SgState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
     std::unordered_set<ObjectGuid> covers;
+    std::unordered_map<ObjectGuid, std::pair<ObjectGuid, uint32>> playerHides;
     if (st.phase == IccSindragosaPhaseId::Last && boss->IsInCombat())
+    {
         for (auto const& entry : st.bots)
         {
             SgBotState const& bs = entry.second;
@@ -1364,6 +1367,30 @@ void UpdateTombCovers(SgState& st, Player* bot, Creature* boss, uint32 now)
                 covers.insert(bs.buffetTomb);
         }
 
+        Position const her = boss->GetPosition();
+        for (Player* member : members)
+        {
+            if (IsDutyBot(member) || !member->IsAlive() || IsTombed(member) || !BuffetStacks(member, boss))
+                continue;
+
+            for (TombInfo const& tomb : st.tombs)
+            {
+                if (tomb.air || member->GetExactDist2d(Behind(her, tomb.pos, BUFFET_HIDE_BEHIND)) > PLAYER_HIDE_SLACK)
+                    continue;
+
+                auto const seen = st.playerHides.find(member->GetGUID());
+                uint32 const since =
+                    seen != st.playerHides.end() && seen->second.first == tomb.guid ? seen->second.second : now;
+                playerHides.emplace(member->GetGUID(), std::make_pair(tomb.guid, since));
+                if (getMSTimeDiff(since, now) <= TOMB_COVER_MS)
+                    covers.insert(tomb.guid);
+
+                break;
+            }
+        }
+    }
+
+    st.playerHides = std::move(playerHides);
     std::vector<ObjectGuid> lifted;
     for (ObjectGuid const& guid : st.tombCover)
         if (!covers.count(guid))

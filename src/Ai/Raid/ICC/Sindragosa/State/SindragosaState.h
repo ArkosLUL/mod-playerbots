@@ -10,6 +10,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "SindragosaCommon.h"
@@ -206,6 +207,7 @@ struct SgState
     ObjectGuid coverBy;
     ObjectGuid newestTomb;
     RaidObs::ObsGuidSet tombCover{"sg.tombcover"};
+    std::unordered_map<ObjectGuid, std::pair<ObjectGuid, uint32>> playerHides;
     std::unordered_set<ObjectGuid> coverTombs;
 
     RaidObs::ObsGuidMap<uint8> raidCover{"sg.raidcover"};

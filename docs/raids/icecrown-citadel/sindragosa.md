@@ -239,8 +239,8 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   turned up to 120° in 20° steps, nearer side first, on the floor, 23 yd off the Tail Smash point
   and 12 yd off every beacon's spot (`sg.hide` `wait`); it keeps the wait 1.5 s past the last
   beacon, so it steps behind the tomb as it lands. A tomb whose hider, alive and stacked, took it
-  in the last 14 s is covered (`sg.tombcover`): held 20 points over its floor, broken only for a
-  prisoner in danger. Raid healers
+  in the last 14 s (a player: reached within 3.5 yd of its hide spot) is covered (`sg.tombcover`):
+  held 20 points over its floor, broken only for a prisoner in danger. Raid healers
   (`sg.healer` `2`) hide behind any tomb, other healers only where the holder stays within 38 yd of
   the spot (behind A, not B), the holder and swapper never, a heroic carrier only without
   Instability.

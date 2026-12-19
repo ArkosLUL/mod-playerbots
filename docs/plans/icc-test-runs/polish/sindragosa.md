@@ -267,7 +267,8 @@ graded 25H.
 - 327: `SWAP_BUFFET_MAX` 1 to 2.
 - a1: a tomb a living, stacked hider took in the last 14 s is covered
   (`sg.tombcover`): floor 20 points higher (40%, 10-man 60%), not
-  breakable unless its prisoner is in danger.
+  breakable unless its prisoner is in danger. A player hider counts from
+  reaching within 3.5 yd of the tomb's hide spot (review).
 
 **Navprobe** (her at H; the spot moves with her and the beacon): A wait
 (4451.71, 2453.93), turned +20..+120° (4454.61, 2457.39), (4456.16,

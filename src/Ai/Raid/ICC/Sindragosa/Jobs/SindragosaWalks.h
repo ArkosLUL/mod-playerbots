@@ -15,7 +15,7 @@ void UpdateStands(SgState& st, Player* bot);
 void UpdateKeptTombs(SgState& st, Player* bot, uint32 now);
 void AddPlayerCovers(SgState& st, std::vector<Player*> const& members);
 void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now);
-void UpdateTombCovers(SgState& st, Player* bot, Creature* boss, uint32 now);
+void UpdateTombCovers(SgState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, uint32 now);
 
 bool GetSgColdWalk(PlayerbotAI* botAI, Position& spot);
 bool GetSgSplashWalk(PlayerbotAI* botAI, Position& spot);

@@ -55,7 +55,7 @@ What the generic views miss here:
   marker, `buffet <tomb>` from Mystic Buffet, `block <tomb>` a raid healer inside the ice block of a
   tomb whose prisoner asphyxiates, to heal it, `wait` the last-phase free tank just outside a beacon's
   splash, to step behind its tomb as it lands. `sg.tombcover` is `1` while a last-phase tomb is held
-  20 points over its floor for a bot hiding behind it from Mystic Buffet, 14 s per hide at most.
+  20 points over its floor for a bot or player hiding behind it from Mystic Buffet, 14 s per hide at most.
   `sg.gripstop` is `1` on the ground from 6.5 s before her earliest Icy Grip until the Cold ends, when
   heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `F` the free
