@@ -3,7 +3,7 @@
 
     the_lich_king.py <file>                every section
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
-    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder, phase two's tank pickup
+    the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder, phase two's tank pickup, Soul Reaper takeovers
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
@@ -38,7 +38,12 @@ What the generic views miss here:
   leaves it or dies, then phase two's pickup: the `1`/`2` tanks' deaths within 15 s of its start, their
   damage taken and the effective healing from `lk.healer`'s tank healers at the start in its first 8 s,
   and how many of those healers noted an `lk.stack` ending ` heal` (the stack walk held for a tank
-  under the almost-full threshold in heal reach) within 15 s. `lk.brake` is `1` while braked, past 90% of the holder's
+  under the almost-full threshold in heal reach) within 15 s. Last, per Soul Reaper whose victim another
+  tank took him from (its `lk.taunt` `reaper` span starting from 1 s before the aura to 3 s after),
+  the taker's snapshot health at that span's start, a tank button of its own from 1.5 s before to 3 s
+  after, its death within 15 s (timed from the Soul Reaper; his +100% haste runs 5-10 s after it), and
+  the effective healing `lk.healer`'s tank healers put on it in the 5 s before the Soul Reaper.
+  `lk.brake` is `1` while braked, past 90% of the holder's
   threat until under 80%, or, the holder aside, while `lk.focus` holds. `lk.focus` is raid-wide:
   `1` while a Shambling lives (DPS on the lowest held one), `2` from 72% (the hold: only the
   holder on him) while one lives or the next is due before the raid's push to 70% would end
@@ -379,6 +384,11 @@ HARVEST_LAND_MS = 6250
 PICKUP_DEATH_MS = 15000
 PICKUP_HEAL_MS = 8000
 STACK_HEAL = " heal"
+TAKER_LOW_PCT = 70.0
+TAKER_TAUNT_LEAD_MS = 1000
+TAKER_BUTTON_TAIL_MS = 3000
+TAKER_HEAL_LEAD_MS = 5000
+TAKER_DEATH_MS = 15000
 
 
 def mine(trace: Trace) -> bool:
@@ -799,6 +809,61 @@ def show_phase_two_pickup(trace: Trace) -> None:
           f"healer(s) held the stack walk to heal")
 
 
+def reaper_takers(trace: Trace) -> list[dict]:
+    """Per Soul Reaper whose victim another tank took him from with an `lk.taunt` `reaper` span starting
+    from 1 s before it to 3 s after: `t`, `taker`, `taunt` (the span's start), `pct` (its health there),
+    `button` (a tank button from 1.5 s before the taunt to 3 s after, or None), `died` (ms from the Soul
+    Reaper to its death within 15 s of the taunt, or None), `healed` (effective healing from
+    `lk.healer`'s tank healers in the 5 s before the Soul Reaper)."""
+    tanks = tank_guids(trace)
+    taunts = sorted((start, guid) for guid, spans in spans_of(trace, "lk.taunt").items() if guid in tanks
+                    for value, start, _ in spans if rule_of(value) == "reaper")
+    health: dict[int, list[tuple[int, float]]] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in tanks and len(row) > SNAP_HEALTH:
+                health.setdefault(row[0], []).append((rec["t"], row[SNAP_HEALTH]))
+    healers = {guid: [(start, stop) for value, start, stop in spans if value == "1"]
+               for guid, spans in spans_of(trace, "lk.healer").items()}
+    heals = [(rec["t"], rec.get("d"), max(0, rec.get("a", 0) - rec.get("oh", 0))) for rec in trace.of("heal")
+             if rec.get("d") in tanks and any(start <= rec["t"] < stop for start, stop in healers.get(rec.get("s"), []))]
+    buttons = casts_named(trace, TANK_BUTTONS)
+    deaths = [(death["t"], death["g"]) for death in combat_deaths(trace)]
+    rows = []
+    for reaper in reaper_rows(trace):
+        when = reaper["t"]
+        taunt, taker = next(((start, guid) for start, guid in taunts if guid != reaper["victim"]
+                             and when - TAKER_TAUNT_LEAD_MS <= start <= when + REAPER_SWAP_MS), (None, None))
+        if taker is None:
+            continue
+        samples = health.get(taker, [])
+        index = bisect.bisect_right(samples, (taunt, math.inf)) - 1
+        rows.append({
+            "t": when, "taker": taker, "taunt": taunt,
+            "pct": samples[index][1] if index >= 0 else None,
+            "button": next((name for stamp, guid, name in buttons if guid == taker
+                            and taunt - WINDOW_LEAD_MS <= stamp <= taunt + TAKER_BUTTON_TAIL_MS), None),
+            "died": next((stamp - when for stamp, guid in deaths
+                          if guid == taker and taunt <= stamp <= taunt + TAKER_DEATH_MS), None),
+            "healed": sum(amount for stamp, target, amount in heals
+                          if target == taker and when - TAKER_HEAL_LEAD_MS <= stamp <= when),
+        })
+    return rows
+
+
+def show_reaper_takers(trace: Trace) -> None:
+    rows = reaper_takers(trace)
+    if not rows:
+        return
+    print("  Soul Reaper takeovers: the taker's health at its reaper taunt, its button, its death within "
+          f"{TAKER_DEATH_MS // 1000} s, tank healers' healing on it in the {TAKER_HEAL_LEAD_MS // 1000} s before")
+    for row in rows:
+        pct = "?" if row["pct"] is None else f"{row['pct']:.0f}%"
+        died = "" if row["died"] is None else f", died at +{row['died'] / 1000:.1f} s"
+        print(f"    {clock(row['taunt'])}  {trace.name(row['taker']):<10} {pct:>4}  {row['button'] or 'no button'}"
+              f"{died}; healed {row['healed'] // 1000}k")
+
+
 def show_tanks(trace: Trace) -> None:
     if refuse(trace, "TANKS"):
         return
@@ -828,6 +893,7 @@ def show_tanks(trace: Trace) -> None:
         lags = ", ".join("never" if lag is None else f"{lag / 1000:.1f} s" for lag in row["lags"]) or "none"
         print(f"    {clock(row['t'])}  {icc.who(trace, row['holder'])}  {lags}")
     show_phase_two_pickup(trace)
+    show_reaper_takers(trace)
 
 
 def side_steps(trace: Trace) -> list[tuple[str, int]]:
@@ -2910,7 +2976,8 @@ def show_guide(trace: Trace) -> None:
 SECTIONS = (
     ("phases", "lk.phase: one, winter1, two, winter2, three, frostmourne, outro", show_phases),
     ("tanks", "tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls,"
-     " externals before the first Soul Reaper, spirits on a new phase two holder, phase two's tank pickup",
+     " externals before the first Soul Reaper, spirits on a new phase two holder, phase two's tank pickup,"
+     " Soul Reaper takeovers",
      show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 226 misses", show_plague),

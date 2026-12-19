@@ -234,6 +234,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     st.ringStandable = RingStandable(bot);
 
     UpdateQuake(st, boss, now);
+    UpdateReaper(st, boss, members, now);
     UpdateInfest(st, boss, now);
     UpdateFocus(st, boss, members, now);
     AssignInfestCover(st, members, now);

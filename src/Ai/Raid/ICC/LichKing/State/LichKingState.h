@@ -223,6 +223,8 @@ struct LkState
     bool quake = false;
     uint32 quakeMs = 0;
     bool quakeSecond = false;
+    uint32 reaperMs = 0;
+    bool reaperOn = false;
 
     ObjectGuid holder;
     ObjectGuid freeTank;

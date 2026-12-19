@@ -501,6 +501,21 @@ class Tanks(unittest.TestCase):
     def test_phase_two_pickup_stays_silent_without_phase_two(self):
         self.assertNotIn("phase two pickup", printed(lk.show_tanks, load(phase_one_only())))
 
+    def test_reaper_takers_read_health_button_death_and_tank_healer_heals(self):
+        records = pull() + [note(50, MEND, "lk.healer", "1"), note(50, ARCANE, "lk.healer", "3"),
+                            snap(199000, BASTION, 0, 60.0), aura(199800, BULWARK, 73799),
+                            heal(196000, MEND, BASTION, 6000), heal(197000, ARCANE, BASTION, 9000),
+                            heal(193000, MEND, BASTION, 9000), cast(200100, BASTION, 871),
+                            {"t": 207000, "e": "death", "g": BASTION, "killer": LICH_KING}]
+        self.assertIn("  Soul Reaper takeovers: the taker's health at its reaper taunt, its button, its death within"
+                      " 15 s, tank healers' healing on it in the 5 s before\n"
+                      "    3:20.000  Bastion     60%  Shield Wall, died at +7.2 s; healed 6k\n",
+                      printed(lk.show_tanks, load(records)))
+
+    def test_reaper_takers_skip_a_soul_reaper_nobody_taunted_off(self):
+        records = pull() + [aura(100000, BULWARK, 73799)]
+        self.assertNotIn("Soul Reaper takeovers", printed(lk.show_tanks, load(records)))
+
     def test_externals_count_by_their_targets_role(self):
         records = pull() + [cast(20000, MEND, 6940, BULWARK), cast(130000, LICH_KING, 73799, BULWARK),
                             cast(132000, MEND, 33206, BULWARK), cast(140000, MEND, 47788, BASTION),

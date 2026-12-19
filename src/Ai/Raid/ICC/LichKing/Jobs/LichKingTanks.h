@@ -25,6 +25,8 @@ void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, 
 Player* LkMainTank(Player* bot, std::vector<Player*> const& members);
 void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now);
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
+void UpdateReaper(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
+bool IsReaperDue(LkState const& st, uint32 now);
 AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss);
 bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid);

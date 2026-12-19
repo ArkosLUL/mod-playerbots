@@ -132,16 +132,32 @@ Position WinterSlotSpot(WinterSlot const& slot, bool tenNormal, bool standable)
 bool AddTankStand(LkState const& st, Player* bot, Position& out)
 {
     out = PolarSpot(ADD_TANK_SPOT);
-    AddInfo const* held = nullptr;
+    float sumX = 0.0f;
+    float sumY = 0.0f;
+    float outer = 0.0f;
+    size_t held = 0;
     for (AddInfo const& add : st.adds)
-        if (add.entry == NPC_LK_SHAMBLING_HORROR && add.held && add.victim == bot->GetGUID() &&
-            add.pos.GetExactDist2d(out) <= FACE_REACH && (!held || add.guid < held->guid))
-            held = &add;
+    {
+        float const radius = add.pos.GetExactDist2d(LK_CENTER);
+        if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.held || add.victim != bot->GetGUID() ||
+            add.pos.GetExactDist2d(out) > FACE_REACH || radius < FACE_GAP)
+            continue;
 
-    if (!held || held->pos.GetExactDist2d(LK_CENTER) < FACE_GAP)
+        sumX += add.pos.GetPositionX();
+        sumY += add.pos.GetPositionY();
+        outer = std::max(outer, radius);
+        ++held;
+    }
+
+    if (!held)
         return false;
 
-    Position const facing = Toward(held->pos, LK_CENTER, -FACE_GAP);
+    float const count = static_cast<float>(held);
+    Position const centroid(sumX / count, sumY / count, FLOOR_Z);
+    if (centroid.GetExactDist2d(LK_CENTER) < FACE_GAP)
+        return false;
+
+    Position const facing = Toward(LK_CENTER, centroid, outer + FACE_GAP);
     out = Position(facing.GetPositionX(), facing.GetPositionY(), FLOOR_Z);
     return true;
 }
