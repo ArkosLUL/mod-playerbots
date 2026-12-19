@@ -179,7 +179,14 @@ as target: most hit while loose, off the free tank.
 while the r23 lane works, as its baseline. 60 of 60 valid, no crash, no
 kill. 25N closest 11% (8.8%), medians 19-20% (19-22%); 25H closest 17%
 (16%), medians 24-29% (24-27%); Frost Aura 10.9 and 12.7 a pull (10.1,
-13.2). Window 193 does the same for Putricide r33.
+13.2).
+
+**Window 193, build `9a634e662`** (2026-12-20): Putricide r33 alone, the
+r34 lane's baseline. The first run, at head `511fda367` (a plan-only commit
+after the build), failed every job as stale; rerun at the built head. 60 of
+60 valid, no crash. 25N 19 kills (15), clean 4/7/8, median deaths 2 (16),
+9:05 (8:59), Mutated Plague 2.1 a pull (4.3). 25H no kill (2), closest 3.8%,
+medians 71-73% (73-74%), Expunged Gas 16.5 a pull (13.9).
 
 **Window 189, build `55efd424b`** (2026-12-19): Putricide r32, 60 of 60
 valid, no crash. 25N 15 kills (18), clean 5 / 4 / 6 (4 / 6 / 7), median 16
