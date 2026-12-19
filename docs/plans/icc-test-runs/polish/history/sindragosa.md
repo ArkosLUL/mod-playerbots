@@ -1607,3 +1607,87 @@ deaths near 0; `300 prisoner heals` passing where graded; `kept tombs`
 still 60/60; Asphyxiation under 0.29 (25H) and 0.20 (25N) killing blows
 per air-phase prisoner, 25H kept-tomb prisoners under 8.8 ticks; no rise
 in Frost Breath or Cleave hits on raid healers.
+
+## Round 21 (build abed8d895, first window)
+
+**Read:** the 25N job 1 and 25H job 2 window reports (round 20's first
+pulls); `--guide` on all 60 pulls on the r20 and r21 readers; `--air`
+prisoner ticks and deaths per composition; `--last`, `--tanks` and
+`--hits` on all 60; last-phase tomb landings, lifetimes, holds and deaths
+per pull; ground front hits by range from her centre; the ground block
+healers hit (icch16, iccn26, iccn11, iccn5).
+
+**Deaths a pull** (25N; 25H): Frost Aura 10.8; 12.9, her melee 6.9; 8.7,
+Frost Breath 4.7; 2.2, Cleave 4.0; 3.4, Chilled 2.2; 1.3, Backlash 1.2;
+0.23, Ice Tomb 0.57; 0.37, Asphyxiation 0.5; 1.6, 25H Frost Bomb 0.57.
+
+**Verdict on r20.** Block heals (313) work in A, B and C: 279 of 283
+windows met (47 of 292), `313 block heals` 55/59. Asphyxiation killing
+blows per air-phase prisoner fell from 0.29 to about 0.10 at 25H (48/490)
+and from 0.20 to 0.03 at 25N (15/455), ticks per prisoner 7.7 to 7.0 (25H)
+and 7.7 to 7.9 (25N, healed through). Air prisoners dead of anything: 25H
+A 0.15, B 0.26, C 0.15; 25N A 0.08, B 0.07, C 0.05. Kept margin 5: `kept
+tombs` 60/60, the lowest 2-5% in a few pulls; 25H Frost Bomb 0.33 to 0.57
+a pull, healer bomb deaths 2 in 30 25H pulls, both under their back-outs.
+25H kept-tomb prisoners without a block healer took 5.0 ticks (under 7.5).
+Medians fell to 25H 21-25% (29-41%) and 25N 18-22% (21-22%). The ground
+back-out fired, 4 hits and 3 deaths: icch16 Ichqba Cleave 1:43 walking
+back to S from a far-side block at (4440, 2498) across her front; iccn26
+Icobae Cleave 3:33 after a block; iccn11 Icnlaf Frost Breath 5:16 walking
+between blocks through her centre (0.8 yd); iccn5 Icnfaf breath 1:38
+after a block. All on her far side or through her body: narrowed, not
+air-only.
+
+**Why the last phase wipes.** After the opening swap (about +5 s) the new
+holder keeps her a median of about 50 s at 25N, peaking at 7-12 Buffet
+stacks, and dies 45-80 s in, the first tank death in most 25N pulls; at
+25H the holder dies at 3-4 stacks 22-30 s in, to Frost Breath 73064. The
+free tank stacks as fast at F and resets only behind a B tomb (292).
+Beacons took B only while a tomb sat within 6 yd of A; A's tomb dies
+14-18 s after landing and her drift moves A, so 68 of 176 later beacons
+repeated a spot (iccn17 AAAAA; icch18, 22, 26, 28 AAAA). Where beacons
+alternated (iccn28 ABABABA) the holder still held 53 s: the free tank
+walks about 45 yd from F to B's hide past her centre, waits out Tail
+Smash, and arrives 14-15 s after the B tomb lands, as it dies (15-18 s;
+under its 20% floor after 6-12 s, untraced damage, so the overshoot is
+unproven). Question 1.
+
+**Why ground front hits rose (45 pulls, from 31).** 296 of 380 hits fell
+in the last phase, after holder deaths. Of 84 ground hits, 18 in 10 pulls
+fell within 2.5 yd of her centre, where the core's cone check passes any
+bearing (`IsWithinBoundaryRadius`, 2 yd): melee on the H rear tomb under
+her (iccn13 5:19, five melee at 0 yd; iccn19 3:27, the H prisoner and
+melee). Most others hit the x 4439 middle prisoner (302).
+
+**Built.**
+
+- Bug: last-phase beacons alternate (`lastBeaconSpot`): the first to A,
+  each later one to the spot the last did not take unless a tomb within 6
+  yd fouls it and not the other. 292's free tank and 245's raid healers
+  get a B tomb every other beacon.
+- Retune (313, distance): a ground block opens only on S's side
+  (`OnRangedSide`, 45° off T) and over `BODY_KEEP` 4.5 yd from her centre,
+  besides 40° off her line; the air unchanged.
+- Retune (196, distance): a melee rear tomb lies over 4.5 yd from her
+  centre.
+
+**Other failures read, not fixed.** `melee flank` 7 to 23 not
+root-caused; `healer hide` 36 and `last covers` 25 follow the swap stall.
+
+**Reader.** `swap stacks` grades every last-phase hold: no holder over 5
+stacks while another tank lives (it read stacks at each handover, which a
+stall never reaches); baseline 44/55. `last beacons` grades alternation
+too, A first (37/55). `313 block heals` counts ground prisoners only where
+a block opens; `rear tombs` only tombs over 4.5 yd from her. `--last`
+adds tombs by spot with how long each stood, and holds with peak stacks.
+Tests.
+
+**Code, shared code:** Sindragosa `State`, `Beacons`, `Common`, `Walks`,
+`Tick`; none shared.
+
+**Next window should show:** `last beacons` alternating in every last
+phase; more `292 free hide` and `245 B healers` graded; `swap stacks`
+worst under a median 9 (25N) and 6 (25H); no ground block healer hit by
+Cleave or Frost Breath; no ground front hit within 2.5 yd of her centre;
+`313 block heals` still passing; Asphyxiation at most about 0.10 (25H)
+and 0.03 (25N) killing blows per air-phase prisoner.

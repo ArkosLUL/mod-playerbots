@@ -43,6 +43,7 @@ constexpr uint32 SPELL_SG_ASPHYXIATION = 71665;
 constexpr uint32 SPELL_SG_FROST_BOMB_VISUAL = 70022;
 constexpr uint32 SPELL_SG_HAND_OF_FREEDOM = 1044;
 constexpr uint32 SPELL_SG_TAIL_SMASH = 71077;
+constexpr uint32 SPELL_SG_TANK_MARKER = 71038;
 
 inline Position const ICC_SG_LAND(4419.19f, 2484.57f, 203.385f);
 inline Position const ICC_SG_HOLD(4426.0f, 2484.57f, 203.38f);
