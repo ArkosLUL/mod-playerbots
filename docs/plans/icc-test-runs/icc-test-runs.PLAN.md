@@ -151,6 +151,14 @@ user.
 user resumed the loop the same evening after the video studies: Lich King
 r33, Sindragosa r23 and Putricide r34 lanes, and windows again.
 
+**Stopped after window 196** (the user, 2026-12-20: "Do not start new
+windows or lanes when the current finishes", then "Let 196 run"). Start no
+lane or window until the user restarts the loop. Next rounds then: Lich
+King r34 backs 323 out at 25N (its back-out fired on window 196) and takes
+on 25H's Remorseless Winter deaths; Sindragosa r24 keeps the free tank's
+waits on the 203.4 floor and finds why the wipe point held once the swaps
+ran; Putricide r35 on window 195.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
@@ -202,6 +210,31 @@ Merged since (2026-12-20), navprobed first:
   with him at the centre, (503.63, -2119.66), (505.40,
   -2117.89), (503.63, -2129.66), (505.40, -2131.43), each with its 1 yd
   square: all read 840.857 (the platform is off the mesh everywhere).
+
+**Window 194, build `6bfeb8f2b`** (2026-12-20): Sindragosa r23, 60 of 60
+valid, no crash, no kill. 25N closest 13% (11%), medians 20-22% (19-20%);
+25H closest 19% (17%), medians 26-28% (24-29%); Frost Aura 10.8 and 11.8 a
+pull (10.9, 12.7). The swaps now run (`--guide` over the 60 traces):
+`swap rhythm` 25N 14 pass, 15 fail, holds mostly 21-31 s, outgoing stacks
+up to 5-8; 25H 12 pass, 9 fail, holds 16-28 s. `328 tomb arrival` failed
+16 of 29 25N pulls (some 12-18 s late) and 7 of 18 25H; `buffet cover`
+failed 7 and 9; `asphyxiation` failed every pull. The wipe point held:
+the holder deaths weren't the only cause.
+
+**Window 195, build `6bfeb8f2b`** (2026-12-20): Putricide r34, 60 of 60
+valid, no crash. 25N 20 kills (19), clean 7/5/8, median deaths 2.5 (2),
+median pull 8:11 (9:05), Mutated Plague 3.4 a pull (2.1). 25H 1 kill (0,
+pool B); A closest 15%, median 78%; C closest 14%, median 33%; Expunged
+Gas 12.5 a pull (16.5), Ooze Eruption 4.2 (3.6).
+
+**Window 196, build `6bfeb8f2b`** (2026-12-20): Lich King r33, 60 of 60
+valid, no crash, no kill. 25N closest 38%, medians 49/68/68% (44-48%),
+4:26 (10:26): most pulls now wipe in the first winter, spirit melee 6.4 and
+Soul Shriek 5.5 a pull, so 323's 25N back-out (phase two in under 28 of
+30, or median past 50%) fires. 25H closest 69%, medians 69-70% (71-73%),
+Shambling melee 4.9 (8.8), Shockwave 3.9 (5.8), 323's 25H back-out holds;
+Remorseless Winter now leads, 167 deaths in 24 pulls, the first ones in the
+first winter (median 3:15).
 
 **Window 189, build `55efd424b`** (2026-12-19): Putricide r32, 60 of 60
 valid, no crash. 25N 15 kills (18), clean 5 / 4 / 6 (4 / 6 / 7), median 16
