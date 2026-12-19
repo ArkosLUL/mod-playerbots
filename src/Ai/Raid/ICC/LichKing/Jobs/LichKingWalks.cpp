@@ -17,6 +17,7 @@
 #include "Creature.h"
 #include "LichKingDefile.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingHealers.h"
 #include "LichKingPlague.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
@@ -685,7 +686,12 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
                     stackNote += " cone";
 
                 Position step;
-                if (path != ShriekPath::Blocked && PlanStep(st, bot, target, step))
+                if (phase == IccLichKingPhaseId::Two && IsLkTankHealDue(botAI))
+                {
+                    stackNote += " heal";
+                    hold = true;
+                }
+                else if (path != ShriekPath::Blocked && PlanStep(st, bot, target, step))
                 {
                     kind = LateWalkKind::Stack;
                     spot = step;

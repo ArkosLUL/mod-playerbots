@@ -23,10 +23,10 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 **Polishing** (decision 287): the stuck rule is waived in decision 177's form
 (rounds go on while each fix holds for its own cause) for `winter adds`
 (picked r21-r23), `226 plague` (r20, r22, r24, r26, r27) and `add tank` (192;
-r13-r15, r17, r19, r20, r24, r27); `enrage` (r18) stays waived. Round 27's
-build is untested: the newest results are `241489236`'s.
+r13-r15, r17, r19, r20, r24, r27, r28); `enrage` (r18) stays waived. Round
+28's build is untested: the newest results are `add6f2e78`'s.
 
-**Fight model** (builds `71cd04ca2` to `241489236`):
+**Fight model** (builds `71cd04ca2` to `add6f2e78`):
 
 - Phase one: the holder at L1 (180°, 12), him at (179°, 19.5), AT (140°, 30)
   19 yd from him, ranged and healers on four squares at 195-230°, 18.5-35.5
@@ -34,8 +34,9 @@ build is untested: the newest results are `241489236`'s.
   caster's 30 yd. Ghouls spawn beside him at 10 s then every 30 s;
   Shamblings in front of him, 1-30 yd out, summoned at about 0:16, 1:16,
   2:16, 3:16, out 5 s later, a median 28 yd from AT, 44-57 yd at 25h once
-  traps move him. Each is in zone combat from its spawn, passive 5 s, then
-  attacks its top threat, else a random non-tank.
+  traps move him (the far ones at 270-300°, across C from AT). Each is in
+  zone combat from its spawn, passive 5 s, then attacks its top threat, else
+  a random non-tank; heal threat sends an untaunted one to a healer.
 - His 70% phase change waits while he casts (the 1 s Shambling summon, the
   ghoul channel): a crossing during a summon brings the new Shambling into
   the winter.
@@ -43,20 +44,16 @@ build is untested: the newest results are `241489236`'s.
   raid pushes him about 7.5 s a percent at 25n, 10-11 s at 25h. With every
   DPS on it from its emerge a Shambling dies a median 39-45 s after its
   first victim at 25n, 60-86 s at 25h, past the 60 s between summons. Under
-  the hold he drains a median 0.02% a second at 25n (0.008-0.057; DoTs,
-  pets, the holder about 0.003), 0.002-0.014 at 25h. With DPS on him until
-  75%, 75% came at about 1:40 at 25n, 2:05-2:56 at 25h.
+  the hold he drains a median 0.02% a second at 25n, 0.002-0.014 at 25h.
 - Necrotic Plague: 15 s, a tick every 5 s (100k at 25n, 150k at 25h a
   stack), the first 5 s after landing. A removal jumps it with its stacks
-  (expiry or death adds one) to the nearest unit in reach: a player 10 yd
-  3D, an add 10 yd from its combat reach in 2D, measured at the removal, so
-  a member walking in during the cure's cast catches it. A carrier lands
-  before the state tick lists it. Each removal gives him a Plague Siphon
-  stack.
+  to the nearest unit in reach: a player 10 yd 3D, an add 10 yd from its
+  combat reach in 2D, measured at the removal. Each removal gives him a
+  Plague Siphon stack.
 - A Shambling's swing on a non-tank is 30-78k. Its Shockwave (every 20-25 s,
   1.25 s cast) goes at its victim from wherever it stands: a 104° cone (90°
-  at 10n) to about 20 yd plus anyone within 2 yd of its centre. A victim
-  change mid-cast turns the cone. A stun cancels its 1 s Enrage cast.
+  at 10n) to about 20 yd plus anyone within 2 yd of its centre. A stun
+  cancels its 1 s Enrage cast.
 - Tranquilizing Shot (19801): 35 yd, 8 s cooldown, refused within the
   target's melee range.
 - Shadow Traps (25h): arm after 5 s, trigger at 3 yd, knock back everyone
@@ -65,65 +62,61 @@ build is untested: the newest results are `241489236`'s.
 - Infest at about 0:07, 0:30, 0:52, 1:15 and 1:38 in phase one; its ticks
   kill cloth in about 5 s unless healed past 90%.
 - At 25n each winter a Raging Spirit (2.66M) every 20 s; Soul Shriek turns
-  on the raid wherever a spirit tank walks through its spirit, and on phase
-  two's walk in.
+  on the raid wherever a spirit tank walks through its spirit.
+- Phase two's first seconds at 25n: the holder takes his 30k swings plus
+  its spirit's 11-13k (a bear holder of about 78k died 3.8 s in, iccn21);
+  the tanks take a median 113k in 8 s.
 - Defile 38 s after each Quake, then every 32.5 s; Val'kyr 20 s after the
   first Quake, then every 45 s. First Soul Reaper about 100 s after the
-  first winter starts. Berserk at 15:00 (47008).
+  first winter starts, about 37-44 s into phase two; the free tank's taunt
+  for it lands while a leftover spirit still hits it. Berserk at 15:00.
 - The second winter: bots wait on the spurs at 46 yd; in iccn25 and iccn28
   (`ba5375e96`) 11 members each fell through the floor 45-49 yd from C,
   cause unchecked.
 - A bot walk's booked move refuses a re-aim at the same priority until its
-  lock runs out (distance over speed, up to 5 s): the `wait` refusals in
-  trace `move` records.
+  lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
-**Compositions on `241489236`** (10 pulls each, all wipes, 0 clean; furthest
+**Compositions on `add6f2e78`** (10 pulls each, all wipes, 0 clean; furthest
 phase, then best and median of each pull's lowest point):
 
 | | 25n | 25h |
 |---|---|---|
-| A | phase three 3, phase two 7; 38%, 55% | first winter 1, phase one 9; 70%, 72% |
-| B | phase two 10; 56%, 65% | phase one 10; 71%, 73% |
-| C | second winter 2, phase two 8; 39%, 68% | phase one 10; 71%, 72% |
+| A | phase three 3, phase two 7; 39%, 65% | first winter 1, phase one 9; 70%, 72% |
+| B | phase three 1, phase two 8, first winter 1; 39%, 67% | phase one 10; 71%, 73% |
+| C | phase three 3, second winter 1, phase two 6; 39%, 66% | phase one 10; 70%, 72% |
 
-25n deaths: his melee 345, Raging Spirit melee 191, Soul Shriek 138, Infest
-101, Ice Burst 38, Remorseless Winter 34, Soul Reaper 21, Shambling melee 20,
-Shockwave at most 8; median pull 7:56. 25h: Shambling melee 370, Shockwave
-294, his melee 142, ghoul melee 83, Infest 39, Necrotic Plague 15; median
-3:52.
+25n deaths: his melee 284, Raging Spirit melee 202, Soul Shriek 132, Infest
+109, killed by him 43, Remorseless Winter 37, Ice Burst 30, Shambling melee
+19, Soul Reaper 18, Defile 14, Shockwave 8; median 31 deaths, 8:31. 25h:
+Shambling melee 399, Shockwave 218, his melee 146, Infest 84, ghoul melee
+80, Remorseless Winter 16, Necrotic Plague 12; median 33 deaths, 4:03.
 
-**Open failures**, ranked by pulls missed on `241489236` (25n + 25h):
+**Open failures**, ranked by pulls missed on `add6f2e78` (25n + 25h):
 
-1. `add tank` 31 (25n 1, 25h 30): 25h Shockwave hits past the victim from
-   the free tank's casts 71 (59 on melee; trap `hold` 33, no walk or stand
-   18, trap `dodge` 6; r27 fixes all three), from loose Shamblings on non-tanks
-   about 133, mostly onto the squares; the 25h free tank dies at 1:33-3:28
-   under 2-4 Shamblings that outlive the summon gap.
-2. `233c shriek` 29 (25n): the leftover spirit at (5, 23) outward of the
-   free tank at (4, 20); melee `p2 spirit` 1 yd behind a spirit still hit;
-   `p2 drag` cones sweeping the raid in the Val'kyr drag; a spirit on the
-   holder near C at (-11, 6) aimed through K2.
-3. `226 plague` 22 by the jump-aura reader (25n 8, 25h 14; the samples
-   reader's 7 and 21 put 11 25h plagues on members that no member caught):
-   25h later ones by an add 10, pile ones onto nobody 5; 25n pile ones onto
-   a member 3, later ones onto members 3.
-4. `229 squares` 24 at 25h (17 by r27's reader, which leaves out the cover
-   hunter): bots on a square stand 6-30 yd off it, mostly still, a trap
-   11-20 yd away; the stand sweep refuses a seat within 11 yd of a trap or a
-   path across one.
-5. `enrage` 23 at 25h.
-6. `valkyr drag` 18 (25n; 6 at a median of exactly 10.0 yd, the
-   threshold), `233a frenzy` 18 (25h), `healer split` 17, `233b burst` 15,
-   `valkyr drops` 13, `holder adds` 11, `valkyr split` 11, `ghouls` 10
-   (25h).
-7. `reaper cover` 8, `nitro` 8, `reaper swap` 7, `227 p2 shield` 5,
-   `defile spread` 5, `tanks` 4 (a paladin holder: he picks his victim),
-   `edge walk` 4, `232 spurs` 4, `277 focus` 4 (25h), `lust`, `push`,
-   `edge casters` 3, the rest 2 or fewer (`winter adds` 1; 25n 4 to 0).
-8. No guide line: at 25n his melee, the first tank dying at 5:14-6:00 in
-   early phase two (50-137k in 6 s, Raging Spirit melee and Soul Reaper
-   beside it, Plague Siphon expired), and Raging Spirit melee; ghoul melee
-   at 25h; the second winter's falls (unchecked since `ba5375e96`).
+1. `add tank` 32 (25n 2, 25h 30): 25h hits past the victim 185, 114 of them
+   with the free tank dead (it dies at 1:47-4:56 under 2-4 Shamblings, to
+   their melee; paladin free tanks often offered no button), 34 from its own
+   casts, 37 on non-tanks and the holder with it alive. Every emerge whose
+   reach walk passed the 12 yd held cap went untaunted (12 of 12, 9 to
+   healers); r28 raises the cap.
+2. `233c shriek` 26 (25n): the leftover spirit outward of the free tank,
+   melee `p2 spirit` just behind a spirit, `p2 drag` cones in the Val'kyr
+   drag, a spirit on the holder near C aimed through the raid.
+3. `226 plague` 24 (25n 6, 25h 18): 25h later plagues ending by an add.
+4. `enrage` 24 (25n 1, 25h 23): 52 open at 25h, most after both hunters
+   died, about 17 with one alive.
+5. `healer split` 21 (25n 13, 25h 8).
+6. `229 squares` 20 (25h): square stands a nearby trap holds bots off.
+7. `233b burst` 18, `valkyr drag` 17, `233a frenzy` 17 (25h: the free tank's
+   buttons spent), `reaper cover` 13, `valkyr split` 10, `holder adds` 10,
+   `nitro` 9, `valkyr drops` 9.
+8. `lust` 7, `edge casters` 7, `232 spurs` 6, `ghouls` 6, `reaper swap` 5,
+   `side` 5, `defile spread` 5, `tanks` 5, `277 focus` 4, `edge walk` 4,
+   `228 redirects` 4, `227 p2 shield` 3, the rest 2 or fewer.
+9. No guide line: 25n a tank dead within 11 s of phase two's start in 7 of
+   29 pulls (r28 fix); the free tank taking the first Soul Reaper at 35-69%
+   with a leftover spirit on it (died in iccn23, 10, 19, 8; question 1);
+   ghoul melee at 25h; the second winter's falls.
 
 **Fixes in place:**
 
@@ -145,20 +138,18 @@ Shockwave at most 8; median pull 7:56. 25h: Shambling melee 370, Shockwave
 - animated (226-233), r20: cures held all fight, the pile on the free
   tank's adds, plague nitro. Work.
 - r21-r23 (253): focus, the hold from 72%, its lead the raid's push time to
-  70%. Work (25n `winter adds` 18 to 4 to 0).
-- r24 (277-279) on `28812e801`: focus from the pull holds at 25n, fails at
-  25h; far pile carriers isolate, works; the fetch from AT's side holds at
-  25h, fails at 25n on its walk.
-- r26 (288, 289, 226) on `241489236`: focus from 75% at heroic, partial
-  (25h median low 72-73% from 82-84%, `add tank` still 30); the stand walk
-  re-aims mid-walk, works (25n `add tank` 15 to 1, Shockwave deaths 85 to
-  at most 8); the pile spot clear of members, jump reach counting combat
-  reach and the cure rule re-checked at its cast, partial (`226 plague`
-  25n 16 to 7, 25h 22 to 21).
-- r27 (192): the melee cone check reaches Shockwave's 20 yd plus 2; a
-  boundary step with no spot round its pick sweeps round the bot for one
-  clean at 3.5 yd and 70°; trap dodges prefer a spot no Shambling fouls;
-  `226 plague` reads member landings from the jump aura. Untested.
+  70%. Work.
+- r24 (277-279): focus from the pull holds at 25n, fails at 25h; far pile
+  carriers isolate, works; the fetch from AT's side holds at 25h.
+- r26 (288, 289, 226): focus from 75% at heroic, partial; the stand walk
+  re-aims mid-walk, works; the pile spot clear of members, partial.
+- r27 (192) on `add6f2e78`: the melee cone check to 22 yd, the boundary
+  sweep round the bot, trap dodges off Shambling cones: work (25h the free
+  tank's hits past the victim 71 to 34, on melee 59 to 14, trap `hold` 33
+  to 2, Shockwave deaths 294 to 218); `226 plague` by the jump aura: 25n 6
+  (met), 25h 18 (missed, at most 14).
+- r28: phase two tank healers hold the stack walk to heal; the free tank's
+  reach walk while holding a Shambling capped at 28 yd (was 12). Untested.
 
 **Ideas tried and rejected:**
 
@@ -172,13 +163,13 @@ Shockwave at most 8; median pull 7:56. 25h: Shambling melee 370, Shockwave
   deaths; killing the first Shambling before the second needs about 88%.
 - A fixed 15 s hold lead (r22): holds of 60-128 s drained him through 70%
   with the next Shambling up.
-- Braking the holder again (r23): he drains about the same braked or not;
-  the holds' length did the crossing.
+- Braking the holder again (r23): he drains about the same braked or not.
 - Raising the hold above 72% against `winter adds` (r26, reasoned): it
   shuts the push the same way the fixed lead did.
-- A cure slack past jump reach (r27, dropped in review): the core's player
-  reach is exactly 10 yd 3D, checked in the cure's own tick; the 9.7-10 yd
-  misses it chased jumped to nobody.
+- A cure slack past jump reach (r27): the core's player reach is exactly
+  10 yd 3D; the 9.7-10 yd misses it chased jumped to nobody.
+- The heal hold in phase three (r28, reasoned): its stack walk is the side
+  flip away from Vile Spirits.
 
 **User answers in force:** the ICC decisions in
 `docs/plans/icc-test-runs/icc-test-runs.PLAN.md`: zone buff off but 30% on
@@ -195,95 +186,95 @@ carrier isolates (278). Within 10 yd of him the free tank fetches from its
 AT side (279), kept at every difficulty (289). Polishing goes on (287).
 Every mechanic is polished until bots do it in every pull.
 
-**Open questions:** none.
+**Open questions:**
 
-**Watch next:** round 27's list.
+1. The free tank's first Soul Reaper taunt at 25n lands at 35-69% health
+   with a leftover spirit still on it (iccn23 41%, iccn10 45%, iccn19 35%,
+   each died); later swaps come at about 100%. Recommendation: the free
+   tank takes its defensive with the reaper taunt when under 70% (the
+   holder's line), and the tank healers put it first from 5 s before the
+   due Soul Reaper.
 
-## Round 27 (build `241489236`)
+**Watch next:** round 28's list.
 
-**Read:** round 26's first reports `w171-the-lich-king-25n-job1.md` and
-`w171-the-lich-king-25h-job2.md` (30 pulls each). Scratch on the 60
-traces: `--guide`, `--plague` and `--phases` per pull; Shockwave hits past
-the victim by the victim's duty and each hit melee's `lk.trap` and
-`lk.boundary` at the landing; positions at chosen casts; the 25n first
-tank deaths; Soul Shriek hits by the spirit's victim stand; `229 squares`
-samples by stand, distance and nearest trap.
+## Round 28 (build `add6f2e78`)
+
+**Read:** round 27's first reports `w175-the-lich-king-25n-job1.md` and
+`w175-the-lich-king-25h-job2.md` (30 pulls each). Scratch on the 60
+traces: `--guide` per pull; `--shockwave`, `--shamblings`, `--focus` and
+`--traps` at 25h, `--adds` at 25h; `--shriek`, `--spirits`, `--phases` and
+`--tanks` at 25n; Shockwave hits past the victim by the free tank's state;
+each emerge against the free tank's held Shambling and reach walk; tank
+deaths, damage and healing in phase two's first seconds; the free tank's
+health at each reaper taunt.
 
 **Deaths:** State's table and lists.
 
-**Stop rules:** 287 waives stuck for `226 plague`, 192 for `add tank`.
+**Stop rules:** 192 waives stuck for `add tank`; the phase two tank deaths
+are a first pick.
 
-**Verdicts on r26:** 288 partial: the 25h median low came back to 72-73%
-(82-84%), `add tank` stayed 30 of 30. 289 works: 25n `add tank` 15 to 1,
-Shockwave deaths 85 to at most 8 (those within 10 yd of him not counted
-apart); the free tank's refused stand moves 0 a pull at 25n, 1-3 at 25h.
-226 partial: pile plagues onto a member 25n 3 (met, under 7), 25h 4
-(missed, under 3); 25h pile ones onto nobody 13 to 4; later ones onto
-someone 25n met, 25h about 19 (missed, under 16). Read by the jump aura
-(review), 25h pile ones onto a member 1 and later ones onto someone 12,
-both met; pile ones onto nobody 5.
+**Verdicts on r27:** the free tank's cone fixes work at 25h (all three
+comps, median lows 72-73%, within the back-out's 75%): its hits past the
+victim 71 to 34, on melee 59 to 14 (met, under 20), melee in trap `hold`
+33 to 2 (missed, 0), Shockwave deaths 294 to 218 (met, under 250); `add
+tank` still 30 of 30 from the free tank dying and missed emerges. 25n
+`add tank` 2, Shockwave deaths 8 (both met); 25n median lows 65-67%, under
+the 70% back-out. Trap hits 5 in 30 25h pulls (at most 2 a pull), no
+back-out. `226 plague` by the jump aura: 25n 6 (met), 25h 18 (missed).
+`229 squares` 20 (missed, at most 17).
 
 **Picked:**
 
-1. `add tank` at 25h. The free tank's 71 hits past the victim (59 on
-   melee), by the hit member's state:
-   - trap `hold` 33: a melee whose pick is him and whose reach a trap
-     blocks stands 1.4-3 yd from the free tank's Shambling (icch14 1:38, six
-     melee on `lk.trap hold`, `lk.target boss`; icch4 2:03.5, 6 died).
-     `UpdateBoundary` searched spots only round its pick, him 25 yd off
-     across the trap, so `SegmentClearOfTraps` failed every one. Fix: with no
-     ring spot, `BoundarySweepSpot` tries rings 2-16 yd round the bot at 16
-     bearings, on the floor, trap-clear and fouled by no Shambling, taking
-     the one nearest the pick in the first ring that has any. Review: the
-     sweep checks spots at the leave bounds (3.5 yd, 70°), since a spot
-     clean only at the enter bounds left the arriving bot fouled, stepping
-     again from there.
-   - no walk or stand 18: icch30 2:50.546, melee on Shambling 673 stood
-     7.6 yd and 50° into Shambling 760's cone, both on the free tank; 5
-     died. `FoulOf` ignored a cone past the bot's melee reach plus 2 yd.
-     Fix: `SHOCKWAVE_REACH` 20 plus the 2 yd slack.
-   - trap `dodge` 6: `UpdateTrap` ignored Shamblings, landing dodges beside
-     the pile (icch4: healer Ichead and melee). Fix: after the free tank's
-     outward pass, a spot no Shambling fouls (`ShamblingFouls`) first, then
-     any trap-clear one.
-2. `226 plague`, later plagues onto members at 25h: 7 at 9.7-10.0 yd
-   (icch3, 12, 15, 16, 20, 21, 24), and icch17 onto a tank at 9.9. Review:
-   none of them gave a member the jump aura (73787); 11 of the 13 25h
-   member landings were the reader's 1 s nearest samples, up to 0.1 s
-   off the removal (icch15: Ichpak 9.7 yd at the 2:33.659 sample, about
-   10.5 yd at 2:33.755, walking off). The core's player reach is 10 yd 3D
-   from the carrier, checked in the cure's own tick, so the lane's 1.5 yd
-   cure slack was dropped. Fix: the reader takes a member landing from a
-   jump aura within 0.25 s of the removal, else the nearest add in reach
-   (`226 plague` on `241489236`: 25n 7 to 8, one real jump at a sampled
-   10.6 yd in; 25h 21 to 14).
-3. Reader: `229 squares` counted the cover hunter (6.3% of samples), whose
-   `cover` stand leaves the squares by decision 200; left out now like
-   `focus` (25h 24 to 17 misses). The rest (25.7% of samples) are bots on a
-   square stand held off it by a trap; not fixed.
+1. 25n tank deaths early in phase two (7 of 29 pulls within 11 s: iccn29
+   +1.6 s, iccn21 +3.8, iccn26 +4.1, iccn12 +5.5, iccn13 +5.9, iccn11 +6.2,
+   iccn1 +10.3). iccn21 (`631_23_the-lich-king_1797684021`): at 5:18.4
+   every healer started an `icc lich king stack` walk from its square; the
+   bear holder took his 30k swings and spirit hits of 11-13k, got 14k
+   healing and died at 5:22.16; one tank healer cast Sacred Shield on the
+   free tank meanwhile. The stack node (`LichKingDefinition.cpp:83`, RAID
+   + 3) outranks the split heal (`:87`, RAID + 1.5), so the walk wins every
+   tick the tank is low. Tank healers healed the tanks 9-102k (median 33k)
+   of a median 113k taken in the first 8 s. Fix (every difficulty and
+   size): `IsLkTankHealDue` (`Jobs/LichKingHealers.cpp:210`), a tank healer
+   whose split heal has a tank under 85% in heal reach; in phase two it
+   holds the plain stack walk (`Jobs/LichKingWalks.cpp:689`, `lk.stack`
+   ending ` heal`). Defile, Val'kyr, edge and spirit walks run first and
+   are untouched; a tank past heal reach releases the walk.
+2. `add tank` at 25h, missed emerges while the free tank holds a Shambling:
+   by the reach walk needed, up to 12 yd 5 of 56 missed, 12-20 yd 4 of 4,
+   20-28 yd 5 of 5, past 28 yd 3 of 3; the missed ones went to healers 9,
+   melee 3, ranged 2. icch16 (`631_47_the-lich-king_1797684096`): Shambling
+   730 rose at (277°, 17), 51 yd from the free tank, went to a melee then
+   the holder, whose Shockwave at 1:40.44 killed 9; the free tank taunted
+   only at 1:35.7. `AddTankReach` (`Jobs/LichKingStands.cpp:221`) dropped
+   the walk past `REACH_WALK_HELD`. Retune: 12 to 28 yd (`:44`), covering 9
+   of the 12.
+3. Reader: `--tanks` ends with phase two's pickup line (tank deaths within
+   15 s, the tanks' damage taken and the tank healers' healing on them in
+   8 s, tank healers holding to heal); tests.
 
-**Not picked:** `233c shriek` (State 2): four causes, none dominant. 25n
-his melee: tank deaths early in phase two, not root-caused. `valkyr drag`:
-a third of the misses sit at the threshold.
+**Not picked:** the free tank's first Soul Reaper taunt at low health
+(question 1); `233c shriek`'s four causes; `enrage` (hunters dead);
+`233a frenzy` (buttons spent); `226 plague` at 25h; `229 squares`.
 
 **Retunes and back-outs:**
 
-- The 22 yd cone check and the sweep: back out if a composition's 25n
-  median low rises over 70% or 25h's over 75% (melee stepping out of his
-  reach), unless the free tank's hits on melee fall under 30.
-- The trap dodge's clean pass: back out if `--traps` hits a 25h pull rise a
-  third over `241489236`'s.
+- The 28 yd held cap: back out to 12 if the 25h free tank's own Shockwave
+  hits past the victim rise over 50 (34), hits on the holder over 40
+  (about 30), or 25n `add tank` over 4 (2).
+- The heal hold is a bug fix; back it out if 25n Soul Shriek deaths rise
+  over 170 (132) with tank healers among the first dead in phase two.
 
-**Next window must show:** 25h the free tank's Shockwave hits on melee past
-its victim under 20 (59), none on a bot in trap `hold`, more `lk.boundary`
-steps, Shockwave deaths under 250 (294); `226 plague` by the jump-aura
-reader 25h at most 14, 25n at most 8; `229 squares` at most 17 by this
-reader; 25n `add tank` at most 2 and Shockwave deaths at most 8 still.
+**Next window must show:** 25n the `--tanks` pickup line with a tank death
+within 15 s in at most 2 of the pulls reaching phase two (7 of 29), the
+tank healers' healing on the tanks in 8 s a median over 60k (33k), and
+`heal` holds seen; 25h emerges missed with a reach walk past 12 yd at most
+3 (12), hits past the victim on non-tanks and the holder with the free tank
+alive under 30 (37); the r27 gains kept (free tank's hits at most 50).
 
-**For later:** a walk round a trap for square stands and pile walks;
-`233c shriek`'s four causes; the 25n early phase two tank deaths; the 25h
-Shamblings outliving the summon gap under 288; the second winter's falls.
+**For later:** the 25h free tank dying under 2-4 Shamblings; `233c
+shriek`; a walk round a trap for square stands; the second winter's falls.
 
-**Questions:** none.
+**Questions:** 1 (State).
 
 Shared code: none.

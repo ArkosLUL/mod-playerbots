@@ -207,6 +207,17 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
     return lowest;
 }
 
+bool IsLkTankHealDue(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    if (!st)
+        return false;
+
+    auto const itr = st->healer.find(botAI->GetBot()->GetGUID());
+    return itr != st->healer.end() && static_cast<LkHealerRole>(itr->second) == LkHealerRole::Tanks &&
+           GetLkSplitHealTarget(botAI);
+}
+
 Player* GetLkBeaconTarget(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);

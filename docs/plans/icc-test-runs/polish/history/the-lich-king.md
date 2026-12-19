@@ -2277,3 +2277,92 @@ second winter's falls; `tanks` with a paladin holder he picked.
 **Questions:** none.
 
 Shared code: none.
+
+## Round 27 (build `241489236`)
+
+**Read:** round 26's first reports `w171-the-lich-king-25n-job1.md` and
+`w171-the-lich-king-25h-job2.md` (30 pulls each). Scratch on the 60
+traces: `--guide`, `--plague` and `--phases` per pull; Shockwave hits past
+the victim by the victim's duty and each hit melee's `lk.trap` and
+`lk.boundary` at the landing; positions at chosen casts; the 25n first
+tank deaths; Soul Shriek hits by the spirit's victim stand; `229 squares`
+samples by stand, distance and nearest trap.
+
+**Deaths:** State's table and lists.
+
+**Stop rules:** 287 waives stuck for `226 plague`, 192 for `add tank`.
+
+**Verdicts on r26:** 288 partial: the 25h median low came back to 72-73%
+(82-84%), `add tank` stayed 30 of 30. 289 works: 25n `add tank` 15 to 1,
+Shockwave deaths 85 to at most 8 (those within 10 yd of him not counted
+apart); the free tank's refused stand moves 0 a pull at 25n, 1-3 at 25h.
+226 partial: pile plagues onto a member 25n 3 (met, under 7), 25h 4
+(missed, under 3); 25h pile ones onto nobody 13 to 4; later ones onto
+someone 25n met, 25h about 19 (missed, under 16). Read by the jump aura
+(review), 25h pile ones onto a member 1 and later ones onto someone 12,
+both met; pile ones onto nobody 5.
+
+**Picked:**
+
+1. `add tank` at 25h. The free tank's 71 hits past the victim (59 on
+   melee), by the hit member's state:
+   - trap `hold` 33: a melee whose pick is him and whose reach a trap
+     blocks stands 1.4-3 yd from the free tank's Shambling (icch14 1:38, six
+     melee on `lk.trap hold`, `lk.target boss`; icch4 2:03.5, 6 died).
+     `UpdateBoundary` searched spots only round its pick, him 25 yd off
+     across the trap, so `SegmentClearOfTraps` failed every one. Fix: with no
+     ring spot, `BoundarySweepSpot` tries rings 2-16 yd round the bot at 16
+     bearings, on the floor, trap-clear and fouled by no Shambling, taking
+     the one nearest the pick in the first ring that has any. Review: the
+     sweep checks spots at the leave bounds (3.5 yd, 70°), since a spot
+     clean only at the enter bounds left the arriving bot fouled, stepping
+     again from there.
+   - no walk or stand 18: icch30 2:50.546, melee on Shambling 673 stood
+     7.6 yd and 50° into Shambling 760's cone, both on the free tank; 5
+     died. `FoulOf` ignored a cone past the bot's melee reach plus 2 yd.
+     Fix: `SHOCKWAVE_REACH` 20 plus the 2 yd slack.
+   - trap `dodge` 6: `UpdateTrap` ignored Shamblings, landing dodges beside
+     the pile (icch4: healer Ichead and melee). Fix: after the free tank's
+     outward pass, a spot no Shambling fouls (`ShamblingFouls`) first, then
+     any trap-clear one.
+2. `226 plague`, later plagues onto members at 25h: 7 at 9.7-10.0 yd
+   (icch3, 12, 15, 16, 20, 21, 24), and icch17 onto a tank at 9.9. Review:
+   none of them gave a member the jump aura (73787); 11 of the 13 25h
+   member landings were the reader's 1 s nearest samples, up to 0.1 s
+   off the removal (icch15: Ichpak 9.7 yd at the 2:33.659 sample, about
+   10.5 yd at 2:33.755, walking off). The core's player reach is 10 yd 3D
+   from the carrier, checked in the cure's own tick, so the lane's 1.5 yd
+   cure slack was dropped. Fix: the reader takes a member landing from a
+   jump aura within 0.25 s of the removal, else the nearest add in reach
+   (`226 plague` on `241489236`: 25n 7 to 8, one real jump at a sampled
+   10.6 yd in; 25h 21 to 14).
+3. Reader: `229 squares` counted the cover hunter (6.3% of samples), whose
+   `cover` stand leaves the squares by decision 200; left out now like
+   `focus` (25h 24 to 17 misses). The rest (25.7% of samples) are bots on a
+   square stand held off it by a trap; not fixed.
+
+**Not picked:** `233c shriek` (State 2): four causes, none dominant. 25n
+his melee: tank deaths early in phase two, not root-caused. `valkyr drag`:
+a third of the misses sit at the threshold.
+
+**Retunes and back-outs:**
+
+- The 22 yd cone check and the sweep: back out if a composition's 25n
+  median low rises over 70% or 25h's over 75% (melee stepping out of his
+  reach), unless the free tank's hits on melee fall under 30.
+- The trap dodge's clean pass: back out if `--traps` hits a 25h pull rise a
+  third over `241489236`'s.
+
+**Next window must show:** 25h the free tank's Shockwave hits on melee past
+its victim under 20 (59), none on a bot in trap `hold`, more `lk.boundary`
+steps, Shockwave deaths under 250 (294); `226 plague` by the jump-aura
+reader 25h at most 14, 25n at most 8; `229 squares` at most 17 by this
+reader; 25n `add tank` at most 2 and Shockwave deaths at most 8 still.
+
+**For later:** a walk round a trap for square stands and pile walks;
+`233c shriek`'s four causes; the 25n early phase two tank deaths; the 25h
+Shamblings outliving the summon gap under 288; the second winter's falls.
+
+**Questions:** none.
+
+Shared code: none.
