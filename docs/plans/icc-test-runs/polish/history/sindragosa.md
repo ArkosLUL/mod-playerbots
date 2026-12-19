@@ -1691,3 +1691,77 @@ worst under a median 9 (25N) and 6 (25H); no ground block healer hit by
 Cleave or Frost Breath; no ground front hit within 2.5 yd of her centre;
 `313 block heals` still passing; Asphyxiation at most about 0.10 (25H)
 and 0.03 (25N) killing blows per air-phase prisoner.
+
+## Round 22 (build 7a2e2c5b5, first window)
+
+**Read:** the 25N job 1 and 25H job 2 window reports (round 21's first
+pulls); `--guide --last --tanks --air` and `--hits --tail --cold` on all
+60 pulls; abed8d895's 60 `--air --hits` for comparison; air prisoners'
+deaths by spot, ground front hits by range from her centre, tank Cold
+hits and the free tank's runs (iccn5, iccn20 tracks); kept tomb breaks
+(iccn24, icch19); the core's `spell_sindragosa_icy_grip`.
+
+**Deaths a pull** (25N; 25H): Frost Aura 10.1; 13.2, her melee 6.5; 7.7,
+Cleave 4.3; 3.4, Frost Breath 3.6; 2.2, Chilled 2.7; 1.1, Backlash 1.2;
+0.3, Asphyxiation 1.0; 2.0, Tail Smash 0.57; 0.03, Ice Tomb 0.4; 0.37,
+Blistering Cold 0.4; 0.2, 25H Frost Bomb 0.53.
+
+**Verdict on r21.** Beacons alternate in every last phase (`last
+beacons` 55/55, 37), but `swap stacks` still fails 44/55: worst medians
+25N A 10, B 8, C 9, 25H A 7, B 4.5, C 8 (9 and 6); iccn21 ABABABA still
+held 49, 38 and 41 s, peaks 10, 8, 8. Question 1 stands. The ground
+block back-out fired: Asphyxiation killing blows per air-phase prisoner
+0.068 at 25N (31/455; 0.033, back-out 0.06) and 0.117 at 25H (59/504;
+0.098, under 0.15). The north row (spots 2, 4, y 2497.57, the far side)
+lost 84 prisoners in 60 pulls (33), 25N spot 4 alone 17 (3); 25N A lost
+33 prisoners, B and C 11 each. No ground block healer was hit (4 hits, 3
+deaths). Backed out to every side. The rear tomb 4.5 yd keep cleared the
+melee clusters (front hits within 2.5 yd of her centre 9 in 8 pulls, 18
+in 10; one on melee, icch14 Ichoaw at M), but the H prisoner under her
+body, left to ranged, died after touchdown 35 times (16), and 8 of those
+9 hits were it, after 12-14 Asphyxiation ticks: back-out fired, removed.
+
+**Why free tanks die to the last phase's first Cold.** Icy Grip skips a
+holder of her Tank Marker 71038 (her melee in the last 30 s). The free
+tank, holder until the opening swap, keeps it at the first Cold (35-42 s
+in), so it stays at F (45°/18) and runs to the nearest escape (270°/30)
+across her front: iccn5 Icnfaa left (4450.2, 2497.3) at 6:41.75, passed
+8.6 yd from her and stood 20.5 yd out as the Cold landed, dead at 6:46.
+Tank Cold hits in 11 pulls (iccn6, 1, 5, 14, 20, 7, 9, 4, 13, 22,
+icch24); iccn20 Icnuab 6:21 the pull's first death. Only 6 had the
+marker at the grip. The other 5 (Icnhaa, Icnuab, Ichzaa, Icngab, Icnjaa)
+cast the grip's jump 70122, then `icc sindragosa stand` fired 50-210 ms
+later and stopped it 1-4 yd in: all 11 stood 14-18 yd off her on F's
+bearing as the Cold began (review).
+
+**Built.**
+
+- Bug: a free tank over `BODY_KEEP` 4.5 yd off her as the Cold starts
+  (a gripped one has landed on her by then) runs it straight out on
+  F's bearing to 27 yd (`free out`), turning 15° then 30° off her breath
+  line for the floor (`FREE_OUT_TURNS`). Navprobe with her at H:
+  (4445.09, 2503.66), (4439.50, 2507.95), (4432.99, 2510.65); the spot
+  moves with her (x 4426-4437).
+- Back-out (313): ground blocks open on every side again, over
+  `BODY_KEEP` 4.5 yd and 40° off her line.
+- Back-out (196): a melee rear tomb may lie under her body again.
+
+**Other failures read, not fixed.** `300 prisoner heals` 41 (25): one or
+two prisoners in reach missed, with more asphyxiating; `245 tomb spots`
+28: last-phase tombs landing after she ran in a collapse; 25H tanks dead
+2:18-2:30 after the 2nd Cold (icch8's warrior holder at 12-16 Chilled
+stacks, buttons spent), not root-caused; `299 air wear` stays out of the
+raid's damage (Known gaps).
+
+**Reader.** `313 block heals` grades ground blocks on every side again
+(over 4.5 yd, 40° off her facing); `rear tombs` grades every back-half
+tomb; `sg.cold` `free out`. Tests.
+
+**Code, shared code:** Sindragosa `Common`, `Walks`, `Tick`; none shared.
+
+**Next window should show:** no last-phase free tank Cold hit (11
+pulls), `--cold` `free out` runs at its spot; Asphyxiation back to about
+0.03 (25N) and 0.10 (25H) killing blows per air-phase prisoner, north row
+and H prisoners dying less (84, 35); no ground block healer hit; melee
+within 2.5 yd of her centre under 10 ground hits; `last beacons`, `rear
+tombs` and `313 block heals` still passing.

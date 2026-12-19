@@ -723,12 +723,16 @@ class Last(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(sg.show_last, load(boss_pull())), (
             "LAST\n"
-            "  last phase from 3:20.000: beacon spots, tombs by spot and how long each stood, holds with the holder's "
-            "peak Buffet stacks, Mystic Buffet hides, peak Buffet stacks\n"
+            "  last phase from 3:20.000: beacon spots, tombs by spot and how long each stood (covered: held for a "
+            "Buffet hider), holds with the holder's peak Buffet stacks, swaps with both tanks' stacks and the "
+            "outgoing one's Buffet reset after it, free tank hides from each tomb's landing, Mystic Buffet hides, "
+            "peak Buffet stacks\n"
             "\n"
             "    beacons  Mend A 3:27.000, Arcane B 3:46.000\n"
             "    tombs  none\n"
             "    holds  Bulwark 3:20.000 16s peak 0, Aegis 3:36.000 84s peak 0\n"
+            "    swaps  3:36.000 Bulwark 0 > Aegis 0, no reset\n"
+            "    free hides  none\n"
             "    Arcane  hides 0, 0:00.000 hidden  peak 2\n"
             "    Shiv  hides 1, 0:08.000 hidden  peak 4\n"))
 
@@ -800,9 +804,9 @@ class Guide(unittest.TestCase):
             "lie on the raid's side (y below hers); not graded in the first 10 s of each ground phase nor for 16 s "
             "from each Icy Grip]\n"
             "  298 last flank     n/a   no graded free tank stand  [in the last phase a free tank bot (sg.tank 2) "
-            "neither on its swap (sg.swap walk or taunt) nor hiding from Mystic Buffet holds no T or M stand "
-            "(sg.stand) and casts nothing on her but Icy Grip's forced jump; its first 1 s as the free tank not "
-            "graded]\n"
+            "neither on its swap (sg.swap walk or taunt) nor hiding from Mystic Buffet or waiting off a beacon for "
+            "its tomb holds no T or M stand (sg.stand) and casts nothing on her but Icy Grip's forced jump; its first "
+            "1 s as the free tank not graded]\n"
             "  131 tail smash     FAIL  1 hit(s) over 1 cast(s)  [no Tail Smash hit on a bot]\n"
             "  front hits         PASS  0 Cleave, 0 Frost Breath  [no Cleave or Frost Breath of hers hits a non-tank "
             "bot while an untombed tank, bot or player, lives; hits with none left are counted apart]\n"
@@ -865,7 +869,7 @@ class Guide(unittest.TestCase):
             "(sg.tombhold) ends stands at 20% or less, a tomb kept for the 4th bomb at 25%, and none breaks before "
             "its phase's 3rd Frost Bomb blasts or its prisoner's Asphyxiation starts]\n"
             "  tomb pace          PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when "
-            "the next one lands]\n"
+            "the next one lands, 50% while it covers a Mystic Buffet hider (sg.tombcover 1)]\n"
             "  248 melee wear     n/a   no last-phase wear or chilled wait beside a tomb  [in the last phase a melee "
             "DPS bot waiting out Chilled to the Bone takes the newest tomb (sg.target wear) while it stands over "
             "30%: no chilled wait of 1 s or more starts beside one]\n"
@@ -895,11 +899,22 @@ class Guide(unittest.TestCase):
             "stacks or fewer]\n"
             "  245 B healers      n/a   no raid healer bot  [a raid healer bot (sg.healer 2) hides from Mystic "
             "Buffet behind a spot B tomb, where one landed]\n"
-            "  292 free hide      n/a   no free tank hide  [a free tank bot (sg.tank 2) hides from Mystic Buffet "
-            "only behind a spot B tomb]\n"
+            "  326 free hide      n/a   no tomb landed on a stacked free tank bot  [each last-phase tomb landing "
+            "while a free tank bot (sg.tank 2), off its swap (sg.swap walk or taunt), alive, untombed, unbeaconed and "
+            "not already hiding, carries Mystic Buffet gets that bot's buffet hide within 2 s]\n"
+            "  328 tomb arrival   n/a   no free tank hide begun as its tomb landed  [a free tank bot's buffet hide "
+            "begun as its tomb lands reaches within 5 yd of the tomb 5 s or less after it lands; a FAIL moves its "
+            "wait from F to about 325 deg, 18 yd]\n"
+            "  buffet cover       PASS  0 stranded hider(s) over 2 tomb(s)  [no last-phase tomb dies while a bot "
+            "hiding behind it from Mystic Buffet (sg.hide buffet) still carries stacks; a tomb whose prisoner "
+            "asphyxiated or died first is not graded]\n"
             "  buffet peak        PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
             "  swap stacks        PASS  worst 5 over 2 hold(s), 1 swap(s)  [the holder hands her over at 5 Mystic "
             "Buffet stacks or fewer: no last-phase holder carries more while another tank lives]\n"
+            "  swap rhythm        FAIL  1 swap(s): longest hold 60 s, outgoing worst 5, incoming worst 0  [as in the "
+            "video's kill: after the last phase's first swap each hold lasts 31 s or less while the other tank "
+            "lives, the outgoing tank hands her over at 5 Mystic Buffet stacks or fewer and the incoming one takes "
+            "her at 2 or fewer]\n"
             "  246 breath buttons PASS  1 of 1  [each last-phase Frost Breath hitting a tank at 3+ Mystic Buffet "
             "stacks, by its damage rows, meets that tank's own button from 8 s before, or from 5 stacks an "
             "external, or sg.defensive notes one still running there (covered); not graded where its ladder noted "
@@ -1180,19 +1195,74 @@ class Guide(unittest.TestCase):
                          (sg.FAIL, "0 of 1 raid healer hide(s) on 1 B tomb(s)"))
 
     @staticmethod
-    def free_tank_hide(hide: int) -> list[dict]:
-        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (210000, 229000, 230000))]
-        return records + [
-            her(209000), snap(210000, row(TOMB2, spot(310, 27))), snap(230000, row(TOMB3, spot(235, 28))),
-            note(231000, AEGIS, "sg.hide", f"buffet {counter(hide)}"), note(236000, AEGIS, "sg.hide", "none")]
+    def free_tank_hide(hide_at: int | None, *extra: dict) -> list[dict]:
+        records = guide_pull() + [aura(225000, AEGIS, 72530, 1), *extra]
+        if hide_at is not None:
+            records += [note(hide_at, AEGIS, "sg.hide", f"buffet {counter(TOMB3)}"),
+                        note(239000, AEGIS, "sg.hide", "none")]
+        return records
 
-    def test_a_free_tank_behind_a_spot_b_tomb_passes(self):
-        self.assertEqual(self.guide_line(self.free_tank_hide(TOMB3), "292 free hide"),
-                         (sg.PASS, "1 of 1 on 1 B tomb(s)"))
+    def test_a_free_tank_hiding_as_its_tomb_lands_passes(self):
+        self.assertEqual(self.guide_line(self.free_tank_hide(230500), "326 free hide"), (sg.PASS, "1 of 1 tomb(s)"))
 
-    def test_a_free_tank_behind_a_spot_a_tomb_fails(self):
-        self.assertEqual(self.guide_line(self.free_tank_hide(TOMB2), "292 free hide"),
-                         (sg.FAIL, "0 of 1 on 1 B tomb(s)"))
+    def test_a_free_tank_not_hiding_from_a_tomb_landing_fails(self):
+        self.assertEqual(self.guide_line(self.free_tank_hide(None), "326 free hide"), (sg.FAIL, "0 of 1 tomb(s)"))
+
+    def test_a_free_tank_hiding_late_fails(self):
+        self.assertEqual(self.guide_line(self.free_tank_hide(233000), "326 free hide"), (sg.FAIL, "0 of 1 tomb(s)"))
+
+    def test_a_beaconed_free_tank_is_not_graded_on_the_hide(self):
+        records = self.free_tank_hide(None, aura(223000, AEGIS, sg.FROST_BEACON),
+                                      aura(232000, AEGIS, sg.FROST_BEACON, removed=1))
+        self.assertEqual(self.guide_line(records, "326 free hide"),
+                         (sg.NONE, "no tomb landed on a stacked free tank bot"))
+
+    def test_a_free_tank_reaching_its_tomb_in_time_passes(self):
+        records = self.free_tank_hide(230500, snap(231000, row(AEGIS, spot(45, 18))),
+                                      snap(233000, row(AEGIS, spot(215, 34))))
+        self.assertEqual(self.guide_line(records, "328 tomb arrival"),
+                         (sg.PASS, "1 of 1 in time, median 3.0 s, worst 3.0 s"))
+
+    def test_a_free_tank_reaching_its_tomb_late_fails(self):
+        records = self.free_tank_hide(230500, snap(231000, row(AEGIS, spot(45, 18))),
+                                      snap(237000, row(AEGIS, spot(215, 34))))
+        self.assertEqual(self.guide_line(records, "328 tomb arrival"),
+                         (sg.FAIL, "0 of 1 in time, median 7.0 s, worst 7.0 s"))
+
+    def test_free_hides_name_the_spot_arrival_and_reset(self):
+        records = self.free_tank_hide(230500, snap(233000, row(AEGIS, spot(215, 34))),
+                                      aura(236000, AEGIS, 72530, removed=1))
+        self.assertEqual(sg.free_hides(load(records)), [sg.FreeHide(AEGIS, TOMB3, "B", 230000, 230500, 233000, 236000)])
+
+    @staticmethod
+    def stranded(*extra: dict) -> list[dict]:
+        return guide_pull() + [note(225000, SHIV, "sg.hide", f"buffet {counter(TOMB2)}"),
+                               note(235000, SHIV, "sg.hide", "none"), *extra]
+
+    def test_a_tomb_dying_under_a_stacked_hider_fails_the_cover(self):
+        self.assertEqual(self.guide_line(self.stranded(), "buffet cover"),
+                         (sg.FAIL, "1 stranded hider(s) over 2 tomb(s)"))
+
+    def test_a_tomb_whose_prisoner_asphyxiated_is_not_graded(self):
+        records = self.stranded(aura(225000, MEND, sg.ASPHYXIATION))
+        self.assertEqual(self.guide_line(records, "buffet cover"), (sg.PASS, "0 stranded hider(s) over 1 tomb(s)"))
+
+    def test_a_hider_with_no_stack_left_is_not_stranded(self):
+        records = self.stranded(aura(228000, SHIV, 72530, removed=1))
+        self.assertEqual(self.guide_line(records, "buffet cover"), (sg.PASS, "0 stranded hider(s) over 2 tomb(s)"))
+
+    @staticmethod
+    def tomb_at(hp: float, *extra: dict) -> list[dict]:
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (229000, 230000))]
+        return records + [snap(230000, row(TOMB2, spot(140, 31), hp=hp), row(TOMB3, spot(215, 31))), *extra]
+
+    def test_a_covered_tomb_may_stand_higher_at_the_next_landing(self):
+        records = self.tomb_at(45, note(215000, TOMB2, "sg.tombcover", "1"))
+        self.assertEqual(self.guide_line(records, "tomb pace"), (sg.PASS, "1 ready, 0 high, 0 gone"))
+
+    def test_an_uncovered_tomb_over_the_limit_fails_the_pace(self):
+        records = self.tomb_at(45, note(215000, TOMB2, "sg.tombcover", "1"), note(225000, TOMB2, "sg.tombcover", "0"))
+        self.assertEqual(self.guide_line(records, "tomb pace"), (sg.FAIL, "0 ready, 1 high, 0 gone"))
 
     @staticmethod
     def free_tank_at(deg: float, *extra: dict) -> list[dict]:
@@ -1382,6 +1452,33 @@ class Guide(unittest.TestCase):
                                   {"t": 237000, "e": "death", "g": AEGIS, "killer": SINDRAGOSA}]
         self.assertEqual(self.guide_line(records, "swap stacks"), (sg.PASS, "worst 5 over 2 hold(s), 1 swap(s)"))
 
+    @staticmethod
+    def swapping(*extra: dict) -> list[dict]:
+        return guide_pull() + [note(265000, AEGIS, "sg.tank", "2"), note(265000, BULWARK, "sg.tank", "1"),
+                               note(290000, AEGIS, "sg.tank", "1"), note(290000, BULWARK, "sg.tank", "2"), *extra]
+
+    def test_swaps_name_both_tanks_stacks_and_the_reset(self):
+        records = self.swapping(aura(245000, BULWARK, 72530, removed=1), aura(260000, AEGIS, 72530, 3))
+        self.assertEqual(sg.last_swaps(load(records)), [sg.Swap(240000, BULWARK, AEGIS, 5, 0, 5000),
+                                                        sg.Swap(265000, AEGIS, BULWARK, 3, 0, None),
+                                                        sg.Swap(290000, BULWARK, AEGIS, 0, 3, None)])
+
+    def test_short_holds_at_few_stacks_keep_the_rhythm(self):
+        records = self.swapping(aura(245000, BULWARK, 72530, removed=1), aura(260000, AEGIS, 72530, 2),
+                                aura(270000, AEGIS, 72530, removed=1))
+        self.assertEqual(self.guide_line(records, "swap rhythm"),
+                         (sg.PASS, "3 swap(s): longest hold 25 s, outgoing worst 5, incoming worst 0"))
+
+    def test_taking_her_back_at_three_stacks_breaks_the_rhythm(self):
+        records = self.swapping(aura(245000, BULWARK, 72530, removed=1), aura(260000, AEGIS, 72530, 3))
+        self.assertEqual(self.guide_line(records, "swap rhythm"),
+                         (sg.FAIL, "3 swap(s): longest hold 25 s, outgoing worst 5, incoming worst 3"))
+
+    def test_a_hold_is_not_timed_past_the_other_tanks_death(self):
+        records = guide_pull() + [{"t": 250000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA}]
+        self.assertEqual(self.guide_line(records, "swap rhythm"),
+                         (sg.PASS, "1 swap(s): longest hold 10 s, outgoing worst 5, incoming worst 0"))
+
     def test_last_beacons_turning_between_spots_pass(self):
         records = guide_pull() + [note(223200, ARCANE, "sg.beacon", "8")]
         self.assertEqual(self.guide_line(records, "last beacons"), (sg.PASS, "2 of 2, 2 of 2 on the turn (AB)"))
@@ -1519,7 +1616,8 @@ class Guide(unittest.TestCase):
         lines = {line.tactic: line.verdict for line in sg.guide_lines(load(records))}
         for tactic in ("chilled reset", "chilled last", "244 unchained last", "244 purge", "244 free cast",
                        "last covers", "heroism", "tomb pace", "248 melee wear", "245 tomb spots", "245 B healers",
-                       "292 free hide", "buffet peak", "swap stacks", "246 breath buttons", "last beacons"):
+                       "326 free hide", "328 tomb arrival", "buffet cover", "buffet peak", "swap stacks",
+                       "swap rhythm", "246 breath buttons", "last beacons"):
             self.assertEqual(lines[tactic], sg.NONE, tactic)
 
     def test_a_drakes_pull_is_no_boss_pull(self):
