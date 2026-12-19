@@ -52,32 +52,58 @@ the core removes them only on a win). Gunship drop (-437.078, 2390.1,
 `iccn1`-`iccn3` and `icch1`-`icch3`.
 
 Window 160's questions answered (2026-12-19): decisions 276-284. Merged
-since, none yet pulled: Lich King r23 `ff22e67b6` and r24 (decisions
+since, first pulled in window 163: Lich King r23 `ff22e67b6` and r24 (decisions
 277-279) `28812e801`, Deathwhisper r22 (284) `7a90cbe3f`, Sindragosa r14
 `485befdb2` (stands, hides and dodges kept on the balcony floor: 329 deaths
 were falls), Putricide r23 (280, 281) `b6da68d7d`.
 
-For the user with the next window report (each in its polish log's open
-questions): Deathwhisper r22's two (waive the stuck rule for dominated
-deaths; keep the push hold past its back-out count, since none of the 4
-Berserk wipes came from it), Sindragosa r14's one (the free tank hides
-behind B's tombs only), Putricide r23's one (239: judge only phase three's
-start by the table).
+Paused 2026-12-19 ~01:30 for a PC shutdown; **resumed** the same morning
+(the user). Window 163 ran both groups on one build. The Gunship's gap list
+and tactic table are in its
+[facts sheet](facts/icecrown-gunship-battle.md); the interview gave
+decision 286.
+
+Merged since window 163: Lich King r25 `82bcf0976` (stuck, docs only),
+Gunship r1 (286) `81843dbe3`, Putricide r24 `9423e1ad5` (280 backed out by
+its own condition: 25H Expunged Gas 353, over 300), Sindragosa r15
+`2d065a8dd` (stage detour points x 4453.0, y 2454.57-2472.57 and
+2496.57-2514.57 every 3 yd, navprobed: all on the mesh at 203.39),
+Deathwhisper r23 `e3a549843`. **The Gunship is done** on `81843dbe3`: 25N,
+25H, 10N and 10H all meet the done rule.
+
+For the user with window 163's report (each in its polish log's open
+questions): the Lich King r25's four (keep polishing with the stuck rule
+waived for winter adds and 226 plague; the Shambling focus from 75% again
+on 25H; kept from the pull on 25N; the AT-side fetch kept on 25N, its walk
+fixed), Deathwhisper's two (waive the stuck rule for dominated deaths; keep
+the push hold), Sindragosa r14's (the last-phase free tank hides behind B's
+tombs only) and r15's (the ground-phase free tank waits on her front flank
+at (4438.73, 2497.30), to navprobe), Putricide's 239 (the check reads phase
+three's start only).
+
+**Window 166, build `9423e1ad5`** (2026-12-19): Putricide r24, 60 of 60
+valid, no crash. 25N 15 kills, clean 3 / 5 / 6 (11), Mutated Plague 3.9 a
+pull (7.6); 25H no kill, closest 12% (39%), medians 69-74% (78-80%).
+
+**Windows 164 and 165, build `81843dbe3`** (2026-12-19): the Gunship r1,
+no crash. 25N clean 9 / 9 / 9 (4 / 5 / 8), Cleave 0.9 deaths a pull (4.8);
+25H 10 / 9 / 10. The 10-man check: 10N and 10H 30 of 30 clean.
+
+**Window 163, build `ba5375e96`** (2026-12-19): both groups, 240 of 240
+valid, no crash (windows 160 and 161 in brackets):
+
+| Boss | 25n | 25h |
+|---|---|---|
+| Lich King r23-24 | closest 39% (39%), medians 67-69% (69-70%) | closest 71% (69%), medians 82-84% (71-72%): 277's 25H back-out fired |
+| Sindragosa r14 | closest 6.9% (7.6%), medians 19-28% (22-23%), no fall (329 before) | closest 20% (27%), medians 30-46% (46-53%) |
+| Putricide r23 | 11 (5, 3, 3) (8) | closest 39% (1.7%), medians 78-80% (71-73%) |
+| Deathwhisper r22 | 30 (10, 10, 10) | 23, clean 4 / 5 / 3 (26, 8 / 5 / 5) |
 
 **Window 162, build `8a026e2a0`** (2026-12-19): filler, the Gunship on every
 pool, 60 of 60 valid kills, no crash. 25N 30 kills, clean 4 / 5 / 8, 1:54,
 the enemy captain's Cleave 4.8 deaths a pull; 25H 30 kills, clean
 10 / 9 / 10, 2:37, Cleave 1.6. 25H meets the done rule, 25N misses it on
 Cleave deaths: polishing on (decision 285).
-
-**Paused 2026-12-19 ~01:30** (the user turns the PC off; no new window or
-build). Every lane merged before the pause. On resume: build and run group
-A's window (Lich King, Sindragosa), then group B's (Putricide,
-Deathwhisper), each group's lanes starting on its own reports. The Gunship's
-facts sheet
-([facts/icecrown-gunship-battle.md](facts/icecrown-gunship-battle.md)) has
-its script and measured parts; its gap list, tactic table and interview
-(decision 285) can run meanwhile.
 
 **Window 161, build `8a026e2a0`, DC `446c72a`** (2026-12-19): group B and
 the Gunship's first pulls, 126 of 126 valid, no crash (window 159 in
