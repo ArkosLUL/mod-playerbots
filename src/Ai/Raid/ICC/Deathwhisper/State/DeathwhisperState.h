@@ -86,6 +86,7 @@ struct LdwState
     uint32 herTankMs = 0;
     bool settling = false;
     bool tankUp = false;
+    bool addTankUp = false;
     RaidObs::ObsValue<bool> open{"ldw.open"};
 
     RaidObs::ObsGuidMap<ObjectGuid> purgeDuty{"ldw.purge"};

@@ -277,10 +277,12 @@ picked in R18 and R20 (R21 its back-out): not picked.
    ms, `addsHeld` filled in `Scan`; `Jobs/DeathwhisperBrake.cpp`
    `LdwFreshFanatic`; `Jobs/DeathwhisperTargets.cpp` `DpsPick`,
    `LdwSwingCapped`; `Classes/DeathwhisperMultipliers.cpp` brake multiplier):
-   every difficulty, while a tank lives undominated, a damage dealer skips a
-   Cult Fanatic no tank has held at a scan, for up to 10 s from its first
-   sighting (`ldw.fresh`); damage aimed at it holds and a melee swing on it
-   leaves, as under the cap.
+   every difficulty, while a tank other than hers lives undominated, a damage
+   dealer skips a Cult Fanatic no tank has held at a scan, for up to 10 s from
+   its first sighting (`ldw.fresh`); damage aimed at it holds and a melee swing
+   on it leaves, as under the cap. A hunter whose Misdirection duty is on it
+   still shoots it (review fix: the hold had blocked the shot that fires the
+   entrance Misdirection).
 3. Reader: `--pickup` names the tank she came off with her time on it and
    counts the spans off a tank she was on under 6 s; `--brake` adds
    `ldw.fresh`; tested.

@@ -121,6 +121,12 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
 
     state.tankUp = std::any_of(members.begin(), members.end(), [](Player* member)
                                { return IsTankPlayer(member) && member->IsAlive() && !IsDominated(member); });
+    state.addTankUp = std::any_of(members.begin(), members.end(),
+                                  [&herTank](Player* member)
+                                  {
+                                      return IsTankPlayer(member) && member->IsAlive() && !IsDominated(member) &&
+                                             member->GetGUID() != herTank;
+                                  });
     uint32 const onTankMs = getMSTimeDiff(state.herTankMs, now);
     state.open = !barrier && state.tankUp &&
                  (herTank.IsEmpty() ? onTankMs < LDW_OPEN_HOLD_MS : state.settling && onTankMs < LDW_OPEN_SETTLE_MS);

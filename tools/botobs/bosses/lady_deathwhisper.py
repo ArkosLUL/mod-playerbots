@@ -73,7 +73,7 @@ What the generic views miss here:
   at 90% of the top tank's threat.
 - **`ldw.addcap` is `1` while the resolver skipped a fanatic** a tank holds because the bot sat at 90% of
   that tank's threat on it (80% to come back). `ldw.fresh` is `1` while it skipped a Cult Fanatic no
-  tank has held yet, for up to 10 s from its first sighting, with a tank alive.
+  tank has held yet, for up to 10 s from its first sighting, with a tank other than hers alive.
 - **`--control` reads the fanatic jobs from their duty probes and casts**, over the whole pull: a Cult
   Fanatic counts as held while a tank is its victim. No trace records an aura on a creature, so a stun runs
   from a bot's stun cast on it for the spell's full duration (a finisher's at 5 combo points), halved for
@@ -211,7 +211,7 @@ MISDIRECT = "ldw.md"
 PICKUP = "ldw.pickup"
 OFF_TANK_MIN_MS = 1000
 OFF_TANK_SHOWN = 5
-FRESH_TANK_MS = 6000
+SHORT_TANK_MS = 6000
 MISDIRECTION = 34477
 DOOR_STANDS = {"low door": (-598.0, 2179.0), "high door": (-598.0, 2243.26)}
 ENTRY = 36855
@@ -1188,10 +1188,10 @@ def show_pickup(trace: Trace) -> None:
         return
     end = pull_end(trace)
     total = sum((stop if stop is not None else end) - start for start, stop, _, _, _, _ in rows)
-    early = sum(1 for row in rows if row[5] and row[5][1] < FRESH_TANK_MS)
+    early = sum(1 for row in rows if row[5] and row[5][1] < SHORT_TANK_MS)
     print(f"  {len(rows)} phase 2 span(s) of 1 s or more with her off a tank, {total / 1000:.1f} s in all,"
           f" {sum(row[4] for row in rows)} non-tank death(s) to her melee in them;"
-          f" {early} off a tank she was on under {FRESH_TANK_MS // 1000} s")
+          f" {early} off a tank she was on under {SHORT_TANK_MS // 1000} s")
     holds = open_holds(trace)
     stops = ", ".join(f"{what} {count}" for what, count in sorted(holds["stops"].items()))
     print(f"  {OPEN} held {len(holds['spans'])} time(s) for {holds['held'] / 1000:.1f} s;"

@@ -144,7 +144,7 @@ bool LdwCappedOnAdd(Player* bot, Unit* add, bool onIt)
 
 bool LdwFreshFanatic(LdwState const& state, Unit* add)
 {
-    if (!add || add->GetEntry() != NPC_LDW_CULT_FANATIC || !state.tankUp || HeldByTank(add) ||
+    if (!add || add->GetEntry() != NPC_LDW_CULT_FANATIC || !state.addTankUp || HeldByTank(add) ||
         state.addsHeld.count(add->GetGUID()))
         return false;
 

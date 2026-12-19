@@ -16,6 +16,7 @@
 #include "DeathwhisperInterrupts.h"
 #include "DeathwhisperKite.h"
 #include "DeathwhisperState.h"
+#include "DeathwhisperTanks.h"
 #include "GenericSpellActions.h"
 #include "PetsAction.h"
 #include "PlayerbotAI.h"
@@ -148,7 +149,8 @@ float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
             return 0.0f;
 
         LdwState const* state = aimed->GetEntry() == NPC_LDW_CULT_FANATIC ? LiveState(botAI) : nullptr;
-        if (state && LdwFreshFanatic(*state, aimed))
+        Player* mdTank = nullptr;
+        if (state && LdwFreshFanatic(*state, aimed) && LdwMisdirectDuty(botAI, mdTank) != aimed)
             return 0.0f;
     }
 
