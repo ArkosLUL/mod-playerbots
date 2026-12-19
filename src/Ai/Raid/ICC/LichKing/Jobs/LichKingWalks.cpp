@@ -54,6 +54,9 @@ constexpr float CONE_LEAVE_DEG = 70.0f;
 constexpr float BOUNDARY_BACK_DEG = 90.0f;
 constexpr float BOUNDARY_SIDE_DEG = CONE_LEAVE_DEG + 5.0f;
 constexpr float CONE_SLACK = 2.0f;
+constexpr float SHOCKWAVE_REACH = 20.0f;
+constexpr float BOUNDARY_SWEEP_STEP = 2.0f;
+constexpr float BOUNDARY_SWEEP_MAX = 16.0f;
 constexpr float RING_INSET = 2.0f;
 constexpr float REACH_INSET = 0.5f;
 constexpr float WINTER_RADIUS = 45.0f;
@@ -241,7 +244,7 @@ Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, fl
     if (distance < inside)
         return Foul::Inside;
 
-    if (distance >= bot->GetMeleeRange(shambling) + CONE_SLACK)
+    if (distance >= SHOCKWAVE_REACH + CONE_SLACK)
         return Foul::None;
 
     float const arc = coneDeg * static_cast<float>(M_PI) / 180.0f;
@@ -286,30 +289,21 @@ Unit* BoundaryCenter(LkState const& st, Player* bot, Unit* pick)
     return nearest;
 }
 
-void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
+bool BoundaryStandable(LkState const& st, Player* bot, Position const& from, Position const& spot,
+                       FloorContext const& ctx)
 {
-    Unit* center = bs.stand == StandKind::None ? BoundaryCenter(st, bot, pick) : nullptr;
-    Unit* victim = center ? center->GetVictim() : nullptr;
-    bool const shambling = center && center->GetEntry() == NPC_LK_SHAMBLING_HORROR;
-    float const inside = bs.boundary ? BOUNDARY_LEAVE : BOUNDARY_ENTER;
-    float const cone = bs.boundary ? CONE_LEAVE_DEG : CONE_ENTER_DEG;
-    Position const from = bot->GetPosition();
-    Unit* fouler = nullptr;
-    Foul const foul = center && (!shambling || (victim && victim != bot))
-                          ? ShamblingFoul(st, bot, from, inside, cone, &fouler)
-                          : Foul::None;
-    if (foul == Foul::None)
-    {
-        bs.boundary = false;
-        bs.boundaryCone = false;
-        bs.boundaryAdd.Clear();
-        return;
-    }
+    return FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) &&
+           (st.traps.empty() || (NearestTrap(st, spot) >= TRAP_CLEAR && SegmentClearOfTraps(st, from, spot)));
+}
 
-    bool const ownFoul = shambling && FoulOf(bot, center, from, inside, cone) != Foul::None;
+bool BoundaryRingSpot(LkState const& st, Player* bot, Unit* center, bool ownFoul, Position& out)
+{
+    bool const shambling = center->GetEntry() == NPC_LK_SHAMBLING_HORROR;
+    Unit* victim = center->GetVictim();
     float const ring = shambling ? BOUNDARY_RING : std::max(bot->GetMeleeRange(center) - RING_INSET, BOUNDARY_RING);
     float const outer = std::max(bot->GetMeleeRange(center) - REACH_INSET, ring);
     FloorContext const ctx = FloorContextOf(bot);
+    Position const from = bot->GetPosition();
     Position const at = center->GetPosition();
     float const facing = victim ? at.GetAbsoluteAngle(victim) : 0.0f;
     float const pi = static_cast<float>(M_PI);
@@ -331,8 +325,7 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
 
             Position const spot(at.GetPositionX() + radius * std::cos(angle),
                                 at.GetPositionY() + radius * std::sin(angle), FLOOR_Z);
-            if (!FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-                (!st.traps.empty() && (NearestTrap(st, spot) < TRAP_CLEAR || !SegmentClearOfTraps(st, from, spot))))
+            if (!BoundaryStandable(st, bot, from, spot, ctx))
                 continue;
 
             bool const spotClean = ShamblingFoul(st, bot, spot, BOUNDARY_ENTER, CONE_ENTER_DEG) == Foul::None;
@@ -345,7 +338,7 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
                 found = true;
                 clean = spotClean;
                 best = distance;
-                bs.boundarySpot = spot;
+                out = spot;
             }
         }
 
@@ -353,6 +346,67 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
             break;
     }
 
+    return found;
+}
+
+bool BoundarySweepSpot(LkState const& st, Player* bot, Unit* center, Position& out)
+{
+    FloorContext const ctx = FloorContextOf(bot);
+    Position const from = bot->GetPosition();
+    Position const keep = center->GetPosition();
+    float const pi = static_cast<float>(M_PI);
+    for (float radius = BOUNDARY_SWEEP_STEP; radius <= BOUNDARY_SWEEP_MAX; radius += BOUNDARY_SWEEP_STEP)
+    {
+        bool found = false;
+        float best = 0.0f;
+        for (int k = 0; k < BOUNDARY_BEARINGS; ++k)
+        {
+            float const angle = static_cast<float>(k) * 2.0f * pi / BOUNDARY_BEARINGS;
+            Position const spot(from.GetPositionX() + radius * std::cos(angle),
+                                from.GetPositionY() + radius * std::sin(angle), FLOOR_Z);
+            if (!BoundaryStandable(st, bot, from, spot, ctx) ||
+                ShamblingFoul(st, bot, spot, BOUNDARY_ENTER, CONE_ENTER_DEG) != Foul::None)
+                continue;
+
+            float const toward = spot.GetExactDist2d(keep);
+            if (!found || toward < best)
+            {
+                found = true;
+                best = toward;
+                out = spot;
+            }
+        }
+
+        if (found)
+            return true;
+    }
+
+    return false;
+}
+
+void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
+{
+    Unit* center = bs.stand == StandKind::None ? BoundaryCenter(st, bot, pick) : nullptr;
+    Unit* victim = center ? center->GetVictim() : nullptr;
+    bool const shambling = center && center->GetEntry() == NPC_LK_SHAMBLING_HORROR;
+    float const inside = bs.boundary ? BOUNDARY_LEAVE : BOUNDARY_ENTER;
+    float const cone = bs.boundary ? CONE_LEAVE_DEG : CONE_ENTER_DEG;
+    Position const from = bot->GetPosition();
+    Unit* fouler = nullptr;
+    Foul const foul = center && (!shambling || (victim && victim != bot))
+                          ? ShamblingFoul(st, bot, from, inside, cone, &fouler)
+                          : Foul::None;
+    if (foul == Foul::None)
+    {
+        bs.boundary = false;
+        bs.boundaryCone = false;
+        bs.boundaryAdd.Clear();
+        return;
+    }
+
+    bool const ownFoul = shambling && FoulOf(bot, center, from, inside, cone) != Foul::None;
+    bool const found = BoundaryRingSpot(st, bot, center, ownFoul, bs.boundarySpot) ||
+                       BoundarySweepSpot(st, bot, center, bs.boundarySpot);
     bs.boundary = found;
     bs.boundaryCone = found && foul == Foul::Cone;
     bs.boundaryAdd = found && fouler ? fouler->GetGUID() : ObjectGuid::Empty;
@@ -450,6 +504,11 @@ bool WalkOf(PlayerbotAI* botAI, std::initializer_list<LateWalkKind> kinds, Posit
     spot = bs->walkSpot;
     return true;
 }
+}
+
+bool ShamblingFouls(LkState const& st, Player* bot, Position const& spot)
+{
+    return ShamblingFoul(st, bot, spot, BOUNDARY_ENTER, CONE_ENTER_DEG) != Foul::None;
 }
 
 void UpdateQuake(LkState& st, Creature* boss, uint32 now)

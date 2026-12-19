@@ -15,6 +15,7 @@
 namespace IccLichKing
 {
 constexpr int32 PLAGUE_TICK_MARGIN_MS = 1000;
+constexpr float ISOLATE_CURE_SLACK = 1.5f;
 
 struct JumpPick
 {
@@ -24,7 +25,8 @@ struct JumpPick
     ObjectGuid guid;
 };
 
-JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*> const& members);
+JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*> const& members,
+                         float slack = 0.0f);
 bool PileBound(LkState const& st, Player* carrier, JumpPick const& jump);
 void UpdatePlagueCasts(LkState& st, std::vector<Player*> const& members);
 void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Player*> const& members,

@@ -153,8 +153,8 @@ What the generic views miss here:
   disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
   rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
   victim from 0.5 s before to the window's end; living ranged and healer phase one samples within
-  6 yd of a square centre, a bot's `lk.stand` `focus` walk left out; Inferno casts by Val'kyr wave and
-  warlock; second winter deaths whose
+  6 yd of a square centre, a bot's `lk.stand` `focus` or `cover` walk left out; Inferno casts by
+  Val'kyr wave and warlock; second winter deaths whose
   rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
   to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
   past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; a
@@ -359,6 +359,7 @@ FOCUS_SHARE = 0.5
 FOCUS_GRACE_MS = 1000
 FOCUS_SAMPLE_MS = 1000
 FOCUS_STAND = "focus"
+COVER_STAND = "cover"
 SQUARES = ((213.0, 18.5), (230.4, 28.3), (213.0, 35.5), (195.6, 28.3))
 SQUARE_NEAR_YD = 6.0
 SQUARE_SHARE = 0.75
@@ -886,7 +887,7 @@ def hunter_cover_rows(trace: Trace) -> dict[int, tuple[int, list[float]]]:
         count, distances = 0, []
         for value, start, stop in spans:
             words = value.split()
-            if not words or words[0] != "cover":
+            if not words or words[0] != COVER_STAND:
                 continue
             count += 1
             unit = unit_of(trace, words[1]) if len(words) > 1 else None
@@ -2686,7 +2687,7 @@ def guide_squares(trace: Trace) -> tuple[str, bool | None]:
             if row[0] not in standers or len(row) <= SNAP_HEALTH or row[SNAP_HEALTH] <= 0:
                 continue
             stand = span_at(stands.get(row[0], []), rec["t"])
-            if stand and rule_of(stand[0]) == FOCUS_STAND:
+            if stand and rule_of(stand[0]) in (FOCUS_STAND, COVER_STAND):
                 continue
             total += 1
             inside += any(math.hypot(row[1] - x, row[2] - y) <= SQUARE_NEAR_YD for x, y in centres)

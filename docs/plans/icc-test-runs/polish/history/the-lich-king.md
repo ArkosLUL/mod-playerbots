@@ -2195,3 +2195,85 @@ second winter's falls (State, fight model; `232 spurs` passed iccn28 with
    there fell from 34 to 13.
 
 Shared code: none.
+
+## Round 26 (build `ba5375e96`, no new window)
+
+**Read:** round 25's reports `w163-the-lich-king-25n-job1.md` and
+`w163-the-lich-king-25h-job2.md` (30 pulls each) and decisions 287-289.
+Scratch on the same 60 traces: the free tank's `move` records round iccn18
+2:40 and iccn5 5:02; every phase one plague's end, cure and the units in
+reach; then `--guide`, `--plague` and `--shockwave` with this round's
+reader.
+
+**Deaths:** round 25's (State); nothing ran.
+
+**Stop rules:** 287 waives stuck for `winter adds` and `226 plague`.
+
+**Picked:**
+
+1. Decision 288: focus from 75% on heroic (`FOCUS_FROM_HEROIC_PCT`,
+   `LichKingTanks.cpp` `UpdateFocus`), from the pull on normal.
+2. Decision 289, the fetch walk. iccn18: the fetch move at 2:39.6 to (156.4,
+   17.1) booked a COMBAT lock; its re-aim at 2:40.0 was refused (`wait`),
+   the `addtank fetch` note ended at 2:40.5 within 5 yd, the walk back to AT
+   was refused at 2:41.1 and issued at 2:41.7, after the 2:40.3 cast landed
+   at 2:41.5 (4 died). iccn5: the fetch at 4:59.2 to (193.8, 25.4), refused
+   at 4:59.8, 5:00.9 and 5:02.0; the 5:02.3 cast killed 5. Over all 60 the
+   free tank's stand moves: 25n 1139 issued, 971 refused; 25h 872 and 663.
+   Fix: the stand walk lowers its own booking one step under its new move
+   while it walks (`IccLkWalkAction::WalkTo` `reaim`), as its forced walks
+   already did; a stand spot moving over 0.5 yd re-aims at once.
+3. `226 plague`. The reader judged a later plague on the free tank (cured
+   onto its adds by 226's design) as one meant for nobody: fixed, 42 to 38
+   misses. `--plague`'s new miss list on the rest:
+   - Pile plagues onto a member (25n 7, 6 of them 0.5-1.1 yd off; 25h 3,
+     0.6-1.3 yd; iccn4 Icneah 0:34.7, iccn25 Icnzas 1:05.0): the raid-side
+     spot 2 yd off the add sits in the melee on the Shambling's back. Fix:
+     bearings up to 90° either way in 30° steps, the first with no member
+     within 3.5 yd, else the first trap-clear one; re-picked at most each second while
+     a member stands within 2.5 yd.
+   - Later plagues onto members 9.4-10.0 yd off (25n 3, 25h 4): the cure
+     rule came from the 250 ms duty tick and was cast later. Fix:
+     `GetLkCureTarget` re-checks it on live positions.
+   - Later plagues onto adds (25n 7, 25h 8): 3 `isolated` cures with the
+     add 9.6-9.9 yd off: the core reaches an add 10 yd from its combat
+     reach in 2D, the bot measured 10 yd 3D to a 200 ms old centre. Fix:
+     jump reach and the isolate circles count an add's combat reach and
+     live position. The other 12 ended with the carrier still isolating:
+     6 `emergency` cures 4.0-4.4 s in (add 0.6-7.4 yd off), 6 deaths.
+   - Left: those 12 isolate walks; 25h 13 pile carriers ending on nobody
+     (trap-blocked walks), 3 plagues ending without a jump; 25h later
+     plagues onto members 0.3-1.2 yd off: 3 carriers dying within 0.3 s
+     of the cast, 1 `emergency` cure after 4.2 s on a jumped one still
+     walking to the pile.
+
+**Retunes and back-outs** (lane-tuned numbers):
+
+- `DELIVER_CLEAR` 1.5 yd (3.5 from the spot), `DELIVER_KEEP` 0.5, 30° steps
+  to 90°: back to the raid-side spot if pile plagues onto a member exceed
+  round 25's 7 (25n) or 3 (25h), or pile ones ending on nobody pass 2 (25n).
+- The stand re-aim: back out if 25n Shockwave deaths within 10 yd of him
+  stay over 5, or the free tank's refused stand moves don't fall under 100
+  per 30 pulls.
+- Live cure re-check and add reach: back out if Necrotic Plague deaths pass
+  15 at either difficulty.
+
+**Verdicts:** r24 and r25 as round 25 (no new window): 277 holds at 25n,
+fails at 25h (now 288); 278 works; 279 holds at 25h, failed at 25n on the
+walk (now 289).
+
+**Next window must show:** 25h `lk.focus` first set at or under 75%, his
+median low back near 71-72% and `add tank` under 30; 25n a Shambling alive
+at the next emerge in at most 5 of about 100 gaps still; the free tank's
+refused stand moves under 100 per 30 pulls and 25n Shockwave deaths within
+10 yd of him at most 5; `226 plague` pile plagues onto a member under 7 and
+3, later ones onto someone under 10 (25n) and 16 (25h).
+
+**For later:** `winter adds` (holds draining him through 70% before the
+Shambling dies); 25h trap-blocked pile walks (a walk round traps); later
+carriers not clear of adds a second before the first tick; the
+second winter's falls; `tanks` with a paladin holder he picked.
+
+**Questions:** none.
+
+Shared code: none.

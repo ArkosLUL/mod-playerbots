@@ -1767,6 +1767,14 @@ class GuideDecisions(unittest.TestCase):
                          "    229 squares   100% of 1 phase one ranged and healer samples in a square"
                          "  [75% within 6 yd]  PASS")
 
+    def test_a_cover_hunter_leaves_the_squares_line(self):
+        records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(0, 10)),
+                                  note(20500, ARCANE, "lk.stand", tag("cover", SHAMBLING)),
+                                  note(21500, ARCANE, "lk.stand", "square 2")]
+        self.assertEqual(guide_line(records, "229 squares"),
+                         "    229 squares   100% of 1 phase one ranged and healer samples in a square"
+                         "  [75% within 6 yd]  PASS")
+
     def test_one_inferno_in_the_first_wave_passes(self):
         records = guide_pull() + [cast(152500, ARCANE, 1122, VALKYR_A)]
         self.assertEqual(guide_line(records, "231 inferno"),
