@@ -119,11 +119,23 @@ square, polar (174°, 32.5) = (471.31, -2121.26), navprobed 5 by 5 at
 1.25 yd, and its derived focus seat (487.06, -2130.57): all on the floor at
 840.857 (controls past the edge read no floor or the 842.29 lip).
 
+Merged since: Sindragosa r20 (313; its block spot goes through the hide
+spots' floor check) `abed8d895`, Putricide r31 `9afb6ab40`. The user's
+answers: decisions 317-320. Putricide r32 builds 317, 318 and 320, Lich
+King r32 builds 319 (r31 began before it).
+
+**Window 186, build `abed8d895`** (2026-12-19): Sindragosa r20, 60 of 60
+valid, no crash, no kill. 25N closest 12% (13%), medians 18-22% (21-22%);
+25H closest 15% (19%), medians 21-25% (29-41%), Asphyxiation 1.6 a pull
+(5.1). Sindragosa r21 starts on it.
+
 **Window 185, build `69c58383e`** (2026-12-19): Lich King r30, 60 of 60
 valid, no crash, no kill. 25N closest 38% (39%), medians 53-68% (45-56%),
 9:38 (11:35); 25H closest 69% (69%), medians 70-72% (72%), Shambling melee
-6.1 a pull (13.4). Lich King r31 starts on it; r30's question (the swap
-taunt above the Defile run) is with the user.
+6.1 a pull (13.4). Lich King r31 starts on it. The user: 6 Shambling
+deaths a pull is still too many, 307 stays the main job. Regression: the
+healers' square at 174° is 7 yd from where he engages; its healer dies to
+his first swing at 0:00 in 26 25N and 17 25H pulls (none on `d4ae82a96`).
 
 **Window 184, build `fecf2eaa0`** (2026-12-19): Putricide r30, 60 of 60
 valid, no crash. 25N 18 kills (16), clean 7 / 6 / 5 (8 / 2 / 6), median 2
@@ -1749,6 +1761,23 @@ which rewrote them after those docs were written.
 316. **Putricide heroic hold from 84%** (2026-12-19): the heroic gate before
     the 80% transition starts at 84%, not 82%, so a hold leaking 1.5-1.7%
     ends above 80% (Putricide r29's option b). Amends decision 182's 82%.
+317. **Putricide hold from 39%** (2026-12-19): the hold before the 35%
+    transition starts at 39%, not 37%, at every difficulty, so a hold
+    leaking about 1.5% ends above 35% (Putricide r30's question 1, option
+    b). Amends decision 281's 37%.
+318. **Putricide ooze stackers step off a blast or goo** (2026-12-19): when
+    an armed Choking Gas blast or landing Malleable Goo covers every point
+    within 4 yd of the ooze's victim, the stackers step to the nearest
+    clear spot, up to 30 yd off, and back once it lands (Putricide r30's
+    question 2, option b). Every difficulty. Amends decision 38.
+319. **Lich King Soul Reaper taunt during a Defile run** (2026-12-19): the
+    swap taunt ranks above the Defile run, so the taker taunts while it
+    runs (Lich King r30's question). Every difficulty.
+320. **Putricide driver eats a new pair near full energy** (2026-12-19):
+    from 96 energy the abomination driver still eats a newly landed puddle
+    pair whole, the overflow lost, keeping its spit for the transition
+    cloud (Putricide r31's question 3, option b). Every difficulty (decision
+    30); it comes up on heroic, where the holds keep it full. Amends 217.
 
 ## Facts
 
