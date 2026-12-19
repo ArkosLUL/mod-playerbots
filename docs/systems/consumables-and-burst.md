@@ -293,6 +293,11 @@ winner is: higher ritual rank (a Fel soulwell beats an improved Master one), the
 lowest GUID. Only the winner scans members' bags; the group cast reservation stays as backstop and
 must outlast the cached cast decision (8 s vs 5 s), or a stale yes recasts.
 
+**Combat stops the channel.** A helper's portal click casts the ritual spell itself (29893/58887, a
+60 s channel, effects ignored), as the warlock does. A bot entering combat while channelling it
+interrupts it on that tick (`PlayerbotAI::UpdateAI`); else a click from before the pull channels
+into the fight and blocks its walks.
+
 **No walk wakes a mob.** The portal join and the soulwell walk are refused (`isUseful`) while the
 straight line from the bot to the object passes, in 2D (a mob a floor away counts too), within an
 idle hostile's `Creature::GetAggroRange` to the bot + 5 yd (a trailing pet, a bending path):
