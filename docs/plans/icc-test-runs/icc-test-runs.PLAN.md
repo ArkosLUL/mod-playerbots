@@ -130,6 +130,13 @@ navprobed 5 by 5 at 1.25 yd: all on the floor at 840.857). A video study of
 a real kill (the user's ask) writes
 [facts/the-lich-king-video.md](facts/the-lich-king-video.md).
 
+**Window 188, build `56e84e0b1`** (2026-12-19): Lich King r31, 60 of 60
+valid, no crash, no kill, no death at 0:00-0:02 (43 of 60 pulls before).
+25N closest 38% (38%), medians 49-69% (53-68%), 9:08 (9:38); 25H closest
+69% (69%), medians 70-74% (70-72%), Shambling melee 7.8 a pull (6.1),
+Shockwave 5.5 (5.6), his melee 4.7 (6.5). Lich King r32 builds 319 and 321
+on it; the video study's three questions are with the user.
+
 **Window 187, build `9afb6ab40`** (2026-12-19): Putricide r31, 60 of 60
 valid, no crash. 25N 18 kills (18), clean 4 / 6 / 7 (7 / 6 / 5), Mutated
 Plague 1.7 a pull (5.8); 25H 3 kills (1), all group C: icch6 (6 deaths),
