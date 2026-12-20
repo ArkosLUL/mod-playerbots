@@ -165,10 +165,13 @@ merging upstream test-staging into Custom `2b308c666`, core `50b0f2639`, DC
 `39445a2`): every automated Ulduar, ToC and OS boss at its default
 difficulty and all twelve ICC bosses at 25N and 25H, 47 jobs, head
 `9aed8c1b4` (the last built-source commit), `RT_MAX_RAIDS=90`. Eye of
-Eternity got its DC scenario afterwards (DC `b157c02`, runner `39ee79826`):
-window 198 pulls Malygos once on three pools after 197, then a 30-pull
-window completes the check. Later windows drop the `RT_MAX_RAIDS` override
-and run at `window.sh`'s default of 120 raids (the user, 2026-12-20).
+Eternity got its DC scenario afterwards (DC `b157c02`, runner `39ee79826`).
+To test 120 raids in this check, the user had 197 stopped at 13:16 once its
+running pulls finished: window 198 reruns 197's jobs (pools with a pull
+since the head count as done) plus 30-pool Malygos at `window.sh`'s default
+of 120 raids, which later windows keep (the user, 2026-12-20). The stop
+ended 33 jobs at once and their parallel reports ran the PC out of RAM;
+reports now run two at a time (`3f854040a`).
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
