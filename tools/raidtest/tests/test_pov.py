@@ -166,6 +166,25 @@ class CaptureCommand(unittest.TestCase):
         self.assertEqual(command[-1], str(pathlib.Path("_live") / "index.m3u8"))
 
 
+class BurnCommand(unittest.TestCase):
+    def test_the_cut_from_the_capture_paints_the_text_and_keeps_the_chapters(self):
+        command = pov.burn_command(pathlib.Path("ffmpeg.exe"), "pull1", "raw.mkv", "pull1.mp4", 12.5, 200.0)
+        self.assertLess(command.index("-ss"), command.index("raw.mkv"))
+        self.assertEqual(command[command.index("-ss") + 1], "12.500")
+        self.assertEqual(command[command.index("-t") + 1], "200.000")
+        self.assertEqual(command[command.index("-vf") + 1], "ass=pull1.ass")
+        self.assertIn("pull1.chapters.txt", command)
+        self.assertEqual(command[command.index("-map_chapters") + 1], "1")
+        self.assertEqual(command[-1], "pull1.mp4")
+
+    def test_a_redraw_paints_the_whole_mkv(self):
+        command = pov.burn_command(pathlib.Path("ffmpeg.exe"), "pull1", "pull1.mkv", "pull1.resub.mp4")
+        self.assertNotIn("-ss", command)
+        self.assertNotIn("-t", command)
+        self.assertEqual(command[command.index("-i") + 1], "pull1.mkv")
+        self.assertEqual(command[-1], "pull1.resub.mp4")
+
+
 class Ranges(unittest.TestCase):
     def test_spans(self):
         self.assertEqual(pov.parse_range("bytes=0-99", 1000), (0, 99))
@@ -188,19 +207,27 @@ class Serve(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         base = pathlib.Path(self.temp.name)
         self.root = base / "raid-pov"
-        folder = self.root / "lord-marrowgar-25n-20261220-2100-heal"
-        folder.mkdir(parents=True)
-        (folder / "pull1.mkv").write_bytes(bytes(range(256)) * 4)
-        (folder / "index.json").write_text(json.dumps({
-            "title": "lord-marrowgar 25n, heal view", "date": "20261220-2100", "run": "tr-1",
-            "pulls": [{"number": 1, "file": "pull1.mkv", "outcome": "wipe", "progress": "", "length": "5:36",
-                       "deaths": [["0:21", "Icnrac", "heal", "Bone Slice"]]}],
-        }), encoding="utf-8")
+        self.recording("lord-marrowgar-25n-20261220-2100-heal", "lord-marrowgar", "heal", "20261220-2100", "",
+                       [["0:21", "Icnrac", "heal", "Bone Slice"]])
+        self.recording("lord-marrowgar-25n-20261220-2110-overhead", "lord-marrowgar", "overhead", "20261220-2110",
+                       "pull1.mp4", [])
+        self.recording("sartharion-25n-20261219-1200-overhead", "sartharion", "overhead", "20261219-1200",
+                       "pull1.mp4", [])
         (base / "secret.txt").write_text("keep out", encoding="utf-8")
         self.httpd = pov.make_server(self.root, 0, "127.0.0.1")
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+
+    def recording(self, name: str, boss: str, view: str, date: str, mp4: str, deaths: list) -> None:
+        folder = self.root / name
+        folder.mkdir(parents=True)
+        (folder / "pull1.mkv").write_bytes(bytes(range(256)) * 4)
+        (folder / "index.json").write_text(json.dumps({
+            "title": f"{boss} 25n, {view} view", "boss": boss, "diff": "25n", "view": view, "date": date,
+            "run": "tr-1", "pulls": [{"number": 1, "file": "pull1.mkv", "mp4": mp4, "outcome": "wipe",
+                                      "progress": "", "length": "5:36", "deaths": deaths}],
+        }), encoding="utf-8")
 
     def tearDown(self):
         self.httpd.shutdown()
@@ -244,13 +271,35 @@ class Serve(unittest.TestCase):
             self.skipTest("this account can't make symlinks")
         self.assertEqual(self.body_or_error("/link.txt"), "HTTP 404")
 
-    def test_the_page_links_each_pull_into_vlc(self):
-        with self.get("/") as reply:
-            body = reply.read().decode()
-        self.assertIn("vlc-x-callback://x-callback-url/stream?url=http%3A%2F%2F127.0.0.1%3A", body)
-        self.assertIn("pull1.mkv", body)
-        self.assertIn("0:21 Icnrac (heal): Bone Slice", body)
+    def body(self, path: str) -> str:
+        with self.get(path) as reply:
+            return reply.read().decode()
+
+    def test_the_front_page_lists_each_boss_with_its_newest_video(self):
+        body = self.body("/")
+        self.assertIn("<a href='/?boss=lord-marrowgar'>Lord Marrowgar</a> &middot; 2 videos, newest Sun 20 Dec 21:10",
+                      body)
+        self.assertIn("<a href='/?boss=sartharion'>Sartharion</a> &middot; 1 video, newest", body)
+        self.assertLess(body.index("Lord Marrowgar"), body.index("Sartharion"))
+        self.assertNotIn("pull1", body)
         self.assertNotIn("Live now", body)
+
+    def test_a_boss_page_plays_the_mp4_and_offers_it_to_vlc(self):
+        body = self.body("/?boss=lord-marrowgar")
+        mp4 = f"{self.base}/lord-marrowgar-25n-20261220-2110-overhead/pull1.mp4"
+        self.assertIn(f"<a class=play href='{mp4}'>Play</a>", body)
+        self.assertIn(pov.vlc_link(mp4), body)
+        self.assertIn("<h2>25n, overhead view</h2>", body)
+        self.assertLess(body.index("overhead view"), body.index("heal view"))
+        self.assertNotIn("sartharion", body)
+
+    def test_a_recording_without_an_mp4_plays_its_mkv_in_vlc(self):
+        body = self.body("/?boss=lord-marrowgar")
+        self.assertIn(pov.vlc_link(f"{self.base}/lord-marrowgar-25n-20261220-2100-heal/pull1.mkv"), body)
+        self.assertIn("0:21 Icnrac (heal): Bone Slice", body)
+
+    def test_an_unknown_boss_has_no_recordings(self):
+        self.assertIn("No recordings of this boss.", self.body("/?boss=nobody"))
 
     def test_the_page_shows_a_live_stream(self):
         (self.root / pov.LIVE_DIR).mkdir()

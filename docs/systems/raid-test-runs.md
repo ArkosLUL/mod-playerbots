@@ -441,7 +441,7 @@ Only the user starts one, and an agent studies one only on request.
 ```
 pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   --camera <char> --views tank|heal|ranged|melee|overhead|bot:<Name>[,...] \
-  [--diff 25n] [--pulls 1] [--at <anchor>|x,y,z] [--height N] [--burn]
+  [--diff 25n] [--pulls 1] [--at <anchor>|x,y,z] [--height N]
 ```
 
 - **Pool** `<raid>31` (`--pool`), one per raid, made per "New pools" before
@@ -494,15 +494,16 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   the encoder holding frames back. Stop ffmpeg with `q` on stdin; a killed
   one leaves an MKV no player opens.
 - **Output** in `D:\OBSRecordings\raid-pov\<boss>-<diff>-<date>-<view>\`,
-  per pull: `pullN.mkv` from 10 s before the pull to 5 s after its end, with
-  switchable ASS subtitles and a chapter per phase change and death;
-  `pullN.ass`; `pullN.mp4` with the text burnt in under `--burn`; `index.md`
-  with each death's video time. Traces match the run through
-  `pools.rows_for_run`, trace time maps through the container clock offset
-  (`docker exec ac-worldserver date`, bracketed by host time). The raw
-  capture is deleted only once every pull cut cleanly; nothing else is ever
-  deleted, and nothing outside `raid-pov` touched. `pov.py subs <folder>`
-  rewrites subtitles and chapters after a `subtitles.py` change.
+  per pull from 10 s before the pull to 5 s after its end, with a chapter per
+  phase change and death: `pullN.mp4` with the text burnt in, the one to
+  watch, as VLC on the iPad draws no ASS subtitles; `pullN.mkv` with them
+  switchable; `pullN.ass`; `index.md` with each death's video time. Traces
+  match the run through `pools.rows_for_run`, trace time maps through the
+  container clock offset (`docker exec ac-worldserver date`, bracketed by
+  host time). The raw capture is deleted only once every pull cut cleanly;
+  the recorder deletes nothing else and touches nothing outside `raid-pov`.
+  `pov.py subs <folder>` rewrites subtitles, chapters and the MP4 after a
+  `subtitles.py` change.
 - **Subtitles** (`tools/botobs/raidobs/subtitles.py`): top, boss health and
   phase, boss casts with a cast time, deaths with their cause, camera
   switches (`raid.pov`); bottom, the followed bot's casts with a cast time
@@ -525,10 +526,13 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   - `index.json` keeps the camera as `overhead`; `pov.py subs --camera
     <char>` works it out for an index without one.
 - **iPad:** `pov.py serve` (port 8770, read-only, that folder only, Range
-  answers for seeking) lists recordings with `vlc-x-callback://` links,
-  plus the live stream while one runs; `pov.py startup` adds a Startup-folder
-  shortcut that runs it at every login. The user's firewall rule opens 8770
-  to `LocalSubnet`; VLC's stream-or-download question gets "Always stream".
+  answers for seeking) lists the bosses, plus the live stream while one
+  runs; a boss's page (`/?boss=<slug>`) lists its recordings, newest first,
+  each pull's MP4 playing in the browser or VLC (`vlc-x-callback://`), an
+  MKV-only one in VLC. `pov.py startup` adds a Startup-folder shortcut that
+  runs it at every login; a running server keeps its code until restarted.
+  The user's firewall rule opens 8770 to `LocalSubnet`; VLC's
+  stream-or-download question gets "Always stream".
 - **Lock:** a recording holds `locks/recording` beside the server lock and
   refuses to start during a rebuild or restart; `window.sh` waits for it
   before rebuilding or restarting.

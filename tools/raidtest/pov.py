@@ -326,10 +326,13 @@ def mux_command(ffmpeg: pathlib.Path, stem: str, seek: float, length: float, raw
             "-c:s", "copy", "-metadata:s:s:0", "title=Raid POV", "-disposition:s:0", "default", f"{stem}.mkv"]
 
 
-def burn_command(ffmpeg: pathlib.Path, stem: str, seek: float, length: float, raw_name: str) -> list[str]:
-    return [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{seek:.3f}", "-i", raw_name,
-            "-t", f"{length:.3f}", "-vf", f"ass={stem}.ass", *CLIP_ENCODE, "-movflags", "+faststart",
-            f"{stem}.mp4"]
+def burn_command(ffmpeg: pathlib.Path, stem: str, source: str, out: str, seek: float = 0.0,
+                 length: float = 0.0) -> list[str]:
+    cut = ["-ss", f"{seek:.3f}"] if seek else []
+    span = ["-t", f"{length:.3f}"] if length else []
+    return [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y", *cut, "-i", source,
+            "-i", f"{stem}.chapters.txt", *span, "-map", "0:v", "-map_metadata", "1", "-map_chapters", "1",
+            "-vf", f"ass={stem}.ass", *CLIP_ENCODE, "-movflags", "+faststart", out]
 
 
 def cut_pull(args, folder: pathlib.Path, raw: Raw, offset_ms: int, number: int, trace_path: pathlib.Path,
@@ -343,13 +346,12 @@ def cut_pull(args, folder: pathlib.Path, raw: Raw, offset_ms: int, number: int, 
     stem = f"pull{number}"
     write_subs(folder, stem, trace, clip_from, clip_to, camera)
     run(mux_command(args.ffmpeg, stem, seek, length, raw.path.name), cwd=folder, check=True, capture_output=True)
-    if args.burn:
-        run(burn_command(args.ffmpeg, stem, seek, length, raw.path.name), cwd=folder, check=True,
-            capture_output=True)
+    run(burn_command(args.ffmpeg, stem, raw.path.name, f"{stem}.mp4", seek, length), cwd=folder, check=True,
+        capture_output=True)
     return PullClip(number, trace_path, outcome, progress, clip_from, seek, length)
 
 
-def pull_entry(clip: PullClip, burn: bool) -> dict:
+def pull_entry(clip: PullClip) -> dict:
     trace = Trace(clip.trace)
     spans = subtitles.camera_spans(trace)
     camera = [[subtitles.video_clock(max(0, t - clip.clip_from)), trace.name(guid) if guid else "overhead"]
@@ -358,7 +360,7 @@ def pull_entry(clip: PullClip, burn: bool) -> dict:
               for d in subtitles.deaths(trace, clip.clip_from) if d.at >= 0]
     return {
         "file": f"pull{clip.number}.mkv",
-        "mp4": f"pull{clip.number}.mp4" if burn else "",
+        "mp4": f"pull{clip.number}.mp4",
         "number": clip.number,
         "outcome": clip.outcome,
         "progress": clip.progress,
@@ -466,7 +468,7 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
     info = {
         "title": f"{args.boss} {args.diff}, {view} view",
         "boss": args.boss, "diff": args.diff, "view": view, "date": stamp, "run": run_id, "pool": args.pool,
-        "scenario": args.scenario, "camera": args.camera, "pulls": [pull_entry(clip, args.burn) for clip in clips],
+        "scenario": args.scenario, "camera": args.camera, "pulls": [pull_entry(clip) for clip in clips],
         "problems": problems,
     }
     if camera:
@@ -597,9 +599,12 @@ def resub(args) -> int:
                         "title=Raid POV", "-disposition:s:0", "default", temp.name],
                        cwd=args.folder, check=True)
         temp.replace(video)
+        burnt = video.with_name(f"{stem}.resub.mp4")
+        subprocess.run(burn_command(args.ffmpeg, stem, video.name, burnt.name), cwd=args.folder, check=True)
+        burnt.replace(video.with_suffix(".mp4"))
         fresh = pull_entry(PullClip(pull["number"], pathlib.Path(pull["trace"]), pull["outcome"], pull["progress"],
-                                    pull["clip_from"], pull["seek"], 0.0), bool(pull.get("mp4")))
-        pull.update(camera=fresh["camera"], deaths=fresh["deaths"])
+                                    pull["clip_from"], pull["seek"], 0.0))
+        pull.update(camera=fresh["camera"], deaths=fresh["deaths"], mp4=fresh["mp4"])
     info_path.write_text(json.dumps(info, indent=1), encoding="utf-8")
     (args.folder / "index.md").write_text(index_markdown(info), encoding="utf-8")
     return 0
@@ -627,32 +632,71 @@ def vlc_link(url: str) -> str:
     return "vlc-x-callback://x-callback-url/stream?url=" + urllib.parse.quote(url, safe="")
 
 
-def page(root: pathlib.Path, base: str) -> str:
-    out = ["<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>",
-           "<title>Raid POV</title><style>body{font:16px -apple-system,sans-serif;margin:1em;max-width:60em}"
-           "a.play{display:inline-block;padding:.4em .8em;background:#246;color:#fff;border-radius:.4em;"
-           "text-decoration:none;margin:.2em 0}li{margin:.1em 0}.live{background:#a22}</style><h1>Raid POV</h1>"]
-    live = root / LIVE_DIR / "index.m3u8"
-    if live.is_file():
-        url = f"{base}/{LIVE_DIR}/index.m3u8"
-        out.append(f"<p><b>Live now</b> <a class='play live' href='{html.escape(vlc_link(url))}'>Play in VLC</a> "
-                   f"<a href='{html.escape(url)}'>Safari</a></p>")
+def recordings(root: pathlib.Path) -> list[tuple[pathlib.Path, dict]]:
     folders = [f for f in root.iterdir() if f.is_dir() and not f.name.startswith("_")] if root.is_dir() else []
-    for folder in sorted(folders, key=lambda f: f.stat().st_mtime, reverse=True):
+    found = []
+    for folder in folders:
         try:
-            info = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+            found.append((folder, json.loads((folder / "index.json").read_text(encoding="utf-8"))))
         except (OSError, ValueError):
             continue
-        out.append(f"<h2>{html.escape(info.get('title', folder.name))}</h2><p>{html.escape(info.get('date', ''))}"
+    return sorted(found, key=lambda item: (item[1].get("date", ""), item[0].name), reverse=True)
+
+
+def boss_name(slug: str) -> str:
+    return " ".join(word.capitalize() for word in slug.split("-")) or "Other"
+
+
+def when(stamp: str) -> str:
+    try:
+        return datetime.datetime.strptime(stamp, "%Y%m%d-%H%M").strftime("%a %d %b %H:%M")
+    except ValueError:
+        return stamp
+
+
+def page(root: pathlib.Path, base: str, boss: str | None = None) -> str:
+    title = "Raid POV" if boss is None else f"Raid POV: {boss_name(boss)}"
+    out = ["<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>",
+           f"<title>{html.escape(title)}</title><style>body{{font:16px -apple-system,sans-serif;margin:1em;"
+           "max-width:60em}a.play{display:inline-block;padding:.4em .8em;background:#246;color:#fff;"
+           "border-radius:.4em;text-decoration:none;margin:.2em 0}li{margin:.3em 0}.live{background:#a22}</style>"]
+    found = recordings(root)
+    if boss is None:
+        out.append("<h1>Raid POV</h1>")
+        live = root / LIVE_DIR / "index.m3u8"
+        if live.is_file():
+            url = f"{base}/{LIVE_DIR}/index.m3u8"
+            out.append(f"<p><b>Live now</b> <a class='play live' href='{html.escape(vlc_link(url))}'>Play in VLC</a>"
+                       f" <a href='{html.escape(url)}'>Safari</a></p>")
+        bosses: dict[str, list[dict]] = {}
+        for _, info in found:
+            bosses.setdefault(info.get("boss", ""), []).append(info)
+        out.append("<ul>" + "".join(
+            f"<li><a href='/?boss={html.escape(urllib.parse.quote(slug))}'>{html.escape(boss_name(slug))}</a>"
+            f" &middot; {len(infos)} video{'s' if len(infos) > 1 else ''}, newest"
+            f" {html.escape(when(infos[0].get('date', '')))}</li>"
+            for slug, infos in bosses.items()) + "</ul>" if bosses else "<p>No recordings yet.</p>")
+        return "".join(out)
+
+    out.append(f"<p><a href='/'>All bosses</a></p><h1>{html.escape(boss_name(boss))}</h1>")
+    shown = [(folder, info) for folder, info in found if info.get("boss", "") == boss]
+    if not shown:
+        out.append("<p>No recordings of this boss.</p>")
+    for folder, info in shown:
+        heading = (f"{info['diff']}, {info['view']} view" if info.get("diff") and info.get("view")
+                   else info.get("title", folder.name))
+        out.append(f"<h2>{html.escape(heading)}</h2><p>{html.escape(when(info.get('date', '')))}"
                    f" &middot; {html.escape(info.get('run', ''))}</p>")
         for pull in info.get("pulls", []):
-            url = f"{base}/{urllib.parse.quote(folder.name)}/{urllib.parse.quote(pull['file'])}"
             result = pull["outcome"] + (f", {pull['progress']}" if pull.get("progress") else "")
-            out.append(f"<h3>Pull {pull['number']}: {html.escape(result)} ({html.escape(pull['length'])})</h3>"
-                       f"<a class=play href='{html.escape(vlc_link(url))}'>Play in VLC</a>")
+            out.append(f"<h3>Pull {pull['number']}: {html.escape(result)} ({html.escape(pull['length'])})</h3>")
             if pull.get("mp4"):
-                mp4 = f"{base}/{urllib.parse.quote(folder.name)}/{urllib.parse.quote(pull['mp4'])}"
-                out.append(f" <a href='{html.escape(mp4)}'>MP4 with text</a>")
+                url = f"{base}/{urllib.parse.quote(folder.name)}/{urllib.parse.quote(pull['mp4'])}"
+                out.append(f"<a class=play href='{html.escape(url)}'>Play</a>"
+                           f" <a href='{html.escape(vlc_link(url))}'>in VLC</a>")
+            else:
+                url = f"{base}/{urllib.parse.quote(folder.name)}/{urllib.parse.quote(pull['file'])}"
+                out.append(f"<a class=play href='{html.escape(vlc_link(url))}'>Play in VLC</a>")
             if pull.get("deaths"):
                 out.append("<ul>" + "".join(
                     f"<li>{html.escape(at)} {html.escape(name)} ({html.escape(role)}): {html.escape(cause)}</li>"
@@ -690,8 +734,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def send_head(self):
         self.remaining = None
-        if urllib.parse.urlsplit(self.path).path in ("", "/", "/index.html"):
-            body = page(pathlib.Path(self.root), f"http://{self.headers.get('Host', f'localhost:{PORT}')}").encode()
+        parts = urllib.parse.urlsplit(self.path)
+        if parts.path in ("", "/", "/index.html"):
+            boss = urllib.parse.parse_qs(parts.query).get("boss", [None])[0]
+            body = page(pathlib.Path(self.root), f"http://{self.headers.get('Host', f'localhost:{PORT}')}",
+                        boss).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -815,9 +862,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rec.add_argument("--pulls", type=int, default=1)
     rec.add_argument("--at", help="overhead centre: an anchor name or x,y,z[,o]")
     rec.add_argument("--height", type=float, help="overhead height above the centre, default 40")
-    rec.add_argument("--burn", action="store_true", help="also write an MP4 with the text painted in")
 
-    sub = commands.add_parser("subs", help="rewrite a recording's subtitles and chapters from its traces")
+    sub = commands.add_parser("subs", help="rewrite a recording's subtitles, chapters and MP4 from its traces")
     sub.add_argument("folder", type=pathlib.Path)
     sub.add_argument("--camera", help="the camera character, for an overhead recording whose index names none")
     sub.add_argument("--wow", type=pathlib.Path, default=WOW_CLIENT, help="the 3.3.5a client's folder")

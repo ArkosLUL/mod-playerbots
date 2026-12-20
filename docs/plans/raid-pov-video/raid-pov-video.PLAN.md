@@ -34,10 +34,9 @@ into that section and delete this plan.
    - no `dmg`, `heal`, `aura` or cast-target row touches the camera;
      outcome and deaths fit Marrowgar's latest window pulls on the same
      build.
-3. **iPad:** the page loads in Safari; "Play in VLC" streams and seeks; top
-   and bottom subtitles both show; VLC lists the chapters; "Live now" plays
-   during a recording. If chapters or the two regions fail, fall back to
-   per-death clips, or one bottom region.
+3. **iPad:** a boss's page loads; its MP4 streams and seeks, top and bottom
+   text and the overhead marks showing; VLC lists its chapters; "Live now"
+   plays during a recording. If chapters fail, fall back to per-death clips.
 4. **On first use there:** Valithria with a healer in Dream State (the
    camera must match phase 16), and the Lich King's Harvest Soul (the camera
    follows the bot into Frostmourne).
