@@ -204,6 +204,13 @@ with one P2 wipe (1.1), the doc's open phase 2 storm; the merge left its
 own code alone. The user kept 120 (decision 333) and had Mimiron looked
 into; whether to polish its phase 2 storm is with the user.
 
+**Sindragosa rework** (the user, 2026-12-20): her new layout, decisions
+334-340 (her side to the balcony with the raid on it, tomb pairs, warlock
+circles, a balcony start). DC gets the tank-only start point; Sindragosa
+r24 builds the rest, then one window with Sindragosa alone at 25N and 25H,
+and nothing starts after it. Mimiron's phase 2 storm: no answer, nothing
+started.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
@@ -2024,6 +2031,59 @@ which rewrote them after those docs were written.
     on the same code). Read a boss's figures against pulls run at a like
     load before calling a drop a regression. The user's words: "Keep 120
     limit, investigate Mimiron".
+334. **Sindragosa held at her landing spot, side to the balcony**
+    (2026-12-20): replaces 120 and 124's hold at H and the drag. She stays
+    at L (4419.19, 2484.57), facing east: before each landing (the pull and
+    every air release) the holder waits at T 18 yd east of L, (4419.19,
+    2466.57), navprobed on the floor at 203.38, so she lands facing it. The
+    raid stands on the balcony (x 4434 on) at her north flank; her tail
+    points west, its Tail Smash zone over the balcony's narrower west corner
+    (the east edge lies 30 yd from her line, the west 25). Every stand keeps
+    its place relative to her facing and the raid's flank, now mirrored:
+    old absolute θ maps to 270 − θ (T 0 → 270, M 257 → 13, F 45 → 225, S
+    270 → 0, A 310 → 320, B 235 → 35, the Tail Smash point 180 → 90).
+    Floor-checked as now; new spots navprobed before the merge. The user:
+    "Tank positioning should change and Sindragosa should stay
+    perpendicular to the balcony with the raid on the balcony"; east chosen
+    over west ("1. Yes").
+335. **Sindragosa test start on the balcony** (2026-12-20): DC's
+    `icc-sindragosa` teleport start sends the raid to the balcony, (4449.19,
+    2484.57), and only the tank into lair trigger 5604 (box x 4367.1-4426.0,
+    y 2426.5-2539.5), at (4424.50, 2461.00), 24.2 yd from L so the trigger
+    rather than her sight starts the pull; both navprobed at 203.38. The
+    tank walks to T while she flies in. The user: "the raid can position as
+    it pleases" while the drakes die.
+336. **Sindragosa air tombs as a triangle of pairs** (2026-12-20): replaces
+    117's two columns of three. The two beacons of a pair stand about 3 yd
+    apart, so cleaves and area damage hit both tombs, and each takes its
+    partner's Ice Tomb hit too (Wowhead's pairs, 2 × 16k); HoTs and shields
+    on beacons as now. Pairs over 10 yd apart (13 with a yard of parking
+    each, as now). One pair nearest L, two side by side behind it toward the
+    balcony stage, all between L and the stage ("2. A)"). 25N's fifth
+    beacon and 10-man's two take slots the lane picks (lane may tune). The
+    user: "two lanes of 3 to a triangle of pairs for easier cleave".
+337. **Sindragosa Blistering Cold run kept** (2026-12-20, assumption): the
+    holder still runs to Tout 27 yd along her front and waits, so she drifts
+    about 6 yd east per Cold and the stands follow; each landing resets her
+    to L.
+338. **Sindragosa warlocks leave Icy Grip by Demonic Circle** (2026-12-20):
+    before the pull each warlock bot puts its circle at its balcony stand,
+    over 29.5 yd from her; once Icy Grip has pulled it in, it casts Demonic
+    Circle: Teleport back instead of running the Cold. A new circle once the
+    old one expires (6 min) or she drifts within 29.5 yd of it. The user:
+    "Warlocks should be able to break Icy Grip by using Demonic circle
+    teleport so they should be pre-casted before the pull".
+339. **Sindragosa heroic Unchained Magic spots redone for the balcony**
+    (2026-12-20): carriers' nodes re-picked on the probed grid for the new
+    stands, same rules (24 yd off the raid's spots, 25 yd apart, healer
+    carriers first, within 38 yd of T on the raid's side of her breath
+    line). The user: "Unchained magic positioning adjusted accordingly".
+340. **Sindragosa last-phase spots follow** (2026-12-20, assumption): tomb
+    spots A and B (245) and the free tank's F (293, 298) keep their place
+    relative to her facing and the raid's flank (334's mapping), so A and B
+    land on the balcony. The rework builds as Sindragosa r24 with r24's
+    leftovers (the free tank's waits on the 203.4 floor), then one window,
+    Sindragosa alone at 25N and 25H, then the loop stops again ("3. Yes").
 
 ## Facts
 
