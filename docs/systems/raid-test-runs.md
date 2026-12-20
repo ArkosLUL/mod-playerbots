@@ -476,7 +476,10 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   lives. A followed camera takes its bot's phase, overhead sees all. Overhead
   hovers `--height` (default 40 yd) above the boss nearest the tank, or
   `--at`; `OVERHEAD` in `pov.py` holds a boss's centre and height once its
-  first overhead video is checked.
+  first overhead video is checked. Fit them to where living bots stood in
+  past traces: the frame spans about 1.8 × 1.0 the camera's depth (height
+  plus the saved view's distance), its short side along the centre's facing;
+  navprobe `los` from the eye to the corners and straight up must be clear.
 - **`RaidPov` addon** (`tools/addons/RaidPov/`) on the camera: `/pov on`
   once, then frame each view and `/pov save follow` or `/pov save overhead`;
   saved views survive a client restart. On DC's camera whisper it restores

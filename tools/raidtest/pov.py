@@ -50,7 +50,9 @@ RAW_ENCODE = ("-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "19", 
 CLIP_ENCODE = ("-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "23", "-b:v", "0", "-g", "60")
 LIVE_ENCODE = ("-c:v", "h264_nvenc", "-preset", "p4", "-b:v", "4M", "-g", "60")
 
-OVERHEAD: dict[str, tuple[str, float]] = {}
+OVERHEAD: dict[str, tuple[str, float]] = {
+    "sartharion": ("3249,528.5,59,0", 55.0),
+}
 OVERHEAD_HEIGHT = 40.0
 # same slot as RaidPov's VIEWS.overhead, the dots read its distance and pitch
 OVERHEAD_VIEW = 4

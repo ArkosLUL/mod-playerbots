@@ -45,6 +45,12 @@ class WatchCommand(unittest.TestCase):
     def test_the_recorder_always_names_the_height_it_draws_the_marks_for(self):
         self.assertEqual(pov.overhead_point("lord-marrowgar", None, None), (None, pov.OVERHEAD_HEIGHT))
 
+    def test_a_boss_with_a_checked_frame_brings_its_point_and_height(self):
+        self.assertEqual(pov.overhead_point("sartharion", None, None), ((3249.0, 528.5, 59.0, 0.0), 55.0))
+
+    def test_a_typed_point_and_height_win_over_the_checked_frame(self):
+        self.assertEqual(pov.overhead_point("sartharion", "1,2,3", 30.0), ((1.0, 2.0, 3.0), 30.0))
+
 
 class OverheadCamera(unittest.TestCase):
     def trace(self) -> pov.Trace:
