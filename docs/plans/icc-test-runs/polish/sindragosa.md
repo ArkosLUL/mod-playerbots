@@ -268,6 +268,10 @@ under her body: moot, H is gone.
   stand or free tank wait lands on the z 199.5 step.
 - Tomb cover back-out: `TOMB_COVER_MARGIN_PCT` 20 to 10,
   `TOMB_COVER_MS` 14000 to 8000.
+- Review: a warlock summons only standing 28.5-36 yd off her latched
+  spot (an edge-bent S inside 28.5 re-summoned every GCD); `338 circle`
+  skips a warlock holding Unchained Magic or Instability through the
+  Cold, which the code sends on an escape instead.
 
 **Navprobe before the merge** (z 203.38; T, S and the DC tank point
 already probed): Tout (4419.19, 2457.57) and its turns (4426.18,

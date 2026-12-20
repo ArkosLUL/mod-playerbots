@@ -173,11 +173,11 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   non-carrier once outside 29.5 yd. A last-phase beaconed bot whose spot lies over 26 yd off her
   walks there instead, in or out (`beacon`).
 - **Demonic Circle** (`sg.circle`): a warlock bot's circle is usable while it lies 28.5-36 yd off
-  her latched spot (the Cold's 29.5 less a yard of parking). Without one, a warlock parked on S,
-  untombed, unbeaconed and without Unchained Magic summons it, her fly-in included, so it stands
-  before the pull and is renewed once it expires (6 min) or she drifts off it. On a `circle` run,
-  once she is in combat and the warlock within 29.5 yd of her, it cuts its cast and teleports; the
-  walk to the circle stays as the fallback.
+  her latched spot (the Cold's 29.5 less a yard of parking). Without one, a warlock parked on S
+  within that band, untombed, unbeaconed and without Unchained Magic or Instability summons it, her
+  fly-in included, so it stands before the pull and is renewed once it expires (6 min) or she
+  drifts off it. On a `circle` run, once she is in combat and the warlock within 29.5 yd of her, it
+  cuts its cast and teleports; the walk to the circle stays as the fallback.
 - **Tail Smash**: due 21 s after the pull and 17 s after a touchdown, then 23 s after each cast
   starts (her live cast times it); a smash due during her Blistering Cold cast comes as it lands.
   Within 23 yd of the point behind her (her live facing) is the zone. A stand, Unchained or buffet
@@ -962,7 +962,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | air damage | her snapshot health drops in every air phase (`dmg` rows carry only damage to players) |
 | air tombs | air-phase Ice Tombs no more than Frost Beacons; a pair partner takes its partner's hit but no second tomb |
 | 336 tomb pairs | each air phase's tombs, first sampled, group into pairs within 5 yd, at most one alone, every group 10 yd or more from the others |
-| 338 circle | every warlock bot notes `sg.circle` `1` as the pull starts, and each Icy Grip jump 70122 from 3 s before a Cold's cast to its landing, on a warlock not on an `unchained` or `beacon` run, meets its Demonic Circle: Teleport 48020 before the Cold lands; n/a with no warlock bot |
+| 338 circle | every warlock bot notes `sg.circle` `1` as the pull starts, and each Icy Grip jump 70122 from 3 s before a Cold's cast to its landing, on a warlock not on an `unchained` or `beacon` run nor holding Unchained Magic or Instability from the jump to the landing, meets its Demonic Circle: Teleport 48020 before the Cold lands; n/a with no warlock bot |
 | heal split | the fullest `sg.healer` split is the two-in-five raid share of the healers in it, n/a under two healer bots |
 | tank heal | each healer bot on a stand walk (`sg.stand` `S`, `M`, `stage`, moved 1 yd in the last 0.5 s) within 38 yd of an untombed tank as its snapshot health drops under 50% notes `heal` or moves under 1 yd within 1 s, or the tank is back over 50% first; unchained-held and beaconed healers not graded |
 | nitro | every Nitro Boosts 54861 a bot casts falls in its `sg.boost` window, up to 0.5 s after |

@@ -451,15 +451,17 @@ bool SpellReady(Player* bot, uint32 spellId)
     return bot->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId);
 }
 
+bool InCircleBand(SgState const& st, Position const& spot)
+{
+    float const off = spot.GetExactDist2d(st.anchor);
+    return off >= CIRCLE_KEEP && off <= CIRCLE_USE;
+}
+
 GameObject* UsableCircle(SgState const& st, Player* bot)
 {
     GameObject* circle =
         bot->getClass() == CLASS_WARLOCK ? bot->GetGameObject(SPELL_SG_DEMONIC_CIRCLE_SUMMON) : nullptr;
-    if (!circle)
-        return nullptr;
-
-    float const off = circle->GetExactDist2d(st.anchor);
-    return off >= CIRCLE_KEEP && off <= CIRCLE_USE ? circle : nullptr;
+    return circle && InCircleBand(st, circle->GetPosition()) ? circle : nullptr;
 }
 
 Position HolderColdSpot(SgState const& st, Position const& her)
@@ -1144,8 +1146,9 @@ void UpdateCircle(SgState const& st, SgBotState& bs, Player* bot, Creature* boss
         return;
     }
 
-    bs.circleDue = stand == StandKind::Ranged && bs.walk == WalkKind::Stand && bs.walkParked && !IsTombed(bot) &&
-                   !IsBeaconed(bot) && !CarriesUnchained(bot) && bot->HasSpell(SPELL_SG_DEMONIC_CIRCLE_SUMMON);
+    bs.circleDue = stand == StandKind::Ranged && bs.walk == WalkKind::Stand && bs.walkParked &&
+                   InCircleBand(st, bot->GetPosition()) && !IsTombed(bot) && !IsBeaconed(bot) &&
+                   !CarriesUnchained(bot) && bot->HasSpell(SPELL_SG_DEMONIC_CIRCLE_SUMMON);
 }
 
 bool CircleOf(PlayerbotAI* botAI, bool teleport)

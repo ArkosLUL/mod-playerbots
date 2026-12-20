@@ -820,8 +820,8 @@ class Guide(unittest.TestCase):
             "to 3 s after it lands, her chase to the holder's 27 yd step out]\n"
             "  cold hits          FAIL  1 over 2 cast(s)  [no Blistering Cold hit on a bot]\n"
             "  338 circle         n/a   no warlock bot  [every warlock bot has a usable Demonic Circle (sg.circle 1) "
-            "as the pull starts, and each one Icy Grip pulls in on the ground carrying no Unchained Magic or beacon "
-            "casts Demonic Circle: Teleport before that Blistering Cold lands]\n"
+            "as the pull starts, and each one Icy Grip pulls in on the ground carrying no Unchained Magic, Instability "
+            "or beacon casts Demonic Circle: Teleport before that Blistering Cold lands]\n"
             "  cold button        FAIL  0 of 1  [the bot holder casts a tank button from 1.5 s before each ground "
             "Blistering Cold lands to 4 s after, or sg.defensive notes one still running there (covered); not graded "
             "where its ladder noted none ready and offered no button]\n"
@@ -1670,6 +1670,11 @@ class Guide(unittest.TestCase):
     def test_a_gripped_warlock_carrying_unchained_magic_is_not_graded(self):
         self.assertEqual(self.circle_line(note(100200, ARCANE, "sg.cold", "unchained 12")),
                          (sg.PASS, "1 of 1 ready, 0 of 0 grip(s) ported"))
+
+    def test_a_gripped_normal_carrier_on_an_escape_is_not_graded(self):
+        records = (aura(95000, ARCANE, sg.UNCHAINED_MAGIC), aura(98000, ARCANE, sg.INSTABILITY, 2),
+                   note(100200, ARCANE, "sg.cold", "escape 1"), aura(103000, ARCANE, sg.INSTABILITY, removed=1))
+        self.assertEqual(self.circle_line(*records), (sg.PASS, "1 of 1 ready, 0 of 0 grip(s) ported"))
 
     def test_two_healers_split_one_on_the_tanks_and_one_on_the_raid(self):
         records = guide_pull()

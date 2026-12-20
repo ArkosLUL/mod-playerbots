@@ -2838,8 +2838,8 @@ def guide_tomb_pairs(trace: Trace) -> GuideLine:
 def guide_circle(trace: Trace) -> GuideLine:
     tactic = "338 circle"
     rule = ("every warlock bot has a usable Demonic Circle (sg.circle 1) as the pull starts, and each one Icy Grip "
-            "pulls in on the ground carrying no Unchained Magic or beacon casts Demonic Circle: Teleport before that "
-            "Blistering Cold lands")
+            "pulls in on the ground carrying no Unchained Magic, Instability or beacon casts Demonic Circle: Teleport "
+            "before that Blistering Cold lands")
     roster = roster_guids(trace) - trace.humans
     warlocks = {guid for guid, cls in classes(trace).items() if cls == CLASS_WARLOCK and guid in roster}
     if not warlocks:
@@ -2850,12 +2850,16 @@ def guide_circle(trace: Trace) -> GuideLine:
              if rec.get("sp") == ICY_GRIP_JUMP and rec.get("s") in warlocks]
     ports = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
              if rec.get("sp") == CIRCLE_TELEPORT and rec.get("s") in warlocks]
+    carrying: dict[int, list[tuple[int, int]]] = {}
+    for guid, start, stop in aura_windows(trace, (UNCHAINED_MAGIC, INSTABILITY)):
+        carrying.setdefault(guid, []).append((start, stop))
     gripped = ported = 0
     for row in cold_rows(trace):
         for when, guid in jumps:
             runs = row["runs"].get(guid, [])
             if not row["start"] - GRIP_LEAD_MS <= when <= row["land"] or any(
-                    run.startswith(("unchained", "beacon")) for run in runs):
+                    run.startswith(("unchained", "beacon")) for run in runs) or any(
+                    start <= row["land"] and when <= stop for start, stop in carrying.get(guid, [])):
                 continue
             gripped += 1
             ported += any(who == guid and when <= at <= row["land"] for at, who in ports)
