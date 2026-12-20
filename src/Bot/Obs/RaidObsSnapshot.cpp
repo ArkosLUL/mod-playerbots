@@ -27,6 +27,21 @@
 
 namespace RaidObs
 {
+namespace
+{
+std::string CameraState(Player* player)
+{
+    WorldObject* view = player->GetViewpoint();
+    if (!view || view == player)
+        return "none";
+
+    if (view->GetGUID() == player->GetCharmGUID())
+        return "free " + DescribeDerived(*view);
+
+    return "follow " + DescribeAssignment(view->GetGUID());
+}
+}  // namespace
+
 // `dealt` is the running damage total for a roster member and 0 for everything else. Passed in rather
 // than looked up here, because only BuildSnapshotPayload knows which rows are bots and it is already
 // holding the BotTrace it comes from.
@@ -227,8 +242,12 @@ SnapshotRows BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roste
 
         // The sweep only sees the anchor's phase. One bot inside an Algalon hole would otherwise drop
         // every hole, star and constellation out of the rows for as long as it stays phased.
-        if (!anchor || (!(anchor->GetPhaseMask() & PHASEMASK_NORMAL) && (player->GetPhaseMask() & PHASEMASK_NORMAL)))
+        if (!player->IsGameMaster() &&
+            (!anchor || (!(anchor->GetPhaseMask() & PHASEMASK_NORMAL) && (player->GetPhaseMask() & PHASEMASK_NORMAL))))
             anchor = player;
+
+        if (session && player->IsGameMaster())
+            NoteDerived(player, "raid.pov", CameraState(player));
 
         // A passenger reports its vehicle's coordinates, so without the vehicle itself a trace cannot
         // say what the raid was actually riding: its health, its facing, or whether it was moving.

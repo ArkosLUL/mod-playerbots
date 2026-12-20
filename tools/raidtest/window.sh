@@ -3,12 +3,19 @@
 set -u
 JOBS=$1 HEAD=$2 OUT=$3 LABEL=$4 PREBUILT=${5:-}
 ROOT=${RT_ROOT:-/g/DevStuff/GitHub/azerothcore-wotlk-pb}
-LOCK=${RT_LOCKS:-G:/DevStuff/GitHub/.wave-loop/locks}/server
+LOCKS=${RT_LOCKS:-G:/DevStuff/GitHub/.wave-loop/locks}
+LOCK=$LOCKS/server
 mkdir "$LOCK" || { echo "server lock held by: $(cat "$LOCK/owner")"; exit 1; }
+wait_for_recording() {
+  [ -d "$LOCKS/recording" ] || return 0
+  echo "waiting for the recording to end: $(cat "$LOCKS/recording/owner" 2>/dev/null)"
+  while [ -d "$LOCKS/recording" ]; do sleep 20; done
+}
 cd "$ROOT" || exit 1
 F="-f docker-compose.yml -f docker-compose.override.yml -f .agents/plans/worldserver-build/compose.build.yml"
 if [ "$PREBUILT" = prebuilt ]; then
   echo "raid polish loop orchestrator: restart for $LABEL" > "$LOCK/owner"
+  wait_for_recording
   NOW="$(git -C modules/mod-playerbots rev-parse HEAD) $(git -C modules/mod-dungeon-clear rev-parse HEAD) $(git rev-parse HEAD)"
   BUILT=$(cat "$OUT/build-$LABEL.head" 2>/dev/null)
   WANT=$(git -C modules/mod-playerbots rev-parse "$HEAD" 2>/dev/null)
@@ -19,6 +26,7 @@ if [ "$PREBUILT" = prebuilt ]; then
   fi
 else
   echo "raid polish loop orchestrator: rebuild for $LABEL" > "$LOCK/owner"
+  wait_for_recording
   if ! docker compose $F build --progress plain ac-worldserver > "$OUT/build-$LABEL.log" 2>&1; then
     echo "build failed, lock kept"; tail -20 "$OUT/build-$LABEL.log"; exit 1
   fi

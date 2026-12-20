@@ -1,0 +1,5 @@
+## Interface: 30300
+## Title: RaidPov
+## Notes: Sets up the raid POV recording camera when mod-dungeon-clear's spectator camera turns on or off.
+## SavedVariablesPerCharacter: RaidPovCharDB
+RaidPov.lua

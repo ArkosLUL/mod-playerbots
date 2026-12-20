@@ -453,6 +453,9 @@ block, Toasty Fire or icicle was ever sampled — the units the sweep exists for
 
 The sweep sees only its anchor's phase, so the anchor is the first roster player in the normal phase:
 one bot inside an Algalon hole would otherwise drop every hole, star and constellation from the rows.
+A GM never anchors: a [POV camera](raid-test-runs.md#pov-recordings) sees all phases or its followed
+bot's, from wherever it was put. Each sweep notes a GM's view as `raid.pov`: `follow <guid>`,
+`free x,y,z` (a possessed free camera) or `none`.
 
 Nearest is still a cap. A 25-man Algalon room holds 11 constellations, 4 stars, holes, void Dark Matter
 and six meteor markers, and markers far from the anchor never made a row. A short-lived hazard the

@@ -169,10 +169,10 @@ The runs depend on:
 30 pools per raid, 27 members each: `uld` (ilvl 226, tier 14), `toc` (245,
 15), `eoe` and `os` (213, tier 13, Naxxramas gear), `iccn` (~256, ICC 25
 normal) and `icch` (~265, 25 heroic), tier 16. Pool n is design A, B or C by
-(n-1) mod 3. Templates and records are
-`env/dist/logs/dc/dc_roster_<pool>.{conf,json}`. mod-individual-progression
-stomps bot-account level-80 characters to tier 13 at login, so DC sets each
-pool's tier.
+(n-1) mod 3. Pool 31 records [POV videos](#pov-recordings). Templates and
+records are `env/dist/logs/dc/dc_roster_<pool>.{conf,json}`.
+mod-individual-progression stomps bot-account level-80 characters to tier 13
+at login, so DC sets each pool's tier.
 
 | | A | B | C |
 |---|---|---|---|
@@ -418,9 +418,71 @@ One orchestrator session owns the server; lanes do the code.
   the next round backs it out when the window meets it. A user's "yes for
   one window" is backed out the same way when it misses its measures.
 - **Stuck:** a lane that picks the same failure three rounds running and
-  still sees it stops and reports.
+  still sees it stops and reports; the window report then suggests a
+  [POV recording](#pov-recordings) of that boss.
 - **Shared code:** a lane changes only its boss's files and names any shared
   change; every boss using it gets pulled again as filler.
+
+## POV recordings
+
+`tools/raidtest/pov.py record` films a DC run from one role's view, or from
+above the arena, and cuts each pull into a video subtitled from its trace.
+Only the user starts one, and an agent studies one only on request.
+
+```
+pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
+  --camera <char> --views tank|heal|ranged|melee|overhead|bot:<Name>[,...] \
+  [--diff 25n] [--pulls 1] [--at <anchor>|x,y,z] [--height N] [--burn]
+```
+
+- **Pool** `<raid>31` (`--pool`), one per raid, made per "New pools" before
+  its first recording: `POOLS_PER_RAID` stops at 30, so no window takes it.
+- **Camera:** a talentless mage on the user's GM account, which carries
+  `NOKICK` (`.account flag add <account> NOKICK`) so the client's AFK logout
+  is refused (`PreventAFKLogout` is 0 here). WoW stays open and never
+  minimized (a minimized window renders nothing), and Windows unlocked;
+  preflight refuses otherwise.
+- **Placing it:** each view is its own run, one after another. The recorder
+  retries `.dc test watch <run> camera=<char> seat=<role>|overhead` over
+  SOAP until the run is in the instance. A role seat whose bot dies holds
+  3 s, moves to the next living bot of that role, and returns once the first
+  lives. A followed camera takes its bot's phase, overhead sees all. Overhead
+  hovers 40 yd above the boss nearest the tank, or `--at`; `OVERHEAD` in
+  `pov.py` holds a boss's centre and height once its first overhead video is
+  checked.
+- **`RaidPov` addon** (`tools/addons/RaidPov/`) on the camera: `/pov on`
+  once, then frame each view and `/pov save follow` or `/pov save overhead`.
+  On DC's camera whisper it restores that view, hides the interface, turns
+  on friendly nameplates and keeps 30 fps in the background.
+- **Capture:** ffmpeg `gfxcapture` of the WoW window, 1440p30 NVENC to
+  `raw.mkv` plus 720p live HLS in `_live/`. Frames carry host wall-clock
+  time (`setpts` on `RTCTIME` from a t0 the script picks): a start read off
+  ffmpeg's progress output was ~0.5 s late, the encoder holding frames back.
+  Stop ffmpeg with `q` on stdin; a killed one leaves an MKV no player opens.
+- **Output** in `D:\OBSRecordings\raid-pov\<boss>-<diff>-<date>-<view>\`,
+  per pull: `pullN.mkv` from 10 s before the pull to 5 s after its end, with
+  switchable ASS subtitles and a chapter per phase change and death;
+  `pullN.ass`; `pullN.mp4` with the text burnt in under `--burn`; `index.md`
+  with each death's video time. Traces match the run through
+  `pools.rows_for_run`, trace time maps through the container clock offset
+  (`docker exec ac-worldserver date`, bracketed by host time). The raw
+  capture is deleted only once every pull cut cleanly; nothing else is ever
+  deleted, and nothing outside `raid-pov` touched. `pov.py subs <folder>`
+  rewrites subtitles and chapters after a `subtitles.py` change.
+- **Subtitles** (`tools/botobs/raidobs/subtitles.py`): top, boss health and
+  phase, boss casts with a cast time, deaths with their cause, camera
+  switches (`raid.pov`); bottom, the followed bot's casts with a cast time
+  and its spells on raid members, with targets, its moves with `move.by`,
+  its health. Never the action stream. A damage dealer's instants on enemies
+  never show: the trace has no row for them.
+- **iPad:** `pov.py serve` (port 8770, read-only, that folder only, Range
+  answers for seeking) lists recordings with `vlc-x-callback://` links,
+  plus the live stream while one runs; `pov.py startup` adds a Startup-folder
+  shortcut that runs it at every login. The user's firewall rule opens 8770
+  to `LocalSubnet`; VLC's stream-or-download question gets "Always stream".
+- **Lock:** a recording holds `locks/recording` beside the server lock and
+  refuses to start during a rebuild or restart; `window.sh` waits for it
+  before rebuilding or restarting.
 
 ## Traps
 
