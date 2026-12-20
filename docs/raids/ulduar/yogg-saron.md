@@ -1299,15 +1299,15 @@ so a second saved anywhere is ~1%. The last bot in through a portal sets the doo
 it. With all in by +3 s it opened at 18.9 / 22.8 / 23.3. Burst cooldowns already fall on the Brain. `--cycles`
 gives each wave's figures.
 
-**Brain Link's partner is readable from the cast, never from an aura.** 63802 goes on **one** player:
-`spell_yogg_saron_brain_link_aura` picks a random living player within 50 yd on apply, keeps that GUID to
-itself, and drops the link if either dies or they end up more than 10 yd apart vertically. Neither 63803
-(apart: DBC damage plus −2 Sanity on **both** ends past **20 yd**) nor 63804 (together) leaves an aura, so
-no aura test can name the partner, and `TooFarFromPlayerWithAura` cannot help — it measures the gap to
-*other holders of the same aura*. But the aura casts one of the two at the partner **every second**
-(63803 also back at its owner, a self-cast that names nobody), so an `AllSpellScript` on
-`ALLSPELLHOOK_ON_PREPARE` in `UldBotScripts.cpp` latches the pair per instance, skipping the
-self-cast, and expires it after three missed ticks. Both ends walk, unless one is under z 300.
+**Brain Link's partner is read from the cast.** Sara's 63802 pairs **two** random players above z 300 who
+hold no link, for 30 s, cast 18 s into phase 2 and every 30 s after, so about one pair is up at a time.
+Each holds the aura, and `spell_yogg_saron_brain_link_aura` keeps the other's GUID to itself and drops the
+link if either dies or they end up more than 10 yd apart vertically. Every second each end casts 63803
+(apart past **20 yd**: DBC damage plus −2 Sanity) or 63804 (together) at its partner, neither leaving an
+aura, so an `AllSpellScript` on `ALLSPELLHOOK_ON_PREPARE` in `UldBotScripts.cpp` latches the pair per
+instance and expires it after three missed ticks. Unlike a search for the other 63802 holder
+(`TooFarFromPlayerWithAura`), the latch stays right if a new pair lands before the old one ends. Both
+ends walk, unless one is under z 300.
 
 **A pair that goes below together keeps its link**, since only the 10 yd vertical gap breaks it. Left to
 the room share, which gives each end its own tentacle or group 20+ yd apart, that cost 454 ticks (908

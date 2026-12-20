@@ -99,6 +99,11 @@ round (587.54, -175.04)) walks back to 10 yd inside it before anything else.
 tank and assist tank 0 hold the boss and eat it; anyone else in it sidesteps the shortest way out at
 its current range.
 
+**Flame Buffet** (64016, 64023 in 25-man) comes only at permanent ground, 10 s in and every 8 s after:
+each cast gives every raider a stack of +1000 (+1500 in 25-man) Fire damage taken for 60 s, so the stacks
+only grow, 7 a minute in. Firebolt, Flame Breath and Devouring Flame are all Fire, so each lands harder
+the longer the phase runs. No bot code reacts to it.
+
 No generic strategy commands pets ([action-selection](../../engine/action-selection.md#multiplier-semantics)),
 so they keep whatever they last hit: `razorscale pet control action` puts them on the adds
 while she flies and on her when she lands, and always reports failure so the tick falls through.
@@ -124,6 +129,7 @@ median kill 6:26 (9:10 on the builds before it).
   death came of it.
 - The first-landing stack (`IsRazorscaleAtFirstLanding`, (588, −166)) never
   held in window 5's pulls, so that branch is untested.
+- Untested against Flame Buffet: every pull above predates it.
 
 ## What a trace answers
 
