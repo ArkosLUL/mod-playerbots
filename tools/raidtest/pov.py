@@ -22,11 +22,13 @@ from typing import Callable
 import dc
 import server
 import soap
+import wowclient
 from pools import DEFAULT_DIFF, rows_for_run
 from pulls import Corpus
-from raidobs import geometry, subtitles
+from raidobs import geometry, raidmap, subtitles
 from raidobs.trace import Trace
-from raidtest import DC_RUNS_FILE, SETTLE_S
+from raidtest import CORE, DC_RUNS_FILE, SETTLE_S
+from wowclient import ClientError
 
 LOCKS = server.LOCK_DIR.parent
 RECORDING = "recording"
@@ -119,51 +121,6 @@ def windows_locked() -> bool:
         user32.CloseDesktop(desktop)
 
 
-def is_client(image: str, client: pathlib.Path) -> bool:
-    wanted = os.path.normcase(os.path.abspath(client))
-    image = os.path.normcase(os.path.abspath(image))
-    return wanted in (image, os.path.dirname(image))
-
-
-def find_window(client: pathlib.Path) -> tuple[int, bool]:
-    user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
-    user32.IsWindowVisible.argtypes = [ctypes.c_void_p]
-    user32.IsIconic.argtypes = [ctypes.c_void_p]
-    user32.GetWindow.argtypes = [ctypes.c_void_p, ctypes.c_uint]
-    user32.GetWindow.restype = ctypes.c_void_p
-    user32.GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
-    kernel32.OpenProcess.restype = ctypes.c_void_p
-    kernel32.QueryFullProcessImageNameW.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_wchar_p,
-                                                    ctypes.POINTER(ctypes.c_ulong)]
-    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
-
-    found: list[int] = []
-
-    def visit(hwnd, _):
-        if not hwnd or not user32.IsWindowVisible(hwnd) or user32.GetWindow(hwnd, 4):
-            return True
-        pid = ctypes.c_ulong()
-        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-        process = kernel32.OpenProcess(0x1000, False, pid.value)
-        if not process:
-            return True
-        try:
-            size = ctypes.c_ulong(1024)
-            name = ctypes.create_unicode_buffer(1024)
-            if kernel32.QueryFullProcessImageNameW(process, 0, name, ctypes.byref(size)) and \
-                    is_client(name.value, client):
-                found.append(hwnd)
-        finally:
-            kernel32.CloseHandle(process)
-        return True
-
-    callback = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)(visit)
-    user32.EnumWindows(callback, 0)
-    if not found:
-        return 0, False
-    return found[0], bool(user32.IsIconic(found[0]))
-
-
 def keep_awake(on: bool) -> None:
     continuous, system, display = 0x80000000, 0x1, 0x2
     ctypes.windll.kernel32.SetThreadExecutionState(continuous | ((system | display) if on else 0))
@@ -185,17 +142,12 @@ def preflight(args, call: Callable[[str], str]) -> list[str]:
                         f"docs/systems/raid-test-runs.md, then `.dc test roster list {args.pool}`")
     if windows_locked():
         problems.append("Windows is locked, and a locked screen can't be captured")
-    hwnd, minimized = find_window(args.wow)
-    if not hwnd:
-        problems.append(f"no WoW window from {args.wow} is open")
-    elif minimized:
-        problems.append("the WoW window is minimized: restore it, a minimized window renders nothing")
     try:
         reply = call(f".dc test watch off camera={args.camera}")
     except soap.SoapError as exc:
         problems.append(f"SOAP doesn't answer: {exc}")
     else:
-        if "No camera character" in reply or "GM account" in reply:
+        if "GM account" in reply:
             problems.append(reply.strip())
         elif "Usage" in reply or "must be used in-game" in reply:
             problems.append("the running worldserver has no console camera yet: rebuild it with the current DC")
@@ -321,8 +273,21 @@ class PullClip:
     length: float
 
 
+def spawn_facing(trace: Trace, query=wowclient.query) -> float:
+    entries = [trace.entries[guid] for guid in raidmap.main_bosses(trace) if guid in trace.entries]
+    if not entries:
+        return 0.0
+    try:
+        rows = query(f"SELECT orientation FROM acore_world.creature WHERE id = {int(entries[0])} LIMIT 1")
+    except ClientError:
+        return 0.0
+    return float(rows[0][0]) if rows and rows[0] else 0.0
+
+
 def write_subs(folder: pathlib.Path, stem: str, trace: Trace, clip_from: int, clip_to: int) -> None:
-    (folder / f"{stem}.ass").write_text(subtitles.ass(subtitles.cues(trace, clip_from, clip_to)), encoding="utf-8")
+    cue_list = subtitles.cues(trace, clip_from, clip_to) + raidmap.cues(trace, clip_from, clip_to,
+                                                                        spawn_facing(trace))
+    (folder / f"{stem}.ass").write_text(subtitles.ass(cue_list), encoding="utf-8")
     (folder / f"{stem}.chapters.txt").write_text(
         subtitles.ffmetadata(subtitles.chapters(trace, clip_from), clip_to - clip_from), encoding="utf-8")
 
@@ -505,14 +470,58 @@ def record(args) -> int:
             print(f"refused: the server is being rebuilt or restarted: {busy}", file=sys.stderr)
             return 2
         keep_awake(True)
-        hwnd, _ = find_window(args.wow)
-        code = 0
-        for view in args.views:
-            code = max(code, record_view(args, call, view, hwnd))
-        return code
+        session = wowclient.bring_up(args.camera, args.wow, (WIDTH, HEIGHT), CORE,
+                                     log=lambda line: print(line, file=sys.stderr))
+        try:
+            code = 0
+            for view in args.views:
+                code = max(code, record_view(args, call, view, session.hwnd))
+            return code
+        finally:
+            wowclient.close(session)
     finally:
         keep_awake(False)
         lock.release()
+
+
+def ask_password(prompt: str) -> str:
+    import tkinter
+    from tkinter import simpledialog
+
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    try:
+        return simpledialog.askstring("Raid POV camera", prompt, show="*", parent=root) or ""
+    finally:
+        root.destroy()
+
+
+def camera_setup(args) -> int:
+    account = wowclient.camera_account(args.camera)
+    prompt = f"Password of the WoW account {account}, which {args.camera} is on:"
+    for _ in range(3):
+        password = ask_password(prompt)
+        if not password:
+            print("refused: no password given", file=sys.stderr)
+            return 2
+        if wowclient.password_matches(account, password):
+            break
+        prompt = f"That is not {account}'s password. Try again:"
+    else:
+        print(f"refused: three wrong passwords for {account}", file=sys.stderr)
+        return 2
+    wowclient.save_credentials(account, password)
+    print(f"stored {account}'s password, readable only by this Windows user")
+
+    lock = server.ServerLock(args.locks / "server", "")
+    if lock.path.is_dir():
+        print(f"skipped the trial login while the server lock is held: {lock.read_owner() or 'no owner yet'}")
+        return 0
+    session = wowclient.bring_up(args.camera, args.wow, (WIDTH, HEIGHT), CORE)
+    wowclient.close(session)
+    print(f"trial login worked: {args.camera} logged in and out")
+    return 0
 
 
 def resub(args) -> int:
@@ -740,7 +749,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rec.add_argument("--boss", required=True, help="boss slug, as in the trace names: lord-marrowgar")
     rec.add_argument("--scenario", required=True, help="DC scenario row: icc-marrowgar")
     rec.add_argument("--raid", required=True, choices=dc.RAIDS)
-    rec.add_argument("--camera", required=True, help="the camera character, logged in on a GM account")
+    rec.add_argument("--camera", required=True,
+                     help="the camera character on a GM account; a client is started and logged in when it is offline")
     rec.add_argument("--views", type=views_arg, default=["heal"],
                      help="comma list of tank, heal, ranged, melee, overhead, bot:<Name>; one run each")
     rec.add_argument("--diff", choices=dc.DIFFS)
@@ -758,12 +768,15 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
     commands.add_parser("startup", help="start `serve` at every login, through the Startup folder")
 
+    cam = commands.add_parser("camera-setup", help="store the camera account's password once, then try a login")
+    cam.add_argument("--camera", required=True)
+
     for each in (rec, sub, srv):
         each.add_argument("--out", type=pathlib.Path, default=OUT_ROOT)
         each.add_argument("--ffmpeg", type=pathlib.Path, default=FFMPEG)
-    rec.add_argument("--wow", type=pathlib.Path, default=WOW_CLIENT,
-                     help="the 3.3.5a client's folder, or one exe in it")
-    rec.add_argument("--locks", type=pathlib.Path, default=LOCKS)
+    for each in (rec, cam):
+        each.add_argument("--wow", type=pathlib.Path, default=WOW_CLIENT, help="the 3.3.5a client's folder")
+        each.add_argument("--locks", type=pathlib.Path, default=LOCKS)
 
     args = parser.parse_args(argv)
     if args.command == "record":
@@ -778,9 +791,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
+    commands = {"record": record, "subs": resub, "serve": serve, "startup": startup, "camera-setup": camera_setup}
     try:
-        return {"record": record, "subs": resub, "serve": serve, "startup": startup}[args.command](args)
-    except PovError as exc:
+        return commands[args.command](args)
+    except (PovError, ClientError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
 

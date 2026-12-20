@@ -3,6 +3,17 @@ local VIEWS = { follow = 3, overhead = 4 }
 local MIN_BACKGROUND_FPS = 30
 local APPLY_DELAY = 0.5
 
+local RECORDING_CVARS = {
+    nameplateShowFriends = "1",
+    nameplateShowFriendlyTotems = "0",
+    nameplateShowFriendlyPets = "0",
+    nameplateShowFriendlyGuardians = "0",
+    UnitNameFriendlyTotemName = "0",
+    UnitNameFriendlyPetName = "0",
+    UnitNameFriendlyGuardianName = "0",
+    UnitNameNPC = "0",
+}
+
 local saved
 local pendingView
 local pendingAt
@@ -22,13 +33,15 @@ local function Begin()
         return
     end
 
-    saved = {
-        ui = UIParent:IsShown(),
-        friends = GetCVar("nameplateShowFriends"),
-        fpsBk = GetCVar("maxFPSBk"),
-    }
+    saved = { ui = UIParent:IsShown(), fpsBk = GetCVar("maxFPSBk"), cvars = {} }
     UIParent:Hide()
-    SetCVar("nameplateShowFriends", "1")
+    for name, value in pairs(RECORDING_CVARS) do
+        local ok, old = pcall(GetCVar, name)
+        if ok and old then
+            saved.cvars[name] = old
+            SetCVar(name, value)
+        end
+    end
     if (tonumber(saved.fpsBk) or 0) < MIN_BACKGROUND_FPS then
         SetCVar("maxFPSBk", tostring(MIN_BACKGROUND_FPS))
     end
@@ -40,7 +53,9 @@ local function Finish()
         return
     end
 
-    SetCVar("nameplateShowFriends", saved.friends)
+    for name, value in pairs(saved.cvars) do
+        SetCVar(name, value)
+    end
     SetCVar("maxFPSBk", saved.fpsBk)
     if saved.ui then
         UIParent:Show()

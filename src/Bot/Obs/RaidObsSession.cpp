@@ -6,6 +6,7 @@
 
 #include "RaidObsSession.h"
 
+#include "AiFactory.h"
 #include "CharacterCache.h"
 #include "Creature.h"
 #include "Map.h"
@@ -331,6 +332,7 @@ std::string UnitRecordFields(Unit* unit)
     if (Player* player = unit->ToPlayer())
     {
         fields += ",\"c\":" + std::to_string(player->getClass());
+        fields += ",\"s\":" + std::to_string(AiFactory::GetPlayerSpecTab(player));
         fields += ",\"r\":" + Quoted(RoleOf(player));
         fields += ",\"h\":" + std::string(GET_PLAYERBOT_AI(player) ? "0" : "1");
     }
@@ -524,6 +526,7 @@ std::string ObsSession::RosterJson()
         out += "{\"g\":" + std::to_string(GuidKey(guid));
         out += ",\"n\":" + Quoted(player->GetName());
         out += ",\"c\":" + std::to_string(player->getClass());
+        out += ",\"s\":" + std::to_string(AiFactory::GetPlayerSpecTab(player));
         out += ",\"r\":" + Quoted(RoleOf(player));
         out += ",\"h\":" + std::string(GET_PLAYERBOT_AI(player) ? "0" : "1");
         out += "}";

@@ -9,7 +9,7 @@ import json
 import pathlib
 import sys
 
-SUPPORTED_SCHEMA = 19
+SUPPORTED_SCHEMA = 20
 
 # Columns of a `cov` row after the node id, in order. Rows are written with trailing zeros trimmed, so
 # a short row is padded back out here and a column appended in a later schema reads as zero on an
@@ -26,7 +26,7 @@ COVERAGE_COLUMNS = ("checks", "fires", "pushes", "won", "shared", "throttled", "
 # a ridden vehicle and appends power type and power % to a snapshot row, so an older file has no hull
 # damage and reads as short rows for power. v14 adds the `cheat` record and hdr.cfg.iccbuffs, so an
 # older file cannot say which cheat fired.
-READABLE_SCHEMAS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
+READABLE_SCHEMAS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)
 
 COMPACT_SCHEMA = 15
 CAST_DEFAULTS = {"tgt": 0, "ct": 0}
@@ -65,6 +65,8 @@ class Trace:
         self.entries: dict[int, int] = {}
         self.spells: dict[int, str] = {}
         self.roles: dict[int, str] = {}
+        self.classes: dict[int, int] = {}
+        self.specs: dict[int, int] = {}
         # Owner guid per pet/guardian/totem, v10 and up. Pet names are picked at summon time and repeat
         # across owners, so this is the only reliable way to say whose Wolf a row belongs to.
         self.owners: dict[int, int] = {}
@@ -114,6 +116,7 @@ class Trace:
                     for member in rec.get("roster", []):
                         self.names[member["g"]] = member["n"]
                         self.roles[member["g"]] = member.get("r", "?")
+                        self.player_kind(member)
                         if member.get("h"):
                             self.humans.add(member["g"])
                     continue
@@ -126,6 +129,7 @@ class Trace:
                     # header was written only ever appears here.
                     if "r" in rec:
                         self.roles[rec["g"]] = rec["r"]
+                        self.player_kind(rec)
                     if rec.get("h"):
                         self.humans.add(rec["g"])
                     if rec.get("own"):
@@ -174,6 +178,12 @@ class Trace:
                 f"warning: trace schema v{version}, this tool understands v{SUPPORTED_SCHEMA}",
                 file=sys.stderr,
             )
+
+    def player_kind(self, rec: dict) -> None:
+        if "c" in rec:
+            self.classes[rec["g"]] = rec["c"]
+        if "s" in rec:
+            self.specs[rec["g"]] = rec["s"]
 
     def name(self, guid) -> str:
         if not guid:

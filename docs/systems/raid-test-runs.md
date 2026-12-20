@@ -448,9 +448,27 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   its first recording: `POOLS_PER_RAID` stops at 30, so no window takes it.
 - **Camera:** a talentless mage on the user's GM account, which carries
   `NOKICK` (`.account flag add <account> NOKICK`) so the client's AFK logout
-  is refused (`PreventAFKLogout` is 0 here). WoW stays open and never
-  minimized (a minimized window renders nothing), and Windows unlocked;
+  is refused (`PreventAFKLogout` is 0 here). Windows stays unlocked;
   preflight refuses otherwise.
+- **Client** (`wowclient.py`) runs in the background, so the user can play
+  meanwhile, retail WoW included. `pov.py camera-setup --camera <char>` asks
+  once for the account password and keeps it DPAPI-encrypted in
+  `%LOCALAPPDATA%\raid-pov\camera.dpapi`. With the camera offline, `record`
+  sets `accountName` and `lastCharacterIndex` in `Config.wtf`, starts the
+  client and logs in by `PostMessage` to its window, never `SendInput`, which
+  types into whatever window is in front. The authserver's `last_login`, then
+  the character's `online`, tell when each step landed; it gives up after
+  three fresh starts, and closes the client it started at the end. An open
+  camera client (the only 3.3.5 window) is used and left open.
+  - A minimized window renders nothing, so the recorder restores it without
+    activating it. It is resized to the video's 2560×1440 physical pixels, the
+    user's own restored afterwards: of a window covering the whole monitor,
+    `gfxcapture` gets only the first frame.
+  - The client takes the foreground while the user is away; as long as the
+    recorder runs it, the foreground goes straight back to the window that
+    had it, else to the next one below. Windows can keep refusing that to the
+    long-running recorder, so a freshly started `wowclient.py <from> <to>`
+    retries it.
 - **Placing it:** each view is its own run, one after another. The recorder
   retries `.dc test watch <run> camera=<char> seat=<role>|overhead` over
   SOAP until the run is in the instance. A role seat whose bot dies holds
@@ -460,14 +478,21 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   `pov.py` holds a boss's centre and height once its first overhead video is
   checked.
 - **`RaidPov` addon** (`tools/addons/RaidPov/`) on the camera: `/pov on`
-  once, then frame each view and `/pov save follow` or `/pov save overhead`.
-  On DC's camera whisper it restores that view, hides the interface, turns
-  on friendly nameplates and keeps 30 fps in the background.
-- **Capture:** ffmpeg `gfxcapture` of the WoW window, 1440p30 NVENC to
-  `raw.mkv` plus 720p live HLS in `_live/`. Frames carry host wall-clock
-  time (`setpts` on `RTCTIME` from a t0 the script picks): a start read off
-  ffmpeg's progress output was ~0.5 s late, the encoder holding frames back.
-  Stop ffmpeg with `q` on stdin; a killed one leaves an MKV no player opens.
+  once, then frame each view and `/pov save follow` or `/pov save overhead`;
+  saved views survive a client restart. On DC's camera whisper it restores
+  that view, hides the interface, keeps 30 fps in the background, shows
+  friendly nameplates and turns off those of totems, pets and summons,
+  restoring every CVar it set once the view ends. The small engine names
+  under pets and summons ("Spirit Wolf <X's Pet>") still show: none of the
+  client's `UnitName*` CVars hid them. The client lacks `C_NamePlate`, and the
+  camera never got a plate for a friendly bot, so the addon can't mark bots:
+  the map below does.
+- **Capture:** ffmpeg `gfxcapture` of the WoW window, even with another
+  window over it, 1440p30 NVENC to `raw.mkv` plus 720p live HLS in `_live/`.
+  Frames carry host wall-clock time (`setpts` on `RTCTIME` from a t0 the
+  script picks): a start read off ffmpeg's progress output was ~0.5 s late,
+  the encoder holding frames back. Stop ffmpeg with `q` on stdin; a killed
+  one leaves an MKV no player opens.
 - **Output** in `D:\OBSRecordings\raid-pov\<boss>-<diff>-<date>-<view>\`,
   per pull: `pullN.mkv` from 10 s before the pull to 5 s after its end, with
   switchable ASS subtitles and a chapter per phase change and death;
@@ -484,6 +509,15 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   and its spells on raid members, with targets, its moves with `move.by`,
   its health. Never the action stream. A damage dealer's instants on enemies
   never show: the trace has no row for them.
+- **Map** (`raidobs/raidmap.py`), in the same subtitles, on the right in every
+  view: each bot a dot in its class colour, grey once dead, labelled with its
+  spec from the trace's `s` (feral: Bear when tanking, else Cat; before v20
+  its role); the boss a red square, its name in the labels. Bots within 24 px
+  share one label, and so do groups whose labels would overlap (width
+  estimated per letter); a label too wide for its side slides back into the
+  panel. The panel fits the bots' pull positions and turns like the overhead
+  camera: the boss's spawn facing (world DB `creature.orientation`) points
+  up, an N marks north.
 - **iPad:** `pov.py serve` (port 8770, read-only, that folder only, Range
   answers for seeking) lists recordings with `vlc-x-callback://` links,
   plus the live stream while one runs; `pov.py startup` adds a Startup-folder
