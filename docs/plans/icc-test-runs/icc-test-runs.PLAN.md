@@ -191,6 +191,14 @@ a pool (`pulls` 2) on the same running build with `--skip-rebuild`, since
 another session's uncommitted DC and RaidPov edits sit in the trees; start
 nothing after it.
 
+**Window 199, the same build at 60 raids** (2026-12-20): 150 of 150 valid,
+gap p95 322 ms, p99 341, max 0.9 s. Four drops were the load: Putricide 25N
+20 kills, clean 7/6/7, Expunged Gas 1.4 a pull; Deathwhisper 25H 27 kills,
+clean 9/8/6, Frostbolt Volley 1.2; Council 25H 28, clean 10/9/8; Valithria
+25H 29, clean 10/10/8. Mimiron stays low at 60 too: 25 kills, clean 8/6/6
+(12-05: 27, 8/9/8); the merge left its own code alone. Questions with the
+user: back to at most 60 raids for later windows, and a Mimiron lane.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed

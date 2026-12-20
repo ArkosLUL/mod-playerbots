@@ -342,10 +342,12 @@ newer docs commit.
   fight (1 to 120 raids), ~390-430 ms while runs start. Lower
   `--max-raids` for the next window when it climbs well above that, pulls are
   voided for freezes, or DC spawns time out.
-- At 60 raids: world tick median 34-39 ms, p95 144-207 ms. 120 raids ran at
-  once with no freeze (gap p99 476 ms, max 2 s), the worldserver's 14 GB
-  leaving the host ~5 GB free. Before `RefreshShare`, the refresh capped
-  throughput at ~6 pulls a minute.
+- At 60 raids: world tick median 34-39 ms, p95 144-207 ms, gap p99 341 ms,
+  max 0.9 s. 120 raids ran at once with no freeze (p99 476 ms, max 2 s), the
+  worldserver's 14 GB leaving the host ~5 GB free, but from 90 bots play
+  worse: on the same code Putricide 25N fell from 20 kills of 30 at 60 to 13
+  at 90, Deathwhisper 25H from 27 to 23 at 120. Before `RefreshShare`, the
+  refresh capped throughput at ~6 pulls a minute.
 - `build.sh` beside 30 raids: p95 449-775 ms, logins up to 88 s against the
   90 s 10-man spawn limit.
 - Traces run ~21 MB per 25-man pull, ~10 GB an hour at 60 raids.
