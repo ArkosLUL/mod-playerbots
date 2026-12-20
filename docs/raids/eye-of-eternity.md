@@ -521,3 +521,14 @@ twenty-five bots on one small platform asking the same questions every tick is i
   every 300 ms: each starts a walk, boarding or peel the `MotionMaster` carries on with. `malygos`,
   `malygos on disk` and `malygos drake flight` stay per-tick: they gate positioning and vehicle
   steering.
+
+## Test runs
+
+Scenario `eoe-malygos` ([raid test runs](../systems/raid-test-runs.md)): with no navmesh the raid drops at
+the entrance's landing point (728.06, 1329.03, 275), also where a wipe revives it, and the main tank uses
+the Focusing Iris every pull, since his reset brings it back. Two tanks and five healers at 25, two and
+three at 10.
+
+**Baseline** 25N on `9aed8c1b4` (DC `b157c02`), 30 pulls: 24 kills, mostly 6-7 min with 0-1 deaths; clean
+A 8, B 9, C 7, so not done. Wipes: three in P1 at 87-91% within 1:50, two at 50-54%, one at 40% after
+10:51. Arcane Breath killed 129, 84 of them (61079) in 7 pulls from a median 0:25; Arcane Storm 56.

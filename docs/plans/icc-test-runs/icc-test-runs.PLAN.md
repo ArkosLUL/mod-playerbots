@@ -173,6 +173,21 @@ of 120 raids, which later windows keep (the user, 2026-12-20). The stop
 ended 33 jobs at once and their parallel reports ran the PC out of RAM;
 reports now run two at a time (`3f854040a`).
 
+**Windows 197-198, head `9aed8c1b4`** (2026-12-20): 48 of 48 jobs, 30
+valid pulls each, no crash; 120 raids ran at once (gap p95 352 ms, p99 476,
+max 2 s; host ~5 GB free). Clear drops against the last pre-merge build:
+Putricide 25N 13 kills (20), median 29.5 deaths (2.5), Expunged Gas 6.4 a
+pull now on top; Deathwhisper 25H 23 kills (30), clean 8/4/5 (10/9/8), her
+melee and Frostbolt Volley 2.8 a pull each. Now one or two short of the done
+rule: Blood Prince Council 25H 8/7/7 (25 kills, 29), Valithria 25H 9/7/9,
+Mimiron 7/9/6. Everything else held (the done bosses still pass), Thorim (22
+kills, 7 of 10) and Flame Leviathan (30, 9 of 10) improved; Lich King and
+Sindragosa 0 kills, Putricide 25H 1, as before. Malygos' first run: 24
+kills, clean 8/9/7 (baseline in `docs/raids/eye-of-eternity.md`). Not yet
+told apart: the merge (it rewrote `MovementActions.cpp` and core spell
+code) or the load (90-120 raids at once, at most 60 before). The user is
+asked whether to rerun the five drops at most 60 at once on a fresh build.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
