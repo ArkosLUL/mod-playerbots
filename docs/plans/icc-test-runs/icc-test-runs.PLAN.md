@@ -209,7 +209,14 @@ into; whether to polish its phase 2 storm is with the user.
 circles, a balcony start). DC gets the tank-only start point; Sindragosa
 r24 builds the rest, then one window with Sindragosa alone at 25N and 25H,
 and nothing starts after it. Mimiron's phase 2 storm: no answer, nothing
-started.
+started. Done 2026-12-21: r24 merged (`f68d176a4`), window 200 on
+`1d5de4ee3` at 60 raids, no kill. Median health left 25N 18/21/20% (A/B/C;
+r23 on window 194 at 60 raids: 20/22/20), 25H 23/24/23% (26/28/27); 25H
+early Asphyxiation 26 deaths (52). Guide: 334 hold fails 57 of 60 (one
+25H pull: she sat 5 yd east of L facing east from the pull, 6 yd after a
+Cold), 338 circle passes 49 of 60, Asphyxiation over 3 ticks in all 60. A
+25H overhead recording sits in `D:\OBSRecordings\raid-pov\`
+(`sindragosa-25h-20261221-0107-overhead`).
 
 **Putricide feedback** (the user, 2026-12-21): decisions 341-345 (hit him
 down to 83%, tanked at the eaten puddle's edge, speed boosts only with the
@@ -2185,6 +2192,9 @@ trace time + about 11 s).
     died to Remorseless Winter in its first 6 s. The user: "tank holding him
     should start dragging him towards the edge and other bots should start
     repositioning accordingly".
+352. **Lich King build waits too** (2026-12-21): 347-351 build tomorrow
+    with Putricide r35 (346), as Lich King r34, one window for both when
+    the user says go ("Yes, tomorrow").
 
 ## Facts
 
