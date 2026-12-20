@@ -250,6 +250,22 @@ bool IccSindragosaFlyInShieldAction::Execute(Event /*event*/)
     return target && botAI->CastSpell(spell, target);
 }
 
+bool IccSindragosaCircleSummonAction::Execute(Event /*event*/)
+{
+    return IsSgCircleSummonDue(botAI) && botAI->CastSpell("demonic circle: summon", bot);
+}
+
+bool IccSindragosaCircleTeleportAction::Execute(Event /*event*/)
+{
+    if (!IsSgCircleTeleportDue(botAI))
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell("demonic circle: teleport", bot);
+}
+
 bool IccSindragosaHealAction::Execute(Event /*event*/)
 {
     Player* target = GetSgHealTarget(botAI);

@@ -156,6 +156,7 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
     if (phase == IccSindragosaPhaseId::Air && st.phase != IccSindragosaPhaseId::Air)
     {
         st.airStartMs = now;
+        st.anchor = ICC_SG_LAND;
         st.stationReached = false;
         st.released = false;
         st.airMarkers.clear();

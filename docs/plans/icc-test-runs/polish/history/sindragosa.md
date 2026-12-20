@@ -1765,3 +1765,89 @@ pulls), `--cold` `free out` runs at its spot; Asphyxiation back to about
 and H prisoners dying less (84, 35); no ground block healer hit; melee
 within 2.5 yd of her centre under 10 ground hits; `last beacons`, `rear
 tombs` and `313 block heals` still passing.
+
+## Round 23 (no window; r22's 0a51a109f untested, 7a2e2c5b5 re-read)
+
+**Read:** decisions 326-328 and the video study's lane items a1 and a2
+(`facts/sindragosa-video.md`); round 21's 60 pulls on 7a2e2c5b5 again:
+every last-phase tomb's life, time to its floor, prisoner and the hiders
+behind it as it died, each free tank hide's start, arrival and reset, and
+the r23 reader's `--last` and new `--guide` lines.
+
+**Verdict on r22:** none, no window since its merge.
+
+**Deaths a pull** (7a2e2c5b5, from r22): 25N Frost Aura 10.1, her melee
+6.5, Cleave 4.3, Frost Breath 3.6, Chilled 2.7; 25H Frost Aura 13.2, her
+melee 7.7, Cleave 3.4, Frost Breath 2.2, Asphyxiation 2.0.
+
+**Why A's tombs die early (a1).** Life from landing, by tomb:
+
+| Tomb | Tombs | Median life | To its floor | Floor to gone |
+|---|---|---|---|---|
+| 25N first (A) | 30 | 11.8 s (9.5-17.5) | 7.9 s | 4.4 s |
+| 25N later A | 24 | 21.7 s | 13.5 s | 5.5 s |
+| 25N B | 43 | 20.3 s | 13.0 s | 6.2 s |
+| 25H first (A) | 25 | 13.0 s | 7.3 s | 5.5 s |
+| 25H B | 18 | 21.2 s | | 6.3 s |
+
+The last phase's first tomb always lands at A, with the raid at 3 stacks:
+everyone hides behind it and wears it to 20% in about 7.5 s, and DoTs and
+procs already on it carry it through the floor at 3-4% a second (after
+the floor only Wandering Plague procs show as casts; periodic ticks are
+untraced). No prisoner died first. Hiders left stacked as it died: 25H
+82 of 465, 25N 2 of 625; on later tombs 25N 98 (A) and 75 (B) plus 14 of
+59 free tank hides, 25H 46 (B) plus 3 of 16. A hide lasts a median 7.9 s to
+its reset (the free tank 13.0 s, walking from F); the free tank's hide
+began 0.3-0.9 s after landing but reached the tomb a median 9.3-10.1 s
+after it (36 25N, 11 25H hides, none within 5 s).
+
+**Swaps (a2).** 59 25N and 36 25H last-phase hand-overs: outgoing
+stacks a median 1 (worst 13, 7), incoming 1 and 0 (worst 7, 4; 92 of 95
+at 2 or less); the outgoing tank reset in 28 of 59 and 6 of 36, a median
+39 s and 35 s after. `swap rhythm` fails 26 of 30 25N and 10 of 23
+graded 25H.
+
+**Built.**
+
+- 326: a free tank at 1+ stacks hides behind the newest tomb, A or B
+  (`NewestOnSpotB` gone); its tries renew only once it holds or swaps.
+  While a member is beaconed it waits 13 yd off the spot of the beacon
+  with the most time left, straight behind it from her, else turned
+  ±20° up to 120°, nearer side first: on the floor, 23 yd off the Tail
+  Smash point, 12 yd off every beacon's spot (`sg.hide` `wait`), kept
+  1.5 s past the last beacon; the Tail Smash wait applies to it.
+- 327: `SWAP_BUFFET_MAX` 1 to 2.
+- a1: a tomb a living, stacked hider took in the last 14 s is covered
+  (`sg.tombcover`): floor 20 points higher (40%, 10-man 60%), not
+  breakable unless its prisoner is in danger. A player hider counts from
+  reaching within 3.5 yd of the tomb's hide spot (review).
+
+**Navprobe** (her at H; the spot moves with her and the beacon): A wait
+(4451.71, 2453.93), turned +20..+120° (4454.61, 2457.39), (4456.16,
+2461.63), (4456.16, 2466.14), (4454.61, 2470.39), (4451.71, 2473.85),
+(4447.80, 2476.10); -20..-120° (4447.80, 2451.67), (4443.36, 2450.89),
+(4438.91, 2451.67), (4435.00, 2453.93), (4432.10, 2457.39), (4430.55,
+2461.63). B wait (4402.48, 2450.98); +20..+120° (4406.58, 2449.08),
+(4411.07, 2448.68), (4415.43, 2449.85), (4419.13, 2452.44), (4421.72,
+2456.14), (4422.89, 2460.50); -20..-120° (4399.29, 2454.18), (4397.38,
+2458.27), (4396.99, 2462.77), (4398.16, 2467.13), (4400.75, 2470.83),
+(4404.45, 2473.42).
+
+**Reader.** `--last`: tombs' covered time, swaps (both tanks' stacks, the
+outgoing reset), free tank hides (begun, at the tomb, reset). `--guide`:
+`326 free hide` (replaces 292), `328 tomb arrival`, `buffet cover`, `swap
+rhythm` (the video: holds after the first swap at most 31 s, out at most
+5, in at most 2); `tomb pace` allows 30 points over the floor while
+covered; `298 last flank` skips the wait. Tests.
+
+**Code, shared code:** Sindragosa `Walks`, `Targets`, `Tanks`, `Tick`,
+`State`; none shared.
+
+**Next window should show:** the free tank behind each tomb within 5 s
+of its landing (`328 tomb arrival`) and `326 free hide` passing; most
+outgoing tanks resetting (`--last` swaps), `swap rhythm` failing under
+15 of 53 (36), `swap stacks` under 44; `buffet cover` under 20 (39);
+last-phase Asphyxiation no worse (72 25N and 19 25H ticks, 4 deaths);
+no free tank tombed off its wait; r22's items (no last-phase free tank
+Cold hit, Asphyxiation per air-phase prisoner about 0.03 and 0.10, no
+ground block healer hit).

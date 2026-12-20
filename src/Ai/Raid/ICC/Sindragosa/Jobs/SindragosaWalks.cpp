@@ -18,6 +18,7 @@
 #include "BossAuraTriggers.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "GameObject.h"
 #include "SindragosaBeacons.h"
 #include "SindragosaTargets.h"
 #include "SindragosaUnchained.h"
@@ -42,9 +43,9 @@ constexpr float UNPARK = 2.5f;
 static_assert(PARK < UNPARK, "a walk has to end inside its own trigger");
 constexpr float FLOOR_TOLERANCE = 1.5f;
 constexpr float FLOOR_Z_SLACK = 10.0f;
+constexpr float FLOOR_LEVEL_SLACK = 1.5f;
 constexpr float EDGE_KEEP = 2.0f;
 constexpr float EDGE_STEP = 0.5f;
-constexpr float COLD_RANGE = 29.5f;
 constexpr float SPLASH_TRIGGER = 12.0f;
 constexpr float SPLASH_CLEAR = 13.5f;
 constexpr float SPLASH_SWEEP = 25.0f;
@@ -62,9 +63,8 @@ constexpr float FREE_WAIT_TURN_DEG = 20.0f;
 constexpr uint8 FREE_WAIT_TURNS = 6;
 constexpr float FREE_WAIT_REPICK = 2.0f;
 constexpr uint32 FREE_WAIT_LINGER_MS = 1500;
-constexpr uint32 TOMB_COVER_MS = 14000;
+constexpr uint32 TOMB_COVER_MS = 8000;
 constexpr float ESCAPE_TOMB_KEEP = 8.0f;
-constexpr float DRAG_SLACK = 2.0f;
 constexpr float STAND_TURN_DEG = 10.0f;
 constexpr uint8 STAND_TURNS = 6;
 constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
@@ -91,12 +91,16 @@ constexpr int32 TAIL_SPLASH_LEAD_MS = 7000;
 constexpr float BLOCK_IN = 1.5f;
 constexpr float BLOCK_BREATH_KEEP_DEG = 40.0f;
 constexpr float BLOCK_BREATH_REACH = 62.0f;
+constexpr uint32 SPELL_SG_DEMONIC_CIRCLE_SUMMON = 48018;
+constexpr uint32 SPELL_SG_DEMONIC_CIRCLE_TELEPORT = 48020;
+constexpr float CIRCLE_KEEP = COLD_RANGE - PARK;
+constexpr float CIRCLE_USE = 36.0f;
+constexpr float CIRCLE_REACH = 40.0f;
 
 enum class StandKind : uint8
 {
     None,
     Tank,
-    Drag,
     Melee,
     Flank,
     Ranged,
@@ -127,7 +131,7 @@ bool FloorSpot(Player* bot, Position const& wanted, Position& out)
 {
     Position const floor = ValidateStaticFloorPoint(bot, wanted);
     if (floor.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
-        std::fabs(floor.GetPositionZ() - wanted.GetPositionZ()) > FLOOR_Z_SLACK)
+        std::fabs(floor.GetPositionZ() - ICC_SG_LAND.GetPositionZ()) > FLOOR_LEVEL_SLACK)
         return false;
 
     out = floor;
@@ -217,7 +221,7 @@ bool HideSpot(Player* bot, Position const& from, Position const& tomb, float beh
 Position FloorStand(Player* bot, Position const& anchor, Polar const& polar)
 {
     Position const tail = PolarSpot(anchor, TAIL_SMASH);
-    float const toTail = polar.deg < TAIL_SMASH.deg ? STAND_TURN_DEG : -STAND_TURN_DEG;
+    float const toTail = TowardTail(polar.deg) * STAND_TURN_DEG;
     for (uint8 turn = 0; turn <= STAND_TURNS; ++turn)
     {
         Position const wanted = PolarSpot(anchor, {polar.deg + turn * toTail, polar.r});
@@ -433,13 +437,29 @@ bool UnchainedEndsInCold(SgState const& st, Player* bot, Spell* cold)
 }
 
 template <size_t N>
-Position TankColdSpot(Player* bot, Position const& her, float deg, float const (&turns)[N])
+Position TankColdSpot(Player* bot, Position const& her, float deg, float const (&turns)[N], float sign = 1.0f)
 {
     for (float turn : turns)
-        if (Position spot; FloorSpot(bot, PolarSpot(her, {deg + turn, COLD_HOLDER.r}), spot))
+        if (Position spot; FloorSpot(bot, PolarSpot(her, {deg + sign * turn, COLD_HOLDER.r}), spot))
             return spot;
 
     return FloorOrEdge(bot, her, PolarSpot(her, {deg, COLD_HOLDER.r}));
+}
+
+bool SpellReady(Player* bot, uint32 spellId)
+{
+    return bot->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId);
+}
+
+GameObject* UsableCircle(SgState const& st, Player* bot)
+{
+    GameObject* circle =
+        bot->getClass() == CLASS_WARLOCK ? bot->GetGameObject(SPELL_SG_DEMONIC_CIRCLE_SUMMON) : nullptr;
+    if (!circle)
+        return nullptr;
+
+    float const off = circle->GetExactDist2d(st.anchor);
+    return off >= CIRCLE_KEEP && off <= CIRCLE_USE ? circle : nullptr;
 }
 
 Position HolderColdSpot(SgState const& st, Position const& her)
@@ -528,7 +548,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 
     if (RoleOf(st, bot) == TankRole::Free && bot->GetExactDist2d(her) > BODY_KEEP)
     {
-        bs.coldSpot = TankColdSpot(bot, her, STAND_FLANK.deg, FREE_OUT_TURNS);
+        bs.coldSpot = TankColdSpot(bot, her, STAND_FLANK.deg, FREE_OUT_TURNS, TowardTail(STAND_FLANK.deg));
         bs.coldNote = "free out";
         return;
     }
@@ -541,6 +561,15 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     }
 
     std::vector<Position> const hazards = BeaconHazards(st, bot);
+    if (GameObject* circle = carrier ? nullptr : UsableCircle(st, bot))
+        if (circle->GetExactDist2d(her) > COLD_CLEAR && bot->GetExactDist2d(circle) <= CIRCLE_REACH &&
+            SpellReady(bot, SPELL_SG_DEMONIC_CIRCLE_TELEPORT) && !EscapeFouled(st, hazards, circle->GetPosition()))
+        {
+            bs.coldSpot = circle->GetPosition();
+            bs.coldNote = "circle";
+            return;
+        }
+
     if (healsHolder && HolderSideEscape(st, bot, her, hazards, bs.coldSpot))
     {
         bs.coldNote = "heal range";
@@ -968,7 +997,7 @@ StandKind StandFor(SgState const& st, Player* bot, Creature* boss, uint32 now)
             return StandKind::None;
 
         if (st.released && IsTankPlayer(bot))
-            return StandKind::Drag;
+            return st.holder == bot->GetGUID() ? StandKind::Tank : StandKind::Flank;
 
         auto const itr = st.bots.find(bot->GetGUID());
         bool const hid = itr != st.bots.end() && itr->second.hidThisAir;
@@ -976,7 +1005,7 @@ StandKind StandFor(SgState const& st, Player* bot, Creature* boss, uint32 now)
     }
 
     if (st.holder == bot->GetGUID())
-        return st.drag ? StandKind::Drag : StandKind::Tank;
+        return StandKind::Tank;
 
     bool const swapWalk = st.swapper == bot->GetGUID() && !st.swapMissed && st.lastBreathMs &&
                           getMSTimeDiff(st.lastBreathMs, now) >= SWAP_WALK_MS;
@@ -998,8 +1027,6 @@ Position StandSpot(SgState const& st, StandKind kind)
     {
         case StandKind::Tank:
             return st.stands.tank;
-        case StandKind::Drag:
-            return ICC_SG_DRAG;
         case StandKind::Melee:
             return st.stands.melee;
         case StandKind::Flank:
@@ -1019,8 +1046,6 @@ char const* StandName(StandKind kind)
     {
         case StandKind::Tank:
             return "T";
-        case StandKind::Drag:
-            return "drag";
         case StandKind::Melee:
             return "M";
         case StandKind::Flank:
@@ -1102,6 +1127,34 @@ char const* NitroName(WalkKind kind)
     }
 }
 
+void UpdateCircle(SgState const& st, SgBotState& bs, Player* bot, Creature* boss, StandKind stand)
+{
+    bs.circleDue = false;
+    bs.circleTeleport = false;
+    if (bot->getClass() != CLASS_WARLOCK)
+        return;
+
+    GameObject* circle = UsableCircle(st, bot);
+    NoteDerived(bot, "sg.circle", circle ? "1" : "0");
+    if (circle)
+    {
+        bs.circleTeleport = bs.cold && bs.coldNote == "circle" && boss->IsInCombat() &&
+                            bot->GetExactDist2d(boss) <= COLD_RANGE && bot->GetExactDist2d(circle) <= CIRCLE_REACH &&
+                            SpellReady(bot, SPELL_SG_DEMONIC_CIRCLE_TELEPORT);
+        return;
+    }
+
+    bs.circleDue = stand == StandKind::Ranged && bs.walk == WalkKind::Stand && bs.walkParked && !IsTombed(bot) &&
+                   !IsBeaconed(bot) && !CarriesUnchained(bot) && bot->HasSpell(SPELL_SG_DEMONIC_CIRCLE_SUMMON);
+}
+
+bool CircleOf(PlayerbotAI* botAI, bool teleport)
+{
+    SgState const* st = StateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && (teleport ? bs->circleTeleport : bs->circleDue);
+}
+
 bool WalkOf(PlayerbotAI* botAI, WalkKind kind, Position& spot)
 {
     SgState const* st = StateOf(botAI);
@@ -1120,7 +1173,6 @@ void UpdateStands(SgState& st, Player* bot)
     if (stands.valid && stands.anchor.GetExactDist2d(st.anchor) < 0.1f)
         return;
 
-    bool const drag = st.anchor.GetPositionX() < ICC_SG_HOLD.GetPositionX() - DRAG_SLACK;
     stands.valid = true;
     stands.anchor = st.anchor;
     stands.tank = FloorOrEdge(bot, st.anchor, PolarSpot(st.anchor, STAND_HOLDER));
@@ -1129,8 +1181,6 @@ void UpdateStands(SgState& st, Player* bot)
     stands.ranged = FloorStand(bot, st.anchor, STAND_RANGED);
     for (size_t i = 0; i < sizeof(TOMB_SPOTS) / sizeof(TOMB_SPOTS[0]); ++i)
         stands.tombs[i] = FloorStand(bot, st.anchor, TOMB_SPOTS[i]);
-
-    st.drag = drag;
 }
 
 void UpdateKeptTombs(SgState& st, Player* bot, uint32 now)
@@ -1254,7 +1304,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
 
     bool const standYields = stand != StandKind::None &&
                              (beaconYields || !SegmentClear(unstable, bot->GetPosition(), standTarget, BACKLASH_KEEP));
-    bool const waits = (stand == StandKind::Tank || stand == StandKind::Drag) && WaitsForHer(st, bot, boss);
+    bool const waits = stand == StandKind::Tank && WaitsForHer(st, bot, boss);
 
     Position dodgeSpot;
     bool const dodge = live && TailDodgeDue(st, bot, boss, hazards, now, dodgeSpot);
@@ -1324,6 +1374,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
                healStop || bs.tailWait;
     bs.halt = bs.walk == WalkKind::None && (standYields || holds || bs.unchainedWait || healStop || bs.tailWait);
     bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
+    UpdateCircle(st, bs, bot, boss, stand);
 
     char const* const standNote = bs.tailDodge                 ? "dodge"
                                   : bs.walk == WalkKind::Stand ? StandName(stand)
@@ -1411,6 +1462,8 @@ bool GetSgBuffetHideWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(bot
 bool GetSgUnchainedWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Unchained, spot); }
 bool GetSgStandWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Stand, spot); }
 bool GetSgBlockWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Block, spot); }
+bool IsSgCircleSummonDue(PlayerbotAI* botAI) { return CircleOf(botAI, false); }
+bool IsSgCircleTeleportDue(PlayerbotAI* botAI) { return CircleOf(botAI, true); }
 
 bool IsSgMovementOwned(PlayerbotAI* botAI)
 {

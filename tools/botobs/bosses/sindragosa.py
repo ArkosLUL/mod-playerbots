@@ -36,11 +36,13 @@ What the generic views miss here:
   `sg.drake.brake` the same against the drake's holder, for a tank holding no drake all fight and for
   anyone else while Rimefang is up (`sg.drake.air` `1`). `sg.drake.tank` is the drake a tank holds:
   `1` Rimefang, `2` Spinestalker.
-- **`sg.beacon` is a beaconed bot's spot**: `1`-`6` in the two tomb columns north of her landing
-  spot in the air, `7` and `8` the last phase's A and B, `0` once it ends.
-- **The fight is held on the far side**: `sg.drag` is `1` while she stands over 2 yd south of her hold
-  spot, `0` once she is past that. The holder takes the drag spot north of her landing while it is `1`,
-  and every tank does once the air phase's tombs are let go. `sg.target` `flying` is her in
+- **`sg.beacon` is a beaconed bot's spot**: `1`-`6` the air phase's three pairs north of her landing
+  spot (`1`-`2` nearest her, 10-man that pair only), `7` and `8` the last phase's A and B, `0` once it
+  ends.
+- **She is held on her landing spot, side to the balcony**: the holder east of her, the raid north of
+  her on the balcony; once the air phase's tombs are let go the holder takes T and the free tank F
+  round her landing spot. `sg.circle` is a warlock bot's Demonic Circle, `1` while one lies 28.5-36 yd
+  from her, where Icy Grip can't reach it and its teleport can, `0` otherwise. `sg.target` `flying` is her in
   the air within a ranged bot's 30 yd, `flank` the free tank kept off her on the ground and between
   last-phase swaps, `opener` a DPS
   bot kept off her while the ICC opener holds it, `rear <tomb>` a melee DPS bot on an air tomb in her
@@ -55,18 +57,19 @@ What the generic views miss here:
   marker, `buffet <tomb>` from Mystic Buffet, `block <tomb>` a raid healer inside the ice block of a
   tomb whose prisoner asphyxiates, to heal it, `wait` the last-phase free tank just outside a beacon's
   splash, to step behind its tomb as it lands. `sg.tombcover` is `1` while a last-phase tomb is held
-  20 points over its floor for a bot or player hiding behind it from Mystic Buffet, 14 s per hide at most.
+  10 points over its floor for a bot or player hiding behind it from Mystic Buffet, 8 s per hide at most.
   `sg.gripstop` is `1` on the ground from 6.5 s before her earliest Icy Grip until the Cold ends, when
   heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `F` the free
-  tank's flank, `S`, `stage`, `drag`; `wait` while its walk would cut through a beacon's splash or,
+  tank's flank, `S`, `stage`; `wait` while its walk would cut through a beacon's splash or,
   heroic, a stage walk through the Backlash of a bot holding Instability, or while it waits out its
   own Instability, `hold` while the holder stands still for her to chase it, `heal` while a healer
   stops its walk for a tank under 50% in its 38 yd, `tail` while its walk would cross her next Tail
   Smash, `dodge` while it steps out of that Tail Smash's reach, overriding a Blistering Cold walk once
   out of the Cold's), `sg.cold` (`tout` the
   holder's step out, `free out` the free tank's step out on its flank from over 4.5 yd off her, where
-  Icy Grip left it, `escape N` one of the three far escapes, `heal range` a healer's or frost aura
+  Icy Grip left it, `circle` a gripped warlock bot's own Demonic Circle, teleported to,
+  `escape N` one of the three far escapes, `heal range` a healer's or frost aura
   paladin's grid node in reach of the holder, `unchained N` a carrier's own node, `beacon` a last-phase
   beaconed bot's own spot), `sg.unchained` (`spot N`, N a node of the
   heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass
@@ -231,9 +234,17 @@ EXTERNAL_STACKS = 5
 BREATH_HIT_MS = 1000
 BUTTON_LEAD_MS = 8000
 BEACON_NOTE_MS = 1500
-HOLD_X = 4426.0
+LAND = (4419.19, 2484.57)
 HOLD_SLACK = 3.0
-DRAG_WITHIN_MS = 15000
+HOLD_FACING_DEG = 270.0
+HOLD_FACING_SLACK_DEG = 45.0
+HOLD_FROM_MS = 5000
+HOLD_UNTIL_MS = 15000
+PAIR_NEAR = 5.0
+PAIRS_APART = 10.0
+CLASS_WARLOCK = 9
+CIRCLE_TELEPORT = 48020
+GRIP_LEAD_MS = 3000
 UNCHAINED_HOLD_STACKS = 3
 HEAL_DUTIES = {"1": "tanks", "2": "raid"}
 NITRO_BOOSTS = 54861
@@ -281,8 +292,8 @@ PURGE_WITHIN_MS = 8000
 PURGE_COOLDOWN_MS = 300000
 FREE_CAST_MIN_MS = 3000
 TOMB_SPOT_BAND = (25.0, 30.0)
-SPOT_A_DEG = 310.0
-SPOT_B_DEG = 235.0
+SPOT_A_DEG = 320.0
+SPOT_B_DEG = 35.0
 CHILLED_GROUND_STOP = 6
 CHILLED_RESET_STOP = 1
 CHILLED_LAST_STOP = 4
@@ -290,7 +301,7 @@ CHILLED_RESET_HP = 38.0
 CLOAK_WITHIN_MS = 2000
 CLOAK_COOLDOWN_MS = 90000
 FREE_WAIT = "wait"
-COVER_MARGIN_PCT = 20
+COVER_MARGIN_PCT = 10
 SWAP_GAP_MS = 1000
 SWAP_HOLD_MS = 31000
 SWAP_IN_STACKS = 2
@@ -1350,7 +1361,7 @@ def guide_free_flank(trace: Trace) -> GuideLine:
     tactic = "293 free flank"
     rule = (f"a free tank bot (sg.tank 2) on the ground casts nothing on her but Icy Grip's forced jump, and at most "
             f"{FRONT_SHARE:.0%} of its "
-            f"samples within {MELEE_NEAR:g} yd of her lie on the raid's side (y below hers); not graded in the "
+            f"samples within {MELEE_NEAR:g} yd of her lie on the raid's side (x above hers); not graded in the "
             f"first {FLANK_SETTLE_MS // 1000} s of each ground phase nor for {FLANK_GRIP_MS // 1000} s from each "
             f"Icy Grip")
     boss = boss_guid(trace)
@@ -1372,7 +1383,7 @@ def guide_free_flank(trace: Trace) -> GuideLine:
             if her is None or apart(her, row) > MELEE_NEAR:
                 continue
             total += 1
-            raid_side += row[2] < her[2]
+            raid_side += row[1] > her[1]
     cast = sum(1 for rec in trace.of("cast")
                if rec.get("tgt") == boss and rec.get("sp") != ICY_GRIP_JUMP and graded(rec.get("s"), rec["t"]))
     if not total and not cast:
@@ -2417,12 +2428,13 @@ def on_spot_b(tomb: tuple, her: tuple) -> bool:
 def guide_tomb_spots(trace: Trace) -> GuideLine:
     tactic = "245 tomb spots"
     low, high = TOMB_SPOT_BAND
-    rule = f"each last-phase tomb lands {low:g}-{high:g} yd from her: spots A and B lie 27 and 28 yd out"
+    rule = (f"each last-phase tomb lands {low:g}-{high:g} yd from her on the raid's side (x above hers): spots A and B "
+            f"lie 27 and 28 yd out")
     tombs = last_tombs(trace)
     if not tombs:
         return GuideLine(tactic, "no last-phase tomb sampled", NONE, rule)
     gaps = [apart(tomb, her) for _, _, tomb, her in tombs]
-    held = sum(1 for gap in gaps if low <= gap <= high)
+    held = sum(1 for (_, _, tomb, her), gap in zip(tombs, gaps) if low <= gap <= high and tomb[1] > her[1])
     return GuideLine(tactic, f"{held} of {len(gaps)}, {min(gaps):.1f}-{max(gaps):.1f} yd", verdict(held == len(gaps)),
                      rule)
 
@@ -2567,7 +2579,7 @@ def guide_free_hide(trace: Trace) -> GuideLine:
 def guide_tomb_arrival(trace: Trace) -> GuideLine:
     tactic = "328 tomb arrival"
     rule = (f"a free tank bot's buffet hide begun as its tomb lands reaches within {ARRIVE_NEAR:g} yd of the tomb "
-            f"{ARRIVE_LIMIT_MS // 1000} s or less after it lands; a FAIL moves its wait from F to about 325 deg, 18 yd")
+            f"{ARRIVE_LIMIT_MS // 1000} s or less after it lands; a FAIL moves its wait from F to about 305 deg, 18 yd")
     rows = [hide for hide in free_hides(trace) if hide.start - hide.landed <= FREE_HIDE_WITHIN_MS]
     if not rows:
         return GuideLine(tactic, "no free tank hide begun as its tomb landed", NONE, rule)
@@ -2745,20 +2757,110 @@ def guide_last_beacons(trace: Trace) -> GuideLine:
     return GuideLine("last beacons", value, verdict(sent == len(marks) and kept == len(turns)), rule)
 
 
-def guide_far_side(trace: Trace) -> GuideLine:
-    rule = (f"she stands at x {HOLD_X - HOLD_SLACK:g} or more within {DRAG_WITHIN_MS // 1000} s of the pull and of "
-            f"each landing")
+def held_at_land(her: tuple) -> bool:
+    return (math.hypot(her[1] - LAND[0], her[2] - LAND[1]) <= HOLD_SLACK
+            and bearing_off(math.degrees(her[3]), HOLD_FACING_DEG) <= HOLD_FACING_SLACK_DEG)
+
+
+def guide_hold(trace: Trace) -> GuideLine:
+    tactic = "334 hold"
+    rule = (f"from {HOLD_FROM_MS // 1000} to {HOLD_UNTIL_MS // 1000} s after the pull and after each landing she "
+            f"stands within {HOLD_SLACK:g} yd of her landing spot, facing within {HOLD_FACING_SLACK_DEG:g} deg of east: "
+            f"her side to the balcony")
     boss = boss_guid(trace)
     steps = icc.phase_steps(trace)
     starts = [start for index, (phase, start, _) in enumerate(steps)
               if phase in ("ground", "last") and (index == 0 or steps[index - 1][0] == "air")]
     if boss is None or not starts:
-        return GuideLine("far side", "no ground phase", NONE, rule)
+        return GuideLine(tactic, "no ground phase", NONE, rule)
     pos = Positions(trace, {boss})
-    held = sum(1 for start in starts
-               if any(start <= her[0] <= start + DRAG_WITHIN_MS and her[1] >= HOLD_X - HOLD_SLACK
-                      for her in pos.rows[boss]))
-    return GuideLine("far side", f"{held} of {len(starts)}", verdict(held == len(starts)), rule)
+    windows = [[her for her in pos.rows[boss] if start + HOLD_FROM_MS <= her[0] <= start + HOLD_UNTIL_MS]
+               for start in starts]
+    graded = [rows for rows in windows if rows]
+    if not graded:
+        return GuideLine(tactic, "no snapshot of her after a landing", NONE, rule)
+    held = sum(1 for rows in graded if all(held_at_land(her) for her in rows))
+    return GuideLine(tactic, f"{held} of {len(graded)}", verdict(held == len(graded)), rule)
+
+
+def air_tomb_sets(trace: Trace) -> list[list[tuple]]:
+    windows = phase_windows(trace, "air")
+    tombs = {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}
+    pos = Positions(trace, tombs)
+    sets: list[list[tuple]] = [[] for _ in windows]
+    for guid in tombs:
+        rows = pos.rows[guid]
+        for index, (start, stop) in enumerate(windows):
+            if rows and start <= rows[0][0] < stop:
+                sets[index].append(rows[0])
+    return [rows for rows in sets if rows]
+
+
+def tomb_groups(rows: list[tuple]) -> list[list[tuple]]:
+    left = sorted(rows)
+    groups = []
+    while left:
+        first = left.pop(0)
+        partner = min(left, key=lambda other: apart(first, other), default=None)
+        if partner is not None and apart(first, partner) <= PAIR_NEAR:
+            left.remove(partner)
+            groups.append([first, partner])
+        else:
+            groups.append([first])
+    return groups
+
+
+def guide_tomb_pairs(trace: Trace) -> GuideLine:
+    tactic = "336 tomb pairs"
+    rule = (f"each air phase's tombs land in pairs, partners within {PAIR_NEAR:g} yd, at most one alone, and every "
+            f"pair at least {PAIRS_APART:g} yd from the others")
+    sets = air_tomb_sets(trace)
+    if not sets:
+        return GuideLine(tactic, "no air tomb sampled", NONE, rule)
+    good = pairs = singles = 0
+    closest = None
+    for rows in sets:
+        groups = tomb_groups(rows)
+        alone = sum(1 for group in groups if len(group) == 1)
+        gaps = [apart(one, other) for index, group in enumerate(groups) for later in groups[index + 1:]
+                for one in group for other in later]
+        gap = min(gaps, default=None)
+        pairs += len(groups) - alone
+        singles += alone
+        closest = gap if closest is None or (gap is not None and gap < closest) else closest
+        good += alone <= 1 and (gap is None or gap >= PAIRS_APART)
+    value = f"{good} of {len(sets)} air phase(s): {pairs} pair(s), {singles} alone"
+    if closest is not None:
+        value += f", groups {closest:.1f} yd apart at least"
+    return GuideLine(tactic, value, verdict(good == len(sets)), rule)
+
+
+def guide_circle(trace: Trace) -> GuideLine:
+    tactic = "338 circle"
+    rule = ("every warlock bot has a usable Demonic Circle (sg.circle 1) as the pull starts, and each one Icy Grip "
+            "pulls in on the ground carrying no Unchained Magic or beacon casts Demonic Circle: Teleport before that "
+            "Blistering Cold lands")
+    roster = roster_guids(trace) - trace.humans
+    warlocks = {guid for guid, cls in classes(trace).items() if cls == CLASS_WARLOCK and guid in roster}
+    if not warlocks:
+        return GuideLine(tactic, "no warlock bot", NONE, rule)
+    circles = spans_of(trace, "sg.circle")
+    ready = sum(1 for guid in warlocks if circles.get(guid) and circles[guid][0][0] == "1")
+    jumps = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
+             if rec.get("sp") == ICY_GRIP_JUMP and rec.get("s") in warlocks]
+    ports = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
+             if rec.get("sp") == CIRCLE_TELEPORT and rec.get("s") in warlocks]
+    gripped = ported = 0
+    for row in cold_rows(trace):
+        for when, guid in jumps:
+            runs = row["runs"].get(guid, [])
+            if not row["start"] - GRIP_LEAD_MS <= when <= row["land"] or any(
+                    run.startswith(("unchained", "beacon")) for run in runs):
+                continue
+            gripped += 1
+            ported += any(who == guid and when <= at <= row["land"] for at, who in ports)
+    value = f"{ready} of {len(warlocks)} ready, {ported} of {gripped} grip(s) ported"
+    return GuideLine(tactic, value, verdict(ready == len(warlocks) and ported == gripped), rule)
 
 
 def floor_deaths(trace: Trace) -> list[tuple[int, int, str]]:
@@ -2804,7 +2906,8 @@ def guide_air_damage(trace: Trace) -> GuideLine:
 
 
 def guide_air_tombs(trace: Trace) -> GuideLine:
-    rule = "each air phase lands one Ice Tomb per Frost Beacon, none on a player caught in another's blast"
+    rule = ("each air phase lands one Ice Tomb per Frost Beacon, none on a player caught in another's blast; a pair "
+            "partner takes its partner's hit but no second tomb")
     windows = phase_windows(trace, "air")
     if not windows:
         return GuideLine("air tombs", "no air phase", NONE, rule)
@@ -2923,7 +3026,8 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
 
 GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free_flank, guide_last_flank,
          guide_tail_smash,
-         guide_front_hits, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_cold_button, guide_cold_healers,
+         guide_front_hits, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_circle, guide_cold_button,
+         guide_cold_healers,
          guide_cold_aura, guide_cold_cover, guide_grip_hots, guide_chilled_ground, guide_chilled_reset,
          guide_chilled_last, guide_cloak, guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast,
          guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism,
@@ -2931,8 +3035,8 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free
          guide_block_heals, guide_tomb_victim, guide_spare_tombs, guide_kept_tombs,
          guide_rear_tombs, guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_free_hide, guide_tomb_arrival,
          guide_buffet_cover, guide_buffet_peak, guide_swap_stacks, guide_swap_rhythm,
-         guide_breath_buttons, guide_last_beacons, guide_far_side, guide_floor, guide_air_damage, guide_air_tombs,
-         guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
+         guide_breath_buttons, guide_last_beacons, guide_hold, guide_floor, guide_air_damage, guide_air_tombs,
+         guide_tomb_pairs, guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:

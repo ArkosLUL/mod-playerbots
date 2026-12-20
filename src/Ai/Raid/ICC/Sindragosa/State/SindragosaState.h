@@ -82,6 +82,9 @@ struct SgBotState
     Position coldSpot;
     std::string coldNote = "none";
 
+    bool circleDue = false;
+    bool circleTeleport = false;
+
     bool splash = false;
     Position splashSpot;
     uint32 splashBlockedMs = 0;
@@ -155,7 +158,6 @@ struct SgState
     IccSindragosaPhaseId phase = IccSindragosaPhaseId::Ground;
     Position anchor = ICC_SG_LAND;
     SgStands stands;
-    RaidObs::ObsValue<bool> drag{"sg.drag"};
 
     ObjectGuid holder;
     RaidObs::ObsGuidMap<uint8> tank{"sg.tank"};
