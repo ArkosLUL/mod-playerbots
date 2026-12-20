@@ -2014,6 +2014,11 @@ which rewrote them after those docs were written.
     difficulties. The user's words: "I would rather polish the handling of
     plague so it kills shambling horrors instead of splitting the strategy
     by difficulty". Amends 323 (drops its per-difficulty back-out).
+333. **Windows keep up to 120 raids at once** (2026-12-20), though bots
+    play worse from 90 (window 199: Putricide 25N 13 kills at 90, 20 at 60
+    on the same code). Read a boss's figures against pulls run at a like
+    load before calling a drop a regression. The user's words: "Keep 120
+    limit, investigate Mimiron".
 
 ## Facts
 
