@@ -2136,6 +2136,56 @@ which rewrote them after those docs were written.
     from Custom when the user says so ("Let's wait for tomorrow with
     Putricide"); tonight only 340's Sindragosa window runs.
 
+Decisions 347-351 come from the user's Lich King feedback on the 25H overhead
+recording (2026-12-21; trace `631_4_the-lich-king_1797794053`, video time =
+trace time + about 11 s).
+
+347. **Lich King melee opening stand** (2026-12-21): during the intro melee
+    DPS stand close behind where the holder takes him, just outside his
+    reach until the holder has him (his first victim within reach dies at
+    0:00); the lane picks the spot, navprobed. Why: melee waited at the drop
+    (529.3, -2124.5), 55-58 yd off him at the pull, on him 4-10 s later. The
+    user: "The preposition for melee should be close to Lich King, at the
+    start of the fight they spend a lot of time walking to him".
+348. **Lich King held with room behind him** (2026-12-21): the holder keeps
+    him where melee behind him stand outside every Shambling's cone and
+    boundary with room to step off a Shadow Trap; the lane picks the spot
+    (navprobed), moving L1 (180, 12) as far as that needs. Why: at trace
+    1:20-1:31 eight melee hit him from 8-10 yd within 15 degrees of his
+    facing, stepping out of Shambling 721's cone 133 times while it was
+    tanked at AT, 14 yd behind him. The user: "Tanks should move LK a bit
+    further so there is enough place for melee to position themselves
+    behind the boss and be clear of trap".
+349. **Lich King no channelled AoE in phase one** (2026-12-21): damage
+    dealers cast no Blizzard, Hurricane, Volley, Mind Sear or Rain of Fire
+    in phase one and stay on him; the ghouls are left for the plague (332).
+    Phases two and three unchanged (assumption). The pull cast Blizzard 45,
+    Volley 38, Mind Sear 33 and Hurricane 12 times. The user: "the ghouls
+    will be handled by plague so it is more efficient to just continue
+    hitting the boss with single target spells".
+350. **Lich King Shambling cones off the raid, and stands kept** (2026-12-21,
+    bugs): the free tank keeps every Shambling it holds facing where no
+    member stands, the shard line when it can, also while it walks for a
+    new one (`addtank reach` dropped `face`: at trace 2:17 the Blood tank,
+    back from a death at 2:03 with Shambling 748 picked up 26 yd from the
+    shard, waited for the emerging 853 and 748's Shockwave killed the shadow
+    priest 6 yd off). A ranged bot returns to its square after a trap dodge:
+    the priest's three dodges (0:18, 0:33, 0:49) each left it nearer him and
+    it never walked back to square 3; at 3:40 two ranged stood 7 and 12 yd
+    from C, nearer than any square. The user: "why Blood didn't position
+    the shambling so it faces away from players?"
+351. **Lich King dragged toward the winter spots before 70%** (2026-12-21):
+    from about 73% (lane may tune), the holder drags him north toward the
+    winter clusters, melee following behind him, the free tank and its
+    Shamblings along, ranged and healers to squares on that side in reach,
+    so at 70% each has a short walk past 45 yd. The south edge ends at 46 yd
+    (165-195 degrees), too close to the 45 yd aura for winter spots there.
+    Why: the first winter's cast came at 3:44.5 with 20 of 22 living bots
+    within 40 yd of C; 5.5 s later only 5 stood past 45 yd, and about ten
+    died to Remorseless Winter in its first 6 s. The user: "tank holding him
+    should start dragging him towards the edge and other bots should start
+    repositioning accordingly".
+
 ## Facts
 
 Paths: core scripts `src/server/scripts/Northrend/IcecrownCitadel/` (`inst` =
@@ -2218,7 +2268,7 @@ pulled:
 | Row | preDone | Start | Drop | Notes |
 |---|---|---|---|---|
 | `icc-deathbringer-saurfang` | 0-2 | `GossipStart({37200, 37187}, {{ScriptedPick(0)}})` | (-549.07, 2211.29, 539.22) | `replayEnter` reruns `OnPlayerEnter` after the pre-steps, which shows the event NPC and guards once Gunship is DONE. Saurfang attacks the nearest player at the intro's end. |
-| `icc-sindragosa` | 0-3, 10, 13 | `TeleportStart(4384.19, 2484.57, 203.38)` inside lair trigger 5604, `attackableFocus` | (4459.19, 2484.57, 203.38), outside 5604 | `preKill` whelps, handlers, Rimefang, Spinestalker at the entrance; waits up to 60 s for her; `preState` evade re-summons her at L 20 s later. Each pull's trigger re-flies and lands her, and the landing pulls the raid. |
+| `icc-sindragosa` | 0-3, 10, 13 | `TeleportStart(4449.19, 2484.57, 203.38)` on the balcony, outside lair trigger 5604; `tankPoint` (4424.50, 2461.00, 203.38) inside it, over 23 yd from L (DC `0836094`); `attackableFocus` | (4459.19, 2484.57, 203.38), outside 5604 | `preKill` whelps, handlers, Rimefang, Spinestalker at the entrance; waits up to 60 s for her; `preState` evade re-summons her at L 20 s later. Each pull's trigger re-flies and lands her, and the landing pulls the raid. |
 
 Open until their first pulls: the trigger re-fly and the bots while she
 flies, CAN_FLY after the re-summon, Muradin's scripted pick, the bots
