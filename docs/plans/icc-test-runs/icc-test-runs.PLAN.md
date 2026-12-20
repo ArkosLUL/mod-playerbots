@@ -185,8 +185,11 @@ kills, 7 of 10) and Flame Leviathan (30, 9 of 10) improved; Lich King and
 Sindragosa 0 kills, Putricide 25H 1, as before. Malygos' first run: 24
 kills, clean 8/9/7 (baseline in `docs/raids/eye-of-eternity.md`). Not yet
 told apart: the merge (it rewrote `MovementActions.cpp` and core spell
-code) or the load (90-120 raids at once, at most 60 before). The user is
-asked whether to rerun the five drops at most 60 at once on a fresh build.
+code) or the load (90-120 raids at once, at most 60 before). Window 199
+(the user, 2026-12-20) reruns those five at most 60 at once, one more pull
+a pool (`pulls` 2) on the same running build with `--skip-rebuild`, since
+another session's uncommitted DC and RaidPov edits sit in the trees; start
+nothing after it.
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
