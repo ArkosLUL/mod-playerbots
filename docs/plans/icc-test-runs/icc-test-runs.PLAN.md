@@ -211,6 +211,11 @@ r24 builds the rest, then one window with Sindragosa alone at 25N and 25H,
 and nothing starts after it. Mimiron's phase 2 storm: no answer, nothing
 started.
 
+**Putricide feedback** (the user, 2026-12-21): decisions 341-345 (hit him
+down to 83%, tanked at the eaten puddle's edge, speed boosts only with the
+cloud close, Rejuvenation on the abomination, warlock circles); they build
+as Putricide r35 only once the user says so (346).
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
@@ -2084,6 +2089,52 @@ which rewrote them after those docs were written.
     land on the balcony. The rework builds as Sindragosa r24 with r24's
     leftovers (the free tank's waits on the 203.4 floor), then one window,
     Sindragosa alone at 25N and 25H, then the loop stops again ("3. Yes").
+341. **Putricide heroic hits him down to 83%** (2026-12-21): from the 84%
+    gate, damage dealers and the driver's slash keep on him while no add
+    lives, down to 83%; under 83% the gate holds as now. The push's lead
+    comes from his own health lost while the raid was on him, not the last
+    add's kill rate. Why: in the 25H recording (trace
+    `631_6_professor-putricide_1797795476`) no add lived 1:36-1:52 with him
+    at 82.6%; the lead read 14 s off the add's ~130k a second against ~200k
+    on him, and an add dies about 8 s before the next experiment, so every
+    hold reached its cap and he met 80% at 2:55 with a cloud up; the driver
+    idled 1:13-1:15, 1:36-1:52 and 2:16-2:29 (no add, him barred, the
+    puddle saved). The user: "Let's try 83%" (82% was offered). The 37%
+    hold before 35% is unchanged (assumption, not asked). Amends 316.
+342. **Putricide tanked at the edge of the puddle being eaten** (2026-12-21):
+    in P1-P2 with a driver, the holder brings him to the puddle the
+    abomination is eating, wherever it lies, at its edge by its radius,
+    stepping back as it grows; melee stand on his far side, clear of it with
+    its growth; the driver eats from the edge nearest him and slashes him or
+    the add. With nothing being eaten he stays where he is (assumption); P3
+    unchanged (no abomination). The user: "tank should be holding Putricide
+    near it but according to its size and melee should also adjust their
+    positioning accordingly so that they are hitting Putricide back but not
+    staying in the Slime", "Abomination should position itself in such a
+    way as to eat the Slime and hit the boss/ooze at the same time".
+    Replaces 236's turn only for a puddle within 10 yd of the spot.
+343. **Putricide speed boosts only with the cloud close** (2026-12-21): the
+    Gas Cloud's target fires Nitro Boosts, Sprint or Dash only once the
+    cloud is within about 8 yd (lane may tune), not on its pick; class
+    behaviour's Sprint and Dash are blocked in the fight otherwise (the
+    recording: Sprint at 2:31, 3:01, 5:08, Dash at 2:34, 5:10). The user:
+    "Bots should use nitro boosts and other movement speed buffs only when
+    the orange ooze is close to them, not when it just targeted them".
+344. **Putricide Rejuvenation on the abomination** (2026-12-21): one resto
+    druid keeps its Rejuvenation on the ridden abomination while it is under
+    about 92 energy (lane may tune). Revitalize (`spell_dru_revitalize`,
+    15% a tick at rank 3) gives an energy target 8 (48540), about 6 a
+    Rejuvenation; the fork's resto link probably takes rank 3 (unchecked in
+    game). The user: "Make restoration druid occasionally cast rejuvenate on
+    Abomination to benefit from Revitalize which gives energy".
+345. **Putricide warlocks place Demonic Circle before the pull** (2026-12-21):
+    at their group's spot, again once it expires (6 min) or the raid moves
+    to his table in P3; the adhesive escape (`PutricideStack.cpp`) already
+    teleports to an existing circle, none was ever placed. The user:
+    "Warlocks should pre-cast Demonic Circle before the pull".
+346. **Putricide build waits** (2026-12-21): 341-345 build as Putricide r35
+    from Custom when the user says so ("Let's wait for tomorrow with
+    Putricide"); tonight only 340's Sindragosa window runs.
 
 ## Facts
 
