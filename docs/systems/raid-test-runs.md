@@ -208,7 +208,11 @@ right-family pet until it is summoned.
 **Gear.** The fork's sim-weighted gearing
 (`.dc test roster gear <pool> <ilvl>`) at the raid's ilvl; previous-tier
 BiS cannot beat hard modes or heroics. `maintenance` re-inits talents,
-glyphs, gems and enchants but never regears. ICC rules: no pool wears ICC
+glyphs, gems and enchants but never regears. Gearing needs
+`AC_PLAYERBOTS_RANDOM_GEAR_SCORE_RATIO=1` (`configurationOverrides/Playerbot.env`):
+below 1 each slot takes a random item scoring at least that share of the
+best (upstream #3142, default 0.5), and a pool geared at 0.5 came out ~20
+ilvl low. ICC rules: no pool wears ICC
 heroic or Ruby Sanctum gear, a member wears at most one Ashen Verdict ring,
 and the normal pools wear ToC heroic and older only (template `exclude` and `reputation` lines); the quill 49686
 and the wand 50204 have no source and sit in
