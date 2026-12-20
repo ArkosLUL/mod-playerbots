@@ -81,6 +81,7 @@ bool OnSgPlatform(PlayerbotAI* botAI)
 void DefineSindragosa(EncounterBuilder& e)
 {
     e.Node<IccSindragosaRaidCoverTrigger, IccSindragosaRaidCoverAction>(ACTION_EMERGENCY + 7);
+    e.Node<IccSindragosaCircleTeleportTrigger, IccSindragosaCircleTeleportAction>(ACTION_EMERGENCY + 6.5f);
     e.Node<IccSindragosaColdTrigger, IccSindragosaColdAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccSindragosaSplashTrigger, IccSindragosaSplashAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccSindragosaBombHideTrigger, IccSindragosaBombHideAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
@@ -102,6 +103,7 @@ void DefineSindragosa(EncounterBuilder& e)
                    {
                        s.Node<IccSindragosaTankStanceTrigger, IccSindragosaTankStanceAction>(ACTION_RAID + 12);
                        s.Node<IccSindragosaFlyInShieldTrigger, IccSindragosaFlyInShieldAction>(ACTION_RAID + 5);
+                       s.Node<IccSindragosaCircleSummonTrigger, IccSindragosaCircleSummonAction>(ACTION_RAID + 4.5f);
                        s.Node<IccSindragosaStandTrigger, IccSindragosaStandAction>(ACTION_RAID + 2,
                                                                                    EncounterRow::Mover);
                    });

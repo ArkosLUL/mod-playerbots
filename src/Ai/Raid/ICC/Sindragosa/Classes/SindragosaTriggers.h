@@ -155,6 +155,24 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaCircleSummonTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa circle summon";
+
+    IccSindragosaCircleSummonTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccSindragosaCircleTeleportTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa circle teleport";
+
+    IccSindragosaCircleTeleportTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaHealTrigger : public Trigger
 {
 public:

@@ -55,6 +55,8 @@ Position PolarSpot(Position const& anchor, Polar const& polar)
                     anchor.GetPositionY() + polar.r * std::sin(angle), anchor.GetPositionZ());
 }
 
+float TowardTail(float deg) { return std::remainder(TAIL_SMASH.deg - deg, 360.0f) >= 0.0f ? 1.0f : -1.0f; }
+
 bool OnRangedSide(Position const& her, Position const& spot)
 {
     float const bearing = std::atan2(spot.GetPositionY() - her.GetPositionY(), spot.GetPositionX() - her.GetPositionX());

@@ -179,6 +179,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaCircleSummonAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa circle summon";
+
+    IccSindragosaCircleSummonAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccSindragosaCircleTeleportAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa circle teleport";
+
+    IccSindragosaCircleTeleportAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaHealAction : public Action
 {
 public:

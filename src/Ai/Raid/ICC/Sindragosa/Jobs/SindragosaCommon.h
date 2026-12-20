@@ -45,14 +45,12 @@ constexpr uint32 SPELL_SG_HAND_OF_FREEDOM = 1044;
 constexpr uint32 SPELL_SG_TAIL_SMASH = 71077;
 
 inline Position const ICC_SG_LAND(4419.19f, 2484.57f, 203.385f);
-inline Position const ICC_SG_HOLD(4426.0f, 2484.57f, 203.38f);
-inline Position const ICC_SG_DRAG(4446.75f, 2484.57f, 203.38f);
 inline Position const ICC_SG_FAR_STATION(4525.6f, 2485.15f, 245.082f);
 inline Position const ICC_SG_STAGE(4453.0f, 2484.57f, 203.38f);
 inline Position const ICC_SG_BEACON_SPOTS_25[] = {
-    {4426.0f, 2471.57f, 203.38f}, {4426.0f, 2497.57f, 203.38f}, {4439.0f, 2471.57f, 203.38f},
-    {4439.0f, 2497.57f, 203.38f}, {4426.0f, 2484.57f, 203.38f}, {4439.0f, 2484.57f, 203.38f}};
-inline Position const ICC_SG_BEACON_SPOTS_10[] = {{4432.5f, 2478.07f, 203.38f}, {4432.5f, 2491.07f, 203.38f}};
+    {4426.0f, 2479.57f, 203.38f}, {4426.0f, 2482.57f, 203.38f}, {4438.0f, 2487.57f, 203.38f},
+    {4438.0f, 2490.57f, 203.38f}, {4438.0f, 2471.57f, 203.38f}, {4438.0f, 2474.57f, 203.38f}};
+inline Position const ICC_SG_BEACON_SPOTS_10[] = {{4426.0f, 2479.57f, 203.38f}, {4426.0f, 2482.57f, 203.38f}};
 
 enum class IccSindragosaPhaseId : uint8
 {
@@ -75,15 +73,16 @@ struct Polar
 };
 
 // keep r under her 20.75 yd chase stop minus the anchor drift, a holder walking past it pulls her onto itself
-constexpr Polar STAND_HOLDER{0.0f, 18.0f};
-constexpr Polar COLD_HOLDER{0.0f, 27.0f};
-constexpr Polar STAND_MELEE{257.0f, 17.0f};
-constexpr Polar STAND_FLANK{45.0f, 18.0f};
-constexpr Polar STAND_RANGED{270.0f, 30.0f};
-constexpr Polar COLD_ESCAPES[] = {{270.0f, 30.0f}, {250.0f, 30.0f}, {230.0f, 31.0f}};
-constexpr Polar TOMB_SPOTS[] = {{310.0f, 27.0f}, {235.0f, 28.0f}};
-constexpr Polar TAIL_SMASH{180.0f, 20.0f};
+constexpr Polar STAND_HOLDER{270.0f, 18.0f};
+constexpr Polar COLD_HOLDER{270.0f, 27.0f};
+constexpr Polar STAND_MELEE{13.0f, 17.0f};
+constexpr Polar STAND_FLANK{225.0f, 18.0f};
+constexpr Polar STAND_RANGED{0.0f, 30.0f};
+constexpr Polar COLD_ESCAPES[] = {{0.0f, 30.0f}, {20.0f, 30.0f}, {40.0f, 31.0f}};
+constexpr Polar TOMB_SPOTS[] = {{320.0f, 27.0f}, {35.0f, 28.0f}};
+constexpr Polar TAIL_SMASH{90.0f, 20.0f};
 constexpr float TAIL_KEEP = 23.0f;
+constexpr float COLD_RANGE = 29.5f;
 
 struct TargetMemo
 {
@@ -100,6 +99,7 @@ using IcecrownHelpers::NoteDerived;
 std::string Tag(char const* rule, Unit const* unit);
 std::string Tag(char const* rule, ObjectGuid const& guid);
 Position PolarSpot(Position const& anchor, Polar const& polar);
+float TowardTail(float deg);
 bool OnRangedSide(Position const& her, Position const& spot);
 Position TailSmashPoint(Unit const* boss);
 bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep);

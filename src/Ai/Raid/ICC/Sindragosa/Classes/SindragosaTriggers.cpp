@@ -98,6 +98,13 @@ bool IccSindragosaFlyInShieldTrigger::IsActive()
     return GetSgFlyInShieldTarget(botAI, spell) != nullptr;
 }
 
+bool IccSindragosaCircleSummonTrigger::IsActive()
+{
+    return IsSgCircleSummonDue(botAI) && botAI->CanCastSpell("demonic circle: summon", bot);
+}
+
+bool IccSindragosaCircleTeleportTrigger::IsActive() { return IsSgCircleTeleportDue(botAI); }
+
 bool IccSindragosaHealTrigger::IsActive() { return GetSgHealTarget(botAI) != nullptr; }
 
 bool IccSindragosaHoldTrigger::IsActive() { return GetSgHoldDue(botAI) != 0; }
