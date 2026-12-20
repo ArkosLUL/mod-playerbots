@@ -317,7 +317,7 @@ else `7`. `0` still means no unit.
 | `veto` | `g`,`m` multiplier,`a` action it zeroed. Only the first multiplier to zero an action writes, again only when the verdict changes, so counts are rows, not ticks, and miss a guard behind another zero |
 | `covdef` | `d[]` rows `[id,node,strategy,engine,trigger?]`; `engine` c/n/d, `trigger` only when it differs from the node's name; chunked, so a `cov` may cite a chunk several records back |
 | `cov` | `g`,`r[]` rows `[id,checks,fires,pushes,won,shared,throttled,minimal,dead]`, trailing zeros trimmed - pad short rows back out ([node coverage](#node-coverage)) |
-| `move` | `g`,`k` generator,`x`,`y`,`z`,`tgt`,`ok`,`r` reason,`by` owning action,`pr` priority; on `wait` also `hpr`,`hms` — the walk that beat it |
+| `move` | `g`,`k` generator,`x`,`y`,`z`,`tgt`,`ok`,`r` reason,`by` owning action,`pr` priority; on `wait` also `hpr`,`hms` — the walk or hold that beat it |
 | `note` | `g`,`k` kind,`txt` — assignments, latches, phases, derived state |
 | `cheat` | `g` bot whose code cheated,`tgt` unit it acted on (absent: the bot itself),`k` `<prefix>.<kind>`,`n` uses since this bot's last row for `k` |
 | `haz` | `sp`,`shape`,`x`,`y`,`z`,`ttl`, plus shape fields — hazards with no world object; timeline only, never tested against a death |
@@ -468,25 +468,25 @@ guid, which outlives the caster. Asking a live roster member `IsHostileTo` flipp
 mid-fight, twice over: the member sampled was whichever the map iterated first, and a caster that had
 gone fell into the hostile branch.
 
-`move` covers every generator a bot drives: `k` is `point` (`MoveTo`), `jump`, `follow` or `chase`.
-Follow and chase steer at a unit rather than a position, so they carry it in `tgt` and record where it
-stood at the time; they emit only when the bot starts tracking somebody new, since the coordinates
+`move` covers every generator a bot drives: `k` is `point` (`MoveTo`), `jump` or `follow`.
+Follow steers at a unit rather than a position, so it carries it in `tgt` and records where it
+stood at the time; it emits only when the bot starts tracking somebody new, since the coordinates
 change every tick by design.
 
 `ok: 0` is not automatically a refusal — read `r`. Only `blocked` (`IsMovingAllowed` said no) and
 `nopath` are; `dup` and `wait` are the ordinary state while a bot walks to a destination its action
-re-offers every tick, and `there` means it already stands on it. A non-issued destination is a
-*candidate*, not a command — `MoveNear` sweeps eight angles a tick — so these are throttled to one a
-second and never latched into `death.lastmove`, whose `arrived` would otherwise be measured against a
-position no MotionMaster saw. `follow` and `chase` are left out of that latch for the same reason:
-neither has a destination to arrive at.
+re-offers every tick (a routed walk kept on its cached path logs `dup`), and `there` means it
+already stands on it. A non-issued destination is a *candidate*, not a command — `MoveNear` sweeps
+eight angles a tick — so these are throttled to one a second and never latched into
+`death.lastmove`, whose `arrived` would otherwise be measured against a position no MotionMaster
+saw. `follow` is left out of that latch for the same reason: it has no destination to arrive at.
 
-**A `wait` is a contest, so record both sides.** `IsWaitingForLastMove` yields only to a *strictly*
-higher priority ([pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops)). `pr` is what
-this command was issued at, `hpr`/`hms` what beat it and for how long. Without them a trace reports two
-thirds of moves refused and cannot say what won: Hodir's shelter move lands 12.7% of the time purely
-because it sits at `combat` alongside `reach melee`. `follow` and `chase` never reach the gate and carry
-`pr` empty — worth seeing: they steer without outranking anything. Names, not ordinals:
+**A `wait` is a contest, so record both sides.** `CanOverrideMovement` refuses a lower priority
+while the bot walks and anything not *strictly* higher during a hold
+([pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops)). `pr` is what this command was
+issued at, `hpr` what beat it, `hms` the hold's remaining time (0 against a walk). Without them a
+trace reports moves refused and cannot say what won. `follow` never reaches the gate and carries
+`pr` empty — worth seeing: it steers without outranking anything. Names, not ordinals:
 `RaidObs::MovePriority` mirrors `MovementPriority` so `Bot/Obs` stays off `Ai`, and
 `MovementActions.cpp` static_asserts the two in step.
 
@@ -800,7 +800,8 @@ action's movement on nobody. Construct it only under `Active()`: it copies the n
 `mod-playerbots/azerothcore-wotlk`, so module CI cannot compile it. Deliberate.
 
 Probes in `Engine.cpp` (`BeginTick`, the verdict sites and the coverage counters in `ProcessTriggers`)
-and in `MovementActions.cpp` (the `MoveTo` wrapper plus `JumpTo`, `Follow` and `ChaseTo`) will
-conflict on upstream merges. They sit beside the existing `LogAction` calls and the `MotionMaster`
-calls respectively, so re-applying is mechanical. `MoveToImpl` returning `RaidObs::MoveOutcome` rather
-than `bool` is the one part that is not.
+and in `MovementActions.cpp` (the `MoveTo` wrapper plus `JumpTo` and `Follow`) will conflict on
+upstream merges. They sit beside the existing `LogAction` calls and the `MotionMaster` calls
+respectively, so re-applying is mechanical. `MoveToImpl` returning a `MoveOutcome` rather than
+`bool` is the one part that is not: it reads `MoveTo2`'s `bool` against the at-destination test and
+whether `last movement` was re-stamped, a cached-path continuation being `Duplicate`.

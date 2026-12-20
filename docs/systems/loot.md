@@ -132,10 +132,15 @@ subject in place of the lists, never mixed per item. It reaches a roll two ways:
   `StatsWeightCalculator::BisRankMultiplier` ([itemization.md](itemization.md#ranked-bis-lists)),
   hand-aware for weapons. `EvaluateGear` sets it, so it moves the vote too; it is not equip-only.
 
-**Known gaps:** tier tokens use neither BiS nor scores (the token vote is item level against the
-slot, `TokenILevelMargin`), since nothing maps a token to its pieces. An ungrouped level-80 bot is
-capped at its own IP tier (T7 after an IP reset), so Ulduar-and-later listings give it no bonus or
-bypass until it groups with a real player; vote and trade both happen grouped, so they agree.
+A token with quest turn-ins (`RandomItemMgr::GetTokenQuests`) is judged by its rewards for the
+bot's class: `ItemUsageValue::QueryItemUsageForToken` runs `EvaluateGear` on each and takes the
+best, so BiS and scores reach its vote and `calc`.
+
+**Known gaps:** a token without quests (WotLK tier tokens) uses neither BiS nor scores (the token
+vote is item level against the slot, `TokenILevelMargin`), since nothing maps it to its pieces. An
+ungrouped level-80 bot is capped at its own IP tier (T7 after an IP reset), so Ulduar-and-later
+listings give it no bonus or bypass until it groups with a real player; vote and trade both happen
+grouped, so they agree.
 
 ### Expansion matching
 

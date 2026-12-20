@@ -120,10 +120,10 @@ The mirror of the rule above, and it silently defeats every dodge in the module.
 same test. `Unit::IsMovementPreventedByCasting` is true for any `UNIT_STATE_CASTING` except a channel
 carrying `IsActionAllowedChannel` — so instants are fine and everything else is not.
 
-It is worse than "the move does nothing". `MovementAction::MoveTo` has its `CastStop` /
-`InterruptSpell` block **commented out**, so it returns `true` and stamps `LastMovement` with the full
-travel delay for a leg that never started, which then blocks the bot's own retries through
-`IsWaitingForLastMove`; and the calling action reads that `true` as success and holds the tick. The
+It is worse than "the move does nothing". `MovementAction::MoveTo` never stops a cast, so it returns
+`true` and stamps `LastMovement` for a leg that never started, after which `IsDuplicateMove` refuses
+the bot's own retry to the same spot for `Playerbots.MaxWaitForMove` (5 s); and the calling action
+reads that `true` as success and holds the tick. The
 node's verdict, the accepted-move record and the registered POINT generator all say it worked. Judge
 a positioning node by measured displacement instead — Freya's Sun Beam dodge logged 158 accepted
 moves in one pull while bots channelling Volley or Mind Sear went nowhere on 57-67% of them.
@@ -182,27 +182,27 @@ portal this way.
 
 ## Movement that silently no-ops
 
-- **`MoveTo` does not validate the destination against the navmesh.** With `exact_waypoint = false,
-  generatePath = true` it goes through `MovementAction::SearchForBestPath`; an off-mesh point or a Z
-  outside the height band returns `INVALID_HEIGHT` and `MoveTo` returns `false`. Raw ring geometry
-  (`center + r·cos θ`) is exactly the shape that produces off-mesh points: Void Reaver's ring spread
-  froze its ranged this way, since `VoidReaverMaintainPositionsMultiplier` disables
-  `CombatFormationMoveAction` and the failed spread was the *only* thing positioning them.
-  `FleePosition` picks reachable ground and never fails this way: prefer it where 5 yd of travel is
-  enough (below), or pass the platform or boss floor Z rather than `bot->GetPositionZ()` and shrink
-  the radius until the path succeeds.
+- **`MoveTo` does not validate the destination against the navmesh.** With `exact_waypoint = false`
+  `MovementAction::ResolveMovePath` probes the mmap: an off-mesh point gets a partial path ending on
+  the nearest mesh, or no path and then a **beeline**, one point the core walks in a straight line,
+  and `MoveTo` returns `true` either way. Only `normal_only = true` refuses the beeline (`MoveTo`
+  `false`, `TryMoveTo` `NoPath`). Raw ring geometry (`center + r·cos θ`) is exactly the shape that
+  produces off-mesh points. `FleePosition` picks reachable ground: prefer it where 5 yd of travel is
+  enough (below), or pass the platform or boss floor Z rather than `bot->GetPositionZ()` and, with
+  `normal_only`, shrink the radius until the path succeeds.
 
-  **`exact_waypoint = true` skips `SearchForBestPath` entirely, so such a node structurally cannot log
-  `nopath`** — its absence is not evidence the destination was reachable. Instead `MoveTo` returns
-  `ok` and the core lays a **straight-line spline**: one bot travelled **91.3 yd vertically over
-  12.5 yd horizontally in 8.5 s**, `ok=1` throughout. `ok` says a command was issued, never that a
-  route exists; **closing distance is the only evidence of a real path**, so a forced walk that matters
-  wants a progress latch, not a return value (`YoggSaronWalkMakingProgress`).
+  **`exact_waypoint = true` skips the probe, and a routed move without `normal_only` beelines, so
+  neither can log `nopath`** — its absence is not evidence the destination was reachable. Instead
+  `MoveTo` returns `ok` and the core lays a **straight-line spline**: one bot travelled **91.3 yd
+  vertically over 12.5 yd horizontally in 8.5 s**, `ok=1` throughout. `ok` says a command was
+  issued, never that a route exists; **closing distance is the only evidence of a real path**, so a
+  forced walk that matters wants a progress latch, not a return value
+  (`YoggSaronWalkMakingProgress`).
 
-  The navmesh half cannot fire on a map with no `.mmtile` files — `CalculatePath` short-circuits to a
-  shortcut and every destination "paths". The height band survives only where there is height data:
-  `GetMapHeight` reads vmaps *and* the raw `.map` surface, and a map shipping neither (Eye of
-  Eternity) answers a flat 0.0 everywhere, pinning any non-flying Z to 0. And the resulting
+  On a map with no `.mmtile` files `CalculatePath` short-circuits to a shortcut, so every routed
+  move beelines, or with `normal_only` is refused. `GetMapHeight` reads vmaps *and* the raw `.map`
+  surface, and a map shipping neither (Eye of Eternity) answers a flat 0.0 everywhere, pinning any
+  non-flying Z to 0. And the resulting
   `PATHFIND_NORMAL | PATHFIND_NOT_USING_PATH` (`0x11`) equals neither `PATHFIND_NORMAL` nor
   `PATHFIND_INCOMPLETE`, so a path-type test written with `==` rather than a mask rejects every path
   there, and on anything flying or swimming. Always mask; `MoveToLOS` is written with `==` and has no
@@ -258,12 +258,12 @@ portal this way.
   (above); unplaced, every point reads off mesh with no height. Live, a bot's `MoveTo` onto it
   takes the straight-line `0x11` shortcut, clipped only by the static LOS ray, and its Z comes from
   the object's dynamic collision. ToC's arena (GO 195527) is the case.
-  That holds for `exact_waypoint = true` only: with `false`, `SearchForBestPath` returns
-  `INVALID_HEIGHT` whenever `GetMapHeight` misses the object's collision, and the walk does nothing
-  (the Lich King's Frozen Throne and Frostmourne floors). Pass `true` with the floor's own Z and judge
-  the walk by distance moved. A transport deck is one too, and `FindNearestPositionClearOfHazards`'s
-  `CheckCollisionAndGetValidCoords` refuses every candidate on it: a dodge on a ship sweeps its own
-  points, bounded in transport-local coordinates through `Transport::CalculatePassengerOffset`
+  With `exact_waypoint = false` the mmap probe can't see the object, so the route is whatever mesh
+  lies around or below it, or a beeline (the Lich King's Frozen Throne and Frostmourne floors). Pass
+  `true` with the floor's own Z and judge the walk by distance moved. A transport deck is one too,
+  and `FindNearestPositionClearOfHazards`'s `CheckCollisionAndGetValidCoords` refuses every
+  candidate on it: a dodge on a ship sweeps its own points, bounded in transport-local coordinates
+  through `Transport::CalculatePassengerOffset`
   ([Gunship Battle](../raids/icecrown-citadel/icecrown-gunship-battle.md)).
 
 - **A floor check clips a derived point back to a gameobject's edge.**
@@ -342,42 +342,38 @@ portal this way.
   gating its use on the box stands between the two, sends a use the server drops and never walks:
   Sartharion's realm melee died shifted 10 yd off the exit. Gate the use on the server's test.
 
-- **A movement lock refuses anything not *strictly* above it.** `MovementAction::IsWaitingForLastMove`
-  compares priorities with `>`, so a move in flight refuses the next move of the *same* priority until
-  its lock expires — `distance / speed`, capped at `Playerbots.MaxWaitForMove` (5000 ms). `ACTION_*`
+- **A walk refuses only a lower priority, and only while the bot moves; a hold refuses anything not
+  *strictly* above it.** `MovementAction::CanOverrideMovement` lets an equal or higher priority
+  replace a walk in flight, so at equal priority the newest move wins. A hold
+  (`SetNextMovementDelay`, a `JumpTo` flight) lasts its duration whatever `Set` follows. `ACTION_*`
   relevance decides which action runs and has no bearing on whether its `MoveTo` is accepted, so an
-  emergency dodge at the same priority as the routine hold that just fired is silently dropped while
-  the bot walks on to the old destination: Obsidian Sanctum lost most of a Flame Tsunami's 3.6 s
-  budget to a 2.9 s hold lock. Emergency dodges want `MOVEMENT_FORCED` — and two of those in one
-  encounter deadlock each other, with no band above to escape into, so precedence between them is
-  settled at the multiplier layer. The same rule refuses a walk re-aiming its own `MOVEMENT_FORCED`
-  walk: lower the booking first.
+  emergency dodge below the walk in flight is silently dropped while the bot walks on to the old
+  destination. Emergency dodges want `MOVEMENT_FORCED`, and two of those in one encounter overwrite
+  each other with no band above to win by, so precedence between them is settled at the multiplier
+  layer.
 
   **The booking outlives the action that made it**: a forced kite walk kept a tank walking into a
-  hole 1.7 s after it took the boss, and refused its exit too. Drop the booking on a role change, and
-  let a walk that must land within a second drop one it didn't make. An encounter rule's `Exclusive`
-  holds movement only; holding a cast or an item use needs a multiplier.
+  hole 1.7 s after it took the boss. Drop the booking on a role change, and let a walk that must
+  land within a second drop one it didn't make. An encounter rule's `Exclusive` holds movement
+  only; holding a cast or an item use needs a multiplier.
 
-  It also hides from the caller's own log. `MoveTo` collapses every `MoveOutcome` into one `bool`, so
-  code recording *why* it gave up — a dodge fan noting which hazard vetoed each bearing — reports a
-  locked bot as "every bearing was hazardous". Count what `TryMoveTo` hands back too: Mimiron's fire
-  dodge read as a saturated arena on **1,249 locked moves against 387 issued**.
+  A refusal also hides from the caller's own log. `MoveTo` collapses every `MoveOutcome` into one
+  `bool`, so code recording *why* it gave up — a dodge fan noting which hazard vetoed each bearing —
+  reports a refused bot as "every bearing was hazardous". Count what `TryMoveTo` hands back too:
+  Mimiron's fire dodge read as a saturated arena on **1,249 refused moves against 387 issued**.
 
-  Frequency, not danger, decides who wins the tie. A hazard firing thousands of times a pull holds
-  the lock most of the time against one firing five times at equal `MOVEMENT_FORCED`, and re-issues
-  *over* an escape in flight, so the bot turns round mid-run: promoting Mimiron's fire dodge to
-  `MOVEMENT_FORCED` cancelled seven Shock Blast escapes 1.5 s after they issued, and all seven died in
-  a blast they had already left. Reordering relevance does not fix it alone — stand the frequent one
-  down, in its trigger or a multiplier, while any lethal one is live.
+  Frequency, not danger, decides who wins a tie. At equal priority a hazard firing thousands of
+  times a pull re-issues *over* an escape in flight, so the bot turns round mid-run: promoting
+  Mimiron's fire dodge to `MOVEMENT_FORCED` cancelled seven Shock Blast escapes 1.5 s after they
+  issued, and all seven died in a blast they had already left. Reordering relevance does not fix it
+  alone — stand the frequent one down, in its trigger or a multiplier, while any lethal one is live.
 
-  A single mover is refused its own re-target. An action re-issuing every leg toward a goal that
-  moves waits out its own stale leg at the priority already in flight: Flame Leviathan's drive had
-  57–59% of COMBAT re-targets refused, its hulls driving up to 5 s toward where the boss had been.
-  Such an owner lowers `last movement`'s priority one step before re-issuing, and restores it when
-  nothing issued. That also removes the hold a re-planned dodge got for free: its legs now replace
-  each other, and Flame Leviathan's siege engines inside several Inferno patches flipped sides of the
-  trail every 200-400 ms and burned in place. Latch such a goal and re-validate it
-  ([raid-mechanics-lessons.md](raid-mechanics-lessons.md#movement-that-oscillates)).
+  A re-planned dodge's legs replace each other the same way: Flame Leviathan's siege engines inside
+  several Inferno patches flipped sides of the trail every 200-400 ms and burned in place. Latch
+  such a goal and re-validate it
+  ([raid-mechanics-lessons.md](raid-mechanics-lessons.md#movement-that-oscillates)). A routed
+  re-aim whose new point lies within 10% of its distance of the cached path's end keeps that path
+  and its end, and while the bot moves without `react` is not even re-dispatched.
 
 - **An open encounter gate is not a scope, and a hand-pushed multiplier has none.** The encounter gate
   ([raid-mechanics-lessons.md](raid-mechanics-lessons.md#what-a-strategy-costs-per-raid)) wraps
@@ -411,18 +407,17 @@ portal this way.
   that query; it found a Flame Leviathan siege engine frozen for exactly 60 s with goals 122 yd away.
 - **`IsDuplicateMove` is not the anti-oscillation guard it looks like.** It needs the request within
   **0.01 yd** of `lastMoveShort`, so any caller passing `bot->GetPositionZ()` re-issues a different
-  point as soon as the bot moves on a sloped floor, and the pathfinding branch stores the
-  navmesh-resolved Z rather than the requested one. What actually throttles a re-issuing action is the
-  arrival tolerance plus the movement lock above.
+  point as soon as the bot moves on a sloped floor, and a routed move stores the dispatched path's
+  end, navmesh Z included, rather than the requested point. What actually throttles a re-issuing
+  action is the arrival tolerance plus the cached-path reuse above.
 - **A walk stopped short is never re-issued.** The same check refuses an *exact* repeat for
-  `MaxWaitForMove` (5000 ms) whether or not the bot is still moving, so an action that holds its
-  destination gets `Duplicate` while the bot stands wherever something stopped it:
-  `UseItemAction::UseItem` stops a moving bot for anything but an instant potion (a mana gem runs at
-  relevance 90), and Disengage throws a hunter back. Hodir lost a mage 6.5 yd short of its dodge and a
-  hunter out of its shelter that way. Clear `last movement` once the bot has stood still a beat past
-  the issue (`ReleaseStalledWalk`, 500 ms). `MOVEMENT_FORCED` does not lift this: forced does not
-  outrank forced. The flip side: `Duplicate` on a bot still moving means it is already walking
-  there, not that the move was refused.
+  `MaxWaitForMove` (5000 ms) whether or not the bot is still moving, and before any priority test,
+  so an action that holds its destination gets `Duplicate` while the bot stands wherever something
+  stopped it: `UseItemAction::UseItem` stops a moving bot for anything but an instant potion (a mana
+  gem runs at relevance 90), and Disengage throws a hunter back. Hodir lost a mage 6.5 yd short of
+  its dodge and a hunter out of its shelter that way. Clear `last movement` once the bot has stood
+  still a beat past the issue (`ReleaseStalledWalk`, 500 ms). The flip side: `Duplicate` on a bot
+  still moving means it is already walking there, not that the move was refused.
 
 - **A dodge must clear more than its own trigger radius.** `FindNearestPositionClearOfHazards` rings
   outward and returns the *first* clear spot, so a bot on the rim of a hazard it clears by one yard
@@ -498,7 +493,8 @@ portal this way.
 - **`MoveInside(..., distance = 0)` effectively never returns false** — it returns false only when
   `GetDistance2d <= distance`. The action then succeeds every tick, out-prioritises combat, and pins
   every melee on one exact point at zero DPS. `MoveNear` offsets by `cos(angle) * distance`, so at 0
-  the whole raid stacks on a single coordinate.
+  the whole raid stacks on a single coordinate. Its `WorldObject` overload caps `distance` plus the
+  target's size at the follow range (1.5 yd), so a wider spread wants the coordinate overload.
 - **`ReachCombatTo` paths to the boss's origin** and returns false on any path type outside
   `NORMAL|INCOMPLETE|SHORTCUT`. On a large-model boss the origin sits 10+ yd inside the model,
   possibly off-mesh. `ReachMeleeAction` is the *only* NextAction behind `enemy out of melee`, so when
@@ -827,7 +823,7 @@ Related traps:
   `IsRealPlayer` used to mean "is a selfbot" and now means "is a plain player with no bot AI" — same
   name, inverted truth value, no compile error.
 - **The raid registration sites are pure include/name lists** (`RaidStrategyContext.h`,
-  `BuildSharedActionContexts.cpp`, `BuildSharedTriggerContexts.cpp`, `GetInstanceStrategies()`, the
+  `BuildSharedActionContexts.cpp`, `BuildSharedTriggerContexts.cpp`, `InstanceStrategyByMap()`, the
   `AddSC_*` calls in `AddPlayerbotsScripts()`), so a merge that drops either side **silently
   unregisters raid code** and nothing fails to compile. A kept call whose definition the other side
   renamed fails only at the worldserver link, past pb-check (Sunwell's `AddSC_SunwellPlateauBotScripts`).

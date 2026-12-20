@@ -94,7 +94,7 @@ Nothing about a bot on a vehicle behaves like a bot on the ground. Every rule be
 ## Movement that oscillates
 
 Bots jiggling on the spot is one symptom with many causes, plus one that freezes them instead. The
-movement lock that decides which of two movers' orders is accepted is in
+priority rule that decides which of two movers' orders is accepted is in
 [pitfalls.md](pitfalls.md#movement-that-silently-no-ops).
 
 - **Two owners** — see above.

@@ -34,9 +34,8 @@ no `CMakeLists.txt`: the core globs `src/**` and puts every source subdirectory 
 so a new directory needs no build file and includes stay flat (`#include "EoEData.h"`).
 
 Four registration sites: `RaidStrategyContext.h` (key → strategy), `BuildSharedTriggerContexts.cpp`,
-`BuildSharedActionContexts.cpp`, and `PlayerbotAI::ApplyInstanceStrategies` — both the
-`GetInstanceStrategies()` list *and* the `case <mapId>:` arm. A key the arm applies but the list
-lacks is never removed on a zone change (`rs` once was). Its nodes run out of combat too
+`BuildSharedActionContexts.cpp`, and the map → key entry in `InstanceStrategyByMap()`
+(`PlayerbotAI.cpp`). Its nodes run out of combat too
 ([registration](../engine/action-selection.md#registration)). A value context adds a fifth,
 `BuildSharedValueContexts.cpp`; pblint does not check value names.
 

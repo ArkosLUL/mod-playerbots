@@ -80,7 +80,7 @@ parked bot parked.
 Melee are not positioned at all: they stay on their target and eat the splash.
 `CombatFormationMoveAction` stays on for melee alone, zeroed for everyone holding a slot. **The
 melee branch must still restore the chase** — the swarm stack leaves a point-move behind and no raid
-action re-issues one, so without an explicit `ChaseTo` melee stand where the stack left them.
+action re-issues one, so without an explicit `ReachCombatTo` melee stand where the stack left them.
 
 Predicting the Impale clock was tried and reverted: re-issuing moves inside a 3s pre-warning, plus a
 `FleePosition` de-clump nudge, left bots walking instead of casting and cost more DPS than the splash

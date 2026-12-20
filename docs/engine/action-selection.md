@@ -100,12 +100,13 @@ generic druid nodes `caster form`: read the spec's own factory, and the trace's 
 building on a generic node's prerequisite.
 
 Per-raid wiring is four edits: `src/Ai/Raid/RaidStrategyContext.h` (key → strategy),
-`src/Bot/Engine/BuildSharedTriggerContexts.cpp`, `BuildSharedActionContexts.cpp`, and
-`PlayerbotAI::ApplyInstanceStrategies` for the `allInstanceStrategies` list plus the `case <mapId>:`
-arm. `ApplyInstanceStrategies` strips every instance strategy, then adds the one matching the current
-map to both the combat and non-combat engines, so its nodes run out of combat too; the dead engine
-gets none. It runs on login (the `PlayerbotAI` constructor, `PlayerbotRepository::Load`), every teleport
-(`HandleTeleportAck`) and every strategy reset (`ResetStrategies`, `SelectiveResetStrategies`).
+`src/Bot/Engine/BuildSharedTriggerContexts.cpp`, `BuildSharedActionContexts.cpp`, and the map →
+key entry in `InstanceStrategyByMap()` (`PlayerbotAI.cpp`), from which `GetInstanceStrategies()`
+derives its list. `ApplyInstanceStrategies` strips every instance strategy, then adds the one
+matching the current map to both the combat and non-combat engines, so its nodes run out of combat
+too; the dead engine gets none. It runs on login (the `PlayerbotAI` constructor,
+`PlayerbotRepository::Load`), every teleport (`HandleTeleportAck`) and every strategy reset
+(`ResetStrategies`, `SelectiveResetStrategies`).
 
 Naming: strategy keys are bare lowercase (`"blacktemple"`); triggers and actions are lowercase,
 space-separated, boss-prefixed; multiplier classes are `{BossName}{Purpose}Multiplier`.
