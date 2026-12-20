@@ -51,6 +51,13 @@ class WatchCommand(unittest.TestCase):
     def test_a_typed_point_and_height_win_over_the_checked_frame(self):
         self.assertEqual(pov.overhead_point("sartharion", "1,2,3", 30.0), ((1.0, 2.0, 3.0), 30.0))
 
+    def test_every_checked_frame_names_a_facing_and_a_height(self):
+        for boss in pov.OVERHEAD:
+            with self.subTest(boss=boss):
+                point, height = pov.overhead_point(boss, None, None)
+                self.assertEqual(len(point), 4)
+                self.assertGreater(height, 0)
+
 
 class OverheadCamera(unittest.TestCase):
     def trace(self) -> pov.Trace:

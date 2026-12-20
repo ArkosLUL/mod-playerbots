@@ -21,7 +21,8 @@ into that section and delete this plan.
    - the camera binds to a healer and the addon applies the saved view;
      saved views survive a client restart, else store distance and pitch in
      `RaidPovCharDB` and replay them;
-   - the follow camera's angle;
+   - the follow camera's angle, the boss staying ahead while its bot runs
+     or faces an add;
    - after a healer death the view moves to another healer within ~3 s, and
      the trace has `raid.pov`;
    - subtitles match what is seen within ~0.5 s (his first Bone Storm);
@@ -40,3 +41,5 @@ into that section and delete this plan.
 4. **On first use there:** Valithria with a healer in Dream State (the
    camera must match phase 16), and the Lich King's Harvest Soul (the camera
    follows the bot into Frostmourne).
+5. **Lich King overhead:** ask the user whether `511,-2114.5,840.9,1.5708`
+   at height 75 becomes its `OVERHEAD` row.

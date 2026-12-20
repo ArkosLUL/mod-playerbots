@@ -38,6 +38,10 @@ std::string CameraState(Player* player)
     if (view->GetGUID() == player->GetCharmGUID())
         return "free " + DescribeDerived(*view);
 
+    if (Unit* proxy = view->ToUnit())
+        if (proxy->GetCreatorGUID().IsPlayer())
+            return "follow " + DescribeAssignment(proxy->GetCreatorGUID());
+
     return "follow " + DescribeAssignment(view->GetGUID());
 }
 }  // namespace

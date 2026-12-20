@@ -473,7 +473,10 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   retries `.dc test watch <run> camera=<char> seat=<role>|overhead` over
   SOAP until the run is in the instance. A role seat whose bot dies holds
   3 s, moves to the next living bot of that role, and returns once the first
-  lives. A followed camera takes its bot's phase, overhead sees all. Overhead
+  lives. A followed camera takes its bot's phase, overhead sees all. The
+  client aims a followed camera where the unit it rides faces, so it rides
+  an invisible unit DC glides on the bot's head, turning at up to 90°/s
+  toward the run's nearest focus boss, else the bot's facing. Overhead
   hovers `--height` (default 40 yd) above the boss nearest the tank, or
   `--at`; `OVERHEAD` in `pov.py` holds a boss's centre and height once its
   first overhead video is checked. Fit them to where living bots stood in
