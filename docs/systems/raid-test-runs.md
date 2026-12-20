@@ -87,7 +87,7 @@ GM security: master of every bot, not in the group. Fork code it needs:
 | Rosters | `2e80368`, `ea39b4f`, `4c6866f`, `d25d9ec`, `bdb43d8`, `3083130`, `0b2488a`, `71de602`, `eb37ec9` | pools; levelled, tiered, guildless; no member left naked on a gear restore; parties of five in listed order; DK talents (Ebon Hold gives partial points); professions (`InitTradeSkills` skips non-random bots); forms off before the role is read; respec; a save guard |
 | Gear rules | `f112ff1`, `1fb23d5`, `31100a0` | template `exclude` and `reputation` lines; one Ashen Verdict ring |
 | Comps | `4d3978b`, `4d71175`, `962eb10`, `518a87e`, `d8859c6`, `e97abe2` | warlocks soulstone the tanks (bots default to `ss self`); fallback main tanks; per-boss healer and DPS counts |
-| Rows | `88b1e68`, `a0a97bc`, `8ef511f`, `7495350`, `f731ac1`, `3380889`, `2f98dd3`, `ab1bab7`, `5c68bd4`, `ba08cea`, `45779a3`, `b0288de`, `7ebbc3d` | the Ulduar, ToC, OS and ICC scenarios and their features |
+| Rows | `88b1e68`, `a0a97bc`, `8ef511f`, `7495350`, `f731ac1`, `3380889`, `2f98dd3`, `ab1bab7`, `5c68bd4`, `ba08cea`, `45779a3`, `b0288de`, `7ebbc3d`, `b157c02` | the Ulduar, ToC, OS, EoE and ICC scenarios and their features |
 | Trash | `2b846f6`, `65be7ab`, `2ce3824`, `e8c3b0c`, `66174c7`, `022a1e1`, `9609f86` | trash despawned before a pull and drops put on the navprobed floor |
 
 Not merged: `rt/dc-ac` (boss kept passive until each start) would hide the
@@ -97,7 +97,8 @@ declined by the user as a one-off.
 ### Scenario rows
 
 Rows live in `src/TestRun/DcTestDungeonRegistry.cpp`, one per boss (`uld-*`,
-`totc-*`, `os-*`, `icc-*`). A row names a drop point (navprobe it; it is also
+`totc-*`, `os-*`, `eoe-malygos`, `icc-*`). A row names a drop point (navprobe
+it, or on navmesh-less map 616 take the entrance's landing point; it is also
 the wipe revive point), its `focusEntries`, comps per size (tanks, healers,
 only the classes the strategy needs, optional `mainTank` with fallbacks), a
 start step and pre-steps:
@@ -275,7 +276,7 @@ scheduling.
   (`tools/botobs/bosses/<boss>.py`), never a scratch script; its `SUMMARY`
   lists only sections that say what killed the raid and when. Parsed traces
   are cached under `%TEMP%/raidtest/facts` for 14 days.
-- **Defaults:** `uld`, `os`, `iccn` pull 25n (Ulduar hard mode from the
+- **Defaults:** `uld`, `os`, `eoe`, `iccn` pull 25n (Ulduar hard mode from the
   toggles), `toc`, `icch` 25h. The 10-man check pulls the same difficulty
   at 10.
 

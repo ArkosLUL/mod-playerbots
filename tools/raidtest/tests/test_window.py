@@ -944,7 +944,7 @@ class JobsTest(unittest.TestCase):
         self.refused([job(XT), job(XT, pull=2)], "job 2: unknown field pull")
         self.refused([{"scenario": XT, "raid": "uld"}], "boss must be")
         self.refused([{**job(XT), "scenario": "uld xt"}], "one DC token")
-        self.refused([job(XT, raid="naxx")], "raid must be one of uld, toc, os, iccn, icch")
+        self.refused([job(XT, raid="naxx")], "raid must be one of uld, toc, os, eoe, iccn, icch")
         self.refused([job(XT, pools="uld1")], "pools must be")
         self.refused([job(XT, pools=["Uld1"])], "pools must be")
         self.refused([job(XT, pools=["uld1", "uld1"])], "a pool is named twice")

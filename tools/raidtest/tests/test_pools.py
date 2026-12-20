@@ -44,6 +44,7 @@ class PoolNamesTest(unittest.TestCase):
         self.assertEqual(pool_names("uld"), [f"uld{number}" for number in range(1, 31)])
         self.assertEqual(pool_names("toc"), [f"toc{number}" for number in range(1, 31)])
         self.assertEqual(pool_names("os"), [f"os{number}" for number in range(1, 31)])
+        self.assertEqual(pool_names("eoe"), [f"eoe{number}" for number in range(1, 31)])
         self.assertEqual(pool_names("iccn"), [f"iccn{number}" for number in range(1, 31)])
         self.assertEqual(pool_names("icch"), [f"icch{number}" for number in range(1, 31)])
         self.assertTrue(all(dc.valid_pool(pool) for pool in pool_names("iccn") + pool_names("icch")))
