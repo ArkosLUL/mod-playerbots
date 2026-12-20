@@ -7,6 +7,7 @@ import datetime
 import html
 import http.server
 import json
+import math
 import os
 import pathlib
 import re
@@ -16,7 +17,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Callable
 
 import dc
@@ -25,7 +26,7 @@ import soap
 import wowclient
 from pools import DEFAULT_DIFF, rows_for_run
 from pulls import Corpus
-from raidobs import geometry, raidmap, subtitles
+from raidobs import geometry, overhead, subtitles
 from raidobs.trace import Trace
 from raidtest import CORE, DC_RUNS_FILE, SETTLE_S
 from wowclient import ClientError
@@ -50,6 +51,9 @@ CLIP_ENCODE = ("-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "23",
 LIVE_ENCODE = ("-c:v", "h264_nvenc", "-preset", "p4", "-b:v", "4M", "-g", "60")
 
 OVERHEAD: dict[str, tuple[str, float]] = {}
+OVERHEAD_HEIGHT = 40.0
+# same slot as RaidPov's VIEWS.overhead, the dots read its distance and pitch
+OVERHEAD_VIEW = 4
 
 
 class PovError(Exception):
@@ -77,7 +81,8 @@ def parse_point(text: str) -> tuple[float, ...]:
 def overhead_point(boss: str, at: str | None, height: float | None) -> tuple[tuple[float, ...] | None, float | None]:
     centre, table_height = OVERHEAD.get(boss, (None, None))
     centre = at or centre
-    return (parse_point(centre) if centre else None), (height if height is not None else table_height)
+    height = height if height is not None else table_height if table_height is not None else OVERHEAD_HEIGHT
+    return (parse_point(centre) if centre else None), height
 
 
 def watch_command(selector: str, camera: str, view: str, at: tuple[float, ...] | None = None,
@@ -273,20 +278,42 @@ class PullClip:
     length: float
 
 
-def spawn_facing(trace: Trace, query=wowclient.query) -> float:
-    entries = [trace.entries[guid] for guid in raidmap.main_bosses(trace) if guid in trace.entries]
+def spawn_point(trace: Trace, query=wowclient.query) -> tuple[float, ...] | None:
+    entries = [trace.entries[guid] for guid in overhead.main_bosses(trace) if guid in trace.entries]
     if not entries:
-        return 0.0
+        return None
     try:
-        rows = query(f"SELECT orientation FROM acore_world.creature WHERE id = {int(entries[0])} LIMIT 1")
+        rows = query("SELECT position_x, position_y, position_z, orientation FROM acore_world.creature "
+                     f"WHERE id = {int(entries[0])} AND map = {int(trace.header.get('map', 0))} LIMIT 1")
     except ClientError:
-        return 0.0
-    return float(rows[0][0]) if rows and rows[0] else 0.0
+        return None
+    return tuple(float(value) for value in rows[0]) if rows and len(rows[0]) == 4 else None
 
 
-def write_subs(folder: pathlib.Path, stem: str, trace: Trace, clip_from: int, clip_to: int) -> None:
-    cue_list = subtitles.cues(trace, clip_from, clip_to) + raidmap.cues(trace, clip_from, clip_to,
-                                                                        spawn_facing(trace))
+def overhead_camera(trace: Trace, at: tuple[float, ...] | None, height: float,
+                    saved: tuple[float, float] | None, query=wowclient.query) -> overhead.Camera | None:
+    point = at or spawn_point(trace, query)
+    if point is None or saved is None:
+        return None
+    distance, pitch = saved
+    return overhead.Camera(point[0], point[1], point[2] + height, point[3] if len(point) > 3 else 0.0,
+                           distance, math.radians(pitch))
+
+
+def saved_overhead_view(client: pathlib.Path, camera: str,
+                        account_of=wowclient.camera_account) -> tuple[float, float] | None:
+    try:
+        account = account_of(camera)
+    except ClientError:
+        return None
+    return wowclient.saved_view(client, account, OVERHEAD_VIEW)
+
+
+def write_subs(folder: pathlib.Path, stem: str, trace: Trace, clip_from: int, clip_to: int,
+               camera: overhead.Camera | None = None) -> None:
+    cue_list = subtitles.cues(trace, clip_from, clip_to)
+    if camera:
+        cue_list += overhead.cues(trace, camera, clip_from, clip_to)
     (folder / f"{stem}.ass").write_text(subtitles.ass(cue_list), encoding="utf-8")
     (folder / f"{stem}.chapters.txt").write_text(
         subtitles.ffmetadata(subtitles.chapters(trace, clip_from), clip_to - clip_from), encoding="utf-8")
@@ -306,14 +333,15 @@ def burn_command(ffmpeg: pathlib.Path, stem: str, seek: float, length: float, ra
 
 
 def cut_pull(args, folder: pathlib.Path, raw: Raw, offset_ms: int, number: int, trace_path: pathlib.Path,
-             outcome: str, progress: str, run=subprocess.run) -> PullClip:
+             outcome: str, progress: str, camera: overhead.Camera | None = None,
+             run=subprocess.run) -> PullClip:
     trace = Trace(trace_path)
     clip_from, clip_to = subtitles.clip_window(trace)
     seek, length, clip_from = clip_seek(raw, int(trace.header["ts"]), offset_ms, clip_from, clip_to)
     if length <= 0:
         raise PovError(f"pull {number} lies outside the capture")
     stem = f"pull{number}"
-    write_subs(folder, stem, trace, clip_from, clip_to)
+    write_subs(folder, stem, trace, clip_from, clip_to, camera)
     run(mux_command(args.ffmpeg, stem, seek, length, raw.path.name), cwd=folder, check=True, capture_output=True)
     if args.burn:
         run(burn_command(args.ffmpeg, stem, seek, length, raw.path.name), cwd=folder, check=True,
@@ -360,7 +388,8 @@ def index_markdown(info: dict) -> str:
     return "\n".join(out)
 
 
-def record_view(args, call: Callable[[str], str], view: str, hwnd: int) -> int:
+def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
+                saved: tuple[float, float] | None = None) -> int:
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     folder = args.out / folder_name(args.boss, args.diff, stamp, view)
     folder.mkdir(parents=True, exist_ok=False)
@@ -411,19 +440,25 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int) -> int:
 
     run = runs.get(run_id)
     clips: list[PullClip] = []
+    camera = None
     if run is None:
         problems.append(f"run {run_id} wrote no record")
     else:
         time.sleep(SETTLE_S)
         offset_ms = container_offset_ms()
         rows = rows_for_run("pov", run, Corpus(args.boss))
+        traced = [row for row in rows if row.trace is not None]
+        if view == "overhead" and traced:
+            camera = overhead_camera(Trace(traced[0].trace.path), at, height, saved)
+            if camera is None:
+                print(f"{view}: no bot marks, the boss spawn or the saved overhead view is unknown", file=sys.stderr)
         for row in rows:
             if row.trace is None:
                 problems.append(f"pull {row.number} has no trace")
                 continue
             try:
                 clips.append(cut_pull(args, folder, raw, offset_ms, row.number, row.trace.path, row.trace.outcome,
-                                      row.trace.progress_text))
+                                      row.trace.progress_text, camera))
             except (PovError, subprocess.CalledProcessError, OSError, ValueError) as exc:
                 detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) and exc.stderr else exc
                 problems.append(f"pull {row.number}: {detail}")
@@ -431,8 +466,11 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int) -> int:
     info = {
         "title": f"{args.boss} {args.diff}, {view} view",
         "boss": args.boss, "diff": args.diff, "view": view, "date": stamp, "run": run_id, "pool": args.pool,
-        "scenario": args.scenario, "pulls": [pull_entry(clip, args.burn) for clip in clips], "problems": problems,
+        "scenario": args.scenario, "camera": args.camera, "pulls": [pull_entry(clip, args.burn) for clip in clips],
+        "problems": problems,
     }
+    if camera:
+        info["overhead"] = asdict(camera)
     (folder / "index.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     (folder / "index.md").write_text(index_markdown(info), encoding="utf-8")
 
@@ -473,9 +511,10 @@ def record(args) -> int:
         session = wowclient.bring_up(args.camera, args.wow, (WIDTH, HEIGHT), CORE,
                                      log=lambda line: print(line, file=sys.stderr))
         try:
+            saved = saved_overhead_view(args.wow, args.camera) if "overhead" in args.views else None
             code = 0
             for view in args.views:
-                code = max(code, record_view(args, call, view, session.hwnd))
+                code = max(code, record_view(args, call, view, session.hwnd, saved))
             return code
         finally:
             wowclient.close(session)
@@ -524,14 +563,32 @@ def camera_setup(args) -> int:
     return 0
 
 
+def stored_camera(info: dict, args) -> overhead.Camera | None:
+    if info.get("view") != "overhead" or not info["pulls"]:
+        return None
+    if info.get("overhead"):
+        return overhead.Camera(**info["overhead"])
+    camera = info.get("camera") or args.camera
+    if not camera:
+        print("no bot marks: this recording names no camera, pass --camera", file=sys.stderr)
+        return None
+    at, height = overhead_point(info["boss"], None, None)
+    found = overhead_camera(Trace(pathlib.Path(info["pulls"][0]["trace"])), at, height,
+                            saved_overhead_view(args.wow, camera))
+    if found:
+        info["overhead"] = asdict(found)
+    return found
+
+
 def resub(args) -> int:
     info_path = args.folder / "index.json"
     info = json.loads(info_path.read_text(encoding="utf-8"))
+    camera = stored_camera(info, args)
     for pull in info["pulls"]:
         stem = f"pull{pull['number']}"
         trace = Trace(pathlib.Path(pull["trace"]))
         _, clip_to = subtitles.clip_window(trace)
-        write_subs(args.folder, stem, trace, pull["clip_from"], clip_to)
+        write_subs(args.folder, stem, trace, pull["clip_from"], clip_to, camera)
         video = args.folder / pull["file"]
         temp = video.with_name(f"{stem}.resub.mkv")
         subprocess.run([str(args.ffmpeg), "-hide_banner", "-loglevel", "error", "-y", "-i", video.name,
@@ -762,6 +819,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
     sub = commands.add_parser("subs", help="rewrite a recording's subtitles and chapters from its traces")
     sub.add_argument("folder", type=pathlib.Path)
+    sub.add_argument("--camera", help="the camera character, for an overhead recording whose index names none")
+    sub.add_argument("--wow", type=pathlib.Path, default=WOW_CLIENT, help="the 3.3.5a client's folder")
 
     srv = commands.add_parser("serve", help="read-only web server for the iPad")
     srv.add_argument("--port", type=int, default=PORT)

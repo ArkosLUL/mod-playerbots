@@ -26,8 +26,8 @@ into that section and delete this plan.
      the trace has `raid.pov`;
    - subtitles match what is seen within ~0.5 s (his first Bone Storm);
    - the overhead frame fits the arena: write Marrowgar's `OVERHEAD` row;
-   - the map labels each bot with its spec where the overhead video shows
-     it; no totem, pet or summon tags;
+   - in the overhead video each bot's spec mark sits on its model; no totem
+     icons or pet and summon nameplates;
    - `gfxcapture` keeps recording while another window covers WoW;
    - afterwards the camera is back out with no ICC bind
      (`.instance listbinds`);

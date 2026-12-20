@@ -160,6 +160,19 @@ def config_text(text: str, values: dict[str, str]) -> str:
     return newline.join(lines) + newline
 
 
+def saved_view(client: pathlib.Path, account: str, slot: int) -> tuple[float, float] | None:
+    path = client / "WTF" / "Account" / checked(account, ACCOUNT, "account name").upper() / "config-cache.wtf"
+    try:
+        values = dict(re.findall(r'^SET (\S+) "([^"]*)"', path.read_bytes().decode("latin-1"), re.M))
+    except OSError:
+        return None
+    letter = "ABCDE"[slot - 1]
+    try:
+        return float(values[f"cameraDistance{letter}"]), float(values[f"cameraPitch{letter}"])
+    except (KeyError, ValueError):
+        return None
+
+
 def write_config(client: pathlib.Path, values: dict[str, str]) -> None:
     path = client / "WTF" / "Config.wtf"
     old = path.read_bytes().decode("latin-1") if path.is_file() else ""

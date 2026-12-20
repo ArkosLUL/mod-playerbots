@@ -54,6 +54,19 @@ class ConfigText(unittest.TestCase):
         self.assertEqual(new, 'SET accountNameX "x"\nSET accountName "ADMIN"\n')
 
 
+class SavedView(unittest.TestCase):
+    def test_a_saved_view_is_read_from_the_account_cache(self):
+        with tempfile.TemporaryDirectory() as folder:
+            client = pathlib.Path(folder)
+            cache = client / "WTF" / "Account" / "ADMIN" / "config-cache.wtf"
+            cache.parent.mkdir(parents=True)
+            cache.write_bytes(b'SET cameraDistanceC "12.0"\r\nSET cameraDistanceD "15.000000"\r\n'
+                              b'SET cameraPitchD "88.400004"\r\n')
+            self.assertEqual(wowclient.saved_view(client, "admin", 4), (15.0, 88.400004))
+            self.assertIsNone(wowclient.saved_view(client, "admin", 3))
+            self.assertIsNone(wowclient.saved_view(client, "other", 4))
+
+
 class Names(unittest.TestCase):
     def test_sql_never_sees_a_bad_name(self):
         with self.assertRaises(wowclient.ClientError):

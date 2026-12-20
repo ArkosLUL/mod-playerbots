@@ -42,6 +42,43 @@ class WatchCommand(unittest.TestCase):
     def test_a_typed_point_needs_no_anchor(self):
         self.assertEqual(pov.overhead_point("lord-marrowgar", "1,2.5,-3", 20.0), ((1.0, 2.5, -3.0), 20.0))
 
+    def test_the_recorder_always_names_the_height_it_draws_the_marks_for(self):
+        self.assertEqual(pov.overhead_point("lord-marrowgar", None, None), (None, pov.OVERHEAD_HEIGHT))
+
+
+class OverheadCamera(unittest.TestCase):
+    def trace(self) -> pov.Trace:
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "pull.ndjson"
+            records = [{"v": 20, "e": "hdr", "ts": 1, "map": 631, "roster": []},
+                       {"e": "unit", "g": (1 << 32) | 5, "en": 36612, "n": "Lord Marrowgar", "b": 1, "mhp": 100},
+                       {"t": 0, "e": "pull", "boss": "lord-marrowgar", "src": "bossstate"},
+                       {"t": 300, "e": "snap", "u": [[(1 << 32) | 5, 0, 0, 0, 0, 90, 0, 0, 0, 0, 0, 0, 0, 0]]},
+                       {"t": 600, "e": "end", "out": "kill"}]
+            path.write_text("".join(json.dumps(rec) + "\n" for rec in records), encoding="utf-8")
+            return pov.Trace(path)
+
+    def test_it_hangs_above_the_boss_spawn_facing_its_way(self):
+        asked = []
+
+        def query(sql):
+            asked.append(sql)
+            return [["-401.37", "2211.14", "42.08", "0.5"]]
+
+        camera = pov.overhead_camera(self.trace(), None, 40.0, (15.0, 88.4), query)
+        self.assertEqual((camera.x, camera.y, round(camera.z, 2), camera.o, camera.distance),
+                         (-401.37, 2211.14, 82.08, 0.5, 15.0))
+        self.assertAlmostEqual(camera.pitch, 1.5428, places=3)
+        self.assertIn("id = 36612 AND map = 631", asked[0])
+
+    def test_a_given_point_wins_over_the_spawn(self):
+        camera = pov.overhead_camera(self.trace(), (1.0, 2.0, 3.0), 10.0, (15.0, 90.0), lambda sql: [])
+        self.assertEqual((camera.x, camera.y, camera.z, camera.o), (1.0, 2.0, 13.0, 0.0))
+
+    def test_no_saved_view_or_spawn_means_no_marks(self):
+        self.assertIsNone(pov.overhead_camera(self.trace(), (1.0, 2.0, 3.0), 10.0, None))
+        self.assertIsNone(pov.overhead_camera(self.trace(), None, 10.0, (15.0, 88.4), lambda sql: []))
+
 
 class ServerBusy(unittest.TestCase):
     def owner(self, text: str | None) -> str:

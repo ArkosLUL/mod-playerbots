@@ -474,9 +474,9 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   SOAP until the run is in the instance. A role seat whose bot dies holds
   3 s, moves to the next living bot of that role, and returns once the first
   lives. A followed camera takes its bot's phase, overhead sees all. Overhead
-  hovers 40 yd above the boss nearest the tank, or `--at`; `OVERHEAD` in
-  `pov.py` holds a boss's centre and height once its first overhead video is
-  checked.
+  hovers `--height` (default 40 yd) above the boss nearest the tank, or
+  `--at`; `OVERHEAD` in `pov.py` holds a boss's centre and height once its
+  first overhead video is checked.
 - **`RaidPov` addon** (`tools/addons/RaidPov/`) on the camera: `/pov on`
   once, then frame each view and `/pov save follow` or `/pov save overhead`;
   saved views survive a client restart. On DC's camera whisper it restores
@@ -486,7 +486,7 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   under pets and summons ("Spirit Wolf <X's Pet>") still show: none of the
   client's `UnitName*` CVars hid them. The client lacks `C_NamePlate`, and the
   camera never got a plate for a friendly bot, so the addon can't mark bots:
-  the map below does.
+  the overhead marks below do.
 - **Capture:** ffmpeg `gfxcapture` of the WoW window, even with another
   window over it, 1440p30 NVENC to `raw.mkv` plus 720p live HLS in `_live/`.
   Frames carry host wall-clock time (`setpts` on `RTCTIME` from a t0 the
@@ -509,15 +509,21 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   and its spells on raid members, with targets, its moves with `move.by`,
   its health. Never the action stream. A damage dealer's instants on enemies
   never show: the trace has no row for them.
-- **Map** (`raidobs/raidmap.py`), in the same subtitles, on the right in every
-  view: each bot a dot in its class colour, grey once dead, labelled with its
-  spec from the trace's `s` (feral: Bear when tanking, else Cat; before v20
-  its role); the boss a red square, its name in the labels. Bots within 24 px
-  share one label, and so do groups whose labels would overlap (width
-  estimated per letter); a label too wide for its side slides back into the
-  panel. The panel fits the bots' pull positions and turns like the overhead
-  camera: the boss's spawn facing (world DB `creature.orientation`) points
-  up, an N marks north.
+- **Overhead marks** (`raidobs/overhead.py`), in the overhead view's
+  subtitles only: over each bot's model a dot in its class colour, grey once
+  dead, labelled with its spec from the trace's `s` (feral: Bear when
+  tanking, else Cat; before v20 its role). Bots within 24 px share one label,
+  and so do groups whose labels would overlap (width estimated per letter);
+  a label too wide for its side slides back into the frame.
+  - Positions are projected through DC's camera: `--at`, else the main
+    boss's spawn (world DB `creature`), raised by the height and facing that
+    orientation; saved view 4's distance and pitch from the camera account's
+    `config-cache.wtf` (keep its yaw at 0); a 1408 px focal length, measured
+    on Marrowgar's floor.
+  - DC centres on the boss nearest the tank: where that isn't the main
+    boss's spawn (a council), set `OVERHEAD` or `--at`.
+  - `index.json` keeps the camera as `overhead`; `pov.py subs --camera
+    <char>` works it out for an index without one.
 - **iPad:** `pov.py serve` (port 8770, read-only, that folder only, Range
   answers for seeking) lists recordings with `vlc-x-callback://` links,
   plus the live stream while one runs; `pov.py startup` adds a Startup-folder
