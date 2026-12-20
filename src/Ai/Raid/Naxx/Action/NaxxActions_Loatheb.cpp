@@ -346,7 +346,7 @@ bool LoathebPositionAction::Execute(Event /*event*/)
     {
         if (AI_VALUE2(bool, "has aggro", "boss target"))
         {
-            return MoveTo(533, helper.mainTankPos.first, helper.mainTankPos.second, kTankZ, false, false, false, false,
+            return MoveTo(MAP_NAXXRAMAS, helper.mainTankPos.first, helper.mainTankPos.second, kTankZ, false, false, false, false,
                           MovementPriority::MOVEMENT_COMBAT);
         }
     }

@@ -28,7 +28,7 @@ bool IccRottingFrostGiantPlagueAction::Execute(Event /*event*/)
                 return false;
 
             if (bot->isMoving() && last.msTime &&
-                walk.spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= RFG_SPOT_ARRIVE)
+                walk.spot.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= RFG_SPOT_ARRIVE)
                 return true;
 
             return MoveTo(bot->GetMapId(), walk.spot.GetPositionX(), walk.spot.GetPositionY(),
@@ -40,7 +40,7 @@ bool IccRottingFrostGiantPlagueAction::Execute(Event /*event*/)
             return false;
 
         if (bot->isMoving() && last.msTime &&
-            mate->GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= RFG_PAIR_DISTANCE + RFG_REAIM)
+            mate->GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= RFG_PAIR_DISTANCE + RFG_REAIM)
             return true;
 
         return MoveTo(mate, RFG_PAIR_DISTANCE - 1.0f, MovementPriority::MOVEMENT_COMBAT);

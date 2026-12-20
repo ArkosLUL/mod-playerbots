@@ -108,8 +108,8 @@ bool IccLmWalkAction::WalkTo(Position const& spot, MovementPriority priority)
 bool IccLmWalkAction::BookedOnWalkSpot()
 {
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    return std::fabs(last.lastMoveToX - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
-           std::fabs(last.lastMoveToY - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
+    return std::fabs(last.lastMoveShort.GetPositionX() - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
+           std::fabs(last.lastMoveShort.GetPositionY() - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
 }
 
 bool IccLmMoveToStandAction::Execute(Event /*event*/)
@@ -149,7 +149,7 @@ bool IccLmDodgeColdflameAction::TankWalkClear(std::vector<Position> const& circl
         return false;
 
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    Position const to(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
+    Position const to(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), last.lastMoveShort.GetPositionZ());
     return ClearOf(to, circles, LM_DODGE_TRIGGER);
 }
 

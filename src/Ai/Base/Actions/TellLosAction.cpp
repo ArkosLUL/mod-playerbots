@@ -13,6 +13,7 @@
 #include "ItemUsageValue.h"
 #include "ObjectMgr.h"
 #include "Playerbots.h"
+#include "RandomItemMgr.h"
 #include "StatsWeightCalculator.h"
 #include "World.h"
 #include <charconv>
@@ -200,15 +201,36 @@ bool TellCalculateItemAction::Execute(Event event)
     calculator.SetItemSetBonus(sPlayerbotAIConfig.ItemSetUseForUpgrades);
     calculator.SetOverflowPenalty(false);
     calculator.SetBisBonus(true);
-    // nothing to compare against here, so the rank bonus prints undecayed
-    calculator.SetBisContest(item.itemId, item.itemId);
     if (sRandomPlayerbotMgr.IsSpecPvp(bot->GetGUID().GetCounter(), bot->getClass()))
         calculator.SetPvpSpec(true);
 
-    float score = calculator.CalculateItem(item.itemId, item.randomPropertyId);
+    // A token has no stats, so score the best item that the bot can get from the token
+    ItemTemplate const* scoredProto = proto;
+    float bestScore = 0.0f;
+    for (uint32 rewardId : sRandomItemMgr.GetTokenRewardsFor(proto->ItemId, bot))
+    {
+        ItemTemplate const* rewardProto = sObjectMgr->GetItemTemplate(rewardId);
+        if (!rewardProto || bot->CanUseItem(rewardProto) != EQUIP_ERR_OK)
+            continue;
+
+        calculator.SetBisContest(rewardId, rewardId);
+        float const rewardScore = calculator.CalculateItem(rewardId);
+        if (rewardScore > bestScore)
+        {
+            bestScore = rewardScore;
+            scoredProto = rewardProto;
+        }
+    }
+
+    // nothing to compare against here, so the rank bonus prints undecayed
+    calculator.SetBisContest(scoredProto->ItemId, scoredProto->ItemId);
+    // Score the chosen item last because the stat breakdown below uses the stats of the last calculation
+    float score = calculator.CalculateItem(scoredProto->ItemId, item.randomPropertyId);
 
     std::ostringstream out;
     out << "Calculated score of " << chat->FormatItem(proto) << " : " << score;
+    if (scoredProto != proto)
+        out << " (as " << chat->FormatItem(scoredProto) << ")";
 
     BisProgress const cap = BisListMgr::ProgressForBot(bot);
     BisSource const source = sBisListMgr->ResolveSource(bot, cap);
@@ -219,7 +241,7 @@ bool TellCalculateItemAction::Execute(Event event)
     else
     {
         uint8 listedPhase = 0;
-        uint8 const rank = sBisListMgr->GetBisRankFor(proto->ItemId, source, &listedPhase);
+        uint8 const rank = sBisListMgr->GetBisRankFor(scoredProto->ItemId, source, &listedPhase);
 
         BisSource anyPhase = source;
         if (source.kind == BisSource::Kind::Dataset)
@@ -248,10 +270,10 @@ bool TellCalculateItemAction::Execute(Event event)
         out << ", rank " << uint32(rank);
         if (rank)
             out << " listed at phase " << uint32(listedPhase);
-        out << " (any phase " << uint32(sBisListMgr->GetBisRankFor(proto->ItemId, anyPhase)) << ")";
-        if (proto->Class == ITEM_CLASS_WEAPON)
-            out << ", main hand " << uint32(calculator.BisRank(proto->ItemId, BisRankOrder::Hand::Main))
-                << ", off hand " << uint32(calculator.BisRank(proto->ItemId, BisRankOrder::Hand::Off));
+        out << " (any phase " << uint32(sBisListMgr->GetBisRankFor(scoredProto->ItemId, anyPhase)) << ")";
+        if (scoredProto->Class == ITEM_CLASS_WEAPON)
+            out << ", main hand " << uint32(calculator.BisRank(scoredProto->ItemId, BisRankOrder::Hand::Main))
+                << ", off hand " << uint32(calculator.BisRank(scoredProto->ItemId, BisRankOrder::Hand::Off));
     }
 
     botAI->TellMasterNoFacing(out.str());

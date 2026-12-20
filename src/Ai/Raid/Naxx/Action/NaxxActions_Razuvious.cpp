@@ -137,7 +137,8 @@ bool RazuviousUseObedienceCrystalAction::Execute(Event /*event*/)
             {
                 if (bot->GetDistance2d(target) > sPlayerbotAIConfig.SpellDistance)
                 {
-                    return MoveNear(target, sPlayerbotAIConfig.SpellDistance, MovementPriority::MOVEMENT_COMBAT);
+                    return MoveNear(target->GetMapId(), target->GetPositionX(), target->GetPositionY(), target->GetPositionZ(),
+                                    sPlayerbotAIConfig.SpellDistance, MovementPriority::MOVEMENT_COMBAT);
                 }
                 else
                 {

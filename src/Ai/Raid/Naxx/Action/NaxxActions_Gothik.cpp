@@ -48,12 +48,12 @@ bool GothikStayOnLivingSideAction::isUseful()
 
 bool GothikStayOnLivingSideAction::Execute(Event /*event*/)
 {
-    if (MoveTo(NAXX_MAP_ID, GothikBossHelper::LivingHoldX, GothikBossHelper::LivingHoldY,
+    if (MoveTo(MAP_NAXXRAMAS, GothikBossHelper::LivingHoldX, GothikBossHelper::LivingHoldY,
                GothikBossHelper::ArenaFloorZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT))
     {
         return true;
     }
 
-    return MoveInside(NAXX_MAP_ID, GothikBossHelper::LivingHoldX, GothikBossHelper::LivingHoldY,
+    return MoveInside(MAP_NAXXRAMAS, GothikBossHelper::LivingHoldX, GothikBossHelper::LivingHoldY,
                       GothikBossHelper::ArenaFloorZ, 3.0f, MovementPriority::MOVEMENT_COMBAT);
 }

@@ -33,7 +33,7 @@ bool ThaddiusPrepullSplitAction::Execute(Event /*event*/)
 
     // normal_only so an off-mesh destination fails outright instead of handing back an unvalidated
     // path that walks the bot into the pit.
-    return MoveTo(NAXX_MAP_ID, pos.x, pos.y, pos.z, false, false, true, false,
+    return MoveTo(MAP_NAXXRAMAS, pos.x, pos.y, pos.z, false, false, true, false,
                   MovementPriority::MOVEMENT_COMBAT);
 }
 
@@ -76,20 +76,20 @@ bool ThaddiusAttackNearestPetAction::Execute(Event /*event*/)
         if (!primarySide && !helper.IsOffTankEngagedOnPets())
         {
             std::pair<float, float> waitPos = helper.PetPhaseGetPosForRanged(target);
-            return MoveTo(533, waitPos.first, waitPos.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+            return MoveTo(MAP_NAXXRAMAS, waitPos.first, waitPos.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
         }
     }
 
     if (PlayerbotAI::IsHeal(bot))
     {
         std::pair<float, float> pos = helper.PetPhaseGetPosForRanged(target);
-        return MoveTo(533, pos.first, pos.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+        return MoveTo(MAP_NAXXRAMAS, pos.first, pos.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
 
     if (!PlayerbotAI::IsTank(bot) && !bot->IsWithinLOSInMap(target))
     {
         std::pair<float, float> pos = helper.PetPhaseGetPosForRanged(target);
-        return MoveTo(533, pos.first, pos.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+        return MoveTo(MAP_NAXXRAMAS, pos.first, pos.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
 
     if (!bot->IsWithinLOSInMap(target))
@@ -103,12 +103,12 @@ bool ThaddiusAttackNearestPetAction::Execute(Event /*event*/)
         // Pin the add at its coil the moment we engage, not only after aggro,
         // so it is never dragged far enough to overload the tesla coil.
         std::pair<float, float> posForTank = helper.PetPhaseGetPosForTank(target);
-        return MoveTo(533, posForTank.first, posForTank.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+        return MoveTo(MAP_NAXXRAMAS, posForTank.first, posForTank.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
     if (PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsHeal(bot))
     {
         std::pair<float, float> posForRanged = helper.PetPhaseGetPosForRanged(target);
-        return MoveTo(533, posForRanged.first, posForRanged.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+        return MoveTo(MAP_NAXXRAMAS, posForRanged.first, posForRanged.second, helper.tankPosZ, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
     return false;
 }

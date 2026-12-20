@@ -63,7 +63,7 @@ bool IccDeathwhisperDodgeAction::Dodge(std::vector<LdwHazard> const& hazards, Ld
 
     Creature* shade = kind == LdwHazardKind::Shade ? LdwShadeChasing(botAI) : nullptr;
     bool const walking = bot->isMoving() && last.msTime && last.priority == MovementPriority::MOVEMENT_FORCED;
-    Position const booked(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
+    Position const booked(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), last.lastMoveShort.GetPositionZ());
     if (walking &&
         (shade ? LdwShadeEscapeHolds(bot, shade, hazards, booked) : outsideAll(booked.GetPositionX(), booked.GetPositionY())))
         return true;
@@ -111,7 +111,7 @@ bool IccLadyDeathwhisperCleaveAction::Execute(Event /*event*/)
     if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > LDW_STALL_MS)
         last.clear();
 
-    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= LDW_WALK_BOOKED)
         return true;
 
     return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
@@ -128,7 +128,7 @@ bool IccLadyDeathwhisperHealerAction::Execute(Event /*event*/)
     if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > LDW_STALL_MS)
         last.clear();
 
-    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= LDW_WALK_BOOKED)
         return true;
 
     return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
@@ -150,7 +150,7 @@ bool IccLadyDeathwhisperDoorAction::Execute(Event /*event*/)
         return true;
     }
 
-    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_DOOR_ARRIVED)
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= LDW_DOOR_ARRIVED)
         return true;
 
     return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
@@ -164,7 +164,7 @@ bool IccLadyDeathwhisperCenterAction::Execute(Event /*event*/)
         return false;
 
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_DOOR_ARRIVED)
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= LDW_DOOR_ARRIVED)
         return true;
 
     return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
@@ -273,7 +273,7 @@ bool IccLadyDeathwhisperKiteAction::Execute(Event /*event*/)
         last.clear();
 
     if (bot->isMoving() && last.msTime &&
-        add->GetExactDist2d(last.lastMoveToX, last.lastMoveToY) > add->GetMeleeRange(bot) + LDW_KITE_BOOKED)
+        add->GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) > add->GetMeleeRange(bot) + LDW_KITE_BOOKED)
         return true;
 
     Position const spot = FindLdwKiteSpot(botAI);
@@ -294,7 +294,7 @@ bool IccLadyDeathwhisperPlatformAction::Execute(Event /*event*/)
     if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > LDW_STALL_MS)
         last.clear();
 
-    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
+    if (bot->isMoving() && last.msTime && spot.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= LDW_WALK_BOOKED)
         return true;
 
     return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
@@ -310,7 +310,7 @@ bool IccLadyDeathwhisperFrostTrapAction::Execute(Event /*event*/)
     {
         LastMovement& last = AI_VALUE(LastMovement&, "last movement");
         if (bot->isMoving() && last.msTime &&
-            LDW_FROST_TRAP_SPOT.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= LDW_WALK_BOOKED)
+            LDW_FROST_TRAP_SPOT.GetExactDist2d(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY()) <= LDW_WALK_BOOKED)
             return true;
 
         return MoveTo(bot->GetMapId(), LDW_FROST_TRAP_SPOT.GetPositionX(), LDW_FROST_TRAP_SPOT.GetPositionY(),

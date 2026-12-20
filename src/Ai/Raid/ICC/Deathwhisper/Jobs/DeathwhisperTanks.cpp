@@ -507,10 +507,10 @@ bool LdwDoorWalkStale(PlayerbotAI* botAI)
         return false;
 
     LastMovement const& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
-    if (!last.msTime || last.lastMoveToMapId != bot->GetMapId())
+    if (!last.msTime || last.lastMoveShort.GetMapId() != bot->GetMapId())
         return false;
 
-    Position const booked(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
+    Position const booked(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), last.lastMoveShort.GetPositionZ());
     auto bookedAt = [&booked](Position const& stand) { return booked.GetExactDist2d(stand) <= LDW_STAND_BOOKED; };
     bool const standWalk = bookedAt(LDW_FROST_TRAP_SPOT) ||
                            std::any_of(std::begin(LDW_FRONT_SIDE_STANDS), std::end(LDW_FRONT_SIDE_STANDS), bookedAt) ||

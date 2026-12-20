@@ -38,8 +38,6 @@
 
 class Aura;
 
-const uint32 NAXX_MAP_ID = 533;
-
 inline bool NaxxHasStrategyAnyState(Player* player, char const* name)
 {
     if (!player || !name)
@@ -2482,7 +2480,7 @@ public:
     // stops matching, and follow-master takes over and walks it back out.
     static bool IsInThaddiusRoom(WorldObject const* who)
     {
-        return who && who->GetMapId() == NAXX_MAP_ID && who->GetPositionZ() > ROOM_FLOOR_Z &&
+        return who && who->GetMapId() == MAP_NAXXRAMAS && who->GetPositionZ() > ROOM_FLOOR_Z &&
                who->GetExactDist2d(ROOM_ANCHOR_X, ROOM_ANCHOR_Y) <= ROOM_RADIUS;
     }
 
@@ -2490,7 +2488,7 @@ public:
     // IsPrepullStagingUsable(), which adds the per-bot half.
     bool IsPrepullStagingActive()
     {
-        if (bot->GetMapId() != NAXX_MAP_ID || bot->IsInCombat())
+        if (bot->GetMapId() != MAP_NAXXRAMAS || bot->IsInCombat())
             return false;
 
         if (!IsInThaddiusRoom(bot))

@@ -113,8 +113,8 @@ void IccRotfaceWalkAction::StopWalk()
 bool IccRotfaceWalkAction::BookedOnWalkSpot()
 {
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    return std::fabs(last.lastMoveToX - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
-           std::fabs(last.lastMoveToY - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
+    return std::fabs(last.lastMoveShort.GetPositionX() - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
+           std::fabs(last.lastMoveShort.GetPositionY() - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
 }
 
 bool IccRotfaceDodgeAction::Execute(Event /*event*/)

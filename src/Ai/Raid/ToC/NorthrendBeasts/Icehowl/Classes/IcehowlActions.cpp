@@ -90,8 +90,8 @@ bool IcehowlClearChargePathAction::Execute(Event /*event*/)
             }
 
             LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-            bool const bookedHere = std::fabs(last.lastMoveToX - _dodgeSpot.GetPositionX()) <= DODGE_SPOT_TOLERANCE &&
-                                    std::fabs(last.lastMoveToY - _dodgeSpot.GetPositionY()) <= DODGE_SPOT_TOLERANCE;
+            bool const bookedHere = std::fabs(last.lastMoveShort.GetPositionX() - _dodgeSpot.GetPositionX()) <= DODGE_SPOT_TOLERANCE &&
+                                    std::fabs(last.lastMoveShort.GetPositionY() - _dodgeSpot.GetPositionY()) <= DODGE_SPOT_TOLERANCE;
             if (!_dodgeParked && bookedHere && !bot->IsMovementPreventedByCasting() &&
                 (bot->isMoving() || age < DODGE_STALL_MS))
             {

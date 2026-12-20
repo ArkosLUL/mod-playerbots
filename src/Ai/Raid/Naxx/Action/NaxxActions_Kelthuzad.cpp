@@ -176,7 +176,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
 
             if (bot->GetDistance2d(helper.center.first, helper.center.second) > KelthuzadBossHelper::PHASE1_TANK_MAX_RADIUS)
             {
-                return MoveTo(NAXX_MAP_ID, dx, dy, bot->GetPositionZ(), false, false, false, false,
+                return MoveTo(MAP_NAXXRAMAS, dx, dy, bot->GetPositionZ(), false, false, false, false,
                               MovementPriority::MOVEMENT_COMBAT);
             }
 
@@ -192,7 +192,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
         }
         if (bot->GetDistance2d(helper.center.first, helper.center.second) > 20.0f)
         {
-            return MoveInside(NAXX_MAP_ID, helper.center.first, helper.center.second, bot->GetPositionZ(), 3.0f,
+            return MoveInside(MAP_NAXXRAMAS, helper.center.first, helper.center.second, bot->GetPositionZ(), 3.0f,
                               MovementPriority::MOVEMENT_COMBAT);
         }
         if (!PlayerbotAI::IsRanged(bot))
@@ -207,7 +207,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
         }
         if (AI_VALUE(Unit*, "current target") == nullptr)
         {
-            return MoveInside(NAXX_MAP_ID, helper.center.first, helper.center.second, bot->GetPositionZ(), 3.0f,
+            return MoveInside(MAP_NAXXRAMAS, helper.center.first, helper.center.second, bot->GetPositionZ(), 3.0f,
                               MovementPriority::MOVEMENT_COMBAT);
         }
     }
@@ -266,7 +266,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
             float dx = pick->x;
             float dy = pick->y;
             helper.ClampToRoom(dx, dy, KelthuzadBossHelper::DETONATE_MIN_RADIUS, KelthuzadBossHelper::DETONATE_MAX_RADIUS);
-            return MoveTo(NAXX_MAP_ID, dx, dy, bot->GetPositionZ(), false, false, false, false,
+            return MoveTo(MAP_NAXXRAMAS, dx, dy, bot->GetPositionZ(), false, false, false, false,
                           MovementPriority::MOVEMENT_COMBAT);
         }
         if (helper.HasChains(bot))
@@ -283,7 +283,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
                                               KelthuzadBossHelper::FROST_BLAST_SAFE_DIST, dx, dy) &&
                 !helper.IsNearShadowFissure(dx, dy))
             {
-                return MoveTo(NAXX_MAP_ID, dx, dy, bot->GetPositionZ(), false, false, false, false,
+                return MoveTo(MAP_NAXXRAMAS, dx, dy, bot->GetPositionZ(), false, false, false, false,
                               MovementPriority::MOVEMENT_COMBAT);
             }
             return false;
@@ -301,7 +301,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
                 {
                     return false;
                 }
-                return MoveTo(NAXX_MAP_ID, hold.first, hold.second, bot->GetPositionZ(), false, false, false, false,
+                return MoveTo(MAP_NAXXRAMAS, hold.first, hold.second, bot->GetPositionZ(), false, false, false, false,
                               MovementPriority::MOVEMENT_COMBAT);
             }
             else
@@ -323,7 +323,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
             {
                 return false;
             }
-            return MoveTo(NAXX_MAP_ID, dx, dy, bot->GetPositionZ(), false, false, false, false,
+            return MoveTo(MAP_NAXXRAMAS, dx, dy, bot->GetPositionZ(), false, false, false, false,
                           MovementPriority::MOVEMENT_COMBAT);
         }
         else if (PlayerbotAI::IsTank(bot))
@@ -347,7 +347,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
                         auto hold = helper.GetAssistTankHoldPosition();
                         if (bot->GetDistance2d(hold.first, hold.second) > 3.0f)
                         {
-                            return MoveTo(NAXX_MAP_ID, hold.first, hold.second, bot->GetPositionZ(), false, false, false, false,
+                            return MoveTo(MAP_NAXXRAMAS, hold.first, hold.second, bot->GetPositionZ(), false, false, false, false,
                                           MovementPriority::MOVEMENT_COMBAT);
                         }
                     }
@@ -375,7 +375,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
             {
                 return false;
             }
-            return MoveTo(NAXX_MAP_ID, dx, dy, bot->GetPositionZ(), false, false, false, false,
+            return MoveTo(MAP_NAXXRAMAS, dx, dy, bot->GetPositionZ(), false, false, false, false,
                           MovementPriority::MOVEMENT_COMBAT);
         }
     }
@@ -402,7 +402,7 @@ bool KelthuzadFleeShadowFissureAction::Execute(Event /*event*/)
         auto hold = helper.GetMainTankHoldPosition();
         if (!helper.IsNearShadowFissure(hold.first, hold.second))
         {
-            return MoveTo(NAXX_MAP_ID, hold.first, hold.second, bot->GetPositionZ(), false, false, false, false,
+            return MoveTo(MAP_NAXXRAMAS, hold.first, hold.second, bot->GetPositionZ(), false, false, false, false,
                           MovementPriority::MOVEMENT_FORCED, true, false);
         }
     }
@@ -413,7 +413,7 @@ bool KelthuzadFleeShadowFissureAction::Execute(Event /*event*/)
     {
         return false;
     }
-    return MoveTo(NAXX_MAP_ID, dx, dy, bot->GetPositionZ(), false, false, false, false,
+    return MoveTo(MAP_NAXXRAMAS, dx, dy, bot->GetPositionZ(), false, false, false, false,
                   MovementPriority::MOVEMENT_FORCED, true, false);
 }
 
@@ -500,7 +500,7 @@ bool KelthuzadCycloneChainedAction::Execute(Event /*event*/)
     // Cyclone reaches 20y; CanCastSpell passes on SPELL_FAILED_OUT_OF_RANGE, so close the gap first.
     if (bot->GetExactDist2d(chained) > 18.0f)
     {
-        return MoveTo(NAXX_MAP_ID, chained->GetPositionX(), chained->GetPositionY(), chained->GetPositionZ(),
+        return MoveTo(MAP_NAXXRAMAS, chained->GetPositionX(), chained->GetPositionY(), chained->GetPositionZ(),
                       false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
 

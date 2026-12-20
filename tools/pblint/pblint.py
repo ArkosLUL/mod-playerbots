@@ -457,28 +457,38 @@ def check_raid_sites(sources, reg: Registry) -> list[Finding]:
 
     # Every strategy context, not just the raid one: the five-man keys live in DungeonStrategyContext.
     keys = set(reg.creators.get("Strategy", {}))
-    listed = set()
-    block = re.search(r"allInstanceStrategies\s*=\s*\{(.*?)\}", ai, re.S)
-    if block:
-        listed = set(RE_ADD_STRATEGY_LIST.findall(block.group(1)))
-    arms = set(re.findall(r'strategyName\s*=\s*"([^"]+)"', ai))
-    # A raid-wide strategy is added by name rather than picked by a map arm.
+    rel = "src/Bot/PlayerbotAI.cpp"
+
+    table = re.search(r"InstanceStrategyByMap\(\)\s*\{(.*?)\n\}", ai, re.S)
+    if not table:
+        out.append(Finding("raid-sites", rel, 1,
+                           "InstanceStrategyByMap() not found, so the map to strategy table goes "
+                           "unchecked"))
+        return out
+    mapped = set(re.findall(r'\{\s*\w+\s*,\s*"([^"]+)"\s*\}', table.group(1)))
+
+    # GetInstanceStrategies() is the table plus a seed list of strategies added by name.
+    seed = re.search(r"allInstanceStrategies\s*=.*?names\s*=\s*\{(.*?)\}", ai, re.S)
+    listed = mapped | (set(RE_ADD_STRATEGY_LIST.findall(seed.group(1))) if seed else set())
+
+    # A raid-wide strategy is added by name rather than through the table.
+    added = set()
     apply = re.search(r"void PlayerbotAI::ApplyInstanceStrategies\(.*?\n\}", ai, re.S)
     if apply:
-        arms |= set(re.findall(r'addStrategy\(\s*"([^"]+)"', apply.group(0)))
+        added = set(re.findall(r'addStrategy\(\s*"([^"]+)"', apply.group(0)))
 
-    rel = "src/Bot/PlayerbotAI.cpp"
-    for name in sorted(arms - listed):
+    for name in sorted(added - listed):
         out.append(Finding("raid-sites", rel, 1,
-                           f'map arm sets "{name}" but allInstanceStrategies omits it, so it is '
-                           f"applied and never removed on a zone change"))
-    for name in sorted(listed - arms):
+                           f'ApplyInstanceStrategies adds "{name}" but GetInstanceStrategies() '
+                           f"omits it, so it is applied and never removed on a zone change"))
+    for name in sorted(listed - mapped - added):
         out.append(Finding("raid-sites", rel, 1,
-                           f'allInstanceStrategies lists "{name}" but no case arm ever selects it',
+                           f'GetInstanceStrategies() lists "{name}" but nothing ever applies it',
                            error=False))
-    for name in sorted(arms - keys):
+    for name in sorted((mapped | added) - keys):
         out.append(Finding("raid-sites", rel, 1,
-                           f'map arm sets "{name}" but no strategy context has a creator for it'))
+                           f'"{name}" is applied on a map but no strategy context has a creator '
+                           f"for it"))
     return out
 
 

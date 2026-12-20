@@ -61,8 +61,8 @@ bool IccGunshipWalkAction::WalkTo(Position const& spot, MovementPriority priorit
 bool IccGunshipWalkAction::BookedOnWalkSpot()
 {
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    return std::fabs(last.lastMoveToX - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
-           std::fabs(last.lastMoveToY - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
+    return std::fabs(last.lastMoveShort.GetPositionX() - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
+           std::fabs(last.lastMoveShort.GetPositionY() - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
 }
 
 bool IccGunshipDodgeAction::Execute(Event /*event*/)
@@ -80,7 +80,7 @@ bool IccGunshipDodgeAction::Execute(Event /*event*/)
         last.clear();
 
     if (bot->isMoving() && last.msTime && last.priority == MovementPriority::MOVEMENT_FORCED &&
-        ClearOf(hazards, last.lastMoveToX, last.lastMoveToY, GSB_DODGE_TRIGGER_MARGIN))
+        ClearOf(hazards, last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), GSB_DODGE_TRIGGER_MARGIN))
         return true;
 
     Position prefer = bot->GetPosition();

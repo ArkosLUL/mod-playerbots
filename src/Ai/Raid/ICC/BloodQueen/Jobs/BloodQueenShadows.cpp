@@ -65,8 +65,8 @@ bool BookedOnLanePoint(LastMovement const& last)
         int16 count = 0;
         Position const* points = LanePoints(lane, count);
         for (int16 i = 0; i < count; ++i)
-            if (std::fabs(last.lastMoveToX - points[i].GetPositionX()) <= LANE_BOOKED &&
-                std::fabs(last.lastMoveToY - points[i].GetPositionY()) <= LANE_BOOKED)
+            if (std::fabs(last.lastMoveShort.GetPositionX() - points[i].GetPositionX()) <= LANE_BOOKED &&
+                std::fabs(last.lastMoveShort.GetPositionY() - points[i].GetPositionY()) <= LANE_BOOKED)
                 return true;
     }
 

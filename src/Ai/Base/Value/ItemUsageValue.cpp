@@ -223,6 +223,10 @@ ItemUsage ItemUsageValue::Calculate()
     if (equip != ITEM_USAGE_NONE)
         return equip;
 
+    ItemUsage token = QueryItemUsageForToken(proto);
+    if (token != ITEM_USAGE_NONE)
+        return token;
+
     // Get item instance to check if it's soulbound
     Item* item = bot->GetItemByEntry(proto->ItemId);
     bool isSoulbound = item && item->IsSoulBound();
@@ -342,6 +346,25 @@ ItemUsage ItemUsageValue::Calculate()
     }
 
     return ITEM_USAGE_NONE;
+}
+
+ItemUsage ItemUsageValue::QueryItemUsageForToken(ItemTemplate const* proto)
+{
+    ItemUsage best = ITEM_USAGE_NONE;
+    for (uint32 rewardId : sRandomItemMgr.GetTokenRewardsFor(proto->ItemId, bot))
+    {
+        ItemTemplate const* rewardProto = sObjectMgr->GetItemTemplate(rewardId);
+        if (!rewardProto)
+            continue;
+
+        ItemUsage usage = QueryItemUsageForEquip(rewardProto);
+        if (usage == ITEM_USAGE_EQUIP || usage == ITEM_USAGE_REPLACE)
+            return usage;
+        if (usage == ITEM_USAGE_BAD_EQUIP)
+            best = usage;
+    }
+
+    return best;
 }
 
 std::string ItemUsageValue::BuildItemUsageParam(uint32 itemId, int32 randomPropertyId)
@@ -2655,21 +2678,27 @@ struct TokenInfo
     bool classCanUse = false;
     int8 invTypeSlot = -1;
     bool likelyUpgrade = false;
+    bool scoredByRewards = false;
 };
 
-static TokenInfo BuildTokenInfo(ItemTemplate const* proto, Player* bot)
+static TokenInfo BuildTokenInfo(ItemTemplate const* proto, Player* bot, ItemUsage usage)
 {
     TokenInfo info;
 
     if (!proto || !bot)
         return info;
 
-    info.isToken = (proto->Class == ITEM_CLASS_MISC &&
-                    proto->SubClass == ITEM_SUBCLASS_JUNK &&
-                    proto->Quality == ITEM_QUALITY_EPIC) ||
-                   IsSanctificationToken(proto);
+    info.isToken = sRandomItemMgr.IsRewardToken(proto) || IsSanctificationToken(proto);
     if (!info.isToken)
         return info;
+
+    if (!sRandomItemMgr.GetTokenQuests(proto->ItemId).empty())
+    {
+        info.scoredByRewards = true;
+        info.classCanUse = !sRandomItemMgr.GetTokenRewardsFor(proto->ItemId, bot).empty();
+        info.likelyUpgrade = usage == ITEM_USAGE_EQUIP || usage == ITEM_USAGE_REPLACE;
+        return info;
+    }
 
     info.classCanUse = CanBotUseToken(proto, bot);
     info.invTypeSlot = TokenSlotFromName(proto);
@@ -2686,9 +2715,9 @@ static TokenInfo BuildTokenInfo(ItemTemplate const* proto, Player* bot)
     return info;
 }
 
-static bool TryTokenRollVote(ItemTemplate const* proto, Player* bot, RollVote& outVote)
+static bool TryTokenRollVote(ItemTemplate const* proto, Player* bot, ItemUsage usage, RollVote& outVote)
 {
-    TokenInfo const token = BuildTokenInfo(proto, bot);
+    TokenInfo const token = BuildTokenInfo(proto, bot, usage);
 
     // Not a token → let other rules decide.
     if (!token.isToken)
@@ -2696,9 +2725,9 @@ static bool TryTokenRollVote(ItemTemplate const* proto, Player* bot, RollVote& o
 
     if (token.classCanUse)
     {
-        if (token.invTypeSlot >= 0)
+        if (token.invTypeSlot >= 0 || token.scoredByRewards)
         {
-            // Known slot: NEED only if it looks like an upgrade, otherwise GREED.
+            // Known slot or quest rewards: NEED only if it looks like an upgrade, otherwise GREED.
             outVote = token.likelyUpgrade ? NEED : GREED;
         }
         else
@@ -2756,7 +2785,7 @@ static RollVote FinalizeRollVote(RollVote vote, ItemTemplate const* proto, ItemU
     // so class-eligible token upgrades still get a GREED instead of falling through to PASS.
     if (sPlayerbotAIConfig.RollUpgradesOnly)
     {
-        TokenInfo const token = BuildTokenInfo(proto, bot);  // early-outs cheaply for non-tokens
+        TokenInfo const token = BuildTokenInfo(proto, bot, usage);  // early-outs cheaply for non-tokens
         if (token.isToken)
         {
             if (!token.classCanUse)
@@ -2929,7 +2958,7 @@ RollVote CalculateLootRollVote(Player* bot, ItemTemplate const* proto, int32 ran
         return PASS;
 
     RollVote vote = PASS;
-    if (!TryTokenRollVote(proto, bot, vote))
+    if (!TryTokenRollVote(proto, bot, usage, vote))
     {
         // Let CalculateBaseRollVote decide using loot-aware item usage.
         vote = CalculateBaseRollVote(bot, proto, randomProperty, usage);

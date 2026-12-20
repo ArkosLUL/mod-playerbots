@@ -187,12 +187,10 @@ bool AnubrekhanPositionAction::Execute(Event /*event*/)
     // Melee stay on their target. Impale lands on a random player whatever anyone does, and walking
     // out of melee range for it costs more uptime than the splash it would save.
     Unit* target = AI_VALUE(Unit*, "current target");
-    if (target && !bot->IsWithinMeleeRange(target) &&
-        bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != CHASE_MOTION_TYPE)
+    if (target && !bot->IsWithinMeleeRange(target))
     {
-        // The swarm stack leaves a point-move behind, and nothing here re-issues the chase once the
-        // window ends - without this melee just stand where the stack put them.
-        return ChaseTo(target, sPlayerbotAIConfig.MeleeDistance);
+        // nothing else walks melee back once the swarm window ends, they'd stand where the stack put them
+        return ReachCombatTo(target, sPlayerbotAIConfig.MeleeDistance);
     }
     return false;
 }
@@ -215,7 +213,7 @@ bool AnubrekhanPositionAction::KiteBoss()
 {
     uint32 nearest = FindNearestWaypoint();
     uint32 nextPoint = (nearest + 1) % intervals;
-    return MoveTo(NAXX_MAP_ID, waypoints[nextPoint].first, waypoints[nextPoint].second,
+    return MoveTo(MAP_NAXXRAMAS, waypoints[nextPoint].first, waypoints[nextPoint].second,
                   AnubrekhanBossHelper::RoomFloorZ, false, false, false, false,
                   MovementPriority::MOVEMENT_COMBAT);
 }
@@ -309,7 +307,7 @@ bool AnubrekhanPositionAction::MoveToSlot(float x, float y)
     state.destX = x;
     state.destY = y;
     state.hasDest = true;
-    return MoveTo(NAXX_MAP_ID, x, y, AnubrekhanBossHelper::RoomFloorZ, false, false, false, false,
+    return MoveTo(MAP_NAXXRAMAS, x, y, AnubrekhanBossHelper::RoomFloorZ, false, false, false, false,
                   MovementPriority::MOVEMENT_COMBAT);
 }
 

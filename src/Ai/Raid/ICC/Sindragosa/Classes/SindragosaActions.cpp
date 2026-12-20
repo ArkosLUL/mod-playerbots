@@ -88,8 +88,8 @@ bool IccSindragosaBossWalkAction::WalkTo(Position const& spot, MovementPriority 
     bool const redirect = ours && walkSpot.GetExactDist2d(spot) > WALK_SPOT_TOLERANCE;
     Position booked;
     bool const taken = !ours && GetSgWalkBooked(botAI, booked) &&
-                       std::fabs(last.lastMoveToX - booked.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
-                       std::fabs(last.lastMoveToY - booked.GetPositionY()) <= WALK_SPOT_TOLERANCE;
+                       std::fabs(last.lastMoveShort.GetPositionX() - booked.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
+                       std::fabs(last.lastMoveShort.GetPositionY() - booked.GetPositionY()) <= WALK_SPOT_TOLERANCE;
     if (taken || (ours && (redirect || (!bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS))))
         last.clear();
 
@@ -116,8 +116,8 @@ bool IccSindragosaBossWalkAction::WalkTo(Position const& spot, MovementPriority 
 bool IccSindragosaBossWalkAction::BookedOnWalkSpot()
 {
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    return std::fabs(last.lastMoveToX - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
-           std::fabs(last.lastMoveToY - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
+    return std::fabs(last.lastMoveShort.GetPositionX() - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
+           std::fabs(last.lastMoveShort.GetPositionY() - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
 }
 
 bool IccSindragosaColdAction::Execute(Event /*event*/)

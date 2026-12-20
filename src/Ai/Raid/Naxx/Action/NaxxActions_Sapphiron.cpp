@@ -27,7 +27,7 @@ bool SapphironGroundPositionAction::Execute(Event /*event*/)
     {
         if (AI_VALUE2(bool, "has aggro", "current target"))
         {
-            return MoveTo(NAXX_MAP_ID, helper.mainTankPos.first, helper.mainTankPos.second, helper.GENERIC_HEIGHT, false, false, false,
+            return MoveTo(MAP_NAXXRAMAS, helper.mainTankPos.first, helper.mainTankPos.second, helper.GENERIC_HEIGHT, false, false, false,
                           false, MovementPriority::MOVEMENT_COMBAT);
         }
         return false;
@@ -59,11 +59,11 @@ bool SapphironGroundPositionAction::Execute(Event /*event*/)
             float angle = boss->GetOrientation() + M_PI / 2;
             float posX = boss->GetPositionX() + cos(angle) * distance;
             float posY = boss->GetPositionY() + sin(angle) * distance;
-            if (MoveTo(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, false, false, false, false, MovementPriority::MOVEMENT_COMBAT))
+            if (MoveTo(MAP_NAXXRAMAS, posX, posY, helper.GENERIC_HEIGHT, false, false, false, false, MovementPriority::MOVEMENT_COMBAT))
             {
                 return true;
             }
-            return MoveInside(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, 2.0f, MovementPriority::MOVEMENT_COMBAT);
+            return MoveInside(MAP_NAXXRAMAS, posX, posY, helper.GENERIC_HEIGHT, 2.0f, MovementPriority::MOVEMENT_COMBAT);
         }
     }
     if (helper.JustLanded())
@@ -87,18 +87,18 @@ bool SapphironGroundPositionAction::Execute(Event /*event*/)
         }
         float posX = helper.center.first + cos(angle) * distance;
         float posY = helper.center.second + sin(angle) * distance;
-        if (MoveTo(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, false, false, false, false, MovementPriority::MOVEMENT_COMBAT))
+        if (MoveTo(MAP_NAXXRAMAS, posX, posY, helper.GENERIC_HEIGHT, false, false, false, false, MovementPriority::MOVEMENT_COMBAT))
         {
             return true;
         }
-        return MoveInside(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, 2.0f, MovementPriority::MOVEMENT_COMBAT);
+        return MoveInside(MAP_NAXXRAMAS, posX, posY, helper.GENERIC_HEIGHT, 2.0f, MovementPriority::MOVEMENT_COMBAT);
     }
     else
     {
         std::vector<float> dest;
         if (helper.FindPosToAvoidChill(dest))
         {
-            return MoveTo(NAXX_MAP_ID, dest[0], dest[1], dest[2], false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+            return MoveTo(MAP_NAXXRAMAS, dest[0], dest[1], dest[2], false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
         }
     }
     return false;
@@ -142,7 +142,7 @@ bool SapphironFlightPositionAction::Execute(Event /*event*/)
         std::vector<float> dest;
         if (helper.FindPosToAvoidChill(dest))
         {
-            return MoveTo(NAXX_MAP_ID, dest[0], dest[1], dest[2], false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+            return MoveTo(MAP_NAXXRAMAS, dest[0], dest[1], dest[2], false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
         }
     }
     return false;
@@ -306,6 +306,6 @@ SapphironFlightPositionAction::ShelterResult SapphironFlightPositionAction::Move
         return ShelterResult::Sheltered;
     }
 
-    MoveTo(NAXX_MAP_ID, posX, posY, posZ, false, false, false, true, MovementPriority::MOVEMENT_FORCED);
+    MoveTo(MAP_NAXXRAMAS, posX, posY, posZ, false, false, false, true, MovementPriority::MOVEMENT_FORCED);
     return ShelterResult::Moving;
 }

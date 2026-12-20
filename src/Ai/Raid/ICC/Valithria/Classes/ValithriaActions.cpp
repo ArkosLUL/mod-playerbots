@@ -173,8 +173,8 @@ bool IccVdWalkAction::WalkTo(Position const& spot, MovementPriority priority, bo
 bool IccVdWalkAction::BookedOnWalkSpot()
 {
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    return std::fabs(last.lastMoveToX - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
-           std::fabs(last.lastMoveToY - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
+    return std::fabs(last.lastMoveShort.GetPositionX() - walkSpot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
+           std::fabs(last.lastMoveShort.GetPositionY() - walkSpot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
 }
 
 bool IccValithriaDodgeAction::Execute(Event /*event*/)
@@ -270,7 +270,8 @@ bool IccValithriaDreamAction::FlyTo(Position const& dest)
                                  static_cast<float>(sPlayerbotAIConfig.MaxWaitForMove));
     AI_VALUE(LastMovement&, "last movement")
         .Set(bot->GetMapId(), dest.GetPositionX(), dest.GetPositionY(), dest.GetPositionZ(), bot->GetOrientation(),
-             delay, MovementPriority::MOVEMENT_FORCED);
+             MovementPriority::MOVEMENT_FORCED);
+    SetNextMovementDelay(delay, MovementPriority::MOVEMENT_FORCED);
     if (RaidObs::Active())
         RaidObs::NoteMove(bot, RaidObs::MoveKind::Point, dest.GetPositionX(), dest.GetPositionY(),
                           dest.GetPositionZ(), ObjectGuid::Empty, RaidObs::MoveOutcome::Issued,
@@ -356,7 +357,7 @@ bool IccValithriaTargetAction::Execute(Event event)
         return false;
 
     LastMovement const& last = AI_VALUE(LastMovement&, "last movement");
-    sightWalkSpot.Relocate(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ);
+    sightWalkSpot.Relocate(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), last.lastMoveShort.GetPositionZ());
     sightWalking = true;
     return true;
 }
@@ -369,8 +370,8 @@ void IccValithriaTargetAction::EndSightWalk()
     sightWalking = false;
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
     if (!PlayerbotAI::IsRanged(bot) || !bot->isMoving() ||
-        std::fabs(last.lastMoveToX - sightWalkSpot.GetPositionX()) > WALK_SPOT_TOLERANCE ||
-        std::fabs(last.lastMoveToY - sightWalkSpot.GetPositionY()) > WALK_SPOT_TOLERANCE)
+        std::fabs(last.lastMoveShort.GetPositionX() - sightWalkSpot.GetPositionX()) > WALK_SPOT_TOLERANCE ||
+        std::fabs(last.lastMoveShort.GetPositionY() - sightWalkSpot.GetPositionY()) > WALK_SPOT_TOLERANCE)
         return;
 
     last.clear();

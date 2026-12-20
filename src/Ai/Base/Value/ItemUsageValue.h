@@ -142,6 +142,7 @@ public:
 protected:
     ItemUsage QueryItemUsageForEquip(ItemTemplate const* proto, int32 randomPropertyId = 0);
     ItemUsage QueryItemUsageForAmmo(ItemTemplate const* proto);
+    ItemUsage QueryItemUsageForToken(ItemTemplate const* proto);
 
 private:
     bool IsItemUsefulForQuest(Player* player, ItemTemplate const* proto);

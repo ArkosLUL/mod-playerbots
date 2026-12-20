@@ -179,7 +179,7 @@ bool NothChooseTargetAction::Execute(Event /*event*/)
 bool NothPositionAction::MoveToClamped(float x, float y)
 {
     helper.ClampToRoom(x, y);
-    return MoveTo(NAXX_MAP_ID, x, y, bot->GetPositionZ(), false, false, false, false,
+    return MoveTo(MAP_NAXXRAMAS, x, y, bot->GetPositionZ(), false, false, false, false,
                   MovementPriority::MOVEMENT_COMBAT);
 }
 

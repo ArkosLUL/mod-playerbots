@@ -265,6 +265,6 @@ bool IccDbsStandAction::Execute(Event /*event*/)
 bool IccDbsStandAction::BookedOn(Position const& spot)
 {
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    return std::fabs(last.lastMoveToX - spot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
-           std::fabs(last.lastMoveToY - spot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
+    return std::fabs(last.lastMoveShort.GetPositionX() - spot.GetPositionX()) <= WALK_SPOT_TOLERANCE &&
+           std::fabs(last.lastMoveShort.GetPositionY() - spot.GetPositionY()) <= WALK_SPOT_TOLERANCE;
 }
