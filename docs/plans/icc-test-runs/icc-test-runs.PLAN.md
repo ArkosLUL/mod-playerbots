@@ -195,9 +195,14 @@ nothing after it.
 gap p95 322 ms, p99 341, max 0.9 s. Four drops were the load: Putricide 25N
 20 kills, clean 7/6/7, Expunged Gas 1.4 a pull; Deathwhisper 25H 27 kills,
 clean 9/8/6, Frostbolt Volley 1.2; Council 25H 28, clean 10/9/8; Valithria
-25H 29, clean 10/10/8. Mimiron stays low at 60 too: 25 kills, clean 8/6/6
-(12-05: 27, 8/9/8); the merge left its own code alone. Questions with the
-user: back to at most 60 raids for later windows, and a Mimiron lane.
+25H 29, clean 10/10/8. Mimiron's clean count fell (8/6/6 at 60, 7/9/6 at
+120) but its own done rule (8 of 10 hard-mode kills a design, deaths aside)
+holds over the build's 60: A 18, B 17, C 17 of 20, all hard mode (done
+build `121c4cc83`: 27 of 30). Deaths a pull by phase (`mimiron.py
+--phases`): P4 3.6-3.9 (3.7 on `121c4cc83`), P2 1.5 at 120 and 2.5 at 60
+with one P2 wipe (1.1), the doc's open phase 2 storm; the merge left its
+own code alone. The user kept 120 (decision 333) and had Mimiron looked
+into; whether to polish its phase 2 storm is with the user.
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
