@@ -165,7 +165,10 @@ merging upstream test-staging into Custom `2b308c666`, core `50b0f2639`, DC
 `39445a2`): every automated Ulduar, ToC and OS boss at its default
 difficulty and all twelve ICC bosses at 25N and 25H, 47 jobs, head
 `9aed8c1b4` (the last built-source commit), `RT_MAX_RAIDS=90`. Eye of
-Eternity has no DC scenario.
+Eternity got its DC scenario afterwards (DC `b157c02`, runner `39ee79826`):
+window 198 pulls Malygos once on three pools after 197, then a 30-pull
+window completes the check. Later windows drop the `RT_MAX_RAIDS` override
+and run at `window.sh`'s default of 120 raids (the user, 2026-12-20).
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
