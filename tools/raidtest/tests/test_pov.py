@@ -43,6 +43,21 @@ class WatchCommand(unittest.TestCase):
         self.assertEqual(pov.overhead_point("lord-marrowgar", "1,2.5,-3", 20.0), ((1.0, 2.5, -3.0), 20.0))
 
 
+class ClientWindow(unittest.TestCase):
+    CLIENT = pathlib.Path("A:/WOW/world of warcraft 3.3.5a hd")
+
+    def test_any_exe_in_the_client_folder_counts(self):
+        self.assertTrue(pov.is_client(r"A:\WOW\World of Warcraft 3.3.5a HD\wow_loot64.exe", self.CLIENT))
+
+    def test_retail_in_another_folder_does_not(self):
+        self.assertFalse(pov.is_client(r"A:\WOW\World of Warcraft\_forever_\Wow.exe", self.CLIENT))
+
+    def test_a_named_exe_matches_only_itself(self):
+        exe = self.CLIENT / "wow_loot64.exe"
+        self.assertTrue(pov.is_client(r"A:\WOW\world of warcraft 3.3.5a hd\wow_loot64.exe", exe))
+        self.assertFalse(pov.is_client(r"A:\WOW\world of warcraft 3.3.5a hd\wow.exe", exe))
+
+
 class ServerBusy(unittest.TestCase):
     def owner(self, text: str | None) -> str:
         with tempfile.TemporaryDirectory() as folder:

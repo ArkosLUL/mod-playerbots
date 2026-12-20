@@ -33,7 +33,7 @@ RECORDING = "recording"
 OUT_ROOT = pathlib.Path("D:/OBSRecordings/raid-pov")
 LIVE_DIR = "_live"
 FFMPEG = pathlib.Path("A:/Whisper/ffmpeg/bin/ffmpeg.exe")
-WOW_EXE = pathlib.Path("A:/WOW/world of warcraft 3.3.5a hd/Wow.exe")
+WOW_CLIENT = pathlib.Path("A:/WOW/world of warcraft 3.3.5a hd")
 PORT = 8770
 ROLE_VIEWS = ("tank", "heal", "ranged", "melee")
 RECORDING_POOL = 31
@@ -119,7 +119,13 @@ def windows_locked() -> bool:
         user32.CloseDesktop(desktop)
 
 
-def find_window(exe: pathlib.Path) -> tuple[int, bool]:
+def is_client(image: str, client: pathlib.Path) -> bool:
+    wanted = os.path.normcase(os.path.abspath(client))
+    image = os.path.normcase(os.path.abspath(image))
+    return wanted in (image, os.path.dirname(image))
+
+
+def find_window(client: pathlib.Path) -> tuple[int, bool]:
     user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
     user32.IsWindowVisible.argtypes = [ctypes.c_void_p]
     user32.IsIconic.argtypes = [ctypes.c_void_p]
@@ -131,7 +137,6 @@ def find_window(exe: pathlib.Path) -> tuple[int, bool]:
                                                     ctypes.POINTER(ctypes.c_ulong)]
     kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
 
-    wanted = os.path.normcase(os.path.abspath(exe))
     found: list[int] = []
 
     def visit(hwnd, _):
@@ -146,7 +151,7 @@ def find_window(exe: pathlib.Path) -> tuple[int, bool]:
             size = ctypes.c_ulong(1024)
             name = ctypes.create_unicode_buffer(1024)
             if kernel32.QueryFullProcessImageNameW(process, 0, name, ctypes.byref(size)) and \
-                    os.path.normcase(name.value) == wanted:
+                    is_client(name.value, client):
                 found.append(hwnd)
         finally:
             kernel32.CloseHandle(process)
@@ -182,7 +187,7 @@ def preflight(args, call: Callable[[str], str]) -> list[str]:
         problems.append("Windows is locked, and a locked screen can't be captured")
     hwnd, minimized = find_window(args.wow)
     if not hwnd:
-        problems.append(f"the WoW window isn't open ({args.wow})")
+        problems.append(f"no WoW window from {args.wow} is open")
     elif minimized:
         problems.append("the WoW window is minimized: restore it, a minimized window renders nothing")
     try:
@@ -756,7 +761,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     for each in (rec, sub, srv):
         each.add_argument("--out", type=pathlib.Path, default=OUT_ROOT)
         each.add_argument("--ffmpeg", type=pathlib.Path, default=FFMPEG)
-    rec.add_argument("--wow", type=pathlib.Path, default=WOW_EXE)
+    rec.add_argument("--wow", type=pathlib.Path, default=WOW_CLIENT,
+                     help="the 3.3.5a client's folder, or one exe in it")
     rec.add_argument("--locks", type=pathlib.Path, default=LOCKS)
 
     args = parser.parse_args(argv)
