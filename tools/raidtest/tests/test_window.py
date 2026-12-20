@@ -836,6 +836,26 @@ class WindowTest(unittest.TestCase):
         self.assertIn("uld2: the cap of 2 pulls ran out with 0 valid.",
                       [command[i + 1] for i, part in enumerate(command) if part == "--note"])
 
+    def test_at_most_two_reports_run_at_once(self):
+        processes, peaks = [], []
+
+        def spawn(command, **kwargs):
+            done_at = self.clock.now + 10_000
+            process = mock.Mock()
+            process.poll.side_effect = lambda: None if self.clock.now < done_at else 0
+            process.wait.return_value = 0
+            peaks.append(1 + sum(1 for other in processes if other.poll() is None))
+            processes.append(process)
+            self.spawned.append((command, len(self.server.commands)))
+            return process
+
+        self.spawn = spawn
+        self.assertEqual(self.window([job(XT, pools=["uld1"]), job(IGNIS, pools=["uld2"]),
+                                      job(XT, diff="10n", pools=["uld3"])], "--report-dir", str(self.dir / "w")), 0)
+        self.assertEqual(len(self.spawned), 3)
+        self.assertEqual(max(peaks), 2)
+        self.assertIn("its report waits until fewer than 2 are running", self.log.getvalue())
+
     def test_reports_are_awaited_after_the_lock_is_released(self):
         held = []
 

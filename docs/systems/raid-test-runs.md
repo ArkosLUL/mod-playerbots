@@ -268,7 +268,8 @@ scheduling.
   tops DC's longest run start to pull end (1309 s, Yogg-Saron; ICC 1046 s);
   a run's later pull took at most 792 s more.
 - **Report:** a digest per job, written to `<dir>/<label>-<boss>.md` as the
-  job ends: pulls with pool, design and boss health, the done rule per
+  job ends, two at a time (`REPORTS_AT_ONCE`: each holds DC's whole run log
+  in RAM): pulls with pool, design and boss health, the done rule per
   design, a design's closest and median pull when it has no kill, deaths by
   mechanic, first deaths, the trend over `TREND_BUILDS` (4), and the boss
   reader's `--summary` of each design's pulls with the fewest and the most

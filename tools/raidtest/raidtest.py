@@ -45,7 +45,7 @@ import sys
 import tempfile
 import time
 import traceback
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, TextIO
 
 import dc
@@ -68,6 +68,9 @@ DC_RUNS_FILE = CORE / "env" / "dist" / "logs" / "dc" / "dc_testruns.jsonl"
 # A trace closes up to Obs.IdleCloseSeconds (30 s) after its pull, so wait that out before reading
 SETTLE_S = 45.0
 REPORT_WAIT_S = 900.0
+# each report holds DC's whole run log in memory (~3 GB), so raising this can run the host out of RAM
+REPORTS_AT_ONCE = 2
+REPORT_POLL_S = 5.0
 
 
 @dataclass
@@ -388,6 +391,7 @@ class JobReports:
         self.args = args
         self.deps = deps
         self.spawned: list[tuple[window.Job, pathlib.Path, subprocess.Popen | None]] = []
+        self.queued: list[tuple[window.Job, pathlib.Path, list[str]]] = []
 
     def path_for(self, job: window.Job, jobs: list[window.Job]) -> pathlib.Path:
         shared = sum(1 for other in jobs if other.boss == job.boss) > 1
@@ -428,17 +432,31 @@ class JobReports:
 
     def start(self, job: window.Job, jobs: list[window.Job], stopped: str | None = None) -> None:
         target = self.path_for(job, jobs)
+        self.queued.append((job, target, self.command(job, target, stopped)))
+        self.pump()
+        if any(queued is job for queued, _, _ in self.queued):
+            say(self.deps, f"{job.name} done; its report waits until fewer than {REPORTS_AT_ONCE} are running")
+
+    def running(self) -> int:
+        return sum(1 for _, _, process in self.spawned if process is not None and process.poll() is None)
+
+    def pump(self) -> None:
         env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
-        try:
-            process = self.deps.spawn(self.command(job, target, stopped), env=env)
-        except OSError as exc:
-            say(self.deps, f"{job.name} done; its report could not start: {exc}")
-            process = None
-        else:
-            say(self.deps, f"{job.name} done; report goes to {target}")
-        self.spawned.append((job, target, process))
+        while self.queued and self.running() < REPORTS_AT_ONCE:
+            job, target, command = self.queued.pop(0)
+            try:
+                process = self.deps.spawn(command, env=env)
+            except OSError as exc:
+                say(self.deps, f"{job.name} done; its report could not start: {exc}")
+                process = None
+            else:
+                say(self.deps, f"{job.name} done; report goes to {target}")
+            self.spawned.append((job, target, process))
 
     def wait(self) -> list[str]:
+        while self.queued:
+            self.deps.sleep(REPORT_POLL_S)
+            self.pump()
         lines = []
         deadline = self.deps.clock() + REPORT_WAIT_S
         for job, target, process in self.spawned:
@@ -541,7 +559,13 @@ def run_window(args, deps: Deps) -> int:
             hour, source = server.reset_hour(deps.run)
             say(deps, f"the server resets instances at {hour:02d}:00 UTC ({source})")
             job_done = (lambda job: reports.start(job, jobs)) if reports else None
-            runner = window.Window(jobs, args.max_raids, deps, lambda: read_records(args),
+            window_deps = deps
+            if reports:
+                def sleep(seconds: float, sleep=deps.sleep) -> None:
+                    reports.pump()
+                    sleep(seconds)
+                window_deps = replace(deps, sleep=sleep)
+            runner = window.Window(jobs, args.max_raids, window_deps, lambda: read_records(args),
                                    lambda: not container or server.container_id(deps.run) != container, SETTLE_S,
                                    job_done=job_done, stop_file=stop_file, reset_hour=hour)
             runner.run()
