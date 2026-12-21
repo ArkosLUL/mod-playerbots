@@ -45,6 +45,13 @@ bool IccLichKingTauntTrigger::IsActive()
 
 bool IccLichKingReaperTauntTrigger::IsActive() { return IsLkReaperTauntDue(botAI); }
 
+bool IccLichKingGhoulPickupTrigger::IsActive()
+{
+    PickupDuty duty;
+    Unit* target = nullptr;
+    return GetLkPickup(botAI, duty, target);
+}
+
 bool IccLichKingPlagueCureTrigger::IsActive()
 {
     uint32 spellId = 0;

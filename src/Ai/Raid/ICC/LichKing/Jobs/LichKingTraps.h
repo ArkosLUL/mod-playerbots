@@ -11,7 +11,8 @@
 
 namespace IccLichKing
 {
-constexpr float TRAP_CLEAR = 11.0f;
+constexpr float TRAP_CLEAR = 6.0f;
+constexpr float TRAP_THROW = 10.5f;
 
 float NearestTrap(LkState const& st, Position const& pos);
 bool SegmentClearOfTraps(LkState const& st, Position const& from, Position const& to);

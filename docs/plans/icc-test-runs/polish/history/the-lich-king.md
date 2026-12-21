@@ -2941,3 +2941,103 @@ for square stands; the second winter's falls.
 **Questions:** none.
 
 Shared code: none.
+
+## Round 34 (build `6bfeb8f2b`'s results, decisions 347-351)
+
+**Read:** round 33's reports `w196-the-lich-king-25n-job1.md` and
+`w196-the-lich-king-25h-job2.md` (30 pulls each), the upstream merge check's
+`w197-the-lich-king-25n-job2.md` and `w197-the-lich-king-25h-job3.md` on
+`9aed8c1b4` (90-120 raids at once, weighed lower: the same picture, 25h
+Shambling melee 6.1 a pull). The decisions' 25H trace
+`631_4_the-lich-king_1797794053` (shadow priest Icijao, Blood tank Icijam).
+Scratch: the six new `--guide` lines over w196's 60 traces; his 80/75/73/70%
+times over 242 traces.
+
+**Stop rules:** the set is the user's (347-351, 352 builds it with
+Putricide r35); 332 waives 323's back-out.
+
+**Verdicts on r33 (`6bfeb8f2b`):** 323 at 25h: Shambling melee 8.8 to 4.9 a
+pull, Shockwave 5.8 to 3.9 (both met: 146 + 118 under 480), the first winter
+in 24 pulls (met: 9); deaths moved to Remorseless Winter (167). 323 at 25n:
+the back-out fired (phase two in 10 of 30, under 28; median low 68% B and C),
+waived by 332. 324: 25n Soul Shriek 165, Raging Spirit melee 193, both now in
+the first winter where 20 of 30 pulls wipe; not judged in phase two.
+
+**Picked** (every difficulty; the user's 347-351):
+
+1. 347: melee DPS bots stand at (150°, 23), spread 2.5 yd by guid, while he
+   engages (`melee opening`, `MeleeOpening`, `Jobs/LichKingStands.cpp`): 11.5
+   yd off his run, out of his reach, about 11 yd from him once the holder
+   has him.
+2. 348: L1 (180°, 12) to (180°, 6): him about (179°, 13.5), 6 more yd behind
+   him before the healers' square (melee 7.4 yd off it, was 5.4); no
+   reachable L1 under the kept squares and AT gets melee past 22 yd of the
+   pile (best about 17-19.6 yd near C), so the cones are answered by 350a.
+   The holder's trap dodge first takes a spot no nearer AT than L1 less 3 yd
+   (`UpdateTrap`). A melee DPS bot on him within 60° of his facing (until
+   70°) and its reach plus 3 yd steps to the first clean ring spot behind
+   him (`lk.boundary` `front`, `InFrontOfHim`, `Jobs/LichKingWalks.cpp`).
+3. 349: `icc lich king channel hold` blocks Blizzard, Hurricane, Volley,
+   Mind Sear and Rain of Fire in phase one (`IsLkChannelHeld`).
+4. 350a: holding Shamblings, `addtank reach` picks from the straight spot and
+   those 27 and 21 yd from the emerging one every 15°: fewest members in its
+   held Shamblings' cones (22 yd, 60°, 3.5 yd boundary) as they turn to it
+   along the walk and chase to 3 yd short, then all facing the shard, then
+   the shortest walk; kept while those cones stay empty (`ReachSpot`).
+5. 350b: a ranged stand whose seat is clear but whose straight walk crosses a
+   trap walks to a waypoint within 20 yd with both legs clear (`DetourTo`),
+   again from each one reached; the priest's 1:18-1:53 hold came from the
+   sweep round its seat failing with traps 727, 731, then 799 by the line.
+   Review: from 1:53 to 2:22 its seat (square 4) sat 3.2 yd from trap 768,
+   where `DetourTo` never ran; on `6bfeb8f2b`'s 30 25H pulls such fouled-seat
+   holds came to about 3400 bot-seconds against 4100 for clear seats. A
+   ranged stand whose sweep finds no spot it can walk to straight now detours
+   to the sweep's first spot 12 yd off traps (`SweepAround` `direct` false).
+6. 351: from 75% the phase one layout (L1, AT, the shard, the squares) turns
+   15° every 2 s toward lower θ through the west to 180° (`UpdateDrag`,
+   `FrameSpot`, `lk.drag`): turning east would sweep the free tank's
+   Shamblings' cones over the raid. The squares end by the clusters; the
+   reader's `229 squares` and `350b back` turn with it.
+
+Reader: `347 reach`, `348 front`, `349 channels`, `350a facing`, `350b back`,
+`351 winter`; `--shockwave` counts `front` steps. Tests: 169 pass.
+
+**Retunes and back-outs:**
+
+- The drag from 75% (decision: about 73%), 15° / 2 s (24 s): 73-70% takes
+  about 22 s. Back to 73% if the median 75-70% time passes 41 s (36: ranged
+  walk about 110 yd); slow to 15° / 3 s if 25h Shambling melee plus
+  Shockwave deaths pass 264 (146 + 118).
+- L1 (180°, 6): back toward (180°, 12) if 25h `add tank` misses pass 21 or
+  Shockwave deaths pass 118 (Shamblings spawn 2-5 yd further from AT).
+- Reach spot: back to the straight spot if 25h `350a facing` hits on the
+  free tank's casts rise or its reach walks double.
+
+**Next window must show:** `347 reach` median 3 s or less (5.2); `348
+front` 25h 10% or less (39%); `349 channels` 0 (73, 95 a pull); `350a
+facing` 25h 5% or less (14%); `350b back` 25h 75% (44%); `351 winter` 90% at
+both (80%, 48%), 25h Remorseless Winter deaths under 167, 25n first winter
+wipes under 20; `lk.drag` reaching 180 before 70% in most pulls.
+
+**Navprobe** (polar at C, phase one floor): L1 (180°, 6) = (497.63,
+-2124.66), the holder; melee opening (150°, 23) = (483.71, -2113.16), melee
+spread 2.5 yd round it before the pull. Drag frame 180 (each 15° step between
+lies on these arcs from the r33 spots): L1 (0°, 6) = (509.63, -2124.66); AT
+(320°, 30) = (526.61, -2143.94), the free tank; shard (317°, 41) =
+(533.62, -2152.62), what AT faces; squares (1.5°, 34.9) = (538.52,
+-2123.75), (33°, 18.5) = (519.15, -2114.58), (15.6°, 28.3) = (530.89,
+-2117.05), (33°, 35.5) = (533.40, -2105.33). Arcs: AT r 30 from 140° to
+-40° through 90°; squares r 18.5-35.5 from 181.5-213° to 1.5-33°.
+
+**Questions:**
+
+1. 351 says ranged go to squares on the drag's side; built as the whole
+   layout turning with him, ranged walking about 110 yd in 24 s. Keep, or
+   jump the squares once to the final frame? Recommend keep: a jump crosses
+   C, his cone and the pile.
+2. 348: past 22 yd of every held cone is out of reach while 322 keeps the
+   squares; accept 17-19.6 yd with the cones faced off members (350a)?
+   Recommend yes.
+
+Shared code: none.
+

@@ -113,12 +113,13 @@ struct Polar
     float r;
 };
 
-constexpr Polar ADD_TANK_SPOT{140.0f, 30.0f};
+constexpr Polar ADD_TANK_SPOT{135.0f, 24.0f};
 constexpr Polar ADD_SHARD{137.0f, 41.0f};
 constexpr float SHARD_CLEAR = 5.0f;
 constexpr float FACE_REACH = 8.0f;
 constexpr float TRICKS_RANGE = 20.0f;
 constexpr uint8 SQUARE_GROUPS = 3;
+constexpr uint8 HIS_SQUARE = 4;
 constexpr float FACE_PICK_DEG = 20.0f;
 constexpr float FACE_KEEP_DEG = 30.0f;
 

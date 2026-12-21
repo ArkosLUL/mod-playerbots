@@ -76,6 +76,36 @@ constexpr int32 REAPER_LEAD_MS = 5000;
 constexpr int32 REAPER_LATE_MS = 10000;
 constexpr int32 REAPER_SAVE_MS = 15000;
 constexpr int32 REAPER_TAUNT_KEEP_MS = static_cast<int32>(TAUNT_COOLDOWN_MS);
+constexpr uint32 PICKUP_WAVE_MS = 2500;
+constexpr float PICKUP_SELF_REACH = 7.0f;
+constexpr float PICKUP_WALK_SHORT = 4.0f;
+
+enum class PickupAim : uint8
+{
+    Ground,
+    Unit,
+    Friend,
+    Self
+};
+
+struct PickupRule
+{
+    uint8 cls;
+    char const* rule;
+    char const* spell;
+    PickupAim aim;
+    float reach;
+};
+
+constexpr PickupRule PICKUP_RULES[] = {
+    {CLASS_DEATH_KNIGHT, "dnd", "death and decay", PickupAim::Ground, 30.0f},
+    {CLASS_DEATH_KNIGHT, "grip", "death grip", PickupAim::Unit, 30.0f},
+    {CLASS_PALADIN, "shield", "avenger's shield", PickupAim::Unit, 30.0f},
+    {CLASS_PALADIN, "defense", "righteous defense", PickupAim::Friend, 40.0f},
+    {CLASS_WARRIOR, "clap", "thunder clap", PickupAim::Self, PICKUP_SELF_REACH},
+    {CLASS_WARRIOR, "throw", "heroic throw", PickupAim::Unit, 30.0f},
+    {CLASS_DRUID, "swipe", "swipe (bear)", PickupAim::Self, PICKUP_SELF_REACH},
+};
 
 int32 MsAfter(uint32 from, uint32 to) { return static_cast<int32>(to - from); }
 
@@ -532,6 +562,110 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
     }
 }
 
+void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
+{
+    st.pickups.clear();
+    Player* tank = PlayerOf(bot, st.freeTank);
+    PlayerbotAI* ai = tank && IsLkDutyBot(tank) && !UnableToAct(tank) ? GET_PLAYERBOT_AI(tank) : nullptr;
+    if (!ai || !boss->IsInCombat() || st.phase != IccLichKingPhaseId::One)
+        return;
+
+    auto const shambling = [&](ObjectGuid const& guid)
+    {
+        return std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
+                           { return add.guid == guid && add.entry == NPC_LK_SHAMBLING_HORROR; });
+    };
+
+    auto const duty = st.taunts.find(tank->GetGUID());
+    if (duty != st.taunts.end() && (duty->second.unit == boss->GetGUID() || shambling(duty->second.unit)))
+        return;
+
+    std::vector<AddInfo const*> loose;
+    float sumX = 0.0f;
+    float sumY = 0.0f;
+    uint32 oldest = 0;
+    std::unordered_map<ObjectGuid, size_t> attacked;
+    for (AddInfo const& add : st.adds)
+    {
+        if (add.entry != NPC_LK_DRUDGE_GHOUL || add.victim == st.freeTank)
+            continue;
+
+        loose.push_back(&add);
+        sumX += add.pos.GetPositionX();
+        sumY += add.pos.GetPositionY();
+        oldest = std::max(oldest, getMSTimeDiff(add.seenMs, now));
+        Player* victim = add.emerged ? PlayerOf(bot, add.victim) : nullptr;
+        if (victim && !IsLkTankPlayer(victim))
+            ++attacked[add.victim];
+    }
+
+    if (loose.empty() || oldest < PICKUP_WAVE_MS)
+        return;
+
+    float const count = static_cast<float>(loose.size());
+    Position const centre(sumX / count, sumY / count, FLOOR_Z);
+    float const apart = tank->GetExactDist2d(centre);
+    AddInfo const* aimed = nullptr;
+    for (AddInfo const* add : loose)
+        if (!aimed || add->pos.GetExactDist2d(centre) < aimed->pos.GetExactDist2d(centre))
+            aimed = add;
+
+    float walkReach = 0.0f;
+    uint32 walkSpell = 0;
+    char const* walkRule = nullptr;
+    for (PickupRule const& rule : PICKUP_RULES)
+    {
+        uint32 const spellId = rule.cls == tank->getClass() ? SpellIdOf(ai, rule.spell) : 0;
+        if (!KnownReady(tank, spellId))
+            continue;
+
+        PickupDuty pick{rule.rule, spellId, ObjectGuid::Empty, centre, rule.aim == PickupAim::Ground, false};
+        bool fits = false;
+        switch (rule.aim)
+        {
+            case PickupAim::Ground:
+            case PickupAim::Self:
+                fits = apart <= rule.reach;
+                break;
+            case PickupAim::Unit:
+                pick.unit = aimed->guid;
+                fits = tank->GetExactDist2d(aimed->pos) <= rule.reach;
+                break;
+            case PickupAim::Friend:
+            {
+                auto const most = std::max_element(attacked.begin(), attacked.end(), [](auto const& a, auto const& b)
+                                                   { return a.second < b.second; });
+                Player* friendly = most != attacked.end() ? PlayerOf(bot, most->first) : nullptr;
+                pick.unit = friendly ? friendly->GetGUID() : ObjectGuid::Empty;
+                fits = friendly && tank->GetExactDist2d(friendly) <= rule.reach;
+                break;
+            }
+        }
+
+        if (fits)
+        {
+            st.pickups[tank->GetGUID()] = pick;
+            return;
+        }
+
+        if (rule.aim != PickupAim::Friend && rule.reach > walkReach)
+        {
+            walkReach = rule.reach;
+            walkSpell = spellId;
+            walkRule = rule.rule;
+        }
+    }
+
+    bool const holding = std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
+                                     { return add.entry == NPC_LK_SHAMBLING_HORROR && add.victim == st.freeTank; });
+    if (!walkRule || holding || ShamblingDue(st, now) || RisingShambling(st, tank, now))
+        return;
+
+    Position const spot = Toward(centre, tank->GetPosition(), walkReach - PICKUP_WALK_SHORT);
+    st.pickups[tank->GetGUID()] = {walkRule, walkSpell, ObjectGuid::Empty,
+                                   Position(spot.GetPositionX(), spot.GetPositionY(), FLOOR_Z), false, true};
+}
+
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss)
 {
     Player* victim = nullptr;
@@ -846,6 +980,27 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
         return nullptr;
 
     return unit;
+}
+
+bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target)
+{
+    target = nullptr;
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || UnableToAct(bot))
+        return false;
+
+    auto const itr = st->pickups.find(bot->GetGUID());
+    if (itr == st->pickups.end() || itr->second.walk)
+        return false;
+
+    duty = itr->second;
+    Position const& at = duty.spot;
+    if (duty.ground)
+        return botAI->CanCastSpell(duty.spell, at.GetPositionX(), at.GetPositionY(), at.GetPositionZ());
+
+    target = duty.unit.IsEmpty() ? bot : ObjectAccessor::GetUnit(*bot, duty.unit);
+    return target && target->IsAlive() && botAI->CanCastSpell(duty.spell, target);
 }
 
 bool IsLkReaperTauntDue(PlayerbotAI* botAI)

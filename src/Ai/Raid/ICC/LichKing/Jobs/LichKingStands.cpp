@@ -33,13 +33,13 @@ namespace
 constexpr uint32 STAND_CAP_MS = 15000;
 constexpr uint32 STAND_REST_MS = 3000;
 
-constexpr Polar HOLDER_SPOT{180.0f, 6.0f};
-constexpr Polar OPENING_SPOT{180.0f, 14.0f};
-constexpr Polar MELEE_OPENING{150.0f, 23.0f};
+constexpr Polar OPENING_SPOT{180.0f, 30.0f};
+constexpr Polar MELEE_OPENING{160.0f, 30.0f};
 constexpr char const* MELEE_OPENING_NOTE = "melee opening";
 constexpr int32 DRAG_FROM_PCT = 75;
 constexpr uint32 DRAG_STEP_DEG = 15;
 constexpr uint32 DRAG_STEP_MS = 2000;
+constexpr uint32 DRAG_STEP_HEROIC_MS = 3000;
 constexpr uint32 DRAG_DEG = 180;
 constexpr float DETOUR_STEP = 2.0f;
 constexpr float DETOUR_MAX = 20.0f;
@@ -48,6 +48,7 @@ constexpr float FACE_GAP = 2.5f;
 constexpr float FACE_STAND = 4.0f;
 constexpr float FACE_TURN_DEG = 15.0f;
 constexpr char const* FACE_NOTE = "addtank face";
+constexpr char const* PICKUP_NOTE = "addtank pickup";
 constexpr float FETCH_FROM = 8.0f;
 constexpr float FETCH_NEAR = 5.0f;
 constexpr float FETCH_BY_HIM = 10.0f;
@@ -60,11 +61,30 @@ constexpr float REACH_CONE_REACH = 22.0f;
 constexpr float REACH_CONE_INSIDE = 3.5f;
 constexpr float REACH_CHASE_GAP = 3.0f;
 constexpr int REACH_SAMPLES = 4;
-constexpr Polar SQUARES[] = {{181.5f, 34.9f}, {213.0f, 18.5f}, {195.6f, 28.3f}, {213.0f, 35.5f}};
+struct SquareAt
+{
+    float south;
+    float west;
+};
+
+constexpr SquareAt SQUARES[] = {{16.0f, 0.0f}, {26.0f, -10.0f}, {16.0f, -10.0f},
+                                {26.0f, 0.0f}, {36.0f, 0.0f},   {26.0f, 10.0f}};
 constexpr uint8 SQUARE_COUNT = std::size(SQUARES);
-static_assert(SQUARE_GROUPS < SQUARE_COUNT, "a group whose square a trap fouls needs a free one to move to");
-constexpr float SQUARE_SPREAD = 2.5f;
-constexpr float SQUARE_FOUL = TRAP_CLEAR + SQUARE_SPREAD;
+constexpr uint8 BLOCK_SQUARES = HIS_SQUARE;
+static_assert(HIS_SQUARE + 2 == SQUARE_COUNT, "his two squares close the list");
+static_assert(SQUARE_GROUPS < BLOCK_SQUARES, "a group whose square a trap takes out needs a free one in the block");
+constexpr float SQUARE_HALF = 5.0f;
+constexpr float SQUARE_FOUL_MARGIN = 1.0f;
+constexpr uint8 SEAT_GRID = 4;
+constexpr float SEAT_STEP = 2.5f;
+constexpr uint8 SEAT_ORDER[] = {0, 15, 3, 12, 5, 10, 6, 9, 1, 14, 4, 11, 2, 13, 7, 8};
+static_assert(std::size(SEAT_ORDER) == SEAT_GRID * SEAT_GRID);
+constexpr float SEAT_CLEAR = TRAP_CLEAR + PARK;
+constexpr float HOLD_GAP = 3.0f;
+constexpr float HOLD_TURN_DEG = 20.0f;
+constexpr float HOLD_SLACK = 2.0f;
+constexpr float HOLD_PULL = 7.0f;
+constexpr float SPREAD_RADIUS = 2.5f;
 Position const ENGAGE_SPOT(465.073f, -2123.47f, FLOOR_Z);
 constexpr float ENGAGE_CLEAR = 12.0f;
 constexpr uint32 ENGAGE_HOLD_MS = 10000;
@@ -93,26 +113,117 @@ constexpr float SPHERE_RING_MAX = 61.0f;
 constexpr float SPHERE_STEP_DEG = 3.0f;
 constexpr float SPHERE_SWEEP_DEG = 40.0f;
 
-float SquareClearance(LkState const& st, uint8 square) { return NearestTrap(st, FrameSpot(st, SQUARES[square])); }
-
 Position Spread(Position const& centre, size_t index, size_t count)
 {
     if (count < 2)
         return centre;
 
     float const angle = 2.0f * static_cast<float>(M_PI) * index / count;
-    return Position(centre.GetPositionX() + SQUARE_SPREAD * std::cos(angle),
-                    centre.GetPositionY() + SQUARE_SPREAD * std::sin(angle), FLOOR_Z);
+    return Position(centre.GetPositionX() + SPREAD_RADIUS * std::cos(angle),
+                    centre.GetPositionY() + SPREAD_RADIUS * std::sin(angle), FLOOR_Z);
 }
 
-Position SeatIn(LkState const& st, uint8 square, SquareSeat const& seat)
+Position FramePoint(LkState const& st, float south, float west)
 {
-    return Spread(FrameSpot(st, SQUARES[square]), seat.index, seat.count);
+    return FrameSpot(st, {std::atan2(west, -south) * 180.0f / static_cast<float>(M_PI), std::hypot(south, west)});
+}
+
+void ToFrame(LkState const& st, Position const& pos, float& south, float& west)
+{
+    float const dx = pos.GetPositionX() - LK_CENTER.GetPositionX();
+    float const dy = pos.GetPositionY() - LK_CENTER.GetPositionY();
+    float const angle = std::atan2(dy, dx) + static_cast<float>(st.drag.Get()) * static_cast<float>(M_PI) / 180.0f;
+    float const r = std::hypot(dx, dy);
+    south = -r * std::cos(angle);
+    west = r * std::sin(angle);
+}
+
+Position SquareCentre(LkState const& st, uint8 square)
+{
+    return FramePoint(st, SQUARES[square].south, SQUARES[square].west);
+}
+
+bool InSquare(LkState const& st, uint8 square, Position const& pos, float slack)
+{
+    float south = 0.0f;
+    float west = 0.0f;
+    ToFrame(st, pos, south, west);
+    return std::abs(south - SQUARES[square].south) <= SQUARE_HALF + slack &&
+           std::abs(west - SQUARES[square].west) <= SQUARE_HALF + slack;
+}
+
+bool SquareFouled(LkState const& st, uint8 square)
+{
+    return std::any_of(st.traps.begin(), st.traps.end(),
+                       [&](TrapInfo const& trap) { return InSquare(st, square, trap.pos, SQUARE_FOUL_MARGIN); });
 }
 
 bool SquareTaken(LkState const& st, uint8 square)
 {
-    return std::any_of(std::begin(st.squareOf), std::end(st.squareOf), [&](uint8 used) { return used == square; });
+    return st.hisSquare == square ||
+           std::any_of(std::begin(st.squareOf), std::end(st.squareOf), [&](uint8 used) { return used == square; });
+}
+
+float SquareGap(uint8 a, uint8 b)
+{
+    return std::hypot(SQUARES[a].south - SQUARES[b].south, SQUARES[a].west - SQUARES[b].west);
+}
+
+bool FreeSquareNear(LkState const& st, uint8 from, uint8 first, uint8 last, uint8& out)
+{
+    bool found = false;
+    for (uint8 square = first; square < last; ++square)
+        if (!SquareTaken(st, square) && !SquareFouled(st, square) &&
+            (!found || SquareGap(from, square) < SquareGap(from, out)))
+        {
+            found = true;
+            out = square;
+        }
+
+    return found;
+}
+
+Position HolderSpot(LkState const& st, Creature* boss)
+{
+    Position const at = boss->GetPosition();
+    if (!st.hisSettled)
+    {
+        Position const centre = SquareCentre(st, st.hisSquare);
+        Position const pull = Toward(at, centre, at.GetExactDist2d(centre) + HOLD_PULL);
+        return Position(pull.GetPositionX(), pull.GetPositionY(), FLOOR_Z);
+    }
+
+    float south = 0.0f;
+    float west = 0.0f;
+    ToFrame(st, at, south, west);
+    float const turn = HOLD_TURN_DEG * static_cast<float>(M_PI) / 180.0f;
+    return FramePoint(st, south - HOLD_GAP * std::sin(turn), west + HOLD_GAP * std::cos(turn));
+}
+
+void SeatGroup(LkState& st, uint8 group, uint8 square, bool engage, std::vector<Player*> const& members)
+{
+    struct Seat
+    {
+        Position spot;
+        float clear;
+        uint8 rank;
+    };
+
+    std::vector<Seat> seats;
+    float const mid = (SEAT_GRID - 1) / 2.0f;
+    for (uint8 const cell : SEAT_ORDER)
+    {
+        Position const spot = FramePoint(st, SQUARES[square].south + (cell / SEAT_GRID - mid) * SEAT_STEP,
+                                         SQUARES[square].west + (cell % SEAT_GRID - mid) * SEAT_STEP);
+        float const clear = NearestTrap(st, spot);
+        seats.push_back({spot, clear, static_cast<uint8>(clear >= TRAP_THROW ? 0 : clear >= SEAT_CLEAR ? 1 : 2)});
+    }
+
+    std::stable_sort(seats.begin(), seats.end(), [](Seat const& a, Seat const& b)
+                     { return a.rank != b.rank ? a.rank < b.rank : a.rank == 2 && a.clear > b.clear; });
+
+    for (size_t i = 0; i < members.size(); ++i)
+        st.squareSeat[members[i]->GetGUID()] = {group, square, engage, seats[i % seats.size()].spot};
 }
 
 bool Engaging(LkState const& st, Creature* boss)
@@ -129,12 +240,12 @@ bool Engaging(LkState const& st, Creature* boss)
 
 bool EngageSquare(LkState const& st, Creature* boss, uint8 group, uint8& square)
 {
-    if (FrameSpot(st, SQUARES[st.squareOf[group]]).GetExactDist2d(ENGAGE_SPOT) >= ENGAGE_CLEAR || !Engaging(st, boss))
+    if (SquareCentre(st, st.squareOf[group]).GetExactDist2d(ENGAGE_SPOT) >= ENGAGE_CLEAR || !Engaging(st, boss))
         return false;
 
-    for (uint8 spare = 0; spare < SQUARE_COUNT; ++spare)
+    for (uint8 spare = 0; spare < BLOCK_SQUARES; ++spare)
     {
-        if (!SquareTaken(st, spare) && FrameSpot(st, SQUARES[spare]).GetExactDist2d(ENGAGE_SPOT) >= ENGAGE_CLEAR)
+        if (!SquareTaken(st, spare) && SquareCentre(st, spare).GetExactDist2d(ENGAGE_SPOT) >= ENGAGE_CLEAR)
         {
             square = spare;
             return true;
@@ -146,28 +257,36 @@ bool EngageSquare(LkState const& st, Creature* boss, uint8 group, uint8& square)
 
 void MoveFouledSquares(LkState& st)
 {
+    uint8 const his = st.hisSquare;
+    if (SquareFouled(st, his))
+    {
+        uint8 const second = st.hisSquare == HIS_SQUARE ? HIS_SQUARE + 1 : HIS_SQUARE;
+        uint8 next = 0;
+        if (!SquareTaken(st, second) && !SquareFouled(st, second))
+            st.hisSquare = second;
+        else if (FreeSquareNear(st, st.hisSquare, 0, BLOCK_SQUARES, next))
+            st.hisSquare = next;
+    }
+
+    st.hisSettled = st.hisSettled && st.hisSquare == his;
+
     uint8 order[SQUARE_GROUPS];
     for (uint8 group = 0; group < SQUARE_GROUPS; ++group)
         order[group] = group;
 
     std::stable_sort(std::begin(order), std::end(order), [&](uint8 a, uint8 b)
-                     { return SquareClearance(st, st.squareOf[a]) < SquareClearance(st, st.squareOf[b]); });
+                     {
+                         return NearestTrap(st, SquareCentre(st, st.squareOf[a])) <
+                                NearestTrap(st, SquareCentre(st, st.squareOf[b]));
+                     });
 
     for (uint8 const group : order)
     {
-        float best = SquareClearance(st, st.squareOf[group]);
-        if (best >= SQUARE_FOUL)
-            continue;
-
-        for (uint8 square = 0; square < SQUARE_COUNT; ++square)
-        {
-            float const clear = SquareClearance(st, square);
-            if (!SquareTaken(st, square) && clear > best)
-            {
-                best = clear;
-                st.squareOf[group] = square;
-            }
-        }
+        uint8 const from = st.squareOf[group];
+        uint8 next = 0;
+        if (SquareFouled(st, from) && (FreeSquareNear(st, from, 0, BLOCK_SQUARES, next) ||
+                                       FreeSquareNear(st, from, BLOCK_SQUARES, SQUARE_COUNT, next)))
+            st.squareOf[group] = next;
     }
 }
 
@@ -511,8 +630,8 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         if (bot->GetGUID() == st.holder)
         {
             kind = live ? StandKind::Holder : StandKind::Opening;
-            wanted = live ? FrameSpot(st, HOLDER_SPOT) : PolarSpot(OPENING_SPOT);
-            note = "holder";
+            wanted = live ? HolderSpot(st, boss) : PolarSpot(OPENING_SPOT);
+            note = "holder " + std::to_string(st.hisSquare + 1);
         }
         else if (bot->GetGUID() == st.freeTank || bot->GetGUID() == st.standIn)
         {
@@ -520,7 +639,13 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
             wanted = FrameSpot(st, ADD_TANK_SPOT);
             note = live && AddTankStand(st, bot, wanted) ? FACE_NOTE : "addtank";
             faced = live ? TankedShambling(st, bot) : nullptr;
-            if (live && bot->GetGUID() == st.freeTank)
+            auto const pickup = live ? st.pickups.find(bot->GetGUID()) : st.pickups.end();
+            if (pickup != st.pickups.end() && pickup->second.walk)
+            {
+                wanted = pickup->second.spot;
+                note = PICKUP_NOTE;
+            }
+            else if (live && bot->GetGUID() == st.freeTank)
             {
                 AddInfo const* fetched = FetchShambling(st, bs, bot);
                 if (AddTankReach(st, bs, bot, wanted, reach))
@@ -551,10 +676,8 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
             if (itr != st.squareSeat.end())
             {
                 kind = StandKind::Ranged;
-                uint8 square = st.squareOf[itr->second.group];
-                bool const engage = EngageSquare(st, boss, itr->second.group, square);
-                wanted = SeatIn(st, square, itr->second);
-                note = "square " + std::to_string(square + 1) + (engage ? " engage" : "");
+                wanted = itr->second.spot;
+                note = "square " + std::to_string(itr->second.square + 1) + (itr->second.engage ? " engage" : "");
             }
         }
         else if (MeleeOpening(st, bot, boss, wanted))
@@ -758,11 +881,11 @@ void UpdateDrag(LkState& st, Creature* boss, uint32 now)
     if (!st.dragMs)
         st.dragMs = now;
 
-    uint32 const steps = getMSTimeDiff(st.dragMs, now) / DRAG_STEP_MS + 1;
+    uint32 const steps = getMSTimeDiff(st.dragMs, now) / (st.heroic ? DRAG_STEP_HEROIC_MS : DRAG_STEP_MS) + 1;
     st.drag = static_cast<uint8>(std::min(DRAG_DEG, steps * DRAG_STEP_DEG));
 }
 
-void AssignSquares(LkState& st, std::vector<Player*> const& members)
+void AssignSquares(LkState& st, Creature* boss, std::vector<Player*> const& members)
 {
     std::vector<Player*> groups[SQUARE_GROUPS];
     std::vector<Player*> unplaced;
@@ -791,17 +914,20 @@ void AssignSquares(LkState& st, std::vector<Player*> const& members)
         groups[pick].push_back(member);
     }
 
+    if (st.phase == IccLichKingPhaseId::One)
+    {
+        MoveFouledSquares(st);
+        st.hisSettled = InSquare(st, st.hisSquare, boss->GetPosition(), st.hisSettled ? HOLD_SLACK : -HOLD_SLACK);
+    }
+
     st.squareSeat.clear();
     for (uint8 group = 0; group < SQUARE_GROUPS; ++group)
     {
         std::sort(groups[group].begin(), groups[group].end(), IccGuidLess());
-        for (size_t i = 0; i < groups[group].size(); ++i)
-            st.squareSeat[groups[group][i]->GetGUID()] = {group, static_cast<uint8>(i),
-                                                          static_cast<uint8>(groups[group].size())};
+        uint8 square = st.squareOf[group];
+        bool const engage = EngageSquare(st, boss, group, square);
+        SeatGroup(st, group, square, engage, groups[group]);
     }
-
-    if (st.phase == IccLichKingPhaseId::One)
-        MoveFouledSquares(st);
 }
 
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)

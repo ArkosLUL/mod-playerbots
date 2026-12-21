@@ -254,6 +254,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignHealers(st, members);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
+    AssignPickup(st, bot, boss, now);
     AssignReaperExternal(st, bot, members, boss);
     AssignCures(st, members);
     AssignAddHunters(st, boss, members);
@@ -261,7 +262,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignStuns(st, bot, members, now);
     AssignSilence(st, members);
     UpdateDrag(st, boss, now);
-    AssignSquares(st, members);
+    AssignSquares(st, boss, members);
     AssignWinterSlots(st, members);
     ApplyHeroicBuffs(st, bot, boss, members);
 }
@@ -296,6 +297,18 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
         auto const itr = st.taunts.find(bot->GetGUID());
         NoteDerived(bot, "lk.taunt",
                     itr != st.taunts.end() ? Tag(itr->second.rule, itr->second.unit) : std::string("none"));
+    }
+
+    if (IsLkTankPlayer(bot))
+    {
+        auto const itr = st.pickups.find(bot->GetGUID());
+        std::string pickup = "none";
+        if (itr != st.pickups.end())
+            pickup = itr->second.walk          ? std::string("walk ") + itr->second.rule
+                     : itr->second.unit.IsEmpty() ? std::string(itr->second.rule)
+                                                  : Tag(itr->second.rule, itr->second.unit);
+
+        NoteDerived(bot, "lk.pickup", pickup);
     }
 
     if (cls == CLASS_PRIEST || cls == CLASS_PALADIN || cls == CLASS_SHAMAN)

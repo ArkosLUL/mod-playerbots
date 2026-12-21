@@ -56,6 +56,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingGhoulPickupTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king ghoul pickup";
+
+    IccLichKingGhoulPickupTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingReaperTauntTrigger : public Trigger
 {
 public:
