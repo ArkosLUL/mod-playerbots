@@ -26,7 +26,8 @@ Verified against `boss_malygos.cpp`:
   there is no player-side aura for Divine Shield to purge. Breaking it needs a core change. (The
   rogue tool would have been Cloak of Shadows, not Shadowstep.)
 - **P1 suppresses no heal or buff cast.** The P1 rules block no `CastSpellAction` but the Blink,
-  Disengage and Taunt families and, for everyone but his victim, Charge. "Disc priests never shield on
+  Disengage and Taunt families, Charge for everyone but the main tank, a braked damage dealer's
+  damage on him and Tricks of the Trade off the main tank (P1 layout). "Disc priests never shield on
   Malygos" was a generic priest bug ([../classes/priest.md](../classes/priest.md)). P1 leaves healers
   targetless; only `raid healer engine` ([README.md](README.md#targeting-the-whole-fight)) keeps them
   on the combat engine, where the shield lives.
@@ -91,6 +92,18 @@ would blind the bubble seek, the surge dodge and the disk boarding.
 `EffectRadiusIndex 14` = **8 yd**, aura 79 `MOD_DAMAGE_PERCENT_DONE`, misc 127, **+50% damage done**
 to allies in that radius.
 
+**Damage dealers shift into a pool near him.** A corpse with 5 s or more of 55852 left
+(`POWER_SPARK_POOL_MIN_MS`) gives a pool spot: the corpse moved toward him only as far as a melee bot
+needs to reach him (`GetMeleeRange` less the 2 yd `POWER_SPARK_POOL_TOLERANCE` and 0.5), at most
+`POWER_SPARK_POOL_SHIFT` (5 yd), so a bot parked within tolerance stays inside the 8 yd; a caster
+takes the corpse itself. A spot counts only on the platform (r ≤ 47), 15 yd
+(`POWER_SPARK_POOL_CLEARANCE`) from the tank and flank spots, outside the breath cone (30° half-angle
+plus the tolerance's angle and 5°, out to 40 yd) and within 25 yd of the clamped stack
+(`POWER_SPARK_POOL_STACK_REACH`, inside the healers' reach); of several, the one nearest the stack.
+Melee DPS take a pool they reach, casters (ranged DPS but hunters) any, so a pool past a melee's 5 yd
+is the casters' alone. Tanks, healers, hunters and the grip DK stay put. On `9aed8c1b4`, without it,
+9 of 39 gripped corpses lay 8.4-16 yd off the stack the clamp had pushed out.
+
 **The DK walks out to grip, then back.** Death Grip lands the spark *on the caster*, so where he
 stands decides who gets the corpse's buff and whether the spark lands inside the 12 yd handover.
 `POWER_SPARK_GRIP_OFFSET` **+4.5 yd** sits 18.7 yd from where Malygos parks: a dropped spark still has
@@ -110,12 +123,13 @@ on the grip spot rather than the bot: asking for the spark nearest the DK ignore
 whenever another was marginally closer to him.
 
 `MalygosPositionAction` owns all the walking and `PullPowerSparkAction` only casts; both read
-`IsOnPowerSparkGripDuty`, so they cannot disagree. Duty needs the grip off cooldown (the cooldown
-outlasts the gap between spawns, so giving up boss uptime otherwise buys nothing), a spark within
-`POWER_SPARK_GRIP_ENGAGE_RADIUS` (45 yd) of the spot, and Malygos no closer to the spot than
-`POWER_SPARK_GRIP_SAFE_BOSS_DISTANCE`. Casting the grip ends duty, and the position action walks the
-DK back to the stack next tick. On duty he holds `POWER_SPARK_GRIP_TOLERANCE` (2 yd) instead of the
-5 yd P1 tolerance: the grip only lands right from the spot itself.
+`IsOnPowerSparkGripDuty`, so they cannot disagree. Duty is never a tank's: the off-tank holds the
+flank spot, 25 yd from the grip spot, too far to make the window. It needs the grip off cooldown
+(the cooldown outlasts the gap between spawns, so giving up boss uptime otherwise buys nothing), a
+spark within `POWER_SPARK_GRIP_ENGAGE_RADIUS` (45 yd) of the spot, and Malygos no closer to the spot
+than `POWER_SPARK_GRIP_SAFE_BOSS_DISTANCE`. Casting the grip ends duty, and the position action walks
+the DK back to the stack next tick. On duty he holds `POWER_SPARK_GRIP_TOLERANCE` (2 yd) instead of
+the 5 yd P1 tolerance: the grip only lands right from the spot itself.
 
 **The grip is followed by Chains of Ice**, since the spark walks the pulled distance back off at
 6 yd/s. `GetPowerSparkToSnare` takes the nearest unchained spark inside `POWER_SPARK_SNARE_RADIUS`
@@ -166,6 +180,12 @@ rotated onto whichever of those is nearest to where he is:
   ([range and reach](../engine/raid-mechanics-lessons.md#range-and-reach)). Casters hold the stack:
   from out here a spark closing from the far side was past `spellDistance` (37 yd plus 12).
 - `POWER_SPARK_GRIP_OFFSET` **+4.5 yd**, a DK on spark duty only.
+- The **flank spot**: the stack offset, then `MALYGOS_FLANK_LATERAL` **24 yd** to his left
+  (counter-clockwise): r 26.8 on the 266.10 tier, 2.2 yd inside its step, 41.6 yd from the tank spot;
+  (762.45, 1275.68), (745.24, 1326.49), (728.86, 1293.03), (779.79, 1309.94) for the four bearings
+  in the order above. The off-tank holds it (`MALYGOS_FLANK_TOLERANCE`, 3 yd), and so does a breath
+  carrier or stray victim (below). Replayed on `9aed8c1b4`'s phase-one positions, a breath at it
+  would have caught a stack member in 4% of samples, 2% once he walks into reach of it.
 
 His reach also keeps `EnemyTooCloseForSpellTrigger` (~23.5 yd) active near him, and its class
 escapes outrank `malygos position` at `ACTION_MOVE`, so a P1 rule blocks the Flee, RunAway, Blink and
@@ -174,12 +194,24 @@ Disengage families for everyone.
 `GetMalygosP1Layout` resolves the set once and **latches it for the pull**, per instance, so the raid
 cannot split across two sets while he walks; it clears when the encounter drops out of combat. Spots
 are never recomputed from his live position: a chasing spot flipped to his far side while he walked
-out, and the tank ping-ponged, sweeping the cone through the raid. Whoever Malygos is hitting
-behaves as the tank, assigned or not, and a bot corrects only past `MALYGOS_P1_POSITION_TOLERANCE`
-(5 yd).
+out, and the tank ping-ponged, sweeping the cone through the raid. A bot corrects only past its
+spot's tolerance, `MALYGOS_P1_POSITION_TOLERANCE` (5 yd) unless named.
 
-**Nobody but his current victim walks in P1.** For everyone else an `OwnMovement` rule passes only
-`malygos position`, `malygos target`, `malygos kill power spark` and `ReachHeal`, and a `Block`
+**`ResolveMalygosP1Hold` picks each bot's spot**, first match wins, and notes it as `malygos.spot`:
+the main tank's spot; the flank for anyone else carrying Arcane Breath (60072, 56272 at 10), then
+for his victim, then for a tank; the grip spot on duty; the hunter spot; a pool for a damage dealer;
+the stack. The intro takes neither breath nor victim, whose victim is just whoever pulled.
+
+**Breath carriers and stray victims go to the flank.** The breath is a 60°, 40 yd cone on his
+victim, and its 5 s aura then blows up (61079, 56279 at 10) on every ally within 10 yd of its carrier.
+`malygos flank` reruns `malygos position` at `ACTION_EMERGENCY + 1`, `MOVEMENT_FORCED`, while such a
+bot is off the spot. On `9aed8c1b4`, 5 of 6 wipes began with the cone turned onto the stack (by the
+off-tank's threat from the stack in four, a melee DPS holding him after Tricks of the Trade in one),
+the sixth with a breathed melee blowing up in it; the old rule sent any victim to the tank spot,
+through the cone.
+
+**Nobody but the main tank walks on its own in P1.** For everyone else an `OwnMovement` rule passes
+only `malygos position`, `malygos target`, `malygos kill power spark` and `ReachHeal`, and a `Block`
 takes Charge. One cause, two symptoms: ranged chased sparks back inside his minimum range (the DK
 grips sparks to them instead), and melee walked out behind him (`set behind`, `ACTION_MOVE + 7`) or
 spread (`combat formation move`) and were dragged back next tick. The spots need no help: inside his
@@ -195,9 +227,9 @@ attacking. DPS have `drop target` blocked in P1, since any of them may hold a Po
 the boss.
 
 **Only the assigned tank pulls him back.** `MalygosTargetAction` puts an off-tank on the boss (the
-spark peel is gated on `IsDps`, which a tank spec fails) and parks him on the stack, so a taunt from
-there swings the cone through the raid. `lose aggro` → `taunt` / `hand of reckoning` /
-`dark command` / `growl` was mostly quiet: `HasAggroValue` counts "another tank player holds him" as
+spark peel is gated on `IsDps`, which a tank spec fails); a taunt from the stack, where he stood
+before the flank spot, swung the cone through the raid. `lose aggro` → `taunt` /
+`hand of reckoning` / `dark command` / `growl` was mostly quiet: `HasAggroValue` counts "another tank player holds him" as
 aggro for anyone but the flagged main tank. `high aoe` → `challenging shout` / `challenging roar` was
 **ungated**, with the off-tank only 12.5 yd out. A rule zeroes the Taunt family for anyone not
 `IsMainTank`, **only while a tank player is his victim**: with nobody on him the taunt is the rescue.
@@ -209,10 +241,15 @@ different answer. Hunters' `low tank threat` → `misdirection on main tank` (`A
 lands, Misdirection (34477) reaching 100 yd against a 60 yd gap; it is spent for nothing whenever
 their target is a Power Spark, on which the tank has 0 threat. Tricks of the Trade (57934) reaches
 **20 yd** against 34 yd, so `TricksOfTheTradeTargetValue` (`RogueValues.cpp`) range-gates its
-main-tank branch like its fallback; ungated, the cast was built and thrown away every tick.
+main-tank branch like its fallback; ungated, the cast was built and thrown away every tick. Its
+fallback, the hardest-hitting melee, handed him to that melee, so `malygos tricks on main tank`
+zeroes any Tricks not aimed at the main tank in P1 and the transitions: from the stack none lands.
 
-There is no `avoid arcane breath` action: the cone points at the tank, and every other spot is
-behind it.
+**A threat brake keeps damage dealers under the main tank in P1.** Each bot's tick
+(`RaidEoEStrategy::OnTick` forwards to the definition) latches `malygos.brake` from 90% of the main
+tank's threat on him (`MALYGOS_THREAT_CAP`) until under 80% (`MALYGOS_THREAT_RELEASE`); held,
+`malygos threat brake` zeroes its spells and melee aimed at him and its area damage within 30 yd of
+him. Auto-attack, Auto Shot and pets run on; sparks stay open. The fight's end releases every latch.
 
 ## P2 — bubbles, adds, disks
 
@@ -524,11 +561,50 @@ twenty-five bots on one small platform asking the same questions every tick is i
 
 ## Test runs
 
-Scenario `eoe-malygos` ([raid test runs](../systems/raid-test-runs.md)): with no navmesh the raid drops at
-the entrance's landing point (728.06, 1329.03, 275), also where a wipe revives it, and the main tank uses
-the Focusing Iris every pull, since his reset brings it back. Two tanks and five healers at 25, two and
-three at 10.
+Scenario `eoe-malygos` ([raid test runs](../systems/raid-test-runs.md)): with no navmesh the raid
+drops at the entrance's landing point (728.06, 1329.03, 275), also where a wipe revives it, and the
+main tank uses the Focusing Iris every pull, since his reset brings it back. Two tanks and five
+healers at 25, two and three at 10.
 
-**Baseline** 25N on `9aed8c1b4` (DC `b157c02`), 30 pulls: 24 kills, mostly 6-7 min with 0-1 deaths; clean
-A 8, B 9, C 7, so not done. Wipes: three in P1 at 87-91% within 1:50, two at 50-54%, one at 40% after
-10:51. Arcane Breath killed 129, 84 of them (61079) in 7 pulls from a median 0:25; Arcane Storm 56.
+**Done** by [the done rule](../systems/raid-test-runs.md#the-done-rule), with every `malygos.py
+--guide` check passing in every pull it applies to.
+
+**Baseline** 25N on `9aed8c1b4` (DC `b157c02`), 30 pulls: 24 kills, mostly 6-7 min with 0-1 deaths;
+clean A 8, B 9, C 7, so not done. Wipes: three in P1 at 87-91% within 1:50, two at 50-54%, one at 40%
+after 10:51. Arcane Breath killed 129, 84 of them (61079) in 7 pulls from a median 0:25; Arcane
+Storm 56. That build predates the flank spot, threat brake, Tricks gate and pools; `--guide` on its
+pulls fails the off-tank on the flank 30 of 30, Tricks 30 of 30, the threat cap 29 of 30, aggro
+holders 20 of 20 and breath carriers 20 of 21 where they apply, the pool shift 8 of 25.
+
+**Open:**
+
+- The off-tank's own threat from the flank is not braked: should he take him there, the cone points
+  away from the stack, and the taunt rule hands him back.
+- Every carrier of one breath walks to the one flank spot, so a breath across several bots stacks
+  their explosions on the off-tank.
+- No 10-man pull on any build yet.
+
+## What a trace answers
+
+Each pull writes `<LogsDir>/botobs/616_<inst>_malygos_<epoch>.ndjson`. Reader:
+`tools/botobs/bosses/malygos.py <trace>` with `--breath` (each breath past the main tank: victim,
+carriers, how far each blew up from the stack, bystanders hit), `--aggro` (each P1 stretch someone
+else held him, Tricks of the Trade just before it, when the holder reached the flank), `--sparks`
+(each P1 corpse: where it came to rest, whether gripped, the damage dealers it buffed), `--brake`
+(the threat brake's latches, each bot's spot jobs), `--tricks` (casts before P2 by target),
+`--deaths` (by mechanic) and `--guide`; `--summary` is the banner, `--breath` and `--aggro`. Phase
+one runs from his first lost health point to 50%; samples above Z 270 are the Vortex.
+
+`--guide` checks each P1 tactic in every pull it applies to:
+
+| Check | Pass |
+|---|---|
+| pool shift | 75% of casters, and of melee where a pool is in their reach, buffed within 12 s of each usable corpse |
+| off-tank on the flank | 85% of P1 from 8 s in within 6 yd of the flank spot |
+| DPS threat cap | no damage dealer his victim in P1 |
+| Tricks on the main tank | every cast before P2 |
+| breath carriers out | none blows up within 10 yd of the stack, no bystander hit |
+| aggro holders to the flank | each holder of 2 s or more within 6 yd of the flank by 5 s |
+
+Keys: `malygos.brake`, the bots the threat brake holds, and `malygos.spot`, each bot's P1 job from
+`ResolveMalygosP1Hold` (`tank`, `breath`, `aggro`, `flank`, `grip`, `hunter`, `pool`, `stack`).
