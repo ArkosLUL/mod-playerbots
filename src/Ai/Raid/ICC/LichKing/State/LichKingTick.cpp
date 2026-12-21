@@ -260,6 +260,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignTranquilize(st, members);
     AssignStuns(st, bot, members, now);
     AssignSilence(st, members);
+    UpdateDrag(st, boss, now);
     AssignSquares(st, members);
     AssignWinterSlots(st, members);
     ApplyHeroicBuffs(st, bot, boss, members);
@@ -285,7 +286,9 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     NoteDerived(bot, "lk.plague", PlagueNote(bs));
     if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot))
         NoteDerived(bot, "lk.boundary",
-                    bs.boundary ? Tag(bs.boundaryCone ? "cone" : "step", bs.boundaryAdd) : std::string("none"));
+                    !bs.boundary        ? std::string("none")
+                    : bs.boundaryFront ? std::string("front")
+                                       : Tag(bs.boundaryCone ? "cone" : "step", bs.boundaryAdd));
 
     uint8 const cls = bot->getClass();
     if (IsLkTankPlayer(bot) || cls == CLASS_DEATH_KNIGHT || cls == CLASS_PALADIN)

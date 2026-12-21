@@ -1398,7 +1398,13 @@ class Guide(unittest.TestCase):
             "    233b burst    no Ice Burst hit  [0]  -\n"
             "    233c shriek   no phase two Soul Shriek  [0]  -\n"
             "    233d harvest  no heroic Harvest Souls  [a third]  -\n"
-            "    233e fm cover no heroic Harvest Souls  [every one]  -\n"))
+            "    233e fm cover no heroic Harvest Souls  [every one]  -\n"
+            "    347 reach     no melee DPS within 8 yd of him  [median 3 s or less]  FAIL\n"
+            "    348 front     no phase one melee DPS sample within 10 yd of him  [10% or less]  -\n"
+            "    349 channels  0 channelled area cast(s) in phase one  [0]  PASS\n"
+            "    350a facing   no Shambling on the free tank  [0 hits, 5% of samples or less]  -\n"
+            "    350b back     no ranged or healer trap dodge in phase one  [75%]  -\n"
+            "    351 winter    no first Remorseless Winter cast  [90% past 45 yd]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1886,6 +1892,76 @@ class GuideDecisions(unittest.TestCase):
     def test_normal_has_no_harvest_lines(self):
         records = guide_pull(diff=1) + [cast(400000, LICH_KING, 73654, ARCANE)]
         self.assertEqual(guide_line(records, "233d harvest"), "    233d harvest  heroic only  [a third]  -")
+
+
+def short_pull(*records: dict) -> list[dict]:
+    return [*opening(3), note(100, BULWARK, "lk.phase", "one"), note(50, BULWARK, "lk.tank", "1"),
+            note(50, BASTION, "lk.tank", "2"), *records, {"t": 90000, "e": "end", "out": "wipe"}]
+
+
+def at_rows(when: int, *rows: tuple) -> dict:
+    """A snapshot of `(guid, x, y, facing, victim)` rows."""
+    return {"t": when, "e": "snap", "u": [[guid, x, y, 840.86, facing, 100.0, 0.0, victim, 0, 0, 0, 0, 1, 0.0]
+                                          for guid, x, y, facing, victim in rows]}
+
+
+class GuideOpening(unittest.TestCase):
+    def test_melee_reach_times_from_his_first_victim(self):
+        records = short_pull(at_rows(1000, (LICH_KING, 480.0, -2124.66, 0.0, BULWARK), (SHIV, 480.0, -2110.0, 0.0, 0)),
+                             at_rows(3000, (SHIV, 484.0, -2124.66, 0.0, 0)))
+        self.assertEqual(guide_line(records, "347 reach"),
+                         "    347 reach     1 of 2 melee DPS within 8 yd of him a median 2.0 s after he took a victim,"
+                         " the last 2.0 s  [median 3 s or less]  PASS")
+
+    def test_a_slow_reach_fails(self):
+        records = short_pull(at_rows(1000, (LICH_KING, 480.0, -2124.66, 0.0, BULWARK), (SHIV, 480.0, -2110.0, 0.0, 0)),
+                             at_rows(7000, (SHIV, 484.0, -2124.66, 0.0, 0)))
+        self.assertTrue(guide_line(records, "347 reach").endswith("FAIL"))
+
+    def test_melee_in_front_of_him_or_a_shambling_cone(self):
+        him = (LICH_KING, 480.0, -2124.66, 0.0, BULWARK)
+        behind = short_pull(at_rows(1000, him, (SHIV, 475.0, -2124.66, 0.0, 0), (ARKOS, 476.0, -2124.66, 0.0, 0)))
+        self.assertEqual(guide_line(behind, "348 front"),
+                         "    348 front     0% of 2 phase one melee DPS samples within 10 yd of him in front of him"
+                         " or in a Shambling's cone  [10% or less]  PASS")
+        front = short_pull(at_rows(1000, him, (SHIV, 485.0, -2124.66, 0.0, 0), (ARKOS, 476.0, -2124.66, 0.0, 0),
+                                   (SHAMBLING, 470.0, -2124.66, 0.0, BASTION)))
+        self.assertTrue(guide_line(front, "348 front").startswith("    348 front     100% of 2 "))
+
+    def test_channels_count_in_phase_one_only(self):
+        records = short_pull({"t": 1, "e": "spell", "sp": 42940, "n": "Blizzard"}, cast(5000, ARCANE, 42940),
+                             note(60000, BULWARK, "lk.phase", "winter1"), cast(61000, ARCANE, 42940))
+        self.assertEqual(guide_line(records, "349 channels"),
+                         "    349 channels  1 channelled area cast(s) in phase one (Blizzard 1)  [0]  FAIL")
+
+    def test_a_held_shambling_facing_a_member_on_reach(self):
+        records = short_pull(note(50, BASTION, "lk.stand", "addtank reach"),
+                             at_rows(1000, (SHAMBLING, 470.0, -2120.0, 0.0, BASTION), (ARCANE, 480.0, -2120.0, 0.0, 0),
+                                     (BASTION, 460.0, -2120.0, 0.0, 0)))
+        self.assertEqual(guide_line(records, "350a facing"),
+                         "    350a facing   0 hit(s) past the free tank over 0 Shockwave cast(s) at it; a member in a"
+                         " held Shambling's cone in 1 of 1 samples, 1 of 1 on addtank reach"
+                         "  [0 hits, 5% of samples or less]  FAIL")
+
+    def test_a_trap_dodge_back_in_the_turned_square(self):
+        square = spot(213.0 - 90.0, 18.5)
+        dodge = (note(50, ARCANE, "lk.stand", "square 2"), note(10000, ARCANE, "lk.trap", tag("dodge", TRAP)),
+                 note(11000, ARCANE, "lk.trap", "none"), note(5000, 0, "lk.drag", "90"))
+        back = short_pull(*dodge, at_rows(19000, (ARCANE, square[0], square[1], 0.0, 0)))
+        self.assertEqual(guide_line(back, "350b back"),
+                         "    350b back     1 of 1 ranged and healer trap dodges back within 6 yd of a square 8 s after"
+                         "  [75%]  PASS")
+        unturned = spot(213.0, 18.5)
+        away = short_pull(*dodge, at_rows(19000, (ARCANE, unturned[0], unturned[1], 0.0, 0)))
+        self.assertTrue(guide_line(away, "350b back").startswith("    350b back     0 of 1 "))
+
+    def test_members_past_45_yd_after_the_first_winter_cast(self):
+        out, near = spot(0.0, 50.0), spot(0.0, 30.0)
+        records = short_pull(cast(70000, LICH_KING, 74270),
+                             at_rows(75000, (BULWARK, out[0], out[1], 0.0, 0), (MEND, near[0], near[1], 0.0, 0)))
+        self.assertEqual(guide_line(records, "351 winter"),
+                         "    351 winter    1 of 2 living members past 45 yd from C 5.5 s after the first Remorseless"
+                         " Winter cast  [90% past 45 yd]  FAIL")
 
 
 class EveryView(unittest.TestCase):

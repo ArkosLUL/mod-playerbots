@@ -2838,3 +2838,106 @@ walk round a trap for square stands; the second winter's falls.
 **Questions:** Q1-Q3 (State).
 
 Shared code: none.
+
+## Round 33 (build `00b1d1cb9`'s results, decisions 322-324)
+
+**Read:** round 32's first reports `w191-the-lich-king-25n-job1.md` and
+`w191-the-lich-king-25h-job2.md` (30 pulls each, report HEAD `52df0527b`).
+Scratch on the 60 traces: `--guide` and `--phases` per pull; the free
+tank's Shockwave casts by turn off the shard line, hits by the victim's
+duty, its stand moves; each reaper swap miss with the taker's casts, auras
+and distance.
+
+**Deaths:** State's table and lists.
+
+**Stop rules:** 192 and 287 waive stuck for `add tank` and `winter adds`;
+the set is the user's (322-324).
+
+**Verdicts on r32 (`00b1d1cb9`):**
+
+- Decision 321, the shard facing: 25h free tank casts 247, past 45° off
+  the shard line 22 (at most 20: missed; 51), past 90° 16 (at most 5:
+  missed; 18); its own hits past its victim 23 (at most 40: met; 75), 25n
+  2 (at most 5: met; 17), every 25n cast within 45°. 25h Shockwave deaths
+  175 (under 120: missed; 164), Shambling melee 265 (under 200: missed;
+  235). The hits came from adds off the free tank: non-tank victims' casts
+  55 hit 93, the holder's 14 hit 25; of the 175 Shockwave deaths 157 stood
+  within 45° of the add's front, only 43 of those adds on a tank.
+- Decision 319, the swap taunt over the Defile run: 25n `reaper swap` 5 (at
+  most 2: missed; 3), none on a Defile run in taunt range (met). iccn24
+  5:47.5, iccn19 5:47.8, iccn28 5:42.8: a paladin free tank holding a phase
+  two leftover spirit 12.7-27.8 yd from him elected the `reaper` taunt and
+  cast no Hand of Reckoning in 3 s, nor any taunt in the 10 s before;
+  iccn28's carried Soul Shriek's silence (73800) from 5:41.9, iccn19's
+  ended 5:46.6, iccn24 none (cause unchecked). iccn14 6:21.8 Taunt at 1.2
+  yd and iccn7 11:00.5 Hand of Reckoning at 3.6 yd cast without taking
+  (inference: resisted).
+- The engage seat: no death before 0:27 (before 0:05: met).
+- Back-outs kept: 25h free tank stand moves 995 (line 1430), refused 27
+  (52); casts past 45° 22 (25); 25n refused 0 (10).
+
+**Picked** (every difficulty, the user's 323 and 324):
+
+1. Decision 323: focus and the 72% hold removed (`UpdateFocus`,
+   `FocusShambling`, `PushOutrunsShambling`, `lk.focus`, the focus walk
+   `PickFocus`); phase one DPS take him, heroic melee a Frenzied Shambling
+   (`PhaseOnePick`, `Jobs/LichKingTargets.cpp`). The Shambling add brake
+   now runs in every phase (`UpdateBrake`, `Jobs/LichKingTanks.cpp`); in
+   phases two and three DPS take the lowest living Shambling before spirits
+   (`leftover`, `LatePhasePick`), ranged within 30 yd. Reader: `--focus`
+   becomes `--leftovers` (each first-winter Shambling's snapshots on a tank
+   and on anyone else, alive into phase two); `winter adds` now passes with
+   leftovers only on a tank and none into phase two; `226 dps` becomes `323
+   dps` over every phase one DPS cast (90% on him); `277 focus` removed.
+   Tests: 162 pass.
+2. Decision 324: the leftover spot (`LeftoverSpot`, `LeftoverFace`,
+   `Jobs/LichKingStack.cpp`): B 5 yd beside him at frame ±90° (90° first,
+   a fouled B takes the other); the tank 2.5 yd past the in-combat spirits
+   within 8 yd of B, on the line from the stack centre through their
+   centroid, so Soul Shriek at the tank points off the stack and the
+   holder; a fouled spot slides up to 4 yd. Replaces 16 yd north (min 12,
+   slide 8, turns 0/±90°).
+
+**Not picked:** `308 plague` (322 keeps the squares); `233a frenzy`;
+`valkyr drag` and split; the reaper silence (one of three; a Righteous
+Defense fallback for later); 25h loose Shamblings' cones (323 changes how
+many live).
+
+**Retunes and back-outs:**
+
+- Decision 323, per difficulty: back out at 25n if phase two is reached in
+  under 28 of 30 (30) or the median low worsens past 50% (44-48%); at 25h
+  if the first winter comes in under 9 of 30 (12) or Shambling melee plus
+  Shockwave deaths pass 480 (440).
+- The leftover spot (B 5 yd, face 2.5 yd, held 8 yd, slide 4 yd): back
+  toward 16 yd north if 25n phase two Soul Shriek deaths (`--shriek`
+  `two`) pass 36 or `233c shriek` misses pass 29. It acts in phase two
+  only: on `00b1d1cb9` Raging Spirits killed 91 of their 338 there, and
+  `--shriek` counts 87 first winter, 36 phase two, 25 second winter.
+
+**Next window must show:** 25h `323 dps` passing in 25 of 30, the first
+winter in 12 or more (12), Shambling melee under 265, Shockwave deaths
+under 175, `winter adds` misses at most 4 (8 of 12); 25n phase two in 30,
+the median low 48% or better, `233c shriek` under 29, phase two Soul
+Shriek deaths under 36, `reaper swap` at most 2 (5).
+
+**Review fixes:** a spirit within 8 yd of B on its stack side no longer
+counts toward the leftover tank point (reasoned: one taunted in the stack
+would pin the tank 2.5 yd past it, inside the stack or by the holder, the
+spirit in melee reach never moving); in the winters a DPS bot braked on a
+leftover Shambling skips it, melee on the held one waiting
+(`spiritbrake`), since the add brake now runs there.
+
+**Navprobe** (phase two frame 0, both moving with the spirits and the drag
+frame): leftover B west (90°, 5) = (503.63, -2119.66), its empty-spot tank
+point (505.40, -2117.89); B east (-90°, 5) = (503.63, -2129.66), tank point
+(505.40, -2131.43); each 7 yd from C, 9.6 from the stack centre.
+
+**For later:** `308 plague` stranded and crowded carriers; Frenzy buttons
+and stun holds; a Righteous Defense on the holder after a resisted or
+silenced reaper taunt; 25n takers dying in his haste; a walk round a trap
+for square stands; the second winter's falls.
+
+**Questions:** none.
+
+Shared code: none.

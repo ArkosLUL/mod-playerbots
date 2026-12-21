@@ -24,16 +24,22 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 (rounds go on while each fix holds for its own cause) for `winter adds`
 (picked r21-r23, r33), `308 plague` (`226 plague` r20, r22, r24, r26, r27;
 r30) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32); `enrage`
-(r18) stays waived. Round 33's build is untested: the newest results are
-`00b1d1cb9`'s (round 32's build).
+(r18) stays waived; 323's per-difficulty back-out is waived too (332), the
+plague polished until it kills Shamblings before the first winter at both
+difficulties. Round 34's build is untested: the newest results are
+`6bfeb8f2b`'s (round 33's build); the upstream merge `9aed8c1b4` read the
+same at 90-120 raids at once.
 
-**Fight model** (builds `71cd04ca2` to `00b1d1cb9`):
+**Fight model** (builds `71cd04ca2` to `6bfeb8f2b`):
 
 - His intro ends at E (465.07, -2123.47), about (178.2°, 38.6); at the
   engage he swings at his first victim (top threat) at once if in reach
   (none dies before 0:23 with r31's engage seat).
-- Phase one: the holder at L1 (180°, 12), him at (179°, 19.5), AT (140°, 30)
-  19 yd from him. Squares: healers at (181.5°, 34.9), 23.4 yd from AT, 15.4
+- He runs from E along y ≈ -2124.6 at about 12 yd/s and has the holder at
+  0.2 s. Melee waiting at the drop reached him 4-10 s later (median 5.2 s).
+- Phase one (r34): the holder at L1 (180°, 6), him about (179°, 13.5), AT
+  (140°, 30) 21 yd from him (r33: L1 at 12, 19 yd); melee open at (150°,
+  23). Squares: healers at (181.5°, 34.9), 23.4 yd from AT, 21.4
   from him, 4.2 from E (the spare while he engages); ranged at (213°, 18.5)
   and (195.6°, 28.3), 30.3 and 27.2 yd from AT; the spare (213°, 35.5) 39.2
   yd, 22.3 from E. Ghouls spawn beside him at 10 s then every 30 s;
@@ -47,7 +53,10 @@ r30) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32); `enrage`
   squares 2 and 4.
 - His 70% phase change waits while he casts (the 1 s Shambling summon, the
   ghoul channel): a crossing during a summon brings the new Shambling into
-  the winter.
+  the winter. 73-70% takes a median 22 s, 75-70% 36 s. At 70% he walks to C
+  and casts the winter 2.5 s later; its aura reaches 45 yd, the south edge
+  46 yd at 165-195°, so a raid in the south runs 67-86 yd to the north
+  clusters (25H, `631_4`: 5 of 22 past 45 yd 5.5 s after the cast).
 - Health: him 79.3M (25n) and 134.1M (25h), a Shambling 5.2M and 7.8M. The
   raid pushes him about 7.5 s a percent at 25n, 10-11 s at 25h. With every
   DPS on it from its emerge a Shambling died a median 39-45 s after its
@@ -92,37 +101,31 @@ r30) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32); `enrage`
 - A bot walk's booked move refuses a re-aim at the same priority until its
   lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
-**Compositions on `00b1d1cb9`** (10 pulls each, all wipes, 0 clean; furthest
-phase, then the median of each pull's lowest point; best 38-39% at 25n,
-69-70% at 25h):
+**Compositions on `6bfeb8f2b`** (10 pulls each, all wipes, 0 clean; the
+median of each pull's lowest point): 25n A 49%, B 68%, C 68%, 20 of 30
+wiping in the first winter at 66-69%, the rest reaching about 39%; 25h A
+69%, B 70%, C 69%, the first winter's Remorseless Winter killing in 24.
 
-| | 25n | 25h |
-|---|---|---|
-| A | phase three 2, second winter 3, phase two 5; 48% | phase two 1, first winter 3, phase one 6; 73% |
-| B | phase three 1, second winter 3, phase two 6; 45% | first winter 3, phase one 7; 72% |
-| C | phase three 3, second winter 2, phase two 5; 44% | phase two 1, first winter 4, phase one 5; 71% |
+25n deaths: Raging Spirit melee 193 (6.4 a pull), Soul Shriek 165, his
+melee 146, Shockwave 96, Infest 96, Remorseless Winter 44; median 32
+deaths, 4:26 (10:26). 25h: Remorseless Winter 167 (first a median 3:15),
+Shambling melee 146 (4.9 a pull, 8.8), Shockwave 118 (175), Raging Spirit
+melee 114, his melee 87, Pain and Suffering 86, Ice Burst 55, Soul Shriek
+54; median 32 deaths, 3:55.
 
-25n deaths: his melee 200, Raging Spirit melee 171, Soul Shriek 165, Infest
-147, killed by him 70, Remorseless Winter 57, Defile 55, Soul Reaper 17,
-Shockwave 14; median 32 deaths, 10:26. 25h: Shambling melee 265 (8.8 a
-pull), Shockwave 175, his melee 112, Remorseless Winter 104, Infest 63,
-Raging Spirit melee 60, ghoul melee 53; median 32 deaths, 4:08. No death
-before 0:27.
+**Open failures**, ranked by pulls missed on `6bfeb8f2b` (25n + 25h), the
+r34 lines read off its traces:
 
-**Open failures**, ranked by pulls missed on `00b1d1cb9` (25n + 25h):
-
-1. `308 plague` 44 (16, 28): 25h `stranded` by traps; at 25n melee DPS on
-   the adds' sides until the emergency cure jumps it onto one; the squares
-   stay (322).
-2. `233c shriek` 30 (29, 1); 25n Raging Spirit melee 171 and Soul Shriek
-   165 (r33 pick 2).
-3. `add tank` 25 (3, 22): 25h Shambling melee 265 and Shockwave 175, mostly
-   loose Shamblings off the free tank (r33 pick 1).
-4. `valkyr drag` 24 (25n); `233a frenzy` 23 (25h); `healer split` 21 (16,
-   5); `233b burst` 20 (13, 7); `229 squares` 20 (25h); `enrage` 18 (25h);
-   `nitro` 15 (10, 5); `valkyr split` 15 and `valkyr drops` 14 (25n).
-5. 25n `232 spurs` 12, `edge walk` 9, `reaper cover`, `edge casters`,
-   `push` 8; `winter adds` 8 of 12 (25h); `reaper swap` 5 (25n).
+1. The first winter: `351 winter` 53 (29, 24 of 24), a median 80% and 48%
+   of the living raid past 45 yd 5.5 s after the cast (r34).
+2. `347 reach` 60, a median 5.2 s; `349 channels` 60, 73 and 95 casts a
+   pull (r34).
+3. `350a facing` 47 (19, 28), members in held cones in 3% and 14% of the
+   samples; `308 plague` 45 (16, 29); `add tank` 36 (15, 21).
+4. 25h `348 front` 30 (39% of melee samples in front or in a cone), `350b
+   back` 30 (44% of dodges back), `229 squares` 26 (r34).
+5. 25n Raging Spirit melee and Soul Shriek in the first winter; on
+   `00b1d1cb9`: `233c shriek` 29, `valkyr drag` 24, `233a frenzy` 23.
 
 **Fixes in place:**
 
@@ -131,24 +134,13 @@ before 0:27.
 - r3-r4: a per-Shambling brake; melee out of its 2 yd boundary.
 - r5-r6: winter healers first in the tank cluster; DPS take a spirit only
   once settled 3 s. Work.
-- r8-r9 (47): Misdirection and Tricks on the holder; Infest shields. Work.
-- guide (62), r10: stuns and Tranquilize on Enrage, reaper swap, a raid
-  cooldown per Infest, Val'kyr split and push, phase three, soulstones,
-  nitro, valkyr drag, edge casters.
-- r11: AoE taunts never with him in reach; holder AoE held near Shamblings.
-- r12-r17 (146, 159, 173, 174, 190, 192): Defile pre-spread, instant stuns
-  on Enrage, the free tank's reach and trap re-latch, tank forms, trap
-  walks, externals held for Soul Reaper, melee out of held cones. Hold.
-- r18 (200): the cover hunter. r19 (218): the fetch of a far Shambling.
-- animated (226-233), r20: cures held all fight, the pile on the free
-  tank's adds, plague nitro. Work.
-- r24 (279): the fetch from AT's side holds at 25h.
-- r26 (289, 226): the stand walk re-aims mid-walk, works; the pile spot
-  clear of members, partial.
-- r27 (192): the melee cone check to 22 yd, the boundary sweep round the
-  bot, trap dodges off Shambling cones. Work.
-- r28 on `3f864d085`: phase two tank healers hold the stack walk to heal;
-  partial.
+- r8-r11 (47, 62): Misdirection and Tricks on the holder, Infest shields,
+  the video guide's tactics, AoE taunts never with him in reach. Work.
+- r12-r20, r24, r26-r28 (146-233, 279, 289): Defile pre-spread, instant
+  stuns, the free tank's reach, fetch and trap re-latch, externals held for
+  Soul Reaper, melee out of held cones to 22 yd, the cover hunter, held
+  cures, the pile, plague nitro, the stand walk re-aim. Work; the pile spot
+  and phase two heal hold partial.
 - r30 on `69c58383e` (decisions 307-315): 25h Shambling melee 13.4 to 6.1
   a pull; plague, first victims, buttons missed. Partial.
 - r31 on `56e84e0b1`: the engage seat works; the reaper reach holds (no
@@ -158,8 +150,11 @@ before 0:27.
   25h Shockwave and Shambling melee deaths still rose (loose adds); the
   swap taunt over the Defile run holds (no miss on a run), 3 new misses
   from silenced or idle paladins. Partial.
-- r33: decision 323 (DPS on him, the plague kills the Shamblings, no focus
-  or hold) and 324 (the leftover spirit beside him). Untested.
+- r33 on `6bfeb8f2b` (323, 324): 25h Shambling melee 8.8 to 4.9 a pull,
+  Shockwave 5.8 to 3.9; the first winter now the top 25h killer; 25n
+  wipes moved into the first winter (20 of 30), 323's back-out fired there,
+  waived (332). Partial.
+- r34 (347-351): round 34's Picked list. Untested.
 
 **Ideas tried and rejected:**
 
@@ -212,111 +207,104 @@ Shamblings, the free tank keeps a leftover through the first winter, heroic
 melee kill a Frenzied one; every difficulty, a back-out per difficulty if
 its phase one gets worse (323, replacing 253, 277, 288, 310). A leftover
 phase two spirit is tanked beside him, Soul Shriek off the stack (324).
-Every mechanic is polished until bots do it in every pull.
+332: see Polishing; 347-351: round 34's Picked list. Every mechanic is
+polished until bots do it in every pull.
 
-**Open questions:** none (the video study's Q1-Q3: 322 a, 323 b, 324 b).
+**Open questions:** round 34's.
 
-**Watch next:** round 33's list.
+**Watch next:** round 34's list.
 
-## Round 33 (build `00b1d1cb9`'s results, decisions 322-324)
+## Round 34 (build `6bfeb8f2b`'s results, decisions 347-351)
 
-**Read:** round 32's first reports `w191-the-lich-king-25n-job1.md` and
-`w191-the-lich-king-25h-job2.md` (30 pulls each, report HEAD `52df0527b`).
-Scratch on the 60 traces: `--guide` and `--phases` per pull; the free
-tank's Shockwave casts by turn off the shard line, hits by the victim's
-duty, its stand moves; each reaper swap miss with the taker's casts, auras
-and distance.
+**Read:** round 33's reports `w196-the-lich-king-25n-job1.md` and
+`w196-the-lich-king-25h-job2.md` (30 pulls each), the upstream merge check's
+`w197-the-lich-king-25n-job2.md` and `w197-the-lich-king-25h-job3.md` on
+`9aed8c1b4` (90-120 raids at once, weighed lower: the same picture, 25h
+Shambling melee 6.1 a pull). The decisions' 25H trace
+`631_4_the-lich-king_1797794053` (shadow priest Icijao, Blood tank Icijam).
+Scratch: the six new `--guide` lines over w196's 60 traces; his 80/75/73/70%
+times over 242 traces.
 
-**Deaths:** State's table and lists.
+**Stop rules:** the set is the user's (347-351, 352 builds it with
+Putricide r35); 332 waives 323's back-out.
 
-**Stop rules:** 192 and 287 waive stuck for `add tank` and `winter adds`;
-the set is the user's (322-324).
+**Verdicts on r33 (`6bfeb8f2b`):** 323 at 25h: Shambling melee 8.8 to 4.9 a
+pull, Shockwave 5.8 to 3.9 (both met: 146 + 118 under 480), the first winter
+in 24 pulls (met: 9); deaths moved to Remorseless Winter (167). 323 at 25n:
+the back-out fired (phase two in 10 of 30, under 28; median low 68% B and C),
+waived by 332. 324: 25n Soul Shriek 165, Raging Spirit melee 193, both now in
+the first winter where 20 of 30 pulls wipe; not judged in phase two.
 
-**Verdicts on r32 (`00b1d1cb9`):**
+**Picked** (every difficulty; the user's 347-351):
 
-- Decision 321, the shard facing: 25h free tank casts 247, past 45° off
-  the shard line 22 (at most 20: missed; 51), past 90° 16 (at most 5:
-  missed; 18); its own hits past its victim 23 (at most 40: met; 75), 25n
-  2 (at most 5: met; 17), every 25n cast within 45°. 25h Shockwave deaths
-  175 (under 120: missed; 164), Shambling melee 265 (under 200: missed;
-  235). The hits came from adds off the free tank: non-tank victims' casts
-  55 hit 93, the holder's 14 hit 25; of the 175 Shockwave deaths 157 stood
-  within 45° of the add's front, only 43 of those adds on a tank.
-- Decision 319, the swap taunt over the Defile run: 25n `reaper swap` 5 (at
-  most 2: missed; 3), none on a Defile run in taunt range (met). iccn24
-  5:47.5, iccn19 5:47.8, iccn28 5:42.8: a paladin free tank holding a phase
-  two leftover spirit 12.7-27.8 yd from him elected the `reaper` taunt and
-  cast no Hand of Reckoning in 3 s, nor any taunt in the 10 s before;
-  iccn28's carried Soul Shriek's silence (73800) from 5:41.9, iccn19's
-  ended 5:46.6, iccn24 none (cause unchecked). iccn14 6:21.8 Taunt at 1.2
-  yd and iccn7 11:00.5 Hand of Reckoning at 3.6 yd cast without taking
-  (inference: resisted).
-- The engage seat: no death before 0:27 (before 0:05: met).
-- Back-outs kept: 25h free tank stand moves 995 (line 1430), refused 27
-  (52); casts past 45° 22 (25); 25n refused 0 (10).
+1. 347: melee DPS bots stand at (150°, 23), spread 2.5 yd by guid, while he
+   engages (`melee opening`, `MeleeOpening`, `Jobs/LichKingStands.cpp`): 11.5
+   yd off his run, out of his reach, about 11 yd from him once the holder
+   has him.
+2. 348: L1 (180°, 12) to (180°, 6): him about (179°, 13.5), 6 more yd behind
+   him before the healers' square (melee 7.4 yd off it, was 5.4); no
+   reachable L1 under the kept squares and AT gets melee past 22 yd of the
+   pile (best about 17-19.6 yd near C), so the cones are answered by 350a.
+   The holder's trap dodge first takes a spot no nearer AT than L1 less 3 yd
+   (`UpdateTrap`). A melee DPS bot on him within 60° of his facing (until
+   70°) and its reach plus 3 yd steps to the first clean ring spot behind
+   him (`lk.boundary` `front`, `InFrontOfHim`, `Jobs/LichKingWalks.cpp`).
+3. 349: `icc lich king channel hold` blocks Blizzard, Hurricane, Volley,
+   Mind Sear and Rain of Fire in phase one (`IsLkChannelHeld`).
+4. 350a: holding Shamblings, `addtank reach` picks from the straight spot and
+   those 27 and 21 yd from the emerging one every 15°: fewest members in its
+   held Shamblings' cones (22 yd, 60°, 3.5 yd boundary) as they turn to it
+   along the walk and chase to 3 yd short, then all facing the shard, then
+   the shortest walk; kept while those cones stay empty (`ReachSpot`).
+5. 350b: a ranged stand whose seat is clear but whose straight walk crosses a
+   trap walks to a waypoint within 20 yd with both legs clear (`DetourTo`),
+   again from each one reached; the priest's 1:18-2:28 hold came from the
+   sweep round its seat failing with traps 727 and 731 by the line.
+6. 351: from 75% the phase one layout (L1, AT, the shard, the squares) turns
+   15° every 2 s toward lower θ through the west to 180° (`UpdateDrag`,
+   `FrameSpot`, `lk.drag`): turning east would sweep the free tank's
+   Shamblings' cones over the raid. The squares end by the clusters; the
+   reader's `229 squares` and `350b back` turn with it.
 
-**Picked** (every difficulty, the user's 323 and 324):
-
-1. Decision 323: focus and the 72% hold removed (`UpdateFocus`,
-   `FocusShambling`, `PushOutrunsShambling`, `lk.focus`, the focus walk
-   `PickFocus`); phase one DPS take him, heroic melee a Frenzied Shambling
-   (`PhaseOnePick`, `Jobs/LichKingTargets.cpp`). The Shambling add brake
-   now runs in every phase (`UpdateBrake`, `Jobs/LichKingTanks.cpp`); in
-   phases two and three DPS take the lowest living Shambling before spirits
-   (`leftover`, `LatePhasePick`), ranged within 30 yd. Reader: `--focus`
-   becomes `--leftovers` (each first-winter Shambling's snapshots on a tank
-   and on anyone else, alive into phase two); `winter adds` now passes with
-   leftovers only on a tank and none into phase two; `226 dps` becomes `323
-   dps` over every phase one DPS cast (90% on him); `277 focus` removed.
-   Tests: 162 pass.
-2. Decision 324: the leftover spot (`LeftoverSpot`, `LeftoverFace`,
-   `Jobs/LichKingStack.cpp`): B 5 yd beside him at frame ±90° (90° first,
-   a fouled B takes the other); the tank 2.5 yd past the in-combat spirits
-   within 8 yd of B, on the line from the stack centre through their
-   centroid, so Soul Shriek at the tank points off the stack and the
-   holder; a fouled spot slides up to 4 yd. Replaces 16 yd north (min 12,
-   slide 8, turns 0/±90°).
-
-**Not picked:** `308 plague` (322 keeps the squares); `233a frenzy`;
-`valkyr drag` and split; the reaper silence (one of three; a Righteous
-Defense fallback for later); 25h loose Shamblings' cones (323 changes how
-many live).
+Reader: `347 reach`, `348 front`, `349 channels`, `350a facing`, `350b back`,
+`351 winter`; `--shockwave` counts `front` steps. Tests: 169 pass.
 
 **Retunes and back-outs:**
 
-- Decision 323, per difficulty: back out at 25n if phase two is reached in
-  under 28 of 30 (30) or the median low worsens past 50% (44-48%); at 25h
-  if the first winter comes in under 9 of 30 (12) or Shambling melee plus
-  Shockwave deaths pass 480 (440).
-- The leftover spot (B 5 yd, face 2.5 yd, held 8 yd, slide 4 yd): back
-  toward 16 yd north if 25n phase two Soul Shriek deaths (`--shriek`
-  `two`) pass 36 or `233c shriek` misses pass 29. It acts in phase two
-  only: on `00b1d1cb9` Raging Spirits killed 91 of their 338 there, and
-  `--shriek` counts 87 first winter, 36 phase two, 25 second winter.
+- The drag from 75% (decision: about 73%), 15° / 2 s (24 s): 73-70% takes
+  about 22 s. Back to 73% if the median 75-70% time passes 41 s (36: ranged
+  walk about 110 yd); slow to 15° / 3 s if 25h Shambling melee plus
+  Shockwave deaths pass 264 (146 + 118).
+- L1 (180°, 6): back toward (180°, 12) if 25h `add tank` misses pass 21 or
+  Shockwave deaths pass 118 (Shamblings spawn 2-5 yd further from AT).
+- Reach spot: back to the straight spot if 25h `350a facing` hits on the
+  free tank's casts rise or its reach walks double.
 
-**Next window must show:** 25h `323 dps` passing in 25 of 30, the first
-winter in 12 or more (12), Shambling melee under 265, Shockwave deaths
-under 175, `winter adds` misses at most 4 (8 of 12); 25n phase two in 30,
-the median low 48% or better, `233c shriek` under 29, phase two Soul
-Shriek deaths under 36, `reaper swap` at most 2 (5).
+**Next window must show:** `347 reach` median 3 s or less (5.2); `348
+front` 25h 10% or less (39%); `349 channels` 0 (73, 95 a pull); `350a
+facing` 25h 5% or less (14%); `350b back` 25h 75% (44%); `351 winter` 90% at
+both (80%, 48%), 25h Remorseless Winter deaths under 167, 25n first winter
+wipes under 20; `lk.drag` reaching 180 before 70% in most pulls.
 
-**Review fixes:** a spirit within 8 yd of B on its stack side no longer
-counts toward the leftover tank point (reasoned: one taunted in the stack
-would pin the tank 2.5 yd past it, inside the stack or by the holder, the
-spirit in melee reach never moving); in the winters a DPS bot braked on a
-leftover Shambling skips it, melee on the held one waiting
-(`spiritbrake`), since the add brake now runs there.
+**Navprobe** (polar at C, phase one floor): L1 (180°, 6) = (497.63,
+-2124.66), the holder; melee opening (150°, 23) = (483.71, -2113.16), melee
+spread 2.5 yd round it before the pull. Drag frame 180 (each 15° step between
+lies on these arcs from the r33 spots): L1 (0°, 6) = (509.63, -2124.66); AT
+(320°, 30) = (526.61, -2143.94), the free tank; shard (317°, 41) =
+(533.62, -2152.62), what AT faces; squares (1.5°, 34.9) = (538.52,
+-2123.75), (33°, 18.5) = (519.15, -2114.58), (15.6°, 28.3) = (530.89,
+-2117.05), (33°, 35.5) = (533.40, -2105.33). Arcs: AT r 30 from 140° to
+-40° through 90°; squares r 18.5-35.5 from 181.5-213° to 1.5-33°.
 
-**Navprobe** (phase two frame 0, both moving with the spirits and the drag
-frame): leftover B west (90°, 5) = (503.63, -2119.66), its empty-spot tank
-point (505.40, -2117.89); B east (-90°, 5) = (503.63, -2129.66), tank point
-(505.40, -2131.43); each 7 yd from C, 9.6 from the stack centre.
+**Questions:**
 
-**For later:** `308 plague` stranded and crowded carriers; Frenzy buttons
-and stun holds; a Righteous Defense on the holder after a resisted or
-silenced reaper taunt; 25n takers dying in his haste; a walk round a trap
-for square stands; the second winter's falls.
-
-**Questions:** none.
+1. 351 says ranged go to squares on the drag's side; built as the whole
+   layout turning with him, ranged walking about 110 yd in 24 s. Keep, or
+   jump the squares once to the final frame? Recommend keep: a jump crosses
+   C, his cone and the pile.
+2. 348: past 22 yd of every held cone is out of reach while 322 keeps the
+   squares; accept 17-19.6 yd with the cones faced off members (350a)?
+   Recommend yes.
 
 Shared code: none.
+

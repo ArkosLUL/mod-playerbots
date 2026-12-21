@@ -591,6 +591,12 @@ bool IsLkArmyHeld(PlayerbotAI* botAI)
     return st && (st->phase == IccLichKingPhaseId::One || IsWinter(st->phase));
 }
 
+bool IsLkChannelHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->phase == IccLichKingPhaseId::One;
+}
+
 Unit* GetLkLateTarget(PlayerbotAI* botAI, char const*& rule)
 {
     rule = nullptr;
