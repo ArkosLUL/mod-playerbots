@@ -25,6 +25,8 @@ namespace IccPutricide
 namespace
 {
 constexpr uint8 HEALS_ENOUGH = 2;
+constexpr uint32 REJUV_ENERGY = 92;
+constexpr float REJUV_RANGE = 40.0f;
 
 struct HealFirst
 {
@@ -84,6 +86,40 @@ std::vector<HealFirst> HealFirstCandidates(PpState const& st, Player* bot)
 
     return candidates;
 }
+
+bool MayRejuv(PpState const& st, Player* member)
+{
+    return member->IsAlive() && IsDutyBot(member) && member->getClass() == CLASS_DRUID && PlayerbotAI::IsHeal(member) &&
+           !RiddenAbomination(member) && member->GetGUID() != st.driver.Get() && !KiteCloud(st, member) &&
+           !IsVictimOf(st.oozes, member->GetGUID());
+}
+}
+
+void UpdateRejuver(PpState& st, std::vector<Player*> const& members)
+{
+    Player* pick = nullptr;
+    if (st.phase < 3 && !st.abomination.IsEmpty())
+        for (Player* member : members)
+            if (MayRejuv(st, member) && (!pick || IccGuidLess()(member, pick)))
+                pick = member;
+
+    st.rejuver = pick ? pick->GetGUID() : ObjectGuid::Empty;
+}
+
+Unit* GetPpRejuvTarget(PlayerbotAI* botAI)
+{
+    PpState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || st->phase >= 3 || st->rejuver.Get() != bot->GetGUID() || st->abomEnergy >= REJUV_ENERGY ||
+        !MayRejuv(*st, bot))
+        return nullptr;
+
+    Creature* abo = bot->GetMap()->GetCreature(st->abomination);
+    if (!abo || !abo->IsAlive() || abo->GetCharmerGUID().IsEmpty() || !bot->IsWithinDistInMap(abo, REJUV_RANGE) ||
+        !bot->IsWithinLOSInMap(abo) || botAI->HasAura("rejuvenation", abo, false, true))
+        return nullptr;
+
+    return abo;
 }
 
 Player* GetPpHealFirst(PlayerbotAI* botAI)

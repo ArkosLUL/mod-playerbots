@@ -55,6 +55,7 @@ constexpr uint32 GOO_RETENTION_MS = 16000;
 constexpr uint32 EXPERIMENT_SEEN_MS = 5000;
 constexpr uint32 RESUME_WALK_CAP_MS = 10000;
 constexpr uint32 ADD_KILL_MIN_MS = 5000;
+constexpr uint32 BOSS_LOSS_WINDOW_MS = 20000;
 constexpr int32 CLOUD_HIT_MS = 1500;
 
 using IcecrownHelpers::IsHeroic;
@@ -94,6 +95,26 @@ void TrackAddKills(PpState& st, std::vector<Creature*> const& adds, uint32 now)
     }
 }
 
+void TrackBossLoss(PpState& st, uint32 health, uint32 now)
+{
+    if (st.bossHealthMs && st.raidOnHim && health <= st.bossHealth)
+    {
+        HealthLoss const loss{getMSTimeDiff(st.bossHealthMs, now), st.bossHealth - health};
+        st.bossLoss.push_back(loss);
+        st.bossLossMs += loss.ms;
+        st.bossLossHp += loss.lost;
+        while (st.bossLossMs > BOSS_LOSS_WINDOW_MS && st.bossLoss.size() > 1)
+        {
+            st.bossLossMs -= st.bossLoss.front().ms;
+            st.bossLossHp -= st.bossLoss.front().lost;
+            st.bossLoss.pop_front();
+        }
+    }
+
+    st.bossHealth = health;
+    st.bossHealthMs = now;
+}
+
 void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 {
     if (st.scanned && getMSTimeDiff(st.scanMs, now) < SCAN_MS)
@@ -116,6 +137,7 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         st.backInMeleeMs = now;
     st.healthPct = boss->GetHealthPct();
     st.bossMaxHealth = boss->GetMaxHealth();
+    TrackBossLoss(st, boss->GetHealth(), now);
     if (!st.engageMs)
         st.engageMs = now;
     if (st.phase == 2 && !st.phase2Ms)
@@ -305,6 +327,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);
     UpdateEating(st);
+    UpdateRejuver(st, members);
     UpdateStoners(st, members);
     UpdateReceivers(st, boss, members);
     UpdateCovers(st, boss, members);
@@ -331,6 +354,8 @@ void NoteDuties(PpState const& st, PlayerbotAI* botAI)
     NoteDerived(bot, "pp.stack", !victim && PreStacking(st, bot) ? std::string("pre") : DescribeGuid(victim));
     if (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_WARLOCK)
         NoteDerived(bot, "pp.pet", DescribeGuid(GetPpPetShare(botAI)));
+    if (bot->getClass() == CLASS_WARLOCK)
+        NoteDerived(bot, "pp.circle", HasPpCircle(bot) ? "1" : "0");
     if (IcecrownHelpers::IsHealer(bot))
         NoteDerived(bot, "pp.healfirst", DescribeGuid(GetPpHealFirst(botAI)));
 

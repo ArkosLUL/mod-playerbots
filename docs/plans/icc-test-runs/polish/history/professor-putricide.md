@@ -2726,3 +2726,82 @@ with a median under 95 energy and `gas cloud kited` fails in more than 25
 25H pulls (28).
 
 **Shared code:** none touched. **Questions:** State 1.
+
+## Round 34 (no new window; builds on round 33's `31f80dc48`)
+
+**Read:** the window reports `w189-professor-putricide-25n-job1.md` and
+`-25h-job2.md` again (round 32's code on `55efd424b`, judged in Round 33);
+decisions 325, 330 and 331 and the video study
+(`facts/professor-putricide-video.md`); the new `--transition` cloud block
+over the 30 25H traces; `unit` rows' `mhp` for a2.
+
+**Verdict:** none. No window ran round 33's code (`31f80dc48`, merged
+untested) or this round's, so Round 33's verdicts stand. Deaths as there.
+
+**a1, the 25H transition cloud** (30 pulls, `--transition`):
+- Born 0-5 s after 80%; none died before he resumed (+38-42 s), keeping a
+  median 73% health (53-95). 16 died a median 52 s after spawning (42-112),
+  8 despawned in a wipe at 17-93%, 6 outlived the pull.
+- Spits on it in the 52 s after 80%: 1 in 14 pulls, 2 in 16 (videos: 4).
+- Gas Variable bots within 30 yd until he resumed: a median 3 of 12 living
+  (1-8). They dealt a median 26% of its damage; most of the rest (median
+  49%) landed after the Variables dropped.
+- The first, slowed bloat's kiter ran a median 36 yd off the stack's
+  middle (later bloats 31): the kite and the stack sat apart.
+- So the 237 kite-through never brought the cloud into the Gas Variable
+  half's reach by his table, which 330 moves to the disc.
+
+**a2:** 25H adds 2,642,640 (25N 2,114,112), the template's 1,976,450
+(1,581,160) x 1.337; him 65.26M (54.39M), x1.3. Videos: adds 2.32M (A) and
+1.98M (B), him 52.7M and 50.2M. Boss doc Mechanics.
+
+**a3:** the spot numbering reworded in the boss doc and the reader: 2-9 at
+8 yd from 0 degrees, 10-17 at 16 yd from 22.5, each in steps of 45.
+
+**Built:**
+1. 325 (`Jobs/PutricideAbomination.cpp` `UpdateReserve`, `MayEat`): on
+   heroic from the 84% gate's opening, the newest puddle landed since is
+   saved (`pp.reserve`), so each pair's second once both are down. In P1
+   it is eaten at any energy until its radius is under 5.25 yd (5 stacks,
+   duty `trim`), once, then left; a superseded one is eaten whole at any
+   energy. From P2 it is edible like any puddle while an eat doesn't
+   overflow 100. Cleared in P3.
+2. 330 (`PutricideCommon.h` `ICC_PP_DISC_STACK`, `PutricideStack.cpp`
+   `DiscStackPoint`): in P2's heroic transition the pre-stack is (4361.23,
+   3222.87), 12 yd at 67.5 degrees off the centre, while no puddle edge plus
+   a yard or bomb blast reaches within 4 yd; else the nearest clear point
+   on 2-8 yd rings (16 bearings); else the spot. The 35% transition keeps
+   the table point and its 13 yd reach check (the disc point lies 20.4 yd
+   from spot 22). The slowed kite's leg ends follow the new point.
+3. 331: `GATE_PHASE2_PCT` 39 to 37 (`PutricideTargets.cpp`).
+
+**Reader:** `--transition` adds the saved puddle (stacks at 80%, eats until
+he resumes) and the cloud block above; `--guide` adds `325 one puddle saved
+for 80%`, 252 leaves saved puddles out, 237 stacked reads 80% against the
+disc point (8 yd), 303 from 37%. Tests added.
+
+**Next window should show** (25H unless noted; Round 33's targets too):
+- `325` passing in most pulls reaching 80%; 252 failing at most 3 (0).
+- `237 stacked before the pick` at 80% within 8 yd of the disc point,
+  failing at most 5 (3).
+- Transition cloud: a median under 40% health as he resumes (73%), dead
+  before then in most pulls (0), Gas Variable bots within 30 yd a median
+  6+ (3), 3+ spits in the 52 s after 80% (median 2).
+- `gas cloud kited` under 20 (28); Expunged Gas deaths under 300 (418).
+- 25N: median kill under 8:30 (8:54), at most 2 wipes past 9:30 (5),
+  35% met with an add up in at most 10 pulls (13).
+
+**Back out:**
+- 325 (every puddle eaten as it lands again) if Slime Puddle deaths pass
+  60 (12) or 252 fails in more than 3 pulls (0).
+- 330 (the table pre-stack at 80% again) if `237 stacked before the pick`
+  fails in more than 5 pulls (3) or deaths in the transition's first 50 s
+  pass 132 (132).
+- 331 is the user's: if 25N meets 35% with an add up in more than 12
+  pulls (13 at 39%, 8-12 at 37%), ask.
+- Round 33's walk-in hold and 320 back-outs stand.
+
+**Navprobe before merge:** (4361.23, 3222.87, 389.40), the 80% pre-stack,
+and its 2-8 yd rings.
+
+**Shared code:** none touched. **Questions:** none.

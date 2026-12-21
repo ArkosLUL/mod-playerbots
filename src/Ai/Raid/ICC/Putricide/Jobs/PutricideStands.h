@@ -24,6 +24,11 @@ bool IsPpReachingTank(PlayerbotAI* botAI);
 bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsPpDragBackwards(PlayerbotAI* botAI, Position const& spot);
 bool IsPpMovementOwned(PlayerbotAI* botAI);
+
+bool HasPpCircle(Player* bot);
+bool InPpLab(PlayerbotAI* botAI);
+bool GetPpCirclePrepull(PlayerbotAI* botAI, Position& spot);
+bool IsPpCircleDue(PlayerbotAI* botAI);
 }
 
 #endif

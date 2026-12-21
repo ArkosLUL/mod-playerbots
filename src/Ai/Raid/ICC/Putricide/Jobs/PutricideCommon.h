@@ -52,12 +52,14 @@ constexpr uint32 SPELL_PP_AVENGING_WRATH_MARKER = 61987;
 constexpr uint32 SPELL_PP_AURA_MASTERY = 31821;
 constexpr uint32 SPELL_PP_DIVINE_GUARDIAN = 70940;
 constexpr uint32 SPELL_PP_PAIN_SUPPRESSION = 33206;
+constexpr uint32 SPELL_PP_DEMONIC_CIRCLE = 48018;
 
 inline Position const ICC_PP_CENTER(4356.64f, 3211.78f, 389.40f);
 inline Position const ICC_PP_DRINK_STAND(4356.60f, 3265.74f, 389.40f);
 inline Position const ICC_PP_TABLE(4356.19f, 3262.90f, 389.48f);
 inline Position const ICC_PP_TRANSITION_STACK(4356.30f, 3250.90f, 389.40f);
 inline Position const ICC_PP_DISC_STACK(4361.23f, 3222.87f, 389.40f);
+inline Position const ICC_PP_CIRCLE_SPOT(4356.64f, 3232.90f, 389.40f);
 
 constexpr uint8 PP_WALL_FIRST = 18;
 constexpr uint8 PP_WALL_SPOTS = 16;

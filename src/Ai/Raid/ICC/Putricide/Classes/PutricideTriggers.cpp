@@ -97,3 +97,15 @@ bool IccPutricideCoverTrigger::IsActive() { return GetPpCover(botAI) != RaidCove
 bool IccPutricideHolderHealTrigger::IsActive() { return GetPpHealFirst(botAI) != nullptr; }
 
 bool IccPutricideSoulstoneTrigger::IsActive() { return GetPpSoulstoneTarget(botAI) != nullptr; }
+
+bool IccPutricideKiteBoostTrigger::IsActive() { return GetPpKiteBoost(botAI) != nullptr; }
+
+bool IccPutricideRejuvTrigger::IsActive() { return GetPpRejuvTarget(botAI) != nullptr; }
+
+bool IccPutricideCircleTrigger::IsActive() { return IsPpCircleDue(botAI); }
+
+bool IccPutricideCirclePrepullTrigger::IsActive()
+{
+    Position spot;
+    return GetPpCirclePrepull(botAI, spot);
+}

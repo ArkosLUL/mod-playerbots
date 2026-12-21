@@ -164,4 +164,40 @@ public:
     bool IsActive() override;
 };
 
+class IccPutricideKiteBoostTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide kite boost";
+
+    IccPutricideKiteBoostTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccPutricideRejuvTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide rejuvenation";
+
+    IccPutricideRejuvTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccPutricideCircleTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide circle";
+
+    IccPutricideCircleTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccPutricideCirclePrepullTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide circle prepull";
+
+    IccPutricideCirclePrepullTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

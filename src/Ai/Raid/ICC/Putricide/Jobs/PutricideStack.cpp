@@ -50,7 +50,6 @@ constexpr float BLINK_OFFSETS[] = {0.0f,       PI_F / 8.0f,         -PI_F / 8.0f
                                    -PI_F / 4.0f, 3.0f * PI_F / 8.0f, -3.0f * PI_F / 8.0f, PI_F / 2.0f,
                                    -PI_F / 2.0f};
 constexpr float CIRCLE_GAIN = 10.0f;
-constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
 constexpr size_t SLOT_HEALERS = 2;
 constexpr uint32 SPELL_SPIRIT_OF_REDEMPTION = 27827;
 constexpr float PRESTACK_REACH = 13.0f;
@@ -586,7 +585,7 @@ uint32 GetPpVictimBlink(PlayerbotAI* botAI, Position& toward)
         return 0;
     }
 
-    GameObject* circle = bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON);
+    GameObject* circle = bot->GetGameObject(SPELL_PP_DEMONIC_CIRCLE);
     if (!circle || circle->GetExactDist2d(ooze) < away + CIRCLE_GAIN ||
         Covered(hazards, circle->GetPosition(), 0.0f))
         return 0;

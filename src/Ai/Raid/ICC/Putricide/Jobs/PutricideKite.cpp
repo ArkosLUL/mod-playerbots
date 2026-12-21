@@ -33,6 +33,7 @@ namespace IccPutricide
 namespace
 {
 constexpr float KITE_LEG = 10.0f;
+constexpr float KITE_BOOST_YD = 8.0f;
 constexpr float KITE_MIN_TRAVEL = 4.0f;
 constexpr float KITE_HAZARD_MARGIN = 1.5f;
 constexpr float KITE_CONTINUITY = 0.3f;
@@ -304,6 +305,39 @@ bool IsPpKiter(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);
     return st && KiteCloud(*st, botAI->GetBot()) != nullptr;
+}
+
+char const* GetPpKiteBoost(PlayerbotAI* botAI)
+{
+    PpState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    Creature* cloud = st ? KiteCloud(*st, bot) : nullptr;
+    if (!cloud || bot->GetExactDist2d(cloud) - cloud->GetCombatReach() > KITE_BOOST_YD ||
+        bot->HasAura(NITRO_BOOSTS_SPEED_SPELL) || botAI->HasAura("sprint", bot) || botAI->HasAura("dash", bot))
+        return nullptr;
+
+    if (NitroBoostsReady(bot))
+        return "nitro boosts";
+
+    if (bot->getClass() == CLASS_ROGUE && botAI->CanCastSpell("sprint", bot))
+        return "sprint";
+
+    if (bot->GetShapeshiftForm() == FORM_CAT && botAI->CanCastSpell("dash", bot))
+        return "dash";
+
+    return nullptr;
+}
+
+bool UsePpKiteBoost(PlayerbotAI* botAI)
+{
+    char const* boost = GetPpKiteBoost(botAI);
+    if (!boost)
+        return false;
+
+    if (!std::strcmp(boost, "nitro boosts"))
+        return UseNitroBoosts(botAI->GetBot());
+
+    return botAI->CastSpell(boost, botAI->GetBot());
 }
 
 bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)

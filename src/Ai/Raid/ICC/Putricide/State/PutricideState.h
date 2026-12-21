@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ICCPUTRICIDESTATE_H
 #define PLAYERBOTS_ICCPUTRICIDESTATE_H
 
+#include <deque>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -84,7 +85,14 @@ enum class PpGate : uint8
     HoldAdd,
     HoldExperiment,
     Push,
-    HoldEnergy
+    HoldEnergy,
+    Open
+};
+
+struct HealthLoss
+{
+    uint32 ms = 0;
+    uint32 lost = 0;
 };
 
 struct PpState
@@ -101,6 +109,12 @@ struct PpState
     uint32 experimentMs = 0;
     uint32 gateSinceMs = 0;
     uint32 bossMaxHealth = 0;
+    uint32 bossHealth = 0;
+    uint32 bossHealthMs = 0;
+    bool raidOnHim = false;
+    std::deque<HealthLoss> bossLoss;
+    uint32 bossLossMs = 0;
+    uint64 bossLossHp = 0;
     std::unordered_map<ObjectGuid, AddSeen> addSeen;
     float addKillPerMs = 0.0f;
     std::vector<Add> oozes;
@@ -126,6 +140,13 @@ struct PpState
     bool tableLost = false;
     Position spotPos;
     Position tankStand;
+    RaidObs::ObsValue<ObjectGuid> meal{"pp.meal"};
+    Position mealPoint;
+    bool mealArrived = false;
+    bool mealSeen = false;
+    Position meleeStand;
+    Position meleeFrom;
+    bool meleeStandSet = false;
     RaidObs::ObsValue<uint8> group{"pp.group"};
     uint8 groupSpot = 0;
     bool groupPacked = false;
@@ -163,6 +184,7 @@ struct PpState
     std::unordered_map<ObjectGuid, Stand> stands;
     RaidObs::ObsGuidMap<ObjectGuid> stay{"pp.stay"};
     RaidObs::ObsGuidSet slotHealers{"pp.slotheal"};
+    RaidObs::ObsValue<ObjectGuid> rejuver{"pp.rejuv"};
     std::unordered_map<ObjectGuid, Position> kiteDir;
     std::unordered_map<ObjectGuid, uint32> spitLandsMs;
 };

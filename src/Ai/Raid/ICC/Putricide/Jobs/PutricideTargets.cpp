@@ -33,6 +33,8 @@ constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr float GATE_PHASE1_PCT = 84.0f;
 constexpr float GATE_PHASE2_PCT = 37.0f;
+constexpr float GATE_OPEN_PCT = 83.0f;
+constexpr uint32 BOSS_LOSS_MIN_MS = 5000;
 constexpr float TRANSITION_PHASE1_PCT = 80.0f;
 constexpr float TRANSITION_PHASE2_PCT = 35.0f;
 constexpr uint32 GATE_CAP_MS = 45000;
@@ -80,15 +82,24 @@ uint32 NextExperimentMs(PpState const& st)
     return due;
 }
 
+float BossLossPerMs(PpState const& st)
+{
+    return st.bossLossMs >= BOSS_LOSS_MIN_MS ? static_cast<float>(st.bossLossHp) / static_cast<float>(st.bossLossMs)
+                                             : 0.0f;
+}
+
 int32 PushLeadMs(PpState const& st)
 {
-    if (st.addKillPerMs <= 0.0f || !st.bossMaxHealth)
+    float const rate = st.phase == 1 ? BossLossPerMs(st) : st.addKillPerMs;
+    if (rate <= 0.0f || !st.bossMaxHealth)
         return EXPERIMENT_LEAD_MS;
 
     float const crossing = st.phase == 1 ? TRANSITION_PHASE1_PCT : TRANSITION_PHASE2_PCT;
     float const left = std::max(0.0f, st.healthPct - crossing) / 100.0f * static_cast<float>(st.bossMaxHealth);
-    return static_cast<int32>(std::min(left / st.addKillPerMs + PUSH_SLACK_MS, PUSH_LEAD_CAP_MS));
+    return static_cast<int32>(std::min(left / rate + PUSH_SLACK_MS, PUSH_LEAD_CAP_MS));
 }
+
+bool NoAdd(PpState const& st) { return st.oozes.empty() && st.clouds.empty(); }
 
 bool DriverSaving(PpState const& st, bool heroic)
 {
@@ -198,9 +209,8 @@ std::vector<Creature*> MinionsOn(Player* bot, Unit* target)
 
     return out;
 }
-}
 
-void UpdateGate(PpState& st, bool heroic, uint32 now)
+void UpdateGateState(PpState& st, bool heroic, uint32 now)
 {
     if ((!heroic && st.phase == 1) || !NearTransition(st))
     {
@@ -211,6 +221,12 @@ void UpdateGate(PpState& st, bool heroic, uint32 now)
 
     if (!st.gateSinceMs)
         st.gateSinceMs = now;
+
+    if (st.phase == 1 && st.healthPct > GATE_OPEN_PCT && NoAdd(st))
+    {
+        st.gate = PpGate::Open;
+        return;
+    }
 
     uint32 const capMs = st.gateSinceMs + GATE_CAP_MS;
     bool const capped = static_cast<int32>(now - capMs) >= 0;
@@ -225,6 +241,13 @@ void UpdateGate(PpState& st, bool heroic, uint32 now)
         st.gate = PpGate::HoldEnergy;
     else
         st.gate = PpGate::Push;
+}
+}
+
+void UpdateGate(PpState& st, bool heroic, uint32 now)
+{
+    UpdateGateState(st, heroic, now);
+    st.raidOnHim = !st.passive && NoAdd(st) && !IsPpGateHolding(st);
 }
 
 bool IsPpGateHolding(PpState const& st)
