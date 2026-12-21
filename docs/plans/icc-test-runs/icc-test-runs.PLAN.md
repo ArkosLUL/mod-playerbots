@@ -223,6 +223,35 @@ down to 83%, tanked at the eaten puddle's edge, speed boosts only with the
 cloud close, Rejuvenation on the abomination, warlock circles); they build
 as Putricide r35 only once the user says so (346).
 
+**Window 201, head `0da797d16`** (2026-12-21, the user: "go with LK and
+Putricide"): Lich King r34 (`f351e6398`, 347-351) and Putricide r35
+(`0da797d16`, 341-345), 120 of 120 valid, at most 60 DC runs at once (gap
+p95 320 ms, max 734). New points navprobed first: the Lich King's opening,
+L1 and every 15° step of the drag on the placed platform (837 points on
+840.857, 66 rays clear); Putricide's circle point and 1 yd round it on the
+mesh. Lich King, no kill: 25H median health left A/B/C 69/72/70% (r33 on
+`6bfeb8f2b`: 69/70/69), Remorseless Winter deaths 23 (167), but Shambling
+melee 6.5 a pull (4.9) and Shockwave 5.2 (3.9); 25N medians 69/56/68%
+(49/68/68), winter deaths 16 (44). Guide: 347 reach and 349 channels pass
+60 of 60; 348 front 25N 30 of 30, 25H 9 of 30; 350a facing fails 47 of 60;
+350b back fails 28 of 30 25H; 351 winter 25N 18 of 30, 25H 1 of the 20
+that reached it; 308 plague fails 26 of 30 25H (Shamblings left with no
+damage on them). Putricide: 25N 22 kills, 20 clean (r34: 20 and 20); 25H 2
+kills (1), Expunged Gas 7.7 deaths a pull (12.5), Ooze Eruption 7.3 (4.2).
+Guide: 342 meal's edge fails 60 of 60 (him 0-6 yd off it in 5-37% of
+eats), 344 Rejuvenation fails 41 of 60 (32-84% of the time), 345 circle
+passes 46 of 60, 343 boosts pass 33 of 34; 341 fails 22 of 25 but he spends
+only 1.4-5.5 s at 83-84% with no add up. Lane questions with the user:
+Lich King Q1 (keep the squares turning, not one jump) and Q2 (accept a
+17-19.6 yd melee pile with 350a); Putricide Q1 (back 330 out if transition
+deaths pass 200), Q2 (the 35% push lead from his own loss too), Q3 (the
+group following a far meal). Then the user's EoE and OS feedback (353,
+354). The loop stays stopped. The user's 25H overhead recordings on this
+build sit in `D:\OBSRecordings\raid-pov\`:
+`the-lich-king-25h-20261221-1230-overhead` (wipe at 69% in the first
+winter) and `professor-putricide-25h-20261221-1241-overhead` (wipe at 69%,
+21 dead to one Expunged Gas at video 5:14).
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
@@ -2195,6 +2224,51 @@ trace time + about 11 s).
 352. **Lich King build waits too** (2026-12-21): 347-351 build tomorrow
     with Putricide r35 (346), as Lich King r34, one window for both when
     the user says go ("Yes, tomorrow").
+
+Decisions 353-354 are the user's feedback on Obsidian Sanctum and the Eye of
+Eternity (2026-12-21), each with a read-only investigation over windows
+197-198 (`9aed8c1b4`, 90-120 raids at once).
+
+353. **Sartharion off-tanks join the melee pile once every drake is dead**
+    (2026-12-21): the off-tanks (the 25-man second one included, pending)
+    bring the Lava Blazes into the melee pile to be cleaved and never
+    taunt or take aggro on Sartharion. The user: "they join the melee and
+    bring the adds to the melee pile so that they are cleaved down but
+    off-tanks don't try to taunt or aggro the boss to themselves". Now:
+    `OffTankAnchor` (`SartharionDrakes.cpp:390-431`) falls back to
+    `OFFTANK_IDLE_SPOT` (3249.85, 563.38), a median 62 yd from him and 47
+    from the pile in 29 pulls; the second off-tank has no OS hold and
+    walks after its blazes by `rear flank` (40 yd from him); his boss lock
+    (`SartharionMultipliers.cpp:54-87`) already zeroes their taunts on him.
+    Open with the user: in the pile or 4.5 yd behind it (proposed: behind,
+    23.3 yd from his centre, so turning to them needs 130% of the main
+    tank's threat), the second off-tank too (proposed: yes), the damage
+    dealers' threat brake on them (proposed: same 90/80%), Misdirection to
+    the main tank (proposed: yes).
+354. **Malygos damage dealers stand in a Power Spark's pool** (2026-12-21):
+    when a spark's pool lies near him, non-tank damage dealers shift into
+    it while still hitting him. The user: "when there is a Power Spark on
+    the ground nearby they should adjust their positioning to still hit
+    the boss and benefit from the spark dmg buff". The pool: 55852 on the
+    corpse, 60 s, pulsing 55849 (+50% damage done) within 8.0 yd (traces:
+    3012 of 3020 buffed samples within 8 yd). 39 of 44 sparks in 30 pulls
+    were gripped, a median 7.5 yd from the stack, but 9 of those sat
+    8.4-16 yd off it because the stack's 15 yd clamp
+    (`EoEActions_Shared.cpp:54-64`) pushes it out (he parks a median 17.1 yd
+    from the tank, not the doc's 22.8). Open with the user: casters move to
+    a pool out of melee reach without the melee (proposed: yes); the
+    investigation proposes the pool spot as the corpse moved up to 5 yd
+    toward him, outside the breath cone (60°) and 15 yd from the tank spot,
+    healers and hunters staying put.
+    Window 198's 6 Malygos wipes (25N, 24 of 30 clean) all came from Arcane
+    Breath: 5 turned the cone onto the stack (a melee DPS held aggro after
+    Tricks of the Trade, or the off-tank's taunt or threat from the stack
+    mid-cast), 1 from a breathed melee walking back into the stack with the
+    61079 explosion (5 s aura, 10 yd). Open with the user: the off-tank on a
+    flank spot about 24 yd from the stack (proposed), DPS threat capped at
+    90% of the main tank's in phase one plus Tricks of the Trade only onto
+    the main tank (proposed), stray victims and breath carriers to that
+    flank spot.
 
 ## Facts
 
