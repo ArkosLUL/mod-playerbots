@@ -18,6 +18,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "PutricideStands.h"
 #include "PutricideState.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
@@ -359,7 +360,7 @@ bool IsPpPetHeld(PlayerbotAI* botAI)
     }
 
     PpOpening const* op = OpeningState(botAI);
-    return op && op->ready;
+    return op && op->ready && PpLeaderInLab(botAI);
 }
 
 bool IsPpPetBuffing(Player* bot)

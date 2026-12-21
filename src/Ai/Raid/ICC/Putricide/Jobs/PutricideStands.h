@@ -24,6 +24,7 @@ void UpdateOpeningPlaces(PpOpening& op, Creature* boss, std::vector<Player*> con
 void UpdateOpeningStand(PpOpening& op, PlayerbotAI* botAI, Creature* boss);
 bool IsPpOpeningHeld(PlayerbotAI* botAI);
 bool IsPpOpeningReady(PlayerbotAI* botAI);
+bool PpLeaderInLab(PlayerbotAI* botAI);
 bool GetPpOpeningWalk(PlayerbotAI* botAI, Position& spot);
 
 bool IsPpHoldingStand(PlayerbotAI* botAI);

@@ -92,7 +92,8 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
 - **Opening** (`icc putricide opening`, decision 364): between pulls, with him idle in his lab and every
   member alive, past the post-login buff grace, no bot paladin with a blessing to cast and no Ritual of
   Souls portal standing (10 s at most), each duty bot but tanks takes an opening place while the leader is
-  in the lab and its straight walk there keeps clear of him: hunters the back-row slots of spot 22's group
+  in the lab and its straight walk there keeps clear of him, 0.75 yd slack (a place on the clearance
+  circle rounds either side of it): hunters the back-row slots of spot 22's group
   facing the room's middle, healers then casters its group slots 1-19 (the back row past them), melee the
   point toward spot 22 on the clearance circle, each sorted by guid. Clearance: his aggro range plus his
   combat distance plus 3 yd, for a bot with a pet that pet's aggro range plus its reach plus its follow
@@ -276,8 +277,9 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   victim keeps its Rejuvenation on the ridden abomination within 40 yd and in sight while it has under
   92 energy, for Revitalize's energy (48540, 8 a proc).
 - **Pets** (`pp.pet`): a hunter or warlock bot's pet, but the imp, attacks the nearest ooze chasing a
-  victim until it erupts; the owner keeps its own target. From the opening's readiness until a tank has
-  held him 2 s, or 5 s after his engage (`pp.petsfree`), duty bots' pets stay passive with their
+  victim until it erupts; the owner keeps its own target. From the opening's readiness while the leader
+  is in the lab (the hold runs only in the lab, so it must let go before the raid walks out) until a tank
+  has held him 2 s, or 5 s after his engage (`pp.petsfree`), duty bots' pets stay passive with their
   positive autocasts off (`icc putricide pet hold`, `pp.petbuffs`) and `pet acid spit` is held, as
   Festergut's.
 - **Dodge** (`pp.dodge`, emergency, forced): all but the holder, the driver, the kiter, stackers and the
@@ -512,8 +514,8 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
 - A place's reach is judged only while its aim stands still: a healer keeps its place while the player
   he hits walks, and a ranged bot whose ooze chases a victim follows it once past 30 yd.
 - The opening places are unprobed (navprobe before merge). A bot whose straight walk there passes inside
-  the clearance, or with the leader out of the lab, keeps no opening place; the readiness gate does not
-  delay DC's engage, so a raid not ready at it walks in at the pull as before.
+  the clearance past its slack, or with the leader out of the lab, keeps no opening place; the readiness
+  gate does not delay DC's engage, so a raid not ready at it walks in at the pull as before.
 
 ## Test runs
 

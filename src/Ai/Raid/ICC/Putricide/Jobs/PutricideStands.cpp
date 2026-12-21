@@ -121,6 +121,7 @@ constexpr float OPENING_RING_STEP = 1.5f;
 constexpr int32 OPENING_ARC_STEPS = 20;
 constexpr float OPENING_ARC_STEP = 2.0f * PI_F / 180.0f;
 constexpr float OPENING_SPACING_SLACK = 0.1f;
+constexpr float OPENING_PATH_SLACK = PP_STAND_PARK;
 
 struct Offset
 {
@@ -1237,13 +1238,6 @@ bool OpeningPoint(Creature* boss, float clearance, Position const& want, bool me
     return found;
 }
 
-bool PpLeaderInLab(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    Player* leader = botAI->GetGroupLeader();
-    return leader && IccSameInstance(bot, leader) && leader->GetExactDist2d(ICC_PP_CENTER) <= LAB_RADIUS;
-}
-
 Stand const* OpeningHeld(PlayerbotAI* botAI)
 {
     PpOpening const* op = OpeningState(botAI);
@@ -1253,6 +1247,13 @@ Stand const* OpeningHeld(PlayerbotAI* botAI)
     auto const itr = op->stands.find(botAI->GetBot()->GetGUID());
     return itr != op->stands.end() && itr->second.held ? &itr->second : nullptr;
 }
+}
+
+bool PpLeaderInLab(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Player* leader = botAI->GetGroupLeader();
+    return leader && IccSameInstance(bot, leader) && leader->GetExactDist2d(ICC_PP_CENTER) <= LAB_RADIUS;
 }
 
 void UpdateOpeningPlaces(PpOpening& op, Creature* boss, std::vector<Player*> const& members)
@@ -1316,8 +1317,9 @@ void UpdateOpeningStand(PpOpening& op, PlayerbotAI* botAI, Creature* boss)
     Player* bot = botAI->GetBot();
     Stand& stand = op.stands[bot->GetGUID()];
     auto const place = op.places.find(bot->GetGUID());
-    bool const wanted = op.ready && IsDutyBot(bot) && place != op.places.end() && PpLeaderInLab(botAI) &&
-                        PathClear(boss, bot->GetPosition(), place->second, OpeningClearance(boss, bot));
+    bool const wanted =
+        op.ready && IsDutyBot(bot) && place != op.places.end() && PpLeaderInLab(botAI) &&
+        PathClear(boss, bot->GetPosition(), place->second, OpeningClearance(boss, bot) - OPENING_PATH_SLACK);
     if (!wanted)
     {
         stand.held = false;
