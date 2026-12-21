@@ -2282,7 +2282,8 @@ Eternity (2026-12-21), each with a read-only investigation over windows
 
 Decisions 355-357 are the user's Sindragosa feedback on r24 (2026-12-21,
 after its 25H overhead recording), each with a read-only investigation
-over window 200 (`1d5de4ee3`); open until the user answers its questions.
+over window 200 (`1d5de4ee3`), answered the same day. They build as
+Sindragosa r25 only on the user's go.
 
 355. **Sindragosa Unchained Magic carriers across the balcony's edge**
     (2026-12-21). The user: "Unchained magic positioning is wrong - they
@@ -2302,10 +2303,11 @@ over window 200 (`1d5de4ee3`); open until the user answers its questions.
     navprobed on the floor at 203.38; 610 and 612 have no floor 1 yd further
     out. 22 yd apart only 3 fit; 25H has 6 carriers. Only 455 and 480 reach
     T for healing (38 yd); DPS reach her from 455-505 at `CAST_REACH` 46,
-    531-557 at 50 (lane may tune; the real limit is about 50.25). Open with
-    the user: where the 3 DPS carriers go (proposed: on the rim too, at 505,
-    531 and 557, 7-10 yd from the next carrier, healers at 455, 583, 610;
-    each Backlash then also hits 1-3 carriers, about 1k a hit today).
+    531-557 at 50 (lane may tune; the real limit is about 50.25). Settled
+    (the user, "Agree"): all 6 carriers on the rim, the DPS at 505, 531 and
+    557, healers at 455, 583 and 610, 7-10 yd from the next carrier (lane
+    may tune), so each Backlash also hits 1-3 carriers (about 1k a hit
+    today); `CAST_REACH` 50.
 356. **Sindragosa tombs held at 10% until the 4th bomb, then broken at
     once** (2026-12-21), the triangle of pairs polished and cleaved down
     with area attacks. The user: "The tombs die too slow, they can wait at
@@ -2348,14 +2350,15 @@ over window 200 (`1d5de4ee3`); open until the user answers its questions.
     partner within 5 yd; at release each bot first breaks the tomb it hid
     behind, then spreads by health per attacker; for the first bomb ranged
     cast where they stand and start the hide walk just in time; 10-man
-    keeps 15% (its tombs hold a quarter of the health). Open with the user:
-    spare tombs still broken early once the 4th marker shows (proposed:
-    yes, their prisoners get out before Asphyxiation); melee after
-    touchdown also break front-half tombs 40° or more off her line to her
-    tank, over 10 yd from her tank (proposed: yes; reverses the earlier
-    back-half-only rule); ranged casts started to land 0.4 s after the 4th
-    blast (proposed: yes); 25N's lone tomb moved from P1 to the back pair by
-    dropping (4438.0, 2490.57) from 25N's spots (proposed: yes).
+    keeps 15% (its tombs hold a quarter of the health). Settled (the user,
+    2026-12-21): every tomb holds at 10% until the 4th bomb lands, spares
+    included ("Hold every tomb at 10%"; ends `UpdateKeptTombs`' early spare
+    break, `SindragosaWalks.cpp:1189-1235`, so the break after the 4th blast
+    carries 5-6 tombs); after touchdown melee also break front-half tombs
+    40° or more off her line to her tank and over 10 yd from her tank (lane
+    may tune; reverses the earlier back-half-only rule); ranged start casts
+    to land 0.4 s after the 4th blast (lane may tune); 25N's lone tomb stays
+    in P1 ("No, keep as is for now").
 357. **Sindragosa off-tank waits on the melee side near her head; swaps
     follow a breath** (2026-12-21). The user: "Off tank should wait on the
     opposite side (on the side with melee) but position himself closer to
