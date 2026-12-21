@@ -24,6 +24,7 @@ enum class LkTankRole : uint8
 void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
 Player* LkMainTank(Player* bot, std::vector<Player*> const& members);
 void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now);
+void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now);
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
 Player* LkReaperTaker(LkState const& st, Player* bot);
 void UpdateReaper(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
@@ -43,6 +44,8 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsLkTankFormDue(PlayerbotAI* botAI);
 char const* GetLkTankStance(PlayerbotAI* botAI);
 Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
+bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target);
+bool IsLkPickupSpellHeld(PlayerbotAI* botAI);
 bool IsLkReaperTauntDue(PlayerbotAI* botAI);
 Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId);
 bool IsLkReaperTauntKept(PlayerbotAI* botAI);

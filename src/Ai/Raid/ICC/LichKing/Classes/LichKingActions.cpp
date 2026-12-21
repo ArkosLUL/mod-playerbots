@@ -150,6 +150,18 @@ bool IccLichKingTauntAction::Execute(Event /*event*/)
     return true;
 }
 
+bool IccLichKingGhoulPickupAction::Execute(Event /*event*/)
+{
+    PickupDuty duty;
+    Unit* target = nullptr;
+    if (!GetLkPickup(botAI, duty, target))
+        return false;
+
+    Position const& at = duty.spot;
+    return duty.ground ? botAI->CastSpell(duty.spell, at.GetPositionX(), at.GetPositionY(), at.GetPositionZ())
+                       : botAI->CastSpell(duty.spell, target);
+}
+
 bool IccLichKingPlagueCureAction::Execute(Event /*event*/)
 {
     uint32 spellId = 0;

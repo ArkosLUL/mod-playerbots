@@ -22,9 +22,9 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr float TRAP_TRIGGER = 10.5f;
+constexpr float TRAP_TRIGGER = 5.0f;
 constexpr float TRAP_SEGMENT = 3.5f;
-constexpr float TRAP_GUARD = 20.0f;
+constexpr float TRAP_GUARD = 12.0f;
 constexpr float TRAP_SWEEP = 25.0f;
 constexpr float RELATCH_SWEEP_STEP = 1.5f;
 constexpr float RELATCH_SWEEP_MAX = 18.0f;

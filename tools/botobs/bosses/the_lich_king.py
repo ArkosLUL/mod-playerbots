@@ -5,14 +5,15 @@
     the_lich_king.py <file> --phases       lk.phase: one, winter1, two, winter2, three, frostmourne, outro
     the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder, phase two's tank pickup, Soul Reaper takeovers
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
-    the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 308 misses
+    the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, carries by end, 308 misses
+    the_lich_king.py <file> --ghouls       Drudge Ghouls: samples by victim, time to the free tank, pickups by rule
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
     the_lich_king.py <file> --leftovers    Shamblings alive into the first winter: on a tank there or not, alive into phase two
     the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn, far casts and casts beside him; boundary and cone steps; fetch walks; the free tank's stand moves refused
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
-    the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
+    the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits, square moves
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
     the_lich_king.py <file> --shriek       Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots
@@ -49,7 +50,7 @@ What the generic views miss here:
   snapshots split by its victim, a `lk.tank` 1 or 2 tank or anyone else, and it is alive into phase two
   with a living snapshot in phase two, the second winter or phase three. Traces before the plague kill
   (plan decision 323) carry `lk.focus` and `focus` picks and stands, which only `--shamblings` and
-  `229 squares` still read.
+  `371 squares` still read.
   `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
   role per healer bot: `1` on the tanks, `2` free, `3` on the raid. `lk.drag` is the degrees the phase
   one layout has turned toward the winter clusters, `0` until he is under 75%.
@@ -62,6 +63,13 @@ What the generic views miss here:
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
   `hold` waits with none. `--traps` names, per fresh dodge (one after a value other than a dodge), the
   bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
+  Then the square moves: a phase one `lk.stand` `square <n>` changing its number, the bots making the
+  same change within 1.5 s counted as one group's move, and the holder's `holder <n>`, his square.
+- **`lk.pickup` is the free tank's ghoul pickup**: the rule (`dnd`, `grip`, `shield`, `defense`,
+  `clap`, `throw`, `swipe`, `faerie`) with the ghoul or the member whose ghouls it taunts, or
+  `walk <rule>` while it walks into that spell's reach. `--ghouls` splits phase one ghoul snapshots by their victim's duty
+  (`free`, `holder`, `stand-in` from `lk.tank`, else the member's role) and times each ghoul from its
+  first snapshot to its first on the free tank or stand-in.
   `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the bucket, and `edge` a warlock
   or hunter shooting its bucket's Val'kyr from 36 yd out.
 - **`lk.stand` `cover N` is a hunter bot covering Shambling N** in phase one, inside Tranquilizing Shot's
@@ -163,8 +171,7 @@ What the generic views miss here:
   casts on him or an add that went to him, triggered ones (procs, area ticks,
   disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
   rogue alive, a Misdirection or Tricks window opening on a tank a Raging Spirit's snapshot names its
-  victim from 0.5 s before to the window's end; living ranged and healer phase one samples within
-  6 yd of a square centre, a bot's `lk.stand` `focus` or `cover` walk left out; Inferno casts by
+  victim from 0.5 s before to the window's end; Inferno casts by
   Val'kyr wave and warlock; second winter deaths whose
   rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
   to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
@@ -176,9 +183,14 @@ What the generic views miss here:
   Sear and Rain of Fire casts, triggered ones left out; Shockwave hits past the free tank, and phase
   one samples of a Shambling on the `lk.tank` free tank with another living member in that cone or
   boundary, those on `addtank reach` apart; per ranged or healer `lk.trap` dodge, the bot 8 s after
-  its end, still in phase one on a `square` stand and not dodging again, within 6 yd of a square
-  centre; and the living members past
-  45 yd from C 5.5 s after his first Remorseless Winter cast. Square centres turn with `lk.drag`.
+  its end, still in phase one on a `square` stand and not dodging again, inside a square; and the
+  living members past 45 yd from C 5.5 s after his first Remorseless Winter cast. Then decisions
+  371-373: living ranged and healer phase one samples inside the square their `lk.stand` names (any
+  square without one), a `focus` or `cover` walk left out; his phase one samples inside the square
+  the holder's `lk.stand` `holder <n>` names; heroic phase one Shadow Trap hits on
+  members by role, with the square moves; phase one ghoul samples on the free tank or stand-in; and
+  each fresh phase one plague by where it ended, `lost` onto nobody, `open` never removed or
+  unsampled. Squares are 10 yd, axis-aligned south and west from C, and turn with `lk.drag`.
   Not in `--summary`.
 """
 from __future__ import annotations
@@ -238,6 +250,7 @@ KEY_PHASES = {
     "lk.bombdodge": frozenset({"frostmourne"}),
     "lk.healer": frozenset({"one"}),
     "lk.drag": frozenset({"one"}),
+    "lk.pickup": frozenset({"one"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -318,7 +331,7 @@ REDIRECT_TAIL_MS = 1500
 TURNERS = (THE_LICH_KING, SHAMBLING_HORROR, RAGING_SPIRIT)
 SNAP_CASTING = 10
 LK_CENTRE = (503.63, -2124.66)
-ADD_TANK = (LK_CENTRE[0] + 30.0 * math.cos(math.radians(140.0)), LK_CENTRE[1] + 30.0 * math.sin(math.radians(140.0)))
+ADD_TANK = (LK_CENTRE[0] + 24.0 * math.cos(math.radians(135.0)), LK_CENTRE[1] + 24.0 * math.sin(math.radians(135.0)))
 ADD_SHARD = (LK_CENTRE[0] + 41.0 * math.cos(math.radians(137.0)), LK_CENTRE[1] + 41.0 * math.sin(math.radians(137.0)))
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
@@ -377,10 +390,13 @@ DPS_ON_HIM = 0.9
 FOCUS_STAND = "focus"
 LATER_PHASES = ("two", "winter2", "three")
 COVER_STAND = "cover"
-SQUARES = ((181.5, 34.9), (213.0, 18.5), (195.6, 28.3), (213.0, 35.5))
-SQUARE_NEAR_YD = 6.0
+SQUARES = ((16.0, 0.0), (26.0, -10.0), (16.0, -10.0), (26.0, 0.0), (36.0, 0.0), (26.0, 10.0))
+SQUARE_HALF_YD = 5.0
 SQUARE_SHARE = 0.75
 SQUARE_BACK_MS = 8000
+SQUARE_MOVE_MS = 1500
+GHOUL_PILE_SHARE = 0.75
+PLAGUE_LOST_SHARE = 0.25
 DRAG = "lk.drag"
 MELEE_REACH_YD = 8.0
 MELEE_REACH_S = 3.0
@@ -949,6 +965,9 @@ def show_plague(trace: Trace) -> None:
     show_duty(trace, "lk.cure", "cures by rule, the carriers", creature=False)
     ticks = hits(trace, NECROTIC_PLAGUE + PLAGUE_JUMPED)
     print(f"  Necrotic Plague ticks taken: {icc.ranked(trace, ticks) or 'none'}")
+    ends = plague_ends(trace)
+    if ends:
+        print("  phase one plague carries by end: " + ", ".join(f"{kind} {ends[kind]}" for kind in PLAGUE_ENDS))
     show_plague_misses(trace)
 
 
@@ -1608,6 +1627,7 @@ def show_traps(trace: Trace) -> None:
     print(f"  fresh dodges by the last walk in the {TRAP_RETURN_MS / 1000:.1f} s before: "
           + (", ".join(f"{by} {count}" for by, count in returns.most_common()) or "none"))
     print(f"  Shadow Trap hits: {icc.ranked(trace, hits(trace, SHADOW_TRAP)) or 'none'}")
+    show_square_moves(trace)
 
 
 def trap_returns(trace: Trace) -> collections.Counter:
@@ -2730,6 +2750,86 @@ def plague_rows(trace: Trace) -> list[dict]:
     return rows
 
 
+PLAGUE_ENDS = ("ghoul", "Shambling", "member", "lost", "open")
+
+
+def plague_ends(trace: Trace) -> collections.Counter:
+    """Per phase one plague in `plague_rows`, where it ended: `ghoul`, `Shambling`, `member`, `lost` (onto
+    nobody) or `open` (never removed, or no snapshot at its end)."""
+    ends: collections.Counter = collections.Counter()
+    for row in plague_rows(trace):
+        if row["onto"] == "add":
+            ends["ghoul" if trace.entries.get(row["landing"]) == DRUDGE_GHOUL else "Shambling"] += 1
+        else:
+            ends[{"member": "member", "nobody": "lost"}.get(row["onto"], "open")] += 1
+    return ends
+
+
+def guide_plague_ends(trace: Trace) -> tuple[str, bool | None]:
+    ends = plague_ends(trace)
+    total = sum(ends.values())
+    if not total:
+        return "no phase one Necrotic Plague", None
+    listed = ", ".join(f"{kind} {ends[kind]}" for kind in PLAGUE_ENDS)
+    return f"{total} plague carries by end: {listed}", ends["lost"] <= PLAGUE_LOST_SHARE * total
+
+
+def ghoul_rows(trace: Trace) -> tuple[collections.Counter, dict[int, int | None]]:
+    """Over phase one snapshots of living Drudge Ghouls: the samples by their victim's duty (`free`,
+    `holder`, `stand-in` from lk.tank, else the member's role, `none` with no victim), and per ghoul the ms
+    from its first sample to its first on the free tank or stand-in, None if never."""
+    steps = icc.phase_steps(trace)
+    tanks = spans_of(trace, "lk.tank")
+    victims: collections.Counter = collections.Counter()
+    first: dict[int, int] = {}
+    piled: dict[int, int | None] = {}
+    for when, row in samples_of(trace, DRUDGE_GHOUL):
+        if len(row) <= SNAP_VICTIM or row[SNAP_HEALTH] <= 0 or phase_at(steps, when) != "one":
+            continue
+        first.setdefault(row[0], when)
+        piled.setdefault(row[0], None)
+        victim = row[SNAP_VICTIM]
+        duty = role_at(tanks, victim, when) if victim else "none"
+        if duty in ("non-tank", "off"):
+            duty = trace.role(victim) or "other"
+        victims[duty] += 1
+        if duty in ("free", "stand-in") and piled[row[0]] is None:
+            piled[row[0]] = when - first[row[0]]
+    return victims, piled
+
+
+def ghoul_share(victims: collections.Counter) -> str:
+    total = sum(victims.values())
+    return ", ".join(f"{duty} {victims[duty] / total:.0%}"
+                     for duty in sorted(victims, key=lambda duty: (-victims[duty], duty)))
+
+
+def guide_ghoul_pile(trace: Trace) -> tuple[str, bool | None]:
+    victims, piled = ghoul_rows(trace)
+    total = sum(victims.values())
+    if not total:
+        return "no Drudge Ghoul in phase one", None
+    onto = sum(victims[duty] for duty in ("free", "stand-in"))
+    times = [ms / 1000 for ms in piled.values() if ms is not None]
+    lead = f", a median {median(times):.1f} s from spawn" if times else ""
+    return (f"{onto / total:.0%} of {total} phase one ghoul samples on the free tank or stand-in;"
+            f" {len(times)} of {len(piled)} ghouls reached it{lead}"), onto >= GHOUL_PILE_SHARE * total
+
+
+def show_ghouls(trace: Trace) -> None:
+    if refuse(trace, "GHOULS"):
+        return
+    victims, piled = ghoul_rows(trace)
+    if not victims:
+        print("  no Drudge Ghoul in phase one")
+        return
+    times = sorted(ms / 1000 for ms in piled.values() if ms is not None)
+    print(f"  ghoul samples by victim: {ghoul_share(victims)}")
+    print(f"  ghouls reaching the free tank or stand-in: {len(times)} of {len(piled)}, seconds from spawn: "
+          + (joined([f"{t:.1f}" for t in times], ", ") if times else "none"))
+    show_duty(trace, "lk.pickup", "ghoul pickups by rule, the units")
+
+
 def show_plague_misses(trace: Trace) -> None:
     misses = [row for row in plague_rows(trace) if not row["ok"]]
     if not misses:
@@ -2803,13 +2903,23 @@ def drag_steps(trace: Trace) -> tuple[list[int], list[float]]:
     return [when for when, _ in rows], [turn for _, turn in rows]
 
 
-def square_centres(drags: tuple[list[int], list[float]], when: int) -> list[tuple[float, float]]:
-    """The square centres at `when`, turned with the phase one layout by the `lk.drag` value then."""
+def square_at(drags: tuple[list[int], list[float]], when: int, spot) -> int | None:
+    """The 1-based number of the square holding `spot` at `when`, the layout turned by the `lk.drag` value
+    then, None off every square."""
     stamps, turns = drags
     index = bisect.bisect_right(stamps, when)
     turn = turns[index - 1] if index else 0.0
-    return [(LK_CENTRE[0] + r * math.cos(math.radians(deg - turn)), LK_CENTRE[1] + r * math.sin(math.radians(deg - turn)))
-            for deg, r in SQUARES]
+    dx, dy = spot[0] - LK_CENTRE[0], spot[1] - LK_CENTRE[1]
+    angle = math.atan2(dy, dx) + math.radians(turn)
+    south, west = -math.hypot(dx, dy) * math.cos(angle), math.hypot(dx, dy) * math.sin(angle)
+    return next((number for number, (s, w) in enumerate(SQUARES, 1)
+                 if abs(south - s) <= SQUARE_HALF_YD and abs(west - w) <= SQUARE_HALF_YD), None)
+
+
+def stand_square(value: str) -> int | None:
+    """The square number a `square <n>` or `holder <n>` lk.stand value names."""
+    words = value.split(" ")
+    return int(words[1]) if words[0] in ("square", "holder") and len(words) > 1 and words[1].isdigit() else None
 
 
 def guide_squares(trace: Trace) -> tuple[str, bool | None]:
@@ -2829,12 +2939,87 @@ def guide_squares(trace: Trace) -> tuple[str, bool | None]:
             if stand and rule_of(stand[0]) in (FOCUS_STAND, COVER_STAND):
                 continue
             total += 1
-            inside += any(math.hypot(row[1] - x, row[2] - y) <= SQUARE_NEAR_YD
-                          for x, y in square_centres(drags, rec["t"]))
+            held = square_at(drags, rec["t"], row[1:3])
+            own = stand_square(stand[0]) if stand else None
+            inside += held is not None and (own is None or held == own)
     if not total:
         return "no ranged or healer sample in phase one", None
-    return (f"{inside / total:.0%} of {total} phase one ranged and healer samples in a square",
+    return (f"{inside / total:.0%} of {total} phase one ranged and healer samples inside their square",
             inside >= SQUARE_SHARE * total)
+
+
+def square_moves(trace: Trace) -> list[dict]:
+    """Per change of a phase one `square <n>` or `holder <n>` lk.stand number: `t`, `kind` (`square` or
+    `holder`), `from`, `to` and `bots`, the bots making the same change within SQUARE_MOVE_MS of the first."""
+    steps = icc.phase_steps(trace)
+    changes = []
+    for guid, spans in spans_of(trace, "lk.stand").items():
+        last: dict[str, int] = {}
+        for value, start, _ in spans:
+            number = stand_square(value)
+            if number is None:
+                continue
+            kind = rule_of(value)
+            if last.get(kind) not in (None, number) and phase_at(steps, start) == "one":
+                changes.append((start, kind, last[kind], number, guid))
+            last[kind] = number
+    moves: list[dict] = []
+    for when, kind, was, now, guid in sorted(changes):
+        move = next((move for move in moves if (move["kind"], move["from"], move["to"]) == (kind, was, now)
+                     and when - move["t"] <= SQUARE_MOVE_MS), None)
+        if move:
+            move["bots"].add(guid)
+        else:
+            moves.append({"t": when, "kind": kind, "from": was, "to": now, "bots": {guid}})
+    return moves
+
+
+def show_square_moves(trace: Trace) -> None:
+    moves = square_moves(trace)
+    groups = [f"{move['from']}->{move['to']} {clock(move['t'])} ({len(move['bots'])})" for move in moves
+              if move["kind"] == "square"]
+    his = [f"{move['from']}->{move['to']} {clock(move['t'])}" for move in moves if move["kind"] == "holder"]
+    print(f"  square moves, the bots moving together: {joined(groups, ', ') if groups else 'none'}")
+    print(f"  his square moves: {joined(his, ', ') if his else 'none'}")
+
+
+def guide_his_square(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    drags = drag_steps(trace)
+    held = [(start, stop, stand_square(value)) for spans in spans_of(trace, "lk.stand").values()
+            for value, start, stop in spans if rule_of(value) == "holder" and stand_square(value)]
+    inside = total = 0
+    for when, row in samples_of(trace, THE_LICH_KING):
+        number = next((number for start, stop, number in held if start <= when < stop), None)
+        if number is None or len(row) <= SNAP_VICTIM or not row[SNAP_VICTIM] or phase_at(steps, when) != "one":
+            continue
+        total += 1
+        inside += square_at(drags, when, row[1:3]) == number
+    if not total:
+        return "no square of his named in phase one", None
+    return f"him inside his square in {inside / total:.0%} of {total} phase one samples", \
+        inside >= SQUARE_SHARE * total
+
+
+def phase_one_trap_hits(trace: Trace) -> collections.Counter:
+    steps = icc.phase_steps(trace)
+    roster = roster_guids(trace)
+    return collections.Counter(trace.role(rec.get("d")) or "?" for rec in trace.of("dmg")
+                               if rec.get("sp") in SHADOW_TRAP and rec.get("d") in roster
+                               and phase_at(steps, rec["t"]) == "one")
+
+
+def guide_knockbacks(trace: Trace) -> tuple[str, bool | None]:
+    if not heroic(trace):
+        return "Shadow Traps are heroic only", None
+    if not any(value == "one" for value, _, _ in icc.phase_steps(trace)):
+        return "phase one not reached", None
+    struck = phase_one_trap_hits(trace)
+    moves = square_moves(trace)
+    groups = sum(move["kind"] == "square" for move in moves)
+    roles = f" ({counted(struck)})" if struck else ""
+    return (f"{sum(struck.values())} Shadow Trap hit(s) on members{roles}; {groups} group square move(s),"
+            f" {len(moves) - groups} of his"), not struck
 
 
 def his_guid(trace: Trace) -> int | None:
@@ -2975,11 +3160,11 @@ def guide_squares_back(trace: Trace) -> tuple[str, bool | None]:
             if not stand or rule_of(stand[0]) != "square" or (trap and not off(trap[0])) or not spot:
                 continue
             total += 1
-            back += any(math.hypot(spot[0] - x, spot[1] - y) <= SQUARE_NEAR_YD for x, y in square_centres(drags, when))
+            back += square_at(drags, when, spot) is not None
     if not total:
         return "no ranged or healer trap dodge in phase one", None
-    return (f"{back} of {total} ranged and healer trap dodges back within {SQUARE_NEAR_YD:.0f} yd of a square"
-            f" {SQUARE_BACK_MS // 1000} s after"), back >= SQUARE_SHARE * total
+    return (f"{back} of {total} ranged and healer trap dodges back in a square {SQUARE_BACK_MS // 1000} s after"), \
+        back >= SQUARE_SHARE * total
 
 
 def guide_winter_out(trace: Trace) -> tuple[str, bool | None]:
@@ -3139,7 +3324,6 @@ GUIDE = (
     ("323 dps", f"{DPS_ON_HIM:.0%} on him", guide_dps),
     ("227 p2 shield", "a third", guide_p2_shields),
     ("228 redirects", "every winter", guide_spirit_redirects),
-    ("229 squares", f"{SQUARE_SHARE:.0%} within {SQUARE_NEAR_YD:.0f} yd", guide_squares),
     ("231 inferno", f"one or more, each warlock once, waves 1-{INFERNO_WAVES}", guide_inferno),
     ("232 spurs", "0", guide_spurs),
     ("233a frenzy", "every one", guide_frenzy),
@@ -3153,6 +3337,11 @@ GUIDE = (
     ("350a facing", f"0 hits, {HELD_FACING_SHARE:.0%} of samples or less", guide_held_facing),
     ("350b back", f"{SQUARE_SHARE:.0%}", guide_squares_back),
     ("351 winter", f"{WINTER_OUT_SHARE:.0%} past {WINTER_OUT_YD:.0f} yd", guide_winter_out),
+    ("371 squares", f"{SQUARE_SHARE:.0%} inside their square", guide_squares),
+    ("371 his", f"{SQUARE_SHARE:.0%} inside his square", guide_his_square),
+    ("371 traps", "0 hits", guide_knockbacks),
+    ("372 ghouls", f"{GHOUL_PILE_SHARE:.0%} on the free tank", guide_ghoul_pile),
+    ("373 plague", f"lost {PLAGUE_LOST_SHARE:.0%} or less", guide_plague_ends),
 )
 
 
@@ -3173,7 +3362,9 @@ SECTIONS = (
      " Soul Reaper takeovers",
      show_tanks),
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
-    ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, 308 misses", show_plague),
+    ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, carries by end, 308 misses",
+     show_plague),
+    ("ghouls", "Drudge Ghouls: samples by victim, time to the free tank, pickups by rule", show_ghouls),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds",
      show_shamblings),
@@ -3185,7 +3376,7 @@ SECTIONS = (
      show_redirects),
     ("infest", "each Infest: members hit, shielded, cleared, dead with it on; healer mana; shield windows",
      show_infest),
-    ("traps", "heroic Shadow Traps: dodges, the walk before each fresh dodge, hits", show_traps),
+    ("traps", "heroic Shadow Traps: dodges, the walk before each fresh dodge, hits, square moves", show_traps),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
     ("spirits", "Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake",
      show_spirits),

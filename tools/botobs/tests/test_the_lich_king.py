@@ -1092,7 +1092,31 @@ class Traps(unittest.TestCase):
             "    Mend  dodge 1  on Shadow Trap\n"
             "    Shiv  hold 1, reach 1  on Shadow Trap\n"
             "  fresh dodges by the last walk in the 1.5 s before: none 1\n"
-            "  Shadow Trap hits: Arkos human 1\n"))
+            "  Shadow Trap hits: Arkos human 1\n"
+            "  square moves, the bots moving together: none\n"
+            "  his square moves: none\n"))
+
+    def test_bots_changing_square_together_make_one_move(self):
+        records = short_pull(note(50, MEND, "lk.stand", "square 1"), note(50, ARCANE, "lk.stand", "square 1"),
+                             note(50, BULWARK, "lk.stand", "holder 5"),
+                             note(30000, MEND, "lk.stand", "square 4"),
+                             note(30800, ARCANE, "lk.stand", "square 4 engage"),
+                             note(35000, ARCANE, "lk.stand", "square 2"),
+                             note(40000, BULWARK, "lk.stand", "holder 6"))
+        moves = lk.square_moves(load(records))
+        self.assertEqual([(move["kind"], move["from"], move["to"], len(move["bots"])) for move in moves],
+                         [("square", 1, 4, 2), ("square", 4, 2, 1), ("holder", 5, 6, 1)])
+        shown = printed(lk.show_traps, load(records))
+        self.assertIn("  square moves, the bots moving together: 1->4 0:30.000 (2), 4->2 0:35.000 (1)\n", shown)
+        self.assertIn("  his square moves: 5->6 0:40.000\n", shown)
+        self.assertEqual(guide_line(records, "371 traps"),
+                         "    371 traps     0 Shadow Trap hit(s) on members; 2 group square move(s), 1 of his"
+                         "  [0 hits]  PASS")
+
+    def test_a_stand_off_the_squares_breaks_no_move(self):
+        records = short_pull(note(50, MEND, "lk.stand", "square 1"), note(20000, MEND, "lk.stand", "cover 5"),
+                             note(25000, MEND, "lk.stand", "square 1"))
+        self.assertEqual(lk.square_moves(load(records)), [])
 
     def test_the_walk_back_into_a_trap_names_the_fresh_dodge(self):
         records = pull() + [walk(40500, ARCANE, "set behind"), walk(41200, ARCANE, "icc lich king stand"),
@@ -1390,7 +1414,6 @@ class Guide(unittest.TestCase):
             "    323 dps       0% of 2 phase one DPS casts on him  [90% on him]  FAIL\n"
             "    227 p2 shield no phase two Infest hit  [a third]  -\n"
             "    228 redirects no hunter or rogue  [every winter]  -\n"
-            "    229 squares   no ranged or healer sample in phase one  [75% within 6 yd]  -\n"
             "    231 inferno   0 Inferno(s) by 0 warlock(s), 0 in waves 1-3 of 1 wave(s)"
             "  [one or more, each warlock once, waves 1-3]  FAIL\n"
             "    232 spurs     0 died to Remorseless Winter in the second winter  [0]  PASS\n"
@@ -1404,7 +1427,14 @@ class Guide(unittest.TestCase):
             "    349 channels  0 channelled area cast(s) in phase one  [0]  PASS\n"
             "    350a facing   no Shambling on the free tank  [0 hits, 5% of samples or less]  -\n"
             "    350b back     no ranged or healer trap dodge in phase one  [75%]  -\n"
-            "    351 winter    no first Remorseless Winter cast  [90% past 45 yd]  -\n"))
+            "    351 winter    no first Remorseless Winter cast  [90% past 45 yd]  -\n"
+            "    371 squares   no ranged or healer sample in phase one  [75% inside their square]  -\n"
+            "    371 his       no square of his named in phase one  [75% inside his square]  -\n"
+            "    371 traps     1 Shadow Trap hit(s) on members (melee 1); 0 group square move(s), 0 of his"
+            "  [0 hits]  FAIL\n"
+            "    372 ghouls    0% of 2 phase one ghoul samples on the free tank or stand-in; 0 of 1 ghouls reached it"
+            "  [75% on the free tank]  FAIL\n"
+            "    373 plague    no phase one Necrotic Plague  [lost 25% or less]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1797,34 +1827,69 @@ class GuideDecisions(unittest.TestCase):
         self.assertEqual(guide_line(records, "228 redirects"),
                          "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
 
-    def test_ranged_in_the_squares_pass(self):
-        records = guide_pull() + [unit_row(20000, MEND, *spot(181.5, 34.9)), unit_row(21000, ARCANE, *spot(213, 18.5)),
-                                  unit_row(22000, ARCANE, *spot(195.6, 30)), unit_row(23000, ARCANE, *spot(0, 10))]
-        self.assertEqual(guide_line(records, "229 squares"),
-                         "    229 squares   75% of 4 phase one ranged and healer samples in a square"
-                         "  [75% within 6 yd]  PASS")
+    def test_ranged_in_their_squares_pass(self):
+        records = guide_pull() + [unit_row(20000, MEND, *spot(180, 16)), unit_row(21000, ARCANE, *spot(201.04, 27.86)),
+                                  unit_row(22000, ARCANE, *spot(201.04, 31)), unit_row(23000, ARCANE, *spot(0, 10))]
+        self.assertEqual(guide_line(records, "371 squares"),
+                         "    371 squares   75% of 4 phase one ranged and healer samples inside their square"
+                         "  [75% inside their square]  PASS")
 
-    def test_ranged_off_the_squares_fail(self):
-        records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(0, 10))]
-        self.assertEqual(guide_line(records, "229 squares"),
-                         "    229 squares   50% of 2 phase one ranged and healer samples in a square"
-                         "  [75% within 6 yd]  FAIL")
+    def test_ranged_in_another_square_fail(self):
+        records = guide_pull() + [unit_row(20000, MEND, *spot(180, 16)), unit_row(21000, ARCANE, *spot(212, 18.87))]
+        self.assertEqual(guide_line(records, "371 squares"),
+                         "    371 squares   50% of 2 phase one ranged and healer samples inside their square"
+                         "  [75% inside their square]  FAIL")
 
     def test_ranged_on_a_focus_walk_leave_the_squares_line(self):
-        records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(0, 10)),
+        records = guide_pull() + [unit_row(20000, MEND, *spot(180, 16)), unit_row(21000, ARCANE, *spot(0, 10)),
                                   note(20500, ARCANE, "lk.stand", tag("focus", SHAMBLING)),
                                   note(21500, ARCANE, "lk.stand", "square 2")]
-        self.assertEqual(guide_line(records, "229 squares"),
-                         "    229 squares   100% of 1 phase one ranged and healer samples in a square"
-                         "  [75% within 6 yd]  PASS")
+        self.assertEqual(guide_line(records, "371 squares"),
+                         "    371 squares   100% of 1 phase one ranged and healer samples inside their square"
+                         "  [75% inside their square]  PASS")
 
     def test_a_cover_hunter_leaves_the_squares_line(self):
-        records = guide_pull() + [unit_row(20000, MEND, *spot(213, 18.5)), unit_row(21000, ARCANE, *spot(0, 10)),
+        records = guide_pull() + [unit_row(20000, MEND, *spot(180, 16)), unit_row(21000, ARCANE, *spot(0, 10)),
                                   note(20500, ARCANE, "lk.stand", tag("cover", SHAMBLING)),
                                   note(21500, ARCANE, "lk.stand", "square 2")]
-        self.assertEqual(guide_line(records, "229 squares"),
-                         "    229 squares   100% of 1 phase one ranged and healer samples in a square"
-                         "  [75% within 6 yd]  PASS")
+        self.assertEqual(guide_line(records, "371 squares"),
+                         "    371 squares   100% of 1 phase one ranged and healer samples inside their square"
+                         "  [75% inside their square]  PASS")
+
+    def test_the_squares_cover_his_two_and_the_block(self):
+        drags = ([], [])
+        numbers = [lk.square_at(drags, 0, spot(deg, r)) for deg, r in
+                   ((180, 16), (201.04, 27.86), (212.0, 18.87), (180, 26), (180, 36), (158.96, 27.86), (180, 42))]
+        self.assertEqual(numbers, [1, 2, 3, 4, 5, 6, None])
+
+    def test_him_in_the_square_the_holder_names(self):
+        records = short_pull(note(50, BULWARK, "lk.stand", "holder 5"), note(22000, BULWARK, "lk.stand", "holder 6"),
+                             *(unit_row(when, LICH_KING, *spot(deg, r), victim=BULWARK) for when, deg, r in
+                               ((20000, 180, 36), (21000, 180, 36), (23000, 180, 36), (24000, 158.96, 27.86))))
+        self.assertEqual(guide_line(records, "371 his"),
+                         "    371 his       him inside his square in 75% of 4 phase one samples"
+                         "  [75% inside his square]  PASS")
+
+    def test_ghouls_on_the_free_tank(self):
+        records = guide_pull() + [unit_row(31000, GHOUL, 495.0, -2120.0, victim=SHIV),
+                                  unit_row(33000, GHOUL, 495.0, -2120.0, victim=BASTION),
+                                  unit_row(34000, GHOUL, 495.0, -2120.0, victim=BASTION),
+                                  note(32000, BASTION, "lk.pickup", tag("shield", GHOUL)),
+                                  note(32500, BASTION, "lk.pickup", "none")]
+        self.assertEqual(guide_line(records, "372 ghouls"),
+                         "    372 ghouls    40% of 5 phase one ghoul samples on the free tank or stand-in;"
+                         " 1 of 1 ghouls reached it, a median 23.0 s from spawn  [75% on the free tank]  FAIL")
+        shown = printed(lk.show_ghouls, load(records))
+        self.assertIn("  ghoul samples by victim: free 40%, none 40%, melee 20%\n", shown)
+        self.assertIn("  ghouls reaching the free tank or stand-in: 1 of 1, seconds from spawn: 23.0\n", shown)
+        self.assertIn("    Bastion  shield 1  on Drudge Ghoul\n", shown)
+
+    def test_plague_carries_by_end(self):
+        self.assertEqual(guide_line(plague_pull(), "373 plague"),
+                         "    373 plague    3 plague carries by end: ghoul 1, Shambling 1, member 0, lost 1, open 0"
+                         "  [lost 25% or less]  FAIL")
+        self.assertIn("  phase one plague carries by end: ghoul 1, Shambling 1, member 0, lost 1, open 0\n",
+                      printed(lk.show_plague, load(plague_pull())))
 
     def test_one_inferno_in_the_first_wave_passes(self):
         records = guide_pull() + [cast(152500, ARCANE, 1122, VALKYR_A)]
@@ -1944,14 +2009,14 @@ class GuideOpening(unittest.TestCase):
                          "  [0 hits, 5% of samples or less]  FAIL")
 
     def test_a_trap_dodge_back_in_the_turned_square(self):
-        square = spot(213.0 - 90.0, 18.5)
+        square = spot(201.04 - 90.0, 27.86)
         dodge = (note(50, ARCANE, "lk.stand", "square 2"), note(10000, ARCANE, "lk.trap", tag("dodge", TRAP)),
                  note(11000, ARCANE, "lk.trap", "none"), note(5000, 0, "lk.drag", "90"))
         back = short_pull(*dodge, at_rows(19000, (ARCANE, square[0], square[1], 0.0, 0)))
         self.assertEqual(guide_line(back, "350b back"),
-                         "    350b back     1 of 1 ranged and healer trap dodges back within 6 yd of a square 8 s after"
+                         "    350b back     1 of 1 ranged and healer trap dodges back in a square 8 s after"
                          "  [75%]  PASS")
-        unturned = spot(213.0, 18.5)
+        unturned = spot(201.04, 27.86)
         away = short_pull(*dodge, at_rows(19000, (ARCANE, unturned[0], unturned[1], 0.0, 0)))
         self.assertTrue(guide_line(away, "350b back").startswith("    350b back     0 of 1 "))
 

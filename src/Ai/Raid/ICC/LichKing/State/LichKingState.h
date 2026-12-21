@@ -122,11 +122,22 @@ struct CureDuty
     CureRule rule = CureRule::None;
 };
 
+struct PickupDuty
+{
+    char const* rule = nullptr;
+    uint32 spell = 0;
+    ObjectGuid unit;
+    Position spot;
+    bool ground = false;
+    bool walk = false;
+};
+
 struct SquareSeat
 {
     uint8 group = 0;
-    uint8 index = 0;
-    uint8 count = 0;
+    uint8 square = 0;
+    bool engage = false;
+    Position spot;
 };
 
 struct WinterSlot
@@ -243,6 +254,7 @@ struct LkState
     RaidObs::ObsGuidSet spiritBrake{"lk.spiritbrake"};
     RaidObs::ObsGuidSet spiritWait{"lk.spiritwait"};
     std::unordered_map<ObjectGuid, TauntDuty> taunts;
+    std::unordered_map<ObjectGuid, PickupDuty> pickups;
     std::vector<ObjectGuid> spiritTanks;
     std::unordered_map<ObjectGuid, ObjectGuid> spiritTank;
 
@@ -258,6 +270,8 @@ struct LkState
 
     std::unordered_map<ObjectGuid, SquareSeat> squareSeat;
     uint8 squareOf[SQUARE_GROUPS] = {0, 1, 2};
+    uint8 hisSquare = HIS_SQUARE;
+    bool hisSettled = false;
     RaidObs::ObsValue<uint8> drag{"lk.drag"};
     uint32 dragMs = 0;
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
