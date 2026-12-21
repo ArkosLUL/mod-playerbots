@@ -38,7 +38,6 @@ private:
         uint8 flags = 0;
         float radius = 0.0f;
         bool atCaster = false;
-        bool channeled = false;
         SpellInfo const* info = nullptr;
     };
 

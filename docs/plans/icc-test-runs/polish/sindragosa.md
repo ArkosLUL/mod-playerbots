@@ -305,7 +305,7 @@ side; `334 hold` allows 6 yd after the pull. `--air`: the release line
 `Definition`; none shared.
 
 **Next window should show:** `356 break` passing in most pulls (release to
-gone under 4 s), `356 aoe` and `sg.aoe` in every air phase, `356 melee
+gone under 4 s), `356 aoe` in every air phase, `356 melee
 tombs` passing; `asphyxiation` ticks and Asphyxiation deaths no higher,
 `299 air wear` fails down, no Frost Bomb death behind a tomb broken
 before its blast; 25H `355 rim` passing and `backlash` under 20; `357

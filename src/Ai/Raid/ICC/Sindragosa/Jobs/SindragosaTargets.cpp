@@ -140,10 +140,10 @@ float SgSpellRadius(SpellInfo const* info, Unit* caster)
     return radius > 0.0f ? radius : SPLASH_RADIUS_FALLBACK;
 }
 
-bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, Position const& landing, float radius, ObjectGuid skip)
+bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, Position const& landing, float radius)
 {
     for (SgHeldTomb const& tomb : held)
-        if (tomb.guid != skip && tomb.healthPct <= tomb.splashPct &&
+        if (tomb.healthPct <= tomb.splashPct &&
             tomb.pos.GetExactDist2d(landing) <= radius + SG_TOMB_REACH)
             return true;
 
@@ -663,7 +663,8 @@ void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out)
 bool GetSgTombAoe(PlayerbotAI* botAI, uint32& spellId, Position& at)
 {
     spellId = 0;
-    SgState const* st = LiveStateOf(botAI);
+    Creature* boss = nullptr;
+    SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || !IsRaidDpsBot(bot) || (!PlayerbotAI::IsRanged(bot) && bot->getClass() != CLASS_DEATH_KNIGHT) ||
         IsTombed(bot) || bot->isMoving() || bot->IsNonMeleeSpellCast(false, false, true))
@@ -715,6 +716,7 @@ bool GetSgTombAoe(PlayerbotAI* botAI, uint32& spellId, Position& at)
     HeldTombsOf(*st, bot->GetMap(), held);
     bool const lead =
         CastsLead(*st, bot) && static_cast<int32>(SgFirstHitMs(info, bot)) >= ReleaseWaitMs(*st, getMSTime());
+    Creature* const spared = boss && IsSgRestrained(botAI) ? boss : nullptr;
 
     for (uint8 step = 0; step <= TOMB_AOE_STEPS; ++step)
     {
@@ -731,6 +733,7 @@ bool GetSgTombAoe(PlayerbotAI* botAI, uint32& spellId, Position& at)
         }
 
         if (!clear || reached < TOMB_AOE_MIN || (!lead && SgSplashesHeldTomb(held, point, radius)) ||
+            (spared && spared->IsWithinDist3d(&point, radius)) ||
             !bot->IsWithinLOS(point.GetPositionX(), point.GetPositionY(), point.GetPositionZ(),
                               VMAP::ModelIgnoreFlags::M2, LINEOFSIGHT_ALL_CHECKS) ||
             !botAI->CanCastSpell(spellId, point.GetPositionX(), point.GetPositionY(), point.GetPositionZ()))

@@ -62,8 +62,7 @@ struct SgHeldTomb
 
 void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out);
 bool GetSgTombAoe(PlayerbotAI* botAI, uint32& spellId, Position& at);
-bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, Position const& landing, float radius,
-                        ObjectGuid skip = ObjectGuid::Empty);
+bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, Position const& landing, float radius);
 }
 
 #endif

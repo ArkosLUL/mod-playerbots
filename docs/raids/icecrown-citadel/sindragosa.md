@@ -237,7 +237,8 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   Flamestrike or Death and Decay at the tombs' centroid, moved toward the bot in up to four 2 yd steps
   until the point lies 3 yd or more off every tomb (one inside an ice block fails the core's sight
   check), its radius plus 6 yd reaches two tombs, it splashes no held tomb at its splash line (below)
-  unless it lands as a lead cast, and it is in sight and castable.
+  unless it lands as a lead cast, it spares her for a restrained bot, and it is
+  in sight and castable.
 - **Last phase**: the first beacon walks to A, each later one to the spot the one before did not
   take, unless a tomb sits within 6 yd of that spot and none of the other (`sg.beacon` 7, 8).
   At 3 Mystic Buffet stacks (the free tank and healers at 1) a non-holder hides 4 yd behind the
@@ -873,7 +874,7 @@ the platform south and west of her.
 4. `245 tomb spots` 21, `backlash` 20 (all 25H), `cold hits` 18.
 
 **Next pulls should show:** air tombs broken within 4 s of the release (`356 break`), ground area
-spells on them in every air phase (`356 aoe`, `sg.aoe`) and melee on those off her line once she
+spells on them in every air phase (`356 aoe`) and melee on those off her line once she
 lands (`356 melee tombs`), with `asphyxiation` ticks and `299 air wear` down and no rise in Frost
 Bomb deaths behind tombs; heroic carriers on the rim (`355 rim`) and `backlash` on non-carriers
 down; swaps right after a breath and no breath on both tanks (`357 swap`), `293 free flank`
@@ -900,7 +901,7 @@ off, 25N last-phase Asphyxiation under 189 ticks.
 | `sg.hide` | per bot | `bomb <tomb>` (with ` wait` while it casts on before the walk), `buffet <tomb>`, `block <tomb>` (guid counter), `wait` (the last phase's free tank off a beacon, for its tomb), `none` |
 | `sg.tombcover` | traced set, tomb (builds up to 1d5de4ee3) | `1` while a last-phase tomb covers a stacked Buffet hider (10 points over its floor), `0` once lifted |
 | `sg.target` | per bot | `skull`, `boss`, `break`, `tomb`, `hide`, `held`, `tombed`, `opener`, `air`, `flying`, `brake`, `chilled`, `flank` (the free tank between swaps), `none`; air picks `hide`, `tomb`, `lead`, `release`, `break`, and ground `melee` and `wear`, with the tomb |
-| `sg.aoe` | per bot | the spell id of each tomb AoE cast |
+| `sg.aoe` | per bot | the spell id of a tomb AoE cast, written only when it changes |
 | `sg.defensive`, `sg.humancall` | per tank | the button, `covered` (one running covers the hit), `none` (none ready), `idle`; the call to a human tank |
 | `sg.raidcover` | traced map, cover bot | `1` Aura Mastery, `2` Divine Sacrifice, `4` Divine Hymn dealt for the next hit, `0` as it lands |
 | `sg.spare` | traced value | spare Aura Mastery deals, `0` until one |
