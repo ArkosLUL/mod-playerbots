@@ -36,11 +36,11 @@ constexpr uint32 STAND_REST_MS = 3000;
 constexpr Polar OPENING_SPOT{180.0f, 30.0f};
 constexpr Polar MELEE_OPENING{160.0f, 30.0f};
 constexpr char const* MELEE_OPENING_NOTE = "melee opening";
-constexpr int32 DRAG_FROM_PCT = 75;
-constexpr uint32 DRAG_STEP_DEG = 15;
-constexpr uint32 DRAG_STEP_MS = 2000;
-constexpr uint32 DRAG_STEP_HEROIC_MS = 3000;
-constexpr uint32 DRAG_DEG = 180;
+constexpr float DRAG_FROM_PCT = 75.0f;
+constexpr float DRAG_TO_PCT = 71.0f;
+constexpr uint32 DRAG_STEP_MS = 1900;
+constexpr uint8 DRAG_STEP_DEG = 15;
+constexpr uint8 DRAG_DEG = 180;
 constexpr float DETOUR_STEP = 2.0f;
 constexpr float DETOUR_MAX = 20.0f;
 constexpr int DETOUR_ANGLES = 16;
@@ -867,18 +867,22 @@ void UpdateDrag(LkState& st, Creature* boss, uint32 now)
     if (st.phase != IccLichKingPhaseId::One || !boss->IsInCombat())
         return;
 
-    if (boss->HealthAbovePct(DRAG_FROM_PCT))
+    float const health = boss->GetHealthPct();
+    if (health > DRAG_FROM_PCT)
     {
         st.dragMs = 0;
         st.drag = 0;
         return;
     }
 
-    if (!st.dragMs)
-        st.dragMs = now;
+    float const crossed = std::min(1.0f, (DRAG_FROM_PCT - health) / (DRAG_FROM_PCT - DRAG_TO_PCT));
+    float const due = DRAG_STEP_DEG + crossed * (DRAG_DEG - DRAG_STEP_DEG);
+    uint8 const next = static_cast<uint8>(st.drag.Get() + DRAG_STEP_DEG);
+    if (next > due || (st.dragMs && getMSTimeDiff(st.dragMs, now) < DRAG_STEP_MS))
+        return;
 
-    uint32 const steps = getMSTimeDiff(st.dragMs, now) / (st.heroic ? DRAG_STEP_HEROIC_MS : DRAG_STEP_MS) + 1;
-    st.drag = static_cast<uint8>(std::min(DRAG_DEG, steps * DRAG_STEP_DEG));
+    st.drag = next;
+    st.dragMs = now;
 }
 
 void AssignSquares(LkState& st, Creature* boss, std::vector<Player*> const& members)

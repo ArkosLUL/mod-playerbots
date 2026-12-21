@@ -228,8 +228,10 @@ the quarter of phase one the layout turned (25n: 10).
    (Feral) for a druid, which held a Shambling, so couldn't walk to Swipe, at 55
    of 72 waves; runes checked before Death and Decay; no Righteous Defense on
    his victim.
-4. 351: the heroic turn 15° every 3 s (2 s kept on normal, where 75-70% takes
-   24.5 s against 40 s).
+4. 351: the turn paced by his health (`UpdateDrag`), 15° for each eleventh of
+   75-71% and at most one step every 1.9 s: about 3 s a step at 25h, where
+   75-70% takes 40 s, 2 s as before at 25n, where it takes 24.5 s. One rule at
+   every difficulty (decision 30), in place of the first draft's heroic 3 s.
 5. Reader: `--ghouls`, plague carries by end, square moves, `371 squares`,
    `371 his`, `371 traps`, `372 ghouls`, `373 plague`. Tests: 175 pass.
 
@@ -243,8 +245,8 @@ the quarter of phase one the layout turned (25n: 10).
   under the platform (Z 840.9), unchecked past the stairs' 46 yd edge.
 - Melee opening (150°, 23) to (160°, 30), by his square: back if the `347
   reach` median passes 3 s.
-- Heroic turn 3 s: back to 2 s if 25h deaths to Shamblings while turning stay
-  over 169, or `351 winter`'s median falls under 84%.
+- Turn paced by health: back to 2 s a step if 25h deaths to Shamblings while
+  turning stay over 169, or `351 winter`'s median falls under 84% (25n 92%).
 - Pickup walk: dropped if 25h Shamblings' first victims off tanks rise.
 - Pickup hold: dropped if 25h `add tank` misses with a paladin free tank rise.
 
