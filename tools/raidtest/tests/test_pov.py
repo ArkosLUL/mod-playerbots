@@ -1,20 +1,27 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import datetime
+import io
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import pov  # noqa: E402
+import povpage  # noqa: E402
 import soap  # noqa: E402
 
 
@@ -118,6 +125,43 @@ class ServerBusy(unittest.TestCase):
         self.assertTrue(self.owner(""))
 
 
+class Parallel(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+
+    def args(self, camera: str, pool: str) -> argparse.Namespace:
+        return argparse.Namespace(camera=camera, pool=pool, locks=self.root, boss="malygos", views=["overhead"])
+
+    def start(self, camera: str, pool: str, problems: tuple[str, ...] = ("stop here",)) -> tuple[int, int]:
+        with mock.patch.object(pov.soap, "Client"), \
+                mock.patch.object(pov, "preflight", return_value=list(problems)) as preflight, \
+                contextlib.redirect_stderr(io.StringIO()):
+            return pov.record(self.args(camera, pool)), preflight.call_count
+
+    def test_another_camera_on_another_pool_may_record(self):
+        for lock in pov.recording_locks(self.args("Raidrecorder", "icch31")):
+            lock.acquire()
+        self.assertEqual(self.start("raidcamera", "eoe31"), (2, 1))
+
+    def test_a_busy_camera_or_pool_is_refused_before_it_is_touched(self):
+        for lock in pov.recording_locks(self.args("Raidrecorder", "icch31")):
+            lock.acquire()
+        for camera, pool in (("raidrecorder", "eoe31"), ("raidcamera", "icch31")):
+            with self.subTest(camera=camera, pool=pool):
+                self.assertEqual(self.start(camera, pool), (2, 0))
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()), ["recording-icch31", "recording-raidrecorder"])
+
+    def test_a_refused_recording_leaves_no_lock(self):
+        self.start("raidcamera", "eoe31")
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_two_of_the_same_in_one_minute_get_their_own_folder(self):
+        self.assertEqual([pov.new_folder(self.root, "malygos").name for _ in range(3)],
+                         ["malygos", "malygos-2", "malygos-3"])
+
+
 class ClipSeek(unittest.TestCase):
     raw = pov.Raw(pathlib.Path("raw.mkv"), t0_us=1_000_000_000_000_000, start_s=0.25, length_s=600.0)
 
@@ -148,15 +192,17 @@ class ContainerOffset(unittest.TestCase):
 
 class PlaceCamera(unittest.TestCase):
     def test_it_retries_until_the_run_is_watchable(self):
-        replies = iter(["That run's tank isn't in the world yet", "Watching tr-1 (icc-marrowgar)"])
-        sleeps = []
-        reply = pov.place_camera(lambda _: next(replies), "cmd", lambda: 0.0, sleeps.append)
+        replies = iter(["", "That run's tank isn't in the world yet", "", "Watching tr-1 (icc-marrowgar)"])
+        sleeps, sent = [], []
+        reply = pov.place_camera(lambda command: sent.append(command) or next(replies), "Cam", "cmd", lambda: 0.0,
+                                 sleeps.append)
         self.assertTrue(reply.startswith("Watching"))
         self.assertEqual(sleeps, [pov.WATCH_EVERY_S])
+        self.assertEqual(sent, [".revive Cam", "cmd"] * 2)
 
     def test_a_missing_camera_stops_at_once(self):
         with self.assertRaises(pov.PovError):
-            pov.place_camera(lambda _: "No camera character named 'Cam' is online.", "cmd", lambda: 0.0,
+            pov.place_camera(lambda _: "No camera character named 'Cam' is online.", "Cam", "cmd", lambda: 0.0,
                              lambda _: None)
 
     def test_soap_down_is_retried_until_the_window_closes(self):
@@ -166,7 +212,7 @@ class PlaceCamera(unittest.TestCase):
             raise soap.SoapUnavailable("refused")
 
         with self.assertRaises(pov.PovError):
-            pov.place_camera(call, "cmd", lambda: next(clock), lambda _: None)
+            pov.place_camera(call, "Cam", "cmd", lambda: next(clock), lambda _: None)
 
 
 class CaptureCommand(unittest.TestCase):
@@ -196,6 +242,30 @@ class BurnCommand(unittest.TestCase):
         self.assertNotIn("-t", command)
         self.assertEqual(command[command.index("-i") + 1], "pull1.mkv")
         self.assertEqual(command[-1], "pull1.resub.mp4")
+
+
+class StillPicture(unittest.TestCase):
+    REPORT = ("frame:1713 pts:189667  pts_time:189.667\nlavfi.freezedetect.freeze_start=60.567\n"
+              "lavfi.freezedetect.freeze_duration=129.1\nlavfi.freezedetect.freeze_end=189.667\n")
+
+    def test_the_cut_looks_for_a_still_picture(self):
+        command = pov.mux_command(pathlib.Path("ffmpeg.exe"), "pull1", 12.5, 200.0, "raw.mkv")
+        self.assertIn("freezedetect=", command[command.index("-vf") + 1])
+        self.assertIn("file=pull1.still.txt", command[command.index("-vf") + 1])
+
+    def test_a_still_picture_is_a_problem(self):
+        still = pov.still_spans(self.REPORT, 266.0)
+        self.assertEqual(still, [(60.567, 189.667)])
+        clip = pov.PullClip(1, pathlib.Path("t"), "wipe", "70%", 0, 0.0, 266.0, still)
+        self.assertEqual(pov.still_problems([clip]), ["pull 1: the picture stands still from 1:00 to 3:09"])
+
+    def test_one_that_never_moves_again_lasts_to_the_end(self):
+        self.assertEqual(pov.still_spans(self.REPORT + "lavfi.freezedetect.freeze_start=200\n", 266.0),
+                         [(60.567, 189.667), (200.0, 266.0)])
+
+    def test_a_moving_picture_is_no_problem(self):
+        self.assertEqual(pov.still_spans("", 266.0), [])
+        self.assertEqual(pov.still_problems([pov.PullClip(1, pathlib.Path("t"), "kill", "", 0, 0.0, 266.0)]), [])
 
 
 class Ranges(unittest.TestCase):
@@ -288,37 +358,167 @@ class Serve(unittest.TestCase):
         with self.get(path) as reply:
             return reply.read().decode()
 
+    def index(self, name: str, info: object) -> None:
+        folder = self.root / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.json").write_text(json.dumps(info), encoding="utf-8")
+
+    def stream(self, camera: str, title: str) -> None:
+        live = self.root / pov.LIVE_DIR / camera
+        live.mkdir(parents=True)
+        (live / "index.m3u8").write_text("#EXTM3U\n", encoding="utf-8")
+        (live / pov.LIVE_TITLE).write_text(title, encoding="utf-8")
+
+    def test_the_page_is_never_cached(self):
+        with self.get("/") as reply:
+            self.assertEqual(reply.headers["Cache-Control"], "no-store")
+
     def test_the_front_page_lists_each_boss_with_its_newest_video(self):
         body = self.body("/")
-        self.assertIn("<a href='/?boss=lord-marrowgar'>Lord Marrowgar</a> &middot; 2 videos, newest Sun 20 Dec 21:10",
-                      body)
-        self.assertIn("<a href='/?boss=sartharion'>Sartharion</a> &middot; 1 video, newest", body)
+        self.assertIn('<a href="/?boss=lord-marrowgar"><span><b>Lord Marrowgar</b>'
+                      '<span class="dim">2 recordings</span>', body)
+        self.assertIn("25N overhead view, " + povpage.when("20261220-2110"), body)
+        self.assertIn('<b>Sartharion</b><span class="dim">1 recording</span>', body)
         self.assertLess(body.index("Lord Marrowgar"), body.index("Sartharion"))
         self.assertNotIn("pull1", body)
         self.assertNotIn("Live now", body)
 
+    def test_an_empty_folder_says_so(self):
+        self.assertIn("No recordings yet", povpage.page([], [], self.base))
+
     def test_a_boss_page_plays_the_mp4_and_offers_it_to_vlc(self):
         body = self.body("/?boss=lord-marrowgar")
-        mp4 = f"{self.base}/lord-marrowgar-25n-20261220-2110-overhead/pull1.mp4"
-        self.assertIn(f"<a class=play href='{mp4}'>Play</a>", body)
-        self.assertIn(pov.vlc_link(mp4), body)
-        self.assertIn("<h2>25n, overhead view</h2>", body)
-        self.assertLess(body.index("overhead view"), body.index("heal view"))
+        self.assertIn('href="/?watch=lord-marrowgar-25n-20261220-2110-overhead&amp;pull=1"', body)
+        self.assertIn(povpage.vlc_link(f"{self.base}/lord-marrowgar-25n-20261220-2110-overhead/pull1.mp4"), body)
+        self.assertIn("<h2>25N overhead view</h2>", body)
+        self.assertLess(body.index("overhead view"), body.index("healer view"))
         self.assertNotIn("sartharion", body)
 
     def test_a_recording_without_an_mp4_plays_its_mkv_in_vlc(self):
         body = self.body("/?boss=lord-marrowgar")
-        self.assertIn(pov.vlc_link(f"{self.base}/lord-marrowgar-25n-20261220-2100-heal/pull1.mkv"), body)
-        self.assertIn("0:21 Icnrac (heal): Bone Slice", body)
+        self.assertIn(povpage.vlc_link(f"{self.base}/lord-marrowgar-25n-20261220-2100-heal/pull1.mkv"), body)
+        self.assertNotIn("watch=lord-marrowgar-25n-20261220-2100-heal", body)
+        self.assertIn('<time>0:21</time><span class="cause">Bone Slice</span>', body)
+        self.assertIn("<b>Icnrac</b> healer", body)
 
     def test_an_unknown_boss_has_no_recordings(self):
         self.assertIn("No recordings of this boss.", self.body("/?boss=nobody"))
 
-    def test_the_page_shows_a_live_stream(self):
-        (self.root / pov.LIVE_DIR).mkdir()
-        (self.root / pov.LIVE_DIR / "index.m3u8").write_text("#EXTM3U\n", encoding="utf-8")
-        with self.get("/") as reply:
-            self.assertIn("Live now", reply.read().decode())
+    def test_the_watch_page_plays_the_mp4_by_itself(self):
+        body = self.body("/?watch=lord-marrowgar-25n-20261220-2110-overhead&pull=1")
+        self.assertIn('<video src="/lord-marrowgar-25n-20261220-2110-overhead/pull1.mp4" controls autoplay muted'
+                      ' playsinline', body)
+        self.assertIn(povpage.vlc_link(f"{self.base}/lord-marrowgar-25n-20261220-2110-overhead/pull1.mp4"), body)
+        self.assertIn('href="/?boss=lord-marrowgar"', body)
+
+    def test_a_death_jumps_to_just_before_it(self):
+        self.index("sartharion-25n-20261221-1200-tank", {
+            "boss": "sartharion", "view": "tank", "date": "20261221-1200",
+            "pulls": [{"number": 2, "mp4": "pull2.mp4", "length": "5:36", "deaths": [
+                ["0:03", "Ab", "tank", "melee from Sartharion"], ["1:10", "Cd", "heal", "Flame Breath"],
+                ["1:10", "Ef", "ranged", "Flame Breath"], ["1:12", "Gh", "?", "Flame Breath"]]}]})
+        body = self.body("/?watch=sartharion-25n-20261221-1200-tank&pull=2")
+        self.assertIn('pull=2&amp;t=65" data-t="70"', body)
+        self.assertIn('pull=2&amp;t=0" data-t="3"', body)
+        self.assertIn('<span class="times">2 died</span>', body)
+        self.assertEqual(body.count("data-t="), 3)
+        self.assertIn("4 deaths", body)
+        self.assertIn('pull=2&amp;t=65" data-t="70"', self.body("/?boss=sartharion"))
+
+    def test_the_start_time_reaches_the_video_only_as_a_number(self):
+        path = "/?watch=lord-marrowgar-25n-20261220-2110-overhead&pull=1&t="
+        self.assertIn('/pull1.mp4#t=65" controls', self.body(path + "65"))
+        self.assertIn('/pull1.mp4" controls', self.body(path + "%22onerror="))
+
+    def test_the_watch_page_steps_to_the_newer_and_older_recording(self):
+        self.recording("sartharion-25n-20261220-1200-tank", "sartharion", "tank", "20261220-1200", "pull1.mp4", [])
+        newest = "sartharion-25n-20261220-1200-tank"
+        oldest = "sartharion-25n-20261219-1200-overhead"
+        self.assertIn(f'<a class="button" href="/?watch={oldest}&amp;pull=1">Older</a>',
+                      self.body(f"/?watch={newest}"))
+        body = self.body(f"/?watch={oldest}")
+        self.assertIn(f'<a class="button" href="/?watch={newest}&amp;pull=1">Newer</a>', body)
+        self.assertNotIn(">Older<", body)
+
+    def test_a_recording_that_is_gone_says_so(self):
+        for query in ("watch=nothing", "watch=lord-marrowgar-25n-20261220-2110-overhead&pull=9"):
+            with self.subTest(query=query):
+                self.assertIn("This recording is gone.", self.body(f"/?{query}"))
+
+    def test_a_council_shows_each_health_under_the_result(self):
+        self.index("council", {"boss": "iron-council", "pulls": [
+            {"mp4": "a.mp4", "outcome": "wipe", "progress": "30% (Molgeim 40%, Brundir 50%)"},
+            {"mp4": "b.mp4", "outcome": "kill", "progress": "0.2%"},
+            {"mp4": "c.mp4", "outcome": "wipe", "progress": "peak 88%"}]})
+        body = self.body("/?boss=iron-council")
+        self.assertIn('<span class="result">Wipe at 30%</span>', body)
+        self.assertIn("Molgeim 40%, Brundir 50%", body)
+        self.assertIn('<span class="result kill">Kill</span>', body)
+        self.assertIn('<span class="result">Wipe, peak 88%</span>', body)
+        self.assertIn("Pull 2: Kill", self.body("/?watch=council&pull=1"))
+
+    def test_missing_and_odd_fields_do_not_break_a_page(self):
+        self.index("bare", {})
+        self.index("nulls", dict.fromkeys(("title", "boss", "diff", "view", "date", "run", "pulls", "problems")))
+        self.index("odd", {"date": 20261220, "problems": ["no trace"], "pulls": [
+            {}, 7, None, {"file": "pull4.mkv"}, {"mp4": "pull5.mp4", "camera": [["0:10"]], "length": 5, "deaths": [
+                ["1:00"], "junk", ["9:99", None, None, None], ["2:00", "Ab", "tank", "Fire", "more"]]}]})
+        self.index("a-list", [1, 2])
+        self.assertIn('href="/?boss="', self.body("/"))
+        body = self.body("/?boss=")
+        self.assertIn("Problem: no trace", body)
+        self.assertIn(povpage.vlc_link(f"{self.base}/odd/pull4.mkv"), body)
+        self.assertIn("3 deaths, first at 1:00", body)
+        self.assertIn("No pull was cut from this recording.", body)
+        for number in range(1, 6):
+            self.body(f"/?watch=odd&pull={number}")
+
+    def test_text_from_an_index_is_escaped(self):
+        bad = "<script>alert('x\"')</script>"
+        pull = dict.fromkeys(("number", "file", "mp4", "outcome", "progress", "length"), bad)
+        pull |= {"camera": [[bad, bad], [bad, bad]], "deaths": [["0:21", bad, bad, bad], [bad, bad, bad, bad]]}
+        self.index("bad", dict.fromkeys(("title", "boss", "view", "diff", "date", "run"), bad)
+                   | {"problems": [bad], "pulls": [pull]})
+        self.stream("cam", bad)
+        for query in ("", "?boss=" + urllib.parse.quote(bad), "?watch=bad", "?live=cam"):
+            with self.subTest(query=query):
+                body = self.body(f"/{query}")
+                self.assertNotIn("<script>alert", body)
+                self.assertNotIn("alert('x", body)
+                self.assertIn("&lt;script&gt;", body.lower())
+
+    def test_no_page_asks_another_host(self):
+        self.stream("raidcamera", "malygos 25n, overhead view")
+        for query in ("", "?boss=lord-marrowgar", "?watch=lord-marrowgar-25n-20261220-2110-overhead",
+                      "?live=raidcamera"):
+            body = self.body(f"/{query}")
+            for address in re.findall(r"""(?:src|href|action)="([^"]*)"|url\(([^)]*)\)|@import""", body):
+                with self.subTest(query=query, address=address):
+                    self.assertRegex(address[0], r"^(/(?!/)|data:|vlc-x-callback://)")
+
+    def test_the_front_page_shows_each_cameras_live_stream(self):
+        self.stream("raidrecorder", "the-lich-king 25h, ranged view")
+        self.stream("raidcamera", "malygos 25n, overhead view")
+        body = self.body("/")
+        for camera, name, view in (("raidrecorder", "The Lich King", "25H ranged view"),
+                                   ("raidcamera", "Malygos", "25N overhead view")):
+            self.assertIn(f'<a class="stream" href="/?live={camera}">', body)
+            self.assertIn(f"<b>{name}</b>", body)
+            self.assertIn(f"Live now</span> {view}", body)
+
+    def test_the_live_page_plays_the_stream_and_offers_it_to_vlc(self):
+        self.stream("raidrecorder", "the-lich-king 25h, ranged view")
+        self.stream("raidcamera", "test stream")
+        path = f"/{pov.LIVE_DIR}/raidrecorder/index.m3u8"
+        body = self.body("/?live=raidrecorder")
+        self.assertIn(f'<video src="{path}" controls autoplay muted playsinline', body)
+        self.assertIn(povpage.vlc_link(self.base + path), body)
+        self.assertIn(f"<code>{self.base}{path}</code>", body)
+        self.assertIn('href="/?live=raidcamera">Also live: test stream</a>', body)
+        self.assertIn('href="/?boss=the-lich-king"', body)
+
+    def test_a_stream_that_is_over_says_so(self):
+        self.assertIn("This stream has ended.", self.body("/?live=raidcamera"))
 
     def test_writes_are_refused(self):
         request = urllib.request.Request(self.base + "/x", data=b"1", method="POST")
@@ -326,6 +526,22 @@ class Serve(unittest.TestCase):
             urllib.request.urlopen(request, timeout=10)
         caught.exception.close()
         self.assertEqual(caught.exception.code, 405)
+
+
+class PageDates(unittest.TestCase):
+    def test_recent_days_are_named(self):
+        today = datetime.date(2026, 12, 21)
+        for stamp, words in (("20261221-1921", "today 19:21"), ("20261220-0107", "yesterday 01:07"),
+                             ("20261219-1200", "Sat 19 Dec 12:00"), ("20251219-1200", "19 Dec 2025 12:00"),
+                             ("soon", "soon"), ("", "")):
+            with self.subTest(stamp=stamp):
+                self.assertEqual(povpage.when(stamp, today), words)
+
+    def test_clocks(self):
+        for clock, seconds in (("0:21", 21), ("5:36", 336), ("1:02:03", 3723), ("9:99", None), ("x", None),
+                               (None, None)):
+            with self.subTest(clock=clock):
+                self.assertEqual(povpage.seconds(clock), seconds)
 
 
 class IndexMarkdown(unittest.TestCase):

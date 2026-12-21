@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse
 import ctypes
 import datetime
-import html
 import http.server
+import itertools
 import json
 import math
 import os
@@ -17,10 +17,11 @@ import subprocess
 import sys
 import time
 import urllib.parse
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Callable
 
 import dc
+import povpage
 import server
 import soap
 import wowclient
@@ -32,9 +33,10 @@ from raidtest import CORE, DC_RUNS_FILE, SETTLE_S
 from wowclient import ClientError
 
 LOCKS = server.LOCK_DIR.parent
-RECORDING = "recording"
+RECORDING = "recording-"
 OUT_ROOT = pathlib.Path("D:/OBSRecordings/raid-pov")
 LIVE_DIR = "_live"
+LIVE_TITLE = "title.txt"
 FFMPEG = pathlib.Path("A:/Whisper/ffmpeg/bin/ffmpeg.exe")
 WOW_CLIENT = pathlib.Path("A:/WOW/world of warcraft 3.3.5a hd")
 PORT = 8770
@@ -42,6 +44,7 @@ ROLE_VIEWS = ("tank", "heal", "ranged", "melee")
 RECORDING_POOL = 31
 WATCH_WINDOW_S = 600.0
 WATCH_EVERY_S = 5.0
+STILL_S = 10
 
 FPS = 30
 WIDTH, HEIGHT = 2560, 1440
@@ -55,6 +58,7 @@ OVERHEAD: dict[str, tuple[str, float]] = {
     "sindragosa": ("4421.5,2469.6,203.4,0", 70.0),
     "professor-putricide": ("4356,3227.5,389.4,4.7124", 62.0),
     "the-lich-king": ("511,-2114.5,840.9,1.5708", 75.0),
+    "malygos": ("754,1300.5,266.2,0", 80.0),
 }
 OVERHEAD_HEIGHT = 40.0
 # same slot as RaidPov's VIEWS.overhead, the dots read its distance and pitch
@@ -71,6 +75,16 @@ def view_ok(view: str) -> bool:
 
 def folder_name(boss: str, diff: str, stamp: str, view: str) -> str:
     return f"{boss}-{diff}-{stamp}-{view.replace(':', '-')}"
+
+
+def new_folder(root: pathlib.Path, name: str) -> pathlib.Path:
+    for number in itertools.count(1):
+        folder = root / (name if number == 1 else f"{name}-{number}")
+        try:
+            folder.mkdir(parents=True)
+            return folder
+        except FileExistsError:
+            continue
 
 
 def parse_point(text: str) -> tuple[float, ...]:
@@ -255,11 +269,13 @@ def clip_seek(raw: Raw, pull_ts_ms: int, offset_ms: int, clip_from: int, clip_to
     return seek, max(0.0, (clip_to - clip_from) / 1000), clip_from
 
 
-def place_camera(call: Callable[[str], str], command: str, clock: Callable[[], float],
+def place_camera(call: Callable[[str], str], camera: str, command: str, clock: Callable[[], float],
                  sleep: Callable[[float], None], window_s: float = WATCH_WINDOW_S) -> str:
     deadline = clock() + window_s
     while True:
         try:
+            # its body stands in the arena and can die there, and a dead one gets "Watching" but no camera
+            call(f".revive {camera}")
             reply = call(command)
         except soap.SoapUnavailable as exc:
             reply = str(exc)
@@ -281,6 +297,7 @@ class PullClip:
     clip_from: int
     seek: float
     length: float
+    still: list[tuple[float, float]] = field(default_factory=list)
 
 
 def spawn_point(trace: Trace, query=wowclient.query) -> tuple[float, ...] | None:
@@ -327,7 +344,8 @@ def write_subs(folder: pathlib.Path, stem: str, trace: Trace, clip_from: int, cl
 def mux_command(ffmpeg: pathlib.Path, stem: str, seek: float, length: float, raw_name: str) -> list[str]:
     return [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{seek:.3f}", "-i", raw_name,
             "-i", f"{stem}.ass", "-i", f"{stem}.chapters.txt", "-t", f"{length:.3f}",
-            "-map", "0:v", "-map", "1:s", "-map_metadata", "2", "-map_chapters", "2", *CLIP_ENCODE,
+            "-map", "0:v", "-map", "1:s", "-map_metadata", "2", "-map_chapters", "2",
+            "-vf", f"freezedetect=n=-60dB:d={STILL_S},metadata=mode=print:file={stem}.still.txt", *CLIP_ENCODE,
             "-c:s", "copy", "-metadata:s:s:0", "title=Raid POV", "-disposition:s:0", "default", f"{stem}.mkv"]
 
 
@@ -338,6 +356,17 @@ def burn_command(ffmpeg: pathlib.Path, stem: str, source: str, out: str, seek: f
     return [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y", *cut, "-i", source,
             "-i", f"{stem}.chapters.txt", *span, "-map", "0:v", "-map_metadata", "1", "-map_chapters", "1",
             "-vf", f"ass={stem}.ass", *CLIP_ENCODE, "-movflags", "+faststart", out]
+
+
+def still_spans(report: str, length: float) -> list[tuple[float, float]]:
+    marks = re.findall(r"freeze_(start|end)=([\d.]+)", report)
+    starts, ends = ([float(at) for kind, at in marks if kind == wanted] for wanted in ("start", "end"))
+    return list(itertools.zip_longest(starts, ends, fillvalue=length))
+
+
+def still_problems(clips: list[PullClip]) -> list[str]:
+    return [f"pull {clip.number}: the picture stands still from {subtitles.video_clock(int(start * 1000))}"
+            f" to {subtitles.video_clock(int(end * 1000))}" for clip in clips for start, end in clip.still]
 
 
 def cut_pull(args, folder: pathlib.Path, raw: Raw, offset_ms: int, number: int, trace_path: pathlib.Path,
@@ -353,7 +382,10 @@ def cut_pull(args, folder: pathlib.Path, raw: Raw, offset_ms: int, number: int, 
     run(mux_command(args.ffmpeg, stem, seek, length, raw.path.name), cwd=folder, check=True, capture_output=True)
     run(burn_command(args.ffmpeg, stem, raw.path.name, f"{stem}.mp4", seek, length), cwd=folder, check=True,
         capture_output=True)
-    return PullClip(number, trace_path, outcome, progress, clip_from, seek, length)
+    report = folder / f"{stem}.still.txt"
+    still = still_spans(report.read_text(encoding="utf-8"), length)
+    report.unlink()
+    return PullClip(number, trace_path, outcome, progress, clip_from, seek, length, still)
 
 
 def pull_entry(clip: PullClip) -> dict:
@@ -398,8 +430,7 @@ def index_markdown(info: dict) -> str:
 def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
                 saved: tuple[float, float] | None = None) -> int:
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
-    folder = args.out / folder_name(args.boss, args.diff, stamp, view)
-    folder.mkdir(parents=True, exist_ok=False)
+    folder = new_folder(args.out, folder_name(args.boss, args.diff, stamp, view))
     print(f"{view}: recording into {folder}", file=sys.stderr)
 
     at, height = overhead_point(args.boss, args.at, args.height) if view == "overhead" else (None, None)
@@ -407,12 +438,16 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
                           time.sleep, unavailable=(soap.SoapUnavailable,))
     print(f"{view}: run {run_id} started", file=sys.stderr)
 
-    capture = Capture(args.ffmpeg, hwnd, folder / "raw.mkv", args.out / LIVE_DIR)
+    title = f"{args.boss} {args.diff}, {view} view"
+    live = args.out / LIVE_DIR / args.camera.lower()
+    capture = Capture(args.ffmpeg, hwnd, folder / "raw.mkv", live)
     problems: list[str] = []
     try:
-        reply = place_camera(call, watch_command(run_id, args.camera, view, at, height), time.monotonic, time.sleep)
+        reply = place_camera(call, args.camera, watch_command(run_id, args.camera, view, at, height),
+                             time.monotonic, time.sleep)
         print(f"{view}: {reply.strip().splitlines()[0]}", file=sys.stderr)
         capture.start()
+        (live / LIVE_TITLE).write_text(title, encoding="utf-8")
         runs = dc.wait_runs(call, [run_id], lambda: dc.read_log(DC_RUNS_FILE), time.monotonic, time.sleep,
                             unavailable=(soap.SoapUnavailable,))
     except (PovError, dc.DcError) as exc:
@@ -431,7 +466,7 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
             code = capture.stop()
             if code:
                 problems.append(f"ffmpeg exited {code}, see ffmpeg.log")
-        clear_live(args.out / LIVE_DIR)
+        clear_live(live)
 
     if not capture.raw.is_file():
         try:
@@ -470,11 +505,12 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
                 detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) and exc.stderr else exc
                 problems.append(f"pull {row.number}: {detail}")
 
+    still = still_problems(clips)
     info = {
-        "title": f"{args.boss} {args.diff}, {view} view",
+        "title": title,
         "boss": args.boss, "diff": args.diff, "view": view, "date": stamp, "run": run_id, "pool": args.pool,
         "scenario": args.scenario, "camera": args.camera, "pulls": [pull_entry(clip) for clip in clips],
-        "problems": problems,
+        "problems": problems + still,
     }
     if camera:
         info["overhead"] = asdict(camera)
@@ -485,34 +521,38 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
         capture.raw.unlink()
         capture.raw.with_suffix(".json").unlink(missing_ok=True)
     print(f"{view}: {len(clips)} pull(s) cut" + (f", kept raw.mkv: {'; '.join(problems)}" if problems else ""),
-          file=sys.stderr)
+          *still, sep="\n", file=sys.stderr)
     return 0 if clips and not problems else 3
 
 
+def recording_locks(args) -> list[server.ServerLock]:
+    owner = server.owner_text(f"raid pov recording: {args.boss} {','.join(args.views)} "
+                              f"with {args.camera} on {args.pool}")
+    return [server.ServerLock(args.locks / f"{RECORDING}{name}", owner) for name in (args.camera.lower(), args.pool)]
+
+
 def record(args) -> int:
+    args.camera = wowclient.character(args.camera)
     try:
         call = soap.Client()
     except soap.SoapError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
-    problems = preflight(args, call)
-    if problems:
-        for problem in problems:
-            print(f"refused: {problem}", file=sys.stderr)
-        return 2
-
-    lock = server.ServerLock(args.locks / RECORDING,
-                             server.owner_text(f"raid pov recording: {args.boss} {','.join(args.views)}"))
+    locks = recording_locks(args)
     try:
-        lock.acquire()
+        for lock in locks:
+            lock.acquire()
     except server.LockHeld as exc:
-        print(f"refused: a recording is already running: {exc.owner}", file=sys.stderr)
+        for lock in locks:
+            lock.release()
+        print(f"refused: that camera or pool is already recording: {exc.owner}", file=sys.stderr)
         return 2
     try:
-        # check again now ours is up: window.sh takes the server lock first, then waits on ours
-        busy = server_busy(args.locks)
-        if busy:
-            print(f"refused: the server is being rebuilt or restarted: {busy}", file=sys.stderr)
+        # only after our locks: it switches the camera off, and window.sh waits on us once it has the server lock
+        problems = preflight(args, call)
+        if problems:
+            for problem in problems:
+                print(f"refused: {problem}", file=sys.stderr)
             return 2
         keep_awake(True)
         session = wowclient.bring_up(args.camera, args.wow, (WIDTH, HEIGHT), CORE,
@@ -527,7 +567,8 @@ def record(args) -> int:
             wowclient.close(session)
     finally:
         keep_awake(False)
-        lock.release()
+        for lock in locks:
+            lock.release()
 
 
 def ask_password(prompt: str) -> str:
@@ -544,6 +585,7 @@ def ask_password(prompt: str) -> str:
 
 
 def camera_setup(args) -> int:
+    args.camera = wowclient.character(args.camera)
     account = wowclient.camera_account(args.camera)
     prompt = f"Password of the WoW account {account}, which {args.camera} is on:"
     for _ in range(3):
@@ -557,15 +599,21 @@ def camera_setup(args) -> int:
     else:
         print(f"refused: three wrong passwords for {account}", file=sys.stderr)
         return 2
-    wowclient.save_credentials(account, password)
+    wowclient.save_password(account, password)
     print(f"stored {account}'s password, readable only by this Windows user")
 
-    lock = server.ServerLock(args.locks / "server", "")
-    if lock.path.is_dir():
-        print(f"skipped the trial login while the server lock is held: {lock.read_owner() or 'no owner yet'}")
+    held = server.ServerLock(args.locks / "server", "")
+    if held.path.is_dir():
+        print(f"skipped the trial login while the server lock is held: {held.read_owner() or 'no owner yet'}")
         return 0
-    session = wowclient.bring_up(args.camera, args.wow, (WIDTH, HEIGHT), CORE)
-    wowclient.close(session)
+    try:
+        with server.ServerLock(args.locks / f"{RECORDING}{args.camera.lower()}",
+                               server.owner_text(f"raid pov trial login of {args.camera}")):
+            session = wowclient.bring_up(args.camera, args.wow, (WIDTH, HEIGHT), CORE)
+            wowclient.close(session)
+    except server.LockHeld as exc:
+        print(f"skipped the trial login, the camera is in use: {exc.owner}")
+        return 0
     print(f"trial login worked: {args.camera} logged in and out")
     return 0
 
@@ -633,82 +681,31 @@ def parse_range(header: str, size: int) -> tuple[int, int] | None:
     return start, end
 
 
-def vlc_link(url: str) -> str:
-    return "vlc-x-callback://x-callback-url/stream?url=" + urllib.parse.quote(url, safe="")
-
-
 def recordings(root: pathlib.Path) -> list[tuple[pathlib.Path, dict]]:
     folders = [f for f in root.iterdir() if f.is_dir() and not f.name.startswith("_")] if root.is_dir() else []
     found = []
     for folder in folders:
         try:
-            found.append((folder, json.loads((folder / "index.json").read_text(encoding="utf-8"))))
+            info = json.loads((folder / "index.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-    return sorted(found, key=lambda item: (item[1].get("date", ""), item[0].name), reverse=True)
+        if isinstance(info, dict):
+            found.append((folder, info))
+    return sorted(found, key=lambda item: (str(item[1].get("date") or ""), item[0].name), reverse=True)
 
 
-def boss_name(slug: str) -> str:
-    return " ".join(word.capitalize() for word in slug.split("-")) or "Other"
-
-
-def when(stamp: str) -> str:
+def live_title(live: pathlib.Path) -> str:
     try:
-        return datetime.datetime.strptime(stamp, "%Y%m%d-%H%M").strftime("%a %d %b %H:%M")
-    except ValueError:
-        return stamp
+        return (live / LIVE_TITLE).read_text(encoding="utf-8").strip()
+    except OSError:
+        return live.name
 
 
-def page(root: pathlib.Path, base: str, boss: str | None = None) -> str:
-    title = "Raid POV" if boss is None else f"Raid POV: {boss_name(boss)}"
-    out = ["<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>",
-           f"<title>{html.escape(title)}</title><style>body{{font:16px -apple-system,sans-serif;margin:1em;"
-           "max-width:60em}a.play{display:inline-block;padding:.4em .8em;background:#246;color:#fff;"
-           "border-radius:.4em;text-decoration:none;margin:.2em 0}li{margin:.3em 0}.live{background:#a22}</style>"]
-    found = recordings(root)
-    if boss is None:
-        out.append("<h1>Raid POV</h1>")
-        live = root / LIVE_DIR / "index.m3u8"
-        if live.is_file():
-            url = f"{base}/{LIVE_DIR}/index.m3u8"
-            out.append(f"<p><b>Live now</b> <a class='play live' href='{html.escape(vlc_link(url))}'>Play in VLC</a>"
-                       f" <a href='{html.escape(url)}'>Safari</a></p>")
-        bosses: dict[str, list[dict]] = {}
-        for _, info in found:
-            bosses.setdefault(info.get("boss", ""), []).append(info)
-        out.append("<ul>" + "".join(
-            f"<li><a href='/?boss={html.escape(urllib.parse.quote(slug))}'>{html.escape(boss_name(slug))}</a>"
-            f" &middot; {len(infos)} video{'s' if len(infos) > 1 else ''}, newest"
-            f" {html.escape(when(infos[0].get('date', '')))}</li>"
-            for slug, infos in bosses.items()) + "</ul>" if bosses else "<p>No recordings yet.</p>")
-        return "".join(out)
-
-    out.append(f"<p><a href='/'>All bosses</a></p><h1>{html.escape(boss_name(boss))}</h1>")
-    shown = [(folder, info) for folder, info in found if info.get("boss", "") == boss]
-    if not shown:
-        out.append("<p>No recordings of this boss.</p>")
-    for folder, info in shown:
-        heading = (f"{info['diff']}, {info['view']} view" if info.get("diff") and info.get("view")
-                   else info.get("title", folder.name))
-        out.append(f"<h2>{html.escape(heading)}</h2><p>{html.escape(when(info.get('date', '')))}"
-                   f" &middot; {html.escape(info.get('run', ''))}</p>")
-        for pull in info.get("pulls", []):
-            result = pull["outcome"] + (f", {pull['progress']}" if pull.get("progress") else "")
-            out.append(f"<h3>Pull {pull['number']}: {html.escape(result)} ({html.escape(pull['length'])})</h3>")
-            if pull.get("mp4"):
-                url = f"{base}/{urllib.parse.quote(folder.name)}/{urllib.parse.quote(pull['mp4'])}"
-                out.append(f"<a class=play href='{html.escape(url)}'>Play</a>"
-                           f" <a href='{html.escape(vlc_link(url))}'>in VLC</a>")
-            else:
-                url = f"{base}/{urllib.parse.quote(folder.name)}/{urllib.parse.quote(pull['file'])}"
-                out.append(f"<a class=play href='{html.escape(vlc_link(url))}'>Play in VLC</a>")
-            if pull.get("deaths"):
-                out.append("<ul>" + "".join(
-                    f"<li>{html.escape(at)} {html.escape(name)} ({html.escape(role)}): {html.escape(cause)}</li>"
-                    for at, name, role, cause in pull["deaths"]) + "</ul>")
-        for problem in info.get("problems", []):
-            out.append(f"<p>Problem: {html.escape(problem)}</p>")
-    return "".join(out)
+def page(root: pathlib.Path, base: str, query: str = "") -> str:
+    streams = [povpage.Stream(stream.parent.name, live_title(stream.parent),
+                              f"/{LIVE_DIR}/{urllib.parse.quote(stream.parent.name)}/{stream.name}")
+               for stream in sorted((root / LIVE_DIR).glob("*/index.m3u8"))]
+    return povpage.page([(folder.name, info) for folder, info in recordings(root)], streams, base, query)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -741,9 +738,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.remaining = None
         parts = urllib.parse.urlsplit(self.path)
         if parts.path in ("", "/", "/index.html"):
-            boss = urllib.parse.parse_qs(parts.query).get("boss", [None])[0]
             body = page(pathlib.Path(self.root), f"http://{self.headers.get('Host', f'localhost:{PORT}')}",
-                        boss).encode()
+                        parts.query).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

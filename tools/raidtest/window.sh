@@ -7,9 +7,9 @@ LOCKS=${RT_LOCKS:-G:/DevStuff/GitHub/.wave-loop/locks}
 LOCK=$LOCKS/server
 mkdir "$LOCK" || { echo "server lock held by: $(cat "$LOCK/owner")"; exit 1; }
 wait_for_recording() {
-  [ -d "$LOCKS/recording" ] || return 0
-  echo "waiting for the recording to end: $(cat "$LOCKS/recording/owner" 2>/dev/null)"
-  while [ -d "$LOCKS/recording" ]; do sleep 20; done
+  compgen -G "$LOCKS/recording-*" > /dev/null || return 0
+  echo "waiting for the recordings to end: $(cat "$LOCKS"/recording-*/owner 2>/dev/null)"
+  while compgen -G "$LOCKS/recording-*" > /dev/null; do sleep 20; done
 }
 cd "$ROOT" || exit 1
 F="-f docker-compose.yml -f docker-compose.override.yml -f .agents/plans/worldserver-build/compose.build.yml"

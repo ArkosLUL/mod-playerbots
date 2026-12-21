@@ -4,6 +4,7 @@ import ctypes
 import ctypes.wintypes as wintypes
 import hashlib
 import json
+import msvcrt
 import os
 import pathlib
 import re
@@ -11,11 +12,12 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Iterator
 
 CLIENT_EXE = "wow_loot64.exe"
-CREDENTIALS = pathlib.Path(os.environ.get("LOCALAPPDATA", ".")) / "raid-pov" / "camera.dpapi"
+STATE = pathlib.Path(os.environ.get("LOCALAPPDATA", ".")) / "raid-pov"
 
 SRP_N = int("894B645E89E1535BBDAD5B8B290650530801B18EBFBF5E8FAB3C82872A3E9BB7", 16)
 SRP_G = 7
@@ -28,6 +30,7 @@ ENTER_WORLD_WAIT_S = 10.0
 CLOSE_TIMEOUT_S = 30.0
 LOGOUT_WAIT_S = 120.0
 POLL_S = 1.0
+CONFIG_POLL_S = 0.5
 FOCUS_POLL_S = 0.1
 HAND_OVER_TIMEOUT_S = 10.0
 HAND_OVER_RETRY_S = 1.0
@@ -73,16 +76,66 @@ def _dpapi(protect: bool, data: bytes) -> bytes:
         kernel32.LocalFree(result.data)
 
 
-def save_credentials(account: str, password: str, path: pathlib.Path = CREDENTIALS) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(_dpapi(True, json.dumps({"account": account, "password": password}).encode("utf-8")))
+def credentials_file(account: str, state: pathlib.Path) -> pathlib.Path:
+    return state / f"camera-{checked(account, ACCOUNT, 'account name').lower()}.dpapi"
 
 
-def load_credentials(path: pathlib.Path = CREDENTIALS) -> tuple[str, str] | None:
+def save_password(account: str, password: str, state: pathlib.Path = STATE) -> None:
+    state.mkdir(parents=True, exist_ok=True)
+    credentials_file(account, state).write_bytes(
+        _dpapi(True, json.dumps({"account": account, "password": password}).encode("utf-8")))
+
+
+def load_password(account: str, state: pathlib.Path = STATE) -> str | None:
+    path = credentials_file(account, state)
     if not path.is_file():
         return None
-    stored = json.loads(_dpapi(False, path.read_bytes()).decode("utf-8"))
-    return stored["account"], stored["password"]
+    return json.loads(_dpapi(False, path.read_bytes()).decode("utf-8"))["password"]
+
+
+def claim_client(camera: str, pid: int, state: pathlib.Path = STATE) -> None:
+    folder = state / "clients"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{camera.lower()}.pid").write_text(str(pid), encoding="utf-8")
+
+
+def release_client(camera: str, state: pathlib.Path = STATE) -> None:
+    (state / "clients" / f"{camera.lower()}.pid").unlink(missing_ok=True)
+
+
+def claimed_clients(state: pathlib.Path = STATE) -> dict[str, int]:
+    found = {}
+    for path in (state / "clients").glob("*.pid"):
+        try:
+            found[path.stem] = int(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+    return found
+
+
+def windows_for(camera: str, windows: list[tuple[int, int]], claimed: dict[str, int]) -> list[tuple[int, int]]:
+    own = [window for window in windows if window[1] == claimed.get(camera.lower())]
+    taken = {pid for name, pid in claimed.items() if name != camera.lower()}
+    return own or [window for window in windows if window[1] not in taken]
+
+
+# all clients share one Config.wtf, read at start and rewritten at exit, so only one may start or close at a time
+@contextmanager
+def config_turn(state: pathlib.Path = STATE) -> Iterator[None]:
+    state.mkdir(parents=True, exist_ok=True)
+    with (state / "config.lock").open("a+b") as handle:
+        while True:
+            handle.seek(0)
+            try:
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                time.sleep(CONFIG_POLL_S)
+        try:
+            yield
+        finally:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 def srp_verifier(account: str, password: str, salt: bytes) -> bytes:
@@ -221,14 +274,6 @@ def client_windows(client: pathlib.Path) -> list[tuple[int, int]]:
     return found
 
 
-def find_window(client: pathlib.Path) -> tuple[int, bool]:
-    found = client_windows(client)
-    if not found:
-        return 0, False
-    ctypes.windll.user32.IsIconic.argtypes = [ctypes.c_void_p]
-    return found[0][0], bool(ctypes.windll.user32.IsIconic(found[0][0]))
-
-
 def unminimize(hwnd: int) -> None:
     user32 = ctypes.windll.user32
     user32.IsIconic.argtypes = [ctypes.c_void_p]
@@ -294,7 +339,7 @@ def _owner(hwnd: int) -> tuple[int, int]:
     return thread, pid.value
 
 
-def takes_focus(hwnd: int, client_pid: int) -> bool:
+def takes_focus(hwnd: int, cameras: set[int]) -> bool:
     user32, dwm = ctypes.windll.user32, ctypes.windll.dwmapi
     for name in ("IsWindow", "IsWindowVisible", "IsIconic", "GetWindowTextLengthW"):
         getattr(user32, name).argtypes = [ctypes.c_void_p]
@@ -302,7 +347,7 @@ def takes_focus(hwnd: int, client_pid: int) -> bool:
     user32.GetWindow.restype = ctypes.c_void_p
     user32.GetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int]
     dwm.DwmGetWindowAttribute.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint]
-    if not hwnd or not user32.IsWindow(hwnd) or _owner(hwnd)[1] == client_pid:
+    if not hwnd or not user32.IsWindow(hwnd) or _owner(hwnd)[1] in cameras:
         return False
     cloaked = ctypes.c_uint()
     dwm.DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, ctypes.byref(cloaked), ctypes.sizeof(cloaked))
@@ -311,12 +356,12 @@ def takes_focus(hwnd: int, client_pid: int) -> bool:
                 and not user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW)
 
 
-def window_below(hwnd: int, client_pid: int) -> int:
+def window_below(hwnd: int, cameras: set[int]) -> int:
     user32 = ctypes.windll.user32
     user32.GetWindow.argtypes = [ctypes.c_void_p, ctypes.c_uint]
     user32.GetWindow.restype = ctypes.c_void_p
     below = user32.GetWindow(hwnd, GW_HWNDNEXT)
-    while below and not takes_focus(below, client_pid):
+    while below and not takes_focus(below, cameras):
         below = user32.GetWindow(below, GW_HWNDNEXT)
     return below or 0
 
@@ -345,8 +390,13 @@ class FocusGuard:
         ctypes.windll.user32.GetForegroundWindow.restype = ctypes.c_void_p
         return ctypes.windll.user32.GetForegroundWindow() or 0
 
+    # leave the other camera's client out, or the two guards keep passing the focus back and forth
+    def cameras(self) -> set[int]:
+        return {self.pid, *claimed_clients().values()}
+
     def give_back(self, front: int) -> None:
-        target = self.previous if takes_focus(self.previous, self.pid) else window_below(front, self.pid)
+        cameras = self.cameras()
+        target = self.previous if takes_focus(self.previous, cameras) else window_below(front, cameras)
         if not target or hand_over(front, target):
             return
         # windows can keep refusing SetForegroundWindow in this process, a freshly started one gets through
@@ -362,11 +412,12 @@ class FocusGuard:
         ctypes.windll.user32.PeekMessageW(ctypes.byref(wintypes.MSG()), None, 0, 0, PM_NOREMOVE)
         while not self.stopped.wait(FOCUS_POLL_S):
             front = self.foreground()
-            if not front:
+            if not front or front == self.previous:
                 continue
-            if _owner(front)[1] == self.pid:
+            pid = _owner(front)[1]
+            if pid == self.pid:
                 self.give_back(front)
-            else:
+            elif pid not in self.cameras():
                 self.previous = front
 
     def stop(self) -> None:
@@ -376,6 +427,7 @@ class FocusGuard:
 
 @dataclass
 class Session:
+    camera: str
     hwnd: int
     process: subprocess.Popen | None = None
     guard: FocusGuard | None = None
@@ -445,65 +497,74 @@ def window_of(process: subprocess.Popen, client: pathlib.Path, timeout_s: float 
     raise ClientError(f"the client opened no window in {timeout_s:.0f} s")
 
 
+def end_client(session: Session) -> None:
+    if session.process is not None and session.process.poll() is None:
+        try:
+            _post(session.hwnd, WM_CLOSE, 0, 0)
+        except ClientError:
+            pass
+        try:
+            session.process.wait(CLOSE_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            session.process.kill()
+            session.process.wait(CLOSE_TIMEOUT_S)
+    if session.guard:
+        session.guard.stop()
+    release_client(session.camera)
+
+
 def close(session: Session) -> None:
     if session.restore:
         place_window(session.hwnd, session.restore)
-    if session.process is None or session.process.poll() is not None:
-        if session.guard:
-            session.guard.stop()
-        return
-    try:
-        _post(session.hwnd, WM_CLOSE, 0, 0)
-    except ClientError:
-        pass
-    try:
-        session.process.wait(CLOSE_TIMEOUT_S)
-    except subprocess.TimeoutExpired:
-        session.process.kill()
-        session.process.wait(CLOSE_TIMEOUT_S)
-    if session.guard:
-        session.guard.stop()
+    with config_turn():
+        end_client(session)
 
 
-def start_client(client: pathlib.Path, core: pathlib.Path | None, size: tuple[int, int]) -> Session:
-    previous = FocusGuard.foreground()
-    process = launch(client, core)
-    session = Session(0, process, FocusGuard(process.pid, previous))
-    try:
-        session.hwnd = window_of(process, client)
-        fit_window(session.hwnd, size)
-    except BaseException:
-        close(session)
-        raise
+def start_client(camera: str, client: pathlib.Path, core: pathlib.Path | None, size: tuple[int, int],
+                 config: dict[str, str]) -> Session:
+    with config_turn():
+        previous = FocusGuard.foreground()
+        write_config(client, config)
+        process = launch(client, core)
+        claim_client(camera, process.pid)
+        session = Session(camera, 0, process, FocusGuard(process.pid, previous))
+        try:
+            session.hwnd = window_of(process, client)
+            fit_window(session.hwnd, size)
+        except BaseException:
+            end_client(session)
+            raise
     return session
 
 
 def bring_up(camera: str, client: pathlib.Path, size: tuple[int, int], core: pathlib.Path | None = None,
              log: Callable[[str], None] = print) -> Session:
-    if online(camera) and not client_windows(client):
+    def windows() -> list[tuple[int, int]]:
+        return windows_for(camera, client_windows(client), claimed_clients())
+
+    if online(camera) and not windows():
         log(f"camera: {camera} is still in the world with no client open, waiting for the logout")
         wait_for(lambda: not online(camera), LOGOUT_WAIT_S, time.monotonic, time.sleep)
     if online(camera):
-        windows = client_windows(client)
-        if len(windows) != 1:
-            raise ClientError(f"{camera} is online but {len(windows)} 3.3.5 clients are open: "
+        found = windows()
+        if len(found) != 1:
+            raise ClientError(f"{camera} is online but {len(found)} 3.3.5 clients could be its own: "
                               "leave only the camera's open")
-        hwnd = windows[0][0]
+        hwnd, pid = found[0]
+        claim_client(camera, pid)
         unminimize(hwnd)
-        return Session(hwnd, restore=fit_window(hwnd, size))
+        return Session(camera, hwnd, restore=fit_window(hwnd, size))
 
-    stored = load_credentials()
-    if stored is None:
-        raise ClientError("no camera password is stored: run `pov.py camera-setup --camera <char>` once")
-    account, password = stored
-    if camera_account(camera).lower() != account.lower():
-        raise ClientError(f"the stored password is for {account}, not {camera}'s account: run camera-setup again")
+    account = camera_account(camera)
+    password = load_password(account)
+    if password is None:
+        raise ClientError(f"no password is stored for {account}: run `pov.py camera-setup --camera {camera}` once")
     index = character_index(camera, account)
 
     problems = []
     for wait_s in LOGIN_SCREEN_WAITS_S:
-        write_config(client, {"accountName": account.upper(), "lastCharacterIndex": str(index)})
-        session = start_client(client, core, size)
+        session = start_client(camera, client, core, size,
+                               {"accountName": account.upper(), "lastCharacterIndex": str(index)})
         log(f"camera: client started (pid {session.process.pid}), logging {camera} in")
         try:
             time.sleep(wait_s)

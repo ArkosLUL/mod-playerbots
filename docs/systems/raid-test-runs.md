@@ -446,43 +446,56 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
 
 - **Pool** `<raid>31` (`--pool`), one per raid, made per "New pools" before
   its first recording: `POOLS_PER_RAID` stops at 30, so no window takes it.
-- **Camera:** a talentless mage on the user's GM account, which carries
+- **Camera:** a talentless mage on a GM account of its own, which carries
   `NOKICK` (`.account flag add <account> NOKICK`) so the client's AFK logout
   is refused (`PreventAFKLogout` is 0 here). Windows stays unlocked;
   preflight refuses otherwise.
+- **In parallel:** one `record` per camera, each on its own pool; a second one
+  in the same raid takes `--pool <raid>30`, which a window may hold.
 - **Client** (`wowclient.py`) runs in the background, so the user can play
   meanwhile, retail WoW included. `pov.py camera-setup --camera <char>` asks
   once for the account password and keeps it DPAPI-encrypted in
-  `%LOCALAPPDATA%\raid-pov\camera.dpapi`. With the camera offline, `record`
-  sets `accountName` and `lastCharacterIndex` in `Config.wtf`, starts the
-  client and logs in by `PostMessage` to its window, never `SendInput`, which
-  types into whatever window is in front. The authserver's `last_login`, then
-  the character's `online`, tell when each step landed; it gives up after
+  `%LOCALAPPDATA%\raid-pov\camera-<account>.dpapi`. With the camera offline,
+  `record` sets `accountName` and `lastCharacterIndex` in `Config.wtf`, starts
+  the client and logs in by `PostMessage` to its window, never `SendInput`,
+  which types into whatever window is in front. The authserver's `last_login`,
+  then the character's `online`, tell when each step landed; it gives up after
   three fresh starts, and closes the client it started at the end. An open
-  camera client (the only 3.3.5 window) is used and left open.
+  camera client (the only 3.3.5 window no other camera claims in
+  `clients/<camera>.pid` there) is used and left open.
+  - All clients share one `Config.wtf`, read at start and rewritten at exit,
+    so starts and exits take turns (`config_turn`).
   - A minimized window renders nothing, so the recorder restores it without
     activating it. It is resized to the video's 2560×1440 physical pixels, the
     user's own restored afterwards: of a window covering the whole monitor,
     `gfxcapture` gets only the first frame.
   - The client takes the foreground while the user is away; as long as the
     recorder runs it, the foreground goes straight back to the window that
-    had it, else to the next one below. Windows can keep refusing that to the
+    had it, else to the next one below, never to another camera's, whose
+    recorder would hand it back. Windows can keep refusing that to the
     long-running recorder, so a freshly started `wowclient.py <from> <to>`
     retries it.
 - **Placing it:** each view is its own run, one after another. The recorder
   retries `.dc test watch <run> camera=<char> seat=<role>|overhead` over
-  SOAP until the run is in the instance. A role seat whose bot dies holds
-  3 s, moves to the next living bot of that role, and returns once the first
-  lives. A followed camera takes its bot's phase, overhead sees all. The
-  client aims a followed camera where the unit it rides faces, so it rides
-  an invisible unit DC glides on the bot's head, turning at up to 90°/s
-  toward the run's nearest focus boss, else the bot's facing. Overhead
+  SOAP until the run is in the instance, each time after a `.revive`: the
+  camera's body can die where it stands, and a dead one gets "Watching" but
+  no camera. A role seat whose bot dies holds 3 s, moves to the next living
+  bot of that role, and returns once the first lives. A followed camera takes
+  its bot's phase, overhead sees all. Overhead
   hovers `--height` (default 40 yd) above the boss nearest the tank, or
   `--at`; `OVERHEAD` in `pov.py` holds a boss's centre and height once its
   first overhead video is checked. Fit them to where living bots stood in
   past traces: the frame spans about 1.8 × 1.0 the camera's depth (height
   plus the saved view's distance), its short side along the centre's facing;
   navprobe `los` from the eye to the corners and straight up must be clear.
+- **Aiming a followed camera:** the client points it where the unit it rides
+  faces, so it rides an invisible unit DC glides on the bot's head, turning at
+  up to 90°/s toward the run's nearest focus boss, else the bot's facing.
+  - The client drops a turn when a glide follows in the same frame, so DC
+    sends each turn alone and the next glide 50 ms later.
+  - Each run of the bot still leaves the camera off that facing for good. Only
+    re-applying the saved view clears it, so `RaidPov` does on every frame:
+    every 0.8 s loses the boss while the bot runs.
 - **`RaidPov` addon** (`tools/addons/RaidPov/`) on the camera: `/pov on`
   once, then frame each view and `/pov save follow` or `/pov save overhead`;
   saved views survive a client restart. On DC's camera whisper it restores
@@ -492,9 +505,13 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   under pets and summons ("Spirit Wolf <X's Pet>") still show: none of the
   client's `UnitName*` CVars hid them. The client lacks `C_NamePlate`, and the
   camera never got a plate for a friendly bot, so the addon can't mark bots:
-  the overhead marks below do.
+  the overhead marks below do. A camera change needs no raid to test: have the
+  addon turn the camera with `MoveViewRightStart` at login, and film it.
+  `camera{Distance,Pitch,Yaw}<B-E>` exist only once that view was saved.
 - **Capture:** ffmpeg `gfxcapture` of the WoW window, even with another
-  window over it, 1440p30 NVENC to `raw.mkv` plus 720p live HLS in `_live/`.
+  window over it, 1440p30 NVENC to `raw.mkv` plus 720p live HLS in
+  `_live/<camera>/`. A picture still for 10 s or more is listed as a problem
+  in `index.json` and on the web page.
   Frames carry host wall-clock time (`setpts` on `RTCTIME` from a t0 the
   script picks): a start read off ffmpeg's progress output was ~0.5 s late,
   the encoder holding frames back. Stop ffmpeg with `q` on stdin; a killed
@@ -532,16 +549,20 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
   - `index.json` keeps the camera as `overhead`; `pov.py subs --camera
     <char>` works it out for an index without one.
 - **iPad:** `pov.py serve` (port 8770, read-only, that folder only, Range
-  answers for seeking) lists the bosses, plus the live stream while one
-  runs; a boss's page (`/?boss=<slug>`) lists its recordings, newest first,
-  each pull's MP4 playing in the browser or VLC (`vlc-x-callback://`), an
-  MKV-only one in VLC. `pov.py startup` adds a Startup-folder shortcut that
-  runs it at every login; a running server keeps its code until restarted.
+  answers for seeking) serves the pages of `povpage.py`, with VLC links
+  (`vlc-x-callback://`), the only way to play a pull that has just an MKV:
+  - `/`: the bosses, plus each camera's live stream (`/?live=<camera>`);
+  - `/?boss=<slug>`: its recordings, newest first, with a chart of deaths;
+  - `/?watch=<folder>&pull=<n>`: the MP4, each death a link to 5 s before it.
+
+  `pov.py startup` adds a Startup-folder shortcut that runs it at every login;
+  a running server keeps its code until restarted.
   The user's firewall rule opens 8770 to `LocalSubnet`; VLC's
   stream-or-download question gets "Always stream".
-- **Lock:** a recording holds `locks/recording` beside the server lock and
-  refuses to start during a rebuild or restart; `window.sh` waits for it
-  before rebuilding or restarting.
+- **Lock:** a recording holds `locks/recording-<camera>` and
+  `locks/recording-<pool>` beside the server lock and refuses to start during
+  a rebuild or restart; `window.sh` waits for all of them before rebuilding
+  or restarting.
 
 ## Traps
 

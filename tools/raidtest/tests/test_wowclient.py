@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import pathlib
+import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
@@ -124,14 +127,109 @@ class LogIn(unittest.TestCase):
 class Credentials(unittest.TestCase):
     def test_the_stored_password_reads_back_and_is_not_plain_text(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "camera.dpapi"
-            wowclient.save_credentials("ADMIN", "s3cret-pw", path)
-            self.assertNotIn(b"s3cret-pw", path.read_bytes())
-            self.assertEqual(wowclient.load_credentials(path), ("ADMIN", "s3cret-pw"))
+            state = pathlib.Path(folder)
+            wowclient.save_password("ADMIN", "s3cret-pw", state)
+            self.assertNotIn(b"s3cret-pw", (state / "camera-admin.dpapi").read_bytes())
+            self.assertEqual(wowclient.load_password("ADMIN", state), "s3cret-pw")
+
+    def test_each_account_keeps_its_own(self):
+        with tempfile.TemporaryDirectory() as folder:
+            state = pathlib.Path(folder)
+            wowclient.save_password("ADMIN", "one", state)
+            wowclient.save_password("ADMIN1", "two", state)
+            self.assertEqual([wowclient.load_password(name, state) for name in ("admin", "admin1")], ["one", "two"])
 
     def test_nothing_stored_reads_as_none(self):
         with tempfile.TemporaryDirectory() as folder:
-            self.assertIsNone(wowclient.load_credentials(pathlib.Path(folder) / "none.dpapi"))
+            self.assertIsNone(wowclient.load_password("ADMIN", pathlib.Path(folder)))
+
+
+class ClientOwners(unittest.TestCase):
+    WINDOWS = [(11, 101), (12, 102)]
+
+    def test_a_camera_gets_the_window_it_claimed(self):
+        self.assertEqual(wowclient.windows_for("Raidcamera", self.WINDOWS, {"raidrecorder": 101, "raidcamera": 102}),
+                         [(12, 102)])
+
+    def test_another_cameras_window_is_never_its_own(self):
+        self.assertEqual(wowclient.windows_for("Raidcamera", self.WINDOWS[:1], {"raidrecorder": 101}), [])
+
+    def test_a_client_nobody_claimed_may_be_the_cameras(self):
+        self.assertEqual(wowclient.windows_for("Raidcamera", self.WINDOWS, {"raidrecorder": 101}), [(12, 102)])
+
+    def test_a_claim_left_by_a_closed_client_is_ignored(self):
+        self.assertEqual(wowclient.windows_for("Raidcamera", self.WINDOWS[:1], {"raidcamera": 999}), [(11, 101)])
+
+    def test_claims_are_written_read_and_released(self):
+        with tempfile.TemporaryDirectory() as folder:
+            state = pathlib.Path(folder)
+            self.assertEqual(wowclient.claimed_clients(state), {})
+            wowclient.claim_client("Raidrecorder", 101, state)
+            wowclient.claim_client("Raidcamera", 102, state)
+            (state / "clients" / "broken.pid").write_text("", encoding="utf-8")
+            self.assertEqual(wowclient.claimed_clients(state), {"raidrecorder": 101, "raidcamera": 102})
+            wowclient.release_client("Raidrecorder", state)
+            wowclient.release_client("Raidrecorder", state)
+            self.assertEqual(wowclient.claimed_clients(state), {"raidcamera": 102})
+
+
+@unittest.skipUnless(sys.platform == "win32", "file locking is Windows only")
+class ConfigTurn(unittest.TestCase):
+    def test_a_second_recorder_waits_for_the_first(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(wowclient, "CONFIG_POLL_S", 0.01):
+            state, order, inside = pathlib.Path(folder), [], threading.Event()
+
+            def second():
+                inside.wait(5)
+                with wowclient.config_turn(state):
+                    order.append("second")
+
+            thread = threading.Thread(target=second)
+            thread.start()
+            with wowclient.config_turn(state):
+                inside.set()
+                thread.join(0.2)
+                order.append("first")
+            thread.join(5)
+            self.assertEqual(order, ["first", "second"])
+
+    def test_a_recorder_that_died_holds_nobody_up(self):
+        with tempfile.TemporaryDirectory() as folder:
+            script = (f"import os, pathlib, sys; sys.path.insert(0, {str(pathlib.Path(wowclient.__file__).parent)!r}); "
+                      f"import wowclient; wowclient.config_turn(pathlib.Path({folder!r})).__enter__(); os._exit(0)")
+            subprocess.run([sys.executable, "-c", script], check=True, timeout=30)
+            with wowclient.config_turn(pathlib.Path(folder)):
+                pass
+
+
+class Focus(unittest.TestCase):
+    def guard(self, previous: int) -> wowclient.FocusGuard:
+        guard = object.__new__(wowclient.FocusGuard)
+        guard.pid, guard.previous, guard.stopped = 101, previous, threading.Event()
+        return guard
+
+    def test_the_other_cameras_client_never_gets_the_focus(self):
+        with mock.patch.object(wowclient, "claimed_clients", return_value={"raidcamera": 102}):
+            self.assertEqual(self.guard(0).cameras(), {101, 102})
+
+    @unittest.skipUnless(sys.platform == "win32", "windows only")
+    def test_it_remembers_the_users_window_and_skips_the_other_camera(self):
+        owners = {12: (0, 102), 55: (0, 500)}
+        guard, seen = self.guard(7), iter((12, 55, 12))
+
+        def foreground():
+            try:
+                return next(seen)
+            except StopIteration:
+                guard.stopped.set()
+                return 0
+
+        guard.foreground = foreground
+        with mock.patch.object(wowclient, "claimed_clients", return_value={"raidcamera": 102}), \
+                mock.patch.object(wowclient, "_owner", side_effect=owners.get), \
+                mock.patch.object(wowclient, "FOCUS_POLL_S", 0.0):
+            guard._run()
+        self.assertEqual(guard.previous, 55)
 
 
 if __name__ == "__main__":

@@ -15,8 +15,8 @@ local RECORDING_CVARS = {
 }
 
 local saved
-local pendingView
-local pendingAt
+local view
+local applyAt
 
 local function Print(text)
     DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffRaidPov|r " .. text)
@@ -47,8 +47,21 @@ local function Begin()
     end
 end
 
+local aimer = CreateFrame("Frame")
+aimer:Hide()
+aimer:SetScript("OnUpdate", function(self)
+    if GetTime() < applyAt then
+        return
+    end
+    ApplyView(view)
+    -- don't stop in follow, every run of the bot leaves the camera turned a bit further away
+    if view ~= VIEWS.follow then
+        self:Hide()
+    end
+end)
+
 local function Finish()
-    pendingView = nil
+    aimer:Hide()
     if not saved then
         return
     end
@@ -63,24 +76,11 @@ local function Finish()
     saved = nil
 end
 
-local timer = CreateFrame("Frame")
-timer:Hide()
-timer:SetScript("OnUpdate", function(self)
-    if GetTime() < pendingAt then
-        return
-    end
-    self:Hide()
-    if pendingView then
-        ApplyView(pendingView)
-        pendingView = nil
-    end
-end)
-
-local function Show(view)
+local function Show(name)
     Begin()
-    pendingView = VIEWS[view]
-    pendingAt = GetTime() + APPLY_DELAY
-    timer:Show()
+    view = VIEWS[name]
+    applyAt = GetTime() + APPLY_DELAY
+    aimer:Show()
 end
 
 local frame = CreateFrame("Frame")
