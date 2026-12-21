@@ -51,7 +51,8 @@ What the generic views miss here:
   (plan decision 323) carry `lk.focus` and `focus` picks and stands, which only `--shamblings` and
   `229 squares` still read.
   `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
-  role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
+  role per healer bot: `1` on the tanks, `2` free, `3` on the raid. `lk.drag` is the degrees the phase
+  one layout has turned toward the winter clusters, `0` until he is under 75%.
 - **The other per-bot keys note `none` when their duty ends**, and a value leads with its rule, which
   this reader counts. A unit in a value is its guid counter or its whole guid. `lk.stun`, `lk.enrage`,
   `lk.silence` and `lk.siphon` name the unit alone: the stunned add, the enraged Shambling, the
@@ -95,7 +96,8 @@ What the generic views miss here:
   (137°, 41) (up to 45°, 45-90°, past 90°), those landing with it more than 8 yd off, and those with the
   Shambling within 10 yd of him by the same bands off the line from it to AT (fetched from AT's side,
   its cone points away from the melee behind him), with their hits and deaths; then `lk.boundary`, the
-  melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`); then `lk.stand`
+  melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`), or from in front
+  of him to behind him (`front`); then `lk.stand`
   `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off; then the free
   tank's `icc lich king stand` moves, issued and refused by the movement lock (`wait`) while its last
   one ran. `--summary` prints it.
@@ -167,7 +169,17 @@ What the generic views miss here:
   rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
   to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
   past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; and a
-  raid cooldown around the landing in Frostmourne 6.25 s after it. Not in `--summary`.
+  raid cooldown around the landing in Frostmourne 6.25 s after it. Then decisions 347-351: each melee DPS's
+  first sample within 8 yd of him after his first snapshot with a victim; phase one melee DPS samples
+  within 10 yd of him (his victim left out) within 60° of his facing, or within 3 yd of a Shambling or
+  22 yd and 60° of its facing while it has another victim; phase one Blizzard, Hurricane, Volley, Mind
+  Sear and Rain of Fire casts, triggered ones left out; Shockwave hits past the free tank, and phase
+  one samples of a Shambling on the `lk.tank` free tank with another living member in that cone or
+  boundary, those on `addtank reach` apart; per ranged or healer `lk.trap` dodge, the bot 8 s after
+  its end, still in phase one on a `square` stand and not dodging again, within 6 yd of a square
+  centre; and the living members past
+  45 yd from C 5.5 s after his first Remorseless Winter cast. Square centres turn with `lk.drag`.
+  Not in `--summary`.
 """
 from __future__ import annotations
 
@@ -225,6 +237,7 @@ KEY_PHASES = {
     "lk.harvest": frozenset({"three"}),
     "lk.bombdodge": frozenset({"frostmourne"}),
     "lk.healer": frozenset({"one"}),
+    "lk.drag": frozenset({"one"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -264,6 +277,7 @@ NEAR_CONE_YD = 8.0
 FETCH_FROM_YD = 8.0
 FETCH_BY_HIM_YD = 10.0
 FETCH_NOTE = "addtank fetch"
+REACH_NOTE = "addtank reach"
 OUTWARD_MIN_YD = 1.0
 CONE_TURNS = (45, 90)
 DEATH_AFTER_HIT_MS = 1000
@@ -366,6 +380,22 @@ COVER_STAND = "cover"
 SQUARES = ((181.5, 34.9), (213.0, 18.5), (195.6, 28.3), (213.0, 35.5))
 SQUARE_NEAR_YD = 6.0
 SQUARE_SHARE = 0.75
+SQUARE_BACK_MS = 8000
+DRAG = "lk.drag"
+MELEE_REACH_YD = 8.0
+MELEE_REACH_S = 3.0
+FRONT_NEAR_YD = 10.0
+FRONT_DEG = 60.0
+FRONT_SHARE = 0.1
+SHAMBLING_CONE_YD = 22.0
+SHAMBLING_CONE_DEG = 60.0
+SHAMBLING_INSIDE_YD = 3.0
+HELD_FACING_SHARE = 0.05
+CHANNELS = frozenset({"Blizzard", "Hurricane", "Volley", "Mind Sear", "Rain of Fire"})
+FIRST_WINTER = (68981, 74270, 74271, 74272)
+WINTER_OUT_YD = 45.0
+WINTER_OUT_MS = 5500
+WINTER_OUT_SHARE = 0.9
 INFERNO = (1122,)
 INFERNO_WAVES = 3
 FRENZY_LEAD_MS = 1000
@@ -1298,6 +1328,10 @@ def show_shockwave(trace: Trace) -> None:
               f" {sum(counts['step'].values())} time(s), out of its cone {sum(counts['cone'].values())} time(s)")
     else:
         print("  lk.boundary: no melee DPS stepped out of a Shambling's boundary or cone")
+    fronts = {bot: sum(1 for value, _, _ in spans if value == "front") for bot, spans in boundary.items()}
+    if any(fronts.values()):
+        print(f"  lk.boundary front: {sum(1 for count in fronts.values() if count)} melee DPS stepped from in front"
+              f" of him to behind him {sum(fronts.values())} time(s)")
     fetches = sum(1 for spans in spans_of(trace, "lk.stand").values() for value, _, _ in spans if value == FETCH_NOTE)
     print(f"  lk.stand {FETCH_NOTE} walks: {fetches}")
     issued, refused = free_stand_moves(trace)
@@ -2764,12 +2798,25 @@ def guide_spirit_redirects(trace: Trace) -> tuple[str, bool | None]:
     return f"{onto} onto a spirit's tank, in {covered} of {len(judged)} winter(s)", covered == len(judged)
 
 
+def drag_steps(trace: Trace) -> tuple[list[int], list[float]]:
+    rows = sorted((rec["t"], float(rec.get("txt") or 0)) for rec in notes(trace, DRAG))
+    return [when for when, _ in rows], [turn for _, turn in rows]
+
+
+def square_centres(drags: tuple[list[int], list[float]], when: int) -> list[tuple[float, float]]:
+    """The square centres at `when`, turned with the phase one layout by the `lk.drag` value then."""
+    stamps, turns = drags
+    index = bisect.bisect_right(stamps, when)
+    turn = turns[index - 1] if index else 0.0
+    return [(LK_CENTRE[0] + r * math.cos(math.radians(deg - turn)), LK_CENTRE[1] + r * math.sin(math.radians(deg - turn)))
+            for deg, r in SQUARES]
+
+
 def guide_squares(trace: Trace) -> tuple[str, bool | None]:
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
     standers = {guid for guid in roster if trace.role(guid) in ("ranged", "heal")}
-    centres = [(LK_CENTRE[0] + r * math.cos(math.radians(deg)), LK_CENTRE[1] + r * math.sin(math.radians(deg)))
-               for deg, r in SQUARES]
+    drags = drag_steps(trace)
     stands = spans_of(trace, "lk.stand")
     inside = total = 0
     for rec in trace.of("snap"):
@@ -2782,11 +2829,173 @@ def guide_squares(trace: Trace) -> tuple[str, bool | None]:
             if stand and rule_of(stand[0]) in (FOCUS_STAND, COVER_STAND):
                 continue
             total += 1
-            inside += any(math.hypot(row[1] - x, row[2] - y) <= SQUARE_NEAR_YD for x, y in centres)
+            inside += any(math.hypot(row[1] - x, row[2] - y) <= SQUARE_NEAR_YD
+                          for x, y in square_centres(drags, rec["t"]))
     if not total:
         return "no ranged or healer sample in phase one", None
     return (f"{inside / total:.0%} of {total} phase one ranged and healer samples in a square",
             inside >= SQUARE_SHARE * total)
+
+
+def his_guid(trace: Trace) -> int | None:
+    return next((guid for guid, entry in trace.entries.items() if entry == THE_LICH_KING), None)
+
+
+def melee_dps(trace: Trace) -> set[int]:
+    return {guid for guid in roster_guids(trace) if trace.role(guid) == "melee"}
+
+
+def off_facing(unit: list, spot: list) -> float:
+    """Degrees between a snapshot row's facing and the line from it to `spot`."""
+    line = math.atan2(spot[2] - unit[2], spot[1] - unit[1])
+    return abs(math.degrees((line - unit[4] + math.pi) % (2 * math.pi) - math.pi))
+
+
+def in_shambling_cone(add: list, row: list) -> bool:
+    if add[SNAP_VICTIM] in (0, row[0]):
+        return False
+    apart = math.hypot(row[1] - add[1], row[2] - add[2])
+    return apart < SHAMBLING_INSIDE_YD or (apart <= SHAMBLING_CONE_YD and off_facing(add, row) < SHAMBLING_CONE_DEG)
+
+
+def guide_melee_reach(trace: Trace) -> tuple[str, bool | None]:
+    him = his_guid(trace)
+    start = next((when for when, row in samples_of(trace, THE_LICH_KING)
+                  if len(row) > SNAP_VICTIM and row[SNAP_VICTIM]), None)
+    melee = melee_dps(trace)
+    if him is None or start is None or not melee:
+        return "no melee DPS or no victim for him", None
+    rows = track(trace, melee, cols=("t", "x", "y"))
+    times = []
+    for guid in sorted(melee):
+        for when, x, y in rows.get(guid, []):
+            his = at(trace, him, when) if when >= start else None
+            if his and math.hypot(x - his[0], y - his[1]) <= MELEE_REACH_YD:
+                times.append((when - start) / 1000)
+                break
+    if not times:
+        return f"no melee DPS within {MELEE_REACH_YD:.0f} yd of him", False
+    return (f"{len(times)} of {len(melee)} melee DPS within {MELEE_REACH_YD:.0f} yd of him a median"
+            f" {median(times):.1f} s after he took a victim, the last {max(times):.1f} s"), median(times) <= MELEE_REACH_S
+
+
+def guide_melee_front(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    melee = melee_dps(trace)
+    fouled = total = 0
+    for rec in trace.of("snap"):
+        if phase_at(steps, rec["t"]) != "one":
+            continue
+        rows = [row for row in rec.get("u", []) if len(row) > SNAP_VICTIM]
+        him = next((row for row in rows if trace.entries.get(row[0]) == THE_LICH_KING and row[SNAP_VICTIM]), None)
+        if not him:
+            continue
+        adds = [row for row in rows if trace.entries.get(row[0]) == SHAMBLING_HORROR and row[SNAP_HEALTH] > 0]
+        for row in rows:
+            if (row[0] not in melee or row[SNAP_HEALTH] <= 0 or row[0] == him[SNAP_VICTIM]
+                    or math.hypot(row[1] - him[1], row[2] - him[2]) > FRONT_NEAR_YD):
+                continue
+            total += 1
+            fouled += off_facing(him, row) < FRONT_DEG or any(in_shambling_cone(add, row) for add in adds)
+    if not total:
+        return f"no phase one melee DPS sample within {FRONT_NEAR_YD:.0f} yd of him", None
+    return (f"{fouled / total:.0%} of {total} phase one melee DPS samples within {FRONT_NEAR_YD:.0f} yd of him"
+            f" in front of him or in a Shambling's cone"), fouled <= FRONT_SHARE * total
+
+
+def guide_channels(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    if not any(value == "one" for value, _, _ in steps):
+        return "phase one not reached", None
+    roster = roster_guids(trace)
+    casts = collections.Counter(trace.spells.get(rec.get("sp"), "") for rec in trace.of("cast")
+                                if rec.get("s") in roster and not rec.get("tr") and phase_at(steps, rec["t"]) == "one"
+                                and trace.spells.get(rec.get("sp"), "") in CHANNELS)
+    listed = ", ".join(f"{name} {count}" for name, count in sorted(casts.items()))
+    return (f"{sum(casts.values())} channelled area cast(s) in phase one" + (f" ({listed})" if listed else ""),
+            not casts)
+
+
+def held_samples(trace: Trace) -> tuple[int, int, int, int]:
+    """`(facing, total, reach facing, reach total)` over phase one samples of a Shambling whose victim is the
+    `lk.tank` free tank, facing ones with another living member in its cone or boundary, reach ones while the
+    free tank's `lk.stand` is `addtank reach`."""
+    steps = icc.phase_steps(trace)
+    roster = roster_guids(trace)
+    tanks = spans_of(trace, "lk.tank")
+    stands = spans_of(trace, "lk.stand")
+    facing = total = reach_facing = reach_total = 0
+    for rec in trace.of("snap"):
+        if phase_at(steps, rec["t"]) != "one":
+            continue
+        rows = [row for row in rec.get("u", []) if len(row) > SNAP_VICTIM]
+        members = [row for row in rows if row[0] in roster and row[SNAP_HEALTH] > 0]
+        for add in rows:
+            victim = add[SNAP_VICTIM]
+            duty = span_at(tanks.get(victim, []), rec["t"]) if victim else None
+            if trace.entries.get(add[0]) != SHAMBLING_HORROR or add[SNAP_HEALTH] <= 0 or not duty or duty[0] != "2":
+                continue
+            stand = span_at(stands.get(victim, []), rec["t"])
+            reaching = bool(stand) and stand[0] == REACH_NOTE
+            fouls = any(in_shambling_cone(add, member) for member in members)
+            total += 1
+            facing += fouls
+            reach_total += reaching
+            reach_facing += reaching and fouls
+    return facing, total, reach_facing, reach_total
+
+
+def guide_held_facing(trace: Trace) -> tuple[str, bool | None]:
+    rows = [row for row in shockwave_rows(trace) if row["duty"] == "free"]
+    facing, total, reach_facing, reach_total = held_samples(trace)
+    if not rows and not total:
+        return "no Shambling on the free tank", None
+    hits = sum(row["inside"] + row["cone"] for row in rows)
+    return (f"{hits} hit(s) past the free tank over {len(rows)} Shockwave cast(s) at it; a member in a held"
+            f" Shambling's cone in {facing} of {total} samples, {reach_facing} of {reach_total} on addtank reach"), \
+        hits == 0 and facing <= HELD_FACING_SHARE * total
+
+
+def guide_squares_back(trace: Trace) -> tuple[str, bool | None]:
+    steps = icc.phase_steps(trace)
+    end = icc.pull_end(trace)
+    standers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("ranged", "heal")}
+    alive = alive_check(trace, standers)
+    stands = spans_of(trace, "lk.stand")
+    traps = spans_of(trace, "lk.trap")
+    drags = drag_steps(trace)
+    back = total = 0
+    for guid in standers:
+        for value, _, stop in traps.get(guid, []):
+            when = stop + SQUARE_BACK_MS
+            if rule_of(value) != "dodge" or when >= end or phase_at(steps, when) != "one" or not alive(guid, when):
+                continue
+            stand, trap = span_at(stands.get(guid, []), when), span_at(traps.get(guid, []), when)
+            spot = at(trace, guid, when)
+            if not stand or rule_of(stand[0]) != "square" or (trap and not off(trap[0])) or not spot:
+                continue
+            total += 1
+            back += any(math.hypot(spot[0] - x, spot[1] - y) <= SQUARE_NEAR_YD for x, y in square_centres(drags, when))
+    if not total:
+        return "no ranged or healer trap dodge in phase one", None
+    return (f"{back} of {total} ranged and healer trap dodges back within {SQUARE_NEAR_YD:.0f} yd of a square"
+            f" {SQUARE_BACK_MS // 1000} s after"), back >= SQUARE_SHARE * total
+
+
+def guide_winter_out(trace: Trace) -> tuple[str, bool | None]:
+    him = his_guid(trace)
+    cast = next((rec["t"] for rec in trace.of("cast") if rec.get("s") == him and rec.get("sp") in FIRST_WINTER), None)
+    if cast is None:
+        return "no first Remorseless Winter cast", None
+    when = cast + WINTER_OUT_MS
+    roster = roster_guids(trace)
+    alive = alive_check(trace, roster)
+    spots = [spot for spot in (at(trace, guid, when) for guid in roster if alive(guid, when)) if spot]
+    if not spots:
+        return "nobody alive at the first winter", None
+    out = sum(math.hypot(spot[0] - LK_CENTRE[0], spot[1] - LK_CENTRE[1]) > WINTER_OUT_YD for spot in spots)
+    return (f"{out} of {len(spots)} living members past {WINTER_OUT_YD:.0f} yd from C"
+            f" {WINTER_OUT_MS / 1000:.1f} s after the first Remorseless Winter cast"), out >= WINTER_OUT_SHARE * len(spots)
 
 
 def guide_inferno(trace: Trace) -> tuple[str, bool | None]:
@@ -2938,6 +3147,12 @@ GUIDE = (
     ("233c shriek", "0", guide_p2_shriek),
     ("233d harvest", "a third", guide_harvest_shields),
     ("233e fm cover", "every one", guide_harvest_cover),
+    ("347 reach", f"median {MELEE_REACH_S:.0f} s or less", guide_melee_reach),
+    ("348 front", f"{FRONT_SHARE:.0%} or less", guide_melee_front),
+    ("349 channels", "0", guide_channels),
+    ("350a facing", f"0 hits, {HELD_FACING_SHARE:.0%} of samples or less", guide_held_facing),
+    ("350b back", f"{SQUARE_SHARE:.0%}", guide_squares_back),
+    ("351 winter", f"{WINTER_OUT_SHARE:.0%} past {WINTER_OUT_YD:.0f} yd", guide_winter_out),
 )
 
 

@@ -152,6 +152,7 @@ struct LkBotState
     bool standReach = false;
     uint32 standRestMs = 0;
     uint32 standBlockedMs = 0;
+    bool standDetour = false;
     std::string standNote = "none";
 
     bool trap = false;
@@ -169,6 +170,7 @@ struct LkBotState
 
     bool boundary = false;
     bool boundaryCone = false;
+    bool boundaryFront = false;
     ObjectGuid boundaryAdd;
     Position boundarySpot;
 
@@ -178,6 +180,8 @@ struct LkBotState
     uint32 coverBlockedMs = 0;
 
     ObjectGuid fetchAdd;
+    ObjectGuid addReachFor;
+    Position addReachSpot;
 
     PlagueMode plague = PlagueMode::None;
     ObjectGuid plagueAdd;
@@ -254,6 +258,8 @@ struct LkState
 
     std::unordered_map<ObjectGuid, SquareSeat> squareSeat;
     uint8 squareOf[SQUARE_GROUPS] = {0, 1, 2};
+    RaidObs::ObsValue<uint8> drag{"lk.drag"};
+    uint32 dragMs = 0;
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
     std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
     uint8 winterNext[2] = {0, 0};
@@ -278,6 +284,11 @@ struct LkState
 
     std::unordered_map<ObjectGuid, LkBotState> bots;
 };
+
+inline Position FrameSpot(LkState const& st, Polar const& polar)
+{
+    return PolarSpot({polar.deg - static_cast<float>(st.drag.Get()), polar.r});
+}
 
 enum class LateWalkKind : uint8
 {

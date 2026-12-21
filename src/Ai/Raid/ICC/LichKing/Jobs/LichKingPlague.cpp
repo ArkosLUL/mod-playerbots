@@ -125,7 +125,7 @@ bool PlagueWalkSpot(LkState const& st, Player* bot, std::vector<Player*> const& 
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
-    Position const addTank = PolarSpot(ADD_TANK_SPOT);
+    Position const addTank = FrameSpot(st, ADD_TANK_SPOT);
     bool const pileUp = PileUp(st);
     std::vector<AddInfo const*> adds;
     for (AddInfo const& info : st.adds)

@@ -112,6 +112,8 @@ void DefineLichKing(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
     e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
+    e.Block("icc lich king channel hold", Role::Any, &IsLkChannelHeld, 0,
+            {"blizzard", "hurricane", "volley", "mind sear", "rain of fire"});
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
     e.Block("icc lich king external hold", Role::Any, &IsLkExternalHeld, 0,
             {"pain suppression", "pain suppression on party", "guardian spirit on party"});

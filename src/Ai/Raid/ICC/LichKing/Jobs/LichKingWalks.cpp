@@ -56,6 +56,9 @@ constexpr float CONE_LEAVE_DEG = 70.0f;
 constexpr float BOUNDARY_BACK_DEG = 90.0f;
 constexpr float BOUNDARY_SIDE_DEG = CONE_LEAVE_DEG + 5.0f;
 constexpr float CONE_SLACK = 2.0f;
+constexpr float FRONT_ENTER_DEG = 60.0f;
+constexpr float FRONT_LEAVE_DEG = 70.0f;
+constexpr float FRONT_SLACK = 3.0f;
 constexpr float SHOCKWAVE_REACH = 20.0f;
 constexpr float BOUNDARY_SWEEP_STEP = 2.0f;
 constexpr float BOUNDARY_SWEEP_MAX = 16.0f;
@@ -241,7 +244,7 @@ bool TurnsToShard(LkState const& st, Unit* shambling)
 {
     Unit* victim = shambling->GetVictim();
     return victim && (victim->GetGUID() == st.freeTank || victim->GetGUID() == st.standIn) &&
-           shambling->GetExactDist2d(PolarSpot(ADD_TANK_SPOT)) <= FACE_REACH;
+           shambling->GetExactDist2d(FrameSpot(st, ADD_TANK_SPOT)) <= FACE_REACH;
 }
 
 bool InArc(Unit* shambling, Position const& spot, float heading, float arc)
@@ -250,7 +253,8 @@ bool InArc(Unit* shambling, Position const& spot, float heading, float arc)
     return off < arc || off > 2.0f * static_cast<float>(M_PI) - arc;
 }
 
-Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, float coneDeg, bool turning)
+Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, float coneDeg, bool turning,
+           Position const& shard)
 {
     Unit* victim = shambling->GetVictim();
     if (!victim || victim == bot)
@@ -265,7 +269,7 @@ Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, fl
 
     float const arc = coneDeg * static_cast<float>(M_PI) / 180.0f;
     bool const cone = InArc(shambling, spot, shambling->GetAbsoluteAngle(victim), arc) ||
-                      (turning && InArc(shambling, spot, shambling->GetAbsoluteAngle(PolarSpot(ADD_SHARD)), arc));
+                      (turning && InArc(shambling, spot, shambling->GetAbsoluteAngle(shard), arc));
     return cone ? Foul::Cone : Foul::None;
 }
 
@@ -273,10 +277,11 @@ Foul ShamblingFoul(LkState const& st, Player* bot, Position const& spot, float i
                    Unit** by = nullptr)
 {
     Foul worst = Foul::None;
+    Position const shard = FrameSpot(st, ADD_SHARD);
     for (AddInfo const& add : st.adds)
         if (Creature* unit = add.entry == NPC_LK_SHAMBLING_HORROR ? CreatureOf(bot, add.guid) : nullptr)
         {
-            Foul const foul = FoulOf(bot, unit, spot, inside, coneDeg, TurnsToShard(st, unit));
+            Foul const foul = FoulOf(bot, unit, spot, inside, coneDeg, TurnsToShard(st, unit), shard);
             if (foul <= worst)
                 continue;
 
@@ -400,7 +405,21 @@ bool BoundarySweepSpot(LkState const& st, Player* bot, Unit* center, Position& o
     return false;
 }
 
-void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
+bool InFrontOfHim(LkState const& st, LkBotState const& bs, Player* bot, Unit* pick, Creature* boss)
+{
+    if (st.phase != IccLichKingPhaseId::One || bs.stand != StandKind::None || !boss->IsInCombat() ||
+        !IsRaidDpsBot(bot) || !PlayerbotAI::IsMelee(bot) || (pick ? pick != boss : bot->GetVictim() != boss))
+        return false;
+
+    Unit* victim = boss->GetVictim();
+    if (!victim || victim == bot || bot->GetExactDist2d(boss) > bot->GetMeleeRange(boss) + FRONT_SLACK)
+        return false;
+
+    float const arc = (bs.boundaryFront ? FRONT_LEAVE_DEG : FRONT_ENTER_DEG) * static_cast<float>(M_PI) / 180.0f;
+    return InArc(boss, bot->GetPosition(), boss->GetAbsoluteAngle(victim), arc);
+}
+
+void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick, Creature* boss)
 {
     Unit* center = bs.stand == StandKind::None ? BoundaryCenter(st, bot, pick) : nullptr;
     Unit* victim = center ? center->GetVictim() : nullptr;
@@ -414,17 +433,20 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick)
                           : Foul::None;
     if (foul == Foul::None)
     {
-        bs.boundary = false;
+        bs.boundaryFront =
+            InFrontOfHim(st, bs, bot, pick, boss) && BoundaryRingSpot(st, bot, boss, false, bs.boundarySpot);
+        bs.boundary = bs.boundaryFront;
         bs.boundaryCone = false;
         bs.boundaryAdd.Clear();
         return;
     }
 
-    bool const ownFoul =
-        shambling && FoulOf(bot, center, from, inside, cone, TurnsToShard(st, center)) != Foul::None;
+    bool const ownFoul = shambling && FoulOf(bot, center, from, inside, cone, TurnsToShard(st, center),
+                                             FrameSpot(st, ADD_SHARD)) != Foul::None;
     bool const found = BoundaryRingSpot(st, bot, center, ownFoul, bs.boundarySpot) ||
                        BoundarySweepSpot(st, bot, center, bs.boundarySpot);
     bs.boundary = found;
+    bs.boundaryFront = false;
     bs.boundaryCone = found && foul == Foul::Cone;
     bs.boundaryAdd = found && fouler ? fouler->GetGUID() : ObjectGuid::Empty;
 }
@@ -560,7 +582,7 @@ void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit*
     UpdatePlague(st, bs, bot, members, now);
     UpdateStand(st, bs, bot, boss, now);
     UpdateTrapReach(st, bs, bot, pick, now);
-    UpdateBoundary(st, bs, bot, pick);
+    UpdateBoundary(st, bs, bot, pick, boss);
 
     bool const plagueWalk = bs.plague != PlagueMode::None && bs.plagueValid;
     bool const standWalk = bs.stand != StandKind::None && !bs.standHeld && !StandResting(bs);

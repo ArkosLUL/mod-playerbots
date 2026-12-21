@@ -29,6 +29,7 @@ constexpr float TRAP_SWEEP = 25.0f;
 constexpr float RELATCH_SWEEP_STEP = 1.5f;
 constexpr float RELATCH_SWEEP_MAX = 18.0f;
 constexpr int RELATCH_SWEEP_ANGLES = 16;
+constexpr float HOLDER_PILE_SLACK = 3.0f;
 
 TrapInfo const* NearestTrapInfo(LkState const& st, Position const& pos)
 {
@@ -95,10 +96,11 @@ AddInfo const* TankedShambling(LkState const& st, Player* bot)
 }
 
 bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out, Position const* anchor,
-                 float within, Position const* faced)
+                 float within, Position const* faced, bool direct)
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
+    Position const shard = FrameSpot(st, ADD_SHARD);
     for (bool const facing : {true, false})
     {
         if (facing && !faced)
@@ -114,10 +116,10 @@ bool SweepAround(LkState const& st, Player* bot, Position const& center, Positio
                 Position const spot(center.GetPositionX() + r * std::cos(angle),
                                     center.GetPositionY() + r * std::sin(angle), center.GetPositionZ());
                 if ((anchor && spot.GetExactDist2d(*anchor) > within) ||
-                    (facing && !FacesShard(*faced, spot, FACE_PICK_DEG)) ||
+                    (facing && !FacesShard(shard, *faced, spot, FACE_PICK_DEG)) ||
                     NearestTrap(st, spot) < TRAP_CLEAR + PARK ||
                     !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-                    !SegmentClearOfTraps(st, from, spot))
+                    (direct && !SegmentClearOfTraps(st, from, spot)))
                     continue;
 
                 float const distance = from.GetExactDist2d(spot);
@@ -180,14 +182,25 @@ void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, 
     if (faced)
     {
         Position const add = faced->pos;
+        Position const shard = FrameSpot(st, ADD_SHARD);
         auto const facing = [&](float x, float y)
-        { return accept(x, y) && FacesShard(add, Position(x, y, FLOOR_Z), FACE_PICK_DEG); };
+        { return accept(x, y) && FacesShard(shard, add, Position(x, y, FLOOR_Z), FACE_PICK_DEG); };
         found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
                                                   prefer, facing, &cache);
     }
 
     auto const clean = [&](float x, float y)
     { return accept(x, y) && !ShamblingFouls(st, bot, Position(x, y, FLOOR_Z)); };
+    if (bs.stand == StandKind::Holder)
+    {
+        Position const addTank = FrameSpot(st, ADD_TANK_SPOT);
+        float const keep = bs.standWanted.GetExactDist2d(addTank) - HOLDER_PILE_SLACK;
+        auto const away = [&](float x, float y)
+        { return clean(x, y) && Position(x, y, FLOOR_Z).GetExactDist2d(addTank) >= keep; };
+        found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
+                                                  prefer, away, &cache);
+    }
+
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
         found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
                                                   prefer, clean, &cache);

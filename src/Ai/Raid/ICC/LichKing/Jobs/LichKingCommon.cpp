@@ -129,9 +129,8 @@ Position Toward(Position const& from, Position const& to, float distance)
                     from.GetPositionZ());
 }
 
-bool OnShardLine(Position const& add, Position const& tank, float arcDeg)
+bool OnShardLine(Position const& shard, Position const& add, Position const& tank, float arcDeg)
 {
-    Position const shard = PolarSpot(ADD_SHARD);
     float const sx = shard.GetPositionX() - add.GetPositionX();
     float const sy = shard.GetPositionY() - add.GetPositionY();
     float const tx = tank.GetPositionX() - add.GetPositionX();
@@ -144,9 +143,9 @@ bool OnShardLine(Position const& add, Position const& tank, float arcDeg)
     return (sx * tx + sy * ty) / (out * reach) >= std::cos(arcDeg * static_cast<float>(M_PI) / 180.0f);
 }
 
-bool FacesShard(Position const& add, Position const& tank, float arcDeg)
+bool FacesShard(Position const& shard, Position const& add, Position const& tank, float arcDeg)
 {
-    return tank.GetExactDist2d(PolarSpot(ADD_SHARD)) >= SHARD_CLEAR && OnShardLine(add, tank, arcDeg);
+    return tank.GetExactDist2d(shard) >= SHARD_CLEAR && OnShardLine(shard, add, tank, arcDeg);
 }
 
 bool InRoom(Player* bot)

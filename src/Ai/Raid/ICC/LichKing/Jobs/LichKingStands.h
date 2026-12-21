@@ -13,6 +13,7 @@
 
 namespace IccLichKing
 {
+void UpdateDrag(LkState& st, Creature* boss, uint32 now);
 void AssignSquares(LkState& st, std::vector<Player*> const& members);
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members);
 void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now);
