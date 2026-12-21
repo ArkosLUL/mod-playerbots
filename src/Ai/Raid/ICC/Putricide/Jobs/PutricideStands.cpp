@@ -438,7 +438,7 @@ void UpdateMeleeStand(PpState& st, Creature* boss)
 bool MeleeHold(PpState const& st, Player* bot, Creature* boss)
 {
     if (!st.meleeStandSet || st.meal.Get().IsEmpty() || IsTankPlayer(bot) || PlayerbotAI::IsHeal(bot) ||
-        PlayerbotAI::IsRanged(bot) || !IsRaidDpsBot(bot))
+        PlayerbotAI::IsRanged(bot) || !IsRaidDpsBot(bot) || boss->GetVictim() == bot)
         return false;
 
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
@@ -668,11 +668,13 @@ void UpdateSpot(PpState& st, Creature* boss, uint32 now)
     }
 
     Position const spot = SpotPos(next);
-    bool const stays = st.mealSeen && PuddlesEaten(st) && !StandFouled(st, st.tankStand);
+    bool const meals = st.mealSeen && PuddlesEaten(st);
+    bool const fouled = meals && StandFouled(st, st.tankStand);
     bool const meal = MealHold(st, boss);
     if (next == PP_SPOT_TABLE)
         st.tankStand = ICC_PP_DRINK_STAND;
-    else if (!meal && !stays && (next != id || (!st.passive && boss->GetExactDist2d(spot) > RING_REHOLD)))
+    else if (!meal && (!meals || fouled) &&
+             (next != id || fouled || (!st.passive && boss->GetExactDist2d(spot) > RING_REHOLD)))
         st.tankStand = TankStandFor(spot, boss->GetPosition(), boss);
 
     UpdateMeleeStand(st, boss);
