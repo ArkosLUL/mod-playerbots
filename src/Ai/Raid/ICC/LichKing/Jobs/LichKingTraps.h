@@ -17,7 +17,8 @@ float NearestTrap(LkState const& st, Position const& pos);
 bool SegmentClearOfTraps(LkState const& st, Position const& from, Position const& to);
 AddInfo const* TankedShambling(LkState const& st, Player* bot);
 bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out,
-                 Position const* anchor = nullptr, float within = 0.0f, Position const* faced = nullptr);
+                 Position const* anchor = nullptr, float within = 0.0f, Position const* faced = nullptr,
+                 bool direct = true);
 void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now);
 void UpdateTrapReach(LkState const& st, LkBotState& bs, Player* bot, Unit* pick, uint32 now);
 bool IsLkTrapNear(PlayerbotAI* botAI);

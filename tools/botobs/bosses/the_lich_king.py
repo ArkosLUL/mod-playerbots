@@ -169,7 +169,7 @@ What the generic views miss here:
   rewind ends in Remorseless Winter; per heroic Frenzy on a tank, a tank button from it from 1 s before
   to 5 s after; Ice Burst hits on anyone but the sphere's snapshot victim; phase two Soul Shriek hits
   past the victim; living members carrying Power Word: Shield at each heroic Harvest Souls cast; and a
-  raid cooldown around the landing in Frostmourne 6.25 s after it. Then the r34 lines: each melee DPS's
+  raid cooldown around the landing in Frostmourne 6.25 s after it. Then decisions 347-351: each melee DPS's
   first sample within 8 yd of him after his first snapshot with a victim; phase one melee DPS samples
   within 10 yd of him (his victim left out) within 60° of his facing, or within 3 yd of a Shambling or
   22 yd and 60° of its facing while it has another victim; phase one Blizzard, Hurricane, Volley, Mind

@@ -1000,6 +1000,17 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
         return;
     }
 
+    Position seat;
+    bs.standDetour = kind == StandKind::Ranged &&
+                     SweepAround(st, bot, bs.standWanted, seat, nullptr, 0.0f, nullptr, false) &&
+                     DetourTo(st, bot, seat, clear);
+    if (bs.standDetour)
+    {
+        bs.standSpot = clear;
+        bs.standHeld = false;
+        return;
+    }
+
     bs.standHeld = true;
     bs.standBlockedMs = now;
 }

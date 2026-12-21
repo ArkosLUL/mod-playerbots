@@ -96,7 +96,7 @@ AddInfo const* TankedShambling(LkState const& st, Player* bot)
 }
 
 bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out, Position const* anchor,
-                 float within, Position const* faced)
+                 float within, Position const* faced, bool direct)
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
@@ -119,7 +119,7 @@ bool SweepAround(LkState const& st, Player* bot, Position const& center, Positio
                     (facing && !FacesShard(shard, *faced, spot, FACE_PICK_DEG)) ||
                     NearestTrap(st, spot) < TRAP_CLEAR + PARK ||
                     !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-                    !SegmentClearOfTraps(st, from, spot))
+                    (direct && !SegmentClearOfTraps(st, from, spot)))
                     continue;
 
                 float const distance = from.GetExactDist2d(spot);

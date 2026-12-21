@@ -258,8 +258,13 @@ the first winter where 20 of 30 pulls wipe; not judged in phase two.
    the shortest walk; kept while those cones stay empty (`ReachSpot`).
 5. 350b: a ranged stand whose seat is clear but whose straight walk crosses a
    trap walks to a waypoint within 20 yd with both legs clear (`DetourTo`),
-   again from each one reached; the priest's 1:18-2:28 hold came from the
-   sweep round its seat failing with traps 727 and 731 by the line.
+   again from each one reached; the priest's 1:18-1:53 hold came from the
+   sweep round its seat failing with traps 727, 731, then 799 by the line.
+   Review: from 1:53 to 2:22 its seat (square 4) sat 3.2 yd from trap 768,
+   where `DetourTo` never ran; on `6bfeb8f2b`'s 30 25H pulls such fouled-seat
+   holds came to about 3400 bot-seconds against 4100 for clear seats. A
+   ranged stand whose sweep finds no spot it can walk to straight now detours
+   to the sweep's first spot 12 yd off traps (`SweepAround` `direct` false).
 6. 351: from 75% the phase one layout (L1, AT, the shard, the squares) turns
    15° every 2 s toward lower θ through the west to 180° (`UpdateDrag`,
    `FrameSpot`, `lk.drag`): turning east would sweep the free tank's
