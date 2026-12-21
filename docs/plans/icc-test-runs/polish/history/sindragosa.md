@@ -1851,3 +1851,103 @@ last-phase Asphyxiation no worse (72 25N and 19 25H ticks, 4 deaths);
 no free tank tombed off its wait; r22's items (no last-phase free tank
 Cold hit, Asphyxiation per air-phase prisoner about 0.03 and 0.10, no
 ground block healer hit).
+
+## Round 24 (the rework 334-340; w194 on 6bfeb8f2b, w198 on 9aed8c1b4)
+
+**Read:** decisions 334-340; w194 25N job 1 and 25H job 2 (6bfeb8f2b, 30
+pulls each, 60 raids at once) with every pull's `--guide`, `--cold`
+(`free out` runs), `--hits` (ground Cleave and Frost Breath on block
+healers) and `sg.hide` `wait` spans; w198 25N job 13 and 25H job 14
+(9aed8c1b4, an upstream merge check beside 90-120 raids at once, 27 valid
+25H pulls) for deaths only, not judged against w194.
+
+**Deaths a pull** (6bfeb8f2b): 25N Frost Aura 10.8, her melee 6.7, Cleave
+4.7, Asphyxiation 0.9; 25H Frost Aura 11.8, her melee 8.4, Cleave 3.9,
+Asphyxiation 1.7, Frost Breath 2.4. 9aed8c1b4: 25N 8.9, 7.9, 5.0; 25H
+11.6, 8.3, 3.5.
+
+**Verdict on r23** (by mechanic): 326 holds (`326 free hide` 0 fails of
+39 graded, 54 of 54 before; no free tank tombed on 84 waits). 327 `swap
+stacks` 27 of 52 (44, target under 44) met; `swap rhythm` 24 of 50 (36 of
+53, target under 15) better, short. Tomb cover: `buffet cover` 16 of 32
+(39 of 54, target under 20) met, but 25N last-phase Asphyxiation 340
+ticks (72; trigger 150) and `tomb pace` 12 (5; trigger 10): back-out
+applied. 328: 23 of 47 fail, not most: the wait stays at F.
+
+**Verdict on r22** (first window since 0a51a109f): `free out` failed by
+its own back-out: five last-phase free tanks hit there (631_17, 19, 28,
+35, 48), tank Cold hits in 8 pulls (trigger 6). Root cause: the spot,
+45°/27 off her as she stood 12-21 yd north of L, lay off the floor and
+fell back to the balcony edge 19-24 yd off her (e.g. at (4450.3, 2499.0)
+with her at (4431.2, 2484.6)). The rework moves it to 225°/27 on the
+interior floor, so it is kept (question 1). Blocks: about ten block
+healers killed by Cleave or Frost Breath, most on the walk back to S:
+back-out triggered, but at L every air pair lies on S's side. Rear tombs
+under her body: moot, H is gone.
+
+**Built** (decisions authorize the moves over 5 yd):
+
+- 334: `ICC_SG_HOLD`, the drag spot and `sg.drag` removed; the anchor
+  resets to L at takeoff; in the air the holder takes T and the free tank
+  F once tombs are let go; on the ground the holder always takes T. Every
+  polar constant mirrored (`SindragosaCommon.h`), `COLD_RANGE` and
+  `TAIL_KEEP` moved there; `TowardTail` turns a floor-checked stand and
+  the free tank's Cold run toward her tail on either side.
+- 336: `ICC_SG_BEACON_SPOTS_25` (three pairs) and `_10` (P1); 25N's five
+  leave one spot empty (the lane's pick).
+- 338: a warlock parked on S with no circle 28.5-36 yd off her latched
+  spot (`CIRCLE_KEEP` = the Cold's 29.5 less a yard of parking,
+  `CIRCLE_USE` 36) summons one (48018), fly-in included; its Cold run is
+  `circle` when the circle lies over 26 yd off her, within 40 yd of it and
+  clear of beacons and tombs; once gripped within 29.5 yd it teleports
+  (48020, `ACTION_EMERGENCY` + 6.5, cutting a cast). `sg.circle` per
+  warlock.
+- 339, 340: no code; the grid rules and A, B read the mirrored stands.
+- Leftover: `FloorSpot` rejects a floor over 1.5 yd off L's height, so no
+  stand or free tank wait lands on the z 199.5 step.
+- Tomb cover back-out: `TOMB_COVER_MARGIN_PCT` 20 to 10,
+  `TOMB_COVER_MS` 14000 to 8000.
+- Review: a warlock summons only standing 28.5-36 yd off her latched
+  spot (an edge-bent S inside 28.5 re-summoned every GCD); `338 circle`
+  skips a warlock holding Unchained Magic or Instability through the
+  Cold, which the code sends on an escape instead.
+
+**Navprobe before the merge** (z 203.38; T, S and the DC tank point
+already probed): Tout (4419.19, 2457.57) and its turns (4426.18,
+2458.49), (4412.20, 2458.49), (4432.69, 2461.19), (4405.69, 2461.19); M
+(4435.75, 2488.39); F (4406.46, 2471.84); escapes (4447.38, 2494.83),
+(4442.94, 2504.50); A (4439.87, 2467.21), hide (4442.94, 2464.64); B
+(4442.13, 2500.63), hide (4445.40, 2502.92); free out (4400.10,
+2465.48), turned (4395.81, 2471.07), (4393.11, 2477.58); air pairs
+(4426.0, 2479.57), (4426.0, 2482.57), (4438.0, 2487.57), (4438.0,
+2490.57), (4438.0, 2471.57), (4438.0, 2474.57); 328's wait if moved
+(4429.51, 2469.83).
+
+**Reader.** `--guide`: `334 hold` replaces `far side` (her within 3 yd of
+L facing within 45° of east, 5-15 s after the pull and each landing);
+`336 tomb pairs` (pairs within 5 yd, at most one alone, groups 10 yd
+apart); `338 circle` (each warlock ready at the pull, each grip ported);
+`293 free flank` and `245 tomb spots` read the raid's side as x above
+hers; `245 B healers` 35° against 320°; `tomb pace` covered slack 20;
+air tombs rule names the pair hit. Tests.
+
+**Code, shared code:** Sindragosa `Common`, `Walks`, `Targets`, `State`,
+`Tick`, `Triggers`, `Actions`, `Definition`; none shared.
+
+**Next window should show:** `334 hold` passing; `336 tomb pairs`
+passing (one 25N beacon alone); `338 circle` passing where a warlock is
+gripped; no free tank hit at `free out`; last-phase 25N Asphyxiation
+under 150 ticks and `tomb pace` 10 or fewer; `245 tomb spots` on the
+raid's side; `front hits` (40) and `131 tail smash` (31) no worse; no
+block healer killed by Cleave or Frost Breath on the ground; no death at
+z 199.5 or below the floor.
+
+**Questions.**
+
+1. r22's `free out` back-out fired on the far side. Keep the free tank's
+   Cold run at 225°/27 on the new layout? Recommendation: keep it one
+   window and back it out on any free tank hit there.
+2. At L the grid gives heroic healer carriers one S-side node within 38
+   yd of T (none in the last phase); the others sit 58-64 yd off it.
+   Recommendation: no rule change before the window; read `--unchained`
+   healer node distances against 25H holder deaths while healers carry.

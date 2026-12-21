@@ -215,6 +215,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaTombAoeAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa tomb aoe";
+
+    IccSindragosaTombAoeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaTargetAction : public IccDirectAttackAction
 {
 public:

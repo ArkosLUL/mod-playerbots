@@ -29,7 +29,7 @@ namespace
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
-constexpr uint32 SWAP_TAUNT_MS = 16000;
+constexpr int32 SWAP_TAUNT_AFTER_MS = 0;
 constexpr float SWAP_TAUNT_NEAR = 5.0f;
 constexpr uint32 SWAP_MISS_MS = 1000;
 constexpr uint32 SWAP_BUFFET_MAX = 2;
@@ -42,6 +42,12 @@ constexpr float TANK_LAST_RESORT_PCT = 25.0f;
 bool FacesCold(SgState const& st, Player* tank, Creature* boss, uint32 now)
 {
     return st.holder == tank->GetGUID() && ColdLanding(st, boss, now);
+}
+
+bool BreathOver(SgState const& st)
+{
+    return st.lastBreathMs && st.breathEndMs && !st.breathCasting &&
+           static_cast<int32>(st.breathEndMs - st.lastBreathMs) >= 0;
 }
 }
 
@@ -132,8 +138,8 @@ void UpdateSwap(SgState& st, Player* bot, std::vector<Player*> const& tanks, Cre
         st.swapMissed = false;
     }
 
-    if (st.phase != IccSindragosaPhaseId::Last || !st.lastBreathMs || st.swappedBreath == st.breath.Get() ||
-        getMSTimeDiff(st.lastBreathMs, now) < SWAP_WALK_MS || !st.holder)
+    if (st.phase != IccSindragosaPhaseId::Last || st.swappedBreath == st.breath.Get() || !BreathOver(st) ||
+        !st.holder)
         return;
 
     for (Player* tank : tanks)
@@ -232,8 +238,8 @@ Unit* GetSgTauntTarget(PlayerbotAI* botAI, bool& swap)
         !bot->IsWithinLOSInMap(boss))
         return nullptr;
 
-    if (st->swapper == bot->GetGUID() && !st->swapTaunted && st->lastBreathMs &&
-        getMSTimeDiff(st->lastBreathMs, getMSTime()) >= SWAP_TAUNT_MS &&
+    if (st->swapper == bot->GetGUID() && !st->swapTaunted && BreathOver(*st) &&
+        static_cast<int32>(getMSTimeDiff(st->breathEndMs, getMSTime())) >= SWAP_TAUNT_AFTER_MS &&
         bot->GetExactDist2d(st->stands.tank) <= SWAP_TAUNT_NEAR)
     {
         swap = true;

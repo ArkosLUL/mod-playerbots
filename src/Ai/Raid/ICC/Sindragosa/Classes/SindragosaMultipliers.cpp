@@ -22,10 +22,11 @@ using namespace IccSindragosa;
 namespace
 {
 constexpr float BRAKE_AREA_REACH = 30.0f;
-constexpr float TOMB_SPLASH_RANGE = 12.0f;
+constexpr float CHAIN_PARTNER_REACH = 5.0f;
 
 constexpr uint8 KIND_DOT = 1 << 0;
 constexpr uint8 KIND_SPLASH = 1 << 1;
+constexpr uint8 KIND_CHAIN = 1 << 2;
 
 bool MostlyPeriodic(SpellInfo const* info, Player* caster)
 {
@@ -79,25 +80,34 @@ float IccSindragosaBrakeMultiplier::GetValue(Action* action)
     return IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= BRAKE_AREA_REACH ? 0.0f : 1.0f;
 }
 
-uint8 IccSindragosaTombMultiplier::KindOf(Action* action)
+IccSindragosaTombMultiplier::Kind const& IccSindragosaTombMultiplier::KindOf(Action* action)
 {
     auto const cached = _kinds.find(action);
     if (cached != _kinds.end())
         return cached->second;
 
-    uint8 kind = 0;
+    Kind kind;
     if (CastSpellAction* spell = dynamic_cast<CastSpellAction*>(action))
     {
         uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell->getSpell())->Get();
-        if (MostlyPeriodic(spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr, bot))
-            kind |= KIND_DOT;
+        kind.info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (MostlyPeriodic(kind.info, bot))
+            kind.flags |= KIND_DOT;
+
+        if (kind.info)
+            kind.atCaster =
+                !(kind.info->GetExplicitTargetMask() & (TARGET_FLAG_UNIT_MASK | TARGET_FLAG_DEST_LOCATION));
     }
 
-    if (SpellSplashes(botAI, action) || SummonSplashes(action))
-        kind |= KIND_SPLASH;
+    bool const summon = SummonSplashes(action);
+    if (summon || (SpellSplashes(botAI, action) && SgSpellDamages(kind.info)))
+        kind.flags |= KIND_SPLASH;
+    else if (MULTI_TARGET_ACTIONS.count(action->getName()))
+        kind.flags |= KIND_CHAIN;
 
-    _kinds.emplace(action, kind);
-    return kind;
+    kind.atCaster = kind.atCaster || summon;
+    kind.radius = SgSpellRadius(kind.info, bot);
+    return _kinds.emplace(action, kind).first->second;
 }
 
 float IccSindragosaTombMultiplier::GetValue(Action* action)
@@ -115,24 +125,32 @@ float IccSindragosaTombMultiplier::GetValue(Action* action)
     if (_held.empty())
         return 1.0f;
 
-    uint8 const kind = KindOf(action);
+    Kind const& kind = KindOf(action);
     Unit* target = action->GetTarget();
     if (!target)
         target = AI_VALUE(Unit*, "current target");
 
+    int32 waitMs = 0;
+    if (kind.info && IsSgLeadCaster(botAI, &waitMs) && static_cast<int32>(SgFirstHitMs(kind.info, bot)) >= waitMs)
+        return 1.0f;
+
     if (target && target->GetEntry() == NPC_SG_ICE_TOMB)
         for (SgHeldTomb const& tomb : _held)
             if (tomb.guid == target->GetGUID() &&
-                (target->GetHealthPct() <= tomb.floorPct || ((kind & KIND_DOT) && tomb.worn)))
+                (target->GetHealthPct() <= tomb.floorPct || ((kind.flags & KIND_DOT) && tomb.worn)))
                 return 0.0f;
 
-    if (!(kind & KIND_SPLASH))
-        return 1.0f;
+    if (kind.flags & KIND_SPLASH)
+        return SgSplashesHeldTomb(_held, kind.atCaster || !target ? bot->GetPosition() : target->GetPosition(),
+                                  kind.radius)
+                   ? 0.0f
+                   : 1.0f;
 
-    for (SgHeldTomb const& tomb : _held)
-        if (tomb.worn && (bot->GetExactDist2d(tomb.pos) <= TOMB_SPLASH_RANGE ||
-                          (target && target->GetExactDist2d(tomb.pos) <= TOMB_SPLASH_RANGE)))
-            return 0.0f;
+    if ((kind.flags & KIND_CHAIN) && target)
+        for (SgHeldTomb const& tomb : _held)
+            if (tomb.guid != target->GetGUID() && tomb.healthPct <= tomb.floorPct &&
+                target->GetExactDist2d(tomb.pos) <= CHAIN_PARTNER_REACH)
+                return 0.0f;
 
     return 1.0f;
 }

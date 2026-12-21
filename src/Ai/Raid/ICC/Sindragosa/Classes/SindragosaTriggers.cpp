@@ -109,6 +109,13 @@ bool IccSindragosaHealTrigger::IsActive() { return GetSgHealTarget(botAI) != nul
 
 bool IccSindragosaHoldTrigger::IsActive() { return GetSgHoldDue(botAI) != 0; }
 
+bool IccSindragosaTombAoeTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    Position at;
+    return GetSgTombAoe(botAI, spellId, at);
+}
+
 bool IccSindragosaStandTrigger::IsActive()
 {
     Position spot;
