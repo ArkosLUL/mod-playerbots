@@ -327,10 +327,64 @@ waits for all four merges.
 Merged for that window: Sartharion r2 `81597a675`, Sindragosa r27
 `fa23ac1c0`, Putricide r36 `1e3682d39`, Lich King r35 `910f38ce5` (every
 square, AT and opening place at each 15° of the turn, and the circles 43 and
-45 yd from C, on the platform's floor in navprobe). Window 204 runs the seven
-jobs on `910f38ce5`; report it, then stop. Open for the user: r35's
-question on a leftover Shambling at the first winter, and Putricide r36's
-two.
+45 yd from C, on the platform's floor in navprobe).
+
+**Window 204, head `910f38ce5`, then `533cbd94e`** (2026-12-21): the seven
+jobs, 210 of 210 valid. Sindragosa's tomb model (r26) crashed the server
+mid-window: another unit's cast target pointer dangled after its tomb
+despawned (fixed `533cbd94e`, trap in `docs/engine/pitfalls.md`). Sartharion
+and Putricide had finished; Sindragosa and the Lich King were rerun on the
+fix (`w204b`, no restart, at most 60 raids at once, gap p95 321 ms).
+- Sartharion `os`: 30 of 30 clean, meets the done rule. Off-tanks within 8 yd
+  of the pile a median 96% (55), him 20 yd off; melee in a drake's reach 78%
+  (71, aim 80); 3+ melee on a Lava Blaze 37% of its time (31, aim 50); the
+  369 stack at 0:05-0:20 once in 30 pulls (11).
+- Putricide (window 201 in brackets): 25H 8 clean (2), 25N 26 kills, 25 clean
+  (22, 20), B 7 of 10 short. 80% transition's first 50 s 186 deaths in 30
+  pulls (259 in 29), a median 0.5 a pull; Ooze Eruption 25H 101 (220). Moving
+  29%/18% (38/30), 138/90 yd a minute (172/135); in reach of oozes 85%/83%
+  (62/57). 25H wipes now follow a caught cloud: 14 deadly catches after 35%,
+  6 in the 80% transition, 2 between; Expunged Gas 301.
+  Not working: first damage still 5.6 s (aim 4.5). The opening places wait for
+  the paladins' blessings (`pp.openheld` 3), so in 29 of 60 pulls the raid
+  still stood at the entrance; in place or not, damage starts at 5-6 s, since
+  no tank casts at him before a median 3 s and the opener hold (2 s on a
+  tank, 5 s cap) ran late in 51 of 60. In 33 pulls a rogue's own Tricks went
+  to a damage dealer, which also frees it from the hold (`RedirectRunning`
+  takes any target); on Sindragosa the same Tricks does no harm, her tank
+  holds her. First target not a tank in 4 and 6 pulls: `OPENING_MARGIN` 3 to
+  5 due. The third warlock has no circle at the pull in 47 pulls (14 failed
+  before): Affliction in the pull looked at, cause open, the pet hold
+  suspected. 342 passes 0 of 60.
+- Sindragosa, no kill: median health left 25H 20/23/19% (20/21/20), closest
+  11%; 25N 19/20/16% (17/19/19), closest 9.8%. `367 leap` 24 and 27 of 30,
+  `368 places` 30/30, no early tomb break, tombs at the 4th blast 13%/15%
+  (14/16), break 2.3/3.0 s (2.4/3.2, aim 2), air Asphyxiation ticks 35/56
+  (36/57). Melee step holds: 797 of 815 and 872 of 886 at 26-28 yd, so
+  `COLD_STEP` stays. Blistering Cold deaths 36/55 (16/15), two r27 bugs:
+  Disengage throws the hunter away from its place in 50 of 474 leaps (42 of
+  them hit, none after a right one); `OwnColdSpot` takes `FloorOrEdge`'s
+  edge spot 10-24 yd from her once S is under 27 yd off, with no check that
+  it clears the blast (last phase, groups hit in 8 casts). 25H `backlash`
+  fails 15 pulls (14 is the line), its hits 95 (140): `BACKLASH_KEEP` kept.
+- Lich King, no kill: median lowest 25H 69/70/69%, best 62% (67); 25N
+  69/68/67%, best 38%. 25H deaths before the first winter 219 (392), wipes in
+  phase one 2 (10); 25N reached the second winter in 9 pulls (5). `371
+  squares` 60 of 60, `371 his` 55 of 60, winter past 45 yd a median 100%
+  (84/92), plague lost 20%/2% (42/11), 25H ghoul melee 25 (53). Turning
+  deaths to Shamblings 151 (167): the health pace stays.
+  Not working: `372 ghouls` 57%/56% on the free tank, reached in 11.6/11.8 s
+  (aim 75%, 8 s). 25H Shockwave 210 (156), Shambling melee plus Shockwave
+  374 (351): a member stands in a held Shambling's cone 26% of the time (9),
+  25N 5% (4.5), `add tank` fails 26 pulls, so AT's back-out fires. 25H traps
+  81 hits (4) in 7 pulls, each one blast on 7-14 members, a melee or its pet
+  nearest it, 6 of 7 at 85-92 s with him on his far squares: melee cross a
+  trap after him. First 10 s of the first winter: Shockwave 57 at 25N (43),
+  38 at 25H (26).
+
+The loop is stopped. With the user: r35's question on a leftover Shambling at
+the first winter, Putricide r36's two, Sartharion's done call, and whether
+Putricide r37, Sindragosa r28 and Lich King r36 start.
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
