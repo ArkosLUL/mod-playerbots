@@ -60,10 +60,10 @@ enum class IccSindragosaPhaseId : uint8
 };
 
 constexpr float GATE_RANGE = 120.0f;
+constexpr size_t BOMBS_PER_AIR_PHASE = 4;
 constexpr float BUFFET_HIDE_BEHIND = 4.0f;
 constexpr float HEAL_REACH = 38.0f;
 constexpr float BACKLASH_KEEP = 23.0f;
-constexpr uint32 SWAP_WALK_MS = 12000;
 constexpr float BODY_KEEP = 4.5f;
 
 struct Polar
@@ -76,7 +76,8 @@ struct Polar
 constexpr Polar STAND_HOLDER{270.0f, 18.0f};
 constexpr Polar COLD_HOLDER{270.0f, 27.0f};
 constexpr Polar STAND_MELEE{13.0f, 17.0f};
-constexpr Polar STAND_FLANK{225.0f, 18.0f};
+constexpr Polar STAND_FLANK{320.0f, 14.0f};
+constexpr Polar COLD_FREE{300.0f, 27.0f};
 constexpr Polar STAND_RANGED{0.0f, 30.0f};
 constexpr Polar COLD_ESCAPES[] = {{0.0f, 30.0f}, {20.0f, 30.0f}, {40.0f, 31.0f}};
 constexpr Polar TOMB_SPOTS[] = {{320.0f, 27.0f}, {35.0f, 28.0f}};

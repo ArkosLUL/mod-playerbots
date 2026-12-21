@@ -92,13 +92,13 @@ struct SgBotState
     ObjectGuid hideMarker;
     ObjectGuid hideTomb;
     Position hideSpot;
+    bool hideWait = false;
     bool hidThisAir = false;
     ObjectGuid coverTomb;
 
     ObjectGuid buffetTomb;
     Position buffetSpot;
     ObjectGuid buffetTried;
-    uint32 buffetSinceMs = 0;
 
     bool freeWait = false;
     Position freeWaitSpot;
@@ -165,6 +165,7 @@ struct SgState
     RaidObs::ObsValue<uint32> breath{"sg.breath"};
     bool breathCasting = false;
     uint32 lastBreathMs = 0;
+    uint32 breathEndMs = 0;
 
     uint32 gripDueMs = 0;
     bool coldCasting = false;
@@ -192,9 +193,8 @@ struct SgState
     std::unordered_set<ObjectGuid> airMarkers;
     RaidObs::ObsValue<uint32> bombs{"sg.bombs"};
     RaidObs::ObsValue<bool> tombhold{"sg.tombhold"};
-    std::unordered_set<ObjectGuid> keptTombs;
-    RaidObs::ObsValue<uint32> tombKeep{"sg.tombkeep"};
-    std::unordered_set<ObjectGuid> rearTombs;
+    uint32 lastBlastMs = 0;
+    std::unordered_set<ObjectGuid> meleeTombs;
 
     RaidObs::ObsGuidMap<uint8> beacon{"sg.beacon"};
     std::unordered_map<ObjectGuid, Position> beaconSpots;
@@ -208,8 +208,6 @@ struct SgState
     std::unordered_map<ObjectGuid, ObjectGuid> freedom;
     ObjectGuid coverBy;
     ObjectGuid newestTomb;
-    RaidObs::ObsGuidSet tombCover{"sg.tombcover"};
-    std::unordered_map<ObjectGuid, std::pair<ObjectGuid, uint32>> playerHides;
     std::unordered_set<ObjectGuid> coverTombs;
 
     RaidObs::ObsGuidMap<uint8> raidCover{"sg.raidcover"};

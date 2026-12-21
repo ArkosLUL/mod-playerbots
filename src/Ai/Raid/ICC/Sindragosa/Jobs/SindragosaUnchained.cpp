@@ -31,13 +31,7 @@ namespace
 constexpr uint32 UNCHAINED_HOLD_STACKS = 3;
 constexpr uint32 UNCHAINED_LAST_STACKS = 2;
 constexpr float UNCHAINED_FREE_PCT = 8.0f;
-constexpr float UNCHAINED_RAID_KEEP = 24.0f;
-constexpr float UNCHAINED_CARRIER_APART = 25.0f;
-constexpr float UNCHAINED_HER_KEEP = 28.0f;
-constexpr float UNCHAINED_CAST_REACH = 46.0f;
-constexpr float BREATH_REACH = 62.0f;
-constexpr float BREATH_KEEP_DEG = 22.0f;
-constexpr float SIGHT_EYE = 2.0f;
+constexpr float UNCHAINED_CAST_REACH = 50.0f;
 constexpr uint32 CHILLED_STOP_STACKS = 6;
 constexpr uint32 CHILLED_STOP_LAST = 4;
 constexpr uint32 CHILLED_STOP_RESET = 1;
@@ -59,7 +53,9 @@ constexpr uint32 UNCHAINED_GRID[] = {
     0x0FFFFFF, 0x07FFFFF, 0x07FFFFF, 0x1FFFFFF, 0x1FFFFFF, 0x0FFFFFF, 0x07FFFFF, 0x003FFE0, 0x001FFC0,
     0x001FFE0, 0x001FFE0, 0x001FFE0, 0x001FFC0, 0x000FF80, 0x0007F00, 0x0001C00};
 constexpr int UNCHAINED_GRID_ROWS = static_cast<int>(sizeof(UNCHAINED_GRID) / sizeof(UNCHAINED_GRID[0]));
-constexpr uint8 HOLDER_SIGHT_TRIES = 8;
+constexpr size_t RIM_SLOTS = 3;
+constexpr uint16 RIM_HEALERS[RIM_SLOTS] = {455, 583, 610};
+constexpr uint16 RIM_DPS[RIM_SLOTS] = {505, 531, 557};
 
 bool FreeCasting(Unit const* boss)
 {
@@ -113,14 +109,6 @@ bool Crowded(SgState const& st, Player* bot)
                        [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
 }
 
-bool StaticSight(Player* bot, Position const& from, Position const& to)
-{
-    return bot->GetMap()->isInLineOfSight(from.GetPositionX(), from.GetPositionY(), from.GetPositionZ() + SIGHT_EYE,
-                                          to.GetPositionX(), to.GetPositionY(), to.GetPositionZ() + SIGHT_EYE,
-                                          bot->GetPhaseMask(), LINEOFSIGHT_CHECK_VMAP,
-                                          VMAP::ModelIgnoreFlags::Nothing);
-}
-
 bool UnchainedNode(uint16 index, Position& out)
 {
     int const row = index / UNCHAINED_GRID_COLS;
@@ -158,38 +146,11 @@ std::vector<Position> UnchainedRaidSpots(SgState const& st)
     return spots;
 }
 
-bool UnchainedNodeClear(Position const& anchor, std::vector<Position> const& raid, Position const& node)
+int PickUnchainedNode(SgState const& st, std::vector<Position> const& raid, bool healer, Position const* unstableAt)
 {
-    float const her = node.GetExactDist2d(anchor);
-    if (her < UNCHAINED_HER_KEEP)
-        return false;
-
-    float const dx = node.GetPositionX() - anchor.GetPositionX();
-    float const dy = node.GetPositionY() - anchor.GetPositionY();
-    float const deg = std::atan2(dy, dx) * 180.0f / static_cast<float>(M_PI);
-    if (her <= BREATH_REACH && std::fabs(std::remainder(deg - STAND_HOLDER.deg, 360.0f)) < BREATH_KEEP_DEG)
-        return false;
-
-    if (node.GetExactDist2d(PolarSpot(anchor, TAIL_SMASH)) < TAIL_KEEP)
-        return false;
-
-    return std::none_of(raid.begin(), raid.end(),
-                        [&](Position const& spot) { return spot.GetExactDist2d(node) < UNCHAINED_RAID_KEEP; });
-}
-
-int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> const& raid, bool healer,
-                      Position const* unstableAt)
-{
-    std::vector<Position> taken;
+    std::unordered_set<uint16> taken;
     for (auto const& entry : st.unchained)
-        if (Position node; UnchainedNode(entry.second, node))
-            taken.push_back(node);
-
-    auto const crowded = [&](Position const& node)
-    {
-        return std::any_of(taken.begin(), taken.end(),
-                           [&](Position const& other) { return other.GetExactDist2d(node) < UNCHAINED_CARRIER_APART; });
-    };
+        taken.insert(entry.second);
 
     std::vector<Position> walkedPast;
     if (unstableAt)
@@ -198,54 +159,25 @@ int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> cons
         walkedPast.insert(walkedPast.end(), st.nonCarriers.begin(), st.nonCarriers.end());
     }
 
-    Position const& holder = st.stands.tank;
-    Position const& ranged = st.stands.ranged;
     std::vector<std::tuple<uint8, float, uint16>> ranked;
-    for (int row = 0; row < UNCHAINED_GRID_ROWS; ++row)
-        for (int col = 0; col < UNCHAINED_GRID_COLS; ++col)
+    for (uint8 pass = 0; pass < 2; ++pass)
+        for (size_t slot = 0; slot < RIM_SLOTS; ++slot)
         {
-            uint16 const index = static_cast<uint16>(row * UNCHAINED_GRID_COLS + col);
+            uint16 const index = ((healer == (pass == 0)) ? RIM_HEALERS : RIM_DPS)[slot];
             Position node;
-            if (!UnchainedNode(index, node) || !UnchainedNodeClear(st.anchor, raid, node) || crowded(node) ||
-                (healer && !OnRangedSide(st.anchor, node)))
+            if (taken.count(index) || !UnchainedNode(index, node))
                 continue;
 
-            float const toRanged = node.GetExactDist2d(ranged);
             if (unstableAt)
             {
-                uint8 const closesIn = SegmentClear(walkedPast, *unstableAt, node, BACKLASH_KEEP) ? 0 : 1;
-                ranked.emplace_back(closesIn, node.GetExactDist2d(*unstableAt), index);
+                uint8 const crosses = SegmentClear(walkedPast, *unstableAt, node, BACKLASH_KEEP) ? 0 : 1;
+                ranked.emplace_back(crosses, node.GetExactDist2d(*unstableAt), index);
                 continue;
             }
 
-            if (!healer)
-            {
-                if (node.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH)
-                    ranked.emplace_back(0, toRanged, index);
-                continue;
-            }
-
-            uint8 const tier = node.GetExactDist2d(holder) <= HEAL_REACH ? 0 : toRanged <= HEAL_REACH ? 1 : 2;
-            ranked.emplace_back(tier, toRanged, index);
+            bool const reaches = healer || node.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH;
+            ranked.emplace_back(pass, static_cast<float>((reaches ? 0 : RIM_SLOTS) + slot), index);
         }
-
-    std::sort(ranked.begin(), ranked.end());
-    if (unstableAt)
-        return ranked.empty() ? -1 : std::get<2>(ranked.front());
-
-    uint8 tries = 0;
-    for (auto& entry : ranked)
-    {
-        if (std::get<0>(entry) != 0)
-            break;
-
-        Position node;
-        UnchainedNode(std::get<2>(entry), node);
-        if (tries++ < HOLDER_SIGHT_TRIES && StaticSight(bot, node, holder))
-            return std::get<2>(entry);
-
-        std::get<0>(entry) = std::get<1>(entry) <= HEAL_REACH ? 1 : 2;
-    }
 
     std::sort(ranked.begin(), ranked.end());
     return ranked.empty() ? -1 : std::get<2>(ranked.front());
@@ -275,7 +207,6 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     std::vector<Player*> others;
     std::unordered_set<ObjectGuid> roster;
     std::unordered_set<ObjectGuid> unstable;
-    std::unordered_set<ObjectGuid> healing;
     for (Player* member : members)
     {
         if (!IsDutyBot(member) || !CarriesUnchained(member) || IsTombed(member))
@@ -286,10 +217,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
             unstable.insert(member->GetGUID());
 
         if (IsHealer(member))
-        {
             healers.push_back(member);
-            healing.insert(member->GetGUID());
-        }
         else
             others.push_back(member);
     }
@@ -301,10 +229,8 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         ObjectGuid const guid = itr->first;
         bool const steady = (unstable.count(guid) != 0) == (st.unchainedNear.count(guid) != 0);
         Position node;
-        bool const keep = air ? unstable.count(guid) != 0
-                              : roster.count(guid) && steady && UnchainedNode(itr->second, node) &&
-                                    UnchainedNodeClear(st.anchor, raid, node) &&
-                                    (!healing.count(guid) || OnRangedSide(st.anchor, node));
+        bool const keep =
+            air ? unstable.count(guid) != 0 : roster.count(guid) && steady && UnchainedNode(itr->second, node);
         if (!keep)
             st.unchainedNear.erase(guid);
 
@@ -323,7 +249,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
 
         Position const here = member->GetPosition();
         bool const shaky = unstable.count(member->GetGUID()) != 0;
-        int const node = PickUnchainedNode(st, bot, raid, healer, shaky ? &here : nullptr);
+        int const node = PickUnchainedNode(st, raid, healer, shaky ? &here : nullptr);
         if (node < 0)
             return;
 

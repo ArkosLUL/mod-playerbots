@@ -16,6 +16,7 @@
 class Map;
 class Player;
 class PlayerbotAI;
+class SpellInfo;
 class Unit;
 
 namespace IccSindragosa
@@ -23,10 +24,14 @@ namespace IccSindragosa
 struct SgState;
 struct TombInfo;
 
-float KeptTombFloorPct(Map const* map);
+constexpr float SG_TOMB_REACH = 6.0f;
+
 float HeldTombFloorPct(SgState const& st, Map const* map, TombInfo const& tomb);
-void CutFlooredTombCasts(SgState const& st, std::vector<Player*> const& members);
-bool IsSgRearTombPick(SgState const& st, Player* bot);
+uint32 SgFirstHitMs(SpellInfo const* info, Unit* caster);
+bool SgSpellDamages(SpellInfo const* info);
+float SgSpellRadius(SpellInfo const* info, Unit* caster);
+void CutFlooredTombCasts(SgState const& st, std::vector<Player*> const& members, uint32 now);
+bool IsSgMeleeTombPick(SgState const& st, Player* bot);
 bool IsSgLastTombPick(SgState const& st, Player* bot);
 Unit* GetSgTarget(PlayerbotAI* botAI);
 bool IsSgTargetHeld(PlayerbotAI* botAI);
@@ -40,6 +45,8 @@ constexpr uint8 SG_HOLD_TOMB = 1 << 3;
 uint8 GetSgHoldDue(PlayerbotAI* botAI);
 
 bool IsSgHeldTombAtFloor(PlayerbotAI* botAI, Unit* unit);
+bool IsSgLeadCaster(PlayerbotAI* botAI, int32* waitMs = nullptr);
+bool IsSgTombStop(PlayerbotAI* botAI, Unit* unit, bool aimed);
 bool IsSgBurstTomb(PlayerbotAI* botAI, Unit* unit);
 bool IsSgOnHeldTomb(PlayerbotAI* botAI);
 
@@ -47,11 +54,15 @@ struct SgHeldTomb
 {
     ObjectGuid guid;
     Position pos;
+    float healthPct = 0.0f;
     float floorPct = 0.0f;
+    float splashPct = 0.0f;
     bool worn = false;
 };
 
 void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out);
+bool GetSgTombAoe(PlayerbotAI* botAI, uint32& spellId, Position& at);
+bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, Position const& landing, float radius);
 }
 
 #endif

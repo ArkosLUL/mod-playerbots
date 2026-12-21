@@ -284,30 +284,30 @@ bool IccSindragosaHoldAction::Execute(Event /*event*/)
     Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
     Unit* shot = autoRepeat ? autoRepeat->m_targets.GetUnitTarget() : nullptr;
 
-    auto const stops = [&](Unit* unit)
+    auto const stops = [&](Unit* unit, bool aimed)
     {
         if (!unit)
             return false;
 
         bool const tomb = unit->GetEntry() == NPC_SG_ICE_TOMB;
         return ((due & SG_HOLD_ALL) && !tomb) || ((due & SG_HOLD_HER) && unit == boss) ||
-               ((due & SG_HOLD_TOMB) && tomb && IsSgHeldTombAtFloor(botAI, unit));
+               ((due & SG_HOLD_TOMB) && tomb && IsSgTombStop(botAI, unit, aimed));
     };
 
     bool acted = false;
-    if (autoRepeat && (stops(shot) || (!shot && (due & SG_HOLD_ALL))))
+    if (autoRepeat && (stops(shot, false) || (!shot && (due & SG_HOLD_ALL))))
     {
         bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
         acted = true;
     }
 
-    if (stops(victim))
+    if (stops(victim, true))
     {
         bot->AttackStop();
         acted = true;
     }
 
-    if (stops(target))
+    if (stops(target, true))
     {
         context->GetValue<Unit*>("current target")->Set(nullptr);
         acted = true;
@@ -328,6 +328,20 @@ bool IccSindragosaHoldAction::Execute(Event /*event*/)
     }
 
     return acted;
+}
+
+bool IccSindragosaTombAoeAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Position at;
+    if (!GetSgTombAoe(botAI, spellId, at))
+        return false;
+
+    bool const cast = botAI->CastSpell(spellId, at.GetPositionX(), at.GetPositionY(), at.GetPositionZ());
+    if (cast && RaidObs::Active())
+        NoteDerived(bot, "sg.aoe", std::to_string(spellId));
+
+    return cast;
 }
 
 bool IccSindragosaStandAction::Execute(Event /*event*/)

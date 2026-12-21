@@ -41,7 +41,6 @@ constexpr float SCAN_RANGE = 150.0f;
 constexpr uint32 SCAN_MS = 200;
 constexpr uint32 DUTY_MS = 250;
 constexpr float STATIONS_RADIUS = 50.0f;
-constexpr size_t BOMBS_PER_AIR_PHASE = 4;
 constexpr float ANCHOR_DRIFT = 2.0f;
 constexpr float PRISONER_MATCH = 3.0f;
 constexpr float PRISONER_LOW_PCT = 40.0f;
@@ -52,6 +51,8 @@ constexpr uint32 TAIL_FIRST_MS = 20000;
 constexpr uint32 TAIL_LANDED_MS = 16000;
 constexpr uint32 TAIL_REPEAT_MS = 22000;
 constexpr uint32 TAIL_CAST_MS = 1000;
+constexpr float MELEE_TOMB_OFF_DEG = 40.0f;
+constexpr float MELEE_TOMB_TANK_KEEP = 10.0f;
 
 uint8 PrisonerTier(Player* prisoner)
 {
@@ -160,7 +161,7 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
         st.stationReached = false;
         st.released = false;
         st.airMarkers.clear();
-        st.keptTombs.clear();
+        st.lastBlastMs = 0;
         st.bombs = 0;
         for (auto& entry : st.bots)
         {
@@ -209,6 +210,9 @@ void UpdateBreath(SgState& st, Creature* boss, uint32 now)
         st.breath = st.breath.Get() + 1;
         st.lastBreathMs = now;
     }
+
+    if (!casting && st.breathCasting)
+        st.breathEndMs = now;
 
     st.breathCasting = casting;
 }
@@ -266,17 +270,19 @@ void UpdateNewestTomb(SgState& st)
         }
 }
 
-void UpdateRearTombs(SgState& st, Creature* boss)
+void UpdateMeleeTombs(SgState& st, Creature* boss)
 {
-    st.rearTombs.clear();
+    st.meleeTombs.clear();
     if (st.phase == IccSindragosaPhaseId::Air || !boss->IsInCombat())
         return;
 
     Unit* victim = boss->GetVictim();
-    float const facing = victim ? boss->GetAbsoluteAngle(victim) : boss->GetOrientation();
+    float const line = victim ? boss->GetAbsoluteAngle(victim) : boss->GetOrientation();
+    float const minOff = std::cos(MELEE_TOMB_OFF_DEG * static_cast<float>(M_PI) / 180.0f);
     for (TombInfo const& tomb : st.tombs)
-        if (tomb.air && std::cos(boss->GetAbsoluteAngle(tomb.pos) - facing) <= 0.0f)
-            st.rearTombs.insert(tomb.guid);
+        if (tomb.air && std::cos(boss->GetAbsoluteAngle(tomb.pos) - line) <= minOff &&
+            (!victim || victim->GetExactDist2d(tomb.pos) > MELEE_TOMB_TANK_KEEP))
+            st.meleeTombs.insert(tomb.guid);
 }
 
 void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
@@ -290,8 +296,8 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     std::vector<Player*> const tanks = RankedTanks(members);
 
     UpdatePhase(st, boss, now);
-    UpdateKeptTombs(st, bot, now);
-    CutFlooredTombCasts(st, members);
+    UpdateAirHold(st, bot, now);
+    CutFlooredTombCasts(st, members, now);
     UpdateGrip(st, boss, now);
     UpdateStands(st, bot);
     AssignTanks(st, bot, members, tanks, boss);
@@ -305,8 +311,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignSpareMastery(st, members, boss, now);
     AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
-    UpdateTombCovers(st, bot, boss, members, now);
-    UpdateRearTombs(st, boss);
+    UpdateMeleeTombs(st, boss);
 
     st.coverTombs.clear();
     for (auto const& entry : st.bots)

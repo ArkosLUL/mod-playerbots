@@ -244,7 +244,7 @@ def boss_pull() -> list[dict]:
     ]
 
 
-def kept_pull() -> list[dict]:
+def fourth_pull() -> list[dict]:
     def tombs(when: int, *health: float) -> dict:
         return snap(when, *([tomb, 4426.0, 2471.57, 203.4, 0.0, hp]
                             for tomb, hp in zip((TOMB1, TOMB2, TOMB3), health)))
@@ -252,13 +252,10 @@ def kept_pull() -> list[dict]:
     return boss_pull() + [
         note(75000, MEND, "sg.bombs", "3"),
         note(81000, MEND, "sg.bombs", "4"),
-        note(81200, BULWARK, "sg.tombkeep", "2"),
         tombs(60000, 90, 95, 80),
         tombs(81000, 50, 70, 45),
         snap(84000, [TOMB3, 4439.0, 2471.57, 203.4, 0.0, 5]),
         snap(299800, [TOMB1, 4426.0, 2471.57, 203.4, 0.0, 30]),
-        note(81500, MEND, "sg.hide", f"bomb {counter(TOMB2)}"),
-        note(81600, ARCANE, "sg.target", f"break {counter(TOMB3)}"),
     ]
 
 
@@ -424,8 +421,8 @@ def guide_pull() -> list[dict]:
     ]
 
 
-def rear_pull(picked: bool, behind: tuple[float, float] = (HOLD[0] - 4.0, HOLD[1] - 13.0)) -> list[dict]:
-    ahead = (HOLD[0] + 13.0, HOLD[1] - 13.0)
+def melee_pull(picked: bool, behind: tuple[float, float] = (HOLD[0] - 4.0, HOLD[1] - 13.0)) -> list[dict]:
+    ahead = (HOLD[0] + 13.0, HOLD[1] - 5.0)
     records = [
         *opening(3, "bossstate"),
         {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
@@ -441,7 +438,7 @@ def rear_pull(picked: bool, behind: tuple[float, float] = (HOLD[0] - 4.0, HOLD[1
         snap(94000, row(SINDRAGOSA, HOLD), row(SHIV, behind), row(TOMB1, behind, hp=30), row(TOMB2, ahead, hp=30)),
     ]
     if picked:
-        records.append(note(93000, SHIV, "sg.target", f"rear {counter(TOMB1)}"))
+        records.append(note(93000, SHIV, "sg.target", f"melee {counter(TOMB1)}"))
     return records + [{"t": 120000, "e": "end", "out": "wipe"}]
 
 
@@ -652,8 +649,8 @@ class Air(unittest.TestCase):
         self.assertEqual(printed(sg.show_air, load(boss_pull())), (
             "AIR\n"
             "  1 air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, tomb health "
-            "when the hold ends, the tombs kept for the 4th bomb, prisoners with their tomb's kind and health at the "
-            "4th marker and the healer inside its block, bomb deaths\n"
+            "when the hold ends, how long after the release each tomb went, prisoners with their tomb and its health "
+            "at the 4th marker and the healer inside its block, bomb deaths\n"
             "\n"
             "  0:50.000  held 0:42.000\n"
             "    beacons  Shiv 1, Arcane 2\n"
@@ -662,23 +659,46 @@ class Air(unittest.TestCase):
             "    bomb 2  1:09.000  hides 1, tombs 1\n"
             "    tombs held  1:03.000 for 0:25.000\n"
             "    tomb health  951 20%, 952 63%\n"
+            "    released 1:28.000  no tomb standing\n"
             "    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2\n"
-            "    landing  0 prisoner(s) still tombed, out none; rear tombs 0, melee DPS on them 0 of 0\n"))
+            "    landing  0 prisoner(s) still tombed, out none; melee tombs 0, melee DPS on them 0 of 0\n"))
 
-    def test_landing_counts_prisoners_left_and_melee_on_rear_tombs(self):
-        self.assertIn("    landing  1 prisoner(s) still tombed, out +4.0s; rear tombs 1, melee DPS on them 1 of 1\n",
-                      printed(sg.show_air, load(rear_pull(picked=True))))
+    def test_landing_counts_prisoners_left_and_melee_on_melee_tombs(self):
+        self.assertIn("    landing  1 prisoner(s) still tombed, out +4.0s; melee tombs 1, melee DPS on them 1 of 1\n",
+                      printed(sg.show_air, load(melee_pull(picked=True))))
 
-    def test_kept_tombs_split_hides_from_spare_ones(self):
-        rows = sg.spare_rows(load(kept_pull()))
-        self.assertEqual(rows, [{"start": 50000, "bombs": 4, "kept": 2, "latch": 81200, "release": 88000,
-                                 "hides": ["952"], "spare": [("951", 50.0, None, False), ("953", 45.0, 84000, True)]}])
+    def test_the_release_times_each_tomb_standing_at_it(self):
+        records = fourth_pull() + [snap(89000, [TOMB2, 4426.0, 2471.57, 203.4, 0.0, 3])]
+        self.assertEqual(sg.release_breaks(load(records)), [(88000, [("951", None), ("952", 1500)])])
+        self.assertIn("    released 1:28.000  951 standing, 952 +1.5s\n", printed(sg.show_air, load(records)))
 
-    def test_section_shows_the_kept_tombs(self):
-        self.assertIn("    kept 1:21.200  2, hides 952; spare 951 50% standing unfired, 953 45% broke 1:24.000; "
-                      "released 1:28.000\n", printed(sg.show_air, load(kept_pull())))
+    def test_a_tomb_goes_with_its_prisoners_release(self):
+        cell = (4439.0, 2497.57)
+        records = boss_pull() + [
+            {"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb"},
+            snap(57000, row(SHIV, cell)),
+            snap(58000, row(TOMB4, cell, hp=90)),
+            snap(87000, row(TOMB4, cell, hp=8)),
+        ]
+        self.assertEqual(sg.release_breaks(load(records)), [(88000, [("954", 2000)])])
 
-    def test_a_prisoner_names_its_tomb_kind_health_block_healer_and_death(self):
+    def test_paired_tombs_go_with_their_own_prisoners(self):
+        cell, partner = (4439.0, 2497.57), (4439.0, 2499.07)
+        records = boss_pull() + [
+            *({"t": 1, "e": "unit", "g": tomb, "en": 36980, "n": "Ice Tomb"} for tomb in (TOMB3, TOMB4)),
+            aura(57000, MEND, sg.ICE_TOMB),
+            aura(89000, MEND, sg.ICE_TOMB, removed=1),
+            snap(57000, row(SHIV, cell), row(MEND, partner)),
+            snap(58000, row(TOMB3, partner, hp=90), row(TOMB4, cell, hp=90)),
+            snap(87000, row(TOMB3, partner, hp=8), row(TOMB4, cell, hp=8)),
+        ]
+        self.assertEqual(sg.release_breaks(load(records)), [(88000, [("953", 1000), ("954", 2000)])])
+
+    def test_a_hold_lasting_to_the_pulls_end_is_no_release(self):
+        records = [rec for rec in fourth_pull() if (rec.get("k"), rec.get("t")) != ("sg.tombhold", 88000)]
+        self.assertEqual(sg.release_breaks(load(records)), [])
+
+    def test_a_prisoner_names_its_tomb_health_block_healer_and_death(self):
         cell = (4439.0, 2497.57)
         records = boss_pull() + [
             {"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb"},
@@ -687,17 +707,12 @@ class Air(unittest.TestCase):
             snap(81000, row(TOMB4, cell, hp=40)),
             note(75000, MEND, "sg.bombs", "3"),
             note(81000, MEND, "sg.bombs", "4"),
-            note(81200, BULWARK, "sg.tombkeep", "1"),
-            note(81500, ARCANE, "sg.hide", f"bomb {counter(TOMB4)}"),
             note(86500, MEND, "sg.hide", f"block {counter(TOMB4)}"),
             note(89000, MEND, "sg.hide", "none"),
             {"t": 90000, "e": "death", "g": SHIV, "killer": SINDRAGOSA},
         ]
-        self.assertIn("    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2  kept 954 40%  block Mend  died\n",
+        self.assertIn("    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2  tomb 954 40%  block Mend  died\n",
                       printed(sg.show_air, load(records)))
-
-    def test_no_keep_before_the_third_blast(self):
-        self.assertEqual(sg.spare_rows(load(boss_pull())), [{"start": 50000, "bombs": 2}])
 
     @staticmethod
     def bombed_pull() -> list[dict]:
@@ -805,8 +820,8 @@ class Guide(unittest.TestCase):
             "the ground in her front half]\n"
             "  293 free flank     n/a   no free tank sample near her  [a free tank bot (sg.tank 2) on the ground "
             "casts nothing on her but Icy Grip's forced jump, and at most 10% of its samples within 25 yd of her "
-            "lie on the raid's side (x above hers); not graded in the first 10 s of each ground phase nor for 16 s "
-            "from each Icy Grip]\n"
+            "lie within 30 deg of her facing, in her breath; not graded in the first 10 s of each ground phase nor "
+            "for 16 s from each Icy Grip]\n"
             "  298 last flank     n/a   no graded free tank stand  [in the last phase a free tank bot (sg.tank 2) "
             "neither on its swap (sg.swap walk or taunt) nor hiding from Mystic Buffet or waiting off a beacon for "
             "its tomb holds no T or M stand (sg.stand) and casts nothing on her but Icy Grip's forced jump; its first "
@@ -858,6 +873,8 @@ class Guide(unittest.TestCase):
             "last phase, each bot carrying Unchained Magic for 3 s or more gains Instability there: it casts "
             "freely]\n"
             "  backlash           PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
+            "  355 rim            n/a   no carrier node  [on heroic every carrier bot's node (sg.unchained spot N) is "
+            "a balcony rim node: healers 455, 583, 610, DPS 505, 531, 557, each role on its own first]\n"
             "  unchained grip     n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before "
             "the last phase]\n"
             "  air covers         PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or "
@@ -873,8 +890,13 @@ class Guide(unittest.TestCase):
             "casts a burst cooldown only while its sg.target names an air tomb, and some do once an air phase "
             "came]\n"
             "  299 air wear       n/a   no held air tomb  [each air tomb still standing as its phase's hold "
-            "(sg.tombhold) ends stands at 20% or less, a tomb kept for the 4th bomb at 25%, and none breaks before "
-            "its phase's 3rd Frost Bomb blasts or its prisoner's Asphyxiation starts]\n"
+            "(sg.tombhold) ends stands at 20% or less, and none breaks before its phase's 4th Frost Bomb blasts or "
+            "its prisoner's Asphyxiation starts]\n"
+            "  356 break          n/a   no air tomb standing at a release  [every air tomb standing as its phase's "
+            "hold (sg.tombhold) ends breaks within 4 s of it]\n"
+            "  356 aoe            n/a   no bot of a class with a ground area spell  [in each air phase with two "
+            "tombs or more, a bot of a class with a ground area spell casts one (Blizzard, Death and Decay, "
+            "Flamestrike, Hurricane, Rain of Fire, Volley) before 4 s after the phase ends]\n"
             "  tomb pace          PASS  1 ready, 0 high, 0 gone  [each last-phase tomb stands at 30% or less when "
             "the next one lands, 40% while it covers a Mystic Buffet hider (sg.tombcover 1)]\n"
             "  248 melee wear     n/a   no last-phase wear or chilled wait beside a tomb  [in the last phase a melee "
@@ -893,13 +915,9 @@ class Guide(unittest.TestCase):
             "deaths counted apart]\n"
             "  tomb victim        PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
             "lives]\n"
-            "  spare tombs        n/a   no air phase reached its 4th bomb  [once the 3rd Frost Bomb blasts, bots "
-            "hide from the 4th behind two or three held tombs, both of two, and every other one is taken as a break "
-            "before the release]\n"
-            "  kept tombs         n/a   no tomb kept for a 4th bomb  [each tomb bots hide behind from the 4th Frost "
-            "Bomb stands until that bomb blasts, 5.5 s after its marker]\n"
-            "  rear tombs         n/a   no air tomb behind her with melee alive  [once she lands, a melee DPS bot "
-            "takes an air tomb in her back half within 5 s, graded where one stands there 2 s after touchdown]\n"
+            "  356 melee tombs    n/a   no air tomb off her line with melee alive  [once she lands, a melee DPS bot "
+            "takes an air tomb 40 deg or more off her line to her tank and over 10 yd from it within 5 s, graded "
+            "where one stands there 2 s after touchdown]\n"
             "  245 tomb spots     FAIL  0 of 2, 31.8-31.8 yd  [each last-phase tomb lands 25-30 yd from her on the "
             "raid's side (x above hers): spots A and B lie 27 and 28 yd out]\n"
             "  healer hide        PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 "
@@ -910,8 +928,7 @@ class Guide(unittest.TestCase):
             "while a free tank bot (sg.tank 2), off its swap (sg.swap walk or taunt), alive, untombed, unbeaconed and "
             "not already hiding, carries Mystic Buffet gets that bot's buffet hide within 2 s]\n"
             "  328 tomb arrival   n/a   no free tank hide begun as its tomb landed  [a free tank bot's buffet hide "
-            "begun as its tomb lands reaches within 5 yd of the tomb 5 s or less after it lands; a FAIL moves its "
-            "wait from F to about 305 deg, 18 yd]\n"
+            "begun as its tomb lands reaches within 5 yd of the tomb 5 s or less after it lands]\n"
             "  buffet cover       PASS  0 stranded hider(s) over 2 tomb(s)  [no last-phase tomb dies while a bot "
             "hiding behind it from Mystic Buffet (sg.hide buffet) still carries stacks; a tomb whose prisoner "
             "asphyxiated or died first is not graded]\n"
@@ -922,6 +939,9 @@ class Guide(unittest.TestCase):
             "video's kill: after the last phase's first swap each hold lasts 31 s or less while the other tank "
             "lives, the outgoing tank hands her over at 5 Mystic Buffet stacks or fewer and the incoming one takes "
             "her at 2 or fewer]\n"
+            "  357 swap           PASS  1 of 1 swap(s) right after a breath, 0 breath(s) on both tanks  [each "
+            "last-phase swap comes after a Frost Breath's cast ends and within 6 s of it, and no last-phase breath "
+            "hits both tanks]\n"
             "  246 breath buttons PASS  1 of 1  [each last-phase Frost Breath hitting a tank at 3+ Mystic Buffet "
             "stacks, by its damage rows, meets that tank's own button from 8 s before, or from 5 stacks an "
             "external, or sg.defensive notes one still running there (covered); not graded where its ladder noted "
@@ -929,7 +949,8 @@ class Guide(unittest.TestCase):
             "  last beacons       FAIL  1 of 2, 1 of 1 on the turn (A)  [every last-phase Frost Beacon on a bot sends "
             "it to spot A or B, A first, then the other spot from the beacon before]\n"
             "  334 hold           FAIL  0 of 2  [from 5 to 15 s after the pull and after each landing she stands "
-            "within 3 yd of her landing spot, facing within 45 deg of east: her side to the balcony]\n"
+            "within 3 yd of her landing spot (6 yd after the pull, where her fly-in ends east of it), facing within "
+            "45 deg of east: her side to the balcony]\n"
             "  balcony floor      PASS  0 death(s)  [no bot dies below the balcony floor (z under 150): no walk "
             "takes one off its edge]\n"
             "  air damage         PASS  1 of 1 air phase(s): 0.50%  [her snapshot health drops in each air phase: "
@@ -950,18 +971,25 @@ class Guide(unittest.TestCase):
             "  spare mastery      n/a   not dealt  [the last phase's spare Aura Mastery goes out within 3 s of its "
             "deal]\n"))
 
-    def test_a_melee_bot_on_the_tomb_behind_her_passes_rear_tombs(self):
-        line = next(line for line in sg.guide_lines(load(rear_pull(picked=True))) if line.tactic == "rear tombs")
+    def test_a_melee_bot_on_the_tomb_off_her_line_passes_melee_tombs(self):
+        line = next(line for line in sg.guide_lines(load(melee_pull(picked=True))) if line.tactic == "356 melee tombs")
         self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 landing(s), at most 1 bot(s)"))
 
-    def test_a_tomb_under_her_body_is_a_rear_tomb(self):
-        records = rear_pull(picked=True, behind=(HOLD[0] - 2.0, HOLD[1]))
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "rear tombs")
+    def test_a_tomb_under_her_body_is_a_melee_tomb(self):
+        records = melee_pull(picked=True, behind=(HOLD[0] - 2.0, HOLD[1]))
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "356 melee tombs")
         self.assertEqual((line.verdict, line.value), (sg.PASS, "1 of 1 landing(s), at most 1 bot(s)"))
 
-    def test_no_melee_bot_on_the_tomb_behind_her_fails_rear_tombs(self):
-        line = next(line for line in sg.guide_lines(load(rear_pull(picked=False))) if line.tactic == "rear tombs")
+    def test_no_melee_bot_on_the_tomb_off_her_line_fails_melee_tombs(self):
+        line = next(line for line in sg.guide_lines(load(melee_pull(picked=False)))
+                    if line.tactic == "356 melee tombs")
         self.assertEqual((line.verdict, line.value), (sg.FAIL, "0 of 1 landing(s), at most 0 bot(s)"))
+
+    def test_a_melee_tomb_lies_off_her_line_to_her_tank_and_clear_of_it(self):
+        her, tank = (0, 4426.0, 2484.57, 0.0, 100), (0, 4436.0, 2484.57, 0.0, 100)
+        self.assertTrue(sg.melee_tomb(her, tank, (0, 4426.0, 2471.57, 0.0, 30)))
+        self.assertFalse(sg.melee_tomb(her, tank, (0, 4434.0, 2478.57, 0.0, 30)))
+        self.assertFalse(sg.melee_tomb(her, tank, (0, 4430.0, 2478.57, 0.0, 30)))
 
     def test_hots_from_the_fly_in_on_both_tanks_pass(self):
         records = guide_pull() + [{"t": 1, "e": "spell", "sp": 48068, "n": "Renew"},
@@ -1078,31 +1106,79 @@ class Guide(unittest.TestCase):
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "first swing")
         self.assertEqual((line.verdict, line.value), (sg.FAIL, "Shiv at 0:00.130"))
 
-    def test_a_spare_tomb_nobody_fired_on_fails(self):
-        line = next(line for line in sg.guide_lines(load(kept_pull())) if line.tactic == "spare tombs")
-        self.assertEqual((line.verdict, line.value),
-                         (sg.FAIL, "kept 1, 1 of 2 spare fired on, 1 broken by the release"))
+    @staticmethod
+    def broken_by(*gone: tuple[int, int]) -> list[dict]:
+        records = [rec for rec in fourth_pull() if (rec.get("e"), rec.get("t")) != ("snap", 299800)]
+        return records + [snap(when, [tomb, 4426.0, 2471.57, 203.4, 0.0, 2]) for tomb, when in gone]
 
-    def test_spare_tombs_all_fired_on_pass(self):
-        records = kept_pull() + [note(81700, SHIV, "sg.target", f"break {counter(TOMB1)}")]
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "spare tombs")
-        self.assertEqual((line.verdict, line.value),
-                         (sg.PASS, "kept 1, 2 of 2 spare fired on, 1 broken by the release"))
+    def test_tombs_broken_soon_after_the_release_pass_the_break(self):
+        records = self.broken_by((TOMB1, 89000), (TOMB2, 91000))
+        self.assertEqual(self.guide_line(records, "356 break"),
+                         (sg.PASS, "2 of 2 in time, median 2.5 s, worst 3.5 s"))
 
-    def test_a_kept_tomb_gone_before_the_4th_blast_fails(self):
-        line = next(line for line in sg.guide_lines(load(kept_pull())) if line.tactic == "kept tombs")
-        self.assertEqual((line.verdict, line.value), (sg.FAIL, "1 of 1 broke before the 4th blast, lowest 63%"))
+    def test_a_tomb_broken_late_fails_the_break(self):
+        records = self.broken_by((TOMB1, 89000), (TOMB2, 93000))
+        self.assertEqual(self.guide_line(records, "356 break"),
+                         (sg.FAIL, "1 of 2 in time, median 3.5 s, worst 5.5 s"))
 
-    def test_a_kept_tomb_standing_through_the_4th_blast_passes(self):
-        records = kept_pull() + [snap(86000, [TOMB2, 4426.0, 2471.57, 203.4, 0.0, 25]),
-                                 snap(87000, [TOMB2, 4426.0, 2471.57, 203.4, 0.0, 25])]
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "kept tombs")
-        self.assertEqual((line.verdict, line.value), (sg.PASS, "0 of 1 broke before the 4th blast, lowest 25%"))
+    def test_a_tomb_standing_to_the_pulls_end_fails_the_break(self):
+        self.assertEqual(self.guide_line(fourth_pull(), "356 break"), (sg.FAIL, "0 of 1 in time"))
 
-    def test_an_air_phase_with_four_bombs_and_no_keep_fails(self):
-        records = [rec for rec in kept_pull() if rec.get("k") != "sg.tombkeep"]
-        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "spare tombs")
-        self.assertEqual((line.verdict, line.value), (sg.FAIL, "none kept"))
+    @staticmethod
+    def aoe_pull(guid: int, kind: int, *extra: dict) -> list[dict]:
+        records = fourth_pull() + [{"t": 1, "e": "spell", "sp": 42940, "n": "Blizzard"},
+                                   {"t": 1, "e": "spell", "sp": 49938, "n": "Death and Decay"}, *extra]
+        next(member for member in records[0]["roster"] if member["g"] == guid)["c"] = kind
+        return records
+
+    def test_a_blizzard_on_the_air_tombs_passes_the_aoe(self):
+        records = self.aoe_pull(ARCANE, sg.CLASS_MAGE, cast(85000, ARCANE, 42940))
+        self.assertEqual(self.guide_line(records, "356 aoe"), (sg.PASS, "1 cast(s), 1 of 1 air phase(s) with one"))
+
+    def test_a_melee_death_knights_death_and_decay_counts_for_the_aoe(self):
+        records = self.aoe_pull(SHIV, sg.CLASS_DEATH_KNIGHT, cast(93000, SHIV, 49938))
+        self.assertEqual(self.guide_line(records, "356 aoe"), (sg.PASS, "1 cast(s), 1 of 1 air phase(s) with one"))
+
+    def test_no_area_spell_on_the_air_tombs_fails_the_aoe(self):
+        records = self.aoe_pull(ARCANE, sg.CLASS_MAGE, cast(97000, ARCANE, 42940))
+        self.assertEqual(self.guide_line(records, "356 aoe"), (sg.FAIL, "0 cast(s), 0 of 1 air phase(s) with one"))
+
+    def test_a_triggered_area_tick_is_no_aoe_cast(self):
+        records = self.aoe_pull(ARCANE, sg.CLASS_MAGE, {"t": 85000, "e": "cast", "s": ARCANE, "sp": 42940,
+                                                        "tgt": ARCANE, "tr": 1})
+        self.assertEqual(self.guide_line(records, "356 aoe"), (sg.FAIL, "0 cast(s), 0 of 1 air phase(s) with one"))
+
+    @staticmethod
+    def rim_pull(*spots: tuple[int, str]) -> list[dict]:
+        records = [rec for rec in boss_pull() if rec.get("k") != "sg.unchained"]
+        return records + [note(14000, guid, "sg.unchained", f"spot {node}") for guid, node in spots]
+
+    def test_carriers_on_rim_nodes_pass_the_rim(self):
+        self.assertEqual(self.guide_line(self.rim_pull((MEND, "455"), (ARCANE, "505")), "355 rim"),
+                         (sg.PASS, "2 of 2 on the rim, 0 on the other role's node"))
+
+    def test_a_carrier_on_the_other_roles_rim_node_passes_the_rim(self):
+        self.assertEqual(self.guide_line(self.rim_pull((MEND, "505"), (ARCANE, "531")), "355 rim"),
+                         (sg.PASS, "2 of 2 on the rim, 1 on the other role's node"))
+
+    def test_a_carrier_off_the_rim_fails_the_rim(self):
+        self.assertEqual(self.guide_line(boss_pull(), "355 rim"), (sg.FAIL, "0 of 2 on the rim, 0 on the other "
+                                                                            "role's node"))
+
+    def test_a_normal_pull_grades_no_rim(self):
+        records = boss_pull()
+        records[0]["diff"] = 1
+        self.assertEqual(self.guide_line(records, "355 rim"), (sg.NONE, "not heroic"))
+
+    def test_a_swap_without_a_breath_before_it_fails_the_swap(self):
+        records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("cast", 236000)]
+        self.assertEqual(self.guide_line(records, "357 swap"),
+                         (sg.FAIL, "0 of 1 swap(s) right after a breath, 0 breath(s) on both tanks"))
+
+    def test_a_breath_on_both_tanks_fails_the_swap(self):
+        records = guide_pull() + [dmg(237700, AEGIS, 73064)]
+        self.assertEqual(self.guide_line(records, "357 swap"),
+                         (sg.FAIL, "1 of 1 swap(s) right after a breath, 1 breath(s) on both tanks"))
 
     def test_a_tank_taking_her_late_fails_the_opening(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and 2000 <= rec["t"] <= 4000)]
@@ -1294,21 +1370,25 @@ class Guide(unittest.TestCase):
 
     def test_a_free_tank_on_her_flank_passes(self):
         self.assertEqual(self.guide_line(self.free_tank_at(225), "293 free flank"),
-                         (sg.PASS, "0% of 10 on the raid's side, 0 cast(s) on her"))
+                         (sg.PASS, "0% of 10 in her breath, 0 cast(s) on her"))
 
-    def test_a_free_tank_at_the_melee_stand_fails(self):
+    def test_a_free_tank_on_the_melee_side_passes(self):
         self.assertEqual(self.guide_line(self.free_tank_at(13), "293 free flank"),
-                         (sg.FAIL, "100% of 10 on the raid's side, 0 cast(s) on her"))
+                         (sg.PASS, "0% of 10 in her breath, 0 cast(s) on her"))
+
+    def test_a_free_tank_in_her_breath_fails(self):
+        self.assertEqual(self.guide_line(self.free_tank_at(285), "293 free flank"),
+                         (sg.FAIL, "100% of 10 in her breath, 0 cast(s) on her"))
 
     def test_a_free_tank_casting_on_her_fails(self):
         records = self.free_tank_at(225, cast(125000, AEGIS, 48827, target=SINDRAGOSA))
         self.assertEqual(self.guide_line(records, "293 free flank"),
-                         (sg.FAIL, "0% of 10 on the raid's side, 1 cast(s) on her"))
+                         (sg.FAIL, "0% of 10 in her breath, 1 cast(s) on her"))
 
     def test_icy_grips_forced_jump_is_no_cast_of_the_free_tank(self):
         records = self.free_tank_at(225, cast(125000, AEGIS, sg.ICY_GRIP_JUMP, target=SINDRAGOSA))
         self.assertEqual(self.guide_line(records, "293 free flank"),
-                         (sg.PASS, "0% of 10 on the raid's side, 0 cast(s) on her"))
+                         (sg.PASS, "0% of 10 in her breath, 0 cast(s) on her"))
 
     def test_a_free_tank_pulled_in_by_icy_grip_is_not_graded(self):
         records = self.free_tank_at(13, cast(118000, SINDRAGOSA, sg.ICY_GRIP))
@@ -1358,29 +1438,20 @@ class Guide(unittest.TestCase):
     def test_an_air_tomb_near_its_floor_as_the_hold_ends_passes_the_wear(self):
         records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=15)))
         self.assertEqual(self.guide_line(records, "299 air wear"),
-                         (sg.PASS, "1 worn, 0 high, 0 broken before the 3rd blast"))
+                         (sg.PASS, "1 worn, 0 high, 0 broken before the 4th blast"))
 
     def test_an_air_tomb_far_over_its_floor_fails_the_wear(self):
-        records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=45)))
-        self.assertEqual(self.guide_line(records, "299 air wear"),
-                         (sg.FAIL, "0 worn, 1 high, 0 broken before the 3rd blast"))
-
-    def test_a_kept_air_tomb_is_worn_to_its_own_higher_floor(self):
-        keep = [note(79000, MEND, "sg.bombs", "4"), note(79200, BULWARK, "sg.tombkeep", "2"),
-                note(79500, MEND, "sg.hide", f"bomb {counter(TOMB1)}")]
-        records = self.air_hold(*keep, snap(88000, row(TOMB1, spot(140, 31), hp=25)))
-        self.assertEqual(self.guide_line(records, "299 air wear"),
-                         (sg.PASS, "1 worn, 0 high, 0 broken before the 3rd blast"))
         records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=25)))
         self.assertEqual(self.guide_line(records, "299 air wear"),
-                         (sg.FAIL, "0 worn, 1 high, 0 broken before the 3rd blast"))
+                         (sg.FAIL, "0 worn, 1 high, 0 broken before the 4th blast"))
 
-    def test_an_air_tomb_gone_before_the_3rd_blast_fails_the_wear(self):
+    def test_an_air_tomb_gone_before_the_4th_blast_fails_the_wear(self):
         records = self.air_hold({"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb"},
-                                snap(58000, row(TOMB4, spot(120, 31))), snap(70000, row(TOMB4, spot(120, 31), hp=3)),
+                                note(79000, MEND, "sg.bombs", "4"),
+                                snap(58000, row(TOMB4, spot(120, 31))), snap(79000, row(TOMB4, spot(120, 31), hp=3)),
                                 snap(88000, row(TOMB1, spot(140, 31), hp=15)))
         self.assertEqual(self.guide_line(records, "299 air wear"),
-                         (sg.FAIL, "1 worn, 0 high, 1 broken before the 3rd blast"))
+                         (sg.FAIL, "1 worn, 0 high, 1 broken before the 4th blast"))
 
     @staticmethod
     def prisoner(healer_yd: float, *extra: dict) -> list[dict]:
@@ -1621,6 +1692,9 @@ class Guide(unittest.TestCase):
 
     def test_her_off_her_landing_spot_fails_the_hold(self):
         self.assertEqual(self.held_line(HOLD, EAST), (sg.FAIL, "0 of 2"))
+
+    def test_her_fly_in_stop_east_of_her_spot_holds_after_the_pull_only(self):
+        self.assertEqual(self.held_line(spot(270, 5), EAST), (sg.FAIL, "1 of 2"))
 
     @staticmethod
     def pairs_line(spots: tuple[tuple[float, float], ...]) -> tuple[str, str]:

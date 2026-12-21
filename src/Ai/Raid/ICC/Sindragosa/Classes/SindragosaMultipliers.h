@@ -14,6 +14,8 @@
 #include "Multiplier.h"
 #include "RaidSplash.h"
 
+class SpellInfo;
+
 class IccSindragosaBrakeMultiplier : public Multiplier
 {
 public:
@@ -31,9 +33,17 @@ public:
     float GetValue(Action* action) override;
 
 private:
-    uint8 KindOf(Action* action);
+    struct Kind
+    {
+        uint8 flags = 0;
+        float radius = 0.0f;
+        bool atCaster = false;
+        SpellInfo const* info = nullptr;
+    };
 
-    std::unordered_map<Action*, uint8> _kinds;
+    Kind const& KindOf(Action* action);
+
+    std::unordered_map<Action*, Kind> _kinds;
     uint32 _checkedMs = 0;
     std::vector<IccSindragosa::SgHeldTomb> _held;
 };

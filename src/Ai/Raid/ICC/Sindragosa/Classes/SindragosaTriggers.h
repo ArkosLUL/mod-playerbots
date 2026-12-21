@@ -191,6 +191,15 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaTombAoeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa tomb aoe";
+
+    IccSindragosaTombAoeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaTargetTrigger : public IccDirectTargetTrigger
 {
 public:

@@ -40,39 +40,43 @@ What the generic views miss here:
   spot (`1`-`2` nearest her, 10-man that pair only), `7` and `8` the last phase's A and B, `0` once it
   ends.
 - **She is held on her landing spot, side to the balcony**: the holder east of her, the raid north of
-  her on the balcony; once the air phase's tombs are let go the holder takes T and the free tank F
-  round her landing spot. `sg.circle` is a warlock bot's Demonic Circle, `1` while one lies 28.5-36 yd
-  from her, where Icy Grip can't reach it and its teleport can, `0` otherwise. `sg.target` `flying` is her in
-  the air within a ranged bot's 30 yd, `flank` the free tank kept off her on the ground and between
-  last-phase swaps, `opener` a DPS
-  bot kept off her while the ICC opener holds it, `rear <tomb>` a melee DPS bot on an air tomb in her
-  back half after she lands, `wear <tomb>` a last-phase melee DPS bot on the newest tomb while chilled
-  or hiding behind it.
+  her on the balcony; once the air phase's tombs are let go the holder takes T and the free tank F, north
+  of her near her head, round her landing spot. `sg.circle` is a warlock bot's Demonic Circle, `1` while
+  one lies 28.5-36 yd from her, where Icy Grip can't reach it and its teleport can, `0` otherwise.
+  `sg.target` `flying` is her in the air within a ranged bot's 30 yd, `flank` the free tank kept off her
+  on the ground and between last-phase swaps, `opener` a DPS bot kept off her while the ICC opener holds
+  it, `lead <tomb>` a ranged DPS bot on a floored air tomb once the 4th marker is up, casting only what
+  lands 0.4 s after the 4th blast, `release <tomb>` an air tomb after that blast, spread by health per
+  attacker, `melee <tomb>` a melee DPS bot on an air tomb 40 deg or more off her line to her tank and
+  over 10 yd from it after she lands, `wear <tomb>` a last-phase melee DPS bot on the newest tomb while
+  chilled or hiding behind it. `sg.aoe` is the spell id of a ground area spell a bot cast at a point
+  among the air tombs.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
   markers and `sg.tombhold` is `1` while its tombs are held at their floor, 10% on 25-man and 15% on
-  10-man. `sg.tombkeep` is how many held tombs stay as hides for the 4th bomb once the 3rd has
-  blasted, `0` before; every other one is broken. `sg.hide` is `bomb <tomb>` behind a tomb from a
-  marker, `buffet <tomb>` from Mystic Buffet, `block <tomb>` a raid healer inside the ice block of a
+  10-man, every one until the 4th bomb blasts. `sg.hide` is `bomb <tomb>` behind a tomb from a
+  marker, ` wait` while a ranged bot casts where it stands until its walk there must start,
+  `buffet <tomb>` from Mystic Buffet, `block <tomb>` a raid healer inside the ice block of a
   tomb whose prisoner asphyxiates, to heal it, `wait` the last-phase free tank just outside a beacon's
-  splash, to step behind its tomb as it lands. `sg.tombcover` is `1` while a last-phase tomb is held
-  10 points over its floor for a bot or player hiding behind it from Mystic Buffet, 8 s per hide at most.
+  splash, to step behind its tomb as it lands. `sg.tombcover` (builds up to 1d5de4ee3) is `1` while a
+  last-phase tomb is held 10 points over its floor for a bot or player hiding behind it from Mystic
+  Buffet, 8 s per hide at most.
   `sg.gripstop` is `1` on the ground from 6.5 s before her earliest Icy Grip until the Cold ends, when
   heroic carriers hold.
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `F` the free
-  tank's flank, `S`, `stage`; `wait` while its walk would cut through a beacon's splash or,
+  tank's wait north of her near her head, `S`, `stage`; `wait` while its walk would cut through a beacon's splash or,
   heroic, a stage walk through the Backlash of a bot holding Instability, or while it waits out its
   own Instability, `hold` while the holder stands still for her to chase it, `heal` while a healer
   stops its walk for a tank under 50% in its 38 yd, `tail` while its walk would cross her next Tail
   Smash, `dodge` while it steps out of that Tail Smash's reach, overriding a Blistering Cold walk once
   out of the Cold's), `sg.cold` (`tout` the
-  holder's step out, `free out` the free tank's step out on its flank from over 4.5 yd off her, where
+  holder's step out, `free out` the free tank's step out toward her head from over 4.5 yd off her, where
   Icy Grip left it, `circle` a gripped warlock bot's own Demonic Circle, teleported to,
   `escape N` one of the three far escapes, `heal range` a healer's or frost aura
   paladin's grid node in reach of the holder, `unchained N` a carrier's own node, `beacon` a last-phase
-  beaconed bot's own spot), `sg.unchained` (`spot N`, N a node of the
-  heroic carrier grid, ` wait` while it holds Instability clear of everyone and its walk would pass
+  beaconed bot's own spot), `sg.unchained` (`spot N`, N a heroic carrier's node on the balcony's
+  rim, ` wait` while it holds Instability clear of everyone and its walk would pass
   near them), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the
   drakes' `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
   with its rule, and this reader counts rules.
@@ -216,7 +220,6 @@ TOMB_SAME_MS = 1000
 TOMB_GONE_MS = 1500
 TOMB_FLOOR_PCT = {True: 20, False: 40}
 AIR_FLOOR_PCT = {True: 10, False: 15}
-KEPT_MARGIN_PCT = 5
 PRISONER_MATCH = 3.0
 TOMB_SLACK_PCT = 10
 FREE_ROLE_GRACE_MS = 1000
@@ -236,6 +239,7 @@ BUTTON_LEAD_MS = 8000
 BEACON_NOTE_MS = 1500
 LAND = (4419.19, 2484.57)
 HOLD_SLACK = 3.0
+HOLD_PULL_SLACK = 6.0
 HOLD_FACING_DEG = 270.0
 HOLD_FACING_SLACK_DEG = 45.0
 HOLD_FROM_MS = 5000
@@ -250,8 +254,16 @@ HEAL_DUTIES = {"1": "tanks", "2": "raid"}
 NITRO_BOOSTS = 54861
 NITRO_LATE_MS = 500
 SPARE_CAST_MS = 3000
-REAR_SETTLE_MS = 2000
-REAR_TAKE_MS = 5000
+MELEE_SETTLE_MS = 2000
+MELEE_TAKE_MS = 5000
+MELEE_TOMB_OFF_DEG = 40.0
+MELEE_TOMB_TANK_KEEP = 10.0
+BREAK_WITHIN_MS = 4000
+RIM_HEALERS = frozenset({"455", "583", "610"})
+RIM_DPS = frozenset({"505", "531", "557"})
+TOMB_AOE_NAMES = frozenset({"Blizzard", "Rain of Fire", "Hurricane", "Volley", "Flamestrike", "Death and Decay"})
+SWAP_AFTER_BREATH_MS = 6000
+FREE_CONE_DEG = 30.0
 BODY_KEEP = 4.5
 BLOCK_BREATH_KEEP_DEG = 40.0
 BLOCK_BREATH_REACH = 62.0
@@ -309,6 +321,10 @@ FREE_HIDE_WITHIN_MS = 2000
 ARRIVE_NEAR = 5.0
 ARRIVE_LIMIT_MS = 5000
 PRISONER_LANDED_MS = 3000
+CLASS_HUNTER = 3
+CLASS_DEATH_KNIGHT = 6
+CLASS_DRUID = 11
+TOMB_AOE_CLASSES = {"ranged": (CLASS_MAGE, CLASS_WARLOCK, CLASS_HUNTER, CLASS_DRUID), "melee": (CLASS_DEATH_KNIGHT,)}
 
 
 def mine(trace: Trace) -> bool:
@@ -945,48 +961,45 @@ def bomb_deaths(trace: Trace) -> list[tuple[int, int, str, int | None]]:
     return out
 
 
-def spare_rows(trace: Trace) -> list[dict]:
+def fourth_marker(row: dict) -> int | None:
+    return next((at for count, at, *_ in row["bombs"] if count >= BOMB_MARKERS), None)
+
+
+def tomb_gone(rows: list[tuple], stays, inmates: Positions) -> int:
+    near = [(apart(cell, rows[0]), stop) for who, start, stop, _ in stays if start <= rows[0][0] <= stop
+            and (cell := inmates.at(who, rows[0][0])) and apart(cell, rows[0]) <= PRISONER_MATCH]
+    return min(near)[1] if near else rows[-1][0] + SNAP_SLACK_MS
+
+
+def release_breaks(trace: Trace) -> list[tuple[int, list[tuple[str, int | None]]]]:
     end = icc.pull_end(trace)
-    keeps = [(int(value), start) for value, start, _ in latch_spans(trace, "sg.tombkeep", end)
-             if value.isdigit() and value != "0"]
-    marks = [(int(value), start) for value, start, _ in latch_spans(trace, "sg.bombs", end) if value.isdigit()]
-    holds = [(start, stop) for value, start, stop in latch_spans(trace, "sg.tombhold", end) if value == "1"]
+    holds = [(low, high) for value, low, high in latch_spans(trace, "sg.tombhold", end) if value == "1"]
     pos = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY})
-    hides = [(start, value.split()[1]) for spans in spans_of(trace, "sg.hide").values()
-             for value, start, _ in spans if value.startswith("bomb ")]
-    breaks = [(start, stop, value.split()[1]) for spans in spans_of(trace, "sg.target").values()
-              for value, start, stop in spans if value.startswith("break ") and len(value.split()) > 1]
-    rows = []
-    for phase, start, stop in icc.phase_steps(trace):
-        if phase != "air":
+    stays = tomb_stays(trace)
+    inmates = Positions(trace, {guid for guid, *_ in stays})
+    out = []
+    for start, stop in phase_windows(trace, "air"):
+        release = max((high for low, high in holds if low < stop and high > start), default=None)
+        if release is None or release >= end:
             continue
-        row = {"start": start, "bombs": max((count for count, at in marks if start <= at < stop), default=0)}
-        latched = [(count, at) for count, at in keeps if start <= at < stop]
-        if latched:
-            row["kept"], latch = latched[0]
-            release = max((high for low, high in holds if low < stop and high > start), default=stop)
-            used = {tomb for at, tomb in hides if latch <= at < release}
-            spare = []
-            for guid, samples in pos.rows.items():
-                if not samples or not start <= samples[0][0] <= latch or samples[-1][0] < latch - SNAP_SLACK_MS:
-                    continue
-                tomb = str(guid & 0xFFFFFFFF)
-                if tomb in used:
-                    continue
-                gone = samples[-1][0] if samples[-1][0] < end - SNAP_SLACK_MS else None
-                fired = any(tomb == target and low < release and high > latch for low, high, target in breaks)
-                spare.append((tomb, pos.at(guid, latch)[4], gone, fired))
-            row.update(latch=latch, release=release, hides=sorted(used), spare=sorted(spare))
-        rows.append(row)
-    return rows
+        tombs = []
+        for guid, rows in pos.rows.items():
+            if not rows or not start <= rows[0][0] < release:
+                continue
+            gone = tomb_gone(rows, stays, inmates)
+            if gone < release - SNAP_SLACK_MS:
+                continue
+            tombs.append((str(guid & 0xFFFFFFFF), max(gone - release, 0) if gone < end - SNAP_SLACK_MS else None))
+        out.append((release, sorted(tombs)))
+    return out
 
 
-def prisoner_tombs(trace: Trace, row: dict, spare: dict) -> dict[int, tuple[str, str, float | None]]:
-    """Per prisoner of the air phase: its tomb's guid counter matched by spot as it was tombed, `kept` when
-    bots hid behind it from the 4th bomb, `spare` when they did not, `-` with no keep, and its health
-    at the 4th marker."""
+def prisoner_tombs(trace: Trace, row: dict) -> dict[int, tuple[str, float | None]]:
+    """Per prisoner of the air phase: its tomb's guid counter matched by spot as it was tombed, and its
+    health at the 4th marker."""
     tombs = {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}
     pos = Positions(trace, tombs | {guid for guid, *_ in row["prisoners"]})
+    fourth = fourth_marker(row)
     out = {}
     for guid, tombed, freed, _ in row["prisoners"]:
         cell = pos.at(guid, tombed)
@@ -994,10 +1007,8 @@ def prisoner_tombs(trace: Trace, row: dict, spare: dict) -> dict[int, tuple[str,
                      and cell is not None and apart(cell, pos.rows[tomb][0]) <= PRISONER_MATCH), None)
         if tomb is None:
             continue
-        counter = str(tomb & 0xFFFFFFFF)
-        kind = "-" if "latch" not in spare else "kept" if counter in spare["hides"] else "spare"
-        at = pos.at(tomb, spare["latch"]) if "latch" in spare else None
-        out[guid] = (counter, kind, at[4] if at is not None and at[0] >= tombed else None)
+        at = pos.at(tomb, fourth) if fourth is not None else None
+        out[guid] = (str(tomb & 0xFFFFFFFF), at[4] if at is not None and at[0] >= tombed else None)
     return out
 
 
@@ -1026,13 +1037,14 @@ def show_air(trace: Trace) -> None:
         print(f"  no air phase in {PHASE}")
         return
     print(f"  {len(rows)} air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, "
-          f"tomb health when the hold ends, the tombs kept for the 4th bomb, prisoners with their tomb's kind and "
-          f"health at the 4th marker and the healer inside its block, bomb deaths")
-    landings = {land: rest for land, *rest in rear_landings(trace)}
+          f"tomb health when the hold ends, how long after the release each tomb went, prisoners with their tomb "
+          f"and its health at the 4th marker and the healer inside its block, bomb deaths")
+    landings = {land: rest for land, *rest in melee_landings(trace)}
+    releases = release_breaks(trace)
     bombed = bomb_deaths(trace)
     died = tombed_deaths(trace, tomb_stays(trace))
     blocks = block_hides(trace)
-    for row, spare in zip(rows, spare_rows(trace)):
+    for row in rows:
         print(f"\n  {clock(row['start'])}  held {clock(row['stop'] - row['start'])}")
         print("    beacons  " + (", ".join(f"{trace.name(guid)} {spot}" for guid, spot in row["beacons"]) or "none"))
         print(f"    beacon dodges  {icc.ranked(trace, row['dodges']) or 'none'}")
@@ -1044,17 +1056,17 @@ def show_air(trace: Trace) -> None:
         print(f"    tombs held  {held or 'never'}")
         health = ", ".join(f"{guid & 0xFFFFFFFF} {value:.0f}%" for guid, value in row["tombs"])
         print(f"    tomb health  {health or 'no tomb sampled'}")
-        if "latch" in spare:
-            spares = ", ".join(f"{tomb} {hp:.0f}% {'broke ' + clock(gone) if gone is not None else 'standing'}"
-                               f"{'' if fired else ' unfired'}" for tomb, hp, gone, fired in spare["spare"])
-            print(f"    kept {clock(spare['latch'])}  {spare['kept']}, hides {' '.join(spare['hides']) or 'none'}; "
-                  f"spare {spares or 'none'}; released {clock(spare['release'])}")
-        cells = prisoner_tombs(trace, row, spare)
+        for release, broken in releases:
+            if row["start"] <= release <= row["stop"]:
+                gaps = ", ".join(f"{tomb} {'+' + format(gap / 1000, '.1f') + 's' if gap is not None else 'standing'}"
+                                 for tomb, gap in broken)
+                print(f"    released {clock(release)}  {gaps or 'no tomb standing'}")
+        cells = prisoner_tombs(trace, row)
         for guid, tombed, freed, ticks in row["prisoners"]:
             tomb = ""
             if guid in cells:
-                counter, kind, health = cells[guid]
-                tomb = f"  {kind} {counter}" + (f" {health:.0f}%" if health is not None else "")
+                counter, health = cells[guid]
+                tomb = f"  tomb {counter}" + (f" {health:.0f}%" if health is not None else "")
                 healers = sorted({trace.name(healer) for healer, start, stop in blocks.get(counter, [])
                                   if start <= freed and stop >= tombed})
                 tomb += f"  block {', '.join(healers)}" if healers else ""
@@ -1066,10 +1078,10 @@ def show_air(trace: Trace) -> None:
         if deaths:
             print("    bomb deaths  " + "; ".join(deaths))
         if row["stop"] in landings:
-            rear, alive, took = landings[row["stop"]]
+            melee, alive, took = landings[row["stop"]]
             left = sorted(freed - row["stop"] for _, _, freed, _ in row["prisoners"] if freed > row["stop"])
             out = ", ".join(f"+{gap / 1000:.1f}s" for gap in left) or "none"
-            print(f"    landing  {len(left)} prisoner(s) still tombed, out {out}; rear tombs {rear}, "
+            print(f"    landing  {len(left)} prisoner(s) still tombed, out {out}; melee tombs {melee}, "
                   f"melee DPS on them {took} of {alive}")
 
 
@@ -1360,10 +1372,9 @@ def guide_flank(trace: Trace) -> GuideLine:
 def guide_free_flank(trace: Trace) -> GuideLine:
     tactic = "293 free flank"
     rule = (f"a free tank bot (sg.tank 2) on the ground casts nothing on her but Icy Grip's forced jump, and at most "
-            f"{FRONT_SHARE:.0%} of its "
-            f"samples within {MELEE_NEAR:g} yd of her lie on the raid's side (x above hers); not graded in the "
-            f"first {FLANK_SETTLE_MS // 1000} s of each ground phase nor for {FLANK_GRIP_MS // 1000} s from each "
-            f"Icy Grip")
+            f"{FRONT_SHARE:.0%} of its samples within {MELEE_NEAR:g} yd of her lie within {FREE_CONE_DEG:g} deg of her "
+            f"facing, in her breath; not graded in the first {FLANK_SETTLE_MS // 1000} s of each ground phase nor for "
+            f"{FLANK_GRIP_MS // 1000} s from each Icy Grip")
     boss = boss_guid(trace)
     tanks = {guid: spans for guid, spans in spans_of(trace, "sg.tank").items() if guid not in trace.humans}
     if boss is None or not any(value == "2" for spans in tanks.values() for value, _, _ in spans):
@@ -1376,21 +1387,22 @@ def guide_free_flank(trace: Trace) -> GuideLine:
         return inside(ground, when) and not inside(skip, when) and span_value(tanks, guid, when) == "2"
 
     pos = Positions(trace, set(tanks) | {boss})
-    raid_side = total = 0
+    breathed = total = 0
     for guid in tanks:
         for row in pos.rows[guid]:
             her = pos.at(boss, row[0]) if row[4] > 0 and graded(guid, row[0]) else None
             if her is None or apart(her, row) > MELEE_NEAR:
                 continue
             total += 1
-            raid_side += row[1] > her[1]
+            bearing = math.degrees(math.atan2(row[2] - her[2], row[1] - her[1]))
+            breathed += bearing_off(bearing, math.degrees(her[3])) <= FREE_CONE_DEG
     cast = sum(1 for rec in trace.of("cast")
                if rec.get("tgt") == boss and rec.get("sp") != ICY_GRIP_JUMP and graded(rec.get("s"), rec["t"]))
     if not total and not cast:
         return GuideLine(tactic, "no free tank sample near her", NONE, rule)
-    share = raid_side / total if total else 0.0
-    return GuideLine(tactic, f"{share:.0%} of {total} on the raid's side, {cast} cast(s) on her",
-                     verdict(raid_side <= FRONT_SHARE * total and not cast), rule)
+    share = breathed / total if total else 0.0
+    return GuideLine(tactic, f"{share:.0%} of {total} in her breath, {cast} cast(s) on her",
+                     verdict(breathed <= FRONT_SHARE * total and not cast), rule)
 
 
 def guide_last_flank(trace: Trace) -> GuideLine:
@@ -2088,35 +2100,33 @@ def guide_cooldowns(trace: Trace) -> GuideLine:
 def guide_air_wear(trace: Trace) -> GuideLine:
     tactic = "299 air wear"
     limit = AIR_FLOOR_PCT[trace.header.get("diff") in RAID_25] + TOMB_SLACK_PCT
-    rule = (f"each air tomb still standing as its phase's hold (sg.tombhold) ends stands at {limit}% or less, a tomb "
-            f"kept for the 4th bomb at {limit + KEPT_MARGIN_PCT}%, and none breaks before its phase's 3rd Frost Bomb "
-            f"blasts or its prisoner's Asphyxiation starts")
+    rule = (f"each air tomb still standing as its phase's hold (sg.tombhold) ends stands at {limit}% or less, and "
+            f"none breaks before its phase's 4th Frost Bomb blasts or its prisoner's Asphyxiation starts")
     end = icc.pull_end(trace)
     holds = [(low, high) for value, low, high in latch_spans(trace, "sg.tombhold", end) if value == "1"]
     marks = [(int(value), at) for value, at, _ in latch_spans(trace, "sg.bombs", end) if value.isdigit()]
     pos = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY})
-    kept = {row["start"]: set(row.get("hides", [])) for row in spare_rows(trace)}
     worn = high = early = 0
     for start, stop in phase_windows(trace, "air"):
         held = [high_at for low, high_at in holds if low < stop and high_at > start]
         if not held:
             continue
         release = max(held)
-        third = next((at + BOMB_LANDS_MS for count, at in marks if count >= 3 and start <= at < stop), None)
+        fourth = next((at + BOMB_LANDS_MS for count, at in marks if count >= BOMB_MARKERS and start <= at < stop),
+                      None)
         for guid, rows in pos.rows.items():
             if not rows or not start <= rows[0][0] < release:
                 continue
             last = rows[-1][0]
-            own = limit + (KEPT_MARGIN_PCT if str(guid & 0xFFFFFFFF) in kept.get(start, set()) else 0)
-            if third is not None and last < min(third, rows[0][0] + ASPHYXIATION_AFTER_MS) - SNAP_SLACK_MS:
+            if fourth is not None and last < min(fourth, rows[0][0] + ASPHYXIATION_AFTER_MS) - SNAP_SLACK_MS:
                 early += 1
-            elif last >= release - SNAP_SLACK_MS and pos.at(guid, release)[4] <= own:
+            elif last >= release - SNAP_SLACK_MS and pos.at(guid, release)[4] <= limit:
                 worn += 1
             elif last >= release - SNAP_SLACK_MS:
                 high += 1
     if not worn and not high and not early:
         return GuideLine(tactic, "no held air tomb", NONE, rule)
-    return GuideLine(tactic, f"{worn} worn, {high} high, {early} broken before the 3rd blast",
+    return GuideLine(tactic, f"{worn} worn, {high} high, {early} broken before the 4th blast",
                      verdict(not high and not early), rule)
 
 
@@ -2295,96 +2305,96 @@ def guide_block_heals(trace: Trace) -> GuideLine:
     return GuideLine(tactic, value, verdict(met == graded), rule)
 
 
-def guide_spare_tombs(trace: Trace) -> GuideLine:
-    rule = ("once the 3rd Frost Bomb blasts, bots hide from the 4th behind two or three held tombs, both of two, and "
-            "every other one is taken as a break before the release")
-    rows = [row for row in spare_rows(trace) if row["bombs"] >= BOMB_MARKERS]
-    if not rows:
-        return GuideLine("spare tombs", "no air phase reached its 4th bomb", NONE, rule)
-    parts = []
-    ok = True
-    for row in rows:
-        if "latch" not in row:
-            parts.append("none kept")
-            ok = False
-            continue
-        fired = sum(1 for *_, shot in row["spare"] if shot)
-        broke = sum(1 for _, _, gone, _ in row["spare"] if gone is not None and gone <= row["release"])
-        parts.append(f"kept {len(row['hides'])}, {fired} of {len(row['spare'])} spare fired on, {broke} broken by "
-                     f"the release")
-        ok = ok and fired == len(row["spare"])
-    return GuideLine("spare tombs", "; ".join(parts), verdict(ok), rule)
+def guide_break(trace: Trace) -> GuideLine:
+    tactic = "356 break"
+    rule = (f"every air tomb standing as its phase's hold (sg.tombhold) ends breaks within "
+            f"{BREAK_WITHIN_MS / 1000:g} s of it")
+    gaps = [gap for _, tombs in release_breaks(trace) for _, gap in tombs]
+    if not gaps:
+        return GuideLine(tactic, "no air tomb standing at a release", NONE, rule)
+    timed = sorted(gap for gap in gaps if gap is not None)
+    late = sum(1 for gap in gaps if gap is None or gap > BREAK_WITHIN_MS)
+    value = f"{len(gaps) - late} of {len(gaps)} in time"
+    if timed:
+        value += f", median {statistics.median(timed) / 1000:.1f} s, worst {timed[-1] / 1000:.1f} s"
+    return GuideLine(tactic, value, verdict(not late), rule)
 
 
-def guide_kept_tombs(trace: Trace) -> GuideLine:
-    rule = ("each tomb bots hide behind from the 4th Frost Bomb stands until that bomb blasts, 5.5 s after its "
-            "marker")
-    end = icc.pull_end(trace)
-    marks = [(int(value), at) for value, at, _ in latch_spans(trace, "sg.bombs", end) if value.isdigit()]
-    pos = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY})
-    stays = tomb_stays(trace)
-    inmates = Positions(trace, {guid for guid, *_ in stays})
-    kept = broke = 0
-    lowest = None
-    for row in spare_rows(trace):
-        fourth = next((at for count, at in marks if count >= BOMB_MARKERS and row["start"] <= at), None)
-        if "latch" not in row or fourth is None:
-            continue
-        blast = fourth + BOMB_LANDS_MS
-        for guid, rows in pos.rows.items():
-            if not rows or str(guid & 0xFFFFFFFF) not in row["hides"]:
-                continue
-            kept += 1
-            low = min(sample[4] for sample in rows if sample[0] <= blast)
-            lowest = low if lowest is None else min(lowest, low)
-            freed = [stop for who, start, stop, _ in stays if start <= rows[0][0] <= stop
-                     and (cell := inmates.at(who, rows[0][0])) and apart(cell, rows[0]) <= PRISONER_MATCH]
-            gone = min(freed) if freed else rows[-1][0] + SNAP_SLACK_MS
-            broke += gone < min(blast, end)
-    if not kept:
-        return GuideLine("kept tombs", "no tomb kept for a 4th bomb", NONE, rule)
-    return GuideLine("kept tombs", f"{broke} of {kept} broke before the 4th blast, lowest {lowest:.0f}%",
-                     verdict(not broke), rule)
+def guide_tomb_aoe(trace: Trace) -> GuideLine:
+    tactic = "356 aoe"
+    rule = (f"in each air phase with two tombs or more, a bot of a class with a ground area spell casts one "
+            f"({', '.join(sorted(TOMB_AOE_NAMES))}) before {BREAK_WITHIN_MS / 1000:g} s after the phase ends")
+    kinds = classes(trace)
+    casters = {guid for role, wanted in TOMB_AOE_CLASSES.items() for guid in bots(trace, (role,))
+               if kinds.get(guid) in wanted}
+    if not casters:
+        return GuideLine(tactic, "no bot of a class with a ground area spell", NONE, rule)
+    tombs = Positions(trace, {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}).rows
+    windows = [(start, stop + BREAK_WITHIN_MS) for start, stop in phase_windows(trace, "air")
+               if sum(1 for rows in tombs.values() if rows and start <= rows[0][0] < stop) >= 2]
+    if not windows:
+        return GuideLine(tactic, "no air phase with two tombs", NONE, rule)
+    aoe = spell_ids(trace, TOMB_AOE_NAMES)
+    casts = [rec["t"] for rec in trace.of("cast")
+             if not rec.get("tr") and rec.get("sp") in aoe and rec.get("s") in casters]
+    counts = [sum(1 for when in casts if start <= when < stop) for start, stop in windows]
+    met = sum(1 for count in counts if count)
+    return GuideLine(tactic, f"{sum(counts)} cast(s), {met} of {len(windows)} air phase(s) with one",
+                     verdict(met == len(windows)), rule)
 
 
-def rear_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
+def melee_tomb(her: tuple, tank: tuple | None, row: tuple) -> bool:
+    line = math.degrees(math.atan2(tank[2] - her[2], tank[1] - her[1])) if tank else math.degrees(her[3])
+    bearing = math.degrees(math.atan2(row[2] - her[2], row[1] - her[1]))
+    return (bearing_off(bearing, line) >= MELEE_TOMB_OFF_DEG
+            and (tank is None or apart(tank, row) > MELEE_TOMB_TANK_KEEP))
+
+
+def melee_landings(trace: Trace) -> list[tuple[int, int, int, int]]:
+    """`(land, tombs, alive, took)` per landing: the air tombs standing as melee tombs, the melee DPS bots alive and
+    how many of them took one (sg.target melee)."""
     boss = boss_guid(trace)
     if boss is None:
         return []
     end = icc.pull_end(trace)
     tombs = {guid for guid, entry in trace.entries.items() if entry == ICE_TOMB_ENTRY}
     melee = bots(trace, ("melee",))
-    pos = Positions(trace, tombs | melee | {boss})
+    tanks = spans_of(trace, "sg.tank")
+    pos = Positions(trace, tombs | melee | set(tanks) | {boss})
     picks = spans_of(trace, "sg.target")
     out = []
     for phase, _, land in icc.phase_steps(trace):
         if phase != "air" or land >= end:
             continue
-        when = land + REAR_SETTLE_MS
+        when = land + MELEE_SETTLE_MS
         her = pos.at(boss, when)
-        rear = 0
+        holder = holder_at(tanks, when)
+        tank = pos.at(holder, when) if holder is not None else None
+        count = 0
         for guid in tombs:
             row = pos.at(guid, when)
             if (her and row and row[4] > 0 and when - row[0] <= SNAP_SLACK_MS and pos.rows[guid][0][0] < land
-                    and not in_front(her, row)):
-                rear += 1
+                    and melee_tomb(her, tank, row)):
+                count += 1
         alive = [guid for guid in melee if (pos.at(guid, land) or (0, 0, 0, 0, 0))[4] > 0]
-        took = sum(1 for guid in alive if any(value.startswith("rear ") and land <= at <= land + REAR_TAKE_MS
+        took = sum(1 for guid in alive if any(value.startswith("melee ") and land <= at <= land + MELEE_TAKE_MS
                                               for value, at, _ in picks.get(guid, [])))
-        out.append((land, rear, len(alive), took))
+        out.append((land, count, len(alive), took))
     return out
 
 
-def guide_rear_tombs(trace: Trace) -> GuideLine:
-    rule = (f"once she lands, a melee DPS bot takes an air tomb in her back half within {REAR_TAKE_MS // 1000} s, "
-            f"graded where one stands there {REAR_SETTLE_MS // 1000} s after touchdown")
-    rows = [row for row in rear_landings(trace) if row[1] and row[2]]
+def guide_melee_tombs(trace: Trace) -> GuideLine:
+    tactic = "356 melee tombs"
+    rule = (f"once she lands, a melee DPS bot takes an air tomb {MELEE_TOMB_OFF_DEG:g} deg or more off her line to "
+            f"her tank and over {MELEE_TOMB_TANK_KEEP:g} yd from it within {MELEE_TAKE_MS // 1000} s, graded where "
+            f"one stands there {MELEE_SETTLE_MS // 1000} s after touchdown")
+    rows = [row for row in melee_landings(trace) if row[1] and row[2]]
     if not rows:
-        return GuideLine("rear tombs", "no air tomb behind her with melee alive", NONE, rule)
+        return GuideLine(tactic, "no air tomb off her line with melee alive", NONE, rule)
     met = sum(1 for *_, took in rows if took)
     most = max(took for *_, took in rows)
-    return GuideLine("rear tombs", f"{met} of {len(rows)} landing(s), at most {most} bot(s)",
-                     verdict(met == len(rows)), rule)
+    return GuideLine(tactic, f"{met} of {len(rows)} landing(s), at most {most} bot(s)", verdict(met == len(rows)),
+                     rule)
 
 
 def guide_healer_hide(trace: Trace) -> GuideLine:
@@ -2579,7 +2589,7 @@ def guide_free_hide(trace: Trace) -> GuideLine:
 def guide_tomb_arrival(trace: Trace) -> GuideLine:
     tactic = "328 tomb arrival"
     rule = (f"a free tank bot's buffet hide begun as its tomb lands reaches within {ARRIVE_NEAR:g} yd of the tomb "
-            f"{ARRIVE_LIMIT_MS // 1000} s or less after it lands; a FAIL moves its wait from F to about 305 deg, 18 yd")
+            f"{ARRIVE_LIMIT_MS // 1000} s or less after it lands")
     rows = [hide for hide in free_hides(trace) if hide.start - hide.landed <= FREE_HIDE_WITHIN_MS]
     if not rows:
         return GuideLine(tactic, "no free tank hide begun as its tomb landed", NONE, rule)
@@ -2757,30 +2767,72 @@ def guide_last_beacons(trace: Trace) -> GuideLine:
     return GuideLine("last beacons", value, verdict(sent == len(marks) and kept == len(turns)), rule)
 
 
-def held_at_land(her: tuple) -> bool:
-    return (math.hypot(her[1] - LAND[0], her[2] - LAND[1]) <= HOLD_SLACK
+def held_at_land(her: tuple, slack: float = HOLD_SLACK) -> bool:
+    return (math.hypot(her[1] - LAND[0], her[2] - LAND[1]) <= slack
             and bearing_off(math.degrees(her[3]), HOLD_FACING_DEG) <= HOLD_FACING_SLACK_DEG)
 
 
 def guide_hold(trace: Trace) -> GuideLine:
     tactic = "334 hold"
     rule = (f"from {HOLD_FROM_MS // 1000} to {HOLD_UNTIL_MS // 1000} s after the pull and after each landing she "
-            f"stands within {HOLD_SLACK:g} yd of her landing spot, facing within {HOLD_FACING_SLACK_DEG:g} deg of east: "
-            f"her side to the balcony")
+            f"stands within {HOLD_SLACK:g} yd of her landing spot ({HOLD_PULL_SLACK:g} yd after the pull, where her "
+            f"fly-in ends east of it), facing within {HOLD_FACING_SLACK_DEG:g} deg of east: her side to the balcony")
     boss = boss_guid(trace)
     steps = icc.phase_steps(trace)
-    starts = [start for index, (phase, start, _) in enumerate(steps)
+    starts = [(start, HOLD_PULL_SLACK if index == 0 else HOLD_SLACK) for index, (phase, start, _) in enumerate(steps)
               if phase in ("ground", "last") and (index == 0 or steps[index - 1][0] == "air")]
     if boss is None or not starts:
         return GuideLine(tactic, "no ground phase", NONE, rule)
     pos = Positions(trace, {boss})
-    windows = [[her for her in pos.rows[boss] if start + HOLD_FROM_MS <= her[0] <= start + HOLD_UNTIL_MS]
-               for start in starts]
-    graded = [rows for rows in windows if rows]
+    windows = [([her for her in pos.rows[boss] if start + HOLD_FROM_MS <= her[0] <= start + HOLD_UNTIL_MS], slack)
+               for start, slack in starts]
+    graded = [(rows, slack) for rows, slack in windows if rows]
     if not graded:
         return GuideLine(tactic, "no snapshot of her after a landing", NONE, rule)
-    held = sum(1 for rows in graded if all(held_at_land(her) for her in rows))
+    held = sum(1 for rows, slack in graded if all(held_at_land(her, slack) for her in rows))
     return GuideLine(tactic, f"{held} of {len(graded)}", verdict(held == len(graded)), rule)
+
+
+def guide_rim(trace: Trace) -> GuideLine:
+    tactic = "355 rim"
+    rule = (f"on heroic every carrier bot's node (sg.unchained spot N) is a balcony rim node: healers "
+            f"{', '.join(sorted(RIM_HEALERS))}, DPS {', '.join(sorted(RIM_DPS))}, each role on its own first")
+    if trace.header.get("diff") not in HEROIC:
+        return GuideLine(tactic, "not heroic", NONE, rule)
+    spots = {(guid, value.split()[1]) for guid, spans in spans_of(trace, "sg.unchained").items()
+             if guid not in trace.humans for value, _, _ in spans if value.startswith("spot ")}
+    if not spots:
+        return GuideLine(tactic, "no carrier node", NONE, rule)
+    off_rim = sum(1 for _, node in spots if node not in RIM_HEALERS | RIM_DPS)
+    crossed = sum(1 for guid, node in spots
+                  if node in RIM_HEALERS | RIM_DPS and (trace.roles.get(guid) == "heal") != (node in RIM_HEALERS))
+    return GuideLine(tactic, f"{len(spots) - off_rim} of {len(spots)} on the rim, {crossed} on the other role's node",
+                     verdict(not off_rim), rule)
+
+
+def guide_swap_breath(trace: Trace) -> GuideLine:
+    tactic = "357 swap"
+    rule = (f"each last-phase swap comes after a Frost Breath's cast ends and within "
+            f"{SWAP_AFTER_BREATH_MS // 1000} s of it, and no last-phase breath hits both tanks")
+    start = last_start(trace)
+    if start is None:
+        return GuideLine(tactic, "no last phase", NONE, rule)
+    breaths = [(rec["t"], rec["t"] + (rec.get("ct") or 0)) for rec in casts_of(trace, FROST_BREATH)
+               if rec["t"] >= start]
+    swaps = last_swaps(trace)
+    if not swaps and not breaths:
+        return GuideLine(tactic, "no last-phase swap or breath", NONE, rule)
+    timely = 0
+    for swap in swaps:
+        ended = max((end for _, end in breaths if end <= swap.at), default=None)
+        timely += (ended is not None and swap.at - ended <= SWAP_AFTER_BREATH_MS
+                   and not any(begin <= swap.at < end for begin, end in breaths))
+    victims = collections.defaultdict(set)
+    for when, _, tank in breath_victims(trace, start):
+        victims[when].add(tank)
+    both = sum(1 for tanks in victims.values() if len(tanks) > 1)
+    return GuideLine(tactic, f"{timely} of {len(swaps)} swap(s) right after a breath, {both} breath(s) on both tanks",
+                     verdict(timely == len(swaps) and not both), rule)
 
 
 def air_tomb_sets(trace: Trace) -> list[list[tuple]]:
@@ -3034,11 +3086,11 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free
          guide_cold_healers,
          guide_cold_aura, guide_cold_cover, guide_grip_hots, guide_chilled_ground, guide_chilled_reset,
          guide_chilled_last, guide_cloak, guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast,
-         guide_backlash, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals, guide_heroism,
-         guide_cooldowns, guide_air_wear, guide_tomb_pace, guide_melee_wear, guide_asphyxiation, guide_prisoner_heals,
-         guide_block_heals, guide_tomb_victim, guide_spare_tombs, guide_kept_tombs,
-         guide_rear_tombs, guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_free_hide, guide_tomb_arrival,
-         guide_buffet_cover, guide_buffet_peak, guide_swap_stacks, guide_swap_rhythm,
+         guide_backlash, guide_rim, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals,
+         guide_heroism, guide_cooldowns, guide_air_wear, guide_break, guide_tomb_aoe, guide_tomb_pace,
+         guide_melee_wear, guide_asphyxiation, guide_prisoner_heals, guide_block_heals, guide_tomb_victim,
+         guide_melee_tombs, guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_free_hide, guide_tomb_arrival,
+         guide_buffet_cover, guide_buffet_peak, guide_swap_stacks, guide_swap_rhythm, guide_swap_breath,
          guide_breath_buttons, guide_last_beacons, guide_hold, guide_floor, guide_air_damage, guide_air_tombs,
          guide_tomb_pairs, guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
 
