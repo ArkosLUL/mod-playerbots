@@ -54,18 +54,6 @@ bool HealablePrisoner(Player* member)
     return IsTombed(member) && member->HasAura(SPELL_SG_ASPHYXIATION) &&
            !member->HasAura(SPELL_SG_ICE_TOMB_UNTARGETABLE);
 }
-
-Player* BlockPrisoner(SgState const& st, SgBotState const* bs, Player* bot)
-{
-    TombInfo const* tomb = bs && bs->walk == WalkKind::Block ? FindTomb(st, bs->blockTomb) : nullptr;
-    Player* prisoner = tomb ? PlayerOf(bot, tomb->prisoner) : nullptr;
-    if (!prisoner || !prisoner->IsAlive() || !HealablePrisoner(prisoner) ||
-        prisoner->GetHealthPct() >= static_cast<float>(sPlayerbotAIConfig.AlmostFullHealth) ||
-        bot->GetExactDist(prisoner) > sPlayerbotAIConfig.HealDistance || !bot->IsWithinLOSInMap(prisoner))
-        return nullptr;
-
-    return prisoner;
-}
 }
 
 void AssignHealers(SgState& st, std::vector<Player*> const& members, Creature* boss)
@@ -109,9 +97,6 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
     if (bs && bs->tankHeal)
         if (Player* tank = PlayerOf(bot, bs->tankHeal); tank && tank->IsAlive() && !IsTombed(tank))
             return tank;
-
-    if (Player* prisoner = BlockPrisoner(*st, bs, bot))
-        return prisoner;
 
     auto const duty = st->healer.find(bot->GetGUID());
     if (duty == st->healer.end())

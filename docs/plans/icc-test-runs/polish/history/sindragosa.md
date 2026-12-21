@@ -1951,3 +1951,109 @@ z 199.5 or below the floor.
    yd of T (none in the last phase); the others sit 58-64 yd off it.
    Recommendation: no rule change before the window; read `--unchained`
    healer node distances against 25H holder deaths while healers carry.
+
+## Round 25 (355-357; w200 on 1d5de4ee3)
+
+**Read:** decisions 355-357 (the user's feedback on r24's 25H recording)
+and their investigations; w200 25N job 1 and 25H job 2 (1d5de4ee3, 30
+pulls each, all wipes) with every pull's `--guide`, `--air` and
+`--unchained`; the core's point sight check and area radius; the DBC
+effects of Blizzard, Rain of Fire, Hurricane, Volley, Flamestrike and
+Death and Decay.
+
+**Deaths a pull** (1d5de4ee3): 25N Frost Aura 13.5, her melee 5.9,
+Chilled 2.8, Cleave 2.8, Frost Breath 2.2, Backlash 2.1 (carriers' own,
+last phase), Ice Tomb 0.53, Asphyxiation 0.27; 25H Frost Aura 14.6, her
+melee 6.9, Cleave 2.8, Frost Breath 2.7, Chilled 1.5, Asphyxiation 0.87,
+Ice Tomb 0.63, Backlash 0.17.
+
+**Verdict on r24:** the rework holds. `334 hold` failed 57 pulls, every
+fail at the pull with her facing east 4.7-5.7 yd off L, where her fly-in
+ends: a reader tolerance, now 6 yd there. `336 tomb pairs` 9 fails (8
+25N), `338 circle` 11, `tomb pace` 9 (target 10), `front hits` 29 (40),
+`131 tail smash` 28 (31), no death below the floor; `245 tomb spots` 21
+(19). r22's `free out` question is superseded by 357. Back-outs: the
+tomb cover's is met (`buffet cover` 33 of 57 graded, over 20; 25N
+last-phase Asphyxiation 189 ticks from the guide's ground count, over
+150): applied. `CIRCLE_USE`'s (toward 40 on `sg.circle` `0` after a
+drift) is met on its words only: 6 of 7 traced circles behind missed
+ports lay 12-24 yd off her, too near: not applied.
+
+**Failures picked** (the user's three, by decision):
+
+- 355 Backlash: 25H carriers splashed 8 players a pull, 114 of 239 hits
+  from DPS carriers the grid put on the platform south and west of her,
+  57-65 yd from S; 44% of carrier ground samples on the balcony.
+- 356 air tombs: the median tomb stood at 22.4% (25N) and 19.1% (25H) at
+  the 4th blast and the release took 9.4/8.9 s. Causes: everyone took one
+  tomb at the release (`PickTomb(AnyTomb)`); melee took only her back half
+  after touchdown (P2); ground AoE never landed (aimed inside the ice
+  block: Blizzard, Flamestrike, Volley, Rain of Fire, Hurricane 0 casts in
+  60 pulls, Death and Decay 4); the splash cut zeroed every area spell
+  within 12 yd of a held tomb under floor + 15, a median 17 s into the
+  24 s hold; P1 lagged 15-18 points and held 19 of 25H's 39 tomb deaths.
+- 357 swap and free tank: breaths hit both tanks 3 of 412 (25N) and 4 of
+  332 (25H), three of the 25H ones the outgoing tank walking from A's
+  hide across her front to F 225°.
+
+**Built:**
+
+- 355: `PickUnchainedNode` takes only the six rim nodes, its role's first
+  (a DPS node over `UNCHAINED_CAST_REACH` 50 off her last); one holding
+  Instability takes the nearest free rim node, clear walks first. The
+  grid clear rules, sight tries and the healer side rule are gone.
+- 356: kept and spare tombs gone (`UpdateAirHold`): every air tomb holds
+  at its floor until the release. Once four markers are counted,
+  `lastBlastMs` marks the last blast; ranged raid DPS lead (`lead`, a
+  held tomb in sight outside melee range, spread by health per attacker),
+  and a spell whose first hit lands 0.4 s after it (`RELEASE_LAND_MS`)
+  passes the floor, the multiplier and the cast cut. The release and
+  ground leftovers spread the same way, each bot's hide tomb first.
+  `IccSindragosaTombAoeAction` (`ACTION_RAID` + 2.5, `sg.aoe`): ranged
+  DPS or a DK casts its first ready ground AoE between the live air
+  tombs. Splash cut: damaging area spells only, radius + 6 yd from where
+  they land, at floor + 5 (`SPLASH_FLOOR_MARGIN_PCT`); multi-target ones
+  only against a floored tomb within 5 yd of the target; a ground cast
+  splashing one is cut. Melee tombs (`melee`): 40° off her line to her
+  victim, over 10 yd from it. Bomb hides: a ranged bot over 1 yd off its
+  hide waits, casting, until its run plus 2 s (`HIDE_WALK_LEAD_MS`) is
+  left (`bomb <tomb> wait`).
+- 357: F 320°/14, `COLD_FREE` 300°/27; the swapper is elected once the
+  breath's cast ends (`breathEndMs`), walks to T at once and taunts there
+  (`SWAP_TAUNT_AFTER_MS` 0).
+- r24's back-out: the tomb cover is gone (`UpdateTombCovers`,
+  `sg.tombcover`); the last phase holds only its newest tomb.
+
+**Retunes and back-outs** (lane-tunable numbers): `SWAP_TAUNT_AFTER_MS`
+to 8000-10000 if holder deaths at last-phase breaths rise over
+1d5de4ee3; `RELEASE_LAND_MS` to 1000 on a Frost Bomb death behind a tomb
+broken before the blast; `SPLASH_FLOOR_MARGIN_PCT` to 10 if held tombs
+break before the 4th blast (`299 air wear`); `HIDE_WALK_LEAD_MS` to 3000
+on a ranged bomb death after a `wait`; melee 40°/10 yd back to 90° if
+`front hits` on melee rise; rim nodes: none to tune before a window.
+
+**Navprobe:** F (4429.91, 2475.57), free out (4432.69, 2461.19), rim
+nodes and the triangle centre already probed. Free out's turns, unprobed:
+(4438.28, 2465.48) and (4442.57, 2471.07). The AoE point is dynamic.
+
+**Reader.** `--guide`: `355 rim`, `356 break` (every tomb standing at the
+release gone within 4 s), `356 aoe` (a ground AoE in every air phase with
+two tombs), `356 melee tombs` (replaces `rear tombs`), `357 swap` (each
+swap within 6 s after a breath, no breath on both tanks); `spare tombs`
+and `kept tombs` retired; `299 air wear` grades breaks before the 4th
+blast; `293 free flank` grades her breath cone (30°), not the raid's
+side; `334 hold` allows 6 yd after the pull. `--air`: the release line
+(each tomb's time to go), prisoners' tombs by nearest inmate. Tests.
+
+**Code, shared code:** Sindragosa `Common`, `State`, `Tick`, `Walks`,
+`Targets`, `Tanks`, `Unchained`, `Multipliers`, `Triggers`, `Actions`,
+`Definition`; none shared.
+
+**Next window should show:** `356 break` passing in most pulls (release to
+gone under 4 s), `356 aoe` in every air phase, `356 melee
+tombs` passing; `asphyxiation` ticks and Asphyxiation deaths no higher,
+`299 air wear` fails down, no Frost Bomb death behind a tomb broken
+before its blast; 25H `355 rim` passing and `backlash` under 20; `357
+swap` passing, no breath on both tanks, holder deaths at last-phase
+breaths no higher; `293 free flank` passing; `334 hold` passing; 25N
+last-phase Asphyxiation under 189 ticks, `buffet cover` read against 33.

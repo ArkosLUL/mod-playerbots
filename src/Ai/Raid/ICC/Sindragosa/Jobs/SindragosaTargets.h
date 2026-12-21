@@ -27,10 +27,10 @@ struct TombInfo;
 constexpr float SG_TOMB_REACH = 6.0f;
 
 float HeldTombFloorPct(SgState const& st, Map const* map, TombInfo const& tomb);
-uint32 SgFirstHitMs(SpellInfo const* info, Unit* caster);
+bool IsSgTombHeld(SgState const& st, TombInfo const& tomb);
 bool SgSpellDamages(SpellInfo const* info);
 float SgSpellRadius(SpellInfo const* info, Unit* caster);
-void CutFlooredTombCasts(SgState const& st, std::vector<Player*> const& members, uint32 now);
+void CutFlooredTombCasts(SgState const& st, std::vector<Player*> const& members);
 bool IsSgMeleeTombPick(SgState const& st, Player* bot);
 bool IsSgLastTombPick(SgState const& st, Player* bot);
 Unit* GetSgTarget(PlayerbotAI* botAI);
@@ -44,9 +44,15 @@ constexpr uint8 SG_HOLD_CAST = 1 << 2;
 constexpr uint8 SG_HOLD_TOMB = 1 << 3;
 uint8 GetSgHoldDue(PlayerbotAI* botAI);
 
-bool IsSgHeldTombAtFloor(PlayerbotAI* botAI, Unit* unit);
-bool IsSgLeadCaster(PlayerbotAI* botAI, int32* waitMs = nullptr);
-bool IsSgTombStop(PlayerbotAI* botAI, Unit* unit, bool aimed);
+enum class SgTombAim : uint8
+{
+    Shot,
+    Swing,
+    Target
+};
+
+bool IsSgTombStop(PlayerbotAI* botAI, Unit* unit, SgTombAim aim);
+bool IsSgPetTombStop(PlayerbotAI* botAI, Unit* pet);
 bool IsSgBurstTomb(PlayerbotAI* botAI, Unit* unit);
 bool IsSgOnHeldTomb(PlayerbotAI* botAI);
 

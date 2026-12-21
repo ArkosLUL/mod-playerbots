@@ -650,7 +650,7 @@ class Air(unittest.TestCase):
             "AIR\n"
             "  1 air phase(s): beacon spots, beacon dodges, bombs and the hides behind tombs, tomb hold, tomb health "
             "when the hold ends, how long after the release each tomb went, prisoners with their tomb and its health "
-            "at the 4th marker and the healer inside its block, bomb deaths\n"
+            "at the 4th marker, bomb deaths\n"
             "\n"
             "  0:50.000  held 0:42.000\n"
             "    beacons  Shiv 1, Arcane 2\n"
@@ -698,7 +698,7 @@ class Air(unittest.TestCase):
         records = [rec for rec in fourth_pull() if (rec.get("k"), rec.get("t")) != ("sg.tombhold", 88000)]
         self.assertEqual(sg.release_breaks(load(records)), [])
 
-    def test_a_prisoner_names_its_tomb_health_block_healer_and_death(self):
+    def test_a_prisoner_names_its_tomb_health_and_death(self):
         cell = (4439.0, 2497.57)
         records = boss_pull() + [
             {"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb"},
@@ -707,11 +707,9 @@ class Air(unittest.TestCase):
             snap(81000, row(TOMB4, cell, hp=40)),
             note(75000, MEND, "sg.bombs", "3"),
             note(81000, MEND, "sg.bombs", "4"),
-            note(86500, MEND, "sg.hide", f"block {counter(TOMB4)}"),
-            note(89000, MEND, "sg.hide", "none"),
             {"t": 90000, "e": "death", "g": SHIV, "killer": SINDRAGOSA},
         ]
-        self.assertIn("    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2  tomb 954 40%  block Mend  died\n",
+        self.assertIn("    prisoner Shiv  0:57.000 to 1:30.000  Asphyxiation 2  tomb 954 40%  died\n",
                       printed(sg.show_air, load(records)))
 
     @staticmethod
@@ -736,6 +734,44 @@ class Air(unittest.TestCase):
     def test_section_shows_the_bomb_deaths(self):
         self.assertIn("    bomb deaths  Mend 1:08.600 wait; Aegis 1:26.001 in tomb; "
                       "Shiv 1:31.000 M, freed 1.0s before\n", printed(sg.show_air, load(self.bombed_pull())))
+
+
+class Model(unittest.TestCase):
+    @staticmethod
+    def model_pull() -> list[dict]:
+        cell, early = spot(140, 31), spot(120, 31)
+        return Guide.air_hold(
+            {"t": 1, "e": "unit", "g": TOMB1, "en": 36980, "n": "Ice Tomb", "mhp": 100000},
+            {"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb", "mhp": 100000},
+            {"t": 1, "e": "spell", "sp": 42938, "n": "Blizzard"},
+            note(79000, MEND, "sg.bombs", "4"),
+            note(74000, TOMB1, sg.TOMB_MODEL, "open hp=400 due=10 book=20 drain=10 left=11000 spare=150"),
+            note(79500, TOMB1, sg.TOMB_MODEL, "closed hp=200 due=40 book=0 drain=5 left=5000 spare=5"),
+            note(82500, TOMB1, sg.TOMB_MODEL, "closed hp=140 due=20 book=0 drain=5 left=2400 spare=3"),
+            note(79000, TOMB4, sg.TOMB_MODEL, "closed hp=120 due=0 book=0 drain=5 left=5000 spare=3"),
+            dmg(76000, TOMB1, 42938, ARCANE), dmg(80000, TOMB1, 0, SHIV), dmg(83000, TOMB1, 42938, ARCANE),
+            snap(84000, row(TOMB1, cell, hp=11)), snap(88000, row(TOMB1, cell, hp=11)),
+            snap(58000, row(TOMB4, early)), snap(79000, row(TOMB4, early, hp=9)))
+
+    def test_section(self):
+        self.assertEqual(printed(sg.show_model, load(self.model_pull())), (
+            "MODEL\n"
+            "  sg.tombmodel per held air tomb, on a state change and every 0.5 s: open (bots may add damage), closed "
+            "(only what lands after the 4th blast), cut (a cast on it interrupted), danger (under its floor and "
+            "margin); the health it projects for the 4th blast 10, 5, 2 s before it, the snapshot health there and "
+            "the error on tombs shut 2 s before; the logged hits on it from 10 s before, by spell\n"
+            "\n"
+            "  0:50.000  4th blast 1:24.500  2 tomb(s), 1 broken early, at the blast median 11.0% (11.0-11.0%), "
+            "error +0.2 pts median, +0.2 worst over 1 shut tomb(s)\n"
+            "    951  at the blast 11.0%; projected -10s 26.0%, -5s 13.5%, -2s 10.8%; closed 5.0s, open 5.5s\n"
+            "      landed from -10s 30.0%: Blizzard 42938 20.0%, melee 10.0%; 20.0% while shut\n"
+            "    954  broke 5.0s before the blast, last closed spare 0.3%; projected -10s -, -5s 9.5%, -2s -; "
+            "closed 0.5s\n"
+            "      landed from -10s none logged\n"))
+
+    def test_a_trace_without_the_model_says_so(self):
+        self.assertEqual(printed(sg.show_model, load(guide_pull())),
+                         "MODEL\n  no sg.tombmodel note: no held air tomb, or a build before the tomb model\n")
 
 
 class Last(unittest.TestCase):
@@ -889,9 +925,8 @@ class Guide(unittest.TestCase):
             "  299 cooldowns      FAIL  0 on air tombs, 1 elsewhere: Icy Veins 1  [before the last phase a DPS bot "
             "casts a burst cooldown only while its sg.target names an air tomb, and some do once an air phase "
             "came]\n"
-            "  299 air wear       n/a   no held air tomb  [each air tomb still standing as its phase's hold "
-            "(sg.tombhold) ends stands at 20% or less, and none breaks before its phase's 4th Frost Bomb blasts or "
-            "its prisoner's Asphyxiation starts]\n"
+            "  359 hold           n/a   no air tomb before a 4th blast  [no air tomb breaks before its phase's 4th "
+            "Frost Bomb lands, and each stands at 20% or less as it lands]\n"
             "  356 break          n/a   no air tomb standing at a release  [every air tomb standing as its phase's "
             "hold (sg.tombhold) ends breaks within 4 s of it]\n"
             "  356 aoe            n/a   no bot of a class with a ground area spell  [in each air phase with two "
@@ -907,12 +942,6 @@ class Guide(unittest.TestCase):
             "  300 prisoner heals n/a   0 of 0 in reach healed, 0 of 1 healed  [an asphyxiating prisoner a healer "
             "bot stood within 2 yd of, at least 1 s before its last tick, gets a cast (not a proc) from a healer bot "
             "from a tick before its first: a heal sees its prisoner only from inside the ice block]\n"
-            "  313 block heals    n/a   0 of 0 raid healer(s) in a block over 0 window(s), 0 healer bomb death(s)  "
-            "[while a prisoner asphyxiates for 6 s or more, each raid healer bot (sg.healer 2) free of beacons, "
-            "Unchained Magic, Instability and tombs as it starts, up to one per asphyxiating prisoner, stands within 2 "
-            "yd of an asphyxiating prisoner, inside its block, before it ends; on the ground only prisoners over 62 yd "
-            "from her count, or ones 40 deg or more off her facing and over 4.5 yd from her centre; healer Frost Bomb "
-            "deaths counted apart]\n"
             "  tomb victim        PASS  0 swing(s)  [her melee lands on no tombed player while an untombed tank bot "
             "lives]\n"
             "  356 melee tombs    n/a   no air tomb off her line with melee alive  [once she lands, a melee DPS bot "
@@ -1435,23 +1464,28 @@ class Guide(unittest.TestCase):
             note(61000, MEND, "sg.bombs", "1"), note(67000, MEND, "sg.bombs", "2"), note(73000, MEND, "sg.bombs", "3"),
             *extra]
 
-    def test_an_air_tomb_near_its_floor_as_the_hold_ends_passes_the_wear(self):
+    @staticmethod
+    def blasted(health: float, *extra: dict) -> list[dict]:
+        return Guide.air_hold(note(79000, MEND, "sg.bombs", "4"), snap(84000, row(TOMB1, spot(140, 31), hp=health)),
+                              snap(88000, row(TOMB1, spot(140, 31), hp=health)), *extra)
+
+    def test_an_air_tomb_near_its_floor_at_the_4th_blast_passes_the_hold(self):
+        self.assertEqual(self.guide_line(self.blasted(15), "359 hold"),
+                         (sg.PASS, "1 worn, 0 high, 0 broken before the 4th blast, median 15% at it"))
+
+    def test_an_air_tomb_far_over_its_floor_at_the_4th_blast_fails_the_hold(self):
+        self.assertEqual(self.guide_line(self.blasted(25), "359 hold"),
+                         (sg.FAIL, "0 worn, 1 high, 0 broken before the 4th blast, median 25% at it"))
+
+    def test_an_air_tomb_gone_before_the_4th_blast_fails_the_hold(self):
+        records = self.blasted(15, {"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb"},
+                               snap(58000, row(TOMB4, spot(120, 31))), snap(79000, row(TOMB4, spot(120, 31), hp=3)))
+        self.assertEqual(self.guide_line(records, "359 hold"),
+                         (sg.FAIL, "1 worn, 0 high, 1 broken before the 4th blast, median 15% at it"))
+
+    def test_a_phase_without_its_4th_marker_is_not_graded(self):
         records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=15)))
-        self.assertEqual(self.guide_line(records, "299 air wear"),
-                         (sg.PASS, "1 worn, 0 high, 0 broken before the 4th blast"))
-
-    def test_an_air_tomb_far_over_its_floor_fails_the_wear(self):
-        records = self.air_hold(snap(88000, row(TOMB1, spot(140, 31), hp=25)))
-        self.assertEqual(self.guide_line(records, "299 air wear"),
-                         (sg.FAIL, "0 worn, 1 high, 0 broken before the 4th blast"))
-
-    def test_an_air_tomb_gone_before_the_4th_blast_fails_the_wear(self):
-        records = self.air_hold({"t": 1, "e": "unit", "g": TOMB4, "en": 36980, "n": "Ice Tomb"},
-                                note(79000, MEND, "sg.bombs", "4"),
-                                snap(58000, row(TOMB4, spot(120, 31))), snap(79000, row(TOMB4, spot(120, 31), hp=3)),
-                                snap(88000, row(TOMB1, spot(140, 31), hp=15)))
-        self.assertEqual(self.guide_line(records, "299 air wear"),
-                         (sg.FAIL, "1 worn, 0 high, 1 broken before the 4th blast"))
+        self.assertEqual(self.guide_line(records, "359 hold"), (sg.NONE, "no air tomb before a 4th blast"))
 
     @staticmethod
     def prisoner(healer_yd: float, *extra: dict) -> list[dict]:
@@ -1476,65 +1510,6 @@ class Guide(unittest.TestCase):
     def test_a_healer_outside_the_block_is_not_graded(self):
         self.assertEqual(self.guide_line(self.prisoner(3.5), "300 prisoner heals"),
                          (sg.NONE, "0 of 0 in reach healed, 0 of 1 healed"))
-
-    @staticmethod
-    def asphyxiating(healer_yd: float, *extra: dict) -> list[dict]:
-        ticks = [dmg(when, ARCANE, sg.ASPHYXIATION) for when in range(81000, 88000, 1000)]
-        return Guide.prisoner(healer_yd, note(60000, MEND, "sg.healer", "2"), *ticks, *extra)
-
-    def test_a_raid_healer_inside_an_asphyxiating_block_passes(self):
-        self.assertEqual(self.guide_line(self.asphyxiating(1.0), "313 block heals"),
-                         (sg.PASS, "1 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
-
-    def test_a_raid_healer_outside_every_block_fails(self):
-        self.assertEqual(self.guide_line(self.asphyxiating(3.5), "313 block heals"),
-                         (sg.FAIL, "0 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
-
-    def test_a_tank_healer_or_a_beaconed_raid_healer_is_not_graded(self):
-        records = self.asphyxiating(3.5, note(70000, MEND, "sg.healer", "1"))
-        self.assertEqual(self.guide_line(records, "313 block heals")[0], sg.NONE)
-        records = self.asphyxiating(3.5, aura(79000, MEND, sg.FROST_BEACON))
-        self.assertEqual(self.guide_line(records, "313 block heals")[0], sg.NONE)
-
-    def test_a_raid_healer_with_instability_is_not_graded(self):
-        records = self.asphyxiating(3.5, aura(79000, MEND, sg.INSTABILITY))
-        self.assertEqual(self.guide_line(records, "313 block heals")[0], sg.NONE)
-
-    def test_one_raid_healer_per_prisoner_is_graded(self):
-        records = self.asphyxiating(1.0, note(60000, GROVE, "sg.healer", "2"), snap(80500, row(GROVE, spot(140, 40))))
-        records[0]["roster"].append({"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0})
-        self.assertEqual(self.guide_line(records, "313 block heals"),
-                         (sg.PASS, "1 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
-
-    def test_a_short_asphyxiation_is_not_graded(self):
-        self.assertEqual(self.guide_line(self.prisoner(3.5, note(60000, MEND, "sg.healer", "2")), "313 block heals"),
-                         (sg.NONE, "0 of 0 raid healer(s) in a block over 0 window(s), 0 healer bomb death(s)"))
-
-    @staticmethod
-    def ground_prisoner(deg: float, yards: float) -> list[dict]:
-        cell = spot(deg, yards)
-        ticks = [dmg(when, ARCANE, sg.ASPHYXIATION) for when in range(121000, 128000, 1000)]
-        return guide_pull() + [
-            note(60000, MEND, "sg.healer", "2"), aura(90000, ARCANE, 70157, removed=1), aura(118000, ARCANE, 70157),
-            *ticks,
-            aura(128000, ARCANE, 70157, removed=1),
-            snap(121000, row(SINDRAGOSA, LAND, FACING), row(ARCANE, cell), row(MEND, (cell[0] + 1.0, cell[1])))]
-
-    def test_a_ground_block_off_her_breath_line_on_either_side_is_graded(self):
-        for deg in (270, 140):
-            self.assertEqual(self.guide_line(self.ground_prisoner(deg, 20), "313 block heals"),
-                             (sg.PASS, "1 of 1 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)"))
-
-    def test_a_ground_block_near_her_breath_line_or_under_her_is_not_graded(self):
-        for deg, yards in ((110, 20), (270, 3)):
-            self.assertEqual(self.guide_line(self.ground_prisoner(deg, yards), "313 block heals")[1],
-                             "0 of 0 raid healer(s) in a block over 1 window(s), 0 healer bomb death(s)")
-
-    def test_a_healer_killed_by_a_frost_bomb_is_counted(self):
-        records = self.asphyxiating(1.0, dmg(86000, MEND, sg.FROST_BOMB[3]),
-                                    {"t": 86000, "e": "death", "g": MEND, "killer": SINDRAGOSA})
-        self.assertEqual(self.guide_line(records, "313 block heals")[1],
-                         "1 of 1 raid healer(s) in a block over 1 window(s), 1 healer bomb death(s)")
 
     def test_a_holder_stacking_past_five_before_its_swap_fails(self):
         records = guide_pull() + [aura(238000, BULWARK, 72530, 7)]

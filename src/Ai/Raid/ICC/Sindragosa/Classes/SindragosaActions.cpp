@@ -166,11 +166,6 @@ bool IccSindragosaTankStanceAction::Execute(Event /*event*/)
     return stance && botAI->CastSpell(stance, bot);
 }
 
-bool IccSindragosaBlockAction::Execute(Event /*event*/)
-{
-    return WalkFor(&GetSgBlockWalk, MovementPriority::MOVEMENT_COMBAT, false, false);
-}
-
 bool IccSindragosaBuffetHideAction::Execute(Event /*event*/)
 {
     return WalkFor(&GetSgBuffetHideWalk, MovementPriority::MOVEMENT_COMBAT, false, false);
@@ -284,38 +279,37 @@ bool IccSindragosaHoldAction::Execute(Event /*event*/)
     Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
     Unit* shot = autoRepeat ? autoRepeat->m_targets.GetUnitTarget() : nullptr;
 
-    auto const stops = [&](Unit* unit, bool aimed)
+    auto const stops = [&](Unit* unit, SgTombAim aim)
     {
         if (!unit)
             return false;
 
         bool const tomb = unit->GetEntry() == NPC_SG_ICE_TOMB;
         return ((due & SG_HOLD_ALL) && !tomb) || ((due & SG_HOLD_HER) && unit == boss) ||
-               ((due & SG_HOLD_TOMB) && tomb && IsSgTombStop(botAI, unit, aimed));
+               ((due & SG_HOLD_TOMB) && tomb && IsSgTombStop(botAI, unit, aim));
     };
 
     bool acted = false;
-    if (autoRepeat && (stops(shot, false) || (!shot && (due & SG_HOLD_ALL))))
+    if (autoRepeat && (stops(shot, SgTombAim::Shot) || (!shot && (due & SG_HOLD_ALL))))
     {
         bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
         acted = true;
     }
 
-    if (stops(victim, true))
+    if (stops(victim, SgTombAim::Swing))
     {
         bot->AttackStop();
         acted = true;
     }
 
-    if (stops(target, true))
+    if (stops(target, SgTombAim::Target))
     {
         context->GetValue<Unit*>("current target")->Set(nullptr);
         acted = true;
     }
 
     Guardian* pet = bot->GetGuardianPet();
-    Unit* petVictim = pet ? pet->GetVictim() : nullptr;
-    if ((due & SG_HOLD_TOMB) && IsSgHeldTombAtFloor(botAI, petVictim))
+    if ((due & SG_HOLD_TOMB) && IsSgPetTombStop(botAI, pet))
     {
         EncounterHelpers::StopPet(botAI);
         acted = true;
