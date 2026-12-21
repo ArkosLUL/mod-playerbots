@@ -127,11 +127,17 @@ What the generic views miss here:
   first (3-12 yd off the spot, 10-17 yd in heroic phase 3), 20-26 the back row at 18 yd; `0` is a
   release. **`pp.rings`** is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd
   off it unless a bot tank drags him.
+  **`pp.meal` is the puddle his holder takes him to** (phases 1-2 with a driver): the one the
+  abomination is eating, him 3 yd off its edge, `0` none; with nothing eaten he stays where he is.
+- **`pp.rejuv` is the restoration druid bot** keeping Rejuvenation on the ridden abomination under 92
+  energy, `0` none. **`pp.circle` is per warlock bot**, `1` while its Demonic Circle stands.
 - **`pp.gate` is the hold before a transition**, from his 84% in phase 1 on heroic and 37% in phase 2 at
   every difficulty (39% from `55efd424b` through `31f80dc48`): `0` off, `1` an ooze or cloud alive, `2` an Unstable
   Experiment landing or due within the push's lead, `3` pushing, `4` (heroic 84% only) the abomination
-  short of 90 energy. While `1`, `2` or `4`, every damage dealer is in `pp.brake`; `--guide` gives the time
-  held and the health he lost in it. `--gate` splits each hold, its states up to the crossing, into spans
+  short of 90 energy, `5` (heroic phase 1 only) open: above 83% with no add up, the damage dealers
+  and the slash stay on him. The phase 1 lead is his own health loss over the last 20 s the raid
+  was on him (no add, no hold), 5 s of it at least. While `1`, `2` or `4`, every damage dealer is in
+  `pp.brake`; `--guide` gives the time held and the health he lost in it. `--gate` splits each hold, its states up to the crossing, into spans
   with his snapshot health, the snapshot adds and the abomination's energy as each began, and names the
   experiments cast from the hold's start to the crossing and the adds up at it.
 - **`--guide` reads the trace, not the probes, where it can**: the transitions off `pp.phase`, snapshot
@@ -155,8 +161,17 @@ What the generic views miss here:
   `--chases` reads it. Kiters healed fails on a death inside a Gaseous Bloat with a spit on its cloud in
   the 20 s before, whatever killed the kiter; a death under an unslowed cloud is counted apart. The
   abomination out of puddles fails on 10%+ of its Slime Puddle damage from neither its meal nor one
-  covering every spot it could eat that from, as `--abom` splits it. Nitro Boosts reads its speed aura
-  against the bot's last accepted walk.
+  covering every spot it could eat that from, as `--abom` splits it. The boosts line reads each Nitro
+  Boosts, Sprint or Dash speed aura on a bot against its Gaseous Bloat's cloud in the snapshot before, 16 yd
+  between centres at most (8 yd off the cloud's 6.6 yd reach, 1.5 slack); one on a bot with no bloat is
+  off a kite. The 83% line, heroic only, reads each snapshot pair up to 80% with him over 83% to 84% and no
+  ooze or cloud alive: a living melee or ranged bot counts as hitting him with him its target and its
+  `dealt` growing to the next snapshot; slashes on him in those spans are counted. The meal's edge line
+  reads each Eat Ooze cast 3 s or more after its puddle's first: his gap past that puddle's estimated
+  radius in the snapshot before, and the living melee bots within 10 yd of him standing inside it. The
+  Rejuvenation line counts the ridden abomination's snapshots under 92 energy within 15 s after a
+  restoration druid bot's Rejuvenation cast on it. The circle line reads each warlock bot's first
+  `pp.circle`, written from the pull, and counts Demonic Circle summons cast in phase 3.
   Puddle pairs group puddles by first snapshot, a new pair from one seen over 6 s after the last pair's
   start; a pair counts while one ride runs from within 10 s of its start to the next pair's, in phases 1-2,
   and fails on any of its puddles still seen as the next pair shows, with its estimated stacks then; a
@@ -293,8 +308,6 @@ DIVINE_SACRIFICE = (64205,)
 AURA_MASTERY = (31821,)
 SOULSTONE = (20707, 20762, 20763, 20764, 20765, 27239, 47883)
 NITRO = 54861
-NITRO_WALKS = ("kite",)
-NITRO_SLACK_MS = 500
 KITE_SAFE_STACKS = 2
 SACRIFICE_COOLDOWN_MS = 120000
 GUARDIAN_REACH_YD = 26.0
@@ -309,7 +322,7 @@ SPOT_RING_NEAR_YD = 8.0
 SPOT_RING_FAR_YD = 16.0
 SPOT_WALL_YD = 31.0
 GATE_HOLDS = ("1", "2", "4")
-GATE_STATES = {"1": "add", "2": "experiment", "3": "push", "4": "energy"}
+GATE_STATES = {"1": "add", "2": "experiment", "3": "push", "4": "energy", "5": "open"}
 GATE_LANDS_MS = 8500
 FIRST_RIDE_MS = 30000
 RIDE_SHARE_PCT = 90
@@ -383,6 +396,27 @@ VIDEO_SPIT_MS = 52000
 VARIABLE_REACH_YD = 30.0
 DEALT = 11
 CLOUD_DEAD_PCT = 5.0
+OPEN_PCT = (83.0, 84.0)
+OPEN_HIT_PCT = 50
+DEALER_ROLES = ("melee", "ranged")
+MEAL_GAP_YD = (0.0, 6.0)
+MEAL_SETTLE_MS = 3000
+MEAL_EDGE_PCT = 70
+MEAL_MELEE_YD = 10.0
+MEAL_MELEE_PCT = 5
+SPRINT = (2983, 8696, 11305)
+DASH = (1850, 9821, 33357)
+BOOSTS = (NITRO, *SPRINT, *DASH)
+CLOUD_REACH_YD = 6.6
+BOOST_YD = 8.0
+BOOST_SLACK_YD = 1.5
+CLASS_DRUID = 11
+REJUVENATION = (774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299, 26981, 26982, 48440, 48441)
+REJUV_MS = 15000
+REJUV_ENERGY = 92
+REJUV_PCT = 80
+CIRCLE_SUMMON = (48018,)
+CIRCLE_PULL_MS = 10000
 
 
 def mine(trace: Trace) -> bool:
@@ -2595,21 +2629,137 @@ def guide_pets(trace: Trace) -> tuple[str, str]:
     return ("pass" if share >= PET_SHARE_PCT else "FAIL"), f"pets sent on {shared} of {len(eruptions)} erupting ooze(s)"
 
 
-def guide_nitro(trace: Trace) -> tuple[str, str]:
+def guide_boosts(trace: Trace) -> tuple[str, str]:
     uses = [(rec["d"], rec["t"]) for rec in trace.of("aura")
-            if rec.get("sp") == NITRO and not rec.get("r") and rec.get("d") not in trace.humans]
+            if rec.get("sp") in BOOSTS and not rec.get("r") and rec.get("d") not in trace.humans and rec["t"] >= 0]
     if not uses:
-        return "n/a", "no Nitro Boosts used"
-    walks: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
-    for rec in trace.of("move"):
-        if rec.get("ok"):
-            walks[rec["g"]].append((rec["t"], short_walk(rec.get("by"))))
-    kinds: collections.Counter = collections.Counter()
+        return "n/a", "no Nitro Boosts, Sprint or Dash used"
+    bloats = aura_windows(trace, GASEOUS_BLOAT)
+    at = positions_before(trace)
+    limit = CLOUD_REACH_YD + BOOST_YD + BOOST_SLACK_YD
+    close, far, loose = 0, [], 0
     for guid, when in uses:
-        last = [walk for at, walk in walks.get(guid, ()) if at <= when + NITRO_SLACK_MS]
-        kinds[last[-1] if last and last[-1] in NITRO_WALKS else "other"] += 1
-    shown = ", ".join(f"{kind} {kinds[kind]}" for kind in (*NITRO_WALKS, "other") if kinds[kind])
-    return ("pass" if not kinds["other"] else "FAIL"), f"{len(uses)} use(s): {shown}"
+        bloat = next((row for row in bloats if row["victim"] == guid and row["start"] <= when <= row["stop"]), None)
+        seen = at(when)
+        if bloat is None or guid not in seen or bloat["source"] not in seen:
+            loose += 1
+            continue
+        gap = math.dist(seen[guid], seen[bloat["source"]])
+        if gap <= limit:
+            close += 1
+        else:
+            far.append(gap)
+    shown = f", the farther a median {statistics.median(far):.0f} yd off" if far else ""
+    return ("pass" if not far and not loose else "FAIL"), \
+        f"{len(uses)} use(s): {close} close, {len(far)} farther{shown}, {loose} off a kite"
+
+
+def guide_open(trace: Trace) -> tuple[str, str]:
+    if not heroic(trace):
+        return "n/a", "normal has no phase 1 gate"
+    boss = next((guid for guid, entry in trace.entries.items() if entry == PUTRICIDE), None)
+    cross = next((when for label, when in crossings(trace) if label == "80%"), icc.pull_end(trace))
+    stamps = snapshot_rows(trace, 0, cross)
+    held, dealers, on = [], 0, 0
+    for (when, seen), (after_at, after) in zip(stamps, stamps[1:]):
+        him = seen.get(boss)
+        adds = any(trace.entries.get(guid) in (VOLATILE_OOZE, GAS_CLOUD) and row[HEALTH] > 0
+                   for guid, row in seen.items())
+        if him is None or adds or not OPEN_PCT[0] < him[HEALTH] <= OPEN_PCT[1]:
+            continue
+        held.append((when, after_at))
+        for guid, row in seen.items():
+            if guid in trace.humans or trace.role(guid) not in DEALER_ROLES or row[HEALTH] <= 0 or len(row) <= DEALT:
+                continue
+            dealers += 1
+            later = after.get(guid)
+            on += row[TARGET] == boss and later is not None and len(later) > DEALT and later[DEALT] > row[DEALT]
+    if not dealers:
+        return "n/a", f"no snapshot of him at {OPEN_PCT[0]:.0f}-{OPEN_PCT[1]:.0f}% with no add up"
+    slashes = sum(1 for rec in trace.of("cast") if rec.get("sp") in MUTATED_SLASH and rec.get("tgt") == boss
+                  and any(start <= rec["t"] < stop for start, stop in held))
+    share = 100 * on // dealers
+    seconds = sum(stop - start for start, stop in held) / 1000
+    return ("pass" if share >= OPEN_HIT_PCT else "FAIL"), \
+        (f"damage dealer bots hitting him in {share}% of {seconds:.1f} s at {OPEN_PCT[0]:.0f}-{OPEN_PCT[1]:.0f}% "
+         f"with no add up; {slashes} slash(es) on him")
+
+
+def guide_meal(trace: Trace) -> tuple[str, str]:
+    boss = next((guid for guid, entry in trace.entries.items() if entry == PUTRICIDE), None)
+    stop = p1_p2_end(trace)
+    lives = puddle_lives(trace)
+    eats = puddle_eats(trace, lives)
+    pauses = tear_gas_spans(trace)
+    rows = rows_before(trace)
+    gaps, melee, inside = [], 0, 0
+    for guid, times in eats.items():
+        born, _, spot = lives[guid]
+        first = min(times)
+        for when in times:
+            if when >= stop or when - first < MEAL_SETTLE_MS:
+                continue
+            seen = rows(when)
+            him = seen.get(boss)
+            if him is None or len(him) <= HEALTH or him[HEALTH] <= 0:
+                continue
+            radius = puddle_radius(puddle_stacks(born, when, [bite for bite in times if bite < when], pauses)[0])
+            gaps.append(math.dist(him[1:3], spot) - radius)
+            for row in living_bots(trace, seen.values(), ("melee",)):
+                if math.dist(row[1:3], him[1:3]) <= MEAL_MELEE_YD:
+                    melee += 1
+                    inside += math.dist(row[1:3], spot) < radius
+    if not gaps:
+        return "n/a", f"no eat {MEAL_SETTLE_MS / 1000:.0f} s or more into its puddle in phases 1-2"
+    edge = 100 * sum(MEAL_GAP_YD[0] <= gap <= MEAL_GAP_YD[1] for gap in gaps) // len(gaps)
+    stood = 100 * inside // melee if melee else 0
+    good = edge >= MEAL_EDGE_PCT and stood <= MEAL_MELEE_PCT
+    return ("pass" if good else "FAIL"), \
+        (f"him {MEAL_GAP_YD[0]:.0f}-{MEAL_GAP_YD[1]:.0f} yd off the meal's edge at {edge}% of {len(gaps)} eat(s), "
+         f"a median {statistics.median(gaps):.1f}; melee bots near him inside it {stood}% of {melee}")
+
+
+def guide_rejuv(trace: Trace) -> tuple[str, str]:
+    druids = {member["g"] for member in trace.header.get("roster", [])
+              if member.get("c") == CLASS_DRUID and member.get("r") == "heal" and member["g"] not in trace.humans}
+    if not druids:
+        return "n/a", "no restoration druid bot"
+    casts = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast") if rec.get("sp") in REJUVENATION
+             and rec.get("s") in druids and trace.entries.get(rec.get("tgt")) in ABOMINATIONS]
+    stop = p1_p2_end(trace)
+    low = covered = 0
+    for rec in trace.of("snap"):
+        if not 0 <= rec["t"] < stop:
+            continue
+        for row in rec.get("u", []):
+            if trace.entries.get(row[0]) not in ABOMINATIONS or len(row) <= 13 or row[12] != ENERGY \
+                    or row[HEALTH] <= 0 or row[13] >= REJUV_ENERGY:
+                continue
+            low += 1
+            covered += any(target == row[0] and 0 <= rec["t"] - when < REJUV_MS for when, target in casts)
+    if not low:
+        return "n/a", f"never ridden under {REJUV_ENERGY} energy"
+    share = 100 * covered // low
+    return ("pass" if share >= REJUV_PCT else "FAIL"), \
+        f"Rejuvenation on it in {share}% of its ridden snapshots under {REJUV_ENERGY} energy, {len(casts)} cast(s)"
+
+
+def guide_circle(trace: Trace) -> tuple[str, str]:
+    warlocks = bot_class(trace, CLASS_WARLOCK)
+    if not warlocks:
+        return "n/a", "no warlock bot"
+    first: dict[int, tuple[int, str]] = {}
+    for rec in notes(trace, "pp.circle"):
+        first.setdefault(rec["g"], (rec["t"], str(rec.get("txt", ""))))
+    if not first:
+        return "n/a", "pp.circle not written"
+    placed = sum(1 for guid in warlocks if first.get(guid, (0, ""))[1] == "1"
+                 and first[guid][0] <= CIRCLE_PULL_MS)
+    third = phase_three(trace)
+    again = sum(1 for guid, when in cast_rows(trace, CIRCLE_SUMMON)
+                if guid in warlocks and third is not None and when >= third)
+    return ("pass" if placed == len(warlocks) else "FAIL"), \
+        f"{placed} of {len(warlocks)} warlock bot(s) with a circle at the pull, {again} summoned in phase 3"
 
 
 def guide_kites(trace: Trace) -> tuple[str, str]:
@@ -2795,8 +2945,14 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
 GUIDE = (
     ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 35% and, on heroic, 80%",
      guide_gate),
+    ("341 hit him to 83%",
+     f"on heroic, damage dealer bots hitting him in {OPEN_HIT_PCT}%+ of his time at {OPEN_PCT[0]:.0f}-"
+     f"{OPEN_PCT[1]:.0f}% with no add up", guide_open),
     ("abomination rides",
      f"first ride by {FIRST_RIDE_MS // 1000} s, then {RIDE_SHARE_PCT}%+ to phase 3 or a pickup exit", guide_ride),
+    ("344 Rejuvenation on the abom",
+     f"a restoration druid bot's Rejuvenation on it in {REJUV_PCT}%+ of its ridden snapshots under {REJUV_ENERGY} "
+     f"energy", guide_rejuv),
     ("gas cloud kited", f"no cloud catches its kiter above {KITE_SAFE_STACKS} stacks", guide_kites),
     ("kiters healed", "no kiter of a slowed cloud dies", guide_kiter_heal),
     ("abomination out of puddles",
@@ -2811,6 +2967,10 @@ GUIDE = (
     ("236 tanked by his table",
      f"{NEAR_TABLE_PCT}%+ of phases 1-2 within {NEAR_TABLE_YD:.0f} yd of his table, the ranged and healers a median "
      f"{STACKED_YD:.0f} yd or less from him", guide_table_layout),
+    ("342 tanked at the meal's edge",
+     f"at {MEAL_EDGE_PCT}%+ of eats {MEAL_SETTLE_MS / 1000:.0f} s or more into a puddle, him "
+     f"{MEAL_GAP_YD[0]:.0f}-{MEAL_GAP_YD[1]:.0f} yd off its edge; melee bots within {MEAL_MELEE_YD:.0f} yd of him "
+     f"inside it {MEAL_MELEE_PCT}% or less", guide_meal),
     ("242 slash while eating",
      f"{EAT_SLASH_PCT}%+ of eats with its target in reach ({ADD_SLASH_REACH_YD} yd for an add, "
      f"{SLASH_REACH_YD:.0f} for him) slash within {EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
@@ -2849,12 +3009,16 @@ GUIDE = (
      f"Mutated Plague after the first", guide_taunt_reach),
     ("plague holders healed", "no Mutated Plague holding ends in a death", guide_holder_heal),
     ("pets share the eruption", f"pets sent on {PET_SHARE_PCT}%+ of erupting oozes", guide_pets),
-    ("Nitro on kites", "every Nitro Boosts use on a kite", guide_nitro),
+    ("343 boosts on a near cloud",
+     f"every Nitro Boosts, Sprint or Dash on a kiter with its cloud "
+     f"{CLOUD_REACH_YD + BOOST_YD + BOOST_SLACK_YD:.0f} yd or less off", guide_boosts),
     ("Hand of Protection on shares", "no share taunt bare while a paladin bot's hand was free", guide_hand),
     ("Feign Death off an ooze", "no eruption on a hunter with Feign Death free", guide_feign),
     ("240 Blink away from the ooze",
      f"no rooted mage bot with its ooze {BLINK_OOZE_MIN_YD:.0f}+ yd off keeps Blink free, every jump lands farther",
      guide_blink),
+    ("345 circle before the pull",
+     f"every warlock bot's first pp.circle within {CIRCLE_PULL_MS // 1000} s of the pull is 1", guide_circle),
     ("plague to the ranged", f"{RECEIVER_SHARE_PCT}%+ of receivers healers or ranged", guide_receivers),
     ("soulstoned plague", "no soulstoned Unbound Plague carrier passes it on", guide_soulstone),
 )

@@ -18,6 +18,8 @@ namespace IccPutricide
 struct PpState;
 
 bool IsPpKiter(PlayerbotAI* botAI);
+char const* GetPpKiteBoost(PlayerbotAI* botAI);
+bool UsePpKiteBoost(PlayerbotAI* botAI);
 bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch);
 bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot);
 int32 PpKiterCastSlackMs(PpState const& st, Player* kiter);

@@ -1058,8 +1058,12 @@ class Guide(unittest.TestCase):
             "\n"
             "    no add at a transition        pass  [no ooze, cloud or experiment cast in the 8.5 s before 35% and, "
             "on heroic, 80%] 80% clean, 35% clean; pp.gate not written\n"
+            "    341 hit him to 83%            n/a   [on heroic, damage dealer bots hitting him in 50%+ of his time at "
+            "83-84% with no add up] no snapshot of him at 83-84% with no add up\n"
             "    abomination rides             FAIL  [first ride by 30 s, then 90%+ to phase 3 or a pickup exit] never "
             "ridden\n"
+            "    344 Rejuvenation on the abom  n/a   [a restoration druid bot's Rejuvenation on it in 80%+ of its ridden "
+            "snapshots under 92 energy] no restoration druid bot\n"
             "    gas cloud kited               FAIL  [no cloud catches its kiter above 2 stacks] 1 of 2 chase(s) "
             "caught above 2 stacks: 2:30.000 at 8, 1 died\n"
             "    kiters healed                 pass  [no kiter of a slowed cloud dies] 0 of 1 slowed bloat(s) ended "
@@ -1073,6 +1077,8 @@ class Guide(unittest.TestCase):
             "puddle\n"
             "    236 tanked by his table       n/a   [50%+ of phases 1-2 within 30 yd of his table, the ranged and "
             "healers a median 15 yd or less from him] no snapshot of him in phases 1-2\n"
+            "    342 tanked at the meal's edge n/a   [at 70%+ of eats 3 s or more into a puddle, him 0-6 yd off its edge; "
+            "melee bots within 10 yd of him inside it 5% or less] no eat 3 s or more into its puddle in phases 1-2\n"
             "    242 slash while eating        n/a   [80%+ of eats with its target in reach (5.5 yd for an add, 8 for "
             "him) slash within 1 s] no Eat Ooze cast\n"
             "    303 no heroic ooze spit       pass  [on heroic, no Regurgitated Ooze on a green ooze in phase 1, his "
@@ -1107,13 +1113,16 @@ class Guide(unittest.TestCase):
             "    plague holders healed         pass  [no Mutated Plague holding ends in a death] 0 of 3 holding(s) "
             "ended in a death; 0 healer(s) put a holder first\n"
             "    pets share the eruption       n/a   [pets sent on 50%+ of erupting oozes] no hunter or warlock bot\n"
-            "    Nitro on kites                n/a   [every Nitro Boosts use on a kite] no Nitro Boosts used\n"
+            "    343 boosts on a near cloud    n/a   [every Nitro Boosts, Sprint or Dash on a kiter with its cloud 16 yd "
+            "or less off] no Nitro Boosts, Sprint or Dash used\n"
             "    Hand of Protection on shares  n/a   [no share taunt bare while a paladin bot's hand was free] no "
             "share taunt\n"
             "    Feign Death off an ooze       n/a   [no eruption on a hunter with Feign Death free] no hunter rooted "
             "by an ooze\n"
             "    240 Blink away from the ooze  n/a   [no rooted mage bot with its ooze 15+ yd off keeps Blink free, "
             "every jump lands farther] no mage or warlock bot rooted by an ooze\n"
+            "    345 circle before the pull    n/a   [every warlock bot's first pp.circle within 10 s of the pull is 1] "
+            "no warlock bot\n"
             "    plague to the ranged          pass  [80%+ of receivers healers or ranged] 100% healers or ranged "
             "of 1: heal 1\n"
             "    soulstoned plague             n/a   [no soulstoned Unbound Plague carrier passes it on] no warlock "
@@ -1538,11 +1547,81 @@ class Guide(unittest.TestCase):
         records.append(note(33000, ARCANE, "pp.pet", str(OOZE)))
         self.assertEqual(pp.guide_pets(load(records)), ("pass", "pets sent on 1 of 1 erupting ooze(s)"))
 
-    def test_nitro_only_on_kites(self):
-        kite = [walk(70050, SHIV, "icc putricide kite"), aura(70100, SHIV, pp.NITRO, SHIV)]
-        self.assertEqual(pp.guide_nitro(load(pull() + kite)), ("pass", "1 use(s): kite 1"))
-        self.assertEqual(pp.guide_nitro(load(pull() + kite + [aura(31000, MEND, pp.NITRO, MEND)])),
-                         ("FAIL", "2 use(s): kite 1, other 1"))
+    def test_boosts_only_with_the_cloud_close(self):
+        def kite(cloud_y: float) -> list[dict]:
+            return pull() + [snap(70050, (SHIV, 4356.0, 3200.0), (CLOUD, 4356.0, cloud_y)),
+                             aura(70100, SHIV, pp.NITRO, SHIV)]
+        self.assertEqual(pp.guide_boosts(load(kite(3214.0))), ("pass", "1 use(s): 1 close, 0 farther, 0 off a kite"))
+        self.assertEqual(pp.guide_boosts(load(kite(3230.0))),
+                         ("FAIL", "1 use(s): 0 close, 1 farther, the farther a median 30 yd off, 0 off a kite"))
+        self.assertEqual(pp.guide_boosts(load(kite(3214.0) + [aura(31000, MEND, pp.SPRINT[-1], MEND)])),
+                         ("FAIL", "2 use(s): 1 close, 0 farther, 1 off a kite"))
+        self.assertEqual(pp.guide_boosts(load(pull())), ("n/a", "no Nitro Boosts, Sprint or Dash used"))
+
+    def test_open_gate_keeps_the_dealers_on_him_to_83(self):
+        def dealing(when: int, pct: float, dealt: int, target: int) -> dict:
+            rec = snap(when, (PUTRICIDE, 4356.0, 3240.0), (ARCANE, 4356.0, 3220.0), (SHIV, 4356.0, 3237.0))
+            rec["u"][0][pp.HEALTH] = pct
+            for row in rec["u"][1:]:
+                row[pp.TARGET], row[pp.DEALT] = target, dealt
+            return rec
+
+        def gate(target: int) -> list[dict]:
+            return pull() + [dealing(10000, 83.8, 0, target), dealing(10500, 83.5, 1000, target),
+                             dealing(11000, 83.2, 2000, target), dealing(11500, 82.9, 3000, target)]
+        slash = {"t": 10200, "e": "cast", "s": ABOMINATION, "sp": 70542, "tgt": PUTRICIDE}
+        self.assertEqual(pp.guide_open(load(gate(PUTRICIDE) + [slash])),
+                         ("pass", "damage dealer bots hitting him in 100% of 1.5 s at 83-84% with no add up; "
+                                  "1 slash(es) on him"))
+        self.assertEqual(pp.guide_open(load(gate(0))),
+                         ("FAIL", "damage dealer bots hitting him in 0% of 1.5 s at 83-84% with no add up; "
+                                  "0 slash(es) on him"))
+        self.assertEqual(pp.guide_open(load(pull(diff=1))), ("n/a", "normal has no phase 1 gate"))
+
+    def test_meal_edge_reads_him_and_the_melee_off_the_eaten_puddle(self):
+        def meal(him_y: float, shiv_y: float) -> list[dict]:
+            rows = ((PUDDLE, 4356.0, 3230.0), (ABOMINATION, 4356.0, 3228.0), (PUTRICIDE, 4356.0, him_y),
+                    (SHIV, 4356.0, shiv_y))
+            return pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+                             snap(5000, *rows), snap(9000, *rows),
+                             {"t": 6000, "e": "cast", "s": ABOMINATION, "sp": 70360, "tgt": PUDDLE},
+                             {"t": 9500, "e": "cast", "s": ABOMINATION, "sp": 70360, "tgt": PUDDLE}]
+        self.assertEqual(pp.guide_meal(load(meal(3239.0, 3242.0))),
+                         ("pass", "him 0-6 yd off the meal's edge at 100% of 1 eat(s), a median 3.0; melee bots "
+                                  "near him inside it 0% of 1"))
+        self.assertEqual(pp.guide_meal(load(meal(3250.0, 3253.0))),
+                         ("FAIL", "him 0-6 yd off the meal's edge at 0% of 1 eat(s), a median 14.0; melee bots "
+                                  "near him inside it 0% of 1"))
+        self.assertEqual(pp.guide_meal(load(meal(3239.0, 3234.0))),
+                         ("FAIL", "him 0-6 yd off the meal's edge at 100% of 1 eat(s), a median 3.0; melee bots "
+                                  "near him inside it 100% of 1"))
+
+    def test_rejuvenation_kept_on_the_ridden_abomination(self):
+        def ridden(when: int) -> dict:
+            rec = riding(when)
+            rec["u"][0][13] = 50.0
+            return rec
+
+        def rejuv(when: int) -> dict:
+            return {"t": when, "e": "cast", "s": MEND, "sp": 48441, "tgt": ABOMINATION}
+        records = with_class(pull(), MEND, pp.CLASS_DRUID) + [
+            {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+            ridden(10000), ridden(20000), ridden(30000), rejuv(9000)]
+        self.assertEqual(pp.guide_rejuv(load(records)),
+                         ("FAIL", "Rejuvenation on it in 66% of its ridden snapshots under 92 energy, 1 cast(s)"))
+        self.assertEqual(pp.guide_rejuv(load(records + [rejuv(25000)])),
+                         ("pass", "Rejuvenation on it in 100% of its ridden snapshots under 92 energy, 2 cast(s)"))
+        self.assertEqual(pp.guide_rejuv(load(pull())), ("n/a", "no restoration druid bot"))
+
+    def test_circle_placed_before_the_pull(self):
+        records = with_class(pull(), ARCANE, pp.CLASS_WARLOCK)
+        self.assertEqual(pp.guide_circle(load(records)), ("n/a", "pp.circle not written"))
+        self.assertEqual(pp.guide_circle(load(records + [note(500, ARCANE, "pp.circle", "0")])),
+                         ("FAIL", "0 of 1 warlock bot(s) with a circle at the pull, 0 summoned in phase 3"))
+        resummon = {"t": 210000, "e": "cast", "s": ARCANE, "sp": 48018}
+        self.assertEqual(pp.guide_circle(load(records + [note(500, ARCANE, "pp.circle", "1"), resummon])),
+                         ("pass", "1 of 1 warlock bot(s) with a circle at the pull, 1 summoned in phase 3"))
+        self.assertEqual(pp.guide_circle(load(pull())), ("n/a", "no warlock bot"))
 
     def test_kite_caught_above_two_stacks_fails(self):
         self.assertEqual(pp.guide_kites(load(pull())),

@@ -193,4 +193,40 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccPutricideKiteBoostAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide kite boost";
+
+    IccPutricideKiteBoostAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccPutricideRejuvAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide rejuvenation";
+
+    IccPutricideRejuvAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccPutricideCircleAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide circle";
+
+    IccPutricideCircleAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccPutricideCirclePrepullAction : public IccPutricideWalkAction
+{
+public:
+    static constexpr char const* Name = "icc putricide circle prepull";
+
+    IccPutricideCirclePrepullAction(PlayerbotAI* botAI) : IccPutricideWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 #endif

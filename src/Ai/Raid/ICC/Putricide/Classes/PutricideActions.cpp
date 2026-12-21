@@ -48,6 +48,7 @@ constexpr float KITE_REPLAN = 3.0f;
 constexpr float KITE_HOLD_YD = 0.5f;
 constexpr float STACK_HOLD_YD = 0.1f;
 constexpr float FOLLOW_REAIM = 1.0f;
+constexpr float CIRCLE_CAST_REACH = 1.5f;
 constexpr float DRIVE_REAIM = 2.0f;
 constexpr uint32 DRINK_RETRY_MS = 2000;
 constexpr uint32 VEHICLE_SPELL_RECOVERY_MS = 1000;
@@ -276,7 +277,6 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
         return false;
     }
 
-    EncounterHelpers::UseNitroBoosts(bot);
     CommitPpKiteLeg(botAI, spot);
     NoteDerived(bot, "pp.kite", branch);
     return true;
@@ -509,4 +509,42 @@ bool IccPutricideStandAction::Execute(Event /*event*/)
             return true;
 
     return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, false, IsPpDragBackwards(botAI, spot));
+}
+
+bool IccPutricideKiteBoostAction::Execute(Event /*event*/) { return UsePpKiteBoost(botAI); }
+
+bool IccPutricideRejuvAction::Execute(Event /*event*/)
+{
+    Unit* abo = GetPpRejuvTarget(botAI);
+    return abo && botAI->CastSpell("rejuvenation", abo);
+}
+
+bool IccPutricideCircleAction::Execute(Event /*event*/)
+{
+    return IsPpCircleDue(botAI) && botAI->CastSpell("demonic circle: summon", bot);
+}
+
+bool IccPutricideCirclePrepullAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!GetPpCirclePrepull(botAI, spot))
+    {
+        DropWalk();
+        return false;
+    }
+
+    if (bot->GetExactDist2d(spot) > CIRCLE_CAST_REACH)
+    {
+        if (Position const* inFlight = WalkInFlight())
+            if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+                return true;
+
+        return WalkTo(spot, MovementPriority::MOVEMENT_NORMAL);
+    }
+
+    DropWalk();
+    if (bot->isMoving())
+        bot->StopMoving();
+
+    return botAI->CastSpell("demonic circle: summon", bot);
 }

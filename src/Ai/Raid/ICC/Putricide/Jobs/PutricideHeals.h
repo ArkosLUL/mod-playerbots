@@ -7,11 +7,18 @@
 #ifndef PLAYERBOTS_ICCPUTRICIDEHEALS_H
 #define PLAYERBOTS_ICCPUTRICIDEHEALS_H
 
+#include <vector>
+
 class Player;
 class PlayerbotAI;
+class Unit;
 
 namespace IccPutricide
 {
+struct PpState;
+
+void UpdateRejuver(PpState& st, std::vector<Player*> const& members);
+Unit* GetPpRejuvTarget(PlayerbotAI* botAI);
 Player* GetPpHealFirst(PlayerbotAI* botAI);
 }
 
