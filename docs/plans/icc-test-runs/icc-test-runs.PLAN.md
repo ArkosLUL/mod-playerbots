@@ -261,6 +261,36 @@ merge: one window with Sindragosa 25N and 25H, Sartharion `os` and Malygos
 `eoe`, then stop. The Lich King and Putricide questions from window 201
 stay open.
 
+**Window 202, head `d8e1b007f`** (2026-12-21): Sartharion r1 `8feebd0f2`,
+Malygos r1 `3a5668c88`, Sindragosa r25 `d8e1b007f`; 120 of 120 valid, 120
+raids at once (gap p95 330 ms, p99 405, max 1 s; window 200 ran 60).
+New spots navprobed first: Sartharion's nine pile and corridor points
+(map 615), Sindragosa's free-out turns (4438.28, 2465.48) and (4442.57,
+2471.07); Malygos' flank spots sit at r 26.8 on the 266.10 tier (doc
+radii, map 616 has no mesh).
+- Sartharion: clean 10/10/9 (os21 wiped to Flame Breath at 0:18, the
+  open opener), median 4:40 (4:53). After the last drake the off-tanks
+  stand a median 8 yd from the pile and 23 from him, within 8 yd 55% of
+  the time (10-14% before), blazes on an off-tank 78% (59%); Misdirection
+  94 onto the off-tank, 57 onto the second, 0 onto the main tank (66), its
+  shots 231 on blazes, 85 on him; he never went to an off-tank after the
+  drakes.
+- Malygos: clean 10/7/10 (24 before), 2 wipes (6), Arcane Breath blast
+  deaths 39 in 2 pulls (84 in 7). Guide: off-tank on the flank 28/30,
+  Tricks onto the main tank 22/22, pool shift 24/27, aggro holders to the
+  flank 6/6, DPS threat cap fails 19/30 (mostly in the first 10 s). Both
+  wipes: the first breath on the main tank (0:13, 0:27) blew up on 21 of
+  the raid still standing by it; open for the next round.
+- Sindragosa, no kill: median health left 25N 16/19/17% (closest 7.5%;
+  r24 18/21/20), 25H 19/22/22% (23/24/23). 25H Asphyxiation deaths 5 (26),
+  25N 4 (8); ground AoE casts on tombs 1215 (25H) and 2069 (25N), none
+  before; `355 rim` 30/30; breaths on both tanks 0 (25H) and 1 (25N);
+  swaps right after a breath 50 of 93 (25H), 94 of 134 (25N). Worse: 25H
+  Frost Bomb deaths 35 in 13 pulls (7), with 55 air tombs broken before
+  the 4th blast (`299 air wear`); 25H Blistering Cold 33 (14); 25N Backlash
+  46 (64). Open for the next round: tombs broken early, the swap timing.
+The loop stops again.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
