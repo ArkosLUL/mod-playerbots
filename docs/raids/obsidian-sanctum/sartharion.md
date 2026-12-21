@@ -352,6 +352,15 @@ Under a live wave the flank and drake-rear points keep X and take the wave-clear
 lands around Y 518.7, 5.3 yd off the left line at 524; without this the corridor dodge and these
 actions alternated for the whole ~11 s a wave was up.
 
+**Melee on a drake stay in its reach under a wave** (`MeleeWaveStand`, `sartharion.wavestand`): the
+nearest point round it the wave misses, its rear before its flank, outside Flame Breath, every drake's
+breath and fissures, never ahead of its flank, where it parries and each parry hastens its swing on the
+off-tank; a bot standing there walks too. The dodge takes one up to 12 yd off, the rear node walks a bot out
+of reach to it. With no such point they keep to the corridor. The dodge's corridor hold is up to 13 yd from
+the drake, and `reach melee` is held while a wave lives: at 10 they stood out of reach 56% of the waves, 31%
+otherwise; at 25 on `d8e1b007f` melee were out of a landed drake's reach 7% of its time under a wave, 3% with
+the drake in that wave's safe lane.
+
 The off-tank's anchor (`OffTankAnchor`) is the newest landed drake's spot, the idle spot while none
 is down, never a Lava Blaze or a whelp: he picks those up from where he stands.
 
@@ -534,11 +543,14 @@ main tank, who has built his threat by then (user's call): on `9aed8c1b4`, after
 him, and 133 onto the off-tank, cast whenever a blaze was up, put 103 shots on Sartharion against 259 on
 blazes. The generic class nodes
 only ever know the main tank, so `tricks of the trade on main tank` and `misdirection on main tank`
-are zeroed all fight, by name. A rogue redirects off his own target instead: Tricks moves everything
-for 6 s, so it goes to the tank of what he hits (the off-tank on a drake, the main tank on the boss,
-nobody otherwise), never on a Lava Blaze, which dies to one Fan of Knives and takes the 30 s cooldown
-with it. Hunters keep the raid-wide target: Misdirection is three shots, and the off-tank pulling a
-whelp off a healer is worth one.
+are zeroed all fight, by name, and the raid-wide `os opener redirect` too: it names whoever holds him that
+instant, at the pull B's and C's bear second off-tank, 0.2-0.3 s in, before the main tank's taunt. On
+`d8e1b007f` both rogues' Tricks went onto the bear in 20 of 30 pulls, the threat it lent him took Sartharion
+back for 2.8-5.3 s at 0:06-0:15 in 8, and Flame Breaths from 0:18 on killed 22 in 3 of them. A rogue redirects
+off his own target instead: Tricks moves everything for 6 s, so it goes to the tank of what he hits (the
+off-tank on a drake, the main tank on the boss, nobody otherwise), never on a Lava Blaze, which dies to one
+Fan of Knives and takes the 30 s cooldown with it. Hunters keep the raid-wide target: Misdirection is three
+shots, and the off-tank pulling a whelp off a healer is worth one.
 
 ## Once no drake lives
 
@@ -571,14 +583,16 @@ sizes. He is at 70% then at 25.
 - **Both off-tanks bring the Lava Blazes to the melee pile** (user's call: "they join the melee and bring the
   adds to the melee pile so that they are cleaved down but off-tanks don't try to taunt or aggro the boss").
   Every assist tank on the platform (`OffTankAtPile`, the second one at 25 included) runs `sartharion
-  offtank hold` under the off-tank movement rule: it stands on the melee flank bearing 4.5 yd past the melee's
-  stand (`OffTankPileStand`, `OFFTANK_PILE_BACK`), 23.3 yd from his centre, outside his 20.83 yd melee range,
-  so turning him takes 130% of the main tank's threat, under the threat brake. A wave's corridor Y (the melee's,
-  `CorridorGroup::Melee`) that would bring it inside that pushes it east along the corridor (left wave
-  (3251.5, 513), 19 yd unpushed). It picks and class-taunts (below taunt immunity) the nearest blaze or whelp
+  offtank hold` under the off-tank movement rule: it stands on the melee flank bearing 1 yd past the melee's
+  stand (`OffTankPileStand`, `OFFTANK_PILE_BACK`), 19.8 yd from his centre, inside his 20.83 yd melee range
+  (user's choice), so turning him takes 110% of the main tank's threat, under the threat brake. A wave's
+  corridor Y (the melee's, `CorridorGroup::Melee`) that would bring it closer pushes it east along the corridor
+  (left wave (3247.7, 513)). It picks and class-taunts (below taunt immunity) the nearest blaze or whelp
   within 30 yd not on the other off-tank, loose ones first (`PileAddFor`), and its tank target leaves out the
   other off-tank's adds. Before this the off-tank idled a median 47 yd from the pile and the second off-tank
-  chased its blazes 26 yd from it; the blazes spent 30% of their time on ranged.
+  chased its blazes 26 yd from it; the blazes spent 30% of their time on ranged. At 4.5 yd past, 23.3 yd out
+  (`d8e1b007f`), the off-tanks were within 8 yd of the pile a median 55% of the time, and a blaze had 3 or more
+  melee within 8 yd 34% of its life, though their area attacks fired.
 
 ## Twilight Realm
 
@@ -604,6 +618,15 @@ shadow a second, doubled while Tenebron lives, and deals 25% less, none of it to
 
 **Sartharion evades once nobody living stands on the platform**, however many bots are shifted: the
 squad's platform deaths end the pull as a `reset`.
+
+**A damage dealer out of the realm re-engages at once** (`sartharion realm reengage`, note
+`sartharion.reengage`): for 10 s after its own shift ends (`LeftRealmRecently`, the tick's per-bot shift time),
+on the platform, out of its combat engine or with its target invalid, it selects its resolver pick without
+attacking (`EncounterHelpers::SelectTarget`). The acolyte it leaves is an invalid target, so `drop target`
+(99) put it in the non-combat engine, ticking every 1-3 s instead of 0.5 s, while the dodges' `… first` rules
+held its attack: on `d8e1b007f` 196 out-of-combat episodes within 10 s of an exit in 30 pulls, and melee out
+of a landed drake's reach 9% of its time for it. The node outranks `drop target`, so the target is replaced
+before it is dropped, and is a plain action, which no movement rule holds.
 
 ### Realm identity cannot be read off the portal
 
@@ -681,18 +704,31 @@ Acolyte of *Shadron* never went in.
 - **The off-tank steps along Y first too**: he sets the drake's facing. Held from the west on
   Shadron's spot, a 10 yd step east turns its breath onto the raid line, whose west end is 10.2 yd off
   on the same Y. X steps are his tail.
-- **Everyone else steps along X first**, keeping the Y it stands on rather than the corridor's (melee
-  on a drake stand up to 28 yd off it). The corridor is 15 yd wide against a 5.5 yd blast, and a bare
-  `MoveAway` picks Y and fights the corridor action. Y steps are the rim fallback, and a live wave
-  still sets Y.
-- **Hold actions refuse a fissure-covered destination** (`FissureBlocks`): the dodge steps
-  `FISSURE_CLEAR_RADIUS` 8 + `FISSURE_STEP_MARGIN` 2 = 10 yd (the margin keeps it off the trigger
+- **Everyone else takes the nearest step on its own side** (user's choice): X ±10 at the Y it stands on,
+  not the corridor's (melee on a drake stand up to 28 yd off it) unless a live wave needs that, or Y ±10 at
+  its X; only a step whose walk leads away from the fissure's centre, so none crosses it, and outside his
+  Flame Breath, his tail and every landed drake's breath, the nearest that clears it, else the clearest;
+  with none such, any step the wave allows. Replayed on `d8e1b007f`'s dodges, own side alone put 36 of 628
+  steps under his breath or tail and 69 under a drake's, against 2 and 42 for X first; with the check, 2
+  in all. X first sent every non-tank to the fissure's X + 10: on `d8e1b007f` 27 of
+  90 fissures landed on a raid hold, a fissure moved about 15 bots and 28% of the dodges crossed it; in a
+  recorded pull the melee leaving the realm at (3240, 533.5) walked through one on the hold (3248.6, 535.5).
+- **`sartharion fissure first` lets attacks through**: `melee` and `sartharion attack target` take no step,
+  and holding them kept a dodging bot off its target for the whole dodge.
+- **A fissure stops counting once spent** (at most 4.5 s of its 10 left; it blasts at 5.1), and never
+  counts for a squad bot whose run to the portal ends 1.5 s before the blast. At 10 one on the portal was
+  in 163 of 287 late entries, 12-19 s each, while the rest of the squad spent its health inside; counted
+  whole at 25, a stacked line stepping east off each one drifted past `RAID_LINE_TOLERANCE_X` and out of
+  the main tank's range between waves.
+- **Hold actions refuse a fissure-covered destination** (`FissureBlocks`), `sartharion raid hold`'s walk
+  back to its corridor Y included, or it fights a Y step: the dodge steps `FISSURE_CLEAR_RADIUS` 8 +
+  `FISSURE_STEP_MARGIN` 2 = 10 yd (the margin keeps it off the trigger
   boundary, where the dodge would fire again), past `RAID_LINE_TOLERANCE_X` 8
   ([../../engine/raid-mechanics-lessons.md](../../engine/raid-mechanics-lessons.md#movement-that-oscillates)).
   Deliberately **unguarded**: the tsunami dodge (a wave beats a fissure), the fissure dodge itself,
   and the drake landing.
-- **The dodge keeps its four candidate steps** rather than `FindNearestPositionClearOfHazards`, which
-  takes the nearest clear point on any bearing: the axis order above is the point of the dodge.
+- **The dodge keeps its four axis steps** rather than `FindNearestPositionClearOfHazards`, which
+  takes the nearest clear point on any bearing: the tanks' axis order and the corridor Y are its point.
 - **Lava Blaze** 30643, summoned by 57572 at a random player's position, 240 s, no AI.
   Taunted at range, never chased.
 - **Sartharion enrage**: 61632 at 30% HP (+500% damage), applied from the `DamageTaken` hook rather
@@ -719,8 +755,9 @@ it ([README.md](README.md#code-layout)).
 ## A raid with one off-tank (10)
 
 `LoneOffTankRaid` (no second assist tank at the pull, `sartharion.loneofftank`) gates what follows, so
-25 keeps its own play, which changes only on the user's order; the [inbound-drake read](#drakes) is the
-one later change made for both. The [add taunts](#only-the-main-tank-ever-touches-sartharion) are gated alike.
+25 keeps its own play, which changes only on the user's order; the [inbound-drake read](#drakes), the
+[melee wave stand](#shadow-breath-is-what-fixes-the-layout) and [spent fissures](#other-mechanics) are later
+changes made for both. The [add taunts](#only-the-main-tank-ever-touches-sartharion) are gated alike.
 
 Health at 10 (25): each drake 1.59M (3.63M), Sartharion 4.08M (12.5M), an acolyte 272k (453k), a Lava
 Blaze 36k (91k), a whelp 91k; tanks about 30k, damage dealers 22k. Tenebron dies at 1:11-1:35, Shadron at
@@ -750,9 +787,6 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
   shifted walks out. Entering left Shadron to the mage, and both auras outlasted a paladin main tank's 25 s
   ([gaps](#known-open-gaps)); with the squad out he dies in 14-19 s, against 19-31 s for a trip. The first
   acolyte gets no such wait: Divine Protection covers that overlap.
-- **A fissure stops counting once spent** (at most 4.5 s of its 10 left; it blasts at 5.1), and never
-  counts for a squad bot whose run to the portal ends 1.5 s before the blast. One on the portal was in
-  163 of 287 late entries, 12-19 s each, while the rest of the squad spent its health inside.
 - **Melee meet a landing only while no drake is down**: the landing node walked them off the drake they
   were killing.
 - **The burst window opens on Tenebron**, on the off-tank and at 95% or less: opened at Shadron's
@@ -772,13 +806,6 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
   or no tank) while Tenebron lives or an acolyte is up: three in four of the mage's casts at 1:15-1:55 were
   Blizzard and Flamestrike, which took all six whelps off the off-tank and the ghouls; it was dead by 2:10 in
   30 of 76 pulls, and Shadron at 60% instead of 47% at 2:43.
-- **Melee on a drake stay in its reach under a wave** (`MeleeWaveStand`, `sartharion.wavestand`): the
-  nearest point round it the wave misses, its rear before its flank, outside Flame Breath, every drake's
-  breath and fissures, never ahead of its flank, where it parries and each parry hastens its swing on the
-  lone off-tank; a bot standing there walks too. The dodge takes one up to 12 yd off, the rear node walks
-  a bot out of reach to it. The dodge's corridor hold is up to 13 yd from the drake, and `reach melee` is
-  held while a wave lives: they stood out of reach 56% of the waves, 31% otherwise. With no such point they
-  keep to the corridor.
 - **A shifted bot leaves under 30% plus 1.5% a yard of walk** past the exit's use range, and keeps leaving
   until 80% (user's choice; `UpdateRealmRetreat`, `sartharion.realmretreat`), unless its focus is at 6% or
   less: Torment's Twilight Shift (1.8k a second), procs (2.4k every 2 s) and the acolytes' swings take 30%
@@ -846,6 +873,7 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
 
 | Trigger | Action | Priority |
 |---|---|---|
+| `sartharion realm reengage` | same name | `ACTION_EMERGENCY + 9.5` |
 | `sartharion off platform` | `sartharion return to platform` | `ACTION_EMERGENCY + 2` |
 | `sartharion twilight fissure` | `sartharion avoid twilight fissure` | `ACTION_EMERGENCY + 1` |
 | `sartharion tsunami corridor` | `sartharion tsunami corridor` | `ACTION_EMERGENCY` |
@@ -862,7 +890,7 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
 | `sartharion main tank aura` | same name | `ACTION_RAID + 2` |
 | `sartharion resistance aura` | `sartharion raise resistance aura` | `ACTION_RAID + 2` |
 | `sartharion main tank hold` / `sartharion raid hold` / `sartharion portal enter` / `sartharion realm exit` | matching action | `ACTION_RAID + 1` |
-| `os opener redirect` (raid-wide) | `os opener redirect` | `ACTION_RAID + 0.5` |
+| `os opener redirect` (raid-wide, zeroed here) | `os opener redirect` | `ACTION_RAID + 0.5` |
 | `sartharion target` | `sartharion attack target` | `ACTION_RAID` |
 | `sartharion drake rear` | `sartharion drake rear` | `ACTION_MOVE + 6` |
 | `sartharion flank` | `sartharion flank` | `ACTION_MOVE + 5` |
@@ -947,7 +975,7 @@ Why `MovementPriority` is a second ladder beside `ACTION_*` relevance, and why a
 lock silently refused the tsunami dodge here, is in
 [../../engine/pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops). OS's assignment:
 
-- The three emergency-band actions — `sartharion return to platform`, `sartharion avoid twilight fissure`,
+- The three emergency-band movers — `sartharion return to platform`, `sartharion avoid twilight fissure`,
   `sartharion tsunami corridor` — issue at **`MOVEMENT_FORCED`**. Holds, drake landing, flank and drake rear
   stay at `MOVEMENT_COMBAT`.
 - Both portal actions pass `MOVEMENT_COMBAT` explicitly: the `MoveTo(WorldObject*, distance,
@@ -960,10 +988,10 @@ lock silently refused the tsunami dodge here, is in
   ([../../engine/pitfalls.md](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all)).
 - The three `FORCED` dodges cannot preempt each other, so the `sartharion … first` rules rank them
   **off-platform > tsunami > fissure** — off the platform is unrecoverable, a tsunami is lethal, a
-  Void Blast is survivable. Each is an `Exclusive` passing its own action while its mechanic is live
-  and nothing above it is. The rules read the same three predicates as the triggers (`LiveMechanic`,
-  kept for the bot's tick): a rule claiming a mechanic its trigger won't fire on leaves the bot with
-  every mover off and nothing to replace them.
+  Void Blast is survivable. Each is an `Exclusive` passing its own action (the fissure's the
+  [attacks](#other-mechanics) too) while its mechanic is live and nothing above it is. The rules read the
+  same three predicates as the triggers (`LiveMechanic`, kept for the bot's tick): a rule claiming a
+  mechanic its trigger won't fire on leaves the bot with every mover off and nothing to replace them.
 
 **Destination Z is derived at runtime, never surveyed.** `IssueMove` resolves the destination's own
 ground level with an `INVALID_HEIGHT` fallback to the bot's Z, then validates with
@@ -1020,9 +1048,6 @@ used: it cannot reject a point, and the dodges must.
 - **Shadron's leftover acolyte melees the squad's healer**: at the portal or on her raid hold, 2-4 yd from it,
   its 2.5-4.8k swings on top of Twilight Shift drop her through the leave line between two health samples, and her
   death makes the squad short.
-- **With two off-tanks a fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s:
-  the dodge, `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east
-  off each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
 
 ## Test runs
 
@@ -1048,17 +1073,21 @@ made 8/10/5 with 23 kills of 30; four builds after it made 14-18, and the user t
 5/5/5, 16 kills, on `4bb675a19`. The 10-man work on the main tank under both auras ran with the loop's
 stuck rule waived (the user's call, 2026-12-05).
 
-**25 on `9aed8c1b4`** (pools `os1`-`os30`, ilvl 213): clean A/B/C 10/9/10, median 0 deaths, kill at 4:53. Open
-there, by pulls:
+**25 on `d8e1b007f`** (pools `os1`-`os30`, ilvl 213): clean A/B/C 10/10/9, median 0 deaths, kill at 4:44
+(4:53 on `9aed8c1b4`). Open there, by pulls:
 
-1. Tenebron's landing (~0:30) off every tank for 3-5 s: melee from Tenebron killed 8 in 7 pulls.
-2. Hunters taking him at 0:10-0:15 through the threat brake (4 pulls), leaving him at (3239, 518).
-3. The one wipe (B, `os17`): after the drag latched with him stopped, he walked onto the main tank at his
-   left hold, ending at (3222, 512) facing 95°, so the 1:50 breath on the main tank crossed Shadron's spot
-   and killed 12; no aggro loss shows. Not root-caused; the suspect is the core's chase, which follows a
+1. The opener's Tricks on B's and C's bear (20 pulls,
+   [threat redirect](#only-the-main-tank-ever-touches-sartharion)): he went back to the bear at 0:06-0:15
+   in 8, then to a hunter or melee (both hunters taking him at 0:10-0:15, 4 pulls on `9aed8c1b4`, came after
+   it), and Flame Breaths from 0:18 on killed 22 in 3, C's one wipe (`os21`) among them. Fixed since.
+2. Tenebron's landing (~0:31) off every tank: melee from Tenebron killed 10 in 6 pulls (8 in 7 on
+   `9aed8c1b4`). Not root-caused.
+3. The off-tanks at the pile within 8 yd a median 55% of the time, blazes on them 79%; the stand is
+   [closer](#once-no-drake-lives) since.
+4. Once, on `9aed8c1b4` (B, `os17`): after the drag latched with him stopped, he walked onto the main tank at
+   his left hold, ending at (3222, 512) facing 95°, so the 1:50 breath on the main tank crossed Shadron's
+   spot and killed 12; no aggro loss shows. Not root-caused; the suspect is the core's chase, which follows a
    moving target to contact while its chase move is still flagged.
-4. The bear second off-tank holding him for 3.6-4.7 s at 0:07-0:12 (3 pulls, B and C), before any drake
-   lands, with nothing cast at him; no deaths. Not root-caused.
 
 **What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1`, the last
 build read:
@@ -1097,8 +1126,12 @@ and, of two fresh ones, which died first, what the damage dealer kept out hit, a
 end), `--stretch` (from the last drake's death: his health and pace over and under 10%, what melee and ranged
 were on, melee in reach at and away from a right wave, the threat brake, the Lava Blazes and their
 victims, what hit the raid, the dead), `--pile` (from the last drake's death: each off-tank's median distance
-to the melee pile and to him, his share within 8 yd of the pile and on a blaze, who held the blazes, the
-off-tanks' brake holds, the Misdirections by recipient and the shots they moved), `--pace`
+to the melee pile and to him, his share within 8 yd of the pile and on a blaze, who held the blazes, their
+time with 1 or more and 3 or more melee within 8 yd, the off-tanks' brake holds, the Misdirections by recipient
+and the shots they moved), `--reach` (melee with a drake landed: in a drake's reach, else why out of it,
+walking to its drake, within 10 s of a realm exit, in a fissure dodge, under a wave with its drake in a safe
+lane or in it, on him, an add or nobody; the fissure dodges and how many crossed their fissure; the damage
+dealers' realm exits and re-engages), `--pace`
 (each drake's health and death, Tenebron's at the first acolyte, what the drakes lose a second with the damage dealers out and in, melee out of reach and under a wave, late entries, the dead and the retreats in
 the realm, Flame Breaths on the main tank under both auras), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
@@ -1161,6 +1194,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.platformdealer` | the damage dealer kept out of the realm, struck with it |
 | `sartharion.wavestand` | a melee bot's stand on a drake under a wave - `held`, `walk`, `none` |
 | `sartharion.brake` | a damage dealer holding its damage on him near the main tank's threat, `1`/`0` |
+| `sartharion.reengage` | a damage dealer out of the realm selecting its pick, the pick |
 | `os.opener` | each damage dealer's opener hold or release |
 
 `wave` and `corridor` are derived per bot against that bot's own X, so bots legitimately disagree -

@@ -61,6 +61,7 @@ bool FissureLive(PlayerbotAI* botAI) { return LiveMechanic(botAI) == SartharionM
 
 void DefineSartharion(EncounterBuilder& e)
 {
+    e.Node<SartharionRealmReengageTrigger, SartharionRealmReengageAction>(ACTION_EMERGENCY + 9.5f);
     e.Node<SartharionOffPlatformTrigger, SartharionReturnToPlatformAction>(ACTION_EMERGENCY + 2, EncounterRow::Mover);
     e.Node<SartharionTwilightFissureTrigger, SartharionAvoidTwilightFissureAction>(ACTION_EMERGENCY + 1,
                                                                                    EncounterRow::Mover);
@@ -107,7 +108,7 @@ void DefineSartharion(EncounterBuilder& e)
                                                       Family::AggressiveTarget | Family::AttackAnything);
 
     e.Block("sartharion redirect owner", Role::Any, EncounterActive, 0,
-            {"tricks of the trade on main tank", "misdirection on main tank"});
+            {"tricks of the trade on main tank", "misdirection on main tank", "os opener redirect"});
 
     e.Block("sartharion main tank target keep", Role::MainTank, &MainTankKeepsTarget, Family::DropTarget);
 
@@ -166,7 +167,8 @@ void DefineSartharion(EncounterBuilder& e)
     e.Exclusive("sartharion off platform first", Role::Any, OffPlatformLive, 0,
                 {SartharionReturnToPlatformAction::Name});
     e.Exclusive("sartharion tsunami first", Role::Any, TsunamiLive, 0, {SartharionTsunamiCorridorAction::Name});
-    e.Exclusive("sartharion fissure first", Role::Any, FissureLive, 0, {SartharionAvoidTwilightFissureAction::Name});
+    e.Exclusive("sartharion fissure first", Role::Any, FissureLive, Family::Melee,
+                {SartharionAvoidTwilightFissureAction::Name, SartharionAttackTargetAction::Name});
 
     e.Tick(TickSartharion);
     e.OnFightEnd(ResetSartharionEncounter);

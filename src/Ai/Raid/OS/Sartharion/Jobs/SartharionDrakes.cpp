@@ -181,7 +181,7 @@ bool NearestWaveStand(Player* bot, Unit* drake, TsunamiWave wave, Position& stan
 
 WaveStand ComputeMeleeWaveStand(Player* bot, Position& stand)
 {
-    if (!LoneOffTankRaid(bot) || !OnThePlatform(bot) || !IsRaidDpsBot(bot) || !PlayerbotAI::IsMelee(bot))
+    if (!OnThePlatform(bot) || !IsRaidDpsBot(bot) || !PlayerbotAI::IsMelee(bot))
         return WaveStand::None;
 
     Unit* drake = bot->GetVictim();

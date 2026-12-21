@@ -30,6 +30,7 @@
 #include <array>
 #include <cmath>
 #include <utility>
+#include <vector>
 
 using namespace OsSartharion;
 
@@ -89,23 +90,27 @@ bool SartharionAvoidTwilightFissureAction::Execute(Event /*event*/)
         return false;
 
     TsunamiWave const wave = ClassifyTsunamiWave(bot);
-    float const stepY = WaveClearsY(bot->GetPositionY(), wave) ? bot->GetPositionY() : SafeCorridorY(bot);
+    bool const mainTank = PlayerbotAI::IsMainTank(bot);
+    if (mainTank && wave != TsunamiWave::None)
+        return false;
+
+    float const bx = bot->GetPositionX();
+    float const by = bot->GetPositionY();
+    float const stepY = WaveClearsY(by, wave) ? by : SafeCorridorY(bot);
     float const fx = fissure->GetPositionX();
     float const fy = fissure->GetPositionY();
     float const step = FISSURE_CLEAR_RADIUS + FISSURE_STEP_MARGIN;
+    bool const ordered = mainTank || IsOffTank(bot);
 
     std::array<std::pair<float, float>, 4> candidates = {{
         {fx + step, stepY},
         {fx - step, stepY},
-        {bot->GetPositionX(), fy + step},
-        {bot->GetPositionX(), fy - step},
+        {bx, fy + step},
+        {bx, fy - step},
     }};
 
-    if (PlayerbotAI::IsMainTank(bot))
+    if (mainTank)
     {
-        if (wave != TsunamiWave::None)
-            return false;
-
         float const holdX = TankHoldX(bot);
         candidates = {{
             {holdX, fy - step},
@@ -114,38 +119,65 @@ bool SartharionAvoidTwilightFissureAction::Execute(Event /*event*/)
             {fx - step, stepY},
         }};
     }
-    else if (IsOffTank(bot))
+    else if (ordered)
     {
         candidates = {{
-            {bot->GetPositionX(), fy - step},
-            {bot->GetPositionX(), fy + step},
+            {bx, fy - step},
+            {bx, fy + step},
             {fx + step, stepY},
             {fx - step, stepY},
         }};
     }
 
+    Unit* boss = GetSartharion(bot);
+    std::vector<Unit*> const drakes = ordered ? std::vector<Unit*>() : LandedDrakes(bot);
+    auto const ownSideSafe = [&](float x, float y)
+    {
+        if ((bx - fx) * (x - bx) + (by - fy) * (y - by) < 0.0f)
+            return false;
+
+        Position const point(x, y, bot->GetPositionZ(), 0.0f);
+        return !InSartharionCone(boss, point) && !InFlameBreath(boss, point) &&
+               std::none_of(drakes.begin(), drakes.end(),
+                            [&point](Unit* drake) { return InDrakeBreath(drake, point); });
+    };
+
     float bestX = 0.0f;
     float bestY = 0.0f;
     float bestClearance = -1.0f;
-    for (auto& candidate : candidates)
+    float bestWalk = 0.0f;
+    for (bool const strict : {!ordered, false})
     {
-        float x = candidate.first;
-        float y = candidate.second;
-        ClampDestination(x, y);
-
-        if (!WaveClearsY(y, wave))
-            continue;
-
-        float const clearance = std::sqrt((x - fx) * (x - fx) + (y - fy) * (y - fy));
-        if (clearance >= FISSURE_CLEAR_RADIUS)
-            return MoveToClamped(x, y, 0.0f, MovementPriority::MOVEMENT_FORCED);
-
-        if (clearance > bestClearance)
+        for (auto& candidate : candidates)
         {
+            float x = candidate.first;
+            float y = candidate.second;
+            ClampDestination(x, y);
+
+            if (!WaveClearsY(y, wave) || (strict && !ownSideSafe(x, y)))
+                continue;
+
+            float const clearance = std::hypot(x - fx, y - fy);
+            float const walk = std::hypot(x - bx, y - by);
+            if (clearance >= FISSURE_CLEAR_RADIUS)
+            {
+                if (ordered)
+                    return MoveToClamped(x, y, 0.0f, MovementPriority::MOVEMENT_FORCED);
+
+                if (bestClearance >= FISSURE_CLEAR_RADIUS && walk >= bestWalk)
+                    continue;
+            }
+            else if (clearance <= bestClearance)
+                continue;
+
             bestClearance = clearance;
+            bestWalk = walk;
             bestX = x;
             bestY = y;
         }
+
+        if (bestClearance >= 0.0f || !strict)
+            break;
     }
 
     if (bestClearance < 0.0f)
@@ -240,7 +272,10 @@ bool SartharionRaidHoldAction::Execute(Event /*event*/)
     float const corridorY = SafeCorridorY(bot);
 
     if (std::abs(bot->GetPositionY() - corridorY) > CORRIDOR_ARRIVAL_TOLERANCE)
-        return MoveToClamped(CorridorHoldX(bot), corridorY);
+    {
+        float const holdX = CorridorHoldX(bot);
+        return !FissureBlocks(bot, holdX, corridorY) && MoveToClamped(holdX, corridorY);
+    }
 
     if (ClassifyTsunamiWave(bot) != TsunamiWave::None)
         return false;
@@ -513,4 +548,16 @@ bool SartharionExitTwilightPortalAction::Execute(Event /*event*/)
         return MoveTo(portal, 0.0f, MovementPriority::MOVEMENT_COMBAT);
 
     return UseOsPortal(bot, portal);
+}
+
+bool SartharionRealmReengageAction::Execute(Event /*event*/)
+{
+    Unit* pick = GetSartharionTarget(botAI);
+    if (!pick || !EncounterHelpers::SelectTarget(botAI, pick))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "sartharion.reengage", RaidObs::DescribeAssignment(pick->GetGUID()));
+
+    return true;
 }

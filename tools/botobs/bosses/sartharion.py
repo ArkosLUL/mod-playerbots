@@ -22,12 +22,15 @@
                                        on the drakes with the damage dealers out and in the realm, melee out of reach
                                        and under a wave, who entered each trip late, the dead and the retreats in the
                                        realm, Flame Breath under both auras
+    sartharion.py <file> --reach       melee with a drake landed: in a drake's reach, else why out of it; the fissure
+                                       dodges and how many crossed their fissure; the damage dealers' realm exits and
+                                       how many re-engaged at once
     sartharion.py <file> --stretch     from the last drake's death: the health he had, when he reached 10% and died,
                                        what melee and ranged were on, melee in his reach and at a right wave, the
                                        threat brake, the Lava Blazes, what hit the raid, the dead
     sartharion.py <file> --pile        from the last drake's death: each off-tank against the melee pile and him, who
-                                       held the Lava Blazes, the off-tanks' threat brake, the Misdirections and the
-                                       shots they moved
+                                       held the Lava Blazes and how often melee stood by them, the off-tanks' threat
+                                       brake, the Misdirections and the shots they moved
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, the holy priest's Guardian Spirit calls, and his keep: the
@@ -121,8 +124,16 @@ What the generic views miss here, and what this reads instead:
   combat reach), dead or shifted time left out. At a right wave: from its summon to 15 s after it, where melee's damage
   is back. A blaze's victim is its snapshot target. Damage a second on the raid is what got through.
 - **The melee pile is the centre of the melee damage dealers on him**, shifted ones left out; an off-tank is at it
-  within 8 yd (his stand is 4.5 yd behind it). The off-tank is the `sartharion.offtank` holder, every other tank but
-  the main tank a second off-tank. A Misdirection's shots are the caster's next three casts with a target.
+  within 8 yd (his stand is 1 yd behind it). The off-tank is the `sartharion.offtank` holder, every other tank but
+  the main tank a second off-tank. A Misdirection's shots are the caster's next three casts with a target. A blaze
+  counts the living melee within 8 yd of it, whatever they hit, since their area attacks reach it from there.
+- **A drake is landed while its snapshot names a target**, and a melee bot is in its reach within 9 yd of any landed
+  one. Out of reach, the first cause that holds names it: within 10 s of the bot's own realm exit, within 3 s of its
+  fissure dodge's last move, under its own `sartharion.wave` with a drake as target (the drake in a safe lane unless
+  its Y is within 8.5 yd of a lethal line of that pattern), then its target. A fissure dodge is the first move per bot
+  and fissure, against the nearest fissure seen in the second before within 10 yd: it crossed when it walks toward
+  that fissure's centre. A realm exit is a damage dealer's shift ending before the pull's end and not at its death;
+  `sartharion.reengage` is the node's call.
 - **A breath on the main tank is its damage, absorb and resist together**; what got through says what his healers
   faced. Its auras are Shadron alive, Gift (his acolyte's life) and Torment; under a button means one of his button
   auras was up as it hit, and a button's breaths are the hits inside its aura span.
@@ -313,6 +324,20 @@ FLAME_BREATHS_LISTED = 5
 SPELL_MISDIRECTION = 34477
 MISDIRECTED_SHOTS = 3
 PILE_NEAR_YD = 8.0
+PILE_CROWD = 3
+REENGAGE_KEY = "sartharion.reengage"
+FISSURE_ENTRY = 30641
+FISSURE_ACTION = "sartharion avoid twilight fissure"
+FISSURE_NEAR_YD = 10.0
+FISSURE_DODGE_MS = 3000
+REALM_EXIT_MS = 10000
+EXIT_DEATH_MS = 1000
+WAVE_LETHAL_HALF_YD = 8.5
+WAVE_LINES = {"left": (476, 484, 492, 524, 532, 540, 572, 580, 588), "right": (500, 508, 516, 548, 556, 564)}
+REACH_CAUSES = (("walking", "walking to its drake"), ("realm", "within 10 s of a realm exit"),
+                ("fissure", "in a fissure dodge"), ("wave safe", "under a wave, its drake in a safe lane"),
+                ("wave", "under a wave, its drake in it"), ("him", "on Sartharion"), ("add", "on an add"),
+                ("nobody", "on nobody"))
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
@@ -578,6 +603,106 @@ def pace(trace: Trace) -> dict:
             "reach": reach}
 
 
+def in_wave(y: float, side: str) -> bool:
+    return any(abs(y - line) < WAVE_LETHAL_HALF_YD for line in WAVE_LINES.get(side, ()))
+
+
+def drake_reach(trace: Trace) -> collections.Counter:
+    visits = realm_visits(trace)
+    melee = [guid for guid in roster_guids(trace) if trace.role(guid) == "melee"]
+    drakes = {guid for guid, entry in trace.entries.items() if entry in DRAKE_ENTRIES}
+    boss = sartharion_guid(trace)
+    exits = {guid: [visit["out"] for visit in spans] for guid, spans in visits.items()}
+    waves = {guid: [(side, start, end) for side, start, end in spans if side != "none"]
+             for guid, spans in os_common.values_by_bot(trace, WAVE_KEY).items()}
+    dodges: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("by") == FISSURE_ACTION:
+            dodges[rec.get("g")].append(rec["t"])
+    tally: collections.Counter = collections.Counter()
+    rows: dict[int, list] = {}
+    last = None
+    for snap in trace.of("snap"):
+        when = snap["t"]
+        landed = []
+        for row in snap.get("u", []):
+            if len(row) > SNAP_TARGET:
+                rows[row[0]] = row
+                if row[0] in drakes and row[5] > DRAKE_DEAD_PCT and row[SNAP_TARGET]:
+                    landed.append(row)
+        step = min(when - last, SNAP_GAP_MS) if last is not None else 0
+        last = when
+        if when < 0 or not landed:
+            continue
+        for guid in melee:
+            row = rows.get(guid)
+            if row is None or row[5] <= 0 or shifted_at(visits, guid, when):
+                continue
+            tally["all"] += step
+            if any(math.hypot(row[1] - drake[1], row[2] - drake[2]) <= MELEE_REACH_YD for drake in landed):
+                tally["in reach"] += step
+                continue
+            target = row[SNAP_TARGET]
+            side = next((side for side, start, end in waves.get(guid, []) if start <= when <= end), None)
+            if any(out is not None and 0 <= when - out < REALM_EXIT_MS for out in exits.get(guid, [])):
+                cause = "realm"
+            elif any(0 <= when - moved < FISSURE_DODGE_MS for moved in dodges.get(guid, [])):
+                cause = "fissure"
+            elif side and target in drakes:
+                cause = "wave" if target in rows and in_wave(rows[target][2], side) else "wave safe"
+            elif target in drakes:
+                cause = "walking"
+            elif target and target == boss:
+                cause = "him"
+            else:
+                cause = "add" if target else "nobody"
+            tally[cause] += step
+    return tally
+
+
+def fissure_dodges(trace: Trace) -> dict:
+    fissures = {guid for guid, entry in trace.entries.items() if entry == FISSURE_ENTRY}
+    rows: dict[int, list] = {}
+    seen_at: dict[int, int] = {}
+    dodged: set[tuple[int, int]] = set()
+    moved: dict[int, set[int]] = collections.defaultdict(set)
+    across = 0
+    for rec in trace.records:
+        event = rec.get("e")
+        if event == "snap":
+            for row in rec.get("u", []):
+                if len(row) > 5:
+                    rows[row[0]] = row
+                    if row[0] in fissures:
+                        seen_at[row[0]] = rec["t"]
+            continue
+        if event != "move" or rec.get("by") != FISSURE_ACTION or rec.get("g") not in rows:
+            continue
+        bot = rows[rec["g"]]
+        live = [rows[guid] for guid, when in seen_at.items() if rec["t"] - when <= SNAP_GAP_MS]
+        if not live:
+            continue
+        fissure = min(live, key=lambda row: math.hypot(row[1] - bot[1], row[2] - bot[2]))
+        if math.hypot(fissure[1] - bot[1], fissure[2] - bot[2]) > FISSURE_NEAR_YD or (rec["g"], fissure[0]) in dodged:
+            continue
+        dodged.add((rec["g"], fissure[0]))
+        moved[fissure[0]].add(rec["g"])
+        away = (bot[1] - fissure[1]) * (rec["x"] - bot[1]) + (bot[2] - fissure[2]) * (rec["y"] - bot[2])
+        across += away < 0
+    return {"dodges": len(dodged), "across": across, "moved": sorted(len(bots) for bots in moved.values())}
+
+
+def realm_exits(trace: Trace) -> tuple[int, int]:
+    dealers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    end = os_common.pull_end(trace)
+    died = {death["g"]: death["t"] for death in combat_deaths(trace)}
+    exits = sum(1 for guid, spans in realm_visits(trace).items() if guid in dealers for visit in spans
+                if visit["out"] is not None and visit["out"] < end
+                and not (guid in died and abs(died[guid] - visit["out"]) <= EXIT_DEATH_MS))
+    reengaged = sum(1 for rec in trace.of("note") if rec.get("k") == REENGAGE_KEY and rec.get("g") in dealers)
+    return exits, reengaged
+
+
 def drakes_gone(trace: Trace) -> int | None:
     if any(rec.get("k") == DRAKES_GONE_KEY for rec in trace.of("note")):
         return os_common.latch_first(trace, DRAKES_GONE_KEY)
@@ -710,6 +835,7 @@ def pile(trace: Trace) -> dict | None:
     gaps: dict[int, list[float]] = {guid: [] for guid in tanks}
     reach: dict[int, list[float]] = {guid: [] for guid in tanks}
     held: collections.Counter = collections.Counter()
+    crowd: collections.Counter = collections.Counter()
     rows: dict[int, list] = {}
     last = None
     for snap in trace.of("snap"):
@@ -722,13 +848,19 @@ def pile(trace: Trace) -> dict | None:
         him = rows.get(boss)
         if not start <= when <= end or him is None or him[5] <= 0:
             continue
-        on = [rows[guid] for guid in melee if guid in rows and rows[guid][5] > 0 and rows[guid][SNAP_TARGET] == boss
-              and not shifted_at(visits, guid, when)]
+        standing = [rows[guid] for guid in melee if guid in rows and rows[guid][5] > 0
+                    and not shifted_at(visits, guid, when)]
+        on = [row for row in standing if row[SNAP_TARGET] == boss]
         centre = (sum(row[1] for row in on) / len(on), sum(row[2] for row in on) / len(on)) if on else None
         for row in snap.get("u", []):
             if row and row[0] in blazes and row[0] in rows and rows[row[0]][5] > 0:
-                victim = rows[row[0]][SNAP_TARGET]
+                blaze = rows[row[0]]
+                victim = blaze[SNAP_TARGET]
                 held[tanks.get(victim) or ("main tank" if victim == main else roles.get(victim, "nobody"))] += step
+                near = sum(1 for mate in standing if math.hypot(mate[1] - blaze[1], mate[2] - blaze[2]) <= PILE_NEAR_YD)
+                crowd["all"] += step
+                crowd["one"] += step if near else 0
+                crowd["crowd"] += step if near >= PILE_CROWD else 0
         for guid in tanks:
             row = rows.get(guid)
             if row is None or row[5] <= 0 or shifted_at(visits, guid, when):
@@ -746,7 +878,7 @@ def pile(trace: Trace) -> dict | None:
         if rec.get("k") == OFFTANK_KEY and rec["t"] >= start and rec.get("g") in tanks)
     braked = sorted((on, guid) for guid, spans in os_common.values_by_bot(trace, BRAKE_KEY).items() if guid in tanks
                     for value, on, off in spans if value == "1" and off >= start)
-    return {"start": start, "tanks": tanks, "seen": seen, "gaps": gaps, "reach": reach, "held": held,
+    return {"start": start, "tanks": tanks, "seen": seen, "gaps": gaps, "reach": reach, "held": held, "crowd": crowd,
             "anchors": anchors, "braked": braked,
             "misdirections": misdirections(trace, start, boss, {**tanks, **({main: "main tank"} if main else {})},
                                            blazes)}
@@ -1910,6 +2042,25 @@ def show_pace(trace: Trace) -> None:
                                f"{sum(1 for _, _, killed in breaths if killed)} killed him" if breaths else ""))
 
 
+def show_reach(trace: Trace) -> None:
+    if not live(trace):
+        return
+    tally = drake_reach(trace)
+    if tally["all"]:
+        out = ", ".join(f"{label} {100 * tally[cause] / tally['all']:.0f}%" for cause, label in REACH_CAUSES
+                        if tally[cause])
+        print(f"melee with a drake landed, {tally['all'] / 1000:.0f} s: in a drake's reach "
+              f"{100 * tally['in reach'] / tally['all']:.0f}%; out of it {out or 'never'}")
+    else:
+        print("melee with a drake landed: never")
+    dodges = fissure_dodges(trace)
+    moved = dodges["moved"]
+    print(f"fissure dodges: {dodges['dodges']}, {dodges['across']} across the fissure"
+          + (f"; a fissure moved a median {moved[len(moved) // 2]} of {len(moved)}" if moved else ""))
+    exits, reengaged = realm_exits(trace)
+    print(f"realm exits by damage dealers: {exits}, re-engaged at once {reengaged}")
+
+
 def show_stretch(trace: Trace) -> None:
     if not live(trace):
         return
@@ -1985,6 +2136,9 @@ def show_pile(trace: Trace) -> None:
     total = max(sum(read["held"].values()), 1)
     print("  Lava Blazes on: " + (", ".join(f"{who} {100 * ms / total:.0f}%" for who, ms in read["held"].most_common()
                                             if ms) or "none"))
+    crowd = read["crowd"]
+    print(f"  Lava Blaze time with melee within {PILE_NEAR_YD:.0f} yd: 1+ {100 * crowd['one'] / max(crowd['all'], 1):.0f}%, "
+          f"{PILE_CROWD}+ {100 * crowd['crowd'] / max(crowd['all'], 1):.0f}%")
     braked = read["braked"]
     print(f"  threat brake on an off-tank: {len(braked)}"
           + (", first " + ", ".join(f"{clock(on)} {trace.name(guid)}" for on, guid in braked[:3]) if braked else ""))
@@ -2342,6 +2496,8 @@ SECTIONS = (
     ("pace", "each drake's health and death, Tenebron's at the first acolyte, the damage a second on them with the damage "
      "dealers out and in, melee out of reach and under a wave, late entries, the dead and retreats in the realm, Flame "
      "Breath under both auras", show_pace),
+    ("reach", "melee in a landed drake's reach and why out of it, the fissure dodges that crossed their fissure, the "
+     "damage dealers' realm exits and re-engages", show_reach),
     ("stretch", "from the last drake's death: his health and pace, what melee and ranged were on, melee in reach, the "
      "Lava Blazes, what hit the raid, the dead", show_stretch),
     ("pile", "from the last drake's death: each off-tank against the melee pile and him, who held the Lava Blazes, the "
