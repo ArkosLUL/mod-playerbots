@@ -2652,6 +2652,83 @@ recording `sartharion-25n-20261221-1935-overhead` (trace
     tank's threat instead of 130%, still under the 90/80% threat brake (no
     off-tank braked in the recorded pull); (b) as now.
 
+Decisions 371-373 are the user's Lich King feedback on the 25H recordings
+`the-lich-king-25h-20261221-1903-overhead` (trace
+`631_121_the-lich-king_1797872739`, video = trace + 10 s) and `…-1912-ranged`
+(`631_122_the-lich-king_1797873249`), r34 code, measured over window 201's 30
+25H pulls plus those two (`lk_adds.py`, `lk_ghoulhits.py`, `lk_bigplague.py`
+in the scratchpad). The animated guide's phase one is re-read off one frame a
+second of video 2:00-4:29 in `build-icc-wt/_guides/img/video/the-lich-king-traps/`
+(named by video time, contact sheets in `sheets/`; the section itself is
+`_guides/video-raw/lk-guide-hk1zwGAl0-4/lk-guide-p1.mp4`).
+
+371. **Lich King phase one in the guide's trap squares** (proposed, amends
+    229, 308, 322 and 348). The user: "The positioning in Phase 1 is not how
+    I want it. The video guide has good visual explanations during the
+    shadow trap section so you need to make more screenshots to better
+    understand concept of shadow trap segmenting". The guide (frames
+    0214-0222): the floor beside him is cut into fixed squares about one
+    trap circle wide (a trap's 5 yd circle nearly fills one), all touching:
+    two joined corner to corner for him and the melee at the foot of the
+    throne stairs, reaching over the centre ring's edge, and a 2×2 block
+    for the two ranged groups and the healers inside the ring right beside
+    them, one square spare. Each group spreads inside its square. A trap
+    landing in a square takes it out and its group steps into the free
+    square next to it; when traps fill his square the tank moves him into
+    his second one and the melee follow. Traps pile up (four or five down
+    at 2:20-2:22) and the groups end packed into the squares still free.
+    The add tank holds its adds beside the squares, by the ice shard next to
+    him in the plague part (4:00-4:08), where a carrier walks to them in a
+    few yards. Ours: four points 10-21 yd apart (S1-S4 at 181-213°,
+    18.5-35.5 yd), each group packed within 2.5 yd of its point
+    (`SQUARE_SPREAD`) and moved whole to another point once a trap comes
+    within 7.5 yd; the add tank spot (140°, 30) 23-39 yd from them; him held
+    at L1 (180°, 12), melee stepping off traps one by one. Proposed: the
+    guide's squares, sized and placed by the lane and navprobed, each group
+    spread inside its own, the add tank beside the block in a carrier's
+    reach of every square; (a) at the foot of the stairs as in the guide,
+    or (b) beside L1, where 348 holds him now; and (c) the holder moves him
+    into his second square when traps fill his first, or (d) he stays put
+    and melee step off as now.
+372. **Lich King ghouls on the free tank** (proposed). The user: "Ghouls are
+    just attacking whatever they want, the goal is to have them on an
+    off-tank". Window 201 25H: a ghoul's victim was a tank 54% of the time
+    (the holder included), a melee bot 37%, ranged 7%, a healer 2%; ghouls
+    lived a median 41 s, stood within 10 yd of a live Shambling 46% of the
+    time, and their melee killed 53 bots in 20 of 30 pulls. Melee hits on
+    ghouls are splash (Death and Decay, Blade Flurry, Seal and Holy
+    Vengeance, poisons, diseases: 10,414 triggered hits against 24 own casts
+    over 10 pulls), so the ghouls stand in the melee round him. Cause: the
+    free tank's taunt pick (`LichKingTanks.cpp`, its free tank branch) takes
+    a loose Shambling first, holds its taunt while a Shambling is due or
+    emerging, and otherwise taunts the nearest loose add, one at a time; the
+    area taunt is warrior or druid only, with 3+ adds within 10 yd; the
+    stand-in (a DPS death knight or paladin) acts only with no free tank.
+    Options: (a) the free tank picks up each ghoul wave as it spawns (three
+    within 10 yd of him every 30 s from 10 s) with its class's multi-target
+    threat (lane's pick: Death and Decay on the spawn and Death Grip;
+    Avenger's Shield and Righteous Defense; Thunder Clap, Swipe or an area
+    taunt) and keeps them in its pile, a loose Shambling still first; (b)
+    the stand-in takes every ghoul wave and holds it beside the free tank,
+    inside the plague's 10 yd jump.
+373. **Lich King plague onto the Shamblings** (the user's question, answered
+    by measurement; the fixes ride on 371 and 372). The user: "Do non-tank
+    bots pass their plague to shambling horrors? From what I see they die
+    too slow probably because they have little to no stacks of plague". A
+    carrier walks to the nearest add the free tank holds, ghoul or Shambling
+    (`PlagueWalkSpot`). Over the 32 pulls, 218 plague carries (`--plague`)
+    ended on a ghoul 26%, a Shambling 19%, lost 36% (`far` or `stranded`:
+    the pile judged out of reach before the first tick, so the carrier
+    isolated and was cleansed onto nothing), no add up 12%, still walking
+    6%. Window 201's Shamblings lost a median 77% of their health in phase
+    one (45% a minute); the 1903 recording's only 8.5% (2 of 8 plagues
+    reached a Shambling, 4 lost). Stacks do build: 49 plagues of 10-19
+    stacks jumped back onto members in 30 pulls (5+ stacks: tanks 31, melee
+    13, ranged 12, healers 8), cleansed in a median 1.4 s, no plague deaths.
+    The gaps are the far squares (371) and the ghouls dying in the melee
+    instead of in the free tank's pile (372), so a plague can't hop ghoul to
+    ghoul onto a Shambling, the guide's way to its 7-8 stacks.
+
 ## Facts
 
 Paths: core scripts `src/server/scripts/Northrend/IcecrownCitadel/` (`inst` =
