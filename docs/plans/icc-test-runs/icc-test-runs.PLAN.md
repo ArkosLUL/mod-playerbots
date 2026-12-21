@@ -2230,7 +2230,7 @@ Eternity (2026-12-21), each with a read-only investigation over windows
 197-198 (`9aed8c1b4`, 90-120 raids at once).
 
 353. **Sartharion off-tanks join the melee pile once every drake is dead**
-    (2026-12-21): the off-tanks (the 25-man second one included, pending)
+    (2026-12-21): the off-tanks (the 25-man second one included)
     bring the Lava Blazes into the melee pile to be cleaved and never
     taunt or take aggro on Sartharion. The user: "they join the melee and
     bring the adds to the melee pile so that they are cleaved down but
@@ -2240,11 +2240,18 @@ Eternity (2026-12-21), each with a read-only investigation over windows
     from the pile in 29 pulls; the second off-tank has no OS hold and
     walks after its blazes by `rear flank` (40 yd from him); his boss lock
     (`SartharionMultipliers.cpp:54-87`) already zeroes their taunts on him.
-    Open with the user: in the pile or 4.5 yd behind it (proposed: behind,
-    23.3 yd from his centre, so turning to them needs 130% of the main
-    tank's threat), the second off-tank too (proposed: yes), the damage
-    dealers' threat brake on them (proposed: same 90/80%), Misdirection to
-    the main tank (proposed: yes).
+    Settled (the user, "agree to all" but Misdirection): both off-tanks
+    stand 4.5 yd behind the pile, 23.3 yd from his centre (turning to them
+    needs 130% of the main tank's threat), under the damage dealers'
+    90/80% threat brake. After the drakes, Misdirection goes onto the
+    off-tank holding the Lava Blaze the hunter shoots, cast only while it
+    shoots a blaze, never onto the main tank (the user: "Main tank should
+    have accumulated tons of threat beforehand, I think it is better to
+    missdirect lava blazes to off-tanks"). Today `RedirectTarget`
+    (`SartharionTargets.cpp:249-264`) picks the off-tank whenever a blaze
+    or whelp is in the room, whatever the hunter shoots: in window 198,
+    after the drakes, 133 Misdirections onto the off-tank put 259 shots on
+    blazes and 103 on Sartharion, and 66 went onto the main tank.
 354. **Malygos damage dealers stand in a Power Spark's pool** (2026-12-21):
     when a spark's pool lies near him, non-tank damage dealers shift into
     it while still hitting him. The user: "when there is a Power Spark on
@@ -2255,20 +2262,23 @@ Eternity (2026-12-21), each with a read-only investigation over windows
     were gripped, a median 7.5 yd from the stack, but 9 of those sat
     8.4-16 yd off it because the stack's 15 yd clamp
     (`EoEActions_Shared.cpp:54-64`) pushes it out (he parks a median 17.1 yd
-    from the tank, not the doc's 22.8). Open with the user: casters move to
-    a pool out of melee reach without the melee (proposed: yes); the
-    investigation proposes the pool spot as the corpse moved up to 5 yd
-    toward him, outside the breath cone (60°) and 15 yd from the tank spot,
-    healers and hunters staying put.
+    from the tank, not the doc's 22.8). Settled (the user, "agree with
+    all"): the pool spot is the corpse moved up to 5 yd toward him, used
+    only outside the breath cone (60°) and 15 yd from the tank spot, and
+    within melee reach for the melee; casters take a pool out of melee
+    reach without the melee; healers, tanks, the grip death knight and
+    hunters stay put.
     Window 198's 6 Malygos wipes (25N, 24 of 30 clean) all came from Arcane
     Breath: 5 turned the cone onto the stack (a melee DPS held aggro after
     Tricks of the Trade, or the off-tank's taunt or threat from the stack
     mid-cast), 1 from a breathed melee walking back into the stack with the
-    61079 explosion (5 s aura, 10 yd). Open with the user: the off-tank on a
-    flank spot about 24 yd from the stack (proposed), DPS threat capped at
-    90% of the main tank's in phase one plus Tricks of the Trade only onto
-    the main tank (proposed), stray victims and breath carriers to that
-    flank spot.
+    61079 explosion (5 s aura, 10 yd). Settled (the user, "agree with
+    all"): the off-tank stands on a flank spot about 24 yd from the stack;
+    in phase one DPS threat stops at 90% of the main tank's (lane may
+    tune) and Tricks of the Trade goes only onto the main tank; anyone but
+    the main tank who takes the breath or holds his aggro goes to that
+    flank spot until the explosion is over.
+    Both builds wait for the user's go.
 
 ## Facts
 
