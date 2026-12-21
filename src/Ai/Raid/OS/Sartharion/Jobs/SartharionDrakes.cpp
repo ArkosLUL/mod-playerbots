@@ -15,8 +15,10 @@
 #include "RaidCombatHelpers.h"
 #include "RaidObs.h"
 #include "SartharionDodges.h"
+#include "SartharionFlank.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
+#include "SartharionTanks.h"
 #include "SartharionTsunami.h"
 #include "Timer.h"
 
@@ -321,6 +323,9 @@ Unit* OffTankChargeFor(Player* bot)
     if (Unit* drake = NewestLandedDrake(bot))
         return drake;
 
+    if (OffTankAtPile(bot))
+        return PileAddFor(bot);
+
     return FindUnitByEntries(bot, OFFTANK_PICKUP_ENTRIES, LAVA_BLAZE_TAUNT_RANGE);
 }
 
@@ -407,6 +412,16 @@ Position OffTankAnchor(Player* bot)
 {
     if (!bot)
         return Position();
+
+    if (OffTankAtPile(bot))
+    {
+        Position pile;
+        bool const found = OffTankPileStand(bot, pile);
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(bot, "sartharion.offtank", found ? "pile" : "pile hold");
+
+        return found ? pile : bot->GetPosition();
+    }
 
     Unit* inbound = LandingDrake(bot);
     Unit* drake = inbound ? inbound : NewestLandedDrake(bot);

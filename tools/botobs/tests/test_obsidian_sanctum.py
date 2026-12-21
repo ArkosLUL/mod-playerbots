@@ -1039,6 +1039,59 @@ class LastStretch(unittest.TestCase):
             self.assertIsNone(sartharion.drakes_gone(load(folder, "615_9_sartharion_1792000014.ndjson", alive)))
 
 
+class OffTanksAtThePile(unittest.TestCase):
+    BLAZE = 4294968710
+
+    def records(self) -> list[dict]:
+        def unit(guid: int, x: float, y: float, target: int = 0) -> list:
+            return [guid, x, y, 58.0, 0.0, 100.0, 50.0, target]
+
+        def at_pile(when: int) -> dict:
+            return {"t": when, "e": "snap", "u": [unit(BOSS, 3231.0, 504.0, TANK), unit(ROGUE, 3242.0, 517.0, BOSS),
+                                                  unit(OFFTANK, 3246.0, 520.0, self.BLAZE),
+                                                  unit(self.BLAZE, 3247.0, 521.0, OFFTANK)]}
+
+        def cast(when: int, spell: int, target: int) -> dict:
+            return {"t": when, "e": "cast", "s": MAGE, "sp": spell, "tgt": target}
+
+        return pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(0, 0, sartharion.DRAKES_GONE_KEY, "0"),
+            note(30000, 0, sartharion.DRAKES_GONE_KEY, "1"),
+            note(30500, OFFTANK, sartharion.OFFTANK_KEY, "pile"),
+            note(31200, OFFTANK, sartharion.BRAKE_KEY, "1"),
+            note(31800, OFFTANK, sartharion.BRAKE_KEY, "0"),
+            {"t": 1, "e": "unit", "g": self.BLAZE, "en": 30643, "n": "Lava Blaze"},
+            {"t": 30000, "e": "snap", "u": [unit(BOSS, 3231.0, 504.0, TANK), unit(ROGUE, 3242.0, 517.0, BOSS),
+                                            unit(OFFTANK, 3266.0, 556.0),
+                                            unit(self.BLAZE, 3248.0, 535.0, MAGE)]},
+            at_pile(31000),
+            at_pile(32000),
+            cast(31500, sartharion.SPELL_MISDIRECTION, OFFTANK),
+            cast(31600, 49052, self.BLAZE),
+            cast(31700, 49052, self.BLAZE),
+            cast(31800, 49052, BOSS),
+            cast(31900, 49052, BOSS),
+        ])
+
+    def test_the_pile_reads_the_off_tank_the_blazes_and_the_misdirections(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000015.ndjson", self.records())
+            read = sartharion.pile(trace)
+            self.assertEqual(read["tanks"], {OFFTANK: "off-tank"})
+            self.assertEqual((read["seen"][OFFTANK]["near"], read["seen"][OFFTANK]["blaze"]), (2000, 2000))
+            self.assertEqual(read["braked"], [(31200, OFFTANK)])
+            self.assertEqual(dict(read["misdirections"]),
+                             {("cast", "off-tank"): 1, ("shot", "blaze"): 2, ("shot", "him"): 1})
+            text = printed(sartharion, trace)
+            self.assertIn("off-tanks after the last drake 0:30: anchors pile 1", text)
+            self.assertIn("  off-tank Aegis: pile 5 yd, him 22 yd (medians); within 8 yd of the pile 100%, on a blaze "
+                          "100%", text)
+            self.assertIn("  Lava Blazes on: off-tank 100%\n", text)
+            self.assertIn("  threat brake on an off-tank: 1, first 0:31.200 Aegis", text)
+            self.assertIn("  Misdirection onto: off-tank 1; its shots on: blaze 2, him 1", text)
+
+
 class UnprobedPull(unittest.TestCase):
     def test_every_probe_the_reader_reads_shows_as_missing(self):
         with tempfile.TemporaryDirectory() as folder:

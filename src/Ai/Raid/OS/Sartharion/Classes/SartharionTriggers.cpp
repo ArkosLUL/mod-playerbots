@@ -47,7 +47,7 @@ bool SartharionOffTankCooldownTrigger::IsActive()
 
 bool SartharionMeleePositioningTrigger::IsActive()
 {
-    if (!PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsMainTank(bot) || IsOffTank(bot))
+    if (!PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsMainTank(bot) || IsOffTank(bot) || OffTankAtPile(bot))
         return false;
 
     return SartharionEncounterActive(bot) && bot->IsInCombat();
@@ -78,7 +78,8 @@ bool SartharionDrakeLandingTrigger::IsActive()
 
 bool SartharionOffTankHoldTrigger::IsActive()
 {
-    return IsOffTank(bot) && OnThePlatform(bot) && SartharionEncounterActive(bot) && GetOffTank(bot);
+    return (IsOffTank(bot) || OffTankAtPile(bot)) && OnThePlatform(bot) && SartharionEncounterActive(bot) &&
+           GetOffTank(bot);
 }
 
 bool SartharionRedirectThreatTrigger::IsActive()

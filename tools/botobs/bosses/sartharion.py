@@ -25,6 +25,9 @@
     sartharion.py <file> --stretch     from the last drake's death: the health he had, when he reached 10% and died,
                                        what melee and ranged were on, melee in his reach and at a right wave, the
                                        threat brake, the Lava Blazes, what hit the raid, the dead
+    sartharion.py <file> --pile        from the last drake's death: each off-tank against the melee pile and him, who
+                                       held the Lava Blazes, the off-tanks' threat brake, the Misdirections and the
+                                       shots they moved
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, the holy priest's Guardian Spirit calls, and his keep: the
@@ -117,6 +120,9 @@ What the generic views miss here, and what this reads instead:
   last snapshot. Melee are on what their snapshot target names, in reach within 20.83 yd of his centre (his 18 yd
   combat reach), dead or shifted time left out. At a right wave: from its summon to 15 s after it, where melee's damage
   is back. A blaze's victim is its snapshot target. Damage a second on the raid is what got through.
+- **The melee pile is the centre of the melee damage dealers on him**, shifted ones left out; an off-tank is at it
+  within 8 yd (his stand is 4.5 yd behind it). The off-tank is the `sartharion.offtank` holder, every other tank but
+  the main tank a second off-tank. A Misdirection's shots are the caster's next three casts with a target.
 - **A breath on the main tank is its damage, absorb and resist together**; what got through says what his healers
   faced. Its auras are Shadron alive, Gift (his acolyte's life) and Torment; under a button means one of his button
   auras was up as it hit, and a button's breaths are the hits inside its aura span.
@@ -304,6 +310,9 @@ CHASE_KEY = "sartharion.chase"
 BRAKE_KEY = "sartharion.brake"
 SPELL_FLAME_BREATH = (56908, 58956)
 FLAME_BREATHS_LISTED = 5
+SPELL_MISDIRECTION = 34477
+MISDIRECTED_SHOTS = 3
+PILE_NEAR_YD = 8.0
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
@@ -661,6 +670,86 @@ def stretch(trace: Trace) -> dict | None:
     return {"start": start, "end": end, "health": health, "flood": flood, "tally": tally, "spawned": spawned, "most": most,
             "victims": victims, "hits": hits, "taken": taken,
             "dead": [(death["t"], death["g"]) for death in combat_deaths(trace) if death["t"] >= start]}
+
+
+def misdirections(trace: Trace, start: int, boss: int, tanks: dict[int, str], blazes: set[int]) -> collections.Counter:
+    def kind(guid) -> str:
+        return "him" if guid == boss else "blaze" if guid in blazes else "other"
+
+    tally: collections.Counter = collections.Counter()
+    owed: dict[int, int] = {}
+    for rec in trace.of("cast"):
+        if rec["t"] < start:
+            continue
+        caster = rec.get("s")
+        if rec.get("sp") == SPELL_MISDIRECTION:
+            tally["cast", tanks.get(rec.get("tgt"), "other")] += 1
+            owed[caster] = MISDIRECTED_SHOTS
+        elif owed.get(caster) and rec.get("tgt") and trace.role(caster) == "ranged":
+            owed[caster] -= 1
+            tally["shot", kind(rec.get("tgt"))] += 1
+    return tally
+
+
+def pile(trace: Trace) -> dict | None:
+    start = drakes_gone(trace)
+    boss = sartharion_guid(trace)
+    if start is None or boss is None:
+        return None
+    end = os_common.pull_end(trace)
+    visits = realm_visits(trace)
+    main = main_tank(trace)
+    first = off_tank(trace)
+    roles = {guid: trace.role(guid) for guid in roster_guids(trace)}
+    others = sorted(guid for guid, role in roles.items() if role == "tank" and guid not in (main, first))
+    tanks = {guid: label for guid, label in ((first, "off-tank"), *((guid, "second off-tank") for guid in others))
+             if guid is not None}
+    melee = [guid for guid, role in roles.items() if role == "melee"]
+    blazes = {guid for guid, entry in trace.entries.items() if entry == LAVA_BLAZE}
+    seen: dict[int, collections.Counter] = {guid: collections.Counter() for guid in tanks}
+    gaps: dict[int, list[float]] = {guid: [] for guid in tanks}
+    reach: dict[int, list[float]] = {guid: [] for guid in tanks}
+    held: collections.Counter = collections.Counter()
+    rows: dict[int, list] = {}
+    last = None
+    for snap in trace.of("snap"):
+        when = snap["t"]
+        for row in snap.get("u", []):
+            if len(row) > SNAP_TARGET:
+                rows[row[0]] = row
+        step = min(when - last, SNAP_GAP_MS) if last is not None else 0
+        last = when
+        him = rows.get(boss)
+        if not start <= when <= end or him is None or him[5] <= 0:
+            continue
+        on = [rows[guid] for guid in melee if guid in rows and rows[guid][5] > 0 and rows[guid][SNAP_TARGET] == boss
+              and not shifted_at(visits, guid, when)]
+        centre = (sum(row[1] for row in on) / len(on), sum(row[2] for row in on) / len(on)) if on else None
+        for row in snap.get("u", []):
+            if row and row[0] in blazes and row[0] in rows and rows[row[0]][5] > 0:
+                victim = rows[row[0]][SNAP_TARGET]
+                held[tanks.get(victim) or ("main tank" if victim == main else roles.get(victim, "nobody"))] += step
+        for guid in tanks:
+            row = rows.get(guid)
+            if row is None or row[5] <= 0 or shifted_at(visits, guid, when):
+                continue
+            seen[guid]["ms"] += step
+            seen[guid]["blaze"] += step if row[SNAP_TARGET] in blazes else 0
+            reach[guid].append(math.hypot(row[1] - him[1], row[2] - him[2]))
+            if centre is not None:
+                gap = math.hypot(row[1] - centre[0], row[2] - centre[1])
+                gaps[guid].append(gap)
+                seen[guid]["paired"] += step
+                seen[guid]["near"] += step if gap <= PILE_NEAR_YD else 0
+    anchors: collections.Counter = collections.Counter(
+        str(rec.get("txt")) for rec in trace.of("note")
+        if rec.get("k") == OFFTANK_KEY and rec["t"] >= start and rec.get("g") in tanks)
+    braked = sorted((on, guid) for guid, spans in os_common.values_by_bot(trace, BRAKE_KEY).items() if guid in tanks
+                    for value, on, off in spans if value == "1" and off >= start)
+    return {"start": start, "tanks": tanks, "seen": seen, "gaps": gaps, "reach": reach, "held": held,
+            "anchors": anchors, "braked": braked,
+            "misdirections": misdirections(trace, start, boss, {**tanks, **({main: "main tank"} if main else {})},
+                                           blazes)}
 
 
 def first_acolyte(trace: Trace) -> tuple[int, float] | None:
@@ -1872,6 +1961,39 @@ def show_stretch(trace: Trace) -> None:
           + (" (" + ", ".join(f"{role} {count}" for role, count in dead.most_common()) + ")" if dead else ""))
 
 
+def show_pile(trace: Trace) -> None:
+    if not live(trace):
+        return
+    read = pile(trace)
+    if read is None:
+        print("off-tanks at the pile: the drakes never all died")
+        return
+
+    def median(values: list[float]) -> str:
+        return f"{sorted(values)[len(values) // 2]:.0f}" if values else "-"
+
+    print(f"off-tanks after the last drake {clock(read['start'])[:-4]}: anchors "
+          + (", ".join(f"{value} {count}" for value, count in read["anchors"].most_common()) or "none"))
+    for guid, label in read["tanks"].items():
+        seen = read["seen"][guid]
+        if not seen["ms"]:
+            print(f"  {label} {trace.name(guid)}: never alive on the platform")
+            continue
+        print(f"  {label} {trace.name(guid)}: pile {median(read['gaps'][guid])} yd, him {median(read['reach'][guid])} yd "
+              f"(medians); within {PILE_NEAR_YD:.0f} yd of the pile "
+              f"{100 * seen['near'] / max(seen['paired'], 1):.0f}%, on a blaze {100 * seen['blaze'] / seen['ms']:.0f}%")
+    total = max(sum(read["held"].values()), 1)
+    print("  Lava Blazes on: " + (", ".join(f"{who} {100 * ms / total:.0f}%" for who, ms in read["held"].most_common()
+                                            if ms) or "none"))
+    braked = read["braked"]
+    print(f"  threat brake on an off-tank: {len(braked)}"
+          + (", first " + ", ".join(f"{clock(on)} {trace.name(guid)}" for on, guid in braked[:3]) if braked else ""))
+    tally = read["misdirections"]
+    casts = ", ".join(f"{who} {count}" for (kind, who), count in tally.most_common() if kind == "cast")
+    shots = ", ".join(f"{who} {count}" for (kind, who), count in tally.most_common() if kind == "shot")
+    print(f"  Misdirection onto: {casts or 'none'}; its shots on: {shots or 'none'}")
+
+
 def show_mtbreath(trace: Trace) -> None:
     if not live(trace):
         return
@@ -2222,6 +2344,8 @@ SECTIONS = (
      "Breath under both auras", show_pace),
     ("stretch", "from the last drake's death: his health and pace, what melee and ranged were on, melee in reach, the "
      "Lava Blazes, what hit the raid, the dead", show_stretch),
+    ("pile", "from the last drake's death: each off-tank against the melee pile and him, who held the Lava Blazes, the "
+     "off-tanks' threat brake, the Misdirections and the shots they moved", show_pile),
     ("mtbreath", "Flame Breaths on the main tank by the auras up, under a button, Fire Resistance Aura or Guardian Spirit, "
      "the breaths each button covered, the Guardian Spirit calls and the keep's hold or yield to the off-tank",
      show_mtbreath),
