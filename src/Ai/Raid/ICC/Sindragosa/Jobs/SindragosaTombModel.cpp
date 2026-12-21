@@ -424,10 +424,16 @@ void TombAura(Pass& pass, size_t index, AuraEffect const* effect)
     AddTicks(pass, index, effect, tick, cut);
 }
 
+// never m_targets.GetUnitTarget() on another unit's cast, it can still point at a despawned tomb
+Unit* TargetOf(Unit* unit, Spell* spell)
+{
+    return ObjectAccessor::GetUnit(*unit, spell->m_targets.GetUnitTargetGUID());
+}
+
 void CastLoad(Pass& pass, Unit* unit, Spell* spell, int cut)
 {
     SpellInfo const* info = spell->GetSpellInfo();
-    Unit* target = spell->m_targets.GetUnitTarget();
+    Unit* target = TargetOf(unit, spell);
     bool const preparing = spell->getState() == SPELL_STATE_PREPARING;
     Position const aim = spell->m_targets.HasDst() ? spell->m_targets.GetDstPos()->GetPosition()
                          : target                  ? target->GetPosition()
@@ -513,14 +519,14 @@ void UnitLoads(Pass& pass, Player* member, Unit* unit)
         uint32 const state = spell->getState();
         if (state == SPELL_STATE_PREPARING || state == SPELL_STATE_DELAYED)
         {
-            Aim(pass, spell->m_targets.GetUnitTarget());
+            Aim(pass, TargetOf(unit, spell));
             CastLoad(pass, unit, spell, duty && state == SPELL_STATE_PREPARING ? CutOf(pass, member, spell) : -1);
         }
     }
 
     Spell* channel = unit->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
     if (channel)
-        Aim(pass, channel->m_targets.GetUnitTarget());
+        Aim(pass, TargetOf(unit, channel));
 
     for (AuraEffect const* effect : unit->GetAuraEffectsByType(SPELL_AURA_PERIODIC_TRIGGER_SPELL))
     {
@@ -537,7 +543,7 @@ void UnitLoads(Pass& pass, Player* member, Unit* unit)
         ObjectGuid single;
         if (channelled && channel->m_targets.HasDst())
             centre = channel->m_targets.GetDstPos()->GetPosition();
-        else if (Unit* aimed = channelled ? channel->m_targets.GetUnitTarget() : nullptr)
+        else if (Unit* aimed = channelled ? TargetOf(unit, channel) : nullptr)
         {
             centre = aimed->GetPosition();
             single = aimed->GetGUID();
@@ -562,7 +568,7 @@ void UnitLoads(Pass& pass, Player* member, Unit* unit)
 
     if (Spell* shot = unit->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL))
     {
-        int const aimed = IndexOf(pass, shot->m_targets.GetUnitTarget());
+        int const aimed = IndexOf(pass, TargetOf(unit, shot));
         if (aimed >= 0)
         {
             pass.ledgers[static_cast<size_t>(aimed)].aimed = true;

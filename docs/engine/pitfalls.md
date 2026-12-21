@@ -941,6 +941,11 @@ takes a guid set of who is done, never one flag. How a traced container shows ca
 first: the action never sees the window close. Reset it on an idle gap, or where the close is
 observed (`IccRotfaceAvoidVileGasAction`'s safe spot).
 
+**Another unit's spell target pointer can dangle.** Only the caster's own update refreshes
+`m_targets.GetUnitTarget()`, so a target that despawned last tick is still in it when the next player
+updates, and reading it crashes the server. Resolve `GetUnitTargetGUID()` through
+`ObjectAccessor::GetUnit`.
+
 ## A targeting mark never clears inside a pull
 
 `prioritized targets` is written by `AttackMyTargetAction` (`src/Ai/Base/Actions/AttackAction.cpp`)
