@@ -254,7 +254,7 @@ bool SartharionRaidHoldAction::Execute(Event /*event*/)
 
 Player* SartharionRedirectThreatAction::GetRedirectTank() { return RedirectTankFor(bot); }
 
-Unit* SartharionRedirectThreatAction::GetThreatDumpTarget() { return PriorityTarget(bot); }
+Unit* SartharionRedirectThreatAction::GetThreatDumpTarget() { return RedirectDumpTarget(bot); }
 
 bool SartharionTranquilizeEnrageAction::Execute(Event /*event*/)
 {
@@ -397,8 +397,10 @@ bool SartharionOffTankHoldAction::Execute(Event /*event*/)
     }
     else if (EncounterHelpers::ClassTauntReady(botAI))
     {
-        Unit* add = OffTankAddTauntTarget(bot);
-        if (add && EncounterHelpers::CastClassTaunt(botAI, add))
+        Unit* add = OffTankAtPile(bot) ? PileAddFor(bot) : OffTankAddTauntTarget(bot);
+        if (add && add->GetVictim() != bot &&
+            add->GetDiminishing(DIMINISHING_TAUNT) < DIMINISHING_LEVEL_TAUNT_IMMUNE &&
+            EncounterHelpers::CastClassTaunt(botAI, add))
             return true;
     }
 

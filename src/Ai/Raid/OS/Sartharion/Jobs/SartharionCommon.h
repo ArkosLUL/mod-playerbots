@@ -73,6 +73,7 @@ inline constexpr float SARTHARION_CONE_MARGIN_DEGREES = 16.0f;
 inline constexpr float FLAME_BREATH_RANGE = 60.0f;
 inline constexpr float TAIL_LASH_RANGE = 30.0f;
 inline constexpr float FLANK_STAND_BACK = 2.0f;
+inline constexpr float OFFTANK_PILE_BACK = 4.5f;
 inline constexpr float SARTHARION_ENRAGE_PCT = 30.0f;
 
 inline constexpr float DRAKE_BREATH_RANGE = 15.0f;

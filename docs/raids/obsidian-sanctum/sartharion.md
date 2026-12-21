@@ -453,13 +453,16 @@ tank on the platform (the realm's phase hides him) within that (+2 yd) of him ha
 Righteous Defense is zeroed when its ally is his victim. One shout from the off-tank on Shadron
 turned him north mid-breath and killed 13 on the raid line.
 
-**A threat brake keeps every damage dealer under the main tank.** A ranged bot takes Sartharion
+**A threat brake keeps every damage dealer and off-tank under the main tank.** A ranged bot takes Sartharion
 at 130% of the tank's threat, a melee one at 110%, and Flame Breath faces whoever he holds when its
 2 s cast lands: a hunter's Chimera Shot crossing 130% at 0:17.8 turned the 0:16.1 breath onto the
 raid line for 15 deaths, though he swung back 0.3 s later. Each bot's tick holds it
 (`sartharion.brake`) from 90% of the main tank's threat on him (`SARTHARION_THREAT_CAP`) until under
 80% (`SARTHARION_THREAT_RELEASE`); held, `sartharion threat brake` zeroes its spells and melee aimed
-at him and its area damage within 30 yd of him. Auto-attack, Auto Shot and pets run on.
+at him and its area damage within 30 yd of him, and the tick interrupts its Auto Shot or wand on him.
+Auto-attack, pets and running DoTs go on. With Auto Shot running on, hunters braked from 0:08.5 still
+crossed 130% about 1.7 s later in 4 of 30 pulls on `9aed8c1b4`: he left the main tank for 3-5 s at
+0:10-0:15 and stayed at (3239, 518), 10 yd off his place.
 
 Blocking re-acquisition cannot drop a target already picked up, so `sartharion offtank hold` clears the target
 outright when it has nothing to hold and is still swinging at the boss (`AttackStop()` alone is not
@@ -524,7 +527,12 @@ there, he chased a drake to wherever it stood, its perch included, instead of ta
 spot.
 
 `sartharion redirect threat` owns Tricks and Misdirection end to end: main tank inside the 10 s pull window,
-off-tank while any drake, Lava Blaze or whelp lives, main tank again after. The generic class nodes
+then, while a drake lives, off-tank while a drake has landed or a Lava Blaze or whelp is up, else main tank.
+Once no drake lives, a hunter's Misdirection goes only onto the off-tank holding the Lava Blaze it shoots (no
+off-tank on it: the nearest), only while it shoots one, and its threat-dump shot only at that blaze, never the
+main tank, who has built his threat by then (user's call): on `9aed8c1b4`, after the drakes, 66 went onto
+him, and 133 onto the off-tank, cast whenever a blaze was up, put 103 shots on Sartharion against 259 on
+blazes. The generic class nodes
 only ever know the main tank, so `tricks of the trade on main tank` and `misdirection on main tank`
 are zeroed all fight, by name. A rogue redirects off his own target instead: Tricks moves everything
 for 6 s, so it goes to the tank of what he hits (the off-tank on a drake, the main tank on the boss,
@@ -560,6 +568,17 @@ sizes. He is at 70% then at 25.
 - **No Charge, Feral Charge or Killing Spree** from 3 s before a wave until it is over (`sartharion wave leap
   hold`, `LeapHeldByWave`): a charge runs into the back of the wave that just passed, a spree's teleports
   cancel the dodge's walk while its lock refuses the next for 4.7 s.
+- **Both off-tanks bring the Lava Blazes to the melee pile** (user's call: "they join the melee and bring the
+  adds to the melee pile so that they are cleaved down but off-tanks don't try to taunt or aggro the boss").
+  Every assist tank on the platform (`OffTankAtPile`, the second one at 25 included) runs `sartharion
+  offtank hold` under the off-tank movement rule: it stands on the melee flank bearing 4.5 yd past the melee's
+  stand (`OffTankPileStand`, `OFFTANK_PILE_BACK`), 23.3 yd from his centre, outside his 20.83 yd melee range,
+  so turning him takes 130% of the main tank's threat, under the threat brake. A wave's corridor Y (the melee's,
+  `CorridorGroup::Melee`) that would bring it inside that pushes it east along the corridor (left wave
+  (3251.5, 513), 19 yd unpushed). It picks and class-taunts (below taunt immunity) the nearest blaze or whelp
+  within 30 yd not on the other off-tank, loose ones first (`PileAddFor`), and its tank target leaves out the
+  other off-tank's adds. Before this the off-tank idled a median 47 yd from the pile and the second off-tank
+  chased its blazes 26 yd from it; the blazes spent 30% of their time on ranged.
 
 ## Twilight Realm
 
@@ -1029,6 +1048,16 @@ made 8/10/5 with 23 kills of 30; four builds after it made 14-18, and the user t
 5/5/5, 16 kills, on `4bb675a19`. The 10-man work on the main tank under both auras ran with the loop's
 stuck rule waived (the user's call, 2026-12-05).
 
+**25 on `9aed8c1b4`** (pools `os1`-`os30`, ilvl 213): clean A/B/C 10/9/10, median 0 deaths, kill at 4:53. Open
+there, by pulls:
+
+1. Tenebron's landing (~0:30) off every tank for 3-5 s: melee from Tenebron killed 8 in 7 pulls.
+2. Hunters taking him at 0:10-0:15 through the threat brake (4 pulls), leaving him at (3239, 518).
+3. The one wipe (B, `os17`): after the drag latched with him stopped, he walked onto the main tank at his
+   left hold, ending at (3222, 512) facing 95°, so the 1:50 breath on the main tank crossed Shadron's spot
+   and killed 12; no aggro loss shows. Not root-caused; the suspect is the core's chase, which follows a
+   moving target to contact while its chase move is still flagged.
+
 **What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1`, the last
 build read:
 
@@ -1065,8 +1094,10 @@ healers it left out and the platform deaths meanwhile, the share of the fight th
 and, of two fresh ones, which died first, what the damage dealer kept out hit, adds on the healers, who was left at the
 end), `--stretch` (from the last drake's death: his health and pace over and under 10%, what melee and ranged
 were on, melee in reach at and away from a right wave, the threat brake, the Lava Blazes and their
-victims, what hit the raid, the dead), `--pace` (each drake's health and death, Tenebron's at the first acolyte, what the drakes lose a
-second with the damage dealers out and in, melee out of reach and under a wave, late entries, the dead and the retreats in
+victims, what hit the raid, the dead), `--pile` (from the last drake's death: each off-tank's median distance
+to the melee pile and to him, his share within 8 yd of the pile and on a blaze, who held the blazes, the
+off-tanks' brake holds, the Misdirections by recipient and the shots they moved), `--pace`
+(each drake's health and death, Tenebron's at the first acolyte, what the drakes lose a second with the damage dealers out and in, melee out of reach and under a wave, late entries, the dead and the retreats in
 the realm, Flame Breaths on the main tank under both auras), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--mtbreath` (Flame Breaths on the main tank by the auras up: before resist and absorb, through,
@@ -1100,7 +1131,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 |---|---|
 | `sartharion.wave` | the pattern that can still reach this bot - `none`/`left`/`right` |
 | `sartharion.corridor` | the profile it was sorted into and the hold that follows - `tank 513.0`, `gap 508.0` for a healer on the main tank's gap |
-| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, `chase`, `pickup` for a landed Shadron not yet on a lone off-tank, or `landing` for one still inbound |
+| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, `chase`, `pickup` for a landed Shadron not yet on a lone off-tank, or `landing` for one still inbound; once no drake lives, each off-tank's `pile`, or `pile hold` with no flank clear |
 | `sartharion.target` | where a bot was *sent*, `skull <guid>` when a player's skull decided; `GetVictim()` only says where it ended up |
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |

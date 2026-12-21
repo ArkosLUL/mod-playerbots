@@ -43,6 +43,7 @@ std::vector<std::string> const CHASE_NAMES = {"reach melee", "reach spell"};
 bool EncounterActive(PlayerbotAI* botAI) { return SartharionSnapshotFor(botAI).encounterActive; }
 bool DodgeLive(PlayerbotAI* botAI) { return SartharionSnapshotFor(botAI).dodgeLive; }
 bool OffTankInFight(PlayerbotAI* botAI) { return EncounterActive(botAI) && IsOffTank(botAI->GetBot()); }
+bool OffTankHolds(PlayerbotAI* botAI) { return OffTankInFight(botAI) || OffTankAtPile(botAI->GetBot()); }
 bool InRealmWaitingOutWave(PlayerbotAI* botAI) { return TwilightRealmWaveWait(botAI->GetBot()); }
 
 bool MainTankOnBoss(PlayerbotAI* botAI)
@@ -52,7 +53,7 @@ bool MainTankOnBoss(PlayerbotAI* botAI)
            (botAI->GetBot()->IsWithinMeleeRange(state.boss) || !MainTankDragDone(botAI->GetBot()));
 }
 
-bool TankHeldInPlace(PlayerbotAI* botAI) { return OffTankInFight(botAI) || MainTankOnBoss(botAI); }
+bool TankHeldInPlace(PlayerbotAI* botAI) { return OffTankHolds(botAI) || MainTankOnBoss(botAI); }
 
 bool OffPlatformLive(PlayerbotAI* botAI) { return LiveMechanic(botAI) == SartharionMechanic::OffPlatform; }
 bool TsunamiLive(PlayerbotAI* botAI) { return LiveMechanic(botAI) == SartharionMechanic::Tsunami; }
@@ -135,7 +136,7 @@ void DefineSartharion(EncounterBuilder& e)
 
     e.Block("sartharion wave leap hold", Role::Dps, &LeapHeldByWave, Family::Charge, {"killing spree"});
 
-    e.OwnMovement("sartharion off-tank movement", Role::Tank, OffTankInFight, Family::Attack);
+    e.OwnMovement("sartharion off-tank movement", Role::Tank, OffTankHolds, Family::Attack);
 
     e.OwnMovement("sartharion main tank movement", Role::MainTank, MainTankOnBoss, Family::Attack);
 
