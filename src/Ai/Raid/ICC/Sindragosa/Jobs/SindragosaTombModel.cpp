@@ -143,7 +143,7 @@ float Scaled(Unit* caster, SpellInfo const* info, Unit* victim, float hit, bool 
     return hit + chance * std::max(crit - hit, 0.0f);
 }
 
-float DirectHit(Unit* caster, SpellInfo const* info, Unit* victim)
+float DirectHit(Unit* caster, SpellInfo const* info, Unit* victim, bool top)
 {
     float school = 0.0f;
     float fixed = 0.0f;
@@ -177,7 +177,7 @@ float DirectHit(Unit* caster, SpellInfo const* info, Unit* victim)
         }
     }
 
-    return school + (weapon ? std::max(WeaponHit(caster, AttackOf(info), false) + fixed, 0.0f) * pct : 0.0f);
+    return school + (weapon ? std::max(WeaponHit(caster, AttackOf(info), top) + fixed, 0.0f) * pct : 0.0f);
 }
 
 bool HasPeriodic(SpellInfo const* info)
@@ -221,7 +221,7 @@ float TickHit(Unit* caster, SpellInfo const* info, uint8 index, Unit* victim, bo
         case SPELL_AURA_PERIODIC_TRIGGER_SPELL:
         {
             SpellInfo const* trigger = sSpellMgr->GetSpellInfo(effect.TriggerSpell);
-            return trigger ? Scaled(caster, trigger, victim, DirectHit(caster, trigger, victim), top) : 0.0f;
+            return trigger ? Scaled(caster, trigger, victim, DirectHit(caster, trigger, victim, top), top) : 0.0f;
         }
         default:
             return 0.0f;
@@ -253,7 +253,7 @@ float PeriodicLoad(Unit* caster, SpellInfo const* info, Unit* victim, int32 wind
 
 float Load(Unit* caster, SpellInfo const* info, Unit* victim, int32 land, int32 left, bool top)
 {
-    float hit = DirectHit(caster, info, victim);
+    float hit = DirectHit(caster, info, victim, top);
     if (hit <= 0.0f && !HasPeriodic(info) && !info->IsPositive())
         hit = Fallback(caster, info);
 
@@ -276,6 +276,11 @@ float SpareOf(TombLedger const& ledger, float hp, int32 left)
 float SpareNow(TombLedger const& ledger, Unit* unit, int32 left)
 {
     return SpareOf(ledger, unit ? static_cast<float>(unit->GetHealth()) : ledger.hp, left);
+}
+
+bool SwingsMelee(Unit* unit, Unit* victim)
+{
+    return unit->IsWithinMeleeRange(victim) && (!unit->IsPlayer() || unit->HasUnitState(UNIT_STATE_MELEE_ATTACKING));
 }
 
 bool CleavesSwings(Unit* unit)
@@ -370,8 +375,8 @@ void AddAround(Pass& pass, Position const& centre, float radius, ObjectGuid cons
                                  ? pass.ledgers[j].pos.GetExactDist2d(centre) <= radius + SG_TOMB_REACH
                                  : pass.ledgers[j].guid == single;
         if (reached)
-            AddTicks(pass, j, effect, Scaled(caster, trigger, pass.units[j], DirectHit(caster, trigger, pass.units[j]),
-                                             false),
+            AddTicks(pass, j, effect,
+                     Scaled(caster, trigger, pass.units[j], DirectHit(caster, trigger, pass.units[j], false), false),
                      cut);
     }
 }
@@ -454,7 +459,7 @@ void CastLoad(Pass& pass, Unit* unit, Spell* spell, int cut)
             continue;
 
         Creature* tomb = pass.units[j];
-        float hit = DirectHit(unit, info, tomb);
+        float hit = DirectHit(unit, info, tomb, false);
         if (hit <= 0.0f && !HasPeriodic(info) && !info->IsPositive())
             hit = Fallback(unit, info);
 
@@ -547,7 +552,7 @@ void UnitLoads(Pass& pass, Player* member, Unit* unit)
     if (index >= 0)
     {
         pass.ledgers[static_cast<size_t>(index)].aimed = true;
-        if (unit->IsWithinMeleeRange(victim))
+        if (SwingsMelee(unit, victim))
         {
             Swing(pass, static_cast<size_t>(index), unit, BASE_ATTACK);
             if (unit->haveOffhandWeapon())
@@ -908,7 +913,7 @@ bool SgSwingStops(PlayerbotAI* botAI, Unit* attacker, Unit* victim, bool ranged)
     if (ranged)
         return SwingStopsAt(*st, *ledger, attacker, victim, RANGED_ATTACK, left);
 
-    if (!attacker->IsWithinMeleeRange(victim))
+    if (!SwingsMelee(attacker, victim))
         return false;
 
     return SwingStopsAt(*st, *ledger, attacker, victim, BASE_ATTACK, left) ||
