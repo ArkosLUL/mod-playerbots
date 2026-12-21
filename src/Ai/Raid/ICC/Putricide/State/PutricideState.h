@@ -57,12 +57,6 @@ struct Add
     int32 hitLeftMs = 0;
 };
 
-struct AddSeen
-{
-    uint32 sinceMs = 0;
-    uint32 maxHealth = 0;
-};
-
 struct Hazard
 {
     Position at;
@@ -77,6 +71,15 @@ struct Stand
     Position spot;
     bool held = false;
     bool parked = false;
+    uint32 placeTriedMs = 0;
+    uint32 placePicks = 0;
+};
+
+struct Spacer
+{
+    ObjectGuid guid;
+    Position at;
+    bool place = false;
 };
 
 enum class PpGate : uint8
@@ -115,8 +118,6 @@ struct PpState
     std::deque<HealthLoss> bossLoss;
     uint32 bossLossMs = 0;
     uint64 bossLossHp = 0;
-    std::unordered_map<ObjectGuid, AddSeen> addSeen;
-    float addKillPerMs = 0.0f;
     std::vector<Add> oozes;
     std::vector<Add> clouds;
     std::unordered_set<ObjectGuid> pickedClouds;
@@ -181,7 +182,15 @@ struct PpState
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
 
+    RaidObs::ObsValue<uint8> petsFree{"pp.petsfree", 0};
+    bool tankHeld = false;
+    uint32 tankSinceMs = 0;
+    bool openingNoted = false;
+    RaidObs::ObsValue<uint32> openingLead{"pp.openlead", 0};
+    RaidObs::ObsValue<uint8> openingHeld{"pp.openheld", 0};
+
     std::unordered_map<ObjectGuid, Stand> stands;
+    std::vector<Spacer> spacers;
     RaidObs::ObsGuidMap<ObjectGuid> stay{"pp.stay"};
     RaidObs::ObsGuidSet slotHealers{"pp.slotheal"};
     RaidObs::ObsValue<ObjectGuid> rejuver{"pp.rejuv"};
@@ -189,7 +198,24 @@ struct PpState
     std::unordered_map<ObjectGuid, uint32> spitLandsMs;
 };
 
+struct PpOpening
+{
+    bool ready = false;
+    uint32 readyMs = 0;
+    uint8 wait = 0;
+    uint8 lastWait = 0;
+    bool checked = false;
+    uint32 checkedMs = 0;
+    bool ritualSeen = false;
+    uint32 ritualMs = 0;
+    bool placed = false;
+    uint32 placedMs = 0;
+    std::unordered_map<ObjectGuid, Position> places;
+    std::unordered_map<ObjectGuid, Stand> stands;
+};
+
 PpState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
+PpOpening const* OpeningState(PlayerbotAI* botAI);
 void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to);
 void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit);
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds);
@@ -209,6 +235,7 @@ bool InHeroicTransition(PpState const& st);
 bool PlagueBounces(PpState const& st);
 
 void TickPpEncounter(PlayerbotAI* botAI);
+void TickPpOpening(PlayerbotAI* botAI);
 void ResetPpEncounter(PlayerbotAI* botAI);
 }
 

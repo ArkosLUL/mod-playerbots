@@ -8,8 +8,10 @@
 #define PLAYERBOTS_ICCACTIONS_PUTRICIDE_H
 
 #include <string>
+#include <vector>
 
 #include "Action.h"
+#include "EncounterHelpers.h"
 #include "ICCRaidWideActions.h"
 #include "MovementActions.h"
 #include "Position.h"
@@ -227,6 +229,28 @@ public:
 
     IccPutricideCirclePrepullAction(PlayerbotAI* botAI) : IccPutricideWalkAction(botAI, Name) {}
     bool Execute(Event event) override;
+};
+
+class IccPutricideOpeningAction : public IccPutricideWalkAction
+{
+public:
+    static constexpr char const* Name = "icc putricide opening";
+
+    IccPutricideOpeningAction(PlayerbotAI* botAI) : IccPutricideWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccPutricidePetHoldAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide pet hold";
+
+    IccPutricidePetHoldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+
+private:
+    std::vector<EncounterHelpers::SavedMinionStance> heldStances;
+    std::vector<uint32> heldBuffs;
 };
 
 #endif

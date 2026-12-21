@@ -75,6 +75,7 @@ void TickHeroicBuffs(PlayerbotAI* botAI)
 
 void TickPutricide(PlayerbotAI* botAI)
 {
+    TickPpOpening(botAI);
     TickPpEncounter(botAI);
     if (IccPutricideDefinition().Live(botAI))
         TickHeroicBuffs(botAI);
@@ -105,8 +106,18 @@ void DefinePutricide(EncounterBuilder& e)
     e.BetweenPulls(&InPpLab,
                    [](EncounterBuilder& s)
                    {
+                       s.Node<IccPutricidePetHoldTrigger, IccPutricidePetHoldAction>(ACTION_RAID + 12.5f);
                        s.Node<IccPutricideCirclePrepullTrigger, IccPutricideCirclePrepullAction>(
                            ACTION_RAID + 2, EncounterRow::Mover);
+                       s.Node<IccPutricideOpeningTrigger, IccPutricideOpeningAction>(ACTION_RAID + 1.9f,
+                                                                                    EncounterRow::Mover);
+                       s.OwnMovement("icc putricide opening hold", Role::Any, &IsPpOpeningHeld,
+                                     Family::Attack | Family::ReachHeal,
+                                     {IccPutricideOpeningAction::Name, IccPutricideCirclePrepullAction::Name,
+                                      "reach party member to resurrect"});
+                       s.Block("icc putricide ritual hold", Role::Any, &IsPpOpeningReady, 0, {"ritual of souls"});
+                       s.Block("icc putricide pet spell hold", Role::Any, &IsPpPetHeld, 0, {"pet acid spit"});
+                       s.Tick(&TickPutricide);
                    });
 
     e.LiveMultiplier<IccPutricideBrakeMultiplier>(Family::Spell | Family::Melee);
@@ -135,7 +146,6 @@ void DefinePutricide(EncounterBuilder& e)
     e.Block("icc putricide tank form", Role::Tank, &IsPpLive, 0, {"caster form"});
     e.Block("icc putricide tank defensive hold", Role::Tank, &IsPpTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
-    e.Tick(&TickPutricide);
     e.OnFightEnd(&ResetPpEncounter);
 }
 }

@@ -1075,17 +1075,26 @@ class Guide(unittest.TestCase):
             "    325 one puddle saved for 80%  n/a   [on heroic, each puddle saved from 84% trimmed to 5 stacks or "
             "less, the one saved at 80% eaten before he resumes] pp.reserve never written: a build before the saved "
             "puddle\n"
-            "    236 tanked by his table       n/a   [50%+ of phases 1-2 within 30 yd of his table, the ranged and "
-            "healers a median 15 yd or less from him] no snapshot of him in phases 1-2\n"
+            "    236 tanked by his table       n/a   [50%+ of phases 1-2 within 30 yd of his table] no snapshot of him "
+            "in phases 1-2\n"
+            "    361 casters and healers still FAIL  [the living ranged and healer bots moving 20% or less of phases "
+            "1-2, 80 yd a minute or less] moving 0% of their time, 350 yd a minute\n"
+            "    362 ranged in reach of oozes  n/a   [ranged bots off a stack, kite or ride within 30 yd (35 hunters) "
+            "of the nearest live ooze in 85%+ of phases 1-2 snapshots with one up] no ranged bot off a stack with a "
+            "live ooze in phases 1-2\n"
+            "    364 opening places            n/a   [damage dealer bots' first damage a median 4.5 s or less into the "
+            "pull, the ranged and healers a median 20 yd or less from spot 22 at the pull] no damage dealer bot hit "
+            "anything in the pull's first 30 s\n"
+            "    tank first at the pull        n/a   [his first target in the pull a tank, not a pet] no target of his "
+            "seen in the pull's first 30 s\n"
             "    342 tanked at the meal's edge n/a   [at 70%+ of eats 3 s or more into a puddle, him 0-6 yd off its edge; "
             "melee bots within 10 yd of him inside it 5% or less] no eat 3 s or more into its puddle in phases 1-2\n"
             "    242 slash while eating        n/a   [80%+ of eats with its target in reach (5.5 yd for an add, 8 for "
             "him) slash within 1 s] no Eat Ooze cast\n"
             "    303 no heroic ooze spit       pass  [on heroic, no Regurgitated Ooze on a green ooze in phase 1, his "
             "80% transition or from 37% to 35%] phase 1 0, 80% transition 0 ooze spit(s); not ridden at 80%\n"
-            "    237 stacked before the pick   n/a   [at each heroic transition's first ooze pick, the ranged and "
-            "healers a median 4 yd or less off their middle, it 8 yd or less from the disc point at 80%, 15 or less "
-            "from him at 35%] 80% no ooze pick seen, 35% no ooze pick seen\n"
+            "    237 stacked before the pick   n/a   [at the heroic 35% transition's first ooze pick, the ranged and "
+            "healers a median 4 yd or less off their middle, it 15 yd or less from him] 35% no ooze pick seen\n"
             "    237 cloud kited through       n/a   [each heroic transition's first kiter within 10 yd of the ooze's "
             "target before it erupts] 80% no bloat, 35% no bloat\n"
             "    237 melee off a picking cloud n/a   [no melee hit 2.5-3 s into a heroic pick; every melee bot within "
@@ -1326,19 +1335,103 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.back_in_reach(load(pull() + far), 90000), 111000)
         self.assertIsNone(pp.back_in_reach(load(pull() + [facing(99000, 6.0)]), 90000))
 
-    def test_stacked_on_the_disc_point_at_80_and_by_him_at_35(self):
+    def test_stacked_by_him_at_35_and_80_left_to_the_places(self):
         pick = cast(92000, OOZE, 72836)
-        tight = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4361.0, 3222.0), (MEND, 4362.0, 3223.5))
-        self.assertEqual(pp.guide_prestack(load(pull() + [pick, tight])),
-                         ("pass", "80% 1 yd spread 0 yd from the disc point, 35% no ooze pick seen"))
         loose = snap(91900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4361.0, 3222.0), (MEND, 4361.0, 3242.0))
-        self.assertEqual(pp.guide_prestack(load(pull() + [pick, loose])),
-                         ("FAIL", "80% 10 yd spread 9 yd from the disc point, 35% no ooze pick seen"))
+        self.assertEqual(pp.guide_prestack(load(pull() + [pick, loose])), ("n/a", "35% no ooze pick seen"))
         late = [cast(202000, OOZE, 72836),
                 snap(201900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4356.3, 3250.9), (MEND, 4357.3, 3251.4))]
-        self.assertEqual(pp.guide_prestack(load(pull() + late)),
-                         ("pass", "80% no ooze pick seen, 35% 1 yd spread 12 yd from him"))
+        self.assertEqual(pp.guide_prestack(load(pull() + late)), ("pass", "35% 1 yd spread 12 yd from him"))
+        far = [cast(202000, OOZE, 72836),
+               snap(201900, (PUTRICIDE, 4356.19, 3262.9), (ARCANE, 4356.3, 3230.9), (MEND, 4357.3, 3231.4))]
+        self.assertEqual(pp.guide_prestack(load(pull() + far)), ("FAIL", "35% 1 yd spread 32 yd from him"))
+        early = [rec for rec in pull() if not (rec.get("k") == "pp.phase" and rec.get("txt") == "3")]
+        self.assertEqual(pp.guide_prestack(load(early)), ("n/a", "he never reached 35%"))
         self.assertEqual(pp.guide_prestack(load(pull(diff=1))), ("n/a", "normal mode: Tear Gas stuns the adds"))
+
+    def test_casters_and_healers_keep_their_place(self):
+        bare = [rec for rec in pull() if rec["e"] != "snap"]
+
+        def stood(when: int, arcane_y: float, moving: int = 0) -> dict:
+            rec = snap(when, (ARCANE, 4356.0, arcane_y), (MEND, 4340.0, 3200.0), (ARKOS, 4370.0, 3200.0 + when))
+            rec["u"][0][pp.MOVING] = moving
+            rec["u"][2][pp.MOVING] = 1
+            return rec
+
+        still = [stood(1000, 3200.0), stood(2000, 3200.0), stood(3000, 3200.0)]
+        self.assertEqual(pp.still_rows(load(bare + still)), (0, 4000, 0.0))
+        self.assertEqual(pp.guide_still(load(bare + still)), ("pass", "moving 0% of their time, 0 yd a minute"))
+        walking = [stood(1000, 3200.0), stood(2000, 3205.0, 1), stood(3000, 3210.0, 1)]
+        self.assertEqual(pp.guide_still(load(bare + walking)), ("FAIL", "moving 50% of their time, 150 yd a minute"))
+        gapped = [stood(1000, 3200.0), stood(5000, 3230.0, 1), stood(205000, 3260.0, 1), stood(206000, 3290.0, 1)]
+        self.assertEqual(pp.guide_still(load(bare + gapped)),
+                         ("n/a", "no living ranged or healer bot seen in phases 1-2"))
+
+    def test_ranged_in_reach_of_a_live_ooze(self):
+        def bare_pull() -> list[dict]:
+            return [rec for rec in pull() if rec["e"] != "snap"] + [
+                {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"}]
+
+        bare = bare_pull()
+
+        def seen(when: int, arcane_y: float, ooze_hp: float = 100.0) -> dict:
+            rec = snap(when, (OOZE, 4356.0, 3200.0), (ARCANE, 4356.0, arcane_y))
+            rec["u"][0][pp.HEALTH] = ooze_hp
+            return rec
+
+        near, far = seen(1000, 3225.0), seen(2000, 3233.0)
+        self.assertEqual(pp.guide_ooze_reach(load(bare + [near])),
+                         ("pass", "100% of 1 snapshot(s) off a stack, 100% with the stackers"))
+        self.assertEqual(pp.guide_ooze_reach(load(bare + [near, far])),
+                         ("FAIL", "50% of 2 snapshot(s) off a stack, 50% with the stackers"))
+        hunter = with_class(bare_pull() + [near, far], ARCANE, pp.CLASS_HUNTER)
+        self.assertEqual(pp.guide_ooze_reach(load(hunter)),
+                         ("pass", "100% of 2 snapshot(s) off a stack, 100% with the stackers"))
+        stacked = [near, far, note(2500, ARCANE, "pp.stack", str(MEND)), seen(3000, 3210.0)]
+        self.assertEqual(pp.ooze_reach_rows(load(bare + stacked)), (2, 3, 1, 2))
+        rooted = seen(33000, 3260.0)
+        ridden = seen(4000, 3260.0)
+        ridden["u"].append([ABOMINATION, 4356.0, 3260.5, 389.4, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0, 0, 100.0])
+        self.assertEqual(pp.ooze_reach_rows(load(bare + [near, rooted, ridden])), (1, 1, 1, 1))
+        self.assertEqual(pp.guide_ooze_reach(load(bare + [seen(1000, 3260.0, 0.0)])),
+                         ("n/a", "no ranged bot off a stack with a live ooze in phases 1-2"))
+
+    def test_opening_damage_and_places(self):
+        bare = [rec for rec in pull() if rec["e"] != "snap"]
+
+        def opened(when: int, arcane: int, shiv: int) -> dict:
+            rec = snap(when, (ARCANE, 4356.64, 3232.78), (MEND, 4356.64, 3252.78), (SHIV, 4356.0, 3255.0))
+            rec["u"][0][pp.DEALT] = arcane
+            rec["u"][2][pp.DEALT] = shiv
+            return rec
+
+        quick = [opened(0, 0, 0), opened(3000, 5000, 0), opened(4000, 5000, 100)]
+        self.assertEqual(pp.guide_opening(load(bare + quick)),
+                         ("pass", "first damage a median 3.5 s in, the ranged and healers a median 10 yd from spot "
+                                  "22 at the pull"))
+        slow = [opened(0, 0, 0), opened(3000, 5000, 0), opened(9000, 5000, 100)]
+        self.assertEqual(pp.guide_opening(load(bare + slow)),
+                         ("FAIL", "first damage a median 6.0 s in, the ranged and healers a median 10 yd from spot "
+                                  "22 at the pull"))
+        self.assertEqual(pp.guide_opening(load(bare + [opened(0, 0, 0), opened(31000, 5000, 100)])),
+                         ("n/a", "no damage dealer bot hit anything in the pull's first 30 s"))
+
+    def test_his_first_target_a_tank_not_a_pet(self):
+        felguard = CREATURE | 950
+        bare = [rec for rec in pull() if rec["e"] != "snap"] + [
+            {"t": 1, "e": "unit", "g": felguard, "en": 17252, "n": "Felguard", "own": ARCANE}]
+
+        def aimed(when: int, target: int) -> dict:
+            rec = snap(when, (PUTRICIDE, 4356.2, 3260.3))
+            rec["u"][0][pp.TARGET] = target
+            return rec
+
+        self.assertEqual(pp.guide_first_target(load(bare + [aimed(200, 0), aimed(500, BULWARK)])),
+                         ("pass", "Bulwark (tank) at 0.5 s"))
+        self.assertEqual(pp.guide_first_target(load(bare + [aimed(500, felguard), aimed(2500, BULWARK)])),
+                         ("FAIL", "Felguard (Arcane) (pet) at 0.5 s"))
+        self.assertEqual(pp.guide_first_target(load(bare + [aimed(-500, BULWARK)])),
+                         ("n/a", "no target of his seen in the pull's first 30 s"))
 
     def test_transition_kiter_passes_the_ooze_stack(self):
         def kited(kiter_y: float) -> list[dict]:

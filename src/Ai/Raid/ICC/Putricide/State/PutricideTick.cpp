@@ -14,10 +14,14 @@
 #include <vector>
 
 #include "Creature.h"
+#include "GenericBuffUtils.h"
+#include "Group.h"
+#include "GroupReference.h"
 #include "ICCData.h"
 #include "ICCScripts.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
+#include "PaladinBlessingAction.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -34,6 +38,7 @@
 #include "PutricideTargets.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
+#include "RitualOfSoulsValues.h"
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
@@ -54,9 +59,17 @@ constexpr uint32 GOO_GRACE_MS = 400;
 constexpr uint32 GOO_RETENTION_MS = 16000;
 constexpr uint32 EXPERIMENT_SEEN_MS = 5000;
 constexpr uint32 RESUME_WALK_CAP_MS = 10000;
-constexpr uint32 ADD_KILL_MIN_MS = 5000;
 constexpr uint32 BOSS_LOSS_WINDOW_MS = 20000;
 constexpr int32 CLOUD_HIT_MS = 1500;
+constexpr uint32 PET_HOLD_DWELL_MS = 2000;
+constexpr uint32 PET_HOLD_CAP_MS = 5000;
+constexpr uint32 OPENING_CHECK_MS = 1000;
+constexpr uint32 OPENING_RITUAL_WAIT_MS = 10000;
+constexpr uint8 OPENING_WAIT_DEAD = 1;
+constexpr uint8 OPENING_WAIT_LOGIN = 2;
+constexpr uint8 OPENING_WAIT_BLESSING = 3;
+constexpr uint8 OPENING_WAIT_RITUAL = 4;
+constexpr uint8 OPENING_WAIT_UNRUN = 5;
 
 using IcecrownHelpers::IsHeroic;
 using IcecrownHelpers::DescribeGuid;
@@ -71,28 +84,6 @@ int32 BloatElapsedMs(Creature* cloud, uint32 bloat)
     }
 
     return 0;
-}
-
-void TrackAddKills(PpState& st, std::vector<Creature*> const& adds, uint32 now)
-{
-    for (Creature* add : adds)
-        st.addSeen.emplace(add->GetGUID(), AddSeen{now, add->GetMaxHealth()});
-
-    for (auto seen = st.addSeen.begin(); seen != st.addSeen.end();)
-    {
-        ObjectGuid const guid = seen->first;
-        if (std::any_of(adds.begin(), adds.end(), [guid](Creature* add) { return add->GetGUID() == guid; }))
-        {
-            ++seen;
-            continue;
-        }
-
-        uint32 const lived = getMSTimeDiff(seen->second.sinceMs, now);
-        if (lived >= ADD_KILL_MIN_MS)
-            st.addKillPerMs = static_cast<float>(seen->second.maxHealth) / static_cast<float>(lived);
-
-        seen = st.addSeen.erase(seen);
-    }
 }
 
 void TrackBossLoss(PpState& st, uint32 health, uint32 now)
@@ -195,10 +186,6 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 
     std::vector<Creature*> const oozes = IccGetCreaturesByEntries(boss, {NPC_PP_VOLATILE_OOZE}, SCAN_RANGE);
     std::vector<Creature*> const clouds = IccGetCreaturesByEntries(boss, {NPC_PP_GAS_CLOUD}, SCAN_RANGE);
-    std::vector<Creature*> adds(oozes);
-    adds.insert(adds.end(), clouds.begin(), clouds.end());
-    TrackAddKills(st, adds, now);
-
     for (Creature* ooze : oozes)
     {
         auto const hit = victims.find(ooze->GetGUID());
@@ -288,6 +275,97 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     }
 }
 
+void UpdatePetHold(PpState& st, Creature* boss, uint32 now)
+{
+    if (st.petsFree.Get())
+        return;
+
+    Unit* victim = boss->GetVictim();
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    bool const tank = holder && IsTankPlayer(holder);
+    if (tank && !st.tankHeld)
+        st.tankSinceMs = now;
+
+    st.tankHeld = tank;
+    if ((tank && getMSTimeDiff(st.tankSinceMs, now) >= PET_HOLD_DWELL_MS) ||
+        getMSTimeDiff(st.engageMs, now) >= PET_HOLD_CAP_MS)
+        st.petsFree = 1;
+}
+
+void NoteOpening(PpState& st, Player* bot)
+{
+    if (st.openingNoted)
+        return;
+
+    st.openingNoted = true;
+    PpOpening const* op = ppOpenings.Find(bot->GetInstanceId());
+    st.openingLead = op && op->ready ? getMSTimeDiff(op->readyMs, st.engageMs) : 0;
+    st.openingHeld = !op || !op->checked ? OPENING_WAIT_UNRUN : (op->ready ? op->lastWait : op->wait);
+}
+
+bool RitualPortalUp(Player* member)
+{
+    return member->getClass() == CLASS_WARLOCK &&
+           (member->GetGameObject(SPELL_RITUAL_OF_SOULS_R2) || member->GetGameObject(SPELL_RITUAL_OF_SOULS_R1));
+}
+
+void UpdateOpeningReady(PpOpening& op, Player* bot, uint32 now)
+{
+    if (op.ready || (op.checked && getMSTimeDiff(op.checkedMs, now) < OPENING_CHECK_MS))
+        return;
+
+    op.checked = true;
+    op.checkedMs = now;
+    std::vector<Player*> members;
+    if (Group* group = bot->GetGroup())
+    {
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+            if (IccSameInstance(bot, ref->GetSource()))
+                members.push_back(ref->GetSource());
+    }
+    else
+        members.push_back(bot);
+
+    for (Player* member : members)
+    {
+        uint8 const wait = !member->IsAlive()                                ? OPENING_WAIT_DEAD
+                           : ai::buff::IsWithinPostLoginBuffGrace(member) ? OPENING_WAIT_LOGIN
+                                                                           : 0;
+        if (wait)
+        {
+            op.wait = wait;
+            return;
+        }
+
+        PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (memberAI && ai::blessing::PaladinBlessingPlanner(memberAI).Plan().spellId)
+        {
+            op.wait = OPENING_WAIT_BLESSING;
+            return;
+        }
+    }
+
+    if (std::any_of(members.begin(), members.end(), RitualPortalUp))
+    {
+        if (!op.ritualSeen)
+        {
+            op.ritualSeen = true;
+            op.ritualMs = now;
+        }
+
+        if (getMSTimeDiff(op.ritualMs, now) < OPENING_RITUAL_WAIT_MS)
+        {
+            op.wait = OPENING_WAIT_RITUAL;
+            return;
+        }
+    }
+
+    op.lastWait = op.wait;
+    op.wait = 0;
+    op.readyMs = now;
+    op.ready = true;
+}
+
 void WakeDuties(PpState const& st, std::vector<Player*> const& members)
 {
     for (Player* member : members)
@@ -318,12 +396,15 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
         st.phase3Ms = now;
 
     std::vector<Player*> const members = MembersOnMap(bot);
+    UpdatePetHold(st, boss, now);
     UpdateGate(st, IsHeroic(bot), now);
     UpdateHolder(st, boss, now);
     UpdateWaiter(st, members);
     UpdateSpot(st, boss, now);
     UpdateSlotHealers(st, members);
-    AssignSlots(st, members, now);
+    if (PlagueBounces(st))
+        AssignSlots(st, members, now);
+    UpdateSpacers(st, members);
     UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);
     UpdateEating(st);
@@ -379,6 +460,7 @@ void TickPpEncounter(PlayerbotAI* botAI)
     PpState& st = ppStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     Scan(st, bot, boss, now);
+    NoteOpening(st, bot);
     RefreshDuties(st, bot, boss, now);
     UpdateBrake(st, bot, boss);
     UpdateStay(st, bot);
@@ -387,5 +469,30 @@ void TickPpEncounter(PlayerbotAI* botAI)
     NoteDuties(st, botAI);
 }
 
-void ResetPpEncounter(PlayerbotAI* botAI) { ppStates.Reset(botAI->GetBot()->GetInstanceId()); }
+void TickPpOpening(PlayerbotAI* botAI)
+{
+    Creature* boss = IdlePutricide(botAI);
+    Player* bot = botAI->GetBot();
+    if (!boss || !bot->GetInstanceId())
+        return;
+
+    PpOpening& op = ppOpenings.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    UpdateOpeningReady(op, bot, now);
+    if (!op.placed || getMSTimeDiff(op.placedMs, now) >= OPENING_CHECK_MS)
+    {
+        op.placed = true;
+        op.placedMs = now;
+        UpdateOpeningPlaces(op, boss, MembersOnMap(bot));
+    }
+
+    UpdateOpeningStand(op, botAI, boss);
+}
+
+void ResetPpEncounter(PlayerbotAI* botAI)
+{
+    uint32 const instanceId = botAI->GetBot()->GetInstanceId();
+    ppStates.Reset(instanceId);
+    ppOpenings.Reset(instanceId);
+}
 }

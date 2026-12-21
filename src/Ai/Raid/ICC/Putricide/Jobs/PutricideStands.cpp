@@ -10,6 +10,7 @@
 #include <array>
 #include <cmath>
 #include <iterator>
+#include <string>
 #include <tuple>
 #include <unordered_set>
 #include <utility>
@@ -19,6 +20,7 @@
 #include "GameObject.h"
 #include "ICCData.h"
 #include "ICCSharedHelpers.h"
+#include "PetDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -28,6 +30,7 @@
 #include "PutricideStack.h"
 #include "PutricideTargets.h"
 #include "RaidCombatHelpers.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccPutricide
@@ -54,6 +57,8 @@ constexpr uint8 STAND_TANK = SLOT_COUNT + 1;
 constexpr uint8 STAND_STAY = STAND_TANK + 1;
 constexpr uint8 STAND_REACH = STAND_STAY + 1;
 constexpr uint8 STAND_MELEE = STAND_REACH + 1;
+constexpr uint8 STAND_PLACE = STAND_MELEE + 1;
+constexpr uint8 STAND_OPENING = STAND_PLACE + 1;
 constexpr float REACH_LEAVE = 24.0f;
 constexpr float REACH_BACK = 16.0f;
 constexpr float REACH_RADIUS = 13.0f;
@@ -92,6 +97,31 @@ constexpr float RING_REHOLD = 10.0f;
 
 constexpr float SLOT_MARGIN = 1.0f + PP_STAND_PARK;
 constexpr float STAY_HEAL_MARGIN = 4.0f;
+
+constexpr float PLACE_KEEP_MARGIN = PP_STAND_PARK;
+constexpr float PLACE_PICK_MARGIN = PLACE_KEEP_MARGIN + 1.0f;
+constexpr float PLACE_PUDDLE_AHEAD = 2.0f;
+constexpr float PLACE_REACH_SLACK = 3.0f;
+constexpr float PLACE_FLOOR_SLACK = 1.0f;
+constexpr float PLACE_ROOM_SLACK = 1.0f;
+constexpr float PLACE_SPREAD = PP_CARRIER_CLEAR;
+constexpr float PLACE_SPREAD_SLACK = 0.5f;
+constexpr float PLACE_RING_STEP = 1.5f;
+constexpr float PLACE_RING_MAX = 50.0f;
+constexpr uint8 PLACE_BEARINGS = 24;
+constexpr uint32 PLACE_RETRY_MS = 1000;
+constexpr float HUNTER_DEAD_ZONE = 5.0f;
+constexpr float HUNTER_ADD_FLOOR = 8.0f;
+
+constexpr uint8 OPENING_SPOT = PP_WALL_FIRST + 4;
+constexpr float OPENING_MARGIN = 3.0f;
+constexpr float OPENING_PET_MARGIN = 1.0f;
+constexpr uint8 OPENING_RINGS = 6;
+constexpr float OPENING_RING_STEP = 1.5f;
+constexpr int32 OPENING_ARC_STEPS = 20;
+constexpr float OPENING_ARC_STEP = 2.0f * PI_F / 180.0f;
+constexpr float OPENING_SPACING_SLACK = 0.1f;
+constexpr float OPENING_PATH_SLACK = PP_STAND_PARK;
 
 struct Offset
 {
@@ -162,13 +192,12 @@ Position SpotPos(uint8 id)
 
 bool IsGroupSlot(uint8 id) { return id >= 1 && id <= GROUP_SLOTS; }
 
-Position SlotPos(PpState const& st, uint8 group, uint8 id)
+Position SlotAt(Position const& spot, bool packed, uint8 group, uint8 id)
 {
-    Position const& spot = st.spotPos;
     float const bearing = GroupBearing(group);
     if (IsGroupSlot(id))
     {
-        Offset const& at = GroupOffsets(PlagueBounces(st))[id - 1];
+        Offset const& at = GroupOffsets(packed)[id - 1];
         float const c = std::cos(bearing);
         float const s = std::sin(bearing);
         return Position(spot.GetPositionX() + at.along * c - at.across * s,
@@ -179,6 +208,8 @@ Position SlotPos(PpState const& st, uint8 group, uint8 id)
     float const step = (back / 2) * (back % 2 ? 1.0f : -1.0f) * BACK_STEP_DEG;
     return RingPoint(spot, BACK_RADIUS, bearing * 180.0f / PI_F + step);
 }
+
+Position SlotPos(PpState const& st, uint8 group, uint8 id) { return SlotAt(st.spotPos, PlagueBounces(st), group, id); }
 
 bool PuddleFouled(PpState const& st, Position const& at, float extra)
 {
@@ -496,6 +527,157 @@ bool ReachSpot(PpState const& st, Player* bot, Creature* boss, Stand const& stan
     return found;
 }
 
+struct PlaceAim
+{
+    Unit* unit = nullptr;
+    float reach = 0.0f;
+    float floor = 0.0f;
+    bool settled = true;
+};
+
+bool Places(PpState const& st, Player* bot)
+{
+    return !PlagueBounces(st) && !IsTankPlayer(bot) && (PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot)) &&
+           !IsVictimOf(st.oozes, bot->GetGUID());
+}
+
+PlaceAim AimOf(PpState const& st, Player* bot, Creature* boss)
+{
+    PlaceAim aim;
+    bool const himSettled = !st.passive && !boss->isMoving();
+    if (PlayerbotAI::IsHeal(bot))
+    {
+        Unit* victim = boss->GetVictim();
+        Player* holder = victim ? victim->ToPlayer() : nullptr;
+        if (!holder || holder == bot)
+            holder = MemberOf(bot, st.waiter.Get());
+        if (holder == bot)
+            holder = nullptr;
+
+        aim.unit = holder ? static_cast<Unit*>(holder) : boss;
+        aim.reach = sPlayerbotAIConfig.HealDistance - STAY_HEAL_MARGIN;
+        aim.settled = holder ? !holder->isMoving() : himSettled;
+        return aim;
+    }
+
+    bool const gas = bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_GAS_VARIABLE, bot));
+    Creature* ooze = gas ? nullptr : KillPick(bot, st.oozes);
+    aim.unit = ooze ? static_cast<Unit*>(ooze) : boss;
+    aim.reach = PpRangedReach(bot);
+    if (bot->getClass() == CLASS_HUNTER)
+        aim.floor = ooze ? HUNTER_ADD_FLOOR : MeleeRange(boss) + HUNTER_DEAD_ZONE;
+
+    aim.settled = ooze || himSettled;
+    return aim;
+}
+
+char const* PlaceBroken(PpState const& st, Player* bot, Position const& at, PlaceAim const& aim, uint32 now,
+                        bool picking)
+{
+    if (at.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS - (picking ? PLACE_ROOM_SLACK : 0.0f))
+        return "room";
+
+    if (aim.settled || picking)
+    {
+        float const distance = aim.unit->GetExactDist2d(at);
+        float const floor = aim.floor > 0.0f && picking ? aim.floor + PLACE_FLOOR_SLACK : aim.floor;
+        if (distance > aim.reach - (picking ? PLACE_REACH_SLACK : 0.0f) || distance < floor)
+            return "reach";
+    }
+
+    float const margin = picking ? PLACE_PICK_MARGIN : PLACE_KEEP_MARGIN;
+    float const ahead = picking ? PLACE_PUDDLE_AHEAD : 0.0f;
+    for (Puddle const& puddle : st.puddles)
+        if (puddle.at.GetExactDist2d(at) < puddle.radius + PUDDLE_GROWTH + ahead + margin)
+            return "puddle";
+
+    for (Bomb const& bomb : st.bombs)
+    {
+        float const distance = bomb.at.GetExactDist2d(at);
+        if (distance < PP_GAS_RADIUS + margin)
+            return "gas";
+
+        if ((picking || bomb.ageMs >= BLAST_ARMED_MS) && distance < PP_BLAST_RADIUS + margin)
+            return "blast";
+    }
+
+    for (Goo const& goo : st.goo)
+        if (static_cast<int32>(goo.landsMs - now) > 0 && goo.at.GetExactDist2d(at) < PP_GOO_RADIUS + margin)
+            return "goo";
+
+    float const spread = PLACE_SPREAD + (picking ? PLACE_SPREAD_SLACK : -PLACE_SPREAD_SLACK);
+    ObjectGuid const guid = bot->GetGUID();
+    for (Spacer const& other : st.spacers)
+        if (other.guid != guid && (picking || !other.place || other.guid < guid) &&
+            other.at.GetExactDist2d(at) < spread)
+            return "spread";
+
+    return nullptr;
+}
+
+bool PickPlace(PpState const& st, Player* bot, PlaceAim const& aim, uint32 now, Position& out)
+{
+    Position const here(bot->GetPositionX(), bot->GetPositionY(), ICC_PP_CENTER.GetPositionZ());
+    for (float radius = 0.0f; radius <= PLACE_RING_MAX; radius += PLACE_RING_STEP)
+    {
+        bool found = false;
+        float best = 0.0f;
+        uint8 const bearings = radius > 0.0f ? PLACE_BEARINGS : 1;
+        for (uint8 step = 0; step < bearings; ++step)
+        {
+            Position const at = AtAngle(here, radius, step * 2.0f * PI_F / PLACE_BEARINGS);
+            if (PlaceBroken(st, bot, at, aim, now, true))
+                continue;
+
+            float const toAim = aim.unit->GetExactDist2d(at);
+            if (!found || toAim < best)
+            {
+                out = at;
+                best = toAim;
+                found = true;
+            }
+        }
+
+        if (found)
+            return true;
+    }
+
+    return false;
+}
+
+void PlaceStand(PpState const& st, Player* bot, Creature* boss, Stand& stand, Position& spot)
+{
+    uint32 const now = getMSTime();
+    PlaceAim const aim = AimOf(st, bot, boss);
+    Position const here(bot->GetPositionX(), bot->GetPositionY(), ICC_PP_CENTER.GetPositionZ());
+    bool const had = stand.held && stand.id == STAND_PLACE;
+    if (!had)
+        stand.placeTriedMs = 0;
+
+    spot = had ? stand.spot : here;
+    if (had && stand.parked && bot->GetExactDist2d(spot) > PP_STAND_UNPARK &&
+        !PlaceBroken(st, bot, here, aim, now, false))
+        spot = here;
+
+    char const* broken = PlaceBroken(st, bot, spot, aim, now, false);
+    if (!broken || (stand.placeTriedMs && getMSTimeDiff(stand.placeTriedMs, now) < PLACE_RETRY_MS))
+        return;
+
+    Position picked;
+    if (!PickPlace(st, bot, aim, now, picked))
+    {
+        stand.placeTriedMs = now;
+        return;
+    }
+
+    stand.placeTriedMs = 0;
+    ++stand.placePicks;
+    NoteDerived(bot, "pp.place",
+                std::string(broken) + " " + std::to_string(std::lround(bot->GetExactDist2d(picked))) + " #" +
+                    std::to_string(stand.placePicks));
+    spot = picked;
+}
+
 bool SlotUsable(PpState const& st, uint8 group, uint8 id, uint32 now, bool ahead = false)
 {
     Position const spot = SlotPos(st, group, id);
@@ -774,6 +956,22 @@ void AssignSlots(PpState& st, std::vector<Player*> const& members, uint32 now)
     }
 }
 
+void UpdateSpacers(PpState& st, std::vector<Player*> const& members)
+{
+    st.spacers.clear();
+    if (!st.heroic || PlagueBounces(st))
+        return;
+
+    for (Player* member : members)
+    {
+        auto const held = st.stands.find(member->GetGUID());
+        if (held != st.stands.end() && held->second.held && held->second.id == STAND_PLACE)
+            st.spacers.push_back({member->GetGUID(), held->second.spot, true});
+        else if (!member->isMoving())
+            st.spacers.push_back({member->GetGUID(), member->GetPosition(), false});
+    }
+}
+
 void UpdateRings(PpState& st, Creature* boss)
 {
     if (!st.openingEndMs)
@@ -818,6 +1016,11 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
         }
         else if (ReachSpot(st, bot, boss, stand, spot))
             id = STAND_REACH;
+        else if (Places(st, bot))
+        {
+            id = STAND_PLACE;
+            PlaceStand(st, bot, boss, stand, spot);
+        }
         else if (IsStaying(st, bot))
         {
             id = STAND_STAY;
@@ -946,12 +1149,210 @@ bool IsPpCircleDue(PlayerbotAI* botAI)
         return false;
 
     Stand const* stand = HeldStand(botAI);
-    if (!stand || !stand->parked || stand->id < 1 || stand->id > SLOT_COUNT)
+    if (!stand || !stand->parked || ((stand->id < 1 || stand->id > SLOT_COUNT) && stand->id != STAND_PLACE))
         return false;
 
     GameObject* circle = bot->GetGameObject(SPELL_PP_DEMONIC_CIRCLE);
     bool const left = circle && st->phase == 3 && st->spot.Get() == PP_SPOT_TABLE &&
                       circle->GetExactDist2d(stand->spot) > CIRCLE_TABLE_REACH;
     return (!circle || left) && botAI->CanCastSpell(CIRCLE_SUMMON, bot);
+}
+
+namespace
+{
+float OpeningClearance(Creature* boss, Player* bot)
+{
+    float clearance = boss->GetAggroRange(bot) + boss->m_CombatDistance + OPENING_MARGIN;
+    for (Unit* minion : bot->m_Controlled)
+    {
+        if (!minion || !minion->IsAlive() || !minion->IsCreature() || minion->IsTotem() ||
+            minion->GetCreatureType() == CREATURE_TYPE_NON_COMBAT_PET)
+            continue;
+
+        clearance = std::max(clearance, boss->GetAggroRange(minion) + boss->m_CombatDistance +
+                                            minion->GetCombatReach() + PET_FOLLOW_DIST + OPENING_PET_MARGIN);
+    }
+
+    return clearance;
+}
+
+bool PathClear(Creature* boss, Position const& from, Position const& to, float clearance)
+{
+    float const dx = to.GetPositionX() - from.GetPositionX();
+    float const dy = to.GetPositionY() - from.GetPositionY();
+    float const lengthSq = dx * dx + dy * dy;
+    float const along =
+        lengthSq > 0.0f ? std::clamp(((boss->GetPositionX() - from.GetPositionX()) * dx +
+                                      (boss->GetPositionY() - from.GetPositionY()) * dy) / lengthSq,
+                                     0.0f, 1.0f)
+                        : 0.0f;
+    Position const nearest(from.GetPositionX() + dx * along, from.GetPositionY() + dy * along, from.GetPositionZ());
+    return boss->GetExactDist2d(nearest) >= clearance;
+}
+
+uint8 GroupToward(Position const& spot, Position const& to)
+{
+    int32 const step = static_cast<int32>(std::lround(AngleTo(spot, to) / (2.0f * PI_F / GROUP_BEARINGS)));
+    return static_cast<uint8>((step % GROUP_BEARINGS + GROUP_BEARINGS) % GROUP_BEARINGS + 1);
+}
+
+bool OpeningSpaced(Position const& at, bool melee, std::vector<Position> const& taken)
+{
+    float const need = (melee ? PACK_SPACING : GROUP_SPACING) - OPENING_SPACING_SLACK;
+    return std::none_of(taken.begin(), taken.end(),
+                        [&](Position const& other) { return other.GetExactDist2d(at) < need; });
+}
+
+bool OpeningPoint(Creature* boss, float clearance, Position const& want, bool melee,
+                  std::vector<Position> const& taken, Position& out)
+{
+    float const distance = boss->GetExactDist2d(want);
+    if (distance >= clearance && want.GetExactDist2d(ICC_PP_CENTER) <= ROOM_RADIUS &&
+        OpeningSpaced(want, melee, taken))
+    {
+        out = want;
+        return true;
+    }
+
+    Position const him = boss->GetPosition();
+    float const base = distance > 0.1f ? AngleTo(him, want) : AngleTo(him, ICC_PP_CENTER);
+    float const nearest = std::max(clearance, distance);
+    bool found = false;
+    float best = 0.0f;
+    for (uint8 ring = 0; ring <= OPENING_RINGS; ++ring)
+        for (int32 step = -OPENING_ARC_STEPS; step <= OPENING_ARC_STEPS; ++step)
+        {
+            Position const at = AtAngle(him, nearest + ring * OPENING_RING_STEP, base + step * OPENING_ARC_STEP);
+            if (at.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS || !OpeningSpaced(at, melee, taken))
+                continue;
+
+            float const off = at.GetExactDist2d(want);
+            if (!found || off < best)
+            {
+                out = at;
+                best = off;
+                found = true;
+            }
+        }
+
+    return found;
+}
+
+Stand const* OpeningHeld(PlayerbotAI* botAI)
+{
+    PpOpening const* op = OpeningState(botAI);
+    if (!op)
+        return nullptr;
+
+    auto const itr = op->stands.find(botAI->GetBot()->GetGUID());
+    return itr != op->stands.end() && itr->second.held ? &itr->second : nullptr;
+}
+}
+
+bool PpLeaderInLab(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Player* leader = botAI->GetGroupLeader();
+    return leader && IccSameInstance(bot, leader) && leader->GetExactDist2d(ICC_PP_CENTER) <= LAB_RADIUS;
+}
+
+void UpdateOpeningPlaces(PpOpening& op, Creature* boss, std::vector<Player*> const& members)
+{
+    std::vector<Player*> healers;
+    std::vector<Player*> casters;
+    std::vector<Player*> hunters;
+    std::vector<Player*> melee;
+    for (Player* member : members)
+    {
+        if (!IsDutyBot(member) || IsTankPlayer(member))
+            continue;
+
+        if (PlayerbotAI::IsHeal(member))
+            healers.push_back(member);
+        else if (PlayerbotAI::IsRanged(member))
+            (member->getClass() == CLASS_HUNTER ? hunters : casters).push_back(member);
+        else
+            melee.push_back(member);
+    }
+
+    for (std::vector<Player*>* role : {&healers, &casters, &hunters, &melee})
+        std::sort(role->begin(), role->end(), IccGuidLess());
+
+    Position const spot = SpotPos(OPENING_SPOT);
+    uint8 const group = GroupToward(spot, ICC_PP_CENTER);
+    uint8 nextGroup = 1;
+    uint8 nextBack = GROUP_SLOTS + 1;
+    op.places.clear();
+    std::vector<Position> taken;
+    auto const place = [&](Player* member, Position const& want, bool melee)
+    {
+        Position out;
+        if (!OpeningPoint(boss, OpeningClearance(boss, member), want, melee, taken, out))
+            return;
+
+        taken.push_back(out);
+        op.places[member->GetGUID()] = out;
+    };
+
+    for (Player* member : hunters)
+        if (nextBack <= SLOT_COUNT)
+            place(member, SlotAt(spot, false, group, nextBack++), false);
+
+    for (std::vector<Player*> const* role : {&healers, &casters})
+        for (Player* member : *role)
+        {
+            if (nextGroup <= GROUP_SLOTS)
+                place(member, SlotAt(spot, false, group, nextGroup++), false);
+            else if (nextBack <= SLOT_COUNT)
+                place(member, SlotAt(spot, false, group, nextBack++), false);
+        }
+
+    Position const him = boss->GetPosition();
+    for (Player* member : melee)
+        place(member, AtAngle(him, OpeningClearance(boss, member), AngleTo(him, spot)), true);
+}
+
+void UpdateOpeningStand(PpOpening& op, PlayerbotAI* botAI, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    Stand& stand = op.stands[bot->GetGUID()];
+    auto const place = op.places.find(bot->GetGUID());
+    bool const wanted =
+        op.ready && IsDutyBot(bot) && place != op.places.end() && PpLeaderInLab(botAI) &&
+        PathClear(boss, bot->GetPosition(), place->second, OpeningClearance(boss, bot) - OPENING_PATH_SLACK);
+    if (!wanted)
+    {
+        stand.held = false;
+        return;
+    }
+
+    if (!stand.held || stand.id != STAND_OPENING || stand.spot.GetExactDist2d(place->second) > 0.5f)
+    {
+        stand.id = STAND_OPENING;
+        stand.spot = place->second;
+        stand.held = true;
+        stand.parked = false;
+    }
+
+    float const distance = bot->GetExactDist2d(stand.spot);
+    stand.parked = stand.parked ? distance <= PP_STAND_UNPARK : distance <= PP_STAND_PARK;
+}
+
+bool IsPpOpeningHeld(PlayerbotAI* botAI) { return OpeningHeld(botAI) != nullptr; }
+
+bool IsPpOpeningReady(PlayerbotAI* botAI)
+{
+    PpOpening const* op = OpeningState(botAI);
+    return op && op->ready;
+}
+
+bool GetPpOpeningWalk(PlayerbotAI* botAI, Position& spot)
+{
+    Stand const* stand = OpeningHeld(botAI);
+    if (!stand || stand->parked)
+        return false;
+
+    spot = stand->spot;
+    return true;
 }
 }

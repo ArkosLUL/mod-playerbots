@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ICCPUTRICIDETARGETS_H
 #define PLAYERBOTS_ICCPUTRICIDETARGETS_H
 
+#include <vector>
+
 #include "Define.h"
 
 class Creature;
@@ -26,6 +28,10 @@ Unit* GetPpTarget(PlayerbotAI* botAI);
 bool IsPpBraked(PlayerbotAI* botAI);
 bool IsPpMinionOnHeldBoss(PlayerbotAI* botAI);
 bool StopPpMinionsOnHeldBoss(PlayerbotAI* botAI);
+
+bool IsPpPetHeld(PlayerbotAI* botAI);
+bool IsPpPetBuffing(Player* bot);
+bool HoldPpPetBuffs(Player* bot, bool held, std::vector<uint32>& heldBuffs);
 }
 
 #endif

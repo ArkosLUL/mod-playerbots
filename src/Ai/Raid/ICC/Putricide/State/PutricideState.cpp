@@ -36,6 +36,7 @@ PpState* LiveFind(PlayerbotAI* botAI)
 }
 
 RaidInstanceState<PpState> ppStates;
+RaidInstanceState<PpOpening> ppOpenings;
 
 PpState const* LiveState(PlayerbotAI* botAI, Creature** boss)
 {
@@ -45,6 +46,11 @@ PpState const* LiveState(PlayerbotAI* botAI, Creature** boss)
 
     PpState const* st = putricide ? ppStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
     return st && st->scanned && getMSTimeDiff(st->scanMs, getMSTime()) <= STATE_STALE_MS ? st : nullptr;
+}
+
+PpOpening const* OpeningState(PlayerbotAI* botAI)
+{
+    return IdlePutricide(botAI) ? ppOpenings.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
 }
 
 void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to)
