@@ -322,11 +322,15 @@ Putricide 25N+25H, Sindragosa 25N+25H and Sartharion `os`, then stop.
 **Lich King r35** (the user, 2026-12-21, "1. A) 2. Yes 3. A) 4. Yes"):
 builds 371 (a, c) and 372 (a), launched from Custom while the three above
 run; it joins their window with the Lich King at 25N and 25H, which then
-waits for all four merges. A session restart stopped its lead before it
-committed; a second lead continues its uncommitted work in the same worktree.
+waits for all four merges.
 
 Merged for that window: Sartharion r2 `81597a675`, Sindragosa r27
-`fa23ac1c0`, Putricide r36 `1e3682d39`, all untested.
+`fa23ac1c0`, Putricide r36 `1e3682d39`, Lich King r35 `910f38ce5` (every
+square, AT and opening place at each 15° of the turn, and the circles 43 and
+45 yd from C, on the platform's floor in navprobe). Window 204 runs the seven
+jobs on `910f38ce5`; report it, then stop. Open for the user: r35's
+question on a leftover Shambling at the first winter, and Putricide r36's
+two.
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
