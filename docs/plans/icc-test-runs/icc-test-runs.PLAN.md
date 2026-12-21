@@ -2451,6 +2451,115 @@ Sindragosa r25 only on the user's go.
     Window 202 showed the need: 55 25H air tombs broke early, 35 Frost Bomb
     deaths (7 before).
 
+Decisions 360-365 are the user's Putricide feedback after window 201
+(`0da797d16`, r35) and its 25H recording, plus answers to the r35 lane's
+questions (2026-12-21). Measured over window 201's 30 25N + 30 25H traces
+(scratchpad `pp_walk.py`, `pp_spot.py`, `pp_spawn.py`). They build as
+Putricide r36 only on the user's go.
+
+360. **Putricide 35% push lead off his own health loss** (2026-12-21): the
+    r35 lane's question 2, as 341 did for 80%. The user: "Yes".
+361. **Putricide casters and healers stand still while it works**
+    (proposed). The user: "Bots spend too much time walking to a specific
+    positions this hurts their DPS", and on the casters' group following
+    him to a far meal (r35 question 3): "They need to reach him to be able
+    to deal damage but I don't think they need to stand near the puddle".
+    Now: in P1-P2 ranged move 29% (25N) / 39% (25H) of their alive time,
+    melee 48% / 58%, a third of it dealing nothing. Casters and healers
+    walk 121-149 yd a minute, 62-85 of it to their slots: slots hang off
+    the spot (`SlotPos`, `PutricideStands.cpp:165-181`), and the spot moves
+    about 4 times a minute, the group's bearing about 6 (puddles, bombs and
+    goo in flight foul slots, `SlotUsable` :499-522); the rest is ooze
+    stacking. Proposed: a caster or healer keeps its place while its
+    target stays in reach (30 yd, hunters 35; healers their heal reach) and
+    the place stays clear of puddles with growth, bomb gas and landing goo,
+    on heroic 4.5 yd from the others (Unbound Plague); only then it walks
+    the shortest way to a place meeting all of them. Slots only seed the
+    pre-pull (364). Ooze stacking unchanged.
+362. **Putricide tanked where the green ooze spawns** (proposed, reverses
+    236's spot 22 in P1-P2). The user: "Are oozes a priority over the
+    boss? They should be". They are (kill order ooze, cloud, him,
+    `ResolveTarget`, `PutricideTargets.cpp:118-190`; melee within 30 yd
+    of a live ooze hit it 83-100% of the time), but a ranged bot skips an
+    add over 30 yd off (35 hunters, :147-150), and ranged stand over 30 yd
+    from a live ooze 27-37% of its life, hitting him 76-78% of that. A
+    new ooze spawns at the east tank stalker (4388, 3213), a median 40 yd
+    from him (35-48); 6% of damage dealers stand within 30 yd of it; melee
+    walking is mostly `reach melee` to adds (128-155 yd a minute). Options:
+    (a) him tanked beside the green tank from the first Slime Puddle on
+    (Wowhead: "drag Professor Putricide directly underneath the green ooze
+    tank to wait for it, but only after the first Slime Puddle"; the
+    video guide's map), new oozes spawning into the melee; cost: each
+    ooze reaches its victim sooner, so more eruptions (25H Ooze Eruption
+    deaths 7.3 a pull now); (b) the disc's north-east edge (330's option
+    c), about 29 yd from the stalker; (c) spot 22 kept, ranged walking
+    into reach of a live ooze. Recommended (a).
+363. **Putricide melee chase a cloud only when it is near** (proposed):
+    melee hit a Gas Cloud only within about 10 yd of them or while it is
+    slowed (lane may tune), else the ooze or him; on 25H 23% of melee
+    moving time is on clouds. Ranged unchanged.
+364. **Putricide pre-pull places** (proposed). The user: "Bots need to
+    pre-position before the fight so they don't spend so much time running
+    to the boss at the start of the fight". Now the raid waits at the drop
+    point 77 yd from his table; first damage at a median 5.5 s. His aggro
+    reach is 23 yd (detection 20 + 3 levels, `Creature::GetAggroRange`).
+    Proposed, as Festergut does: before the pull casters and healers take
+    their opening places 26+ yd from his table (most of spot 22's group
+    slots lie 23-32 yd off it), the rest and the melee wait just outside
+    26 yd nearest their place; the tank pulls as now. Navprobed before
+    merge.
+365. **Putricide 330 back-out** (proposed, the r35 lane's question 1): the
+    heroic 80% wait goes back by his table. Window 201: the transition's
+    first 50 s killed 259 in 29 pulls (round 34: 273; 132 before 330), over
+    the 200 the lane set.
+
+Decisions 366-368 are the user's Sindragosa feedback on the r25 25H
+recording (`sindragosa-25h-20261221-1921-overhead`, trace
+`631_123_sindragosa_1797873761`, video = trace + 10 s). They build as
+Sindragosa r27 only on the user's go.
+
+366. **Sindragosa melee step out of Blistering Cold just past it**
+    (2026-12-21). The user: "they should step just enough to dodge it as
+    to not waste time walking back and forth to their usual place". The
+    screenshot's clump is S (θ0 r30): ranged and healers stand there all
+    ground phase and it is also their Cold escape (back 0.2 s after it
+    lands). Icy Grip lands everyone on her centre (0.0-0.7 yd); they clear
+    29.5 yd 4.3-4.5 s into the 5 s cast, so the run takes the whole cast.
+    Melee (M, r17) run to S or escape 2 (θ20 r30), 13-14 yd from M, back a
+    median 3.7 s after the Cold lands. The Cold reaches 25 yd from her, 3D,
+    no body added (`Spell.cpp:9646-9662`: target reach only for a
+    player-controlled caster); `COLD_RANGE` keeps 29.5. Settled: melee
+    leave along their own line to 27 yd (lane may tune 26.5-29.5), not
+    to the fixed escapes; about 1 s a Cold saved per melee.
+367. **Sindragosa hunters Disengage and mages Blink out of Icy Grip**
+    (2026-12-21). The user: "Do hunters use disengage to break from Ice
+    Grip similar to how warlocks do? If no they should, mages can probably
+    do this as well they just need to face away from Sindragosa". Now only
+    warlocks (Demonic Circle). DBC: Disengage 781 leaps back (speed 20,
+    rise 7.5: about 15.5 yd), 25 s cooldown; Blink 1953 20 yd forward, 15 s;
+    the Cold comes every 65-70 s. Settled: once gripped, a hunter faces her
+    and Disengages, a mage faces its escape and Blinks, each only with a
+    landing on the floor clear of beacons and tombs, then walks the rest;
+    cuts a ~30 yd run (4.3 s) to about 10-15 yd.
+368. **Sindragosa Unchained Magic carriers spread** (proposed, amends 355).
+    The user: "there is a whole balcony available but bots only use the
+    right side of it... They should stand on the balcony just far enough
+    from each other to not damage the other bots and as close to
+    sindragosa as to not waste time running back and forth". The rim nodes
+    are all on the east side because S and escapes 2-3 sit in the west
+    half. Backlash reaches 20 yd (71045, radius index 9). On the probed
+    grid (5 yd nodes, `sg_rim*.py`), outside the Tail Smash zone: at most
+    5 carriers fit on the balcony 21.5 yd apart and off S, M, F', T (the
+    5th 55 yd from her); 6 fit only 10-12 yd apart even with 366 freeing
+    the west half (each Backlash hitting 1-3 carriers, about 1k each),
+    39-55 yd from her (now 7-11 yd apart, 39-55). Off the balcony, on the
+    platform south of her, 6 fit 21.5+ yd apart and off every raid spot,
+    15-43 yd from her: 261 (4404.19, 2484.57), 207 (4394.19, 2464.57), 215
+    (4394.19, 2504.57), 136 (4379.19, 2484.57), 269 (4404.19, 2524.57), 506
+    (4454.19, 2459.57) (grid nodes, not yet checked against the breath or
+    beacons). Options: (a) both halves of the balcony, 10-12 yd apart; (b)
+    the platform, 20+ yd apart, no splash on anyone; (c) as now.
+
 ## Facts
 
 Paths: core scripts `src/server/scripts/Northrend/IcecrownCitadel/` (`inst` =
