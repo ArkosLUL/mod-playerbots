@@ -296,6 +296,22 @@ healing from inside an ice block; the tomb damage model), launched from
 Custom after the window 202 report. Malygos' carrier-spot question and the
 next Sartharion and Malygos rounds wait for the user.
 
+**Window 203, head `4c6e27d26`** (2026-12-21): Sindragosa r26 alone, 60 of
+60 valid, at most 60 raids at once (gap p95 318 ms, max 601). No kill:
+median health left 25N 17/19/19% (closest 5.4%; r25 16/19/17), 25H
+20/21/20% (19/22/22); every pull dies in her last phase (first deaths 25H
+~5:00, 25N ~6:15). Tombs (r25 in brackets): air tombs broken before the 4th
+blast 25H 0 (62), 25N 1 (31); 25H Frost Bomb deaths 1 (35 in 13 pulls); but
+held higher and broken slower: median at the 4th blast 25H 14% (9), 25N 16%
+(13), above 20% 57 and 136 of 363 and 448 (71, 132); break after the hold
+per-pull median 25H 2.4 s (1.45), 25N 3.2 s (2.1), within 4 s 90% and 72%
+(95, 80); Asphyxiation ticks in air tombs 36 and 57 a pull (21, 40), deaths
+7 and 3 (5, 4). Guide: `359 hold` passes 12/30 25H, 1/30 25N; `356 break`
+15/30, 2/30; `asphyxiation` 3/30, 1/30. For r27 (lane retune): the hold
+margin and break pace, aiming at 11-13% at the blast and a 2 s break.
+Decisions 360-370 and the r36/r27 question wait for the user; nothing
+starts until then.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
