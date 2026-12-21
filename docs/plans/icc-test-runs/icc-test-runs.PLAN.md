@@ -291,6 +291,11 @@ radii, map 616 has no mesh).
   46 (64). Open for the next round: tombs broken early, the swap timing.
 The loop stops again.
 
+**Sindragosa r26** (the user, 2026-12-21): builds decisions 358-359 (no
+healing from inside an ice block; the tomb damage model), launched from
+Custom after the window 202 report. Malygos' carrier-spot question and the
+next Sartharion and Malygos rounds wait for the user.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
@@ -2422,6 +2427,29 @@ Sindragosa r25 only on the user's go.
     instead of 2: if holder deaths at the breath rise, the lane may move
     the taunt to 8-10 s after it. F', its 315/325 variants and the Cold
     spot navprobed on the floor at 203.38.
+358. **Sindragosa: no healing from inside an ice block** (2026-12-21):
+    reverses 313 in the air and the last phase. No bot walks into a tomb's
+    ice block to heal its prisoner: a real player cannot enter the solid
+    block, and the guides call tombed players unhealable (the block breaks
+    line of sight: `sindragosa.wowhead.md:69`, `sindragosa.wt25.md:81` under
+    `build-icc-wt/_guides/text/`). Beacon targets keep their pre-shields and
+    HoTs; prisoners are saved by breaking tombs in time. The user: "Yes, do
+    that".
+359. **Sindragosa tomb damage model** (2026-12-21): a model of each air
+    tomb's incoming damage keeps every tomb alive until the 4th Frost Bomb
+    lands and breaks them all as fast as possible after it. Before the
+    blast it counts what will still land on a tomb (casts and missiles in
+    flight, DoT and ground-AoE ticks left, splash and multi-target spells,
+    pets, melee swings) and lets a bot add damage only while the tomb
+    still survives it; after the blast everything lands at once. The 10%
+    hold (356) becomes the model's target, lowered only while no tomb
+    breaks early (lane may tune). Measures: no air tomb broken before the
+    4th blast, every air tomb broken within a few seconds of it, tomb
+    health at the blast as low as the model allows. The user: "we also
+    need to make a comprehensive model to break tombs as fast as possible
+    after the 4 bomb has landed but keep them alive before it lands".
+    Window 202 showed the need: 55 25H air tombs broke early, 35 Frost Bomb
+    deaths (7 before).
 
 ## Facts
 
