@@ -2280,6 +2280,107 @@ Eternity (2026-12-21), each with a read-only investigation over windows
     flank spot until the explosion is over.
     Both builds wait for the user's go.
 
+Decisions 355-357 are the user's Sindragosa feedback on r24 (2026-12-21,
+after its 25H overhead recording), each with a read-only investigation
+over window 200 (`1d5de4ee3`); open until the user answers its questions.
+
+355. **Sindragosa Unchained Magic carriers across the balcony's edge**
+    (2026-12-21). The user: "Unchained magic positioning is wrong - they
+    should be across the edge of the balcony". Now (25H): `PickUnchainedNode`
+    (`SindragosaUnchained.cpp:180-252`, constants :31-39) puts DPS carriers
+    on the platform south and west of her, 57-65 yd from S; only 44% of
+    carrier ground samples stand on the balcony; splash 8 hits a pull, 114
+    of 239 from the south platform. 25N skips the pick (:263-268): its
+    Backlash hits only the carrier (0 of 5218 casts hit anyone; the 20 yd
+    radius exists only on the heroic rows), so 25N stays as is (assumption,
+    decision 30: the mechanic exists only on heroic). "The edge" read as the
+    balcony's outer rim (assumption): its side facing her joins the
+    platform with no drop. Rim nodes clear of T, Tout, M, S, F' and the Cold
+    escapes by 24 yd: 455 (4444.19, 2454.57), 480 (4449.19, 2454.57), 505
+    (4454.19, 2454.57), 531 (4459.19, 2459.57), 557 (4464.19, 2464.57), 583
+    (4469.19, 2469.57), 610-612 (4474.19, 2479.57/2484.57/2489.57), all
+    navprobed on the floor at 203.38; 610 and 612 have no floor 1 yd further
+    out. 22 yd apart only 3 fit; 25H has 6 carriers. Only 455 and 480 reach
+    T for healing (38 yd); DPS reach her from 455-505 at `CAST_REACH` 46,
+    531-557 at 50 (lane may tune; the real limit is about 50.25). Open with
+    the user: where the 3 DPS carriers go (proposed: on the rim too, at 505,
+    531 and 557, 7-10 yd from the next carrier, healers at 455, 583, 610;
+    each Backlash then also hits 1-3 carriers, about 1k a hit today).
+356. **Sindragosa tombs held at 10% until the 4th bomb, then broken at
+    once** (2026-12-21), the triangle of pairs polished and cleaved down
+    with area attacks. The user: "The tombs die too slow, they can wait at
+    10% health for the 4th bomb and then explode them as soon as possible.
+    The new tomb positionings should be polished and it they need to be
+    cleaved down with AoE abilities more aggressively, currently they die
+    too slow and it looks like there is a block on AoE". Now: air tombs
+    already hold at 10% at 25-man (15% at 10-man), the kept bomb covers 5
+    points higher (`SindragosaTargets.cpp:33-61`); at the 4th blast the
+    median tomb still stands at 22.4% (25N) / 19.1% (25H), the raid's
+    111k/135k a second is about 10% short of taking every tomb to 10%.
+    Release comes 0.1 s after the 4th blast, then all tombs take a median
+    9.4 / 8.9 s: everyone takes the same tomb (`PickTomb(AnyTomb)`,
+    `:192-196`), melee after touchdown take only her back half (P2 alone,
+    `UpdateRearTombs`, `SindragosaTick.cpp:269-280`). P1 (nearest her) lags
+    15-18 points all hold and holds 19 of 25H's 39 tomb deaths. Two AoE
+    blocks:
+    - Ground-targeted AoE never lands on a tomb (Blizzard, Flamestrike,
+      Volley, Rain of Fire, Hurricane, Shadowfury, Blood Boil 0 casts in 60
+      pulls; Death and Decay 4): `PlayerbotAI::CastSpell` aims at the tomb's
+      centre (`PlayerbotAI.cpp:3848-3852`), inside its Ice Block (gameobject
+      201722, display 9244, size 1.5), and the core's sight check for a
+      point (`Spell.cpp:6216-6245`) fails. Navprobed with the six blocks
+      placed: every caster-to-tomb-centre line from the stage and three
+      raid spots is blocked (24 of 24), all clear without them; the
+      triangle's centre (4434.0, 2481.07), 7.6-10.3 yd from all six spots,
+      is on the floor and in sight from all four. The core adds the tomb's
+      combat reach (6 yd, `creature_model_info`) to an area spell's radius
+      (`Spell.cpp:9650-9655`), so an 8 yd spell there reaches all six; so
+      does nearly any AoE cast near the triangle, since pairs sit 13 yd
+      apart.
+    - `SindragosaMultipliers.cpp:132-135` zeroes every area spell once a
+      held tomb within 12 yd of the bot or its target is under 25% (floor +
+      15), a median 17 s into the 24 s hold.
+    Proposed (vetoable): the covers hold at 10% too; ground AoE cast at the
+    triangle's centre (a point clear of every block, lane may move it);
+    the splash cut only for damage spells, measured from where the spell
+    lands with its radius + 6 yd, at floor + 5 (lane may tune); multi-target
+    spells (Cleave, Chain Lightning, Multi-Shot) cut only against a floored
+    partner within 5 yd; at release each bot first breaks the tomb it hid
+    behind, then spreads by health per attacker; for the first bomb ranged
+    cast where they stand and start the hide walk just in time; 10-man
+    keeps 15% (its tombs hold a quarter of the health). Open with the user:
+    spare tombs still broken early once the 4th marker shows (proposed:
+    yes, their prisoners get out before Asphyxiation); melee after
+    touchdown also break front-half tombs 40° or more off her line to her
+    tank, over 10 yd from her tank (proposed: yes; reverses the earlier
+    back-half-only rule); ranged casts started to land 0.4 s after the 4th
+    blast (proposed: yes); 25N's lone tomb moved from P1 to the back pair by
+    dropping (4438.0, 2490.57) from 25N's spots (proposed: yes).
+357. **Sindragosa off-tank waits on the melee side near her head; swaps
+    follow a breath** (2026-12-21). The user: "Off tank should wait on the
+    opposite side (on the side with melee) but position himself closer to
+    the head. The tank swap should be done after the breath so that both
+    tanks are not hit with it, the tank that will handle the swap should
+    position himself before the swap in such a way as to not endanger the
+    raid when the swap is performed". Now: the free tank waits at F (θ225
+    r18, south, front flank, `SindragosaCommon.h:76-85`); planned swaps run
+    in the last phase only (`SindragosaTanks.cpp:116-155, 221-248`): walk to
+    T 12 s after the breath starts, taunt from 16 s (`SWAP_WALK_MS`,
+    `SWAP_TAUNT_MS`), about 6 s before the next breath; her turn at a swap
+    is 0° median. Breaths hitting both tanks: 25N 3 of 412, 25H 4 of 332,
+    3 of the 25H ones the outgoing tank walking back from A's Buffet hide
+    across her front to F. Plan (the user's words, numbers lane may tune):
+    the free tank waits at F' θ320 r14 (4429.91, 2475.57), north, 14 yd from
+    T, outside the breath and Cleave (11.5 yd from the holder); its Cold run
+    turns toward her head, θ300 r27 (4432.69, 2461.19); after a breath's
+    cast ends the incoming tank walks to T and taunts from there, so she
+    does not turn; the outgoing tank goes north to F' or its Buffet hide.
+    Swaps stay last-phase only (Mystic Buffet is cast only there). Taunting
+    right after the breath brings about 4 Buffet stacks into the next one
+    instead of 2: if holder deaths at the breath rise, the lane may move
+    the taunt to 8-10 s after it. F', its 315/325 variants and the Cold
+    spot navprobed on the floor at 203.38.
+
 ## Facts
 
 Paths: core scripts `src/server/scripts/Northrend/IcecrownCitadel/` (`inst` =
