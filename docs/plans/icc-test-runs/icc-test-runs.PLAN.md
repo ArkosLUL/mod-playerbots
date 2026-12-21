@@ -319,6 +319,11 @@ tomb hold and break retune window 203 asks for; Sartharion builds 369 (a, b,
 d) and 370 (a). Launched from Custom. After all three merge: one window with
 Putricide 25N+25H, Sindragosa 25N+25H and Sartharion `os`, then stop.
 
+**Lich King r35** (the user, 2026-12-21, "1. A) 2. Yes 3. A) 4. Yes"):
+builds 371 (a, c) and 372 (a), launched from Custom while the three above
+run; it joins their window with the Lich King at 25N and 25H, which then
+waits for all four merges.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
@@ -2662,8 +2667,9 @@ second of video 2:00-4:29 in `build-icc-wt/_guides/img/video/the-lich-king-traps
 (named by video time, contact sheets in `sheets/`; the section itself is
 `_guides/video-raw/lk-guide-hk1zwGAl0-4/lk-guide-p1.mp4`).
 
-371. **Lich King phase one in the guide's trap squares** (proposed, amends
-    229, 308, 322 and 348). The user: "The positioning in Phase 1 is not how
+371. **Lich King phase one in the guide's trap squares** (2026-12-21, the
+    user: (a) and (c), builds in r35; replaces 229's squares and 348's L1
+    hold, amends 308). The user: "The positioning in Phase 1 is not how
     I want it. The video guide has good visual explanations during the
     shadow trap section so you need to make more screenshots to better
     understand concept of shadow trap segmenting". The guide (frames
@@ -2690,7 +2696,8 @@ second of video 2:00-4:29 in `build-icc-wt/_guides/img/video/the-lich-king-traps
     or (b) beside L1, where 348 holds him now; and (c) the holder moves him
     into his second square when traps fill his first, or (d) he stays put
     and melee step off as now.
-372. **Lich King ghouls on the free tank** (proposed). The user: "Ghouls are
+372. **Lich King ghouls on the free tank** (2026-12-21, the user: (a),
+    builds in r35). The user: "Ghouls are
     just attacking whatever they want, the goal is to have them on an
     off-tank". Window 201 25H: a ghoul's victim was a tank 54% of the time
     (the holder included), a melee bot 37%, ranged 7%, a healer 2%; ghouls
