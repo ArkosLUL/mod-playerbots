@@ -258,17 +258,13 @@ bool EngageSquare(LkState const& st, Creature* boss, uint8 group, uint8& square)
 void MoveFouledSquares(LkState& st)
 {
     uint8 const his = st.hisSquare;
-    if (SquareFouled(st, his))
+    uint8 other = 0;
+    if (SquareFouled(st, his) && (FreeSquareNear(st, his, BLOCK_SQUARES, SQUARE_COUNT, other) ||
+                                  FreeSquareNear(st, his, 0, BLOCK_SQUARES, other)))
     {
-        uint8 const second = st.hisSquare == HIS_SQUARE ? HIS_SQUARE + 1 : HIS_SQUARE;
-        uint8 next = 0;
-        if (!SquareTaken(st, second) && !SquareFouled(st, second))
-            st.hisSquare = second;
-        else if (FreeSquareNear(st, st.hisSquare, 0, BLOCK_SQUARES, next))
-            st.hisSquare = next;
+        st.hisSquare = other;
+        st.hisSettled = false;
     }
-
-    st.hisSettled = st.hisSettled && st.hisSquare == his;
 
     uint8 order[SQUARE_GROUPS];
     for (uint8 group = 0; group < SQUARE_GROUPS; ++group)

@@ -214,14 +214,20 @@ the quarter of phase one the layout turned (25n: 10).
    seats on a 4×4 grid in each group's own (`SeatGroup`), a fouled square left
    for the nearest free one (`MoveFouledSquares`), AT beside the block. Traps
    key on their 3 yd trigger (`TRAP_CLEAR` 11 to 6), or no square stays usable.
-2. 371 (c): he is moved to his other square, else a free block one
-   (`hisSquare`, `HolderSpot`). The first draft put the holder 3 yd past the
+2. 371 (c): he is moved to the nearest free one of his two squares, else of the
+   block (`hisSquare`, `HolderSpot`). The first draft put the holder 3 yd past the
    new square's centre, within his 7.5 yd stop, so he would have moved 5 yd or
    not at all; it now walks 7 yd past the centre until he is 2 yd inside.
 3. 372 (a): the free tank's pickup by class (`AssignPickup`,
    `Jobs/LichKingTanks.cpp`, `lk.pickup`) once a wave is 2.5 s out, a loose,
    due or rising Shambling first. Baseline on the free tank: 40.5% of ghoul
-   samples at 25n, 32.5% at 25h, first after 15.6 and 17.7 s.
+   samples at 25n, 32.5% at 25h, first after 15.6 and 17.7 s. From the review:
+   its rotation leaves Avenger's Shield and Death and Decay to the pickup
+   (`IsLkPickupSpellHeld`), since the shield went out at 0:03, 0:34 and 1:05 and
+   was on cooldown at 157 of 184 waves with a paladin free tank; Faerie Fire
+   (Feral) for a druid, which held a Shambling, so couldn't walk to Swipe, at 55
+   of 72 waves; runes checked before Death and Decay; no Righteous Defense on
+   his victim.
 4. 351: the heroic turn 15° every 3 s (2 s kept on normal, where 75-70% takes
    24.5 s against 40 s).
 5. Reader: `--ghouls`, plague carries by end, square moves, `371 squares`,
@@ -240,6 +246,7 @@ the quarter of phase one the layout turned (25n: 10).
 - Heroic turn 3 s: back to 2 s if 25h deaths to Shamblings while turning stay
   over 169, or `351 winter`'s median falls under 84%.
 - Pickup walk: dropped if 25h Shamblings' first victims off tanks rise.
+- Pickup hold: dropped if 25h `add tank` misses with a paladin free tank rise.
 
 **Next window must show:** `371 squares` 75% in every pull; `371 his` 75%;
 `371 traps` at most 4 hits; `372 ghouls` 75%, reached within 8 s; `373 plague`

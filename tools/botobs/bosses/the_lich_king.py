@@ -66,8 +66,8 @@ What the generic views miss here:
   Then the square moves: a phase one `lk.stand` `square <n>` changing its number, the bots making the
   same change within 1.5 s counted as one group's move, and the holder's `holder <n>`, his square.
 - **`lk.pickup` is the free tank's ghoul pickup**: the rule (`dnd`, `grip`, `shield`, `defense`,
-  `clap`, `throw`, `swipe`) with the ghoul or the member whose ghouls it taunts, or `walk <rule>` while
-  it walks into that spell's reach. `--ghouls` splits phase one ghoul snapshots by their victim's duty
+  `clap`, `throw`, `swipe`, `faerie`) with the ghoul or the member whose ghouls it taunts, or
+  `walk <rule>` while it walks into that spell's reach. `--ghouls` splits phase one ghoul snapshots by their victim's duty
   (`free`, `holder`, `stand-in` from `lk.tank`, else the member's role) and times each ghoul from its
   first snapshot to its first on the free tank or stand-in.
   `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the bucket, and `edge` a warlock

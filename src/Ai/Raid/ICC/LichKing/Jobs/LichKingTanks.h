@@ -45,6 +45,7 @@ bool IsLkTankFormDue(PlayerbotAI* botAI);
 char const* GetLkTankStance(PlayerbotAI* botAI);
 Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
 bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target);
+bool IsLkPickupSpellHeld(PlayerbotAI* botAI);
 bool IsLkReaperTauntDue(PlayerbotAI* botAI);
 Unit* GetLkReaperExternal(PlayerbotAI* botAI, uint32& spellId);
 bool IsLkReaperTauntKept(PlayerbotAI* botAI);

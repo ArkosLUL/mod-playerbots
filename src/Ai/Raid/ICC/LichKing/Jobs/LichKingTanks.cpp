@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "DBCStores.h"
 #include "ICCSharedHelpers.h"
 #include "LichKingControl.h"
 #include "Player.h"
@@ -105,6 +106,7 @@ constexpr PickupRule PICKUP_RULES[] = {
     {CLASS_WARRIOR, "clap", "thunder clap", PickupAim::Self, PICKUP_SELF_REACH},
     {CLASS_WARRIOR, "throw", "heroic throw", PickupAim::Unit, 30.0f},
     {CLASS_DRUID, "swipe", "swipe (bear)", PickupAim::Self, PICKUP_SELF_REACH},
+    {CLASS_DRUID, "faerie", "faerie fire (feral)", PickupAim::Unit, 30.0f},
 };
 
 int32 MsAfter(uint32 from, uint32 to) { return static_cast<int32>(to - from); }
@@ -298,6 +300,25 @@ Player* LoadedFreeTank(LkState const& st, Player* bot)
 
     size_t const load = ShamblingLoad(st, tank);
     return (load >= FREE_LOAD && tank->GetHealthPct() < FREE_LOAD_PCT) || FrenzyOn(st, tank) ? tank : nullptr;
+}
+
+bool RunesReady(Player* bot, SpellInfo const* info)
+{
+    SpellRuneCostEntry const* cost =
+        info->PowerType == POWER_RUNE ? sSpellRuneCostStore.LookupEntry(info->RuneCostID) : nullptr;
+    if (!cost)
+        return true;
+
+    int32 ready[NUM_RUNE_TYPES] = {};
+    for (uint8 i = 0; i < MAX_RUNES; ++i)
+        if (!bot->GetRuneCooldown(i))
+            ++ready[bot->GetCurrentRune(i)];
+
+    int32 death = ready[RUNE_DEATH];
+    for (uint8 type = 0; type < RUNE_DEATH; ++type)
+        death -= std::max(0, static_cast<int32>(cost->RuneCost[type]) - ready[type]);
+
+    return death >= 0;
 }
 
 AddInfo const* EmergingShambling(LkState const& st, uint32 now)
@@ -584,6 +605,7 @@ void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
     float sumX = 0.0f;
     float sumY = 0.0f;
     uint32 oldest = 0;
+    Unit* const struck = boss->GetVictim();
     std::unordered_map<ObjectGuid, size_t> attacked;
     for (AddInfo const& add : st.adds)
     {
@@ -595,7 +617,7 @@ void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
         sumY += add.pos.GetPositionY();
         oldest = std::max(oldest, getMSTimeDiff(add.seenMs, now));
         Player* victim = add.emerged ? PlayerOf(bot, add.victim) : nullptr;
-        if (victim && !IsLkTankPlayer(victim))
+        if (victim && victim != struck && !IsLkTankPlayer(victim))
             ++attacked[add.victim];
     }
 
@@ -616,7 +638,8 @@ void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
     for (PickupRule const& rule : PICKUP_RULES)
     {
         uint32 const spellId = rule.cls == tank->getClass() ? SpellIdOf(ai, rule.spell) : 0;
-        if (!KnownReady(tank, spellId))
+        SpellInfo const* info = KnownReady(tank, spellId);
+        if (!info || !RunesReady(tank, info))
             continue;
 
         PickupDuty pick{rule.rule, spellId, ObjectGuid::Empty, centre, rule.aim == PickupAim::Ground, false};
@@ -1001,6 +1024,12 @@ bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target)
 
     target = duty.unit.IsEmpty() ? bot : ObjectAccessor::GetUnit(*bot, duty.unit);
     return target && target->IsAlive() && botAI->CanCastSpell(duty.spell, target);
+}
+
+bool IsLkPickupSpellHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->phase == IccLichKingPhaseId::One && st->freeTank == botAI->GetBot()->GetGUID();
 }
 
 bool IsLkReaperTauntDue(PlayerbotAI* botAI)
