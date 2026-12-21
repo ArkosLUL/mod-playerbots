@@ -36,8 +36,7 @@ enum class WalkKind : uint8
     Beacon,
     BuffetHide,
     Unchained,
-    Stand,
-    Block
+    Stand
 };
 
 struct TombInfo
@@ -52,6 +51,32 @@ struct TombInfo
     bool skulled = false;
     bool air = false;
     uint32 seenMs = 0;
+};
+
+struct TombLedger
+{
+    ObjectGuid guid;
+    Position pos;
+    float maxHp = 0.0f;
+    float hp = 0.0f;
+    float floorHp = 0.0f;
+    float marginHp = 0.0f;
+    float due = 0.0f;
+    float booked = 0.0f;
+    float drain = 0.0f;
+    bool aimed = false;
+    std::unordered_map<ObjectGuid, float> swings;
+};
+
+struct TombTrack
+{
+    uint32 ms = 0;
+    float hp = 0.0f;
+    float rate = 0.0f;
+    bool aimed = true;
+    std::vector<std::pair<uint32, float>> soon;
+    uint32 notedMs = 0;
+    std::string noted;
 };
 
 struct MarkerInfo
@@ -104,9 +129,6 @@ struct SgBotState
     Position freeWaitSpot;
     Position freeWaitBeacon;
     uint32 freeWaitMs = 0;
-
-    ObjectGuid blockTomb;
-    Position blockSpot;
 
     uint16 unchainedFor = 0;
     Position unchainedSpot;
@@ -189,11 +211,14 @@ struct SgState
     uint32 airStartMs = 0;
     bool stationReached = false;
     bool released = false;
-    bool blastHold = false;
     std::unordered_set<ObjectGuid> airMarkers;
+    uint32 lastMarkerMs = 0;
     RaidObs::ObsValue<uint32> bombs{"sg.bombs"};
     RaidObs::ObsValue<bool> tombhold{"sg.tombhold"};
     uint32 lastBlastMs = 0;
+    uint32 horizonMs = 0;
+    std::vector<TombLedger> ledgers;
+    std::unordered_map<ObjectGuid, TombTrack> tracks;
     std::unordered_set<ObjectGuid> meleeTombs;
 
     RaidObs::ObsGuidMap<uint8> beacon{"sg.beacon"};
@@ -208,7 +233,6 @@ struct SgState
     std::unordered_map<ObjectGuid, ObjectGuid> freedom;
     ObjectGuid coverBy;
     ObjectGuid newestTomb;
-    std::unordered_set<ObjectGuid> coverTombs;
 
     RaidObs::ObsGuidMap<uint8> raidCover{"sg.raidcover"};
     bool raidCoverOpen = false;

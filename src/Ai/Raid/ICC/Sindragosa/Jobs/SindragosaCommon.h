@@ -61,6 +61,8 @@ enum class IccSindragosaPhaseId : uint8
 
 constexpr float GATE_RANGE = 120.0f;
 constexpr size_t BOMBS_PER_AIR_PHASE = 4;
+constexpr uint32 BOMB_LANDS_MS = 5500;
+constexpr uint32 BOMB_GAP_MS = 6000;
 constexpr float BUFFET_HIDE_BEHIND = 4.0f;
 constexpr float HEAL_REACH = 38.0f;
 constexpr float BACKLASH_KEEP = 23.0f;

@@ -74,15 +74,6 @@ public:
     bool IsActive() override;
 };
 
-class IccSindragosaBlockTrigger : public Trigger
-{
-public:
-    static constexpr char const* Name = "icc sindragosa block heal";
-
-    IccSindragosaBlockTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
-    bool IsActive() override;
-};
-
 class IccSindragosaBuffetHideTrigger : public Trigger
 {
 public:

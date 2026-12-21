@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "SindragosaTargets.h"
+#include "SindragosaTombModel.h"
 #include "Multiplier.h"
 #include "RaidSplash.h"
 
@@ -36,9 +37,7 @@ private:
     struct Kind
     {
         uint8 flags = 0;
-        float radius = 0.0f;
-        bool atCaster = false;
-        SpellInfo const* info = nullptr;
+        IccSindragosa::SgActionShape shape;
     };
 
     Kind const& KindOf(Action* action);

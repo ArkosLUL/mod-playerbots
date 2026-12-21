@@ -6,6 +6,9 @@
 
 #include "SindragosaMultipliers.h"
 
+#include <set>
+#include <string>
+
 #include "Creature.h"
 #include "GenericSpellActions.h"
 #include "SindragosaCommon.h"
@@ -27,6 +30,8 @@ constexpr float CHAIN_PARTNER_REACH = 5.0f;
 constexpr uint8 KIND_DOT = 1 << 0;
 constexpr uint8 KIND_SPLASH = 1 << 1;
 constexpr uint8 KIND_CHAIN = 1 << 2;
+
+std::set<std::string> const PASSIVE_SPLASHES = {"blade flurry", "sweeping strikes", "bladestorm", "killing spree"};
 
 bool MostlyPeriodic(SpellInfo const* info, Player* caster)
 {
@@ -87,26 +92,35 @@ IccSindragosaTombMultiplier::Kind const& IccSindragosaTombMultiplier::KindOf(Act
         return cached->second;
 
     Kind kind;
+    SgActionShape& shape = kind.shape;
     if (CastSpellAction* spell = dynamic_cast<CastSpellAction*>(action))
     {
         uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell->getSpell())->Get();
-        kind.info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (MostlyPeriodic(kind.info, bot))
+        shape.info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (MostlyPeriodic(shape.info, bot))
             kind.flags |= KIND_DOT;
 
-        if (kind.info)
-            kind.atCaster =
-                !(kind.info->GetExplicitTargetMask() & (TARGET_FLAG_UNIT_MASK | TARGET_FLAG_DEST_LOCATION));
+        if (shape.info)
+        {
+            shape.atCaster =
+                !(shape.info->GetExplicitTargetMask() & (TARGET_FLAG_UNIT_MASK | TARGET_FLAG_DEST_LOCATION));
+            for (SpellEffectInfo const& effect : shape.info->Effects)
+                shape.chain = shape.chain || effect.ChainTarget > 1;
+        }
     }
 
     bool const summon = SummonSplashes(action);
-    if (summon || (SpellSplashes(botAI, action) && SgSpellDamages(kind.info)))
+    shape.area = SpellSplashes(botAI, action) && SgSpellDamages(shape.info);
+    if (summon || shape.area)
         kind.flags |= KIND_SPLASH;
     else if (MULTI_TARGET_ACTIONS.count(action->getName()))
         kind.flags |= KIND_CHAIN;
 
-    kind.atCaster = kind.atCaster || summon;
-    kind.radius = SgSpellRadius(kind.info, bot);
+    shape.around = summon || PASSIVE_SPLASHES.count(action->getName()) != 0;
+    shape.chain = shape.chain || (kind.flags & KIND_CHAIN);
+    shape.atCaster = shape.atCaster || summon;
+    float const radius = SgAreaRadius(shape.info, bot);
+    shape.radius = radius > 0.0f ? radius : SgSpellRadius(shape.info, bot);
     return _kinds.emplace(action, kind).first->second;
 }
 
@@ -114,6 +128,14 @@ float IccSindragosaTombMultiplier::GetValue(Action* action)
 {
     if (!action || dynamic_cast<CastHealingSpellAction*>(action))
         return 1.0f;
+
+    Kind const& kind = KindOf(action);
+    Unit* target = action->GetTarget();
+    if (!target)
+        target = AI_VALUE(Unit*, "current target");
+
+    if (!SgAirActionFits(botAI, kind.shape, target))
+        return 0.0f;
 
     uint32 const now = getMSTime();
     if (now != _checkedMs)
@@ -125,15 +147,6 @@ float IccSindragosaTombMultiplier::GetValue(Action* action)
     if (_held.empty())
         return 1.0f;
 
-    Kind const& kind = KindOf(action);
-    Unit* target = action->GetTarget();
-    if (!target)
-        target = AI_VALUE(Unit*, "current target");
-
-    int32 waitMs = 0;
-    if (kind.info && IsSgLeadCaster(botAI, &waitMs) && static_cast<int32>(SgFirstHitMs(kind.info, bot)) >= waitMs)
-        return 1.0f;
-
     if (target && target->GetEntry() == NPC_SG_ICE_TOMB)
         for (SgHeldTomb const& tomb : _held)
             if (tomb.guid == target->GetGUID() &&
@@ -141,8 +154,9 @@ float IccSindragosaTombMultiplier::GetValue(Action* action)
                 return 0.0f;
 
     if (kind.flags & KIND_SPLASH)
-        return SgSplashesHeldTomb(_held, kind.atCaster || !target ? bot->GetPosition() : target->GetPosition(),
-                                  kind.radius)
+        return SgSplashesHeldTomb(_held,
+                                  kind.shape.atCaster || !target ? bot->GetPosition() : target->GetPosition(),
+                                  kind.shape.radius)
                    ? 0.0f
                    : 1.0f;
 

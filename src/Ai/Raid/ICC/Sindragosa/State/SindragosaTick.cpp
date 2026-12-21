@@ -22,6 +22,7 @@
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
 #include "SindragosaTargets.h"
+#include "SindragosaTombModel.h"
 #include "SindragosaUnchained.h"
 #include "SindragosaWalks.h"
 #include "Map.h"
@@ -141,8 +142,8 @@ void Scan(SgState& st, Player* bot, uint32 now)
 
         live.insert(marker->GetGUID());
         auto const seen = st.markerSeen.try_emplace(marker->GetGUID(), now);
-        if (st.phase == IccSindragosaPhaseId::Air)
-            st.airMarkers.insert(marker->GetGUID());
+        if (st.phase == IccSindragosaPhaseId::Air && st.airMarkers.insert(marker->GetGUID()).second)
+            st.lastMarkerMs = std::max(st.lastMarkerMs, seen.first->second);
 
         st.markers.push_back({marker->GetGUID(), marker->GetPosition(), seen.first->second});
     }
@@ -161,6 +162,7 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
         st.stationReached = false;
         st.released = false;
         st.airMarkers.clear();
+        st.lastMarkerMs = 0;
         st.lastBlastMs = 0;
         st.bombs = 0;
         for (auto& entry : st.bots)
@@ -295,9 +297,14 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     std::vector<Player*> const members = MembersOnMap(bot);
     std::vector<Player*> const tanks = RankedTanks(members);
 
+    IccSindragosaPhaseId const before = st.phase;
     UpdatePhase(st, boss, now);
-    UpdateAirHold(st, bot, now);
-    CutFlooredTombCasts(st, members, now);
+    if (st.phase == IccSindragosaPhaseId::Air && before != IccSindragosaPhaseId::Air)
+        RaidObs::LogHitsOn(bot, NPC_SG_ICE_TOMB);
+
+    UpdateAirHold(st);
+    UpdateTombModel(st, members, now);
+    CutFlooredTombCasts(st, members);
     UpdateGrip(st, boss, now);
     UpdateStands(st, bot);
     AssignTanks(st, bot, members, tanks, boss);
@@ -312,13 +319,6 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
     UpdateMeleeTombs(st, boss);
-
-    st.coverTombs.clear();
-    for (auto const& entry : st.bots)
-        if (entry.second.hideMarker && entry.second.hideTomb)
-            st.coverTombs.insert(entry.second.hideTomb);
-
-    AddPlayerCovers(st, members);
 }
 }
 
