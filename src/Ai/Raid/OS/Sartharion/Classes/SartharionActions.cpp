@@ -30,6 +30,7 @@
 #include <array>
 #include <cmath>
 #include <utility>
+#include <vector>
 
 using namespace OsSartharion;
 
@@ -128,39 +129,55 @@ bool SartharionAvoidTwilightFissureAction::Execute(Event /*event*/)
         }};
     }
 
+    Unit* boss = GetSartharion(bot);
+    std::vector<Unit*> const drakes = ordered ? std::vector<Unit*>() : LandedDrakes(bot);
+    auto const ownSideSafe = [&](float x, float y)
+    {
+        if ((bx - fx) * (x - bx) + (by - fy) * (y - by) < 0.0f)
+            return false;
+
+        Position const point(x, y, bot->GetPositionZ(), 0.0f);
+        return !InSartharionCone(boss, point) && !InFlameBreath(boss, point) &&
+               std::none_of(drakes.begin(), drakes.end(),
+                            [&point](Unit* drake) { return InDrakeBreath(drake, point); });
+    };
+
     float bestX = 0.0f;
     float bestY = 0.0f;
     float bestClearance = -1.0f;
     float bestWalk = 0.0f;
-    for (auto& candidate : candidates)
+    for (bool const strict : {!ordered, false})
     {
-        float x = candidate.first;
-        float y = candidate.second;
-        ClampDestination(x, y);
-
-        if (!WaveClearsY(y, wave))
-            continue;
-
-        if (!ordered && (bx - fx) * (x - bx) + (by - fy) * (y - by) < 0.0f)
-            continue;
-
-        float const clearance = std::hypot(x - fx, y - fy);
-        float const walk = std::hypot(x - bx, y - by);
-        if (clearance >= FISSURE_CLEAR_RADIUS)
+        for (auto& candidate : candidates)
         {
-            if (ordered)
-                return MoveToClamped(x, y, 0.0f, MovementPriority::MOVEMENT_FORCED);
+            float x = candidate.first;
+            float y = candidate.second;
+            ClampDestination(x, y);
 
-            if (bestClearance >= FISSURE_CLEAR_RADIUS && walk >= bestWalk)
+            if (!WaveClearsY(y, wave) || (strict && !ownSideSafe(x, y)))
                 continue;
-        }
-        else if (clearance <= bestClearance)
-            continue;
 
-        bestClearance = clearance;
-        bestWalk = walk;
-        bestX = x;
-        bestY = y;
+            float const clearance = std::hypot(x - fx, y - fy);
+            float const walk = std::hypot(x - bx, y - by);
+            if (clearance >= FISSURE_CLEAR_RADIUS)
+            {
+                if (ordered)
+                    return MoveToClamped(x, y, 0.0f, MovementPriority::MOVEMENT_FORCED);
+
+                if (bestClearance >= FISSURE_CLEAR_RADIUS && walk >= bestWalk)
+                    continue;
+            }
+            else if (clearance <= bestClearance)
+                continue;
+
+            bestClearance = clearance;
+            bestWalk = walk;
+            bestX = x;
+            bestY = y;
+        }
+
+        if (bestClearance >= 0.0f || !strict)
+            break;
     }
 
     if (bestClearance < 0.0f)

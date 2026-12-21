@@ -706,8 +706,11 @@ Acolyte of *Shadron* never went in.
   on the same Y. X steps are his tail.
 - **Everyone else takes the nearest step on its own side** (user's choice): X ±10 at the Y it stands on,
   not the corridor's (melee on a drake stand up to 28 yd off it) unless a live wave needs that, or Y ±10 at
-  its X; only a step whose walk leads away from the fissure's centre, so none crosses it, the nearest that
-  clears it, else the clearest. X first sent every non-tank to the fissure's X + 10: on `d8e1b007f` 27 of
+  its X; only a step whose walk leads away from the fissure's centre, so none crosses it, and outside his
+  Flame Breath, his tail and every landed drake's breath, the nearest that clears it, else the clearest;
+  with none such, any step the wave allows. Replayed on `d8e1b007f`'s dodges, own side alone put 36 of 628
+  steps under his breath or tail and 69 under a drake's, against 2 and 42 for X first; with the check, 2
+  in all. X first sent every non-tank to the fissure's X + 10: on `d8e1b007f` 27 of
   90 fissures landed on a raid hold, a fissure moved about 15 bots and 28% of the dodges crossed it; in a
   recorded pull the melee leaving the realm at (3240, 533.5) walked through one on the hold (3248.6, 535.5).
 - **`sartharion fissure first` lets attacks through**: `melee` and `sartharion attack target` take no step,

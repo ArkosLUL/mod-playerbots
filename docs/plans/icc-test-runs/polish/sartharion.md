@@ -62,7 +62,8 @@ the done rule; round 2 builds the user's decisions 369 and 370 on top.
   after the bear's Tricks stretch, so the back-out is not counted; kept.
 - r2: `os opener redirect` zeroed for Sartharion (Tricks onto the bear).
 - r2: `MeleeWaveStand` and `FissureHarmless` at both sizes (369a).
-- r2: non-tanks dodge a fissure by the nearest step on their own side, attacks
+- r2: non-tanks dodge a fissure by the nearest step on their own side outside
+  his breath, his tail and the drakes' breaths (any step if none), attacks
   passed by `sartharion fissure first` (369b); `sartharion raid hold` refuses
   a fissure-covered corridor return.
 - r2: `sartharion realm reengage` selects the pick for 10 s after a damage
@@ -128,7 +129,11 @@ non-combat engine (1-3 s ticks). Fix: (a) the `LoneOffTankRaid` gates left
 `ComputeMeleeWaveStand` and `FissureHarmless`; (b) non-tanks take the nearest
 of X ±10 and Y ±10 whose walk leads away from the fissure centre, the nearest
 clearing one else the clearest, and the Exclusive passes `melee` and
-`sartharion attack target`; tanks keep their axis orders; (d) new
+`sartharion attack target`; tanks keep their axis orders. Review: own side
+alone, replayed on window 202's 628 non-tank dodges, put 36 steps under his
+breath margin or tail and 69 under a drake's breath (X first: 2 and 42), so
+a step there is skipped while another exists, and with no own-side safe step
+any step the wave allows is taken (2 of 628); (d) new
 `sartharion realm reengage` (`ACTION_EMERGENCY + 9.5`, above `drop target`):
 for `REALM_REENGAGE_MS` 10 s after the tick last saw the bot shifted, a damage
 dealer on the platform out of combat engine or with an invalid target gets

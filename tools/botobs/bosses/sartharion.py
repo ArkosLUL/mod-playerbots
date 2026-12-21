@@ -25,7 +25,7 @@
     sartharion.py <file> --reach       melee with a drake landed: in a drake's reach, else why out of it; the fissure
                                        dodges and how many crossed their fissure; the damage dealers' realm exits and
                                        how many re-engaged at once
-    sartharion.py <file> --stretch    from the last drake's death: the health he had, when he reached 10% and died,
+    sartharion.py <file> --stretch     from the last drake's death: the health he had, when he reached 10% and died,
                                        what melee and ranged were on, melee in his reach and at a right wave, the
                                        threat brake, the Lava Blazes, what hit the raid, the dead
     sartharion.py <file> --pile        from the last drake's death: each off-tank against the melee pile and him, who
