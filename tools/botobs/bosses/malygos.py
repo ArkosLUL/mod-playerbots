@@ -1,0 +1,654 @@
+#!/usr/bin/env python3
+"""Read a Malygos pull from a RaidObs trace: Arcane Breath, who held him, Power Spark pools, the guide.
+
+    malygos.py <file>            every section
+    malygos.py <file> --summary  the banner, each breath that reached past the main tank, his aggro
+    malygos.py <file> --guide    one line per settled phase-one tactic, pass or FAIL against its rule
+
+What the generic views miss here:
+
+- **A breath is a death sentence for the stack, five seconds late.** Arcane Breath (60072 at 25,
+  56272 at 10) is a 60 degree, 40 yd cone on his victim that leaves a 5 s aura; when it runs out the
+  carrier explodes (61079 / 56279) on every ally within 10 yd. The deaths land on the explosion, so
+  `--breath` reads them back to the cast, its victim and its carriers.
+- **His victim is the cone's direction.** `--aggro` lists each phase-one stretch someone other than
+  the main tank held him, and whether that holder made it to the flank spot.
+- **A spark corpse is a +50% damage pool.** 55852 on the corpse pulses 55849 within 8 yd for 60 s;
+  `--sparks` says where each corpse came to rest and how many damage dealers it buffed.
+- Phase one runs from his first lost health point to 50%. Samples above Z 270 are the Vortex.
+"""
+from __future__ import annotations
+
+import bisect
+import collections
+import math
+import pathlib
+import statistics
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+from raidobs.cli import run_sections  # noqa: E402
+from raidobs.geometry import Unknown, frames, guids_of_entry, radius, track  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
+
+ENCOUNTER = "malygos"
+BRAKE_KEY = "malygos.brake"
+SPOT_KEY = "malygos.spot"
+PROBE_KEYS = (BRAKE_KEY, SPOT_KEY)
+
+NPC_MALYGOS = 28859
+NPC_POWER_SPARK = 30084
+NPC_NEXUS_LORD = 30245
+NPC_SCION = 30249
+
+BREATH = (60072, 56272)
+EXPLOSION = (61079, 56279)
+POOL_PULSE = 55849
+TRICKS = 57934
+MISDIRECTION = 34477
+DEATH_GRIP = 49576
+HUNTER = 3
+DEATH_KNIGHT = 6
+
+CENTRE = (754.395, 1301.27)
+LANDING_ANGLES = (-2.3729, 0.8117, 2.3467, -0.7783)
+VORTEX_Z = 270.0
+P2_HEALTH = 50.5
+BREATH_HALF_ANGLE = math.radians(30)
+BREATH_RANGE = 40.0
+EXPLOSION_RADIUS = 10.0
+POOL_RADIUS = 8.0
+MELEE_REACH = 22.8
+FLANK_NEAR = 6.0
+FLANK_SHARE = 0.85
+FLANK_REACH_MS = 5000
+AGGRO_MIN_MS = 2000
+POOL_SHARE = 0.75
+POOL_WINDOW_MS = 12000
+POOL_REST_MS = 10000
+REST_EPS = 0.5
+
+
+def constant(name: str, fallback: float) -> float:
+    try:
+        return radius(name)
+    except Unknown:
+        return fallback
+
+
+STACK_OFFSET = constant("MALYGOS_STACK_OFFSET", 12.0)
+FLANK_LATERAL = constant("MALYGOS_FLANK_LATERAL", 24.0)
+POOL_SHIFT = constant("POWER_SPARK_POOL_SHIFT", 5.0)
+POOL_STACK_REACH = constant("POWER_SPARK_POOL_STACK_REACH", 25.0)
+POOL_CLEARANCE = constant("POWER_SPARK_POOL_CLEARANCE", 15.0)
+MAINTANK_OFFSET = constant("MALYGOS_MAINTANK_OFFSET", 46.0)
+
+
+def dist(a, b) -> float:
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def wrap(angle: float) -> float:
+    return (angle + math.pi) % (2 * math.pi) - math.pi
+
+
+def mine(trace: Trace) -> bool:
+    return (trace.header.get("boss") == ENCOUNTER or bool(guids_of_entry(trace, NPC_MALYGOS))) and \
+        trace.header.get("map") in (None, 616)
+
+
+def boss_of(trace: Trace) -> int | None:
+    guids = sorted(guids_of_entry(trace, NPC_MALYGOS))
+    return guids[0] if guids else None
+
+
+def cached(trace: Trace, key: str, build):
+    store = trace.__dict__.setdefault("_malygos", {})
+    if key not in store:
+        store[key] = build()
+    return store[key]
+
+
+def boss_track(trace: Trace) -> list[tuple]:
+    def build():
+        boss = boss_of(trace)
+        if boss is None:
+            return []
+        return track(trace, {boss}, ("t", "x", "y", "z", "o", "target", "hp")).get(boss, [])
+    return cached(trace, "boss", build)
+
+
+def boss_at(trace: Trace, when: int):
+    rows = boss_track(trace)
+    stamps = cached(trace, "boss_t", lambda: [row[0] for row in rows])
+    index = bisect.bisect_right(stamps, when)
+    return rows[index - 1] if index else None
+
+
+def phase_one(trace: Trace) -> tuple[int, int] | None:
+    """`(start, end)`: from his first lost health point to 50%, or the pull's end."""
+    def build():
+        rows = boss_track(trace)
+        start = next((row[0] for row in rows if row[0] >= 0 and row[6] < 100.0), None)
+        if start is None:
+            return None
+        adds = guids_of_entry(trace, NPC_NEXUS_LORD) | guids_of_entry(trace, NPC_SCION)
+        end = next((row[0] for row in rows if row[0] > start and row[6] <= P2_HEALTH), None)
+        for snap in frames(trace):
+            if end is not None and snap["t"] >= end:
+                break
+            if snap["t"] > start and any(row[0] in adds for row in snap.get("u", [])):
+                end = snap["t"]
+                break
+        if end is None:
+            ends = trace.of("end")
+            end = ends[-1]["t"] if ends else (rows[-1][0] if rows else start)
+        return start, end
+    return cached(trace, "p1", build)
+
+
+def in_p1(trace: Trace, when: int) -> bool:
+    window = phase_one(trace)
+    return bool(window) and window[0] <= when < window[1]
+
+
+def players(trace: Trace) -> set[int]:
+    return {guid for guid in trace.roles if is_player(guid)}
+
+
+def main_tank(trace: Trace) -> int | None:
+    def build():
+        window = phase_one(trace)
+        tanks = [guid for guid in players(trace) if trace.role(guid) == "tank"]
+        if not tanks:
+            return None
+        held = collections.Counter(row[5] for row in boss_track(trace)
+                                   if window and window[0] <= row[0] < window[1])
+        return max(sorted(tanks), key=lambda guid: held.get(guid, 0))
+    return cached(trace, "mt", build)
+
+
+def is_stacker(trace: Trace, guid: int) -> bool:
+    role = trace.role(guid)
+    return role in ("melee", "heal") or (role == "ranged" and trace.classes.get(guid) != HUNTER)
+
+
+def positions(trace: Trace) -> list[tuple[int, dict]]:
+    """Per snapshot: `(t, {guid: (x, y, z, hp)})` for the roster."""
+    def build():
+        roster = players(trace)
+        out = []
+        for snap in frames(trace):
+            rows = {row[0]: (row[1], row[2], row[3], row[5]) for row in snap.get("u", [])
+                    if len(row) > 5 and row[0] in roster}
+            out.append((snap["t"], rows))
+        return out
+    return cached(trace, "pos", build)
+
+
+def frame_at(trace: Trace, when: int) -> dict:
+    rows = positions(trace)
+    stamps = cached(trace, "pos_t", lambda: [row[0] for row in rows])
+    index = bisect.bisect_right(stamps, when)
+    return rows[index - 1][1] if index else {}
+
+
+def stack_centre(trace: Trace, when: int):
+    spots = [(x, y) for guid, (x, y, z, hp) in frame_at(trace, when).items()
+             if hp > 0 and z < VORTEX_Z and is_stacker(trace, guid)]
+    if not spots:
+        return None
+    return statistics.median(x for x, _ in spots), statistics.median(y for _, y in spots)
+
+
+def layout(trace: Trace):
+    """`{tank, stack, flank}` on the landing bearing nearest his first phase-one spot."""
+    def build():
+        window = phase_one(trace)
+        row = boss_at(trace, window[0]) if window else None
+        if not row:
+            return None
+        bearing = math.atan2(row[2] - CENTRE[1], row[1] - CENTRE[0])
+        angle = min(LANDING_ANGLES, key=lambda candidate: abs(wrap(bearing - candidate)))
+        ux, uy = math.cos(angle), math.sin(angle)
+
+        def spot(offset: float, lateral: float = 0.0):
+            return CENTRE[0] + ux * offset - uy * lateral, CENTRE[1] + uy * offset + ux * lateral
+        return {"tank": spot(MAINTANK_OFFSET), "stack": spot(STACK_OFFSET), "flank": spot(STACK_OFFSET, FLANK_LATERAL)}
+    return cached(trace, "layout", build)
+
+
+def who(trace: Trace, guid: int) -> str:
+    return f"{trace.name(guid)} ({trace.role(guid)})"
+
+
+def roles_of(trace: Trace, guids) -> str:
+    counts = collections.Counter(trace.role(guid) for guid in guids)
+    return ", ".join(f"{role} {n}" for role, n in counts.most_common())
+
+
+def breaths(trace: Trace) -> list[dict]:
+    def build():
+        boss = boss_of(trace)
+        mt = main_tank(trace)
+        auras = [rec for rec in trace.of("aura") if rec.get("sp") in BREATH and not rec.get("r")]
+        blasts = [rec for rec in trace.of("cast") if rec.get("sp") in EXPLOSION]
+        hits = [rec for rec in trace.of("dmg") if rec.get("sp") in EXPLOSION and is_player(rec.get("d"))]
+        dead = collections.Counter()
+        for death in combat_deaths(trace):
+            spells = [row[2] for row in death.get("rewind") or [] if len(row) >= 4]
+            if spells and spells[-1] in EXPLOSION:
+                dead[death["t"]] += 1
+        out = []
+        for cast in trace.of("cast"):
+            if cast.get("s") != boss or cast.get("sp") not in BREATH:
+                continue
+            t = cast["t"]
+            row = boss_at(trace, t + 1000)
+            victim = row[5] if row else 0
+            carriers = sorted({rec["d"] for rec in auras if t <= rec["t"] <= t + 2000})
+            booms = [rec for rec in blasts if rec.get("s") in carriers and t + 3000 <= rec["t"] <= t + 8000]
+            boom_t = min((rec["t"] for rec in booms), default=t + 6000)
+            centre = stack_centre(trace, boom_t)
+            out_of_stack = []
+            for carrier in carriers:
+                if carrier == mt or not is_player(carrier):
+                    continue
+                spot = frame_at(trace, boom_t).get(carrier)
+                if spot and centre:
+                    out_of_stack.append((carrier, dist(spot, centre)))
+            bystanders = sorted({rec["d"] for rec in hits if t + 3000 <= rec["t"] <= t + 8000
+                                 and rec["d"] not in carriers and trace.role(rec["d"]) != "tank"})
+            died = sum(n for when, n in dead.items() if t + 3000 <= when <= t + 9000)
+            out.append({"t": t, "victim": victim, "carriers": carriers, "bystanders": bystanders,
+                        "spread": out_of_stack, "died": died, "p1": in_p1(trace, t)})
+        return out
+    return cached(trace, "breaths", build)
+
+
+def show_breath(trace: Trace) -> None:
+    print("ARCANE BREATH  each cast past the main tank: victim, carriers, where they blew up, who it caught")
+    if not mine(trace):
+        return
+    mt = main_tank(trace)
+    rows = breaths(trace)
+    clean = [row for row in rows if set(row["carriers"]) <= {mt} and not row["bystanders"]]
+    print(f"  {len(rows)} breath(s), {len(clean)} on the main tank alone")
+    for row in rows:
+        if row in clean:
+            continue
+        victim = who(trace, row["victim"]) if row["victim"] else "nobody"
+        mark = "" if row["victim"] == mt else ", NOT the main tank"
+        others = [guid for guid in row["carriers"] if guid != mt]
+        print(f"  {clock(row['t'])} on {victim}{mark}: {len(row['carriers'])} carrier(s)"
+              + (f" ({roles_of(trace, others)} past the tank)" if others else ""))
+        if row["spread"]:
+            near = [f"{trace.name(guid)} {gap:.0f}" for guid, gap in sorted(row["spread"], key=lambda item: item[1])]
+            print(f"    yd from the stack at the blast: {', '.join(near[:6])}{' ...' if len(near) > 6 else ''}")
+        if row["bystanders"] or row["died"]:
+            print(f"    blast caught {len(row['bystanders'])} bystander(s), {row['died']} died to it")
+
+
+def aggro_runs(trace: Trace) -> list[dict]:
+    """Phase-one stretches a player other than the main tank held him."""
+    def build():
+        window = phase_one(trace)
+        mt = main_tank(trace)
+        flank = (layout(trace) or {}).get("flank")
+        if not window:
+            return []
+        runs: list[dict] = []
+        current = None
+        for row in boss_track(trace):
+            if not window[0] <= row[0] < window[1]:
+                continue
+            victim = row[5]
+            if victim and victim != mt and is_player(victim):
+                if current and current["guid"] == victim and row[0] - current["end"] < 1500:
+                    current["end"] = row[0]
+                else:
+                    current = {"guid": victim, "start": row[0], "end": row[0]}
+                    runs.append(current)
+            else:
+                current = None
+        tricks = [rec for rec in trace.of("cast") if rec.get("sp") == TRICKS]
+        redirects = [rec for rec in trace.of("cast") if rec.get("sp") == MISDIRECTION]
+        for run in runs:
+            guid, start = run["guid"], run["start"]
+            run["tricks"] = sum(1 for rec in tricks if rec.get("tgt") == guid and start - 30000 <= rec["t"] <= start)
+            run["md"] = sum(1 for rec in redirects if rec.get("tgt") == guid and start - 30000 <= rec["t"] <= start)
+            run["reached"] = None
+            if flank:
+                for t, rows in positions(trace):
+                    if t < start - 250 or t > max(run["end"], start + FLANK_REACH_MS):
+                        continue
+                    spot = rows.get(guid)
+                    if spot and dist(spot, flank) <= FLANK_NEAR:
+                        run["reached"] = t - start
+                        break
+        return runs
+    return cached(trace, "aggro", build)
+
+
+def show_aggro(trace: Trace) -> None:
+    print("AGGRO  phase-one stretches someone other than the main tank held him, and the walk to the flank")
+    if not mine(trace):
+        return
+    window = phase_one(trace)
+    if not window:
+        print("  he never lost health: no phase one")
+        return
+    mt = main_tank(trace)
+    print(f"  phase one {clock(window[0])}-{clock(window[1])}, main tank {trace.name(mt) if mt else '?'}")
+    runs = aggro_runs(trace)
+    if not runs:
+        print("  nobody else held him")
+    for run in runs:
+        took = run["end"] - run["start"]
+        reached = "never reached the flank" if run["reached"] is None else f"at the flank +{run['reached'] / 1000:.1f} s"
+        why = ", ".join(part for part in (f"Tricks x{run['tricks']}" if run["tricks"] else "",
+                                          f"Misdirection x{run['md']}" if run["md"] else "") if part)
+        print(f"  {clock(run['start'])} {who(trace, run['guid'])} {took / 1000:.1f} s, {reached}"
+              + (f", {why} on him in the 30 s before" if why else ""))
+
+
+def spark_rests(trace: Trace) -> list[dict]:
+    """Each spark corpse: where and when it came to rest, who gripped it, who its pool buffed."""
+    def build():
+        sparks = guids_of_entry(trace, NPC_POWER_SPARK)
+        tracks = track(trace, sparks, ("t", "x", "y"))
+        grips = {}
+        for rec in trace.of("cast"):
+            if rec.get("sp") == DEATH_GRIP and rec.get("tgt") in sparks:
+                grips.setdefault(rec["tgt"], (rec["t"], rec["s"]))
+        pulses = collections.defaultdict(dict)
+        for rec in trace.of("aura"):
+            if rec.get("sp") == POOL_PULSE and not rec.get("r") and is_player(rec.get("d")):
+                pulses[rec.get("s")].setdefault(rec["d"], rec["t"])
+        out = []
+        for guid, samples in sorted(tracks.items()):
+            if len(samples) < 3:
+                continue
+            last = samples[-1]
+            rest = samples[-1][0]
+            for t, x, y in reversed(samples):
+                if math.hypot(x - last[1], y - last[2]) > REST_EPS:
+                    break
+                rest = t
+            if last[0] - rest < POOL_REST_MS or not in_p1(trace, rest):
+                continue
+            out.append({"guid": guid, "spawn": samples[0][0], "rest": rest, "spot": (last[1], last[2]),
+                        "grip": grips.get(guid), "buffed": pulses.get(guid, {})})
+        return out
+    return cached(trace, "sparks", build)
+
+
+def pool_eligible(trace: Trace, pool: dict) -> tuple[set[int], set[int]]:
+    """`(casters, melee)`: living damage dealers the pool owes its buff, by the decision's rule."""
+    rest = pool["rest"]
+    grippers = {rec["s"] for rec in trace.of("cast")
+                if rec.get("sp") == DEATH_GRIP and rest - 10000 <= rec["t"] <= rest + POOL_WINDOW_MS}
+    rows = frame_at(trace, rest + 1000)
+    casters, melee = set(), set()
+    for guid, (x, y, z, hp) in rows.items():
+        if hp <= 0 or guid in grippers:
+            continue
+        role = trace.role(guid)
+        if role == "ranged" and trace.classes.get(guid) != HUNTER:
+            casters.add(guid)
+        elif role == "melee":
+            melee.add(guid)
+    return casters, melee
+
+
+def pool_applies(trace: Trace, pool: dict) -> tuple[bool, bool, str]:
+    """`(casters, melee, why not)`: whether the decision sends casters, and melee, into this pool."""
+    plan = layout(trace)
+    row = boss_at(trace, pool["rest"])
+    centre = stack_centre(trace, pool["rest"])
+    mt = main_tank(trace)
+    tank = frame_at(trace, pool["rest"]).get(mt) if mt else None
+    if not plan or not row or not centre:
+        return False, False, "no layout"
+    spot = pool["spot"]
+    boss = (row[1], row[2])
+    tank_spot = (tank[0], tank[1]) if tank else plan["tank"]
+    if dist(spot, centre) > POOL_STACK_REACH + 2.0:
+        return False, False, f"{dist(spot, centre):.0f} yd off the stack"
+    if dist(spot, tank_spot) < POOL_CLEARANCE or dist(spot, plan["flank"]) < POOL_CLEARANCE:
+        return False, False, "by the tank or the flank"
+    to_boss = dist(spot, boss)
+    off = abs(wrap(math.atan2(spot[1] - boss[1], spot[0] - boss[0]) -
+                   math.atan2(tank_spot[1] - boss[1], tank_spot[0] - boss[0])))
+    if to_boss <= BREATH_RANGE and off <= BREATH_HALF_ANGLE + math.radians(10):
+        return False, False, "in the breath cone"
+    return True, to_boss <= MELEE_REACH + POOL_SHIFT - 2.5, ""
+
+
+def show_sparks(trace: Trace) -> None:
+    print("SPARKS  each phase-one corpse: rest spot, grip, the damage dealers its pool buffed")
+    if not mine(trace):
+        return
+    rests = spark_rests(trace)
+    if not rests:
+        print("  no spark came to rest in phase one")
+    for pool in rests:
+        row = boss_at(trace, pool["rest"])
+        centre = stack_centre(trace, pool["rest"])
+        grip = f"gripped by {trace.name(pool['grip'][1])}" if pool["grip"] else "killed walking"
+        to_boss = f"{dist(pool['spot'], (row[1], row[2])):.0f}" if row else "?"
+        to_stack = f"{dist(pool['spot'], centre):.0f}" if centre else "?"
+        casters, melee = pool_eligible(trace, pool)
+        buffed = set(pool["buffed"])
+        applies, melee_too, why = pool_applies(trace, pool)
+        print(f"  {clock(pool['rest'])} {grip}, {to_boss} yd from him, {to_stack} from the stack: casters "
+              f"{len(buffed & casters)}/{len(casters)}, melee {len(buffed & melee)}/{len(melee)} buffed"
+              + ("" if applies else f" (no shift owed: {why})")
+              + ("" if not applies or melee_too else " (casters only)"))
+
+
+def brake_spans(trace: Trace) -> dict[int, list[int]]:
+    spans: dict[int, list[int]] = collections.defaultdict(lambda: [0, 0])
+    opened: dict[int, int] = {}
+    end = (trace.of("end") or [{"t": 0}])[-1]["t"]
+    for rec in notes(trace, BRAKE_KEY):
+        guid = rec.get("g")
+        if str(rec.get("txt")) == "1":
+            opened.setdefault(guid, rec["t"])
+            spans[guid][0] += 1
+        elif guid in opened:
+            spans[guid][1] += rec["t"] - opened.pop(guid)
+    for guid, start in opened.items():
+        spans[guid][1] += max(0, end - start)
+    return spans
+
+
+def show_brake(trace: Trace) -> None:
+    print("BRAKE  damage dealers held at 90% of the main tank's threat (malygos.brake), and the spot jobs")
+    if not mine(trace):
+        return
+    spans = brake_spans(trace)
+    if not spans:
+        print("  no brake latched" + ("" if notes(trace, SPOT_KEY) else " (no malygos probes in this trace)"))
+    for guid, (count, held) in sorted(spans.items(), key=lambda item: -item[1][1]):
+        print(f"  {who(trace, guid)} {count} latch(es), {held / 1000:.1f} s held")
+    jobs = collections.Counter(str(rec.get("txt")) for rec in notes(trace, SPOT_KEY))
+    if jobs:
+        print("  spot jobs taken: " + ", ".join(f"{job} x{n}" for job, n in jobs.most_common()))
+
+
+def show_tricks(trace: Trace) -> None:
+    print("TRICKS  each Tricks of the Trade before phase two, by target")
+    if not mine(trace):
+        return
+    mt = main_tank(trace)
+    window = phase_one(trace)
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") == TRICKS and (not window or rec["t"] < window[1])]
+    if not casts:
+        print("  none")
+    for rec in casts:
+        target = rec.get("tgt")
+        mark = "main tank" if target == mt else "NOT the main tank"
+        print(f"  {clock(rec['t'])} {trace.name(rec.get('s'))} -> {who(trace, target)} ({mark})")
+
+
+def show_deaths(trace: Trace) -> None:
+    print("DEATHS BY MECHANIC")
+    if not mine(trace):
+        return
+    counts = collections.Counter()
+    for death in combat_deaths(trace):
+        rewind = [row for row in death.get("rewind") or [] if len(row) >= 4]
+        counts[trace.spell(rewind[-1][2]) if rewind else "unknown"] += 1
+    if not counts:
+        print("  none")
+    for name, n in counts.most_common():
+        print(f"  {n:3d}  {name}")
+
+
+def guide_pool(trace: Trace) -> tuple[str, str]:
+    applying = []
+    for pool in spark_rests(trace):
+        applies, melee_too, _ = pool_applies(trace, pool)
+        if not applies:
+            continue
+        casters, melee = pool_eligible(trace, pool)
+        window = pool["rest"] + POOL_WINDOW_MS
+        buffed = {guid for guid, when in pool["buffed"].items() if when <= window}
+        owed = [(len(buffed & casters), len(casters))]
+        if melee_too:
+            owed.append((len(buffed & melee), len(melee)))
+        applying.append((pool, owed))
+    if not applying:
+        return "n/a", "no corpse the decision shifts anyone into"
+    short = [pool for pool, owed in applying if any(total and got < POOL_SHARE * total for got, total in owed)]
+    detail = "; ".join(f"{clock(pool['rest'])} " + "+".join(f"{got}/{total}" for got, total in owed)
+                       for pool, owed in applying)
+    return ("FAIL" if short else "pass"), f"{len(applying)} pool(s): {detail}"
+
+
+def guide_flank(trace: Trace) -> tuple[str, str]:
+    window = phase_one(trace)
+    plan = layout(trace)
+    mt = main_tank(trace)
+    offtanks = [guid for guid in players(trace) if trace.role(guid) == "tank" and guid != mt]
+    if not window or not plan or not offtanks:
+        return "n/a", "no phase one or no off-tank"
+    parts, worst = [], 1.0
+    for guid in sorted(offtanks):
+        near = total = 0
+        gaps = []
+        for t, rows in positions(trace):
+            if not window[0] + 8000 <= t < window[1]:
+                continue
+            spot = rows.get(guid)
+            if not spot or spot[3] <= 0 or spot[2] >= VORTEX_Z:
+                continue
+            total += 1
+            near += dist(spot, plan["flank"]) <= FLANK_NEAR
+            centre = stack_centre(trace, t)
+            if centre:
+                gaps.append(dist(spot, centre))
+        share = near / total if total else 0.0
+        worst = min(worst, share)
+        stack_gap = f", {statistics.median(gaps):.0f} yd off the stack" if gaps else ""
+        parts.append(f"{trace.name(guid)} {100 * share:.0f}% on it{stack_gap}")
+    return ("pass" if worst >= FLANK_SHARE else "FAIL"), "; ".join(parts)
+
+
+def guide_threat(trace: Trace) -> tuple[str, str]:
+    runs = [run for run in aggro_runs(trace) if trace.role(run["guid"]) in ("melee", "ranged")]
+    held = sum(1 for _ in brake_spans(trace))
+    if not runs:
+        return "pass", f"no damage dealer held him; {held} bot(s) braked"
+    names = ", ".join(f"{trace.name(run['guid'])} {clock(run['start'])}" for run in runs[:4])
+    return "FAIL", f"{len(runs)} stretch(es): {names}; {held} bot(s) braked"
+
+
+def guide_tricks(trace: Trace) -> tuple[str, str]:
+    window = phase_one(trace)
+    mt = main_tank(trace)
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") == TRICKS and (not window or rec["t"] < window[1])]
+    if not casts:
+        return "n/a", "no Tricks of the Trade before phase two"
+    stray = [rec for rec in casts if rec.get("tgt") != mt]
+    return ("FAIL" if stray else "pass"), f"{len(casts) - len(stray)} on the main tank, {len(stray)} elsewhere"
+
+
+def guide_carriers(trace: Trace) -> tuple[str, str]:
+    mt = main_tank(trace)
+    rows = [row for row in breaths(trace) if row["p1"] and any(guid != mt for guid in row["carriers"])]
+    if not rows:
+        return "n/a", "no breath reached past the main tank"
+    inside = sum(1 for row in rows for _, gap in row["spread"] if gap < EXPLOSION_RADIUS)
+    caught = sum(len(row["bystanders"]) for row in rows)
+    carriers = sum(len(row["spread"]) for row in rows)
+    verdict = "pass" if not inside and not caught else "FAIL"
+    return verdict, f"{len(rows)} breath(s), {carriers} carrier(s): {inside} blew up in the stack, {caught} bystander(s) hit"
+
+
+def guide_aggro(trace: Trace) -> tuple[str, str]:
+    runs = [run for run in aggro_runs(trace) if run["end"] - run["start"] >= AGGRO_MIN_MS]
+    if not runs:
+        return "n/a", f"nobody but the main tank held him {AGGRO_MIN_MS // 1000} s or more"
+    late = [run for run in runs if run["reached"] is None]
+    return ("FAIL" if late else "pass"), f"{len(runs) - len(late)} of {len(runs)} holder(s) reached the flank"
+
+
+GUIDE = (
+    ("pool shift", f"{100 * POOL_SHARE:.0f}% of casters, and of melee where in reach, buffed within "
+                   f"{POOL_WINDOW_MS // 1000} s of each usable corpse", guide_pool),
+    ("off-tank on the flank", f"{100 * FLANK_SHARE:.0f}% of phase one within {FLANK_NEAR:.0f} yd of it", guide_flank),
+    ("DPS threat cap", "no damage dealer his victim in phase one", guide_threat),
+    ("Tricks on the main tank", "every cast before phase two", guide_tricks),
+    ("breath carriers out", f"none blows up within {EXPLOSION_RADIUS:.0f} yd of the stack, no bystander hit",
+     guide_carriers),
+    ("aggro holders to the flank", f"each holder of {AGGRO_MIN_MS // 1000} s or more within {FLANK_NEAR:.0f} yd "
+                                   f"of it by {FLANK_REACH_MS // 1000} s", guide_aggro),
+)
+
+
+def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
+    return [(name, rule, *measure(trace)) for name, rule, measure in GUIDE]
+
+
+def show_guide(trace: Trace) -> None:
+    print("GUIDE  each settled phase-one tactic: pass or FAIL against its rule [in brackets], then the pull")
+    if not mine(trace):
+        return
+    for name, rule, verdict, measured in guide_rows(trace):
+        print(f"  {name:<27} {verdict:<4}  [{rule}] {measured}")
+
+
+def show_banner(trace: Trace) -> None:
+    print(f"Malygos  {trace.path.name}")
+    if not mine(trace):
+        print("  not a Malygos pull, every section below reads empty")
+        return
+    ends = trace.of("end")
+    out = ends[-1].get("out", "?") if ends else "?"
+    when = f" at {clock(ends[-1]['t'])}" if ends else ""
+    window = phase_one(trace)
+    p1 = f", phase one {clock(window[0])}-{clock(window[1])}" if window else ""
+    print(f"  outcome {out}{when}, {len(combat_deaths(trace))} death(s){p1}")
+
+
+SECTIONS = (
+    ("breath", "each Arcane Breath past the main tank: victim, carriers, blast spread, bystanders", show_breath),
+    ("aggro", "phase-one stretches someone else held him, and the walk to the flank", show_aggro),
+    ("sparks", "each phase-one spark corpse: rest spot, grip, damage dealers buffed", show_sparks),
+    ("brake", "malygos.brake latches and malygos.spot jobs", show_brake),
+    ("tricks", "Tricks of the Trade before phase two, by target", show_tricks),
+    ("deaths", "deaths by mechanic", show_deaths),
+    ("guide", "one line per settled phase-one tactic, pass or fail against its rule", show_guide),
+)
+SUMMARY = ("breath", "aggro")
+
+
+def main() -> int:
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
