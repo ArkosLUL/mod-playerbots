@@ -43,6 +43,7 @@ constexpr float AIR_TOMB_FLOOR_PCT_25 = 10.0f;
 constexpr float AIR_TOMB_FLOOR_PCT_10 = 15.0f;
 constexpr float AIR_BURST_SPARE_PCT = 15.0f;
 constexpr float AIR_REACH = 30.0f;
+constexpr float AIR_PICK_KEEP = 0.75f;
 constexpr float SPLASH_RADIUS_FALLBACK = 8.0f;
 constexpr size_t TOMB_AOE_MIN = 2;
 constexpr float TOMB_AOE_CLEAR = 3.0f;
@@ -328,6 +329,24 @@ Unit* MeleeTombPick(SgState const& st, SgBotState const* bs, Player* bot)
     return nullptr;
 }
 
+Unit* NearAirTombPick(SgState const& st, Player* bot)
+{
+    Unit* pick = nullptr;
+    float best = 0.0f;
+    for (TombInfo const& tomb : st.tombs)
+    {
+        Unit* unit = OpenAirTomb(st, tomb) ? TombUnit(bot, tomb) : nullptr;
+        float const spare = SgTombSparePct(st, tomb);
+        if (unit && bot->IsWithinMeleeRange(unit) && (!pick || spare > best))
+        {
+            pick = unit;
+            best = spare;
+        }
+    }
+
+    return pick;
+}
+
 Unit* LeadTombPick(SgState const& st, SgBotState const* bs, Player* bot)
 {
     return CastsLead(st, bot) ? SpreadTombPick(st, bs, bot, &TombHeld, &LeadReach) : nullptr;
@@ -343,8 +362,10 @@ Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, s
         return SpreadTombPick(st, bs, bot, &AirTomb);
     }
 
-    if (bs && bs->coverTomb)
-        if (TombInfo const* tomb = FindTomb(st, bs->coverTomb))
+    ObjectGuid const cover = bs ? bs->coverTomb : ObjectGuid::Empty;
+    if (!ranged)
+    {
+        if (TombInfo const* tomb = cover ? FindTomb(st, cover) : nullptr)
             if (OpenAirTomb(st, *tomb))
                 if (Unit* unit = TombUnit(bot, *tomb))
                 {
@@ -352,19 +373,43 @@ Unit* AirTombPick(PlayerbotAI* botAI, SgState const& st, SgBotState const* bs, s
                     return unit;
                 }
 
-    if (!ranged)
-        return nullptr;
+        rule = "near";
+        return NearAirTombPick(st, bot);
+    }
+
+    std::unordered_map<ObjectGuid, uint32> attackers;
+    for (Player* member : MembersOnMap(bot))
+        if (member != bot && member->IsAlive() && (IsRaidDpsBot(member) || IsTankPlayer(member)))
+            ++attackers[member->GetTarget()];
 
     std::vector<std::pair<float, TombInfo const*>> held;
     for (TombInfo const& tomb : st.tombs)
         if (OpenAirTomb(st, tomb))
-            held.emplace_back(SgTombSparePct(st, tomb), &tomb);
+        {
+            auto const itr = attackers.find(tomb.guid);
+            float const taken = itr == attackers.end() ? 0.0f : static_cast<float>(itr->second);
+            held.emplace_back(std::max(SgTombSparePct(st, tomb), 0.0f) / (taken + 1.0f), &tomb);
+        }
 
-    std::sort(held.begin(), held.end(),
-              [](auto const& a, auto const& b) { return a.first > b.first; });
-    rule = "tomb";
+    std::sort(held.begin(), held.end(), [](auto const& a, auto const& b) { return a.first > b.first; });
+    auto const seen = [&](TombInfo const& tomb) -> Unit*
+    {
+        Unit* unit = TombUnit(bot, tomb);
+        if (!unit || (tomb.guid != cover && !bot->IsWithinLOSInMap(unit)))
+            return nullptr;
+
+        rule = tomb.guid == cover ? "hide" : "tomb";
+        return unit;
+    };
+
+    ObjectGuid const current = bot->GetTarget();
     for (auto const& entry : held)
-        if (Unit* unit = TombUnit(bot, *entry.second))
+        if (entry.second->guid == current && entry.first >= held.front().first * AIR_PICK_KEEP)
+            if (Unit* unit = seen(*entry.second))
+                return unit;
+
+    for (auto const& entry : held)
+        if (Unit* unit = seen(*entry.second))
             return unit;
 
     rule = "lead";

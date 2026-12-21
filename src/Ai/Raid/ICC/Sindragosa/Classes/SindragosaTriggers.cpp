@@ -99,6 +99,12 @@ bool IccSindragosaCircleSummonTrigger::IsActive()
 
 bool IccSindragosaCircleTeleportTrigger::IsActive() { return IsSgCircleTeleportDue(botAI); }
 
+bool IccSindragosaColdLeapTrigger::IsActive()
+{
+    float facing = 0.0f;
+    return GetSgColdLeap(botAI, facing) != 0;
+}
+
 bool IccSindragosaHealTrigger::IsActive() { return GetSgHealTarget(botAI) != nullptr; }
 
 bool IccSindragosaHoldTrigger::IsActive() { return GetSgHoldDue(botAI) != 0; }

@@ -65,7 +65,7 @@ constexpr uint32 BOMB_LANDS_MS = 5500;
 constexpr uint32 BOMB_GAP_MS = 6000;
 constexpr float BUFFET_HIDE_BEHIND = 4.0f;
 constexpr float HEAL_REACH = 38.0f;
-constexpr float BACKLASH_KEEP = 23.0f;
+constexpr float BACKLASH_KEEP = 21.5f;
 constexpr float BODY_KEEP = 4.5f;
 
 struct Polar
@@ -86,6 +86,7 @@ constexpr Polar TOMB_SPOTS[] = {{320.0f, 27.0f}, {35.0f, 28.0f}};
 constexpr Polar TAIL_SMASH{90.0f, 20.0f};
 constexpr float TAIL_KEEP = 23.0f;
 constexpr float COLD_RANGE = 29.5f;
+constexpr float COLD_STEP = 27.0f;
 
 struct TargetMemo
 {

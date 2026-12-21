@@ -82,6 +82,7 @@ void DefineSindragosa(EncounterBuilder& e)
 {
     e.Node<IccSindragosaRaidCoverTrigger, IccSindragosaRaidCoverAction>(ACTION_EMERGENCY + 7);
     e.Node<IccSindragosaCircleTeleportTrigger, IccSindragosaCircleTeleportAction>(ACTION_EMERGENCY + 6.5f);
+    e.Node<IccSindragosaColdLeapTrigger, IccSindragosaColdLeapAction>(ACTION_EMERGENCY + 6.4f);
     e.Node<IccSindragosaColdTrigger, IccSindragosaColdAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccSindragosaSplashTrigger, IccSindragosaSplashAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccSindragosaBombHideTrigger, IccSindragosaBombHideAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);

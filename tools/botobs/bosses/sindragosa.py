@@ -46,13 +46,16 @@ What the generic views miss here:
   one lies 28.5-36 yd from her, where Icy Grip can't reach it and its teleport can, `0` otherwise.
   `sg.target` `flying` is her in the air within a ranged bot's 30 yd, `flank` the free tank kept off her
   on the ground and between last-phase swaps, `opener` a DPS bot kept off her while the ICC opener holds
-  it, `tomb <tomb>` a ranged DPS bot on the open air tomb with the most spare, `hide <tomb>` on the
-  open one it hides behind, `lead <tomb>` a ranged DPS bot on a closed air tomb once the 4th marker is
+  it, `tomb <tomb>` a ranged DPS bot on the open air tomb in its sight with the most spare per
+  attacker, kept while it holds 75% of the best, `hide <tomb>` a bot on the open one it hides behind,
+  `near <tomb>` a melee or tank bot on an open air tomb in its melee reach while its own is shut,
+  `lead <tomb>` a ranged DPS bot on a closed air tomb once the 4th marker is
   up, casting only what lands 0.4 s after the 4th blast, `release <tomb>` an air tomb after that blast,
   spread by health per attacker, `melee <tomb>` a melee DPS bot on an air tomb 40 deg or more off her line to her tank and
   over 10 yd from it after she lands, `wear <tomb>` a last-phase melee DPS bot on the newest tomb while
   chilled or hiding behind it. `sg.aoe` is the spell id of a ground area spell a bot cast at a point
-  among the air tombs.
+  among the air tombs. `sg.leap` is the spell id of a gripped hunter bot's Disengage or mage bot's
+  Blink toward its Blistering Cold spot.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
@@ -79,13 +82,15 @@ What the generic views miss here:
   out of the Cold's), `sg.cold` (`tout` the
   holder's step out, `free out` the free tank's step out toward her head from over 4.5 yd off her, where
   Icy Grip left it, `circle` a gripped warlock bot's own Demonic Circle, teleported to,
-  `escape N` one of the three far escapes, `heal range` a healer's or frost aura
-  paladin's grid node in reach of the holder, `unchained N` a carrier's own node, `beacon` a last-phase
-  beaconed bot's own spot), `sg.unchained` (`spot N`, N a heroic carrier's node on the balcony's
-  rim, ` wait` while it holds Instability clear of everyone and its walk would pass
-  near them), `sg.chilled`, `sg.splash` (a beacon dodge, `blocked` when no spot was clear), and the
-  drakes' `sg.drake.stand` (` alt` on a ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads
-  with its rule, and this reader counts rules.
+  `step` a melee bot's run along its own line from her to 27 yd, `own` a ranged DPS or healer bot's
+  run to its ground stand S, `escape N` a tank's run to one of the three far escapes, `heal range` a
+  healer's or frost aura paladin's grid node in reach of the holder, `unchained N` a carrier's own
+  place, `beacon` a last-phase beaconed bot's own spot), `sg.unchained` (`spot N`, N a heroic
+  carrier's slot on the balcony, healers 1-3, DPS 4-6, slots 1 and 3 one place, ` wait` while it
+  holds Instability clear of everyone and its walk would pass near them), `sg.chilled`, `sg.splash`
+  (a beacon dodge, `blocked` when no spot was clear), and the drakes' `sg.drake.stand` (` alt` on a
+  ranged stand moved off a puddle) and `sg.drake.dodge`. A value leads with its rule, and this
+  reader counts rules.
   `sg.target` and `sg.drake.target` lead with the resolver's rule, `none` counted as a rule; a tomb
   pick carries the tomb's guid counter, a drake pick the drake's name.
 - **`sg.defensive` is the tank ladder's pick**, a cast name, `covered` while a running one covers the
@@ -148,8 +153,8 @@ INSTABILITY_MS = 5000
 DROP_SLACK_MS = 50
 REPICK_MS = 6000
 SOURCE_NAMES = {"stage walk": "in the air, on a bot walking to the stage", "air": "in the air",
-                "re-picked": "walking to a re-picked node", "node": "at its node",
-                "no node": "without a node", "unknown": "unmatched"}
+                "re-picked": "walking to a re-picked place", "node": "at its place",
+                "no node": "without a place", "unknown": "unmatched"}
 IN_FLIGHT_MS = 500
 MERGE_GAP_MS = 500
 LIST_LIMIT = 8
@@ -263,8 +268,11 @@ MELEE_TAKE_MS = 5000
 MELEE_TOMB_OFF_DEG = 40.0
 MELEE_TOMB_TANK_KEEP = 10.0
 BREAK_WITHIN_MS = 4000
-RIM_HEALERS = frozenset({"455", "583", "610"})
-RIM_DPS = frozenset({"505", "531", "557"})
+CARRIER_HEALER_SLOTS = frozenset({"1", "2", "3"})
+CARRIER_DPS_SLOTS = frozenset({"4", "5", "6"})
+DISENGAGE = 781
+BLINK = 1953
+LEAP_COOLDOWN_MS = {DISENGAGE: 25000, BLINK: 15000}
 TOMB_AOE_NAMES = frozenset({"Blizzard", "Rain of Fire", "Hurricane", "Volley", "Flamestrike", "Death and Decay"})
 SWAP_AFTER_BREATH_MS = 6000
 FREE_CONE_DEG = 30.0
@@ -2848,21 +2856,23 @@ def guide_hold(trace: Trace) -> GuideLine:
     return GuideLine(tactic, f"{held} of {len(graded)}", verdict(held == len(graded)), rule)
 
 
-def guide_rim(trace: Trace) -> GuideLine:
-    tactic = "355 rim"
-    rule = (f"on heroic every carrier bot's node (sg.unchained spot N) is a balcony rim node: healers "
-            f"{', '.join(sorted(RIM_HEALERS))}, DPS {', '.join(sorted(RIM_DPS))}, each role on its own first")
+def guide_places(trace: Trace) -> GuideLine:
+    tactic = "368 places"
+    rule = (f"on heroic every carrier bot's place (sg.unchained spot N) is one of the balcony's six slots: healers "
+            f"{', '.join(sorted(CARRIER_HEALER_SLOTS))} (1 and 3 one place), DPS "
+            f"{', '.join(sorted(CARRIER_DPS_SLOTS))}, each role on its own first")
     if trace.header.get("diff") not in HEROIC:
         return GuideLine(tactic, "not heroic", NONE, rule)
     spots = {(guid, value.split()[1]) for guid, spans in spans_of(trace, "sg.unchained").items()
              if guid not in trace.humans for value, _, _ in spans if value.startswith("spot ")}
     if not spots:
-        return GuideLine(tactic, "no carrier node", NONE, rule)
-    off_rim = sum(1 for _, node in spots if node not in RIM_HEALERS | RIM_DPS)
-    crossed = sum(1 for guid, node in spots
-                  if node in RIM_HEALERS | RIM_DPS and (trace.roles.get(guid) == "heal") != (node in RIM_HEALERS))
-    return GuideLine(tactic, f"{len(spots) - off_rim} of {len(spots)} on the rim, {crossed} on the other role's node",
-                     verdict(not off_rim), rule)
+        return GuideLine(tactic, "no carrier place", NONE, rule)
+    slots = CARRIER_HEALER_SLOTS | CARRIER_DPS_SLOTS
+    off = sum(1 for _, slot in spots if slot not in slots)
+    crossed = sum(1 for guid, slot in spots
+                  if slot in slots and (trace.roles.get(guid) == "heal") != (slot in CARRIER_HEALER_SLOTS))
+    return GuideLine(tactic, f"{len(spots) - off} of {len(spots)} on a place, {crossed} on the other role's",
+                     verdict(not off), rule)
 
 
 def guide_swap_breath(trace: Trace) -> GuideLine:
@@ -2942,6 +2952,26 @@ def guide_tomb_pairs(trace: Trace) -> GuideLine:
     return GuideLine(tactic, value, verdict(good == len(sets)), rule)
 
 
+def free_grips(trace: Trace, guids: set[int]) -> list[tuple[dict, int, int]]:
+    """`(row, bot, t)` per Icy Grip jump of one of `guids` before a Blistering Cold lands (its `cold_rows`
+    row), the bot carrying no Unchained Magic, Instability or beacon there."""
+    jumps = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
+             if rec.get("sp") == ICY_GRIP_JUMP and rec.get("s") in guids]
+    carrying: dict[int, list[tuple[int, int]]] = {}
+    for guid, start, stop in aura_windows(trace, (UNCHAINED_MAGIC, INSTABILITY)):
+        carrying.setdefault(guid, []).append((start, stop))
+    grips = []
+    for row in cold_rows(trace):
+        for when, guid in jumps:
+            runs = row["runs"].get(guid, [])
+            if not row["start"] - GRIP_LEAD_MS <= when <= row["land"] or any(
+                    run.startswith(("unchained", "beacon")) for run in runs) or any(
+                    start <= row["land"] and when <= stop for start, stop in carrying.get(guid, [])):
+                continue
+            grips.append((row, guid, when))
+    return grips
+
+
 def guide_circle(trace: Trace) -> GuideLine:
     tactic = "338 circle"
     rule = ("every warlock bot has a usable Demonic Circle (sg.circle 1) as the pull starts, and each one Icy Grip "
@@ -2953,25 +2983,69 @@ def guide_circle(trace: Trace) -> GuideLine:
         return GuideLine(tactic, "no warlock bot", NONE, rule)
     circles = spans_of(trace, "sg.circle")
     ready = sum(1 for guid in warlocks if circles.get(guid) and circles[guid][0][0] == "1")
-    jumps = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
-             if rec.get("sp") == ICY_GRIP_JUMP and rec.get("s") in warlocks]
     ports = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
              if rec.get("sp") == CIRCLE_TELEPORT and rec.get("s") in warlocks]
-    carrying: dict[int, list[tuple[int, int]]] = {}
-    for guid, start, stop in aura_windows(trace, (UNCHAINED_MAGIC, INSTABILITY)):
-        carrying.setdefault(guid, []).append((start, stop))
-    gripped = ported = 0
-    for row in cold_rows(trace):
-        for when, guid in jumps:
-            runs = row["runs"].get(guid, [])
-            if not row["start"] - GRIP_LEAD_MS <= when <= row["land"] or any(
-                    run.startswith(("unchained", "beacon")) for run in runs) or any(
-                    start <= row["land"] and when <= stop for start, stop in carrying.get(guid, [])):
-                continue
-            gripped += 1
-            ported += any(who == guid and when <= at <= row["land"] for at, who in ports)
-    value = f"{ready} of {len(warlocks)} ready, {ported} of {gripped} grip(s) ported"
-    return GuideLine(tactic, value, verdict(ready == len(warlocks) and ported == gripped), rule)
+    grips = free_grips(trace, warlocks)
+    ported = sum(1 for row, guid, when in grips
+                 if any(who == guid and when <= at <= row["land"] for at, who in ports))
+    value = f"{ready} of {len(warlocks)} ready, {ported} of {len(grips)} grip(s) ported"
+    return GuideLine(tactic, value, verdict(ready == len(warlocks) and ported == len(grips)), rule)
+
+
+def guide_cold_runs(trace: Trace) -> GuideLine:
+    tactic = "366 cold runs"
+    rule = (f"each melee DPS bot Icy Grip pulls in, carrying no Unchained Magic, Instability or beacon, runs its own "
+            f"line out (sg.cold step) and stands {COLD_REACH:g}-{COLD_STEP_MAX:g} yd from her as that Blistering "
+            f"Cold lands; each such ranged DPS bot runs to its ground stand (sg.cold own) and stands over "
+            f"{COLD_REACH:g} yd from her; a warlock on its circle not graded")
+    melee, ranged = bots(trace, ("melee",)), bots(trace, ("ranged",))
+    boss = boss_guid(trace)
+    grips = free_grips(trace, melee | ranged)
+    if boss is None or not grips:
+        return GuideLine(tactic, "no gripped melee or ranged DPS bot", NONE, rule)
+    pos = Positions(trace, melee | ranged | {boss})
+    met = {"melee": 0, "ranged": 0}
+    graded = {"melee": 0, "ranged": 0}
+    for row, guid, _ in grips:
+        runs = row["runs"].get(guid, [])
+        me, her = pos.at(guid, row["land"]), pos.at(boss, row["land"])
+        if "circle" in runs or not me or not her or me[4] <= 0:
+            continue
+        gap = apart(me, her)
+        kind = "melee" if guid in melee else "ranged"
+        graded[kind] += 1
+        if kind == "melee":
+            met[kind] += "step" in runs and COLD_REACH <= gap <= COLD_STEP_MAX
+        else:
+            met[kind] += "own" in runs and gap > COLD_REACH
+    if not sum(graded.values()):
+        return GuideLine(tactic, "no gripped bot sample at a landing", NONE, rule)
+    value = f"melee {met['melee']} of {graded['melee']}, ranged {met['ranged']} of {graded['ranged']}"
+    return GuideLine(tactic, value, verdict(met == graded), rule)
+
+
+def guide_leap(trace: Trace) -> GuideLine:
+    tactic = "367 leap"
+    rule = (f"each hunter or mage bot Icy Grip pulls in, carrying no Unchained Magic, Instability or beacon, casts "
+            f"Disengage (hunter) or Blink (mage) before that Blistering Cold lands; not graded where it cast that "
+            f"spell in the {LEAP_COOLDOWN_MS[DISENGAGE] // 1000} s (Disengage) or "
+            f"{LEAP_COOLDOWN_MS[BLINK] // 1000} s (Blink) before the grip")
+    roster = roster_guids(trace) - trace.humans
+    spell_of = {guid: DISENGAGE if cls == CLASS_HUNTER else BLINK for guid, cls in classes(trace).items()
+                if cls in (CLASS_HUNTER, CLASS_MAGE) and guid in roster}
+    if not spell_of:
+        return GuideLine(tactic, "no hunter or mage bot", NONE, rule)
+    leaps = [(rec["t"], rec["s"]) for rec in trace.of("cast")
+             if rec.get("s") in spell_of and rec.get("sp") == spell_of[rec["s"]]]
+    graded = leapt = 0
+    for row, guid, when in free_grips(trace, set(spell_of)):
+        if any(who == guid and when - LEAP_COOLDOWN_MS[spell_of[guid]] < at < when for at, who in leaps):
+            continue
+        graded += 1
+        leapt += any(who == guid and when <= at <= row["land"] for at, who in leaps)
+    if not graded:
+        return GuideLine(tactic, "no gripped hunter or mage bot with its leap ready", NONE, rule)
+    return GuideLine(tactic, f"{leapt} of {graded} grip(s) leapt", verdict(leapt == graded), rule)
 
 
 def floor_deaths(trace: Trace) -> list[tuple[int, int, str]]:
@@ -3137,11 +3211,12 @@ def guide_spare_mastery(trace: Trace) -> GuideLine:
 
 GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free_flank, guide_last_flank,
          guide_tail_smash,
-         guide_front_hits, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_circle, guide_cold_button,
+         guide_front_hits, guide_cold_step, guide_cold_drift, guide_cold_hits, guide_circle, guide_cold_runs,
+         guide_leap, guide_cold_button,
          guide_cold_healers,
          guide_cold_aura, guide_cold_cover, guide_grip_hots, guide_chilled_ground, guide_chilled_reset,
          guide_chilled_last, guide_cloak, guide_unchained_ground, guide_unchained_last, guide_purge, guide_free_cast,
-         guide_backlash, guide_rim, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals,
+         guide_backlash, guide_places, guide_unchained_grip, guide_air_covers, guide_last_covers, guide_cover_deals,
          guide_heroism, guide_cooldowns, guide_tomb_hold, guide_break, guide_tomb_aoe, guide_tomb_pace,
          guide_melee_wear, guide_asphyxiation, guide_prisoner_heals, guide_tomb_victim,
          guide_melee_tombs, guide_tomb_spots, guide_healer_hide, guide_b_healers, guide_free_hide, guide_tomb_arrival,

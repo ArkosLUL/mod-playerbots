@@ -570,7 +570,7 @@ class Unchained(unittest.TestCase):
             "     0:12.000   0:30.000  Mend  spot 1 hold -> spot 1  peak 4\n"
             "     0:12.000   0:30.000  Arcane  spot 4  peak 2\n"
             "  Backlash hits on non-carriers: Shiv 1\n"
-            "  by where the carrier stood: at its node 1\n"))
+            "  by where the carrier stood: at its place 1\n"))
 
     def test_sources_split_air_re_picked_and_unmatched_hits(self):
         records = boss_pull() + [
@@ -873,6 +873,14 @@ class Guide(unittest.TestCase):
             "  338 circle         n/a   no warlock bot  [every warlock bot has a usable Demonic Circle (sg.circle 1) "
             "as the pull starts, and each one Icy Grip pulls in on the ground carrying no Unchained Magic, Instability "
             "or beacon casts Demonic Circle: Teleport before that Blistering Cold lands]\n"
+            "  366 cold runs      n/a   no gripped melee or ranged DPS bot  [each melee DPS bot Icy Grip pulls in, "
+            "carrying no Unchained Magic, Instability or beacon, runs its own line out (sg.cold step) and stands 25-30 "
+            "yd from her as that Blistering Cold lands; each such ranged DPS bot runs to its ground stand (sg.cold "
+            "own) and stands over 25 yd from her; a warlock on its circle not graded]\n"
+            "  367 leap           n/a   no hunter or mage bot  [each hunter or mage bot Icy Grip pulls in, carrying "
+            "no Unchained Magic, Instability or beacon, casts Disengage (hunter) or Blink (mage) before that "
+            "Blistering Cold lands; not graded where it cast that spell in the 25 s (Disengage) or 15 s (Blink) "
+            "before the grip]\n"
             "  cold button        FAIL  0 of 1  [the bot holder casts a tank button from 1.5 s before each ground "
             "Blistering Cold lands to 4 s after, or sg.defensive notes one still running there (covered); not graded "
             "where its ladder noted none ready and offered no button]\n"
@@ -909,8 +917,9 @@ class Guide(unittest.TestCase):
             "last phase, each bot carrying Unchained Magic for 3 s or more gains Instability there: it casts "
             "freely]\n"
             "  backlash           PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
-            "  355 rim            n/a   no carrier node  [on heroic every carrier bot's node (sg.unchained spot N) is "
-            "a balcony rim node: healers 455, 583, 610, DPS 505, 531, 557, each role on its own first]\n"
+            "  368 places         n/a   no carrier place  [on heroic every carrier bot's place (sg.unchained spot N) "
+            "is one of the balcony's six slots: healers 1, 2, 3 (1 and 3 one place), DPS 4, 5, 6, each role on its "
+            "own first]\n"
             "  unchained grip     n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before "
             "the last phase]\n"
             "  air covers         PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or "
@@ -1178,26 +1187,26 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(records, "356 aoe"), (sg.FAIL, "0 cast(s), 0 of 1 air phase(s) with one"))
 
     @staticmethod
-    def rim_pull(*spots: tuple[int, str]) -> list[dict]:
+    def places_pull(*spots: tuple[int, str]) -> list[dict]:
         records = [rec for rec in boss_pull() if rec.get("k") != "sg.unchained"]
-        return records + [note(14000, guid, "sg.unchained", f"spot {node}") for guid, node in spots]
+        return records + [note(14000, guid, "sg.unchained", f"spot {slot}") for guid, slot in spots]
 
-    def test_carriers_on_rim_nodes_pass_the_rim(self):
-        self.assertEqual(self.guide_line(self.rim_pull((MEND, "455"), (ARCANE, "505")), "355 rim"),
-                         (sg.PASS, "2 of 2 on the rim, 0 on the other role's node"))
+    def test_carriers_on_their_roles_slots_pass_the_places(self):
+        self.assertEqual(self.guide_line(boss_pull(), "368 places"),
+                         (sg.PASS, "2 of 2 on a place, 0 on the other role's"))
 
-    def test_a_carrier_on_the_other_roles_rim_node_passes_the_rim(self):
-        self.assertEqual(self.guide_line(self.rim_pull((MEND, "505"), (ARCANE, "531")), "355 rim"),
-                         (sg.PASS, "2 of 2 on the rim, 1 on the other role's node"))
+    def test_a_carrier_on_the_other_roles_slot_passes_the_places(self):
+        self.assertEqual(self.guide_line(self.places_pull((MEND, "5"), (ARCANE, "6")), "368 places"),
+                         (sg.PASS, "2 of 2 on a place, 1 on the other role's"))
 
-    def test_a_carrier_off_the_rim_fails_the_rim(self):
-        self.assertEqual(self.guide_line(boss_pull(), "355 rim"), (sg.FAIL, "0 of 2 on the rim, 0 on the other "
-                                                                            "role's node"))
+    def test_a_carrier_on_an_old_rim_node_fails_the_places(self):
+        self.assertEqual(self.guide_line(self.places_pull((MEND, "455"), (ARCANE, "4")), "368 places"),
+                         (sg.FAIL, "1 of 2 on a place, 0 on the other role's"))
 
-    def test_a_normal_pull_grades_no_rim(self):
+    def test_a_normal_pull_grades_no_places(self):
         records = boss_pull()
         records[0]["diff"] = 1
-        self.assertEqual(self.guide_line(records, "355 rim"), (sg.NONE, "not heroic"))
+        self.assertEqual(self.guide_line(records, "368 places"), (sg.NONE, "not heroic"))
 
     def test_a_swap_without_a_breath_before_it_fails_the_swap(self):
         records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("cast", 236000)]
@@ -1724,6 +1733,45 @@ class Guide(unittest.TestCase):
         records = (aura(95000, ARCANE, sg.UNCHAINED_MAGIC), aura(98000, ARCANE, sg.INSTABILITY, 2),
                    note(100200, ARCANE, "sg.cold", "escape 1"), aura(103000, ARCANE, sg.INSTABILITY, removed=1))
         self.assertEqual(self.circle_line(*records), (sg.PASS, "1 of 1 ready, 0 of 0 grip(s) ported"))
+
+    @staticmethod
+    def cold_runs_line(melee_run: str = "step", melee_at: tuple[float, float] = spot(13, 27)) -> tuple[str, str]:
+        records = guide_pull() + [cast(100100, SHIV, sg.ICY_GRIP_JUMP, target=SINDRAGOSA),
+                                  cast(100100, ARCANE, sg.ICY_GRIP_JUMP, target=SINDRAGOSA),
+                                  note(100200, SHIV, "sg.cold", melee_run), note(100200, ARCANE, "sg.cold", "own"),
+                                  snap(104500, row(SHIV, melee_at), row(ARCANE, spot(0, 30)))]
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "366 cold runs")
+        return line.verdict, line.value
+
+    def test_a_melee_step_and_a_ranged_run_to_its_stand_pass_the_cold_runs(self):
+        self.assertEqual(self.cold_runs_line(), (sg.PASS, "melee 1 of 1, ranged 1 of 1"))
+
+    def test_a_melee_run_to_a_far_escape_fails_the_cold_runs(self):
+        self.assertEqual(self.cold_runs_line(melee_run="escape 2"), (sg.FAIL, "melee 0 of 1, ranged 1 of 1"))
+
+    def test_a_melee_step_past_the_cold_by_far_fails_the_cold_runs(self):
+        self.assertEqual(self.cold_runs_line(melee_at=spot(13, 33)), (sg.FAIL, "melee 0 of 1, ranged 1 of 1"))
+
+    @staticmethod
+    def leap_line(*extra: dict, cls: int = sg.CLASS_MAGE) -> tuple[str, str]:
+        records = guide_pull() + [cast(100100, ARCANE, sg.ICY_GRIP_JUMP, target=SINDRAGOSA), *extra]
+        next(member for member in records[0]["roster"] if member["g"] == ARCANE)["c"] = cls
+        line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "367 leap")
+        return line.verdict, line.value
+
+    def test_a_gripped_mage_blinking_out_passes_the_leap(self):
+        self.assertEqual(self.leap_line(cast(100800, ARCANE, sg.BLINK)), (sg.PASS, "1 of 1 grip(s) leapt"))
+
+    def test_a_gripped_hunter_disengaging_out_passes_the_leap(self):
+        self.assertEqual(self.leap_line(cast(100800, ARCANE, sg.DISENGAGE), cls=sg.CLASS_HUNTER),
+                         (sg.PASS, "1 of 1 grip(s) leapt"))
+
+    def test_a_gripped_mage_walking_out_fails_the_leap(self):
+        self.assertEqual(self.leap_line(), (sg.FAIL, "0 of 1 grip(s) leapt"))
+
+    def test_a_mage_whose_blink_is_cooling_down_is_not_graded(self):
+        self.assertEqual(self.leap_line(cast(90000, ARCANE, sg.BLINK)),
+                         (sg.NONE, "no gripped hunter or mage bot with its leap ready"))
 
     def test_two_healers_split_one_on_the_tanks_and_one_on_the_raid(self):
         records = guide_pull()

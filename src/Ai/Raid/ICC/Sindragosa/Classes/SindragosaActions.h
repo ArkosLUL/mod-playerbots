@@ -188,6 +188,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaColdLeapAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa cold leap";
+
+    IccSindragosaColdLeapAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaHealAction : public Action
 {
 public:

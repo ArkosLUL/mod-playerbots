@@ -53,9 +53,17 @@ constexpr uint32 UNCHAINED_GRID[] = {
     0x0FFFFFF, 0x07FFFFF, 0x07FFFFF, 0x1FFFFFF, 0x1FFFFFF, 0x0FFFFFF, 0x07FFFFF, 0x003FFE0, 0x001FFC0,
     0x001FFE0, 0x001FFE0, 0x001FFE0, 0x001FFC0, 0x000FF80, 0x0007F00, 0x0001C00};
 constexpr int UNCHAINED_GRID_ROWS = static_cast<int>(sizeof(UNCHAINED_GRID) / sizeof(UNCHAINED_GRID[0]));
-constexpr size_t RIM_SLOTS = 3;
-constexpr uint16 RIM_HEALERS[RIM_SLOTS] = {455, 583, 610};
-constexpr uint16 RIM_DPS[RIM_SLOTS] = {505, 531, 557};
+
+struct CarrierPlace
+{
+    float dx;
+    float dy;
+    bool healer;
+};
+
+constexpr CarrierPlace CARRIER_PLACES[] = {{25.0f, -30.0f, true},  {53.75f, 0.0f, true},  {25.0f, -30.0f, true},
+                                           {23.75f, 25.0f, false}, {45.0f, -20.0f, false}, {45.0f, 20.0f, false}};
+constexpr uint16 CARRIER_SLOTS = static_cast<uint16>(sizeof(CARRIER_PLACES) / sizeof(CARRIER_PLACES[0]));
 
 bool FreeCasting(Unit const* boss)
 {
@@ -122,13 +130,20 @@ bool UnchainedNode(uint16 index, Position& out)
     return true;
 }
 
+bool CarrierPlaceOf(uint16 slot, Position& out)
+{
+    if (!slot || slot > CARRIER_SLOTS)
+        return false;
+
+    CarrierPlace const& place = CARRIER_PLACES[slot - 1];
+    out = Position(ICC_SG_LAND.GetPositionX() + place.dx, ICC_SG_LAND.GetPositionY() + place.dy, UNCHAINED_GRID_Z);
+    return true;
+}
+
 std::vector<Position> UnchainedRaidSpots(SgState const& st)
 {
     std::vector<Position> spots = {st.stands.tank, PolarSpot(st.anchor, COLD_HOLDER), st.stands.melee,
-                                   st.stands.ranged};
-    for (Polar const& escape : COLD_ESCAPES)
-        spots.push_back(PolarSpot(st.anchor, escape));
-
+                                   st.stands.ranged, PolarSpot(st.anchor, {STAND_MELEE.deg, COLD_STEP})};
     if (st.phase == IccSindragosaPhaseId::Ground || st.phase == IccSindragosaPhaseId::Last)
         spots.push_back(st.stands.flank);
 
@@ -146,7 +161,7 @@ std::vector<Position> UnchainedRaidSpots(SgState const& st)
     return spots;
 }
 
-int PickUnchainedNode(SgState const& st, std::vector<Position> const& raid, bool healer, Position const* unstableAt)
+int PickCarrierSlot(SgState const& st, std::vector<Position> const& raid, bool healer, Position const* unstableAt)
 {
     std::unordered_set<uint16> taken;
     for (auto const& entry : st.unchained)
@@ -160,24 +175,23 @@ int PickUnchainedNode(SgState const& st, std::vector<Position> const& raid, bool
     }
 
     std::vector<std::tuple<uint8, float, uint16>> ranked;
-    for (uint8 pass = 0; pass < 2; ++pass)
-        for (size_t slot = 0; slot < RIM_SLOTS; ++slot)
+    for (uint16 slot = 1; slot <= CARRIER_SLOTS; ++slot)
+    {
+        Position place;
+        if (taken.count(slot) || !CarrierPlaceOf(slot, place))
+            continue;
+
+        if (unstableAt)
         {
-            uint16 const index = ((healer == (pass == 0)) ? RIM_HEALERS : RIM_DPS)[slot];
-            Position node;
-            if (taken.count(index) || !UnchainedNode(index, node))
-                continue;
-
-            if (unstableAt)
-            {
-                uint8 const crosses = SegmentClear(walkedPast, *unstableAt, node, BACKLASH_KEEP) ? 0 : 1;
-                ranked.emplace_back(crosses, node.GetExactDist2d(*unstableAt), index);
-                continue;
-            }
-
-            bool const reaches = healer || node.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH;
-            ranked.emplace_back(pass, static_cast<float>((reaches ? 0 : RIM_SLOTS) + slot), index);
+            uint8 const crosses = SegmentClear(walkedPast, *unstableAt, place, BACKLASH_KEEP) ? 0 : 1;
+            ranked.emplace_back(crosses, place.GetExactDist2d(*unstableAt), slot);
+            continue;
         }
+
+        uint8 const pass = CARRIER_PLACES[slot - 1].healer == healer ? 0 : 1;
+        bool const reaches = healer || place.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH;
+        ranked.emplace_back(pass, static_cast<float>((reaches ? 0 : CARRIER_SLOTS) + slot), slot);
+    }
 
     std::sort(ranked.begin(), ranked.end());
     return ranked.empty() ? -1 : std::get<2>(ranked.front());
@@ -228,9 +242,9 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     {
         ObjectGuid const guid = itr->first;
         bool const steady = (unstable.count(guid) != 0) == (st.unchainedNear.count(guid) != 0);
-        Position node;
+        Position place;
         bool const keep =
-            air ? unstable.count(guid) != 0 : roster.count(guid) && steady && UnchainedNode(itr->second, node);
+            air ? unstable.count(guid) != 0 : roster.count(guid) && steady && CarrierPlaceOf(itr->second, place);
         if (!keep)
             st.unchainedNear.erase(guid);
 
@@ -249,11 +263,11 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
 
         Position const here = member->GetPosition();
         bool const shaky = unstable.count(member->GetGUID()) != 0;
-        int const node = PickUnchainedNode(st, raid, healer, shaky ? &here : nullptr);
-        if (node < 0)
+        int const slot = PickCarrierSlot(st, raid, healer, shaky ? &here : nullptr);
+        if (slot < 0)
             return;
 
-        st.unchained[member->GetGUID()] = static_cast<uint16>(node);
+        st.unchained[member->GetGUID()] = static_cast<uint16>(slot);
         if (shaky)
             st.unchainedNear.insert(member->GetGUID());
     };
@@ -340,7 +354,7 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 void UpdateUnchainedSpot(SgState& st, SgBotState& bs, Player* bot)
 {
     auto const itr = st.unchained.find(bot->GetGUID());
-    bs.unchainedValid = itr != st.unchained.end() && !IsTombed(bot) && UnchainedNode(itr->second, bs.unchainedSpot);
+    bs.unchainedValid = itr != st.unchained.end() && !IsTombed(bot) && CarrierPlaceOf(itr->second, bs.unchainedSpot);
     bs.unchainedFor = bs.unchainedValid ? itr->second : 0;
 }
 

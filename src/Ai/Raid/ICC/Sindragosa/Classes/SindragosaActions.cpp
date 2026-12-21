@@ -261,6 +261,24 @@ bool IccSindragosaCircleTeleportAction::Execute(Event /*event*/)
     return botAI->CastSpell("demonic circle: teleport", bot);
 }
 
+bool IccSindragosaColdLeapAction::Execute(Event /*event*/)
+{
+    float facing = 0.0f;
+    uint32 const spellId = GetSgColdLeap(botAI, facing);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    bot->SetOrientation(facing);
+    bool const cast = botAI->CastSpell(spellId, bot);
+    if (cast && RaidObs::Active())
+        NoteDerived(bot, "sg.leap", std::to_string(spellId));
+
+    return cast;
+}
+
 bool IccSindragosaHealAction::Execute(Event /*event*/)
 {
     Player* target = GetSgHealTarget(botAI);

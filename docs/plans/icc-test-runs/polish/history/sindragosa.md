@@ -2057,3 +2057,94 @@ before its blast; 25H `355 rim` passing and `backlash` under 20; `357
 swap` passing, no breath on both tanks, holder deaths at last-phase
 breaths no higher; `293 free flank` passing; `334 hold` passing; 25N
 last-phase Asphyxiation under 189 ticks, `buffet cover` read against 33.
+
+## Round 26 (358-359; w202 on d8e1b007f)
+
+**Read:** decisions 358-359; w202 25H job 1 and 25N job 2 (d8e1b007f, 30
+pulls each, all wipes) with every pull's `--guide`, `--air` and tomb
+snapshots; the core's `AuraEffect` tick timer, `Spell` state and cast
+time, crit and damage bonus calls; the DBC area and trigger effects of
+Blizzard, Rain of Fire, Hurricane, Volley, Consecration, Death and
+Decay, Mind Sear and Explosive Trap.
+
+**Deaths a pull** (d8e1b007f): 25N Frost Aura 10.7, her melee 6.4,
+Cleave 4.0, Frost Breath 3.1, Chilled 3.1, Backlash 1.5, Blistering Cold
+1.1, Tail Smash 0.37, Ice Tomb 0.27, Asphyxiation 0.13; 25H Frost Aura
+13.4, her melee 7.3, Cleave 3.0, Frost Breath 2.4, Chilled 1.4, Frost
+Bomb 1.2, Blistering Cold 1.1, Ice Tomb 0.70, Asphyxiation 0.17.
+
+**Verdict on r25:** 355 works (`355 rim` 30/30). 356: ground AoE now
+lands (1215 25H, 2069 25N casts on tombs, none before) and Asphyxiation
+deaths fell (25H 26 to 5, 25N 8 to 4), `356 break` passes 22 of 30 25H
+(median 1.5 s) but 6 of 30 25N (worst 4.5-5 s); air tombs still broke
+before the 4th blast, 62 of 387 at 25H in 29 pulls, 31 of 449 at 25N in
+18, and 25H Frost Bomb deaths rose to 35 in 13 pulls (7). 357: one
+breath on both tanks in 60 pulls (7 of 744 before), but `357 swap` fails
+55: 30 25H and 27 25N tank hand-overs came before any last-phase breath
+and 59/48 over 8 s after one, deaths and late swaps not yet split.
+Back-outs: `RELEASE_LAND_MS` and `SPLASH_FLOOR_MARGIN_PCT`'s are met
+(bomb deaths behind early-broken tombs, held tombs broken early) and
+superseded by 359; `SWAP_TAUNT_AFTER_MS`, `HIDE_WALK_LEAD_MS` and the
+melee 40°/10 yd: not met.
+
+**Failures picked** (the user's two, by decision):
+
+- 359 early breaks: the floor gates stopped only aimed damage at the
+  floor. Early-broken tombs went a median 1.85 s before the blast while
+  survivors stood at a median 8.0% (25H) and 13.4% (25N) at it, losing
+  about 2.1% a second at the floor to damage nobody aimed: Blade Flurry
+  and cleaves off a neighbour, Chain Lightning, Death and Decay,
+  Explosive Trap and Consecration ticks, DoTs and procs (tomb `dmg` rows
+  were untraced, so per-source shares wait for r26's).
+- 358 block heals: a raid healer stood inside an asphyxiating prisoner's
+  ice block (313), which a player can't.
+
+**Built:**
+
+- 359: `SindragosaTombModel` (Duties). A ledger per held air tomb each
+  duty pass, a horizon at the 4th blast plus 0.4 s, `SgAirActionFits`
+  in the tomb multiplier (every Spell and Melee action), `SgAirAoeFits`
+  in the tomb AoE, `SgSwingStops` in the hold node, `CutOverdraft`
+  cutting booked casts on a tomb past its spare, longest first. Air
+  tomb picks rank open tombs by spare; `lead` stays for closed ones
+  after the 4th marker. Gone: the asphyxiation break (`AirBreakable`),
+  the heroic blast hold (`BLAST_HOLD_MS`), the air DoT wear line, the
+  splash line, `SgFirstHitMs`, `IsSgLeadCaster`, `ReleaseWaitMs`; the
+  last phase's newest tomb keeps its floor rules. Tomb hits traced
+  (`RaidObs::LogHitsOn` from the air phase on).
+- 358: the block walk, its trigger and action, `BlockPrisoner` and the
+  cover-tomb hold are gone; hides keep 2.5 yd off a tomb's centre
+  (`BLOCK_KEEP`), so bomb hides step 3.5 to 2.5 and buffet hides 4 to 3.
+
+**Retunes and back-outs** (lane-tunable numbers): margin 1% at 25, 2% at
+10 (`MARGIN_PCT_25`, `_10`): up 1 point on any `359 hold` early break.
+Drain floor 0.5%/s, prior 1%/s (`DRAIN_MIN_PCT_S`, `DRAIN_PRIOR_PCT_S`):
+floor to 1.0 if early breaks persist with the `--model` error under
+minus the margin; prior to 0.5 if the 25-man median at the blast tops
+15%. Swing factors 2x top roll, pets 2x more (`SWING_CRIT`,
+`PET_HITS`): to 1.5 if melee tombs sit over 15% at the blast with no
+early break. Open at 1% spare (`OPEN_SPARE_PCT`), burst over 15%
+(`AIR_BURST_SPARE_PCT`). `BLOCK_KEEP` 2.5: back to 2.0 if bomb deaths
+behind tombs rise over d8e1b007f's 35 (25H).
+
+**Navprobe:** none new; hide spots only move outward along rays already
+raycast from the tomb.
+
+**Reader.** `359 hold` replaces `299 air wear` (no air tomb gone before
+its phase's 4th blast, each at floor + 10% or less then; on d8e1b007f it
+fails 60 of 60). `--model`: per air phase with a 4th blast, each tomb's
+health at it or how long before it broke, the model's projections at
+-10, -5 and -2 s, its time per state, hits on it by spell from -10 s,
+and the -2 s error on shut tombs. `313 block heals` and the block column
+in `--air` gone. Tests.
+
+**Code, shared code:** Sindragosa `TombModel` (new), `State`, `Tick`,
+`Common`, `Targets`, `Walks`, `Heals`, `Multipliers`, `Triggers`,
+`Actions`, `Definition`; none shared.
+
+**Next window should show:** `359 hold` passing: no air tomb broken
+before the 4th blast, the 25-man median at it 11-13% (8.0% 25H, 13.4%
+25N), the `--model` error on shut tombs within the margin; `356 break`
+median 2 s or less, 25N's worst under 4 s; 25H Frost Bomb deaths under
+35 and Asphyxiation no higher (5 25H, 4 25N); `300 prisoner heals` n/a,
+no healer within 2 yd of a prisoner.

@@ -26,6 +26,7 @@
 #include "PathGenerator.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
 #include "RaidObs.h"
 #include "Spell.h"
 #include "SpellAuras.h"
@@ -68,6 +69,7 @@ constexpr float STAND_TURN_DEG = 10.0f;
 constexpr uint8 STAND_TURNS = 6;
 constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
 constexpr float FREE_OUT_TURNS[] = {0.0f, 15.0f, 30.0f};
+constexpr float STEP_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
 constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
 constexpr float BOMB_HIDE_KEEP = 0.75f;
 constexpr int32 HIDE_WALK_LEAD_MS = 2000;
@@ -89,6 +91,10 @@ constexpr uint32 SPELL_SG_DEMONIC_CIRCLE_TELEPORT = 48020;
 constexpr float CIRCLE_KEEP = COLD_RANGE - PARK;
 constexpr float CIRCLE_USE = 36.0f;
 constexpr float CIRCLE_REACH = 40.0f;
+constexpr uint32 SPELL_SG_DISENGAGE = 781;
+constexpr uint32 SPELL_SG_BLINK = 1953;
+constexpr float DISENGAGE_LEAP = 15.5f;
+constexpr float BLINK_LEAP = 20.0f;
 
 enum class StandKind : uint8
 {
@@ -489,6 +495,35 @@ bool HolderSideEscape(SgState const& st, Player* bot, Position const& her, std::
     return found;
 }
 
+float BearingDeg(Position const& from, Position const& to)
+{
+    return std::atan2(to.GetPositionY() - from.GetPositionY(), to.GetPositionX() - from.GetPositionX()) * 180.0f /
+           static_cast<float>(M_PI);
+}
+
+Position OwnColdSpot(SgState const& st, Player* bot, Position const& her)
+{
+    Position const own = st.stands.ranged;
+    if (own.GetExactDist2d(her) >= COLD_STEP)
+        return own;
+
+    return FloorOrEdge(bot, her, PolarSpot(her, {BearingDeg(her, own), STAND_RANGED.r}));
+}
+
+Position StepColdSpot(SgState const& st, Player* bot, Creature* boss, std::vector<Position> const& hazards)
+{
+    Position const her = boss->GetPosition();
+    float const off = bot->GetExactDist2d(her);
+    Polar const out{BearingDeg(her, off > BODY_KEEP ? bot->GetPosition() : st.stands.melee), std::max(off, COLD_STEP)};
+    Position const tail = TailSmashPoint(boss);
+    for (float turn : STEP_TURNS)
+        if (Position spot; FloorSpot(bot, PolarSpot(her, {out.deg + turn, out.r}), spot) &&
+                           !EscapeFouled(st, hazards, spot) && spot.GetExactDist2d(tail) >= TAIL_KEEP)
+            return spot;
+
+    return FloorOrEdge(bot, her, PolarSpot(her, out));
+}
+
 void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 {
     Spell* cast = boss->IsInCombat() && st.phase != IccSindragosaPhaseId::Air ? ColdCast(boss) : nullptr;
@@ -568,6 +603,14 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     if (healsHolder && HolderSideEscape(st, bot, her, hazards, bs.coldSpot))
     {
         bs.coldNote = "heal range";
+        return;
+    }
+
+    if (!IsTankPlayer(bot))
+    {
+        bool const ranged = IsHealer(bot) || PlayerbotAI::IsRanged(bot);
+        bs.coldSpot = ranged ? OwnColdSpot(st, bot, her) : StepColdSpot(st, bot, boss, hazards);
+        bs.coldNote = ranged ? "own" : "step";
         return;
     }
 
@@ -735,7 +778,9 @@ void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, ui
     std::unordered_map<ObjectGuid, uint32> takers;
     for (auto const& entry : st.bots)
         if (entry.first != bot->GetGUID() && entry.second.hideMarker == marker->guid && entry.second.hideTomb)
-            ++takers[entry.second.hideTomb];
+            if (Player* member = PlayerOf(bot, entry.first))
+                if (IsRaidDpsBot(member) || IsTankPlayer(member))
+                    ++takers[entry.second.hideTomb];
 
     auto const share = [&](Hide const& hide)
     {
@@ -1076,6 +1121,31 @@ void UpdateCircle(SgState const& st, SgBotState& bs, Player* bot, Creature* boss
                    !CarriesUnchained(bot) && bot->HasSpell(SPELL_SG_DEMONIC_CIRCLE_SUMMON);
 }
 
+void UpdateColdLeap(SgState const& st, SgBotState& bs, Player* bot, Creature* boss,
+                    std::vector<Position> const& hazards)
+{
+    bs.coldLeap = 0;
+    bool const hunter = bot->getClass() == CLASS_HUNTER;
+    if ((!hunter && bot->getClass() != CLASS_MAGE) || bs.walk != WalkKind::Cold || bs.walkParked ||
+        !boss->IsInCombat() || bs.coldNote == "beacon" || bot->IsFalling() || bot->GetExactDist2d(boss) > COLD_RANGE)
+        return;
+
+    uint32 const spellId = hunter ? SPELL_SG_DISENGAGE : SPELL_SG_BLINK;
+    float const leap = hunter ? DISENGAGE_LEAP : BLINK_LEAP;
+    if (!SpellReady(bot, spellId) || bot->GetExactDist2d(bs.coldSpot) < leap)
+        return;
+
+    float const toward = bot->GetAbsoluteAngle(bs.coldSpot);
+    Position landing(bot->GetPositionX() + leap * std::cos(toward), bot->GetPositionY() + leap * std::sin(toward),
+                     bot->GetPositionZ());
+    if (!FloorSpot(bot, landing, landing) || EscapeFouled(st, hazards, landing) ||
+        landing.GetExactDist2d(TailSmashPoint(boss)) < TAIL_KEEP)
+        return;
+
+    bs.coldLeap = spellId;
+    bs.coldLeapFacing = hunter ? Position::NormalizeOrientation(toward + static_cast<float>(M_PI)) : toward;
+}
+
 bool CircleOf(PlayerbotAI* botAI, bool teleport)
 {
     SgState const* st = StateOf(botAI);
@@ -1243,6 +1313,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
               (standYields || holds || bs.unchainedWait || healStop || bs.tailWait || bs.hideWait);
     bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
     UpdateCircle(st, bs, bot, boss, stand);
+    UpdateColdLeap(st, bs, bot, boss, hazards);
 
     char const* const standNote = bs.tailDodge                 ? "dodge"
                                   : bs.walk == WalkKind::Stand ? StandName(stand)
@@ -1276,6 +1347,17 @@ bool GetSgUnchainedWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botA
 bool GetSgStandWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Stand, spot); }
 bool IsSgCircleSummonDue(PlayerbotAI* botAI) { return CircleOf(botAI, false); }
 bool IsSgCircleTeleportDue(PlayerbotAI* botAI) { return CircleOf(botAI, true); }
+
+uint32 GetSgColdLeap(PlayerbotAI* botAI, float& facing)
+{
+    SgState const* st = LiveStateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    if (!bs || !bs->coldLeap)
+        return 0;
+
+    facing = bs->coldLeapFacing;
+    return bs->coldLeap;
+}
 
 bool IsSgMovementOwned(PlayerbotAI* botAI)
 {

@@ -52,8 +52,10 @@ Cold. Stands polar from her latched spot (θ from +x north toward +y west;
 latched while she stands still, 2 yd drift; round L through the fly-in
 and air phases): T 270°/18, M 13°/17, F 320°/14 (the free tank between
 swaps, 293, 298, 357), S 0°/30, Tout 270°/27, free out 300°/27 turned 15°
-then 30° toward her tail, escapes 0°/30, 20°/30, 40°/31, A 320°/27, B
-35°/28 (245); the Tail Smash point 90°/20. Last-phase beacons alternate,
+then 30° toward her tail; Cold runs (366, r27): melee `step` on their own
+line to 27 yd (M's line at L (4445.50, 2490.64)), ranged `own` to S,
+other tanks the escapes 0°/30, 20°/30, 40°/31; A 320°/27, B 35°/28
+(245); the Tail Smash point 90°/20. Last-phase beacons alternate,
 A first; the free tank's beacon wait (326) 13 yd behind the beacon's spot
 from her, else turned up to 120°. Air: stage (4453.0, 2484.57); beacon
 pairs P1 (4426.0, 2479.57 and 2482.57) nearest her, P2 (4438.0, 2487.57
@@ -62,75 +64,67 @@ triangle centre (4434.0, 2481.07). At L every air spot is on S's side,
 53° or more off her breath line. Bomb hides 3.5 yd behind a tomb, buffet
 hides 4, each stepping 1 yd in while off the floor but never under 2.5
 yd from its centre (r26). Warlock bots keep a Demonic Circle on S and
-teleport when gripped (338). Floor z 203.4, checked within 1.5 yd of L's
-height (the lower step at (4437.1, 2445.2) z 199.5 fails); her snapshot z
-up to 3.4 yd over it.
+teleport when gripped (338); gripped hunters Disengage and mages Blink
+toward their Cold spot onto a clear landing (367, r27). Floor z 203.4,
+checked within 1.5 yd of L's height (the lower step at (4437.1, 2445.2)
+z 199.5 fails); her snapshot z up to 3.4 yd over it.
 
-**Heroic carriers (355, r25).** Fixed rim nodes: healers 455 (4444.19,
-2454.57), 583 (4469.19, 2469.57), 610 (4474.19, 2479.57); DPS 505
-(4454.19, 2454.57), 531 (4459.19, 2459.57), 557 (4464.19, 2464.57); each
-role its own first, then the other's; 7-11 yd apart, so a Backlash hits
-1-3 carriers. Only 455 lies within 38 yd of T; `free out` is 13 yd off
-455. Normal skips the nodes. Heal-range Cold nodes (grid) (4444.19,
-2459.57) and (4444.19, 2464.57) at L.
+**Heroic carriers (368, r27).** Six slots on five places: healers 1 and 3
+node 455 (4444.19, 2454.57), 2 (4472.94, 2484.57); DPS 4 (4442.94,
+2509.57), 5 node 557 (4464.19, 2464.57), 6 node 565 (4464.19, 2504.57);
+each role its own first, then the other's. At L 21.8-22.4 yd apart,
+21.5+ off S, M, F, T, 24+ off the Tail Smash point; `BACKLASH_KEEP` 21.5.
+Only 455 lies within 38 yd of T; `free out` is 13 yd off it, the melee
+step 19 off 4. Normal skips the places. Heal-range Cold nodes (grid)
+(4444.19, 2459.57) and (4444.19, 2464.57) at L.
 
 **Tomb model (359, r26).** Air tombs are held to a horizon 0.4 s after the
 4th blast; each duty pass books per tomb what lands before it (casts,
 channels, splash and chains, DoT and ground ticks, periodic trigger
 auras, next swings and cleave partners) and a measured drain, and lets an
 action through only while its top roll fits the tomb's spare over floor
-(10%, 10-man 15%) plus margin (1%, 2%). Boss doc Duties; `sg.tombmodel`,
-`--model`, `359 hold`.
+(10%, 10-man 15%) plus margin (1%, 2%); drain prior 0.5%/s, swings 1.5x
+top roll (r27). In the air ranged DPS take the open tomb in sight with
+the most spare per tank or DPS attacker, kept at 75% of the best; melee
+and tanks with a shut hide tomb an open one in reach (`near`); bomb
+hides spread by tank and DPS takers only (r27). Boss doc Duties;
+`sg.tombmodel`, `--model`, `359 hold`.
 
-**Status on d8e1b007f** (60 pulls, one per pool; 0 clean), closest and
+**Status on 4c6e27d26** (60 pulls, one per pool; 0 clean), closest and
 median:
 
-- A: 25N 13%, 16%; 25H 14%, 19%.
-- B: 25N 13%, 19%; 25H 17%, 22%.
-- C: 25N 7.5%, 17%; 25H 19%, 22%.
+- A: 25N 5.4%, 17%; 25H 17%, 20%.
+- B: 25N 15%, 19%; 25H 17%, 21%.
+- C: 25N 13%, 19%; 25H 17%, 20%.
 
 **Open failures**, ranked by `--guide` fails of those 60 pulls:
 
-1. Air tombs: `359 hold` 60/60 (broken before the 4th blast in 29 25H
-   and 18 25N pulls), `asphyxiation` 51, `356 break` 32 (24 at 25N),
-   `300 prisoner heals` 31 (n/a from r26: nobody in reach, 358).
-2. Last phase: `buffet peak` 57, `357 swap` 55, `buffet cover` 52,
-   `healer hide` 41, `swap rhythm` 29, `swap stacks` 25, `last covers`
-   25, `328 tomb arrival` 21.
-3. `front hits` 26; `131 tail smash` 25 (waived, 276).
-4. `245 tomb spots` 26; `backlash` 21 (19 25H); `cold hits` 20; 25H
-   Blistering Cold deaths 33 (14), 25N Backlash 46 (64).
+1. Last phase: `buffet peak` 58, `357 swap` 55, `buffet cover` 51,
+   `healer hide` 43, `swap stacks` 26, `last covers` 24, `swap rhythm`
+   23, `328 tomb arrival` 18.
+2. Air tombs: `asphyxiation` 56, `359 hold` 47 (tombs high, not early
+   breaks), `356 break` 43.
+3. `front hits` 24; `131 tail smash` 26 (waived, 276).
+4. `245 tomb spots` 22; `backlash` 14 (13 25H); `cold hits` 12; 25N
+   Backlash deaths 41 (46).
 
-**Fixes in place** (verdicts on d8e1b007f)
+**Fixes in place** (verdicts on 4c6e27d26)
 
-- r1-r10 hold or pass (user answers below): 85, 114, 118, 83, 84; the r2
-  holder (wait, T 18, latch), pets off a floored tomb; r3 tank stance,
-  141 and its cast cut; r4 142, raycast hide spots, heroic crowded cast
-  cut; r5 149; r6 172; r7 no opener target for DPS, heroic stage walk
-  clear of Instability; r8 196; r9 197; r10 209, re-pick and wait fix,
-  tombed-holder taunt.
-- animated (244-246, 248, 249, Tail Smash wait 131): mostly pass.
-- r11 heal-range nodes on S's side, `COLD_HEAL_OUT` 36; r12 latch drop
-  outside 29.5 yd, swap taunt within 5 yd of T; r14 floor height check
-  (within 1.5 yd of L's height), edge spots; r15/r16 stage detour: hold.
-- r17 heal-range Cold run for a healer carrier losing Unchained Magic by 1
-  s after the landing (`COLD_CARRIER_LEAD_MS` 1000): holds.
-- r18 air tomb floor 10% (10-man 15%), now the model's target; DPS
-  personal burst only on air tombs over 15% spare (r26).
-- r18 asphyxiating prisoner heals first where in sight (300). r21
-  last-phase beacons alternate: works. r23 326 free hide and beacon wait
-  (`FREE_WAIT_OFF` 13), 327 `SWAP_BUFFET_MAX` 2: hold.
-- r24 the rework 334-340: holds. `CIRCLE_USE` 36: back-out not applied.
-- r25 355 rim: works (30/30, 25H `backlash` 19 pulls on non-carriers,
-  hits judged next round). 356: ground AoE lands (1215/2069 casts), the
-  release breaks fast at 25H (median 1.5 s), not at 25N (24 fails, worst
-  4.5-5 s); early breaks remain (Round 26). 357: one breath on both
-  tanks, `357 swap` 55 fails (Round 26). Back-outs still open:
-  `SWAP_TAUNT_AFTER_MS` to 8-10 s on more holder deaths at breaths,
-  `HIDE_WALK_LEAD_MS` to 3000 on a ranged bomb death after a `wait`,
-  melee tombs 40°/10 yd to 90° on more melee `front hits`.
-- r26 (to judge): 358 and 359 (Round 26), with its retunes and
-  back-outs.
+- Hold or pass: r1-r10 (user answers below; the r2 holder, pets off a
+  floored tomb, r3 tank stance, r4 raycast hides and crowded cast cut, r7
+  no opener target, heroic stage walk clear of Instability, r10 re-pick,
+  wait, tombed-holder taunt); animated 244-246, 248, 249, 131 wait; r11
+  heal-range nodes, `COLD_HEAL_OUT` 36; r12 latch drop, swap taunt in 5
+  yd of T; r14 floor height check, edge spots; r15/r16 stage detour; r17
+  `COLD_CARRIER_LEAD_MS` 1000; r18 air floor 10% (15%), burst over 15%
+  spare, prisoner heals (300); r21 alternating beacons; r23 326, 327; r24
+  the rework 334-340 (`CIRCLE_USE` 36 back-out not applied).
+- r25 357 (`357 swap` 55 fails). Back-outs not met: `SWAP_TAUNT_AFTER_MS`
+  8-10 s (holder deaths at breaths), `HIDE_WALK_LEAD_MS` 3000 (a ranged
+  bomb death after `wait`), melee tombs to 90° (melee `front hits`).
+- r26 358 and 359: hold the tombs (no model-made early break, Frost Bomb
+  deaths 35 to 1 at 25H) but high; Round 27. `BLOCK_KEEP` 2.5 kept.
+- r27 (to judge): 366-368 and the tomb retune (Round 27).
 
 **Ideas rejected**
 
@@ -157,6 +151,8 @@ median:
   check; the AoE aims between tombs.
 - Floor gates on aimed damage alone (r18-r25): splash, ground ticks and
   procs broke 62 25H air tombs early on d8e1b007f (359).
+- Carrier places 23 yd apart, or clear of the melee step too (r27): no
+  five fit the balcony.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every
 difficulty and size, a design without the class skips the job (30);
@@ -192,9 +188,7 @@ off its beacon (326), takes her back at ≤ 2 stacks (327); she is held at
 L facing east with the raid on the balcony at her north flank (334); the
 test starts on the balcony (335); air tombs as a triangle of pairs (336);
 the Cold run kept (337); warlocks leave Icy Grip by Demonic Circle (338);
-last-phase spots mirrored (340); all six heroic carriers on the balcony's
-rim, healers 455/583/610, DPS 505/531/557, `CAST_REACH` 50, normal
-unchanged (355, replacing 119, 219, 339); every air tomb held until the
+last-phase spots mirrored (340); every air tomb held until the
 4th bomb, then broken at once, ground AoE between the tombs, melee on
 tombs 40° or more off her line to her tank and over 10 yd from it, ranged
 casts landing 0.4 s after the 4th blast, 25N's lone tomb stays in P1
@@ -206,98 +200,99 @@ heals from inside an ice block, air or last phase, beacons keep their
 pre-shields and HoTs (358, reversing 313); a damage model keeps every air
 tomb alive until the 4th Frost Bomb lands and breaks them all as fast as
 possible after it, the 10% hold its target, lowered only while no tomb
-breaks early (lane may tune; 359, replacing 356's floor gates). Done
-call: not done; baseline f6aff54e5, 0 clean of 60 on d8e1b007f.
+breaks early (lane may tune; 359, replacing 356's floor gates); melee
+leave the Cold along their own line to 27 yd (lane may tune 26.5-29.5),
+ranged to their ground place (366); gripped hunters Disengage, mages
+Blink, only onto a clear landing (367); six heroic carriers on five
+balcony places 21.5+ yd apart, two sharing one, `CAST_REACH` 50, normal
+unchanged (368, replacing 355). Done call: not done; baseline
+f6aff54e5, 0 clean of 60 on 4c6e27d26.
 
 **Open questions**: none.
 
-## Round 26 (358-359; w202 on d8e1b007f)
+## Round 27 (366-368, tomb retune; w203 on 4c6e27d26)
 
-**Read:** decisions 358-359; w202 25H job 1 and 25N job 2 (d8e1b007f, 30
-pulls each, all wipes) with every pull's `--guide`, `--air` and tomb
-snapshots; the core's `AuraEffect` tick timer, `Spell` state and cast
-time, crit and damage bonus calls; the DBC area and trigger effects of
-Blizzard, Rain of Fire, Hurricane, Volley, Consecration, Death and
-Decay, Mind Sear and Explosive Trap.
+**Read:** decisions 366-368 with the user's amendments (ranged run to
+their own ground place; one carrier shares another's place); w203 25H
+job 1 and 25N job 2 (4c6e27d26, 30 pulls each, all wipes) with every
+pull's `--guide`, `--model` and tomb snapshots; the DBC rows of Disengage
+781 (leap back, about 15.5 yd, 25 s) and Blink 1953 (20 yd forward to
+the first collision, 15 s), neither needing a facing.
 
-**Deaths a pull** (d8e1b007f): 25N Frost Aura 10.7, her melee 6.4,
-Cleave 4.0, Frost Breath 3.1, Chilled 3.1, Backlash 1.5, Blistering Cold
-1.1, Tail Smash 0.37, Ice Tomb 0.27, Asphyxiation 0.13; 25H Frost Aura
-13.4, her melee 7.3, Cleave 3.0, Frost Breath 2.4, Chilled 1.4, Frost
-Bomb 1.2, Blistering Cold 1.1, Ice Tomb 0.70, Asphyxiation 0.17.
+**Deaths a pull** (4c6e27d26): 25N Frost Aura 12.5, her melee 7.2, Frost
+Breath 3.2, Cleave 2.9, Chilled 2.2, Backlash 1.4, Blistering Cold 0.50,
+Ice Tomb 0.47, Tail Smash 0.37, Asphyxiation 0.10; 25H Frost Aura 15.4,
+her melee 6.9, Cleave 2.8, Chilled 1.8, Frost Breath 1.8, Ice Tomb 0.70,
+Blistering Cold 0.53, Asphyxiation 0.23, Frost Bomb 0.03.
 
-**Verdict on r25:** 355 works (`355 rim` 30/30). 356: ground AoE now
-lands (1215 25H, 2069 25N casts on tombs, none before) and Asphyxiation
-deaths fell (25H 26 to 5, 25N 8 to 4), `356 break` passes 22 of 30 25H
-(median 1.5 s) but 6 of 30 25N (worst 4.5-5 s); air tombs still broke
-before the 4th blast, 62 of 387 at 25H in 29 pulls, 31 of 449 at 25N in
-18, and 25H Frost Bomb deaths rose to 35 in 13 pulls (7). 357: one
-breath on both tanks in 60 pulls (7 of 744 before), but `357 swap` fails
-55: 30 25H and 27 25N tank hand-overs came before any last-phase breath
-and 59/48 over 8 s after one, deaths and late swaps not yet split.
-Back-outs: `RELEASE_LAND_MS` and `SPLASH_FLOOR_MARGIN_PCT`'s are met
-(bomb deaths behind early-broken tombs, held tombs broken early) and
-superseded by 359; `SWAP_TAUNT_AFTER_MS`, `HIDE_WALK_LEAD_MS` and the
-melee 40°/10 yd: not met.
-
-**Failures picked** (the user's two, by decision):
-
-- 359 early breaks: the floor gates stopped only aimed damage at the
-  floor. Early-broken tombs went a median 1.85 s before the blast while
-  survivors stood at a median 8.0% (25H) and 13.4% (25N) at it, losing
-  about 2.1% a second at the floor to damage nobody aimed: Blade Flurry
-  and cleaves off a neighbour, Chain Lightning, Death and Decay,
-  Explosive Trap and Consecration ticks, DoTs and procs (tomb `dmg` rows
-  were untraced, so per-source shares wait for r26's).
-- 358 block heals: a raid healer stood inside an asphyxiating prisoner's
-  ice block (313), which a player can't.
+**Verdict on r26:** 359 keeps the tombs: no air tomb broke early at 25H
+(29 pulls before), one at 25N 19.7 s early at 65% spare (not the
+model's), 25H Frost Bomb deaths 35 to 1. But they stood high: a median
+14% (25H) and 16% (25N) at the 4th blast (aim 11-13%), the release took a
+median 2.4/3.2 s a pull (aim 2 s), and air-tomb Asphyxiation ticks rose to
+36/57 a pull (21/40). The model shut tombs only about 6%/3% of the hold:
+183 of 212 25H and 323 of 362 25N tombs over 13% at the blast were open
+2 s before it; shut ones ended a median 11.8%/13.1%, the 2 s error +0.9/
++1.2 points (worst -7.7/-4.3). The raid dealt 145k a second of the 152k
+the 23.2 s hold needed (25H), 115k of 127k (25N); DPS bots hid 67-76% of
+it, melee had no target 6.8%/3.5% (their hide tomb shut), and the top
+third of tombs had more healers hiding behind them (0.75 against 0.51
+25H, 1.04 against 0.54 25N): bomb hides counted healers as takers. 358
+holds; `300 prisoner heals` n/a.
 
 **Built:**
 
-- 359: `SindragosaTombModel` (Duties). A ledger per held air tomb each
-  duty pass, a horizon at the 4th blast plus 0.4 s, `SgAirActionFits`
-  in the tomb multiplier (every Spell and Melee action), `SgAirAoeFits`
-  in the tomb AoE, `SgSwingStops` in the hold node, `CutOverdraft`
-  cutting booked casts on a tomb past its spare, longest first. Air
-  tomb picks rank open tombs by spare; `lead` stays for closed ones
-  after the 4th marker. Gone: the asphyxiation break (`AirBreakable`),
-  the heroic blast hold (`BLAST_HOLD_MS`), the air DoT wear line, the
-  splash line, `SgFirstHitMs`, `IsSgLeadCaster`, `ReleaseWaitMs`; the
-  last phase's newest tomb keeps its floor rules. Tomb hits traced
-  (`RaidObs::LogHitsOn` from the air phase on).
-- 358: the block walk, its trigger and action, `BlockPrisoner` and the
-  cover-tomb hold are gone; hides keep 2.5 yd off a tomb's centre
-  (`BLOCK_KEEP`), so bomb hides step 3.5 to 2.5 and buffet hides 4 to 3.
+- 366: `sg.cold` `step`, a melee DPS bot along her bearing to it (M's
+  within 4.5 yd of her) to `COLD_STEP` 27 or its own range if farther,
+  turned ±15° then ±30° off the floor, beacons, tombs and 23 yd of the
+  Tail Smash point; `own`, ranged DPS and healers without a heal-range
+  node, to S (30 yd along her bearing to S while S lies under 27 yd off
+  her). The escapes stay for other tanks; the carriers' raid spots take
+  the step for them.
+- 367: `UpdateColdLeap`, the cold leap trigger and action
+  (`ACTION_EMERGENCY` + 6.4, over the Cold walk): a hunter or mage on its
+  Cold run within 29.5 yd, not falling, its spell ready and its spot past
+  the leap (15.5/20 yd) faces away from (hunter) or toward (mage) the spot
+  and casts where the landing is on the floor, clear of beacons and
+  tombs, 23 yd off the Tail Smash point; it walks the rest. `sg.leap`.
+- 368: the rim nodes give way to six slots on five places (Layout), from
+  a 1.25 yd lattice search: the farthest place from L least, 21.5 yd off
+  each other and S, M, F, T, 24 off the Tail Smash point. None fit 23, so
+  `BACKLASH_KEEP` 23 to 21.5. Slot 3 shares 455 with slot 1 (two healers;
+  the only place in T's reach), last in the healer order so a 10H pair
+  spreads.
+- Tombs: ranged DPS pick open air tombs in sight by spare per tank or DPS
+  attacker, keeping their target at 75% of the best (`AIR_PICK_KEEP`);
+  melee and tanks `near` while their hide tomb is shut; bomb hides count
+  only tank and DPS takers.
 
-**Retunes and back-outs** (lane-tunable numbers): margin 1% at 25, 2% at
-10 (`MARGIN_PCT_25`, `_10`): up 1 point on any `359 hold` early break.
-Drain floor 0.5%/s, prior 1%/s (`DRAIN_MIN_PCT_S`, `DRAIN_PRIOR_PCT_S`):
-floor to 1.0 if early breaks persist with the `--model` error under
-minus the margin; prior to 0.5 if the 25-man median at the blast tops
-15%. Swing factors 2x top roll, pets 2x more (`SWING_CRIT`,
-`PET_HITS`): to 1.5 if melee tombs sit over 15% at the blast with no
-early break. Open at 1% spare (`OPEN_SPARE_PCT`), burst over 15%
-(`AIR_BURST_SPARE_PCT`). `BLOCK_KEEP` 2.5: back to 2.0 if bomb deaths
-behind tombs rise over d8e1b007f's 35 (25H).
+**Retunes and back-outs:** `DRAIN_PRIOR_PCT_S` 1.0 to 0.5 (r26's
+condition met: 25N median 16%); `SWING_CRIT` 2.0 to 1.5 (met on 25N's 16%
+with no model-made early break, melee tombs not split out): both back on
+any model-made `359 hold` early break. Margins kept (the one break had 65%
+spare). `BACKLASH_KEEP` 21.5: back to 23, places refit, if 25H `backlash`
+on non-carriers widens past 14 pulls. `AIR_PICK_KEEP` 0.75: to 0.9 if
+ranged targets churn (`--targets`). `COLD_STEP` 27 (26.5-29.5): to 28.5
+on melee `cold hits`. 25N throughput caps its mean near 18%, so 11-13% may
+be out of reach there by targeting alone.
 
-**Navprobe:** none new; hide spots only move outward along rays already
-raycast from the tomb.
+**Navprobe:** places 2 (4472.94, 2484.57, 203.38) and 4 (4442.94,
+2509.57, 203.38), between grid nodes; the melee step at L (4445.50,
+2490.64) is floor-checked live.
 
-**Reader.** `359 hold` replaces `299 air wear` (no air tomb gone before
-its phase's 4th blast, each at floor + 10% or less then; on d8e1b007f it
-fails 60 of 60). `--model`: per air phase with a 4th blast, each tomb's
-health at it or how long before it broke, the model's projections at
--10, -5 and -2 s, its time per state, hits on it by spell from -10 s,
-and the -2 s error on shut tombs. `313 block heals` and the block column
-in `--air` gone. Tests.
+**Reader.** `368 places` replaces `355 rim`; `366 cold runs` and `367
+leap` new, sharing `free_grips` with `338 circle`; docstring `step`,
+`own`, `near`, `sg.leap`, slots; `--unchained` sources say place. On
+4c6e27d26 the new lines fail as they should (melee 0 of 31, ranged 0 of
+19; 0 of 12 leaps). Tests.
 
-**Code, shared code:** Sindragosa `TombModel` (new), `State`, `Tick`,
-`Common`, `Targets`, `Walks`, `Heals`, `Multipliers`, `Triggers`,
-`Actions`, `Definition`; none shared.
+**Code, shared code:** Sindragosa `Common`, `State`, `Walks`,
+`Unchained`, `Targets`, `TombModel`, `Triggers`, `Actions`, `Definition`;
+none shared.
 
-**Next window should show:** `359 hold` passing: no air tomb broken
-before the 4th blast, the 25-man median at it 11-13% (8.0% 25H, 13.4%
-25N), the `--model` error on shut tombs within the margin; `356 break`
-median 2 s or less, 25N's worst under 4 s; 25H Frost Bomb deaths under
-35 and Asphyxiation no higher (5 25H, 4 25N); `300 prisoner heals` n/a,
-no healer within 2 yd of a prisoner.
+**Next window should show:** `366 cold runs` and `367 leap` passing,
+`cold hits` under 12, Blistering Cold deaths no higher (16 25H, 15 25N);
+`368 places` 30/30 at 25H, `backlash` no wider (14); `359 hold` with no
+early break and the median at the 4th blast nearer 11-13%, `356 break` 2
+s or less, air-tomb Asphyxiation under 36/57 ticks a pull; `near` picks
+in `--targets`.
