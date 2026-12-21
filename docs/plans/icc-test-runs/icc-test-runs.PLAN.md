@@ -252,6 +252,15 @@ build sit in `D:\OBSRecordings\raid-pov\`:
 winter) and `professor-putricide-25h-20261221-1241-overhead` (wipe at 69%,
 21 dead to one Expunged Gas at video 5:14).
 
+**Sindragosa r25, Sartharion r1, Malygos r1** (the user, 2026-12-21: "Yes,
+proceed with Sindragosa, Sartharion and Malygos"): polish lanes building
+decisions 355-357, 353 and 354, launched from Custom `ef207241e` (worktrees
+`build-toc-wt/rt-polish-<slug>`; OS and EoE run on the ICC polish brief with
+their raid in the prompt and start their polish logs). After all three
+merge: one window with Sindragosa 25N and 25H, Sartharion `os` and Malygos
+`eoe`, then stop. The Lich King and Putricide questions from window 201
+stay open.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
