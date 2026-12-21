@@ -106,6 +106,8 @@ struct SgBotState
     bool coldHold = false;
     Position coldSpot;
     std::string coldNote = "none";
+    uint32 coldLeap = 0;
+    float coldLeapFacing = 0.0f;
 
     bool circleDue = false;
     bool circleTeleport = false;

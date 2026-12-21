@@ -164,6 +164,15 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaColdLeapTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa cold leap";
+
+    IccSindragosaColdLeapTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaHealTrigger : public Trigger
 {
 public:

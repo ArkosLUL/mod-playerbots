@@ -24,6 +24,7 @@ bool GetSgUnchainedWalk(PlayerbotAI* botAI, Position& spot);
 bool GetSgStandWalk(PlayerbotAI* botAI, Position& spot);
 bool IsSgCircleSummonDue(PlayerbotAI* botAI);
 bool IsSgCircleTeleportDue(PlayerbotAI* botAI);
+uint32 GetSgColdLeap(PlayerbotAI* botAI, float& facing);
 bool IsSgMovementOwned(PlayerbotAI* botAI);
 bool IsSgStandHalted(PlayerbotAI* botAI);
 bool IsSgTailDodge(PlayerbotAI* botAI);
