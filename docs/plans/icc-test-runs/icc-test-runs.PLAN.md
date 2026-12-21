@@ -2560,6 +2560,56 @@ Sindragosa r27 only on the user's go.
     beacons). Options: (a) both halves of the balcony, 10-12 yd apart; (b)
     the platform, 20+ yd apart, no splash on anyone; (c) as now.
 
+Decisions 369-370 are the user's Sartharion feedback on the 25N overhead
+recording `sartharion-25n-20261221-1935-overhead` (trace
+`615_124_sartharion_1797874579`, video = trace + 10 s), measured over window
+202's 30 25N pulls (`os_q1.py`, `os_q2.py`, `os_tl.py` in the scratchpad).
+
+369. **Sartharion damage dealers keep hitting a drake through a wave or a
+    fissure** (proposed). The user: "At 1:47 all non-tank bots stacked
+    together even though Shadron was alive. Is this to dodge the lava waves?
+    If so it should be adjusted, off tank held Shadron perfectly fine in a
+    line so all non-tanks could attack Shadron without this waste of time".
+    The stack is a fissure, then a wave: 20 bots left the realm at 1:33.5
+    beside a Twilight Fissure cast on the raid hold (3248.6, 535.5) while
+    they were in; `SartharionAvoidTwilightFissureAction` sends every non-tank
+    to its first candidate, fissure X + 10 = (3258.6, 535.5), melee from X
+    3240 walking through it, and `sartharion fissure first` (an Exclusive)
+    vetoes their attacks; then the 1:35 right wave's `sartharion dodge
+    movers hold` (`DodgeLive`) held `reach melee` to 1:41.8, though Shadron
+    at (3234, 534.2) stood in that wave's safe lane. Damage resumed at
+    ~1:39.7 (ranged), melee back in reach ~1:43. Window 202, melee with a
+    drake landed: in a drake's reach 65%; out of reach walking to it 15%,
+    within 10 s of a realm exit 10%, under a wave 8% (4% with its drake in a
+    safe lane), in a fissure dodge 2%. 27 of 90 fissures landed exactly on a
+    raid hold: `RaidLineX` gives ranged and healers one point (the 8 yd band
+    is only an arrival tolerance), and a fissure moved a median 16 bots.
+    Bots ran out-of-combat actions 196 times within 10 s of a realm exit.
+    The 10-man already has `MeleeWaveStand` (melee hold a wave-safe point
+    in the drake's reach) and the spent-fissure rule (`FissureHarmless`),
+    both `LoneOffTankRaid`-gated. Proposed, both sizes (decision 30): (a)
+    both rules at 25 too; (b) the fissure dodge takes the nearest candidate
+    on the bot's own side, never across the fissure, and lets through
+    attacks that need no step; (c) ranged and healers spread over the band
+    in X slots instead of one point; (d, lane bug) a bot leaving the realm
+    re-engages at once.
+370. **Sartharion Lava Blazes land in the melee pile** (proposed, amends
+    353). The user: "I don't see melee bots cleaving adds when only
+    Sartharion is left. We probably need to make off-tanks drag adds to
+    melee bots so that they cleave them". 353's stand is built
+    (`OffTankPileStand`, 4.5 yd past the melee's stand, 23.3 yd from his
+    centre, outside his 20.83 yd melee range). Window 202 after the drakes:
+    off-tanks within 8 yd of the melee centroid a median 55% (41-93%); a
+    blaze has 1+ melee within 8 yd 45% of its life, 3+ 35%; blazes sit on
+    the off-tanks 66%, ranged 14%, healers 6%; 53 a pull, a median 5.7 s
+    each. The melee area attacks fire (Divine Storm, Consecration, Death and
+    Decay, Fan of Knives, Fire Nova, Magma Totem, Swipe; Death and Decay
+    ticks hit blazes as often as him), so the gap is distance. Options: (a)
+    the off-tank stands on the melee's stand or 1-2 yd past it (lane may
+    tune), inside his melee range, where turning him takes 110% of the main
+    tank's threat instead of 130%, still under the 90/80% threat brake (no
+    off-tank braked in the recorded pull); (b) as now.
+
 ## Facts
 
 Paths: core scripts `src/server/scripts/Northrend/IcecrownCitadel/` (`inst` =
