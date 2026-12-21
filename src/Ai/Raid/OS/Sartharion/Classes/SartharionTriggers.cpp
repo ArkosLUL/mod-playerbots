@@ -192,6 +192,21 @@ bool SartharionRealmExitTrigger::IsActive()
     return HasTwilightShift(bot) && (RetreatsFromRealm(bot) || !TwilightAddsAlive(bot));
 }
 
+bool SartharionRealmReengageTrigger::IsActive()
+{
+    if (!LeftRealmRecently(bot) || !OnThePlatform(bot))
+        return false;
+
+    Unit* pick = GetSartharionTarget(botAI);
+    if (!pick)
+        return false;
+
+    if (botAI->GetState() != BOT_STATE_COMBAT)
+        return true;
+
+    return AI_VALUE(Unit*, "current target") != pick && AI_VALUE2(bool, "invalid target", "current target");
+}
+
 bool SartharionRealmDefensiveTrigger::IsActive()
 {
     return RealmDefensiveWindowOpen(botAI) && NextMagicDefensive(botAI, bot, nullptr, 0) != 0;

@@ -629,6 +629,61 @@ class DrakePace(unittest.TestCase):
                           text)
 
 
+class DrakeReach(unittest.TestCase):
+    FISSURE = 4294968730
+
+    def records(self) -> list[dict]:
+        def unit(guid: int, x: float, target: int = 0) -> list:
+            return [guid, x, 530.0, 58.0, 0.0, 70.0, 50.0, target]
+
+        def at(when: int, x: float, target: int = DRAKE, *extra: list) -> dict:
+            return {"t": when, "e": "snap", "u": [unit(DRAKE, 3254.0, OFFTANK), unit(ROGUE, x, target), *extra]}
+
+        def dodge(when: int, guid: int, x: float) -> dict:
+            return {"t": when, "e": "move", "g": guid, "k": "point", "x": x, "y": 530.0, "z": 58.6, "ok": 1, "r": "",
+                    "by": sartharion.FISSURE_ACTION, "pr": "forced"}
+
+        return pull("sartharion", 28860, "Sartharion", [
+            {"t": 1, "e": "unit", "g": DRAKE, "en": 30452, "n": "Tenebron"},
+            {"t": 1, "e": "unit", "g": self.FISSURE, "en": sartharion.FISSURE_ENTRY, "n": "Twilight Fissure"},
+            note(200, ROGUE, sartharion.WAVE_KEY, "none"),
+            note(16500, ROGUE, sartharion.WAVE_KEY, "left"),
+            note(17500, ROGUE, sartharion.WAVE_KEY, "none"),
+            note(19500, ROGUE, sartharion.WAVE_KEY, "right"),
+            note(20500, ROGUE, sartharion.WAVE_KEY, "none"),
+            at(10000, 3256.0),
+            at(11000, 3256.0),
+            at(12000, 3258.0, DRAKE, unit(self.FISSURE, 3260.0), unit(MAGE, 3263.0)),
+            dodge(12100, ROGUE, 3248.0),
+            dodge(12150, MAGE, 3250.0),
+            dodge(12200, ROGUE, 3247.0),
+            at(13000, 3270.0),
+            at(17000, 3270.0),
+            at(20000, 3270.0),
+            at(23000, 3270.0),
+            aura(24000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(25000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            note(25100, ROGUE, sartharion.REENGAGE_KEY, "Sartharion"),
+            at(26000, 3270.0),
+            at(36000, 3270.0, BOSS),
+        ])
+
+    def test_the_reach_reads_each_cause_the_crossings_and_the_reengages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000016.ndjson", self.records())
+            self.assertEqual(dict(sartharion.drake_reach(trace)),
+                             {"all": 8000, "in reach": 2000, "fissure": 1000, "wave": 1000, "wave safe": 1000,
+                              "walking": 1000, "realm": 1000, "him": 1000})
+            self.assertEqual(sartharion.fissure_dodges(trace), {"dodges": 2, "across": 1, "moved": [2]})
+            self.assertEqual(sartharion.realm_exits(trace), (1, 1))
+            text = printed(sartharion, trace)
+            self.assertIn("melee with a drake landed, 8 s: in a drake's reach 25%; out of it walking to its drake 12%, "
+                          "within 10 s of a realm exit 12%, in a fissure dodge 12%, under a wave, its drake in a safe "
+                          "lane 12%, under a wave, its drake in it 12%, on Sartharion 12%", text)
+            self.assertIn("fissure dodges: 2, 1 across the fissure; a fissure moved a median 2 of 1", text)
+            self.assertIn("realm exits by damage dealers: 1, re-engaged at once 1", text)
+
+
 class LoneOffTank(unittest.TestCase):
     ACOLYTE = 4294968720
     WHELP = 4294968721
@@ -1088,6 +1143,7 @@ class OffTanksAtThePile(unittest.TestCase):
             self.assertIn("  off-tank Aegis: pile 5 yd, him 22 yd (medians); within 8 yd of the pile 100%, on a blaze "
                           "100%", text)
             self.assertIn("  Lava Blazes on: off-tank 100%\n", text)
+            self.assertIn("  Lava Blaze time with melee within 8 yd: 1+ 100%, 3+ 0%", text)
             self.assertIn("  threat brake on an off-tank: 1, first 0:31.200 Aegis", text)
             self.assertIn("  Misdirection onto: off-tank 1; its shots on: blaze 2, him 1", text)
 

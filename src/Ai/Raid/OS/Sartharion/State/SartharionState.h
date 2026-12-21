@@ -11,6 +11,7 @@
 #include "RaidObs.h"
 #include "SartharionCommon.h"
 
+#include <unordered_map>
 #include <unordered_set>
 
 class Player;
@@ -61,10 +62,13 @@ struct SartharionEncounterState
 
     bool offTankWarned = false;
     std::unordered_set<ObjectGuid> tsunamiTraced;
+
+    std::unordered_map<ObjectGuid, uint32> shiftedMs;
 };
 
 SartharionEncounterState const* SartharionStateOf(Player* bot);
 bool LoneOffTankRaid(Player* bot);
+bool LeftRealmRecently(Player* bot);
 bool DrakesGone(Player* bot);
 bool SquadWaitsForTenebron(Player* bot);
 bool ShadronTripDone(Player* bot);
