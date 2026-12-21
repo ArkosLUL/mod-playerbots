@@ -312,6 +312,13 @@ margin and break pace, aiming at 11-13% at the blast and a 2 s break.
 Decisions 360-370 and the r36/r27 question wait for the user; nothing
 starts until then.
 
+**Putricide r36, Sindragosa r27, Sartharion r2** (the user, 2026-12-21,
+answering the nine questions): Putricide builds 360-362, 364, 365 (363
+rejected); Sindragosa builds 366-368 with 366's ranged amendment, plus the
+tomb hold and break retune window 203 asks for; Sartharion builds 369 (a, b,
+d) and 370 (a). Launched from Custom. After all three merge: one window with
+Putricide 25N+25H, Sindragosa 25N+25H and Sartharion `os`, then stop.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
@@ -2476,7 +2483,7 @@ Putricide r36 only on the user's go.
 360. **Putricide 35% push lead off his own health loss** (2026-12-21): the
     r35 lane's question 2, as 341 did for 80%. The user: "Yes".
 361. **Putricide casters and healers stand still while it works**
-    (proposed). The user: "Bots spend too much time walking to a specific
+    (2026-12-21, the user: "Yes"). The user: "Bots spend too much time walking to a specific
     positions this hurts their DPS", and on the casters' group following
     him to a far meal (r35 question 3): "They need to reach him to be able
     to deal damage but I don't think they need to stand near the puddle".
@@ -2509,12 +2516,15 @@ Putricide r36 only on the user's go.
     ooze reaches its victim sooner, so more eruptions (25H Ooze Eruption
     deaths 7.3 a pull now); (b) the disc's north-east edge (330's option
     c), about 29 yd from the stalker; (c) spot 22 kept, ranged walking
-    into reach of a live ooze. Recommended (a).
-363. **Putricide melee chase a cloud only when it is near** (proposed):
-    melee hit a Gas Cloud only within about 10 yd of them or while it is
-    slowed (lane may tune), else the ooze or him; on 25H 23% of melee
-    moving time is on clouds. Ranged unchanged.
-364. **Putricide pre-pull places** (proposed). The user: "Bots need to
+    into reach of a live ooze. Settled (2026-12-21, the user: "C"): (c);
+    a ranged bot over its reach from a live ooze walks the shortest way
+    into reach of it (361's place rules), then keeps that place.
+363. **Putricide melee chase a cloud only when it is near** (rejected,
+    2026-12-21). Proposed: melee hit a Gas Cloud only within about 10 yd
+    or while slowed. The user: "No, gas cloud needs to be killed so they
+    need to chase it". Melee keep chasing clouds as now.
+364. **Putricide pre-pull places** (builds in r36: the user's request, not
+    put as a question). The user: "Bots need to
     pre-position before the fight so they don't spend so much time running
     to the boss at the start of the fight". Now the raid waits at the drop
     point 77 yd from his table; first damage at a median 5.5 s. His aggro
@@ -2524,10 +2534,15 @@ Putricide r36 only on the user's go.
     slots lie 23-32 yd off it), the rest and the melee wait just outside
     26 yd nearest their place; the tank pulls as now. Navprobed before
     merge.
-365. **Putricide 330 back-out** (proposed, the r35 lane's question 1): the
-    heroic 80% wait goes back by his table. Window 201: the transition's
-    first 50 s killed 259 in 29 pulls (round 34: 273; 132 before 330), over
-    the 200 the lane set.
+365. **Putricide heroic 80% transition has no waiting spot** (2026-12-21,
+    replaces 330 and the 80% part of 237's pre-stack). Asked: back 330
+    out, the wait going back by his table (window 201: the transition's
+    first 50 s killed 259 in 29 pulls, round 34: 273, 132 before 330, over
+    the lane's 200). The user: "Why even have the waiting spot? I think we
+    just drop it". At 80% nobody walks to a stack point: everyone keeps
+    361's places and the ordinary ooze and cloud handling (stacking on a
+    rooted victim, kiting) runs as in phases one and two. The 35% stack by
+    his table stays.
 
 Decisions 366-368 are the user's Sindragosa feedback on the r25 25H
 recording (`sindragosa-25h-20261221-1921-overhead`, trace
@@ -2546,7 +2561,11 @@ Sindragosa r27 only on the user's go.
     no body added (`Spell.cpp:9646-9662`: target reach only for a
     player-controlled caster); `COLD_RANGE` keeps 29.5. Settled: melee
     leave along their own line to 27 yd (lane may tune 26.5-29.5), not
-    to the fixed escapes; about 1 s a Cold saved per melee.
+    to the fixed escapes; about 1 s a Cold saved per melee. Amended
+    (2026-12-21), the user: "also change the ranged position for Cold
+    dodge to be the same position as their normal one": a ranged bot's
+    Cold escape is its own ground-phase place (S, or its spread place
+    round S), never escape 2 or 3; gripped, it runs straight back there.
 367. **Sindragosa hunters Disengage and mages Blink out of Icy Grip**
     (2026-12-21). The user: "Do hunters use disengage to break from Ice
     Grip similar to how warlocks do? If no they should, mages can probably
@@ -2574,7 +2593,13 @@ Sindragosa r27 only on the user's go.
     (4394.19, 2504.57), 136 (4379.19, 2484.57), 269 (4404.19, 2524.57), 506
     (4454.19, 2459.57) (grid nodes, not yet checked against the breath or
     beacons). Options: (a) both halves of the balcony, 10-12 yd apart; (b)
-    the platform, 20+ yd apart, no splash on anyone; (c) as now.
+    the platform, 20+ yd apart, no splash on anyone; (c) as now. Settled
+    (2026-12-21): the balcony, both halves. The user: "It still better than
+    the current version (I mean the balcony part of your suggestion). One
+    carrier should overlap with one of the other carriers so that there is
+    more space to spread for others". So six carriers take five places
+    21.5+ yd apart and off S, M, F', T, the nearest to her the balcony
+    allows; two carriers share one place (which two: lane's pick).
 
 Decisions 369-370 are the user's Sartharion feedback on the 25N overhead
 recording `sartharion-25n-20261221-1935-overhead` (trace
@@ -2582,8 +2607,9 @@ recording `sartharion-25n-20261221-1935-overhead` (trace
 202's 30 25N pulls (`os_q1.py`, `os_q2.py`, `os_tl.py` in the scratchpad).
 
 369. **Sartharion damage dealers keep hitting a drake through a wave or a
-    fissure** (proposed). The user: "At 1:47 all non-tank bots stacked
-    together even though Shadron was alive. Is this to dodge the lava waves?
+    fissure** (2026-12-21, the user: "a, b, d, don't do c": (c), the
+    ranged and healers spread in X slots, is rejected). The user: "At 1:47
+    all non-tank bots stacked together even though Shadron was alive. Is this to dodge the lava waves?
     If so it should be adjusted, off tank held Shadron perfectly fine in a
     line so all non-tanks could attack Shadron without this waste of time".
     The stack is a fissure, then a wave: 20 bots left the realm at 1:33.5
@@ -2609,9 +2635,9 @@ recording `sartharion-25n-20261221-1935-overhead` (trace
     attacks that need no step; (c) ranged and healers spread over the band
     in X slots instead of one point; (d, lane bug) a bot leaving the realm
     re-engages at once.
-370. **Sartharion Lava Blazes land in the melee pile** (proposed, amends
-    353). The user: "I don't see melee bots cleaving adds when only
-    Sartharion is left. We probably need to make off-tanks drag adds to
+370. **Sartharion Lava Blazes land in the melee pile** (2026-12-21, the
+    user: "Yes" to (a); amends 353). The user: "I don't see melee bots
+    cleaving adds when only Sartharion is left. We probably need to make off-tanks drag adds to
     melee bots so that they cleave them". 353's stand is built
     (`OffTankPileStand`, 4.5 yd past the melee's stand, 23.3 yd from his
     centre, outside his 20.83 yd melee range). Window 202 after the drakes:
