@@ -251,10 +251,12 @@ holds; `300 prisoner heals` n/a.
   the step for them.
 - 367: `UpdateColdLeap`, the cold leap trigger and action
   (`ACTION_EMERGENCY` + 6.4, over the Cold walk): a hunter or mage on its
-  Cold run within 29.5 yd, not falling, its spell ready and its spot past
-  the leap (15.5/20 yd) faces away from (hunter) or toward (mage) the spot
-  and casts where the landing is on the floor, clear of beacons and
-  tombs, 23 yd off the Tail Smash point; it walks the rest. `sg.leap`.
+  Cold run within 29.5 yd, not falling nor carrying Unchained Magic
+  (review: a Blink would stack Instability through 141's grip stop), its
+  spell ready and its spot past the leap (15.5/20 yd) faces away from
+  (hunter) or toward (mage) the spot and casts where the landing is on
+  the floor, clear of beacons and tombs, 23 yd off the Tail Smash point;
+  it walks the rest. `sg.leap`.
 - 368: the rim nodes give way to six slots on five places (Layout), from
   a 1.25 yd lattice search: the farthest place from L least, 21.5 yd off
   each other and S, M, F, T, 24 off the Tail Smash point. None fit 23, so

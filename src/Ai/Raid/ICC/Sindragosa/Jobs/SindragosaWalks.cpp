@@ -1127,7 +1127,8 @@ void UpdateColdLeap(SgState const& st, SgBotState& bs, Player* bot, Creature* bo
     bs.coldLeap = 0;
     bool const hunter = bot->getClass() == CLASS_HUNTER;
     if ((!hunter && bot->getClass() != CLASS_MAGE) || bs.walk != WalkKind::Cold || bs.walkParked ||
-        !boss->IsInCombat() || bs.coldNote == "beacon" || bot->IsFalling() || bot->GetExactDist2d(boss) > COLD_RANGE)
+        !boss->IsInCombat() || bs.coldNote == "beacon" || bot->IsFalling() ||
+        bot->HasAura(SPELL_SG_UNCHAINED_MAGIC) || bot->GetExactDist2d(boss) > COLD_RANGE)
         return;
 
     uint32 const spellId = hunter ? SPELL_SG_DISENGAGE : SPELL_SG_BLINK;

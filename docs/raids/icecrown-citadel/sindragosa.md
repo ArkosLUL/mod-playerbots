@@ -170,10 +170,11 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   15° then 30° each way, 12 yd clear of beacons, 8 of tombs and 23 yd off the Tail Smash point
   (`step`), ranged DPS and healers to `own` (Layout), any other tank to the nearest escape 12 yd
   clear of every beaconed member and spot and 8 yd of every tomb, else the nearest.
-  A hunter or mage bot on its Cold run within 29.5 yd of her, not falling (the grip's jump), its
-  Disengage or Blink ready and its spot farther than the leap (15.5 or 20 yd) leaps toward it, a
-  hunter facing away, where the landing is on the floor, 12 yd clear of beacons, 8 of tombs and 23
-  yd off the Tail Smash point, then walks the rest (`sg.leap`, `ACTION_EMERGENCY` + 6.4).
+  A hunter or mage bot on its Cold run within 29.5 yd of her, not falling (the grip's jump) nor
+  carrying Unchained Magic (the cast stacks Instability), its Disengage or Blink ready and its spot
+  farther than the leap (15.5 or 20 yd) leaps toward it, a hunter facing away, where the landing is
+  on the floor, 12 yd clear of beacons, 8 of tombs and 23 yd off the Tail Smash point, then walks
+  the rest (`sg.leap`, `ACTION_EMERGENCY` + 6.4).
   Bots already out hold still, but for heal-range runners other than carriers more than 32
   yd off the holder's Tout, which take a heal-range node whose straight walk keeps 26 yd off her, if
   one is free: a bot hiding behind a tomb is out of Icy Grip's sight. A heal-range runner without
@@ -638,8 +639,9 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   source.
 - A holder death while the free tank hides behind a tomb runs her 16-31 yd onto it there (Tail
   Smash below).
-- Heroic: `free out` lies 13 yd from place 455, inside its carriers' 20 yd Backlash, and the melee
-  step 19 yd from place 4.
+- Heroic: `free out` lies 13 yd from place 455, inside its carriers' 20 yd Backlash, the melee step
+  19 yd from place 4, and last-phase tomb spots A and B 13 and 9 yd from places 455 and 4 (their
+  hides 10 and 7), in reach once carriers cast freely under her 8%.
 - Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`), on a4720a670 mostly
   with no tank alive and untombed or within 6 s of a holder death.
 - A heroic healer carrier on place 2 lies 57 yd off T with her at L, so it heals only the raid
