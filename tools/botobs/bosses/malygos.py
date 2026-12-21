@@ -127,7 +127,6 @@ def boss_at(trace: Trace, when: int):
 
 
 def phase_one(trace: Trace) -> tuple[int, int] | None:
-    """`(start, end)`: from his first lost health point to 50%, or the pull's end."""
     def build():
         rows = boss_track(trace)
         start = next((row[0] for row in rows if row[0] >= 0 and row[6] < 100.0), None)
@@ -175,7 +174,6 @@ def is_stacker(trace: Trace, guid: int) -> bool:
 
 
 def positions(trace: Trace) -> list[tuple[int, dict]]:
-    """Per snapshot: `(t, {guid: (x, y, z, hp)})` for the roster."""
     def build():
         roster = players(trace)
         out = []
@@ -203,7 +201,6 @@ def stack_centre(trace: Trace, when: int):
 
 
 def layout(trace: Trace):
-    """`{tank, stack, flank}` on the landing bearing nearest his first phase-one spot."""
     def build():
         window = phase_one(trace)
         row = boss_at(trace, window[0]) if window else None
@@ -291,7 +288,6 @@ def show_breath(trace: Trace) -> None:
 
 
 def aggro_runs(trace: Trace) -> list[dict]:
-    """Phase-one stretches a player other than the main tank held him."""
     def build():
         window = phase_one(trace)
         mt = main_tank(trace)
@@ -354,7 +350,6 @@ def show_aggro(trace: Trace) -> None:
 
 
 def spark_rests(trace: Trace) -> list[dict]:
-    """Each spark corpse: where and when it came to rest, who gripped it, who its pool buffed."""
     def build():
         sparks = guids_of_entry(trace, NPC_POWER_SPARK)
         tracks = track(trace, sparks, ("t", "x", "y"))
@@ -385,7 +380,6 @@ def spark_rests(trace: Trace) -> list[dict]:
 
 
 def pool_eligible(trace: Trace, pool: dict) -> tuple[set[int], set[int]]:
-    """`(casters, melee)`: living damage dealers the pool owes its buff, by the decision's rule."""
     rest = pool["rest"]
     grippers = {rec["s"] for rec in trace.of("cast")
                 if rec.get("sp") == DEATH_GRIP and rest - 10000 <= rec["t"] <= rest + POOL_WINDOW_MS}
@@ -403,7 +397,6 @@ def pool_eligible(trace: Trace, pool: dict) -> tuple[set[int], set[int]]:
 
 
 def pool_applies(trace: Trace, pool: dict) -> tuple[bool, bool, str]:
-    """`(casters, melee, why not)`: whether the decision sends casters, and melee, into this pool."""
     plan = layout(trace)
     row = boss_at(trace, pool["rest"])
     centre = stack_centre(trace, pool["rest"])
@@ -592,8 +585,9 @@ def guide_aggro(trace: Trace) -> tuple[str, str]:
     runs = [run for run in aggro_runs(trace) if run["end"] - run["start"] >= AGGRO_MIN_MS]
     if not runs:
         return "n/a", f"nobody but the main tank held him {AGGRO_MIN_MS // 1000} s or more"
-    late = [run for run in runs if run["reached"] is None]
-    return ("FAIL" if late else "pass"), f"{len(runs) - len(late)} of {len(runs)} holder(s) reached the flank"
+    late = [run for run in runs if run["reached"] is None or run["reached"] > FLANK_REACH_MS]
+    return ("FAIL" if late else "pass"), (f"{len(runs) - len(late)} of {len(runs)} holder(s) reached the flank "
+                                          f"by {FLANK_REACH_MS // 1000} s")
 
 
 GUIDE = (

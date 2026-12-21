@@ -57,7 +57,8 @@ def row(guid: int, where: tuple[float, float], target: int = 0, hp: float = 100.
 
 
 def pull(holder: int = HEALER, holder_walks: bool = True, carrier_walks: bool = True,
-         tricks_on: int = MT, offtank_at: tuple[float, float] = FLANK) -> list[dict]:
+         tricks_on: int = MT, offtank_at: tuple[float, float] = FLANK, holder_arrives: int = 12000,
+         holder_leaves: int = 13000) -> list[dict]:
     records = [
         {"e": "hdr", "v": 19, "ts": 1797766734000, "map": 616, "inst": 2, "diff": 1, "boss": "malygos",
          "bin": 1797766558000, "cfg": {"cheats": "food,taxi,raid", "mapthreads": 24, "hardmode": {}, "iccbuffs": 0},
@@ -74,9 +75,9 @@ def pull(holder: int = HEALER, holder_walks: bool = True, carrier_walks: bool = 
         {"t": 0, "e": "pull", "boss": "malygos", "src": "bossstate"},
     ]
     for t in range(0, 31000, 1000):
-        victim = holder if 10000 <= t <= 13000 else MT
+        victim = holder if 10000 <= t <= holder_leaves else MT
         hp = 100.0 if t < 2000 else 99.0 - t / 1000
-        holder_spot = FLANK if holder_walks and 12000 <= t <= 13000 else STACK
+        holder_spot = FLANK if holder_walks and holder_arrives <= t <= holder_leaves else STACK
         carrier_spot = FLANK if carrier_walks and 18000 <= t <= 21000 else STACK
         units = [
             row(BOSS, BOSS_SPOT, victim, hp),
@@ -148,6 +149,11 @@ class Guide(unittest.TestCase):
     def test_a_damage_dealer_holding_him_in_the_stack_fails_twice(self):
         found = verdicts(load(pull(holder=MELEE, holder_walks=False)))
         self.assertEqual((found["DPS threat cap"], found["aggro holders to the flank"]), ("FAIL", "FAIL"))
+
+    def test_a_holder_reaching_the_flank_after_five_seconds_fails(self):
+        trace = load(pull(holder_arrives=16000, holder_leaves=16000))
+        self.assertEqual(verdicts(trace)["aggro holders to the flank"], "FAIL")
+        self.assertIn("at the flank +6.0 s", printed(mg.show_aggro, trace))
 
     def test_tricks_off_the_main_tank_fails(self):
         self.assertEqual(verdicts(load(pull(tricks_on=CASTER)))["Tricks on the main tank"], "FAIL")
