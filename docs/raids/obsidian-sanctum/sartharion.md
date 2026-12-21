@@ -1057,6 +1057,8 @@ there, by pulls:
    left hold, ending at (3222, 512) facing 95°, so the 1:50 breath on the main tank crossed Shadron's spot
    and killed 12; no aggro loss shows. Not root-caused; the suspect is the core's chase, which follows a
    moving target to contact while its chase move is still flagged.
+4. The bear second off-tank holding him for 3.6-4.7 s at 0:07-0:12 (3 pulls, B and C), before any drake
+   lands, with nothing cast at him; no deaths. Not root-caused.
 
 **What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1`, the last
 build read:

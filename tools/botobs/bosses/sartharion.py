@@ -28,7 +28,7 @@
     sartharion.py <file> --pile        from the last drake's death: each off-tank against the melee pile and him, who
                                        held the Lava Blazes, the off-tanks' threat brake, the Misdirections and the
                                        shots they moved
-    sartharion.py <file> --mtbreath   Flame Breaths on the main tank by the auras up: how hard, under a button, under
+    sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, the holy priest's Guardian Spirit calls, and his keep: the
                                        class node held, let go to the off-tank, cast on him at what health, and

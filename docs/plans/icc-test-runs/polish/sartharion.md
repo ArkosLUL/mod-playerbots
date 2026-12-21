@@ -44,6 +44,11 @@ already called done at 25 by the rule (2026-12-05). Round 1 builds decision
 4. Shadow Breath on the raid with the off-tank on a spot (`os21` 23 hit, 3
    dead at 1:15; `os3` 22 hit).
 5. Melee from Vesperon at 2:09-2:11 (3 pulls, 4 dead).
+6. Sartharion on the bear second off-tank for 3.6-4.7 s at 0:07-0:12
+   (`os15`, `os26`, `os29`), before any drake lands; no deaths. Not
+   root-caused: it cast nothing at him in the first 12 s of any of the
+   three. The r1 back-out on an off-tank counts only stretches after the
+   last drake's death for this reason.
 
 **Fixes in place** (verdicts pending):
 
@@ -118,12 +123,13 @@ for the next round: `--landings` and `--drakes` on `os10`, `os12`, `os14`,
 pile at least 70% of the time with the pile 7 yd or less and him 22-25 yd
 (medians), blazes on the off-tanks 70% or more, no Misdirection onto the main
 tank after the drakes and its shots mostly on blazes; in `--loose`, no stretch
-on a hunter at 0:10-0:15 (was 4 of 30) and none on an off-tank.
+on a hunter at 0:10-0:15 (was 4 of 30) and none on an off-tank after the last
+drake's death (before it, the bear already held him at 0:07-0:12 in 3 pulls).
 
-**Back-outs**: the pile goes if `--loose` shows him on an off-tank in 2 or
-more pulls; the Auto Shot interrupt goes if hunters still take him at
-0:10-0:15 in 2 or more of 30 or the kill's median comes 10 s later with no
-fewer such stretches. No number retuned.
+**Back-outs**: the pile goes if `--loose` shows him on an off-tank after the
+last drake's death in 2 or more pulls; the Auto Shot interrupt goes if
+hunters still take him at 0:10-0:15 in 2 or more of 30 or the kill's median
+comes 10 s later with no fewer such stretches. No number retuned.
 
 **New coordinates to navprobe (map 615)**, the pile stand for him at (3230,
 504) and (3228.5, 504.7): no wave (3246.85, 520.15), (3246.20, 519.90); left
