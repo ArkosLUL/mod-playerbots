@@ -122,11 +122,20 @@ What the generic views miss here:
   bearing lies over 90 degrees off its facing, as the core's melee roll reads it (no dodge, parry or
   block from behind); a holder backing away from him faces him. His melee rows on the holder fall in the
   snapshot before them. Its yards run spot to spot, not the walk.
-  **`pp.group` is the ranged group's bearing from the spot**, 1-16 for 0-337.5 degrees in steps of 22.5,
-  counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the group, nearest its centre
-  first (3-12 yd off the spot, 10-17 yd in heroic phase 3), 20-26 the back row at 18 yd; `0` is a
-  release. **`pp.rings`** is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd
-  off it unless a bot tank drags him.
+  **`pp.group` is the ranged group's bearing from the spot** (heroic phase 3 only), 1-16 for 0-337.5
+  degrees in steps of 22.5, counted like the game's orientation. **`pp.slot` counts from 1**: 1-19 the
+  group, nearest its centre first (10-17 yd off the spot), 20-26 the back row at 18 yd; `0` is a release.
+  **`pp.rings`** is `1` while the slots hold: from his first arrival on the spot, let go past 15 yd off it
+  unless a bot tank drags him. Elsewhere each caster and healer bot off a stack keeps a place:
+  **`pp.place` is per bot, `<rule> <yd> #<n>`** each time its place breaks and it picks another, the
+  rule `room`, `reach` (its target, a live ooze or him, 30 yd, hunters 35; a healer's, his holder, 34.5),
+  `puddle`, `gas`, `blast`, `goo` or `spread` (heroic, 4.5 yd from another bot's place), the walk in yards
+  and its count of picks this pull.
+  **`pp.petsfree`** is `1` once a tank held him 2 s, or 5 s from the pull: until then pets stay passive
+  with their positive autocasts off (`pp.petbuffs` per bot, `held` or `free`), from the pre-pull on.
+  **`pp.openlead`** is the ms the opening places had been ready at the pull (`0` never ready),
+  **`pp.openheld`** its last wait (`0` none, `1` a dead member, `2` a fresh login, `3` a paladin's
+  blessing, `4` a Ritual of Souls portal, `5` never checked).
   **`pp.meal` is the puddle his holder takes him to** (phases 1-2 with a driver): the one the
   abomination is eating, him 3 yd off its edge, `0` none; with nothing eaten he stays where he is.
 - **`pp.rejuv` is the restoration druid bot** keeping Rejuvenation on the ridden abomination under 92
@@ -183,8 +192,8 @@ What the generic views miss here:
   The slash while eating reads each Eat Ooze cast with the abomination's snapshot target in reach, 8 yd for
   him and 5.5 for an ooze or cloud (slashes on adds land a median 4 yd off, the core's melee range at least
   5), a Mutated Slash within 1 s either side passing it, n/a with no such eat. The heroic transition lines
-  start at each 80%/35% rise: the stack at the first Volatile Ooze cast after it, as the coordinate median
-  of the living ranged and healer bots, against the disc point at 80% and him at 35%; the kiter of the
+  start at each 80%/35% rise: the stack at the 35% one's first Volatile Ooze cast, as the coordinate median
+  of the living ranged and healer bots, against him (80% has no stack: places hold); the kiter of the
   first Gaseous Bloat after it, closest to the first eruption's victim between the bloat and that
   eruption; melee and tank bot hits on a cloud against
   each Gaseous Bloat cast it starts, 2.5 s in allowing 1 s to walk off; and at a transition's first pick of
@@ -201,6 +210,13 @@ What the generic views miss here:
   estimated radius reaches within 11 yd of his table, as the bots' spot 34 fouls, n/a when that comes first.
   The stack-out line counts apart the hits on a victim, in the snapshot before, whose stack ring (1.5, 2.75
   and 4 yd round it at 16 bearings) lies wholly past the room's 42 yd, as by his table.
+  The stillness line sums phases 1-2 snapshot gaps up to 2 s per living ranged or healer bot seen at both
+  ends, moving by the later one's flag, yards straight between them. The ooze reach line counts each living
+  ranged bot in a phases 1-2 snapshot with a live Volatile Ooze, leaving out a kiter, a rooted victim, a Gas
+  Variable bot and a rider (within 1 yd of a live abomination), judged off a stack (`pp.stack` `none`). The
+  opening line takes a damage dealer bot's first damage as its `dealt` first growing past its first
+  snapshot's, and the ranged and healers' distance to spot 22 in the first snapshot from the pull; the
+  first target line his first snapshot target in it, a pet one with an owner.
 """
 from __future__ import annotations
 
@@ -348,7 +364,6 @@ PAIR_SPREAD_MS = 6000
 EAT_RIDE_LEAD_MS = 10000
 NEAR_TABLE_YD = 30.0
 NEAR_TABLE_PCT = 50
-STACKED_YD = 15.0
 EAT_SLASH_MS = 1000
 SLASH_REACH_YD = 8.0
 ADD_SLASH_REACH_YD = 5.5
@@ -388,8 +403,6 @@ TEAR_GAS_MS = 20000
 TABLE_FOUL_YD = 11.0
 EAT_INSIDE_YD = 1.5
 GAS_VARIABLE = (70353, 74119)
-DISC_STACK = (4361.23, 3222.87)
-PRESTACK_FROM_DISC_YD = 8.0
 RESERVE_LEFTOVER_STACKS = 5
 CLOUD_SPAWN_MS = 15000
 VIDEO_SPIT_MS = 52000
@@ -417,6 +430,18 @@ REJUV_ENERGY = 92
 REJUV_PCT = 80
 CIRCLE_SUMMON = (48018,)
 CIRCLE_PULL_MS = 10000
+STILL_ROLES = ("ranged", "heal")
+STILL_GAP_MS = 2000
+STILL_MOVING_PCT = 20
+STILL_YD_MIN = 80
+OOZE_REACH_YD = 30.0
+HUNTER_OOZE_REACH_YD = 35.0
+OOZE_REACH_PCT = 85
+RIDER_YD = 1.0
+OPENING_SPOT = 22
+OPENING_WATCH_MS = 30000
+OPENING_DAMAGE_S = 4.5
+OPENING_SPOT_YD = 20.0
 
 
 def mine(trace: Trace) -> bool:
@@ -2126,9 +2151,149 @@ def guide_table_layout(trace: Trace) -> tuple[str, str]:
         return "n/a", "no snapshot of him in phases 1-2"
     share = 100 * near // total
     median = statistics.median(spread) if spread else None
-    good = share >= NEAR_TABLE_PCT and median is not None and median <= STACKED_YD
     shown = f", the ranged and healers a median {median:.0f} yd from him" if median is not None else ""
-    return ("pass" if good else "FAIL"), f"{share}% of phases 1-2 within {NEAR_TABLE_YD:.0f} yd of his table{shown}"
+    return ("pass" if share >= NEAR_TABLE_PCT else "FAIL"), \
+        f"{share}% of phases 1-2 within {NEAR_TABLE_YD:.0f} yd of his table{shown}"
+
+
+def still_rows(trace: Trace) -> tuple[int, int, float]:
+    """`(moving ms, alive ms, yards)` of the living ranged and healer bots over phases 1-2, each snapshot gap up
+    to `STILL_GAP_MS` counted for a bot seen alive at both ends, moving by the later snapshot's flag."""
+    stop = p1_p2_end(trace)
+    last: dict[int, tuple[int, list]] = {}
+    moving = alive = 0
+    yards = 0.0
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if not 0 <= when < stop:
+            continue
+        for row in living_bots(trace, rec.get("u", []), STILL_ROLES):
+            before = last.get(row[0])
+            last[row[0]] = (when, row)
+            gap = when - before[0] if before else 0
+            if not 0 < gap <= STILL_GAP_MS:
+                continue
+            alive += gap
+            moving += gap if len(row) > MOVING and row[MOVING] else 0
+            yards += math.dist(before[1][1:3], row[1:3])
+    return moving, alive, yards
+
+
+def guide_still(trace: Trace) -> tuple[str, str]:
+    moving, alive, yards = still_rows(trace)
+    if not alive:
+        return "n/a", "no living ranged or healer bot seen in phases 1-2"
+    share = 100 * moving // alive
+    pace = yards * 60000 / alive
+    good = share <= STILL_MOVING_PCT and pace <= STILL_YD_MIN
+    return ("pass" if good else "FAIL"), f"moving {share}% of their time, {pace:.0f} yd a minute"
+
+
+def windows_by_victim(windows: list[dict]) -> dict[int, list[tuple[int, int]]]:
+    out: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for row in windows:
+        out[row["victim"]].append((row["start"], row["stop"]))
+    return out
+
+
+def inside_any(spans: list[tuple[int, int]], when: int) -> bool:
+    return any(start <= when <= stop for start, stop in spans)
+
+
+def ooze_reach_rows(trace: Trace) -> tuple[int, int, int, int]:
+    """`(in reach, counted, in reach off a stack, counted off a stack)`: the living ranged bot snapshots of
+    phases 1-2 with a live Volatile Ooze, in reach when its nearest is within 30 yd (35 for a hunter). A kiter,
+    a rooted ooze victim, a Gas Variable bot and a rider (within 1 yd of a live abomination) are left out; off a
+    stack is `pp.stack` `none` then."""
+    stop = p1_p2_end(trace)
+    busy = [windows_by_victim(aura_windows(trace, spells)) for spells in (GASEOUS_BLOAT, ADHESIVE, GAS_VARIABLE)]
+    stacks = holder_spans(trace, "pp.stack")
+    within = counted = off_within = off_counted = 0
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if not 0 <= when < stop:
+            continue
+        rows = rec.get("u", [])
+        oozes = [row for row in rows if trace.entries.get(row[0]) == VOLATILE_OOZE and len(row) > HEALTH
+                 and row[HEALTH] > 0]
+        if not oozes:
+            continue
+        aboms = [row for row in rows if trace.entries.get(row[0]) in ABOMINATIONS and len(row) > HEALTH
+                 and row[HEALTH] > 0]
+        for row in living_bots(trace, rows, ("ranged",)):
+            guid = row[0]
+            if any(inside_any(spans.get(guid, ()), when) for spans in busy) or \
+                    any(math.dist(row[1:3], abom[1:3]) <= RIDER_YD for abom in aboms):
+                continue
+            reach = HUNTER_OOZE_REACH_YD if trace.classes.get(guid) == CLASS_HUNTER else OOZE_REACH_YD
+            near = min(math.dist(row[1:3], ooze[1:3]) for ooze in oozes) <= reach
+            counted += 1
+            within += near
+            held = next((value for value, start, end in stacks.get(guid, ()) if start <= when < end), "none")
+            if held in ("none", ""):
+                off_counted += 1
+                off_within += near
+    return within, counted, off_within, off_counted
+
+
+def guide_ooze_reach(trace: Trace) -> tuple[str, str]:
+    within, counted, off_within, off_counted = ooze_reach_rows(trace)
+    if not off_counted:
+        return "n/a", "no ranged bot off a stack with a live ooze in phases 1-2"
+    share = 100 * off_within // off_counted
+    return ("pass" if share >= OOZE_REACH_PCT else "FAIL"), \
+        f"{share}% of {off_counted} snapshot(s) off a stack, {100 * within // counted}% with the stackers"
+
+
+def opening_rows(trace: Trace) -> dict:
+    """At the pull: each damage dealer bot's first damage (s, its `dealt` first growing past its first
+    snapshot's), the ranged and healer bots' distances to spot 22 in the first snapshot, and his first
+    snapshot target."""
+    base: dict[int, int] = {}
+    first: dict[int, float] = {}
+    spread: list[float] = []
+    target = None
+    spot = spot_position(OPENING_SPOT)
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if when > OPENING_WATCH_MS:
+            break
+        rows = rec.get("u", [])
+        if not spread and when >= 0:
+            spread = [math.dist(row[1:3], spot) for row in living_bots(trace, rows, STILL_ROLES)]
+        if target is None and when >= 0:
+            boss = boss_row(trace, rows)
+            if boss is not None and len(boss) > TARGET and boss[TARGET]:
+                target = (boss[TARGET], when)
+        for row in living_bots(trace, rows, DEALER_ROLES):
+            dealt = row[DEALT] if len(row) > DEALT else 0
+            base.setdefault(row[0], dealt)
+            if when > 0 and row[0] not in first and dealt > base[row[0]]:
+                first[row[0]] = when / 1000
+    return {"first": first, "spread": spread, "target": target}
+
+
+def guide_opening(trace: Trace) -> tuple[str, str]:
+    row = opening_rows(trace)
+    if not row["first"] or not row["spread"]:
+        return "n/a", "no damage dealer bot hit anything in the pull's first 30 s"
+    damage = statistics.median(row["first"].values())
+    spread = statistics.median(row["spread"])
+    good = damage <= OPENING_DAMAGE_S and spread <= OPENING_SPOT_YD
+    return ("pass" if good else "FAIL"), \
+        (f"first damage a median {damage:.1f} s in, the ranged and healers a median {spread:.0f} yd from spot "
+         f"{OPENING_SPOT} at the pull")
+
+
+def guide_first_target(trace: Trace) -> tuple[str, str]:
+    target = opening_rows(trace)["target"]
+    if target is None:
+        return "n/a", "no target of his seen in the pull's first 30 s"
+    guid, when = target
+    kind = trace.role(guid)
+    if kind == "?" and guid in trace.owners:
+        kind = "pet"
+    return ("pass" if kind == "tank" else "FAIL"), f"{trace.name(guid)} ({kind}) at {when / 1000:.1f} s"
 
 
 def guide_eat_slash(trace: Trace) -> tuple[str, str]:
@@ -2177,6 +2342,8 @@ def guide_prestack(trace: Trace) -> tuple[str, str]:
     at = rows_before(trace)
     shown, results = [], []
     for label, when in crossings(trace):
+        if label == "80%":
+            continue
         pick = first_in(picks, when)
         seen = at(pick).values() if pick is not None else []
         rows, boss = living_bots(trace, seen, ("ranged", "heal")), boss_row(trace, seen)
@@ -2185,14 +2352,11 @@ def guide_prestack(trace: Trace) -> tuple[str, str]:
             continue
         centre = (statistics.median(row[1] for row in rows), statistics.median(row[2] for row in rows))
         spread = statistics.median(math.dist(row[1:3], centre) for row in rows)
-        if label == "80%":
-            off = math.dist(centre, DISC_STACK)
-            results.append(spread <= PRESTACK_SPREAD_YD and off <= PRESTACK_FROM_DISC_YD)
-            shown.append(f"{label} {spread:.0f} yd spread {off:.0f} yd from the disc point")
-            continue
         off = math.dist(centre, boss[1:3])
         results.append(spread <= PRESTACK_SPREAD_YD and off <= PRESTACK_FROM_BOSS_YD)
         shown.append(f"{label} {spread:.0f} yd spread {off:.0f} yd from him")
+    if not shown:
+        return "n/a", "he never reached 35%"
     return transition_verdict(shown, results)
 
 
@@ -2965,8 +3129,17 @@ GUIDE = (
      f"on heroic, each puddle saved from 84% trimmed to {RESERVE_LEFTOVER_STACKS} stacks or less, the one saved "
      f"at 80% eaten before he resumes", guide_reserve),
     ("236 tanked by his table",
-     f"{NEAR_TABLE_PCT}%+ of phases 1-2 within {NEAR_TABLE_YD:.0f} yd of his table, the ranged and healers a median "
-     f"{STACKED_YD:.0f} yd or less from him", guide_table_layout),
+     f"{NEAR_TABLE_PCT}%+ of phases 1-2 within {NEAR_TABLE_YD:.0f} yd of his table", guide_table_layout),
+    ("361 casters and healers still",
+     f"the living ranged and healer bots moving {STILL_MOVING_PCT}% or less of phases 1-2, {STILL_YD_MIN} yd a "
+     f"minute or less", guide_still),
+    ("362 ranged in reach of oozes",
+     f"ranged bots off a stack, kite or ride within {OOZE_REACH_YD:.0f} yd ({HUNTER_OOZE_REACH_YD:.0f} hunters) of "
+     f"the nearest live ooze in {OOZE_REACH_PCT}%+ of phases 1-2 snapshots with one up", guide_ooze_reach),
+    ("364 opening places",
+     f"damage dealer bots' first damage a median {OPENING_DAMAGE_S} s or less into the pull, the ranged and healers "
+     f"a median {OPENING_SPOT_YD:.0f} yd or less from spot {OPENING_SPOT} at the pull", guide_opening),
+    ("tank first at the pull", "his first target in the pull a tank, not a pet", guide_first_target),
     ("342 tanked at the meal's edge",
      f"at {MEAL_EDGE_PCT}%+ of eats {MEAL_SETTLE_MS / 1000:.0f} s or more into a puddle, him "
      f"{MEAL_GAP_YD[0]:.0f}-{MEAL_GAP_YD[1]:.0f} yd off its edge; melee bots within {MEAL_MELEE_YD:.0f} yd of him "
@@ -2978,9 +3151,8 @@ GUIDE = (
      f"on heroic, no Regurgitated Ooze on a green ooze in phase 1, his 80% transition or from {SPIT_HOLD_LATE_PCT}% "
      f"to 35%", guide_spit_hold),
     ("237 stacked before the pick",
-     f"at each heroic transition's first ooze pick, the ranged and healers a median {PRESTACK_SPREAD_YD:.0f} yd "
-     f"or less off their middle, it {PRESTACK_FROM_DISC_YD:.0f} yd or less from the disc point at 80%, "
-     f"{PRESTACK_FROM_BOSS_YD:.0f} or less from him at 35%", guide_prestack),
+     f"at the heroic 35% transition's first ooze pick, the ranged and healers a median {PRESTACK_SPREAD_YD:.0f} yd "
+     f"or less off their middle, it {PRESTACK_FROM_BOSS_YD:.0f} yd or less from him", guide_prestack),
     ("237 cloud kited through",
      f"each heroic transition's first kiter within {ERUPTION_YD:.0f} yd of the ooze's target before it erupts",
      guide_kite_through),

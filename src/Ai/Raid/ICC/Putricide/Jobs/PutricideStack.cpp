@@ -55,9 +55,6 @@ constexpr uint32 SPELL_SPIRIT_OF_REDEMPTION = 27827;
 constexpr float PRESTACK_REACH = 13.0f;
 constexpr float PRESTACK_CLEAR = 4.0f;
 constexpr float PRESTACK_PARK = 1.5f;
-constexpr float DISC_RING_STEP = 2.0f;
-constexpr float DISC_RING_MAX = 8.0f;
-constexpr uint8 DISC_BEARINGS = 16;
 }
 
 bool IsSlotHealer(PpState const& st, Player* bot) { return st.slotHealers.count(bot->GetGUID()) != 0; }
@@ -94,40 +91,18 @@ bool ReceivesPlague(PpState const& st, Player* bot)
     return std::any_of(st.receiver.begin(), st.receiver.end(),
                        [bot](auto const& pass) { return pass.second == bot->GetGUID(); });
 }
-
-Position DiscStackPoint(PpState const& st)
-{
-    if (ClearForStack(st, ICC_PP_DISC_STACK))
-        return ICC_PP_DISC_STACK;
-
-    for (float radius = DISC_RING_STEP; radius <= DISC_RING_MAX + 0.01f; radius += DISC_RING_STEP)
-        for (uint8 step = 0; step < DISC_BEARINGS; ++step)
-        {
-            float const angle = 2.0f * PI_F * step / DISC_BEARINGS;
-            Position const at(ICC_PP_DISC_STACK.GetPositionX() + radius * std::cos(angle),
-                              ICC_PP_DISC_STACK.GetPositionY() + radius * std::sin(angle),
-                              ICC_PP_DISC_STACK.GetPositionZ());
-            if (ClearForStack(st, at))
-                return at;
-        }
-
-    return st.spotPos;
-}
 }
 
 Position PreStackPoint(PpState const& st)
 {
-    if (st.phase == 2)
-        return DiscStackPoint(st);
-
     bool const reachable = st.spotPos.GetExactDist2d(ICC_PP_TRANSITION_STACK) <= PRESTACK_REACH;
     return reachable && ClearForStack(st, ICC_PP_TRANSITION_STACK) ? ICC_PP_TRANSITION_STACK : st.spotPos;
 }
 
 bool PreStacking(PpState const& st, Player* bot)
 {
-    if (!InHeroicTransition(st) || BusyElsewhere(st, bot) || IsSlotHealer(st, bot) || ReceivesPlague(st, bot) ||
-        FreshCloud(st, bot))
+    if (!InHeroicTransition(st) || st.phase < 3 || BusyElsewhere(st, bot) || IsSlotHealer(st, bot) ||
+        ReceivesPlague(st, bot) || FreshCloud(st, bot))
         return false;
 
     return std::all_of(st.oozes.begin(), st.oozes.end(), [](Add const& ooze) { return ooze.victim.IsEmpty(); });
@@ -144,6 +119,9 @@ bool TransitionStackAt(PpState const& st, Player* bot, Position& at)
             at = victim->GetPosition();
             return true;
         }
+
+    if (st.phase < 3)
+        return false;
 
     at = PreStackPoint(st);
     return true;

@@ -54,10 +54,23 @@ Player* MemberOf(Player* bot, ObjectGuid guid)
 
 float MeleeRange(Creature* boss) { return boss->GetCombatReach() + PLAYER_REACH + MELEE_LEAD; }
 
+float PpRangedReach(Player* bot) { return bot->getClass() == CLASS_HUNTER ? PP_HUNTER_REACH : PP_RANGED_REACH; }
+
 Creature* PutricideUnit(Player* bot)
 {
     InstanceScript* instance = bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
     return instance ? ObjectAccessor::GetCreature(*bot, instance->GetGuidData(ICC_BOSS_PROFESSOR_PUTRICIDE)) : nullptr;
+}
+
+Creature* IdlePutricide(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !bot->IsInWorld() || !bot->IsAlive() || bot->GetMapId() != ICC_MAP_ID ||
+        bot->GetExactDist2d(ICC_PP_CENTER) > LIVE_RANGE)
+        return nullptr;
+
+    Creature* boss = PutricideUnit(bot);
+    return boss && boss->IsAlive() && !boss->IsInCombat() && !boss->IsInEvadeMode() ? boss : nullptr;
 }
 
 Creature* RiddenAbomination(Player* bot)

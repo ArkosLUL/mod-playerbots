@@ -7,6 +7,7 @@
 #include "PutricideTriggers.h"
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "Playerbots.h"
 #include "Position.h"
 #include "PutricideAbomination.h"
@@ -108,4 +109,17 @@ bool IccPutricideCirclePrepullTrigger::IsActive()
 {
     Position spot;
     return GetPpCirclePrepull(botAI, spot);
+}
+
+bool IccPutricideOpeningTrigger::IsActive()
+{
+    Position spot;
+    return GetPpOpeningWalk(botAI, spot);
+}
+
+bool IccPutricidePetHoldTrigger::IsActive()
+{
+    bool const held = IsPpPetHeld(botAI);
+    return EncounterHelpers::HasControllableMinion(bot) &&
+           (EncounterHelpers::IsMinionStanceWrongForHold(bot, held) || (held && IsPpPetBuffing(bot)));
 }

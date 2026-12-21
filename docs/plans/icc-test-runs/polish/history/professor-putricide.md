@@ -2805,3 +2805,104 @@ disc point (8 yd), 303 from 37%. Tests added.
 and its 2-8 yd rings.
 
 **Shared code:** none touched. **Questions:** none.
+
+## Round 35 (build `6bfeb8f2b`, rounds 33-34's code; user-ordered)
+
+**Read:** `w195-professor-putricide-25n-job1.md` and `-25h-job2.md`
+(`6bfeb8f2b`, 30 + 30 pulls, 60 raids at once) and
+`w199-professor-putricide.md` (25N on the upstream merge `9aed8c1b4`, 33
+traces); `--guide` and `--transition` over every trace; decisions 341-346;
+the user's 25H recording, trace `631_6_professor-putricide_1797795476`.
+
+**Deaths:** 25N `6bfeb8f2b` 20 clean kills; wipes iccn19 (63%) and iccn2
+(35%) to Expunged Gas after an eruption, 8 in P3 (Mutated Plague 102 in
+7 pulls, his melee 87, Mutated Slime 55). 25H 1 kill (icch2, 5 deaths);
+10 wipes in the 80% transition's first 50 s (Expunged Gas chains), 7 more
+at 72-82%, 12 in P3 (his melee, Mutated Plague in icch1 and icch21,
+eruptions in icch27 and icch30). 25N `9aed8c1b4`: 20 clean, Mutated
+Plague 102, his melee 101, Mutated Slime 43, Expunged Gas 42.
+
+**Verdict on rounds 33-34** (their first window):
+- 33: stack out of blasts and goo 25N 3 of 29 (8), 25H 0 of 13 (3): holds.
+- 325: 0 of 29 25H pulls fail, 252 0 (0); the driver met 80% with a
+  median 100 energy (90.5): holds.
+- 330: Gas Variable bots within 30 yd of the transition cloud a median 9
+  (3), yet it kept 67% as he resumed (73%), dead before in 3 of 29 (0),
+  2 spits (2). Both back-outs fired (237 stacked 7, transition deaths
+  273); 330 is the user's, so question 1, not a back-out.
+- 331: 25N `no add at a transition` 9 (13), clean 20 (15), median kill
+  7:58 (8:54), 4 wipes past 9:30 (target 2): holds.
+- Missed: 25H `gas cloud kited` 27 (target 20), Expunged Gas 375 (300).
+
+**Picked:** the user's 341-345, nothing else.
+
+1. **341.** `PushLeadMs` (`PutricideTargets.cpp:91`) read the 80% lead
+   off the last add's kill rate: in the recording ~130k a second against
+   ~200k on him, a 14 s lead, so a due experiment held every gap, every
+   hold reached its cap and the driver idled (1:13-1:15, 1:36-1:52,
+   2:16-2:29). Fix: `UpdateGateState` (`:213`) writes `5`, open, on
+   heroic P1 above 83% with no ooze or cloud, which `IsPpGateHolding`
+   excludes, so the brake lets go and the slash takes him;
+   `TrackBossLoss` (`PutricideTick.cpp:98`) keeps his health lost over
+   the last 20 s the raid was on him (no add, no hold, not passive), and
+   the P1 lead reads that, 5 s of it at least, else 10 s.
+2. **342.** The flank turn (`FlankOf`, old `PutricideStands.cpp:213`)
+   only took puddles within 10 yd of the spot: on `6bfeb8f2b` he stood
+   within 6 yd of the meal's edge at 0-13% of 25H eats, a median 13-20
+   yd off. Fix: `MealHold` (`:347`) takes the driver's meal (`pp.meal`),
+   picks a point 3 yd off its edge (`PickMealPoint`, `:278`: a tangent
+   from afar, nearer the holder; else 32 bearings out from him), kept
+   while the gap stays 1-6 yd and 3 yd off other puddles. The holder
+   drags him there, then stands square to the radius, the side nearer it
+   first. `UpdateMeleeStand` (`:389`) puts melee damage dealers on him at
+   his far side, turned up to 90 degrees to clear puddles by growth plus
+   a yard. No meal: the holder stays unless a puddle reaches it.
+3. **343.** The kite action called `UseNitroBoosts` on every accepted
+   walk (old `PutricideActions.cpp:279`), and class Sprint and Dash ran
+   free: 25H uses a median 24-31 yd off the cloud. Fix:
+   `GetPpKiteBoost` (`PutricideKite.cpp:310`), node `icc putricide kite
+   boost` above the kite: Nitro Boosts, else a rogue's Sprint, else a
+   cat's Dash, once the cloud's body is within 8 yd; class `sprint` and
+   `dash` blocked while live.
+4. **344.** `UpdateRejuver` (`PutricideHeals.cpp:98`, `pp.rejuv`): the
+   lowest-guid restoration druid bot not riding, driving, kiting or an
+   ooze victim, P1-P2; `GetPpRejuvTarget` (`:109`) casts on the charmed
+   abomination under 92 energy within 40 yd and in sight, with no own
+   Rejuvenation on it.
+5. **345.** No circle was ever placed. Fix: a between-pulls node in his
+   lab walks each warlock bot to (4356.64, 3232.90) and summons it there
+   (`GetPpCirclePrepull`, `PutricideStands.cpp:919`); live, a warlock
+   parked on its slot re-summons with none up, or in P3 on the table spot
+   with its circle over 12 yd off (`IsPpCircleDue`, `:939`); `pp.circle`
+   per warlock.
+
+**Reader:** `pp.gate` `5`, five `--guide` lines (341-345, the Nitro line
+replaced by 343's), tests for each. On `6bfeb8f2b` 25H: 341 fails 24 of
+24 (dealers on him 0-2% of the open time), 342 30 of 30 (melee inside
+the meal 0-2%), 343 30 of 30 (plus class Sprint and Dash off kites), 344
+30 of 30 (no cast), 345 n/a (no key); the recording: 341 6% of 2.5 s,
+342 1% of 58 eats (median 16 yd off), 343 1 of 18 uses close, 8 off a
+kite.
+
+**Retunes** (lane numbers, back-outs):
+- 343's 8 yd read off the cloud's body (14.6 yd between centres; the
+  catch at 9.4): raise to 12 if 25H `gas cloud kited` fails over 27
+  pulls (27) or 25N over 7 (7).
+- 342's point 3 yd off the edge, kept within 1-6: move to 5 if 25H Slime
+  Puddle deaths pass 60 (34) or 25N Mutated Slime 80 (55).
+- 341's 20 s loss window: shorten to 10 s if the 341 line passes but 25H
+  `no add at a transition` fails over 15 (24).
+
+**Next window should show:**
+- 341 passing in most 25H pulls it applies to; 25H `no add at a
+  transition` under 15 (24), Expunged Gas under 300 (375).
+- 342 passing in most pulls; 236 by his table at most 4 (4).
+- 343 passing every pull, no class Sprint or Dash off a kite.
+- 344 passing in every pull with a restoration druid bot.
+- 345 passing every pull with a warlock bot; Blink at most 4 (8).
+
+**Navprobe before merge:** (4356.64, 3232.90, 389.40), the pre-pull
+Demonic Circle point, 9.9 yd south of spot 22. Meal points and melee
+stands are derived at run time.
+
+**Shared code:** none. **Questions:** State 1-3.

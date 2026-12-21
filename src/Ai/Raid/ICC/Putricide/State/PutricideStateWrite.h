@@ -13,6 +13,7 @@
 namespace IccPutricide
 {
 extern RaidInstanceState<PpState> ppStates;
+extern RaidInstanceState<PpOpening> ppOpenings;
 }
 
 #endif

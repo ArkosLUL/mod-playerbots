@@ -524,6 +524,29 @@ bool IccPutricideCircleAction::Execute(Event /*event*/)
     return IsPpCircleDue(botAI) && botAI->CastSpell("demonic circle: summon", bot);
 }
 
+bool IccPutricideOpeningAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!GetPpOpeningWalk(botAI, spot))
+    {
+        DropWalk();
+        return false;
+    }
+
+    if (Position const* inFlight = WalkInFlight())
+        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+            return true;
+
+    return WalkTo(spot, MovementPriority::MOVEMENT_NORMAL);
+}
+
+bool IccPutricidePetHoldAction::Execute(Event /*event*/)
+{
+    bool const held = IsPpPetHeld(botAI);
+    bool const stances = EncounterHelpers::SetMinionStancesForHold(bot, held, heldStances);
+    return HoldPpPetBuffs(bot, held, heldBuffs) || stances;
+}
+
 bool IccPutricideCirclePrepullAction::Execute(Event /*event*/)
 {
     Position spot;

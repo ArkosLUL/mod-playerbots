@@ -200,4 +200,22 @@ public:
     bool IsActive() override;
 };
 
+class IccPutricideOpeningTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide opening";
+
+    IccPutricideOpeningTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccPutricidePetHoldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide pet hold";
+
+    IccPutricidePetHoldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif

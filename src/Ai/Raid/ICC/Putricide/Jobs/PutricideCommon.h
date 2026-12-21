@@ -58,7 +58,6 @@ inline Position const ICC_PP_CENTER(4356.64f, 3211.78f, 389.40f);
 inline Position const ICC_PP_DRINK_STAND(4356.60f, 3265.74f, 389.40f);
 inline Position const ICC_PP_TABLE(4356.19f, 3262.90f, 389.48f);
 inline Position const ICC_PP_TRANSITION_STACK(4356.30f, 3250.90f, 389.40f);
-inline Position const ICC_PP_DISC_STACK(4361.23f, 3222.87f, 389.40f);
 inline Position const ICC_PP_CIRCLE_SPOT(4356.64f, 3232.90f, 389.40f);
 
 constexpr uint8 PP_WALL_FIRST = 18;
@@ -80,6 +79,8 @@ constexpr float PP_GAS_RADIUS = 3.0f;
 constexpr float PP_BLAST_RADIUS = 10.0f;
 constexpr float PP_GOO_RADIUS = 5.0f;
 constexpr float PP_CARRIER_CLEAR = 4.5f;
+constexpr float PP_RANGED_REACH = 30.0f;
+constexpr float PP_HUNTER_REACH = 35.0f;
 
 constexpr float PP_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float PP_TANK_LAST_RESORT_PCT = 25.0f;
@@ -100,7 +101,9 @@ uint8 PhaseOf(Unit* boss);
 using IcecrownHelpers::MembersOnMap;
 Player* MemberOf(Player* bot, ObjectGuid guid);
 float MeleeRange(Creature* boss);
+float PpRangedReach(Player* bot);
 Creature* PutricideUnit(Player* bot);
+Creature* IdlePutricide(PlayerbotAI* botAI);
 Creature* RiddenAbomination(Player* bot);
 bool IsTauntDps(Player* member);
 bool WakeFromCast(Player* member, int32 dueMs);

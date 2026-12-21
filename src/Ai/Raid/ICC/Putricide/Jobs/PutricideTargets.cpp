@@ -14,12 +14,14 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Map.h"
+#include "Pet.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "PutricideState.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -27,8 +29,6 @@ namespace IccPutricide
 {
 namespace
 {
-constexpr float RANGED_REACH = 30.0f;
-constexpr float HUNTER_REACH = 35.0f;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr float GATE_PHASE1_PCT = 84.0f;
@@ -90,7 +90,7 @@ float BossLossPerMs(PpState const& st)
 
 int32 PushLeadMs(PpState const& st)
 {
-    float const rate = st.phase == 1 ? BossLossPerMs(st) : st.addKillPerMs;
+    float const rate = BossLossPerMs(st);
     if (rate <= 0.0f || !st.bossMaxHealth)
         return EXPERIMENT_LEAD_MS;
 
@@ -143,7 +143,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, PpState const& st, Creature* boss)
     Creature* ooze = KillPick(bot, st.oozes);
     Creature* cloud = KillPick(bot, st.clouds);
     bool const ranged = PlayerbotAI::IsRanged(bot);
-    float const reach = bot->getClass() == CLASS_HUNTER ? HUNTER_REACH : RANGED_REACH;
+    float const reach = PpRangedReach(bot);
     if (ranged && ooze && bot->GetExactDist(ooze) > reach)
         ooze = nullptr;
     if (ranged && cloud && bot->GetExactDist(cloud) > reach)
@@ -328,5 +328,78 @@ bool StopPpMinionsOnHeldBoss(PlayerbotAI* botAI)
             minion->AttackStop();
 
     return !minions.empty();
+}
+
+namespace
+{
+std::vector<uint32> PetBuffs(Pet* pet)
+{
+    std::vector<uint32> buffs;
+    for (uint8 pos = 0; pos < pet->GetPetAutoSpellSize(); ++pos)
+    {
+        uint32 const spellId = pet->GetPetAutoSpellOnPos(pos);
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (info && info->IsPositive() && pet->HasSpell(spellId))
+            buffs.push_back(spellId);
+    }
+
+    return buffs;
+}
+}
+
+bool IsPpPetHeld(PlayerbotAI* botAI)
+{
+    if (!IsDutyBot(botAI->GetBot()))
+        return false;
+
+    if (GetPpBoss(botAI))
+    {
+        PpState const* st = LiveState(botAI);
+        return !st || !st->petsFree.Get();
+    }
+
+    PpOpening const* op = OpeningState(botAI);
+    return op && op->ready;
+}
+
+bool IsPpPetBuffing(Player* bot)
+{
+    Pet* pet = bot->GetPet();
+    return pet && pet->IsAlive() && !PetBuffs(pet).empty();
+}
+
+bool HoldPpPetBuffs(Player* bot, bool held, std::vector<uint32>& heldBuffs)
+{
+    Pet* pet = bot->GetPet();
+    if (!pet || !pet->IsAlive())
+        return false;
+
+    if (held)
+    {
+        std::vector<uint32> const buffs = PetBuffs(pet);
+        for (uint32 const spellId : buffs)
+        {
+            pet->ToggleAutocast(sSpellMgr->GetSpellInfo(spellId), false);
+            if (std::find(heldBuffs.begin(), heldBuffs.end(), spellId) == heldBuffs.end())
+                heldBuffs.push_back(spellId);
+        }
+
+        if (!buffs.empty())
+            NoteDerived(bot, "pp.petbuffs", "held");
+
+        return !buffs.empty();
+    }
+
+    if (heldBuffs.empty())
+        return false;
+
+    for (uint32 const spellId : heldBuffs)
+        if (SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId))
+            if (pet->HasSpell(spellId))
+                pet->ToggleAutocast(info, true);
+
+    heldBuffs.clear();
+    NoteDerived(bot, "pp.petbuffs", "free");
+    return true;
 }
 }
