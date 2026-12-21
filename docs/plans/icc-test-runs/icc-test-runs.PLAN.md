@@ -322,7 +322,11 @@ Putricide 25N+25H, Sindragosa 25N+25H and Sartharion `os`, then stop.
 **Lich King r35** (the user, 2026-12-21, "1. A) 2. Yes 3. A) 4. Yes"):
 builds 371 (a, c) and 372 (a), launched from Custom while the three above
 run; it joins their window with the Lich King at 25N and 25H, which then
-waits for all four merges.
+waits for all four merges. A session restart stopped its lead before it
+committed; a second lead continues its uncommitted work in the same worktree.
+
+Merged for that window: Sartharion r2 `81597a675`, Sindragosa r27
+`fa23ac1c0`, Putricide r36 `1e3682d39`, all untested.
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
