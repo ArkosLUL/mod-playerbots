@@ -41,5 +41,3 @@ into that section and delete this plan.
 4. **On first use there:** Valithria with a healer in Dream State (the
    camera must match phase 16), and the Lich King's Harvest Soul (the camera
    follows the bot into Frostmourne).
-5. **Lich King overhead:** ask the user whether `511,-2114.5,840.9,1.5708`
-   at height 75 becomes its `OVERHEAD` row.

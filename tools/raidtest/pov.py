@@ -54,6 +54,7 @@ OVERHEAD: dict[str, tuple[str, float]] = {
     "sartharion": ("3249,528.5,59,0", 55.0),
     "sindragosa": ("4421.5,2469.6,203.4,0", 70.0),
     "professor-putricide": ("4356,3227.5,389.4,4.7124", 62.0),
+    "the-lich-king": ("511,-2114.5,840.9,1.5708", 75.0),
 }
 OVERHEAD_HEIGHT = 40.0
 # same slot as RaidPov's VIEWS.overhead, the dots read its distance and pitch
