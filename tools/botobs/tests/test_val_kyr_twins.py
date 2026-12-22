@@ -10,10 +10,13 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import math
 import pathlib
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
@@ -866,6 +869,93 @@ class TwoBrokenPacts(unittest.TestCase):
         self.assertEqual(rows[1]["duty"], [SHIV])
 
 
+def reach_pull() -> list[dict]:
+    """Forty seconds at the Light camp: Fjola parked over her tank until his step brings her in at 22 s,
+    Eydis over hers throughout although her tank steps too."""
+    records = [rec for rec in camp_pull() if rec["e"] in ("hdr", "pull", "unit")]
+    records += [note(0, BULWARK, "tv.raid", "2"), note(0, BULWARK, "tv.camp", "1"), *camp_stands(0, "light"),
+                note(0, BULWARK, "tv.tank", "fjola"), note(0, AEGIS, "tv.tank", "eydis"),
+                note(0, BULWARK, "tv.step", "none"), note(0, AEGIS, "tv.step", "none"),
+                note(20000, BULWARK, "tv.step", "out"), note(22000, BULWARK, "tv.step", "back"),
+                note(23500, BULWARK, "tv.step", "none"),
+                note(25000, AEGIS, "tv.step", "out"), note(27000, AEGIS, "tv.step", "none")]
+    away = math.atan2(L_FTANK[1] - L_FJOLA[1], L_FTANK[0] - L_FJOLA[0])
+    for when in range(0, 41000, 1000):
+        fjola = L_FJOLA if when >= 22000 else L_FTANK
+        health = 90.0 - 0.002 * min(when, 22000) - 0.001 * max(when - 22000, 0)
+        records.append({"t": when, "e": "snap", "hz": [], "u": [
+            [FJOLA, *fjola, CZ + 6.0, away, health, 0.0, BULWARK, 0, 0, 0, 0],
+            [EYDIS, *L_ETANK, CZ + 6.0, away, health, 0.0, AEGIS, 0, 0, 0, 0],
+            [BULWARK, *L_FTANK, CZ, 0.0, 100.0, 100.0, FJOLA, 0, 0, 0, 0],
+            [AEGIS, *L_ETANK, CZ, 0.0, 100.0, 100.0, EYDIS, 0, 0, 0, 0],
+            [SHIV, *L_STACK, CZ, 0.0, 100.0, 100.0, FJOLA, 0, 0, 0, 0],
+            [TIDE, *L_STACK, CZ, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0]]})
+    return records + [{"t": 40000, "e": "end", "out": "kill"}]
+
+
+class Reach(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = load(cls.folder.name, reach_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_only_held_time_near_a_twin_counts_as_reach(self):
+        rows = vk.reach_rows(self.trace)
+        self.assertEqual({key: rows[key] for key in ("melee", "fjola", "eydis", "either", "flat", "near", "behind")},
+                         {"melee": 30000, "fjola": 18000, "eydis": 0, "either": 18000, "flat": 18000, "near": 18000,
+                          "behind": 18000})
+
+    def test_a_twin_a_yard_past_true_reach_still_counts_on_the_flat_ground_measure(self):
+        records = reach_pull()
+        for rec in records:
+            if rec["e"] == "snap":
+                rec["u"][0][1:3] = (L_STACK[0], L_STACK[1] + 11.0)
+        with tempfile.TemporaryDirectory() as folder:
+            rows = vk.reach_rows(load(folder, records))
+        self.assertEqual((rows["either"], rows["flat"]), (0, 30000))
+
+    def test_the_distance_off_the_stack_and_the_health_lost_by_reach(self):
+        rows = vk.reach_rows(self.trace)
+        self.assertAlmostEqual(min(rows["off"]["fjola"]), math.dist(L_FJOLA, L_STACK))
+        self.assertAlmostEqual(max(rows["off"]["fjola"]), math.dist(L_FTANK, L_STACK))
+        self.assertAlmostEqual(rows["loss"][True][0] / rows["loss"][True][1], 0.001, places=4)
+        self.assertAlmostEqual(rows["loss"][False][0] / rows["loss"][False][1], 0.002, places=4)
+
+    def test_a_step_lasts_until_the_tank_is_back_and_tells_whether_she_came_in(self):
+        steps = [(step["tank"], step["twin"], step["t"], step["ms"], step["in"]) for step in vk.tank_steps(self.trace)]
+        self.assertEqual(steps, [(BULWARK, "fjola", 20000, 3500, True), (AEGIS, "eydis", 25000, 2000, False)])
+
+    def test_the_section_prints(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            vk.show_reach(self.trace)
+        self.assertIn("near Fjola 60.0%, Eydis 0.0%, neither 40.0%", out.getvalue())
+        self.assertIn("steps 1, she came in 1, median 3.5s", out.getvalue())
+        self.assertIn("eydis 2.0s still out", out.getvalue())
+
+    def test_a_window_pools_the_pulls_its_report_lists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            lines = [json.dumps(rec) for rec in reach_pull()]
+            for name in ("one", "two"):
+                (root / f"649_{name}.ndjson").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            report = root / "w1.md"
+            report.write_text("| 1 | toc1 (A) | tr-1 | kill | 0:40 | 649_one.ndjson |\n"
+                              "| 2 | toc2 (B) | tr-2 | kill | 0:40 | 649_two.ndjson |\n"
+                              "| 3 | toc3 (C) | tr-3 | kill | 0:40 | 649_gone.ndjson |\n", encoding="utf-8")
+            out = io.StringIO()
+            with mock.patch.object(vk, "ProcessPoolExecutor", ThreadPoolExecutor), contextlib.redirect_stdout(out):
+                vk.show_window(["--window", "--traces", folder, str(report)])
+        self.assertIn("w1: 2 of 3 pulls read", out.getvalue())
+        self.assertIn("all: 2 kills of 2, engage to kill median 0:40", out.getvalue())
+        self.assertIn("steps 2, she came in 2", out.getvalue())
+        self.assertNotIn("C:", out.getvalue())
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)
@@ -879,6 +969,7 @@ class EveryView(unittest.TestCase):
         self.assertIn("no essence or Surge rows", text)
         self.assertIn("no Pact cast", text)
         self.assertIn("Fjola and Eydis were never sampled alive", text)
+        self.assertIn("no melee damage dealer on the stack was sampled", text)
 
 
 if __name__ == "__main__":

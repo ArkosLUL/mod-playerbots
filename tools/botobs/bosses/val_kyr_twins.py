@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Score a Twin Val'kyr pull from a RaidObs trace: deaths, specials, stack, essences, Touch, Pact, orbs, cover, tanks,
-targets.
+reach, targets.
 
     val_kyr_twins.py <file>             every section
     val_kyr_twins.py <file> --summary   the banner, --deaths and --specials
@@ -22,7 +22,12 @@ targets.
                                         Mastery and Divine Sacrifice casts in it, the harmful blasts on the stack
     val_kyr_twins.py <file> --tanks     who each twin hit, taunts, where the twins stood, who she took first, when
                                         each warrior or druid tank took its stance or bear form
+    val_kyr_twins.py <file> --reach     how much of the held time each twin and either twin is in the stack melee's
+                                        reach, how far each hovers off the stack, the tanks' steps that bring one
+                                        back (`tv.step`) and how long each took
     val_kyr_twins.py <file> --targets   how long each DPS bot hit the twin its rule sends it to
+    val_kyr_twins.py --window <report>...  --reach over every pull a window report lists, by composition, with
+                                        the kill times from the engage
 
 Ids are listed for 10N, 25N, 10H and 25H: the Spell constructor remaps every cast to the map's
 difficulty, so rows carry that difficulty's id. Interrupts, taunts and lust are matched by the spell
@@ -53,12 +58,15 @@ What the generic views miss here, and what this reads instead:
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
 import math
 import pathlib
+import re
 import statistics
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -66,6 +74,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import anchor, dist2, frames, guids_of_entry, radius  # noqa: E402
+from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, own_blow, roster_guids  # noqa: E402
 from raidobs.validity import DIFFICULTY  # noqa: E402
@@ -145,6 +154,12 @@ TANK_LINE_YD = radius("TWIN_STACK_IN") + radius("TWIN_TANK_OUT")
 # TWIN_STAND_UNPARK: a bot this close to its stand doesn't walk back
 STAND_YD = radius("TWIN_STAND_UNPARK")
 TIGHT_YD = radius("TWIN_STAND_PARK")
+# a melee bot picks no twin farther than this off its stand
+STACK_REACH_YD = radius("TWIN_STACK_MELEE_REACH")
+# Unit::GetMeleeRange, in 3D: the twins' combat reach 9, a player's 1.5 and 4/3
+MELEE_REACH_YD = 9 + 1.5 + 4 / 3
+# the baseline before the tanks stepped was read with this ground distance
+FLAT_REACH_YD = 12.0
 
 # heroic casts in 6 s; the cast row's own ct wins when it has one
 VORTEX_CAST_MS = 8000
@@ -186,6 +201,7 @@ SILENT_WHY = {
     "tv.nitro": "written only when a bot spends Nitro Boosts on a Vortex walk",
     "tv.wait": "written only by a bot walking to a portal or back to its stand",
     "tv.soak": "written only when a soaker takes an orb heading at the stack",
+    "tv.step": "written by a bot tank on its walk, so no bot tanked or the build predates the step",
 }
 
 
@@ -1491,6 +1507,168 @@ def show_tanks(trace: Trace) -> None:
                                      or "never written"))
 
 
+# ------------------------------------------------------------------------------------------ reach
+
+def off_front(twin: list, spot) -> float:
+    """Degrees between where the twin faces and `spot`: over 90 is behind her."""
+    turn = math.atan2(spot[1] - twin[2], spot[0] - twin[1]) - twin[4]
+    return abs(math.degrees(math.atan2(math.sin(turn), math.cos(turn))))
+
+
+def reach_rows(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> dict:
+    """The held time, from the engage on and over MOVE_GRACE_MS after each camp change, as milliseconds
+    of the stack's living melee: near Fjola, near Eydis, near either, near either by FLAT_REACH_YD; of
+    the time near the twin it hits, the part behind her. Then each twin's distance from the stack and
+    the health the pair lost a second with half of the melee near a twin and with fewer."""
+    samples = samples or Samples(trace)
+    jobs = jobs or Jobs(trace)
+    start, end = engage_at(trace), pull_end(trace)
+    moves = [when for when, _ in jobs.camp_changes()]
+    twins = twin_guids(trace, samples)
+    melee = [guid for guid in roster_guids(trace) if trace.role(guid) == "melee"]
+    out = {"melee": 0, "fjola": 0, "eydis": 0, "either": 0, "flat": 0, "near": 0, "behind": 0,
+           "off": {"fjola": [], "eydis": []}, "loss": {True: [0.0, 0], False: [0.0, 0]}}
+    last = None
+    for when, weight in samples.steps(start, end):
+        stack = jobs.stack_spot(when)
+        if stack is None or when - start < MOVE_GRACE_MS or any(0 <= when - low < MOVE_GRACE_MS for low in moves):
+            last = None
+            continue
+        rows = {name: row for name, guid in twins.items()
+                if guid is not None and (row := samples.exact(guid, when)) and row[5] > 0}
+        for name, row in rows.items():
+            out["off"][name].append(dist2(row[1:3], stack))
+        living = inside = 0
+        for guid in melee:
+            row = samples.exact(guid, when)
+            if not row or row[5] <= 0 or jobs.job(guid, when) != "stack":
+                continue
+            near = {name for name, twin in rows.items() if math.dist(row[1:4], twin[1:4]) <= MELEE_REACH_YD}
+            living += 1
+            inside += bool(near)
+            out["melee"] += weight
+            for name in near:
+                out[name] += weight
+            out["either"] += weight if near else 0
+            out["flat"] += weight if any(dist2(row[1:3], twin[1:3]) <= FLAT_REACH_YD for twin in rows.values()) else 0
+            hit = next((name for name in near if twins[name] == row[7]), None)
+            if hit:
+                out["near"] += weight
+                out["behind"] += weight if off_front(rows[hit], row[1:3]) > 90 else 0
+        health = next((row[5] for row in rows.values()), None)
+        if health is None or not living:
+            last = None
+            continue
+        if last and when - last[0] <= MAX_STEP_MS and 0 <= last[1] - health < HEAL_JUMP_PCT:
+            out["loss"][last[2]][0] += last[1] - health
+            out["loss"][last[2]][1] += when - last[0]
+        last = (when, health, inside * 2 >= living)
+    return out
+
+
+def tank_steps(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> list[dict]:
+    """Each step a tank took toward the raid to bring its twin back (`tv.step`): until it was back, and
+    whether she then hovered inside a melee bot's target range of the stack."""
+    samples = samples or Samples(trace)
+    jobs = jobs or Jobs(trace)
+    end = pull_end(trace)
+    twins = twin_guids(trace, samples)
+    held = holder_spans(trace, "tv.tank", end)
+    out = []
+    for tank, spans in holder_spans(trace, "tv.step", end).items():
+        for index, (value, low, high) in enumerate(spans):
+            if value != "out":
+                continue
+            after = spans[index + 1] if index + 1 < len(spans) else None
+            done = after[2] if after and after[0] == "back" else high
+            name = "eydis" if span_value(held.get(tank, []), low) == "eydis" else "fjola"
+            twin = samples.row(twins[name], done) if twins[name] is not None else None
+            stack = jobs.stack_spot(low)
+            out.append({"tank": tank, "twin": name, "t": low, "ms": done - low,
+                        "in": bool(twin and stack and dist2(twin[1:3], stack) <= STACK_REACH_YD)})
+    return sorted(out, key=lambda step: step["t"])
+
+
+def reach_text(rows: dict, steps: list[dict]) -> list[str]:
+    melee = rows["melee"]
+    lines = [f"near Fjola {share(rows['fjola'], melee)}, Eydis {share(rows['eydis'], melee)}, neither"
+             f" {share(melee - rows['either'], melee)} (over {FLAT_REACH_YD:g} yd flat from both"
+             f" {share(melee - rows['flat'], melee)}), behind the twin they hit {share(rows['behind'], rows['near'])}"]
+    for name, gaps in rows["off"].items():
+        if gaps:
+            cuts = statistics.quantiles(gaps, n=10) if len(gaps) > 1 else gaps * 9
+            far = sum(gap > STACK_REACH_YD for gap in gaps)
+            mine = [step for step in steps if step["twin"] == name]
+            lines.append(f"{name.capitalize()} off the stack: median {cuts[4]:.1f} yd, p10 {cuts[0]:.1f}, p90 {cuts[8]:.1f},"
+                         f" over {STACK_REACH_YD:g} yd {share(far, len(gaps))}; steps {len(mine)}, she came in"
+                         f" {sum(step['in'] for step in mine)}, median {median_s(step['ms'] for step in mine)}")
+    lost = {many: f"{1000 * pct / ms:.2f}% a second" if ms else "-" for many, (pct, ms) in rows["loss"].items()}
+    lines.append(f"the pair loses {lost[True]} with half of the melee near a twin, {lost[False]} with fewer")
+    return lines
+
+
+def show_reach(trace: Trace) -> None:
+    print("REACH")
+    samples, jobs = Samples(trace), Jobs(trace)
+    rows = reach_rows(trace, samples, jobs)
+    if not rows["melee"]:
+        print("  no melee damage dealer on the stack was sampled")
+        return
+    steps = tank_steps(trace, samples, jobs)
+    for line in reach_text(rows, steps):
+        print(f"  {line}")
+    for step in steps:
+        print(f"    {clock(step['t']):>9} {trace.name(step['tank'])[:14]:14} {step['twin']} {step['ms'] / 1000:.1f}s"
+              f" {'in' if step['in'] else 'still out'}")
+    print(f"  near is {MELEE_REACH_YD:.1f} yd in 3D; time counts from {MOVE_GRACE_MS // 1000} s after the engage and"
+          " each camp change")
+
+
+REPORT_PULL = re.compile(r"^\| \d+ \| \S+ \(([A-Z])\).*\| (\S+\.ndjson) \|$", re.MULTILINE)
+
+
+def window_row(path: pathlib.Path) -> dict:
+    trace = Trace(path)
+    samples, jobs = Samples(trace), Jobs(trace)
+    ends = trace.of("end")
+    return {"reach": reach_rows(trace, samples, jobs), "steps": tank_steps(trace, samples, jobs),
+            "kill": bool(ends) and ends[-1].get("out") == "kill", "ms": pull_end(trace) - engage_at(trace)}
+
+
+def pool_reach(rows: list[dict]) -> dict:
+    out = {key: sum(row[key] for row in rows) for key in rows[0] if key not in ("off", "loss")}
+    out["off"] = {name: [gap for row in rows for gap in row["off"][name]] for name in rows[0]["off"]}
+    out["loss"] = {many: [sum(row["loss"][many][at] for row in rows) for at in (0, 1)] for many in (True, False)}
+    return out
+
+
+def show_window(arguments: list[str]) -> int:
+    """The reach section over every pull a window report lists, and the kill times from the engage."""
+    parser = argparse.ArgumentParser(description=show_window.__doc__)
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("reports", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    for report in args.reports:
+        comps = {found[2]: found[1] for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
+        names = sorted(name for name in comps if (args.traces / name).is_file())
+        with ProcessPoolExecutor() as pool:
+            pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
+        print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
+        for comp in ("all", *sorted(set(comps.values()))):
+            mine = [pull for name, pull in pulls.items() if comp in ("all", comps[name])]
+            if not mine:
+                continue
+            kills = sorted(pull["ms"] for pull in mine if pull["kill"])
+            print(f"  {comp}: {len(kills)} kills of {len(mine)}" + (
+                f", engage to kill median {clock(int(statistics.median(kills)))}, {clock(kills[0])} to"
+                f" {clock(kills[-1])}" if kills else ""))
+            steps = [step for pull in mine for step in pull["steps"]]
+            for line in reach_text(pool_reach([pull["reach"] for pull in mine]), steps):
+                print(f"    {line}")
+    return 0
+
+
 # ------------------------------------------------------------------------------------------ targets
 
 def lone_tank_windows(trace: Trace, end: int) -> list[tuple[int, int]]:
@@ -1630,6 +1808,8 @@ SECTIONS = (
      " the harmful blasts on the stack inside it", show_cover),
     ("tanks", "each twin's victim against her tv.tank, taunts, distances, her first victim, the tanks' stance or"
      " form", show_tanks),
+    ("reach", "the stack melee's time near each twin, how far each hovers off the stack, the tanks' steps that"
+     " bring one back", show_reach),
     ("targets", "each DPS bot's time on the twin its rule names", show_targets),
 )
 
@@ -1637,6 +1817,8 @@ SUMMARY = ("deaths", "specials")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
