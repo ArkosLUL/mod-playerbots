@@ -382,16 +382,16 @@ fix (`w204b`, no restart, at most 60 raids at once, gap p95 321 ms).
   trap after him. First 10 s of the first winter: Shockwave 57 at 25N (43),
   38 at 25H (26).
 
-The loop is stopped. With the user: r35's question on a leftover Shambling at
-the first winter, Sartharion's done call, and whether Putricide r37,
-Sindragosa r28 and Lich King r36 start.
+Restarted for Putricide only (the user, 2026-12-22: "proceed with
+Putricide"): r37, then one window at 25N and 25H, then stop. Lich King r36
+waits for the user's own detailed feedback, r35's question on a leftover
+Shambling with it. Sindragosa r28 waits for a go. Sartharion: decision 381.
 
 **Putricide feedback** (the user, 2026-12-22): decisions 374-380 (first
 slimes on the wall by the green tank, one kept all of P1-P2, him held near
 the ooze's spawn, no 35% waiting spot, a planned kite route, walks round
 slimes, no stack in the last phase). They answer r36's two questions and are
-r37's scope, before window 204's Putricide findings above;
-r37 starts on the user's go.
+r37's scope, before window 204's Putricide findings above.
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
@@ -2810,8 +2810,8 @@ recording `professor-putricide-25h-20261222-1122-overhead` (trace
 `631_3_professor-putricide_1797931421`, video = trace + 10 s, r36 code),
 measured there and over window 204's 60 pulls (`pp_catches.py`,
 `pp_catches_all.py`, `pp_steps.py`, `pp_steps_all.py`, `pp_kite_replay.py`,
-`pp_bot_walk.py` in the scratchpad). They build as Putricide r37 on the
-user's go, at every difficulty (decision 30).
+`pp_bot_walk.py` in the scratchpad). They build as Putricide r37, at every
+difficulty (decision 30).
 
 374. **Putricide's first slimes land on the wall by the green ooze tank**
     (2026-12-22; replaces 364's places on spot 22 and 271). The user: "At
@@ -2940,6 +2940,12 @@ r36's question on what bots do after an ooze explodes is closed, no change:
 still, and the traces agree: in the 12 s after an eruption with an ooze alive,
 25H ranged move 67% of the time, stand in reach of it 31% and out of reach 1%;
 25N 56%, 42% and 2% (`pp_after_ooze.py` in the scratchpad).
+
+381. **Sartharion is done mechanically, polish goes on for kill time**
+    (2026-12-22). The user: "Sartharion is done mechanically but I think it
+    still can be polished a bit with the goal of decreasing the kill time".
+    On `910f38ce5`: 30 of 30 clean, kills 4:16-5:07, median 4:33 (A 4:39,
+    B 4:45, C 4:25).
 
 ## Facts
 
