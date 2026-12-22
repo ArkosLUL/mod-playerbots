@@ -399,7 +399,11 @@ Window 205 (2026-12-22, `18506d3c4`, 90 of 90 valid, no restart):
 - Sartharion 29 of 30 kills, 28 clean, median 3:55 (window 204: 4:33). os11
   wiped: the main tank had changed side under him, so the breath at 0:38 went
   over ranged and healers (17 hit). os2 lost five to the breath at 0:07: he was
-  on a melee bot before the tank had him (7 hit).
+  on a melee bot before the tank had him (7 hit). Tenebron still lived at
+  Shadron's first damage (about 1:10) in 13 of 30, for over 2 s in 7, longest
+  in os2 (12.0 s) and os11 (17.7 s); the median Tenebron died 0.5 s before it.
+  Shadron died a median 30.5 s before Vesperon's first damage, never after it.
+  No wave hit the main tank (0 of 30).
 - Putricide 25N 26 of 30 (25 clean, as before). 25H 10 of 30 (8), 8 clean; 11
   of 20 wipes at 31-34%, the 35% transition, to a gas cloud on its kiter: 17
   of 256 chases caught, 12 of 74 after 35%, all but 2 slowed first. After 35%
@@ -3131,31 +3135,58 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     This also ends `OwnColdSpot`'s edge spots 10-24 yd off her: 16 of the 21
     healers hit in that phase were on its `own` run.
 386. **Lich King phase one as one walk round the ring** (2026-12-22, the user's
-    drawing, OPEN: questions 1-6 below wait for answers; no lane yet). The
-    user: "I am not happy with phase 1 positioning. I found another guide that
-    I think should work better. Check the screenshot, it is a schematic of how
-    the raid should move in Phase 1." Drawing:
-    `build-icc-wt/_guides/img/the-lich-king-p1-walk.jpg`. Would replace 371's
-    squares, 351's drag, 348's hold and AT. Read off it as (θ, yd from C), the
-    stairs at 180, not navprobed (10.8 px a yard, C at pixel 765, 632):
-    - him, the main tank on his inner side: (147, 16) (75, 8) (26, 14)
+    drawing; questions 1-3 below still open, no lane yet). The user: "I am not
+    happy with phase 1 positioning. I found another guide that I think should
+    work better. Check the screenshot, it is a schematic of how the raid
+    should move in Phase 1", then "The inner line is for off-tank holding
+    Shambling horror, main tank is on the outer line with melee". Drawing:
+    `build-icc-wt/_guides/img/the-lich-king-p1-walk.jpg`; its video's
+    transcript (25H, a guild's PTR kills):
+    `build-icc-wt/_guides/text/the-lich-king.techno-video.md`, phase one in
+    lines 35-101. Replaces 371's squares, 351's drag, 348's hold and AT. Read
+    off the drawing as (θ, yd from C), the stairs at 180 (10.8 px a yard, C at
+    pixel 765, 632); navprobe: floor at every stop and 5 yd to its four sides,
+    and each outer stop sees its middle one:
+    - outer, him, the main tank and melee: (139, 33) (106, 32) (77, 30)
+      (47, 34) (15, 33) (345, 30) (313, 32) (284, 32) (264, 43), 8 steps of
+      15-19 yd;
+    - middle, ranged and healers: (175, 38) (150, 27) (114, 22) (70, 18)
+      (22, 20) (337, 19) (289, 19), then the inner line's last stops, 8-20 yd
+      from the outer stop beside it;
+    - inner, the off-tank and the Shamblings: (147, 16) (75, 8) (26, 14)
       (344, 15) (302, 16) (272, 19) (250, 24) (239, 32) (234, 42) (230, 50),
-      9 arrows of 9-16 yd;
-    - bow icon: (175, 38) (150, 27) (114, 22) (70, 18) (22, 20) (337, 19)
-      (289, 19), then his line; 6 arrows of 15-18 yd, 5-12 yd from his line;
-    - sword icon: (139, 33) (106, 32) (77, 30) (47, 34) (15, 33) (345, 30)
-      (313, 32) (284, 32) (264, 43), 8 arrows of 15-19 yd, 14-22 yd from his
-      line.
+      9 steps of 9-16 yd, 5-12 yd from the middle line, 14-22 from the outer.
+    From the video: melee, ranged and the Shamblings form a triangle, every
+    Shambling facing the same way, away from both camps, so a plague carrier
+    of either camp reaches the off-tank before the 5 s tick and is dispelled
+    there; a hunter pulls the second and third Shambling in with Distracting
+    Shot so it comes at a good angle, until the off-tank taunts it; a trap on
+    the main tank is passed on one agreed side round him, never crossed;
+    warlocks set their circles at the end place before the pull; the walk ends
+    near the edge for the first winter (the user: yes). It names no moment to
+    step and is heroic only.
     Fits our pace: window 204 25H cast a median 9 Shadow Traps before the
     first winter, at 2:35 (2:21-3:20, 28 of 30 pulls); 25N has none, 2:01.
-    Asked, with what was proposed: (1) which icon is which, since the sword's
-    path is out of melee reach: melee on the bow's path, ranged and healers on
-    the sword's; (2) when to step: everyone one arrow when a trap lands at a
-    group's place, else stand, on schedule for the end place by his 70%; (3)
-    off-tank and adds, not drawn: in the middle of the ring, cones away from
-    the raid; (4) 25N, no traps: stand, then walk to the end place before 70%;
-    (5) the end at (230-264, 43-50) is where the raid takes the first winter;
-    (6) the guide's link or name.
+    It also answers window 204's 25H: Shockwave 210 hits, a member in a held
+    Shambling's cone 26% of the time, 81 trap hits from melee crossing one.
+    Open, with what was proposed: (1) when to step: everyone one stop as a
+    trap lands at any group's place, else stand, catching up toward the end
+    place on his health so all are there by 70%; (2) 25N, no traps: hold the
+    first stop, walk to the end place before 70%; (3) ghouls: the video keeps
+    them on one Unholy death knight in the melee, cleaved there and off the
+    plague's way to the Shamblings; ours are the off-tank's (372), who holds
+    57% (aim 75%). Proposed: on a DPS death knight in the melee, the off-tank
+    as now with none in the raid.
+387. **Sartharion round 3's questions** (the user, 2026-12-22). (a) Burst on
+    Shadron under Gift: "Bots don't attack Sartharion while drakes are not
+    killed, so I don't see a reason for this": read as the hold being
+    pointless, asked back. (b) Burst from Tenebron: "It is important to avoid
+    the situation of two drakes being alive at the same time so this is not
+    the way": no, but the measured overlap is Tenebron's with Shadron (window
+    205 above), asked again with it. (c) Divine Protection on the Gift wave:
+    "Main tank shouldn't be hit by lava waves at all": he is not (0 of 30);
+    the button covers him while the dodge takes him out of the healers' reach.
+    Left as is. No Sartharion lane ordered.
 
 ## Facts
 
