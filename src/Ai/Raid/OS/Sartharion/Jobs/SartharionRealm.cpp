@@ -37,10 +37,24 @@ constexpr float REALM_RETREAT_RELEASE_PCT = 80.0f;
 constexpr float REALM_FINISH_PCT = 6.0f;
 constexpr float REALM_GIVE_UP_PCT = 20.0f;
 constexpr float SHADRON_FINISH_PCT = 25.0f;
+constexpr float VESPERON_FINISH_PCT = 35.0f;
 constexpr float REALM_ENTER_PCT = 60.0f;
 constexpr float FRESH_VESPERON_LEAD_PCT = 10.0f;
 constexpr float TENEBRON_WAIT_PCT = 15.0f;
 constexpr uint32 TENEBRON_WAIT_MS = 15000;
+
+bool EntersForShadron(Player* bot) { return LoneOffTankRaid(bot) && !ShadronTripDone(bot); }
+
+char const* StaysOutReason(Player* bot)
+{
+    if (!UnderTwilightTorment(bot))
+        return SartharionDamageImmune(bot) ? "ignored" : "notworth";
+
+    if (SquadFinishesShadron(bot))
+        return "shadron";
+
+    return SquadFinishesVesperon(bot) ? "vesperon" : "short";
+}
 
 void NoteRealmCall(Player* bot, char const* call)
 {
@@ -134,10 +148,10 @@ bool AcolyteUp(Player* bot) { return SartharionDamageImmune(bot) || UnderTwiligh
 
 bool TwilightRealmWorthEntering(Player* bot)
 {
-    if (SartharionDamageImmune(bot) && !ShadronTripDone(bot))
+    if (SartharionDamageImmune(bot) && EntersForShadron(bot))
         return true;
 
-    if (!UnderTwilightTorment(bot) || SquadFinishesShadron(bot))
+    if (!UnderTwilightTorment(bot) || SquadFinishesShadron(bot) || SquadFinishesVesperon(bot))
         return false;
 
     return !SquadShort(bot) || !ShadronGone(bot);
@@ -150,10 +164,7 @@ GameObject* TwilightPortalFor(Player* bot)
 
     if (!TwilightRealmWorthEntering(bot))
     {
-        char const* why = SartharionDamageImmune(bot) ? "ignored" : "notworth";
-        if (UnderTwilightTorment(bot))
-            why = SquadFinishesShadron(bot) ? "shadron" : "short";
-        NoteRealmCall(bot, why);
+        NoteRealmCall(bot, StaysOutReason(bot));
         return nullptr;
     }
 
@@ -192,11 +203,8 @@ std::vector<uint32> const& RealmAddsWorthKilling(Player* bot)
     static std::vector<uint32> const vesperonAdds = {NpcId::AcolyteOfVesperon, NpcId::DiscipleOfVesperon};
     static std::vector<uint32> const none;
 
-    if (!LoneOffTankRaid(bot))
-        return TWILIGHT_ADD_ENTRIES;
-
-    bool const shadron = !ShadronGone(bot) && !ShadronTripDone(bot);
-    bool const vesperon = !VesperonGone(bot) && !SquadFinishesShadron(bot);
+    bool const shadron = !ShadronGone(bot) && EntersForShadron(bot);
+    bool const vesperon = !VesperonGone(bot) && !SquadFinishesShadron(bot) && !SquadFinishesVesperon(bot);
     if (shadron && vesperon)
         return TWILIGHT_ADD_ENTRIES;
 
@@ -320,6 +328,14 @@ void UpdateVesperonTrip(SartharionEncounterState& state, Player* bot)
     }
     else
         state.finishShadron = state.finishShadron && !fell && !ShadronGone(bot);
+
+    if (rose && !state.loneOffTank)
+    {
+        Unit* vesperon = TenebronGone(bot) && ShadronGone(bot) ? LandedVesperon(bot) : nullptr;
+        state.finishVesperon = vesperon && vesperon->GetHealthPct() <= VESPERON_FINISH_PCT;
+    }
+    else
+        state.finishVesperon = state.finishVesperon && !fell && !VesperonGone(bot);
 
     state.vesperonTripDone = state.vesperonTripDone || (state.loneOffTank && fell);
 }

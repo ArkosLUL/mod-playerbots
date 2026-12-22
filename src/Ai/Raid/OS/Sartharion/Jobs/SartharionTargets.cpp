@@ -28,25 +28,20 @@
 
 #include <algorithm>
 #include <list>
+#include <unordered_map>
 #include <vector>
 
 namespace OsSartharion
 {
 namespace
 {
-std::vector<std::vector<uint32>> const REALM_PRIORITY = {
-    {NpcId::AcolyteOfShadron},
-    {NpcId::AcolyteOfVesperon},
-    {NpcId::DiscipleOfShadron},
-    {NpcId::DiscipleOfVesperon},
-};
-
 std::vector<std::vector<uint32>> const PLATFORM_PRIORITY = {
     {NpcId::Tenebron}, {NpcId::Shadron}, {NpcId::Vesperon}, {NpcId::LavaBlaze}, {NpcId::Sartharion},
 };
 
 constexpr float PLATFORM_ADD_RANGE = 30.0f;
 constexpr float WHELP_SPLASH_REACH = 12.0f;
+constexpr uint32 LOOSE_BLAZE_MS = 2000;
 
 bool InTiers(std::vector<std::vector<uint32>> const& tiers, uint32 entry)
 {
@@ -80,8 +75,9 @@ bool IsSartharionFightUnit(Unit* unit)
     if (!unit || !InsideRoom(unit))
         return false;
 
-    return unit->GetEntry() == NpcId::TwilightWhelp || InTiers(REALM_PRIORITY, unit->GetEntry()) ||
-           InTiers(PLATFORM_PRIORITY, unit->GetEntry());
+    uint32 const entry = unit->GetEntry();
+    return entry == NpcId::TwilightWhelp || InTiers(PLATFORM_PRIORITY, entry) ||
+           std::find(TWILIGHT_ADD_ENTRIES.begin(), TWILIGHT_ADD_ENTRIES.end(), entry) != TWILIGHT_ADD_ENTRIES.end();
 }
 
 Unit* FirstOfTiers(Player* bot, std::vector<std::vector<uint32>> const& tiers)
@@ -121,19 +117,54 @@ Unit* PlatformDealerAdd(Player* bot)
     return pick;
 }
 
+bool OnHealerOrRanged(Creature const* blaze)
+{
+    Player* victim = blaze->GetVictim() ? blaze->GetVictim()->ToPlayer() : nullptr;
+    return victim && (PlayerbotAI::IsHeal(victim) || PlayerbotAI::IsRanged(victim));
+}
+
+Unit* LooseBlazeFor(Player* bot)
+{
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    if (!state)
+        return nullptr;
+
+    float const reach = GET_PLAYERBOT_AI(bot)->GetRange("spell");
+    uint32 const now = getMSTime();
+    Unit* nearest = nullptr;
+    float best = 0.0f;
+    for (auto const& [guid, sinceMs] : state->looseBlazes)
+    {
+        if (getMSTimeDiff(sinceMs, now) < LOOSE_BLAZE_MS)
+            continue;
+
+        Creature* blaze = ObjectAccessor::GetCreature(*bot, guid);
+        if (!blaze || !blaze->IsAlive() || !OnHealerOrRanged(blaze) || !bot->IsWithinCombatRange(blaze, reach))
+            continue;
+
+        float const distance = bot->GetExactDist2d(blaze);
+        if (!nearest || distance < best)
+        {
+            nearest = blaze;
+            best = distance;
+        }
+    }
+    return nearest;
+}
+
 Unit* TargetWithDrakesGone(Player* bot)
 {
     Unit* boss = DrakesGone(bot) ? GetSartharion(bot) : nullptr;
     if (!boss || !PlayerbotAI::IsRanged(bot))
         return boss;
 
-    Unit* blaze = FindUnitByEntries(bot, {NpcId::LavaBlaze}, ROOM_SEARCH_RADIUS);
-    return blaze && bot->IsWithinCombatRange(blaze, GET_PLAYERBOT_AI(bot)->GetRange("spell")) ? blaze : boss;
+    Unit* blaze = LooseBlazeFor(bot);
+    return blaze ? blaze : boss;
 }
 
 Unit* SearchPriorityTarget(Player* bot)
 {
-    if (Unit* realm = LoneOffTankRaid(bot) ? NearestDeathInRealm(bot) : FirstOfTiers(bot, REALM_PRIORITY))
+    if (Unit* realm = NearestDeathInRealm(bot))
         return realm;
 
     if (Unit* add = PlatformDealerAdd(bot))
@@ -325,6 +356,30 @@ Player* RedirectTankFor(Player* bot)
 
     Unit* boss = GetSartharion(bot);
     return boss && victim == boss ? EncounterHelpers::GetGroupMainTank(bot) : nullptr;
+}
+
+void UpdateLooseBlazes(SartharionEncounterState& state, Player* bot)
+{
+    if (!state.drakesGone)
+        return;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, NpcId::LavaBlaze, ROOM_SEARCH_RADIUS);
+
+    uint32 const now = getMSTime();
+    std::unordered_map<ObjectGuid, uint32> loose;
+    for (Creature* blaze : found)
+    {
+        if (!blaze || !blaze->IsAlive() || blaze->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || !InsideRoom(blaze) ||
+            !OnHealerOrRanged(blaze))
+        {
+            continue;
+        }
+
+        auto const since = state.looseBlazes.find(blaze->GetGUID());
+        loose[blaze->GetGUID()] = since == state.looseBlazes.end() ? now : since->second;
+    }
+    state.looseBlazes.swap(loose);
 }
 
 void UpdateSartharionThreatBrake(SartharionEncounterState& state, Player* bot)

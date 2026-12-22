@@ -301,6 +301,12 @@ Unit* LandedShadron(Player* bot)
     return shadron && Landed(shadron) ? shadron : nullptr;
 }
 
+Unit* LandedVesperon(Player* bot)
+{
+    Creature* vesperon = DrakeOf(bot, OS_DATA_VESPERON);
+    return vesperon && Landed(vesperon) ? vesperon : nullptr;
+}
+
 bool TenebronGone(Player* bot) { return DrakeGone(bot, OS_DATA_TENEBRON); }
 
 bool ShadronGone(Player* bot) { return DrakeGone(bot, OS_DATA_SHADRON); }

@@ -31,6 +31,12 @@
     sartharion.py <file> --pile        from the last drake's death: each off-tank against the melee pile and him, who
                                        held the Lava Blazes and how often melee stood by them, the off-tanks' threat
                                        brake, the Misdirections and the shots they moved
+    sartharion.py <file> --finishes    the kill and its composition; each Gift and Torment while its drake lived: his
+                                       health as it came, the trip taken or skipped, the seconds to his death, how long
+                                       it lasted, the main tank's lowest health and his death under it; realm entries
+                                       with no such acolyte up; from the last drake's death what the ranged were on, who
+                                       held the Lava Blazes, the dead
+    sartharion.py --across <file>...   the --finishes figures of many pulls, as medians per composition
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, the holy priest's Guardian Spirit calls, and his keep: the
@@ -127,6 +133,10 @@ What the generic views miss here, and what this reads instead:
   within 8 yd (his stand is 1 yd behind it). The off-tank is the `sartharion.offtank` holder, every other tank but
   the main tank a second off-tank. A Misdirection's shots are the caster's next three casts with a target. A blaze
   counts the living melee within 8 yd of it, whatever they hit, since their area attacks reach it from there.
+- **A trip is taken when a bot shifts between the Gift or Torment going up and coming down**, and a Torment is read off
+  the main tank. The composition is told by the tanks' classes. An entry for nobody is a shift with
+  neither Gift nor Torment up from a living drake. A loose blaze is one whose snapshot target has been a healer or a
+  ranged damage dealer for 2 s, the wait the ranged keep before they shoot it.
 - **A drake is landed while its snapshot names a target**, and a melee bot is in its reach within 9 yd of any landed
   one. Out of reach, the first cause that holds names it: within 10 s of the bot's own realm exit, within 3 s of its
   fissure dodge's last move, under its own `sartharion.wave` with a drake as target (the drake in a safe lane unless
@@ -176,12 +186,13 @@ from __future__ import annotations
 import collections
 import math
 import pathlib
+import statistics
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import obsidian_sanctum as os_common  # noqa: E402
-from raidobs.cli import run_sections  # noqa: E402
+from raidobs.cli import open_trace, run_sections  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, roster_guids  # noqa: E402
 
 ENCOUNTER = "sartharion"
@@ -220,6 +231,10 @@ LANDING_LOOK_MS = 10000
 LANDING_FROM_MS = 20000
 FIRE_AURAS = (48947, 27153, 19900, 19899, 19891)
 TENEBRON_ENTRY = 30452
+VESPERON_ENTRY = 30449
+LOOSE_BLAZE_MS = 2000
+COMPOSITIONS = {frozenset(classes): letter for letter, classes in (
+    ("A", (1, 2, 6)), ("A", (2, 6)), ("B", (1, 2, 11)), ("B", (1, 11)), ("C", (2, 6, 11)), ("C", (2, 11)))}
 PORTAL_XY = (3247.29, 529.804)
 PORTAL_REACH_YD = 7.78
 LEAVE_PCT = 30.0
@@ -313,6 +328,7 @@ SHADRON_TRIP_KEY = "sartharion.shadrontrip"
 SQUAD_SHORT_KEY = "sartharion.squadshort"
 VESPERON_TRIP_KEY = "sartharion.vesperontrip"
 FINISH_SHADRON_KEY = "sartharion.finishshadron"
+FINISH_VESPERON_KEY = "sartharion.finishvesperon"
 GUARDIAN_SPIRIT_KEY = "sartharion.guardianspirit"
 SPIRIT_KEEP_KEY = "sartharion.spiritkeep"
 GIFT_KEY = "sartharion.gift"
@@ -342,7 +358,8 @@ REACH_CAUSES = (("walking", "walking to its drake"), ("realm", "within 10 s of a
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
               DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, TENEBRON_WAIT_KEY, SHADRON_TRIP_KEY,
-              GIFT_KEY, SQUAD_SHORT_KEY, VESPERON_TRIP_KEY, FINISH_SHADRON_KEY, os_common.OPENER_KEY)
+              GIFT_KEY, SQUAD_SHORT_KEY, VESPERON_TRIP_KEY, FINISH_SHADRON_KEY,
+              FINISH_VESPERON_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -882,6 +899,97 @@ def pile(trace: Trace) -> dict | None:
             "anchors": anchors, "braked": braked,
             "misdirections": misdirections(trace, start, boss, {**tanks, **({main: "main tank"} if main else {})},
                                            blazes)}
+
+
+def composition(trace: Trace) -> str:
+    return COMPOSITIONS.get(frozenset(row.get("c") for row in trace.header.get("roster", []) if row.get("r") == "tank"),
+                            "?")
+
+
+def ranged_after(trace: Trace, start: int) -> collections.Counter:
+    boss = sartharion_guid(trace)
+    roles = {guid: trace.role(guid) for guid in roster_guids(trace)}
+    ranged = [guid for guid, role in roles.items() if role == "ranged"]
+    blazes = {guid for guid, entry in trace.entries.items() if entry == LAVA_BLAZE}
+    tally: collections.Counter = collections.Counter()
+    soft: dict[int, int] = {}
+    rows: dict[int, list] = {}
+    last = None
+    for snap in trace.of("snap"):
+        when = snap["t"]
+        for row in snap.get("u", []):
+            if len(row) > SNAP_TARGET:
+                rows[row[0]] = row
+        step = min(when - last, SNAP_GAP_MS) if last is not None else 0
+        last = when
+        if when < start or boss not in rows or rows[boss][5] <= 0:
+            continue
+        phase = "flood" if rows[boss][5] <= FLOOD_PCT else "before"
+        tally[phase, "ms"] += step
+        up = {row[0] for row in snap.get("u", []) if row and row[0] in blazes and row[0] in rows
+              and rows[row[0]][5] > 0}
+        soft = {guid: soft.get(guid, when) for guid in up
+                if roles.get(rows[guid][SNAP_TARGET]) in ("heal", "ranged")}
+        loose = {guid for guid, since in soft.items() if when - since >= LOOSE_BLAZE_MS}
+        tally[phase, "loose_ms"] += step if loose else 0
+        for guid in up:
+            tally[phase, "held", roles.get(rows[guid][SNAP_TARGET], "nobody")] += step
+        for guid in ranged:
+            row = rows.get(guid)
+            if row is None or row[5] <= 0:
+                continue
+            target = row[SNAP_TARGET]
+            on = "him" if target == boss else "loose" if target in loose else "blaze" if target in blazes else "other"
+            tally[phase, "all"] += step
+            tally[phase, on] += step
+    return tally
+
+
+def longest_outside(come: int, out: int, spans: list[tuple[int, int]]) -> int:
+    longest = 0
+    for start, stop in sorted(spans):
+        if start >= out:
+            break
+        if stop > come:
+            longest = max(longest, start - come)
+            come = stop
+    return max(longest, out - come)
+
+
+def finishes(trace: Trace) -> dict:
+    tank = main_tank(trace)
+    end = os_common.pull_end(trace)
+    visits = [(visit["in"], visit["out"]) for held in realm_visits(trace).values() for visit in held]
+    drakes = {trace.entries[guid]: seen for guid, seen in pace(trace)["drakes"].items()}
+    deaths = combat_deaths(trace)
+    health = [(snap["t"], row[5]) for snap in trace.of("snap") for row in snap.get("u", [])
+              if len(row) > 5 and row[0] == tank and row[5] > 0]
+    torment = [(start, stop) for start, stop, _ in aura_spans(trace, tank, (SPELL_TORMENT,))]
+    kept_out = {SHADRON_ENTRY: [], VESPERON_ENTRY: latch_held(trace, FINISH_VESPERON_KEY)}
+    stints = []
+    for entry, held in ((SHADRON_ENTRY, gift_spans(trace)), (VESPERON_ENTRY, torment)):
+        drake = drakes.get(entry)
+        fallen = end if drake is None or drake["dead"] is None else drake["dead"]
+        for start, stop in held:
+            if drake is None or start >= fallen:
+                continue
+            stints.append({
+                "entry": entry, "t": start, "end": stop, "up": min(stop, fallen), "dead": drake["dead"],
+                "hp": next((pct for when, pct in reversed(drake["seen"]) if when <= start), 100.0),
+                "entered": sum(1 for come, _ in visits if start <= come <= stop),
+                "kept_out": any(on < stop and off > start for on, off in kept_out[entry]),
+                "lowest": min((pct for when, pct in health if start <= when <= stop), default=None),
+                "buried": next((death["t"] for death in deaths if death["g"] == tank and start <= death["t"] <= stop),
+                               None)})
+    stints.sort(key=lambda stint: stint["t"])
+    start = drakes_gone(trace)
+    return {"kill": end, "out": os_common.outcome(trace), "composition": composition(trace), "stints": stints,
+            "nobody": sum(1 for come, _ in visits if not any(stint["t"] <= come <= stint["up"] for stint in stints)),
+            "linger": max((longest_outside(come, out, [(stint["t"], stint["up"]) for stint in stints])
+                           for come, out in visits), default=0),
+            "start": start, "after": ranged_after(trace, start) if start is not None else None,
+            "dead": [] if start is None else [(death["t"], trace.entries.get(death.get("killer")) == LAVA_BLAZE)
+                                              for death in deaths if death["t"] >= start]}
 
 
 def first_acolyte(trace: Trace) -> tuple[int, float] | None:
@@ -2211,6 +2319,84 @@ def show_bothbreaths(trace: Trace) -> None:
               + (", killed him" if row["killed"] else "") + (f"; {casting}" if casting else ""))
 
 
+def after_shares(tallies: list[collections.Counter]) -> str:
+    total = sum(tallies, collections.Counter())
+    phases = [phase for phase in ("before", "flood") if total[phase, "ms"]]
+
+    def both(kind, whole) -> str:
+        return " / ".join(f"{100 * total[(phase, *kind)] / max(whole(phase), 1):.0f}%" for phase in phases)
+
+    def alive(phase: str) -> int:
+        return total[phase, "all"]
+
+    def blazes(phase: str) -> int:
+        return sum(held for key, held in total.items() if key[:2] == (phase, "held"))
+
+    holders = sorted({key[2] for key, held in total.items() if key[1] == "held" and held})
+    return (f"ranged on him {both(('him',), alive)}, on a loose blaze {both(('loose',), alive)}, on another blaze "
+            f"{both(('blaze',), alive)}; blazes on " + (", ".join(
+                f"{role} {both(('held', role), blazes)}" for role in holders) or "nobody")
+            + f"; one loose {both(('loose_ms',), lambda phase: total[phase, 'ms'])} of the time "
+              f"(over / under {FLOOD_PCT:.0f}%)")
+
+
+def show_finishes(trace: Trace) -> None:
+    if not live(trace):
+        return
+    read = finishes(trace)
+    print(f"{read['out']} {clock(read['kill'])[:-4]}, composition {read['composition']}")
+    for stint in read["stints"]:
+        shadron = stint["entry"] == SHADRON_ENTRY
+        fell = f"dead {(stint['dead'] - stint['t']) / 1000:.1f} s later" if stint["dead"] is not None else "never dead"
+        lowest = f"{stint['lowest']:.0f}%" if stint["lowest"] is not None else "-"
+        print(f"  {'Shadron at Gift' if shadron else 'Vesperon at Torment'} {clock(stint['t'])}: {stint['hp']:.0f}%, "
+              + (f"trip taken by {stint['entered']}" if stint["entered"] else "trip skipped")
+              + (" (called to finish him)" if stint["kept_out"] else "")
+              + f", {fell}; {'Gift' if shadron else 'Torment'} {(stint['end'] - stint['t']) / 1000:.1f} s, main tank's "
+              f"lowest {lowest}" + (f", dead under it {clock(stint['buried'])}" if stint["buried"] is not None else ""))
+    print(f"  realm entries with no living drake's acolyte up {read['nobody']}, longest stay without one "
+          f"{read['linger'] / 1000:.1f} s")
+    if read["after"] is None:
+        print("  the drakes never all died")
+        return
+    print(f"  after the drakes {(read['kill'] - read['start']) / 1000:.0f} s: {after_shares([read['after']])}; dead "
+          f"{len(read['dead'])}, {sum(blaze for _, blaze in read['dead'])} to a blaze")
+
+
+def show_across(reads: list[dict]) -> None:
+    median = statistics.median
+    for group in sorted({read["composition"] for read in reads}) + ["all"]:
+        pulls = [read for read in reads if group in ("all", read["composition"])]
+        kills = [read["kill"] for read in pulls if read["out"] == "kill"]
+        times = (f" {clock(int(median(kills)))[:-4]} ({clock(min(kills))[:-4]}-{clock(max(kills))[:-4]})" if kills else "")
+        print(f"{group}: {len(pulls)} pull(s), {len(kills)} kill(s){times}")
+        for entry, name, aura in ((SHADRON_ENTRY, "Shadron", "Gift"), (VESPERON_ENTRY, "Vesperon", "Torment")):
+            stints = [stint for read in pulls for stint in read["stints"] if stint["entry"] == entry]
+            if not stints:
+                continue
+            health = [stint["hp"] for stint in stints]
+            taken = sum(1 for stint in stints if stint["entered"])
+            fell = [(stint["dead"] - stint["t"]) / 1000 for stint in stints if stint["dead"] is not None]
+            held = [(stint["end"] - stint["t"]) / 1000 for stint in stints]
+            lowest = [stint["lowest"] for stint in stints if stint["lowest"] is not None]
+            line = (f"  {name}, {len(stints)} {aura}(s): {median(health):.0f}% ({min(health):.0f}-{max(health):.0f}), "
+                    f"trips taken {taken}, skipped {len(stints) - taken}")
+            if fell:
+                line += f"; dead {median(fell):.1f} s later ({min(fell):.1f}-{max(fell):.1f})"
+            line += f"; {aura} {median(held):.1f} s ({min(held):.1f}-{max(held):.1f})"
+            if lowest:
+                line += f", main tank's lowest {median(lowest):.0f}% ({min(lowest):.0f}%)"
+            print(line + f", dead under it in {sum(1 for stint in stints if stint['buried'] is not None)}")
+        print(f"  realm entries with no living drake's acolyte up {sum(read['nobody'] for read in pulls)}, longest stay "
+              f"without one {max(read['linger'] for read in pulls) / 1000:.1f} s")
+        after = [read for read in pulls if read["after"] is not None]
+        if after:
+            dead = [blaze for read in after for _, blaze in read["dead"]]
+            print(f"  after the drakes {median([read['kill'] - read['start'] for read in after]) / 1000:.0f} s: "
+                  f"{after_shares([read['after'] for read in after])}; dead {len(dead)} in "
+                  f"{sum(1 for read in after if read['dead'])} pull(s), {sum(dead)} to a blaze")
+
+
 def show_acolytes(trace: Trace) -> None:
     if not live(trace):
         return
@@ -2502,6 +2688,9 @@ SECTIONS = (
      "Lava Blazes, what hit the raid, the dead", show_stretch),
     ("pile", "from the last drake's death: each off-tank against the melee pile and him, who held the Lava Blazes, the "
      "off-tanks' threat brake, the Misdirections and the shots they moved", show_pile),
+    ("finishes", "the kill and its composition, each Gift and Torment with his health, the trip taken or skipped, the "
+     "seconds to his death and the main tank's lowest under it, entries for nobody, and after the drakes what the ranged "
+     "were on and who held the blazes", show_finishes),
     ("mtbreath", "Flame Breaths on the main tank by the auras up, under a button, Fire Resistance Aura or Guardian Spirit, "
      "the breaths each button covered, the Guardian Spirit calls and the keep's hold or yield to the off-tank",
      show_mtbreath),
@@ -2530,7 +2719,24 @@ SECTIONS = (
 )
 
 
+def across(paths: list[pathlib.Path]) -> int:
+    reads = []
+    for path in paths:
+        trace = open_trace(path)
+        if trace is None:
+            return 1
+        if live(trace):
+            reads.append(finishes(trace))
+    if not reads:
+        print("no Sartharion pull among them")
+        return 1
+    show_across(reads)
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["--across"]:
+        return across([pathlib.Path(name) for name in sys.argv[2:]])
     return run_sections(__doc__, SECTIONS, show_banner,
                         ("windows", "platform", "pace", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
 

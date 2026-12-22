@@ -23,14 +23,14 @@ The same at 10 and 25 but for damage and the remapped ids. A timer is first cast
 | Pyrobuffet | 56916, pulsing 57557 | engage, 8 s | map-wide outside a Range Marker | stay on the platform | [every destination inside a marker](#pyrobuffet--the-raid-is-only-ever-safe-inside-a-range-marker) |
 | Flame Tsunami | 57491, aura 57492, npc 30616 | 20 s, 25 s | 8.5 yd band, −50% speed 10 s | stand between waves | [two corridors, Y-only dodge](#flame-tsunami--the-two-patterns-are-anti-phased) |
 | Molten Fury | 60430 | each tsunami tick | Lava Blazes in 6 yd | keep blazes out, Tranquilizing Shot | [hunters dispel, spread](#molten-fury--why-hunters-matter-here) |
-| Lava Blaze | npc 30643 via 57572 | 15 s, 25 s; 1.4-2 s under 10% | random player | off-tank picks up, DPS kill | off-tank taunts at range, [ranged kill them once no drake lives](#once-no-drake-lives) |
+| Lava Blaze | npc 30643 via 57572 | 15 s, 25 s; 1.4-2 s under 10% | random player | off-tank picks up, DPS kill | off-tank taunts at range, [ranged kill the loose ones once no drake lives](#once-no-drake-lives) |
 | Berserk | 61632 | 30% health, once | +500% damage | the guide says 35% with a drake alive; the script casts it at 30% always | burst backstop |
 | Will of Sartharion | 61254 | engage, a drake alive | +25% health, boss and drakes | — | — |
 | Twilight Revenge | 60639 | each drake death | +25% physical damage and attack speed, stacks | save cooldowns for after the last drake | main tank cooldowns under 25% only |
 | Power of Tenebron / Shadron / Vesperon | 61248 / 58105 / 61251 | engage, until that drake dies | +100% shadow taken / +100% fire taken / −25% health | kill order | kill order |
 | Drake calls | Tenebron, Shadron, Vesperon | 20 s, 60 s, 120 s | land on the platform | off-tank, faced away | [Drakes](#drakes) |
-| Gift of Twilight | 58766, Acolyte of Shadron | 15 s after Shadron lands, again 30 s after the acolyte dies | Sartharion immune to all schools, +50% fire | kill Shadron | [realm squad, burst held](#twilight-realm), main tank cooldown at each wave, never his held one |
-| Twilight Torment | 58835, Acolyte of Vesperon | 30 s after Vesperon lands, same re-arm | map-wide +75% shadow and fire taken, 1712 per damaging hit | kill the acolyte in the portal | realm squad, main tank cooldown at each wave |
+| Gift of Twilight | 58766, Acolyte of Shadron | 15 s after Shadron lands, again 30 s after the acolyte dies | Sartharion immune to all schools, +50% fire | kill Shadron | [finish him under it, at 10 the realm squad](#twilight-realm), burst held, main tank cooldown at each wave, never his held one |
+| Twilight Torment | 58835, Acolyte of Vesperon | 30 s after Vesperon lands, same re-arm | map-wide +75% shadow and fire taken, 1712 per damaging hit | kill the acolyte in the portal | finish a low Vesperon, else realm squad, main tank cooldown at each wave |
 | Twilight Eggs | npc 30882, whelps 30890 (Fade Armor 60708) | 15 s after Tenebron lands, then 60 s; hatch 25 s later | whelps come out in phase 1 | ignore the portal, kill the whelps | eggs skipped, off-tank takes the whelps |
 
 The 15-minute berserk never fires ([Pyrobuffet](#pyrobuffet--the-raid-is-only-ever-safe-inside-a-range-marker)).
@@ -555,20 +555,23 @@ shots, and the off-tank pulling a whelp off a healer is worth one.
 ## Once no drake lives
 
 From the last drake's death (`EveryDrakeGone`, struck by the tick, `sartharion.drakesgone`; from the pull
-with none called, never while one circles) **melee damage dealers stay on Sartharion and leave the Lava
-Blazes; ranged take the nearest blaze in their spell range, else Sartharion** (user's choice), at both
-sizes. He is at 70% then at 25.
+with none called, never while one circles) **every damage dealer stays on Sartharion, under 10% too; a ranged
+takes only the nearest Lava Blaze in its spell range that has been on a healer or a ranged for 2 s** (user's
+choice; `LooseBlazeFor`, `LOOSE_BLAZE_MS`, stamped by the tracker bot's `UpdateLooseBlazes`), at both sizes. He
+is at 70% then at 25.
 
 - **Why not blazes first for all**: a blaze was nearly always up, so melee were on him and in reach 13-17%
   of the 4-5 minutes this took at 25, against 76-78% of the 108-117 s it takes now. A cyclone spawns about 5
   every 25 s; under 10% they come 1.6 a second with 91k health each, the whole raid's damage, and he lost
   7-11k a second there for 2-3 minutes. A blaze hits for 600; Lava Strike, 16k a second on the raid, is what
   those minutes cost.
-- **Ranged keep to the blazes under 10% too** (user: they join melee only if it lasts 30 s): it is 10-27 s,
-  with 6-7 blazes up, 27 at most, and no deaths.
-- **Nearest, not lowest**: ten ranged on one 91k blaze are one volley, and under 10% their area damage, up
-  0.5-0.8k a bot with each blaze alive, does most of it. From the home hold every blaze but the main tank's
-  is within 30 yd of five or more ranged; from the left hold the melee's are 37 yd off.
+- **Why ranged leave a held blaze**: taking the nearest one, they were on him 49% of their time, 27% under 10%
+  (`910f38ce5`), and 39% and 58% on blazes no healer or ranged had for 2 s, which the off-tanks and the melee's
+  area attacks have at the pile.
+- **The 2 s leave the off-tanks the first go**: there a blaze on a healer or ranged reached a tank in a median
+  0.5 s, 9 of 10 in 1.9 s (3.1 s under 10%, where 4 in 10 died first). One was loose 2% of the time, 22% under
+  10%.
+- **Nearest, not lowest**: ten ranged on one 91k blaze are one volley.
 - **Melee are `Melee` in the corridors whatever their victim is**, and under a left wave take the nearer
   of 513 and 551. A pick that changed mid-wave sent them from one to the other through the band: 47 of
   the 51 times a wave hit a melee.
@@ -590,9 +593,9 @@ sizes. He is at 70% then at 25.
   (left wave (3247.7, 513)). It picks and class-taunts (below taunt immunity) the nearest blaze or whelp
   within 30 yd not on the other off-tank, loose ones first (`PileAddFor`), and its tank target leaves out the
   other off-tank's adds. Before this the off-tank idled a median 47 yd from the pile and the second off-tank
-  chased its blazes 26 yd from it; the blazes spent 30% of their time on ranged. At 4.5 yd past, 23.3 yd out
-  (`d8e1b007f`), the off-tanks were within 8 yd of the pile a median 55% of the time, and a blaze had 3 or more
-  melee within 8 yd 34% of its life, though their area attacks fired.
+  chased its blazes 26 yd from it; the blazes spent 30% of their time on ranged. The off-tanks are within 8 yd
+  of the pile a median 96% of the time, 55% at 4.5 yd past, and he never turned on one; a blaze has 3 or more
+  melee within 8 yd 38% of its life.
 
 ## Twilight Realm
 
@@ -653,9 +656,21 @@ the entire raid**. Consequences:
 
 **The squad skips Tenebron's realm** — it holds nothing worth the trip.
 
+**With two off-tanks it finishes a drake rather than enter for his acolyte** (user's choice;
+[with one](#a-raid-with-one-off-tank-10) it goes in). On `910f38ce5`, which entered for each:
+
+- **Shadron's: never** (`EntersForShadron`), so Gift stays up until he dies. A trip cut it to 6.7 s but
+  found him at a median 52% (37-72%), about 15 s from death, and cost 0.9M damage, 10 s.
+- **Vesperon's: only if he is above 35% as Torment comes** or another drake lives (`UpdateVesperonTrip`,
+  `VESPERON_FINISH_PCT`, `sartharion.finishvesperon`). His death strips Torment and clears the portal. He was
+  at a median 19% (7-34%), 2-12 s from death; a trip cost 12-37 s and left Torment up 10 s all the same.
+
+Only Torment sends anyone in then, so nobody enters for a dead drake's acolyte, and a squad inside for
+Vesperon's leaves Shadron's, whose Gift died with him.
+
 Squad is fixed at the pull by stable GUID sort and never reshuffled: **every DPS, melee included, plus
 up to two healers and the second off-tank**, from bots only, since the acolyte dies to whatever the raid brings
-and damage left on the platform only lengthens the immunity ([at 10 the mage stays out](#a-raid-with-one-off-tank-10)). Two bot healers stay out
+and damage left on the platform only lengthens its aura ([at 10 the mage stays out](#a-raid-with-one-off-tank-10)). Two bot healers stay out
 (`PLATFORM_HEALERS`), one in a raid with two; the beacon's paladin (`BeaconDutyBot`) is picked last, so
 he is one of them (user's choice). With two of a 10-man's three inside, the third died to Lava Blazes,
 whelps and Lava Strike or lost a tank: 55 of 73 first deaths came with the squad in the realm. **The
@@ -663,10 +678,10 @@ last living healer on the platform never enters** (`LastPlatformHealer`; a playe
 left), since no death re-elects the squad. The main tank and the first off-tank always stay out. `OnThePlatform` is false for a shifted bot, so realm melee are not dragged back at a
 landing drake.
 
-### In-realm kill order is flat
+### In-realm kill order
 
-([At 10](#a-raid-with-one-off-tank-10) the add nearest death.) Acolyte of Shadron (31218/31541) → Acolyte of Vesperon (31219/31543) → Disciples (30688/31544,
-30858/31546).
+The add nearest death (`NearestDeathInRealm`), of Vesperon's acolyte (31219/31543) and disciples
+(30858/31546) and, [at 10](#a-raid-with-one-off-tank-10), Shadron's (31218/31541, 30688/31544).
 
 **Twilight Eggs (30882/31539) are excluded outright** — from `TwilightAddsAlive` and from
 `PriorityTarget`. They carry their own 25 s fuse and hatch into **phase-1** whelps the off-tank
@@ -675,8 +690,8 @@ off-tank threat is a bad deal every time.
 
 **Gift of Twilight 58766 makes Sartharion immune, not merely tougher** — `SPELL_AURA_DAMAGE_IMMUNITY`
 with school mask 127 (every school) plus +50% fire done. Granted by the Acolyte of Shadron, stripped
-only when it dies. Every point of raid damage on the boss is discarded while it is up, which is why
-that acolyte tops the list unconditionally and also hard-gates burst.
+only when it or Shadron dies. Every point of raid damage on the boss is discarded while it is up, which is
+why it hard-gates burst.
 
 The two clocks overlap constantly in 3-drake: Tenebron's `EVENT_MINIBOSS_OPEN_PORTAL` **repeats every
 60 s** all fight, while Shadron's and Vesperon's acolytes stand until killed and re-arm 30 s after they
@@ -685,9 +700,9 @@ die.
 **Vesperon's portal is a blocker, not a nicety.** Its acolyte applies Twilight Torment (58835; a solo Vesperon's 57935 is shadow only):
 map-wide, infinite, `AuraInterruptFlags = 0`, +75% shadow *and* fire taken, plus a 100%-chance proc
 dealing 1712 to any player who deals damage (2 s internal cooldown). **Positioning cannot avoid it** —
-no movement logic should try. Never entering that portal leaves it on the raid for the rest of the
-fight, stacked on Pyrobuffet's fire amplification; a strategy gating both enter and exit on the
-Acolyte of *Shadron* never went in.
+no movement logic should try. It stays on the raid until the acolyte or Vesperon dies, stacked on
+Pyrobuffet's fire amplification; a strategy gating both enter and exit on the Acolyte of *Shadron* never
+went in.
 
 ## Other mechanics
 
@@ -743,8 +758,7 @@ multiplier) asks `SartharionBurstWindow` while his fight is live, on top of `Bur
 hold; Bloodlust follows the same window. The window is a **one-way latch** opening once Shadron is on the ground or gone (past the 10 s
 pull window with no Power of Shadron 58105), with his enrage (61632, or ≤ 30%) as a backstop — and
 **only while Sartharion lacks 58766**, since a Bloodlust fired into a full immunity is thrown away.
-The interlock holds it while Shadron's acolyte lives, so it lands the first moment the raid can hit
-the boss with a second drake up. Superseded: a latch on Tenebron at 70%, and "two drakes landed at
+The interlock holds it while Gift is up, at 25 [until Shadron dies](#twilight-realm). Superseded: a latch on Tenebron at 70%, and "two drakes landed at
 once", which never opened first on a good run (Tenebron lands at 30 s, the second at 75 s).
 
 **The opener** is the raid's `RaidOpener` (`os opener …`, note `os.opener`): damage-dealer bots hold
@@ -1073,18 +1087,15 @@ made 8/10/5 with 23 kills of 30; four builds after it made 14-18, and the user t
 5/5/5, 16 kills, on `4bb675a19`. The 10-man work on the main tank under both auras ran with the loop's
 stuck rule waived (the user's call, 2026-12-05).
 
-**25 on `d8e1b007f`** (pools `os1`-`os30`, ilvl 213): clean A/B/C 10/10/9, median 0 deaths, kill at 4:44
-(4:53 on `9aed8c1b4`). Open there, by pulls:
+**25 on `910f38ce5`** (pools `os1`-`os30`, ilvl 213): clean A/B/C 10/10/10, kill at a median 4:33 (4:16-5:06;
+A 4:38, B 4:45, C 4:24), 20 dead in 12 pulls, 91 s from the last drake's death. The user's aim since is a faster
+kill, about 4:00: the squad [finishes the drakes](#twilight-realm) and the ranged
+[stay on him](#once-no-drake-lives). Open there, by pulls:
 
-1. The opener's Tricks on B's and C's bear (20 pulls,
-   [threat redirect](#only-the-main-tank-ever-touches-sartharion)): he went back to the bear at 0:06-0:15
-   in 8, then to a hunter or melee (both hunters taking him at 0:10-0:15, 4 pulls on `9aed8c1b4`, came after
-   it), and Flame Breaths from 0:18 on killed 22 in 3, C's one wipe (`os21`) among them. Fixed since.
-2. Tenebron's landing (~0:31) off every tank: melee from Tenebron killed 10 in 6 pulls (8 in 7 on
-   `9aed8c1b4`). Not root-caused.
-3. The off-tanks at the pile within 8 yd a median 55% of the time, blazes on them 79%; the stand is
-   [closer](#once-no-drake-lives) since.
-4. Once, on `9aed8c1b4` (B, `os17`): after the drag latched with him stopped, he walked onto the main tank at
+1. A landing drake: Shadron killed 6 (1:13-1:17), Vesperon 5 (2:08-2:13), Tenebron 5 (0:31-0:40), in 11
+   pulls, all but one by melee. Not root-caused.
+2. A Flame Breath off the main tank at 1:09 killed 3 melee once (B, `os20`).
+3. Once, on `9aed8c1b4` (B, `os17`): after the drag latched with him stopped, he walked onto the main tank at
    his left hold, ending at (3222, 512) facing 95°, so the 1:50 breath on the main tank crossed Shadron's
    spot and killed 12; no aggro loss shows. Not root-caused; the suspect is the core's chase, which follows a
    moving target to contact while its chase move is still flagged.
@@ -1125,7 +1136,10 @@ healers it left out and the platform deaths meanwhile, the share of the fight th
 and, of two fresh ones, which died first, what the damage dealer kept out hit, adds on the healers, who was left at the
 end), `--stretch` (from the last drake's death: his health and pace over and under 10%, what melee and ranged
 were on, melee in reach at and away from a right wave, the threat brake, the Lava Blazes and their
-victims, what hit the raid, the dead), `--pile` (from the last drake's death: each off-tank's median distance
+victims, what hit the raid, the dead), `--finishes` (the kill and its composition; each Gift and Torment while
+its drake lived: his health, the trip taken or skipped, the seconds to his death, the main tank's lowest health
+and his death under it; realm entries for nobody; after the drakes the ranged on him, on a loose blaze and on
+another, who held the blazes, the dead), `--pile` (from the last drake's death: each off-tank's median distance
 to the melee pile and to him, his share within 8 yd of the pile and on a blaze, who held the blazes, their
 time with 1 or more and 3 or more melee within 8 yd, the off-tanks' brake holds, the Misdirections by recipient
 and the shots they moved), `--reach` (melee with a drake landed: in a drake's reach, else why out of it,
@@ -1158,8 +1172,8 @@ tank, their casters, healing against damage taken, the node's casts, the healers
 brake's holds), `--loose`
 (stretches Sartharion's snapshot target was not the main tank, the off-tank included, with the tank
 death before each), `--deaths`, or `--summary` (banner, windows, realm trips, tank
-deaths, wave cover, loose drakes, drake and flame breaths, loose stretches, deaths); `postmortem.py <file>
---notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
+deaths, wave cover, loose drakes, drake and flame breaths, loose stretches, deaths); `--across <trace>...` gives many
+pulls' `--finishes` as medians per composition; `postmortem.py <file> --notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
 off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
 
 | key | answers |
@@ -1171,10 +1185,11 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
-| `sartharion.realm` | `enter` / `notworth` / `ignored` (a later acolyte of Shadron's) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `short` (a short squad skips Vesperon's acolyte) / `shadron` (finishing him first) / `retreat` (leaving shifted) / `giveup` (leaving it for a short squad) |
+| `sartharion.realm` | `enter` / `notworth` / `ignored` (Shadron's acolyte, at 10 a later one) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `short` (a short squad skips Vesperon's acolyte) / `shadron`, `vesperon` (finishing him first) / `retreat` (leaving shifted) / `giveup` (leaving it for a short squad) |
 | `sartharion.squadshort` | a squad damage dealer or all its healers dead, `1`/`0` |
 | `sartharion.vesperontrip` | Vesperon's first acolyte is over, `1`/`0`, restated every tick |
 | `sartharion.finishshadron` | a later acolyte of Vesperon's met Shadron at 25% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
+| `sartharion.finishvesperon` | at 25, Torment came with only Vesperon alive at 35% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
 | `sartharion.guardianspirit` | a holy priest's call on a Flame Breath under both auras - `due`, `up`, `button`, `ardent` (his save unspent), `reach`, `unable`, `interrupt` (his cast cut for it) |
 | `sartharion.spiritkeep` | his class node on a dying party member - `keep` (held) or `offtank` (let go); its own key, since on the call's it would flip with the call every tick of a breath |
 | `sartharion.realmretreat` | a shifted bot called out, `1`/`0`; its `sartharion.realm` says `retreat` or `giveup` |

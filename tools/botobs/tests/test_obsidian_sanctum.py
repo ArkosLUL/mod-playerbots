@@ -1094,6 +1094,116 @@ class LastStretch(unittest.TestCase):
             self.assertIsNone(sartharion.drakes_gone(load(folder, "615_9_sartharion_1792000014.ndjson", alive)))
 
 
+class Finishes(unittest.TestCase):
+    SHADRON = DRAKE + 10
+    VESPERON = DRAKE + 11
+    BLAZE = 4294968740
+    SECOND = 4294968741
+
+    def records(self, taken: bool) -> list[dict]:
+        def unit(guid: int, hp: float, target: int = 0) -> list:
+            return [guid, 3247.0, 530.0, 58.0, 0.0, hp, 50.0, target]
+
+        def row(when: int, *units: list) -> dict:
+            return {"t": when, "e": "snap", "u": [unit(BOSS, 9.0 if when >= 66000 else 70.0, TANK), *units]}
+
+        trip = [aura(22000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+                aura(33000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+                aura(39000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT),
+                aura(39500, MAGE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True)] if taken else []
+        return pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(0, 0, sartharion.GIFT_KEY, "0"),
+            note(20000, 0, sartharion.GIFT_KEY, "1"),
+            note(30000, 0, sartharion.GIFT_KEY, "0"),
+            note(0, 0, sartharion.FINISH_VESPERON_KEY, "0"),
+            note(50000, 0, sartharion.FINISH_VESPERON_KEY, "1"),
+            note(56000, 0, sartharion.FINISH_VESPERON_KEY, "0"),
+            note(0, 0, sartharion.DRAKES_GONE_KEY, "0"),
+            note(56000, 0, sartharion.DRAKES_GONE_KEY, "1"),
+            {"t": 1, "e": "unit", "g": self.SHADRON, "en": 30451, "n": "Shadron"},
+            {"t": 1, "e": "unit", "g": self.VESPERON, "en": 30449, "n": "Vesperon"},
+            {"t": 1, "e": "unit", "g": self.BLAZE, "en": 30643, "n": "Lava Blaze"},
+            {"t": 1, "e": "unit", "g": self.SECOND, "en": 30643, "n": "Lava Blaze"},
+            *trip,
+            row(19000, unit(self.SHADRON, 52.0), unit(TANK, 90.0)),
+            row(25000, unit(self.SHADRON, 30.0), unit(TANK, 41.0)),
+            row(36000, unit(self.SHADRON, 0.5), unit(TANK, 90.0)),
+            row(49000, unit(self.VESPERON, 28.0), unit(TANK, 90.0)),
+            aura(50000, TANK, sartharion.SPELL_TORMENT),
+            row(52000, unit(self.VESPERON, 12.0), unit(TANK, 33.0)),
+            row(56000, unit(self.VESPERON, 0.5), unit(TANK, 60.0)),
+            aura(56000, TANK, sartharion.SPELL_TORMENT, removed=True),
+            row(62000, unit(self.BLAZE, 100.0, PRIEST), unit(MAGE, 100.0, BOSS), unit(WARLOCK, 100.0, BOSS)),
+            row(63000, unit(self.BLAZE, 100.0, PRIEST), unit(MAGE, 100.0, BOSS), unit(WARLOCK, 100.0, BOSS)),
+            row(64000, unit(self.BLAZE, 80.0, PRIEST), unit(MAGE, 100.0, self.BLAZE), unit(WARLOCK, 100.0, BOSS)),
+            row(65000, unit(self.BLAZE, 60.0, OFFTANK), unit(MAGE, 100.0, self.BLAZE), unit(WARLOCK, 100.0, BOSS)),
+            row(66000, unit(self.SECOND, 100.0, OFFTANK), unit(MAGE, 100.0, BOSS), unit(WARLOCK, 100.0, self.SECOND)),
+            {"t": 67000, "e": "death", "g": PRIEST, "killer": self.SECOND, "x": 0.0, "y": 0.0, "z": 0.0},
+        ])
+
+    def test_each_trip_the_stays_and_the_ranged_after_the_drakes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            read = sartharion.finishes(load(folder, "615_9_sartharion_1792000030.ndjson", self.records(True)))
+            self.assertEqual([(stint["entry"], stint["t"], stint["hp"], stint["entered"], stint["dead"], stint["lowest"],
+                               stint["kept_out"]) for stint in read["stints"]],
+                             [(30451, 20000, 52.0, 1, 36000, 41.0, False), (30449, 50000, 28.0, 0, 56000, 33.0, True)])
+            self.assertEqual((read["nobody"], read["linger"]), (1, 3000))
+            self.assertEqual(read["dead"], [(67000, True)])
+            tally = read["after"]
+            self.assertEqual([tally["before", kind] for kind in ("all", "him", "loose", "blaze")], [8000, 6000, 1000, 1000])
+            self.assertEqual([tally["flood", kind] for kind in ("all", "him", "blaze")], [2000, 1000, 1000])
+            self.assertEqual((tally["before", "loose_ms"], tally["before", "held", "heal"], tally["flood", "held", "tank"]),
+                             (1000, 3000, 1000))
+
+    def test_a_bot_that_leaves_while_the_aura_is_up_stayed_for_nobody_no_time(self):
+        with tempfile.TemporaryDirectory() as folder:
+            records = self.records(False)
+            records[-1:-1] = [aura(21000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT),
+                              aura(29000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT, removed=True)]
+            records.sort(key=lambda rec: rec.get("t", -1))
+            read = sartharion.finishes(load(folder, "615_9_sartharion_1792000033.ndjson", records))
+            self.assertEqual((read["nobody"], read["linger"]), (0, 0))
+        self.assertEqual(sartharion.longest_outside(10, 90, [(5, 30), (20, 25), (40, 60), (95, 99)]), 30)
+
+    def test_the_section_prints_taken_and_skipped_trips(self):
+        with tempfile.TemporaryDirectory() as folder:
+            text = printed(sartharion, load(folder, "615_9_sartharion_1792000031.ndjson", self.records(True)))
+            self.assertIn("  Shadron at Gift 0:20.000: 52%, trip taken by 1, dead 16.0 s later; Gift 10.0 s, main tank's "
+                          "lowest 41%\n", text)
+            self.assertIn("  Vesperon at Torment 0:50.000: 28%, trip skipped (called to finish him), dead 6.0 s later; "
+                          "Torment 6.0 s, main tank's lowest 33%\n", text)
+            self.assertIn("realm entries with no living drake's acolyte up 1, longest stay without one 3.0 s", text)
+
+    def test_the_main_tanks_death_under_an_aura_counts_and_a_dead_drakes_acolyte_does_not(self):
+        with tempfile.TemporaryDirectory() as folder:
+            records = self.records(False)
+            records.insert(-1, {"t": 25500, "e": "death", "g": TANK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0})
+            records.insert(-1, note(70000, 0, sartharion.GIFT_KEY, "1"))
+            records.sort(key=lambda rec: rec.get("t", -1))
+            read = sartharion.finishes(load(folder, "615_9_sartharion_1792000032.ndjson", records))
+            self.assertEqual([(stint["entry"], stint["buried"], stint["entered"]) for stint in read["stints"]],
+                             [(30451, 25500, 0), (30449, None, 0)])
+
+    def test_many_pulls_read_as_medians_per_composition(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for name, taken, off in (("a", True, 6), ("b", False, 6), ("c", False, 11)):
+                records = self.records(taken)
+                records[0]["roster"][0]["c"], records[0]["roster"][1]["c"] = 2, off
+                paths.append(load(folder, f"615_9_sartharion_179200004{'abc'.index(name)}.ndjson", records).path)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(sartharion.across(paths), 0)
+            text = out.getvalue()
+            self.assertIn("A: 2 pull(s), 2 kill(s) 1:30 (1:30-1:30)\n", text)
+            self.assertIn("C: 1 pull(s)", text)
+            self.assertIn("all: 3 pull(s)", text)
+            self.assertIn("  Shadron, 2 Gift(s): 52% (52-52), trips taken 1, skipped 1; dead 16.0 s later (16.0-16.0); Gift "
+                          "10.0 s (10.0-10.0), main tank's lowest 41% (41%), dead under it in 0\n", text)
+            self.assertIn("dead 3 in 3 pull(s), 3 to a blaze", text)
+
+
 class OffTanksAtThePile(unittest.TestCase):
     BLAZE = 4294968710
 
