@@ -16,7 +16,8 @@ vehicles, and every 5 s the script kills any player under Z 700. Ids are 10N/25N
 no spelldifficulty row exists (the world DB adds none). A creature's area spell adds no target size. A
 `spell_cone` row names only the 10N id of Pain and Suffering, Soul Shriek and Shockwave, so the other
 three difficulties fall back to 104°. Guides: the 25H video guide and its assignment sheet (VG), the
-main source; an animated 25H video (AG); Warcraft Tavern (WT), Wowhead (WH), instant-carry (IC).
+main source; an animated 25H video (AG); a 25H video of phase one's walk round the ring (RG);
+Warcraft Tavern (WT), Wowhead (WH), instant-carry (IC).
 
 The Frozen Throne is Arthas Platform GO 202161 and the Frostmourne room belongs to Arthas Precipice
 GO 202078 (display 9256), with no navmesh, vmap or terrain under either: the floors exist only as
@@ -33,10 +34,10 @@ stand 64-68 yd out.
 | Ability | Script | Guide | Bot |
 |---|---|---|---|
 | Infest 70541/73779/73780/73781 | 2 s cast, 5 s then 22.5 s; after the first Quake 14 s then 22.5 s; none in phase three. Raid-wide hit, then 1k/1k/1.5k/2k shadow per s growing 15% a tick from the 2nd, removed above 90% health | heal everyone above 90%, shields; VG: a raid cooldown on each, in turn | healer engine; priest bots shield first; one raid cooldown per Infest, in turn |
-| Necrotic Plague 70337/73912/73913/73914, jump 70338/73785/73786/73787 | phase one, 30-31 s then 30-31 s (5 s retry); a random player but his victim. Disease, 15 s, 50k/100k/75k/150k shadow every 5 s. Dispel, expiry or death jumps it to the nearest unit within 10 yd (an add's 10 yd from its combat reach, in 2D), adds included, not him; expiry or death adds a stack, a dispel's stack is lost. Each removal gives him Plague Siphon 74074: +2% physical damage a stack, up to 500, 30 s refreshed by each new stack, so it holds while plagues keep ending (25H on `50b75b0cb`: peaks of 47-81 in 8 of 10 pulls, median tank swing 45k at 0-9 stacks, 84k at 40-49) | the carrier runs to the add pile and is dispelled there before the first tick; in a winter the carrier stands 10 yd off everyone, then is dispelled; AG: the first two grow on the add pile to kill the adds, later ones end away from everyone | phase one: the carrier walks to the pile's raid side, an elected curer dispels once its nearest unit is a pile add; one that can't reach the pile before the first tick, with no add alive, and after phase one, it isolates first, near a curer; any: under 1 s to the tick or under 35% health; class disease cures held all fight, combined cures off carriers, a Cleansing Totem replaced |
-| Shambling Horror 37698 (70372) | phase one, 1 s cast, 15 s then 60 s; spawns in front of him, among the raid (pulls: 2-18 yd from C), in zone combat, passive 5 s, then attacks its top threat (healing threat counts), else a random non-tank. Shockwave 72149/73794/73795/73796: 1.25 s cast, 20-25 s, 20 yd cone at its victim wherever it stands, 90° on 10N, plus anyone within 2 yd of its centre. Enrage 72143/72146/72147/72148: 1 s cast, 11-14 s then 20-25 s, +200% damage for 6 s, enrage dispel. Heroic Frenzy 28747 at 20%: +100% damage, +50% haste for 10 min, no dispel type. Stun and grip land; a stun cancels a cast; snare, root and interrupt don't | off-tank faces Shockwave away; VG: beside him at the throne side, faced off the raid; stun the Enrage cast; Tranquilizing Shot or Anesthetic Poison on Enrage; stunned through Frenzy, tank cooldowns; the plague kills it, DPS ignore it | the free tank taunts it during its emerge, hunters and rogues redirect onto it, and it holds it at AT, faced into the ice shard at 137°, with an external and its button under two or more; two stuns on each Enrage cast, hunters Tranquilize one that lands; stuns chained on one no hunter answers, the add tank's button while no stun holds or is called on it; DPS stay on him, melee 3 yd or more off its centre and out of its cone; heroic Frenzy: stun rotation, its tank's button, melee finish it |
-| Drudge Ghoul 37695 (70358) | phase one, 0.5 s cast, 10 s then 30 s; three over 3 s by him, passive 5 s, negligible damage | off-tank; WT, WH: keep them alive as plague fodder; VG: cleave them | add tank picks them up, else a DK or paladin damage dealer stands in |
-| Shadow Trap, heroic, 73539 → 39137 | phase one, 15.5 s then 15.5 s; 0.5 s cast at a random player within 100 yd in sight. Arms after 5 s (73530); then any unit within 3 yd, a pet or totem too, fires 73529 at everyone within 10 yd: 23.6-26.4k and a 30/40 knockback off the platform. Lives 60 s; the first winter's opening hit despawns them | run out, never step on one; drag him off one; AG: touching 10 yd squares, two for him and the melee, one per ranged group and the healers, a group leaving for a free one when a trap lands in it, him moved to his second | anyone within 5 yd of a trap walks, forced, interrupting, 7 yd off every trap, a bot with no stand to the spot nearest him, preferring one no Shambling fouls (Shockwave boundary); a stand within 6 yd of one re-latches; a trap in a square moves its group, or him to his second; walks starting outside 5 yd of a trap stay outside it, others keep 3.5 yd off; in phase one no set-behind or rear-flank step within 12 yd of one; melee reach round a trap |
+| Necrotic Plague 70337/73912/73913/73914, jump 70338/73785/73786/73787 | phase one, 30-31 s then 30-31 s (5 s retry); a random player but his victim. Disease, 15 s, 50k/100k/75k/150k shadow every 5 s. Dispel, expiry or death jumps it to the nearest unit within 10 yd (an add's 10 yd from its combat reach, in 2D), adds included, not him; expiry or death adds a stack, a dispel's stack is lost. Each removal gives him Plague Siphon 74074: +2% physical damage a stack, up to 500, 30 s refreshed by each new stack, so it holds while plagues keep ending (25H on `50b75b0cb`: peaks of 47-81 in 8 of 10 pulls, median tank swing 45k at 0-9 stacks, 84k at 40-49) | the carrier runs to the add pile and is dispelled there before the first tick; in a winter the carrier stands 10 yd off everyone, then is dispelled; AG: the first two grow on the add pile to kill the adds, later ones end away from everyone | phase one: the carrier walks to the camps' side of the held Shambling, one without the plague first, and an elected curer dispels once that is its nearest unit; one that can't reach it before the first tick, with no add alive, and after phase one, it isolates first, near a curer; any: under 1 s to the tick or under 35% health; class disease cures held all fight, combined cures off carriers, a Cleansing Totem replaced |
+| Shambling Horror 37698 (70372) | phase one, 1 s cast, 15 s then 60 s; spawns in front of him, among the raid (pulls: 2-18 yd from C), in zone combat, passive 5 s, then attacks its top threat (healing threat counts), else a random non-tank. Shockwave 72149/73794/73795/73796: 1.25 s cast, 20-25 s, 20 yd cone at its victim wherever it stands, 90° on 10N, plus anyone within 2 yd of its centre. Enrage 72143/72146/72147/72148: 1 s cast, 11-14 s then 20-25 s, +200% damage for 6 s, enrage dispel. Heroic Frenzy 28747 at 20%: +100% damage, +50% haste for 10 min, no dispel type. Stun and grip land; a stun cancels a cast; snare, root and interrupt don't | off-tank faces Shockwave away; VG: beside him at the throne side, faced off the raid; RG: melee, ranged and the Shamblings form a triangle, every Shambling faced away from both camps, a hunter's Distracting Shot pulling the second and third in until the off-tank taunts; stun the Enrage cast; Tranquilizing Shot or Anesthetic Poison on Enrage; stunned through Frenzy, tank cooldowns; the plague kills it, DPS ignore it | a hunter's Distracting Shot turns each after the first toward the camps as it emerges, the free tank taunts it, hunters and rogues redirect onto it, and it holds it on the inner line, faced away from both camps, with an external and its button under two or more; two stuns on each Enrage cast, hunters Tranquilize one that lands; stuns chained on one no hunter answers, the add tank's button while no stun holds or is called on it; DPS stay on him, melee 3 yd or more off its centre and out of its cone; heroic Frenzy: stun rotation, its tank's button, melee finish it |
+| Drudge Ghoul 37695 (70358) | phase one, 0.5 s cast, 10 s then 30 s; three over 3 s by him, passive 5 s, negligible damage | off-tank; WT, WH: keep them alive as plague fodder; VG: cleave them; RG: one DPS death knight holds them in the melee | a DPS death knight holds them in the melee by him, else the free tank picks them up |
+| Shadow Trap, heroic, 73539 → 39137 | phase one, 15.5 s then 15.5 s; 0.5 s cast at a random player within 100 yd in sight. Arms after 5 s (73530); then any unit within 3 yd, a pet or totem too, fires 73529 at everyone within 10 yd: 23.6-26.4k and a 30/40 knockback off the platform. Lives 60 s; the first winter's opening hit despawns them | run out, never step on one; drag him off one; RG: one on the main tank is passed on one agreed side, never crossed | one at a group's place moves the whole raid a step round the ring; anyone within 5 yd of a trap walks, forced, interrupting, 7 yd off every trap, a bot with no stand to the spot nearest him, preferring one no Shambling fouls (Shockwave boundary); a stand within 6 yd of one re-latches; a walk one blocks goes round it, the rim side first; walks starting outside 5 yd of a trap stay outside it, others keep 3.5 yd off; in phase one no set-behind or rear-flank step within 12 yd of one; melee reach round a trap |
 | Remorseless Winter 68981/74270/74271/74272, second 72259/74273/74274/74275 | at 70% and 40%, on the first hit at or under while he isn't casting: passive, walks to C, 2.5 s cast, 60 s aura; 68983/73791/73792/73793 deal 7.1-7.9k/9.4-10.6k/9.4-10.6k/14.1-15.9k frost per s within 45 yd | everyone on the ice past 45 yd; AG: the second on the broken ring's spurs at its edge | two clusters on the ring past 49 yd while the platform isn't `DAMAGED`, else on the spurs at 46; DPS in reach hit him on his walk to C |
 | Pain and Suffering 72133/73788/73789/73790 | 0.5 s cast from 3.5 s into each winter, every 1.75-2.25 s (heroic 1.25-1.75 s), at a random target: a 100 yd cone from him, 25° on 10N; 2.8-3.2k/4.7-5.3k/4.7-5.3k/7.5-8.5k shadow, then 0.5k/0.8k/0.8k/1.2k per s for 3 s | spread; WH: ranged and healers apart from tanks and melee; AG: three groups about 20 yd apart on the edge | the clusters sit the cone's half-width plus 8° apart |
 | Ice Sphere 36633 (69104) | 8 s into each winter, then every 7.5 s; spawns within 10 yd of him and follows a random player at about 3 yd/s. Ice Pulse 69099/73776/73777/73778 every 3 s: 2.8-3.2k/4.7-5.3k/4.7-5.3k/7.5-8.5k frost within 5 yd of its target. A player within 4 yd sets off Ice Burst 69108/73773/73774/73775: 10 yd, 20/35 knockback. Immune to stun, snare and taunt; drops a target beyond 75 yd of C or outside Z 830-855 | ranged kill them at once, hunters first; AG: its target runs out of its group | ranged DPS kill the sphere within 30 yd closest to its target first; 25N/10H/25H: sphere guards in the tank cluster; winter slots 6 yd apart; its target steps along the ring off the others once it is within 10 yd |
@@ -78,23 +79,22 @@ Polar from C (θ from +x, north, toward +y, west; r in yd). Spots stay within 44
 (49-62) only while the platform isn't `DAMAGED`, the spurs at 46 while it is, Frostmourne spots
 within 20 yd of F. Every sweep refuses a point off those floors or, once the bot's own spot reads
 the gameobject floor, more than 2 yd off its Z. On their phase's placed floor (shards shut in phase
-one), navprobe settles AT, the squares (their 4×4 seat grids) and the spurs (3×3, 1 yd) on
-840.857, all in sight of C. Squares are 10 yd, their sides along south (s = −r cos θ) and west
-(w = r sin θ). Walks are straight lines at the floor's Z (`exact_waypoint`), arrival judged in 2D,
-since the path search refuses off-mesh spots. A blocked sweep (trap dodge, trap reach, plague
-walk) waits 1 s before the next. Frostmourne is judged in 2D: its creatures hang up to 20 yd above the floor.
+one), navprobe settles the ring's stops, each with 5 yd to its four sides, and the spurs (3×3, 1 yd)
+on 840.857, each outer stop in sight of its middle one, the spurs of C. Walks are straight lines at
+the floor's Z (`exact_waypoint`), arrival judged in 2D, since the path search refuses off-mesh
+spots. A blocked sweep (trap dodge, trap reach, plague walk) waits 1 s before the next. Frostmourne
+is judged in 2D: its creatures hang up to 20 yd above the floor.
 
 | Stand | θ, r | Who |
 |---|---|---|
-| his squares | 5 (180, 36), 6 (158.96, 27.86) | the guide's two at the foot of the throne stairs, joined corner to corner: him and the melee. The holder stands 3 yd from him 20° north of due west, so he faces off the block and his Shamblings spawn west of him; (180, 30) during the intro, in taunt range of his stop. A trap fouling his square (see squares) moves him to the nearest free one of his two, else of the block (`holder <n>`), with none free he stays. To move him, and once he is over 2 yd outside his square, the holder walks 7 yd past its centre on the line from him until he is 2 yd inside it: he chases only past 8.3 yd and stops 7.5 yd short, so a holder at the next square's near spot would leave him where he is. Its trap dodge first takes a spot no nearer AT than its own less 3 yd (one at 25H on `6bfeb8f2b` took him 14 yd from AT's Shamblings) |
-| melee opening | 160, 30 | melee DPS bots while he engages (the intro, then up to 10 s until his victim is a tank), spread 2.5 yd round it by guid, in square 6: 10.5 yd off his run from his stop to the holder, out of his reach (`melee opening`); at the drop (529.3, -2124.5) they reached him 4-10 s after the pull |
-| phase one drag | every phase one stand turned by `lk.drag` | from 75% the phase one layout (the squares, AT, the shard AT faces) turns 15° a step, paced by his health to end at 71% and at most one step every 1.9 s, toward lower θ, through the west, to 180°: squares (0, 16), (21.04, 27.86), (32, 18.87), (0, 26), (0, 36), (338.96, 27.86), AT (315, 24), shard (317, 41), each a short walk from its winter cluster at 70% (on `6bfeb8f2b` a median 48% of the living 25H raid stood past 45 yd 5.5 s after the first winter's cast; at a fixed 2 s a step, 169 of the 229 25H phase one deaths to Shamblings on `0da797d16` came while it turned, a quarter of phase one, against 10 at 25N; 75-70% takes a median 40 s at 25H, 24.5 s at 25N) |
-| AT | 135, 24 | the free tank, beside the block, square centres 11-29 yd off, so a carrier from any square reaches its pile before the first tick; picking up ghouls it may walk toward them (Duties: Adds); with Shamblings it holds within 8 yd, on the line from their centre to the ice shard at (137, 41), 4 yd past the one foremost toward it and never within 5 yd of the shard's centre, so every Shockwave goes into the shard (`addtank face`), re-latched once that spot moves 0.5 yd while its Shambling faces over 15° off its line to the shard, else 2 yd; with its taunt's Shambling, else the nearest emerging one, past 27 yd, within 27 yd of it, unless it holds one and that walk passes 35 yd (`addtank reach`, walked forced and never rested): holding none, 27 yd from it toward AT; else, of that spot and those 27 and 21 yd from it every 15°, on the floor and 7 yd off traps, the one putting the fewest members in its held Shamblings' 22 yd, 60° cones or 3.5 yd boundary (each turning to it from where it walks, and chasing it to 3 yd short), then with every one facing the shard, then the shortest walk, kept while those cones stay empty (at 25H on `6bfeb8f2b` one waiting there killed a priest 6 yd off its Shambling); else, with its own Shambling over 8 yd off, not within 2.5 yd of C, and no other of its own within 8 yd (walking off one drags its cone over the raid), 2.5 yd past that one from C (within 10 yd of him, 2.5 yd from it toward AT, so its cone points at AT, not the melee behind him) while that spot stays within 27 yd of the taunt's Shambling, latched until within 5 yd of it and it isn't stunned or rooted, then back with it (`addtank fetch`); a trap fouling its spot re-latches it within 27 yd of that Shambling, else anywhere clear, retried each second; while a Shambling is on it, its trap dodge and re-latch first take a spot within 20° of the line from that Shambling to the shard, and a re-latch spot past 30° off that line is retried each second |
-| squares | 1 (180, 16), 2 (201.04, 27.86), 3 (212, 18.87), 4 (180, 26) | the guide's 2×2 block inside the centre ring, 4 touching his 5 and 6, 1-3 17, 28.5 and 27 yd from AT, outside its Shamblings' cones into the shard (healers at (174, 32.5), 18 yd off AT, took 57 of its 86 25H hits past its victim on `69c58383e`): healers in 1, then each ranged in the group it already holds, a new one in the smaller of 2 and 3; 4 spare. A group takes the cells of a 4×4 grid 2.5 yd apart in its square by guid: those 10.5 yd or more off every trap (past its throw) first, then those 7 yd off, then the rest farthest first, each rank corners first, then inner cells, then edges. A trap within a square's bounds plus 1 yd fouls it: in phase one his square moves first, then, nearest trap first, a group in a fouled square takes the nearest free unfouled block square, else one of his (`square <n>`), else stays on its square's clear seats. While he engages (the intro, then up to 10 s until his victim is a tank) a group whose square is within 12 yd of his intro stop (465.07, -2123.47) takes a free block square (`square <n> engage`; none is now): his first victim within reach of it dies at 0:00 (the healers' paladin in 26 of 30 25N and 17 of 30 25H pulls on `69c58383e`, healers 6.6 yd off). A ranged or healer bot whose seat is 6 yd off every trap but whose straight walk to it crosses a trap's reach walks first to the waypoint within 20 yd, 7 yd off traps, with both legs clear and the shortest path, again from each one reached; one whose seat is within 6 yd of a trap and whose sweep round it finds no spot it can walk to straight walks that way to the sweep's first spot 7 yd off traps (on `6bfeb8f2b` a priest stood 70 s off its square, the sweep round its seat failing, 28 s of it with its seat 3 yd off a trap) |
-| cover | 24 yd from a Shambling toward C, else 27 or 20, up to 60° off | phase one: the hunter bot nearest each Shambling, kept while both live (`cover`); re-picked once past 30 yd, under 12, 75° off C, within 7 yd of a trap, or inside any Shambling's 3.5 yd or, within 22 yd, 70° of its victim; then back to its square |
-| winter tank cluster | from 0 east, r 51 and 57 | 6 yd apart along the arc: half the healers rounded up (10N all) first, each followed by one of the non-spirit tanks and melee, then the rest of those; off 10N the sphere guards in the middle of the tanks and melee |
-| winter ranged cluster | from 20.5 (10N) or 60 west | the rest |
-| spirit spots | -7, 62; 7, 62 | the holder bot, then the free tank, spirit inward; melee DPS 3 yd inward of a held spirit or leftover |
+| outer line | O1 (139, 33), O2 (106, 32), O3 (77, 30), O4 (47, 34), O5 (15, 33), O6 (345, 30), O7 (313, 32), O8 (284, 32), O9 (264, 43) | him, the holder and the melee (`holder <n>`). The holder walks 7 yd past the place on the line from him until he is 2.5 yd from it, again once he is 4.5 off: he chases only past 8.3 yd and stops 7.5 yd short, so a holder at the place would leave him short of it. Then it stands 3 yd from him toward the inner place, so his Shamblings spawn on the pile's side and the melee stand behind him. Its trap dodge first takes a spot no nearer the inner place than its own less 3 yd (one at 25H on `6bfeb8f2b` took him 14 yd from the free tank's Shamblings). (180, 30) during the intro, in taunt range of his stop |
+| middle line | M1 (175, 38), M2 (150, 27), M3 (114, 22), M4 (70, 18), M5 (22, 20), M6 (337, 19), M7 (289, 19), M8 (250, 24), M9 (239, 32) | ranged and healers (`middle <n>`), each on its own seat of a spiral round the place for the whole pull, all within 4.2 yd of it. While he engages (the intro, then up to 10 s until his victim is a tank), with the place within 12 yd of his intro stop (465.07, -2123.47), at M2 (`engage`): his first victim within reach of the stop dies at 0:00 (the healers' paladin in 26 of 30 25N and 17 of 30 25H pulls on `69c58383e`, healers 6.6 yd off) |
+| inner line | I1 (147, 16), I2 (75, 8), I3 (26, 14), I4 (344, 15), I5 (302, 16), I6 (272, 19), I7 (250, 24), I8 (239, 32), I9 (234, 42), I10 (230, 50) | the free tank and its Shamblings, 5-12 yd from the middle line and 14-22 yd from the outer, so a carrier from either camp reaches them before the first tick. It stands on `away`, the bearing from the place away from both camps: 4 yd past the place, or with Shamblings held within 8 yd of it 4 yd past the one foremost along `away` on the line from their centre, so every Shockwave points off both camps (`addtank face`), re-latched once that spot moves 0.5 yd while its Shambling faces over 15° off `away`, else 2 yd; with its taunt's Shambling, else the nearest emerging one, past 27 yd, within 27 yd of it, unless it holds one and that walk passes 35 yd (`addtank reach`, walked forced and never rested): holding none, 27 yd from it toward its stand; else, of that spot and those 27 and 21 yd from it every 15°, on the floor and 7 yd off traps, the one putting the fewest members in its held Shamblings' 22 yd, 60° cones or 3.5 yd boundary (each turning to it from where it walks, and chasing it to 3 yd short), then with every one facing within 20° of `away`, then the shortest walk, kept while those cones stay empty (at 25H on `6bfeb8f2b` one waiting there killed a priest 6 yd off its Shambling); else, with its own Shambling over 8 yd off and no other of its own within 8 yd (walking off one drags its cone over the raid), 2.5 yd past that one along `away` (within 10 yd of him, toward the inner place, so its cone doesn't cross the melee behind him) while that spot stays within 27 yd of the taunt's Shambling, latched until within 5 yd of it and it isn't stunned or rooted, then back with it (`addtank fetch`); a trap fouling its spot re-latches it within 27 yd of that Shambling, else anywhere clear, retried each second; while a Shambling is on it, its trap dodge and re-latch first take a spot within 20° of `away` from that Shambling, and a re-latch spot past 30° off it is retried each second |
+| ring steps | 0 to 9: O1 M1 I1, O2 M2 I1, O3 M3 I2, O4 M4 I3, O5 M5 I4, O6 M6 I5, O7 M6 I6, O8 M7 I7, O9 M8 I9, O9 M9 I10 | the places each step gives the three lines (Duties: Ring walk) |
+| cover | own seat, else 16, 20, 24 or 27 yd from a Shambling on the seat's bearing, up to 60° off | phase one: the hunter bot nearest each Shambling, kept while both live. It keeps its seat while 12-30 yd from it, 7 yd off traps and outside every Shambling's 3.5 yd and, within 22 yd, 70° of its victim; else the nearest such spot to the seat (`cover`), within 15 yd of it |
+| winter tank cluster | from 0 east, r 51 and 57; first winter from 287 up | the first winter mirrors every bearing in this row and the next two as 287 − θ, beside the walk's end. 6 yd apart along the arc: half the healers rounded up (10N all) first, each followed by one of the non-spirit tanks and melee, then the rest of those; off 10N the sphere guards in the middle of the tanks and melee |
+| winter ranged cluster | from 20.5 (10N) or 60 west; first winter from 266.5 or 227 down | the rest |
+| spirit spots | -7, 62; 7, 62; first winter 294, 62; 267, 62 (10N 280, 62) | the holder bot, then the free tank, spirit inward; so in the first winter the free tank leads a leftover Shambling from I10 to between the two clusters, through neither; melee DPS 3 yd inward of a held spirit or leftover |
 | sphere step | own bearing ± 3-40°, own r held to 50-61 | an Ice Sphere's target once it is within 10 yd, ring standing: the nearest spot 11 yd off every other member, latched while that sphere chases it |
 | spurs | slot's bearing, 46 | every winter stand while the ring is down |
 | Quake hold | own bearing, 38 | anyone past 40 yd |
@@ -141,56 +141,77 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   the nearest; none while one is on it. From the first winter on (Frostmourne too) Pain Suppression
   and Guardian Spirit are held for Soul Reaper, so a holder without it gets only Hand of Sacrifice,
   which stays free.
+- **Ring walk** (`lk.step`; plan decision 386): phase one is one walk round the ring from the stairs
+  to its south-west side, three lines of stops (Layout) moving together: him with the holder and the
+  melee outside, ranged and healers in the middle, the free tank with the Shamblings inside. They
+  step at once as a Shadow Trap lands within 10.5 yd of any line's place (`lk.stepfor` the trap),
+  else stand and cast. His health catches them up: from 85% to 71.5% each of the 9 steps comes due
+  in turn, one taken no sooner than 3 s after the last (`lk.stepfor` 0), so all stand at the end by
+  70%; off heroic, with no traps, that is the whole walk. A place still within 10.5 yd of a trap
+  slides, 2 to 14 yd, to the nearest ring round its stop with a spot that far off every trap, on
+  floor reaching 4 yd farther out and 10 yd or more off the other two places, the one farthest from
+  them (`slid`); with none, and a trap within 7 yd, to one 7 yd off. `lk.outer`, `lk.middle` and
+  `lk.inner` are the places in force. A warlock bot lays Demonic Circle: Summon at M9 during the
+  intro, stands there from M8 on while it is up, and through phase one and the first winter
+  Teleports on a stand walk the circle, within 40 yd, shortens by 12 yd or more.
 - **Adds**: the free tank taunts each emerged add on someone else, the nearest Shambling first, then
   a Shambling in the last 1.5 s of its 5 s emerge (`emerge`), so the 3 s taunt aura still holds when
   it picks a victim, and no ghoul while one emerges (Challenging Shout or Roar on two within 10 yd,
-  never with him within its reach plus 2 yd),
-  leftovers through the winters too. In phase one, with no taunt due on him or a Shambling, it picks
-  up each ghoul wave once the oldest ghoul not on it is 2.5 s out (`lk.pickup`): a DK Death and
-  Decay at their centre, else Death Grip; a paladin Avenger's Shield on the one nearest their
-  centre, else Righteous Defense on the member most of them attack, never his victim (it would
-  taunt him too); a warrior Thunder Clap within 7 yd, else Heroic Throw; a druid Swipe (Bear) within
-  7 yd, else Faerie Fire (Feral); the first one ready, runes included, and in reach. Its rotation
-  leaves Avenger's Shield and Death and Decay to the pickup all phase one
-  (`icc lich king pickup hold`): on `0da797d16` a paladin's shield, recast every 31 s from 0:03, was
-  on cooldown at 157 of 184 waves. With none in reach, holding no Shambling and none due or
-  emerging, it walks to 4 yd inside the longest reach of the ready ones but Righteous Defense from
-  their centre (`addtank pickup`). From 1.5 s
+  never with him within its reach plus 2 yd), leftovers through the winters too. From the second
+  Shambling on, the nearest hunter bot (`lk.distract`), walking to 29 yd of it if farther
+  (`distract`), shoots Distracting Shot at it from 1.5 s before it emerges to 1 s after, so it comes
+  in from the camps' side: the taunt waits until it stands within 60° of that side of the inner
+  place or 10 yd from the hunter, 3 s after the emerge at most, and while it waits no ghoul is
+  taunted and that hunter redirects nothing. In phase one the ghoul holder (`lk.tank` 3), a DPS
+  death knight, unholy first, kept while able, holds the ghouls by him, off the plague's way to the
+  Shamblings: its class taunt on each loose one, its pick one loose within 15 yd of him, else a DPS
+  bot's, so it stays in the melee. The free tank then leaves ghouls alone; with no such death knight
+  it is their holder, or, with no tank player but the holder, a DPS paladin. The holder picks up
+  each ghoul wave once the oldest ghoul not on it is 2.5 s out (`lk.pickup`), a free tank only with
+  no taunt due on him or a Shambling: a DK Death and Decay at their centre, else Blood Boil within 7
+  yd, else Death Grip; a paladin Avenger's Shield on the one nearest their centre, else Righteous
+  Defense on the member most of them attack, never his victim (it would taunt him too); a warrior
+  Thunder Clap within 7 yd, else Heroic Throw; a druid Swipe (Bear) within 7 yd, else Faerie Fire
+  (Feral); the first one ready, runes included, and in reach. Its rotation leaves Avenger's Shield
+  and Death and Decay to the pickup all phase one (`icc lich king pickup hold`): on `0da797d16` a
+  paladin's shield, recast every 31 s from 0:03, was on cooldown at 157 of 184 waves. With none in
+  reach, holding no Shambling and none due or emerging, a free tank walks to 4 yd inside the longest
+  reach of the ready ones but Righteous Defense from their centre (`addtank pickup`). From 1.5 s
   before each emerge to 10 s after, hunter and rogue bots cast Misdirection or Tricks of the Trade
-  (rogue: within 20 yd) on the free tank, a hunter's charges shot at that Shambling. In phase one
-  it also spares ghouls its taunt from 55.5 s to 63 s after the last Shambling appeared, so the 8 s
-  cooldown is up for the next one's emerge. Only a
-  tank's or a duty's threat lands on an add (the holds in Rules). With no tank player but the
-  holder, phase one's stand-in (`lk.tank` 3), a DK, then a paladin damage dealer, kept while able,
-  holds the ghouls alone at AT: its class taunt on each loose one, its pick a loose ghoul, else its
-  own healthiest; it never walks the plague and its cure is `addtank`. Enrage (`lk.stun`,
-  `lk.enrage`): the duties rerun on the scan that first sees the cast; during its 1 s cast two
-  stunners with an instant stun ready (no Holy Wrath or Intimidation), not the holder, whose global
-  cooldown ends before the cast does, drop what they cast and stun it, non-healers, then
-  non-casters, then the shortest global cooldown first. The nearest hunter outside its melee range
-  of it (the shot fails too close) takes each Shambling casting or holding an Enrage whatever its
-  global cooldown, kept while able and for 1.5 s after its shot, which flies meanwhile, and drops
-  its cast for one that holds it. An Enrage no hunter answers, and heroic Frenzy, get one stun in
-  flight, the next stunner at 0.5 s left; a stunner that hasn't landed in 1.5 s sits out 2 s. Heroic
-  melee DPS kill a Frenzied Shambling. Every other DPS stays on him all phase one: the pile's
-  plagues kill the Shamblings, and the free tank keeps a leftover through the first winter.
+  (rogue: within 20 yd) on the free tank, a hunter's charges shot at that Shambling. In phase one a
+  free tank holding ghouls also spares them its taunt from 55.5 s to 63 s after the last Shambling
+  appeared, so the 8 s cooldown is up for the next one's emerge. Only a tank's or a duty's threat
+  lands on an add (the holds in Rules). Enrage (`lk.stun`, `lk.enrage`): the duties rerun on the
+  scan that first sees the cast; during its 1 s cast two stunners with an instant stun ready (no
+  Holy Wrath or Intimidation), not the holder, whose global cooldown ends before the cast does, drop
+  what they cast and stun it, non-healers, then non-casters, then the shortest global cooldown
+  first. The nearest hunter outside its melee range of it (the shot fails too close) takes each
+  Shambling casting or holding an Enrage whatever its global cooldown, kept while able and for 1.5 s
+  after its shot, which flies meanwhile, and drops its cast for one that holds it. An Enrage no
+  hunter answers, and heroic Frenzy, get one stun in flight, the next stunner at 0.5 s left; a
+  stunner that hasn't landed in 1.5 s sits out 2 s. Heroic melee DPS kill a Frenzied Shambling.
+  Every other DPS stays on him all phase one: the plagues kill the Shamblings, and the free tank
+  keeps a leftover through the first winter.
 - **Control**: stuns (only below the immune DR) Hammer of Justice, Concussion Blow, Bash, Kidney Shot,
   Shockwave, Holy Wrath, Shadowfury, War Stomp, Intimidation and Gnaw with the pet in melee
   (Intimidation's DR read off its pet's stun 24394); slows
   Chains of Ice, Slow, Concussive Shot, Frost Shock, Curse of Exhaustion, Hamstring, Wing Clip,
   Frostbolt, Piercing Howl.
-- **Necrotic Plague** (`lk.plague`, `lk.cure`): every phase one plague goes to the pile: a non-tank
-  carrier walks, forced, interrupting, to 2 yd off the nearest pile add (one on the free tank or
-  stand-in, any add while they hold none), at its raid side, else up to 90° either way in 30° steps:
-  the first spot clear of traps with no other member within 3.5 yd, else the first clear of traps,
-  re-picked at most each second while another member stands within 2.5 yd of it. Any with no add
-  alive, every one after phase one, and one whose carrier, at its landing, can't run into jump reach
-  of such an add 1.5 s before the first tick (`far`) or finds no such walk (`stranded`), either kept
-  till it ends: it walks 12 yd off every member and add's combat reach (winters: outside 49 yd),
-  within 27 yd of a curer while any spot is. One curer per carrier, healers then guid, kept while it
-  can cure, dispels a pile plague once the nearest unit in jump reach is a pile add (`delivered`,
-  `addtank`), any other at once with no unit in reach (`isolated`), and either with under 1 s to the
-  tick or the carrier under 35% (`emergency`), the rule re-checked on live positions at the cast.
+- **Necrotic Plague** (`lk.plague`, `lk.cure`): every phase one plague goes to the Shamblings: a
+  non-tank carrier's goal is one the free tank holds, else one out of the ground, else a ghoul on
+  the free tank, else any add. It walks, forced, interrupting, to 3 yd off the nearest goal without
+  the plague, or the nearest with it if none, on the camps' side (opposite `away`), else up to 90°
+  either way in 30° steps: the first spot clear of traps with no other member within 4.5 yd, else
+  the first clear of traps, a line one blocks walked round it (Shadow Traps), re-picked at most each
+  second while another member stands within 2.5 yd of it. Any with no add alive, every one after
+  phase one, and one whose carrier, at its landing, can't run into jump reach of such an add 1.5 s
+  before the first tick (`far`) or finds no such walk (`stranded`), either kept till it ends: it
+  walks 12 yd off every member and add's combat reach (winters: outside 49 yd), within 27 yd of a
+  curer while any spot is. One curer per carrier, healers then guid, kept while it can cure, dispels
+  a phase one plague once the nearest unit in jump reach is a goal (`delivered`; the free tank's own
+  `addtank`), one already plagued only with no goal free of it or under 2 s to the tick, any other
+  at once with no unit in reach (`isolated`), and either with under 1 s to the tick or the carrier
+  under 35% (`emergency`), the rule re-checked on live positions at the cast.
   Class disease cures and Cleansing Totem wait all fight (the plague is its only disease, and a
   carrier lands before the state tick lists it), cures that also strip a disease (Cleanse, Purify,
   Cleanse Spirit, Cure Toxins, Stoneform) only off a carrier; a shaman bot's Cleansing Totem already
@@ -235,33 +256,35 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 - **Soulstones**: warlock bots by guid stone the main tank (the holder, else the one the holder pick
   would choose), then the first two healers by that rank, from 30 yd in sight, whenever the target
   has none and the stone is off cooldown, between pulls too.
-- **Shadow Traps**, heroic (`lk.trap`): see the table. A melee DPS bot whose straight approach to its
-  pick passes within 5 yd of a trap walks to the clear spot in its melee reach nearest it
-  (`reach`), else holds (`hold`). Stands, sweeps, plague and boundary walks that start outside a
-  trap's 5 yd stay outside it, and in phase one nobody within 12 yd of a trap takes the
-  generic set-behind or rear-flank step, so no walk leads a bot back into a dodge. Every clearance
-  keys on the 3 yd trigger, not the 10 yd throw (plan decision 371), so neighbours stand inside a
-  throw as in the guide's squares.
+- **Shadow Traps**, heroic (`lk.trap`): see the table. Dodges and walks key on the trap's 3 yd
+  trigger, not its 10 yd throw (plan decision 371); the ring's places on the throw. A melee DPS bot
+  whose straight approach to its pick passes within 5 yd of a trap walks to the clear spot in its
+  melee reach nearest it (`reach`), else holds (`hold`). Stands, sweeps, plague and boundary walks
+  that start outside a trap's 5 yd stay outside it, and in phase one nobody within 12 yd of a trap
+  takes the generic set-behind or rear-flank step, so no walk leads a bot back into a dodge. A
+  stand, plague walk or `reach` whose line a trap blocks goes by the waypoint within 20 yd, 7 yd off
+  traps, that makes the shortest walk with both legs clear, again from each one reached: a stand and
+  `reach` first one no nearer C than any trap on the line, so the melee and the holder pass a trap
+  on the main tank on the one side, the rim's.
 - **Shockwave boundary** (`lk.boundary`): in phase one a Shambling with a victim fouls a melee DPS
-  bot with no stand that isn't that victim within 3 yd of its centre (`step`), or within 22 yd of
-  it (Shockwave's 20 plus 2) and 60° of its bearing to the victim (`cone`: the 104° cone plus 8°),
-  or, while the free tank or stand-in holds it within 8 yd of AT, of its bearing to the 137° shard,
-  where the face spot turns it (trap dodges preferring a spot no Shambling fouls use this test too);
-  a fouled bot stays so until 3.5 yd and 70°. It walks round its pick (with no pick, braked, the
-  nearest Shambling), unless that is a Shambling with no victim or on the bot: to the nearest of 16
-  spots round the pick, on the floor and clear of traps, preferring spots no Shambling fouls and
-  taking a fouled one only when its own Shambling pick fouls it. Rings in turn, the first with a
-  clean spot winning, else the nearest fouled one of all: 4 yd from a Shambling (its melee reach
-  less 2 yd from him), then its melee reach less 0.5 yd, each 90° or more off the bearing to its
-  victim, then both at 75°, then 8 yd at 90° and 75°. With none, it sweeps rings 2-16 yd round
-  itself, 2 yd apart, at 16 bearings, for a spot on the floor, clear of traps and fouled by no
-  Shambling even at 3.5 yd and 70° (so arriving ends the step), taking the one nearest the pick in
-  the first ring with any. Reach melee parks a bot inside the boundary of a target that moves, and
-  in front of one whenever the trap guard drops set-behind. Fouled by no Shambling, a melee DPS bot
-  with no stand on him, not his victim, within its melee reach plus 3 yd of him and 60° of his
-  bearing to his victim (until 70°) takes the first clean spot of those rings round him (`front`;
-  at 25H on `6bfeb8f2b` 39% of phase one melee samples within 10 yd of him stood in front of him or
-  in a Shambling's cone).
+  bot with no stand that isn't that victim within 3 yd of its centre (`step`), or within 22 yd of it
+  (Shockwave's 20 plus 2) and 60° of its bearing to the victim (`cone`: the 104° cone plus 8°), or,
+  while the free tank holds it within 8 yd of the inner place, of `away`, where the face spot turns
+  it (trap dodges preferring a spot no Shambling fouls use this test too); a fouled bot stays so
+  until 3.5 yd and 70°. It walks round its pick (with no pick, braked, the nearest Shambling),
+  unless that is a Shambling with no victim or on the bot: to the nearest of 16 spots round the
+  pick, on the floor and clear of traps, preferring spots no Shambling fouls and taking a fouled one
+  only when its own Shambling pick fouls it. Rings in turn, the first with a clean spot winning,
+  else the nearest fouled one of all: 4 yd from a Shambling (its melee reach less 2 yd from him),
+  then its melee reach less 0.5 yd, each 90° or more off the bearing to its victim, then both at
+  75°, then 8 yd at 90° and 75°. With none, it sweeps rings 2-16 yd round itself, 2 yd apart, at 16
+  bearings, for a spot on the floor, clear of traps and fouled by no Shambling even at 3.5 yd and
+  70° (so arriving ends the step), taking the one nearest the pick in the first ring with any. Reach
+  melee parks a bot inside the boundary of a target that moves, and in front of one whenever the
+  trap guard drops set-behind. Fouled by no Shambling, a melee DPS bot with no stand on him, not his
+  victim, within its melee reach plus 3 yd of him and 60° of his bearing to his victim (until 70°)
+  takes the first clean spot of those rings round him (`front`; at 25H on `6bfeb8f2b` 39% of phase
+  one melee samples within 10 yd of him stood in front of him or in a Shambling's cone).
 - **Channelled area spells** (plan decision 349): in phase one nobody casts Blizzard, Hurricane,
   Volley, Mind Sear or Rain of Fire (`icc lich king channel hold`): the ghouls are left to the
   plague, DPS stay on him. Phases two and three keep them.
@@ -374,8 +397,8 @@ the held spirit or leftover, then any; healers nothing. A DPS bot skips a spirit
 is braked on and, left with nothing (melee: braked on the held spirit or leftover), waits
 (`spiritbrake`). Phase one: the
 holder him; the free tank a Shambling in its emerge's last 1.5 s (`emerge`), else its lowest
-Shambling, else the nearest loose add, a Shambling first, else its lowest own; the stand-in a loose
-ghoul, else its healthiest, which keeps threat and the plague's fodder alive longest; heroic melee
+Shambling, else the nearest loose add, a Shambling first, a ghoul only as their holder, else its
+lowest own; the ghoul holder a ghoul loose within 15 yd of him, else as the other DPS; heroic melee
 DPS a Frenzied Shambling they aren't braked on (`frenzy`); else him. Phases two and three: the
 free tank a loose or its own spirit, ranged a leftover sphere (it still knocks its target off the
 platform), DPS the lowest living Shambling they aren't braked on (`leftover`), then the lowest
@@ -404,9 +427,9 @@ class Misdirection and Tricks of the Trade only onto the holder, while the caste
 
 Source, then the choice:
 
-- WT, IC (him near the centre, adds faced off the raid; the plague must reach an add before its 5 s
-  tick): phase one compact round C, not WT's adds on the rim; area damage held only near a
-  Shambling not yet at its tank or one the bot is braked on.
+- WT, IC (adds faced off the raid; the plague must reach an add before its 5 s tick): the adds stay
+  within a carrier's run of both camps, not on WT's rim; area damage held only near a Shambling not
+  yet at its tank or one the bot is braked on.
 - AG, the user (plan decision 226; 25H on `50b75b0cb`: 30 of 30 pulls died in phase one, Shambling
   melee 368, his melee 250 with Plague Siphon at 7-81 stacks as each plague hopped add to add about
   five times): the first two phase one plagues grow on the add pile, later ones end away from
@@ -419,18 +442,15 @@ Source, then the choice:
   The add brake stays: a Shambling one-shots a non-tank, and DPS out-threat a fresh taunt within
   seconds. A pile carrier with no trap-clear walk isolates instead: at 25H on `7f46b4b07`, 22 stood
   still in their square (the pile 24-43 yd off, every line past a Shadow Trap) until the emergency
-  cure jumped the plague onto a neighbour. So does one landing over 20 yd from the pile (the user,
-  plan decision 278): the squares sit 27-41 yd from AT against about 4 s to the first tick, and
-  about 20 walkers on `7f46b4b07` were cured short of the pile, the jump taking a melee, tank or
-  healer; on `251390026` 34 of 60 25N and 31 of 60 25H first-two plagues landed that far.
-  `--plague` on `ba5375e96`: the raid-side spot sat among the melee on the Shambling's back, so 7
-  25N pile plagues jumped onto a member 0.5-1.1 yd off, and later ones onto members 9.4-10 yd off
-  (the rule taken at the duty tick, cast later) or adds inside the core's reach (its 10 yd from
-  their combat reach): the delivery spot keeps clear of members, and reach and the cure rule follow
-  the core and live positions. On `241489236` 11 of the 25H plagues `226 plague` put on members (7
-  later ones 9.7-10 yd off) gave no member the jump aura, its samples lagging the removal up to
-  0.1 s; the core's player reach is exactly 10 yd 3D, checked in the cure's own tick, so the cure
-  rule stays, and `226 plague` reads member landings from the jump aura.
+  cure jumped the plague onto a neighbour. `--plague` on `ba5375e96`: the raid-side spot sat among
+  the melee on the Shambling's back, so 7 25N pile plagues jumped onto a member 0.5-1.1 yd off, and
+  later ones onto members 9.4-10 yd off (the rule taken at the duty tick, cast later) or adds inside
+  the core's reach (its 10 yd from their combat reach): the delivery spot keeps clear of members,
+  and reach and the cure rule follow the core and live positions. On `241489236` 11 of the 25H
+  plagues `226 plague` put on members (7 later ones 9.7-10 yd off) gave no member the jump aura, its
+  samples lagging the removal up to 0.1 s; the core's player reach is exactly 10 yd 3D, checked in
+  the cure's own tick, so the cure rule stays, and `308 plague` reads member landings from the jump
+  aura.
 - The user (plan decision 323, replacing 253, 277, 288 and 310's Shambling focus and 72% hold;
   both kill videos leave every Shambling at 96-99% while the raid hits him, the plague killing them,
   and push through 70% with two alive; here a 25H Shambling under focus took a median 60-86 s
@@ -441,44 +461,48 @@ Source, then the choice:
   tank holding it is what matters: with every DPS on him on `bb27ea40b` and `fffd5c2d1` the second
   25N Shambling lived into the first winter in 29-30 of 30 pulls, followed the free tank to the
   spirit stands, and its Shockwave hit 126 past its victim there on the first.
-- VG's map (plan decision 92; Shockwave killed 161 at 25H on `f1cd37a61`, in 28 of 30 pulls): AT
-  beside him, where Shamblings spawn a median 20.1 yd off (90th percentile 29.3), in taunt range;
-  the tank stands past its Shambling from C, so the cone points out. AG (plan decision 229): AT
-  moves further along the ring's edge to (140, 30), and ranged and healers leave the stack round
-  (0, 8) for the guide's 2×2 trap squares by the ice shard beside him at 223°, away from the add
-  tank, healers in the square nearest the centre ring's edge; a group whose square a trap fouls
-  moves to a free one. Plan decision 308 moves the healers to (174, 32.5) behind him and the ranged
-  to the two squares nearest AT; 371 moves AT and the squares to the guide's (Layout).
-- The user (plan decision 321; on `69c58383e` 141 of 168 25H Shockwave deaths stood within 45° of
-  the add's front, the outward line from AT pointing at the healers and ranged at 140-180°; on
-  `56e84e0b1` a face spot 2.5 yd past the adds, re-latched only on a 2 yd move, let one sliding 1.3
-  yd turn the cone 30-41° onto square 1 at 18-22 yd, all 17 of the 25N free tank's hits past its
-  victim): the free tank stands between its adds and the 137° ice shard, as in the kill videos, so
-  Shockwave goes into the shard; the 223° shard sits behind the squares. Melee leave the cone the
+- The user (plan decision 386), RG (its drawing of the walk; the melee, ranged and Shambling
+  triangle; the end near the edge for the first winter), on `910f38ce5` (25H, in squares by the
+  stairs: Shockwave 210 deaths, a member in a held Shambling's cone in 26% of its samples, 81 trap
+  hits from melee crossing 7 traps): phase one is the ring walk (Layout, Duties), every held
+  Shambling faced away from both camps, each after the first pulled in by a hunter's Distracting
+  Shot, a trap on the main tank passed on the rim side, and a DPS death knight holding the ghouls in
+  the melee. RG names no moment to step: a step per trap at a group's place fits our pace, as 25H
+  drew a median 9 traps before the first winter at 2:35 (25N, with none, at 2:01), and his health
+  closes the rest. What it must improve is how fast the plague kills: on `910f38ce5` 19 and 23 of the 30
+  first and second 25H Shamblings died before the winter, 7 and 0 at 25N, with the plague on them
+  for 31% and 41% of their lives (25N 41% and 36%), its stacks sound (25H a median 3.4 and 7.9 a
+  tick) and cures a median 0.2 s after `delivered`; for 25-35% of those lives it sat on a ghoul
+  beside them, which the death knight now keeps by him. A ghoul's death or its plague running out
+  also adds a stack, so the second Shambling's ticks may come out lighter. Replaces 92's and 371's
+  squares and AT, 321's facing into the ice shard, 348's hold, 351's turn of the layout and 372's
+  free tank on every ghoul.
+- The free tank's spot 4 yd past the foremost Shambling and its 0.5 yd re-latch: on `56e84e0b1` 2.5
+  yd past, re-latched only on a 2 yd move, let one sliding 1.3 yd turn the cone 30-41° onto the
+  healers at 18-22 yd, all 17 of the 25N free tank's hits past its victim. Melee leave the cone the
   turn is heading for, since the tank's walk outruns the adds' turn.
 - The user (plan decisions 307-315; Shambling melee 13.9 deaths a 25H pull on `3f864d085`, 395 of
   417 after the first tank death, the free tank first to die in 24 of 30; on `d4ae82a96` 17 of 135
   25H Shamblings hit a non-tank first with the free tank alive, 22-54 yd off at 3.5 s, and 9 of 12
   plague ticks taken had no curer within 30 yd): no Shambling melee deaths. Every phase one plague
-  goes to the pile (308, replacing 226's first two and 278's 20 yd), the healers' square 23 yd from
-  AT (18 put them in its Shamblings' cones); one tank healer per tank and externals on the loaded
-  free tank (309, its 60% lane-tunable); no soulstone, battle res or Shambling stand-in for a dead
-  free tank (311); redirects onto it at each emerge (312); its reaper button at any health and
-  buttons saved 15 s before (314, amending 304's 70%), its taunt kept 8 s before (315). The
-  investigation's lane fixes: running area channels stop near an unheld Shambling; the free tank's
-  own button under load; the reach walk forced and capped at 35 yd.
+  goes to the pile (308, replacing 226's first two and 278's 20 yd); one tank healer per tank and
+  externals on the loaded free tank (309, its 60% lane-tunable); no soulstone, battle res or
+  Shambling stand-in for a dead free tank (311); redirects onto it at each emerge (312); its reaper
+  button at any health and buttons saved 15 s before (314, amending 304's 70%), its taunt kept 8 s
+  before (315). The investigation's lane fixes: running area channels stop near an unheld Shambling;
+  the free tank's own button under load; the reach walk forced and capped at 35 yd.
 - A hold of every DPS bot on him (25N on `f094c7a60`: about 1,100 pet casts on him meanwhile): the
   brake moves a braked bot's pets too.
 - `--guide` `add tank` on `f12edcb70` (an emerge with the free tank past Taunt's 30 yd went
   untaunted to a non-tank, 12 of 61 at 25H, 11 of 108 at 25N; a Shambling lands 1-30 yd in front of
-  him, up to 57 yd from AT at 25H once traps move him): the free tank walks to 27 yd of the
+  him, up to 57 yd from its spot at 25H once traps move him): the free tank walks to 27 yd of the
   Shambling it must taunt, capped at 35 yd while holding another, whose cone it would drag at the
   raid. The cap was 12 yd until `add6f2e78`: there all 12 heroic emerges needing a longer walk went
   untaunted (to healers 9 times), against 5 of 56 within it; 28 until plan decision 307.
 - Deaths on `f12edcb70` (25H: a warrior tank without Defensive Stance at the pull in 7 of 10 pulls,
   dead in 6, his hits 53-72k against 58.7k health, 41-45k with it; a druid out of Bear Form took
   103k; the class stance node ranks under the raid rows): tanks take their form from the intro.
-- `--guide` `holder adds` and `--tanks` on `f094c7a60` (25N, AT 8.4 yd from him: 22 of 23
+- `--guide` `holder adds` and `--tanks` on `f094c7a60` (25N, 8.4 yd from him: 22 of 23
   Challenging Shouts and Roars took him too, 18 role swaps right after one; 20 Shamblings turned
   from the free tank onto the holder after its Thunder Clap, Swipe or Shockwave): no area taunt
   with him in reach; the holder's area damage held near a Shambling it may pull.
@@ -491,15 +515,15 @@ Source, then the choice:
   the boundary, died in its cone, 87 of 182 deaths past the victim, mostly at its first Shockwave;
   in phase one the trap guard drops their set-behind; a free tank's trap dodge or re-latch put it
   inward of its Shambling, turning the cone across the raid): melee also leave any Shambling's cone,
-  and the free tank's dodge and re-latch keep the Shambling it holds faced away (outward, then into
-  the shard: decision 321 above). Plan decision 218,
+  and the free tank's dodge and re-latch keep the Shambling it holds faced away. Plan decision 218,
   `--shockwave` on `72e8bfe59` (25H: 15 free tank casts more than 8 yd off its Shambling, stunned or
   slowed on its walk in, killed 28, 22 before any tank died): the free tank fetches it. Within 10 yd
-  of him it fetches from its AT side (plan decision 279): outward from C there pointed the cone
-  through the melee behind him, the first 25N Shambling killing 2, 7 and 10 at 0:36 in three pulls
-  on `7f46b4b07`; on `251390026` 16 25H free tank casts there killed 31. Kept at 25N (plan decision
-  289): on `ba5375e96` two casts killed 9 there after the fetch walk, its re-aims refused while its
-  first move's booking ran, carried the tank past its Shambling. `--shockwave`
+  of him it fetches from its own place's side (plan decision 279): outward from C there pointed the
+  cone through the melee behind him, the first 25N Shambling killing 2, 7 and 10 at 0:36 in three
+  pulls on `7f46b4b07`; on `251390026` 16 25H free tank casts there killed 31. Kept at 25N (plan
+  decision 289): on `ba5375e96` two casts killed 9 there after the fetch walk, its re-aims refused
+  while its first move's booking ran, carried the tank past its Shambling.
+  `--shockwave`
   on `72e8bfe59` (25H: 46 of 47 melee hits within 8 yd of a Shambling came with no boundary step and
   a trap within 15 yd, every back-half 4 yd spot inside its 11 yd): the step tries wider rings.
   `--shockwave` on `241489236` (25H: the free tank's casts hit 71 past the victim, 59 melee; 33
@@ -570,28 +594,32 @@ Source, then the choice:
   the duties rerun on the scan that sees it rather than waiting out their 250 ms.
 - The user (plan decision 200), `--adds` on `ab30657c7` and `eb505e4c1` (25H: 5, then 13 of 29 open
   Enrages, in 8 pulls, had every living hunter 39-57 yd from a Shambling 14-38 yd out from C; the
-  ranged nodes then nearest AT can't reach one 36 yd out): the cover hunter. `--adds` on
+  ranged nodes then nearest the pile can't reach one 36 yd out): the cover hunter. `--adds` on
   `eb505e4c1` (15 of 68 Tranquilized Enrages at 25H and 29 of 51 at 25N took two shots, a second
   hunter called while the first shot flew; two open ones were called to a hunter 4 yd off): the call
   skips a hunter too close to shoot and holds 1.5 s past a shot.
-- Script (arms after 5 s; any unit within 3 yd, a pet, totem or human too, fires its 10 yd throw): every
-  bot keeps off traps, not only the main tank (11 yd until plan decision 371's 6). `--traps` on
-  `852104884` (25H: 5,647 fresh dodges, healers up to 33 a pull, most right after a stand walk,
+- Script (arms after 5 s; any unit within 3 yd, a pet, totem or human too, fires its 10 yd throw):
+  every bot keeps off traps, not only the main tank. The user (plan decision 371): clearances key on
+  the 3 yd trigger, not the throw, since at 11 yd four live traps left nowhere to stand. `--traps`
+  on `852104884` (25H: 5,647 fresh dodges, healers up to 33 a pull, most right after a stand walk,
   1,890, or a set-behind step, 1,781, crossed the 10.5 yd the walks then kept only 3.5 yd off):
   walks stay out of the trigger ring and set-behind waits near a trap.
 - WT, WH, `spell_cone`: two winter clusters, Pain and Suffering's half-width plus 8° apart, growing
-  away from each other (two centred clusters of 6 yd slots don't fit the margin); healers split but on
-  10N. No pre-move at 71.5% or 41.5%, which keeps phase two's stack for the Val'kyrs.
+  away from each other (two centred clusters of 6 yd slots don't fit the margin); healers split but
+  on 10N. Plan decision 386: the first winter's lie beside the ring walk's end, mirrored so the
+  ranged cluster is the one nearest M9. No pre-move at 41.5%, which keeps phase two's
+  stack for the Val'kyrs.
 - Script (a sphere spawns within 10 yd of him and follows a random player at 3 yd/s), WH (hunters
-  suit spheres): off 10N the ranged cluster sits 44 yd or more off every path to the tank cluster, so
-  the sphere guards stand in its middle, on a 25-man roster within 27 yd of every path to it and 7-29
-  yd from the spirit spots; on 10N the ranged cluster at 20.5° covers them already.
-- Gap lanes' one-bot-tank rule, WH (ghouls are plague fodder, abysmal damage): the stand-in holds
-  ghouls only. Taunt needs Defensive Stance and Growl bear form, so no warrior or druid. No stand-in
-  takes a Shambling, a Raging Spirit, the Soul Reaper swap or a siphoner: `creature_template` swings
-  of 50/131.9/90.5/214.8 × 177 per 2 s (Shambling, +200% enraged), 66.4/152.4/95.2/219.2 (spirit)
-  and 139/276.1/244.3/492.9 per 1.5 s (him, +100% haste after Soul Reaper) kill a damage dealer, and
-  Life Siphon heals the Val'kyr 10× whoever it hits.
+  suit spheres): off 10N the ranged cluster sits 44 yd or more off every path to the tank cluster,
+  so the sphere guards stand in its middle, on a 25-man roster within 27 yd of every path to it and
+  7-29 yd from the spirit spots; on 10N the ranged cluster at 20.5° covers them already.
+- Gap lanes' one-bot-tank rule, WH (ghouls are plague fodder, abysmal damage): a damage dealer holds
+  ghouls only, a paladin one only with no DPS death knight and one tank player. Taunt needs
+  Defensive Stance and Growl bear form, so no warrior or druid. None takes a Shambling, a Raging
+  Spirit, the Soul Reaper swap or a siphoner: `creature_template` swings of 50/131.9/90.5/214.8 ×
+  177 per 2 s (Shambling, +200% enraged), 66.4/152.4/95.2/219.2 (spirit) and 139/276.1/244.3/492.9
+  per 1.5 s (him, +100% haste after Soul Reaper) kill a damage dealer, and Life Siphon heals the
+  Val'kyr 10× whoever it hits.
 - Instance script (the ring is down from the first Quake's shatter until the second winter's cast),
   AG (plan decision 232: wait on the broken ring's spurs at the 45 yd edge): bots wait at 46 yd,
   inside the crack triggers at 47-51. WT, WH: each Raging Spirit on the tank holding fewer, held
@@ -663,7 +691,7 @@ Source, then the choice:
   beacons the lowest tank: Beacon of Light spent 2,419 s on the free tank against the holder's 4,437
   at 25H, 5,898 against 4,831 at 25N): Beacon stays on the holder, and paladin tank healers heal the
   free tank and Infested members through it. `--tanks` on `add6f2e78` (25N: at the phase two change
-  every healer walked from its square to the stack, the stack node ranking over the split heal; the
+  every healer walked from its phase one seat to the stack, that node ranking over the split heal; the
   tank healers healed the tanks 9-102k, median 33k, of a median 113k taken in its first 8 s, and 7
   of 29 pulls lost a tank within 11 s): phase two tank healers hold the walk to heal, stopping one
   already in flight (iccn21 and iccn13 walked before a tank was in reach and low). Not in the edge
@@ -688,8 +716,7 @@ Source, then the choice:
   holding the carriers. Plan decision 123, script (passive and attackable on his walk to C at about
   12 yd/s, `boss_the_lich_king.cpp:774-791`): from 43% once the wave is dead the set drags him 34
   yd north (holder at 37, stack at 29), so the walk back is damage (`walkback`, both winters). At
-  70% none: from his phase one spot, about (179, 19.5), out to the intro stop at 38.6 yd adds about
-  1.6 s of walk but costs about 2.6 s of melee chase and leaves the ranged's 30 yd reach.
+  70% the ring walk already ends 43 yd out (plan decision 386).
 - WT, WH: phase three side swapped at each Vile Spirits cast; the soaker's immunity first, Ice Block
   last since it roots the mage, then the free tank whether or not it has a button. VG (phase three
   map: him at the edge): the side 32 yd out, so a puddle slide (anchor within 40 yd of C) keeps every
@@ -697,25 +724,12 @@ Source, then the choice:
 - WH: inside normal Frostmourne, DPS on the warden with a kick, healers on Terenas with a dispel. WH,
   IC: heroic Frostmourne moves as one group behind a leader, so reach is held there.
 - Harvest Soul's hold keys on its stun: Harvest Souls 73654 has no duration.
-- The user, plan decisions 347-351 (25H on `6bfeb8f2b`: melee reached him 4-10 s after the pull,
-  stood in front of him fleeing a held Shambling's cone, the shadow priest died to a waiting free
-  tank's Shambling and stood off its square after three trap dodges, and only 5 of 22 stood past
-  45 yd 5.5 s after the first winter's cast): melee open behind his stop out of his reach (347); the
-  holder keeps him where melee behind him stand outside every cone and boundary with room to step
-  off a trap, L1 moved in (348); no channelled area spell in phase one, the ghouls left to the
+- The user, plan decisions 347, 349 and 350 (25H on `6bfeb8f2b`: melee reached him 4-10 s after the
+  pull, stood in front of him fleeing a held Shambling's cone, and the shadow priest died to a
+  waiting free tank's Shambling and stood off its square after three trap dodges): melee open behind
+  his stop out of his reach (347); no channelled area spell in phase one, the ghouls left to the
   plague (349); the free tank faces every held Shambling where no member stands, also on a reach
-  walk, and a ranged bot walks back to its square round traps (350); from about 75% the phase one
-  layout turns toward the winter clusters (351).
-- The user, plan decisions 371-372 (AG's trap squares; on `0da797d16` 25H `229 squares` missed in
-  24 of 30 pulls, `348 front` in 21, and the free tank held a median 41% (25N) and 33% (25H) of
-  phase one ghoul samples, each ghoul reaching it a median 16-18 s after its spawn): phase one in
-  the guide's touching 10 yd squares, his two at the foot of the throne stairs, a 2×2 block inside
-  the centre ring for the healers and both ranged groups with one spare; a group whose square a trap
-  takes steps into a free one, the holder moves him into his second, and the free tank holds its
-  pile beside the block in a carrier's reach of every square (371, replacing 229's and 308's square
-  spots and 348's L1; 351's drag stays). The clearances key on the trap's trigger, not its throw,
-  so neighbours stand inside a throw as the guide's squares do. The free tank picks each ghoul wave
-  up with its class's area threat, a loose Shambling still first (372).
+  walk, and a ranged bot walks back to its place round traps (350).
 
 ## Cheats
 
@@ -754,15 +768,12 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   one walking to its tank.
 - Only melee DPS with no stand step out of a Shockwave cone: one loose on a non-tank still hits
   whoever stands beyond its victim (25H on `eb505e4c1`: 99 hits past the victim, 94 after the first
-  tank death, which loosens them; on `241489236` about 133, mostly on the squares), and a free tank
-  whose trap leaves no clear spot facing its Shambling into the shard takes the nearest clear one.
-  A Shambling stunned on its walk in still fires from where it stands until the fetching free tank
-  arrives, and none is fetched while the free tank holds another within 8 yd. One beside him that
-  the holder out-threatens goes back to the holder as the free tank's taunt aura ends and fires
-  through the melee whatever the fetch side (25N on `251390026`: 6 died at 0:36 in one pull). A
-  cone pointed at AT still crosses the raid once heroic traps drag him near AT (25H on
-  `251390026`: of 34 hits past the victim from free tank casts within 10 yd of him, 13 came from
-  casts within 90° of the line to AT, 7 deaths from one with him 7 yd from AT). On `72e8bfe59` 13
+  tank death, which loosens them; on `241489236` about 133), and a free tank whose trap leaves no
+  clear spot facing its Shambling along `away` takes the nearest clear one. A Shambling stunned on
+  its walk in still fires from where it stands until the fetching free tank arrives, and none is
+  fetched while the free tank holds another within 8 yd. One beside him that the holder
+  out-threatens goes back to the holder as the free tank's taunt aura ends and fires through the
+  melee whatever the fetch side (25N on `251390026`: 6 died at 0:36 in one pull). On `72e8bfe59` 13
   of 47 melee hits beside a trap had a clear back-half spot yet no boundary step, cause unknown.
 - The Defile pre-spread runs on a timer model: a cast his other casts hold back more than 2.5 s
   past due finds the raid back at the stack (`--defile` `prespread` per cast).
@@ -792,10 +803,14 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   there may bounce (`--stands` moves). A chaser walks round only the first puddle in its line, and a
   ranged one with a puddle in between shoots only from in range.
 - A bot whose trap dodge found no clear spot holds inside the throw rather than reaching.
-- Square seats stand inside a trap's 10 yd throw, so a pet or totem stepping within 3 yd of it still
-  throws its neighbours (plan decision 371).
-- Faced west from square 5, he spawns his Shamblings toward 150-160°, where the floor reaches 50-62
-  yd: whether one lands past the stairs' 46 yd edge is unchecked.
+- A place slid only 7 yd off a trap leaves neighbours inside its 10 yd throw, so a pet or totem
+  stepping within 3 yd of it still throws them.
+- The ring walk (plan decision 386) has no pull yet. Unprobed: the free tank's stands 4 yd and more
+  past I9 and I10, 45-55 yd out by the 223° shard, and their sight of the middle line; the first
+  winter's mirrored slots and spirit spots. On 10N the free tank's first winter spot (280, 62) sits
+  beside the ranged cluster.
+- Every roster pool has two DPS death knights, so the free tank's ghoul pickup and a paladin holder
+  run in tests only once both are dead.
 - Trap reach and the walk round a puddle have no cap like the stands' 15 s: one that never lands holds
   its bot until the pick moves 2 yd, the trap goes or the Val'kyr drops (`lk.trap` `reach`, `lk.valkyr`
   `round`).
@@ -813,23 +828,24 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 ## Targets for the next pulls
 
 25N first: `--guide` every line PASS; `--phases` steps one, winter1, two, winter2, three, outro;
-`--tanks` one holder per phase, a reaper swap on every Soul Reaper, each taker with a button at its
-taunt and none dying, `lk.brake` on the free tank;
-`--plague` every carrier `delivered` (`far` past a run before the first tick), no tick taken, few
-`emergency` cures; `--ghouls` each wave on the free tank within seconds of its spawn; `--adds`
-every Enrage stunned in its cast or Tranquilized; `--shamblings` each Shambling's first victim the
-free tank; `--leftovers` any alive into the first winter only on a
-tank, none into phase two; `--shockwave` no one hit but its victim, cones into the 137° shard;
-`--redirects` windows on the holder and, in the winters, on spirit tanks; `--infest` each Infest
-cleared before its ticks ramp, most members shielded at each phase one and two hit; `--stands`
-ranged and healers on `square` stands; `--winters` a third of the ranged as sphere guards, `winter
-sphere` steps, spheres killed before Ice Burst and the Quake hold; `--spirits` each spirit on a
-tank till it dies; `--shriek` nobody hit past the victim; `--valkyrs` chained stuns, `inferno` in waves 1-3, no drop,
-`round` only beside a puddle; `--defile` runs with no puddle hits, `prespread` before each cast;
-`--vile` one soaker, no burst on the stack; `--frostmourne` the warden killed. 25H: the same plus
-`--traps` with no hit, `reach` over `hold` and few square moves, Frenzy stuns and tank buttons,
-siphon taunts, bomb dodges with no death inside and no `winter2` after the return. With one tank
-player, `--tanks` names a stand-in.
+`--tanks` one holder per phase, a ghoul holder (`3`) while a DPS death knight lives, a reaper swap
+on every Soul Reaper, each taker with a button at its taunt and none dying, `lk.brake` on the free
+tank; `--round` a step per trap at a place and the end by 70%; `--life` the first two Shamblings
+dead before the first winter; `--plague` every carrier `delivered` (`far` past a run before the
+first tick), no tick taken, few `emergency` cures; `--ghouls` each wave on its holder within seconds
+of its spawn; `--adds` every Enrage stunned in its cast or Tranquilized; `--shamblings` each
+Shambling's first victim the free tank, or the hunter that pulled it; `--leftovers` any alive into
+the first winter only on a tank, none into phase two; `--shockwave` no one hit but its victim, the
+free tank's cones 120° or more off the camps; `--redirects` windows on the holder and, in the
+winters, on spirit tanks; `--infest` each Infest cleared before its ticks ramp, most members
+shielded at each phase one and two hit; `--stands` ranged and healers on `middle` stands;
+`--winters` a third of the ranged as sphere guards, `winter sphere` steps, spheres killed before Ice
+Burst and the Quake hold; `--spirits` each spirit on a tank till it dies; `--shriek` nobody hit past
+the victim; `--valkyrs` chained stuns, `inferno` in waves 1-3, no drop, `round` only beside a
+puddle; `--defile` runs with no puddle hits, `prespread` before each cast; `--vile` one soaker, no
+burst on the stack; `--frostmourne` the warden killed. 25H: the same plus `--traps` with no hit and
+`reach` over `hold`, Frenzy stuns and tank buttons, siphon taunts, bomb dodges with no death inside
+and no `winter2` after the return.
 
 ## Test runs
 
@@ -930,9 +946,10 @@ in 9, best 38%, median wipe 9:38, dying to his melee (197), Raging Spirit melee 
 wipe 3:58, dying to his melee (195), Shambling melee (183, 6.1 a pull against 13.4) and Shockwave
 (168). His first swing killed the healers' paladin at 0:00 in 26 25N and 17 25H pulls, and the
 free tank's own Shockwave hits past its victim rose to 86 (51), 57 on the healers' square; both
-answered in the squares row. Reaper takers dying within 15 s 9 (12). `--guide` misses of 30 (25N
-and 25H): 308 plague 13 and 28, add tank 12 and 25, 233b burst 19 and 7, healer split 14 and 3; at
-25N 233c shriek 24, reaper swap 5; at 25H 229 squares 23, 233a frenzy 22, enrage 18.
+answered, by the engage seat and plan decision 386. Reaper takers dying within 15 s 9 (12).
+`--guide` misses of 30 (25N and 25H): 308 plague 13 and 28, add tank 12 and 25, 233b burst 19 and 7,
+healer split 14 and 3; at 25N 233c shriek 24, reaper swap 5; at 25H 229 squares 23, 233a frenzy 22,
+enrage 18.
 
 **Then** on `56e84e0b1` (the engage seat, the reaper taker held within 25 yd, square 1 at (181.5,
 34.9)), 30 pulls each, all wipes: no death before 0:23 (43 pulls of 60 had one at 0:00 before); 25N
@@ -972,7 +989,7 @@ past 45 yd; at 25H 39% of melee samples near him stood in front of him or in a c
 in a held Shambling's cone in 14% of its samples, and 44% of trap dodges were back in a square 8 s
 later.
 
-**Now** on `0da797d16` (plan decisions 347-351: melee open out of his reach, no phase one
+**Then** on `0da797d16` (plan decisions 347-351: melee open out of his reach, no phase one
 channels, held cones faced off members, the drag from 75%), 30 pulls each, all wipes: 25N wipes at
 68-69% in the first winter in 18, reaches 39% in 5, median low 69% (A), 56% (B), 68% (C), median
 wipe 4:06, dying to his melee (199), Raging Spirit melee (180) and Soul Shriek (159); 25H a median
@@ -983,8 +1000,21 @@ winter` 12 and 19. The free tank held a median 41% (25N) and 33% (25H) of phase 
 each ghoul reaching it a median 16 and 18 s after its spawn; of 92 and 153 phase one plagues 11%
 and 42% ended on nobody.
 
-**Open:** the 25H free tank dying under two to four Shamblings and emerges past its reach going to
-healers, loose ones' Shockwave on the 25H squares, the free tank's reach walk turning its held
+**Now** on `910f38ce5` (plan decisions 371-373: the guide's trap squares, he moved between two, the
+free tank picking up each ghoul wave), 30 pulls each, all wipes: 25N reaches phase two in 30, 18 of
+them ending at 67-69%, the second winter in 9 and phase three in 4, best 38%, median low 69% (A),
+68% (B), 67% (C), median wipe 4:00, dying to his melee (211), Raging Spirit melee (206), Shockwave
+(141) and Soul Shriek (134); 25H the first winter in 28, phase two in 14, best 62%, median low
+69-70%, median wipe 3:45, dying to Raging Spirit melee (216), Shockwave (210), Shambling melee (164,
+5.5 a pull) and Soul Shriek (105). Each bot stood in its square and he in his in nearly every pull
+(`371 his` missed 5 of 30 at 25H), Shadow Traps hit 81 from 7 crossed, the free tank held 57% and
+56% of the ghouls (41% and 33%), 12 s after their spawn (16-18), and 1 and 7 pulls lost over 25% of
+their plagues to nobody; its held Shamblings had a member in their cone in 26% of samples at 25H, up
+from 9%. The ring walk of plan decision 386 replaces that layout and has no pull yet.
+
+**Open:** how long phase one's Shamblings outlive the plague (`--life`); the 25H free tank dying
+under two to four Shamblings and emerges past its reach going to healers, loose ones' Shockwave on
+the 25H raid, the free tank's reach walk turning its held
 Shamblings' cones inward (15 25H hits on `56e84e0b1`), 25H plague carriers with no walk clear of
 the traps (`stranded`, 54 of 67 misses on `69c58383e`), 25N carriers at the pile with melee DPS
 on the adds' sides until an emergency cure jumps it onto them, a resisted Hand of Reckoning on a
@@ -996,9 +1026,7 @@ Frenzies on `56e84e0b1` drew no button); at 25N a tank dying in phase two's firs
 30), the new holder dying in his +100% haste 5-10 s after a Soul Reaper swap (9 of 172 takeovers
 on `69c58383e`), Soul Shriek in the first winter (114 deaths, 78 melee) and in phase two (melee
 just behind a spirit, cones during the Val'kyr drag, a spirit on the holder by C aimed at the
-raid), Raging Spirit melee at both, a leftover Shambling chasing the free tank from the turned AT (-45°) through the tank
-cluster to its winter spot (7, 62) (on `0da797d16` its Shockwave killed 53 at 25N in the first
-winter's first 10 s, in 13 pulls, and 24 in 8 at 25H; 18 in 9 at 25N before the drag), the Val'kyr
+raid), Raging Spirit melee at both, the Val'kyr
 drag, split and drops, Soul Reaper cover, the second winter (11 members falling through the floor
 45-49 yd out in each of two 25N pulls on `ba5375e96`, cause unchecked).
 
@@ -1007,7 +1035,9 @@ drag, split and drops, Soul Reaper cover, the second winter (11 members falling 
 | Key | Shape | Says |
 |---|---|---|
 | `lk.phase` | per bot | `one`, `winter1`, `two`, `winter2`, `three`, `frostmourne`, `outro` |
-| `lk.tank` | traced map, tank | `1` holder, `2` free, `3` stand-in, `0` off |
+| `lk.tank` | traced map, tank | `1` holder, `2` free, `3` the damage dealer holding the ghouls, `0` off |
+| `lk.step`, `lk.stepfor` | traced value | phase one's ring step, `0`-`9`; the Shadow Trap the newest one was for, `0` a catch-up on his health |
+| `lk.outer`, `lk.middle`, `lk.inner` | traced value | the three lines' places in force, slid ones included |
 | `lk.healer` | traced map, healer bot | `1` on the tanks, `2` free, `3` on the raid |
 | `lk.brake`, `lk.addbrake`, `lk.spiritbrake`, `lk.spiritwait` | traced set | `1` braked on him by threat; on a Shambling; on a Raging Spirit; on one not yet settled; `0` free |
 | `lk.infest` | traced value | the shield window before `1` a phase one or two Infest, `2` a heroic Harvest Souls; `0` |
@@ -1015,16 +1045,16 @@ drag, split and drops, Soul Reaper cover, the second winter (11 members falling 
 | `lk.cover` | traced map, bot | the raid cooldown it casts on the next hit, `1`-`5` as in Duties |
 | `lk.external` | traced map, bot | the Soul Reaper victim, loaded free tank or low holder its external goes on |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
-| `lk.stand` | per bot | `opening`, `melee opening`, `holder <n>` (his square), `addtank`, `addtank face` (between its Shamblings and the shard), `addtank reach` (to taunt range, forced), `addtank fetch` (to its far Shambling), `addtank pickup` (into its pickup spell's reach of the ghouls), `square <n>` (the square it holds, 1-6; `square <n> engage` the free one while he engages), `cover <shambling>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `winter sphere`, `spirit`, `quake`, `none` |
+| `lk.stand` | per bot | `opening`, `circle` (a warlock at the end place before the pull), `melee opening`, `holder <n>` (its outer stop, `slid` off a trap), `addtank`, `addtank face` (past its Shamblings along `away`), `addtank reach` (to taunt range, forced), `addtank fetch` (to its far Shambling), `addtank pickup` (into its pickup spell's reach of the ghouls), `middle <n>` (its middle stop; `engage` at M2 while he engages, `circle` a warlock at M9 already, `slid` off a trap), `distract` (into Distracting Shot's reach), `cover <shambling>`, `winter tank <n>`, `winter guard <n>`, `winter ranged <n>`, `winter sphere`, `spirit`, `quake`, `none` |
 | `lk.stack` | per bot | `p2 holder`, `p2 holder leftover` (the holder while a spirit is on it), `p2 free`, `p2 leftover` (the free tank while a spirit lives), `p2 <n>`, `p2 spirit`, each `p2` but `spirit` also as `p2 drag …` or `p2 edge …`, `p3 east\|west holder\|free\|<n>\|spirit`, `fm`, `none` (n from 1, nearest him); a free tank's spot pulled into taunt reach adds `reaper`, a walk detouring or held by a Soul Shriek cone ends `cone`, a phase two tank healer's walk held to heal ends `heal` |
 | `lk.taunt` | per tank, DK, paladin | `reaper`, `back`, `spirit`, `add`, `emerge` with the unit, `none` |
-| `lk.pickup` | per tank | the free tank's ghoul pickup: `dnd`, `clap`, `swipe`, or `grip`, `shield`, `throw`, `faerie` with the ghoul, `defense` with the member; `walk <rule>` into its reach; `none` |
+| `lk.pickup` | per tank, DPS DK | the ghoul holder's pickup: `dnd`, `boil`, `clap`, `swipe`, or `grip`, `shield`, `throw`, `faerie` with the ghoul, `defense` with the member; `walk <rule>` into its reach; `none` |
 | `lk.plague` | per bot | `walk <add>`, `delivered <add>`, `isolate`, a pile plague isolating: `far` (no run reaches the pile before the first tick), `stranded` (no walk found); `none` |
 | `lk.cure` | per priest, paladin, shaman | `delivered`, `addtank`, `isolated`, `emergency` with the carrier, `totem`, `none` |
 | `lk.enrage`, `lk.silence` | per hunter; per priest, paladin | the Shambling casting or holding an Enrage; the silenced member; `none` |
 | `lk.trap` | per bot, heroic | `dodge`, `reach`, `hold` with the trap, `none` |
 | `lk.boundary` | per melee DPS bot | `step` (inside its 3 yd) or `cone` with the fouling Shambling, `front` (in front of him), `none` |
-| `lk.drag` | traced value | degrees the phase one layout has turned toward the winter clusters, `0` above 75% |
+| `lk.distract` | per hunter | `shot <shambling>`, its Distracting Shot; `none` |
 | `lk.defile` | the target | the listener's cast, with its 10 yd hazard circle |
 | `lk.defilerun` | per bot | `run`, `clear`, `spread`, `prespread` (before a due cast), `puddle <defile>`, `none` |
 | `lk.valkyr` | per bot | `dps`, `round`, `edge`, `stun`, `slow`, `inferno` with the Val'kyr, `none` |
@@ -1039,10 +1069,12 @@ Change-only per bot; units are guid counters. Traces before plan decision 323 al
 and the `focus` stand and target.
 
 `tools/botobs/bosses/the_lich_king.py`: `--phases`, `--tanks`, `--stands`, `--plague`, `--ghouls`,
-`--adds`, `--shamblings`, `--leftovers`, `--shockwave`, `--redirects`, `--spirits`, `--shriek`,
-`--infest`, `--traps`, `--winters`, `--valkyrs`, `--defile`, `--vile`, `--frostmourne`, `--targets`,
-`--cheats`, `--guide`; `--summary` is the banner, `--shamblings`, `--shockwave`, `--spirits`,
-`--shriek` and `--infest`. `--tanks` counts externals by their target's `lk.tank` role (the holder
+`--adds`, `--shamblings`, `--life`, `--leftovers`, `--shockwave`, `--redirects`, `--spirits`,
+`--shriek`, `--infest`, `--traps`, `--round`, `--winters`, `--valkyrs`, `--defile`, `--vile`,
+`--frostmourne`, `--targets`, `--cheats`, `--guide`; `--summary` is the banner, `--shamblings`,
+`--shockwave`, `--spirits`, `--shriek` and `--infest`; `--window <report>...` runs over every pull a
+window report lists, printing `--guide`'s misses by composition and `--life`'s medians. `--tanks`
+counts externals by their target's `lk.tank` role (the holder
 split by a Soul Reaper on it), sums Beacon of Light time by role, and ends with each phase two
 holder change and how long its spirits stayed on the new holder, then phase two's pickup: tank
 deaths within 15 s of
@@ -1050,11 +1082,14 @@ its start, the tanks' damage taken and the tank healers' healing on them in its 
 tank healers holding their walk to heal, then per Soul Reaper takeover the taker's health at its
 reaper taunt, its button, its death within 15 s and the tank healers' healing on it in the 5 s
 before;
-`--traps` names the walk each bot took in the 1.5 s before a fresh dodge, then the square moves
-(bots making the same `square <n>` change within 1.5 s counted as one group's) and his `holder
-<n>` ones;
+`--traps` names the walk each bot took in the 1.5 s before a fresh dodge; `--round` lists each ring
+step with its cause and his health, traps that landed at a place with no step, and each line's
+distance to its place; `--life` gives each phase one Shambling its life, the plague's share of it,
+its first tick, ticks and stacks, what else hurt it, where the plague was meanwhile, every jump by
+the unit it left and the wait from `delivered` to the cure; a tick is a drop of 1.6% or more between
+snapshots, since traces log no aura on an add, so a splash burst can pass for a one-stack tick;
 `--ghouls` splits phase one ghoul snapshots by their victim's duty, times each ghoul from its first
-snapshot to its first on the free tank or stand-in, and prints `lk.pickup`; `--defile` counts the
+snapshot to its first on its holder, and prints `lk.pickup`; `--defile` counts the
 members within 5 yd of another at each landing by their duty 1.5 s before; `--adds` gives each open
 Enrage every hunter's distance at the cast (counting those with every living one past 35 yd) and
 each cover hunter's distance to its Shambling each second (median, share within 30 yd).
@@ -1083,15 +1118,13 @@ Disengage by 3 s past every wave, waves being first sightings 20 s apart, judged
 yd or more from the median living member to its nearest on the platform, the median over Defile
 landings), `sacrifice` (a Divine Sacrifice in a phase three Vile Spirits wave), `side` (him a median
 28 yd or more off C in phase three) and `nitro` (no Nitro Boosts outside a winter, a Necrotic Plague
-or a Defile on the user). Then a line per plan decision, named by its number: `226 plague` (phase
-one's first two fresh plagues landing on a Shambling or ghoul at their first removal, the later ones
-on nobody, but one on the `lk.tank` free tank or stand-in at the cast on an add; a plague lands on
-the member given the jump aura (70338/73785/73786/73787) within 0.25 s of the removal, else on the
-carrier's nearest living add within 10 yd at the samples nearest it, since the core casts the jump
-on every removal, reach or not, and traces log no aura on an add; it also counts the first two
-landing on a member,
-and judges one of them by the later rule when its carrier's nearest sample to the cast stood over
-20 yd from every living add on the free tank or stand-in, or every living add while they hold none),
+or a Defile on the user). Then a line per plan decision, named by its number: `308 plague` (every
+fresh phase one plague landing on a Shambling or ghoul at its first removal, or on nobody when its
+carrier's nearest sample to the cast stood over 35 yd from every living add on the `lk.tank` free
+tank, or every living add while it holds none; a plague lands on the member given the jump aura
+(70338/73785/73786/73787) within 0.25 s of the removal, else on the carrier's nearest living add
+within 10 yd at the samples nearest it, since the core casts the jump on every removal, reach or
+not, and traces log no aura on an add),
 `323 dps` (of phase one DPS casts at him or an add, 90% at him), `227 p2 shield`
 (a third of phase two Infest hits shielded), `228 redirects` (a Misdirection or Tricks window
 opening, in every winter with a hunter or rogue alive, on a tank a Raging Spirit snapshot names as
@@ -1105,41 +1138,38 @@ cast), `233e fm cover` (a raid cooldown round every landing 6.25 s after it), `3
 within 8 yd of him a median 3 s or less after his first snapshot with a victim), `348 front` (10%
 or less of phase one melee DPS samples within 10 yd of him, his victim left out, within 60° of his
 facing or in a Shambling's 3 yd boundary or 22 yd, 60° cone while it has another victim), `349
-channels` (no phase one Blizzard, Hurricane, Volley, Mind Sear or Rain of Fire), `350a facing` (no
-Shockwave hit past the free tank, a member in its held Shamblings' cones in 5% of their phase one
-samples or less, `addtank reach` ones counted apart), `350b back` (75% of ranged and healer trap
-dodges inside a square 8 s after, still on a `square` stand), `351 winter` (90% of the
-living members past 45 yd from C 5.5 s after his first Remorseless Winter cast), `371 squares` (75%
-of living ranged and healer phase one samples inside the square their `lk.stand` names, any square
-without one, `cover` or `focus` walks left out), `371 his` (75% of his phase one samples inside the
-square the holder's `holder <n>` names), `371 traps` (no heroic phase one Shadow Trap hit
-on a member; it counts the group and his square moves too), `372 ghouls` (75% of phase one ghoul
-samples on the free tank or stand-in) and `373 plague` (25% or less of phase one plagues ending on
-nobody, listed by end: ghoul, Shambling, member, lost, or open when never removed or unsampled);
-squares turn with `lk.drag`. Besides the probes
-it counts plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile and bomb hits,
-and Spirit Burst hits by source;
-`--shamblings` reads each Shambling's victim off the snapshots (time on tanks, other members and
-anything else), the DPS `lk.target` sent to it (`frenzy`, `focus`) and its last snapshot (`gone`
-before the pull's end), counts the Shamblings whose first victim comes with an earlier one's last
-snapshot at or after it, prints `lk.addbrake`, and counts non-tank casts aimed at Shamblings and
-ghouls;
-`--leftovers` gives each Shambling alive into the first winter its first sighting and his health
-then, its first-winter snapshots on a tank and on anyone else, and whether it lived into phase two
-(`winter adds` too counts one first seen after the winter starts: it came with the crossing);
-`--shockwave` places each cast's victim and every other member hit off the snapshots (inside the 2
-yd boundary or in the cone, dead within 1 s), sums those hits by the victim's `lk.tank` duty
-at the landing (cone hits split at 8 yd), sorts the free tank's casts by how far the Shambling's
-facing turned off the line from it to the 137° shard (45° and 90° bands), counts those landing
-more than 8 yd off it, bands those with the Shambling within 10 yd of him by the turn off the line
-from it to AT with their hits past it and deaths, and counts `lk.boundary` steps by rule and
-`lk.stand` `addtank fetch` walks and the free tank's stand moves, issued and refused while its last
-one ran;
-`--plague` ends listing each phase one plague that missed 226 (its kind, end, nearest unit in
-reach); `--redirects` reads Misdirection's proc (its recipient the hunter's last Misdirection
-target) and the Tricks of the Trade buff as windows, counts them by recipient (`holder` off
-`lk.tank`), and lists each turn of him, a Shambling or a Raging Spirit onto a window's recipient
-from 0.5 s before it opens to 1.5 s after it closes;
+channels` (no phase one Blizzard, Hurricane, Volley, Mind Sear or Rain of Fire), `351 winter` (90%
+of the living members past 45 yd from C 5.5 s after his first Remorseless Winter cast), `373 plague`
+(25% or less of phase one plagues ending on nobody, listed by end: ghoul, Shambling, member, lost,
+or open when never removed or unsampled) and decision 386's: `386 two dead` (the first two
+Shamblings dead by the first winter), `386 places` (75% of the samples of him, of the ranged and
+healers' median and of the held Shamblings' mean within 5 yd of their place, his first 15 s with a
+victim and 6 s after a place moves left out), `386 steps` (a step within 3 s of every trap within
+10.5 yd of a place with a step left, none with neither a trap nor his health due), `386 traps` (no
+heroic phase one Shadow Trap hit; it counts the traps set off), `386 end` (the last step taken
+before the first winter, each line within 5 yd of its place as it starts), `386 ghouls` (75% of
+phase one ghoul samples on their holder), `386 front` (no Shockwave hit past the free tank, a member
+in its held Shamblings' cones in 5% of their phase one samples or less) and `386 distract` (a
+hunter's Distracting Shot within 4 s of the first victim of every Shambling after the first).
+Besides the probes it counts plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile
+and bomb hits, and Spirit Burst hits by source; `--shamblings` reads each Shambling's victim off the
+snapshots (time on tanks, other members and anything else), the DPS `lk.target` sent to it
+(`frenzy`, `focus`) and its last snapshot (`gone` before the pull's end), counts the Shamblings
+whose first victim comes with an earlier one's last snapshot at or after it, prints `lk.addbrake`,
+and counts non-tank casts aimed at Shamblings and ghouls; `--leftovers` gives each Shambling alive
+into the first winter its first sighting and his health then, its first-winter snapshots on a tank
+and on anyone else, and whether it lived into phase two (`winter adds` too counts one first seen
+after the winter starts: it came with the crossing); `--shockwave` places each cast's victim and
+every other member hit off the snapshots (inside the 2 yd boundary or in the cone, dead within 1 s),
+sums those hits by the victim's `lk.tank` duty at the landing (cone hits split at 8 yd), sorts the
+free tank's casts by how far the Shambling's facing points off the nearer of its lines to him and to
+the median living ranged or healer (60° and 120° bands), counts those landing more than 8 yd off it,
+and counts `lk.boundary` steps by rule and `lk.stand` `addtank fetch` walks and the free tank's
+stand moves, issued and refused while its last one ran; `--plague` ends listing each phase one
+plague that missed 308 (its kind, end, nearest unit in reach); `--redirects` reads Misdirection's
+proc (its recipient the hunter's last Misdirection target) and the Tricks of the Trade buff as
+windows, counts them by recipient (`holder` off `lk.tank`), and lists each turn of him, a Shambling
+or a Raging Spirit onto a window's recipient from 0.5 s before it opens to 1.5 s after it closes;
 `--spirits` reads each Raging Spirit's victim off the snapshots (time until a tank held it and until
 `lk.target` first handed it to a DPS bot, each time it left a live tank and for whom), splits the
 deaths to spirits by where the spirit stood with its tanks, gives each winter's spirit tank bots
@@ -1151,7 +1181,7 @@ hit (or a shield absorb on its stamp, since the hit's own removal comes first), 
 Anti-Magic Shell or Shadow Ward at the landing, hit or not (Anti-Magic Shell keeps the aura off),
 how long each held it before a heal past 90% cleared it, deaths with it on, and the living healers'
 mana at the cast, folding the casts everyone cleared into one line, then the `lk.infest` windows by
-value and the shields cast on members inside them. The banner names silent keys only for the
-phases the pull reached, spares `lk.trap`, `lk.siphon` and `lk.bombdodge` off heroic and
-`lk.harvest` on it, and never names the unused `IccInstanceState` keys `lk.winterinbound`,
-`lk.mtinbound`, `lk.rangedinbound`, `lk.sharedslot`.
+value and the shields cast on members inside them. The banner names silent keys only for the phases
+the pull reached, spares `lk.trap`, `lk.siphon` and `lk.bombdodge` off heroic and `lk.harvest` on
+it, and never names the unused `IccInstanceState` keys `lk.winterinbound`, `lk.mtinbound`,
+`lk.rangedinbound`, `lk.sharedslot`.
