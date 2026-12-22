@@ -167,7 +167,9 @@ the drakes, as now.
   over 10%.
 
 **Reader**: `--finishes` and `--across`, not in `--summary`. No new
-coordinates.
+coordinates. Review: "longest stay without one" counted the whole visit of a
+bot that left before the aura fell (21.0 s for 7.9 on 10-man `615_50`), fixed;
+no pull on `910f38ce5` had one, so its figures stand.
 
 **Verdict on the previous fix** (r2, clean A/B/C 10/10/10, median 4:40 to
 4:33): the opener's Tricks works (0 stretches on the bear or a hunter, 8 and 2

@@ -1156,6 +1156,16 @@ class Finishes(unittest.TestCase):
             self.assertEqual((tally["before", "loose_ms"], tally["before", "held", "heal"], tally["flood", "held", "tank"]),
                              (1000, 3000, 1000))
 
+    def test_a_bot_that_leaves_while_the_aura_is_up_stayed_for_nobody_no_time(self):
+        with tempfile.TemporaryDirectory() as folder:
+            records = self.records(False)
+            records[-1:-1] = [aura(21000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT),
+                              aura(29000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT, removed=True)]
+            records.sort(key=lambda rec: rec.get("t", -1))
+            read = sartharion.finishes(load(folder, "615_9_sartharion_1792000033.ndjson", records))
+            self.assertEqual((read["nobody"], read["linger"]), (0, 0))
+        self.assertEqual(sartharion.longest_outside(10, 90, [(5, 30), (20, 25), (40, 60), (95, 99)]), 30)
+
     def test_the_section_prints_taken_and_skipped_trips(self):
         with tempfile.TemporaryDirectory() as folder:
             text = printed(sartharion, load(folder, "615_9_sartharion_1792000031.ndjson", self.records(True)))

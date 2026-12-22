@@ -945,6 +945,17 @@ def ranged_after(trace: Trace, start: int) -> collections.Counter:
     return tally
 
 
+def longest_outside(come: int, out: int, spans: list[tuple[int, int]]) -> int:
+    longest = 0
+    for start, stop in sorted(spans):
+        if start >= out:
+            break
+        if stop > come:
+            longest = max(longest, start - come)
+            come = stop
+    return max(longest, out - come)
+
+
 def finishes(trace: Trace) -> dict:
     tank = main_tank(trace)
     end = os_common.pull_end(trace)
@@ -974,7 +985,7 @@ def finishes(trace: Trace) -> dict:
     start = drakes_gone(trace)
     return {"kill": end, "out": os_common.outcome(trace), "composition": composition(trace), "stints": stints,
             "nobody": sum(1 for come, _ in visits if not any(stint["t"] <= come <= stint["up"] for stint in stints)),
-            "linger": max((out - max([come, *(stint["up"] for stint in stints if stint["up"] <= out)])
+            "linger": max((longest_outside(come, out, [(stint["t"], stint["up"]) for stint in stints])
                            for come, out in visits), default=0),
             "start": start, "after": ranged_after(trace, start) if start is not None else None,
             "dead": [] if start is None else [(death["t"], trace.entries.get(death.get("killer")) == LAVA_BLAZE)
