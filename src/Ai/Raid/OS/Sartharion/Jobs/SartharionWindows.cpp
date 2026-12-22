@@ -128,12 +128,6 @@ bool UnderGiftAndTorment(Player* bot)
     return LoneOffTankRaid(bot) && SartharionDamageImmune(bot) && UnderTwilightTorment(bot);
 }
 
-bool SartharionBurstWindowOpen(Player* bot)
-{
-    SartharionEncounterState const* state = SartharionStateOf(bot);
-    return state && state->burstWindowOpen;
-}
-
 bool ArdentDefenderReady(Player* tank)
 {
     return tank->GetAuraOfRankedSpell(SPELL_ARDENT_DEFENDER) && !tank->HasAura(SPELL_ARDENT_DEFENDER_SPENT);
@@ -185,15 +179,15 @@ RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI)
     if (!boss || !boss->IsInCombat())
         return RaidBurstWindow();
 
-    bool const bossIsTarget = !LoneOffTankRaid(bot) || LandedDrakes(bot).empty();
-    if (bossIsTarget && SartharionDamageImmune(bot))
+    bool const immune = SartharionDamageImmune(bot);
+    if (immune && LandedDrakes(bot).empty())
         return RaidBurstWindow{false, false};
 
-    if (boss->HasAura(SpellId::SartharionBerserk) || boss->GetHealthPct() <= SARTHARION_ENRAGE_PCT)
-        return RaidBurstWindow();
-
-    bool const open = SartharionBurstWindowOpen(bot);
-    return RaidBurstWindow{open, open};
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    bool const late = boss->HasAura(SpellId::SartharionBerserk) || boss->GetHealthPct() <= SARTHARION_ENRAGE_PCT;
+    bool const lustHeld = immune && !LoneOffTankRaid(bot);
+    return RaidBurstWindow{late || (state && state->burstWindowOpen),
+                           !lustHeld && (late || (state && state->lustWindowOpen))};
 }
 
 std::vector<uint32> const& SartharionOpenerBosses(PlayerbotAI* /*botAI*/)
@@ -211,8 +205,10 @@ bool ArmyHeldForWhelps(PlayerbotAI* botAI)
 
 void UpdateSartharionWindows(SartharionEncounterState& state, Player* bot)
 {
-    state.burstWindowOpen = state.burstWindowOpen || LandedShadron(bot) || ShadronGone(bot) ||
-                            (state.loneOffTank && TenebronOnOffTank(bot));
+    state.burstWindowOpen =
+        state.burstWindowOpen || LandedShadron(bot) || ShadronGone(bot) || TenebronOnOffTank(bot);
+    state.lustWindowOpen = state.lustWindowOpen || (state.loneOffTank && state.burstWindowOpen) ||
+                           LandedShadron(bot) || ShadronGone(bot);
     state.tormentWaveReached = state.tormentWaveReached || TormentWaveOnMainTank(bot);
 }
 }

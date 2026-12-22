@@ -43,6 +43,7 @@ void TickSartharion(PlayerbotAI* botAI)
     else
     {
         state.burstWindowOpen = bool(state.burstWindowOpen);
+        state.lustWindowOpen = bool(state.lustWindowOpen);
         state.tormentWaveReached = bool(state.tormentWaveReached);
     }
     state.mainTankDragged = bool(state.mainTankDragged);
