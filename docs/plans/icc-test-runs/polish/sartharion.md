@@ -143,7 +143,10 @@ yd, and `TricksKeptForTanks` zeroes the class node there and while a drake
 lives; that also ends the Tricks a melee got on a drake (10 pulls).
 `MainTankAwaitsBoss` stops the main tank in his lane and keeps `reach melee` and
 the platform return off him; the wave and fissure dodges still move him. From
-(3238.5, 514) to a still tank at Y 488 he stops about (3229, 505), his place.
+(3238.5, 514) to a still tank at Y 488 he stops about (3232, 505), 2 yd off his
+place. Review: he now also waits while Sartharion, back on him, is out of melee
+range: a breath on the way back stops the boss for 2 s, and the main tank would
+have walked on.
 
 **Reader**: `--overlap` (and in `--across`), `--drag` adds the time off his
 place and the pull's redirects, `--windows` Heroism's latch; none in

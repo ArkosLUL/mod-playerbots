@@ -410,10 +410,12 @@ way to tell "the boss never followed" from "`MoveTo` silently refused the off-me
 **He follows a walking main tank to contact, a still one only to about 20 yd**
 (`ChaseMovementGenerator::DoUpdate` ends a running chase in range only once its target stands). So after
 the latch the main tank stands still in his lane (within 3 yd of X 3221.4, up to Y 514) while Sartharion,
-inside the 30 yd taunt, is on a raider who is no tank or walks (`MainTankAwaitsBoss`); only the dodges
-move him then. On `18506d3c4` a death knight took him as the drag latched, the main tank walked on to his
-left hold, and the boss came back to (3223, 511) instead of (3230, 504): every walk between the holds
-passed through him, and from the left hold his breaths went up the raid line, 10 dead to the first.
+inside the 30 yd taunt, is on a raider who is no tank, or on him but walking or out of melee range, since a
+breath stops the walk back for 2 s (`MainTankAwaitsBoss`); only the dodges move him then. On another tank he
+does not wait: he may not taunt off one (`HasAggroValue`). On `18506d3c4` a death knight took Sartharion as the
+drag latched, the main tank walked on to his left hold, and the boss came back to (3223, 511) instead of
+(3230, 504): every walk between the holds passed through him, and from the left hold his breaths went up the
+raid line, 10 dead to the first.
 
 **`sartharion main tank cooldown` owns the main tank's defensives.** Each drake's aura covers the raid from
 the pull until that drake dies: Power of Shadron 58105 +100% fire taken, Vesperon's 61251 −25% health,
@@ -772,8 +774,7 @@ hold. Big cooldowns and Heroism open apart, each a **one-way latch** with his en
 backstop:
 
 - **Big cooldowns on Tenebron** (user's choice), on the off-tank and at 95% or less, about 0:35, so a 3 min one is
-  back for Sartharion at 3:35; at the latest once Shadron is on the ground or gone (past the 10 s pull
-  window with no Power of Shadron 58105).
+  back for Sartharion at 3:35; at the latest once Shadron is on the ground or gone.
 - **Heroism at 25 at Shadron's landing**, with one off-tank together with the big cooldowns.
 - **Gift of Twilight 58766 holds both only while no drake is down**: with one down nobody hits Sartharion. At 25
   Heroism waits out every Gift.

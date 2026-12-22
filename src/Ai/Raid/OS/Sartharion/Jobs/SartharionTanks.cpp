@@ -64,7 +64,7 @@ bool MainTankAwaitsBoss(Player* bot)
 
     Unit* victim = boss->GetVictim();
     if (victim == bot)
-        return boss->isMoving();
+        return boss->isMoving() || !bot->IsWithinMeleeRange(boss);
 
     Player* holder = victim ? victim->ToPlayer() : nullptr;
     return !holder || !PlayerbotAI::IsTank(holder);
