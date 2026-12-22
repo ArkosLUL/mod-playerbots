@@ -50,6 +50,7 @@ struct SartharionEncounterState
     bool tormentUp = false;
     RaidObs::ObsValue<bool> vesperonTripDone{"sartharion.vesperontrip"};
     RaidObs::ObsValue<bool> finishShadron{"sartharion.finishshadron"};
+    RaidObs::ObsValue<bool> finishVesperon{"sartharion.finishvesperon"};
 
     RaidObs::ObsGuidSet threatBrake{"sartharion.brake"};
 
@@ -64,6 +65,7 @@ struct SartharionEncounterState
     std::unordered_set<ObjectGuid> tsunamiTraced;
 
     std::unordered_map<ObjectGuid, uint32> shiftedMs;
+    std::unordered_map<ObjectGuid, uint32> looseBlazes;
 };
 
 SartharionEncounterState const* SartharionStateOf(Player* bot);
@@ -74,6 +76,7 @@ bool SquadWaitsForTenebron(Player* bot);
 bool ShadronTripDone(Player* bot);
 bool SquadShort(Player* bot);
 bool SquadFinishesShadron(Player* bot);
+bool SquadFinishesVesperon(Player* bot);
 
 void TickSartharion(PlayerbotAI* botAI);
 

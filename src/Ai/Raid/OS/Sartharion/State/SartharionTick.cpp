@@ -71,6 +71,7 @@ void TickSartharion(PlayerbotAI* botAI)
         return;
 
     CallHumanTanks(bot);
+    UpdateLooseBlazes(state, bot);
 
     if (RaidObs::Active())
         NoteTsunamiHazards(bot, state.tsunamiTraced);

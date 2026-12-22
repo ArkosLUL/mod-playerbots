@@ -5,8 +5,8 @@ Trace slug `sartharion`, raid `os`: 25-man normal on pools `os1`-`os30`
 at (3236, 500), engaged on the main tank with all three drakes up. Tanks (main
 / off / second off): A prot paladin / prot warrior / blood DK, B prot warrior /
 prot paladin / bear, C prot paladin / blood DK / bear; five healers, a hunter
-or two. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--pile`,
-`--reach` and `--loose` judge r2), tests in
+or two. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--across
+<trace>...` judges r3 over a window, `--finishes` one pull), tests in
 `tools/botobs/tests/test_obsidian_sanctum.py`. Mechanics and decisions:
 `docs/raids/obsidian-sanctum/sartharion.md`, the drakes alone `drakes.md`.
 Older rounds: `history/sartharion.md`.
@@ -18,58 +18,48 @@ about (3230, 504) facing the main tank's left hold (3221.4, 513). The raid line
 stands east at X 3248.6, melee on his north flank (about (3243, 517)).
 Tsunamis every 25 s from 0:20, left and right patterns anti-phased: everyone
 takes a wave-clear Y (melee 513 or 535.5, raid 551 or 535.5). The off-tank
-holds each newest drake on its spot (Tenebron lands about 0:30, Shadron
-1:15-1:25, Vesperon 2:35-2:45); a realm squad kills the acolytes at about 1:26
-and 2:40. Drakes die about 1:10, 2:00 and 3:05, then he goes from 60-70% to
-the kill at 4:15-5:30, the last 16-17 s under 10% with blazes every 1.4-2 s.
-What kills raids: a Flame Breath while he faces the raid (a drag gone wrong,
-an aggro loss), a drake loose off the off-tank, Shadow Breath on the raid, the
-main tank under Gift and Torment breaths, realm deaths.
+holds each newest drake on its spot (Tenebron lands 0:31, Shadron 1:10,
+Vesperon 2:09). Shadron's Gift comes at 1:27, Vesperon's Torment at 2:41. On
+`910f38ce5` the drakes die about 1:08, 1:51 and 3:03, then he goes from 70% to
+the kill at 4:16-5:06, the last 14-16 s under 10% with blazes every 1.4-2 s.
+What kills raids: a Flame Breath while he faces the raid, a drake loose off
+the off-tank, Shadow Breath on the raid, the main tank under Gift and Torment
+breaths, realm deaths.
 
-**Status on `d8e1b007f`**: A 10/10 clean, B 10/10, C 9/10 (`os21` wipe at
-2:47, 32 dead); median 0 deaths, kill at 4:44 (4:53 on `9aed8c1b4`). Passes
-the done rule; round 2 builds the user's decisions 369 and 370 on top.
+**Status on `910f38ce5`**: clean A/B/C 10/10/10, kill at a median 4:33 (A 4:38,
+B 4:45, C 4:24), 20 dead in 12 pulls. Done by the rule; the user polishes on
+for kill time (decision 381, aim about 4:00), so the Polished stop is waived.
 
-**Open failures, by pulls** (on `d8e1b007f`):
+**Where the kill time goes** (`910f38ce5`): Shadron's trip 0.9M missed, 10 s;
+Vesperon's 1.8M, 21 s; after the drakes 91 s, with the ranged on blazes 40% of
+it, 69% under 10%.
 
-1. The opener's Tricks on B's and C's bear second off-tank (20 pulls): he went
-   back to the bear for 2.8-5.3 s at 0:06-0:15 in 8, and Flame Breaths from
-   0:18 on killed 22 in 3 (`os21` wipe, `os30`, `os9`). Root-caused, fixed in
-   r2.
-2. Tenebron off every tank at his ~0:31 landing: melee from Tenebron killed 10
-   in 6 pulls (8 in 7 on `9aed8c1b4`). Not root-caused.
-3. Melee out of a landed drake's reach 29% of its time: walking to it 11.6%,
-   within 10 s of a realm exit 8.9%, under a wave 7.1% (3.1% with the drake in
-   the wave's safe lane), in a fissure dodge 1.4%. Decision 369, built in r2.
-4. Off-tanks within 8 yd of the pile a median 55% (target 70%), the pile 7.5-8
-   yd off; a blaze has 3+ melee within 8 yd 34% of its life. Decision 370,
-   built in r2.
-5. Melee from Vesperon 3, whelps 3, Shadron 2 dead, one or two a pull.
-6. He walked onto the main tank at the left hold after the drag latched (once,
-   `os17` on `9aed8c1b4`, a wipe); no wipe from it on `d8e1b007f`. Not
-   root-caused (suspect: the core chase following a moving target to contact
-   while its chase move is still flagged).
+**Open failures, by pulls** (on `910f38ce5`):
+
+1. A landing drake: Shadron killed 6 (1:13-1:17), Vesperon 5 (2:08-2:13),
+   Tenebron 5 (0:31-0:40), in 11 pulls, all but one by melee. Not root-caused.
+2. A Flame Breath off the main tank at 1:09 killed 3 melee (`os20`, once).
+3. Melee out of a landed drake's reach 22% of its time: walking to it 10.5%,
+   within 10 s of a realm exit 5.7%, under a wave 4.5%, fissure 1.0%.
+4. He walked onto the main tank at the left hold after the drag latched (once,
+   `os17` on `9aed8c1b4`, a wipe; not since). Not root-caused.
 
 **Fixes in place**:
 
 - r1: both off-tanks hold the blazes at the melee pile once no drake lives
-  (decision 353). Partial: within 8 yd 55% (10% before), blazes on them 79%,
-  no stretch on an off-tank after the drakes; retuned in r2.
+  (decision 353), r2: 1 yd past the melee's stand (`OFFTANK_PILE_BACK` 1.0,
+  decision 370a). Works: within 8 yd 96%, him 19.8 yd, never on an off-tank.
 - r1: after the drakes Misdirection only onto the off-tank on the blaze the
-  hunter shoots. Works: none onto the main tank, shots 231 on blazes, 85 on him.
-- r1: a bot held by the threat brake has its Auto Shot or wand on him
-  interrupted. Hunters still took him at 0:10-0:15 (`os9`, `os3`), each right
-  after the bear's Tricks stretch, so the back-out is not counted; kept.
-- r2: `os opener redirect` zeroed for Sartharion (Tricks onto the bear).
-- r2: `MeleeWaveStand` and `FissureHarmless` at both sizes (369a).
-- r2: non-tanks dodge a fissure by the nearest step on their own side outside
-  his breath, his tail and the drakes' breaths (any step if none), attacks
-  passed by `sartharion fissure first` (369b); `sartharion raid hold` refuses
-  a fissure-covered corridor return.
-- r2: `sartharion realm reengage` selects the pick for 10 s after a damage
-  dealer's shift ends (369d).
-- r2: the off-tank pile stand 1 yd past the melee's stand, 19.8 yd from him
-  (`OFFTANK_PILE_BACK` 4.5 to 1.0, decision 370a).
+  hunter shoots. Works.
+- r1: a braked bot's Auto Shot or wand on him is interrupted. Works.
+- r2: `os opener redirect` zeroed for Sartharion. Works: no stretch on the bear
+  or a hunter at 0:06-0:15.
+- r2: `MeleeWaveStand`, `FissureHarmless`, the nearest own-side fissure step
+  and `sartharion realm reengage` (decision 369). Partial: in reach 78%.
+- r3: at 25 the squad finishes Shadron and Vesperon instead of entering (381a,
+  b). Untested.
+- r3: after the drakes ranged stay on him, off a blaze unless it has been on a
+  healer or ranged for 2 s (381c). Untested.
 
 **Ideas tried and rejected**:
 
@@ -78,92 +68,110 @@ the done rule; round 2 builds the user's decisions 369 and 370 on top.
 
 **User's answers in force**:
 
-- Done at 25 by the rule, 10 short of it (2026-12-05: 25 on `da72b9f32`, again
-  on `f33624de4`; the 10-man stop on `4bb675a19`).
+- Done at 25 by the rule, 10 short of it (2026-12-05); again at 25 on
+  `910f38ce5`, polish goes on for kill time.
 - Decision 353 (amended by 370a): off-tanks bring the blazes to the melee pile
-  to be cleaved and never taunt or aggro him; they stand on the melee's stand
-  or 1-2 yd past it, inside his melee range, under the damage dealers' 90/80%
+  to be cleaved and never taunt or aggro him, under the damage dealers' 90/80%
   threat brake; after the drakes Misdirection goes onto the off-tank holding
   the blaze the hunter shoots, only while it shoots one, never the main tank.
 - Decision 369 (a, b, d; not c): damage dealers keep hitting a drake through a
   wave or a fissure, at both sizes.
-- Once no drake lives melee stay on him and ranged take the nearest blaze in
-  range, under 10% too; no healer moves for the main tank's aura at 10.
+- Decision 381: (a) at 25 the squad finishes a low Vesperon instead of
+  entering, the threshold the lane's; (b) it never enters for Shadron, undone
+  if the main tank dies under Gift in 2 or more of 30 pulls; (c) once no drake
+  lives every damage dealer stays on him, under 10% too; a ranged takes only a
+  blaze on a healer or a ranged. 10 keeps its own portal choices.
+- No healer moves for the main tank's aura at 10.
 
-**Open questions**: none.
+**Open questions** (figures on `910f38ce5`, the next window decides):
 
-## Round 2 (2026-12-21, on `d8e1b007f`)
+1. Let burst through under Gift at 25 while a drake is landed, as at 10? Gift
+   shuts the burst window; 2-3 long cooldowns a pull waited out its 6.7 s and
+   went off at 1:35-1:51. With 381b it runs until Shadron dies, about 15 s.
+   Recommended: yes.
+2. Open the burst window on Tenebron at 25, as at 10? It opens at Shadron's
+   landing, 1:10, so a 3 min cooldown is back at 4:10, past a 4:00 kill;
+   from about 0:35 its second use falls at 3:35, on him. Recommended: yes if
+   the median comes under 4:10.
+3. Let a paladin main tank (A, C) spend Divine Protection on the Gift wave?
+   The 1:35.1-1:35.5 wave came after Gift in 30 of 30, now it falls under it,
+   and he keeps the button for the first Torment wave (11 of 20 used it at
+   2:50), which a finished Vesperon leaves without Torment. Recommended: only
+   if he dies or falls under 20% in that wave in 2 or more pulls.
 
-**Read**: `w202-sartharion.md` (30/30 valid, `os1`-`os30`); `--loose`,
-`--pile` and the opener act rows on all 30; the overhead recording's trace
-`615_124`; decisions 369-370; `RaidOpener.cpp:219` (the redirect names
-`GroupTankHolding`, `:56`); the new `--reach` on all 30.
+## Round 3 (2026-12-22, on `910f38ce5`)
 
-**Deaths by mechanic**: Flame Breath 22 (`os21` 19 of its 32 from 0:18 on,
-two breaths off the main tank killing 13; `os30` 2 and `os9` 1 at 0:18);
-melee from Tenebron 10 (6 pulls, ~0:31); melee from Sartharion 6 (4 pulls,
-0:17); whelps 3, Vesperon 3, Shadron 2, Lava Blaze 1, Torment 1. Every other
-pull 0-2 dead.
+**Read**: `w204-sartharion.md` (30/30 valid, `os1`-`os30`); decision 381;
+`boss_sartharion.cpp` and `instance_obsidian_sanctum.cpp` (portal, Gift,
+Torment, `JustDied`); all 30 traces through scratch scripts, `--loose`,
+`--reach`, `--pile` and the new `--across`.
 
-**1. The opener's Tricks on the bear.** Both rogues' Tricks went onto B's and
-C's bear in all 20 of their pulls, 0.2-0.3 s in: the raid-wide `os opener
-redirect` (`ACTION_RAID + 0.5`) names `GroupTankHolding(Sartharion)`, and
-before the main tank's taunt that is the bear, his first victim;
-`sartharion redirect threat` failed then (no victim on the rogue's target).
-He went back to the bear 2.8-5.3 s at 0:06-0:15 in 8 (`os3`, `os9`, `os12`,
-`os14`, `os15`, `os21`, `os27`, `os30`), then to a hunter or melee; Flame
-Breaths from 0:18 on killed 22 in 3. Also root-causes r1's open failure 6
-and the hunter stretches (`os9` 0:13.4, `os3` 0:12.7, both after the
-bear's). Fix: the
-Sartharion redirect owner rule zeroes `os opener redirect` too
-(`SartharionDefinition.cpp:111`).
+**Deaths by mechanic**: melee from Shadron 6 (4 pulls), Vesperon 5 (5),
+Tenebron 4 (4), Sartharion 1 (`os5`, 0:02); Flame Breath 3 (`os20`, 1:09);
+Shadow Breath 1. None in the realm or after the drakes, no main tank.
 
-**2. Decision 369.** `--reach` baseline (melee, a drake landed, 861 s a pull):
-in reach 71%; walking 11.6%, realm exit 8.9%, wave 4.0% plus 3.1% in its
-safe lane, fissure 1.4%. 1191 fissure dodges, 336 (28%) crossing their
-fissure, a median 14.5 bots moved per fissure; 993 damage dealer realm exits,
-none re-engaged. Root: the dodge sent every non-tank to fissure X + 10; the
-`sartharion fissure first` Exclusive vetoed attacks; leaving the realm the
-acolyte target went invalid, `drop target` (99) put the bot in the
-non-combat engine (1-3 s ticks). Fix: (a) the `LoneOffTankRaid` gates left
-`ComputeMeleeWaveStand` and `FissureHarmless`; (b) non-tanks take the nearest
-of X ±10 and Y ±10 whose walk leads away from the fissure centre, the nearest
-clearing one else the clearest, and the Exclusive passes `melee` and
-`sartharion attack target`; tanks keep their axis orders. Review: own side
-alone, replayed on window 202's 628 non-tank dodges, put 36 steps under his
-breath margin or tail and 69 under a drake's breath (X first: 2 and 42), so
-a step there is skipped while another exists, and with no own-side safe step
-any step the wave allows is taken (2 of 628); (d) new
-`sartharion realm reengage` (`ACTION_EMERGENCY + 9.5`, above `drop target`):
-for `REALM_REENGAGE_MS` 10 s after the tick last saw the bot shifted, a damage
-dealer on the platform out of combat engine or with an invalid target gets
-`EncounterHelpers::SelectTarget` on its pick, note `sartharion.reengage`.
-Tanks leaving the realm (17 of 312 exits in an 8-pull sample) are not covered.
+**(a) Vesperon.** As Torment came (2:41) he was at 19% (7-34), 24 of 30 at 25%
+or less, the other six at 25.5-33.9%. Finishing him takes 2-12 s, those six
+8-12 s against the 12-24 s their trip cost, and Torment lasts 10 s with a trip
+too. Built at `VESPERON_FINISH_PCT` 35 (the user's "about 25%", lane may
+tune), read as Torment reaches the main tank with Tenebron and Shadron dead
+(`UpdateVesperonTrip`, `sartharion.finishvesperon`); else the squad goes in.
 
-**3. Decision 370a.** `--pile` (29 pulls): off-tanks within 8 yd 55%, him
-23.3 yd. Fix: `OFFTANK_PILE_BACK` 4.5 to 1.0, 19.8 yd from him, inside his
-20.83 yd melee range (110% of the main tank's threat to turn him).
+**(b) Shadron.** `EntersForShadron` (one off-tank only) gates the entry. The
+only way in at 25 is then Torment, which Vesperon's death strips from everyone,
+so nobody enters for a dead drake's acolyte, and `RealmAddsWorthKilling` names
+only Vesperon's: a squad inside leaves Shadron's orphan and walks out when his
+dies. The second off-tank is in the squad, so he stays out too. Unchanged and
+checked: the burst window opens at Shadron's landing (1:09.6-1:09.8), 17 s
+before Gift, and Heroism goes at 1:11.5.
 
-**Reader**: `--reach` (melee reach of a landed drake by cause, fissure dodges
-and crossings, realm exits and re-engages); `--pile` adds blaze time with 1+
-and 3+ melee within 8 yd. Neither in `--summary`.
+**(c) Ranged.** `UpdateLooseBlazes` (tracker bot, once no drake lives) stamps
+each blaze on a healer or ranged; `LooseBlazeFor` gives a ranged the nearest
+one stamped 2 s ago (`LOOSE_BLAZE_MS`), else him. The wait leaves the off-tanks
+the first go: a blaze there reaches a tank in a median 0.5 s, 9 of 10 in 1.9 s.
+Threat: every brake came before 0:34, none under 2.0 times the main tank's
+damage; with all their damage on him after the drakes a ranged projects at
+most 1.63 times it (a melee reaches 1.54 unbraked), so none is expected. From
+the left-wave hold, 48 yd off, they deal him 5.1k a second a bot, 5.5k from the
+home hold.
 
-**Next window should show**: in `--loose`, no stretch on the bear or a hunter
-at 0:06-0:15 (8 and 2 of 30) and no 0:18 Flame Breath deaths; in `--reach`,
-in reach 80% or more, realm exit 3% or less, fissure crossings near 0,
-re-engages near the exits; in `--pile`, off-tanks within 8 yd 70% or more,
-him 19-21 yd, 3+ melee on a blaze 50% or more.
+**Next window should show** (`--across`; `910f38ce5` first, then the aim):
 
-**Back-outs**: `OFFTANK_PILE_BACK` back to 4.5 if `--loose` shows him on an
-off-tank after the last drake's death in 2 or more of 30 pulls.
+| | `910f38ce5` | aim |
+|---|---|---|
+| kill, median (A / B / C) | 4:33 (4:38 / 4:45 / 4:24) | about 4:00, 30 clean |
+| Shadron's trips; dead after Gift | 30; 23.8 s | 0; 15 s |
+| Gift; main tank's lowest; dead under it | 6.7 s; 48% (19%); 0 | 15 s; over 30%; 0-1 |
+| Vesperon's trips; dead after Torment | 30; 22.4 s | 0-2; 6 s |
+| Torment; lowest; dead under it | 10.0 s; 58% (18%); 0 | 6 s; 58%; 0 |
+| realm entries for nobody | 0 | 0 |
+| after the drakes | 91 s | 65-75 s |
+| ranged on him, over / under 10% | 49% / 27% | 85% / 65% |
+| ranged on a blaze not loose | 39% / 58% | 3% / 10% |
+| blazes on tanks; one loose | 82% / 62%; 2% / 22% | 80% / 60%; 5% / 35% |
+| dead after the drakes | 0 | 0 |
 
-**New coordinates to navprobe (map 615)**, the pile stand for him at (3230,
-504): no wave (3244.32, 517.72), left (3247.67, 513.00), right (3244.32,
-535.50); at (3228.5, 504.7): (3243.55, 517.62), (3246.51, 513.00), (3243.55,
-535.50); at (3238.8, 518): (3233.33, 537.06) no wave and right, (3233.33,
-551.00) left.
+`--reach`: realm exits 5.7% of melee's time to about 0. `--loose`: none after
+the drakes, as now.
 
-**Verdict on the previous fix** (r1, per composition): A and B clean 10/10,
-C 9/10 (the `os21` wipe is the Tricks bug). Pile: partial, retuned.
-Misdirection after the drakes: works. Auto Shot interrupt: hunter stretches
-still came, after the bear's; kept.
+**Back-outs**:
+
+- (b), the user's: the trip returns if the main tank dies under Gift in 2 or
+  more of 30 pulls.
+- (a): `VESPERON_FINISH_PCT` back to 25 if a Vesperon at 25-35% takes over 15 s
+  in 2 or more pulls; the trip returns if the main tank dies under Torment in
+  2 or more of 30 with it skipped.
+- (c): ranged back on the nearest blaze if raiders die to blazes after the last
+  drake in 2 or more of 30 pulls, or he turns on a damage dealer there in 2 or
+  more. `LOOSE_BLAZE_MS` to 1000 first if a blaze is loose over 10% of the time
+  over 10%.
+
+**Reader**: `--finishes` and `--across`, not in `--summary`. No new
+coordinates.
+
+**Verdict on the previous fix** (r2, clean A/B/C 10/10/10, median 4:40 to
+4:33): the opener's Tricks works (0 stretches on the bear or a hunter, 8 and 2
+before; one of 1.2 s on a melee at 0:09, `os20`). Decision 369 partial: in
+reach 78% (71 before, aim 80), realm exit 5.7% (8.9, aim 3), crossings 9 of 922
+dodges (28% before). Decision 370a works: within 8 yd 96% (55, aim 70), him
+19.8 yd, no turn on an off-tank; blazes with 3+ melee 38% (34, aim 50).
