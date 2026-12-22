@@ -70,6 +70,7 @@ inline constexpr uint32 MAIN_TANK_DRAG_TIMEOUT_MS = 45000;
 
 inline constexpr float SARTHARION_CONE_DEGREES = 82.0f;
 inline constexpr float SARTHARION_CONE_MARGIN_DEGREES = 16.0f;
+inline constexpr float SARTHARION_FRONT_MARGIN_DEGREES = 4.0f;
 inline constexpr float FLAME_BREATH_RANGE = 60.0f;
 inline constexpr float TAIL_LASH_RANGE = 30.0f;
 inline constexpr float FLANK_STAND_BACK = 2.0f;
@@ -117,6 +118,9 @@ inline constexpr float RAID_LINE_TOLERANCE_X = 8.0f;
 inline constexpr float ROOM_SEARCH_RADIUS = 200.0f;
 
 inline constexpr uint32 PULL_WINDOW_MS = 10000;
+inline constexpr uint32 PULL_FALLBACK_MS = 20000;
+inline constexpr uint32 PULL_LOOSE_GRACE_MS = 3000;
+inline constexpr uint32 PULL_FRONT_FROM_MS = 5000;
 inline constexpr uint32 REALM_REENGAGE_MS = 10000;
 
 inline constexpr float MAIN_TANK_COOLDOWN_PANIC_PCT = 25.0f;
@@ -128,6 +132,11 @@ inline constexpr float TRANQUILIZING_SHOT_RANGE = 35.0f;
 inline constexpr float SARTHARION_THREAT_CAP = 0.9f;
 inline constexpr float SARTHARION_THREAT_RELEASE = 0.8f;
 inline constexpr float SARTHARION_AREA_THREAT_REACH = 30.0f;
+inline constexpr float PULL_THREAT_FLOOR = 20000.0f;
+inline constexpr float LONE_PULL_THREAT_FLOOR = 10000.0f;
+inline constexpr float DRAKE_THREAT_FLOOR = 8000.0f;
+inline constexpr float DRAKE_THREAT_END_PCT = 80.0f;
+inline constexpr float DRAKE_AREA_THREAT_REACH = 15.0f;
 
 Unit* GetSartharion(Player* bot);
 bool SartharionEncounterActive(Player* bot);
@@ -152,7 +161,9 @@ Player* GetOffTank(Player* bot);
 bool IsOffTank(Player* bot);
 
 bool InSartharionCone(Unit* boss, Position const& point);
-bool InFlameBreath(Unit* boss, Position const& point);
+bool InFrontArc(Position const& stance, Position const& point, float marginDegrees);
+bool InFlameBreath(Unit* boss, Position const& point, float marginDegrees = SARTHARION_CONE_MARGIN_DEGREES);
+bool InFlameBreathAtRest(Unit* boss, Position const& point, float marginDegrees);
 bool InTailLashAtRest(Unit* boss, Position const& point);
 float FacingAtRest(Unit* boss);
 }

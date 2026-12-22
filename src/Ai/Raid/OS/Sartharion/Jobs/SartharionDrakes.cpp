@@ -90,6 +90,12 @@ bool PicksUpShadron(Player* bot, Unit* drake, bool inbound)
            (inbound || drake->GetVictim() != bot);
 }
 
+bool HaulsDrake(Player* bot, Unit* drake, bool inbound)
+{
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    return drake && !inbound && state && state->offTankHaul && IsOffTank(bot) && drake->GetVictim() == bot;
+}
+
 bool InTauntRange(Player* bot, Unit* unit)
 {
     return LoneOffTankRaid(bot) ? bot->IsWithinCombatRange(unit, LAVA_BLAZE_TAUNT_RANGE)
@@ -400,7 +406,7 @@ Unit* OffTankAddTauntTarget(Player* bot)
 
 bool OffTankStand(Player* bot, Unit* drake, bool inbound, Position& stand)
 {
-    bool const pickup = PicksUpShadron(bot, drake, inbound);
+    bool const pickup = PicksUpShadron(bot, drake, inbound) || HaulsDrake(bot, drake, inbound);
     Position const* spot = &OFFTANK_IDLE_SPOT;
     if (pickup)
         spot = &SHADRON_PICKUP_SPOT;
@@ -442,6 +448,8 @@ Position OffTankAnchor(Player* bot)
             place = " landing";
         else if (chase)
             place = " chase";
+        else if (HaulsDrake(bot, drake, false))
+            place = " haul";
         else if (PicksUpShadron(bot, drake, false))
             place = " pickup";
 
@@ -483,6 +491,17 @@ void UpdateOffTankChase(SartharionEncounterState& state, Player* bot)
 
     state.offTankChaseFlipMs = 0;
     state.offTankChase = loose;
+}
+
+void UpdateOffTankHaul(SartharionEncounterState& state, Player* bot)
+{
+    if (!IsOffTank(bot))
+        return;
+
+    Unit* drake = OnThePlatform(bot) ? NewestLandedDrake(bot) : nullptr;
+    float const margin = state.offTankHaul ? SARTHARION_CONE_MARGIN_DEGREES : 0.0f;
+    state.offTankHaul =
+        drake && drake->GetVictim() == bot && InFlameBreathAtRest(GetSartharion(bot), *drake, margin);
 }
 
 bool BehindDrake(Unit* drake, Position const& point)

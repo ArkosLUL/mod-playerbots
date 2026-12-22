@@ -19,3 +19,8 @@ bool OsOpenerRedirectTrigger::IsActive()
 {
     return !ObsidianSanctum::HasTwilightShift(bot) && RaidOpenerRedirectTrigger::IsActive();
 }
+
+bool OsStaleRedirectTrigger::IsActive()
+{
+    return ObsidianSanctum::OsRedirectsKeptForPull(botAI) && ObsidianSanctum::OsRedirectWaiting(bot);
+}

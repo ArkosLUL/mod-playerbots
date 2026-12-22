@@ -220,3 +220,83 @@ before; one of 1.2 s on a melee at 0:09, `os20`). Decision 369 partial: in
 reach 78% (71 before, aim 80), realm exit 5.7% (8.9, aim 3), crossings 9 of 922
 dodges (28% before). Decision 370a works: within 8 yd 96% (55, aim 70), him
 19.8 yd, no turn on an off-tank; blazes with 3+ melee 38% (34, aim 50).
+
+## Round 4 (2026-12-22, on `18506d3c4`)
+
+**Read**: `w205-sartharion.md` (30/30 valid, `os1`-`os30`); decision 387; all 30
+traces through `--across`, `--drag`, `--landings` and scratch scripts; the
+core's `ChaseMovementGenerator` and the rogue's Tricks value.
+
+**Deaths by mechanic**: Flame Breath 29 (`os2` 5, `os11` the rest); melee from
+Shadron 9 (6 pulls), Tenebron 6 (4), Vesperon 5 (5); Shadow Breath 2, whelp 2,
+Void Blast 1. After the drakes nobody.
+
+**(387a, b) Burst.** `SartharionBurstWindow` called him the target at 25
+whatever was down, and the latch opened at Shadron's landing, 1:09.7. Now Gift
+holds both only with no drake down, and the latch opens at 25 as at 10, on the
+off-tank's Tenebron at 95% (35.0 s, 34.4-36.5). Heroism has its own latch
+(`sartharion.lustwindow`), at 25 still Shadron's landing and still held through
+Gift; 10 is unchanged. A 3 min cooldown first went at 1:10-1:25 and mostly got
+no second use before 3:55; from 0:35 it is back at 3:35, on him. The burst adds
+about 50k a second over 10 s, so Tenebron should die 5-7 s sooner, which covers
+every overlap but the two broken pulls'. The figures give no reason to move
+Heroism too.
+
+**(3) Both breaths, one origin.** The rogue's class `tricks of the trade` picks
+the melee with the most attack power once the main tank has twice the rogue's
+threat. A warrior main tank often has it at 0:00.4, before the redirect node,
+which read the rogue's victim, already dropped by the opener. All 20 pulls of A
+and C put every pull redirect on the main tank; 8 of B's 10 put at least one on
+a melee, both on one in `os2`, `os11`, `os23`.
+
+- `os2`: the death knight held him at 7.8-8.0 s as the 5.9 s breath landed: 7
+  hit, 5 dead.
+- `os11`: the death knight held him at 2.0-2.5, 6.7-7.0 and 9.8-13.2 s. The
+  drag latched at 9.4, so the main tank walked on to his left hold, taunted at
+  13.1, and the boss, which follows a moving target to contact, came back to
+  (3223, 511), not (3230, 504). Each walk between the holds passed through him;
+  from the left hold he faced 87 degrees, up the raid line: breaths at 0:38 (17
+  hit, 10 dead), 0:48, 1:09.
+
+All 30 checked: no other pull stood over 3.5 yd off his place after the latch,
+and none but these two had a breath on the raid.
+
+**Fix**: inside the pull window the redirect node names the main tank within 20
+yd, and `TricksKeptForTanks` zeroes the class node there and while a drake
+lives; that also ends the Tricks a melee got on a drake (10 pulls).
+`MainTankAwaitsBoss` stops the main tank in his lane and keeps `reach melee` and
+the platform return off him; the wave and fissure dodges still move him. From
+(3238.5, 514) to a still tank at Y 488 he stops about (3232, 505), 2 yd off his
+place. Review: he now also waits while Sartharion, back on him, is out of melee
+range: a breath on the way back stops the boss for 2 s, and the main tank would
+have walked on.
+
+**Reader**: `--overlap` (and in `--across`), `--drag` adds the time off his
+place and the pull's redirects, `--windows` Heroism's latch; none in
+`--summary`. No new coordinates.
+
+**Next window should show**:
+
+| | `18506d3c4` | aim |
+|---|---|---|
+| clean; kill, median (A / B / C) | 28; 3:55 (3:53 / 4:02 / 3:59) | 30; under 3:55 |
+| Tenebron and Shadron both alive; over 2 s | 13; 7 | under 7; 0 |
+| Shadron and Vesperon both alive | 0, 30.5 s apart | 0 |
+| big cooldowns; Heroism (`--windows`) | 1:09.7; 1:09.7 | 0:35; 1:09.7 |
+| pulls with a pull redirect on a melee (`--drag`) | 8 | 0 |
+| pulls with him off his place (`--drag`) | 1 | 0 |
+| breaths on the raid that kill | 2 pulls | 0 |
+| dead to Tenebron's swings | 4 pulls | no more than 4 |
+
+**Back-outs**: 387b, the user's: undone if Shadron outlives Vesperon's first
+damage in 2 or more of 30 pulls. `TENEBRON_BURST_PCT` 95 to 90 at 25 if
+Tenebron's swings kill in 7 or more pulls. `MainTankAwaitsBoss` out if
+`--loose` shows him off the main tank over 5 s after the latch in 2 or more.
+
+**Verdict on the previous fix** (r3, `--across`; `910f38ce5` to `18506d3c4`):
+works in every composition. Kill A 4:38 to 3:53, B 4:45 to 4:02, C 4:24 to 3:59.
+Trips 60 to 0; Shadron dead 11.8 s after Gift (aim 15), Vesperon 5.6 s after
+Torment (6); after the drakes 91 to 69 s; ranged on him 96% / 88% over and under
+10% (aim 85 / 65); a blaze loose 3% / 14% of the time; nobody dead there. The
+main tank's lowest under Gift 34% (9% in C), one death under it, `os11`, already
+lost. No back-out met: one Vesperon at 25-35% took over 15 s (`os2`, 15.1).

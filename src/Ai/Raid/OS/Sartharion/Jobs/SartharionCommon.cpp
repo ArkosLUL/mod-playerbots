@@ -240,13 +240,20 @@ bool InSartharionCone(Unit* boss, Position const& point)
     return InTailLash(*boss, point);
 }
 
-bool InFlameBreath(Unit* boss, Position const& point)
+bool InFrontArc(Position const& stance, Position const& point, float marginDegrees)
 {
-    if (!boss || boss->GetExactDist2d(point.GetPositionX(), point.GetPositionY()) > FLAME_BREATH_RANGE)
-        return false;
+    float const arc = (SARTHARION_CONE_DEGREES + marginDegrees) * static_cast<float>(M_PI) / 180.0f;
+    return stance.GetExactDist2d(&point) <= FLAME_BREATH_RANGE && stance.HasInArc(arc, &point);
+}
 
-    float const arc = SartharionConeArc();
-    return boss->HasInArc(arc, &point) || AtRest(boss).HasInArc(arc, &point);
+bool InFlameBreath(Unit* boss, Position const& point, float marginDegrees)
+{
+    return boss && (InFrontArc(*boss, point, marginDegrees) || InFrontArc(AtRest(boss), point, marginDegrees));
+}
+
+bool InFlameBreathAtRest(Unit* boss, Position const& point, float marginDegrees)
+{
+    return boss && InFrontArc(AtRest(boss), point, marginDegrees);
 }
 
 bool InTailLashAtRest(Unit* boss, Position const& point) { return boss && InTailLash(AtRest(boss), point); }

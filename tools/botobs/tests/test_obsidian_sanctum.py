@@ -532,6 +532,86 @@ class DrakesAliveTogether(unittest.TestCase):
                           out.getvalue())
 
 
+class PullAndLandings(unittest.TestCase):
+    def records(self) -> list[dict]:
+        def boss(when: int, victim: int) -> dict:
+            return {"t": when, "e": "snap", "u": [[BOSS, 3230.0, 504.0, 58.6, 1.5, 90.0, 0.0, victim]]}
+
+        def tenebron(when: int, victim: int, hp: float) -> dict:
+            return {"t": when, "e": "snap", "u": [[DRAKE, 3254.0, 538.0, 58.0, 0.0, hp, 0.0, victim],
+                                                  [OFFTANK, 3254.0, 541.0, 58.0, 0.0, 100.0, 60.0, DRAKE]]}
+
+        return pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(200, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron spot"),
+            {"t": 1, "e": "unit", "g": DRAKE, "en": 30452, "n": "Tenebron"},
+            note(300, MAGE, sartharion.PULL_HOLD_KEY, "1"),
+            {"t": 400, "e": "cast", "s": WARLOCK, "sp": sartharion.SPELL_MISDIRECTION, "tgt": TANK},
+            {"t": 450, "e": "cast", "s": WARLOCK, "sp": sartharion.SPELL_MISDIRECTION, "tgt": OFFTANK},
+            boss(500, ROGUE),
+            boss(1000, MAGE),
+            boss(3100, TANK),
+            note(5400, MAGE, sartharion.PULL_HOLD_KEY, "0"),
+            move(6000, ROGUE, sartharion.PULL_FRONT_ACTION),
+            move(6500, ROGUE, sartharion.PULL_FRONT_ACTION),
+            boss(7900, ROGUE),
+            flame(7900, PRIEST),
+            {"t": 7950, "e": "death", "g": PRIEST, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
+            boss(8000, TANK),
+            boss(21000, ROGUE),
+            boss(22000, TANK),
+            tenebron(30000, ROGUE, 100.0),
+            note(30100, MAGE, sartharion.DRAKE_BRAKE_KEY, str(DRAKE)),
+            note(30200, WARLOCK, sartharion.DRAKE_BRAKE_KEY, str(DRAKE)),
+            {"t": 30400, "e": "death", "g": ROGUE, "killer": DRAKE, "x": 0.0, "y": 0.0, "z": 0.0},
+            tenebron(30500, OFFTANK, 95.0),
+            note(31200, WARLOCK, sartharion.DRAKE_BRAKE_KEY, "0"),
+            note(34100, MAGE, sartharion.DRAKE_BRAKE_KEY, "0"),
+            tenebron(36000, TANK, 82.0),
+            note(36500, 0, sartharion.HAUL_KEY, "1"),
+            tenebron(36800, OFFTANK, 79.0),
+            {"t": 37000, "e": "cast", "s": ROGUE, "sp": sartharion.SPELL_TRICKS, "tgt": TANK},
+            note(41000, 0, sartharion.HAUL_KEY, "0"),
+            tenebron(60000, OFFTANK, 1.0),
+        ])
+
+    def test_the_pull_reads_the_redirects_the_holds_and_his_time_off_the_main_tank(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000070.ndjson", self.records())
+            self.assertEqual(sartharion.pull_start(trace),
+                             {"misdirected": 1, "away": 2700, "held": 1, "free": 5400, "stepped": 1})
+            self.assertIn("pull: 1 Misdirection(s) on the main tank, he off the main tank 2.7 s before 0:20, 1 hold(s) on "
+                          "damage dealers, the last until 0:05.400, 1 stepped out of his front\n", printed(sartharion, trace))
+
+    def test_a_landing_reads_its_pace_its_dead_and_the_brake(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000071.ndjson", self.records())
+            landing, = sartharion.landing_fates(trace)
+            self.assertEqual((landing["name"], landing["to80"], landing["life"], landing["on_main"], landing["killed"],
+                              landing["braked"]),
+                             ("Tenebron", 6800, 30000, 800, [(400, ROGUE)], {MAGE: 4000, WARLOCK: 1000}))
+            self.assertEqual(sartharion.drake_redirects(trace), [(37000, ROGUE, sartharion.SPELL_TRICKS)])
+            text = printed(sartharion, trace)
+            self.assertIn("  80% after 6.8 s, dead after 30.0 s; dead to it in 12 s: Shiv (melee) at 0.4 s; 2 braked on it, "
+                          "5.0 s in all, longest 4.0 s; on the main tank 0.8 s\n", text)
+            self.assertIn("drake hauled out of his front: 0:36-0:41; redirects on the main tank with a drake still alive: "
+                          "1\n", text)
+
+    def test_many_pulls_count_the_pull_and_the_landings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = [load(folder, f"615_9_sartharion_179200007{index}.ndjson", self.records()).path for index in (2, 3)]
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(sartharion.across(paths), 0)
+            text = out.getvalue()
+            self.assertIn("  pull: no Misdirection on the main tank in 0; he off the main tank over 2 s before 0:20 in 2, "
+                          "longest 2.7 s; damage dealers held until 5.4 s (5.4), past 8 s in 0\n", text)
+            self.assertIn("  Flame Breaths on the raid that killed: 2 in 2 pull(s), 2 dead\n", text)
+            self.assertIn("  Tenebron, 2 landing(s): 80% after 6.8 s (6.8), dead after 30.0 s (30.0); 2 dead to it in 12 s in "
+                          "2; 2.0 braked a landing, 2.5 s (4.0) each; on the main tank over 1 s in 0\n", text)
+            self.assertIn("  redirects on the main tank with a drake still alive 2 in 2 pull(s)\n", text)
+
+
 class SecondOffTank(unittest.TestCase):
     def test_a_drake_on_him_and_the_off_tanks_taunts_are_counted_apart(self):
         records = pull("sartharion", 28860, "Sartharion", [

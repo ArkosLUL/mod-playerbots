@@ -20,6 +20,10 @@ bool MainTankDragDone(Player* bot);
 uint32 MainTankDragArrivedMs(Player* bot);
 uint32 MainTankDragStartedMs(Player* bot);
 bool MainTankAwaitsBoss(Player* bot);
+Player* HumanTankOn(Unit* unit);
+bool MainTankMustRegain(Player* bot);
+bool InMainTankTauntReach(Player* bot, Unit* boss);
+Position MainTankRegainStand(Player* bot, Unit* boss);
 
 Unit* DemoralizeTargetFor(PlayerbotAI* botAI);
 bool MainTankKeepsTarget(PlayerbotAI* botAI);

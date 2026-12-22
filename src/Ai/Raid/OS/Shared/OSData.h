@@ -49,6 +49,9 @@ inline constexpr uint32 FlameTsunamiDamageAura = 57492;
 inline constexpr uint32 TwilightTormentSartharion = 58835;
 inline constexpr uint32 TwilightTormentVesperon = 57935;
 inline constexpr uint32 PowerOfShadron = 58105;
+inline constexpr uint32 Misdirection = 34477;
+inline constexpr uint32 TricksOfTheTrade = 57934;
+inline constexpr uint32 TricksOfTheTradeProc = 59628;
 }
 
 namespace GoId

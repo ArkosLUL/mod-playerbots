@@ -14,6 +14,7 @@
 #include "Strategy.h"
 
 namespace Family = RaidEncounterRules::Family;
+namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
@@ -21,8 +22,12 @@ void DefineRaidWide(EncounterBuilder& e)
 {
     e.Node<OsOpenerSwingTrigger, OsOpenerStopSwingAction>(ACTION_RAID + 2.5f);
     e.Node<OsOpenerRedirectTrigger, OsOpenerRedirectAction>(ACTION_RAID + 0.5f);
+    e.Node<OsStaleRedirectTrigger, OsDropRedirectAction>(ACTION_RAID + 0.5f);
 
     e.Multiplier<OsOpenerHoldMultiplier>(Family::Spell | Family::Attack);
+
+    e.Block("os redirects kept for the pull", Role::Any, &ObsidianSanctum::OsRedirectsKeptForPull, 0,
+            {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
 }
 }
 

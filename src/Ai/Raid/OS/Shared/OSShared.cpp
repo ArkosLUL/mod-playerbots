@@ -13,6 +13,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RaidRedirectThreat.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
 
@@ -25,6 +26,17 @@ bool IsOsDutyBot(Player* player) { return player && GET_PLAYERBOT_AI(player) && 
 bool HasTwilightShift(Unit const* unit)
 {
     return unit && (unit->HasAura(SpellId::TwilightShift) || unit->HasAura(SpellId::TwilightShiftAlt));
+}
+
+bool OsRedirectWaiting(Player const* bot)
+{
+    return bot->HasAura(SpellId::Misdirection) || bot->HasAura(SpellId::TricksOfTheTrade);
+}
+
+bool OsRedirectRunning(Player const* bot)
+{
+    return OsRedirectWaiting(bot) || bot->HasAura(SPELL_MISDIRECTION_PROC) ||
+           bot->HasAura(SpellId::TricksOfTheTradeProc);
 }
 
 bool InOsPortalUseRange(Player* bot, GameObject* portal)

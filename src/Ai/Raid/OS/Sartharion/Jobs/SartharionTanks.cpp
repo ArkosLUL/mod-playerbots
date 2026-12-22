@@ -27,6 +27,7 @@ namespace
 {
 constexpr float TANK_LANE_SLACK_X = 3.0f;
 constexpr float BOSS_TAUNT_RANGE = 30.0f;
+constexpr float REGAIN_WALK_SLACK = 3.0f;
 
 bool InTankLane(Player* bot)
 {
@@ -59,7 +60,7 @@ bool MainTankAwaitsBoss(Player* bot)
         return false;
 
     Unit* boss = GetSartharion(bot);
-    if (!boss || !bot->IsWithinCombatRange(boss, BOSS_TAUNT_RANGE))
+    if (!boss || !InMainTankTauntReach(bot, boss))
         return false;
 
     Unit* victim = boss->GetVictim();
@@ -68,6 +69,33 @@ bool MainTankAwaitsBoss(Player* bot)
 
     Player* holder = victim ? victim->ToPlayer() : nullptr;
     return !holder || !PlayerbotAI::IsTank(holder);
+}
+
+Player* HumanTankOn(Unit* unit)
+{
+    Player* holder = unit->GetVictim() ? unit->GetVictim()->ToPlayer() : nullptr;
+    return holder && PlayerbotAI::IsTank(holder) && !IsOsDutyBot(holder) ? holder : nullptr;
+}
+
+bool MainTankMustRegain(Player* bot)
+{
+    if (!PlayerbotAI::IsMainTank(bot) || !SartharionStateOf(bot) || EncounterElapsedMs(bot) >= PULL_FALLBACK_MS)
+        return false;
+
+    Unit* boss = GetSartharion(bot);
+    return boss && boss->GetVictim() && boss->GetVictim() != bot && !HumanTankOn(boss);
+}
+
+bool InMainTankTauntReach(Player* bot, Unit* boss) { return bot->IsWithinCombatRange(boss, BOSS_TAUNT_RANGE); }
+
+Position MainTankRegainStand(Player* bot, Unit* boss)
+{
+    float const reach = BOSS_TAUNT_RANGE + bot->GetCombatReach() + boss->GetCombatReach() - REGAIN_WALK_SLACK;
+    float const bearing = boss->GetAngle(bot);
+    float x = boss->GetPositionX() + reach * std::cos(bearing);
+    float y = boss->GetPositionY() + reach * std::sin(bearing);
+    ClampDestination(x, y);
+    return Position(x, y, bot->GetPositionZ(), 0.0f);
 }
 
 Unit* DemoralizeTargetFor(PlayerbotAI* botAI)

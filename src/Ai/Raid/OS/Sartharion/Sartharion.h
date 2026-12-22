@@ -13,6 +13,7 @@
 namespace ObsidianSanctum
 {
 using OsSartharion::AppendSartharionTargetExclusions;
+using OsSartharion::InsideRoom;
 using OsSartharion::SartharionBurstWindow;
 using OsSartharion::SartharionOpenerBosses;
 }

@@ -54,10 +54,14 @@ struct SartharionEncounterState
     RaidObs::ObsValue<bool> finishVesperon{"sartharion.finishvesperon"};
 
     RaidObs::ObsGuidSet threatBrake{"sartharion.brake"};
+    RaidObs::ObsGuidSet pullHold{"sartharion.pullhold"};
+    RaidObs::ObsGuidMap<ObjectGuid> drakeBrake{"sartharion.drakebrake"};
+    std::unordered_set<ObjectGuid> drakeBrakeOver;
 
     ObjectGuid offTankDrake;
     RaidObs::ObsValue<bool> offTankChase{"sartharion.chase"};
     uint32 offTankChaseFlipMs = 0;
+    RaidObs::ObsValue<bool> offTankHaul{"sartharion.haul"};
 
     uint32 waveSummonedMs = 0;
     TsunamiWave waveSide = TsunamiWave::None;

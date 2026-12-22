@@ -220,6 +220,12 @@ Distance alone reports a 3 s ETA minutes early, every time a patrol waypoint pas
 and the glide sets no `MOVE_FLIGHT` rate: the old test on it never passed once the core's new flight
 came in.
 
+**A drake that ends up in Sartharion's front goes back** (`sartharion.haul`): one on the off-tank within 41°
+of his resting facing sends the off-tank to Shadron's pickup spot (3259, 551.5) until it is past 49°. Shadron
+in his place stands about 48° off, 42° at the least. Meanwhile melee never follow a drake in there
+(`sartharion drake front hold`, `DrakeFrontExit`): no reach or charge at one whose near side is within 43° of
+his facing, and whoever stands there walks out.
+
 ## The encounter clock starts with his boss state
 
 `GetSartharion` resolves him from zone-in, since the entrance sits 166 yd from his spawn, inside its
@@ -427,7 +433,7 @@ the ~1:35 wave) or Twilight Torment on him (+75% fire and shadow taken, the ~2:5
 below 25% (`MAIN_TANK_COOLDOWN_PANIC_PCT`). Nothing latches: each window buys a button as it opens,
 the next only once that one runs out. Buttons spent on every split from 0:20 left none for those two
 waves, where his deaths cluster; a wave with neither aura, after the last drake included, gets none.
-The node tops the RAID band, so a hold that keeps returning true can't starve it, and sits under
+The node outranks every hold, so one that keeps returning true can't starve it, and sits under
 every dodge.
 
 **His last button waits for the first Torment wave** (`LastTankDefensiveHeld`): while Vesperon lives
@@ -482,6 +488,29 @@ at him and its area damage within 30 yd of him, and the tick interrupts its Auto
 Auto-attack, pets and running DoTs go on. With Auto Shot running on, hunters braked from 0:08.5 still
 crossed 130% about 1.7 s later in 4 of 30 pulls on `9aed8c1b4`: he left the main tank for 3-5 s at
 0:10-0:15 and stayed at (3239, 518), 10 yd off his place.
+
+**The brake holds on a landed drake too, until it first drops under 80%** (user's call,
+`sartharion.drakebrake`): the same 90/80% shares of the off-tank's threat, or of a human assist tank's who holds
+it. Until he has 8,000 (`DRAKE_THREAT_FLOOR`) every damage dealer waits: on `f77e72c6e` 13 of the 16 raiders a
+drake killed within 12 s of landing fell in the first 2 s, before he had any. Swings and shots stop as well, area
+damage within 15 yd of it, and big cooldowns for a bot on it. A braked bot keeps the drake as its pick, so nothing
+moves onto Sartharion; with two drakes over its share, the one it is on is the one held. Free of it: a bot with a
+redirect running, everybody while no off-tank lives on the platform (a drake on the main tank would never see
+8,000 from him), and pets, which held a landing drake 0.2-0.6 s with nobody dead of it.
+
+**When the pull's redirects fail**, for the first 20 s (`PULL_FALLBACK_MS`), a human tank who holds him counting as
+the main tank:
+
+- Off him, the main tank taunts at once. With no taunt ready, from 3 s in he drops the drag and stands in taunt
+  reach, or walks into it (`MainTankMustRegain`, before `MainTankAwaitsBoss`). On him, the taunt is kept.
+- Damage dealers without a redirect running stop spells, shots and swings on him (`sartharion.pullhold`), redirects
+  spent or not, until the main tank has him and 20,000 threat (`PULL_THREAT_FLOOR`). Redirects put that much damage
+  on him by 2.5-5.3 s in 27 kills on `f77e72c6e`; his own is 0-1k at 8 s and 5-17k at 16 s, so a taunt alone lost
+  him again after 3 s. With one off-tank 10,000 (`LONE_PULL_THREAT_FLOOR`): one hunter and one rogue redirect there,
+  not two of each, and he was never off the main tank for 2 s in 30 pulls on `4bb675a19`.
+- From 5 s on whoever stands in a 98° front leaves it (`sartharion pull front`), main tank and victim aside: the
+  front he has and, off the main tank, the one he gets by turning to him. The raid hold waits while its stand is
+  in there. In a clean pull only an idle third tank steps.
 
 Blocking re-acquisition cannot drop a target already picked up, so `sartharion offtank hold` clears the target
 outright when it has nothing to hold and is still swinging at the boss (`AttackStop()` alone is not
@@ -545,8 +574,16 @@ target never costs the tick, the hold falls through to its move: when the off-ta
 there, he chased a drake to wherever it stood, its perch included, instead of taunting it from his
 spot.
 
-`sartharion redirect threat` owns Tricks and Misdirection end to end: main tank inside the 10 s pull window,
-then, while a drake lives, off-tank while a drake has landed or a Lava Blaze or whelp is up, else main tank.
+**No redirect is cast on his platform outside a live fight** (`os redirects kept for the pull`), and one still
+waiting there is dropped (`os stale redirect`). As he dies the encounter's own block opens, and the class node
+cast one: a login keeps the aura, not its target, and its 30 s cooldown starts only as it ends, so the next came
+at 0:27. That was all 9 Misdirections and 4 Tricks that failed at the pull on `f77e72c6e`; the three lost pulls
+had no Misdirection at all.
+
+`sartharion redirect threat` owns Tricks and Misdirection end to end: main tank in the first 20 s, then, while a
+drake lives, off-tank with a drake landed, or a Lava Blaze or whelp up and no drake inbound, else nobody. One put on
+the main tank between drakes goes off on the next: on `f77e72c6e` in 18 of 30 pulls, and in `os6` two Tricks
+gave him Shadron at 1:13, the off-tank's taunt just spent; Flame Breaths killed the 8 melee who followed.
 Once no drake lives, a hunter's Misdirection goes only onto the off-tank holding the Lava Blaze it shoots (no
 off-tank on it: the nearest), only while it shoots one, and its threat-dump shot only at that blaze, never the
 main tank, who has built his threat by then (user's call): on `9aed8c1b4`, after the drakes, 66 went onto
@@ -563,9 +600,9 @@ went onto a death knight in 2 of the 10 pulls with a warrior main tank: he took 
 breaths cost 5 dead and a wipe. After the drakes it is a 15% damage buff on a melee. The pull's goes onto the
 main tank only within its 20 yd, so in the first 2 s. Past the window a rogue redirects
 off his own target: Tricks moves everything for 6 s, so it goes to the tank of what he hits (the
-off-tank on a drake, the main tank on the boss, nobody otherwise), never on a Lava Blaze, which dies to one
-Fan of Knives and takes the 30 s cooldown with it. Hunters keep the raid-wide target: Misdirection is three
-shots, and the off-tank pulling a whelp off a healer is worth one.
+off-tank on a drake, the main tank on the boss before 0:20 or with no drake left, else nobody), never on a
+Lava Blaze, which dies to one Fan of Knives and takes the 30 s cooldown with it. Hunters keep the raid-wide
+target: Misdirection is three shots, and the off-tank pulling a whelp off a healer is worth one.
 
 ## Once no drake lives
 
@@ -784,8 +821,8 @@ once", which never opened first on a good run (Tenebron lands at 30 s, the secon
 
 **The opener** is the raid's `RaidOpener` (`os opener …`, note `os.opener`): damage-dealer bots hold
 their damage on Sartharion until a tank has held him for 2 s, at most 5 s from the pull, while pets
-keep attacking. It runs during the south drag and leaves the drag's dwell alone. A shifted bot skips
-it ([README.md](README.md#code-layout)).
+keep attacking; the [pull hold](#only-the-main-tank-ever-touches-sartharion) goes on after it. It runs during
+the south drag and leaves the drag's dwell alone. A shifted bot skips it ([README.md](README.md#code-layout)).
 
 ## A raid with one off-tank (10)
 
@@ -911,6 +948,7 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
 | `sartharion off platform` | `sartharion return to platform` | `ACTION_EMERGENCY + 2` |
 | `sartharion twilight fissure` | `sartharion avoid twilight fissure` | `ACTION_EMERGENCY + 1` |
 | `sartharion tsunami corridor` | `sartharion tsunami corridor` | `ACTION_EMERGENCY` |
+| `sartharion pull front` | same name | `ACTION_RAID + 8` |
 | `sartharion main tank cooldown`, `sartharion offtank cooldown`, `sartharion realm defensive` | same names | `ACTION_RAID + 7` |
 | `sartharion guardian spirit due` | `sartharion guardian spirit` | `ACTION_RAID + 7` |
 | `sartharion tank shapeshift` | `sartharion tank shapeshift` | `ACTION_RAID + 6` |
@@ -925,6 +963,7 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
 | `sartharion resistance aura` | `sartharion raise resistance aura` | `ACTION_RAID + 2` |
 | `sartharion main tank hold` / `sartharion raid hold` / `sartharion portal enter` / `sartharion realm exit` | matching action | `ACTION_RAID + 1` |
 | `os opener redirect` (raid-wide, zeroed here) | `os opener redirect` | `ACTION_RAID + 0.5` |
+| `os stale redirect` (raid-wide, before the pull) | `os drop redirect` | `ACTION_RAID + 0.5` |
 | `sartharion target` | `sartharion attack target` | `ACTION_RAID` |
 | `sartharion drake rear` | `sartharion drake rear` | `ACTION_MOVE + 6` |
 | `sartharion flank` | `sartharion flank` | `ACTION_MOVE + 5` |
@@ -1010,8 +1049,8 @@ lock silently refused the tsunami dodge here, is in
 [../../engine/pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops). OS's assignment:
 
 - The three emergency-band movers — `sartharion return to platform`, `sartharion avoid twilight fissure`,
-  `sartharion tsunami corridor` — issue at **`MOVEMENT_FORCED`**. Holds, drake landing, flank and drake rear
-  stay at `MOVEMENT_COMBAT`.
+  `sartharion tsunami corridor` — and `sartharion pull front` issue at **`MOVEMENT_FORCED`**. Holds, drake
+  landing, flank and drake rear stay at `MOVEMENT_COMBAT`.
 - Both portal actions pass `MOVEMENT_COMBAT` explicitly: the `MoveTo(WorldObject*, distance,
   priority)` overload defaults to `MOVEMENT_NORMAL`, below every hold, which left the walk to the
   portal perpetually preempted.
@@ -1107,19 +1146,20 @@ made 8/10/5 with 23 kills of 30; four builds after it made 14-18, and the user t
 5/5/5, 16 kills, on `4bb675a19`. The 10-man work on the main tank under both auras ran with the loop's
 stuck rule waived (the user's call, 2026-12-05).
 
-**25 on `18506d3c4`** (pools `os1`-`os30`, ilvl 213): clean A/B/C 10/8/10, 29 kills at a median 3:55
-(3:39-4:57; A 3:53, B 4:02, C 3:59; 4:33 on `910f38ce5`, before the squad [finished the drakes](#twilight-realm)
-and the ranged [stayed on him](#once-no-drake-lives)), 69 s from the last drake's death. The user's aim is a
-faster kill with never two drakes alive for long. Open there, by pulls:
+**25 on `f77e72c6e`** (pools `os1`-`os30`, ilvl 213): clean A/B/C 10/9/7, 27 kills at a median 3:58
+(3:37-7:03; A 3:56, B 3:57, C 4:02; 4:33 on `910f38ce5`, before the squad [finished the drakes](#twilight-realm)
+and the ranged [stayed on him](#once-no-drake-lives)), 72 s from the last drake's death. Two drakes lived together
+only in the three lost pulls (13 of 30 on `18506d3c4`, before the big cooldowns went on Tenebron). The user's aim is a
+faster kill with never two drakes alive for long. What failed there, all answered since by
+[the pull and drake rules](#only-the-main-tank-ever-touches-sartharion):
 
-1. A drake just down turns on the raid: 16 dead to its swings in 12 pulls, within 12 s of touchdown, 10 of
-   them seen as its target, mostly melee at full health. They top the off-tank's threat at once, and no
-   threat brake covers a drake. In `os15` he held Shadron on a taunt alone, walking 24 yd to its spot, and lost it in
-   3 s: 4 dead.
-2. Tenebron still alive as Shadron is hit in 13 pulls, over 2 s in 7 (5.8 s at most but for the two pulls broken by a
-   breath, 12.0 and 17.7 s); Shadron and Vesperon never, a median 30.5 s apart.
-3. A Flame Breath off the main tank, B only: `os2` (0:07, 5 dead) and the `os11` wipe (0:38), both from the
-   [Tricks and the walk](#only-the-main-tank-ever-touches-sartharion) fixed since.
+1. A drake just down turns on the raid: 16 dead to it within 12 s of touchdown in 13 pulls, mostly melee at full
+   health.
+2. Flame Breath on the raid, 50 dead in 4 pulls: `os15`, `os26`, `os27` at 0:07-0:18 with no Misdirection on the
+   main tank, all lost, and `os6` at 1:19 and 1:29, behind Shadron.
+
+The brake's price is a drake's time from landing to 80%, there 10.5 / 9.5 / 11.2 s (Tenebron, Shadron, Vesperon), and
+to its death, 33.5 / 32.4 / 38.2 s.
 
 **What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1`, the last
 build read:
@@ -1183,9 +1223,11 @@ tank's death: its health left, under 8% killed; the squad alive, who entered whe
 the acolyte's health and a left wave in the 8 s before; what hit the squad there a second by role; Torment procs on the
 healers' own damage), `--exits` (each death in the realm: when the bot fell under the leave line and was called out, the
 acolyte's health, a live left wave and whether it could outrun it, the squad short; the bots kept out or giving up for a
-short squad; the stretches it held out to finish Shadron), `--landings` (each
-drake's touchdown: its first victim, when the off-tank held it, hits on others; the squad's wait for
-Tenebron), `--whelps` (whom they were on, what they dealt, the dead), `--tankheal` (each main tank
+short squad; the stretches it held out to finish Shadron), `--pull` (the first 20 s: the Misdirections on the main tank,
+the time he was off him, the damage dealers' holds and the last one's end, who stepped out of his front), `--landings`
+(each drake's touchdown: its first victim, when the off-tank held it, hits on others, the time to 80% and to its death, the
+dead to it in 12 s, who was braked on it for how long, its time on the main tank; the hauls; the redirects on the main tank
+with a drake still alive; the squad's wait for Tenebron), `--whelps` (whom they were on, what they dealt, the dead), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
 unshifted healer stayed in range of the main tank from 3.6 to 11 s or one of his buttons was up, and
 the waves with neither), `--wavehots` (per right wave: the HoT and shield kinds that healed the main
@@ -1194,16 +1236,16 @@ tank, their casters, healing against damage taken, the node's casts, the healers
 (Flame Breaths that hit anyone but the main tank while he lived, with Sartharion's snapshot target just before each landed, the dead standing on a drake, and the threat
 brake's holds), `--loose`
 (stretches Sartharion's snapshot target was not the main tank, the off-tank included, with the tank
-death before each), `--deaths`, or `--summary` (banner, windows, realm trips, tank
+death before each), `--deaths`, or `--summary` (banner, windows, pull, realm trips, tank
 deaths, wave cover, loose drakes, drake and flame breaths, loose stretches, deaths); `--across <trace>...` gives many
-pulls' `--finishes` and `--overlap` as medians per composition; `postmortem.py <file> --notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
+pulls' `--finishes`, `--overlap`, `--pull` and `--landings` as medians per composition; `postmortem.py <file> --notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
 off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
 
 | key | answers |
 |---|---|
 | `sartharion.wave` | the pattern that can still reach this bot - `none`/`left`/`right` |
 | `sartharion.corridor` | the profile it was sorted into and the hold that follows - `tank 513.0`, `gap 508.0` for a healer on the main tank's gap |
-| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, `chase`, `pickup` for a landed Shadron not yet on a lone off-tank, or `landing` for one still inbound; once no drake lives, each off-tank's `pile`, or `pile hold` with no flank clear |
+| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, `chase`, `haul`, `pickup` for a landed Shadron not yet on a lone off-tank, or `landing` for one still inbound; once no drake lives, each off-tank's `pile`, or `pile hold` with no flank clear |
 | `sartharion.target` | where a bot was *sent*, `skull <guid>` when a player's skull decided; `GetVictim()` only says where it ended up |
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
@@ -1232,6 +1274,9 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.platformdealer` | the damage dealer kept out of the realm, struck with it |
 | `sartharion.wavestand` | a melee bot's stand on a drake under a wave - `held`, `walk`, `none` |
 | `sartharion.brake` | a damage dealer holding its damage on him near the main tank's threat, `1`/`0` |
+| `sartharion.pullhold` | a damage dealer waiting in the first 20 s until the main tank has him, `1`/`0` |
+| `sartharion.drakebrake` | the landed drake a damage dealer holds its damage on, its guid, `0` as it lets go |
+| `sartharion.haul` | the off-tank taking a drake out of Sartharion's front, `1`/`0`, restated every tick of his |
 | `sartharion.reengage` | a damage dealer out of the realm selecting its pick, the pick |
 | `os.opener` | each damage dealer's opener hold or release |
 
@@ -1243,7 +1288,7 @@ Read as designed, not defects:
 - `wave`, `corridor` and a healer's `wavehot` flip none, side, none with every wave.
 - At 25 the main tank drops his target while Gift is up and keeps the aggro.
 - The banner lists a key absent where nothing could set it: `brake` with no damage dealer near his
-  threat, `beacon` with no holy paladin (10-man C), `platformdealer` at 25, `realmretreat` at 25 or with
+  threat, `haul` with no off-tank on the platform, `beacon` with no holy paladin (10-man C), `platformdealer` at 25, `realmretreat` at 25 or with
   nobody inside under the leave line, `guardianspirit` with no holy priest or no breath under both
   auras, `spiritkeep` with no such priest or no heal his class node weighed.
 - `guardianspirit` `unable` right after a cast is its cooldown; a breath 0k through is Ardent

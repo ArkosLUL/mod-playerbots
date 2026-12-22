@@ -7,6 +7,7 @@
 #ifndef _PLAYERBOT_OSRAIDWIDEACTIONS_H
 #define _PLAYERBOT_OSRAIDWIDEACTIONS_H
 
+#include "Action.h"
 #include "OSSeams.h"
 #include "RaidOpener.h"
 
@@ -24,6 +25,15 @@ public:
     static constexpr char const* Name = "os opener redirect";
 
     OsOpenerRedirectAction(PlayerbotAI* botAI) : RaidOpenerRedirectAction(botAI, Name, ObsidianSanctum::OS_OPENER) {}
+};
+
+class OsDropRedirectAction : public Action
+{
+public:
+    static constexpr char const* Name = "os drop redirect";
+
+    OsDropRedirectAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
 };
 
 #endif

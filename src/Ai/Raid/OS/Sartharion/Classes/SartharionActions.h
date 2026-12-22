@@ -59,6 +59,9 @@ public:
 
     SartharionMainTankHoldAction(PlayerbotAI* botAI) : SartharionHoldAction(botAI, Name) {}
     bool Execute(Event event) override;
+
+private:
+    bool HoldGround();
 };
 
 class SartharionFlankAction : public SartharionPositioningAction
@@ -67,6 +70,15 @@ public:
     static constexpr char const* Name = "sartharion flank";
 
     SartharionFlankAction(PlayerbotAI* botAI) : SartharionPositioningAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class SartharionPullFrontAction : public SartharionPositioningAction
+{
+public:
+    static constexpr char const* Name = "sartharion pull front";
+
+    SartharionPullFrontAction(PlayerbotAI* botAI) : SartharionPositioningAction(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

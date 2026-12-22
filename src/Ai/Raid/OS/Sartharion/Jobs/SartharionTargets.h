@@ -29,7 +29,10 @@ bool TricksKeptForTanks(PlayerbotAI* botAI);
 
 void UpdateLooseBlazes(SartharionEncounterState& state, Player* bot);
 void UpdateSartharionThreatBrake(SartharionEncounterState& state, Player* bot);
+void UpdateDrakeThreatBrake(SartharionEncounterState& state, Player* bot);
 bool SartharionThreatBraked(Player* bot);
+Unit* BrakedDrake(Player* bot);
+void HoldSwingsWhenBraked(Player* bot, Unit* target);
 }
 
 #endif
