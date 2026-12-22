@@ -747,7 +747,6 @@ class Finish(unittest.TestCase):
         self.assertEqual(row["wave"], {"kind": "volcano", "t": 65000, "health": 7.0, "left": 7000, "deaths": [ROGUE]})
         self.assertEqual(row["low"], {"t": 60000, "health": 12.0, "left": 12000, "deaths": [ROGUE]})
         self.assertEqual(row["latch"], 60100)
-        # Frost's 6 of 12 samples from 60 s against Shiv's 10 living ones on him
         self.assertAlmostEqual(row["adds"], 6 / 22)
 
     def test_finish_prints_both_starts(self):

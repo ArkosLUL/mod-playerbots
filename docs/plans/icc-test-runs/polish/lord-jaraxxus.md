@@ -40,7 +40,10 @@ portal hold is off.
 **Tried and rejected.** Timing a kick to cancel the volcano: gone with the core fix. Not agreed, so not
 built: every other proposal of `docs/plans/toc-speedrun-study/facts/lord-jaraxxus.md`.
 
-**Open questions.** None.
+**Open questions.** At 10 man there are two tanks, so if one dies before 12% nobody picks adds up in the
+burn: the other holds him, and a volcano's Infernals run loose on the healers and damage dealers. Should
+damage dealers keep killing adds past 12% when no add tank lives? Recommended: yes. Not built, since
+decision 394 doesn't cover it. No tank died in the 66 pulls on disk, all 25H.
 
 ## Round 1 (2026-12-22, decision 394)
 

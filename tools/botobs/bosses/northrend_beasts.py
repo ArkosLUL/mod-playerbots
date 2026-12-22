@@ -72,9 +72,10 @@ What the generic views get wrong here, and what this reads instead:
   removal cured when a pulse hit the carrier within 250 ms of it.
 - **`nb.nitro` is an event**, one row per Nitro Boosts use: `cure <yd>` on a cure or run walk that
   long, `daze <yd>` that far short of Icehowl's melee range. `--cure` and `--charge` list them.
-- **A burst cooldown shows in two places.** The `icehowl daze` nodes run one inside their own action,
+- **A burst cooldown shows in three places.** The `icehowl daze` nodes run one inside their own action,
   so its `act` row carries the node's name and `nb.burst` the cooldown's; one out of the bot's own
-  rotation is an `act` row under its own name. `--charge` takes the first of either.
+  rotation is an `act` row under its own name. A warrior's Death Wish and Recklessness report failure
+  even when they go out, so only their `cast` rows show them. `--charge` takes the first of any.
 - **A Bile pulse names Dreadscale as its source**, never the carrier, so `--cure` gives each hit to the
   carrier nearest its victim within the pulse's 10 yd, in the snapshot nearest the hit.
 - **Where the mobile worm's chase settles is no fixed figure**: inside melee range the core walks it at
@@ -138,6 +139,7 @@ BURST_COOLDOWNS = frozenset((
     "adrenaline rush", "killing spree", "shadowfiend", "summon gargoyle", "army of the dead", "elemental mastery",
     "fire elemental totem", "presence of mind", "arcane power", "icy veins", "combustion", "mirror image",
     "metamorphosis", "force of nature", "berserk", "berserking", "blood fury", "use trinket", "use tinker"))
+DEATH_WISH_RECKLESSNESS = (12292, 1719)
 BURST_SOON_MS = 2000
 
 SWAP_TAUNT = "gormok tank swap taunt"
@@ -163,7 +165,6 @@ POST_DAZE_BREATH_MS = 10000
 BREATH_STATES = {"0": "off", "1": "up", "2": "grace", "3": "moving", "4": "daze"}
 # A bomb's `ttl` is a model of the impact, so its hits are read this far past it.
 BOMB_HIT_SLACK_MS = 1500
-# Deaths this long into the worms still belong to the raid the walk-in left them
 WALK_IN_DEATHS_MS = 20000
 
 
@@ -638,19 +639,24 @@ def daze_burst(trace: Trace, start: int, stop: int) -> dict:
     """What `[start, stop)` spent: the first lust as (ms from the start, caster) or None, each DPS bot's
     first cooldown as ms from the start, how many DPS bots there were, and his health at either end."""
     bots = dps_bots(trace)
-    uses = [(rec["t"], rec.get("g"), str(rec.get("txt", ""))) for rec in notes(trace, "nb.burst")]
-    uses += [(rec["t"], rec.get("g"), rec.get("a")) for rec in trace.of("act") if rec.get("vd") == "OK"]
+    uses = casts_of(trace, DEATH_WISH_RECKLESSNESS)
+    uses += [(rec["t"], rec.get("g")) for rec in notes(trace, "nb.burst") if rec.get("txt") in BURST_COOLDOWNS]
+    uses += [(rec["t"], rec.get("g")) for rec in trace.of("act")
+             if rec.get("vd") == "OK" and rec.get("a") in BURST_COOLDOWNS]
     first: dict[int, int] = {}
-    for when, guid, name in sorted(use for use in uses if start <= use[0] < stop):
-        if guid in bots and name in BURST_COOLDOWNS:
-            first.setdefault(guid, when - start)
+    for when, guid in sorted(use for use in uses if start <= use[0] < stop and use[1] in bots):
+        first.setdefault(guid, when - start)
     lust = next(((when - start, guid) for when, guid in lusts(trace) if start <= when < stop), None)
     return {"lust": lust, "first": first, "bots": len(bots),
             "health": (beast_health(trace, NPC_ICEHOWL, start), beast_health(trace, NPC_ICEHOWL, stop))}
 
 
+def casts_of(trace: Trace, spells: tuple[int, ...]) -> list[tuple[int, int]]:
+    return sorted((rec["t"], rec.get("s", 0)) for rec in trace.of("cast") if rec.get("sp") in spells)
+
+
 def lusts(trace: Trace) -> list[tuple[int, int]]:
-    return sorted((rec["t"], rec.get("s", 0)) for rec in trace.of("cast") if rec.get("sp") in LUST)
+    return casts_of(trace, LUST)
 
 
 def show_burst(trace: Trace, burst: dict) -> None:

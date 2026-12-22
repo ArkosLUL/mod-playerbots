@@ -103,7 +103,8 @@ daze burst`).
 
 **Reader.** `--snobold`: his health at each throw, the snobolds alive at his death, when the last one died
 and the worms attacked. `--charge`: per daze the seconds to lust and to the DPS bots' cooldowns and his
-health at both ends, then every lust.
+health at both ends, then every lust. Death Wish and Recklessness count from their `cast` rows, since
+their actions report failure; no warrior in the 30 pulls cast either, so today's figures stand.
 
 **Next window should show** (25H, 30 pulls): one or two snobolds alive at his death in most pulls, the last
 one dead by +11 s, his death near 98 s; `burst` lines with lust under 1.5 s; a median kill near 6:34, clean

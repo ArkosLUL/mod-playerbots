@@ -1104,8 +1104,6 @@ def heroic_pull(berserk_row: bool = True, end: int = 525000, src: str = "engage"
         cast(112000, ROAM, 47809, WALL, 2500),
         cast(112500, ROAM, 47811, WALL, triggered=True),
 
-        # Lust 1.2 s into the daze and a second long after it. Stab's cooldown comes from the daze node,
-        # Aim's from its rotation once an attempt failed, Roam's is past the daze and Still is a healer.
         cast(105200, WALL, 32182),
         cast(300000, WALL, 2825),
         note(105200, WALL, "nb.burst", "heroism"),
@@ -1184,6 +1182,20 @@ class HeroicPull(unittest.TestCase):
         self.assertIn("burst: lust +1.2 s (Wall), 2 of 4 DPS bots on a cooldown, the first at a median +3.0 s,"
                       " 1 within 2 s; him 40.0% -> 40.0%", out.getvalue())
         self.assertIn("lust: 1:45.200 in a daze, 5:00.000 outside a daze", out.getvalue())
+
+    def test_burst_reads_a_warriors_cooldown_from_its_cast_when_the_action_reports_failure(self):
+        fury = load(self.folder.name, "649_12_gormok-the-impaler_1789800000.ndjson", [
+            {"e": "hdr", "v": 13, "ts": 1789800000000, "map": 649, "inst": 12, "diff": 3,
+             "boss": "gormok-the-impaler", "roster": [
+                 {"g": STAB, "n": "Stab", "r": "melee", "c": "warrior", "h": 0},
+                 {"g": ROAM, "n": "Roam", "r": "melee", "c": "warrior", "h": 0}]},
+            {"t": 0, "e": "pull", "boss": "gormok-the-impaler", "src": "engage"},
+            {"t": 1500, "e": "act", "g": STAB, "a": "death wish", "rel": 22.0, "vd": "FAILED"},
+            cast(1500, STAB, 12292),
+            {"t": 1600, "e": "act", "g": ROAM, "a": "recklessness", "rel": 22.0, "vd": "FAILED"},
+            {"t": 20000, "e": "end", "out": "wipe"},
+        ])
+        self.assertEqual(nb.daze_burst(fury, 1000, 16000)["first"], {STAB: 500})
 
     def test_breath_reads_nb_breath_the_whirl_and_his_walk(self):
         rows = nb.breaths(self.trace)
