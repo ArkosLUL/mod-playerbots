@@ -4,13 +4,16 @@
     sartharion.py <file>               every section
     sartharion.py <file> --waves       tsunami waves by side, how many bots each pattern could reach
     sartharion.py <file> --corridor    the profile and hold each bot was sorted into
-    sartharion.py <file> --drag        the main tank's south drag, when it latched, how Sartharion stood after it
+    sartharion.py <file> --drag        the main tank's south drag, when it latched, how Sartharion stood after it, how
+                                       long he stood off his place, who got the pull's Tricks and Misdirections
     sartharion.py <file> --offtank     which drake set the off-tank's anchor, spot, corridor, landing or chase
     sartharion.py <file> --drakes      every stretch a landed drake spent off every tank or on the second off-tank, the
                                        off-tank's chases and his taunts on a drake
     sartharion.py <file> --realm       the portal squad and why each member entered or stayed out
     sartharion.py <file> --targets     where the resolver sent the damage dealers, by branch
-    sartharion.py <file> --windows     the burst latch, the main tank's windows and their buttons, the opener's holds
+    sartharion.py <file> --windows     the burst and Heroism latches, the main tank's windows and their buttons, the
+                                       opener's holds
+    sartharion.py <file> --overlap     each drake's first damage and death, and how long two of them were alive at once
     sartharion.py <file> --defensives  the tanks' buttons, each main tank button and its wave, what locked his Divine
                                        Protection, a warrior's Demoralizing Shout, calls to a human tank
     sartharion.py <file> --beacon      whose Beacon of Light sat on the main tank while he lived, what it copied onto him
@@ -36,7 +39,7 @@
                                        it lasted, the main tank's lowest health and his death under it; realm entries
                                        with no such acolyte up; from the last drake's death what the ranged were on, who
                                        held the Lava Blazes, the dead
-    sartharion.py --across <file>...   the --finishes figures of many pulls, as medians per composition
+    sartharion.py --across <file>...   the --finishes and --overlap figures of many pulls, as medians per composition
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, the holy priest's Guardian Spirit calls, and his keep: the
@@ -112,6 +115,10 @@ What the generic views miss here, and what this reads instead:
 - **A drag latched while Sartharion still moves keeps him coming**: he ends on the main tank's walk
   north, 10 yd south of his place and facing the raid line. The latch row says whether he had stopped,
   off the first snapshot after it: the one before still shows the step the latch waited out.
+- **His place is (3230, 504.3)**, where every clean drag leaves him within 2 yd: over 3.5 yd from it after the latch he
+  followed a moving main tank, and his breath then turns with every walk between the holds. Read up to that tank's death.
+- **Two drakes overlap from the later one's first damage to the earlier one's last snapshot alive**: a drake in the air
+  is in the snapshots at full health, so its first health under 100% is when it joined the fight.
 - **The main tank is whoever was sorted into the `tank` corridor**, the holder of the first
   `sartharion.corridor` note reading `tank`; the off-tank is the holder of `sartharion.offtank`.
 - **The drakes' damage is read off their own snapshot health**: `dealt` counts cleaves, whelps and blazes too.
@@ -222,6 +229,13 @@ SPELL_TORMENT = 58835
 SPELL_TORMENT_PROC = 57988
 TRIP_KILLED_PCT = 8.0
 EXIT_SHUT_MS = 8000
+SPELL_TRICKS = 57934
+PULL_WINDOW_MS = 10000
+BOSS_PLACE_XY = (3230.0, 504.3)
+OFF_PLACE_YD = 3.5
+DRAKE_HIT_PCT = 99.95
+DRAKE_NAMES = {30452: "Tenebron", 30451: "Shadron", 30449: "Vesperon"}
+OVERLAP_MS = 2000
 ACOLYTE_OF_SHADRON = 31218
 ACOLYTE_OF_VESPERON = 31219
 FRESH_PCT = 90.0
@@ -313,6 +327,7 @@ DRAG_KEY = "sartharion.drag"
 REALM_KEY = "sartharion.realm"
 DRAG_DONE_KEY = "sartharion.dragdone"
 BURST_KEY = "sartharion.burstwindow"
+LUST_KEY = "sartharion.lustwindow"
 TANK_WINDOW_KEY = "sartharion.mtwindow"
 TORMENT_WAVE_KEY = "sartharion.tormentwave"
 BEACON_KEY = "sartharion.beacon"
@@ -356,8 +371,8 @@ REACH_CAUSES = (("walking", "walking to its drake"), ("realm", "within 10 s of a
                 ("nobody", "on nobody"))
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
-              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
-              DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, TENEBRON_WAIT_KEY, SHADRON_TRIP_KEY,
+              DRAG_DONE_KEY, BURST_KEY, LUST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY,
+              WAVE_HOT_KEY, LONE_KEY, DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, TENEBRON_WAIT_KEY, SHADRON_TRIP_KEY,
               GIFT_KEY, SQUAD_SHORT_KEY, VESPERON_TRIP_KEY, FINISH_SHADRON_KEY,
               FINISH_VESPERON_KEY, os_common.OPENER_KEY)
 
@@ -984,6 +999,7 @@ def finishes(trace: Trace) -> dict:
     stints.sort(key=lambda stint: stint["t"])
     start = drakes_gone(trace)
     return {"kill": end, "out": os_common.outcome(trace), "composition": composition(trace), "stints": stints,
+            "overlaps": drake_overlaps(trace),
             "nobody": sum(1 for come, _ in visits if not any(stint["t"] <= come <= stint["up"] for stint in stints)),
             "linger": max((longest_outside(come, out, [(stint["t"], stint["up"]) for stint in stints])
                            for come, out in visits), default=0),
@@ -1776,6 +1792,57 @@ def drag_stand(trace: Trace) -> dict | None:
             "x": later[1], "y": later[2], "facing": math.degrees(later[4]) % 360.0}
 
 
+def off_place(trace: Trace) -> list[dict]:
+    boss = sartharion_guid(trace)
+    done = os_common.latch_first(trace, DRAG_DONE_KEY)
+    if boss is None or done is None:
+        return []
+    until = min([when for when, *_ in tank_deaths(trace)], default=os_common.pull_end(trace))
+    spans: list[dict] = []
+    current = None
+    for snap in trace.of("snap"):
+        row = next((row for row in snap.get("u", []) if row and row[0] == boss and len(row) > 5), None)
+        if row is None or not done <= snap["t"] <= until:
+            continue
+        away = math.hypot(row[1] - BOSS_PLACE_XY[0], row[2] - BOSS_PLACE_XY[1])
+        if away <= OFF_PLACE_YD:
+            current = None
+            continue
+        if current is None:
+            current = {"t": snap["t"], "end": snap["t"], "yards": 0.0, "x": row[1], "y": row[2]}
+            spans.append(current)
+        current["end"] = snap["t"]
+        if away > current["yards"]:
+            current.update(yards=away, x=row[1], y=row[2])
+    return [span for span in spans if span["end"] - span["t"] >= LOOSE_MIN_MS]
+
+
+def pull_redirects(trace: Trace) -> list[tuple[int, int, int, int]]:
+    return [(rec["t"], rec["s"], rec["sp"], rec.get("tgt", 0)) for rec in trace.of("cast")
+            if rec.get("sp") in (SPELL_TRICKS, SPELL_MISDIRECTION) and 0 <= rec["t"] < PULL_WINDOW_MS]
+
+
+def drake_lives(trace: Trace) -> dict[str, tuple[int, int]]:
+    names = {guid: DRAKE_NAMES[entry] for guid, entry in trace.entries.items() if entry in DRAKE_NAMES}
+    lives: dict[str, tuple[int, int]] = {}
+    for snap in trace.of("snap"):
+        if snap["t"] < 0:
+            continue
+        for row in snap.get("u", []):
+            name = names.get(row[0]) if row and len(row) > 5 else None
+            if name is None or row[5] <= 0.0 or (name not in lives and row[5] >= DRAKE_HIT_PCT):
+                continue
+            lives[name] = (lives[name][0] if name in lives else snap["t"], snap["t"])
+    return lives
+
+
+def drake_overlaps(trace: Trace) -> dict[tuple[str, str], int]:
+    lives = drake_lives(trace)
+    names = list(DRAKE_NAMES.values())
+    return {(first, second): lives[first][1] - lives[second][0] for first, second in zip(names, names[1:])
+            if first in lives and second in lives}
+
+
 def loose_drakes(trace: Trace) -> list[dict]:
     tank = main_tank(trace)
     off = off_tank(trace)
@@ -1909,6 +1976,28 @@ def show_drag(trace: Trace) -> None:
         state = "unknown" if stand["moving"] is None else "still moving" if stand["moving"] else "stopped"
         print(f"Sartharion at the latch: {state}; {DRAG_LOOK_MS // 1000} s later at "
               f"({stand['x']:.0f}, {stand['y']:.0f}) facing {stand['facing']:.0f} degrees")
+    if done is not None:
+        spans = off_place(trace)
+        print("Sartharion off his place: " + ("; ".join(
+            f"{clock(span['t'])[:-4]}-{clock(span['end'])[:-4]} up to {span['yards']:.0f} yd at "
+            f"({span['x']:.0f}, {span['y']:.0f})" for span in spans) or "never"))
+    print("redirects at the pull: " + (", ".join(
+        f"{'Tricks' if spell == SPELL_TRICKS else 'Misdirection'} {clock(when)} {trace.name(caster)} on "
+        f"{trace.name(target)} ({trace.role(target)})" for when, caster, spell, target in pull_redirects(trace)) or "none"))
+
+
+def show_overlap(trace: Trace) -> None:
+    if not live(trace):
+        return
+    lives = drake_lives(trace)
+    if not lives:
+        print("drakes: none was hit")
+        return
+    print("drakes: " + "; ".join(f"{name} hit {clock(start)}, last alive {clock(end)}"
+                                 for name, (start, end) in lives.items()))
+    for (first, second), both in drake_overlaps(trace).items():
+        print(f"  {first} and {second} alive together: "
+              + (f"{both / 1000:.1f} s" if both > 0 else f"never, {-both / 1000:.1f} s between them"))
 
 
 def show_offtank(trace: Trace) -> None:
@@ -1963,7 +2052,9 @@ def show_windows(trace: Trace) -> None:
     if not live(trace):
         return
     opened = os_common.latch_first(trace, BURST_KEY)
-    print("burst window: " + (f"open at {clock(opened)}" if opened is not None else "never opened"))
+    lust = os_common.latch_first(trace, LUST_KEY)
+    print("burst window: " + (f"open at {clock(opened)}" if opened is not None else "never opened")
+          + (f", Heroism from {clock(lust)}" if lust is not None else ""))
     windows = tank_windows(trace)
     shown = []
     for window in windows[:WINDOWS_LISTED]:
@@ -2387,6 +2478,13 @@ def show_across(reads: list[dict]) -> None:
             if lowest:
                 line += f", main tank's lowest {median(lowest):.0f}% ({min(lowest):.0f}%)"
             print(line + f", dead under it in {sum(1 for stint in stints if stint['buried'] is not None)}")
+        for pair in zip(DRAKE_NAMES.values(), list(DRAKE_NAMES.values())[1:]):
+            both = [read["overlaps"][pair] for read in pulls if pair in read["overlaps"]]
+            if both:
+                print(f"  {pair[0]} and {pair[1]} alive together in {sum(1 for held in both if held > 0)} of {len(both)}, "
+                      f"over {OVERLAP_MS // 1000} s in {sum(1 for held in both if held > OVERLAP_MS)}, longest "
+                      f"{max(max(both), 0) / 1000:.1f} s; median {-median(both) / 1000:.1f} s from the first's death to "
+                      f"the second's first damage")
         print(f"  realm entries with no living drake's acolyte up {sum(read['nobody'] for read in pulls)}, longest stay "
               f"without one {max(read['linger'] for read in pulls) / 1000:.1f} s")
         after = [read for read in pulls if read["after"] is not None]
@@ -2665,13 +2763,16 @@ def show_deaths(trace: Trace) -> None:
 SECTIONS = (
     ("waves", "tsunami waves by side, how many bots each pattern could reach", show_waves),
     ("corridor", "the profile and hold each bot was sorted into", show_corridor),
-    ("drag", "the main tank's south drag, when it latched, and how Sartharion stood after it", show_drag),
+    ("drag", "the main tank's south drag, when it latched, how Sartharion stood after it, how long he stood off his place, "
+     "who got the pull's Tricks and Misdirections", show_drag),
     ("offtank", "which drake set the off-tank's anchor, spot, corridor, landing or chase", show_offtank),
     ("drakes", "every stretch a landed drake spent off every tank or on the second off-tank, the off-tank's chases and "
      "taunts", show_drakes),
     ("realm", "the portal squad and why each member entered or stayed out", show_realm),
     ("targets", "where the resolver sent the damage dealers, by branch", show_targets),
-    ("windows", "the burst latch, the main tank's windows and their buttons, the opener's holds", show_windows),
+    ("windows", "the burst and Heroism latches, the main tank's windows and their buttons, the opener's holds",
+     show_windows),
+    ("overlap", "each drake's first damage and death, and how long two of them were alive at once", show_overlap),
     ("defensives", "the tanks' buttons, each main tank button and its wave, his locks, calls to a human tank",
      show_defensives),
     ("beacon", "whose Beacon of Light sat on the main tank while he lived, what it copied onto him", show_beacon),
