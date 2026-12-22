@@ -6,14 +6,16 @@
     the_lich_king.py <file> --tanks        tank roles and holder swaps, area taunts near him, taunts by rule, the brake, tank buttons, human calls, externals before the first Soul Reaper and by target, Beacon of Light time by role, spirits on a new phase two holder, phase two's tank pickup, Soul Reaper takeovers
     the_lich_king.py <file> --stands       per bot: the stands and stacks it held, and the phase three side
     the_lich_king.py <file> --plague       Necrotic Plague: each carrier's steps, cures by rule, ticks taken, carries by end, 308 misses
-    the_lich_king.py <file> --ghouls       Drudge Ghouls: samples by victim, time to the free tank, pickups by rule
+    the_lich_king.py <file> --ghouls       Drudge Ghouls: samples by victim, time to their holder, pickups by rule
     the_lich_king.py <file> --adds         Shamblings: Enrage and Tranquilizing Shot, the stuns, each open Enrage's hunter reach, the hunters covering a Shambling
     the_lich_king.py <file> --shamblings   each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds
+    the_lich_king.py <file> --life         each phase one Shambling's life, the plague's share of it and where the plague was meanwhile; every jump by kind, dispels
     the_lich_king.py <file> --leftovers    Shamblings alive into the first winter: on a tank there or not, alive into phase two
-    the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; the free tank's cone turn, far casts and casts beside him; boundary and cone steps; fetch walks; the free tank's stand moves refused
+    the_lich_king.py <file> --shockwave   Shockwave hits past the victim: inside the boundary or in the cone, deaths, by the victim's duty; how far the free tank's cones point off the camps, its far casts; boundary and cone steps; fetch walks; the free tank's stand moves refused
     the_lich_king.py <file> --redirects    Misdirection and Tricks windows by recipient; his and the adds' turns onto a recipient
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
-    the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits, square moves
+    the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
+    the_lich_king.py <file> --round        phase one's walk round the ring: each step and its cause, traps nobody stepped for, each group's distance to its place
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
     the_lich_king.py <file> --shriek       Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots
@@ -24,6 +26,7 @@
     the_lich_king.py <file> --targets      per bot: the resolver rules it was handed
     the_lich_king.py <file> --cheats       this encounter's cheat uses
     the_lich_king.py <file> --guide        one line per guide tactic: its measured value against a stated threshold
+    the_lich_king.py --window <report>...  --guide misses by composition and --life medians over every pull a window report lists (--traces <dir> for another log dir)
 
 What the generic views miss here:
 
@@ -33,8 +36,8 @@ What the generic views miss here:
   phases the pull reached, spares `lk.trap`, `lk.siphon` and `lk.bombdodge` off heroic and
   `lk.harvest` on it, and never names `lk.winterinbound`, `lk.mtinbound`, `lk.rangedinbound` or
   `lk.sharedslot`, which no code writes.
-- **`lk.tank` is a role per tank**: `1` the holder, `2` free, `3` the damage dealer standing in for the
-  ghouls with no other tank player, `0` off. `--tanks` ends with each phase two holder change and the
+- **`lk.tank` is a role per tank**: `1` the holder, `2` free, `3` the damage dealer holding the
+  ghouls, `0` off. `--tanks` ends with each phase two holder change and the
   Raging Spirits whose first snapshot within 1 s has them on the new holder, with how long until each
   leaves it or dies, then phase two's pickup: the `1`/`2` tanks' deaths within 15 s of its start, their
   damage taken and the effective healing from `lk.healer`'s tank healers at the start in its first 8 s,
@@ -49,11 +52,15 @@ What the generic views miss here:
   winter starts: only phase one summons them, so it came with the 70% crossing. Each one's first-winter
   snapshots split by its victim, a `lk.tank` 1 or 2 tank or anyone else, and it is alive into phase two
   with a living snapshot in phase two, the second winter or phase three. Traces before the plague kill
-  (plan decision 323) carry `lk.focus` and `focus` picks and stands, which only `--shamblings` and
-  `371 squares` still read.
+  (plan decision 323) carry `lk.focus` and `focus` picks and stands, which only `--shamblings` still
+  reads.
   `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
-  role per healer bot: `1` on the tanks, `2` free, `3` on the raid. `lk.drag` is the degrees the phase
-  one layout has turned toward the winter clusters, `0` until he is under 75%.
+  role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
+- **Phase one's walk is raid-wide**: `lk.step` counts the steps taken round the ring, `0` to `9`, and
+  `lk.stepfor` names the Shadow Trap the newest one was for, `0` for a catch-up on his health.
+  `lk.outer`, `lk.middle` and `lk.inner` are the places of him with the melee, the ranged and healers,
+  and the held Shamblings, a place slid off a trap included. `--round` and the `386` guide lines measure
+  against those, never against a table of stops.
 - **The other per-bot keys note `none` when their duty ends**, and a value leads with its rule, which
   this reader counts. A unit in a value is its guid counter or its whole guid. `lk.stun`, `lk.enrage`,
   `lk.silence` and `lk.siphon` name the unit alone: the stunned add, the enraged Shambling, the
@@ -63,13 +70,17 @@ What the generic views miss here:
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
   `hold` waits with none. `--traps` names, per fresh dodge (one after a value other than a dodge), the
   bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
-  Then the square moves: a phase one `lk.stand` `square <n>` changing its number, the bots making the
-  same change within 1.5 s counted as one group's move, and the holder's `holder <n>`, his square.
-- **`lk.pickup` is the free tank's ghoul pickup**: the rule (`dnd`, `grip`, `shield`, `defense`,
+- **`lk.pickup` is the ghoul holder's pickup**: the rule (`dnd`, `grip`, `boil`, `shield`, `defense`,
   `clap`, `throw`, `swipe`, `faerie`) with the ghoul or the member whose ghouls it taunts, or
   `walk <rule>` while it walks into that spell's reach. `--ghouls` splits phase one ghoul snapshots by their victim's duty
-  (`free`, `holder`, `stand-in` from `lk.tank`, else the member's role) and times each ghoul from its
-  first snapshot to its first on the free tank or stand-in.
+  (its `lk.tank` role, else the member's role) and times each ghoul from its first snapshot to its first
+  on its holder: the `lk.tank` `3` member while there is one, else the free tank.
+- **`--life` reads the plague off health and jumps**, since traces log no aura on an add: a Shambling's
+  snapshot drop of 1.6% or more is a tick (a stack ticks 1.92% at both 25s, and a burst of splash can pass
+  for one stack), and the plague counts as on it for 5.5 s from each. A jump's cast names only the unit it
+  left, so where it went is the member its aura lands on, else the nearest living add in reach, one that
+  passes a plague on within its 15 s before one that never does. Lives run to the first Remorseless Winter
+  cast. `--window` gives the same line as medians over a report's pulls.
   `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the bucket, and `edge` a warlock
   or hunter shooting its bucket's Val'kyr from 36 yd out.
 - **`lk.stand` `cover N` is a hunter bot covering Shambling N** in phase one, inside Tranquilizing Shot's
@@ -100,10 +111,9 @@ What the generic views miss here:
   member hit, counted inside its 2 yd boundary (the core's cone takes those at any bearing) or in its
   cone, and how many died within 1 s; then those hits summed by the victim's `lk.tank` duty, the cone
   ones split at 8 yd from the Shambling (melee reach and a little more); then the free tank's casts by
-  how far the Shambling's snapshot facing at the landing turned off the line from it to the ice shard at
-  (137°, 41) (up to 45°, 45-90°, past 90°), those landing with it more than 8 yd off, and those with the
-  Shambling within 10 yd of him by the same bands off the line from it to AT (fetched from AT's side,
-  its cone points away from the melee behind him), with their hits and deaths; then `lk.boundary`, the
+  how far the Shambling's snapshot facing at the landing pointed off the nearer of its lines to him and to
+  the median living ranged or healer (up to 60°, 60-120°, past 120°) and those landing with it more than
+  8 yd off, with their hits and deaths; then `lk.boundary`, the
   melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`), or from in front
   of him to behind him (`front`); then `lk.stand`
   `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off; then the free
@@ -165,8 +175,8 @@ What the generic views miss here:
   jump aura was applied within 0.25 s of its removal, else on the carrier's nearest living add within
   10 yd at the samples closest to the removal (the core casts the jump on every removal, reach or not,
   so its cast row can't tell them apart, and traces log no aura on an add), and one whose carrier's
-  sample nearest the cast stood over 35 yd from every living add on the free tank or stand-in (every
-  living add while they hold none), past a run before its first tick, judged far and wanted on nobody; the
+  sample nearest the cast stood over 35 yd from every living add on the free tank (every
+  living add while it holds none), past a run before its first tick, judged far and wanted on nobody; the
   share of phase one DPS
   casts on him or an add that went to him, triggered ones (procs, area ticks,
   disease spreads) left out; phase two Infest hits shielded; per winter with a hunter or
@@ -180,26 +190,30 @@ What the generic views miss here:
   first sample within 8 yd of him after his first snapshot with a victim; phase one melee DPS samples
   within 10 yd of him (his victim left out) within 60° of his facing, or within 3 yd of a Shambling or
   22 yd and 60° of its facing while it has another victim; phase one Blizzard, Hurricane, Volley, Mind
-  Sear and Rain of Fire casts, triggered ones left out; Shockwave hits past the free tank, and phase
-  one samples of a Shambling on the `lk.tank` free tank with another living member in that cone or
-  boundary, those on `addtank reach` apart; per ranged or healer `lk.trap` dodge, the bot 8 s after
-  its end, still in phase one on a `square` stand and not dodging again, inside a square; and the
-  living members past 45 yd from C 5.5 s after his first Remorseless Winter cast. Then decisions
-  371-373: living ranged and healer phase one samples inside the square their `lk.stand` names (any
-  square without one), a `focus` or `cover` walk left out; his phase one samples inside the square
-  the holder's `lk.stand` `holder <n>` names; heroic phase one Shadow Trap hits on
-  members by role, with the square moves; phase one ghoul samples on the free tank or stand-in; and
-  each fresh phase one plague by where it ended, `lost` onto nobody, `open` never removed or
-  unsampled. Squares are 10 yd, axis-aligned south and west from C, and turn with `lk.drag`.
+  Sear and Rain of Fire casts, triggered ones left out; and the living members past 45 yd from C 5.5 s
+  after his first Remorseless Winter cast. Then decision 373, each fresh phase one plague by where it
+  ended, `lost` onto nobody, `open` never removed or unsampled. Then decision 386: whether the
+  Shamblings born in the first two minutes were dead by the first winter; him, the median living ranged
+  or healer and the mean held Shambling within 5 yd of their place, from 15 s after his first victim and
+  6 s after each change of that place; per trap landing within 10.5 yd of a group's place with a step still
+  ahead, a step within 3 s, and per step its cause, a trap, his health (85% to 71.5% over the nine steps)
+  or neither; the phase one traps members crossed; the step reached and the three distances at the
+  last snapshot before the first winter; ghoul samples on their holder; phase one samples of a Shambling
+  on the free tank with another living member in that cone or boundary, with the Shockwave hits past the
+  tank; and a hunter's Distracting Shot within 4 s of each Shambling after the first taking a victim.
   Not in `--summary`.
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
 import math
 import pathlib
+import re
+import statistics
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -208,6 +222,7 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, anchor, at, dist2, track  # noqa: E402
+from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -249,13 +264,18 @@ KEY_PHASES = {
     "lk.harvest": frozenset({"three"}),
     "lk.bombdodge": frozenset({"frostmourne"}),
     "lk.healer": frozenset({"one"}),
-    "lk.drag": frozenset({"one"}),
+    "lk.step": frozenset({"one"}),
+    "lk.stepfor": frozenset({"one"}),
+    "lk.outer": frozenset({"one"}),
+    "lk.middle": frozenset({"one"}),
+    "lk.inner": frozenset({"one"}),
+    "lk.distract": frozenset({"one"}),
     "lk.pickup": frozenset({"one"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
 COUNTER_MASK = 0xFFFFFFFF
-TANK_ROLES = {"1": "holder", "2": "free", "3": "stand-in", "0": "off"}
+TANK_ROLES = {"1": "holder", "2": "free", "3": "ghouls", "0": "off"}
 SIDES = {"1": "east", "2": "west"}
 DEFENSIVE_OFF = "idle"
 # a button counts for a window from this long before it opens until this long after it closes
@@ -288,11 +308,9 @@ SHOCKWAVE_HIT_MS = 1000
 CONE_BOUNDARY = 2.0
 NEAR_CONE_YD = 8.0
 FETCH_FROM_YD = 8.0
-FETCH_BY_HIM_YD = 10.0
 FETCH_NOTE = "addtank fetch"
-REACH_NOTE = "addtank reach"
 OUTWARD_MIN_YD = 1.0
-CONE_TURNS = (45, 90)
+CONE_TURNS = (60, 120)
 DEATH_AFTER_HIT_MS = 1000
 INFEST = (70541, 73779, 73780, 73781)
 INFEST_LAND_MS = 1500
@@ -331,8 +349,6 @@ REDIRECT_TAIL_MS = 1500
 TURNERS = (THE_LICH_KING, SHAMBLING_HORROR, RAGING_SPIRIT)
 SNAP_CASTING = 10
 LK_CENTRE = (503.63, -2124.66)
-ADD_TANK = (LK_CENTRE[0] + 24.0 * math.cos(math.radians(135.0)), LK_CENTRE[1] + 24.0 * math.sin(math.radians(135.0)))
-ADD_SHARD = (LK_CENTRE[0] + 41.0 * math.cos(math.radians(137.0)), LK_CENTRE[1] + 41.0 * math.sin(math.radians(137.0)))
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
 ENRAGE_CAST_MS = 1000
@@ -390,14 +406,33 @@ DPS_ON_HIM = 0.9
 FOCUS_STAND = "focus"
 LATER_PHASES = ("two", "winter2", "three")
 COVER_STAND = "cover"
-SQUARES = ((16.0, 0.0), (26.0, -10.0), (16.0, -10.0), (26.0, 0.0), (36.0, 0.0), (26.0, 10.0))
-SQUARE_HALF_YD = 5.0
-SQUARE_SHARE = 0.75
-SQUARE_BACK_MS = 8000
-SQUARE_MOVE_MS = 1500
-GHOUL_PILE_SHARE = 0.75
+GHOUL_HOLD_SHARE = 0.75
 PLAGUE_LOST_SHARE = 0.25
-DRAG = "lk.drag"
+SHADOW_TRAP_UNIT = 39137
+DISTRACTING_SHOT = (20736,)
+DISTRACT_NEAR_MS = 4000
+RING_KEYS = {"outer": "lk.outer", "middle": "lk.middle", "inner": "lk.inner"}
+RING_GROUPS = {"outer": "him", "middle": "ranged and healers", "inner": "held Shamblings"}
+RING_LAST = 9
+WALK_PCTS = (85.0, 71.5)
+WALK_SLACK_PCT = 0.5
+STEP_LATE_MS = 3000
+TRAP_PLACE_YD = 10.5
+PLACE_YD = 5.0
+PLACE_SHARE = 0.75
+PLACE_OPEN_MS = 15000
+PLACE_WALK_MS = 6000
+WAVE_MS = 60000
+TICK_PCT = 1.6
+STACK_PCT = 1.92
+TICK_HOLDS_MS = 5500
+PLAGUE_LASTS_MS = 15300
+PLAGUE_TIE_MS = 20
+PLAGUE_NEXT_YD = 4.0
+PLAGUE_STEP_MS = 100
+PLAGUE_ADD_REACH = {SHAMBLING_HORROR: 4.5, DRUDGE_GHOUL: 3.5}
+DISPEL_LATE_S = 1.0
+REPORT_PULL = re.compile(r"\((\w)\) \|.*?(631_\d+_the-lich-king_\d+\.ndjson)")
 MELEE_REACH_YD = 8.0
 MELEE_REACH_S = 3.0
 FRONT_NEAR_YD = 10.0
@@ -1208,12 +1243,11 @@ def line_turn(sample: tuple | None, start: tuple[float, float], end: tuple[float
     return abs(math.degrees((sample[3] - line + math.pi) % (2 * math.pi) - math.pi))
 
 
-def cone_turn(sample: tuple | None) -> float | None:
-    return line_turn(sample, sample[1:3], ADD_SHARD) if sample else None
-
-
-def at_turn(sample: tuple | None) -> float | None:
-    return line_turn(sample, sample[1:3], ADD_TANK) if sample else None
+def camp_middle(trace: Trace, when: int, standers: set[int], alive) -> tuple[float, float] | None:
+    spots = [spot for spot in (at(trace, guid, when) for guid in standers if alive(guid, when)) if spot]
+    if not spots:
+        return None
+    return statistics.median(spot[0] for spot in spots), statistics.median(spot[1] for spot in spots)
 
 
 def shockwave_rows(trace: Trace) -> list[dict]:
@@ -1228,7 +1262,9 @@ def shockwave_rows(trace: Trace) -> list[dict]:
     tanks = spans_of(trace, "lk.tank")
     casts = [rec for rec in trace.of("cast") if rec.get("sp") in SHOCKWAVE]
     facings = track(trace, {rec["s"] for rec in casts}, cols=("t", "x", "y", "o"))
-    him = next((guid for guid, entry in trace.entries.items() if entry == THE_LICH_KING), None)
+    him = his_guid(trace)
+    standers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("ranged", "heal")}
+    alive = alive_check(trace, standers)
 
     rows = []
     for rec in casts:
@@ -1236,14 +1272,14 @@ def shockwave_rows(trace: Trace) -> list[dict]:
         land = rec["t"] + (rec.get("ct") or SHOCKWAVE_CAST_MS)
         victim = next((guid for when, guid in reversed(victims.get(unit, [])) if when <= land), 0)
         here, there = at(trace, unit, land), at(trace, victim, land) if victim else None
-        his = at(trace, him, land) if him else None
+        camps = [at(trace, him, land) if him else None, camp_middle(trace, land, standers, alive)]
         duty = next((value for value, start, stop in tanks.get(victim, []) if start <= land < stop), None)
         facing = facing_at(facings.get(unit, []), land)
+        turns = [line_turn(facing, facing[1:3], camp) for camp in camps if facing and camp]
         row = {"cast": rec["t"], "unit": unit, "victim": victim,
                "apart": dist2(here, there) if here and there else None, "inside": 0, "cone": 0, "near": 0,
                "died": 0, "duty": TANK_ROLES.get(duty, "non-tank") if victim in roster_guids(trace) else "other",
-               "turn": cone_turn(facing), "him": dist2(here, his) if here and his else None,
-               "at turn": at_turn(facing)}
+               "turn": min((turn for turn in turns if turn is not None), default=None)}
         for hit in hits_of.get(unit, []):
             if not rec["t"] <= hit["t"] <= land + SHOCKWAVE_HIT_MS or hit.get("d") == victim:
                 continue
@@ -1372,7 +1408,7 @@ def show_shockwave_duties(rows: list[dict]) -> None:
     if not rows:
         return
     parts = []
-    for duty in ("free", "holder", "stand-in", "off", "non-tank", "other"):
+    for duty in ("free", "holder", "ghouls", "off", "non-tank", "other"):
         casts = [row for row in rows if row["duty"] == duty]
         if not casts:
             continue
@@ -1386,7 +1422,7 @@ def show_shockwave_duties(rows: list[dict]) -> None:
     turns = [row["turn"] for row in rows if row["duty"] == "free" and row["turn"] is not None]
     if turns:
         low, high = CONE_TURNS
-        print(f"  the free tank's casts by the cone's turn off the line toward the ice shard in degrees: up to {low}"
+        print(f"  the free tank's casts by how far the cone points off the nearer camp in degrees: up to {low}"
               f" {sum(1 for turn in turns if turn <= low)}, {low}-{high} {sum(1 for turn in turns if low < turn <= high)},"
               f" past {high} {sum(1 for turn in turns if turn > high)}")
     if any(row["duty"] == "free" for row in rows):
@@ -1394,16 +1430,6 @@ def show_shockwave_duties(rows: list[dict]) -> None:
                if row["duty"] == "free" and row["apart"] is not None and row["apart"] > FETCH_FROM_YD]
         print(f"  free tank casts over {FETCH_FROM_YD:.0f} yd off it: {len(far)},"
               f" {sum(row['inside'] + row['cone'] for row in far)} hit past it, {sum(row['died'] for row in far)} died")
-    by_him = [row for row in rows
-              if row["duty"] == "free" and row["him"] is not None and row["him"] <= FETCH_BY_HIM_YD]
-    if by_him:
-        low, high = CONE_TURNS
-        turns = [row["at turn"] for row in by_him if row["at turn"] is not None]
-        print(f"  free tank casts within {FETCH_BY_HIM_YD:.0f} yd of him: {len(by_him)}, by the cone's turn off the line"
-              f" toward AT: up to {low} {sum(1 for turn in turns if turn <= low)},"
-              f" {low}-{high} {sum(1 for turn in turns if low < turn <= high)},"
-              f" past {high} {sum(1 for turn in turns if turn > high)};"
-              f" {sum(row['inside'] + row['cone'] for row in by_him)} hit past it, {sum(row['died'] for row in by_him)} died")
 
 
 def redirect_rows(trace: Trace) -> list[dict]:
@@ -1627,7 +1653,6 @@ def show_traps(trace: Trace) -> None:
     print(f"  fresh dodges by the last walk in the {TRAP_RETURN_MS / 1000:.1f} s before: "
           + (", ".join(f"{by} {count}" for by, count in returns.most_common()) or "none"))
     print(f"  Shadow Trap hits: {icc.ranked(trace, hits(trace, SHADOW_TRAP)) or 'none'}")
-    show_square_moves(trace)
 
 
 def trap_returns(trace: Trace) -> collections.Counter:
@@ -2699,7 +2724,7 @@ def pile_gap(trace: Trace, carrier: int, when: int, adds: set[int], alive,
         spot = at(trace, guid, when, NEAREST, PLAGUE_SAMPLE_MS) if alive(guid, when) else None
         if spot:
             victim = next((held for stamp, held in reversed(victims.get(guid, [])) if stamp <= when), 0)
-            spots.append((spot, role_at(tanks, victim, when) in ("free", "stand-in")))
+            spots.append((spot, role_at(tanks, victim, when) == "free"))
     pile = [spot for spot, held in spots if held] or [spot for spot, _ in spots]
     return min((dist2(origin, spot) for spot in pile), default=None)
 
@@ -2774,13 +2799,19 @@ def guide_plague_ends(trace: Trace) -> tuple[str, bool | None]:
     return f"{total} plague carries by end: {listed}", ends["lost"] <= PLAGUE_LOST_SHARE * total
 
 
-def ghoul_rows(trace: Trace) -> tuple[collections.Counter, dict[int, int | None]]:
-    """Over phase one snapshots of living Drudge Ghouls: the samples by their victim's duty (`free`,
-    `holder`, `stand-in` from lk.tank, else the member's role, `none` with no victim), and per ghoul the ms
-    from its first sample to its first on the free tank or stand-in, None if never."""
+def ghoul_duty(tanks: dict[int, list[tuple[str, int, int]]], when: int) -> str:
+    """Whose the ghouls are then: the `lk.tank` 3 member while there is one, else the free tank."""
+    return "ghouls" if any(role_at(tanks, guid, when) == "ghouls" for guid in tanks) else "free"
+
+
+def ghoul_rows(trace: Trace) -> tuple[collections.Counter, int, dict[int, int | None]]:
+    """Over phase one snapshots of living Drudge Ghouls: the samples by their victim's duty (its lk.tank role,
+    else the member's role, `none` with no victim), how many of them were on `ghoul_duty`'s holder, and per
+    ghoul the ms from its first sample to its first there, None if never."""
     steps = icc.phase_steps(trace)
     tanks = spans_of(trace, "lk.tank")
     victims: collections.Counter = collections.Counter()
+    onto = 0
     first: dict[int, int] = {}
     piled: dict[int, int | None] = {}
     for when, row in samples_of(trace, DRUDGE_GHOUL):
@@ -2793,9 +2824,11 @@ def ghoul_rows(trace: Trace) -> tuple[collections.Counter, dict[int, int | None]
         if duty in ("non-tank", "off"):
             duty = trace.role(victim) or "other"
         victims[duty] += 1
-        if duty in ("free", "stand-in") and piled[row[0]] is None:
-            piled[row[0]] = when - first[row[0]]
-    return victims, piled
+        if duty == ghoul_duty(tanks, when):
+            onto += 1
+            if piled[row[0]] is None:
+                piled[row[0]] = when - first[row[0]]
+    return victims, onto, piled
 
 
 def ghoul_share(victims: collections.Counter) -> str:
@@ -2804,28 +2837,27 @@ def ghoul_share(victims: collections.Counter) -> str:
                      for duty in sorted(victims, key=lambda duty: (-victims[duty], duty)))
 
 
-def guide_ghoul_pile(trace: Trace) -> tuple[str, bool | None]:
-    victims, piled = ghoul_rows(trace)
+def guide_ghoul_hold(trace: Trace) -> tuple[str, bool | None]:
+    victims, onto, piled = ghoul_rows(trace)
     total = sum(victims.values())
     if not total:
         return "no Drudge Ghoul in phase one", None
-    onto = sum(victims[duty] for duty in ("free", "stand-in"))
     times = [ms / 1000 for ms in piled.values() if ms is not None]
     lead = f", a median {median(times):.1f} s from spawn" if times else ""
-    return (f"{onto / total:.0%} of {total} phase one ghoul samples on the free tank or stand-in;"
-            f" {len(times)} of {len(piled)} ghouls reached it{lead}"), onto >= GHOUL_PILE_SHARE * total
+    return (f"{onto / total:.0%} of {total} phase one ghoul samples on their holder;"
+            f" {len(times)} of {len(piled)} ghouls reached it{lead}"), onto >= GHOUL_HOLD_SHARE * total
 
 
 def show_ghouls(trace: Trace) -> None:
     if refuse(trace, "GHOULS"):
         return
-    victims, piled = ghoul_rows(trace)
+    victims, _, piled = ghoul_rows(trace)
     if not victims:
         print("  no Drudge Ghoul in phase one")
         return
     times = sorted(ms / 1000 for ms in piled.values() if ms is not None)
     print(f"  ghoul samples by victim: {ghoul_share(victims)}")
-    print(f"  ghouls reaching the free tank or stand-in: {len(times)} of {len(piled)}, seconds from spawn: "
+    print(f"  ghouls reaching their holder: {len(times)} of {len(piled)}, seconds from spawn: "
           + (joined([f"{t:.1f}" for t in times], ", ") if times else "none"))
     show_duty(trace, "lk.pickup", "ghoul pickups by rule, the units")
 
@@ -2898,128 +2930,225 @@ def guide_spirit_redirects(trace: Trace) -> tuple[str, bool | None]:
     return f"{onto} onto a spirit's tank, in {covered} of {len(judged)} winter(s)", covered == len(judged)
 
 
-def drag_steps(trace: Trace) -> tuple[list[int], list[float]]:
-    rows = sorted((rec["t"], float(rec.get("txt") or 0)) for rec in notes(trace, DRAG))
-    return [when for when, _ in rows], [turn for _, turn in rows]
+def ring_spots(trace: Trace) -> dict[str, list[tuple[tuple[float, float], int, int]]]:
+    """Per camp line, every place it held in order: `((x, y), from, until)`."""
+    end = icc.pull_end(trace)
+    return {line: [((float(value.split(",")[0]), float(value.split(",")[1])), start, stop)
+                   for value, start, stop in latch_spans(trace, key, end)] for line, key in RING_KEYS.items()}
 
 
-def square_at(drags: tuple[list[int], list[float]], when: int, spot) -> int | None:
-    """The 1-based number of the square holding `spot` at `when`, the layout turned by the `lk.drag` value
-    then, None off every square."""
-    stamps, turns = drags
+def place_at(spots: list[tuple[tuple[float, float], int, int]], when: int) -> tuple[float, float] | None:
+    return next((spot for spot, start, stop in spots if start <= when < stop), None)
+
+
+def pct_at(health: tuple[list[int], list[float]], when: int) -> float | None:
+    stamps, pcts = health
     index = bisect.bisect_right(stamps, when)
-    turn = turns[index - 1] if index else 0.0
-    dx, dy = spot[0] - LK_CENTRE[0], spot[1] - LK_CENTRE[1]
-    angle = math.atan2(dy, dx) + math.radians(turn)
-    south, west = -math.hypot(dx, dy) * math.cos(angle), math.hypot(dx, dy) * math.sin(angle)
-    return next((number for number, (s, w) in enumerate(SQUARES, 1)
-                 if abs(south - s) <= SQUARE_HALF_YD and abs(west - w) <= SQUARE_HALF_YD), None)
+    return pcts[index - 1] if index else None
 
 
-def stand_square(value: str) -> int | None:
-    """The square number a `square <n>` or `holder <n>` lk.stand value names."""
-    words = value.split(" ")
-    return int(words[1]) if words[0] in ("square", "holder") and len(words) > 1 and words[1].isdigit() else None
-
-
-def guide_squares(trace: Trace) -> tuple[str, bool | None]:
+def trap_landings(trace: Trace) -> list[dict]:
+    """Per phase one Shadow Trap, in order: `trap`, `t` (its first snapshot) and `spot`."""
     steps = icc.phase_steps(trace)
-    roster = roster_guids(trace)
-    standers = {guid for guid in roster if trace.role(guid) in ("ranged", "heal")}
-    drags = drag_steps(trace)
-    stands = spans_of(trace, "lk.stand")
-    inside = total = 0
+    first: dict[int, dict] = {}
+    for when, row in samples_of(trace, SHADOW_TRAP_UNIT):
+        if row[0] not in first and phase_at(steps, when) == "one":
+            first[row[0]] = {"trap": row[0], "t": when, "spot": (row[1], row[2])}
+    return sorted(first.values(), key=lambda row: row["t"])
+
+
+def ring_steps(trace: Trace) -> list[dict]:
+    """Per step of the walk round the ring: `t`, `row`, `pct` (his health then) and `cause`: `trap` when
+    lk.stepfor names one, `health` when he was low enough for that row, else `none`."""
+    end = icc.pull_end(trace)
+    health = his_health(trace)
+    causes = latch_spans(trace, "lk.stepfor", end)
+    top, low = WALK_PCTS
+    rows = []
+    for value, start, _ in latch_spans(trace, "lk.step", end):
+        row = int(value)
+        if not row:
+            continue
+        named = next((held for held, since, until in causes if since <= start < until), "0")
+        pct = pct_at(health, start)
+        due = pct is not None and pct <= top - (top - low) * row / RING_LAST + WALK_SLACK_PCT
+        rows.append({"t": start, "row": row, "pct": pct,
+                     "cause": "trap" if not off(named) else "health" if due else "none"})
+    return rows
+
+
+def unstepped_traps(trace: Trace) -> tuple[int, list[dict]]:
+    """The traps that landed within a throw of a group's place with a stop still ahead, and those of them
+    with no step from STEP_LATE_MS before to after the landing."""
+    spots = ring_spots(trace)
+    steps = ring_steps(trace)
+    fouling, missed = 0, []
+    for trap in trap_landings(trace):
+        row = max((step["row"] for step in steps if step["t"] < trap["t"] - STEP_LATE_MS), default=0)
+        stepped = any(abs(step["t"] - trap["t"]) <= STEP_LATE_MS for step in steps)
+        places = [place_at(line, trap["t"]) for line in spots.values()]
+        near = min((dist2(trap["spot"], place) for place in places if place), default=None)
+        if row >= RING_LAST or not stepped and (near is None or near > TRAP_PLACE_YD):
+            continue
+        fouling += 1
+        if not stepped:
+            missed.append({**trap, "near": near})
+    return fouling, missed
+
+
+def guide_ring_steps(trace: Trace) -> tuple[str, bool | None]:
+    steps = ring_steps(trace)
+    fouling, missed = unstepped_traps(trace)
+    if not steps and not fouling:
+        return "no step and no trap at a group's place", None
+    causes = collections.Counter(step["cause"] for step in steps)
+    return (f"{fouling - len(missed)} of {fouling} traps at a group's place stepped for within"
+            f" {STEP_LATE_MS // 1000} s; {len(steps)} step(s): {causes['trap']} for a trap, {causes['health']} for his"
+            f" health, {causes['none']} for neither"), not missed and not causes["none"]
+
+
+def group_centres(trace: Trace, rec: dict, tanks: dict) -> dict[str, tuple[float, float]]:
+    """Per camp line, where its group stood in a snapshot: him, the median of the living ranged and healers,
+    the mean of the living Shamblings on the free tank."""
+    rows = [row for row in rec.get("u", []) if len(row) > SNAP_VICTIM and row[SNAP_HEALTH] > 0]
+    him = [row for row in rows if trace.entries.get(row[0]) == THE_LICH_KING and row[SNAP_VICTIM]]
+    camp = [row for row in rows if trace.role(row[0]) in ("ranged", "heal") and row[0] in roster_guids(trace)]
+    held = [row for row in rows if trace.entries.get(row[0]) == SHAMBLING_HORROR
+            and role_at(tanks, row[SNAP_VICTIM], rec["t"]) == "free"]
+    centres = {}
+    if him:
+        centres["outer"] = (him[0][1], him[0][2])
+    if camp:
+        centres["middle"] = (statistics.median(row[1] for row in camp), statistics.median(row[2] for row in camp))
+    if held:
+        centres["inner"] = (statistics.mean(row[1] for row in held), statistics.mean(row[2] for row in held))
+    return centres
+
+
+def ring_gaps(trace: Trace) -> dict[str, list[tuple[int, float]]]:
+    """Per camp line, `(t, yards from its place)` over phase one snapshots, left out: PLACE_OPEN_MS from his
+    first victim, and PLACE_WALK_MS from each change of that line's place."""
+    phases = icc.phase_steps(trace)
+    tanks = spans_of(trace, "lk.tank")
+    spots = ring_spots(trace)
+    start = next((when for when, row in samples_of(trace, THE_LICH_KING)
+                  if len(row) > SNAP_VICTIM and row[SNAP_VICTIM]), None)
+    gaps: dict[str, list[tuple[int, float]]] = {line: [] for line in RING_KEYS}
+    if start is None or not any(spots.values()):
+        return gaps
     for rec in trace.of("snap"):
-        if phase_at(steps, rec["t"]) != "one":
+        when = rec["t"]
+        if when < start + PLACE_OPEN_MS or phase_at(phases, when) != "one":
             continue
-        for row in rec.get("u", []):
-            if row[0] not in standers or len(row) <= SNAP_HEALTH or row[SNAP_HEALTH] <= 0:
-                continue
-            stand = span_at(stands.get(row[0], []), rec["t"])
-            if stand and rule_of(stand[0]) in (FOCUS_STAND, COVER_STAND):
-                continue
-            total += 1
-            held = square_at(drags, rec["t"], row[1:3])
-            own = stand_square(stand[0]) if stand else None
-            inside += held is not None and (own is None or held == own)
-    if not total:
-        return "no ranged or healer sample in phase one", None
-    return (f"{inside / total:.0%} of {total} phase one ranged and healer samples inside their square",
-            inside >= SQUARE_SHARE * total)
+        for line, centre in group_centres(trace, rec, tanks).items():
+            held = next(((spot, since) for spot, since, until in spots[line] if since <= when < until), None)
+            if held and when >= held[1] + PLACE_WALK_MS:
+                gaps[line].append((when, dist2(centre, held[0])))
+    return gaps
 
 
-def square_moves(trace: Trace) -> list[dict]:
-    """Per change of a phase one `square <n>` or `holder <n>` lk.stand number: `t`, `kind` (`square` or
-    `holder`), `from`, `to` and `bots`, the bots making the same change within SQUARE_MOVE_MS of the first."""
-    steps = icc.phase_steps(trace)
-    changes = []
-    for guid, spans in spans_of(trace, "lk.stand").items():
-        last: dict[str, int] = {}
-        for value, start, _ in spans:
-            number = stand_square(value)
-            if number is None:
-                continue
-            kind = rule_of(value)
-            if last.get(kind) not in (None, number) and phase_at(steps, start) == "one":
-                changes.append((start, kind, last[kind], number, guid))
-            last[kind] = number
-    moves: list[dict] = []
-    for when, kind, was, now, guid in sorted(changes):
-        move = next((move for move in moves if (move["kind"], move["from"], move["to"]) == (kind, was, now)
-                     and when - move["t"] <= SQUARE_MOVE_MS), None)
-        if move:
-            move["bots"].add(guid)
-        else:
-            moves.append({"t": when, "kind": kind, "from": was, "to": now, "bots": {guid}})
-    return moves
+def guide_ring_places(trace: Trace) -> tuple[str, bool | None]:
+    gaps = {line: rows for line, rows in ring_gaps(trace).items() if rows}
+    if not gaps:
+        return "no place of theirs in the trace", None
+    shares = {line: sum(gap <= PLACE_YD for _, gap in rows) / len(rows) for line, rows in gaps.items()}
+    return (", ".join(f"{RING_GROUPS[line]} {share:.0%} of {len(gaps[line])}" for line, share in shares.items())
+            + f" samples within {PLACE_YD:.0f} yd of their place"), min(shares.values()) >= PLACE_SHARE
 
 
-def show_square_moves(trace: Trace) -> None:
-    moves = square_moves(trace)
-    groups = [f"{move['from']}->{move['to']} {clock(move['t'])} ({len(move['bots'])})" for move in moves
-              if move["kind"] == "square"]
-    his = [f"{move['from']}->{move['to']} {clock(move['t'])}" for move in moves if move["kind"] == "holder"]
-    print(f"  square moves, the bots moving together: {joined(groups, ', ') if groups else 'none'}")
-    print(f"  his square moves: {joined(his, ', ') if his else 'none'}")
+def guide_ring_end(trace: Trace) -> tuple[str, bool | None]:
+    first = first_winter(trace)
+    spots = ring_spots(trace)
+    if first is None or not any(spots.values()):
+        return "first winter not reached" if first is None else "no place of theirs in the trace", None
+    steps = ring_steps(trace)
+    row = max((step["row"] for step in steps if step["t"] < first), default=0)
+    rec = next((rec for rec in reversed(trace.of("snap")) if rec["t"] < first), None)
+    centres = group_centres(trace, rec, spans_of(trace, "lk.tank")) if rec else {}
+    gaps = {line: dist2(centre, place) for line, centre in centres.items()
+            if (place := place_at(spots[line], rec["t"]))}
+    last = f" at {steps[-1]['pct']:.0f}%" if steps and steps[-1]["pct"] is not None else ""
+    listed = ", ".join(f"{RING_GROUPS[line]} {gap:.0f} yd" for line, gap in gaps.items()) or "nobody placed"
+    return (f"step {row} of {RING_LAST}{last}; off their places as the winter starts: {listed}",
+            row == RING_LAST and bool(gaps) and max(gaps.values()) <= PLACE_YD)
 
 
-def guide_his_square(trace: Trace) -> tuple[str, bool | None]:
-    steps = icc.phase_steps(trace)
-    drags = drag_steps(trace)
-    held = [(start, stop, stand_square(value)) for spans in spans_of(trace, "lk.stand").values()
-            for value, start, stop in spans if rule_of(value) == "holder" and stand_square(value)]
-    inside = total = 0
-    for when, row in samples_of(trace, THE_LICH_KING):
-        number = next((number for start, stop, number in held if start <= when < stop), None)
-        if number is None or len(row) <= SNAP_VICTIM or not row[SNAP_VICTIM] or phase_at(steps, when) != "one":
-            continue
-        total += 1
-        inside += square_at(drags, when, row[1:3]) == number
-    if not total:
-        return "no square of his named in phase one", None
-    return f"him inside his square in {inside / total:.0%} of {total} phase one samples", \
-        inside >= SQUARE_SHARE * total
+def show_round(trace: Trace) -> None:
+    if refuse(trace, "ROUND"):
+        return
+    if not any(ring_spots(trace).values()):
+        print("  lk.outer, lk.middle and lk.inner never written")
+        return
+    steps = ring_steps(trace)
+    print("  the steps, each with its cause and his health: "
+          + ("; ".join(f"{step['row']} {clock(step['t'])} {step['cause']}"
+                       + (f" {step['pct']:.0f}%" if step["pct"] is not None else "") for step in steps) or "none"))
+    fouling, missed = unstepped_traps(trace)
+    print(f"  traps at a group's place with a stop still ahead: {fouling}, no step within {STEP_LATE_MS // 1000} s: "
+          + (joined([f"{clock(trap['t'])} {trap['near']:.0f} yd off" for trap in missed], ", ") if missed else "none"))
+    print(f"  yards from their place, the walk to it left out: median, share within {PLACE_YD:.0f} yd")
+    for line, rows in ring_gaps(trace).items():
+        if rows:
+            gaps = [gap for _, gap in rows]
+            print(f"    {RING_GROUPS[line]}  {statistics.median(gaps):.1f},"
+                  f" {sum(gap <= PLACE_YD for gap in gaps) / len(gaps):.0%} of {len(gaps)}")
 
 
-def phase_one_trap_hits(trace: Trace) -> collections.Counter:
+def phase_one_trap_hits(trace: Trace) -> tuple[int, collections.Counter]:
+    """The phase one Shadow Traps that went off on a member, and the hits by the member's role."""
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
-    return collections.Counter(trace.role(rec.get("d")) or "?" for rec in trace.of("dmg")
-                               if rec.get("sp") in SHADOW_TRAP and rec.get("d") in roster
-                               and phase_at(steps, rec["t"]) == "one")
+    rows = [rec for rec in trace.of("dmg") if rec.get("sp") in SHADOW_TRAP and rec.get("d") in roster
+            and phase_at(steps, rec["t"]) == "one"]
+    return len({rec.get("s") for rec in rows}), collections.Counter(trace.role(rec["d"]) or "?" for rec in rows)
 
 
-def guide_knockbacks(trace: Trace) -> tuple[str, bool | None]:
+def guide_trap_hits(trace: Trace) -> tuple[str, bool | None]:
     if not heroic(trace):
         return "Shadow Traps are heroic only", None
     if not any(value == "one" for value, _, _ in icc.phase_steps(trace)):
         return "phase one not reached", None
-    struck = phase_one_trap_hits(trace)
-    moves = square_moves(trace)
-    groups = sum(move["kind"] == "square" for move in moves)
+    crossed, struck = phase_one_trap_hits(trace)
     roles = f" ({counted(struck)})" if struck else ""
-    return (f"{sum(struck.values())} Shadow Trap hit(s) on members{roles}; {groups} group square move(s),"
-            f" {len(moves) - groups} of his"), not struck
+    return f"{crossed} trap(s) crossed, {sum(struck.values())} hit(s) on members{roles}", not struck
+
+
+def shambling_waves(trace: Trace) -> list[dict]:
+    """Per phase one Shambling, in order: `unit`, `born` (its first snapshot), `formed` (its first with a
+    victim, None if never) and `led` (its first on the free tank)."""
+    steps = icc.phase_steps(trace)
+    tanks = spans_of(trace, "lk.tank")
+    rows: dict[int, dict] = {}
+    for when, row in samples_of(trace, SHAMBLING_HORROR):
+        if len(row) <= SNAP_VICTIM or row[SNAP_HEALTH] <= 0 or phase_at(steps, when) != "one":
+            continue
+        wave = rows.setdefault(row[0], {"unit": row[0], "born": when, "formed": None, "led": None})
+        if row[SNAP_VICTIM] and wave["formed"] is None:
+            wave["formed"] = when
+        if wave["led"] is None and role_at(tanks, row[SNAP_VICTIM], when) == "free":
+            wave["led"] = when
+    return sorted(rows.values(), key=lambda wave: wave["born"])
+
+
+def guide_distract(trace: Trace) -> tuple[str, bool | None]:
+    hunters = set(hunter_guids(trace))
+    if not hunters:
+        return "no hunter", None
+    alive = alive_check(trace, hunters)
+    shots: dict[int, list[int]] = {}
+    for rec in trace.of("cast"):
+        if rec.get("sp") in DISTRACTING_SHOT and rec.get("s") in hunters:
+            shots.setdefault(rec.get("tgt"), []).append(rec["t"])
+    waves = [wave for wave in shambling_waves(trace)[1:]
+             if wave["formed"] is not None and any(alive(guid, wave["formed"]) for guid in hunters)]
+    if not waves:
+        return "no second Shambling with a hunter alive", None
+    shot = [wave for wave in waves
+            if any(abs(when - wave["formed"]) <= DISTRACT_NEAR_MS for when in shots.get(wave["unit"], []))]
+    led = [(wave["led"] - wave["formed"]) / 1000 for wave in waves if wave["led"] is not None]
+    lead = f", a median {statistics.median(led):.1f} s after forming" if led else ""
+    return (f"{len(shot)} of {len(waves)} Shamblings after the first shot by a hunter as they formed;"
+            f" {len(led)} reached the free tank{lead}"), len(shot) == len(waves)
 
 
 def his_guid(trace: Trace) -> int | None:
@@ -3101,70 +3230,36 @@ def guide_channels(trace: Trace) -> tuple[str, bool | None]:
             not casts)
 
 
-def held_samples(trace: Trace) -> tuple[int, int, int, int]:
-    """`(facing, total, reach facing, reach total)` over phase one samples of a Shambling whose victim is the
-    `lk.tank` free tank, facing ones with another living member in its cone or boundary, reach ones while the
-    free tank's `lk.stand` is `addtank reach`."""
+def held_samples(trace: Trace) -> tuple[int, int]:
+    """`(in front, total)` over phase one samples of a Shambling on the `lk.tank` free tank, in front with
+    another living member in its cone or boundary."""
     steps = icc.phase_steps(trace)
     roster = roster_guids(trace)
     tanks = spans_of(trace, "lk.tank")
-    stands = spans_of(trace, "lk.stand")
-    facing = total = reach_facing = reach_total = 0
+    front = total = 0
     for rec in trace.of("snap"):
         if phase_at(steps, rec["t"]) != "one":
             continue
-        rows = [row for row in rec.get("u", []) if len(row) > SNAP_VICTIM]
-        members = [row for row in rows if row[0] in roster and row[SNAP_HEALTH] > 0]
+        rows = [row for row in rec.get("u", []) if len(row) > SNAP_VICTIM and row[SNAP_HEALTH] > 0]
+        members = [row for row in rows if row[0] in roster]
         for add in rows:
-            victim = add[SNAP_VICTIM]
-            duty = span_at(tanks.get(victim, []), rec["t"]) if victim else None
-            if trace.entries.get(add[0]) != SHAMBLING_HORROR or add[SNAP_HEALTH] <= 0 or not duty or duty[0] != "2":
+            if (trace.entries.get(add[0]) != SHAMBLING_HORROR
+                    or role_at(tanks, add[SNAP_VICTIM], rec["t"]) != "free"):
                 continue
-            stand = span_at(stands.get(victim, []), rec["t"])
-            reaching = bool(stand) and stand[0] == REACH_NOTE
-            fouls = any(in_shambling_cone(add, member) for member in members)
             total += 1
-            facing += fouls
-            reach_total += reaching
-            reach_facing += reaching and fouls
-    return facing, total, reach_facing, reach_total
+            front += any(in_shambling_cone(add, member) for member in members)
+    return front, total
 
 
-def guide_held_facing(trace: Trace) -> tuple[str, bool | None]:
+def guide_held_front(trace: Trace) -> tuple[str, bool | None]:
     rows = [row for row in shockwave_rows(trace) if row["duty"] == "free"]
-    facing, total, reach_facing, reach_total = held_samples(trace)
+    front, total = held_samples(trace)
     if not rows and not total:
         return "no Shambling on the free tank", None
-    hits = sum(row["inside"] + row["cone"] for row in rows)
-    return (f"{hits} hit(s) past the free tank over {len(rows)} Shockwave cast(s) at it; a member in a held"
-            f" Shambling's cone in {facing} of {total} samples, {reach_facing} of {reach_total} on addtank reach"), \
-        hits == 0 and facing <= HELD_FACING_SHARE * total
-
-
-def guide_squares_back(trace: Trace) -> tuple[str, bool | None]:
-    steps = icc.phase_steps(trace)
-    end = icc.pull_end(trace)
-    standers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("ranged", "heal")}
-    alive = alive_check(trace, standers)
-    stands = spans_of(trace, "lk.stand")
-    traps = spans_of(trace, "lk.trap")
-    drags = drag_steps(trace)
-    back = total = 0
-    for guid in standers:
-        for value, _, stop in traps.get(guid, []):
-            when = stop + SQUARE_BACK_MS
-            if rule_of(value) != "dodge" or when >= end or phase_at(steps, when) != "one" or not alive(guid, when):
-                continue
-            stand, trap = span_at(stands.get(guid, []), when), span_at(traps.get(guid, []), when)
-            spot = at(trace, guid, when)
-            if not stand or rule_of(stand[0]) != "square" or (trap and not off(trap[0])) or not spot:
-                continue
-            total += 1
-            back += square_at(drags, when, spot) is not None
-    if not total:
-        return "no ranged or healer trap dodge in phase one", None
-    return (f"{back} of {total} ranged and healer trap dodges back in a square {SQUARE_BACK_MS // 1000} s after"), \
-        back >= SQUARE_SHARE * total
+    past = sum(row["inside"] + row["cone"] for row in rows)
+    share = f" ({front / total:.0%})" if total else ""
+    return (f"a member in a held Shambling's front in {front} of {total} samples{share}; {past} hit(s) past the"
+            f" free tank over {len(rows)} Shockwave cast(s) at it"), past == 0 and front <= HELD_FACING_SHARE * total
 
 
 def guide_winter_out(trace: Trace) -> tuple[str, bool | None]:
@@ -3295,6 +3390,225 @@ def guide_harvest_cover(trace: Trace) -> tuple[str, bool | None]:
     return f"{covered} of {len(casts)} Harvest Souls landings with a raid cooldown", covered == len(casts)
 
 
+def phase_one_stop(trace: Trace) -> int:
+    return next((rec["t"] for rec in trace.of("cast") if rec.get("sp") in FIRST_WINTER), icc.pull_end(trace))
+
+
+def plague_holds(trace: Trace) -> list[dict]:
+    """Every phase one hold of the plague, member or add: `unit`, `from`, `until` (None while still on it at
+    the first winter), `fresh`, and `next`, the unit it jumped to, None for nobody. A jump's cast names only the
+    unit it left, so the next is the member its aura lands on, else the nearest living add in reach, one that
+    passes a plague on within its 15 s before one that never does."""
+    stop = phase_one_stop(trace)
+    adds = {guid for guid, entry in trace.entries.items() if entry in PLAGUE_ADD_REACH}
+    alive = alive_check(trace, adds)
+    jumps = sorted((rec["t"], rec["s"]) for rec in trace.of("cast")
+                   if rec.get("sp") in PLAGUE_JUMPED and rec["t"] <= stop)
+    caught = sorted((rec["t"], rec["d"]) for rec in trace.of("aura")
+                    if rec.get("sp") in PLAGUE_JUMPED and not rec.get("r") and rec["t"] <= stop + PLAGUE_LAND_MS)
+    fresh = sorted((rec["t"], rec.get("tgt")) for rec in trace.of("cast")
+                   if rec.get("sp") in NECROTIC_PLAGUE and rec["t"] <= stop)
+
+    def landed(when: int, left: int) -> int | None:
+        member = next((guid for stamp, guid in caught
+                       if when - PLAGUE_TIE_MS <= stamp <= when + PLAGUE_LAND_MS and guid != left), None)
+        origin = at(trace, left, when, NEAREST, PLAGUE_SAMPLE_MS)
+        if member is not None or origin is None:
+            return member
+        near = []
+        for guid in adds - {left}:
+            spot = at(trace, guid, when, NEAREST, PLAGUE_SAMPLE_MS) if alive(guid, when) else None
+            gap = dist2(origin, spot) if spot else math.inf
+            if gap <= PLAGUE_JUMP_YD + PLAGUE_ADD_REACH[trace.entries[guid]]:
+                near.append((gap, guid))
+        near.sort()
+        passing = [guid for gap, guid in near if gap <= near[0][0] + PLAGUE_NEXT_YD
+                   and any(source == guid and when < stamp <= when + PLAGUE_LASTS_MS for stamp, source in jumps)]
+        return passing[0] if passing else near[0][1] if near else None
+
+    holds: list[dict] = []
+    running: dict[int, dict] = {}
+
+    def take(unit: int, when: int, new: bool) -> None:
+        running[unit] = {"unit": unit, "from": when, "until": None, "next": None, "fresh": new}
+        holds.append(running[unit])
+
+    for when, _, unit, new in sorted([(when, 0, unit, True) for when, unit in fresh]
+                                     + [(when, 1, unit, False) for when, unit in jumps]):
+        if new:
+            take(unit, when, True)
+            continue
+        hold = running.pop(unit, None)
+        goes = landed(when, unit)
+        if hold:
+            hold["until"], hold["next"] = when, goes
+        if goes is not None and goes not in running:
+            take(goes, when, False)
+    return holds
+
+
+def plague_unit_kind(trace: Trace, unit: int | None) -> str:
+    if unit is None:
+        return "nobody"
+    return {SHAMBLING_HORROR: "Shambling", DRUDGE_GHOUL: "ghoul"}.get(trace.entries.get(unit), "member")
+
+
+def plague_elsewhere(trace: Trace, holds: list[dict], unit: int, born: int, last: int) -> collections.Counter:
+    """How many ms of `born` to `last` the plague spent off `unit`, by what carried it then."""
+    where: collections.Counter = collections.Counter()
+    first = min((hold["from"] for hold in holds), default=last)
+    for when in range(born, last, PLAGUE_STEP_MS):
+        carriers = [hold["unit"] for hold in holds
+                    if hold["from"] <= when and (hold["until"] is None or when < hold["until"])]
+        if unit in carriers:
+            continue
+        kinds = {plague_unit_kind(trace, carrier) for carrier in carriers}
+        where["before the first" if when < first else
+              next((kind for kind in ("Shambling", "ghoul", "member") if kind in kinds), "nobody")] += PLAGUE_STEP_MS
+    return where
+
+
+def life_rows(trace: Trace) -> list[dict]:
+    """Per phase one Shambling until the first winter, in order: `wave` (1 for one born in the first minute),
+    `born`, `life` in ms, `left` (health, 0 once gone), `ticks` (`(t, pct)` per snapshot drop of TICK_PCT or
+    more), `up` (the share of its life with a tick inside the 5.5 s before), `other` (health lost to anything
+    else) and `where` (`plague_elsewhere`)."""
+    stop = phase_one_stop(trace)
+    samples: dict[int, list[tuple[int, float]]] = {}
+    for when, row in samples_of(trace, SHAMBLING_HORROR):
+        if when <= stop and row[SNAP_HEALTH] > 0:
+            samples.setdefault(row[0], []).append((when, row[SNAP_HEALTH]))
+    holds = plague_holds(trace)
+    rows = []
+    for unit, seen in sorted(samples.items(), key=lambda item: item[1][0]):
+        (born, full), (last, left) = seen[0], seen[-1]
+        life = max(last - born, 1)
+        ticks = [(when, was - now) for (_, was), (when, now) in zip(seen, seen[1:]) if was - now >= TICK_PCT]
+        ends = [when for when, _ in ticks[1:]] + [last]
+        up = sum(min(end - when, TICK_HOLDS_MS) for (when, _), end in zip(ticks, ends))
+        rows.append({"unit": unit, "wave": born // WAVE_MS + 1, "born": born, "life": life,
+                     "left": 0.0 if last < stop - SHAMBLING_GONE_MS else left, "ticks": ticks,
+                     "up": min(up / life, 1.0), "other": full - left - sum(pct for _, pct in ticks),
+                     "where": plague_elsewhere(trace, holds, unit, born, last)})
+    return rows
+
+
+def life_text(rows: list[dict]) -> str:
+    """One line over Shamblings of the same wave, of one pull or of many."""
+    dead = [row["life"] / 1000 for row in rows if not row["left"]]
+    living = [row["left"] for row in rows if row["left"]]
+    first = [(row["ticks"][0][0] - row["born"]) / 1000 for row in rows if row["ticks"]]
+    stacks = [pct / STACK_PCT for row in rows for _, pct in row["ticks"]]
+    where = sum((row["where"] for row in rows), collections.Counter())
+    total = sum(row["life"] for row in rows)
+    parts = [f"{len(dead)} of {len(rows)} dead by the winter"
+             + (f" after {statistics.median(dead):.0f} s" if dead else "")]
+    if living:
+        parts.append(f"the living {statistics.median(living):.0f}% left")
+    ticks = statistics.median(len(row["ticks"]) for row in rows)
+    told = (f"first tick {statistics.median(first):.0f} s in, {ticks:.0f} ticks of {statistics.median(stacks):.1f} stacks"
+            if first else "no tick")
+    if first and len(first) < len(rows):
+        told += f", none on {len(rows) - len(first)}"
+    parts.append(f"plague on it {statistics.median(row['up'] for row in rows):.0%} of its life, {told}")
+    parts.append(f"{statistics.median(row['other'] for row in rows):.0f}% lost to anything else")
+    if where:
+        parts.append("off it the plague was on "
+                     + ", ".join(f"{kind} {ms / total:.0%}" for kind, ms in where.most_common()))
+    return "; ".join(parts)
+
+
+def plague_hops(trace: Trace) -> collections.Counter:
+    """Phase one plagues by `(from, to)`: `fresh` or the kind it left, then the kind it went to."""
+    return collections.Counter(
+        ("fresh" if hold["fresh"] else plague_unit_kind(trace, hold["unit"]), plague_unit_kind(trace, hold["next"]))
+        for hold in plague_holds(trace) if hold["until"] is not None)
+
+
+def dispel_waits(trace: Trace) -> list[float]:
+    """Seconds from each `delivered` lk.plague note of a carrier to the plague leaving it."""
+    notes_of = spans_of(trace, "lk.plague")
+    waits = []
+    for hold in plague_holds(trace):
+        if hold["until"] is None or trace.entries.get(hold["unit"]) in PLAGUE_ADD_REACH:
+            continue
+        ready = next((start for value, start, _ in notes_of.get(hold["unit"], [])
+                      if rule_of(value) == "delivered" and hold["from"] <= start <= hold["until"]), None)
+        if ready is not None:
+            waits.append((hold["until"] - ready) / 1000)
+    return waits
+
+
+def show_hops(hops: collections.Counter, waits: list[float]) -> None:
+    for kind in ("fresh", "Shambling", "ghoul", "member"):
+        went = collections.Counter({to: count for (left, to), count in hops.items() if left == kind})
+        if went:
+            print(f"    {'a fresh plague' if kind == 'fresh' else f'off a {kind}'} went to: "
+                  + ", ".join(f"{to} {count}" for to, count in went.most_common()))
+    if waits:
+        print(f"    dispelled a median {statistics.median(waits):.1f} s after the carrier read delivered,"
+              f" {sum(wait > DISPEL_LATE_S for wait in waits)} of {len(waits)} later than {DISPEL_LATE_S:.0f} s")
+
+
+def show_life(trace: Trace) -> None:
+    if refuse(trace, "LIFE"):
+        return
+    rows = life_rows(trace)
+    if not rows:
+        print("  no Shambling in phase one")
+        return
+    print(f"  each Shambling until the first winter or the end at {clock(phase_one_stop(trace))}")
+    for row in rows:
+        print(f"    wave {row['wave']} from {clock(row['born'])}: {life_text([row])}")
+    print("  the plague's way")
+    show_hops(plague_hops(trace), dispel_waits(trace))
+
+
+def guide_first_two(trace: Trace) -> tuple[str, bool | None]:
+    rows = [row for row in life_rows(trace) if row["wave"] <= 2]
+    if not rows:
+        return "no Shambling in phase one", None
+    listed = "; ".join((f"dead after {row['life'] / 1000:.0f} s" if not row["left"] else f"{row['left']:.0f}% left")
+                       + f", plague on it {row['up']:.0%}" for row in rows)
+    return listed, all(not row["left"] for row in rows)
+
+
+def window_row(path: pathlib.Path) -> dict:
+    trace = Trace(path)
+    return {"guide": [(name, measure(trace)[1]) for name, _, measure in GUIDE], "life": life_rows(trace),
+            "hops": plague_hops(trace), "waits": dispel_waits(trace)}
+
+
+def show_window(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="--guide misses and --life medians over a window report's pulls")
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("reports", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    for report in args.reports:
+        comps = {found[2]: found[1] for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
+        names = sorted(name for name in comps if (args.traces / name).is_file())
+        with ProcessPoolExecutor() as pool:
+            pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
+        print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
+        print("  --guide misses of the pulls it applied to, by composition")
+        for index, (name, _, _) in enumerate(GUIDE):
+            told = {comp: [pulls[pull]["guide"][index][1] for pull in names if comps[pull] == comp]
+                    for comp in sorted(set(comps.values()))}
+            judged = {comp: [ok for ok in oks if ok is not None] for comp, oks in told.items()}
+            print(f"    {name:<13} {sum(oks.count(False) for oks in judged.values())} of"
+                  f" {sum(map(len, judged.values()))}  "
+                  + "  ".join(f"{comp} {oks.count(False)}/{len(oks)}" for comp, oks in judged.items()))
+        print("  phase one Shamblings by wave, medians over the pulls")
+        rows = [row for pull in pulls.values() for row in pull["life"]]
+        for wave in sorted({row["wave"] for row in rows}):
+            print(f"    wave {wave}: {life_text([row for row in rows if row['wave'] == wave])}")
+        print("  the plague's way")
+        show_hops(sum((pull["hops"] for pull in pulls.values()), collections.Counter()),
+                  [wait for pull in pulls.values() for wait in pull["waits"]])
+    return 0
+
+
 GUIDE = (
     ("enrage", "open 0", guide_enrage),
     ("reaper swap", "every one", guide_reaper_swap),
@@ -3334,14 +3648,16 @@ GUIDE = (
     ("347 reach", f"median {MELEE_REACH_S:.0f} s or less", guide_melee_reach),
     ("348 front", f"{FRONT_SHARE:.0%} or less", guide_melee_front),
     ("349 channels", "0", guide_channels),
-    ("350a facing", f"0 hits, {HELD_FACING_SHARE:.0%} of samples or less", guide_held_facing),
-    ("350b back", f"{SQUARE_SHARE:.0%}", guide_squares_back),
     ("351 winter", f"{WINTER_OUT_SHARE:.0%} past {WINTER_OUT_YD:.0f} yd", guide_winter_out),
-    ("371 squares", f"{SQUARE_SHARE:.0%} inside their square", guide_squares),
-    ("371 his", f"{SQUARE_SHARE:.0%} inside his square", guide_his_square),
-    ("371 traps", "0 hits", guide_knockbacks),
-    ("372 ghouls", f"{GHOUL_PILE_SHARE:.0%} on the free tank", guide_ghoul_pile),
     ("373 plague", f"lost {PLAGUE_LOST_SHARE:.0%} or less", guide_plague_ends),
+    ("386 two dead", "the first two dead by the first winter", guide_first_two),
+    ("386 places", f"{PLACE_SHARE:.0%} each", guide_ring_places),
+    ("386 steps", "every one, none for neither", guide_ring_steps),
+    ("386 traps", "0 hits", guide_trap_hits),
+    ("386 end", f"the last step and {PLACE_YD:.0f} yd or less each", guide_ring_end),
+    ("386 ghouls", f"{GHOUL_HOLD_SHARE:.0%} on their holder", guide_ghoul_hold),
+    ("386 front", f"0 hits, {HELD_FACING_SHARE:.0%} of samples or less", guide_held_front),
+    ("386 distract", "every one shot", guide_distract),
 )
 
 
@@ -3364,10 +3680,12 @@ SECTIONS = (
     ("stands", "per bot: the stands and stacks it held, and the phase three side", show_stands),
     ("plague", "Necrotic Plague: each carrier's steps, cures by rule, ticks taken, carries by end, 308 misses",
      show_plague),
-    ("ghouls", "Drudge Ghouls: samples by victim, time to the free tank, pickups by rule", show_ghouls),
+    ("ghouls", "Drudge Ghouls: samples by victim, time to their holder, pickups by rule", show_ghouls),
     ("adds", "Shamblings: Enrage and Tranquilizing Shot, the stuns", show_adds),
     ("shamblings", "each Shambling's victims by role, Frenzy and focus DPS and end; the add brake, casts on the adds",
      show_shamblings),
+    ("life", "each phase one Shambling's life, the plague's share of it and where the plague was meanwhile; every"
+     " jump by kind, dispels", show_life),
     ("leftovers", "Shamblings alive into the first winter: on a tank there or not, alive into phase two",
      show_leftovers),
     ("shockwave", "Shockwave hits past the victim: inside the boundary or in the cone, deaths; boundary steps",
@@ -3376,7 +3694,9 @@ SECTIONS = (
      show_redirects),
     ("infest", "each Infest: members hit, shielded, cleared, dead with it on; healer mana; shield windows",
      show_infest),
-    ("traps", "heroic Shadow Traps: dodges, the walk before each fresh dodge, hits, square moves", show_traps),
+    ("traps", "heroic Shadow Traps: dodges, the walk before each fresh dodge, hits", show_traps),
+    ("round", "phase one's walk round the ring: each step and its cause, traps nobody stepped for, each group's"
+     " distance to its place", show_round),
     ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
     ("spirits", "Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake",
      show_spirits),
@@ -3394,6 +3714,8 @@ SUMMARY = ("shamblings", "shockwave", "spirits", "shriek", "infest")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
