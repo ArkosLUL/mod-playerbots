@@ -413,9 +413,12 @@ asked on a miss (second 25H Shambling dead in under 23 of 30 and the first two
 in under 42 of 60): give every second ghoul wave back to the off-tank, since a
 ghoul's death also adds a plague stack. Window 207 is done; the lane's
 question is not asked (46 of 60). The same day the user agreed to Sindragosa
-r29 (388) and Sartharion r5 (389, 391): both lanes launched, then one window
-for the two (25H, 25N, `os`), report, then stop. The Lich King's next round
-(390) is not answered yet and is not built.
+r29 (388) and Sartharion r5 (389, 391). Both merged the same day (`e6b08333b`,
+`126acb949`), with a DC fix (`b64dc12`: a pull starts without a Misdirection or
+Tricks left from the last one, for every boss). Window 208 runs the two (25H,
+25N, `os`) on `e6b08333b`, then report and stop; aims and back-outs are in both
+logs' newest rounds. Not answered yet and not built: Lich King (390), Twin
+Val'kyr (392), an external for Sindragosa's warrior and druid tanks (393).
 
 Window 207 (2026-12-22, `f77e72c6e`, 90 of 90 valid), against window 204 for the
 Lich King (25H/25N) and 205 for Sartharion:
@@ -3315,7 +3318,21 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     fixes: hunters and rogues keep
     Misdirection and Tricks for the pull; with him not yet on the main tank, it
     taunts and nobody stands in his front; a drake that turned on the main tank
-    is brought back to its place.
+    is brought back to its place. r5 also holds the damage dealers at every pull
+    until the main tank has 20,000 threat, which the user was told of.
+392. **Twin Val'kyr: bring a twin back into the melee's reach, proposed**
+    (2026-12-22, out of the user's question whether the tanks turn the twins
+    away from the raid). They do: melee in reach stand behind their twin 92% of
+    the held time (77 traces, `tv_behind.py`). But she often parks 2 yd from her
+    tank, 13-14 yd off the stack, not at the lead point 5 yd before it: neither
+    twin is in melee reach 26% of the time from 10 s after a camp change, and
+    their health falls 0.31% a second then, 0.48 otherwise (`tv_reach.py`,
+    `tv_reach2.py`). Proposed: the tank repeats its lead step
+    (`TwinValkyrTankHoldAction::WalkToSpot`) whenever she parks out of reach.
+393. **Sindragosa: an external for a warrior or druid holder from 3 Buffet
+    stacks, proposed** (2026-12-22, r29's question; now from 5), where no button
+    of its own is ready. 25N Frost Breaths at 3+ stacks killed 4 of 21 warriors,
+    7 of 48 druids and 1 of 69 paladins and death knights. Recommended: yes.
 
 ## Facts
 
