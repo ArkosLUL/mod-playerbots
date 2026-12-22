@@ -242,9 +242,15 @@ Position HealWaitSpot(LkState const& st, Position const& from, Position const& t
 
 bool StaysBehind(LkState const& st, LkBotState& bs, Player* bot, bool forCircle, Position& seat)
 {
-    bool const heals = st.holderWalks && HealsHolder(st, bot);
-    if ((!heals && !forCircle) || bs.waitLeftMs == st.stepMs)
+    if (bs.waitLeftMs == st.stepMs)
         return false;
+
+    bool const heals = st.holderWalks && HealsHolder(st, bot);
+    if (!heals && !forCircle)
+    {
+        bs.waitLeftMs = st.stepMs;
+        return false;
+    }
 
     Position const from = SeatAround(st, bot, st.middleFrom);
     Position const spot = heals ? HealWaitSpot(st, from, seat) : from;
