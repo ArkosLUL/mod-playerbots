@@ -16,6 +16,7 @@
 class Map;
 class Player;
 class PlayerbotAI;
+class Spell;
 class SpellInfo;
 class Unit;
 
@@ -28,6 +29,7 @@ constexpr float SG_TOMB_REACH = 6.0f;
 
 float HeldTombFloorPct(SgState const& st, Map const* map, TombInfo const& tomb);
 bool IsSgTombHeld(SgState const& st, TombInfo const& tomb);
+void UpdateTombBreak(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 bool SgSpellDamages(SpellInfo const* info);
 float SgSpellRadius(SpellInfo const* info, Unit* caster);
 void CutFlooredTombCasts(SgState const& st, std::vector<Player*> const& members);
@@ -42,6 +44,16 @@ constexpr uint8 SG_HOLD_HER = 1 << 0;
 constexpr uint8 SG_HOLD_ALL = 1 << 1;
 constexpr uint8 SG_HOLD_CAST = 1 << 2;
 constexpr uint8 SG_HOLD_TOMB = 1 << 3;
+
+struct SgHoldUnits
+{
+    Unit* victim = nullptr;
+    Unit* target = nullptr;
+    Spell* autoRepeat = nullptr;
+    Unit* shot = nullptr;
+};
+
+SgHoldUnits GetSgHoldUnits(PlayerbotAI* botAI);
 uint8 GetSgHoldDue(PlayerbotAI* botAI);
 
 enum class SgTombAim : uint8

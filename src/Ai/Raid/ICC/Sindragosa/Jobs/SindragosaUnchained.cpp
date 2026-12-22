@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iterator>
 #include <string>
 #include <tuple>
 #include <unordered_set>
@@ -31,7 +30,7 @@ namespace
 {
 constexpr uint32 UNCHAINED_HOLD_STACKS = 3;
 constexpr uint32 UNCHAINED_LAST_STACKS = 2;
-constexpr float UNCHAINED_FREE_PCT = 8.0f;
+constexpr float UNCHAINED_FREE_PCT = 5.0f;
 constexpr float UNCHAINED_CAST_REACH = 50.0f;
 constexpr uint32 CHILLED_STOP_STACKS = 6;
 constexpr uint32 CHILLED_STOP_LAST = 4;
@@ -47,6 +46,11 @@ constexpr uint32 SPELL_SG_HYPOTHERMIA = 41425;
 constexpr uint32 NEXT_CAST_FROM_MS = 29000;
 constexpr uint32 NEXT_CAST_LATEST_MS = 42000;
 constexpr float CARRIER_PLACE_Z = 203.38f;
+constexpr float CARRIER_SHIFT_MAX = 5.0f;
+constexpr uint8 CARRIER_SHIFT_TRIES = 4;
+constexpr float CARRIER_KEEP_SLACK = 0.25f;
+constexpr float CARRIER_PARK_BIAS = 2.0f;
+constexpr int32 INSTABILITY_REACT_MS = 500;
 
 struct CarrierPlace
 {
@@ -58,6 +62,7 @@ struct CarrierPlace
 constexpr CarrierPlace CARRIER_PLACES[] = {{25.0f, -30.0f, true},  {53.75f, 0.0f, true},  {25.0f, -30.0f, true},
                                            {23.75f, 25.0f, false}, {45.5f, -20.5f, false}, {45.0f, 20.0f, false}};
 constexpr uint16 CARRIER_SLOTS = static_cast<uint16>(sizeof(CARRIER_PLACES) / sizeof(CARRIER_PLACES[0]));
+constexpr uint16 CARRIER_PARK = CARRIER_SLOTS + 1;
 
 bool FreeCasting(Unit const* boss)
 {
@@ -111,13 +116,22 @@ bool Crowded(SgState const& st, Player* bot)
                        [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
 }
 
-bool CarrierPlaceOf(uint16 slot, Position& out)
+bool CarrierSpotOf(SgState const& st, ObjectGuid const& guid, uint16 slot, Position& out)
 {
-    if (!slot || slot > CARRIER_SLOTS)
+    if (slot == CARRIER_PARK)
+    {
+        auto const park = st.unchainedParks.find(guid);
+        if (park == st.unchainedParks.end())
+            return false;
+
+        out = park->second;
+        return true;
+    }
+
+    if (!slot || slot > st.carrierSpots.spots.size())
         return false;
 
-    CarrierPlace const& place = CARRIER_PLACES[slot - 1];
-    out = Position(ICC_SG_LAND.GetPositionX() + place.dx, ICC_SG_LAND.GetPositionY() + place.dy, CARRIER_PLACE_Z);
+    out = st.carrierSpots.spots[slot - 1];
     return true;
 }
 
@@ -130,12 +144,11 @@ std::vector<Position> LastTombSpots(SgState const& st)
 
 std::vector<Position> UnchainedRaidSpots(SgState const& st)
 {
-    std::vector<Position> spots = {st.stands.tank, PolarSpot(st.anchor, COLD_HOLDER), st.stands.melee,
-                                   st.stands.ranged, st.stands.healer,
-                                   PolarSpot(st.anchor, {STAND_MELEE.deg, COLD_STEP})};
-    if (st.phase == IccSindragosaPhaseId::Ground || st.phase == IccSindragosaPhaseId::Last)
-        spots.push_back(st.stands.flank);
+    if (st.phase == IccSindragosaPhaseId::Air)
+        return {ICC_SG_STAGE};
 
+    std::vector<Position> spots = {st.stands.tank, st.stands.melee, st.stands.flank, st.stands.ranged,
+                                   st.stands.healer};
     if (st.phase == IccSindragosaPhaseId::Last)
     {
         std::vector<Position> const hides = LastTombSpots(st);
@@ -146,49 +159,148 @@ std::vector<Position> UnchainedRaidSpots(SgState const& st)
     return spots;
 }
 
-int PickCarrierSlot(SgState const& st, std::vector<Position> const& raid, bool healer, Position const* unstableAt)
+bool ShiftOff(std::vector<Position> const& raid, Position const& base, Position& out)
+{
+    out = base;
+    for (uint8 step = 0; step <= CARRIER_SHIFT_TRIES; ++step)
+    {
+        Position const& closest =
+            *std::min_element(raid.begin(), raid.end(), [&](Position const& a, Position const& b)
+                              { return out.GetExactDist2d(a) < out.GetExactDist2d(b); });
+        if (closest.GetExactDist2d(out) >= BACKLASH_KEEP - CARRIER_KEEP_SLACK)
+            return true;
+
+        Position const pushed = PolarSpot(closest, {BearingDeg(closest, out), BACKLASH_KEEP});
+        if (pushed.GetExactDist2d(base) > CARRIER_SHIFT_MAX)
+            return false;
+
+        out = Position(pushed.GetPositionX(), pushed.GetPositionY(), CARRIER_PLACE_Z);
+    }
+
+    return false;
+}
+
+void UpdateCarrierSpots(SgState& st, Player* bot, std::vector<Position> const& raid)
+{
+    CarrierSpots& spots = st.carrierSpots;
+    if (spots.valid && spots.phase == st.phase && spots.anchor.GetExactDist2d(st.stands.anchor) < 0.1f &&
+        spots.ground.GetExactDist2d(st.stands.ground) < 0.1f)
+        return;
+
+    spots = CarrierSpots();
+    spots.valid = true;
+    spots.phase = st.phase;
+    spots.anchor = st.stands.anchor;
+    spots.ground = st.stands.ground;
+    for (CarrierPlace const& place : CARRIER_PLACES)
+    {
+        Position const base(ICC_SG_LAND.GetPositionX() + place.dx, ICC_SG_LAND.GetPositionY() + place.dy,
+                            CARRIER_PLACE_Z);
+        Position spot;
+        bool const clear = ShiftOff(raid, base, spot) && (spot.GetExactDist2d(base) < 0.1f ||
+                                                          FloorSpotFrom(bot, base, spot, FLOOR_LEVEL_SLACK, spot));
+        spots.spots.push_back(clear ? spot : base);
+        spots.fouled.push_back(!clear);
+    }
+}
+
+bool SuitsCarrier(SgState const& st, uint16 slot, bool healer)
+{
+    return CARRIER_PLACES[slot - 1].healer == healer &&
+           (healer || st.carrierSpots.spots[slot - 1].GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH);
+}
+
+bool KeepsSlot(SgState const& st, ObjectGuid const& guid, uint16 slot, bool healer)
+{
+    if (slot == CARRIER_PARK || (st.phase == IccSindragosaPhaseId::Ground &&
+                                 (st.carrierSpots.fouled[slot - 1] || !SuitsCarrier(st, slot, healer))))
+        return false;
+
+    return std::none_of(st.unchained.begin(), st.unchained.end(),
+                        [&](auto const& entry) { return entry.first != guid && entry.second == slot; });
+}
+
+int PickCarrierSlot(SgState const& st, bool healer)
 {
     std::unordered_set<uint16> taken;
     for (auto const& entry : st.unchained)
         taken.insert(entry.second);
 
-    bool const last = st.phase == IccSindragosaPhaseId::Last;
-    std::vector<Position> walkedPast;
-    std::vector<Position> keepOff;
-    if (unstableAt)
+    bool const ground = st.phase == IccSindragosaPhaseId::Ground;
+    std::vector<std::pair<uint8, uint16>> ranked;
+    for (uint16 slot = 1; slot <= CARRIER_SLOTS; ++slot)
     {
-        walkedPast = raid;
-        walkedPast.insert(walkedPast.end(), st.nonCarriers.begin(), st.nonCarriers.end());
-        if (last)
-            keepOff = LastTombSpots(st);
+        if (taken.count(slot))
+            continue;
+
+        bool const reaches =
+            healer || st.carrierSpots.spots[slot - 1].GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH;
+        uint8 const pass = static_cast<uint8>((ground && st.carrierSpots.fouled[slot - 1] ? 4 : 0) +
+                                              (CARRIER_PLACES[slot - 1].healer == healer ? 0 : 2) + (reaches ? 0 : 1));
+        ranked.emplace_back(pass, slot);
     }
 
-    std::vector<std::tuple<uint8, float, uint16>> ranked;
+    return ranked.empty() ? -1 : std::min_element(ranked.begin(), ranked.end())->second;
+}
+
+std::vector<Position> MembersBeside(SgState const& st, Player* carrier, std::vector<Player*> const& members)
+{
+    std::vector<Position> beside;
+    for (Player* member : members)
+    {
+        if (member == carrier)
+            continue;
+
+        auto const itr = st.unchained.find(member->GetGUID());
+        Position at = member->GetPosition();
+        if (itr != st.unchained.end())
+            CarrierSpotOf(st, itr->first, itr->second, at);
+
+        beside.push_back(at);
+    }
+
+    return beside;
+}
+
+uint32 BacklashVictims(std::vector<Position> const& beside, std::vector<Position> const& raid, Position const& at)
+{
+    auto const caught = [&](Position const& pos)
+    { return pos.GetExactDist2d(at) < BACKLASH_KEEP - CARRIER_KEEP_SLACK; };
+
+    return static_cast<uint32>(std::count_if(beside.begin(), beside.end(), caught)) +
+           (std::any_of(raid.begin(), raid.end(), caught) ? 1 : 0);
+}
+
+uint16 PickUnstableSlot(SgState const& st, Player* member, bool healer, std::vector<Position> const& raid,
+                        std::vector<Player*> const& members)
+{
+    std::vector<Position> const beside = MembersBeside(st, member, members);
+    ObjectGuid const guid = member->GetGUID();
+    Position const here = member->GetPosition();
+    Aura const* instability = member->GetAura(SPELL_SG_INSTABILITY);
+    int32 const left = instability ? std::max(instability->GetDuration() - INSTABILITY_REACT_MS, 0) : 0;
+    float const run = static_cast<float>(left) / 1000.0f * member->GetSpeed(MOVE_RUN);
+
+    uint16 pick = CARRIER_PARK;
+    std::tuple<uint32, uint8, float> best(BacklashVictims(beside, raid, here), 0, CARRIER_PARK_BIAS);
     for (uint16 slot = 1; slot <= CARRIER_SLOTS; ++slot)
     {
         Position place;
-        bool const shared = taken.count(slot) != 0;
-        if ((shared && !(unstableAt && last)) || !CarrierPlaceOf(slot, place))
+        if (!CarrierSpotOf(st, guid, slot, place))
             continue;
 
-        if (unstableAt)
+        float const off = here.GetExactDist2d(place);
+        Position const drop = off <= run ? place : PolarSpot(here, {BearingDeg(here, place), run});
+        uint8 const strays = st.phase == IccSindragosaPhaseId::Ground && !SuitsCarrier(st, slot, healer) ? 1 : 0;
+        std::tuple<uint32, uint8, float> const key(BacklashVictims(beside, raid, drop), strays, off);
+        if (key < best)
         {
-            if (std::any_of(keepOff.begin(), keepOff.end(),
-                            [&](Position const& spot) { return place.GetExactDist2d(spot) < BACKLASH_KEEP; }))
-                continue;
-
-            uint8 const crosses = SegmentClear(walkedPast, *unstableAt, place, BACKLASH_KEEP) ? 0 : 1;
-            ranked.emplace_back(static_cast<uint8>((shared ? 2 : 0) + crosses), place.GetExactDist2d(*unstableAt), slot);
-            continue;
+            best = key;
+            pick = slot;
         }
-
-        uint8 const pass = CARRIER_PLACES[slot - 1].healer == healer ? 0 : 1;
-        bool const reaches = healer || place.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH;
-        ranked.emplace_back(pass, static_cast<float>((reaches ? 0 : CARRIER_SLOTS) + slot), slot);
     }
 
-    std::sort(ranked.begin(), ranked.end());
-    return ranked.empty() ? -1 : std::get<2>(ranked.front());
+    return pick;
 }
 
 void UpdateUnchainedCast(SgState& st, std::vector<Player*> const& members, uint32 now)
@@ -221,6 +333,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     {
         st.unchained.clear();
         st.unchainedNear.clear();
+        st.unchainedParks.clear();
         return;
     }
 
@@ -260,37 +373,61 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
 
     bool const air = st.phase == IccSindragosaPhaseId::Air;
     std::vector<Position> const raid = UnchainedRaidSpots(st);
+    UpdateCarrierSpots(st, bot, raid);
+
+    std::unordered_set<ObjectGuid> healing;
+    for (Player* member : healers)
+        healing.insert(member->GetGUID());
+
     for (auto itr = st.unchained.begin(); itr != st.unchained.end();)
     {
         ObjectGuid const guid = itr->first;
-        bool const steady = (unstable.count(guid) != 0) == (st.unchainedNear.count(guid) != 0);
-        bool const waits = !air && waiting.count(guid) != 0;
-        bool const keep = waits || (air ? unstable.count(guid) != 0 : roster.count(guid) && steady);
-        if (!keep || waits)
-            st.unchainedNear.erase(guid);
+        bool const shaky = unstable.count(guid) != 0;
+        bool const settled = !shaky && st.unchainedNear.erase(guid) != 0;
+        bool const waits = !air && itr->second != CARRIER_PARK && waiting.count(guid) != 0;
+        bool const carries = !air && roster.count(guid) &&
+                             (!settled || KeepsSlot(st, guid, itr->second, healing.count(guid) != 0));
+        if (shaky || waits || carries)
+        {
+            ++itr;
+            continue;
+        }
 
-        itr = keep ? std::next(itr) : st.unchained.erase(itr);
+        st.unchainedParks.erase(guid);
+        itr = st.unchained.erase(itr);
     }
+
+    std::sort(healers.begin(), healers.end(), IccGuidLess());
+    std::sort(others.begin(), others.end(), IccGuidLess());
+    auto const steer = [&](Player* member, bool healer)
+    {
+        ObjectGuid const guid = member->GetGUID();
+        if (!unstable.count(guid) || !st.unchainedNear.insert(guid).second)
+            return;
+
+        uint16 const slot = PickUnstableSlot(st, member, healer, raid, members);
+        st.unchained[guid] = slot;
+        if (slot == CARRIER_PARK)
+            st.unchainedParks[guid] = member->GetPosition();
+    };
+
+    for (Player* member : healers)
+        steer(member, true);
+
+    for (Player* member : others)
+        steer(member, false);
 
     if (air)
         return;
 
-    std::sort(healers.begin(), healers.end(), IccGuidLess());
-    std::sort(others.begin(), others.end(), IccGuidLess());
     auto const assign = [&](Player* member, bool healer)
     {
         if (st.unchained.count(member->GetGUID()))
             return;
 
-        Position const here = member->GetPosition();
-        bool const shaky = unstable.count(member->GetGUID()) != 0;
-        int const slot = PickCarrierSlot(st, raid, healer, shaky ? &here : nullptr);
-        if (slot < 0)
-            return;
-
-        st.unchained[member->GetGUID()] = static_cast<uint16>(slot);
-        if (shaky)
-            st.unchainedNear.insert(member->GetGUID());
+        int const slot = PickCarrierSlot(st, healer);
+        if (slot > 0)
+            st.unchained[member->GetGUID()] = static_cast<uint16>(slot);
     };
 
     for (Player* member : healers)
@@ -363,9 +500,12 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 void UpdateUnchainedSpot(SgState& st, SgBotState& bs, Player* bot)
 {
     auto const itr = st.unchained.find(bot->GetGUID());
-    bs.unchainedValid = itr != st.unchained.end() && !IsTombed(bot) && CarrierPlaceOf(itr->second, bs.unchainedSpot);
+    bs.unchainedValid = itr != st.unchained.end() && !IsTombed(bot) &&
+                        CarrierSpotOf(st, bot->GetGUID(), itr->second, bs.unchainedSpot);
     bs.unchainedFor = bs.unchainedValid ? itr->second : 0;
 }
+
+std::string CarrierSlotName(uint16 slot) { return slot == CARRIER_PARK ? "park" : std::to_string(slot); }
 
 void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
 {
@@ -375,12 +515,12 @@ void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
     if (!CarriesUnchained(bot))
     {
         NoteDerived(bot, "sg.unchained",
-                    bs.unchainedValid ? "stay " + std::to_string(bs.unchainedFor) : std::string("none"));
+                    bs.unchainedValid ? "stay " + CarrierSlotName(bs.unchainedFor) : std::string("none"));
         return;
     }
 
     std::string value = st.unchained.count(bot->GetGUID()) && bs.unchainedValid
-                            ? "spot " + std::to_string(bs.unchainedFor)
+                            ? "spot " + CarrierSlotName(bs.unchainedFor)
                             : std::string("carrier");
     if (bs.unchainedWait)
         value += " wait";

@@ -24,6 +24,8 @@ namespace
 {
 constexpr uint8 LAST_BEACON_SPOT = 7;
 constexpr float BEACON_LATE_MS = 2500.0f;
+constexpr int32 TOMB_GAP_MS = 20000;
+constexpr int32 BEACON_LASTS_MS = 7000;
 
 uint8 AirBeaconSpotCount(Player* bot)
 {
@@ -166,5 +168,11 @@ int32 BeaconMs(SgState const& st, Player* bot)
                 soonest = left;
 
     return soonest;
+}
+
+int32 NextTombMs(SgState const& st, Player* bot, TombInfo const& tomb, uint32 now)
+{
+    int32 const beacon = BeaconMs(st, bot);
+    return beacon >= 0 ? beacon : std::max(static_cast<int32>(tomb.seenMs - now) + TOMB_GAP_MS, BEACON_LASTS_MS);
 }
 }

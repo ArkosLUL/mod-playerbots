@@ -15,6 +15,7 @@
 
 #include "Creature.h"
 #include "ICCSeams.h"
+#include "SindragosaBeacons.h"
 #include "SindragosaState.h"
 #include "SindragosaTombModel.h"
 #include "Map.h"
@@ -36,9 +37,13 @@ namespace IccSindragosa
 {
 namespace
 {
-constexpr float TOMB_FLOOR_PCT_25 = 20.0f;
-constexpr float TOMB_FLOOR_PCT_10 = 40.0f;
+constexpr float TOMB_FLOOR_PCT = 40.0f;
 constexpr float TOMB_WEAR_MARGIN_PCT = 25.0f;
+constexpr int32 TOMB_BREAK_LEAD_MS = 4000;
+constexpr int32 TOMB_BREAK_REACT_MS = 500;
+constexpr float TOMB_BREAK_MAX_MS = 9000.0f;
+constexpr float TOMB_BREAK_DPS_NORMAL = 6000.0f;
+constexpr float TOMB_BREAK_DPS_HEROIC = 7000.0f;
 constexpr float AIR_TOMB_FLOOR_PCT_25 = 10.0f;
 constexpr float AIR_TOMB_FLOOR_PCT_10 = 15.0f;
 constexpr float AIR_BURST_SPARE_PCT = 15.0f;
@@ -54,11 +59,10 @@ char const* const TOMB_AOE_SPELLS[] = {"blizzard", "rain of fire", "hurricane",
 
 float TombFloorPct(Map const* map, bool air)
 {
-    bool const big = map && map->Is25ManRaid();
-    if (air)
-        return big ? AIR_TOMB_FLOOR_PCT_25 : AIR_TOMB_FLOOR_PCT_10;
+    if (!air)
+        return TOMB_FLOOR_PCT;
 
-    return big ? TOMB_FLOOR_PCT_25 : TOMB_FLOOR_PCT_10;
+    return map && map->Is25ManRaid() ? AIR_TOMB_FLOOR_PCT_25 : AIR_TOMB_FLOOR_PCT_10;
 }
 
 bool PeriodicHit(SpellEffectInfo const& effect)
@@ -139,11 +143,41 @@ bool IsSgTombHeld(SgState const& st, TombInfo const& tomb)
     if (tomb.air)
         return st.phase == IccSindragosaPhaseId::Air && !st.released;
 
-    return !tomb.danger && st.phase == IccSindragosaPhaseId::Last && tomb.guid == st.newestTomb;
+    return !tomb.danger && st.phase == IccSindragosaPhaseId::Last && tomb.guid == st.newestTomb &&
+           !st.tombBreak.count(tomb.guid);
+}
+
+void UpdateTombBreak(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
+{
+    std::vector<ObjectGuid> gone;
+    for (ObjectGuid const& guid : st.tombBreak)
+        if (!FindTomb(st, guid))
+            gone.push_back(guid);
+
+    for (ObjectGuid const& guid : gone)
+        st.tombBreak.erase(guid);
+
+    TombInfo const* tomb = st.phase == IccSindragosaPhaseId::Last ? FindTomb(st, st.newestTomb) : nullptr;
+    Creature* unit = tomb && !st.tombBreak.count(tomb->guid) ? ObjectAccessor::GetCreature(*bot, tomb->guid) : nullptr;
+    if (!unit)
+        return;
+
+    float dps = 0.0f;
+    for (Player* member : members)
+        if (member->IsAlive() && !IsTombed(member) && IsRaidDpsBot(member) && PlayerbotAI::IsRanged(member))
+            dps += IsHeroic(member) ? TOMB_BREAK_DPS_HEROIC : TOMB_BREAK_DPS_NORMAL;
+
+    float const breakMs =
+        dps > 0.0f ? std::min(static_cast<float>(unit->GetHealth()) / dps * 1000.0f, TOMB_BREAK_MAX_MS)
+                   : TOMB_BREAK_MAX_MS;
+    if (NextTombMs(st, bot, *tomb, now) <= TOMB_BREAK_LEAD_MS + TOMB_BREAK_REACT_MS + static_cast<int32>(breakMs))
+        st.tombBreak.insert(tomb->guid);
 }
 
 namespace
 {
+bool TargetsByRule(Player* bot) { return IsTankPlayer(bot) || IsRaidDpsBot(bot); }
+
 float TombWearPct(SgState const& st, Map const* map, TombInfo const& tomb)
 {
     return HeldTombFloorPct(st, map, tomb) + TOMB_WEAR_MARGIN_PCT;
@@ -224,7 +258,7 @@ bool MeleeTomb(SgState const& st, TombInfo const& tomb) { return st.meleeTombs.c
 
 bool Breakable(SgState const& st, TombInfo const& tomb)
 {
-    return tomb.danger || tomb.air || tomb.guid != st.newestTomb;
+    return tomb.danger || tomb.air || tomb.guid != st.newestTomb || st.tombBreak.count(tomb.guid);
 }
 
 bool LeadReach(Player* bot, Unit* unit) { return bot->IsWithinLOSInMap(unit) && !bot->IsWithinMeleeRange(unit); }
@@ -267,7 +301,7 @@ Unit* SpreadTombPick(SgState const& st, SgBotState const* bs, Player* bot,
 Unit* NewestToWear(SgState const& st, Player* bot)
 {
     TombInfo const* tomb = st.phase == IccSindragosaPhaseId::Last ? FindTomb(st, st.newestTomb) : nullptr;
-    if (!tomb || !TombHeld(st, *tomb) || tomb->healthPct <= HeldTombFloorPct(st, bot->GetMap(), *tomb))
+    if (!tomb || (TombHeld(st, *tomb) && tomb->healthPct <= HeldTombFloorPct(st, bot->GetMap(), *tomb)))
         return nullptr;
 
     return TombUnit(bot, *tomb);
@@ -425,7 +459,7 @@ bool InAirReach(Player* bot, Creature* boss)
 Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
 {
     Player* bot = botAI->GetBot();
-    if (!IsTankPlayer(bot) && !IsRaidDpsBot(bot))
+    if (!TargetsByRule(bot))
         return nullptr;
 
     SgBotState const* bs = BotOf(st, bot);
@@ -563,7 +597,7 @@ bool IsSgLastTombPick(SgState const& st, Player* bot)
 bool IsSgTargetHeld(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    return (IsTankPlayer(bot) || IsRaidDpsBot(bot)) && IsSgLive(botAI) && !GetSgTarget(botAI);
+    return TargetsByRule(bot) && IsSgLive(botAI) && !GetSgTarget(botAI);
 }
 
 bool IsSgRestrained(PlayerbotAI* botAI)
@@ -577,6 +611,22 @@ bool IsSgRestrained(PlayerbotAI* botAI)
     return st->brake.count(bot->GetGUID()) || OnFlank(*st, bot) || (bs && bs->chilled);
 }
 
+SgHoldUnits GetSgHoldUnits(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    SgHoldUnits units;
+    units.autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    units.shot = units.autoRepeat ? units.autoRepeat->m_targets.GetUnitTarget() : nullptr;
+    // don't clear a healer's target, dps assist puts it right back and the two eat every tick it could heal in
+    if (TargetsByRule(bot))
+        units.target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+
+    if (TargetsByRule(bot) || bot->HasUnitState(UNIT_STATE_MELEE_ATTACKING))
+        units.victim = bot->GetVictim();
+
+    return units;
+}
+
 uint8 GetSgHoldDue(PlayerbotAI* botAI)
 {
     Creature* boss = nullptr;
@@ -586,11 +636,7 @@ uint8 GetSgHoldDue(PlayerbotAI* botAI)
     if (!bs || !bot->IsAlive())
         return 0;
 
-    Unit* victim = bot->GetVictim();
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
-    Unit* shot = autoRepeat ? autoRepeat->m_targets.GetUnitTarget() : nullptr;
-
+    auto const [victim, target, autoRepeat, shot] = GetSgHoldUnits(botAI);
     auto const offTomb = [](Unit* unit) { return unit && unit->GetEntry() != NPC_SG_ICE_TOMB; };
     uint8 due = 0;
     if (bs->buffetTomb && (offTomb(victim) || offTomb(target) || (autoRepeat && !shot) || offTomb(shot)))

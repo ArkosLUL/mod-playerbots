@@ -298,11 +298,7 @@ bool IccSindragosaHoldAction::Execute(Event /*event*/)
         return false;
 
     Creature* boss = GetSgBoss(botAI);
-    Unit* victim = bot->GetVictim();
-    Unit* target = AI_VALUE(Unit*, "current target");
-    Spell* autoRepeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
-    Unit* shot = autoRepeat ? autoRepeat->m_targets.GetUnitTarget() : nullptr;
-
+    auto const [victim, target, autoRepeat, shot] = GetSgHoldUnits(botAI);
     auto const stops = [&](Unit* unit, SgTombAim aim)
     {
         if (!unit)

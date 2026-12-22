@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ICCSINDRAGOSAUNCHAINED_H
 #define PLAYERBOTS_ICCSINDRAGOSAUNCHAINED_H
 
+#include <string>
 #include <vector>
 
 #include "SindragosaState.h"
@@ -18,6 +19,7 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
 void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss);
 void UpdateUnchainedSpot(SgState& st, SgBotState& bs, Player* bot);
 void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot);
+std::string CarrierSlotName(uint16 slot);
 std::vector<Position> BacklashHazards(SgState const& st, Player* bot);
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI);

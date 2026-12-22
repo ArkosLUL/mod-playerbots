@@ -41,15 +41,14 @@ namespace
 constexpr float PARK = 1.0f;
 constexpr float UNPARK = 2.5f;
 static_assert(PARK < UNPARK, "a walk has to end inside its own trigger");
-constexpr float FLOOR_TOLERANCE = 1.5f;
 constexpr float FLOOR_Z_SLACK = 10.0f;
-constexpr float FLOOR_LEVEL_SLACK = 1.5f;
 constexpr float EDGE_KEEP = 2.0f;
 constexpr float EDGE_STEP = 0.5f;
 constexpr float SPLASH_TRIGGER = 12.0f;
 constexpr float SPLASH_CLEAR = 13.5f;
 constexpr float SPLASH_SWEEP = 25.0f;
 constexpr uint32 SPLASH_RETRY_MS = 1000;
+constexpr float SPLASH_OUT_TURNS[] = {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f, 120.0f, -120.0f};
 constexpr float STAGE_DETOUR_DEG = 270.0f;
 constexpr float STAGE_DETOUR_MIN = 12.0f;
 constexpr float STAGE_DETOUR_STEP = 3.0f;
@@ -59,8 +58,6 @@ constexpr float BOMB_TOMB_MIN = 3.0f;
 constexpr uint32 BUFFET_HIDE_STACKS = 3;
 constexpr uint32 FREE_TANK_HIDE_STACKS = 1;
 constexpr int32 HIDE_LEAVE_MS = 4500;
-constexpr int32 TOMB_GAP_MS = 20000;
-constexpr int32 BEACON_LASTS_MS = 7000;
 constexpr float SHADOW_OUT = SPLASH_CLEAR + 0.5f;
 constexpr uint8 SHADOW_OUT_STEPS = 3;
 constexpr float BUFFET_SIGHT_REACH = 0.7f;
@@ -78,6 +75,7 @@ constexpr float TOUT_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
 constexpr float FREE_OUT_TURNS[] = {0.0f, 15.0f, 30.0f};
 constexpr float STEP_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f};
 constexpr float RAID_COLD_TURNS[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f, 45.0f, -45.0f, 60.0f, -60.0f};
+constexpr float RAID_COLD_WIDE_TURNS[] = {75.0f, -75.0f, 90.0f, -90.0f, 105.0f, -105.0f, 120.0f, -120.0f};
 constexpr float LEAP_TURNS[] = {0.0f, 10.0f, -10.0f, 15.0f, -15.0f, 20.0f, -20.0f, 25.0f, -25.0f, 30.0f, -30.0f};
 constexpr float LEAP_TOMB_KEEP = 5.0f;
 constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
@@ -87,6 +85,7 @@ constexpr float HIDE_STEP_IN = 1.0f;
 constexpr uint8 HIDE_STEPS_IN = 2;
 constexpr float BLOCK_KEEP = 2.5f;
 constexpr float COLD_CLEAR = 26.0f;
+constexpr float COLD_SPOT_LOST = 25.5f;
 constexpr float NITRO_MARGIN_MS = 500.0f;
 constexpr float TANK_HEAL_PCT = 50.0f;
 constexpr float TAIL_WAIT_MARGIN_MS = 1000.0f;
@@ -190,29 +189,7 @@ Position FloorOrEdge(Player* bot, Position const& from, Position const& wanted)
 
 bool TombFloorSpot(Player* bot, Position const& tomb, Position const& wanted, Position& out)
 {
-    float const x = wanted.GetPositionX();
-    float const y = wanted.GetPositionY();
-    float const level = bot->GetMapWaterOrGroundLevel(x, y, tomb.GetPositionZ());
-    Position spot(x, y, level > INVALID_HEIGHT ? level : tomb.GetPositionZ());
-
-    PathGenerator path(bot);
-    path.SetUseRaycast(true);
-    if (path.CalculatePath(tomb.GetPositionX(), tomb.GetPositionY(), tomb.GetPositionZ(), spot.GetPositionX(),
-                           spot.GetPositionY(), spot.GetPositionZ(), false) &&
-        !path.GetPath().empty() &&
-        !(path.GetPathType() & ~(PATHFIND_NORMAL | PATHFIND_SHORTCUT | PATHFIND_INCOMPLETE | PATHFIND_FARFROMPOLY_END)))
-    {
-        G3D::Vector3 const& end = path.GetPath().back();
-        float const ground = bot->GetMapWaterOrGroundLevel(end.x, end.y, end.z);
-        spot = Position(end.x, end.y, ground > INVALID_HEIGHT ? ground : end.z);
-    }
-
-    if (spot.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
-        std::fabs(spot.GetPositionZ() - tomb.GetPositionZ()) > FLOOR_Z_SLACK)
-        return false;
-
-    out = spot;
-    return true;
+    return FloorSpotFrom(bot, tomb, wanted, FLOOR_Z_SLACK, out);
 }
 
 bool HideSpot(Player* bot, Position const& from, Position const& tomb, float behind, Position& out)
@@ -525,9 +502,10 @@ GameObject* UsableCircle(SgState const& st, Player* bot)
     return circle && circle->GetExactDist2d(st.stands.ranged) <= CIRCLE_KEEP ? circle : nullptr;
 }
 
-Position RaidColdSpot(SgState const& st, Player* bot, Position const& her, Position const& own,
+Position RaidColdSpot(SgState const& st, Player* bot, Creature* boss, Position const& own,
                       std::vector<Position> const& hazards)
 {
+    Position const her = boss->GetPosition();
     if (own.GetExactDist2d(her) >= COLD_CLEAR)
         return own;
 
@@ -536,7 +514,25 @@ Position RaidColdSpot(SgState const& st, Player* bot, Position const& her, Posit
                            !EscapeFouled(st, hazards, spot))
             return spot;
 
-    return own;
+    Position const tail = TailSmashPoint(boss);
+    Position best = own;
+    std::pair<uint8, float> bestKey(2, 0.0f);
+    for (float turn : RAID_COLD_WIDE_TURNS)
+    {
+        Position spot;
+        if (!FloorSpot(bot, PolarSpot(her, {BearingDeg(her, own) + turn, COLD_STEP}), spot) ||
+            EscapeFouled(st, hazards, spot))
+            continue;
+
+        std::pair<uint8, float> const key(spot.GetExactDist2d(tail) < TAIL_KEEP ? 1 : 0, bot->GetExactDist2d(spot));
+        if (key < bestKey)
+        {
+            best = spot;
+            bestKey = key;
+        }
+    }
+
+    return best;
 }
 
 bool ShadowDodge(SgState const& st, SgBotState const& bs, Player* bot, Creature* boss,
@@ -599,7 +595,8 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
         return;
     }
 
-    if (bs.cold && bs.coldNote == "tomb" && bs.unchainedValid && bot->HasAura(SPELL_SG_INSTABILITY))
+    if (bs.cold && ((bs.coldNote == "tomb" && bs.unchainedValid && bot->HasAura(SPELL_SG_INSTABILITY)) ||
+                    (!IsTankPlayer(bot) && bs.coldSpot.GetExactDist2d(her) < COLD_SPOT_LOST)))
         bs.cold = false;
 
     bs.coldHold = !bs.cold && bot->GetExactDist2d(boss) > COLD_RANGE;
@@ -626,8 +623,8 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     bool const hides = ShadowDodge(st, bs, bot, boss, hazards, shadow);
     if (bs.unchainedValid && !hides)
     {
-        bs.coldSpot = bs.unchainedSpot;
-        bs.coldNote = "unchained " + std::to_string(bs.unchainedFor);
+        bs.coldSpot = RaidColdSpot(st, bot, boss, bs.unchainedSpot, hazards);
+        bs.coldNote = "unchained " + CarrierSlotName(bs.unchainedFor);
         return;
     }
 
@@ -651,7 +648,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 
     if (IsHealer(bot))
     {
-        bs.coldSpot = RaidColdSpot(st, bot, her, bs.holderSide ? st.stands.holderHealer : st.stands.healer, hazards);
+        bs.coldSpot = RaidColdSpot(st, bot, boss, bs.holderSide ? st.stands.holderHealer : st.stands.healer, hazards);
         bs.coldNote = bs.holderSide ? "holder side" : "heal";
         return;
     }
@@ -659,7 +656,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     if (!IsTankPlayer(bot))
     {
         bool const ranged = PlayerbotAI::IsRanged(bot);
-        bs.coldSpot = ranged ? RaidColdSpot(st, bot, her, st.stands.ranged, hazards) : StepColdSpot(st, bot, boss, hazards);
+        bs.coldSpot = ranged ? RaidColdSpot(st, bot, boss, st.stands.ranged, hazards) : StepColdSpot(st, bot, boss, hazards);
         bs.coldNote = ranged ? "own" : "step";
         return;
     }
@@ -694,6 +691,25 @@ bool TailSplashDue(SgState const& st, Creature* boss, uint32 now)
 
     int32 const left = static_cast<int32>(st.tailHitMs - now);
     return left >= -TAIL_OVERDUE_MS && left <= TAIL_SPLASH_LEAD_MS;
+}
+
+bool SplashOut(Player* bot, std::vector<Position> const& hazards, Position const* destination, Position& out)
+{
+    Position const at = bot->GetPosition();
+    Position const& hazard =
+        *std::min_element(hazards.begin(), hazards.end(), [&](Position const& a, Position const& b)
+                          { return at.GetExactDist2d(a) < at.GetExactDist2d(b); });
+    float const bearing =
+        BearingDeg(hazard, destination && at.GetExactDist2d(hazard) < PARK ? *destination : at);
+    for (float turn : SPLASH_OUT_TURNS)
+        if (Position spot; FloorSpot(bot, PolarSpot(hazard, {bearing + turn, SPLASH_CLEAR + PARK}), spot) &&
+                           NearestHazard(hazards, spot) >= SPLASH_CLEAR)
+        {
+            out = spot;
+            return true;
+        }
+
+    return false;
 }
 
 void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& hazards, Position const* destination,
@@ -757,7 +773,7 @@ void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& haza
                                                   destination, onFloor);
     }
 
-    if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
+    if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f && !SplashOut(bot, hazards, destination, found))
     {
         bs.splash = false;
         bs.splashBlockedMs = now;
@@ -889,10 +905,7 @@ bool HideCutShort(SgState const& st, Player* bot, Creature* boss, TombInfo const
 {
     float const speed = bot->GetSpeed(MOVE_RUN);
     Aura const* buffet = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_MYSTIC_BUFFET, boss));
-    int32 landing = BeaconMs(st, bot);
-    if (landing < 0)
-        landing = std::max(static_cast<int32>(tomb.seenMs - now) + TOMB_GAP_MS, BEACON_LASTS_MS);
-
+    int32 const landing = NextTombMs(st, bot, tomb, now);
     float const walkMs = speed > 0.0f ? bot->GetExactDist2d(tomb.pos) / speed * 1000.0f : 0.0f;
     float const buffetMs = buffet ? static_cast<float>(buffet->GetDuration()) : 0.0f;
     return walkMs + buffetMs > static_cast<float>(landing - HIDE_LEAVE_MS);
