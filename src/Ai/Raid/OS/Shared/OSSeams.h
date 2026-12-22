@@ -26,6 +26,7 @@ struct OsEncounterHooks
 };
 
 OsEncounterHooks const* OsLiveHooks(PlayerbotAI* botAI);
+bool OsRedirectsKeptForPull(PlayerbotAI* botAI);
 
 RaidBurstWindow OsLiveBurstWindow(PlayerbotAI* botAI);
 std::vector<uint32> const& OsOpenerBosses(PlayerbotAI* botAI);

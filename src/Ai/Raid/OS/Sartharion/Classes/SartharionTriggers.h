@@ -36,6 +36,15 @@ public:
     bool IsActive() override;
 };
 
+class SartharionPullFrontTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "sartharion pull front";
+
+    SartharionPullFrontTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class SartharionTsunamiCorridorTrigger : public Trigger
 {
 public:

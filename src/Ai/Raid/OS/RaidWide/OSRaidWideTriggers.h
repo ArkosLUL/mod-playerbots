@@ -9,6 +9,7 @@
 
 #include "OSSeams.h"
 #include "RaidOpener.h"
+#include "Trigger.h"
 
 class OsOpenerSwingTrigger : public RaidOpenerSwingTrigger
 {
@@ -25,6 +26,15 @@ public:
     static constexpr char const* Name = "os opener redirect";
 
     OsOpenerRedirectTrigger(PlayerbotAI* botAI) : RaidOpenerRedirectTrigger(botAI, Name, ObsidianSanctum::OS_OPENER) {}
+    bool IsActive() override;
+};
+
+class OsStaleRedirectTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "os stale redirect";
+
+    OsStaleRedirectTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

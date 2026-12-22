@@ -13,6 +13,7 @@
 #include "RaidTankDefensive.h"
 #include "SartharionDrakes.h"
 #include "SartharionState.h"
+#include "SartharionTargets.h"
 #include "SartharionTsunami.h"
 #include "Spell.h"
 #include "SpellInfo.h"
@@ -186,7 +187,7 @@ RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI)
     SartharionEncounterState const* state = SartharionStateOf(bot);
     bool const late = boss->HasAura(SpellId::SartharionBerserk) || boss->GetHealthPct() <= SARTHARION_ENRAGE_PCT;
     bool const lustHeld = immune && !LoneOffTankRaid(bot);
-    return RaidBurstWindow{late || (state && state->burstWindowOpen),
+    return RaidBurstWindow{!BrakedDrake(bot) && (late || (state && state->burstWindowOpen)),
                            !lustHeld && (late || (state && state->lustWindowOpen))};
 }
 

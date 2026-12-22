@@ -62,7 +62,9 @@ void TickSartharion(PlayerbotAI* botAI)
     UpdateRealmRetreat(state, bot);
 
     UpdateSartharionThreatBrake(state, bot);
+    UpdateDrakeThreatBrake(state, bot);
     UpdateOffTankChase(state, bot);
+    UpdateOffTankHaul(state, bot);
     UpdateTsunamiClock(state, bot);
 
     WarnWithoutOffTank(state, bot);

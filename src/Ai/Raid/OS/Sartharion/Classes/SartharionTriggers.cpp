@@ -15,6 +15,7 @@
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
 #include "SartharionFlank.h"
+#include "SartharionFront.h"
 #include "SartharionHealing.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
@@ -52,6 +53,8 @@ bool SartharionMeleePositioningTrigger::IsActive()
 
     return SartharionEncounterActive(bot) && bot->IsInCombat();
 }
+
+bool SartharionPullFrontTrigger::IsActive() { return StepsOutOfPullFront(bot); }
 
 bool SartharionTsunamiCorridorTrigger::IsActive() { return NeedsTsunamiDodge(bot); }
 
@@ -125,7 +128,7 @@ bool SartharionRaidHoldTrigger::IsActive()
     if (!PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot))
         return false;
 
-    if (!OnThePlatform(bot) || !SartharionEncounterActive(bot))
+    if (!OnThePlatform(bot) || !SartharionEncounterActive(bot) || PullFrontKeepsOffLine(bot))
         return false;
 
     if (std::abs(bot->GetPositionY() - SafeCorridorY(bot)) > CORRIDOR_ARRIVAL_TOLERANCE)

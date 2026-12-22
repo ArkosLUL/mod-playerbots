@@ -8,6 +8,9 @@
 
 #include "Drakes.h"
 #include "OSDefinitions.h"
+#include "OSShared.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
 #include "Sartharion.h"
 
 namespace ObsidianSanctum
@@ -33,6 +36,15 @@ OsEncounterHooks const* OsLiveHooks(PlayerbotAI* botAI)
             return &row;
 
     return nullptr;
+}
+
+bool OsRedirectsKeptForPull(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_HUNTER && bot->getClass() != CLASS_ROGUE)
+        return false;
+
+    return IsOsDutyBot(bot) && bot->GetMapId() == OS_MAP_ID && InsideRoom(bot) && !OsLiveHooks(botAI);
 }
 
 RaidBurstWindow OsLiveBurstWindow(PlayerbotAI* botAI)

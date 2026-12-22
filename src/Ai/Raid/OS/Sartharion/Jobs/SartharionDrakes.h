@@ -37,6 +37,7 @@ Unit* OffTankAddTauntTarget(Player* bot);
 bool OffTankStand(Player* bot, Unit* drake, bool inbound, Position& stand);
 Position OffTankAnchor(Player* bot);
 void UpdateOffTankChase(SartharionEncounterState& state, Player* bot);
+void UpdateOffTankHaul(SartharionEncounterState& state, Player* bot);
 
 bool BehindDrake(Unit* drake, Position const& point);
 bool InDrakeBreath(Unit* drake, Position const& point);

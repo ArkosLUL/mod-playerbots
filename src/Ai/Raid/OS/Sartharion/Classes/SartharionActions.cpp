@@ -19,6 +19,7 @@
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
 #include "SartharionFlank.h"
+#include "SartharionFront.h"
 #include "SartharionHealing.h"
 #include "SartharionState.h"
 #include "SartharionTanks.h"
@@ -195,6 +196,13 @@ bool SartharionFlankAction::Execute(Event /*event*/)
     return MoveToClamped(stand.GetPositionX(), stand.GetPositionY(), CORRIDOR_ARRIVAL_TOLERANCE);
 }
 
+bool SartharionPullFrontAction::Execute(Event /*event*/)
+{
+    Position stand;
+    return PullFrontExit(bot, stand) &&
+           MoveToClamped(stand.GetPositionX(), stand.GetPositionY(), 0.0f, MovementPriority::MOVEMENT_FORCED);
+}
+
 bool SartharionDrakeRearAction::Execute(Event /*event*/)
 {
     Unit* drake = bot->GetVictim();
@@ -252,7 +260,8 @@ bool SartharionDrakeRearAction::Execute(Event /*event*/)
         return MoveToClamped(stand.GetPositionX(), stand.GetPositionY(), CORRIDOR_ARRIVAL_TOLERANCE);
     }
 
-    return false;
+    Position clear;
+    return DrakeFrontExit(bot, clear) && MoveToClamped(clear.GetPositionX(), clear.GetPositionY(), 0.0f);
 }
 
 bool SartharionReturnToPlatformAction::Execute(Event /*event*/)
@@ -306,13 +315,25 @@ bool SartharionAttackTargetAction::Execute(Event /*event*/)
     if (!target)
         return false;
 
-    return AttackDirect(target);
+    bool const attacked = AttackDirect(target);
+    HoldSwingsWhenBraked(bot, target);
+    return attacked;
 }
 
 bool SartharionOffTankCooldownAction::Execute(Event /*event*/)
 {
     uint32 const spell = NextTankDefensive(botAI, bot, "sartharion.otdefensive");
     return spell && botAI->CastSpell(spell, bot);
+}
+
+bool SartharionMainTankHoldAction::HoldGround()
+{
+    if (bot->isMoving())
+    {
+        bot->StopMoving();
+        AI_VALUE(LastMovement&, "last movement").clear();
+    }
+    return false;
 }
 
 bool SartharionMainTankHoldAction::Execute(Event /*event*/)
@@ -325,6 +346,22 @@ bool SartharionMainTankHoldAction::Execute(Event /*event*/)
         Attack(boss);
     else if (bot->GetTarget() != boss->GetGUID())
         bot->SetSelection(boss->GetGUID());
+
+    if (MainTankMustRegain(bot))
+    {
+        bool const inReach = InMainTankTauntReach(bot, boss);
+        if (inReach && EncounterHelpers::ClassTauntReady(botAI) && EncounterHelpers::CastClassTaunt(botAI, boss))
+            return true;
+
+        if (EncounterElapsedMs(bot) >= PULL_LOOSE_GRACE_MS)
+        {
+            if (inReach)
+                return HoldGround();
+
+            Position const stand = MainTankRegainStand(bot, boss);
+            return IssueMove(stand.GetPositionX(), stand.GetPositionY(), MovementPriority::MOVEMENT_COMBAT, false);
+        }
+    }
 
     float x = TankHoldX(bot);
     float y = SafeCorridorY(bot);
@@ -388,14 +425,7 @@ bool SartharionMainTankHoldAction::Execute(Event /*event*/)
     }
 
     if (MainTankAwaitsBoss(bot))
-    {
-        if (bot->isMoving())
-        {
-            bot->StopMoving();
-            AI_VALUE(LastMovement&, "last movement").clear();
-        }
-        return false;
-    }
+        return HoldGround();
 
     ClampDestination(x, y);
 

@@ -48,7 +48,11 @@ float SartharionMainTankTargetMultiplier::GetValue(Action* action)
         return 1.0f;
 
     Unit* target = action->GetTarget();
-    return target && target != state.boss ? 0.0f : 1.0f;
+    if (target && target != state.boss)
+        return 0.0f;
+
+    bool const tauntKept = target && target->GetVictim() == bot && EncounterElapsedMs(bot) < PULL_FALLBACK_MS;
+    return tauntKept && dynamic_cast<CastSpellAction*>(action) ? 0.0f : 1.0f;
 }
 
 float SartharionOffTankBossMultiplier::GetValue(Action* action)
@@ -133,7 +137,12 @@ float SartharionMainTankForbearanceMultiplier::GetValue(Action* action)
 
 float SartharionThreatBrakeMultiplier::GetValue(Action* action)
 {
-    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !SartharionThreatBraked(bot))
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action))
+        return 1.0f;
+
+    bool const bossHeld = SartharionThreatBraked(bot);
+    Unit* drake = BrakedDrake(bot);
+    if (!bossHeld && !drake)
         return 1.0f;
 
     SartharionSnapshot const& state = SartharionSnapshotFor(botAI);
@@ -142,15 +151,15 @@ float SartharionThreatBrakeMultiplier::GetValue(Action* action)
 
     Unit* target = action->GetTarget();
     Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");
-    if (aimed == state.boss)
+    if ((bossHeld && aimed == state.boss) || (drake && aimed == drake))
         return 0.0f;
 
-    if (!IsRaidAreaDamage(botAI, action, _splash))
-        return 1.0f;
+    auto const inReach = [&](Unit* held, float reach)
+    { return bot->GetExactDist2d(held) <= reach || (aimed && aimed->GetExactDist2d(held) <= reach); };
 
-    bool const nearBoss = bot->GetExactDist2d(state.boss) <= SARTHARION_AREA_THREAT_REACH ||
-                          (aimed && aimed->GetExactDist2d(state.boss) <= SARTHARION_AREA_THREAT_REACH);
-    return nearBoss ? 0.0f : 1.0f;
+    bool const splashes = (bossHeld && inReach(state.boss, SARTHARION_AREA_THREAT_REACH)) ||
+                          (drake && inReach(drake, DRAKE_AREA_THREAT_REACH));
+    return splashes && IsRaidAreaDamage(botAI, action, _splash) ? 0.0f : 1.0f;
 }
 
 float SartharionHealerTormentMultiplier::GetValue(Action* action)

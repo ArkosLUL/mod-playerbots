@@ -13,6 +13,7 @@
 #include "SartharionCommon.h"
 #include "SartharionDefensives.h"
 #include "SartharionDodges.h"
+#include "SartharionFront.h"
 #include "SartharionHealing.h"
 #include "SartharionMultipliers.h"
 #include "SartharionRealm.h"
@@ -68,6 +69,7 @@ void DefineSartharion(EncounterBuilder& e)
                                                                                    EncounterRow::Mover);
     e.Node<SartharionTsunamiCorridorTrigger, SartharionTsunamiCorridorAction>(ACTION_EMERGENCY, EncounterRow::Mover);
 
+    e.Node<SartharionPullFrontTrigger, SartharionPullFrontAction>(ACTION_RAID + 8, EncounterRow::Mover);
     e.Node<SartharionMainTankCooldownTrigger, SartharionMainTankCooldownAction>(ACTION_RAID + 7);
     e.Node<SartharionOffTankCooldownTrigger, SartharionOffTankCooldownAction>(ACTION_RAID + 7);
     e.Node<SartharionRealmDefensiveTrigger, SartharionRealmDefensiveAction>(ACTION_RAID + 7);
@@ -139,6 +141,9 @@ void DefineSartharion(EncounterBuilder& e)
     e.Block("sartharion dodge movers hold", Role::Any, DodgeLive, CHASE_MOVERS, CHASE_NAMES);
 
     e.Block("sartharion wave leap hold", Role::Dps, &LeapHeldByWave, Family::Charge, {"killing spree"});
+
+    e.Block("sartharion drake front hold", Role::Dps, &DrakeLeadsIntoHisFront, Family::Reach | Family::Charge,
+            {"reach melee", "killing spree"});
 
     e.OwnMovement("sartharion off-tank movement", Role::Tank, OffTankHolds, Family::Attack);
 

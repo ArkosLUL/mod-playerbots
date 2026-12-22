@@ -32,7 +32,7 @@ ROW_TRIGGER_NAME = re.compile(r'\.Node\(\s*"([^"]+)"')
 NOTE_KEY = re.compile(r'"((?:sartharion|tenebron|shadron|vesperon|os)\.[a-z]+)"')
 
 ENCOUNTERS = ("sartharion", "tenebron", "shadron", "vesperon")
-RAID_WIDE_TRIGGERS: frozenset[str] = frozenset({"os opener swing", "os opener redirect"})
+RAID_WIDE_TRIGGERS: frozenset[str] = frozenset({"os opener swing", "os opener redirect", "os stale redirect"})
 
 
 def registered_triggers() -> set[str]:

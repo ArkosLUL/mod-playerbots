@@ -21,6 +21,7 @@
 #include "SartharionDrakes.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
+#include "SartharionTanks.h"
 #include "SartharionWindows.h"
 #include "SharedDefines.h"
 #include "Spell.h"
@@ -163,6 +164,59 @@ Unit* TargetWithDrakesGone(Player* bot)
     return blaze ? blaze : boss;
 }
 
+void HoldAutoRepeat(Player* bot, Unit* target)
+{
+    Spell* repeat = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    if (repeat && repeat->m_targets.GetUnitTarget() == target)
+        bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
+}
+
+void HoldSwings(Player* bot, Unit* target)
+{
+    if (target && bot->GetVictim() == target && bot->HasUnitState(UNIT_STATE_MELEE_ATTACKING))
+        bot->Attack(target, false);
+}
+
+void ResumeSwings(Player* bot, Unit* target)
+{
+    if (target && PlayerbotAI::IsMelee(bot) && bot->GetVictim() == target &&
+        !bot->HasUnitState(UNIT_STATE_MELEE_ATTACKING))
+    {
+        bot->Attack(target, true);
+    }
+}
+
+bool PullHoldsDealer(SartharionEncounterState const& state, Player* bot, Unit* boss, Player* tank)
+{
+    if (!IsRaidDpsBot(bot) || OsRedirectRunning(bot) ||
+        getMSTimeDiff(state.fightStartMs, getMSTime()) >= PULL_FALLBACK_MS)
+    {
+        return false;
+    }
+
+    if (Player* human = HumanTankOn(boss))
+        tank = human;
+
+    return boss->GetVictim() != tank || boss->GetThreatMgr().GetThreat(tank) < PULL_THREAT_FLOOR;
+}
+
+Player* DrakeHolder(Player* bot, Unit* drake)
+{
+    Player* holder = drake->GetVictim() ? drake->GetVictim()->ToPlayer() : nullptr;
+    return holder && PlayerbotAI::IsTank(holder) ? holder : GetOffTank(bot);
+}
+
+bool OverDrakeShare(Player* bot, Unit* drake, bool held)
+{
+    Player* tank = DrakeHolder(bot, drake);
+    if (!tank || !tank->IsAlive() || !OnThePlatform(tank))
+        return false;
+
+    float const top = drake->GetThreatMgr().GetThreat(tank);
+    float const share = held ? SARTHARION_THREAT_RELEASE : SARTHARION_THREAT_CAP;
+    return top < DRAKE_THREAT_FLOOR || drake->GetThreatMgr().GetThreat(bot) >= share * top;
+}
+
 Unit* SearchPriorityTarget(Player* bot)
 {
     if (Unit* realm = NearestDeathInRealm(bot))
@@ -283,7 +337,7 @@ Player* RedirectTarget(Player* bot)
 {
     Player* mainTank = EncounterHelpers::GetGroupMainTank(bot);
 
-    if (EncounterElapsedMs(bot) < PULL_WINDOW_MS)
+    if (EncounterElapsedMs(bot) < PULL_FALLBACK_MS)
         return mainTank;
 
     Player* offTank = GetOffTank(bot);
@@ -293,10 +347,11 @@ Player* RedirectTarget(Player* bot)
     if (DrakesGone(bot))
         return BlazeTankFor(bot);
 
-    if (!LandedDrakes(bot).empty() || FindUnitByEntries(bot, OFFTANK_PICKUP_ENTRIES, ROOM_SEARCH_RADIUS))
+    if (!LandedDrakes(bot).empty())
         return offTank;
 
-    return mainTank;
+    return !FindInboundDrake(bot) && FindUnitByEntries(bot, OFFTANK_PICKUP_ENTRIES, ROOM_SEARCH_RADIUS) ? offTank
+                                                                                                       : nullptr;
 }
 
 Player* BlazeTankFor(Player* bot)
@@ -361,8 +416,10 @@ Player* RedirectTankFor(Player* bot)
     if (IsDrakeEntry(victim->GetEntry()))
         return GetOffTank(bot);
 
-    Unit* boss = GetSartharion(bot);
-    return boss && victim == boss ? EncounterHelpers::GetGroupMainTank(bot) : nullptr;
+    if (victim != GetSartharion(bot) || (!DrakesGone(bot) && EncounterElapsedMs(bot) >= PULL_FALLBACK_MS))
+        return nullptr;
+
+    return EncounterHelpers::GetGroupMainTank(bot);
 }
 
 bool TricksKeptForTanks(PlayerbotAI* botAI)
@@ -398,7 +455,9 @@ void UpdateLooseBlazes(SartharionEncounterState& state, Player* bot)
 void UpdateSartharionThreatBrake(SartharionEncounterState& state, Player* bot)
 {
     bool const held = state.threatBrake.count(bot->GetGUID()) != 0;
+    bool const pullHeld = state.pullHold.count(bot->GetGUID()) != 0;
     bool braked = false;
+    bool pullHolds = false;
     Unit* boss = nullptr;
     if ((IsRaidDpsBot(bot) || PlayerbotAI::IsAssistTank(bot)) && OnThePlatform(bot))
     {
@@ -410,6 +469,7 @@ void UpdateSartharionThreatBrake(SartharionEncounterState& state, Player* bot)
             float const own = boss->GetThreatMgr().GetThreat(bot);
             float const share = held ? SARTHARION_THREAT_RELEASE : SARTHARION_THREAT_CAP;
             braked = top > 0.0f && own > 0.0f && own >= share * top;
+            pullHolds = PullHoldsDealer(state, bot, boss, tank);
         }
     }
 
@@ -418,14 +478,86 @@ void UpdateSartharionThreatBrake(SartharionEncounterState& state, Player* bot)
     else if (!braked && held)
         state.threatBrake.erase(bot->GetGUID());
 
-    Spell* repeat = braked ? bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL) : nullptr;
-    if (repeat && repeat->m_targets.GetUnitTarget() == boss)
-        bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
+    if (pullHolds && !pullHeld)
+        state.pullHold.insert(bot->GetGUID());
+    else if (!pullHolds && pullHeld)
+    {
+        state.pullHold.erase(bot->GetGUID());
+        ResumeSwings(bot, boss);
+    }
+
+    if (boss && (braked || pullHolds))
+        HoldAutoRepeat(bot, boss);
+    if (pullHolds)
+        HoldSwings(bot, boss);
+}
+
+void UpdateDrakeThreatBrake(SartharionEncounterState& state, Player* bot)
+{
+    auto const known = state.drakeBrake.find(bot->GetGUID());
+    ObjectGuid const held = known == state.drakeBrake.end() ? ObjectGuid::Empty : known->second;
+
+    Unit* braked = nullptr;
+    if (IsRaidDpsBot(bot) && OnThePlatform(bot))
+    {
+        bool const redirecting = OsRedirectRunning(bot);
+        for (Unit* drake : LandedDrakes(bot))
+        {
+            ObjectGuid const guid = drake->GetGUID();
+            if (drake->GetHealthPct() < DRAKE_THREAT_END_PCT)
+                state.drakeBrakeOver.insert(guid);
+
+            if (!braked && !redirecting && !state.drakeBrakeOver.count(guid) &&
+                OverDrakeShare(bot, drake, guid == held))
+            {
+                braked = drake;
+            }
+        }
+    }
+
+    ObjectGuid const next = braked ? braked->GetGUID() : ObjectGuid::Empty;
+    if (next != held)
+    {
+        if (braked)
+            state.drakeBrake[bot->GetGUID()] = next;
+        else
+            state.drakeBrake.erase(bot->GetGUID());
+
+        if (held)
+            ResumeSwings(bot, ObjectAccessor::GetUnit(*bot, held));
+    }
+
+    if (braked)
+    {
+        HoldAutoRepeat(bot, braked);
+        HoldSwings(bot, braked);
+    }
 }
 
 bool SartharionThreatBraked(Player* bot)
 {
     SartharionEncounterState const* state = bot ? SartharionStateOf(bot) : nullptr;
-    return state && state->threatBrake.count(bot->GetGUID()) != 0;
+    return state && (state->threatBrake.count(bot->GetGUID()) != 0 || state->pullHold.count(bot->GetGUID()) != 0);
+}
+
+Unit* BrakedDrake(Player* bot)
+{
+    SartharionEncounterState const* state = bot ? SartharionStateOf(bot) : nullptr;
+    if (!state)
+        return nullptr;
+
+    auto const held = state->drakeBrake.find(bot->GetGUID());
+    return held == state->drakeBrake.end() ? nullptr : ObjectAccessor::GetUnit(*bot, held->second);
+}
+
+void HoldSwingsWhenBraked(Player* bot, Unit* target)
+{
+    SartharionEncounterState const* state = target ? SartharionStateOf(bot) : nullptr;
+    if (!state)
+        return;
+
+    bool const pullHeld = target->GetEntry() == NpcId::Sartharion && state->pullHold.count(bot->GetGUID());
+    if (pullHeld || target == BrakedDrake(bot))
+        HoldSwings(bot, target);
 }
 }
