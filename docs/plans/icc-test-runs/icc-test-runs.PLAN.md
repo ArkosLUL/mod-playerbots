@@ -391,8 +391,25 @@ r35's question on a leftover Shambling with it. Sindragosa r28 (decisions
 that window ("Sindragosa will start after the window with Putricide and
 Sartarion"); she is not in it. After r28 merges, one window for her at 25N
 and 25H, then stop (the user on 384: "let's test the one tomb spot"). Merged:
-Sartharion r3 `d0c8db2a5`, Putricide r37 `18506d3c4`; window 205 runs both on
-`18506d3c4`.
+Sartharion r3 `d0c8db2a5`, Putricide r37 `18506d3c4`. Sindragosa r28 launched
+2026-12-22 from `75ee455de`. Lich King: the user's drawing is decision 386,
+open.
+
+Window 205 (2026-12-22, `18506d3c4`, 90 of 90 valid, no restart):
+- Sartharion 29 of 30 kills, 28 clean, median 3:55 (window 204: 4:33). os11
+  wiped: the main tank had changed side under him, so the breath at 0:38 went
+  over ranged and healers (17 hit). os2 lost five to the breath at 0:07: he was
+  on a melee bot before the tank had him (7 hit).
+- Putricide 25N 26 of 30 (25 clean, as before). 25H 10 of 30 (8), 8 clean; 11
+  of 20 wipes at 31-34%, the 35% transition, to a gas cloud on its kiter: 17
+  of 256 chases caught, 12 of 74 after 35%, all but 2 slowed first. After 35%
+  a kiter hit by the green ooze's Ooze Eruption (72625, thrown about 15 yd/s)
+  was caught with deaths in 6 of 17 chases, one not hit in 5 of 57: three
+  looped back toward the slowed cloud (`thin` route), two were never slowed
+  (no abomination by then). Next round (not ordered): the
+  kiter's way and the green ooze's group apart by 15 yd, and no way that
+  turns back toward the cloud. `361 casters and healers still` fails in all
+  30 heroic pulls (20-26% of their time moving in five read).
 
 **Putricide feedback** (the user, 2026-12-22): decisions 374-380 (first
 slimes on the wall by the green tank, one kept all of P1-P2, him held near
@@ -3113,6 +3130,32 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
       under 21.5 yd from the hides.
     This also ends `OwnColdSpot`'s edge spots 10-24 yd off her: 16 of the 21
     healers hit in that phase were on its `own` run.
+386. **Lich King phase one as one walk round the ring** (2026-12-22, the user's
+    drawing, OPEN: questions 1-6 below wait for answers; no lane yet). The
+    user: "I am not happy with phase 1 positioning. I found another guide that
+    I think should work better. Check the screenshot, it is a schematic of how
+    the raid should move in Phase 1." Drawing:
+    `build-icc-wt/_guides/img/the-lich-king-p1-walk.jpg`. Would replace 371's
+    squares, 351's drag, 348's hold and AT. Read off it as (θ, yd from C), the
+    stairs at 180, not navprobed (10.8 px a yard, C at pixel 765, 632):
+    - him, the main tank on his inner side: (147, 16) (75, 8) (26, 14)
+      (344, 15) (302, 16) (272, 19) (250, 24) (239, 32) (234, 42) (230, 50),
+      9 arrows of 9-16 yd;
+    - bow icon: (175, 38) (150, 27) (114, 22) (70, 18) (22, 20) (337, 19)
+      (289, 19), then his line; 6 arrows of 15-18 yd, 5-12 yd from his line;
+    - sword icon: (139, 33) (106, 32) (77, 30) (47, 34) (15, 33) (345, 30)
+      (313, 32) (284, 32) (264, 43), 8 arrows of 15-19 yd, 14-22 yd from his
+      line.
+    Fits our pace: window 204 25H cast a median 9 Shadow Traps before the
+    first winter, at 2:35 (2:21-3:20, 28 of 30 pulls); 25N has none, 2:01.
+    Asked, with what was proposed: (1) which icon is which, since the sword's
+    path is out of melee reach: melee on the bow's path, ranged and healers on
+    the sword's; (2) when to step: everyone one arrow when a trap lands at a
+    group's place, else stand, on schedule for the end place by his 70%; (3)
+    off-tank and adds, not drawn: in the middle of the ring, cones away from
+    the raid; (4) 25N, no traps: stand, then walk to the end place before 70%;
+    (5) the end at (230-264, 43-50) is where the raid takes the first winter;
+    (6) the guide's link or name.
 
 ## Facts
 
