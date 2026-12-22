@@ -89,7 +89,6 @@ constexpr float BLOCK_KEEP = 2.5f;
 constexpr float COLD_CLEAR = 26.0f;
 constexpr float NITRO_MARGIN_MS = 500.0f;
 constexpr float TANK_HEAL_PCT = 50.0f;
-
 constexpr float TAIL_WAIT_MARGIN_MS = 1000.0f;
 constexpr int32 TAIL_OVERDUE_MS = 6000;
 constexpr int32 TAIL_SPLASH_LEAD_MS = 7000;
@@ -1229,7 +1228,9 @@ void UpdateColdLeap(SgState const& st, SgBotState& bs, Player* bot, Creature* bo
 
     uint32 const spellId = hunter ? SPELL_SG_DISENGAGE : SPELL_SG_BLINK;
     float const leap = hunter ? DISENGAGE_LEAP : BLINK_LEAP;
-    if (!SpellReady(bot, spellId) || bot->GetExactDist2d(bs.coldSpot) < leap)
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    if (!info || bot->GetSpellHistory()->HasGlobalCooldown(info) || !SpellReady(bot, spellId) ||
+        bot->GetExactDist2d(bs.coldSpot) < leap)
         return;
 
     TombInfo const* tomb = bs.coldNote == "tomb" ? FindTomb(st, bs.coldTomb) : nullptr;
@@ -1365,8 +1366,9 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
 
     auto const beaconSpot = st.beaconSpots.find(bot->GetGUID());
     bool const beaconWalk = live && IsBeaconed(bot) && !IsTombed(bot) && beaconSpot != st.beaconSpots.end();
+    bool const keepsOffBacklash = stand == StandKind::Stage || stand == StandKind::HolderHealer;
     std::vector<Position> const unstable =
-        live && stand == StandKind::Stage ? BacklashHazards(st, bot) : std::vector<Position>();
+        live && keepsOffBacklash ? BacklashHazards(st, bot) : std::vector<Position>();
     Position standTarget = standSpot;
     bool beaconYields = !hazards.empty() &&
                         (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||

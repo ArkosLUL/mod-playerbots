@@ -186,11 +186,12 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
     every tomb, else the nearest.
 
   A hunter or mage bot on its Cold run within 29.5 yd of her, not falling (the grip's jump) nor
-  carrying Unchained Magic (the cast stacks Instability), its Disengage or Blink ready and its spot
-  farther than the leap (15.5 or 20 yd) ends its walk, faces it (a hunter away from it) and leaps
-  where the landing is on the floor, 12 yd clear of beacons, 8 of tombs and 23 yd off the Tail Smash
-  point, on a `tomb` run turned up to 30° each way to pass and land 5 yd clear of the block; it walks
-  the rest, and all of it once the cast failed (`sg.leap`, `ACTION_EMERGENCY` + 6.4).
+  carrying Unchained Magic (the cast stacks Instability), its Disengage or Blink off its own and the
+  global cooldown and its spot farther than the leap (15.5 or 20 yd) ends its walk, faces it (a
+  hunter away from it) and leaps where the landing is on the floor, 12 yd clear of beacons, 8 of
+  tombs and 23 yd off the Tail Smash point, on a `tomb` run turned up to 30° each way to pass and
+  land 5 yd clear of the block; it walks the rest, and all of it once the cast failed (`sg.leap`,
+  `ACTION_EMERGENCY` + 6.4).
 - **Demonic Circle** (`sg.circle`): a warlock bot's circle is usable within 3 yd of S. Without one, a
   warlock parked on S, S 28-36 yd off her latched spot, untombed, unbeaconed and without Unchained
   Magic or Instability summons it, her fly-in included, so it stands before the pull and is renewed
@@ -216,11 +217,12 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   the way stacks Instability); one holding Instability with nobody within 21.5 yd waits where it
   stands, its casts held and cut, while its straight walk passes within 21.5 yd of a non-carrier
   (`sg.unchained` ` wait`); once waiting, someone walking within 21.5 yd lets it go only on a walk
-  that comes no nearer them. On the ground a carrier whose Unchained Magic ran out keeps its place
-  while the next cast is due, 29-42 s after the last (`stay N`), so one picked again never walks. In
-  the last phase none holding Instability picks a place under 21.5 yd off the hides or HT, sharing a
-  taken clear one instead.
-  They hold while any living non-carrier is within 21.5 yd, through air phases, and on the ground
+  that comes no nearer them. Outside air phases a carrier whose Unchained Magic ran out keeps its
+  place while the next cast is due, 29-42 s after the last (`stay N`), so one picked again never
+  walks. In the last phase none holding Instability picks a place under 21.5 yd off the hides or HT,
+  sharing a taken clear one instead; one already on its place as the phase starts keeps it, so the
+  holder's healers wait (`sg.stand` `wait`) while their walk to HT would pass within 21.5 yd of it.
+  Carriers hold while any living non-carrier is within 21.5 yd, through air phases, and on the ground
   from 6.5 s before her earliest Icy Grip (33.5 s after the pull, 32 s after she touches down) until
   the Cold's cast ends (`sg.gripstop`). A carrier's cast in progress as heroic's last phase, grip
   stop, air phase or a non-carrier within 21.5 yd holds it, or normal's last-phase 2 stacks, is cut
@@ -995,7 +997,7 @@ every heroic carrier, 25H `backlash` no wider than 15 pulls.
 | `sg.beacon` | traced map, beaconed bot | air spot 1-6 (pairs 1-2, 3-4, 5-6), `7` the last phase's tomb spot (up to 533cbd94e `7` and `8`, two in turn), `0` once it ends |
 | `sg.swap` | per tank bot | `walk`, `taunt`, `missed`, `none` |
 | `sg.cover` | per healer bot | the external it owes the holder, `none` |
-| `sg.stand` | per bot | `T`, `M`, `F` (the free tank between swaps), `S` (ranged DPS), `H` (healers), `HT` (the last phase's holder healers), `stage`, `wait` (a beacon's splash, or heroic a Backlash on a stage or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `dodge` (it steps out of that Tail Smash), `none` |
+| `sg.stand` | per bot | `T`, `M`, `F` (the free tank between swaps), `S` (ranged DPS), `H` (healers), `HT` (the last phase's holder healers), `stage`, `wait` (a beacon's splash, or heroic a Backlash on a stage, HT or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `dodge` (it steps out of that Tail Smash), `none` |
 | `sg.cold` | per bot | `tout`, `free out` (a free tank over 4.5 yd off her), `unchained N`, `circle` (a warlock's Demonic Circle), `tomb` (behind the newest last-phase tomb), `heal` (H), `holder side` (HT), `step` (melee), `own` (ranged, S), `escape N` (tanks), `beacon` (a last-phase beacon's own spot), `none` |
 | `sg.leap` | per bot | the spell id of a gripped hunter's Disengage or mage's Blink |
 | `sg.unchained` | per bot | `carrier` or `spot N` (carrier slot 1-6, Layout), either with ` wait` (its Instability walk would splash) and ` hold`; `stay N` (Unchained Magic gone, waiting there for the next cast); `none` |

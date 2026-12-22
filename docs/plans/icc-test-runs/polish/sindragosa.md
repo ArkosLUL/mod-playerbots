@@ -263,6 +263,10 @@ each Cold's 6 yd drift moved it. 384: two spots 27-28 yd off her, hides from
   gone.
 - Two tombs on one spot: prisoners matched one to one, oldest tomb to
   longest tombed.
+- Review: the leap waits out the global cooldown (40 of 329 first Blink
+  tries failed on it, 34 leapt later; a failed try now ends the leap).
+  Holder healers walk to HT once no Instability lies within 21.5 yd of the
+  way (carriers kept places 1, 3 or 5 into 25H last phases, up to 5 s).
 
 T, Tout, F, M, the free tank's Cold run and its hide are unchanged.
 

@@ -76,7 +76,7 @@ What the generic views miss here:
 - **The other per-bot keys note `none` when their duty ends**: `sg.stand` (`T`, `M`, `F` the free
   tank's wait north of her near her head, `S` ranged DPS, `H` healers, `HT` the holder's healers in the
   last phase, `stage`; `wait` while its walk would cut through a beacon's splash or,
-  heroic, a stage walk through the Backlash of a bot holding Instability, or while it waits out its
+  heroic, a stage or HT walk through the Backlash of a bot holding Instability, or while it waits out its
   own Instability, `hold` while the holder stands still for her to chase it, `heal` while a healer
   stops its walk for a tank under 50% in its 38 yd, `tail` while its walk would cross her next Tail
   Smash, `dodge` while it steps out of that Tail Smash's reach, overriding a Blistering Cold walk once
