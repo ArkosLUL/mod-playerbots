@@ -417,8 +417,14 @@ r29 (388) and Sartharion r5 (389, 391). Both merged the same day (`e6b08333b`,
 `126acb949`), with a DC fix (`b64dc12`: a pull starts without a Misdirection or
 Tricks left from the last one, for every boss). Window 208 runs the two (25H,
 25N, `os`) on `e6b08333b`, then report and stop; aims and back-outs are in both
-logs' newest rounds. Not answered yet and not built: Lich King (390), Twin
-Val'kyr (392), an external for Sindragosa's warrior and druid tanks (393).
+logs' newest rounds. The user agreed to 390, 392 and 393 the same day ("Yes do
+that, then let me know whether the kill time got faster"): Lich King r37, Twin
+Val'kyr r5 and Sindragosa r30 are built while window 208 runs. Then one window
+(209) with the Lich King and Sindragosa at 25H and 25N and Twin Val'kyr
+(`toc`) at 25H and 25N, a report with the kill times before and after, and
+stop. Twin Val'kyr's before figure: 25H median 4:10 over 33 kills on
+2026-12-20 (`9aed8c1b4`), 3:43 to 4:09 on the December builds before it
+(`tv_kills.py`, engage to kill); 25N was never pulled.
 
 Window 207 (2026-12-22, `f77e72c6e`, 90 of 90 valid), against window 204 for the
 Lich King (25H/25N) and 205 for Sartharion:
@@ -3308,8 +3314,8 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     threat. Damage dealers stop at 90% of his threat until the drake
     is under 80%, as on Sartharion. Window 207: 16 of the 17 deaths in the clean
     kills are these; with it r4's 95 to 90% back-out for Tenebron is not needed.
-390. **Lich King round 37, proposed** (2026-12-22, out of window 207; the user
-    answered 388, 389 and 391 but not this one, so nothing is built):
+390. **Lich King round 37** (2026-12-22, out of window 207, the user: "Yes do
+    that"; builds in r37):
     (a) The main tank keeps facing him on every walk step, so it can block,
     parry and dodge, and its healers start their walk only once it has arrived.
     (b) No Distracting Shot: the off-tank taunts each new Shambling as it forms,
@@ -3320,19 +3326,21 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     taunts and nobody stands in his front; a drake that turned on the main tank
     is brought back to its place. r5 also holds the damage dealers at every pull
     until the main tank has 20,000 threat, which the user was told of.
-392. **Twin Val'kyr: bring a twin back into the melee's reach, proposed**
-    (2026-12-22, out of the user's question whether the tanks turn the twins
-    away from the raid). They do: melee in reach stand behind their twin 92% of
+392. **Twin Val'kyr: bring a twin back into the melee's reach** (2026-12-22,
+    the user: "Yes do that"; builds in r5; out of the user's question whether
+    the tanks turn the twins away from the raid). They do: melee in reach stand behind their twin 92% of
     the held time (77 traces, `tv_behind.py`). But she often parks 2 yd from her
     tank, 13-14 yd off the stack, not at the lead point 5 yd before it: neither
     twin is in melee reach 26% of the time from 10 s after a camp change, and
     their health falls 0.31% a second then, 0.48 otherwise (`tv_reach.py`,
-    `tv_reach2.py`). Proposed: the tank repeats its lead step
-    (`TwinValkyrTankHoldAction::WalkToSpot`) whenever she parks out of reach.
+    `tv_reach2.py`). So whenever she parks out of reach, her tank steps toward the
+    raid until she follows, then steps back
+    (`TwinValkyrTankHoldAction::WalkToSpot`).
 393. **Sindragosa: an external for a warrior or druid holder from 3 Buffet
-    stacks, proposed** (2026-12-22, r29's question; now from 5), where no button
-    of its own is ready. 25N Frost Breaths at 3+ stacks killed 4 of 21 warriors,
-    7 of 48 druids and 1 of 69 paladins and death knights. Recommended: yes.
+    stacks** (2026-12-22, r29's question, the user: "Yes do that"; builds in
+    r30; from 5 before, as others still are), where no button of its own is
+    ready. 25N Frost Breaths at 3+ stacks killed 4 of 21 warriors,
+    7 of 48 druids and 1 of 69 paladins and death knights.
 
 ## Facts
 
