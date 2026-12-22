@@ -754,6 +754,15 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
   before. The guide spends everything in the stun; the health floors cover a raid that never lands a
   clean charge. The base tank-held gate still ANDs: his victim clears at the jump, so it re-arms
   3-5 s into the daze.
+- **Burst from the daze's start**: two nodes cast inside their own action, since the base gate zeroes
+  a cooldown by its action name and no multiplier lifts another's zero. They live here, not in the
+  shared gate, by the user's call. `nb.burst`.
+  - `icehowl daze lust` (`ACTION_EMERGENCY + 1`): any shaman bot with Heroism or Bloodlust ready and
+    neither Sated nor Exhaustion on it, so the first cast shuts out the rest.
+  - `icehowl daze burst` (`ACTION_RAID + 4`): a DPS bot with him targeted and in reach (melee or spell
+    range) runs one class, racial, trinket or tinker cooldown a tick (`IcehowlDazeCooldowns`), each
+    once a daze. The rotation keeps Army of the Dead (its channel would eat the stun), Readiness,
+    Fire Elemental Totem, potions and the tanks' own.
 
 ## Known gaps
 
@@ -859,6 +868,7 @@ Position, verdicts and movement come from the raid-agnostic streams. The Beasts 
 | `hop` | A paladin bot's Impale reset deal: `cast <tank guid>` or `none` |
 | `poolmove` | The walk out of a pool with no worm engaged: `move <yd>`, `hold`, `clear`, `none`, `locked`, `stunned` |
 | `nitro` | An event per Nitro Boosts use: `cure <walk yd>`, `daze <yd short of his melee range>` |
+| `burst` | An event per lust or cooldown the daze nodes cast: its action name |
 | `defensive` | The tank defensive picked, `covered` (one running) or `none` |
 | `snobold` | A DPS's pick, `<rider guid> <rider role>` or `<snobold guid> free`, `left` (one waits for Gormok's death), `far` (a ranged DPS with every candidate out of spell range, Gormok engaged) or `none`; kept current under a skull |
 | `dps` | A DPS bot's target, `<branch> <guid>` with branch `skull`, `snobold`, `gormok`, `acidmaw`, `mobile` or `icehowl`, or `none`. Written when a trigger or the rule asks |
@@ -904,7 +914,9 @@ trace opened at his engage, 544.15 s into one whose first `pull` is `bossstate`,
   it (nearest snapshot), dodge branches per bot and Trample victims; per daze each bot's 15 s from
   it, by share of its living snapshots moving: yards walked, the action owning most accepted `move`
   rows and its own casts (triggered ones left out since procs outnumber them several times over),
-  and its `nitro daze` uses.
+  its `nitro daze` uses, and the raid's burst: seconds from the daze to lust and to each DPS bot's
+  first cooldown (the rotation's `act` rows and `burst`), and his health at both ends; then every
+  lust cast, in a daze or not.
 - `--breath`: per Arctic Breath its target, who froze (applies within 1 s) with their `nb.spread`,
   who the cone held in the snapshot nearest the cast (30° or 12° off the target's bearing),
   `nb.arc`, `nb.breath`, the bots holding a bearing, seconds since his last Whirl `cast` row and

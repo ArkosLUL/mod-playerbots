@@ -1,6 +1,7 @@
 #include "IcehowlTriggers.h"
 #include "IcehowlBreath.h"
 #include "IcehowlCharge.h"
+#include "IcehowlDaze.h"
 #include "NorthrendBeastsState.h"
 #include "NorthrendBeastsTanks.h"
 #include "PlayerbotAIConfig.h"
@@ -53,3 +54,7 @@ bool IcehowlBreathSpreadTrigger::IsActive()
 }
 
 bool IcehowlDazeNitroTrigger::IsActive() { return IcehowlDazeNitroDue(botAI); }
+
+bool IcehowlDazeLustTrigger::IsActive() { return GetIcehowlDazeLust(botAI) != nullptr; }
+
+bool IcehowlDazeBurstTrigger::IsActive() { return IcehowlDazeBurstOpen(botAI); }

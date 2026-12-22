@@ -6,7 +6,8 @@ Breath, snobolds, Fire Bomb, the worms and the Toxin cure.
     northrend_beasts.py <file> --stage     which beasts were up when, deaths per stage, each beast's engage
     northrend_beasts.py <file> --tanks     tank duties, Gormok's victims with Impale stacks, swaps, defensives
     northrend_beasts.py <file> --targets   each DPS bot's time on its nb.dps pick, another beast or neither
-    northrend_beasts.py <file> --charge    every Icehowl charge: gaze, lane, outcome, who stood at its end, the daze
+    northrend_beasts.py <file> --charge    every Icehowl charge: gaze, lane, outcome, who stood at its end, the daze,
+                                           how soon lust and the DPS cooldowns came in it and what it cost him
     northrend_beasts.py <file> --breath    every Arctic Breath: target, who froze, the cone, spread, nb.breath, his walk,
                                            the time since a daze
     northrend_beasts.py <file> --snobold   who carried a snobold and for how long, each throw, the snobolds alive
@@ -71,6 +72,9 @@ What the generic views get wrong here, and what this reads instead:
   removal cured when a pulse hit the carrier within 250 ms of it.
 - **`nb.nitro` is an event**, one row per Nitro Boosts use: `cure <yd>` on a cure or run walk that
   long, `daze <yd>` that far short of Icehowl's melee range. `--cure` and `--charge` list them.
+- **A burst cooldown shows in two places.** The `icehowl daze` nodes run one inside their own action,
+  so its `act` row carries the node's name and `nb.burst` the cooldown's; one out of the bot's own
+  rotation is an `act` row under its own name. `--charge` takes the first of either.
 - **A Bile pulse names Dreadscale as its source**, never the carrier, so `--cure` gives each hit to the
   carrier nearest its victim within the pulse's 10 yd, in the snapshot nearest the hit.
 - **Where the mobile worm's chase settles is no fixed figure**: inside melee range the core walks it at
@@ -128,6 +132,13 @@ CHARGE_ACTIVE = ("1", "2", "3")
 CHARGE_OUTCOMES = {"0": "none", "4": "daze", "5": "rage"}
 # Staggered Daze's stun
 DAZE_MS = 15000
+LUST = (2825, 32182)
+BURST_COOLDOWNS = frozenset((
+    "death wish", "recklessness", "avenging wrath", "rapid fire", "bestial wrath", "readiness", "blade flurry",
+    "adrenaline rush", "killing spree", "shadowfiend", "summon gargoyle", "army of the dead", "elemental mastery",
+    "fire elemental totem", "presence of mind", "arcane power", "icy veins", "combustion", "mirror image",
+    "metamorphosis", "force of nature", "berserk", "berserking", "blood fury", "use trinket", "use tinker"))
+BURST_SOON_MS = 2000
 
 SWAP_TAUNT = "gormok tank swap taunt"
 
@@ -586,6 +597,7 @@ def charges(trace: Trace) -> list[dict]:
             "dodges": dict(branches),
             "trampled": [rec.get("d") for rec in tramples if start <= rec["t"] <= stop + TRAMPLE_SLACK_MS],
             "daze": daze_movement(trace, stop, min(stop + DAZE_MS, end)) if outcome == "daze" else None,
+            "burst": daze_burst(trace, stop, min(stop + DAZE_MS, end)) if outcome == "daze" else None,
         })
     return out
 
@@ -622,6 +634,36 @@ def daze_movement(trace: Trace, start: int, stop: int) -> dict[int, dict]:
     return out
 
 
+def daze_burst(trace: Trace, start: int, stop: int) -> dict:
+    """What `[start, stop)` spent: the first lust as (ms from the start, caster) or None, each DPS bot's
+    first cooldown as ms from the start, how many DPS bots there were, and his health at either end."""
+    bots = dps_bots(trace)
+    uses = [(rec["t"], rec.get("g"), str(rec.get("txt", ""))) for rec in notes(trace, "nb.burst")]
+    uses += [(rec["t"], rec.get("g"), rec.get("a")) for rec in trace.of("act") if rec.get("vd") == "OK"]
+    first: dict[int, int] = {}
+    for when, guid, name in sorted(use for use in uses if start <= use[0] < stop):
+        if guid in bots and name in BURST_COOLDOWNS:
+            first.setdefault(guid, when - start)
+    lust = next(((when - start, guid) for when, guid in lusts(trace) if start <= when < stop), None)
+    return {"lust": lust, "first": first, "bots": len(bots),
+            "health": (beast_health(trace, NPC_ICEHOWL, start), beast_health(trace, NPC_ICEHOWL, stop))}
+
+
+def lusts(trace: Trace) -> list[tuple[int, int]]:
+    return sorted((rec["t"], rec.get("s", 0)) for rec in trace.of("cast") if rec.get("sp") in LUST)
+
+
+def show_burst(trace: Trace, burst: dict) -> None:
+    lust = "no lust" if burst["lust"] is None else (
+        f"lust {burst['lust'][0] / 1000:+.1f} s ({trace.name(burst['lust'][1])})")
+    line = f"    burst: {lust}, {len(burst['first'])} of {burst['bots']} DPS bots on a cooldown"
+    if burst["first"]:
+        soon = sum(1 for when in burst["first"].values() if when <= BURST_SOON_MS)
+        line += (f", the first at a median {statistics.median(burst['first'].values()) / 1000:+.1f} s,"
+                 f" {soon} within {BURST_SOON_MS // 1000} s")
+    print(f"{line}; him {health_text(burst['health'][0])} -> {health_text(burst['health'][1])}")
+
+
 def show_charge(trace: Trace) -> None:
     print("ICEHOWL CHARGE")
     rows = charges(trace)
@@ -646,6 +688,7 @@ def show_charge(trace: Trace) -> None:
             print(f"    nb.dodge {trace.name(guid)[:14]:14} " + ", ".join(
                 f"{name} {n}" for name, n in counts.most_common()))
         if row["daze"] is not None:
+            show_burst(trace, row["burst"])
             show_daze(trace, row["daze"])
             boosts = [use for use in nitro_uses(trace, "daze") if row["stop"] <= use[0] < row["stop"] + DAZE_MS]
             print("    nb.nitro: " + (", ".join(f"{trace.name(guid)} {yards} yd at {clock(when)}"
@@ -653,6 +696,10 @@ def show_charge(trace: Trace) -> None:
 
     tally = collections.Counter(row["outcome"] for row in rows)
     print("\n  " + ", ".join(f"{outcome} {n}" for outcome, n in tally.most_common()))
+    dazes = [row["stop"] for row in rows if row["outcome"] == "daze"]
+    print("  lust: " + (", ".join(
+        f"{clock(when)} {'in a daze' if any(start <= when < start + DAZE_MS for start in dazes) else 'outside a daze'}"
+        for when, _ in lusts(trace)) or "none"))
 
 
 def nitro_uses(trace: Trace, kind: str) -> list[tuple[int, int, str]]:
@@ -1863,7 +1910,8 @@ SECTIONS = (
     ("stage", "which beasts were up when, deaths per stage, each beast's engage", show_stage),
     ("tanks", "tank duties, Gormok's victims with Impale stacks, swaps, defensives", show_tanks),
     ("targets", "each DPS bot's time on its nb.dps pick, another beast or neither, by branch", show_targets),
-    ("charge", "every Icehowl charge: gaze, lane, outcome, who stood at its end, each bot's daze", show_charge),
+    ("charge", "every Icehowl charge: gaze, lane, outcome, who stood at its end, how soon lust and the cooldowns"
+     " came in a daze, each bot's daze", show_charge),
     ("breath", "every Arctic Breath: target, who froze, who the cone predicts, spread, nb.breath, his Whirl walk,"
      " the time since a daze", show_breath),
     ("snobold", "snobold riders and throws, those alive at Gormok's death and the last one's death against the"

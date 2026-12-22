@@ -1104,6 +1104,19 @@ def heroic_pull(berserk_row: bool = True, end: int = 525000, src: str = "engage"
         cast(112000, ROAM, 47809, WALL, 2500),
         cast(112500, ROAM, 47811, WALL, triggered=True),
 
+        # Lust 1.2 s into the daze and a second long after it. Stab's cooldown comes from the daze node,
+        # Aim's from its rotation once an attempt failed, Roam's is past the daze and Still is a healer.
+        cast(105200, WALL, 32182),
+        cast(300000, WALL, 2825),
+        note(105200, WALL, "nb.burst", "heroism"),
+        note(104800, STAB, "nb.burst", "killing spree"),
+        {"t": 104800, "e": "act", "g": STAB, "a": "icehowl daze burst", "rel": 64.0, "vd": "OK"},
+        {"t": 104900, "e": "act", "g": AIM, "a": "rapid fire", "rel": 29.0, "vd": "FAILED"},
+        {"t": 109300, "e": "act", "g": AIM, "a": "rapid fire", "rel": 29.0, "vd": "OK"},
+        {"t": 109400, "e": "act", "g": AIM, "a": "steady shot", "rel": 12.0, "vd": "OK"},
+        {"t": 119200, "e": "act", "g": ROAM, "a": "metamorphosis", "rel": 28.5, "vd": "OK"},
+        {"t": 105000, "e": "act", "g": STILL, "a": "use tinker", "rel": 20.0, "vd": "OK"},
+
         # He Whirls at 117 s and walks 30 yd by 120 s, breathing on the way and after.
         cast(117000, ICEHOWL, HEROIC_WHIRL, WALL),
         note(119000, WALL, "nb.breath", "3"),
@@ -1161,6 +1174,16 @@ class HeroicPull(unittest.TestCase):
         self.assertEqual(daze[ROAM]["mover"], ("icehowl move to breath stand", 3))
         self.assertEqual(daze[ROAM]["casts"], 1)
         self.assertEqual(daze[STILL], {"share": 0.0, "yards": 0.0, "mover": None, "casts": 2})
+
+    def test_burst_reads_lust_and_each_dps_bots_first_cooldown_in_the_daze(self):
+        self.assertEqual(nb.charges(self.trace)[0]["burst"],
+                         {"lust": (1200, WALL), "first": {STAB: 800, AIM: 5300}, "bots": 4, "health": (40.0, 40.0)})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            nb.show_charge(self.trace)
+        self.assertIn("burst: lust +1.2 s (Wall), 2 of 4 DPS bots on a cooldown, the first at a median +3.0 s,"
+                      " 1 within 2 s; him 40.0% -> 40.0%", out.getvalue())
+        self.assertIn("lust: 1:45.200 in a daze, 5:00.000 outside a daze", out.getvalue())
 
     def test_breath_reads_nb_breath_the_whirl_and_his_walk(self):
         rows = nb.breaths(self.trace)

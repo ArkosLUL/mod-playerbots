@@ -49,4 +49,22 @@ public:
     bool IsActive() override;
 };
 
+class IcehowlDazeLustTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icehowl daze lust";
+
+    IcehowlDazeLustTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IcehowlDazeBurstTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icehowl daze burst";
+
+    IcehowlDazeBurstTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif
