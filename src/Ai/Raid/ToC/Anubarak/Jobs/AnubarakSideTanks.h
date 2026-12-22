@@ -34,7 +34,10 @@ struct AnubarakSideTankAoe
     Position pos;
 };
 
+void TrackNearHolds(Player* bot, AnubarakState& state, uint32 now);
+bool AnubarakSideTankWaitsIn(PlayerbotAI* botAI);
 Position GetAnubarakSideTankHold(Player* bot, uint8 side);
+Position GetAnubarakSideTankRest(Player* bot, uint8 side);
 bool AnubarakSideTankBacksUp(Player* bot, Position const& hold);
 
 bool AnubarakSideTankBossCapped(Player* bot);

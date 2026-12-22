@@ -627,6 +627,118 @@ inline HoldDirs SideHoldDirs(Point a, Point b, Point dirA, Point dirB, Point lea
     return out;
 }
 
+inline constexpr float NEAR_GAP_MIN = 27.0f;
+inline constexpr float NEAR_GAP_MAX = 34.5f;
+inline constexpr float NEAR_PAIRS_APART = 17.0f;
+inline constexpr float NEAR_PAIR_BEHIND = 3.2f;
+inline constexpr float NEAR_MEET_MAX = 11.2f;
+inline constexpr float NEAR_BACK = 3.0f;
+
+struct NearHolds
+{
+    bool valid = false;
+    std::array<Point, 2> meet;
+    std::array<Point, 2> back;
+};
+
+inline NearHolds NearHoldsOf(Point a, Point b)
+{
+    NearHolds out;
+    float const gap = Dist(a, b);
+    if (gap < NEAR_GAP_MIN || gap > NEAR_GAP_MAX)
+        return out;
+
+    Point const along = {(b.x - a.x) / gap, (b.y - a.y) / gap};
+    float const meet = std::min((gap - NEAR_PAIRS_APART) / 2.0f + NEAR_PAIR_BEHIND, NEAR_MEET_MAX);
+    out.valid = true;
+    out.meet = {{{a.x + along.x * meet, a.y + along.y * meet}, {b.x - along.x * meet, b.y - along.y * meet}}};
+    out.back = {{{a.x + along.x * NEAR_BACK, a.y + along.y * NEAR_BACK},
+                 {b.x - along.x * NEAR_BACK, b.y - along.y * NEAR_BACK}}};
+    return out;
+}
+
+struct AreaTarget
+{
+    Point at;
+    float reach = 0.0f;
+    int side = -1;
+};
+
+struct AreaAim
+{
+    Point at;
+    int hits = 0;
+    int burrowers = 0;
+    bool bothSides = false;
+    float farthest = 0.0f;
+};
+
+inline bool Circumcentre(Point a, Point b, Point c, Point& out)
+{
+    float const den = 2.0f * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    if (std::fabs(den) < 0.01f)
+        return false;
+
+    float const aa = a.x * a.x + a.y * a.y;
+    float const bb = b.x * b.x + b.y * b.y;
+    float const cc = c.x * c.x + c.y * c.y;
+    out = {(aa * (b.y - c.y) + bb * (c.y - a.y) + cc * (a.y - b.y)) / den,
+           (aa * (c.x - b.x) + bb * (a.x - c.x) + cc * (b.x - a.x)) / den};
+    return true;
+}
+
+inline std::vector<AreaAim> AreaAims(std::vector<AreaTarget> const& targets, float radius)
+{
+    std::vector<Point> burrowers;
+    for (AreaTarget const& target : targets)
+        if (target.side >= 0)
+            burrowers.push_back(target.at);
+
+    Point const origin = burrowers.empty() ? Point{} : burrowers.front();
+    std::vector<Point> centres = burrowers;
+    for (size_t i = 0; i < burrowers.size(); ++i)
+        for (size_t j = i + 1; j < burrowers.size(); ++j)
+        {
+            centres.push_back({(burrowers[i].x + burrowers[j].x) / 2.0f, (burrowers[i].y + burrowers[j].y) / 2.0f});
+            for (size_t k = j + 1; k < burrowers.size(); ++k)
+            {
+                auto const local = [&origin](Point p) { return Point{p.x - origin.x, p.y - origin.y}; };
+                Point centre;
+                if (Circumcentre(local(burrowers[i]), local(burrowers[j]), local(burrowers[k]), centre))
+                    centres.push_back({centre.x + origin.x, centre.y + origin.y});
+            }
+        }
+
+    std::vector<AreaAim> out;
+    for (Point const& centre : centres)
+    {
+        AreaAim aim;
+        aim.at = centre;
+        bool side[2] = {false, false};
+        for (AreaTarget const& target : targets)
+        {
+            float const dist = Dist(centre, target.at);
+            if (dist > radius + target.reach)
+                continue;
+
+            ++aim.hits;
+            if (target.side < 0)
+                continue;
+
+            ++aim.burrowers;
+            side[target.side ? 1 : 0] = true;
+            aim.farthest = std::max(aim.farthest, dist);
+        }
+
+        aim.bothSides = side[0] && side[1];
+        out.push_back(aim);
+    }
+
+    std::sort(out.begin(), out.end(), [](AreaAim const& a, AreaAim const& b)
+              { return a.hits != b.hits ? a.hits > b.hits : a.farthest < b.farthest; });
+    return out;
+}
+
 inline constexpr int DRAG_PRE_STEP_BEARINGS = 16;
 inline constexpr float DRAG_PRE_STEP_RAD = TWO_PI / static_cast<float>(DRAG_PRE_STEP_BEARINGS);
 

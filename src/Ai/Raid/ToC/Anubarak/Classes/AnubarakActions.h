@@ -169,6 +169,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class AnubarakWaveAreaAction : public Action
+{
+public:
+    static constexpr char const* Name = "anubarak wave area";
+
+    AnubarakWaveAreaAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class AnubarakDropCleaveBuffAction : public Action
 {
 public:

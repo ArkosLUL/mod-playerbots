@@ -151,7 +151,7 @@ bool TryBurrowerPickup(PlayerbotAI* botAI, Player* bot, AnubarakBurrowerPick con
 
     AnubarakGripDuty grip;
     bool const gripOwed = GetAnubarakGripDuty(bot, grip);
-    bool const charges = !swarm || !AnubarakBurrowerStillRuns(pick.loose);
+    bool const charges = !AnubarakSideTankWaitsIn(botAI) || !AnubarakBurrowerStillRuns(pick.loose);
     for (BurrowerCloser const& closer : BURROWER_CLOSERS)
     {
         if ((gripOwed && std::strcmp(closer.name, "death grip") == 0) || (closer.charges && !charges))
@@ -445,8 +445,7 @@ bool AnubarakAssistTankHoldBurrowerAction::Execute(Event /*event*/)
     if (Attack(target))
         return true;
 
-    bool const waits =
-        !pick.held && GetAnubarakPhase(botAI) == AnubarakPhase::Swarm && AnubarakBurrowerStillRuns(target);
+    bool const waits = !pick.held && AnubarakSideTankWaitsIn(botAI) && AnubarakBurrowerStillRuns(target);
     if (!pick.held && !waits)
         return false;
 
@@ -477,6 +476,17 @@ bool AnubarakSideTankAreaThreatAction::Execute(Event /*event*/)
 
     uint32 const spellId = AI_VALUE2(uint32, "spell id", aoe.spell);
     return spellId && botAI->CastSpell(spellId, aoe.pos.GetPositionX(), aoe.pos.GetPositionY(), aoe.pos.GetPositionZ());
+}
+
+bool AnubarakWaveAreaAction::Execute(Event /*event*/)
+{
+    AnubarakWaveArea area;
+    if (!GetAnubarakWaveArea(botAI, area) ||
+        !botAI->CastSpell(area.spellId, area.pos.GetPositionX(), area.pos.GetPositionY(), area.pos.GetPositionZ()))
+        return false;
+
+    RaidObs::Note(bot, "anub.area", std::string(area.name) + ":" + std::to_string(area.hits));
+    return true;
 }
 
 bool AnubarakDropCleaveBuffAction::Execute(Event /*event*/)

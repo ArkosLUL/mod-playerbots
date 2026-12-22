@@ -135,6 +135,18 @@ bool AnubarakSideTankAreaThreatTrigger::IsActive()
     return AnubarakEngaged(botAI) && GetAnubarakSideTankAoe(botAI, aoe);
 }
 
+bool AnubarakWaveAreaTrigger::IsActive()
+{
+    AnubarakWaveArea area;
+    return bot->getClass() != CLASS_DEATH_KNIGHT && AnubarakEngaged(botAI) && GetAnubarakWaveArea(botAI, area);
+}
+
+bool AnubarakWaveDecayTrigger::IsActive()
+{
+    AnubarakWaveArea area;
+    return bot->getClass() == CLASS_DEATH_KNIGHT && AnubarakEngaged(botAI) && GetAnubarakWaveArea(botAI, area);
+}
+
 bool AnubarakCleaveBuffNearBurrowerTrigger::IsActive() { return GetAnubarakCleaveBuffToDrop(botAI) != nullptr; }
 
 bool AnubarakSideTankNeedsDefensiveTrigger::IsActive() { return AnubarakSideTankDefensiveDue(botAI, bot); }

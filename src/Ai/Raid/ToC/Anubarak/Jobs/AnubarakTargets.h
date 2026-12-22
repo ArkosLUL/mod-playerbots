@@ -11,6 +11,17 @@
 
 namespace ToCAnubarak
 {
+struct AnubarakWaveArea
+{
+    uint32 spellId = 0;
+    char const* name = nullptr;
+    int hits = 0;
+    Position pos;
+};
+
+void TrackWaveAims(Player* bot, AnubarakState& state, Creature* boss);
+bool GetAnubarakWaveArea(PlayerbotAI* botAI, AnubarakWaveArea& out);
+
 Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI);
 Creature* AnubarakSideMeleeFocus(Player* bot);
 

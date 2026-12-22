@@ -118,6 +118,12 @@
                                      12 yd of the other's; per tank death the most burrowers near one on it and
                                      the mean swing load (2 to the power of those near, summed over the ones on
                                      it) over the 10 s before, and its burrower melee then
+    anub_arak.py <file> --pairs      per burrower wave while he was up: the tank patches' yards apart, the two
+                                     pairs' yards apart, the share of snapshots with every burrower and him
+                                     inside one 8 yd area spell, with opposite burrowers within 12 yd and of
+                                     held burrowers off the ice, his health lost, the side tanks' anub.near0
+                                     and anub.near1 stands, anub.together and the anub.area casts; the side
+                                     tanks a burrower killed before phase 3
     anub_arak.py <file> --strikes    each burrower Shadow Strike: casts, landed and killed per phase by cast
                                      time; how each ended by cast time (landed, the burrower died, stopped, cut
                                      short by no listed stop, ran out on nobody); the first stop per cast by
@@ -536,7 +542,8 @@ READ_KEYS = ("toc.progress", "anub.phase", "anub.patch0", "anub.patch1", "anub.s
              "anub.kitepred", "anub.relay", "anub.subspot", "anub.saoe", "anub.hbehind", "anub.swarmheal",
              "anub.healduty", "anub.coldheal", "anub.mastery", "anub.p3wave", "anub.backup", "toc.aura",
              "anub.lateleft", "anub.standin", "anub.stunner", "anub.sidemelee", "anub.sending", "anub.sent",
-             "anub.send0", "anub.send1", "anub.sendhold0", "anub.sendhold1")
+             "anub.send0", "anub.send1", "anub.sendhold0", "anub.sendhold1", "anub.near0", "anub.near1",
+             "anub.together", "anub.area")
 SPOT_KEYS = ("anub.spot0", "anub.spot1")
 
 # Read from the source so a retune shows up here without a second edit.
@@ -673,6 +680,11 @@ FRENZY_NEAR_CAP = 3
 FRENZY_DEATH_MS = 10000
 FRENZY_HELD_YD = 7.0
 FRENZY_SPACING_BANDS = (8.0, 10.0, 12.0, 14.0, 16.0, 20.0)
+PAIR_FROM_MS = 14000
+PAIR_UNTIL_MS = 44000
+WAVE_AREA_YD = radius("ANUBARAK_WAVE_AREA_RADIUS")
+BOSS_COMBAT_REACH = 15.0
+NEAR_STANDS = {"1": "meet", "2": "back"}
 SUBMERGE_CAST = 67322
 SUBMERGE_UNDER = 68394
 SUBMERGE_CAST_MS = 2000
@@ -5639,6 +5651,126 @@ def show_frenzy(trace: Trace, samples: Samples | None = None) -> None:
         job = "main" if row["side"] is None else f"side {row['side']}"
         print(f"    {clock(row['t'])} {trace.name(row['guid']):14} {job:6} {row['phase']:5} most {row['most']},"
               f" load {row['load']:.1f}, {row['taken'] / 1000:.1f}k")
+
+
+def smallest_circle(spots: list[tuple[float, float]]) -> tuple[tuple[float, float], float]:
+    """The centre and radius of the smallest circle over one or more points."""
+    best = (spots[0], 0.0)
+    if len(spots) == 1:
+        return best
+    centres = [((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0) for a, b in itertools.combinations(spots, 2)]
+    for a, b, c in itertools.combinations(spots, 3):
+        bx, by, cx, cy = b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]
+        den = 2.0 * (bx * cy - by * cx)
+        if abs(den) < 0.01:
+            continue
+        bb, cc = bx * bx + by * by, cx * cx + cy * cy
+        centres.append((a[0] + (cy * bb - by * cc) / den, a[1] + (bx * cc - cx * bb) / den))
+    return min(((centre, max(dist2(centre, spot) for spot in spots)) for centre in centres), key=lambda row: row[1])
+
+
+def pair_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Per burrower wave landed while he was up: `gap`, the yards between the two latched tank patches;
+    `apart`, `reach`, `close` and `off` over the snapshots PAIR_FROM_MS to PAIR_UNTIL_MS after it landed with a
+    burrower of each side within FRENZY_HELD_YD of its side tank: the two groups' centres apart, whether one
+    WAVE_AREA_YD spell reaches every living burrower and him, whether two opposite ones sat within
+    SPIDER_FRENZY_YD, and the share of the held burrowers off the ice; `lost`, his health lost from the landing
+    to the next wave or the phase's end over `secs`; each side's `anub.nearN` milliseconds by value, the
+    `anub.together` share of the window and the `anub.area` casts with their targets."""
+    samples = samples or Samples(trace)
+    end = pull_end(trace)
+    boss = boss_guid(trace)
+    sides = side_spans(trace)
+    latches = patch_latches(trace)
+    near = [latch_spans(trace, f"anub.near{side}", end) for side in (0, 1)]
+    together = latch_spans(trace, "anub.together", end)
+    casts = notes(trace, "anub.area")
+    all_frames = burrower_frames(trace, samples)
+    waves = wave_starts(trace, samples)
+    out = []
+    for index, (wave, spawn) in enumerate(waves):
+        span = next((row for row in phase_spans(trace) if row[0] <= spawn < row[1]), None)
+        if span is None or span[2] not in (1, 3):
+            continue
+        stop = min(span[1], waves[index + 1][1] if index + 1 < len(waves) else end)
+        low, high = spawn + PAIR_FROM_MS, min(spawn + PAIR_UNTIL_MS, stop)
+        spots = [latched_patch(latches[side], samples, min(low, stop - 1)) for side in (0, 1)]
+        row = {"wave": wave, "label": span[3], "spawn": spawn, "secs": (stop - spawn) / 1000.0,
+               "gap": dist2(*spots) if all(spots) else None, "apart": [], "reach": 0, "close": 0, "off": 0, "held": 0}
+        for when, rows in all_frames:
+            if not low <= when < high:
+                continue
+            tanks = [as_guid(held_at(sides[side], when)) for side in (0, 1)]
+            stands = [samples.recent(tank, when) if tank else None for tank in tanks]
+            if not all(stands):
+                continue
+            groups = [[unit for unit in rows if unit[7] == tank and dist2(unit[1:3], stand[1:3]) <= FRENZY_HELD_YD]
+                      for tank, stand in zip(tanks, stands)]
+            if not all(groups):
+                continue
+            middles = [(statistics.fmean(unit[1] for unit in group), statistics.fmean(unit[2] for unit in group))
+                       for group in groups]
+            row["apart"].append(dist2(*middles))
+            centre, size = smallest_circle([(unit[1], unit[2]) for unit in rows])
+            him = samples.recent(boss, when)
+            row["reach"] += (size <= WAVE_AREA_YD + BURROWER_COMBAT_REACH and him is not None
+                             and dist2(centre, him[1:3]) <= WAVE_AREA_YD + BOSS_COMBAT_REACH)
+            row["close"] += min(dist2(a[1:3], b[1:3]) for a in groups[0] for b in groups[1]) < SPIDER_FRENZY_YD
+            row["held"] += sum(map(len, groups))
+            row["off"] += sum(not on_permafrost(samples, unit, when) for group in groups for unit in group)
+        hps = health(samples, boss, spawn), health(samples, boss, stop - 1)
+        row["lost"] = hps[0] - hps[1] if None not in hps else None
+        row["near"] = [{value: covered([(lo, hi) for held, lo, hi in near[side] if held == value], spawn, stop)
+                        for value in NEAR_STANDS} for side in (0, 1)] if any(near) else None
+        row["together"] = (covered([(lo, hi) for held, lo, hi in together if held == "1"], low, high)
+                           / max(high - low, 1)) if together and high > low else None
+        row["area"] = [(rec["g"], *str(rec.get("txt", "")).rpartition(":")[::2]) for rec in casts
+                       if spawn <= rec["t"] < stop]
+        out.append(row)
+    return out
+
+
+def side_tanks_lost(trace: Trace) -> list[dict]:
+    """Each latched side tank killed by a burrower before phase 3."""
+    burrowers = guids_of_entry(trace, NPC_BURROWER)
+    sides = side_spans(trace)
+    spans = phase_spans(trace)
+    out = []
+    for death in combat_deaths(trace):
+        side = next((side for side in (0, 1) if as_guid(held_at(sides[side], death["t"] - 1)) == death.get("g")), None)
+        label = phase_at(spans, death["t"])
+        if side is not None and death.get("killer") in burrowers and not label.startswith("P3"):
+            out.append({"t": death["t"], "guid": death["g"], "side": side, "phase": label})
+    return out
+
+
+def show_pairs(trace: Trace, samples: Samples | None = None) -> None:
+    rows = pair_rows(trace, samples)
+    print("\nBURROWER PAIRS")
+    print(f"  per wave landed while he was up: the tank patches' yards apart; over the snapshots {PAIR_FROM_MS // 1000}"
+          f" to {PAIR_UNTIL_MS // 1000} s after it with a\n  burrower within {FRENZY_HELD_YD:.0f} yd of each side tank:"
+          f" the pairs' yards apart (median), the share with every burrower and him inside\n  one {WAVE_AREA_YD:.0f} yd"
+          f" spell, with opposite burrowers within {SPIDER_FRENZY_YD:.0f} yd, and of held burrowers off the ice; his"
+          " health lost until the\n  next wave or the phase's end; per side the seconds at the meet and backed up,"
+          " the anub.together share and the anub.area casts\n  with their mean targets:" + ("" if rows else " none"))
+    for row in rows:
+        seen = len(row["apart"])
+        text = (f"{statistics.median(row['apart']):4.1f} apart, reach {100 * row['reach'] / seen:3.0f}%, close"
+                f" {100 * row['close'] / seen:3.0f}%, off ice {100 * row['off'] / row['held']:3.0f}% ({seen})"
+                if seen else "never both held")
+        gap = f"{row['gap']:4.1f}" if row["gap"] is not None else "   -"
+        lost = f"{row['lost']:4.1f}%" if row["lost"] is not None else "   -"
+        stands = ("; " + ", ".join(
+            f"side {side} " + " ".join(f"{name} {held[value] / 1000:.1f} s" for value, name in NEAR_STANDS.items())
+            for side, held in enumerate(row["near"]))) if row["near"] else ""
+        share = f"; together {100 * row['together']:.0f}%" if row["together"] is not None else ""
+        hits = [int(count) for _, _, count in row["area"] if count.isdigit()]
+        area = f"; {len(hits)} area at {statistics.fmean(hits):.1f}" if hits else ""
+        print(f"    w{row['wave']:<2} {row['label']:4} {clock(row['spawn'])} patches {gap}; {text}; him {lost} in"
+              f" {row['secs']:.0f} s{stands}{share}{area}")
+    lost = side_tanks_lost(trace)
+    print("  side tanks killed by a burrower before phase 3: " + (", ".join(
+        f"{clock(row['t'])} {trace.name(row['guid'])} side {row['side']} {row['phase']}" for row in lost) or "none"))
 
 
 def submerge_casts(trace: Trace, samples: Samples | None = None) -> list[dict]:
@@ -12581,6 +12713,10 @@ SECTIONS = (
     ("frenzy", "Spider Frenzy: the gaps between a burrower's landed melee hits on a tank by the burrowers within"
      " 12 yd of it, the side tanks' yards apart against their burrowers within 12 yd of each other, and per tank"
      " death the most burrowers near one on it and its swing load over the 10 s before", show_frenzy),
+    ("pairs", "the two burrower pairs per wave while he was up: the tank patches' yards apart, the pairs' yards apart,"
+     " the share of snapshots with every burrower and him inside one 8 yd area spell, with opposite burrowers within"
+     " 12 yd and of held burrowers off the ice, his health lost, the side tanks' anub.near0 and anub.near1 stands,"
+     " anub.together and the anub.area casts; the side tanks a burrower killed before phase 3", show_pairs),
     ("subcasts", "each burrower Submerge cast: per phase the casts, those that went under, those stopped and"
      " stunned, the stun action's acts and the burrower lives taken back; anub.stunner holders; per cast its"
      " health, outcome and the stuns cast at it", show_subcasts),

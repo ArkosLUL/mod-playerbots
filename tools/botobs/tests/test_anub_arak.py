@@ -40,7 +40,8 @@ budget and late wave, a twenty-sixth the burrowers' Submerge casts, one stunned,
 Mandibles stacks, gathered melee and scarab lives against the gather, a twenty-eighth the Shadow Strike stops
 by kind with an area stun, a Shadowfury logged with no target, each stop's time into its cast and the tanks'
 Holy Wrath on a strike or not with the melee either side, a twenty-ninth the burrowers loose on the raid per
-side and phase up to the first tank death, a thirtieth the healers' mana before phase 3 by spell, the seventh again the drag
+side and phase up to the first tank death, a thirtieth the healers' mana before phase 3 by spell, a thirty-first
+the two burrower pairs per wave, the seventh again the drag
 legs set out on the anchor and the submerges, the first one again the seconds to spare before one, and the shared
 fixture shows every section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's
 port is checked against the native test's cases that need no Hand.
@@ -7961,6 +7962,111 @@ class SpiderFrenzy(unittest.TestCase):
                       " gap(s), median 0.30 s\n", text)
         self.assertIn("other's: 8-10 8/8, 14-16 0/10\n", text)
         self.assertIn("    0:09.000 Bulwark        side 0 P1    most 3, load 9.3, 40.0k\n", text)
+
+
+PRSIDE0, PRSIDE1, PRMAGE = range(9986, 9989)
+PRBOSS = CREATURE | 2501
+PRB1, PRB2, PRB3, PRB4 = (CREATURE | n for n in range(2502, 2506))
+PRPATCH0, PRPATCH1 = CREATURE | 2506, CREATURE | 2507
+
+
+def pairs_snap(when: int) -> dict:
+    near = when >= 20000
+    ends = (712.0, 730.0) if near else (704.0, 739.0) if when < 18000 else (715.0, 726.0)
+    units = [[PRBOSS, 721.0, 132.0, Z, 0.0, 100.0 - when / 1000.0, 100.0, PRMAGE, 0, 0, 0, 0],
+             [PRSIDE0, ends[0] - 5.0, 120.0, Z, 0.0, 0.0 if when >= 33000 else 100.0, 100.0, 0, 0, 0, 0, 0],
+             [PRSIDE1, ends[1] + 5.0, 120.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [PRPATCH0, 706.0, 120.0, PATCH_Z, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0],
+             [PRPATCH1, 737.0, 120.0, PATCH_Z, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0]]
+    if when >= 1000:
+        units += [[guid, ends[side], y, Z, 0.0, 90.0, 0.0, (PRSIDE0, PRSIDE1)[side], 0, 0, 0, 0]
+                  for guid, side, y in ((PRB1, 0, 118.5), (PRB2, 0, 121.5), (PRB3, 1, 118.5), (PRB4, 1, 121.5))]
+    return {"t": when, "e": "snap", "u": units,
+            "hz": [[PERMAFROST_10H, 706.0, 120.0], [PERMAFROST_10H, 737.0, 120.0]]}
+
+
+def pairs_pull(keys: bool = True) -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700200000, "map": ab.MAP_TOC, "inst": 19, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": PRSIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": PRSIDE1, "n": "Felesta", "r": "tank", "c": 6, "h": 0},
+                    {"g": PRMAGE, "n": "Cindra", "r": "ranged", "c": 8, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": PRBOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"}
+          for guid in (PRB1, PRB2, PRB3, PRB4)),
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_FROST_SPHERE, "n": "Frost Sphere"}
+          for guid in (PRPATCH0, PRPATCH1)),
+        note(0, PRSIDE0, "anub.phase", 1),
+        note(30000, PRSIDE0, "anub.phase", 2),
+        note(0, PRSIDE0, "anub.side0", PRSIDE0),
+        note(0, PRSIDE0, "anub.side1", PRSIDE1),
+        note(0, PRSIDE0, "anub.patch0", PRPATCH0),
+        note(0, PRSIDE0, "anub.patch1", PRPATCH1),
+        note(1000, PRSIDE0, "anub.wave", 1),
+        {"t": 33000, "e": "death", "g": PRSIDE0, "killer": PRB1, "x": 700.0, "y": 120.0, "z": Z,
+         "blow": [PRB1, 10000]},
+        {"t": 34000, "e": "end", "out": "wipe"},
+    ]
+    if keys:
+        records += [note(1000, PRSIDE0, "anub.near0", 1), note(20000, PRSIDE0, "anub.near0", 2),
+                    note(1000, PRSIDE0, "anub.near1", 1), note(18000, PRSIDE0, "anub.near1", 2),
+                    note(0, PRSIDE0, "anub.together", 0), note(22500, PRSIDE0, "anub.together", 1),
+                    note(23000, PRMAGE, "anub.area", "blizzard:5"), note(27000, PRMAGE, "anub.area", "blizzard:4"),
+                    note(31000, PRMAGE, "anub.area", "blizzard:3")]
+    records += [pairs_snap(when) for when in range(0, 34000, 500)]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class BurrowerPairs(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_19_anub-arak_1789700200.ndjson", pairs_pull())
+        cls.bare = write_trace(cls.folder.name, "649_20_anub-arak_1789700201.ndjson", pairs_pull(keys=False))
+        cls.rows = ab.pair_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_the_smallest_circle_takes_two_or_three_points(self):
+        self.assertEqual(ab.smallest_circle([(3.0, 4.0)]), ((3.0, 4.0), 0.0))
+        self.assertEqual(ab.smallest_circle([(0.0, 0.0), (4.0, 0.0), (10.0, 0.0)]), ((5.0, 0.0), 5.0))
+        centre, size = ab.smallest_circle([(0.0, 0.0), (18.0, 0.0), (0.0, 3.0), (18.0, 3.0)])
+        self.assertAlmostEqual(centre[0], 9.0)
+        self.assertAlmostEqual(centre[1], 1.5)
+        self.assertAlmostEqual(size, math.hypot(9.0, 1.5))
+
+    def test_a_wave_reads_its_pairs_from_14_s_after_it_to_the_phase_end(self):
+        self.assertEqual(len(self.rows), 1)
+        row = self.rows[0]
+        self.assertEqual((row["wave"], row["label"], row["secs"], row["gap"]), (1, "P1", 29.0, 31.0))
+        self.assertEqual(collections.Counter(row["apart"]), {35.0: 6, 11.0: 4, 18.0: 20})
+        self.assertEqual((row["reach"], row["close"], row["off"], row["held"]), (24, 4, 8, 120))
+
+    def test_a_wave_reads_the_stands_the_shared_reach_the_casts_and_his_loss(self):
+        row = self.rows[0]
+        self.assertEqual(row["near"], [{"1": 19000, "2": 10000}, {"1": 17000, "2": 12000}])
+        self.assertEqual(row["together"], 0.5)
+        self.assertEqual(row["area"], [(PRMAGE, "blizzard", "5"), (PRMAGE, "blizzard", "4")])
+        self.assertAlmostEqual(row["lost"], 28.5)
+
+    def test_a_side_tank_a_burrower_kills_before_phase_3_is_listed(self):
+        self.assertEqual(ab.side_tanks_lost(self.trace), [{"t": 33000, "guid": PRSIDE0, "side": 0, "phase": "P2"}])
+
+    def test_the_lines_print_with_and_without_the_keys(self):
+        texts = []
+        for trace in (self.trace, self.bare):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ab.show_pairs(trace)
+            texts.append(out.getvalue())
+        self.assertIn("    w1  P1   0:01.000 patches 31.0; 18.0 apart, reach  80%, close  13%, off ice   7% (30); him"
+                      " 28.5% in 29 s; side 0 meet 19.0 s back 10.0 s, side 1 meet 17.0 s back 12.0 s; together 50%;"
+                      " 2 area at 4.5\n", texts[0])
+        self.assertIn("before phase 3: 0:33.000 Bulwark side 0 P2\n", texts[0])
+        self.assertIn("off ice   7% (30); him 28.5% in 29 s\n", texts[1])
 
 
 SISIDE0, SISIDE1, SIMAIN, SIPAL = range(9991, 9995)

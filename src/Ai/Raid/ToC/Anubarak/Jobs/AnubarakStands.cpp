@@ -295,7 +295,7 @@ static BehindRefs BehindReferences(Player* bot, AnubarakState const& state, Crea
 
         refs.tanks.push_back(!fixed ? tank->GetPosition()
                              : i == 0 ? anchor
-                                      : GetAnubarakSideTankHold(bot, static_cast<uint8>(i - 1)));
+                                      : GetAnubarakSideTankRest(bot, static_cast<uint8>(i - 1)));
     }
 
     return refs;

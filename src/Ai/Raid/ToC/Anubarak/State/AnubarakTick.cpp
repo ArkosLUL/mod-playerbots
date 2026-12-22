@@ -21,10 +21,12 @@
 #include "AnubarakHealing.h"
 #include "AnubarakKite.h"
 #include "AnubarakSends.h"
+#include "AnubarakSideTanks.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakStands.h"
 #include "AnubarakStateWrite.h"
 #include "AnubarakTanks.h"
+#include "AnubarakTargets.h"
 #include "AnubarakThreat.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -121,6 +123,15 @@ void ClearPullLatches(AnubarakState& state)
     state.waveSeen = false;
     state.mine.clear();
     state.settles.clear();
+    state.nearValid = false;
+    state.nearPatches[0].Clear();
+    state.nearPatches[1].Clear();
+    state.nearTouchMs[0] = 0;
+    state.nearTouchMs[1] = 0;
+    state.near0 = 0;
+    state.near1 = 0;
+    state.together = 0;
+    state.waveAims.clear();
     state.sending = 0;
     state.sendTrackMs = 0;
     state.sent.clear();
@@ -1008,6 +1019,8 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     TrackSettles(bot, *state);
     TraceBurrowerSides(bot, *state);
     TrackSends(bot, *state, boss, now);
+    TrackNearHolds(bot, *state, now);
+    TrackWaveAims(bot, *state, boss);
 
     return state;
 }
