@@ -21,7 +21,7 @@ animated 25H video (animated), Warcraft Tavern (WT), Wowhead (WH), the gauntlet 
 | Cleave 19983 | 10 s, then 10-15 s (13-15 s after landing); her victim and up to 9 neighbours; she parries hits from her front 180° | stand at her side; video: never in front, parries haste her | only her holder in front; melee 103° off her facing |
 | Tail Smash 71077 | 20 s, then 22-27 s (19-23 s after her landing descent starts, 16-20 s after she touches down), 1 s cast; 11.25-18.75k and knockback within 20 yd of a point 20 yd behind her | stand at her side | no stand within 23 yd of that point; a stand or carrier walk crossing it waits the smash out |
 | Frost Breath 69649/71056/71057/71058 | 8-12 s, then 20-25 s (7-10 s after landing), 1.5 s cast; 27.75-32.25k/37-43k/37-43k/55.5-64.5k Frost in a 60 yd cone, 75° on 10N (`spell_cone` rows on 69649 and 73061) and 24° otherwise, plus anyone within 2 yd of her centre at any bearing (`IsWithinBoundaryRadius`); -50% attack speed and -15% run speed for 90 s, stacking | tank cooldowns, Frost Resistance; Hand of Freedom on the tank as the air phase starts | holder alone in front; Hand of Freedom; tank buttons |
-| Frost Breath 73061/73062/73063/73064 | last phase, same timer; 10 s debuff, no slow | swap to a Mystic Buffet-free tank a few seconds before each breath, or every 3 with cooldowns; WH: 1 tank with cooldowns and externals; video: swap every 3-5 stacks, a cooldown per breath above 5-6; animated: swap at 0-1 Buffet stacks just before each breath, a cooldown from 3 | swap as each breath's cast ends, a missed taunt back to F; buttons from 3 Buffet stacks; a healer external on a holder no swap relieves from 5 |
+| Frost Breath 73061/73062/73063/73064 | last phase, same timer; 10 s debuff, no slow | swap to a Mystic Buffet-free tank a few seconds before each breath, or every 3 with cooldowns; WH: 1 tank with cooldowns and externals; video: swap every 3-5 stacks, a cooldown per breath above 5-6; animated: swap at 0-1 Buffet stacks just before each breath, a cooldown from 3 | swap as each breath's cast ends, a missed taunt back to F; buttons from 3 Buffet stacks; a healer external on a holder no swap relieves from 5, a warrior or druid with no button ready from 3 |
 | Permeating Chill 70107 | on every player, refreshed by 70109 every 5 s: 20% on a melee or ranged auto attack or melee-class hit on her for Chilled to the Bone 70106, no proc cooldown, 1000 Frost per 2 s per stack, 8 s refreshed | pause attacks at 5-8 stacks; video: fewer in the last phase, reset near 35%; animated: rogues clear them with Cloak of Shadows, melee hit tombs meanwhile | non-holders stop at 6 until it drops: at 1 on the ground from 38%, at 4 in the last phase, where melee wear the newest tomb meanwhile; a rogue at its stop casts Cloak of Shadows when ready and keeps attacking |
 | Unchained Magic 69762 | 9-14 s, then 30-35 s (12-17 s after landing); 30 s on one healer and one caster DPS (10-man), three each (25-man); every spell cast stacks Instability 69766 (5 s, refreshed), whose expiry casts Backlash 69770/71044/71045/71046, 2000 Arcane per stack, on heroic to allies within 20 yd as well | WT 2-3 stacks, WH 3-5; heroic: leave the raid, DPS to the tail side, healers to the head side; video: carriers stop casting; animated: last phase 2-3 stacks, Divine Shield or Ice Block, free in the last seconds | spells held at 3 stacks, in the last phase at 2 (heroic at once), free under her 5%; a holy paladin's Divine Shield or mage's Ice Block once in the last phase; heroic: one of five places on the balcony (two healers share one), kept into the air until Instability drops, spells held while anyone else is within 21.5 yd and in the air |
 | Icy Grip 70117, Blistering Cold 70123/71047/71048/71049 | grip at 33.5 s, 35-40 s after her landing descent starts (32-37 s after she touches down); last phase 35-40 s after it starts, then 65-70 s after each Cold. Pulls everyone within 100 yd and in sight onto her, except holders of Tank Marker 71038 (her melee hit in the last 30 s); 1 s later a 5 s cast, 30k/35k/45k/60k Frost within 25 yd | everyone runs past 25 yd; video: the tank just past it and straight back; sheet: AM or DS on the first two last-phase Colds; the user: warlocks by Demonic Circle | forced run past 29.5 yd, the holder to 27 yd along her front, a free tank to 27 yd toward her head, a warlock to its Demonic Circle by teleport, melee along their own line to 27 yd, ranged to S, healers to H, in the last phase all of these 28 yd out behind the newest tomb, a hunter or mage leaping first, other tanks to the nearest flank escape clear of beacons and tombs; raid cover; on the ground HoTs on the holder before the grip, an external and its button as the Cold lands |
@@ -165,7 +165,8 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   H) and sight, unchained-held healers skipped; every such external lasts 8 s or more. Due on the
   ground from 1.5 s before a Blistering Cold lands until 4 s after, and 8 s from her first landing;
   in the last phase from 18 s after a breath or through one, while no swap relieves it (none
-  elected, or it missed) and it carries 5 Buffet stacks or more.
+  elected, or it missed) and it carries 5 Buffet stacks or more, 3 for a warrior or druid with no
+  button of its own ready or running.
 - **Brake** (`sg.brake`): air phases too (her threat carries into the landing), non-holders but healers
   and a swapper past its taunt, at 90% of the holder's threat until 80%. Nothing of theirs lands on her,
   nor area damage within 30 yd of her.
@@ -443,10 +444,10 @@ Source, then the choice:
 - One bot tank: no damage dealer stands in for the swap. Her swing is about 29-40k raw on 10N and 56-77k
   on 25N every 1.5 s with parry haste (creature damage scales with attack time), so a damage dealer's
   armor takes roughly 15-21k and 30-41k a swing for a whole breath cycle. WH (1 tank with cooldowns
-  and high DPS; externals on the breaths): the lone holder gets a healer external from 5 stacks, lust
+  and high DPS; externals on the breaths): the lone holder gets healer externals by stacks (Duties), lust
   in the last phase.
 - Animated (a cooldown from 3 stacks) over the video (above 5-6): tank buttons from 3; healer
-  externals stay at 5. On window 156's 25N damage rows, breaths at 3-4 stacks killed their tank 7 of
+  externals from 5, from 3 on a warrior or druid with no button ready (the user). On window 156's 25N damage rows, breaths at 3-4 stacks killed their tank 7 of
   24 times, at 0-2 8 of 47. No taunt from behind a tomb, as the animated guide does: our taunt needs
   sight of her, which the tomb hiding the tank blocks, and would pull her toward the raid's side.
 - A taunt's 8 s cooldown outlasts the 4-9 s left before the breath: a missed swap goes back to F rather
@@ -699,7 +700,8 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   druid and a paladin, where swap timing, stacks (0-1 in, 3-4.5 out) and healing were alike. A druid
   holder took 8.0k a second, a warrior 7.0k, the first pair 6.0-6.4k; breaths at 3 stacks or more
   killed 7 of 48 on druids and 4 of 21 on warriors, 3 of those 4 with no button, against 1 of 69 on
-  paladins and death knights. Externals wait for 5 stacks (Duties).
+  paladins and death knights. Of the 31 tank deaths within a second of such a breath (25N and 25H), 21
+  began it under 45% health and 16 had cast a button of their own; an external lay ready for 9.
 - A holder death while the free tank hides behind a tomb runs her 16-31 yd onto it there (Tail
   Smash below).
 - Heroic: `free out` lies 13 yd from place 1, inside its carriers' 20 yd Backlash, and the melee step
@@ -1142,7 +1144,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | buffet peak, swap stacks | non-tank last-phase peak ≤ 4, the value naming each role's worst; no last-phase holder carries over 5 while another tank lives |
 | swap rhythm | every last-phase hand-over between two living tanks (`sg.tank` `1` moving within 1 s) starts a hold of ≤ 31 s, cut at the pull's end or the outgoing tank's death; outgoing ≤ 5 stacks, incoming ≤ 2 |
 | 357 swap | each such hand-over comes after a last-phase Frost Breath's cast ends, within 6 s, and no last-phase breath's `dmg` rows hit two tanks |
-| 246 breath buttons | each last-phase breath whose `dmg` rows hit a tank at 3+ stacks (her cast row names no target) meets that tank's own button from 8 s before, or from 5 stacks an external, or `sg.defensive` notes one running (`covered`); not graded where the ladder noted `none`, offered no button and, from 5 stacks, no healer bot had an external ready |
+| 246 breath buttons | each last-phase breath whose `dmg` rows hit a tank at 3+ stacks (her cast row names no target) meets that tank's own button from 8 s before, one running (`sg.defensive` `covered`), or an external, due from 5 stacks or on a warrior or druid with no button ready; not graded where the ladder noted only `none` and no external was due and ready. `--tanks` lists these breaths |
 | last beacons | every last-phase beacon on a bot gets `sg.beacon` 7 |
 | 334 hold | every snapshot of her 5-15 s after the pull and after each landing lies within 3 yd of L (6 yd after the pull, where her fly-in ends 4.7-5.7 yd east of it), facing within 45° of east |
 | balcony floor | no bot death below z 150; the value counts each fallen bot's last `move` walk |

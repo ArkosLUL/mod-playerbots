@@ -1055,9 +1055,9 @@ class Guide(unittest.TestCase):
             "last-phase swap comes after a Frost Breath's cast ends and within 6 s of it, and no last-phase breath "
             "hits both tanks]\n"
             "  246 breath buttons PASS  1 of 1  [each last-phase Frost Breath hitting a tank at 3+ Mystic Buffet "
-            "stacks, by its damage rows, meets that tank's own button from 8 s before, or from 5 stacks an "
-            "external, or sg.defensive notes one still running there (covered); not graded where its ladder noted "
-            "none ready, offered no button and, from 5 stacks, no healer bot had an external ready]\n"
+            "stacks, by its damage rows, meets that tank's own button from 8 s before, one still running there "
+            "(sg.defensive covered), or an external, due from 5 stacks or on a warrior or druid with no button "
+            "ready; not graded where its ladder noted none ready and no external was due and ready]\n"
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to the one tomb "
             "spot (sg.beacon 7)]\n"
             "  334 hold           FAIL  0 of 2  [from 5 to 15 s after the pull and after each landing she stands "
@@ -1729,6 +1729,31 @@ class Guide(unittest.TestCase):
     def test_an_external_counts_from_five_stacks(self):
         records = guide_pull() + [aura(257000, AEGIS, 72530, 5), cast(255000, MEND, 33206, target=AEGIS)]
         self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.PASS, "2 of 2"))
+
+    def test_a_warrior_with_no_button_ready_needs_an_external_from_three_stacks(self):
+        records = guide_pull() + [aura(257000, AEGIS, 72530, 3), note(250000, AEGIS, "sg.defensive", "none"),
+                                  note(262000, AEGIS, "sg.defensive", "idle"),
+                                  aura(240000, MEND, sg.ICE_TOMB, removed=1)]
+        next(member for member in records[0]["roster"] if member["g"] == AEGIS)["c"] = CLASS_WARRIOR
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.FAIL, "1 of 2"))
+        records.append(cast(255000, MEND, 33206, target=AEGIS))
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.PASS, "2 of 2"))
+
+    def test_a_paladin_with_no_button_ready_waits_for_five_stacks(self):
+        records = guide_pull() + [aura(257000, AEGIS, 72530, 3), note(250000, AEGIS, "sg.defensive", "none"),
+                                  note(262000, AEGIS, "sg.defensive", "idle"),
+                                  aura(240000, MEND, sg.ICE_TOMB, removed=1)]
+        self.assertEqual(self.guide_line(records, "246 breath buttons"), (sg.PASS, "1 of 1, 1 with no button ready"))
+
+    def test_hard_breaths_name_what_the_tank_had_and_its_death(self):
+        records = guide_pull() + [aura(257000, AEGIS, 72530, 3), note(250000, AEGIS, "sg.defensive", "none"),
+                                  note(262000, AEGIS, "sg.defensive", "idle"),
+                                  aura(240000, MEND, sg.ICE_TOMB, removed=1),
+                                  {"t": 259600, "e": "death", "g": AEGIS, "killer": SINDRAGOSA}]
+        first, second = sg.hard_breaths(load(records))
+        self.assertTrue(first.own and not first.died)
+        self.assertEqual((second.tank, second.stacks, second.own, second.external, second.bare, second.spare,
+                          second.died), (AEGIS, 3, False, False, True, True, True))
 
     def test_a_breath_cast_naming_a_tank_it_never_hit_is_not_graded(self):
         records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("dmg", 237600)]
