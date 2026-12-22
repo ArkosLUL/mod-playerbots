@@ -197,13 +197,14 @@ bool PullHoldsDealer(SartharionEncounterState const& state, Player* bot, Unit* b
     if (Player* human = HumanTankOn(boss))
         tank = human;
 
-    return boss->GetVictim() != tank || boss->GetThreatMgr().GetThreat(tank) < PULL_THREAT_FLOOR;
+    float const floor = state.loneOffTank ? LONE_PULL_THREAT_FLOOR : PULL_THREAT_FLOOR;
+    return boss->GetVictim() != tank || boss->GetThreatMgr().GetThreat(tank) < floor;
 }
 
 Player* DrakeHolder(Player* bot, Unit* drake)
 {
-    Player* holder = drake->GetVictim() ? drake->GetVictim()->ToPlayer() : nullptr;
-    return holder && PlayerbotAI::IsTank(holder) ? holder : GetOffTank(bot);
+    Player* human = HumanTankOn(drake);
+    return human && PlayerbotAI::IsAssistTank(human) ? human : GetOffTank(bot);
 }
 
 bool OverDrakeShare(Player* bot, Unit* drake, bool held)
@@ -507,11 +508,11 @@ void UpdateDrakeThreatBrake(SartharionEncounterState& state, Player* bot)
             if (drake->GetHealthPct() < DRAKE_THREAT_END_PCT)
                 state.drakeBrakeOver.insert(guid);
 
-            if (!braked && !redirecting && !state.drakeBrakeOver.count(guid) &&
-                OverDrakeShare(bot, drake, guid == held))
-            {
+            if (redirecting || state.drakeBrakeOver.count(guid) || !OverDrakeShare(bot, drake, guid == held))
+                continue;
+
+            if (!braked || drake == bot->GetVictim())
                 braked = drake;
-            }
         }
     }
 

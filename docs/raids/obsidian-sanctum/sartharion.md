@@ -490,21 +490,24 @@ crossed 130% about 1.7 s later in 4 of 30 pulls on `9aed8c1b4`: he left the main
 0:10-0:15 and stayed at (3239, 518), 10 yd off his place.
 
 **The brake holds on a landed drake too, until it first drops under 80%** (user's call,
-`sartharion.drakebrake`): the same 90/80% shares against the tank it is on, else the off-tank. Until that tank
-has 8,000 threat (`DRAKE_THREAT_FLOOR`) every damage dealer waits: on `f77e72c6e` 13 of the 16 raiders a drake
-killed within 12 s of landing fell in the first 2 s, before he had any. Swings and shots stop as well, area
-damage within 15 yd of it, and big cooldowns wait. A braked bot keeps the drake as its pick, so nothing moves
-onto Sartharion. Free of it: a bot with a redirect running, everybody while no tank lives on the platform, and
-pets, which held a landing drake 0.2-0.6 s with nobody dead of it.
+`sartharion.drakebrake`): the same 90/80% shares of the off-tank's threat, or of a human assist tank's who holds
+it. Until he has 8,000 (`DRAKE_THREAT_FLOOR`) every damage dealer waits: on `f77e72c6e` 13 of the 16 raiders a
+drake killed within 12 s of landing fell in the first 2 s, before he had any. Swings and shots stop as well, area
+damage within 15 yd of it, and big cooldowns for a bot on it. A braked bot keeps the drake as its pick, so nothing
+moves onto Sartharion; with two drakes over its share, the one it is on is the one held. Free of it: a bot with a
+redirect running, everybody while no off-tank lives on the platform (a drake on the main tank would never see
+8,000 from him), and pets, which held a landing drake 0.2-0.6 s with nobody dead of it.
 
 **When the pull's redirects fail**, for the first 20 s (`PULL_FALLBACK_MS`), a human tank who holds him counting as
 the main tank:
 
 - Off him, the main tank taunts at once. With no taunt ready, from 3 s in he drops the drag and stands in taunt
   reach, or walks into it (`MainTankMustRegain`, before `MainTankAwaitsBoss`). On him, the taunt is kept.
-- Damage dealers without a redirect running stop spells, shots and swings on him (`sartharion.pullhold`) until the
-  main tank has him and 20,000 threat (`PULL_THREAT_FLOOR`). Redirects put that much damage on him by 2.5-5.3 s in
-  27 kills on `f77e72c6e`; his own is 0-1k at 8 s and 5-17k at 16 s, so a taunt alone lost him again after 3 s.
+- Damage dealers without a redirect running stop spells, shots and swings on him (`sartharion.pullhold`), redirects
+  spent or not, until the main tank has him and 20,000 threat (`PULL_THREAT_FLOOR`). Redirects put that much damage
+  on him by 2.5-5.3 s in 27 kills on `f77e72c6e`; his own is 0-1k at 8 s and 5-17k at 16 s, so a taunt alone lost
+  him again after 3 s. With one off-tank 10,000 (`LONE_PULL_THREAT_FLOOR`): one hunter and one rogue redirect there,
+  not two of each, and he was never off the main tank for 2 s in 30 pulls on `4bb675a19`.
 - From 5 s on whoever stands in a 98° front leaves it (`sartharion pull front`), main tank and victim aside: the
   front he has and, off the main tank, the one he gets by turning to him. The raid hold waits while its stand is
   in there. In a clean pull only an idle third tank steps.

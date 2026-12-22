@@ -133,6 +133,7 @@ inline constexpr float SARTHARION_THREAT_CAP = 0.9f;
 inline constexpr float SARTHARION_THREAT_RELEASE = 0.8f;
 inline constexpr float SARTHARION_AREA_THREAT_REACH = 30.0f;
 inline constexpr float PULL_THREAT_FLOOR = 20000.0f;
+inline constexpr float LONE_PULL_THREAT_FLOOR = 10000.0f;
 inline constexpr float DRAKE_THREAT_FLOOR = 8000.0f;
 inline constexpr float DRAKE_THREAT_END_PCT = 80.0f;
 inline constexpr float DRAKE_AREA_THREAT_REACH = 15.0f;

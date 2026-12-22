@@ -103,8 +103,9 @@ untested):
 - Decision 389: damage dealers stop at 90% of the off-tank's threat on a landed
   drake until it is under 80%; the Tenebron burst stays at 95%.
 - Decision 391: redirects kept for the pull; when they fail, the main tank
-  taunts, damage dealers hold and nobody stands in his front; a drake that
-  turned on the main tank goes back to its place, melee never behind it.
+  taunts and nobody stands in his front; a drake that turned on the main tank
+  goes back to its place. The damage dealers' hold (`sartharion.pullhold`) is
+  r5's own addition, open question 2.
 - No healer moves for the main tank's aura at 10.
 
 **Open questions**:
@@ -113,6 +114,11 @@ untested):
    the drag nor a hold does: it takes a main tank stand near (3249, 497)
    between waves, over 5 yd off his lane. One pull in 60 (`os11` on
    `18506d3c4`). Recommended: only if it shows again.
+2. Keep the damage dealers' hold at the pull? r5 added it past decision 391:
+   nobody without a redirect hits him until the main tank has 20,000 threat
+   (10,000 with one off-tank), at most 20 s, in good pulls too. Without it a
+   taunt alone lost him again in 3 s. Recommended: yes, if the next window
+   shows it ending by 0:06 in the pulls that had their Misdirections.
 
 ## Round 5 (2026-12-22, on `f77e72c6e`)
 
@@ -143,7 +149,9 @@ against 18-50k in the kills. Taunted back, he left for the next hit in 3 s, and
 the main tank dragged on. `os15`: a pet held him at home to 0:05.7, then he
 turned to the main tank through the raid line, 10-33 degrees off his front.
 Fix: `MainTankMustRegain` before the drag and `MainTankAwaitsBoss`;
-`PullHoldsDealer` until 20,000 threat; `SartharionPullFrontAction` from 0:05.
+`PullHoldsDealer` until 20,000 threat, 10,000 with one off-tank (10-man: half the
+redirecters, total damage on him 12-45k by 0:05, never lost for 2 s in 30 pulls
+on `4bb675a19`); `SartharionPullFrontAction` from 0:05.
 
 **(391) `os6`.** Both rogues put Tricks on the main tank between the drakes
 (1:06, 1:08); it went off on Shadron as he landed, the off-tank's Dark Command
@@ -156,10 +164,14 @@ pickup spot, no new coordinate); `DrakeLeadsIntoHisFront`, `DrakeFrontExit`.
 2 s, before the off-tank had threat to take 90% of, so nobody but a redirecting
 bot hits a drake until he has 8,000. Pets go on: they held a landing drake
 0.2-0.6 s and nobody died of it. A braked bot keeps the drake as target and
-its big cooldowns.
+its big cooldowns. No brake without a living off-tank: the main tank never
+builds threat on a drake. With two landed (10-man, every pull) the one the bot
+is on counts first.
 
 **Reader**: `--pull` (in `--summary`), `--landings` with pace, dead and brake,
-both in `--across`. Shared code untouched.
+both in `--across`. No code shared with other raids changed. The redirect rule
+sits in OS's `RaidWide/` and `Shared/`, which the solo drakes use too: it acts
+only inside his room with no OS fight live, so never in theirs.
 
 **Next window should show** (30 pulls, `--across` unless named):
 

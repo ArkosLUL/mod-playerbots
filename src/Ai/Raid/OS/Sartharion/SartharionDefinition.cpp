@@ -50,9 +50,10 @@ bool InRealmWaitingOutWave(PlayerbotAI* botAI) { return TwilightRealmWaveWait(bo
 bool MainTankOnBoss(PlayerbotAI* botAI)
 {
     SartharionSnapshot const& state = SartharionSnapshotFor(botAI);
+    Player* bot = botAI->GetBot();
     return state.encounterActive && state.boss &&
-           (botAI->GetBot()->IsWithinMeleeRange(state.boss) || !MainTankDragDone(botAI->GetBot()) ||
-            MainTankAwaitsBoss(botAI->GetBot()));
+           (bot->IsWithinMeleeRange(state.boss) || !MainTankDragDone(bot) || MainTankAwaitsBoss(bot) ||
+            MainTankMustRegain(bot));
 }
 
 bool TankHeldInPlace(PlayerbotAI* botAI) { return OffTankHolds(botAI) || MainTankOnBoss(botAI); }

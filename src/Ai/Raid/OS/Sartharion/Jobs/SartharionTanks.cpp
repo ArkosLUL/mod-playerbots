@@ -71,9 +71,9 @@ bool MainTankAwaitsBoss(Player* bot)
     return !holder || !PlayerbotAI::IsTank(holder);
 }
 
-Player* HumanTankOn(Unit* boss)
+Player* HumanTankOn(Unit* unit)
 {
-    Player* holder = boss->GetVictim() ? boss->GetVictim()->ToPlayer() : nullptr;
+    Player* holder = unit->GetVictim() ? unit->GetVictim()->ToPlayer() : nullptr;
     return holder && PlayerbotAI::IsTank(holder) && !IsOsDutyBot(holder) ? holder : nullptr;
 }
 
