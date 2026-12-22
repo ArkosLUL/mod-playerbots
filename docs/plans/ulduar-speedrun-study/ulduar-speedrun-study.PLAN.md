@@ -48,6 +48,7 @@ This wins over the tables below and over the boss docs. Numbers are the tables'.
   want to have a situation when non-tank bot triggers Phase 2 while the gauntlet tank is nowhere near the balcony". Today that is the
   normal case ([measured](facts/thorim.md#1-nitro-boosts-for-the-run-to-thorim-new)). Nobody may run into a Paralytic Field on boots: keep to the
   existing waypoint chain.
+- **7** as proposed: the tank gets about 6 s alone on the Animus instead of 2.
 - **8, changed: stop line 10%**, not 5%.
 - **11, with a check:** the paladin must live through it. `FinishRaidCover` (`RaidDefensive.cpp`) already takes the damage transfer off once Divine
   Guardian is up, so cast it through that path, only with enough health, and count paladin deaths after the cast.
@@ -55,20 +56,25 @@ This wins over the tables below and over the boss docs. Numbers are the tables'.
 
 **Build in round two, once round one has passed a window:**
 
-- **19, 24** as proposed.
-- **20 as a try.**
+- **19** as proposed.
+- **20, 21 and 22, each as a try.** 22 is the Algalon test with two tanks instead of three.
 - **23 as a try, with two conditions.** When the user tried it, Static Disruption on everyone in the rune (+75% nature damage taken) killed the raid. So
   paladins cover the rune time with Divine Sacrifice, never the tank holding Steelbreaker. When the rune fades, healers go to their spread
   spots a few at a time, since a walking healer can only cast instants.
 
-**Waiting for the user:** 1 (they remember 100 energy; the measurement below says 50), 7, 21, 22, 25, 26, 27. Not to be built before an answer.
+**Waiting for the user, not to be built before an answer:** 1 (they are sure it was 100 when they drove one; the evidence below says 50) and
+26 (they asked what the idea is).
+
+**Put off, only on a new word from the user:** 25 (for when Vezax still wipes after 7) and 27 (after 13 has passed a window).
 
 **Rejected:** 9 (icicles drop on players, so a group draws more of them and has to move more), 16 and 18 (depend too much on gear), 17 (the roster
-stays), 28 (too fragile; real raids do it with knockbacks, too hard to script).
+stays), 24 (agreed at first, taken back the same day), 28 (too fragile; real raids do it with knockbacks, too hard to script).
 
 **Energy, for 1:** 33109's `ManaModifier` is 0.5, the siege engine's (33060), its turret's (33067) and the chopper's (33062) 1. In our own pulls a
 barrel (5 energy) takes 10% off a demolisher's bar (1010 times) and a crate (25) adds 50% (159 times): 50. Read `GetMaxPower(POWER_ENERGY)` and the
-change is right either way.
+change is right either way. It isn't a recent change: the modifier is 0.5 in every `creature_template.sql` release checked since 2016, and
+`setPowerType` has multiplied by it as long. Core `54783860e` (2026-08-31) only made demolishers spawn with a full bar. In game,
+`/run print(UnitPower("vehicle"), UnitPowerMax("vehicle"))` in the driver's seat settles it.
 
 ## Proposals across the raid
 
