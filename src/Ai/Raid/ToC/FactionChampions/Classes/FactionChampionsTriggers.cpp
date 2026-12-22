@@ -1,6 +1,7 @@
 #include "FactionChampionsTriggers.h"
 #include "FactionChampionsCounterspell.h"
 #include "FactionChampionsDefenceGrip.h"
+#include "FactionChampionsDots.h"
 #include "FactionChampionsTargets.h"
 #include "Playerbots.h"
 #include "RaidDirectTargeting.h"
@@ -21,6 +22,8 @@ bool FactionChampionsShouldFocusTrigger::IsActive()
 }
 
 bool FactionChampionsKillTargetHealingTrigger::IsActive() { return FactionChampionsCounterspellDuty(botAI); }
+
+bool FactionChampionsIcedSwarmTrigger::IsActive() { return FactionChampionsSwarmDue(botAI); }
 
 bool FactionChampionsPetAutocastTrigger::IsActive()
 {

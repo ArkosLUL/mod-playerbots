@@ -177,12 +177,8 @@ bool IsCcSpell(SpellInfo const* info)
 
 bool CastingCcAt(Player* member, ObjectGuid target, uint32 spellId = 0)
 {
-    Spell const* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    if (!spell || spell->m_targets.GetUnitTargetGUID() != target)
-        return false;
-
-    SpellInfo const* info = spell->GetSpellInfo();
-    return spellId ? info->Id == spellId : IsCcSpell(info);
+    SpellInfo const* info = FactionChampionsCastAt(member, target);
+    return info && (spellId ? info->Id == spellId : IsCcSpell(info));
 }
 
 bool CarriesGroupDot(Unit* target)
@@ -213,6 +209,9 @@ bool ClearForBreakable(Unit* target, std::vector<Player*> const& members, std::v
         for (Unit* controlled : member->m_Controlled)
             if (controlled->IsAlive() && controlled->GetVictim() == target)
                 return false;
+
+        if (FactionChampionsCastAt(member, target->GetGUID()))
+            return false;
 
         if (std::find(ccBots.begin(), ccBots.end(), member->GetGUID()) != ccBots.end())
             continue;
@@ -576,6 +575,12 @@ bool FactionChampionsCcProtected(PlayerbotAI* botAI, Unit* unit)
     }
 
     return FactionChampionsHeldByBreakableCc(unit) || FactionChampionsBreakablePeelAt(botAI, unit);
+}
+
+SpellInfo const* FactionChampionsCastAt(Player* member, ObjectGuid target)
+{
+    Spell const* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    return spell && spell->m_targets.GetUnitTargetGUID() == target ? spell->GetSpellInfo() : nullptr;
 }
 
 bool FactionChampionsHeldByBreakableCc(Unit* unit)

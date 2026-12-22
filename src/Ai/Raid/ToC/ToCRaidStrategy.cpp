@@ -30,6 +30,13 @@ void RaidTrialOfTheCrusaderStrategy::InitTriggers(std::vector<TriggerNode*>& tri
         NextAction("faction champions chain request", ACTION_RAID + 4.7f) }));
 }
 
+void RaidTrialOfTheCrusaderStrategy::AppendTargetExclusionsFor(GuidSet& exclusions, TargetValueExclusionType type,
+                                                               GuidVector const& candidates)
+{
+    if (type == TargetValueExclusionType::DebuffTarget)
+        TrialOfTheCrusaderHelpers::FactionChampionsDotExclusions(botAI, exclusions, candidates);
+}
+
 void RaidTrialOfTheCrusaderStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
     for (EncounterDefinition const* encounter : ToCEncounterDefinitions())

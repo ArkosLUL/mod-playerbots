@@ -68,6 +68,7 @@ private:
     {
         bool classCc = false;
         bool spreadDot = false;
+        bool icedDot = false;
     };
 
     RaidActionCache<Facts> _facts;

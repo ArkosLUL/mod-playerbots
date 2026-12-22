@@ -8,6 +8,7 @@
 #include "ToCEncounterGate.h"
 #include "FactionChampionsCommon.h"
 #include "FactionChampionsCounterspell.h"
+#include "FactionChampionsDots.h"
 #include "FactionChampionsTargets.h"
 #include "GenericSpellActions.h"
 #include "HunterActions.h"
@@ -27,6 +28,11 @@ namespace
 std::set<std::string> const OWN_SPLASH = {"death and decay", "pestilence", "hammer of the righteous",
                                           "avenger's shield", "blood boil", "consecration", "swipe (bear)",
                                           "fire elemental totem", "searing totem", "starfall"};
+
+std::set<std::string> const ICED_DOTS = {"corruption on attacker", "unstable affliction on attacker",
+                                         "curse of agony on attacker", "shadow word: pain on attacker",
+                                         "vampiric touch on attacker", "insect swarm on attacker",
+                                         "moonfire on attacker"};
 
 bool FireSlotSplashes(Player* bot)
 {
@@ -116,6 +122,7 @@ float FactionChampionsCcGuardMultiplier::GetValue(Action* action)
         facts.classCc = dynamic_cast<CastCrowdControlSpellAction*>(action);
         facts.spreadDot = dynamic_cast<CastDebuffSpellOnAttackerAction*>(action) ||
                           dynamic_cast<CastDebuffSpellOnMeleeAttackerAction*>(action);
+        facts.icedDot = facts.spreadDot && ICED_DOTS.count(action->getName()) != 0;
         return facts;
     };
 
@@ -127,10 +134,11 @@ float FactionChampionsCcGuardMultiplier::GetValue(Action* action)
         return 0.0f;
 
     Unit* target = action->GetTarget();
-    return target && target->IsCreature() && IsFactionChampion(target->GetEntry()) &&
-                   target != FactionChampionsKillTarget(botAI)
-               ? 0.0f
-               : 1.0f;
+    if (!target || !target->IsCreature() || !IsFactionChampion(target->GetEntry()) ||
+        target == FactionChampionsKillTarget(botAI))
+        return 1.0f;
+
+    return facts.icedDot && FactionChampionsDotTarget(botAI, target) ? 1.0f : 0.0f;
 }
 
 namespace
