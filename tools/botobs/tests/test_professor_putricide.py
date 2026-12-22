@@ -939,8 +939,7 @@ class Banner(unittest.TestCase):
     def test_every_probe_the_pull_writes_counts(self):
         gone = pp.missing_probes(load(pull()))
         for key in ("pp.phase", "pp.target", "pp.stack", "pp.kite", "pp.driver", "pp.abom", "pp.swap", "pp.sharehp",
-                    "pp.brake", "pp.plague", "pp.receiver", "pp.dodge", "pp.spot", "pp.group", "pp.rings",
-                    "pp.slot"):
+                    "pp.brake", "pp.plague", "pp.receiver", "pp.dodge", "pp.spot", "pp.hold", "pp.stand"):
             self.assertNotIn(key, gone)
 
 

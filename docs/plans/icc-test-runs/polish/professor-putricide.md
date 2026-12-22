@@ -216,15 +216,16 @@ saved one.
 
 **Built, all seven, at every difficulty:**
 1. **374** `UpdateOpeningReady` (`PutricideTick.cpp:317`): no blessing wait.
-   `UpdateOpeningStand` (`PutricideStands.cpp:1129`): W for all, 0.3 yd.
-   `UpdateSpot` (:885): `pp.wall` to the first slime, 16 s at most.
+   `UpdateOpeningStand` (`PutricideStands.cpp:1133`): W for all, 0.3 yd.
+   `UpdateSpot` (:889): `pp.wall` to the first slime, 16 s at most.
 2. **375** `UpdateReserve` (`PutricideAbomination.cpp:266`), `Edible` (:65).
    On normal the last eats start at the 37% gate: Tear Gas stuns the rider.
    The driver keeps the ride through the heroic 35% transition.
 3. **376** `UpdateHold` (`PutricideStands.cpp:339`).
-4. **377** `AtPpTable` (`PutricideState.cpp:155`): to his table once he
+4. **377** `AtPpTable` (`PutricideState.cpp:156`): to his table once he
    drinks or fights again; the pre-stack is gone.
-5. **378** `PutricideKite.cpp`: `PlanRoute` (:326), `HoldsHere` (:432). In a
+5. **378** `PutricideKite.cpp`: `PlanRoute` (:326), `HoldsHere` (:439),
+   for a slowed cloud only: an unslowed one's kiter has its casts cut. In a
    slowed catch the old code held from a 49 yd gap to 19, then `locked`.
 6. **379** `PutricideRound.cpp`, `RoundHold` (`PutricideStands.cpp:465`),
    `LeavesStraight` (`PutricideDodge.cpp:79`).
@@ -232,7 +233,7 @@ saved one.
    runs in P3 (the decision's assumption).
 8. **345**: the third warlock is always the Affliction one, channelling Ritual
    of Souls: the duty asked `CanCastSpell`, false while it channels or walks
-   (`GetPpCirclePrepull`, `PutricideStands.cpp:1045`). Not the pet hold.
+   (`GetPpCirclePrepull`, `PutricideStands.cpp:1049`). Not the pet hold.
 
 **`--guide`, `910f38ce5` value (25H; 25N) and aim:**
 
@@ -265,7 +266,9 @@ Expunged Gas under 150, 25H clean 12+, 25N 25+.
 - Hold gap 3.5 yd off its edge: to 6 if 342 fails over 15 pulls.
 - 376: 25H Eruption over 150 with the ooze's first eruption under 10 s: hold
   him 10 yd toward the centre.
-- Opening margin 5 yd: 7 if a player but a tank is first in over 3 pulls.
+- Opening margin 5 yd: 7 if a player but a tank is first in over 3 pulls,
+  with 345's circle spot 2 yd farther off: it lies 30 yd from him, and 23 of
+  aggro plus 7 would pin warlocks there.
 - Kite hold from 24 yd, kept to 16: both up 4 if slowed catches pass 10.
 - 380: Unbound Plague deaths in P3 over 10: receivers from the 6th second.
 - Kite planner cost: 12 legs, 24 routes; halve the beam if the map update

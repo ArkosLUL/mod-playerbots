@@ -421,16 +421,26 @@ KiteRoute StoredRoute(PpState const& st, Player* bot, Creature* cloud)
     return route;
 }
 
-Run StartRun(Player* bot, Creature* cloud)
+Run StartRun(Player* bot, Creature* cloud, KiteRoute const& route)
 {
     Run start;
     start.at = bot->GetPosition();
     start.cloud = cloud->GetPosition();
+    float const length = route.legs.empty() ? 0.0f : start.at.GetExactDist2d(route.legs.front());
+    if (length > 0.1f)
+    {
+        start.dx = (route.legs.front().GetPositionX() - start.at.GetPositionX()) / length;
+        start.dy = (route.legs.front().GetPositionY() - start.at.GetPositionY()) / length;
+    }
+
     return start;
 }
 
 bool HoldsHere(Chase const& chase, Player* bot, Run const& start, KiteRoute& route)
 {
+    if (!PaceSlowed(chase.pace))
+        return false;
+
     Spell* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
     float const stay = cast && cast->getState() == SPELL_STATE_PREPARING
                            ? (cast->GetCastTimeRemaining() + KITE_CAST_MARGIN_MS) / 1000.0f
@@ -439,16 +449,14 @@ bool HoldsHere(Chase const& chase, Player* bot, Run const& start, KiteRoute& rou
     for (uint8 sample = 0; sample < ROUTE_SAMPLES; ++sample)
         Step(chase, idle, start.at, stay / ROUTE_SAMPLES);
 
-    bool const slowed = PaceSlowed(chase.pace);
-    float const wayOut = slowed ? KITE_SAFE_GAP : KITE_WIDE_GAP;
-    if (!Clean(idle, slowed && route.holding ? KITE_SAFE_GAP : KITE_WIDE_GAP) || !OnPpFloor(start.at))
+    if (!Clean(idle, route.holding ? KITE_SAFE_GAP : KITE_WIDE_GAP) || !OnPpFloor(start.at))
         return false;
 
     float const excess = ReachExcess(chase, start.at);
     if (idle.secs >= chase.horizon)
         return excess <= 0.0f;
 
-    if (!route.legs.empty() && Clean(Follow(chase, idle, route.legs), wayOut) && RouteKept(chase, idle, route))
+    if (!route.legs.empty() && Clean(Follow(chase, idle, route.legs), KITE_SAFE_GAP) && RouteKept(chase, idle, route))
         return excess <= 0.0f || ReachExcess(chase, route.legs.front()) >= excess;
 
     if (route.plannedMs && getMSTimeDiff(route.plannedMs, getMSTime()) < ROUTE_REPLAN_MS)
@@ -460,8 +468,14 @@ bool HoldsHere(Chase const& chase, Player* bot, Run const& start, KiteRoute& rou
     if (!PlanRoute(chase, idle, planned, after))
         return false;
 
-    route = planned;
-    return Clean(after, wayOut) && (excess <= 0.0f || ReachExcess(chase, route.legs.front()) >= excess);
+    bool const holds =
+        Clean(after, KITE_SAFE_GAP) && (excess <= 0.0f || ReachExcess(chase, planned.legs.front()) >= excess);
+    if (holds || !RouteKept(chase, start, route))
+        route = planned;
+    else
+        route.plannedMs = planned.plannedMs;
+
+    return holds;
 }
 }
 
@@ -513,8 +527,8 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch, KiteR
         return false;
 
     Chase const chase = ChaseFor(*st, bot, cloud);
-    Run const start = StartRun(bot, cloud);
     route = StoredRoute(*st, bot, cloud);
+    Run const start = StartRun(bot, cloud, route);
     if (HoldsHere(chase, bot, start, route))
     {
         route.holding = true;
@@ -546,7 +560,7 @@ bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot)
 
     KiteRoute const route = StoredRoute(*st, bot, cloud);
     return !route.legs.empty() && route.legs.front().GetExactDist2d(spot) < 0.5f &&
-           RouteKept(ChaseFor(*st, bot, cloud), StartRun(bot, cloud), route);
+           RouteKept(ChaseFor(*st, bot, cloud), StartRun(bot, cloud, route), route);
 }
 
 int32 PpKiterCastSlackMs(PpState const& st, Player* kiter)

@@ -64,7 +64,8 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
     Fouled by a slime within 0.5 yd, a bomb within 9 or no clear line for a tank and the melee opposite,
     it moves to the nearest clear ground (2 yd more margin; 2 yd rings to 30 yd, 24 bearings, nearest the
     spawn on a tie), and back once that gains over 4 yd.
-  - `1`-`34`, the table spots, in P3 once he casts Guzzle Potions or fights again: 1 the centre, 2-9 at 8 yd
+  - `1`-`34`, the table spots, in P3 once he casts Guzzle Potions or fights again (3 s past 35%, as he turns
+    passive only one hit after crossing): 1 the centre, 2-9 at 8 yd
     from 0 degrees, 10-17 at 16 yd from 22.5, each in steps of 45 (counterclockwise), 18-33 the wall ring at
     31 yd from 0 degrees in steps of 22.5, 34 his table (4356.19, 3262.90). Fouled once a bomb lies within 9
     or a puddle reaches within 11 yd (5 while someone drives), the spot is the clear one nearest the table
@@ -113,18 +114,19 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   time in slimes (growing), bomb gas, blasts and goo as they land, and within 15 yd of another rooted ooze
   victim (its eruption knocks back everyone within 10; ignored in a heroic transition); turning, and the yards
   past heal distance less 8 of its second-nearest healer, or in a heroic transition past 10 yd of the green's
-  victim, only break ties. It keeps its route until a new hazard or a gap 2 yd smaller spoils it, re-planning
-  at most every 400 ms while it stands. It stands (`hold`, free to cast) through 1 s or its cast plus 0.5 s
-  only with a clean route left after: starting at a 24 yd gap, against a slowed cloud down to 16, and only
-  with those healers in reach or no nearer on its route. It walks forced, taking over its own dodge and
-  cutting a cast to move. Once its cloud comes within 8 yd (centre distance less the cloud's combat reach,
-  decision 343) it uses Nitro Boosts, else a rogue's Sprint or a cat's Dash; the class `sprint` and `dash`
+  victim, only break ties. It keeps its route until a new hazard or a gap 2 yd smaller spoils it, a new one
+  preferring its heading, re-planning at most every 400 ms while it stands. Only a slowed cloud's kiter stands
+  (`hold`, free to cast: any other's casts are cut), through 1 s or its cast plus 0.5 s with a clean route left
+  after, from a 24 yd gap down to 16, and only with those healers in reach or no nearer on its route. It walks
+  forced, taking over its own dodge and cutting a cast to move. Once its cloud comes within 8 yd (centre
+  distance less the cloud's combat reach, decision 343) it uses Nitro Boosts, else a rogue's Sprint or a cat's Dash; the class `sprint` and `dash`
   nodes are blocked while live, and `ice block` for it: Ice Block roots it, and the cloud's touch sets off
   Expunged Gas through the immunity.
 - **Round a slime** (`PutricideRound.cpp`, decision 379): a stand or plague walk whose line crosses a puddle
   (a yard of growth and 1.2 yd clear), bomb gas or an armed blast goes to the first corner of the shortest
   way round (12 points a hazard), in one move. A melee bot or free tank whose target stands by or behind a
-  slime takes a `round` stand: the nearest clear point in reach of it, else the clear slime edge nearest
+  slime takes a `round` stand: the nearest clear point in reach of it (off the `OnPpFloor` floor only for a
+  target off it, as at his table, and no farther from the centre than it), else the clear slime edge nearest
   it. A dodge whose held stand lies straight out of every hazard within 4 yd walks on to it (`stand`)
   instead of back.
 - **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to 1.5 yd off the

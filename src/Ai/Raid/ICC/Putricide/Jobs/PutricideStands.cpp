@@ -474,8 +474,12 @@ bool RoundHold(PpState const& st, Player* bot, Creature* boss, Unit* target, Sta
     if (!InPuddle(st, at, clear + reach) && !PpWalkBlocked(st, here, at))
         return false;
 
+    float const inward = OnPpFloor(at) ? 0.0f : at.GetExactDist2d(ICC_PP_CENTER);
     auto const fits = [&](Position const& from)
-    { return from.GetExactDist2d(at) <= reach && OnPpFloor(from) && !InPuddle(st, from, clear); };
+    {
+        return from.GetExactDist2d(at) <= reach &&
+               (OnPpFloor(from) || from.GetExactDist2d(ICC_PP_CENTER) <= inward) && !InPuddle(st, from, clear);
+    };
 
     for (Position const& kept : {stand.held && stand.id == STAND_ROUND ? stand.spot : here, here})
         if (fits(kept))

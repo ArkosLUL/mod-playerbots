@@ -27,6 +27,7 @@ constexpr uint8 CLOUD_REPICK_STACKS = 2;
 constexpr uint8 CLOUD_BLOAT_STACKS = 10;
 constexpr int32 CLOUD_BLOAT_TICK_MS = 2000;
 constexpr uint32 STATE_STALE_MS = 1000;
+constexpr uint32 PHASE3_CROSS_MS = 3000;
 
 PpState* LiveFind(PlayerbotAI* botAI)
 {
@@ -152,7 +153,11 @@ bool PuddlesEaten(PpState const& st)
 
 bool InHeroicTransition(PpState const& st) { return st.heroic && st.passive && st.phase >= 2; }
 
-bool AtPpTable(PpState const& st) { return st.phase == 3 && (!st.passive || st.drank); }
+bool AtPpTable(PpState const& st)
+{
+    bool const crossed = st.phase3Ms && getMSTimeDiff(st.phase3Ms, getMSTime()) >= PHASE3_CROSS_MS;
+    return st.phase == 3 && (st.drank || (!st.passive && crossed));
+}
 
 bool NoAdd(PpState const& st) { return st.oozes.empty() && st.clouds.empty(); }
 
