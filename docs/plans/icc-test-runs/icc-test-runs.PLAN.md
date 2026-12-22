@@ -411,8 +411,48 @@ lives, first tick under 31 and 22 s / 27 and 21, Shockwave deaths under 210 /
 holder 75% (56/57), the winter no later than 2:35 / 2:01. Its question is only
 asked on a miss (second 25H Shambling dead in under 23 of 30 and the first two
 in under 42 of 60): give every second ghoul wave back to the off-tank, since a
-ghoul's death also adds a plague stack. Sindragosa has no further round
-ordered: decision 388 holds what the next one would do and waits for the user.
+ghoul's death also adds a plague stack. Window 207 is done and the loop is
+stopped; the lane's question is not asked (46 of 60). The next rounds are only
+proposed and wait for the user: Sindragosa r29 (388), Sartharion r5 (389, 391),
+Lich King r37 (390).
+
+Window 207 (2026-12-22, `f77e72c6e`, 90 of 90 valid), against window 204 for the
+Lich King (25H/25N) and 205 for Sartharion:
+- Lich King, no kill. The plague works better: on the first Shambling 68/68% of
+  its life (31/41), the second 48/40% (41/36), first tick after 21-22 s (31, 22 /
+  27, 21); a fresh one lands on a Shambling in 260 of 290. First dead by the
+  winter 26 and 7 of 30 (19 and 7), second 20 and 3 (23 and 0); of the 20 heroic
+  pulls that reached the winter, 20 and 17. At 25N the winter comes at 2:20, as
+  the first one is due to die (124 s old). Trap hits 3 (81), a member in a held
+  one's front 9 and 8% (26), Shockwave deaths 159 and 163 (210 and 141), ghouls
+  on their holder 54 and 58%, no better.
+- But the walk costs lives and time: phase one deaths 413 (235) at 25H and 59
+  (23) at 25N, 20 of 30 heroic pulls reach the winter (28), at 3:08 (2:35), at
+  25N 2:20 (2:01). Two causes, `lk207_tank.py` and `lk207_hunter.py`:
+  - the main tank: 24 of its 37 heroic deaths come within 4 s of a walk step, by
+    two of his swings of 50-60k in 3 s from full health, all five healers
+    walking too; it has its back to him in 82% of its walking samples;
+  - Distracting Shot: it holds the Shambling 6 s, the off-tank's taunt 3, so
+    the Shambling turns back to the hunter 3 s after the taunt; one forming
+    within its reach swings at once. 33 of 56 shots at 25H and 14 of 40 at 25N
+    ended in the hunter's death within 12 s, past the lane's back-out line of 3
+    pulls. Deaths at 1:20-1:35: 55 (5) and 32 (0).
+- Later phases as before: 25H best 63%, 25N best 38% with 11 of 30 under 50%.
+- Sartharion 27 of 30 kills, 26 clean (28), median 3:58 (3:55). 387 works:
+  Tenebron and Shadron alive together only in the 3 lost pulls (13), Tenebron
+  dead a median 1:04; no Tricks on a melee at the pull (8 pulls). 387b stands:
+  Shadron outlived Vesperon's first damage in one, already lost.
+- Its three wipes (os15, os26, os27) are the pull: neither hunter cast
+  Misdirection (in os26 no rogue Tricks either), he ran after healers and the
+  off-tank, and a breath at 0:07 or 0:18 killed 11-20. No earlier trace has a
+  pull with no Misdirection. The spell was refused: every hunter who missed it
+  could cast it again after 3-28 s, though its cooldown is 30 s, so it was
+  probably spent or lapsed in the half minute before the pull (unverified: the
+  trace holds no casts before the engage).
+- os6: Shadron turned on the main tank at 1:16, stopped 25 yd in front of
+  Sartharion, and his breaths at 1:19 and 1:29 killed the 8 melee on it.
+- Of the 17 deaths in the clean kills 16 are swings of a drake that just
+  landed; Tenebron's killed in 8 pulls (4), over the 95 to 90% back-out line.
 
 Window 206 (2026-12-22, `b126547b0`, Sindragosa alone, 60 of 60 valid), against
 window 204 25H/25N:
@@ -3261,7 +3301,19 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     waits for the user). A drake that just landed killed 16 raiders in 12 of
     window 205's pulls (os2 and os11 aside), often one past the off-tank's
     threat. Proposed: damage dealers stop at 90% of his threat until the drake
-    is under 80%, as on Sartharion.
+    is under 80%, as on Sartharion. Window 207: 16 of the 17 deaths in the clean
+    kills are these; with it r4's 95 to 90% back-out for Tenebron is not needed.
+390. **Lich King round 37, proposed** (2026-12-22, out of window 207, waits for
+    the user):
+    (a) The main tank keeps facing him on every walk step, so it can block,
+    parry and dodge, and its healers start their walk only once it has arrived.
+    (b) No Distracting Shot: the off-tank taunts each new Shambling as it forms,
+    as before r36.
+391. **Sartharion round 5, proposed** (2026-12-22, out of window 207, waits for
+    the user), bug fixes, with 389 if agreed: hunters and rogues keep
+    Misdirection and Tricks for the pull; with him not yet on the main tank, it
+    taunts and nobody stands in his front; a drake that turned on the main tank
+    is brought back to its place.
 
 ## Facts
 
