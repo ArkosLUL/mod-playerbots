@@ -75,7 +75,6 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingInfestWardTrigger, IccLichKingInfestWardAction>(ACTION_RAID + 9.75f);
     e.Node<IccLichKingInfestShieldTrigger, IccLichKingInfestShieldAction>(ACTION_RAID + 9.5f);
     e.Node<IccLichKingSplashStopTrigger, IccLichKingSplashStopAction>(ACTION_RAID + 9.25f);
-    e.Node<IccLichKingDistractTrigger, IccLichKingDistractAction>(ACTION_RAID + 9.1f);
     e.Node<IccLichKingTranquilizeTrigger, IccLichKingTranquilizeAction>(ACTION_RAID + 9);
     e.Node<IccLichKingStunTrigger, IccLichKingStunAction>(ACTION_RAID + 8);
     e.Node<IccLichKingValkyrControlTrigger, IccLichKingValkyrControlAction>(ACTION_RAID + 7);

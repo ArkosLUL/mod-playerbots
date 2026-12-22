@@ -39,7 +39,7 @@ constexpr float FM_FLOOR_REACH = 50.0f;
 }
 
 bool IccLkWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
-                              NitroRule nitro, bool reaim, bool preempt)
+                              NitroRule nitro, bool reaim, bool preempt, BackwardRule backward)
 {
     Position spot;
     if (!getter(botAI, spot))
@@ -48,12 +48,13 @@ bool IccLkWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementP
         return false;
     }
 
-    if (Position const* inFlight = WalkInFlight())
-        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
-            return true;
+    Position const* inFlight = WalkInFlight();
+    bool const back = backward && backward(botAI, spot, inFlight && walkBackward);
+    if (inFlight && walkBackward == back && inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+        return true;
 
     // boots after the walk, they refuse a bot mid-cast and the walk is what drops the cast
-    bool const walked = WalkTo(spot, priority, interrupt, reaim, preempt);
+    bool const walked = WalkTo(spot, priority, interrupt, reaim, preempt, back);
     if (walked && nitro && bot->GetExactDist2d(spot) > NITRO_FROM && EncounterHelpers::NitroBoostsReady(bot) &&
         nitro(botAI, spot))
         EncounterHelpers::UseNitroBoosts(bot);
@@ -70,7 +71,7 @@ Position const* IccLkWalkAction::WalkInFlight()
 }
 
 bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim,
-                             bool preempt)
+                             bool preempt, bool backward)
 {
     if (bot->IsMovementPreventedByCasting())
     {
@@ -83,7 +84,8 @@ bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bo
     uint32 const now = getMSTime();
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
     bool const ours = walking && BookedOnWalkSpot();
-    if (ours && !bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS)
+    bool const stalled = !bot->isMoving() && getMSTimeDiff(walkIssuedMs, now) > WALK_STALL_MS;
+    if (ours && (stalled || walkBackward != backward))
         last.clear();
 
     MovementPriority const booked = last.priority;
@@ -95,10 +97,12 @@ bool IccLkWalkAction::WalkTo(Position const& spot, MovementPriority priority, bo
 
     walkSpot = spot;
     walking = true;
+    walkBackward = backward;
     walkIssuedMs = now;
     float const z = spot.GetExactDist2d(LK_FROSTMOURNE) <= FM_FLOOR_REACH ? LK_FROSTMOURNE.GetPositionZ()
                                                                           : LK_CENTER.GetPositionZ();
-    if (MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), z, false, false, false, true, priority))
+    if (MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), z, false, false, false, true, priority, false,
+               backward))
         return true;
 
     if (lowered)
@@ -233,18 +237,6 @@ bool IccLichKingTranquilizeAction::Execute(Event /*event*/)
     return add && botAI->CastSpell("tranquilizing shot", add);
 }
 
-bool IccLichKingDistractAction::Execute(Event /*event*/)
-{
-    Unit* add = GetLkDistractTarget(botAI);
-    if (!add)
-        return false;
-
-    if (bot->IsNonMeleeSpellCast(false, false, true))
-        bot->InterruptNonMeleeSpells(false);
-
-    return botAI->CastSpell("distracting shot", add);
-}
-
 bool IccLichKingCircleAction::Execute(Event /*event*/)
 {
     uint32 const spellId = GetLkCircleCast(botAI);
@@ -368,5 +360,5 @@ bool IccLichKingStandAction::Execute(Event /*event*/)
 {
     bool const urgent = IsLkStandUrgent(botAI);
     return WalkFor(&GetLkStandWalk, urgent ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT,
-                   false, urgent ? &IsLkWinterRunTight : nullptr, true);
+                   false, urgent ? &IsLkWinterRunTight : nullptr, true, false, &IsLkHolderBackward);
 }

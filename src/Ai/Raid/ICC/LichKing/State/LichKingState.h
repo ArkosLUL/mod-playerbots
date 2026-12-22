@@ -62,7 +62,6 @@ struct AddInfo
 {
     ObjectGuid guid;
     uint32 entry = 0;
-    uint8 order = 0;
     Position pos;
     float healthPct = 100.0f;
     bool emerged = false;
@@ -205,6 +204,9 @@ struct LkBotState
     ObjectGuid addReachFor;
     Position addReachSpot;
 
+    uint32 waitLeftMs = 0;
+    uint8 circleStop = 0;
+
     PlagueMode plague = PlagueMode::None;
     ObjectGuid plagueAdd;
     ObjectGuid plagueJump;
@@ -234,7 +236,6 @@ struct LkState
     bool scanned = false;
     std::vector<AddInfo> adds;
     std::unordered_map<ObjectGuid, uint32> addSeen;
-    std::unordered_map<ObjectGuid, uint8> shamblingOrder;
     std::unordered_set<ObjectGuid> heldAdds;
     std::unordered_map<ObjectGuid, uint32> addTanked;
     std::unordered_map<ObjectGuid, ObjectGuid> tankHealerOf;
@@ -275,8 +276,6 @@ struct LkState
     std::unordered_map<ObjectGuid, CureDuty> cures;
     std::unordered_map<ObjectGuid, ObjectGuid> tranq;
     std::unordered_map<ObjectGuid, ObjectGuid> addHunter;
-    ObjectGuid distractor;
-    ObjectGuid distractAdd;
     RaidObs::ObsGuidMap<ObjectGuid> stun{"lk.stun"};
     std::unordered_map<ObjectGuid, uint32> stunSince;
     std::unordered_map<ObjectGuid, uint32> stunTried;
@@ -292,6 +291,9 @@ struct LkState
     RaidObs::ObsValue<Position> innerAt{"lk.inner"};
     float away = 0.0f;
     bool himSettled = false;
+    bool holderWalks = false;
+    Position outerFrom;
+    Position middleFrom;
     std::unordered_set<ObjectGuid> trapSeen;
     std::unordered_map<ObjectGuid, uint8> campSeat;
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;

@@ -15,7 +15,6 @@
 #include "Creature.h"
 #include "DBCStructure.h"
 #include "ICCSharedHelpers.h"
-#include "LichKingRound.h"
 #include "Pet.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -46,14 +45,6 @@ constexpr uint32 SHOT_FLIGHT_MS = 1500;
 constexpr uint32 SPELL_INFERNO_STUN = 22703;
 constexpr uint32 ITEM_INFERNAL_STONE = 5565;
 constexpr float INFERNO_LEAD_MAX = 5.0f;
-constexpr uint8 DISTRACT_FROM = 2;
-constexpr uint32 EMERGE_MS = 5000;
-constexpr uint32 DISTRACT_LEAD_MS = 1500;
-constexpr uint32 DISTRACT_LATE_MS = 1000;
-constexpr uint32 DISTRACT_HOLD_MS = 3000;
-constexpr float DISTRACT_CLOSE = 10.0f;
-constexpr float DISTRACT_SIDE_DEG = 60.0f;
-constexpr float DISTRACT_REACH = 30.0f;
 
 Position InfernoSpot(Unit* target)
 {
@@ -244,21 +235,6 @@ bool JustShot(Player* hunter)
            hunter->GetSpellHistory()->GetRemainingCooldown(info) + SHOT_FLIGHT_MS > info->RecoveryTime;
 }
 
-SpellInfo const* DistractInfo(Player* hunter)
-{
-    PlayerbotAI* ai = GET_PLAYERBOT_AI(hunter);
-    return ai ? KnownReady(hunter, SpellIdOf(ai, "distracting shot")) : nullptr;
-}
-
-AddInfo const* DistractedAdd(LkState const& st)
-{
-    for (AddInfo const& add : st.adds)
-        if (add.guid == st.distractAdd)
-            return &add;
-
-    return nullptr;
-}
-
 bool WantsTranquilize(AddInfo const& add) { return add.inCombat && (add.enraged || add.enraging); }
 
 bool Tranquilized(LkState const& st, ObjectGuid const& guid)
@@ -376,64 +352,6 @@ void AssignAddHunters(LkState& st, Creature* boss, std::vector<Player*> const& m
             covered.insert(add.guid);
             st.addHunter[best->GetGUID()] = add.guid;
         }
-}
-
-void AssignDistract(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, uint32 now)
-{
-    AddInfo const* due = nullptr;
-    if (st.phase == IccLichKingPhaseId::One && boss->IsInCombat() && st.freeTank)
-        for (AddInfo const& add : st.adds)
-            if (add.order >= DISTRACT_FROM && getMSTimeDiff(add.seenMs, now) < EMERGE_MS + DISTRACT_HOLD_MS &&
-                (!due || add.order > due->order))
-                due = &add;
-
-    if (!due || due->guid != st.distractAdd)
-        st.distractor.Clear();
-
-    st.distractAdd = due ? due->guid : ObjectGuid::Empty;
-    Player* kept = PlayerOf(bot, st.distractor);
-    if (!due || (kept && !UnableToAct(kept)) || getMSTimeDiff(due->seenMs, now) >= EMERGE_MS)
-        return;
-
-    st.distractor.Clear();
-    Player* best = nullptr;
-    for (Player* member : members)
-        if (member->getClass() == CLASS_HUNTER && IsLkDutyBot(member) && !UnableToAct(member) && DistractInfo(member) &&
-            (!best || member->GetExactDist2d(due->pos) < best->GetExactDist2d(due->pos)))
-            best = member;
-
-    if (best)
-        st.distractor = best->GetGUID();
-}
-
-bool LkDistractHolds(LkState const& st, Player* bot, AddInfo const& add, uint32 now)
-{
-    Player* hunter = add.guid == st.distractAdd ? PlayerOf(bot, st.distractor) : nullptr;
-    uint32 const age = getMSTimeDiff(add.seenMs, now);
-    if (!hunter || UnableToAct(hunter) || age >= EMERGE_MS + DISTRACT_HOLD_MS)
-        return false;
-
-    if (!add.emerged)
-        return true;
-
-    if (add.victim != st.distractor)
-        return age < EMERGE_MS + DISTRACT_LATE_MS;
-
-    Position const& pile = PlaceOf(st, RingLine::Inner).at;
-    return hunter->GetExactDist2d(add.pos) > DISTRACT_CLOSE &&
-           OffDeg(pile, add.pos, AwayFrom(st, pile, -1.0f)) > DISTRACT_SIDE_DEG;
-}
-
-bool DistractReach(LkState const& st, Player* bot, Position& stand)
-{
-    AddInfo const* add = bot->GetGUID() == st.distractor ? DistractedAdd(st) : nullptr;
-    if (!add || add->victim == st.distractor || !DistractInfo(bot) ||
-        stand.GetExactDist2d(add->pos) <= DISTRACT_REACH)
-        return false;
-
-    Position const spot = Toward(add->pos, stand, DISTRACT_REACH - PARK);
-    stand = Position(spot.GetPositionX(), spot.GetPositionY(), FLOOR_Z);
-    return true;
 }
 
 void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
@@ -619,25 +537,6 @@ Unit* GetLkTranquilizeTarget(PlayerbotAI* botAI)
     return add && add->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add)) &&
                    TranquilizeFor(bot, add)
                ? add
-               : nullptr;
-}
-
-Unit* GetLkDistractTarget(PlayerbotAI* botAI)
-{
-    LkState const* st = LiveStateOf(botAI);
-    Player* bot = botAI->GetBot();
-    if (!st || bot->GetGUID() != st->distractor || UnableToAct(bot))
-        return nullptr;
-
-    AddInfo const* add = DistractedAdd(*st);
-    uint32 const age = add ? getMSTimeDiff(add->seenMs, getMSTime()) : 0;
-    if (!add || age + DISTRACT_LEAD_MS < EMERGE_MS || age >= EMERGE_MS + DISTRACT_LATE_MS)
-        return nullptr;
-
-    SpellInfo const* info = DistractInfo(bot);
-    Creature* unit = info ? CreatureOf(bot, add->guid) : nullptr;
-    return unit && bot->IsValidAttackTarget(unit) && InReach(bot, unit, info, false) && bot->IsWithinLOSInMap(unit)
-               ? unit
                : nullptr;
 }
 

@@ -85,8 +85,6 @@ bool IccLichKingInfestWardTrigger::IsActive() { return GetLkInfestWard(botAI) !=
 
 bool IccLichKingTranquilizeTrigger::IsActive() { return GetLkTranquilizeTarget(botAI) != nullptr; }
 
-bool IccLichKingDistractTrigger::IsActive() { return GetLkDistractTarget(botAI) != nullptr; }
-
 bool IccLichKingCircleTrigger::IsActive() { return GetLkCircleCast(botAI) != 0; }
 
 bool IccLichKingStunTrigger::IsActive()

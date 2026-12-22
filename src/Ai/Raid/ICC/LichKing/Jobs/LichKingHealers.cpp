@@ -43,12 +43,6 @@ bool IsBeaconPaladin(Player* bot)
     return bot->getClass() == CLASS_PALADIN && IsLkDutyBot(bot) && IsLkHealer(bot);
 }
 
-bool InHealReach(Player* bot, Player* member)
-{
-    return member == bot ||
-           (bot->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(member));
-}
-
 Player* BeaconFeed(LkState const& st, Player* bot)
 {
     Player* holder = PlayerOf(bot, st.holder);
@@ -147,6 +141,12 @@ Player* StoneSlot(Player* bot, std::vector<Player*> const& members)
 
     return slot < targets.size() ? targets[slot] : nullptr;
 }
+}
+
+bool InHealReach(Player* bot, Player* member)
+{
+    return member == bot ||
+           (bot->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(member));
 }
 
 void AssignHealers(LkState& st, std::vector<Player*> const& members)

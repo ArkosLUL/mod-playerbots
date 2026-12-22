@@ -115,7 +115,6 @@ struct Polar
     float r;
 };
 
-constexpr float FACE_REACH = 8.0f;
 constexpr float TRICKS_RANGE = 20.0f;
 constexpr float FACE_PICK_DEG = 20.0f;
 constexpr float FACE_KEEP_DEG = 30.0f;

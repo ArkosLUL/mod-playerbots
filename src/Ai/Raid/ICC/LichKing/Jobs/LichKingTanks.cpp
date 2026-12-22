@@ -555,9 +555,6 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         AddInfo const* nearest = nullptr;
         AddInfo const* shambling = nullptr;
         AddInfo const* rising = RisingShambling(st, freeTank, now);
-        if (rising && LkDistractHolds(st, bot, *rising, now))
-            rising = nullptr;
-
         bool saveTaunt = ShamblingDue(st, now);
         size_t close = 0;
         auto const nearer = [&](AddInfo const& add, AddInfo const* than)
@@ -569,12 +566,6 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
             if (!add.emerged || !add.inCombat || add.victim == st.freeTank ||
                 (st.ghoulTank && add.entry == NPC_LK_DRUDGE_GHOUL))
                 continue;
-
-            if (LkDistractHolds(st, bot, add, now))
-            {
-                saveTaunt = true;
-                continue;
-            }
 
             if (freeTank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS)
                 ++close;
@@ -1088,8 +1079,7 @@ Player* GetLkShamblingRedirectTank(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     uint8 const cls = bot->getClass();
     if (!st || st->phase != IccLichKingPhaseId::One || (cls != CLASS_HUNTER && cls != CLASS_ROGUE) ||
-        !IsLkDutyBot(bot) || UnableToAct(bot) || bot->GetGUID() == st->distractor ||
-        !EmergingShambling(*st, getMSTime()))
+        !IsLkDutyBot(bot) || UnableToAct(bot) || !EmergingShambling(*st, getMSTime()))
         return nullptr;
 
     Player* tank = PlayerOf(bot, st->freeTank);

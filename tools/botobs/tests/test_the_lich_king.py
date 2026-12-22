@@ -802,7 +802,17 @@ class Shockwave(unittest.TestCase):
             "  free tank casts over 8 yd off it: 0, 0 hit past it, 0 died\n"
             "  lk.boundary: 1 melee DPS stepped out of a Shambling's boundary 1 time(s), out of its cone 1 time(s)\n"
             "  lk.stand addtank fetch walks: 0\n"
+            "  the free tank's turns between addtank and addtank face: 0, 0 within 3 s of the last\n"
             "  the free tank's stand moves: 0 issued, 0 refused while its last one ran\n"))
+
+    def test_the_free_tanks_turns_between_its_two_stands(self):
+        stands = ((30000, "addtank"), (32000, "addtank face"), (34000, "addtank"), (40000, "addtank fetch"),
+                  (44000, "addtank"), (50000, "addtank face"))
+        records = shockwave_pull() + [note(when, BASTION, "lk.stand", value) for when, value in stands]
+        self.assertIn("  the free tank's turns between addtank and addtank face: 3, 1 within 3 s of the last\n",
+                      printed(lk.show_shockwave, load(records)))
+        holder = shockwave_pull() + [note(when, BULWARK, "lk.stand", value) for when, value in stands]
+        self.assertIn(" addtank face: 0, 0 within 3 s", printed(lk.show_shockwave, load(holder)))
 
     def test_the_free_tanks_stand_moves_count_issued_and_refused(self):
         refused = {**walk(33000, BASTION, lk.STAND_WALK), "ok": 0, "r": "wait"}
@@ -1407,11 +1417,13 @@ class Guide(unittest.TestCase):
             "    386 places    no place of theirs in the trace  [75% each]  -\n"
             "    386 steps     no step and no trap at a group's place  [every one, none for neither]  -\n"
             "    386 traps     1 trap(s) crossed, 1 hit(s) on members (melee 1)  [0 hits]  FAIL\n"
-            "    386 end       no place of theirs in the trace  [the last step and 5 yd or less each]  -\n"
+            "    386 end       no place of theirs in the trace  [the last step and 5 yd or less each,"
+            " the Shamblings 10]  -\n"
             "    386 ghouls    0% of 2 phase one ghoul samples on their holder; 0 of 1 ghouls reached it"
             "  [75% on their holder]  FAIL\n"
             "    386 front     no Shambling on the free tank  [0 hits, 5% of samples or less]  -\n"
-            "    386 distract  no hunter  [every one shot]  -\n"))
+            "    390 holder    no walk of his holder in phase one  [0 deaths, its back 20% or less]  -\n"
+            "    390 taken     no Shambling with the free tank alive  [every one, 0 killed]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1712,6 +1724,14 @@ class GuideDecisions(unittest.TestCase):
         self.assertIn("3 plagues: 1 onto an add, 0 onto a member", guide_line(records, "308 plague"))
         self.assertTrue(guide_line(records, "308 plague").endswith("FAIL"))
 
+    def test_the_jump_reaches_a_shambling_by_its_own_combat_reach(self):
+        near = moved(plague_pull(), 13000, ((MEND, (495.0, -2125.0), 0, 100.0),
+                                            (SHAMBLING, (509.0, -2125.0), BASTION, 100.0)))
+        self.assertIn("3 plagues: 2 onto an add", guide_line(near, "308 plague"))
+        past = moved(plague_pull(), 13000, ((MEND, (495.0, -2125.0), 0, 100.0),
+                                            (SHAMBLING, (510.0, -2125.0), BASTION, 100.0)))
+        self.assertIn("3 plagues: 1 onto an add", guide_line(past, "308 plague"))
+
     def test_a_plague_on_the_add_tank_onto_its_add_passes(self):
         records = plague_pull() + [
             cast(40000, LICH_KING, 73912, BASTION),
@@ -1983,6 +2003,16 @@ def ring_pull(*records: dict) -> list[dict]:
         place(20000, "outer", OUTER[1]), place(20000, "middle", MIDDLE[1]), *records)
 
 
+def walking(when: int, back: bool = False, healer: int = 0) -> dict:
+    """The holder on the move 5 yd east of him, facing him unless `back`, and Mend moving or not."""
+    him, seat = spot(*OUTER[1]), spot(*MIDDLE[1])
+    facing = 0.0 if back else math.pi
+    return {"t": when, "e": "snap", "u": [
+        [LICH_KING, *him, 840.86, 0.0, 95.0, 0.0, BULWARK, 0, 0, 0, 0, 1, 0.0],
+        [BULWARK, him[0] + 5.0, him[1], 840.86, facing, 100.0, 0.0, LICH_KING, 1, 0, 0, 0, 1, 0.0],
+        [MEND, *seat, 840.86, 0.0, 100.0, 100.0, 0, healer, 0, 0, 0, 1, 0.0]]}
+
+
 class Round(unittest.TestCase):
     def test_a_step_for_a_trap_passes(self):
         self.assertEqual(guide_line(ring_pull(), "386 steps"),
@@ -2015,7 +2045,7 @@ class Round(unittest.TestCase):
                           (ARCANE, spot(150, 36), 0, 100.0), (SHAMBLING, spot(*INNER), BASTION, 80.0))))
         self.assertEqual(guide_line(records, "386 places"),
                          "    386 places    him 100% of 2, ranged and healers 50% of 2, held Shamblings 100% of 3 samples"
-                         " within 5 yd of their place  [75% each]  FAIL")
+                         " within 5 yd of their place, the Shamblings 10  [75% each]  FAIL")
         shown = printed(lk.show_round, load(records))
         self.assertIn("  the steps, each with its cause and his health: 1 0:20.000 trap 95%\n", shown)
         self.assertIn("    ranged and healers  4.5, 50% of 2\n", shown)
@@ -2025,22 +2055,69 @@ class Round(unittest.TestCase):
                  note(70000, BULWARK, "lk.phase", "winter1"))
         early = guide_line(ring_pull(*there), "386 end")
         self.assertEqual(early, "    386 end       step 1 of 9 at 95%; off their places as the winter starts: him 0 yd,"
-                                " ranged and healers 0 yd  [the last step and 5 yd or less each]  FAIL")
+                                " ranged and healers 0 yd  [the last step and 5 yd or less each, the Shamblings 10]"
+                                "  FAIL")
         done = ring_pull(note(60000, 0, "lk.step", "9"), *there)
         self.assertTrue(guide_line(done, "386 end").endswith("PASS"))
 
-    def test_the_hunters_shot_on_the_second_shambling(self):
-        waves = (frame(21000, ((SHAMBLING, (500.0, -2120.0), BASTION, 100.0),)),
-                 frame(75000, ((SHAMBLING_B, (500.0, -2120.0), 0, 100.0),)),
-                 frame(80000, ((SHAMBLING_B, (500.0, -2120.0), ARCANE, 100.0),)),
-                 frame(82000, ((SHAMBLING_B, (500.0, -2120.0), BASTION, 100.0),)))
-        self.assertEqual(guide_line(short_pull(*waves), "386 distract"),
-                         "    386 distract  no hunter  [every one shot]  -")
-        shot = with_class(short_pull(*waves, cast(79500, ARCANE, 20736, SHAMBLING_B)), ARCANE, 3)
-        self.assertEqual(guide_line(shot, "386 distract"),
-                         "    386 distract  1 of 1 Shamblings after the first shot by a hunter as they formed; 1 reached the"
-                         " free tank, a median 2.0 s after forming  [every one shot]  PASS")
-        self.assertTrue(guide_line(with_class(short_pull(*waves), ARCANE, 3), "386 distract").endswith("FAIL"))
+    def test_held_shamblings_get_ten_yards_and_the_others_five(self):
+        def ended(his_gap: float, add_gap: float) -> str:
+            return guide_line(ring_pull(
+                note(60000, 0, "lk.step", "9"),
+                frame(69000, ((LICH_KING, spot(OUTER[1][0], OUTER[1][1] - his_gap), BULWARK, 71.0),
+                              (SHAMBLING, spot(INNER[0], INNER[1] - add_gap), BASTION, 40.0))),
+                note(70000, BULWARK, "lk.phase", "winter1")), "386 end")
+        self.assertTrue(ended(4.0, 9.0).endswith("PASS"))
+        self.assertTrue(ended(4.0, 11.0).endswith("FAIL"))
+        self.assertTrue(ended(6.0, 9.0).endswith("FAIL"))
+
+    def test_the_holder_backing_up_with_the_healers_standing_passes(self):
+        records = ring_pull(*(walking(when) for when in (21000, 22000, 23000)))
+        self.assertEqual(guide_line(records, "390 holder"),
+                         "    390 holder    0 holder death(s) within 4 s of a step; its back to him in 0% of 3 walking"
+                         " samples; healers walking in 0% of its steps' samples  [0 deaths, its back 20% or less]  PASS")
+        self.assertIn("  his holder's phase one deaths: none\n", printed(lk.show_round, load(records)))
+
+    def test_the_holder_running_with_its_back_to_him_fails(self):
+        records = ring_pull(walking(21000), walking(22000, back=True, healer=1), walking(23000))
+        line = guide_line(records, "390 holder")
+        self.assertIn("its back to him in 33% of 3 walking samples; healers walking in 33% of its steps' samples", line)
+        self.assertTrue(line.endswith("FAIL"))
+
+    def test_the_holder_dying_soon_after_a_step_fails(self):
+        for when, near in ((23500, 1), (26000, 0)):
+            records = ring_pull(walking(21000), blow(when, BULWARK, LICH_KING))
+            line = guide_line(records, "390 holder")
+            self.assertIn(f"    390 holder    {near} holder death(s) within 4 s of a step", line)
+            self.assertTrue(line.endswith("FAIL" if near else "PASS"))
+            self.assertIn(f"  his holder's phase one deaths: 0:{when / 1000:06.3f} {when / 1000 - 20:.1f} s after a step\n",
+                          printed(lk.show_round, load(records)))
+
+    def test_a_walk_off_a_step_does_not_count_its_healers(self):
+        self.assertIn("its back to him in 0% of 1 walking samples  [", guide_line(
+            ring_pull(walking(40000, healer=1)), "390 holder"))
+
+    def test_each_shambling_on_the_free_tank_soon_after_it_forms(self):
+        def waves(taken: int) -> list[dict]:
+            return short_pull(frame(21000, ((SHAMBLING, (500.0, -2120.0), BASTION, 100.0),)),
+                              frame(75000, ((SHAMBLING_B, (500.0, -2120.0), 0, 100.0),)),
+                              frame(80000, ((SHAMBLING_B, (500.0, -2120.0), ARCANE, 100.0),)),
+                              frame(taken, ((SHAMBLING_B, (500.0, -2120.0), BASTION, 100.0),)))
+        self.assertEqual(guide_line(waves(82000), "390 taken"),
+                         "    390 taken     2 of 2 Shamblings on the free tank within 3 s, a median 1.0 s after forming;"
+                         " 0 other member(s) killed by one before that  [every one, 0 killed]  PASS")
+        self.assertIn("1 of 2 Shamblings on the free tank within 3 s", guide_line(waves(84000), "390 taken"))
+        self.assertTrue(guide_line(waves(84000), "390 taken").endswith("FAIL"))
+
+    def test_a_member_killed_by_a_new_shambling_fails(self):
+        def killed(when: int) -> str:
+            return guide_line(short_pull(
+                frame(20000, ((SHAMBLING, (500.0, -2120.0), ARCANE, 100.0),)),
+                {**blow(when, ARCANE, SHAMBLING), "blow": [SHAMBLING, 30000]},
+                frame(22000, ((SHAMBLING, (500.0, -2120.0), BASTION, 100.0),))), "390 taken")
+        self.assertIn("; 1 other member(s) killed by one before that", killed(21000))
+        self.assertTrue(killed(21000).endswith("FAIL"))
+        self.assertTrue(killed(23000).endswith("PASS"))
 
 
 def life_pull() -> list[dict]:

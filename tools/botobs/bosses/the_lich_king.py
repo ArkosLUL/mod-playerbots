@@ -116,7 +116,8 @@ What the generic views miss here:
   8 yd off, with their hits and deaths; then `lk.boundary`, the
   melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`), or from in front
   of him to behind him (`front`); then `lk.stand`
-  `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off; then the free
+  `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off; then its turns
+  between `addtank` and `addtank face` and those within 3 s of the last one; then the free
   tank's `icc lich king stand` moves, issued and refused by the movement lock (`wait`) while its last
   one ran. `--summary` prints it.
 - **`--redirects` reads the proc auras**, no probe: a Misdirection window opens with the hunter's proc and
@@ -173,7 +174,7 @@ What the generic views miss here:
   Plague and a Defile on the user. The lines named by a decision number follow: phase one's fresh
   plagues that landed on an add; a plague landed on the member whose
   jump aura was applied within 0.25 s of its removal, else on the carrier's nearest living add within
-  10 yd at the samples closest to the removal (the core casts the jump on every removal, reach or not,
+  10 yd and its combat reach at the samples closest to the removal (the core casts the jump on every removal, reach or not,
   so its cast row can't tell them apart, and traces log no aura on an add), and one whose carrier's
   sample nearest the cast stood over 35 yd from every living add on the free tank (every
   living add while it holds none), past a run before its first tick, judged far and wanted on nobody; the
@@ -193,15 +194,18 @@ What the generic views miss here:
   Sear and Rain of Fire casts, triggered ones left out; and the living members past 45 yd from C 5.5 s
   after his first Remorseless Winter cast. Then decision 373, each fresh phase one plague by where it
   ended, `lost` onto nobody, `open` never removed or unsampled. Then decision 386: whether the
-  Shamblings born in the first two minutes were dead by the first winter; him, the median living ranged
-  or healer and the mean held Shambling within 5 yd of their place, from 15 s after his first victim and
-  6 s after each change of that place; per trap landing within 10.5 yd of a group's place with a step still
-  ahead, a step within 3 s, and per step its cause, a trap, his health (85% to 71.5% over the nine steps)
+  Shamblings born in the first two minutes were dead by the first winter; him and the median living ranged
+  or healer within 5 yd of their place and the mean held Shambling within 10 yd of its own (he and an add stop
+  7.5 yd short of a tank, and the free tank faces one away wherever it stands that near), from 15 s after his
+  first victim and 8 s after each change of that place; per trap landing within 10.5 yd of a group's place with a step still
+  ahead, a step within 3 s, and per step its cause, a trap, his health (90% to 71.5% over the nine steps)
   or neither; the phase one traps members crossed; the step reached and the three distances at the
   last snapshot before the first winter; ghoul samples on their holder; phase one samples of a Shambling
   on the free tank with another living member in that cone or boundary, with the Shockwave hits past the
-  tank; and a hunter's Distracting Shot within 4 s of each Shambling after the first taking a victim.
-  Not in `--summary`.
+  tank. Then decision 390: his holder's phase one deaths within 4 s of a step of the walk, its walking
+  samples with him over 90° off its facing (no dodge, parry or block from there), and the living healers'
+  samples walking while it walks a step that moves his place; and each Shambling formed with the free tank
+  alive on it within 3 s, with the other members it killed before that. Not in `--summary`.
 """
 from __future__ import annotations
 
@@ -269,7 +273,6 @@ KEY_PHASES = {
     "lk.outer": frozenset({"one"}),
     "lk.middle": frozenset({"one"}),
     "lk.inner": frozenset({"one"}),
-    "lk.distract": frozenset({"one"}),
     "lk.pickup": frozenset({"one"}),
 }
 OFF = ("none", "0")
@@ -300,6 +303,7 @@ SHAMBLING_HORROR = 37698
 SNAP_VICTIM = 7
 SNAP_MANA = 6
 SNAP_HEALTH = 5
+SNAP_MOVING = 8
 ADD_CAST_LIMIT = 4
 SHAMBLING_GONE_MS = 1000
 SHOCKWAVE = (72149, 73794, 73795, 73796)
@@ -309,6 +313,8 @@ CONE_BOUNDARY = 2.0
 NEAR_CONE_YD = 8.0
 FETCH_FROM_YD = 8.0
 FETCH_NOTE = "addtank fetch"
+FACE_NOTES = frozenset({"addtank", "addtank face"})
+FACE_TURN_MS = 3000
 OUTWARD_MIN_YD = 1.0
 CONE_TURNS = (60, 120)
 DEATH_AFTER_HIT_MS = 1000
@@ -409,19 +415,23 @@ COVER_STAND = "cover"
 GHOUL_HOLD_SHARE = 0.75
 PLAGUE_LOST_SHARE = 0.25
 SHADOW_TRAP_UNIT = 39137
-DISTRACTING_SHOT = (20736,)
-DISTRACT_NEAR_MS = 4000
+TAKEN_MS = 3000
+STEP_DEATH_MS = 4000
+HOLDER_WALK_MS = 8000
+BACK_DEG = 90.0
+BACK_SHARE = 0.2
 RING_KEYS = {"outer": "lk.outer", "middle": "lk.middle", "inner": "lk.inner"}
 RING_GROUPS = {"outer": "him", "middle": "ranged and healers", "inner": "held Shamblings"}
 RING_LAST = 9
-WALK_PCTS = (85.0, 71.5)
+WALK_PCTS = (90.0, 71.5)
 WALK_SLACK_PCT = 0.5
 STEP_LATE_MS = 3000
 TRAP_PLACE_YD = 10.5
 PLACE_YD = 5.0
+PILE_YD = 10.0
 PLACE_SHARE = 0.75
 PLACE_OPEN_MS = 15000
-PLACE_WALK_MS = 6000
+PLACE_WALK_MS = 8000
 WAVE_MS = 60000
 TICK_PCT = 1.6
 STACK_PCT = 1.92
@@ -1389,8 +1399,27 @@ def show_shockwave(trace: Trace) -> None:
               f" of him to behind him {sum(fronts.values())} time(s)")
     fetches = sum(1 for spans in spans_of(trace, "lk.stand").values() for value, _, _ in spans if value == FETCH_NOTE)
     print(f"  lk.stand {FETCH_NOTE} walks: {fetches}")
+    turned, quick = face_turns(trace)
+    print(f"  the free tank's turns between {' and '.join(sorted(FACE_NOTES))}: {turned},"
+          f" {quick} within {FACE_TURN_MS // 1000} s of the last")
     issued, refused = free_stand_moves(trace)
     print(f"  the free tank's stand moves: {issued} issued, {refused} refused while its last one ran")
+
+
+def face_turns(trace: Trace) -> tuple[int, int]:
+    """The free tank's phase one turns between its two stands by the inner place, and those within FACE_TURN_MS
+    of its last one."""
+    tanks = spans_of(trace, "lk.tank")
+    turned = quick = 0
+    for bot, spans in spans_of(trace, "lk.stand").items():
+        last = None
+        for (before, _, _), (value, when, _) in zip(spans, spans[1:]):
+            if {before, value} != FACE_NOTES or role_at(tanks, bot, when) != "free":
+                continue
+            turned += 1
+            quick += last is not None and when - last <= FACE_TURN_MS
+            last = when
+    return turned, quick
 
 
 def free_stand_moves(trace: Trace) -> tuple[int, int]:
@@ -2709,7 +2738,8 @@ def plague_landing(trace: Trace, carrier: int, when: int, adds: set[int], alive,
             continue
         spot = at(trace, guid, when, NEAREST, PLAGUE_SAMPLE_MS)
         gap = dist2(origin, spot) if spot else None
-        if gap is not None and gap <= PLAGUE_JUMP_YD and (best is None or gap < best[0]):
+        reach = PLAGUE_JUMP_YD + PLAGUE_ADD_REACH[trace.entries[guid]]
+        if gap is not None and gap <= reach and (best is None or gap < best[0]):
             best = (gap, guid)
     return True, best[1] if best else None
 
@@ -3047,13 +3077,18 @@ def ring_gaps(trace: Trace) -> dict[str, list[tuple[int, float]]]:
     return gaps
 
 
+def line_reach(line: str) -> float:
+    return PILE_YD if line == "inner" else PLACE_YD
+
+
 def guide_ring_places(trace: Trace) -> tuple[str, bool | None]:
     gaps = {line: rows for line, rows in ring_gaps(trace).items() if rows}
     if not gaps:
         return "no place of theirs in the trace", None
-    shares = {line: sum(gap <= PLACE_YD for _, gap in rows) / len(rows) for line, rows in gaps.items()}
+    shares = {line: sum(gap <= line_reach(line) for _, gap in rows) / len(rows) for line, rows in gaps.items()}
     return (", ".join(f"{RING_GROUPS[line]} {share:.0%} of {len(gaps[line])}" for line, share in shares.items())
-            + f" samples within {PLACE_YD:.0f} yd of their place"), min(shares.values()) >= PLACE_SHARE
+            + f" samples within {PLACE_YD:.0f} yd of their place, the Shamblings {PILE_YD:.0f}",
+            min(shares.values()) >= PLACE_SHARE)
 
 
 def guide_ring_end(trace: Trace) -> tuple[str, bool | None]:
@@ -3070,7 +3105,7 @@ def guide_ring_end(trace: Trace) -> tuple[str, bool | None]:
     last = f" at {steps[-1]['pct']:.0f}%" if steps and steps[-1]["pct"] is not None else ""
     listed = ", ".join(f"{RING_GROUPS[line]} {gap:.0f} yd" for line, gap in gaps.items()) or "nobody placed"
     return (f"step {row} of {RING_LAST}{last}; off their places as the winter starts: {listed}",
-            row == RING_LAST and bool(gaps) and max(gaps.values()) <= PLACE_YD)
+            row == RING_LAST and bool(gaps) and all(gap <= line_reach(line) for line, gap in gaps.items()))
 
 
 def show_round(trace: Trace) -> None:
@@ -3086,12 +3121,61 @@ def show_round(trace: Trace) -> None:
     fouling, missed = unstepped_traps(trace)
     print(f"  traps at a group's place with a stop still ahead: {fouling}, no step within {STEP_LATE_MS // 1000} s: "
           + (joined([f"{clock(trap['t'])} {trap['near']:.0f} yd off" for trap in missed], ", ") if missed else "none"))
-    print(f"  yards from their place, the walk to it left out: median, share within {PLACE_YD:.0f} yd")
+    print(f"  yards from their place, the walk to it left out: median, share within {PLACE_YD:.0f} yd,"
+          f" the Shamblings {PILE_YD:.0f}")
     for line, rows in ring_gaps(trace).items():
         if rows:
             gaps = [gap for _, gap in rows]
             print(f"    {RING_GROUPS[line]}  {statistics.median(gaps):.1f},"
-                  f" {sum(gap <= PLACE_YD for gap in gaps) / len(gaps):.0%} of {len(gaps)}")
+                  f" {sum(gap <= line_reach(line) for gap in gaps) / len(gaps):.0%} of {len(gaps)}")
+    walk = holder_walk(trace)
+    print("  his holder's phase one deaths: "
+          + (joined([clock(when) + (f" {since / 1000:.1f} s after a step" if since is not None else "")
+                     for when, since in walk["deaths"]], ", ") if walk["deaths"] else "none"))
+
+
+def holder_walk(trace: Trace) -> dict:
+    """Phase one's `lk.tank` holder: `walking`, its samples on the move with him on it, `back` of them with him
+    over BACK_DEG off its facing; `heal`, living healers' samples while it walks a step that moved his place, and
+    `healmoving` of them on the move; `deaths`, `(t, ms since the last step or None)`."""
+    phases = icc.phase_steps(trace)
+    tanks = spans_of(trace, "lk.tank")
+    steps = [step["t"] for step in ring_steps(trace)]
+    moved = [start for _, start, _ in ring_spots(trace)["outer"][1:]]
+    healers = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal"}
+    out = {"walking": 0, "back": 0, "heal": 0, "healmoving": 0, "deaths": []}
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if phase_at(phases, when) != "one":
+            continue
+        rows = {row[0]: row for row in rec.get("u", []) if len(row) > SNAP_MOVING}
+        him = next((row for guid, row in rows.items() if trace.entries.get(guid) == THE_LICH_KING), None)
+        holder = rows.get(him[SNAP_VICTIM]) if him else None
+        if not holder or not holder[SNAP_MOVING] or role_at(tanks, holder[0], when) != "holder":
+            continue
+        out["walking"] += 1
+        out["back"] += off_facing(holder, him) > BACK_DEG
+        if any(start <= when < start + HOLDER_WALK_MS for start in moved):
+            living = [row for guid, row in rows.items() if guid in healers and row[SNAP_HEALTH] > 0]
+            out["heal"] += len(living)
+            out["healmoving"] += sum(1 for row in living if row[SNAP_MOVING])
+    for rec in combat_deaths(trace):
+        when = rec["t"]
+        if (rec.get("g") in tank_guids(trace) and phase_at(phases, when) == "one"
+                and role_at(tanks, rec["g"], when - STRIP_AT_DEATH_MS) == "holder"):
+            out["deaths"].append((when, min((when - step for step in steps if step <= when), default=None)))
+    return out
+
+
+def guide_holder_walk(trace: Trace) -> tuple[str, bool | None]:
+    walk = holder_walk(trace)
+    if not walk["walking"]:
+        return "no walk of his holder in phase one", None
+    near = sum(1 for _, since in walk["deaths"] if since is not None and since <= STEP_DEATH_MS)
+    healed = f"; healers walking in {walk['healmoving'] / walk['heal']:.0%} of its steps' samples" if walk["heal"] else ""
+    return (f"{near} holder death(s) within {STEP_DEATH_MS // 1000} s of a step; its back to him in"
+            f" {walk['back'] / walk['walking']:.0%} of {walk['walking']} walking samples{healed}",
+            not near and walk["back"] <= BACK_SHARE * walk["walking"])
 
 
 def phase_one_trap_hits(trace: Trace) -> tuple[int, collections.Counter]:
@@ -3130,25 +3214,25 @@ def shambling_waves(trace: Trace) -> list[dict]:
     return sorted(rows.values(), key=lambda wave: wave["born"])
 
 
-def guide_distract(trace: Trace) -> tuple[str, bool | None]:
-    hunters = set(hunter_guids(trace))
-    if not hunters:
-        return "no hunter", None
-    alive = alive_check(trace, hunters)
-    shots: dict[int, list[int]] = {}
-    for rec in trace.of("cast"):
-        if rec.get("sp") in DISTRACTING_SHOT and rec.get("s") in hunters:
-            shots.setdefault(rec.get("tgt"), []).append(rec["t"])
-    waves = [wave for wave in shambling_waves(trace)[1:]
-             if wave["formed"] is not None and any(alive(guid, wave["formed"]) for guid in hunters)]
+def guide_taken(trace: Trace) -> tuple[str, bool | None]:
+    tanks = tank_guids(trace)
+    alive = alive_check(trace, tanks)
+    roles = spans_of(trace, "lk.tank")
+    waves = [wave for wave in shambling_waves(trace) if wave["formed"] is not None
+             and any(alive(tank, wave["formed"]) and role_at(roles, tank, wave["formed"]) == "free" for tank in tanks)]
     if not waves:
-        return "no second Shambling with a hunter alive", None
-    shot = [wave for wave in waves
-            if any(abs(when - wave["formed"]) <= DISTRACT_NEAR_MS for when in shots.get(wave["unit"], []))]
-    led = [(wave["led"] - wave["formed"]) / 1000 for wave in waves if wave["led"] is not None]
-    lead = f", a median {statistics.median(led):.1f} s after forming" if led else ""
-    return (f"{len(shot)} of {len(waves)} Shamblings after the first shot by a hunter as they formed;"
-            f" {len(led)} reached the free tank{lead}"), len(shot) == len(waves)
+        return "no Shambling with the free tank alive", None
+    loose = {wave["unit"]: (wave["formed"], wave["led"] if wave["led"] is not None else phase_one_stop(trace))
+             for wave in waves}
+    killed = 0
+    for rec in combat_deaths(trace):
+        start, stop = loose.get((rec.get("blow") or [None])[0], (0, -1))
+        killed += start <= rec["t"] <= stop and rec.get("g") not in tanks
+    taken = [wave["led"] - wave["formed"] for wave in waves if wave["led"] is not None]
+    soon = sum(1 for wait in taken if wait <= TAKEN_MS)
+    lead = f", a median {statistics.median(taken) / 1000:.1f} s after forming" if taken else ""
+    return (f"{soon} of {len(waves)} Shamblings on the free tank within {TAKEN_MS // 1000} s{lead};"
+            f" {killed} other member(s) killed by one before that", soon == len(waves) and not killed)
 
 
 def his_guid(trace: Trace) -> int | None:
@@ -3654,10 +3738,11 @@ GUIDE = (
     ("386 places", f"{PLACE_SHARE:.0%} each", guide_ring_places),
     ("386 steps", "every one, none for neither", guide_ring_steps),
     ("386 traps", "0 hits", guide_trap_hits),
-    ("386 end", f"the last step and {PLACE_YD:.0f} yd or less each", guide_ring_end),
+    ("386 end", f"the last step and {PLACE_YD:.0f} yd or less each, the Shamblings {PILE_YD:.0f}", guide_ring_end),
     ("386 ghouls", f"{GHOUL_HOLD_SHARE:.0%} on their holder", guide_ghoul_hold),
     ("386 front", f"0 hits, {HELD_FACING_SHARE:.0%} of samples or less", guide_held_front),
-    ("386 distract", "every one shot", guide_distract),
+    ("390 holder", f"0 deaths, its back {BACK_SHARE:.0%} or less", guide_holder_walk),
+    ("390 taken", "every one, 0 killed", guide_taken),
 )
 
 

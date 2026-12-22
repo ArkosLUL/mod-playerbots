@@ -15,9 +15,12 @@
 
 #include "Creature.h"
 #include "GameObject.h"
+#include "LichKingHealers.h"
 #include "LichKingTraps.h"
+#include "LichKingWalks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "RaidCombatHelpers.h"
 #include "Timer.h"
 
@@ -45,9 +48,10 @@ constexpr uint8 LAST_ROW = std::size(ROWS) - 1;
 constexpr uint8 ENGAGE_STOP = 2;
 constexpr uint8 END_STOP = std::size(MIDDLE_STOPS);
 
-constexpr float WALK_FROM_PCT = 85.0f;
+constexpr float WALK_FROM_PCT = 90.0f;
 constexpr float WALK_TO_PCT = 71.5f;
-constexpr uint32 WALK_STEP_MS = 3000;
+constexpr uint32 WALK_STEP_MS = 8000;
+constexpr uint32 WALK_BEHIND_MS = 5500;
 
 constexpr float PLACE_FOUL = TRAP_THROW;
 constexpr float PLACE_FOUL_TIGHT = TRAP_CLEAR + PARK;
@@ -61,6 +65,15 @@ constexpr float SETTLE_IN = 2.5f;
 constexpr float SETTLE_OUT = 4.5f;
 constexpr float HOLD_GAP = 3.0f;
 constexpr float HOLD_PULL = 7.0f;
+constexpr float BACK_FROM_DEG = 90.0f;
+constexpr float BACK_KEEP_DEG = 80.0f;
+
+constexpr uint32 HOLDER_WALK_MS = 8000;
+constexpr float HEAL_REACH_SLACK = 3.0f;
+constexpr float WAIT_STEP = 1.0f;
+
+constexpr float PILE_REACH = 8.0f;
+constexpr float PILE_PAST = 14.0f;
 
 constexpr float SEAT_TURN_DEG = 137.5f;
 constexpr float SEAT_SPACING = 1.1f;
@@ -194,6 +207,63 @@ GameObject* EndCircle(Player* bot)
     GameObject* circle = bot->getClass() == CLASS_WARLOCK ? bot->GetGameObject(SPELL_DEMONIC_CIRCLE_SUMMON) : nullptr;
     return circle && circle->GetExactDist2d(StopSpot(RingLine::Middle, END_STOP)) <= CIRCLE_NEAR ? circle : nullptr;
 }
+
+bool CircleOpen(LkState const& st, Player* bot)
+{
+    for (AddInfo const& add : st.adds)
+        if (add.entry == NPC_LK_SHAMBLING_HORROR && add.victim && add.victim == st.freeTank &&
+            !AtPile(st, add.pos, 0.0f))
+            return false;
+
+    return !ShamblingFouls(st, bot, SeatAround(st, bot, StopSpot(RingLine::Middle, END_STOP)));
+}
+
+bool HealsHolder(LkState const& st, Player* bot)
+{
+    auto const own = st.tankHealerOf.find(bot->GetGUID());
+    return IsLkHealer(bot) && (own == st.tankHealerOf.end() || own->second == st.holder);
+}
+
+Position HealWaitSpot(LkState const& st, Position const& from, Position const& to)
+{
+    Position const& place = PlaceOf(st, RingLine::Outer).at;
+    Position const walkEnd = Toward(st.outerFrom, place, st.outerFrom.GetExactDist2d(place) + HOLD_PULL);
+    float const reach = sPlayerbotAIConfig.HealDistance - HEAL_REACH_SLACK;
+    float const way = from.GetExactDist2d(to);
+    for (float walked = 0.0f; walked < way; walked += WAIT_STEP)
+    {
+        Position const spot = Toward(from, to, walked);
+        if (spot.GetExactDist2d(walkEnd) <= reach)
+            return spot;
+    }
+
+    return to;
+}
+
+bool StaysBehind(LkState const& st, LkBotState& bs, Player* bot, bool forCircle, Position& seat)
+{
+    if (bs.waitLeftMs == st.stepMs)
+        return false;
+
+    bool const heals = st.holderWalks && HealsHolder(st, bot);
+    if (!heals && !forCircle)
+    {
+        bs.waitLeftMs = st.stepMs;
+        return false;
+    }
+
+    Position const from = SeatAround(st, bot, st.middleFrom);
+    Position const spot = heals ? HealWaitSpot(st, from, seat) : from;
+    Player* holder = heals ? PlayerOf(bot, st.holder) : nullptr;
+    if (NearestTrap(st, spot) < PLACE_FOUL_TIGHT || (heals && (!holder || !InHealReach(bot, holder))))
+    {
+        bs.waitLeftMs = st.stepMs;
+        return false;
+    }
+
+    seat = spot;
+    return true;
+}
 }
 
 RingPlace const& PlaceOf(LkState const& st, RingLine line) { return st.ring[static_cast<uint8>(line)]; }
@@ -209,6 +279,18 @@ bool FacesAway(LkState const& st, Position const& add, Position const& tank, flo
     return OffDeg(add, tank, AwayFrom(st, add, 1.0f)) <= arcDeg;
 }
 
+bool AtPile(LkState const& st, Position const& pos, float slack)
+{
+    Position const& pile = PlaceOf(st, RingLine::Inner).at;
+    float const dx = pos.GetPositionX() - pile.GetPositionX();
+    float const dy = pos.GetPositionY() - pile.GetPositionY();
+    float const past = dx * std::cos(st.away) + dy * std::sin(st.away);
+    if (past <= 0.0f)
+        return pile.GetExactDist2d(pos) <= PILE_REACH + slack;
+
+    return past <= PILE_PAST + slack && std::fabs(dy * std::cos(st.away) - dx * std::sin(st.away)) <= PILE_REACH + slack;
+}
+
 float WinterDeg(LkState const& st, float deg)
 {
     return st.phase == IccLichKingPhaseId::Winter1 ? WINTER_ONE_DEG - deg : deg;
@@ -222,12 +304,17 @@ void UpdateRound(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
     uint8 row = st.step;
     TakeRow(st, row);
     ObjectGuid const trap = TakeNewTrap(st);
-    bool const late = boss->IsInCombat() && row < DueRow(boss->GetHealthPct()) &&
-                      getMSTimeDiff(st.stepMs, now) >= WALK_STEP_MS;
+    uint8 const due = DueRow(boss->GetHealthPct());
+    bool const late = boss->IsInCombat() && row < due &&
+                      getMSTimeDiff(st.stepMs, now) >= (row + 1 < due ? WALK_BEHIND_MS : WALK_STEP_MS);
     if (row < LAST_ROW && (trap || late))
     {
+        RingPlace const outer = PlaceOf(st, RingLine::Outer);
+        st.outerFrom = outer.at;
+        st.middleFrom = PlaceOf(st, RingLine::Middle).at;
         ++row;
         TakeRow(st, row);
+        st.holderWalks = PlaceOf(st, RingLine::Outer).stop != outer.stop;
         st.stepFor = trap;
         st.stepMs = now;
     }
@@ -237,6 +324,10 @@ void UpdateRound(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
 
     float const gap = boss->GetExactDist2d(PlaceOf(st, RingLine::Outer).at);
     st.himSettled = boss->IsInCombat() && gap <= (st.himSettled ? SETTLE_OUT : SETTLE_IN);
+
+    Player* holder = PlayerOf(bot, st.holder);
+    st.holderWalks = st.holderWalks && !st.himSettled && holder && holder->IsAlive() &&
+                     getMSTimeDiff(st.stepMs, now) < HOLDER_WALK_MS;
 
     std::unordered_set<uint8> taken;
     for (auto const& entry : st.campSeat)
@@ -274,7 +365,7 @@ bool StandsInCamp(Player* member)
            (IsLkHealer(member) || (IsRaidDpsBot(member) && !PlayerbotAI::IsMelee(member)));
 }
 
-bool CampSpot(LkState const& st, Player* bot, Creature* boss, Position& out, std::string& note)
+bool CampSpot(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, Position& out, std::string& note)
 {
     if (!StandsInCamp(bot))
         return false;
@@ -288,15 +379,19 @@ bool CampSpot(LkState const& st, Player* bot, Creature* boss, Position& out, std
         return true;
     }
 
-    if (place.stop + 1 == END_STOP && EndCircle(bot))
+    bool const forCircle = place.stop + 1 == END_STOP && EndCircle(bot);
+    if (forCircle && (bs.circleStop == place.stop || CircleOpen(st, bot)))
     {
+        bs.circleStop = place.stop;
         out = SeatAround(st, bot, StopSpot(RingLine::Middle, END_STOP));
         note += " circle";
         return true;
     }
 
     out = SeatAround(st, bot, place.at);
-    if (place.slid)
+    if (StaysBehind(st, bs, bot, forCircle, out))
+        note += " wait";
+    else if (place.slid)
         note += " slid";
 
     return true;
@@ -309,6 +404,15 @@ Position HolderSpot(LkState const& st, Creature* boss)
     Position const spot = st.himSettled ? Toward(at, PlaceOf(st, RingLine::Inner).at, HOLD_GAP)
                                         : Toward(at, place, at.GetExactDist2d(place) + HOLD_PULL);
     return Position(spot.GetPositionX(), spot.GetPositionY(), FLOOR_Z);
+}
+
+bool IsLkHolderBackward(PlayerbotAI* botAI, Position const& spot, bool backward)
+{
+    Creature* boss = nullptr;
+    LkState const* st = LiveStateOf(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    return st && st->phase == IccLichKingPhaseId::One && st->holder == bot->GetGUID() && boss->GetVictim() == bot &&
+           OffDeg(bot->GetPosition(), spot, boss->GetPosition()) > (backward ? BACK_KEEP_DEG : BACK_FROM_DEG);
 }
 
 bool CircleSpot(LkState const& st, Player* bot, Position& out)
