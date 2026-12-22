@@ -117,6 +117,10 @@ points from the portal inward in 41-76 of the 77 traces.
 under 48% on the true one, melee behind 90% or more, most steps `in` in about 3-4 s, median 25H kill
 under 4:10, 27 kills of 28 or better, no more tank deaths than above.
 
+**Result, window 209:** every aim met. 25H 29 of 30 kills at 3:23 (4:07), 25N 30 of 30 at 2:21; neither
+twin in reach 7% flat and 12% true (25, 48), melee behind 93 and 90%, steps `in` 78 and 76% in 3.4 s.
+The 9 yd back-out (under 80% `in`) fired and is not taken up: the kill time is well past the aim.
+
 **Questions for the user.** None.
 
 **Shared code.** None changed.

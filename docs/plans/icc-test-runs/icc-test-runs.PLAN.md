@@ -426,10 +426,51 @@ stop. Twin Val'kyr's before figure: 25H median 4:10 over 33 kills on
 2026-12-20 (`9aed8c1b4`), 3:43 to 4:09 on the December builds before it
 (`tv_kills.py`, engage to kill); 25N was never pulled. Window 208 is done.
 Lich King r37 (`88258af4d`) and Twin Val'kyr r5 (`51896ce62`) merged, window 209
-runs on `51896ce62`. The same evening the user agreed to 394-398 (Trial of the
-Crusader speed kills): the lanes are built while window 209 runs, then, after
-its report, window 210 (Jaraxxus, Faction Champions and the Beasts at 25H) and
+ran on `51896ce62` and is done. The same evening the user agreed to 394-398 (Trial of the
+Crusader speed kills): the lanes were launched while window 209 ran; next
+window 210 (Jaraxxus, Faction Champions and the Beasts at 25H) and
 window 211 (Anub'arak alone at 25H), a report for each, and stop.
+
+Window 209 (2026-12-22, `51896ce62`, 180 of 180 valid), against window 207 for the
+Lich King, 208 for Sindragosa and 198 for Twin Val'kyr. The user's question was
+whether the kills got faster: Twin Val'kyr yes, by 44 s; Sindragosa no; the Lich
+King still has no kill.
+- Twin Val'kyr r5 works: 25H 29 of 30 kills, a median 3:23 from the engage
+  (4:07), 2:54-3:38 (3:17-4:58), 27 without a death; 25N, its first pulls, 30 of
+  30 at 2:21. Neither twin in the stack melee's reach 12% of the held time (48;
+  flat measure 7, 25), melee behind 93%. 78% of the steps bring her in (25N 76),
+  under the lane's 80% line for a 9 yd step; not worth a round. The one wipe
+  (toc17) fell apart from two Light Surge deaths in a Pact at 1:44. All six deaths
+  in the 59 kills are on the stack, four of them hit by Eydis at 0:06-0:09.
+- The study's stack on the portal (`TWIN_STACK_IN` 4 to 0) hangs on that 12%
+  (its line is 10%, but it expected round 5 to leave 22%), so at most about half
+  of its 16 s is left. With the user; recommended: leave it.
+- Lich King r37, phase one: deaths 269 at 25H (413; aim under 206) and 8 at 25N
+  (59), the winter reached in 25 and 30 of 30 (20, 30), pulls with two or fewer
+  dead by then 16 and 29 (10, 22). Main tank deaths within 4 s of a step 7 and 1
+  (24, 0), so the lane's healer-seat question is not asked; its back to him in 4
+  and 3% of its walk (83, 85). Hunters killed by a Shambling 7 and 0 (38, 13), all
+  at 25H from 2:35 on. Shamblings as before: 27, 22 and 8, 1 of 30 dead by the
+  winter (26, 20 and 7, 3), the plague on them 65, 47 and 67, 38% of their lives.
+- Two of its back-outs fire: `386 end` misses 11 of 25 and 8 of 30 (over 6), so
+  steps from 85%, 5.5 s apart; `386 places` 9 of 30 at 25H (over 6), so backing
+  up only from 120 degrees off.
+- The raids now fall in the first winter and just after: the fifth death comes
+  there in 13 and 15 pulls, in phase two in 5 and 12. At 25N it is the Shamblings
+  taken into it (105 of the 200 early deaths there are Shockwave, 32 their
+  melee), and the third one decides: it appears at 2:16.7 with him at 70-72%, the
+  winter comes at 2:18-2:25. Over windows 207 and 209 (`lk209_third.py`) 14 of the
+  20 pulls with a third one lost ten or more in the winter, 10 of the 35 with two.
+  Best 25H 58%, 25N 39% and 12 of 30 under 50% (11).
+- Sindragosa r30: 25N 27 of 30 kills (22), all three wipes roster A, 8:11 from
+  the engage (8:14); 25H 2 of 30 (1), 6:49 (6:57). A tank died in the last phase
+  in 5 pulls at 25N (11) and 28 at 25H (29), by her melee in 17 (14) and Frost
+  Breath in 7 (12). Sixth death at 25H 78 s in (76).
+- 393 stays: deaths to a breath at 3+ stacks, 25N / 25H: warrior 0 of 29 / 1 of
+  12, druid 3 of 64 / 2 of 27, paladin 1 of 57 / 5 of 30, death knight 0 of 24 /
+  2 of 17, so paladins and death knights 8, under its line of 12. Backlash splash
+  at 25H 76 hits (121, aim under 90). `384 frozen` 14 bots in 4 pulls at 25N (9 in
+  6), 3 in 3 at 25H.
 
 Window 208 (2026-12-22, `e6b08333b`, 90 of 90 valid; one 2.0 s server freeze,
 its 11 Sartharion pulls rerun), against window 207 for Sartharion and 206 for

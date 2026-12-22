@@ -418,12 +418,18 @@ two and two at 10; the pick needs a DPS shaman for lust.
 design under the 8-of-10 rule. Baseline (window 106, `891b80df7`, five 25H pools per design): clean
 5/4/5, 15 kills of 15, median 0 deaths, median kill 3:51.
 
-**Reach** (`val_kyr_twins.py --reach`; `--window <report>` pools a window's pulls with its kill times).
-Before the tanks stepped in (`9aed8c1b4`, 28 25H pulls): neither twin in the stack melee's reach 48%
-of the held time (25% by the older flat 12 yd measure), Fjola over 10 yd off the stack 65% of it and
-Eydis 76%, melee behind their twin 92%, the pair losing 0.52% a second with half of the melee in reach
-and 0.33% otherwise, 27 kills, median 4:07 from the engage. The step's aim: under 10% by the flat
-measure, 90% behind, a faster kill, no more tank deaths. 25N was never pulled.
+**Reach** (`val_kyr_twins.py --reach`; `--window <report>` pools a window's pulls with its kill times),
+25H before (`9aed8c1b4`) and with (`51896ce62`) the tanks' step in, share of the held time:
+
+| | Before | With |
+|---|---|---|
+| Neither twin in the stack melee's reach (older flat 12 yd measure) | 48% (25%) | 12% (7%) |
+| Fjola / Eydis over 10 yd off the stack | 65 / 76% | 26 / 26% |
+| Melee behind their twin | 92% | 93% |
+| The pair's loss a second, half of the melee in reach / fewer | 0.52 / 0.33% | 0.56 / 0.38% |
+| Kills, median from the engage | 27 of 28, 4:07 | 29 of 30, 3:23 |
+
+25N with it: 30 of 30, 2:21.
 
 **Open**, ranked:
 
