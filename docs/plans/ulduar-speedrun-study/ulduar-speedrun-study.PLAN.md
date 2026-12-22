@@ -37,6 +37,10 @@ This wins over the tables below and over the boss docs. Numbers are the tables'.
 
 **Build in round one:**
 
+- **1, with a condition: a demolisher is topped up before it throws its gunner**, since nobody grabs crates for it while he rides
+  ([measured](facts/flame-leviathan.md#5-proposals-ranked)). The gunner whose turn comes next gets crates before the emptiest demolisher does, also when
+  part of the 25 is lost, and loads once the bar is about full. The study's additions, for the lane to tune: a demolisher that is already
+  full goes first, and the wait has a limit so the throws don't stall.
 - **2, 3, 6, 10, 12, 13, 14** as proposed. On 2 the user adds that siege gunners should help kill the adds: the cannon already takes an add before
   him (`SiegeEngineTurretAction`), so keep that order.
 - **4, changed: the off-tank braces for the Sentries instead of the raid's wait getting a limit.** He has a big defensive up before they
@@ -61,8 +65,6 @@ This wins over the tables below and over the boss docs. Numbers are the tables'.
 - **23 as a try, with two conditions.** When the user tried it, Static Disruption on everyone in the rune (+75% nature damage taken) killed the raid. So
   paladins cover the rune time with Divine Sacrifice, never the tank holding Steelbreaker. When the rune fades, healers go to their spread
   spots a few at a time, since a walking healer can only cast instants.
-
-**Waiting for the user, not to be built before an answer:** 1. They now agree the pool is 50 and asked to hear the change again.
 
 **Put off, only on a new word from the user:** 25 (for when Vezax still wipes after 7) and 27 (after 13 has passed a window).
 

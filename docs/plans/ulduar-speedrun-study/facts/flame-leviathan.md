@@ -102,6 +102,11 @@ last 5-10 energy for the refresh.
 - *Gain:* ~94 crate credits a pull are 2,350 energy, but the bars gain only ~1,290. Holding 10 stacks costs
   ~37 energy a minute per demolisher against ~48 gained today, so the crates suffice if shared. Mean stacks
   4.66 to 7.5 lifts ticks from 491k to 790k/s, the raid to 1.12M/s: **~240 s, 80 s faster (Estimate)**.
+- *The user's condition (2026-12-23):* the demolisher that throws its gunner is topped up first. In our 30 pulls a gunner is
+  away 50 s (median, p90 99; 310 rides with a seen return). Loaded with under 5 energy (82 rides) the demolisher is empty for 85%
+  of the ride, with 5-24 (52) 50%, with 25-44 (63) 32%, with 45-50 (113) 16%. Of all 402 loads 27% went out under 5 and 46%
+  under 25; the first wave leaves full, later ones at 20 (median). A full bar still runs dry in 77% of the rides, after 38 s, so
+  the driver should have his burst up before the throw and spend the bar on refreshes.
 - *Risk:* low. A crate left lying lasts 180 s (`:1300`). Detour threshold 30 (`Common.h:218`) is 60% of the
   real pool: lower it to 15-20 or hulls leave their place sooner than meant.
 - *Code:* `Common.h:151-219`, `DemolisherAction`, `DemolisherTurretAction`, `DetourToCrate`; doc section "The
