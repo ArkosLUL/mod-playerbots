@@ -39,6 +39,20 @@ constexpr float MELEE_LEAD = 4.0f / 3.0f;
 constexpr float SPIT_MIN_DIST = 5.0f;
 constexpr uint32 SPIT_LANDING_SLACK_MS = 500;
 constexpr uint32 LUST_FALLBACK_MS = 30000;
+constexpr float WALL_REACH = 20.0f;
+constexpr float WALL_BACK = 0.5f;
+constexpr float WALL_OUT_X = 0.7986f;
+constexpr float WALL_OUT_Y = 0.6018f;
+}
+
+bool OnPpFloor(Position const& at, float margin)
+{
+    if (at.GetExactDist2d(ICC_PP_CENTER) <= ROOM_RADIUS - margin)
+        return true;
+
+    float const out = (at.GetPositionX() - ICC_PP_WALL_STACK.GetPositionX()) * WALL_OUT_X +
+                      (at.GetPositionY() - ICC_PP_WALL_STACK.GetPositionY()) * WALL_OUT_Y;
+    return at.GetExactDist2d(ICC_PP_WALL_STACK) <= WALL_REACH - margin && out <= -WALL_BACK - margin;
 }
 
 uint8 PhaseOf(Unit* boss) { return boss->HealthAbovePct(80) ? 1 : (boss->HealthAbovePct(35) ? 2 : 3); }

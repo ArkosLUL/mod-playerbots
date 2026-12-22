@@ -180,11 +180,8 @@ void UpdateReceivers(PpState& st, Creature* boss, std::vector<Player*> const& me
     for (auto itr = st.receiver.begin(); itr != st.receiver.end();)
     {
         bool const carrier = std::find(st.carriers.begin(), st.carriers.end(), itr->first) != st.carriers.end();
-        itr = carrier && !PlagueBounces(st) ? std::next(itr) : st.receiver.erase(itr);
+        itr = carrier ? std::next(itr) : st.receiver.erase(itr);
     }
-
-    if (PlagueBounces(st))
-        return;
 
     Unit* victim = boss->GetVictim();
     for (ObjectGuid const& guid : st.carriers)
@@ -256,8 +253,8 @@ bool IsPpPlagueCarrier(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    return st && IsDutyBot(bot) && IsCarrier(*st, bot) && !PlagueBounces(*st) && !RiddenAbomination(bot) &&
-           !KiteCloud(*st, bot) && !IsTankHolder(bot, *st);
+    return st && IsDutyBot(bot) && IsCarrier(*st, bot) && !RiddenAbomination(bot) && !KiteCloud(*st, bot) &&
+           !IsTankHolder(bot, *st);
 }
 
 bool IsPpPlagueReceiving(PlayerbotAI* botAI)
@@ -324,8 +321,7 @@ bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch)
     if (Stand const* stand = HeldStand(botAI))
         anchor = stand->spot;
 
-    auto const accept = [](float x, float y)
-    { return Position(x, y, ICC_PP_CENTER.GetPositionZ()).GetExactDist2d(ICC_PP_CENTER) <= ROOM_RADIUS; };
+    auto const accept = [](float x, float y) { return OnPpFloor(Position(x, y, ICC_PP_CENTER.GetPositionZ())); };
     spot = FindNearestPositionClearOfHazards(bot, circles, DODGE_SWEEP_RADIUS, 2.0f, PI_F / 8.0f, &anchor, accept);
     if (spot == Position())
         return false;

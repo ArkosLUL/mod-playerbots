@@ -15,6 +15,7 @@
 #include "ICCRaidWideActions.h"
 #include "MovementActions.h"
 #include "Position.h"
+#include "PutricideRound.h"
 #include "PutricideTargets.h"
 #include "RaidDirectTargeting.h"
 #include "UseItemAction.h"
@@ -116,6 +117,9 @@ public:
 
     IccPutricidePlagueAction(PlayerbotAI* botAI) : IccPutricideWalkAction(botAI, Name) {}
     bool Execute(Event event) override;
+
+private:
+    IccPutricide::PpRound round;
 };
 
 class IccPutricideStackAction : public IccPutricideWalkAction
@@ -193,6 +197,9 @@ public:
 
     IccPutricideStandAction(PlayerbotAI* botAI) : IccPutricideWalkAction(botAI, Name) {}
     bool Execute(Event event) override;
+
+private:
+    IccPutricide::PpRound round;
 };
 
 class IccPutricideKiteBoostAction : public Action

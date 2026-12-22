@@ -100,8 +100,6 @@ int32 PushLeadMs(PpState const& st)
     return static_cast<int32>(std::min(left / rate + PUSH_SLACK_MS, PUSH_LEAD_CAP_MS));
 }
 
-bool NoAdd(PpState const& st) { return st.oozes.empty() && st.clouds.empty(); }
-
 bool DriverSaving(PpState const& st, bool heroic)
 {
     return heroic && st.phase == 1 && !st.abomination.IsEmpty() && st.abomEnergy < GATE_DRIVER_ENERGY;
@@ -262,7 +260,7 @@ void UpdateBrake(PpState& st, Player* bot, Creature* boss)
     bool hold = false;
     Unit* holder = boss->GetVictim();
     if (!holder)
-        holder = MemberOf(bot, st.waiter.Get());
+        holder = MemberOf(bot, st.phase == 3 ? st.lastTank : st.waiter.Get());
 
     if (IsDutyBot(bot) && !PlayerbotAI::IsHeal(bot) && holder && holder != bot && !RiddenAbomination(bot))
     {

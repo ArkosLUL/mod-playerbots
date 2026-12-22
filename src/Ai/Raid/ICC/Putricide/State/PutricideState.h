@@ -42,6 +42,16 @@ struct Goo
     uint32 landsMs = 0;
 };
 
+struct KiteRoute
+{
+    ObjectGuid cloud;
+    std::vector<Position> legs;
+    float minGap = 0.0f;
+    float cost = 0.0f;
+    uint32 plannedMs = 0;
+    bool holding = false;
+};
+
 struct GooOrigin
 {
     uint32 castMs = 0;
@@ -106,6 +116,7 @@ struct PpState
     uint8 phase = 1;
     bool passive = false;
     uint32 resumedMs = 0;
+    bool drank = false;
     uint32 backInMeleeMs = 0;
     float healthPct = 100.0f;
     uint32 engageMs = 0;
@@ -124,6 +135,7 @@ struct PpState
     std::vector<Puddle> puddles;
     std::unordered_map<ObjectGuid, uint32> puddleBornMs;
     uint32 pairLandedMs = 0;
+    uint32 firstPairMs = 0;
     std::vector<Bomb> bombs;
     std::vector<Goo> goo;
     std::vector<GooOrigin> gooOrigins;
@@ -141,27 +153,19 @@ struct PpState
     bool tableLost = false;
     Position spotPos;
     Position tankStand;
-    RaidObs::ObsValue<ObjectGuid> meal{"pp.meal"};
-    Position mealPoint;
-    bool mealArrived = false;
-    bool mealSeen = false;
+    RaidObs::ObsValue<Position> hold{"pp.hold"};
+    bool holdArrived = false;
     Position meleeStand;
     Position meleeFrom;
     bool meleeStandSet = false;
-    RaidObs::ObsValue<uint8> group{"pp.group"};
-    uint8 groupSpot = 0;
-    bool groupPacked = false;
-    RaidObs::ObsGuidMap<uint8> slot{"pp.slot"};
-    bool arrived = false;
-    RaidObs::ObsValue<bool> rings{"pp.rings"};
-    uint32 openingEndMs = 0;
+    RaidObs::ObsValue<bool> wall{"pp.wall"};
+    bool wallLeft = false;
     RaidObs::ObsValue<PpGate> gate{"pp.gate"};
     RaidObs::ObsValue<ObjectGuid> driver{"pp.driver"};
     std::unordered_map<ObjectGuid, uint32> risingSinceMs;
     ObjectGuid eating;
     RaidObs::ObsValue<ObjectGuid> reserve{"pp.reserve"};
-    bool reserveTrimmed = false;
-    std::unordered_set<ObjectGuid> spentReserves;
+    bool reserveEating = false;
     ObjectGuid lastTank;
     RaidObs::ObsValue<ObjectGuid> waiter{"pp.waiter"};
     RaidObs::ObsGuidMap<RaidCover> cover{"pp.cover"};
@@ -194,7 +198,7 @@ struct PpState
     RaidObs::ObsGuidMap<ObjectGuid> stay{"pp.stay"};
     RaidObs::ObsGuidSet slotHealers{"pp.slotheal"};
     RaidObs::ObsValue<ObjectGuid> rejuver{"pp.rejuv"};
-    std::unordered_map<ObjectGuid, Position> kiteDir;
+    std::unordered_map<ObjectGuid, KiteRoute> kiteRoutes;
     std::unordered_map<ObjectGuid, uint32> spitLandsMs;
 };
 
@@ -208,15 +212,12 @@ struct PpOpening
     uint32 checkedMs = 0;
     bool ritualSeen = false;
     uint32 ritualMs = 0;
-    bool placed = false;
-    uint32 placedMs = 0;
-    std::unordered_map<ObjectGuid, Position> places;
     std::unordered_map<ObjectGuid, Stand> stands;
 };
 
 PpState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
 PpOpening const* OpeningState(PlayerbotAI* botAI);
-void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to);
+void CommitPpKiteRoute(PlayerbotAI* botAI, KiteRoute const& route);
 void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit);
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds);
 Creature* KillPick(Player* bot, std::vector<Add> const& adds);
@@ -232,7 +233,9 @@ Creature* KiteCloud(PpState const& st, Player* bot);
 bool IsCarrier(PpState const& st, Player* bot);
 bool PuddlesEaten(PpState const& st);
 bool InHeroicTransition(PpState const& st);
-bool PlagueBounces(PpState const& st);
+bool AtPpTable(PpState const& st);
+bool NoAdd(PpState const& st);
+Puddle const* PuddleOf(PpState const& st, ObjectGuid guid);
 
 void TickPpEncounter(PlayerbotAI* botAI);
 void TickPpOpening(PlayerbotAI* botAI);

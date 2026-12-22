@@ -52,9 +52,6 @@ constexpr float BLINK_OFFSETS[] = {0.0f,       PI_F / 8.0f,         -PI_F / 8.0f
 constexpr float CIRCLE_GAIN = 10.0f;
 constexpr size_t SLOT_HEALERS = 2;
 constexpr uint32 SPELL_SPIRIT_OF_REDEMPTION = 27827;
-constexpr float PRESTACK_REACH = 13.0f;
-constexpr float PRESTACK_CLEAR = 4.0f;
-constexpr float PRESTACK_PARK = 1.5f;
 }
 
 bool IsSlotHealer(PpState const& st, Player* bot) { return st.slotHealers.count(bot->GetGUID()) != 0; }
@@ -64,7 +61,7 @@ namespace
 bool BusyElsewhere(PpState const& st, Player* bot)
 {
     return !bot->IsAlive() || bot->HasAura(SPELL_SPIRIT_OF_REDEMPTION) || !IsDutyBot(bot) || IsTankHolder(bot, st) ||
-           RiddenAbomination(bot) || KiteCloud(st, bot) || (IsCarrier(st, bot) && !PlagueBounces(st)) ||
+           RiddenAbomination(bot) || KiteCloud(st, bot) || IsCarrier(st, bot) ||
            bot->GetGUID() == st.driver.Get() || bot->GetGUID() == st.waiter.Get();
 }
 
@@ -76,59 +73,6 @@ bool StackRole(PpState const& st, Player* bot)
     return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) || IsTankPlayer(bot);
 }
 
-bool ClearForStack(PpState const& st, Position const& at)
-{
-    for (Puddle const& puddle : st.puddles)
-        if (puddle.at.GetExactDist2d(at) < puddle.radius + PUDDLE_GROWTH + PRESTACK_CLEAR)
-            return false;
-
-    return std::none_of(st.bombs.begin(), st.bombs.end(), [&at](Bomb const& bomb)
-                        { return bomb.at.GetExactDist2d(at) < PP_BLAST_RADIUS + PRESTACK_CLEAR; });
-}
-
-bool ReceivesPlague(PpState const& st, Player* bot)
-{
-    return std::any_of(st.receiver.begin(), st.receiver.end(),
-                       [bot](auto const& pass) { return pass.second == bot->GetGUID(); });
-}
-}
-
-Position PreStackPoint(PpState const& st)
-{
-    bool const reachable = st.spotPos.GetExactDist2d(ICC_PP_TRANSITION_STACK) <= PRESTACK_REACH;
-    return reachable && ClearForStack(st, ICC_PP_TRANSITION_STACK) ? ICC_PP_TRANSITION_STACK : st.spotPos;
-}
-
-bool PreStacking(PpState const& st, Player* bot)
-{
-    if (!InHeroicTransition(st) || st.phase < 3 || BusyElsewhere(st, bot) || IsSlotHealer(st, bot) ||
-        ReceivesPlague(st, bot) || FreshCloud(st, bot))
-        return false;
-
-    return std::all_of(st.oozes.begin(), st.oozes.end(), [](Add const& ooze) { return ooze.victim.IsEmpty(); });
-}
-
-bool TransitionStackAt(PpState const& st, Player* bot, Position& at)
-{
-    if (!InHeroicTransition(st))
-        return false;
-
-    for (Add const& ooze : st.oozes)
-        if (Player* victim = MemberOf(bot, ooze.victim))
-        {
-            at = victim->GetPosition();
-            return true;
-        }
-
-    if (st.phase < 3)
-        return false;
-
-    at = PreStackPoint(st);
-    return true;
-}
-
-namespace
-{
 Creature* RootingOoze(PpState const& st, Player* bot)
 {
     for (Add const& add : st.oozes)
@@ -186,7 +130,7 @@ Player* StackVictim(PpState const& st, Player* bot)
 bool StackDuty(PpState const& st, Player* bot)
 {
     Player* victim = StackRole(st, bot) ? StackVictim(st, bot) : nullptr;
-    return (victim && victim != bot) || PreStacking(st, bot);
+    return victim && victim != bot;
 }
 
 void UpdateStay(PpState& st, Player* bot)
@@ -300,7 +244,8 @@ bool StepOut(Player* bot, Player* victim, StackHazards const& hazards, Position&
 {
     auto const fits = [victim](float x, float y)
     {
-        return ICC_PP_CENTER.GetExactDist2d(x, y) <= ROOM_RADIUS && victim->GetExactDist2d(x, y) <= STEP_OUT_REACH;
+        return OnPpFloor(Position(x, y, ICC_PP_CENTER.GetPositionZ())) &&
+               victim->GetExactDist2d(x, y) <= STEP_OUT_REACH;
     };
 
     auto const circles = [&hazards](bool flying)
@@ -358,7 +303,7 @@ Position OozeStackPoint(Player* bot, Player* victim, StackHazards const& hazards
             float const angle = 2.0f * PI_F * step / STACK_BEARINGS;
             Position const at(victim->GetPositionX() + radius * std::cos(angle),
                               victim->GetPositionY() + radius * std::sin(angle), victim->GetPositionZ());
-            if (at.GetExactDist2d(ICC_PP_CENTER) <= ROOM_RADIUS)
+            if (OnPpFloor(at))
                 ring.push_back(at);
         }
 
@@ -409,17 +354,7 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
         return false;
 
     Player* victim = StackVictim(*st, bot);
-    if (!victim)
-    {
-        Position const at = PreStackPoint(*st);
-        if (bot->GetExactDist2d(at) <= PRESTACK_PARK)
-            return false;
-
-        spot = at;
-        return true;
-    }
-
-    if (IsCarrier(*st, victim) && !PlagueBounces(*st))
+    if (IsCarrier(*st, victim))
     {
         Creature* ooze = nullptr;
         for (Add const& add : st->oozes)
@@ -439,7 +374,7 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
         float y = victim->GetPositionY() + dy * PLAGUE_STACK;
         float const out = std::sqrt((x - ICC_PP_CENTER.GetPositionX()) * (x - ICC_PP_CENTER.GetPositionX()) +
                                     (y - ICC_PP_CENTER.GetPositionY()) * (y - ICC_PP_CENTER.GetPositionY()));
-        if (out > ROOM_RADIUS)
+        if (!OnPpFloor(Position(x, y, ICC_PP_CENTER.GetPositionZ())))
         {
             x = ICC_PP_CENTER.GetPositionX() + (x - ICC_PP_CENTER.GetPositionX()) * ROOM_RADIUS / out;
             y = ICC_PP_CENTER.GetPositionY() + (y - ICC_PP_CENTER.GetPositionY()) * ROOM_RADIUS / out;
@@ -552,7 +487,7 @@ uint32 GetPpVictimBlink(PlayerbotAI* botAI, Position& toward)
         {
             Position const landing(bot->GetPositionX() + BLINK_RANGE * std::cos(angle + offset),
                                    bot->GetPositionY() + BLINK_RANGE * std::sin(angle + offset), bot->GetPositionZ());
-            if (landing.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS || Covered(hazards, landing, 0.0f) ||
+            if (!OnPpFloor(landing) || Covered(hazards, landing, 0.0f) ||
                 landing.GetExactDist2d(ooze) < away + BLINK_MIN_GAIN)
                 continue;
 

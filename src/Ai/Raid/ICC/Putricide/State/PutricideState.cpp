@@ -7,7 +7,6 @@
 #include "PutricideState.h"
 
 #include <algorithm>
-#include <cmath>
 #include <tuple>
 #include <vector>
 
@@ -28,6 +27,7 @@ constexpr uint8 CLOUD_REPICK_STACKS = 2;
 constexpr uint8 CLOUD_BLOAT_STACKS = 10;
 constexpr int32 CLOUD_BLOAT_TICK_MS = 2000;
 constexpr uint32 STATE_STALE_MS = 1000;
+constexpr uint32 PHASE3_CROSS_MS = 3000;
 
 PpState* LiveFind(PlayerbotAI* botAI)
 {
@@ -53,18 +53,10 @@ PpOpening const* OpeningState(PlayerbotAI* botAI)
     return IdlePutricide(botAI) ? ppOpenings.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
 }
 
-void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to)
+void CommitPpKiteRoute(PlayerbotAI* botAI, KiteRoute const& route)
 {
-    PpState* st = LiveFind(botAI);
-    Player* bot = botAI->GetBot();
-    if (!st)
-        return;
-
-    float const dx = to.GetPositionX() - bot->GetPositionX();
-    float const dy = to.GetPositionY() - bot->GetPositionY();
-    float const length = std::sqrt(dx * dx + dy * dy);
-    if (length > 0.01f)
-        st->kiteDir[bot->GetGUID()] = Position(dx / length, dy / length, 0.0f);
+    if (PpState* st = LiveFind(botAI))
+        st->kiteRoutes[botAI->GetBot()->GetGUID()] = route;
 }
 
 void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit)
@@ -156,10 +148,25 @@ bool IsCarrier(PpState const& st, Player* bot)
 
 bool PuddlesEaten(PpState const& st)
 {
-    return st.phase < 3 && !st.abomination.IsEmpty() && !st.driver.Get().IsEmpty();
+    return !st.abomination.IsEmpty() && !st.driver.Get().IsEmpty();
 }
 
 bool InHeroicTransition(PpState const& st) { return st.heroic && st.passive && st.phase >= 2; }
 
-bool PlagueBounces(PpState const& st) { return st.heroic && st.phase == 3; }
+bool AtPpTable(PpState const& st)
+{
+    bool const crossed = st.phase3Ms && getMSTimeDiff(st.phase3Ms, getMSTime()) >= PHASE3_CROSS_MS;
+    return st.phase == 3 && (st.drank || (!st.passive && crossed));
+}
+
+bool NoAdd(PpState const& st) { return st.oozes.empty() && st.clouds.empty(); }
+
+Puddle const* PuddleOf(PpState const& st, ObjectGuid guid)
+{
+    for (Puddle const& puddle : st.puddles)
+        if (puddle.guid == guid)
+            return &puddle;
+
+    return nullptr;
+}
 }
