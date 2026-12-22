@@ -120,6 +120,11 @@ The Warcraft Tavern guide, reconciled with the script:
   him on its staging stand ([README.md](README.md#pre-pull-staging)).
 - **Kill order**, everyone but tanks and healers, oldest (lowest guid) first: heroic Portal, Volcano,
   Mistress, Infernal; normal Mistress, then Infernal. Portal and Volcano stop the spawns.
+- **Finish burn** (the user's call): from 12% of his health (`JARAXXUS_FINISH_HEALTH_PCT`), latched per
+  instance while he fights, a DPS bot starts no add: it finishes the one it is on, then stays on him.
+  Assist tanks keep picking adds up. 12% is his last ~20 s at any raid size, his health and the
+  raid's damage scaling together: three or four loose Infernals from a Volcano, against 11-14 s more
+  for killing it (25H: the kill came 20 s after 12% with no wave in between, 33 s with one).
 - **Tanks**: main tank on the boss; assist tank 0 on Mistresses, assist tank 1 on Infernals, taunting
   its add back off anyone else, tanks included; a lone assist tank takes Mistresses first. Tank 1
   takes an Infernal on another player first (Fel Streak lands on anyone, and its 50,000 threat keeps
@@ -128,7 +133,8 @@ The Warcraft Tavern guide, reconciled with the script:
   is not walked to the portal for cleave: it spawns 15 yd from him anyway.
 - **Heroic Portal**: melee DPS bots targeting one or inside 12 yd of it keep 14 yd from it, from 1 s
   before its next Mistress (its aura's periodic timer) until each of its Mistresses has a victim,
-  stepping out toward him, where the melee go once she has picked; ranged keep killing it. The guide
+  stepping out toward him, where the melee go once she has picked; ranged keep killing it. In the
+  finish burn only a melee still on the portal does. The guide
   has no such step; it follows from her arrival hit and nearest-unit opener. A portal living past
   12 s drops a second Mistress: on three 25H kills (2026-10-22 to 10-25) with a human assist tank,
   the old hold (until she was on a tank) kept melee off portal 2 for 3-7 s, it lived 12.3-13.5 s,
@@ -239,7 +245,8 @@ plugs in by predicting its own hit and wiring the two nodes and the holds below.
 Direct, no icon or `rti` ([README.md](README.md#targeting-is-direct-no-raid-icons)).
 
 - **DPS** (`IsToCDpsBot`): `GetJaraxxusDpsTarget`, while the gate is open: a player's skull on him
-  or an add, else the kill-order add, else him once in combat.
+  or an add, else the kill-order add (in the finish burn only the one it is on), else him once in
+  combat.
   `jaraxxus dps target guard` zeroes `dps assist`.
 - **Tanks** `Attack()` their unit from their hold. `jaraxxus tank target guard` zeroes `tank assist`
   on the three holds' own trigger tests (`JaraxxusMainTankHolds`, `JaraxxusAssistTankHolds`), so a
@@ -330,6 +337,7 @@ the five multipliers and the six rules. The Jaraxxus rows, under `--notes jaraxx
 |---|---|---|
 | `netherpower` | latch | His Nether Power stacks, the only record: his auras are never traced |
 | `focus` | latch | The DPS kill-order add's guid, `0` for none; kept current under a skull |
+| `finish` | latch | `1` from the finish burn's start to his death or a wipe |
 | `absorb` | latch | The Incinerate Flesh target's absorb left, `0` with none: a heal row reads `a = 0` under it |
 | `dps` | per bot | The DPS pick's branch: `skull`, `add`, `boss`, `none`. No reader section |
 | `addtank` | per assist tank | The add it holds, `0` for none; absent when every assist tank is human |
@@ -369,3 +377,6 @@ banner names declared probes the pull never wrote.
 - `--cover`: per Burning Inferno against its first tick, hits, damage and deaths; the raid cooldowns
   cast within 5 s either side, the `toc.cover` deal, the personal buttons and `toc.personal` picks,
   and the Evasion or Deterrence spent; how many were covered by 1 s past the first tick.
+- `--finish`: from the last portal or volcano to appear, and from his first sample at 12% or less, his
+  health, the seconds to the end and who died in them; when the bots latched the finish, and the
+  share of the DPS bots' target samples from 12% on spent on adds.

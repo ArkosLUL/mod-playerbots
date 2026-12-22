@@ -88,6 +88,13 @@ void RefreshScan(Player* bot, JaraxxusScan& scan)
          {&scan.bosses, &scan.portals, &scan.volcanoes, &scan.mistresses, &scan.infernals})
         std::sort(guids->begin(), guids->end());
 }
+
+void RefreshFinish(Player* bot, JaraxxusState& state)
+{
+    Unit* boss = FindJaraxxus(bot);
+    state.finish = boss && boss->IsInCombat() &&
+                   (state.finish.Get() || boss->GetHealthPct() <= JARAXXUS_FINISH_HEALTH_PCT);
+}
 }
 
 void TickJaraxxus(PlayerbotAI* botAI)
@@ -98,6 +105,7 @@ void TickJaraxxus(PlayerbotAI* botAI)
 
     JaraxxusState& state = jaraxxusStates.For(bot->GetInstanceId());
     RefreshScan(bot, state.scan);
+    RefreshFinish(bot, state);
     TraceAddTanks(botAI, state);
     if (!RaidObs::Active())
         return;

@@ -45,4 +45,10 @@ JaraxxusMine* Mine(Player* self)
     JaraxxusState* state = FindState(self);
     return state ? &state->mine[self->GetGUID()] : nullptr;
 }
+
+bool JaraxxusFinishing(Player* bot)
+{
+    JaraxxusState const* state = StateOf(bot);
+    return state && state->finish.Get();
+}
 }

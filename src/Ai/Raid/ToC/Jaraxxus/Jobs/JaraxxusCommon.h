@@ -39,6 +39,8 @@ inline constexpr float JARAXXUS_PORTAL_TRIGGER = 12.0f;
 inline constexpr float JARAXXUS_PORTAL_CLEAR = 14.0f;
 inline constexpr uint32 JARAXXUS_PORTAL_SPAWN_LEAD_MS = 1000;
 
+inline constexpr float JARAXXUS_FINISH_HEALTH_PCT = 12.0f;
+
 inline constexpr float JARAXXUS_THREAT_CAP = 0.9f;
 inline constexpr float JARAXXUS_THREAT_RELEASE = 0.8f;
 

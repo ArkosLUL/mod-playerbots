@@ -49,11 +49,13 @@ struct JaraxxusState
     RaidObs::ObsValue<ObjectGuid> focus{"jaraxxus.focus"};
     RaidObs::ObsGuidMap<ObjectGuid> addTank{"jaraxxus.addtank"};
     RaidObs::ObsValue<uint32> absorb{"jaraxxus.absorb"};
+    RaidObs::ObsValue<bool> finish{"jaraxxus.finish"};
 };
 
 JaraxxusState const* StateOf(Player* bot);
 JaraxxusScan const* ScanFor(Player* bot);
 JaraxxusMine* Mine(Player* self);
+bool JaraxxusFinishing(Player* bot);
 void TickJaraxxus(PlayerbotAI* botAI);
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Score a Lord Jaraxxus pull from a RaidObs trace: Fel Fireball, Nether Power, Incinerate Flesh,
-Legion Flame, the adds.
+Legion Flame, the adds, the finish.
 
     lord_jaraxxus.py <file>               every section
     lord_jaraxxus.py <file> --boss        Fel Fireball landed or kicked and by whom, Fel Lightning chains and their cost
@@ -9,6 +9,8 @@ Legion Flame, the adds.
     lord_jaraxxus.py <file> --flame       each carrier's walk and spacing, dodge ping-pong, who stood in fire
     lord_jaraxxus.py <file> --adds        each add's life and victims, focus and add tanks, portal life, the Kiss
     lord_jaraxxus.py <file> --cover       raid cooldowns and personal buttons against each Burning Inferno
+    lord_jaraxxus.py <file> --finish      his health at the last wave and the time and deaths from there, and from
+                                          the finish burn's health on, with the DPS time spent on adds
 
 What the generic views miss here, and what this reads instead:
 
@@ -104,6 +106,7 @@ INTERRUPTER_KEY = "jaraxxus.interrupter"
 FLAME_KEY = "jaraxxus.flame"
 ABSORB_KEY = "jaraxxus.absorb"
 PORTAL_KEY = "jaraxxus.portal"
+FINISH_KEY = "jaraxxus.finish"
 COVER_KEY = "toc.cover"
 PERSONAL_KEY = "toc.personal"
 AVOID = "jaraxxus avoid legion flame"
@@ -113,6 +116,7 @@ KISS_HOLD = "jaraxxus kiss cast hold"
 FLAME_RADIUS = radius("JARAXXUS_LEGION_FLAME_RADIUS")
 RAID_CLEAR = radius("JARAXXUS_FLAME_CARRIER_RAID_CLEAR")
 BOSS_CLEAR = radius("JARAXXUS_FLAME_CARRIER_BOSS_CLEAR")
+FINISH_HEALTH = radius("JARAXXUS_FINISH_HEALTH_PCT")
 
 # Fel Fireball flies at 25 yd/s, so its hit trails the cast end by well under this. Its DoT shares the
 # spell id, but the next cast starts 10 s or more after the last, past every tick.
@@ -1140,6 +1144,74 @@ def show_cover(trace: Trace) -> None:
           " personal span")
 
 
+def finish(trace: Trace) -> dict | None:
+    """The pull's end from two starts: `wave`, the last portal or volcano to appear, and `low`, his first
+    sample at `FINISH_HEALTH` % or less. Each holds its time, his health then, the ms to the end and who
+    died in them. `adds` is the DPS bots' target time from `low` on spent on adds, `latch` when the
+    bots' own finish began. None with no sample of him."""
+    samples = Samples(trace)
+    track = sorted((when, row[5]) for guid in boss_guids(trace) for when, row in zip(*samples.rows.get(guid, ((), ())))
+                   if row[5] > 0)
+    if not track:
+        return None
+    end = pull_end(trace)
+    deaths = combat_deaths(trace)
+
+    def since(when: int) -> dict:
+        before = [health for at, health in track if at <= when]
+        return {"t": when, "health": before[-1] if before else track[0][1], "left": end - when,
+                "deaths": [death.get("g") for death in deaths if death["t"] >= when]}
+
+    waves = [(row["first"], row["kind"]) for row in add_rows(trace, samples)
+             if row["kind"] in ("portal", "volcano") and row["first"] is not None]
+    low = next((when for when, health in track if health <= FINISH_HEALTH), None)
+    latch = next((rec["t"] for rec in notes(trace, FINISH_KEY) if str(rec.get("txt")) == "1"), None)
+    return {
+        "wave": {"kind": max(waves)[1], **since(max(waves)[0])} if waves else None,
+        "low": since(low) if low is not None else None,
+        "adds": add_target_share(trace, samples, low) if low is not None else None,
+        "latch": latch,
+    }
+
+
+def add_target_share(trace: Trace, samples: Samples, start: int) -> float | None:
+    """Share of the DPS bots' living samples from `start` on, among those targeting him or an add, that
+    targeted an add."""
+    adds = {guid for entry, _ in ADD_KINDS for guid in guids_of_entry(trace, entry)}
+    units = adds | boss_guids(trace)
+    bots = [guid for guid in roster_guids(trace)
+            if trace.role(guid) in ("melee", "ranged") and guid not in trace.humans]
+    targets = [row[7] for guid in bots for _, row in samples.between(guid, start, pull_end(trace))
+               if row[5] > 0 and len(row) > 7 and row[7] in units]
+    return share(targets, lambda target: target in adds)
+
+
+def show_finish(trace: Trace) -> None:
+    print("FINISH")
+    row = finish(trace)
+    if row is None:
+        print("  he was never sampled")
+        return
+
+    def died(guids) -> str:
+        return ", ".join(trace.name(guid) for guid in guids) or "nobody"
+
+    wave = row["wave"]
+    if wave is None:
+        print("  no portal or volcano")
+    else:
+        print(f"  last wave: {wave['kind']} at {clock(wave['t'])}, him {wave['health']:.1f}%, {wave['left'] / 1000:.1f} s"
+              f" to the end, died in them: {died(wave['deaths'])}")
+    low = row["low"]
+    if low is None:
+        print(f"  never at {FINISH_HEALTH:.0f}% or less")
+        return
+    latched = f"latched {clock(row['latch'])}" if row["latch"] is not None else "never latched"
+    on_adds = "-" if row["adds"] is None else f"{row['adds']:.0%}"
+    print(f"  {FINISH_HEALTH:.0f}% or less from {clock(low['t'])} ({latched}), {low['left'] / 1000:.1f} s to the end, DPS"
+          f" on adds {on_adds} of it, died in them: {died(low['deaths'])}")
+
+
 SECTIONS = (
     ("boss", "Fel Fireball landed or kicked and by whom, Fel Lightning chains and their cost", show_boss),
     ("nether", "Nether Power stacks and the casts that stripped them", show_nether),
@@ -1148,6 +1220,8 @@ SECTIONS = (
     ("adds", "add lifetimes and victims, focus and add tank changes, heroic portal life, Mistress' Kiss",
      show_adds),
     ("cover", "raid cooldowns and personal buttons against each Burning Inferno", show_cover),
+    ("finish", "his health, the time and the deaths from the last wave and from the finish burn's health on, the DPS"
+     " time on adds in it", show_finish),
 )
 
 

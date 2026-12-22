@@ -32,6 +32,16 @@ Creature* FirstSelectable(Player* bot, std::vector<ObjectGuid> const& guids)
 
     return nullptr;
 }
+
+Unit* DpsAdd(PlayerbotAI* botAI)
+{
+    if (!JaraxxusFinishing(botAI->GetBot()))
+        return GetJaraxxusFocusAdd(botAI);
+
+    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    return IsJaraxxusAdd(current) && current->IsAlive() && !current->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ? current
+                                                                                                         : nullptr;
+}
 }
 
 Unit* GetJaraxxusFocusAdd(PlayerbotAI* botAI)
@@ -77,9 +87,9 @@ Unit* GetJaraxxusDpsTarget(PlayerbotAI* botAI)
         target = GetRaidHumanSkull(botAI, belongs);
         if (target)
             branch = "skull";
-        else if (Unit* focus = GetJaraxxusFocusAdd(botAI))
+        else if (Unit* add = DpsAdd(botAI))
         {
-            target = focus;
+            target = add;
             branch = "add";
         }
         else if (Unit* boss = GetJaraxxus(botAI); boss && boss->IsInCombat())

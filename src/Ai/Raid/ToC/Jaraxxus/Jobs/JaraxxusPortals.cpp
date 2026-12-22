@@ -26,7 +26,7 @@ bool ClearsPortal(PlayerbotAI* botAI, Creature* portal, JaraxxusScan const& scan
 {
     Player* bot = botAI->GetBot();
     if (botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() != portal &&
-        bot->GetExactDist2d(portal) >= JARAXXUS_PORTAL_TRIGGER)
+        (JaraxxusFinishing(bot) || bot->GetExactDist2d(portal) >= JARAXXUS_PORTAL_TRIGGER))
         return false;
 
     AuraEffect const* spawn =
