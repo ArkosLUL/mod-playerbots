@@ -3029,7 +3029,7 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
       2478.57), 6 yd from S. The holder at Tout stays within 38 yd of it in
       96-98% of ground Colds (S 1-2%) and she stays over 25.5 yd off it in
       93-98%. Floor and mesh fine, sight to T and Tout. The heal-range nodes
-      go. The last phase is in 385;
+      go. The last phase is in 384;
     - a paladin under its Frost Resistance Aura steps out like the other melee
       (step to Tout 38 yd, the aura reaches 40);
     - S and H stay on that ground, first to last phase, while S lies 28-36 yd
@@ -3044,75 +3044,71 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     waits there for the next cast (0-5 s later) and leaves only if it is not
     picked: 240 of 520 were picked again within 6 s, after 34 yd of walking
     to S and back.
-384. **Sindragosa last-phase tombs closer, melee make room** (2026-12-22,
-    replaces 245's spots). The user: "Tombs in Phase 3 should be placed closer
-    to the Sindragosa, melee can adjust to make space for it. The goal is to
-    cut the time needed to move". Now a hide starts 21.6 (A) and 14-15 yd (B)
-    from the tomb for melee, 19.7 and 17.5 for ranged, and every role moves
-    33-36% of the phase. Limits: a hide has to clear the Cold (385), so 27 yd
-    off her with the hide 4 yd behind the tomb; Ice Tomb splashes 10 yd, the
-    code keeps 12. Spots, polar from her (lane may tune 2 yd and 5°):
-    - A 328°/23 (4438.70, 2472.38), its hide 328°/27 (4442.09, 2470.26);
-      B 32°/23 (4438.70, 2496.76), its hide 32°/27 (4442.09, 2498.88);
-    - last-phase M 0°/17 (4436.19, 2484.57), 12.4 yd off both. T, Tout and F
-      stay (383). F is 9.4 yd from A, inside the splash: the free tank leaves
-      it for each beacon already (326), so check he is 12 yd off A as its tomb
-      lands.
-    Walks to a hide become 15 yd for melee (25 to A and 17 to B before) and 16
-    for ranged (21 and 19). Floor and mesh fine at L and with her 6.3 yd east;
-    each hide is out of her sight for six turns of the ice block. Traps: after
-    one drift B is 12.05 yd off S, after two 10.5, so turn B away from S then;
-    A up hides the holder from H, B's hide never sees him (healers: 385).
-    Then the user, on this plan: "The tomb can get closer, the dodge is just to
-    assume position behind it so there is less walk when bots need to hide
-    behind the tomb". Closer is settled; **one spot instead of two is proposed
-    and waits for the user**. It would replace A, B and M 0° above:
-    - every last-phase tomb at 336°/20 from her (4437.46, 2476.44), M stays at
-      13°/17 (12.1 yd off it), holder 20.8 off. A tomb nearer than 20 saves
-      melee at most 1-2 yd more, since all must stand 12 yd off its landing,
-      and costs ranged as much: they stand at 30.
+384. **Sindragosa last-phase tombs in one closer spot** (2026-12-22, replaces
+    245's two spots and their alternation). The user: "Tombs in Phase 3 should
+    be placed closer to the Sindragosa, melee can adjust to make space for it.
+    The goal is to cut the time needed to move", then "The tomb can get closer,
+    the dodge is just to assume position behind it so there is less walk when
+    bots need to hide behind the tomb", then "One tomb spot sounds good". Now a
+    hide starts 14-22 yd from the tomb for melee, 17.5-20 for ranged, and every
+    role moves 33-36% of the phase. Polar from her (lane may tune 2 yd and 5°):
+    - every last-phase tomb at 336°/20 (4437.46, 2476.44). M stays 13°/17, 12.1
+      yd off it, the holder is 20.8 off. A tomb nearer than 20 saves melee at
+      most 1-2 yd, since all must stand 12 yd off its landing (splash 10), and
+      costs ranged as much: they stand at 30.
     - hides, all out of her sight for six turns of the block and eyes 0-12 yd
       up: melee 339°/24 (4441.60, 2475.97), 14 yd from M; ranged 339°/28
-      (4445.33, 2474.54), 11 yd from S, also outside the Cold; holder healers
-      333°/28 (4444.14, 2471.86), T (25.5 yd) and Tout (28.8) in sight. The
-      block's sure shadow is only about 2 yd to each side of its middle. S
-      never sees T past this tomb, so holder healers stand on the tank's side
-      all last phase, about (28, -20) from L (4447.19, 2464.57): T and Tout in
-      sight. Melee go on to 28 yd for a Cold.
-    - one spot works on time: Buffet drops 8 s after the last stack, the next
-      tomb lands 18 s or more after the last one and 8 s or more after a Cold.
-      The old tomb breaks once nobody hides behind it, before the next beacon's
-      tomb lands. Node 455 is 20 yd from the ranged hide: no carrier with
-      Instability there in the last phase.
+      (4445.33, 2474.54), 11 yd from S; holder healers 333°/28 (4444.14,
+      2471.86), T (25.5 yd) and Tout (28.8) in sight. The block's sure shadow is
+      only about 2 yd to each side of its middle.
+    - S never sees T past this tomb, so holder healers stand on the tank's side
+      all last phase, about (28, -20) from L (4447.19, 2464.57), T and Tout in
+      sight. Floor and mesh fine at every place above.
+    - T, Tout and F stay (383). F is 7.7 yd from the tomb, inside the splash:
+      the free tank leaves it for each beacon already (326), so check he is
+      12 yd off as the tomb lands.
+    - node 455 is 20 yd from the ranged hide: no carrier with Instability there
+      in the last phase.
+    Why guides use two spots (Wowhead, the animated guide, checked for the
+    user): the next tomb must not freeze those still behind the last one, and
+    the last one stays as cover until the next is up. Wowhead's price for it:
+    behind the far tomb healers lose the tank. Their beacon comes every 15 s,
+    ours every 18-22. Window 204 (30 pulls): hides end a median 11-13 s after
+    the landing, the next tomb lands at 20-21, and 2 s before that 9% of hides
+    at 25H and 21% at 25N still ran. So with one spot:
+    - as a beacon's player walks in, whoever still hides steps out to 12 yd and
+      goes behind the new tomb as it lands, at worst one Buffet pulse (6 s);
+      nobody starts a hide the next landing would cut short;
+    - the old tomb breaks as the next one lands, as now.
+    Back out to two spots if a last-phase beacon freezes anyone but its player
+    in 3 or more of 30 pulls, or non-tanks' peak Buffet stacks rise.
 385. **Sindragosa last-phase Cold dodged behind the tomb** (2026-12-22). The
     user: "In phase 3 it makes sense to dodge Blistering Cold behind the
     Tomb". The tomb does not stop the Cold (70123 ignores line of sight at
-    every difficulty), so its hide has to be outside 25 yd: 384's is at 27.
-    One walk then dodges the Cold and drops Mystic Buffet, and Icy Grip skips
-    anyone already out of her sight there. A tomb stood at the grip in 69 of
-    75 last-phase Colds and lasted until the Cold landed in 65. So in the last
-    phase, T being the grip:
-    - T-8 s or earlier (median 9.3): the beacon; its player walks to A or B,
+    every difficulty), so the dodge is 28 yd out in the tomb's shadow (384's
+    ranged hide). One walk then dodges the Cold and drops Mystic Buffet, and
+    Icy Grip skips anyone already out of her sight there. A tomb stood at the
+    grip in 69 of 75 last-phase Colds and lasted until the Cold landed in 65.
+    So in the last phase, T being the grip:
+    - T-8 s or earlier (median 9.3): the beacon; its player walks to the spot,
       everyone else keeps 12 yd off. T-13 to T-0.1 (median 1.7): the tomb.
     - T: the grip pulls everyone she sees; one already hiding stays. Tanks do
       what they do now.
     - T+1 to T+6, the cast: melee, ranged and raid healers run round the block
-      to the hide, about 30 yd, 4.3 s, past 25 yd after 3.8. Disengage and
-      Blink go that way and land clear of the tomb. A warlock teleports to its
-      circle on S and walks the 16 yd on only if its Buffet is due.
-    - Holder healers: A up, they stand at S (T in sight for six turns, Tout
-      not) and dodge behind A (Tout in sight for six turns, T for three).
-      Else they stand and dodge at H (T and Tout in sight with B up).
+      to 28 yd in its shadow, about 30 yd, 4.3 s, past 25 yd after 3.8.
+      Disengage and Blink go that way and land clear of the tomb. A warlock
+      teleports to its circle on S and walks the 11 yd on only if its Buffet
+      is due. Holder healers dodge at their own hide or stand, both outside
+      the Cold with the holder in sight.
     - After T+6 each stays hidden until its Buffet is gone (8 s at most),
-      hitting the tomb. The next beacon (median 4.8 s after the Cold lands)
-      takes the other spot.
+      hitting the tomb. The next beacon goes out a median 4.8 s after the Cold
+      lands (1.1 at least), its tomb 7 s later.
     - The tomb's own hold stays: `IsSgTombHeld` keeps the newest one up until
       the next tomb or until its prisoner is in danger (Asphyxiation 22.5 s
-      in). If it breaks early, the hide is still outside the Cold.
-    - No tomb up, or a beacon on its spot: S, H and the melee step, as on the
+      in). If it breaks early, 28 yd is still outside the Cold.
+    - No tomb up, or a beacon on the spot: S, H and the melee step, as on the
       ground. A heroic carrier with Instability goes to its place, never one
-      under 21.5 yd from the hide in use (node 455 is 15.8 from A's, place 4
-      10.7 from B's).
+      under 21.5 yd from the hides.
     This also ends `OwnColdSpot`'s edge spots 10-24 yd off her: 16 of the 21
     healers hit in that phase were on its `own` run.
 
