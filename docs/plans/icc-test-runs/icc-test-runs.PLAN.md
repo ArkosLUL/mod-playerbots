@@ -3063,6 +3063,27 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     each hide is out of her sight for six turns of the ice block. Traps: after
     one drift B is 12.05 yd off S, after two 10.5, so turn B away from S then;
     A up hides the holder from H, B's hide never sees him (healers: 385).
+    Then the user, on this plan: "The tomb can get closer, the dodge is just to
+    assume position behind it so there is less walk when bots need to hide
+    behind the tomb". Closer is settled; **one spot instead of two is proposed
+    and waits for the user**. It would replace A, B and M 0° above:
+    - every last-phase tomb at 336°/20 from her (4437.46, 2476.44), M stays at
+      13°/17 (12.1 yd off it), holder 20.8 off. A tomb nearer than 20 saves
+      melee at most 1-2 yd more, since all must stand 12 yd off its landing,
+      and costs ranged as much: they stand at 30.
+    - hides, all out of her sight for six turns of the block and eyes 0-12 yd
+      up: melee 339°/24 (4441.60, 2475.97), 14 yd from M; ranged 339°/28
+      (4445.33, 2474.54), 11 yd from S, also outside the Cold; holder healers
+      333°/28 (4444.14, 2471.86), T (25.5 yd) and Tout (28.8) in sight. The
+      block's sure shadow is only about 2 yd to each side of its middle. S
+      never sees T past this tomb, so holder healers stand on the tank's side
+      all last phase, about (28, -20) from L (4447.19, 2464.57): T and Tout in
+      sight. Melee go on to 28 yd for a Cold.
+    - one spot works on time: Buffet drops 8 s after the last stack, the next
+      tomb lands 18 s or more after the last one and 8 s or more after a Cold.
+      The old tomb breaks once nobody hides behind it, before the next beacon's
+      tomb lands. Node 455 is 20 yd from the ranged hide: no carrier with
+      Instability there in the last phase.
 385. **Sindragosa last-phase Cold dodged behind the tomb** (2026-12-22). The
     user: "In phase 3 it makes sense to dodge Blistering Cold behind the
     Tomb". The tomb does not stop the Cold (70123 ignores line of sight at
