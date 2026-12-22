@@ -387,6 +387,16 @@ bool SartharionMainTankHoldAction::Execute(Event /*event*/)
         return IssueMove(MAIN_TANK_DRAG_X, MAIN_TANK_DRAG_Y, MovementPriority::MOVEMENT_COMBAT, false);
     }
 
+    if (MainTankAwaitsBoss(bot))
+    {
+        if (bot->isMoving())
+        {
+            bot->StopMoving();
+            AI_VALUE(LastMovement&, "last movement").clear();
+        }
+        return false;
+    }
+
     ClampDestination(x, y);
 
     if (FissureBlocks(bot, x, y))

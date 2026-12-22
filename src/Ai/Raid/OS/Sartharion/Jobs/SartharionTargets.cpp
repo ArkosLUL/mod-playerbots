@@ -42,6 +42,7 @@ std::vector<std::vector<uint32>> const PLATFORM_PRIORITY = {
 constexpr float PLATFORM_ADD_RANGE = 30.0f;
 constexpr float WHELP_SPLASH_REACH = 12.0f;
 constexpr uint32 LOOSE_BLAZE_MS = 2000;
+constexpr float TRICKS_RANGE = 20.0f;
 
 bool InTiers(std::vector<std::vector<uint32>> const& tiers, uint32 entry)
 {
@@ -347,6 +348,12 @@ Player* RedirectTankFor(Player* bot)
     if (!bot || bot->getClass() != CLASS_ROGUE)
         return RedirectTarget(bot);
 
+    if (EncounterElapsedMs(bot) < PULL_WINDOW_MS)
+    {
+        Player* mainTank = EncounterHelpers::GetGroupMainTank(bot);
+        return mainTank && bot->GetDistance(mainTank) <= TRICKS_RANGE ? mainTank : nullptr;
+    }
+
     Unit* victim = bot->GetVictim();
     if (!victim)
         return nullptr;
@@ -356,6 +363,12 @@ Player* RedirectTankFor(Player* bot)
 
     Unit* boss = GetSartharion(bot);
     return boss && victim == boss ? EncounterHelpers::GetGroupMainTank(bot) : nullptr;
+}
+
+bool TricksKeptForTanks(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return SartharionEncounterActive(bot) && (!DrakesGone(bot) || EncounterElapsedMs(bot) < PULL_WINDOW_MS);
 }
 
 void UpdateLooseBlazes(SartharionEncounterState& state, Player* bot)

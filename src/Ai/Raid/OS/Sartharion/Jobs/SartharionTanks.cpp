@@ -18,10 +18,23 @@
 #include "SharedDefines.h"
 #include "Strategy.h"
 
+#include <cmath>
 #include <list>
 
 namespace OsSartharion
 {
+namespace
+{
+constexpr float TANK_LANE_SLACK_X = 3.0f;
+constexpr float BOSS_TAUNT_RANGE = 30.0f;
+
+bool InTankLane(Player* bot)
+{
+    return std::abs(bot->GetPositionX() - TANK_HOLD_LEFT_X) <= TANK_LANE_SLACK_X &&
+           bot->GetPositionY() <= TANK_CORRIDOR_LEFT_Y + TANK_ARRIVAL_TOLERANCE;
+}
+}
+
 bool MainTankDragDone(Player* bot)
 {
     SartharionEncounterState const* state = SartharionStateOf(bot);
@@ -38,6 +51,23 @@ uint32 MainTankDragStartedMs(Player* bot)
 {
     SartharionEncounterState const* state = SartharionStateOf(bot);
     return state ? state->mainTankDragStartedMs : 0;
+}
+
+bool MainTankAwaitsBoss(Player* bot)
+{
+    if (!PlayerbotAI::IsMainTank(bot) || !MainTankDragDone(bot) || !InTankLane(bot))
+        return false;
+
+    Unit* boss = GetSartharion(bot);
+    if (!boss || !bot->IsWithinCombatRange(boss, BOSS_TAUNT_RANGE))
+        return false;
+
+    Unit* victim = boss->GetVictim();
+    if (victim == bot)
+        return boss->isMoving() || !bot->IsWithinMeleeRange(boss);
+
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    return !holder || !PlayerbotAI::IsTank(holder);
 }
 
 Unit* DemoralizeTargetFor(PlayerbotAI* botAI)

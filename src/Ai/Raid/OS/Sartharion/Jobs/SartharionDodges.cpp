@@ -82,7 +82,7 @@ bool NeedsPlatformReturn(Player* bot)
     if (!InsideRoom(bot))
         return true;
 
-    if (PlayerbotAI::IsMainTank(bot) && !MainTankDragDone(bot))
+    if (PlayerbotAI::IsMainTank(bot) && (!MainTankDragDone(bot) || MainTankAwaitsBoss(bot)))
         return false;
 
     return OffThePlatform(bot);

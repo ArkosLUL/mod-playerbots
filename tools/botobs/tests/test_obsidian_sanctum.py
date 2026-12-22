@@ -429,7 +429,7 @@ class SartharionPull(unittest.TestCase):
 
 
 class SartharionOpening(unittest.TestCase):
-    def opening(self, folder: str, moving: int) -> Trace:
+    def opening(self, folder: str, moving: int, extra: tuple[dict, ...] = ()) -> Trace:
         records = pull("sartharion", 28860, "Sartharion", [
             note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
             note(0, 0, sartharion.DRAG_DONE_KEY, "0"),
@@ -441,7 +441,9 @@ class SartharionOpening(unittest.TestCase):
             {"t": 10000, "e": "cast", "s": TANK, "sp": sartharion.SPELL_DEMORALIZE, "tgt": BOSS},
             {"t": 35000, "e": "cast", "s": TANK, "sp": sartharion.SPELL_DEMORALIZE, "tgt": BOSS},
             {"t": 36000, "e": "cast", "s": ROGUE, "sp": sartharion.SPELL_DEMORALIZE, "tgt": BOSS},
+            *extra,
         ])
+        records.sort(key=lambda rec: rec.get("t", -1))
         records[0]["roster"][0]["c"] = sartharion.WARRIOR
         return load(folder, f"615_9_sartharion_179200000{moving + 2}.ndjson", records)
 
@@ -454,11 +456,80 @@ class SartharionOpening(unittest.TestCase):
             self.assertIn("Sartharion at the latch: still moving; 6 s later at (3222, 497) facing 92 degrees",
                           printed(sartharion, trace))
 
+    def test_off_his_place_and_the_pulls_redirects(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = self.opening(folder, 0, (
+                {"t": 400, "e": "cast", "s": ROGUE, "sp": sartharion.SPELL_TRICKS, "tgt": MAGE},
+                {"t": 500, "e": "cast", "s": MAGE, "sp": sartharion.SPELL_MISDIRECTION, "tgt": TANK},
+                {"t": 31000, "e": "cast", "s": ROGUE, "sp": sartharion.SPELL_TRICKS, "tgt": OFFTANK},
+                {"t": 41000, "e": "snap", "u": [[BOSS, 3230.0, 507.0, 58.6, 2.4, 80.0, 0.0, TANK, 0, 5]]},
+                {"t": 42000, "e": "death", "g": TANK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
+                {"t": 50000, "e": "snap", "u": [[BOSS, 3260.0, 540.0, 58.6, 2.4, 80.0, 0.0, MAGE, 0, 5]]},
+                {"t": 53000, "e": "snap", "u": [[BOSS, 3260.0, 540.0, 58.6, 2.4, 80.0, 0.0, MAGE, 0, 5]]},
+            ))
+            self.assertEqual([(span["t"], span["end"], round(span["yards"], 1)) for span in sartharion.off_place(trace)],
+                             [(14000, 20000, 10.8)])
+            text = printed(sartharion, trace)
+            self.assertIn("Sartharion off his place: 0:14-0:20 up to 11 yd at (3222, 497)\n", text)
+            self.assertIn("redirects at the pull: Tricks 0:00.400 Shiv on Frost (ranged), "
+                          "Misdirection 0:00.500 Frost on Bulwark (tank)\n", text)
+
     def test_the_shout_is_the_warrior_main_tanks_own(self):
         with tempfile.TemporaryDirectory() as folder:
             trace = self.opening(folder, 0)
             self.assertEqual(sartharion.demoralize_cover(trace), (2, 55000, 90000))
             self.assertIn("Demoralizing Shout by the main tank: 2 cast(s), up 61% of 1:30.000", printed(sartharion, trace))
+
+
+class DrakesAliveTogether(unittest.TestCase):
+    TENEBRON, SHADRON, VESPERON = 4294968701, 4294968702, 4294968703
+
+    def records(self) -> list[dict]:
+        def row(when: int, *units: tuple[int, float]) -> dict:
+            return {"t": when, "e": "snap", "u": [[guid, 3250.0, 550.0, 58.0, 0.0, hp, 0.0, OFFTANK]
+                                                  for guid, hp in units]}
+
+        return pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(0, 0, sartharion.BURST_KEY, "0"),
+            note(0, 0, sartharion.LUST_KEY, "0"),
+            note(33000, 0, sartharion.BURST_KEY, "1"),
+            note(60000, 0, sartharion.LUST_KEY, "1"),
+            {"t": 1, "e": "unit", "g": self.TENEBRON, "en": 30452, "n": "Tenebron"},
+            {"t": 1, "e": "unit", "g": self.SHADRON, "en": 30451, "n": "Shadron"},
+            {"t": 1, "e": "unit", "g": self.VESPERON, "en": 30449, "n": "Vesperon"},
+            row(20000, (self.TENEBRON, 100.0), (self.SHADRON, 100.0), (self.VESPERON, 100.0)),
+            row(30000, (self.TENEBRON, 98.0)),
+            row(60000, (self.TENEBRON, 10.0), (self.SHADRON, 99.0)),
+            row(63500, (self.TENEBRON, 1.0), (self.SHADRON, 90.0)),
+            row(64000, (self.TENEBRON, 0.0), (self.SHADRON, 85.0)),
+            row(75000, (self.SHADRON, 2.0), (self.VESPERON, 100.0)),
+            row(76000, (self.SHADRON, 0.0), (self.VESPERON, 100.0)),
+            row(80000, (self.VESPERON, 99.0)),
+        ])
+
+    def test_the_overlap_runs_from_the_later_ones_first_damage(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000060.ndjson", self.records())
+            self.assertEqual(sartharion.drake_lives(trace),
+                             {"Tenebron": (30000, 63500), "Shadron": (60000, 75000), "Vesperon": (80000, 80000)})
+            self.assertEqual(sartharion.drake_overlaps(trace),
+                             {("Tenebron", "Shadron"): 3500, ("Shadron", "Vesperon"): -5000})
+            text = printed(sartharion, trace)
+            self.assertIn("  Tenebron and Shadron alive together: 3.5 s\n", text)
+            self.assertIn("  Shadron and Vesperon alive together: never, 5.0 s between them\n", text)
+            self.assertIn("burst window: open at 0:33.000, Heroism from 1:00.000\n", text)
+
+    def test_many_pulls_count_the_overlaps(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = [load(folder, f"615_9_sartharion_179200006{index}.ndjson", self.records()).path for index in (1, 2)]
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(sartharion.across(paths), 0)
+            self.assertIn("  Tenebron and Shadron alive together in 2 of 2, over 2 s in 2, longest 3.5 s; median -3.5 s from "
+                          "the first's death to the second's first damage\n", out.getvalue())
+            self.assertIn("  Shadron and Vesperon alive together in 0 of 2, over 2 s in 0, longest 0.0 s; median 5.0 s",
+                          out.getvalue())
 
 
 class SecondOffTank(unittest.TestCase):

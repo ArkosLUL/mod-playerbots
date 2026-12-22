@@ -141,3 +141,82 @@ off-tank after the last drake's death in 2 or more of 30 pulls.
 C 9/10 (the `os21` wipe is the Tricks bug). Pile: partial, retuned.
 Misdirection after the drakes: works. Auto Shot interrupt: hunter stretches
 still came, after the bear's; kept.
+
+## Round 3 (2026-12-22, on `910f38ce5`)
+
+**Read**: `w204-sartharion.md` (30/30 valid, `os1`-`os30`); decision 381;
+`boss_sartharion.cpp` and `instance_obsidian_sanctum.cpp` (portal, Gift,
+Torment, `JustDied`); all 30 traces through scratch scripts, `--loose`,
+`--reach`, `--pile` and the new `--across`.
+
+**Deaths by mechanic**: melee from Shadron 6 (4 pulls), Vesperon 5 (5),
+Tenebron 4 (4), Sartharion 1 (`os5`, 0:02); Flame Breath 3 (`os20`, 1:09);
+Shadow Breath 1. None in the realm or after the drakes, no main tank.
+
+**(a) Vesperon.** As Torment came (2:41) he was at 19% (7-34), 24 of 30 at 25%
+or less, the other six at 25.5-33.9%. Finishing him takes 2-12 s, those six
+8-12 s against the 12-24 s their trip cost, and Torment lasts 10 s with a trip
+too. Built at `VESPERON_FINISH_PCT` 35 (the user's "about 25%", lane may
+tune), read as Torment reaches the main tank with Tenebron and Shadron dead
+(`UpdateVesperonTrip`, `sartharion.finishvesperon`); else the squad goes in.
+
+**(b) Shadron.** `EntersForShadron` (one off-tank only) gates the entry. The
+only way in at 25 is then Torment, which Vesperon's death strips from everyone,
+so nobody enters for a dead drake's acolyte, and `RealmAddsWorthKilling` names
+only Vesperon's: a squad inside leaves Shadron's orphan and walks out when his
+dies. The second off-tank is in the squad, so he stays out too. Unchanged and
+checked: the burst window opens at Shadron's landing (1:09.6-1:09.8), 17 s
+before Gift, and Heroism goes at 1:11.5.
+
+**(c) Ranged.** `UpdateLooseBlazes` (tracker bot, once no drake lives) stamps
+each blaze on a healer or ranged; `LooseBlazeFor` gives a ranged the nearest
+one stamped 2 s ago (`LOOSE_BLAZE_MS`), else him. The wait leaves the off-tanks
+the first go: a blaze there reaches a tank in a median 0.5 s, 9 of 10 in 1.9 s.
+Threat: every brake came before 0:34, none under 2.0 times the main tank's
+damage; with all their damage on him after the drakes a ranged projects at
+most 1.63 times it (a melee reaches 1.54 unbraked), so none is expected. From
+the left-wave hold, 48 yd off, they deal him 5.1k a second a bot, 5.5k from the
+home hold.
+
+**Next window should show** (`--across`; `910f38ce5` first, then the aim):
+
+| | `910f38ce5` | aim |
+|---|---|---|
+| kill, median (A / B / C) | 4:33 (4:38 / 4:45 / 4:24) | about 4:00, 30 clean |
+| Shadron's trips; dead after Gift | 30; 23.8 s | 0; 15 s |
+| Gift; main tank's lowest; dead under it | 6.7 s; 48% (19%); 0 | 15 s; over 30%; 0-1 |
+| Vesperon's trips; dead after Torment | 30; 22.4 s | 0-2; 6 s |
+| Torment; lowest; dead under it | 10.0 s; 58% (18%); 0 | 6 s; 58%; 0 |
+| realm entries for nobody | 0 | 0 |
+| after the drakes | 91 s | 65-75 s |
+| ranged on him, over / under 10% | 49% / 27% | 85% / 65% |
+| ranged on a blaze not loose | 39% / 58% | 3% / 10% |
+| blazes on tanks; one loose | 82% / 62%; 2% / 22% | 80% / 60%; 5% / 35% |
+| dead after the drakes | 0 | 0 |
+
+`--reach`: realm exits 5.7% of melee's time to about 0. `--loose`: none after
+the drakes, as now.
+
+**Back-outs**:
+
+- (b), the user's: the trip returns if the main tank dies under Gift in 2 or
+  more of 30 pulls.
+- (a): `VESPERON_FINISH_PCT` back to 25 if a Vesperon at 25-35% takes over 15 s
+  in 2 or more pulls; the trip returns if the main tank dies under Torment in
+  2 or more of 30 with it skipped.
+- (c): ranged back on the nearest blaze if raiders die to blazes after the last
+  drake in 2 or more of 30 pulls, or he turns on a damage dealer there in 2 or
+  more. `LOOSE_BLAZE_MS` to 1000 first if a blaze is loose over 10% of the time
+  over 10%.
+
+**Reader**: `--finishes` and `--across`, not in `--summary`. No new
+coordinates. Review: "longest stay without one" counted the whole visit of a
+bot that left before the aura fell (21.0 s for 7.9 on 10-man `615_50`), fixed;
+no pull on `910f38ce5` had one, so its figures stand.
+
+**Verdict on the previous fix** (r2, clean A/B/C 10/10/10, median 4:40 to
+4:33): the opener's Tricks works (0 stretches on the bear or a hunter, 8 and 2
+before; one of 1.2 s on a melee at 0:09, `os20`). Decision 369 partial: in
+reach 78% (71 before, aim 80), realm exit 5.7% (8.9, aim 3), crossings 9 of 922
+dodges (28% before). Decision 370a works: within 8 yd 96% (55, aim 70), him
+19.8 yd, no turn on an off-tank; blazes with 3+ melee 38% (34, aim 50).
