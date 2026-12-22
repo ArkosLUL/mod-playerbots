@@ -16,14 +16,14 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidDifficulty.h"
+#include "SpellAuras.h"
 
 namespace IccSindragosa
 {
 namespace
 {
-constexpr float TOMB_SPOT_FOUL = 6.0f;
-constexpr uint8 BEACON_SPOT_A = 7;
-constexpr uint8 BEACON_SPOT_B = BEACON_SPOT_A + 1;
+constexpr uint8 LAST_BEACON_SPOT = 7;
+constexpr float BEACON_LATE_MS = 2500.0f;
 
 uint8 AirBeaconSpotCount(Player* bot)
 {
@@ -36,10 +36,17 @@ Position const& AirBeaconSpot(Player* bot, uint8 id)
     return IsRaid25Man(bot) ? ICC_SG_BEACON_SPOTS_25[id - 1] : ICC_SG_BEACON_SPOTS_10[id - 1];
 }
 
-bool TombSpotFree(SgState const& st, Position const& spot)
+int32 BeaconLeft(Player* member)
 {
-    return std::none_of(st.tombs.begin(), st.tombs.end(),
-                        [&](TombInfo const& tomb) { return tomb.pos.GetExactDist2d(spot) < TOMB_SPOT_FOUL; });
+    Aura const* beacon = member->GetAura(SPELL_SG_FROST_BEACON);
+    return beacon ? beacon->GetDuration() : 0;
+}
+
+bool WalksInOnTime(Player* member, Position const& spot)
+{
+    float const speed = member->GetSpeed(MOVE_RUN);
+    return speed > 0.0f && member->GetExactDist2d(spot) / speed * 1000.0f + BEACON_LATE_MS <
+                               static_cast<float>(BeaconLeft(member));
 }
 }
 
@@ -73,9 +80,9 @@ void AssignBeacons(SgState& st, Player* bot, std::vector<Player*> const& members
     for (auto itr = st.beaconSpots.begin(); itr != st.beaconSpots.end();)
         itr = roster.count(itr->first) ? std::next(itr) : st.beaconSpots.erase(itr);
 
-    bool used[BEACON_SPOT_A + 2] = {};
+    bool used[LAST_BEACON_SPOT + 1] = {};
     for (auto const& entry : st.beacon)
-        if (entry.second < BEACON_SPOT_A + 2)
+        if (entry.second <= LAST_BEACON_SPOT)
             used[entry.second] = true;
 
     std::vector<Player*> waiting;
@@ -118,38 +125,46 @@ void AssignBeacons(SgState& st, Player* bot, std::vector<Player*> const& members
         return;
     }
 
-    auto const spotOf = [&st](uint8 spot) -> Position const&
-    { return st.stands.tombs[spot == BEACON_SPOT_A ? 0 : 1]; };
     for (Player* member : waiting)
     {
-        uint8 const wanted = st.lastBeaconSpot == BEACON_SPOT_A ? BEACON_SPOT_B : BEACON_SPOT_A;
-        uint8 const other = wanted == BEACON_SPOT_A ? BEACON_SPOT_B : BEACON_SPOT_A;
-        bool const freeWanted = !used[wanted] && TombSpotFree(st, spotOf(wanted));
-        bool const freeOther = !used[other] && TombSpotFree(st, spotOf(other));
-        uint8 const spot = freeWanted || !freeOther ? wanted : other;
-        used[spot] = true;
-        st.lastBeaconSpot = spot;
-        st.beacon[member->GetGUID()] = spot;
-        st.beaconSpots[member->GetGUID()] = spotOf(spot);
+        st.beacon[member->GetGUID()] = LAST_BEACON_SPOT;
+        st.beaconSpots[member->GetGUID()] = st.stands.tomb;
     }
 }
 
-std::vector<Position> BeaconHazards(SgState const& st, Player* bot)
+std::vector<Position> BeaconHazards(SgState const& st, Player* bot, int32 withinMs)
 {
+    bool const last = st.phase == IccSindragosaPhaseId::Last;
     std::vector<Position> hazards;
     for (ObjectGuid const& guid : st.beaconed)
     {
         if (guid == bot->GetGUID())
             continue;
 
-        if (Player* member = PlayerOf(bot, guid))
-            hazards.push_back(member->GetPosition());
+        Player* member = PlayerOf(bot, guid);
+        if (last && withinMs && member && BeaconLeft(member) > withinMs)
+            continue;
 
         auto const spot = st.beaconSpots.find(guid);
-        if (spot != st.beaconSpots.end())
+        bool const walks = spot != st.beaconSpots.end();
+        if (member && !(last && walks && WalksInOnTime(member, spot->second)))
+            hazards.push_back(member->GetPosition());
+
+        if (walks)
             hazards.push_back(spot->second);
     }
 
     return hazards;
+}
+
+int32 BeaconMs(SgState const& st, Player* bot)
+{
+    int32 soonest = -1;
+    for (ObjectGuid const& guid : st.beaconed)
+        if (Player* member = PlayerOf(bot, guid))
+            if (int32 const left = BeaconLeft(member); soonest < 0 || left < soonest)
+                soonest = left;
+
+    return soonest;
 }
 }

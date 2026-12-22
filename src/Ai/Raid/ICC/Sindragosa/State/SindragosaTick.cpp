@@ -32,6 +32,7 @@
 #include "RaidObs.h"
 #include "RtiTargetValue.h"
 #include "Spell.h"
+#include "SpellAuras.h"
 #include "Timer.h"
 
 namespace IccSindragosa
@@ -44,6 +45,7 @@ constexpr uint32 DUTY_MS = 250;
 constexpr float STATIONS_RADIUS = 50.0f;
 constexpr float ANCHOR_DRIFT = 2.0f;
 constexpr float PRISONER_MATCH = 3.0f;
+constexpr float PRISONER_TIE = 0.5f;
 constexpr float PRISONER_LOW_PCT = 40.0f;
 constexpr uint32 GRIP_AFTER_PULL_MS = 33500;
 constexpr uint32 GRIP_AFTER_LANDING_MS = 32000;
@@ -61,6 +63,47 @@ uint8 PrisonerTier(Player* prisoner)
         return 0;
 
     return PlayerbotAI::IsHeal(prisoner) ? 1 : 2;
+}
+
+time_t TombedAt(Player* prisoner)
+{
+    Aura const* tomb = prisoner->GetAura(SPELL_SG_ICE_TOMB);
+    return tomb ? tomb->GetApplyTime() : 0;
+}
+
+void MatchPrisoners(std::vector<TombInfo>& tombs, std::vector<Player*> prisoners)
+{
+    std::sort(prisoners.begin(), prisoners.end(), [](Player* a, Player* b) { return TombedAt(a) < TombedAt(b); });
+    std::vector<TombInfo*> oldestFirst;
+    for (TombInfo& tomb : tombs)
+        oldestFirst.push_back(&tomb);
+
+    std::sort(oldestFirst.begin(), oldestFirst.end(),
+              [](TombInfo const* a, TombInfo const* b) { return a->seenMs < b->seenMs; });
+    for (TombInfo* tomb : oldestFirst)
+    {
+        auto pick = prisoners.end();
+        float best = PRISONER_MATCH;
+        for (auto itr = prisoners.begin(); itr != prisoners.end(); ++itr)
+        {
+            float const distance = (*itr)->GetExactDist2d(tomb->pos);
+            if (distance > PRISONER_MATCH || (pick != prisoners.end() && distance + PRISONER_TIE > best))
+                continue;
+
+            pick = itr;
+            best = distance;
+        }
+
+        if (pick == prisoners.end())
+            continue;
+
+        Player* prisoner = *pick;
+        prisoners.erase(pick);
+        tomb->prisoner = prisoner->GetGUID();
+        tomb->tier = PrisonerTier(prisoner);
+        tomb->asphyxiating = prisoner->HasAura(SPELL_SG_ASPHYXIATION);
+        tomb->danger = tomb->asphyxiating || prisoner->GetHealthPct() < PRISONER_LOW_PCT;
+    }
 }
 
 void Scan(SgState& st, Player* bot, uint32 now)
@@ -104,30 +147,10 @@ void Scan(SgState& st, Player* bot, uint32 now)
         info.air = seen.first->second.air;
         info.seenMs = seen.first->second.ms;
         info.skulled = skull && skull == info.guid;
-
-        Player* prisoner = nullptr;
-        float best = PRISONER_MATCH;
-        for (Player* member : prisoners)
-        {
-            float const distance = member->GetExactDist2d(tomb);
-            if (distance <= best)
-            {
-                prisoner = member;
-                best = distance;
-            }
-        }
-
-        if (prisoner)
-        {
-            info.prisoner = prisoner->GetGUID();
-            info.tier = PrisonerTier(prisoner);
-            info.asphyxiating = prisoner->HasAura(SPELL_SG_ASPHYXIATION);
-            info.danger = info.asphyxiating || prisoner->GetHealthPct() < PRISONER_LOW_PCT;
-        }
-
         st.tombs.push_back(info);
     }
 
+    MatchPrisoners(st.tombs, prisoners);
     for (auto itr = st.tombSeen.begin(); itr != st.tombSeen.end();)
         itr = alive.count(itr->first) ? std::next(itr) : st.tombSeen.erase(itr);
 
@@ -310,7 +333,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignTanks(st, bot, members, tanks, boss);
     UpdateSwap(st, bot, tanks, boss, now);
     AssignBeacons(st, bot, members);
-    AssignUnchained(st, bot, members);
+    AssignUnchained(st, bot, members, now);
     CutStoppedCasts(st, members, boss);
     AssignFreedom(st, bot, members, boss, now);
     AssignCover(st, bot, members, boss, now);

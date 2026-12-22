@@ -271,9 +271,15 @@ bool IccSindragosaColdLeapAction::Execute(Event /*event*/)
     if (bot->IsNonMeleeSpellCast(false))
         bot->InterruptNonMeleeSpells(false);
 
+    // end the walk first, a running one overrides the facing and the leap goes the wrong way
+    bot->GetMotionMaster()->Clear();
+    bot->StopMoving();
+    AI_VALUE(LastMovement&, "last movement").clear();
     bot->SetOrientation(facing);
     bool const cast = botAI->CastSpell(spellId, bot);
-    if (cast && RaidObs::Active())
+    if (!cast)
+        NoteSgLeapFailed(botAI);
+    else if (RaidObs::Active())
         NoteDerived(bot, "sg.leap", std::to_string(spellId));
 
     return cast;

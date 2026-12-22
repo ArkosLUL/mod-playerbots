@@ -89,6 +89,20 @@ bool FirstLanding(SgState const& st, uint32 now)
            getMSTimeDiff(st.landMs, now) < FIRST_LANDING_MS;
 }
 
+namespace
+{
+SgBotState* MutableBotOf(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    SgState* st = GetSgBoss(botAI) ? sgStates.Find(bot->GetInstanceId()) : nullptr;
+    if (!st)
+        return nullptr;
+
+    auto const itr = st->bots.find(bot->GetGUID());
+    return itr != st->bots.end() ? &itr->second : nullptr;
+}
+}
+
 void NoteSgSwapTaunt(PlayerbotAI* botAI)
 {
     Creature* boss = GetSgBoss(botAI);
@@ -101,16 +115,16 @@ void NoteSgSwapTaunt(PlayerbotAI* botAI)
     st->swappedBreath = st->swapBreath;
 }
 
+void NoteSgLeapFailed(PlayerbotAI* botAI)
+{
+    if (SgBotState* bs = MutableBotOf(botAI))
+        bs->coldLeapFailed = true;
+}
+
 void SetSgWalkBooked(PlayerbotAI* botAI, Position const& spot)
 {
-    Player* bot = botAI->GetBot();
-    SgState* st = GetSgBoss(botAI) ? sgStates.Find(bot->GetInstanceId()) : nullptr;
-    if (!st)
-        return;
-
-    auto const itr = st->bots.find(bot->GetGUID());
-    if (itr != st->bots.end())
-        itr->second.booked = spot;
+    if (SgBotState* bs = MutableBotOf(botAI))
+        bs->booked = spot;
 }
 
 bool GetSgWalkBooked(PlayerbotAI* botAI, Position& spot)

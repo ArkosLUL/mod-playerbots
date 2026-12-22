@@ -106,8 +106,10 @@ struct SgBotState
     bool coldHold = false;
     Position coldSpot;
     std::string coldNote = "none";
+    ObjectGuid coldTomb;
     uint32 coldLeap = 0;
     float coldLeapFacing = 0.0f;
+    bool coldLeapFailed = false;
 
     bool circleDue = false;
     bool circleTeleport = false;
@@ -126,6 +128,7 @@ struct SgBotState
     ObjectGuid buffetTomb;
     Position buffetSpot;
     ObjectGuid buffetTried;
+    bool holderSide = false;
 
     bool freeWait = false;
     Position freeWaitSpot;
@@ -155,8 +158,11 @@ struct SgStands
     Position tank;
     Position melee;
     Position flank;
+    Position tomb;
+    Position ground = ICC_SG_LAND;
     Position ranged;
-    Position tombs[2];
+    Position healer;
+    Position holderHealer;
 };
 
 enum class HealDuty : uint8
@@ -225,13 +231,13 @@ struct SgState
 
     RaidObs::ObsGuidMap<uint8> beacon{"sg.beacon"};
     std::unordered_map<ObjectGuid, Position> beaconSpots;
-    uint8 lastBeaconSpot = 0;
     std::vector<ObjectGuid> beaconed;
     std::vector<Position> nonCarriers;
     std::vector<ObjectGuid> unstable;
 
     std::unordered_map<ObjectGuid, uint16> unchained;
     std::unordered_set<ObjectGuid> unchainedNear;
+    uint32 unchainedCastMs = 0;
     std::unordered_map<ObjectGuid, ObjectGuid> freedom;
     ObjectGuid coverBy;
     ObjectGuid newestTomb;
@@ -264,6 +270,7 @@ bool OnFlank(SgState const& st, Player* bot);
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now);
 bool FirstLanding(SgState const& st, uint32 now);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);
+void NoteSgLeapFailed(PlayerbotAI* botAI);
 void SetSgWalkBooked(PlayerbotAI* botAI, Position const& spot);
 bool GetSgWalkBooked(PlayerbotAI* botAI, Position& spot);
 

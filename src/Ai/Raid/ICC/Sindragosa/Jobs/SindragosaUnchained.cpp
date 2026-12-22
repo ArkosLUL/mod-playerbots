@@ -23,6 +23,7 @@
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellHistory.h"
+#include "Timer.h"
 
 namespace IccSindragosa
 {
@@ -43,16 +44,9 @@ constexpr uint32 SPELL_SG_ICE_BLOCK = 45438;
 constexpr uint32 SPELL_SG_FORBEARANCE = 25771;
 constexpr uint32 SPELL_SG_HYPOTHERMIA = 41425;
 
-constexpr int UNCHAINED_GRID_I0 = -13;
-constexpr int UNCHAINED_GRID_J0 = -11;
-constexpr int UNCHAINED_GRID_COLS = 25;
-constexpr float UNCHAINED_GRID_STEP = 5.0f;
-constexpr float UNCHAINED_GRID_Z = 203.38f;
-constexpr uint32 UNCHAINED_GRID[] = {
-    0x01F80FC, 0x01FFFFC, 0x01FFFFC, 0x03FFFFE, 0x07FFFFF, 0x0FFFFFF, 0x1FFFFFF, 0x1FFFFFF, 0x1FFFFFF,
-    0x0FFFFFF, 0x07FFFFF, 0x07FFFFF, 0x1FFFFFF, 0x1FFFFFF, 0x0FFFFFF, 0x07FFFFF, 0x003FFE0, 0x001FFC0,
-    0x001FFE0, 0x001FFE0, 0x001FFE0, 0x001FFC0, 0x000FF80, 0x0007F00, 0x0001C00};
-constexpr int UNCHAINED_GRID_ROWS = static_cast<int>(sizeof(UNCHAINED_GRID) / sizeof(UNCHAINED_GRID[0]));
+constexpr uint32 NEXT_CAST_FROM_MS = 29000;
+constexpr uint32 NEXT_CAST_LATEST_MS = 42000;
+constexpr float CARRIER_PLACE_Z = 203.38f;
 
 struct CarrierPlace
 {
@@ -62,7 +56,7 @@ struct CarrierPlace
 };
 
 constexpr CarrierPlace CARRIER_PLACES[] = {{25.0f, -30.0f, true},  {53.75f, 0.0f, true},  {25.0f, -30.0f, true},
-                                           {23.75f, 25.0f, false}, {45.0f, -20.0f, false}, {45.0f, 20.0f, false}};
+                                           {23.75f, 25.0f, false}, {45.5f, -20.5f, false}, {45.0f, 20.0f, false}};
 constexpr uint16 CARRIER_SLOTS = static_cast<uint16>(sizeof(CARRIER_PLACES) / sizeof(CARRIER_PLACES[0]));
 
 bool FreeCasting(Unit const* boss)
@@ -117,46 +111,37 @@ bool Crowded(SgState const& st, Player* bot)
                        [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
 }
 
-bool UnchainedNode(uint16 index, Position& out)
-{
-    int const row = index / UNCHAINED_GRID_COLS;
-    int const col = index % UNCHAINED_GRID_COLS;
-    if (row >= UNCHAINED_GRID_ROWS || !((UNCHAINED_GRID[row] >> col) & 1u))
-        return false;
-
-    out = Position(ICC_SG_LAND.GetPositionX() + static_cast<float>(row + UNCHAINED_GRID_I0) * UNCHAINED_GRID_STEP,
-                   ICC_SG_LAND.GetPositionY() + static_cast<float>(col + UNCHAINED_GRID_J0) * UNCHAINED_GRID_STEP,
-                   UNCHAINED_GRID_Z);
-    return true;
-}
-
 bool CarrierPlaceOf(uint16 slot, Position& out)
 {
     if (!slot || slot > CARRIER_SLOTS)
         return false;
 
     CarrierPlace const& place = CARRIER_PLACES[slot - 1];
-    out = Position(ICC_SG_LAND.GetPositionX() + place.dx, ICC_SG_LAND.GetPositionY() + place.dy, UNCHAINED_GRID_Z);
+    out = Position(ICC_SG_LAND.GetPositionX() + place.dx, ICC_SG_LAND.GetPositionY() + place.dy, CARRIER_PLACE_Z);
     return true;
+}
+
+std::vector<Position> LastTombSpots(SgState const& st)
+{
+    SgStands const& stands = st.stands;
+    return {HideFrom(st.anchor, stands.tomb, MELEE_HIDE), HideFrom(st.anchor, stands.tomb, RANGED_HIDE),
+            HideFrom(st.anchor, stands.tomb, HOLDER_HEALER_HIDE), stands.holderHealer};
 }
 
 std::vector<Position> UnchainedRaidSpots(SgState const& st)
 {
     std::vector<Position> spots = {st.stands.tank, PolarSpot(st.anchor, COLD_HOLDER), st.stands.melee,
-                                   st.stands.ranged, PolarSpot(st.anchor, {STAND_MELEE.deg, COLD_STEP})};
+                                   st.stands.ranged, st.stands.healer,
+                                   PolarSpot(st.anchor, {STAND_MELEE.deg, COLD_STEP})};
     if (st.phase == IccSindragosaPhaseId::Ground || st.phase == IccSindragosaPhaseId::Last)
         spots.push_back(st.stands.flank);
 
     if (st.phase == IccSindragosaPhaseId::Last)
-        for (Position const& tomb : st.stands.tombs)
-        {
-            float const dx = tomb.GetPositionX() - st.anchor.GetPositionX();
-            float const dy = tomb.GetPositionY() - st.anchor.GetPositionY();
-            float const scale = BUFFET_HIDE_BEHIND / std::max(std::hypot(dx, dy), 0.001f);
-            spots.push_back(tomb);
-            spots.emplace_back(tomb.GetPositionX() + dx * scale, tomb.GetPositionY() + dy * scale,
-                               tomb.GetPositionZ());
-        }
+    {
+        std::vector<Position> const hides = LastTombSpots(st);
+        spots.push_back(st.stands.tomb);
+        spots.insert(spots.end(), hides.begin(), hides.end());
+    }
 
     return spots;
 }
@@ -167,24 +152,33 @@ int PickCarrierSlot(SgState const& st, std::vector<Position> const& raid, bool h
     for (auto const& entry : st.unchained)
         taken.insert(entry.second);
 
+    bool const last = st.phase == IccSindragosaPhaseId::Last;
     std::vector<Position> walkedPast;
+    std::vector<Position> keepOff;
     if (unstableAt)
     {
         walkedPast = raid;
         walkedPast.insert(walkedPast.end(), st.nonCarriers.begin(), st.nonCarriers.end());
+        if (last)
+            keepOff = LastTombSpots(st);
     }
 
     std::vector<std::tuple<uint8, float, uint16>> ranked;
     for (uint16 slot = 1; slot <= CARRIER_SLOTS; ++slot)
     {
         Position place;
-        if (taken.count(slot) || !CarrierPlaceOf(slot, place))
+        bool const shared = taken.count(slot) != 0;
+        if ((shared && !(unstableAt && last)) || !CarrierPlaceOf(slot, place))
             continue;
 
         if (unstableAt)
         {
+            if (std::any_of(keepOff.begin(), keepOff.end(),
+                            [&](Position const& spot) { return place.GetExactDist2d(spot) < BACKLASH_KEEP; }))
+                continue;
+
             uint8 const crosses = SegmentClear(walkedPast, *unstableAt, place, BACKLASH_KEEP) ? 0 : 1;
-            ranked.emplace_back(crosses, place.GetExactDist2d(*unstableAt), slot);
+            ranked.emplace_back(static_cast<uint8>((shared ? 2 : 0) + crosses), place.GetExactDist2d(*unstableAt), slot);
             continue;
         }
 
@@ -196,9 +190,26 @@ int PickCarrierSlot(SgState const& st, std::vector<Position> const& raid, bool h
     std::sort(ranked.begin(), ranked.end());
     return ranked.empty() ? -1 : std::get<2>(ranked.front());
 }
+
+void UpdateUnchainedCast(SgState& st, std::vector<Player*> const& members, uint32 now)
+{
+    for (Player* member : members)
+        if (Aura const* magic = member->GetAura(SPELL_SG_UNCHAINED_MAGIC))
+        {
+            uint32 const castMs = now - static_cast<uint32>(std::max(magic->GetMaxDuration() - magic->GetDuration(), 0));
+            if (!st.unchainedCastMs || static_cast<int32>(castMs - st.unchainedCastMs) > 0)
+                st.unchainedCastMs = castMs;
+        }
 }
 
-void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& members)
+bool NextUnchainedDue(SgState const& st, uint32 now)
+{
+    uint32 const since = st.unchainedCastMs ? getMSTimeDiff(st.unchainedCastMs, now) : 0;
+    return since >= NEXT_CAST_FROM_MS && since <= NEXT_CAST_LATEST_MS;
+}
+}
+
+void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
     st.nonCarriers.clear();
     st.unstable.clear();
@@ -217,14 +228,25 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         if (member->IsAlive() && !IsTombed(member) && member->HasAura(SPELL_SG_INSTABILITY))
             st.unstable.push_back(member->GetGUID());
 
+    UpdateUnchainedCast(st, members, now);
+    bool const nextDue = NextUnchainedDue(st, now);
     std::vector<Player*> healers;
     std::vector<Player*> others;
     std::unordered_set<ObjectGuid> roster;
     std::unordered_set<ObjectGuid> unstable;
+    std::unordered_set<ObjectGuid> waiting;
     for (Player* member : members)
     {
-        if (!IsDutyBot(member) || !CarriesUnchained(member) || IsTombed(member))
+        if (!IsDutyBot(member) || IsTombed(member))
             continue;
+
+        if (!CarriesUnchained(member))
+        {
+            if (nextDue && member->IsAlive())
+                waiting.insert(member->GetGUID());
+
+            continue;
+        }
 
         roster.insert(member->GetGUID());
         if (member->HasAura(SPELL_SG_INSTABILITY))
@@ -242,10 +264,9 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     {
         ObjectGuid const guid = itr->first;
         bool const steady = (unstable.count(guid) != 0) == (st.unchainedNear.count(guid) != 0);
-        Position place;
-        bool const keep =
-            air ? unstable.count(guid) != 0 : roster.count(guid) && steady && CarrierPlaceOf(itr->second, place);
-        if (!keep)
+        bool const waits = !air && waiting.count(guid) != 0;
+        bool const keep = waits || (air ? unstable.count(guid) != 0 : roster.count(guid) && steady);
+        if (!keep || waits)
             st.unchainedNear.erase(guid);
 
         itr = keep ? std::next(itr) : st.unchained.erase(itr);
@@ -277,18 +298,6 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
 
     for (Player* member : others)
         assign(member, false);
-}
-
-std::vector<Position> ProbedNodesWithin(Position const& center, float within)
-{
-    std::vector<Position> nodes;
-    for (int row = 0; row < UNCHAINED_GRID_ROWS; ++row)
-        for (int col = 0; col < UNCHAINED_GRID_COLS; ++col)
-            if (Position node; UnchainedNode(static_cast<uint16>(row * UNCHAINED_GRID_COLS + col), node) &&
-                               node.GetExactDist2d(center) <= within)
-                nodes.push_back(node);
-
-    return nodes;
 }
 
 void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Creature* boss)
@@ -365,7 +374,8 @@ void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
 
     if (!CarriesUnchained(bot))
     {
-        NoteDerived(bot, "sg.unchained", "none");
+        NoteDerived(bot, "sg.unchained",
+                    bs.unchainedValid ? "stay " + std::to_string(bs.unchainedFor) : std::string("none"));
         return;
     }
 
