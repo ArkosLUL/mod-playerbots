@@ -110,6 +110,10 @@ within 6 yd at the tunnel.
 
 - Twin Spike every 21 s from 11-16 s: 100% weapon damage (125% heroic), physical, +20% damage taken
   for 15 s. Otherwise tank damage is light; Power of the Twins is the peak.
+- **Chase.** She hovers 6 yd up on reach 9, so melee reach (11.8 yd in 3D) is 10.2 yd on the ground,
+  and she stays put while her tank is within 6.7 yd of her on the ground, on any side (9.1 while she is
+  down on the floor, 7% of the time). Past that she flies at 10.4 yd/s to a point 2 yd beyond a moving
+  tank, and stops wherever she is up to 0.4 s after it stands still.
 - Taunts diminish (`flags_extra` 0x80000 on all eight entries): 100 / 65 / 42 / 27% duration, then
   immune, threat effect included, until 15 s pass untaunted. Class taunts recharge in 8 s, so
   taunting on cooldown reaches the immune 5th.
@@ -131,7 +135,7 @@ below is derived from the script's own points, a portal and `ARENA_CENTER`, and 
 (within 1.5 yd) by players in ToC arena traces (Jaraxxus, the champions, Gormok, the Twins): the
 camp spots in 34 to 60 of 74, floor z 394.4-394.8, the soak staging spots in 43 to 48 of 90, z
 394.3-394.6, the ring soak slots in 121 to 130 of 165, the wall soak slots in 98 (Light camp) and
-18 (Dark camp) of 660, z 395.2.
+18 (Dark camp) of 660, z 395.2, the step lanes from the portal inward in 41 to 76 of 77, z 394.4-394.6.
 
 ## Strategy
 
@@ -153,6 +157,7 @@ the orbs that would hit it.
 | Fjola's tank / Eydis's | −9u ± 2.5w | (590.8, 170.3) / (594.3, 166.8) | (594.2, 113.0) / (590.7, 109.4) |
 | a lone tank | −9u | (592.6, 168.5) | (592.5, 111.2) |
 | lead point | tank spot + 5u | (587.3, 166.7) / (590.8, 163.2) | (590.7, 116.5) / (587.2, 112.9) |
+| far end of the step lane from the tank spot | 4u ± 2.5w | (581.6, 161.1) / (585.1, 157.5) | (585.0, 122.1) / (581.5, 118.5) |
 | ring soak slots | 12 yd round the stack at −80°, 0° and 80° from u (10-man: 0°) | (590.3, 149.5), (574.9, 150.8), (573.5, 166.2) | (573.4, 113.4), (574.7, 128.7), (590.0, 130.2) |
 | wall soak slot, the last soaker's | −14u, 10 yd toward the tank not holding the soak colour (Light camp +w, Dark −w) | (589.0, 179.1) | (589.0, 100.6) |
 
@@ -317,6 +322,19 @@ needs. Mid-pull a twin on someone else, more than 30 yd off her tank spot and no
 sends her tank to 25 yd of her. A tank more than 7.5 yd off its spot with its twin on it walks first
 to its lead point, waits up to 3 s for her to settle, then backs to its spot: she stays over the lead
 point, between it and the stack.
+
+Its later walks (orb dodges, the walk home) drag her off again, usually to 2 yd from the tank, 13 yd
+off the stack. So each tank **steps in** (`StepsIn`, `tv.step` `out` then `back`) for a twin that
+hovers still over 10 yd off the stack for 0.5 s: along its own lane (its spot's side, so the two
+tanks never cross) to 7.5 yd past her, plus 0.8 for each yard she stands beyond 10, never farther
+than level with the stack; it waits there 0.6 s and until she stops (5 s in all at most), then walks
+home. A step that leaves her out makes the next 2 yd deeper; steps come 3 s apart, 15 after three
+misses in a row. No step while she casts a Vortex, in any Pact or shield, while the raid's colour and
+camp differ (a swap or the camp move), for a lone tank in any Vortex, or while an orb would pass
+within 6.5 yd of the walk over 2.5 s (4 for one of its own colour, which the stack would take). A
+lone tank steps for Fjola. Every walk home stops up to 2.4 yd short of the spot, inside its 2.5 yd
+tolerance, where the last yards would pull her out again (over 6.3 yd from her).
+
 `twin valkyr tank target guard` zeroes `tank assist` while its twin is attackable;
 `TwinValkyrTauntGuardMultiplier` zeroes a taunt on a twin another living tank owns,
 `TwinValkyrControlTankMovementMultiplier` formation moves for a tank holding its twin. Hunters and
@@ -369,8 +387,8 @@ lust ready.
 
 ### Known gaps
 
-- A twin reaching her tank from the side, not chasing it to the lead point, parks beside it, out of
-  the stack's melee reach until the tank's next lead.
+- A twin dragged off the stack in her own Vortex, a Pact or a raid swap stays out of the melee's reach
+  until it ends: no step runs then.
 - The tanks deal nothing on the walk to the Light camp, so the first Surge's heal and Lightning
   Shield threat (2 s) turns Fjola onto a bot, and the taunt-back races her first swing ~0.1 s later.
 - Nobody catches in an orb cover window; Aura Mastery and Divine Guardian only soften a blast, and
@@ -398,6 +416,13 @@ two and two at 10; the pick needs a DPS shaman for lust.
 **Done** 2026-11-29 on window 67 (`e2c25d67a`): clean 10/9/10 at 25H and 9/10/10 at 10H per roster
 design under the 8-of-10 rule. Baseline (window 106, `891b80df7`, five 25H pools per design): clean
 5/4/5, 15 kills of 15, median 0 deaths, median kill 3:51.
+
+**Reach** (`val_kyr_twins.py --reach`; `--window <report>` pools a window's pulls with its kill times).
+Before the tanks stepped in (`9aed8c1b4`, 28 25H pulls): neither twin in the stack melee's reach 48%
+of the held time (25% by the older flat 12 yd measure), Fjola over 10 yd off the stack 65% of it and
+Eydis 76%, melee behind their twin 92%, the pair losing 0.52% a second with half of the melee in reach
+and 0.33% otherwise, 27 kills, median 4:07 from the engage. The step's aim: under 10% by the flat
+measure, 90% behind, a faster kill, no more tank deaths. 25N was never pulled.
 
 **Open**, ranked:
 
@@ -432,6 +457,7 @@ Position, verdicts and movement come from the raid-agnostic streams. The Twins r
 | `soak` | Per soaker, the orb its job catches, `0` none |
 | `nitro` | `vortex`, a Nitro Boosts use; per use |
 | `tank` | `fjola`, `eydis`, `both` or `none`, tanks only |
+| `step` | A tank's step for a twin off the stack: `out` to its step point and the wait there, `back` home, `none` |
 | `shield` | The shielded twin, `0` none, `1` Fjola, `2` Eydis. Per instance |
 | `interrupt` | `duty`, `standby` or `none` (no ready interrupt), written by every living bot while a twin casts an unshielded Pact; a dead bot's goes stale, so the reader cuts it at the death |
 | `orb` | The rule of the hazard point nearest the bot when it found a dodge spot, `wrong` or `splash`, or `none` when no spot was found |
@@ -457,7 +483,10 @@ opened in, its Aura Mastery and Divine Sacrifice casts with the caster's `toc.au
 blast on the stack inside it, under Aura Mastery on the orbs' aura or not and its bots under Divine
 Guardian (`--cover`); each twin's time on her
 `tv.tank` tank, taunts and first victim, and each tank's first Defensive Stance or bear form
-(`--tanks`); each DPS bot's time on the twin the rule names (`--targets`). In a trace the summon
+(`--tanks`); the stack melee's time in reach of each twin and of either, and behind the one it hits,
+each twin's distance off the stack, the health the pair loses with and without the melee in reach, and
+each tank step's length and whether she came in (`--reach`); each DPS bot's time on the twin the rule
+names (`--targets`). In a trace the summon
 opened, time shares count from the engage.
 
 Still invisible, and what stands in:

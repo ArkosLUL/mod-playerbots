@@ -23,6 +23,7 @@
 #include "TwinValkyrSoak.h"
 #include "TwinValkyrSoakPlanner.h"
 #include "TwinValkyrState.h"
+#include "TwinValkyrTankStep.h"
 #include "TwinValkyrTanks.h"
 
 using namespace TrialOfTheCrusaderHelpers;
@@ -220,6 +221,17 @@ Position CampLeadPoint(TwinCamp camp, TwinColour twin, size_t tankCount)
     return CampPoint(camp, TWIN_TANK_LEAD - TWIN_TANK_OUT, TankSide(twin, tankCount));
 }
 
+Position CampStepPoint(TwinCamp camp, TwinColour twin, size_t tankCount, Position const& at, uint32 misses)
+{
+    CampFrame const frame = FrameOf(camp);
+    float const dx = at.GetPositionX() - frame.px;
+    float const dy = at.GetPositionY() - frame.py;
+    TwinValkyrTankStep::Point const parked{dx * frame.ux + dy * frame.uy, dx * frame.wx + dy * frame.wy};
+    float const lane = TankSide(twin, tankCount);
+    return CampPoint(
+        camp, TwinValkyrTankStep::StepAlong(parked, lane, TWIN_STACK_IN, TWIN_STACK_MELEE_REACH, misses), lane);
+}
+
 void DealStands(TwinValkyrState& state, Player* bot, uint32 now)
 {
     Group* group = bot->GetGroup();
@@ -306,6 +318,27 @@ Position GetTwinLeadPoint(Player* bot, Unit* twin)
     TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     TwinCamp const camp = state ? state->pull.camp : TwinCamp::Staging;
     return CampLeadPoint(camp, TwinColourOf(twin), bot ? TwinTankGuids(bot).size() : 0);
+}
+
+Position GetTwinStepPoint(Player* bot, Unit* twin, uint32 misses)
+{
+    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    TwinCamp const camp = state ? state->pull.camp : TwinCamp::Staging;
+    return CampStepPoint(camp, TwinColourOf(twin), bot ? TwinTankGuids(bot).size() : 0, twin->GetPosition(), misses);
+}
+
+Position TwinTankHome(Position const& spot, Unit* twin)
+{
+    TwinValkyrTankStep::Point const home = TwinValkyrTankStep::HomeOf(
+        {spot.GetPositionX(), spot.GetPositionY()}, {twin->GetPositionX(), twin->GetPositionY()});
+    return Position(home.x, home.y, spot.GetPositionZ());
+}
+
+bool TwinOffTheStack(PlayerbotAI* botAI, Unit* twin)
+{
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    return state && twin->GetExactDist2d(CampStackSpot(state->pull.camp)) > TWIN_STACK_MELEE_REACH;
 }
 
 bool TwinValkyrCampHold(PlayerbotAI* botAI)

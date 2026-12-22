@@ -5,6 +5,7 @@
 #include "TwinValkyrCover.h"
 #include "TwinValkyrEssence.h"
 #include "TwinValkyrInterrupts.h"
+#include "TwinValkyrOrbs.h"
 #include "TwinValkyrSoak.h"
 #include "TwinValkyrTanks.h"
 #include "TwinValkyrTargets.h"
@@ -14,10 +15,12 @@
 #include "EncounterHelpers.h"
 #include "LastMovementValue.h"
 #include "MoveSpline.h"
+#include "RaidObs.h"
 #include "Spell.h"
 #include "Timer.h"
 #include "Unit.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -35,6 +38,12 @@ constexpr float CAMP_FLOOR_TOLERANCE = 3.0f;
 constexpr int32 CAMP_WALK_CHANNEL_WAIT_MS = 1500;
 constexpr float TWIN_LEAD_TRIGGER = 7.5f;
 constexpr uint32 TWIN_PARK_SETTLE_MS = 3000;
+constexpr uint32 TWIN_OUT_SETTLE_MS = 500;
+constexpr uint32 TWIN_STEP_WAIT_MS = 600;
+constexpr uint32 TWIN_STEP_CAP_MS = 5000;
+constexpr uint32 TWIN_STEP_PAUSE_MS = 3000;
+constexpr uint32 TWIN_STEP_GIVE_UP_MS = 15000;
+constexpr uint32 TWIN_STEP_MISSES = 3;
 constexpr float ORB_CAST_CLIP_MARGIN = 0.5f;
 
 bool LongChannel(Player* bot)
@@ -293,6 +302,8 @@ bool TwinValkyrTankHoldAction::HoldTwin(Unit* twin)
 bool TwinValkyrTankHoldAction::FetchTwin(Unit* twin)
 {
     _spotWalk = false;
+    _stepping = false;
+    _homeward = false;
     if (bot->GetExactDist2d(twin) <= TWIN_FETCH_STOP)
         return false;
 
@@ -320,12 +331,20 @@ bool TwinValkyrTankHoldAction::WalkToSpot(Unit* twin)
     Position const lead = CampFloor(bot, GetTwinLeadPoint(bot, twin));
     float const off = bot->GetExactDist2d(spot);
 
+    bool const stepping = StepsIn(twin, spot, off);
+    _spotWalk = _spotWalk && _home.GetExactDist2d(spot) <= TWIN_STAND_UNPARK;
+    _homeward = _homeward && _spotWalk && bot->GetExactDist2d(_home) > TWIN_STAND_PARK;
+    RaidObs::NoteDerived(bot, "tv.step", stepping ? "out" : _homeward ? "back" : "none");
+    if (stepping)
+        return !_stepReachedMs && WalkFacingTwin(_stepPoint, twin);
+
     if (twin->GetVictim() != bot)
         _leading = false;
-    else if (!_leading && off > TWIN_LEAD_TRIGGER && bot->GetExactDist2d(lead) > TWIN_STAND_UNPARK)
+    else if (!_leading && !_homeward && off > TWIN_LEAD_TRIGGER && bot->GetExactDist2d(lead) > TWIN_STAND_UNPARK)
     {
         _leading = true;
         _leadReachedMs = 0;
+        _spotWalk = false;
     }
 
     if (_leading)
@@ -342,14 +361,68 @@ bool TwinValkyrTankHoldAction::WalkToSpot(Unit* twin)
         _leading = false;
     }
 
-    if (off <= TWIN_STAND_PARK || (!_spotWalk && off <= TWIN_STAND_UNPARK))
+    if (!_spotWalk)
     {
-        _spotWalk = false;
+        if (off <= TWIN_STAND_UNPARK)
+            return false;
+
+        _home = twin->GetVictim() == bot ? CampFloor(bot, TwinTankHome(spot, twin)) : spot;
+    }
+
+    _spotWalk = bot->GetExactDist2d(_home) > TWIN_STAND_PARK;
+    return _spotWalk && WalkFacingTwin(_home, twin);
+}
+
+bool TwinValkyrTankHoldAction::StepDue(Unit* twin, float off, uint32 now)
+{
+    if (_leading || off > TWIN_LEAD_TRIGGER || !twin->movespline->Finalized() || !TwinValkyrStepOpen(botAI, twin) ||
+        !TwinOffTheStack(botAI, twin))
+    {
+        _outMs = 0;
         return false;
     }
 
+    if (!_outMs)
+        _outMs = now;
+
+    uint32 const pause = _stepMisses < TWIN_STEP_MISSES ? TWIN_STEP_PAUSE_MS : TWIN_STEP_GIVE_UP_MS;
+    if (getMSTimeDiff(_outMs, now) < TWIN_OUT_SETTLE_MS || (_stepDoneMs && getMSTimeDiff(_stepDoneMs, now) < pause))
+        return false;
+
+    _stepPoint = CampFloor(bot, GetTwinStepPoint(bot, twin, _stepMisses));
+    return TwinOrbStepClear(botAI, _stepPoint);
+}
+
+bool TwinValkyrTankHoldAction::StepsIn(Unit* twin, Position const& spot, float off)
+{
+    uint32 const now = getMSTime();
+    if (!_stepping)
+    {
+        _stepping = StepDue(twin, off, now);
+        _stepMs = now;
+        _stepReachedMs = 0;
+        return _stepping;
+    }
+
+    bool const open = TwinValkyrStepOpen(botAI, twin);
+    if (!_stepReachedMs && bot->GetExactDist2d(_stepPoint) <= TWIN_STAND_PARK)
+        _stepReachedMs = now;
+
+    bool const settled = _stepReachedMs && getMSTimeDiff(_stepReachedMs, now) >= TWIN_STEP_WAIT_MS &&
+                         twin->movespline->Finalized();
+    if (open && !settled && getMSTimeDiff(_stepMs, now) < TWIN_STEP_CAP_MS)
+        return true;
+
+    if (open)
+        _stepMisses = TwinOffTheStack(botAI, twin) ? std::min(_stepMisses + 1, TWIN_STEP_MISSES) : 0;
+
+    _stepping = false;
+    _stepDoneMs = now;
+    _outMs = 0;
     _spotWalk = true;
-    return WalkFacingTwin(spot, twin);
+    _homeward = true;
+    _home = CampFloor(bot, TwinTankHome(spot, twin));
+    return false;
 }
 
 bool TwinValkyrTankHoldAction::WalkFacingTwin(Position const& to, Unit* twin)
