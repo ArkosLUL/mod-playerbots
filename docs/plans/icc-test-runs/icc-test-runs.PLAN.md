@@ -386,6 +386,12 @@ The loop is stopped. With the user: r35's question on a leftover Shambling at
 the first winter, Putricide r36's two, Sartharion's done call, and whether
 Putricide r37, Sindragosa r28 and Lich King r36 start.
 
+**Putricide feedback** (the user, 2026-12-22): decisions 374-379 (first
+slimes on the wall by the green tank, one kept all of P1-P2, him held near
+the ooze's spawn, no 35% waiting spot, a planned kite route, walks round
+slimes). They are r37's scope, before window 204's Putricide findings above;
+r37 starts on the user's go.
+
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
 (25N median kill 8:54, 5 wipes past 9:30): 39% kept, its question is with
 the user. Sindragosa r22 `0a51a109f` (untested; r21's two retunes backed
@@ -2797,6 +2803,103 @@ second of video 2:00-4:29 in `build-icc-wt/_guides/img/video/the-lich-king-traps
     The gaps are the far squares (371) and the ghouls dying in the melee
     instead of in the free tank's pile (372), so a plague can't hop ghoul to
     ghoul onto a Shambling, the guide's way to its 7-8 stacks.
+
+Decisions 374-379 are the user's Putricide feedback (2026-12-22) on the 25H
+recording `professor-putricide-25h-20261222-1122-overhead` (trace
+`631_3_professor-putricide_1797931421`, video = trace + 10 s, r36 code),
+measured there and over window 204's 60 pulls (`pp_catches.py`,
+`pp_catches_all.py`, `pp_steps.py`, `pp_steps_all.py`, `pp_kite_replay.py`,
+`pp_bot_walk.py` in the scratchpad). They build as Putricide r37 on the
+user's go, at every difficulty (decision 30).
+
+374. **Putricide's first slimes land on the wall by the green ooze tank**
+    (2026-12-22; replaces 364's places on spot 22 and 271). The user: "At
+    the start of the fight boss should be dragged under the green ooze tank
+    and first two slimes should be dropped on the wall there as well by
+    stacking the raid in one place on the wall", so that as it grows "half
+    of it is like in the textures of the wall". Before the pull the raid
+    waits stacked at W (4400.2, 3223.3, 389.40), the tank brings him from
+    his table under the green tank, and the raid stays stacked until the
+    first pair has landed (10 s in, under two random players, no range
+    limit), then steps out to 361's places. Navprobed: floor all round W to
+    4 yd, the wall 4.5 yd off at 22-45°, 16 yd from the ooze's spawn
+    (4388, 3213), 59 yd from his table; sight to the spawn clear, the
+    straight walk from (4356.6, 3250.9) on the mesh. Round the spawn the
+    wall is 20-22 yd off from 20° to 60° and 28 yd off due east. The holder
+    and the driver (drinking at his table then) can draw a slime too. 364's
+    readiness must stop missing the pull: on window 204 the raid was still
+    at the drop point in 29 of 60, the places waiting on every paladin's
+    blessing (`OPENING_WAIT_BLESSING`).
+375. **Putricide's abomination keeps one wall slime all of P1-P2**
+    (2026-12-22, the user: "Yes" to its size and end; replaces 325's
+    reserve, amends 252 and 320). The user: "this one slime should be saved
+    for most of the fight, so that Abomination always has something to eat.
+    So he eats the first slime, the second one in this pair at the start of
+    the fight is left and reduced to a small fraction. The other slime
+    pairs during the fight are eaten". Of the first pair it eats one whole
+    and trims the other, the one better into the wall, to about 5 yd; that
+    one is never finished. Later pairs are eaten whole first. It may grow
+    to about 20 yd (36 stacks, one spit's 12 eats) going into the 80% and
+    35% transitions, and is eaten whole in the 35% one, before he takes the
+    abomination back. Sizes and when it starts growing: lane may tune. If
+    neither of the first pair lands by the wall the next pair's better one
+    is saved (assumption). Why: 28 25H clouds caught their target in window
+    204, killing 302; 15 were never slowed, the abomination under a spit's
+    45 energy (0-29), and killed 215; in 13 of those 15 no slime lay on the
+    floor. After 35% it had under 45 energy at 35 of 56 picks. A 5 yd slime
+    regrows about 31 energy a 35 s cycle.
+376. **Putricide held near the green ooze's spawn in P1-P2** (2026-12-22;
+    replaces 236's spot 22 and 362 (c)'s choice of it, amends 342). The
+    user: "the boss should be held near the place where the ooze spawns,
+    but not strictly, it can be adjusted depending on slime pools, choking
+    gas, etc". He is held near (4388, 3213), by the saved slime's edge
+    where that keeps him close, stepping off slimes, gas bombs and blasts
+    to the nearest clear ground and back once clear; he is no longer
+    dragged to a far meal. 342's melee side and the driver's eat-and-slash
+    spot stay. New green oozes then spawn within every damage dealer's
+    reach and the cloud's spawn (4324, 3215) is 64 yd off. Watch: 25H Ooze
+    Eruption deaths (101 in 30 pulls), as each ooze reaches a victim
+    sooner. P3 stays by his table (239).
+377. **Putricide's heroic 35% transition has no waiting spot** (2026-12-22,
+    the user: "Yes"; replaces the 35% part of 237's pre-stack and 365's
+    exception). As at 80%: everyone keeps their places near the saved slime
+    with the ordinary ooze and cloud handling, and the raid walks to his
+    table as P3 starts. The alcove by his table (50-58 yd off the centre)
+    is a dead end: 9 of the 28 catches (112 dead) had the kiter past 45 yd
+    on that side (bearings 70-121°), and there the code's 36 yd kite disk (`KiteEnd`, `PP_KITE_RADIUS`) points every leg
+    back at the middle, into the cloud (`631_10_…1797887442` at 330.7 s,
+    a 58 yd gap gone in 4.3 s, 23 dead).
+378. **Putricide's kiter plans its whole route** (2026-12-22). The user:
+    "when kiting, the bot should look ahead to predict that there is
+    something that needs to be dodged, so that he chooses the kiting
+    direction better". `PutricideKite.cpp` scores one 10 yd leg at a time.
+    The recording at 209.8 s: a hunter with a 50 yd gap to a slowed cloud
+    held at the wall (67°, 35.7) for 4.4 s, bombs 10 and 18 yd off on one
+    side, then went one way, back and on again in 2 s and was caught at
+    10.6 yd, 14 dead. Build: simulate the cloud's pursuit along candidate
+    routes for the bloat's remaining time round slimes, gas, armed and
+    arming blasts, walls and the alcove, take the one that keeps the widest
+    smallest gap, start it while the way out is open, hold only where a way
+    out remains, and keep the direction unless the route is newly blocked;
+    healers' reach only breaks ties. Not r25's onward-leg rank again
+    (backed out in r27: it looked one more leg ahead and gave up healers).
+    An unslowed cloud (8.05 yd/s against 7) still catches a kiter on any
+    route, so 375's energy carries those.
+379. **Putricide's bots walk round a slime in one go** (2026-12-22). The
+    user: "when bots are blocked by the slime pool, they go back and forth
+    in small steps to try to get around it. This wastes a lot of time. We
+    need to make bots go around it faster in less steps". The straight walk
+    (`reach melee`, `set behind`, `reach spell`, the stand and place walk)
+    enters the slime, `icc putricide dodge` turns it back out, and the two
+    alternate about once a second: direction reversals within 6 yd of a
+    slime a pull, 25H melee 98 with `reach melee`, ranged 44 and healers 19
+    with `stand`; 25N ranged 118, healers 65, melee 49; a pull's bots spend
+    128 (25H) and 166 (25N) bot-seconds in runs of three or more. In the
+    recording six melee did it for 13-17 s from 84 s. Build: a walk whose
+    line crosses a slime goes round its edge (with its growth) on the
+    shorter clear side in one move, for every such walk; a target inside a
+    slime is waited for at the edge nearest it. Kiters and ooze stackers
+    may still wade.
 
 ## Facts
 
