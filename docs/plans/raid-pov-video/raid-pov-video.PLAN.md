@@ -16,7 +16,7 @@ into that section and delete this plan.
    - VLC on the iPad: "Always stream" at its first question; bookmark
      `http://192.168.49.35:8770/` in Safari.
 2. **Smoke test:**
-   `pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn --camera <char> --views heal,overhead`;
+   `pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch --camera <char> --views heal,overhead`;
    the user signs off on both videos. Check:
    - the camera binds to a healer and the addon applies the saved view;
      saved views survive a client restart, else store distance and pitch in

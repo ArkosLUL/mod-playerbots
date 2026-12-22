@@ -436,12 +436,13 @@ One orchestrator session owns the server; lanes do the code.
 
 `tools/raidtest/pov.py record` films a DC run from one role's view, or from
 above the arena, and cuts each pull into a video subtitled from its trace.
-Only the user starts one, and an agent studies one only on request.
+Only the user starts one, and an agent studies one only on request. ICC is
+filmed in heroic (`--raid icch`) unless the user asks for normal.
 
 ```
-pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid iccn \
+pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   --camera <char> --views tank|heal|ranged|melee|overhead|bot:<Name>[,...] \
-  [--diff 25n] [--pulls 1] [--at <anchor>|x,y,z] [--height N]
+  [--diff 25h] [--pulls 1] [--at <anchor>|x,y,z] [--height N]
 ```
 
 - **Pool** `<raid>31` (`--pool`), one per raid, made per "New pools" before
