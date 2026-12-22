@@ -382,10 +382,11 @@ fix (`w204b`, no restart, at most 60 raids at once, gap p95 321 ms).
   trap after him. First 10 s of the first winter: Shockwave 57 at 25N (43),
   38 at 25H (26).
 
-Restarted for Putricide only (the user, 2026-12-22: "proceed with
-Putricide"): r37, then one window at 25N and 25H, then stop. Lich King r36
-waits for the user's own detailed feedback, r35's question on a leftover
-Shambling with it. Sindragosa r28 waits for a go. Sartharion: decision 381.
+Restarted for Putricide and Sartharion only (the user, 2026-12-22: "proceed
+with Putricide", then "Let's try all 3" on decision 381): Putricide r37 and
+Sartharion r3, then one window with Putricide at 25N and 25H and Sartharion
+`os`, then stop. Lich King r36 waits for the user's own detailed feedback,
+r35's question on a leftover Shambling with it. Sindragosa r28 waits for a go.
 
 **Putricide feedback** (the user, 2026-12-22): decisions 374-380 (first
 slimes on the wall by the green tank, one kept all of P1-P2, him held near
@@ -2945,12 +2946,16 @@ still, and the traces agree: in the 12 s after an eruption with an ooze alive,
     (2026-12-22). The user: "Sartharion is done mechanically but I think it
     still can be polished a bit with the goal of decreasing the kill time".
     On `910f38ce5`: 30 of 30 clean, kills 4:16-5:07, median 4:33 (A 4:39,
-    B 4:45, C 4:25). Proposed, with the user, nothing built: (a) at 25 the
-    damage dealers stay out of Vesperon's portal and finish him while he is
-    low as it opens (10-man's 25% rule, `sartharion.finishshadron`); (b) the
-    same for Shadron's first; (c) after the drakes ranged stay on Sartharion,
-    under 10% too, and take only a blaze off a tank and on a healer or ranged
-    (replaces the user's "nearest blaze" choice). Measured over those 30
+    B 4:45, C 4:25). The user, 2026-12-22: "Let's try all 3": (a) at 25 the
+    squad stays out of Vesperon's portal and finishes him if he is at about
+    25% or less as it opens (lane may tune; 10-man has the like for Shadron,
+    `sartharion.finishshadron`), else it goes in as now; (b) at 25 it stays
+    out of Shadron's too and finishes him, undone if the main tank dies under
+    Gift in 2 or more of 30 pulls; (c) after the drakes ranged stay on
+    Sartharion, under 10% too, melee and off-tanks cleave the blazes, and a
+    ranged takes only a blaze that is on a healer or a ranged (replaces the
+    user's "nearest blaze" choice). 10-man's own portal choices stay. Built as
+    Sartharion r3, tested in Putricide r37's window. Measured over those 30
     (`sarth_*.py` in the scratchpad), damage as his and the drakes' health:
     - Vesperon's trip, 2:41 for a median 19 s, 16 damage dealers inside: he
       has 18.8% (6-34%), the raid misses 1.8M, 21 s (12-37) at its pace after
