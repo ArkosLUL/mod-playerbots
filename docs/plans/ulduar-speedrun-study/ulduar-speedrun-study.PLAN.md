@@ -62,19 +62,17 @@ This wins over the tables below and over the boss docs. Numbers are the tables'.
   paladins cover the rune time with Divine Sacrifice, never the tank holding Steelbreaker. When the rune fades, healers go to their spread
   spots a few at a time, since a walking healer can only cast instants.
 
-**Waiting for the user, not to be built before an answer:** 1 (they are sure it was 100 when they drove one; the evidence below says 50) and
-26 (they asked what the idea is).
+**Waiting for the user, not to be built before an answer:** 1. They now agree the pool is 50 and asked to hear the change again.
 
 **Put off, only on a new word from the user:** 25 (for when Vezax still wipes after 7) and 27 (after 13 has passed a window).
 
 **Rejected:** 9 (icicles drop on players, so a group draws more of them and has to move more), 16 and 18 (depend too much on gear), 17 (the roster
-stays), 24 (agreed at first, taken back the same day), 28 (too fragile; real raids do it with knockbacks, too hard to script).
+stays), 24 (agreed at first, taken back the same day), 26 (no time spent shooting before a pull), 28 (too fragile; real raids do it with knockbacks, too hard to script).
 
 **Energy, for 1:** 33109's `ManaModifier` is 0.5, the siege engine's (33060), its turret's (33067) and the chopper's (33062) 1. In our own pulls a
 barrel (5 energy) takes 10% off a demolisher's bar (1010 times) and a crate (25) adds 50% (159 times): 50. Read `GetMaxPower(POWER_ENERGY)` and the
 change is right either way. It isn't a recent change: the modifier is 0.5 in every `creature_template.sql` release checked since 2016, and
-`setPowerType` has multiplied by it as long. Core `54783860e` (2026-08-31) only made demolishers spawn with a full bar. In game,
-`/run print(UnitPower("vehicle"), UnitPowerMax("vehicle"))` in the driver's seat settles it.
+`setPowerType` has multiplied by it as long. Core `54783860e` (2026-08-31) only made demolishers spawn with a full bar.
 
 ## Proposals across the raid
 
