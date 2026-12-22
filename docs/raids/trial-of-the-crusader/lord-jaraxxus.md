@@ -43,8 +43,9 @@ guide's Portal/Volcano times (60 s, 120 s, …) are not this core's.
 
 **Interrupts.** His immunity set (`creature_immunities` −286) holds SILENCE and STUN but not
 INTERRUPT: Kick, Pummel, Shield Bash, Counterspell, Wind Shear, Mind Freeze and a Felhunter's Spell
-Lock land, Silencing Shot and Silence do not. The Fel Fireball DoT is Magic, so the generic party
-dispels strip it.
+Lock land, Silencing Shot and Silence do not. The lockout stops only spells a silence could (core
+`bb5f0b584`), so a kicked Fel Fireball no longer cancels the Infernal Eruption, fire too. The Fel
+Fireball DoT is Magic, so the generic party dispels strip it.
 
 **Fel Lightning.** Each jump takes the nearest player in sight within 10 yd of the last victim (the
 magic default; no `spell_jump_distance` row) by `IsWithinDist`, which adds both combat reaches:
@@ -319,13 +320,17 @@ Scenario `totc-jaraxxus` ([raid test runs](../../systems/raid-test-runs.md)): Ba
 the gossip, a retry at once ([pull and wipe](#pull-and-wipe)). Three tanks and four
 healers at 25, two and two at 10; the pick needs a mage to Spellsteal Nether Power.
 
-**Done** on first data: 25H kills with 0/0/1 deaths per roster design (window 4, `1a95e2554`) and 10H
-three kills with 0 (window 5, `0c08a0922`), then clean 10/10/10 under the 8-of-10 rule on core
-`36aa5ea3b` (window 64, `75bd5a0f4`). Baseline (window 106, `891b80df7`, five 25H pools per design):
-clean 5/5/5, 15 kills of 15, median 0 deaths, median kill 3:30.
+**Done** on first data: 25H kills with 0/0/1 deaths per roster design (`1a95e2554`) and 10H three
+kills with 0 (`0c08a0922`), then clean 10/10/10 under the 8-of-10 rule on `75bd5a0f4`. Reopened for a
+faster kill (the finish burn), untested.
 
-**Open:** Fel Lightning took 4 of window 106's 5 deaths, three of them melee in one toc25 (A) chain
-at 0:25; unread against the no-spread's reopen test ([tactics](#tactics)).
+**Baseline**, 25H on `9aed8c1b4`: clean 10/10/9 of 10, 30 kills of 30, 22 deaths, median kill 3:46;
+12% at 192 s, 33 s from there to the kill with 45% of the DPS bots' time on adds, 1 death in them.
+Builds on a core before `bb5f0b584` killed him in 3:13-3:30 whenever a kick cancelled a Volcano, so
+compare none of them.
+
+**Open:** Fel Lightning took 21 of the 22 deaths, in 8 pulls; unread against the no-spread's reopen
+test ([tactics](#tactics)).
 
 ## What a trace answers
 

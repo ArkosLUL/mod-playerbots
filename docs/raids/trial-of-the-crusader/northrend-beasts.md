@@ -7,8 +7,9 @@ Mechanics from `boss_northrend_beasts.cpp`, `instance_trial_of_the_crusader.cpp`
 ## Stages
 
 - **Normal is kill-driven.** Gormok's death starts the worms' scene at once, and they attack 14.8 s
-  into it; the second worm's death starts Icehowl's, and he attacks 11.3 s into it. Nothing is in
-  combat during a walk-in, so `ToCEncounterIsLive` drops between beasts.
+  into it; the second worm's death starts Icehowl's, and he attacks 11.3 s into it. No beast is in
+  combat during a walk-in, so `ToCEncounterIsLive` drops between beasts; the raid stays in combat, a
+  stalker (36549) holding it there from the gate's opening to the last kill.
 - **Heroic runs on timers**, counted from Gormok's attack, 24.15 s after the intro's end (stage 1):
   the worms at 164.8 s (scene at 150), Icehowl at 351.3 s (scene at 340), and Berserk 26662 lands on
   every live beast at 520 s. A kill before its timer starts that scene at once; a timer that fires
@@ -641,8 +642,9 @@ and the breath both at 15-16 s, as it fades, in either order, and Ferocious Butt
 post-daze breath lands 0-1 s after the stun, from where he stood in it unless the Whirl beat it and
 he is following the thrown tank.
 
-On heroic he is immune to `SPELL_EFFECT_DISPEL`, so Tranquilizing Shot cannot remove Frothing Rage;
-the hunters' generic `tranquilizing shot enrage` node covers normal only.
+Tranquilizing Shot removes Frothing Rage on every difficulty (core `69ac8258c` dropped his heroic
+immunity to dispels), through the hunters' generic `tranquilizing shot enrage` node. Not yet seen in
+play: every charge was clean in the 30 pulls on `9aed8c1b4`.
 
 **What the bots do.**
 
@@ -744,7 +746,7 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
   and he isn't passive; no drag, since every charge starts at the centre and ends at the wall
   (guide: tank him at a wall).
 - **Defensive** (`icehowl frothing rage` → `icehowl tank defensive`): his victim under Frothing Rage
-  casts `NextTankDefensive`, the only answer on heroic. `nb.defensive`.
+  casts `NextTankDefensive`, for the rage a hunter doesn't strip. `nb.defensive`.
 - **Nitro into the daze** (`icehowl daze nitro`, `ACTION_RAID + 3`): a melee bot or tank free to
   move, Nitro Boosts ready, 10+ yd short of his melee range with 3+ s of Staggered Daze left uses
   them, and `reach melee` walks inside the boost. One try per daze, so a use that fails can't hold
@@ -837,14 +839,15 @@ Scenario `totc-beasts` ([raid test runs](../../systems/raid-test-runs.md)): Barr
 clicker Call of the Crusade. Three tanks and four healers at 25, two and two at 10; the pick needs a
 paladin for the Impale reset.
 
-**Done** on round 3 at 25H (window 7: kills with 1/3/3 deaths) and round 4's 10H check (window 8:
-three kills, 0 deaths), then clean 10/10/9 and 10/9/10 of 10 per roster design under the 8-of-10
-rule on core `36aa5ea3b` (windows 64, 67b). Reopened for the user's manual-raid notes (round 5:
-ranged snobold picks in spell range, ranged hitting him through the daze) and done again at 25H; no
-10H check after it. Baseline (window 107, `4d5cf030b`): clean 9/10/10, 30 kills of 30, median 1
-death, median kill 6:51; no ranged `reach spell` walk on a snobold pick with Gormok up, a 3-16 yd
-stomp step in 9 pulls, ranged moving a median 0% of a daze, the first breath after a daze freezing
-5.6.
+**Done** at 25H under the 8-of-10 rule, the 10H check passed before round 5 (three kills, 0 deaths),
+none after it. Reopened for the user's manual-raid notes (round 5: ranged snobold picks in spell
+range, ranged hitting him through the daze) and done again, then for a faster kill (round 6: the last
+two snobolds left for the walk-in, lust and cooldowns from the daze's start), untested.
+
+**Baseline** for round 6, 25H on `9aed8c1b4`: clean 10/9/10 of 10 per roster design, 30 kills of 30,
+40 deaths, median kill 6:44. Gormok dead at 105.4 s, one snobold outliving him in 6 pulls, the last
+of them dead by +9.3 s, the worms attacking at +15.4 s; the worm stage 146.6 s. In the first daze lust
+at +3.5 s, a DPS bot's first cooldown at +5.7 s, him losing 23.6% of his health.
 
 **Open** (round 4's ranking, none picked since):
 
