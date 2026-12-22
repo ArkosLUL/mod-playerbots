@@ -19,10 +19,11 @@ and heals him by it; a side tank dies under one burrower never, two 0.4% a secon
 tank on his melee under the swarm 6, a side tank on the hold under a pair 4, a third submerge 4 (all A), the
 opener with phase 1's leftovers alive 3, a tank patch lost in phase 2 1.
 
-**Status on `9aed8c1b4`** (window 198, 30 pulls, r42's code after an upstream merge): kills A 5, B 7, C 10 of
-10; clean 4, 5, 8; median kill 7:44. Deaths: burrower melee 201 (13 pulls), his melee 47, Penetrating Cold
-29, Mandibles 19, Shadow Strike 8, Impale 6, Freezing Slash 5. Side tanks lost to a burrower before phase 3:
-4 of 30 pulls (`649_94`, `649_109`, `649_114`, `649_116`; `--pairs`).
+**Status on `59a710cf1`** (window 211, 30 pulls, r43): kills A 9, B 10, C 8 of 10, the done rule met; clean 8, 9,
+7; median kill 7:47. Deaths: burrower melee 98 (9 pulls), Penetrating Cold 27, his melee 19, Impale 11, Mandibles
+9, Shadow Strike 3. Side tanks lost to a burrower before phase 3: 2 of 30 pulls (`649_24`, on a wave with a tank
+patch missing; `649_26`, in the submerge). Third wipe `649_15`, 3.2% left. Before, on `9aed8c1b4` (window 198,
+r42): 5, 7, 10 of 10; clean 4, 5, 8; 7:44; burrower melee 201; 4 pulls losing a side tank.
 
 **Open failures, ranked** (untouched by r43, which only carries out decision 398):
 
@@ -47,7 +48,7 @@ opener with phase 1's leftovers alive 3, a tank patch lost in phase 2 1.
   (gains little).
 - Kite: r42 (Q26) no kite ends on a tank patch, spike passes near one ranked down.
 - r43: burrower pairs about 17 yd apart on patches 27-34.5 yd apart, the ranged's shared side, ground spells on
-  the wave's shared point (decision 398). Untested.
+  the wave's shared point (decision 398). Safe, no faster (window 211).
 
 **Ideas rejected** (reasons in the old log): burrowers held at the patch centre (melee crossed the slow);
 holds 8 yd apart (Toctaz dead at 1:36); bigger hits on test tanks; forms between waves; backing up to the
@@ -64,8 +65,8 @@ holding more, the weaker tank's on a tie, melee keep their split. Q23, Q24 (a): 
 Vampiric Embrace stay, don't ask again. Q26: side patches never stop the spike's kite. The raid should reach
 phase 3 after two submerges. Army of the Dead and sends from 26% (the study's proposals 2, 3): not agreed.
 
-**Open questions.** None now. If r43 meets its aims: whether to aim the two tank patches 27-34.5 yd apart, so
-the other two thirds of the pulls get the closer pairs too.
+**Open questions.** None. Aiming the two tank patches 27-31 yd apart for every pull is dropped: a wave in one
+spell's reach takes no more of his health (window 211).
 
 ## Round 43 (HEAD 513524305, no new window, changed)
 
@@ -139,3 +140,14 @@ patches 27-34.5 yd apart (`--pairs`):
 
 **Back out** if more than 4 of 30 pulls lose a side tank to a burrower before phase 3, or if opposite burrowers
 sit within 12 yd in over 2.5% of samples (0.16%).
+
+**Result** (window 211, `59a710cf1`, 11 pulls in the range): no back-out fires, every speed aim missed.
+
+- Side tanks lost before phase 3: 2 pulls. Opposite burrowers within 12 yd: 0.27% of phase 1 samples, 0.73 in the
+  range.
+- In the range: pairs 22.0 yd apart (24.1), in reach in 36% of samples (9), off the ice 0.9%; him 16.0% in the first
+  wave (15.3), 13.0 in the later first waves (12.2). Patches 27-31 yd: 70%+ of samples in reach in 10 of 16 waves;
+  31-34.5: none of 14, the pairs 24.4 yd apart, wider than the replay's 88%. Not looked into.
+- Waves in reach against the rest, him: 15.3 and 15.6% in the first wave, 11.9 and 12.4 in the later ones.
+- Targets a tick at fight 22-44 s, combat logs: Volley 3.1, Blizzard 3.0 (2.9); at 27-31 yd 3.6 and 3.3.
+- Median kill 7:47, phase 3 from 5:39 (5:41), its length in kills 126 s (124).

@@ -637,10 +637,10 @@ wave and a side without a usable tank; the sends keep their own hold.
 The core's chase rule replayed on 140 real pick-ups (30 pulls at 25H, patches 20-42 yd apart, 10 pulls in the range;
 it gives today's rims back within 1.5 yd), the 52 in the range against the rims: pairs 18.9 yd apart (26.2), all four
 in one 8 yd spell's reach in 88% of waves (6), no opposite two within 12 yd, a pair settled 18.8 s after it landed
-(14.7). Under 27 yd opposite burrowers come within 12 yd (26 yd: 4% of the time) and the rims already hold the pairs
-20-25 apart; past 34.5 the ice ends first (35 yd: 26% of waves, 37: none). Rejected: standing still at the meet
-(settles no sooner, the tanks 13 yd apart); backing up to 4 yd and to the centre for a burrower still walking in
-off the ice (31% of waves).
+(14.7). Live, all four were in reach in 10 of 16 waves at 27-31 yd and none of 14 past 31. Under 27 yd opposite
+burrowers come within 12 yd (26 yd: 4% of the time) and the rims already hold the pairs 20-25 apart; past 34.5 the
+ice ends first (35 yd: 26% of waves, 37: none). Rejected: standing still at the meet (settles no sooner, the tanks
+13 yd apart); backing up to 4 yd and to the centre for a burrower still walking in off the ice (31% of waves).
 
 **Heroic phase 2's stand-in** (`anub.standin`, user call 2026-11-29): while he is down and exactly one
 side tank is dead or marked, the main tank, alive and unmarked, holds that side. `UsableSideTank` and
@@ -1999,7 +1999,8 @@ four) and 2 at 10; the pick needs a hunter and a mage. The roster designs, all A
 **Done** (user call, 2026-12-05: "Anubarak is good enough") with A two short of the rule he was held
 to: 8 of 10 kills per design on one build, whatever the deaths (user call, 2026-11-28). Baseline on
 build `3aa1dd053`, 20 pulls a design at 25H: kills A / B / C 14 / 16 / 17, clean 14 / 13 / 16, A's
-six misses all wipes, Nerubian Burrower melee 342 deaths in 31 pulls. The loop pulled no 10H.
+six misses all wipes, Nerubian Burrower melee 342 deaths in 31 pulls. Build `59a710cf1` met the rule:
+9 / 10 / 8 of 10, clean 8 / 9 / 7. The loop pulled no 10H.
 Pools toc5, toc10, toc14 and toc18 were mis-geared (damage dealer death knights in tank gear) until
 2026-11-30, so figures from windows up to 95 compare with later ones only without them.
 
@@ -2021,11 +2022,12 @@ change: 17 wipes, 10 kills over 5 deaths), by each wipe's first tank death:
    ([Known gaps](#known-gaps)).
 5. A tank patch lost in phase 2, 1 ([Known gaps](#known-gaps)).
 
-**On trial: the pairs brought together** ([how](#how-the-bots-play-it)). Out again if more than 4 of 30 pulls lose
-a side tank to a burrower before phase 3, or if opposite burrowers sit within 12 yd in over 2.5% of `--pairs`
-samples. Before it, build `9aed8c1b4`, 30 pulls at 25H (22 kills, median 7:44), the first wave of each phase 1 with
-patches 27-34.5 yd apart: pairs 24.3 yd apart, every burrower and him in one spell's reach in 9.5% of samples, he
-loses 13.1% to the next wave (15.5 / 12.3 / 11.6 by phase 1). Volley and Blizzard hit 2.9 targets a tick (combat logs).
+**The pairs brought together are safe but no faster** ([how](#how-the-bots-play-it)): 30 pulls at 25H on build
+`59a710cf1` against 30 on `9aed8c1b4`: median kill 7:47 (7:44), 27 kills (22, inside the noise), 2 pulls losing a side
+tank to a burrower before phase 3 (4), opposite burrowers within 12 yd in 0.3% of `--pairs` samples. He lost no more
+health to the next wave with every burrower and him in one spell's reach than without (15.3 and 15.6% in the first
+wave), though at patches 27-31 yd apart Volley and Blizzard hit 3.6 and 3.3 targets a tick there (2.9 before). So
+aiming the patches that far apart in every pull is not worth building.
 
 **Also open:** kiters dead to the spike before phase 3, 67 in 188 pulls (shaman 18, druid 15, warlock
 14), each costing 1.9% of him a phase 1, most on a `patch+hand` plan whose Hand never went; both

@@ -431,7 +431,18 @@ Crusader speed kills): the lanes were launched while window 209 ran; next
 window 210 (Jaraxxus, Faction Champions and the Beasts at 25H) and
 window 211 (Anub'arak alone at 25H), a report for each, and stop. Merged: the
 Beasts r6 and Jaraxxus r1 (`542bcf078`), Faction Champions r17 (`9840f4b4f`);
-window 210 ran on the latter and is done.
+window 210 ran on the latter and is done. Anub'arak r43 (`59a710cf1`) merged,
+window 211 ran on it and is done: the loop is stopped again.
+
+Window 211 (2026-12-22, `59a710cf1`, 25H, 30 of 30 valid), Anub'arak alone against
+window 198. 398 is safe but no faster, so it stays and its follow-up is dropped.
+- 27 kills (22; chance would give that gap one time in five), median 7:47 (7:44),
+  171 deaths (317), kills A 9, B 10, C 8 of 10: the done rule is met.
+- No back-out fires: 2 pulls lose a side tank to a burrower before phase 3 (4),
+  opposite burrowers within 12 yd in 0.27% of phase 1 samples (line 2.5).
+- The closer pairs only come with the patches 27-31 yd apart (10 of 16 waves; none
+  of 14 at 31-34.5), and he loses no more health in those waves (15.3% against
+  15.6), so aiming the patches for every pull is not worth building.
 
 Window 210 (2026-12-22, `9840f4b4f`, 25H, 90 of 90 valid, 90 kills), against
 window 198's 30 pulls a boss, times from the engage. No back-out fires.
