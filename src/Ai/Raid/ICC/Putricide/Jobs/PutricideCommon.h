@@ -42,6 +42,7 @@ constexpr uint32 SPELL_PP_OOZE_VARIABLE = 70352;
 constexpr uint32 SPELL_PP_GAS_VARIABLE = 70353;
 constexpr uint32 SPELL_PP_REGURGITATED_OOZE = 70539;
 constexpr uint32 SPELL_PP_TEAR_GAS_CREATURE = 71618;
+constexpr uint32 SPELL_PP_GUZZLE_POTIONS = 71893;
 constexpr uint32 SPELL_PP_SLIME_PUDDLE = 70346;
 constexpr uint32 SPELL_PP_MUTATION_INIT = 70308;
 constexpr uint32 SPELL_PP_UNBOUND_SEARCHER = 70917;
@@ -57,13 +58,16 @@ constexpr uint32 SPELL_PP_DEMONIC_CIRCLE = 48018;
 inline Position const ICC_PP_CENTER(4356.64f, 3211.78f, 389.40f);
 inline Position const ICC_PP_DRINK_STAND(4356.60f, 3265.74f, 389.40f);
 inline Position const ICC_PP_TABLE(4356.19f, 3262.90f, 389.48f);
-inline Position const ICC_PP_TRANSITION_STACK(4356.30f, 3250.90f, 389.40f);
 inline Position const ICC_PP_CIRCLE_SPOT(4356.64f, 3232.90f, 389.40f);
+inline Position const ICC_PP_WALL_STACK(4399.00f, 3231.50f, 389.46f);
+inline Position const ICC_PP_OOZE_SPAWN(4388.00f, 3213.00f, 389.40f);
 
 constexpr uint8 PP_WALL_FIRST = 18;
 constexpr uint8 PP_WALL_SPOTS = 16;
 constexpr uint8 PP_SPOT_COUNT = PP_WALL_FIRST + PP_WALL_SPOTS - 1;
 constexpr uint8 PP_SPOT_TABLE = PP_SPOT_COUNT + 1;
+constexpr uint8 PP_SPOT_HOLD = PP_SPOT_TABLE + 1;
+constexpr uint8 PP_SPOT_WALL = PP_SPOT_HOLD + 1;
 constexpr float PP_SPOT_RING_NEAR = 8.0f;
 constexpr float PP_SPOT_RING_FAR = 16.0f;
 constexpr float PP_WALL_RADIUS = 31.0f;
@@ -71,8 +75,6 @@ constexpr float PP_WALL_RADIUS = 31.0f;
 constexpr float PP_STAND_PARK = 0.75f;
 constexpr float PP_STAND_UNPARK = 2.5f;
 static_assert(PP_STAND_PARK < PP_STAND_UNPARK, "a walk has to end inside its own trigger");
-
-constexpr float PP_KITE_RADIUS = 36.0f;
 
 constexpr float PP_PUDDLE_SCALE_RADIUS = 2.5f;
 constexpr float PP_GAS_RADIUS = 3.0f;
@@ -93,6 +95,8 @@ constexpr float DODGE_TRIGGER = 0.5f;
 constexpr float DODGE_MARGIN = 2.5f;
 constexpr float DODGE_TIGHT = 0.75f;
 constexpr float DODGE_SWEEP_RADIUS = 30.0f;
+
+bool OnPpFloor(Position const& at, float margin = 0.0f);
 
 using IcecrownHelpers::IsTankPlayer;
 using IcecrownHelpers::IsDutyBot;

@@ -2906,3 +2906,99 @@ Demonic Circle point, 9.9 yd south of spot 22. Meal points and melee
 stands are derived at run time.
 
 **Shared code:** none. **Questions:** State 1-3.
+
+## Round 36 (build `0da797d16`, round 35's code; user-ordered)
+
+**Read:** `w201-professor-putricide-25n-job3.md` and `-25h-job4.md`
+(`0da797d16`, 30 + 30 pulls); `--guide` over every trace; decisions
+360-365.
+
+**Deaths:** 25N 22 kills, 20 clean; wipes iccn25 and iccn14 at 33%
+(Expunged Gas chains at 7:09-7:12), 5 past 9:30 (his melee 91 in 9
+pulls, Mutated Slime 59, Mutated Plague 31). 25H 2 kills (icch13 A, 3
+deaths; icch17 B, 1); Expunged Gas 232 (375), Eruption 220 (125), his
+melee 130, Transformation 111, Mutated Plague 57; 18 wipes at 62-86%.
+
+**Verdict on round 35** (its first window; `6bfeb8f2b` in brackets):
+- 341: 25H dealers on him 10-49% of the open span (0-2%), line 3 of 25
+  passes; `no add at a transition` 19 (24). Moved, not done; the back-out
+  (341 passing, no-add over 15) did not fire.
+- 342: him 0-6 yd off the meal's edge at 5-37% of eats (0-13%), a median
+  7.5-14 yd (13-20); fails 60. No back-out fired (Slime Puddle 30, 25N
+  Mutated Slime 59).
+- 343: 25H 26 pass, 1 fail, 25N 7 pass: holds; cloud kited 25H 19 (27).
+- 344: Rejuvenation 32-84% of ridden snapshots (no cast); fails 41.
+- 345: 2-3 of 3 warlocks with a circle (none); fails 14; Blink 9 (8).
+- Composition: 25N A 7, B 4 (5), C 9 (8) clean; 25H A 1, B 1, C 0.
+
+**Built:** the user's 360, 361, 362 (c), 364, 365; nothing else but the
+pet hold, which 364 needs.
+
+1. **360.** `PushLeadMs` (`PutricideTargets.cpp:91`) reads
+   `BossLossPerMs` at both transitions; the add kill rate
+   (`TrackAddKills`, `addKillPerMs`) is gone.
+2. **361, 362 (c).** `PlaceStand` (`PutricideStands.cpp:647`) gives every
+   caster and healer off other duties a place outside heroic P3
+   (`Places`, :537), seeded where it stands. `PlaceBroken` (:573) checks
+   room, reach of `AimOf`'s aim (:543: ranged a live ooze's kill pick, else
+   him, 30/35 yd, the hunter floor; healers his victim, else the waiter,
+   else him, 34.5), puddles with growth, gas, armed blasts, landing goo,
+   and on heroic 4.5 yd off `UpdateSpacers`' still bots and places
+   (`PutricideStands.cpp:958`). Broken: `PickPlace` (:617), rings 1.5 yd
+   to 50 yd, 24 bearings, stricter margins, the nearest ring first.
+   `UpdateStand` (:997) runs places before `pp.stay`; the slot group runs
+   only in heroic P3 (`AssignSlots` behind `PlagueBounces`). `pp.place`.
+3. **364.** `TickPpOpening` (`PutricideTick.cpp`) with him idle in the
+   lab: Festergut's readiness (alive, login grace, blessings, a ritual
+   portal 10 s) then `UpdateOpeningPlaces` (`PutricideStands.cpp:1258`):
+   hunters spot 22's back row, healers then casters its group slots, melee
+   toward 22, each past `OpeningClearance` (aggro range + combat distance
+   + 3, pets' reach and follow distance added), spaced 4.5 (melee 2.5) by
+   `OpeningPoint`. Node `icc putricide opening` walks it; `opening hold`
+   owns movement; Ritual of Souls held once ready. `pp.openlead`,
+   `pp.openheld`.
+4. **Pet hold.** `icc putricide pet hold` (Festergut's): passive, positive
+   autocasts off, `pet acid spit` blocked, from the opening's readiness
+   until a tank held him 2 s, or 5 s after the engage (`UpdatePetHold`,
+   `pp.petsfree`, `pp.petbuffs`).
+5. **365.** `PreStacking` and `TransitionStackAt`
+   (`PutricideStack.cpp:102`, :111) stack only at 35%; the disc point is
+   gone. A rooted victim still draws the stack and the slowed kite at 80%.
+
+**Reader:** 236 judges his table share only; 237 stacked reads 35% only;
+new lines 361 casters and healers still, 362 ranged in reach of oozes,
+364 opening places, tank first at the pull; tests for each. Baselines on
+`0da797d16` (25N, 25H): moving 30%, 38% and 135, 172 yd a minute (target
+20%, 80); in reach off a stack 57%, 62% (85%); first damage 5.6 s, 5.6 s
+(4.5), ranged and healers 57, 58 yd from spot 22 (20); tank first 6, 3
+of 30.
+
+**Retunes** (lane numbers, back-outs):
+- Puddles 2 yd ahead when picking: raise to 4 if 25N Mutated Slime
+  passes 80 (59) or 25H Slime Puddle 60 (30).
+- Opening clearance 3 yd past his aggro range: raise to 5 if `tank first
+  at the pull` names a player bot other than a tank in over 3 pulls.
+- Place keep margin 0.75 yd, pick margin 1.75: raise both by 1 if 25N
+  Choking Gas Explosion plus Malleable Goo deaths pass 40 (23).
+
+**Next window should show:**
+- 361 passing most pulls; 362 off-stack reach 85%+.
+- 364 first damage 4.5 s or less, the raid within 20 yd of spot 22.
+- Tank first at the pull in every pull.
+- 25H 80% transition's first 50 s under 200 deaths (259); 237 stacked
+  passing at 35%; 25N `no add at a transition` under 13.
+- 25N clean 20+, 25H Ooze Eruption at most 220.
+
+**Navprobe before merge:** the opening places, simulated for a 25-man
+raid (z 389.40), 26-35 yd south of him: hunters (4356.64, 3224.78),
+(4351.68, 3225.48); healers (4356.69, 3234.30), (4351.78, 3234.68),
+(4346.77, 3236.07), (4354.19, 3229.89), (4361.52, 3234.85), (4359.18,
+3229.90); casters (4365.88, 3236.17), (4342.49, 3238.21), (4348.55,
+3231.67), (4370.03, 3238.28), (4364.77, 3231.71), (4343.80, 3232.44),
+(4338.64, 3241.12), (4370.02, 3233.68), (4374.62, 3236.62); melee
+(4358.81, 3232.92), (4356.93, 3231.31), (4354.01, 3232.89), (4360.96,
+3231.69), (4351.88, 3231.62), (4357.00, 3228.31); back-row reach
+(4343.26, 3230.74) to (4370.02, 3230.74). Places in the fight are derived
+at run time within 42 yd of the centre.
+
+**Shared code:** none. **Questions:** State 1-2.

@@ -40,6 +40,7 @@ struct PpAbomPlan
     bool cast = false;
 };
 
+void UpdateReserve(PpState& st, uint32 now);
 void UpdateRising(PpState& st, Player* bot, uint32 now);
 void UpdateDriver(PpState& st, Creature* boss, std::vector<Player*> const& members);
 void UpdateEating(PpState& st);

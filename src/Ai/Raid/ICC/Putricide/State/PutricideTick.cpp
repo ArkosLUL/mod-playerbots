@@ -21,7 +21,6 @@
 #include "ICCScripts.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
-#include "PaladinBlessingAction.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -67,7 +66,6 @@ constexpr uint32 OPENING_CHECK_MS = 1000;
 constexpr uint32 OPENING_RITUAL_WAIT_MS = 10000;
 constexpr uint8 OPENING_WAIT_DEAD = 1;
 constexpr uint8 OPENING_WAIT_LOGIN = 2;
-constexpr uint8 OPENING_WAIT_BLESSING = 3;
 constexpr uint8 OPENING_WAIT_RITUAL = 4;
 constexpr uint8 OPENING_WAIT_UNRUN = 5;
 
@@ -139,6 +137,10 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         (!st.experimentMs || getMSTimeDiff(st.experimentMs, now) > EXPERIMENT_SEEN_MS))
         st.experimentMs = now;
 
+    st.drank = st.drank || (st.phase == 3 && cast &&
+                            cast->GetSpellInfo()->Id ==
+                                sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_GUZZLE_POTIONS, boss));
+
     st.oozes.clear();
     st.clouds.clear();
     st.puddles.clear();
@@ -208,8 +210,8 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         st.clouds.push_back(add);
     }
 
-    for (auto dir = st.kiteDir.begin(); dir != st.kiteDir.end();)
-        dir = IsVictimOf(st.clouds, dir->first) ? std::next(dir) : st.kiteDir.erase(dir);
+    for (auto route = st.kiteRoutes.begin(); route != st.kiteRoutes.end();)
+        route = IsVictimOf(st.clouds, route->first) ? std::next(route) : st.kiteRoutes.erase(route);
 
     for (auto spit = st.spitLandsMs.begin(); spit != st.spitLandsMs.end();)
     {
@@ -225,7 +227,10 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
         auto const seen = st.puddleBornMs.find(puddle->GetGUID());
         uint32 const bornMs = seen != st.puddleBornMs.end() ? seen->second : now;
         if (seen == st.puddleBornMs.end())
+        {
             st.pairLandedMs = now;
+            st.firstPairMs = st.firstPairMs ? st.firstPairMs : now;
+        }
 
         puddleBornMs[puddle->GetGUID()] = bornMs;
         st.puddles.push_back(
@@ -336,13 +341,6 @@ void UpdateOpeningReady(PpOpening& op, Player* bot, uint32 now)
             op.wait = wait;
             return;
         }
-
-        PlayerbotAI* memberAI = member->getClass() == CLASS_PALADIN ? GET_PLAYERBOT_AI(member) : nullptr;
-        if (memberAI && ai::blessing::PaladinBlessingPlanner(memberAI).Plan().spellId)
-        {
-            op.wait = OPENING_WAIT_BLESSING;
-            return;
-        }
     }
 
     if (std::any_of(members.begin(), members.end(), RitualPortalUp))
@@ -400,10 +398,9 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdateGate(st, IsHeroic(bot), now);
     UpdateHolder(st, boss, now);
     UpdateWaiter(st, members);
+    UpdateReserve(st, now);
     UpdateSpot(st, boss, now);
     UpdateSlotHealers(st, members);
-    if (PlagueBounces(st))
-        AssignSlots(st, members, now);
     UpdateSpacers(st, members);
     UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);
@@ -412,7 +409,6 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdateStoners(st, members);
     UpdateReceivers(st, boss, members);
     UpdateCovers(st, boss, members);
-    UpdateRings(st, boss);
     WakeDuties(st, members);
 }
 
@@ -431,8 +427,7 @@ void NoteDuties(PpState const& st, PlayerbotAI* botAI)
         NoteDerived(bot, "pp.abom", plan.target ? std::string(duty) + " " + DescribeGuid(plan.target) : duty);
     }
 
-    Player* victim = StackDuty(st, bot) ? StackVictim(st, bot) : nullptr;
-    NoteDerived(bot, "pp.stack", !victim && PreStacking(st, bot) ? std::string("pre") : DescribeGuid(victim));
+    NoteDerived(bot, "pp.stack", DescribeGuid(StackDuty(st, bot) ? StackVictim(st, bot) : nullptr));
     if (bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_WARLOCK)
         NoteDerived(bot, "pp.pet", DescribeGuid(GetPpPetShare(botAI)));
     if (bot->getClass() == CLASS_WARLOCK)
@@ -441,7 +436,7 @@ void NoteDuties(PpState const& st, PlayerbotAI* botAI)
         NoteDerived(bot, "pp.healfirst", DescribeGuid(GetPpHealFirst(botAI)));
 
     Position spot;
-    char const* branch = IsCarrier(st, bot) ? (PlagueBounces(st) ? "bounce" : "hold") : "none";
+    char const* branch = IsCarrier(st, bot) ? "hold" : "none";
     GetPpPlagueWalk(botAI, spot, branch);
     NoteDerived(bot, "pp.plague", branch);
 }
@@ -479,13 +474,6 @@ void TickPpOpening(PlayerbotAI* botAI)
     PpOpening& op = ppOpenings.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     UpdateOpeningReady(op, bot, now);
-    if (!op.placed || getMSTimeDiff(op.placedMs, now) >= OPENING_CHECK_MS)
-    {
-        op.placed = true;
-        op.placedMs = now;
-        UpdateOpeningPlaces(op, boss, MembersOnMap(bot));
-    }
-
     UpdateOpeningStand(op, botAI, boss);
 }
 

@@ -13,17 +13,17 @@ area is a creature's, or a player's on players: centre to centre.
 
 | Ability | Script | Guide | Bots |
 |---|---|---|---|
-| Phases | `DamageTaken`: phase 2 at 80%, 3 at 35%; each transition delays his abilities 24 s (+25 heroic). Normal: Tear Gas 71617 stuns the raid while he drinks at his table. Heroic: no stun, two Unstable Experiments, the drink 25 s after he reaches the table (Create Concoction 71621-72852, Guzzle Potions 71893-73122, 4 s casts), resuming about 37 s (80%) or 40 s (35%) after arriving | Transitions are a pause on normal, a fight on heroic; the animated guide: on heroic the raid stacks on him before the oozes pick | `pp.phase` from his health, never falling back; heroic 35% pre-stacked by his table (`pp.stack`); 80% keeps the places |
+| Phases | `DamageTaken`: phase 2 at 80%, 3 at 35%; each transition delays his abilities 24 s (+25 heroic). Normal: Tear Gas 71617 stuns the raid while he drinks at his table. Heroic: no stun, two Unstable Experiments, the drink 25 s after he reaches the table (Create Concoction 71621-72852, Guzzle Potions 71893-73122, 4 s casts), resuming about 37 s (80%) or 40 s (35%) after arriving | Transitions are a pause on normal, a fight on heroic; the animated guide: on heroic the raid stacks on him before the oozes pick | `pp.phase` from his health, never falling back; places kept through both heroic transitions |
 | Unstable Experiment 70351/71966/71967/71968 | 2.5 s cast every 35-40 s, first at 30-35 s, P1-P2: alternately a Volatile Ooze from the east tank stalker (4388, 3213) and a Gas Cloud from the west one (4324, 3215) | Both are the top kill priority; stop on him at about 82%, never reaching 80% or 35% with an ooze spawning | Kill order ooze, cloud, him; of two of one entry the lowest health; the transition gate (`pp.gate`) |
-| Volatile Ooze 37697 | Taunt-immune, 9 yd/s, immunity set -362 (snare, root, stun and more) like the cloud's. Adhesive 70447/72836/72837/72838: 3 s cast on a random player without its 25 s protection, roots (aura 26, mechanic 0) and ticks. Erupts 70492/72505/72624/72625 when within 5 yd of the victim (search every 1 s): 10 yd round the ooze, any unit (`SRC_AREA_ENEMY`), damage split over every unit hit (`SPELL_ATTR0_CU_SHARE_DAMAGE`, `SpellEffects.cpp:345`), knockback; then re-picks after 1 s, standing where it erupted, also off a victim feigning death, not one under Divine Shield: a pick within 5 yd of it erupts within 1 s of the cast's end | Everyone stacks on the victim's table side, so the eruption throws them toward the ranged; hunters Feign Death; Divine Sacrifice on each eruption; pets share it; the animated guide: Divine Shield sets it wandering | Ranged, healers and tanks with nothing to hold stand 1.5 yd off it toward his table, up to 4 yd off it clear of bombs and goo, up to 30 yd off a blast or goo covering all that, 6 yd on the ooze's side of a P1-P2 Unbound Plague carrier (`pp.stack`); melee and pets stay on the ooze; a rooted hunter feigns; Divine Sacrifice (`pp.cover`) |
-| Gas Cloud 37562 | Taunt-immune, 8.05 yd/s against a player's 7, set -362: only Regurgitated Ooze slows it. Gaseous Bloat 70672/72455/72832/72833: 3 s cast, 10 stacks, a tick every 2 s (1.2k/1.5k/1.5k/1.9k a stack) that burns one; Expunged Gas 70701 on the whole raid when it reaches its victim, the per-stack amount times (stacks+1)/2. At 0 it re-picks a random player | Kite it the whole bloat; melee leave it at 2-3 stacks; the animated guide, heroic transitions: melee hit a new cloud's pick for 1.5 s, and the kiter runs it through the stack as the green erupts | Kite legs (`pp.kite`), a heroic transition's ending by the stack; melee 15 yd off it from 2 stacks and while it picks; in a heroic transition, melee that can reach a new cloud before 1.5 s into its first pick hit it until then |
-| Slime Puddle 70341 | Every 35 s from 10 s, under 2 random players: a Growing Ooze Puddle 37690 hitting 70346/72456/72868/72869 every 1 s within 2.5 yd times its scale. 7 Grow stacks at spawn (6 yd), +1 every 1.5 s (+0.5 yd), 50 at most (27.5 yd) | Pull him to a wall with the raid there so the first puddles land there, one left to grow as the abomination's energy; drag him along the walls; the abomination eats them; the animated guide: each pair left until the next lands, then eaten down to a leftover that regrows, him tanked beside it | Dodge; the boss spot and slots move off them; the abomination eats each whole as it lands, on heroic from 84% saving one for the 80% transition |
-| Malleable Goo 70852 | P2 on, every 25-30 s: 1 player (25N 2, 25H 3), never his last victim nor within 7 yd plus both reaches (16.3 yd, 17.5 once he transforms to reach 9). A 6 yd/s missile to where the target stood; 5 yd impact 70853 with a 15 s cast slow | Dodge | The group sits inside the exclusion; the dodge clears every impact until it lands, timed from where he stood when it showed |
+| Volatile Ooze 37697 | Taunt-immune, 9 yd/s, immunity set -362 (snare, root, stun and more) like the cloud's. Adhesive 70447/72836/72837/72838: 3 s cast on a random player without its 25 s protection, roots (aura 26, mechanic 0) and ticks. Erupts 70492/72505/72624/72625 when within 5 yd of the victim (search every 1 s): 10 yd round the ooze, any unit (`SRC_AREA_ENEMY`), damage split over every unit hit (`SPELL_ATTR0_CU_SHARE_DAMAGE`, `SpellEffects.cpp:345`), knockback; then re-picks after 1 s, standing where it erupted, also off a victim feigning death, not one under Divine Shield: a pick within 5 yd of it erupts within 1 s of the cast's end | Everyone stacks on the victim's table side, so the eruption throws them toward the ranged; hunters Feign Death; Divine Sacrifice on each eruption; pets share it; the animated guide: Divine Shield sets it wandering | Ranged, healers and tanks with nothing to hold stand 1.5 yd off it toward his table, up to 4 yd off it clear of bombs and goo, up to 30 yd off a blast or goo covering all that, 6 yd on the ooze's side of an Unbound Plague carrier (`pp.stack`); melee and pets stay on the ooze; a rooted hunter feigns; Divine Sacrifice (`pp.cover`) |
+| Gas Cloud 37562 | Taunt-immune, 8.05 yd/s against a player's 7, set -362: only Regurgitated Ooze slows it. Gaseous Bloat 70672/72455/72832/72833: 3 s cast, 10 stacks, a tick every 2 s (1.2k/1.5k/1.5k/1.9k a stack) that burns one; Expunged Gas 70701 on the whole raid when it reaches its victim, the per-stack amount times (stacks+1)/2. At 0 it re-picks a random player | Kite it the whole bloat; melee leave it at 2-3 stacks; the animated guide, heroic transitions: melee hit a new cloud's pick for 1.5 s, and the kiter runs it through the stack as the green erupts | Planned kite routes (`pp.kite`), a heroic transition's near the stack; melee 15 yd off it from 2 stacks and while it picks; in a heroic transition, melee that can reach a new cloud before 1.5 s into its first pick hit it until then |
+| Slime Puddle 70341 | Every 35 s from 10 s, at 2 random players at any range: a missile (12 yd/s from him) to where each stood at the cast, the first pair down 10.3-11.5 s in; there a Growing Ooze Puddle 37690 hits 70346/72456/72868/72869 every 1 s within 2.5 yd times its scale. 7 Grow stacks at spawn (6 yd), +1 every 1.5 s (+0.5 yd), 50 at most (27.5 yd) | Pull him to a wall with the raid there so the first puddles land there, one left to grow as the abomination's energy; drag him along the walls; the abomination eats them; the animated guide: each pair left until the next lands, then eaten down to a leftover that regrows, him tanked beside it | The raid at the wall until the first pair lands, then dodge; the hold point and places stay off them; the abomination eats each whole as it lands but one wall slime, kept small (`pp.reserve`) |
+| Malleable Goo 70852 | P2 on, every 25-30 s: 1 player (25N 2, 25H 3), never his last victim nor within 7 yd plus both reaches (16.3 yd, 17.5 once he transforms to reach 9). A 6 yd/s missile to where the target stood; 5 yd impact 70853 with a 15 s cast slow | Dodge | The dodge clears every impact until it lands, timed from where he stood when it showed |
 | Choking Gas Bomb 71255 | P2 on, every 35-40 s: 2 of 3 bombs 38159 within 6 yd of him for 10 s. Gas 71278/72460/72619/72620 within 3 yd every 1 s; explosion 71279/72459/72621/72622 within 10 yd on a 10 s period; both Shadow, -75% hit (heroic -100%) for 15 s (gas) or 20 s (explosion) | Drag him away, step out | The spot moves; the dodge clears the gas, the blast from 8 s |
 | Melee | Every 1.5 s, (177.07 + attack power 805 / 14 × attack time) × DamageModifier 87/176.4/118/243.4 to ×1.5 that: 10N 22.9-30.6k before armor | Tank cooldowns as needed, kept for P3 | Any tank under 40% |
 | Mutated Strength 71603/72461 | P3 buff: +50% damage and attack speed (10N 30.6-42.2k a second before armor) | Tank cooldowns | Tank buttons |
 | Mutated Plague 72451/72463/72671/72672 | P3, instant, every 10 s on his victim, each stack refreshing 180 s; Mutated Strength's melee-swing proc (71604/72673/72674/72675, `spell_proc` 10 s cooldown) adds stacks on its own clock, so two may land inside 10 s (untraced); every 3 s the raid takes 75 (10N) × 2.5^stacks. Its removal, death included, heals him 300k/1.7M/500k/2.1M a stack | Spread stacks over tanks and taunt-capable DPS, Hand of Protection on a DPS sharer; never 4; three Divine Sacrifices and one Aura Mastery (Shadow) in turn; heal the holders first; the tank waits for him far from his table, so his walk delays the stack his melee applies; the animated guide: P3 by his table, Pain Suppression on a DPS sharer | The swap rotation (`pp.swap`), Hand of Protection or Pain Suppression on sharers, covers (`pp.cover`), heal first (`pp.healfirst`), the wait (`pp.waiter`) |
-| Unbound Plague 70911/72854/72855/72856 | Heroic, from 20 s every 90 s (3.5 s retry) on a random player within 45 yd but his victim, 60 s: 200 (10H) or 800 (25H) a second, ×1.25 a tick. Once its searcher 70917 (500 ms) has ticked twice it jumps to a random ally within 3 yd (70920) without bounce protection 70955 (5 s), restarting the ramp; the old carrier gets Plague Sickness 70953/73117, +250% from it a stack, 60 s | A pass line about 10 s each, out of melee to the healers and casters; or soulstone the carrier and let it die; the animated guide: in P3 it bounces freely inside the pack | P1-P2 pass line (`pp.plague`, `pp.receiver`), P3 bounce; soulstones under the setting (`pp.stoner`) |
+| Unbound Plague 70911/72854/72855/72856 | Heroic, from 20 s every 90 s (3.5 s retry) on a random player within 45 yd but his victim, 60 s: 200 (10H) or 800 (25H) a second, ×1.25 a tick. Once its searcher 70917 (500 ms) has ticked twice it jumps to a random ally within 3 yd (70920) without bounce protection 70955 (5 s), restarting the ramp; the old carrier gets Plague Sickness 70953/73117, +250% from it a stack, 60 s | A pass line about 10 s each, out of melee to the healers and casters; or soulstone the carrier and let it die; the animated guide: in P3 it bounces freely inside the pack | The pass line in every phase (`pp.plague`, `pp.receiver`); soulstones under the setting (`pp.stoner`) |
 | Ooze/Gas Variable 70352/74118, 70353/74119 | 25H transitions only: half the raid deals no damage to the cloud, half none to the ooze, until he resumes | Each half on its add | The resolver follows the bot's own Variable |
 | Mutated Abomination 37672 (25: 38285) | The Drink Me! table 201584 summons it while he is in P1-P2 and none exists; despawned when P3 resumes. A minion of its driver (vehicle 591): an exit dismisses it. 630k/945k/441k/441k health, energy 0, no regen (70385). Eat Ooze 70360/72527: needs the puddle tick's aura on it, eats the nearest puddle within 15 yd for 3 stacks (the whole puddle at 3 or fewer), +4 energy, 1 s. Regurgitated Ooze 70539/72457/72875/72876: 45 energy, 50 yd, -50% speed for 20 s, no mechanic. Mutated Slash 70542: melee, armor -4% a stack. The three share no global cooldown, each only its own 1 s. While it lives 70402/72511/72512/72513 hits every player but its driver for 1950-2050/2925-3075/2925-3075/4388-4612 every 2 s | The off-tank rides all of P1-P2: puddles first, smallest first; slows both adds; then slashes him. The animated guide: him tanked beside a puddle so it eats and slashes together; 90 energy into each transition, a spit per add | The driver (`pp.driver`, `pp.abom`) |
 | Berserk | At 10 min | | |
@@ -34,6 +34,10 @@ Tank Protection 71770 protects whoever he hits from both adds' picks. He obeys t
 3157.1. The bots' phase comes from his health rather than `_phase`, which flips a tick or a cast later, and
 never falls back: a Mutated Plague's removal heals him back over 35%. He turns passive only on the first
 damage past 80% or 35%, so a scan can read the new phase while he still fights.
+
+Before the first pair lands nothing hits the raid as a whole: he has no cleave, the first plague comes at
+20 s, the first experiment at 30-35, goo and bombs in P2, the abomination's raid hit once ridden (about
+0:17).
 
 Health in our traces (`unit` rows' `mhp`): him 54.39M (25N) and 65.26M (25H), the template's ×1.3; each add
 2.11M and 2.64M, the template's ×1.337. The 25H videos' adds had 2.32M (A) and 1.98M (B), him 52.7M and
@@ -49,159 +53,141 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
 
 ## Duties
 
-- **Boss spot** (`pp.spot`): round the room's centre (the Tear Gas stalker, 4356.64, 3211.78, 389.40): 1 the
-  centre, 2-9 at 8 yd from 0 degrees, 10-17 at 16 yd from 22.5, each in steps of 45 (counterclockwise, east
-  0, his table north), 18-33 the wall ring at 31 yd from 0 degrees in steps of 22.5 (22 north, 4356.64,
-  3242.78, 20 yd south of his table), 34 his table (4356.19, 3262.90), P3 only. A spot is fouled once a
-  bomb lies within 9 or a puddle reaches within 11 yd of it, within 5 in P1-P2 while someone drives (it
-  eats every puddle).
-  The spot is the clear one nearest the table (clear by a yard more to move there), from the pull on: 22
-  in P1-P2, 34 in P3; it moves back nearer the table once that one is clear by 3. Once a puddle fouls 34
-  in P3, a fouled spot moves to the clear one nearest it instead, on a 0.5 yd tie the one farther from
-  every puddle and bomb, and never back. With none clear, it takes the spot the puddles leave widest, once
-  that beats its own by 2 yd.
+- **Boss spot** (`pp.spot`; the room's centre is the Tear Gas stalker, 4356.64, 3211.78, 389.40), in turn:
+  - `36`, the **wall** (`pp.wall`, decision 374), from the pull to the first scan with a slime down, 16 s at
+    most: W (4399.0, 3231.5, 389.46), the wall 0.5-1 yd off it at 0-45 degrees (east 0), 21 yd from the
+    green ooze's spawn (4388, 3213). Every duty bot but the driver stands on it, parked at 0.3 yd (out
+    again past 1): a held stand, so Disengage, Blink, `flee` and the place rule are off. The first pair
+    ends it: about one tick of each slime (25H 14k, 25N 11k) on the way out to the places.
+  - `35`, the **hold point** (`pp.hold`, decision 376), until he is at his table in P3: 3.5 yd off the
+    saved slime's edge toward the green spawn where that lies within 15 yd of the spawn, else the spawn.
+    Fouled by a slime within 0.5 yd, a bomb within 9 or no clear line for a tank and the melee opposite,
+    it moves to the nearest clear ground (2 yd more margin; 2 yd rings to 30 yd, 24 bearings, nearest the
+    spawn on a tie), and back once that gains over 4 yd.
+  - `1`-`34`, the table spots, in P3 once he casts Guzzle Potions or fights again: 1 the centre, 2-9 at 8 yd
+    from 0 degrees, 10-17 at 16 yd from 22.5, each in steps of 45 (counterclockwise), 18-33 the wall ring at
+    31 yd from 0 degrees in steps of 22.5, 34 his table (4356.19, 3262.90). Fouled once a bomb lies within 9
+    or a puddle reaches within 11 yd (5 while someone drives), the spot is the clear one nearest the table
+    (clear by a yard more to move there), moving back nearer it once that is clear by 3. Once a puddle fouls
+    34, a fouled spot moves to the clear one nearest it instead, on a 0.5 yd tie the one farther from every
+    puddle and bomb, and never back. With none clear, it takes the spot the puddles leave widest, once that
+    beats its own by 2 yd.
 - **Holder**: the bot tank he hits stands past the spot on the line from him to it, re-aimed until he is
-  within 10 yd of it, 1.5 yd inside his melee range, so he stops on the spot. In P1-P2 while someone
-  drives, it tanks him at the driver's meal instead, wherever it lies (`pp.meal`, decision 342): at a
-  point 3 yd off its edge, re-picked once the gap leaves 1-6 yd, the point leaves the 36 yd kite disk or
-  another puddle (plus a yard of growth) reaches within 3 yd of it. From farther than the ring the point
-  is a tangent of it seen from him, the one nearer the holder first, else the first clear of 32 bearings
-  outward from the bearing toward him. The holder drags him there (stand as for a spot) until he is
-  within 1.5 yd of the point (out again past 3), then stands square to the meal's radius at the point,
-  the side nearer it first, else straight out, half a yard clear of a puddle's growth. With no meal it
-  stays where it stands unless a puddle reaches it. Melee damage dealers on him stand on his far side
-  from the holder at his melee range less 1.5 yd, turned up to 90 degrees in 22.5 degree steps to keep a
-  yard clear of a puddle's growth (the side farther from the meal on a tie), re-picked once he moves
-  1.5 yd. In P3 a walk to the stand with him over 90 degrees off its heading goes backwards, facing him, at
-  run-back speed (4.5 yd/s, against 7). On 34 the stand is the drink stand (4356.60, 3265.74). Not while he is
-  passive at his table. In P3 while he is passive or hits nobody, the tank that last held him, human or
-  bot, waits (`pp.waiter`): a bot one takes that stand, out of the stack duty.
-- **Places** (`pp.place`, decisions 361, 362): outside heroic P3, each caster and healer bot with no other
-  duty and no ooze rooting it keeps a place, seeded where it stands, while it holds: in the room (42 yd);
-  in reach of its aim, judged only while the aim stands still: a ranged bot's kill pick among live oozes
-  (none under Gas Variable), else him, within 30 yd (a hunter 35, and 8+ yd off an add or 5 past his melee
-  range); a healer's, the player he hits, else the waiter, else him, within 34.5 yd; clear of growing
-  puddles (plus a yard of growth), bomb gas, armed blasts and landing goo by 0.75 yd; on heroic 4.5 yd off
-  every bot standing still or holding a place, a place yielding only to a lower guid's. Broken, it walks
-  to the nearest point that holds all of them (rings round it 1.5 yd apart to 50 yd, 24 bearings,
-  nearest its aim on a tie), picked stricter: 3 yd inside reach, a yard past a hunter's floor or the
-  room's edge, 1.75 yd off hazards, puddles 2 yd ahead, every bomb's blast, 5 yd apart; none found, it
-  retries each second. A parked bot pushed past 2.5 yd keeps where it stands if that holds. An ooze stack
-  comes first; released, a stacker's place seeds where it stands. Spells and reach movers are held while
-  a place holds.
-- **Opening** (`icc putricide opening`, decision 364): between pulls, with him idle in his lab and every
-  member alive, past the post-login buff grace, no bot paladin with a blessing to cast and no Ritual of
-  Souls portal standing (10 s at most), each duty bot but tanks takes an opening place while the leader is
-  in the lab and its straight walk there keeps clear of him, 0.75 yd slack (a place on the clearance
-  circle rounds either side of it): hunters the back-row slots of spot 22's group
-  facing the room's middle, healers then casters its group slots 1-19 (the back row past them), melee the
-  point toward spot 22 on the clearance circle, each sorted by guid. Clearance: his aggro range plus his
-  combat distance plus 3 yd, for a bot with a pet that pet's aggro range plus its reach plus its follow
-  distance plus 1; a point inside it, past the room's 42 yd or under 4.5 yd from one taken (melee 2.5)
-  moves to the nearest clear one on rings 1.5 yd apart from the clearance out (7 rings) within ±40
-  degrees of its bearing from him, 2 degree steps. Held there (`icc putricide opening hold`), a bot keeps
-  only those walks, attack and heal reach, the circle walk and resurrection; once ready, Ritual of Souls
-  is held. Places take over at the pull. `pp.openlead`, `pp.openheld` record it.
-- **Group** (`pp.group`, `pp.slot`): heroic P3 only: healers and casters stand in a pack on one side of the
-  spot, 2.5 yd apart round an anchor 14 yd out, 10-17 yd from it, inside goo's exclusion and close enough
-  for Unbound Plague to bounce. 19 slots, nearest the anchor first. Hunters and the overflow take a back
-  row of 7 at 18 yd, 16 degrees apart, centred behind it. The core is the usable group slots nearest the
-  anchor, one per healer and caster; a bot keeps a core slot, else takes the nearest free one. Unusable:
-  under a puddle (with a yard of growth), a bomb's gas or armed blast, or goo in flight. The bearing, one
-  of 16, is re-picked when the spot moves, or once the core reaches more than 2 slots past its size,
-  counting every bomb armed and puddles 2 yd wider: the bearing nearest the room's middle (behind him,
-  opposite the holder's stand, on the centre spot) among those within that bound, else the tightest, on
-  an unmoved spot only if more than 2 slots tighter than the current. Slots past 42 yd of the centre are
-  unusable; healers keep heal reach. The slots (`pp.rings`) let go while anyone but a bot tank holds him
-  more than 15 yd off the spot, and hold again within 10.
-- **Kite** (`pp.kite`): the bloated bot runs 10 yd legs, each planned 3 yd before the last ends so it
-  never stops, straight away from its cloud, turning up to 120 degrees round puddles, bombs and goo,
-  clamped to a 36 yd disk round the centre so it follows the wall, scored for continuing its last leg.
-  With no clear leg within 90 degrees of its last and 101 of straight away, it keeps on through puddles
-  and bomb gas to a clear end (`puddle`), else to an end in them (`wade`), else turns back (`back`); it
-  crosses blasts and goo only with no leg clear of them. It walks forced, taking over its own dodge and
-  cutting a cast to move. Once its cloud comes within 8 yd (centre distance less the cloud's combat
-  reach, decision 343) it uses Nitro Boosts, else a rogue's Sprint or a cat's Dash; the class `sprint`
-  and `dash` nodes are blocked while live. The class node `ice block` is blocked for it: Ice Block roots
-  it, and the cloud's touch sets off Expunged Gas through the immunity. While Regurgitated Ooze covers its chase, or the driver's spit at its cloud is in flight (from its cast,
-  whoever drives), it instead stands (`hold`, free to cast) while the gap stays 16+ yd through 1 s or its
-  cast plus 0.5 s, else takes, of 18 headings, the 10 yd leg keeping that gap that ends nearest its
-  second-nearest healer (in 2 yd steps past heal distance less 8), then most away (`reach`). Both, and a
-  leg under way, keep 15 yd off every other rooted ooze victim: its ooze erupts within 5 yd of it, knocking
-  back everyone within 10. In a heroic transition the slowed kite instead ends its legs nearest the stack
-  (the green's victim, else at 35% the pre-stack point; in 2 yd steps past 10 yd), eruptions ignored, so the
-  stack hits the cloud as the green erupts.
+  within 2 yd of the hold point (10 of a table spot), 1.5 yd inside his melee range, so he stops on it.
+  There it stands on its own side of him (again dragging past 5 yd), re-aimed once 2 yd off that range or
+  fouled: the bearing nearest its own (22.5 degree steps) clear of puddles by half a yard past their growth
+  and of bombs' blasts, with the ground opposite clear for the melee, else clear for itself. Melee damage
+  dealers on him stand on his far side from the holder at the same range, turned up to 90 degrees in 22.5
+  degree steps to keep a yard clear of a puddle's growth, re-picked once he moves 1.5 yd. While he is
+  passive and an add lives, melee and free tanks on nothing wait at the hold point. In P3 a walk to the
+  stand with him over 90 degrees off its heading goes backwards, facing him, at run-back speed (4.5 yd/s,
+  against 7). On 34 the stand is the drink stand (4356.60, 3265.74). In P3 while he is passive or hits
+  nobody, the tank that last held him, human or bot, waits (`pp.waiter`) once he is at his table: a bot one
+  takes that stand, out of the stack duty.
+- **Places** (`pp.place`, decisions 361, 362, 380), in every phase: each caster and healer bot with no other
+  duty and no ooze rooting it keeps a place, seeded where it stands, while it holds: on the floor (42 yd of
+  the centre, or by W up to 0.5 yd off the wall line: `OnPpFloor`); in reach of its aim, judged only while the
+  aim stands still: a ranged bot's kill pick among live oozes (none under Gas Variable), else him, within 30
+  yd (a hunter 35, and 8+ yd off an add or 5 past his melee range); a healer's, the player he hits, within
+  34.5 yd; for both, his spot and the tank's stand while a bot tank drags him in P1-P2, the hold point while
+  he is passive, then his table; clear of growing puddles (plus a yard of growth), bomb gas, armed blasts and
+  landing goo by 0.75 yd; on heroic 4.5 yd off every bot standing still or holding a place, a place yielding
+  only to a lower guid's. Broken, it walks to the nearest point that holds all of them (rings round it 1.5 yd
+  apart to 50 yd, 24 bearings, nearest its aim on a tie, one behind a slime or bomb counted 10 yd farther),
+  picked stricter: 3 yd inside reach, a yard past a hunter's floor or inside the floor's edge, 1.75 yd off
+  hazards, puddles 2 yd ahead (the saved one 6), every bomb's blast, 5 yd apart; none found, it retries each
+  second. A parked bot pushed past 2.5 yd keeps where it stands if that holds. An ooze stack comes first;
+  released, a stacker's place seeds where it stands. Spells and reach movers are held while a place holds.
+- **Opening** (`icc putricide opening`, decisions 364, 374): between pulls, with him idle in his lab, every
+  member alive and past the post-login buff grace, and no Ritual of Souls portal standing (10 s at most),
+  each duty bot walks onto W, cutting a channel to go, while the leader is in the lab, it is no tank with
+  him as its target, and its straight walk there keeps clear of him: his aggro range plus his combat
+  distance plus 5 yd, for a bot with a pet that pet's aggro range plus its reach plus its follow distance
+  plus 1. Held there (`icc putricide opening hold`), a bot keeps only that walk, attack and heal reach, the
+  circle walk and resurrection; once ready, Ritual of Souls is held. The wall stand takes over at the pull.
+  `pp.openlead`, `pp.openheld` record it.
+- **Kite** (`pp.kite`, decision 378): the bloated bot plans its whole route for the bloat's time left (12 legs
+  of 8 yd at most, 16 headings, the 24 best kept a leg), simulating its cloud's pursuit at its pace: slowed
+  while Regurgitated Ooze covers the chase, or from the landing of a spit in flight (whoever drives). A route
+  is scored by its smallest gap to the cloud (caught under 12 yd, thin under 16, better up to 24), then by the
+  time in slimes (growing), bomb gas, blasts and goo as they land, and within 15 yd of another rooted ooze
+  victim (its eruption knocks back everyone within 10; ignored in a heroic transition); turning, and the yards
+  past heal distance less 8 of its second-nearest healer, or in a heroic transition past 10 yd of the green's
+  victim, only break ties. It keeps its route until a new hazard or a gap 2 yd smaller spoils it, re-planning
+  at most every 400 ms while it stands. It stands (`hold`, free to cast) through 1 s or its cast plus 0.5 s
+  only with a clean route left after: starting at a 24 yd gap, against a slowed cloud down to 16, and only
+  with those healers in reach or no nearer on its route. It walks forced, taking over its own dodge and
+  cutting a cast to move. Once its cloud comes within 8 yd (centre distance less the cloud's combat reach,
+  decision 343) it uses Nitro Boosts, else a rogue's Sprint or a cat's Dash; the class `sprint` and `dash`
+  nodes are blocked while live, and `ice block` for it: Ice Block roots it, and the cloud's touch sets off
+  Expunged Gas through the immunity.
+- **Round a slime** (`PutricideRound.cpp`, decision 379): a stand or plague walk whose line crosses a puddle
+  (a yard of growth and 1.2 yd clear), bomb gas or an armed blast goes to the first corner of the shortest
+  way round (12 points a hazard), in one move. A melee bot or free tank whose target stands by or behind a
+  slime takes a `round` stand: the nearest clear point in reach of it, else the clear slime edge nearest
+  it. A dodge whose held stand lies straight out of every hazard within 4 yd walks on to it (`stand`)
+  instead of back.
 - **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to 1.5 yd off the
-  rooted victim toward his table (4356.19, 3262.90), until within 1.5 yd of that point unless standing in
-  bomb gas, an armed blast or landing goo the point clears, as soon as the adhesive lands. Dodges skip
-  them, so the point steers clear itself (decisions 38, 318): with bomb gas, an armed blast, goo landing
-  within 2 s, any bomb's 10 yd blast or goo in flight within a yard of it, they take the ring point nearest
-  it (1.5, 2.75 or 4 yd off the victim, 16 bearings, in the room) clear of all those and puddles; else that
-  point if only blasts and goo still to come cover it; else the nearest ring point clear of gas, armed
-  blasts, landing goo and puddles; else, with an armed blast or landing goo within a yard of every ring
-  point outside a puddle (and of one at least), they step out until it lands: their own spot, else the
-  nearest on 2 yd rings round them (16 bearings, nearest the victim on a tie) in the room and within 30 yd
-  of the victim, a yard clear of gas, armed blasts and landing goo and out of puddles, also of goo in
-  flight where such a spot exists; else the nearest ring point clear of gas and puddles; else that point.
-  With no ring point in the room (the victim past about 46 yd, by his table), they step out the same way
-  while an armed blast, landing goo or goo in flight lies within a yard of that point. Bound for a point
-  clear of armed blasts and landing goo, a stacker within a yard of one first walks to the nearest spot a
-  yard clear (2 yd rings up to 30 yd, nearest the point on a tie); one whose straight walk crosses one
-  holds where it stands, free to cast, until it clears.
-  6 yd off the victim on the ooze's side, hazards ignored, when it carries Unbound Plague in P1-P2. P1-P2
-  carriers, the driver, the waiter, the kiter, a priest's Spirit of Redemption and the two slot healers
-  don't: the healer bots with the lowest guids that are none of those nor an ooze's victim,
-  kept while they stay so (`pp.slotheal`; at 10 both healers). After the eruption healers and ranged keep
-  their places (Places), seeded where the stack left them; in heroic P3 they, tanks and a victim in those
-  roles stay where they stand (heal reach and dodges aside) until that ooze dies or they take another
-  duty, then return to their slots, a healer past 34.5 yd (heal distance less 4) of the player he hits
-  staying at that range on the line to it. In the heroic 35% transition (passive, P3), until an ooze has a
-  victim, every bot but those, receivers and melee taking a new cloud (Targets) stacks (`pre`) within
-  1.5 yd of (4356.30, 3250.90), 12 yd south of his table, while no puddle edge (plus a yard of growth) or
-  bomb blast reaches within 4 yd of it and the spot lies within 13 yd of it, else on the spot. The 80%
-  transition has no pre-stack (decision 365).
-- **Abomination** (`pp.driver`, `pp.abom`): all of P1-P2, one bot not holding him, once a tank holds him:
-  the assist tank, any free tank, else a damage dealer (melee first, since Mutated Slash replaces their
-  swings, Death Knights and paladins last of them, their taunt kept to pick him up if the holder dies;
-  then ranged), never a healer; a bot already riding keeps it, a driver holds no slot. It walks to
-  (4356.60, 3265.74), below the table, and uses it: the drink's 5 s aura (70308) summons the abomination
-  as it fades, and another drink would only restart it. The walk cuts any cast blocking it: through
-  `c65fdb234` Ritual of Souls clickers channelled into the pull (30 s on `6fc91c3e1`, 3 of 60 pulls wiped
-  early by the late ride).
-  Only that walk and the drive move the driver; it attacks only through the abomination or, still on foot,
-  with a pickup taunt, and a plague it carries on foot is passed first. Riding, it never shows as moving, so its
-  walk is read off the abomination.
-  While he is off every tank and no other tank stands on foot, a riding tank exits (`exit`), unless a tank
-  died under 3 s ago with a self-resurrection or resurrection pending, and a tank driver on foot is dropped.
-  Otherwise riding: Regurgitated Ooze (on a unit within 45 yd and in sight) with 45 energy on a cloud not
-  slowed that chases a victim above 2 stacks and is free of Tear Gas 71618, driving at such a cloud while
-  it is farther or out of sight (`close`); on an ooze only from 90 or with no spit held, and on heroic
-  never in P1, while the gate is on, or from 80% until, past the transition, he has his victim in melee
-  reach or turned aggressive 10 s ago (his hook reads his health before each hit, so he turns passive one
-  hit after crossing 80%: phase 2 alone already holds it; he turns aggressive 0.5-6 s before his first
-  swing, walking back); else, unless its Unbound Plague pass is due, it eats, but while an eat's 4 energy
-  would overflow its 100 only the newest pair: puddles first seen within 6 s of the last new puddle
-  (decision 320). It eats each puddle whole: its meal until gone, then the smallest it may eat, the edge
-  nearest the spot breaking a tie. On heroic from the 84% gate's opening it saves the newest puddle landed
-  since (`pp.reserve`), so each pair's second once both are down (decision 325): in P1 it eats that one at
-  any energy down to 5 yd (5 stacks, `trim`), once, then leaves it to grow; from 80% it eats it whole, but
-  never past 100 energy. A saved puddle a newer one supersedes is eaten whole at any energy. Mutated Slash
-  and its swing hit its kill pick, the ooze, the cloud or him (not him while the gate holds), whenever in
-  melee reach, eating or not; eating with that one out of reach, any ooze, cloud or him in reach; with
-  nothing to eat or hit it leaves any puddle it stands in (`leave`). A puddle hits by centre distance, so
-  the driver keeps out of every puddle but its meal, grown by 1 yd: it stays put where clear, else drives
-  to the nearest spot clear by 1 yd more on rings 2 yd apart (16 bearings), inside the 36 yd kite disk:
-  1.5 yd inside the meal's edge and nearer its centre than any other's (Eat Ooze takes the nearest), the
-  one nearest its slash target when that lies within the target's melee reach less 1 yd; slashing alone,
-  within that reach, else 16 yd of it (nearest the target); within 16 yd to leave. With no spot clear to
-  eat (an overlapping pair) it takes, on those rings within the edge less 1.5 yd, the point farthest out
-  of the other puddles that still eats the meal, staying put where it stands already clear of them or
-  within 1 yd of that point's clearance; with none clear to slash from it slashes from melee reach,
-  puddles or not. It holds a spit with 45 energy
-  until some cloud lives and every live one is covered: slowed for as long as its victim's bloat stays
-  above 2 stacks at 2 s a stack, 16 s for a cloud re-picking. A refused vehicle cast answers true, so the
-  energy is the receipt for the cooldown stamp: the longer of 1 s and a spit's flight (its distance, at
-  least 5 yd, at 20 yd/s, plus 0.5 s).
+  rooted victim toward his table (4356.19, 3262.90), until within 1.5 yd of that point unless standing in bomb
+  gas, an armed blast or landing goo the point clears, as soon as the adhesive lands. Dodges skip them, so the
+  point steers clear itself (decisions 38, 318): with bomb gas, an armed blast, goo landing within 2 s, any
+  bomb's 10 yd blast or goo in flight within a yard of it, they take the ring point nearest it (1.5, 2.75 or 4
+  yd off the victim, 16 bearings, in the room) clear of all those and puddles; else that point if only blasts
+  and goo still to come cover it; else the nearest ring point clear of gas, armed blasts, landing goo and
+  puddles; else, with an armed blast or landing goo within a yard of every ring point outside a puddle (and of
+  one at least), they step out until it lands: their own spot, else the nearest on 2 yd rings round them (16
+  bearings, nearest the victim on a tie) in the room and within 30 yd of the victim, a yard clear of gas,
+  armed blasts and landing goo and out of puddles, also of goo in flight where such a spot exists; else the
+  nearest ring point clear of gas and puddles; else that point. With no ring point in the room (the victim
+  past about 46 yd, by his table), they step out the same way while an armed blast, landing goo or goo in
+  flight lies within a yard of that point. Bound for a point clear of armed blasts and landing goo, a stacker
+  within a yard of one first walks to the nearest spot a yard clear (2 yd rings up to 30 yd, nearest the point
+  on a tie); one whose straight walk crosses one holds where it stands, free to cast, until it clears. 6 yd
+  off the victim on the ooze's side, hazards ignored, when it carries Unbound Plague. Carriers, the driver,
+  the waiter, the kiter, a priest's Spirit of Redemption and the two slot healers don't: the healer bots with
+  the lowest guids that are none of those nor an ooze's victim, kept while they stay so (`pp.slotheal`; at 10
+  both healers). After the eruption healers and ranged keep their places (Places), seeded where the stack left
+  them; free tanks and a rooted victim stay where they stand (dodges aside) until that ooze dies or they take
+  another duty. No transition stacks before an ooze has a victim (decisions 365, 377).
+- **Abomination** (`pp.driver`, `pp.abom`): all of P1-P2, one bot not holding him, once a tank holds him: the
+  assist tank, any free tank, else a damage dealer (melee first, since Mutated Slash replaces their swings,
+  Death Knights and paladins last of them, their taunt kept to pick him up if the holder dies; then ranged),
+  never a healer; a bot already riding keeps it. It walks to (4356.60, 3265.74), below the table, and uses it:
+  the drink's 5 s aura (70308) summons the abomination as it fades, and another drink would only restart it.
+  The walk cuts any cast blocking it: through `c65fdb234` Ritual of Souls clickers channelled into the pull
+  (30 s on `6fc91c3e1`, 3 of 60 pulls wiped early by the late ride). Only his fighting again in P3 despawns
+  the abomination, so on heroic the rider eats and spits through the whole 35% transition; on normal Tear Gas
+  stuns it. Only that walk and the drive move the driver; it attacks only through the abomination or, still on
+  foot, with a pickup taunt, and a plague it carries on foot is passed first. Riding, it never shows as
+  moving, so its walk is read off the abomination. While he is off every tank and no other tank stands on
+  foot, a riding tank exits (`exit`), unless a tank died under 3 s ago with a self-resurrection or
+  resurrection pending, and a tank driver on foot is dropped. Otherwise riding: Regurgitated Ooze (on a unit
+  within 45 yd and in sight) with 45 energy on a cloud not slowed that chases a victim above 2 stacks and is
+  free of Tear Gas 71618, driving at such a cloud while it is farther or out of sight (`close`); on an ooze
+  only from 90 or with no spit held, and on heroic never in P1, while the gate is on, or from 80% until, past
+  the transition, he has his victim in melee reach or turned aggressive 10 s ago (his hook reads his health
+  before each hit, so he turns passive one hit after crossing 80%: phase 2 alone already holds it; he turns
+  aggressive 0.5-6 s before his first swing, walking back); else, unless its Unbound Plague pass is due, it
+  eats: its meal until gone, then the smallest, the one nearest the spot breaking a tie (in P3 first those
+  within 20 yd of his table), each whole and at any energy, and last the saved one (`pp.reserve`, decision
+  375). That is, of the first pair, the one farther from the centre if within 8 yd of W, else a later pair's,
+  20+ yd off his table (settled 1.5 s after the pair lands), kept through P1-P2: eaten from 7.5 yd down to
+  about 5 (`trim`) while its energy has room for the 4, growing while it is full, to 20 yd at most; eaten
+  whole at any energy in P3, on normal from the 37% gate. Mutated Slash and its swing hit its kill pick, the
+  ooze, the cloud or him (not him while the gate holds), whenever in melee reach, eating or not; eating with
+  that one out of reach, any ooze, cloud or him in reach; with nothing to eat or hit it leaves any puddle it
+  stands in (`leave`). A puddle hits by centre distance, so the driver keeps out of every puddle but its meal,
+  grown by 1 yd: it stays put where clear, else drives to the nearest spot clear by 1 yd more on rings 2 yd
+  apart (16 bearings), on the floor: 1.5 yd inside the meal's edge and nearer its centre than any other's (Eat
+  Ooze takes the nearest), the one nearest its slash target when that lies within the target's melee reach
+  less 1 yd; slashing alone, within that reach, else 16 yd of it (nearest the target); within 16 yd to leave.
+  With no spot clear to eat (an overlapping pair) it takes, on those rings within the edge less 1.5 yd, the
+  point farthest out of the other puddles that still eats the meal, staying put where it stands already clear
+  of them or within 1 yd of that point's clearance; with none clear to slash from it slashes from melee reach,
+  puddles or not. It holds a spit with 45 energy until some cloud lives and every live one is covered: slowed
+  for as long as its victim's bloat stays above 2 stacks at 2 s a stack, 16 s for a cloud re-picking. A
+  refused vehicle cast answers true, so the energy is the receipt for the cooldown stamp: the longer of 1 s
+  and a spit's flight (its distance, at least 5 yd, at 20 yd/s, plus 0.5 s).
 - **Swap** (`pp.swap`, `icc putricide swap` above the movers): a tank picks him up off anyone else at any
   phase; with no tank alive a bot Death Knight or paladin damage dealer does (the driver last, then Death
   Knights, then the healthiest) and keeps him. In P3 a hold ends after 2 applications, or at 3 stacks
@@ -225,7 +211,7 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   taunt wins. Never at the immune level of taunt DR or while a taunt aura from anyone he isn't hitting is on
   him. Generic taunts are blocked, and Death Grip, which would drag the ooze or the cloud off its scripted
   path. In P3, while he isn't passive, a bot tank neither holding nor waiting for him that is 24+ yd off
-  him walks to the point nearest it on a 13 yd ring round him (16 bearings, within 42 yd of the centre,
+  him walks to the point nearest it on a 13 yd ring round him (16 bearings, on the floor,
   2.5 yd clear of its dodge hazards) until within 16 yd, staying in taunt range (30 yd). On the way it
   wades slime puddles, dodging only the other hazards.
 - **Brake** (`pp.brake`): while live, any bot but a healer, the holder and a rider, past 90% of the
@@ -243,18 +229,16 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   at the rate he lost health over the last 20 s the raid was on him (no add up, no hold, not passive; 5 s
   of it at least; decision 360); 10 s without that rate. The next is due 30 s after his engage, else
   35 s after the last cast, plus 24 s (heroic 49) when a transition came after it.
-- **Unbound Plague** (`pp.plague`, `pp.receiver`): in P3 (`bounce`) a carrier keeps its pack slot and
-  stacks like anyone, gets no receiver, and nobody dodges it: the plague bounces through the pack. In P1-P2
-  a bot carrier keeps everyone 4.5 yd off, stepping clear when crowded. From its 6th tick a receiver is
-  elected (a bot without Plague Sickness, bounce protection, the plague, a vehicle or an add on it, not his
-  victim; healers and ranged, then melee, tanks; nearest); from tick 8, or under 50%, with its searcher
-  ticked twice and 3 s left, it walks onto the receiver. A carrier that can't walk (his holder, which keeps
-  dragging him, the rooted ooze victim, a rider) has its receiver walk onto it (`receive`) instead. Others
-  dodge a carrier but their own's receiver. With the setting on, a carrier that is no tank, holder,
-  Mutated Plague holder, driver, rider, waiter or ooze victim gets a soulstone from the nearest warlock bot
-  within 28 yd and in sight with one off cooldown (`pp.stoner`, `icc putricide soulstone`); stoned, it gets
-  no receiver and in P1-P2 only keeps clear (`stoned`) until the plague ends or kills it, then resurrects.
-  Without a stone the pass line runs.
+- **Unbound Plague** (`pp.plague`, `pp.receiver`), alike in every phase (decision 380): a bot carrier keeps
+  everyone 4.5 yd off, stepping clear when crowded. From its 6th tick a receiver is elected (a bot without
+  Plague Sickness, bounce protection, the plague, a vehicle or an add on it, not his victim; healers and
+  ranged, then melee, tanks; nearest); from tick 8, or under 50%, with its searcher ticked twice and 3 s left,
+  it walks onto the receiver. A carrier that can't walk (his holder, which keeps dragging him, the rooted ooze
+  victim, a rider) has its receiver walk onto it (`receive`) instead. Others dodge a carrier but their own's
+  receiver. With the setting on, a carrier that is no tank, holder, Mutated Plague holder, driver, rider,
+  waiter or ooze victim gets a soulstone from the nearest warlock bot within 28 yd and in sight with one off
+  cooldown (`pp.stoner`, `icc putricide soulstone`); stoned, it gets no receiver and only keeps clear
+  (`stoned`) until the plague ends or kills it, then resurrects. Without a stone the pass line runs.
 - **Covers** (`pp.cover`, `icc putricide cover` above the tank defensives): one paladin bot dealt at a
   time, until its spell goes on cooldown. Divine Sacrifice for an ooze due at its living victim within 3 s
   (its distance over its own speed), or casting its adhesive (a channel, in the ooze's channel slot) with
@@ -283,7 +267,7 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   positive autocasts off (`icc putricide pet hold`, `pp.petbuffs`) and `pet acid spit` is held, as
   Festergut's.
 - **Dodge** (`pp.dodge`, emergency, forced): all but the holder, the driver, the kiter, stackers and the
-  rooted victim: within half a yard of a puddle, gas, an armed blast, goo in flight, a P1-P2 carrier, a
+  rooted victim: within half a yard of a puddle, gas, an armed blast, goo in flight, a plague carrier, a
   cloud re-picking within 15 yd (melee keep hitting a heroic transition's new cloud until 1.5 s into
   its first bloat cast), or, for a slot healer, 12 yd round an ooze still picking its victim, else round
   the point 4 yd from its victim toward it (`eruption`), to the nearest spot clear by 2.5 yd (0.75 when
@@ -298,9 +282,10 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   ±22.5 up to ±90 degrees, inside the room, off every hazard and 5+ yd farther from the ooze; a warlock
   takes its Demonic Circle once that is 10+ yd farther from the ooze, never onto a hazard.
 - **Demonic Circle** (`pp.circle`, decision 345): before the pull a warlock bot in his lab (within 45 yd
-  of the centre) walks to (4356.64, 3232.90), 10 yd south of spot 22, and summons its circle there
-  unless one stands within 3 yd. Live, a warlock parked on its place or slot summons one when it has none (it
-  lasts 6 min), or in P3 on his table spot when its circle lies over 12 yd from that slot.
+  of the centre or 8 of W) walks to (4356.64, 3232.90), 21 yd north of the centre, and summons its circle
+  there unless one stands within 3 yd, letting a channel finish only until the opening is ready. Live, a
+  warlock parked on its place summons one when it has none (it lasts 6 min), or in P3 on his table spot
+  when its circle lies over 12 yd from that place.
 - **Wake**: a preparing cast runs no triggers ([pitfalls](../../engine/pitfalls.md)), so the shared
   tick interrupts the cast of a kiter (of a slowed cloud's, only one ending later than 0.5 s before the
   gap closes to 16 yd), of a rooted victim with Feign Death or Blink due, of a slot healer within an
@@ -321,30 +306,29 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   when a bot holder is due to hand him over and no bot can (`pp.humancall`).
 
 Rings round the centre from 6 to 45 yd are on the floor (navprobe `--nav 0x09`, settled z 389.39-389.45), at
-50 yd the north-east and north-west corners are not, and every ray from it to 42 yd is clear; ring slots at 12
-and 22 yd round all 17 spots sat on the floor and saw their spot (`los`), probed on 2026-10-30. The drink
-stand settles at 389.397, its 54 yd path from the centre is normal and in sight. Rings round spot 22 (4356.64,
-3242.78) are on the floor and see it to 22 yd. Round spot 34, his table (4356.19, 3262.90, 389.48), the floor
-reaches 20 yd, in sight, from 190 to 350 degrees; it ends 2-4 yd out at the table's dais from 40 to 140, 6-18
-yd out elsewhere. Spots 22 and 34, the drink stand and the pre-stack point (4356.30, 3250.90, 389.40)
-settle at 389.40 over 3×3 grids 1 yd apart (the drink stand's row a yard nearer the table on the dais,
-390.99); rays from the pre-stack and spot 22 grids to spot 34, the drink stand and each other are clear,
-paths from spot 22 to the other three and from the pre-stack to spot 34 normal. The lab table (GO 201584,
-display 9188) placed changes none of this. The places, group and back-row slots (at most 42 yd from the
-centre), the holder's, meal, melee, dodge, stack and receiver spots are derived inside those probed areas,
-unprobed themselves; so are the other wall ring spots 18-33 at 31 yd (z 389.40), their slots and holder
-stands (up to about 41 yd off the centre), the opening places (26-35 yd south of him, x 4338-4375, y
-3224-3242 at 25-man) and the Demonic Circle point (4356.64, 3232.90, 389.40).
+50 yd the north-east and north-west corners are not, and every ray from it to 42 yd is clear. By W the floor
+runs on past 42 yd: W has floor 0.5 yd all round, clear sight to both ooze spawns and his table and normal
+walks from the table (47 yd) and the drop point (63 yd), and a half-yard floor map finds no cell off the
+floor within 20 yd of W on the room's side of its wall line set back 0.5 yd (normal 0.7986, 0.6018). The
+drink stand settles at 389.397, its 54 yd path from the centre is normal and in sight. Round spot 34, his
+table (4356.19, 3262.90, 389.48), the floor reaches 20 yd, in sight, from 190 to 350 degrees; it ends 2-4 yd
+out at the table's dais from 40 to 140, 6-18 yd out elsewhere. Spots 22 (4356.64, 3242.78) and 34 and the
+drink stand settle at 389.40 over 3×3 grids 1 yd apart (the drink stand's row a yard nearer the table on the
+dais, 390.99), with clear rays and normal paths between them. The lab table (GO 201584, display 9188) placed
+changes none of this. The hold point, places, kite routes, corners round a slime and the holder's, melee,
+dodge, stack and receiver spots are derived inside those probed areas, unprobed themselves; so are the green
+ooze's spawn (4388, 3213, 389.40), the other wall ring spots 18-33 at 31 yd (z 389.40), their holder stands
+(up to about 41 yd off the centre) and the Demonic Circle point (4356.64, 3232.90, 389.40).
 
 ## Decisions
 
 | Choice | Source | Alternative |
 |---|---|---|
-| Each puddle eaten whole as it lands, the smallest first | Decision 252, the user's: a puddle grows 0.67 stacks a second, an eat takes 3 and the driver eats about 0.42 a second, so a pair takes 6-8 eats of the 14 a 35 s cycle allows; held 35 s it reaches 30 stacks (17.5 yd), and on `fffd5c2d1` a median 7 puddles lived at 2:00 | The newest pair held 35 s, then trimmed to a 5 yd leftover (decision 235, through `fffd5c2d1`); the opening's puddles at a wall kept as a reserve (through `50b75b0cb`); the puddle crowding the spot most (through `6e62e1cd2`) |
-| On heroic from the 84% gate one puddle is saved: each pair's second, trimmed once to 5 yd, then left to grow and eaten from 80% for the transition's spits | Decision 325, the user's (the video study's Q2): "Save only 1 puddle (the second one in the pair) and eat it to a small radius". The videos' abomination spits four times in the 52 s after 80%; ours, eating every puddle as it lands, spat 1-2 times there on `55efd424b`. The 5 yd leftover is the lane's pick | Every puddle eaten as it lands (through `31f80dc48`) |
-| P1-P2 on spot 22, 20 yd south of his table; a fouled spot moves to the clear one nearest the table | Decision 236, the animated guide: him tanked near his table, the raid stacked on him; the first puddles land where that puts them (decision 271) | Wall spot 18, the pull on 20, along the walls once fouled (through `50b75b0cb`); the centre (through `6e62e1cd2`); 16 yd east (through `f1cd37a61`); the opening's slots let go at the first puddle (decision 109, through `7f46b4b07`) |
+| Each puddle but the saved one eaten whole as it lands, the smallest first | Decision 252, the user's: a puddle grows 0.67 stacks a second, an eat takes 3 and the driver eats about 0.42 a second, so a pair takes 6-8 eats of the 14 a 35 s cycle allows; held 35 s it reaches 30 stacks (17.5 yd), and on `fffd5c2d1` a median 7 puddles lived at 2:00 | The newest pair held 35 s, then trimmed to a 5 yd leftover (decision 235, through `fffd5c2d1`); the opening's puddles at a wall kept as a reserve (through `50b75b0cb`); the puddle crowding the spot most (through `6e62e1cd2`) |
+| One wall slime saved all of P1-P2: of the first pair the one deeper at the wall, trimmed to about 5 yd, regrowing while the abomination is full, eaten whole in the 35% transition | Decision 375, the user's: "this one slime should be saved for most of the fight, so that Abomination always has something to eat". On `910f38ce5` 28 25H clouds caught their kiter, killing 302; 15 were never slowed, the abomination under a spit's 45 energy, in 13 of them no slime on the floor, and after 35% it had under 45 at 35 of 56 picks. A 5 yd slime regrows about 31 energy in 35 s. Lane may tune the bites (7.5 down to 5 yd) and the 20 yd cap; saving a later pair's when neither of the first lands by the wall is the lane's assumption | Each pair's second saved from the 84% gate on heroic, trimmed once, eaten from 80% (decision 325, `6bfeb8f2b` through `910f38ce5`); every puddle eaten as it lands (through `31f80dc48`) |
+| P1-P2 at the green ooze's spawn, by the saved slime's edge toward it, stepping off slimes and bombs to the nearest clear ground and back | Decision 376, the user's: "held near the place where the ooze spawns, but not strictly, it can be adjusted depending on slime pools, choking gas, etc". Each green then spawns in every damage dealer's reach, the cloud's spawn (4324, 3215) 64 yd off, and nobody is dragged to a far meal | Spot 22, 20 yd south of his table, the animated guide's (decision 236, `bb27ea40b` through `910f38ce5`); wall spot 18, the pull on 20, along the walls once fouled (through `50b75b0cb`); the centre (through `6e62e1cd2`); 16 yd east (through `f1cd37a61`); the opening's slots let go at the first puddle (decision 109, through `7f46b4b07`) |
 | P3 on spot 34, his table, the waiter on the drink stand | Decision 239, the animated guide | Wall spot 30, then counterclockwise round the 16 yd ring, Wowhead's walk delaying his stack (through `50b75b0cb`: 21 of 60 routes failed on `72e8bfe59`); start on 13 (through `f1cd37a61`); the nearest clear spot (through `6e62e1cd2`) |
-| In P1-P2 with a driver, him tanked 3 yd off the edge of the puddle being eaten, wherever it lies, the holder stepping back as it grows; melee on his far side, clear of it; with no meal he stays | Decision 342, the user's: "tank should be holding Putricide near it but according to its size", melee "hitting Putricide back but not staying in the Slime", the abomination eating and hitting him or the ooze at once. On `6bfeb8f2b` (25H) he stood within 6 yd of the meal's edge at 0-13% of eats, a median 13-20 yd off | His stand square to an eaten puddle within 10 yd of the spot (decision 236, through `9aed8c1b4`); on the line through the spot only (through `50b75b0cb`) |
+| Melee on his far side from the holder, out of every slime, the abomination eating and hitting at once where it can | Decision 342, the user's: "hitting Putricide back but not staying in the Slime"; 376 drops its drag to the meal | Him tanked 3 yd off the edge of the puddle being eaten, wherever it lay (`0da797d16` through `910f38ce5`: within 6 yd of it at 5-37% of eats); his stand square to an eaten puddle within 10 yd of the spot (decision 236, through `9aed8c1b4`); on the line through the spot only (through `50b75b0cb`) |
 | Divine Sacrifice before each eruption, P3 Divine Sacrifice and Aura Mastery 3:1 from 3 stacks, in Putricide's code alone | Video guide and sheet; the shared raid cover counts every member as hit, an eruption hits only its stack | The holy paladin's generic low-group trigger, both at once (through `f1cd37a61`) |
 | An eruption's cover dealt on the adhesive cast when a third of the raid stands on the ooze | With the raid on the ooze's spawn its first eruption follows the landing by about 0.4 s: on `f094c7a60` 28 of 58 25N eruptions bare with a ready paladin were never dealt; read off the generic slot, `f6aff54e5` dealt none of 162 adhesive casts | Dealt once the victim is known (through `f094c7a60`) |
 | Mutated Plague holders and the kiters of slowed clouds healed first, a Putricide pick; on a kiter at most half the other healers | Video guide sheet; the shared heal pick stays. Kiters by the user's choice: on `347e9b710` they died in 224 of 362 25N chases and 154 of 191 25H, most to their own ticks. An unslowed cloud catches its kiter in 5-10 s, so a heal there only carries it to the catch: with every kiter healed first (`ab30657c7`) 25N catches rose 10 to 24 and Expunged Gas 62 to 259, while kiter deaths in slowed chases fell 197 to 129; at 10-man 2 heals on a kiter are both healers | No priority (through `f1cd37a61`); holders only (through `347e9b710`); every bloated kiter, up to 2 heals (through `ab30657c7`) |
@@ -352,32 +336,30 @@ stands (up to about 41 yd off the centre), the opening places (26-35 yd south of
 | A kiter's Nitro Boosts, else Sprint or Dash, only once its cloud is within 8 yd (lane may tune); the class Sprint and Dash blocked while live | Decision 343, the user's: "only when the orange ooze is close to them, not when it just targeted them". On `6bfeb8f2b` (25H) uses came a median 22-31 yd off the cloud, and the class Sprint and Dash fired off kites. One to three Nitro Boosts a fight (3 min) | On every kite once its walk is accepted (`f1cd37a61` through `9aed8c1b4`: 3 of 147 25N kites with them caught above 2 stacks, 8 of 31 without); within 15 yd plus stack walks of 15 yd or more (`f094c7a60`: 85 of 199 25N kiters on cooldown) |
 | A kiter never casts Ice Block | It roots the mage, and the cloud's touch sets off Expunged Gas through the immunity: on `347e9b710` and `ab30657c7` 5 of 22 chases with one were caught | The class's low-health Ice Block (through `ab30657c7`) |
 | Kite legs ignore him | Turning off his melee range at the wall turned kiters back into the cloud: on `f094c7a60` 24 25N chases with him within 12 yd, 14 caught | His melee range as a kite hazard (`f094c7a60`) |
-| Every dodger keeps 15 yd off a re-picking cloud; in a heroic transition, melee within reach of a new cloud from 1.5 s into its first pick | The re-pick takes a random player, and a near one is caught within seconds: on `f094c7a60` 27 25N re-picks and 6 spawns took a player within 15 yd of the cloud, 631_155 killing 22. Decision 237, the animated guide: melee hit each new cloud for 1.5 s (lane may tune) in heroic transitions; re-picks stay off-limits. The cloud spawns at the west stalker, about 45 yd from the pre-stack, so only melee that can reach it inside the 1.5 s leave the stack | Melee only (through `f094c7a60`); heroic melee off at once (through `50b75b0cb`) |
-| The holder's stand re-aimed from him until he is within 10 yd of the spot | Set once on the line from his table, it stopped him 14 yd short of spot 20 as he came up from the south behind the main tank (`f094c7a60`) | Set once per spot change |
+| Every dodger keeps 15 yd off a re-picking cloud; in a heroic transition, melee within reach of a new cloud from 1.5 s into its first pick | The re-pick takes a random player, and a near one is caught within seconds: on `f094c7a60` 27 25N re-picks and 6 spawns took a player within 15 yd of the cloud, 631_155 killing 22. Decision 237, the animated guide: melee hit each new cloud for 1.5 s (lane may tune) in heroic transitions; re-picks stay off-limits. The cloud spawns at the west stalker, 64 yd from the hold point, so only melee that can reach it inside the 1.5 s go | Melee only (through `f094c7a60`); heroic melee off at once (through `50b75b0cb`) |
+| The holder's stand re-aimed from him until he is on the spot | Set once on the line from his table, it stopped him 14 yd short of spot 20 as he came up from the south behind the main tank (`f094c7a60`) | Set once per spot change |
 | A rooted mage blinks away from an ooze 15+ yd off, a warlock to a Demonic Circle 10+ yd farther from it | Decision 240, the animated guide: a longer walk for the ooze; both move a rooted caster with the root on (Mechanics); an ooze within 15 yd is on it before the jump pays | Toward its stackers (through `50b75b0cb`); neither (through `90644b490`) |
-| Warlocks place Demonic Circle before the pull, 10 yd south of spot 22, again on expiry or in P3 at his table | Decision 345, the user's: the rooted-warlock teleport (decision 240) needs a circle, and none was ever placed | No circle (through `9aed8c1b4`) |
+| Warlocks place Demonic Circle before the pull at (4356.64, 3232.90), again on expiry or in P3 at his table | Decision 345, the user's: the rooted-warlock teleport (decision 240) needs a circle, and none was ever placed. On `910f38ce5` the raid's Ritual of Souls caster had none in 47 of 60 pulls: the duty asked `CanCastSpell`, false while it channels or walks | No circle (through `9aed8c1b4`) |
 | A mage's Blink turned up to 90 degrees off a covered landing | On `347e9b710` 2 of the 5 roots failing `--guide`'s Blink line had the straight landing in a puddle; on `bb27ea40b` 9 of the 11 mages that stayed with a landing in the room had every one up to ±45 degrees under a puddle (estimated radii) | Straight only (through `347e9b710`); up to 45 degrees (through `bb27ea40b`) |
-| Heroic Unbound Plague: a pass line in P1-P2, a free bounce in the P3 pack; soulstones by setting | Decision 238, the animated guide's bounce in P3 only (risky in P1, unwise in P2); video guide, Wowhead, WT: let the carrier die soulstoned, for a raid that struggles; a soulstone spends a warlock's 15 min stone cooldown | Soulstones always; Mutated Plague soulstones, whose death heals him like an expiry; the pass line in P3 too (through `50b75b0cb`) |
-| Outside heroic P3 each caster and healer keeps a place while its aim stays in reach and the place stays clear of puddles, gas, armed blasts and landing goo (heroic: 4.5 yd from the others), then walks the shortest way to one meeting all; a ranged bot's aim is a live ooze before him | Decision 361, the user's: "Bots spend too much time walking to a specific positions this hurts their DPS"; on `0da797d16` in P1-P2 casters and healers moved 30% (25N) and 38% (25H) of their time, 135 and 172 yd a minute, most of it to slots hung off a spot moving about 4 times a minute, the bearing about 6. Decision 362 (c), the user's: oozes before him, spot 22 kept; ranged stood out of reach of a live ooze 34% (25N) and 27% (25H) of the time, 43% and 38% off a stack, hitting him then. 4.5 yd keeps Unbound Plague's 3 yd jump off (decision 238) | One group 3-12 yd off the spot, slots 4.5 yd apart, hunters and overflow behind at 18 (through `0da797d16`; decision 236: on `6fb528b18` ooze stackers within 10 yd of the victim as its adhesive landed reached it 96-98% of the time, 20-25 yd 57-58%, past 25 yd 6-41%); 6.5-16 yd, hunters at 22 (through `50b75b0cb`); rings at 12 and 22 yd (through `6fb528b18`); him tanked by the green stalker (decision 362 (a)) |
-| In heroic P3 casters and healers in one pack 10-17 yd off the spot, 2.5 yd apart; hunters and overflow behind at 18 | Decision 238: 2.5 yd lets Unbound Plague bounce; goo never picks within 16.3/17.5 yd of him | The 3-12 yd group (through `0da797d16`) |
-| The heroic P3 pack toward the room's middle, turned only when the spot moves or slots crowd out, bombs counted armed | Video guide sheet; the spot leaves a bomb at once, its blast arms at 8 s | Behind him, where melee stand (through `6e62e1cd2`); the bombs' current reach, which walks the group onto them and off again; away from the middle on P3 ring spots (through `50b75b0cb`) |
+| Heroic Unbound Plague: a pass line in every phase; soulstones by setting | Decision 380 leaves no P3 pack to bounce in; passing there instead is the lane's assumption; video guide, Wowhead, WT: let the carrier die soulstoned, for a raid that struggles; a soulstone spends a warlock's 15 min stone cooldown | Soulstones always; Mutated Plague soulstones, whose death heals him like an expiry; a free bounce in the P3 pack, the animated guide's (decision 238, `bb27ea40b` through `910f38ce5`) |
+| Each caster and healer keeps a place, in P3 too, while its aim stays in reach and the place stays clear of puddles, gas, armed blasts and landing goo (heroic: 4.5 yd from the others), then walks the shortest way to one meeting all; a ranged bot's aim is a live ooze before him | Decision 361, the user's: "Bots spend too much time walking to a specific positions this hurts their DPS"; on `0da797d16` in P1-P2 casters and healers moved 30% (25N) and 38% (25H) of their time, 135 and 172 yd a minute, most of it to slots hung off a spot moving about 4 times a minute, the bearing about 6. Decision 380, the user's: "The last phase is a dps race so we can't spend time walking to stack". Decision 362 (c), the user's: oozes before him; ranged stood out of reach of a live ooze 34% (25N) and 27% (25H) of the time, 43% and 38% off a stack, hitting him then. 4.5 yd keeps Unbound Plague's 3 yd jump off (decision 238) | In heroic P3 one pack 10-17 yd off the spot, 2.5 yd apart, for Unbound Plague to bounce in (decision 238, through `910f38ce5`); one group 3-12 yd off the spot, slots 4.5 yd apart, hunters and overflow behind at 18 (through `0da797d16`; decision 236: on `6fb528b18` ooze stackers within 10 yd of the victim as its adhesive landed reached it 96-98% of the time, 20-25 yd 57-58%, past 25 yd 6-41%); 6.5-16 yd, hunters at 22 (through `50b75b0cb`); rings at 12 and 22 yd (through `6fb528b18`); him tanked by the green stalker (decision 362 (a)) |
 | Damage dealers hold off him from 37%, and on heroic from 84%, while an add lives or an experiment lands or is due within the push's lead, and on heroic from 84% while a ridden abomination has under 90 energy; adds and energy hold 45 s at most, then a due experiment holds until cast and landed. On heroic they and the driver's slash stay on him down to 83% while no add lives, both leads read off his own loss | Decision 341, the user's ("Let's try 83%"), and 360, the user's (the 35% lead too; 25N met 35% with an add up in 9 pulls on `6bfeb8f2b`): on `6bfeb8f2b` 25H, with the lead read off the last add's kill rate, every hold reached its cap and 24 of 29 pulls met a transition with an add up; in the evidence pull no add lived for 16 s with him at 82.6%. Video guide: stop at about 82%, handle the add, never reach 80% with an ooze spawning. Decision 303: two spits for the heroic transition's cloud and its re-pick; on `c65fdb234` the driver met 80% with a median 71 energy (59-99) and the re-pick ran unslowed in 27 of 30 pulls; on `6e62e1cd2` each of the 3 newest pulls reaching 80% did so with a cloud up; on `eb505e4c1`, pushing at the cap whatever was due, 5 25H pulls reached 80% and wiped in the transition with three adds up. Adds (25N 2.1M) live a median 24-28 s, dying 1-8 s before the next cast, so on `f12edcb70` every hold ran to the 45 s cap; the push from 82% takes a median 13.5 s at the add kill rate. Decision 316: 84%, so a hold leaking up to 2.9% (`67d59dd12`) ends above 80%; on `67d59dd12` 16 of 30 25H pulls met 80% with an add up, B's holds leaking 2.9% a minute. Heroic only by the user's choice: normal's Tear Gas stuns the adds through the transition, and on `852104884` a 25N transition with an add up lost no more in its first 50 s than a clean one. Every difficulty by the user's choice (decision 281): no abomination slows a cloud left from 35%, and on `8a026e2a0` 14 of 18 25N catches came from one in P3, 25N meeting 35% with an add up or an experiment cast in 18 of 27 pulls. Decision 331, the user's (the video study's Q3): 37%, where the videos slow; from 37% a hold leaked him to about 35.5% in 45 s, 25N meeting 35% with an add up in 12 of 30 pulls on `fecf2eaa0` and 8 on `9afb6ab40`, while from 39% (decision 317) it ran a median 95 s to 35% on `55efd424b` (31 s from 37%) and 25N kills took a median 8:54 | Push through (through `6e62e1cd2`); a fixed 10 s lead (through `f12edcb70`); every difficulty (through `347e9b710`); push at the cap (through `72e8bfe59`); 37% heroic only (through `8a026e2a0`); 82% on heroic (through `67d59dd12`); 37% (through `9afb6ab40`); 39% (through `31f80dc48`); held from 84% whatever lives, the 80% lead off the last add's kill rate (through `9aed8c1b4`); the 35% lead off it (through `0da797d16`) |
 | Ooze stackers stand up to 4 yd off the victim, clear of bomb gas, blasts and goo where a point that close is, and step up to 30 yd off until it lands when an armed blast or landing goo covers all of it | Dodges skip stackers, so the stack point stood in them: on `67d59dd12` 116 Choking Gas Explosion and Malleable Goo hits landed on 25N stackers in 13 of 30 pulls (B 51, C 41, A 24), 65 on 25H in 7, iccn20's one blast hitting 17 stackers and iccn16's goo killing 8. Any point within 4 yd of the victim shares the eruption, the ooze reaching it within 5 yd and hitting 10 yd round it. Decision 318 (amends 38): a blast costs each stacker 14-20k (25N) against one eruption share, and an eruption while they are out falls on the victim, melee and pets alone; 84 of those 116 hits and 43 of the 65 came from a blast or goo covering every point within 4 yd, and on `9afb6ab40` 95 of 136 (25N goo 76 in 5 pulls, iccn30's two goos on the rooted victim killing 18) | 1.5 yd toward his table whatever covers it (through `67d59dd12`); within 4 yd whatever covers that (through `9afb6ab40`) |
 | The bots' phase never falls back | A Mutated Plague's removal heals him over 35%: on `72e8bfe59` 11 of 60 pulls stepped back to P2, moving the spot to the walls, re-assigning a driver, stopping the swaps and, on heroic, holding the gate | His health alone (through `72e8bfe59`) |
-| Slots let go past 15 yd off the spot unless a bot tank holds him | Lessons: a stand held round a boss who moves off; 15 + 18 yd stays inside a caster's 39 yd reach to him | Keep them, so a human tank's position leaves the casters idle |
-| Kite straight away, then along the wall | WT: kite the whole bloat. The cloud reaches its kiter at 9.4 yd (77 catches on `d98c29b4a`); at that reach a pure-pursuit simulation of the 36 yd disk catches this rule and a farthest-endpoint rule alike in a median 7.4 s (9.6 s with Nitro Boosts), so only the slow saves a chase | The old scored open-space flee; legs to the endpoint farthest from the cloud |
-| Against a slowed cloud the kiter holds or legs toward its healers, 16 yd clear of the cloud | On `eb505e4c1` early slowed-chase kiters that died had a median 0 (25N) and 1.5 (25H) healers within heal distance, survivors 2.25 and 4: straight-away legs with Nitro Boosts ran them 55-66 yd from their healers, the slowed cloud 34 yd behind. A pursuit simulation of those chases kept every catch and raised the time with 2 healers in reach from a median 36% to 100% | Straight away from every cloud (through `eb505e4c1`); an end leaving another slowed leg ranked before the healers (`28862ec37`-`6fc91c3e1`: boxed 25H slowed chases 24 before it, 14 and 29 with it; kiters dying with 10 or fewer of the raid dead 2, then 7, mostly 35-50% of their chase in 2 healers' reach) |
-| A slowed cloud's kiter keeps 15 yd off every other rooted ooze victim | On `72e8bfe59` an eruption threw a 25H kiter holding 22.7 yd off its slowed cloud 9 yd toward it, caught 1 s later; a throw before the bloat lands is beyond any kite rule | Puddles, gas, blasts and goo only (through `72e8bfe59`) |
-| In a heroic transition the slowed kite's legs end nearest the stack, eruptions ignored | Decision 237, the animated guide: the cloud runs through the stack as the green erupts | Legs toward its healers as in any slowed chase (through `50b75b0cb`) |
-| In the heroic 35% transition all but the two slot healers, receivers and melee free to hit a new cloud stack before the oozes pick, 12 yd south of his table, else on the spot; at 80% everyone keeps the places | Decision 237; he stands at his table through it; the table point lies inside the probed disk, 8 yd from spot 22. Decision 365, the user's ("Why even have the waiting spot? I think we just drop it"): on the disc's north-east edge (decision 330) a median 9 of the 12 Gas Variable bots stood within 30 yd of the transition cloud (3 by his table on `55efd424b`), yet it kept a median 67% health as he resumed (73%), and the transition's first 50 s killed 273 on `6bfeb8f2b` (132) and 259 on `0da797d16` | At 80% on the disc's north-east edge (decision 330, through `0da797d16`); by his table at 80% too (through `31f80dc48`); stack only once a victim is rooted (through `50b75b0cb`: the ranged 6-8 yd spread, 65-72 yd from him) |
-| A kite leg keeps on through puddles and bomb gas, ending in them if it must, before turning back | A puddle costs the kiter 5.4-7.2k a second, a catch costs the raid; on `f6aff54e5` they started a median 25 yd off the centre (12 on `f1cd37a61`) and bounced along the wall between puddles, 19 of 140 25N zig-zag chases caught (1 of 124). On `f12edcb70`, crossing to a clear end only, every catch came at the rim, 48 of 76 after 5+ legs turning back (33 of 401 uncaught): a 10 yd leg can't clear a grown puddle, so a kiter boxed between puddles or bombs stood still; a simulation with the slow on catches 74 of 400 boxed chases, 0 wading | Any clear leg first (through `f6aff54e5`); through to a clear end only (through `f12edcb70`) |
+| The kiter plans its whole route against the cloud's simulated pursuit and keeps it until newly blocked | Decision 378, the user's: "the bot should look ahead to predict that there is something that needs to be dodged". On `910f38ce5` a 25H kiter with a 50 yd gap to a slowed cloud held at the wall between two bombs, turned twice in 2 s and was caught, 14 dead; 9 of the 28 catches came past 45 yd in the alcove by his table, where the 36 yd disk turned every leg back into the cloud. The cloud reaches its kiter at 9.4 yd (77 catches on `d98c29b4a`), and a pursuit simulation catches any unslowed route in a median 7.4 s (9.6 with Nitro Boosts), so only the slow saves a chase (decision 375) | One 10 yd leg at a time, straight away inside a 36 yd disk (through `910f38ce5`); the old scored open-space flee; legs to the endpoint farthest from the cloud |
+| A slowed cloud's kiter stands to cast while a clean way out remains; its healers' reach only breaks ties | Decision 378. Healers matter: on `eb505e4c1` early slowed-chase kiters that died had a median 0 (25N) and 1.5 (25H) healers within heal distance, survivors 2.25 and 4. The gap matters more: on `910f38ce5` one held by the alcove from a 49 yd gap to 19, then had no way out | Holds and legs ending nearest its second-nearest healer, 16 yd clear of the cloud (`72e8bfe59` through `910f38ce5`); straight away from every cloud (through `eb505e4c1`); an end leaving another slowed leg ranked before the healers (`28862ec37`-`6fc91c3e1`: boxed 25H slowed chases 24 before it, 14 and 29 with it; kiters dying with 10 or fewer of the raid dead 2, then 7, mostly 35-50% of their chase in 2 healers' reach) |
+| A kiter's route keeps 15 yd off every other rooted ooze victim | On `72e8bfe59` an eruption threw a 25H kiter holding 22.7 yd off its slowed cloud 9 yd toward it, caught 1 s later; a throw before the bloat lands is beyond any kite rule | Puddles, gas, blasts and goo only (through `72e8bfe59`) |
+| In a heroic transition routes by the green's victim win ties, eruptions ignored | Decision 237, the animated guide: the cloud runs through the stack as the green erupts; 378 puts the gap first | The slowed kite's legs ending nearest the stack (`bb27ea40b` through `910f38ce5`); legs toward its healers as in any slowed chase (through `50b75b0cb`) |
+| Neither heroic transition has a waiting stack: everyone keeps the places by the hold point, the raid walking to his table once he drinks | Decision 377, the user's: the alcove by his table is a dead end for a kiter (the route row); stacked there at 35%, the raid stood a median 12 yd from his table at the first pick on `910f38ce5`. Decision 365, the user's ("Why even have the waiting spot? I think we just drop it"): at 80% on the disc's north-east edge (decision 330) a median 9 of the 12 Gas Variable bots stood within 30 yd of the transition cloud (3 by his table on `55efd424b`), yet it kept a median 67% health as he resumed (73%), and the transition's first 50 s killed 273 on `6bfeb8f2b` (132) and 259 on `0da797d16` | At 35% stacked 12 yd south of his table (decision 237, `bb27ea40b` through `910f38ce5`); at 80% on the disc's north-east edge (decision 330, through `0da797d16`); by his table at 80% too (through `31f80dc48`); stack only once a victim is rooted (through `50b75b0cb`: the ranged 6-8 yd spread, 65-72 yd from him) |
+| A kite route may wade puddles and bomb gas at a cost, the gap to the cloud first | A puddle costs the kiter 5.4-7.2k a second, a catch costs the raid; on `f6aff54e5` they started a median 25 yd off the centre (12 on `f1cd37a61`) and bounced along the wall between puddles, 19 of 140 25N zig-zag chases caught (1 of 124). On `f12edcb70`, crossing to a clear end only, every catch came at the rim, 48 of 76 after 5+ legs turning back (33 of 401 uncaught): a 10 yd leg can't clear a grown puddle, so a kiter boxed between puddles or bombs stood still; a simulation with the slow on catches 74 of 400 boxed chases, 0 wading | On through puddles and gas before turning back, one leg at a time (`5d8570dba` through `910f38ce5`); any clear leg first (through `f6aff54e5`); through to a clear end only (through `f12edcb70`) |
+| A walk whose line crosses a slime, bomb gas or an armed blast goes round it in one move; a target by a slime is waited for at the nearest clear point | Decision 379, the user's: "when bots are blocked by the slime pool, they go back and forth in small steps to try to get around it". On `910f38ce5` the straight walk entered the slime and the dodge turned it back about once a second: a mean 244 (25H) and 326 (25N) turns a pull, 121 and 159 bot-seconds in streaks of 3+ | The straight walk (through `910f38ce5`) |
 | Kiters, rooted victims and dealt paladins woken out of a preparing cast; a slowed cloud's kiter only out of one outlasting its gap | On `f6aff54e5` 13 of 64 caught kiters were mid-cast as the bloat landed, kites starting a median 0.6-0.9 s late against 0.22 s; rooted hunters mid Steady Shot or Revive Pet missed Feign Death. A slowed cloud leaves a healer kiter time to heal itself | Each finishes its cast first (through `f6aff54e5`); every kiter woken (through `eb505e4c1`) |
 | Stack on the rooted victim at once | WT/Wowhead; the eruption's damage is shared within 10 yd of the ooze | Stack only once it is close |
 | Stackers 1.5 yd off the victim toward his table | Video guide: the eruption then throws everyone the same way, toward the ranged; on `6e62e1cd2` stackers stood a median 74-114 degrees off that side | Within 3.5 yd on the stacker's own side (through `6e62e1cd2`) |
 | A rooted hunter feigns death with the ooze within 12 yd | Video guide; the ooze AI re-picks off a feigning victim (`npc_putricide_oozeAI::UpdateAI`), 30 s cooldown against its 35-40 s | Stay rooted |
 | The class `hand of protection on party` blocked while live | On `347e9b710` every one of 5 eruptions on a hunter with no Feign Death (of 43) followed that hand on the rooted hunter, which blocks physical abilities; the sharer's hand is Putricide's own action | The class node (through `347e9b710`) |
-| Stackers stay where they stand: healers and ranged on a place seeded there (decision 361), in heroic P3 and tanks until the ooze dies | The user's choice over a fifth healer; on `a0320f695`, with the raid under 80%, healers walked 70% (25N) and 72% (25H) of the time, healing about half as much a second, half of it back to their slots between eruptions; the ooze stops where it erupts and re-picks 4 s later | Back to the slots after each eruption (through `a0320f695`); heal from the slots, not stacking; a fifth healer |
-| Two healer bots, none in Spirit of Redemption, stay at their slots through every ooze stack, at 10 both, stepping out of its eruption | The user's choice (decisions 215, 241); on `eb505e4c1` 25H healers moved 61% of the time, healing 12.2k a second standing and 5.6k moving. The group's slots lie 3-12 yd off the spot, within an eruption's reach of a victim among them: on `bb27ea40b` 48 of 60 pulls had an eruption hit one of them. A priest in Spirit of Redemption counts alive for 15 s: on `fffd5c2d1` one kept its seat that long | Every free healer stacks (through `72e8bfe59`); held on the slot through the eruption (through `bb27ea40b`) |
+| Stackers stay where they stand: healers and ranged on a place seeded there (decision 361), tanks until the ooze dies | The user's choice over a fifth healer; on `a0320f695`, with the raid under 80%, healers walked 70% (25N) and 72% (25H) of the time, healing about half as much a second, half of it back to their slots between eruptions; the ooze stops where it erupts and re-picks 4 s later | Back to the slots after each eruption (through `a0320f695`); heal from the slots, not stacking; a fifth healer |
+| Two healer bots, none in Spirit of Redemption, keep their places through every ooze stack, at 10 both, stepping out of its eruption | The user's choice (decisions 215, 241); on `eb505e4c1` 25H healers moved 61% of the time, healing 12.2k a second standing and 5.6k moving. With a victim near their stands, on `bb27ea40b` 48 of 60 pulls had an eruption hit one of them. A priest in Spirit of Redemption counts alive for 15 s: on `fffd5c2d1` one kept its seat that long | Every free healer stacks (through `72e8bfe59`); held on the slot through the eruption (through `bb27ea40b`) |
 | A healer's place or stay keeps within 34.5 yd of the player he hits | [Lessons](../../engine/raid-mechanics-lessons.md): a healer stand keeps its heal targets in range, as the heal pick ranks a member past heal distance (38.5) 30 points healthier; on `b377e9b0b`, up to the first tank death, healers spent 9-12% of their time past it of the tank he hit (2-7% on `a0320f695`), 63-85% of it staying | Stay anywhere (`b377e9b0b`); a far healer back to its slot |
 | Kill order ooze, cloud, him; the lowest health of one entry | WT/Wowhead | Cloud first |
 | Melee leave a cloud at 2 stacks or with no victim; a heroic transition's new cloud from 1.5 s into its first pick | Wowhead: run at 2-3 stacks; decision 237 | none |
@@ -393,11 +375,11 @@ stands (up to about 41 yd off the centre), the opening places (26-35 yd south of
 | Receivers healers and ranged first | Video guide: run it out of melee to the ranged, ideally a healer | Ranged DPS, melee, healers, tanks (through `6e62e1cd2`) |
 | Tank buttons for P3 holds | WT/Wowhead: Mutated Strength | Also P1-P2 swings |
 | Bomb blast from 8 s | 10 s period, 10 s summon | Gas only |
-| Before the pull, healers and casters on spot 22's group slots, hunters on its back row, melee toward it, all past his aggro range plus 3 yd (a pet's reach and follow distance added), once everyone is alive, buffed and blessed with no Ritual of Souls portal up; the tank pulls as before | Decision 364, the user's: "Bots need to pre-position before the fight so they don't spend so much time running to the boss at the start of the fight". On `0da797d16` the raid waited at DC's drop point 77 yd from his table; damage dealers' first damage came a median 5.6 s in, the ranged and healers 57-58 yd from spot 22 at the pull. His aggro range is 23 yd; Festergut's readiness gate | No pre-pull positions, slots from his first arrival on the opening spot (through `0da797d16`) |
+| Before the pull the raid waits stacked on W at the wall by the green ooze's spawn, its walk past his aggro range plus 5 yd, once everyone is alive with no Ritual of Souls portal up; the tank pulls him onto it and all stay until the first pair lands | Decision 374, the user's: "first two slimes should be dropped on the wall there as well by stacking the raid in one place", "as close to the wall as possible". A slime lands where its target stood, hence the 0.3 yd park: at W 53% of a 20 yd slime and 59% of a 6 yd one covers floor, 67% and 93% of one 4.5 yd off the wall; the corner (4395.2, 3240.0) leaves 44% but lies 28 yd from the green spawn. Decision 364, the user's: "Bots need to pre-position before the fight". On `910f38ce5` the raid still stood at the entrance at the pull in 29 of 60, waiting for a blessing, and the first damage came a median 5.6 s in on both builds. His aggro range is 23 yd | Opening places round spot 22, 3 yd past his aggro range, once buffed and blessed (decision 364, `910f38ce5`); no pre-pull positions (through `0da797d16`) |
 | Duty bots' pets passive with positive autocasts off and `pet acid spit` held from the opening's readiness until a tank has held him 2 s, freed at 5 s | On `0da797d16` his first target was a warlock's Felguard in 50 of 60 pulls, a tank in 9: pets attack at the engage, before DC's tank has threat (an Imp's Firebolt 63 ms in, a hunter pet's Call of the Wild 65 ms); Festergut's hold, started before the pull since the opening puts their owners near him | Pets free from the pull (through `0da797d16`) |
 | A damage dealer drives when no bot tank is free | Gap lanes' one-tank rule; driving needs no taunt | Nobody drives; puddles fill the room by P3 |
 | Drive despite the abomination's raid hit | Every guide drives; a puddle hits 4.4k+ a second and grows to 27.5 yd | No abomination |
-| Drive all of P1-P2, at every difficulty | Video guide: the off-tank rides P1-P2, puddles first, slows, then him; the fifth healer at 25 carries the raid hit (90% of the time on 25N, 72% on 25H up to the first death on `3a80eba9f`); a ride gated on puddles cut Transformation deaths 391 to 311 but doubled Expunged Gas (308 to 614), and on `b377e9b0b` 73 of 117 heroic transition chases ran with nobody riding | Only while puddles crowd the spot, mounted while a spit is held, held on heroic from his 85% (through `6e62e1cd2`) |
+| Drive all of P1-P2 and the heroic 35% transition, at every difficulty | The abomination stands until he fights again in P3; on `910f38ce5` its driver was let go at 35%. Video guide: the off-tank rides P1-P2, puddles first, slows, then him; the fifth healer at 25 carries the raid hit (90% of the time on 25N, 72% on 25H up to the first death on `3a80eba9f`); a ride gated on puddles cut Transformation deaths 391 to 311 but doubled Expunged Gas (308 to 614), and on `b377e9b0b` 73 of 117 heroic transition chases ran with nobody riding | Only while puddles crowd the spot, mounted while a spit is held, held on heroic from his 85% (through `6e62e1cd2`) |
 | A slow covers a cloud only through its chase above 2 stacks | The spit is a 20 yd/s missile slowing 20 s, the bloat loses a stack every 2 s; on `d98c29b4a` (icch30) a cloud re-picked at the end of its slow and the chase was caught at 6 stacks, 19 dead | Any slow on it |
 | With no spot clear, the spot moves only for 2 yd more clearance | On `3a80eba9f` two puddles growing in turn swung the spot, and the group with it, between two spots every 0.5-1.5 s in 3 of 60 pulls | The widest spot on every scan |
 | In P3, once a puddle fouls 34, a fouled spot moves to the clear one nearest it, never back | Decision 306: 34 is lost by then. On `c65fdb234` 25N P3 spots lived a median 9.4 s, 103 of 268 moves from a puddle growing over the spot; a replay of its P3 picks, puddles read 15 s on, made 172 moves and 72 yd of drag a minute nearest the table, 149 and 55 nearest the fouled spot with no move back. Read 15 s on in the bots (`6a0189be0`), moves fell 4.7 to 3.4 a minute but grew a median 20 to 24 yd, the moves off 34 to 48-81 yd, and 25N Mutated Slime deaths with a tank up rose 15 to 39, crowding the 3-10 s after a move | Nearest the table, moving back nearer it (through `6a0189be0`); each puddle nobody eats read at its size 15 s on (`6a0189be0`) |
@@ -415,9 +397,9 @@ stands (up to about 41 yd off the centre), the opening places (26-35 yd south of
 | Goo timed from his position when the impact first showed, kept 16 s | A scan follows the cast within 200 ms; impacts live until the next cast | From where he stands now, dropped at 9 s |
 | No kite slow but Regurgitated Ooze, no Hand of Freedom | Set -362 makes both adds immune to snares; nothing slows the kiter | Player snares |
 | One restoration druid keeps Rejuvenation on the ridden abomination under 92 energy (lane may tune) | Decision 344, the user's: Revitalize (`spell_dru_revitalize`, 15% a tick at rank 3, the fork's restoration link probably taking it) gives it 8 energy (48540), about 6 a Rejuvenation | No heal on it (through `9aed8c1b4`) |
-| Healers keep heal reach on their places and slots | One walks to a kiter past 40 yd | A healer slot following the kiter |
+| Healers keep heal reach on their places | One walks to a kiter past 40 yd | A healer slot following the kiter |
 | The driver keeps out of every puddle but the one it eats | The user's choice; the eat needs only its own puddle's tick on it, and Eat Ooze takes the nearest puddle. On `347e9b710` a median 30% (17-54%) of the abomination's Slime Puddle damage came from puddles it wasn't eating, and it died in 9 of 60 pulls | Ignore hazards, standing in a puddle being its job (through `347e9b710`); the raid's dodge |
-| While an eat would overflow its 100 energy the driver eats only the newest pair, whole, the overflow lost | The user's choice (decisions 217, 320); on `eb505e4c1` 1219 of 5620 25N eats came at 96+ energy, each costing it about 4.85k of a 1.41M life (25H about 6.2k), and Slime Puddle killed it in 11 of 30 25N pulls. Barred from eating past 96, on `fecf2eaa0` the heroic holds left the driver over 96 energy 13.5% of its snapshots, and pairs landing at 87-100 energy grew uneaten through the transition to 30-50 stacks (17-28 yd): 252 missed 11 25H pulls, Slime Puddle killed 80, the pre-stack fell on fouled ground; on `9afb6ab40` 252 missed 11 again, pairs landing at 99 eaten 0 times and at 75 stopping mid-pair. Spending the spit instead would cost the transition cloud's slow | Eat at any energy (through `72e8bfe59`); nothing past 96 (through `9afb6ab40`) |
+| At full energy the driver still eats every puddle but the saved one, the overflow lost | Decision 375 amends the user's 217 and 320: the saved slime holds the reserve, so no other is left to grow, and on `910f38ce5` its health never fell under 71% in 20 traces. On `eb505e4c1` 1219 of 5620 25N eats came at 96+ energy, each costing it about 4.85k of a 1.41M life (25H about 6.2k), and Slime Puddle killed it in 11 of 30 25N pulls. Barred from eating past 96, on `fecf2eaa0` the heroic holds left the driver over 96 energy 13.5% of its snapshots, and pairs landing at 87-100 energy grew uneaten through the transition to 30-50 stacks (17-28 yd): 252 missed 11 25H pulls, Slime Puddle killed 80, the pre-stack fell on fouled ground; on `9afb6ab40` 252 missed 11 again, pairs landing at 99 eaten 0 times and at 75 stopping mid-pair. Spending the spit instead would cost the transition cloud's slow | Only the newest pair at full energy (decision 320, `55efd424b` through `910f38ce5`); nothing past 96 (through `9afb6ab40`) |
 | A hunter keeps Aspect of the Wild up | Mutated Transformation, the eruption, the bloat, Expunged Gas and the puddles are Nature and Shadow (DBC school mask 40), meeting the lower resistance, so the Shadow aura alone helps only the Shadow-only hits: Unbound Plague, the bomb gas and its explosion, Mutated Plague's raid tick; Transformation wore 3.7M a 25H pull on `eb505e4c1` | Shadow only (through `72e8bfe59`) |
 | Damage dealers burst on the ooze and the cloud | Both are the top kill priority; on `eb505e4c1` the 25H first ooze lived 28 s, four eruptions, and the shared gate allowed bursts on bosses and Yogg-Saron's adds only | Bursts on him only (through `72e8bfe59`) |
 
@@ -437,16 +419,15 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   holder is relieved on the bots' rotation but told only its buttons.
 - A bloated carrier keeps the Unbound Plague: its cloud outruns any receiver, and the bloat ends within
   20 s.
-- In P1-P2 a plague landing in the melee cluster can jump before its carrier steps out (the searcher's
-  second tick at 1 s); `--plague` carrier branches on 25H say how often.
+- A plague landing in the melee cluster can jump before its carrier steps out (the searcher's second tick at
+  1 s); `--plague` carrier branches on 25H say how often.
 - In P3 puddles gather round his table: once one fouls 34, the spot leaves a fouled spot for the clear
-  one nearest it, else the widest; `--spread` shows when the slots run out. On a wall spot or 34 the group's
-  room side has fewer usable slots (none past 42 yd). A puddle landing in the group fouls the spot at once,
-  and the holder backs him to the new one at 4.5 yd/s, slower than a forward walk.
-- With the 35% pre-stack point fouled or over 13 yd off the spot, that transition stacks on the spot,
-  about 20 yd from him on 22.
-- The saved puddle lands under a random player and regrows from 5 stacks unchecked until 80%: up to about
-  25 stacks (15 yd) wherever it lies.
+  one nearest it, else the widest (`--spots`), the holder backing him there at 4.5 yd/s, slower than a
+  forward walk.
+- The driver drinks by his table as the first slimes are thrown: one aimed at it, or at a member late to W,
+  lands off the wall. With neither within 8 yd of W the saved slime is a later pair's, wherever it lands.
+- `RedirectRunning` in the shared `RaidOpener.cpp` lets a rogue out of the opener hold for a Tricks of the
+  Trade on anyone: on `910f38ce5` 33 of 60 pulls had one on a damage dealer, and the hold ran late in 51.
 - The gate's next experiment is the earliest the script allows (35 s, 40 at most), so a late one holds up
   to 5 s more. Past its cap the push meets the transition with that experiment's add alive. Damage over
   time, the holder, healers' wands, Starfall from past the brake's 18 yd and guardians without pet
@@ -466,7 +447,7 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   Aura; a design without one skips them. The eruption's 3 s lead assumes the ooze keeps its speed.
 - Healers keep healing a soulstoned carrier, which then may outlive the plague instead of dying.
 - The imp shares no eruption; nor does a passive pet.
-- In P1-P2 an Unbound Plague carrier puts its place neighbours (4.5 yd) inside the dodge's 5 yd trigger,
+- An Unbound Plague carrier puts its place neighbours (4.5 yd) inside the dodge's 5 yd trigger,
   so they leave their places until it steps clear.
 - The bomb blast timing is read off the DBC, unconfirmed (`--dodges` blast rows).
 - A riding tank that exits picks him up only once within 30 yd of him; a dead holder in 10-man leaves him
@@ -475,21 +456,13 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   driver's spots clear puddles only, not bomb gas or blasts.
 - Revitalize's rank on the fork's restoration druids is unchecked in game; without it the Rejuvenation
   duty gives the abomination no energy.
-- A puddle can lie past the 36 yd disk the driver's clear-spot search keeps to (unprobed beyond), so for
-  such a meal it falls back to the puddle's centre.
 - A pickup exit throws the abomination's energy away (a new one starts at 0; a spit costs 45, 12 eats).
   The full ride keeps the raid hit up through all of P1-P2.
 - A released driver walks to the table from where it stands: with the 5 s drink and the drive back, a new
   pair lies uneaten for about 13-18 s.
 - Humans hold no duty; carriers among them are avoided.
-- Energy leaves the abomination only by a 45 energy spit, so over 96 it eats only the newest pair
-  (decision 320), the core casting Eat Ooze at full energy (`Spell::CheckItems`' full-power check covers
-  player item casts only): a pair it left, or one landing while it is busy past the next pair's landing,
-  grows until it spits. On `fecf2eaa0` the holds from 84% stretched 25H 85% to 80% to a median ~95 s
-  (~65 from 82%), the driver over 96 energy 13.5% of its snapshots (3.5%). Eating the pair landing before
-  80% while full leaves no fresh pair to refill from after the transition's spits: on `55efd424b` the
-  25H driver met 80% with a median 90.5 energy (98.5), 11 pulls under 80 (7), and the transition's first
-  50 s held 67 unslowed chases over 19 pulls (18 over 8).
+- Energy leaves the abomination only by a 45 energy spit, so at full energy its eats waste theirs, the core
+  casting Eat Ooze all the same (`Spell::CheckItems`' full-power check covers player item casts only).
 - The 25H transition cloud, hit only by the Gas Variable half until he resumes, outlives the transition:
   on `55efd424b` (30 pulls, the pre-stack by his table) none died before he resumed about 40 s after 80%,
   keeping a median 73% health (53-95); 16 died a median 52 s after spawning (42-112), the rest outlived
@@ -497,7 +470,8 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   dealing a median 26% of its damage, most of the rest landing after; the first kiter ran a median 36 yd
   off the stack's middle, and 1-2 spits hit it in the 52 s after 80%. The videos': dead within about
   40 s, four spits. With the pre-stack on the disc (`6bfeb8f2b`) a median 9 Gas Variable bots stood
-  within 30 yd, yet it kept a median 67% as he resumed, dead before then in 3 of 29. With one spit in
+  within 30 yd, yet it kept a median 67% as he resumed, dead before then in 3 of 29. With nobody waiting
+  (`910f38ce5`) the transition's first 50 s killed 186 (259). With one spit in
   hand at 80% (a median 71 energy, 55-99, on `6a0189be0`) its re-pick about 24 s after the first bloat runs
   unslowed (27 of 30 on `c65fdb234`), then it re-picks every 6-12 s as its kiters die, and nothing
   refills the abomination before the puddles resume 49 s after 80%, so early P2 clouds chase unslowed
@@ -513,9 +487,10 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   the alcove and at least the victim's yards past 42 off it, about 10 at the table.
 - A place's reach is judged only while its aim stands still: a healer keeps its place while the player
   he hits walks, and a ranged bot whose ooze chases a victim follows it once past 30 yd.
-- The opening places are unprobed (navprobe before merge). A bot whose straight walk there passes inside
-  the clearance past its slack, or with the leader out of the lab, keeps no opening place; the readiness
-  gate does not delay DC's engage, so a raid not ready at it walks in at the pull as before.
+- A bot whose straight walk to W passes inside his clearance, or with the leader out of the lab, takes no
+  opening stand; the readiness gate does not delay DC's engage, so a raid not ready at it runs to W at the
+  pull.
+- On normal, Tear Gas stuns the rider at 35%, so what it hasn't eaten of the saved slime since 37% stays.
 
 ## Test runs
 
@@ -776,20 +751,31 @@ pulls, a tank in 9; damage dealers' first damage came a median 5.6 s in; in P1-P
 healers moved 30% (25N) and 38% (25H) of their time, 135 and 172 yd a minute, and ranged off a stack
 stood past 30 yd of every live ooze in 43% and 38% of snapshots.
 
-**Open**, ranked by pulls missed on `0da797d16` (25N, 25H); the 361, 362 and 364 lines, added after it,
-fail every pull there:
+`910f38ce5` (decisions 360, 361, 362 (c), 364 and 365, pets held at the pull) killed 26 of 30 25N, 25 clean
+(A 9, B 7, C 9), median kill 7:44, its 4 wipes A 51% and B 1.5-6.3%; 25H killed 8, all clean (A 2, B 2, C
+4), median kill 8:12, closest wipes A 18%, B 6.3%, C 8.2%, 8 wiping at 71-78% and 13 from 35% on. Deaths, 25N:
+his melee 68 (14 pulls), Mutated Slime 27, Mutated Plague 26 (2), Expunged Gas 14, Choking Gas Explosion
+14; 25H: Expunged Gas 301 (18), his melee 129, Eruption 101 (220), Mutated Plague 47, Transformation 39
+(111), Bloat 31, Unbound Plague 19. 25H wipes followed a caught cloud: 28 of 294 chases caught, killing 302,
+19 of them after 35%. In P1-P2 casters and healers moved 18% (25N) and 29% (25H) of their time (30, 38),
+ranged in reach of a live ooze in 83% and 84.5% of snapshots off a stack (57, 62). First damage stayed at
+5.6 s, the raid still at the entrance at the pull in 29 of 60; his first target was no tank in 10 (51).
 
-1. 342 tanked at the meal's edge 60 (30, 30), 236 by his table 15 (6, 9).
-2. Tank first at the pull 51 (24, 27): pets took him first (the pet hold).
-3. 344 Rejuvenation on the abomination 41 (21, 20).
-4. The gate's `no add at a transition` 32 (13, 19), 341 hit him to 83% 22 (25H).
-5. Gas cloud kited 22 (3, 19), kiters healed 16 (25H): the 25H transition cloud outliving the transition
-   (Known gaps).
-6. 345 circle before the pull 14 (7, 7), plague holders healed 11 (7, 4), Blink 9 (1, 8), Divine
-   Sacrifice 7 (2, 5).
-7. 239 by his table and stack out of blasts and goo 5, 242 slash 4, 237 kited through 4 (25H), 303, 237
-   melee off a picking cloud and off-tank in taunt range 2; seven lines 1; 252, table side, pets and
-   plague to the ranged 0.
+**Open**, ranked by pulls missed on `910f38ce5` (25N, 25H); the 374-380 lines read tactics built after it:
+
+1. 374 raid on the wall and first slimes there, 375 one wall slime kept, 376 held by the ooze's spawn: 60
+   each (30, 30).
+2. 379 round a slime 56 (28, 28), 361 casters and healers still 56 (26, 30), 364 first damage 52 (24, 28),
+   345 circle before the pull 47 (27, 20).
+3. 344 Rejuvenation 36 (19, 17), 362 ranged in reach 36 (21, 15), 375 energy at cloud picks 31 (2, 29), 342
+   melee out of the slime 30 (20, 10), 378 kiters keep their way 27 (10, 17).
+4. 341 hit him to 83% 25 (25H), 378 gas clouds kited and `no add at a transition` 23 each (2, 21; 6, 17),
+   377 places kept at 35% 21 (25H).
+5. 240 Blink 14 (6, 8), 237 cloud kited through 12 (25H), kiters healed 11 (1, 10), tank first at the pull
+   10 (6, 4), plague holders healed 9 (6, 3), 239 by his table 9 (8, 1), Divine Sacrifice 9 (4, 5), 303 7
+   (25H).
+6. Off-tank in taunt range 5, 237 melee off a picking cloud, 380 and stack out of blasts and goo 3, 242
+   slash 2; three lines 1; the rest 0.
 
 ## What a trace answers
 
@@ -797,37 +783,36 @@ fail every pull there:
 |---|---|---|
 | `pp.phase` | per bot | `1`, `2`, `3` from his health, never falling back; traces up to `72e8bfe59` step back to `2` when a Mutated Plague heal lifts him over 35% |
 | `pp.target` | per bot | `skull`, `ooze`, `cloud`, `boss`, `brake`, `variable ooze`/`cloud`/`boss` |
-| `pp.spot` | raid | The boss spot, 1-34 (34 his table) |
+| `pp.spot` | raid | The boss spot: `36` the wall, `35` the hold point, 1-34 the table spots (34 his table); P1-P2 on 1-33 through `910f38ce5` |
+| `pp.wall` | raid | `1` from the pull until the first slime lands |
+| `pp.hold` | raid | The hold point, `x,y` |
+| `pp.stand` | per bot | The stand held: `tank`, `stay`, `reach`, `melee`, `place`, `round`, `opening`, `wall`, `none` |
 | `pp.gate` | raid | From 37% and, on heroic, 84% (39% from `55efd424b` through `31f80dc48`; 82% through `67d59dd12`; heroic only through `8a026e2a0`): `0` off, `1` an add alive, `2` an experiment landing or due, `3` push, `4` heroic P1 with a ridden abomination under 90 energy (none through `6a0189be0`), `5` open, heroic P1 above 83% with no add up (none through `9aed8c1b4`) |
-| `pp.meal` | raid | The meal the holder tanks him at, `0` none |
-| `pp.group` | raid | Heroic P3 (every phase through `0da797d16`): the group's bearing from the spot, 1-16 for 0-337.5 degrees |
-| `pp.rings` | raid | `1` while the slots hold |
-| `pp.slot` | per bot | 1-19 the group, nearest its anchor first (10-17 yd off the spot; 3-12 in P1-P2 through `0da797d16`); 20-26 the back row at 18 yd; `0` released |
 | `pp.place` | per bot | Each new place: `<rule> <yd> #<n>`, the rule broken (`room`, `reach`, `puddle`, `gas`, `blast`, `goo`, `spread`), the walk to the new one, its picks this pull |
 | `pp.petsfree` | raid | `1` once a tank held him 2 s, or 5 s after his engage |
 | `pp.petbuffs` | pet owner | `held` (positive autocasts off) or `free` |
-| `pp.openlead`, `pp.openheld` | raid | Ms the opening places had been ready at the engage (`0` never), and their last wait: `0` none, `1` a dead member, `2` a fresh login, `3` a paladin's blessing, `4` a ritual portal, `5` never checked |
-| `pp.stack` | per bot | The rooted victim it stands on, `pre` (the heroic 35% pre-stack; 80% too through `0da797d16`), `none` |
-| `pp.stay` | per bot | The ooze whose victim it last stood on or was, held until it dies (healers and ranged only in heroic P3 after `0da797d16`); `0` released |
-| `pp.slotheal` | per healer | `1` while one of the two kept at their slots, off every ooze stack; `0` released |
-| `pp.kite` | kiter | Leg branch `hold`, `reach` (slowed cloud), `away`, `wall`, `puddle`, `wade`, `back`, `cross`; `none`, `locked` |
+| `pp.openlead`, `pp.openheld` | raid | Ms the opening places had been ready at the engage (`0` never), and their last wait: `0` none, `1` a dead member, `2` a fresh login, `3` a paladin's blessing (`910f38ce5` only), `4` a ritual portal, `5` never checked |
+| `pp.stack` | per bot | The rooted victim it stands on, `none`; `pre` the heroic pre-stack through `910f38ce5` |
+| `pp.stay` | per bot | The ooze whose victim it last stood on or was, held until it dies; healers and ranged keep a place instead; `0` released |
+| `pp.slotheal` | per healer | `1` while one of the two kept off every ooze stack; `0` released |
+| `pp.kite` | kiter | `hold`, `route` (planned, its smallest gap 16+ yd), `thin` (under 16), `none` (no leg), `locked`; through `910f38ce5` the leg's branch: `reach` (slowed cloud), `away`, `wall`, `puddle`, `wade`, `back`, `cross` |
 | `pp.driver` | raid | The driver's guid, `0` none |
-| `pp.abom` | driver | `drink`, `spit <unit>`, `close <cloud>` (driving into spit range), `eat <puddle>`, `trim <puddle>` (heroic P1: the saved puddle down to its leftover; through `fffd5c2d1` the newest pair), `slash <unit>`, `exit`, `leave` (out of a puddle, nothing to hit), `none` |
-| `pp.reserve` | raid | Heroic from the 84% gate: the saved puddle; `0` none |
+| `pp.abom` | driver | `drink`, `spit <unit>`, `close <cloud>` (driving into spit range), `eat <puddle>`, `trim <puddle>` (the saved puddle down to its leftover; heroic P1 only through `910f38ce5`; through `fffd5c2d1` the newest pair), `slash <unit>`, `exit`, `leave` (out of a puddle, nothing to hit), `none` |
+| `pp.reserve` | raid | The saved wall slime, `0` none; through `910f38ce5` each pair's second on heroic from the 84% gate |
 | `pp.swap` | per tank, sharer, guard | `take`, `share`, `back`, `pickup`, `none` |
 | `pp.sharehp` | would-be sharer | Health % its model keeps after one application, in 5s; under 25 passed over |
 | `pp.sharedefensive` | sharer | The button it raises before taking him |
 | `pp.brake` | per bot | Held past 90% of the holder's or waiter's threat, or by the gate |
 | `pp.waiter` | raid | The tank waiting for him in P3, `0` none |
-| `pp.plague` | per bot | Carrier `hold`, `clear`, `pass`, `stoned`, `bounce` (P3); receiver `receive`; `none` |
-| `pp.receiver` | carrier → bot | Heroic P1-P2: the bot it walks onto, or that walks onto it; `0` released |
+| `pp.plague` | per bot | Carrier `hold`, `clear`, `pass`, `stoned`, `bounce` (heroic P3 through `910f38ce5`); receiver `receive`; `none` |
+| `pp.receiver` | carrier → bot | Heroic: the bot it walks onto, or that walks onto it; `0` released |
 | `pp.stoner` | carrier → bot | Heroic, under the setting: the warlock due to soulstone it; `0` released |
 | `pp.cover` | paladin | The cover dealt: `1` Aura Mastery, `2` Divine Sacrifice; `0` released |
 | `pp.healfirst` | healer | The plague holder or slowed cloud's kiter it heals first, `0` none |
 | `pp.rejuv` | raid | The druid keeping Rejuvenation on the abomination, `0` none |
 | `pp.circle` | warlock | `1` while its Demonic Circle stands, `0` none |
 | `pp.pet` | hunter, warlock | The chasing ooze its pet is sent on, `0` none |
-| `pp.dodge` | per bot | `<hazard> <branch> <yards>`; `hold`, `<hazard> none`, `<hazard> locked`, `pinned` |
+| `pp.dodge` | per bot | `<hazard> <branch> <yards>`, the branch `stand` straight on to its held stand; `hold`, `<hazard> none`, `<hazard> locked`, `pinned` |
 | `pp.defensive` | per tank | The ladder's pick, `idle` outside a window |
 | `pp.humancall` | per sender | The button or taunt a human tank was told to press |
 
@@ -850,11 +835,14 @@ Gas, 3 off per Eat Ooze put on the live puddle nearest the abomination; each pai
 the next pair shows with the abomination's energy as it landed, the puddles gone, live puddles every 30 s
 with the biggest radius, the abomination's share of snapshots over 96 energy), `--chases` (each bloat: the
 gap to its cloud as it landed, the spit, the abomination's energy, caught, kiter dead, ran out or dropped;
-the gap at the catch; a healer putting
+the gap at the catch; the kite walks turned back against the one before; a healer putting
 the kiter first, the share with 2 healers in heal reach and the slowed chases' median of it, overall and
-where the kiter died, its Ice Block, kite legs turning back; `boxed`, a slowed kiter's unslowed legs while
+where the kiter died, its Ice Block; `boxed`, a slowed kiter's unslowed legs while
 its bloat is above 2 stacks, from 2 s after the first spit cast at most 6.25 s before it: an earlier one's
-slow ends first, so the bot kites unslowed by design), `--transition` (his 85%, 80% and
+slow ends first, so the bot kites unslowed by design), `--catches` (each caught kiter second by second: its
+gap, spot, branch, and the yards to the nearest slime's edge and gas bomb), `--steps` (accepted walks turned
+back within 3 s and 6 yd of a slime, kiters aside, by role and the two walks, and each streak of 3+),
+`--transition` (his 85%, 80% and
 resuming, read off his first swing 10 s or more after 80%; the ride at 85% and 80% with its energy and end,
 ooze spits before 80%, the chases and deaths of the transition's first 50 s; the saved puddle's stacks at
 80% and its eats until he resumes; the first cloud born within 15 s of 80%: its life, dead or despawned
@@ -866,13 +854,13 @@ target, and each bloat's kiter's median distance to the living ranged and healer
 carriers and their branches, receivers walking in), `--dodges`, `--walks` (encounter walks refused
 behind another booking, by the walk holding them; stackers per ooze victim and how many were held up),
 `--reach` (ooze stackers by their
-distance to the victim as the adhesive landed, and how many the eruption hit), `--spread` (spot, group
-bearing, slots' hold, slots), `--drag` (from his first swing 10 s or more after 35%: the spot's moves a
-minute, their yards spot to spot a minute and the longest, and the bot tank he hits walking with him more
-than 90 degrees off its facing, a backing holder facing him, against facing him or still: seconds, share,
-swings, their rate and damage a second), `--gate` (each hold before a transition split by `pp.gate` state,
-with his health, the adds and the abomination's energy as each began; the experiments cast from its start
-to the crossing and the adds up at it), `--guide` (one line per guide tactic,
+distance to the victim as the adhesive landed, and how many the eruption hit), `--spots` (the boss spot, the
+hold point's moves, each role's share of time in each `pp.stand`), `--drag` (from his first swing 10 s or more
+after 35%: the spot's moves a minute, their yards spot to spot a minute and the longest, and the bot tank he
+hits walking with him more than 90 degrees off its facing, a backing holder facing him, against facing him or
+still: seconds, share, swings, their rate and damage a second), `--gate` (each hold before a transition split
+by `pp.gate` state, with his health, the adds and the abomination's energy as each began; the experiments cast
+from its start to the crossing and the adds up at it), `--guide` (one line per guide tactic,
 pass or FAIL against its rule, a line named by its decision number reading that decision's tactic: adds or
 his own (untriggered) experiment cast at 35% and, on heroic, 80%, `pp.phase`'s rises only, with
 `pp.gate`'s hold time and his health lost in it; 341 on heroic his snapshot spans at 83-84% up to 80%
@@ -881,39 +869,40 @@ and the slashes on him; eruptions missing 2 living
 healer bots (one dead earlier living again once a snapshot shows its health); the first ride by 30 s and
 its share up to P3 or the first pickup exit with spits by add; 344 the ridden abomination's snapshots
 under 92 energy within 15 s of a restoration druid bot's Rejuvenation cast on it;
-chases caught above 2 stacks with their deaths; kiters dying with a spit on their cloud in the 20 s before
-(deaths under an unslowed cloud apart) with the healers that put a kiter first; the abomination's Slime
-Puddle damage from neither its meal nor a puddle covering every spot it could eat that from (`--abom`'s
-split); 252 each pair (puddles grouped by first
+378 chases caught above 2 stacks with their deaths, and the share with no kite walk turned back; kiters dying
+with a spit on their cloud in the 20 s before (deaths under an unslowed cloud apart) with the healers that put
+a kiter first; the abomination's Slime Puddle damage from neither its meal nor a puddle covering every spot it
+could eat that from (`--abom`'s split); 252 each pair (puddles grouped by first
 snapshot, a new pair from one seen over 6 s after the last pair's start) ridden from within 10 s of its
 landing to the next pair's, every puddle of it gone by then but a saved one (one `pp.reserve` named
-unless the next it named is of its pair), which counts with the pair superseding it; 325 on heroic every
-saved puddle before 80% trimmed (its estimated stacks after an eat 5 or under) and the one held at 80%
-eaten before he resumes, as 303 reads it, n/a without the key; 236 his share of P1-P2 within 30 yd of his
-table, the ranged and healers' median distance to him shown; 361 the living ranged and healer bots'
-moving share and yards a minute over P1-P2 snapshot gaps up to 2 s; 362 the living ranged bots' P1-P2
-snapshots with a live ooze within 30 yd (hunters 35), kiters, rooted victims, Gas Variable bots and
-riders left out, judged off a stack; 364 damage dealer bots' median first damage (`dealt` first growing)
-and the ranged and healers' median distance to spot 22 in the first snapshot from the pull; his first
-snapshot target in the pull, a tank or not; 342 each Eat Ooze cast 3 s or more after its
-puddle's first, his gap past its estimated edge in the snapshot before (0-6 yd passes) and the melee bots
-within 10 yd of him standing inside it; 242 Eat Ooze casts with the abomination's
+unless the next it named is of its pair), which counts with the pair superseding it; 375 a slime of the first
+pair saved and alive to 35% (on normal to the 37% gate), its radius shown, and the ridden abomination's
+energy at each Gaseous Bloat landing before he resumes from 35%, 45 the bar; 376 his share of P1-P2 after the
+first pair, his transition aside, within 12 yd of the green ooze's spawn; 342 the melee bots within 12 yd of
+him standing inside a slime in P1-P2; 379 the bot-seconds of `--steps`' streaks; 361 the living ranged and
+healer bots' moving share and yards a minute over P1-P2 snapshot gaps up to 2 s; 362 the living ranged bots'
+P1-P2 snapshots with a live ooze within 30 yd (hunters 35), kiters, rooted victims, Gas Variable bots and
+riders left out, judged off a stack; 374 the living bots within 2 yd of W, his target and the driver left
+out, in the pull's first snapshot and all up to the first slime, their Disengages and Blinks before it, and
+each first slime's distance to W; 364 damage dealer bots' median first damage (`dealt` first growing); his
+first snapshot target in the pull, a tank or not; 242 Eat Ooze casts with the abomination's
 target in reach (8 yd for him, 5.5 for an add) and a Mutated Slash within 1 s either side, n/a with none
 in reach; 303 heroic ooze spits in P1, from 80% to whichever comes first 10 s or more after it, his first
 swing or his first snapshot with his target within 8 yd (or 10 s after it first shows), and from his first
-snapshot at 37% to 35%, with the energy at 80%; 237 at the heroic 35% rise the living ranged and
-healer bots' median spread and its distance to him at the first Volatile Ooze cast; at each heroic 80% and
-35% rise the first bloat's kiter's closest approach to the first eruption's victim, and melee and tank bot
-hits on a cloud 2.5-3 s into each
+snapshot at 37% to 35%, and in the 35% transition alike, with the energy at 80%; 377 at the heroic 35% rise the
+living ranged and healer bots' median distance to his table at the first Volatile Ooze cast; 237 at each heroic
+80% and 35% rise the first bloat's kiter's closest approach to the first eruption's victim, and melee and tank
+bot hits on a cloud 2.5-3 s into each
 Gaseous Bloat cast (the first 1.5 s counted apart), and at each new cloud's first transition pick the
 living melee and tank bots without Ooze Variable within 15 yd of it that never hit it in that first 1.5 s;
 stackers' bearing off the table side before each
 eruption; Choking Gas Explosion and Malleable Goo hits on a bot whose `pp.stack` names a victim, those
 followed by its death within 0.2 s fatal, those on a victim with no ring point in the room apart; 239 his
-distance to his table at his first swing 10 s or more after 35% and his share within 30 yd from then until a puddle's estimated radius reaches within 11 yd of the table (spot 34 fouling),
-n/a if that comes first, and share taunts bare while a priest bot that cast Pain Suppression or Penance
-this pull had cast no Pain Suppression
-in 3 min; 238 P3 pass and receive walks; 242 the first Bloodlust or Heroism against the last Tear Gas
+distance to his table at his first swing 10 s or more after 35% and his share within 30 yd from then until a
+puddle's estimated radius reaches within 11 yd of the table (spot 34 fouling), n/a if that comes first, and
+share taunts bare while a priest bot that cast Pain Suppression or Penance this pull had cast no Pain
+Suppression in 3 min; 380 P3's length from his first swing, the raid's damage a second in it and, on heroic,
+Unbound Plague deaths from 35%; 242 the first Bloodlust or Heroism against the last Tear Gas
 removal within 50 s of 35%, else his first swing 10 s on; eruptions under Divine Guardian and those bare
 while a Divine Guardian paladin bot within 26 yd of the victim, at 50% health or more and not driving, had
 cast no Divine Sacrifice in its 2 min cooldown; P3 Divine Sacrifice and Aura Mastery casts from 3 stacks;

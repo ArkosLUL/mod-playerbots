@@ -14,13 +14,10 @@
 namespace IccPutricide
 {
 void UpdateSpot(PpState& st, Creature* boss, uint32 now);
-void AssignSlots(PpState& st, std::vector<Player*> const& members, uint32 now);
 void UpdateSpacers(PpState& st, std::vector<Player*> const& members);
-void UpdateRings(PpState& st, Creature* boss);
 void UpdateStand(PpState& st, Player* bot, Creature* boss);
 Stand const* HeldStand(PlayerbotAI* botAI);
 
-void UpdateOpeningPlaces(PpOpening& op, Creature* boss, std::vector<Player*> const& members);
 void UpdateOpeningStand(PpOpening& op, PlayerbotAI* botAI, Creature* boss);
 bool IsPpOpeningHeld(PlayerbotAI* botAI);
 bool IsPpOpeningReady(PlayerbotAI* botAI);

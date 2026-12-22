@@ -25,6 +25,7 @@
 #include "PutricideHeals.h"
 #include "PutricideKite.h"
 #include "PutricidePlague.h"
+#include "PutricideRound.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
 #include "PutricideState.h"
@@ -252,12 +253,14 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
 
     Position spot;
     char const* branch = nullptr;
-    if (!GetPpKiteLeg(botAI, spot, branch))
+    KiteRoute route;
+    if (!GetPpKiteLeg(botAI, spot, branch, route))
     {
         NoteDerived(bot, "pp.kite", "none");
         return false;
     }
 
+    CommitPpKiteRoute(botAI, route);
     if (spot.GetExactDist2d(bot) < KITE_HOLD_YD)
     {
         if (WalkInFlight())
@@ -277,7 +280,6 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
         return false;
     }
 
-    CommitPpKiteLeg(botAI, spot);
     NoteDerived(bot, "pp.kite", branch);
     return true;
 }
@@ -292,6 +294,7 @@ bool IccPutricidePlagueAction::Execute(Event /*event*/)
         return false;
     }
 
+    spot = PpRoundPoint(botAI, spot, round);
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= FOLLOW_REAIM)
             return true;
@@ -504,6 +507,7 @@ bool IccPutricideStandAction::Execute(Event /*event*/)
         return false;
     }
 
+    spot = PpRoundPoint(botAI, spot, round);
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
@@ -533,6 +537,9 @@ bool IccPutricideOpeningAction::Execute(Event /*event*/)
         return false;
     }
 
+    if (bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+        bot->InterruptNonMeleeSpells(true);
+
     if (Position const* inFlight = WalkInFlight())
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
@@ -555,6 +562,9 @@ bool IccPutricideCirclePrepullAction::Execute(Event /*event*/)
         DropWalk();
         return false;
     }
+
+    if (bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+        bot->InterruptNonMeleeSpells(true);
 
     if (bot->GetExactDist2d(spot) > CIRCLE_CAST_REACH)
     {

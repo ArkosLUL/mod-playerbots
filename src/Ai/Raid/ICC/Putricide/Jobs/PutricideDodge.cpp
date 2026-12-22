@@ -34,6 +34,7 @@ constexpr float MELEE_INSIDE = 1.5f;
 constexpr float CLOUD_CLEAR = 15.0f;
 constexpr float ERUPTION_LEAD = 4.0f;
 constexpr float ERUPTION_CLEAR = 12.0f;
+constexpr float STRAIGHT_SLACK = 4.0f;
 
 struct HazardMemo
 {
@@ -73,6 +74,26 @@ void EruptionHazards(PpState const& st, Player* bot, std::vector<Hazard>& out)
                           victim->GetPositionZ());
         out.push_back({at, ERUPTION_CLEAR, "eruption", true});
     }
+}
+
+bool LeavesStraight(std::vector<Hazard> const& hazards, Position const& from, Position const& to)
+{
+    float const length = from.GetExactDist2d(to);
+    return !Covered(hazards, to, DODGE_TIGHT) &&
+           std::none_of(hazards.begin(), hazards.end(),
+                        [&](Hazard const& hazard)
+                        {
+                            float const depth = hazard.radius + DODGE_TRIGGER - hazard.at.GetExactDist2d(from);
+                            if (depth <= 0.0f)
+                                return SegmentCrossesCircle(from, to, {hazard.at, hazard.radius});
+
+                            float const share = std::min(1.0f, (depth + STRAIGHT_SLACK) / std::max(length, 0.1f));
+                            Position const out(
+                                from.GetPositionX() + (to.GetPositionX() - from.GetPositionX()) * share,
+                                from.GetPositionY() + (to.GetPositionY() - from.GetPositionY()) * share,
+                                from.GetPositionZ());
+                            return hazard.at.GetExactDist2d(out) < hazard.radius + DODGE_TRIGGER;
+                        });
 }
 }
 
@@ -124,8 +145,7 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, PpState const& st)
     for (ObjectGuid const& guid : st.carriers)
     {
         auto const receiver = st.receiver.find(guid);
-        if (PlagueBounces(st) || guid == bot->GetGUID() ||
-            (receiver != st.receiver.end() && receiver->second == bot->GetGUID()))
+        if (guid == bot->GetGUID() || (receiver != st.receiver.end() && receiver->second == bot->GetGUID()))
             continue;
 
         if (Player* carrier = MemberOf(bot, guid))
@@ -187,18 +207,21 @@ bool FindPpDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
             crossing.emplace_back(hazard.at, hazard.radius);
     }
 
+    Stand const* stand = HeldStand(botAI);
+    if (stand && LeavesStraight(hazards, from, stand->spot))
+    {
+        spot = stand->spot;
+        branch = "stand";
+        return true;
+    }
+
     bool const melee = IsMeleeDps(bot) || IsTankPlayer(bot);
     float const meleeKeep = MeleeRange(boss) - MELEE_INSIDE;
     Position anchor;
     Position const* preferNear = nullptr;
-    if (melee)
+    if (stand || melee)
     {
-        anchor = boss->GetPosition();
-        preferNear = &anchor;
-    }
-    else if (Stand const* stand = HeldStand(botAI))
-    {
-        anchor = stand->spot;
+        anchor = stand ? stand->spot : boss->GetPosition();
         preferNear = &anchor;
     }
 
@@ -216,7 +239,7 @@ bool FindPpDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
         auto const accept = [&](float x, float y)
         {
             Position const to(x, y, from.GetPositionZ());
-            if (to.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS)
+            if (!OnPpFloor(to))
                 return false;
 
             if (keepMelee && boss->GetExactDist2d(x, y) > meleeKeep)

@@ -368,7 +368,7 @@ void UpdateHolder(PpState& st, Creature* boss, uint32 now)
 void UpdateWaiter(PpState& st, std::vector<Player*> const& members)
 {
     ObjectGuid waiter;
-    if (st.phase == 3 && (st.passive || st.holder.IsEmpty()))
+    if (AtPpTable(st) && (st.passive || st.holder.IsEmpty()))
         for (Player* member : members)
             if (member->GetGUID() == st.lastTank && member->IsAlive() && !RiddenAbomination(member))
                 waiter = member->GetGUID();
