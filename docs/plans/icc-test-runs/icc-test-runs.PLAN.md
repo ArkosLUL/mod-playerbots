@@ -383,13 +383,14 @@ fix (`w204b`, no restart, at most 60 raids at once, gap p95 321 ms).
   38 at 25H (26).
 
 The loop is stopped. With the user: r35's question on a leftover Shambling at
-the first winter, Putricide r36's two, Sartharion's done call, and whether
-Putricide r37, Sindragosa r28 and Lich King r36 start.
+the first winter, Sartharion's done call, and whether Putricide r37,
+Sindragosa r28 and Lich King r36 start.
 
-**Putricide feedback** (the user, 2026-12-22): decisions 374-379 (first
+**Putricide feedback** (the user, 2026-12-22): decisions 374-380 (first
 slimes on the wall by the green tank, one kept all of P1-P2, him held near
 the ooze's spawn, no 35% waiting spot, a planned kite route, walks round
-slimes). They are r37's scope, before window 204's Putricide findings above;
+slimes, no stack in the last phase). They answer r36's two questions and are
+r37's scope, before window 204's Putricide findings above;
 r37 starts on the user's go.
 
 Merged since: Putricide r33 `31f80dc48` (untested). 317's back-out fired
@@ -2804,7 +2805,7 @@ second of video 2:00-4:29 in `build-icc-wt/_guides/img/video/the-lich-king-traps
     instead of in the free tank's pile (372), so a plague can't hop ghoul to
     ghoul onto a Shambling, the guide's way to its 7-8 stacks.
 
-Decisions 374-379 are the user's Putricide feedback (2026-12-22) on the 25H
+Decisions 374-380 are the user's Putricide feedback (2026-12-22) on the 25H
 recording `professor-putricide-25h-20261222-1122-overhead` (trace
 `631_3_professor-putricide_1797931421`, video = trace + 10 s, r36 code),
 measured there and over window 204's 60 pulls (`pp_catches.py`,
@@ -2839,6 +2840,19 @@ user's go, at every difficulty (decision 30).
     readiness must stop missing the pull: on window 204 the raid was still
     at the drop point in 29 of 60, the places waiting on every paladin's
     blessing (`OPENING_WAIT_BLESSING`).
+    Nobody backs off him while stacked. The user: "The hunter will most
+    likely use his disengage when stacked on the wall because he is too
+    close to the boss so we need to make him not do so". Two things would
+    move a hunter: the class trigger "enemy too close for auto shot"
+    (`disengage`, then `flee`, `GenericHunterStrategy.cpp:105`) and the
+    place rule's own minimum distance (`AimOf`'s `floor`, `MeleeRange(boss)`
+    + `HUNTER_DEAD_ZONE`), which calls a place that near him broken. Build:
+    the wall stack is a held stand from the pull until the first pair has
+    landed, so `IsPpMovementOwned` blocks Disengage and Blink and the stand
+    hold blocks `flee`, and it never goes through the place rule. Proof in
+    the trace: no Disengage (781), Blink or hunter off W before the first
+    pair lands. Window 204 can't show it: 4 Disengages in 30 25H pulls and 0
+    in 30 25N, none in the first 12 s, but no hunter stood near him then.
 375. **Putricide's abomination keeps one wall slime all of P1-P2**
     (2026-12-22, the user: "Yes" to its size and end; replaces 325's
     reserve, amends 252 and 320). The user: "this one slime should be saved
@@ -2909,6 +2923,23 @@ user's go, at every difficulty (decision 30).
     shorter clear side in one move, for every such walk; a target inside a
     slime is waited for at the edge nearest it. Kiters and ooze stackers
     may still wade.
+380. **Putricide's last phase has no stack** (2026-12-22; replaces 238's
+    phase 3 half, amends 361). The user: "The last phase is a dps race so we
+    can't spend time walking to stack, we will see how it goes in the
+    pulls". Today heroic P3 packs the raid through one function,
+    `PlagueBounces` (`State/PutricideState.cpp:164`): packed slots, no
+    places, no receivers, no carrier hazard, no spacing. Build: drop the
+    pack, so P3 keeps P1-P2's places at every difficulty and a bot walks
+    only into reach of him or out of a hazard. Assumption: Unbound Plague is
+    then passed carrier to receiver from the 8th second as in P1-P2, not
+    bounced. Judge in the pulls: P3 length, raid damage in it and Unbound
+    Plague deaths against window 204.
+
+r36's question on what bots do after an ooze explodes is closed, no change:
+361's places already replaced 38's wait. The user hadn't seen them stand
+still, and the traces agree: in the 12 s after an eruption with an ooze alive,
+25H ranged move 67% of the time, stand in reach of it 31% and out of reach 1%;
+25N 56%, 42% and 2% (`pp_after_ooze.py` in the scratchpad).
 
 ## Facts
 
