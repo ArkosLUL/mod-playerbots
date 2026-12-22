@@ -2,9 +2,9 @@
 
 The user's ask (2026-12-22): the study done for Trial of the Crusader
 ([toc-speedrun-study](../toc-speedrun-study/toc-speedrun-study.PLAN.md)), now for the Ulduar bosses. "I am interested in hard
-modes, normal modes are not as useful." The research is done; nothing is built. **The user picks which
-[proposals](#proposals-across-the-raid) get built; none has been picked yet.** Each boss doc holds the evidence, arithmetic, risks, code
-places, back-out rule and user questions of its proposals; read it before building one.
+modes, normal modes are not as useful." The research is done; nothing is built. **The user went through the
+[proposals](#proposals-across-the-raid) on 2026-12-23: [what they decided](#what-the-user-decided-2026-12-23).** Each boss doc holds the
+evidence, arithmetic, risks, code places, back-out rule and user questions of its proposals; read it before building one.
 
 Footage, kill times and landmarks: [SOURCES](ulduar-speedrun-study.SOURCES.md) (full runs, ten bosses) and
 [SOURCES-2](ulduar-speedrun-study.SOURCES-2.md) (Thorim, Mimiron, Yogg-Saron, Algalon).
@@ -30,6 +30,45 @@ so they compare directly with ours; for Freya and Vezax the scaling is an **Esti
 | [Vezax](facts/vezax.md), Saronite Animus | 5:09, 26 of 30 | ~5:20 (3.3.5) | 4:59, on Classic's later Animus | none in time; all four wipes in the Animus phase |
 | [Yogg-Saron](facts/yogg-saron.md), Freya only | 23 of 30; phase 3 3:08 | phase 3 1:43-2:32 without Keepers, 3:40-4:51 with Freya (later gear) | phase 3 1:17 | Guardian damage, which our tanks need |
 | [Algalon](facts/algalon.md) | 5:51, 23 of 30 | 6:33 (3.3.5), 5:57 | 3:50 | ~9.5 s lost at each Big Bang against ~6 |
+
+## What the user decided (2026-12-23)
+
+This wins over the tables below and over the boss docs. Numbers are the tables'.
+
+**Build in round one:**
+
+- **2, 3, 6, 10, 12, 13, 14** as proposed. On 2 the user adds that siege gunners should help kill the adds: the cannon already takes an add before
+  him (`SiegeEngineTurretAction`), so keep that order.
+- **4, changed: the off-tank braces for the Sentries instead of the raid's wait getting a limit.** He has a big defensive up before they
+  reach him (~12-14 s after the engage), and a bear is in Dire Bear Form before the pull with no Nature's Grasp ahead of the shift, which is what
+  killed him in both bad pulls ([evidence](facts/no-hard-mode.md#proposals)). The bear part is the study's finding, not the user's
+  words; better in Auriaya's own code than in the shared druid strategy. The limit on the wait is not agreed.
+- **5, changed: boots yes, but whoever arrives first waits.** They stand at the trigger without hitting Thorim until the gauntlet tank is at the
+  jump, and start phase 2 without him only when Sif is about to leave (~150.5 s after Touch of Dominion, less a margin the lane tunes). "I don't
+  want to have a situation when non-tank bot triggers Phase 2 while the gauntlet tank is nowhere near the balcony". Today that is the
+  normal case ([measured](facts/thorim.md#1-nitro-boosts-for-the-run-to-thorim-new)). Nobody may run into a Paralytic Field on boots: keep to the
+  existing waypoint chain.
+- **8, changed: stop line 10%**, not 5%.
+- **11, with a check:** the paladin must live through it. `FinishRaidCover` (`RaidDefensive.cpp`) already takes the damage transfer off once Divine
+  Guardian is up, so cast it through that path, only with enough health, and count paladin deaths after the cast.
+- **15 as a try:** out again if it wipes raids.
+
+**Build in round two, once round one has passed a window:**
+
+- **19, 24** as proposed.
+- **20 as a try.**
+- **23 as a try, with two conditions.** When the user tried it, Static Disruption on everyone in the rune (+75% nature damage taken) killed the raid. So
+  paladins cover the rune time with Divine Sacrifice, never the tank holding Steelbreaker. When the rune fades, healers go to their spread
+  spots a few at a time, since a walking healer can only cast instants.
+
+**Waiting for the user:** 1 (they remember 100 energy; the measurement below says 50), 7, 21, 22, 25, 26, 27. Not to be built before an answer.
+
+**Rejected:** 9 (icicles drop on players, so a group draws more of them and has to move more), 16 and 18 (depend too much on gear), 17 (the roster
+stays), 28 (too fragile; real raids do it with knockbacks, too hard to script).
+
+**Energy, for 1:** 33109's `ManaModifier` is 0.5, the siege engine's (33060), its turret's (33067) and the chopper's (33062) 1. In our own pulls a
+barrel (5 energy) takes 10% off a demolisher's bar (1010 times) and a crate (25) adds 50% (159 times): 50. Read `GetMaxPower(POWER_ENERGY)` and the
+change is right either way.
 
 ## Proposals across the raid
 

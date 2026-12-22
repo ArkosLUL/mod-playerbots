@@ -140,7 +140,13 @@ Already alike: arena stack, ranged spots, melee slots, tank swap, late cooldowns
   63**.
 - **Risk:** at 17.5 yd/s a bot may cut a corner into a Paralytic Field. The boots need 3 minutes, and nothing else in this fight uses them. **Code:**
   `ThorimBalconyAdvanceAction` (`ThorimActions.cpp:392`), `EncounterHelpers::UseNitroBoosts` (refuses mid-cast).
-- **Window must show:** Giant dead to phase 2 ≤ 15 s (20.4 now). **Back out** if squad members get caught in a Paralytic Field on the run.
+- **The user's condition (2026-12-23, see the PLAN):** whoever arrives first waits at the trigger for the gauntlet tank. Today the first bot on the balcony
+  starts phase 2 at once (`ThorimBalconyHitAllowed`), with the tank typically still halfway up the upper hallway (y ≈ −340): in 61 pulls he landed
+  in the arena 8.7 s later (median; p90 9.9, longest 14.3), and until then the arena tank has Thorim and the adds alone.
+- **Paralytic Field:** two of them on the upper hallway's centreline, 15 s stun, 12 yd (hits seen out to 13.6). The bots' waypoint chain passes at
+  15.8 yd, so on boots they must keep to it.
+- **Window must show:** the tank in the arena within ~2 s of phase 2's start wherever the timer allows it, hard mode kept in no fewer pulls than now
+  (76%), Giant dead to the tank at the jump shorter than today. **Back out** if squad members get caught in a Paralytic Field on the run.
 
 ### 2. Shorten the corridor's three walks (was 1)
 

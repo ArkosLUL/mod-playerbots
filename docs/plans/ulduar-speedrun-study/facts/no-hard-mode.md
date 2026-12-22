@@ -110,6 +110,12 @@ that takes her below 50% **while she is chained** keeps her down (`:472`). There
    without a target. The raid drops its targets and does nothing at 15-80 s and 100-168 s, in the wipe for most of the first 220 s. There
    nobody interrupts Sentinel Blast at 202 s, and its third tick kills nine. Why the off-tank doesn't taunt the idle Sentry (probe
    `auriaya.sentry` says `none`) is not established.
+   *Why he dies:* he is a bear out of form. In both pulls he casts Nature's Grasp (53312) at ~13.1 s, two Sentries hit him for 19-26K each
+   within 2 ms at ~14.1 s, and Dire Bear Form (9634) comes at 15-16 s. Of 20 pulls with a bear off-tank, Nature's Grasp came before the shift in 4
+   (`603_1077`, `603_1084`, `603_1090`, `603_1094`): his first hits there were 19-26K and he died in two. In the other 16 he shifted first
+   (12.3-13.3 s) and his first hit was 12-17K. The shared druid strategy ranks Nature's Grasp at 39 on `being attacked` (`GenericDruidStrategy.cpp`), the shift at 28
+   (`BearDruidStrategy.cpp`). His defensives (Barkskin, Survival Instincts) come only after the first hits.
+   *The user chose to fix this instead of the wait* (2026-12-23, see the PLAN).
    *Gain:* 1 wipe and 120 s in 30 pulls. *Risk:* low, the wait keeps its job at the pull. *Window must show:* no stretch over 10 s with the raid
    idle. The boss doc's "healed through" for Sentinel Blast is wrong too: three ticks in a row kill (5.8K, 11.6K, 17.5K).
 3. **Razorscale: raid on her spot when the fourth harpoon fires.** Bots fire it themselves (`Classes/RazorscaleActions.cpp:311`), so they can hold
