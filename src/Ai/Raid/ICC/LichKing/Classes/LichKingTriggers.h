@@ -155,15 +155,6 @@ public:
     bool IsActive() override;
 };
 
-class IccLichKingDistractTrigger : public Trigger
-{
-public:
-    static constexpr char const* Name = "icc lich king distract";
-
-    IccLichKingDistractTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
-    bool IsActive() override;
-};
-
 class IccLichKingCircleTrigger : public Trigger
 {
 public:

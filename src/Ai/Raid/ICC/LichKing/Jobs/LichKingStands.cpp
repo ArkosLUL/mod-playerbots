@@ -15,7 +15,6 @@
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
-#include "LichKingControl.h"
 #include "LichKingRound.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
@@ -41,6 +40,7 @@ constexpr char const* MELEE_OPENING_NOTE = "melee opening";
 constexpr float FACE_GAP = 2.5f;
 constexpr float FACE_STAND = 4.0f;
 constexpr float FACE_TURN_DEG = 15.0f;
+constexpr float FACE_SLACK = 2.0f;
 constexpr char const* FACE_NOTE = "addtank face";
 constexpr char const* PICKUP_NOTE = "addtank pickup";
 constexpr float FETCH_FROM = 8.0f;
@@ -107,7 +107,7 @@ Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
     return PolarSpot({WinterDeg(st, deg), st.ringStandable ? r : SPUR_HOLD});
 }
 
-bool AddTankStand(LkState const& st, Player* bot, Position& out)
+bool AddTankStand(LkState const& st, Player* bot, bool facing, Position& out)
 {
     Position const& place = PlaceOf(st, RingLine::Inner).at;
     out = AwayFrom(st, place, FACE_STAND);
@@ -117,7 +117,7 @@ bool AddTankStand(LkState const& st, Player* bot, Position& out)
     for (AddInfo const& add : st.adds)
     {
         if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.held || add.victim != bot->GetGUID() ||
-            add.pos.GetExactDist2d(place) > FACE_REACH)
+            !AtPile(st, add.pos, facing ? FACE_SLACK : 0.0f))
             continue;
 
         sumX += add.pos.GetPositionX();
@@ -135,7 +135,11 @@ bool AddTankStand(LkState const& st, Player* bot, Position& out)
         lead = std::max(lead, (pos.GetPositionX() - centroid.GetPositionX()) * std::cos(st.away) +
                                   (pos.GetPositionY() - centroid.GetPositionY()) * std::sin(st.away));
 
-    out = AwayFrom(st, centroid, lead + FACE_STAND);
+    Position const face = AwayFrom(st, centroid, lead + FACE_STAND);
+    if (!FloorAccepts(bot, face.GetPositionX(), face.GetPositionY(), FloorContextOf(bot)))
+        return false;
+
+    out = face;
     return true;
 }
 
@@ -418,7 +422,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         else if (bot->GetGUID() == st.freeTank)
         {
             kind = StandKind::AddTank;
-            note = AddTankStand(st, bot, wanted) ? FACE_NOTE : "addtank";
+            note = AddTankStand(st, bot, bs.standNote == FACE_NOTE, wanted) ? FACE_NOTE : "addtank";
             faced = live ? TankedShambling(st, bot) : nullptr;
             auto const pickup = live ? st.pickups.find(bot->GetGUID()) : st.pickups.end();
             if (pickup != st.pickups.end() && pickup->second.walk)
@@ -457,12 +461,8 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
             note = "circle";
             return;
         }
-        else if (CampSpot(st, bot, boss, wanted, note))
-        {
+        else if (CampSpot(st, bs, bot, boss, wanted, note))
             kind = StandKind::Ranged;
-            if (DistractReach(st, bot, wanted))
-                note = "distract";
-        }
         else if (MeleeOpening(st, bot, boss, wanted))
         {
             kind = StandKind::Opening;

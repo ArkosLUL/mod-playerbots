@@ -26,18 +26,21 @@ public:
 
 protected:
     using NitroRule = bool (*)(PlayerbotAI*, Position const&);
+    using BackwardRule = bool (*)(PlayerbotAI*, Position const&, bool);
 
     bool WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
-                 NitroRule nitro = nullptr, bool reaim = false, bool preempt = false);
+                 NitroRule nitro = nullptr, bool reaim = false, bool preempt = false, BackwardRule backward = nullptr);
 
 private:
     Position const* WalkInFlight();
-    bool WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim, bool preempt);
+    bool WalkTo(Position const& spot, MovementPriority priority, bool interrupt, bool reaim, bool preempt,
+                bool backward);
     bool BookedOnWalkSpot();
 
     Position walkSpot;
     uint32 walkIssuedMs = 0;
     bool walking = false;
+    bool walkBackward = false;
 };
 
 class IccLichKingQuakeAction : public IccLkWalkAction
@@ -178,15 +181,6 @@ public:
     static constexpr char const* Name = "icc lich king tranquilize";
 
     IccLichKingTranquilizeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-    bool Execute(Event event) override;
-};
-
-class IccLichKingDistractAction : public Action
-{
-public:
-    static constexpr char const* Name = "icc lich king distract";
-
-    IccLichKingDistractAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

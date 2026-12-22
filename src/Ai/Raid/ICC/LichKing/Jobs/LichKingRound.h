@@ -19,12 +19,14 @@ void UpdateRound(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
 RingPlace const& PlaceOf(LkState const& st, RingLine line);
 Position AwayFrom(LkState const& st, Position const& pos, float distance);
 bool FacesAway(LkState const& st, Position const& add, Position const& tank, float arcDeg);
+bool AtPile(LkState const& st, Position const& pos, float slack);
 float WinterDeg(LkState const& st, float deg);
 
 bool IsEngaging(LkState const& st, Creature* boss);
 bool StandsInCamp(Player* member);
-bool CampSpot(LkState const& st, Player* bot, Creature* boss, Position& out, std::string& note);
+bool CampSpot(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, Position& out, std::string& note);
 Position HolderSpot(LkState const& st, Creature* boss);
+bool IsLkHolderBackward(PlayerbotAI* botAI, Position const& spot, bool backward);
 
 bool CircleSpot(LkState const& st, Player* bot, Position& out);
 uint32 GetLkCircleCast(PlayerbotAI* botAI);

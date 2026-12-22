@@ -244,8 +244,7 @@ enum class Foul : uint8
 bool TurnsAway(LkState const& st, Unit* shambling)
 {
     Unit* victim = shambling->GetVictim();
-    return victim && victim->GetGUID() == st.freeTank &&
-           shambling->GetExactDist2d(PlaceOf(st, RingLine::Inner).at) <= FACE_REACH;
+    return victim && victim->GetGUID() == st.freeTank && AtPile(st, shambling->GetPosition(), 0.0f);
 }
 
 bool InArc(Unit* shambling, Position const& spot, float heading, float arc)
