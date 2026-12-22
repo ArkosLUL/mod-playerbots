@@ -399,7 +399,28 @@ wrong-way leaps 0 (24/25), ranged off S under 10% (33/33), walks after a Cold
 30% (33-36), last-phase Cold hits 0 (22/50), nobody but the prisoner frozen,
 no rise in non-tank Buffet peaks (5/5). Lich King r36 (386) and Sartharion r4
 (387) launched 2026-12-22 on the user's go; after both merge, one window with
-the Lich King at 25N and 25H and Sartharion `os`, then stop.
+the Lich King at 25N and 25H and Sartharion `os`, then stop. Sartharion r4
+merged as `3cf1c3542`. Sindragosa has no further round ordered: decision 388
+holds what the next one would do and waits for the user.
+
+Window 206 (2026-12-22, `b126547b0`, Sindragosa alone, 60 of 60 valid), against
+window 204 25H/25N:
+- 25N 15 of 30 kills, 7 clean (0 in window 204): roster A 8 of 10, B 2, C 5;
+  the 15 wipes at 0.4-13%. 25H 0 of 30, her lowest a median 14% (21), best
+  1.1%. The sixth death of the last phase comes 66 s in at 25H (50) and 119 s
+  at 25N (71); at the pace she loses health (0.27 and 0.23% a second) 35%
+  takes about 130 and 155 s.
+- Aims met: wrong-way leaps 0 of 873 (49 of 795), ranged off S 0 of 1287,
+  walks after a Cold 4, hide walk 13-18 yd (19-21) at 25H and 5-13 at 25N,
+  moving 23-26% (33-34) and 14-23% (34-35), holder's healers out of sight 3%
+  and 0.5%, holder deaths round a ground Cold 5 of 122 (10 of 116) and 9 of
+  151 (7 of 126).
+- Missed: `384 frozen` caught 9 in 6 of 30 pulls at 25N (0 at 25H), past
+  384's back-out line; Buffet peaks 6/7/6 at 25H (5/6/5) and 5/6/4.5 at 25N
+  (5/5/6); last-phase Cold hits 20 at 25H (22) and 18 at 25N (50), 14 of the
+  healers' 25 on one already frozen in a tomb, at her feet or on the spot;
+  Backlash splash on others 271 hits at 25H (95) in 24 pulls, ranged at S and
+  the free tank at F 15-19 yd off places 1-4 and 6.
 
 Window 205 (2026-12-22, `18506d3c4`, 90 of 90 valid, no restart):
 - Sartharion 29 of 30 kills, 28 clean, median 3:55 (window 204: 4:33). os11
@@ -3207,6 +3228,29 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     Vesperon's first damage in 2 or more of 30 pulls. (c) "Leave as is": no
     Divine Protection on the Gift wave; no wave hits the main tank (0 of 30),
     the button covers him while the dodge takes him out of the healers' reach.
+388. **Sindragosa round 29, proposed** (2026-12-22, out of window 206, waits for
+    the user):
+    (a) 384's one spot stays although its back-out line fired. Six of the nine
+    frozen were the last tomb's own prisoners, freed or still inside as the
+    next tomb landed on the same spot: break the old tomb about 4 s before the
+    next lands, so its prisoner is 12 yd off.
+    (b) The last-phase tomb falls too soon: it stands a median 13.5 s at 25N
+    (15.8) and 11.5 at 25H (14.3), under its 20% floor after 8.1 and 7.1 s, and
+    breaks with a median 3 and 2.5 hiders still carrying Buffet; the next one
+    comes 20.5 s after it. Floor to 40% there.
+    (c) 244's free casting from 8%: she takes a median 42 s from there (31-70
+    in the 15 kills), carriers reach up to 19 Instability, and 49 killed
+    themselves under 8% in 30 normal pulls, 23 of them at 3-8%. From 3%
+    instead, about 13 s.
+    (d) Without a question: the splash of the shared places on S and F, and why
+    the tank on her dies first in B and C (10 and 9 of 10 pulls at 25N, A 2 of
+    10; A tanks with a paladin and a death knight, B a warrior and a druid, C a
+    druid and a paladin), by Frost Breath or melee at 3-7 Buffet stacks.
+389. **Sartharion: damage dealers on a fresh drake** (2026-12-22, r4's question,
+    waits for the user). A drake that just landed killed 16 raiders in 12 of
+    window 205's pulls (os2 and os11 aside), often one past the off-tank's
+    threat. Proposed: damage dealers stop at 90% of his threat until the drake
+    is under 80%, as on Sartharion.
 
 ## Facts
 
