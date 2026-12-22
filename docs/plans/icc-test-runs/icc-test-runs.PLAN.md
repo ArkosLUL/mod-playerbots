@@ -2945,7 +2945,32 @@ still, and the traces agree: in the 12 s after an eruption with an ooze alive,
     (2026-12-22). The user: "Sartharion is done mechanically but I think it
     still can be polished a bit with the goal of decreasing the kill time".
     On `910f38ce5`: 30 of 30 clean, kills 4:16-5:07, median 4:33 (A 4:39,
-    B 4:45, C 4:25).
+    B 4:45, C 4:25). Proposed, with the user, nothing built: (a) at 25 the
+    damage dealers stay out of Vesperon's portal and finish him while he is
+    low as it opens (10-man's 25% rule, `sartharion.finishshadron`); (b) the
+    same for Shadron's first; (c) after the drakes ranged stay on Sartharion,
+    under 10% too, and take only a blaze off a tank and on a healer or ranged
+    (replaces the user's "nearest blaze" choice). Measured over those 30
+    (`sarth_*.py` in the scratchpad), damage as his and the drakes' health:
+    - Vesperon's trip, 2:41 for a median 19 s, 16 damage dealers inside: he
+      has 18.8% (6-34%), the raid misses 1.8M, 21 s (12-37) at its pace after
+      the drakes; finishing him instead takes 6.1 s (1.7-12.3) at the pace
+      before it. His acolyte and Torment come 32 s after he lands and never
+      if he is dead (`JustDied` resets his events, clears the portal and
+      Torment), so he would fall before the 2:50 wave in most pulls.
+    - Shadron's trip, 1:27 for 7.3 s: he has 51.5% (37-72%), 0.9M or 10 s
+      missed, 14.9 s (8-32) to finish him. Gift then lasts to his death, 15 s
+      for 6.7 s now (main tank's lowest under it a median 49%, 19% once), but
+      Shadron's own +100% fire taken ends sooner.
+    - After the drakes 85% of the raid's damage lands on him over 10%, 63%
+      under it; ranged are on blazes 40% and 70% of that time. Blazes deal
+      the raid 0.1k and 0.4k a second (at most 1.6k), nobody died there in 30
+      pulls. All of it on him would save up to 15 s, less in fact: area
+      damage on blazes does not carry over.
+    - Not a loss: ranged with no target in the trace after a realm exit hit
+      Shadron at full pace.
+    - A kill near 4:00 loses the second use of 3 min cooldowns (the burst
+      window opens at 1:10): the next thing to look at.
 
 ## Facts
 
