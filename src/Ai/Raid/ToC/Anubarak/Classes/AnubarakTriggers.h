@@ -138,6 +138,24 @@ public:
     bool IsActive() override;
 };
 
+class AnubarakWaveAreaTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak wave area";
+
+    AnubarakWaveAreaTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class AnubarakWaveDecayTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak wave decay";
+
+    AnubarakWaveDecayTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AnubarakCleaveBuffNearBurrowerTrigger : public Trigger
 {
 public:

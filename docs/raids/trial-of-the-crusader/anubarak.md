@@ -271,10 +271,12 @@ No ties, since a tie falls to insertion order:
 | RAID+0.4 | `anubarak demonic circle due` → `anubarak demonic circle` | heroic, a warlock bot: before the pull, parked on its stand or not, circle missing, 2+ yd off the room centre or under 290 s, walked there first; while he is up, still, circle missing or under 100 s | Demonic Circle: Summon |
 | RAID-0.5 | `anubarak healing stream due` → `healing stream totem` | every difficulty, phase 3, a living unmarked shaman bot with neither its Healing Stream nor its Mana Tide Totem out | the class totem |
 | RAID-1 | `anubarak mana top up` → `anubarak top up mana` | every difficulty, an unmarked bot off escort and sphere duty: from his 40% until `Swarm` a warlock under 95% mana and over 50% health, a mage under 60% while he is down; in `Swarm` a warlock under 60% mana with no Penetrating Cold and 1.2k health left after the tap (`anub.topup` `tap`/`evocation`/`none`) | Life Tap, Evocation |
+| HIGH+9.5 | `anubarak wave decay` → `anubarak wave area` | every difficulty, a death knight DPS bot while he is up, before the push and the sends | Death and Decay on the wave's [shared point](#how-the-bots-play-it) |
 | HIGH+8.5 | `anubarak innervate healer` → `anubarak innervate healer` | heroic, see **Mana** [below](#how-the-bots-play-it) | Innervate, out of a feral form first |
 | HIGH+6 | `anubarak shadowfiend due` → `shadowfiend`, `anubarak mana tide due` → `mana tide totem`, `anubarak divine plea` → `divine plea` | heroic, see **Mana** | the class action |
 | HIGH+5.5 | `anubarak demoralize due` → `anubarak demoralize` | every difficulty, an unmarked warrior tank bot holding a burrower or him in melee reach with no attack power debuff on it, and within 10 yd plus reach no burrower but its own side's that no tank holds in melee (the shout's threat would pull it; A's main tank had one on a non-tank there in 18% of its window 89 phase 3 samples) | Demoralizing Shout: -410 attack power takes 10.8% off a burrower's hit and 10.5% off his (neither immunity set blocks it). The class shout is the last default action and never got a global cooldown: none cast in window 89's 64 minutes of phase 3 up to the first tank death with a warrior tank |
 | HIGH+5 | `anubarak light judge due` → `anubarak judge light` | every difficulty, phase 3, the [light judge](#how-the-bots-play-it) with his Judgement of Light missing or under 3 s | Judgement of Light on him, whatever it targets |
+| HIGH+4.5 | `anubarak wave area` → `anubarak wave area` | the same, a ranged mage, hunter or druid on the `aoe` strategy; over its class's own ground spell | Flamestrike (none of its own lying), else Blizzard; Volley; Hurricane, on that point |
 | MEDIUM_HEAL+5 | `anubarak penetrating cold on raid` → `anubarak heal penetrating cold` | healer outside heroic phase 3, a carrier below 90% (heroic 70% unless marked, and no heal on the way) or one it can [cover](#how-the-bots-play-it) | on the lowest, the cover, else under that line the first direct heal `CanCastSpell` allows |
 
 No shaman takes Ghost Wolf on the mark: it is outdoors only (Attributes 0x18000 in the server's Spell.dbc,
@@ -569,7 +571,8 @@ Bulwark died under four 5 s later). Under 50% outside the swarm only its own cou
 died). Then Challenging Roar or Shout with
 two within 10 yd, none of the other side's and him past 10 yd plus his reach, the class taunt, then Feral Charge,
 Intercept, Avenger's Shield or Death Grip, each gated on `CanCastSpell` and reach; else it walks in,
-except in phase 3 to one on it, one still running (its victim out of its melee reach) or one over 40 yd from its hold:
+except, in phase 3 or waiting at its **meet** (below), to one on it or still running (its victim out of its melee reach),
+in phase 3 also to one over 40 yd from its hold:
 `anubarak side tank swarm leash` blocks `reach melee`, `reach spell`, set behind, flank, formation and charges (its
 own Feral Charge and Intercept wait too), since the raid stands behind the patches and the burrower comes in anyway;
 with none on it the tank walks to its hold. Running out let no taunt go earlier (window 104: the first one taken at 32
@@ -621,6 +624,23 @@ as it falls), the rims faced each other 3.7 yd apart, the two sides' burrowers w
 samples and the side tank died twice. **Heroic phase 2:** a side tank with no burrower of its side to hold or
 take gathers with the raid and walks back at the emerge, since one standing on its patch walks a spike that
 marks it into the patch.
+
+**Patches 27-34.5 yd apart bring the two pairs together** (user call, 2026-12-22, every difficulty; `NearHoldsOf`,
+pure, nativetest; `anub.near0`/`near1`), about 17 yd apart, so one 8 yd area spell (11 yd to a burrower, 23 to him)
+reaches all four and him. A side tank waits for its wave at the **meet**, (gap - 17) / 2 + 3.2 yd from its patch's
+centre toward the other's, at most 11.2. Once every burrower of its side is within 6 yd, one of those is off the
+ice, or 4 s after the first, it backs up to 3 yd from the centre. A burrower follows only a tank over 5 yd off and
+stops 5 yd short, so the pair stays about where it met the tank, on the ice (8.83 yd at most) and on his side, and
+the tanks part to 25 yd. One off the ice within 6 yd still draws the tank to the centre. The rims stay for the late
+wave and a side without a usable tank; the sends keep their own hold.
+
+The core's chase rule replayed on 140 real pick-ups (30 pulls at 25H, patches 20-42 yd apart, 10 pulls in the range;
+it gives today's rims back within 1.5 yd), the 52 in the range against the rims: pairs 18.9 yd apart (26.2), all four
+in one 8 yd spell's reach in 88% of waves (6), no opposite two within 12 yd, a pair settled 18.8 s after it landed
+(14.7). Under 27 yd opposite burrowers come within 12 yd (26 yd: 4% of the time) and the rims already hold the pairs
+20-25 apart; past 34.5 the ice ends first (35 yd: 26% of waves, 37: none). Rejected: standing still at the meet
+(settles no sooner, the tanks 13 yd apart); backing up to 4 yd and to the centre for a burrower still walking in
+off the ice (31% of waves).
 
 **Heroic phase 2's stand-in** (`anub.standin`, user call 2026-11-29): while he is down and exactly one
 side tank is dead or marked, the main tank, alive and unmarked, holds that side. `UsableSideTank` and
@@ -719,6 +739,14 @@ one never (6,591 s in window 97 up to the first tank death), under two 0.4% a se
 about 2 s, so the last one costs more than it saves. With all ranged on the side holding more and no such limit
 (window 97 against windows 91 and 92's split): tanks lived 8-14 s longer in A and C, 33 in B, the raid dealt 3%
 less, kills no better.
+
+**The ranged leave the split in every phase while one 8 yd spell reaches every fought burrower** (`anub.together`),
+picking a side as above without the fewer-than-two rule. Melee keep their side: all four are never in their reach.
+
+**Ground spells go on the wave's shared point** (`GetAnubarakWaveArea`, `anub.area`), at any patch distance: of the
+circles over the settled burrowers the one with the most of them and him, at least three targets and both sides
+among them. Not with a burrower the burrower guard protects (unsettled, or this bot capped on it) in its reach, nor
+while capped on him, under the push or once waves are sent. The class's own cast lands on its target, one pair and him.
 
 **From his 22% heroic phase 3 sends its waves under** (user call 2026-11-30; `AnubarakSends`, latched at the
 first read of 22% or less, `anub.sending`). Killing a wave is 3.0M, 41% of the raid's damage; off Permafrost
@@ -1992,6 +2020,12 @@ change: 17 wipes, 10 kills over 5 deaths), by each wipe's first tank death:
    ([Known gaps](#known-gaps)).
 5. A tank patch lost in phase 2, 1 ([Known gaps](#known-gaps)).
 
+**On trial: the pairs brought together** ([how](#how-the-bots-play-it)). Out again if more than 4 of 30 pulls lose
+a side tank to a burrower before phase 3, or if opposite burrowers sit within 12 yd in over 2.5% of `--pairs`
+samples. Before it, build `9aed8c1b4`, 30 pulls at 25H (22 kills, median 7:44), the first wave of each phase 1 with
+patches 27-34.5 yd apart: pairs 24.3 yd apart, every burrower and him in one spell's reach in 9.5% of samples, he
+loses 13.1% to the next wave (15.5 / 12.3 / 11.6 by phase 1). Volley and Blizzard hit 2.9 targets a tick (combat logs).
+
 **Also open:** kiters dead to the spike before phase 3, 67 in 188 pulls (shaman 18, druid 15, warlock
 14), each costing 1.9% of him a phase 1, most on a `patch+hand` plan whose Hand never went; both
 sides' burrowers merged on one tank; Penetrating Cold 1.3 deaths a pull; Shadow Strike 0.2, from
@@ -2012,6 +2046,9 @@ sides' burrowers merged on one tank; Penetrating Cold 1.3 deaths a pull; Shadow 
 | `bside` | A burrower's side, keyed on the burrower |
 | `lateleft` | 1 while phase 1's late wave leaves a burrower to its side tank, 0 once it doesn't; keyed on the burrower |
 | `dside` | A DPS bot's burrower side, 0 or 1, keyed on the bot: living DPS bots per role by guid, the sides in turn, re-split at each wave; heroic phase 3's ranged use it only on a tie with no weaker side tank |
+| `near0`, `near1` | Each side tank's hold with the pairs brought together: 1 its meet, 2 backed up, 0 the rim. Per instance |
+| `together` | 1 while one 8 yd spell reaches every fought burrower of both sides. Per instance |
+| `area` | Each ground spell put on the wave's shared point, `<spell>:<targets in reach>` |
 | `sending` | 1 once heroic phase 3 sends its waves under, 0 before. Per instance |
 | `sent` | 1 for a burrower to be sent under, keyed on the burrower |
 | `send0`, `send1` | The burrower the ranged send for each side, 0 when none. Per instance |
@@ -2241,6 +2278,11 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   within 12 yd of the other's; per tank death the most burrowers within 12 yd of one on it and the mean
   swing load (each on it 2 to the power of those near, a held pair 4) over the 10 s before, and its
   burrower melee then.
+- `--pairs`: per wave landed while he was up the tank patches' yards apart; over the snapshots 14-44 s after it
+  with a burrower within 7 yd of each side tank the two pairs' yards apart, the share with every burrower and him
+  inside one 8 yd spell, with opposite ones within 12 yd and of held ones off the ice; his health lost until the
+  next wave or the phase's end, the `near0`/`near1` seconds, `together` and the `area` casts; the side tanks a
+  burrower killed before phase 3.
 - `--subcasts`: each burrower Submerge cast (67322) by phase, under (its 68394 inside 2.5 s) or stopped,
   the duty's stuns cast at it inside its 2 s and the stun action's OK acts, the burrower lives the ones
   under took back, and who held `stunner`.

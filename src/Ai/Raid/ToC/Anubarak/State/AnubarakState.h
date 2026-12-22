@@ -238,6 +238,13 @@ struct EscortPatchLatch
     Position post;
 };
 
+enum class AnubarakNearHold : uint8
+{
+    None = 0,
+    Meet = 1,
+    Back = 2
+};
+
 struct SettleWatch
 {
     uint32 sinceMs = 0;
@@ -380,6 +387,16 @@ struct AnubarakState
     RaidObs::ObsGuidSet lateLeft{"anub.lateleft"};
 
     std::unordered_map<ObjectGuid, SettleWatch> settles;
+
+    bool nearValid = false;
+    ObjectGuid nearPatches[2];
+    Position nearMeet[2];
+    Position nearBack[2];
+    uint32 nearTouchMs[2] = {0, 0};
+    RaidObs::ObsValue<uint32> near0{"anub.near0"};
+    RaidObs::ObsValue<uint32> near1{"anub.near1"};
+    RaidObs::ObsValue<uint32> together{"anub.together"};
+    std::vector<AnubarakPursuit::AreaAim> waveAims;
 
     RaidObs::ObsValue<uint32> sending{"anub.sending"};
     uint32 sendFromMs = 0;

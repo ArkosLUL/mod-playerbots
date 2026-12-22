@@ -193,6 +193,8 @@ void DefineAnubarak(EncounterBuilder& e)
 
     e.Node<AnubarakHealingStreamDueTrigger>("healing stream totem", ACTION_RAID - 0.5f);
     e.Node<AnubarakManaTopUpTrigger, AnubarakTopUpManaAction>(ACTION_RAID - 1);
+    e.Node<AnubarakWaveDecayTrigger, AnubarakWaveAreaAction>(ACTION_HIGH + 9.5f);
+    e.Node<AnubarakWaveAreaTrigger, AnubarakWaveAreaAction>(ACTION_HIGH + 4.5f);
     e.Node<AnubarakLightJudgeDueTrigger, AnubarakJudgeLightAction>(ACTION_HIGH + 5);
     e.Node<AnubarakEngagedByMainTankTrigger, AnubarakMainTankHoldBossAction>(ACTION_RAID + 1);
     e.Node<AnubarakRedirectThreatTrigger, AnubarakRedirectThreatAction>(ACTION_RAID + 1.2f);

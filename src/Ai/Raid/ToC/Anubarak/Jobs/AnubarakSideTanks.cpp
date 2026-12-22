@@ -326,6 +326,125 @@ static bool SideAoeRunesReady(Player* bot, uint32 spellId)
 }
 }
 
+namespace
+{
+AnubarakNearHold NearHoldOf(AnubarakState const& state, uint8 side)
+{
+    return static_cast<AnubarakNearHold>(side == 0 ? state.near0.Get() : state.near1.Get());
+}
+
+bool SideTankTouches(Player* tank, Creature* burrower)
+{
+    return tank->GetExactDist2d(burrower) <= ANUBARAK_SIDE_TOUCH;
+}
+
+bool NextWaveLeft(Player* bot, AnubarakState const& state, uint32 now)
+{
+    if (state.phaseValue == AnubarakPhase::Swarm)
+        return state.waveLeave;
+
+    return SurfacedLeftMs(state, now) - AnubarakMsUntilWave(state, now) <= ANUBARAK_LATE_WAVE_LEFT_MS &&
+           UsableSideTank(bot, state, 0) && UsableSideTank(bot, state, 1);
+}
+
+AnubarakNearHold NextNearHold(Player* bot, AnubarakState& state, uint8 side, uint32 now)
+{
+    Player* tank = UsableSideTank(bot, state, side);
+    if (!state.nearValid || !tank || state.sending.Get())
+        return AnubarakNearHold::None;
+
+    std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
+    uint8 fought = 0;
+    uint8 held = 0;
+    uint8 touching = 0;
+    bool left = false;
+    bool offFrost = false;
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    {
+        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+            continue;
+
+        bool const onTank = burrower->GetVictim() == tank;
+        auto const owner = owners.find(burrower->GetGUID());
+        if (!onTank && (owner == owners.end() || owner->second != side))
+            continue;
+
+        if (LeftToSideTank(bot, state, burrower))
+        {
+            left = true;
+            continue;
+        }
+
+        ++fought;
+        held += onTank ? 1 : 0;
+        if (!onTank || !SideTankTouches(tank, burrower))
+            continue;
+
+        ++touching;
+        offFrost = offFrost || !UnitOnPermafrost(burrower);
+    }
+
+    if (held && NearHoldOf(state, side) == AnubarakNearHold::Back)
+        return AnubarakNearHold::Back;
+
+    if (!IsAnubarakSurfaced(state.phaseValue) || (!fought && (left || NextWaveLeft(bot, state, now))))
+        return AnubarakNearHold::None;
+
+    if (!touching || Dist2d(tank->GetPosition(), state.nearMeet[side]) > ANUBARAK_TANK_PATCH_ARRIVE)
+    {
+        state.nearTouchMs[side] = 0;
+        return AnubarakNearHold::Meet;
+    }
+
+    if (!state.nearTouchMs[side])
+        state.nearTouchMs[side] = now;
+
+    return touching == fought || offFrost ||
+                   getMSTimeDiff(state.nearTouchMs[side], now) >= ANUBARAK_SIDE_TOUCH_WAIT_MS
+               ? AnubarakNearHold::Back
+               : AnubarakNearHold::Meet;
+}
+}
+
+void TrackNearHolds(Player* bot, AnubarakState& state, uint32 now)
+{
+    ObjectGuid const patches[2] = {state.patch0.Get(), state.patch1.Get()};
+    if (patches[0] != state.nearPatches[0] || patches[1] != state.nearPatches[1])
+    {
+        state.nearPatches[0] = patches[0];
+        state.nearPatches[1] = patches[1];
+        state.nearValid = false;
+        Creature* const spheres[2] = {LatchedTankPatch(bot, state, 0), LatchedTankPatch(bot, state, 1)};
+        if (spheres[0] && spheres[1])
+        {
+            AnubarakPursuit::NearHolds const holds = AnubarakPursuit::NearHoldsOf(
+                ToPoint(spheres[0]->GetPosition()), ToPoint(spheres[1]->GetPosition()));
+            state.nearValid = holds.valid;
+            for (uint8 side = 0; side < 2 && state.nearValid; ++side)
+            {
+                float const z = spheres[side]->GetPositionZ();
+                state.nearValid =
+                    OnFloor(bot, Position(holds.meet[side].x, holds.meet[side].y, z), state.nearMeet[side]) &&
+                    OnFloor(bot, Position(holds.back[side].x, holds.back[side].y, z), state.nearBack[side]);
+            }
+        }
+    }
+
+    state.near0 = static_cast<uint32>(NextNearHold(bot, state, 0, now));
+    state.near1 = static_cast<uint32>(NextNearHold(bot, state, 1, now));
+}
+
+bool AnubarakSideTankWaitsIn(PlayerbotAI* botAI)
+{
+    AnubarakState const* state = StateOf(botAI);
+    if (!state)
+        return false;
+
+    int8 const side = GetAnubarakBurrowerTankSide(botAI->GetBot());
+    return state->phaseValue == AnubarakPhase::Swarm ||
+           (side >= 0 && NearHoldOf(*state, static_cast<uint8>(side)) == AnubarakNearHold::Meet);
+}
+
 Position GetAnubarakSideTankHold(Player* bot, uint8 side)
 {
     AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
@@ -342,11 +461,23 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
     if (!patch)
         return GetAnubarakTankSpot(bot, side);
 
+    AnubarakNearHold const stand = state ? NearHoldOf(*state, side) : AnubarakNearHold::None;
+    if (stand == AnubarakNearHold::Meet)
+        return state->nearMeet[side];
+
+    if (stand == AnubarakNearHold::Back &&
+        Dist2d(bot->GetPosition(), state->nearBack[side]) > ANUBARAK_TANK_PATCH_ARRIVE)
+        return state->nearBack[side];
+
     Position const centre = patch->GetPosition();
     for (Creature* burrower : GetAnubarakBurrowers(bot))
         if (burrower->GetVictim() == bot && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-            !UnitOnPermafrost(burrower))
+            !UnitOnPermafrost(burrower) &&
+            (stand == AnubarakNearHold::None || SideTankTouches(bot, burrower)))
             return centre;
+
+    if (stand == AnubarakNearHold::Back)
+        return state->nearBack[side];
 
     Position const anchor = GetAnubarakBossAnchor(bot);
     Vec2 const toward = Delta(centre, anchor);
@@ -729,7 +860,7 @@ bool AnubarakBurrowerStillRuns(Creature* burrower)
 bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !AnubarakEngaged(botAI) || GetAnubarakPhase(botAI) != AnubarakPhase::Swarm)
+    if (!bot || !AnubarakEngaged(botAI) || !AnubarakSideTankWaitsIn(botAI))
         return false;
 
     int8 const side = GetAnubarakBurrowerTankSide(bot);
@@ -739,6 +870,9 @@ bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI)
 
     if (target->GetVictim() == bot || AnubarakBurrowerStillRuns(target->ToCreature()))
         return true;
+
+    if (GetAnubarakPhase(botAI) != AnubarakPhase::Swarm)
+        return false;
 
     Position const hold = GetAnubarakSideTankHold(bot, static_cast<uint8>(side));
     return target->GetExactDist2d(hold.GetPositionX(), hold.GetPositionY()) > ANUBARAK_TAUNT_ARRIVE;

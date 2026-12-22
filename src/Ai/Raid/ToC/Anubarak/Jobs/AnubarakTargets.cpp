@@ -23,6 +23,8 @@
 #include "Player.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 #include "ToCData.h"
 #include "ToCSharedHelpers.h"
@@ -304,6 +306,136 @@ Creature* AnubarakSideMeleeFocus(Player* bot)
     return focus;
 }
 
+void TrackWaveAims(Player* bot, AnubarakState& state, Creature* boss)
+{
+    state.waveAims.clear();
+    if (!boss || !IsAnubarakSurfaced(state.phaseValue) || state.sending.Get())
+    {
+        state.together = 0;
+        return;
+    }
+
+    std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
+    std::vector<AnubarakPursuit::AreaTarget> targets;
+    size_t sides[2] = {0, 0};
+    bool all = true;
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    {
+        auto const owner = owners.find(burrower->GetGUID());
+        if (owner == owners.end() || LeftToSideTank(bot, state, burrower))
+            continue;
+
+        if (!IsFocusableBurrower(bot, state, burrower))
+        {
+            all = false;
+            continue;
+        }
+
+        ++sides[owner->second];
+        targets.push_back({ToPoint(burrower->GetPosition()), burrower->GetCombatReach(), owner->second});
+    }
+
+    if (!sides[0] || !sides[1])
+    {
+        state.together = 0;
+        return;
+    }
+
+    size_t const burrowers = targets.size();
+    targets.push_back({ToPoint(boss->GetPosition()), boss->GetCombatReach(), -1});
+    state.waveAims = AnubarakPursuit::AreaAims(targets, ANUBARAK_WAVE_AREA_RADIUS);
+    auto const reachesAll = [&](std::vector<AnubarakPursuit::AreaAim> const& aims)
+    { return !aims.empty() && static_cast<size_t>(aims.front().burrowers) == burrowers; };
+    state.together =
+        all && (reachesAll(state.waveAims) ||
+                (state.together.Get() && reachesAll(AnubarakPursuit::AreaAims(
+                                             targets, ANUBARAK_WAVE_AREA_RADIUS + ANUBARAK_WAVE_AREA_KEEP))))
+            ? 1
+            : 0;
+}
+
+namespace
+{
+constexpr float ANUBARAK_BURROWER_REACH = 3.0f;
+constexpr int ANUBARAK_WAVE_AREA_HITS = 3;
+
+struct WaveAreaSpell
+{
+    uint8 cls;
+    char const* name;
+    float radius;
+    bool lingers;
+};
+
+constexpr WaveAreaSpell WAVE_AREA_SPELLS[] = {
+    {CLASS_MAGE, "flamestrike", 8.0f, true},
+    {CLASS_MAGE, "blizzard", 8.0f, false},
+    {CLASS_HUNTER, "volley", 8.0f, false},
+    {CLASS_DRUID, "hurricane", 10.0f, false},
+    {CLASS_DEATH_KNIGHT, "death and decay", 10.0f, false},
+};
+
+bool WaveAimPulls(Player* bot, Position const& at, float radius)
+{
+    float const reach = radius + ANUBARAK_BURROWER_REACH;
+    return AnubarakBurrowerNear(bot, at, reach, true) || AnubarakBurrowerThreatCappedNear(bot, at, reach) ||
+           AnubarakBurrowerAreaCappedNear(bot, at, radius);
+}
+}
+
+bool GetAnubarakWaveArea(PlayerbotAI* botAI, AnubarakWaveArea& out)
+{
+    out = AnubarakWaveArea();
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    AnubarakState const* state = IsToCDpsBot(bot) ? StateOf(botAI) : nullptr;
+    if (!state || state->waveAims.empty() || state->waveAims.front().hits < ANUBARAK_WAVE_AREA_HITS ||
+        (state->push && state->phaseValue == AnubarakPhase::Surface) ||
+        bot->GetCurrentSpell(CURRENT_GENERIC_SPELL) || bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL) ||
+        AnubarakThreatCapped(bot))
+        return false;
+
+    uint8 const cls = bot->getClass();
+    if (cls != CLASS_DEATH_KNIGHT && (!PlayerbotAI::IsRangedDps(bot) || !botAI->HasStrategy("aoe", BOT_STATE_COMBAT)))
+        return false;
+
+    Creature* boss = GetAnubarak(bot);
+    for (WaveAreaSpell const& spell : WAVE_AREA_SPELLS)
+    {
+        if (spell.cls != cls)
+            continue;
+
+        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell.name)->Get();
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (!info || !bot->HasSpell(spellId) || bot->GetSpellHistory()->HasCooldown(spellId) ||
+            (spell.lingers && bot->GetDynObject(spellId)))
+            continue;
+
+        float const range = info->GetMaxRange(false, bot);
+        for (AnubarakPursuit::AreaAim const& aim : state->waveAims)
+        {
+            if (aim.hits < state->waveAims.front().hits)
+                break;
+
+            if (!aim.bothSides)
+                continue;
+
+            Position const pos(aim.at.x, aim.at.y, boss ? boss->GetPositionZ() : ANUBARAK_ROOM_CENTER.GetPositionZ());
+            if (bot->GetExactDist2d(pos.GetPositionX(), pos.GetPositionY()) > range ||
+                WaveAimPulls(bot, pos, spell.radius) ||
+                !botAI->CanCastSpell(spellId, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ()))
+                continue;
+
+            out.spellId = spellId;
+            out.name = spell.name;
+            out.hits = aim.hits;
+            out.pos = pos;
+            return true;
+        }
+    }
+
+    return false;
+}
+
 Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
@@ -325,7 +457,8 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     int8 const side = DpsSideOf(bot, *state);
     bool const melee = PlayerbotAI::IsMelee(bot);
     bool const swarm = state->phaseValue == AnubarakPhase::Swarm && AnubarakHeroic(bot);
-    AnubarakRangedSide const ranged = swarm ? GetAnubarakRangedSide(bot, *state) : AnubarakRangedSide();
+    AnubarakRangedSide const ranged =
+        swarm || state->together.Get() ? GetAnubarakRangedSide(bot, *state) : AnubarakRangedSide();
     if (swarm && !melee)
         for (uint8 i = 0; i < 2; ++i)
             if (ranged.last[i] && MeleeTakesLast(bot, *state, i))

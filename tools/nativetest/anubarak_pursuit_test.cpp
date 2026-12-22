@@ -560,6 +560,65 @@ void CloseHoldsTurnApart()
     CHECK(Near(apart.b.x, along.x, 0.01f) && Near(apart.b.y, along.y, 0.01f));
 }
 
+void NearHoldsKeepTheLeash()
+{
+    using AnubarakPursuit::Dist;
+    using AnubarakPursuit::NearHolds;
+    using AnubarakPursuit::NearHoldsOf;
+
+    constexpr float CHASE_LEASH = 5.83f;
+    constexpr float PERMAFROST_REACH = 9.39f;
+    for (float gap = 20.0f; gap <= 42.0f; gap += 0.5f)
+    {
+        Point const a = {776.0f, 150.0f};
+        Point const dir = Heading(-70.0f);
+        Point const b = {a.x + dir.x * gap, a.y + dir.y * gap};
+        NearHolds const holds = NearHoldsOf(a, b);
+        CHECK(holds.valid == (gap >= 27.0f && gap <= 34.5f));
+        if (!holds.valid)
+            continue;
+
+        CHECK(Near(Dist(a, holds.back[0]), Dist(b, holds.back[1]), 0.01f));
+        CHECK(Near(Dist(a, holds.meet[0]), Dist(b, holds.meet[1]), 0.01f));
+        CHECK(Dist(a, holds.back[0]) + CHASE_LEASH < PERMAFROST_REACH);
+        CHECK(Dist(holds.back[0], holds.back[1]) > 20.0f);
+        CHECK(Dist(holds.meet[0], holds.meet[1]) > 10.0f);
+        CHECK(Dist(holds.meet[0], b) < Dist(a, b) - 8.0f);
+        CHECK(Dist(holds.meet[0], holds.back[0]) > 5.0f);
+    }
+}
+
+void AreaAimCoversBothPairs()
+{
+    using AnubarakPursuit::AreaAim;
+    using AnubarakPursuit::AreaAims;
+    using AnubarakPursuit::AreaTarget;
+    using AnubarakPursuit::Dist;
+
+    constexpr float RADIUS = 8.0f;
+    AreaTarget const him = {{776.0f, 135.0f}, 15.0f, -1};
+    std::vector<AreaTarget> const near = {{{774.0f, 144.0f}, 3.0f, 0}, {{776.0f, 143.0f}, 3.0f, 0},
+                                          {{775.0f, 126.5f}, 3.0f, 1}, {{773.0f, 127.0f}, 3.0f, 1}, him};
+    AreaAim const all = AreaAims(near, RADIUS).front();
+    CHECK(all.hits == 5 && all.burrowers == 4 && all.bothSides);
+    CHECK(all.farthest <= 11.0f);
+
+    std::vector<AreaTarget> three = near;
+    three[3].at = {768.0f, 118.0f};
+    AreaAim const most = AreaAims(three, RADIUS).front();
+    CHECK(most.hits == 4 && most.burrowers == 3 && most.bothSides);
+
+    std::vector<AreaTarget> far = near;
+    far[2].at = {775.0f, 115.0f};
+    far[3].at = {773.0f, 114.0f};
+    AreaAim const pair = AreaAims(far, RADIUS).front();
+    CHECK(pair.hits == 3 && pair.burrowers == 2 && !pair.bothSides);
+
+    AreaAim const one = AreaAims({near[0], him}, RADIUS).front();
+    CHECK(one.hits == 2 && Near(one.farthest, 0.0f, 0.001f));
+    CHECK(AreaAims({him}, RADIUS).empty());
+}
+
 void BoostLeadClearsImpaleAtTheHandsEnd()
 {
     using AnubarakPursuit::BoostLeadS;
@@ -690,6 +749,8 @@ int main()
     RelayPostsCloseOnTheSpot();
     DragPreStepClearsTheStall();
     CloseHoldsTurnApart();
+    NearHoldsKeepTheLeash();
+    AreaAimCoversBothPairs();
     BoostLeadClearsImpaleAtTheHandsEnd();
     BoostLegRunsOut();
     DashOutrunsTheBaseSpike();
