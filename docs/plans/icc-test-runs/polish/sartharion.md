@@ -25,21 +25,15 @@ last 9-10 s under 10% with blazes every 1.4-2 s. What kills raids: a Flame
 Breath while he faces the raid, a drake loose off the off-tank, Shadow Breath
 on the raid, the main tank under Gift and Torment breaths.
 
-**Status on `f77e72c6e`**: clean A/B/C 10/9/7, 27 kills of 30, median 3:58 (A
-3:56, B 3:57, C 4:02). Not clean: `os26` (B), `os15` and `os27` (C) wipes, `os6`
-(C) a kill with 12 dead. The user polishes on for kill time and against two
-drakes alive at once (decisions 381, 387, 389, 391), so the Polished stop is
-waived.
+**Status on `e6b08333b`** (window 208): clean A/B/C 10/10/10, median 4:00 (A
+4:00, B 4:01, C 3:58; 3:58 on `f77e72c6e`), median 0 deaths; every r5 aim met,
+no back-out. The user polishes on for kill time and against two drakes alive at
+once (decisions 381, 387, 389, 391), so the Polished stop is waived.
 
-**Open failures, by pulls** (on `f77e72c6e`, all three with a fix in r5,
-untested):
+**Open failures, by pulls**:
 
-1. A drake just down turns on the raid: 16 dead to it within 12 s of touchdown
-   in 13 pulls.
-2. No Misdirection on the main tank at the pull: 3 pulls, all lost to Flame
-   Breaths at 0:07-0:18.
-3. A drake on the main tank, melee behind it in his front: `os6`, 8 dead.
-4. Melee out of a landed drake's reach 22% of its time (on `910f38ce5`).
+1. Melee out of a landed drake's reach 22% of its time (on `910f38ce5`).
+2. Tenebron and Shadron alive together over 2 s: 1 pull (B), 4.0 s.
 
 **Fixes in place**:
 
@@ -65,14 +59,14 @@ untested):
 - r4: the main tank stands still in his lane while Sartharion is on a damage
   dealer or walks back (`MainTankAwaitsBoss`). Works.
 - r5: a threat brake on each landed drake until it is under 80% (389,
-  `sartharion.drakebrake`). Untested.
+  `sartharion.drakebrake`). Works.
 - r5: no redirect cast on his platform before the pull or after his death, a
-  waiting one dropped, none on the main tank between drakes (391). Untested.
+  waiting one dropped, none on the main tank between drakes (391). Works.
 - r5: in the first 20 s off the main tank, he taunts or walks into taunt reach,
   damage dealers hold (`sartharion.pullhold`), the raid leaves his front (391).
-  Untested.
+  Works.
 - r5: the off-tank takes a drake out of his front (`sartharion.haul`), melee
-  never follow one in there (391). Untested.
+  never follow one in there (391). Not needed once in window 208.
 
 **Ideas tried and rejected**:
 

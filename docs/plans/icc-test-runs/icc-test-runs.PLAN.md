@@ -424,7 +424,42 @@ Val'kyr r5 and Sindragosa r30 are built while window 208 runs. Then one window
 (`toc`) at 25H and 25N, a report with the kill times before and after, and
 stop. Twin Val'kyr's before figure: 25H median 4:10 over 33 kills on
 2026-12-20 (`9aed8c1b4`), 3:43 to 4:09 on the December builds before it
-(`tv_kills.py`, engage to kill); 25N was never pulled.
+(`tv_kills.py`, engage to kill); 25N was never pulled. Window 208 is done.
+
+Window 208 (2026-12-22, `e6b08333b`, 90 of 90 valid; one 2.0 s server freeze,
+its 11 Sartharion pulls rerun), against window 207 for Sartharion and 206 for
+Sindragosa (before r30's 393):
+- Sartharion 30 of 30 kills, all clean (27, 26), median 0 deaths, 4:00 (3:58):
+  safer, not faster. Every r5 aim met: Misdirection at every pull (3 without),
+  killing breaths 0 (4 pulls), dead to a drake within 12 s of its landing 0
+  (16), redirects on the main tank with a drake alive 0 (58). The brake costs a
+  drake about 1 s to 80% and to its death; damage dealers held 4.4 s at the
+  pull, 6.9 at most. Tenebron and Shadron together over 2 s in 1 pull (4.0 s).
+- Sindragosa 25N 22 of 30 kills (15), 17 clean (7), by roster 9/4/9 (8/2/5);
+  median deaths 3 (26). Kills 494 s (474): roster A 8:27 (8:06), C 8:18 (7:52).
+  A tank died in the last phase in 11 pulls (21), roster B in 7 of its 10.
+- 25H 1 of 30 (0), her first heroic kill (`icch10`, roster A, 7:01, 9 deaths);
+  the wipes' median lowest 14/16/13%. A tank died in the last phase in 29 of
+  30, the first by her melee in 14 and Frost Breath in 12. Sixth death 76 s
+  into it (66), about 130 needed.
+- Tank deaths to a breath at 3+ Buffet stacks, of such breaths, 25N / 25H:
+  warrior 2 of 25 / 1 of 13, druid 3 of 53 / 5 of 19, paladin 1 of 63 / 7 of
+  28, death knight 1 of 34 / 2 of 14. The before figures for 393.
+- Works: Backlash splash 121 hits at 25H (271; last phase 84, aim under 90),
+  own Backlash deaths 27 at 25N (57), melee wear 0 fails, last-phase
+  Asphyxiation 0. Free casting under 5% (388c) changed nothing: 0.163% of her
+  health a second (0.167).
+- `384 frozen` missed: 9 bots in 6 pulls at 25N (9 in 6), 3 in 3 at 25H (0).
+  The old tomb breaks a median 3.9 s before the next lands, as planned, but 25
+  of 188 lone tombs at 25N and 20 of 94 at 25H broke under 3 s before it, and
+  10 of those 45 froze someone against 1 of the other 237. A frozen bystander
+  makes a second tomb, which then outlives the next landings too.
+- A higher `break lead` is not the answer: a tomb gone 5 s or more early leaves
+  about 10 hiders with Buffet, at 3-4 s 2-3. Over-40% time 7-8 s at 25N and 6-7
+  at 25H (aim 10-11). The back-out "floor 30" fired on the frozen ones, but 40%
+  is the user's number, so it goes to them. Still failing: `buffet peak` 58 of
+  60, `buffet cover` 57, `357 swap` 56, `swap rhythm` 52, `swap stacks` 51,
+  `healer hide` 36.
 
 Window 207 (2026-12-22, `f77e72c6e`, 90 of 90 valid), against window 204 for the
 Lich King (25H/25N) and 205 for Sartharion:

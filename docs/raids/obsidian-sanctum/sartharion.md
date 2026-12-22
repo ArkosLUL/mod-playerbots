@@ -1146,20 +1146,17 @@ made 8/10/5 with 23 kills of 30; four builds after it made 14-18, and the user t
 5/5/5, 16 kills, on `4bb675a19`. The 10-man work on the main tank under both auras ran with the loop's
 stuck rule waived (the user's call, 2026-12-05).
 
-**25 on `f77e72c6e`** (pools `os1`-`os30`, ilvl 213): clean A/B/C 10/9/7, 27 kills at a median 3:58
-(3:37-7:03; A 3:56, B 3:57, C 4:02; 4:33 on `910f38ce5`, before the squad [finished the drakes](#twilight-realm)
-and the ranged [stayed on him](#once-no-drake-lives)), 72 s from the last drake's death. Two drakes lived together
-only in the three lost pulls (13 of 30 on `18506d3c4`, before the big cooldowns went on Tenebron). The user's aim is a
-faster kill with never two drakes alive for long. What failed there, all answered since by
-[the pull and drake rules](#only-the-main-tank-ever-touches-sartharion):
+**25 on `e6b08333b`** (pools `os1`-`os30`, ilvl 213): 30 of 30 clean, median 0 deaths, killed at a median 4:00
+(3:46-4:14), 72 s from the last drake's death; 4:33 on `910f38ce5`, before the squad
+[finished the drakes](#twilight-realm) and the ranged [stayed on him](#once-no-drake-lives). Two drakes lived together
+over 2 s in one pull, 4.0 s (13 of 30 on `18506d3c4`, before the big cooldowns went on Tenebron). The user's aim is a
+faster kill with never two drakes alive for long.
 
-1. A drake just down turns on the raid: 16 dead to it within 12 s of touchdown in 13 pulls, mostly melee at full
-   health.
-2. Flame Breath on the raid, 50 dead in 4 pulls: `os15`, `os26`, `os27` at 0:07-0:18 with no Misdirection on the
-   main tank, all lost, and `os6` at 1:19 and 1:29, behind Shadron.
-
-The brake's price is a drake's time from landing to 80%, there 10.5 / 9.5 / 11.2 s (Tenebron, Shadron, Vesperon), and
-to its death, 33.5 / 32.4 / 38.2 s.
+[The pull and drake rules](#only-the-main-tank-ever-touches-sartharion) took it there from clean 10/9/7 and 3:58 on
+`f77e72c6e`, where 16 died to a drake within 12 s of its touchdown in 13 pulls, and 50 to a Flame Breath on the raid in
+4: three with no Misdirection on the main tank at the pull, all lost, one behind Shadron. The drake brake's price is
+about 1 s: landing to 80% 11.6 / 10.0 / 12.2 s (Tenebron, Shadron, Vesperon; 10.5 / 9.5 / 11.2 without it), to death
+34.5 / 33.1 / 39.0 s (33.5 / 32.4 / 38.2).
 
 **What still wipes it at 10**, by what started each of the 16 misses on `0209cdfb1`, the last
 build read:
