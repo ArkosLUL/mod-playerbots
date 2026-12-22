@@ -25,6 +25,9 @@ Mechanics, layout and code names: [eye-of-eternity.md](../../raids/eye-of-eterni
   30 pulls). Two make 2.25 times the damage, three 3.4, four 5.1.
 - **Banish does not work on a spark**, nor do Cyclone, Polymorph, Hex, Fear or any knockback
   (`creature_immunities` -335 at 10, -336 at 25). Roots, snares, stuns, Freezing Trap and Death Grip do.
+  Cast in game on 2026-12-22, on GM Island, three times each on 30084 and 32187: Banish rank 2 and Fear
+  refused as immune, Entangling Roots and Hammer of Justice held the spark still, Death Grip pulled it,
+  Chains of Ice only slowed it. Freezing Trap was not cast.
 - **Entangling Roots** (53308): 27 s, 30 yd, 1.5 s cast, one target per druid, no diminishing returns on
   creatures. It breaks after 2,652 damage in total, its own ticks included, so recast by about 18 s.
 - **Sparks**: the first 10-15 s after he lands, then every 20-30 s, from one of four corners 94-107 yd out,
