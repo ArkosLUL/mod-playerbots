@@ -14,9 +14,12 @@
 #include "FactionChampionsCrowdControl.h"
 #include "FactionChampionsState.h"
 #include "FactionChampionsTargets.h"
+#include "Group.h"
 #include "Player.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "SpellAuraEffects.h"
+#include "SpellInfo.h"
 #include "ToCEncounterGate.h"
 #include "WarlockValues.h"
 
@@ -65,6 +68,30 @@ bool IceNamed(FactionChampionsState const& state, ObjectGuid guid)
                        { return champion.guid == guid && champion.inCombat && champion.touchable; });
 }
 
+bool HoldBreaksOnDot(PlayerbotAI* botAI, Unit* unit)
+{
+    if (FactionChampionsCcProtected(botAI, unit))
+        return true;
+
+    for (AuraType type : {SPELL_AURA_MOD_FEAR, SPELL_AURA_MOD_STUN, SPELL_AURA_MOD_CONFUSE, SPELL_AURA_MOD_ROOT,
+                          SPELL_AURA_TRANSFORM})
+        for (AuraEffect const* effect : unit->GetAuraEffectsByType(type))
+            if (effect->GetCasterGUID().IsPlayer() && FactionChampionsBreaksOnDamage(effect->GetId()))
+                return true;
+
+    Group* group = botAI->GetBot()->GetGroup();
+    for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        SpellInfo const* cast =
+            member && member->IsInMap(unit) ? FactionChampionsCastAt(member, unit->GetGUID()) : nullptr;
+        if (cast && FactionChampionsBreaksOnDamage(cast->Id))
+            return true;
+    }
+
+    return false;
+}
+
 bool WarlockOwesKillTarget(PlayerbotAI* botAI, Unit* killTarget)
 {
     Player* bot = botAI->GetBot();
@@ -83,8 +110,9 @@ bool WarlockOwesKillTarget(PlayerbotAI* botAI, Unit* killTarget)
     if (missing("corruption"))
         return true;
 
-    if (botAI->HasStrategy("curse of agony", BOT_STATE_COMBAT) && !HasOwnCurseOfDoom(botAI, killTarget) &&
-        missing("curse of agony"))
+    bool const agony = botAI->HasStrategy("curse of agony", BOT_STATE_COMBAT) ||
+                       botAI->HasStrategy("curse of doom", BOT_STATE_COMBAT);
+    if (agony && !HasOwnCurseOfDoom(botAI, killTarget) && missing("curse of agony"))
         return true;
 
     if (AiFactory::GetPlayerSpecTab(bot) == WARLOCK_TAB_DEMONOLOGY)
@@ -101,7 +129,22 @@ bool FactionChampionsDotTarget(PlayerbotAI* botAI, Unit* unit)
         return false;
 
     FactionChampionsState const* state = LiveState(botAI);
-    return state && IceNamed(*state, unit->GetGUID()) && !FactionChampionsCcProtected(botAI, unit);
+    return state && IceNamed(*state, unit->GetGUID()) && !HoldBreaksOnDot(botAI, unit);
+}
+
+bool FactionChampionsCarriesSpreadDot(Unit* unit)
+{
+    for (AuraType type : {SPELL_AURA_PERIODIC_DAMAGE, SPELL_AURA_PERIODIC_LEECH})
+    {
+        for (AuraEffect const* effect : unit->GetAuraEffectsByType(type))
+        {
+            Unit* caster = effect->GetCaster();
+            if (caster && caster->IsPlayer() && SpreadsDots(caster->ToPlayer()))
+                return true;
+        }
+    }
+
+    return false;
 }
 
 bool FactionChampionsSwarmDue(PlayerbotAI* botAI)
@@ -132,7 +175,8 @@ void FactionChampionsDotExclusions(PlayerbotAI* botAI, GuidSet& exclusions, Guid
         if (killTarget && guid == killTarget->GetGUID())
             continue;
 
-        if (killTargetOnly || !IceNamed(*state, guid) || FactionChampionsCcProtected(botAI, AliveCreature(bot, guid)))
+        Creature* champion = !killTargetOnly && IceNamed(*state, guid) ? AliveCreature(bot, guid) : nullptr;
+        if (!champion || HoldBreaksOnDot(botAI, champion))
             exclusions.insert(guid);
     }
 }

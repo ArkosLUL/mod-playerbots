@@ -16,6 +16,8 @@ namespace ToCFactionChampionsFight
 {
 bool FactionChampionsDotTarget(PlayerbotAI* botAI, Unit* unit);
 
+bool FactionChampionsCarriesSpreadDot(Unit* unit);
+
 bool FactionChampionsSwarmDue(PlayerbotAI* botAI);
 
 void FactionChampionsDotExclusions(PlayerbotAI* botAI, GuidSet& exclusions, GuidVector const& candidates);

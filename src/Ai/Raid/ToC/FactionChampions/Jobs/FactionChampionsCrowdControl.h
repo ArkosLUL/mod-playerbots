@@ -13,6 +13,7 @@
 
 class Player;
 class PlayerbotAI;
+class SpellInfo;
 class Unit;
 
 namespace ToCFactionChampionsFight
@@ -26,6 +27,8 @@ Unit* FactionChampionsCcTarget(PlayerbotAI* botAI, uint32& spellId);
 bool FactionChampionsHasCcDuty(PlayerbotAI* botAI, ObjectGuid member);
 
 bool FactionChampionsCcProtected(PlayerbotAI* botAI, Unit* unit);
+
+SpellInfo const* FactionChampionsCastAt(Player* member, ObjectGuid target);
 
 bool FactionChampionsHeldByBreakableCc(Unit* unit);
 

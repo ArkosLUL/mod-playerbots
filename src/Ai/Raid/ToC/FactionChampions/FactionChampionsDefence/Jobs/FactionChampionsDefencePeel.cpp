@@ -14,6 +14,7 @@
 #include "Creature.h"
 #include "FactionChampionsCommon.h"
 #include "FactionChampionsCrowdControl.h"
+#include "FactionChampionsDots.h"
 #include "FactionChampionsTargets.h"
 #include "Pet.h"
 #include "Player.h"
@@ -87,7 +88,8 @@ bool ClearOfOurHits(std::vector<Member> const& members, Unit* champion)
     for (Member const& member : members)
     {
         Player* player = member.player;
-        if (player->GetVictim() == champion || player->GetTarget() == champion->GetGUID())
+        if (player->GetVictim() == champion || player->GetTarget() == champion->GetGUID() ||
+            FactionChampionsCastAt(player, champion->GetGUID()))
             return false;
 
         for (Unit* controlled : player->m_Controlled)
@@ -361,7 +363,7 @@ void UpdatePeel(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::ve
                 continue;
 
             if (champion != killTarget && landing->HasAura(SPELL_AURA_MOD_ROOT) &&
-                FactionChampionsCarriesGroupDot(champion))
+                FactionChampionsCarriesSpreadDot(champion))
                 continue;
 
             DiminishingGroup const drGroup = GetDiminishingReturnsGroupForSpell(landing, false);

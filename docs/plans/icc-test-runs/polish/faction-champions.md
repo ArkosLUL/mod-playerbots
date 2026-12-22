@@ -98,7 +98,8 @@ fired while moving.
 **Is there a control a DoT breaks after a duty moves?** Hardly: 3 casts in 30
 pulls on a champion named in the last 18 s but no longer. CC and the peel's
 Repentance, Blind and Freezing Arrow already skip a champion with a group DoT.
-Roots and Frost Nova didn't, and now do off the kill target.
+Roots and Frost Nova didn't, and now do off the kill target, for these specs'
+DoTs (review).
 
 **Built.**
 
@@ -110,7 +111,20 @@ Roots and Frost Nova didn't, and now do off the kill target.
   champions. A new row, `faction champions iced swarm`, casts Insect Swarm
   standing.
 - `FactionChampionsDefencePeel.cpp`: no root or Frost Nova off the kill target
-  on a champion with a group DoT.
+  on a champion with a DoT of these specs.
+
+**Fixed in review.** The 30 pulls put 29 breakable CCs, 39 roots and 3 Novas on
+a champion an ice duty named (CC and the peel skip it only while its Chains are
+on).
+
+- A Hex (6 of the 29; pacify and silence, so not in `fc.ccaura`), a root, or one
+  still being cast by a bot or a player didn't stop a DoT. They do now.
+- CC and the peel couldn't see a Vampiric Touch or Unstable Affliction being
+  cast, since a cast puts the bot's selection back. They now read the cast.
+- The root rule counted any group DoT. Chains of Ice always leaves Frost Fever,
+  so it would have refused 45 of 447 roots, 1 for a DoT of these specs.
+- Demonology's gate left out its Curse of Agony, which comes with its Doom
+  strategy, so Corruption on iced champions went before it.
 
 **Numbers a lane may tune.**
 
