@@ -391,9 +391,14 @@ r35's question on a leftover Shambling with it. Sindragosa r28 (decisions
 that window ("Sindragosa will start after the window with Putricide and
 Sartarion"); she is not in it. After r28 merges, one window for her at 25N
 and 25H, then stop (the user on 384: "let's test the one tomb spot"). Merged:
-Sartharion r3 `d0c8db2a5`, Putricide r37 `18506d3c4`. Sindragosa r28 launched
-2026-12-22 from `75ee455de`. Lich King: the user's drawing is decision 386,
-open.
+Sartharion r3 `d0c8db2a5`, Putricide r37 `18506d3c4`. Sindragosa r28 merged
+2026-12-22 as `b126547b0` (382-385 whole; new places navprobed); window 206
+runs her alone at 25H and 25N on it, then stop. Its aims, window 204 25H/25N:
+wrong-way leaps 0 (24/25), ranged off S under 10% (33/33), walks after a Cold
+0 (85/74%), last-phase hide walk under 15 yd (19-21), time moving there under
+30% (33-36), last-phase Cold hits 0 (22/50), nobody but the prisoner frozen,
+no rise in non-tank Buffet peaks (5/5). Lich King: the user's drawing is
+decision 386, open.
 
 Window 205 (2026-12-22, `18506d3c4`, 90 of 90 valid, no restart):
 - Sartharion 29 of 30 kills, 28 clean, median 3:55 (window 204: 4:33). os11
