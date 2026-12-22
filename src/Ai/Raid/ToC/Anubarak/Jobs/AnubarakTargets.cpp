@@ -394,8 +394,17 @@ bool GetAnubarakWaveArea(PlayerbotAI* botAI, AnubarakWaveArea& out)
         AnubarakThreatCapped(bot))
         return false;
 
+    int const most = state->waveAims.front().hits;
+    if (std::any_of(state->waveAims.begin(), state->waveAims.end(), [most](AnubarakPursuit::AreaAim const& aim)
+                    { return aim.hits == most && !aim.bothSides; }))
+        return false;
+
     uint8 const cls = bot->getClass();
     if (cls != CLASS_DEATH_KNIGHT && (!PlayerbotAI::IsRangedDps(bot) || !botAI->HasStrategy("aoe", BOT_STATE_COMBAT)))
+        return false;
+
+    AnubarakGripDuty grip;
+    if (GetAnubarakSphereToShoot(bot) || (GetAnubarakGripDuty(bot, grip) && grip.step != AnubarakGripStep::Hold))
         return false;
 
     Creature* boss = GetAnubarak(bot);
@@ -413,11 +422,8 @@ bool GetAnubarakWaveArea(PlayerbotAI* botAI, AnubarakWaveArea& out)
         float const range = info->GetMaxRange(false, bot);
         for (AnubarakPursuit::AreaAim const& aim : state->waveAims)
         {
-            if (aim.hits < state->waveAims.front().hits)
+            if (aim.hits < most)
                 break;
-
-            if (!aim.bothSides)
-                continue;
 
             Position const pos(aim.at.x, aim.at.y, boss ? boss->GetPositionZ() : ANUBARAK_ROOM_CENTER.GetPositionZ());
             if (bot->GetExactDist2d(pos.GetPositionX(), pos.GetPositionY()) > range ||

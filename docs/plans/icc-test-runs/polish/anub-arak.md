@@ -101,9 +101,15 @@ rules and its "fix every missed mechanic" step are off.
   ranged share one side's focus, as in phase 3. Melee keep their side, since all four are never in reach.
 - `GetAnubarakWaveArea` with `anubarak wave decay` (HIGH+9.5) and `anubarak wave area` (HIGH+4.5): Death and
   Decay, Flamestrike, Blizzard, Volley and Hurricane on the point with the most of the four and him, three or
-  more and both sides among them, at any patch distance; not under the push. The burrower guards are unchanged
-  and the point obeys them.
+  more and more than any point on one side reaches, at any patch distance; not under the push, nor on a sphere or
+  grip duty. The burrower guards are unchanged and the point obeys them.
 - Reader `--pairs`, with tests; `anub.near0`/`near1`, `anub.together`, `anub.area`.
+- Review: a mage, hunter or druid on a sphere duty would have channelled on the wave instead (the two overlap in
+  20 of window 198's 30 pulls, 4.9 s a pull). At three targets on either point the class's own cast stays, so far
+  patches keep the focused pair's. Healers' stands behind the patches are picked against the backed-up tanks
+  (`GetAnubarakSideTankRest`): against the meet, 2-3 of 5 stands lay over 39 yd from them in `649_93`, `649_96` and
+  `649_97`, a second walk each. A tank drawn to the centre stays until the burrower is on the ice; it went back and
+  forth 3 yd. The replay on the first 14 s too: opposite burrowers within 12 yd in 1 of 52 waves, 3.9 s.
 
 **Holds for `navprobe`**, patches → meet → back, side 0 then side 1 (z 142.1-142.6):
 

@@ -465,18 +465,19 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
     if (stand == AnubarakNearHold::Meet)
         return state->nearMeet[side];
 
-    if (stand == AnubarakNearHold::Back &&
-        Dist2d(bot->GetPosition(), state->nearBack[side]) > ANUBARAK_TANK_PATCH_ARRIVE)
+    Position const centre = patch->GetPosition();
+    bool const backs = stand == AnubarakNearHold::Back;
+    if (backs && Dist2d(bot->GetPosition(), centre) > AnubarakPursuit::NEAR_BACK + ANUBARAK_TANK_PATCH_ARRIVE)
         return state->nearBack[side];
 
-    Position const centre = patch->GetPosition();
     for (Creature* burrower : GetAnubarakBurrowers(bot))
         if (burrower->GetVictim() == bot && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
             !UnitOnPermafrost(burrower) &&
-            (stand == AnubarakNearHold::None || SideTankTouches(bot, burrower)))
+            (!backs || SideTankTouches(bot, burrower) ||
+             Dist2d(burrower->GetPosition(), state->nearBack[side]) <= ANUBARAK_SIDE_TOUCH))
             return centre;
 
-    if (stand == AnubarakNearHold::Back)
+    if (backs)
         return state->nearBack[side];
 
     Position const anchor = GetAnubarakBossAnchor(bot);
@@ -505,6 +506,13 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
 
     Position valid;
     return OnFloor(bot, Offset(centre, {dirs.a.x, dirs.a.y}, ANUBARAK_SIDE_TANK_RIM), valid) ? valid : centre;
+}
+
+Position GetAnubarakSideTankRest(Player* bot, uint8 side)
+{
+    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
+    return state && state->nearValid && !state->sending.Get() ? state->nearBack[side]
+                                                              : GetAnubarakSideTankHold(bot, side);
 }
 
 bool AnubarakSideTankBacksUp(Player* bot, Position const& hold)

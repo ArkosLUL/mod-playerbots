@@ -126,6 +126,8 @@ void ClearPullLatches(AnubarakState& state)
     state.nearValid = false;
     state.nearPatches[0].Clear();
     state.nearPatches[1].Clear();
+    state.nearTouchMs[0] = 0;
+    state.nearTouchMs[1] = 0;
     state.near0 = 0;
     state.near1 = 0;
     state.together = 0;

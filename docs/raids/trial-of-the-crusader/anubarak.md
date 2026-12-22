@@ -631,7 +631,7 @@ reaches all four and him. A side tank waits for its wave at the **meet**, (gap -
 centre toward the other's, at most 11.2. Once every burrower of its side is within 6 yd, one of those is off the
 ice, or 4 s after the first, it backs up to 3 yd from the centre. A burrower follows only a tank over 5 yd off and
 stops 5 yd short, so the pair stays about where it met the tank, on the ice (8.83 yd at most) and on his side, and
-the tanks part to 25 yd. One off the ice within 6 yd still draws the tank to the centre. The rims stay for the late
+the tanks part to 25 yd. One off the ice within 6 yd still draws the tank to the centre until it is on it. The rims stay for the late
 wave and a side without a usable tank; the sends keep their own hold.
 
 The core's chase rule replayed on 140 real pick-ups (30 pulls at 25H, patches 20-42 yd apart, 10 pulls in the range;
@@ -744,9 +744,10 @@ less, kills no better.
 picking a side as above without the fewer-than-two rule. Melee keep their side: all four are never in their reach.
 
 **Ground spells go on the wave's shared point** (`GetAnubarakWaveArea`, `anub.area`), at any patch distance: of the
-circles over the settled burrowers the one with the most of them and him, at least three targets and both sides
-among them. Not with a burrower the burrower guard protects (unsettled, or this bot capped on it) in its reach, nor
-while capped on him, under the push or once waves are sent. The class's own cast lands on its target, one pair and him.
+circles over the settled burrowers the one with the most of them and him, at least three and more than any on one
+side alone. Not with a burrower the burrower guard protects (unsettled, or this bot capped on it) in its reach, nor
+while capped on him, on a sphere or grip duty, under the push or once waves are sent. The class's own cast lands on
+its target, one pair and him.
 
 **From his 22% heroic phase 3 sends its waves under** (user call 2026-11-30; `AnubarakSends`, latched at the
 first read of 22% or less, `anub.sending`). Killing a wave is 3.0M, 41% of the raid's damage; off Permafrost
@@ -1540,7 +1541,7 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   to 12 yd sideways: the most exit lines through a patch's 7.5 yd slow first, where a burrower crawls
   at 20% and its side tank takes it, then the deepest (user call: the longest walk for a pulled
   burrower); 3 yd apart, 8.5 off every patch, within 36 yd of the main and both side tanks and 32 of
-  him (so it still heals melee carriers), measured from his drag anchor (him and the main tank) and each side tank's hold, live only
+  him (so it still heals melee carriers), measured from his drag anchor (him and the main tank) and each side tank's hold (backed up, with the pairs together), live only
   without an anchor (BR 6:24 all 4 stands dropped as Felesta chased a burrower 35 yd), on the floor (navprobe 2026-11-01: flat to 32 yd east of the midpoint (786.8, 130.6), rising in
   the south-east past it, x 824.8 off the mesh). From his 35% in a phase 1 they walk one at a time,
   healers being unable to cast on the move: the next once every earlier one stands within 6 yd of its
