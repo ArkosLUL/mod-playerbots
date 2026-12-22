@@ -411,10 +411,11 @@ lives, first tick under 31 and 22 s / 27 and 21, Shockwave deaths under 210 /
 holder 75% (56/57), the winter no later than 2:35 / 2:01. Its question is only
 asked on a miss (second 25H Shambling dead in under 23 of 30 and the first two
 in under 42 of 60): give every second ghoul wave back to the off-tank, since a
-ghoul's death also adds a plague stack. Window 207 is done and the loop is
-stopped; the lane's question is not asked (46 of 60). The next rounds are only
-proposed and wait for the user: Sindragosa r29 (388), Sartharion r5 (389, 391),
-Lich King r37 (390).
+ghoul's death also adds a plague stack. Window 207 is done; the lane's
+question is not asked (46 of 60). The same day the user agreed to Sindragosa
+r29 (388) and Sartharion r5 (389, 391): both lanes launched, then one window
+for the two (25H, 25N, `os`), report, then stop. The Lich King's next round
+(390) is not answered yet and is not built.
 
 Window 207 (2026-12-22, `f77e72c6e`, 90 of 90 valid), against window 204 for the
 Lich King (25H/25N) and 205 for Sartharion:
@@ -3279,8 +3280,9 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     Vesperon's first damage in 2 or more of 30 pulls. (c) "Leave as is": no
     Divine Protection on the Gift wave; no wave hits the main tank (0 of 30),
     the button covers him while the dodge takes him out of the healers' reach.
-388. **Sindragosa round 29, proposed** (2026-12-22, out of window 206, waits for
-    the user):
+388. **Sindragosa round 29** (2026-12-22, out of window 206). The user: "1-4 yes
+    to all but let Unchained Magic carriers cast freely from 5%", so (a) and (b)
+    as proposed, (c) from 5%:
     (a) 384's one spot stays although its back-out line fired. Six of the nine
     frozen were the last tomb's own prisoners, freed or still inside as the
     next tomb landed on the same spot: break the old tomb about 4 s before the
@@ -3291,26 +3293,26 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     comes 20.5 s after it. Floor to 40% there.
     (c) 244's free casting from 8%: she takes a median 42 s from there (31-70
     in the 15 kills), carriers reach up to 19 Instability, and 49 killed
-    themselves under 8% in 30 normal pulls, 23 of them at 3-8%. From 3%
-    instead, about 13 s.
+    themselves under 8% in 30 normal pulls, 23 of them at 3-8%. From 5%
+    instead (the user's number, 3% was proposed), about 25 s; amends 244.
     (d) Without a question: the splash of the shared places on S and F, and why
     the tank on her dies first in B and C (10 and 9 of 10 pulls at 25N, A 2 of
     10; A tanks with a paladin and a death knight, B a warrior and a druid, C a
     druid and a paladin), by Frost Breath or melee at 3-7 Buffet stacks.
 389. **Sartharion: damage dealers on a fresh drake** (2026-12-22, r4's question,
-    waits for the user). A drake that just landed killed 16 raiders in 12 of
+    the user: yes; builds in r5). A drake that just landed killed 16 raiders in 12 of
     window 205's pulls (os2 and os11 aside), often one past the off-tank's
-    threat. Proposed: damage dealers stop at 90% of his threat until the drake
+    threat. Damage dealers stop at 90% of his threat until the drake
     is under 80%, as on Sartharion. Window 207: 16 of the 17 deaths in the clean
     kills are these; with it r4's 95 to 90% back-out for Tenebron is not needed.
-390. **Lich King round 37, proposed** (2026-12-22, out of window 207, waits for
-    the user):
+390. **Lich King round 37, proposed** (2026-12-22, out of window 207; the user
+    answered 388, 389 and 391 but not this one, so nothing is built):
     (a) The main tank keeps facing him on every walk step, so it can block,
     parry and dodge, and its healers start their walk only once it has arrived.
     (b) No Distracting Shot: the off-tank taunts each new Shambling as it forms,
     as before r36.
-391. **Sartharion round 5, proposed** (2026-12-22, out of window 207, waits for
-    the user), bug fixes, with 389 if agreed: hunters and rogues keep
+391. **Sartharion round 5** (2026-12-22, out of window 207, agreed with 389), bug
+    fixes: hunters and rogues keep
     Misdirection and Tricks for the pull; with him not yet on the main tank, it
     taunts and nobody stands in his front; a drake that turned on the main tank
     is brought back to its place.
