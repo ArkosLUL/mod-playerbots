@@ -39,7 +39,8 @@
                                        it lasted, the main tank's lowest health and his death under it; realm entries
                                        with no such acolyte up; from the last drake's death what the ranged were on, who
                                        held the Lava Blazes, the dead
-    sartharion.py --across <file>...   the --finishes and --overlap figures of many pulls, as medians per composition
+    sartharion.py --across <file>...   the --finishes, --overlap, --pull and --landings figures of many pulls, as medians
+                                       per composition
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, the holy priest's Guardian Spirit calls, and his keep: the
@@ -58,7 +59,11 @@
                                        the bots kept out of Vesperon's acolyte or giving up for a short squad, and the
                                        stretches the squad held out to finish Shadron first
     sartharion.py <file> --landings    each drake's touchdown: who it was on, when the off-tank held it, hits on others,
-                                       and the squad's wait for Tenebron before the first portal
+                                       its time to 80% and to its death, who it killed in the first 12 s, the threat brake
+                                       on it, its time on the main tank; the redirects that went to the main tank with a
+                                       drake still alive, and the squad's wait for Tenebron before the first portal
+    sartharion.py <file> --pull        the first 20 s: the Misdirections on the main tank, how long he was on somebody
+                                       else, the damage dealers held until he is on the main tank, who left his front
     sartharion.py <file> --whelps      the Twilight Whelps: who they were on, what they dealt to whom, the dead
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
@@ -177,6 +182,10 @@ What the generic views miss here, and what this reads instead:
   damage dealer of it or all its healers died before.
 - **A touchdown is the drake's first snapshot with a raider in its target**, and it is held from the first one with the
   off-tank there. A whelp's victim is its snapshot target, a pet or ghoul counting as `pet`.
+- **The brake on a drake is `sartharion.drakebrake`**, the drake's guid per damage dealer, 0 as it lets go. It costs the
+  time to 80%, where it ends for good, so read the two together.
+- **The pull hold is `sartharion.pullhold`**: a damage dealer waits in the first 20 s until he is on the main tank with
+  enough threat behind it. His time off the main tank there is his snapshot target, a stretch under a second included.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
   live at it and the nearest healer on the platform, a shifted one not counting.
 - **A wave is covered when a healer stays in range of the main tank from the wave's damage aura to its
@@ -350,6 +359,15 @@ GIFT_KEY = "sartharion.gift"
 WAVE_STAND_KEY = "sartharion.wavestand"
 CHASE_KEY = "sartharion.chase"
 BRAKE_KEY = "sartharion.brake"
+PULL_HOLD_KEY = "sartharion.pullhold"
+DRAKE_BRAKE_KEY = "sartharion.drakebrake"
+HAUL_KEY = "sartharion.haul"
+PULL_FRONT_ACTION = "sartharion pull front"
+PULL_FALLBACK_MS = 20000
+PULL_AWAY_MS = 2000
+PULL_HELD_LATE_MS = 8000
+LANDING_DEATH_MS = 12000
+DRAKE_BRAKE_END_PCT = 80.0
 SPELL_FLAME_BREATH = (56908, 58956)
 FLAME_BREATHS_LISTED = 5
 SPELL_MISDIRECTION = 34477
@@ -374,7 +392,7 @@ PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DR
               DRAG_DONE_KEY, BURST_KEY, LUST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY,
               WAVE_HOT_KEY, LONE_KEY, DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, TENEBRON_WAIT_KEY, SHADRON_TRIP_KEY,
               GIFT_KEY, SQUAD_SHORT_KEY, VESPERON_TRIP_KEY, FINISH_SHADRON_KEY,
-              FINISH_VESPERON_KEY, os_common.OPENER_KEY)
+              FINISH_VESPERON_KEY, PULL_HOLD_KEY, DRAKE_BRAKE_KEY, HAUL_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -999,7 +1017,9 @@ def finishes(trace: Trace) -> dict:
     stints.sort(key=lambda stint: stint["t"])
     start = drakes_gone(trace)
     return {"kill": end, "out": os_common.outcome(trace), "composition": composition(trace), "stints": stints,
-            "overlaps": drake_overlaps(trace),
+            "overlaps": drake_overlaps(trace), "pull": pull_start(trace), "landings": landing_fates(trace),
+            "redirects": len(drake_redirects(trace)),
+            "breaths": [cast["killed"] for cast in flame_breaths(trace) if cast["killed"]],
             "nobody": sum(1 for come, _ in visits if not any(stint["t"] <= come <= stint["up"] for stint in stints)),
             "linger": max((longest_outside(come, out, [(stint["t"], stint["up"]) for stint in stints])
                            for come, out in visits), default=0),
@@ -1346,6 +1366,60 @@ def landings(trace: Trace) -> list[dict]:
                            if rec.get("s") == landing["drake"] and rec.get("d") != off and not rec.get("sp")
                            and landing["t"] <= rec["t"] <= landing["t"] + LANDING_LOOK_MS]
     return sorted(found.values(), key=lambda landing: landing["t"])
+
+
+def landing_fates(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    found = landings(trace)
+    deaths = combat_deaths(trace)
+    brakes = os_common.values_by_bot(trace, DRAKE_BRAKE_KEY)
+    seen: dict[int, list[tuple[int, float, int]]] = {landing["drake"]: [] for landing in found}
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if len(row) > SNAP_TARGET and row[0] in seen:
+                seen[row[0]].append((snap["t"], row[5], row[SNAP_TARGET]))
+    for landing in found:
+        drake, start = landing["drake"], landing["t"]
+        rows = [row for row in seen[drake] if row[0] >= start]
+        landing["name"] = DRAKE_NAMES[trace.entries[drake]]
+        landing["to80"] = next((when - start for when, pct, _ in rows if pct < DRAKE_BRAKE_END_PCT), None)
+        landing["life"] = next((when - start for when, pct, _ in rows if pct < DRAKE_DEAD_PCT), None)
+        landing["on_main"] = sum(min(later[0] - row[0], SNAP_GAP_MS) for row, later in zip(rows, rows[1:])
+                                 if row[2] == tank and row[1] > 0)
+        landing["killed"] = [(death["t"] - start, death["g"]) for death in deaths if death.get("killer") == drake
+                             and 0 <= death["t"] - start <= LANDING_DEATH_MS]
+        held = {guid: sum(end - on for value, on, end in spans if value == str(drake))
+                for guid, spans in brakes.items()}
+        landing["braked"] = {guid: spent for guid, spent in held.items() if spent}
+    return found
+
+
+def drake_redirects(trace: Trace) -> list[tuple[int, int, int]]:
+    tank = main_tank(trace)
+    last = max((end for _, end in drake_lives(trace).values()), default=0)
+    return [(rec["t"], rec["s"], rec["sp"]) for rec in trace.of("cast")
+            if rec.get("sp") in (SPELL_TRICKS, SPELL_MISDIRECTION) and rec.get("tgt") == tank
+            and PULL_FALLBACK_MS <= rec["t"] < last]
+
+
+def pull_start(trace: Trace) -> dict:
+    boss, tank = sartharion_guid(trace), main_tank(trace)
+    until = min([death["t"] for death in combat_deaths(trace) if death.get("g") == tank] + [PULL_FALLBACK_MS])
+    away = 0
+    last = None
+    for snap in trace.of("snap"):
+        row = next((row for row in snap.get("u", []) if row and row[0] == boss and len(row) > SNAP_TARGET), None)
+        if row is None or snap["t"] < 0:
+            continue
+        if last is not None and last[0] < until and last[1] and last[1] != tank:
+            away += min(snap["t"], until) - last[0]
+        last = snap["t"], row[SNAP_TARGET]
+    holds = [(start, end) for spans in os_common.values_by_bot(trace, PULL_HOLD_KEY).values()
+             for value, start, end in spans if value == "1"]
+    return {"misdirected": sum(1 for _, _, spell, target in pull_redirects(trace)
+                               if spell == SPELL_MISDIRECTION and target == tank),
+            "away": away, "held": len(holds), "free": max((end for _, end in holds), default=None),
+            "stepped": len({rec.get("g") for rec in trace.of("move") if rec.get("by") == PULL_FRONT_ACTION})}
 
 
 def latch_held(trace: Trace, key: str) -> list[tuple[int, int]]:
@@ -2454,6 +2528,39 @@ def show_finishes(trace: Trace) -> None:
           f"{len(read['dead'])}, {sum(blaze for _, blaze in read['dead'])} to a blaze")
 
 
+def show_across_openings(pulls: list[dict]) -> None:
+    starts = [read["pull"] for read in pulls]
+    free = [start["free"] for start in starts if start["free"] is not None]
+    held = (f"damage dealers held until {statistics.median(free) / 1000:.1f} s ({max(free) / 1000:.1f}), past "
+            f"{PULL_HELD_LATE_MS // 1000} s in {sum(1 for end in free if end > PULL_HELD_LATE_MS)}" if free
+            else "no damage dealer held")
+    print(f"  pull: no Misdirection on the main tank in {sum(1 for start in starts if not start['misdirected'])}; he off "
+          f"the main tank over {PULL_AWAY_MS // 1000} s before 0:{PULL_FALLBACK_MS // 1000} in "
+          f"{sum(1 for start in starts if start['away'] > PULL_AWAY_MS)}, longest "
+          f"{max(start['away'] for start in starts) / 1000:.1f} s; {held}")
+    print(f"  Flame Breaths on the raid that killed: {sum(len(read['breaths']) for read in pulls)} in "
+          f"{sum(1 for read in pulls if read['breaths'])} pull(s), {sum(sum(read['breaths']) for read in pulls)} dead")
+
+
+def show_across_landings(pulls: list[dict]) -> None:
+    def spread(values: list[int | None]) -> str:
+        known = [value / 1000 for value in values if value is not None]
+        return f"{statistics.median(known):.1f} s ({max(known):.1f})" if known else "never"
+
+    for name in DRAKE_NAMES.values():
+        landed = [landing for read in pulls for landing in read["landings"] if landing["name"] == name]
+        if not landed:
+            continue
+        braked = [spent for landing in landed for spent in landing["braked"].values()]
+        brake = f"{len(braked) / len(landed):.1f} braked a landing, {spread(braked)} each" if braked else "nobody braked"
+        print(f"  {name}, {len(landed)} landing(s): 80% after {spread([landing['to80'] for landing in landed])}, dead after "
+              f"{spread([landing['life'] for landing in landed])}; {sum(len(landing['killed']) for landing in landed)} dead "
+              f"to it in {LANDING_DEATH_MS // 1000} s in {sum(1 for landing in landed if landing['killed'])}; {brake}; on "
+              f"the main tank over 1 s in {sum(1 for landing in landed if landing['on_main'] > LOOSE_MIN_MS)}")
+    print(f"  redirects on the main tank with a drake still alive {sum(read['redirects'] for read in pulls)} in "
+          f"{sum(1 for read in pulls if read['redirects'])} pull(s)")
+
+
 def show_across(reads: list[dict]) -> None:
     median = statistics.median
     for group in sorted({read["composition"] for read in reads}) + ["all"]:
@@ -2485,6 +2592,8 @@ def show_across(reads: list[dict]) -> None:
                       f"over {OVERLAP_MS // 1000} s in {sum(1 for held in both if held > OVERLAP_MS)}, longest "
                       f"{max(max(both), 0) / 1000:.1f} s; median {-median(both) / 1000:.1f} s from the first's death to "
                       f"the second's first damage")
+        show_across_openings(pulls)
+        show_across_landings(pulls)
         print(f"  realm entries with no living drake's acolyte up {sum(read['nobody'] for read in pulls)}, longest stay "
               f"without one {max(read['linger'] for read in pulls) / 1000:.1f} s")
         after = [read for read in pulls if read["after"] is not None]
@@ -2574,10 +2683,20 @@ def show_exits(trace: Trace) -> None:
               + ("; squad short" if row["short"] else ""))
 
 
+def show_pull(trace: Trace) -> None:
+    if not live(trace):
+        return
+    read = pull_start(trace)
+    held = (f"{read['held']} hold(s) on damage dealers, the last until {clock(read['free'])}" if read["held"]
+            else "no damage dealer held")
+    print(f"pull: {read['misdirected']} Misdirection(s) on the main tank, he off the main tank {read['away'] / 1000:.1f} s "
+          f"before 0:{PULL_FALLBACK_MS // 1000}, {held}, {read['stepped']} stepped out of his front")
+
+
 def show_landings(trace: Trace) -> None:
     if not live(trace):
         return
-    found = landings(trace)
+    found = landing_fates(trace)
     off = off_tank(trace)
     for landing in found:
         if landing["first"] == off:
@@ -2590,8 +2709,19 @@ def show_landings(trace: Trace) -> None:
         hits = ", ".join(f"{trace.name(guid)} {dealt // 1000}k" for _, guid, dealt in landing["hits"])
         print(f"{trace.name(landing['drake'])} lands {clock(landing['t'])[:-4]}, off-tank{far}: {held}; hits on others in "
               f"{LANDING_LOOK_MS // 1000} s: {hits or 'none'}")
+        killed = ", ".join(f"{trace.name(guid)} ({trace.role(guid)}) at {wait / 1000:.1f} s" for wait, guid in landing["killed"])
+        to80 = f"80% after {landing['to80'] / 1000:.1f} s" if landing["to80"] is not None else "never under 80%"
+        life = f"dead after {landing['life'] / 1000:.1f} s" if landing["life"] is not None else "never dead"
+        braked = landing["braked"]
+        brake = (f"{len(braked)} braked on it, {sum(braked.values()) / 1000:.1f} s in all, longest "
+                 f"{max(braked.values()) / 1000:.1f} s" if braked else "nobody braked on it")
+        print(f"  {to80}, {life}; dead to it in {LANDING_DEATH_MS // 1000} s: {killed or 'nobody'}; {brake}; on the main "
+              f"tank {landing['on_main'] / 1000:.1f} s")
     if not found:
         print("landings: none")
+    hauls = ", ".join(f"{clock(start)[:-4]}-{clock(end)[:-4]}" for start, end in latch_held(trace, HAUL_KEY))
+    print(f"drake hauled out of his front: {hauls or 'never'}; redirects on the main tank with a drake still alive: "
+          f"{len(drake_redirects(trace))}")
     waits = tenebron_waits(trace)
     print("squad waited for Tenebron: " + (", ".join(
         f"{clock(start)[:-4]}-{clock(end)[:-4]}" for start, end in waits) or "never"))
@@ -2804,8 +2934,10 @@ SECTIONS = (
     ("exits", "each death in the realm: when the bot fell under the leave line and was called out, the acolyte, a left "
      "wave and whether it could outrun it, the squad short; the bots kept out or giving up for a short squad, and held "
      "out to finish Shadron", show_exits),
-    ("landings", "each drake's touchdown, who it was on and when the off-tank held it, the squad's wait for Tenebron",
-     show_landings),
+    ("pull", "the first 20 s: the Misdirections on the main tank, how long he was on somebody else, the damage dealers held",
+     show_pull),
+    ("landings", "each drake's touchdown, who it was on and when the off-tank held it, its time to 80% and to its death, who "
+     "it killed first, the threat brake on it, the squad's wait for Tenebron", show_landings),
     ("whelps", "the Twilight Whelps: who they were on, what they dealt, the dead", show_whelps),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
@@ -2839,7 +2971,7 @@ def main() -> int:
     if sys.argv[1:2] == ["--across"]:
         return across([pathlib.Path(name) for name in sys.argv[2:]])
     return run_sections(__doc__, SECTIONS, show_banner,
-                        ("windows", "platform", "pace", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
+                        ("windows", "pull", "platform", "pace", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
 
 
 if __name__ == "__main__":

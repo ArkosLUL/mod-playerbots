@@ -81,7 +81,8 @@ The [boss folder shape](../README.md#boss-folder-shape): `Sartharion/` holds his
 jobs and state; `Drakes/` the three solo drake fights ([drakes.md](drakes.md#code)). `Shared/` holds
 the raid-wide ids (`OSData.h`), what both folders run (duty-bot test, shift test, portal use, the
 portal squad pick) and the seams (`OSSeams.h`): one hooks row per encounter with its burst window
-and opener bosses, read for the live encounter. `RaidWide/` is an always-open definition with the
+and opener bosses, read for the live encounter. `RaidWide/` is an always-open definition with the rule
+that [keeps redirects for the pull](sartharion.md#only-the-main-tank-ever-touches-sartharion) and the
 opener (`os opener …`), which a shifted bot never reads: its phase-filtered sweep finds no boss
 and empties the opener's shared list, re-arming the boss for every platform DPS
 ([pitfall](../../engine/pitfalls.md#things-the-bot-cannot-see)). Namespaces are `OsSartharion`,
