@@ -33,11 +33,6 @@
 
 namespace IccSindragosa
 {
-namespace
-{
-constexpr float RANGED_SIDE_KEEP_DEG = 45.0f;
-}
-
 std::string Tag(char const* rule, Unit const* unit)
 {
     return unit ? std::string(rule) + " " + std::to_string(unit->GetGUID().GetCounter()) : std::string(rule);
@@ -55,15 +50,20 @@ Position PolarSpot(Position const& anchor, Polar const& polar)
                     anchor.GetPositionY() + polar.r * std::sin(angle), anchor.GetPositionZ());
 }
 
-float TowardTail(float deg) { return std::remainder(TAIL_SMASH.deg - deg, 360.0f) >= 0.0f ? 1.0f : -1.0f; }
-
-bool OnRangedSide(Position const& her, Position const& spot)
+float BearingDeg(Position const& from, Position const& to)
 {
-    float const bearing = std::atan2(spot.GetPositionY() - her.GetPositionY(), spot.GetPositionX() - her.GetPositionX());
-    float const offBreath = std::remainder(bearing * 180.0f / static_cast<float>(M_PI) - STAND_HOLDER.deg, 360.0f);
-    float const rangedSide = std::remainder(STAND_RANGED.deg - STAND_HOLDER.deg, 360.0f);
-    return std::fabs(offBreath) >= RANGED_SIDE_KEEP_DEG && offBreath * rangedSide > 0.0f;
+    return std::atan2(to.GetPositionY() - from.GetPositionY(), to.GetPositionX() - from.GetPositionX()) * 180.0f /
+           static_cast<float>(M_PI);
 }
+
+Position HideFrom(Position const& her, Position const& tomb, TombHide const& hide)
+{
+    Position spot = PolarSpot(her, {BearingDeg(her, tomb) + hide.turn, her.GetExactDist2d(tomb) + hide.behind});
+    spot.m_positionZ = tomb.GetPositionZ();
+    return spot;
+}
+
+float TowardTail(float deg) { return std::remainder(TAIL_SMASH.deg - deg, 360.0f) >= 0.0f ? 1.0f : -1.0f; }
 
 Position TailSmashPoint(Unit const* boss)
 {

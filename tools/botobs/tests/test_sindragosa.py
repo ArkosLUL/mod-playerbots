@@ -221,7 +221,7 @@ def boss_pull() -> list[dict]:
         aura(90000, SHIV, sg.ICE_TOMB, removed=1),
         note(54000, MEND, "sg.raidcover", "1"),
         note(57000, MEND, "sg.raidcover", "0"),
-        # The last phase: beacons on A then B, Shiv hides from Mystic Buffet once.
+        # The last phase: two beacons, Shiv hides from Mystic Buffet once.
         aura(206000, SHIV, 72530, 3),
         aura(206000, ARCANE, 72530, 2),
         note(206500, SHIV, "sg.hide", f"buffet {counter(TOMB3)}"),
@@ -229,7 +229,7 @@ def boss_pull() -> list[dict]:
         aura(212000, SHIV, 72530, 4),
         note(214000, MEND, "sg.beacon", "0"),
         note(214500, SHIV, "sg.hide", "none"),
-        note(226000, ARCANE, "sg.beacon", "8"),
+        note(226000, ARCANE, "sg.beacon", "7"),
         note(233000, ARCANE, "sg.beacon", "0"),
         # Targets: Shiv is held off while chilled, Arcane breaks two tombs.
         note(60, BULWARK, "sg.target", "boss"),
@@ -778,12 +778,12 @@ class Last(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(sg.show_last, load(boss_pull())), (
             "LAST\n"
-            "  last phase from 3:20.000: beacon spots, tombs by spot and how long each stood (covered: held for a "
-            "Buffet hider), holds with the holder's peak Buffet stacks, swaps with both tanks' stacks and the "
-            "outgoing one's Buffet reset after it, free tank hides from each tomb's landing, Mystic Buffet hides, "
-            "peak Buffet stacks\n"
+            "  last phase from 3:20.000: beacons, tombs by bearing and yards from her and how long each stood "
+            "(covered: held for a Buffet hider), holds with the holder's peak Buffet stacks, swaps with both tanks' "
+            "stacks and the outgoing one's Buffet reset after it, free tank hides from each tomb's landing, Mystic "
+            "Buffet hides, peak Buffet stacks\n"
             "\n"
-            "    beacons  Mend A 3:27.000, Arcane B 3:46.000\n"
+            "    beacons  Mend 3:27.000, Arcane 3:46.000\n"
             "    tombs  none\n"
             "    holds  Bulwark 3:20.000 16s peak 0, Aegis 3:36.000 84s peak 0\n"
             "    swaps  3:36.000 Bulwark 0 > Aegis 0, no reset\n"
@@ -874,13 +874,24 @@ class Guide(unittest.TestCase):
             "as the pull starts, and each one Icy Grip pulls in on the ground carrying no Unchained Magic, Instability "
             "or beacon casts Demonic Circle: Teleport before that Blistering Cold lands]\n"
             "  366 cold runs      n/a   no gripped melee or ranged DPS bot  [each melee DPS bot Icy Grip pulls in, "
-            "carrying no Unchained Magic, Instability or beacon, runs its own line out (sg.cold step) and stands 25-30 "
-            "yd from her as that Blistering Cold lands; each such ranged DPS bot runs to its ground stand (sg.cold "
-            "own) and stands over 25 yd from her; a warlock on its circle not graded]\n"
+            "carrying no Unchained Magic, Instability or beacon, runs its own line out (sg.cold step) or into a "
+            "last-phase tomb's shadow (tomb) and stands 25-30 yd from her as that Blistering Cold lands; each such "
+            "ranged DPS bot runs to its ground stand (own) or that shadow and stands over 25 yd from her; a warlock "
+            "on its circle not graded]\n"
             "  367 leap           n/a   no hunter or mage bot  [each hunter or mage bot Icy Grip pulls in, carrying "
             "no Unchained Magic, Instability or beacon, casts Disengage (hunter) or Blink (mage) before that "
             "Blistering Cold lands; not graded where it cast that spell in the 25 s (Disengage) or 15 s (Blink) "
             "before the grip]\n"
+            "  382 leap way       n/a   no leap sampled  [every Disengage and Blink on a Blistering Cold run flies "
+            "within 60 deg of the way to its dodge spot]\n"
+            "  383 ranged ground  n/a   no graded bot at a ground Blistering Cold  [while S (30 yd north of her "
+            "landing spot) lies 28-36 yd off her, each ranged DPS bot but a heroic carrier stands within 3 yd of it "
+            "before each ground Blistering Cold's grip and walks 3 yd or less in the 9 s after it lands]\n"
+            "  383 healer ground  n/a   no graded bot at a ground Blistering Cold  [as 383 ranged ground for healer "
+            "bots at H (29 yd north, 6 east of her landing spot), and the holder stays within 38 yd of H from the "
+            "grip to 6 s after the Cold lands]\n"
+            "  383 holder cold    PASS  0 death(s) over 2 cast(s)  [no holder dies from a Blistering Cold's cast to "
+            "6 s after it lands]\n"
             "  cold button        FAIL  0 of 1  [the bot holder casts a tank button from 1.5 s before each ground "
             "Blistering Cold lands to 4 s after, or sg.defensive notes one still running there (covered); not graded "
             "where its ladder noted none ready and offered no button]\n"
@@ -920,6 +931,8 @@ class Guide(unittest.TestCase):
             "  368 places         n/a   no carrier place  [on heroic every carrier bot's place (sg.unchained spot N) "
             "is one of the balcony's six slots: healers 1, 2, 3 (1 and 3 one place), DPS 4, 5, 6, each role on its "
             "own first]\n"
+            "  383 carrier wait   n/a   no carrier picked again  [on heroic a carrier bot picked again within 6 s of "
+            "its Unchained Magic running out on the ground stayed within 5 yd of its place in between]\n"
             "  unchained grip     n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before "
             "the last phase]\n"
             "  air covers         PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or "
@@ -956,12 +969,19 @@ class Guide(unittest.TestCase):
             "  356 melee tombs    n/a   no air tomb off her line with melee alive  [once she lands, a melee DPS bot "
             "takes an air tomb 40 deg or more off her line to her tank and over 10 yd from it within 5 s, graded "
             "where one stands there 2 s after touchdown]\n"
-            "  245 tomb spots     FAIL  0 of 2, 31.8-31.8 yd  [each last-phase tomb lands 25-30 yd from her on the "
-            "raid's side (x above hers): spots A and B lie 27 and 28 yd out]\n"
+            "  384 tomb spot      FAIL  0 of 2, 31.8-31.8 yd from her  [each last-phase tomb lands within 3 yd of "
+            "the one spot, 20 yd from her at 333 deg]\n"
+            "  384 hide walk      n/a   no bot reached a tomb's shadow  [the median walk into the newest tomb's "
+            "shadow of each role's last-phase Mystic Buffet hides is 15 yd or less]\n"
+            "  384 moving         n/a   no bot sampled in a last phase  [each role's bots move 30% of the last phase "
+            "or less]\n"
+            "  384 frozen         PASS  0 caught  [no last-phase Frost Beacon freezes anyone but its own player]\n"
+            "  384 holder sight   n/a   no holder healer bot sampled  [the holder's healer bots (sg.healer 1) spend "
+            "10% of the last phase or less over 38 yd from him or with a tomb on the line between them]\n"
+            "  385 last cold      PASS  hit nobody over 1 cast(s), 0 of 0 behind a tomb  [no last-phase Blistering "
+            "Cold hits a bot; with a tomb up the count in its shadow as the Cold lands is named]\n"
             "  healer hide        PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 "
             "stacks or fewer]\n"
-            "  245 B healers      n/a   no raid healer bot  [a raid healer bot (sg.healer 2) hides from Mystic "
-            "Buffet behind a spot B tomb, where one landed]\n"
             "  326 free hide      n/a   no tomb landed on a stacked free tank bot  [each last-phase tomb landing "
             "while a free tank bot (sg.tank 2), off its swap (sg.swap walk or taunt), alive, untombed, unbeaconed and "
             "not already hiding, carries Mystic Buffet gets that bot's buffet hide within 2 s]\n"
@@ -970,7 +990,8 @@ class Guide(unittest.TestCase):
             "  buffet cover       PASS  0 stranded hider(s) over 2 tomb(s)  [no last-phase tomb dies while a bot "
             "hiding behind it from Mystic Buffet (sg.hide buffet) still carries stacks; a tomb whose prisoner "
             "asphyxiated or died first is not graded]\n"
-            "  buffet peak        PASS  worst 4 (Shiv)  [no non-tank bot past 4 Mystic Buffet stacks]\n"
+            "  buffet peak        PASS  worst 4 (Shiv); heal 1, melee 4, ranged 2  [no non-tank bot past 4 Mystic "
+            "Buffet stacks]\n"
             "  swap stacks        PASS  worst 5 over 2 hold(s), 1 swap(s)  [the holder hands her over at 5 Mystic "
             "Buffet stacks or fewer: no last-phase holder carries more while another tank lives]\n"
             "  swap rhythm        FAIL  1 swap(s): longest hold 60 s, outgoing worst 5, incoming worst 0  [as in the "
@@ -984,8 +1005,8 @@ class Guide(unittest.TestCase):
             "stacks, by its damage rows, meets that tank's own button from 8 s before, or from 5 stacks an "
             "external, or sg.defensive notes one still running there (covered); not graded where its ladder noted "
             "none ready, offered no button and, from 5 stacks, no healer bot had an external ready]\n"
-            "  last beacons       FAIL  1 of 2, 1 of 1 on the turn (A)  [every last-phase Frost Beacon on a bot sends "
-            "it to spot A or B, A first, then the other spot from the beacon before]\n"
+            "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to the one tomb "
+            "spot (sg.beacon 7)]\n"
             "  334 hold           FAIL  0 of 2  [from 5 to 15 s after the pull and after each landing she stands "
             "within 3 yd of her landing spot (6 yd after the pull, where her fly-in ends east of it), facing within "
             "45 deg of east: her side to the balcony]\n"
@@ -1296,34 +1317,80 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (210000, 229000, 230000))]
         return records + [her(209000), snap(210000, row(TOMB2, first)), snap(230000, row(TOMB3, second))]
 
-    def test_last_phase_tombs_on_the_new_spots_pass(self):
+    def test_last_phase_tombs_on_the_one_spot_pass(self):
+        records = self.last_tombs_at(spot(333, 20), spot(336, 21))
+        self.assertEqual(self.guide_line(records, "384 tomb spot"), (sg.PASS, "2 of 2, 20.0-21.0 yd from her"))
+
+    def test_last_phase_tombs_on_the_old_two_spots_fail(self):
         records = self.last_tombs_at(spot(320, 27), spot(35, 28))
-        self.assertEqual(self.guide_line(records, "245 tomb spots"), (sg.PASS, "2 of 2, 27.0-28.0 yd"))
+        self.assertEqual(self.guide_line(records, "384 tomb spot"), (sg.FAIL, "0 of 2, 27.0-28.0 yd from her"))
 
-    def test_last_phase_tombs_on_the_old_31_yd_spots_fail(self):
-        records = self.last_tombs_at(spot(320, 31), spot(35, 31))
-        self.assertEqual(self.guide_line(records, "245 tomb spots"), (sg.FAIL, "0 of 2, 31.0-31.0 yd"))
+    def hiding(self, *walk: tuple[int, tuple[float, float]]) -> list[dict]:
+        records = self.last_tombs_at(spot(333, 20), spot(333, 20))
+        return records + [note(231000, SHIV, "sg.hide", f"buffet {counter(TOMB3)}"),
+                          note(240000, SHIV, "sg.hide", "none"),
+                          *(snap(when, row(SHIV, where), row(TOMB3, spot(333, 20))) for when, where in walk)]
 
-    def test_last_phase_tombs_off_the_raids_side_fail(self):
-        records = self.last_tombs_at(spot(220, 27), spot(145, 28))
-        self.assertEqual(self.guide_line(records, "245 tomb spots"), (sg.FAIL, "0 of 2, 27.0-28.0 yd"))
+    def test_a_short_walk_into_the_tombs_shadow_passes_the_hide_walk(self):
+        records = self.hiding((230500, spot(0, 17)), (232000, spot(350, 20)), (233500, spot(334, 24)))
+        self.assertEqual(self.guide_line(records, "384 hide walk"), (sg.PASS, "melee 12 yd over 1 hide(s)"))
 
-    @staticmethod
-    def raid_healer(hide: int) -> list[dict]:
-        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (210000, 229000, 230000))]
-        records[0]["roster"].append({"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0})
-        return records + [
-            her(209000), snap(210000, row(TOMB2, spot(320, 27))), snap(230000, row(TOMB3, spot(35, 28))),
-            note(1000, MEND, "sg.healer", "1"), note(1000, GROVE, "sg.healer", "2"),
-            note(231000, GROVE, "sg.hide", f"buffet {counter(hide)}"), note(236000, GROVE, "sg.hide", "none")]
+    def test_a_long_walk_into_the_tombs_shadow_fails_the_hide_walk(self):
+        records = self.hiding((230500, spot(80, 17)), (234000, spot(334, 24)))
+        self.assertEqual(self.guide_line(records, "384 hide walk"), (sg.FAIL, "melee 33 yd over 1 hide(s)"))
 
-    def test_a_raid_healer_behind_a_spot_b_tomb_passes(self):
-        self.assertEqual(self.guide_line(self.raid_healer(TOMB3), "245 B healers"),
-                         (sg.PASS, "1 of 1 raid healer hide(s) on 1 B tomb(s)"))
+    def test_a_hide_that_never_reaches_the_shadow_took_no_time(self):
+        records = self.hiding((230500, spot(80, 17)), (234000, spot(40, 24)))
+        self.assertEqual([walk.took for walk in sg.hide_walks(load(records)) if walk.role == "melee"], [None])
 
-    def test_a_raid_healer_only_ever_behind_spot_a_fails(self):
-        self.assertEqual(self.guide_line(self.raid_healer(TOMB2), "245 B healers"),
-                         (sg.FAIL, "0 of 1 raid healer hide(s) on 1 B tomb(s)"))
+    def test_a_shadow_lies_behind_the_tomb_and_widens_with_range(self):
+        seen, tomb = (0, 0.0, 0.0), (0, 20.0, 0.0)
+        self.assertTrue(sg.behind_tomb(seen, tomb, (0, 28.0, 3.0)))
+        self.assertFalse(sg.behind_tomb(seen, tomb, (0, 22.0, 3.0)))
+        self.assertFalse(sg.behind_tomb(seen, tomb, (0, 12.0, 0.0)))
+
+    def test_moving_counts_each_roles_share_of_the_last_phase(self):
+        records = guide_pull() + [snap(when, row(ARCANE, spot(0, 30 + yards)), row(SHIV, spot(13, 17)))
+                                  for when, yards in ((260000, 0), (261000, 3), (262000, 3), (263000, 3), (264000, 3))]
+        self.assertEqual(self.guide_line(records, "384 moving"), (sg.PASS, "melee 0%, ranged 25%"))
+
+    def test_a_role_on_the_move_fails_the_moving(self):
+        records = guide_pull() + [snap(when, row(ARCANE, spot(0, yards)))
+                                  for when, yards in ((260000, 30), (261000, 33), (262000, 36), (263000, 36))]
+        self.assertEqual(self.guide_line(records, "384 moving"), (sg.FAIL, "ranged 67%"))
+
+    def test_only_beaconed_players_frozen_passes(self):
+        self.assertEqual(self.guide_line(guide_pull(), "384 frozen"), (sg.PASS, "0 caught"))
+
+    def test_a_player_frozen_without_its_own_beacon_fails(self):
+        records = [rec for rec in guide_pull() if rec.get("sp") != sg.FROST_BEACON or rec["d"] != SHIV]
+        self.assertEqual(self.guide_line(records + [aura(230000, SHIV, sg.ICE_TOMB)], "384 frozen"),
+                         (sg.FAIL, "1 caught: Shiv (melee)"))
+
+    def holder_healer(self, where: tuple[float, float]) -> tuple[str, str]:
+        records = [rec for rec in self.last_tombs_at(spot(333, 20), spot(333, 20)) if rec.get("e") != "end"]
+        records += [note(1000, MEND, "sg.healer", "1"), {"t": 212000, "e": "end", "out": "wipe"},
+                    *(snap(when, row(MEND, where), row(BULWARK, spot(270, 5)), row(TOMB2, spot(333, 20)))
+                      for when in range(200000, 212000, 1000))]
+        return self.guide_line(records, "384 holder sight")
+
+    def test_a_holder_healer_with_a_clear_line_passes(self):
+        self.assertEqual(self.holder_healer(spot(324, 34)), (sg.PASS, "0%: 0% out of reach, 0% behind a tomb"))
+
+    def test_a_holder_healer_behind_the_tomb_from_the_holder_fails(self):
+        self.assertEqual(self.holder_healer(spot(343, 32)), (sg.FAIL, "100%: 0% out of reach, 100% behind a tomb"))
+
+    def test_a_holder_healer_out_of_reach_fails(self):
+        self.assertEqual(self.holder_healer(spot(45, 38)), (sg.FAIL, "100%: 100% out of reach, 0% behind a tomb"))
+
+    def test_a_last_phase_cold_names_its_hits_and_the_bots_in_the_shadow(self):
+        records = self.last_tombs_at(spot(333, 20), spot(333, 20)) + [
+            snap(when, row(TOMB3, spot(333, 20)), row(SHIV, spot(333, 28)), row(ARCANE, spot(0, 30)))
+            for when in (254000, 256000)]
+        self.assertEqual(self.guide_line(records, "385 last cold"),
+                         (sg.PASS, "hit nobody over 1 cast(s), 1 of 2 behind a tomb"))
+        self.assertEqual(self.guide_line(records + [dmg(255000, ARCANE, 71049)], "385 last cold"),
+                         (sg.FAIL, "hit ranged 1 over 1 cast(s), 1 of 2 behind a tomb"))
 
     @staticmethod
     def free_tank_hide(hide_at: int | None, *extra: dict) -> list[dict]:
@@ -1360,12 +1427,12 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(records, "328 tomb arrival"),
                          (sg.FAIL, "0 of 1 in time, median 7.0 s, worst 7.0 s"))
 
-    def test_free_hides_name_the_spot_arrival_and_reset(self):
+    def test_free_hides_name_the_arrival_and_reset(self):
         records = [rec for rec in self.free_tank_hide(230500, snap(233000, row(AEGIS, spot(35, 31))),
                                                       aura(236000, AEGIS, 72530, removed=1))
                    if (rec.get("e"), rec.get("t")) != ("snap", 230000)]
         records.append(snap(230000, row(TOMB2, spot(140, 31), hp=25), row(TOMB3, spot(35, 28))))
-        self.assertEqual(sg.free_hides(load(records)), [sg.FreeHide(AEGIS, TOMB3, "B", 230000, 230500, 233000, 236000)])
+        self.assertEqual(sg.free_hides(load(records)), [sg.FreeHide(AEGIS, TOMB3, 230000, 230500, 233000, 236000)])
 
     @staticmethod
     def stranded(*extra: dict) -> list[dict]:
@@ -1556,13 +1623,13 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(records, "swap rhythm"),
                          (sg.PASS, "1 swap(s): longest hold 10 s, outgoing worst 5, incoming worst 0"))
 
-    def test_last_beacons_turning_between_spots_pass(self):
-        records = guide_pull() + [note(223200, ARCANE, "sg.beacon", "8")]
-        self.assertEqual(self.guide_line(records, "last beacons"), (sg.PASS, "2 of 2, 2 of 2 on the turn (AB)"))
-
-    def test_last_beacons_repeating_a_spot_fail(self):
+    def test_last_beacons_on_the_one_spot_pass(self):
         records = guide_pull() + [note(223200, ARCANE, "sg.beacon", "7")]
-        self.assertEqual(self.guide_line(records, "last beacons"), (sg.FAIL, "2 of 2, 1 of 2 on the turn (AA)"))
+        self.assertEqual(self.guide_line(records, "last beacons"), (sg.PASS, "2 of 2"))
+
+    def test_a_last_beacon_on_the_old_second_spot_fails(self):
+        records = guide_pull() + [note(223200, ARCANE, "sg.beacon", "8")]
+        self.assertEqual(self.guide_line(records, "last beacons"), (sg.FAIL, "1 of 2"))
 
     def test_a_breath_on_a_tank_at_three_stacks_needs_its_own_button(self):
         records = guide_pull() + [aura(257000, AEGIS, 72530, 3), cast(255000, MEND, 33206, target=AEGIS)]
@@ -1752,6 +1819,83 @@ class Guide(unittest.TestCase):
     def test_a_melee_step_past_the_cold_by_far_fails_the_cold_runs(self):
         self.assertEqual(self.cold_runs_line(melee_at=spot(13, 33)), (sg.FAIL, "melee 0 of 1, ranged 1 of 1"))
 
+    def test_dodges_in_a_tombs_shadow_pass_the_cold_runs(self):
+        records = guide_pull() + [cast(100100, SHIV, sg.ICY_GRIP_JUMP, target=SINDRAGOSA),
+                                  cast(100100, ARCANE, sg.ICY_GRIP_JUMP, target=SINDRAGOSA),
+                                  note(100200, SHIV, "sg.cold", "tomb"), note(100200, ARCANE, "sg.cold", "tomb"),
+                                  snap(104500, row(SHIV, spot(333, 28)), row(ARCANE, spot(333, 28)))]
+        self.assertEqual(self.guide_line(records, "366 cold runs"), (sg.PASS, "melee 1 of 1, ranged 1 of 1"))
+
+    def leap_way(self, landed: tuple[float, float], *extra: dict) -> tuple[str, str]:
+        x, y = spot(0, 30)
+        records = guide_pull() + [
+            {"t": 100600, "e": "move", "g": ARCANE, "by": sg.COLD_WALK, "ok": 1, "x": x, "y": y, "z": 203.4},
+            snap(100700, row(ARCANE, spot(0, 5))), cast(100800, ARCANE, sg.DISENGAGE),
+            snap(102000, row(ARCANE, landed)), *extra]
+        next(member for member in records[0]["roster"] if member["g"] == ARCANE)["c"] = sg.CLASS_HUNTER
+        return self.guide_line(records, "382 leap way")
+
+    def test_a_disengage_toward_its_dodge_spot_passes(self):
+        self.assertEqual(self.leap_way(spot(0, 20)), (sg.PASS, "0 of 1 the wrong way, 0 of them hit"))
+
+    def test_a_disengage_through_her_fails_and_counts_its_hit(self):
+        self.assertEqual(self.leap_way(spot(180, 10), dmg(105000, ARCANE, 71049)),
+                         (sg.FAIL, "1 of 1 the wrong way, 1 of them hit"))
+
+    @staticmethod
+    def dodging(guid: int, *walk: tuple[int, tuple[float, float]], holder: tuple[float, float] = spot(270, 27)) \
+            -> list[dict]:
+        records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] in (105000, 106000))]
+        return records + [snap(when, row(SINDRAGOSA, LAND, EAST), row(guid, where), row(BULWARK, holder))
+                          for when, where in walk]
+
+    def test_a_ranged_bot_dodging_on_its_stand_passes_the_ground(self):
+        records = self.dodging(ARCANE, (98500, spot(0, 30)), (105000, spot(0, 30)), (112000, spot(0, 31)))
+        self.assertEqual(self.guide_line(records, "383 ranged ground"),
+                         (sg.PASS, "0 of 1 off S before the grip, 0 walked after the Cold"))
+
+    def test_a_ranged_bot_walking_after_the_cold_fails_the_ground(self):
+        records = self.dodging(ARCANE, (98500, spot(0, 34)), (105000, spot(0, 30)), (112000, spot(0, 36)))
+        self.assertEqual(self.guide_line(records, "383 ranged ground"),
+                         (sg.FAIL, "1 of 1 off S before the grip, 1 walked after the Cold"))
+
+    def test_a_carrier_on_its_place_is_not_graded_on_the_ground(self):
+        records = self.dodging(ARCANE, (98500, spot(0, 45)), (105000, spot(0, 45)), (112000, spot(0, 45)))
+        self.assertEqual(self.guide_line(records + [note(97000, ARCANE, "sg.unchained", "stay 6")],
+                                         "383 ranged ground")[0], sg.NONE)
+
+    def test_a_healer_on_its_stand_with_the_holder_in_reach_passes_the_ground(self):
+        stand = sg.GROUNDS["heal"]
+        records = self.dodging(MEND, (98500, stand), (105000, stand), (112000, stand))
+        self.assertEqual(self.guide_line(records, "383 healer ground"),
+                         (sg.PASS, "0 of 1 off H before the grip, 0 walked after the Cold, holder in reach of H in "
+                                   "1 of 1"))
+
+    def test_a_holder_out_of_the_healers_reach_fails_the_ground(self):
+        stand = sg.GROUNDS["heal"]
+        records = self.dodging(MEND, (98500, stand), (105000, stand), (112000, stand), holder=spot(200, 27))
+        self.assertEqual(self.guide_line(records, "383 healer ground")[0], sg.FAIL)
+
+    def test_a_holder_dying_round_a_cold_fails_the_holder_cold(self):
+        self.assertEqual(self.guide_line(guide_pull(), "383 holder cold"), (sg.PASS, "0 death(s) over 2 cast(s)"))
+        records = guide_pull() + [{"t": 109000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA}]
+        self.assertEqual(self.guide_line(records, "383 holder cold"), (sg.FAIL, "1 death(s) over 2 cast(s)"))
+
+    @staticmethod
+    def picked_again(back: tuple[float, float]) -> list[dict]:
+        return guide_pull() + [aura(10000, ARCANE, sg.UNCHAINED_MAGIC),
+                               aura(40000, ARCANE, sg.UNCHAINED_MAGIC, removed=1),
+                               aura(44000, ARCANE, sg.UNCHAINED_MAGIC),
+                               snap(40000, row(ARCANE, spot(0, 45))), snap(43000, row(ARCANE, back))]
+
+    def test_a_carrier_waiting_at_its_place_passes_the_wait(self):
+        self.assertEqual(self.guide_line(self.picked_again(spot(0, 46)), "383 carrier wait"),
+                         (sg.PASS, "0 of 1 picked again had walked off"))
+
+    def test_a_carrier_walking_to_the_raid_before_its_next_magic_fails_the_wait(self):
+        self.assertEqual(self.guide_line(self.picked_again(spot(0, 31)), "383 carrier wait"),
+                         (sg.FAIL, "1 of 1 picked again had walked off"))
+
     @staticmethod
     def leap_line(*extra: dict, cls: int = sg.CLASS_MAGE) -> tuple[str, str]:
         records = guide_pull() + [cast(100100, ARCANE, sg.ICY_GRIP_JUMP, target=SINDRAGOSA), *extra]
@@ -1801,9 +1945,10 @@ class Guide(unittest.TestCase):
         records = [rec for rec in guide_pull() if rec.get("t", 0) < 200000 or rec.get("e") == "end"]
         lines = {line.tactic: line.verdict for line in sg.guide_lines(load(records))}
         for tactic in ("chilled reset", "chilled last", "244 unchained last", "244 purge", "244 free cast",
-                       "last covers", "heroism", "tomb pace", "248 melee wear", "245 tomb spots", "245 B healers",
-                       "326 free hide", "328 tomb arrival", "buffet cover", "buffet peak", "swap stacks",
-                       "swap rhythm", "246 breath buttons", "last beacons"):
+                       "last covers", "heroism", "tomb pace", "248 melee wear", "384 tomb spot", "384 hide walk",
+                       "384 moving", "384 frozen", "384 holder sight", "385 last cold", "326 free hide",
+                       "328 tomb arrival", "buffet cover", "buffet peak", "swap stacks", "swap rhythm",
+                       "246 breath buttons", "last beacons"):
             self.assertEqual(lines[tactic], sg.NONE, tactic)
 
     def test_a_drakes_pull_is_no_boss_pull(self):

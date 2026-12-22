@@ -81,12 +81,24 @@ constexpr Polar STAND_MELEE{13.0f, 17.0f};
 constexpr Polar STAND_FLANK{320.0f, 14.0f};
 constexpr Polar COLD_FREE{300.0f, 27.0f};
 constexpr Polar STAND_RANGED{0.0f, 30.0f};
+constexpr Polar STAND_HEALER{348.31f, 29.61f};
+constexpr Polar STAND_HOLDER_HEALER{324.46f, 34.41f};
 constexpr Polar COLD_ESCAPES[] = {{0.0f, 30.0f}, {20.0f, 30.0f}, {40.0f, 31.0f}};
-constexpr Polar TOMB_SPOTS[] = {{320.0f, 27.0f}, {35.0f, 28.0f}};
+constexpr Polar LAST_TOMB{333.0f, 20.0f};
 constexpr Polar TAIL_SMASH{90.0f, 20.0f};
 constexpr float TAIL_KEEP = 23.0f;
 constexpr float COLD_RANGE = 29.5f;
 constexpr float COLD_STEP = 27.0f;
+
+struct TombHide
+{
+    float turn;
+    float behind;
+};
+
+constexpr TombHide MELEE_HIDE{3.0f, 4.0f};
+constexpr TombHide RANGED_HIDE{3.0f, 8.0f};
+constexpr TombHide HOLDER_HEALER_HIDE{-3.0f, 8.0f};
 
 struct TargetMemo
 {
@@ -103,8 +115,9 @@ using IcecrownHelpers::NoteDerived;
 std::string Tag(char const* rule, Unit const* unit);
 std::string Tag(char const* rule, ObjectGuid const& guid);
 Position PolarSpot(Position const& anchor, Polar const& polar);
+float BearingDeg(Position const& from, Position const& to);
+Position HideFrom(Position const& her, Position const& tomb, TombHide const& hide);
 float TowardTail(float deg);
-bool OnRangedSide(Position const& her, Position const& spot);
 Position TailSmashPoint(Unit const* boss);
 bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep);
 Creature* BossUnit(Player* bot);
