@@ -344,9 +344,9 @@ generic taunts blocked.
 Sindragosa's holder taunts her back off a non-tank and her last-phase swap is one elected taunt,
 generic taunts blocked; a swapper she isn't on 1 s after its taunt goes back to the melee stand. The
 drakes' free tanks have generic taunts blocked; the Sindragosa gauntlet elects one rescue taunt per
-Champion or Warrior on a non-tank, generic taunts free. With one tank player the Lich King's phase one
-ghouls go to a Death Knight, else a paladin damage dealer (`lk.tank` 3), and a Raging Spirit a human
-tank holds is never taunted off it. The gunship's board tank taunts the captain.
+Champion or Warrior on a non-tank, generic taunts free. The Lich King's phase one ghouls go to a
+Death Knight damage dealer, else with one tank player a paladin one (`lk.tank` 3), and a Raging
+Spirit a human tank holds is never taunted off it. The gunship's board tank taunts the captain.
 
 Each boss doc says what its callers risk.
 
@@ -435,8 +435,8 @@ freedom, holder cover, beacon heal, hold, target and stand, her drakes' `icc sin
 tank defensive, anti fear, brake, target and stand, her gauntlet's `icc sindragosa gauntlet` dodge,
 taunt, kick, free and target (prefix row ahead of `icc sindragosa` in `ICC_PREFIXES`); the Lich
 King's `icc lich king` quake, shadow trap, defile, vile spirits, frostmourne, tank defensive, taunt,
-siphon taunt, plague cure, plague walk, tranquilize, stun, valkyr control, silence dispel, totem,
-harvest soul, target, stack, stand and brake. The others:
+siphon taunt, plague cure, plague walk, tranquilize, distract, circle, stun, valkyr control, silence
+dispel, totem, harvest soul, target, stack, stand and brake. The others:
 `icc dark reckoning` (Deathwhisper), `icc in cannon` and the `icc gunship` ones (Gunship), `icc
 rotting frost giant plague`, `icc dogs` tank defensive, decimate cover, swap, zombie taunt, yield and target
 (Stinky and Precious), `icc valkyre spear` and `icc sister svalna` hurl, interrupt, tank defensive,

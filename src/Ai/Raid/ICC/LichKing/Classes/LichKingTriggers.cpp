@@ -13,6 +13,7 @@
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
+#include "LichKingRound.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
@@ -83,6 +84,10 @@ bool IccLichKingInfestShieldTrigger::IsActive()
 bool IccLichKingInfestWardTrigger::IsActive() { return GetLkInfestWard(botAI) != 0; }
 
 bool IccLichKingTranquilizeTrigger::IsActive() { return GetLkTranquilizeTarget(botAI) != nullptr; }
+
+bool IccLichKingDistractTrigger::IsActive() { return GetLkDistractTarget(botAI) != nullptr; }
+
+bool IccLichKingCircleTrigger::IsActive() { return GetLkCircleCast(botAI) != 0; }
 
 bool IccLichKingStunTrigger::IsActive()
 {

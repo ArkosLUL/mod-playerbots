@@ -13,6 +13,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "AiFactory.h"
 #include "Creature.h"
 #include "DBCStores.h"
 #include "ICCSharedHelpers.h"
@@ -100,6 +101,7 @@ struct PickupRule
 
 constexpr PickupRule PICKUP_RULES[] = {
     {CLASS_DEATH_KNIGHT, "dnd", "death and decay", PickupAim::Ground, 30.0f},
+    {CLASS_DEATH_KNIGHT, "boil", "blood boil", PickupAim::Self, PICKUP_SELF_REACH},
     {CLASS_DEATH_KNIGHT, "grip", "death grip", PickupAim::Unit, 30.0f},
     {CLASS_PALADIN, "shield", "avenger's shield", PickupAim::Unit, 30.0f},
     {CLASS_PALADIN, "defense", "righteous defense", PickupAim::Friend, 40.0f},
@@ -139,40 +141,6 @@ uint32 AoeTauntSpell(Player* tank, Creature* boss)
                                 AOE_TAUNT_RADIUS + AOE_TAUNT_SLACK)
                ? 0
                : spellId;
-}
-
-void AssignStandIn(LkState& st, std::vector<Player*> const& members)
-{
-    ObjectGuid const previous = st.standIn;
-    st.standIn.Clear();
-    if (st.freeTank || st.phase != IccLichKingPhaseId::One)
-        return;
-
-    for (Player* member : members)
-        if (IsLkTankPlayer(member) && member->GetGUID() != st.holder)
-            return;
-
-    Player* best = nullptr;
-    for (Player* member : members)
-    {
-        bool const dk = member->getClass() == CLASS_DEATH_KNIGHT;
-        if (!IsLkDutyBot(member) || !IsRaidDpsBot(member) || UnableToAct(member) ||
-            (!dk && member->getClass() != CLASS_PALADIN))
-            continue;
-
-        if (member->GetGUID() == previous)
-        {
-            best = member;
-            break;
-        }
-
-        bool const bestDk = best && best->getClass() == CLASS_DEATH_KNIGHT;
-        if (!best || (dk != bestDk ? dk : member->GetGUID() < best->GetGUID()))
-            best = member;
-    }
-
-    if (best)
-        st.standIn = best->GetGUID();
 }
 
 bool ExternalOn(Player* member)
@@ -463,11 +431,11 @@ void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, 
             break;
         }
 
-    AssignStandIn(st, members);
+    AssignGhoulTank(st, members);
 
     std::vector<ObjectGuid> dropped;
     for (auto const& entry : st.tank)
-        if (entry.first != st.holder && entry.first != st.freeTank && entry.first != st.standIn)
+        if (entry.first != st.holder && entry.first != st.freeTank && entry.first != st.ghoulTank)
             dropped.push_back(entry.first);
 
     for (ObjectGuid const& guid : dropped)
@@ -477,8 +445,40 @@ void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, 
         st.tank[st.holder] = static_cast<uint8>(LkTankRole::Holder);
     if (st.freeTank)
         st.tank[st.freeTank] = static_cast<uint8>(LkTankRole::Free);
-    if (st.standIn)
-        st.tank[st.standIn] = static_cast<uint8>(LkTankRole::StandIn);
+    if (st.ghoulTank)
+        st.tank[st.ghoulTank] = static_cast<uint8>(LkTankRole::Ghouls);
+}
+
+void AssignGhoulTank(LkState& st, std::vector<Player*> const& members)
+{
+    ObjectGuid const previous = st.ghoulTank;
+    st.ghoulTank.Clear();
+    if (st.phase != IccLichKingPhaseId::One)
+        return;
+
+    bool const addTank = std::any_of(members.begin(), members.end(), [&](Player* member)
+                                     { return IsLkTankPlayer(member) && member->GetGUID() != st.holder; });
+    auto const rank = [&](Player* member)
+    {
+        bool const dk = member->getClass() == CLASS_DEATH_KNIGHT;
+        return std::make_tuple(!dk, member->GetGUID() != previous,
+                               dk && AiFactory::GetPlayerSpecTab(member) != DEATH_KNIGHT_TAB_UNHOLY, member->GetGUID());
+    };
+
+    Player* best = nullptr;
+    for (Player* member : members)
+    {
+        uint8 const cls = member->getClass();
+        if (!IsLkDutyBot(member) || !IsRaidDpsBot(member) || UnableToAct(member) ||
+            (cls != CLASS_DEATH_KNIGHT && (cls != CLASS_PALADIN || addTank)))
+            continue;
+
+        if (!best || rank(member) < rank(best))
+            best = member;
+    }
+
+    if (best)
+        st.ghoulTank = best->GetGUID();
 }
 
 Player* LkMainTank(Player* bot, std::vector<Player*> const& members)
@@ -538,16 +538,16 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
             elect(taker, "spirit", spirit.guid, false);
     }
 
-    if (Player* standIn = PlayerOf(bot, st.standIn))
+    if (Player* ghoulTank = PlayerOf(bot, st.ghoulTank))
     {
         AddInfo const* nearest = nullptr;
         for (AddInfo const& add : st.adds)
-            if (add.entry == NPC_LK_DRUDGE_GHOUL && add.emerged && add.inCombat && add.victim != st.standIn &&
-                (!nearest || standIn->GetExactDist2d(add.pos) < standIn->GetExactDist2d(nearest->pos)))
+            if (add.entry == NPC_LK_DRUDGE_GHOUL && add.emerged && add.inCombat && add.victim != st.ghoulTank &&
+                (!nearest || ghoulTank->GetExactDist2d(add.pos) < ghoulTank->GetExactDist2d(nearest->pos)))
                 nearest = &add;
 
         if (nearest)
-            elect(standIn, "add", nearest->guid, false);
+            elect(ghoulTank, "add", nearest->guid, false);
     }
 
     if (freeTank && (st.phase == IccLichKingPhaseId::One || IsWinter(st.phase)))
@@ -555,6 +555,9 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         AddInfo const* nearest = nullptr;
         AddInfo const* shambling = nullptr;
         AddInfo const* rising = RisingShambling(st, freeTank, now);
+        if (rising && LkDistractHolds(st, bot, *rising, now))
+            rising = nullptr;
+
         bool saveTaunt = ShamblingDue(st, now);
         size_t close = 0;
         auto const nearer = [&](AddInfo const& add, AddInfo const* than)
@@ -563,8 +566,15 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         for (AddInfo const& add : st.adds)
         {
             saveTaunt = saveTaunt || (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged);
-            if (!add.emerged || !add.inCombat || add.victim == st.freeTank)
+            if (!add.emerged || !add.inCombat || add.victim == st.freeTank ||
+                (st.ghoulTank && add.entry == NPC_LK_DRUDGE_GHOUL))
                 continue;
+
+            if (LkDistractHolds(st, bot, add, now))
+            {
+                saveTaunt = true;
+                continue;
+            }
 
             if (freeTank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS)
                 ++close;
@@ -586,7 +596,8 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
 void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
 {
     st.pickups.clear();
-    Player* tank = PlayerOf(bot, st.freeTank);
+    ObjectGuid const taker = st.ghoulTank ? st.ghoulTank : st.freeTank;
+    Player* tank = PlayerOf(bot, taker);
     PlayerbotAI* ai = tank && IsLkDutyBot(tank) && !UnableToAct(tank) ? GET_PLAYERBOT_AI(tank) : nullptr;
     if (!ai || !boss->IsInCombat() || st.phase != IccLichKingPhaseId::One)
         return;
@@ -609,7 +620,7 @@ void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
     std::unordered_map<ObjectGuid, size_t> attacked;
     for (AddInfo const& add : st.adds)
     {
-        if (add.entry != NPC_LK_DRUDGE_GHOUL || add.victim == st.freeTank)
+        if (add.entry != NPC_LK_DRUDGE_GHOUL || add.victim == taker)
             continue;
 
         loose.push_back(&add);
@@ -681,7 +692,7 @@ void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now)
 
     bool const holding = std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
                                      { return add.entry == NPC_LK_SHAMBLING_HORROR && add.victim == st.freeTank; });
-    if (!walkRule || holding || ShamblingDue(st, now) || RisingShambling(st, tank, now))
+    if (!walkRule || holding || st.ghoulTank || ShamblingDue(st, now) || RisingShambling(st, tank, now))
         return;
 
     Position const spot = Toward(centre, tank->GetPosition(), walkReach - PICKUP_WALK_SHORT);
@@ -980,7 +991,7 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
     Creature* boss = nullptr;
     LkState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
-    if (!st || !IsLkDutyBot(bot) || (!IsLkTankPlayer(bot) && st->standIn != bot->GetGUID()) || UnableToAct(bot))
+    if (!st || !IsLkDutyBot(bot) || (!IsLkTankPlayer(bot) && st->ghoulTank != bot->GetGUID()) || UnableToAct(bot))
         return nullptr;
 
     auto const itr = st->taunts.find(bot->GetGUID());
@@ -1029,7 +1040,8 @@ bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target)
 bool IsLkPickupSpellHeld(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
-    return st && st->phase == IccLichKingPhaseId::One && st->freeTank == botAI->GetBot()->GetGUID();
+    return st && st->phase == IccLichKingPhaseId::One &&
+           (st->ghoulTank ? st->ghoulTank : st->freeTank) == botAI->GetBot()->GetGUID();
 }
 
 bool IsLkReaperTauntDue(PlayerbotAI* botAI)
@@ -1076,7 +1088,8 @@ Player* GetLkShamblingRedirectTank(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     uint8 const cls = bot->getClass();
     if (!st || st->phase != IccLichKingPhaseId::One || (cls != CLASS_HUNTER && cls != CLASS_ROGUE) ||
-        !IsLkDutyBot(bot) || UnableToAct(bot) || !EmergingShambling(*st, getMSTime()))
+        !IsLkDutyBot(bot) || UnableToAct(bot) || bot->GetGUID() == st->distractor ||
+        !EmergingShambling(*st, getMSTime()))
         return nullptr;
 
     Player* tank = PlayerOf(bot, st->freeTank);

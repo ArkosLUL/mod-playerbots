@@ -18,11 +18,12 @@ enum class LkTankRole : uint8
     None = 0,
     Holder = 1,
     Free = 2,
-    StandIn = 3
+    Ghouls = 3
 };
 
 void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
 Player* LkMainTank(Player* bot, std::vector<Player*> const& members);
+void AssignGhoulTank(LkState& st, std::vector<Player*> const& members);
 void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now);
 void AssignPickup(LkState& st, Player* bot, Creature* boss, uint32 now);
 void AssignReaperExternal(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);

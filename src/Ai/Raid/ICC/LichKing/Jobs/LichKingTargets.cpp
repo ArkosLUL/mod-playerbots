@@ -32,6 +32,7 @@ namespace
 {
 constexpr float VILE_SHOOT_RANGE = 20.0f;
 constexpr float WALKBACK_MIN = 2.0f;
+constexpr float GHOUL_BY_HIM = 15.0f;
 
 struct TargetMemo
 {
@@ -216,7 +217,8 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
 
         for (AddInfo const& add : st.adds)
         {
-            if (!add.emerged || !add.inCombat || add.victim == own)
+            if (!add.emerged || !add.inCombat || add.victim == own ||
+                (st.ghoulTank && add.entry == NPC_LK_DRUDGE_GHOUL))
                 continue;
 
             if (nearer(add, loose))
@@ -245,34 +247,24 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
                 return unit;
             }
     }
-    else if (bot->GetGUID() == st.standIn)
-    {
-        ObjectGuid const own = bot->GetGUID();
-        AddInfo const* loose = nullptr;
-        AddInfo const* held = nullptr;
-        for (AddInfo const& add : st.adds)
-        {
-            if (add.entry != NPC_LK_DRUDGE_GHOUL || !add.emerged || !add.inCombat)
-                continue;
-
-            if (add.victim != own)
-            {
-                if (!loose || bot->GetExactDist2d(add.pos) < bot->GetExactDist2d(loose->pos))
-                    loose = &add;
-            }
-            else if (!held || add.healthPct > held->healthPct)
-                held = &add;
-        }
-
-        if (AddInfo const* pick = loose ? loose : held)
-            if (Unit* unit = FoeOf(bot, pick->guid))
-            {
-                rule = loose ? "loose" : "add";
-                return unit;
-            }
-    }
     else if (bot->GetGUID() != st.holder && IsRaidDpsBot(bot))
     {
+        if (bot->GetGUID() == st.ghoulTank)
+        {
+            AddInfo const* loose = nullptr;
+            for (AddInfo const& add : st.adds)
+                if (add.entry == NPC_LK_DRUDGE_GHOUL && add.emerged && add.inCombat &&
+                    add.victim != bot->GetGUID() && add.pos.GetExactDist2d(*boss) <= GHOUL_BY_HIM &&
+                    (!loose || bot->GetExactDist2d(add.pos) < bot->GetExactDist2d(loose->pos)))
+                    loose = &add;
+
+            if (Unit* unit = loose ? FoeOf(bot, loose->guid) : nullptr)
+            {
+                rule = "loose";
+                return unit;
+            }
+        }
+
         LkBotState const* bs = BotOf(st, bot);
         auto const braked = [&](AddInfo const& a) { return bs && bs->brakedAdds.count(a.guid); };
         if (st.heroic && PlayerbotAI::IsMelee(bot))

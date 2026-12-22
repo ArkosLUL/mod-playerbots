@@ -75,6 +75,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingInfestWardTrigger, IccLichKingInfestWardAction>(ACTION_RAID + 9.75f);
     e.Node<IccLichKingInfestShieldTrigger, IccLichKingInfestShieldAction>(ACTION_RAID + 9.5f);
     e.Node<IccLichKingSplashStopTrigger, IccLichKingSplashStopAction>(ACTION_RAID + 9.25f);
+    e.Node<IccLichKingDistractTrigger, IccLichKingDistractAction>(ACTION_RAID + 9.1f);
     e.Node<IccLichKingTranquilizeTrigger, IccLichKingTranquilizeAction>(ACTION_RAID + 9);
     e.Node<IccLichKingStunTrigger, IccLichKingStunAction>(ACTION_RAID + 8);
     e.Node<IccLichKingValkyrControlTrigger, IccLichKingValkyrControlAction>(ACTION_RAID + 7);
@@ -85,8 +86,12 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingTargetTrigger, IccLichKingTargetAction>(ACTION_RAID + 4);
     e.Node<IccLichKingEdgeCastTrigger, IccLichKingEdgeCastAction>(ACTION_RAID + 3.5f);
     e.Node<IccLichKingStackTrigger, IccLichKingStackAction>(ACTION_RAID + 3, EncounterRow::Mover);
-    e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
-                   { s.Node<IccLichKingStandTrigger, IccLichKingStandAction>(ACTION_RAID + 2, EncounterRow::Mover); });
+    e.BetweenPulls(&OnFrozenThrone,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccLichKingCircleTrigger, IccLichKingCircleAction>(ACTION_RAID + 2.5f);
+                       s.Node<IccLichKingStandTrigger, IccLichKingStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
+                   });
     e.Node<IccLichKingBeaconTrigger, IccLichKingBeaconAction>(ACTION_RAID + 1.75f);
     e.Node<IccLichKingSplitHealTrigger, IccLichKingSplitHealAction>(ACTION_RAID + 1.5f);
     e.Node<IccLichKingBrakeTrigger, IccLichKingBrakeStopAction>(ACTION_RAID + 1);
@@ -133,7 +138,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king avoid aoe", Role::Any, &IsLkLive, Family::AvoidAoe);
     e.Block("icc lich king trap guard", Role::Any, &IsLkTrapNear, Family::SetBehind | Family::RearFlank);
     e.Block("icc lich king taunts", Role::Tank, &IsLkLive, Family::Taunt);
-    e.Block("icc lich king pickup hold", Role::Tank, &IsLkPickupSpellHeld, 0, {"avenger's shield", "death and decay"});
+    e.Block("icc lich king pickup hold", Role::Any, &IsLkPickupSpellHeld, 0, {"avenger's shield", "death and decay"});
     e.Block("icc lich king tank defensive hold", Role::Tank, &IsLkTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s) { s.Tick(&TickLichKing); });

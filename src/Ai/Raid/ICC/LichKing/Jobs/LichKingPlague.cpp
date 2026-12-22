@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingRound.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
 #include "Player.h"
@@ -31,7 +32,8 @@ namespace IccLichKing
 namespace
 {
 constexpr float PLAGUE_JUMP = 10.0f;
-constexpr float PLAGUE_SIDE = 2.0f;
+constexpr float PLAGUE_SIDE = 3.0f;
+constexpr int32 PLAGUE_BARE_MS = 2000;
 constexpr float PLAGUE_ISOLATE = 12.0f;
 constexpr float PLAGUE_SWEEP = 30.0f;
 constexpr int32 PILE_LAG_MS = 500;
@@ -70,9 +72,56 @@ float ChannelRadius(SpellInfo const* info)
     return radius;
 }
 
-bool InPile(LkState const& st, AddInfo const& add)
+enum class PlagueGoal : uint8
 {
-    return !add.victim.IsEmpty() && (add.victim == st.freeTank || add.victim == st.standIn);
+    Any,
+    Pile,
+    Shambling,
+    HeldShambling
+};
+
+bool InPile(LkState const& st, AddInfo const& add) { return !add.victim.IsEmpty() && add.victim == st.freeTank; }
+
+PlagueGoal GoalOf(LkState const& st)
+{
+    PlagueGoal goal = PlagueGoal::Any;
+    for (AddInfo const& add : st.adds)
+    {
+        bool const shambling = add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged;
+        bool const pile = InPile(st, add);
+        goal = std::max(goal, shambling && pile ? PlagueGoal::HeldShambling
+                              : shambling       ? PlagueGoal::Shambling
+                              : pile            ? PlagueGoal::Pile
+                                                : PlagueGoal::Any);
+    }
+
+    return goal;
+}
+
+bool IsGoal(LkState const& st, AddInfo const& add, PlagueGoal goal)
+{
+    if (goal == PlagueGoal::Any)
+        return true;
+
+    if (goal == PlagueGoal::Pile)
+        return InPile(st, add);
+
+    return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged &&
+           (goal == PlagueGoal::Shambling || InPile(st, add));
+}
+
+bool BareGoalUp(LkState const& st)
+{
+    PlagueGoal const goal = GoalOf(st);
+    return std::any_of(st.adds.begin(), st.adds.end(),
+                       [&](AddInfo const& add) { return !add.plagued && IsGoal(st, add, goal); });
+}
+
+int32 TickLeftMs(Player* carrier)
+{
+    Aura* plague = PlagueAura(carrier);
+    AuraEffect const* tick = plague ? plague->GetEffect(EFFECT_0) : nullptr;
+    return tick ? tick->GetPeriodicTimer() : 0;
 }
 
 float AddReach(Player* bot, AddInfo const& add)
@@ -87,21 +136,14 @@ bool Crowded(Player* bot, std::vector<Player*> const& members, Position const& s
                        { return member != bot && member->IsAlive() && member->GetExactDist2d(spot) < radius; });
 }
 
-bool PileUp(LkState const& st)
-{
-    return std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add) { return InPile(st, add); });
-}
-
 bool FarFromPile(LkState const& st, Player* bot)
 {
-    Aura* plague = PlagueAura(bot);
-    AuraEffect const* tick = plague ? plague->GetEffect(EFFECT_0) : nullptr;
-    int32 const left = tick ? tick->GetPeriodicTimer() - PLAGUE_TICK_MARGIN_MS - PILE_LAG_MS : 0;
+    int32 const left = TickLeftMs(bot) - PLAGUE_TICK_MARGIN_MS - PILE_LAG_MS;
     float const run = static_cast<float>(std::max(0, left)) / 1000.0f * std::max(bot->GetSpeed(MOVE_RUN), 1.0f);
-    bool const pileUp = PileUp(st);
+    PlagueGoal const goal = GoalOf(st);
     return std::none_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
                         {
-                            return (!pileUp || InPile(st, add)) &&
+                            return IsGoal(st, add, goal) &&
                                    bot->GetExactDist2d(add.pos) - PLAGUE_JUMP - AddReach(bot, add) <= run;
                         });
 }
@@ -121,35 +163,47 @@ std::vector<Player*> PlagueCurers(Player* bot, std::vector<Player*> const& membe
 }
 
 bool PlagueWalkSpot(LkState const& st, Player* bot, std::vector<Player*> const& members, ObjectGuid& add,
-                    Position& basis, Position& spot)
+                    Position& basis, Position& spot, bool& detour)
 {
+    detour = false;
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
-    Position const addTank = FrameSpot(st, ADD_TANK_SPOT);
-    bool const pileUp = PileUp(st);
+    PlagueGoal const goal = GoalOf(st);
     std::vector<AddInfo const*> adds;
     for (AddInfo const& info : st.adds)
-        if (!pileUp || InPile(st, info))
+        if (IsGoal(st, info, goal))
             adds.push_back(&info);
 
     std::sort(adds.begin(), adds.end(), [&](AddInfo const* a, AddInfo const* b)
-              { return bot->GetExactDist2d(a->pos) < bot->GetExactDist2d(b->pos); });
+              {
+                  return a->plagued != b->plagued ? b->plagued
+                                                  : bot->GetExactDist2d(a->pos) < bot->GetExactDist2d(b->pos);
+              });
 
     bool found = false;
+    AddInfo const* blocked = nullptr;
+    Position beyond;
     float const pi = static_cast<float>(M_PI);
     for (AddInfo const* info : adds)
     {
-        Position const side = info->pos.GetExactDist2d(addTank) > 0.5f ? Toward(info->pos, addTank, -PLAGUE_SIDE)
-                                                                         : Toward(info->pos, LK_CENTER, PLAGUE_SIDE);
-        float const base = info->pos.GetAbsoluteAngle(side);
         for (float const turn : DELIVER_TURNS_DEG)
         {
-            float const angle = base + turn * pi / 180.0f;
+            float const angle = st.away + pi + turn * pi / 180.0f;
             Position const away(info->pos.GetPositionX() + PLAGUE_SIDE * std::cos(angle),
                                 info->pos.GetPositionY() + PLAGUE_SIDE * std::sin(angle), FLOOR_Z);
-            if (!FloorAccepts(bot, away.GetPositionX(), away.GetPositionY(), ctx) ||
-                NearestTrap(st, away) < TRAP_CLEAR || !SegmentClearOfTraps(st, from, away))
+            if (!FloorAccepts(bot, away.GetPositionX(), away.GetPositionY(), ctx) || NearestTrap(st, away) < TRAP_CLEAR)
                 continue;
+
+            if (!SegmentClearOfTraps(st, from, away))
+            {
+                if (!blocked)
+                {
+                    blocked = info;
+                    beyond = away;
+                }
+
+                continue;
+            }
 
             bool const clear = !Crowded(bot, members, away, PLAGUE_SIDE + DELIVER_CLEAR);
             if (!found || clear)
@@ -163,6 +217,13 @@ bool PlagueWalkSpot(LkState const& st, Player* bot, std::vector<Player*> const& 
             if (clear)
                 return true;
         }
+    }
+
+    if (!found && blocked && DetourTo(st, bot, beyond, false, spot))
+    {
+        detour = found = true;
+        add = blocked->guid;
+        basis = blocked->pos;
     }
 
     return found;
@@ -184,9 +245,9 @@ JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*
 
     for (Player* member : members)
         if (member != carrier && member->IsAlive())
-            consider(carrier->GetExactDist(member), PLAGUE_JUMP, {true, false, false, member->GetGUID()});
+            consider(carrier->GetExactDist(member), PLAGUE_JUMP, {true, false, false, false, member->GetGUID()});
 
-    bool const pileUp = PileUp(st);
+    PlagueGoal const goal = GoalOf(st);
     for (AddInfo const& add : st.adds)
     {
         Creature* unit = CreatureOf(carrier, add.guid);
@@ -195,7 +256,7 @@ JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*
 
         Position const at = unit ? unit->GetPosition() : add.pos;
         consider(carrier->GetExactDist2d(at), PLAGUE_JUMP + (unit ? unit->GetCombatReach() : 0.0f),
-                 {true, true, !pileUp || InPile(st, add), add.guid});
+                 {true, true, IsGoal(st, add, goal), add.plagued, add.guid});
     }
 
     return pick;
@@ -206,8 +267,7 @@ bool PileBound(LkState const& st, Player* carrier)
     if (st.phase != IccLichKingPhaseId::One || st.adds.empty())
         return false;
 
-    ObjectGuid const guid = carrier->GetGUID();
-    if (guid == st.freeTank || guid == st.standIn)
+    if (carrier->GetGUID() == st.freeTank)
         return true;
 
     if (IsLkTankPlayer(carrier))
@@ -217,15 +277,23 @@ bool PileBound(LkState const& st, Player* carrier)
     return !bs || !bs->plagueNoPile;
 }
 
+bool Delivers(LkState const& st, Player* carrier, JumpPick const& jump)
+{
+    if (!jump.found || !jump.pile)
+        return false;
+
+    return !jump.plagued || IsLkTankPlayer(carrier) || TickLeftMs(carrier) < PLAGUE_BARE_MS || !BareGoalUp(st);
+}
+
 void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
-    if (!HasPlague(bot) || IsLkTankPlayer(bot) || bot->GetGUID() == st.standIn)
+    if (!HasPlague(bot) || IsLkTankPlayer(bot))
     {
         bs.plague = PlagueMode::None;
         bs.plagueValid = false;
         bs.plagueNoPile = false;
         bs.plagueFar = false;
-        bs.plagueCrowdMs = 0;
+        bs.plagueRepickMs = 0;
         bs.plagueAdd.Clear();
         bs.plagueJump.Clear();
         return;
@@ -248,8 +316,9 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
             bs.plagueBlockedMs = 0;
         }
 
-        bs.plague = jump.found && jump.pile ? PlagueMode::Delivered : PlagueMode::Walk;
-        bs.plagueJump = jump.found && jump.pile ? jump.guid : ObjectGuid::Empty;
+        bool const delivers = Delivers(st, bot, jump);
+        bs.plague = delivers ? PlagueMode::Delivered : PlagueMode::Walk;
+        bs.plagueJump = delivers ? jump.guid : ObjectGuid::Empty;
 
         AddInfo const* add = nullptr;
         for (AddInfo const& info : st.adds)
@@ -257,17 +326,19 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
                 add = &info;
 
         bool const moved = !add || add->pos.GetExactDist2d(bs.plagueBasis) > RELATCH;
-        bool const crowded = bs.plagueValid && !moved &&
-                             (!bs.plagueCrowdMs || getMSTimeDiff(bs.plagueCrowdMs, now) >= SWEEP_RETRY_MS) &&
-                             Crowded(bot, members, bs.plagueSpot, PLAGUE_SIDE + DELIVER_KEEP);
-        if (bs.plagueValid && !moved && !crowded)
+        bool const outdated = bs.plagueValid && !moved &&
+                              (!bs.plagueRepickMs || getMSTimeDiff(bs.plagueRepickMs, now) >= SWEEP_RETRY_MS) &&
+                              ((add->plagued && !delivers && BareGoalUp(st)) ||
+                               (!bs.plagueDetour && Crowded(bot, members, bs.plagueSpot, PLAGUE_SIDE + DELIVER_KEEP)));
+        bool const passed = bs.plagueDetour && bot->GetExactDist2d(bs.plagueSpot) <= UNPARK;
+        if (bs.plagueValid && !moved && !outdated && !passed)
             return;
 
         if (!bs.plagueValid && bs.plagueBlockedMs && getMSTimeDiff(bs.plagueBlockedMs, now) < SWEEP_RETRY_MS)
             return;
 
-        bs.plagueCrowdMs = crowded ? now : 0;
-        bs.plagueValid = PlagueWalkSpot(st, bot, members, bs.plagueAdd, bs.plagueBasis, bs.plagueSpot);
+        bs.plagueRepickMs = outdated ? now : 0;
+        bs.plagueValid = PlagueWalkSpot(st, bot, members, bs.plagueAdd, bs.plagueBasis, bs.plagueSpot, bs.plagueDetour);
         bs.plagueBlockedMs = bs.plagueValid ? 0 : now;
         if (bs.plagueValid || bs.plague == PlagueMode::Delivered)
             return;

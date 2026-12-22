@@ -3041,3 +3041,96 @@ lies on these arcs from the r33 spots): L1 (0°, 6) = (509.63, -2124.66); AT
 
 Shared code: none.
 
+## Round 35 (build `0da797d16`'s results, decisions 371-373)
+
+**Read:** `w201-the-lich-king-25n-job1.md` and `w201-the-lich-king-25h-job2.md`
+(30 pulls each) and their 60 traces through the new `--guide` lines; the
+guide's frames 0212-0235 and 0400-0411.
+
+**Stop rules:** the set is the user's.
+
+**Verdicts on r34 (`0da797d16`):** 347 and 349 met in all 60 pulls. 348 25n
+met, 25h 18% (39%), missed in A 6, B 7, C 8. 350a not met (25n 22, 25h 25
+pulls; hits past the free tank 97 to 104 and 37 to 35), reach samples up a
+third: no back-out. 351: past 45 yd a median 92% at 25n (80%), 84% at 25h
+(48%), Remorseless Winter 167 to 23; but its back-out fired: 25h Shambling
+melee plus Shockwave 351 against 264, 169 of 229 phase one deaths to them in
+the quarter of phase one the layout turned (25n: 10).
+
+**Picked:**
+
+1. 371 (a): the guide's six 10 yd squares (`SQUARES`, `Jobs/LichKingStands.cpp`),
+   seats on a 4×4 grid in each group's own (`SeatGroup`), a fouled square left
+   for the nearest free one (`MoveFouledSquares`), AT beside the block. Traps
+   key on their 3 yd trigger (`TRAP_CLEAR` 11 to 6), or no square stays usable.
+2. 371 (c): he is moved to the nearest free one of his two squares, else of the
+   block (`hisSquare`, `HolderSpot`). The first draft put the holder 3 yd past the
+   new square's centre, within his 7.5 yd stop, so he would have moved 5 yd or
+   not at all; it now walks 7 yd past the centre until he is 2 yd inside.
+3. 372 (a): the free tank's pickup by class (`AssignPickup`,
+   `Jobs/LichKingTanks.cpp`, `lk.pickup`) once a wave is 2.5 s out, a loose,
+   due or rising Shambling first. Baseline on the free tank: 40.5% of ghoul
+   samples at 25n, 32.5% at 25h, first after 15.6 and 17.7 s. From the review:
+   its rotation leaves Avenger's Shield and Death and Decay to the pickup
+   (`IsLkPickupSpellHeld`), since the shield went out at 0:03, 0:34 and 1:05 and
+   was on cooldown at 157 of 184 waves with a paladin free tank; Faerie Fire
+   (Feral) for a druid, which held a Shambling, so couldn't walk to Swipe, at 55
+   of 72 waves; runes checked before Death and Decay; no Righteous Defense on
+   his victim.
+4. 351: the turn paced by his health (`UpdateDrag`), 15° for each eleventh of
+   75-71% and at most one step every 1.9 s: about 3 s a step at 25h, where
+   75-70% takes 40 s, 2 s as before at 25n, where it takes 24.5 s. One rule at
+   every difficulty (decision 30), in place of the first draft's heroic 3 s.
+5. Reader: `--ghouls`, plague carries by end, square moves, `371 squares`,
+   `371 his`, `371 traps`, `372 ghouls`, `373 plague`. Tests: 175 pass.
+
+**Retunes and back-outs:**
+
+- Trap clearance 6, dodge under 5: back toward 11 if 25h `371 traps` passes 10
+  hits over 30 pulls (4), or a throw drops anyone off the platform.
+- AT (140°, 30) to (135°, 24): back if 25h `add tank` misses pass 25 or
+  Shockwave deaths on `square` stands rise.
+- Holder 3 yd at 20° north of west: due west if a Shambling's first snapshot is
+  under the platform (Z 840.9), unchecked past the stairs' 46 yd edge.
+- Melee opening (150°, 23) to (160°, 30), by his square: back if the `347
+  reach` median passes 3 s.
+- Turn paced by health: back to 2 s a step if 25h deaths to Shamblings while
+  turning stay over 169, or `351 winter`'s median falls under 84% (25n 92%).
+- Pickup walk: dropped if 25h Shamblings' first victims off tanks rise.
+- Pickup hold: dropped if 25h `add tank` misses with a paladin free tank rise.
+
+**Next window must show:** `371 squares` 75% in every pull; `371 his` 75%;
+`371 traps` at most 4 hits; `372 ghouls` 75%, reached within 8 s; `373 plague`
+lost 25% or less at 25h (42%; 25n 11%); 25h Shambling melee plus Shockwave
+under 351, ghoul melee under 53.
+
+**Navprobe** (world X Y; phase one floor, all turned with `lk.drag`):
+
+| Spot | Polar | Frame 0 | Frame 180 |
+|---|---|---|---|
+| square 1, healers | 180°, 16 | 487.63 -2124.66 | 519.63 -2124.66 |
+| square 2, ranged | 201.04°, 27.86 | 477.63 -2134.66 | 529.63 -2114.66 |
+| square 3, ranged | 212°, 18.87 | 487.63 -2134.66 | 519.63 -2114.66 |
+| square 4, spare | 180°, 26 | 477.63 -2124.66 | 529.63 -2124.66 |
+| square 5, his | 180°, 36 | 467.63 -2124.66 | 539.63 -2124.66 |
+| square 6, his | 158.96°, 27.86 | 477.63 -2114.66 | 529.63 -2134.66 |
+| AT | 135°, 24 | 486.66 -2107.69 | 520.60 -2141.63 |
+| holder's pull past 5 | 180°, 43 | 460.63 -2124.66 | 546.63 -2124.66 |
+| holder, intro | 180°, 30 | 473.63 -2124.66 | - |
+| melee opening, 2.5 yd round | 160°, 30 | 475.44 -2114.40 | - |
+
+Squares reach 5 yd each way from their centres (5's corners at r 41.3). The
+arcs between: every 15° from frame 0 through the west (lower θ) to 180. The
+boss doc's Layout already says these settle; it changes if one doesn't.
+
+**Questions:**
+
+1. Where does the free tank hold a leftover Shambling as the first winter
+   starts? The turned layout leaves AT east of the tank cluster (-45°), while
+   his winter spot is west of it (7°, 62): the Shambling chases him through the
+   cluster and its Shockwave killed 53 at 25n in the first 10 s. (a) East, past
+   the cluster's last column on AT's side, facing away from the raid; (b) as
+   now. Recommend (a).
+
+Shared code: none.
+
