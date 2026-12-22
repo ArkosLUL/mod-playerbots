@@ -49,6 +49,11 @@
                                            far the champion moved, the share on the DK, its other victims and the
                                            deaths it caused, its wall holds (those with its Chains due) and
                                            grips; melee champions never iced
+    faction_champions.py <file> --dots     the warlocks', Shadow Priest's and Balance druid's DoTs on the kill target
+                                           and on the champions an ice duty names: casts, uptime, casts anywhere
+                                           else, breakable control cast on one of them, the champion health lost off
+                                           the kill target, control uptime on healers and casters, how much each of
+                                           these bots was chased
     faction_champions.py <file> --stands   stand moves, jumps and path against net, who moved healers and
                                            ranged and how much, each role's spacing from the melee champions and
                                            their damage moving or standing, healing against damage taken, the
@@ -115,6 +120,9 @@ What the generic views get wrong here, and what this reads instead:
   is recorded, so a champion counts as iced for 10 s after its `fc.ice` DK's Chains of Ice cast on it, inside the
   duty. `--ball` counts a champion loose only while it is neither iced nor on a tank, and `--ice` reads its uptime
   the same way.
+- **A DoT on a champion is read off its cast.** `--dots` counts it on for the spell's talented length from the
+  landing, so a broken cast, a miss or a dispel still reads as on. Its owner's spec comes from the talent tab,
+  before schema v20 from a cast only that spec has.
 - **A grip chain opened before the engage restates its links later.** `fc.link` is a map, so the trace hears the
   open chain's posts on its first write after the trace opens, at the latest when the chain closes.
 - **A Nitro Boosts use with no `fc.nitro` note is a walk boost.** The chase notes `fc.nitro` on the bot as it
@@ -650,6 +658,18 @@ REPICK_PREDICT_MS = 1500
 TAUNTS = {355: "Taunt", 62124: "Hand of Reckoning", 31789: "Righteous Defense", 56222: "Dark Command",
           6795: "Growl", 694: "Mocking Blow", 1161: "Challenging Shout", 5209: "Challenging Roar",
           **dict.fromkeys((2649, 14916, 14917, 14918, 14919, 14920, 14921, 27047, 61676), "Growl (pet)")}
+
+# the encounter's ICED_DOTS, top rank: id -> name and ms, a Balance druid's with Nature's Splendor
+DOTS = {47813: ("Corruption", 18000), 47843: ("Unstable Affliction", 15000), 47864: ("Curse of Agony", 24000),
+        48160: ("Vampiric Touch", 15000), 48125: ("Shadow Word: Pain", 18000), 48468: ("Insect Swarm", 14000),
+        48463: ("Moonfire", 15000)}
+DOT_SPECS = {("warlock", 0): "Affliction", ("warlock", 1): "Demonology", ("priest", 2): "Shadow",
+             ("druid", 0): "Balance"}
+# Unstable Affliction, Metamorphosis, Demonic Empowerment, Vampiric Touch, Starfire
+DOT_SPEC_CASTS = {47843: "Affliction", 47241: "Demonology", 47193: "Demonology", 48160: "Shadow", 48465: "Balance"}
+DOT_BROKEN_CC = frozenset(("Polymorph", "Fear", "Hex", "Entangling Roots", "Repentance", "Blind", "Freezing Arrow",
+                           "Frost Nova"))
+CONTROL_GROUPS = {"Warlock": "casters", "Shadow Priest": "casters", "Mage": "casters", "Balance Druid": "casters"}
 
 BURST_SOURCE = SRC_ROOT / "Ai" / "Base" / "Combat" / "BurstCooldowns.cpp"
 
@@ -3293,6 +3313,254 @@ def show_ice(trace: Trace) -> None:
           f" want none, grips its Death Grips on it; end is the {ICE_OFF} reason the duty ended on")
 
 
+def dot_casters(trace: Trace) -> dict[int, str]:
+    """guid -> spec for the roster's DOT_SPECS: off the talent tab, before schema v20 off a cast only that spec has."""
+    if encounter_of(trace) != ENCOUNTER:
+        return {}
+    klass = classes(trace)
+    seen: dict[int, set[int]] = collections.defaultdict(set)
+    for rec in trace.of("cast"):
+        if rec.get("sp") in DOT_SPEC_CASTS:
+            seen[rec.get("s")].add(rec["sp"])
+    out = {}
+    for guid in roster_guids(trace):
+        if trace.role(guid) == "heal":
+            continue
+        name = DOT_SPECS.get((klass.get(guid), trace.specs[guid])) if guid in trace.specs else next(
+            (DOT_SPEC_CASTS[spell] for spell in sorted(seen.get(guid, ()))), None)
+        if name:
+            out[guid] = name
+    return out
+
+
+def ice_named(duties: list, champion: int, low: int, high: int) -> bool:
+    """An ice duty names the champion at some point of `[low, high]`, its Chains of Ice on or not."""
+    return any(named == champion and start <= high and low <= stop for _, named, start, stop, _ in duties)
+
+
+def dot_casts(trace: Trace) -> list[dict]:
+    """Each DOTS cast of a `dot_casters` bot on a champion: `t`, `by`, `spell`, `target`, `land`, `until`, the
+    spell's length after it, `on`, and `held`, the breakable CC on the target as it landed, None without one.
+    `on` is `kill` or `iced` when the latch or an ice duty held the champion between SWITCH_SLACK_MS before the
+    start and the landing, else `outside`."""
+    casters = dot_casters(trace)
+    if not casters:
+        return []
+    targets = champions(trace)
+    kills = kill_spans(trace)
+    duties = ice_duties(trace)
+    held = {guid: [(CC_SPELLS.get(as_guid(value), PEEL_SPELLS.get(as_guid(value))), start, stop)
+                   for value, start, stop in spans]
+            for guid, spans in holder_spans(trace, CC_AURA, pull_end(trace)).items()}
+    out = []
+    for rec in trace.of("cast"):
+        caster, target = rec.get("s"), rec.get("tgt")
+        if rec.get("tr") or rec.get("sp") not in DOTS or caster not in casters or target not in targets:
+            continue
+        name, length = DOTS[rec["sp"]]
+        low, land = rec["t"] - SWITCH_SLACK_MS, rec["t"] + (rec.get("ct") or 0)
+        if any(guid == target and start <= land and low < stop for guid, start, stop in kills):
+            on = "kill"
+        else:
+            on = "iced" if ice_named(duties, target, low, land) else "outside"
+        out.append({"t": rec["t"], "by": caster, "spell": name, "target": target, "land": land,
+                    "until": land + length, "on": on,
+                    "held": next((cc for cc, start, stop in held.get(target, ())
+                                  if cc in DOT_BROKEN_CC and start <= land < stop), None)})
+    return out
+
+
+def dot_rows(trace: Trace, casts: list[dict] | None = None) -> list[dict]:
+    """Per `dot_casters` bot and DoT it cast on a champion: `by`, `spec`, `spell`, `kill`, `iced` and `outside`
+    casts, and over the bot's live samples from the pull times the champions an ice duty names off the latch,
+    `named` samples, `reach`, the share within SPELL_REACH, `up`, the share with the DoT on, and `up_reach`, that
+    share of the samples in reach (None without any)."""
+    casts = dot_casts(trace) if casts is None else casts
+    casters = dot_casters(trace)
+    targets = champions(trace)
+    kills = kill_spans(trace)
+    duties = ice_duties(trace)
+    start, end = pull_start(trace), pull_end(trace)
+    spans: dict[tuple[int, str], dict[int, list[tuple[int, int]]]] = {}
+    counts: dict[tuple[int, str], collections.Counter] = {}
+    for row in casts:
+        key = (row["by"], row["spell"])
+        spans.setdefault(key, collections.defaultdict(list))[row["target"]].append((row["land"], row["until"]))
+        counts.setdefault(key, collections.Counter())[row["on"]] += 1
+    tally = {key: [0, 0, 0, 0] for key in spans}
+    for snap in frames(trace):
+        when = snap["t"]
+        if not start <= when < end:
+            continue
+        kill = held_at(kills, when)
+        named = [row for row in live_rows(snap, targets) if row[0] != kill and ice_named(duties, row[0], when, when)]
+        if not named:
+            continue
+        rows = {row[0]: row for row in live_rows(snap, casters)}
+        for (bot, spell), cell in tally.items():
+            if bot not in rows:
+                continue
+            for champion in named:
+                near = distance(rows[bot], champion) <= SPELL_REACH
+                up = any(low <= when < high for low, high in spans[(bot, spell)][champion[0]])
+                cell[0] += 1
+                cell[1] += near
+                cell[2] += up
+                cell[3] += near and up
+    out = []
+    for (bot, spell), (samples, near, up, both) in tally.items():
+        count = counts[(bot, spell)]
+        out.append({"by": bot, "spec": casters[bot], "spell": spell, "kill": count["kill"], "iced": count["iced"],
+                    "outside": count["outside"], "named": samples, "reach": near / samples if samples else None,
+                    "up": up / samples if samples else None, "up_reach": both / near if near else None})
+    return sorted(out, key=lambda row: (row["spec"], row["by"], row["spell"]))
+
+
+def raid_controls(trace: Trace) -> set[tuple[int, int, str, int]]:
+    """`(t, by, spell, target)` of each raid CC_SPELLS cast at a target and each `peel_casts` row."""
+    roster = roster_guids(trace)
+    out = {(rec["t"], rec["s"], CC_SPELLS[rec["sp"]], rec["tgt"]) for rec in trace.of("cast")
+           if not rec.get("tr") and rec.get("sp") in CC_SPELLS and rec.get("s") in roster and rec.get("tgt")}
+    return out | {(row["t"], row["by"], row["spell"], row["target"]) for row in peel_casts(trace)}
+
+
+def dotted_controls(trace: Trace, casts: list[dict] | None = None) -> list[dict]:
+    """Each raid control a DoT breaks, cast on a champion off the latch while a `dot_casts` DoT ran on it: `t`, `by`,
+    `spell`, `target` and `dots`, the DoTs' names."""
+    casts = dot_casts(trace) if casts is None else casts
+    if not casts:
+        return []
+    kills = kill_spans(trace)
+    out = []
+    for when, caster, spell, target in sorted(raid_controls(trace)):
+        if spell not in DOT_BROKEN_CC or held_at(kills, when) == target:
+            continue
+        dots = sorted({row["spell"] for row in casts if row["target"] == target and row["land"] <= when < row["until"]})
+        if dots:
+            out.append({"t": when, "by": caster, "spell": spell, "target": target, "dots": dots})
+    return out
+
+
+def champion_health_lost(trace: Trace) -> dict[int, tuple[float, float]]:
+    """Per champion, health lost from the pull while it was the kill target and while it wasn't, each drop between
+    two of its samples; one the latch held at either end counts as on it."""
+    if encounter_of(trace) != ENCOUNTER:
+        return {}
+    kills = kill_spans(trace)
+    samples = Samples(trace)
+    start, end = pull_start(trace), pull_end(trace) + 1
+    out = {}
+    for guid in champions(trace):
+        lost = [0.0, 0.0]
+        rows = samples.rows.get(guid, ([], []))
+        pairs = [(when, row) for when, row in zip(*rows) if start <= when < end]
+        for (before, was), (after, now) in zip(pairs, pairs[1:]):
+            drop = was[5] - now[5]
+            if drop > 0:
+                off = guid not in (held_at(kills, before), held_at(kills, after))
+                lost[off] += drop / 100 * (trace.maxhp_at(guid, before) or 0)
+        if any(lost):
+            out[guid] = (lost[0], lost[1])
+    return out
+
+
+def off_latch_control(trace: Trace) -> dict[str, tuple[int, int]]:
+    """Per CONTROL_GROUPS name, `(controlled, samples)` over its champions' live samples from the pull off the latch:
+    a CC in `fc.ccaura` or fleeing."""
+    if encounter_of(trace) != ENCOUNTER:
+        return {}
+    group = {guid: "healers" if healer else CONTROL_GROUPS.get(name) for guid, name, healer in lineup(trace)}
+    kills = kill_spans(trace)
+    auras = {guid: [(1, start, stop) for value, start, stop in spans if as_guid(value)]
+             for guid, spans in holder_spans(trace, CC_AURA, pull_end(trace)).items()}
+    start, end = pull_start(trace), pull_end(trace)
+    out: dict[str, list[int]] = {}
+    for snap in frames(trace):
+        when = snap["t"]
+        if not start <= when < end:
+            continue
+        kill = held_at(kills, when)
+        for row in live_rows(snap, group):
+            if row[0] == kill or not group[row[0]]:
+                continue
+            cell = out.setdefault(group[row[0]], [0, 0])
+            fleeing = len(row) > MOVEGEN_COLUMN and row[MOVEGEN_COLUMN] == FLEEING
+            cell[0] += fleeing or bool(held_at(auras.get(row[0], ()), when))
+            cell[1] += 1
+    return {name: (held, total) for name, (held, total) in out.items()}
+
+
+def dot_chases(trace: Trace) -> list[dict]:
+    """Per `dot_casters` bot, then the other ranged damage dealers together (`by` 0): `spec`, `samples`, its live ones
+    from the pull with a melee champion alive, `aimed`, the share with a melee champion after it, and `contact`,
+    that champion within CONTACT_YD."""
+    casters = dot_casters(trace)
+    if not casters:
+        return []
+    melee = {guid for guid in champions(trace) if spec(trace, guid) in MELEE_SPECS}
+    ranged = {guid for guid in roster_guids(trace) if trace.role(guid) == "ranged"}
+    start, end = pull_start(trace), pull_end(trace)
+    cells: dict[int, list[int]] = {}
+    for snap in frames(trace):
+        if not start <= snap["t"] <= end:
+            continue
+        champs = [row for row in live_rows(snap, melee) if len(row) > 7]
+        if not champs:
+            continue
+        for row in live_rows(snap, ranged | set(casters)):
+            cell = cells.setdefault(row[0] if row[0] in casters else 0, [0, 0, 0])
+            gaps = [distance(row, champ) for champ in champs if champ[7] == row[0]]
+            cell[0] += 1
+            cell[1] += bool(gaps)
+            cell[2] += any(gap <= CONTACT_YD for gap in gaps)
+    rows = [{"by": guid, "spec": casters.get(guid, "other ranged"), "samples": total, "aimed": aimed / total,
+             "contact": contact / total} for guid, (total, aimed, contact) in cells.items()]
+    return sorted(rows, key=lambda row: (not row["by"], row["spec"], row["by"]))
+
+
+def show_dots(trace: Trace) -> None:
+    print("DOTS")
+    casts = dot_casts(trace)
+    rows = dot_rows(trace, casts)
+    if rows:
+        print(f"  {'bot':14} {'spec':11} {'DoT':20} {'kill':>4} {'iced':>4} {'outside':>7} {'named':>6} {'reach':>5}"
+              f" {'up':>4} {'up in reach':>11}")
+        for row in rows:
+            print(f"  {trace.name(row['by'])[:14]:14} {row['spec']:11} {row['spell']:20} {row['kill']:4}"
+                  f" {row['iced']:4} {row['outside']:7} {row['named']:6} {share(row['reach']):>5} {share(row['up']):>4}"
+                  f" {share(row['up_reach']):>11}")
+    else:
+        print("  no DoT of a warlock, Shadow Priest or Balance druid on a champion")
+    stray = [row for row in casts if row["on"] == "outside" or (row["held"] and row["on"] != "kill")]
+    print(f"\n  off the rule or on our breakable CC: {len(stray)} of {len(casts)}")
+    for row in stray:
+        print(f"    {clock(row['t']):>9} {trace.name(row['by'])[:14]:14} {row['spell']:20}"
+              f" {trace.name(row['target'])[:20]:20} {spec(trace, row['target']):20} {row['held'] or row['on']}")
+    broken = collections.Counter(row["spell"] for row in dotted_controls(trace, casts))
+    print("  breakable control cast on a champion one of these DoTs ran on: "
+          + ", ".join([str(sum(broken.values()))] + [f"{name} {count}" for name, count in broken.most_common()]))
+    lost = champion_health_lost(trace)
+    total = sum(on + off for on, off in lost.values())
+    aside = sorted(((off, spec(trace, guid)) for guid, (_, off) in lost.items() if off), reverse=True)
+    print(f"  champion health lost off the kill target: "
+          f"{share(sum(off for off, _ in aside) / total if total else None)} of {total / 1_000_000:.1f}M"
+          + "".join(f", {name} {off / 1_000_000:.1f}M" for off, name in aside[:4]))
+    held = off_latch_control(trace)
+    print("  under control off the latch: "
+          + (", ".join(f"{name} {share(on / samples)} of {samples}" for name, (on, samples) in sorted(held.items()))
+             or "no sample"))
+    for row in dot_chases(trace):
+        who = trace.name(row["by"]) if row["by"] else "-"
+        print(f"  chased: {who[:14]:14} {row['spec']:12} {share(row['aimed']):>4} of {row['samples']} samples,"
+              f" {share(row['contact']):>4} in contact")
+    print(f"  named counts the bot's live samples per champion an ice duty names off the latch, reach the share within"
+          f" {SPELL_REACH:.0f} yd, up the share inside the spell's length after a cast on it: a cast row is the cast's"
+          f" start, so a broken or missed one counts and up is an upper bound; outside is a champion neither the latch"
+          f" nor an ice duty held from {SWITCH_SLACK_MS / 1000:.1f} s before the start to the landing; health lost is"
+          f" net of healing between two samples; control is {CC_AURA} or moveGen {FLEEING}, chased a melee champion"
+          f" with the bot as target, contact it within {CONTACT_YD:.0f} yd")
+
+
 def stand_rows(trace: Trace) -> list[dict]:
     """Per bot with a stand move (the old layout, the Cyclone stand or a step off): `bot`, `moves` (those move
     rows), `jumps` (targets 5+ yd off the one before), and `path` and `net`, its snapshot path and end-to-end
@@ -4461,6 +4729,9 @@ SECTIONS = (
     ("ice", "each DK's ice duty: Chains of Ice uptime and gaps, Frost spenders, how far the champion moved, the"
      " share on the DK, its other victims and the deaths it caused, its wall holds (those with its Chains due)"
      " and grips; melee champions never iced", show_ice),
+    ("dots", "the DoT specs' DoTs on the kill target and the ice-named champions: uptime, casts anywhere else, the"
+     " champion health lost off the kill target, control on healers and casters, how much they were chased",
+     show_dots),
     ("stands", "stand moves, jumps and path against net, healers moving and casting, movers, healing, the Cyclone"
               " stand, Nitro Boosts"
      " uses by reason", show_stands),

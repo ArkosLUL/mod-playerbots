@@ -1247,6 +1247,12 @@ class Source(unittest.TestCase):
     def test_burst_names_come_from_the_source(self):
         self.assertTrue({"bloodlust", "heroism", "offensive potion"} <= fc.burst_actions())
 
+    def test_the_dots_are_the_ones_the_encounter_lets_through(self):
+        text = raid_source_defining("ToC", r"\bICED_DOTS\b = ").read_text(encoding="utf-8")
+        body = re.search(r"\bICED_DOTS\b = \{(.*?)\};", text, re.S)
+        self.assertEqual(set(re.findall(r'"([^"]+) on attacker"', body.group(1))),
+                         {name.lower() for name, _ in fc.DOTS.values()})
+
 
 CHAIN_TANK = 5017  # a DK tank
 
@@ -2620,6 +2626,138 @@ class CatCasters(unittest.TestCase):
                       " samples, longest 2.0 s; lowest mana 70%", out.getvalue())
 
 
+SHADOW = 5021  # a Shadow Priest, its talent tab in the header
+
+
+def dots_snap(when: int) -> dict:
+    # the rogue champion chases the warlock for 10 s, the priest walks into reach of it at 10 s
+    mage = placed(MAGE_C, 12.0, 0.0, 100.0, TANK)
+    mage[fc.MOVEGEN_COLUMN] = fc.FLEEING if when < 5000 else 0
+    units = [
+        mage,
+        placed(ICE_DK, 3.0, 0.0, 100.0, ROGUE_C),
+        placed(TANK, -5.0, 0.0, 100.0, PALADIN),
+        placed(MAGE, 0.0, -20.0, 100.0, PALADIN),
+        placed(LOCK, 0.0, 5.0, 100.0, PALADIN),
+        placed(SHADOW, 0.0, 40.0 if when < 10000 else 20.0, 100.0, PALADIN),
+        placed(PALADIN, 0.0, 2.0, 100.0 - when / 1000.0, TANK),
+        placed(ROGUE_C, 0.0, 0.0, 100.0 - when / 4000.0, LOCK if when < 10000 else TANK),
+        placed(WARRIOR_C, -5.0, 5.0, 100.0, TANK),
+        placed(DISC, 10.0, 0.0, 100.0, TANK),
+    ]
+    return {"t": when, "e": "snap", "hz": [], "u": units}
+
+
+def dots_pull() -> list[dict]:
+    roster = [{"g": TANK, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+              {"g": ICE_DK, "n": "Felesta", "r": "melee", "c": 6, "h": 0},
+              {"g": MAGE, "n": "Frost", "r": "ranged", "c": 8, "h": 0},
+              {"g": LOCK, "n": "Agony", "r": "ranged", "c": 9, "h": 0},
+              {"g": SHADOW, "n": "Gloom", "r": "ranged", "c": 5, "s": 2, "h": 0},
+              {"g": PRIEST, "n": "Mercy", "r": "heal", "c": 5, "h": 0}]
+    named = ((PALADIN, 34465, "Velanaa"), (DISC, 34466, "Anthar Forgemender"), (ROGUE_C, 34472, "Irieth Shadowstep"),
+             (WARRIOR_C, 34475, "Shocuul"), (MAGE_C, 34468, "Noozle Whizzlestick"))
+    records = [
+        {"e": "hdr", "v": 20, "ts": 1789500000000, "map": 649, "inst": 1, "diff": 3, "boss": "velanaa",
+         "roster": roster},
+        {"t": 0, "e": "pull", "boss": "velanaa", "src": "engage"},
+        *({"t": 1, "e": "unit", "g": guid, "en": entry, "n": name, "b": 1, "mhp": 1000000}
+          for guid, entry, name in named),
+        note(0, TANK, "fc.kill", PALADIN),
+        note(0, DISC, fc.CC_AURA, 118),
+        note(10000, DISC, fc.CC_AURA, 0),
+        cast(1000, LOCK, 47843, PALADIN, ct=1500),
+        note(2000, ICE_DK, fc.ICE, ROGUE_C),
+        cast(3000, LOCK, 47813, ROGUE_C),
+        cast(4000, SHADOW, 48160, ROGUE_C, ct=1500),
+        # a healer's Vampiric Touch is no Shadow Priest's
+        cast(4000, PRIEST, 48160, ROGUE_C, ct=1500),
+        note(5000, ROGUE_C, fc.CC_AURA, 20066),
+        cast(5000, LOCK, 47864, WARRIOR_C),
+        note(7000, ROGUE_C, fc.CC_AURA, 0),
+        cast(8000, MAGE, 118, WARRIOR_C),
+        cast(8500, MAGE, 118, PALADIN),
+        cast(9000, TANK, 20066, ROGUE_C),
+        note(12000, ICE_DK, fc.ICE, 0),
+        {"t": 20000, "e": "end", "out": "wipe"},
+    ]
+    return records + [dots_snap(when) for when in range(0, 20001, 1000)]
+
+
+class DotsBesideTheKillTarget(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "649_1_velanaa_1789500000.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in dots_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_spec_comes_from_the_talent_tab_else_from_a_cast_only_it_has(self):
+        self.assertEqual(fc.dot_casters(self.trace), {LOCK: "Affliction", SHADOW: "Shadow"})
+
+    def test_a_dot_lands_on_the_kill_target_an_ice_named_champion_or_outside_the_rule(self):
+        self.assertEqual(
+            [(row["by"], row["spell"], row["target"], row["land"], row["until"], row["on"], row["held"])
+             for row in fc.dot_casts(self.trace)],
+            [(LOCK, "Unstable Affliction", PALADIN, 2500, 17500, "kill", None),
+             (LOCK, "Corruption", ROGUE_C, 3000, 21000, "iced", None),
+             (SHADOW, "Vampiric Touch", ROGUE_C, 5500, 20500, "iced", "Repentance"),
+             (LOCK, "Curse of Agony", WARRIOR_C, 5000, 29000, "outside", None)])
+
+    def test_uptime_counts_the_time_an_ice_duty_names_the_champion_in_reach_or_not(self):
+        rows = {(row["by"], row["spell"]): row for row in fc.dot_rows(self.trace)}
+        self.assertEqual(list(rows), [(LOCK, "Corruption"), (LOCK, "Curse of Agony"), (LOCK, "Unstable Affliction"),
+                                      (SHADOW, "Vampiric Touch")])
+        corruption, touch = rows[(LOCK, "Corruption")], rows[(SHADOW, "Vampiric Touch")]
+        self.assertEqual((corruption["kill"], corruption["iced"], corruption["outside"]), (0, 1, 0))
+        self.assertEqual((corruption["named"], corruption["reach"]), (11, 1.0))
+        self.assertAlmostEqual(corruption["up"], 10 / 11)
+        self.assertEqual((touch["named"], touch["up_reach"]), (11, 1.0))
+        self.assertAlmostEqual(touch["reach"], 3 / 11)
+        self.assertAlmostEqual(touch["up"], 7 / 11)
+        self.assertEqual(rows[(LOCK, "Curse of Agony")]["up"], 0.0)
+
+    def test_a_control_a_dot_breaks_counts_off_the_kill_target_only(self):
+        self.assertEqual(fc.dotted_controls(self.trace), [
+            {"t": 8000, "by": MAGE, "spell": "Polymorph", "target": WARRIOR_C, "dots": ["Curse of Agony"]},
+            {"t": 9000, "by": TANK, "spell": "Repentance", "target": ROGUE_C,
+             "dots": ["Corruption", "Vampiric Touch"]}])
+
+    def test_health_lost_splits_on_the_latch(self):
+        lost = fc.champion_health_lost(self.trace)
+        self.assertEqual(set(lost), {PALADIN, ROGUE_C})
+        self.assertAlmostEqual(lost[PALADIN][0], 200000)
+        self.assertEqual((lost[PALADIN][1], lost[ROGUE_C][0]), (0, 0))
+        self.assertAlmostEqual(lost[ROGUE_C][1], 50000)
+
+    def test_control_off_the_latch_reads_the_aura_and_the_flight(self):
+        self.assertEqual(fc.off_latch_control(self.trace), {"healers": (10, 20), "casters": (5, 20)})
+
+    def test_a_chase_is_a_melee_champion_with_the_bot_as_target(self):
+        self.assertEqual([(row["by"], row["spec"], row["samples"], row["aimed"], row["contact"])
+                          for row in fc.dot_chases(self.trace)],
+                         [(LOCK, "Affliction", 21, 10 / 21, 10 / 21), (SHADOW, "Shadow", 21, 0.0, 0.0),
+                          (0, "other ranged", 21, 0.0, 0.0)])
+
+    def test_the_section_renders(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            fc.show_dots(self.trace)
+        text = out.getvalue()
+        self.assertRegex(text, r"Agony +Affliction +Corruption +0 +1 +0 +11 +100% +91% +91%")
+        self.assertIn("off the rule or on our breakable CC: 2 of 4", text)
+        self.assertRegex(text, r"0:04\.000 Gloom +Vampiric Touch +Irieth Shadowstep +Rogue +Repentance")
+        self.assertRegex(text, r"0:05\.000 Agony +Curse of Agony +Shocuul +Warrior +outside")
+        self.assertIn("DoTs ran on: 2, Polymorph 1, Repentance 1", text)
+        self.assertIn("off the kill target: 20% of 0.2M, Rogue 0.1M", text)
+        self.assertIn("under control off the latch: casters 25% of 20, healers 50% of 20", text)
+        self.assertRegex(text, r"chased: Agony +Affliction +48% of 21 samples, +48% in contact")
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)
@@ -2702,6 +2840,13 @@ class EveryView(unittest.TestCase):
         self.assertEqual(fc.focus_peaks(trace), collections.Counter())
         self.assertEqual(fc.focus_episodes(trace), [])
         self.assertEqual(fc.repick_checks(trace), [])
+        self.assertEqual(fc.dot_casters(trace), {})
+        self.assertEqual(fc.dot_casts(trace), [])
+        self.assertEqual(fc.dot_rows(trace), [])
+        self.assertEqual(fc.dotted_controls(trace), [])
+        self.assertEqual(fc.champion_health_lost(trace), {})
+        self.assertEqual(fc.off_latch_control(trace), {})
+        self.assertEqual(fc.dot_chases(trace), [])
 
 
 if __name__ == "__main__":

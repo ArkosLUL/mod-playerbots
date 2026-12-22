@@ -10,12 +10,14 @@
 #include "FactionChampionsChain.h"
 #include "FactionChampionsCommon.h"
 #include "FactionChampionsDefenceBattleRes.h"
+#include "FactionChampionsDots.h"
 #include "FactionChampionsState.h"
 
 namespace TrialOfTheCrusaderHelpers
 {
 using ToCFactionChampionsFight::FactionChampionsChainGripDue;
 using ToCFactionChampionsFight::FactionChampionsCorpseCrowded;
+using ToCFactionChampionsFight::FactionChampionsDotExclusions;
 using ToCFactionChampionsFight::FactionChampionsTakePullRequest;
 using ToCFactionChampionsFight::ToCFactionChampions;
 }

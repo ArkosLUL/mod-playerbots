@@ -33,6 +33,15 @@ public:
     bool IsActive() override;
 };
 
+class FactionChampionsIcedSwarmTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "faction champions iced swarm";
+
+    FactionChampionsIcedSwarmTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class FactionChampionsPetAutocastTrigger : public Trigger
 {
 public:

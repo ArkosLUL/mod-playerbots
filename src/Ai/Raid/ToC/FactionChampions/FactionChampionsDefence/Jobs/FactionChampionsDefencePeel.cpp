@@ -360,6 +360,10 @@ void UpdatePeel(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::ve
             if (PeelBreaks(spellId) && !ClearOfOurHits(members, champion))
                 continue;
 
+            if (champion != killTarget && landing->HasAura(SPELL_AURA_MOD_ROOT) &&
+                FactionChampionsCarriesGroupDot(champion))
+                continue;
+
             DiminishingGroup const drGroup = GetDiminishingReturnsGroupForSpell(landing, false);
             if (drGroup != DIMINISHING_NONE && champion->GetDiminishing(drGroup) >= DIMINISHING_LEVEL_IMMUNE)
                 continue;

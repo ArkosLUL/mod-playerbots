@@ -29,6 +29,7 @@ namespace
 {
 constexpr uint32 PLAYER_DIVINE_SHIELD = 642;
 constexpr uint32 FORBEARANCE = 25771;
+constexpr float ICED_SWARM = 17.9f;
 
 bool FactionChampionsTargetOwned(PlayerbotAI* botAI)
 {
@@ -96,6 +97,7 @@ void DefineFactionChampions(EncounterBuilder& e)
     e.Node<FactionChampionsKillTargetHealingTrigger,
            FactionChampionsCounterspellKillTargetAction>(ACTION_INTERRUPT + 3);
     e.Node<FactionChampionsPetAutocastTrigger, FactionChampionsPetAutocastAction>(ACTION_RAID + 6);
+    e.Node<FactionChampionsIcedSwarmTrigger>("insect swarm on attacker", ICED_SWARM);
 
     e.LiveMultiplier<FactionChampionsLateInterruptMultiplier>(Family::Spell);
     e.LiveMultiplier<FactionChampionsSuppressAoeMultiplier>(Family::AnyAction);
