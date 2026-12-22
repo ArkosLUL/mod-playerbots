@@ -7,8 +7,9 @@ Mechanics from `boss_northrend_beasts.cpp`, `instance_trial_of_the_crusader.cpp`
 ## Stages
 
 - **Normal is kill-driven.** Gormok's death starts the worms' scene at once, and they attack 14.8 s
-  into it; the second worm's death starts Icehowl's, and he attacks 11.3 s into it. Nothing is in
-  combat during a walk-in, so `ToCEncounterIsLive` drops between beasts.
+  into it; the second worm's death starts Icehowl's, and he attacks 11.3 s into it. No beast is in
+  combat during a walk-in, so `ToCEncounterIsLive` drops between beasts; the raid stays in combat, a
+  stalker (36549) holding it there from the gate's opening to the last kill.
 - **Heroic runs on timers**, counted from Gormok's attack, 24.15 s after the intro's end (stage 1):
   the worms at 164.8 s (scene at 150), Icehowl at 351.3 s (scene at 340), and Berserk 26662 lands on
   every live beast at 520 s. A kill before its timer starts that scene at once; a timer that fires
@@ -111,9 +112,10 @@ Combat reach 10.5 (display 29614; 6.5 before core DB update `2026_11_06_01`), so
   (+15% damage each). The rider carries Snobolled! 66406 from 1.5 s after (removed when the snobold dies) and takes
   Batter 66408 every 6-8 s (5 s lockout) and Head Crack 66407 every 30-35 s (2 s stun). A rider's
   death sends the snobold back to a free seat at full health, to be thrown again. When Gormok dies
-  the seated snobolds despawn and the riding ones live on.
-- **Fire Bomb**: only a snobold still on Gormok throws, every 20-30 s, at a random alive player outside
-  his melee range. NPC 34854 (`TEMPSUMMON_TIMED_DESPAWN` 60 s, so its age is `60000 - GetTimer()`)
+  the riding ones live on and the seated ones are ejected: passive for 5 s, a first Fire Bomb 1-12 s
+  in, then they attack. One is 6.2-7.1% of his health on every difficulty.
+- **Fire Bomb**: while he lives only a snobold on him throws, every 20-30 s, at a random alive player
+  outside his melee range. NPC 34854 (`TEMPSUMMON_TIMED_DESPAWN` 60 s, so its age is `60000 - GetTimer()`)
   appears at the player, and the snobold fires two 14 yd/s missiles at it: the triggered aura 66318
   (`SpellInfoCorrections` gives it the speed) lands after the flight, the 1 s cast 66313 a second
   later, when 66317 hits 8 yd round the NPC, centre to centre (4.8-6.2k, no difficulty row). Impact
@@ -163,14 +165,22 @@ Combat reach 10.5 (display 29614; 6.5 before core DB update `2026_11_06_01`), so
   (`IsWithinCombatRange`, as `reach spell` tests), 2 yd inside it to switch, the full range to keep
   its target, else stays on Gormok: on 25H (2026-12-02) ranged 32-73 yd off walked at the snobold
   and the stomp walk sent them back, 2-3 times a snobold. A candidate is alive and rides a living
-  player: the seated ones never count, and a dead rider's snobold returns to Gormok. `nb.snobold`.
+  player: the seated ones never count, and a dead rider's snobold returns to Gormok. Once he is dead
+  a loose one in combat counts too, ranked last. `nb.snobold`.
+- **The last two wait for his death** (`LeavesLastSnobolds`; the user's call), since the walk-in is
+  dead time: with two or fewer alive, seated ones included, him at 45% or less and no worm summoned,
+  DPS stay on him unless a healer carries one. Melee turn to one inside his melee range at 9%, to
+  have both dead 9 s after him. Later costs the worms' pull: staging frees a tank only once nothing
+  alive fights it, and the duty tanks then walk up to 29 yd (25H: freed at +9.3 s, on their stands
+  at +14, worms at +15.2). Above 45% a slow raid kills them as they land.
 - **Carrier** (`gormok snobolled` → `gormok bring snobold to melee`): a ranged DPS or healer carrying
   one (Snobolled!, or the seat for the 1.5 s before it lands) while Gormok is engaged walks in once
   past 10 yd of his centre (inside his melee's 13.3) for melee to free it (guide), aiming at 7 since
   it stops short and he drifts with the drag; a latched spot holds within 9.
   `GormokSnoboldCarrierMultiplier` holds its other movers until the snobold dies, `blink` and
   `disengage` included (both fire that close to him), except `AttackAction`, `avoid aoe` and every
-  Beasts-prefixed node, so a heroic carrier still dodges the worms and Icehowl's charge.
+  Beasts-prefixed node, so a heroic carrier still dodges the worms and Icehowl's charge. A ranged
+  rider of one that waits counts as no carrier, stomp and bomb rules included, until he is at 14%.
 - **Stomp** (`gormok stomp range` → `gormok leave stomp range`): a ranged DPS or healer with no
   snobold inside 22 yd of his centre steps out to 24, searched within 30, near his victim so healers
   stay in reach of whoever they keep up: the lockout is 20 yd centre to centre, and `spellDistance`
@@ -632,8 +642,9 @@ and the breath both at 15-16 s, as it fades, in either order, and Ferocious Butt
 post-daze breath lands 0-1 s after the stun, from where he stood in it unless the Whirl beat it and
 he is following the thrown tank.
 
-On heroic he is immune to `SPELL_EFFECT_DISPEL`, so Tranquilizing Shot cannot remove Frothing Rage;
-the hunters' generic `tranquilizing shot enrage` node covers normal only.
+Tranquilizing Shot removes Frothing Rage on every difficulty (core `69ac8258c` dropped his heroic
+immunity to dispels), through the hunters' generic `tranquilizing shot enrage` node. Not yet seen in
+play: every charge was clean in the 30 pulls on `9aed8c1b4`.
 
 **What the bots do.**
 
@@ -735,7 +746,7 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
   and he isn't passive; no drag, since every charge starts at the centre and ends at the wall
   (guide: tank him at a wall).
 - **Defensive** (`icehowl frothing rage` → `icehowl tank defensive`): his victim under Frothing Rage
-  casts `NextTankDefensive`, the only answer on heroic. `nb.defensive`.
+  casts `NextTankDefensive`, for the rage a hunter doesn't strip. `nb.defensive`.
 - **Nitro into the daze** (`icehowl daze nitro`, `ACTION_RAID + 3`): a melee bot or tank free to
   move, Nitro Boosts ready, 10+ yd short of his melee range with 3+ s of Staggered Daze left uses
   them, and `reach melee` walks inside the boost. One try per daze, so a use that fails can't hold
@@ -745,6 +756,15 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
   before. The guide spends everything in the stun; the health floors cover a raid that never lands a
   clean charge. The base tank-held gate still ANDs: his victim clears at the jump, so it re-arms
   3-5 s into the daze.
+- **Burst from the daze's start**: two nodes cast inside their own action, since the base gate zeroes
+  a cooldown by its action name and no multiplier lifts another's zero. They live here, not in the
+  shared gate, by the user's call. `nb.burst`.
+  - `icehowl daze lust` (`ACTION_EMERGENCY + 1`): any shaman bot with Heroism or Bloodlust ready and
+    neither Sated nor Exhaustion on it, so the first cast shuts out the rest.
+  - `icehowl daze burst` (`ACTION_RAID + 4`): a DPS bot with him targeted and in reach (melee or spell
+    range) runs one class, racial, trinket or tinker cooldown a tick (`IcehowlDazeCooldowns`), each
+    once a daze. The rotation keeps Army of the Dead (its channel would eat the stun), Readiness,
+    Fire Elemental Totem, potions and the tanks' own.
 
 ## Known gaps
 
@@ -819,14 +839,15 @@ Scenario `totc-beasts` ([raid test runs](../../systems/raid-test-runs.md)): Barr
 clicker Call of the Crusade. Three tanks and four healers at 25, two and two at 10; the pick needs a
 paladin for the Impale reset.
 
-**Done** on round 3 at 25H (window 7: kills with 1/3/3 deaths) and round 4's 10H check (window 8:
-three kills, 0 deaths), then clean 10/10/9 and 10/9/10 of 10 per roster design under the 8-of-10
-rule on core `36aa5ea3b` (windows 64, 67b). Reopened for the user's manual-raid notes (round 5:
-ranged snobold picks in spell range, ranged hitting him through the daze) and done again at 25H; no
-10H check after it. Baseline (window 107, `4d5cf030b`): clean 9/10/10, 30 kills of 30, median 1
-death, median kill 6:51; no ranged `reach spell` walk on a snobold pick with Gormok up, a 3-16 yd
-stomp step in 9 pulls, ranged moving a median 0% of a daze, the first breath after a daze freezing
-5.6.
+**Done** at 25H under the 8-of-10 rule, the 10H check passed before round 5 (three kills, 0 deaths),
+none after it. Reopened for the user's manual-raid notes (round 5: ranged snobold picks in spell
+range, ranged hitting him through the daze) and done again, then for a faster kill (round 6: the last
+two snobolds left for the walk-in, lust and cooldowns from the daze's start), untested.
+
+**Baseline** for round 6, 25H on `9aed8c1b4`: clean 10/9/10 of 10 per roster design, 30 kills of 30,
+40 deaths, median kill 6:44. Gormok dead at 105.4 s, one snobold outliving him in 6 pulls, the last
+of them dead by +9.3 s, the worms attacking at +15.4 s; the worm stage 146.6 s. In the first daze lust
+at +3.5 s, a DPS bot's first cooldown at +5.7 s, him losing 23.6% of his health.
 
 **Open** (round 4's ranking, none picked since):
 
@@ -850,8 +871,9 @@ Position, verdicts and movement come from the raid-agnostic streams. The Beasts 
 | `hop` | A paladin bot's Impale reset deal: `cast <tank guid>` or `none` |
 | `poolmove` | The walk out of a pool with no worm engaged: `move <yd>`, `hold`, `clear`, `none`, `locked`, `stunned` |
 | `nitro` | An event per Nitro Boosts use: `cure <walk yd>`, `daze <yd short of his melee range>` |
+| `burst` | An event per lust or cooldown the daze nodes cast: its action name. No Death Wish or Recklessness: their actions return `false` on a cast too |
 | `defensive` | The tank defensive picked, `covered` (one running) or `none` |
-| `snobold` | A DPS's pick, `<rider guid> <rider role>`, `far` (a ranged DPS with every candidate out of spell range, Gormok engaged) or `none`; kept current under a skull |
+| `snobold` | A DPS's pick, `<rider guid> <rider role>` or `<snobold guid> free`, `left` (one waits for Gormok's death), `far` (a ranged DPS with every candidate out of spell range, Gormok engaged) or `none`; kept current under a skull |
 | `dps` | A DPS bot's target, `<branch> <guid>` with branch `skull`, `snobold`, `gormok`, `acidmaw`, `mobile` or `icehowl`, or `none`. Written when a trigger or the rule asks |
 | `charge` | 0 none, 1 crash, 2 gaze, 3 charge, 4 daze, 5 rage. Per instance |
 | `gaze` | The gaze target. Per instance |
@@ -895,7 +917,9 @@ trace opened at his engage, 544.15 s into one whose first `pull` is `bossstate`,
   it (nearest snapshot), dodge branches per bot and Trample victims; per daze each bot's 15 s from
   it, by share of its living snapshots moving: yards walked, the action owning most accepted `move`
   rows and its own casts (triggered ones left out since procs outnumber them several times over),
-  and its `nitro daze` uses.
+  its `nitro daze` uses, and the raid's burst: seconds from the daze to lust and to each DPS bot's
+  first cooldown (the rotation's `act` rows, `burst`, and Death Wish's and Recklessness' `cast` rows),
+  and his health at both ends; then every lust cast, in a daze or not.
 - `--breath`: per Arctic Breath its target, who froze (applies within 1 s) with their `nb.spread`,
   who the cone held in the snapshot nearest the cast (30° or 12° off the target's bearing),
   `nb.arc`, `nb.breath`, the bots holding a bearing, seconds since his last Whirl `cast` row and
@@ -903,9 +927,11 @@ trace opened at his engage, 544.15 s into one whose first `pull` is `bossstate`,
   that end, and times frozen per bot, those first breaths' freezes set beside the rest's; with no
   `cast` row (25N) his `aura` applies grouped into breaths, target
   `?` and no cone.
-- `--snobold`: Snobolled! 66406 spans per rider with role and seconds carried, each DPS's picks by
-  rider role, and per ranged DPS its `reach spell` and stomp walks (count, yards) on a snobold pick
-  with Gormok engaged. Only `reach spell` rows are a far chase; a stomp walk alone is a ranged
+- `--snobold`: Snobolled! 66406 spans per rider with role and seconds carried; per throw Gormok's
+  health and how long the snobold lived; the snobolds alive at his death with their health, when the
+  last one died and the worms attacked, counted from it, and who died up to 20 s into the worms; each
+  DPS's picks by rider role, and per ranged DPS its `reach spell` and stomp walks (count, yards) on a
+  snobold pick with Gormok engaged. Only `reach spell` rows are a far chase; a stomp walk alone is a ranged
   already in reach standing inside his 22 yd.
 - `--bomb`: per bomb its target (the nearest member), the 66317 hits up to 1.5 s past the modelled
   impact, each given to the nearest bomb whose window holds it, who stood within 8 yd at the impact,

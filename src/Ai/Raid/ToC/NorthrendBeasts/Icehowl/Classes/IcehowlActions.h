@@ -1,6 +1,8 @@
 #ifndef PLAYERBOTS_RAID_TOCACTIONS_ICEHOWL_H
 #define PLAYERBOTS_RAID_TOCACTIONS_ICEHOWL_H
 
+#include <unordered_map>
+
 #include "Action.h"
 #include "AttackAction.h"
 #include "MovementActions.h"
@@ -63,6 +65,27 @@ public:
 private:
     uint32 _triedMs = 0;
     bool _tried = false;
+};
+
+class IcehowlDazeLustAction : public Action
+{
+public:
+    static constexpr char const* Name = "icehowl daze lust";
+
+    IcehowlDazeLustAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IcehowlDazeBurstAction : public Action
+{
+public:
+    static constexpr char const* Name = "icehowl daze burst";
+
+    IcehowlDazeBurstAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+
+private:
+    std::unordered_map<char const*, uint32> _usedMs;
 };
 
 #endif

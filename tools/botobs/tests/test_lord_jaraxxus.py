@@ -691,6 +691,74 @@ class HeroicCover(unittest.TestCase):
         self.assertIn("15.0!", out.getvalue())
 
 
+VOLCANO = 4294968305
+
+
+def finish_pull(latched: bool = True) -> list[dict]:
+    """He falls 1% a second from 72%, so 12% comes at 60 s and he dies at 72. A portal shows at 20 s, the
+    volcano at 65. Frost turns to it at 66 s, Shiv never does and dies at 70; Volley dies before the 12%."""
+    records = [
+        {"e": "hdr", "v": 13, "ts": 1789650000000, "map": 649, "inst": 9, "diff": 3,
+         "boss": "lord-jaraxxus", "roster": [
+             {"g": TANK, "n": "Bulwark", "r": "tank", "c": "warrior", "h": 0},
+             {"g": MAGE, "n": "Frost", "r": "ranged", "c": "mage", "h": 0},
+             {"g": ROGUE, "n": "Shiv", "r": "melee", "c": "rogue", "h": 0},
+             {"g": HUNTER, "n": "Volley", "r": "ranged", "c": "hunter", "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "lord-jaraxxus", "src": "engage"},
+        {"t": 1, "e": "unit", "g": BOSS, "en": lj.NPC_JARAXXUS, "n": "Lord Jaraxxus", "b": 1},
+        {"t": 1, "e": "unit", "g": PORTAL, "en": lj.NPC_NETHER_PORTAL, "n": "Nether Portal"},
+        {"t": 1, "e": "unit", "g": VOLCANO, "en": lj.NPC_INFERNAL_VOLCANO, "n": "Infernal Volcano"},
+        {"t": 30000, "e": "death", "g": HUNTER, "killer": BOSS},
+        {"t": 70000, "e": "death", "g": ROGUE, "killer": BOSS},
+        {"t": 72000, "e": "end", "out": "kill"},
+    ]
+    if latched:
+        records += [{"t": 0, "e": "note", "g": TANK, "k": "jaraxxus.finish", "txt": "0"},
+                    {"t": 60100, "e": "note", "g": TANK, "k": "jaraxxus.finish", "txt": "1"}]
+    for when in range(0, 72000, 1000):
+        units = [[BOSS, 0.0, 0.0, 0.0, 0.0, 72.0 - when / 1000, 0.0, TANK, 0, 0, 0, 0],
+                 [TANK, 1.0, 0.0, 0.0, 0.0, 100.0, 0.0, BOSS, 0, 0, 0, 0],
+                 [MAGE, 20.0, 0.0, 0.0, 0.0, 100.0, 80.0, VOLCANO if when >= 66000 else BOSS, 0, 0, 0, 0],
+                 [ROGUE, 2.0, 0.0, 0.0, 0.0, 100.0 if when < 70000 else 0.0, 0.0, BOSS, 0, 0, 0, 0]]
+        if 20000 <= when <= 34000:
+            units.append([PORTAL, 15.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0])
+        if when >= 65000:
+            units.append([VOLCANO, -15.0, 0.0, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0])
+        records.append({"t": when, "e": "snap", "u": units, "hz": []})
+    return records
+
+
+class Finish(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.traces = {}
+        for latched in (True, False):
+            path = pathlib.Path(cls.folder.name) / f"649_{9 if latched else 10}_lord-jaraxxus_1789650000.ndjson"
+            path.write_text("\n".join(json.dumps(rec) for rec in finish_pull(latched)) + "\n", encoding="utf-8")
+            cls.traces[latched] = Trace(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_the_last_wave_and_the_finish_each_run_to_the_end(self):
+        row = lj.finish(self.traces[True])
+        self.assertEqual(row["wave"], {"kind": "volcano", "t": 65000, "health": 7.0, "left": 7000, "deaths": [ROGUE]})
+        self.assertEqual(row["low"], {"t": 60000, "health": 12.0, "left": 12000, "deaths": [ROGUE]})
+        self.assertEqual(row["latch"], 60100)
+        self.assertAlmostEqual(row["adds"], 6 / 22)
+
+    def test_finish_prints_both_starts(self):
+        for latched, said in ((True, "latched 1:00.100"), (False, "never latched")):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                lj.show_finish(self.traces[latched])
+            self.assertIn("last wave: volcano at 1:05.000, him 7.0%, 7.0 s to the end, died in them: Shiv", out.getvalue())
+            self.assertIn(f"12% or less from 1:00.000 ({said}), 12.0 s to the end, DPS on adds 27% of it, died in them:"
+                          " Shiv", out.getvalue())
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

@@ -174,7 +174,7 @@ bool GetFireBombDodgeAnchor(PlayerbotAI* botAI, Position& anchor)
 
     Player* bot = botAI->GetBot();
     bool const meleeDps = !IsBeastsTank(bot) && !PlayerbotAI::IsHeal(bot) && !PlayerbotAI::IsRanged(bot);
-    if (meleeDps || IsCarryingSnobold(bot))
+    if (meleeDps || BringsSnoboldToMelee(botAI, gormok))
     {
         anchor = gormok->GetPosition();
         return true;

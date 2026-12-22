@@ -9,6 +9,7 @@
 #include "EncounterHelpers.h"
 #include "IcehowlBreath.h"
 #include "IcehowlCharge.h"
+#include "IcehowlDaze.h"
 #include "JormungarsPools.h"
 #include "LastMovementValue.h"
 #include "NorthrendBeastsState.h"
@@ -27,11 +28,18 @@ constexpr uint32 DODGE_LATCH_MS = 5000;
 constexpr uint32 DODGE_STALL_MS = 500;
 constexpr float DODGE_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 DAZE_NITRO_RETRY_MS = 15000;
+constexpr uint32 DAZE_BURST_RETRY_MS = 15000;
 
 void NoteDodge(Player* bot, std::string const& branch)
 {
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "nb.dodge", branch);
+}
+
+void NoteBurst(Player* bot, char const* cooldown)
+{
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "nb.burst", cooldown);
 }
 }
 
@@ -229,4 +237,37 @@ bool IcehowlDazeNitroAction::Execute(Event /*event*/)
     }
 
     return true;
+}
+
+bool IcehowlDazeLustAction::Execute(Event /*event*/)
+{
+    char const* lust = GetIcehowlDazeLust(botAI);
+    if (!lust || !botAI->CastSpell(lust, bot))
+        return false;
+
+    NoteBurst(bot, lust);
+    return true;
+}
+
+bool IcehowlDazeBurstAction::Execute(Event /*event*/)
+{
+    if (!IcehowlDazeBurstOpen(botAI))
+        return false;
+
+    uint32 const now = getMSTime();
+    for (char const* cooldown : IcehowlDazeCooldowns(bot))
+    {
+        auto const used = _usedMs.find(cooldown);
+        if (used != _usedMs.end() && getMSTimeDiff(used->second, now) < DAZE_BURST_RETRY_MS)
+            continue;
+
+        if (!botAI->DoSpecificAction(cooldown, Event(), true))
+            continue;
+
+        _usedMs[cooldown] = now;
+        NoteBurst(bot, cooldown);
+        return true;
+    }
+
+    return false;
 }

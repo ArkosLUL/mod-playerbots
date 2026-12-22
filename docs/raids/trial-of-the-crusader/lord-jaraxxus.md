@@ -43,8 +43,9 @@ guide's Portal/Volcano times (60 s, 120 s, …) are not this core's.
 
 **Interrupts.** His immunity set (`creature_immunities` −286) holds SILENCE and STUN but not
 INTERRUPT: Kick, Pummel, Shield Bash, Counterspell, Wind Shear, Mind Freeze and a Felhunter's Spell
-Lock land, Silencing Shot and Silence do not. The Fel Fireball DoT is Magic, so the generic party
-dispels strip it.
+Lock land, Silencing Shot and Silence do not. The lockout stops only spells a silence could (core
+`bb5f0b584`), so a kicked Fel Fireball no longer cancels the Infernal Eruption, fire too. The Fel
+Fireball DoT is Magic, so the generic party dispels strip it.
 
 **Fel Lightning.** Each jump takes the nearest player in sight within 10 yd of the last victim (the
 magic default; no `spell_jump_distance` row) by `IsWithinDist`, which adds both combat reaches:
@@ -120,6 +121,11 @@ The Warcraft Tavern guide, reconciled with the script:
   him on its staging stand ([README.md](README.md#pre-pull-staging)).
 - **Kill order**, everyone but tanks and healers, oldest (lowest guid) first: heroic Portal, Volcano,
   Mistress, Infernal; normal Mistress, then Infernal. Portal and Volcano stop the spawns.
+- **Finish burn** (the user's call): from 12% of his health (`JARAXXUS_FINISH_HEALTH_PCT`), latched per
+  instance while he fights, a DPS bot starts no add: it finishes the one it is on, then stays on him.
+  Assist tanks keep picking adds up. 12% is his last ~20 s at any raid size, his health and the
+  raid's damage scaling together: three or four loose Infernals from a Volcano, against 11-14 s more
+  for killing it (25H: the kill came 20 s after 12% with no wave in between, 33 s with one).
 - **Tanks**: main tank on the boss; assist tank 0 on Mistresses, assist tank 1 on Infernals, taunting
   its add back off anyone else, tanks included; a lone assist tank takes Mistresses first. Tank 1
   takes an Infernal on another player first (Fel Streak lands on anyone, and its 50,000 threat keeps
@@ -128,7 +134,8 @@ The Warcraft Tavern guide, reconciled with the script:
   is not walked to the portal for cleave: it spawns 15 yd from him anyway.
 - **Heroic Portal**: melee DPS bots targeting one or inside 12 yd of it keep 14 yd from it, from 1 s
   before its next Mistress (its aura's periodic timer) until each of its Mistresses has a victim,
-  stepping out toward him, where the melee go once she has picked; ranged keep killing it. The guide
+  stepping out toward him, where the melee go once she has picked; ranged keep killing it. In the
+  finish burn only a melee still on the portal does. The guide
   has no such step; it follows from her arrival hit and nearest-unit opener. A portal living past
   12 s drops a second Mistress: on three 25H kills (2026-10-22 to 10-25) with a human assist tank,
   the old hold (until she was on a tank) kept melee off portal 2 for 3-7 s, it lived 12.3-13.5 s,
@@ -239,7 +246,8 @@ plugs in by predicting its own hit and wiring the two nodes and the holds below.
 Direct, no icon or `rti` ([README.md](README.md#targeting-is-direct-no-raid-icons)).
 
 - **DPS** (`IsToCDpsBot`): `GetJaraxxusDpsTarget`, while the gate is open: a player's skull on him
-  or an add, else the kill-order add, else him once in combat.
+  or an add, else the kill-order add (in the finish burn only the one it is on), else him once in
+  combat.
   `jaraxxus dps target guard` zeroes `dps assist`.
 - **Tanks** `Attack()` their unit from their hold. `jaraxxus tank target guard` zeroes `tank assist`
   on the three holds' own trigger tests (`JaraxxusMainTankHolds`, `JaraxxusAssistTankHolds`), so a
@@ -312,13 +320,17 @@ Scenario `totc-jaraxxus` ([raid test runs](../../systems/raid-test-runs.md)): Ba
 the gossip, a retry at once ([pull and wipe](#pull-and-wipe)). Three tanks and four
 healers at 25, two and two at 10; the pick needs a mage to Spellsteal Nether Power.
 
-**Done** on first data: 25H kills with 0/0/1 deaths per roster design (window 4, `1a95e2554`) and 10H
-three kills with 0 (window 5, `0c08a0922`), then clean 10/10/10 under the 8-of-10 rule on core
-`36aa5ea3b` (window 64, `75bd5a0f4`). Baseline (window 106, `891b80df7`, five 25H pools per design):
-clean 5/5/5, 15 kills of 15, median 0 deaths, median kill 3:30.
+**Done** on first data: 25H kills with 0/0/1 deaths per roster design (`1a95e2554`) and 10H three
+kills with 0 (`0c08a0922`), then clean 10/10/10 under the 8-of-10 rule on `75bd5a0f4`. Reopened for a
+faster kill (the finish burn), untested.
 
-**Open:** Fel Lightning took 4 of window 106's 5 deaths, three of them melee in one toc25 (A) chain
-at 0:25; unread against the no-spread's reopen test ([tactics](#tactics)).
+**Baseline**, 25H on `9aed8c1b4`: clean 10/10/9 of 10, 30 kills of 30, 22 deaths, median kill 3:46;
+12% at 192 s, 33 s from there to the kill with 45% of the DPS bots' time on adds, 1 death in them.
+Builds on a core before `bb5f0b584` killed him in 3:13-3:30 whenever a kick cancelled a Volcano, so
+compare none of them.
+
+**Open:** Fel Lightning took 21 of the 22 deaths, in 8 pulls; unread against the no-spread's reopen
+test ([tactics](#tactics)).
 
 ## What a trace answers
 
@@ -330,6 +342,7 @@ the five multipliers and the six rules. The Jaraxxus rows, under `--notes jaraxx
 |---|---|---|
 | `netherpower` | latch | His Nether Power stacks, the only record: his auras are never traced |
 | `focus` | latch | The DPS kill-order add's guid, `0` for none; kept current under a skull |
+| `finish` | latch | `1` from the finish burn's start to his death or a wipe |
 | `absorb` | latch | The Incinerate Flesh target's absorb left, `0` with none: a heal row reads `a = 0` under it |
 | `dps` | per bot | The DPS pick's branch: `skull`, `add`, `boss`, `none`. No reader section |
 | `addtank` | per assist tank | The add it holds, `0` for none; absent when every assist tank is human |
@@ -369,3 +382,6 @@ banner names declared probes the pull never wrote.
 - `--cover`: per Burning Inferno against its first tick, hits, damage and deaths; the raid cooldowns
   cast within 5 s either side, the `toc.cover` deal, the personal buttons and `toc.personal` picks,
   and the Evasion or Deterrence spent; how many were covered by 1 s past the first tick.
+- `--finish`: from the last portal or volcano to appear, and from his first sample at 12% or less, his
+  health, the seconds to the end and who died in them; when the bots latched the finish, and the
+  share of the DPS bots' target samples from 12% on spent on adds.

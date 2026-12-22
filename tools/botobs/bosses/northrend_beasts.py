@@ -6,11 +6,13 @@ Breath, snobolds, Fire Bomb, the worms and the Toxin cure.
     northrend_beasts.py <file> --stage     which beasts were up when, deaths per stage, each beast's engage
     northrend_beasts.py <file> --tanks     tank duties, Gormok's victims with Impale stacks, swaps, defensives
     northrend_beasts.py <file> --targets   each DPS bot's time on its nb.dps pick, another beast or neither
-    northrend_beasts.py <file> --charge    every Icehowl charge: gaze, lane, outcome, who stood at its end, the daze
+    northrend_beasts.py <file> --charge    every Icehowl charge: gaze, lane, outcome, who stood at its end, the daze,
+                                           how soon lust and the DPS cooldowns came in it and what it cost him
     northrend_beasts.py <file> --breath    every Arctic Breath: target, who froze, the cone, spread, nb.breath, his walk,
                                            the time since a daze
-    northrend_beasts.py <file> --snobold   who carried a snobold and for how long, what the DPS picked, and
-                                           the ranged walks toward a snobold pick while Gormok is up
+    northrend_beasts.py <file> --snobold   who carried a snobold and for how long, each throw, the snobolds alive
+                                           at Gormok's death and the last one's death against the worms' attack,
+                                           what the DPS picked, and the ranged walks toward a pick while he is up
     northrend_beasts.py <file> --bomb      every Fire Bomb: target, impact hits, who stood inside, dodges
     northrend_beasts.py <file> --worms     worm forms, emerges, Spew, pools, Sweep, the worm-tank gap, worm
                                            swings on non-tanks, threat brakes, Spray, caster spread, holds
@@ -70,6 +72,10 @@ What the generic views get wrong here, and what this reads instead:
   removal cured when a pulse hit the carrier within 250 ms of it.
 - **`nb.nitro` is an event**, one row per Nitro Boosts use: `cure <yd>` on a cure or run walk that
   long, `daze <yd>` that far short of Icehowl's melee range. `--cure` and `--charge` list them.
+- **A burst cooldown shows in three places.** The `icehowl daze` nodes run one inside their own action,
+  so its `act` row carries the node's name and `nb.burst` the cooldown's; one out of the bot's own
+  rotation is an `act` row under its own name. A warrior's Death Wish and Recklessness report failure
+  even when they go out, so only their `cast` rows show them. `--charge` takes the first of any.
 - **A Bile pulse names Dreadscale as its source**, never the carrier, so `--cure` gives each hit to the
   carrier nearest its victim within the pulse's 10 yd, in the snapshot nearest the hit.
 - **Where the mobile worm's chase settles is no fixed figure**: inside melee range the core walks it at
@@ -127,6 +133,14 @@ CHARGE_ACTIVE = ("1", "2", "3")
 CHARGE_OUTCOMES = {"0": "none", "4": "daze", "5": "rage"}
 # Staggered Daze's stun
 DAZE_MS = 15000
+LUST = (2825, 32182)
+BURST_COOLDOWNS = frozenset((
+    "death wish", "recklessness", "avenging wrath", "rapid fire", "bestial wrath", "readiness", "blade flurry",
+    "adrenaline rush", "killing spree", "shadowfiend", "summon gargoyle", "army of the dead", "elemental mastery",
+    "fire elemental totem", "presence of mind", "arcane power", "icy veins", "combustion", "mirror image",
+    "metamorphosis", "force of nature", "berserk", "berserking", "blood fury", "use trinket", "use tinker"))
+DEATH_WISH_RECKLESSNESS = (12292, 1719)
+BURST_SOON_MS = 2000
 
 SWAP_TAUNT = "gormok tank swap taunt"
 
@@ -151,6 +165,7 @@ POST_DAZE_BREATH_MS = 10000
 BREATH_STATES = {"0": "off", "1": "up", "2": "grace", "3": "moving", "4": "daze"}
 # A bomb's `ttl` is a model of the impact, so its hits are read this far past it.
 BOMB_HIT_SLACK_MS = 1500
+WALK_IN_DEATHS_MS = 20000
 
 
 def pull_end(trace: Trace) -> int:
@@ -583,6 +598,7 @@ def charges(trace: Trace) -> list[dict]:
             "dodges": dict(branches),
             "trampled": [rec.get("d") for rec in tramples if start <= rec["t"] <= stop + TRAMPLE_SLACK_MS],
             "daze": daze_movement(trace, stop, min(stop + DAZE_MS, end)) if outcome == "daze" else None,
+            "burst": daze_burst(trace, stop, min(stop + DAZE_MS, end)) if outcome == "daze" else None,
         })
     return out
 
@@ -619,6 +635,41 @@ def daze_movement(trace: Trace, start: int, stop: int) -> dict[int, dict]:
     return out
 
 
+def daze_burst(trace: Trace, start: int, stop: int) -> dict:
+    """What `[start, stop)` spent: the first lust as (ms from the start, caster) or None, each DPS bot's
+    first cooldown as ms from the start, how many DPS bots there were, and his health at either end."""
+    bots = dps_bots(trace)
+    uses = casts_of(trace, DEATH_WISH_RECKLESSNESS)
+    uses += [(rec["t"], rec.get("g")) for rec in notes(trace, "nb.burst") if rec.get("txt") in BURST_COOLDOWNS]
+    uses += [(rec["t"], rec.get("g")) for rec in trace.of("act")
+             if rec.get("vd") == "OK" and rec.get("a") in BURST_COOLDOWNS]
+    first: dict[int, int] = {}
+    for when, guid in sorted(use for use in uses if start <= use[0] < stop and use[1] in bots):
+        first.setdefault(guid, when - start)
+    lust = next(((when - start, guid) for when, guid in lusts(trace) if start <= when < stop), None)
+    return {"lust": lust, "first": first, "bots": len(bots),
+            "health": (beast_health(trace, NPC_ICEHOWL, start), beast_health(trace, NPC_ICEHOWL, stop))}
+
+
+def casts_of(trace: Trace, spells: tuple[int, ...]) -> list[tuple[int, int]]:
+    return sorted((rec["t"], rec.get("s", 0)) for rec in trace.of("cast") if rec.get("sp") in spells)
+
+
+def lusts(trace: Trace) -> list[tuple[int, int]]:
+    return casts_of(trace, LUST)
+
+
+def show_burst(trace: Trace, burst: dict) -> None:
+    lust = "no lust" if burst["lust"] is None else (
+        f"lust {burst['lust'][0] / 1000:+.1f} s ({trace.name(burst['lust'][1])})")
+    line = f"    burst: {lust}, {len(burst['first'])} of {burst['bots']} DPS bots on a cooldown"
+    if burst["first"]:
+        soon = sum(1 for when in burst["first"].values() if when <= BURST_SOON_MS)
+        line += (f", the first at a median {statistics.median(burst['first'].values()) / 1000:+.1f} s,"
+                 f" {soon} within {BURST_SOON_MS // 1000} s")
+    print(f"{line}; him {health_text(burst['health'][0])} -> {health_text(burst['health'][1])}")
+
+
 def show_charge(trace: Trace) -> None:
     print("ICEHOWL CHARGE")
     rows = charges(trace)
@@ -643,6 +694,7 @@ def show_charge(trace: Trace) -> None:
             print(f"    nb.dodge {trace.name(guid)[:14]:14} " + ", ".join(
                 f"{name} {n}" for name, n in counts.most_common()))
         if row["daze"] is not None:
+            show_burst(trace, row["burst"])
             show_daze(trace, row["daze"])
             boosts = [use for use in nitro_uses(trace, "daze") if row["stop"] <= use[0] < row["stop"] + DAZE_MS]
             print("    nb.nitro: " + (", ".join(f"{trace.name(guid)} {yards} yd at {clock(when)}"
@@ -650,6 +702,10 @@ def show_charge(trace: Trace) -> None:
 
     tally = collections.Counter(row["outcome"] for row in rows)
     print("\n  " + ", ".join(f"{outcome} {n}" for outcome, n in tally.most_common()))
+    dazes = [row["stop"] for row in rows if row["outcome"] == "daze"]
+    print("  lust: " + (", ".join(
+        f"{clock(when)} {'in a daze' if any(start <= when < start + DAZE_MS for start in dazes) else 'outside a daze'}"
+        for when, _ in lusts(trace)) or "none"))
 
 
 def nitro_uses(trace: Trace, kind: str) -> list[tuple[int, int, str]]:
@@ -853,12 +909,71 @@ def rider_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
 
 
 def snobold_picks(trace: Trace) -> dict[int, collections.Counter]:
-    """`nb.snobold` per DPS by the rider's role it picked, `none` for no pick, `far` for none in a
-    ranged DPS's spell range."""
+    """`nb.snobold` per DPS by the rider's role it picked, `free` for one with no rider, `none` for no
+    pick, `far` for none in a ranged DPS's spell range, `left` for the last two left for the walk-in."""
     def role_of(text: str) -> str:
         words = text.split()
         return words[1] if len(words) > 1 else (words[0] if words else "")
     return branch_counts(trace, "nb.snobold", role_of)
+
+
+def last_alive(trace: Trace, guids: set[int]) -> int | None:
+    return max((snap["t"] for snap in frames(trace) for row in snap.get("u", []) if row[0] in guids and row[5] > 0),
+               default=None)
+
+
+def snobold_throws(trace: Trace) -> list[dict]:
+    """Per Snobolled! apply: when, the snobold, its rider, Gormok's health then, and when the snobold was
+    last sampled alive (None if never sampled)."""
+    vassals = guids_of_entry(trace, NPC_SNOBOLD_VASSAL)
+    out = []
+    for rec in trace.of("aura"):
+        if rec.get("sp") != SPELL_SNOBOLLED or rec.get("r") or rec.get("s") not in vassals:
+            continue
+        out.append({"t": rec["t"], "snobold": rec["s"], "rider": rec.get("d", 0),
+                    "gormok": beast_health(trace, NPC_GORMOK, rec["t"]), "dead": last_alive(trace, {rec["s"]})})
+    return out
+
+
+def snobold_ends(trace: Trace) -> dict | None:
+    """How Gormok's death left the snobolds: when he died, the health of each one alive then, when the
+    last one was sampled alive, when a worm first had a target, and the deaths from his death to
+    `WALK_IN_DEATHS_MS` past that attack. None while he outlives the trace."""
+    died = last_alive(trace, guids_of_entry(trace, NPC_GORMOK))
+    if died is None or died > pull_end(trace) - NEAREST_TOLERANCE_MS:
+        return None
+    vassals = guids_of_entry(trace, NPC_SNOBOLD_VASSAL)
+    then = next(snap for snap in frames(trace) if snap["t"] == died)
+    engaged = first_engaged(trace)
+    attack = min((engaged[entry] for entry in (NPC_ACIDMAW, NPC_DREADSCALE) if entry in engaged), default=None)
+    stop = (attack if attack is not None else pull_end(trace)) + WALK_IN_DEATHS_MS
+    return {
+        "died": died,
+        "alive": sorted((row[5] for row in then.get("u", []) if row[0] in vassals and row[5] > 0), reverse=True),
+        "last": last_alive(trace, vassals),
+        "attack": attack,
+        "deaths": [death.get("g") for death in combat_deaths(trace) if died <= death["t"] <= stop],
+    }
+
+
+def show_snobold_ends(trace: Trace) -> None:
+    for row in snobold_throws(trace):
+        lived = "never sampled" if row["dead"] is None else f"{(row['dead'] - row['t']) / 1000:.1f} s"
+        print(f"  thrown {clock(row['t'])} on {trace.name(row['rider'])} ({trace.role(row['rider'])}), Gormok"
+              f" {health_text(row['gormok'])}, lived {lived}")
+
+    ends = snobold_ends(trace)
+    if ends is None:
+        print("  Gormok outlived the trace")
+        return
+    alive = ", ".join(f"{hp:.0f}%" for hp in ends["alive"])
+    line = f"  Gormok dead {clock(ends['died'])}: {len(ends['alive'])} snobold(s) alive" + (f" ({alive})" if alive else "")
+    if ends["last"] is not None:
+        line += f", the last one dead {(ends['last'] - ends['died']) / 1000:+.1f} s"
+    if ends["attack"] is not None:
+        line += f", the worms attack {(ends['attack'] - ends['died']) / 1000:+.1f} s"
+    dead = ", ".join(trace.name(guid) for guid in ends["deaths"]) or "nobody"
+    print(f"{line}; died from there to {WALK_IN_DEATHS_MS // 1000} s into the worms: {dead}")
 
 
 SNOBOLD_CHASE_WALKS = ("reach spell", "gormok leave stomp range")
@@ -898,6 +1013,7 @@ def show_snobold(trace: Trace) -> None:
         for guid, rows in sorted(spans.items(), key=lambda item: -sum(b - a for a, b in item[1])):
             carried = sum(stop - start for start, stop in rows) / 1000
             print(f"  {trace.name(guid)[:14]:14} {trace.role(guid):6} {len(rows):5} {carried:6.1f}")
+    show_snobold_ends(trace)
 
     picks = snobold_picks(trace)
     if not picks:
@@ -1800,10 +1916,12 @@ SECTIONS = (
     ("stage", "which beasts were up when, deaths per stage, each beast's engage", show_stage),
     ("tanks", "tank duties, Gormok's victims with Impale stacks, swaps, defensives", show_tanks),
     ("targets", "each DPS bot's time on its nb.dps pick, another beast or neither, by branch", show_targets),
-    ("charge", "every Icehowl charge: gaze, lane, outcome, who stood at its end, each bot's daze", show_charge),
+    ("charge", "every Icehowl charge: gaze, lane, outcome, who stood at its end, how soon lust and the cooldowns"
+     " came in a daze, each bot's daze", show_charge),
     ("breath", "every Arctic Breath: target, who froze, who the cone predicts, spread, nb.breath, his Whirl walk,"
      " the time since a daze", show_breath),
-    ("snobold", "snobold riders, the DPS picks and ranged walks toward a pick", show_snobold),
+    ("snobold", "snobold riders and throws, those alive at Gormok's death and the last one's death against the"
+     " worms' attack, the DPS picks and ranged walks toward a pick", show_snobold),
     ("bomb", "every Fire Bomb: target, impact hits, who stood inside, dodges", show_bomb),
     ("worms", "worm form spans, emerge pickups, Spew wedges, slime pools, Sweep, the mobile worm's gap to its"
      " victim, worm swings on non-tanks, threat brakes, Spray casts, caster spread, hold releases, reposition"

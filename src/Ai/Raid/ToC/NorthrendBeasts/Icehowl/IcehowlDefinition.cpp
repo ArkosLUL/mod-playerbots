@@ -19,6 +19,8 @@ void DefineIcehowl(EncounterBuilder& e)
     e.Node<IcehowlFrothingRageTrigger, IcehowlTankDefensiveAction>(ACTION_RAID + 6);
 
     e.Node<IcehowlDazeNitroTrigger, IcehowlDazeNitroAction>(ACTION_RAID + 3);
+    e.Node<IcehowlDazeBurstTrigger, IcehowlDazeBurstAction>(ACTION_RAID + 4);
+    e.Node<IcehowlDazeLustTrigger, IcehowlDazeLustAction>(ACTION_EMERGENCY + 1);
 
     e.Node(
         "icehowl dps target",

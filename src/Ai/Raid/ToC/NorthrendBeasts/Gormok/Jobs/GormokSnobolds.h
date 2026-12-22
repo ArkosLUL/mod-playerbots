@@ -11,7 +11,7 @@
 
 namespace ToCNorthrendBeasts
 {
-bool IsCarryingSnobold(Player* bot);
+bool BringsSnoboldToMelee(PlayerbotAI* botAI, Unit* gormok);
 
 Unit* GetGormokSnoboldPick(PlayerbotAI* botAI);
 
