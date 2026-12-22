@@ -386,7 +386,9 @@ Restarted for Putricide and Sartharion only (the user, 2026-12-22: "proceed
 with Putricide", then "Let's try all 3" on decision 381): Putricide r37 and
 Sartharion r3, then one window with Putricide at 25N and 25H and Sartharion
 `os`, then stop. Lich King r36 waits for the user's own detailed feedback,
-r35's question on a leftover Shambling with it. Sindragosa r28 waits for a go.
+r35's question on a leftover Shambling with it. Sindragosa r28 (decisions
+382-385, the user's feedback of 2026-12-22) waits for a go; with one she joins
+that window at 25N and 25H.
 
 **Putricide feedback** (the user, 2026-12-22): decisions 374-380 (first
 slimes on the wall by the green tank, one kept all of P1-P2, him held near
@@ -2976,6 +2978,80 @@ still, and the traces agree: in the 12 s after an eruption with an ooze alive,
       Shadron at full pace.
     - A kill near 4:00 loses the second use of 3 min cooldowns (the burst
       window opens at 1:10): the next thing to look at.
+
+Decisions 382-385 are the user's Sindragosa feedback (2026-12-22), measured
+over window 204's 60 pulls on `533cbd94e` (`sg_f4_*.py`, `np_sg_f4*.sh` in the
+scratchpad). They build as Sindragosa r28, at every difficulty.
+
+382. **Sindragosa hunters' Disengage always goes toward the dodge spot**
+    (2026-12-22, a bug in 367). The user: "Fix the disengage so hunters fly to
+    the direction where they need to dodge". 49 of 472 leaps went exactly
+    backwards, away from the spot, and the Cold hit 41 of those hunters; 0 of
+    the 423 right ones. All of them are our `icc sindragosa cold leap`, never
+    the generic `disengage`. In the last snapshot (under 0.13 s old) before a
+    right leap the hunter still faces the pull (233 of 233); before a wrong
+    one it already faces its spot (30 of 32): the stand walk queued under Icy
+    Grip's jump has started, and the leap uses the walk's facing, not the one
+    the action set. Where it is overwritten was not found by reading
+    (`SetOrientation`, `Spell::prepare`, `Unit::JumpTo`, `KnockbackFrom`, the
+    `SMSG_MOVE_KNOCK_BACK` handler): find it, or stop the walk before facing.
+    Mages' Blinks: 0 of 323 wrong. Done when no leap goes the wrong way.
+383. **Sindragosa: one place for every ranged and healer** (2026-12-22, amends
+    209 and 366). The user: "The blistering cold dodge for ranged is still not
+    the same as where they normally stand, we need to make a single
+    positioning for this. Let's pick the one where warlocks drop their
+    demonic circles". That place is S (4449.19, 2484.57), 30 yd off her at L:
+    stand, Cold dodge and circle. Ranged DPS already land on it (0.0 yd off,
+    ground phase); the healers do not: all 747 of their `heal range` runs went
+    to a node about 20 yd from S, back a median 3.8-5.6 s later, 431 not
+    within 20 s, and so did 179 of a paladin under its Frost Resistance Aura
+    (25 yd from M). So:
+    - drop the heal-range nodes: healers dodge to S, that paladin steps out
+      like the other melee (step to Tout 38 yd, the aura reaches 40);
+    - to keep the holder in reach (S to Tout is 40.4 yd, few heals land over
+      38), the holder's Tout turns toward S: 280°/27, 36.7 yd from S (lane may
+      tune 275-290); she turns with it, so the free tank's Cold run moves out
+      of her cone. Back out the turn, not the place, if holders die around a
+      Cold more than now (25H 12 of 116, 25N 6 of 126);
+    - S stays on that ground while it lies 28-36 yd off her, instead of
+      following her 6 yd drift a Cold: in the 25H last phase it had left the
+      circles 6.3 yd behind (22 of 31 teleports ended over 5 yd from the
+      warlock's place). Past the band it moves once, and the circle is cast
+      anew there.
+    Unchained Magic carriers keep their places (368).
+384. **Sindragosa last-phase tombs closer, melee make room** (2026-12-22,
+    replaces 245's spots). The user: "Tombs in Phase 3 should be placed closer
+    to the Sindragosa, melee can adjust to make space for it. The goal is to
+    cut the time needed to move". Now a hide starts 21.6 (A) and 14-15 yd (B)
+    from the tomb for melee, 19.7 and 17.5 for ranged, and every role moves
+    33-36% of the phase. Limits: a hide has to clear the Cold (385), so 27 yd
+    off her with the hide 4 yd behind the tomb; Ice Tomb splashes 10 yd, the
+    code keeps 12. Spots, polar from her (lane may tune 2 yd and 5°):
+    - A 328°/23 (4438.70, 2472.38), its hide 328°/27 (4442.09, 2470.26);
+      B 32°/23 (4438.70, 2496.76), its hide 32°/27 (4442.09, 2498.88);
+    - last-phase M 0°/17 (4436.19, 2484.57), 12.4 yd off both; F 308°/12
+      (4426.58, 2475.11), 11.3 off T, 12.4 off A.
+    Walks to a hide become 15 yd for melee (25 to A and 17 to B before) and 16
+    for ranged (21 and 19). Floor and mesh fine at L and with her 6.3 yd east;
+    each hide is out of her sight for six turns of the ice block. Traps: after
+    one drift B is 12.05 yd off S, after two 10.5, so turn B away from S then;
+    with A up the holder at Tout is out of S's sight, so holder healers dodge
+    behind A (Tout in sight for all six turns, T for three) and stay on S for
+    B, whose hide never sees T.
+385. **Sindragosa last-phase Cold dodged behind the tomb** (2026-12-22). The
+    user: "In phase 3 it makes sense to dodge Blistering Cold behind the
+    Tomb". The tomb does not stop the Cold (70123 ignores line of sight at
+    every difficulty), so its hide has to be outside 25 yd: 384's is at 27.
+    One walk then dodges the Cold and drops Mystic Buffet, and Icy Grip skips
+    anyone already out of her sight there. A tomb stood at the grip in 69 of
+    75 last-phase Colds and lasted until the Cold landed in 65. So in the last
+    phase everyone but the tanks and a carrier with Instability runs from the
+    grip to the newest tomb's hide, round the block; nobody breaks that tomb
+    before the Cold has landed; a warlock teleports to its circle on S and
+    walks on only if its Buffet is due. No tomb up, or a beacon on its spot:
+    S and the melee step, as on the ground. This also ends `OwnColdSpot`'s
+    edge spots 10-24 yd off her: 16 of the 21 healers hit in that phase were
+    on its `own` run.
 
 ## Facts
 
