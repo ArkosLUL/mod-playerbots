@@ -154,11 +154,8 @@ TANK_LINE_YD = radius("TWIN_STACK_IN") + radius("TWIN_TANK_OUT")
 # TWIN_STAND_UNPARK: a bot this close to its stand doesn't walk back
 STAND_YD = radius("TWIN_STAND_UNPARK")
 TIGHT_YD = radius("TWIN_STAND_PARK")
-# a melee bot picks no twin farther than this off its stand
 STACK_REACH_YD = radius("TWIN_STACK_MELEE_REACH")
-# Unit::GetMeleeRange, in 3D: the twins' combat reach 9, a player's 1.5 and 4/3
 MELEE_REACH_YD = 9 + 1.5 + 4 / 3
-# the baseline before the tanks stepped was read with this ground distance
 FLAT_REACH_YD = 12.0
 
 # heroic casts in 6 s; the cast row's own ct wins when it has one
@@ -1574,8 +1571,10 @@ def tank_steps(trace: Trace, samples: Samples | None = None, jobs: Jobs | None =
     end = pull_end(trace)
     twins = twin_guids(trace, samples)
     held = holder_spans(trace, "tv.tank", end)
+    deaths = death_times(trace)
     out = []
     for tank, spans in holder_spans(trace, "tv.step", end).items():
+        spans = cut_at_death(spans, deaths.get(tank, []))
         for index, (value, low, high) in enumerate(spans):
             if value != "out":
                 continue

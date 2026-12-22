@@ -929,6 +929,13 @@ class Reach(unittest.TestCase):
         steps = [(step["tank"], step["twin"], step["t"], step["ms"], step["in"]) for step in vk.tank_steps(self.trace)]
         self.assertEqual(steps, [(BULWARK, "fjola", 20000, 3500, True), (AEGIS, "eydis", 25000, 2000, False)])
 
+    def test_a_step_ends_when_its_tank_dies(self):
+        records = [rec for rec in reach_pull() if not (rec.get("g") == AEGIS and rec["t"] == 27000)]
+        records.insert(-1, {"t": 26000, "e": "death", "g": AEGIS, "killer": EYDIS, "cause": "melee"})
+        with tempfile.TemporaryDirectory() as folder:
+            steps = vk.tank_steps(load(folder, records))
+        self.assertEqual([(step["twin"], step["ms"]) for step in steps], [("fjola", 3500), ("eydis", 1000)])
+
     def test_the_section_prints(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
