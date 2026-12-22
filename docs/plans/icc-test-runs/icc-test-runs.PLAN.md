@@ -387,8 +387,10 @@ with Putricide", then "Let's try all 3" on decision 381): Putricide r37 and
 Sartharion r3, then one window with Putricide at 25N and 25H and Sartharion
 `os`, then stop. Lich King r36 waits for the user's own detailed feedback,
 r35's question on a leftover Shambling with it. Sindragosa r28 (decisions
-382-385, the user's feedback of 2026-12-22) waits for a go; with one she joins
-that window at 25N and 25H.
+382-385, the user's feedback of 2026-12-22) has its go and launches only after
+that window ("Sindragosa will start after the window with Putricide and
+Sartarion"); she is not in it. Sartharion r3 merged `d0c8db2a5`, not run live
+yet.
 
 **Putricide feedback** (the user, 2026-12-22): decisions 374-380 (first
 slimes on the wall by the green tank, one kept all of P1-P2, him held near
@@ -2996,7 +2998,7 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     (`SetOrientation`, `Spell::prepare`, `Unit::JumpTo`, `KnockbackFrom`, the
     `SMSG_MOVE_KNOCK_BACK` handler): find it, or stop the walk before facing.
     Mages' Blinks: 0 of 323 wrong. Done when no leap goes the wrong way.
-383. **Sindragosa: one place for every ranged and healer** (2026-12-22, amends
+383. **Sindragosa: one place for ranged, one for healers** (2026-12-22, amends
     209 and 366). The user: "The blistering cold dodge for ranged is still not
     the same as where they normally stand, we need to make a single
     positioning for this. Let's pick the one where warlocks drop their
@@ -3018,23 +3020,30 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     a median 3.8-5.6 s later, 431 not within 20 s, and so did 179 of a paladin
     under its Frost Resistance Aura (25 yd from M). The user: "Healers can
     stay as is, though if they also have such unnecessary walks we should
-    remove them". So:
-    - drop the heal-range nodes: healers dodge to S, that paladin steps out
-      like the other melee (step to Tout 38 yd, the aura reaches 40);
-    - to keep the holder in reach (S to Tout is 40.4 yd, few heals land over
-      38), the holder's Tout turns toward S: 280°/27, 36.7 yd from S (lane may
-      tune 275-290); she turns with it, so the free tank's Cold run moves out
-      of her cone. Back out the turn, not the place, if holders die around a
-      Cold more than now (25H 12 of 116, 25N 6 of 126);
-    - S stays on that ground, first to last phase, while it lies 28-36 yd off
-      her, and never follows her latch: not after a Cold, not when she lands
-      off L. Past the band it moves once, and the circle is cast anew there.
-      Done when nobody at S walks after a Cold. The air stage stays 3.8 yd
-      off it (S is under 12 yd from a beacon pair).
-    Unchained Magic carriers keep their places (368). Proposed, waits for the
-    user: on heroic a carrier whose Unchained Magic ran out waits there for
-    the next cast (0-5 s later) and leaves only if it is not picked: 240 of
-    520 were picked again within 6 s, after 34 yd of walking to S and back.
+    remove them". On moving the holder to keep him in their reach: "No, tank
+    shouldn't change the positioning, it risks breaking everything else,
+    healers can stay at a different position than ranged dps so that they can
+    heal the tank". So no tank place changes, and:
+    - ranged DPS stand, dodge and drop circles at S;
+    - healers stand and dodge at H, 29 yd east and 6 south of L (4448.19,
+      2478.57), 6 yd from S. The holder at Tout stays within 38 yd of it in
+      96-98% of ground Colds (S 1-2%) and she stays over 25.5 yd off it in
+      93-98%. Floor and mesh fine, sight to T and Tout. The heal-range nodes
+      go. The last phase is in 385;
+    - a paladin under its Frost Resistance Aura steps out like the other melee
+      (step to Tout 38 yd, the aura reaches 40);
+    - S and H stay on that ground, first to last phase, while S lies 28-36 yd
+      off her, and never follow her latch: not after a Cold, not when she
+      lands off L. Past the band they move once, and the circle is cast anew.
+      Done when nobody at S or H walks after a Cold. The air stage stays
+      3.8 yd off S (S is under 12 yd from a beacon pair).
+    Unchained Magic carriers keep their places (368), but place 5 moves to
+    (45.5, -20.5) from L (4464.69, 2464.07, probed): (45, -20) is 21.26 yd
+    from H, under `BACKLASH_KEEP`. Agreed ("Yes, remove the unnecessary
+    Unchained Magic walk"): on heroic a carrier whose Unchained Magic ran out
+    waits there for the next cast (0-5 s later) and leaves only if it is not
+    picked: 240 of 520 were picked again within 6 s, after 34 yd of walking
+    to S and back.
 384. **Sindragosa last-phase tombs closer, melee make room** (2026-12-22,
     replaces 245's spots). The user: "Tombs in Phase 3 should be placed closer
     to the Sindragosa, melee can adjust to make space for it. The goal is to
@@ -3045,15 +3054,15 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     code keeps 12. Spots, polar from her (lane may tune 2 yd and 5°):
     - A 328°/23 (4438.70, 2472.38), its hide 328°/27 (4442.09, 2470.26);
       B 32°/23 (4438.70, 2496.76), its hide 32°/27 (4442.09, 2498.88);
-    - last-phase M 0°/17 (4436.19, 2484.57), 12.4 yd off both; F 308°/12
-      (4426.58, 2475.11), 11.3 off T, 12.4 off A.
+    - last-phase M 0°/17 (4436.19, 2484.57), 12.4 yd off both. T, Tout and F
+      stay (383). F is 9.4 yd from A, inside the splash: the free tank leaves
+      it for each beacon already (326), so check he is 12 yd off A as its tomb
+      lands.
     Walks to a hide become 15 yd for melee (25 to A and 17 to B before) and 16
     for ranged (21 and 19). Floor and mesh fine at L and with her 6.3 yd east;
     each hide is out of her sight for six turns of the ice block. Traps: after
     one drift B is 12.05 yd off S, after two 10.5, so turn B away from S then;
-    with A up the holder at Tout is out of S's sight, so holder healers dodge
-    behind A (Tout in sight for all six turns, T for three) and stay on S for
-    B, whose hide never sees T.
+    A up hides the holder from H, B's hide never sees him (healers: 385).
 385. **Sindragosa last-phase Cold dodged behind the tomb** (2026-12-22). The
     user: "In phase 3 it makes sense to dodge Blistering Cold behind the
     Tomb". The tomb does not stop the Cold (70123 ignores line of sight at
@@ -3061,13 +3070,30 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     One walk then dodges the Cold and drops Mystic Buffet, and Icy Grip skips
     anyone already out of her sight there. A tomb stood at the grip in 69 of
     75 last-phase Colds and lasted until the Cold landed in 65. So in the last
-    phase everyone but the tanks and a carrier with Instability runs from the
-    grip to the newest tomb's hide, round the block; nobody breaks that tomb
-    before the Cold has landed; a warlock teleports to its circle on S and
-    walks on only if its Buffet is due. No tomb up, or a beacon on its spot:
-    S and the melee step, as on the ground. This also ends `OwnColdSpot`'s
-    edge spots 10-24 yd off her: 16 of the 21 healers hit in that phase were
-    on its `own` run.
+    phase, T being the grip:
+    - T-8 s or earlier (median 9.3): the beacon; its player walks to A or B,
+      everyone else keeps 12 yd off. T-13 to T-0.1 (median 1.7): the tomb.
+    - T: the grip pulls everyone she sees; one already hiding stays. Tanks do
+      what they do now.
+    - T+1 to T+6, the cast: melee, ranged and raid healers run round the block
+      to the hide, about 30 yd, 4.3 s, past 25 yd after 3.8. Disengage and
+      Blink go that way and land clear of the tomb. A warlock teleports to its
+      circle on S and walks the 16 yd on only if its Buffet is due.
+    - Holder healers: A up, they stand at S (T in sight for six turns, Tout
+      not) and dodge behind A (Tout in sight for six turns, T for three).
+      Else they stand and dodge at H (T and Tout in sight with B up).
+    - After T+6 each stays hidden until its Buffet is gone (8 s at most),
+      hitting the tomb. The next beacon (median 4.8 s after the Cold lands)
+      takes the other spot.
+    - The tomb's own hold stays: `IsSgTombHeld` keeps the newest one up until
+      the next tomb or until its prisoner is in danger (Asphyxiation 22.5 s
+      in). If it breaks early, the hide is still outside the Cold.
+    - No tomb up, or a beacon on its spot: S, H and the melee step, as on the
+      ground. A heroic carrier with Instability goes to its place, never one
+      under 21.5 yd from the hide in use (node 455 is 15.8 from A's, place 4
+      10.7 from B's).
+    This also ends `OwnColdSpot`'s edge spots 10-24 yd off her: 16 of the 21
+    healers hit in that phase were on its `own` run.
 
 ## Facts
 
