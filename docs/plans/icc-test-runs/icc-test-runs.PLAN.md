@@ -3000,12 +3000,25 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     209 and 366). The user: "The blistering cold dodge for ranged is still not
     the same as where they normally stand, we need to make a single
     positioning for this. Let's pick the one where warlocks drop their
-    demonic circles". That place is S (4449.19, 2484.57), 30 yd off her at L:
-    stand, Cold dodge and circle. Ranged DPS already land on it (0.0 yd off,
-    ground phase); the healers do not: all 747 of their `heal range` runs went
-    to a node about 20 yd from S, back a median 3.8-5.6 s later, 431 not
-    within 20 s, and so did 179 of a paladin under its Frost Resistance Aura
-    (25 yd from M). So:
+    demonic circles". Then, on the overhead recording
+    `sindragosa-25h-20261222-1110-overhead` (trace `631_1_sindragosa_1797930719`):
+    "at 0:49 warlocks were at their circles, ranged DPS is near the circle but
+    not on top of it like warlocks, at 0:52 they moved to another spot... my
+    idea is for ranged dps to stand on the same position where the demonic
+    circle is and eliminate this unnecessary walk". That place is the circles'
+    ground, S at L (4449.19, 2484.57), 30 yd off her: stand, Cold dodge and
+    circle. Cause: the stand is polar from her latch, so it moves whenever she
+    does. In that pull she stood 4.6 yd off L, so the stand was 4.8 yd off the
+    circles; the Cold moved her 6.2 yd more, and at 0:50-0:52 everyone walked
+    after it (warlocks 11 yd). Window 204, ground phase, no carrier: before
+    the grip 33-36% of ranged DPS stand over 3 yd off that ground, and after a
+    Cold 85% (25H) and 70% (25N) walk a median 6.3 yd to the moved stand,
+    though she is then 30.6 yd (median) from the circles. Healers walk more:
+    all 747 of their `heal range` runs went to a node about 20 yd from S, back
+    a median 3.8-5.6 s later, 431 not within 20 s, and so did 179 of a paladin
+    under its Frost Resistance Aura (25 yd from M). The user: "Healers can
+    stay as is, though if they also have such unnecessary walks we should
+    remove them". So:
     - drop the heal-range nodes: healers dodge to S, that paladin steps out
       like the other melee (step to Tout 38 yd, the aura reaches 40);
     - to keep the holder in reach (S to Tout is 40.4 yd, few heals land over
@@ -3013,12 +3026,15 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
       tune 275-290); she turns with it, so the free tank's Cold run moves out
       of her cone. Back out the turn, not the place, if holders die around a
       Cold more than now (25H 12 of 116, 25N 6 of 126);
-    - S stays on that ground while it lies 28-36 yd off her, instead of
-      following her 6 yd drift a Cold: in the 25H last phase it had left the
-      circles 6.3 yd behind (22 of 31 teleports ended over 5 yd from the
-      warlock's place). Past the band it moves once, and the circle is cast
-      anew there.
-    Unchained Magic carriers keep their places (368).
+    - S stays on that ground, first to last phase, while it lies 28-36 yd off
+      her, and never follows her latch: not after a Cold, not when she lands
+      off L. Past the band it moves once, and the circle is cast anew there.
+      Done when nobody at S walks after a Cold. The air stage stays 3.8 yd
+      off it (S is under 12 yd from a beacon pair).
+    Unchained Magic carriers keep their places (368). Proposed, waits for the
+    user: on heroic a carrier whose Unchained Magic ran out waits there for
+    the next cast (0-5 s later) and leaves only if it is not picked: 240 of
+    520 were picked again within 6 s, after 34 yd of walking to S and back.
 384. **Sindragosa last-phase tombs closer, melee make room** (2026-12-22,
     replaces 245's spots). The user: "Tombs in Phase 3 should be placed closer
     to the Sindragosa, melee can adjust to make space for it. The goal is to
