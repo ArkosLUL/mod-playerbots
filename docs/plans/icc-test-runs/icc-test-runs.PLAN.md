@@ -389,8 +389,10 @@ Sartharion r3, then one window with Putricide at 25N and 25H and Sartharion
 r35's question on a leftover Shambling with it. Sindragosa r28 (decisions
 382-385, the user's feedback of 2026-12-22) has its go and launches only after
 that window ("Sindragosa will start after the window with Putricide and
-Sartarion"); she is not in it. Sartharion r3 merged `d0c8db2a5`, not run live
-yet.
+Sartarion"); she is not in it. After r28 merges, one window for her at 25N
+and 25H, then stop (the user on 384: "let's test the one tomb spot"). Merged:
+Sartharion r3 `d0c8db2a5`, Putricide r37 `18506d3c4`; window 205 runs both on
+`18506d3c4`.
 
 **Putricide feedback** (the user, 2026-12-22): decisions 374-380 (first
 slimes on the wall by the green tank, one kept all of P1-P2, him held near
