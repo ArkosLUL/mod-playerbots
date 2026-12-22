@@ -20,12 +20,16 @@ TwinColour SoakColourOf(TwinPull const& pull);
 Position CampStackSpot(TwinCamp camp);
 Position CampTankSpot(TwinCamp camp, TwinColour twin, size_t tankCount);
 Position CampLeadPoint(TwinCamp camp, TwinColour twin, size_t tankCount);
+Position CampStepPoint(TwinCamp camp, TwinColour twin, size_t tankCount, Position const& at, uint32 misses);
 bool ParkedWalkDue(bool& parked, float distance);
 void DealStands(TwinValkyrState& state, Player* bot, uint32 now);
 
 TwinStand GetTwinCampStand(Player* bot);
 Position GetTwinTankSpot(Player* bot, Unit* twin);
 Position GetTwinLeadPoint(Player* bot, Unit* twin);
+Position GetTwinStepPoint(Player* bot, Unit* twin, uint32 misses);
+Position TwinTankHome(Position const& spot, Unit* twin);
+bool TwinOffTheStack(PlayerbotAI* botAI, Unit* twin);
 bool TwinValkyrCampHold(PlayerbotAI* botAI);
 bool TwinValkyrStandWalkDue(PlayerbotAI* botAI);
 }

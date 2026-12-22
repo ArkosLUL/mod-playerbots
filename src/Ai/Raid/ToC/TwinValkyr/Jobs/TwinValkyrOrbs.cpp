@@ -35,6 +35,7 @@ constexpr float TWIN_ORB_SAFE_PASS = TWIN_ORB_BLAST_RADIUS + TWIN_ORB_BLAST_MARG
 constexpr float TWIN_ORB_CATCH_PATH = 2.5f;
 constexpr float TWIN_ORB_PULSE_STRIDE = 3.5f;
 constexpr uint32 TWIN_ORB_PASS_HORIZON_MS = 1500;
+constexpr uint32 TWIN_ORB_STEP_HORIZON_MS = 2500;
 constexpr uint32 TWIN_ORB_PASS_STEP_MS = 100;
 constexpr uint32 TWIN_ORB_WAIT_MS = 3000;
 constexpr uint32 TWIN_ORB_WAIT_GAP_MS = 2000;
@@ -209,7 +210,7 @@ std::vector<OrbHazard> OrbHazards(PlayerbotAI* botAI)
     return hazards;
 }
 
-float ClosestOrbPass(Player* bot, TwinValkyrState const& state, Position const& to, TwinColour held)
+float OrbPass(Player* bot, TwinOrb const& orb, Position const& to, uint32 horizonMs)
 {
     float const fromX = bot->GetPositionX();
     float const fromY = bot->GetPositionY();
@@ -217,7 +218,26 @@ float ClosestOrbPass(Player* bot, TwinValkyrState const& state, Position const& 
     float const walkX = walk > 0.0f ? (to.GetPositionX() - fromX) / walk : 0.0f;
     float const walkY = walk > 0.0f ? (to.GetPositionY() - fromY) / walk : 0.0f;
     float const speed = bot->GetSpeed(MOVE_RUN);
+    float const flight = orb.position.GetExactDist2d(orb.destination);
+    float const flyX = flight > 0.0f ? (orb.destination.GetPositionX() - orb.position.GetPositionX()) / flight : 0.0f;
+    float const flyY = flight > 0.0f ? (orb.destination.GetPositionY() - orb.position.GetPositionY()) / flight : 0.0f;
 
+    float closest = std::numeric_limits<float>::max();
+    for (uint32 ms = 0; ms <= horizonMs; ms += TWIN_ORB_PASS_STEP_MS)
+    {
+        float const seconds = ms / static_cast<float>(IN_MILLISECONDS);
+        float const walked = std::min(speed * seconds, walk);
+        float const flown = std::min(orb.speed * seconds, flight);
+        float const dx = fromX + walkX * walked - (orb.position.GetPositionX() + flyX * flown);
+        float const dy = fromY + walkY * walked - (orb.position.GetPositionY() + flyY * flown);
+        closest = std::min(closest, std::hypot(dx, dy));
+    }
+
+    return closest;
+}
+
+float ClosestOrbPass(Player* bot, TwinValkyrState const& state, Position const& to, TwinColour held)
+{
     float closest = std::numeric_limits<float>::max();
     bool splashChecked = false;
     bool splash = false;
@@ -233,20 +253,7 @@ float ClosestOrbPass(Player* bot, TwinValkyrState const& state, Position const& 
         if (same ? !splash : CaughtFirst(bot, orb))
             continue;
 
-        float const flight = orb.position.GetExactDist2d(orb.destination);
-        float const flyX =
-            flight > 0.0f ? (orb.destination.GetPositionX() - orb.position.GetPositionX()) / flight : 0.0f;
-        float const flyY =
-            flight > 0.0f ? (orb.destination.GetPositionY() - orb.position.GetPositionY()) / flight : 0.0f;
-        for (uint32 ms = 0; ms <= TWIN_ORB_PASS_HORIZON_MS; ms += TWIN_ORB_PASS_STEP_MS)
-        {
-            float const seconds = ms / static_cast<float>(IN_MILLISECONDS);
-            float const walked = std::min(speed * seconds, walk);
-            float const flown = std::min(orb.speed * seconds, flight);
-            float const dx = fromX + walkX * walked - (orb.position.GetPositionX() + flyX * flown);
-            float const dy = fromY + walkY * walked - (orb.position.GetPositionY() + flyY * flown);
-            closest = std::min(closest, std::hypot(dx, dy));
-        }
+        closest = std::min(closest, OrbPass(bot, orb, to, TWIN_ORB_PASS_HORIZON_MS));
     }
 
     return closest;
@@ -327,6 +334,24 @@ bool TwinOrbSpotClear(PlayerbotAI* botAI, Position const& spot, float clearance)
 bool TwinOrbThreatens(PlayerbotAI* botAI, float clearance)
 {
     return botAI && !TwinOrbSpotClear(botAI, botAI->GetBot()->GetPosition(), clearance);
+}
+
+bool TwinOrbStepClear(PlayerbotAI* botAI, Position const& to)
+{
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    if (!state)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    TwinColour const held = EssenceOf(bot);
+    for (TwinOrb const& orb : state->orbs)
+    {
+        bool const same = held != TwinColour::None && orb.colour == held;
+        if (OrbPass(bot, orb, to, TWIN_ORB_STEP_HORIZON_MS) < (same ? TWIN_ORB_DODGE_CLEARANCE : TWIN_ORB_SAFE_PASS))
+            return false;
+    }
+
+    return true;
 }
 
 bool FindTwinOrbDodgeSpot(PlayerbotAI* botAI, Position& spot)

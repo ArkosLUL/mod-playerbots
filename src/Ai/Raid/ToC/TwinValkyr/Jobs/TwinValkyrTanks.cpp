@@ -186,6 +186,17 @@ bool TwinValkyrFetchDue(PlayerbotAI* botAI, Unit* twin)
            getMSTimeDiff(approach.sinceMs, getMSTime()) >= TWIN_FETCH_STALL_MS;
 }
 
+bool TwinValkyrStepOpen(PlayerbotAI* botAI, Unit* twin)
+{
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    if (!state || !state->pull.engaged || twin->GetVictim() != botAI->GetBot() ||
+        state->pull.camp != CampFor(state->pull.raid) || !state->pactTwin.IsEmpty() || !state->shieldedTwin.IsEmpty())
+        return false;
+
+    return state->vortex == TwinColour::None ||
+           (state->tanks.size() > 1 && state->vortex != TwinColourOf(twin));
+}
+
 char const* TwinTankFormSpell(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;

@@ -22,6 +22,7 @@ inline constexpr float TWIN_ORB_SPLASH_ALLY_RADIUS = 7.0f;
 
 bool TwinOrbThreatens(PlayerbotAI* botAI, float clearance);
 bool TwinOrbSpotClear(PlayerbotAI* botAI, Position const& spot, float clearance);
+bool TwinOrbStepClear(PlayerbotAI* botAI, Position const& to);
 bool FindTwinOrbDodgeSpot(PlayerbotAI* botAI, Position& spot);
 
 enum class TwinWalkWait : uint8

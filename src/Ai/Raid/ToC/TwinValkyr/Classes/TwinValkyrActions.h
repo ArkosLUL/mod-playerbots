@@ -125,10 +125,24 @@ private:
     bool FetchTwin(Unit* twin);
     bool WalkToSpot(Unit* twin);
     bool WalkFacingTwin(Position const& to, Unit* twin);
+    bool StepDue(Unit* twin, float off, uint32 now);
+    void JudgeStep(Unit* twin);
+    bool StepsIn(Unit* twin, Position const& spot, float off);
 
+    Position _home;
     bool _spotWalk = false;
     bool _leading = false;
     uint32 _leadReachedMs = 0;
+
+    Position _stepPoint;
+    bool _stepping = false;
+    bool _homeward = false;
+    bool _stepUnjudged = false;
+    uint32 _outMs = 0;
+    uint32 _stepMs = 0;
+    uint32 _stepReachedMs = 0;
+    uint32 _stepDoneMs = 0;
+    uint32 _stepMisses = 0;
 };
 
 class TwinValkyrMainTankHoldLightTwinAction : public TwinValkyrTankHoldAction
