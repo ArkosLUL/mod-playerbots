@@ -425,6 +425,11 @@ Val'kyr r5 and Sindragosa r30 are built while window 208 runs. Then one window
 stop. Twin Val'kyr's before figure: 25H median 4:10 over 33 kills on
 2026-12-20 (`9aed8c1b4`), 3:43 to 4:09 on the December builds before it
 (`tv_kills.py`, engage to kill); 25N was never pulled. Window 208 is done.
+Lich King r37 (`88258af4d`) and Twin Val'kyr r5 (`51896ce62`) merged, window 209
+runs on `51896ce62`. The same evening the user agreed to 394-398 (Trial of the
+Crusader speed kills): the lanes are built while window 209 runs, then, after
+its report, window 210 (Jaraxxus, Faction Champions and the Beasts at 25H) and
+window 211 (Anub'arak alone at 25H), a report for each, and stop.
 
 Window 208 (2026-12-22, `e6b08333b`, 90 of 90 valid; one 2.0 s server freeze,
 its 11 Sartharion pulls rerun), against window 207 for Sartharion and 206 for
@@ -3376,6 +3381,35 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     r30; from 5 before, as others still are), where no button of its own is
     ready. 25N Frost Breaths at 3+ stacks killed 4 of 21 warriors,
     7 of 48 druids and 1 of 69 paladins and death knights.
+
+394-398 come out of the speed-kill study
+([toc-speedrun-study](../toc-speedrun-study/toc-speedrun-study.PLAN.md),
+evidence, gain, risk and back-out per proposal in its `facts/`). The user on
+2026-12-22: "Regarding Icehowl, do the change in the strategy code itself, not
+in the shared one. Build the changes and do two tests as recommended". Both
+tests are 25H: 394-397 in window 210, 398 alone in window 211. No other
+proposal of the study is agreed.
+
+394. **Jaraxxus: finish burn** (`lord-jaraxxus.md` proposal 1; est. 13 s). At
+    12% health or less damage dealers stay on him and start no add; the assist
+    tanks go on picking adds up, the melee portal hold is off.
+395. **Faction Champions: DoTs on the iced melee champions**
+    (`faction-champions.md` proposal 1; est. 14-25 s). Affliction and
+    Demonology warlocks, the Shadow Priest and the Balance druid keep DoTs on
+    the melee champions a death knight's ice duty names, besides the kill
+    target. The user knows the priest and the druid get chased more.
+396. **Beasts: the last two snobolds wait for Gormok's death**
+    (`northrend-beasts.md` proposal 1; est. 8-10 s), unless one rides a healer;
+    they die in the 15 s walk-in.
+397. **Beasts: lust and burst as soon as Icehowl is stunned** (same file,
+    proposal 4; est. 2 s), without the wait for a tank to hold him. The user:
+    in the Beasts strategy itself, so `BurstWindowStrategy.cpp`,
+    `BurstCooldowns.cpp` and every other shared file stay as they are.
+398. **Anub'arak: burrower pairs about 17 yd apart** instead of 28
+    (`anubarak.md` proposal 1; est. 28 s, low to medium confidence), so one area
+    spell reaches all four. Nothing else changes in his fight in that window;
+    out again if more side tanks die (4 of 30 pulls lose one to a burrower
+    before phase 3 now).
 
 ## Facts
 
