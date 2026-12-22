@@ -397,8 +397,9 @@ runs her alone at 25H and 25N on it, then stop. Its aims, window 204 25H/25N:
 wrong-way leaps 0 (24/25), ranged off S under 10% (33/33), walks after a Cold
 0 (85/74%), last-phase hide walk under 15 yd (19-21), time moving there under
 30% (33-36), last-phase Cold hits 0 (22/50), nobody but the prisoner frozen,
-no rise in non-tank Buffet peaks (5/5). Lich King: the user's drawing is
-decision 386, open.
+no rise in non-tank Buffet peaks (5/5). Lich King r36 (386) and Sartharion r4
+(387) launched 2026-12-22 on the user's go; after both merge, one window with
+the Lich King at 25N and 25H and Sartharion `os`, then stop.
 
 Window 205 (2026-12-22, `18506d3c4`, 90 of 90 valid, no restart):
 - Sartharion 29 of 30 kills, 28 clean, median 3:55 (window 204: 4:33). os11
@@ -3140,7 +3141,7 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     This also ends `OwnColdSpot`'s edge spots 10-24 yd off her: 16 of the 21
     healers hit in that phase were on its `own` run.
 386. **Lich King phase one as one walk round the ring** (2026-12-22, the user's
-    drawing; questions 1-3 below still open, no lane yet). The user: "I am not
+    drawing, settled the same day; builds in r36). The user: "I am not
     happy with phase 1 positioning. I found another guide that I think should
     work better. Check the screenshot, it is a schematic of how the raid
     should move in Phase 1", then "The inner line is for off-tank holding
@@ -3174,24 +3175,38 @@ scratchpad). They build as Sindragosa r28, at every difficulty.
     first winter, at 2:35 (2:21-3:20, 28 of 30 pulls); 25N has none, 2:01.
     It also answers window 204's 25H: Shockwave 210 hits, a member in a held
     Shambling's cone 26% of the time, 81 trap hits from melee crossing one.
-    Open, with what was proposed: (1) when to step: everyone one stop as a
-    trap lands at any group's place, else stand, catching up toward the end
-    place on his health so all are there by 70%; (2) 25N, no traps: hold the
-    first stop, walk to the end place before 70%; (3) ghouls: the video keeps
-    them on one Unholy death knight in the melee, cleaved there and off the
-    plague's way to the Shamblings; ours are the off-tank's (372), who holds
-    57% (aim 75%). Proposed: on a DPS death knight in the melee, the off-tank
-    as now with none in the raid.
-387. **Sartharion round 3's questions** (the user, 2026-12-22). (a) Burst on
-    Shadron under Gift: "Bots don't attack Sartharion while drakes are not
-    killed, so I don't see a reason for this": read as the hold being
-    pointless, asked back. (b) Burst from Tenebron: "It is important to avoid
-    the situation of two drakes being alive at the same time so this is not
-    the way": no, but the measured overlap is Tenebron's with Shadron (window
-    205 above), asked again with it. (c) Divine Protection on the Gift wave:
-    "Main tank shouldn't be hit by lava waves at all": he is not (0 of 30);
+    Settled (the user: "1. Agree 2. Yes 3. Try it, the main thing to watch for
+    are shamblings dying to plague, from what I see they still live too
+    long"):
+    - When to step: everyone one stop as a trap lands at any group's place,
+      else stand and cast, catching up toward the end place on his health so
+      all are there by 70%.
+    - 25N, no traps: hold the first stop, walk to the end place before 70%.
+    - Ghouls (replaces 372): a DPS death knight in the melee holds them there
+      to be cleaved, off the plague's way to the Shamblings; the off-tank as
+      in 372 with no DPS death knight in the raid.
+    - The measure: how fast the plague kills the Shamblings. Window 204
+      (`lk_shambling_life.py`, `lk_plague_uptime.py`; ticks read off health
+      steps, since the trace names no jump): at 25H the first Shambling lives
+      a median 124 s and 19 of 30 are dead by the winter, the second 64 s and
+      23 of 30, the third 3 of 30 (up a median 18 s); at 25N 7 of 30 and 0 of
+      30. The plague is on them only 31% and 41% of their lives (25H first and
+      second; 25N 41% and 36%), its first tick 31 and 22 s after they appear;
+      once on, stacks are fine (a median 3.4 and 7.9). Other damage takes 18%
+      and 7%. So the gap is the plague's time on them, not its size.
+387. **Sartharion round 4: big cooldowns on the drakes** (the user, 2026-12-22,
+    builds in r4). (a) "Agree": at 25 burst is no longer held while Gift of
+    Twilight makes Sartharion immune, as the bots hit a drake then
+    (`SartharionBurstWindow` calls him their target at 25 whatever is up).
+    (b) "Try it": at 25 the burst window opens on Tenebron, as at 10. The
+    user's concern is two drakes alive at once ("It is important to avoid the
+    situation of two drakes being alive at the same time"), and the overlap is
+    Tenebron's with Shadron: 13 of 30 in window 205, by 12.0 and 17.7 s in
+    its two unclean pulls, while Shadron dies a median 30.5 s (19.8 at least
+    but for os2's 6.7) before Vesperon is hit. Undone if Shadron outlives
+    Vesperon's first damage in 2 or more of 30 pulls. (c) "Leave as is": no
+    Divine Protection on the Gift wave; no wave hits the main tank (0 of 30),
     the button covers him while the dodge takes him out of the healers' reach.
-    Left as is. No Sartharion lane ordered.
 
 ## Facts
 
