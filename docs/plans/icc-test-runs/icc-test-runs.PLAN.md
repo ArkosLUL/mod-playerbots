@@ -2818,15 +2818,24 @@ user's go, at every difficulty (decision 30).
     and first two slimes should be dropped on the wall there as well by
     stacking the raid in one place on the wall", so that as it grows "half
     of it is like in the textures of the wall". Before the pull the raid
-    waits stacked at W (4400.2, 3223.3, 389.40), the tank brings him from
-    his table under the green tank, and the raid stays stacked until the
-    first pair has landed (10 s in, under two random players, no range
-    limit), then steps out to 361's places. Navprobed: floor all round W to
-    4 yd, the wall 4.5 yd off at 22-45°, 16 yd from the ooze's spawn
-    (4388, 3213), 59 yd from his table; sight to the spawn clear, the
-    straight walk from (4356.6, 3250.9) on the mesh. Round the spawn the
-    wall is 20-22 yd off from 20° to 60° and 28 yd off due east. The holder
-    and the driver (drinking at his table then) can draw a slime too. 364's
+    waits stacked at W, the tank brings him from his table under the green
+    tank and up to the stack, so the tank and melee reach him without
+    leaving the wall, and everyone stays on W until the first pair has
+    landed (10 s in, under two random players, no range limit), then steps
+    out to 361's places and he goes to 376's spot. The user: "The stacking
+    spot should be as close to the wall as possible so that when slime grows
+    it is growing into the wall texture which means it doesn't fill the
+    arena as much". W is (4399.0, 3231.5, 389.46), the wall 0.5-1 yd off at
+    0-45°; a slime lands on its target's own position, so the stack parks
+    tight on W (0.3 yd, not `PP_STAND_PARK`'s 0.75). On open floor there: 53%
+    of a 20 yd slime, 59% of a 6 yd one, against 67% and 93% 4.5 yd off the
+    wall (`pp_wall_best.py` in the scratchpad, a half-yard floor map).
+    Navprobed: floor 0.5 yd all round W, sight clear to both ooze spawns and
+    his table, the walks from it (47 yd) and from the drop point (63 yd)
+    normal; 21 yd from the green ooze's spawn (4388, 3213). The corner at
+    (4395.2, 3240.0) would leave 44% on the floor but lies 28 yd from that
+    spawn, too far for 376. The holder and the driver (drinking at his table
+    then) can draw a slime too. 364's
     readiness must stop missing the pull: on window 204 the raid was still
     at the drop point in 29 of 60, the places waiting on every paladin's
     blessing (`OPENING_WAIT_BLESSING`).
