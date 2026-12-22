@@ -13,7 +13,6 @@
 
 #include "BurstCooldowns.h"
 #include "Creature.h"
-#include "EncounterHelpers.h"
 #include "Group.h"
 #include "GroupReference.h"
 #include "ICCData.h"
@@ -23,6 +22,7 @@
 #include "InstanceScript.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
+#include "PathGenerator.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -34,11 +34,6 @@
 
 namespace IccSindragosa
 {
-namespace
-{
-constexpr float FLOOR_LEVEL_SLACK = 1.5f;
-}
-
 std::string Tag(char const* rule, Unit const* unit)
 {
     return unit ? std::string(rule) + " " + std::to_string(unit->GetGUID().GetCounter()) : std::string(rule);
@@ -96,14 +91,30 @@ bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Po
     return true;
 }
 
-bool FloorSpot(Player* bot, Position const& wanted, Position& out)
+bool FloorSpotFrom(Player* bot, Position const& from, Position const& wanted, float levelSlack, Position& out)
 {
-    Position const floor = EncounterHelpers::ValidateStaticFloorPoint(bot, wanted);
-    if (floor.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
-        std::fabs(floor.GetPositionZ() - ICC_SG_LAND.GetPositionZ()) > FLOOR_LEVEL_SLACK)
+    float const x = wanted.GetPositionX();
+    float const y = wanted.GetPositionY();
+    float const level = bot->GetMapWaterOrGroundLevel(x, y, from.GetPositionZ());
+    Position spot(x, y, level > INVALID_HEIGHT ? level : from.GetPositionZ());
+
+    PathGenerator path(bot);
+    path.SetUseRaycast(true);
+    if (path.CalculatePath(from.GetPositionX(), from.GetPositionY(), from.GetPositionZ(), spot.GetPositionX(),
+                           spot.GetPositionY(), spot.GetPositionZ(), false) &&
+        !path.GetPath().empty() &&
+        !(path.GetPathType() & ~(PATHFIND_NORMAL | PATHFIND_SHORTCUT | PATHFIND_INCOMPLETE | PATHFIND_FARFROMPOLY_END)))
+    {
+        G3D::Vector3 const& end = path.GetPath().back();
+        float const ground = bot->GetMapWaterOrGroundLevel(end.x, end.y, end.z);
+        spot = Position(end.x, end.y, ground > INVALID_HEIGHT ? ground : end.z);
+    }
+
+    if (spot.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
+        std::fabs(spot.GetPositionZ() - from.GetPositionZ()) > levelSlack)
         return false;
 
-    out = floor;
+    out = spot;
     return true;
 }
 

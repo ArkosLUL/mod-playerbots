@@ -44,6 +44,7 @@ constexpr uint8 SG_HOLD_HER = 1 << 0;
 constexpr uint8 SG_HOLD_ALL = 1 << 1;
 constexpr uint8 SG_HOLD_CAST = 1 << 2;
 constexpr uint8 SG_HOLD_TOMB = 1 << 3;
+
 struct SgHoldUnits
 {
     Unit* victim = nullptr;

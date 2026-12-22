@@ -70,7 +70,7 @@ never under 2.5 yd from its centre (r26). Floor z 203.4.
 healers 1 and 3 (4444.19, 2454.57), 2 (4472.94, 2484.57); DPS 4 (4442.94,
 2509.57), 5 (4464.69, 2464.07), 6 (4464.19, 2504.57); each role its own
 first, then the other's; `BACKLASH_KEEP` 21.5 off each other, S, H, M, F and
-T. Each gives way up to 6 yd, on the floor, to the spots the raid uses that
+T. Each gives way up to 5 yd, on the floor, to the spots the raid uses that
 phase as they drift, else stays, fouled (1 and 3 all last phase). A carrier
 waits there from 29 to 42 s after the last Unchained Magic cast (`stay N`).
 As Instability starts it picks once: a slot or where it stands (`park`), the
@@ -261,7 +261,7 @@ Cold hits 18/20, 25H Backlash 95 to 271 hits.
 - (b) `TOMB_FLOOR_PCT` 40 at both sizes, wear line 65%. Tombs should stand
   16/15 s.
 - (c) `UNCHAINED_FREE_PCT` 5.
-- (d) Places give way to the raid's spots, up to 6 yd, floor-checked; one
+- (d) Places give way to the raid's spots, up to 5 yd, floor-checked; one
   pick per Instability, by the fewest players in reach where it drops,
   staying put included (`spot park`), in the air too. Offline on w206's
   windows: ground 137 to 79, air 70 to 6, last 252 to 18 players in reach.
@@ -296,11 +296,12 @@ if her loss under 5% falls below 0.17% a second or 25N kills drop. (d) more
 than 150 hits: `BACKLASH_KEEP` 23 for `park` only; `spot park` with 5
 victims: ties to the slot.
 
-**Navprobe** (x y): 5 in the last phase (4468.68, 2463.96); 2 in the air
-(4474.50, 2484.57), drifted (4478.4, 2489.4); 1 and 3 as F drifts (4444.7,
-2454.0), (4448.4, 2451.4), (4449.6, 2449.4); 4 (4441.2, 2512.5); 6 (4459.0,
-2504.6), (4466.4, 2509.9). Each is floor-checked live and falls back to the
-old place.
+**Navprobe** (x y): 5 in the last phase (4468.68, 2463.96), drifted (4467.1,
+2461.7), (4469.1, 2463.8); 2 in the air (4474.50, 2484.57), drifted (4476.8,
+2487.0), (4472.8, 2489.0); 1 and 3 as F drifts (4444.7, 2454.0), (4447.3,
+2450.9), (4446.4, 2450.2), (4440.4, 2453.5); 4 (4441.2, 2512.5); 6 (4464.9,
+2508.5), (4462.4, 2507.6). Each is floor-checked live from the old place and
+falls back to it.
 
 **Reader:** `388 old tomb` (for `tomb pace`), `388 hide heals`,
 `--collapse`, `--unchained` hits by phase and place, `--last` tomb lives,

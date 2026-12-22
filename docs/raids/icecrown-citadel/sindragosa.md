@@ -84,7 +84,7 @@ within 3 yd ([pitfalls](../../engine/pitfalls.md)).
 | Tout | 270, 27 | (4419.19, 2457.57) | the holder's Blistering Cold run |
 | free out | 300, 27, turned 15° then 30° toward her tail off the floor | (4432.69, 2461.19) | a free tank's Blistering Cold run from over 4.5 yd off her, toward her head |
 | step | her bearing to the bot (to M within 4.5 yd of her), 27 or the bot's own range if farther | (4445.50, 2490.64) on M's line | melee DPS's run |
-| S, H or HT under 26 yd off her | her bearing to it, 30, turned 15° at a time up to 60° each way to one on the floor, 12 yd clear of beacons and 8 of tombs, else 27 at 75-120°, the nearest | | the run of those on it, and of a carrier whose place lies as near her |
+| S, H or HT under 26 yd off her | her bearing to it, 30, turned 15° at a time up to 60° each way to one on the floor, 12 yd clear of beacons and 8 of tombs, else 27 at 75-120°, the nearest, one 23 yd off the Tail Smash point first | | the run of those on it, and of a carrier whose place lies as near her |
 | escape | nearest of 0, 30; 20, 30; 40, 31 | S; (4447.38, 2494.83); (4442.94, 2504.50) | any other tank's run, one 12 yd clear of beacons and 8 yd of tombs first |
 | last-phase tomb spot | 333, 20 | (4437.01, 2475.49) | every last-phase beacon: 13.0 yd off M, 11.6 off H, 15 off S and HT, 20 off T, but 7 off F |
 | melee hide | the tomb's bearing from her +3°, 4 yd past it | (4441.11, 2474.81) | melee behind the newest last-phase tomb |
@@ -101,18 +101,18 @@ tomb at 336°, are out of it for six rotations and eyes 0-12 yd up.
 share (4444.19, 2454.57), the only place within 38 yd of T (27.7); 2 (4472.94, 2484.57) near the
 tip, 37 yd off M; damage dealers 4 (4442.94, 2509.57), 5 (4464.69, 2464.07), 6 (4464.19, 2504.57),
 34.5-50 yd off her; 21.8-22.6 yd apart, 21.5 yd or more off T, M, S, H and F, 24 off the Tail Smash
-point, 4 19 yd off the melee step. A place under 21.25 yd off a spot the raid uses gives way, up to 6
+point, 4 19 yd off the melee step. A place under 21.25 yd off a spot the raid uses gives way, up to 5
 yd and on the floor, else keeps its spot, fouled: on the ground off T, M, F, S and H as they drift, in
 the last phase also off HT, the tomb spot and the hides (with her at L 5 stands at (4468.68, 2463.96),
 1 and 3 fouled), in the air off the stage alone (2 at (4474.50, 2484.57)).
 Each role takes its own slots first, in that order (a damage dealer's over 50 yd off her last, on the
 ground fouled ones after all others), so a third healer joins the first, then the other role's. As a
 carrier's Instability starts it picks once, whatever slot it held: a slot or where it stands (`park`),
-whichever leaves the fewest players within 21.25 yd of where it will be as Instability drops, a raid
-spot there counting as one more; its role's slots before the other's on the ground, then the nearest,
-staying put unless one lies within 2 yd. Once steady it keeps that slot while free and, on the ground,
-its role's and not fouled, else takes one anew. In an air phase it holds a place only while Instability
-lasts.
+whichever leaves the fewest members (a placed one counted at its place) within 21.25 yd of where it
+will be as Instability drops, a raid spot there counting as one more; its role's slots before the
+other's on the ground, then the nearest, staying put unless one lies within 2 yd. Once steady it keeps
+that slot while free and, on the ground, its role's and not fouled, else takes one anew. In an air
+phase it holds a place only while Instability lasts.
 
 Air phase, absolute, z 203.38: everyone not beaconed stages on the balcony at (4453.0, 2484.57);
 beacons take the free spot nearest them, the nearest bot and spot paired first. Three pairs, the
@@ -716,7 +716,7 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   on 2d065a8dd, those healers on nodes 40-60 yd off the nearest air tomb, whose detours all failed
   the floor raycast (Duties, Air phase; `--air` bomb deaths and the stand each held).
 - A Frost Bomb also kills a prisoner still in its tomb near it (2 of 32 25H deaths on ba5375e96).
-- Heroic: a place gives way to the drifting stands by 6 yd at most and is fouled past that, 1 and 3
+- Heroic: a place gives way to the drifting stands by 5 yd at most and is fouled past that, 1 and 3
   through the whole last phase, whose carriers stay silent there; `--unchained` splits Backlash by phase
   and place.
 - H stays while she drifts east, so the holder leaves its 38 yd as she does: on 533cbd94e he was in

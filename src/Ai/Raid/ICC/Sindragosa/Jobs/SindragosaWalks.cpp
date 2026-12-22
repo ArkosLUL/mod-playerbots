@@ -132,6 +132,17 @@ Position Behind(Position const& from, Position const& cover, float behind)
                     cover.GetPositionZ());
 }
 
+bool FloorSpot(Player* bot, Position const& wanted, Position& out)
+{
+    Position const floor = ValidateStaticFloorPoint(bot, wanted);
+    if (floor.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
+        std::fabs(floor.GetPositionZ() - ICC_SG_LAND.GetPositionZ()) > FLOOR_LEVEL_SLACK)
+        return false;
+
+    out = floor;
+    return true;
+}
+
 bool GroundAt(Player* bot, Position const& from, float x, float y, float& z)
 {
     z = bot->GetMapWaterOrGroundLevel(x, y, from.GetPositionZ());
@@ -178,29 +189,7 @@ Position FloorOrEdge(Player* bot, Position const& from, Position const& wanted)
 
 bool TombFloorSpot(Player* bot, Position const& tomb, Position const& wanted, Position& out)
 {
-    float const x = wanted.GetPositionX();
-    float const y = wanted.GetPositionY();
-    float const level = bot->GetMapWaterOrGroundLevel(x, y, tomb.GetPositionZ());
-    Position spot(x, y, level > INVALID_HEIGHT ? level : tomb.GetPositionZ());
-
-    PathGenerator path(bot);
-    path.SetUseRaycast(true);
-    if (path.CalculatePath(tomb.GetPositionX(), tomb.GetPositionY(), tomb.GetPositionZ(), spot.GetPositionX(),
-                           spot.GetPositionY(), spot.GetPositionZ(), false) &&
-        !path.GetPath().empty() &&
-        !(path.GetPathType() & ~(PATHFIND_NORMAL | PATHFIND_SHORTCUT | PATHFIND_INCOMPLETE | PATHFIND_FARFROMPOLY_END)))
-    {
-        G3D::Vector3 const& end = path.GetPath().back();
-        float const ground = bot->GetMapWaterOrGroundLevel(end.x, end.y, end.z);
-        spot = Position(end.x, end.y, ground > INVALID_HEIGHT ? ground : end.z);
-    }
-
-    if (spot.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
-        std::fabs(spot.GetPositionZ() - tomb.GetPositionZ()) > FLOOR_Z_SLACK)
-        return false;
-
-    out = spot;
-    return true;
+    return FloorSpotFrom(bot, tomb, wanted, FLOOR_Z_SLACK, out);
 }
 
 bool HideSpot(Player* bot, Position const& from, Position const& tomb, float behind, Position& out)
@@ -513,9 +502,10 @@ GameObject* UsableCircle(SgState const& st, Player* bot)
     return circle && circle->GetExactDist2d(st.stands.ranged) <= CIRCLE_KEEP ? circle : nullptr;
 }
 
-Position RaidColdSpot(SgState const& st, Player* bot, Position const& her, Position const& own,
+Position RaidColdSpot(SgState const& st, Player* bot, Creature* boss, Position const& own,
                       std::vector<Position> const& hazards)
 {
+    Position const her = boss->GetPosition();
     if (own.GetExactDist2d(her) >= COLD_CLEAR)
         return own;
 
@@ -524,8 +514,9 @@ Position RaidColdSpot(SgState const& st, Player* bot, Position const& her, Posit
                            !EscapeFouled(st, hazards, spot))
             return spot;
 
+    Position const tail = TailSmashPoint(boss);
     Position best = own;
-    float bestDistance = -1.0f;
+    std::pair<uint8, float> bestKey(2, 0.0f);
     for (float turn : RAID_COLD_WIDE_TURNS)
     {
         Position spot;
@@ -533,11 +524,11 @@ Position RaidColdSpot(SgState const& st, Player* bot, Position const& her, Posit
             EscapeFouled(st, hazards, spot))
             continue;
 
-        float const distance = bot->GetExactDist2d(spot);
-        if (bestDistance < 0.0f || distance < bestDistance)
+        std::pair<uint8, float> const key(spot.GetExactDist2d(tail) < TAIL_KEEP ? 1 : 0, bot->GetExactDist2d(spot));
+        if (key < bestKey)
         {
             best = spot;
-            bestDistance = distance;
+            bestKey = key;
         }
     }
 
@@ -632,7 +623,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     bool const hides = ShadowDodge(st, bs, bot, boss, hazards, shadow);
     if (bs.unchainedValid && !hides)
     {
-        bs.coldSpot = RaidColdSpot(st, bot, her, bs.unchainedSpot, hazards);
+        bs.coldSpot = RaidColdSpot(st, bot, boss, bs.unchainedSpot, hazards);
         bs.coldNote = "unchained " + CarrierSlotName(bs.unchainedFor);
         return;
     }
@@ -657,7 +648,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 
     if (IsHealer(bot))
     {
-        bs.coldSpot = RaidColdSpot(st, bot, her, bs.holderSide ? st.stands.holderHealer : st.stands.healer, hazards);
+        bs.coldSpot = RaidColdSpot(st, bot, boss, bs.holderSide ? st.stands.holderHealer : st.stands.healer, hazards);
         bs.coldNote = bs.holderSide ? "holder side" : "heal";
         return;
     }
@@ -665,7 +656,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     if (!IsTankPlayer(bot))
     {
         bool const ranged = PlayerbotAI::IsRanged(bot);
-        bs.coldSpot = ranged ? RaidColdSpot(st, bot, her, st.stands.ranged, hazards) : StepColdSpot(st, bot, boss, hazards);
+        bs.coldSpot = ranged ? RaidColdSpot(st, bot, boss, st.stands.ranged, hazards) : StepColdSpot(st, bot, boss, hazards);
         bs.coldNote = ranged ? "own" : "step";
         return;
     }
