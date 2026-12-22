@@ -1,12 +1,13 @@
 # ToC 25H speed kills against our strategies
 
 The user's ask (2026-12-22): find speedrun kills of Trial of the Crusader 25 heroic, analyze them and compare them
-with our current strategy for each boss. The research is done, nothing is built. **Next step:** the user picks what to
-build ([proposals](#proposals-across-the-raid)). Each boss doc holds the evidence, arithmetic, risks, code places and
-back-out rule of its proposals; read it before building one.
+with our current strategy for each boss. The research is done. The user agreed to 1 to 4 and 8 of the
+[proposals](#proposals-across-the-raid) the same day; the raid polish loop builds and tests them as decisions 394-398 of
+[icc-test-runs](../icc-test-runs/icc-test-runs.PLAN.md) (windows 210 and 211). Each boss doc holds the evidence,
+arithmetic, risks, code places and back-out rule of its proposals; read it before building one.
 
-Footage, kill times and landmarks: [toc-speedrun-study.SOURCES.md](toc-speedrun-study.SOURCES.md). Five more videos are
-wanted (its section 5); YouTube refused them on 2026-12-22.
+Footage, kill times and landmarks: [toc-speedrun-study.SOURCES.md](toc-speedrun-study.SOURCES.md). Four videos came in after
+the boss docs were written (`katsa-disc`, `warmane-tank`, `spriest-beasts`, `anub-qos`); what they change is in the boss docs.
 
 ## Result
 
@@ -21,6 +22,8 @@ nearest to our gear and tank, healer and damage split.
 | [Twin Val'kyr](facts/twin-valkyr.md) | 4:07, 27 of 28 | 3:10 | 2:31 | 1:34 | melee reach the right twin 34% of the time: ~40 s |
 | [Anub'arak](facts/anubarak.md) | 7:44, 22 of 30 | not a division: 1.3 health forces a second submerge | 4:54, about 7:10 on our health | 1:53 | area damage reaches one burrower pair, theirs all four |
 
+The Twins row predates round 5: window 209 has them at 3:23, 29 of 30.
+
 The record kills' remaining lead is raid damage: gear, seven or more death knights, one or two tanks and one to three healers.
 
 ## Proposals across the raid
@@ -33,10 +36,10 @@ Gains are estimates from the boss docs. One change a boss and window, so an effe
 | 2 | Champions | DoTs on the melee champions our DKs hold in Chains of Ice | 14-25 s | medium-high | medium |
 | 3 | Beasts | Last two snobolds wait for the walk-in unless on a healer | 8-10 s | high on direction, medium on size | medium |
 | 4 | Beasts | No tank-held check for burst while Icehowl is stunned | ~2 s | high | low |
-| 5 | Twins | Stack on the portal (`TWIN_STACK_IN` 4 to 0), only if window 209 (round 5, decision 392) still has neither twin in reach over 10% of the time | ~16 s on top of round 5's ~25 | high on cause, medium on size | medium |
+| 5 | Twins | Stack on the portal (`TWIN_STACK_IN` 4 to 0). Window 209 left neither twin in reach 12% of the time, just over the 10% line | under ~8 s after round 5 | high on cause, low on size | medium |
 | 6 | Beasts | Damage dealers walk to the worm's coming spot during a submerge | ~6 s | medium-high | medium |
 | 7 | Champions | Ranged move to the next champion ~3 s before a death | 7-14 s | medium | medium |
-| 8 | Anub'arak | Burrower pairs ~17 yd apart instead of 28 | ~28 s | low-medium | high: side tanks |
+| 8 | Anub'arak | Burrower pairs ~17 yd apart instead of 28. The distance is seen in videos, turning the pair to his side is our own idea | ~28 s | low-medium | high: side tanks |
 | 9 | Jaraxxus | Tank drags him onto the portal and the volcano | ~10 s | medium-low | high: reverses the boss doc |
 | 10 | Anub'arak | Army of the Dead at 10% or less with a tank dead | 0-2 wipes in 30 | low | low |
 | 11 | Beasts | Dying Acidmaw tanked near Dreadscale | 3-4 s, fewer deaths | low-medium | medium |

@@ -11,7 +11,8 @@ video file; "fight" times count from the engage. **Inference** marks what the fo
   (`649_138`) is left out of every average. No newer build has pulled them yet, and the boss's code hasn't changed
   since 2026-12-06.
 - **Round 5** is `rt/polish-val-kyr-twins-r5` (`b263adb70`, decision 392): a tank steps toward the raid when its
-  twin parks out of the melee's reach. Unmerged and untested at the time of writing; window 209 tests it.
+  twin parks out of the melee's reach. Written before its test. **Window 209 since:** 29 of 30 kills at 3:23 from the engage
+  (4:07 before), neither twin in reach 12% of the time (48% before).
 - **Code** is under `src/Ai/Raid/ToC/TwinValkyr/`; "boss doc" is `docs/raids/trial-of-the-crusader/twin-valkyr.md`.
 
 ## Baseline correction
@@ -71,7 +72,9 @@ and `joardee-rsham` stay Dark to the end; `ash-tank` and `sntt` change only for 
 stays Dark through Eydis's shield: "swap" there means the target (`yep-1320` "Switch target", raid still Dark).
 
 **Position.** One pile, tanks included, both twins over it: beside the Light portal in six (`yep-1251`, `navion-1407`,
-`ash-tank-1258`, `joardee-rsham-1206`), at the arena centre in `yep-solo` (`yep-solo-0638`). `ash-tank`'s tank stands
+`ash-tank-1258`, `joardee-rsham-1206`), at the arena centre in `yep-solo` (`yep-solo-0638`), 15-25 yd from any portal in two
+kills seen later (`warmane-tank-1312-pile-sheet`, `katsa-disc-1608-pile-sheet`). So the portal is not what holds the twins there:
+tanks inside the pile are common to them (seen in `warmane-tank`, **Inference** in `katsa-disc`), and nobody steps after 20 s. `ash-tank`'s tank stands
 within about 5 yd of the pile (**Estimate**, `ash-tank-1322`). `yep`, `yep-solo` and `staedt` use one protection
 paladin for both twins (`yep-1332`: Fjola on Superpalaa with Eydis beside her).
 
@@ -143,6 +146,8 @@ twins park where they do now.
 **1. Let round 5 run, then stand the stack on the portal if window 209 still has neither twin in reach for over 10% of the
 time.** `TWIN_STACK_IN` 4 to 0. By its design I expect round 5 to leave about 22% (**Estimate**), most of it in specials.
 
+- *After window 209:* 12% is just over that line, but this gain was reckoned from 22%, so about half of its 16 s is left at
+  most. With the user; the polish loop recommends leaving it.
 - *Bots do:* everyone on the stack stands on the portal; tanks, soakers' ring radius and camps stay as they are.
 - *Evidence:* the pile is under the twins in 7 of 7 kills; the table above.
 - *Gain:* round 5 alone, if it reaches its own target of under 10% out of reach outside specials: 206k to ~230k/s, **~25 s**.

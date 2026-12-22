@@ -18,7 +18,7 @@ the footage or trace doesn't show directly, **Estimate** a figure derived from o
    the boss doc. Without the 1.3 health setting that is about 317 s, against 327 s for `navion` (item level 245-247).
    `yep` (233 s) and `staedt` (240 s) win on raw damage first, tactics second.
 2. **They carry the last snobolds into the 15 s walk-in; we kill all four with Gormok alive.** 22% of our Gormok
-   damage goes into snobolds, and then nobody hits anything for 15 s. Six of six kills checked have snobolds alive
+   damage goes into snobolds, and then nobody hits anything for 15 s. Nine of nine kills checked have snobolds alive
    5-11 s before the worms attack. Leaving the last two for the walk-in is worth **about 8-10 s**, the best trade here.
 3. **We need two submerges, all eight kills need one or none.** We are 3.8M short at the second. Nothing found
    closes that alone, but walking to the worm's coming spot while it is under ground saves **about 6 s**.
@@ -66,6 +66,8 @@ the footage or trace doesn't show directly, **Estimate** a figure derived from o
   `navion-0206` (74% and 6%, 6 s), `seonsu-beasts-0120` (63% and 78%, 8 s), `ash-tank-0144` (34% and 93%, 10 s),
   `sntt-0056` (9 s), `yep-solo-0138` (6%, 5 s). Riders stand on Gormok's corpse so all are cleaved. Voice, `yep` 1:36:
   "Group up these vassals after these guys die".
+- **How many fit**, from three kills seen later: two left (`katsa-disc-0207`) and three (`spriest-beasts-0130`) are dead within
+  about 3 s of the worms' attack, four (`warmane-tank-0104`, ICC gear) take 15 s more.
 - `yep-solo`'s plan (`yep-solo-0104`) lists "Gormok Dummies" for four pairs: target dummies to soak Impale (**Inference**).
 
 **Worms**
@@ -157,6 +159,7 @@ index: `yep`'s is on Icehowl, not at 1:57, and `joardee-rsham`'s "?" is the daze
 **4. Skip the tank check while Icehowl is stunned.** About 2 s (**Estimate**), high confidence, low risk.
 - He has no victim during the charge, so the 3 s (lust) and 5 s (burst) waits restart inside a 15 s window of doubled damage.
   Threat can't matter while he is stunned. **Code:** the exemptions above `BurstWindowStrategy.cpp:98`.
+- `spriest-beasts` casts Bloodlust in the charge, 3 s before the daze: 64 to 41% in 8 s (`spriest-beasts-0402`, `-0406`).
 - **Window:** lust within 1 s of the daze in every pull.
 
 Together about 18-20 s, so about 6:25. They overlap a little.

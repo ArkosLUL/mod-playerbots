@@ -27,8 +27,8 @@ Champion health: ours 4,193,280 and 3,354,624 (cloth) in the traces, 1.3x Classi
 4. **Each target switch costs us ~3.5 s of raid damage, 31 s a kill.** Raids that spread barely pay it,
    and `yep` calls the next target 20 s before the current one dies. Moving ranged bots on a few
    seconds early: **Estimate −7 to −14 s**.
-5. **The fast kills' ball doesn't work here.** One tank holds most champions in at least four of the six
-   kills. Our core re-deals champion threat every ~9 s and heroic champions can't be taunted.
+5. **The fast kills' ball doesn't work here.** One tank holds most champions in at least four of the first
+   six kills, in neither of the two seen later (`katsa-disc` 3:22, `warmane-tank` on 3.3.5). Our core re-deals champion threat every ~9 s and heroic champions can't be taunted.
 
 ## Where the time goes
 
@@ -152,7 +152,8 @@ distance and armour, so a tank's own threat is wiped each time.
   DoTs on each champion a DK's ice duty names, besides the kill target. Never on another champion, nor
   the un-iced Warrior, whose Repentance, Blind and Freezing Arrow need him clear of DoTs
   (`FactionChampionsDefencePeel.cpp:98`). Instants first while kiting, when these bots idle anyway.
-- **Evidence**: 4 of 4 readable kills. The boss doc's veto rests on 25H 2026-10-21, where spread DoTs
+- **Evidence**: 4 of 4 readable kills, and two seen later: `katsa-disc`'s warlock is off the kill target in 3 of 6 samples
+  (`katsa-disc-1155-target-sheet`), and `warmane-tank`'s Resto Shaman falls to 24% before his turn. The boss doc's veto rests on 25H 2026-10-21, where spread DoTs
   broke control on casters. It never tested iced targets alone, and the control duty skips those.
 - **Gain (Estimate)**: DoT damage per s on one more target, from our logs: Corruption 2.2k, Unstable
   Affliction 1.1k, Vampiric Touch 2.0k, Shadow Word: Pain 1.3k, Insect Swarm 1.8k, Moonfire 0.8k,
@@ -193,7 +194,8 @@ distance and armour, so a tank's own threat is wiped each time.
   trigger the champions' area abilities, which need 3+ raiders in range.
 - **Area damage and Pestilence**: a quarter damage; Pestilence reaches only ~1 more champion (0.8-1.35
   within 10 yd) and breaks control on casters. **Seven unholy DKs** are a roster choice, not a rule.
-- **Dropping Polymorph, Fear and Cyclone**: their tank absorbs what our control prevents.
+- **Dropping Polymorph, Fear and Cyclone**: their tank absorbs what our control prevents. Where no tank does, on Warmane, a
+  warlock fears champions and a mage slows them all fight (`warmane-tank-0822-plates-sheet`).
 - **A new kill order**: all ten must die and healing is 2%, so order moves our time by ~6 s at most.
 - **Mass Dispel on champion Bloodlust**: our purges already end it in a median 5 s.
 

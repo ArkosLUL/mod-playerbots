@@ -129,6 +129,30 @@ where he is tanked. 2 patches, 3 in `ash-tank`. Example: Soolmate, `navion` 18:1
 Side tank under burrowers before or at phase 3: `649_94`, `649_109`, `649_116`. Third submerge, then scarabs: `649_96`. 17 of
 the 22 kills have no tank death in phase 3, the other five only from 4.4% down.
 
+## Two more kills at our gear (`katsa-disc`, `anub-qos`)
+
+Seen after the proposals were written. Distances are **Estimates** off the camera.
+
+| | `katsa-disc` 4:32 | `anub-qos` 5:15 |
+|---|---|---|
+| Pair centres apart | 15-16 yd | 18-19 yd |
+| Patches | two, touching, he stands on them | two, touching, he stands between |
+| Side tank | between him and its pair, as ours (`katsa-disc-2047`) | beside its pair (`anub-qos-0043`) |
+| All four fall together | 66/64 and 48/48% at 20:55; dead 21:08 and 21:17 | 45/45 and 59/56% at 0:43 |
+| Damage on him, wave against none | 158 and 159k/s | 133 and 127k/s |
+| Side tank deaths | none | none |
+
+- **Confirms** the distance and what it buys: no loss on him during a wave, where ours fall from 155 to 97k/s.
+- **Speaks against how proposal 1 gets there.** Neither turns the pair to his side of the tank; patches about 19 yd
+  apart, centre to centre, do it. That hold is our own idea, no raid shows it.
+- **Touching patches are no drop-in here** (boss doc): a refill 17.7 yd from the other patch had the sides' burrowers within
+  12 yd in 99 of 200 samples and its side tank died twice, and a spike spends each patch it passes within 11.5 yd.
+- **Spider Frenzy:** at two stacks (`anub-qos-0030-frenzy-sheet`, 0:33-0:45) the side tank went from 44.4K to 22.4K in 2 s and
+  spent a long cooldown; at one stack, in the next two waves, he stayed at 66-100%.
+- `warmane-tank` (ICC gear) piles all four on him over one patch: three stacks on a 59K tank. Not for us.
+- One submerge, Bloodlust in phase 3 and the last wave left alive in all three, as in the other one-submerge kills. No Army
+  of the Dead near the end in any.
+
 ## Proposals, ranked
 
 ### 1. Bring the two pairs within reach of one area spell
@@ -138,7 +162,8 @@ the 22 kills have no tank death in phase 3, the other five only from 4.4% down.
   the patches 30 yd apart as now, the pairs then stand about 17 yd apart (**Estimate**), still over 12 (Spider Frenzy) and
   still on the ice (it reaches 9.4 yd). Ground spells go on the point that covers most of the four and him, and damage
   dealers drop the split by side while all four are in reach.
-- **Evidence:** 2 of 2 raids whose nameplates show both sides, plus the cleave calls in `navion` and `ash-tank`.
+- **Evidence:** for the distance, 4 of 4 raids whose nameplates show both sides, plus the cleave calls in `navion` and
+  `ash-tank`. For the pair on his side of the tank, none: two kills show it beside or behind the tank (above).
 - **Gain (Estimate):** the area spells above do 48k/s in our waves. Scaled from the 2-3 targets they hit now to five that is
   about 88k/s, so +40k/s for about 22 s = 0.9M a wave. Waves 1, 3 and 5: 2.7M at 152k/s = 18 s off the third phase 1. The two
   waves killed in phase 3: 1.8M at 182k/s = 10 s. **About 28 s, 7:44 to 7:15.** Confidence low to medium: the hit counts

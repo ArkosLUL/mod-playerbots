@@ -28,7 +28,7 @@ or trace doesn't show directly, **Estimate** a figure derived from others or rea
 1. **They stop killing adds when he is nearly dead; we don't.** At fight 3:20 our second volcano comes with him at a
    median 6.8%, all damage dealers turn away, and the kill takes 24.5 s more. In 5 of 5 kills where a wave came
    at about 21% or less with 24 s or less to go, the raid stayed on him. Costs us **about 13 s**, the best trade here.
-2. **They pull him onto the portal and the volcano, so melee hit both.** Clear in 4 kills. Ours stays 15 yd off and
+2. **They pull him onto the portal and the volcano, so melee hit both.** Clear in 6 kills. Ours stays 15 yd off and
    our melee walk. Around the four waves we lose about 23 s of output (**Estimate**) on top of the adds' health.
 3. **Our raid damage equals the nearest raid's.** `navion` (item level 245-248) does 193k/s, we do 190k/s. `yep` and
    `staedt` do about 265k/s, which is gear and play, not tactics.
@@ -133,7 +133,10 @@ start no add; assist tanks keep picking adds up, and the melee portal hold is of
 
 **2. Main tank walks him to the portal and the volcano. ~10 s (Estimate), medium-low confidence.** He stops 10-12 yd
 from it, melee stay on him and cleave, ranged kill it, assist tank 0 waits beside the portal.
-- *Evidence:* 4 kills clearly, 3 more look the same. Our own melee do 13-14k each when a volcano's adds stand in reach
+- *Clearest footage:* `warmane-tank` (3.3.5, ICC gear). He is on the portal 4-6 s after it opens 10-12 yd away, on the volcano
+  after 8-10 s, the off-tank already at the portal; his health falls 0.73% a second during the portal wave, 0.71 after
+  it (`warmane-tank-0515-drag-sheet`). `katsa-disc` does the same. Both put him **on** it, not 10-12 yd short, and lose nobody.
+- *Evidence:* 6 kills clearly, 3 more look the same. Our own melee do 13-14k each when a volcano's adds stand in reach
   (fight 3:25-3:30) against 10.5k.
 - *Gain:* the waves lose 4.4M of output; winning back 40% is 1.8M = 9-10 s.
 - *Against the doc:* it rules this out ("it spawns 15 yd from him anyway") and holds melee off because a Mistress'

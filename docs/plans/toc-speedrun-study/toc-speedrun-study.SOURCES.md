@@ -28,8 +28,14 @@ means ±5 s or worse.
 | `seonsu-beasts` | [#1 DPS World The Northrend Beasts Protection Paladin (8,037.9)](https://www.youtube.com/watch?v=X1izgm39Yo8), Seonsu, 2023-09-19 | 4:32, **720p** 30 fps | Classic, guild not read | **Item level 246**, GearScore 5416 on the tank (`seonsu-beasts-0009-gear`) | **Main tank**, protection paladin, top-down, often very close | Gormok about 5.98M = 53% |
 | `sntt` | [TOGC 25 IMMORTALITY ALL FIGHTS - SayNoToTryhard [Warmane]](https://www.youtube.com/watch?v=YE63nqZO6Wg), 2023-09-02 | 16:39, 1080p 60 fps, cut between bosses | **Private 3.3.5** (Warmane), SayNoToTryhard | **ICC gear** (inference: raiders titled "the Light of Dawn"). Deathless run | Restoration shaman, zoomed out, exact boss health, timestamped chat | Exact boss health on all bosses |
 | `sarthe-prog` | [How Progress WON Race To World First ToGC in 19 Minutes!](https://www.youtube.com/watch?v=4hP0GZjQSWs), Sarthe, 2023-06-23 | 22:54, 1080p 60 fps | Commentary on the `staedt` run, with two Progress raiders | As `staedt` | Several streams, mostly Staedt's | Same run as `staedt` |
+| `katsa-disc` | [Unlucky - Realm 2nd TOGC (Grand Crusader)](https://www.youtube.com/watch?v=jF0YbQX0Ac0), Katsa Gaming, 2023-06-23 | 25:01, 2560x1072 60 fps | Classic US Grobbulus, Unlucky | First week, raiders at 24-32K health, so Ulduar and ToC gear (inference) | Discipline priest, zoomed out | Gormok 11.85M, Anub'arak 27.2M, 50 attempts |
+| `warmane-tank` | [Warmane TOGC 25 HC FULL Run](https://www.youtube.com/watch?v=ilzApljGD1c), A KA, 2018-03-16 | 19:49, 1080p 25 fps, cut between bosses | **Private 3.3.5** (Warmane), Blood Oath | **ICC gear** (tank 56-59K health, GearScore 6923): tactics, not timing | **Protection warrior**: off-tank on Jaraxxus, Eydis on the Twins | Twins 39.05M, 50 attempts |
+| `spriest-beasts` | [Shadow Priest Northrend Beasts 25M Heroic](https://www.youtube.com/watch?v=aYwcqooBnso), skimmynz, 2023-08-13 | 4:39, 1080p 60 fps | Classic | Item level 240-256 | Shadow priest | Gormok 10.95M = 93%, 50 attempts |
+| `anub-qos` | [Anub'arak 25 HC Prot War Add Tank POV](https://www.youtube.com/watch?v=qosIcX6Jgus), SubtleFW, 2023-06-25 | 7:01, 1080p 60 fps | Classic | GearScore 5.7-5.8K | **Side tank**, protection warrior | 27,192,750 at the pull, 36 attempts |
 
 - **Zone buff:** none noticed in any video.
+- **The last four** were watched for picture only, no transcripts. Notes with every frame name:
+  `build-toc-wt/_guides/text/video/new-videos-toc.NOTES.md`.
 - **Voice:** Whisper transcripts are in `build-toc-wt/_guides/text/video/<id>.srt`, in the saved
   file's time. Raid voice chat: `yep`, `ash-tank`, `navion`, `joardee-rsham`, `sntt`. Commentary:
   `sarthe-prog`. No usable speech: `numen-anub`, `seonsu-beasts`, `staedt`, `yep-solo`. Names come out
@@ -78,6 +84,9 @@ first readable percentage often comes seconds after the pull.
 | `ash-tank` | 0:25 | after 1:33 | ~3:25-3:37 | 5:27 | **~5:02** | ? | Charges ~4:18 and ~5:18 |
 | `joardee-rsham` | 0:36 | ~2:10 | ~3:57 | ~5:56 | **~5:20** | 4:54, Icehowl's daze | |
 | `navion` | 0:26 | ~2:04 | ~3:58 | 6:04 | **5:38** | worms (~2:05-3:05) | |
+| `spriest-beasts` | 0:24 | 1:28 | ? | 4:35 | **4:11** | 4:02, 3 s before Icehowl's daze | "Worms" is Gormok's death in these three rows |
+| `warmane-tank` | 0:06 | 1:04 | ? | 4:27 | **4:21** | 1:19, worms | ICC gear |
+| `katsa-disc` | 0:47 | 2:06 | ? | 5:43 | **4:57** | 2:22, worms | |
 
 ### Lord Jaraxxus (ours: 3:46)
 
@@ -90,6 +99,8 @@ first readable percentage often comes seconds after the pull.
 | `sntt` | 4:00 | 6:02 | **2:02** | none (Sated) | ICC gear |
 | `ash-tank` | 5:41 | 8:13 | **2:32** | ? | Another paladin main-tanks. Second portal ~8:03 |
 | `navion` | 6:25 | 9:07 | **2:42** | near the pull | |
+| `warmane-tank` | 4:51 | 7:08 | **2:17** | none (Sated) | ICC gear |
+| `katsa-disc` | 7:30 | 9:50 | **2:20** | 7:31 | |
 
 ### Faction Champions (ours: 5:15)
 
@@ -101,6 +112,8 @@ first readable percentage often comes seconds after the pull.
 | `navion` | 9:48 | 13:29 | **3:41** | first minute |
 | `ash-tank` | 8:24 | 12:19 | **3:55** | ? |
 | `sntt` (ICC gear) | 6:11 | ~10:11 | **4:00** | first minute |
+| `katsa-disc` | 11:33 | ~14:55 | **3:22** | ~11:37 |
+| `warmane-tank` (ICC gear) | 7:23 | ~12:47 | **5:24** | 7:23 |
 
 Deaths, each "dead by" the time given:
 
@@ -132,6 +145,8 @@ A special comes every 45 s from the pull in every kill. "Pact" is Twin's Pact, w
 | `navion` | 13:52 | 14:37 Dark Vortex (70%), 15:22 Pact Fjola (44%), 16:07 Light Vortex (10%) | 16:23 | **2:31** | after ~15:45 |
 | `joardee-rsham` | 11:17 | 12:02 Pact Eydis (66%), 12:47 Dark Vortex (41%), 13:32 Pact Fjola (11%) | 13:49 | **2:32** | ? |
 | `ash-tank` | 12:34 | 13:19 Light Vortex (65%), 14:04 Pact, light shield (40%), 14:49 Pact, dark shield (12%) | 15:09 | **2:35** | ? |
+| `warmane-tank` (ICC gear) | 13:03 | 13:50 Pact Fjola, 14:33 Pact Eydis | 15:23 | **2:20** | none (Sated) |
+| `katsa-disc` | 16:01 | 16:47 Pact Eydis, 17:34 Dark Vortex, 18:17 Pact Fjola | ~18:32 | **2:31** | 16:53, first shield |
 
 ### Anub'arak (ours: 7:44)
 
@@ -145,6 +160,9 @@ A special comes every 45 s from the pull in every kill. "Pact" is Twin's Pact, w
 | `ash-tank` | 15:22 | 16:42 | 17:47 | 18:37-18:40 | ~19:53 | **~4:31** | ? |
 | `joardee-rsham` | 14:03 | ~15:23 | ~16:30 | 17:22 | 18:36 | **~4:33** | ? |
 | `navion` | 16:45 | ~18:05 | 19:11 | 20:03 | 21:39 | **4:54** | phase 3 (~19:50-20:50); most of the raid is dead at the end |
+| `warmane-tank` (ICC gear) | 15:34 | 16:55 | ? | ~18:39 | 19:27 | **3:53** | 18:39, phase 3 |
+| `katsa-disc` | 20:21 | 21:41 | ? | ~23:42 | 24:53 | **4:32** | 23:42, phase 3 |
+| `anub-qos` | 0:10 | 1:30 | ? | ~3:48 | 5:25 | **5:15** | ~3:48, at 31% |
 
 He submerges 80 s after the pull, so the four fastest kills all reach 30% before that.
 
@@ -189,19 +207,15 @@ open them in a browser.
 
 ## 5. Candidates not used
 
-**Wanted, but YouTube answered 403 and downloads stopped there:**
-
-- `ilzApljGD1c`: Warmane protection warrior, full run. Would add a 3.3.5 tank view.
-- `jF0YbQX0Ac0`: Katsa, discipline priest with voice, realm second.
-- `aYwcqooBnso`: Beasts, shadow priest, 4:39 long, "Rank 3 World" for damage.
-- `o1FJdUwPw70`, `qosIcX6Jgus`: Anub'arak tank and burn views.
+**YouTube's HTTP 403** came from the direct https formats, not from throttling: ask yt-dlp for the stream formats only,
+`-f "bv*[protocol^=m3u8][height<=1080]+ba[protocol^=m3u8]"`.
 
 **Same run as `staedt`:** `M7TKD-Ad_kw` (unholy death knight), `4ma5tyFasnI` (demonology warlock).
 `BSJLjvFUJyw` is a Spanish video on it, judged by title only.
 
 **Wrong difficulty or version:**
 
-- 10-man: `RkqpWVU7f68` (seen in the footage), `H5_tH4j_V6A`, `VsQ_Q-OEGqo`, `dDhnR4IvqfA`,
+- 10-man: `RkqpWVU7f68` and `o1FJdUwPw70` (seen in the footage), `H5_tH4j_V6A`, `VsQ_Q-OEGqo`, `dDhnR4IvqfA`,
   `lDl5xffxt80`, `DiGg0_xA8zk`, `yFo3LOyKZ0Y`.
 - Test realm: `8ljf7AFav58`, `dInHQ0ZZPx8`, `Wbqr_iLgDMM`, `yQSd7_UvQVQ`, `esr-EkBmfFs`.
 - Solo or later-expansion: `XT7nsZ0F8cQ`, `wXHTNjsiD2c`, `QOXj1uB5ycY`, `U7JCVDHdbsU`, `jcp5oT84xkU`.
