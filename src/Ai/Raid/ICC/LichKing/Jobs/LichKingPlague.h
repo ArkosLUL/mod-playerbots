@@ -21,11 +21,13 @@ struct JumpPick
     bool found = false;
     bool add = false;
     bool pile = false;
+    bool plagued = false;
     ObjectGuid guid;
 };
 
 JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*> const& members);
 bool PileBound(LkState const& st, Player* carrier);
+bool Delivers(LkState const& st, Player* carrier, JumpPick const& jump);
 void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Player*> const& members,
                   uint32 now);
 std::string PlagueNote(LkBotState const& bs);

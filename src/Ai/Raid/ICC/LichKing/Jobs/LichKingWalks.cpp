@@ -19,6 +19,7 @@
 #include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
 #include "LichKingPlague.h"
+#include "LichKingRound.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
 #include "LichKingTanks.h"
@@ -240,11 +241,11 @@ enum class Foul : uint8
     Inside
 };
 
-bool TurnsToShard(LkState const& st, Unit* shambling)
+bool TurnsAway(LkState const& st, Unit* shambling)
 {
     Unit* victim = shambling->GetVictim();
-    return victim && (victim->GetGUID() == st.freeTank || victim->GetGUID() == st.standIn) &&
-           shambling->GetExactDist2d(FrameSpot(st, ADD_TANK_SPOT)) <= FACE_REACH;
+    return victim && victim->GetGUID() == st.freeTank &&
+           shambling->GetExactDist2d(PlaceOf(st, RingLine::Inner).at) <= FACE_REACH;
 }
 
 bool InArc(Unit* shambling, Position const& spot, float heading, float arc)
@@ -253,8 +254,7 @@ bool InArc(Unit* shambling, Position const& spot, float heading, float arc)
     return off < arc || off > 2.0f * static_cast<float>(M_PI) - arc;
 }
 
-Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, float coneDeg, bool turning,
-           Position const& shard)
+Foul FoulOf(LkState const& st, Player* bot, Unit* shambling, Position const& spot, float inside, float coneDeg)
 {
     Unit* victim = shambling->GetVictim();
     if (!victim || victim == bot)
@@ -269,7 +269,7 @@ Foul FoulOf(Player* bot, Unit* shambling, Position const& spot, float inside, fl
 
     float const arc = coneDeg * static_cast<float>(M_PI) / 180.0f;
     bool const cone = InArc(shambling, spot, shambling->GetAbsoluteAngle(victim), arc) ||
-                      (turning && InArc(shambling, spot, shambling->GetAbsoluteAngle(shard), arc));
+                      (TurnsAway(st, shambling) && InArc(shambling, spot, st.away, arc));
     return cone ? Foul::Cone : Foul::None;
 }
 
@@ -277,11 +277,10 @@ Foul ShamblingFoul(LkState const& st, Player* bot, Position const& spot, float i
                    Unit** by = nullptr)
 {
     Foul worst = Foul::None;
-    Position const shard = FrameSpot(st, ADD_SHARD);
     for (AddInfo const& add : st.adds)
         if (Creature* unit = add.entry == NPC_LK_SHAMBLING_HORROR ? CreatureOf(bot, add.guid) : nullptr)
         {
-            Foul const foul = FoulOf(bot, unit, spot, inside, coneDeg, TurnsToShard(st, unit), shard);
+            Foul const foul = FoulOf(st, bot, unit, spot, inside, coneDeg);
             if (foul <= worst)
                 continue;
 
@@ -441,8 +440,7 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick, 
         return;
     }
 
-    bool const ownFoul = shambling && FoulOf(bot, center, from, inside, cone, TurnsToShard(st, center),
-                                             FrameSpot(st, ADD_SHARD)) != Foul::None;
+    bool const ownFoul = shambling && FoulOf(st, bot, center, from, inside, cone) != Foul::None;
     bool const found = BoundaryRingSpot(st, bot, center, ownFoul, bs.boundarySpot) ||
                        BoundarySweepSpot(st, bot, center, bs.boundarySpot);
     bs.boundary = found;

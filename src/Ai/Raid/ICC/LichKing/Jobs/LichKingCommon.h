@@ -49,6 +49,8 @@ constexpr uint32 SPELL_LK_PLAGUE_SIPHON = 74074;
 constexpr uint32 SPELL_LK_SHAMBLING_FRENZY = 28747;
 constexpr uint32 SPELL_LK_SIT = 73220;
 constexpr uint32 SPELL_LK_INFERNO = 1122;
+constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
+constexpr uint32 SPELL_DEMONIC_CIRCLE_TELEPORT = 48020;
 
 inline Position const LK_CENTER(503.63f, -2124.66f, 840.857f);
 inline Position const LK_FROSTMOURNE(495.71f, -2523.76f, 1049.95f);
@@ -113,13 +115,8 @@ struct Polar
     float r;
 };
 
-constexpr Polar ADD_TANK_SPOT{135.0f, 24.0f};
-constexpr Polar ADD_SHARD{137.0f, 41.0f};
-constexpr float SHARD_CLEAR = 5.0f;
 constexpr float FACE_REACH = 8.0f;
 constexpr float TRICKS_RANGE = 20.0f;
-constexpr uint8 SQUARE_GROUPS = 3;
-constexpr uint8 HIS_SQUARE = 4;
 constexpr float FACE_PICK_DEG = 20.0f;
 constexpr float FACE_KEEP_DEG = 30.0f;
 
@@ -128,6 +125,7 @@ struct FloorContext
     bool frostmourne = false;
     bool heightKnown = false;
     bool ringStandable = true;
+    bool rim = false;
 };
 
 using Accept = std::function<bool(Position const&)>;
@@ -156,8 +154,7 @@ std::string Tag(char const* rule, Unit const* unit);
 Position PolarSpot(Polar const& polar);
 Position AtRadius(Position const& pos, float r);
 Position Toward(Position const& from, Position const& to, float distance);
-bool OnShardLine(Position const& shard, Position const& add, Position const& tank, float arcDeg);
-bool FacesShard(Position const& shard, Position const& add, Position const& tank, float arcDeg);
+float OffDeg(Position const& at, Position const& a, Position const& b);
 using IcecrownHelpers::IsHeroic;
 bool InRoom(Player* bot);
 Creature* BossUnit(Player* bot);

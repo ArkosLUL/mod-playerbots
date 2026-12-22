@@ -62,6 +62,7 @@ struct AddInfo
 {
     ObjectGuid guid;
     uint32 entry = 0;
+    uint8 order = 0;
     Position pos;
     float healthPct = 100.0f;
     bool emerged = false;
@@ -74,6 +75,7 @@ struct AddInfo
     bool enraging = false;
     int32 enrageLeftMs = 0;
     bool frenzied = false;
+    bool plagued = false;
 };
 
 struct SpiritInfo
@@ -132,12 +134,20 @@ struct PickupDuty
     bool walk = false;
 };
 
-struct SquareSeat
+enum class RingLine : uint8
 {
-    uint8 group = 0;
-    uint8 square = 0;
-    bool engage = false;
-    Position spot;
+    Outer,
+    Middle,
+    Inner
+};
+
+constexpr uint8 RING_LINES = 3;
+
+struct RingPlace
+{
+    uint8 stop = 0;
+    Position at;
+    bool slid = false;
 };
 
 struct WinterSlot
@@ -173,6 +183,7 @@ struct LkBotState
 
     bool reach = false;
     bool reachValid = false;
+    bool reachDetour = false;
     ObjectGuid reachTrap;
     ObjectGuid reachPick;
     Position reachBasis;
@@ -200,6 +211,7 @@ struct LkBotState
     Position plagueBasis;
     Position plagueSpot;
     bool plagueValid = false;
+    bool plagueDetour = false;
     bool plagueNoPile = false;
     bool plagueFar = false;
     uint32 plagueBlockedMs = 0;
@@ -222,6 +234,7 @@ struct LkState
     bool scanned = false;
     std::vector<AddInfo> adds;
     std::unordered_map<ObjectGuid, uint32> addSeen;
+    std::unordered_map<ObjectGuid, uint8> shamblingOrder;
     std::unordered_set<ObjectGuid> heldAdds;
     std::unordered_map<ObjectGuid, uint32> addTanked;
     std::unordered_map<ObjectGuid, ObjectGuid> tankHealerOf;
@@ -247,7 +260,7 @@ struct LkState
 
     ObjectGuid holder;
     ObjectGuid freeTank;
-    ObjectGuid standIn;
+    ObjectGuid ghoulTank;
     RaidObs::ObsGuidMap<uint8> tank{"lk.tank"};
     RaidObs::ObsGuidSet brake{"lk.brake"};
     RaidObs::ObsGuidSet addBrake{"lk.addbrake"};
@@ -262,18 +275,25 @@ struct LkState
     std::unordered_map<ObjectGuid, CureDuty> cures;
     std::unordered_map<ObjectGuid, ObjectGuid> tranq;
     std::unordered_map<ObjectGuid, ObjectGuid> addHunter;
+    ObjectGuid distractor;
+    ObjectGuid distractAdd;
     RaidObs::ObsGuidMap<ObjectGuid> stun{"lk.stun"};
     std::unordered_map<ObjectGuid, uint32> stunSince;
     std::unordered_map<ObjectGuid, uint32> stunTried;
     std::unordered_map<ObjectGuid, ObjectGuid> silence;
     RaidObs::ObsGuidMap<ObjectGuid> external{"lk.external"};
 
-    std::unordered_map<ObjectGuid, SquareSeat> squareSeat;
-    uint8 squareOf[SQUARE_GROUPS] = {0, 1, 2};
-    uint8 hisSquare = HIS_SQUARE;
-    bool hisSettled = false;
-    RaidObs::ObsValue<uint8> drag{"lk.drag"};
-    uint32 dragMs = 0;
+    RaidObs::ObsValue<ObjectGuid> stepFor{"lk.stepfor"};
+    RaidObs::ObsValue<uint8> step{"lk.step"};
+    uint32 stepMs = 0;
+    RingPlace ring[RING_LINES];
+    RaidObs::ObsValue<Position> outerAt{"lk.outer"};
+    RaidObs::ObsValue<Position> middleAt{"lk.middle"};
+    RaidObs::ObsValue<Position> innerAt{"lk.inner"};
+    float away = 0.0f;
+    bool himSettled = false;
+    std::unordered_set<ObjectGuid> trapSeen;
+    std::unordered_map<ObjectGuid, uint8> campSeat;
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
     std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
     uint8 winterNext[2] = {0, 0};
@@ -298,11 +318,6 @@ struct LkState
 
     std::unordered_map<ObjectGuid, LkBotState> bots;
 };
-
-inline Position FrameSpot(LkState const& st, Polar const& polar)
-{
-    return PolarSpot({polar.deg - static_cast<float>(st.drag.Get()), polar.r});
-}
 
 enum class LateWalkKind : uint8
 {

@@ -119,9 +119,8 @@ CureRule DueRule(LkState const& st, Player* carrier, std::vector<Player*> const&
 {
     JumpPick const jump = NearestJumpUnit(st, carrier, members);
     bool const pile = PileBound(st, carrier);
-    if (pile && jump.found && jump.pile)
-        return carrier->GetGUID() == st.freeTank || carrier->GetGUID() == st.standIn ? CureRule::AddTank
-                                                                                      : CureRule::Delivered;
+    if (pile && Delivers(st, carrier, jump))
+        return carrier->GetGUID() == st.freeTank ? CureRule::AddTank : CureRule::Delivered;
 
     if (!pile && !jump.found)
         return CureRule::Isolated;

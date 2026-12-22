@@ -18,6 +18,7 @@
 #include "LichKingDispels.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
+#include "LichKingRound.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
@@ -230,6 +231,33 @@ bool IccLichKingTranquilizeAction::Execute(Event /*event*/)
 {
     Unit* add = GetLkTranquilizeTarget(botAI);
     return add && botAI->CastSpell("tranquilizing shot", add);
+}
+
+bool IccLichKingDistractAction::Execute(Event /*event*/)
+{
+    Unit* add = GetLkDistractTarget(botAI);
+    if (!add)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false, false, true))
+        bot->InterruptNonMeleeSpells(false);
+
+    return botAI->CastSpell("distracting shot", add);
+}
+
+bool IccLichKingCircleAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = GetLkCircleCast(botAI);
+    if (!spellId)
+        return false;
+
+    if (bot->isMoving())
+    {
+        bot->StopMoving();
+        AI_VALUE(LastMovement&, "last movement").clear();
+    }
+
+    return botAI->CastSpell(spellId, bot);
 }
 
 bool IccLichKingStunAction::Execute(Event /*event*/)

@@ -15,6 +15,8 @@
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingControl.h"
+#include "LichKingRound.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
@@ -36,14 +38,6 @@ constexpr uint32 STAND_REST_MS = 3000;
 constexpr Polar OPENING_SPOT{180.0f, 30.0f};
 constexpr Polar MELEE_OPENING{160.0f, 30.0f};
 constexpr char const* MELEE_OPENING_NOTE = "melee opening";
-constexpr float DRAG_FROM_PCT = 75.0f;
-constexpr float DRAG_TO_PCT = 71.0f;
-constexpr uint32 DRAG_STEP_MS = 1900;
-constexpr uint8 DRAG_STEP_DEG = 15;
-constexpr uint8 DRAG_DEG = 180;
-constexpr float DETOUR_STEP = 2.0f;
-constexpr float DETOUR_MAX = 20.0f;
-constexpr int DETOUR_ANGLES = 16;
 constexpr float FACE_GAP = 2.5f;
 constexpr float FACE_STAND = 4.0f;
 constexpr float FACE_TURN_DEG = 15.0f;
@@ -61,41 +55,14 @@ constexpr float REACH_CONE_REACH = 22.0f;
 constexpr float REACH_CONE_INSIDE = 3.5f;
 constexpr float REACH_CHASE_GAP = 3.0f;
 constexpr int REACH_SAMPLES = 4;
-struct SquareAt
-{
-    float south;
-    float west;
-};
-
-constexpr SquareAt SQUARES[] = {{16.0f, 0.0f}, {26.0f, -10.0f}, {16.0f, -10.0f},
-                                {26.0f, 0.0f}, {36.0f, 0.0f},   {26.0f, 10.0f}};
-constexpr uint8 SQUARE_COUNT = std::size(SQUARES);
-constexpr uint8 BLOCK_SQUARES = HIS_SQUARE;
-static_assert(HIS_SQUARE + 2 == SQUARE_COUNT, "his two squares close the list");
-static_assert(SQUARE_GROUPS < BLOCK_SQUARES, "a group whose square a trap takes out needs a free one in the block");
-constexpr float SQUARE_HALF = 5.0f;
-constexpr float SQUARE_FOUL_MARGIN = 1.0f;
-constexpr uint8 SEAT_GRID = 4;
-constexpr float SEAT_STEP = 2.5f;
-constexpr uint8 SEAT_ORDER[] = {0, 15, 3, 12, 5, 10, 6, 9, 1, 14, 4, 11, 2, 13, 7, 8};
-static_assert(std::size(SEAT_ORDER) == SEAT_GRID * SEAT_GRID);
-constexpr float SEAT_CLEAR = TRAP_CLEAR + PARK;
-constexpr float HOLD_GAP = 3.0f;
-constexpr float HOLD_TURN_DEG = 20.0f;
-constexpr float HOLD_SLACK = 2.0f;
-constexpr float HOLD_PULL = 7.0f;
 constexpr float SPREAD_RADIUS = 2.5f;
-Position const ENGAGE_SPOT(465.073f, -2123.47f, FLOOR_Z);
-constexpr float ENGAGE_CLEAR = 12.0f;
-constexpr uint32 ENGAGE_HOLD_MS = 10000;
 
 constexpr float COVER_REACH = 30.0f;
 constexpr float COVER_MIN = 12.0f;
-constexpr float COVER_RANGES[] = {24.0f, 27.0f, 20.0f};
+constexpr float COVER_SEAT_SLACK = 2.0f;
+constexpr float COVER_LEASH = 15.0f;
+constexpr float COVER_RANGES[] = {16.0f, 20.0f, 24.0f, 27.0f};
 constexpr float COVER_OFFSETS_DEG[] = {0.0f, 15.0f, -15.0f, 30.0f, -30.0f, 45.0f, -45.0f, 60.0f, -60.0f};
-constexpr float COVER_PICK_DEG = 60.0f;
-constexpr float COVER_KEEP_DEG = 75.0f;
-constexpr float COVER_SIDE_MIN = 3.0f;
 constexpr float COVER_CONE_REACH = 22.0f;
 constexpr float COVER_CONE_DEG = 70.0f;
 constexpr float COVER_BOUNDARY = 3.5f;
@@ -123,189 +90,27 @@ Position Spread(Position const& centre, size_t index, size_t count)
                     centre.GetPositionY() + SPREAD_RADIUS * std::sin(angle), FLOOR_Z);
 }
 
-Position FramePoint(LkState const& st, float south, float west)
-{
-    return FrameSpot(st, {std::atan2(west, -south) * 180.0f / static_cast<float>(M_PI), std::hypot(south, west)});
-}
-
-void ToFrame(LkState const& st, Position const& pos, float& south, float& west)
-{
-    float const dx = pos.GetPositionX() - LK_CENTER.GetPositionX();
-    float const dy = pos.GetPositionY() - LK_CENTER.GetPositionY();
-    float const angle = std::atan2(dy, dx) + static_cast<float>(st.drag.Get()) * static_cast<float>(M_PI) / 180.0f;
-    float const r = std::hypot(dx, dy);
-    south = -r * std::cos(angle);
-    west = r * std::sin(angle);
-}
-
-Position SquareCentre(LkState const& st, uint8 square)
-{
-    return FramePoint(st, SQUARES[square].south, SQUARES[square].west);
-}
-
-bool InSquare(LkState const& st, uint8 square, Position const& pos, float slack)
-{
-    float south = 0.0f;
-    float west = 0.0f;
-    ToFrame(st, pos, south, west);
-    return std::abs(south - SQUARES[square].south) <= SQUARE_HALF + slack &&
-           std::abs(west - SQUARES[square].west) <= SQUARE_HALF + slack;
-}
-
-bool SquareFouled(LkState const& st, uint8 square)
-{
-    return std::any_of(st.traps.begin(), st.traps.end(),
-                       [&](TrapInfo const& trap) { return InSquare(st, square, trap.pos, SQUARE_FOUL_MARGIN); });
-}
-
-bool SquareTaken(LkState const& st, uint8 square)
-{
-    return st.hisSquare == square ||
-           std::any_of(std::begin(st.squareOf), std::end(st.squareOf), [&](uint8 used) { return used == square; });
-}
-
-float SquareGap(uint8 a, uint8 b)
-{
-    return std::hypot(SQUARES[a].south - SQUARES[b].south, SQUARES[a].west - SQUARES[b].west);
-}
-
-bool FreeSquareNear(LkState const& st, uint8 from, uint8 first, uint8 last, uint8& out)
-{
-    bool found = false;
-    for (uint8 square = first; square < last; ++square)
-        if (!SquareTaken(st, square) && !SquareFouled(st, square) &&
-            (!found || SquareGap(from, square) < SquareGap(from, out)))
-        {
-            found = true;
-            out = square;
-        }
-
-    return found;
-}
-
-Position HolderSpot(LkState const& st, Creature* boss)
-{
-    Position const at = boss->GetPosition();
-    if (!st.hisSettled)
-    {
-        Position const centre = SquareCentre(st, st.hisSquare);
-        Position const pull = Toward(at, centre, at.GetExactDist2d(centre) + HOLD_PULL);
-        return Position(pull.GetPositionX(), pull.GetPositionY(), FLOOR_Z);
-    }
-
-    float south = 0.0f;
-    float west = 0.0f;
-    ToFrame(st, at, south, west);
-    float const turn = HOLD_TURN_DEG * static_cast<float>(M_PI) / 180.0f;
-    return FramePoint(st, south - HOLD_GAP * std::sin(turn), west + HOLD_GAP * std::cos(turn));
-}
-
-void SeatGroup(LkState& st, uint8 group, uint8 square, bool engage, std::vector<Player*> const& members)
-{
-    struct Seat
-    {
-        Position spot;
-        float clear;
-        uint8 rank;
-    };
-
-    std::vector<Seat> seats;
-    float const mid = (SEAT_GRID - 1) / 2.0f;
-    for (uint8 const cell : SEAT_ORDER)
-    {
-        Position const spot = FramePoint(st, SQUARES[square].south + (cell / SEAT_GRID - mid) * SEAT_STEP,
-                                         SQUARES[square].west + (cell % SEAT_GRID - mid) * SEAT_STEP);
-        float const clear = NearestTrap(st, spot);
-        seats.push_back({spot, clear, static_cast<uint8>(clear >= TRAP_THROW ? 0 : clear >= SEAT_CLEAR ? 1 : 2)});
-    }
-
-    std::stable_sort(seats.begin(), seats.end(), [](Seat const& a, Seat const& b)
-                     { return a.rank != b.rank ? a.rank < b.rank : a.rank == 2 && a.clear > b.clear; });
-
-    for (size_t i = 0; i < members.size(); ++i)
-        st.squareSeat[members[i]->GetGUID()] = {group, square, engage, seats[i % seats.size()].spot};
-}
-
-bool Engaging(LkState const& st, Creature* boss)
-{
-    if (!boss->IsInCombat())
-        return true;
-
-    if (!st.pullMs || getMSTimeDiff(st.pullMs, getMSTime()) > ENGAGE_HOLD_MS)
-        return false;
-
-    Unit* victim = boss->GetVictim();
-    return !victim || !IsLkTankPlayer(victim->ToPlayer());
-}
-
-bool EngageSquare(LkState const& st, Creature* boss, uint8 group, uint8& square)
-{
-    if (SquareCentre(st, st.squareOf[group]).GetExactDist2d(ENGAGE_SPOT) >= ENGAGE_CLEAR || !Engaging(st, boss))
-        return false;
-
-    for (uint8 spare = 0; spare < BLOCK_SQUARES; ++spare)
-    {
-        if (!SquareTaken(st, spare) && SquareCentre(st, spare).GetExactDist2d(ENGAGE_SPOT) >= ENGAGE_CLEAR)
-        {
-            square = spare;
-            return true;
-        }
-    }
-
-    return false;
-}
-
-void MoveFouledSquares(LkState& st)
-{
-    uint8 const his = st.hisSquare;
-    uint8 other = 0;
-    if (SquareFouled(st, his) && (FreeSquareNear(st, his, BLOCK_SQUARES, SQUARE_COUNT, other) ||
-                                  FreeSquareNear(st, his, 0, BLOCK_SQUARES, other)))
-    {
-        st.hisSquare = other;
-        st.hisSettled = false;
-    }
-
-    uint8 order[SQUARE_GROUPS];
-    for (uint8 group = 0; group < SQUARE_GROUPS; ++group)
-        order[group] = group;
-
-    std::stable_sort(std::begin(order), std::end(order), [&](uint8 a, uint8 b)
-                     {
-                         return NearestTrap(st, SquareCentre(st, st.squareOf[a])) <
-                                NearestTrap(st, SquareCentre(st, st.squareOf[b]));
-                     });
-
-    for (uint8 const group : order)
-    {
-        uint8 const from = st.squareOf[group];
-        uint8 next = 0;
-        if (SquareFouled(st, from) && (FreeSquareNear(st, from, 0, BLOCK_SQUARES, next) ||
-                                       FreeSquareNear(st, from, BLOCK_SQUARES, SQUARE_COUNT, next)))
-            st.squareOf[group] = next;
-    }
-}
-
-Position WinterSlotSpot(WinterSlot const& slot, bool tenNormal, bool standable)
+Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
 {
     uint8 const column = slot.index / 2;
     float const r = slot.index % 2 ? WINTER_OUTER : WINTER_INNER;
     float const step = WINTER_SPACING / r * 180.0f / static_cast<float>(M_PI);
-    float const base = slot.ranged ? (tenNormal ? RANGED_CLUSTER_10N : RANGED_CLUSTER) : 0.0f;
+    float const base = slot.ranged ? (st.tenNormal ? RANGED_CLUSTER_10N : RANGED_CLUSTER) : 0.0f;
     float const deg = slot.ranged ? base + column * step : base - column * step;
-    return PolarSpot({deg, standable ? r : SPUR_HOLD});
+    return PolarSpot({WinterDeg(st, deg), st.ringStandable ? r : SPUR_HOLD});
 }
 
 bool AddTankStand(LkState const& st, Player* bot, Position& out)
 {
-    out = FrameSpot(st, ADD_TANK_SPOT);
+    Position const& place = PlaceOf(st, RingLine::Inner).at;
+    out = AwayFrom(st, place, FACE_STAND);
     std::vector<Position> held;
     float sumX = 0.0f;
     float sumY = 0.0f;
     for (AddInfo const& add : st.adds)
     {
         if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.held || add.victim != bot->GetGUID() ||
-            add.pos.GetExactDist2d(out) > FACE_REACH)
+            add.pos.GetExactDist2d(place) > FACE_REACH)
             continue;
 
         sumX += add.pos.GetPositionX();
@@ -318,24 +123,12 @@ bool AddTankStand(LkState const& st, Player* bot, Position& out)
 
     float const count = static_cast<float>(held.size());
     Position const centroid(sumX / count, sumY / count, FLOOR_Z);
-    Position const shard = FrameSpot(st, ADD_SHARD);
-    float const toShard = centroid.GetExactDist2d(shard);
-    if (toShard < FACE_GAP)
-        return false;
-
-    float const ux = (shard.GetPositionX() - centroid.GetPositionX()) / toShard;
-    float const uy = (shard.GetPositionY() - centroid.GetPositionY()) / toShard;
     float lead = 0.0f;
     for (Position const& pos : held)
-        lead = std::max(lead, (pos.GetPositionX() - centroid.GetPositionX()) * ux +
-                                  (pos.GetPositionY() - centroid.GetPositionY()) * uy);
+        lead = std::max(lead, (pos.GetPositionX() - centroid.GetPositionX()) * std::cos(st.away) +
+                                  (pos.GetPositionY() - centroid.GetPositionY()) * std::sin(st.away));
 
-    float const reach = std::min(lead + FACE_STAND, toShard - SHARD_CLEAR);
-    if (reach <= lead)
-        return false;
-
-    Position const facing = Toward(centroid, shard, reach);
-    out = Position(facing.GetPositionX(), facing.GetPositionY(), FLOOR_Z);
+    out = AwayFrom(st, centroid, lead + FACE_STAND);
     return true;
 }
 
@@ -346,8 +139,7 @@ AddInfo const* FetchShambling(LkState const& st, LkBotState& bs, Player* bot)
     bool holding = false;
     for (AddInfo const& add : st.adds)
     {
-        if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.emerged || add.victim != bot->GetGUID() ||
-            add.pos.GetExactDist2d(LK_CENTER) < FACE_GAP)
+        if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.emerged || add.victim != bot->GetGUID())
             continue;
 
         if (add.guid == bs.fetchAdd)
@@ -397,13 +189,6 @@ AddInfo const* ReachShambling(LkState const& st, Player* bot, Position const& fr
             rising = &add;
 
     return rising;
-}
-
-float OffDeg(Position const& at, Position const& a, Position const& b)
-{
-    float const pi = static_cast<float>(M_PI);
-    float const diff = Position::NormalizeOrientation(at.GetAbsoluteAngle(a) - at.GetAbsoluteAngle(b));
-    return std::min(diff, 2.0f * pi - diff) * 180.0f / pi;
 }
 
 bool InHeldCone(Position const& at, Position const& tank, Position const& member)
@@ -475,7 +260,6 @@ Position ReachSpot(LkState const& st, LkBotState& bs, Player* bot, AddInfo const
         }
 
     FloorContext const ctx = FloorContextOf(bot);
-    Position const shard = FrameSpot(st, ADD_SHARD);
     bool found = false;
     uint32 bestHits = 0;
     bool bestFaces = false;
@@ -489,7 +273,7 @@ Position ReachSpot(LkState const& st, LkBotState& bs, Player* bot, AddInfo const
 
         uint32 const hits = ReachHits(from, spot, held, members);
         bool const faces = std::all_of(held.begin(), held.end(), [&](Position const& at)
-                                       { return OnShardLine(shard, at, spot, FACE_PICK_DEG); });
+                                       { return FacesAway(st, at, spot, FACE_PICK_DEG); });
         float const walk = from.GetExactDist2d(spot);
         if (!found || hits < bestHits || (hits == bestHits && faces && !bestFaces) ||
             (hits == bestHits && faces == bestFaces && walk < bestWalk))
@@ -533,7 +317,7 @@ bool MeleeOpening(LkState const& st, Player* bot, Creature* boss, Position& out)
 {
     auto const melee = [](Player* member)
     { return IsLkDutyBot(member) && !IsLkTankPlayer(member) && IsRaidDpsBot(member) && PlayerbotAI::IsMelee(member); };
-    if (!melee(bot) || !Engaging(st, boss))
+    if (!melee(bot) || !IsEngaging(st, boss))
         return false;
 
     std::vector<Player*> seats;
@@ -604,12 +388,6 @@ bool SphereStep(LkState const& st, LkBotState& bs, Player* bot, Position& out)
     return false;
 }
 
-bool StandsInSquare(Player* member)
-{
-    return IsLkDutyBot(member) && !IsLkTankPlayer(member) &&
-           (IsLkHealer(member) || (IsRaidDpsBot(member) && !PlayerbotAI::IsMelee(member)));
-}
-
 void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, StandKind& kind, Position& wanted,
               std::string& note, AddInfo const*& reach, float& within, AddInfo const*& faced)
 {
@@ -627,13 +405,13 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         {
             kind = live ? StandKind::Holder : StandKind::Opening;
             wanted = live ? HolderSpot(st, boss) : PolarSpot(OPENING_SPOT);
-            note = "holder " + std::to_string(st.hisSquare + 1);
+            RingPlace const& place = PlaceOf(st, RingLine::Outer);
+            note = "holder " + std::to_string(place.stop) + (place.slid ? " slid" : "");
         }
-        else if (bot->GetGUID() == st.freeTank || bot->GetGUID() == st.standIn)
+        else if (bot->GetGUID() == st.freeTank)
         {
             kind = StandKind::AddTank;
-            wanted = FrameSpot(st, ADD_TANK_SPOT);
-            note = live && AddTankStand(st, bot, wanted) ? FACE_NOTE : "addtank";
+            note = AddTankStand(st, bot, wanted) ? FACE_NOTE : "addtank";
             faced = live ? TankedShambling(st, bot) : nullptr;
             auto const pickup = live ? st.pickups.find(bot->GetGUID()) : st.pickups.end();
             if (pickup != st.pickups.end() && pickup->second.walk)
@@ -641,7 +419,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
                 wanted = pickup->second.spot;
                 note = PICKUP_NOTE;
             }
-            else if (live && bot->GetGUID() == st.freeTank)
+            else if (live)
             {
                 AddInfo const* fetched = FetchShambling(st, bs, bot);
                 if (AddTankReach(st, bs, bot, wanted, reach))
@@ -652,8 +430,8 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
                 else if (fetched)
                 {
                     Position const past = fetched->pos.GetExactDist2d(*boss) <= FETCH_BY_HIM
-                                              ? Toward(fetched->pos, FrameSpot(st, ADD_TANK_SPOT), FACE_GAP)
-                                              : Toward(fetched->pos, LK_CENTER, -FACE_GAP);
+                                              ? Toward(fetched->pos, PlaceOf(st, RingLine::Inner).at, FACE_GAP)
+                                              : AwayFrom(st, fetched->pos, FACE_GAP);
                     Position const fetch(past.GetPositionX(), past.GetPositionY(), FLOOR_Z);
                     if (!reach || fetch.GetExactDist2d(reach->pos) <= TAUNT_REACH)
                     {
@@ -666,15 +444,17 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
                 }
             }
         }
-        else if (StandsInSquare(bot))
+        else if (!live && CircleSpot(st, bot, wanted))
         {
-            auto const itr = st.squareSeat.find(bot->GetGUID());
-            if (itr != st.squareSeat.end())
-            {
-                kind = StandKind::Ranged;
-                wanted = itr->second.spot;
-                note = "square " + std::to_string(itr->second.square + 1) + (itr->second.engage ? " engage" : "");
-            }
+            kind = StandKind::Opening;
+            note = "circle";
+            return;
+        }
+        else if (CampSpot(st, bot, boss, wanted, note))
+        {
+            kind = StandKind::Ranged;
+            if (DistractReach(st, bot, wanted))
+                note = "distract";
         }
         else if (MeleeOpening(st, bot, boss, wanted))
         {
@@ -722,38 +502,9 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         return;
 
     kind = StandKind::Winter;
-    wanted = WinterSlotSpot(itr->second, st.tenNormal, st.ringStandable);
+    wanted = WinterSlotSpot(st, itr->second);
     char const* cluster = itr->second.ranged ? "ranged " : itr->second.guard ? "guard " : "tank ";
     note = std::string("winter ") + cluster + std::to_string(itr->second.index + 1);
-}
-
-bool DetourTo(LkState const& st, Player* bot, Position const& to, Position& out)
-{
-    FloorContext const ctx = FloorContextOf(bot);
-    Position const from = bot->GetPosition();
-    bool found = false;
-    float best = 0.0f;
-    for (float r = DETOUR_STEP; r <= DETOUR_MAX; r += DETOUR_STEP)
-        for (int k = 0; k < DETOUR_ANGLES; ++k)
-        {
-            float const angle = static_cast<float>(k) * 2.0f * static_cast<float>(M_PI) / DETOUR_ANGLES;
-            Position const spot(from.GetPositionX() + r * std::cos(angle), from.GetPositionY() + r * std::sin(angle),
-                                FLOOR_Z);
-            if (NearestTrap(st, spot) < TRAP_CLEAR + PARK ||
-                !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-                !SegmentClearOfTraps(st, from, spot) || !SegmentClearOfTraps(st, spot, to))
-                continue;
-
-            float const cost = r + spot.GetExactDist2d(to);
-            if (!found || cost < best)
-            {
-                found = true;
-                best = cost;
-                out = spot;
-            }
-        }
-
-    return found;
 }
 
 bool InShamblingCone(Player* bot, AddInfo const& add, Position const& spot)
@@ -766,13 +517,10 @@ bool InShamblingCone(Player* bot, AddInfo const& add, Position const& spot)
     return victim && OffDeg(add.pos, spot, victim->GetPosition()) < COVER_CONE_DEG;
 }
 
-bool CoverHolds(LkState const& st, Player* bot, AddInfo const& add, Position const& spot, float sideDeg)
+bool CoverHolds(LkState const& st, Player* bot, AddInfo const& add, Position const& spot, float nearest = COVER_MIN)
 {
     float const apart = spot.GetExactDist2d(add.pos);
-    if (apart > COVER_REACH || apart < COVER_MIN || NearestTrap(st, spot) < TRAP_CLEAR + PARK)
-        return false;
-
-    if (add.pos.GetExactDist2d(LK_CENTER) >= COVER_SIDE_MIN && OffDeg(add.pos, spot, LK_CENTER) > sideDeg)
+    if (apart > COVER_REACH || apart < nearest || NearestTrap(st, spot) < TRAP_CLEAR + PARK)
         return false;
 
     for (AddInfo const& other : st.adds)
@@ -782,13 +530,12 @@ bool CoverHolds(LkState const& st, Player* bot, AddInfo const& add, Position con
     return true;
 }
 
-bool PickCover(LkState const& st, Player* bot, AddInfo const& add, Position& out)
+bool PickCover(LkState const& st, Player* bot, AddInfo const& add, Position const& seat, Position& out)
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
     Position const& at = add.pos;
-    float const base =
-        at.GetExactDist2d(LK_CENTER) >= COVER_SIDE_MIN ? at.GetAbsoluteAngle(LK_CENTER) : at.GetAbsoluteAngle(from);
+    float const base = at.GetAbsoluteAngle(seat);
     float const pi = static_cast<float>(M_PI);
     for (float const range : COVER_RANGES)
     {
@@ -800,11 +547,11 @@ bool PickCover(LkState const& st, Player* bot, AddInfo const& add, Position& out
             Position const spot(at.GetPositionX() + range * std::cos(angle), at.GetPositionY() + range * std::sin(angle),
                                 FLOOR_Z);
             if (!FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-                !CoverHolds(st, bot, add, spot, COVER_PICK_DEG) ||
+                !CoverHolds(st, bot, add, spot) ||
                 (!st.traps.empty() && !SegmentClearOfTraps(st, from, spot)))
                 continue;
 
-            float const distance = from.GetExactDist2d(spot);
+            float const distance = seat.GetExactDist2d(spot);
             if (!found || distance < best)
             {
                 found = true;
@@ -836,6 +583,9 @@ AddInfo const* CoveredAdd(LkState const& st, Player* bot)
 void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wanted, std::string& note, uint32 now)
 {
     AddInfo const* add = CoveredAdd(st, bot);
+    if (add && CoverHolds(st, bot, *add, wanted, bs.coverValid ? COVER_MIN + COVER_SEAT_SLACK : COVER_MIN))
+        add = nullptr;
+
     if (!add || bs.coverAdd != add->guid)
     {
         bs.coverValid = false;
@@ -845,12 +595,13 @@ void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wante
             return;
     }
 
-    if (bs.coverValid && !CoverHolds(st, bot, *add, bs.coverSpot, COVER_KEEP_DEG))
+    if (bs.coverValid &&
+        (bs.coverSpot.GetExactDist2d(wanted) > COVER_LEASH || !CoverHolds(st, bot, *add, bs.coverSpot)))
         bs.coverValid = false;
 
     if (!bs.coverValid && (!bs.coverBlockedMs || getMSTimeDiff(bs.coverBlockedMs, now) >= SWEEP_RETRY_MS))
     {
-        bs.coverValid = PickCover(st, bot, *add, bs.coverSpot);
+        bs.coverValid = PickCover(st, bot, *add, wanted, bs.coverSpot);
         bs.coverBlockedMs = bs.coverValid ? 0 : now;
     }
 
@@ -860,74 +611,6 @@ void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wante
     wanted = bs.coverSpot;
     note = Tag("cover", add->guid);
 }
-}
-
-void UpdateDrag(LkState& st, Creature* boss, uint32 now)
-{
-    if (st.phase != IccLichKingPhaseId::One || !boss->IsInCombat())
-        return;
-
-    float const health = boss->GetHealthPct();
-    if (health > DRAG_FROM_PCT)
-    {
-        st.dragMs = 0;
-        st.drag = 0;
-        return;
-    }
-
-    float const crossed = std::min(1.0f, (DRAG_FROM_PCT - health) / (DRAG_FROM_PCT - DRAG_TO_PCT));
-    float const due = DRAG_STEP_DEG + crossed * (DRAG_DEG - DRAG_STEP_DEG);
-    uint8 const next = static_cast<uint8>(st.drag.Get() + DRAG_STEP_DEG);
-    if (next > due || (st.dragMs && getMSTimeDiff(st.dragMs, now) < DRAG_STEP_MS))
-        return;
-
-    st.drag = next;
-    st.dragMs = now;
-}
-
-void AssignSquares(LkState& st, Creature* boss, std::vector<Player*> const& members)
-{
-    std::vector<Player*> groups[SQUARE_GROUPS];
-    std::vector<Player*> unplaced;
-    for (Player* member : members)
-    {
-        if (!StandsInSquare(member))
-            continue;
-
-        auto const kept = st.squareSeat.find(member->GetGUID());
-        if (IsLkHealer(member))
-            groups[0].push_back(member);
-        else if (kept != st.squareSeat.end() && kept->second.group > 0 && kept->second.group < SQUARE_GROUPS)
-            groups[kept->second.group].push_back(member);
-        else
-            unplaced.push_back(member);
-    }
-
-    std::sort(unplaced.begin(), unplaced.end(), IccGuidLess());
-    for (Player* member : unplaced)
-    {
-        uint8 pick = 1;
-        for (uint8 group = 2; group < SQUARE_GROUPS; ++group)
-            if (groups[group].size() < groups[pick].size())
-                pick = group;
-
-        groups[pick].push_back(member);
-    }
-
-    if (st.phase == IccLichKingPhaseId::One)
-    {
-        MoveFouledSquares(st);
-        st.hisSettled = InSquare(st, st.hisSquare, boss->GetPosition(), st.hisSettled ? HOLD_SLACK : -HOLD_SLACK);
-    }
-
-    st.squareSeat.clear();
-    for (uint8 group = 0; group < SQUARE_GROUPS; ++group)
-    {
-        std::sort(groups[group].begin(), groups[group].end(), IccGuidLess());
-        uint8 square = st.squareOf[group];
-        bool const engage = EngageSquare(st, boss, group, square);
-        SeatGroup(st, group, square, engage, groups[group]);
-    }
 }
 
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
@@ -1041,9 +724,8 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
         bs.coverAdd.Clear();
     }
 
-    Position const shard = FrameSpot(st, ADD_SHARD);
     bool const turned = kind == StandKind::AddTank && faced && note == FACE_NOTE &&
-                        !OnShardLine(shard, faced->pos, bot->GetPosition(), FACE_TURN_DEG);
+                        !FacesAway(st, faced->pos, bot->GetPosition(), FACE_TURN_DEG);
     float const relatch = turned ? SPOT_MOVED : RELATCH;
     if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > relatch))
     {
@@ -1100,15 +782,14 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     bool const detourDone = bs.standDetour && from.GetExactDist2d(bs.standSpot) <= UNPARK;
     if (!bs.standHeld && !detourDone && bs.standSpot.GetExactDist2d(bs.standWanted) > 0.1f && !fouled(bs.standSpot) &&
         (!anchor || bs.standSpot.GetExactDist2d(*anchor) <= within) &&
-        (!add || FacesShard(shard, *add, bs.standSpot, FACE_KEEP_DEG)))
+        (!add || FacesAway(st, *add, bs.standSpot, FACE_KEEP_DEG)))
         return;
 
     if (bs.standBlockedMs && getMSTimeDiff(bs.standBlockedMs, now) < SWEEP_RETRY_MS)
         return;
 
     Position clear;
-    bs.standDetour = kind == StandKind::Ranged && NearestTrap(st, bs.standWanted) >= TRAP_CLEAR &&
-                     DetourTo(st, bot, bs.standWanted, clear);
+    bs.standDetour = NearestTrap(st, bs.standWanted) >= TRAP_CLEAR && DetourTo(st, bot, bs.standWanted, true, clear);
     if (bs.standDetour)
     {
         bs.standSpot = clear;
@@ -1121,15 +802,14 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     {
         bs.standSpot = clear;
         bs.standHeld = false;
-        bool const faces = !add || FacesShard(shard, *add, clear, FACE_PICK_DEG);
+        bool const faces = !add || FacesAway(st, *add, clear, FACE_PICK_DEG);
         bs.standBlockedMs = (anchor && !reaches) || !faces ? now : 0;
         return;
     }
 
     Position seat;
-    bs.standDetour = kind == StandKind::Ranged &&
-                     SweepAround(st, bot, bs.standWanted, seat, nullptr, 0.0f, nullptr, false) &&
-                     DetourTo(st, bot, seat, clear);
+    bs.standDetour = SweepAround(st, bot, bs.standWanted, seat, nullptr, 0.0f, nullptr, false) &&
+                     DetourTo(st, bot, seat, true, clear);
     if (bs.standDetour)
     {
         bs.standSpot = clear;

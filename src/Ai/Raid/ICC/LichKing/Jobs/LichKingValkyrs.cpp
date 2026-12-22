@@ -49,8 +49,6 @@ constexpr float BACK_MIN = 12.0f;
 constexpr float CIRCLE_AT_HOME = 3.0f;
 constexpr float CIRCLE_NEAR_HOME = 8.0f;
 constexpr float CIRCLE_REACH = 40.0f;
-constexpr uint32 SPELL_DEMONIC_CIRCLE_SUMMON = 48018;
-constexpr uint32 SPELL_DEMONIC_CIRCLE_TELEPORT = 48020;
 constexpr uint32 WAVE_GAP_MS = 20000;
 constexpr uint8 INFERNO_WAVES = 3;
 

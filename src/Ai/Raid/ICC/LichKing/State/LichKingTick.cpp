@@ -22,6 +22,7 @@
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
+#include "LichKingRound.h"
 #include "LichKingSpirits.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
@@ -117,7 +118,13 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             seen[info.guid] = info.seenMs;
             if (known == st.addSeen.end() && entry == NPC_LK_SHAMBLING_HORROR && !info.emerged)
                 st.shamblingMs = now;
+            if (entry == NPC_LK_SHAMBLING_HORROR)
+            {
+                uint8 const next = static_cast<uint8>(st.shamblingOrder.size() + 1);
+                info.order = st.shamblingOrder.emplace(info.guid, next).first->second;
+            }
             info.inCombat = add->IsInCombat();
+            info.plagued = HasPlague(add);
             auto const firstTank = st.addTanked.find(info.guid);
             uint32 tankedMs = firstTank != st.addTanked.end() ? firstTank->second : 0;
             if (Unit* victim = add->GetVictim())
@@ -248,11 +255,13 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
 
     UpdateQuake(st, boss, now);
     UpdateReaper(st, boss, members, now);
+    UpdateRound(st, bot, boss, members, now);
     UpdateInfest(st, boss, now);
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
     AssignHealers(st, members);
     AssignSpirits(st, bot);
+    AssignDistract(st, bot, boss, members, now);
     AssignTaunts(st, bot, boss, now);
     AssignPickup(st, bot, boss, now);
     AssignReaperExternal(st, bot, members, boss);
@@ -261,8 +270,6 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignTranquilize(st, members);
     AssignStuns(st, bot, members, now);
     AssignSilence(st, members);
-    UpdateDrag(st, boss, now);
-    AssignSquares(st, boss, members);
     AssignWinterSlots(st, members);
     ApplyHeroicBuffs(st, bot, boss, members);
 }
@@ -299,7 +306,7 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
                     itr != st.taunts.end() ? Tag(itr->second.rule, itr->second.unit) : std::string("none"));
     }
 
-    if (IsLkTankPlayer(bot))
+    if (IsLkTankPlayer(bot) || cls == CLASS_DEATH_KNIGHT)
     {
         auto const itr = st.pickups.find(bot->GetGUID());
         std::string pickup = "none";
@@ -353,6 +360,8 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
         auto const itr = st.tranq.find(bot->GetGUID());
         NoteDerived(bot, "lk.enrage",
                     itr != st.tranq.end() ? std::to_string(itr->second.GetCounter()) : std::string("none"));
+        NoteDerived(bot, "lk.distract",
+                    st.distractor == bot->GetGUID() ? Tag("shot", st.distractAdd) : std::string("none"));
     }
 }
 

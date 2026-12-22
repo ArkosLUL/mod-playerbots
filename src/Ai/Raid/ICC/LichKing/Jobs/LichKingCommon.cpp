@@ -44,9 +44,10 @@ constexpr float FLOOR_Z_TOLERANCE = 2.0f;
 constexpr float SOLID_RADIUS = 44.0f;
 constexpr float FM_SPOT_RADIUS = 20.0f;
 constexpr float FLOOR_MAX_R = 44.0f;
+constexpr float STAIRS_FROM_DEG = 155.0f;
+constexpr float STAIRS_TO_DEG = 205.0f;
 constexpr float SIDE_EAST_DEG = 270.0f;
 constexpr float SIDE_WEST_DEG = 90.0f;
-constexpr float FACE_MIN = 1.0f;
 
 struct FloorMemo
 {
@@ -68,6 +69,12 @@ FloorContext MakeFloorContext(Player* bot)
         FloorReads(bot, bot->GetPositionX(), bot->GetPositionY(), ctx.frostmourne ? FM_FLOOR_Z : FLOOR_Z);
     ctx.ringStandable = RingStandable(bot);
     return ctx;
+}
+
+bool OnRim(float x, float y, float r)
+{
+    float const deg = Position::NormalizeOrientation(LK_CENTER.GetAbsoluteAngle(x, y)) * 180.0f / static_cast<float>(M_PI);
+    return r <= RING_OUTER && (deg < STAIRS_FROM_DEG || deg > STAIRS_TO_DEG);
 }
 
 bool ClearOf(std::vector<HazardCircle> const& circles, Position const& p)
@@ -129,23 +136,11 @@ Position Toward(Position const& from, Position const& to, float distance)
                     from.GetPositionZ());
 }
 
-bool OnShardLine(Position const& shard, Position const& add, Position const& tank, float arcDeg)
+float OffDeg(Position const& at, Position const& a, Position const& b)
 {
-    float const sx = shard.GetPositionX() - add.GetPositionX();
-    float const sy = shard.GetPositionY() - add.GetPositionY();
-    float const tx = tank.GetPositionX() - add.GetPositionX();
-    float const ty = tank.GetPositionY() - add.GetPositionY();
-    float const out = std::sqrt(sx * sx + sy * sy);
-    float const reach = std::sqrt(tx * tx + ty * ty);
-    if (out < FACE_MIN || reach < FACE_MIN)
-        return true;
-
-    return (sx * tx + sy * ty) / (out * reach) >= std::cos(arcDeg * static_cast<float>(M_PI) / 180.0f);
-}
-
-bool FacesShard(Position const& shard, Position const& add, Position const& tank, float arcDeg)
-{
-    return tank.GetExactDist2d(shard) >= SHARD_CLEAR && OnShardLine(shard, add, tank, arcDeg);
+    float const pi = static_cast<float>(M_PI);
+    float const diff = Position::NormalizeOrientation(at.GetAbsoluteAngle(a) - at.GetAbsoluteAngle(b));
+    return std::min(diff, 2.0f * pi - diff) * 180.0f / pi;
 }
 
 bool InRoom(Player* bot)
@@ -283,7 +278,8 @@ bool RingStandable(Player* bot)
 
 FloorContext FloorContextOf(Player* bot)
 {
-    if (!LkStateOf(bot))
+    LkState const* st = LkStateOf(bot);
+    if (!st)
         return MakeFloorContext(bot);
 
     thread_local FloorMemo memo;
@@ -297,7 +293,11 @@ FloorContext FloorContextOf(Player* bot)
 
     auto cached = memo.floors.find(bot->GetGUID());
     if (cached == memo.floors.end())
-        cached = memo.floors.emplace(bot->GetGUID(), MakeFloorContext(bot)).first;
+    {
+        FloorContext ctx = MakeFloorContext(bot);
+        ctx.rim = st->phase == IccLichKingPhaseId::One && ctx.ringStandable;
+        cached = memo.floors.emplace(bot->GetGUID(), ctx).first;
+    }
 
     return cached->second;
 }
@@ -309,7 +309,8 @@ bool FloorAccepts(Player* bot, float x, float y, FloorContext const& ctx)
                (!ctx.heightKnown || FloorReads(bot, x, y, FM_FLOOR_Z));
 
     float const r = LK_CENTER.GetExactDist2d(x, y);
-    if (r > SOLID_RADIUS && (r < RING_INNER || r > RING_OUTER || !ctx.ringStandable))
+    if (r > SOLID_RADIUS &&
+        (ctx.rim ? !OnRim(x, y, r) : (r < RING_INNER || r > RING_OUTER || !ctx.ringStandable)))
         return false;
 
     return !ctx.heightKnown || FloorReads(bot, x, y, FLOOR_Z);

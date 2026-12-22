@@ -10,6 +10,7 @@
 #include <iterator>
 #include <unordered_set>
 
+#include "LichKingRound.h"
 #include "LichKingTargets.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -21,16 +22,22 @@ namespace IccLichKing
 namespace
 {
 constexpr Polar SPIRIT_SPOTS[] = {{-7.0f, 62.0f}, {7.0f, 62.0f}};
+constexpr float LEFTOVER_DEG = 20.0f;
 constexpr size_t SPIRIT_TANKS = 2;
 constexpr float SPIRIT_HELD_NEAR = 8.0f;
 constexpr float SPIRIT_INNER = 3.0f;
 constexpr float PICKUP_FROM = 28.0f;
 constexpr float PICKUP_REACH = 22.0f;
 
-Position SpiritSpot(size_t index, bool standable)
+Position SpiritSpot(LkState const& st, size_t index)
 {
-    Position const spot = PolarSpot(SPIRIT_SPOTS[index < SPIRIT_TANKS ? index : 0]);
-    return standable ? spot : AtRadius(spot, SPUR_HOLD);
+    Polar polar = SPIRIT_SPOTS[index < SPIRIT_TANKS ? index : 0];
+    if (st.phase == IccLichKingPhaseId::Winter1 && !st.tenNormal && index < st.spiritTanks.size() &&
+        st.spiritTanks[index] == st.freeTank)
+        polar.deg = LEFTOVER_DEG;
+
+    Position const spot = PolarSpot({WinterDeg(st, polar.deg), polar.r});
+    return st.ringStandable ? spot : AtRadius(spot, SPUR_HOLD);
 }
 }
 
@@ -54,7 +61,7 @@ SpiritInfo const* HeldSpirit(LkState const& st)
 
         int const index = SpiritTankIndex(st, itr->second);
         if (index < 0 ||
-            spirit.pos.GetExactDist2d(SpiritSpot(static_cast<size_t>(index), st.ringStandable)) > SPIRIT_HELD_NEAR)
+            spirit.pos.GetExactDist2d(SpiritSpot(st, static_cast<size_t>(index))) > SPIRIT_HELD_NEAR)
             continue;
 
         if (!best || spirit.healthPct < best->healthPct)
@@ -70,7 +77,7 @@ AddInfo const* HeldLeftover(LkState const& st)
     if (index < 0)
         return nullptr;
 
-    Position const spot = SpiritSpot(static_cast<size_t>(index), st.ringStandable);
+    Position const spot = SpiritSpot(st, static_cast<size_t>(index));
     AddInfo const* best = nullptr;
     for (AddInfo const& add : st.adds)
         if (add.inCombat && add.victim == st.freeTank && add.pos.GetExactDist2d(spot) <= SPIRIT_HELD_NEAR &&
@@ -133,7 +140,7 @@ void AssignSpirits(LkState& st, Player* bot)
 
 Position SpiritTankStand(LkState const& st, Player* bot, size_t index)
 {
-    Position const spot = SpiritSpot(index, st.ringStandable);
+    Position const spot = SpiritSpot(st, index);
     if (!st.ringStandable)
         return spot;
 

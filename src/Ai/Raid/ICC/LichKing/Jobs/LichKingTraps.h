@@ -16,6 +16,7 @@ constexpr float TRAP_THROW = 10.5f;
 
 float NearestTrap(LkState const& st, Position const& pos);
 bool SegmentClearOfTraps(LkState const& st, Position const& from, Position const& to);
+bool DetourTo(LkState const& st, Player* bot, Position const& to, bool rimSide, Position& out);
 AddInfo const* TankedShambling(LkState const& st, Player* bot);
 bool SweepAround(LkState const& st, Player* bot, Position const& center, Position& out,
                  Position const* anchor = nullptr, float within = 0.0f, Position const* faced = nullptr,
