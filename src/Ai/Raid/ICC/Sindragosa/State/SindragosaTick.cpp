@@ -341,6 +341,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignSpareMastery(st, members, boss, now);
     AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
+    UpdateTombBreak(st, bot, members, now);
     UpdateMeleeTombs(st, boss);
 }
 }

@@ -16,6 +16,7 @@ namespace IccSindragosa
 void AssignBeacons(SgState& st, Player* bot, std::vector<Player*> const& members);
 std::vector<Position> BeaconHazards(SgState const& st, Player* bot, int32 withinMs = 0);
 int32 BeaconMs(SgState const& st, Player* bot);
+int32 NextTombMs(SgState const& st, Player* bot, TombInfo const& tomb, uint32 now);
 }
 
 #endif

@@ -13,6 +13,7 @@
 
 #include "BurstCooldowns.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "Group.h"
 #include "GroupReference.h"
 #include "ICCData.h"
@@ -33,6 +34,11 @@
 
 namespace IccSindragosa
 {
+namespace
+{
+constexpr float FLOOR_LEVEL_SLACK = 1.5f;
+}
+
 std::string Tag(char const* rule, Unit const* unit)
 {
     return unit ? std::string(rule) + " " + std::to_string(unit->GetGUID().GetCounter()) : std::string(rule);
@@ -87,6 +93,17 @@ bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Po
             return false;
     }
 
+    return true;
+}
+
+bool FloorSpot(Player* bot, Position const& wanted, Position& out)
+{
+    Position const floor = EncounterHelpers::ValidateStaticFloorPoint(bot, wanted);
+    if (floor.GetExactDist2d(wanted) > FLOOR_TOLERANCE ||
+        std::fabs(floor.GetPositionZ() - ICC_SG_LAND.GetPositionZ()) > FLOOR_LEVEL_SLACK)
+        return false;
+
+    out = floor;
     return true;
 }
 

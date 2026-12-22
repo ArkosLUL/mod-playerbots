@@ -2237,3 +2237,97 @@ none shared.
 early break and the median at the 4th blast nearer 11-13%, `356 break` 2
 s or less, air-tomb Asphyxiation under 36/57 ticks a pull; `near` picks
 in `--targets`.
+
+## Round 28 (382-385; w204 on 533cbd94e)
+
+**Read:** decisions 382-385 with 209, 245, 254, 326, 338, 353-357 and
+366-368; w204 25H job 1 and 25N job 2 (533cbd94e, 30 pulls each, all
+wipes) with every pull's `--guide` and snapshots.
+
+**Deaths a pull** (533cbd94e): 25N Frost Aura 9.7, her melee 7.2, Cleave
+4.3, Frost Breath 3.4, Chilled 2.3, Blistering Cold 1.8, Backlash 1.4, Ice
+Tomb 0.47, Asphyxiation 0.30, Tail Smash 0.20; 25H Frost Aura 14.7, her
+melee 7.3, Cleave 3.1, Frost Breath 1.9, Chilled 1.3, Blistering Cold 1.2,
+Ice Tomb 0.67, Asphyxiation 0.33, Tail Smash 0.30, Frost Bomb 0.07.
+
+**Verdict on r27:** 366's melee step holds (797 of 815, 872 of 886 at
+26-28 yd), `COLD_STEP` 27 stays. `368 places` 30/30; 25H `backlash` 15
+pulls, one past its line of 14, but its hits fell 140 to 95: `BACKLASH_KEEP`
+21.5 kept. The tomb retune holds: no early break, tombs at the 4th blast
+13%/15% (14/16), break 2.3/3.0 s (2.4/3.2, aim 2), Asphyxiation ticks 35/56
+(36/57); no back-out met, margins, `DRAIN_PRIOR_PCT_S` 0.5 and
+`SWING_CRIT` 1.5 stay. Two bugs took Blistering Cold deaths to 36/55
+(16/15): 367's Disengage (382) and `own`'s edge spots 10-24 yd off her
+once S lay under 27 yd from her (16 of the 21 last-phase healer hits).
+
+**Causes:** 382: 49 of 472 Disengages flew exactly backwards; right ones
+still faced the pull a snapshot before (233 of 233), wrong ones their spot
+(30 of 32), so the walk already ran and its facing won. Where it overwrites
+the action's was not found by reading. 383: S was polar from her latch, so
+each Cold's 6 yd drift moved it. 384: two spots 27-28 yd off her, hides from
+14-22 yd away.
+
+**Built** (coordinates with her at L):
+
+- 382: the leap ends the bot's walk and spline before it faces; a failed
+  cast is left to the walk. Behind a tomb it may turn up to 30° to pass
+  the block by 5 yd.
+- 383: S, H and HT fixed on L's ground while S lies 28-36 yd off her
+  latch, else moved once; circles within 3 yd of S. The heal-range nodes,
+  the grid and `own`'s edge spots are gone: a stand under 26 yd off her
+  runs 30 yd out along its bearing, turned up to 60°. The frost aura
+  paladin steps like melee. Heroic carriers wait at their place 29-42 s
+  after the last cast.
+- 384: one spot at 333°/20 (3° off the decision's 336°, inside its 5°: M
+  13.0 and H 11.6 yd off it, not 12.1 and 10.9). Hides by role, each
+  checked for floor, her sight and, holder healers, his; fallback straight
+  behind, then 4 yd. Hiders step out along the shadow to 14-16 yd from 4.5
+  s before the next landing; a late ranged or healer hide starts there, a
+  late melee one waits for the next tomb. Instability in the last phase
+  takes places 2, 4, 6 only, shared (5 is 17.5 yd off HT).
+- 385: the last-phase Cold run to the ranged hide, for the holder's healers
+  their own; warlocks to their circle first. It stays until its Buffet is
+  gone.
+- Two tombs on one spot: prisoners matched one to one, oldest tomb to
+  longest tombed.
+- Review: the leap waits out the global cooldown (40 of 329 first Blink
+  tries failed on it, 34 leapt later; a failed try now ends the leap).
+  Holder healers walk to HT once no Instability lies within 21.5 yd of the
+  way (carriers kept places 1, 3 or 5 into 25H last phases, up to 5 s).
+
+T, Tout, F, M, the free tank's Cold run and its hide are unchanged.
+
+**Baselines (25H / 25N, 533cbd94e) and aims:**
+
+| Line | Then | Aim |
+|---|---|---|
+| 382 leap way | 24 of 390 / 25 of 405 wrong (Blinks counted), 17 / 24 hit | 0 |
+| 383 ranged ground | off S 33% / 33%, walked after 85% / 74% | 0 |
+| 383 healer ground | off H 66% / 67%, walked 100% / 100% (747 runs); holder within 38 yd 80 / 86 of 90 | 0; no fewer |
+| 383 holder cold | 10 of 116 / 7 of 126 (decision's window: 12, 6) | no more |
+| 383 carrier wait | 175 of the 240 picked again walked off | 0 |
+| 384 tomb spot, last beacons | 0 of 30 pulls | all |
+| 384 hide walk | melee 21 / 20, ranged 19 / 19, healers 19 / 19 yd; about 3 s | under 15 |
+| 384 moving | melee 33 / 35, ranged 34 / 36, healers 34 / 34% | under 30 |
+| 384 frozen | 0 / 0 | 0 |
+| buffet peak (median of pulls' worst) | melee 5 / 5, ranged 6 / 5, healers 5 / 6 | no rise |
+| 384 holder sight | 8% / 12% out of reach or behind a tomb | under 10 |
+| 385 last cold | 22 hits in 29 casts (ranged 11, healers 8) / 50 in 46 (28, 13); 4% / 3% behind a tomb | 0 hits |
+
+**Back-outs:** two tomb spots (384) if a last-phase beacon freezes anyone
+but its player in 3 of 30 pulls or non-tanks' Buffet peaks rise. 333° to
+330° if M or H still splash. `HIDE_LEAVE_MS` 4500 to 6000 if hiders are
+frozen. `NEXT_CAST_LATEST_MS` 42 s down if carriers stand idle.
+
+**Navprobe** (tomb at 333°, the rest probed by the decisions): tomb
+(4437.01, 2475.49); hides melee (4441.11, 2474.81), ranged (4444.77,
+2473.18), holder healers (4443.44, 2470.57), T and Tout in sight from the
+last; step out (4449.48, 2469.13), all z 203.4.
+
+**Reader.** New lines above with their row functions; `384 tomb spot`
+replaces `245 tomb spots`, `245 B healers` gone, `last beacons` wants spot
+7, `366 cold runs` takes `tomb`, `buffet peak` names each role; `--last`
+gives tombs by bearing and range. Tests.
+
+**Code, shared code:** Sindragosa `Common`, `State`, `Tick`, `Beacons`,
+`Unchained`, `Walks`, `Actions`; none shared.

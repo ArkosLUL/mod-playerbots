@@ -67,6 +67,7 @@ constexpr float BUFFET_HIDE_BEHIND = 4.0f;
 constexpr float HEAL_REACH = 38.0f;
 constexpr float BACKLASH_KEEP = 21.5f;
 constexpr float BODY_KEEP = 4.5f;
+constexpr float FLOOR_TOLERANCE = 1.5f;
 
 struct Polar
 {
@@ -120,6 +121,7 @@ Position HideFrom(Position const& her, Position const& tomb, TombHide const& hid
 float TowardTail(float deg);
 Position TailSmashPoint(Unit const* boss);
 bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep);
+bool FloorSpot(Player* bot, Position const& wanted, Position& out);
 Creature* BossUnit(Player* bot);
 IccSindragosaPhaseId PhaseOf(Unit const* boss);
 using IcecrownHelpers::MembersOnMap;

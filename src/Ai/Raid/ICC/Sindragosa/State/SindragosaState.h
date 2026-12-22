@@ -151,6 +151,16 @@ struct SgBotState
     WalkKind nitro = WalkKind::None;
 };
 
+struct CarrierSpots
+{
+    bool valid = false;
+    IccSindragosaPhaseId phase = IccSindragosaPhaseId::Ground;
+    Position anchor;
+    Position ground;
+    std::vector<Position> spots;
+    std::vector<bool> fouled;
+};
+
 struct SgStands
 {
     bool valid = false;
@@ -237,10 +247,13 @@ struct SgState
 
     std::unordered_map<ObjectGuid, uint16> unchained;
     std::unordered_set<ObjectGuid> unchainedNear;
+    std::unordered_map<ObjectGuid, Position> unchainedParks;
+    CarrierSpots carrierSpots;
     uint32 unchainedCastMs = 0;
     std::unordered_map<ObjectGuid, ObjectGuid> freedom;
     ObjectGuid coverBy;
     ObjectGuid newestTomb;
+    RaidObs::ObsGuidSet tombBreak{"sg.tombbreak"};
 
     RaidObs::ObsGuidMap<uint8> raidCover{"sg.raidcover"};
     bool raidCoverOpen = false;
