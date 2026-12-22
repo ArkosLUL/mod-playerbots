@@ -42,8 +42,8 @@ for decisions 396 and 397 only: the stop rules don't apply, and no other mechani
 - r5 ranged snobold picks in spell range only, ranged DPS hold through the daze: works (no ranged
   `reach spell` walk on a snobold pick with Gormok up, ranged moving a median 0% of a daze, the first
   breath after a daze freezing 5.6).
-- r6 the last two snobolds left for the walk-in, lust and cooldowns from the daze's start: verdict in the
-  next window.
+- r6 the last two snobolds left for the walk-in, lust and cooldowns from the daze's start: holds, the kill
+  13 s sooner (window 210, below).
 
 **User answers in force.** No one-tanking Gormok with Hand of Protection and a fixate taunt; the Impale
 reset goes to a bot or human tank; no external on a Frothing Rage victim; ranged stay on their spots
@@ -109,6 +109,11 @@ their actions report failure; no warrior in the 30 pulls cast either, so today's
 **Next window should show** (25H, 30 pulls): one or two snobolds alive at his death in most pulls, the last
 one dead by +11 s, his death near 98 s; `burst` lines with lust under 1.5 s; a median kill near 6:34, clean
 in at least 8 of 10 per composition.
+
+**Window 210** (`9840f4b4f`, 25H, 30 kills of 30): median 6:31 from 6:44, 26 deaths from 40, clean 10/9/10. He
+dies at 97.2 s with one snobold alive in 17 pulls and two in 13, the last one dead by +6.0 s (at most +11.3), none
+alive at the worms' attack (+15.2), one pull with a death in between, worm stage 144.3 s. Lust at +0.1 s, 30 of 30
+under 2 s, first cooldown at +1.1, first daze 26.9% of his health. No back-out fires, both decisions stay.
 
 **Met on the way, not built.** The Fire Bomb dodge scans only while Gormok fights, so the first bomb of a
 snobold ejected at his death (1-12 s in, up to 6.2k within 8 yd) isn't dodged. It needs one still on him

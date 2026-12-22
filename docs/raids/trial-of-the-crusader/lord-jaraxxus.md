@@ -322,14 +322,14 @@ healers at 25, two and two at 10; the pick needs a mage to Spellsteal Nether Pow
 
 **Done** on first data: 25H kills with 0/0/1 deaths per roster design (`1a95e2554`) and 10H three
 kills with 0 (`0c08a0922`), then clean 10/10/10 under the 8-of-10 rule on `75bd5a0f4`. Reopened for a
-faster kill (the finish burn), untested.
+faster kill (the finish burn), done again.
 
-**Baseline**, 25H on `9aed8c1b4`: clean 10/10/9 of 10, 30 kills of 30, 22 deaths, median kill 3:46;
-12% at 192 s, 33 s from there to the kill with 45% of the DPS bots' time on adds, 1 death in them.
-Builds on a core before `bb5f0b584` killed him in 3:13-3:30 whenever a kick cancelled a Volcano, so
-compare none of them.
+**Baseline**, 25H on `9840f4b4f`: clean 10/10/10, 30 kills of 30, 19 deaths, median kill 3:30, 19.4
+s from 12% to the kill with no DPS time on adds and no death. Without the burn (`9aed8c1b4`):
+10/10/9, 22 deaths, 3:46, 33 s with 45% of that time on adds, 1 death. Builds on a core before
+`bb5f0b584` killed him in 3:13-3:30 whenever a kick cancelled a Volcano, so compare none of them.
 
-**Open:** Fel Lightning took 21 of the 22 deaths, in 8 pulls; unread against the no-spread's reopen
+**Open:** Fel Lightning took all 19 deaths, in 8 pulls; unread against the no-spread's reopen
 test ([tactics](#tactics)).
 
 ## What a trace answers

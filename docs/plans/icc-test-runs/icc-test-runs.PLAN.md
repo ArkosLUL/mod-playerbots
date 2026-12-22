@@ -429,7 +429,31 @@ Lich King r37 (`88258af4d`) and Twin Val'kyr r5 (`51896ce62`) merged, window 209
 ran on `51896ce62` and is done. The same evening the user agreed to 394-398 (Trial of the
 Crusader speed kills): the lanes were launched while window 209 ran; next
 window 210 (Jaraxxus, Faction Champions and the Beasts at 25H) and
-window 211 (Anub'arak alone at 25H), a report for each, and stop.
+window 211 (Anub'arak alone at 25H), a report for each, and stop. Merged: the
+Beasts r6 and Jaraxxus r1 (`542bcf078`), Faction Champions r17 (`9840f4b4f`);
+window 210 ran on the latter and is done.
+
+Window 210 (2026-12-22, `9840f4b4f`, 25H, 90 of 90 valid, 90 kills), against
+window 198's 30 pulls a boss, times from the engage. No back-out fires.
+- Beasts 6:31 (6:44), 26 deaths (40), clean 10/9/10. 396: Gormok dead at 97.2 s
+  (105.6) with one snobold alive in 17 pulls and two in 13, the last one dead by
+  +6.0 s (at most +11.3), the worms at +15.2; none alive then, one pull with a
+  death in between (line 2), worm stage 144.3 s (146.9). 397: lust at +0.1 s (3.5),
+  under 1 s in every pull, first cooldown at +1.1 (5.7), first daze 26.9% of his
+  health (23.6), none outside a daze.
+- Jaraxxus 3:30 (3:46), 28 of 30 under 3:40 (3), 19 deaths (22), all Fel
+  Lightning, none after 12%. 394: 19.4 s from 12% to the kill (33), no DPS time on
+  adds (45%).
+- Faction Champions 5:09 (5:15): inside the 8 s that 30 pulls can tell apart,
+  the aim was 5:03. 38 deaths (30), median 1, 13 without one (11), clean 10/10/10;
+  the Rogue, Warrior, Enhancement, DK lineup 9 of 9 with 0-3. 395: health lost off
+  the kill target 13% (8), no DoT off the rule, casters held 58.3% and healers 59.3
+  (57.7, 61.2). The champions lose 130.2k a second (126.9; standard error of the
+  difference 1.9), but the kill target 112.3k (116.5): the spreaders cast less at
+  it (Affliction's three DoTs 31 casts a pull, 39 before).
+- With the user: whether damage dealers kill adds again past 12% at 10 man when
+  no add tank lives (recommended yes), and whether to work on 395's lost kill
+  target damage (recommended: keep it as it is).
 
 Window 209 (2026-12-22, `51896ce62`, 180 of 180 valid), against window 207 for the
 Lich King, 208 for Sindragosa and 198 for Twin Val'kyr. The user's question was

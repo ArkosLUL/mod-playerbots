@@ -466,9 +466,11 @@ compare a lineup with itself.
 **Done** at 25H on `baf47824b` (kills with 2/0/3 deaths), with its 10H check
 (0/1/0). `82c682723` dropped B to 6 and C to 8 of 10 clean, all six unclean
 pulls on the four-melee lineup; passing again since `75bd5a0f4` (10/9/10).
-Baseline `9aed8c1b4` (ten 25H pools per design): 30 kills of 30, clean 10/10/9,
-median 1 death, median kill 5:15 (A 5:09, B 5:13, C 5:24). It has no DoTs beside
-the kill target (the DoT row above); a build with them is judged against it.
+Baseline `9840f4b4f` (ten 25H pools per design): 30 kills of 30, clean 10/10/10,
+median 1 death (38 in all), median kill 5:09. Without the DoTs beside the kill
+target (`9aed8c1b4`): 10/10/9, 30 deaths, 5:15. Their gain is unproven: health lost
+off the kill target rose from 8% to 13%, but the target itself lost 4% less a
+second, which leaves the raid 2.6% faster, inside the noise of 30 pulls.
 
 **What wiped it last:** the four-melee lineup (Maz'dinah, Narrhok, Broln,
 Gorgrim) against B or C's two DKs. Broln and Maz'dinah are iced, Narrhok and
@@ -477,7 +479,8 @@ the ranged near his walk, and once a healer or two CC bots fall in the first
 2 min the casters (Ruj'kah first) finish the raid, wipes at 3-7 min. On
 `82c682723` it was clean 4 of 10 on B and C against 20 of 20 for every other
 lineup, and iced Broln dealt the top damage on 28 of its first 57 deaths. On
-`9aed8c1b4` it killed 8 of 8 (4 on B and C) with 0-2 deaths; over all 30 pulls
+`9aed8c1b4` it killed 8 of 8 (4 on B and C) with 0-2 deaths, on `9840f4b4f` 9 of 9
+with 0-3; over all 30 pulls of the former
 melee from Gorgrim (7 of 30 deaths) and Narrhok (4) led.
 
 **Open leads:**

@@ -841,13 +841,21 @@ paladin for the Impale reset.
 
 **Done** at 25H under the 8-of-10 rule, the 10H check passed before round 5 (three kills, 0 deaths),
 none after it. Reopened for the user's manual-raid notes (round 5: ranged snobold picks in spell
-range, ranged hitting him through the daze) and done again, then for a faster kill (round 6: the last
-two snobolds left for the walk-in, lust and cooldowns from the daze's start), untested.
+range, ranged hitting him through the daze) and for a faster kill (round 6: the last two snobolds left
+for the walk-in, lust and cooldowns from the daze's start), done again after each.
 
-**Baseline** for round 6, 25H on `9aed8c1b4`: clean 10/9/10 of 10 per roster design, 30 kills of 30,
-40 deaths, median kill 6:44. Gormok dead at 105.4 s, one snobold outliving him in 6 pulls, the last
-of them dead by +9.3 s, the worms attacking at +15.4 s; the worm stage 146.6 s. In the first daze lust
-at +3.5 s, a DPS bot's first cooldown at +5.7 s, him losing 23.6% of his health.
+**Baseline**, 25H on `9840f4b4f` (round 6), before it on `9aed8c1b4`; 30 kills of 30 and clean 10/9/10
+of 10 per roster design on both:
+
+| | before | round 6 |
+|---|---|---|
+| median kill, deaths | 6:44, 40 | 6:31, 26 |
+| Gormok dead | 105.6 s | 97.2 s |
+| snobolds outliving him | one in 6 pulls | one in 17, two in 13 |
+| last of them dead | by +9.3 s | by +11.3 s, the worms attacking at +15.2 |
+| worm stage | 146.9 s | 144.3 s |
+| first daze: lust, a DPS bot's first cooldown | +3.5, +5.7 s | +0.1, +1.1 s |
+| first daze: his health lost | 23.6% | 26.9% |
 
 **Open** (round 4's ranking, none picked since):
 

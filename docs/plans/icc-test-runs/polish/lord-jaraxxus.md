@@ -31,7 +31,7 @@ for decision 394 only: the stop rules don't apply, and no other mechanic is pick
 
 **Fixes in place.**
 
-- r1 the finish burn: verdict in the next window.
+- r1 the finish burn: holds, the kill 16 s sooner (window 210, below).
 
 **User answers in force.** Cooldowns on the boss only, no spread on any difficulty. Decision 394: from 12%
 health damage dealers stay on him and start no add, the assist tanks go on picking adds up, the melee
@@ -85,5 +85,9 @@ who died in them, when the bots latched it, and the DPS bots' share of target ti
 **Next window should show** (25H, 30 pulls): `latched` within a second of the crossing in every pull, DPS on
 adds under 10% of the stretch, about 20 s to the end, a median kill near 3:33, clean in at least 8 of 10 per
 composition.
+
+**Window 210** (`9840f4b4f`, 25H, 30 kills of 30): median 3:30 from 3:46, 28 of 30 under 3:40, 19 deaths from 22,
+all Fel Lightning, none past 12%, clean 10/10/10. From 12% to the kill 19.4 s (18.1-22.9), no DPS time on adds,
+latched within 0.3 s. No back-out fires, the burn stays.
 
 **New coordinates for navprobe.** None. **Shared code.** None changed.

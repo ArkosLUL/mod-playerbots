@@ -44,7 +44,8 @@ Reopened 2026-12-22 for decision 395 only: the stop rules don't apply.
   Cyclone, Bladestorm walk and cast break: hold (verdicts in the old log).
 - R16: a kite hop not heading toward a chaser goes first, the fight state resets
   between pulls, the CC dispel counts the champion's Repentance: holds (below).
-- R17: DoTs on the iced melee champions: verdict in the next window.
+- R17: DoTs on the iced melee champions: work as built, the gain unproven
+  (window 210, below).
 
 **Tried and rejected.** Another ice order for two-DK rosters (Q2), ranged
 stepping off a Tauren that isn't on them (Q6), a warrior's Disarm on the
@@ -147,6 +148,24 @@ on).
 Rogue, Warrior, Enhancement, DK lineup, casters under control below 52.7% or
 healers below 56.2%. Watch, without backing out: the priest's (17%) and the
 druid's (1%) time chased, the priest's mana.
+
+**Window 210** (`9840f4b4f`, 30 kills of 30, clean 10/10/10). No back-out
+fires, the aims are missed.
+
+| | before | now |
+|---|---|---|
+| median kill | 5:15 | 5:09, aim 5:03 |
+| health lost off the kill target | 8% | 13%, aim 14% |
+| all champions' health lost a second | 126.9k | 130.2k (standard error of the difference 1.9k) |
+| the kill target's | 116.5k | 112.3k |
+| deaths, pulls without one | 30, 11 | 38, 13 |
+| casters, healers under control | 57.7%, 61.2% | 58.3%, 59.3% |
+| Affliction's DoT casts on the kill target a pull | 39 | 31 |
+
+0 of 6,910 DoT casts off the rule, 3 breakable CCs on a dotted champion. The
+Rogue, Warrior, Enhancement, DK lineup: 9 of 9 kills, 0-3 deaths. Time chased is
+unchanged. So most of what the spread adds is lost on the kill target; which
+spec loses it is unread.
 
 **Met on the way, not built.** The study's Corruption (2.2k/s) and Insect Swarm
 (1.8k/s) read high against this round's fit (about 1k and 1.5k), its total per
