@@ -435,7 +435,7 @@ freedom, holder cover, beacon heal, hold, target and stand, her drakes' `icc sin
 tank defensive, anti fear, brake, target and stand, her gauntlet's `icc sindragosa gauntlet` dodge,
 taunt, kick, free and target (prefix row ahead of `icc sindragosa` in `ICC_PREFIXES`); the Lich
 King's `icc lich king` quake, shadow trap, defile, vile spirits, frostmourne, tank defensive, taunt,
-siphon taunt, plague cure, plague walk, tranquilize, distract, circle, stun, valkyr control, silence
+siphon taunt, plague cure, plague walk, tranquilize, circle, stun, valkyr control, silence
 dispel, totem, harvest soul, target, stack, stand and brake. The others:
 `icc dark reckoning` (Deathwhisper), `icc in cannon` and the `icc gunship` ones (Gunship), `icc
 rotting frost giant plague`, `icc dogs` tank defensive, decimate cover, swap, zombie taunt, yield and target

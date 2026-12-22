@@ -25,16 +25,20 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 (picked r21-r23, r33), `308 plague` (`226 plague` r20, r22, r24, r26, r27;
 r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
 `enrage` (r18) stays waived; 323's per-difficulty back-out is waived too
-(332). Round 36's build is untested: the newest results are `910f38ce5`'s
-(round 35's build).
+(332). Round 37's build is untested: the newest results are `f77e72c6e`'s
+(round 36's build).
 
-**Fight model** (builds `71cd04ca2` to `910f38ce5`):
+**Fight model** (builds `71cd04ca2` to `f77e72c6e`):
 
 - His intro ends at E (465.07, -2123.47), about (178.2°, 38.6), 2 yd from the
   middle line's first stop; at the engage he swings at his first victim (top
   threat) at once if in reach.
 - He chases once his victim is past 8.3 yd and stops 7.5 yd from it, at about
   12 yd/s; nearer, he stays.
+- His swings land 0.21 a second on a tank facing him, 0.36 on one with its back
+  to him. A player backs up at 4.5 yd/s whatever its speed buffs, runs at 7;
+  the move code takes a re-issue to one spot in the other direction only once
+  the last move is cleared.
 - Phase one (r36, 386): one walk round the ring, three lines stepping together,
   stops as (θ, yd from C), the stairs at 180. Outer, him, the holder, melee:
   (139, 33) (106, 32) (77, 30) (47, 34) (15, 33) (345, 30) (313, 32) (284, 32)
@@ -48,8 +52,8 @@ r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
   its top threat, else a random non-tank; heal threat sends an untaunted one to
   a healer.
 - Ice shards 41 yd out at 43°, 137°, 223°, 317°.
-- 25h draws a median 9 Shadow Traps before the first winter at 2:35 (2:21-3:20);
-  25n has none and gets there at 2:01.
+- 25h draws a median 9 Shadow Traps before the first winter, at 3:08 on the
+  ring walk (2:35 before it); 25n has none and gets there at 2:20 (2:01).
 - His 70% phase change waits while he casts (the 1 s Shambling summon, the
   ghoul channel): a crossing during a summon brings the new Shambling into
   the winter. 75-70% takes a median 24.5 s at 25n, 40 s at 25h. At 70% he
@@ -93,27 +97,27 @@ r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
 - A bot walk's booked move refuses a re-aim at the same priority until its
   lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
-**Compositions on `910f38ce5`** (10 pulls each, all wipes, 0 clean; the
-median of each pull's lowest point): 25n A 69%, B 68%, C 67%, 18 of 30 ending
-at 67-69%, 9 reaching the second winter, best 38%; 25h A 69%, B 70%, C 69%,
-28 of 30 reaching the first winter, 14 phase two, best 62%.
+**Compositions on `f77e72c6e`** (10 pulls each, all wipes, 0 clean; the
+median of each pull's lowest point): 25n A 69%, B 68%, C 68%, 30 of 30 reaching
+the first winter, 26 phase two, 10 the second winter, best 38%; 25h A 71%, B
+70%, C 69%, 20 the first winter, 16 phase two, best 63%.
 
-25n deaths: his melee 211, Raging Spirit melee 206, Shockwave 141, Soul Shriek
-134, Infest 81; median wipe 4:00. 25h: Raging Spirit melee 216, Shockwave 210,
-Shambling melee 164 (5.5 a pull), Soul Shriek 105, his melee 93, Pain and
-Suffering 46, Infest 40, Drudge Ghoul melee 25; median wipe 3:45.
+25n deaths: Raging Spirit melee 193, Shockwave 163, Shambling melee 116, his
+melee 107, Soul Shriek 103, Infest 61; median wipe 4:42. 25h: Shambling melee
+210 (7.0 a pull), his melee 160, Shockwave 159, Raging Spirit melee 131, Soul
+Shriek 94, Infest 72, Ice Burst 58; median wipe 4:24.
 
-**Open failures**, ranked by pulls missed on `910f38ce5` (25n + 25h):
+**Open failures**, ranked by pulls missed on `f77e72c6e` (25n + 25h):
 
-1. The Shamblings outlive the plague (the user's measure): `386 two dead` 44
-   (30, 14), with `386 ghouls` 59 (30, 29), `386 front` 53 (23, 30), `add tank`
-   47 (21, 26) and `308 plague` 26 (5, 21). Picked in r36.
-2. First winter: `233c shriek` 31 (23, 8), `winter adds` 27 (10, 17), `233b
-   burst` 24 (11, 13), Raging Spirit melee.
-3. `enrage` 28 (10, 18), 25h `233a frenzy` 27.
-4. `healer split` 23 (17, 6), `reaper cover` 12 (9, 3); 25n valkyr split,
-   drag and drops 8, 8 and 7, `232 spurs` 9 of 9, `edge casters` and `push` 7.
-5. 25h `386 traps` 7 pulls (81 hits), `348 front` 5, `351 winter` 4.
+1. The main tank's walk: `390 holder` 60 (30, 30). Picked in r37.
+2. The Shamblings: `386 ghouls` 57 (27, 30), `386 front` 57 (29, 28), `add
+   tank` 42 (23, 19), `386 two dead` 37 (27, 10), `390 taken` 18 (8, 10; picked
+   in r37), `308 plague` 14 (8, 6).
+3. First winter: `233b burst` 30 (14, 16), `233c shriek` 27 (17, 10), `winter
+   adds` 25 (16, 9), Raging Spirit melee.
+4. `enrage` 28 (16, 12), 25h `233a frenzy` 24 of 27.
+5. 25n phase two: valkyr drag 13, edge casters 10, drops 9, push 7, `232 spurs`
+   7 of 10, healer split 7; 25h `348 front` 9.
 
 **Fixes in place:**
 
@@ -137,11 +141,13 @@ Suffering 46, Infest 40, Drudge Ghoul melee 25; median wipe 3:45.
 - r34 (347-351): melee open out of his reach and no phase one channels work
   (0 of 60 missed on two builds); 351's drag got 25h into the winter alive,
   replaced by 386's walk.
-- r35 (371-373) on `910f38ce5`: the squares and his place in them work; the
-  free tank's pickup partial (41% and 33% to 57% and 56% of ghoul samples),
-  the held facing worse. All but the trigger-keyed trap clearances and the
-  pickup by class replaced by 386.
-- r36 (386): the ring walk, round 36's Picked list. Untested.
+- r35 (371-373): the trap clearances on its trigger work, the ghoul pickup by
+  class partial; the rest replaced by 386.
+- r36 (386): the walk, its steps, slides and seats, the held facing (a member in
+  a cone 26% to 9%), the plague's goals (on the Shamblings 31% to 68% of their
+  life), traps on the rim side: work. Ghouls on the death knight partial.
+  Distracting Shot removed by 390.
+- r37 (390): round 37's Picked list. Untested.
 
 **Ideas tried and rejected:**
 
@@ -173,6 +179,8 @@ Suffering 46, Infest 40, Drudge Ghoul melee 25; median wipe 3:45.
 - The free tank picking up every ghoul wave with a DPS death knight alive (372,
   r35): the plague sat on a ghoul beside the pile for a third of each
   Shambling's life.
+- A hunter's Distracting Shot on each new Shambling (386, r36): its first swing
+  one-shots the hunter, 47 of 96 casters dead within 12 s (390).
 - Leading a first-winter leftover east past the tank cluster (r35's question):
   moot, the way from 386's end place to the off-tank's winter spot (267°, 62)
   crosses neither cluster.
@@ -199,111 +207,117 @@ plagues kill the Shamblings, the free tank keeps a leftover through the first
 winter, heroic melee kill a Frenzied one (323, 332). A leftover phase two
 spirit is tanked beside him, Soul Shriek off the stack (324). 347, 349 and 350:
 round 34. Clearances on the trap's trigger (371), 373's plague ends. The ring
-walk of 386, its stops, steps, triangle, Distracting Shot, the rim side,
-circles at the end place and the ghouls on a DPS death knight, with how fast
-the plague kills the Shamblings as its measure; it replaces 371's squares, 372,
-351's drag, 348's hold, 321's shard and AT. Every mechanic is polished until
+walk of 386, its stops, steps, triangle, the rim side, circles at the end place
+and the ghouls on a DPS death knight, with how fast the plague kills the
+Shamblings as its measure; it replaces 371's squares, 372, 351's drag, 348's
+hold, 321's shard and AT. The holder faces him on every step, its healers walk
+once it stands, no Distracting Shot (390). Every mechanic is polished until
 bots do it in every pull.
 
-**Open questions:** round 36's.
+**Open questions:** round 37's.
 
-## Round 36 (build `910f38ce5`'s results, decision 386)
+## Round 37 (build `f77e72c6e`'s results, decision 390)
 
-**Read:** `w204b-the-lich-king-25h-job3.md` and `w204b-the-lich-king-25n-job4.md`
-(30 pulls each), all 60 traces through the reader's new `--window`; 386's
-drawing and transcript lines 35-101.
+**Read:** `w207-the-lich-king-25h-job1.md` and `w207-the-lich-king-25n-job2.md`
+(30 pulls each), all 60 traces, through `--window` and one-off counts of his
+swings, the healing and each member's movement round every step.
 
 **Stop rules:** the set is the user's.
 
-**Verdicts on r35 (`910f38ce5`), pulls missed A / B / C:** 371 squares 0 at
-both, his place 25n 0, 25h 2 / 1 / 2: works. 371 traps 25h 1 / 3 / 3, 81 hits
-from 7 traps crossed, 10-14 members a throw: its 10-hit back-out fired, and 386
-replaces the squares. 372 ghouls missed in 59 of 60, 57% and 56% on the free
-tank (41%, 33%), there after 11.7 s (15.6, 17.7). 373 plague 25n 1, 25h 2 / 4 /
-1: works. 351 winter 25n 0, 25h 3 / 1 / 0. 350a facing 25n 23, 25h 30 of
-30, a member in a held one's front in 26% of 25h samples (9%): worse.
+**Verdicts on r36 (386)**, 25h; 25n, the target in brackets:
 
-**Where the plague's time goes** (`--window`, both raids):
+- Works: every trap at a place stepped for; trap hits 3 from 1 trap (0; 81
+  before); a member in a held front in 9%; 8% of samples (5%; 26% before);
+  Shockwave deaths 159 at 25h (under 210); the plague on the first two
+  Shamblings 68 and 49%; 68 and 41% of their lives (31, 41; 41, 36), first tick
+  after 21 and 22 s; 21, 22 (31, 22; 27, 21).
+- Partial: dead by the winter 26 and 20 of 30; 7 and 3 (19, 23; 7, 0), after 129
+  and 89 s; 124 and 90 (124, 64). They live longer, his winter coming at 3:08;
+  2:20 (2:35; 2:01). Ghouls on their holder 54%; 58% (75%).
+- Worse: the first winter reached by 20 of 30 at 25h (28 before), 413 dead in
+  phase one there, 59 at 25n.
+- By composition, `--window` misses A / B / C: two dead 25h 5 / 3 / 2, 25n 9
+  each; places 25h 1 / 0 / 0; end 25h 0 / 1 / 2; 308 plague 2 / 3 / 1 and 1 / 4 /
+  3; add tank 7 / 8 / 4 and 8 / 8 / 7.
 
-- Not the dispel: a median 0.2 s after `delivered`, 12 of 202 later than 1 s;
-  the carrier's walk takes 1.8 s (25h) and 2.1 s (25n).
-- A fresh one lands on a ghoul in 70 of 138 (25h) and 54 of 93 (25n), on a
-  Shambling in 36 and 36, on nobody in 26 and 2, on a member in 6 and 1.
-- Leaving a Shambling it goes to a ghoul in 88 of 146 and 60 of 103.
-- So it sits on a ghoul for 35% and 34% of the first and second 25h
-  Shambling's life (25n 31%, 25%), on another Shambling for 18% and 23%
-  (12%, 35%); the first waits 12% and 14% of its life for a first plague.
+**Its back-outs:** three fired. The taunt held for a distracted Shambling
+(hunters killed in more than 3 pulls) goes with 390b. The other two read wrong:
+`386 end` missed 11 and 22 (over 6) only because the reader held the Shamblings
+to 5 yd of a place the code keeps them 8 from; read at 10, 3 and 0 miss. `308 plague` missed 10 at 25n
+(over 5), 5 of them landings on a Shambling past 10 yd but inside its combat
+reach, which the reader left out; the other misses came 1.7-4.4 s after landing,
+none from waiting for a bare goal.
 
-**Picked** (386 whole, `Jobs/LichKingRound.{h,cpp}`):
+**Why phase one kills at 25h:** 24 of 37 main tank deaths came within 4 s of a
+step. It ran 83% of its walking samples with its back to him (85% at 25n): his
+swings landed 0.36 a second there and 0.21 facing him, 15.0k against 8.6k a
+second (25n 9.9k, 5.9k). 75-88% of the healers left with it, and healing on it
+in a step's first 2 s was half of what followed (7.7-8.6k against 15-17k). Then
+33 of 56 hunters died within 12 s of their Distracting Shot (25n 14 of 40).
 
-1. The walk: stops and step table, a step per trap within 10.5 yd of a place,
-   his health from 85% to 71.5% for the rest, places sliding off traps.
-2. The triangle: `away` turns every held Shambling off both camps; camp seats
-   within 4.2 yd; the cover hunter keeps its seat when it can.
-3. The plague's goal is a held Shambling, a bare one first, from the camps'
-   side; carriers walk round a trap instead of isolating.
-4. The ghouls on a DPS death knight by him (`AssignGhoulTank`), the free tank
-   only without one; Distracting Shot from the second Shambling on.
-5. Traps passed on the rim side (`DetourTo`); circles at (239°, 32); the first
-   winter's clusters mirrored beside the walk's end (`WinterDeg`).
-6. Removed: squares, his squares, the drag, AT, the shard and their checks.
-7. Reader: `--life`, `--round`, `--window`, eight `386` guide lines, the
-   `--shockwave` bands off the camps. 178 tests pass.
+**Picked:**
 
-**Counter-finding:** a ghoul's death or expiry also adds a stack. By hand the
-second 25h Shambling may be only 50-75% down at 2:35, against 23 of 30 dead.
+1. 390a: the holder backs up (4.5 yd/s, so 5-6 s a step) while he hits it and
+   stands over 90° off its way, on stand walks only (98% of its walking); a trap
+   dodge stays a run.
+2. 390a: every healer but the off-tank's waits until he stands at his new place
+   (8 s at most), at its old seat or, on steps 1-3, the first spot in reach of
+   the walk's end; a trap within 7 yd of it or a holder out of reach or sight
+   sends it on.
+3. The steps start at 90% and come 8 s apart, 5.5 s when two or more are due.
+   Replayed on the 60 traces: all 50 pulls that reached the winter are at the
+   end by 70%, his last move (step 8) a median 19 s (25n) and 51 s (25h) before.
+4. 390b: Distracting Shot gone, with its walk, its taunt hold and probe; the
+   off-tank taunts each Shambling as it forms.
+5. Bug: the off-tank hopped between `addtank` and `addtank face`, 258 and 257
+   turns within 3 s, its face spot leading the Shamblings out of the 8 yd that
+   allowed it. A Shambling now counts as at the place up to 14 yd past it along
+   `away` too (`AtPile`); replayed 87 and 138, the rest the walk's own steps.
+6. Bug: warlocks took their end seat a step early and died in the cones of the
+   Shamblings still walking through (7 pulls); they wait for them to pass.
+7. Reader: `390 holder`, `390 taken`, the off-tank's turns, the holder's deaths,
+   the two misreads above; 186 tests pass.
 
-**Rosters:** all three designs carry two DPS death knights and two hunters, so
-the off-tank's ghoul path runs only once both are dead: no window tests it.
+**Trap checks:** he has no cone in phase one, so a turn during a step hits
+nobody; the waiting healers stand 122° or more off the held Shamblings' facing.
 
 **Retunes and back-outs:**
 
-- Walk from 85%, 3 s a step: from 90% if `386 end` misses pass 6 of 30.
-- Slide 14 yd at most: 8 if `386 places` misses with `slid` places pass 6.
-- Seats 1.1·√(n + ½) yd: 1.6 if one throw hits more than 8 of the camp.
-- Bare goal awaited until 2 s to the tick: dropped if `308 plague` misses pass
-  21 (25h) or 5 (25n).
-- The taunt held for a distracted Shambling (60°, 10 yd, 3 s): 1.5 s if `add
-  tank` misses pass 26 (25h) or Shamblings kill hunters in more than 3 pulls.
-- Ghouls on the death knight: back to 372 if ghoul melee kills over 40 (25).
-- Free tank's first winter spot (267°, 62): stay at the last stop until the
-  cast ends if a leftover's Shockwave kills over 10 in its first 10 s.
+- Steps from 90%, 8 s and 5.5 s apart: 85% and 5.5 s if his last move (step 8)
+  starts under 8 s before 70% in more than 3 pulls or `386 end` misses pass 6.
+- A waiting healer leaves for a trap within 7 yd: 10.5 if a throw hits a waiting
+  one in more than 2 pulls.
+- Backing up from 90° off: from 120° if he is off his place (`386 places`) in
+  more than 6 of 30.
+- 14 yd past the place: 10 if the plague is on the first Shambling under 60% of
+  its life.
 
-**Next window must show** (window 204's figure in brackets, 25h; 25n): first two
-Shamblings dead by the winter in more than 19 and 23 of 30 (7 and 0), after
-under 124 and 64 s; the plague on them over 31% and 41% of their life (41%,
-36%), its first tick under 31 and 22 s (27, 21); Shockwave deaths under 210
-(141); a member in a held one's front 5% (26%); trap hits 0 (81); ghouls on
-their holder 75% (56%, 57%); the first winter no later than 2:35 (2:01).
+**Next window must show** (window 207 in brackets, 25h; 25n): main tank deaths
+within 4 s of a step under 8 (24; 0), its back to him in 20% or less (83%; 85%);
+no hunter killed by a new Shambling, `390 taken` missed under 5 (10; 8); phase
+one deaths under 206; 29 (413; 59); 28 of 30 at the first winter at 25h (20);
+the Shamblings no worse: 26 and 20 dead; 7 and 3, after 129 and 89 s; 124 and
+90, the plague on them 68 and 49%; 68 and 41%; quick turns under 140 (258; 257).
 
-**Navprobe** (phase one floor, or the first winter's for the last four; stops
-are 386's own): the free tank 4 yd past the inner place, each also for sight of
-the middle place.
+**Navprobe** (phase one floor; the healers' spots with 5 yd to four sides, and
+in sight of the walk's end beside them):
 
 | Spot | Polar | World X Y |
 |---|---|---|
-| step 0, 1 | (142, 12), (156, 13) | 494.0 -2117.2, 492.0 -2119.5 |
-| step 2, 3 | (51, 5), (10, 13) | 506.7 -2120.8, 516.3 -2122.5 |
-| step 4, 5 | (329, 14), (288, 16) | 515.7 -2132.0, 508.5 -2139.9 |
-| step 6, 7 | (261, 20), (241, 25) | 500.4 -2144.4, 491.4 -2146.9 |
-| step 8, 9, by the 223° shard | (230, 45), (227, 53) | 475.0 -2159.0, 467.6 -2163.8 |
-| holder's pull past O9 | (259, 49) | 494.1 -2172.3 |
-| spirit holder | (294, 62) | 528.8 -2181.3 |
-| free tank, 10N | (267, 62), (280, 62) | 500.4 -2186.6, 514.4 -2185.7 |
-| tank slots, first and last column | (287, 51), (334, 51) | 518.5 -2173.4, 549.5 -2146.9 |
-| ranged slots, first and last column | (227, 57), (207, 51) | 464.8 -2166.3, 458.1 -2147.6 |
-| ranged slots 9 and 10 | (234, 51), (233, 57) | 473.5 -2165.8, 469.4 -2170.2 |
+| healers' wait, step 1; end of his walk | (160, 29.8); (95, 34) | 475.6 -2114.5; 500.9 -2090.4 |
+| healers' wait, step 2; end | (140, 24.4); (64, 32) | 484.9 -2109.0; 517.3 -2096.1 |
+| healers' wait, step 3; end, past the 43° shard | (105, 19.9); (38, 38) | 498.5 -2105.4; 533.6 -2101.6 |
+| off-tank 18 yd past I9, I10 (floor-checked live) | (220, 56), (220, 65) | 461.0 -2160.4, 453.9 -2167.0 |
 
 **Question:**
 
-1. If the second 25h Shambling dies in fewer than 23 of 30 and the first two
-   together in fewer than 42 of 60, the ghouls may have been its stack-builders.
-   Then let the off-tank keep every second ghoul wave at the pile? (a) Yes; (b)
-   keep them all on the death knight. Recommend (a), only on that result.
+1. At 25h nearly every step is a trap's, and half the healers stood within 7 yd
+   of it, so they still walk with the main tank. If 8 or more main tanks still
+   die within 4 s of a step, seat two of the five healers 12 yd further along the
+   walk, so one trap moves only part of them? (a) Yes; (b) no. Recommend (a),
+   only on that result.
 
-**Review:** the ninth ranged winter slot (used in 1 of 30 25N pulls) and later ones fell at 200° and
-below, on or past the platform's edge by the stairs: now up from 227. A carrier whose goal catches the
-plague re-picks the bare one; the cover spot is the nearest to the seat within 15 yd; a tank's way
-round a trap stays latched.
+Round 36's question (every second ghoul wave to the off-tank) is not asked: the
+first two Shamblings died in 46 of 60, over its 42.
 
 Shared code: none.

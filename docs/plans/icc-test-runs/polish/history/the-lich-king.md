@@ -3134,3 +3134,103 @@ boss doc's Layout already says these settle; it changes if one doesn't.
 
 Shared code: none.
 
+## Round 36 (build `910f38ce5`'s results, decision 386)
+
+**Read:** `w204b-the-lich-king-25h-job3.md` and `w204b-the-lich-king-25n-job4.md`
+(30 pulls each), all 60 traces through the reader's new `--window`; 386's
+drawing and transcript lines 35-101.
+
+**Stop rules:** the set is the user's.
+
+**Verdicts on r35 (`910f38ce5`), pulls missed A / B / C:** 371 squares 0 at
+both, his place 25n 0, 25h 2 / 1 / 2: works. 371 traps 25h 1 / 3 / 3, 81 hits
+from 7 traps crossed, 10-14 members a throw: its 10-hit back-out fired, and 386
+replaces the squares. 372 ghouls missed in 59 of 60, 57% and 56% on the free
+tank (41%, 33%), there after 11.7 s (15.6, 17.7). 373 plague 25n 1, 25h 2 / 4 /
+1: works. 351 winter 25n 0, 25h 3 / 1 / 0. 350a facing 25n 23, 25h 30 of
+30, a member in a held one's front in 26% of 25h samples (9%): worse.
+
+**Where the plague's time goes** (`--window`, both raids):
+
+- Not the dispel: a median 0.2 s after `delivered`, 12 of 202 later than 1 s;
+  the carrier's walk takes 1.8 s (25h) and 2.1 s (25n).
+- A fresh one lands on a ghoul in 70 of 138 (25h) and 54 of 93 (25n), on a
+  Shambling in 36 and 36, on nobody in 26 and 2, on a member in 6 and 1.
+- Leaving a Shambling it goes to a ghoul in 88 of 146 and 60 of 103.
+- So it sits on a ghoul for 35% and 34% of the first and second 25h
+  Shambling's life (25n 31%, 25%), on another Shambling for 18% and 23%
+  (12%, 35%); the first waits 12% and 14% of its life for a first plague.
+
+**Picked** (386 whole, `Jobs/LichKingRound.{h,cpp}`):
+
+1. The walk: stops and step table, a step per trap within 10.5 yd of a place,
+   his health from 85% to 71.5% for the rest, places sliding off traps.
+2. The triangle: `away` turns every held Shambling off both camps; camp seats
+   within 4.2 yd; the cover hunter keeps its seat when it can.
+3. The plague's goal is a held Shambling, a bare one first, from the camps'
+   side; carriers walk round a trap instead of isolating.
+4. The ghouls on a DPS death knight by him (`AssignGhoulTank`), the free tank
+   only without one; Distracting Shot from the second Shambling on.
+5. Traps passed on the rim side (`DetourTo`); circles at (239°, 32); the first
+   winter's clusters mirrored beside the walk's end (`WinterDeg`).
+6. Removed: squares, his squares, the drag, AT, the shard and their checks.
+7. Reader: `--life`, `--round`, `--window`, eight `386` guide lines, the
+   `--shockwave` bands off the camps. 178 tests pass.
+
+**Counter-finding:** a ghoul's death or expiry also adds a stack. By hand the
+second 25h Shambling may be only 50-75% down at 2:35, against 23 of 30 dead.
+
+**Rosters:** all three designs carry two DPS death knights and two hunters, so
+the off-tank's ghoul path runs only once both are dead: no window tests it.
+
+**Retunes and back-outs:**
+
+- Walk from 85%, 3 s a step: from 90% if `386 end` misses pass 6 of 30.
+- Slide 14 yd at most: 8 if `386 places` misses with `slid` places pass 6.
+- Seats 1.1·√(n + ½) yd: 1.6 if one throw hits more than 8 of the camp.
+- Bare goal awaited until 2 s to the tick: dropped if `308 plague` misses pass
+  21 (25h) or 5 (25n).
+- The taunt held for a distracted Shambling (60°, 10 yd, 3 s): 1.5 s if `add
+  tank` misses pass 26 (25h) or Shamblings kill hunters in more than 3 pulls.
+- Ghouls on the death knight: back to 372 if ghoul melee kills over 40 (25).
+- Free tank's first winter spot (267°, 62): stay at the last stop until the
+  cast ends if a leftover's Shockwave kills over 10 in its first 10 s.
+
+**Next window must show** (window 204's figure in brackets, 25h; 25n): first two
+Shamblings dead by the winter in more than 19 and 23 of 30 (7 and 0), after
+under 124 and 64 s; the plague on them over 31% and 41% of their life (41%,
+36%), its first tick under 31 and 22 s (27, 21); Shockwave deaths under 210
+(141); a member in a held one's front 5% (26%); trap hits 0 (81); ghouls on
+their holder 75% (56%, 57%); the first winter no later than 2:35 (2:01).
+
+**Navprobe** (phase one floor, or the first winter's for the last four; stops
+are 386's own): the free tank 4 yd past the inner place, each also for sight of
+the middle place.
+
+| Spot | Polar | World X Y |
+|---|---|---|
+| step 0, 1 | (142, 12), (156, 13) | 494.0 -2117.2, 492.0 -2119.5 |
+| step 2, 3 | (51, 5), (10, 13) | 506.7 -2120.8, 516.3 -2122.5 |
+| step 4, 5 | (329, 14), (288, 16) | 515.7 -2132.0, 508.5 -2139.9 |
+| step 6, 7 | (261, 20), (241, 25) | 500.4 -2144.4, 491.4 -2146.9 |
+| step 8, 9, by the 223° shard | (230, 45), (227, 53) | 475.0 -2159.0, 467.6 -2163.8 |
+| holder's pull past O9 | (259, 49) | 494.1 -2172.3 |
+| spirit holder | (294, 62) | 528.8 -2181.3 |
+| free tank, 10N | (267, 62), (280, 62) | 500.4 -2186.6, 514.4 -2185.7 |
+| tank slots, first and last column | (287, 51), (334, 51) | 518.5 -2173.4, 549.5 -2146.9 |
+| ranged slots, first and last column | (227, 57), (207, 51) | 464.8 -2166.3, 458.1 -2147.6 |
+| ranged slots 9 and 10 | (234, 51), (233, 57) | 473.5 -2165.8, 469.4 -2170.2 |
+
+**Question:**
+
+1. If the second 25h Shambling dies in fewer than 23 of 30 and the first two
+   together in fewer than 42 of 60, the ghouls may have been its stack-builders.
+   Then let the off-tank keep every second ghoul wave at the pile? (a) Yes; (b)
+   keep them all on the death knight. Recommend (a), only on that result.
+
+**Review:** the ninth ranged winter slot (used in 1 of 30 25N pulls) and later ones fell at 200° and
+below, on or past the platform's edge by the stairs: now up from 227. A carrier whose goal catches the
+plague re-picks the bare one; the cover spot is the nearest to the seat within 15 yd; a tank's way
+round a trap stays latched.
+
+Shared code: none.
