@@ -25,6 +25,7 @@ Player* RedirectTarget(Player* bot);
 Player* BlazeTankFor(Player* bot);
 Player* RedirectTankFor(Player* bot);
 Unit* RedirectDumpTarget(Player* bot);
+bool TricksKeptForTanks(PlayerbotAI* botAI);
 
 void UpdateLooseBlazes(SartharionEncounterState& state, Player* bot);
 void UpdateSartharionThreatBrake(SartharionEncounterState& state, Player* bot);

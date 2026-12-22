@@ -19,6 +19,7 @@ struct SartharionEncounterState;
 bool MainTankDragDone(Player* bot);
 uint32 MainTankDragArrivedMs(Player* bot);
 uint32 MainTankDragStartedMs(Player* bot);
+bool MainTankAwaitsBoss(Player* bot);
 
 Unit* DemoralizeTargetFor(PlayerbotAI* botAI);
 bool MainTankKeepsTarget(PlayerbotAI* botAI);

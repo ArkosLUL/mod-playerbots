@@ -50,7 +50,8 @@ bool MainTankOnBoss(PlayerbotAI* botAI)
 {
     SartharionSnapshot const& state = SartharionSnapshotFor(botAI);
     return state.encounterActive && state.boss &&
-           (botAI->GetBot()->IsWithinMeleeRange(state.boss) || !MainTankDragDone(botAI->GetBot()));
+           (botAI->GetBot()->IsWithinMeleeRange(state.boss) || !MainTankDragDone(botAI->GetBot()) ||
+            MainTankAwaitsBoss(botAI->GetBot()));
 }
 
 bool TankHeldInPlace(PlayerbotAI* botAI) { return OffTankHolds(botAI) || MainTankOnBoss(botAI); }
@@ -109,6 +110,8 @@ void DefineSartharion(EncounterBuilder& e)
 
     e.Block("sartharion redirect owner", Role::Any, EncounterActive, 0,
             {"tricks of the trade on main tank", "misdirection on main tank", "os opener redirect"});
+
+    e.Block("sartharion tricks kept for tanks", Role::Dps, &TricksKeptForTanks, 0, {"tricks of the trade"});
 
     e.Block("sartharion main tank target keep", Role::MainTank, &MainTankKeepsTarget, Family::DropTarget);
 
