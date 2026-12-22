@@ -400,8 +400,19 @@ wrong-way leaps 0 (24/25), ranged off S under 10% (33/33), walks after a Cold
 no rise in non-tank Buffet peaks (5/5). Lich King r36 (386) and Sartharion r4
 (387) launched 2026-12-22 on the user's go; after both merge, one window with
 the Lich King at 25N and 25H and Sartharion `os`, then stop. Sartharion r4
-merged as `3cf1c3542`. Sindragosa has no further round ordered: decision 388
-holds what the next one would do and waits for the user.
+merged as `3cf1c3542`, Lich King r36 as `f77e72c6e` (386 whole; its new places
+navprobed, 130 of 130 points on the floor, each off-tank stand in sight of its
+middle stop; the first winter's clusters are mirrored to sit beside the walk's
+end). Window 207 runs both on `f77e72c6e`, then stop. The Lich King's aims,
+window 204 25H/25N: first two Shamblings dead by the winter in more than 19 and
+23 of 30 / 7 and 0, the plague on them over 31 and 41% / 41 and 36% of their
+lives, first tick under 31 and 22 s / 27 and 21, Shockwave deaths under 210 /
+141, a member in a held one's front 5% (26), trap hits 0 (81), ghouls on their
+holder 75% (56/57), the winter no later than 2:35 / 2:01. Its question is only
+asked on a miss (second 25H Shambling dead in under 23 of 30 and the first two
+in under 42 of 60): give every second ghoul wave back to the off-tank, since a
+ghoul's death also adds a plague stack. Sindragosa has no further round
+ordered: decision 388 holds what the next one would do and waits for the user.
 
 Window 206 (2026-12-22, `b126547b0`, Sindragosa alone, 60 of 60 valid), against
 window 204 25H/25N:
