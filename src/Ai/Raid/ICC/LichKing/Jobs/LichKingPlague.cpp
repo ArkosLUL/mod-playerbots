@@ -110,6 +110,13 @@ bool IsGoal(LkState const& st, AddInfo const& add, PlagueGoal goal)
            (goal == PlagueGoal::Shambling || InPile(st, add));
 }
 
+bool BareGoalUp(LkState const& st)
+{
+    PlagueGoal const goal = GoalOf(st);
+    return std::any_of(st.adds.begin(), st.adds.end(),
+                       [&](AddInfo const& add) { return !add.plagued && IsGoal(st, add, goal); });
+}
+
 int32 TickLeftMs(Player* carrier)
 {
     Aura* plague = PlagueAura(carrier);
@@ -275,12 +282,7 @@ bool Delivers(LkState const& st, Player* carrier, JumpPick const& jump)
     if (!jump.found || !jump.pile)
         return false;
 
-    if (!jump.plagued || IsLkTankPlayer(carrier) || TickLeftMs(carrier) < PLAGUE_BARE_MS)
-        return true;
-
-    PlagueGoal const goal = GoalOf(st);
-    return std::none_of(st.adds.begin(), st.adds.end(),
-                        [&](AddInfo const& add) { return !add.plagued && IsGoal(st, add, goal); });
+    return !jump.plagued || IsLkTankPlayer(carrier) || TickLeftMs(carrier) < PLAGUE_BARE_MS || !BareGoalUp(st);
 }
 
 void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Player*> const& members, uint32 now)
@@ -291,7 +293,7 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
         bs.plagueValid = false;
         bs.plagueNoPile = false;
         bs.plagueFar = false;
-        bs.plagueCrowdMs = 0;
+        bs.plagueRepickMs = 0;
         bs.plagueAdd.Clear();
         bs.plagueJump.Clear();
         return;
@@ -324,17 +326,18 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
                 add = &info;
 
         bool const moved = !add || add->pos.GetExactDist2d(bs.plagueBasis) > RELATCH;
-        bool const crowded = bs.plagueValid && !moved &&
-                             (!bs.plagueCrowdMs || getMSTimeDiff(bs.plagueCrowdMs, now) >= SWEEP_RETRY_MS) &&
-                             Crowded(bot, members, bs.plagueSpot, PLAGUE_SIDE + DELIVER_KEEP);
+        bool const outdated = bs.plagueValid && !moved &&
+                              (!bs.plagueRepickMs || getMSTimeDiff(bs.plagueRepickMs, now) >= SWEEP_RETRY_MS) &&
+                              ((add->plagued && !delivers && BareGoalUp(st)) ||
+                               (!bs.plagueDetour && Crowded(bot, members, bs.plagueSpot, PLAGUE_SIDE + DELIVER_KEEP)));
         bool const passed = bs.plagueDetour && bot->GetExactDist2d(bs.plagueSpot) <= UNPARK;
-        if (bs.plagueValid && !moved && !crowded && !passed)
+        if (bs.plagueValid && !moved && !outdated && !passed)
             return;
 
         if (!bs.plagueValid && bs.plagueBlockedMs && getMSTimeDiff(bs.plagueBlockedMs, now) < SWEEP_RETRY_MS)
             return;
 
-        bs.plagueCrowdMs = crowded ? now : 0;
+        bs.plagueRepickMs = outdated ? now : 0;
         bs.plagueValid = PlagueWalkSpot(st, bot, members, bs.plagueAdd, bs.plagueBasis, bs.plagueSpot, bs.plagueDetour);
         bs.plagueBlockedMs = bs.plagueValid ? 0 : now;
         if (bs.plagueValid || bs.plague == PlagueMode::Delivered)

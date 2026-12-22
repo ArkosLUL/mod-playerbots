@@ -72,6 +72,7 @@ constexpr float WINTER_OUTER = 57.0f;
 constexpr float WINTER_SPACING = 6.0f;
 constexpr float RANGED_CLUSTER_10N = 20.5f;
 constexpr float RANGED_CLUSTER = 60.0f;
+constexpr float RANGED_MIN_DEG = 206.0f;
 constexpr size_t SPHERE_GUARD_SHARE = 3;
 constexpr float SPHERE_NEAR = 10.0f;
 constexpr float SPHERE_CLEAR = 11.0f;
@@ -92,10 +93,16 @@ Position Spread(Position const& centre, size_t index, size_t count)
 
 Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
 {
-    uint8 const column = slot.index / 2;
+    int column = slot.index / 2;
     float const r = slot.index % 2 ? WINTER_OUTER : WINTER_INNER;
     float const step = WINTER_SPACING / r * 180.0f / static_cast<float>(M_PI);
     float const base = slot.ranged ? (st.tenNormal ? RANGED_CLUSTER_10N : RANGED_CLUSTER) : 0.0f;
+    if (slot.ranged && st.phase == IccLichKingPhaseId::Winter1)
+    {
+        int const last = static_cast<int>((WinterDeg(st, base) - RANGED_MIN_DEG) / step);
+        column = column <= last ? column : last - column;
+    }
+
     float const deg = slot.ranged ? base + column * step : base - column * step;
     return PolarSpot({WinterDeg(st, deg), st.ringStandable ? r : SPUR_HOLD});
 }
@@ -537,34 +544,26 @@ bool PickCover(LkState const& st, Player* bot, AddInfo const& add, Position cons
     Position const& at = add.pos;
     float const base = at.GetAbsoluteAngle(seat);
     float const pi = static_cast<float>(M_PI);
+    bool found = false;
+    float best = COVER_LEASH;
     for (float const range : COVER_RANGES)
-    {
-        bool found = false;
-        float best = 0.0f;
         for (float const offset : COVER_OFFSETS_DEG)
         {
             float const angle = base + offset * pi / 180.0f;
             Position const spot(at.GetPositionX() + range * std::cos(angle), at.GetPositionY() + range * std::sin(angle),
                                 FLOOR_Z);
-            if (!FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
+            float const distance = seat.GetExactDist2d(spot);
+            if (distance >= best || !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
                 !CoverHolds(st, bot, add, spot) ||
                 (!st.traps.empty() && !SegmentClearOfTraps(st, from, spot)))
                 continue;
 
-            float const distance = seat.GetExactDist2d(spot);
-            if (!found || distance < best)
-            {
-                found = true;
-                best = distance;
-                out = spot;
-            }
+            found = true;
+            best = distance;
+            out = spot;
         }
 
-        if (found)
-            return true;
-    }
-
-    return false;
+    return found;
 }
 
 AddInfo const* CoveredAdd(LkState const& st, Player* bot)
@@ -781,8 +780,8 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
     Position const* add = faced ? &faced->pos : nullptr;
     bool const detourDone = bs.standDetour && from.GetExactDist2d(bs.standSpot) <= UNPARK;
     if (!bs.standHeld && !detourDone && bs.standSpot.GetExactDist2d(bs.standWanted) > 0.1f && !fouled(bs.standSpot) &&
-        (!anchor || bs.standSpot.GetExactDist2d(*anchor) <= within) &&
-        (!add || FacesAway(st, *add, bs.standSpot, FACE_KEEP_DEG)))
+        (bs.standDetour || ((!anchor || bs.standSpot.GetExactDist2d(*anchor) <= within) &&
+                            (!add || FacesAway(st, *add, bs.standSpot, FACE_KEEP_DEG)))))
         return;
 
     if (bs.standBlockedMs && getMSTimeDiff(bs.standBlockedMs, now) < SWEEP_RETRY_MS)

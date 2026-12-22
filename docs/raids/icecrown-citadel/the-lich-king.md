@@ -93,7 +93,7 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | ring steps | 0 to 9: O1 M1 I1, O2 M2 I1, O3 M3 I2, O4 M4 I3, O5 M5 I4, O6 M6 I5, O7 M6 I6, O8 M7 I7, O9 M8 I9, O9 M9 I10 | the places each step gives the three lines (Duties: Ring walk) |
 | cover | own seat, else 16, 20, 24 or 27 yd from a Shambling on the seat's bearing, up to 60° off | phase one: the hunter bot nearest each Shambling, kept while both live. It keeps its seat while 12-30 yd from it, 7 yd off traps and outside every Shambling's 3.5 yd and, within 22 yd, 70° of its victim; else the nearest such spot to the seat (`cover`), within 15 yd of it |
 | winter tank cluster | from 0 east, r 51 and 57; first winter from 287 up | the first winter mirrors every bearing in this row and the next two as 287 − θ, beside the walk's end. 6 yd apart along the arc: half the healers rounded up (10N all) first, each followed by one of the non-spirit tanks and melee, then the rest of those; off 10N the sphere guards in the middle of the tanks and melee |
-| winter ranged cluster | from 20.5 (10N) or 60 west; first winter from 266.5 or 227 down | the rest |
+| winter ranged cluster | from 20.5 (10N) or 60 west; first winter from 266.5 or 227 down to 206, short of the stairs' narrow edge, further columns up from the first | the rest |
 | spirit spots | -7, 62; 7, 62; first winter 294, 62; 267, 62 (10N 280, 62) | the holder bot, then the free tank, spirit inward; so in the first winter the free tank leads a leftover Shambling from I10 to between the two clusters, through neither; melee DPS 3 yd inward of a held spirit or leftover |
 | sphere step | own bearing ± 3-40°, own r held to 50-61 | an Ice Sphere's target once it is within 10 yd, ring standing: the nearest spot 11 yd off every other member, latched while that sphere chases it |
 | spurs | slot's bearing, 46 | every winter stand while the ring is down |
@@ -203,7 +203,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   the plague, or the nearest with it if none, on the camps' side (opposite `away`), else up to 90°
   either way in 30° steps: the first spot clear of traps with no other member within 4.5 yd, else
   the first clear of traps, a line one blocks walked round it (Shadow Traps), re-picked at most each
-  second while another member stands within 2.5 yd of it. Any with no add alive, every one after
+  second while another member stands within 2.5 yd of it or its goal has caught the plague with one
+  free of it up. Any with no add alive, every one after
   phase one, and one whose carrier, at its landing, can't run into jump reach of such an add 1.5 s
   before the first tick (`far`) or finds no such walk (`stranded`), either kept till it ends: it
   walks 12 yd off every member and add's combat reach (winters: outside 49 yd), within 27 yd of a

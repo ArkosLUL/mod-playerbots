@@ -291,7 +291,8 @@ the middle place.
 | spirit holder | (294, 62) | 528.8 -2181.3 |
 | free tank, 10N | (267, 62), (280, 62) | 500.4 -2186.6, 514.4 -2185.7 |
 | tank slots, first and last column | (287, 51), (334, 51) | 518.5 -2173.4, 549.5 -2146.9 |
-| ranged slots, first and last column | (227, 57), (203, 57) | 464.8 -2166.3, 451.1 -2146.8 |
+| ranged slots, first and last column | (227, 57), (207, 51) | 464.8 -2166.3, 458.1 -2147.6 |
+| ranged slots 9 and 10 | (234, 51), (233, 57) | 473.5 -2165.8, 469.4 -2170.2 |
 
 **Question:**
 
@@ -299,5 +300,10 @@ the middle place.
    together in fewer than 42 of 60, the ghouls may have been its stack-builders.
    Then let the off-tank keep every second ghoul wave at the pile? (a) Yes; (b)
    keep them all on the death knight. Recommend (a), only on that result.
+
+**Review:** the ninth ranged winter slot (used in 1 of 30 25N pulls) and later ones fell at 200° and
+below, on or past the platform's edge by the stairs: now up from 227. A carrier whose goal catches the
+plague re-picks the bare one; the cover spot is the nearest to the seat within 15 yd; a tank's way
+round a trap stays latched.
 
 Shared code: none.
