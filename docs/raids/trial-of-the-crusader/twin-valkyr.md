@@ -108,8 +108,8 @@ within 6 yd at the tunnel.
 
 ## Tanks, health, berserk
 
-- Twin Spike every 21 s from 11-16 s: 100% weapon damage (125% heroic), physical, +20% damage taken
-  for 15 s. Otherwise tank damage is light; Power of the Twins is the peak.
+- Twin Spike every 21 s from 11-16 s: 100% weapon damage (125% heroic) on her victim only, physical,
+  +20% damage taken for 15 s. Otherwise tank damage is light; Power of the Twins is the peak.
 - **Chase.** She hovers 6 yd up on reach 9, so melee reach (11.8 yd in 3D) is 10.2 yd on the ground,
   and she stays put while her tank is within 6.7 yd of her on the ground, on any side (9.1 while she is
   down on the floor, 7% of the time). Past that she flies at 10.4 yd/s to a point 2 yd beyond a moving
@@ -328,12 +328,13 @@ off the stack. So each tank **steps in** (`StepsIn`, `tv.step` `out` then `back`
 hovers still over 10 yd off the stack for 0.5 s: along its own lane (its spot's side, so the two
 tanks never cross) to 7.5 yd past her, plus 0.8 for each yard she stands beyond 10, never farther
 than level with the stack; it waits there 0.6 s and until she stops (5 s in all at most), then walks
-home. A step that leaves her out makes the next 2 yd deeper; steps come 3 s apart, 15 after three
-misses in a row. No step while she casts a Vortex, in any Pact or shield, while the raid's colour and
-camp differ (a swap or the camp move), for a lone tank in any Vortex, or while an orb would pass
-within 6.5 yd of the walk over 2.5 s (4 for one of its own colour, which the stack would take). A
-lone tank steps for Fjola. Every walk home stops up to 2.4 yd short of the spot, inside its 2.5 yd
-tolerance, where the last yards would pull her out again (over 6.3 yd from her).
+home. Once he is home and she has stopped, a twin still out makes the next step 2 yd deeper. Each
+step starts from home, 3 s or more after the last one turned back, 15 after three misses in a row.
+No step while she casts a Vortex, in any Pact or shield, while the raid's colour and camp differ (a
+swap or the camp move), for a lone tank in any Vortex, or while an orb would pass within 6.5 yd of
+the walk over 2.5 s (4 for one of its own colour, which the stack would take). A lone tank steps for
+Fjola. Every walk home stops up to 2.4 yd short of the spot, inside its 2.5 yd tolerance, where the
+last yards would pull her out again (over 6.3 yd from her).
 
 `twin valkyr tank target guard` zeroes `tank assist` while its twin is attackable;
 `TwinValkyrTauntGuardMultiplier` zeroes a taunt on a twin another living tank owns,

@@ -68,16 +68,16 @@ The 26% of the decision is the flat measure, which counts a twin 10.2-12 yd off 
 swing lands there. Compare the next window on both rows. Tank deaths: 6 in 2 of the 28 pulls (toc5's
 collapse, toc24's berserk).
 
-**Root cause.** 14.5 out-of-reach episodes a pull, 795 of 3 s or more over the 77, 27 s long on
-average; in nine of ten the tank had been over 3.4 yd off its spot in the 4 s before. She doesn't move
-while her tank is within 6.7 yd of her on the ground, on any side; past that she flies at 10.4 yd/s to a
-point 2 yd beyond a moving tank and stops up to 0.4 s after it stands still
-(`TargetedMovementGenerator.cpp` `DoUpdate`; 675 tank walks in the traces match a replay of it). So an
-orb dodge, or the last yards of the walk back from the lead point, puts her on top of her tank 13 yd off
-the stack, and the tank's return to its spot no longer moves her. The one lead only started from 7.5 yd
-off the spot.
+**Root cause.** 14.5 out-of-reach episodes a pull, 795 of 3 s or more over the 77, 27 s long on average;
+in nine of ten the tank had been over 3.4 yd off its spot in the 4 s before (88% of the times she left
+the stack, against 40% of the samples with her on it). She doesn't move while her tank is within 6.7 yd
+of her on the ground, on any side; past that she flies at 10.4 yd/s to a point 2 yd beyond a moving tank
+and stops up to 0.4 s after it stands still (`TargetedMovementGenerator.cpp` `DoUpdate`; 675 tank walks
+in the traces match a replay of it). So an orb dodge, or the last yards of the walk back from the lead
+point, puts her on top of her tank 13 yd off the stack, and the tank's return to its spot no longer
+moves her. The one lead only started from 7.5 yd off the spot.
 
-**Fix** (`Classes/TwinValkyrActions.cpp` `StepDue`, `StepsIn`, `WalkToSpot`; numbers in
+**Fix** (`Classes/TwinValkyrActions.cpp` `StepDue`, `StepsIn`, `JudgeStep`, `WalkToSpot`; numbers in
 `Jobs/TwinValkyrTankStep.h`, gates in `TwinValkyrStepOpen` and `TwinOrbStepClear`).
 
 - The step: out along the tank's own lane to 7.5 yd past her plus 0.8 for each yard she is beyond 10 off
@@ -89,6 +89,10 @@ off the spot.
   8.9), 3.1 s a step; with a twin that holds to 9.1 yd (down on the floor) 44% on the first step and all
   by the third, hence the 2 yd deeper after each miss.
 - While her tank stands past her, about 3 s a step, she faces the stack; the walk home turns her back.
+  Twin Spike and her swings hit only him.
+- A miss is counted once he is home and she has stopped, and no step starts before that. Counted as he
+  turned back, a walk home that dragged her out again read as a hit: steps would repeat every 3 s
+  without ever reaching the 15 s pause.
 - The orb gate: 48% of steps start at once, 1.2 s mean wait, 3.3 s at p90.
 - Expected from those: about 5 s out of reach per episode instead of 27.
 

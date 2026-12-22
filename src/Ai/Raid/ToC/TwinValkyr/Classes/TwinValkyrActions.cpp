@@ -375,8 +375,8 @@ bool TwinValkyrTankHoldAction::WalkToSpot(Unit* twin)
 
 bool TwinValkyrTankHoldAction::StepDue(Unit* twin, float off, uint32 now)
 {
-    if (_leading || off > TWIN_LEAD_TRIGGER || !twin->movespline->Finalized() || !TwinValkyrStepOpen(botAI, twin) ||
-        !TwinOffTheStack(botAI, twin))
+    if (_leading || _homeward || off > TWIN_LEAD_TRIGGER || !twin->movespline->Finalized() ||
+        !TwinValkyrStepOpen(botAI, twin) || !TwinOffTheStack(botAI, twin))
     {
         _outMs = 0;
         return false;
@@ -393,11 +393,26 @@ bool TwinValkyrTankHoldAction::StepDue(Unit* twin, float off, uint32 now)
     return TwinOrbStepClear(botAI, _stepPoint);
 }
 
+void TwinValkyrTankHoldAction::JudgeStep(Unit* twin)
+{
+    if (!_stepUnjudged || _homeward)
+        return;
+
+    bool const open = TwinValkyrStepOpen(botAI, twin);
+    if (open && !twin->movespline->Finalized())
+        return;
+
+    _stepUnjudged = false;
+    if (open)
+        _stepMisses = TwinOffTheStack(botAI, twin) ? std::min(_stepMisses + 1, TWIN_STEP_MISSES) : 0;
+}
+
 bool TwinValkyrTankHoldAction::StepsIn(Unit* twin, Position const& spot, float off)
 {
     uint32 const now = getMSTime();
     if (!_stepping)
     {
+        JudgeStep(twin);
         _stepping = StepDue(twin, off, now);
         _stepMs = now;
         _stepReachedMs = 0;
@@ -413,10 +428,8 @@ bool TwinValkyrTankHoldAction::StepsIn(Unit* twin, Position const& spot, float o
     if (open && !settled && getMSTimeDiff(_stepMs, now) < TWIN_STEP_CAP_MS)
         return true;
 
-    if (open)
-        _stepMisses = TwinOffTheStack(botAI, twin) ? std::min(_stepMisses + 1, TWIN_STEP_MISSES) : 0;
-
     _stepping = false;
+    _stepUnjudged = open;
     _stepDoneMs = now;
     _outMs = 0;
     _spotWalk = true;

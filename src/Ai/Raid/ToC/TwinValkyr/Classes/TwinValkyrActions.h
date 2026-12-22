@@ -126,6 +126,7 @@ private:
     bool WalkToSpot(Unit* twin);
     bool WalkFacingTwin(Position const& to, Unit* twin);
     bool StepDue(Unit* twin, float off, uint32 now);
+    void JudgeStep(Unit* twin);
     bool StepsIn(Unit* twin, Position const& spot, float off);
 
     Position _home;
@@ -136,6 +137,7 @@ private:
     Position _stepPoint;
     bool _stepping = false;
     bool _homeward = false;
+    bool _stepUnjudged = false;
     uint32 _outMs = 0;
     uint32 _stepMs = 0;
     uint32 _stepReachedMs = 0;
