@@ -18,6 +18,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RaidTankDefensive.h"
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
@@ -30,6 +31,7 @@ namespace
 {
 constexpr uint32 COVER_FROM_MS = 18000;
 constexpr uint32 COVER_BUFFET_STACKS = 5;
+constexpr uint32 COVER_BARE_BUFFET_STACKS = 3;
 constexpr float COVER_RANGE = 40.0f;
 constexpr uint32 SPELL_SG_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_SG_GUARDIAN_SPIRIT = 47788;
@@ -167,6 +169,13 @@ bool Covered(Player* holder)
            holder->HasAura(SPELL_SG_HAND_OF_SACRIFICE);
 }
 
+uint32 CoverStacks(Player* holder)
+{
+    bool const soft = holder->getClass() == CLASS_WARRIOR || holder->getClass() == CLASS_DRUID;
+    bool const bare = !ReadyTankDefensiveSpell(holder, false, 0, 0) && !RunningTankDefensive(holder, false, 0);
+    return soft && bare ? COVER_BARE_BUFFET_STACKS : COVER_BUFFET_STACKS;
+}
+
 bool GripLoad(SgState const* st, Player* bot)
 {
     if (!st || !st->gripStop || st->phase != IccSindragosaPhaseId::Ground)
@@ -266,7 +275,7 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
     bool const window =
         CastingBreath(boss) || (st.lastBreathMs && getMSTimeDiff(st.lastBreathMs, now) >= COVER_FROM_MS);
     bool const last = st.phase == IccSindragosaPhaseId::Last && !swapDue && window &&
-                      BuffetStacks(holder, boss) >= COVER_BUFFET_STACKS;
+                      BuffetStacks(holder, boss) >= CoverStacks(holder);
     if (!last && !ColdLanding(st, boss, now) && !FirstLanding(st, now))
         return;
 

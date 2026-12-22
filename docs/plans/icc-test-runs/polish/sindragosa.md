@@ -115,6 +115,7 @@ and C 15%.
   re-picks and `blocked` dodges replaced in r29.
 - r29 (to judge): 388 a-c, carrier places and picks, hiding healers' ticks,
   Cold spots (Round 29).
+- r30 (to judge): 393 (Round 30).
 
 **Ideas rejected**
 
@@ -162,8 +163,9 @@ healers at 25H (220, 244); healer carriers heal to 5 stacks once 209 is measured
 (211, waiting); last phase: normal carriers cast to 2 Instability (lane
 may tune 2-3), heroic ones stay silent, a holy paladin's Divine Shield or
 a mage's Ice Block once, every carrier free under her 5% (244, 388);
-tank buttons from 3 Buffet stacks (lane may tune 3-5), externals at 5,
-no taunt from a tomb (246); last-phase melee chilled or hiding wear the newest tomb to its floor (248); a rogue at its Chilled
+tank buttons from 3 Buffet stacks (lane may tune 3-5), externals at 5
+(246), at 3 on a warrior or druid holder with no button ready (393), no
+taunt from a tomb (246); last-phase melee chilled or hiding wear the newest tomb to its floor (248); a rogue at its Chilled
 stop casts Cloak of Shadows when ready and keeps attacking (249); 83, 211,
 141, 197 and 209 numbers lane-tunable (250); 25H Tail Smash hits fixed without asking (265); the free
 tank off her, auto attack off (293); the last phase's free tank waits at F
@@ -202,10 +204,32 @@ last-phase Cold dodged behind the tomb (385); no tank place or tank run
 changes. Done call: not done; baseline f6aff54e5, 7 clean of 60 on
 b126547b0.
 
-**Open question:** an external for a warrior or druid holder from 3 Buffet
-stacks, not 5, where no button of its own is ready (recommended: yes). At
-25N breaths at 3+ stacks killed 4 of 21 warriors (3 with no button) and 7 of
-48 druids, against 1 of 69 paladins and death knights.
+**Open questions:** none.
+
+## Round 30 (393; built before round 29 was pulled)
+
+**Built:** `CoverStacks` (`Jobs/SindragosaSupport.cpp`): the holder's external
+is due from 3 Buffet stacks when it is a warrior or druid with no tank button
+ready or running, from 5 otherwise. Healers, range, order and the swap's
+priority as before.
+
+**Baseline** (b126547b0, 60 pulls, now in `--tanks`
+and `hard_breaths`): last-phase breaths on a tank at 3+ stacks, tank deaths
+within 1 s of landing, 25N / 25H: warrior 3 of 20 / 3 of 12, druid 8 of 49 / 6
+of 18, paladin 4 of 57 / 4 of 23, death knight 1 of 26 / 2 of 14.
+
+**Limit of the fix:** 5 of the 31 deaths meet its condition (warrior or druid
+at 3-4 stacks, no button, no external) and a healer had an external ready in
+one of them. 21 of the 31 began the breath under 45% health: the tank's health
+as the breath starts decides more than the external.
+
+**Next window must show:** `246 breath buttons` misses down; warrior and druid
+deaths at 3-4 stacks with neither button nor external 0 where an external was
+ready; paladin and death knight breath deaths not up (6 of 83 / 6 of 37).
+**Back-out:** to 5 for every class if those rise past 12 in 60 pulls.
+
+**Reader:** `hard_breaths`, `--tanks` lists them, `246 breath buttons` follows
+393. **Shared code:** none.
 
 ## Round 29 (388; w206 on b126547b0)
 
