@@ -1266,6 +1266,83 @@ def toxin_after_worms_pull() -> list[dict]:
     ]
 
 
+SEATED = SNOBOLD + 1
+
+
+def snobolds_left_pull() -> list[dict]:
+    """Gormok dies at 30 s with a snobold half dead on Mender and one still seated; Seated is last sampled
+    at 39 s and Dreadscale has a target from 45 s. Blade dies in the walk-in, Arrow long after it."""
+    records = [
+        {"e": "hdr", "v": 13, "ts": 1789950000000, "map": 649, "inst": 16, "diff": 3,
+         "boss": "gormok-the-impaler", "roster": [
+             {"g": HOLD, "n": "Hold", "r": "tank", "c": "warrior", "h": 0},
+             {"g": MENDER, "n": "Mender", "r": "ranged", "c": "mage", "h": 0},
+             {"g": ARROW, "n": "Arrow", "r": "ranged", "c": "hunter", "h": 0},
+             {"g": BLADE, "n": "Blade", "r": "melee", "c": "rogue", "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "gormok-the-impaler", "src": "engage"},
+        {"t": 1, "e": "unit", "g": GORMOK, "en": nb.NPC_GORMOK, "n": "Gormok the Impaler", "b": 1},
+        {"t": 1, "e": "unit", "g": DREADSCALE, "en": nb.NPC_DREADSCALE, "n": "Dreadscale", "b": 1},
+        {"t": 1, "e": "unit", "g": SNOBOLD, "en": nb.NPC_SNOBOLD_VASSAL, "n": "Snobold Vassal"},
+        {"t": 1, "e": "unit", "g": SEATED, "en": nb.NPC_SNOBOLD_VASSAL, "n": "Snobold Vassal"},
+        {"t": 20000, "e": "aura", "d": MENDER, "s": SNOBOLD, "sp": nb.SPELL_SNOBOLLED, "r": 0, "st": 1},
+        note(20000, ARROW, "nb.snobold", "left"),
+        note(31000, ARROW, "nb.snobold", f"{MENDER} ranged"),
+        note(35000, ARROW, "nb.snobold", f"{SEATED} free"),
+        {"t": 34000, "e": "aura", "d": MENDER, "s": SNOBOLD, "sp": nb.SPELL_SNOBOLLED, "r": 1, "st": 0},
+        {"t": 38000, "e": "death", "g": BLADE, "killer": SEATED, "x": 0.0, "y": 0.0, "z": 0.0},
+        {"t": 90000, "e": "death", "g": ARROW, "killer": DREADSCALE, "x": 0.0, "y": 0.0, "z": 0.0},
+        {"t": 100000, "e": "end", "out": "wipe"},
+    ]
+    for when in range(0, 101000, 1000):
+        units = [[HOLD, 0.0, 0.0, 0.0, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0, 0]]
+        if when <= 30000:
+            units.append([GORMOK, 1.0, 1.0, 0.0, 0.0, 100.0 - 3 * when / 1000, 0.0, HOLD, 0, 0, 0, 0])
+        if when < 34000:
+            units.append([SNOBOLD, 1.0, 1.0, 0.0, 0.0, 50.0 if when >= 30000 else 100.0, 0.0, 0, 0, 0, 0, 0])
+        if when < 40000:
+            units.append([SEATED, 1.0, 1.0, 0.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0])
+        if when >= 35000:
+            units.append([DREADSCALE, 9.0, 1.0, 0.0, 0.0, 100.0, 0.0, HOLD if when >= 45000 else 0, 0, 0, 0, 0])
+        records.append({"t": when, "e": "snap", "u": units})
+    return records
+
+
+class SnoboldsLeft(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = load(cls.folder.name, "649_16_gormok-the-impaler_1789950000.ndjson", snobolds_left_pull())
+        cls.wipe = load(cls.folder.name, "649_17_gormok-the-impaler_1789950000.ndjson",
+                        [rec for rec in snobolds_left_pull() if rec.get("t", 0) <= 30000]
+                        + [{"t": 30500, "e": "end", "out": "wipe"}])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_each_throw_reads_gormoks_health_and_how_long_the_snobold_lived(self):
+        self.assertEqual(nb.snobold_throws(self.trace),
+                         [{"t": 20000, "snobold": SNOBOLD, "rider": MENDER, "gormok": 40.0, "dead": 33000}])
+
+    def test_his_death_counts_the_living_and_the_last_ones_death_against_the_attack(self):
+        self.assertEqual(nb.snobold_ends(self.trace),
+                         {"died": 30000, "alive": [100.0, 50.0], "last": 39000, "attack": 45000, "deaths": [BLADE]})
+
+    def test_a_pull_that_ends_with_him_has_no_walk_in(self):
+        self.assertIsNone(nb.snobold_ends(self.wipe))
+
+    def test_left_and_free_picks_count_under_their_own_word(self):
+        self.assertEqual(nb.snobold_picks(self.trace)[ARROW], collections.Counter({"left": 1, "ranged": 1, "free": 1}))
+
+    def test_snobold_prints_the_walk_in(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            nb.show_snobold(self.trace)
+        self.assertIn("thrown 0:20.000 on Mender (ranged), Gormok 40.0%, lived 13.0 s", out.getvalue())
+        self.assertIn("Gormok dead 0:30.000: 2 snobold(s) alive (100%, 50%), the last one dead +9.0 s, the worms"
+                      " attack +15.0 s; died from there to 20 s into the worms: Blade", out.getvalue())
+
+
 class ToxinAfterWorms(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

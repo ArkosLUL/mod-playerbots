@@ -9,8 +9,9 @@ Breath, snobolds, Fire Bomb, the worms and the Toxin cure.
     northrend_beasts.py <file> --charge    every Icehowl charge: gaze, lane, outcome, who stood at its end, the daze
     northrend_beasts.py <file> --breath    every Arctic Breath: target, who froze, the cone, spread, nb.breath, his walk,
                                            the time since a daze
-    northrend_beasts.py <file> --snobold   who carried a snobold and for how long, what the DPS picked, and
-                                           the ranged walks toward a snobold pick while Gormok is up
+    northrend_beasts.py <file> --snobold   who carried a snobold and for how long, each throw, the snobolds alive
+                                           at Gormok's death and the last one's death against the worms' attack,
+                                           what the DPS picked, and the ranged walks toward a pick while he is up
     northrend_beasts.py <file> --bomb      every Fire Bomb: target, impact hits, who stood inside, dodges
     northrend_beasts.py <file> --worms     worm forms, emerges, Spew, pools, Sweep, the worm-tank gap, worm
                                            swings on non-tanks, threat brakes, Spray, caster spread, holds
@@ -151,6 +152,8 @@ POST_DAZE_BREATH_MS = 10000
 BREATH_STATES = {"0": "off", "1": "up", "2": "grace", "3": "moving", "4": "daze"}
 # A bomb's `ttl` is a model of the impact, so its hits are read this far past it.
 BOMB_HIT_SLACK_MS = 1500
+# Deaths this long into the worms still belong to the raid the walk-in left them
+WALK_IN_DEATHS_MS = 20000
 
 
 def pull_end(trace: Trace) -> int:
@@ -853,12 +856,71 @@ def rider_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
 
 
 def snobold_picks(trace: Trace) -> dict[int, collections.Counter]:
-    """`nb.snobold` per DPS by the rider's role it picked, `none` for no pick, `far` for none in a
-    ranged DPS's spell range."""
+    """`nb.snobold` per DPS by the rider's role it picked, `free` for one with no rider, `none` for no
+    pick, `far` for none in a ranged DPS's spell range, `left` for the last two left for the walk-in."""
     def role_of(text: str) -> str:
         words = text.split()
         return words[1] if len(words) > 1 else (words[0] if words else "")
     return branch_counts(trace, "nb.snobold", role_of)
+
+
+def last_alive(trace: Trace, guids: set[int]) -> int | None:
+    return max((snap["t"] for snap in frames(trace) for row in snap.get("u", []) if row[0] in guids and row[5] > 0),
+               default=None)
+
+
+def snobold_throws(trace: Trace) -> list[dict]:
+    """Per Snobolled! apply: when, the snobold, its rider, Gormok's health then, and when the snobold was
+    last sampled alive (None if never sampled)."""
+    vassals = guids_of_entry(trace, NPC_SNOBOLD_VASSAL)
+    out = []
+    for rec in trace.of("aura"):
+        if rec.get("sp") != SPELL_SNOBOLLED or rec.get("r") or rec.get("s") not in vassals:
+            continue
+        out.append({"t": rec["t"], "snobold": rec["s"], "rider": rec.get("d", 0),
+                    "gormok": beast_health(trace, NPC_GORMOK, rec["t"]), "dead": last_alive(trace, {rec["s"]})})
+    return out
+
+
+def snobold_ends(trace: Trace) -> dict | None:
+    """How Gormok's death left the snobolds: when he died, the health of each one alive then, when the
+    last one was sampled alive, when a worm first had a target, and the deaths from his death to
+    `WALK_IN_DEATHS_MS` past that attack. None while he outlives the trace."""
+    died = last_alive(trace, guids_of_entry(trace, NPC_GORMOK))
+    if died is None or died > pull_end(trace) - NEAREST_TOLERANCE_MS:
+        return None
+    vassals = guids_of_entry(trace, NPC_SNOBOLD_VASSAL)
+    then = next(snap for snap in frames(trace) if snap["t"] == died)
+    engaged = first_engaged(trace)
+    attack = min((engaged[entry] for entry in (NPC_ACIDMAW, NPC_DREADSCALE) if entry in engaged), default=None)
+    stop = (attack if attack is not None else pull_end(trace)) + WALK_IN_DEATHS_MS
+    return {
+        "died": died,
+        "alive": sorted((row[5] for row in then.get("u", []) if row[0] in vassals and row[5] > 0), reverse=True),
+        "last": last_alive(trace, vassals),
+        "attack": attack,
+        "deaths": [death.get("g") for death in combat_deaths(trace) if died <= death["t"] <= stop],
+    }
+
+
+def show_snobold_ends(trace: Trace) -> None:
+    for row in snobold_throws(trace):
+        lived = "never sampled" if row["dead"] is None else f"{(row['dead'] - row['t']) / 1000:.1f} s"
+        print(f"  thrown {clock(row['t'])} on {trace.name(row['rider'])} ({trace.role(row['rider'])}), Gormok"
+              f" {health_text(row['gormok'])}, lived {lived}")
+
+    ends = snobold_ends(trace)
+    if ends is None:
+        print("  Gormok outlived the trace")
+        return
+    alive = ", ".join(f"{hp:.0f}%" for hp in ends["alive"])
+    line = f"  Gormok dead {clock(ends['died'])}: {len(ends['alive'])} snobold(s) alive" + (f" ({alive})" if alive else "")
+    if ends["last"] is not None:
+        line += f", the last one dead {(ends['last'] - ends['died']) / 1000:+.1f} s"
+    if ends["attack"] is not None:
+        line += f", the worms attack {(ends['attack'] - ends['died']) / 1000:+.1f} s"
+    dead = ", ".join(trace.name(guid) for guid in ends["deaths"]) or "nobody"
+    print(f"{line}; died from there to {WALK_IN_DEATHS_MS // 1000} s into the worms: {dead}")
 
 
 SNOBOLD_CHASE_WALKS = ("reach spell", "gormok leave stomp range")
@@ -898,6 +960,7 @@ def show_snobold(trace: Trace) -> None:
         for guid, rows in sorted(spans.items(), key=lambda item: -sum(b - a for a, b in item[1])):
             carried = sum(stop - start for start, stop in rows) / 1000
             print(f"  {trace.name(guid)[:14]:14} {trace.role(guid):6} {len(rows):5} {carried:6.1f}")
+    show_snobold_ends(trace)
 
     picks = snobold_picks(trace)
     if not picks:
@@ -1803,7 +1866,8 @@ SECTIONS = (
     ("charge", "every Icehowl charge: gaze, lane, outcome, who stood at its end, each bot's daze", show_charge),
     ("breath", "every Arctic Breath: target, who froze, who the cone predicts, spread, nb.breath, his Whirl walk,"
      " the time since a daze", show_breath),
-    ("snobold", "snobold riders, the DPS picks and ranged walks toward a pick", show_snobold),
+    ("snobold", "snobold riders and throws, those alive at Gormok's death and the last one's death against the"
+     " worms' attack, the DPS picks and ranged walks toward a pick", show_snobold),
     ("bomb", "every Fire Bomb: target, impact hits, who stood inside, dodges", show_bomb),
     ("worms", "worm form spans, emerge pickups, Spew wedges, slime pools, Sweep, the mobile worm's gap to its"
      " victim, worm swings on non-tanks, threat brakes, Spray casts, caster spread, hold releases, reposition"

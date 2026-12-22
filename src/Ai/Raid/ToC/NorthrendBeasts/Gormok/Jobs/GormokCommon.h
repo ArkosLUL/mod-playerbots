@@ -51,6 +51,14 @@ inline constexpr float GORMOK_COMBAT_REACH = 10.5f;
 inline constexpr float GORMOK_CARRIER_MELEE_RANGE = 10.0f;
 static_assert(GORMOK_CARRIER_MELEE_RANGE < PlayerMeleeRange(GORMOK_COMBAT_REACH),
               "the rider stops inside his melee ring");
+
+inline constexpr size_t GORMOK_SNOBOLDS_LEFT = 2;
+inline constexpr float GORMOK_SNOBOLD_LEAVE_HEALTH_PCT = 45.0f;
+inline constexpr float GORMOK_SNOBOLD_CALL_IN_HEALTH_PCT = 14.0f;
+inline constexpr float GORMOK_SNOBOLD_MELEE_HEALTH_PCT = 9.0f;
+static_assert(GORMOK_SNOBOLD_MELEE_HEALTH_PCT < GORMOK_SNOBOLD_CALL_IN_HEALTH_PCT &&
+                  GORMOK_SNOBOLD_CALL_IN_HEALTH_PCT < GORMOK_SNOBOLD_LEAVE_HEALTH_PCT,
+              "a ranged rider is in the melee before they turn to its snobold");
 }
 
 #endif

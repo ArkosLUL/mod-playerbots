@@ -6,9 +6,9 @@
 
 #include "GormokSnobolds.h"
 
+#include <algorithm>
 #include <list>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "Creature.h"
@@ -33,7 +33,8 @@ enum class SnoboldRider : uint8
     Heal,
     Ranged,
     Melee,
-    Tank
+    Tank,
+    None
 };
 
 struct SnoboldCache
@@ -44,12 +45,12 @@ struct SnoboldCache
     std::vector<ObjectGuid> guids;
 };
 
-std::vector<std::pair<Creature*, Player*>> GetRidingSnobolds(Player* bot)
+std::vector<Creature*> GetLivingSnobolds(Player* bot)
 {
-    std::vector<std::pair<Creature*, Player*>> riding;
+    std::vector<Creature*> living;
     Map* map = bot->FindMap();
     if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return riding;
+        return living;
 
     thread_local SnoboldCache cache;
     uint32 const now = getMSTime();
@@ -70,16 +71,18 @@ std::vector<std::pair<Creature*, Player*>> GetRidingSnobolds(Player* bot)
     for (ObjectGuid const& guid : cache.guids)
     {
         Creature* snobold = map->GetCreature(guid);
-        if (!snobold || !snobold->IsAlive())
-            continue;
-
-        Unit* base = snobold->GetVehicleBase();
-        Player* rider = base ? base->ToPlayer() : nullptr;
-        if (rider && rider->IsAlive())
-            riding.emplace_back(snobold, rider);
+        if (snobold && snobold->IsAlive())
+            living.push_back(snobold);
     }
 
-    return riding;
+    return living;
+}
+
+Player* RiderOf(Creature* snobold)
+{
+    Unit* base = snobold->GetVehicleBase();
+    Player* rider = base ? base->ToPlayer() : nullptr;
+    return rider && rider->IsAlive() ? rider : nullptr;
 }
 
 SnoboldRider ClassifyRider(Player* rider)
@@ -101,8 +104,10 @@ char const* RiderName(SnoboldRider rider)
             return "ranged";
         case SnoboldRider::Melee:
             return "melee";
-        default:
+        case SnoboldRider::Tank:
             return "tank";
+        default:
+            return "free";
     }
 }
 
@@ -110,18 +115,38 @@ bool IsRangedDpsOrHealer(PlayerbotAI* /*botAI*/, Player* bot)
 {
     return !IsBeastsTank(bot) && (PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot));
 }
-}
 
 bool IsCarryingSnobold(Player* bot)
 {
     if (bot->HasAura(SPELL_SNOBOLLED))
         return true;
 
-    for (auto const& [snobold, rider] : GetRidingSnobolds(bot))
-        if (rider == bot)
-            return true;
+    std::vector<Creature*> const living = GetLivingSnobolds(bot);
+    return std::any_of(living.begin(), living.end(), [bot](Creature* snobold) { return RiderOf(snobold) == bot; });
+}
 
-    return false;
+bool LeavesLastSnobolds(PlayerbotAI* botAI, Unit* gormok)
+{
+    if (gormok->GetHealthPct() > GORMOK_SNOBOLD_LEAVE_HEALTH_PCT)
+        return false;
+
+    Map* map = nullptr;
+    BeastsState const* state = BeastsStateOf(botAI, map);
+    if (!state || Resolve(map, state->beasts[Index(NorthrendBeast::Dreadscale)]))
+        return false;
+
+    return GetLivingSnobolds(botAI->GetBot()).size() <= GORMOK_SNOBOLDS_LEFT;
+}
+}
+
+bool BringsSnoboldToMelee(PlayerbotAI* botAI, Unit* gormok)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsCarryingSnobold(bot))
+        return false;
+
+    return ClassifyRider(bot) != SnoboldRider::Ranged ||
+           gormok->GetHealthPct() <= GORMOK_SNOBOLD_CALL_IN_HEALTH_PCT || !LeavesLastSnobolds(botAI, gormok);
 }
 
 Unit* GetGormokSnoboldPick(PlayerbotAI* botAI)
@@ -131,8 +156,10 @@ Unit* GetGormokSnoboldPick(PlayerbotAI* botAI)
         return nullptr;
 
     bool const melee = !PlayerbotAI::IsRanged(bot);
-    bool const gormokEngaged = GetEngagedBeast(botAI, NorthrendBeast::Gormok) != nullptr;
-    bool const reachGated = gormokEngaged && !melee;
+    Unit* gormok = GetEngagedBeast(botAI, NorthrendBeast::Gormok);
+    bool const leaveLast = gormok && LeavesLastSnobolds(botAI, gormok);
+    bool const meleeOnLast = melee && leaveLast && gormok->GetHealthPct() <= GORMOK_SNOBOLD_MELEE_HEALTH_PCT;
+    bool const reachGated = gormok && !melee;
     float const range = botAI->GetRange("spell");
     Unit* current = reachGated ? botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() : nullptr;
 
@@ -140,9 +167,21 @@ Unit* GetGormokSnoboldPick(PlayerbotAI* botAI)
     Player* pickRider = nullptr;
     SnoboldRider pickRank = SnoboldRider::Tank;
     bool outOfReach = false;
-    for (auto const& [snobold, rider] : GetRidingSnobolds(bot))
+    bool left = false;
+    for (Creature* snobold : GetLivingSnobolds(bot))
     {
-        SnoboldRider const rank = ClassifyRider(rider);
+        Player* rider = RiderOf(snobold);
+        if (!rider && (gormok || snobold->GetVehicleBase() || !snobold->IsInCombat()))
+            continue;
+
+        SnoboldRider const rank = rider ? ClassifyRider(rider) : SnoboldRider::None;
+        if (leaveLast && rank != SnoboldRider::Heal &&
+            !(meleeOnLast && rider->GetExactDist2d(gormok) <= PlayerMeleeRange(GORMOK_COMBAT_REACH)))
+        {
+            left = true;
+            continue;
+        }
+
         bool const meleeOnly = rank == SnoboldRider::Melee || rank == SnoboldRider::Tank;
         if (meleeOnly && reachGated)
             continue;
@@ -164,8 +203,11 @@ Unit* GetGormokSnoboldPick(PlayerbotAI* botAI)
 
     if (RaidObs::Active())
     {
-        std::string const note = pick ? RaidObs::DescribeAssignment(pickRider->GetGUID()) + " " + RiderName(pickRank)
-                                      : (outOfReach ? "far" : "none");
+        std::string note = left ? "left" : (outOfReach ? "far" : "none");
+        if (pick)
+            note = RaidObs::DescribeAssignment(pickRider ? pickRider->GetGUID() : pick->GetGUID()) + " " +
+                   RiderName(pickRank);
+
         RaidObs::NoteDerived(bot, "nb.snobold", note);
     }
 
@@ -179,7 +221,7 @@ Unit* GetGormokForSnoboldCarrier(PlayerbotAI* botAI)
         return nullptr;
 
     Unit* gormok = GetEngagedBeast(botAI, NorthrendBeast::Gormok);
-    return gormok && IsCarryingSnobold(bot) ? gormok : nullptr;
+    return gormok && BringsSnoboldToMelee(botAI, gormok) ? gormok : nullptr;
 }
 
 Unit* GetGormokStompThreat(PlayerbotAI* botAI)
@@ -192,7 +234,7 @@ Unit* GetGormokStompThreat(PlayerbotAI* botAI)
     if (!gormok || bot->GetExactDist2d(gormok) >= GORMOK_STOMP_TRIGGER)
         return nullptr;
 
-    return IsCarryingSnobold(bot) ? nullptr : gormok;
+    return BringsSnoboldToMelee(botAI, gormok) ? nullptr : gormok;
 }
 
 Unit* GetGormokForStompCaster(PlayerbotAI* botAI)
@@ -202,6 +244,6 @@ Unit* GetGormokForStompCaster(PlayerbotAI* botAI)
         return nullptr;
 
     Unit* gormok = GetEngagedBeast(botAI, NorthrendBeast::Gormok);
-    return gormok && !IsCarryingSnobold(bot) ? gormok : nullptr;
+    return gormok && !BringsSnoboldToMelee(botAI, gormok) ? gormok : nullptr;
 }
 }

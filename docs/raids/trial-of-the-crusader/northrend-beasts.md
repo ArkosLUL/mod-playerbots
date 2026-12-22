@@ -111,9 +111,10 @@ Combat reach 10.5 (display 29614; 6.5 before core DB update `2026_11_06_01`), so
   (+15% damage each). The rider carries Snobolled! 66406 from 1.5 s after (removed when the snobold dies) and takes
   Batter 66408 every 6-8 s (5 s lockout) and Head Crack 66407 every 30-35 s (2 s stun). A rider's
   death sends the snobold back to a free seat at full health, to be thrown again. When Gormok dies
-  the seated snobolds despawn and the riding ones live on.
-- **Fire Bomb**: only a snobold still on Gormok throws, every 20-30 s, at a random alive player outside
-  his melee range. NPC 34854 (`TEMPSUMMON_TIMED_DESPAWN` 60 s, so its age is `60000 - GetTimer()`)
+  the riding ones live on and the seated ones are ejected: passive for 5 s, a first Fire Bomb 1-12 s
+  in, then they attack. One is 6.2-7.1% of his health on every difficulty.
+- **Fire Bomb**: while he lives only a snobold on him throws, every 20-30 s, at a random alive player
+  outside his melee range. NPC 34854 (`TEMPSUMMON_TIMED_DESPAWN` 60 s, so its age is `60000 - GetTimer()`)
   appears at the player, and the snobold fires two 14 yd/s missiles at it: the triggered aura 66318
   (`SpellInfoCorrections` gives it the speed) lands after the flight, the 1 s cast 66313 a second
   later, when 66317 hits 8 yd round the NPC, centre to centre (4.8-6.2k, no difficulty row). Impact
@@ -163,14 +164,22 @@ Combat reach 10.5 (display 29614; 6.5 before core DB update `2026_11_06_01`), so
   (`IsWithinCombatRange`, as `reach spell` tests), 2 yd inside it to switch, the full range to keep
   its target, else stays on Gormok: on 25H (2026-12-02) ranged 32-73 yd off walked at the snobold
   and the stomp walk sent them back, 2-3 times a snobold. A candidate is alive and rides a living
-  player: the seated ones never count, and a dead rider's snobold returns to Gormok. `nb.snobold`.
+  player: the seated ones never count, and a dead rider's snobold returns to Gormok. Once he is dead
+  a loose one in combat counts too, ranked last. `nb.snobold`.
+- **The last two wait for his death** (`LeavesLastSnobolds`; the user's call), since the walk-in is
+  dead time: with two or fewer alive, seated ones included, him at 45% or less and no worm summoned,
+  DPS stay on him unless a healer carries one. Melee turn to one inside his melee range at 9%, to
+  have both dead 9 s after him. Later costs the worms' pull: staging frees a tank only once nothing
+  alive fights it, and the duty tanks then walk up to 29 yd (25H: freed at +9.3 s, on their stands
+  at +14, worms at +15.2). Above 45% a slow raid kills them as they land.
 - **Carrier** (`gormok snobolled` → `gormok bring snobold to melee`): a ranged DPS or healer carrying
   one (Snobolled!, or the seat for the 1.5 s before it lands) while Gormok is engaged walks in once
   past 10 yd of his centre (inside his melee's 13.3) for melee to free it (guide), aiming at 7 since
   it stops short and he drifts with the drag; a latched spot holds within 9.
   `GormokSnoboldCarrierMultiplier` holds its other movers until the snobold dies, `blink` and
   `disengage` included (both fire that close to him), except `AttackAction`, `avoid aoe` and every
-  Beasts-prefixed node, so a heroic carrier still dodges the worms and Icehowl's charge.
+  Beasts-prefixed node, so a heroic carrier still dodges the worms and Icehowl's charge. A ranged
+  rider of one that waits counts as no carrier, stomp and bomb rules included, until he is at 14%.
 - **Stomp** (`gormok stomp range` → `gormok leave stomp range`): a ranged DPS or healer with no
   snobold inside 22 yd of his centre steps out to 24, searched within 30, near his victim so healers
   stay in reach of whoever they keep up: the lockout is 20 yd centre to centre, and `spellDistance`
@@ -851,7 +860,7 @@ Position, verdicts and movement come from the raid-agnostic streams. The Beasts 
 | `poolmove` | The walk out of a pool with no worm engaged: `move <yd>`, `hold`, `clear`, `none`, `locked`, `stunned` |
 | `nitro` | An event per Nitro Boosts use: `cure <walk yd>`, `daze <yd short of his melee range>` |
 | `defensive` | The tank defensive picked, `covered` (one running) or `none` |
-| `snobold` | A DPS's pick, `<rider guid> <rider role>`, `far` (a ranged DPS with every candidate out of spell range, Gormok engaged) or `none`; kept current under a skull |
+| `snobold` | A DPS's pick, `<rider guid> <rider role>` or `<snobold guid> free`, `left` (one waits for Gormok's death), `far` (a ranged DPS with every candidate out of spell range, Gormok engaged) or `none`; kept current under a skull |
 | `dps` | A DPS bot's target, `<branch> <guid>` with branch `skull`, `snobold`, `gormok`, `acidmaw`, `mobile` or `icehowl`, or `none`. Written when a trigger or the rule asks |
 | `charge` | 0 none, 1 crash, 2 gaze, 3 charge, 4 daze, 5 rage. Per instance |
 | `gaze` | The gaze target. Per instance |
@@ -903,9 +912,11 @@ trace opened at his engage, 544.15 s into one whose first `pull` is `bossstate`,
   that end, and times frozen per bot, those first breaths' freezes set beside the rest's; with no
   `cast` row (25N) his `aura` applies grouped into breaths, target
   `?` and no cone.
-- `--snobold`: Snobolled! 66406 spans per rider with role and seconds carried, each DPS's picks by
-  rider role, and per ranged DPS its `reach spell` and stomp walks (count, yards) on a snobold pick
-  with Gormok engaged. Only `reach spell` rows are a far chase; a stomp walk alone is a ranged
+- `--snobold`: Snobolled! 66406 spans per rider with role and seconds carried; per throw Gormok's
+  health and how long the snobold lived; the snobolds alive at his death with their health, when the
+  last one died and the worms attacked, counted from it, and who died up to 20 s into the worms; each
+  DPS's picks by rider role, and per ranged DPS its `reach spell` and stomp walks (count, yards) on a
+  snobold pick with Gormok engaged. Only `reach spell` rows are a far chase; a stomp walk alone is a ranged
   already in reach standing inside his 22 yd.
 - `--bomb`: per bomb its target (the nearest member), the 66317 hits up to 1.5 s past the modelled
   impact, each given to the nearest bomb whose window holds it, who stood within 8 yd at the impact,
