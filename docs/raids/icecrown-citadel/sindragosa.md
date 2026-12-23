@@ -243,8 +243,9 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   8 s of Unchained Magic left, no Instability and no beacon: the least stacked with Mystic Buffet,
   under 3 stacks, to place 1 for the holder, the rest to the far shadow (`spot far`), where another
   carrier beside them silences nobody and no stack sends them off; while no tomb stands they take
-  her casts there. At 3 stacks, a tomb up and nobody beaconed, the one on place 1 stops, lets
-  Instability run out and gives its place up. On place 1 it also holds within 5 s of the next
+  her casts there. At 3 stacks, a tomb up and nobody beaconed, the one on place 1, or any in a far
+  shadow that tomb leaves in her sight, stops, lets Instability run out and gives its place up. It
+  also holds there within 5 s of the next
   landing at 3 stacks, on either when beaconed and from 5.5 s before her earliest last-phase Icy
   Grip (36 s in, 60 s after a last-phase Cold, never after a ground one that ends in it) for 18.5 s,
   when no carrier goes out either; it doesn't wait there for the next cast (`stay`). Once in the
@@ -317,7 +318,7 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   it has hit, but stay for the next one when hit anyway, chilled, a holder's healer, or with under
   1.5 s left outside after both walks. No spell is started that would run past the step (`icc
   sindragosa tick`), the one to a tomb about to land included, and from 3 stacks a running one is
-  cut for it. The hide is the role's (Layout) where on the floor
+  cut for it, heal channels aside. The hide is the role's (Layout) where on the floor
   and out of her sight, for the holder's healers also in 38 yd and sight of him, else straight
   behind the tomb at that range, else, and for tanks, 4 yd behind it (a hide spot). Ranged and
   healer bots already out of her sight, 26 yd or more off her and within 16.5 of the tomb, stay

@@ -137,6 +137,7 @@ bool Crowded(SgState const& st, Player* bot)
 
 bool FarShadowStands(SgState const& st) { return st.phase == IccSindragosaPhaseId::Last && st.stands.farValid; }
 bool InFarShadow(SgState const& st, uint16 slot) { return slot == LAST_RAID_SLOT && FarShadowStands(st); }
+bool FarHides(SgState const& st, uint16 slot) { return InFarShadow(st, slot) && !st.stands.farSeen; }
 
 bool CarrierSpotOf(SgState const& st, ObjectGuid const& guid, uint16 slot, Position& out)
 {
@@ -197,7 +198,7 @@ bool LastGripNear(SgState const& st, uint32 now)
 bool RelayStops(SgState const& st, Player* member, Creature* boss, uint32 now)
 {
     return !HealsFromPlace(st, member) || IsBeaconed(member) || LastGripNear(st, now) ||
-           (!InFarShadow(st, st.unchained.at(member->GetGUID())) && ShedNear(st, member, boss));
+           (!FarHides(st, st.unchained.at(member->GetGUID())) && ShedNear(st, member, boss));
 }
 
 std::vector<Position> LastTombSpots(SgState const& st)
@@ -420,7 +421,7 @@ bool KeepsHealPlace(SgState& st, Player* member, uint16 slot, Creature* boss)
     if (!HealPlace(slot) || st.carrierSpots.fouled[slot - 1] || IsBeaconed(member))
         return false;
 
-    if (InFarShadow(st, slot) || !ShedDue(st, member, boss))
+    if (FarHides(st, slot) || !ShedDue(st, member, boss))
         return true;
 
     st.shedding.insert(member->GetGUID());
@@ -457,8 +458,8 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
 
         bool const sheds = stacked || shedding.count(member->GetGUID());
         for (uint16 slot : {LAST_HEAL_SLOT, LAST_RAID_SLOT})
-            if (InFarShadow(st, slot) ||
-                (!sheds && !st.carrierSpots.fouled[slot - 1] && taken.insert(slot).second))
+            if (FarHides(st, slot) || (!sheds && !st.carrierSpots.fouled[slot - 1] &&
+                                       (InFarShadow(st, slot) || taken.insert(slot).second)))
             {
                 st.unchained[member->GetGUID()] = slot;
                 break;

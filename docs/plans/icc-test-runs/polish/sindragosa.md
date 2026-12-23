@@ -230,6 +230,9 @@ hazard along its whole length; carriers have two places, a relay and 2 stacks.
 4. *407c* `ddeea6660`: `Jobs/SindragosaBuffet`, one clock (`sg.tick`) every
    role reads; hides at every covered cast, melee at 2 stacks.
 5. *407d* `e94e584f1`, heroic: far shadow, healers to 4 Instability on normal too.
+6. *Review:* a far shadow the tomb leaves in her sight (6% of covered casts on
+   w212's tombs) sheds at 3 stacks; the 3-stack cut reaches channels, heals
+   aside; the holder's healers time their step from HT.
 
 **Off the decision's letter:** S2 lies 5 yd beside the line, not 4: there one or
 two block rotations of four hide a point, so its sight would change from tomb to

@@ -44,6 +44,12 @@ int32 CastMs(Player* bot, SpellInfo const* info)
                ? static_cast<int32>(static_cast<float>(info->GetDuration()) * bot->GetFloatValue(UNIT_MOD_CAST_SPEED))
                : static_cast<int32>(info->CalcCastTime(bot));
 }
+
+bool StepDue(SgBotState const& bs, uint32 now)
+{
+    return bs.buffetTomb ? bs.walk == WalkKind::BuffetHide && !bs.walkParked
+                         : bs.stepMs && static_cast<int32>(now - bs.stepMs) >= 0;
+}
 }
 
 void UpdateBuffetTick(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now)
@@ -100,15 +106,16 @@ void CutLateCasts(SgState const& st, std::vector<Player*> const& members, Creatu
     {
         SgBotState const* bs = BotOf(st, member);
         int32 const left = bs ? static_cast<int32>(bs->hideTickMs - now) : 0;
-        if (!bs || !bs->stepMs || bs->buffetTomb || static_cast<int32>(now - bs->stepMs) < 0 ||
-            left < LATE_CUT_LEAST_MS || BuffetStacks(member, boss) < LATE_CUT_STACKS || !TickCovered(st, left, now))
+        if (!bs || !StepDue(*bs, now) || left < LATE_CUT_LEAST_MS || BuffetStacks(member, boss) < LATE_CUT_STACKS ||
+            !TickCovered(st, left, now))
             continue;
 
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        Spell* channel = member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
         bool const precast = spell && spell->getState() == SPELL_STATE_PREPARING;
         PlayerbotAI* ai = IsDutyBot(member) ? GET_PLAYERBOT_AI(member) : nullptr;
         if (ai && ((precast && spell->GetCastTimeRemaining() > LATE_CUT_LEAST_MS) ||
-                   member->GetCurrentSpell(CURRENT_CHANNELED_SPELL)))
+                   (channel && !channel->GetSpellInfo()->IsPositive())))
             ai->RequestSpellInterrupt();
     }
 }

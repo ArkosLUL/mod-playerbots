@@ -1022,7 +1022,7 @@ Position const& LastHome(SgState const& st, SgBotState const& bs, Player* bot)
         return st.stands.flank;
 
     if (IsHealer(bot))
-        return HealerStand(st);
+        return bs.holderSide ? HolderHealerStand(st) : HealerStand(st);
 
     return PlayerbotAI::IsRanged(bot) ? RangedStand(st) : MeleeStand(st);
 }
@@ -1473,6 +1473,9 @@ void UpdateStands(SgState& st, Player* bot, Creature* boss)
     else if (st.phase == IccSindragosaPhaseId::Last && !boss->isMoving() &&
              boss->GetExactDist2d(stands.lastMelee) > LAST_MELEE_REACH)
         stands.lastMelee = LastMeleeStand(bot, boss->GetPosition(), stands.tomb);
+
+    stands.farSeen = stands.farValid && st.phase == IccSindragosaPhaseId::Last && FindTomb(st, st.newestTomb) &&
+                     SeenByHer(bot, boss, stands.farShadow);
 
     Position ground = stands.ground;
     if (first || st.phase == IccSindragosaPhaseId::Air)

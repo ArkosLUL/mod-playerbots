@@ -183,6 +183,7 @@ struct SgStands
     Position lastHolderHealer;
     Position farShadow;
     bool farValid = false;
+    bool farSeen = false;
 };
 
 enum class HealDuty : uint8
