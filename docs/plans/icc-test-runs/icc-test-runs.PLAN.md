@@ -437,8 +437,14 @@ for two rounds (400); round A's lanes launched the same day. Window 212 ran roun
 A on `9c5770c57` and is done. Round B merged: Freya r23 `370809452`, General Vezax
 r18 `8064c29b3`, Algalon r49 `73429bd0b`, Thorim r70 `c117d1567`, Mimiron r44
 `cae7cdec2`, the Lich King r38 `d7cf9fb65`. Window 213 ran on the last one and is
-done: **the loop is stopped** until the user orders another round, whose first
-builds are 404's four, 405's three, 406's four and 407.
+done. **One more round ordered** (2026-12-23, the user: "Ok let's build it", then
+"Yes" to all agreed bosses and one test window after the merges): 404-407, as
+Sindragosa r32, Assembly of Iron r11, Thorim r71, the Lich King r39, and one
+lane for the three small fixes, Flame Leviathan r9, Auriaya r4 and Razorscale
+r3. Then window 214 on all of them plus Mimiron r45 and Algalon r50, one report,
+and stop. On that build two overhead recordings ("I want to get recordings for Iron
+Assembly and Sindragosa on a new build"): Assembly of Iron in hard mode and
+Sindragosa at 25H, each with the angle of its last one.
 
 Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
 for the Lich King. Per boss figures are in the polish logs.
@@ -3786,7 +3792,7 @@ proposal of the study is agreed.
 407. **Sindragosa's last phase from the recording** (2026-12-23, the user's four
     points on `sindragosa-25h-20261223-1230-overhead`, trace
     `631_212_sindragosa_1798021902`). (a) is a bug fix; (b)-(d) the user:
-    "Yes, let's try them". Builds wait for their order of another round.
+    "Yes, let's try them", then "Ok let's build it".
     Figures: window 212 (`9c5770c57`), 30 pulls at 25H, last phase to the
     sixth death. Fight facts:
     [facts/sindragosa-last-phase.md](facts/sindragosa-last-phase.md).
