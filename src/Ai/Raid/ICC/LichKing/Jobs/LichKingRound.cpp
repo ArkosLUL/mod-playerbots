@@ -48,10 +48,9 @@ constexpr uint8 LAST_ROW = std::size(ROWS) - 1;
 constexpr uint8 ENGAGE_STOP = 2;
 constexpr uint8 END_STOP = std::size(MIDDLE_STOPS);
 
-constexpr float WALK_FROM_PCT = 90.0f;
+constexpr float WALK_FROM_PCT = 85.0f;
 constexpr float WALK_TO_PCT = 71.5f;
-constexpr uint32 WALK_STEP_MS = 8000;
-constexpr uint32 WALK_BEHIND_MS = 5500;
+constexpr uint32 WALK_STEP_MS = 5500;
 
 constexpr float PLACE_FOUL = TRAP_THROW;
 constexpr float PLACE_FOUL_TIGHT = TRAP_CLEAR + PARK;
@@ -65,8 +64,8 @@ constexpr float SETTLE_IN = 2.5f;
 constexpr float SETTLE_OUT = 4.5f;
 constexpr float HOLD_GAP = 3.0f;
 constexpr float HOLD_PULL = 7.0f;
-constexpr float BACK_FROM_DEG = 90.0f;
-constexpr float BACK_KEEP_DEG = 80.0f;
+constexpr float BACK_FROM_DEG = 120.0f;
+constexpr float BACK_KEEP_DEG = 110.0f;
 
 constexpr uint32 HOLDER_WALK_MS = 8000;
 constexpr float HEAL_REACH_SLACK = 3.0f;
@@ -305,8 +304,7 @@ void UpdateRound(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
     TakeRow(st, row);
     ObjectGuid const trap = TakeNewTrap(st);
     uint8 const due = DueRow(boss->GetHealthPct());
-    bool const late = boss->IsInCombat() && row < due &&
-                      getMSTimeDiff(st.stepMs, now) >= (row + 1 < due ? WALK_BEHIND_MS : WALK_STEP_MS);
+    bool const late = boss->IsInCombat() && row < due && getMSTimeDiff(st.stepMs, now) >= WALK_STEP_MS;
     if (row < LAST_ROW && (trap || late))
     {
         RingPlace const outer = PlaceOf(st, RingLine::Outer);

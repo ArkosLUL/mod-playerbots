@@ -198,7 +198,7 @@ What the generic views miss here:
   or healer within 5 yd of their place and the mean held Shambling within 10 yd of its own (he and an add stop
   7.5 yd short of a tank, and the free tank faces one away wherever it stands that near), from 15 s after his
   first victim and 8 s after each change of that place; per trap landing within 10.5 yd of a group's place with a step still
-  ahead, a step within 3 s, and per step its cause, a trap, his health (90% to 71.5% over the nine steps)
+  ahead, a step within 3 s, and per step its cause, a trap, his health (85% to 71.5% over the nine steps)
   or neither; the phase one traps members crossed; the step reached and the three distances at the
   last snapshot before the first winter; ghoul samples on their holder; phase one samples of a Shambling
   on the free tank with another living member in that cone or boundary, with the Shockwave hits past the
@@ -423,7 +423,7 @@ BACK_SHARE = 0.2
 RING_KEYS = {"outer": "lk.outer", "middle": "lk.middle", "inner": "lk.inner"}
 RING_GROUPS = {"outer": "him", "middle": "ranged and healers", "inner": "held Shamblings"}
 RING_LAST = 9
-WALK_PCTS = (90.0, 71.5)
+WALK_PCTS = (85.0, 71.5)
 WALK_SLACK_PCT = 0.5
 STEP_LATE_MS = 3000
 TRAP_PLACE_YD = 10.5
