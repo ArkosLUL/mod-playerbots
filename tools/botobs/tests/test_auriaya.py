@@ -128,6 +128,36 @@ class Sentries(unittest.TestCase):
             "  longest with a living one on nobody: 12s from 0:16.000\n"))
 
 
+class Floor(unittest.TestCase):
+    @staticmethod
+    def walk(t: int, z: float) -> dict:
+        return {"t": t, "e": "move", "g": OFF, "k": "point", "x": 1951.3, "y": 64.1, "z": z, "ok": 1, "r": "",
+                "by": au.SENTRY_WALK, "pr": "combat"}
+
+    def test_nobody_down_there(self):
+        records = pull(True) + [self.walk(6000, 412.3)]
+        self.assertEqual(printed(au.show_floor, load(records)), (
+            "UNDER THE FLOOR\n"
+            "  bots 0, 0s together; walks to a Sentry aimed there 0 of 1\n"))
+
+    def test_a_fallen_off_tank_and_the_walk_that_did_it(self):
+        records = pull(True, z=-27.7) + [self.walk(6000, 412.3), self.walk(6500, -27.7)]
+        self.assertEqual(printed(au.show_floor, load(records)), (
+            "UNDER THE FLOOR\n"
+            "  Bruin (tank) 0:00.000 .. 0:30.000, 30s\n"
+            "  bots 1, 30s together; walks to a Sentry aimed there 1 of 2\n"))
+
+    def test_a_fallen_sentry_counts_apart_and_only_while_it_lives(self):
+        records = pull(True)
+        for rec in records:
+            if rec["e"] == "snap" and rec["t"] >= 20000:
+                rec["u"][2][3] = -27.7
+        self.assertEqual(printed(au.show_floor, load(records)), (
+            "UNDER THE FLOOR\n"
+            "  a Sentry 0:20.000 .. 0:24.000, 4s\n"
+            "  bots 0, 0s together; walks to a Sentry aimed there 0 of 0\n"))
+
+
 class Deaths(unittest.TestCase):
     def test_by_mechanic(self):
         self.assertEqual(printed(au.show_deaths, load(pull(False))), (

@@ -2,7 +2,7 @@
 """Read an Auriaya pull from a RaidObs trace: the Sentries reaching the off-tank, their kills, deaths.
 
     auriaya.py <file>             every section
-    auriaya.py <file> --summary   the opening, the Sentries and the deaths by mechanic
+    auriaya.py <file> --summary   the opening, the Sentries, who fell and the deaths by mechanic
     auriaya.py <file> --opening   when the Sentries reach the off-tank, in what form and behind what
 
 What the generic views miss here:
@@ -12,7 +12,8 @@ What the generic views miss here:
 - **A form put on before the pull has no aura row.** A bear is read from its power type instead: rage.
 - **A Sentry can stand idle in the room.** One without a target holds every damage dealer while an
   off-tank lives, so the longest stretch with a living Sentry on nobody is the raid's own wait.
-- **A tank can fall under the floor** (z -27.7) and stay there; nothing reaches him or is held by him.
+- **A bot or a Sentry can fall under the floor** (z -27.7) and stay there; nothing reaches it or is held
+  by it. The walk that throws a bot down has a goal at that same height, whether or not he falls.
 """
 from __future__ import annotations
 
@@ -47,6 +48,7 @@ CONTACT_YD = 8.0
 FLOOR_Z = 400.0
 OPENING_MS = 40000
 FIRST_HITS = 3
+SENTRY_WALK = "auriaya sentry taunt action"
 
 
 def mine(trace: Trace) -> bool:
@@ -226,6 +228,35 @@ def show_sentries(trace: Trace) -> None:
         print(f"  longest with a living one on nobody: {length / 1000:.0f}s from {clock(start)}")
 
 
+def under_floor(trace: Trace, guids) -> dict[int, tuple[int, int, float]]:
+    """By unit, when it was first and last sampled alive under the floor, and for how many seconds in all."""
+    out: dict[int, tuple[int, int, float]] = {}
+    before = None
+    for snap in frames(trace):
+        for row in snap.get("u", []):
+            if row[0] not in guids or row[3] >= FLOOR_Z or row[5] <= 0:
+                continue
+            first, last, seconds = out.get(row[0], (snap["t"], snap["t"], 0.0))
+            out[row[0]] = (first, snap["t"], seconds + ((snap["t"] - before) / 1000 if last == before else 0.0))
+        before = snap["t"]
+    return out
+
+
+def show_floor(trace: Trace) -> None:
+    print("UNDER THE FLOOR")
+    if not mine(trace):
+        return
+    fallen = under_floor(trace, trace.roles.keys())
+    for guid, (first, last, seconds) in sorted(fallen.items(), key=lambda item: item[1]):
+        print(f"  {trace.name(guid)} ({trace.role(guid)}) {clock(first)} .. {clock(last)}, {seconds:.0f}s")
+    for guid, (first, last, seconds) in sorted(under_floor(trace, guids_of_entry(trace, NPC_SENTRY)).items()):
+        print(f"  a Sentry {clock(first)} .. {clock(last)}, {seconds:.0f}s")
+    walks = [rec for rec in trace.of("move") if rec.get("by") == SENTRY_WALK and rec.get("z") is not None]
+    low = sum(1 for rec in walks if rec["z"] < FLOOR_Z)
+    print(f"  bots {len(fallen)}, {sum(seconds for *_, seconds in fallen.values()):.0f}s together; "
+          f"walks to a Sentry aimed there {low} of {len(walks)}")
+
+
 def mechanic(trace: Trace, death: dict) -> str:
     killer = trace.entries.get(death.get("killer"))
     rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
@@ -255,10 +286,11 @@ SECTIONS = (
     ("opening", "when the Sentries reach the off-tank, his form, the defensive up, his first hits and death",
      show_opening),
     ("sentries", "when each Sentry died and the longest any stood on nobody", show_sentries),
+    ("floor", "bots and Sentries under the floor and for how long, walks to a Sentry aimed there", show_floor),
     ("deaths", "deaths by mechanic", show_deaths),
 )
 
-SUMMARY = ("opening", "sentries", "deaths")
+SUMMARY = ("opening", "sentries", "floor", "deaths")
 
 
 def main() -> int:

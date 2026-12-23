@@ -96,6 +96,16 @@ own target — except off another tank, where it is safe and a retarget
 drags every DPS along. Picking in grid order, it re-taunted one off the main tank while another
 killed a warrior.
 
+**That walk follows the navmesh** (`GetAuriayaSentryTauntSpot`), never
+`MoveTo(WorldObject*, distance)`: that one takes a point on the straight line
+and looks for its floor from 2 yd over the height between tank and Sentry. The
+line crosses a spot in the room's middle no bot can stand on ((1951-1956,
+60-64)) and a slope up to z 417.7, where the lookup starts under the floor and
+returns the raw terrain, z −27.7. A path that long makes `DispatchMovement`
+teleport a low-activity bot, as one still out of combat is, and the tank stood
+down there all fight. A Sentry that is itself under the floor gives a player a
+straight line marked as a normal path (`PATHFIND_NOT_USING_PATH`); no walk then.
+
 **The DPS kill the off-tank's target** (its `GetVictim()`, so a human counts), where its threat is
 highest, or between Sentries a bot off-tank's next pick, which it takes a few ticks later; the nearest
 Sentry only while it is dead or has none (probe `auriaya.focus`: `offtank`, `nearest`, `none`). On
@@ -191,14 +201,17 @@ slowest 3:30 (5:11), no off-tank dead in the opening.
   them came from AoE and splash (Shadowfury, Death and Decay, Cleave, Whirlwind,
   Blade Flurry), which nothing holds; holding DPS AoE while the off-tank holds
   more than one Sentry is untried.
-- The off-tank's walk to a loose Sentry can drop him under the floor (z −27.7),
-  where he stays all fight and holds nothing: 2, then 1 of 30 pulls.
-  `MoveTo(WorldObject*, distance)` takes a height from `UpdateAllowedPositionZ`
-  under the room's raised middle; why fall from floor doesn't fetch him is not
-  established.
-- A Sentry that loses its target after the off-tank's death stands idle and
-  holds every damage dealer while an off-tank lives: 154 s in one kill, 241 s in
-  the wipe. A time limit on that wait is not agreed.
+- The off-tank under the floor from ~8 s to the end: 2, then 1 of 30 pulls, and
+  24% of his walks to a Sentry were aimed down there. His walk on the navmesh is
+  unmeasured. Wanted: nobody under the floor, no walk aimed there (`--floor`).
+- Fall from floor can't fetch a bot that did fall: `GetAuriaya` searches within
+  `SightDistance` in 3D and she is ~440 yd above him, so the trigger reads "not
+  in her fight". Generic reach walks still aim under the floor now and then (3 of
+  35,000), nobody fell by one.
+- A Sentry that loses its target after the off-tank's death sinks through the
+  floor, out of every bot's reach, and holds every damage dealer while an
+  off-tank lives until it climbs back: 154 s in one kill, 241 s in the wipe. A
+  time limit on that wait is not agreed.
 
 ## What a trace answers
 
@@ -206,6 +219,8 @@ slowest 3:30 (5:11), no off-tank dead in the opening.
 the off-tank, his form at the pull and then, the defensive up, his first hits,
 Nature's Grasp, a fall under the floor and his death; `--sentries` when each
 died and the longest a living one stood on nobody (0 s in a healthy pull);
-`--deaths` deaths by mechanic. `--summary` is all three. Probes:
+`--floor` bots and Sentries under the floor, for how long, and the walks to a
+Sentry aimed there (a teleport drops the walk row that caused it); `--deaths`
+deaths by mechanic. `--summary` is all four. Probes:
 `auriaya.station`, `auriaya.soak`, `auriaya.sentry`, `auriaya.focus`,
 `auriaya.brace`.

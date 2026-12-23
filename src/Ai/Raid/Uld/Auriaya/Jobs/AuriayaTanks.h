@@ -16,6 +16,8 @@ Unit* GetAuriayaLooseSentry(PlayerbotAI* botAI, Player* tank);
 
 bool InAuriayaSentryTauntReach(Player* tank, Unit* sentry);
 
+bool GetAuriayaSentryTauntSpot(Player* tank, Unit* sentry, Position& out);
+
 Unit* GetAuriayaOffTankSentry(Player* bot);
 
 Unit* GetAuriayaOffTankHoldSentry(Player* tank);
