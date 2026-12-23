@@ -174,10 +174,10 @@ centre → east wall → centre. The chain's worst leg clears a bunny by **15.8 
   the hold is tested ahead of the jump.
 - **The walk opens at the Giant's death, on his ramp too** (`ThorimBalconyOpen`): above the floor line,
   or below it inside the ramp box (`ULDUAR_THORIM_RAMP_BOX_*`: x 2150-2235, y −445..−385) once the second
-  Colossus doors (GO 194558, (2135.08, −417.905, 440.0)) stand open, which only his death does. The
-  [hold](#known-gaps) kills him at z ~426 with the squad at z 412-426; on height alone, 8 of 11 bots of a pull
-  whose Giant died at z 427.6 walked back down the corridor. Below the line the doors back up the
-  Giant scan, whose cached miss reads "Giant dead". A balcony waypoint counts as reached only above the line:
+  Colossus doors (GO 194558, (2135.08, −417.905, 440.0)) stand open, which only his death does. Killed
+  on the [hold spot](#known-gaps) he dies at z ~426, the squad at z 412-426; on height alone, 8 of 11
+  bots of a pull whose Giant died at z 427.6 walked back down the corridor. Below the line the doors back
+  up the Giant scan, whose cached miss reads "Giant dead". A balcony waypoint counts as reached only above the line:
   the y-passed test would put a ramp bot at y > −408 past `BALCONY_1` (> −396: `BALCONY_2`) and aim it
   at a balcony waypoint from below.
 - **`thorim balcony guard` holds the generic movers** for a corridor bot on that side while the
@@ -346,6 +346,18 @@ abilities keep landing.
 
 It also sets the Colossus' clock. Bot-led, it landed 11-18 s after the engage in five of six pulls,
 with him at 21-81%, and the rest took 7-26 s; the one Colossus dead in 20 s never got one.
+
+**A bot leader backs him up to the doors he opens** (user, 2026-12-23): he died 28 yd from them (GO
+194557), a run the squad then made with nothing to fight. While he hits the leader
+(`ThorimGauntletColossusHeld`), the leader walks to `ULDUAR_THORIM_COLOSSUS_DOOR_SPOT` (2227.7, −408.0),
+5 yd short of them, and `thorim colossus hold` keeps `tank assist`, the DPS pickers, charges and every
+mover but that walk and the [unreachable step](#pets) off him. **He backpedals only with the giant behind
+the walk** (`ThorimGiantBehindWalk`: over 120° off the way to the spot, then held to 110°) and runs
+forward past him before that; backwards is 4.5 yd/s against 7. `BackGiantTo` clears the booking when the
+direction flips, or `IsDuplicateMove` refuses the same point for 5 s. The corridor smash is off by then
+(above), and his Smash cone points at the leader, away from the healers, who trail on his far side. Behind
+the shut doors stand only the idle Honor Guards, Acolyte and Giant, 28 yd or more from the spot; in this
+core the side doors summon nobody.
 
 **Gauntlet healers trail to 15 yd short of the leader, never onto him** (`ThorimGauntletTrailSpot`: the
 path to the leader cut at `ULDUAR_THORIM_GAUNTLET_HEALER_STANDOFF`, under the 20 yd tether so the trail
@@ -1826,9 +1838,20 @@ player was on the instance left the corridor standing while he stayed in the are
   through the encounter picker), and `thorim giant hold` keeps every mover but the lead walk and the
   [unreachable step](#pets), `tank assist`, the DPS pickers and charges off him: `tank face`, `reach melee`
   or a Feral Charge would drag the Giant into the adds. Taunts stay. Costs: Stomp and Rune Detonation
-  (15 yd around a random player) land nearer the squad, and the balcony walk starts ~30 yd lower, +4 s from his death to the balcony hit. **Beside the held
-  Giant lies a blind pocket**, 2-6 yd off him at compass bearings ~90-180° (uphill, north-west): the bot's
-  line-of-sight test (`AttackersValue::IsValidTarget`, `Attack`) drops and refuses him there, and the bot
+  (15 yd around a random player) land nearer the squad.
+  **From the last ramp add's death he backs the Giant up to the doors** (user, 2026-12-23): the Giant lived
+  ~19 s past it and died 54 yd from them (GO 194558), and the leader then ran 27 s to the jump.
+  `thorim.giantclimb` latches once the leader holds him and no Iron Honor Guard or Acolyte but the
+  corridor's lives within 100 yd (`LatchThorimGiantClimb`), until he dies or leaves combat: a later summon
+  doesn't turn them round. The hold then moves to `ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT` (2142.0, −425.5,
+  438.25), 10 yd from the doors on the bots' line to the balcony, backwards by the Colossus's rule. It lies
+  outside the ramp box, so `ThorimUnreachableStepAllowed` lets that step within 12 yd of it too. **Ranged
+  damage dealers climb behind him** (`ThorimClimbTrailStep`), since over the ramp's crest they lose sight of
+  him: past 32 yd or blind to him they walk to 14 yd short of him, and once he is 14 yd past
+  `ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT` (2168.0, −438.0, 438.1), to that spot, 29 yd from the door spot.
+  Melee follow by reach, healers by their trail. The balcony walk opens only at his death, up there too.
+  **Beside the held Giant lies a blind pocket**, 2-6 yd off him at compass bearings ~90-180° (uphill,
+  north-west): the bot's line-of-sight test (`AttackersValue::IsValidTarget`, `Attack`) drops and refuses him there, and the bot
   idles in the non-combat engine until a Stomp or his death moves it, ~16 damage-dealer seconds a pull (25
   in normal mode, up to 100); `set behind` walked it in in 245 of 264 stretches. `thorim giant sight hold`
   zeroes `set behind` while the nearer of its spots, the one it walks to, is blind to him, and
@@ -2024,9 +2047,19 @@ corridor: hard mode kept in 48, hard kills 33 (A 18 of 22, B 8 of 20, C 7 of
 | Phase 2 to the tank in the arena | 8.7 (6.3-10.0) | 2.8 (2.1-12.4) |
 | Touch of Dominion to phase 2 | 142.5 (132.9-154.3) | 144.3 (133.0-146.1) |
 
-The squad's faster run buys nothing yet: the tank runs all 27 s at 7 yd/s. None
+The squad's faster run buys nothing while the tank runs all 27 s at 7 yd/s. None
 of the 30 rosters' gauntlet tanks has Nitro Boosts on its boots (a stamina
-enchant instead), though all are engineers.
+enchant instead), and none gets them (user, 2026-12-23): both giants are backed
+up to their doors instead. **Before that**, by `--doors` on the same 62 pulls,
+p50 (p10-p90):
+
+| | Runic Colossus | Ancient Rune Giant |
+|---|---|---|
+| Dead, yards from his doors | 27.8 (24.8-44.7) | 53.7 (47.4-57.4) |
+| Alive, s | 19.7 (17.1-25.8) | 24.6 (19.9-29.7) |
+| The tank's walk after him, s | 16.5 (15.6-18.5) | 27.0 (26.7-28.0) |
+
+Colossus dead to the tank at the jump: 74.2 s (69.2-81.1).
 
 **What still wipes it** (window 97: 27 of 63 hard-mode pulls, B 17):
 
@@ -2075,6 +2108,7 @@ guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recal
 traces carry `thorim.giantunreach`, whom the Rune Giant's names), `thorim.smashbreak` (a corridor cast
 broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought),
 `thorim.balconyrelease` (why the [balcony wait](#the-corridor-traps-nothing-can-see) ended),
+`thorim.giantclimb` (the Rune Giant backed up to his doors),
 `thorim.leverpulled` (the lever latch) and `thorim.openingreleased` (a bot let off its opening wait). A cone is Thorim's 62466 cast
 row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
 
@@ -2233,6 +2267,14 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
   6 yd of the jump, what phase 2 started for, the first bot's wait for it, the tank's landing after it, Touch
   of Dominion to it; Nitro Boosts, Sprints and Dashes on that run, who a Paralytic Field stunned and where,
   deaths before phase 2.
+- `--doors`: what backing both giants up to their doors is judged by, each line with its value on
+  `d7cf9fb65` and its aim: where each died (yards from his doors), how long he lived (the Giant's after the
+  last ramp add too), the seconds a gauntlet damage dealer had no target in it, the share of the tank's
+  steps on him with him in its front half; last ramp add dead to the tank within 14 yd of the Giant's
+  doors; the walks after each death (Colossus to the Giant's aggro, Giant to the jump) and the whole clock;
+  corridor Runic Smash hits, Colossus Smash and Charge hits, Stomp hits on ranged and healers, squad deaths
+  before phase 2, `thorim.giantclimb` after the last add, hard mode kept. `--doors --window <report.md>...`
+  reads every Thorim pull a window report lists as medians and by roster design.
 - `--highvictim`: from phase 2's start, each stretch of 1 s or more his victim stood above the floor line
   while he was below it: who, seconds, his farthest from the tank spot, the victim's
   `thorim.openingreleased`; then totals and the longest.
