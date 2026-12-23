@@ -262,7 +262,6 @@ struct MimironSacrificeSlot
 using MimironSacrificeSlots = std::array<MimironSacrificeSlot, 2>;
 
 inline constexpr MimironSacrificeSlots ULDUAR_MIMIRON_PHASE2_SACRIFICES = {{{-700, 3400}, {11700, 16200}}};
-inline constexpr MimironSacrificeSlots ULDUAR_MIMIRON_PHASE4_SACRIFICES = {{{500, 6500}, {6500, 13000}}};
 inline constexpr float ULDUAR_MIMIRON_SACRIFICE_MIN_PCT = 50.0f;
 inline constexpr int32 ULDUAR_MIMIRON_SAME_BARRAGE_MS = 5000;
 

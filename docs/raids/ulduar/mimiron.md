@@ -1063,26 +1063,26 @@ less), a count that peaks at 3-4 before barrage 1 and 11-17 after. Aura Mastery 
 holy paladin runs Concentration. Tranquility never fires: its strategy left the default resto set in
 `278be80c9`, and in 3.3 it heals only the druid's party.
 
-**Divine Sacrifice goes by the clock, at any raid health** (`Jobs/MimironRaidCover.cpp`, the user's
-decision). Its Divine Guardian (70940) takes 20% off everyone within 30 yd of the paladin for 6 s. Under
-the low-health hold it came in 22 of 60 pulls (`9aed8c1b4`), 6-39 s after the beams, while the storm killed
-1.6 bots a pull. The first barrage of phases 2 and 4 now opens two slots off the end of its beams
-(`ULDUAR_MIMIRON_PHASE2_SACRIFICES`, `_PHASE4_SACRIFICES`):
+**In phase 2 Divine Sacrifice goes by the clock, at any raid health** (`Jobs/MimironRaidCover.cpp`, the
+user's decision). Its Divine Guardian (70940) takes 20% off everyone within 30 yd of the paladin for 6 s.
+Under the low-health hold it came in 22 of 60 pulls (`9aed8c1b4`), 6-39 s after the beams, while the storm
+killed 1.6 bots a pull; timed, 0.8 (`d7cf9fb65`, 30 pulls). The first barrage opens two slots off the end of
+its beams (`ULDUAR_MIMIRON_PHASE2_SACRIFICES`): −0.7 s and +11.7 s, just ahead of the two Heat Waves (cast at
+a median +0.3 and +12.7 s). At +6 s the second covered the quiet gap between them, 133k taken in 6 s against
+339k from +12 s.
 
-- Phase 2: at −0.7 s and +11.7 s, just ahead of the two Heat Waves (cast at a median +0.3 and +12.7 s).
-  At +6 s the second covered the quiet gap between them, 133k taken in 6 s against 339k from +12 s.
-- Phase 4: at +0.5 s and +6.5 s, back to back over the Hand Pulses.
+**Not in phase 4**, where the class node casts freely: slots at +0.5 and +6.5 s off the first beams left Hand
+Pulse killing as many a pull (2.8) and 1.3 a kill (0.6-0.7), and keeping the spell for them left the Hand
+Pulses before those beams uncovered (7 dead in one kill).
 
 One paladin bot casts per slot: talented for Divine Guardian (holy and main tank on design A, holy on B,
 main tank on C, never the ret), the spell ready, at 50% health or more
-(`ULDUAR_MIMIRON_SACRIFICE_MIN_PCT`), nobody's Divine Guardian up, healers before tanks. In phase 4 the
-main and first assist tank, who hold the parts, cast only when no other paladin has it ready, whatever
-that one's health. The job casts through `FinishRaidCover`, which drops the 30% damage transfer at once.
-`mimiron sacrifice hold` keeps the class node (and its `cancel divine sacrifice` continuer) off these
-paladins from the pull on, except from the second slot's close to the end of phase 2 or 4: in 7 of 305
-pulls a phase 1 cast's 2 min cooldown was still running as phase 2's beams ended. Then, and for every other
-paladin, the low-health hold above applies in phase 2 and nothing in phase 4. The tick latches the beams'
-end off Spinning Up, then off the barrage aura, and a later barrage of the phase never moves it.
+(`ULDUAR_MIMIRON_SACRIFICE_MIN_PCT`), nobody's Divine Guardian up, healers before tanks. The job casts
+through `FinishRaidCover`, which drops the 30% damage transfer at once. `mimiron sacrifice hold` keeps the
+class node (and its `cancel divine sacrifice` continuer) off these paladins until phase 4, except from the
+second slot's close to the end of phase 2: in 7 of 305 pulls a phase 1 cast's 2 min cooldown was still running
+as phase 2's beams ended. Then, and for every other paladin, the low-health hold above applies in phase 2 and
+nothing in phase 4. The tick latches the beams' end off Spinning Up, then off the barrage aura, and a later barrage of the phase never moves it.
 
 **Heroism goes in phase 4, 15 s in.** In the first kill the human held it into phase 4: 160-166k/s for
 the next 20 s against 75-128k before, while phase 2 without it held. Berserk at 10:00 against a
@@ -1933,7 +1933,8 @@ phase 2. The final build passed the plain clean rule anyway: clean 8/9/8 (27
 kills of 30) at 25 on `121c4cc83`, 8/10/8 (26 kills) at 10 on `5291dd8a0`.
 
 **Baseline** at 25 on `9aed8c1b4`, 60 pulls: 52 kills (A 18, B 17, C 17 of 20;
-clean 15, 15, 12), median kill 8:47, 417 deaths.
+clean 15, 15, 12), median kill 8:47, 417 deaths. With the timed casts in phases 2
+and 4 (`d7cf9fb65`, 30 pulls): 26 (9, 8, 9 of 10; clean 6, 8, 8), 203 deaths.
 
 **Open**, by deaths over those 60 pulls:
 
@@ -1943,8 +1944,8 @@ clean 15, 15, 12), median kill 8:47, 417 deaths.
   the 30 s from 50 s in (Rapid Burst 54, Heat Wave 27; at 10, 6 of 12 wipes began
   there): clumps, bands, resweeps and both leans held their own measures, but its
   deaths did not fall. The timed
-  [Divine Sacrifice](#phase-2-is-a-healing-race-and-heat-wave-is-why) is the next
-  answer, unjudged (`mimiron.py --sacrifice`).
+  [Divine Sacrifice](#phase-2-is-a-healing-race-and-heat-wave-is-why) halved them
+  (`mimiron.py --sacrifice`).
 - Plasma Ball 32, Flames 27, mines 24, Water Spray 15, Bomb Bots 9, Plasma
   Blast 6, Shock Blast 6.
 - A healer stranded at the east edge by a detour leg needs navprobed bounds
