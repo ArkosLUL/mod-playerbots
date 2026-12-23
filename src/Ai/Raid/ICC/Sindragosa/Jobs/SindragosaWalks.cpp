@@ -727,8 +727,9 @@ bool SplashOut(Player* bot, std::vector<Position> const& hazards, Position const
 }
 
 void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& hazards, Position const* destination,
-                  std::vector<HazardCircle> const& tail)
+                  std::vector<HazardCircle> const& tail, bool last)
 {
+    float const clear = last ? SPLASH_TRIGGER : SPLASH_CLEAR;
     if (hazards.empty() || IsBeaconed(bot) || IsTombed(bot))
     {
         bs.splash = false;
@@ -737,7 +738,7 @@ void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& haza
     }
 
     float const nearest = NearestHazard(hazards, bot->GetPosition());
-    if (nearest >= (bs.splash ? SPLASH_CLEAR : SPLASH_TRIGGER))
+    if (nearest >= (bs.splash ? clear : SPLASH_TRIGGER))
     {
         bs.splash = false;
         NoteDerived(bot, "sg.splash", "none");
@@ -750,10 +751,10 @@ void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& haza
                            [&](HazardCircle const& circle) { return circle.first.GetExactDist2d(spot) < circle.second; });
     };
 
-    if (bs.splash && NearestHazard(hazards, bs.splashSpot) >= SPLASH_CLEAR && !inTail(bs.splashSpot))
+    if (bs.splash && NearestHazard(hazards, bs.splashSpot) >= clear && !inTail(bs.splashSpot))
         return;
 
-    if (destination && NearestHazard(hazards, *destination) >= SPLASH_CLEAR && !inTail(*destination) &&
+    if (destination && NearestHazard(hazards, *destination) >= clear && !inTail(*destination) &&
         SegmentClear(hazards, bot->GetPosition(), *destination, SPLASH_TRIGGER))
     {
         bs.splash = true;
@@ -1398,7 +1399,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     if (TailSplashDue(st, boss, now))
         tail.emplace_back(TailSmashPoint(boss), TAIL_KEEP);
 
-    UpdateSplash(bs, bot, hazards, destination, tail);
+    UpdateSplash(bs, bot, hazards, destination, tail, st.phase == IccSindragosaPhaseId::Last);
 
     auto const beaconSpot = st.beaconSpots.find(bot->GetGUID());
     bool const beaconWalk = live && IsBeaconed(bot) && !IsTombed(bot) && beaconSpot != st.beaconSpots.end();
