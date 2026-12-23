@@ -3486,6 +3486,26 @@ proposal of the study is agreed.
     spell reaches all four. Nothing else changes in his fight in that window;
     out again if more side tanks die (4 of 30 pulls lose one to a burrower
     before phase 3 now).
+399. **Sindragosa: healing in the last phase** (2026-12-23, out of
+    [facts/sindragosa-last-phase.md](facts/sindragosa-last-phase.md); the user:
+    yes to all three). Builds in r31, which starts only on the user's order:
+    (a) Heroic healers carrying Unchained Magic heal in the last phase as in the
+    ground phase: from their places, 21.5 yd off everyone, to 2 Instability
+    stacks (lane may tune 2-3), then let it drop. Amends 244's silence for
+    healers; heroic damage dealers stay silent, nobody asked. Between two drops a carrier sheds Mystic Buffet behind the tomb, never with
+    Instability. Out again if 25H's first tank death doesn't come later, or
+    more carriers and their neighbours die to Backlash or at 4 or more Buffet
+    stacks than the holders it saves.
+    (b) Pain Suppression, Guardian Spirit and Hand of Sacrifice also go on a
+    low holder (from 40% health, lane may tune 30-50), from a carrier too, one
+    at a time. The breath rule stays (246, 393).
+    (c) Bug fixes: a lone able healer takes the holder (`RaidHealerCount(1)` is
+    0 and it gets no duty now); the holder's healers cast on nobody else while
+    it is under 60%; find why about 17 of 53 holders died at 6 or more Buffet
+    stacks, past the swap.
+    Every difficulty where the mechanic is the same (30). A sixth healer stays
+    the fallback (220). The AzerothCore report on Unchained Magic's 80 s: not
+    now.
 
 ## Facts
 

@@ -79,7 +79,9 @@ Healers until the fall, five in every 25H pool:
 
 Ruled out: mana (73% left, median), Buffet on the raid (1.4 stacks, mean, off the tanks), roster (all three pools).
 
-## Options (waiting for the user)
+## Options
+
+The user (2026-12-23): yes to 2-4, recorded as decision 399 for the next round; 1 not now; 5 only as a fallback.
 
 1. Report the timing to AzerothCore (Unchained Magic 80 s and tombs about 16 s in the last phase; the healer pick
    as a question). Never a local change to suit the bots.
