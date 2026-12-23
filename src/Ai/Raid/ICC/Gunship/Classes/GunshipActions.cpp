@@ -121,7 +121,7 @@ bool IccGunshipRocketJumpAction::Execute(Event /*event*/)
 
     Item* pack = bot->GetItemByEntry(ITEM_GOBLIN_ROCKET_PACK);
     if (!pack || bot->GetSpellHistory()->HasCooldown(SPELL_ROCKET_PACK_USE) || bot->CanUseItem(pack) != EQUIP_ERR_OK ||
-        bot->IsNonMeleeSpellCast(true))
+        bot->IsNonMeleeSpellCast(true, false, true))
         return false;
 
     if (bot->isMoving())
