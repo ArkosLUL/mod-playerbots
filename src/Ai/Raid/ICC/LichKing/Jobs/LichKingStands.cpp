@@ -10,7 +10,6 @@
 #include <cmath>
 #include <initializer_list>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 #include "Creature.h"
@@ -707,34 +706,32 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
     cluster.insert(cluster.end(), filler, rest.end());
     cluster.insert(cluster.begin() + std::min(EAST_GUARDS_FROM, cluster.size()), east.begin(), east.end());
 
-    auto const place = [&](Player* member, bool rangedCluster, bool guard, uint8 seat = NO_WINTER_SEAT)
+    auto const place = [&](Player* member, bool rangedCluster, uint8 seat = NO_WINTER_SEAT)
     {
         if (st.winterSlots.count(member->GetGUID()))
             return;
 
         uint8& next = st.winterNext[rangedCluster ? 1 : 0];
-        st.winterSlots[member->GetGUID()] = {rangedCluster, next, guard, seat};
+        st.winterSlots[member->GetGUID()] = {rangedCluster, next, false, seat};
         ++next;
     };
 
-    std::unordered_set<ObjectGuid> guardOf;
-    for (Player* member : guards)
-        guardOf.insert(member->GetGUID());
-
     for (Player* member : cluster)
-        place(member, false, guardOf.count(member->GetGUID()) != 0);
+        place(member, false);
     for (size_t i = tankHealers; i < healers.size(); ++i)
-        place(healers[i], true, false);
+        place(healers[i], true);
     for (size_t i = 0; i < west.size(); ++i)
-        place(west[i], true, true,
-              !st.tenNormal && i < GUARD_SEATS ? static_cast<uint8>(SHOOTER_SEATS + i) : NO_WINTER_SEAT);
+        place(west[i], true, !st.tenNormal && i < GUARD_SEATS ? static_cast<uint8>(SHOOTER_SEATS + i) : NO_WINTER_SEAT);
     for (Player* member : ranged)
     {
         bool const fresh = !st.winterSlots.count(member->GetGUID());
         bool const seat = !st.tenNormal && fresh && st.winterSeats < SHOOTER_SEATS;
-        place(member, true, false, seat ? st.winterSeats : NO_WINTER_SEAT);
+        place(member, true, seat ? st.winterSeats : NO_WINTER_SEAT);
         st.winterSeats += seat ? 1 : 0;
     }
+
+    for (Player* member : guards)
+        st.winterSlots[member->GetGUID()].guard = true;
 }
 
 bool IsSphereGuard(LkState const& st, Player* bot)
