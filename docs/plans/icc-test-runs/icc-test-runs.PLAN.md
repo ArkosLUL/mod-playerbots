@@ -444,7 +444,12 @@ lane for the three small fixes, Flame Leviathan r9, Auriaya r4 and Razorscale
 r3. Then window 214 on all of them plus Mimiron r45 and Algalon r50, one report,
 and stop. On that build two overhead recordings ("I want to get recordings for Iron
 Assembly and Sindragosa on a new build"): Assembly of Iron in hard mode and
-Sindragosa at 25H, each with the angle of its last one.
+Sindragosa at 25H, each with the angle of its last one. All five lanes are
+merged: the small fixes `9b0db364f`, Thorim `01a0825d3`, Assembly `1383507a9`,
+Sindragosa `312c9ce0a`, the Lich King `4b2e8b66b`, whose tree window 214 runs
+on. Two changes from outside the loop ride along, so read a shift in kill times
+against them too: raid cooldowns wait until the tank holds the boss
+(`262fc32ad`), and healthstones no longer stop a walk (`3cb310398`).
 
 Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
 for the Lich King. Per boss figures are in the polish logs.
