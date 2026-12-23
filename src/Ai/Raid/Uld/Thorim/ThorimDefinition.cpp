@@ -123,6 +123,8 @@ bool ThorimLeverWait(PlayerbotAI* botAI)
     return ThorimLeverWaiting(botAI, botAI->GetBot(), lever);
 }
 
+bool ThorimColossusHeld(PlayerbotAI* botAI) { return ThorimGauntletColossusHeld(botAI, botAI->GetBot()) != nullptr; }
+
 bool ThorimGiantHeld(PlayerbotAI* botAI) { return ThorimGauntletGiantHeld(botAI, botAI->GetBot()) != nullptr; }
 
 bool ThorimGiantBehindBlinds(PlayerbotAI* botAI) { return ThorimGiantBehindBlind(botAI, botAI->GetBot()); }
@@ -252,6 +254,11 @@ void DefineThorim(EncounterBuilder& e)
                   {ThorimGauntletLeverAction::Name});
     e.Block("thorim lever wait", Role::Any, ThorimLeverWait,
             Family::TankAssist | Family::Taunt | Family::Charge | DPS_PICKERS);
+
+    e.OwnMovement("thorim colossus hold", Role::Any, ThorimColossusHeld, Family::Attack | Family::AvoidAoe,
+                  {ThorimGauntletLeadAction::Name, ThorimUnreachableStepAction::Name});
+    e.Block("thorim colossus hold", Role::Any, ThorimColossusHeld,
+            Family::TankAssist | Family::Charge | DPS_PICKERS);
 
     e.OwnMovement("thorim giant hold", Role::Any, ThorimGiantHeld, Family::Attack | Family::AvoidAoe,
                   {ThorimGauntletLeadAction::Name, ThorimUnreachableStepAction::Name});

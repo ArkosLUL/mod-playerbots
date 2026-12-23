@@ -57,6 +57,10 @@ Unit* ThorimGauntletLeadColossus(PlayerbotAI* botAI, Player* bot);
 
 Unit* ThorimGauntletColossusPull(PlayerbotAI* botAI, Player* bot);
 
+Unit* ThorimGauntletColossusHeld(PlayerbotAI* botAI, Player* bot);
+
+bool ThorimGauntletColossusHold(PlayerbotAI* botAI, Player* bot, Position& out);
+
 Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot);
 
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE = 3.0f;

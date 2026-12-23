@@ -366,6 +366,9 @@ bool ThorimGauntletLeadAction::Execute(Event /*event*/)
                       colossus->GetPositionZ(), false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
 
+    if (ThorimGauntletColossusHold(botAI, bot, next))
+        return BackGiantTo(ThorimGauntletColossusHeld(botAI, bot), next);
+
     if (Unit* giant = ThorimGauntletLeadRuneGiant(botAI, bot))
         return MoveTo(giant->GetMapId(), giant->GetPositionX(), giant->GetPositionY(), giant->GetPositionZ(), false,
                       false, false, false, MovementPriority::MOVEMENT_COMBAT);

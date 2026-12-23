@@ -541,6 +541,26 @@ Unit* ThorimGauntletColossusPull(PlayerbotAI* botAI, Player* bot)
     return colossus && bot->GetDistance(colossus) <= ULDUAR_THORIM_LEAD_COLOSSUS_DISTANCE ? colossus : nullptr;
 }
 
+Unit* ThorimGauntletColossusHeld(PlayerbotAI* botAI, Player* bot)
+{
+    if (!botAI || !bot || !PlayerbotAI::IsTank(bot) || ThorimPhase2Active(botAI) || !PastThorimPortcullis(bot) ||
+        bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || !ThorimIsBotGauntletLeader(botAI, bot))
+        return nullptr;
+
+    Unit* colossus = GetThorimRunicColossus(botAI);
+    return colossus && colossus->IsInCombat() && colossus->GetVictim() == bot ? colossus : nullptr;
+}
+
+bool ThorimGauntletColossusHold(PlayerbotAI* botAI, Player* bot, Position& out)
+{
+    if (!ThorimGauntletColossusHeld(botAI, bot) ||
+        bot->GetExactDist2d(&ULDUAR_THORIM_COLOSSUS_DOOR_SPOT) <= ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE)
+        return false;
+
+    out = ULDUAR_THORIM_COLOSSUS_DOOR_SPOT;
+    return true;
+}
+
 Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot)
 {
     ThorimEncounterState const* state = ThorimStateOf(bot);
@@ -755,7 +775,8 @@ bool IsThorimGauntletLeadDue(PlayerbotAI* botAI, Player* bot)
 
     Position next;
     return ThorimGauntletLeadStep(botAI, bot, next) || ThorimGauntletLeadColossus(botAI, bot) ||
-           ThorimGauntletLeadRuneGiant(botAI, bot) || ThorimGauntletGiantHold(botAI, bot, next);
+           ThorimGauntletColossusHold(botAI, bot, next) || ThorimGauntletLeadRuneGiant(botAI, bot) ||
+           ThorimGauntletGiantHold(botAI, bot, next);
 }
 
 void UpdateThorimGauntletLead(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
