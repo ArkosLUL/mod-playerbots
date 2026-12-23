@@ -2291,6 +2291,13 @@ class EveryView(unittest.TestCase):
         self.assertIn("not an Icecrown Citadel trace", out.getvalue())
         self.assertEqual(out.getvalue().count("not a Lich King pull"), len(lk.SECTIONS))
 
+    def test_the_command_line_opens(self):
+        with mock.patch.object(sys, "argv", ["the_lich_king.py", "--help"]), \
+                contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit) as left:
+            lk.main()
+        self.assertEqual(left.exception.code, 0)
+        self.assertIn("--aims", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4057,8 +4057,8 @@ SECTIONS = (
     ("frostmourne", "Harvest Soul duties, heroic bomb rules and hits", show_frostmourne),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
-    ("aims", "trap steps, shard freezes, phase one Infest deaths, Shamblings up, his 70%, ranged and pets in the"
-     " first winter, Ice Burst deaths", show_aims),
+    ("aims", "trap steps, shard freezes, phase one Infest deaths, Shamblings up, when he crosses 70, ranged and pets in"
+     " the first winter, Ice Burst deaths", show_aims),
     ("guide", "one line per guide tactic: its measured value against a stated threshold", show_guide),
 )
 SUMMARY = ("shamblings", "shockwave", "spirits", "shriek", "infest")
