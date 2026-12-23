@@ -1121,6 +1121,16 @@ def top_up(when: int, gunner: int, loads: list[tuple[int, int]], window_ms: int 
     return any(who == gunner and 0 <= loaded - when <= window_ms for loaded, who in loads)
 
 
+def open_since(track, when: int) -> int | None:
+    """When the run of non-zero `fl.slots` values holding `when` began: one wave's wait for its gunners."""
+    since = None
+    for value, begin, stop in track or ():
+        since = None if value == "0" else begin if since is None else since
+        if begin <= when < stop:
+            return since
+    return None
+
+
 def stack_means(tracks, windows) -> tuple[float, float]:
     """Mean Blue Pyrite stacks over every driver's own window, and the share of that time at 10."""
     area = full = total = 0.0
@@ -1193,7 +1203,8 @@ def show_energy(trace: Trace) -> int:
 
     guns = holder_spans(trace, "fl.gunseat", fl.end)
     drivers = fl.drivers()
-    bars, ride_dry, ride_ms = [], 0.0, 0
+    slots = latch_spans(trace, "fl.slots", fl.end)
+    bars, waits, ride_dry, ride_ms = [], [], 0.0, 0
     print("\n  gunner loads: the demolisher's energy and his stacks as it loaded, then the ride")
     for when, gunner, hull in loads:
         frame = fl.frame_at(when)
@@ -1204,11 +1215,15 @@ def show_energy(trace: Trace) -> int:
         energy = ride[5] if ride else None
         if energy is not None:
             bars.append(energy)
+        opened = open_since(slots, when)
+        if opened is not None:
+            waits.append((when - opened) / 1000)
         if back > when:
             ride_dry += held.get("dry", 0.0) * (back - when)
             ride_ms += back - when
         print(f"     {clock(when):>9s}  {trace.name(gunner):14s} off {trace.name(driver) if driver else hull & 0xffffffff:14}"
               f" energy {energy if energy is not None else -1:3.0f}  stacks {value_at(stacks.get(driver), when, '-'):>2s}"
+              f"{f'  after {waits[-1]:4.1f} s' if opened is not None else ''}"
               f"  no gunner for {max(back - when, 0) / 1000:5.1f} s{'' if seen else ' (nobody came back)':22s}"
               f" dry {100 * held.get('dry', 0.0):3.0f}%")
     ready = sum(1 for energy in bars if energy >= FULL_ENERGY)
@@ -1217,6 +1232,8 @@ def show_energy(trace: Trace) -> int:
         print(f"     median {statistics.median(bars):.0f}, at {FULL_ENERGY} or more {ready} of {len(bars)}, under"
               f" {CRATE_CREDIT} {sum(1 for energy in bars if energy < CRATE_CREDIT)}; dry {away:.0f}% of the time"
               " without a gunner")
+    wait = f"{statistics.mean(waits):.1f} s" if waits else "not logged"
+    print(f"     a seat on him waited for its gunner: {f'mean {wait}, longest {max(waits):.1f} s' if waits else wait}")
 
     rows = trace.of("dmg")
     if hits_by_target(rows, trace.entries, PYRITE_TICK)["him"] >= HITS_LOGGED_PER_MIN * minutes:
@@ -1238,7 +1255,7 @@ def show_energy(trace: Trace) -> int:
     print(f"\n  score: {clock(fl.end)} hulls lost {lost} | dry {100 * dry:.0f}% stacks {mean:.2f} | crates {crates}"
           f" ({crates / minutes:.1f}/min) grab median {middle:.0f} over{GRAB_LIMIT} {len(over)} top-up {fills}"
           f" spilled {waste:.0f}% | loads {len(bars)} median {statistics.median(bars) if bars else 0:.0f}"
-          f" full {ready} ride dry {away:.0f}% | cannon {hits} | lift shooters siege {siege} demo {demo}")
+          f" full {ready} ride dry {away:.0f}% wait {wait} | cannon {hits} | lift shooters siege {siege} demo {demo}")
     return 0
 
 

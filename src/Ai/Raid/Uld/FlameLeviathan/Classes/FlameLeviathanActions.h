@@ -61,6 +61,7 @@ private:
     ObjectGuid _grabbedCrate;
     uint32 _grabMs = 0;
     uint32 _grabFlightMs = 0;
+    uint32 _crateYieldMs = 0;
 };
 
 class FlameLeviathanSeatAction : public AttackAction

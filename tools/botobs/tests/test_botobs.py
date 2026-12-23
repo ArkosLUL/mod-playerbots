@@ -926,6 +926,13 @@ class FlameLeviathanReader(unittest.TestCase):
         self.assertFalse(flame_leviathan.top_up(9000, 7, loads))
         self.assertFalse(flame_leviathan.top_up(80000, 7, loads))
 
+    def test_open_since_counts_from_the_first_of_a_waves_open_seats(self):
+        slots = [("0", 0, 1000), ("2", 1000, 4000), ("1", 4000, 9000), ("0", 9000, 20000), ("2", 20000, 30000)]
+        self.assertEqual(flame_leviathan.open_since(slots, 5000), 1000)
+        self.assertEqual(flame_leviathan.open_since(slots, 25000), 20000)
+        self.assertIsNone(flame_leviathan.open_since(slots, 9500))
+        self.assertIsNone(flame_leviathan.open_since(None, 9500))
+
     def test_stack_means_and_pooled_share_weigh_each_drivers_own_window(self):
         windows = {1: (0, 4000), 2: (0, 1000)}
         stacks = {1: [("0", 0, 1000), ("10", 1000, 4000)], 2: [("5", 0, 9000)]}

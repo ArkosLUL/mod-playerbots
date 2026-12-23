@@ -84,9 +84,12 @@ void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
         state.drop.clear();
         state.yielded.clear();
         state.cratesTaken.clear();
+        state.crateFlights.clear();
         state.shutdown = false;
         state.shutdownSoon = false;
         state.riders = 0;
+        state.catapultSlots = 0;
+        state.catapultOpenMs = 0;
         return;
     }
 
@@ -139,7 +142,7 @@ void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
     ElectVentReserve(state, bot, boss);
     OrderFlameLeviathanSiegeEngines(state, bot, boss);
 
-    TickTurrets(state, boss);
+    TickTurrets(state, bot, boss);
     TickSeats(state, bot);
 }
 }

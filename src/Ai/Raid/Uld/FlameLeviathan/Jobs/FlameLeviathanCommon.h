@@ -151,8 +151,8 @@ inline constexpr uint32 ULDUAR_FL_INCREASED_SPEED_COST = 25;
 inline constexpr uint32 ULDUAR_FL_PYRITE_BARREL_COST = 5;
 
 inline constexpr uint32 ULDUAR_FL_PYRITE_MAX_STACKS = 10;
-inline constexpr uint32 ULDUAR_FL_PYRITE_BURST_STACKS = 6;
 inline constexpr uint32 ULDUAR_FL_PYRITE_REFRESH_RESERVE = 20;
+inline constexpr uint32 ULDUAR_FL_PYRITE_GUNNER_RESERVE = 10;
 
 inline constexpr uint32 ULDUAR_FL_PYRITE_REFRESH_SLACK_MS = 2000;
 
@@ -211,11 +211,12 @@ inline constexpr float ULDUAR_FL_STATION_SPACING = 12.0f;
 
 inline constexpr float ULDUAR_FL_STATION_MAX_ARC = 2.0f * float(M_PI) / 3.0f;
 
-inline constexpr uint32 ULDUAR_FL_CRATE_GRAB_CEILING = 75;
+inline constexpr uint32 ULDUAR_FL_CRATE_CREDIT = 25;
+inline constexpr uint32 ULDUAR_FL_CRATE_YIELD_MS = 2000;
 
 inline constexpr float ULDUAR_FL_CRATE_GRAB_RANGE = 49.0f;
 
-inline constexpr uint32 ULDUAR_FL_CRATE_DETOUR_ENERGY = 30;
+inline constexpr uint32 ULDUAR_FL_CRATE_DETOUR_ENERGY = 15;
 inline constexpr float ULDUAR_FL_CRATE_DETOUR_RADIUS = 60.0f;
 
 inline constexpr float ULDUAR_FL_LIFT_DROP_RADIUS = 20.0f;
@@ -241,6 +242,8 @@ inline constexpr float ULDUAR_FL_THROW_LEAD_S = 1.0f;
 inline constexpr float ULDUAR_FL_THROW_FACING_ARC = float(M_PI) / 6.0f;
 inline constexpr uint32 ULDUAR_FL_CATAPULT_WAIT_MS = 10000;
 inline constexpr uint32 ULDUAR_FL_CATAPULT_TURN_WAIT_MS = 6000;
+inline constexpr uint32 ULDUAR_FL_CATAPULT_FUEL_SLACK = 10;
+inline constexpr uint32 ULDUAR_FL_CATAPULT_FUEL_WAIT_MS = 10000;
 inline constexpr uint32 ULDUAR_FL_SEAT_CLAIM_MS = 15000;
 inline constexpr uint32 ULDUAR_FL_SEAT_CLAIM_GRACE_MS = 2000;
 inline constexpr uint32 ULDUAR_FL_RIDER_CAP_25 = 2;

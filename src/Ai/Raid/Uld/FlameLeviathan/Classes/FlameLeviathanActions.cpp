@@ -26,6 +26,7 @@
 #include "FlameLeviathanBoarding.h"
 #include "FlameLeviathanCatapult.h"
 #include "FlameLeviathanCrew.h"
+#include "FlameLeviathanFuel.h"
 #include "FlameLeviathanHazards.h"
 #include "FlameLeviathanKite.h"
 #include "FlameLeviathanPosts.h"
@@ -376,17 +377,12 @@ bool FlameLeviathanVehicleAction::DemolisherAction(Unit* target)
         uint32 const energy = _vehicleBase->GetPower(POWER_ENERGY);
         uint32 const stacks = std::min<uint32>((own ? own->GetStackAmount() : 0) + _barrelsInFlight.size(),
                                                ULDUAR_FL_PYRITE_MAX_STACKS);
-        uint32 const burst = FlameLeviathanShutdown(target) ||
-                                     energy >= (ULDUAR_FL_PYRITE_MAX_STACKS - stacks) * ULDUAR_FL_PYRITE_BARREL_COST +
-                                                   ULDUAR_FL_PYRITE_REFRESH_RESERVE
-                                 ? ULDUAR_FL_PYRITE_MAX_STACKS
-                                 : ULDUAR_FL_PYRITE_BURST_STACKS;
-
+        uint32 const reserve = stacks ? FlameLeviathanPyriteReserve(_vehicleBase, target) : 0;
         uint32 const lead = _barrelLeadMs ? _barrelLeadMs : ULDUAR_FL_PYRITE_FLIGHT_MS;
 
         if (energy < ULDUAR_FL_PYRITE_BARREL_COST)
             barrel = "dry";
-        else if (stacks < burst)
+        else if (stacks < ULDUAR_FL_PYRITE_MAX_STACKS && energy >= reserve + ULDUAR_FL_PYRITE_BARREL_COST)
         {
             barrel = "burst";
             wantBarrel = true;
@@ -477,9 +473,14 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
     auto const grabOnCooldown = [grabInfo, charm, vehicle]
     { return !grabInfo || !charm || vehicle->GetSpellHistory()->HasGlobalCooldown(grabInfo); };
 
-    if (!loadHeld && demolisher && demolisher->GetPower(POWER_ENERGY) <= ULDUAR_FL_CRATE_GRAB_CEILING &&
-        !grabOnCooldown())
+    FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
+    bool yielding = false;
+    if (!loadHeld && demolisher && state && FlameLeviathanHasCrateRoom(*state, bot, demolisher) && !grabOnCooldown())
     {
+        uint32 const now = getMSTime();
+        bool const yielded = _crateYieldMs && getMSTimeDiff(_crateYieldMs, now) >= ULDUAR_FL_CRATE_YIELD_MS;
+        std::vector<Player*> const owed =
+            yielded ? std::vector<Player*>() : FlameLeviathanCratesOwedTo(*state, bot, demolisher);
         GuidVector npcs = AI_VALUE(GuidVector, "nearest npcs");
         for (auto const& guid : npcs)
         {
@@ -490,18 +491,33 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
             if (crate->GetDistance(bot) >= ULDUAR_FL_CRATE_GRAB_RANGE)
                 continue;
 
+            if (std::any_of(owed.begin(), owed.end(), [crate](Player* gunner)
+                            { return crate->GetDistance(gunner) < ULDUAR_FL_CRATE_GRAB_RANGE; }))
+            {
+                yielding = true;
+                continue;
+            }
+
             float const flight = crate->GetExactDist(bot) / ULDUAR_FL_GRAB_CRATE_SPEED;
             if (CastVehicle(SPELL_FL_GRAB_CRATE, crate))
             {
+                uint32 const flightMs = static_cast<uint32>(flight * IN_MILLISECONDS);
                 _grabbedCrate = crate->GetGUID();
                 _grabMs = getMSTime();
-                _grabFlightMs = static_cast<uint32>(flight * IN_MILLISECONDS) + ULDUAR_FL_GRAB_LAND_SLACK_MS;
+                _grabFlightMs = flightMs + ULDUAR_FL_GRAB_LAND_SLACK_MS;
+                _crateYieldMs = 0;
                 if (grabOnCooldown())
-                    FlameLeviathanTakeCrate(bot, crate);
+                    FlameLeviathanTakeCrate(bot, demolisher, crate, flightMs);
                 return true;
             }
         }
+
+        if (yielding && !_crateYieldMs)
+            _crateYieldMs = now;
     }
+
+    if (!yielding)
+        _crateYieldMs = 0;
 
     if (Unit* frozen = FlameLeviathanFrozenVehicle(bot, _vehicleBase, 0.0f, ULDUAR_FL_MORTAR_MAX_RANGE))
         if (CastVehicle(SPELL_FL_MORTAR, frozen, ULDUAR_FL_MORTAR_COOLDOWN_MS))
@@ -791,8 +807,7 @@ bool FlameLeviathanDriveAction::Execute(Event /*event*/)
         return DriveTo(post, ULDUAR_FL_ARENA_CORNERS[slot]);
     }
 
-    if (_vehicleBase->GetEntry() == NPC_SALVAGED_DEMOLISHER &&
-        _vehicleBase->GetPower(POWER_ENERGY) < ULDUAR_FL_CRATE_DETOUR_ENERGY)
+    if (_vehicleBase->GetEntry() == NPC_SALVAGED_DEMOLISHER && FlameLeviathanWantsCrateDetour(bot, _vehicleBase))
         if (DetourToCrate(boss))
         {
             branch("crate");
@@ -825,7 +840,7 @@ Unit* FlameLeviathanDriveAction::NearestCrate(float radius)
             continue;
 
         Unit* crate = botAI->GetUnit(guid);
-        if (!crate || crate->GetEntry() != NPC_FL_PYRITE_CONTAINER)
+        if (!crate || crate->GetEntry() != NPC_FL_PYRITE_CONTAINER || FlameLeviathanCrateTaken(bot, crate))
             continue;
 
         if (_vehicleBase->GetExactDist2d(crate) > radius)

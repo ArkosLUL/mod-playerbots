@@ -71,9 +71,10 @@ and 12%/min on 3.
 
 `Creature::Regenerate` returns early without `UNIT_FLAG2_REGENERATE_POWER`. The siege engine, turret
 and chopper have it (+20 per 2s); **the demolisher and its mechanic seat have `unit_flags2 = 0` and
-never regenerate**. Max pool is 100 for all of them.
+never regenerate**, and hold 50 where the others hold 100 (`ManaModifier` 0.5): read
+`GetMaxPower(POWER_ENERGY)`, never a constant.
 
-So a full demolisher is **20 barrels**, then free Hurl Boulder forever unless crates arrive. Crates:
+So a full demolisher is **10 barrels**, then free Hurl Boulder forever unless crates arrive. Crates:
 80 `Mechanolift 304-A` (33214) spawns each carry a `33218 Pyrite Safety Container` in seat 1; shoot
 one down and the container falls, `MovementInform` summons `33189 Liquid Pyrite`, and the demolisher
 gunner's Grab Crate runs `62496 → 62473 Reload Ammo` = `SPELL_EFFECT_ENERGIZE` **+25 to the
@@ -99,10 +100,19 @@ missile (speed 40) flies. Each grab lands 62496 on the nearest 33167 (`condition
 gunner's own seat, which force-casts 62473: +25 to itself (`TARGET_UNIT_CASTER`) and +25 to its
 vehicle (`TARGET_UNIT_VEHICLE`). The seat pays for Increased Speed, so nothing reserves the
 demolisher's energy.
-A demolisher under `ULDUAR_FL_CRATE_DETOUR_ENERGY` (30) detours to a crate within
-`ULDUAR_FL_CRATE_DETOUR_RADIUS` (60), only to 41 yd of it (the gunner grabs from 49), and only while
-that stop stays within his reach + `FlameLeviathanDemolisherStandDist` + the deadband of his centre:
-unleashed, starved demolishers sat past the barrel's 70 yd for 22–47% of a pull.
+
+**Crates go where they fit.** A gunner grabs only while the whole +25 fits the bar, the crate still
+flying to it counted (`FlameLeviathanHasCrateRoom`), and leaves a crate to any gunner with room who
+reaches it too and ranks ahead (`FlameLeviathanCratesOwedTo`): the next riders in turn, then the
+emptiest demolisher. After `ULDUAR_FL_CRATE_YIELD_MS` (2 s) of that it takes one anyway. Grabbing up
+to a ceiling of 75, above the whole bar, spilled 40% of the crate energy while demolishers sat `dry`
+36% of a pull.
+
+A demolisher under `ULDUAR_FL_CRATE_DETOUR_ENERGY` (15), or the next rider's while a seat on him
+waits, detours to a crate within `ULDUAR_FL_CRATE_DETOUR_RADIUS` (60), only to 41 yd of it (the
+gunner grabs from 49), and only while that stop stays within his reach +
+`FlameLeviathanDemolisherStandDist` + the deadband of his centre: unleashed, starved demolishers sat
+past the barrel's 70 yd for 22–47% of a pull.
 
 **Hurl Pyrite Barrel** needs no ammo (no `CasterAuraSpell`), only 5 energy, and shares Hurl Boulder's
 10–70 yd range (RangeIndex 164). It lands `62489` (54000 in 20 yd), which applies `68605 Blue
@@ -111,20 +121,22 @@ Pyrite`: 10 s, 10 stacks, one per landing. Every landing also resets the duratio
 (`AuraEffect::CalculatePeriodic`), so a refresh landing just before expiry loses no tick. Each
 demolisher carries its **own** aura instance, read through the caster-scoped overload.
 
-**Burst to 6, then refresh just before expiry.** On a ~9 s refresh cycle, a refresh at 10 stacks buys
-~90 stack-seconds, while burst barrel *k* only brings stack *k* forward by the cycles it skips: #2 81,
-#6 45, #7 36, #10 9. `DemolisherAction` bursts to `ULDUAR_FL_PYRITE_BURST_STACKS` (6), or to 10 while
-energy covers the rest plus `ULDUAR_FL_PYRITE_REFRESH_RESERVE` (four refreshes), counting barrels in
-flight. It then throws one refresh once the duration is down to the last timed flight +
+**Burst to 10 above a reserve, then refresh just before expiry.** On a ~9 s refresh cycle, a refresh
+at 10 stacks buys ~90 stack-seconds, while burst barrel *k* only brings stack *k* forward by the
+cycles it skips: #2 81, #6 45, #7 36, #10 9. Short of energy, the refresh comes first, so
+`DemolisherAction` bursts, barrels in flight counted, down to `FlameLeviathanPyriteReserve`:
+`ULDUAR_FL_PYRITE_GUNNER_RESERVE` (two refreshes), `ULDUAR_FL_PYRITE_REFRESH_RESERVE` (four) while
+its gunner is away and nobody grabs crates for it, nothing in a stun or without a stack. It then
+throws one refresh once the duration is down to the last timed flight +
 `ULDUAR_FL_PYRITE_REFRESH_SLACK_MS` (2 s: ~1.1 s between decisions plus a boulder's 1 s GCD; late
 loses the whole stack, early only a second of it), each adding a stack on the way to 10. A landing
 is timed off our own aura: a stack gained, or the duration jumping back up by over 250 ms. Barrels
 lob for 1-3 s, so the first refresh leads by `ULDUAR_FL_PYRITE_FLIGHT_MS` (3 s) until a landing is
-timed (clamped to 0.5-5 s), and a barrel not seen landing within `ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS`
-(5 s) counts as lost, so `DemolisherAction` reads landings (`TrackBarrels`) before any early return,
-the frozen-hull thaw and the passenger throw included. Barrels go on him only. Refreshing at a
-fixed time left, blind to barrels in flight, threw 2–3 per cycle at 10 stacks (~15–20 a minute
-against ~7).
+timed (clamped to 0.5-5 s), and a barrel not seen landing within
+`ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS` (5 s) counts as lost, so `DemolisherAction` reads landings
+(`TrackBarrels`) before any early return, the frozen-hull thaw and the passenger throw included.
+Barrels go on him only. Refreshing at a fixed time left, blind to barrels in flight, threw 2–3 per
+cycle at 10 stacks (~15–20 a minute against ~7).
 
 **Read stacks off `fl.pyrite`, never tick damage.** Ticks arrive partially reduced (a parallel series
 at 0.8×), so `amount / 12120` rounds a full stack into a lower bucket and invents one-stack drops the
@@ -309,6 +321,12 @@ What the bots do, each seat's job done by whoever sits there, human or bot:
   gunner out of turn loads anyway after `ULDUAR_FL_CATAPULT_TURN_WAIT_MS` (6 s), so a turn holder
   that never loads cannot stall the wave. A demolisher whose gunner rides grabs no crates; first
   come, first served, two gunners made 10 of 16 loads in a manual 25-man pull.
+- **A gunner loads on a full bar**: a demolisher gets no crates for as long as its gunner is away
+  (median 46 s), and sat dry for 93% of that time after a load under 5 energy, 25% after one at 40
+  or more. So from the stun until his seats are filled, the next riders in turn also take a crate
+  that spills part of its 25, and a gunner loads once the bar is within
+  `ULDUAR_FL_CATAPULT_FUEL_SLACK` (10) of full; one already there goes ahead of the turn. Once a
+  seat has waited `ULDUAR_FL_CATAPULT_FUEL_WAIT_MS` (10 s, `fl.slots`), the turn alone decides.
 - **A load must not race the gunner's own crate grab**: Grab Crate 62482 is a 40 yd/s missile, and
   `spell_vehicle_grab_pyrite` reads the caster's vehicle base when it lands. A gunner that loaded
   meanwhile sits in seat 3, so the script takes the demolisher for the seat and ejects its passenger
@@ -382,7 +400,7 @@ stamps on the call).
 (`FlameLeviathanIsDriver`: a catapult or chopper rear passenger shares its hull's entry), with
 internal precedence: kite when Pursued → clear a hard-mode hazard → back out of Battering Ram → hold
 for a throw → ferry a passenger → pick up a raider on foot → drive to a corner post → detour to a
-crate below `ULDUAR_FL_CRATE_DETOUR_ENERGY` → hold station, the tar lead included.
+crate (`FlameLeviathanWantsCrateDetour`) → hold station, the tar lead included.
 `fl.drive` names the branch that owned each tick. Hazard clearance is folded in rather than given
 its own action, since two owners of one vehicle bounce. The action is wired to two trigger nodes,
 `drive urgent` at `ACTION_RAID + 3` (chased, or in a hazard) and the routine one at `+0.5` — the
@@ -710,15 +728,18 @@ so the next silent election failure is visible.
   shot has to show up. `fl.pyrite` notes stacks only, since the duration changes every pass.
 - **A full Flame Vents channel is 11 `63847` ticks**, and only Electroshock ends one early, so fewer is
   an interrupt; a channel the pull ended under is not scored.
-- `--hulls` attributes hull loss by position, each `snap` health delta to the first matching cause, so
-  its figures are shares; `dmg` covered roster players only before v13. `--inferno` reads the patches
-  (62910) from `snap.hz` and splits kiting hulls' burns by his Ram reach and the 20 s debuff at the
-  hit; `--kite` lists kite legs aimed past him and scores kites against his bearing (first 4 s),
-  turn-backs, reroutes and stalls; `--hulls` names where a Pursued demolisher's gunner was at the
-  switch. `--pyrite` reads the demolisher's v13 power column:
-  barrels 5 energy, crate credits +25. `fl.barrel` `dry` is no energy, `fail` the core refusing the
-  cast. Traces that flap `fl.pursued` get one hull's spans merged within `PURSUED_FLAP_MS` (1.5 s),
-  and without the notes the checker falls back to the boss's target column.
+- `--hulls` attributes hull loss by position, each `snap` health delta to the first matching cause,
+  so its figures are shares; `dmg` covered roster players only before v13. `--inferno` reads the
+  patches (62910) from `snap.hz` and splits kiting hulls' burns by his Ram reach and the 20 s debuff
+  at the hit; `--kite` lists kite legs aimed past him and scores kites against his bearing (first 4
+  s), turn-backs, reroutes and stalls; `--hulls` names where a Pursued demolisher's gunner was at
+  the switch. `--pyrite` reads the demolisher's v13 power column, a percent the reader scales by
+  each vehicle's pool: barrels 5 energy, crate credits +25. `--energy` scores the fuel rules in one
+  pull: dry time, mean stacks, energy at each crate grab and gunner load, spill, how long a seat on
+  him waited (`fl.slots`, the open seats a gunner may load for); its last line is a `score:` to
+  average over pulls. `fl.barrel` `dry` is no energy, `fail` the core refusing the cast. Traces that
+  flap `fl.pursued` get one hull's spans merged within `PURSUED_FLAP_MS` (1.5 s), and without the
+  notes the checker falls back to the boss's target column.
 - **`fl.pursued` lands up to ~4 s after the aura**, while the reserve election drops a Pursued engine at
   once, so `--hulls` tags a span `reserve` from the 5 s before it and its `kite`/`ready` columns read
   late. `fl.lift` (`<guid> <x> <y>`, each gunner's first rocket at a lift) gives `--pyrite` its drop
@@ -770,18 +791,13 @@ so the next silent election failure is visible.
   aims a ground spell, but no bot fires one at a pool.
 - **The Flames thaw is unverified in the field**: no traced hull took `62297` from its first build
   through 2026-09-16.
-- **Crate income does not cover the barrels thrown.** ~250 energy/min across the fleet against 63
-  barrels/min left demolishers `dry` for 20-42% of a kill pull, and `dry` was 5 of 9 stack losses there
-  (12 of 24 in a wipe). That income counted the repeat grabs, half of them in one pull, and gunners
-  away on the catapult grab nothing. The centre drops are the first lever; after them,
-  `ULDUAR_FL_PYRITE_BURST_STACKS`, the refresh rate or `ULDUAR_FL_CRATE_DETOUR_RADIUS`.
-- **The crate grab ceiling was not holding.** 30-47 of 46-91 grabs a pull went out above
-  `ULDUAR_FL_CRATE_GRAB_CEILING` (75), wasting part of the +25; reading the bar 1.5 s earlier gave the
-  same figures, so it was not the energize landing inside the sample, and
-  `FlameLeviathanRiddenVehicle` does resolve a gunner to its demolisher. Repeats
-  inside the despawn (30 of one pull's 80, its first three from three gunners on one crate 200 ms
-  apart) were the likely overflow. If grabs above the ceiling outlive them, find the path before
-  moving the constant.
+- **What stays dry is out of reach.** Shared, the crates suffice: ~16 a minute bring 400 energy, and
+  10 stacks on five demolishers cost ~185. In a replay of 30 pulls under the fuel rules a demolisher
+  dry with its gunner aboard had its nearest free crate 49-80 yd off 89% of the time. Next levers:
+  `ULDUAR_FL_CRATE_DETOUR_RADIUS` and where the lifts drop.
+- **A driver that kites or dodges throws no barrel**: `drive urgent` takes the tick from the vehicle
+  cast. 113 of 208 lost stacks of 5 or more fell to it (77 kiting, 36 dodging), 33 to the gunner's
+  load, whose passenger locks the barrel until the throw.
 - **The pyrite refresh slack is thin.** `late` lost 1–2 stacks a pull against 25 `fail` of 34, nearly
   all past 70 yd; more `late` losses mean `ULDUAR_FL_PYRITE_REFRESH_SLACK_MS` (2 s) runs short. The
   seat's +25 is read off the DBC and `conditions`, not a trace.
@@ -791,9 +807,9 @@ so the next silent election failure is visible.
   answer it. If trailing on the inside still loses range, spend Increased Speed out of range or tighten
   `ULDUAR_FL_DEMOLISHER_BAND`; a lead he turns out of is worse than a stale point, so watch `fail` and
   the refusal rate together.
-- **A Pursued demolisher kites past barrel range.** On Increased Speed it opens 88-112 yd and drops its
-  10 stacks, a 50-energy re-burst; in one wipe that drained the fleet before 1:30. Spending the speed
-  only to open the gap would keep it under 70 yd.
+- **A Pursued demolisher kites past barrel range.** On Increased Speed it opens 88-112 yd and drops
+  its 10 stacks, a re-burst of the whole bar; in one wipe that drained the fleet before 1:30.
+  Spending the speed only to open the gap would keep it under 70 yd.
 - **Caught on speed late.** At his ~8 yd/s by 2:50 a Pursued siege engine kept a 20–36 yd gap and took
   a blast every 2 s; Steam Rush every 15 s buys ~5 s. A Pursued demolisher's gap closed 43.6 -> 24.5 yd
   over 25 s and the hull died to the chain. `fl.speed` says whether Increased Speed's 7 yd/s was there.
@@ -853,11 +869,22 @@ traces turned back as often as the manual one.
 rotated by demolisher, detours keeping their side, pickups only by a bot's
 chopper): clean 9/10/9 at 25 on `4d5cf030b`, the 10-man check not re-run.
 
+**Baseline** for the pyrite work, 25-man on `9aed8c1b4`: 30 of 30 kills, mean
+5:34, 1.27 hulls lost a pull, `dry` 36%, 4.7 mean stacks, 16 crates a minute,
+41 of 90 grabs above 30 energy, loads at a median 27 energy, first shutdown at
+0:49. `--energy` prints each per pull.
+
 **Open:**
 
+- The fuel rules (crates where they fit, full bar before a load, burst to 10)
+  are unmeasured. Wanted: `dry` under 15%, stacks above 6.5, no grab above 30
+  but the next riders' top-ups. Out again if a kill gets less than 30 s faster
+  or a pull loses over 2 hulls. A first shutdown much past 0:49 means loads
+  wait too long: shorten `ULDUAR_FL_CATAPULT_FUEL_WAIT_MS`.
 - Repeat loads: the same demolisher loads again the next wave in 32% of waves
   (the rotation aimed at near 0), though loads reach all five demolishers in 29
-  of 30 pulls. Why the turn order still repeats is unread.
+  of 30 pulls. Why the turn order still repeats is unread; a full demolisher
+  now goes ahead of it.
 - A 10-man pull is a race that a demolisher out of the cycle (dead early,
   starved of crates, or without a gun) loses: wipes trail kills by 7-11% of
   his health at 2:00-3:00 and lose the fleet at 5-7 min.

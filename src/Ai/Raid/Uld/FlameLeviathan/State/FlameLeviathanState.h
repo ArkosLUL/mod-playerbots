@@ -13,9 +13,18 @@
 #include "FlameLeviathanCommon.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
+#include "Timer.h"
 
 namespace UldFlameLeviathan
 {
+struct FlameLeviathanFlight
+{
+    uint32 castMs = 0;
+    uint32 flightMs = 0;
+
+    bool Flying() const { return getMSTimeDiff(castMs, getMSTime()) < flightMs; }
+};
+
 struct FlameLeviathanState
 {
     bool pullTraced = false;
@@ -53,10 +62,13 @@ struct FlameLeviathanState
     RaidObs::ObsGuidSet drop{"fl.drop"};
     RaidObs::ObsGuidSet yielded{"fl.yield"};
     RaidObs::ObsGuidSet cratesTaken{"fl.crate"};
+    std::unordered_map<ObjectGuid, FlameLeviathanFlight> crateFlights;
     RaidObs::ObsValue<uint32> turrets{"fl.turrets"};
     RaidObs::ObsValue<bool> shutdown{"fl.shutdown"};
     bool shutdownSoon = false;
     uint32 riders = 0;
+    RaidObs::ObsValue<uint32> catapultSlots{"fl.slots"};
+    uint32 catapultOpenMs = 0;
 
     std::unordered_map<ObjectGuid, FlameLeviathanSeat> plan;
     uint32 planMs = 0;
@@ -68,7 +80,7 @@ FlameLeviathanState const* FlameLeviathanStateOf(Player* bot);
 void FlameLeviathanTick(PlayerbotAI* botAI);
 void FlameLeviathanClaimVentChannel(Player* bot);
 void FlameLeviathanClaimSeat(Player* bot, Unit* demolisher);
-void FlameLeviathanTakeCrate(Player* bot, Unit* crate);
+void FlameLeviathanTakeCrate(Player* bot, Unit* demolisher, Unit* crate, uint32 flightMs);
 }
 
 #endif
