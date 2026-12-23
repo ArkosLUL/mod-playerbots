@@ -83,6 +83,12 @@ inline constexpr float ULDUAR_XT002_ADD_LEASH_RADIUS = 60.0f;
 inline constexpr float ULDUAR_XT002_RANGED_ENGAGE_RANGE = 35.0f;
 inline constexpr float ULDUAR_XT002_MELEE_ENGAGE_RANGE = 15.0f;
 
+inline constexpr size_t ULDUAR_XT002_SPARK_SHOOTERS = 4;
+inline constexpr size_t ULDUAR_XT002_SPARK_HUNTERS = 2;
+inline constexpr uint32 ULDUAR_XT002_SPARK_ALL_MS = 12000;
+inline constexpr uint32 ULDUAR_XT002_SPARK_SWEEP_MS = 250;
+inline constexpr float ULDUAR_XT002_SPARK_SEARCH_RADIUS = 110.0f;
+
 inline constexpr float ULDUAR_XT002_TAUNT_RANGE = 30.0f;
 
 inline constexpr float ULDUAR_XT002_VOID_ZONE_SEARCH_RADIUS = 110.0f;

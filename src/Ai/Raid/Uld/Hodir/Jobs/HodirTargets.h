@@ -17,6 +17,9 @@ namespace UldHodir
 {
 bool IsHodirTrappedAllyBreaker(Player* bot, Unit* block);
 
+void AssignHodirOpeningBlock(HodirState& state, PlayerbotAI* botAI, Player* bot);
+bool IsHodirOpeningBlock(Player* bot, Unit* block);
+
 void RankHodirBreakers(HodirState& state, PlayerbotAI* botAI, Player* bot);
 Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot);
 

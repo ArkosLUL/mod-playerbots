@@ -182,6 +182,48 @@ class Sparks(unittest.TestCase):
                       printed(xt.show_sparks, load(self.spark_pull(evading=True, released=True))))
 
 
+class SparkFire(unittest.TestCase):
+    MELEE, MAGE, HUNTER = 7711, 7712, 7713
+    FIRST, SECOND = (1 << 32) | 7, (1 << 32) | 8
+
+    def fire_pull(self) -> list[dict]:
+        records = pull(heartbreak=True)
+        end = records.pop()
+        records = [rec for rec in records if rec.get("e") != "snap"]
+        records[0]["roster"] += [{"g": self.MELEE, "n": "Cleaver", "r": "melee", "c": 1, "h": 0},
+                                 {"g": self.MAGE, "n": "Embers", "r": "ranged", "c": 8, "h": 0},
+                                 {"g": self.HUNTER, "n": "Fletcher", "r": "ranged", "c": 3, "h": 0}]
+        records += [{"t": 110000, "e": "unit", "g": guid, "en": 34004, "n": "Life Spark"}
+                    for guid in (self.FIRST, self.SECOND)]
+        for step, (mage_on, sparks) in enumerate([(XT, []), (self.FIRST, [self.FIRST]),
+                                                  (self.FIRST, [self.FIRST, self.SECOND]), (XT, [self.SECOND])]):
+            rows = [[self.MELEE, 890.0, -12.0, 409.7, 0, 100, 0, XT, 0, 0, 0, 8000 * step],
+                    [self.MAGE, 866.0, -6.0, 409.8, 0, 100, 100, mage_on, int(step == 1), 0, 0, 5000 * step],
+                    [self.HUNTER, 850.0, -9.0, 409.8, 0, 100, 100, self.FIRST if sparks else XT, 0, 0, 0,
+                     6000 * step]]
+            rows += [[guid, 846.0, -22.0, 409.6, 0, 50, 0, self.MAGE, 0, 0, 0, 0] for guid in sparks]
+            records.append({"t": 110000 + 1000 * step, "e": "snap", "u": rows})
+        records.append({"t": 112000, "e": "note", "g": 0, "k": "xt002.sparkall", "txt": "1"})
+        records.append({**end, "t": 113500})
+        return records
+
+    def test_time_and_damage_are_split_between_him_and_the_sparks(self):
+        self.assertEqual(printed(xt.show_sparkfire, load(self.fire_pull())), (
+            "SPARK FIRE (after Heartbreak)\n"
+            "  melee: aimed at XT 100% of the time, at a spark 0%, moving 0%; 100% of the damage while on XT"
+            " (8.0k/s each, none on a spark)\n"
+            "  casters: aimed at XT 33% of the time, at a spark 67%, moving 33%; 33% of the damage while on XT"
+            " (5.0k/s each, 5.0k/s on a spark)\n"
+            "  hunters: aimed at XT 33% of the time, at a spark 67%, moving 0%; 33% of the damage while on XT"
+            " (6.0k/s each, 6.0k/s on a spark)\n"
+            "  2 sparks, aimed at by a median 1.0 dealers; at most 2 up at once, two or more for 1.0 s\n"
+            "  every ranged bot sent onto the sparks 1 times\n"
+            "  sparks up at the wipe: 1\n"))
+
+    def test_nothing_before_heartbreak(self):
+        self.assertIn("no Heartbreak", printed(xt.show_sparkfire, load(pull())))
+
+
 class Tanks(unittest.TestCase):
     OFFTANK = 7705
 

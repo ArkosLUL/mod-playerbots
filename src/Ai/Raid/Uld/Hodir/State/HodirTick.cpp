@@ -44,7 +44,10 @@ void TickHodirEncounter(PlayerbotAI* botAI)
         UpdateHodirHold(state, botAI, bot);
 
     if (!PlayerbotAI::IsHeal(bot) && !PlayerbotAI::IsTank(bot))
+    {
+        AssignHodirOpeningBlock(state, botAI, bot);
         RankHodirBreakers(state, botAI, bot);
+    }
 }
 
 void ResetHodirEncounter(PlayerbotAI* botAI) { hodirStates.Reset(botAI->GetBot()->GetInstanceId()); }

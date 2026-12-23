@@ -21,6 +21,9 @@ What the generic views miss here:
   view lists the ones that lived longer, with the carrier they spawned on and the `xt002.evading` notes.
 - **A tank carrier only walks out after Heartbreak, and only holding neither XT nor a Pummeller.** The
   sparks view lists each spark a tank dropped with its distance from the Searing Light spot.
+- **Four dealers shoot a lone young spark, the rest stay on XT** (`xt002.spark` names the four, `xt002.sparkall`
+  1 is every ranged bot on it). The sparkfire view splits each dealer group's time and damage after Heartbreak
+  between him and the sparks, and says how long two were up together and whether a wipe had one up.
 - **Tank duties follow whoever XT is on**, since nothing can taunt him back. The tanks view lists who XT
   was on and how far that tank stood off the tank spot, each tank's `xt002.tank` duty notes, and the
   taunts still cast at him.
@@ -410,6 +413,92 @@ def show_sparks(trace: Trace) -> None:
             print(f"  tank carrier {trace.name(carrier)} at {clock(spark['first'])}: spark"
                   f" {dist2(spark['spot'], spot):.0f} yd off the Searing Light spot,"
                   f" lived {(spark['last'] - spark['first']) / 1000:.0f} s")
+
+
+def aim_split(samples: list[tuple[int, int, int, bool]]) -> dict[str, collections.Counter]:
+    """`(ms, damage, entry aimed at, moving)` samples of one group as ms and damage per bucket: `XT`, `spark`
+    and `other`, plus the ms spent moving under `moving`."""
+    buckets = {NPC_XT002: "XT", NPC_LIFE_SPARK: "spark"}
+    out = {"ms": collections.Counter(), "damage": collections.Counter()}
+    for ms, damage, aimed, moving in samples:
+        bucket = buckets.get(aimed, "other")
+        out["ms"][bucket] += ms
+        out["damage"][bucket] += damage
+        if moving:
+            out["ms"]["moving"] += ms
+    return out
+
+
+def dealer_group(trace: Trace, classes: dict[int, int], guid) -> str | None:
+    role = trace.role(guid)
+    if role == "ranged":
+        return "hunters" if classes.get(guid) == CLASS_HUNTER else "casters"
+    return role if role == "melee" else None
+
+
+def spark_fire(trace: Trace, since: int) -> tuple[dict[str, list], list[tuple[int, int]], dict[int, list[int]]]:
+    """From `since` on: each dealer group's aim samples, `(ms, sparks up)` per snapshot, and per spark how many
+    dealers aimed at it in each snapshot it was up."""
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    aims, up, shooters = collections.defaultdict(list), [], collections.defaultdict(list)
+    before: dict[int, tuple] = {}
+    earlier = None
+    for snap in frames(trace):
+        when, rows = snap["t"], snap.get("u", [])
+        alive = [row[0] for row in rows if entry(trace, row[0]) == NPC_LIFE_SPARK and row[5] > 0]
+        on = collections.Counter()
+        for row in rows:
+            group = dealer_group(trace, classes, row[0])
+            if group is None or len(row) < 12 or row[0] in trace.humans:
+                continue
+            on[row[7]] += row[5] > 0
+            if row[0] in before and before[row[0]][0] >= since and row[5] > 0:
+                start, dealt, aimed = before[row[0]]
+                aims[group].append((when - start, row[11] - dealt, entry(trace, aimed), bool(row[8])))
+            before[row[0]] = (when, row[11], row[7])
+        if when >= since:
+            for guid in alive:
+                shooters[guid].append(on[guid])
+            if earlier is not None:
+                up.append((when - earlier, len(alive)))
+            earlier = when
+    return aims, up, shooters
+
+
+def show_sparkfire(trace: Trace) -> None:
+    print("SPARK FIRE (after Heartbreak)")
+    broke = heartbreak_at(trace) if mine(trace) else None
+    if broke is None:
+        print("  no Heartbreak")
+        return
+    aims, up, shooters = spark_fire(trace, broke)
+    for group in ("melee", "casters", "hunters"):
+        if not aims[group]:
+            continue
+        split = aim_split(aims[group])
+        ms, damage = split["ms"], split["damage"]
+        total = sum(value for key, value in ms.items() if key != "moving") or 1
+
+        def rate(bucket: str) -> str:
+            return f"{damage[bucket] / ms[bucket]:.1f}k/s" if ms[bucket] else "none"
+
+        print(f"  {group}: aimed at XT {100 * ms['XT'] / total:.0f}% of the time, at a spark"
+              f" {100 * ms['spark'] / total:.0f}%, moving {100 * ms['moving'] / total:.0f}%;"
+              f" {100 * damage['XT'] / (sum(damage.values()) or 1):.0f}% of the damage while on XT"
+              f" ({rate('XT')} each, {rate('spark')} on a spark)")
+    if not shooters:
+        print("  no spark came up")
+        return
+    held = [statistics.median(counts) for counts in shooters.values()]
+    together = sum(ms for ms, count in up if count > 1)
+    print(f"  {len(held)} sparks, aimed at by a median {statistics.median(held):.1f} dealers;"
+          f" at most {max(count for _, count in up)} up at once, two or more for {together / 1000:.1f} s")
+    opened = [rec for rec in notes(trace, "xt002.sparkall") if rec.get("txt") == "1" and rec["t"] >= broke]
+    if opened or notes(trace, "xt002.spark"):
+        print(f"  every ranged bot sent onto the sparks {len(opened)} times")
+    ends = trace.of("end")
+    if ends and ends[-1].get("out") == "wipe":
+        print(f"  sparks up at the wipe: {up[-1][1]}")
 
 
 def holders(trace: Trace) -> list[dict]:
@@ -958,6 +1047,7 @@ SECTIONS = (
     ("adds", "adds per toy pile", show_adds),
     ("trash", "Scrapyard trash pulls and what called them", show_trash),
     ("sparks", "Life Sparks that lived long, their carrier and evade notes", show_sparks),
+    ("sparkfire", "after Heartbreak: who shot him, who the sparks, sparks up together or at a wipe", show_sparkfire),
     ("tanks", "who XT was on and how far off the tank spot, tank duty notes, taunts at him", show_tanks),
     ("bombs", "Gravity Bomb carriers out of heal range or hurt, the healer latched to them and its heals", show_bombs),
     ("deaths", "deaths by mechanic", show_deaths),
