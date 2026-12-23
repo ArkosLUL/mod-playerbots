@@ -437,7 +437,7 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   of it, forced only while it dodges, reach held for everyone inside. Ranged DPS kill the woken
   Wicked Spirit nearest it within 30 yd of themselves.
 - **Housekeeping** in the tick: the heroic buffs, a saved `rti` of cross or star reset to skull once
-  per instance, the floor rescue.
+  per instance.
 - **Hooks**: lust in phase one, and in phase three once no Raging Spirit lives; opener boss 36597,
   shadow and frost resistance.
 - **Skipped without the class**: no warlock bot, no soulstones or Circle return; no hunter bot, no
@@ -831,12 +831,10 @@ Removed: `lk.ragingspiritkill` (tanks taunt the spirits and DPS burn them), `lk.
 (ranged kill woken Wicked Spirits), `lk.hoj` (the stun rotation over the raid's kits),
 `lk.frostmourneescape` (the Harvest Soul duty), the Val'kyr drop dive (buckets, stuns and slows), the
 1 yd platform snap, which cancelled Shadow Trap and Ice Burst knockbacks mid-flight, and the heroic
-Frostmourne snaps; earlier `lk.nitro`, `lk.painsuppression` and `lk.aegis`. No icon writes.
-
-Kept, behind the raid cheat: `lk.floorsnap`, asked last: a bot under Z 838 within 44 yd of C, or under
-1046 within 38 yd of F, is `NearTeleportTo`'d in place onto 840.857 or 1049.95. Both floors are
-gameobject collision only, so only a collision fault puts a bot there, and without it the script kills
-the bot at Z 700.
+Frostmourne snaps; earlier `lk.nitro`, `lk.painsuppression` and `lk.aegis`. `lk.floorsnap` put a bot
+sunk through the platform's or Frostmourne's floor back on it (plan decision 405): the Floor gap and
+Broken ring duties keep bots from sinking, and a bot that sinks is left where its walks take it. No
+icon writes.
 
 Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empoweredblood` (60-40%),
 `lk.valkyrstun` (Hammer of Justice once per carrying Val'kyr).
@@ -844,7 +842,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 ## Known gaps
 
 - Pulls through `6fb528b18` reached phase two only with the raid already dying in the first winter:
-  every later threshold is a model. Frostmourne's floor is unprobed.
+  every later threshold is a model. Frostmourne's floor is unprobed, and no trace shows a bot walking
+  there: up to `d7cf9fb65` five 25N pulls had one member inside for 2-40 s, none given a walk, none
+  sinking.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
   another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
@@ -1164,8 +1164,9 @@ cause unchecked), Enrage once the hunters die and Frenzy with the tank buttons s
 seconds (6 of 30), the new holder dying in his +100% haste 5-10 s after a Soul Reaper swap (9 of 172
 takeovers on `69c58383e`), Soul Shriek in the first winter (114 deaths, 78 melee) and in phase two
 (melee just behind a spirit, cones during the Val'kyr drag, a spirit on the holder by C aimed at the
-raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover, the second
-winter (members falling through the floor from the spurs: Known gaps).
+raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover, and the floor
+without a cheat (plan decision 405, unproven): `d7cf9fb65`, with it on, had 2,571 dips under the floor
+and 67 deaths there, a Val'kyr's 5 left out, in 60 pulls.
 
 ## What a trace answers
 

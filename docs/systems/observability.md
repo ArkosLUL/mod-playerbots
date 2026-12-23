@@ -333,7 +333,7 @@ and `appliedT` −1 when the aura was applied before the session opened;
 **A `cheat` row is paced, so sum `n`.** A bot writes one on its first use of a key in the session,
 then at most one per 10 s, and the close flushes the rest. `tgt` names only the use that wrote the
 row: who was acted on, never how often. `RaidObs::NoteCheat(bot, key, target)` is raid-agnostic and
-gates on `Active()`; ICC calls it through `IccRaidCheat`, which also tests `BotCheatMask::raid`.
+gates on `Active()`; ICC calls it through `IccNoteCheat`.
 
 **`dmg.hp` is the health a hit landed *on*; `heal.hp` is what the heal left behind.** The core logs
 damage before applying it and a heal after. So `dmg.hp` never reads 0, and `ok` is the row's only sign

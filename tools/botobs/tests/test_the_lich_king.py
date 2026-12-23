@@ -340,7 +340,6 @@ def winter_two_and_three() -> list[dict]:
         note(378500, MEND, "lk.defilerun", tag("puddle", PUDDLE)),
         dmg(379000, MEND, 73710, PUDDLE),
         note(379500, MEND, "lk.defilerun", "none"),
-        cheat(402000, SHIV, "lk.floorsnap", 1),
         cast(419500, LICH_KING, 70498),
         note(419600, BULWARK, "lk.vile", "soak"),
         note(420000, BULWARK, "lk.side", "1"),
@@ -1237,9 +1236,6 @@ class Cheats(unittest.TestCase):
             "  lk.valkyrstun  2 use(s) from 2:30.500\n"
             "    by  Mend 2\n"
             "    on  Val'kyr Shadowguard\n"
-            "  lk.floorsnap  1 use(s) from 6:42.000\n"
-            "    by  Shiv 1\n"
-            "    on  self\n"
             "  1 use(s) under other encounters' keys: icecrown_citadel.py --cheats\n"))
 
 

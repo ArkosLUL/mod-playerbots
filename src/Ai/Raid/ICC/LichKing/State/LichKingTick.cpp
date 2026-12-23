@@ -57,10 +57,6 @@ namespace
 constexpr float SCAN_RANGE = 140.0f;
 constexpr uint32 SCAN_MS = 200;
 constexpr uint32 DUTY_MS = 250;
-constexpr float FLOOR_SNAP_Z = 838.0f;
-constexpr float FM_FLOOR_SNAP_Z = 1046.0f;
-constexpr float FLOOR_SNAP_RANGE = 44.0f;
-constexpr float FM_FLOOR_SNAP_RANGE = 38.0f;
 constexpr int32 EMPOWERED_BLOOD_FROM = 60;
 constexpr int32 EMPOWERED_BLOOD_TO = 40;
 constexpr float PLATFORM_SCAN = 150.0f;
@@ -373,26 +369,6 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     }
 }
 
-void FloorSnap(PlayerbotAI* botAI, Player* bot)
-{
-    if (!bot->IsAlive() || bot->GetVehicle() || bot->IsBeingTeleported())
-        return;
-
-    float const z = bot->GetPositionZ();
-    float floorZ = FLOOR_Z;
-    bool sunk = bot->GetExactDist2d(LK_CENTER) <= FLOOR_SNAP_RANGE && z < FLOOR_SNAP_Z;
-    if (!sunk && bot->GetExactDist2d(LK_FROSTMOURNE) <= FM_FLOOR_SNAP_RANGE && z < FM_FLOOR_SNAP_Z)
-    {
-        sunk = true;
-        floorZ = FM_FLOOR_Z;
-    }
-
-    if (!sunk || !IccRaidCheat(botAI, "lk.floorsnap"))
-        return;
-
-    bot->NearTeleportTo(bot->GetPositionX(), bot->GetPositionY(), floorZ, bot->GetOrientation());
-}
-
 void ScanPlatform(LateState& st, Player* bot, uint32 now)
 {
     if (st.platformScanned && getMSTimeDiff(st.platformScanMs, now) < SCAN_MS)
@@ -609,9 +585,6 @@ void TickLkEncounter(PlayerbotAI* botAI)
 
     UpdateWalks(st, bs, bot, boss, pick, now);
     NoteBot(st, bs, bot);
-
-    if (live)
-        FloorSnap(botAI, bot);
 }
 
 void TickLkLate(PlayerbotAI* botAI)
