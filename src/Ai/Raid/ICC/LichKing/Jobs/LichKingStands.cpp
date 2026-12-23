@@ -74,7 +74,11 @@ constexpr float WINTER_SPACING = 6.0f;
 constexpr float RANGED_CLUSTER_10N = 20.5f;
 constexpr float RANGED_CLUSTER = 60.0f;
 constexpr float RANGED_MIN_DEG = 206.0f;
-constexpr size_t SPHERE_GUARD_SHARE = 3;
+constexpr size_t SPHERE_GUARDS = 4;
+constexpr size_t EAST_GUARDS_FROM = 4;
+constexpr float SEAT_FIRST = 33.0f;
+constexpr uint8 SHOOTER_SEATS = 6;
+constexpr uint8 GUARD_SEATS = 2;
 constexpr float SPHERE_NEAR = 10.0f;
 constexpr float SPHERE_CLEAR = 11.0f;
 constexpr float SPHERE_RING_MIN = 50.0f;
@@ -92,8 +96,20 @@ Position Spread(Position const& centre, size_t index, size_t count)
                     centre.GetPositionY() + SPREAD_RADIUS * std::sin(angle), FLOOR_Z);
 }
 
+bool TakesSeat(LkState const& st, WinterSlot const& slot)
+{
+    return st.phase == IccLichKingPhaseId::Winter1 && st.winterSeatsOpen && slot.seat != NO_WINTER_SEAT;
+}
+
 Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
 {
+    if (TakesSeat(st, slot))
+    {
+        float const r = slot.seat % 2 ? WINTER_OUTER : WINTER_INNER;
+        float const step = WINTER_SPACING / r * 180.0f / static_cast<float>(M_PI);
+        return PolarSpot({WinterDeg(st, SEAT_FIRST + slot.seat / 2 * step), st.ringStandable ? r : SPUR_HOLD});
+    }
+
     int column = slot.index / 2;
     float const r = slot.index % 2 ? WINTER_OUTER : WINTER_INNER;
     float const step = WINTER_SPACING / r * 180.0f / static_cast<float>(M_PI);
@@ -511,8 +527,10 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
 
     kind = StandKind::Winter;
     wanted = WinterSlotSpot(st, itr->second);
-    char const* cluster = itr->second.ranged ? "ranged " : itr->second.guard ? "guard " : "tank ";
-    note = std::string("winter ") + cluster + std::to_string(itr->second.index + 1);
+    WinterSlot const& slot = itr->second;
+    bool const seated = TakesSeat(st, slot);
+    char const* cluster = slot.guard ? "guard " : seated ? "seat " : slot.ranged ? "ranged " : "tank ";
+    note = std::string("winter ") + cluster + std::to_string((seated ? slot.seat : slot.index) + 1);
 }
 
 bool InShamblingCone(Player* bot, AddInfo const& add, Position const& spot)
@@ -629,7 +647,14 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
         st.winterSlots.clear();
         st.winterNext[0] = 0;
         st.winterNext[1] = 0;
+        st.winterSeats = 0;
+        st.winterSeatsOpen = false;
     }
+
+    AddInfo const* leftover = HeldLeftover(st);
+    st.winterSeatsOpen = st.winterSeatsOpen || (leftover && leftover->entry == NPC_LK_SHAMBLING_HORROR) ||
+                         std::none_of(st.adds.begin(), st.adds.end(),
+                                      [](AddInfo const& add) { return add.entry == NPC_LK_SHAMBLING_HORROR; });
 
     std::vector<Player*> tanks;
     std::vector<Player*> melee;
@@ -653,21 +678,23 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
     for (auto* list : {&tanks, &melee, &healers, &ranged})
         std::sort(list->begin(), list->end(), IccGuidLess());
 
-    std::vector<Player*> guards;
+    std::stable_sort(ranged.begin(), ranged.end(), [](Player* a, Player* b)
+                     { return a->getClass() == CLASS_HUNTER && b->getClass() != CLASS_HUNTER; });
+    size_t const guardCount = std::min(SPHERE_GUARDS, (ranged.size() + 1) / 2);
+    std::vector<Player*> const guards(ranged.begin(), ranged.begin() + guardCount);
+    std::vector<Player*> east;
+    std::vector<Player*> west(guards);
+    ranged.erase(ranged.begin(), ranged.begin() + guardCount);
     if (!st.tenNormal)
     {
-        std::stable_sort(ranged.begin(), ranged.end(), [](Player* a, Player* b)
-                         { return a->getClass() == CLASS_HUNTER && b->getClass() != CLASS_HUNTER; });
-        size_t const count = (ranged.size() + SPHERE_GUARD_SHARE - 1) / SPHERE_GUARD_SHARE;
-        guards.assign(ranged.begin(), ranged.begin() + count);
-        ranged.erase(ranged.begin(), ranged.begin() + count);
+        west.clear();
+        for (size_t i = 0; i < guards.size(); ++i)
+            (i % 2 ? west : east).push_back(guards[i]);
     }
 
     size_t const tankHealers = st.tenNormal ? healers.size() : (healers.size() + 1) / 2;
     std::vector<Player*> rest(tanks);
     rest.insert(rest.end(), melee.begin(), melee.end());
-    size_t const middle = (rest.size() / 2) & ~size_t{1};
-    rest.insert(rest.begin() + middle, guards.begin(), guards.end());
 
     std::vector<Player*> cluster;
     auto filler = rest.begin();
@@ -678,14 +705,15 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
             cluster.push_back(*filler++);
     }
     cluster.insert(cluster.end(), filler, rest.end());
+    cluster.insert(cluster.begin() + std::min(EAST_GUARDS_FROM, cluster.size()), east.begin(), east.end());
 
-    auto const place = [&](Player* member, bool rangedCluster, bool guard)
+    auto const place = [&](Player* member, bool rangedCluster, bool guard, uint8 seat = NO_WINTER_SEAT)
     {
         if (st.winterSlots.count(member->GetGUID()))
             return;
 
         uint8& next = st.winterNext[rangedCluster ? 1 : 0];
-        st.winterSlots[member->GetGUID()] = {rangedCluster, next, guard};
+        st.winterSlots[member->GetGUID()] = {rangedCluster, next, guard, seat};
         ++next;
     };
 
@@ -697,8 +725,22 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
         place(member, false, guardOf.count(member->GetGUID()) != 0);
     for (size_t i = tankHealers; i < healers.size(); ++i)
         place(healers[i], true, false);
+    for (size_t i = 0; i < west.size(); ++i)
+        place(west[i], true, true,
+              !st.tenNormal && i < GUARD_SEATS ? static_cast<uint8>(SHOOTER_SEATS + i) : NO_WINTER_SEAT);
     for (Player* member : ranged)
-        place(member, true, false);
+    {
+        bool const fresh = !st.winterSlots.count(member->GetGUID());
+        bool const seat = !st.tenNormal && fresh && st.winterSeats < SHOOTER_SEATS;
+        place(member, true, false, seat ? st.winterSeats : NO_WINTER_SEAT);
+        st.winterSeats += seat ? 1 : 0;
+    }
+}
+
+bool IsSphereGuard(LkState const& st, Player* bot)
+{
+    auto const itr = st.winterSlots.find(bot->GetGUID());
+    return itr != st.winterSlots.end() && itr->second.guard;
 }
 
 void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now)

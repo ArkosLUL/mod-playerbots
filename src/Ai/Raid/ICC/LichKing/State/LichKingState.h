@@ -150,11 +150,14 @@ struct RingPlace
     bool slid = false;
 };
 
+constexpr uint8 NO_WINTER_SEAT = 255;
+
 struct WinterSlot
 {
     bool ranged = false;
     uint8 index = 0;
     bool guard = false;
+    uint8 seat = NO_WINTER_SEAT;
 };
 
 struct LkBotState
@@ -304,6 +307,8 @@ struct LkState
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
     std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
     uint8 winterNext[2] = {0, 0};
+    uint8 winterSeats = 0;
+    bool winterSeatsOpen = false;
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
