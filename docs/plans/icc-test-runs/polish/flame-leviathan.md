@@ -196,9 +196,9 @@ rides, so run a 10-man check once 25 has passed.
 
 ### Bugs met, not fixed
 
-**Question 1.** A driver that kites or dodges throws nothing, because the urgent
+**Agreed, for the next round (404).** A driver that kites or dodges throws nothing, because the urgent
 drive takes his whole turn: 3.8 stacks of 5 or more lost a pull, more than any
-other cause. May he throw a refresh in passing, when the stack is about to run
-out, he is in range and the hull already faces him? The barrel has no cast time,
-so the hull neither stops nor turns; one fleeing straight away from him still
-throws nothing. Recommendation: yes, after this round has passed a window.
+other cause. He throws a refresh in passing, when the stack is about to run out,
+he is in range and the hull already faces him. The barrel has no cast time, so
+the hull neither stops nor turns; one fleeing straight away from him still throws
+nothing. Then the 10-man check.

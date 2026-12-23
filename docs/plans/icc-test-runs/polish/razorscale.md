@@ -43,7 +43,7 @@ other proposal is agreed for her.
 
 **Done** by the 8 of 10 rule since `3a3e4866c`; reopened for kill time only.
 
-**Open questions.** Should melee ignore the empty east cone too? *Recommended:* yes, after the ranged change is judged;
+**Agreed, for the next round** (ICC plan decision 404): melee ignore the empty east cone too;
 it is one condition in `IsRazorscaleInFlameBreath`.
 
 ## Round 2 (base 6239f6846)

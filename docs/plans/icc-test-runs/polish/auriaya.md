@@ -49,7 +49,7 @@ waits for an idle Sentry.**
 
 **Done** by the 8 of 10 rule since `61011f323`; reopened for the wipe.
 
-**Open questions.** Fix the fall under the floor next? *Recommended:* yes: those two pulls have 5 of the 16 Sentry
+**Agreed, for the next round** (ICC plan decision 404): fix the fall under the floor; those two pulls have 5 of the 16 Sentry
 deaths, and it takes a floor-checked walk point in Auriaya's own taunt walk.
 
 ## Round 3 (base 6239f6846)

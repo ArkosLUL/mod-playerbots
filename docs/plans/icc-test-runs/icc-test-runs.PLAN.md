@@ -434,9 +434,10 @@ Beasts r6 and Jaraxxus r1 (`542bcf078`), Faction Champions r17 (`9840f4b4f`);
 window 210 ran on the latter and is done. Anub'arak r43 (`59a710cf1`) merged,
 window 211 ran on it and is done: the loop is stopped again. Resumed 2026-12-23
 for two rounds (400); round A's lanes launched the same day. Window 212 ran round
-A on `9c5770c57` and is done. Round B merged so far: Freya r23 `370809452`, General
-Vezax r18 `8064c29b3`, Algalon r49 `73429bd0b`; Thorim r70, Mimiron r44 and the
-Lich King r38 are being built. Window 213 follows them, then the loop stops.
+A on `9c5770c57` and is done. Round B merged: Freya r23 `370809452`, General Vezax
+r18 `8064c29b3`, Algalon r49 `73429bd0b`, Thorim r70 `c117d1567`, Mimiron r44
+`cae7cdec2`, the Lich King r38 `d7cf9fb65`. Window 213 runs on the last one, then
+the loop stops.
 
 Window 212 (2026-12-23, `9c5770c57`), against window 198 for Ulduar and 209 for
 Sindragosa. Per boss figures are in the polish logs.
@@ -448,12 +449,9 @@ Sindragosa. Per boss figures are in the polish logs.
 - Assembly r10: 50 of 50 (28 of 30), median 4:32 (4:31). Kept.
 - Sindragosa r31: 25N 29 kills (27), 23 clean (26); 25H 4 (2), tanks last 12 s
   longer in the last phase, the raid now falls to Frost Aura first. 399 (a)'s
-  back-out fires by a hair; with the user, recommended: keep.
-- With the user, recommended yes each: Flame Leviathan drivers refresh stacks in
-  passing and a 10-man check; Auriaya's off-tank under the floor; melee ignore
-  Razorscale's empty east cone; last-phase Guardian Spirits kept for the holder.
-  Recommended no: Molgeim's tank off Runes of Death (1 death in 50 pulls). 388's
-  floor stays 40%.
+  back-out fires by a hair; kept (404).
+- Its questions are decision 404. Not built: Molgeim's tank off Runes of Death (1
+  death in 50 pulls). 388's floor stays 40%.
 - 31 XT-002 and 20 Assembly pulls had a server freeze of ~3 s in the fight and
   were pulled again; cause not found.
 
@@ -3635,6 +3633,21 @@ proposal of the study is agreed.
       else returns to its owner. Same threat brake. Mirror Image, treants and
       similar summons are not cast while he is the only target (all 33 mirror
       images went for him and were gone in the storm).
+404. **Window 212's questions** (2026-12-23, the user: "Yes to all 1-5"). The
+    first needs no build; the rest wait for the user's order of another round.
+    - Sindragosa: heroic healers keep healing from their two places under
+      Unchained Magic (399a), though its back-out line was just crossed.
+    - Sindragosa: last-phase Guardian Spirits go only to the holder. Class
+      actions put 21 of 116 heroic externals on others.
+    - Flame Leviathan: a driver that kites or dodges refreshes a stack about to
+      run out with one barrel in passing, when he is in range and the hull
+      already faces him. Then a 10-man check, where only two demolisher gunners
+      lift crates.
+    - Auriaya: fix the off-tank falling under the floor on his walk to a loose
+      Sentry (`603_1078`, `603_1103`, `603_122`; `MoveTo(WorldObject*,
+      distance)` takes a height under the room's raised middle).
+    - Razorscale: melee, like ranged, ignore a chained boss's facing unless she
+      is casting.
 
 ## Facts
 

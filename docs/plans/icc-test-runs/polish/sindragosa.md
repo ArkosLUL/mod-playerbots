@@ -115,7 +115,7 @@ first. 10-man not pulled.
   (first tank death 79 s for 66), 25H 4 kills for 2. Figures: boss doc. (a)'s
   back-out fires by a hair: charged deaths 11 in 30 pulls (0 in w209's 30),
   holder-first losses 19 (27); 3 of the 11 fell in the last seconds of a kill.
-  With the user; recommended: keep. (b), (c) and 25N's line hold.
+  Kept by the user (404). (b), (c) and 25N's line hold.
 
 **Ideas rejected**
 
@@ -201,9 +201,9 @@ f6aff54e5, 28 clean of 60 on 51896ce62.
 **Open questions:** 388's floor: r29's own back-out (30% if tombs still
 standing freeze somebody) fired, but 40% is the user's number. Recommended:
 keep 40%, since it is the late break, not the floor, that freezes, and look at
-that break after 399 is judged. Keep last-phase Guardian Spirits for the
-holder? Class actions put 21 of 116 25H externals on damage dealers and other
-healers. Recommended: yes.
+that break after 399 is judged. Agreed, for the next round (404): last-phase
+Guardian Spirits only for the holder (class actions put 21 of 116 25H externals on
+damage dealers and other healers).
 
 ## Round 31 (399; w208 on e6b08333b, w209 on 51896ce62)
 
