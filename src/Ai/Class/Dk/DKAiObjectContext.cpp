@@ -283,10 +283,12 @@ class DeathKnightValueContextInternal : public NamedObjectContext<UntypedValue>
 public:
     DeathKnightValueContextInternal()
     {
+        creators["hysteria target guid"] = &DeathKnightValueContextInternal::hysteria_target_guid;
         creators["hysteria target"] = &DeathKnightValueContextInternal::hysteria_target;
     }
 
 private:
+    static UntypedValue* hysteria_target_guid(PlayerbotAI* botAI) { return new HysteriaTargetGuidValue(botAI); }
     static UntypedValue* hysteria_target(PlayerbotAI* botAI) { return new HysteriaTargetValue(botAI); }
 };
 

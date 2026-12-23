@@ -15,19 +15,31 @@ class Unit;
 
 // Hysteria is +20% physical damage for a 1% max health drain per second, so it goes to the
 // hardest-hitting physical dps and never to a tank or the DK while grouped.
-class HysteriaTargetValue : public UnitCalculatedValue
+class HysteriaTargetGuidValue : public CalculatedValue<ObjectGuid>
 {
 public:
-    HysteriaTargetValue(PlayerbotAI* botAI) : UnitCalculatedValue(botAI, "hysteria target", 2 * 1000) {}
+    HysteriaTargetGuidValue(PlayerbotAI* botAI)
+        : CalculatedValue<ObjectGuid>(botAI, "hysteria target guid", 2 * IN_MILLISECONDS)
+    {
+    }
 
-    Unit* Calculate() override;
+protected:
+    ObjectGuid Calculate() override;
 
 private:
-    static constexpr uint32 SPELL_HYSTERIA = 49016;
     // the drain takes 30% over the buff
     static constexpr float MIN_HEALTH_PCT = 50.0f;
 
     static uint8 PhysicalTier(Player* member);
+};
+
+class HysteriaTargetValue : public UnitCalculatedValue
+{
+public:
+    HysteriaTargetValue(PlayerbotAI* botAI) : UnitCalculatedValue(botAI, "hysteria target") {}
+
+protected:
+    Unit* Calculate() override;
 };
 
 #endif

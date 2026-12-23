@@ -46,9 +46,10 @@ either half but not both. `HowlingBlastTrigger` was deleted: unregistered, and a
 
 ## Blood: Hysteria
 
-`"hysteria target"` (`HysteriaTargetValue`, `DKValues.cpp`) picks the recipient; the `hysteria`
-trigger needs it set and the spell off cooldown. It's a burst cooldown, so the burst gate times it
-([consumables-and-burst.md](../systems/consumables-and-burst.md)).
+`"hysteria target guid"` (`DKValues.cpp`) picks the recipient every 2 s; `"hysteria target"` drops it
+on read once dead or buffed, so a second Blood DK doesn't overwrite the first one's buff. The
+`hysteria` trigger needs the target set and the spell off cooldown. It's a burst cooldown, so the
+burst gate times it ([consumables-and-burst.md](../systems/consumables-and-burst.md)).
 
 - Grouped: physical DPS only (`IsDps && !IsCaster`), in range, ≥ 50% health (the drain costs 30%),
   without the aura. Warrior, rogue, druid, hunter before DK, paladin, shaman, whose damage is largely

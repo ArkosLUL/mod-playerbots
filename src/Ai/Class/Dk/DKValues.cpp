@@ -9,8 +9,13 @@
 #include "Group.h"
 #include "Playerbots.h"
 
+namespace
+{
+constexpr uint32 SPELL_HYSTERIA = 49016;
+}
+
 // DK, Retribution and Enhancement deal a big share of magic damage, which Hysteria doesn't boost.
-uint8 HysteriaTargetValue::PhysicalTier(Player* member)
+uint8 HysteriaTargetGuidValue::PhysicalTier(Player* member)
 {
     switch (member->getClass())
     {
@@ -24,11 +29,11 @@ uint8 HysteriaTargetValue::PhysicalTier(Player* member)
     }
 }
 
-Unit* HysteriaTargetValue::Calculate()
+ObjectGuid HysteriaTargetGuidValue::Calculate()
 {
     Group* group = bot->GetGroup();
     if (!group)
-        return bot->HasAura(SPELL_HYSTERIA) ? nullptr : bot;
+        return bot->HasAura(SPELL_HYSTERIA) ? ObjectGuid::Empty : bot->GetGUID();
 
     Player* best = nullptr;
     uint8 bestTier = 0;
@@ -63,5 +68,14 @@ Unit* HysteriaTargetValue::Calculate()
         }
     }
 
-    return best;
+    return best ? best->GetGUID() : ObjectGuid::Empty;
+}
+
+Unit* HysteriaTargetValue::Calculate()
+{
+    Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "hysteria target guid"));
+    if (!target || !target->IsAlive() || target->HasAura(SPELL_HYSTERIA))
+        return nullptr;
+
+    return target;
 }
