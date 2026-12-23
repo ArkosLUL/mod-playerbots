@@ -11,6 +11,7 @@
 
 #include "CharmInfo.h"
 #include "FlameLeviathanCatapult.h"
+#include "FlameLeviathanRam.h"
 #include "Group.h"
 #include "Player.h"
 #include "SpellAuras.h"
@@ -147,5 +148,17 @@ bool FlameLeviathanBarrelReady(Unit* demolisher)
     SpellHistory* history = demolisher->GetSpellHistory();
     return barrel && !history->HasCooldown(SPELL_FL_HURL_PYRITE_BARREL) &&
            !(demolisher->GetCharmInfo() && history->HasGlobalCooldown(barrel));
+}
+
+bool FlameLeviathanBarrelCostsBoost(Player* driver, Unit* demolisher)
+{
+    Player* gunner = FlameLeviathanGunnerOf(demolisher);
+    if (!gunner || !(FlameLeviathanIsPursued(driver) || FlameLeviathanIsRamTarget(driver)))
+        return false;
+
+    // a barrel drains the gunner's own bar too, and that one pays for the speed boost
+    uint32 const energy = gunner->GetVehicleBase()->GetPower(POWER_ENERGY);
+    return energy >= ULDUAR_FL_INCREASED_SPEED_COST &&
+           energy < ULDUAR_FL_INCREASED_SPEED_COST + ULDUAR_FL_PYRITE_BARREL_COST;
 }
 }

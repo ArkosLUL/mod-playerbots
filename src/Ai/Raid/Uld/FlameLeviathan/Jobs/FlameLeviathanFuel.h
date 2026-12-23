@@ -23,6 +23,7 @@ uint32 FlameLeviathanPyriteReserve(Unit* demolisher, Unit* boss);
 Aura* FlameLeviathanTrackBarrels(Player* driver, Unit* demolisher, Unit* boss);
 bool FlameLeviathanPyriteRunsOut(Player* driver, Aura* own);
 bool FlameLeviathanBarrelReady(Unit* demolisher);
+bool FlameLeviathanBarrelCostsBoost(Player* driver, Unit* demolisher);
 }
 
 #endif

@@ -118,7 +118,9 @@ speed after as before (median 0.99 against 1.00), as many stops (5.6 against 5.4
 is in the hull's front 120° (`CAST_ANGLE_IN_FRONT`) and in the spell's 10-70 yd, and the bar has 5 energy. It issues no
 move and no turn. The count of barrels in flight moved from the vehicle action to the driver's slot in the instance
 state (`Mine(bot).barrels`), read by both actions, or both would refresh. The refresh at a station is unchanged. New
-note `fl.pass`, new section `--passing`.
+note `fl.pass`, new section `--passing`. The review added one exception: chased, no throw that takes the gunner's bar
+under the 25 of an Increased Speed he can pay for now, since a barrel drains that bar too. Read in the code: none of the
+2 throws a kite would have allowed in these 30 pulls hit it, but demolishers kite 16% of the time on a bar of 25-29.
 
 **10-man, read in the code.** Same path: spells, costs and the aura are the same at 10, nothing keys on raid size. With
 two demolisher gunners on the lifts a stack lost costs more there (a re-burst is 50 energy, two crates; the passing

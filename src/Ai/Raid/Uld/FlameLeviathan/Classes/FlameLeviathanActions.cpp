@@ -809,7 +809,8 @@ void FlameLeviathanDriveAction::ThrowInPassing(Unit* boss)
 
     Aura* own = FlameLeviathanTrackBarrels(bot, _vehicleBase, boss);
     if (!FlameLeviathanPyriteRunsOut(bot, own) || !_vehicleBase->HasInArc(CAST_ANGLE_IN_FRONT, boss) ||
-        _vehicleBase->GetPower(POWER_ENERGY) < ULDUAR_FL_PYRITE_BARREL_COST || !FlameLeviathanBarrelReady(_vehicleBase))
+        _vehicleBase->GetPower(POWER_ENERGY) < ULDUAR_FL_PYRITE_BARREL_COST ||
+        !FlameLeviathanBarrelReady(_vehicleBase) || FlameLeviathanBarrelCostsBoost(bot, _vehicleBase))
         return;
 
     _sight.Invalidate();

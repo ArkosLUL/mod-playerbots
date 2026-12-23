@@ -107,8 +107,8 @@ a vehicle, or in `fl.crate`, is taken; a gunner adds a crate there once its Grab
 global cooldown, the only receipt `CastVehicleSpell` leaves. A human's grab is invisible while its
 missile (speed 40) flies. Each grab lands 62496 on the nearest 33167 (`conditions` 13/1/62496), the
 gunner's own seat, which force-casts 62473: +25 to itself (`TARGET_UNIT_CASTER`) and +25 to its
-vehicle (`TARGET_UNIT_VEHICLE`). The seat pays for Increased Speed, so nothing reserves the
-demolisher's energy.
+vehicle (`TARGET_UNIT_VEHICLE`). The seat pays for Increased Speed, and each barrel drains it by 5
+too (62490 triggers 62474).
 
 **Crates go where they fit.** A gunner grabs only while the whole +25 fits the bar, the crate still
 flying to it counted (`FlameLeviathanHasCrateRoom`), and leaves a crate to any gunner, human or bot,
@@ -152,8 +152,10 @@ included. Barrels go on him only. Refreshing at a fixed time left, blind to barr
 from `DemolisherAction`. Only the refresh, and only with him in range and in the
 hull's front 120°: the drive never turns, slows or leaves its leg for it. The
 cast is instant, so the hull drives on (1,196 throws: same speed after as
-before). Both actions share one count of the barrels in flight, in the driver's
-slot (`Mine(bot).barrels`), or each would throw its own refresh.
+before). Chased, it skips a throw that would leave the gunner short of a speed
+boost he can pay for now (`FlameLeviathanBarrelCostsBoost`). Both actions share
+one count of the barrels in flight, in the driver's slot (`Mine(bot).barrels`),
+or each would throw its own refresh.
 
 **Read stacks off `fl.pyrite`, never tick damage.** Ticks arrive partially reduced (a parallel series
 at 0.8×), so `amount / 12120` rounds a full stack into a lower bucket and invents one-stack drops the
