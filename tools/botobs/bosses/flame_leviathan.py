@@ -27,6 +27,8 @@ SIEGE, DEMOLISHER, CHOPPER = 33060, 33109, 33062
 VEHICLE_SIZE = {SIEGE: 7.7, DEMOLISHER: 2.25, CHOPPER: 1.0}
 VEHICLE_NAME = {SIEGE: "siege", DEMOLISHER: "demolisher", CHOPPER: "chopper"}
 DEFAULT_OBJECT_SIZE = 0.389     # DEFAULT_WORLD_OBJECT_SIZE, a dynamic object's own size
+# Full energy bar: 100 x creature_template's ManaModifier (Unit::setPowerType). A snapshot has only percent.
+ENERGY_POOL = {SIEGE: 100.0, DEMOLISHER: 50.0, CHOPPER: 100.0}
 
 BOSS_REACH = 15.0
 RAM_RADIUS = 25.0
@@ -71,14 +73,19 @@ SPEED_CARRY_MS = 10000          # one from just before the span is still carryin
 GRAB_CRATE = 62482
 CRATE_CREDIT_SPELL = 62496      # cast once per Grab Crate hit, repeats on the same crate included
 CRATE_DESPAWN_MS = 1300         # spell_vehicle_grab_pyrite's despawn delay
-CRATE_GRAB_CEILING = 75
 CRATE_CREDIT = 25
+GRAB_LIMIT = 30                 # a crate that lands on more than this, less one barrel in the air, spills
+TOP_UP_MS = 20000               # a grab this soon before that gunner's own load fills the bar for the ride
+FULL_ENERGY = 40                # the bar a gunner may leave behind
 CRATE_GRAB_RANGE = geometry.radius("ULDUAR_FL_CRATE_GRAB_RANGE")
 LIFT_NOTE = "fl.lift"           # "<lift guid counter> <x> <y>", each gunner's first rocket at that lift
 BARREL_RANGE = 70.0
 BARREL_COST = 5
 BARREL_STATES = ("burst", "refresh", "hold", "dry", "fail", "not boss")
 LOSS_WINDOW_MS = 10000          # Blue Pyrite's duration: whatever stopped the refresh happened inside it
+
+CANNON_HIT, PYRITE_TICK = 62357, 68605
+HITS_LOGGED_PER_MIN = 20        # fewer pyrite ticks on him than this: a trace without the hit log
 
 DRIVE_ACTION = "flame leviathan drive"
 VENT_ACTION = "flame leviathan interrupt vents"
@@ -120,6 +127,7 @@ SEAT_NAMES = {"0": "gone", "1": "siege driver", "2": "siege gunner", "3": "demol
               "4": "demolisher gunner", "5": "catapult", "6": "his seat", "7": "chopper driver",
               "8": "chopper passenger", "9": "on foot"}
 ON_HIS_SEAT, ON_FOOT, CHOPPER_PASSENGER, DEMO_GUNNER = "6", "9", "8", "4"
+SIEGE_GUNNER = "2"
 CHOPPER_DRIVER, CATAPULT = "7", "5"
 RIDE_BRANCHES = {"pickup": ("pickup", "pickup:detour"), "ferry": ("ferry", "ferry:detour")}
 BOUNCE_MS = 4000
@@ -185,6 +193,10 @@ def inferno_reach(radius: float, entry: int) -> float:
     return radius + DEFAULT_OBJECT_SIZE + VEHICLE_SIZE.get(entry, 0.0)
 
 
+def bar_energy(entry: int, percent: float) -> float:
+    return percent * ENERGY_POOL[entry] / 100.0
+
+
 class Frame:
     """One snapshot, split by what each row is."""
 
@@ -192,7 +204,7 @@ class Frame:
         self.t = snap["t"]
         self.boss = None        # (x, y, o, target)
         self.boss_hp = None
-        self.hulls = {}         # guid -> (x, y, hp, entry, moving, power or None, orientation)
+        self.hulls = {}         # guid -> (x, y, hp, entry, moving, energy or None, orientation)
         self.bots = {}          # guid -> (x, y, hp)
         self.adds = {}          # guid -> (x, y, hp, target)
         self.reticles = {}      # guid -> (x, y)
@@ -210,7 +222,7 @@ class Frame:
                 self.boss_hp = row[5]
             elif entry in VEHICLE_SIZE:
                 self.hulls[guid] = (row[1], row[2], row[5], entry, row[8] if len(row) > 8 else 0,
-                                    row[13] if len(row) > 13 else None, row[4])
+                                    bar_energy(entry, row[13]) if len(row) > 13 else None, row[4])
             elif entry in ADD_ENTRIES:
                 self.adds[guid] = (row[1], row[2], row[5], row[7] if len(row) > 7 else 0)
             elif entry == RETICLE_ENTRY:
@@ -845,7 +857,7 @@ def crate_duplicates(casts: list[dict], despawn_ms: int = CRATE_DESPAWN_MS) -> d
 
 def energy_steps(track: list[tuple[int, float]]) -> tuple[int, int]:
     """`(barrels, credits)` off a demolisher's power track `[(t, energy)]`: only barrels spend it and only
-    crates refill it. A rise counts once per 25, since the cap at 100 can clip one."""
+    crates refill it. A rise counts once per 25, since the full bar can clip one."""
     barrels = credits = 0
     for (_, before), (_, after) in zip(track, track[1:]):
         delta = after - before
@@ -1064,21 +1076,169 @@ def show_pyrite(trace: Trace) -> int:
           f" {repeats} repeats inside the {CRATE_DESPAWN_MS} ms despawn, each credited"
           f" (same gunner {ledger['same']}, another {ledger['cross']}); {ledger['later']} later")
 
-    # The last snapshot at or before the cast: the bar the gate read, not the one the +25 left.
-    energy = []
-    for rec in casts:
-        hull = crews.get(rec.get("s"))
-        frame = fl.frame_at(rec["t"])
-        ride = frame.hulls.get(hull) if frame else None
-        if ride and ride[5] is not None:
-            energy.append(ride[5])
+    energy = sorted(value for _t, _gunner, value in grab_energy(fl, casts) if value is not None)
     if energy:
-        energy.sort()
-        over = sum(1 for value in energy if value > CRATE_GRAB_CEILING)
-        print(f"  demolisher energy before the grab: median {statistics.median(energy):.0f}%,"
-              f" above the {CRATE_GRAB_CEILING} ceiling {over} of {len(energy)}")
+        over = sum(1 for value in energy if value > GRAB_LIMIT)
+        print(f"  demolisher energy before the grab: median {statistics.median(energy):.0f} of"
+              f" {ENERGY_POOL[DEMOLISHER]:.0f}, above {GRAB_LIMIT} {over} of {len(energy)}")
     else:
         print("  no power column: a pre-v13 trace, so energy at the grab is unknown")
+    return 0
+
+
+# -------------------------------------------------------------------------------------------- --energy
+
+def gun_hull(guns, gunner: int, when: int) -> int | None:
+    """The demolisher whose gun `gunner` held at `when`, off fl.gunseat's spans."""
+    return next((hull for hull, track in guns.items() if value_at(track, when) == str(gunner)), None)
+
+
+def grab_energy(fl: Fight, casts: list[dict]) -> list[tuple[int, int, float | None]]:
+    """`(t, gunner, energy)` per grab, off the last snapshot before it: the bar the gate read. A gunner that
+    came back on another demolisher is looked up by its gun seat, else by the hull of the first minute."""
+    guns = holder_spans(fl.trace, "fl.gunseat", fl.end)
+    out = []
+    for rec in casts:
+        gunner = rec.get("s", 0)
+        hull = gun_hull(guns, gunner, rec["t"]) or fl.crews().get(gunner)
+        frame = fl.frame_at(rec["t"])
+        ride = frame.hulls.get(hull) if frame else None
+        out.append((rec["t"], gunner, ride[5] if ride and ride[3] == DEMOLISHER else None))
+    return out
+
+
+def gunner_ride(track, start: int, end: int) -> tuple[int, bool]:
+    """When the gun seat of a demolisher that threw its gunner after `start` was taken again, off its
+    fl.gunseat spans, and whether anybody came back at all."""
+    empty = next((begin for value, begin, _stop in track or () if value == "0" and begin >= start), None)
+    if empty is None:
+        return end, False
+    back = next((begin for value, begin, _stop in track if value != "0" and begin > empty), None)
+    return (back, True) if back is not None else (end, False)
+
+
+def top_up(when: int, gunner: int, loads: list[tuple[int, int]], window_ms: int = TOP_UP_MS) -> bool:
+    return any(who == gunner and 0 <= loaded - when <= window_ms for loaded, who in loads)
+
+
+def stack_means(tracks, windows) -> tuple[float, float]:
+    """Mean Blue Pyrite stacks over every driver's own window, and the share of that time at 10."""
+    area = full = total = 0.0
+    for bot, (start, stop) in windows.items():
+        for value, share in span_shares(tracks.get(bot), start, stop).items():
+            seconds = share * (stop - start)
+            area += seconds * (int(value) if value.isdigit() else 0)
+            full += seconds if value == "10" else 0.0
+        total += max(stop - start, 0)
+    return (area / total, full / total) if total else (0.0, 0.0)
+
+
+def pooled_share(tracks, windows, value: str) -> float:
+    """Share of all the drivers' time together that a probe held `value`."""
+    total = sum(stop - start for start, stop in windows.values())
+    held = sum(span_shares(tracks.get(bot), start, stop).get(value, 0.0) * (stop - start)
+               for bot, (start, stop) in windows.items())
+    return held / total if total else 0.0
+
+
+def hits_by_target(rows: list[dict], entries: dict[int, int], spell: int) -> collections.Counter:
+    """How many of `spell`'s `dmg` rows landed on him, and on the ward adds."""
+    out: collections.Counter = collections.Counter()
+    for rec in rows:
+        entry = entries.get(rec.get("d"))
+        if rec.get("sp") == spell:
+            out["him" if entry == BOSS_ENTRY else "adds" if entry in ADD_ENTRIES else "other"] += 1
+    return out
+
+
+def driver_windows(fl: Fight, stacks) -> dict[int, tuple[int, int]]:
+    """driver -> from its first fl.pyrite note until it or its hull died."""
+    life, crews = fl.hull_life(), fl.crews()
+    return {bot: (track[0][1], min(fl.deaths.get(bot, fl.end),
+                                   life[crews[bot]]["gone"] if crews.get(bot) in life else fl.end, fl.end))
+            for bot, track in stacks.items()}
+
+
+def show_energy(trace: Trace) -> int:
+    fl = fight(trace)
+    print("Demolisher energy and what it bought: dry time, stacks, the bar at each crate grab and gunner throw,\n"
+          "Fire Cannon hits, who shoots the lifts. The last line is one pull's score, for a loop over many\n")
+    stacks = holder_spans(trace, "fl.pyrite", fl.end)
+    decisions = holder_spans(trace, "fl.barrel", fl.end)
+    windows = {bot: span for bot, span in driver_windows(fl, stacks).items() if span[1] > span[0]}
+    minutes = fl.end / 60000.0
+    if not windows or not minutes:
+        print("  no fl.pyrite notes in this trace")
+        return 0
+
+    mean, full = stack_means(stacks, windows)
+    dry = pooled_share(decisions, windows, "dry")
+    print(f"  all demolishers together: dry {100 * dry:.0f}%, mean stacks {mean:.2f}, at 10 {100 * full:.0f}%")
+
+    loads = [(rec["t"], rec.get("g", 0), as_guid(rec.get("txt"))) for rec in trace.of("note")
+             if rec.get("k") == "fl.load"]
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") == GRAB_CRATE and rec.get("s") not in trace.humans]
+    grabs = [(t, gunner, energy) for t, gunner, energy in grab_energy(fl, casts) if energy is not None]
+    crates = crate_duplicates(casts)["crates"]
+    bar = ENERGY_POOL[DEMOLISHER]
+    spilled = sum(max(energy + CRATE_CREDIT - bar, 0.0) for _t, _g, energy in grabs)
+    over = [(t, gunner) for t, gunner, energy in grabs if energy > GRAB_LIMIT]
+    fills = sum(1 for t, gunner in over if top_up(t, gunner, [(when, who) for when, who, _d in loads]))
+    middle = statistics.median(energy for *_x, energy in grabs) if grabs else 0.0
+    waste = 100 * spilled / (CRATE_CREDIT * len(grabs)) if grabs else 0.0
+    print(f"  crates taken: {crates} ({crates / minutes:.1f} a minute); energy at the grab median {middle:.0f} of"
+          f" {bar:.0f}, at 0: {sum(1 for *_x, energy in grabs if energy < BARREL_COST)}, above {GRAB_LIMIT}:"
+          f" {len(over)} of {len(grabs)}, {fills} of them in the {TOP_UP_MS // 1000} s before that gunner's own"
+          f" load; {waste:.0f}% of the energy spilled")
+
+    guns = holder_spans(trace, "fl.gunseat", fl.end)
+    drivers = fl.drivers()
+    bars, ride_dry, ride_ms = [], 0.0, 0
+    print("\n  gunner loads: the demolisher's energy and his stacks as it loaded, then the ride")
+    for when, gunner, hull in loads:
+        frame = fl.frame_at(when)
+        ride = frame.hulls.get(hull) if frame else None
+        driver = drivers.get(hull)
+        back, seen = gunner_ride(guns.get(hull), when, windows.get(driver, (0, fl.end))[1])
+        held = span_shares(decisions.get(driver), when, back)
+        energy = ride[5] if ride else None
+        if energy is not None:
+            bars.append(energy)
+        if back > when:
+            ride_dry += held.get("dry", 0.0) * (back - when)
+            ride_ms += back - when
+        print(f"     {clock(when):>9s}  {trace.name(gunner):14s} off {trace.name(driver) if driver else hull & 0xffffffff:14}"
+              f" energy {energy if energy is not None else -1:3.0f}  stacks {value_at(stacks.get(driver), when, '-'):>2s}"
+              f"  no gunner for {max(back - when, 0) / 1000:5.1f} s{'' if seen else ' (nobody came back)':22s}"
+              f" dry {100 * held.get('dry', 0.0):3.0f}%")
+    ready = sum(1 for energy in bars if energy >= FULL_ENERGY)
+    away = 100 * ride_dry / ride_ms if ride_ms else 0.0
+    if bars:
+        print(f"     median {statistics.median(bars):.0f}, at {FULL_ENERGY} or more {ready} of {len(bars)}, under"
+              f" {CRATE_CREDIT} {sum(1 for energy in bars if energy < CRATE_CREDIT)}; dry {away:.0f}% of the time"
+              " without a gunner")
+
+    rows = trace.of("dmg")
+    if hits_by_target(rows, trace.entries, PYRITE_TICK)["him"] >= HITS_LOGGED_PER_MIN * minutes:
+        cannon = hits_by_target(rows, trace.entries, CANNON_HIT)
+        hits = f"{cannon['him'] / minutes:.0f}/min him {cannon['adds'] / minutes:.0f}/min adds"
+        print(f"\n  Fire Cannon hits: {hits}")
+    else:
+        hits = "not logged"
+        print("\n  Fire Cannon hits: this build did not log the hits on him")
+
+    seats = holder_spans(trace, "fl.seat", fl.end)
+    shooters = collections.Counter(value_at(seats.get(rec.get("g", 0)), rec["t"]) for rec in trace.of("note")
+                                   if rec.get("k") == LIFT_NOTE)
+    lifts = len(lift_shots([rec for rec in trace.of("note") if rec.get("k") == LIFT_NOTE]))
+    siege, demo = shooters[SIEGE_GUNNER], shooters[DEMO_GUNNER]
+    print(f"  lifts shot at: {lifts}; gunners that opened on one: siege {siege}, demolisher {demo}")
+
+    lost = sum(1 for cell in fl.hull_life().values() if cell["died"])
+    print(f"\n  score: {clock(fl.end)} hulls lost {lost} | dry {100 * dry:.0f}% stacks {mean:.2f} | crates {crates}"
+          f" ({crates / minutes:.1f}/min) grab median {middle:.0f} over{GRAB_LIMIT} {len(over)} top-up {fills}"
+          f" spilled {waste:.0f}% | loads {len(bars)} median {statistics.median(bars) if bars else 0:.0f}"
+          f" full {ready} ride dry {away:.0f}% | cannon {hits} | lift shooters siege {siege} demo {demo}")
     return 0
 
 
@@ -2650,6 +2810,8 @@ SECTIONS = (
      show_riders),
     ("hulls", "why the vehicles died, crews on foot, drive branches, Pursued escapes", show_hulls),
     ("pyrite", "Blue Pyrite stacks per demolisher, and the crate ledger", show_pyrite),
+    ("energy", "dry time, stacks, the bar at each crate grab and gunner throw, cannon hits, one score line",
+     show_energy),
     ("ram", "Battering Ram exposure only", show_ram),
     ("fury", "Hodir's Fury only", show_fury),
     ("inferno", "Mimiron's Inferno trail only", show_inferno),

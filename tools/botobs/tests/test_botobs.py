@@ -901,8 +901,47 @@ class FlameLeviathanReader(unittest.TestCase):
 
     def test_energy_steps_count_barrels_and_credits(self):
         # Two barrels between samples, a clipped credit at the cap, and float noise that is neither.
-        track = [(0, 100.0), (250, 95.0), (500, 85.0), (750, 85.4), (1000, 100.0), (1250, 75.0), (1500, 100.0)]
+        track = [(0, 50.0), (250, 45.0), (500, 35.0), (750, 35.4), (1000, 50.0), (1250, 25.0), (1500, 50.0)]
         self.assertEqual(flame_leviathan.energy_steps(track), (8, 2))
+
+    def test_bar_energy_scales_the_percent_to_each_vehicles_own_pool(self):
+        self.assertEqual(flame_leviathan.bar_energy(flame_leviathan.DEMOLISHER, 70.0), 35.0)
+        self.assertEqual(flame_leviathan.bar_energy(flame_leviathan.SIEGE, 70.0), 70.0)
+
+    def test_gunner_ride_runs_until_the_gun_is_taken_again(self):
+        track = [("7", 0, 5000), ("0", 5000, 6000), ("7", 6000, 20000), ("0", 20400, 60000), ("9", 60000, 90000)]
+        self.assertEqual(flame_leviathan.gunner_ride(track, 20000, 90000), (60000, True))
+        self.assertEqual(flame_leviathan.gunner_ride(track, 61000, 90000), (90000, False))
+        self.assertEqual(flame_leviathan.gunner_ride(None, 0, 90000), (90000, False))
+
+    def test_gun_hull_follows_a_gunner_to_another_demolisher(self):
+        guns = {50: [("7", 0, 5000), ("0", 5000, 9000)], 51: [("8", 0, 6000), ("7", 6000, 9000)]}
+        self.assertEqual(flame_leviathan.gun_hull(guns, 7, 1000), 50)
+        self.assertEqual(flame_leviathan.gun_hull(guns, 7, 7000), 51)
+        self.assertIsNone(flame_leviathan.gun_hull(guns, 8, 7000))
+
+    def test_top_up_is_a_grab_shortly_before_that_gunners_own_load(self):
+        loads = [(30000, 7), (90000, 8)]
+        self.assertTrue(flame_leviathan.top_up(12000, 7, loads))
+        self.assertFalse(flame_leviathan.top_up(9000, 7, loads))
+        self.assertFalse(flame_leviathan.top_up(80000, 7, loads))
+
+    def test_stack_means_and_pooled_share_weigh_each_drivers_own_window(self):
+        windows = {1: (0, 4000), 2: (0, 1000)}
+        stacks = {1: [("0", 0, 1000), ("10", 1000, 4000)], 2: [("5", 0, 9000)]}
+        mean, full = flame_leviathan.stack_means(stacks, windows)
+        self.assertAlmostEqual(mean, 7.0)
+        self.assertAlmostEqual(full, 0.6)
+        barrel = {1: [("dry", 0, 1000), ("hold", 1000, 4000)]}
+        self.assertAlmostEqual(flame_leviathan.pooled_share(barrel, windows, "dry"), 0.2)
+        self.assertEqual(flame_leviathan.pooled_share(barrel, {}, "dry"), 0.0)
+
+    def test_hits_by_target_split_him_from_the_ward_adds(self):
+        entries = {1: flame_leviathan.BOSS_ENTRY, 2: min(flame_leviathan.ADD_ENTRIES), 3: 99}
+        cannon = flame_leviathan.CANNON_HIT
+        rows = [{"d": 1, "sp": cannon}, {"d": 1, "sp": cannon}, {"d": 2, "sp": cannon}, {"d": 3, "sp": cannon},
+                {"d": 1, "sp": flame_leviathan.PYRITE_TICK}]
+        self.assertEqual(flame_leviathan.hits_by_target(rows, entries, cannon), {"him": 2, "adds": 1, "other": 1})
 
     def test_stack_losses_blame_the_worst_decision_before_the_fall(self):
         pyrite = [("0", 0, 1000), ("10", 1000, 30000), ("0", 30000, 40000), ("4", 40000, 50000),
