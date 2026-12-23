@@ -70,7 +70,14 @@ constexpr float BUFFET_SIGHT_REACH = 0.7f;
 constexpr float RAID_BAND_MIN = 28.0f;
 constexpr float RAID_BAND_MAX = 36.0f;
 constexpr float LAST_RAID_OFF_TOMB = SPLASH_TRIGGER + 0.3f;
-constexpr float LAST_RAID_TURNS[] = {24.0f, 34.0f, 44.0f, 54.0f};
+constexpr float LAST_RAID_TURN_MIN = 24.0f;
+constexpr float LAST_RAID_TURN_MAX = 54.0f;
+constexpr float LAST_RAID_TURN_STEP = 2.0f;
+constexpr float FAR_SHADOW_MAX = 51.0f;
+constexpr float FAR_SHADOW_MIN = 47.0f;
+constexpr float FAR_SHADOW_STEP = 1.0f;
+constexpr float FAR_SHADOW_SIDE = 5.0f;
+constexpr float FAR_SHADOW_KEEP = BACKLASH_KEEP + 0.3f;
 constexpr float LAST_MELEE_OFF_HER = 20.5f;
 constexpr float LAST_MELEE_OFF_TOMB = SPLASH_TRIGGER + 0.2f;
 constexpr float LAST_MELEE_REACH = 21.0f;
@@ -308,15 +315,48 @@ Position FloorStand(Player* bot, Position const& anchor, Polar const& polar)
     return FloorOrEdge(bot, anchor, PolarSpot(anchor, polar));
 }
 
-Position LastRaidStand(Player* bot, SgStands const& stands)
+bool LastRaidSpot(Player* bot, SgStands const& stands, Position const* carriers, Position& out)
 {
     float const line = BearingDeg(stands.anchor, stands.tomb);
-    for (float turn : LAST_RAID_TURNS)
-        if (Position spot; FloorSpot(bot, PolarSpot(stands.tomb, {line - turn, LAST_RAID_OFF_TOMB}), spot) &&
-                           spot.GetExactDist2d(stands.tomb) >= SPLASH_TRIGGER)
-            return spot;
+    for (float turn = LAST_RAID_TURN_MIN; turn <= LAST_RAID_TURN_MAX; turn += LAST_RAID_TURN_STEP)
+    {
+        Position const wanted = PolarSpot(stands.tomb, {line - turn, LAST_RAID_OFF_TOMB});
+        if (carriers && wanted.GetExactDist2d(*carriers) < FAR_SHADOW_KEEP)
+            continue;
 
-    return FloorStand(bot, stands.anchor, STAND_RANGED);
+        Position spot;
+        if (FloorSpot(bot, wanted, spot) && spot.GetExactDist2d(stands.tomb) >= SPLASH_TRIGGER &&
+            (!carriers || spot.GetExactDist2d(*carriers) >= BACKLASH_KEEP))
+        {
+            out = spot;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool FindFarShadow(Player* bot, SgStands& stands)
+{
+    float const line = BearingDeg(stands.anchor, stands.tomb);
+    for (float off = FAR_SHADOW_MAX; off >= FAR_SHADOW_MIN; off -= FAR_SHADOW_STEP)
+        if (FloorSpotFrom(bot, stands.tomb,
+                          PolarSpot(PolarSpot(stands.anchor, {line, off}), {line + 90.0f, FAR_SHADOW_SIDE}),
+                          FLOOR_LEVEL_SLACK, stands.farShadow) &&
+            LastRaidSpot(bot, stands, &stands.farShadow, stands.lastRaid))
+            return true;
+
+    return false;
+}
+
+Position LastHolderHealerStand(Player* bot, SgStands const& stands)
+{
+    Position wanted = PolarSpot(stands.anchor, STAND_HOLDER_HEALER);
+    if (stands.farValid && wanted.GetExactDist2d(stands.farShadow) < FAR_SHADOW_KEEP)
+        wanted = PolarSpot(stands.farShadow, {BearingDeg(stands.farShadow, wanted), FAR_SHADOW_KEEP});
+
+    Position spot;
+    return FloorSpot(bot, wanted, spot) ? spot : FloorStand(bot, stands.anchor, STAND_HOLDER_HEALER);
 }
 
 Position LastMeleeStand(Player* bot, Position const& her, Position const& tomb)
@@ -692,7 +732,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 
     if (IsHealer(bot))
     {
-        bs.coldSpot = RaidColdSpot(st, bot, boss, bs.holderSide ? st.stands.holderHealer : HealerStand(st), hazards);
+        bs.coldSpot = RaidColdSpot(st, bot, boss, bs.holderSide ? HolderHealerStand(st) : HealerStand(st), hazards);
         bs.coldNote = bs.holderSide ? "holder side" : "heal";
         return;
     }
@@ -1095,7 +1135,8 @@ bool FreeWaitSpot(SgState const& st, Player* bot, Creature* boss, Position const
 
         for (Position spot : sides)
             if (FloorSpot(bot, spot, spot) && spot.GetExactDist2d(tail) >= TAIL_KEEP &&
-                NearestHazard(hazards, spot) >= SPLASH_TRIGGER)
+                NearestHazard(hazards, spot) >= SPLASH_TRIGGER &&
+                (!st.stands.farValid || spot.GetExactDist2d(st.stands.farShadow) >= BACKLASH_KEEP))
             {
                 out = spot;
                 return true;
@@ -1211,7 +1252,7 @@ Position StandSpot(SgState const& st, StandKind kind)
         case StandKind::Healer:
             return HealerStand(st);
         case StandKind::HolderHealer:
-            return st.stands.holderHealer;
+            return HolderHealerStand(st);
         case StandKind::Stage:
             return ICC_SG_STAGE;
         default:
@@ -1422,8 +1463,12 @@ void UpdateStands(SgState& st, Player* bot, Creature* boss)
         stands.melee = FloorStand(bot, st.anchor, STAND_MELEE);
         stands.flank = FloorStand(bot, st.anchor, STAND_FLANK);
         stands.tomb = FloorStand(bot, st.anchor, LAST_TOMB);
-        stands.lastRaid = LastRaidStand(bot, stands);
         stands.lastMelee = LastMeleeStand(bot, st.anchor, stands.tomb);
+        stands.farValid = IsHeroic(bot) && FindFarShadow(bot, stands);
+        if (!stands.farValid && !LastRaidSpot(bot, stands, nullptr, stands.lastRaid))
+            stands.lastRaid = FloorStand(bot, st.anchor, STAND_RANGED);
+
+        stands.lastHolderHealer = LastHolderHealerStand(bot, stands);
     }
     else if (st.phase == IccSindragosaPhaseId::Last && !boss->isMoving() &&
              boss->GetExactDist2d(stands.lastMelee) > LAST_MELEE_REACH)

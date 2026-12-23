@@ -180,6 +180,9 @@ struct SgStands
     Position holderHealer;
     Position lastRaid;
     Position lastMelee;
+    Position lastHolderHealer;
+    Position farShadow;
+    bool farValid = false;
 };
 
 enum class HealDuty : uint8
@@ -251,7 +254,6 @@ struct SgState
     std::unordered_map<ObjectGuid, Position> beaconSpots;
     std::vector<ObjectGuid> beaconed;
     std::vector<Position> nonCarriers;
-    std::vector<std::pair<ObjectGuid, Position>> carrying;
     std::vector<ObjectGuid> unstable;
 
     std::unordered_map<ObjectGuid, uint16> unchained;
@@ -297,6 +299,7 @@ bool OnFlank(SgState const& st, Player* bot);
 Position const& RangedStand(SgState const& st);
 Position const& HealerStand(SgState const& st);
 Position const& MeleeStand(SgState const& st);
+Position const& HolderHealerStand(SgState const& st);
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now);
 bool FirstLanding(SgState const& st, uint32 now);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);
