@@ -18,9 +18,11 @@
 #include "LichKingDispels.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
+#include "LichKingPets.h"
 #include "LichKingRound.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
+#include "LichKingTraps.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
@@ -125,7 +127,8 @@ bool IccLichKingQuakeAction::Execute(Event /*event*/)
 
 bool IccLichKingShadowTrapAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetLkTrapWalk, MovementPriority::MOVEMENT_FORCED, true, nullptr, false, true);
+    return WalkFor(&GetLkTrapWalk, MovementPriority::MOVEMENT_FORCED, !IsLkCastBeforeTrap(botAI), nullptr, false,
+                   true);
 }
 
 bool IccLichKingCastTankDefensiveAction::Execute(Event /*event*/)
@@ -279,6 +282,13 @@ bool IccLichKingSplashStopAction::Execute(Event /*event*/)
 
     bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
     return true;
+}
+
+bool IccLichKingPetHoldAction::Execute(Event /*event*/)
+{
+    bool const stances = EncounterHelpers::SetMinionStancesForHold(bot, IsLkPetHeld(botAI), heldStances);
+    OrderLkPets(botAI);
+    return stances;
 }
 
 bool IccLichKingBrakeStopAction::Execute(Event /*event*/)

@@ -32,7 +32,7 @@ void UpdateReaper(LkState& st, Creature* boss, std::vector<Player*> const& membe
 bool IsReaperDue(LkState const& st, uint32 now);
 AddInfo const* RisingShambling(LkState const& st, Player* tank, uint32 now);
 void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss);
-bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid);
+bool BrakedOnBoss(LkState const& st, Player* bot);
 bool KillableShambling(AddInfo const& add);
 bool HolderMayFlip(Player* holder, AddInfo const& add);
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now);

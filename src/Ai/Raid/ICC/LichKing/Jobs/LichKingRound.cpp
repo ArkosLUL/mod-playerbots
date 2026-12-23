@@ -16,6 +16,7 @@
 #include "Creature.h"
 #include "GameObject.h"
 #include "LichKingHealers.h"
+#include "LichKingSight.h"
 #include "LichKingTraps.h"
 #include "LichKingWalks.h"
 #include "Player.h"
@@ -30,7 +31,7 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr Polar OUTER_STOPS[] = {{139.0f, 33.0f}, {106.0f, 32.0f}, {77.0f, 30.0f},  {47.0f, 34.0f}, {15.0f, 33.0f},
+constexpr Polar OUTER_STOPS[] = {{139.0f, 33.0f}, {106.0f, 32.0f}, {77.0f, 30.0f},  {47.0f, 31.0f}, {15.0f, 33.0f},
                                  {345.0f, 30.0f}, {313.0f, 32.0f}, {284.0f, 32.0f}, {264.0f, 43.0f}};
 constexpr Polar MIDDLE_STOPS[] = {{175.0f, 38.0f}, {150.0f, 27.0f}, {114.0f, 22.0f}, {70.0f, 18.0f}, {22.0f, 20.0f},
                                   {337.0f, 19.0f}, {289.0f, 19.0f}, {250.0f, 24.0f}, {239.0f, 32.0f}};
@@ -48,15 +49,15 @@ constexpr uint8 LAST_ROW = std::size(ROWS) - 1;
 constexpr uint8 ENGAGE_STOP = 2;
 constexpr uint8 END_STOP = std::size(MIDDLE_STOPS);
 
-constexpr float WALK_FROM_PCT = 90.0f;
+constexpr float WALK_FROM_PCT = 85.0f;
 constexpr float WALK_TO_PCT = 71.5f;
-constexpr uint32 WALK_STEP_MS = 8000;
-constexpr uint32 WALK_BEHIND_MS = 5500;
+constexpr uint32 WALK_STEP_MS = 5500;
 
 constexpr float PLACE_FOUL = TRAP_THROW;
 constexpr float PLACE_FOUL_TIGHT = TRAP_CLEAR + PARK;
 constexpr float PLACE_APART = 10.0f;
 constexpr float PLACE_EDGE = 4.0f;
+constexpr float PLACE_SHARD = 7.5f;
 constexpr float SLIDE_STEP = 2.0f;
 constexpr float SLIDE_MAX = 14.0f;
 constexpr int SLIDE_BEARINGS = 16;
@@ -65,8 +66,8 @@ constexpr float SETTLE_IN = 2.5f;
 constexpr float SETTLE_OUT = 4.5f;
 constexpr float HOLD_GAP = 3.0f;
 constexpr float HOLD_PULL = 7.0f;
-constexpr float BACK_FROM_DEG = 90.0f;
-constexpr float BACK_KEEP_DEG = 80.0f;
+constexpr float BACK_FROM_DEG = 120.0f;
+constexpr float BACK_KEEP_DEG = 110.0f;
 
 constexpr uint32 HOLDER_WALK_MS = 8000;
 constexpr float HEAL_REACH_SLACK = 3.0f;
@@ -74,6 +75,7 @@ constexpr float WAIT_STEP = 1.0f;
 
 constexpr float PILE_REACH = 8.0f;
 constexpr float PILE_PAST = 14.0f;
+constexpr float PILE_TANK = 4.0f;
 
 constexpr float SEAT_TURN_DEG = 137.5f;
 constexpr float SEAT_SPACING = 1.1f;
@@ -130,43 +132,49 @@ ObjectGuid TakeNewTrap(LkState& st)
     return landed;
 }
 
+bool SeesPlaces(LkState const& st, Player* bot, uint8 line, Position const& spot)
+{
+    for (uint8 other = 0; other < RING_LINES; ++other)
+        if (other != line && !InSight(bot, spot, st.ring[other].at))
+            return false;
+
+    return !ShardNear(spot, PLACE_SHARD);
+}
+
 bool SlidePlace(LkState& st, Player* bot, uint8 line, float clear)
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const base = StopSpot(static_cast<RingLine>(line), st.ring[line].stop);
-    for (float r = SLIDE_STEP; r <= SLIDE_MAX; r += SLIDE_STEP)
-    {
-        bool found = false;
-        float best = 0.0f;
-        for (int i = 0; i < SLIDE_BEARINGS; ++i)
+    Position const now = st.ring[line].at;
+    bool found = false;
+    float best = 0.0f;
+    for (float r = 0.0f; r <= SLIDE_MAX; r += SLIDE_STEP)
+        for (int i = 0; i < (r > 0.0f ? SLIDE_BEARINGS : 1); ++i)
         {
             float const angle = 2.0f * static_cast<float>(M_PI) * static_cast<float>(i) / SLIDE_BEARINGS;
             Position const spot(base.GetPositionX() + r * std::cos(angle), base.GetPositionY() + r * std::sin(angle),
                                 FLOOR_Z);
+            float const moved = spot.GetExactDist2d(now);
+            if ((found && moved >= best) || NearestTrap(st, spot) < clear)
+                continue;
+
             Position const edge = AtRadius(spot, spot.GetExactDist2d(LK_CENTER) + PLACE_EDGE);
             float apart = 1000.0f;
             for (uint8 other = 0; other < RING_LINES; ++other)
                 if (other != line)
                     apart = std::min(apart, spot.GetExactDist2d(st.ring[other].at));
 
-            if (apart < PLACE_APART || NearestTrap(st, spot) < clear ||
-                !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-                !FloorAccepts(bot, edge.GetPositionX(), edge.GetPositionY(), ctx) || (found && apart <= best))
+            if (apart < PLACE_APART || !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
+                !FloorAccepts(bot, edge.GetPositionX(), edge.GetPositionY(), ctx) || !SeesPlaces(st, bot, line, spot))
                 continue;
 
             found = true;
-            best = apart;
+            best = moved;
             st.ring[line].at = spot;
+            st.ring[line].slid = r > 0.0f;
         }
 
-        if (found)
-        {
-            st.ring[line].slid = true;
-            return true;
-        }
-    }
-
-    return false;
+    return found;
 }
 
 void UpdatePlaces(LkState& st, Player* bot)
@@ -224,7 +232,7 @@ bool HealsHolder(LkState const& st, Player* bot)
     return IsLkHealer(bot) && (own == st.tankHealerOf.end() || own->second == st.holder);
 }
 
-Position HealWaitSpot(LkState const& st, Position const& from, Position const& to)
+Position HealWaitSpot(LkState const& st, Player* bot, Position const& from, Position const& to)
 {
     Position const& place = PlaceOf(st, RingLine::Outer).at;
     Position const walkEnd = Toward(st.outerFrom, place, st.outerFrom.GetExactDist2d(place) + HOLD_PULL);
@@ -233,7 +241,7 @@ Position HealWaitSpot(LkState const& st, Position const& from, Position const& t
     for (float walked = 0.0f; walked < way; walked += WAIT_STEP)
     {
         Position const spot = Toward(from, to, walked);
-        if (spot.GetExactDist2d(walkEnd) <= reach)
+        if (spot.GetExactDist2d(walkEnd) <= reach && InSight(bot, spot, walkEnd))
             return spot;
     }
 
@@ -253,7 +261,7 @@ bool StaysBehind(LkState const& st, LkBotState& bs, Player* bot, bool forCircle,
     }
 
     Position const from = SeatAround(st, bot, st.middleFrom);
-    Position const spot = heals ? HealWaitSpot(st, from, seat) : from;
+    Position const spot = heals ? HealWaitSpot(st, bot, from, seat) : from;
     Player* holder = heals ? PlayerOf(bot, st.holder) : nullptr;
     if (NearestTrap(st, spot) < PLACE_FOUL_TIGHT || (heals && (!holder || !InHealReach(bot, holder))))
     {
@@ -305,8 +313,7 @@ void UpdateRound(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
     TakeRow(st, row);
     ObjectGuid const trap = TakeNewTrap(st);
     uint8 const due = DueRow(boss->GetHealthPct());
-    bool const late = boss->IsInCombat() && row < due &&
-                      getMSTimeDiff(st.stepMs, now) >= (row + 1 < due ? WALK_BEHIND_MS : WALK_STEP_MS);
+    bool const late = boss->IsInCombat() && row < due && getMSTimeDiff(st.stepMs, now) >= WALK_STEP_MS;
     if (row < LAST_ROW && (trap || late))
     {
         RingPlace const outer = PlaceOf(st, RingLine::Outer);
@@ -389,6 +396,10 @@ bool CampSpot(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, Po
     }
 
     out = SeatAround(st, bot, place.at);
+    if (!InSight(bot, out, PlaceOf(st, RingLine::Outer).at) ||
+        (IsLkHealer(bot) && !InSight(bot, out, AwayFrom(st, PlaceOf(st, RingLine::Inner).at, PILE_TANK))))
+        out = place.at;
+
     if (StaysBehind(st, bs, bot, forCircle, out))
         note += " wait";
     else if (place.slid)

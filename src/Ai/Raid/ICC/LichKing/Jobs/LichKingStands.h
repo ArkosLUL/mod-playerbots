@@ -14,6 +14,7 @@
 namespace IccLichKing
 {
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members);
+bool IsSphereGuard(LkState const& st, Player* bot);
 void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now);
 }
 

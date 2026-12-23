@@ -12,9 +12,11 @@
 
 #include "Creature.h"
 #include "LichKingRound.h"
+#include "LichKingSight.h"
 #include "LichKingWalks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Spell.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -31,6 +33,11 @@ constexpr float RELATCH_SWEEP_STEP = 1.5f;
 constexpr float RELATCH_SWEEP_MAX = 18.0f;
 constexpr int RELATCH_SWEEP_ANGLES = 16;
 constexpr float HOLDER_PILE_SLACK = 3.0f;
+constexpr uint32 TRAP_ARMS_MS = 5000;
+constexpr uint32 TRAP_ARMS_SLACK_MS = 700;
+constexpr float LEAVE_SPEED = 4.5f;
+constexpr float WAY_STEP = 1.0f;
+constexpr float WAY_SHORT = 5.0f;
 constexpr float DETOUR_STEP = 2.0f;
 constexpr float DETOUR_MAX = 20.0f;
 constexpr int DETOUR_ANGLES = 16;
@@ -43,6 +50,67 @@ TrapInfo const* NearestTrapInfo(LkState const& st, Position const& pos)
             nearest = &trap;
 
     return nearest;
+}
+
+float LeaveReach(LkState const& st, TrapInfo const& trap)
+{
+    uint32 const age = getMSTimeDiff(trap.seenMs, getMSTime()) + TRAP_ARMS_SLACK_MS;
+    return trap.guid == st.stepFor.Get() && age < TRAP_ARMS_MS
+               ? static_cast<float>(TRAP_ARMS_MS - age) / 1000.0f * LEAVE_SPEED
+               : 0.0f;
+}
+
+float ExitAlong(Position const& from, Position const& to, Position const& trap)
+{
+    float const way = from.GetExactDist2d(to);
+    if (trap.GetExactDist2d(to) < TRAP_TRIGGER || way <= 0.0f)
+        return 1000.0f;
+
+    float const dx = (to.GetPositionX() - from.GetPositionX()) / way;
+    float const dy = (to.GetPositionY() - from.GetPositionY()) / way;
+    float const tx = trap.GetPositionX() - from.GetPositionX();
+    float const ty = trap.GetPositionY() - from.GetPositionY();
+    float const along = tx * dx + ty * dy;
+    float const across = tx * dy - ty * dx;
+    float const inside = TRAP_TRIGGER * TRAP_TRIGGER - across * across;
+    return inside <= 0.0f ? 0.0f : std::max(0.0f, along + std::sqrt(inside));
+}
+
+TrapInfo const* StepTrapUnder(LkState const& st, Position const& pos)
+{
+    for (TrapInfo const& trap : st.traps)
+        if (LeaveReach(st, trap) > 0.0f && trap.pos.GetExactDist2d(pos) < TRAP_TRIGGER)
+            return &trap;
+
+    return nullptr;
+}
+
+float NearestTrapToDodge(LkState const& st, Position const& pos, TrapInfo const* left)
+{
+    float nearest = 1000.0f;
+    for (TrapInfo const& trap : st.traps)
+        if ((!left || trap.guid != left->guid) && st.trapSeen.count(trap.guid))
+            nearest = std::min(nearest, trap.pos.GetExactDist2d(pos));
+
+    return nearest;
+}
+
+bool ClearAlong(LkState const& st, Player* bot, Position const& from, Position const& to, Position& out)
+{
+    FloorContext const ctx = FloorContextOf(bot);
+    float const way = from.GetExactDist2d(to);
+    for (float walked = WAY_STEP; walked <= way; walked += WAY_STEP)
+    {
+        Position const spot = Toward(from, to, walked);
+        if (NearestTrap(st, spot) < TRAP_CLEAR + PARK)
+            continue;
+
+        out = Position(spot.GetPositionX(), spot.GetPositionY(), FLOOR_Z);
+        return FloorAccepts(bot, out.GetPositionX(), out.GetPositionY(), ctx) && SegmentClearOfTraps(st, from, out) &&
+               !ShamblingFouls(st, bot, out);
+    }
+
+    return false;
 }
 
 TrapInfo const* TrapOnApproach(LkState const& st, Position const& from, Position const& to)
@@ -84,7 +152,8 @@ bool SegmentClearOfTraps(LkState const& st, Position const& from, Position const
             continue;
 
         float const radius = away >= TRAP_TRIGGER ? TRAP_TRIGGER : TRAP_SEGMENT;
-        if (SegmentCrossesCircle(from, to, HazardCircle(trap.pos, radius)))
+        if (SegmentCrossesCircle(from, to, HazardCircle(trap.pos, radius)) &&
+            ExitAlong(from, to, trap.pos) > LeaveReach(st, trap))
             return false;
     }
 
@@ -139,6 +208,22 @@ bool IsLkTrapNear(PlayerbotAI* botAI)
            NearestTrap(*st, botAI->GetBot()->GetPosition()) < TRAP_GUARD;
 }
 
+bool IsLkCastBeforeTrap(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LkState const* st = IsLkHealer(bot) ? LiveStateOf(botAI) : nullptr;
+    LkBotState const* bs = st ? BotOf(*st, bot) : nullptr;
+    Spell* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    TrapInfo const* trap = bs && bs->trap ? NearestTrapInfo(*st, bot->GetPosition()) : nullptr;
+    if (!cast || !trap)
+        return false;
+
+    float const out = std::max(0.0f, TRAP_TRIGGER - trap->pos.GetExactDist2d(bot));
+    uint32 const needed = static_cast<uint32>(std::max(0, cast->GetCastTimeRemaining())) + TRAP_ARMS_SLACK_MS +
+                          static_cast<uint32>(out / LEAVE_SPEED * 1000.0f);
+    return getMSTimeDiff(trap->seenMs, getMSTime()) + needed <= TRAP_ARMS_MS;
+}
+
 AddInfo const* TankedShambling(LkState const& st, Player* bot)
 {
     AddInfo const* tanked = nullptr;
@@ -155,6 +240,7 @@ bool SweepAround(LkState const& st, Player* bot, Position const& center, Positio
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
+    Creature* boss = BossUnit(bot);
     for (bool const facing : {true, false})
     {
         if (facing && !faced)
@@ -173,7 +259,7 @@ bool SweepAround(LkState const& st, Player* bot, Position const& center, Positio
                     (facing && !FacesAway(st, *faced, spot, FACE_PICK_DEG)) ||
                     NearestTrap(st, spot) < TRAP_CLEAR + PARK ||
                     !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-                    (direct && !SegmentClearOfTraps(st, from, spot)))
+                    (direct && !SegmentClearOfTraps(st, from, spot)) || !SeesFight(st, bot, spot, boss))
                     continue;
 
                 float const distance = from.GetExactDist2d(spot);
@@ -201,7 +287,16 @@ void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, 
         return;
     }
 
-    float const nearest = NearestTrap(st, bot->GetPosition());
+    Position const from = bot->GetPosition();
+    TrapInfo const* left = StepTrapUnder(st, from);
+    bool const carries = bs.plague != PlagueMode::None && bs.plagueValid;
+    bool const stands = carries || (bs.stand != StandKind::None && !bs.standHeld && !bs.standResting);
+    Position const way = carries ? bs.plagueSpot
+                         : stands ? bs.standWanted
+                                  : Toward(PlaceOf(st, RingLine::Outer).at, from, WAY_SHORT);
+    bool const leaves = left && stands && NearestTrap(st, way) >= TRAP_CLEAR &&
+                        ExitAlong(from, way, left->pos) <= LeaveReach(st, *left);
+    float const nearest = NearestTrapToDodge(st, from, leaves ? left : nullptr);
     if (bs.trap)
     {
         if (nearest >= TRAP_CLEAR)
@@ -216,6 +311,15 @@ void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, 
     else if (nearest >= TRAP_TRIGGER)
         return;
 
+    bs.trapStep = left && ClearAlong(st, bot, from, way, bs.trapSpot);
+    if (bs.trapStep)
+    {
+        bs.trap = true;
+        bs.trapGuid = left->guid;
+        bs.trapBlockedMs = 0;
+        return;
+    }
+
     if (bs.trapBlockedMs && getMSTimeDiff(bs.trapBlockedMs, now) < SWEEP_RETRY_MS)
         return;
 
@@ -224,9 +328,10 @@ void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, 
         circles.emplace_back(trap.pos, TRAP_CLEAR + PARK);
 
     FloorContext const ctx = FloorContextOf(bot);
-    Position const from = bot->GetPosition();
-    auto const accept = [&](float x, float y)
+    auto const bare = [&](float x, float y)
     { return FloorAccepts(bot, x, y, ctx) && SegmentClearOfTraps(st, from, Position(x, y, FLOOR_Z)); };
+    auto const accept = [&](float x, float y)
+    { return bare(x, y) && SeesFight(st, bot, Position(x, y, FLOOR_Z), boss); };
 
     Position const bossPos = boss->GetPosition();
     Position const* prefer = bs.stand != StandKind::None ? &bs.standWanted : &bossPos;
@@ -261,6 +366,10 @@ void UpdateTrap(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, 
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
         found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
                                                   prefer, accept, &cache);
+
+    if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
+        found = FindNearestPositionClearOfHazards(bot, circles, TRAP_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
+                                                  prefer, bare, &cache);
 
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
     {
@@ -321,7 +430,7 @@ void UpdateTrapReach(LkState const& st, LkBotState& bs, Player* bot, Unit* pick,
         Position const spot(at.GetPositionX() + ring * std::cos(angle), at.GetPositionY() + ring * std::sin(angle),
                             FLOOR_Z);
         if (NearestTrap(st, spot) < TRAP_CLEAR + PARK ||
-            !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx))
+            !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) || !SeesFight(st, bot, spot, pick))
             continue;
 
         float const distance = from.GetExactDist2d(spot);

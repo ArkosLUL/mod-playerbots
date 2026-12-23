@@ -13,7 +13,9 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingHelp.h"
 #include "LichKingRound.h"
+#include "LichKingSight.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
 #include "Player.h"
@@ -390,7 +392,10 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
             return false;
 
         if (cured && std::none_of(curers.begin(), curers.end(), [&](Player* curer)
-                                  { return curer->GetExactDist2d(x, y) <= ISOLATE_CURE_REACH; }))
+                                  {
+                                      return curer->GetExactDist2d(x, y) <= ISOLATE_CURE_REACH &&
+                                             InSight(bot, Position(x, y, FLOOR_Z), curer);
+                                  }))
             return false;
 
         return FloorAccepts(bot, x, y, ctx) && SegmentClearOfTraps(st, from, Position(x, y, FLOOR_Z));
@@ -478,10 +483,11 @@ void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)
         return;
     }
 
+    bool const helping = IsLkHelping(botAI);
     LkBotState const* bs = BotOf(*st, bot);
     for (AddInfo const& add : st->adds)
         if (add.entry == NPC_LK_SHAMBLING_HORROR &&
-            (!KillableShambling(add) || (bs && bs->brakedAdds.count(add.guid))))
+            (helping || !KillableShambling(add) || (bs && bs->brakedAdds.count(add.guid))))
             out.push_back(add.pos);
 }
 }

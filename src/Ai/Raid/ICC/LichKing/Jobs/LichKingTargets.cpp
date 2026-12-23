@@ -9,10 +9,14 @@
 #include <functional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingHelp.h"
+#include "LichKingSight.h"
 #include "LichKingSpirits.h"
+#include "LichKingStands.h"
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingValkyrs.h"
@@ -113,12 +117,17 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
             }
 
         if (own == st.freeTank)
-            if (AddInfo const* add = Lowest<AddInfo>(st.adds, [](AddInfo const& a) { return a.inCombat; }))
-                if (Unit* unit = FoeOf(bot, add->guid))
-                {
-                    rule = "leftover";
-                    return unit;
-                }
+        {
+            AddInfo const* add = Lowest<AddInfo>(st.adds, [](AddInfo const& a) { return KillableShambling(a); });
+            if (!add)
+                add = Lowest<AddInfo>(st.adds, [](AddInfo const& a) { return a.inCombat; });
+
+            if (Unit* unit = add ? FoeOf(bot, add->guid) : nullptr)
+            {
+                rule = "leftover";
+                return unit;
+            }
+        }
 
         return nullptr;
     }
@@ -135,68 +144,80 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
 
     LkBotState const* bs = BotOf(st, bot);
     auto const braked = [&](ObjectGuid const& guid) { return bs && bs->brakedAdds.count(guid); };
-    if (ranged)
+    auto const take = [&](ObjectGuid const& guid, char const* as) -> Unit*
+    {
+        Unit* unit = guid ? FoeOf(bot, guid) : nullptr;
+        rule = unit ? as : rule;
+        return unit;
+    };
+    auto const sphere = [&]() -> Unit*
     {
         SphereInfo const* nearest = nullptr;
-        for (SphereInfo const& sphere : st.spheres)
-            if (sphere.inCombat && inReach(sphere.pos) && (!nearest || sphere.toVictim < nearest->toVictim))
-                nearest = &sphere;
+        for (SphereInfo const& info : st.spheres)
+            if (info.inCombat && inReach(info.pos) && (!nearest || info.toVictim < nearest->toVictim) &&
+                InSight(bot, bot->GetPosition(), info.pos))
+                nearest = &info;
 
-        if (nearest)
-            if (Unit* unit = FoeOf(bot, nearest->guid))
-            {
-                rule = "sphere";
-                return unit;
-            }
-    }
-    else
+        return nearest ? take(nearest->guid, "sphere") : nullptr;
+    };
+    auto const shambling = [&]() -> Unit*
     {
-        if (SpiritInfo const* spirit = HeldSpirit(st))
+        AddInfo const* add = Lowest<AddInfo>(
+            st.adds, [&](AddInfo const& a) { return KillableShambling(a) && inReach(a.pos) && !braked(a.guid); });
+        return add ? take(add->guid, "leftover") : nullptr;
+    };
+    auto const spirit = [&]() -> Unit*
+    {
+        SpiritInfo const* info = Lowest<SpiritInfo>(
+            st.spirits, [&](SpiritInfo const& s) { return s.inCombat && inReach(s.pos) && !braked(s.guid); });
+        return info ? take(info->guid, "spirit") : nullptr;
+    };
+    auto const leftover = [&]() -> Unit*
+    {
+        AddInfo const* add = Lowest<AddInfo>(
+            st.adds, [&](AddInfo const& a) { return a.inCombat && inReach(a.pos) && !braked(a.guid); });
+        return add ? take(add->guid, "leftover") : nullptr;
+    };
+
+    if (!ranged)
+    {
+        SpiritInfo const* heldSpirit = HeldSpirit(st);
+        AddInfo const* heldAdd = HeldLeftover(st);
+        for (auto const& held : {std::make_pair(heldSpirit ? heldSpirit->guid : ObjectGuid::Empty, "spirit"),
+                                 std::make_pair(heldAdd ? heldAdd->guid : ObjectGuid::Empty, "leftover")})
         {
-            if (braked(spirit->guid))
+            if (held.first && braked(held.first))
             {
                 rule = "spiritbrake";
                 return nullptr;
             }
 
-            if (Unit* unit = FoeOf(bot, spirit->guid))
-            {
-                rule = "spirit";
+            if (Unit* unit = take(held.first, held.second))
                 return unit;
-            }
-        }
-
-        if (AddInfo const* add = HeldLeftover(st))
-        {
-            if (braked(add->guid))
-            {
-                rule = "spiritbrake";
-                return nullptr;
-            }
-
-            if (Unit* unit = FoeOf(bot, add->guid))
-            {
-                rule = "leftover";
-                return unit;
-            }
         }
     }
 
-    if (SpiritInfo const* spirit = Lowest<SpiritInfo>(
-            st.spirits, [&](SpiritInfo const& s) { return s.inCombat && inReach(s.pos) && !braked(s.guid); }))
-        if (Unit* unit = FoeOf(bot, spirit->guid))
-        {
-            rule = "spirit";
+    bool const shamblingFirst = ranged && st.phase == IccLichKingPhaseId::Winter1 && !IsSphereGuard(st, bot);
+    if (ranged && !shamblingFirst)
+        if (Unit* unit = sphere())
             return unit;
-        }
 
-    if (AddInfo const* add = Lowest<AddInfo>(
-            st.adds, [&](AddInfo const& a) { return a.inCombat && inReach(a.pos) && !braked(a.guid); }))
-        if (Unit* unit = FoeOf(bot, add->guid))
-        {
-            rule = "leftover";
+    if (shamblingFirst)
+        if (Unit* unit = shambling())
             return unit;
-        }
+
+    if (Unit* unit = spirit())
+        return unit;
+
+    if (Unit* unit = shambling())
+        return unit;
+
+    if (Unit* unit = leftover())
+        return unit;
+
+    if (shamblingFirst)
+        if (Unit* unit = sphere())
+            return unit;
 
     if (bs && !bs->brakedAdds.empty())
         rule = "spiritbrake";
@@ -266,6 +287,12 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
         }
 
         LkBotState const* bs = BotOf(st, bot);
+        if (Unit* weak = HelpTarget(st, bs, bot))
+        {
+            rule = "help";
+            return weak;
+        }
+
         auto const braked = [&](AddInfo const& a) { return bs && bs->brakedAdds.count(a.guid); };
         if (st.heroic && PlayerbotAI::IsMelee(bot))
             if (AddInfo const* add = Lowest<AddInfo>(
@@ -362,7 +389,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
     if (!healer && !IsLkTankPlayer(bot) && !IsRaidDpsBot(bot))
         return nullptr;
 
-    bool const braked = BrakedOnBoss(st, bot->GetGUID());
+    bool const braked = BrakedOnBoss(st, bot);
     LkBotState const* bs = BotOf(st, bot);
     if (Unit* skull = healer ? nullptr : GetRaidHumanSkull(botAI, &IsSkullUnit))
         if (skull == boss ? !braked : !(bs && bs->brakedAdds.count(skull->GetGUID())))
@@ -412,7 +439,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
 
     if (pick == boss && braked)
     {
-        NoteDerived(bot, "lk.target", "brake");
+        NoteDerived(bot, "lk.target", st.infestStop.Get() && IsRaidDpsBot(bot) ? "infeststop" : "brake");
         return nullptr;
     }
 

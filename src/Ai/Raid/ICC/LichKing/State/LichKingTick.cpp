@@ -15,14 +15,17 @@
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingClock.h"
 #include "LichKingControl.h"
 #include "LichKingDefile.h"
 #include "LichKingDispels.h"
 #include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
+#include "LichKingHelp.h"
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
 #include "LichKingRound.h"
+#include "LichKingSight.h"
 #include "LichKingSpirits.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
@@ -70,6 +73,7 @@ constexpr float HEROIC_DROP_PCT = 50.0f;
 constexpr float HELD_SLACK = 8.0f;
 constexpr uint32 SPIRIT_SETTLE_MS = 3000;
 constexpr uint32 SHAMBLING_SETTLE_MS = 3000;
+constexpr float SHARD_PICK = 8.0f;
 
 void Scan(LkState& st, Creature* boss, uint32 now)
 {
@@ -86,6 +90,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     st.adds.clear();
     st.spirits.clear();
     st.spheres.clear();
+    std::vector<TrapInfo> const oldTraps = std::move(st.traps);
     st.traps.clear();
 
     auto const found = [&](uint32 entry)
@@ -116,8 +121,12 @@ void Scan(LkState& st, Creature* boss, uint32 now)
             auto const known = st.addSeen.find(info.guid);
             info.seenMs = known != st.addSeen.end() ? known->second : now;
             seen[info.guid] = info.seenMs;
-            if (known == st.addSeen.end() && entry == NPC_LK_SHAMBLING_HORROR && !info.emerged)
-                st.shamblingMs = now;
+            if (known == st.addSeen.end() && entry == NPC_LK_SHAMBLING_HORROR)
+            {
+                ++st.shamblings;
+                if (!info.emerged)
+                    st.shamblingMs = now;
+            }
             info.inCombat = add->IsInCombat();
             info.plagued = HasPlague(add);
             auto const firstTank = st.addTanked.find(info.guid);
@@ -197,7 +206,11 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     }
 
     for (Creature* trap : found(NPC_LK_SHADOW_TRAP))
-        st.traps.push_back({trap->GetGUID(), trap->GetPosition()});
+    {
+        auto const known = std::find_if(oldTraps.begin(), oldTraps.end(),
+                                        [&](TrapInfo const& old) { return old.guid == trap->GetGUID(); });
+        st.traps.push_back({trap->GetGUID(), trap->GetPosition(), known != oldTraps.end() ? known->seenMs : now});
+    }
 }
 
 IccLichKingPhaseId RaidPhaseOf(Creature* boss, std::vector<Player*> const& members, bool pastThree, uint8 winters)
@@ -251,9 +264,11 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateQuake(st, boss, now);
     UpdateReaper(st, boss, members, now);
     UpdateRound(st, bot, boss, members, now);
-    UpdateInfest(st, boss, now);
+    UpdatePace(st, boss->GetHealthPct(), now);
+    UpdateInfest(st, boss, members, now);
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
+    UpdateHelp(st, boss, now);
     AssignHealers(st, members);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);
@@ -278,7 +293,7 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     {
         std::string trap = "none";
         if (bs.trap)
-            trap = Tag("dodge", bs.trapGuid);
+            trap = Tag(bs.trapStep ? "step" : "dodge", bs.trapGuid);
         else if (bs.reach)
             trap = Tag(bs.reachValid ? "reach" : "hold", bs.reachTrap);
 
@@ -289,6 +304,7 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot))
         NoteDerived(bot, "lk.boundary",
                     !bs.boundary        ? std::string("none")
+                    : bs.boundaryBlind ? std::string("sight")
                     : bs.boundaryFront ? std::string("front")
                                        : Tag(bs.boundaryCone ? "cone" : "step", bs.boundaryAdd));
 
@@ -586,7 +602,8 @@ void TickLkEncounter(PlayerbotAI* botAI)
     Unit* pick = nullptr;
     bool const shambling = std::any_of(st.adds.begin(), st.adds.end(), [](AddInfo const& add)
                                        { return add.entry == NPC_LK_SHAMBLING_HORROR; });
-    if (live && st.phase == IccLichKingPhaseId::One && (shambling || !st.traps.empty()) && IsRaidDpsBot(bot) &&
+    if (live && st.phase == IccLichKingPhaseId::One &&
+        (shambling || !st.traps.empty() || ShardNear(bot->GetPosition(), SHARD_PICK)) && IsRaidDpsBot(bot) &&
         PlayerbotAI::IsMelee(bot))
         pick = GetLkTarget(botAI);
 

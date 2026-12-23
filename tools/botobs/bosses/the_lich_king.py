@@ -66,9 +66,18 @@ What the generic views miss here:
   `lk.silence` and `lk.siphon` name the unit alone: the stunned add, the enraged Shambling, the
   silenced member, the Val'kyr.
 - **Winter picks come from `lk.target`** by the picked unit's entry, Ice Sphere or Raging Spirit,
-  whatever the rule is called. The sphere guards are `lk.stand` `winter guard`, the Quake hold `quake`.
+  whatever the rule is called. The sphere guards are `lk.stand` `winter guard`, the Quake hold `quake`,
+  and `winter seat` a ranged stand within reach of the leftover Shambling in the first winter.
+- **`--aims` is what decisions 402 and 403 are judged by**, and `--window` sums it over the pulls: per trap step,
+  each living member 6 yd or more from its next place whose first trap walk set off over 60° off the way
+  there; damage dealers with a unit to hit standing within 5 yd of an ice shard for 8 s without a cast; phase one Infest
+  deaths, `late` for a cast landing within 6 s of the first winter; `lk.infeststop`, the time damage
+  dealers left him alone at 71%; phase one time with two and three Shamblings alive, `lk.help` the weak
+  one ranged were called onto, and those that left a living tank for a ranged bot; in the first winter
+  the ranged without a unit in `lk.target` from 15 s in, each leftover Shambling's health at its end,
+  and hunter and warlock pets (`lk.pet` `sent N` or `home`) from 8 s in; and Ice Burst deaths.
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
-  `hold` waits with none. `--traps` names, per fresh dodge (one after a value other than a dodge), the
+  `hold` waits with none. `step` leaves the trap the raid steps on for towards the bot's next place. `--traps` names, per fresh dodge (one after a value other than a dodge), the
   bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
 - **`lk.pickup` is the ghoul holder's pickup**: the rule (`dnd`, `grip`, `boil`, `shield`, `defense`,
   `clap`, `throw`, `swipe`, `faerie`) with the ghoul or the member whose ghouls it taunts, or
@@ -114,8 +123,8 @@ What the generic views miss here:
   how far the Shambling's snapshot facing at the landing pointed off the nearer of its lines to him and to
   the median living ranged or healer (up to 60°, 60-120°, past 120°) and those landing with it more than
   8 yd off, with their hits and deaths; then `lk.boundary`, the
-  melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`), or from in front
-  of him to behind him (`front`); then `lk.stand`
+  melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`), from in front
+  of him to behind him (`front`), or out from behind an ice shard (`sight`); then `lk.stand`
   `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off; then its turns
   between `addtank` and `addtank face` and those within 3 s of the last one; then the free
   tank's `icc lich king stand` moves, issued and refused by the movement lock (`wait`) while its last
@@ -198,7 +207,7 @@ What the generic views miss here:
   or healer within 5 yd of their place and the mean held Shambling within 10 yd of its own (he and an add stop
   7.5 yd short of a tank, and the free tank faces one away wherever it stands that near), from 15 s after his
   first victim and 8 s after each change of that place; per trap landing within 10.5 yd of a group's place with a step still
-  ahead, a step within 3 s, and per step its cause, a trap, his health (90% to 71.5% over the nine steps)
+  ahead, a step within 3 s, and per step its cause, a trap, his health (85% to 71.5% over the nine steps)
   or neither; the phase one traps members crossed; the step reached and the three distances at the
   last snapshot before the first winter; ghoul samples on their holder; phase one samples of a Shambling
   on the free tank with another living member in that cone or boundary, with the Shockwave hits past the
@@ -274,6 +283,9 @@ KEY_PHASES = {
     "lk.middle": frozenset({"one"}),
     "lk.inner": frozenset({"one"}),
     "lk.pickup": frozenset({"one"}),
+    "lk.help": frozenset({"one"}),
+    "lk.infeststop": frozenset({"one"}),
+    "lk.pet": frozenset(WINTERS),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -297,6 +309,22 @@ TRAP_DODGE_WALK = "icc lich king shadow trap"
 STAND_WALK = "icc lich king stand"
 MOVE_WAITING = "wait"
 FLIP_LOOK_MS = 1000
+
+ICE_SHARDS = ((473.748, -2096.48), (473.748, -2152.83), (533.56, -2152.83), (533.56, -2096.48))
+SHARD_YD = 5.0
+FROZEN_MS = 8000
+FROZEN_FROM_MS = 15000
+STOOD_YD = 0.7
+STEP_PLACES_MS = 60
+STEP_WALK_YD = 6.0
+STEP_LEAD_MS = 700
+STEP_BEGIN_MS = 3500
+AWAY_DEG = 60
+LATE_INFEST_MS = 6000
+SNAP_GAP_MS = 1000
+WINTER_SETTLED_MS = 15000
+PETS_SETTLED_MS = 8000
+PERMANENT_PET = 2
 
 DRUDGE_GHOUL = 37695
 SHAMBLING_HORROR = 37698
@@ -423,7 +451,7 @@ BACK_SHARE = 0.2
 RING_KEYS = {"outer": "lk.outer", "middle": "lk.middle", "inner": "lk.inner"}
 RING_GROUPS = {"outer": "him", "middle": "ranged and healers", "inner": "held Shamblings"}
 RING_LAST = 9
-WALK_PCTS = (90.0, 71.5)
+WALK_PCTS = (85.0, 71.5)
 WALK_SLACK_PCT = 0.5
 STEP_LATE_MS = 3000
 TRAP_PLACE_YD = 10.5
@@ -1397,6 +1425,10 @@ def show_shockwave(trace: Trace) -> None:
     if any(fronts.values()):
         print(f"  lk.boundary front: {sum(1 for count in fronts.values() if count)} melee DPS stepped from in front"
               f" of him to behind him {sum(fronts.values())} time(s)")
+    sights = {bot: sum(1 for value, _, _ in spans if value == "sight") for bot, spans in boundary.items()}
+    if any(sights.values()):
+        print(f"  lk.boundary sight: {sum(1 for count in sights.values() if count)} melee DPS walked out from behind"
+              f" an ice shard {sum(sights.values())} time(s)")
     fetches = sum(1 for spans in spans_of(trace, "lk.stand").values() for value, _, _ in spans if value == FETCH_NOTE)
     print(f"  lk.stand {FETCH_NOTE} walks: {fetches}")
     turned, quick = face_turns(trace)
@@ -1677,7 +1709,7 @@ def show_traps(trace: Trace) -> None:
     if not heroic(trace) and "lk.trap" not in emitted_keys(trace):
         print("  Shadow Traps are heroic only")
         return
-    show_duty(trace, "lk.trap", "dodges, reach walks and holds, the traps")
+    show_duty(trace, "lk.trap", "dodges, walks on for a step, reach walks and holds, the traps")
     returns = trap_returns(trace)
     print(f"  fresh dodges by the last walk in the {TRAP_RETURN_MS / 1000:.1f} s before: "
           + (", ".join(f"{by} {count}" for by, count in returns.most_common()) or "none"))
@@ -3657,10 +3689,238 @@ def guide_first_two(trace: Trace) -> tuple[str, bool | None]:
     return listed, all(not row["left"] for row in rows)
 
 
+def shard_near(spot) -> bool:
+    return any(dist2(spot, shard) <= SHARD_YD for shard in ICE_SHARDS)
+
+
+def step_walks(trace: Trace) -> dict[str, collections.Counter]:
+    """Per role, the walks of 6 yd or more to the place a trap's step moved to: `walks`, those that `began`
+    with the trap walk, and those of them that set off more than AWAY_DEG off the way (`away`)."""
+    spots = ring_spots(trace)
+    alive = track(trace, roster_guids(trace), ("t", "x", "y", "hp"))
+    moves: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok") and rec.get("x") is not None and rec.get("by") == TRAP_DODGE_WALK:
+            moves[rec["g"]].append(rec)
+    out: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for step in ring_steps(trace):
+        when = step["t"]
+        if step["cause"] != "trap":
+            continue
+        for guid, rows in alive.items():
+            role = trace.role(guid)
+            goal = place_at(spots["outer" if role == "melee" else "middle"], when + STEP_PLACES_MS)
+            now = next((row for row in reversed(rows) if row[0] <= when), None)
+            if role not in ("melee", "ranged", "heal") or not goal or not now or now[3] <= 0:
+                continue
+            here = now[1:3]
+            if dist2(here, goal) < STEP_WALK_YD:
+                continue
+            out[role]["walks"] += 1
+            first = next((rec for rec in moves[guid] if when - STEP_LEAD_MS <= rec["t"] <= when + STEP_BEGIN_MS), None)
+            if first is None:
+                continue
+            out[role]["began"] += 1
+            out[role]["away"] += off_facing([0, *here, 0, math.atan2(goal[1] - here[1], goal[0] - here[0])],
+                                            [0, first["x"], first["y"]]) > AWAY_DEG
+    return out
+
+
+def shard_freezes(trace: Trace) -> list[tuple[int, int, int]]:
+    """Phase one stretches of FROZEN_MS or more in which a living damage dealer sent at a unit stood beside an
+    ice shard without a cast: `(guid, from, until)`."""
+    stop = phase_one_stop(trace)
+    dealers = {guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    casts: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("s") in dealers:
+            casts[rec["s"]].append(rec["t"])
+    picks = spans_of(trace, "lk.target")
+    out = []
+    for guid, rows in track(trace, dealers, ("t", "x", "y", "hp")).items():
+        run = None
+        for when, x, y, health in [row for row in rows if row[0] <= stop] + [(stop, 0.0, 0.0, 0)]:
+            broken = run and (health <= 0 or dist2(run[1], (x, y)) > STOOD_YD
+                              or any(run[0] < cast <= when for cast in casts[guid]))
+            if broken:
+                held = span_at(picks.get(guid, []), (run[0] + run[2]) // 2)
+                if run[2] - run[0] >= FROZEN_MS and held and " " in held[0]:
+                    out.append((guid, run[0], run[2]))
+                run = None
+            if health > 0 and when >= FROZEN_FROM_MS and shard_near((x, y)):
+                run = (run[0], run[1], when) if run else (when, (x, y), when)
+    return out
+
+
+def phase_one_infests(trace: Trace) -> list[dict]:
+    """Per phase one Infest: `died` with it on, and `late`, landed within LATE_INFEST_MS of the first winter."""
+    first = first_winter(trace)
+    stop = phase_one_stop(trace)
+    return [{"died": row["died"], "late": first is not None and row["land"] >= first - LATE_INFEST_MS}
+            for row in infest_rows(trace) if row["cast"] <= stop]
+
+
+def shamblings_up(trace: Trace) -> dict[int, int]:
+    """Phase one time in ms with that many or more Shamblings alive, for two and three."""
+    stop = phase_one_stop(trace)
+    up = {2: 0, 3: 0}
+    before = None
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if not 0 <= when <= stop:
+            continue
+        lasted = min(when - before, SNAP_GAP_MS) if before is not None else 0
+        before = when
+        alive = sum(trace.entries.get(row[0]) == SHAMBLING_HORROR and len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0
+                    for row in rec.get("u", []))
+        for count in up:
+            up[count] += lasted * (alive >= count)
+    return up
+
+
+def ranged_pulls(trace: Trace) -> int:
+    """Phase one Shamblings that left a living tank for a ranged damage dealer."""
+    stop = phase_one_stop(trace)
+    alive = alive_check(trace, roster_guids(trace))
+    out = 0
+    for rows in shambling_victims(trace).values():
+        for (_, was), (when, now) in zip(rows, rows[1:]):
+            out += (when <= stop and trace.role(was) == "tank" and trace.role(now) == "ranged" and alive(was, when))
+    return out
+
+
+def winter_targets(trace: Trace) -> collections.Counter:
+    """The first winter's living ranged damage dealers, in snapshots from WINTER_SETTLED_MS in: `all`, `idle` with no
+    unit in lk.target, and each rule that named one."""
+    first = first_winter(trace)
+    out: collections.Counter = collections.Counter()
+    if first is None:
+        return out
+    stop = next(until for value, _, until in icc.phase_steps(trace) if value == "winter1")
+    ranged = {guid for guid in roster_guids(trace) if trace.role(guid) == "ranged"}
+    picks = spans_of(trace, "lk.target")
+    for guid, rows in track(trace, ranged, ("t", "hp")).items():
+        spans = iter(picks.get(guid, []))
+        held = next(spans, None)
+        for when, health in rows:
+            while held and held[2] <= when:
+                held = next(spans, None)
+            if not first + WINTER_SETTLED_MS <= when < stop or health <= 0:
+                continue
+            value = held[0] if held and held[1] <= when else "none"
+            out["all"] += 1
+            out[rule_of(value) if " " in value else "idle"] += 1
+    return out
+
+
+def leftover_ends(trace: Trace) -> list[tuple[float, float]]:
+    """Per Shambling alive into the first winter, its health then and at that winter's end, 0 for one that died."""
+    first = first_winter(trace)
+    if first is None:
+        return []
+    stop = next(until for value, _, until in icc.phase_steps(trace) if value == "winter1")
+    out = []
+    for unit in winter_shamblings(trace, first):
+        rows = [(when, row[SNAP_HEALTH]) for when, row in samples_of(trace, SHAMBLING_HORROR) if row[0] == unit]
+        start = next(health for when, health in rows if when >= first)
+        last, health = [pair for pair in rows if pair[0] <= stop][-1]
+        out.append((start, health if last >= stop - SHAMBLING_GONE_MS else 0.0))
+    return out
+
+
+def winter_pets(trace: Trace) -> collections.Counter:
+    """Living hunter and warlock pets in snapshots from PETS_SETTLED_MS into the first winter: `all`, `storm`
+    inside it, `him`, `sphere` by the unit each is on."""
+    first = first_winter(trace)
+    out: collections.Counter = collections.Counter()
+    if first is None:
+        return out
+    stop = next(until for value, _, until in icc.phase_steps(trace) if value == "winter1")
+    wanted = {THE_LICH_KING: "him", ICE_SPHERE: "sphere"}
+    for rec in trace.of("snap"):
+        if not first + PETS_SETTLED_MS <= rec["t"] < stop:
+            continue
+        for row in rec.get("u", []):
+            if (row[0] >> 32 != PERMANENT_PET or row[0] not in trace.owners or len(row) <= SNAP_VICTIM
+                    or row[SNAP_HEALTH] <= 0):
+                continue
+            out["all"] += 1
+            out["storm"] += dist2((row[1], row[2]), LK_CENTRE) <= WINTER_OUT_YD
+            out[wanted.get(trace.entries.get(row[SNAP_VICTIM]), "other")] += 1
+    return out
+
+
+def ice_burst_deaths(trace: Trace) -> int:
+    return sum(trace.entries.get(death.get("killer")) == ICE_SPHERE for death in combat_deaths(trace))
+
+
+def aims_row(trace: Trace) -> dict:
+    """What decisions 402 and 403 are judged by, one pull."""
+    first = first_winter(trace)
+    end = icc.pull_end(trace)
+    born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
+    return {"walks": step_walks(trace), "frozen": len(shard_freezes(trace)), "infest": phase_one_infests(trace),
+            "stop": sum(until - start for value, start, until in latch_spans(trace, "lk.infeststop", end) if not off(value)),
+            "help": sum(until - start for value, start, until in latch_spans(trace, "lk.help", end) if not off(value)),
+            "up": shamblings_up(trace), "seventy": first, "born": len(born), "pulled": ranged_pulls(trace),
+            "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
+            "pets": winter_pets(trace)}
+
+
+def share(part: int, whole: int) -> str:
+    return f"{part / whole:.0%}" if whole else "-"
+
+
+def aims_text(rows: list[dict]) -> list[str]:
+    count = max(len(rows), 1)
+    walks: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for row in rows:
+        for role, counts in row["walks"].items():
+            walks[role].update(counts)
+    casts = [cast for row in rows for cast in row["infest"]]
+    late = [cast for cast in casts if cast["late"]]
+    winters = [row for row in rows if row["seventy"] is not None]
+    ranged = sum((row["ranged"] for row in rows), collections.Counter())
+    pets = sum((row["pets"] for row in rows), collections.Counter())
+    left = [pair for row in rows for pair in row["leftover"]]
+    picks = ", ".join(f"{rule} {share(seen, ranged['all'])}" for rule, seen in ranged.most_common()
+                      if rule not in ("all", "idle"))
+    lines = ["trap steps: " + ("; ".join(
+        f"{role} {counts['away']} of {counts['walks']} walks to the next place set off over {AWAY_DEG} degrees off it"
+        f" ({counts['began']} with the trap walk)" for role, counts in sorted(walks.items())) or "no walk")]
+    lines.append(f"shards: {sum(bool(row['frozen']) for row in rows)} of {len(rows)} pull(s) with a damage dealer frozen"
+                 f" beside one for {FROZEN_MS // 1000} s, {sum(row['frozen'] for row in rows)} stretch(es)")
+    lines.append(f"phase one Infest: {sum(cast['died'] for cast in casts)} deaths in {len(casts)} casts,"
+                 f" {sum(cast['died'] for cast in late)} in the {len(late)} within {LATE_INFEST_MS // 1000} s of 70%;"
+                 f" stopped for it {sum(row['stop'] for row in rows) / 1000 / count:.1f} s a pull, at most"
+                 f" {max((row['stop'] for row in rows), default=0) / 1000:.1f}")
+    lines.append(f"Shamblings: two or more up {sum(row['up'][2] for row in rows) / 1000 / count:.0f} s a pull, three"
+                 f" {sum(row['up'][3] for row in rows) / 1000 / count:.0f}; ranged called onto one"
+                 f" {sum(row['help'] for row in rows) / 1000 / count:.0f} s, pulled off a tank by one"
+                 f" {sum(row['pulled'] for row in rows)}")
+    if winters:
+        lines.append(f"70%: median {clock(median([row['seventy'] for row in winters]))}, after the fourth Shambling in"
+                     f" {sum(row['born'] >= 4 for row in winters)} of {len(winters)}")
+        lines.append(f"first winter: ranged with no target {share(ranged['idle'], ranged['all'])} ({picks or 'no pick'});"
+                     f" {sum(not end for _, end in left)} of {len(left)} leftover Shambling(s) dead in it,"
+                     f" the others at {', '.join(f'{end:.0f}%' for _, end in left if end) or '-'}")
+        lines.append(f"first winter pets: {share(pets['storm'], pets['all'])} of their time in the storm,"
+                     f" {share(pets['him'], pets['all'])} on him, {share(pets['sphere'], pets['all'])} on a sphere")
+    lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
+    return lines
+
+
+def show_aims(trace: Trace) -> None:
+    if refuse(trace, "AIMS"):
+        return
+    for line in aims_text([aims_row(trace)]):
+        print(f"  {line}")
+
+
 def window_row(path: pathlib.Path) -> dict:
     trace = Trace(path)
     return {"guide": [(name, measure(trace)[1]) for name, _, measure in GUIDE], "life": life_rows(trace),
-            "hops": plague_hops(trace), "waits": dispel_waits(trace)}
+            "hops": plague_hops(trace), "waits": dispel_waits(trace), "aims": aims_row(trace)}
 
 
 def show_window(arguments: list[str]) -> int:
@@ -3690,6 +3950,9 @@ def show_window(arguments: list[str]) -> int:
         print("  the plague's way")
         show_hops(sum((pull["hops"] for pull in pulls.values()), collections.Counter()),
                   [wait for pull in pulls.values() for wait in pull["waits"]])
+        print("  --aims over the pulls")
+        for line in aims_text([pull["aims"] for pull in pulls.values()]):
+            print(f"    {line}")
     return 0
 
 
@@ -3793,6 +4056,8 @@ SECTIONS = (
     ("frostmourne", "Harvest Soul duties, heroic bomb rules and hits", show_frostmourne),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("aims", "trap steps, shard freezes, phase one Infest deaths, Shamblings up, when he crosses 70, ranged and pets in"
+     " the first winter, Ice Burst deaths", show_aims),
     ("guide", "one line per guide tactic: its measured value against a stated threshold", show_guide),
 )
 SUMMARY = ("shamblings", "shockwave", "spirits", "shriek", "infest")

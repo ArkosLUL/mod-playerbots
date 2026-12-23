@@ -17,6 +17,7 @@
 #include "Creature.h"
 #include "DBCStores.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingClock.h"
 #include "LichKingControl.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -58,7 +59,6 @@ constexpr uint32 SHAMBLING_EMERGE_MS = 5000;
 constexpr uint32 TAUNT_AURA_MS = 3000;
 constexpr uint32 EMERGE_TAUNT_LEAD_MS = 1500;
 static_assert(EMERGE_TAUNT_LEAD_MS < TAUNT_AURA_MS);
-constexpr uint32 SHAMBLING_PERIOD_MS = 60000;
 constexpr uint32 SHAMBLING_LATE_MS = 3000;
 constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
@@ -850,7 +850,10 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
         st.spiritWait.erase(bot->GetGUID());
 }
 
-bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid) { return st.brake.count(guid) != 0; }
+bool BrakedOnBoss(LkState const& st, Player* bot)
+{
+    return st.brake.count(bot->GetGUID()) || (st.infestStop.Get() && IsRaidDpsBot(bot));
+}
 
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
 {
@@ -1121,7 +1124,7 @@ bool IsLkExternalHeld(PlayerbotAI* botAI)
 bool IsLkBraked(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
-    return st && BrakedOnBoss(*st, botAI->GetBot()->GetGUID());
+    return st && BrakedOnBoss(*st, botAI->GetBot());
 }
 
 bool IsLkAddBraked(PlayerbotAI* botAI)
@@ -1140,7 +1143,7 @@ bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit)
 
     Player* bot = botAI->GetBot();
     if (unit == boss)
-        return BrakedOnBoss(*st, bot->GetGUID());
+        return BrakedOnBoss(*st, bot);
 
     LkBotState const* bs = BotOf(*st, bot);
     return bs && bs->brakedAdds.count(unit->GetGUID());
@@ -1148,6 +1151,10 @@ bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit)
 
 bool IsLkMinionBraked(PlayerbotAI* botAI, Unit* unit)
 {
+    LkState const* st = LiveStateOf(botAI);
+    if (st && IsWinter(st->phase))
+        return false;
+
     Creature* minion = unit ? unit->ToCreature() : nullptr;
     return minion && minion->IsAlive() && minion->GetCharmInfo() && IsLkBrakedOn(botAI, minion->GetVictim());
 }

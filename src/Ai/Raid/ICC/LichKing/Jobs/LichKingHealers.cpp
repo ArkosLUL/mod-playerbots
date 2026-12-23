@@ -35,6 +35,7 @@ constexpr size_t STONED_HEALERS = 2;
 constexpr size_t TANK_HEALERS = 2;
 constexpr float SOULSTONE_RANGE = 30.0f;
 constexpr char const* GROUP_HEAL_TRIGGER = "group heal setting";
+constexpr size_t INFEST_GROUP = 6;
 constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
 constexpr int32 BEACON_REFRESH_MS = 5000;
 
@@ -64,6 +65,33 @@ Player* BeaconFeed(LkState const& st, Player* bot)
     }
 
     return lowest;
+}
+
+bool IsGroupHealDue(PlayerbotAI* botAI)
+{
+    Trigger* groupHeal = botAI->GetAiObjectContext()->GetTrigger(GROUP_HEAL_TRIGGER);
+    return groupHeal && groupHeal->IsActive();
+}
+
+Player* InfestedFirst(PlayerbotAI* botAI, LkState const& st)
+{
+    if (!st.infested)
+        return nullptr;
+
+    Player* bot = botAI->GetBot();
+    Player* lowest = nullptr;
+    size_t count = 0;
+    for (Player* member : LkMembersOnMap(bot))
+    {
+        if (!member->IsAlive() || member->GetVehicle() || !IsLkInfested(member) || !InHealReach(bot, member))
+            continue;
+
+        ++count;
+        if (!lowest || member->GetHealthPct() < lowest->GetHealthPct())
+            lowest = member;
+    }
+
+    return count >= INFEST_GROUP && IsGroupHealDue(botAI) ? nullptr : lowest;
 }
 
 Player* ReaperTaker(LkState const& st, Player* bot)
@@ -196,17 +224,15 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
         return nullptr;
 
     LkHealerRole const role = static_cast<LkHealerRole>(itr->second);
-    if (role != LkHealerRole::Tanks && role != LkHealerRole::Raid)
-        return nullptr;
-
     bool const tanks = role == LkHealerRole::Tanks;
     if (!tanks)
-    {
-        Trigger* groupHeal = botAI->GetAiObjectContext()->GetTrigger(GROUP_HEAL_TRIGGER);
-        if (groupHeal && groupHeal->IsActive())
-            return nullptr;
-    }
-    else
+        if (Player* infested = InfestedFirst(botAI, *st))
+            return infested;
+
+    if (!tanks && (role != LkHealerRole::Raid || IsGroupHealDue(botAI)))
+        return nullptr;
+
+    if (tanks)
     {
         if (Player* taker = ReaperTaker(*st, bot))
             return taker;

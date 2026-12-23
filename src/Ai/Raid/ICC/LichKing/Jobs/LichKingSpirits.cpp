@@ -71,6 +71,15 @@ SpiritInfo const* HeldSpirit(LkState const& st)
     return best;
 }
 
+bool IsLeftoverBetter(AddInfo const& add, AddInfo const* than)
+{
+    if (!than)
+        return true;
+
+    bool const shambling = add.entry == NPC_LK_SHAMBLING_HORROR;
+    return shambling != (than->entry == NPC_LK_SHAMBLING_HORROR) ? shambling : add.healthPct < than->healthPct;
+}
+
 AddInfo const* HeldLeftover(LkState const& st)
 {
     int const index = SpiritTankIndex(st, st.freeTank);
@@ -81,7 +90,7 @@ AddInfo const* HeldLeftover(LkState const& st)
     AddInfo const* best = nullptr;
     for (AddInfo const& add : st.adds)
         if (add.inCombat && add.victim == st.freeTank && add.pos.GetExactDist2d(spot) <= SPIRIT_HELD_NEAR &&
-            (!best || add.healthPct < best->healthPct))
+            IsLeftoverBetter(add, best))
             best = &add;
 
     return best;

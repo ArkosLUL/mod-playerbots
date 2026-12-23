@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingClock.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -38,6 +39,11 @@ constexpr uint32 HARVEST_LATE_MS = 10000;
 constexpr uint32 INFEST_CAST_MS = 2000;
 constexpr uint32 SHIELD_LEAD_MS = 8000;
 constexpr uint32 INFEST_LATE_MS = 5000;
+constexpr uint32 INFEST_LANDS_MS = INFEST_CAST_MS + 500;
+constexpr float STOP_PCT = 71.0f;
+constexpr int32 STOP_LEAD_MS = 5000;
+constexpr uint32 STOP_MAX_MS = 10000;
+constexpr uint32 STOP_SPARE_MS = 4000;
 constexpr int32 COVER_LEAD_MS = 1000;
 constexpr int32 COVER_LATE_MS = 1500;
 constexpr int32 SAME_HIT_MS = 1000;
@@ -109,6 +115,9 @@ void DealCover(LkState& st, std::vector<Player*> const& members)
     for (size_t step = 0; step < std::size(COVERS); ++step)
     {
         size_t const i = (st.coverNext + step) % std::size(COVERS);
+        if (COVERS[i] == RaidCover::DivineHymn && st.phase == IccLichKingPhaseId::One)
+            continue;
+
         bool const channel = IsRaidCoverChannel(COVERS[i]);
         Player* best = nullptr;
         auto const rank = [channel](Player* member)
@@ -188,6 +197,31 @@ bool ShieldWindow(LkState const& st, uint32 now)
     return since + SHIELD_LEAD_MS >= land && since <= land + INFEST_LATE_MS;
 }
 
+bool InfestNear(LkState const& st, uint32 now)
+{
+    if (st.infested || st.infestCasting)
+        return true;
+
+    int32 const since = MsFrom(st.infestMs ? st.infestMs : st.pullMs, now);
+    int32 const due = static_cast<int32>(st.infestMs ? INFEST_EVERY_MS : FIRST_INFEST_MS);
+    return (st.infestMs && since <= static_cast<int32>(INFEST_LANDS_MS)) ||
+           (since >= due - STOP_LEAD_MS && since <= due + static_cast<int32>(INFEST_LATE_MS));
+}
+
+void UpdateInfestStop(LkState& st, Creature* boss, uint32 now)
+{
+    float const health = boss->GetHealthPct();
+    bool const wanted = st.phase == IccLichKingPhaseId::One && boss->IsInCombat() && health <= STOP_PCT &&
+                        InfestNear(st, now) &&
+                        SeventyInMs(st, health, now) + STOP_SPARE_MS <= NextShamblingInMs(st, now);
+    if (wanted && !st.infestStopMs)
+        st.infestStopMs = now;
+
+    st.infestStopDone = st.infestStopDone ||
+                        (st.infestStopMs && (!wanted || getMSTimeDiff(st.infestStopMs, now) >= STOP_MAX_MS));
+    st.infestStop = wanted && !st.infestStopDone ? 1 : 0;
+}
+
 bool HarvestWindow(LkState const& st, uint32 now)
 {
     if (!st.heroic || st.phase != IccLichKingPhaseId::Three || st.harvestCasting)
@@ -212,7 +246,7 @@ bool HarvestCast(Creature* boss)
 }
 }
 
-void UpdateInfest(LkState& st, Creature* boss, uint32 now)
+void UpdateInfest(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
 {
     Spell* cast = InfestCast(boss);
     st.infestCasting = cast != nullptr;
@@ -225,6 +259,9 @@ void UpdateInfest(LkState& st, Creature* boss, uint32 now)
     st.harvestCasting = harvest;
 
     st.infest = static_cast<uint8>(ShieldWindow(st, now) ? 1 : HarvestWindow(st, now) ? 2 : 0);
+    st.infested = std::any_of(members.begin(), members.end(),
+                              [](Player* member) { return member->IsAlive() && IsLkInfested(member); });
+    UpdateInfestStop(st, boss, now);
 }
 
 void AssignInfestCover(LkState& st, std::vector<Player*> const& members, uint32 now)
@@ -337,6 +374,16 @@ bool IsLkCoverHeld(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
     return st && (st->phase == IccLichKingPhaseId::One || st->phase == IccLichKingPhaseId::Two);
+}
+
+bool IsLkHymnHeld(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    if (!st)
+        return false;
+
+    bool const one = st->phase == IccLichKingPhaseId::One;
+    return (one && st->infest.Get()) || ((one || st->phase == IccLichKingPhaseId::Winter1) && st->infested);
 }
 
 Unit* GetLkInfestShieldTarget(PlayerbotAI* botAI, uint32& spellId)

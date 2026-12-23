@@ -13,7 +13,9 @@
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
+#include "LichKingPets.h"
 #include "ICCSeams.h"
+#include "LichKingSight.h"
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
@@ -62,6 +64,7 @@ void DefineLichKing(EncounterBuilder& e)
                    [](EncounterBuilder& s)
                    {
                        s.Node<IccLichKingTankStanceTrigger, IccLichKingTankStanceAction>(ACTION_RAID + 14.5f);
+                       s.Node<IccLichKingPetHoldTrigger, IccLichKingPetHoldAction>(ACTION_RAID + 14.25f);
                        s.Block("icc lich king tank form", Role::Tank, &IsLkTankFormDue, 0, {"caster form"});
                    });
     e.Node<IccLichKingTankDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_RAID + 14);
@@ -117,9 +120,13 @@ void DefineLichKing(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
     e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
+    e.Block("icc lich king image hold", Role::Any, &IsLkImageHeld, 0, {"mirror image"});
+    e.Block("icc lich king summon hold", Role::Any, &IsLkSummonHeld, 0,
+            {"force of nature", "feral spirit", "summon water elemental", "summon gargoyle", "shadowfiend"});
     e.Block("icc lich king channel hold", Role::Any, &IsLkChannelHeld, 0,
             {"blizzard", "hurricane", "volley", "mind sear", "rain of fire"});
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("icc lich king hymn hold", Role::Any, &IsLkHymnHeld, 0, {"hymn of hope", "divine hymn"});
     e.Block("icc lich king external hold", Role::Any, &IsLkExternalHeld, 0,
             {"pain suppression", "pain suppression on party", "guardian spirit on party"});
     e.Block("icc lich king beacon hold", Role::Any, &IsLkBeaconHeld, 0,
@@ -136,6 +143,7 @@ void DefineLichKing(EncounterBuilder& e)
                    });
     e.Block("icc lich king avoid aoe", Role::Any, &IsLkLive, Family::AvoidAoe);
     e.Block("icc lich king trap guard", Role::Any, &IsLkTrapNear, Family::SetBehind | Family::RearFlank);
+    e.Block("icc lich king shard guard", Role::Any, &IsLkRearBlind, Family::SetBehind | Family::RearFlank);
     e.Block("icc lich king taunts", Role::Tank, &IsLkLive, Family::Taunt);
     e.Block("icc lich king pickup hold", Role::Any, &IsLkPickupSpellHeld, 0, {"avenger's shield", "death and decay"});
     e.Block("icc lich king tank defensive hold", Role::Tank, &IsLkTankDefensiveHeld, 0, HeldTankDefensiveNames());

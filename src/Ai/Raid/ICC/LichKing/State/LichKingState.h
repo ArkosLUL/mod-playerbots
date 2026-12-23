@@ -108,6 +108,7 @@ struct TrapInfo
 {
     ObjectGuid guid;
     Position pos;
+    uint32 seenMs = 0;
 };
 
 struct TauntDuty
@@ -149,11 +150,14 @@ struct RingPlace
     bool slid = false;
 };
 
+constexpr uint8 NO_WINTER_SEAT = 255;
+
 struct WinterSlot
 {
     bool ranged = false;
     uint8 index = 0;
     bool guard = false;
+    uint8 seat = NO_WINTER_SEAT;
 };
 
 struct LkBotState
@@ -176,6 +180,7 @@ struct LkBotState
     std::string standNote = "none";
 
     bool trap = false;
+    bool trapStep = false;
     ObjectGuid trapGuid;
     Position trapSpot;
     uint32 trapBlockedMs = 0;
@@ -192,6 +197,7 @@ struct LkBotState
     bool boundary = false;
     bool boundaryCone = false;
     bool boundaryFront = false;
+    bool boundaryBlind = false;
     ObjectGuid boundaryAdd;
     Position boundarySpot;
 
@@ -231,6 +237,8 @@ struct LkBotState
 struct LkState
 {
     uint32 pullMs = 0;
+    uint32 paceMs = 0;
+    float pacePct = 100.0f;
 
     uint32 scanMs = 0;
     bool scanned = false;
@@ -240,6 +248,8 @@ struct LkState
     std::unordered_map<ObjectGuid, uint32> addTanked;
     std::unordered_map<ObjectGuid, ObjectGuid> tankHealerOf;
     uint32 shamblingMs = 0;
+    uint8 shamblings = 0;
+    RaidObs::ObsValue<ObjectGuid> help{"lk.help"};
     std::vector<SpiritInfo> spirits;
     std::unordered_map<ObjectGuid, SpiritHold> spiritHolds;
     std::vector<SphereInfo> spheres;
@@ -299,6 +309,8 @@ struct LkState
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
     std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
     uint8 winterNext[2] = {0, 0};
+    uint8 winterSeats = 0;
+    bool winterSeatsOpen = false;
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
@@ -306,6 +318,10 @@ struct LkState
     uint32 infestMs = 0;
     bool infestCasting = false;
     RaidObs::ObsValue<uint8> infest{"lk.infest"};
+    bool infested = false;
+    RaidObs::ObsValue<uint8> infestStop{"lk.infeststop"};
+    uint32 infestStopMs = 0;
+    bool infestStopDone = false;
     uint32 returnMs = 0;
     uint32 harvestMs = 0;
     bool harvestCasting = false;
