@@ -24,9 +24,9 @@ Not clean: the two wipes and uld2 (`603_714`, 5:54, 10 deaths).
 
 **Open failures, ranked.** Seen, not worked on: round 10 only carries out proposal 12.
 
-1. Molgeim's tank holds where a Rune of Death 17-21 yd from the rune covers its spot, since the spot's heading ignores
-   Runes of Death. Molgeim then stands on the rune's centre with +50%: 29 runes in 30 pulls; uld21's tank died to it at
-   2:32 with its healers 45 yd off.
+1. Molgeim's tank holds where a Rune of Death up to 28 yd from the rune covers its spot, since the spot's heading
+   ignores Runes of Death. Molgeim then stands on the rune's centre with +50%: 29 runes at 17-21 yd in 30 pulls, and
+   291 of the 379 s he stood in a rune the new rule takes; uld21's tank died to it at 2:32 with its healers 45 yd off.
 2. A stack shifted off a Rune of Death lies 40-46 yd from Molgeim's tank for 16-37 s in 7 of 30 pulls. No
    clear heading there reaches both tanks, and equal walks always go to the lower heading.
 3. Fusion Punch on tanks with no button left at 2+ charges.
@@ -74,6 +74,16 @@ off a Rune of Death, standing on the far side. The brief's stop rules and its "f
   he steps off the centre. Runes of Death are swept out to 60 yd (40).
 - Reader `--runes` with tests; note `ironassembly.rune`, one verdict per caster.
 
+**Review fixes.**
+
+- No pull unless the spot Molgeim is fought from afterwards is on the floor and 18.5 yd from every Rune of Death.
+  Replayed as first built, `603_740` at 2:42 pulls him onto a rune 19 yd from a Rune of Death, where his tank then
+  holds, so he keeps +50% for up to 29 s; with that spot off the floor, the tank runs between the rune and his
+  designed spot.
+- Casters refuse a rune (`boss`) with the focus over 28 yd from the stand (Brundir excepted, as before), unless it is
+  Molgeim with a bot tank that can pull him. With a player holding him, his tank dead or a player's skull on
+  Steelbreaker, they went to Brundir's rune, mostly out of range (Molgeim 29-39 yd).
+
 **Floor.** No new fixed coordinate. A rune's centre is where a council member stood; a stand moved off it, the pull
 spot and Molgeim's shifted spot ask `GetMapWaterOrGroundLevel`, as the spread ring does, and off the floor the rune,
 the pull or the shift is dropped. Replayed on the 30 pulls, stands reach 36 yd from the anchor and tank spots 26; holes
@@ -106,4 +116,5 @@ Rune of Death 25, up to 18.5 yd 83; 3 deaths to it (uld2 2, uld12 1).
 - All of it out if kills drop under 8 of 10 in any composition with first deaths in Molgeim's phase.
 
 **Question for after the window.** Should Molgeim's tank pick a spot clear of the Rune of Death too (failure 1), so he
-never keeps the +50%? Recommended: yes, if his melee still kills a tank. Not built: a new tank rule, outside proposal 12.
+never keeps the +50%? With that spot covered he had the buff 91% of the time, else 13%. Recommended: yes, if his melee
+still kills a tank. Not built: it moves the tank over 5 yd, outside proposal 12.

@@ -376,7 +376,9 @@ range, then stops at both reaches + 0.5.
 
   A walker goes only if the rune outlives its walk three times over (37 s from the pulse aura's apply
   time). In 20 of 30 pulls Brundir's rune had 0–8 s left at his death, in 10 it had 32–37. The test holds
-  along a straight walk, so nobody turns back.
+  along a straight walk, so nobody turns back. Casters also need the focus, unless it is Brundir,
+  within 28 yd of the stand (their 32 less the 4 they drift), or Molgeim with a bot tank assigned and a
+  pull that can start: held by a player or left without a tank he stays put, 29–39 yd from Brundir's rune.
 - **The tank's answer is his spot, not a second node.** A separate drag-out at `MOVEMENT_COMBAT`
   traded the move slot with the tank spot: 339 flip-flops in one pull, a drag target receding a yard a
   tick because it was recomputed from the bot's live position. The spot moves to `rune + u · (5.5 +
@@ -390,13 +392,15 @@ range, then stops at both reaches + 0.5.
   spots and stops for runes out to 14.5 yd round each designed spot on 8 bearings are on the floor.
 - **Molgeim is dragged through a rune he isn't at.** He comes from his designed side, where that spot
   lies, so his tank standing on it would stop him 13 yd short. While he is over 10 yd off, and until he
-  is within 3, his tank walks 4 yd past the centre instead (`TryGetIronAssemblyRunePullSpot`).
+  is within 3, his tank walks 4 yd past the centre instead (`TryGetIronAssemblyRunePullSpot`). Only when
+  that spot and the one he is fought from are both on the floor and ≥ 18.5 from every Rune of Death, or
+  the pull would park him on the centre with the buff, or run to and fro with his designed spot.
 - **The floor** is asked at run time (the ring's call) for a stand off the centre, the pull spot and
   Molgeim's shifted spot, since the raid's rune can lie past the probed ones; off it, the rune, the pull
   or the shift is dropped.
-- **Known-open:** the tank's heading ignores Runes of Death. One 17–21 yd from Molgeim's rune covers his
-  spot, so his tank holds and he stays on the centre with the buff (one tank dead to his melee in 30
-  pulls, its healers 45 yd off).
+- **Known-open:** the tank's heading ignores Runes of Death. One up to 28 yd from Molgeim's rune can cover
+  his spot, so his tank holds and he stays on the centre with the buff: 291 of the 379 s he stood in a
+  usable rune in 30 pulls (one tank dead to his melee, its healers 45 yd off).
 - **Melee** (non-tank, not `IsRanged`) step into the rune toward the focus, `clamp(d − (melee range −
   1) + 0.5, 3, 4)` deep for a boss `d` off it: behind him so nothing parries, 1 yd inside the edge, in
   reach of a boss that overshot. Only while that spot is in melee range − 1, ≥ 18.5 from every Rune of
@@ -501,8 +505,8 @@ the end; `--defensives`: every tank defensive with the tank's health, the
 member on it and the node that cast it; `--floor`: every member that sank under the floor, with the
 spot it was walking to; `--runes`: Molgeim's phase after Brundir's death, each rune with who stood in it,
 the verdict on it and the nearest Rune of Death, then every dealer's and Molgeim's time at one;
-`--deaths`: by mechanic per phase). Its banner gives the **hard mode verdict**: a kill counts only when the last `alive` value is `1`, Steelbreaker died last; the
-`hdr.cfg.hardmode` toggle alone proves nothing.
+`--deaths`: by mechanic per phase). Its banner gives the **hard mode verdict**: a kill counts only when
+the last `alive` value is `1`, Steelbreaker died last; the `hdr.cfg.hardmode` toggle alone proves nothing.
 `postmortem.py <file> --notes ironassembly.` — `alive` (bit 0 Steelbreaker, 1
 Molgeim, 2 Brundir; **one row per transition — more means the state is not shared**; the snapshot
 stream shows a death only as a boss row that stops appearing), `focus` (what
@@ -513,7 +517,8 @@ suffix names the hazard that shifted the stack, a bare `spread` is the boss-cent
 `spread-rune` that ring squeezed off a rune, `spread-floor` off a hole in the floor, `spread-nofloor`
 no ring bearing on the floor, `rune-power` standing in a Rune of Power), `rune` (a caster's verdict on
 the raid's rune and its centre: `take`, `late` the walk doesn't pay, else what refused the newest one:
-`far` / `death` / `floor` / `overload` / `healers`; `none` without a rune), `slot` (its
+`far` / `death` / `floor` / `overload` / `healers`, or `boss` with the focus out of reach and not coming;
+`none` without a rune), `slot` (its
 index on the spread ring, assigned **once** per bot), `meleerune` (`in` / `walk`, or `none:` what
 stopped it), `meltdown` (a tank's swap role: `hold` / `nopartner` / `taunt` / `run` / `parked` /
 `late`), `meltdownrun` (the latched walkers), `meltstep` (a melee bot's step out: `behind` / `out`,

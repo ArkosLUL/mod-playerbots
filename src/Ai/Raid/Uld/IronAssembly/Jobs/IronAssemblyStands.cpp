@@ -494,20 +494,27 @@ static bool TryGetIronAssemblyCasterRune(PlayerbotAI* botAI, Player* bot, IronAs
 {
     char const* how = "none";
     bool take = PickIronAssemblySoakRune(botAI, soak, how);
-    if (take &&
-        bot->GetExactDist2d(soak.centre.GetPositionX(), soak.centre.GetPositionY()) >
-            ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_RADIUS &&
-        !IronAssemblyRuneRepaysWalk(bot, soak,
-                                    bot->GetExactDist2d(soak.stand.GetPositionX(), soak.stand.GetPositionY())))
+    if (take && !IronAssemblyRuneReachesFocus(botAI, soak))
+    {
+        how = "boss";
+        take = false;
+    }
+    else if (take &&
+             bot->GetExactDist2d(soak.centre.GetPositionX(), soak.centre.GetPositionY()) >
+                 ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_RADIUS &&
+             !IronAssemblyRuneRepaysWalk(bot, soak,
+                                         bot->GetExactDist2d(soak.stand.GetPositionX(), soak.stand.GetPositionY())))
     {
         how = "late";
         take = false;
     }
 
     if (RaidObs::Active())
+    {
+        std::string const verdict = how;
         RaidObs::NoteDerived(bot, "ironassembly.rune",
-                             how == std::string("none") ? how
-                                                        : std::string(how) + " " + RaidObs::DescribeDerived(soak.centre));
+                             verdict == "none" ? verdict : verdict + " " + RaidObs::DescribeDerived(soak.centre));
+    }
 
     return take;
 }

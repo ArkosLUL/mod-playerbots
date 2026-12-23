@@ -93,13 +93,10 @@ SPELL_RUNE_OF_POWER = 63513
 SPELL_RUNE_OF_DEATH = (62269, 63490)
 RUNE_LIFETIME_MS = 37000
 RUNE_YD = 5.0
-# Out of the buff himself, but near enough for melee to hit him from inside it.
 RUNE_BESIDE_YD = 8.5
-# Its aura reaches this far, and ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_ROUTE_RADIUS is as near as a walk may end.
 RUNE_OF_DEATH_YD = 15.4
 RUNE_OF_DEATH_ROUTE_YD = 18.5
 OPENING_STACK = (1577.18, 121.02)
-# The verdict rows round the rune's spot to the yard.
 VERDICT_MATCH_YD = 2.0
 
 
