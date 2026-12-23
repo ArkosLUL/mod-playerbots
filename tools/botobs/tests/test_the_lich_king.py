@@ -845,6 +845,12 @@ class Shockwave(unittest.TestCase):
         self.assertIn("by its victim's lk.tank duty: free 1 cast(s), 3 hit (1 inside, 1 in it within 8 yd, 1 past);"
                       " off 1 cast(s), 0 hit\n", out)
 
+    def test_a_walk_out_from_behind_a_shard_is_counted(self):
+        records = phase_one_only() + [note(25000, SHIV, "lk.boundary", "sight"),
+                                      note(26000, SHIV, "lk.boundary", "none")]
+        self.assertIn("  lk.boundary sight: 1 melee DPS walked out from behind an ice shard 1 time(s)\n",
+                      printed(lk.show_shockwave, load(records)))
+
     def test_a_pull_with_no_shockwave_says_so(self):
         out = printed(lk.show_shockwave, load(phase_one_only()))
         self.assertIn("  no Shockwave cast\n", out)

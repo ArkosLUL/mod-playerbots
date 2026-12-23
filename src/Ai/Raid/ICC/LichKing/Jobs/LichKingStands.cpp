@@ -16,6 +16,7 @@
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "LichKingRound.h"
+#include "LichKingSight.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
@@ -540,6 +541,7 @@ bool CoverHolds(LkState const& st, Player* bot, AddInfo const& add, Position con
 bool PickCover(LkState const& st, Player* bot, AddInfo const& add, Position const& seat, Position& out)
 {
     FloorContext const ctx = FloorContextOf(bot);
+    Creature* boss = BossUnit(bot);
     Position const from = bot->GetPosition();
     Position const& at = add.pos;
     float const base = at.GetAbsoluteAngle(seat);
@@ -555,7 +557,7 @@ bool PickCover(LkState const& st, Player* bot, AddInfo const& add, Position cons
             float const distance = seat.GetExactDist2d(spot);
             if (distance >= best || !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
                 !CoverHolds(st, bot, add, spot) ||
-                (!st.traps.empty() && !SegmentClearOfTraps(st, from, spot)))
+                (!st.traps.empty() && !SegmentClearOfTraps(st, from, spot)) || !SeesFight(st, bot, spot, boss))
                 continue;
 
             found = true;

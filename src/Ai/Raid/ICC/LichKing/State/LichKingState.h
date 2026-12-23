@@ -192,6 +192,7 @@ struct LkBotState
     bool boundary = false;
     bool boundaryCone = false;
     bool boundaryFront = false;
+    bool boundaryBlind = false;
     ObjectGuid boundaryAdd;
     Position boundarySpot;
 

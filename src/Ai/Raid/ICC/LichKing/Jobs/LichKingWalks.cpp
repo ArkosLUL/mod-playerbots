@@ -20,6 +20,7 @@
 #include "LichKingHealers.h"
 #include "LichKingPlague.h"
 #include "LichKingRound.h"
+#include "LichKingSight.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
 #include "LichKingTanks.h"
@@ -309,10 +310,11 @@ Unit* BoundaryCenter(LkState const& st, Player* bot, Unit* pick)
 }
 
 bool BoundaryStandable(LkState const& st, Player* bot, Position const& from, Position const& spot,
-                       FloorContext const& ctx)
+                       FloorContext const& ctx, Unit const* center)
 {
     return FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) &&
-           (st.traps.empty() || (NearestTrap(st, spot) >= TRAP_CLEAR && SegmentClearOfTraps(st, from, spot)));
+           (st.traps.empty() || (NearestTrap(st, spot) >= TRAP_CLEAR && SegmentClearOfTraps(st, from, spot))) &&
+           SeesFight(st, bot, spot, center);
 }
 
 bool BoundaryRingSpot(LkState const& st, Player* bot, Unit* center, bool ownFoul, Position& out)
@@ -344,7 +346,7 @@ bool BoundaryRingSpot(LkState const& st, Player* bot, Unit* center, bool ownFoul
 
             Position const spot(at.GetPositionX() + radius * std::cos(angle),
                                 at.GetPositionY() + radius * std::sin(angle), FLOOR_Z);
-            if (!BoundaryStandable(st, bot, from, spot, ctx))
+            if (!BoundaryStandable(st, bot, from, spot, ctx, center))
                 continue;
 
             bool const spotClean = ShamblingFoul(st, bot, spot, BOUNDARY_ENTER, CONE_ENTER_DEG) == Foul::None;
@@ -383,7 +385,7 @@ bool BoundarySweepSpot(LkState const& st, Player* bot, Unit* center, Position& o
             float const angle = static_cast<float>(k) * 2.0f * pi / BOUNDARY_BEARINGS;
             Position const spot(from.GetPositionX() + radius * std::cos(angle),
                                 from.GetPositionY() + radius * std::sin(angle), FLOOR_Z);
-            if (!BoundaryStandable(st, bot, from, spot, ctx) ||
+            if (!BoundaryStandable(st, bot, from, spot, ctx, center) ||
                 ShamblingFoul(st, bot, spot, BOUNDARY_LEAVE, CONE_LEAVE_DEG) != Foul::None)
                 continue;
 
@@ -429,11 +431,15 @@ void UpdateBoundary(LkState const& st, LkBotState& bs, Player* bot, Unit* pick, 
     Foul const foul = center && (!shambling || (victim && victim != bot))
                           ? ShamblingFoul(st, bot, from, inside, cone, &fouler)
                           : Foul::None;
+    bs.boundaryBlind = false;
     if (foul == Foul::None)
     {
-        bs.boundaryFront =
-            InFrontOfHim(st, bs, bot, pick, boss) && BoundaryRingSpot(st, bot, boss, false, bs.boundarySpot);
-        bs.boundary = bs.boundaryFront;
+        bs.boundaryBlind = center && center == pick && !InSight(bot, from, pick) &&
+                           (BoundaryRingSpot(st, bot, pick, false, bs.boundarySpot) ||
+                            BoundarySweepSpot(st, bot, pick, bs.boundarySpot));
+        bs.boundaryFront = !bs.boundaryBlind && InFrontOfHim(st, bs, bot, pick, boss) &&
+                           BoundaryRingSpot(st, bot, boss, false, bs.boundarySpot);
+        bs.boundary = bs.boundaryBlind || bs.boundaryFront;
         bs.boundaryCone = false;
         bs.boundaryAdd.Clear();
         return;

@@ -14,6 +14,7 @@
 #include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
 #include "ICCSeams.h"
+#include "LichKingSight.h"
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
@@ -136,6 +137,7 @@ void DefineLichKing(EncounterBuilder& e)
                    });
     e.Block("icc lich king avoid aoe", Role::Any, &IsLkLive, Family::AvoidAoe);
     e.Block("icc lich king trap guard", Role::Any, &IsLkTrapNear, Family::SetBehind | Family::RearFlank);
+    e.Block("icc lich king shard guard", Role::Any, &IsLkRearBlind, Family::SetBehind | Family::RearFlank);
     e.Block("icc lich king taunts", Role::Tank, &IsLkLive, Family::Taunt);
     e.Block("icc lich king pickup hold", Role::Any, &IsLkPickupSpellHeld, 0, {"avenger's shield", "death and decay"});
     e.Block("icc lich king tank defensive hold", Role::Tank, &IsLkTankDefensiveHeld, 0, HeldTankDefensiveNames());

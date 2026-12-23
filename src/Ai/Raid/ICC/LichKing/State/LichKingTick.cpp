@@ -23,6 +23,7 @@
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
 #include "LichKingRound.h"
+#include "LichKingSight.h"
 #include "LichKingSpirits.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
@@ -70,6 +71,7 @@ constexpr float HEROIC_DROP_PCT = 50.0f;
 constexpr float HELD_SLACK = 8.0f;
 constexpr uint32 SPIRIT_SETTLE_MS = 3000;
 constexpr uint32 SHAMBLING_SETTLE_MS = 3000;
+constexpr float SHARD_PICK = 8.0f;
 
 void Scan(LkState& st, Creature* boss, uint32 now)
 {
@@ -289,6 +291,7 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot))
         NoteDerived(bot, "lk.boundary",
                     !bs.boundary        ? std::string("none")
+                    : bs.boundaryBlind ? std::string("sight")
                     : bs.boundaryFront ? std::string("front")
                                        : Tag(bs.boundaryCone ? "cone" : "step", bs.boundaryAdd));
 
@@ -586,7 +589,8 @@ void TickLkEncounter(PlayerbotAI* botAI)
     Unit* pick = nullptr;
     bool const shambling = std::any_of(st.adds.begin(), st.adds.end(), [](AddInfo const& add)
                                        { return add.entry == NPC_LK_SHAMBLING_HORROR; });
-    if (live && st.phase == IccLichKingPhaseId::One && (shambling || !st.traps.empty()) && IsRaidDpsBot(bot) &&
+    if (live && st.phase == IccLichKingPhaseId::One &&
+        (shambling || !st.traps.empty() || ShardNear(bot->GetPosition(), SHARD_PICK)) && IsRaidDpsBot(bot) &&
         PlayerbotAI::IsMelee(bot))
         pick = GetLkTarget(botAI);
 

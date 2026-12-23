@@ -114,8 +114,8 @@ What the generic views miss here:
   how far the Shambling's snapshot facing at the landing pointed off the nearer of its lines to him and to
   the median living ranged or healer (up to 60°, 60-120°, past 120°) and those landing with it more than
   8 yd off, with their hits and deaths; then `lk.boundary`, the
-  melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`), or from in front
-  of him to behind him (`front`); then `lk.stand`
+  melee DPS that stepped out of a Shambling's boundary (`step`) or its cone (`cone`), from in front
+  of him to behind him (`front`), or out from behind an ice shard (`sight`); then `lk.stand`
   `addtank fetch`, the free tank's walks to its own Shambling standing over 8 yd off; then its turns
   between `addtank` and `addtank face` and those within 3 s of the last one; then the free
   tank's `icc lich king stand` moves, issued and refused by the movement lock (`wait`) while its last
@@ -1397,6 +1397,10 @@ def show_shockwave(trace: Trace) -> None:
     if any(fronts.values()):
         print(f"  lk.boundary front: {sum(1 for count in fronts.values() if count)} melee DPS stepped from in front"
               f" of him to behind him {sum(fronts.values())} time(s)")
+    sights = {bot: sum(1 for value, _, _ in spans if value == "sight") for bot, spans in boundary.items()}
+    if any(sights.values()):
+        print(f"  lk.boundary sight: {sum(1 for count in sights.values() if count)} melee DPS walked out from behind"
+              f" an ice shard {sum(sights.values())} time(s)")
     fetches = sum(1 for spans in spans_of(trace, "lk.stand").values() for value, _, _ in spans if value == FETCH_NOTE)
     print(f"  lk.stand {FETCH_NOTE} walks: {fetches}")
     turned, quick = face_turns(trace)
