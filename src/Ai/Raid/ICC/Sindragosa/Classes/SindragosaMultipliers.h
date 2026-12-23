@@ -35,7 +35,8 @@ public:
 
 private:
     uint32 _checkedMs = 0;
-    Unit* _holder = nullptr;
+    Unit* _low = nullptr;
+    Unit* _covered = nullptr;
 };
 
 class IccSindragosaTombMultiplier : public Multiplier

@@ -7,7 +7,6 @@
 #include "SindragosaHeals.h"
 
 #include <algorithm>
-#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -17,6 +16,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
+#include "SindragosaUnchained.h"
 
 namespace IccSindragosa
 {
@@ -76,27 +76,27 @@ Player* LowHolder(SgState const& st, Player* bot)
 void AssignHealers(SgState& st, std::vector<Player*> const& members, Creature* boss)
 {
     std::vector<Player*> healers;
+    std::unordered_map<ObjectGuid, uint8> wanted;
     if (boss->IsInCombat())
         for (Player* member : members)
-            if (CanHeal(st, member))
-                healers.push_back(member);
+        {
+            if (!CanHeal(st, member))
+                continue;
 
-    auto const held = std::find_if(members.begin(), members.end(),
-                                   [&](Player* member) { return member->GetGUID() == st.holder; });
-    auto const away = [&](Player* member)
-    {
-        return st.phase == IccSindragosaPhaseId::Last && held != members.end() && CarriesUnchained(member) &&
-               member->GetExactDist2d(*held) > HEAL_REACH;
-    };
-    auto const rank = [&](Player* member)
-    { return std::make_tuple(away(member), HealerRank(member), member->GetGUID()); };
-    std::sort(healers.begin(), healers.end(), [&](Player* a, Player* b) { return rank(a) < rank(b); });
+            if (HealDuty const duty = HealPlaceDuty(st, member); duty != HealDuty::None)
+                wanted[member->GetGUID()] = static_cast<uint8>(duty);
+            else
+                healers.push_back(member);
+        }
+
+    std::sort(healers.begin(), healers.end(),
+              [](Player* a, Player* b)
+              { return std::make_pair(HealerRank(a), a->GetGUID()) < std::make_pair(HealerRank(b), b->GetGUID()); });
 
     size_t const raid = RaidHealerCount(healers.size());
-    std::unordered_map<ObjectGuid, uint8> wanted;
     for (size_t i = 0; i < healers.size(); ++i)
-        wanted[healers[i]->GetGUID()] = static_cast<uint8>(
-            i < healers.size() - raid && !away(healers[i]) ? HealDuty::Tanks : HealDuty::Raid);
+        wanted[healers[i]->GetGUID()] =
+            static_cast<uint8>(i < healers.size() - raid ? HealDuty::Tanks : HealDuty::Raid);
 
     std::vector<ObjectGuid> gone;
     for (auto const& entry : st.healer)

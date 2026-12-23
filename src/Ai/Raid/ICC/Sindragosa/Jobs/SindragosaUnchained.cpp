@@ -181,7 +181,8 @@ bool LastGripNear(SgState const& st, uint32 now)
     if (!st.lastMs)
         return false;
 
-    bool const again = st.coldEndMs && static_cast<int32>(st.coldEndMs - st.lastMs) > 0;
+    bool const again =
+        st.coldEndMs && static_cast<int32>(st.coldEndMs - st.lastMs) > static_cast<int32>(LAST_GRIP_FROM_MS);
     uint32 const due = again ? st.coldEndMs + LAST_GRIP_AGAIN_MS : st.lastMs + LAST_GRIP_FROM_MS;
     int32 const past = static_cast<int32>(now - due);
     return past >= -static_cast<int32>(LAST_GRIP_LEAD_MS) && past <= static_cast<int32>(LAST_GRIP_SPREAD_MS);
@@ -412,7 +413,7 @@ bool KeepsHealPlace(SgState& st, Player* member, uint16 slot, Creature* boss)
     return false;
 }
 
-void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss)
+void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uint32 now)
 {
     bool const tomb = FindTomb(st, st.newestTomb) != nullptr;
     std::unordered_set<ObjectGuid> shedding;
@@ -431,13 +432,13 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss)
                   return std::make_pair(BuffetStacks(a, boss), a->GetGUID()) <
                          std::make_pair(BuffetStacks(b, boss), b->GetGUID());
               });
+    bool const cold = LastGripNear(st, now) || ColdCast(boss);
     for (Player* member : healers)
     {
         Aura const* magic = member->GetAura(SPELL_SG_UNCHAINED_MAGIC);
         bool const stacked = BuffetStacks(member, boss) >= LAST_SHED_STACKS && (tomb || !st.beaconed.empty());
         if (!magic || magic->GetDuration() < LAST_OUT_LEAST_MS || member->HasAura(SPELL_SG_INSTABILITY) || stacked ||
-            st.unchained.count(member->GetGUID()) || shedding.count(member->GetGUID()) || IsBeaconed(member) ||
-            ColdCast(boss))
+            st.unchained.count(member->GetGUID()) || shedding.count(member->GetGUID()) || IsBeaconed(member) || cold)
             continue;
 
         for (uint16 slot : {LAST_HEAL_SLOT, LAST_RAID_SLOT})
@@ -573,7 +574,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     };
 
     if (st.phase == IccSindragosaPhaseId::Last)
-        RelayHealers(st, healers, boss);
+        RelayHealers(st, healers, boss, now);
 
     for (Player* member : healers)
         if (!Relays(st, member))
@@ -658,6 +659,14 @@ bool HealsFromPlace(SgState const& st, Player* bot)
 {
     auto const itr = st.unchained.find(bot->GetGUID());
     return Relays(st, bot) && CarriesUnchained(bot) && itr != st.unchained.end() && HealPlace(itr->second);
+}
+
+HealDuty HealPlaceDuty(SgState const& st, Player* bot)
+{
+    if (!HealsFromPlace(st, bot))
+        return HealDuty::None;
+
+    return st.unchained.at(bot->GetGUID()) == LAST_HEAL_SLOT ? HealDuty::Tanks : HealDuty::Raid;
 }
 
 std::string CarrierSlotName(uint16 slot) { return slot == CARRIER_PARK ? "park" : std::to_string(slot); }

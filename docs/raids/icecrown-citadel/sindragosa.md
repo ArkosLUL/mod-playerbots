@@ -168,7 +168,8 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
 - **Holder cover** (`sg.cover`): a holder without one gets the nearest healer bot's Pain
   Suppression, Guardian Spirit or Hand of Sacrifice (from 50% of the paladin's own health) in that
   spell's range (Hand of Sacrifice's 30 yd misses T from H) and sight, unchained-held healers
-  skipped; every such external lasts 8 s or more. Due in the last phase on a holder under 35%
+  skipped; every such external lasts 8 s or more, and in the last phase a live multiplier zeroes the
+  class actions that would put a second one on it. Due in the last phase on a holder under 35%
   health, held carriers allowed: a healer not held first, then one not mid-cast, a priest, the
   nearest; on the ground from 1.5 s before a Blistering Cold lands until 4 s after, and 8 s from her
   first landing; in the last phase from 18 s after a breath or through one, while no swap relieves
@@ -232,8 +233,9 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   one stops, lets Instability run out, gives its place up and hides until clean, then may go out
   again; one without a place hides silent. On its place it also holds when beaconed, within 5 s of
   the next landing at 3 stacks, with another carrier within 20.5 yd, and from 5.5 s before her
-  earliest last-phase Icy Grip (36 s in, 60 s after a Cold) for 18.5 s; it doesn't wait there for
-  the next cast (`stay`). Once in the last phase, a holy paladin carrier casts Divine Shield and a
+  earliest last-phase Icy Grip (36 s in, 60 s after a last-phase Cold, never after a ground one that
+  ends in it) for 18.5 s, when no carrier goes out either; it doesn't wait there for the next cast
+  (`stay`). Once in the last phase, a holy paladin carrier casts Divine Shield and a
   mage carrier Ice Block, cancelled as soon as it lands, not while beaconed, tombed or under her
   Blistering Cold cast, nor under Forbearance or Hypothermia. Heroic: carriers walk to their place
   while they carry Unchained Magic or Instability, cutting a cast (one finished on the way stacks
@@ -325,9 +327,11 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
 - **Heal split** (`sg.healer`): in combat, healer bots alive, untombed and not unchained-held rank holy
   paladin, discipline priest, druid, shaman, holy priest; the last two in five, rounded, at least one
   from two healers, heal the raid (`2`), the rest the tanks (`1`), a lone one too, re-split each duty
-  pass; a last-phase carrier over 38 yd from the holder ranks last and heals the raid. While the
+  pass. A relayed carrier stays out of that split, so its short turns to cast move nobody: on place 1
+  it heals the tanks, S, H and M lying 36-44 yd off, on 2 the raid. While the
   last-phase holder is under 60%, in reach and sight, its healers heal only it: a live multiplier
-  zeroes party heals, cures and party buffs on anyone else, and beacons wait. Else each heals
+  zeroes party heals, cures, party buffs and protective spells on anyone else, and beacons wait. Else
+  each heals
   the lowest of its side in reach and sight, tanks under `AlmostFullHealth`, the rest under
   `MediumHealth`, but first and under `AlmostFullHealth` a beaconed non-tank, so it lives through its
   Ice Tomb hit, and a prisoner of its side once Asphyxiation has removed 69700 (in sight only from
@@ -727,7 +731,16 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
 - The core casts Unchained Magic every 30-35 s and beacons every 18-22 s in the last phase; the real
   server 80 s and about 16 (two 25H kill videos, Deadly Boss Mods, BigWigs), so ours silence three to
   four times the healing. Unreported; no local change to suit the bots.
-- An external pressed by a silent carrier stacks one Instability among the raid.
+- An external pressed by a silent carrier stacks one Instability among the raid, and a relayed carrier
+  beaconed with Instability drops it on its walk to the tomb spot: the beacon's 7 s leave no wait.
+- On b126547b0, e6b08333b and 51896ce62 the free tank, waiting out a beacon or coming off a Cold run,
+  stood within 20 yd of the last phase's place 1 for 8% of the 25H last phase outside Colds: its
+  carrier holds then, or drops up to 2 stacks on it.
+- Externals spent on a low holder are missing at the breath: replayed on those builds, the last-phase
+  breaths on a holder at 5 stacks (3 for a warrior or druid) with none left rise from 29 to 50 of 130
+  at 25H and from 111 to 156 of 341 at 25N, carriers pressing first or last alike.
+- Class actions spend last-phase externals off the holder: on those builds 36 of 116 at 25H and 47 of
+  233 at 25N, a dying discipline priest's own Pain Suppression or a Guardian Spirit on a raider.
 - Last-phase tombs die under their Buffet hiders: on b126547b0 `buffet cover` failed all 30 25N and 28
   of 29 graded 25H pulls. Tomb damage below its floor is DoTs and procs landed before it; periodic ticks
   are untraced, so a trace shows the fall, not the source.

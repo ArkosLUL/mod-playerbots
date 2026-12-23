@@ -434,6 +434,14 @@ Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)
     return holder;
 }
 
+Player* GetSgCoveredHolder(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    Player* holder =
+        st && st->phase == IccSindragosaPhaseId::Last ? PlayerOf(botAI->GetBot(), st->holder) : nullptr;
+    return holder && Covered(holder) ? holder : nullptr;
+}
+
 Unit* GetSgFreedomTarget(PlayerbotAI* botAI)
 {
     SgState const* st = LiveStateOf(botAI);

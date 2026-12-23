@@ -13,8 +13,11 @@
 #include "GenericSpellActions.h"
 #include "SindragosaCommon.h"
 #include "SindragosaHeals.h"
+#include "SindragosaSupport.h"
+#include "PaladinActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "PriestActions.h"
 #include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 #include "SpellInfo.h"
@@ -73,7 +76,15 @@ bool AidsMember(Action* action)
 {
     return dynamic_cast<HealPartyMemberAction*>(action) || dynamic_cast<CastAoeHealSpellAction*>(action) ||
            dynamic_cast<CurePartyMemberAction*>(action) || dynamic_cast<BuffOnPartyAction*>(action) ||
-           dynamic_cast<GroupBuffOnPartyAction*>(action) || dynamic_cast<BuffOnMainTankAction*>(action);
+           dynamic_cast<GroupBuffOnPartyAction*>(action) || dynamic_cast<BuffOnMainTankAction*>(action) ||
+           dynamic_cast<CastProtectSpellAction*>(action);
+}
+
+bool CastsExternal(Action* action)
+{
+    return dynamic_cast<CastPainSuppressionOnPartyAction*>(action) ||
+           dynamic_cast<CastGuardianSpiritOnPartyAction*>(action) ||
+           dynamic_cast<CastHandOfSacrificeOnPartyAction*>(action);
 }
 }
 
@@ -99,10 +110,17 @@ float IccSindragosaHolderHealMultiplier::GetValue(Action* action)
     if (now != _checkedMs)
     {
         _checkedMs = now;
-        _holder = GetSgLowHolder(botAI);
+        _low = GetSgLowHolder(botAI);
+        _covered = GetSgCoveredHolder(botAI);
     }
 
-    return _holder && action && AidsMember(action) && action->GetTarget() != _holder ? 0.0f : 1.0f;
+    if (!action)
+        return 1.0f;
+
+    if (_covered && CastsExternal(action) && action->GetTarget() == _covered)
+        return 0.0f;
+
+    return _low && AidsMember(action) && action->GetTarget() != _low ? 0.0f : 1.0f;
 }
 
 IccSindragosaTombMultiplier::Kind const& IccSindragosaTombMultiplier::KindOf(Action* action)

@@ -190,7 +190,9 @@ f6aff54e5, 28 clean of 60 on 51896ce62.
 **Open questions:** 388's floor: r29's own back-out (30% if tombs still
 standing freeze somebody) fired, but 40% is the user's number. Recommended:
 keep 40%, since it is the late break, not the floor, that freezes, and look at
-that break after 399 is judged.
+that break after 399 is judged. Keep last-phase Guardian Spirits for the
+holder? Class actions put 21 of 116 25H externals on damage dealers and other
+healers. Recommended: yes.
 
 ## Round 31 (399; w208 on e6b08333b, w209 on 51896ce62)
 
@@ -238,10 +240,12 @@ stacks, under its line of 12; `246 breath buttons` misses 0 and 1 (3, 3).
 
 - (a) `RelayHealers`, `RelayStops`, `LastHealSpot` in
   `Jobs/SindragosaUnchained`: State, and the boss doc's Duties. To 2
-  Instability, shed from 3 Buffet.
+  Instability, shed from 3 Buffet; nobody goes out while her Icy Grip is near.
 - (b) `COVER_LOW_PCT` 35 in `AssignCover`; Hand of Sacrifice from 50% of the
-  paladin's own health (it died in 6 of 16 last-phase ones).
-- (c) `AssignHealers` deals a lone healer the tanks; `GetSgLowHolder` (60%)
+  paladin's own health (it died in 6 of 16 last-phase ones). No class action
+  adds a second one to a covered holder (`GetSgCoveredHolder`).
+- (c) `AssignHealers` deals a lone healer the tanks, and a relayed one its
+  place's side, 1 tanks, 2 raid, out of the split; `GetSgLowHolder` (60%)
   and the multiplier `icc sindragosa holder heal`; `ShedsFirst` in
   `UpdateSwap`: a free tank at 2 stacks sheds first while the holder has 4 or
   fewer and a tomb stands or lands within 2 s.
