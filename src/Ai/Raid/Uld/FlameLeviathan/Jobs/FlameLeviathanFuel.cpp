@@ -12,7 +12,6 @@
 #include "FlameLeviathanCatapult.h"
 #include "Group.h"
 #include "Player.h"
-#include "Playerbots.h"
 #include "Timer.h"
 #include "Unit.h"
 #include "Vehicle.h"
@@ -84,8 +83,8 @@ std::vector<Player*> FlameLeviathanCratesOwedTo(FlameLeviathanState const& state
     for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
     {
         Player* member = gref->GetSource();
-        if (!member || member == bot || !GET_PLAYERBOT_AI(member) ||
-            FlameLeviathanSeatOf(member) != FlameLeviathanSeat::DemolisherGunner || !FlameLeviathanCrewUsable(member))
+        if (!member || member == bot || FlameLeviathanSeatOf(member) != FlameLeviathanSeat::DemolisherGunner ||
+            !FlameLeviathanCrewUsable(member))
             continue;
 
         Unit* hull = FlameLeviathanRiddenVehicle(member);

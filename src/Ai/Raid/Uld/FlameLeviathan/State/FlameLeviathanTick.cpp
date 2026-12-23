@@ -144,8 +144,9 @@ void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
     ElectVentReserve(state, bot, boss);
     OrderFlameLeviathanSiegeEngines(state, bot, boss);
 
-    TickTurrets(state, bot, boss);
+    TickTurrets(state, boss);
     TickSeats(state, bot);
+    TickCatapultSlots(state, bot, boss);
 }
 }
 

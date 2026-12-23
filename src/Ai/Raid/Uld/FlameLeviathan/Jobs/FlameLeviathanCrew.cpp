@@ -295,8 +295,8 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
         {
             uint32 const age = getMSTimeDiff(state.claimMs[guid], now);
             bool const flying = kind == FlameLeviathanSeat::OnFoot && member->HasAura(SPELL_FL_HOOKSHOT_AURA);
-            bool const keep =
-                kind == FlameLeviathanSeat::Catapult || flying || age < ULDUAR_FL_SEAT_CLAIM_GRACE_MS;
+            bool const keep = kind == FlameLeviathanSeat::Catapult || flying ||
+                              (kind != FlameLeviathanSeat::LeviathanSeat && age < ULDUAR_FL_SEAT_CLAIM_GRACE_MS);
             if (!keep || age >= ULDUAR_FL_SEAT_CLAIM_MS)
             {
                 state.seatClaims.erase(guid);

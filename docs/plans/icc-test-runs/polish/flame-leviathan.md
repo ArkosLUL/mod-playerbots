@@ -173,6 +173,22 @@ lifts again, only while no crate lies in the arena.
 At 10 only two demolisher gunners are left for the lifts, one while the other
 rides, so run a 10-man check once 25 has passed.
 
+### Review
+
+- **Shared code touched:** `PlayerbotAI::CastVehicleSpell(spell, x, y, z)`, called
+  only by this boss. The led rocket goes through it, and it refused any aim over
+  60 degrees off the gun's front, then turned the gun wrong by the hull's own
+  heading. Of the 4344 lift shots of demolisher gunners in the 30 pulls, 2556 lie
+  outside that arc off the hull's front, and 1632 stay outside after the wrong
+  turn. Now it fires at any angle within 100 yd, as the overload for a unit target
+  does, and turns the gun the right way beyond.
+- The 10 s limit on the wait for a full bar started over when the wave's first
+  gunner landed on him: for one scan he counted as rider and claim.
+- The next thrower's place for crates skips a demolisher that is chased or has no
+  usable driver, since it cannot throw; before, it held the place all the same.
+- Bots now leave crates to a human gunner on an emptier demolisher too, and a grab
+  that failed after the 2 s of giving way no longer starts those 2 s again.
+
 ### Bugs met, not fixed
 
 **Question 1.** A driver that kites or dodges throws nothing, because the urgent

@@ -143,7 +143,10 @@ bool FlameLeviathanVehicleAction::Execute(Event /*event*/)
         _catapultSinceMs = 0;
 
     if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::DemolisherGunner)
+    {
         _turnWaitMs = 0;
+        _crateYieldMs = 0;
+    }
 
     Unit* target = FlameLeviathanWeaponTarget(_sight, bot, _vehicleBase);
 
@@ -487,13 +490,12 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
     { return !grabInfo || !charm || vehicle->GetSpellHistory()->HasGlobalCooldown(grabInfo); };
 
     FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
-    bool yielding = false;
+    bool contested = false;
     if (!loadHeld && demolisher && state && FlameLeviathanHasCrateRoom(*state, bot, demolisher) && !grabOnCooldown())
     {
         uint32 const now = getMSTime();
         bool const yielded = _crateYieldMs && getMSTimeDiff(_crateYieldMs, now) >= ULDUAR_FL_CRATE_YIELD_MS;
-        std::vector<Player*> const owed =
-            yielded ? std::vector<Player*>() : FlameLeviathanCratesOwedTo(*state, bot, demolisher);
+        std::vector<Player*> const owed = FlameLeviathanCratesOwedTo(*state, bot, demolisher);
         GuidVector npcs = AI_VALUE(GuidVector, "nearest npcs");
         for (auto const& guid : npcs)
         {
@@ -507,8 +509,9 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
             if (std::any_of(owed.begin(), owed.end(), [crate](Player* gunner)
                             { return crate->GetDistance(gunner) < ULDUAR_FL_CRATE_GRAB_RANGE; }))
             {
-                yielding = true;
-                continue;
+                contested = true;
+                if (!yielded)
+                    continue;
             }
 
             float const flight = crate->GetExactDist(bot) / ULDUAR_FL_GRAB_CRATE_SPEED;
@@ -525,11 +528,11 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
             }
         }
 
-        if (yielding && !_crateYieldMs)
+        if (contested && !_crateYieldMs)
             _crateYieldMs = now;
     }
 
-    if (!yielding)
+    if (!contested)
         _crateYieldMs = 0;
 
     if (Unit* frozen = FlameLeviathanFrozenVehicle(bot, _vehicleBase, 0.0f, ULDUAR_FL_MORTAR_MAX_RANGE))

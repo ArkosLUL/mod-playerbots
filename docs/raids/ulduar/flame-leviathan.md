@@ -111,11 +111,11 @@ vehicle (`TARGET_UNIT_VEHICLE`). The seat pays for Increased Speed, so nothing r
 demolisher's energy.
 
 **Crates go where they fit.** A gunner grabs only while the whole +25 fits the bar, the crate still
-flying to it counted (`FlameLeviathanHasCrateRoom`), and leaves a crate to any gunner with room who
-reaches it too and ranks ahead (`FlameLeviathanCratesOwedTo`): the next riders in turn, then the
-emptiest demolisher. After `ULDUAR_FL_CRATE_YIELD_MS` (2 s) of that it takes one anyway. Grabbing up
-to a ceiling of 75, above the whole bar, spilled 40% of the crate energy while demolishers sat `dry`
-36% of a pull.
+flying to it counted (`FlameLeviathanHasCrateRoom`), and leaves a crate to any gunner, human or bot,
+with room who reaches it too and ranks ahead (`FlameLeviathanCratesOwedTo`): the next riders in
+turn, a chased or driverless demolisher's skipped, then the emptiest demolisher. After
+`ULDUAR_FL_CRATE_YIELD_MS` (2 s) of that it takes one anyway. Grabbing up to a ceiling of 75, above
+the whole bar, spilled 40% of the crate energy while demolishers sat `dry` 36% of a pull.
 
 A demolisher under `ULDUAR_FL_CRATE_DETOUR_ENERGY` (15), or the next rider's while a seat on him
 waits, detours to a crate within `ULDUAR_FL_CRATE_DETOUR_RADIUS` (60), only to 41 yd of it (the
