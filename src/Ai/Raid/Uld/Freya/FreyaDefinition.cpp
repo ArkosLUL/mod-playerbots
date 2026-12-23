@@ -16,6 +16,7 @@
 #include "Strategy.h"
 #include "FreyaActions.h"
 #include "UldEncounterGate.h"
+#include "FreyaBurn.h"
 #include "FreyaCommon.h"
 #include "FreyaDefensives.h"
 #include "FreyaHazards.h"
@@ -273,6 +274,11 @@ void DefineFreya(EncounterBuilder& e)
 
     e.Block("freya snaplasher kite reach guard", Role::Melee, FreyaMeleeReachIntoKite, Family::Charge, {"reach melee"});
     e.Block("freya snaplasher kite behind guard", Role::Melee, FreyaMeleeBehindIntoKite, Family::SetBehind);
+
+    e.Block("freya burn stand", Role::Melee, IsFreyaBurnMeleeStanding,
+            Family::SetBehind | Family::MoveOutOfEnemyContact);
+    e.Block("freya burn reach guard", Role::Melee, IsFreyaBurnReachHeld, Family::Charge, {"reach melee"});
+    e.Block("freya burn tank stand", Role::Tank, IsFreyaBurnTankStanding, Family::TankFace);
 
     e.Multiplier<FreyaGroundTremorCastGateMultiplier>(Family::Spell);
     e.BetweenPulls(&InConservatory, [](EncounterBuilder& s)

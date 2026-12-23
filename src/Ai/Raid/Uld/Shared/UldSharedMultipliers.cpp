@@ -261,10 +261,10 @@ UlduarBurstWindowMultiplier::BurstWindow UlduarBurstWindowMultiplier::EvaluateWi
 
     if (freya)
     {
-        bool const finalPhase =
-            !freya->HasAura(SPELL_ATTUNED_TO_NATURE) || freya->GetHealthPct() <= FREYA_LUST_FALLBACK_PCT;
+        bool const burn = !freya->HasAura(SPELL_ATTUNED_TO_NATURE) ||
+                          freya->GetHealthPct() <= FREYA_LUST_FALLBACK_PCT || IsFreyaBurn(botAI);
 
-        return {finalPhase, finalPhase};
+        return {burn, burn};
     }
 
     if (thorim)

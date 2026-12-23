@@ -7,6 +7,7 @@
 #include "FreyaTanks.h"
 
 #include "Creature.h"
+#include "FreyaBurn.h"
 #include "FreyaHazards.h"
 #include "FreyaTargets.h"
 #include "Group.h"
@@ -201,7 +202,7 @@ Player* GetFreyaRedirectTank(PlayerbotAI* botAI, Player* bot, Unit*& dumpTarget)
         }
     }
 
-    if (snaplasher || conservator)
+    if (snaplasher || (conservator && !IsFreyaBurn(botAI)))
     {
         if (Player* assistTank = GetGroupAssistTank(bot, 0))
         {
@@ -256,7 +257,7 @@ bool IsFreyaTankHoldDue(PlayerbotAI* botAI, Player* bot)
     if (!boss || !boss->IsAlive())
         return false;
 
-    if (!PlayerbotAI::IsMainTank(bot) || boss->GetVictim() != bot)
+    if (!PlayerbotAI::IsMainTank(bot) || boss->GetVictim() != bot || IsFreyaBurn(botAI))
         return false;
 
     if (boss->GetExactDist2d(&ULDUAR_FREYA_TANK_ANCHOR) <= ULDUAR_FREYA_TANK_LEASH)

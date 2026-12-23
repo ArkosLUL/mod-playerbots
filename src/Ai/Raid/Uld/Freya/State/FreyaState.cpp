@@ -19,10 +19,12 @@ namespace
 {
 constexpr uint32 FREYA_ARMY_STALE_MS = 1000;
 constexpr uint32 FREYA_TANK_HEAL_STALE_MS = 1000;
+constexpr uint32 FREYA_BURN_STALE_MS = 1000;
 }
 
 RaidInstanceState<FreyaArmyState> freyaArmyStates;
 RaidInstanceState<FreyaTankHealState> freyaTankHealStates;
+RaidInstanceState<FreyaBurnState> freyaBurnStates;
 
 FreyaArmyState const* FreyaArmyStateOf(PlayerbotAI* botAI)
 {
@@ -45,6 +47,19 @@ FreyaTankHealState const* FreyaTankHealStateOf(PlayerbotAI* botAI)
 
     FreyaTankHealState const* state = freyaTankHealStates.Find(bot->GetInstanceId());
     if (!state || !state->scanMs || GetMSTimeDiffToNow(state->scanMs) > FREYA_TANK_HEAL_STALE_MS)
+        return nullptr;
+
+    return state;
+}
+
+FreyaBurnState const* FreyaBurnStateOf(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !bot->GetInstanceId() || !BossStateGateLive(botAI, ULD_BOSS_FREYA))
+        return nullptr;
+
+    FreyaBurnState const* state = freyaBurnStates.Find(bot->GetInstanceId());
+    if (!state || !state->scanMs || GetMSTimeDiffToNow(state->scanMs) > FREYA_BURN_STALE_MS)
         return nullptr;
 
     return state;

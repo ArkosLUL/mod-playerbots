@@ -9,6 +9,7 @@
 
 #include "Define.h"
 #include "ObjectGuid.h"
+#include "Position.h"
 #include "RaidObs.h"
 
 #include <unordered_map>
@@ -30,9 +31,20 @@ struct FreyaTankHealState
     uint32 scanMs = 0;
 };
 
+struct FreyaBurnState
+{
+    RaidObs::ObsValue<uint32> stacks{"freya.stacks"};
+    RaidObs::ObsValue<bool> burning{"freya.burn"};
+    RaidObs::ObsValue<Position> spore{"freya.burnspore"};
+    uint32 sporeMs = 0;
+    uint32 scanMs = 0;
+};
+
 FreyaArmyState const* FreyaArmyStateOf(PlayerbotAI* botAI);
 
 FreyaTankHealState const* FreyaTankHealStateOf(PlayerbotAI* botAI);
+
+FreyaBurnState const* FreyaBurnStateOf(PlayerbotAI* botAI);
 
 void TickFreya(PlayerbotAI* botAI);
 }

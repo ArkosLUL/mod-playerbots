@@ -6,6 +6,7 @@
 
 #include "FreyaDefensives.h"
 
+#include "FreyaBurn.h"
 #include "Group.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -43,6 +44,9 @@ namespace
 {
 Unit* GetFreyaForHold(PlayerbotAI* botAI)
 {
+    if (IsFreyaBurn(botAI))
+        return nullptr;
+
     Unit* freya = GetFreyaScan(botAI).Boss();
     if (!freya)
         freya = GetFreyaBossByEntry(botAI);

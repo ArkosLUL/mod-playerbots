@@ -7,6 +7,7 @@
 #include "FreyaSpores.h"
 
 #include "Creature.h"
+#include "FreyaBurn.h"
 #include "FreyaHazards.h"
 #include "Group.h"
 #include "Player.h"
@@ -65,7 +66,7 @@ Unit* GetFreyaTargetSpore(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
 
-    if (PlayerbotAI::IsMelee(bot))
+    if (PlayerbotAI::IsMelee(bot) && !IsFreyaBurn(botAI))
         if (Unit* parked = GetFreyaConservatorSpore(GetFreyaScanUnitByEntry(botAI, NPC_ANCIENT_CONSERVATOR)))
             return parked;
 
@@ -169,6 +170,10 @@ bool IsFreyaHealingSporeDue(PlayerbotAI* botAI, Player* bot)
 
     if (PlayerbotAI::IsTank(bot))
         return false;
+
+    Position const burnSpot = GetFreyaBurnMeleeSpot(botAI);
+    if (burnSpot != Position())
+        return IsFreyaBurnMeleeDue(botAI, burnSpot);
 
     if (bot->HasAura(SPELL_POTENT_PHEROMONES))
         return false;

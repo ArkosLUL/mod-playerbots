@@ -7,8 +7,11 @@ removes **2**, a trio member **10**, the Ancient Conservator **25**. `EVENT_FREY
 second one stacked on it; clearing one early pulls the next in after **5s**, and after the sixth the
 aura drops regardless.
 `SpawnWave` rolls trio / Conservator / lashers per block of three, so a pull has exactly two of each.
-In 25-man the trio is 2.28M health inside 60s, a ~38k raid DPS floor. Lifebinder's Gift repeats every
-45s, so Eonar's Gift always overlaps a trio kill.
+Lifebinder's Gift repeats every 45s, so Eonar's Gift always overlaps a trio kill.
+
+**Health grows 20% per living Elder** (Growth of Nature 62716, on Freya and every add), on top of this server's
+scaling (1.3 for her, 1.39 for adds). In 25-man with three up: Freya 8.70M, Conservator 4.93M, ten lashers 5.22M,
+the trio 5.08M, an ~85k raid DPS floor inside its 60s.
 
 Freya spawns at **(2338.46, −52.33, 425.55)**, and the room floor is solid over x 2300-2400 /
 y −30..−80 at z 423-426: there is no hole to path around. **It is not the water; do not re-litigate
@@ -22,9 +25,9 @@ rules stand the generic pickers down. The trio target changes several times per 
 converges, which a group icon cannot carry without one bot spamming `SetTargetIcon` for the rest to
 read back a tick later. A human's own marks are not honoured here.
 
-Priority is Eonar's Gift > Ancient Conservator > trio slot > Detonating Lasher > Freya (for ranged, a low
-lasher on a player goes ahead of the Gift and a lasher tail ahead of the trio,
-[below](#detonating-lasher-waves)); once any trio member is below `ULDUAR_FREYA_TRIO_SYNC_WINDOW_PCT`
+Priority is Eonar's Gift > Ancient Conservator (none in [the burn](#the-burn-under-a-conservator-sixth)) > trio
+slot > Detonating Lasher > Freya (for ranged, a low lasher on a player goes ahead of the Gift and a lasher tail
+ahead of the trio, [below](#detonating-lasher-waves)); once any trio member is below `ULDUAR_FREYA_TRIO_SYNC_WINDOW_PCT`
 (30%) the trio outranks the other adds, and once every member is in the release band nothing pulls a bot
 away. A bot keeps its current target unless something strictly higher on that list is up, so add churn
 cannot reset swing timers; the trio slot is exempt, since the split is already stable and stickiness
@@ -76,7 +79,7 @@ each Gift that lives heals every member about 30%, and three took one past two m
 Snaplasher (32916), Storm Lasher (32919) and Ancient Water Spirit (33202) each start their *own* 11s
 revive timer on death and come back unless all three are down when it expires (`ReviveWithAllies`
 aborts on `DATA_TRIO_DOWN >= 3`). A revived member removes no further stacks, so a raid that keeps
-missing the window makes no progress at all. Their health differs (`creature_template`
+missing the window makes no progress at all. Their health differs (template values, `creature_template`
 `difficulty_entry_1`), which is what makes the sync hard:
 
 | Add | 10-man | 25-man |
@@ -157,10 +160,12 @@ The only counter is Potent Pheromones (64321, the id that lands on players; 6254
 aura), a **6 yd** ally aura on a Healthy Spore. Measured raid uptime is **30.7%** for the pheromones
 against **8.2%** for the Grip, which is why the spore node sits at `ACTION_RAID + 2` rather than over
 the hazard dodges: the shelter is worth holding, not worth dying for.
-The Conservator summons the spores itself (62566, an 8s periodic triggering directional summons
-62582 / 62591 / 62592 / 62593 at radius index 9 = **20 yd**), and they despawn after 22s, so they
-always sit 20 yd from the boss: **melee can never be sheltered and in melee range at once unless the
-boss is brought to a spore.**
+The Conservator summons the spores itself (62566, whose 8s period the core corrects to **2s**,
+`SpellInfoCorrections.cpp`, triggering directional summons 62582 / 62591 / 62592 / 62593 at radius index 9 =
+**20 yd**), and they despawn after 24s, so they always sit 20 yd from the boss: **melee can never be sheltered
+and in melee range at once unless the boss is brought to a spore.** They land front-left of its facing, so one
+that stands still piles up to a dozen on one spot, and the spot it is parked on fades about 24s after it left
+the place it dropped them from.
 
 **Splitting the raid by compass quadrant was rejected on evidence, do not re-derive it.** The four
 summons' `ImplicitTargetA` 82-85 are **caster-relative** (front-left, back-left and so on), not world
@@ -192,6 +197,34 @@ arrives, `IsDuplicateMove` rejects the repeat from the second tick on, and the t
 the DPS chase, which walks the bot back out of the aura: 840 of 1865 spore move requests in one pull.
 Bots stop at `ULDUAR_FREYA_SPORE_STAND_RANGE` (4 yd), and the trigger also stands down inside
 `SPORE_RADIUS - 1`, since the aura lands a moment after the bot is inside 6 yd.
+
+## The burn under a Conservator sixth
+
+**When the sixth wave is an Ancient Conservator, the raid burns Freya while it lives** (user's choice, on
+[trial](#test-runs)); any other sixth wave is cleared first, like the first five. Three recorded guild kills do
+it. She can die at any stack count, and 25 stacks cost less in healing than the Conservator's health costs in
+time.
+
+`UpdateFreyaBurn` keeps `FreyaBurnState`, on while a Conservator lives, no other add does, and the stacks are under
+`ULDUAR_FREYA_STACKS_WITH_A_WAVE_TO_COME`: 45, its own 25 plus the 20 a wave still to come holds at least. Not 25,
+since an add that despawns keeps its dose on her. It ends with the Conservator, not with the stacks. While on:
+
+- **Everything goes on her:** burst and Bloodlust open, the Conservator leaves the DPS priority (the Gift stays first),
+  Misdirection and Tricks go to Freya's holder, and the add tank's buttons and externals are released, no trio
+  being left to save them for.
+- **The raid shares one spore spot** (`freya.burnspore`), a place rather than a creature since spores pile up there.
+  It moves once no spore within 2.5 yd still has Auto Grow (62559, lost 2.2s before the despawn), a bomb lands within
+  `_NATURE_BOMB_CLEAR_RADIUS`, a beam covers it with a clean spore elsewhere, or she has stood over 12 yd off it 6s
+  after the pick (a player tank's own place). The next is the newest spore, clear ones first: about 20 yd every 22s.
+- **Each tank stands 5 yd past the spore, on the line from his boss through it** (`HoldOnBurnSpore`). A chasing boss
+  stops 4-7 yd from a still tank, so both end within about 2 yd of the spore, in cleave of each other, with the
+  tanks in cover. A tank won't walk into a bomb or a beam. The main tank's walk home stands down, and his bomb
+  escape prefers the spore's side.
+- **Melee stand behind her inside the cover** (`GetFreyaBurnMeleeSpot`): 3.5 yd from her, 117° off her facing, at most
+  5 yd from the spore, waiting in cover while she walks. `freya burn stand`, `freya burn reach guard` and `freya burn
+  tank stand` hold set behind, the step out of her hitbox, reach, charges and tank face: set behind's flank lies
+  outside the cover, and it and the spore node undid each other (a median 100 and 138 melee orders a Conservator
+  sixth). A melee bot on a Gift, under Nature's Fury or with a beam on the spot falls back to the ranged spore rule.
 
 ## Spreading hazards: Nature's Fury, Sunbeam, Nature Bomb
 
@@ -369,8 +402,9 @@ at 25% under a lasher pile it killed bears from 66-100% in 1.7-6s with Barkskin,
 Survival Instincts held, the last resort coming at most 0.3s before the killing Flame Lashes. `freya add tank
 external hold` zeroes healers' class Pain Suppression (a disc priest's own critical-health one shares the
 name), Guardian Spirit and Hand of Sacrifice aimed at anyone but the main tank (user's choice) while an add
-tank lives who is not holding her; Lay on Hands stays free. Both run only in the add phase, Freya in combat with Attuned to Nature up:
-the entry fallback sees her before the pull too, and no trio comes once it drops. Both find Freya by entry
+tank lives who is not holding her; Lay on Hands stays free. Both run only in the add phase, Freya in combat with
+Attuned to Nature up and no [burn](#the-burn-under-a-conservator-sixth) on: the entry fallback sees her before
+the pull too, and no trio comes once it drops. Both find Freya by entry
 when `find target` misses her ([per-tick scan](#per-tick-scan)): a risen bear spent Survival Instincts at
 43% that way.
 
@@ -466,7 +500,8 @@ with no hold), and one begun at 13% let its siblings revive while it sat held at
 together again, 4.5 minutes and Berserk.
 
 **Threat redirect.** `freya redirect threat` feeds Misdirection / Tricks to assist tank 0 while the
-Snaplasher or Conservator is up, otherwise to whoever holds Freya, falling back to the group main tank.
+Snaplasher or Conservator is up, otherwise (and in the burn) to whoever holds Freya, falling back to the group
+main tank.
 The hunter's three redirected Steady Shots go into what that tank holds (Snaplasher, else Conservator,
 else Freya) and skip a trio member under the sync floor: shot into Freya they put the add
 tank on her table and nothing on the Snaplasher's. `NPC_FREYA` is in `UldThreatRedirectMultiplier`'s block list,
@@ -500,9 +535,9 @@ taunts (incl. Death Grip, Mocking Blow) for any tank whose current target is a l
 fight ([tanks](#tanks)). The pickup casts directly and only for lashers on a non-tank player, so the
 block skips it.
 
-A `GROUP_LASHERS` wave is **10** of them, 717k in 10-man and **2.35M in 25-man**, for **2** stacks each:
-150.6k HP per stack, the **worst rate in the fight** (Water Spirit 66.9k · Storm Lasher 100.4k ·
-Conservator 113.8k · Snaplasher 125.5k). The wave is a survival check, not a DPS race.
+A `GROUP_LASHERS` wave is **10** of them, for **2** stacks each: in 25-man with three Elders up 261k health a
+stack, the **worst rate in the fight** (Water Spirit 116k · Storm Lasher 174k · Conservator 197k · Snaplasher
+218k). The wave is a survival check, not a DPS race.
 
 **The wave spawns on top of Freya and stands still for five seconds.** `SPELL_SUMMON_WAVE_10` (62687)
 is cast ten times at `EffectRadiusIndex 18`, so the pack appears **within 15 yd of Freya**, each member
@@ -679,9 +714,9 @@ stay above it.
   farther, 11 of 47 and 8 of 18 (windows 14-21). Ghouls holding 7-10 of 10 lashers by +5.5s let through
   **0.3k and 15.7k** of lasher melee and Flame Lash; cast 6.1s late, 102k and a death; not cast (spent on
   Auriaya), **416k in 20s** and five dead. Deliberately **not** named `army of the dead`: `IsBurstCooldownAction`
-  matches on the name, and the Ulduar burst gate holds that list until Attuned to Nature drops, the whole
-  add phase. Without it a wave runs the raid: ghouls on **4%** of lasher time against 50-61% with a working Army,
-  **920k** and 7 deaths, and Eonar's Gift healed the unfinished pack from ~18% to ~66% each.
+  matches on the name, and the Ulduar burst gate holds that list the whole add phase. Without it a wave runs
+  the raid: ghouls on **4%** of lasher time against 50-61% with a working Army, **920k** and 7 deaths, and
+  Eonar's Gift healed the unfinished pack from ~18% to ~66% each.
 - **The Army is cast at the back line** (user's choice). While a lasher of the uncovered wave is still
   submerged (`HasUncoveredFreyaLasher(…, true)`), the non-tank bot DK whose turn it is, Army ready and free to
   walk, runs `freya army walk` (`ACTION_RAID + 2`) to `GetFreyaArmyWalkSpot`: `ULDUAR_FREYA_ARMY_CAMP_STOP`
@@ -903,11 +938,20 @@ into the pile or the Snaplasher, and the next wave had no add tank; a lasher
 wave outlived the next spawn; one wipe reached Berserk after two Gifts healed
 Freya alone from 24% and 38%.
 
+**On trial:** [the burn](#the-burn-under-a-conservator-sixth), judged with
+`--across` on pulls with a Conservator sixth only. Baseline `9aed8c1b4`, 30
+kills of 30, median 6:17: from the sixth spawn to the kill 124 s (97-191) with
+a Conservator sixth (12 pulls, 8 deaths), 119 s with lashers (8 pulls), 115 s
+with the trio (10). It stays if she is under about 45% when the stacks go and
+the 124 s falls by 20 s or more; it goes out if not, if deaths in those pulls
+rise, or if it wipes raids.
+
 ## What a trace answers
 
 `tools/botobs/bosses/freya.py <trace>`; probes are the notes `freya.kite` (the chased bot's "<Snaplasher> vs
 <own> run speed" in hundredths, on change: 25-man first drops under 7.0 at 6.96), `freya.adddef`,
-`freya.addext`, `freya.giftcut` (a cut walk, "<bot> of <walk's end> yd" from the Gift) and the assignment
+`freya.addext`, `freya.giftcut` (a cut walk, "<bot> of <walk's end> yd" from the Gift), `freya.stacks` (Attuned to
+Nature, all fight), `freya.burn` (`1` while the burn is on), `freya.burnspore` (its spore spot) and the assignment
 `freya.healreach` (a healer's sent tank, `0` on release). A pull files
 under the first Elder alive at her engage, `elder-stonebark` with all three (aliased to `freya`): the
 engage pulls each living Elder into combat before Freya's own hook runs, and the recorder never renames a
@@ -955,9 +999,12 @@ low lasher up that ended in its blast and the lasher bails given with a beam up 
 and the melee dodge/bail flips inside 3s with the deaths within 6s of one; `--reach` per lasher wave, each
 tank but Freya's under its lashers with no healer, and with one, within 38.5 yd (ground distance, no LOS),
 the nearest healer's median gap, the healers sent to him and their `freya reach lasher tank` orders, and his
-deaths with the healers in range then; `--deaths` by killer and
-spell. Ghoul Taunt (43263) casts are on the untargeted-proc skip list, so no trace carries them: ghoul holds
-come off targets.
+deaths with the healers in range then; `--burn` the sixth wave: its kind, spawn to kill, the stacks and her
+health at its spawn, at the first Bloodlust and when the stacks were gone, the damage dealers' damage dealt with
+her as target until then (cleave included), a Conservator's distance from her and its Grip per role (or that it
+landed on nobody), the Gifts, the deaths; `--across <trace>...` those figures over many pulls, split by the
+sixth wave's kind; `--deaths` by killer and spell. Ghoul Taunt (43263) casts are on the untargeted-proc skip
+list, so no trace carries them: ghoul holds come off targets.
 
 ## What it costs
 
@@ -969,6 +1016,8 @@ come off targets.
   and tracks it, and the sweep can only narrow that down. A second Freya,
   such as a GM spawn, breaks this. The hold trigger checks the bot's own cast
   first.
+- **The burn**: one bot's tick per 250 ms reads the stacks off Freya, and the
+  80 yd grid sweep behind the burn runs only under 45 of them.
 - **DPS priority**: `"find target" freya`, the last entry, is read only when
   no entry before it is alive. Leaving her out changes no current-target
   swap: a unit missing from the list ranks after every entry, as she would.
