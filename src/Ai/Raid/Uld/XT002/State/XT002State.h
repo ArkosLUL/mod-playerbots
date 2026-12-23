@@ -7,8 +7,6 @@
 #ifndef PLAYERBOTS_ULDXT002STATE_H
 #define PLAYERBOTS_ULDXT002STATE_H
 
-#include <unordered_map>
-
 #include "Define.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
@@ -32,22 +30,12 @@ struct XT002BombHealState
     RaidObs::ObsGuidSet inReach{"xt002.bombnear"};
 };
 
-struct XT002SparkState
-{
-    std::unordered_map<ObjectGuid, uint32> since;
-    RaidObs::ObsGuidMap<ObjectGuid> shooters{"xt002.spark"};
-    RaidObs::ObsValue<bool> all{"xt002.sparkall"};
-    bool meleeToo = false;
-    uint32 sweptMs = 0;
-};
-
 struct XT002State
 {
     XT002BuffTankState buffTank;
     RaidObs::ObsGuidSet braked{"xt002.brake"};
     RaidObs::ObsGuidSet homeWalk{"xt002.homewalk"};
     XT002BombHealState bombHeal;
-    XT002SparkState sparks;
     uint32 refreshMs = 0;
 };
 

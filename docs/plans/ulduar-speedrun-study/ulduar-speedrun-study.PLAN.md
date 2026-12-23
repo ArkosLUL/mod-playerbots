@@ -58,6 +58,8 @@ This wins over the tables below and over the boss docs. Numbers are the tables'.
   Guardian is up, so cast it through that path, only with enough health, and count paladin deaths after the cast.
 - **15 as a try:** out again if it wipes raids.
 
+**Tried and out again:** 13. Four dealers need 16 s for a spark (7.5 with everybody), 57 wipes in 60 pulls (`9c5770c57`).
+
 **Build in round two, once round one has passed a window:**
 
 - **19** as proposed.
@@ -66,7 +68,7 @@ This wins over the tables below and over the boss docs. Numbers are the tables'.
   paladins cover the rune time with Divine Sacrifice, never the tank holding Steelbreaker. When the rune fades, healers go to their spread
   spots a few at a time, since a walking healer can only cast instants.
 
-**Put off, only on a new word from the user:** 25 (for when Vezax still wipes after 7) and 27 (after 13 has passed a window).
+**Put off, only on a new word from the user:** 25 (for when Vezax still wipes after 7) and 27 (it waited for 13, which failed).
 
 **Rejected:** 9 (icicles drop on players, so a group draws more of them and has to move more), 16 and 18 (depend too much on gear), 17 (the roster
 stays), 24 (agreed at first, taken back the same day), 26 (no time spent shooting before a pull), 28 (too fragile; real raids do it with knockbacks, too hard to script).
