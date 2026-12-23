@@ -1429,7 +1429,12 @@ class Guide(unittest.TestCase):
             "  [75% on their holder]  FAIL\n"
             "    386 front     no Shambling on the free tank  [0 hits, 5% of samples or less]  -\n"
             "    390 holder    no walk of his holder in phase one  [0 deaths, its back 20% or less]  -\n"
-            "    390 taken     no Shambling with the free tank alive  [every one, 0 killed]  -\n"))
+            "    390 taken     no Shambling with the free tank alive  [every one, 0 killed]  -\n"
+            "    405 deaths    1 died under the floor (two 1: Shiv); 0 more within 10 s of a Val'kyr's grip"
+            "  [0 but the carried]  FAIL\n"
+            "    405 dips      1 dip(s) under the floor: two 1 (no walk 1)  [0 but the carried]  FAIL\n"
+            "    405 gap       no second Remorseless Winter cast  [0 walks, 0 sunk]  -\n"
+            "    405 valkyr    no ranged DPS bucketed on a Val'kyr  [10% or less]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -2007,6 +2012,113 @@ def ring_pull(*records: dict) -> list[dict]:
         frame(19500, ((TRAP, spot(*OUTER[0]), 0, 100.0),)),
         note(20000, 0, "lk.stepfor", str(TRAP)), note(20000, 0, "lk.step", "1"),
         place(20000, "outer", OUTER[1]), place(20000, "middle", MIDDLE[1]), *records)
+
+
+def floor_pull(*records: dict) -> list[dict]:
+    return [*opening(3), note(100, BULWARK, "lk.phase", "one"), note(125000, BULWARK, "lk.phase", "two"),
+            note(300000, BULWARK, "lk.phase", "winter2"), *records, {"t": 400000, "e": "end", "out": "wipe"}]
+
+
+def heights(when: int, *rows: tuple[int, float]) -> dict:
+    """A snapshot of `(guid, z)` rows 43 yd from C."""
+    return {"t": when, "e": "snap", "u": [[guid, *spot(0, 43), z, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 1, 0.0]
+                                          for guid, z in rows]}
+
+
+GONE = cast(301000, LICH_KING, 74275)
+
+
+class GuideFloor(unittest.TestCase):
+    def test_a_death_under_the_floor_fails_and_a_carried_one_is_set_aside(self):
+        records = floor_pull(heights(150000, (SHIV, 832.0), (ARCANE, 846.0), (MEND, 840.86)),
+                             heights(155000, (ARCANE, 760.0)),
+                             blow(151000, SHIV, LICH_KING), blow(151000, MEND, LICH_KING),
+                             blow(156000, ARCANE, VALKYR_A))
+        self.assertEqual(guide_line(records, "405 deaths"),
+                         "    405 deaths    1 died under the floor (two 1: Shiv); 1 more within 10 s of a Val'kyr's"
+                         " grip  [0 but the carried]  FAIL")
+
+    def test_carried_deaths_alone_pass(self):
+        records = floor_pull(heights(150000, (ARCANE, 846.0)), heights(155000, (ARCANE, 760.0)),
+                             blow(156000, ARCANE, VALKYR_A))
+        self.assertTrue(guide_line(records, "405 deaths").endswith("PASS"))
+
+    def test_a_member_thrown_up_in_the_winter_was_not_carried(self):
+        records = floor_pull(heights(310000, (SHIV, 846.0)), heights(312000, (SHIV, 832.0)),
+                             blow(313000, SHIV, LICH_KING))
+        self.assertIn("1 died under the floor (winter2 1: Shiv); 0 more", guide_line(records, "405 deaths"))
+        self.assertIn("winter2 1 (no walk 1)", guide_line(records, "405 dips"))
+
+    def test_dips_count_by_phase_and_by_the_last_walk_or_leap(self):
+        records = floor_pull({"t": 1, "e": "spell", "sp": 11578, "n": "Charge"},
+                             heights(150000, (SHIV, 840.86), (ARCANE, 846.0), (BASTION, 840.86)),
+                             walk(150500, SHIV, "reach melee"), walk(150500, BASTION, "icc lich king stack"),
+                             cast(150700, BASTION, 11578, LICH_KING),
+                             heights(151000, (SHIV, 838.0), (ARCANE, 830.0), (BASTION, 838.0)),
+                             heights(151500, (SHIV, 836.0)), heights(152000, (SHIV, 840.86)),
+                             heights(152500, (SHIV, 838.0)), GONE,
+                             heights(303000, (MEND, 840.86)), walk(303600, MEND, "icc lich king stand"),
+                             heights(304000, (MEND, 836.0)))
+        self.assertEqual(guide_line(records, "405 dips"),
+                         "    405 dips      5 dip(s) under the floor: two 4 (Charge 1, carried 1, reach melee 2);"
+                         " gap 1 (icc lich king stand 1)  [0 but the carried]  FAIL")
+
+    def test_frostmourne_has_its_own_floor(self):
+        inside = (495.0, -2520.0)
+        records = floor_pull(unit_row(310000, SHIV, *inside, z=1050.99), unit_row(311000, ARCANE, *inside, z=1050.99),
+                             walk(311500, SHIV, "reach melee"), unit_row(312000, SHIV, *inside, z=1040.0),
+                             blow(313000, SHIV, LICH_KING), blow(313000, ARCANE, LICH_KING))
+        self.assertIn("1 dip(s) under the floor: frostmourne 1 (reach melee 1)", guide_line(records, "405 dips"))
+        self.assertIn("1 died under the floor (frostmourne 1: Shiv)", guide_line(records, "405 deaths"))
+
+    def test_carried_dips_alone_pass(self):
+        records = floor_pull(heights(150000, (ARCANE, 846.0)), heights(151000, (ARCANE, 830.0)))
+        self.assertTrue(guide_line(records, "405 dips").endswith("PASS"))
+
+    def test_walks_in_the_gap_fail(self):
+        records = floor_pull(GONE, heights(303000, (SHIV, 840.86), (ARCANE, 840.86), (MEND, 840.86), (BASTION, 830.0)),
+                             walk(303000, MEND, "icc lich king stand"),
+                             walk(303600, SHIV, "icc lich king stand"), walk(304000, ARCANE, "reach spell"),
+                             heights(305000, (SHIV, 836.0), (ARCANE, 840.86), (MEND, 840.86)))
+        self.assertEqual(guide_line(records, "405 gap"),
+                         "    405 gap       2 of 3 members got a walk while the floor was gone (icc lich king stand 1,"
+                         " reach spell 1), 1 of them sank; 0 sank without one  [0 walks, 0 sunk]  FAIL")
+
+    def test_a_walk_just_past_the_gap_counts_only_for_a_member_that_sank(self):
+        records = floor_pull(GONE, heights(303000, (SHIV, 840.86), (ARCANE, 840.86)),
+                             walk(305100, SHIV, "icc lich king stand"), walk(305100, ARCANE, "icc lich king stand"),
+                             heights(305500, (SHIV, 836.0), (ARCANE, 840.86)))
+        self.assertIn("1 of 2 members got a walk while the floor was gone (icc lich king stand 1), 1 of them sank",
+                      guide_line(records, "405 gap"))
+
+    def test_a_member_sunk_without_a_walk_in_the_gap_fails(self):
+        records = floor_pull(GONE, heights(303000, (SHIV, 840.86)), heights(304000, (SHIV, 836.0)))
+        self.assertIn("0 of 1 members got a walk while the floor was gone, 0 of them sank; 1 sank without one",
+                      guide_line(records, "405 gap"))
+        self.assertTrue(guide_line(records, "405 gap").endswith("FAIL"))
+
+    def test_a_gap_everyone_waits_out_passes(self):
+        records = floor_pull(GONE, heights(303000, (SHIV, 840.86)), heights(304000, (SHIV, 840.86)),
+                             walk(305100, SHIV, "icc lich king stand"))
+        self.assertTrue(guide_line(records, "405 gap").endswith("PASS"))
+
+    def test_ranged_out_of_range_of_their_valkyr_fail_and_melee_do_not_count(self):
+        records = floor_pull(note(150000, ARCANE, "lk.valkyr", tag("ledge", VALKYR_A)),
+                             note(150000, SHIV, "lk.valkyr", tag("dps", VALKYR_A)),
+                             note(152000, ARCANE, "lk.valkyr", "none"),
+                             frame(150500, ((ARCANE, spot(0, 20), 0, 100.0), (SHIV, spot(180, 20), 0, 100.0),
+                                            (VALKYR_A, spot(0, 40), 0, 100.0))),
+                             frame(151000, ((ARCANE, spot(0, 5), 0, 100.0), (VALKYR_A, spot(0, 46), 0, 100.0))),
+                             frame(151500, ((ARCANE, spot(0, 20), 0, 100.0), (VALKYR_A, spot(0, 50), 0, 100.0))),
+                             frame(153000, ((ARCANE, spot(180, 20), 0, 100.0), (VALKYR_A, spot(0, 50), 0, 100.0))))
+        self.assertEqual(guide_line(records, "405 valkyr"),
+                         "    405 valkyr    ranged out of range of their Val'kyr 33% of the time, 50% with her past 41 yd"
+                         "  [10% or less]  FAIL")
+
+    def test_phase_one_alone_reads_dashes(self):
+        records = short_pull(heights(20000, (SHIV, 830.0)))
+        self.assertTrue(guide_line(records, "405 deaths").endswith("-"))
+        self.assertTrue(guide_line(records, "405 dips").endswith("-"))
 
 
 def walking(when: int, back: bool = False, healer: int = 0) -> dict:

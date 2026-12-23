@@ -215,7 +215,12 @@ What the generic views miss here:
   tank. Then decision 390: his holder's phase one deaths within 4 s of a step of the walk, its walking
   samples with him over 90° off its facing (no dodge, parry or block from there), and the living healers'
   samples walking while it walks a step that moves his place; and each Shambling formed with the free tank
-  alive on it within 3 s, with the other members it killed before that. Not in `--summary`.
+  alive on it within 3 s, with the other members it killed before that. Then decision 405, the platform's
+  floor and Frostmourne's: deaths whose last height lay under it, and dips, a living member's height going
+  under it, by phase (`gap` for the second winter's 1.5 s without a floor) and by the last walk or leap before each, neither judging
+  a phase two member a Val'kyr held just before; the members on the floor as it goes, the first walk each
+  got in the gap and how many sank with and without one; and in phase two the ranged DPS samples with their
+  `lk.valkyr` bucket's Val'kyr past 39.5 yd, again for her past 41 yd from C alone. Not in `--summary`.
 """
 from __future__ import annotations
 
@@ -483,6 +488,24 @@ SHAMBLING_INSIDE_YD = 3.0
 HELD_FACING_SHARE = 0.05
 CHANNELS = frozenset({"Blizzard", "Hurricane", "Volley", "Mind Sear", "Rain of Fire"})
 FIRST_WINTER = (68981, 74270, 74271, 74272)
+SECOND_WINTER = (72259, 74273, 74274, 74275)
+GAP_FROM_MS = 2500
+GAP_MS = 1500
+GAP_LATE_MS = 400
+PLATFORM_YD = 120.0
+UNDER_Z = 839.0
+FM_CENTRE = (495.71, -2523.76)
+FM_ROOM_YD = 60.0
+FM_UNDER_Z = 1048.0
+CARRIED_Z = 844.0
+CARRIED_DIP_MS = 4000
+CARRIED_DEATH_MS = 10000
+LEAPS = frozenset({"Charge", "Intercept", "Feral Charge - Bear", "Feral Charge - Cat", "Disengage", "Blink",
+                   "Killing Spree", "Intervene"})
+# 30 yd and both combat reaches, 8 of it hers
+RANGED_REACH_YD = 39.5
+FLOOR_EDGE_YD = 41.0
+OUT_OF_RANGE_SHARE = 0.1
 WINTER_OUT_YD = 45.0
 WINTER_OUT_MS = 5500
 WINTER_OUT_SHARE = 0.9
@@ -3426,6 +3449,183 @@ def guide_spurs(trace: Trace) -> tuple[str, bool | None]:
     return f"{died} died to Remorseless Winter in the second winter", died == 0
 
 
+def in_frostmourne(row: list) -> bool:
+    return math.hypot(row[1] - FM_CENTRE[0], row[2] - FM_CENTRE[1]) <= FM_ROOM_YD
+
+
+def under_floor(row: list) -> bool:
+    return row[3] < (FM_UNDER_Z if in_frostmourne(row) else UNDER_Z)
+
+
+def floor_rows(trace: Trace) -> dict[int, list[tuple[int, list]]]:
+    """Each member's snapshot rows on, over or under the platform's floor or Frostmourne's, in time order."""
+    roster = roster_guids(trace)
+    out: dict[int, list[tuple[int, list]]] = {}
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] in roster and len(row) > SNAP_HEALTH and (
+                    math.hypot(row[1] - LK_CENTRE[0], row[2] - LK_CENTRE[1]) <= PLATFORM_YD or in_frostmourne(row)):
+                out.setdefault(row[0], []).append((rec["t"], row))
+    return out
+
+
+def floor_gap(trace: Trace) -> tuple[int, int] | None:
+    """The time the platform has no collision, from the landing of the second Remorseless Winter's cast."""
+    start = next((rec["t"] for rec in trace.of("cast") if rec.get("sp") in SECOND_WINTER), None)
+    return None if start is None else (start + GAP_FROM_MS, start + GAP_FROM_MS + GAP_MS)
+
+
+def accepted_walks(trace: Trace) -> dict[int, list[tuple[int, str]]]:
+    out: dict[int, list[tuple[int, str]]] = {}
+    for rec in trace.of("move"):
+        if rec.get("ok"):
+            out.setdefault(rec.get("g"), []).append((rec["t"], rec.get("by") or "?"))
+    return out
+
+
+def carried_before(phase: str, rows: list[tuple[int, list]], when: int, back: int) -> bool:
+    """Above the floor up to `back` ms before, in phase two alone: an Ice Burst throws members as high in a winter."""
+    return phase == "two" and any(when - back <= stamp <= when and row[3] > CARRIED_Z for stamp, row in rows)
+
+
+def gap_rows(trace: Trace) -> list[dict]:
+    """Per member alive on the floor as it goes: whether it sank, and the first walk it got before the floor was back,
+    for a sunk one up to 0.4 s later, since the server's timer runs late."""
+    gap = floor_gap(trace)
+    if gap is None:
+        return []
+    walks = accepted_walks(trace)
+    out = []
+    for guid, rows in floor_rows(trace).items():
+        before = [row for when, row in rows if when <= gap[0]]
+        if not before or before[-1][SNAP_HEALTH] <= 0 or under_floor(before[-1]):
+            continue
+        sunk = any(gap[0] <= when < gap[1] + GAP_MS and row[SNAP_HEALTH] > 0 and under_floor(row) for when, row in rows)
+        end = gap[1] + GAP_LATE_MS if sunk else gap[1]
+        out.append({"g": guid, "sunk": sunk,
+                    "by": next((by for when, by in walks.get(guid, []) if gap[0] <= when < end), None)})
+    return out
+
+
+def floor_dips(trace: Trace) -> list[dict]:
+    """Each time a living member's height goes under the floor: when, who, the phase (`gap` for the second winter's,
+    `frostmourne` for anyone inside) and the last walk or leap before it, `carried` for one a Val'kyr held up to 4 s
+    before."""
+    steps = icc.phase_steps(trace)
+    gap = floor_gap(trace)
+    orders = accepted_walks(trace)
+    roster = roster_guids(trace)
+    for rec in trace.of("cast"):
+        if rec.get("s") in roster and not rec.get("tr") and trace.spells.get(rec.get("sp")) in LEAPS:
+            orders.setdefault(rec["s"], []).append((rec["t"], trace.spells[rec["sp"]]))
+    out = []
+    for guid, rows in floor_rows(trace).items():
+        mine_first = sorted(orders.get(guid, []))
+        stamps = [when for when, _ in mine_first]
+        under = False
+        for when, row in rows:
+            low = row[SNAP_HEALTH] > 0 and under_floor(row)
+            if low and not under:
+                last = bisect.bisect_right(stamps, when)
+                phase = ("frostmourne" if in_frostmourne(row) else
+                         "gap" if gap and gap[0] <= when < gap[1] + GAP_MS else phase_at(steps, when))
+                out.append({"t": when, "g": guid, "phase": phase,
+                            "by": "carried" if carried_before(phase, rows, when, CARRIED_DIP_MS)
+                            else mine_first[last - 1][1] if last else "no walk"})
+            under = low
+    return sorted(out, key=lambda dip: dip["t"])
+
+
+def floor_deaths(trace: Trace) -> list[dict]:
+    """Deaths under the floor, `carried` for a member a Val'kyr held up to 10 s before."""
+    steps = icc.phase_steps(trace)
+    rows = floor_rows(trace)
+    out = []
+    for rec in trace.of("death"):
+        mine_rows = rows.get(rec.get("g"), [])
+        before = [row for when, row in mine_rows if when <= rec["t"]]
+        if rec.get("cause") == "reset" or not before or not under_floor(before[-1]):
+            continue
+        phase = "frostmourne" if in_frostmourne(before[-1]) else phase_at(steps, rec["t"])
+        out.append({"g": rec["g"], "phase": phase,
+                    "carried": carried_before(phase, mine_rows, rec["t"], CARRIED_DEATH_MS)})
+    return out
+
+
+def by_phase(rows: list[dict]) -> str:
+    counts = collections.Counter(row["phase"] for row in rows)
+    return ", ".join(f"{phase} {n}" for phase, n in counts.most_common())
+
+
+def guide_floor_deaths(trace: Trace) -> tuple[str, bool | None]:
+    if not reached(trace) & set(LATER_PHASES):
+        return "phase two not reached", None
+    rows = floor_deaths(trace)
+    own = [row for row in rows if not row["carried"]]
+    said = f" ({by_phase(own)}: {icc.named(trace, {row['g'] for row in own})})" if own else ""
+    return (f"{len(own)} died under the floor{said}; {len(rows) - len(own)} more within"
+            f" {CARRIED_DEATH_MS // 1000} s of a Val'kyr's grip"), not own
+
+
+def guide_floor_dips(trace: Trace) -> tuple[str, bool | None]:
+    if not reached(trace) & set(LATER_PHASES):
+        return "phase two not reached", None
+    dips = floor_dips(trace)
+    said = []
+    for phase in dict.fromkeys(dip["phase"] for dip in dips):
+        causes = collections.Counter(dip["by"] for dip in dips if dip["phase"] == phase)
+        said.append(f"{phase} {sum(causes.values())} ({counted(causes)})")
+    return f"{len(dips)} dip(s) under the floor" + (": " + "; ".join(said) if said else ""), all(
+        dip["by"] == "carried" for dip in dips)
+
+
+def guide_floor_gap(trace: Trace) -> tuple[str, bool | None]:
+    rows = gap_rows(trace)
+    if not rows:
+        return "no second Remorseless Winter cast", None
+    walked = [row for row in rows if row["by"]]
+    still = [row for row in rows if not row["by"]]
+    causes = f" ({counted(collections.Counter(row['by'] for row in walked))})" if walked else ""
+    return (f"{len(walked)} of {len(rows)} members got a walk while the floor was gone{causes}, "
+            f"{sum(row['sunk'] for row in walked)} of them sank; {sum(row['sunk'] for row in still)} sank without one"), (
+        not walked and not any(row["sunk"] for row in still))
+
+
+def valkyr_range(trace: Trace) -> dict[str, list[int]]:
+    """`[out of range, all]` samples of ranged DPS bots with a bucket and its living Val'kyr in phase two, `all` of them
+    and those with her `past` the broken ring."""
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    held = {guid: [(unit_of(trace, value.partition(" ")[2]), start, stop) for value, start, stop in spans
+                   if rule_of(value) in VALKYR_BUCKET_RULES]
+            for guid, spans in spans_of(trace, "lk.valkyr").items() if trace.role(guid) == "ranged"}
+    out = {"all": [0, 0], "past": [0, 0]}
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if not any(start <= when < stop for start, stop in twos):
+            continue
+        rows = {row[0]: row for row in rec.get("u", []) if len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0}
+        for guid, spans in held.items():
+            her = next((rows.get(unit) for unit, start, stop in spans if start <= when < stop), None)
+            if guid not in rows or not her:
+                continue
+            far = math.dist(rows[guid][1:4], her[1:4]) > RANGED_REACH_YD
+            past = math.hypot(her[1] - LK_CENTRE[0], her[2] - LK_CENTRE[1]) > FLOOR_EDGE_YD
+            for key in ("all", "past") if past else ("all",):
+                out[key][0] += far
+                out[key][1] += 1
+    return out
+
+
+def guide_valkyr_range(trace: Trace) -> tuple[str, bool | None]:
+    shares = valkyr_range(trace)
+    far, seen = shares["all"]
+    if not seen:
+        return "no ranged DPS bucketed on a Val'kyr", None
+    out, over = shares["past"]
+    past = f", {out / over:.0%} with her past {FLOOR_EDGE_YD:.0f} yd" if over else ""
+    return f"ranged out of range of their Val'kyr {far / seen:.0%} of the time{past}", far / seen <= OUT_OF_RANGE_SHARE
+
+
 def guide_frenzy(trace: Trace) -> tuple[str, bool | None]:
     if not heroic(trace):
         return "heroic only", None
@@ -4007,6 +4207,10 @@ GUIDE = (
     ("386 front", f"0 hits, {HELD_FACING_SHARE:.0%} of samples or less", guide_held_front),
     ("390 holder", f"0 deaths, its back {BACK_SHARE:.0%} or less", guide_holder_walk),
     ("390 taken", "every one, 0 killed", guide_taken),
+    ("405 deaths", "0 but the carried", guide_floor_deaths),
+    ("405 dips", "0 but the carried", guide_floor_dips),
+    ("405 gap", "0 walks, 0 sunk", guide_floor_gap),
+    ("405 valkyr", f"{OUT_OF_RANGE_SHARE:.0%} or less", guide_valkyr_range),
 )
 
 

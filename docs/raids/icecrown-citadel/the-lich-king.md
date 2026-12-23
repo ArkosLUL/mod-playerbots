@@ -1293,8 +1293,14 @@ their holder) and `386 front` (no Shockwave hit past the free tank, a member in 
 cones in 5% of their phase one samples or less), then decision 390's: `390 holder` (no holder death
 within 4 s of a step, him over 90° off its facing in 20% or less of its walking samples; it also
 gives the share of healers walking while a step moves it) and `390 taken` (every Shambling formed
-with the free tank alive on it within 3 s, no other member killed by one before that). Besides the
-probes it counts plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile and bomb
+with the free tank alive on it within 3 s, no other member killed by one before that), then decision
+405's, a phase two member a Val'kyr held just before apart: `405 deaths` (none with its last height
+under the platform's floor or Frostmourne's), `405 dips` (no living member's height going under
+it, counted by phase, `gap` the second winter's 1.5 s without a floor, and by the last walk or leap
+before), `405 gap` (no walk given to a member in that gap and none sunk; one sunk without a walk has
+another cause) and `405 valkyr` (ranged DPS over 39.5 yd from their bucket's Val'kyr in 10% of its
+samples or less; it also gives the share with her past 41 yd from C). Besides the probes it counts
+plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile and bomb
 hits, and Spirit Burst hits by source; `--shamblings` reads each Shambling's victim off the
 snapshots (time on tanks, other members and anything else), the DPS `lk.target` sent to it
 (`frenzy`, `focus`) and its last snapshot (`gone` before the pull's end), counts the Shamblings
