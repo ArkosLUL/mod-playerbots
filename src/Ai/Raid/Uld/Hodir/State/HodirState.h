@@ -10,6 +10,7 @@
 #include <ctime>
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "Define.h"
 #include "ObjectGuid.h"
@@ -82,6 +83,9 @@ struct HodirState
     std::unordered_map<ObjectGuid, HodirStormRally> stormRally;
     std::unordered_map<ObjectGuid, time_t> stormLanding;
     std::unordered_map<ObjectGuid, HodirStormReceiver> stormReceiver;
+
+    std::optional<std::unordered_set<ObjectGuid>> openingBlocks;
+    std::unordered_map<ObjectGuid, ObjectGuid> openingBreaker;
 
     std::unordered_map<ObjectGuid, Position> blockRank;
 

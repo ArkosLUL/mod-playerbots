@@ -8,12 +8,14 @@
 
 #include <algorithm>
 #include <list>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "AiObjectContext.h"
 #include "Creature.h"
 #include "Group.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -130,6 +132,94 @@ char const* GetHodirHelperBlockKind(Unit* block)
     }
 }
 
+static uint32 GetHodirOpeningSeats(HodirHelperKind kind)
+{
+    switch (kind)
+    {
+        case HodirHelperKind::Mage:
+            return ULDUAR_HODIR_MAGE_BLOCK_BREAKERS;
+        case HodirHelperKind::Shaman:
+            return ULDUAR_HODIR_SHAMAN_BLOCK_BREAKERS;
+        case HodirHelperKind::Druid:
+            return ULDUAR_HODIR_OPENING_DRUID_BREAKERS;
+        default:
+            return 0;
+    }
+}
+
+static Creature* GetHodirOpeningBlock(HodirState const& state, Player* bot)
+{
+    auto const mine = state.openingBreaker.find(bot->GetGUID());
+    if (mine == state.openingBreaker.end())
+        return nullptr;
+
+    Creature* block = ObjectAccessor::GetCreature(*bot, mine->second);
+    return block && block->IsAlive() ? block : nullptr;
+}
+
+void AssignHodirOpeningBlock(HodirState& state, PlayerbotAI* botAI, Player* bot)
+{
+    if (!state.openingBlocks)
+    {
+        Unit* boss = GetHodir(botAI);
+        if (!boss)
+            return;
+
+        std::list<Creature*> found;
+        boss->GetCreatureListWithEntryInGrid(found, NPC_HODIR_FLASH_FREEZE_BLOCK, ULDUAR_HODIR_ROOM_SEARCH_RADIUS);
+
+        state.openingBlocks.emplace();
+        for (Creature* block : found)
+            state.openingBlocks->insert(block->GetGUID());
+    }
+
+    if (GetHodirOpeningBlock(state, bot))
+        return;
+
+    state.openingBreaker.erase(bot->GetGUID());
+
+    std::vector<Creature*> blocks;
+    for (ObjectGuid const& guid : *state.openingBlocks)
+    {
+        Creature* block = ObjectAccessor::GetCreature(*bot, guid);
+        if (block && block->IsAlive() && GetHodirOpeningSeats(GetHodirHelperKind(block)))
+            blocks.push_back(block);
+    }
+
+    if (blocks.empty())
+        return;
+
+    std::unordered_map<ObjectGuid, uint32> crowd;
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || !member->IsAlive() || member->GetMapId() != bot->GetMapId())
+                continue;
+
+            if (auto const taken = state.openingBreaker.find(member->GetGUID()); taken != state.openingBreaker.end())
+                ++crowd[taken->second];
+        }
+
+    auto const rank = [&](Creature* block)
+    {
+        HodirHelperKind const kind = GetHodirHelperKind(block);
+        uint32 const breakers = crowd[block->GetGUID()];
+        bool const full = breakers >= GetHodirOpeningSeats(kind);
+        return std::make_tuple(full, kind, full ? breakers : 0, bot->GetExactDist2d(block));
+    };
+
+    Creature* const pick = *std::min_element(blocks.begin(), blocks.end(), [&](Creature* left, Creature* right)
+                                             { return rank(left) < rank(right); });
+    state.openingBreaker[bot->GetGUID()] = pick->GetGUID();
+}
+
+bool IsHodirOpeningBlock(Player* bot, Unit* block)
+{
+    HodirState const* state = HodirStateOf(bot);
+    return state && block && state->openingBlocks && state->openingBlocks->contains(block->GetGUID());
+}
+
 static bool CollectHodirBreakers(PlayerbotAI* botAI, Player* bot, std::vector<Player*>& candidates,
                                  std::vector<Creature*>& blocks)
 {
@@ -175,7 +265,7 @@ static bool CollectHodirBreakers(PlayerbotAI* botAI, Player* bot, std::vector<Pl
     boss->GetCreatureListWithEntryInGrid(found, NPC_HODIR_FLASH_FREEZE_BLOCK, ULDUAR_HODIR_TRAPPED_ALLY_RANGE);
 
     for (Creature* candidate : found)
-        if (candidate && candidate->IsAlive())
+        if (candidate && candidate->IsAlive() && !IsHodirOpeningBlock(bot, candidate))
             blocks.push_back(candidate);
 
     return true;
@@ -200,12 +290,15 @@ void RankHodirBreakers(HodirState& state, PlayerbotAI* botAI, Player* bot)
 
 Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
 {
+    HodirState const* state = HodirStateOf(bot);
+    if (state)
+        if (Creature* opening = GetHodirOpeningBlock(*state, bot))
+            return opening;
+
     std::vector<Player*> candidates;
     std::vector<Creature*> blocks;
     if (!CollectHodirBreakers(botAI, bot, candidates, blocks) || blocks.empty())
         return nullptr;
-
-    HodirState const* state = HodirStateOf(bot);
 
     std::sort(candidates.begin(), candidates.end(),
               [](Player* left, Player* right) { return left->GetGUID() < right->GetGUID(); });

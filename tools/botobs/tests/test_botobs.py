@@ -1505,6 +1505,17 @@ class HodirReader(unittest.TestCase):
         steps = [("none", 1000, 250), ("storm", 3000, 250), ("none", 1000, 250), ("fire", 5, 0)]
         self.assertEqual(hodir.rate_table(steps), {"none": (4.0, 500), "storm": (12.0, 250)})
 
+    def test_helpers_come_free_when_their_block_was_last_up(self):
+        lives = {1: [(-500, 100.0), (8000, 40.0), (9000, 0.0)], 2: [(-500, 100.0), (11000, 5.0)],
+                 3: [(-500, 100.0), (15000, 60.0)], 4: [(-500, 100.0), (30000, 90.0)]}
+        self.assertEqual(hodir.freed_by_kind(lives, {1: "mage", 2: "mage", 3: "druid"}),
+                         {"mage": [8000, 11000], "druid": [15000], "?": [30000]})
+
+    def test_ice_split_keeps_the_opening_ice_apart(self):
+        samples = [(250, 250, 1), (500, 250, 1), (750, 250, 9), (60000, 500, 2), (60500, 500, 9)]
+        self.assertEqual(hodir.ice_split(samples, {1}, {1, 2}), (500, 500, 500))
+        self.assertEqual(hodir.ice_split(samples[2:3], {1}, {1, 2}), (0, 0, None))
+
     def test_late_ice_splits_by_block_kind_inside_the_window(self):
         windows = {1: [(0, 10000, 7), (10000, 20000, 9)], 2: [(5000, 15000, 8), (15000, 30000, 6)]}
         kinds = {7: "druid", 8: "priest", 9: "druid"}

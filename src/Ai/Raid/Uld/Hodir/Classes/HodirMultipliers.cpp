@@ -15,6 +15,7 @@
 #include "Timer.h"
 #include "HodirCommon.h"
 #include "HodirStorm.h"
+#include "HodirTargets.h"
 
 using namespace UldHodir;
 
@@ -29,7 +30,10 @@ float HodirBreakerAoeHoldMultiplier::GetValue(Action* action)
         return 1.0f;
 
     uint32 const entry = target->GetEntry();
-    return entry == NPC_HODIR_FLASH_FREEZE_BLOCK || entry == NPC_HODIR_FLASH_FREEZE_PLAYER ? 0.0f : 1.0f;
+    if (entry != NPC_HODIR_FLASH_FREEZE_BLOCK && entry != NPC_HODIR_FLASH_FREEZE_PLAYER)
+        return 1.0f;
+
+    return IsHodirOpeningBlock(bot, target) ? 1.0f : 0.0f;
 }
 
 float HodirStormGatherCastHoldMultiplier::GetValue(Action* action)

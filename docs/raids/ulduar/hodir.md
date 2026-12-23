@@ -150,7 +150,15 @@ four of six pulls, one of them with a fire 17.5 yd from him burning 12 s empty. 
 itself too: Biting Cold's tick (`CastCustomSpell(target, SPELL_BITING_COLD_DAMAGE)` in
 `spell_hodir_biting_cold_player_aura`) is a magic-negative cast by the player on the player.
 
-**Helper blocks are broken mage, shaman, druid, priest** (`GetHodirAssignedHelperBlock`):
+**The eight blocks up at the pull are everyone's** (user): melee and ranged, area spells included, break
+the mages, then the shamans, then the druids, and only then turn to him; the two priest blocks are left
+to Melt Ice and splash. `AssignHodirOpeningBlock` latches the eight on the first engaged tick and gives
+each dealer bot the nearest block with room (5 a mage, 3 a shaman, `_OPENING_DRUID_BREAKERS` 3 a druid),
+kept till it breaks; with every seat taken the rest join the emptiest of the first kind up. The rules
+below are for later waves. The ranged alone (`9aed8c1b4`) freed the mages at 9.9 / 11.5 s, the shamans at
+16.1 / 20.8, the druids at 20.8 / 30.6 and got the first Starlight at 32.7 s, medians of 34 pulls.
+
+**Later helper blocks are broken mage, shaman, druid, priest** (`GetHodirAssignedHelperBlock`):
 `ULDUAR_HODIR_MAGE_BLOCK_BREAKERS` **5** a mage block, `_SHAMAN_BLOCK_BREAKERS` **3** a shaman
 block, one each for druid and priest, inside the 8-breaker budget. **While a mage or shaman block
 is up every ranged bot breaks** (up to the 8; user): keeping `_HELPER_BLOCK_MIN_FREE` 2 on him left a
@@ -170,8 +178,8 @@ three (`static_assert`ed within the 8): a second shaman block ahead of its last 
 second fire. **The budget is one ceiling over every block up, never a
 per-block cap**: one freeze ices all eight helpers, so a cap per block multiplied,
 8 × 5 slots over 18 eligible bots, and put every dps on ice, up to eleven on one block a median 21
-yd from the boss. Breakers are ranged (melee only when the raid has none): a melee bot leaving him
-makes a ~21 yd round trip. Tanks get only the boss: he follows his holder, so a tank walking 20 yd
+yd from the boss. Later breakers are ranged (melee only when the raid has none): a melee bot leaving
+him makes a ~21 yd round trip. Tanks get only the boss: he follows his holder, so a tank walking 20 yd
 to a block drags him onto the ranged. Blocks are swept from the boss, not the bot, so every bot
 sees the same set. A block (32938, 110,675 hp) is summoned by the helper inside it, so
 `ToTempSummon()->GetSummonerUnit()` names it, and `hodir.dpstarget` writes that kind before the
@@ -222,7 +230,7 @@ where a pull already had four a cycle. The second shaman still waits on the seco
 the count: breakers spent 42-54% of their cast time off their block, and one wave's fire came 19.7 s
 after the freeze against 14.3-15.6. So Hodir's `OwnTargeting` blocks `Family::DebuffOnAttacker` too, as
 Kologarn and Vezax do (single-target DoTs stay), and `HodirBreakerAoeHoldMultiplier` zeroes
-`ActionThreatType::Aoe` spells, heals aside, while the target is an ice block.
+`ActionThreatType::Aoe` spells, heals aside, while the target is an ice block other than the opening's.
 
 **Breakers stay in reach of their block.** Ranged spend 27-32% of their time shooting helper ice, at
 4.6-6.7k a second against 9.5-14.5k on Hodir, and moved 39-48% of it: the position node walked them
@@ -703,7 +711,8 @@ was a mover overshooting. Each cause below is separate, and all of them are stil
   hands blocks to bots across the room, and they were spending 61.6% of their time on ice walking to
   one. `HodirState::blockRank` stores where each candidate stood when a breaker's tick first saw the
   wave, and clears once no block is left, so every bot reads the same numbers for as long as the wave
-  lasts.
+  lasts. The opening's blocks stay out of it: one priest block left standing would keep the first
+  wave's spots for the second.
 - **Nothing walks a bot back into a pool the dodge just left** (`IsHodirWalkThroughLiveIcicle`). The
   position anchor tests the walk against each live icicle's clear; `reach melee`, `reach spell` and
   `set behind` (hodir guard rule, toward any current target, not tanks or healers) and the Storm
@@ -807,11 +816,13 @@ position node writes, so it goes stale under all three;
 held out of the band. `--shed` gives per role stacks shed a second, the share of Biting Cold ticks used
 (two a stack is all of them), samples moving, how far a shed took bots off their spot, hops, walked
 legs and cut hops, and how much of each shed a bot that started in Starlight, in melee reach or inside
-a Storm Cloud pulse stayed there. `--blocks` gives per wave the bots on ice (and how much of it came
-after the last mage, and the last mage and shaman, were free, the latter by block kind, and in the
-cache's last 30 s) and the
-next fire, and over the pull the ranged shooting ice: bot-seconds, dps there against on Hodir,
-moving, walked by the position node, and over 35 yd from the block.
+a Storm Cloud pulse stayed there. `--opening` gives when each kind of the first eight helpers came free
+(a block no bot was given, a priest's among them, reads `?`), the first fire, Storm Cloud and Starlight,
+his health at 1:00, and melee and ranged bot-seconds on the opening's and on later ice. `--blocks` gives
+per wave the bots on ice (and how much of it came after the last mage, and the last mage and shaman,
+were free, the latter by block kind, and in the cache's last 30 s) and the next fire, and over the pull
+the ranged shooting ice: bot-seconds, dps there against on Hodir, moving, walked by the position node,
+and over 35 yd from the block.
 
 ## Pace
 
@@ -964,12 +975,15 @@ changing the 10-man damage pick for it.
 | 25 | 9/9/9, the cache kept | `75bd5a0f4` |
 | 10 | 10/10/10, cache waived | `75bd5a0f4` |
 | 25 | 10/10/10, cache in 29 of 30, Nitro Boosts in (the user's manual-raid note) | `4d5cf030b` |
+| 25 | 10/10/10 clean kills, cache in 27 of 30 (8/9/10), a median 2:46 with him at 67.5% at 1:00 | `9aed8c1b4` |
 
 One manual pull on the user's own roster (ten ranged, the player on a melee DK)
 killed at 3:06 and missed the cache by 9.6k of 234.6k; the boosts are worth
 ~1k of that.
 
-**Open:** [Still open](#still-open).
+**Open:** [Still open](#still-open), and the opening's ice for everyone (above), built for kill time
+and not yet pulled: it stays only if his health at 1:00 comes in under 67.5%; aimed at are both druids
+free by 0:15, the first Starlight by 0:26 and under 64% at 1:00 (`--opening`).
 
 ## What it costs
 

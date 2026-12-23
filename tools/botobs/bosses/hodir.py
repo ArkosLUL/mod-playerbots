@@ -89,6 +89,7 @@ WALK_BACKS = ("reach melee", "set behind", "hodir collect storm power", "reach s
 # The Rare Cache shatters at 3:00 (SPELL_SHATTER_CHEST_TIMER), so that is the pace that matters.
 DEADLINE_MS = 180000
 LAST_WAVE_CACHE_MS = 30000
+OPENING_MARK_MS = 60000
 SINGED_CAP = 25
 SINGED_MS = 25000
 # A small icicle detonates 3.7 s after it appears and splashes 4 yd; the dodge fires at 4.5.
@@ -1935,15 +1936,86 @@ def block_target_spans(trace: Trace, blocks: set[int]) -> dict[int, list[tuple[i
             for guid, windows in dps_target_windows(trace).items()}
 
 
-def show_blocks(trace: Trace) -> None:
-    print("BLOCKS")
-    boss = boss_guid(trace)
-    end = fight_end(trace)
+def block_kinds(trace: Trace) -> dict[int, str]:
+    """Block guid -> the helper inside, for every block hodir.dpstarget ever assigned."""
     kinds: dict[int, str] = {}
     for rec in notes(trace, "hodir.dpstarget"):
         words = str(rec.get("txt", "")).split(" ")
         if len(words) == 2 and words[1].isdigit():
             kinds[int(words[1])] = words[0]
+    return kinds
+
+
+def freed_by_kind(lives: dict[int, list[tuple[int, float]]], kinds: dict[int, str]) -> dict[str, list[int]]:
+    """When each kind's blocks were last seen up, from `(t, hp%)` samples, sorted. Unnamed ones go under `?`."""
+    out: dict[str, list[int]] = collections.defaultdict(list)
+    for guid, samples in lives.items():
+        up = [when for when, health in samples if health > 0]
+        if up:
+            out[kinds.get(guid, "?")].append(max(up))
+    return {kind: sorted(times) for kind, times in out.items()}
+
+
+def ice_split(samples: list[tuple[int, int, int]], opening: set[int], ice: set[int]) -> tuple[int, int, int | None]:
+    """One bot's `(t, ms, target)` samples as ms on the opening blocks, ms on later ones, and when it was last on
+    an opening block."""
+    first = sum(ms for _, ms, target in samples if target in opening)
+    later = sum(ms for _, ms, target in samples if target in ice - opening)
+    left = max((when for when, _, target in samples if target in opening), default=None)
+    return first, later, left
+
+
+def show_opening(trace: Trace) -> None:
+    print("OPENING (the ice blocks up at the pull)")
+    boss = boss_guid(trace)
+    if boss is None:
+        print("  Hodir was never sampled")
+        return
+    end = fight_end(trace)
+    lives = track(trace, guids_of_entry(trace, NPC_HELPER_BLOCK), ("t", "hp"))
+    freeze = min(freeze_casts(trace, boss), default=end)
+    opening = {guid for guid, samples in lives.items() if samples[0][0] < freeze}
+    freed = freed_by_kind({guid: lives[guid] for guid in opening}, block_kinds(trace))
+    order = ("mage", "shaman", "druid", "priest", "?")
+    print("  freed " + ", ".join(f"{kind} {' '.join(clock(when) for when in freed[kind])}"
+                                 for kind in order if kind in freed))
+
+    def after_pull(times: list[int]) -> str:
+        return clock(min(times)) if times else "never"
+
+    clouds = [start for spans in aura_spans(trace, SPELL_STORM_CLOUD).values() for start, _ in spans if start >= 0]
+    starlight = [zone["t0"] for zone in zones_of(trace, SPELL_STARLIGHT) if zone["t0"] >= 0]
+    print(f"  first Toasty Fire {after_pull(fire_starts(trace))}, Storm Cloud {after_pull(clouds)},"
+          f" Starlight {after_pull(starlight)}")
+    minute = health_at(boss_rows(trace, boss), OPENING_MARK_MS)
+    if minute is not None and end > OPENING_MARK_MS:
+        print(f"  Hodir at {minute:.1f}% at {clock(OPENING_MARK_MS)[:4]}")
+
+    ice = guids_of_entry(trace, NPC_HELPER_BLOCK)
+    aims: dict[int, list[tuple[int, int, int]]] = collections.defaultdict(list)
+    last: dict[int, tuple[int, int]] = {}
+    for snap in frames(trace):
+        when = snap["t"]
+        for row in snap.get("u", []):
+            if len(row) <= 7 or trace.role(row[0]) not in ("melee", "ranged") or row[0] in trace.humans:
+                continue
+            if row[0] in last and 0 <= when <= end and row[5] > 0:
+                aims[row[0]].append((when, when - last[row[0]][0], last[row[0]][1]))
+            last[row[0]] = (when, row[7])
+    for role in ("melee", "ranged"):
+        parts = [ice_split(rows, opening, ice) for guid, rows in aims.items() if trace.role(guid) == role]
+        left = [when for _, _, when in parts if when is not None]
+        tail = f", the last one off it at {clock(max(left))}" if left else ""
+        print(f"  {role} aimed at the opening ice {sum(first for first, _, _ in parts) / 1000:.0f} bot-seconds"
+              f" ({len(left)} of {len(parts)} bots){tail}; at later ice"
+              f" {sum(later for _, later, _ in parts) / 1000:.0f}")
+
+
+def show_blocks(trace: Trace) -> None:
+    print("BLOCKS")
+    boss = boss_guid(trace)
+    end = fight_end(trace)
+    kinds = block_kinds(trace)
     blocks = track(trace, guids_of_entry(trace, NPC_HELPER_BLOCK), ("t", "x", "y"))
     fires = fire_starts(trace)
     casts = [-1] + (freeze_casts(trace, boss) if boss is not None else [])
@@ -2368,6 +2440,7 @@ def show_walk(trace: Trace) -> None:
 
 SECTIONS = (
     ("pace", "health, boss dps per 15 s, 0-3:00 against the cache pace, the map update gap", show_pace),
+    ("opening", "when the first eight helpers came free, the first zones, health at 1:00, who shot the ice", show_opening),
     ("hold", "hodir.tankhold windows and the fire gaps after each freeze", show_hold),
     ("walk", "Hodir's walking by cause, where a new hold or re-aim left him, melee out of his reach", show_walk),
     ("singed", "Singed on the boss by caster kind, modelled stacks", show_singed),
