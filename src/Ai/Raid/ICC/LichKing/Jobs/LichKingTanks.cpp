@@ -17,6 +17,7 @@
 #include "Creature.h"
 #include "DBCStores.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingClock.h"
 #include "LichKingControl.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -58,7 +59,6 @@ constexpr uint32 SHAMBLING_EMERGE_MS = 5000;
 constexpr uint32 TAUNT_AURA_MS = 3000;
 constexpr uint32 EMERGE_TAUNT_LEAD_MS = 1500;
 static_assert(EMERGE_TAUNT_LEAD_MS < TAUNT_AURA_MS);
-constexpr uint32 SHAMBLING_PERIOD_MS = 60000;
 constexpr uint32 SHAMBLING_LATE_MS = 3000;
 constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;

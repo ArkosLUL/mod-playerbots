@@ -243,6 +243,7 @@ struct LkState
     std::unordered_map<ObjectGuid, uint32> addTanked;
     std::unordered_map<ObjectGuid, ObjectGuid> tankHealerOf;
     uint32 shamblingMs = 0;
+    uint8 shamblings = 0;
     std::vector<SpiritInfo> spirits;
     std::unordered_map<ObjectGuid, SpiritHold> spiritHolds;
     std::vector<SphereInfo> spheres;
