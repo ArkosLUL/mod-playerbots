@@ -12,6 +12,15 @@
 namespace
 {
 constexpr uint32 SPELL_HYSTERIA = 49016;
+constexpr uint32 SPELL_DEATH_WISH = 12292;
+constexpr uint32 SPELL_AVENGING_WRATH = 31884;
+constexpr uint32 SPELL_THE_BEAST_WITHIN = 34471;
+
+bool CanReceiveHysteria(Unit const* target)
+{
+    return target->IsAlive() && !target->HasAura(SPELL_HYSTERIA) && !target->HasAura(SPELL_DEATH_WISH) &&
+           !target->HasAura(SPELL_AVENGING_WRATH) && !target->HasAura(SPELL_THE_BEAST_WITHIN);
+}
 }
 
 // DK, Retribution and Enhancement deal a big share of magic damage, which Hysteria doesn't boost.
@@ -33,7 +42,7 @@ ObjectGuid HysteriaTargetGuidValue::Calculate()
 {
     Group* group = bot->GetGroup();
     if (!group)
-        return bot->HasAura(SPELL_HYSTERIA) ? ObjectGuid::Empty : bot->GetGUID();
+        return bot->GetGUID();
 
     Player* best = nullptr;
     uint8 bestTier = 0;
@@ -42,16 +51,13 @@ ObjectGuid HysteriaTargetGuidValue::Calculate()
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || member == bot || !member->IsAlive() || !member->IsInWorld() ||
-            member->GetMapId() != bot->GetMapId())
-        {
+        if (!member || member == bot || !member->IsInWorld() || member->GetMapId() != bot->GetMapId())
             continue;
-        }
 
         if (!PlayerbotAI::IsDps(member) || PlayerbotAI::IsCaster(member))
             continue;
 
-        if (bot->GetDistance(member) > sPlayerbotAIConfig.SpellDistance || member->HasAura(SPELL_HYSTERIA) ||
+        if (bot->GetDistance(member) > sPlayerbotAIConfig.SpellDistance || !CanReceiveHysteria(member) ||
             member->GetHealthPct() < MIN_HEALTH_PCT)
         {
             continue;
@@ -74,8 +80,5 @@ ObjectGuid HysteriaTargetGuidValue::Calculate()
 Unit* HysteriaTargetValue::Calculate()
 {
     Unit* target = botAI->GetUnit(AI_VALUE(ObjectGuid, "hysteria target guid"));
-    if (!target || !target->IsAlive() || target->HasAura(SPELL_HYSTERIA))
-        return nullptr;
-
-    return target;
+    return target && CanReceiveHysteria(target) ? target : nullptr;
 }

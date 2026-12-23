@@ -47,15 +47,19 @@ either half but not both. `HowlingBlastTrigger` was deleted: unregistered, and a
 ## Blood: Hysteria
 
 `"hysteria target guid"` (`DKValues.cpp`) picks the recipient every 2 s; `"hysteria target"` drops it
-on read once dead or buffed, so a second Blood DK doesn't overwrite the first one's buff. The
-`hysteria` trigger needs the target set and the spell off cooldown. It's a burst cooldown, so the
+on read once `CanReceiveHysteria` fails, so a second Blood DK doesn't overwrite the first one's buff.
+The `hysteria` trigger needs the target set and the spell off cooldown. It's a burst cooldown, so the
 burst gate times it ([consumables-and-burst.md](../systems/consumables-and-burst.md)).
 
 - Grouped: physical DPS only (`IsDps && !IsCaster`), in range, ≥ 50% health (the drain costs 30%),
-  without the aura. Warrior, rogue, druid, hunter before DK, paladin, shaman, whose damage is largely
-  magic; highest attack power within a tier (ranged for hunters). No candidate, no cast: never the
-  tank or the DK itself.
+  passing `CanReceiveHysteria`. Warrior, rogue, druid, hunter before DK, paladin, shaman, whose damage
+  is largely magic; highest attack power within a tier (ranged for hunters). No candidate, no cast:
+  never the tank or the DK itself.
 - Solo: the DK itself.
+- `CanReceiveHysteria`: alive, without Hysteria or a buff the core won't stack with it (`spell_group`
+  1107). Hysteria and Death Wish remove each other, so
+  [warriors hold Death Wish](warrior.md#decisions) meanwhile; Avenging Wrath blocks Hysteria and
+  removes it; Hysteria removes The Beast Within and blocks it.
 
 ## Open
 

@@ -51,7 +51,7 @@ SNARE_TRIGGER(InterceptSnareTrigger, "intercept");
 CD_TRIGGER(InterceptCanCastTrigger, "intercept");
 SNARE_TRIGGER(ShockwaveSnareTrigger, "shockwave");
 DEBUFF_TRIGGER(ShockwaveTrigger, "shockwave");
-BOOST_TRIGGER(DeathWishTrigger, "death wish");
+BOOST_TRIGGER_A(DeathWishTrigger, "death wish");
 BOOST_TRIGGER(RecklessnessTrigger, "recklessness");
 BUFF_TRIGGER(BloodthirstBuffTrigger, "bloodthirst");
 BUFF_TRIGGER(WhirlwindTrigger, "whirlwind");

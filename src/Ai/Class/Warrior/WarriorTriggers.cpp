@@ -18,6 +18,7 @@ constexpr uint32 SPELL_SHATTERING_THROW = 64382;
 constexpr uint32 SPELL_DIVINE_SHIELD = 642;
 constexpr uint32 SPELL_ICE_BLOCK = 45438;
 constexpr uint32 SPELL_BLESSING_OF_PROTECTION = 41450;
+constexpr uint32 SPELL_HYSTERIA = 49016;
 constexpr uint32 SPELL_COMMANDING_PRESENCE_RANKS[] = { 12318, 12857, 12858, 12860, 12861 };
 constexpr uint32 SPELL_SLAM_PROC = 46916;
 constexpr uint32 SPELL_TASTE_FOR_BLOOD_PROC = 60503;
@@ -128,6 +129,8 @@ bool SunderArmorStackTrigger::IsActive()
     Aura* aura = botAI->GetAura("sunder armor", target, false, true);
     return !aura || aura->GetStackAmount() < 5 || aura->GetDuration() <= 6000;
 }
+
+bool DeathWishTrigger::IsActive() { return !bot->HasAura(SPELL_HYSTERIA) && BoostTrigger::IsActive(); }
 
 bool VigilanceTrigger::IsActive()
 {
