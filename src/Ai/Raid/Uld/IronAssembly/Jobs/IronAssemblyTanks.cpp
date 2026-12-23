@@ -432,7 +432,7 @@ bool TryGetIronAssemblyTankSpot(PlayerbotAI* botAI, Player* bot, Position& posit
         if (stand == IronAssemblyStandState::Hold)
             position = bot->GetPosition();
         else if (stand == IronAssemblyStandState::Walk && tolerance)
-            *tolerance = ULDUAR_IRON_ASSEMBLY_STAND_TOLERANCE;
+            *tolerance = 0.0f;
 
         if (stand != IronAssemblyStandState::Nowhere)
             return true;

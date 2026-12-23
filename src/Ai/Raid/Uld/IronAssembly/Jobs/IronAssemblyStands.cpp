@@ -675,12 +675,15 @@ static bool DeriveIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position
             return true;
         }
 
-        IronAssemblyStandState const stand = SettleIronAssemblyCaster(botAI, bot, position);
-        if (stand != IronAssemblyStandState::Nowhere)
+        if (!IronAssemblyOpensOnStack(botAI, bot, stack))
         {
-            how = stand == IronAssemblyStandState::Walk ? "walk" : "hold";
-            tolerance = ULDUAR_IRON_ASSEMBLY_STAND_TOLERANCE;
-            return stand == IronAssemblyStandState::Walk;
+            IronAssemblyStandState const stand = SettleIronAssemblyCaster(botAI, bot, position);
+            if (stand != IronAssemblyStandState::Nowhere)
+            {
+                how = stand == IronAssemblyStandState::Walk ? "walk" : "hold";
+                tolerance = 0.0f;
+                return stand == IronAssemblyStandState::Walk;
+            }
         }
 
         how = brundirLast ? IronAssemblySpotLabel(shift, "stack-late", "stack-late-rune",

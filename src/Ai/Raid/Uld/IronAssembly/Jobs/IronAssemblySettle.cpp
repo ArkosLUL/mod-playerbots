@@ -8,6 +8,7 @@
 
 #include "IronAssemblyFocus.h"
 #include "IronAssemblyStands.h"
+#include "IronAssemblyState.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -36,7 +37,7 @@ enum class StandFit : uint8
 
 struct IronAssemblyReachOf
 {
-    Position centre;
+    Unit* unit;
     float yards;
 };
 
@@ -56,6 +57,12 @@ float RuneOfDeathGap(StandFit fit)
 float StandSlack(StandFit fit)
 {
     return fit == StandFit::Reach || fit == StandFit::Best ? ULDUAR_IRON_ASSEMBLY_STAND_REACH_SLACK : 0.0f;
+}
+
+bool IronAssemblySeenFrom(Player* bot, Unit* unit, Position const& place)
+{
+    return unit->IsWithinLOS(place.GetPositionX(), place.GetPositionY(),
+                             place.GetPositionZ() + bot->GetCollisionHeight() - unit->GetCollisionHeight());
 }
 
 template <class Fits>
@@ -130,8 +137,8 @@ void GatherIronAssemblyCasterReach(PlayerbotAI* botAI, Player* bot, Unit* focus,
     if (!PlayerbotAI::IsHeal(bot))
     {
         if (focus)
-            reaches.push_back({focus->GetPosition(), sPlayerbotAIConfig.SpellDistance + focus->GetCombatReach() +
-                                                         bot->GetCombatReach()});
+            reaches.push_back(
+                {focus, sPlayerbotAIConfig.SpellDistance + focus->GetCombatReach() + bot->GetCombatReach()});
         return;
     }
 
@@ -142,10 +149,27 @@ void GatherIronAssemblyCasterReach(PlayerbotAI* botAI, Player* bot, Unit* focus,
         Unit* const victim = member ? member->GetVictim() : nullptr;
         Player* const tank = victim ? victim->ToPlayer() : nullptr;
         if (tank && PlayerbotAI::IsTank(tank))
-            reaches.push_back({tank->GetPosition(), ULDUAR_IRON_ASSEMBLY_HEALER_REACH + tank->GetCombatReach() +
-                                                        bot->GetCombatReach()});
+            reaches.push_back(
+                {tank, ULDUAR_IRON_ASSEMBLY_HEALER_REACH + tank->GetCombatReach() + bot->GetCombatReach()});
     }
 }
+}
+
+bool IronAssemblyOpensOnStack(PlayerbotAI* botAI, Player* bot, Position const& stack)
+{
+    IronAssemblyTargets targets;
+    GatherIronAssemblyTargets(botAI, targets);
+    IronAssemblyEncounterState const* state = IronAssemblyStateOf(bot);
+    IronAssemblyStand& stand = GetIronAssemblyScan(botAI).casterStand;
+    if (targets.AliveCount() < 3 || !state || !state->engagedAtMs || stand.openedFor == state->engagedAtMs ||
+        GetMSTimeDiffToNow(state->engagedAtMs) >= ULDUAR_IRON_ASSEMBLY_OPENING_MS)
+        return false;
+
+    if (bot->GetExactDist2d(stack.GetPositionX(), stack.GetPositionY()) > ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE)
+        return true;
+
+    stand.openedFor = state->engagedAtMs;
+    return false;
 }
 
 IronAssemblyStandState SettleIronAssemblyCaster(PlayerbotAI* botAI, Player* bot, Position& goal)
@@ -154,10 +178,15 @@ IronAssemblyStandState SettleIronAssemblyCaster(PlayerbotAI* botAI, Player* bot,
     std::vector<Position> const runes = scan.RunesOfDeath();
     Unit* const focus = IronAssemblyFocusTarget(botAI);
     Unit* const brundir = GetIronAssemblyMember(botAI, NPC_BRUNDIR);
-    bool const overload = brundir && IronAssemblyOverloadActive(brundir);
+    bool const tendrils = brundir && IronAssemblyTendrilsActive(brundir);
+    float storm = 0.0f;
+    if (tendrils)
+        storm = ULDUAR_IRON_ASSEMBLY_TENDRILS_CLEARANCE;
+    else if (brundir && IronAssemblyOverloadActive(brundir))
+        storm = ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE;
 
     std::vector<IronAssemblyReachOf> reaches;
-    GatherIronAssemblyCasterReach(botAI, bot, focus, reaches);
+    GatherIronAssemblyCasterReach(botAI, bot, tendrils && focus == brundir ? nullptr : focus, reaches);
 
     auto const fits = [&](Position const& place, StandFit fit)
     {
@@ -165,18 +194,21 @@ IronAssemblyStandState SettleIronAssemblyCaster(PlayerbotAI* botAI, Player* bot,
             return false;
 
         for (IronAssemblyReachOf const& reach : reaches)
-            if (place.GetExactDist2d(reach.centre.GetPositionX(), reach.centre.GetPositionY()) >
+            if (reach.unit->GetExactDist2d(place.GetPositionX(), place.GetPositionY()) >
                 reach.yards - StandSlack(fit))
                 return false;
 
-        if (brundir && (overload || fit == StandFit::Best) &&
-            brundir->GetExactDist2d(place.GetPositionX(), place.GetPositionY()) <
-                ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE)
+        float const clear = fit == StandFit::Best ? std::max(storm, ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE) : storm;
+        if (brundir && brundir->GetExactDist2d(place.GetPositionX(), place.GetPositionY()) < clear)
             return false;
 
-        return fit != StandFit::Best || !focus ||
-               focus->GetExactDist2d(place.GetPositionX(), place.GetPositionY()) >=
-                   focus->GetCombatReach() + ULDUAR_IRON_ASSEMBLY_STAND_BOSS_GAP;
+        if (fit == StandFit::Best && focus &&
+            focus->GetExactDist2d(place.GetPositionX(), place.GetPositionY()) <
+                focus->GetCombatReach() + ULDUAR_IRON_ASSEMBLY_STAND_BOSS_GAP)
+            return false;
+
+        return std::all_of(reaches.begin(), reaches.end(), [&](IronAssemblyReachOf const& reach)
+                           { return IronAssemblySeenFrom(bot, reach.unit, place); });
     };
 
     Position prefer = focus ? focus->GetPosition() : ULDUAR_IRON_ASSEMBLY_ANCHOR;
@@ -189,6 +221,7 @@ IronAssemblyStandState SettleIronAssemblyMolgeimTank(PlayerbotAI* botAI, Player*
     std::vector<Position> const runes = scan.RunesOfDeath();
     std::vector<IronAssemblyPowerRune> const powers = scan.RunesOfPower();
     Unit* const steelbreaker = GetIronAssemblyMember(botAI, NPC_STEELBREAKER);
+    Unit* const brundir = GetIronAssemblyMember(botAI, NPC_BRUNDIR);
 
     Position casters;
     bool const anyCaster = scan.CastersAt(casters);
@@ -222,9 +255,13 @@ IronAssemblyStandState SettleIronAssemblyMolgeimTank(PlayerbotAI* botAI, Player*
                                       : ULDUAR_IRON_ASSEMBLY_MOLGEIM_CASTER_REACH))
             return false;
 
-        return fit != StandFit::Best || !steelbreaker ||
-               steelbreaker->GetExactDist2d(boss.GetPositionX(), boss.GetPositionY()) >=
-                   ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_OWNER_RADIUS;
+        if (fit != StandFit::Best)
+            return true;
+
+        return (!steelbreaker || steelbreaker->GetExactDist2d(boss.GetPositionX(), boss.GetPositionY()) >=
+                                     ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_OWNER_RADIUS) &&
+               (!brundir || brundir->GetExactDist2d(boss.GetPositionX(), boss.GetPositionY()) >=
+                                ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE);
     };
 
     return SettleIronAssemblyStand(bot, scan.tankStand, anyCaster ? casters : molgeim->GetPosition(), fits, goal);

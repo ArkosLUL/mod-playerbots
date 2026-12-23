@@ -143,6 +143,7 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_STACK_RADIUS = 10.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_BRUNDIR_LAST_STACK_RADIUS = 3.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE = 3.0f;
 
+inline constexpr uint32 ULDUAR_IRON_ASSEMBLY_OPENING_MS = 15000;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_TOLERANCE = 1.5f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_REACH_SLACK = 2.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_BOSS_GAP = 10.0f;
@@ -207,6 +208,7 @@ struct IronAssemblyStand
 {
     uint32 atMs = 0;
     uint32 sweptAtMs = 0;
+    uint32 openedFor = 0;
     IronAssemblyStandState state = IronAssemblyStandState::Hold;
     Position goal;
 };
