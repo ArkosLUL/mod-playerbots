@@ -145,40 +145,36 @@ bool SlidePlace(LkState& st, Player* bot, uint8 line, float clear)
 {
     FloorContext const ctx = FloorContextOf(bot);
     Position const base = StopSpot(static_cast<RingLine>(line), st.ring[line].stop);
-    for (float r = SLIDE_STEP; r <= SLIDE_MAX; r += SLIDE_STEP)
-    {
-        bool found = false;
-        float best = 0.0f;
-        for (int i = 0; i < SLIDE_BEARINGS; ++i)
+    Position const now = st.ring[line].at;
+    bool found = false;
+    float best = 0.0f;
+    for (float r = 0.0f; r <= SLIDE_MAX; r += SLIDE_STEP)
+        for (int i = 0; i < (r > 0.0f ? SLIDE_BEARINGS : 1); ++i)
         {
             float const angle = 2.0f * static_cast<float>(M_PI) * static_cast<float>(i) / SLIDE_BEARINGS;
             Position const spot(base.GetPositionX() + r * std::cos(angle), base.GetPositionY() + r * std::sin(angle),
                                 FLOOR_Z);
+            float const moved = spot.GetExactDist2d(now);
+            if ((found && moved >= best) || NearestTrap(st, spot) < clear)
+                continue;
+
             Position const edge = AtRadius(spot, spot.GetExactDist2d(LK_CENTER) + PLACE_EDGE);
             float apart = 1000.0f;
             for (uint8 other = 0; other < RING_LINES; ++other)
                 if (other != line)
                     apart = std::min(apart, spot.GetExactDist2d(st.ring[other].at));
 
-            if (apart < PLACE_APART || NearestTrap(st, spot) < clear ||
-                !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
-                !FloorAccepts(bot, edge.GetPositionX(), edge.GetPositionY(), ctx) || (found && apart <= best) ||
-                !SeesPlaces(st, bot, line, spot))
+            if (apart < PLACE_APART || !FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) ||
+                !FloorAccepts(bot, edge.GetPositionX(), edge.GetPositionY(), ctx) || !SeesPlaces(st, bot, line, spot))
                 continue;
 
             found = true;
-            best = apart;
+            best = moved;
             st.ring[line].at = spot;
+            st.ring[line].slid = r > 0.0f;
         }
 
-        if (found)
-        {
-            st.ring[line].slid = true;
-            return true;
-        }
-    }
-
-    return false;
+    return found;
 }
 
 void UpdatePlaces(LkState& st, Player* bot)

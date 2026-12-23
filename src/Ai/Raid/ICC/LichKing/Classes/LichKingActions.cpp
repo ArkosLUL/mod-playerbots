@@ -21,6 +21,7 @@
 #include "LichKingRound.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
+#include "LichKingTraps.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
@@ -125,7 +126,8 @@ bool IccLichKingQuakeAction::Execute(Event /*event*/)
 
 bool IccLichKingShadowTrapAction::Execute(Event /*event*/)
 {
-    return WalkFor(&GetLkTrapWalk, MovementPriority::MOVEMENT_FORCED, true, nullptr, false, true);
+    return WalkFor(&GetLkTrapWalk, MovementPriority::MOVEMENT_FORCED, !IsLkCastBeforeTrap(botAI), nullptr, false,
+                   true);
 }
 
 bool IccLichKingCastTankDefensiveAction::Execute(Event /*event*/)

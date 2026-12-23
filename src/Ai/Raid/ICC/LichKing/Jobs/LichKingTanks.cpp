@@ -850,7 +850,10 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
         st.spiritWait.erase(bot->GetGUID());
 }
 
-bool BrakedOnBoss(LkState const& st, ObjectGuid const& guid) { return st.brake.count(guid) != 0; }
+bool BrakedOnBoss(LkState const& st, Player* bot)
+{
+    return st.brake.count(bot->GetGUID()) || (st.infestStop.Get() && IsRaidDpsBot(bot));
+}
 
 void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
 {
@@ -1121,7 +1124,7 @@ bool IsLkExternalHeld(PlayerbotAI* botAI)
 bool IsLkBraked(PlayerbotAI* botAI)
 {
     LkState const* st = LiveStateOf(botAI);
-    return st && BrakedOnBoss(*st, botAI->GetBot()->GetGUID());
+    return st && BrakedOnBoss(*st, botAI->GetBot());
 }
 
 bool IsLkAddBraked(PlayerbotAI* botAI)
@@ -1140,7 +1143,7 @@ bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit)
 
     Player* bot = botAI->GetBot();
     if (unit == boss)
-        return BrakedOnBoss(*st, bot->GetGUID());
+        return BrakedOnBoss(*st, bot);
 
     LkBotState const* bs = BotOf(*st, bot);
     return bs && bs->brakedAdds.count(unit->GetGUID());

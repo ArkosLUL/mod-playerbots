@@ -121,6 +121,7 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king channel hold", Role::Any, &IsLkChannelHeld, 0,
             {"blizzard", "hurricane", "volley", "mind sear", "rain of fire"});
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("icc lich king hymn hold", Role::Any, &IsLkHymnHeld, 0, {"hymn of hope", "divine hymn"});
     e.Block("icc lich king external hold", Role::Any, &IsLkExternalHeld, 0,
             {"pain suppression", "pain suppression on party", "guardian spirit on party"});
     e.Block("icc lich king beacon hold", Role::Any, &IsLkBeaconHeld, 0,

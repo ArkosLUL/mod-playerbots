@@ -16,6 +16,7 @@
 #include "LichKingWalks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Spell.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -205,6 +206,22 @@ bool IsLkTrapNear(PlayerbotAI* botAI)
     LkState const* st = LiveStateOf(botAI);
     return st && st->phase == IccLichKingPhaseId::One && !st->traps.empty() &&
            NearestTrap(*st, botAI->GetBot()->GetPosition()) < TRAP_GUARD;
+}
+
+bool IsLkCastBeforeTrap(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LkState const* st = IsLkHealer(bot) ? LiveStateOf(botAI) : nullptr;
+    LkBotState const* bs = st ? BotOf(*st, bot) : nullptr;
+    Spell* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    TrapInfo const* trap = bs && bs->trap ? NearestTrapInfo(*st, bot->GetPosition()) : nullptr;
+    if (!cast || !trap)
+        return false;
+
+    float const out = std::max(0.0f, TRAP_TRIGGER - trap->pos.GetExactDist2d(bot));
+    uint32 const needed = static_cast<uint32>(std::max(0, cast->GetCastTimeRemaining())) + TRAP_ARMS_SLACK_MS +
+                          static_cast<uint32>(out / LEAVE_SPEED * 1000.0f);
+    return getMSTimeDiff(trap->seenMs, getMSTime()) + needed <= TRAP_ARMS_MS;
 }
 
 AddInfo const* TankedShambling(LkState const& st, Player* bot)

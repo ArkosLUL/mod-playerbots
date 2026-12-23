@@ -362,7 +362,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
     if (!healer && !IsLkTankPlayer(bot) && !IsRaidDpsBot(bot))
         return nullptr;
 
-    bool const braked = BrakedOnBoss(st, bot->GetGUID());
+    bool const braked = BrakedOnBoss(st, bot);
     LkBotState const* bs = BotOf(st, bot);
     if (Unit* skull = healer ? nullptr : GetRaidHumanSkull(botAI, &IsSkullUnit))
         if (skull == boss ? !braked : !(bs && bs->brakedAdds.count(skull->GetGUID())))
@@ -412,7 +412,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
 
     if (pick == boss && braked)
     {
-        NoteDerived(bot, "lk.target", "brake");
+        NoteDerived(bot, "lk.target", st.infestStop.Get() && IsRaidDpsBot(bot) ? "infeststop" : "brake");
         return nullptr;
     }
 

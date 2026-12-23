@@ -262,7 +262,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateQuake(st, boss, now);
     UpdateReaper(st, boss, members, now);
     UpdateRound(st, bot, boss, members, now);
-    UpdateInfest(st, boss, now);
+    UpdateInfest(st, boss, members, now);
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
     AssignHealers(st, members);

@@ -310,6 +310,10 @@ struct LkState
     uint32 infestMs = 0;
     bool infestCasting = false;
     RaidObs::ObsValue<uint8> infest{"lk.infest"};
+    bool infested = false;
+    RaidObs::ObsValue<uint8> infestStop{"lk.infeststop"};
+    uint32 infestStopMs = 0;
+    bool infestStopDone = false;
     uint32 returnMs = 0;
     uint32 harvestMs = 0;
     bool harvestCasting = false;
