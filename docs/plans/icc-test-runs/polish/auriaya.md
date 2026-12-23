@@ -12,7 +12,11 @@ reach the off-tank 13.0-14.5 s after the engage. Stacked, each gives the others 
 Then the Feral Defender, up to 9 lives, each leaving a permanent pool. Sonic Screech is shared by standing in it,
 Terrifying Screech every 35 s. Sentinel Blast ticks 5.8K, 11.6K, 17.5K: a third tick in a row kills.
 
-**Status on `9aed8c1b4`** (30 pulls): 29 kills, A 10, B 10, C 9 of 10; median kill 3:08. The wipe is `603_1084` (uld9),
+**Status on `9c5770c57`** (window 212, 30 pulls): 30 kills, median 3:07 (same), slowest 3:30 (5:11), 7 deaths (45). A
+bear in form and a defensive up at contact in all 29 pulls measured, no off-tank dead in the opening: failure 1 is
+settled. Failure 3 came again: `603_122`, Uldfab under the floor from 0:08.
+
+**Before round 3, on `9aed8c1b4`** (30 pulls): 29 kills, A 10, B 10, C 9 of 10; median kill 3:08. The wipe is `603_1084` (uld9),
 the slowest kill `603_1077` (uld6, 5:11). Sentry melee: 16 deaths in 9 pulls.
 
 **Open failures, ranked**
@@ -35,7 +39,7 @@ the slowest kill `603_1077` (uld6, 5:11). Sentry melee: 16 deaths in 9 pulls.
 |---|---|---|
 | 1 | DPS wait for the pack to be engaged; the off-tank walks to the nearest loose Sentry | Held: Sentry deaths 15 in 3 pulls, then 4 |
 | 2 (`61011f323`) | DPS take the off-tank's Sentry; he keeps one until it dies; the main tank takes two when he is dead | Holds: 4 Sentry deaths in 3 pulls, then 16 in 30 |
-| 3 | Bear form before the pull, a big defensive before the pack arrives | Not judged yet |
+| 3 | Bear form before the pull, a big defensive before the pack arrives | Holds on `9c5770c57` (window 212) |
 
 **User answers in force.** If the off-tank dies, the main tank takes up to two loose Sentries; no third tank. DPS take
 the off-tank's Sentry. The harness keeps engaging her, not a Sentry. Proposal 4 of the Ulduar speedrun study

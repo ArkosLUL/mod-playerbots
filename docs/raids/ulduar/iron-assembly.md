@@ -563,8 +563,12 @@ upstream core merge (`891b80df7`, 5 pulls per design, at most one short).
 ranged but hunters 24 s a pull, melee 43 s; the 10 fresh runes Brundir left
 used by nobody; 3 deaths to a Rune of Death.
 
-**Open:** the **Known-open** items above. Not pulled yet: the raid's rune at 17 yd
-and after Brundir's death, with Molgeim dragged to it.
+With the raid's rune at 17 yd and after Brundir's death, Molgeim dragged to it,
+on `9c5770c57`: 50 of 50 clean, median 4:32. Molgeim's phase 89 s, 7 over 100 s;
+~7 ranged in each fresh Brundir rune; 1 Rune of Death death, 10 to High Voltage
+(57 in 30). Steelbreaker alone took 96 s (92), which eats the gain.
+
+**Open:** the **Known-open** items above.
 
 ## What it costs
 

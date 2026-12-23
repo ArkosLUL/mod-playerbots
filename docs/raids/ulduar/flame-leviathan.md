@@ -888,11 +888,12 @@ chopper): clean 9/10/9 at 25 on `4d5cf030b`, the 10-man check not re-run.
 
 **Open:**
 
-- The fuel rules (crates where they fit, full bar before a load, burst to 10)
-  are unmeasured. Wanted: `dry` under 15%, stacks above 6.5, no grab above 30
-  but the next riders' top-ups. Out again if a kill gets less than 30 s faster
-  or a pull loses over 2 hulls. A first shutdown much past 0:49 means loads
-  wait too long: shorten `ULDUAR_FL_CATAPULT_FUEL_WAIT_MS`.
+- The fuel rules (crates where they fit, full bar before a load, burst to 10),
+  25-man on `9c5770c57`: 30 of 30 clean, mean 4:33, 0.73 hulls lost, 14 deaths
+  (24), spilled energy 6% (40). Short of their marks: `dry` 20% (under 15), 5.8
+  stacks (6.5), 11.4 crates a minute (15), 47 cannon hits a minute on him (60).
+  A first shutdown much past 0:49 means loads wait too long: shorten
+  `ULDUAR_FL_CATAPULT_FUEL_WAIT_MS`.
 - Siege gunners no longer shoot lifts, unmeasured. Wanted: over 60 Fire Cannon
   hits a minute on him (37 in the study) and still 15 crates a minute. Too few
   crates: siege gunners shoot again, only while no crate lies in the arena.

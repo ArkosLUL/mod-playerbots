@@ -24,7 +24,12 @@ gunner rides, a demolisher gets no crates. Hulls die to Battering Ram on the
 Pursued hull, Mimiron's Inferno, Missile Barrage and Flame Vents that nobody
 interrupted. At 10 a pull is a race a demolisher out of the cycle loses.
 
-**Status on `9aed8c1b4`** (30 pulls at 25, all hard mode): 30 kills, clean
+**Status on `9c5770c57`** (window 212, 30 pulls at 25, all hard mode): 30
+kills, all clean, mean 4:33 (5:34), 0.73 hulls lost (1.27), 14 deaths (24). r8
+holds: `dry` 20% (36; aim 15), 5.8 stacks (4.7; 6.5), 11.4 crates a minute (15),
+spill 6% (40), 47 cannon hits a minute on him (60). No back-out met.
+
+**Before r8, on `9aed8c1b4`** (30 pulls at 25, all hard mode): 30 kills, clean
 A/B/C 10/10/10, mean 5:34 (A 5:38, B 5:10, C 5:55), 1.27 hulls lost a pull. The
 user called it done at 25 and 10; it is open again only for proposals 1 and 2
 of `docs/plans/ulduar-speedrun-study/ulduar-speedrun-study.PLAN.md`. 10-man was

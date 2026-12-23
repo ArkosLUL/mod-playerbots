@@ -134,11 +134,12 @@ beside him (585.67, −100.0, 391.6), nothing hostile on the ground within
 226, 30 pulls): 30 kills, all clean, median 6:31, 11 deaths (8 ranged or
 healers to adds, 2 to Devouring Flame, 1 melee to her), a third landing in 3
 pulls. Ranged walked 80% of the first landing at 4.1K damage a second each,
-77% of the second's chained part at 3.7K.
+77% of the second's chained part at 3.7K. With the stands, on `9c5770c57`: 30
+clean kills, 16 s faster, the slowest 6:45 (9:42), 2 deaths, no third landing,
+ranged walking 17% of the first landing at 6.9K.
 
 **Open:**
 
-- The stands are unproven: back them out if ranged deaths to fire or adds rise.
 - Chained, melee still sidestep the cone in the east, where nothing is cast
   (~160 steps a pull). Holding them like ranged is untried.
 

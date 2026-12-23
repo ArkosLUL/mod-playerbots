@@ -13,7 +13,11 @@ breathes (hits at +33.3 s), Wing Buffets at +34 and takes off at +38. Under 50% 
 and runs to the main tank. A landing she reaches already under 50% has no stun. In the air the raid kills Dark Rune
 adds and the crews shoot the harpoons. Permanent ground adds Flame Buffet, a stacking Fire damage taken debuff.
 
-**Status on `9aed8c1b4`** (30 pulls): 30 kills, A 10, B 10, C 10, all clean; median kill 6:31; 11 deaths in 30 pulls.
+**Status on `9c5770c57`** (window 212, 30 pulls): 30 clean kills, report median 6:22 (6:38), slowest 6:45 (9:42), 2
+deaths (11), no third landing (3); ranged moved 17% of the first landing (81%) at 6.9K damage a second each (4.1K).
+Failures 1 and 2 are settled. The round's 7K mark is missed by a hair; no back-out met.
+
+**Before round 2, on `9aed8c1b4`** (30 pulls): 30 kills, A 10, B 10, C 10, all clean; median kill 6:31; 11 deaths in 30 pulls.
 The kill time is won on the ground: two landings instead of three.
 
 **Open failures, ranked**
@@ -31,7 +35,7 @@ The kill time is won on the ground: two landings instead of three.
 | Round | Fix | Verdict |
 |---|---|---|
 | 1 (`3a3e4866c`) | Each ranged bot walks to its own slot on the ring, off any patch | Holds: Devouring Flame deaths 14 in 3 pulls, then 2 in 30 |
-| 2 | Ranged hold on stands 20 yd round the real landing point; chained, they ignore her facing unless she casts | Not judged yet |
+| 2 | Ranged hold on stands 20 yd round the real landing point; chained, they ignore her facing unless she casts | Holds on `9c5770c57` (window 212) |
 
 **User answers in force.** Proposal 3 of the Ulduar speedrun study (2026-12-23): ranged stand still while she is
 chained, and the landing spot is the core's at every landing. The 5 yd limit on moved stands does not bind these. No

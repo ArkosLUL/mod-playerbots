@@ -1064,22 +1064,28 @@ player at 77 s.
 4. `cold hits` 12/15, `backlash` 0/23, `131 tail smash` 3/17, `front hits` 3/12, `383 holder cold`
    0/11.
 
-**Next pulls should show**, against e6b08333b and 51896ce62 (`--lastheal`, 59 last phases each):
+**The last phase's healing rules (399)**, 30 pulls a difficulty on 9c5770c57 against e6b08333b and
+51896ce62 (59 25H last phases, `--lastheal`):
 
-| 25H | Before | Aim |
-|---|---|---|
-| holder first to fall | 53 of 59, median 66 s in | under 70%, over 80 s |
-| two healers or fewer able | 68% of the time, 47 of the 53 deaths | under 55% |
-| a carrier's healing | 0.03 casts and 1.2k a second, raid 2.9k | 0.08 and 2.0k, raid 5k |
-| its time at 4+ Buffet stacks | 1% | under 20% |
-| deaths charged to carriers | 4 | no more over than holders saved |
-| healers' Backlash on others | 143 hits | under 100 |
-| holder deaths with an external ready | 43 of 53 | under a third |
-| 399 low cover | 12 of 261 dips (25N 7 of 97) | 70% |
-| its healers' casts on the low holder | 61% (25N 60%) | 90% |
-| holder deaths at 6+ stacks | 15 of 53, 11 from holds begun at 2-3 | under 10% |
+| 25H | Before | On 9c5770c57 | Aim |
+|---|---|---|---|
+| holder first to fall | 53 of 59, median 66 s in | 19 of 30, 79 s | under 70%, over 80 s |
+| two healers or fewer able | 68% of the time | 64% | under 55% |
+| a carrier's healing a second | 0.03 casts, 1.2k | 0.13 casts, 2.2k | 0.08, 2.0k |
+| its time at 4+ Buffet stacks | 1% | 7% | under 20% |
+| deaths charged to carriers | 4 | 11 | no more over than holders saved |
+| healers' Backlash on others | 143 hits | 164 in 30 pulls | under 100 |
+| holder deaths with an external ready | 43 of 53 | 7 of 19 | under a third |
+| 399 low cover | 12 of 261 dips | 6 of 24 pulls pass | 70% |
+| its healers' casts on the low holder | 61% | 91% | 90% |
+| holder deaths at 6+ stacks | 15 of 53 | 2 of 19 | under 10% |
 
-25N: 26 of 30 clean, no fewer.
+25H 4 of 30 kills (2), none clean; 25N 29 (27), 23 clean (26), Asphyxiation deaths 1 (20), Backlash 25
+(14), Chilled to the Bone 18 (9).
+
+At 25H the raid now falls before its tanks: of the first six deaths of a last phase 104 of 180 come with
+both tanks up (38 of 171), 87 of them melee and healers, 63 by Frost Aura and 24 by Chilled, mostly at 2-5
+Mystic Buffet stacks (0-1 before).
 
 Kept from before: no air tomb broken before the 4th blast, `356 break` under 2 s, `368 places` on
 every heroic carrier, `382 leap way`, `383 ranged ground`, `384 moving`.

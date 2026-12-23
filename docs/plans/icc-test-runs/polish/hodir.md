@@ -56,7 +56,11 @@ the cache kept in 8/9/10, a median 2:46, a median 0 deaths. `4d5cf030b`:
   Held at `4d5cf030b` (at most 1 such death in 30), three ranged since (above).
 - R19: Nitro Boosts on Storm Cloud walks over 10 yd. Held: 11-20 a pull,
   boosted walks ~0.9 s against ~2.1 s (`4d5cf030b`).
-- R20: melee and area spells on the first eight ice blocks. Pending.
+- R20: melee and area spells on the first eight ice blocks. No gain, no harm on
+  `9c5770c57` (window 212): 30 kills, median 2:50 (2:46), cache 24 of 30, health
+  at 1:00 66.9% (67.5; aim 64), so its back-out is just not met. Druids free by
+  0:15 (0:31), first Starlight 0:25 (0:33), melee ~130 bot-seconds on the ice
+  (expected 50-90), later ice 0. No follow-up planned.
 
 **Tried and rejected:**
 

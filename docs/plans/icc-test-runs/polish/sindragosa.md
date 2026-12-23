@@ -67,6 +67,12 @@ the places.
 **Tomb model (359, r26, r27; boss doc Duties).** Holds air tombs to 0.4 s
 after the 4th blast, floor 10% (10-man 15%). `--model`, `359 hold`.
 
+**Status on 9c5770c57** (window 212, 60 pulls): 25N 29 of 30 kills, 23 clean;
+25H 4 kills, none clean, best wipe 3.8%. Next lead at 25H: the raid now falls
+first, 104 of the first 180 last-phase deaths with both tanks up (38 of 171),
+melee 49, healers 38, to Frost Aura (63) and Chilled (24) at 2-5 Buffet stacks
+(0-1 before): healing went to the tanks, and stacks are not shed in time.
+
 **Status on 51896ce62** (60 pulls, one per pool): 25N 27 of 30 kills, 26
 clean (A 7, B 10, C 9 of 10: only A short, all three wipes its); 25H 2 kills
 (A 1, B 1), C's median 12%, 53 of the last 59 last phases lost the holder
@@ -104,7 +110,11 @@ first. 10-man not pulled.
 - r29: 388 a-c, places that give way, one pick, hiding healers' ticks, Cold
   spots: hold; `384 frozen` and time over 40% missed (Round 31).
 - r30 393: holds, no back-out.
-- r31 (to judge): 399 a-c.
+- r31, 399 a-c, on 9c5770c57 (window 212): tanks outlive the old rules by 12 s
+  (first tank death 79 s for 66), 25H 4 kills for 2. Figures: boss doc. (a)'s
+  back-out fires by a hair: charged deaths 11 in 30 pulls (0 in w209's 30),
+  holder-first losses 19 (27); 3 of the 11 fell in the last seconds of a kill.
+  With the user; recommended: keep. (b), (c) and 25N's line hold.
 
 **Ideas rejected**
 

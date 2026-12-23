@@ -19,7 +19,12 @@ tank 35 s after it lands, 8 s into the last phase and every ~36 s on: the 1-2 de
 (9 in 5) or the healers run dry. The two wipes, `603_718` (uld8, B, 2.8% left) and `603_730` (uld19, A, 12% left), both
 died there.
 
-**Status on `9aed8c1b4`** (30 pulls, before round 10): 28 kills, clean A 9, B 8, C 10 of 10, median 4:31, done rule met.
+**Status on `9c5770c57`** (window 212, 50 valid pulls; 20 more had a server freeze and were pulled again): 50 kills, all
+clean, median 4:32. Round 10 holds, without the hoped 9-10 s: Molgeim's phase median 89 s (94), 7 over 100 s (12 of
+30), ~7 ranged in fresh Brundir runes (0), 1 Rune of Death death (3 in 30), High Voltage 10 (57 in 30), but Steelbreaker
+alone 96 s (92). No back-out met.
+
+**Before it, on `9aed8c1b4`** (30 pulls, before round 10): 28 kills, clean A 9, B 8, C 10 of 10, median 4:31, done rule met.
 Not clean: the two wipes and uld2 (`603_714`, 5:54, 10 deaths).
 
 **Open failures, ranked.** Seen, not worked on: round 10 only carries out proposal 12.

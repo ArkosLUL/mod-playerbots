@@ -433,7 +433,29 @@ window 211 (Anub'arak alone at 25H), a report for each, and stop. Merged: the
 Beasts r6 and Jaraxxus r1 (`542bcf078`), Faction Champions r17 (`9840f4b4f`);
 window 210 ran on the latter and is done. Anub'arak r43 (`59a710cf1`) merged,
 window 211 ran on it and is done: the loop is stopped again. Resumed 2026-12-23
-for two rounds (400); round A's lanes launched the same day.
+for two rounds (400); round A's lanes launched the same day. Window 212 ran round
+A on `9c5770c57` and is done. Round B merged so far: Freya r23 `370809452`, General
+Vezax r18 `8064c29b3`, Algalon r49 `73429bd0b`; Thorim r70, Mimiron r44 and the
+Lich King r38 are being built. Window 213 follows them, then the loop stops.
+
+Window 212 (2026-12-23, `9c5770c57`), against window 198 for Ulduar and 209 for
+Sindragosa. Per boss figures are in the polish logs.
+- Flame Leviathan r8: 30 of 30 clean, mean 4:33 (5:34). Kept.
+- Razorscale r2: 30 of 30 clean, median 6:22 (6:38), 2 deaths (11). Kept.
+- Auriaya r3: 30 of 30 (29), 7 deaths (45), same time. Kept.
+- Hodir r20: 30 of 30, median 2:50 (2:46). No gain, no harm. Kept.
+- XT-002 r13: 3 kills in 60 pulls (30 of 30). Taken out, r14 `de477bcb0`.
+- Assembly r10: 50 of 50 (28 of 30), median 4:32 (4:31). Kept.
+- Sindragosa r31: 25N 29 kills (27), 23 clean (26); 25H 4 (2), tanks last 12 s
+  longer in the last phase, the raid now falls to Frost Aura first. 399 (a)'s
+  back-out fires by a hair; with the user, recommended: keep.
+- With the user, recommended yes each: Flame Leviathan drivers refresh stacks in
+  passing and a 10-man check; Auriaya's off-tank under the floor; melee ignore
+  Razorscale's empty east cone; last-phase Guardian Spirits kept for the holder.
+  Recommended no: Molgeim's tank off Runes of Death (1 death in 50 pulls). 388's
+  floor stays 40%.
+- 31 XT-002 and 20 Assembly pulls had a server freeze of ~3 s in the fight and
+  were pulled again; cause not found.
 
 Window 211 (2026-12-22, `59a710cf1`, 25H, 30 of 30 valid), Anub'arak alone against
 window 198. 398 is safe but no faster, so it stays and its follow-up is dropped.

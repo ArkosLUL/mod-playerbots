@@ -976,14 +976,16 @@ changing the 10-man damage pick for it.
 | 10 | 10/10/10, cache waived | `75bd5a0f4` |
 | 25 | 10/10/10, cache in 29 of 30, Nitro Boosts in (the user's manual-raid note) | `4d5cf030b` |
 | 25 | 10/10/10 clean kills, cache in 27 of 30 (8/9/10), a median 2:46 with him at 67.5% at 1:00 | `9aed8c1b4` |
+| 25 | 30 of 30 kills, cache in 24, a median 2:50 with him at 66.9% at 1:00, everyone on the opening's ice | `9c5770c57` |
 
 One manual pull on the user's own roster (ten ranged, the player on a melee DK)
 killed at 3:06 and missed the cache by 9.6k of 234.6k; the boosts are worth
 ~1k of that.
 
-**Open:** [Still open](#still-open), and the opening's ice for everyone (above), built for kill time
-and not yet pulled: it stays only if his health at 1:00 comes in under 67.5%; aimed at are both druids
-free by 0:15, the first Starlight by 0:26 and under 64% at 1:00 (`--opening`).
+The opening's ice for everyone (above) wins no time: it frees both druids by 0:15 (0:31) and brings the
+first Starlight to 0:25 (0:33), but costs melee ~130 bot-seconds off him. It stays as harmless.
+
+**Open:** [Still open](#still-open).
 
 ## What it costs
 

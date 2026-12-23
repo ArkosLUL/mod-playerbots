@@ -182,17 +182,17 @@ tank spots. The pick needs a priest (Fear Ward).
 kills at both raid sizes. Baseline on `9aed8c1b4` (25-man, item level 226, 30
 pulls): 29 kills, one wipe (design C), median 3:08. No off-tank had a defensive
 up when the Sentries reached him, none of the 20 bears was in form at the pull,
-and two died at 0:14.
+and two died at 0:14. With both, on `9c5770c57`: 30 kills, 7 deaths (45), the
+slowest 3:30 (5:11), no off-tank dead in the opening.
 
 **Open:**
 
-- The bear form before the pull and the off-tank's early defensive are unproven.
 - Sentry melee still kills non-tanks, 16 in 9 of 30 pulls. Half the turns onto
   them came from AoE and splash (Shadowfury, Death and Decay, Cleave, Whirlwind,
   Blade Flurry), which nothing holds; holding DPS AoE while the off-tank holds
   more than one Sentry is untried.
 - The off-tank's walk to a loose Sentry can drop him under the floor (z −27.7),
-  where he stays all fight and holds nothing: 2 of 30 pulls.
+  where he stays all fight and holds nothing: 2, then 1 of 30 pulls.
   `MoveTo(WorldObject*, distance)` takes a height from `UpdateAllowedPositionZ`
   under the room's raised middle; why fall from floor doesn't fetch him is not
   established.
