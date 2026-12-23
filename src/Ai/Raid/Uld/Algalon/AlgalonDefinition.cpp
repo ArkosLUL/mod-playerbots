@@ -119,6 +119,8 @@ bool AlgalonMeleeHeldBack(PlayerbotAI* botAI) { return AlgalonMeleeStaged(botAI-
 
 bool AlgalonGoingToFarHole(PlayerbotAI* botAI) { return AlgalonHeadsForFarHole(botAI->GetBot()); }
 
+bool AlgalonReturningInVoid(PlayerbotAI* botAI) { return AlgalonReturnsThroughVoid(botAI->GetBot()); }
+
 bool AlgalonSmashHold(PlayerbotAI* botAI) { return AlgalonEngaged(botAI) && AlgalonSmashHoldsGround(botAI->GetBot()); }
 
 bool AlgalonSmashChargeHold(PlayerbotAI* botAI)
@@ -182,6 +184,7 @@ void DefineAlgalon(EncounterBuilder& e)
                        s.Node<AlgalonRaidPositionTrigger, AlgalonRaidPositionAction>(ACTION_RAID,
                                                                                      EncounterRow::Mover);
                    });
+    e.Node<AlgalonVoidReturnTrigger, AlgalonVoidReturnAction>(ACTION_RAID + 0.75f, EncounterRow::Mover);
     e.Node<AlgalonFireTotemTrigger, AlgalonFireTotemAction>(ACTION_RAID + 0.5f);
     e.Node<AlgalonShadowAuraTrigger, AlgalonShadowAuraAction>(ACTION_MEDIUM_HEAL + 2.0f);
     e.Node<AlgalonTankBeaconTrigger, AlgalonTankBeaconAction>(ACTION_MEDIUM_HEAL + 1.0f);
@@ -254,6 +257,9 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Block("algalon smash hold charges", Role::Melee, AlgalonSmashChargeHold, Family::Charge);
 
     e.OwnMovement("algalon far hole", Role::Any, AlgalonGoingToFarHole, Family::Attack);
+
+    e.OwnMovement("algalon void return hold", Role::Melee, AlgalonReturningInVoid, Family::Attack);
+    e.Block("algalon void return charges", Role::Melee, AlgalonReturningInVoid, Family::Charge, {"killing spree"});
 
     e.BetweenPulls(&AlgalonInHisRoom, [](EncounterBuilder& s) { s.Tick(AlgalonTickEncounterState); });
     e.OnFightEnd(AlgalonResetEncounterState);

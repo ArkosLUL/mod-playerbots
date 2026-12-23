@@ -127,6 +127,12 @@ static spawns on the star points) attacks them in the void. Until 8 yd out only 
 (`AlgalonLeaveFieldMultiplier`; an `Exclusive` holds movement alone): a Chain Heal started on phasing and a
 mana gem stopping the walk left 11 bots phased again.
 
+**Then phased melee dps walk back to him** ("algalon void return", `algalon.spot` `void`), who can't move in the
+cast nor for 3 s after it: to the nearest of 16 points 3 yd inside their melee range of him, in the room and 8 yd
+off holes and dying stars, a straight walk first, so they hit him as the phase drops. Generic movers and charges
+are held on the way: `dps assist` picks the void's Dark Matters and `reach melee`, set behind and Charge followed
+them, leaving melee a median 20-29 yd from him at the strip and 7-11% of them in his reach.
+
 **Meteors in the cast.** 25-man drops three at once, and Big Bang 2's markers show ~1 s before the cast and land
 ~4 s before the hit (25.5 s clock, 90.5 s cast cycle). A meteor only hits the unphased within ~10 yd as it lands,
 so a hide walk is judged by where the bot is at each impact (at run speed, phased a pulse after reaching its
@@ -976,8 +982,8 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   (`none`/`wait`/`run`/`in`/`exit`/`soak`/`backup`/`hold`/`noshelter`; `hold` is a chased bot waiting
   to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`line`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
-  (`pickup`/`tank`/`stepout`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`buried`/`blocked`/
-  `smash`/`none`),
+  (`pickup`/`tank`/`stepout`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`void`/`buried`/
+  `blocked`/`smash`/`none`),
   `algalon.hazard` (`smash`/`star`/`none`), `algalon.dodge` (`idle`/`reach`/`clear`/`min`/`field`/`cross`/`none`,
   `cross` meaning only a path over a hole was clear; written on change only, so it resets to `idle` while
   nothing threatens, or two waves dodged the same way read as one), `algalon.defensive` (the pick, on change
