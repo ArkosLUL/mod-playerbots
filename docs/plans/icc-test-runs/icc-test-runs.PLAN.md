@@ -3756,7 +3756,10 @@ proposal of the study is agreed.
       Splash that comes with the rotation stays.
     - **4. Steelbreaker on Molgeim's last Rune of Power.** Molgeim's death does
       not remove it: one lay there in 50 of 50, a median 22 s left, 28 yd from
-      Steelbreaker, a Rune of Death within 18.5 yd in 5. Now everybody walks to
+      Steelbreaker, a Rune of Death within 18.5 yd in 28 (first counted as 5: a
+      snapshot omits an unchanged hazard list, which was read as empty).
+      Replayed, the built rule takes the rune in 27 of 50, and refuses it for a
+      Rune of Death in 14 and for under 15 s left in 9. Now everybody walks to
       the ring: 82 ranged casts in the first 10 s against 139 after, with every
       cooldown and Bloodlust just released. Fix: from Molgeim at about 10%
       ("Yes") his tank backpedals him towards the rune, ranged and melee stand
