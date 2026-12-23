@@ -1084,8 +1084,8 @@ player at 77 s.
 (14), Chilled to the Bone 18 (9).
 
 At 25H the raid now falls before its tanks: of the first six deaths of a last phase 104 of 180 come with
-both tanks up (38 of 171), 87 of them melee and healers, 63 by Frost Aura and 24 by Chilled, mostly at 2-5
-Mystic Buffet stacks (0-1 before).
+both tanks up (38 of 171), 87 of them melee and healers, 63 by Frost Aura and 24 by Chilled, 89 at 2-5
+Mystic Buffet stacks (before, 18 of the 38 had 0-1).
 
 Kept from before: no air tomb broken before the 4th blast, `356 break` under 2 s, `368 places` on
 every heroic carrier, `382 leap way`, `383 ranged ground`, `384 moving`.
