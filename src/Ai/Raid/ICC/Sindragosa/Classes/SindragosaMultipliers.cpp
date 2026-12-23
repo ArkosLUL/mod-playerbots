@@ -120,6 +120,9 @@ float IccSindragosaHolderHealMultiplier::GetValue(Action* action)
     if (_covered && CastsExternal(action) && action->GetTarget() == _covered)
         return 0.0f;
 
+    if (dynamic_cast<CastGuardianSpiritOnPartyAction*>(action) && IsSgSpiritSaved(botAI, action->GetTarget()))
+        return 0.0f;
+
     return _low && AidsMember(action) && action->GetTarget() != _low ? 0.0f : 1.0f;
 }
 
