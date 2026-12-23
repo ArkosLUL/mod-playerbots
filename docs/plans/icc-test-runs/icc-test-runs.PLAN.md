@@ -3828,8 +3828,13 @@ proposal of the study is agreed.
       Everybody: one whose step came late or who was hit anyway stays behind the
       tomb for the next tick; at 3 or more the next covered tick comes before
       damage. Before the first tomb (17 s in) all get 2-3 stacks, unavoidable.
-      The holder can't hide and keeps the swap; the free tank times its hide the
-      same way.
+      The holder can't hide and keeps the swap.
+      **Free tank** (the user asked whether it hides): it does, from 1 stack, so
+      a clean one stands in sight and takes the next hit, 72 of 81 with a tomb
+      up, and only 62 of 132 swaps go to a tank with none (38 at 1, 32 at 2 or
+      more). Build: behind the tomb at every covered tick like ranged, clean or
+      not. The one just relieved is hit once more if a tick comes within about
+      3 s, its walk from T (47 of its 57 hits): unavoidable.
     - **(d) Healers carrying Unchained Magic heal from the tomb's far shadow**
       (amends 399a). They stand silent for 45% of all healer time and cast for
       4%, healing 1.5k a second against 13k for a free healer, while the raid
