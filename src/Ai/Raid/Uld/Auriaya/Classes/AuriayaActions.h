@@ -53,6 +53,15 @@ public:
     bool isUseful() override;
 };
 
+class AuriayaOffTankBraceAction : public Action
+{
+public:
+    static constexpr char const* Name = "auriaya off tank brace action";
+
+    AuriayaOffTankBraceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class AuriayaMainTankSentryAction : public RaidDirectAttackAction
 {
 public:

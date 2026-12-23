@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Read a Razorscale pull from a RaidObs trace: phases, the ranged stack, Devouring Flame, deaths.
 
-    razorscale.py <file>          every section
-    razorscale.py <file> --stack  where 'razorscale grounded' sent the ranged and healers, and how
-                                  many of those walks ended where the flame dodge moves them off again
+    razorscale.py <file>             every section
+    razorscale.py <file> --summary   the landings and the deaths by mechanic
+    razorscale.py <file> --landings  how much of each landing the ranged spent walking, and their damage
+    razorscale.py <file> --stack     where 'razorscale grounded' sent the ranged and healers, and
+                                     how many of those walks ended where the flame dodge moves them off
 
 What the generic views miss here:
 
 - **Air and ground are her height.** She is up above z 440. Every landing but the last is a harpoon
-  knockdown; once under 50% on the ground she stays down, so the last one can begin above 50%.
+  knockdown; once under 50% on the ground she stays down, so the last one can begin above 50%. Count
+  landings from her height, not from Stun Self (62794): one she reaches under 50% has none.
+- **A landing has a chained and a free part.** Chained runs to her take-off, or to the moment she
+  drops under 50%; free is what follows. The stun leaves no aura row, so her health decides it.
 - **A Devouring Flame patch is a creature** (34188), sampled in the snapshots like any other unit.
   The dodge fires on `GetDistance2d`, which takes both combat reaches off, so a bot is dodged within
   ~10 yd of a patch's centre (90% of dodges in the 25-man traces started inside 10.3), not the 7 yd
@@ -23,6 +28,7 @@ from __future__ import annotations
 import bisect
 import collections
 import pathlib
+import statistics
 import sys
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
@@ -43,6 +49,10 @@ FLYING_Z = 440.0
 DODGE_REACH_YD = 10.0
 STACK_ROLES = ("ranged", "heal")
 STACK_MOVER = "razorscale grounded"
+
+STAYS_DOWN_PCT = 50.0
+RESTLESS_SHARE = 0.6
+MIN_SAMPLES = 10
 
 
 def mine(trace: Trace) -> bool:
@@ -104,6 +114,83 @@ def show_phases(trace: Trace) -> None:
     for span in spans:
         tail = f", {ground_label(span)}" if span["kind"] == "ground" else ""
         print(f"  {clock(span['t'])} .. {clock(span['end'])}  {span['kind']:<6} from {span['hp']:.1f}%{tail}")
+
+
+def chained_until(trace: Trace, span: dict) -> int:
+    """When the chained part of a landing ends: she takes off again, or drops under 50% and stays down."""
+    for snap in frames(trace):
+        if span["t"] <= snap["t"] <= span["end"]:
+            for row in snap.get("u", []):
+                if entry(trace, row[0]) == NPC_RAZORSCALE and row[5] < STAYS_DOWN_PCT:
+                    return snap["t"]
+    return span["end"]
+
+
+def restlessness(trace: Trace, start: int, end: int) -> dict[str, list[tuple[float, float]]]:
+    """By stack role, one (share of samples moving, damage a second) per bot alive in the window."""
+    rows: dict = collections.defaultdict(list)
+    for snap in frames(trace):
+        if start <= snap["t"] <= end:
+            for row in snap.get("u", []):
+                if trace.role(row[0]) in STACK_ROLES and row[5] > 0 and len(row) > 11:
+                    rows[row[0]].append((snap["t"], row[8], row[11]))
+    out: dict[str, list[tuple[float, float]]] = collections.defaultdict(list)
+    for guid, seen in rows.items():
+        if len(seen) < MIN_SAMPLES:
+            continue
+        moving = sum(1 for _, on_the_move, _ in seen if on_the_move) / len(seen)
+        rate = (seen[-1][2] - seen[0][2]) / ((seen[-1][0] - seen[0][0]) / 1000)
+        out[trace.role(guid)].append((moving, rate))
+    return out
+
+
+def landings(trace: Trace) -> list[dict]:
+    out = []
+    for span in phases(trace):
+        if span["kind"] != "ground":
+            continue
+        split = chained_until(trace, span)
+        out.append({"t": span["t"], "end": span["end"], "hp": span["hp"], "label": ground_label(span),
+                    "parts": [(name, start, end, restlessness(trace, start, end))
+                              for name, start, end in (("chained", span["t"], split), ("free", split, span["end"]))
+                              if end > start]})
+    return out
+
+
+def stack_role_deaths(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    for death in combat_deaths(trace):
+        if trace.role(death.get("g")) not in STACK_ROLES:
+            continue
+        killer = entry(trace, death.get("killer"))
+        counts["Devouring Flame" if killer == NPC_DEVOURING_FLAME else "adds" if killer in ADDS
+               else "Razorscale" if killer == NPC_RAZORSCALE else "other"] += 1
+    return counts
+
+
+def show_landings(trace: Trace) -> None:
+    print("LANDINGS")
+    if not mine(trace):
+        return
+    found = landings(trace)
+    for number, landing in enumerate(found, 1):
+        print(f"  {number}  {clock(landing['t'])} .. {clock(landing['end'])}  from {landing['hp']:.1f}%, "
+              f"{landing['label']}")
+        for name, start, end, seen in landing["parts"]:
+            line = f"     {name:<7} {(end - start) / 1000:4.0f}s"
+            ranged = seen.get("ranged", [])
+            if ranged:
+                restless = sum(1 for moving, _ in ranged if moving >= RESTLESS_SHARE)
+                line += (f"  ranged moving {statistics.median(m for m, _ in ranged):4.0%}, {restless} of "
+                         f"{len(ranged)} over {RESTLESS_SHARE:.0%}, {statistics.median(r for _, r in ranged):,.0f} "
+                         f"damage a second each")
+            healers = seen.get("heal", [])
+            if healers:
+                line += f"; healers moving {statistics.median(m for m, _ in healers):.0%}"
+            print(line)
+    counts = stack_role_deaths(trace)
+    dead = ", ".join(f"{name} {n}" for name, n in counts.most_common()) or "none"
+    print(f"  {len(found)} landing(s); ranged and healer deaths: {dead}")
 
 
 def live_flames(trace: Trace, snap: dict) -> list[tuple]:
@@ -221,14 +308,17 @@ def show_deaths(trace: Trace) -> None:
 
 SECTIONS = (
     ("phases", "her air and ground phases, with her health at each change", show_phases),
+    ("landings", "each landing's length, and how much of it the ranged walked and what they dealt", show_landings),
     ("stack", "where the stack mover sent ranged and healers, and how often onto a live patch", show_stack),
     ("fire", "Devouring Flame damage taken by role, air and ground", show_fire),
     ("deaths", "deaths by mechanic and phase", show_deaths),
 )
 
+SUMMARY = ("landings", "deaths")
+
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":

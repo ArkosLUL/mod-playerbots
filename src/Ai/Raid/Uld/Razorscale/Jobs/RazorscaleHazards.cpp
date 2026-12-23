@@ -167,6 +167,10 @@ bool IsRazorscaleInFlameBreath(PlayerbotAI* botAI, Player* bot)
     if (PlayerbotAI::IsMainTank(bot) || PlayerbotAI::IsAssistTankOfIndex(bot, 0))
         return false;
 
+    if (PlayerbotAI::IsRanged(bot) && !RazorscaleBossHelper::IsGroundPhaseFor(boss) &&
+        !boss->HasUnitState(UNIT_STATE_CASTING))
+        return false;
+
     return IsBotInFrontalCone(bot, boss, RazorscaleBossHelper::FLAME_BREATH_CONE,
                               RazorscaleBossHelper::FLAME_BREATH_RANGE);
 }

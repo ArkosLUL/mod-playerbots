@@ -168,6 +168,12 @@ bool AuriayaOffTankTargetAction::isUseful()
 
 bool AuriayaOffTankTargetAction::Execute(Event /*event*/) { return AttackDirect(GetAuriayaOffTankHoldSentry(bot)); }
 
+bool AuriayaOffTankBraceAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = PickAuriayaOffTankBrace(botAI, bot);
+    return spellId && botAI->CastSpell(spellId, bot);
+}
+
 bool AuriayaMainTankSentryAction::isUseful()
 {
     AuriayaMainTankSentryTrigger auriayaMainTankSentryTrigger(botAI);

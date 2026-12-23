@@ -52,6 +52,33 @@ public:
     bool IsActive() override;
 };
 
+class AuriayaBearFormTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "auriaya bear form trigger";
+
+    AuriayaBearFormTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class AuriayaPrePullBearFormTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "auriaya pre pull bear form trigger";
+
+    AuriayaPrePullBearFormTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class AuriayaOffTankBraceTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "auriaya off tank brace trigger";
+
+    AuriayaOffTankBraceTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AuriayaRaidPositionTrigger : public Trigger
 {
 public:

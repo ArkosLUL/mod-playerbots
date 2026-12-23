@@ -24,6 +24,7 @@ namespace Role = RaidEncounterRules::Role;
 namespace
 {
 constexpr float ULDUAR_AURIAYA_NEAR_RADIUS = 263.0f;
+constexpr float PRE_PULL_FORM_PRIORITY = ACTION_NORMAL - 1.0f;
 
 bool NearAuriaya(PlayerbotAI* botAI)
 {
@@ -32,9 +33,15 @@ bool NearAuriaya(PlayerbotAI* botAI)
 
 void DefineAuriaya(EncounterBuilder& e)
 {
-    e.BetweenPulls(&NearAuriaya, [](EncounterBuilder& s)
-                   { s.Node<AuriayaFallFromFloorTrigger, AuriayaFallFromFloorAction>(ACTION_RAID + 4); });
+    e.BetweenPulls(&NearAuriaya,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<AuriayaFallFromFloorTrigger, AuriayaFallFromFloorAction>(ACTION_RAID + 4);
+                       s.Node<AuriayaPrePullBearFormTrigger>("dire bear form", PRE_PULL_FORM_PRIORITY);
+                   });
 
+    e.Node<AuriayaBearFormTrigger>("dire bear form", ACTION_RAID + 5);
+    e.Node<AuriayaOffTankBraceTrigger, AuriayaOffTankBraceAction>(ACTION_RAID + 4);
     e.Node<AuriayaSentryTauntTrigger, AuriayaSentryTauntAction>(ACTION_RAID + 3, EncounterRow::Mover);
     e.Node<AuriayaMainTankSentryTrigger, AuriayaMainTankSentryAction>(ACTION_RAID + 3);
 
@@ -52,6 +59,10 @@ void DefineAuriaya(EncounterBuilder& e)
 
     e.OwnMovement("auriaya movement guard multiplier", Role::MainTank | Role::Ranged, IsAuriayaEngaged,
                   Family::Attack | Family::Reach | Family::ReachHeal);
+
+    e.Block("auriaya bear form hold", Role::Tank, AuriayaTankInBearForm, 0, {"caster form"});
+
+    e.Block("auriaya natures grasp hold", Role::Tank, AuriayaTankOutOfForm, 0, {"nature's grasp"});
 
     e.Multiplier<AuriayaAntiFearTotemGuardMultiplier>(Family::Spell);
 }

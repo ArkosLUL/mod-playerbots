@@ -70,13 +70,19 @@ public:
 
     static constexpr float RAZORSCALE_PERMANENT_GROUND_HEALTH_PCT = 50.0f;
 
-    static constexpr float RAZORSCALE_FIRST_LANDING_X = 588.0f;
-    static constexpr float RAZORSCALE_FIRST_LANDING_Y = -166.0f;
-    static constexpr float RAZORSCALE_FIRST_LANDING_Z = 391.1f;
-    static constexpr float RAZORSCALE_FIRST_LANDING_TOLERANCE = 2.0f;
-    static constexpr float RAZORSCALE_FIRST_LANDING_Z_TOLERANCE = 1.0f;
-    static constexpr float RAZORSCALE_FIRST_LANDING_STACK_OFFSET_Y = 20.0f;
-    static constexpr float RAZORSCALE_FIRST_LANDING_STACK_RADIUS = 18.0f;
+    static constexpr float RAZORSCALE_LANDING_X = 585.401f;
+    static constexpr float RAZORSCALE_LANDING_Y = -173.543f;
+    static constexpr float RAZORSCALE_LANDING_Z = 391.642f;
+    static constexpr float RAZORSCALE_LANDING_FACING = static_cast<float>(M_PI) / 2.0f;
+    static constexpr float RAZORSCALE_LANDING_TOLERANCE = 5.0f;
+
+    static constexpr float RAZORSCALE_STAND_RADIUS = 20.0f;
+    static constexpr float RAZORSCALE_STAND_MIN = 14.5f;
+    static constexpr float RAZORSCALE_STAND_MAX = 25.0f;
+    static constexpr float RAZORSCALE_STAND_FIRST_BEARING = static_cast<float>(M_PI) / 3.0f;
+    static constexpr float RAZORSCALE_STAND_STEP = static_cast<float>(M_PI) / 12.0f;
+    static constexpr int RAZORSCALE_STANDS = 17;
+
     static constexpr float RAZORSCALE_RANGED_STACK_RADIUS = 12.0f;
 
     static constexpr int RAZORSCALE_ASSIST_TANK_SLOTS = 3;
