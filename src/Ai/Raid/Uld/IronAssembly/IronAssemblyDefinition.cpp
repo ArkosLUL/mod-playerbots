@@ -147,6 +147,8 @@ void DefineIronAssembly(EncounterBuilder& e)
 
     e.Block("iron assembly disable tank face", Role::Any, IronAssemblyTankPinned, Family::TankFace);
 
+    e.Block("iron assembly tank walk hold", Role::Tank, IronAssemblyTankWalking, Family::Reach);
+
     e.Block("iron assembly rune of power hold", Role::Ranged, IronAssemblyOnRuneOfPower,
             Family::Flee | Family::RunAway | Family::Blink | Family::Disengage);
 
@@ -160,6 +162,7 @@ void DefineIronAssembly(EncounterBuilder& e)
 
     e.Multiplier<IronAssemblyHoldDpsCooldownsMultiplier>(Family::AnyAction);
     e.Multiplier<IronAssemblyTauntGuardMultiplier>(Family::Spell);
+    e.Multiplier<IronAssemblyAreaThreatHoldMultiplier>(Family::Spell);
 
     e.Tick(TickIronAssembly);
     e.OnFightEnd(ResetIronAssemblyEncounter);

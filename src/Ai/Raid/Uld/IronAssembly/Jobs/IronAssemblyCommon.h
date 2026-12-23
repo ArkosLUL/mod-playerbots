@@ -129,6 +129,8 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE = 3.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_ARENA_RADIUS = 78.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_ARENA_HEIGHT = 10.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE = 4.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HOLD_THREAT_LEAD = 1.3f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_AREA_THREAT_REACH = 20.0f;
 
 inline constexpr float ULDUAR_IRON_ASSEMBLY_SPREAD_RING_RADIUS = 18.0f;
 inline constexpr uint8 ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS = 16;

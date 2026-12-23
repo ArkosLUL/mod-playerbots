@@ -13,6 +13,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "ThreatManager.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "Unit.h"
@@ -392,6 +393,91 @@ bool IronAssemblyHeldByOtherTank(Player* bot, Unit* boss)
     Unit* const victim = boss ? boss->GetVictim() : nullptr;
     Player* const holder = victim ? victim->ToPlayer() : nullptr;
     return holder && holder != bot && holder->GetGroup() == bot->GetGroup() && PlayerbotAI::IsTank(holder);
+}
+
+bool IronAssemblyTankHolds(Unit* boss, Player* tank)
+{
+    if (!boss || !tank || boss->GetVictim() != tank)
+        return false;
+
+    float own = 0.0f;
+    float others = 0.0f;
+    bool taunting = false;
+    for (ThreatReference const* ref : boss->GetThreatMgr().GetUnsortedThreatList())
+    {
+        if (ref->GetVictim() == tank)
+        {
+            own = ref->GetThreat();
+            taunting = ref->IsTaunting();
+        }
+        else if (ref->IsAvailable())
+            others = std::max(others, ref->GetThreat());
+    }
+
+    return !taunting || own >= others * ULDUAR_IRON_ASSEMBLY_HOLD_THREAT_LEAD;
+}
+
+bool IronAssemblyTankWalking(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !IronAssemblyFormationActive(botAI))
+        return false;
+
+    Unit* boss = IronAssemblyAssignedBoss(botAI, bot);
+    return boss && !boss->HasUnitState(UNIT_STATE_CASTING) && IronAssemblyTankHolds(boss, bot) &&
+           IsIronAssemblyTankAssignmentDue(botAI, bot);
+}
+
+static Player* IronAssemblyTankOf(PlayerbotAI* botAI, std::vector<Player*> const& tanks, Unit* boss)
+{
+    for (Player* tank : tanks)
+    {
+        char const* how = nullptr;
+        if (DeriveIronAssemblyAssignedBoss(botAI, tank, how) == boss)
+            return tank;
+    }
+
+    return nullptr;
+}
+
+bool IronAssemblyAreaThreatHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !PlayerbotAI::IsTank(bot) || !IronAssemblyFormationActive(botAI))
+        return false;
+
+    IronAssemblyTargets targets;
+    GatherIronAssemblyTargets(botAI, targets);
+    if (targets.AliveCount() < 2)
+        return false;
+
+    std::vector<Player*> tanks;
+    GatherIronAssemblyTanks(botAI, bot, tanks);
+    char const* how = nullptr;
+    Unit* const own = DeriveIronAssemblyAssignedBoss(botAI, bot, how);
+
+    for (Unit* member : {targets.steelbreaker, targets.molgeim, targets.brundir})
+    {
+        if (!member || member == own || !member->GetVictim())
+            continue;
+
+        if (bot->GetExactDist2d(member) > ULDUAR_IRON_ASSEMBLY_AREA_THREAT_REACH &&
+            (!own || own->GetExactDist2d(member) > ULDUAR_IRON_ASSEMBLY_AREA_THREAT_REACH))
+            continue;
+
+        Player* const tank = IronAssemblyTankOf(botAI, tanks, member);
+        if (!tank)
+            continue;
+
+        Position spot;
+        bool const walking = targets.AliveCount() == 3 && TryGetIronAssemblyBossTankSpot(botAI, member, spot) &&
+                             tank->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) >
+                                 ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE * 2.0f;
+        if (walking || !IronAssemblyTankHolds(member, tank))
+            return true;
+    }
+
+    return false;
 }
 
 bool IsIronAssemblyTankAssignmentDue(PlayerbotAI* botAI, Player* bot)

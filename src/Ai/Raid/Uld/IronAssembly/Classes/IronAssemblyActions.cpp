@@ -130,6 +130,12 @@ bool IronAssemblyTankAssignmentAction::Execute(Event /*event*/)
     if (victim != bot && (swap || !(shared && IronAssemblyHeldByOtherTank(bot, boss))) && CastClassTaunt(botAI, boss))
         return true;
 
+    if (!shared && victim && !IronAssemblyTankHolds(boss, bot))
+    {
+        _spotReached = false;
+        return false;
+    }
+
     Position spot;
     if (TryGetIronAssemblyRunePullSpot(botAI, bot, boss, _pullingToRune, spot))
     {

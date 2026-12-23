@@ -33,6 +33,12 @@ bool IronAssemblyDesignedTankSpot(Unit* boss, Position& spot, float& bearing);
 
 bool IronAssemblyHeldByOtherTank(Player* bot, Unit* boss);
 
+bool IronAssemblyTankHolds(Unit* boss, Player* tank);
+
+bool IronAssemblyTankWalking(PlayerbotAI* botAI);
+
+bool IronAssemblyAreaThreatHeld(PlayerbotAI* botAI);
+
 Unit* IronAssemblyUnheldMemberToTaunt(PlayerbotAI* botAI, Player* bot);
 
 bool IsIronAssemblyTankAssignmentDue(PlayerbotAI* botAI, Player* bot);
