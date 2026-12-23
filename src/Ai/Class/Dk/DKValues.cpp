@@ -54,7 +54,7 @@ ObjectGuid HysteriaTargetGuidValue::Calculate()
         if (!member || member == bot || !member->IsInWorld() || member->GetMapId() != bot->GetMapId())
             continue;
 
-        if (!PlayerbotAI::IsDps(member) || PlayerbotAI::IsCaster(member))
+        if (!PlayerbotAI::IsDps(member) || PlayerbotAI::IsTank(member) || PlayerbotAI::IsCaster(member))
             continue;
 
         if (bot->GetDistance(member) > sPlayerbotAIConfig.SpellDistance || !CanReceiveHysteria(member) ||

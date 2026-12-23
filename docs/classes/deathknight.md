@@ -51,10 +51,11 @@ on read once `CanReceiveHysteria` fails, so a second Blood DK doesn't overwrite 
 The `hysteria` trigger needs the target set and the spell off cooldown. It's a burst cooldown, so the
 burst gate times it ([consumables-and-burst.md](../systems/consumables-and-burst.md)).
 
-- Grouped: physical DPS only (`IsDps && !IsCaster`), in range, ≥ 50% health (the drain costs 30%),
-  passing `CanReceiveHysteria`. Warrior, rogue, druid, hunter before DK, paladin, shaman, whose damage
-  is largely magic; highest attack power within a tier (ranged for hunters). No candidate, no cast:
-  never the tank or the DK itself.
+- Grouped: physical DPS only (`IsDps && !IsTank && !IsCaster`; `IsDps` also covers a group-leading
+  random tank bot, through `grind`, and a player tanking as Frost or Unholy), in range, ≥ 50% health
+  (the drain costs 30%), passing `CanReceiveHysteria`. Warrior, rogue, druid, hunter before DK,
+  paladin, shaman, whose damage is largely magic; highest attack power within a tier (ranged for
+  hunters). No candidate, no cast: never the tank or the DK itself.
 - Solo: the DK itself.
 - `CanReceiveHysteria`: alive, without Hysteria or a buff the core won't stack with it (`spell_group`
   1107). Hysteria and Death Wish remove each other, so
