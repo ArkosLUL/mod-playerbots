@@ -7,6 +7,7 @@
 #include "IronAssemblyTanks.h"
 
 #include "Group.h"
+#include "IronAssemblyLastRune.h"
 #include "IronAssemblyFocus.h"
 #include "IronAssemblySettle.h"
 #include "IronAssemblyStands.h"
@@ -226,6 +227,14 @@ static bool TryGetIronAssemblyRaidRune(PlayerbotAI* botAI, Unit* boss, Position&
 
 bool TryGetIronAssemblyBossRuneOfPower(PlayerbotAI* botAI, Unit* boss, Position& rune)
 {
+    IronAssemblyLastRune const* const held =
+        boss && boss->GetEntry() == NPC_STEELBREAKER ? IronAssemblyHeldPlace(botAI->GetBot()) : nullptr;
+    if (held)
+    {
+        rune = held->rune;
+        return IronAssemblyLastRuneLeftS(*held) > 0.0f;
+    }
+
     float gap = 0.0f;
     if (TryGetIronAssemblyRaidRune(botAI, boss, rune, gap))
         return true;
@@ -387,6 +396,15 @@ bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& po
     if (!IronAssemblyDesignedTankSpot(boss, position, bearing))
         return false;
 
+    if (boss->GetEntry() == NPC_STEELBREAKER)
+    {
+        if (IronAssemblyLastRune const* held = IronAssemblyHeldPlace(botAI->GetBot()))
+        {
+            position = held->tank;
+            return true;
+        }
+    }
+
     Position rune;
     if (!TryGetIronAssemblyBossRuneOfPower(botAI, boss, rune))
         return true;
@@ -526,6 +544,10 @@ bool IsIronAssemblyTankAssignmentDue(PlayerbotAI* botAI, Player* bot)
 
     if (boss->GetVictim() != bot)
         return true;
+
+    IronAssemblyLastRuneTankSpot held;
+    if (TryGetIronAssemblyLastRuneTankSpot(bot, boss, held))
+        return bot->GetExactDist2d(held.spot.GetPositionX(), held.spot.GetPositionY()) > held.tolerance;
 
     Position spot;
     bool pulling = false;

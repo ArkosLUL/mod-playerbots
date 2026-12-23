@@ -23,7 +23,7 @@ enum class IronAssemblyMeltdownRole : uint8
 };
 
 IronAssemblyMeltdownRole IronAssemblyMeltdownRoleFor(PlayerbotAI* botAI, Player* bot);
-Position IronAssemblyMeltdownPoint();
+Position IronAssemblyMeltdownPoint(Player const* bot);
 
 bool IronAssemblyMeltdownMeleeWindow(PlayerbotAI* botAI);
 

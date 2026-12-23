@@ -13,6 +13,8 @@ namespace UldIronAssembly
 {
 bool TryGetIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance = nullptr);
 
+bool IronAssemblyFillsRing(Player* bot, Position const& centre);
+
 struct IronAssemblySoakRune
 {
     Position centre;

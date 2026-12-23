@@ -8,6 +8,7 @@
 
 #include "EncounterHelpers.h"
 #include "Group.h"
+#include "IronAssemblyLastRune.h"
 #include "IronAssemblyState.h"
 #include "IronAssemblyTanks.h"
 #include "ObjectAccessor.h"
@@ -79,8 +80,11 @@ Player* IronAssemblyBlowingCarrier(Player* bot, Unit* steelbreaker)
 }
 }
 
-Position IronAssemblyMeltdownPoint()
+Position IronAssemblyMeltdownPoint(Player const* bot)
 {
+    if (IronAssemblyLastRune const* held = IronAssemblyHeldPlace(bot))
+        return held->meltdown;
+
     return IronAssemblyPositionAt(ULDUAR_IRON_ASSEMBLY_MELTDOWN_POINT_BEARING,
                                   ULDUAR_IRON_ASSEMBLY_MELTDOWN_POINT_RADIUS);
 }
@@ -144,7 +148,7 @@ void UpdateIronAssemblyMeltdownRunner(IronAssemblyEncounterState& state, Playerb
         !IronAssemblySwappedOut(bot, targets.steelbreaker))
         return;
 
-    Position const point = IronAssemblyMeltdownPoint();
+    Position const point = IronAssemblyMeltdownPoint(bot);
     float const distance = bot->GetExactDist2d(point.GetPositionX(), point.GetPositionY());
     if (IronAssemblyWalkMs(bot, distance) + ULDUAR_IRON_ASSEMBLY_MELTDOWN_WALK_SLACK_MS <= left)
         state.meltdownRunners.insert(bot->GetGUID());
@@ -165,7 +169,7 @@ static IronAssemblyMeltdownRole DeriveIronAssemblyMeltdownRole(PlayerbotAI* botA
     {
         if (IronAssemblySwappedOut(bot, steelbreaker))
         {
-            Position const point = IronAssemblyMeltdownPoint();
+            Position const point = IronAssemblyMeltdownPoint(bot);
             float const distance = bot->GetExactDist2d(point.GetPositionX(), point.GetPositionY());
 
             if (!IronAssemblyMeltdownRunner(bot, steelbreaker))
@@ -283,9 +287,10 @@ static bool DeriveIronAssemblyMeltdownStepOut(PlayerbotAI* botAI, Player* bot, P
     spot = Position(steelbreaker->GetPositionX() + std::cos(bearing) * radius,
                     steelbreaker->GetPositionY() + std::sin(bearing) * radius, steelbreaker->GetPositionZ());
 
-    Position designed;
+    IronAssemblyLastRune const* const held = IronAssemblyHeldPlace(bot);
+    Position designed = held ? held->tank : Position();
     float designedBearing = 0.0f;
-    if (IronAssemblyDesignedTankSpot(steelbreaker, designed, designedBearing))
+    if (held || IronAssemblyDesignedTankSpot(steelbreaker, designed, designedBearing))
     {
         float const ox = spot.GetPositionX() - designed.GetPositionX();
         float const oy = spot.GetPositionY() - designed.GetPositionY();

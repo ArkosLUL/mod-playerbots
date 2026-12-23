@@ -26,6 +26,7 @@
 #include "IronAssemblyFocus.h"
 #include "IronAssemblyHazards.h"
 #include "IronAssemblyInterrupts.h"
+#include "IronAssemblyLastRune.h"
 #include "IronAssemblyMeltdown.h"
 #include "IronAssemblyNature.h"
 #include "IronAssemblyRebuff.h"
@@ -137,6 +138,9 @@ bool IronAssemblyTankAssignmentAction::Execute(Event /*event*/)
     }
 
     Position spot;
+    if (IronAssemblyLastRuneTankSpot held; TryGetIronAssemblyLastRuneTankSpot(bot, boss, held))
+        return WalkToLastRune(held);
+
     if (TryGetIronAssemblyRunePullSpot(botAI, bot, boss, _pullingToRune, spot))
     {
         _spotReached = false;
@@ -172,12 +176,26 @@ bool IronAssemblyTankAssignmentAction::Execute(Event /*event*/)
     return WalkToSpot(step);
 }
 
-bool IronAssemblyTankAssignmentAction::WalkToSpot(Position const& step)
+bool IronAssemblyTankAssignmentAction::WalkToLastRune(IronAssemblyLastRuneTankSpot const& tank)
+{
+    float const distance = bot->GetExactDist2d(tank.spot.GetPositionX(), tank.spot.GetPositionY());
+    _spotReached = distance <= (_spotReached ? tank.tolerance * 2.0f : tank.tolerance);
+    if (_spotReached)
+    {
+        _stallSeen = false;
+        return false;
+    }
+
+    Position step;
+    return TryGetIronAssemblyRouteStep(botAI, bot, tank.spot, step) && WalkToSpot(step, tank.backpedal);
+}
+
+bool IronAssemblyTankAssignmentAction::WalkToSpot(Position const& step, bool backwards)
 {
     auto const walk = [&]()
     {
         return TryMoveTo(bot->GetMapId(), step.GetPositionX(), step.GetPositionY(), step.GetPositionZ(), false, false,
-                         false, true, MovementPriority::MOVEMENT_COMBAT, true);
+                         false, true, MovementPriority::MOVEMENT_COMBAT, true, backwards);
     };
 
     MoveOutcome const outcome = walk();
@@ -279,7 +297,7 @@ bool IronAssemblyRuneOfPowerMeleeAction::Execute(Event /*event*/)
 
 bool IronAssemblyMeltdownRunOutAction::Execute(Event /*event*/)
 {
-    Position const point = IronAssemblyMeltdownPoint();
+    Position const point = IronAssemblyMeltdownPoint(bot);
 
     Position step;
     if (!TryGetIronAssemblyRouteStep(botAI, bot, point, step))
