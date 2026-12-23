@@ -288,18 +288,6 @@ private:
     uint32 _droppedMs = 0;
 };
 
-class AlgalonVoidReturnAction : public MovementAction
-{
-public:
-    static constexpr char const* Name = "algalon void return action";
-
-    AlgalonVoidReturnAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
-    bool Execute(Event event) override;
-
-private:
-    Position _walk;
-};
-
 class AlgalonRaidPositionAction : public MovementAction
 {
 public:

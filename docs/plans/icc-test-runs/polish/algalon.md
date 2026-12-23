@@ -75,7 +75,7 @@ the five members' 44); core `ChaseMovementGenerator` keeps the cannot-reach flag
 | 45 | Judgement of Light, cover and presses in the void, the last one out soaks |
 | 46 | The paladin hold at Berserk (Q16): 7 pulls, 5.3-7.1 s each, 2-3% taken off him after it. Two kills from 4.2 and 4.6%, five wipes from 5.0% and up |
 | 47 | Finish helpers (Q17): 2 of 17 late Big Bang 2 finishes above their band, 1 dead (was 16 of 105). Step-out: he regenerated in no pull but uld1, 3 s before its end. Rebirth form: 9 of 10 druids of design B rezzed, the tenth never had a corpse in reach |
-| 49 | The two changes below: not judged yet |
+| 49 | Melee walk back in the void: out (round 50). Hide without the flat 3 s: kept with a 1.5 s floor, not judged yet |
 
 **Tried and rejected**
 
@@ -91,9 +91,9 @@ the five members' 44); core `ChaseMovementGenerator` keeps the cannot-reach flag
 
 **User answers in force**
 
-- Proposal 14 of the Ulduar speedrun study (2026-12-23), as proposed: phased melee walk back to him, and the hide keeps
-  to the star forecast without the flat 3 s. The study's melee opener and meteor distance are not agreed.
-- Proposal 22 (2026-12-23), as a try in round two, once round 49 has passed a window: two tanks and 19 damage dealers.
+- Proposal 14 of the Ulduar speedrun study (2026-12-23): the hide keeps to the star forecast without the flat 3 s (its
+  other half, phased melee walking back to him, met its back-out). The study's melee opener and meteor distance are not agreed.
+- Proposal 22 (2026-12-23), as a try in round two, once the hide of round 49 has passed a window: two tanks and 19 damage dealers.
 - Done rule (2026-11-28): 8 of 10 kills per design on one build, whatever the deaths; the stuck rule stands (waivers Q8
   and Q9 are spent).
 - Four healers at 25 (Q2). Tank druids stay bears in every boss fight (Q5).
@@ -160,3 +160,22 @@ window may well call for the floor.
 - The void walk: more than 3 void Dark Matter deaths, or more than 3 bots back in a hole after the strip, in 30 pulls.
 - The hide: more than 14 star deaths in the cast in 30 pulls. First the 1.5 s floor (the `0` in `UnderHideExtraMs`'s
   clamp becomes 1500), then the commit.
+
+## Round 50 (window 213 on `d7cf9fb65`, 30 valid pulls)
+
+**Verdict on round 49.** 21 kills of 30 (23), A 7, B 6, C 8 of 10, clean 16 (15), report median 6:14 (6:18), 383 deaths
+(337). `--bangcost`, `9aed8c1b4` in brackets:
+
+| | Big Bang 1 | 2 | 3 | Line |
+|---|---|---|---|---|
+| Raid damage lost, median | 6.5 s (9.5) | 7.0 s (8.6) | 9.4 s (9.7) | about 7 s: met twice |
+| Melee in his reach at 1 / 2 s | 99 / 100% (6, 23) | 83 / 96% (7, 33) | 96 / 99% (11, 41) | 60 / 75%: met |
+
+In the casts of all 30 pulls: star deaths 17 (14; back out over 14), void Dark Matter deaths 5 (2; back out over 3),
+Cosmic Smash 9 (2), bots back in a hole 1. Eight of the nine wipes had such a death, all by Big Bang 2's cast. **Both back-outs are met.**
+
+**Done by them:** the void walk's commit (`b86971650`) reverted; `UnderHideExtraMs` clamps to 1.5-4 s
+(`ULDUAR_ALGALON_UNDER_HIDE_FLOOR_MS`), only with a star dying in the cast.
+
+**Next window should show** (30 pulls): star deaths in the cast 14 or fewer, Cosmic Smash ones back near 2, the raid
+damage lost under 9 s. More than 14 star deaths: revert `684b578a7` too.

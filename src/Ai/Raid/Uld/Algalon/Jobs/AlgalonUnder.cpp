@@ -624,7 +624,7 @@ int32 UnderHideExtraMs(AlgalonEncounterState const& state, int32 remaining, uint
     if (earliest == std::numeric_limits<int32>::max())
         return 0;
 
-    return std::clamp(remaining - earliest + ULDUAR_ALGALON_UNDER_DEATH_LEAD_MS - ULDUAR_ALGALON_HIDE_MARGIN_MS, 0,
-                      ULDUAR_ALGALON_UNDER_HIDE_STRETCH_MS);
+    return std::clamp(remaining - earliest + ULDUAR_ALGALON_UNDER_DEATH_LEAD_MS - ULDUAR_ALGALON_HIDE_MARGIN_MS,
+                      ULDUAR_ALGALON_UNDER_HIDE_FLOOR_MS, ULDUAR_ALGALON_UNDER_HIDE_STRETCH_MS);
 }
 }
