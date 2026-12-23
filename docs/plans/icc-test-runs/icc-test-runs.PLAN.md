@@ -454,7 +454,8 @@ for the Lich King. Per boss figures are in the polish logs.
   puts a 1.5 s floor under the hide.
 - The Lich King r38: 0 of 30 at 25H and 25N, best 58% and 39%, as before. The
   points of 402 and 403 hold; 25H gets to phase two in 19 pulls, as before.
-- Neither r45 nor r50 has run: the server still runs `d7cf9fb65`.
+- Merged: Algalon r50 `fe565c442`, Mimiron r45 `1a89945d4`. Neither has run: the
+  server still runs `d7cf9fb65`.
 - The Lich King's hymn question answers itself (casts 2-6 killed 5 at 25H, under
   10); Mimiron's on the main tank's phase 4 cast went out with those casts.
 
