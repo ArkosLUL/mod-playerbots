@@ -502,7 +502,6 @@ CARRIED_DIP_MS = 4000
 CARRIED_DEATH_MS = 10000
 LEAPS = frozenset({"Charge", "Intercept", "Feral Charge - Bear", "Feral Charge - Cat", "Disengage", "Blink",
                    "Killing Spree", "Intervene"})
-# 30 yd and both combat reaches, 8 of it hers
 RANGED_REACH_YD = 39.5
 FLOOR_EDGE_YD = 41.0
 OUT_OF_RANGE_SHARE = 0.1

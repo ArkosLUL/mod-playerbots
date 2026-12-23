@@ -146,6 +146,7 @@ void DefineLichKing(EncounterBuilder& e)
                    });
     e.Block("icc lich king floor guard spells", Role::Any, &IsLkTargetOffFloor, 0,
             {"killing spree", "intercept on enemy healer", "intercept on snare target"});
+    e.Block("icc lich king floor guard intervene", Role::Any, &IsLkProtectOffFloor, 0, {"intervene"});
     e.Exclusive("icc lich king floor gap", Role::Any, &IsLkFloorGone, Family::Attack);
     e.Block("icc lich king floor gap spells", Role::Any, &IsLkFloorGone,
             Family::Charge | Family::Blink | Family::Disengage,

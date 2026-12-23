@@ -223,10 +223,11 @@ script under the floor 54.
    decision 405's narrower count). 163 bots still waiting for
    theirs: none sank.
 2. *Phase two*: 681; 1,644 dips. 493; 1,093 follow `reach melee`, 168; 472
-   `reach spell`: the target, a Val'kyr or a bot she dropped, was past 44 yd (31%
-   and 36%; 18% and 25% of those walks). The rest: resurrect walks to a body on
-   the fallen ring, plague walks to a spot chosen before the Quake, the stack.
-   42 fell 15 yd or more, most came back; 5; 7 died there without her help.
+   `reach spell`: the target, a Val'kyr or a bot she dropped, was past 44 yd in
+   2,219 of the 2,225 with a known target, under the floor in the other 6. The
+   rest: resurrect walks to a body on the fallen ring, plague walks to a spot
+   chosen before the Quake, the stack. 42 fell 15 yd or more, most came back; 5; 7
+   died there without her help.
 3. *Disengage off the edge*: 38 of the 98 our edge casters did at 25n leapt
    outward. `SetFacingTo` turns a bot on its next update, so the leap took the
    old facing.
@@ -290,3 +291,16 @@ standing floor, 43 yd out at most.
    pass like the cheat was.
 
 Shared code: `IccRaidCheat` left `Shared/ICCSharedHelpers`; no other caller.
+
+**Review:** causes 1-3 borne out on the 60 traces. Fixed:
+
+- A chaser whose way to its `ledge` spot a puddle closed stood idle with reach
+  held; it now goes back to him. One dropped past the edge walks in before it
+  shoots.
+- `floor guard intervene`: Intervene could run at a dropped bot past the edge.
+- The plague spot's floor check runs only on the broken ring: it could move spots
+  in phase one and the first winter too.
+
+Left: 155 of the 230 bots in the gap were still walking as the floor went, 142
+of them inside 45 yd, so a walk under way must now hold 1.5 s. The traces show
+only its first 0.3 s; `405 gap` settles it.

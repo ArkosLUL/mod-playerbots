@@ -110,6 +110,15 @@ uint8 IccRemorselessWinterCastOf(Unit* boss)
 
     return 0;
 }
+
+bool IsOffFloor(PlayerbotAI* botAI, std::string const& unitValue)
+{
+    if (!IsLkRingDown(botAI->GetBot()))
+        return false;
+
+    Unit* unit = botAI->GetAiObjectContext()->GetValue<Unit*>(unitValue)->Get();
+    return unit && IsLkOffFloor(unit);
+}
 }
 
 std::string Tag(char const* rule, ObjectGuid const& guid)
@@ -470,15 +479,9 @@ bool IsLkOffFloor(Unit const* unit, float spare)
     return IsLkOffFloor(at, spare);
 }
 
-bool IsLkTargetOffFloor(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    if (!IsLkRingDown(bot))
-        return false;
+bool IsLkTargetOffFloor(PlayerbotAI* botAI) { return IsOffFloor(botAI, "current target"); }
 
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    return target && IsLkOffFloor(target);
-}
+bool IsLkProtectOffFloor(PlayerbotAI* botAI) { return IsOffFloor(botAI, "party member to protect no tank"); }
 
 bool IsLkFloorGone(PlayerbotAI* botAI)
 {

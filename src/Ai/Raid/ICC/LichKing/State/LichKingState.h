@@ -411,6 +411,7 @@ struct LateBot
     Position roundStep;
     bool ledge = false;
     Position ledgeSpot;
+    Position ledgeStep;
 
     uint32 guard = 0;
     bool trapDue = false;

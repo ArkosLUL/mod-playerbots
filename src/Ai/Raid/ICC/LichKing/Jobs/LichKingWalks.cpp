@@ -728,12 +728,8 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             }
             else if (bs.ledge)
             {
-                Position step;
-                if (PlanStep(st, bot, bs.ledgeSpot, step))
-                {
-                    kind = LateWalkKind::Ledge;
-                    spot = step;
-                }
+                kind = LateWalkKind::Ledge;
+                spot = bs.ledgeStep;
             }
             else if (stepBehind || (spirit && spirit->GetExactDist2d(st.anchor) <= SPIRIT_NEAR_HIM))
             {

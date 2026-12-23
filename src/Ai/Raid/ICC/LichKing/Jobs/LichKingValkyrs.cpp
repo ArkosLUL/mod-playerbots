@@ -225,15 +225,16 @@ void UpdateLedge(LateState const& st, LateBot& bs, Player* bot, Creature* valkyr
     float const reach = PlayerbotAI::IsRanged(bot)
                             ? RANGED_REACH + bot->GetCombatReach() + valkyr->GetCombatReach()
                             : bot->GetMeleeRange(valkyr);
-    if (bs.ledge && bot->GetExactDist2d(bs.ledgeSpot) > PARK && valkyr->GetExactDist(bs.ledgeSpot) <= reach &&
-        !PuddleFouls(st, bs.ledgeSpot))
+    bool const kept = bs.ledge && bot->GetExactDist2d(bs.ledgeSpot) > PARK &&
+                      valkyr->GetExactDist(bs.ledgeSpot) <= reach && !PuddleFouls(st, bs.ledgeSpot);
+    if (!kept && InReach(bot, valkyr) && !IsLkOffFloor(bot->GetPosition()))
+    {
+        bs.ledge = false;
         return;
+    }
 
-    bs.ledge = false;
-    if (InReach(bot, valkyr))
-        return;
-
-    bs.ledge = LedgeSpot(st, bot, valkyr, reach, bs.ledgeSpot);
+    bs.ledge = (kept || LedgeSpot(st, bot, valkyr, reach, bs.ledgeSpot)) &&
+               PlanStep(st, bot, bs.ledgeSpot, bs.ledgeStep);
     if (bs.ledge)
         bs.chase = valkyr->GetGUID();
     else

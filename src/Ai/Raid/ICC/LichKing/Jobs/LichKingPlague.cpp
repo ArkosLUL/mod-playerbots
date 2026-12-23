@@ -366,7 +366,8 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
         bs.plagueJump.Clear();
     }
     else if (bs.plagueValid &&
-             FloorAccepts(bot, bs.plagueSpot.GetPositionX(), bs.plagueSpot.GetPositionY(), ctx) &&
+             (ctx.ringStandable ||
+              FloorAccepts(bot, bs.plagueSpot.GetPositionX(), bs.plagueSpot.GetPositionY(), ctx)) &&
              std::none_of(circles.begin(), circles.end(), [&](HazardCircle const& circle)
                           {
                               return circle.first.GetExactDist2d(bs.plagueSpot) <

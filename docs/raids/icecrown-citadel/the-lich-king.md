@@ -351,10 +351,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   sank, none of the 163 still waiting for theirs); a bot that stands, or finishes a walk ordered
   before, stays up.
 - **Broken ring** (plan decision 405): while it is down, reach walks, tank facing, set-behind and
-  rear-flank steps and charges to a unit past 44 yd of C (3 yd ahead of a moving one) or under the
-  floor are held, and a Blink or Disengage that would land there (`floor guard`, `floor guard
-  spells`). Their path aims at the unit, so it is laid on whatever lies below: on `d7cf9fb65` bots
-  sank 2,322 times in phase two, 2,270 of them on `reach melee` or `reach spell` (60 pulls).
+  rear-flank steps, charges and Intervene to a unit past 44 yd of C (3 yd ahead of a moving one) or
+  under the floor are held, and a Blink or Disengage that would land there (`floor guard`, `floor
+  guard spells`, `floor guard intervene`). Their path aims at the unit, so it is laid on whatever lies
+  below: on `d7cf9fb65` bots sank 2,322 times in phase two, 2,270 of them on `reach melee` or `reach
+  spell` (60 pulls).
 - **Winter pets** (`lk.pet`, plan decision 403): through both winters pets and guardians are passive
   (`pet hold`, their stances back after) and go only onto a Raging Spirit, Shambling or ghoul a tank
   holds past 46 yd of C, by a way that stays past it or starts inside: their owner's pick, else
@@ -412,9 +413,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   makes each wave's warlock another. Melee chase while the
   line clears every puddle, ranged past 30 yd too; healers stay. A melee chaser with a puddle in the
   line walks a waypoint beside the first one, latched until reached, reach held (`round`). Once the
-  carrier is past the broken ring (Broken ring), a chaser out of reach walks toward the floor point on
-  her bearing up to 43 yd out, to the first spot 4 yd inside its reach of her, else 1 yd (`ledge`,
-  latched, reach held): ranged keep her all the way, melee until about 51 yd out, then go back to him.
+  carrier is past the broken ring (Broken ring), a chaser out of reach or off the floor walks toward
+  the floor point on her bearing up to 43 yd out, to the first spot 4 yd inside its reach of her, else
+  1 yd (`ledge`, latched, reach held): ranged keep her all the way, melee until about 51 yd out. One
+  with no such spot, or no way to it round the puddles, goes back to him.
   Heroic siphoners (attackable, so not a fresh Val'kyr; no 68985, Z above 850, within 20 yd of C):
   the free tank taunts each once taunts land, at its siphon spot, never-taunted first, then longest
   ago (`lk.siphon`), and ranged kill the lowest once their bucket has no carrier.
