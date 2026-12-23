@@ -109,8 +109,8 @@ as 90° (`FLAME_BREATH_CONE`) out to 40 yd. The main tank and assist tank 0 hold
 the boss and eat it; anyone else in it sidesteps the shortest way out at its
 current range. **Chained, she faces east and turns north only to breathe**, 30.8
 s after Stun Self (62794): hits at 33.3 s, Wing Buffet at 34, take-off at 38. So
-ranged ignore a chained boss's facing unless she is casting; melee still dodge
-the empty east cone.
+the dodge ignores a chained boss's facing unless she is casting, which leaves
+the 2.5 s cast to step out.
 
 **Flame Buffet** (64016, 64023 in 25-man) comes only at permanent ground, 10 s in and every 8 s after:
 each cast gives every raider a stack of +1000 (+1500 in 25-man) Fire damage taken for 60 s, so the stacks
@@ -140,18 +140,24 @@ ranged walking 17% of the first landing at 6.9K.
 
 **Open:**
 
-- Chained, melee still sidestep the cone in the east, where nothing is cast
-  (~160 steps a pull). Holding them like ranged is untried.
+- Melee ignore a chained boss's facing like ranged, unmeasured. Before, on
+  `9c5770c57`, 18 breath steps a pull in the 30.8 s she casts nothing, and 62 s
+  a pull (14%, pulls 2 to 198) without a hit: 29 s for flames, 22 closing in
+  again, 4 for those steps. Wanted (`--melee`): under 1 step a pull and no more
+  time without a hit. Take it out over 2 breath hits on a chained melee in 30
+  pulls (0 now).
 
 ## What a trace answers
 
 `tools/botobs/bosses/razorscale.py <trace>`, no probes: `--landings` per
 landing, its chained and free part, the share ranged walked and their damage a
-second, then ranged and healer deaths by source; `--phases` air and ground
-stretches with her health; `--stack` per ground phase, where the stack walk sent
-ranged and healers (spots, and walks ending within 10 yd of a live patch);
-`--fire` Devouring Flame damage by role, air and ground; `--deaths` deaths by
-mechanic and phase. `--summary` is the landings and the deaths.
+second, then ranged and healer deaths by source; `--melee` per Stun Self until
+her breath, melee time without a hit and breath steps, then her breath hits on
+melee, chained and free; `--phases` air and ground stretches with her health;
+`--stack` per ground phase, where the stack walk sent ranged and healers (spots,
+and walks ending within 10 yd of a live patch); `--fire` Devouring Flame damage
+by role, air and ground; `--deaths` deaths by mechanic and phase. `--summary` is
+the landings and the deaths.
 
 ## What it costs
 

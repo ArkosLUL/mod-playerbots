@@ -4,6 +4,7 @@
     razorscale.py <file>             every section
     razorscale.py <file> --summary   the landings and the deaths by mechanic
     razorscale.py <file> --landings  how much of each landing the ranged spent walking, and their damage
+    razorscale.py <file> --melee     how long the melee went without a hit while she was chained
     razorscale.py <file> --stack     where 'razorscale grounded' sent the ranged and healers, and
                                      how many of those walks ended where the flame dodge moves them off
 
@@ -22,6 +23,8 @@ What the generic views miss here:
   dodge the next tick and re-issued the tick after.
 - **Most move rows are refusals.** A mover asks every tick and gets `wait` while the last walk runs,
   so only the issued rows count as walks.
+- **A chained boss is harmless in front.** From Stun Self (62794) she casts nothing until her Flame
+  Breath 30.8 s later, so a breath step in between costs damage for nothing.
 """
 from __future__ import annotations
 
@@ -53,6 +56,12 @@ STACK_MOVER = "razorscale grounded"
 STAYS_DOWN_PCT = 50.0
 RESTLESS_SHARE = 0.6
 MIN_SAMPLES = 10
+
+STUN_SELF = 62794
+FLAME_BREATH = (63317, 64021)
+STUN_MS = 30800
+NO_HIT_MS = 1500
+BREATH_STEP = "razorscale flame breath action"
 
 
 def mine(trace: Trace) -> bool:
@@ -193,6 +202,77 @@ def show_landings(trace: Trace) -> None:
     print(f"  {len(found)} landing(s); ranged and healer deaths: {dead}")
 
 
+def her_casts(trace: Trace, spells) -> list[int]:
+    return [rec["t"] for rec in trace.of("cast") if entry(trace, rec.get("s")) == NPC_RAZORSCALE
+            and rec.get("sp") in spells]
+
+
+def chained_windows(trace: Trace) -> list[tuple[int, int]]:
+    """From each Stun Self to her Flame Breath, or to the moment she drops under 50% if that is earlier."""
+    breaths = her_casts(trace, FLAME_BREATH)
+    out = []
+    for start in her_casts(trace, (STUN_SELF,)):
+        end = min([t for t in breaths if t > start] + [start + STUN_MS])
+        span = phase_at(phases(trace), start)
+        if span is not None and span["kind"] == "ground":
+            end = min(end, chained_until(trace, span))
+        out.append((start, end))
+    return out
+
+
+def on_a_chain(trace: Trace, t: int) -> bool:
+    """Whether t falls in the chained part of a landing, her Flame Breath at the end of it included."""
+    span = phase_at(phases(trace), t)
+    return span is not None and span["kind"] == "ground" and t <= chained_until(trace, span)
+
+
+def without_a_hit(trace: Trace, start: int, end: int) -> list[tuple[int, int, int]]:
+    """By living melee: `(guid, ms in the window, ms in stretches of NO_HIT_MS or more without damage done)`."""
+    rows: dict = collections.defaultdict(list)
+    for snap in frames(trace):
+        if start <= snap["t"] <= end:
+            for row in snap.get("u", []):
+                if trace.role(row[0]) == "melee" and row[5] > 0 and len(row) > 11:
+                    rows[row[0]].append((snap["t"], row[11]))
+    out = []
+    for guid, seen in rows.items():
+        if len(seen) < MIN_SAMPLES:
+            continue
+        idle, (since, dealt) = 0, seen[0]
+        for t, now in seen[1:]:
+            if now != dealt or t == seen[-1][0]:
+                idle += t - since if t - since >= NO_HIT_MS else 0
+                since, dealt = t, now
+        out.append((guid, seen[-1][0] - seen[0][0], idle))
+    return out
+
+
+def show_melee(trace: Trace) -> None:
+    print("MELEE ON A CHAINED BOSS")
+    if not mine(trace):
+        return
+    windows = chained_windows(trace)
+    if not windows:
+        print("  never chained")
+        return
+    spent = lost = steps = 0
+    for start, end in windows:
+        seen = without_a_hit(trace, start, end)
+        moved = sum(1 for rec in trace.of("move") if rec.get("by") == BREATH_STEP and rec.get("ok")
+                    and start <= rec["t"] < end and trace.role(rec.get("g")) == "melee")
+        whole, idle = sum(ms for _, ms, _ in seen), sum(ms for _, _, ms in seen)
+        spent, lost, steps = spent + whole, lost + idle, steps + moved
+        if whole:
+            print(f"  {clock(start)} .. {clock(end)}  {len(seen)} melee, {idle / 1000:.0f}s of {whole / 1000:.0f}s "
+                  f"without a hit ({idle / whole:.0%}), {moved} breath steps")
+    burnt = [rec["t"] for rec in trace.of("dmg") if entry(trace, rec.get("s")) == NPC_RAZORSCALE
+             and rec.get("sp") in FLAME_BREATH and trace.role(rec.get("d")) == "melee"]
+    print(f"  whole pull: {lost / 1000:.0f}s of {spent / 1000:.0f}s without a hit "
+          f"({lost / spent if spent else 0:.0%}), {steps} breath steps before her breath; her breath hit a melee "
+          f"{sum(1 for t in burnt if on_a_chain(trace, t))} time(s) chained, "
+          f"{sum(1 for t in burnt if not on_a_chain(trace, t))} free")
+
+
 def live_flames(trace: Trace, snap: dict) -> list[tuple]:
     return [(row[1], row[2]) for row in snap.get("u", [])
             if entry(trace, row[0]) == NPC_DEVOURING_FLAME and row[5] > 0]
@@ -309,6 +389,7 @@ def show_deaths(trace: Trace) -> None:
 SECTIONS = (
     ("phases", "her air and ground phases, with her health at each change", show_phases),
     ("landings", "each landing's length, and how much of it the ranged walked and what they dealt", show_landings),
+    ("melee", "melee seconds without a hit while she is chained, and breath steps before her breath", show_melee),
     ("stack", "where the stack mover sent ranged and healers, and how often onto a live patch", show_stack),
     ("fire", "Devouring Flame damage taken by role, air and ground", show_fire),
     ("deaths", "deaths by mechanic and phase", show_deaths),
