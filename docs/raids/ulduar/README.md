@@ -107,7 +107,7 @@ shaman-only.
 | Mimiron | always | P4: all three parts selectable, VX-001 riding, after `ULDUAR_MIMIRON_PHASE4_LUST_DELAY_MS` (15 s) | P1-P3 damage counts. A beaten or self-repairing mech stays alive but unselectable, so selectable is what counts as fighting; the raid spends the P4 opening running from the Frost Bomb |
 | Yogg-Saron | P2 or P3 | never | `yogg-saron phase 3 lust` owns lust, casting once Yogg is under 12%. P1 damage lands on Sara and is wasted. Opens only on the Brain (P2; tentacles die anyway, and a cooldown spent on one is down for the next portal) and Yogg (P3), both in `BossTakesNoVictim`: before that the base gate held every bot cooldown for a whole 663 s pull. Read from the boss state, not sight: the brain level is 88-150 yd from Yogg, past `SightDistance`, and the fall-through lusted in P2 |
 | Assembly of Iron | always | exactly one member alive | They resurrect each other; also covers the hard mode, since Steelbreaker-last means the survivor is empowered |
-| Freya | same as `allowLust` | no `SPELL_ATTUNED_TO_NATURE` 62519, **or** HP ≤ 25% | 150 stacks of +8% healing received, so damage lands only in the final phase; the adds that strip it are not boss-flagged |
+| Freya | same as `allowLust` | no `SPELL_ATTUNED_TO_NATURE` 62519, HP ≤ 25%, **or** [the burn](freya.md#the-burn-under-a-conservator-sixth) on | 150 stacks of +8% healing received, so damage lands only once the adds have stripped most of it; they are not boss-flagged |
 | Thorim | arena floor (`Z <= 429.6`) | same, then the corridor's ranged damage dealers down or 25 s | Largely redundant, but cheap insurance against a stray lust while he is immune. The wait is a definition rule (`thorim lust hold`, [why](thorim.md#the-opening)) |
 | Hodir | — | first Toasty Fire, or 30 s in | A definition rule (`hodir lust hold`), not this multiplier. Cast at the pull it ran on a no-fire opener and out before the freeze; see [hodir.md](hodir.md) |
 | XT-002 | the exposed Heart | same | `XT002BurstWindowMultiplier`, a definition multiplier: bursting the Heart kills it and starts hard mode, so the config decides |
@@ -160,7 +160,7 @@ redirect helps.
 | Thorim | Raid splits into arena and gauntlet squads with a tank each, plus an Unbalancing Strike swap | boss present |
 | Algalon | Phase Punch forces a swap on a stack timer between a swap pair: two bot tanks, else MT + AT0 | boss present |
 | Razorscale — **outside the permanent ground phase** | The MT holds nothing while she flies; Dark Rune adds belong to assist tanks, and a harpoon knockdown above 50% puts her on the floor with nobody tanking her. Only the permanent ground phase is single-tank and the generic node *correct* there | `IsFlyingPhaseFor` |
-| Freya | The add tank is the sink whenever the Snaplasher or Conservator is up, and `freya redirect threat` owns the choice | boss present |
+| Freya | The add tank is the sink whenever the Snaplasher or Conservator is up, the burn excepted, and `freya redirect threat` owns the choice | boss present |
 
 **Do not veto** — the boss is main-tank-held all fight, so the generic node is right for the primary
 target and the only gain would be redirecting *adds*: Auriaya, Kologarn, Yogg-Saron, Ignis.

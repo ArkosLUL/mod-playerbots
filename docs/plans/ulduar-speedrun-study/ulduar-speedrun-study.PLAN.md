@@ -142,7 +142,6 @@ our pulls in the fitted model, against 52-86% now: the damage we put into Guardi
 - `flame-leviathan.md`: "Max pool is 100 for all of them" is wrong for the demolisher and its mechanic seat, which hold 50. That also explains its open gap "The
   crate grab ceiling was not holding". `tools/botobs/bosses/flame_leviathan.py` reads the power percent as energy, so its demolisher energy and barrel figures are
   doubled.
-- `freya.md`: health per stack leaves out +20% per living Elder. With three up Freya has 8.70M (4,183,500 x 1.3 x 1.6), ten lashers 5.22M.
 - `auriaya.md`: Sentinel Blast is not just "healed through": three ticks in a row kill.
 - `mimiron.md`: the damage check in "Phase 3 is the DPS check" (Emergency Mode adds 25% health), the 25 s event delay (now 23 s), "the storm after barrage 1 then
   killed nobody", and "no bot tank has taken a Plasma Blast".

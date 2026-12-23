@@ -25,6 +25,10 @@
     freya.py <file> --reach  per lasher wave, how long lashers hit the add tank with no healer or one in heal
                              range of him, the healers sent to him and their walks, and his deaths in it with the
                              healers in range then
+    freya.py <file> --burn   the sixth wave: its kind, spawn to kill, the stacks and Freya's health at its spawn,
+                             at Bloodlust and when the stacks were gone, the damage dealt with her as target, the
+                             Conservator's distance from her and its Grip on the raid, the Gifts, the deaths
+    freya.py --across <file>...  the --burn figures of many pulls, as medians per kind of sixth wave
 
 What the generic views miss here:
 
@@ -102,6 +106,12 @@ What the generic views miss here:
   checked, so a count can read high. A death reads the last snapshot that still shows him alive. A healer was
   sent when a `freya.healreach` note named him in the wave, and a `freya reach lasher tank` order counts for the
   tank its healer's latest such note named.
+- **The burn is judged by the kind of the sixth wave.** With an Ancient Conservator sixth the raid burns Freya
+  while it lives (`freya.burn` 1, `freya.burnspore` the spore both bosses go to); lashers or the trio sixth are
+  cleared first, so compare a pull only with others of its kind. The stacks are the `freya.stacks` notes; a
+  trace without them counts the doses off the add deaths, which misses a dose whose add despawned. The aura drops
+  a minute after the sixth spawn whatever still lives. "Dealt with her as target" is each damage dealer's whole
+  damage between two snapshots, cleave included, credited to the target it had in the later one.
 """
 from __future__ import annotations
 
@@ -114,7 +124,7 @@ import sys
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from raidobs.cli import run_sections  # noqa: E402
+from raidobs.cli import open_trace, run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import Unknown, at, dist2, frames, radius  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, own_blow_spell  # noqa: E402
@@ -210,6 +220,16 @@ BEAM_ENTRIES = (NPC_SUN_BEAM, NPC_BRIGHTLEAF_SUN_BEAM)
 CROSS_ACTIONS = (DODGE_ACTION, BAIL_ACTION, CAMP_ACTION)
 FLIP_MS = 3000
 FLIP_DEATH_MS = 6000
+LAST_WAVE = 6
+FULL_STACKS = 150
+DOSES = {"lashers": 2, "trio": 10, "conservator": 25}
+STACKS_OUTLIVE_MS = 60000
+STACKS_NOTE = "freya.stacks"
+BURN_NOTE = "freya.burn"
+LUSTS = (2825, 32182)
+CONSERVATORS_GRIP = 62532
+BURN_SETTLE_MS = 10000
+DEALT = 11
 
 
 def mine(trace: Trace) -> bool:
@@ -1280,6 +1300,201 @@ def show_reach(trace: Trace) -> None:
         print("  no lasher wave")
 
 
+def stack_drops(trace: Trace, found: list[dict]) -> tuple[list[tuple[int, int]], str]:
+    notes = [(rec["t"], int(rec["txt"])) for rec in trace.of("note") if rec.get("k") == STACKS_NOTE and rec.get("txt")]
+    if notes:
+        return notes, "noted"
+    end = last_snapshot(trace)
+    left, out = FULL_STACKS, [(0, FULL_STACKS)]
+    for when, dose in sorted((add["last"], DOSES[wave["kind"]]) for wave in found for add in wave["members"]
+                             if add["last"] < end):
+        left = max(0, left - dose)
+        out.append((when, left))
+    if len(found) >= LAST_WAVE:
+        dropped = found[LAST_WAVE - 1]["t"] + STACKS_OUTLIVE_MS
+        out = [step for step in out if step[0] < dropped] + ([(dropped, 0)] if dropped <= end else [])
+    return out, "from the add deaths"
+
+
+def stacks_left(drops: list[tuple[int, int]], when: int) -> int:
+    return next((left for t, left in reversed(drops) if t <= when), FULL_STACKS)
+
+
+def unit_series(trace: Trace, entry: int, t0: int, t1: int) -> dict[int, list]:
+    return {snap["t"]: row for snap in frames(trace) if t0 <= snap["t"] <= t1
+            for row in snap.get("u", []) if trace.entries.get(row[0]) == entry and row[5] > 0}
+
+
+def share_on(trace: Trace, target: int, t0: int, t1: int) -> float | None:
+    last: dict[int, float] = {}
+    on = total = 0.0
+    for snap in frames(trace):
+        if not t0 <= snap["t"] <= t1:
+            continue
+        for row in snap.get("u", []):
+            if len(row) <= DEALT or trace.role(row[0]) not in ("melee", "ranged"):
+                continue
+            step = max(0.0, row[DEALT] - last.get(row[0], row[DEALT]))
+            last[row[0]] = row[DEALT]
+            total += step
+            on += step if row[7] == target else 0.0
+    return on / total if total else None
+
+
+def grip_spans(trace: Trace, t0: int, t1: int) -> list[tuple[int, int, int]]:
+    spans: list[tuple[int, int, int]] = []
+    for guid, role in trace.roles.items():
+        if role != "?":
+            spans += [(max(s, t0), min(e, t1), guid) for s, e, _ in aura_spans(trace, guid, {CONSERVATORS_GRIP: ""})
+                      if e > t0 and s < t1]
+    return spans
+
+
+def most_at_once(spans: list[tuple[int, int, int]]) -> int:
+    held = most = 0
+    for _, step in sorted([(s, 1) for s, _, _ in spans] + [(e, -1) for _, e, _ in spans]):
+        held += step
+        most = max(most, held)
+    return most
+
+
+def burn_read(trace: Trace) -> dict | None:
+    found = waves(trace)
+    if len(found) < LAST_WAVE:
+        return None
+    wave = found[LAST_WAVE - 1]
+    t0, end = wave["t"], last_snapshot(trace)
+    ends = trace.of("end")
+    drops, source = stack_drops(trace, found)
+    gone = next((when for when, left in drops if when >= t0 and not left), None)
+    freya = unit_series(trace, NPC_FREYA, t0, end)
+    health = sorted((when, row[5]) for when, row in freya.items())
+    read = {"kind": wave["kind"], "t": t0, "lived": wave["end"] - t0, "out": pull_outcome(trace)[0],
+            "end": ends[-1]["t"] if ends else end, "stacks": stacks_left(drops, t0), "source": source, "gone": gone,
+            "hp": health[0][1] if health else None,
+            "hp_gone": next((pct for when, pct in health if when >= gone), None) if gone is not None else None}
+    lust = next((rec["t"] for rec in trace.of("cast") if rec.get("sp") in LUSTS and trace.role(rec.get("s")) != "?"),
+                None)
+    read["lust"] = lust
+    read["lust_stacks"] = stacks_left(drops, lust) if lust is not None else None
+    read["burn"] = next((rec["t"] for rec in trace.of("note") if rec.get("k") == BURN_NOTE and rec.get("txt") == "1"),
+                        None)
+    her = next((row[0] for row in freya.values()), 0)
+    until = min(end, gone if gone is not None else end)
+    read["share"] = share_on(trace, her, t0, until)
+    spans = grip_spans(trace, t0, wave["end"]) if wave["kind"] == "conservator" else []
+    held: collections.Counter = collections.Counter()
+    for s, e, guid in spans:
+        held[guid] += e - s
+    read["grip"] = held
+    read["grip_most"] = most_at_once(spans)
+    read["grip_role"] = {}
+    for role in ("tank", "melee", "ranged", "heal"):
+        bots = [guid for guid, name in trace.roles.items() if name == role]
+        if bots:
+            read["grip_role"][role] = sum(held[guid] for guid in bots) / len(bots)
+    read["apart"] = None
+    if wave["kind"] == "conservator":
+        add = unit_series(trace, NPC_CONSERVATOR, t0 + BURN_SETTLE_MS, wave["end"])
+        gaps = [dist2(row[1:3], freya[when][1:3]) for when, row in add.items() if when in freya]
+        read["apart"] = statistics.median(gaps) if gaps else None
+    gifts = [gift for gift in sightings(trace, (NPC_EONARS_GIFT,)).values() if gift["first"] >= t0]
+    read["gifts"] = len(gifts)
+    read["gifts_lived"] = sum(1 for gift in gifts if gift["last"] - gift["first"] >= GIFT_CAST_MS)
+    read["deaths"] = [death for death in combat_deaths(trace) if death["t"] >= t0]
+    return read
+
+
+def seconds(ms: float) -> str:
+    return f"{ms / 1000:.0f}s"
+
+
+def show_burn(trace: Trace) -> None:
+    print("BURN")
+    if not mine(trace):
+        return
+    read = burn_read(trace)
+    if read is None:
+        print("  the pull never reached a sixth wave")
+        return
+    t0 = read["t"]
+    print(f"  sixth wave {read['kind']} {clock(t0)}, lived {seconds(read['lived'])}: {read['out']} "
+          f"{seconds(read['end'] - t0)} after it spawned, {len(read['deaths'])} raid death(s) from then on")
+    gone = (f"gone {seconds(read['gone'] - t0)} after it with her at {read['hp_gone'] or 0:.0f}%"
+            if read["gone"] is not None else "never gone")
+    print(f"  stacks ({read['source']}): {read['stacks']} at its spawn with Freya at {read['hp'] or 0:.0f}%, {gone}")
+    called = f"called {seconds(read['burn'] - t0)} after its spawn" if read["burn"] is not None else "never called"
+    lust = (f"first Bloodlust {seconds(read['lust'] - t0)} after its spawn at {read['lust_stacks']} stacks"
+            if read["lust"] is not None else "no Bloodlust")
+    share = f"{100.0 * read['share']:.0f}%" if read["share"] is not None else "-"
+    print(f"  burn {called}; {lust}; {share} of the damage dealers' damage went out with her as their target until the "
+          f"stacks were gone")
+    if read["kind"] == "conservator":
+        apart = f"{read['apart']:.0f} yd" if read["apart"] is not None else "-"
+        print(f"  Conservator a median {apart} from her once {seconds(BURN_SETTLE_MS)} old")
+        if read["grip"]:
+            roles = ", ".join(f"{role} {ms / 1000:.1f}s" for role, ms in read["grip_role"].items())
+            worst, longest = read["grip"].most_common(1)[0]
+            print(f"  its Grip held {len(read['grip'])} bot(s), {read['grip_most']} at once at most; a bot of each role "
+                  f"on average {roles}; longest {longest / 1000:.1f}s on {holder_label(trace, worst)}")
+        else:
+            print("  its Grip landed on nobody")
+    print(f"  Eonar's Gifts from then on: {read['gifts']}, {read['gifts_lived']} lived to heal")
+    for death in read["deaths"]:
+        print(f"  {clock(death['t'])} {holder_label(trace, death['g'])} died to {mechanic(trace, death)}")
+
+
+def spread(values: list, form: str = "{:.0f}") -> str:
+    known = [value for value in values if value is not None]
+    if not known:
+        return "-"
+    return f"{form.format(statistics.median(known))} ({form.format(min(known))}-{form.format(max(known))})"
+
+
+def show_across(reads: list[dict]) -> None:
+    for kind in ("conservator", "lashers", "trio"):
+        pulls = [read for read in reads if read["kind"] == kind]
+        if not pulls:
+            continue
+        kills = [read for read in pulls if read["out"] == "kill"]
+        print(f"sixth wave {kind}: {len(pulls)} pull(s), {len(kills)} kill(s)")
+        print(f"  spawn to kill {spread([(read['end'] - read['t']) / 1000 for read in kills])} s; the wave lived "
+              f"{spread([read['lived'] / 1000 for read in pulls])} s")
+        print(f"  Freya at its spawn {spread([read['hp'] for read in pulls])}%, when the stacks were gone "
+              f"{spread([read['hp_gone'] for read in pulls])}%")
+        lusted = [read for read in pulls if read["lust"] is not None]
+        print(f"  burn called in {sum(1 for read in pulls if read['burn'] is not None)}; first Bloodlust "
+              f"{spread([(read['lust'] - read['t']) / 1000 for read in lusted])} s after the spawn at "
+              f"{spread([read['lust_stacks'] for read in lusted])} stacks")
+        print(f"  damage with her as target until the stacks were gone "
+              f"{spread([100.0 * read['share'] for read in pulls if read['share'] is not None])}%")
+        if kind == "conservator":
+            print(f"  Conservator to Freya {spread([read['apart'] for read in pulls])} yd")
+            gripped = [read for read in pulls if read["grip"]]
+            print(f"  its Grip landed in {len(gripped)}, {spread([read['grip_most'] for read in gripped])} bots at once; "
+                  "seconds a bot " + ", ".join(
+                      f"{role} {spread([read['grip_role'][role] / 1000 for read in gripped if role in read['grip_role']])}"
+                      for role in ("tank", "melee", "ranged", "heal")))
+        print(f"  Eonar's Gifts {sum(read['gifts'] for read in pulls)}, lived {sum(read['gifts_lived'] for read in pulls)}; "
+              f"deaths {sum(len(read['deaths']) for read in pulls)} in "
+              f"{sum(1 for read in pulls if read['deaths'])} pull(s)")
+
+
+def across(paths: list[pathlib.Path]) -> int:
+    reads = []
+    for path in paths:
+        trace = open_trace(path)
+        if trace is None:
+            return 1
+        read = burn_read(trace) if mine(trace) else None
+        if read is None:
+            print(f"{path.name}: no sixth wave")
+        else:
+            reads.append(read)
+    show_across(reads)
+    return 0 if reads else 1
+
+
 def mechanic(trace: Trace, death: dict) -> str:
     own = own_blow_spell(death)
     if own:
@@ -1319,11 +1534,15 @@ SECTIONS = (
      "flips between the two", show_crossings),
     ("reach", "per lasher wave, how long lashers hit the add tank with no healer or one in heal range of him, the "
      "healers sent to him, and his deaths in it with the healers in range then", show_reach),
+    ("burn", "the sixth wave: its kind, spawn to kill, stacks and Freya's health at its spawn, at Bloodlust and when "
+     "the stacks were gone, the Conservator's distance and Grip, the Gifts, the deaths", show_burn),
     ("deaths", "deaths by killer and spell", show_deaths),
 )
 
 
 def main() -> int:
+    if sys.argv[1:2] == ["--across"]:
+        return across([pathlib.Path(name) for name in sys.argv[2:]])
     return run_sections(__doc__, SECTIONS, show_banner)
 
 

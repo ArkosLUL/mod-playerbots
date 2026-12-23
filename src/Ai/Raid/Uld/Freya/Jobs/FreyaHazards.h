@@ -16,6 +16,8 @@ std::vector<Position> GetFreyaNatureBombPositions(Player* bot, float searchRadiu
 bool FreyaWalkCrossesNatureBomb(Position const& from, Position const& to, std::vector<Position> const& bombs,
                                 float clearance);
 
+bool IsFreyaWalkBombed(Position const& from, Position const& to, std::vector<Position> const& bombs);
+
 std::vector<Position> GetFreyaSunBeamPositions(PlayerbotAI* botAI, float searchRadius);
 
 std::vector<EncounterHelpers::HazardCircle> GetFreyaEscapeHazards(PlayerbotAI* botAI, float searchRadius);

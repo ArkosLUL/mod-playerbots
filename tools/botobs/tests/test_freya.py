@@ -25,7 +25,8 @@ twelfth three lashers piling onto the add tank, his cooldowns held then one pres
 pins a melee bot dodging a beam into a low lasher's blast, bailing back into the beam and dying, while a ranged
 bot's walk back to the camp into the beam counts as no bail. A fourteenth pins the add tank under lashers with
 one healer in range, then none, and his death there, while the election sends a healer to him, who walks once
-before and once after his release, and an unsent healer walks once. The shared
+before and once after his release, and an unsent healer walks once. A fifteenth pins a sixth wave, an Ancient
+Conservator or a lasher, burned past from its spawn with the stacks noted or read off the add deaths. The shared
 v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -144,6 +145,70 @@ def loose() -> list[dict]:
         {"t": 22800, "e": "death", "g": HEALER, "killer": SNAPLASHER, "x": 2392.0, "y": -40.0, "z": 425.3,
          "rewind": [[22700, SNAPLASHER, 0, 61000]]},
     ]
+
+
+BLADE = 7710
+EARLY_WAVES = [(32918, 10000), (32916, 40000), (33203, 70000), (32918, 100000), (32916, 130000)]
+EARLY_ADDS = [(1 << 32) | (60 + i) for i in range(len(EARLY_WAVES))]
+SIXTH = (1 << 32) | 70
+LATE_GIFT = (1 << 32) | 71
+
+
+def burn_snap(t: int, health: float, blade_on: int, blade_dealt: int, caster_dealt: int, sixth_x: float | None = None,
+              gift: bool = False) -> dict:
+    units = [
+        [FREYA, 2362.0, -43.0, 425.3, 0, health, 0, MAIN],
+        [MAIN, 2360.0, -43.0, 425.3, 0, 100, 100, FREYA],
+        [BLADE, 2363.0, -43.0, 425.3, 0, 100, 100, blade_on, 0, 0, 0, blade_dealt],
+        [CASTER, 2340.0, -60.0, 425.3, 0, 100, 100, SIXTH, 0, 0, 0, caster_dealt],
+    ]
+    if sixth_x is not None:
+        units.append([SIXTH, sixth_x, -43.0, 425.3, 0, 80, 0, MAIN])
+    if gift:
+        units.append([LATE_GIFT, 2345.0, -60.0, 425.3, 0, 60, 0, 0])
+    return {"t": t, "e": "snap", "u": units}
+
+
+def burn_pull(noted: bool = True, sixth: int = 33203) -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1795343672000, "map": 603, "inst": 38, "diff": 1, "boss": "elder-stonebark",
+         "bin": 1795338959000, "cfg": {"cheats": "food,taxi,raid", "mapthreads": 6, "hardmode": {}, "iccbuffs": 0},
+         "roster": [{"g": MAIN, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": BLADE, "n": "Blade", "r": "melee", "c": 4, "h": 0},
+                    {"g": CASTER, "n": "Caster", "r": "ranged", "c": 7, "h": 0}]},
+        {"t": 0, "e": "unit", "g": FREYA, "en": 32906, "n": "Freya", "b": 1},
+        *({"t": 0, "e": "unit", "g": guid, "en": entry, "n": "Add"} for guid, (entry, _) in
+          zip(EARLY_ADDS, EARLY_WAVES)),
+        {"t": 0, "e": "unit", "g": SIXTH, "en": sixth, "n": "Ancient Conservator"},
+        {"t": 0, "e": "unit", "g": LATE_GIFT, "en": 33228, "n": "Eonar's Gift"},
+        {"t": 0, "e": "pull", "boss": "elder-stonebark", "src": "engage"},
+        *({"t": t, "e": "snap", "u": [[FREYA, 2362.0, -43.0, 425.3, 0, 100, 0, MAIN],
+                                      [guid, 2350.0, -43.0, 425.3, 0, 80, 0, MAIN]]}
+          for guid, (_, t) in zip(EARLY_ADDS, EARLY_WAVES)),
+        burn_snap(160000, 90, FREYA, 1000, 1000, 2352.0),
+        burn_snap(170000, 80, FREYA, 4000, 2000, 2358.0, gift=True),
+        burn_snap(183000, 70, SIXTH, 6000, 3000, 2364.0, gift=True),
+        burn_snap(200000, 40, FREYA, 9000, 4000, 2372.0),
+        burn_snap(220000, 30, FREYA, 9000, 4000),
+        burn_snap(240000, 5, FREYA, 9000, 4000),
+        cast(161500, CASTER, 2825),
+        {"t": 166000, "e": "aura", "s": SIXTH, "d": BLADE, "sp": 62532, "r": 0},
+        {"t": 170000, "e": "aura", "s": SIXTH, "d": BLADE, "sp": 62532, "r": 1},
+        {"t": 168000, "e": "aura", "s": SIXTH, "d": MAIN, "sp": 62532, "r": 0},
+        {"t": 170000, "e": "aura", "s": SIXTH, "d": MAIN, "sp": 62532, "r": 1},
+        {"t": 210000, "e": "death", "g": BLADE, "killer": FREYA, "x": 2363.0, "y": -43.0, "z": 425.3,
+         "rewind": [[209900, FREYA, 0, 43481]]},
+        cast(241000, FREYA, 62952),
+        {"t": 241000, "e": "end", "out": "reset"},
+    ]
+    if noted:
+        records += [
+            {"t": 100, "e": "note", "g": MAIN, "k": fr.STACKS_NOTE, "txt": "150"},
+            {"t": 155000, "e": "note", "g": MAIN, "k": fr.STACKS_NOTE, "txt": "25"},
+            {"t": 160200, "e": "note", "g": MAIN, "k": fr.BURN_NOTE, "txt": "1"},
+            {"t": 200000, "e": "note", "g": MAIN, "k": fr.STACKS_NOTE, "txt": "0"},
+        ]
+    return records
 
 
 LASHERS = [(1 << 32) | 20, (1 << 32) | 21, (1 << 32) | 22]
@@ -896,6 +961,56 @@ class Reach(unittest.TestCase):
 
     def test_trio_pull_has_no_lasher_wave(self):
         self.assertEqual(printed(fr.show_reach, load(pull())), "REACH\n  no lasher wave\n")
+
+
+class Burn(unittest.TestCase):
+    def test_a_conservator_sixth_burned_from_its_spawn(self):
+        self.assertEqual(printed(fr.show_burn, load(burn_pull())), (
+            "BURN\n"
+            "  sixth wave conservator 2:40.000, lived 40s: kill 81s after it spawned, 1 raid death(s) from then on\n"
+            "  stacks (noted): 25 at its spawn with Freya at 90%, gone 40s after it with her at 40%\n"
+            "  burn called 0s after its spawn; first Bloodlust 2s after its spawn at 25 stacks; 55% of the damage "
+            "dealers' damage went out with her as their target until the stacks were gone\n"
+            "  Conservator a median 4 yd from her once 10s old\n"
+            "  its Grip held 2 bot(s), 2 at once at most; a bot of each role on average tank 2.0s, melee 4.0s, ranged "
+            "0.0s; longest 4.0s on Blade/melee\n"
+            "  Eonar's Gifts from then on: 1, 1 lived to heal\n"
+            "  3:30.000 Blade/melee died to Freya melee\n"))
+
+    def test_without_notes_the_stacks_come_off_the_add_deaths(self):
+        text = printed(fr.show_burn, load(burn_pull(noted=False)))
+        self.assertIn("stacks (from the add deaths): 101 at its spawn", text)
+        self.assertIn("gone 60s after it with her at 30%", text)
+        self.assertIn("burn never called; first Bloodlust 2s after its spawn at 101 stacks", text)
+
+    def test_a_lasher_sixth_has_no_conservator_lines(self):
+        text = printed(fr.show_burn, load(burn_pull(sixth=32918)))
+        self.assertIn("sixth wave lashers 2:40.000", text)
+        self.assertNotIn("Conservator", text)
+        self.assertNotIn("Grip", text)
+
+    def test_a_pull_that_ended_before_its_sixth_wave(self):
+        self.assertEqual(printed(fr.show_burn, load(pull())), "BURN\n  the pull never reached a sixth wave\n")
+
+    def test_across_splits_the_pulls_by_the_sixth_waves_kind(self):
+        reads = [fr.burn_read(load(burn_pull())), fr.burn_read(load(burn_pull(noted=False))),
+                 fr.burn_read(load(burn_pull(sixth=32918)))]
+        self.assertEqual(printed(fr.show_across, reads), (
+            "sixth wave conservator: 2 pull(s), 2 kill(s)\n"
+            "  spawn to kill 81 (81-81) s; the wave lived 40 (40-40) s\n"
+            "  Freya at its spawn 90 (90-90)%, when the stacks were gone 35 (30-40)%\n"
+            "  burn called in 1; first Bloodlust 2 (2-2) s after the spawn at 63 (25-101) stacks\n"
+            "  damage with her as target until the stacks were gone 55 (55-55)%\n"
+            "  Conservator to Freya 4 (4-4) yd\n"
+            "  its Grip landed in 2, 2 (2-2) bots at once; seconds a bot tank 2 (2-2), melee 4 (4-4), ranged 0 (0-0), "
+            "heal -\n"
+            "  Eonar's Gifts 2, lived 2; deaths 2 in 2 pull(s)\n"
+            "sixth wave lashers: 1 pull(s), 1 kill(s)\n"
+            "  spawn to kill 81 (81-81) s; the wave lived 40 (40-40) s\n"
+            "  Freya at its spawn 90 (90-90)%, when the stacks were gone 40 (40-40)%\n"
+            "  burn called in 1; first Bloodlust 2 (2-2) s after the spawn at 25 (25-25) stacks\n"
+            "  damage with her as target until the stacks were gone 55 (55-55)%\n"
+            "  Eonar's Gifts 1, lived 1; deaths 1 in 1 pull(s)\n"))
 
 
 class Deaths(unittest.TestCase):

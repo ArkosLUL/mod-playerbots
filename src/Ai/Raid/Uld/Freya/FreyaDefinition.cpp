@@ -16,6 +16,7 @@
 #include "Strategy.h"
 #include "FreyaActions.h"
 #include "UldEncounterGate.h"
+#include "FreyaBurn.h"
 #include "FreyaCommon.h"
 #include "FreyaDefensives.h"
 #include "FreyaHazards.h"
@@ -162,13 +163,9 @@ bool FreyaMeleeReachIntoBomb(PlayerbotAI* botAI)
     Position const end(target->GetPositionX() + reach * std::cos(angle),
                        target->GetPositionY() + reach * std::sin(angle), target->GetPositionZ(), 0.0f);
 
-    std::vector<Position> const bombs =
-        GetFreyaNatureBombPositions(bot, bot->GetExactDist2d(&end) + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS);
-    for (Position const& bomb : bombs)
-        if (bomb.GetExactDist2d(&end) < ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS)
-            return true;
-
-    return FreyaWalkCrossesNatureBomb(bot->GetPosition(), end, bombs, ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS);
+    return IsFreyaWalkBombed(
+        bot->GetPosition(), end,
+        GetFreyaNatureBombPositions(bot, bot->GetExactDist2d(&end) + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS));
 }
 
 constexpr float ULDUAR_FREYA_CONSERVATORY_RADIUS = 256.0f;
@@ -273,6 +270,11 @@ void DefineFreya(EncounterBuilder& e)
 
     e.Block("freya snaplasher kite reach guard", Role::Melee, FreyaMeleeReachIntoKite, Family::Charge, {"reach melee"});
     e.Block("freya snaplasher kite behind guard", Role::Melee, FreyaMeleeBehindIntoKite, Family::SetBehind);
+
+    e.Block("freya burn stand", Role::Melee, IsFreyaBurnMeleeStanding,
+            Family::SetBehind | Family::MoveOutOfEnemyContact);
+    e.Block("freya burn reach guard", Role::Melee, IsFreyaBurnReachHeld, Family::Charge, {"reach melee"});
+    e.Block("freya burn tank stand", Role::Tank, IsFreyaBurnTankStanding, Family::TankFace);
 
     e.Multiplier<FreyaGroundTremorCastGateMultiplier>(Family::Spell);
     e.BetweenPulls(&InConservatory, [](EncounterBuilder& s)

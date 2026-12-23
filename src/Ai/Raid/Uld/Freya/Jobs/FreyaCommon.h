@@ -53,6 +53,7 @@ enum UlduarFreyaIds
     SPELL_IRON_ROOTS_FREYA_DAMAGE_25 = 62438,
 
     SPELL_POTENT_PHEROMONES = 64321,
+    SPELL_SPORE_AUTO_GROW = 62559,
 
     SPELL_ARMY_OF_THE_DEAD = 42650,
 
@@ -104,6 +105,8 @@ inline constexpr uint32 ULDUAR_FREYA_NATURES_FURY_LATCH_MS = 3000;
 inline constexpr float ULDUAR_FREYA_SPORE_STAND_RANGE = 4.0f;
 
 inline constexpr float ULDUAR_FREYA_SPORE_SEARCH_RADIUS = 40.0f;
+
+inline constexpr uint32 ULDUAR_FREYA_STACKS_WITH_A_WAVE_TO_COME = 45;
 
 inline constexpr float ULDUAR_FREYA_DETONATE_RADIUS = 15.0f;
 

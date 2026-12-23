@@ -25,6 +25,7 @@
 #include "Spell.h"
 #include "UldData.h"
 #include "FreyaArmy.h"
+#include "FreyaBurn.h"
 #include "FreyaCommon.h"
 #include "FreyaDefensives.h"
 #include "FreyaHazards.h"
@@ -266,8 +267,9 @@ bool FreyaTankNatureBombAction::Execute(Event /*event*/)
 
     kiteSpotMs = 0;
 
-    Position preferred = ULDUAR_FREYA_TANK_ANCHOR;
-    if (boss->GetExactDist2d(&ULDUAR_FREYA_TANK_ANCHOR) <= ULDUAR_FREYA_TANK_LEASH)
+    Position const burnSpore = GetFreyaBurnSpore(botAI);
+    Position preferred = burnSpore != Position() ? burnSpore : ULDUAR_FREYA_TANK_ANCHOR;
+    if (burnSpore == Position() && boss->GetExactDist2d(&ULDUAR_FREYA_TANK_ANCHOR) <= ULDUAR_FREYA_TANK_LEASH)
     {
         if (Player* anchor = GetFreyaRangedCampAnchor(botAI))
         {
@@ -520,7 +522,7 @@ Unit* FreyaSetDpsPriorityAction::ResolveFreyaDpsTarget(Unit* currentTarget)
         priority.push_back(state.eonarsGift);
     }
 
-    if (!trioLocked)
+    if (!trioLocked && !TakesFreyaInBurn(botAI))
         priority.push_back(state.conservator);
 
     if (isRanged && !trioLocked && !state.LivingTrio().empty() && IsFreyaLasherTail(state))
@@ -605,7 +607,30 @@ bool FreyaTankAddsAction::Execute(Event /*event*/)
     if (currentTarget != target)
         return Attack(target);
 
+    Position const spore = GetFreyaBurnSpore(botAI);
+    if (spore != Position())
+        return HoldOnBurnSpore(target, spore);
+
     return target == state.conservator ? ParkConservator(target) : false;
+}
+
+bool FreyaTankAddsAction::HoldOnBurnSpore(Unit* boss, Position const& spore)
+{
+    if (boss->GetVictim() != bot || FreyaBotCannotWalk(bot) || IsFreyaBurnBossParked(bot, boss, spore))
+        return false;
+
+    bool const arrived = bot->GetExactDist2d(&burnStand) <= 1.0f;
+    if (burnSpore != spore || (arrived && !boss->isMoving()))
+    {
+        burnSpore = spore;
+        burnStand = GetFreyaBurnTankSpot(bot, boss, spore);
+    }
+
+    if (!IsFreyaBurnTankSpotOpen(botAI, burnStand))
+        return false;
+
+    return MoveTo(bot->GetMapId(), burnStand.GetPositionX(), burnStand.GetPositionY(), burnStand.GetPositionZ(), false,
+                  false, false, true, MovementPriority::MOVEMENT_FORCED, true, false);
 }
 
 bool FreyaTankAddsAction::ParkConservator(Unit* conservator)
@@ -635,20 +660,22 @@ bool FreyaMoveToHealingSporeAction::isUseful()
 
 bool FreyaMoveToHealingSporeAction::Execute(Event /*event*/)
 {
+    Position const burnSpot = GetFreyaBurnMeleeSpot(botAI);
+    if (burnSpot != Position())
+        return MoveTo(bot->GetMapId(), burnSpot.GetPositionX(), burnSpot.GetPositionY(), burnSpot.GetPositionZ(),
+                      false, false, false, true, MovementPriority::MOVEMENT_COMBAT);
+
     Unit* target = GetFreyaTargetSpore(botAI);
     if (!target)
         return false;
 
-    float const distance = bot->GetExactDist2d(target);
-    if (distance <= ULDUAR_FREYA_SPORE_STAND_RANGE)
+    if (bot->GetExactDist2d(target) <= ULDUAR_FREYA_SPORE_STAND_RANGE)
         return false;
 
-    float const ratio = ULDUAR_FREYA_SPORE_STAND_RANGE / distance;
-    float const x = target->GetPositionX() + (bot->GetPositionX() - target->GetPositionX()) * ratio;
-    float const y = target->GetPositionY() + (bot->GetPositionY() - target->GetPositionY()) * ratio;
-
-    return MoveTo(target->GetMapId(), x, y, target->GetPositionZ(), false, false, false, true,
-                  MovementPriority::MOVEMENT_COMBAT);
+    Position const stand =
+        GetFreyaSporeStand(bot->GetPosition(), target->GetPosition(), ULDUAR_FREYA_SPORE_STAND_RANGE);
+    return MoveTo(target->GetMapId(), stand.GetPositionX(), stand.GetPositionY(), stand.GetPositionZ(), false, false,
+                  false, true, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool FreyaKiteSnaplasherAction::isUseful()
@@ -960,19 +987,19 @@ bool FreyaNaturesFuryBailAction::Execute(Event /*event*/)
     Position safe;
     if (Unit* shelter = GetFreyaNaturesFuryShelter(botAI))
     {
-        float const distance = bot->GetExactDist2d(shelter);
-        if (distance > ULDUAR_FREYA_SPORE_STAND_RANGE)
-        {
-            float const ratio = ULDUAR_FREYA_SPORE_STAND_RANGE / distance;
-            safe = Position(shelter->GetPositionX() + (bot->GetPositionX() - shelter->GetPositionX()) * ratio,
-                            shelter->GetPositionY() + (bot->GetPositionY() - shelter->GetPositionY()) * ratio,
-                            shelter->GetPositionZ(), 0.0f);
-        }
+        if (bot->GetExactDist2d(shelter) > ULDUAR_FREYA_SPORE_STAND_RANGE)
+            safe = GetFreyaSporeStand(bot->GetPosition(), shelter->GetPosition(), ULDUAR_FREYA_SPORE_STAND_RANGE);
     }
 
     if (safe == Position())
-        safe = FindNearestPositionClearOfHazards(bot, GetFreyaAlliesNear(botAI, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS),
-                                                 ULDUAR_FREYA_NATURES_FURY_CLEAR, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS);
+    {
+        std::vector<HazardCircle> hazards =
+            BuildFreyaEscapeHazards(GetFreyaNatureBombPositions(bot, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS), {});
+        for (Position const& ally : GetFreyaAlliesNear(botAI, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS))
+            hazards.emplace_back(ally, ULDUAR_FREYA_NATURES_FURY_CLEAR);
+
+        safe = FindNearestPositionClearOfHazards(bot, hazards, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS);
+    }
 
     if (safe == Position())
         return false;

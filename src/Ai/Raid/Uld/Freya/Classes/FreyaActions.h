@@ -82,8 +82,11 @@ public:
 
 private:
     bool ParkConservator(Unit* conservator);
+    bool HoldOnBurnSpore(Unit* boss, Position const& spore);
 
     ObjectGuid parkedSpore;
+    Position burnSpore;
+    Position burnStand;
 };
 
 class FreyaMoveToHealingSporeAction : public MovementAction

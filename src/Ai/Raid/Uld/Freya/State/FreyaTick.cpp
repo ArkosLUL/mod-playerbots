@@ -6,6 +6,7 @@
 
 #include "FreyaState.h"
 
+#include "FreyaBurn.h"
 #include "FreyaCommon.h"
 #include "FreyaHealing.h"
 #include "FreyaStateWrite.h"
@@ -54,13 +55,15 @@ void TickFreya(PlayerbotAI* botAI)
     if (!bot || !bot->GetInstanceId())
         return;
 
+    Unit* boss = GetFreyaScan(botAI).Boss();
+    if (!boss || !boss->IsAlive())
+        return;
+
+    UpdateFreyaBurn(freyaBurnStates.For(bot->GetInstanceId()), boss);
+
     bool const armyScan = bot->getClass() == CLASS_DEATH_KNIGHT;
     bool const healScan = IsFreyaTankHealer(bot);
     if (!armyScan && !healScan)
-        return;
-
-    Unit* boss = GetFreyaScan(botAI).Boss();
-    if (!boss || !boss->IsAlive())
         return;
 
     FreyaWaveState state;
