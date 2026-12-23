@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ULDAURIAYATANKS_H
 
 #include "AuriayaCommon.h"
+#include "Define.h"
 
 namespace UldAuriaya
 {
@@ -28,6 +29,14 @@ Unit* GetAuriayaMainTankSentry(Player* tank);
 bool IsAuriayaSentryTauntDue(PlayerbotAI* botAI, Player* bot);
 bool IsAuriayaOffTankTargetDue(PlayerbotAI* botAI, Player* bot);
 bool IsAuriayaMainTankSentryDue(PlayerbotAI* botAI, Player* bot);
+
+bool IsAuriayaBearFormDue(Player* bot);
+bool IsAuriayaPrePullBearFormDue(Player* bot);
+bool AuriayaTankInBearForm(PlayerbotAI* botAI);
+bool AuriayaTankOutOfForm(PlayerbotAI* botAI);
+
+uint32 PickAuriayaOffTankBrace(PlayerbotAI* botAI, Player* bot);
+bool IsAuriayaOffTankBraceDue(PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

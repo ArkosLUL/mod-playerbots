@@ -10,8 +10,13 @@
 #include "EncounterHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "RaidTankDefensive.h"
+#include "SharedDefines.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Unit.h"
 
 #include <algorithm>
@@ -21,6 +26,44 @@ using namespace EncounterHelpers;
 
 namespace UldAuriaya
 {
+namespace
+{
+struct TankBrace
+{
+    uint32 spellId;
+    char const* name;
+};
+
+constexpr TankBrace STRONGEST_FIRST[] = {
+    {871, "shield wall"},
+    {12975, "last stand"},
+    {498, "divine protection"},
+    {61336, "survival instincts"},
+    {22812, "barkskin"},
+    {48792, "icebound fortitude"},
+    {55233, "vampiric blood"},
+};
+
+bool CanPayBrace(Player* bot, uint32 spellId)
+{
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    if (!info)
+        return false;
+
+    if (info->PowerType >= MAX_POWERS || info->PowerType == POWER_RUNE)
+        return true;
+
+    return info->CalcPowerCost(bot, info->GetSchoolMask()) <=
+           static_cast<int32>(bot->GetPower(Powers(info->PowerType)));
+}
+
+bool IsInBearForm(Player* bot)
+{
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    return form == FORM_BEAR || form == FORM_DIREBEAR;
+}
+}
+
 Unit* GetAuriayaLooseSentry(PlayerbotAI* botAI, Player* tank)
 {
     enum LooseRank
@@ -193,5 +236,58 @@ bool IsAuriayaMainTankSentryDue(PlayerbotAI* botAI, Player* bot)
         return true;
 
     return EncounterHelpers::ClassTauntReady(botAI) && GetAuriayaMainTankSentry(bot);
+}
+
+bool IsAuriayaBearFormDue(Player* bot)
+{
+    return bot->getClass() == CLASS_DRUID && PlayerbotAI::IsTank(bot) && !IsInBearForm(bot);
+}
+
+bool IsAuriayaPrePullBearFormDue(Player* bot)
+{
+    return IsAuriayaBearFormDue(bot) && !bot->IsInCombat() && !bot->IsMounted() && bot->IsStandState() &&
+           bot->GetPowerPct(POWER_MANA) >= sPlayerbotAIConfig.HighMana &&
+           bot->GetExactDist(ULDUAR_AURIAYA_MAINTANK_SPOTS[0]) <= ULDUAR_AURIAYA_FORM_UP_RADIUS;
+}
+
+bool AuriayaTankInBearForm(PlayerbotAI* botAI) { return IsInBearForm(botAI->GetBot()); }
+
+bool AuriayaTankOutOfForm(PlayerbotAI* botAI) { return IsAuriayaBearFormDue(botAI->GetBot()); }
+
+uint32 PickAuriayaOffTankBrace(PlayerbotAI* botAI, Player* bot)
+{
+    TankBrace const* pick = nullptr;
+    for (TankBrace const& brace : STRONGEST_FIRST)
+    {
+        if (!botAI->CanCastSpell(brace.spellId, bot) || !CanPayBrace(bot, brace.spellId))
+            continue;
+
+        pick = &brace;
+        break;
+    }
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "auriaya.brace", pick ? pick->name : "none");
+
+    return pick ? pick->spellId : 0;
+}
+
+bool IsAuriayaOffTankBraceDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!PlayerbotAI::IsAssistTankOfIndex(bot, 0, true) || !IsAuriayaEngaged(botAI) ||
+        RunningTankDefensive(bot, true, 0))
+        return false;
+
+    bool coming = false;
+    for (Unit* sentry : CollectPossibleTargetsByEntry(bot, NPC_AURIAYA_SANCTUM_SENTRY))
+    {
+        float const distance = bot->GetExactDist2d(sentry);
+        if (sentry->GetVictim() == bot && distance <= ULDUAR_AURIAYA_SENTRY_CONTACT)
+            return false;
+
+        coming = coming || distance <= ULDUAR_AURIAYA_BRACE_RANGE;
+    }
+
+    return coming && PickAuriayaOffTankBrace(botAI, bot);
 }
 }

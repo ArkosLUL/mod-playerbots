@@ -40,3 +40,9 @@ bool AuriayaSentryTauntTrigger::IsActive() { return IsAuriayaSentryTauntDue(botA
 bool AuriayaOffTankTargetTrigger::IsActive() { return IsAuriayaOffTankTargetDue(botAI, bot); }
 
 bool AuriayaMainTankSentryTrigger::IsActive() { return IsAuriayaMainTankSentryDue(botAI, bot); }
+
+bool AuriayaBearFormTrigger::IsActive() { return IsAuriayaBearFormDue(bot); }
+
+bool AuriayaPrePullBearFormTrigger::IsActive() { return IsAuriayaPrePullBearFormDue(bot); }
+
+bool AuriayaOffTankBraceTrigger::IsActive() { return IsAuriayaOffTankBraceDue(botAI, bot); }

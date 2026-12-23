@@ -52,6 +52,9 @@ inline constexpr float ULDUAR_AURIAYA_SENTRY_TAUNT_WALK = 20.0f;
 inline constexpr float ULDUAR_AURIAYA_MAINTANK_TAUNT_REACH = 30.0f;
 inline constexpr int ULDUAR_AURIAYA_MAINTANK_MAX_SENTRIES = 2;
 inline constexpr float ULDUAR_AURIAYA_PACK_RADIUS = 30.0f;
+inline constexpr float ULDUAR_AURIAYA_BRACE_RANGE = 35.0f;
+inline constexpr float ULDUAR_AURIAYA_SENTRY_CONTACT = 8.0f;
+inline constexpr float ULDUAR_AURIAYA_FORM_UP_RADIUS = 100.0f;
 
 extern const Position ULDUAR_AURIAYA_MAINTANK_SPOTS[];
 
