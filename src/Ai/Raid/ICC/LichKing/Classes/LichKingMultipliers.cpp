@@ -15,12 +15,15 @@
 #include "LichKingPlague.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
+#include "MageActions.h"
+#include "MovementActions.h"
 #include "PaladinActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "PriestActions.h"
 #include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
+#include "ReachTargetActions.h"
 #include "RogueActions.h"
 #include "ShamanActions.h"
 #include "Timer.h"
@@ -31,6 +34,9 @@ namespace
 {
 constexpr float BRAKE_AREA_REACH = 15.0f;
 constexpr float SPLASH_RANGE = 12.0f;
+constexpr float CHARGE_LEAD = 3.0f;
+constexpr float DISENGAGE_LEAP = 15.0f;
+constexpr float BLINK_LEAP = 20.0f;
 
 constexpr uint8 CURE_DISEASE = 1;
 constexpr uint8 CURE_ALSO_DISEASE = 2;
@@ -63,6 +69,43 @@ float IccLichKingBrakeMultiplier::GetValue(Action* action)
 
     return boss && IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= BRAKE_AREA_REACH ? 0.0f
                                                                                                              : 1.0f;
+}
+
+float IccLichKingFloorGuardMultiplier::GetValue(Action* action)
+{
+    if (!action)
+        return 1.0f;
+
+    uint32 const now = getMSTime();
+    if (now != _checkedMs)
+    {
+        _checkedMs = now;
+        _down = IsLkRingDown(bot);
+    }
+
+    if (!_down)
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    if (!target || target == bot)
+        target = AI_VALUE(Unit*, "current target");
+
+    if (!target)
+        return 1.0f;
+
+    bool const blink = dynamic_cast<CastBlinkBackAction*>(action);
+    if (blink || dynamic_cast<CastDisengageAction*>(action))
+        return IsLkOffFloor(Toward(bot->GetPosition(), target->GetPosition(), blink ? -BLINK_LEAP : -DISENGAGE_LEAP))
+                   ? 0.0f
+                   : 1.0f;
+
+    float spare = 0.0f;
+    if (dynamic_cast<CastReachTargetSpellAction*>(action))
+        spare = CHARGE_LEAD;
+    else if (dynamic_cast<SetBehindTargetAction*>(action) || dynamic_cast<RearFlankAction*>(action))
+        spare = bot->GetMeleeRange(target);
+
+    return IsLkOffFloor(target, spare) ? 0.0f : 1.0f;
 }
 
 bool IccLichKingSplashMultiplier::Splashes(Action* action)

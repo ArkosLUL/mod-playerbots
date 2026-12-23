@@ -84,7 +84,6 @@ struct IccGuidLess
     bool operator()(WorldObject const* a, WorldObject const* b) const { return a->GetGUID() < b->GetGUID(); }
 };
 
-bool IccRaidCheat(PlayerbotAI* botAI, char const* key, Unit* target = nullptr);
 void IccNoteCheat(Player* bot, char const* key, Unit* target = nullptr);
 
 void IccMarkPull(Player* bot, Unit* source, char const* slug);

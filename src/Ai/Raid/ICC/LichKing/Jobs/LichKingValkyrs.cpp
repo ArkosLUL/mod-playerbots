@@ -45,6 +45,8 @@ constexpr float EDGE_RELATCH = 4.0f;
 constexpr float EDGE_SLIDE_MAX = 8.0f;
 constexpr float EDGE_SPACING_DEG = 10.0f;
 constexpr uint32 EDGE_BACK_MS = 3000;
+constexpr float LEDGE_R = 43.0f;
+constexpr float LEDGE_SLACK = 4.0f;
 constexpr float BACK_MIN = 12.0f;
 constexpr float CIRCLE_AT_HOME = 3.0f;
 constexpr float CIRCLE_NEAR_HOME = 8.0f;
@@ -183,6 +185,61 @@ float EdgeTurn(LateState const& st, Player* bot, ObjectGuid const& valkyr)
     float const rank = static_cast<float>(mine - mates.begin());
     return (rank - static_cast<float>(mates.size() - 1) / 2.0f) * EDGE_SPACING_DEG;
 }
+
+bool LedgeSpot(LateState const& st, Player* bot, Creature* valkyr, float reach, Position& out)
+{
+    Position const from = bot->GetPosition();
+    Position const ledge =
+        AtRadius(valkyr->GetPosition(), std::min(valkyr->GetExactDist2d(LK_CENTER), LEDGE_R));
+    float const length = from.GetExactDist2d(ledge);
+    for (float const slack : {LEDGE_SLACK, PARK})
+    {
+        Accept const accept = [&](Position const& p)
+        { return valkyr->GetExactDist(p) <= reach - slack && PlatformAccepts(bot, p) && !PuddleFouls(st, p); };
+        for (float step = 0.0f; step < length; step += SWEEP_STEP)
+        {
+            Position spot = Toward(from, ledge, step);
+            spot.m_positionZ = FloorZ();
+            if (accept(spot))
+            {
+                out = spot;
+                return true;
+            }
+        }
+
+        if (accept(ledge))
+        {
+            out = ledge;
+            return true;
+        }
+
+        if (Sweep(ledge, std::vector<HazardCircle>(), EDGE_SLIDE_MAX, SWEEP_STEP, accept, &from, FloorZ(), out))
+            return true;
+    }
+
+    return false;
+}
+
+void UpdateLedge(LateState const& st, LateBot& bs, Player* bot, Creature* valkyr)
+{
+    float const reach = PlayerbotAI::IsRanged(bot)
+                            ? RANGED_REACH + bot->GetCombatReach() + valkyr->GetCombatReach()
+                            : bot->GetMeleeRange(valkyr);
+    bool const kept = bs.ledge && bot->GetExactDist2d(bs.ledgeSpot) > PARK &&
+                      valkyr->GetExactDist(bs.ledgeSpot) <= reach && !PuddleFouls(st, bs.ledgeSpot);
+    if (!kept && InReach(bot, valkyr) && !IsLkOffFloor(bot->GetPosition()))
+    {
+        bs.ledge = false;
+        return;
+    }
+
+    bs.ledge = (kept || LedgeSpot(st, bot, valkyr, reach, bs.ledgeSpot)) &&
+               PlanStep(st, bot, bs.ledgeSpot, bs.ledgeStep);
+    if (bs.ledge)
+        bs.chase = valkyr->GetGUID();
+    else
+        bs.chase.Clear();
+}
 }
 
 Creature* CarrierOf(LateState const& st, Player* bot, ObjectGuid const& guid)
@@ -284,6 +341,14 @@ void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhase
     if (phase == IccLichKingPhaseId::Two && bucket != st.bucket.end())
         valkyr = CarrierOf(st, bot, bucket->second);
 
+    if (valkyr && IsLkRingDown(bot) && IsLkOffFloor(valkyr))
+    {
+        bs.roundValid = false;
+        UpdateLedge(st, bs, bot, valkyr);
+        return;
+    }
+
+    bs.ledge = false;
     Position const from = bot->GetPosition();
     if (!valkyr || PlayerbotAI::IsRanged(bot) || SegmentClear(st.puddles, from, valkyr->GetPosition()))
         bs.roundValid = false;
@@ -444,7 +509,8 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
 
     auto const bucket = st.bucket.find(bot->GetGUID());
     if (bucket != st.bucket.end())
-        note = std::string(bs.roundValid ? "round " : bs.edge ? "edge " : "dps ") + Counter(bucket->second);
+        note = std::string(bs.roundValid ? "round " : bs.ledge ? "ledge " : bs.edge ? "edge " : "dps ") +
+               Counter(bucket->second);
 }
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)

@@ -44,15 +44,6 @@ std::vector<Creature*> IccGetCreaturesByEntries(WorldObject* searcher, std::init
     return out;
 }
 
-bool IccRaidCheat(PlayerbotAI* botAI, char const* key, Unit* target)
-{
-    if (!botAI->HasCheat(BotCheatMask::raid))
-        return false;
-
-    RaidObs::NoteCheat(botAI->GetBot(), key, target);
-    return true;
-}
-
 void IccNoteCheat(Player* bot, char const* key, Unit* target) { RaidObs::NoteCheat(bot, key, target); }
 
 void IccMarkPull(Player* bot, Unit* source, char const* slug)

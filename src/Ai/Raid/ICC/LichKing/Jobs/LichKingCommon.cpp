@@ -44,6 +44,7 @@ constexpr float FLOOR_Z_TOLERANCE = 2.0f;
 constexpr float SOLID_RADIUS = 44.0f;
 constexpr float FM_SPOT_RADIUS = 20.0f;
 constexpr float FLOOR_MAX_R = 44.0f;
+constexpr float REACH_LEAD = 3.0f;
 constexpr float STAIRS_FROM_DEG = 155.0f;
 constexpr float STAIRS_TO_DEG = 205.0f;
 constexpr float SIDE_EAST_DEG = 270.0f;
@@ -55,6 +56,14 @@ struct FloorMemo
     uint32 ms = 0;
     std::unordered_map<ObjectGuid, FloorContext> floors;
 };
+
+GameObjectDestructibleState PlatformState(Player* bot)
+{
+    InstanceScript* instance = bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
+    GameObject* platform =
+        instance ? ObjectAccessor::GetGameObject(*bot, instance->GetGuidData(LK_DATA_ARTHAS_PLATFORM)) : nullptr;
+    return platform ? platform->GetDestructibleState() : GO_DESTRUCTIBLE_INTACT;
+}
 
 bool FloorReads(Player* bot, float x, float y, float floorZ)
 {
@@ -100,6 +109,15 @@ uint8 IccRemorselessWinterCastOf(Unit* boss)
             return 2;
 
     return 0;
+}
+
+bool IsOffFloor(PlayerbotAI* botAI, std::string const& unitValue)
+{
+    if (!IsLkRingDown(botAI->GetBot()))
+        return false;
+
+    Unit* unit = botAI->GetAiObjectContext()->GetValue<Unit*>(unitValue)->Get();
+    return unit && IsLkOffFloor(unit);
 }
 }
 
@@ -268,13 +286,7 @@ bool UnableToAct(Player* member)
     return !member->IsAlive() || member->GetVehicle() || IccLichKingInFrostmourne(member) || HarvestStunned(member);
 }
 
-bool RingStandable(Player* bot)
-{
-    InstanceScript* instance = bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
-    GameObject* platform =
-        instance ? ObjectAccessor::GetGameObject(*bot, instance->GetGuidData(LK_DATA_ARTHAS_PLATFORM)) : nullptr;
-    return !platform || platform->GetDestructibleState() != GO_DESTRUCTIBLE_DAMAGED;
-}
+bool RingStandable(Player* bot) { return PlatformState(bot) == GO_DESTRUCTIBLE_INTACT; }
 
 FloorContext FloorContextOf(Player* bot)
 {
@@ -450,6 +462,32 @@ Creature* GetLkBoss(PlayerbotAI* botAI)
 bool IsLkLive(PlayerbotAI* botAI) { return IsLive(GetLkBoss(botAI)); }
 
 bool IsLkRingStandable(Player* bot) { return bot && RingStandable(bot); }
+
+bool IsLkRingDown(Player* bot) { return PlatformState(bot) == GO_DESTRUCTIBLE_DAMAGED && OnPlatform(bot); }
+
+bool IsLkOffFloor(Position const& p, float spare)
+{
+    return p.GetExactDist2d(LK_CENTER) + spare > SOLID_RADIUS || p.GetPositionZ() < FLOOR_Z - FLOOR_Z_TOLERANCE;
+}
+
+bool IsLkOffFloor(Unit const* unit, float spare)
+{
+    Position at = unit->GetPosition();
+    if (unit->isMoving())
+        at.RelocatePolarOffset(0.0f, REACH_LEAD);
+
+    return IsLkOffFloor(at, spare);
+}
+
+bool IsLkTargetOffFloor(PlayerbotAI* botAI) { return IsOffFloor(botAI, "current target"); }
+
+bool IsLkProtectOffFloor(PlayerbotAI* botAI) { return IsOffFloor(botAI, "party member to protect no tank"); }
+
+bool IsLkFloorGone(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return PlatformState(bot) == GO_DESTRUCTIBLE_DESTROYED && OnPlatform(bot);
+}
 
 bool LkFloorAccepts(Player* bot, float x, float y) { return bot && FloorAccepts(bot, x, y, FloorContextOf(bot)); }
 

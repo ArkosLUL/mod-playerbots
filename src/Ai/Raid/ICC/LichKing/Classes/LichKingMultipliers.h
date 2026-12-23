@@ -29,6 +29,17 @@ private:
     bool _adds = false;
 };
 
+class IccLichKingFloorGuardMultiplier : public Multiplier
+{
+public:
+    IccLichKingFloorGuardMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc lich king floor guard") {}
+    float GetValue(Action* action) override;
+
+private:
+    uint32 _checkedMs = 0;
+    bool _down = false;
+};
+
 class IccLichKingSplashMultiplier : public Multiplier
 {
 public:

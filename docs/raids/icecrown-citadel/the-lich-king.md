@@ -76,8 +76,8 @@ and again after a wipe.
 ## Layout
 
 Polar from C (θ from +x, north, toward +y, west; r in yd). Spots stay within 44 yd of C, ring slots
-(49-62) only while the platform isn't `DAMAGED`, the spurs at 46 while it is, Frostmourne spots
-within 20 yd of F. Every sweep refuses a point off those floors or, once the bot's own spot reads
+(49-62) only while the platform is whole, the spurs at 46 otherwise, Frostmourne spots within 20 yd
+of F. Every sweep refuses a point off those floors or, once the bot's own spot reads
 the gameobject floor, more than 2 yd off its Z. On their phase's placed floor (shards shut in phase
 one), navprobe settles the ring's stops, each with 5 yd to its four sides, and the spurs (3×3, 1 yd)
 on 840.857, each outer stop in sight of its middle one, the spurs of C. Walks are straight lines at
@@ -97,12 +97,13 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | first winter seats | from 33 west off 10N: (254, 51), (254, 57), (247, 51), (248, 57), (241, 51), (242, 57); guards (234, 51), (236, 57) | six ranged DPS that aren't guards, in 30 yd of a leftover at the free tank's spirit spot and of spheres on their way to either cluster; the west sphere guards. Taken from the ranged cluster's slots once the free tank holds a Shambling there or none lives |
 | spirit spots | -7, 62; 7, 62; first winter 294, 62; 267, 62 (10N 280, 62) | the holder bot, then the free tank, spirit inward; so in the first winter the free tank leads a leftover Shambling from I10 to between the two clusters, through neither; melee DPS 3 yd inward of a held spirit or leftover |
 | sphere step | own bearing ± 3-40°, own r held to 50-61 | an Ice Sphere's target once it is within 10 yd, ring standing: the nearest spot 11 yd off every other member, latched while that sphere chases it |
-| spurs | slot's bearing, 46 | every winter stand while the ring is down |
+| spurs | slot's bearing, 46 | every winter stand while the ring is down or the floor gone |
 | Quake hold | own bearing, 38 | anyone past 40 yd |
 | phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives on the leftover spot: B beside him at (90, 5), else (-90, 5), the tank 2.5 yd past the spirits within 8 yd of B and not on its stack side (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
 | drag | first carrier's bearing, up to 32 | him while a Val'kyr carries: the phase two set turned to point 0° at it |
 | edge | 0, 34 | him from 43% to 40%, from when no Val'kyr lives until one carries: the phase two set |
 | edge casters | carrier's bearing, 36, bucket mates 10° apart | warlock and hunter DPS bucketed on a carrier, until the push |
+| ledge | carrier's bearing, up to 43 | a chaser out of reach of a carrier past the broken ring |
 | Defile spread | 37 spots 8 yd apart within 24 yd of the stack centre, 5 yd or more off the holder and free tank spots | one each, dealt once per spread (prespread through landing), melee nearest him then the rest, by guid; 14 yd or more off the landing; a bot with a carrier in its bucket takes its spot pulled into that carrier's reach (ranged 27 yd, melee its reach less 1) |
 | phase three | east (270, 32), west (90, 32) | the phase two set rotated so 0° points out along the side: spots 23-36 yd from C, up to 44 after a puddle slide |
 | soak spot | 10 yd from the stack toward the old side | the Vile Spirit soaker; Frost Trap at the midpoint |
@@ -221,7 +222,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   phase one, and one whose carrier, at its landing, can't run into jump reach of such an add 1.5 s
   before the first tick (`far`) or finds no such walk (`stranded`), either kept till it ends: it
   walks 12 yd off every member and add's combat reach (winters: outside 49 yd), within 27 yd and in
-  sight of a curer while any spot is. One curer per carrier, healers then guid, kept while it can
+  sight of a curer while any spot is, picked anew once the floor under it is gone. One curer
+  per carrier, healers then guid, kept while it can
   cure, dispels a phase one plague once the nearest unit in jump reach is a goal (`delivered`; the
   free tank's own `addtank`), one already plagued only with no goal free of it or under 2 s to the
   tick, any other at once with no unit in reach (`isolated`), and either with under 1 s to the tick
@@ -343,6 +345,17 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   casts Misdirection or Tricks of the Trade (rogue: within 20 yd) on that tank. Priests and
   paladins dispel Soul Shriek, silenced healers first, paladins never a plague carrier, whose
   plague Cleanse takes too (`lk.silence`).
+- **Floor gap** (plan decision 405): while the platform is `DESTROYED`, no bot on it gets a new walk,
+  charge, Blink or Disengage from anything (`floor gap`, `floor gap spells`). A walk ordered then is
+  laid on whatever lies below, so it sinks its bot from the first step (25N on `d7cf9fb65`: 174 of 218
+  sank, none of the 163 still waiting for theirs); a bot that stands, or finishes a walk ordered
+  before, stays up.
+- **Broken ring** (plan decision 405): while it is down, reach walks, tank facing, set-behind and
+  rear-flank steps, charges and Intervene to a unit past 44 yd of C (3 yd ahead of a moving one) or
+  under the floor are held, and a Blink or Disengage that would land there (`floor guard`, `floor
+  guard spells`, `floor guard intervene`). Their path aims at the unit, so it is laid on whatever lies
+  below: on `d7cf9fb65` bots sank 2,322 times in phase two, 2,270 of them on `reach melee` or `reach
+  spell` (60 pulls).
 - **Winter pets** (`lk.pet`, plan decision 403): through both winters pets and guardians are passive
   (`pet hold`, their stances back after) and go only onto a Raging Spirit, Shambling or ghoul a tank
   holds past 46 yd of C, by a way that stays past it or starts inside: their owner's pick, else
@@ -388,7 +401,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   Warlock and hunter DPS shoot their carrier from 36 yd on its bearing, 10° apart (`edge`). In
   phase two a warlock at its stack node with no circle within 8 yd of it lays Demonic Circle:
   Summon; within 3 s of its wave's end, one more than 12 yd from its node Teleports to a circle within 40 yd and 12 yd
-  nearer the node, a hunter in combat Disengages toward the node. From 41% in phase two buckets and
+  nearer the node, a hunter in combat Disengages toward the node, turned in the same
+  tick. From 41% in phase two buckets and
   the siphoner pick stop and DPS go to him (`push`), stuns and slows go on. One stun in flight and
   one slow kept up per Val'kyr, the next caster at 0.5 s left, a 1 s grace for a cast in flight, one
   duty per bot, never the holder. In waves 1-3 (a Val'kyr first seen over 20 s after the last wave
@@ -398,7 +412,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   carrier, led along its path up to 5 yd, in range and sight (`inferno`); Inferno's 10 min cooldown
   makes each wave's warlock another. Melee chase while the
   line clears every puddle, ranged past 30 yd too; healers stay. A melee chaser with a puddle in the
-  line walks a waypoint beside the first one, latched until reached, reach held (`round`).
+  line walks a waypoint beside the first one, latched until reached, reach held (`round`). Once the
+  carrier is past the broken ring (Broken ring), a chaser out of reach or off the floor walks toward
+  the floor point on her bearing up to 43 yd out, to the first spot 4 yd inside its reach of her, else
+  1 yd (`ledge`, latched, reach held): ranged keep her all the way, melee until about 51 yd out. One
+  with no such spot, or no way to it round the puddles, goes back to him.
   Heroic siphoners (attackable, so not a fresh Val'kyr; no 68985, Z above 850, within 20 yd of C):
   the free tank taunts each once taunts land, at its siphon spot, never-taunted first, then longest
   ago (`lk.siphon`), and ranged kill the lowest once their bucket has no carrier.
@@ -421,7 +439,7 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   of it, forced only while it dodges, reach held for everyone inside. Ranged DPS kill the woken
   Wicked Spirit nearest it within 30 yd of themselves.
 - **Housekeeping** in the tick: the heroic buffs, a saved `rti` of cross or star reset to skull once
-  per instance, the floor rescue.
+  per instance.
 - **Hooks**: lust in phase one, and in phase three once no Raging Spirit lives; opener boss 36597,
   shadow and frost resistance.
 - **Skipped without the class**: no warlock bot, no soulstones or Circle return; no hunter bot, no
@@ -465,7 +483,8 @@ one (a Harvest Soul victim walks to the Spirit Warden, far stack nodes step into
 alone in heroic Frostmourne and on a walk round a puddle; spell movers blocked; `AvoidAoe` (it flees
 a few yards at most, against the forced runs), tanks' taunts blocked while live, their caster form
 from the intro; the tank defensive hold. Multipliers: brake, splash, cure hold, redirect hold (the
-class Misdirection and Tricks of the Trade only onto the holder, while the caster's pick is him).
+class Misdirection and Tricks of the Trade only onto the holder, while the caster's pick is him),
+floor guard.
 
 ## Decisions
 
@@ -814,12 +833,10 @@ Removed: `lk.ragingspiritkill` (tanks taunt the spirits and DPS burn them), `lk.
 (ranged kill woken Wicked Spirits), `lk.hoj` (the stun rotation over the raid's kits),
 `lk.frostmourneescape` (the Harvest Soul duty), the Val'kyr drop dive (buckets, stuns and slows), the
 1 yd platform snap, which cancelled Shadow Trap and Ice Burst knockbacks mid-flight, and the heroic
-Frostmourne snaps; earlier `lk.nitro`, `lk.painsuppression` and `lk.aegis`. No icon writes.
-
-Kept, behind the raid cheat: `lk.floorsnap`, asked last: a bot under Z 838 within 44 yd of C, or under
-1046 within 38 yd of F, is `NearTeleportTo`'d in place onto 840.857 or 1049.95. Both floors are
-gameobject collision only, so only a collision fault puts a bot there, and without it the script kills
-the bot at Z 700.
+Frostmourne snaps; earlier `lk.nitro`, `lk.painsuppression` and `lk.aegis`. `lk.floorsnap` put a bot
+sunk through the platform's or Frostmourne's floor back on it (plan decision 405): the Floor gap and
+Broken ring duties keep bots from sinking, and a bot that sinks is left where its walks take it. No
+icon writes.
 
 Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empoweredblood` (60-40%),
 `lk.valkyrstun` (Hammer of Justice once per carrying Val'kyr).
@@ -827,7 +844,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
 ## Known gaps
 
 - Pulls through `6fb528b18` reached phase two only with the raid already dying in the first winter:
-  every later threshold is a model. Frostmourne's floor is unprobed.
+  every later threshold is a model. Frostmourne's floor is unprobed, and no trace shows a bot walking
+  there: up to `d7cf9fb65` five 25N pulls had one member inside for 2-40 s, none given a walk, none
+  sinking.
 - A Shambling whose emerge taunt misses emerges onto its top threat, often a healer: 6 of 60 at 25N
   on `3a80eba9f`. The reach cap leaves one spawning more than 39 yd from a free tank holding
   another untaunted (3 of 12 such at 25H on `f12edcb70`), and nobody taunts one emerging after the
@@ -896,9 +915,13 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   where on normal it drops its player (`--guide` `valkyr drops`).
 - The second winter: the ring stays down until its cast, so bots wait on the spurs at 46 yd, 1 yd
   past its 45; at the old 42 yd hold its first ticks killed them on the way out (`f1cd37a61`, 25N:
-  108 Remorseless Winter deaths, mostly there). But that cast leaves the platform without collision
-  for 1.5 s, and `lk.floorsnap` reaches 44 yd from C, so bots on the spurs fall: about 70 deaths in
-  8 of the 10 25N pulls that got there on `59a710cf1`, 18 or 19 at once in three.
+  108 Remorseless Winter deaths, mostly there). They step onto the ring only once it is back, 1.5 s
+  after the cast lands.
+- A walk under way through the floor gap is laid anew if the bot's speed changes or a stun on it
+  ends, which would sink it: possible in the core, seen in no trace.
+- A member a Val'kyr drops past the edge doesn't fall, since nothing on the server pulls a bot down:
+  it stands in the air at Z 846 and walks back in. While he has it as his victim he sinks up to 20 yd
+  under the floor (five pulls each at 25N and 25H on `d7cf9fb65`), out of melee reach.
 - r14: the `IccInstanceState` Lich King members (`ICCScripts.h`) go unwritten, and
   `ICC_BUCKET_MARKERS`, `IccRtiNameForBucket` and `IccEnsureIconOn` (`ICCSharedHelpers`) have no
   caller; removing them is a shared-code change. Hoist one walk base and the Cleansing Totem swap
@@ -1143,8 +1166,9 @@ cause unchecked), Enrage once the hunters die and Frenzy with the tank buttons s
 seconds (6 of 30), the new holder dying in his +100% haste 5-10 s after a Soul Reaper swap (9 of 172
 takeovers on `69c58383e`), Soul Shriek in the first winter (114 deaths, 78 melee) and in phase two
 (melee just behind a spirit, cones during the Val'kyr drag, a spirit on the holder by C aimed at the
-raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover, the second
-winter (members falling through the floor from the spurs: Known gaps).
+raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover, and the floor
+without a cheat (plan decision 405, unproven): `d7cf9fb65`, with it on, had 2,571 dips under the floor
+and 67 deaths there, a Val'kyr's 5 left out, in 60 pulls.
 
 ## What a trace answers
 
@@ -1175,7 +1199,7 @@ winter (members falling through the floor from the spurs: Known gaps).
 | `lk.pet` | per bot with a pet, winters | `sent` with the unit, `home` |
 | `lk.defile` | the target | the listener's cast, with its 10 yd hazard circle |
 | `lk.defilerun` | per bot | `run`, `clear`, `spread`, `prespread` (before a due cast), `puddle <defile>`, `none` |
-| `lk.valkyr` | per bot | `dps`, `round`, `edge`, `stun`, `slow`, `inferno` with the Val'kyr, `none` |
+| `lk.valkyr` | per bot | `dps`, `round`, `edge`, `ledge`, `stun`, `slow`, `inferno` with the Val'kyr, `none` |
 | `lk.siphon` | free tank, heroic | the siphoner after each taunt, `none` |
 | `lk.vile` | per bot | `soak`, `trap`, `sacrifice`, `none` |
 | `lk.harvest` | per victim, normal | `warden`, `kick`, `heal`, `dispel`, `none` |
@@ -1272,8 +1296,14 @@ their holder) and `386 front` (no Shockwave hit past the free tank, a member in 
 cones in 5% of their phase one samples or less), then decision 390's: `390 holder` (no holder death
 within 4 s of a step, him over 90° off its facing in 20% or less of its walking samples; it also
 gives the share of healers walking while a step moves it) and `390 taken` (every Shambling formed
-with the free tank alive on it within 3 s, no other member killed by one before that). Besides the
-probes it counts plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile and bomb
+with the free tank alive on it within 3 s, no other member killed by one before that), then decision
+405's, a phase two member a Val'kyr held just before apart: `405 deaths` (none with its last height
+under the platform's floor or Frostmourne's), `405 dips` (no living member's height going under
+it, counted by phase, `gap` the second winter's 1.5 s without a floor, and by the last walk or leap
+before), `405 gap` (no walk given to a member in that gap and none sunk; one sunk without a walk has
+another cause) and `405 valkyr` (ranged DPS over 39.5 yd from their bucket's Val'kyr in 10% of its
+samples or less; it also gives the share with her past 41 yd from C). Besides the probes it counts
+plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile and bomb
 hits, and Spirit Burst hits by source; `--shamblings` reads each Shambling's victim off the
 snapshots (time on tanks, other members and anything else), the DPS `lk.target` sent to it
 (`frenzy`, `focus`) and its last snapshot (`gone` before the pull's end), counts the Shamblings

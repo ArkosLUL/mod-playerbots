@@ -3340,3 +3340,136 @@ Round 36's question (every second ghoul wave to the off-tank) is not asked: the
 first two Shamblings died in 46 of 60, over its 42.
 
 Shared code: none.
+
+## Round 38 (build `59a710cf1`'s results, decisions 402 and 403)
+
+**Read:** `w209-the-lich-king-25h-job1.md` and `w209-the-lich-king-25n-job2.md`
+(30 pulls each), all 60 traces, through `--window` and one-off counts of
+freezes, hymns, spheres and Pain and Suffering; the 25h recording's trace.
+
+**Stop rules:** waived, the set is the user's.
+
+**Deaths**, 25h: his melee 162, Shambling melee 147, Raging Spirit melee 147,
+Shockwave 135, Soul Shriek 132, Infest 82, Ice Burst 74; median wipe 4:35. 25n:
+Raging Spirit melee 220, Shockwave 151, his melee 100, Shambling melee 99, Soul
+Shriek 93, Infest 89, falls through the floor 77; median wipe 4:28.
+
+**Verdict on r37 (390)**, 25h; 25n, the target in brackets:
+
+- Works: main tank deaths within 4 s of a step 7; 1 (under 8), its back to him
+  4%; 3% (20%), `390 taken` missed 1; 0 (under 5), the Shamblings no worse: 27
+  and 22 dead before the winter; 8 and 1 (26, 20; 7, 3).
+- Partial: phase one deaths 269; 8 (206; 29), the winter reached 25; 30 (28),
+  hunters killed by a Shambling 7; 0 (0), quick turns 238; 135 (140).
+- `--window` misses A / B / C: end 25h 2 / 5 / 4, 25n 1 / 5 / 2; places 25h 2 / 5
+  / 2, 25n 1 / 0 / 0; holder 25h 2 / 3 / 2, 25n 0 / 1 / 0; two dead 25h 2 / 5 / 2,
+  25n 9 / 10 / 10; 308 plague 6 / 1 / 5 and 4 / 1 / 1; add tank 6 / 7 / 3 and 6 /
+  5 / 8.
+- Its back-outs: `386 end` over 6 (11; 8) and `386 places` over 6 (9) fired; no
+  throw hit a waiting healer; the plague was on the first 65%; 67% (60%).
+
+**Picked, each its own commit, in order:**
+
+1. Back-outs: steps from 85%, 5.5 s apart; the holder backs up only from 120°
+   off its way.
+2. Shards. Every frozen melee stood 1.6-3.9 yd from the 43° shard at r 38-41
+   after he left outer stop 4: stop 4 moves 3 yd in, and stops, slides, seats,
+   dodges, reach and boundary spots need sight (`lk.boundary` `sight`).
+3. Traps: a step's trap is walked off towards the next place (`step`).
+4. Infest: the stop at 71%, Infested healed first, hymns held, healers finish a
+   cast that fits before the trap arms, slides as short as they can be. The
+   slide used to take the spot farthest from the other places, not the nearest.
+5. Ranged help, guarded by the next summon.
+6. First winter: four guards, two by the gap in the tank cluster and two west;
+   six seats in reach of the leftover, taken once the free tank holds it there.
+   Melee and free tank take the Shambling before ghouls.
+7. Pets passive in winters, sent only at held adds past 46 yd. All 33 Mirror
+   Images went for him whatever their mage shot, so that spell is held for the
+   whole winter, not only while he is the only target.
+8. Reader: `--aims`.
+
+One clock of the next summon (`LichKingClock`, its own commit) serves 4 and 5:
+it goes only with both. The commit on pet orders goes with 7.
+
+**Review:** the clock counts to the summon's cast, not the Shambling's appearing
+1 s later, and his pace from 45 s in; 4 and 5 keep 4 s spare, 5 2 s once
+helping. Living ranged replace dead sphere guards. The sight rule for spots ends
+with phase one.
+
+**25n check:** no traps, no freeze, one phase one Infest death: 1 and 4-7 act
+there, 2 and 3 have nothing to do.
+
+**Next window must show** (`--aims` on `59a710cf1` in brackets, 25h; 25n), and
+each point's back-out:
+
+| Point | Aim | Back out if |
+|---|---|---|
+| 1 | `386 end` and `386 places` missed in 6 or fewer (11, 9; 8, 1), `390 holder` 7 or fewer (7; 1) | main tank deaths within 4 s of a step 8 or more: backing up from 90° again |
+| 2 | no pull frozen (3 of 30; 0) | `386 places` over 9: stop 4 at 34 yd again |
+| 3 | walks over 60° off the way: ranged under 10% (716 of 2,303), healers 10% (263 of 1,202) | over 2 trap throws (2) |
+| 4 | Infest deaths in the casts within 6 s of 70% 5 or fewer (26 in 11), all phase one 30 or fewer (63; 1), no stop over 10 s | 70% over 10 s later without help, or casts 2-6 kill over 10 (6; 1) |
+| 5 | three up 5 s a pull or less (15; 5) | 70% over 15 s later (3:04.5; 2:19.3) or over 6 of 30 pulls past the fourth summon (4 of 25; 0): 10 s lead; ranged pulls off a tank over 6 (3; 1): off |
+| 6 | ranged without a target under 35% (59%; 61%), 75% of leftovers dead in the winter (15 of 27; 44 of 72) | Ice Burst deaths over 74; 21: six guards |
+| 7 | pets in the storm under 10% (55%; 45%) | a spirit or Shambling pulled off its tank by a pet in over 2 pulls: pets stay home |
+
+**Navprobe**, for the orchestrator (floor with 5 yd to four sides; sight with
+the shards placed):
+
+| Spot | Polar | World X Y | Sight to |
+|---|---|---|---|
+| outer stop 4; its holder's walk end | (47, 31); (35.6, 34) | 524.8 -2102.0; 531.3 -2104.9 | middle stop 4 (509.8 -2107.7) |
+| winter seats 1-3 | (254, 51), (254, 57), (247, 51) | 489.6 -2173.7, 487.9 -2179.5, 483.9 -2171.7 | the leftover (500.4 -2186.6) |
+| winter seats 4-6 | (248, 57), (241, 51), (242, 57) | 482.2 -2177.5, 478.5 -2169.1, 476.8 -2175.0 | the same |
+| west guards | (234, 51), (236, 57) | 473.5 -2165.8, 471.7 -2171.9 | C and the seats |
+| east guards | (300, 51), (299, 57) | 529.5 -2168.6, 531.3 -2174.5 | C and (270, 51) |
+
+Kept, but near a shard's shadow by my geometry: melee behind him at outer stop 1
+(139, 33); middle 4 to its walk end; middle 9 (239, 32) to the free tank past
+inner 9 and 10 (234, 42), (230, 50).
+
+**Missed, not picked** (ranked): ghouls off their holder 57; Enrage 35; Soul
+Shriek hits 34; the second 25n Shambling alive at the winter 29; Frenzy with no
+button 27 of 28 at 25h; the Val'kyr split 18 of 31; the falls in the second
+winter (question 2).
+
+**Why they fall** (25n): the drop starts 3.5-6.3 s after he turns to
+the second winter, as his cast swaps the platform (`DESTROYED`, then 1.5 s later
+the whole floor), and nearly all stood at 45-46 yd. `FloorSnap`
+(`LichKingTick.cpp:374`) puts back only bots within 44 yd of C.
+
+**Questions:**
+
+1. (Window 213: they killed 5 at 25h, so the ban stays by its own rule; 13 at
+   25n, all in two casts.) The hymn ban also takes Divine Hymn out of phase one's raid cooldown turn.
+   On `59a710cf1` it covered 60 of the 2nd-6th Infests at each size with no
+   death; the 90 and 84 without it killed 6 and 1. If those casts kill over 10 at
+   25h now, may a priest channel it again as such an Infest lands? (a) Yes; (b)
+   keep the ban. Recommend (a), only on that result.
+2. In the second winter the server takes the floor away for 1.5 s, and bots
+   waiting at the edge fall to their death, up to 19 at once. A rescue that puts
+   a fallen bot back on the floor exists (a cheat, `lk.floorsnap`) but stops 2 yd
+   short of where they wait. Widen it to 50 yd from the centre for that cast?
+   (a) Yes; (b) no, move the wait inside 44 yd, into the winter's first ticks.
+   Recommend (a): the fall is a server fault, not a mechanic.
+   **Answered: neither, the cheat goes** (plan decision 405). The falls are our
+   fault: only bots ordered to the ring while the floor is away sink.
+
+Shared code: none.
+
+## Verdict on round 38 (window 213, `d7cf9fb65`)
+
+30 wipes at each size, the lows as before. 25h; 25n, `59a710cf1` in brackets:
+
+| Point | Result | Line |
+|---|---|---|
+| 1 | `386 end` 7; 9 (11; 8), `386 places` 12; 2 (9; 1), `390 holder` 3; 2 (7; 1), holder deaths within 4 s of a step 4; 2 (7; 1) | held |
+| 2 | frozen 0 (3; 0) | `386 places` over 9 is met, but each of the 12 misses is the held Shamblings' share, not stop 4's: kept |
+| 3 | off the way: ranged 1 of 2,391, healers 0 of 1,253 | trap throws 4 (2), over its 2, one member each: kept, the user's order; watch |
+| 4 | Infest deaths in the last 6 s 1 (26), all phase one 35; 14 (63; 1), longest stop 10.2 s | casts 2-6 killed 5; 13 (6; 1): held at 25h, 25n's 13 fell in two casts |
+| 5 | three up 4; 4 s (15; 5), 70% at 3:14.0; 2:19.2, past the fourth 5 of 24 | held |
+| 6 | ranged without a target 23%; 17% (59; 61), leftovers dead 9 of 17; 48 of 61 | Ice Burst 60; 22 (74; 21): 25n one over its 21, kept |
+| 7 | pets in the storm 12%; 22% (55; 45) | adds pulled off a tank in 1; 0 pulls: held |
+
+Of the 25h raids 6 fell in phase one, 5 in the first winter and 19 in phase two; at 25n 1, 0 and 29, 11 of
+them seeing the second winter. Phase two's Infests kill 2.1 each at 25h as before (182 in 85, was 127 in 62): the rise
+in Infest deaths is longer phase twos.

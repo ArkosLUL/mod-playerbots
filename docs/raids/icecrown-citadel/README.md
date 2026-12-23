@@ -274,40 +274,31 @@ by spell (72959, 72706), Svalna not at all.
 
 ## Cheats
 
-Every cheat site runs through one of two `ICCSharedHelpers` helpers and writes a `cheat` record
-([observability.md](../../systems/observability.md)) keyed `<prefix>.<kind>`, with `tgt` the unit
-acted on when it is not the bot:
-
-- `IccRaidCheat(botAI, key, target)` returns `HasCheat(BotCheatMask::raid)` and records when true. It
-  is asked last in each condition, so only a cheat that runs counts.
-- `IccNoteCheat(bot, key, target)` only records. The `Playerbots.EnableICCBuffs` buffs keep that
-  gate (shipped 1), act on heroic only, and reach human raiders too; the header carries it as
-  `cfg.iccbuffs`.
+No ICC code reads the raid cheat (`BotCheatMask::raid`). What is left are the buffs behind the
+`Playerbots.EnableICCBuffs` operator option (shipped 1; `cfg.iccbuffs` in the trace header): heroic
+only, human raiders too. Each site calls `IccNoteCheat(bot, key, target)` (`ICCSharedHelpers`), which
+writes a `cheat` record ([observability.md](../../systems/observability.md)) keyed `<prefix>.<kind>`,
+with `tgt` the unit acted on when it is not the bot.
 
 `tools/botobs/bosses/icecrown_citadel.py --cheats` is the only view of `cheat` rows: `--bot` and
 `--notes` skip them.
 
-Class **gap**: kept until the encounter carries the guide's answer; one survives only where bots
-can't carry that answer out at all, its reason in the boss doc. **Buffs**: the `EnableICCBuffs`
-operator option, kept. A removed cheat leaves the table; its boss doc's Cheats section says what
-replaced it.
+A removed cheat leaves the table; its boss doc's Cheats section says what replaced it.
 
-| Key | Class | Gate | Sites |
-|---|---|---|---|
-| `lk.floorsnap` | gap | raid | `FloorSnap` (`LichKingTick.cpp`): a bot sunk through the platform or Frostmourne floor is put back on it |
-| `ldw.nothreat`, `ldw.spitefulfury` | buffs | iccbuffs | the Deathwhisper definition's tick while live |
-| `pp.heroicbuff`, `pp.spitefulfury` | buffs | iccbuffs | the Putricide definition's tick while live, on every member |
-| `sg.heroicbuff`, `sg.spitefulfury` | buffs | iccbuffs | the Sindragosa definition's tick while live, on every member |
-| `lk.heroicbuff`, `lk.empoweredblood` | buffs | iccbuffs | the Lich King definition's tick while he is in combat, on every member (`lk.empoweredblood` 60-40%) |
-| `lk.valkyrstun` | buffs | iccbuffs | the late tick: Hammer of Justice once per carrying Val'kyr |
+| Key | Sites |
+|---|---|
+| `ldw.nothreat`, `ldw.spitefulfury` | the Deathwhisper definition's tick while live |
+| `pp.heroicbuff`, `pp.spitefulfury` | the Putricide definition's tick while live, on every member |
+| `sg.heroicbuff`, `sg.spitefulfury` | the Sindragosa definition's tick while live, on every member |
+| `lk.heroicbuff`, `lk.empoweredblood` | the Lich King definition's tick while he is in combat, on every member (`lk.empoweredblood` 60-40%) |
+| `lk.valkyrstun` | the late tick: Hammer of Justice once per carrying Val'kyr |
 
 `*.heroicbuff` is `IccApplyHeroicBuffToMember` (Experienced, Aegis of Dalaran, Pain Suppression, 1%
 Threat), recorded when it adds any, on members in the bot's own instance only. Experienced 71188 and
 1% Threat 70115 never expire, so `IccHeroicBuffsDefinition`'s tick takes both off whenever none of the
 fights handing them out (Deathwhisper, Putricide, Sindragosa, the Lich King) is `IN_PROGRESS`: each bot
-off itself, and the first bot past a 1 s per-instance throttle off every human on the map. A
-raid-gated site runs its cheat unchanged with the raid cheat on, and skips it off. The cleanup halves
-(Cyclone, 1% Threat removal) stay ungated.
+off itself, and the first bot past a 1 s per-instance throttle off every human on the map. The
+cleanup halves (Cyclone, 1% Threat removal) are ungated.
 
 **The class taunt** (`IccCastClassTaunt`, every encounter but Marrowgar and the giant) casts the real taunt, at most once per 500 ms
 per bot, else a ranged pull when the bot has no taunt or it failed off cooldown; a taunt on cooldown fails
@@ -465,8 +456,6 @@ fight's reach or, placed, changes nothing.
 
 ## Known gaps
 
-- Every gap cheat above: a mechanic it makes survivable is open, and a server with the raid cheat off
-  loses it.
 - The hooks answer only while a definition is live, so Valithria's aura hook sits out the seconds
   before her state moves.
 - The [boss folder shape](../README.md#boss-folder-shape) moved every ICC boss's writes into its
