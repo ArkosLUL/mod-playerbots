@@ -3234,3 +3234,109 @@ plague re-picks the bare one; the cover spot is the nearest to the seat within 1
 round a trap stays latched.
 
 Shared code: none.
+
+## Round 37 (build `f77e72c6e`'s results, decision 390)
+
+**Read:** `w207-the-lich-king-25h-job1.md` and `w207-the-lich-king-25n-job2.md`
+(30 pulls each), all 60 traces, through `--window` and one-off counts of his
+swings, the healing and each member's movement round every step.
+
+**Stop rules:** the set is the user's.
+
+**Verdicts on r36 (386)**, 25h; 25n, the target in brackets:
+
+- Works: every trap at a place stepped for; trap hits 3 from 1 trap (0; 81
+  before); a member in a held front in 9%; 8% of samples (5%; 26% before);
+  Shockwave deaths 159 at 25h (under 210); the plague on the first two
+  Shamblings 68 and 49%; 68 and 41% of their lives (31, 41; 41, 36), first tick
+  after 21 and 22 s; 21, 22 (31, 22; 27, 21).
+- Partial: dead by the winter 26 and 20 of 30; 7 and 3 (19, 23; 7, 0), after 129
+  and 89 s; 124 and 90 (124, 64). They live longer, his winter coming at 3:08;
+  2:20 (2:35; 2:01). Ghouls on their holder 54%; 58% (75%).
+- Worse: the first winter reached by 20 of 30 at 25h (28 before), 413 dead in
+  phase one there, 59 at 25n.
+- By composition, `--window` misses A / B / C: two dead 25h 5 / 3 / 2, 25n 9
+  each; places 25h 1 / 0 / 0; end 25h 0 / 1 / 2; 308 plague 2 / 3 / 1 and 1 / 4 /
+  3; add tank 7 / 8 / 4 and 8 / 8 / 7.
+
+**Its back-outs:** three fired. The taunt held for a distracted Shambling
+(hunters killed in more than 3 pulls) goes with 390b. The other two read wrong:
+`386 end` missed 11 and 22 (over 6) only because the reader held the Shamblings
+to 5 yd of a place the code keeps them 8 from; read at 10, 3 and 0 miss. `308 plague` missed 10 at 25n
+(over 5), 5 of them landings on a Shambling past 10 yd but inside its combat
+reach, which the reader left out; the other misses came 1.7-4.4 s after landing,
+none from waiting for a bare goal.
+
+**Why phase one kills at 25h:** 24 of 37 main tank deaths came within 4 s of a
+step. It ran 83% of its walking samples with its back to him (85% at 25n): his
+swings landed 0.36 a second there and 0.21 facing him, 15.0k against 8.6k a
+second (25n 9.9k, 5.9k). 75-88% of the healers left with it, and healing on it
+in a step's first 2 s was half of what followed (7.7-8.6k against 15-17k). Then
+33 of 56 hunters died within 12 s of their Distracting Shot (25n 14 of 40).
+
+**Picked:**
+
+1. 390a: the holder backs up (4.5 yd/s, so 5-6 s a step) while he hits it and
+   stands over 90° off its way, on stand walks only (98% of its walking); a trap
+   dodge stays a run.
+2. 390a: every healer but the off-tank's waits until he stands at his new place
+   (8 s at most), at its old seat or, on steps 1-3, the first spot in reach of
+   the walk's end; a trap within 7 yd of it or a holder out of reach or sight
+   sends it on.
+3. The steps start at 90% and come 8 s apart, 5.5 s when two or more are due.
+   Replayed on the 60 traces: all 50 pulls that reached the winter are at the
+   end by 70%, his last move (step 8) a median 19 s (25n) and 51 s (25h) before.
+4. 390b: Distracting Shot gone, with its walk, its taunt hold and probe; the
+   off-tank taunts each Shambling as it forms.
+5. Bug: the off-tank hopped between `addtank` and `addtank face`, 258 and 257
+   turns within 3 s, its face spot leading the Shamblings out of the 8 yd that
+   allowed it. A Shambling now counts as at the place up to 14 yd past it along
+   `away` too (`AtPile`); replayed 87 and 138, the rest the walk's own steps.
+6. Bug: warlocks took their end seat a step early and died in the cones of the
+   Shamblings still walking through (7 pulls); they wait for them to pass.
+7. Reader: `390 holder`, `390 taken`, the off-tank's turns, the holder's deaths,
+   the two misreads above; 186 tests pass.
+
+**Trap checks:** he has no cone in phase one, so a turn during a step hits
+nobody; the waiting healers stand 122° or more off the held Shamblings' facing.
+
+**Retunes and back-outs:**
+
+- Steps from 90%, 8 s and 5.5 s apart: 85% and 5.5 s if his last move (step 8)
+  starts under 8 s before 70% in more than 3 pulls or `386 end` misses pass 6.
+- A waiting healer leaves for a trap within 7 yd: 10.5 if a throw hits a waiting
+  one in more than 2 pulls.
+- Backing up from 90° off: from 120° if he is off his place (`386 places`) in
+  more than 6 of 30.
+- 14 yd past the place: 10 if the plague is on the first Shambling under 60% of
+  its life.
+
+**Next window must show** (window 207 in brackets, 25h; 25n): main tank deaths
+within 4 s of a step under 8 (24; 0), its back to him in 20% or less (83%; 85%);
+no hunter killed by a new Shambling, `390 taken` missed under 5 (10; 8); phase
+one deaths under 206; 29 (413; 59); 28 of 30 at the first winter at 25h (20);
+the Shamblings no worse: 26 and 20 dead; 7 and 3, after 129 and 89 s; 124 and
+90, the plague on them 68 and 49%; 68 and 41%; quick turns under 140 (258; 257).
+
+**Navprobe** (phase one floor; the healers' spots with 5 yd to four sides, and
+in sight of the walk's end beside them):
+
+| Spot | Polar | World X Y |
+|---|---|---|
+| healers' wait, step 1; end of his walk | (160, 29.8); (95, 34) | 475.6 -2114.5; 500.9 -2090.4 |
+| healers' wait, step 2; end | (140, 24.4); (64, 32) | 484.9 -2109.0; 517.3 -2096.1 |
+| healers' wait, step 3; end, past the 43° shard | (105, 19.9); (38, 38) | 498.5 -2105.4; 533.6 -2101.6 |
+| off-tank 18 yd past I9, I10 (floor-checked live) | (220, 56), (220, 65) | 461.0 -2160.4, 453.9 -2167.0 |
+
+**Question:**
+
+1. At 25h nearly every step is a trap's, and half the healers stood within 7 yd
+   of it, so they still walk with the main tank. If 8 or more main tanks still
+   die within 4 s of a step, seat two of the five healers 12 yd further along the
+   walk, so one trap moves only part of them? (a) Yes; (b) no. Recommend (a),
+   only on that result.
+
+Round 36's question (every second ghoul wave to the off-tank) is not asked: the
+first two Shamblings died in 46 of 60, over its 42.
+
+Shared code: none.

@@ -89,7 +89,7 @@ declared inside `e.BetweenPulls(where, …)` also runs while `where(bot)` holds:
 | Svalna | within 100 yd of her alive, for the captains charging before she lands: every node but the spear and the hurl, both rules and the tick |
 | Valithria | `icc valithria dream`'s landing, for a bot still flagged in the air within 100 yd of her spawn; the tick, once per bot per instance, for its `cross` to `skull` `rti` reset |
 | Sindragosa | on her platform (120 yd of her landing spot), the drakes' fight included: the tick, with its once-per-instance `cross` or `star` to `skull` `rti` reset, `icc sindragosa stand` through her fly-in (unattackable, out of combat), the movement rule, the spell movers block and the `icc sindragosa tank form` caster-form block |
-| Lich King | on the Frozen Throne (120 yd of its centre, or 50 yd of the Frostmourne room's): the tick, with the same `rti` reset, `icc lich king stand`'s opening stands while he walks the intro, the movement rule and the spell movers block |
+| Lich King | on the Frozen Throne (120 yd of its centre, or 50 yd of the Frostmourne room's): the tick, with the same `rti` reset, `icc lich king stand`'s opening stands while he walks the intro, `icc lich king pet hold` giving pets their stances back, the movement rule and the spell movers block |
 
 **Seams.** An encounter gains a trigger, action, multiplier, rule or tick in its stem files and
 definition alone:
@@ -435,7 +435,7 @@ freedom, holder cover, beacon heal, hold, target and stand, her drakes' `icc sin
 tank defensive, anti fear, brake, target and stand, her gauntlet's `icc sindragosa gauntlet` dodge,
 taunt, kick, free and target (prefix row ahead of `icc sindragosa` in `ICC_PREFIXES`); the Lich
 King's `icc lich king` quake, shadow trap, defile, vile spirits, frostmourne, tank defensive, taunt,
-siphon taunt, plague cure, plague walk, tranquilize, circle, stun, valkyr control, silence
+siphon taunt, plague cure, plague walk, tranquilize, circle, stun, pet hold, valkyr control, silence
 dispel, totem, harvest soul, target, stack, stand and brake. The others:
 `icc dark reckoning` (Deathwhisper), `icc in cannon` and the `icc gunship` ones (Gunship), `icc
 rotting frost giant plague`, `icc dogs` tank defensive, decimate cover, swap, zombie taunt, yield and target
