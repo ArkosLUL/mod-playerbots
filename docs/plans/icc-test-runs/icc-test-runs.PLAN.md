@@ -436,8 +436,27 @@ window 211 ran on it and is done: the loop is stopped again. Resumed 2026-12-23
 for two rounds (400); round A's lanes launched the same day. Window 212 ran round
 A on `9c5770c57` and is done. Round B merged: Freya r23 `370809452`, General Vezax
 r18 `8064c29b3`, Algalon r49 `73429bd0b`, Thorim r70 `c117d1567`, Mimiron r44
-`cae7cdec2`, the Lich King r38 `d7cf9fb65`. Window 213 runs on the last one, then
-the loop stops.
+`cae7cdec2`, the Lich King r38 `d7cf9fb65`. Window 213 ran on the last one and is
+done: **the loop is stopped** until the user orders another round, whose first
+builds are 404's four.
+
+Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
+for the Lich King. Per boss figures are in the polish logs.
+- Thorim r70: hard mode kept in 61 of 62 pulls (48 of 63), hard kills 43 (33).
+  Kept. The tank still needs 27 s to the balcony: no gauntlet tank has Nitro
+  Boosts on its boots (asked).
+- Vezax r18: 52 of 55 (26 of 30), same time. Kept.
+- Freya r23: 29 of 31 (30 of 30); the burn's own pulls 10 of 10, 26 s sooner.
+  Kept: both wipes were lasher waves before it.
+- Mimiron r44: 26 of 30 (52 of 60). Phase 2's timed Divine Sacrifice halved the
+  storm's deaths, kept; phase 4's met its back-out, taken out in r45.
+- Algalon r49: 21 of 30 (23). Both back-outs met: r50 takes the void walk out and
+  puts a 1.5 s floor under the hide.
+- The Lich King r38: 0 of 30 at 25H and 25N, best 58% and 39%, as before. The
+  points of 402 and 403 hold; 25H gets to phase two in 19 pulls, as before.
+- Neither r45 nor r50 has run: the server still runs `d7cf9fb65`.
+- The Lich King's hymn question answers itself (casts 2-6 killed 5 at 25H, under
+  10); Mimiron's on the main tank's phase 4 cast went out with those casts.
 
 Window 212 (2026-12-23, `9c5770c57`), against window 198 for Ulduar and 209 for
 Sindragosa. Per boss figures are in the polish logs.

@@ -48,8 +48,8 @@ the rows with figures were measured again.
 | 14, 15 | No healthstone mid-escape, stalled walks sent again; kick duty only to a bot that can kick | Holds |
 | 16 | Vampiric Blood and the priests' externals for the late surge | Works: no main tank died in 30 late surges (8 of 24 before); 43 externals on him in them |
 | 17 | Burst cooldowns wait for the Animus | Works: 1,589 of 1,941 were ready at the spawn, 3 first uses went on Vezax; the Animus loses 1.37 %/s in its first 30 s (1.08-1.35 before) |
-| 18 | The tank gets 6 s alone on the Animus, 10 s at most | Not judged yet |
-| 18 | Damage dealers stop on Vezax at 10%, not 15% | Not judged yet |
+| 18 | The tank gets 6 s alone on the Animus, 10 s at most | Holds (verdict below) |
+| 18 | Damage dealers stop on Vezax at 10%, not 15% | Holds (verdict below) |
 
 **Tried or rejected**
 
@@ -140,3 +140,9 @@ have added 5. Vezax's burst hold now covers it (`VezaxMultipliers.cpp`; out with
 
 **Left alone.** The upstream PR texts (`docs/plans/ulduar-upstream-pr/`, `docs/plans/raid-pr-reexport/`) still say 15%.
 `ULDUAR_VEZAX_BURST_ANIMUS_GRACE_MS` (5 s) assumes the old join, so it is now on the safe side.
+
+**Verdict** (window 213 on `d7cf9fb65`, 55 pulls; 30 of `9aed8c1b4` in brackets): 52 kills, all clean (26 of 30), A 17 of
+17, B 18 and C 17 of 19, median 5:08 (5:09), 106 deaths (129 in 30). `--lead`: the raid joins at +6.6 s (2.7), lust at
++5.7, no damage dealer held the Animus for 2 s, its phase 73.9 s (70.3; out over 75), over 80 s in 5 of 52. `--line`:
+lowest before the spawn 8.7%, no kill without an Animus. **Both hold.** Shadow Crash killed 16 (5) and Searing Flames 5
+(0), not looked into.

@@ -946,13 +946,13 @@ into the pile or the Snaplasher, and the next wave had no add tank; a lasher
 wave outlived the next spawn; one wipe reached Berserk after two Gifts healed
 Freya alone from 24% and 38%.
 
-**On trial:** [the burn](#the-burn-under-a-conservator-sixth), judged with
-`--across` on pulls with a Conservator sixth only. Baseline `9aed8c1b4`, 30
-kills of 30, median 6:17: from the sixth spawn to the kill 124 s (97-191) with
-a Conservator sixth (12 pulls, 8 deaths), 119 s with lashers (8 pulls), 115 s
-with the trio (10). It stays if she is under about 45% when the stacks go and
-the 124 s falls by 20 s or more; it goes out if not, if deaths in those pulls
-rise, or if it wipes raids.
+**[The burn](#the-burn-under-a-conservator-sixth) stays**, judged with
+`--across` on pulls with a Conservator sixth only: from the sixth spawn to the
+kill 124 s before it (`9aed8c1b4`, 12 pulls, 8 deaths), 98 s with it
+(`d7cf9fb65`, called in 10 pulls, all killed, 5 deaths), she at 42% when the
+stacks go. That build killed 29 of 31, median 6:09 (30 of 30, 6:17). Both
+wipes, on design A, began with a lasher wave that outlived the next spawns,
+the third and the fifth.
 
 ## What a trace answers
 

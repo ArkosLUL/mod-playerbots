@@ -278,7 +278,8 @@ the whole floor), and nearly all stood at 45-46 yd. `FloorSnap`
 
 **Questions:**
 
-1. The hymn ban also takes Divine Hymn out of phase one's raid cooldown turn.
+1. (Window 213: they killed 5 at 25h, so the ban stays by its own rule; 13 at
+   25n, all in two casts.) The hymn ban also takes Divine Hymn out of phase one's raid cooldown turn.
    On `59a710cf1` it covered 60 of the 2nd-6th Infests at each size with no
    death; the 90 and 84 without it killed 6 and 1. If those casts kill over 10 at
    25h now, may a priest channel it again as such an Infest lands? (a) Yes; (b)
@@ -291,3 +292,21 @@ the whole floor), and nearly all stood at 45-46 yd. `FloorSnap`
    Recommend (a): the fall is a server fault, not a mechanic.
 
 Shared code: none.
+
+## Verdict on round 38 (window 213, `d7cf9fb65`)
+
+30 wipes at each size, the lows as before. 25h; 25n, `59a710cf1` in brackets:
+
+| Point | Result | Line |
+|---|---|---|
+| 1 | `386 end` 7; 9 (11; 8), `386 places` 12; 2 (9; 1), `390 holder` 3; 2 (7; 1), holder deaths within 4 s of a step 4; 2 (7; 1) | held |
+| 2 | frozen 0 (3; 0) | `386 places` over 9 is met, but each of the 12 misses is the held Shamblings' share, not stop 4's: kept |
+| 3 | off the way: ranged 1 of 2,391, healers 0 of 1,253 | trap throws 4 (2), over its 2, one member each: kept, the user's order; watch |
+| 4 | Infest deaths in the last 6 s 1 (26), all phase one 35; 14 (63; 1), longest stop 10.2 s | casts 2-6 killed 5; 13 (6; 1): held at 25h, 25n's 13 fell in two casts |
+| 5 | three up 4; 4 s (15; 5), 70% at 3:14.0; 2:19.2, past the fourth 5 of 24 | held |
+| 6 | ranged without a target 23%; 17% (59; 61), leftovers dead 9 of 17; 48 of 61 | Ice Burst 60; 22 (74; 21): 25n one over its 21, kept |
+| 7 | pets in the storm 12%; 22% (55; 45) | adds pulled off a tank in 1; 0 pulls: held |
+
+Of the 25h raids 6 fell in phase one, 5 in the first winter and 19 in phase two; at 25n 1, 0 and 29, 11 of
+them seeing the second winter. Phase two's Infests kill 2.1 each at 25h as before (182 in 85, was 127 in 62): the rise
+in Infest deaths is longer phase twos.

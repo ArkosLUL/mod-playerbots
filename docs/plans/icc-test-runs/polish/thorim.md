@@ -219,3 +219,19 @@ first gap may stop near 11.5 s: a lane change on that walk still costs ~3 s
 **Question for the user:** may the bear tank of B and C run the hallway in Cat
 Form with Dash? It would save ~5 s more, but he could land beside Thorim out of
 bear form. Recommended: not now, look at the boots first.
+
+**Verdict** (window 213 on `d7cf9fb65`, 62 pulls; 63 of windows 197 and 198 in
+brackets): hard mode kept in 61 (48), hard-mode kills 43 (33): A 19 of 22 (18 of
+22), B 9 of 20 (8 of 20), C 15 of 20 (7 of 21). `--pace` p50: gate to pack 1 10.8
+s, pack 1 to 2 5.5, to the Colossus 8.6, each short of its mark by 0.3-1.1 s;
+the first bot at the trigger 6 s sooner, the tank at the jump still 27.0 s (mark
+18-21), so the bot waits 16 s for it; the tank in the arena 2.8 s after phase 2
+(8.7). No stun on the run, no two packs up, 0.09 deaths a pull before phase 2.
+**Both proposals hold, no back-out met.**
+
+**Why the tank still needs 27 s:** it runs the whole way at 7.0 yd/s. The 30
+rosters' gauntlet tanks (20 bears, 10 DKs) wear a stamina boot enchant (1075, two
+2793), none Nitro Boosts (3606), though every one has Engineering 450. With them
+the run should take about 19.5 s (5 s at +150%), the mark this round set. A roster
+gear change, so the user's call: asked in window 213's report. It also answers the
+bear's Cat Form question: boots first, no form change.

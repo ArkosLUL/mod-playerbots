@@ -1106,7 +1106,7 @@ and the winter came at 3:08 and 2:20 (2:35, 2:01). The free tank swapped between
 `addtank face` within 3 s 258 and 257 times, its face spot walking its Shamblings out of the 8 yd
 that kept it there: answered by the place's 14 yd past.
 
-**Now** on `59a710cf1` (plan decision 390: the holder faces him on each step, its healers walk after
+**Then** on `59a710cf1` (plan decision 390: the holder faces him on each step, its healers walk after
 it, no Distracting Shot), 30 pulls each, all wipes: 25N reaches phase two in 25, the second winter
 in 10, phase three in 8, best 39%, median low 69% (A, C), 40% (B), median wipe 4:28, dying to Raging
 Spirit melee (220), Shockwave (151), his melee (100) and Shambling melee (99); 25H the first winter
@@ -1116,6 +1116,18 @@ Shambling melee (147, 4.9 a pull), Raging Spirit melee (147) and Shockwave (135)
 to him for 4% and 3% of its walk (83%, 85%). But the end was late: `386 end` missed 11 and 8, `386
 places` 9 at 25H, answered by steps from 85%, 5.5 s apart. The first two Shamblings died before the
 winter in 27 and 22 of 30 at 25H, 8 and 1 at 25N.
+
+**Now** on `d7cf9fb65` (plan decisions 402 and 403), 30 pulls each, all wipes: 25N reaches phase two
+in 29, the second winter in 11, phase three in 6, best 39%, median low 69% (A, C), 40% (B), median
+wipe 6:10, dying to Raging Spirit melee (168), his melee (162), Shockwave (154) and Soul Shriek
+(145); 25H the first winter in 24, phase two in 19, best 58%, median low 69-70%, median wipe 5:48,
+dying to his melee (167), Shambling melee (145), Infest (132) and Shockwave (130). Walks off a trap
+the wrong way fell from 716 of 2,303 to 1 of 2,391 (ranged), pulls with a bot frozen by a shard from
+3 to 0, Infest deaths in the last 6 s before 70% from 26 to 1, ranged without a target in the first
+winter from 59% and 61% to 23% and 17%, pets in its storm from 55% and 45% to 12% and 22%. Kills
+came no nearer: 25H's phase two Infests kill 2.1 each, as before, and more of them land (85, 62).
+Phase one without Divine Hymn lost 13 to two sixth Infests at 25N. `386 places` missed 12 at 25H,
+each time the held Shamblings', not a stop's.
 
 **Open:** how long phase one's Shamblings outlive the plague (`--life`), a 25N third one, out just
 before the winter, untouched by it in 19 of 20; the 25H free tank dying under two to four Shamblings

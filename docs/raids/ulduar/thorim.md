@@ -2009,18 +2009,24 @@ and window 114 (`5291dd8a0`, 4/5/2). Only 25-man ran.
 
 **Baseline** on `9aed8c1b4` (63 pulls), before the balcony wait and the faster
 corridor: hard mode kept in 48, hard kills 33 (A 18 of 22, B 8 of 20, C 7 of
-21). By `--pace`, p50 and p10-p90:
+21). **With them** on `d7cf9fb65` (62 pulls): kept in 61, hard kills 43 (A 19 of
+22, B 9 of 20, C 15 of 20), median 6:24, 0.1 deaths a pull before phase 2. By
+`--pace`, p50 and p10-p90:
 
-| | s |
-|---|---|
-| Gate to the first pack | 13.1 (10.1-15.0) |
-| First pack dead to the second | 6.0 (3.8-9.5) |
-| Second pack dead to the Colossus | 10.4 (8.8-15.2) |
-| Giant dead to the first bot at the trigger | 17.5 (15.8-19.8) |
-| Giant dead to the tank at the jump | 26.9 (26.7-27.8) |
-| The first bot's wait for phase 2 | 3.1 (2.3-3.8) |
-| Phase 2 to the tank in the arena | 8.7 (6.3-10.0) |
-| Touch of Dominion to phase 2 | 142.5 (132.9-154.3) |
+| | Before, s | With them, s |
+|---|---|---|
+| Gate to the first pack | 13.1 (10.1-15.0) | 10.8 (10.0-13.5) |
+| First pack dead to the second | 6.0 (3.8-9.5) | 5.5 (2.5-8.5) |
+| Second pack dead to the Colossus | 10.4 (8.8-15.2) | 8.6 (6.4-11.8) |
+| Giant dead to the first bot at the trigger | 17.5 (15.8-19.8) | 11.2 (10.3-12.1) |
+| Giant dead to the tank at the jump | 26.9 (26.7-27.8) | 27.0 (26.7-28.3) |
+| The first bot's wait for phase 2 | 3.1 (2.3-3.8) | 16.1 (5.3-17.6) |
+| Phase 2 to the tank in the arena | 8.7 (6.3-10.0) | 2.8 (2.1-12.4) |
+| Touch of Dominion to phase 2 | 142.5 (132.9-154.3) | 144.3 (133.0-146.1) |
+
+The squad's faster run buys nothing yet: the tank runs all 27 s at 7 yd/s. None
+of the 30 rosters' gauntlet tanks has Nitro Boosts on its boots (a stamina
+enchant instead), though all are engineers.
 
 **What still wipes it** (window 97: 27 of 63 hard-mode pulls, B 17):
 

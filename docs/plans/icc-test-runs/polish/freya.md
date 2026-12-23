@@ -144,3 +144,10 @@ whoever has threat (no add tank died in the 60 baseline Conservator waves).
 **Bugs met elsewhere, not fixed:** the Grip that lands on nobody (above; a core question, and it helps the raid).
 
 **Shared code:** Freya's branch of `UldSharedMultipliers.cpp`.
+
+**Verdict** (window 213 on `d7cf9fb65`, 31 pulls): 29 kills, clean 26, median 6:09 (6:16), 113 deaths (51). `--across`, 11
+Conservator sixths (12 before): spawn to kill 98 s (124; line 104), her health with the stacks gone 42% (100; line 45),
+Bloodlust 1 s after the spawn (49), 93% of the damage on her (1), the Conservator 3 yd from her (24), 3 of 24 Gifts lived.
+29 deaths in 4 of them, 24 in one wipe (`603_179`) whose fifth wave's lashers still lived as the sixth spawned, so the
+burn was never called; the 10 pulls with it had 5 deaths (line 8 in 12) and 10 kills. **The burn holds.** The other wipe
+(`603_157`) fell to the third wave's lashers. Both are failure 1, on design A.

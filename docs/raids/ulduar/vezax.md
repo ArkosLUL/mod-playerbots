@@ -730,7 +730,9 @@ one short).
 
 **Baseline** at 25, `9aed8c1b4`: 26 of 30 kills, clean 9/8/9, median 5:09, the
 Animus phase 70 s (62-80) in the kills. Two losses were the short lead above,
-two a DK main tank dead at +48 and +62 s.
+two a DK main tank dead at +48 and +62 s. With the tank's 6 s alone and the 10%
+line (`d7cf9fb65`): 52 of 55, all clean, 5:08, the phase 74 s, over 80 s in 5,
+no kill without the Animus.
 
 **Open:** [Known gaps](#known-gaps).
 

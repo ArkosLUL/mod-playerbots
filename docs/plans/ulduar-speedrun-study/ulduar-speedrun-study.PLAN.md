@@ -58,7 +58,9 @@ This wins over the tables below and over the boss docs. Numbers are the tables'.
   Guardian is up, so cast it through that path, only with enough health, and count paladin deaths after the cast.
 - **15 as a try:** out again if it wipes raids.
 
-**Tried and out again:** 13. Four dealers need 16 s for a spark (7.5 with everybody), 57 wipes in 60 pulls (`9c5770c57`).
+**Tried and out again:** 13. Four dealers need 16 s for a spark (7.5 with everybody), 57 wipes in 60 pulls (`9c5770c57`). On
+`d7cf9fb65`, half of 14, the melee walk back in the void (5 dead to Dark Matters in 30 pulls, no more kills), and half of 11, the phase 4
+casts (Hand Pulse 1.3 dead a kill against 0.6-0.7).
 
 **Build in round two, once round one has passed a window:**
 
