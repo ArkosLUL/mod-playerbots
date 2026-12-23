@@ -621,8 +621,8 @@ free, 39-42 of a pull's 41-43 were down at the spawn in windows 25-27.
   every saved one.
 
 **Damage stops at the stop line** (`vezax damage hold`), since a strong raid kills him before the sixth
-summon. While hard mode is pending, non-tanks stop at 15% and tanks at 2% (threat doesn't decay, so they
-keep him), until the summon, the Barrier or a vapor death:
+summon. While hard mode is pending, non-tanks stop at 10% (the user's number) and tanks at 2% (threat
+doesn't decay, so they keep him), until the summon, the Barrier or a vapor death:
 
 - the Block rule zeroes melee, pet attack, the pickers, and the damaging summons by name (the multiplier
   sees them as buffs);
@@ -633,8 +633,13 @@ keep him), until the summon, the Barrier or a vapor death:
   from the encounter state, so any engine gives them back after the Animus, a wipe or a resummon; the
   node stays open between pulls while the bot has a hushed pet out (`VezaxHushedPetOut`).
 
-It leaves personal cooldowns alone. `--vapors` prints `vezax.hold` with his health at each change and
-at the Animus spawn.
+It leaves personal cooldowns alone, and running DoTs go on: with the line at 15%, 14 of 30 pulls on
+`9aed8c1b4` reached it up to 22 s before the spawn, and he fell at most 1.9 points past it.
+
+`--vapors` prints `vezax.hold` with his health at each change and at the Animus spawn. `--line` reads how
+low he got before it, the hit that took him to the line and who went on, and calls out a hard-mode kill
+without an Animus; roster hits on him are `dmg` rows from 2 points above the line
+(`RaidObs::LogHitsOn`).
 
 **Area damage has its own hold** (`vezax area hold`, the area spells by name). While the Animus lives it
 stops a non-tank not on it: Death and Decay and Starfall hit it for bots still on Vezax. While hard mode
@@ -662,7 +667,7 @@ walk) lost it, all three normal ones with the main tank holding the Animus kille
 
 **The burst hold costs damage on Vezax before the spawn.** Left free, dps bots made 54-59 burst uses a
 pull before it in windows 25-27, 19 of them potions; under the hold 16-19 and no potion. Only 1 of
-those 9 pulls reached the 15% stop line, so he enters the Animus phase higher and more of him is left
+those 9 pulls reached the stop line (15% then), so he enters the Animus phase higher and more is left
 under 40+ stacks after it.
 
 **Nothing moves the camp past the Surge of Darkness floor**, so a mark in a surge can land on a melee

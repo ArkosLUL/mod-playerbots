@@ -81,6 +81,10 @@ ARENA_RADIUS = radius("ULDUAR_VEZAX_ARENA_RADIUS")
 ARC_ORIENTATION = radius("ULDUAR_VEZAX_ARC_ORIENTATION")
 MARK_SIDE_OFFSET = radius("ULDUAR_VEZAX_MARK_SIDE_OFFSET")
 MARK_SPOT_TOLERANCE = radius("ULDUAR_VEZAX_MARK_SPOT_TOLERANCE")
+STOP_LINE = radius("ULDUAR_VEZAX_HOLD_HEALTH_PCT")
+TANK_STOP_LINE = radius("ULDUAR_VEZAX_TANK_HOLD_HEALTH_PCT")
+HIT_LOG_MARGIN = radius("ULDUAR_VEZAX_HIT_LOG_MARGIN_PCT")
+LINE_HITTERS_SHOWN = 5
 ANCHOR = anchor("ULDUAR_VEZAX_ANCHOR")
 
 # Engine figures, not source constants: the mark's 15 yd of GetDistance and reach spell's 28.5, each
@@ -987,6 +991,83 @@ def show_vapors(trace: Trace) -> None:
               + (": a vapor died, or the sixth summon never came" if len(summons) >= 6 else ""))
 
 
+def stop_line(trace: Trace, samples: Samples | None = None) -> dict | None:
+    """How low he was held before the Animus: when the damage dealers' hold began, his health at the
+    spawn and lowest before it, the hit that took him to the line, and what he took from then to the
+    spawn by `(attacker, spell)`, or to the pull's end if it never came. The hits are None where the
+    trace holds none on him. None when he was never sampled."""
+    boss = boss_guid(trace)
+    samples = samples or Samples(trace)
+    if boss not in samples.rows:
+        return None
+    animus = animus_guid(trace)
+    spawn = first_seen(trace, [animus]) if animus else None
+    stop = spawn if spawn is not None else pull_end(trace)
+    low = min(((row[5], when) for when, row in zip(*samples.rows[boss]) if when <= stop), default=None)
+    hits = [rec for rec in trace.of("dmg") if rec.get("d") == boss and rec["t"] <= stop]
+    under = next((index for index, rec in enumerate(hits) if rec.get("hp", 100.0) <= STOP_LINE), None)
+    past: collections.Counter = collections.Counter()
+    for rec in hits[under:] if under is not None else []:
+        past[(rec.get("s"), rec.get("sp"))] += rec.get("a", 0)
+    out = trace.of("end")[-1].get("out") if trace.of("end") else None
+    return {
+        "hold": hold_changes(trace).get("on"),
+        "spawn": spawn,
+        "stop": stop,
+        "health": row[5] if spawn is not None and (row := samples.row(boss, spawn)) else None,
+        "low": low,
+        "hits": len(hits) or None,
+        "breaker": hits[under - 1] if under else None,
+        "past": past,
+        "last": hits[-1] if hits else None,
+        "missed": spawn is None and out == "kill" and bool({"pending", "lost"} & set(hard_mode_changes(trace))),
+    }
+
+
+def show_line(trace: Trace) -> None:
+    print("STOP LINE ON VEZAX")
+    line = stop_line(trace)
+    if not line:
+        print("  he was never sampled")
+        return
+
+    samples = Samples(trace)
+    boss = boss_guid(trace)
+
+    def hit(rec: dict) -> str:
+        return (f"{trace.name(rec.get('s'))} {trace.spell(rec.get('sp'))} for {rec.get('a', 0):,}"
+                f" at {rec.get('hp', 0.0):.2f}%, {clock(rec['t'])}")
+
+    if line["missed"]:
+        print("  KILLED WITHOUT AN ANIMUS in hard mode" + (f": {hit(line['last'])}" if line["last"] else ""))
+
+    until = "the spawn" if line["spawn"] is not None else "the pull's end"
+    hold = line["hold"]
+    if hold is None:
+        print(f"  the hold never began before {until}")
+    else:
+        row = samples.row(boss, hold)
+        print(f"  held from {clock(hold)}" + (f" at {row[5]:.1f}%" if row else "")
+              + f", {(line['stop'] - hold) / 1000:.1f} s before {until}")
+    if line["health"] is not None:
+        print(f"  at the spawn {clock(line['spawn'])}: {line['health']:.1f}%")
+    if line["low"]:
+        print(f"  lowest before {until}: {line['low'][0]:.1f}% at {clock(line['low'][1])}")
+
+    if not line["hits"]:
+        print("  no hits on him logged: he stayed clear of the line, or an older trace")
+        return
+    if line["breaker"]:
+        print(f"  taken to {STOP_LINE:.0f}% by {hit(line['breaker'])}")
+    if line["past"]:
+        print(f"  {sum(line['past'].values()):,} on him from there to {until}, the most by:")
+        for (attacker, spell), amount in line["past"].most_common(LINE_HITTERS_SHOWN):
+            print(f"    {trace.name(attacker)[:24]:24} {trace.role(attacker):6} {trace.spell(spell)[:28]:28}"
+                  f" {amount:9,}")
+    print(f"    the line is the damage dealers' {STOP_LINE:.0f}% of this source, tanks go on to"
+          f" {TANK_STOP_LINE:.0f}%; hits are logged from {STOP_LINE + HIT_LOG_MARGIN:.0f}% down")
+
+
 def animus_guid(trace: Trace) -> int | None:
     guids = sorted(guids_of_entry(trace, NPC_SARONITE_ANIMUS))
     return guids[0] if guids else None
@@ -1769,6 +1850,8 @@ SECTIONS = (
     ("field", "field uptime, in-field casts, soak, cast hold", show_field),
     ("mana", "mana, Life Tap and what it returned", show_mana),
     ("vapors", "vapor targeting, hits and the Animus", show_vapors),
+    ("line", "how low he was held before the Animus, which hit took him to the stop line, who went on",
+     show_line),
     ("animus", "who held the Animus, redirects, lust, its pace and casters, deaths", show_animus),
     ("tank", "where Beacon of Light and Sacred Shield sat against his main tank", show_tank),
     ("surge", "the main tank's health, cooldowns and externals at each Surge of Darkness; who got Pain"
