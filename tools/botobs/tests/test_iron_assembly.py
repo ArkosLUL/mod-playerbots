@@ -4,8 +4,8 @@
 
 A synthetic hard mode pull pins the kill order verdict, healer mana at each member's death, an
 Overwhelming Power carrier's Meltdown, a Fusion Punch kill with the strategy's verdict on it, a punch
-before Steelbreaker is alone, the tank defensives by node, a member sinking under the floor and the
-deaths per phase. The shared v14
+before Steelbreaker is alone, the tank defensives by node, a member sinking under the floor, the Runes of
+Power after Brundir's death and the deaths per phase. The shared v14
 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -269,6 +269,59 @@ class Floor(unittest.TestCase):
         self.assertIn("none", printed(ia.show_floor, load(pull())))
 
 
+class Runes(unittest.TestCase):
+    MAGE = 7805
+    ROGUE = 7806
+
+    def records(self) -> list[dict]:
+        records = pull()
+        records[0]["roster"] += [{"g": self.MAGE, "n": "Ember", "r": "ranged", "c": 8, "h": 0},
+                                 {"g": self.ROGUE, "n": "Shiv", "r": "melee", "c": 4, "h": 0}]
+
+        def at(t: int, mage_x: float, molgeim_x: float, death_x: float | None = None) -> dict:
+            return {"t": t, "e": "snap", "hz": [] if death_x is None else [[63490, death_x, 121.0, 427.3, 13.0, 1]],
+                    "u": [[self.MAGE, mage_x, 121.0, 427.3, 0, 100, 90, MOLGEIM],
+                          [self.ROGUE, 1606.0, 121.0, 427.3, 0, 100, 90, MOLGEIM],
+                          [BRUNDIR, 1610.0, 121.0, 427.3, 0, 5, 0, 0],
+                          [MOLGEIM, molgeim_x, 121.0, 427.3, 0, 100, 0, TANK]]}
+
+        records[-1:-1] = [
+            at(89000, 1577.0, 1576.0),
+            {"t": 90000, "e": "cast", "s": BRUNDIR, "sp": 63513, "tgt": BRUNDIR},
+            {"t": 99000, "e": "note", "g": self.MAGE, "k": "ironassembly.rune", "txt": "far 1610,121,427"},
+            {"t": 101000, "e": "note", "g": self.MAGE, "k": "ironassembly.rune", "txt": "take 1610,121,427"},
+            {"t": 117000, "e": "note", "g": self.MAGE, "k": "ironassembly.rune", "txt": "death 1610,121,427"},
+            {"t": 127000, "e": "note", "g": self.MAGE, "k": "ironassembly.rune", "txt": "none"},
+            at(100000, 1577.0, 1576.0), at(107000, 1612.0, 1603.5), at(117000, 1612.0, 1608.0, 1594.0),
+            at(127000, 1577.0, 1576.0),
+        ]
+        records[-1:-1] = [{"t": 0, "e": "spell", "sp": 63490, "n": "Rune of Death"},
+                          {"t": 150000, "e": "death", "g": self.ROGUE, "killer": MOLGEIM, "x": 1594.0, "y": 121.0,
+                           "z": 427.3, "rewind": [[150000, MOLGEIM, 63490, 9000]]}]
+        return records[:1] + sorted(records[1:], key=lambda rec: rec["t"])
+
+    def test_who_stood_in_the_rune_brundir_left_and_the_verdict_on_it(self):
+        text = printed(ia.show_runes, load(self.records()))
+        self.assertIn("Molgeim's phase 1:40.000 to 3:20.000, 100.0s", text)
+        self.assertIn("1:30.000  on Brundir, 33 yd from the stack, 27s of the phase, 0.7 ranged and 1.0 melee in it, "
+                      "Rune of Death 16.0 yd off; casters read take 16s, death 10s, far 1s", text)
+        self.assertIn("verdict per caster: none 73s, take 16s, death 10s, far 1s", text)
+        self.assertIn("ranged in a rune, mean 20.0s: Ember 20s", text)
+        self.assertIn("Molgeim: 10.0s in a rune, 10.0s within 8.5 yd of one, 7.0s further off", text)
+        self.assertIn("dealer-seconds in a rune with a Rune of Death up: 10.0s inside its 15.4 yd, 10.0s under 18.5, "
+                      "0.0s beyond", text)
+        self.assertIn("deaths to a Rune of Death: 1, Shiv (melee) 2:30.000", text)
+
+    def test_a_trace_from_before_the_verdict_rows(self):
+        records = [rec for rec in self.records() if rec.get("k") != "ironassembly.rune"]
+        text = printed(ia.show_runes, load(records))
+        self.assertIn("verdict per caster: no ironassembly.rune rows", text)
+        self.assertNotIn("casters read", text)
+
+    def test_molgeim_dead_before_brundir(self):
+        self.assertIn("Brundir did not die before Molgeim", printed(ia.show_runes, load(pull(last_mask=3)[:7])))
+
+
 class Deaths(unittest.TestCase):
     def test_by_mechanic_and_the_first_one_that_was_not_a_meltdown(self):
         text = printed(ia.show_deaths, load(pull()))
@@ -292,7 +345,7 @@ class OtherFights(unittest.TestCase):
         trace = Trace(FULL_V14)
         self.assertIn("not an Assembly of Iron pull", printed(ia.show_banner, trace))
         for show in (ia.show_phases, ia.show_empowered, ia.show_punches, ia.show_revived, ia.show_defensives,
-                     ia.show_floor, ia.show_deaths):
+                     ia.show_floor, ia.show_runes, ia.show_deaths):
             self.assertEqual(len(printed(show, trace).splitlines()), 1)
 
 

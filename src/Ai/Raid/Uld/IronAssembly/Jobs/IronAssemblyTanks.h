@@ -13,6 +13,8 @@
 
 namespace UldIronAssembly
 {
+struct IronAssemblySoakRune;
+
 void GatherIronAssemblyTanks(PlayerbotAI* botAI, Player* bot, std::vector<Player*>& tanks);
 
 Unit* IronAssemblyAssignedBoss(PlayerbotAI* botAI, Player* bot);
@@ -22,6 +24,10 @@ bool TryGetIronAssemblyTankSpot(PlayerbotAI* botAI, Player* bot, Position& posit
 bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& position);
 
 bool TryGetIronAssemblyBossRuneOfPower(PlayerbotAI* botAI, Unit* boss, Position& rune);
+
+bool IronAssemblyRuneReachesFocus(PlayerbotAI* botAI, IronAssemblySoakRune const& soak);
+
+bool TryGetIronAssemblyRunePullSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, bool& pulling, Position& spot);
 
 bool IronAssemblyDesignedTankSpot(Unit* boss, Position& spot, float& bearing);
 

@@ -251,8 +251,9 @@ the stack too: five of five in another pull, 22–24 of 25 members inside the ci
 **raid spot answers both**: a covered stack shifts to the nearest clear of the eight anchor headings
 at 25 yd (navprobe 8/8 on mesh), each hazard tested at its own clearance — 21 for a rune, 25 for
 Overload. Derived from the stack and the hazards alone, never the caller — every bot computes it,
-and reading the caller's position would scatter the raid instead of moving it (each bot still sweeps
-runes from where it stands, fine while the raid is stacked round the point). **The heading latches**
+and reading the caller's position would scatter the raid instead of moving it. Each bot does sweep
+runes from where it stands, so out to 60 yd: at 40, one in a Rune of Power 33 yd off would miss a rune
+on the stack's far side and walk to and fro. **The heading latches**
 until it stops clearing: a rune holds still, but Overload walks with Brundir, and re-picking every
 tick would flip the winner mid-cast. With no heading clear the raid holds formation and each bot
 escapes alone. **Known-open:** on the exact stack point a rune lands 0 yd from every caster, and one
@@ -299,10 +300,10 @@ DBC says 13 yd, but the searcher applying the aura adds object size at both
 ends and traces measured applications to **15.4 yd**: bots run inside **16**, stand at **21**. One
 radius put the escape spot exactly on the boundary — the search returns the nearest point that
 clears — and the aura came straight back, 31 times on one bot. The gap buys the invariant: every
-raid-spot candidate is ≥21 from every rune and 21 > 16, so **arriving at the raid spot never
-re-fires the escape**. Without it the two actions cancelled every tick; nobody travelled, nobody
-parked, and a permanently-moving bot holds no interrupt duty, so Lightning Whirl took 15 of 29
-killing blows.
+raid-spot candidate is ≥21 from every rune (≥18.5 from a second one round a Rune of Power's stand),
+over 16, so **arriving at the raid spot never re-fires the escape**. Without it the two actions
+cancelled every tick; nobody travelled, nobody parked, and a permanently-moving bot holds no interrupt
+duty, so Lightning Whirl took 15 of 29 killing blows.
 
 **The invariant covers paths too.** A straight walk to a clear spot can still cut a rune's trigger
 radius, and the escape turns the bot back at its edge — 10–12 of 14 ranged paths did at the phase-3
@@ -358,14 +359,26 @@ stepped out and walked back to the raid spot (ranged 0–7 pulses on most runes)
 Combat reach decides who fits: Molgeim 2, Steelbreaker 7.5, Brundir 1.5, players 1.5 (since core
 update `2026_11_06_01`; Molgeim 5 and Steelbreaker 8 before), so melee stand outside 5 yd of
 Steelbreaker's centre and a rune under him misses them. On Molgeim they now reach him from inside
-5 yd, so a rune under him likely covers them (unchecked; the 2–26 pulses on his third were at reach
-5). Melee range is both reaches + 4/3, at least 5 (5.0 /
-10.33 / 5.0); a chasing boss stays put until his tank leaves that range, then stops at both reaches
-+ 0.5.
+5 yd, so a rune under him covers them (7 of 7–8 in it, 30 pulls) and buffs him too. Melee range is
+both reaches + 4/3, at least 5 (5.0 / 10.33 / 5.0); a chasing boss stays put until his tank leaves that
+range, then stops at both reaches + 0.5.
 
-- **A boss's rune** is the live one nearest his designed tank spot within 15 yd (spots ≥ 22.6 apart).
-  Keyed on the spot, never his buff: the buff drops the moment he steps out, and gating on it walks him
-  back in.
+- **A boss's rune** is the live one nearest his designed tank spot within 15 yd (spots ≥ 22.6 apart);
+  for Molgeim as the focus, the raid's rune first. Keyed on the spot, never his buff: the buff drops the
+  moment he steps out, and gating on it walks him back in.
+- **The raid's rune** (`TryGetIronAssemblySoakRune`) is the newest live one that passes every test:
+  - within 25 yd of the **opening** stack point while Brundir lives (his own is 38 yd off, in Overload
+    range), any distance once he is dead: the user's call, and no Rune of Death lands for 35 s then;
+  - ≥ 17 from every Rune of Death (the user's call). Under 21 the **stand** moves off the centre,
+    straight away from it to 21, so up to 4 yd, and the tolerance shrinks to keep it inside the 5;
+  - the stand on the floor, outside a live Overload, and ≤ 36 yd from the healers' stack: shifted
+    off a Rune of Death, it lay 40–46 yd from one of these runes in 7 of 30 pulls.
+
+  A walker goes only if the rune outlives its walk three times over (37 s from the pulse aura's apply
+  time). In 20 of 30 pulls Brundir's rune had 0–8 s left at his death, in 10 it had 32–37. The test holds
+  along a straight walk, so nobody turns back. Casters also need the focus, unless it is Brundir,
+  within 28 yd of the stand (their 32 less the 4 they drift), or Molgeim with a bot tank assigned and a
+  pull that can start: held by a player or left without a tank he stays put, 29–39 yd from Brundir's rune.
 - **The tank's answer is his spot, not a second node.** A separate drag-out at `MOVEMENT_COMBAT`
   traded the move slot with the tank spot: 339 flip-flops in one pull, a drag target receding a yard a
   tick because it was recomputed from the bot's live position. The spot moves to `rune + u · (5.5 +
@@ -377,14 +390,23 @@ Steelbreaker's centre and a rune under him misses them. On Molgeim they now reac
   least miss. Straight out, a rune on Brundir's own spot put him 45 yd off and the ranged spent 60 s
   walking toward him and back, at 0–1.6k dps. Fixed inputs, so it holds still. navprobe: all 209 tank
   spots and stops for runes out to 14.5 yd round each designed spot on 8 bearings are on the floor.
+- **Molgeim is dragged through a rune he isn't at.** He comes from his designed side, where that spot
+  lies, so his tank standing on it would stop him 13 yd short. While he is over 10 yd off, and until he
+  is within 3, his tank walks 4 yd past the centre instead (`TryGetIronAssemblyRunePullSpot`). Only when
+  that spot and the one he is fought from are both on the floor and ≥ 18.5 from every Rune of Death, or
+  the pull would park him on the centre with the buff, or run to and fro with his designed spot.
+- **The floor** is asked at run time (the ring's call) for a stand off the centre, the pull spot and
+  Molgeim's shifted spot, since the raid's rune can lie past the probed ones; off it, the rune, the pull
+  or the shift is dropped.
+- **Known-open:** the tank's heading ignores Runes of Death. One up to 28 yd from Molgeim's rune can cover
+  his spot, so his tank holds and he stays on the centre with the buff: 291 of the 379 s he stood in a
+  usable rune in 30 pulls (one tank dead to his melee, its healers 45 yd off).
 - **Melee** (non-tank, not `IsRanged`) step into the rune toward the focus, `clamp(d − (melee range −
   1) + 0.5, 3, 4)` deep for a boss `d` off it: behind him so nothing parries, 1 yd inside the edge, in
-  reach of a boss that overshot. Only while that spot is in melee range − 1, ≥ 21 from every Rune of
+  reach of a boss that overshot. Only while that spot is in melee range − 1, ≥ 18.5 from every Rune of
   Death, and Brundir isn't in Overload or Tendrils; held while within 4.5 of the rune and in melee range.
-- **Ranged dps but hunters**: the rune *is* the raid spot (`rune-power`), one mover rather than a
-  soak node, when within 25 yd of the **opening** stack point (every rune on Steelbreaker or
-  Molgeim, none on Brundir, 38 yd off in Overload range), ≥ 21 from every Rune of Death and outside
-  a live Overload. Deadband 2 / 4, both inside the rune. Hunters can't shoot inside 5 yd of the
+- **Ranged dps but hunters**: the raid's rune *is* the raid spot (`rune-power`), one mover rather than
+  a soak node. Deadband 2 / 4, both inside the rune. Hunters can't shoot inside 5 yd of the
   hitbox and healers gain nothing (64320 is damage only), so they keep the stack. The rune is inside
   `enemy too close for spell` of Molgeim, so `iron assembly rune of power hold` blocks Flee, Run
   Away, Blink and Disengage there (safe: he faces his tank with the rune behind him). Unheld, 12 of
@@ -481,9 +503,10 @@ Fusion Punches and Rebirths; `--punches`: every phase's Fusion Punches with verd
 before that, the raid buffs put back inside the window, and what it still lacked at its next death or
 the end; `--defensives`: every tank defensive with the tank's health, the
 member on it and the node that cast it; `--floor`: every member that sank under the floor, with the
-spot it was walking to; `--deaths`: by mechanic per phase). Its banner gives the **hard mode
-verdict**: a kill counts only when the last `alive` value is `1`, Steelbreaker died last; the
-`hdr.cfg.hardmode` toggle alone proves nothing.
+spot it was walking to; `--runes`: Molgeim's phase after Brundir's death, each rune with who stood in it,
+the verdict on it and the nearest Rune of Death, then every dealer's and Molgeim's time at one;
+`--deaths`: by mechanic per phase). Its banner gives the **hard mode verdict**: a kill counts only when
+the last `alive` value is `1`, Steelbreaker died last; the `hdr.cfg.hardmode` toggle alone proves nothing.
 `postmortem.py <file> --notes ironassembly.` — `alive` (bit 0 Steelbreaker, 1
 Molgeim, 2 Brundir; **one row per transition — more means the state is not shared**; the snapshot
 stream shows a death only as a boss row that stops appearing), `focus` (what
@@ -492,7 +515,10 @@ or the branch that left it none — bot tanks only, so no row for a human one), 
 a bot holds for Brundir's current cast), `spot` (the formation branch — a `-rune` or `-overload`
 suffix names the hazard that shifted the stack, a bare `spread` is the boss-centred ring and
 `spread-rune` that ring squeezed off a rune, `spread-floor` off a hole in the floor, `spread-nofloor`
-no ring bearing on the floor, `rune-power` standing in a Rune of Power), `slot` (its
+no ring bearing on the floor, `rune-power` standing in a Rune of Power), `rune` (a caster's verdict on
+the raid's rune and its centre: `take`, `late` the walk doesn't pay, else what refused the newest one:
+`far` / `death` / `floor` / `overload` / `healers`, or `boss` with the focus out of reach and not coming;
+`none` without a rune), `slot` (its
 index on the spread ring, assigned **once** per bot), `meleerune` (`in` / `walk`, or `none:` what
 stopped it), `meltdown` (a tank's swap role: `hold` / `nopartner` / `taunt` / `run` / `parked` /
 `late`), `meltdownrun` (the latched walkers), `meltstep` (a melee bot's step out: `behind` / `out`,
@@ -532,7 +558,13 @@ the earlier rule (one hard-mode kill with at most 5 deaths per roster design):
 clean 10/9/9 at 25 on `82c682723`, hard mode in every pull, held after the
 upstream core merge (`891b80df7`, 5 pulls per design, at most one short).
 
-**Open:** the **Known-open** items above.
+**Baseline** at 25 on `9aed8c1b4`, 30 pulls: 28 kills, clean 9/8/10, median
+4:31. Molgeim's phase (`--runes`): median 94 s, 12 over 100 s; in a rune
+ranged but hunters 24 s a pull, melee 43 s; the 10 fresh runes Brundir left
+used by nobody; 3 deaths to a Rune of Death.
+
+**Open:** the **Known-open** items above. Not pulled yet: the raid's rune at 17 yd
+and after Brundir's death, with Molgeim dragged to it.
 
 ## What it costs
 

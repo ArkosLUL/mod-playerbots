@@ -13,6 +13,16 @@ namespace UldIronAssembly
 {
 bool TryGetIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance = nullptr);
 
+struct IronAssemblySoakRune
+{
+    Position centre;
+    Position stand;
+    float tolerance = ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SLOT_TOLERANCE;
+    float leftS = 0.0f;
+};
+
+bool TryGetIronAssemblySoakRune(PlayerbotAI* botAI, IronAssemblySoakRune& soak);
+bool IronAssemblyRuneRepaysWalk(Unit* walker, IronAssemblySoakRune const& soak, float distance);
 bool IronAssemblyTakesRuneOfPower(Player* bot);
 bool IronAssemblyOnRuneOfPower(PlayerbotAI* botAI);
 
@@ -21,6 +31,7 @@ bool TryGetIronAssemblyMeleeRuneSpot(PlayerbotAI* botAI, Player* bot, Position& 
 bool IsIronAssemblyMeleeRuneDue(PlayerbotAI* botAI, Player* bot);
 bool IsIronAssemblyRaidPositionDue(PlayerbotAI* botAI, Player* bot);
 
+bool IronAssemblyOnFloor(Player* bot, float x, float y, float floorZ);
 bool IronAssemblyTakesRaidSpot(PlayerbotAI* botAI, Player* member);
 void UpdateIronAssemblyStackShift(IronAssemblyEncounterState& state, PlayerbotAI* botAI);
 void EnsureIronAssemblySpreadSlot(IronAssemblyEncounterState& state, PlayerbotAI* botAI, Player* bot);

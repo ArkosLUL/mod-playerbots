@@ -131,6 +131,18 @@ bool IronAssemblyTankAssignmentAction::Execute(Event /*event*/)
         return true;
 
     Position spot;
+    if (TryGetIronAssemblyRunePullSpot(botAI, bot, boss, _pullingToRune, spot))
+    {
+        _spotReached = false;
+
+        Position step;
+        if (bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) <= ULDUAR_IRON_ASSEMBLY_RUNE_PULL_TOLERANCE ||
+            !TryGetIronAssemblyRouteStep(botAI, bot, spot, step))
+            return false;
+
+        return WalkToSpot(step);
+    }
+
     if (!TryGetIronAssemblyBossTankSpot(botAI, boss, spot))
         return false;
 

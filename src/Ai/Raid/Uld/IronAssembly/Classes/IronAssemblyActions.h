@@ -77,6 +77,7 @@ private:
     bool WalkToSpot(Position const& step);
 
     bool _spotReached = false;
+    bool _pullingToRune = false;
     bool _stallSeen = false;
 };
 
