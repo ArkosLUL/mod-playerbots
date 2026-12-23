@@ -4070,6 +4070,84 @@ class Evading(unittest.TestCase):
             self.assertEqual(al.regens(trace), [])
 
 
+BC_HOLD, BC_NEAR, BC_FAR, BC_LATE, BC_VOID = range(8901, 8906)
+BC_CAST, BC_HIT, BC_DROP = 40000, 48000, 49000
+BC_END = 90000
+
+
+def bc_boss_hp(when: int) -> float:
+    """Half a percent a second, but nothing from the cast to 12 s later."""
+    return 100.0 - (when - min(max(when - BC_CAST, 0), 12000)) / 2000
+
+
+def bc_offset(guid: int, when: int) -> tuple[float, float]:
+    back = {BC_NEAR: BC_DROP, BC_FAR: BC_DROP + 2500}
+    return (0, 5) if guid == BC_HOLD or when > back.get(guid, BC_END) else (0, 30)
+
+
+def bang_cost_pull(phase_two: int = 0) -> list[dict]:
+    members = {BC_HOLD: ("Hold", "tank", "warrior"), BC_NEAR: ("Near", "melee", "rogue"),
+               BC_FAR: ("Far", "melee", "warrior"), BC_LATE: ("Late", "ranged", "mage"),
+               BC_VOID: ("Void", "ranged", "hunter")}
+    gone = {BC_LATE: 46000, BC_VOID: 47000}
+    explosion, phase = al.SPELL_BLACK_HOLE_EXPLOSION[1], al.SPELL_BLACK_HOLE_PHASE
+    records = [
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        {"t": 1, "e": "unit", "g": STAR_1, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
+        {"t": 1, "e": "unit", "g": PHASED_MATTER, "en": al.NPC_DARK_MATTER, "n": "Dark Matter"},
+        note(0, BC_HOLD, "algalon.phase", 2), note(0, BC_HOLD, "algalon.swappair", 1),
+        note(BC_CAST, BC_HOLD, "algalon.soaker", BC_HOLD), note(BC_CAST, BC_HOLD, "algalon.hide", "soak"),
+        *(note(BC_CAST, guid, "algalon.hide", "wait") for guid in (BC_NEAR, BC_FAR, BC_LATE, BC_VOID)),
+        *(note(41000, guid, "algalon.hide", "run") for guid in (BC_NEAR, BC_FAR, BC_VOID)),
+        note(45000, BC_LATE, "algalon.hide", "run"),
+        cast(BC_CAST, ALGALON, al.SPELL_BIG_BANG[1], 0, 8000),
+        *phased(BC_NEAR, phase, 43000, BC_DROP), *phased(BC_FAR, phase, 43000, BC_DROP),
+        *phased(BC_VOID, phase, 43000, 47000), *phased(BC_FAR, phase, 51000, 53000),
+        dmg(46000, STAR_1, BC_LATE, explosion, 15000, 0.0, 500), death(46000, BC_LATE, STAR_1, 15000, (0, 30)),
+        dmg(47000, PHASED_MATTER, BC_VOID, 0, 9000, 0.0, 100), death(47000, BC_VOID, PHASED_MATTER, 9000, (0, 30)),
+        dmg(BC_HIT, ALGALON, BC_HOLD, al.SPELL_BIG_BANG[1], 60000, 40.0),
+        *({"t": when, "e": "snap", "hz": [],
+           "u": [row(guid, bc_offset(guid, when), 100.0 if when < gone.get(guid, BC_END) else 0.0, ALGALON)
+                 for guid in members] + [row(ALGALON, (0, 0), bc_boss_hp(when), BC_HOLD)]
+           + ([row(STAR_1, (20, 30), 50.0, 0)] if when < 46000 else [])}
+          for when in range(0, BC_END, 500)),
+        {"t": BC_END, "e": "end", "out": "wipe"},
+    ]
+    if phase_two:
+        records.append(note(phase_two, BC_HOLD, "algalon.phase", 3))
+    return [{"e": "hdr", "v": 13, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 1,
+             "boss": "algalon-the-observer",
+             "roster": [{"g": guid, "n": name, "r": role, "c": klass, "h": 0}
+                        for guid, (name, role, klass) in members.items()]},
+            *sorted(records, key=lambda rec: rec["t"])]
+
+
+class BangCost(unittest.TestCase):
+    def test_what_a_big_bang_cost_and_who_came_back_when(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, bang_cost_pull())
+            [cost] = al.bang_cost_rows(trace)
+            self.assertAlmostEqual(cost["lost"], 12.0)
+            self.assertEqual(cost["drop"], BC_DROP)
+            self.assertEqual(cost["back"], {1000: (1, 2), 2000: (1, 2), 3000: (1, 2), 5000: (2, 2)})
+            self.assertEqual(cost["leaver"], (3000, BC_LATE))
+            self.assertEqual((cost["stars"], cost["outside"]), (1, [(BC_LATE, "run")]))
+            self.assertEqual(cost["dead"], {"star": 1, "smash": 0, "matter": 1})
+            self.assertEqual(cost["again"], [BC_FAR])
+            text = render(trace, "bangcost")
+            self.assertIn("Big Bang 1 0:40.000  lost 12.0 s; last off him 3.0 s before the hit (Late); melee back"
+                          " 1 / 1 / 1 / 2 of 2, phase down +1.0 s", text)
+            self.assertIn("stars off in the cast 1, bots outside at one 1 (run 1); dead to stars 1, Cosmic Smash 0,"
+                          " void Dark Matter 1; in a hole again after the strip: Far", text)
+
+    def test_the_loss_is_rated_on_what_phase_one_leaves_and_not_past_it(self):
+        for phase_two, lost in ((75000, 12.0), (56000, None)):
+            with tempfile.TemporaryDirectory() as folder:
+                [cost] = al.bang_cost_rows(load(folder, bang_cost_pull(phase_two)))
+                self.assertEqual(cost["lost"] if lost is None else round(cost["lost"], 3), lost)
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

@@ -926,16 +926,24 @@ healers: no fifth (user, 2026-11-22).
 `b59b5c059`): kills 17/16/14 of 20 per roster design (round 46: 18/16/13), C
 short of the user's rule of 8 of 10 kills per design on one build whatever
 the deaths. Only 25-man ran. After the upstream merge (window 106,
-`891b80df7`): kills 4/2/3 of 5.
+`891b80df7`): kills 4/2/3 of 5. On `9aed8c1b4`: 9/6/8 of 10.
+
+**Kill time**, reopened by the user (2026-12-23): on `9aed8c1b4` a kill takes
+a median 5:52 from phase 1's start, and each phase 1 Big Bang costs 9.3, 8.7 and
+9.6 s of the raid's damage (`--bangcost`): the last bot left him ~5 s before
+the hit, and 6-10% of the melee were in his reach 1 s after the phase. The
+void walk and the hide without a flat lead answer it; not judged yet.
 
 **What still wipes it**, ranked over 15 wipes (window 95; rounds 46-47 went
-in after it, judged only by those kill counts):
+in after it):
 
 1. Berserk: 5 were otherwise whole, 0.2-5.5% short; the paladin hold
-   (`algalon.berserkhold`) answers it.
+   (`algalon.berserkhold`) answers it. On `9aed8c1b4` it won 2 of 7 (4.2 and
+   4.6% left as he moved again) and 5 of 7 wipes reached Berserk at 6-18%.
 2. Big Bang 2's cast: an under-star going off just before its window, one
    sent `early`, the near hole eaten.
-3. He regenerated to full twice (the step-out answers it).
+3. He regenerated to full twice (the step-out answers it: 0 of 30 on
+   `9aed8c1b4` outside a wipe's last seconds).
 4. Paced kills on a raid under the line, and `late` releases at Big Bang 2.
 5. Barrage and swap tank deaths, mostly melee bursts: no bug found.
 6. Under-stars going off `early`; Big Bang 2's pair hole or a raid hole eaten
@@ -949,6 +957,10 @@ in after it, judged only by those kill counts):
   tick (few dead).
 - A star within 7 yd of a hunter finisher stops its shots.
 - Battle-rezzed bots come back without raid buffs.
+- Kill time, from speed kills, small and not agreed: release the staged melee
+  once a swap tank has held him ~4 s (~2 s a kill; a loose boss among them is
+  the risk), and clear meteors by 11 yd instead of 15 unless a star is about
+  to go off (up to ~4 s).
 - Core: `ChaseMovementGenerator` keeps the cannot-reach flag with its target
   back in reach, which is why the step-out exists.
 
@@ -1085,6 +1097,10 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   yards at the impact; then their count and those inside 10 yd.
 - `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
   time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
+- `--bangcost`, per cast: seconds of the raid's damage lost from its start to 17 s later (his health, against the
+  pull's own rate round it; phase 1 only), when the last bot left him, melee dps in his reach 1, 2, 3 and 5 s after
+  their phase drops, stars gone off in the cast and the bots outside at one, dead in it to stars, Cosmic Smash and
+  void Dark Matters, and hiders in a hole again after the strip.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
   Blink, Disengage, Shadowstep and Killing Spree; a hole spawning on the bot still reads `new hole`. Hiders
   64445 never reached or left before its tick, with the cover on them, their DoT after it and deaths (also verdicts).
