@@ -133,13 +133,13 @@ bool IsMimironSacrificeKept(PlayerbotAI* botAI)
     if (!bot || bot->getClass() != CLASS_PALADIN || !RaidHasDivineGuardian(bot))
         return false;
 
-    UldTargetReadScope const share(botAI);
-    MimironSacrificeSlots const* slots = GetSacrificeSlots(botAI);
-    if (!slots)
+    MimironState const* state = MimironStateOf(bot);
+    if (!state)
         return false;
 
-    MimironState const* state = MimironStateOf(bot);
-    return !state || !state->fight.barrageEndsMs || GetMsSinceBarrage(*state) < slots->back().closesMs ||
+    UldTargetReadScope const share(botAI);
+    MimironSacrificeSlots const* slots = GetSacrificeSlots(botAI);
+    return !slots || !state->fight.barrageEndsMs || GetMsSinceBarrage(*state) < slots->back().closesMs ||
            IsDivineGuardianUp(bot);
 }
 }

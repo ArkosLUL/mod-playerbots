@@ -2498,6 +2498,9 @@ def sacrifice_pull() -> list[dict]:
         {"t": 43500, "e": "cast", "s": SACRIFICE_HEALER, "sp": mm.SPELL_DIVINE_SACRIFICE, "tgt": 0, "ct": 0},
         {"t": 43500, "e": "note", "g": SACRIFICE_HEALER, "k": "mimiron.sacrifice", "txt": "1 -500"},
         guardian(43500, SACRIFICE_HEALER, SACRIFICE_HEALER),
+        {"t": 43501, "e": "aura", "s": SACRIFICE_HEALER, "d": AGONY, "sp": mm.SPELL_DIVINE_SACRIFICE, "r": 1},
+        {"t": 43700, "e": "aura", "s": SACRIFICE_HEALER, "d": SACRIFICE_HEALER, "sp": mm.SPELL_DIVINE_SACRIFICE,
+         "r": 1},
         guardian(43600, SACRIFICE_HEALER, AGONY),
         guardian(46000, SACRIFICE_HEALER, TREE),
         {"t": 56000, "e": "cast", "s": SACRIFICE_TANK, "sp": mm.SPELL_DIVINE_SACRIFICE, "tgt": 0, "ct": 0},
@@ -2536,6 +2539,9 @@ class SacrificePull(unittest.TestCase):
                          ("1", -500, 2, 3, 6))
         self.assertEqual((cast["health"], cast["lowest"], cast["died"]), (90.0, 62.0, None))
 
+    def test_the_damage_transfer_counts_to_its_removal_from_the_caster(self):
+        self.assertEqual([cast["transfer"] for cast in self.rows[0]["casts"]], [200, None])
+
     def test_a_cast_without_the_note_is_the_class_rule_and_a_dead_caster_shows(self):
         cast = self.rows[0]["casts"][1]
         self.assertEqual((cast["slot"], cast["after"], cast["lowest"], cast["died"]), (None, 12000, 0.0, 9000))
@@ -2552,6 +2558,8 @@ class SacrificePull(unittest.TestCase):
             mm.show_sacrifice(self.trace)
         self.assertIn("-0.5 s off the beams, job slot 1: Beacon (heal), Divine Guardian on 2 at once, 3 of 6 in all",
                       out.getvalue())
+        self.assertIn("transfer off after 0.2 s, caster 90%", out.getvalue())
+        self.assertIn("transfer never off, caster 90%", out.getvalue())
         self.assertIn("class cast: Aegis (tank)", out.getvalue())
         self.assertIn("DIED 9.0 s after", out.getvalue())
         self.assertIn("no Divine Sacrifice", out.getvalue())

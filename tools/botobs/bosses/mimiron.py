@@ -3472,6 +3472,7 @@ def sacrifice_casts(trace: Trace, samples: Samples, roster, deaths: list[dict], 
                     beams_off: int | None) -> list[dict]:
     guardian = [rec for rec in trace.of("aura")
                 if rec.get("sp") == SPELL_DIVINE_GUARDIAN and not rec.get("r") and rec.get("d") in roster]
+    ended = [rec for rec in trace.of("aura") if rec.get("sp") == SPELL_DIVINE_SACRIFICE and rec.get("r")]
     jobs = notes(trace, "mimiron.sacrifice")
 
     rows = []
@@ -3496,6 +3497,7 @@ def sacrifice_casts(trace: Trace, samples: Samples, roster, deaths: list[dict], 
             "raid": raid_hp(units, roster),
             "health": units[caster][5] if caster in units else None,
             "lowest": min(health) if health else None,
+            "transfer": next((rec["t"] - when for rec in ended if rec.get("d") == caster and rec["t"] >= when), None),
             "died": next((rec["t"] - when for rec in deaths
                           if rec["g"] == caster and 0 <= rec["t"] - when <= SACRIFICE_DEATH_MS), None)})
     return rows
@@ -3546,11 +3548,12 @@ def show_sacrifice(trace: Trace) -> None:
         for cast in row["casts"]:
             when = "" if cast["after"] is None else f" {cast['after'] / 1000:+.1f} s off the beams"
             job = "class cast" if cast["slot"] is None else f"job slot {cast['slot']}"
+            transfer = "never off" if cast["transfer"] is None else f"off after {cast['transfer'] / 1000:.1f} s"
             died = "" if cast["died"] is None else f", DIED {cast['died'] / 1000:.1f} s after"
             print(f"       {clock(cast['t'])}{when}, {job}: {trace.name(cast['caster'])}"
                   f" ({trace.role(cast['caster'])}), Divine Guardian on {cast['at_once']} at once,"
                   f" {cast['covered']} of {cast['alive']} in all, raid at {pct(cast['raid'])};"
-                  f" caster {pct(cast['health'])}, lowest {pct(cast['lowest'])}{died}")
+                  f" transfer {transfer}, caster {pct(cast['health'])}, lowest {pct(cast['lowest'])}{died}")
         if not row["casts"]:
             print("       no Divine Sacrifice")
     print(f"\n  the beams go off {BEAMS_OFF_MS // 1000} s after Spinning Up's cast; lowest is over the"
@@ -3605,7 +3608,8 @@ SECTIONS = (
      " the wedge before and after, and in the 25 s after the ranged and healers' cones, healers moving, healing"
      " and deaths", show_wedge),
     ("sacrifice", "phases 2 and 4: each Divine Sacrifice against the end of the first Laser Barrage, how many got"
-     " Divine Guardian, the caster's health and death after it, and the storm and Hand Pulse deaths",
+     " Divine Guardian, when the damage transfer came off the caster, his health and death after it, and the storm"
+     " and Hand Pulse deaths",
      show_sacrifice),
 )
 SUMMARY = ("phases",)

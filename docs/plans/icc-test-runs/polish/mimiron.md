@@ -103,8 +103,12 @@ melee P4 77 → 22 and P1 111 → 6, P4 standing mine kills 13 → 2, P4 mine de
 - **Wrong: "nothing is given up" in P4.** 34 of 59 pulls that reached P4 spent one before its first beams ended. The job
   now keeps it for the slots. Deaths in that stretch: 15 in those 34 pulls, 5 in the other 25, so the early casts did
   not prevent much, but it is the cost to watch.
-- The caster's risk is the transfer: 8 of 95 casts left him under 30% (`603_1197` 69 → 13, `603_1213` 58 → 8). The class
-  path cancels it 100-550 ms later, once after 10 s; `FinishRaidCover` does in the same ms (Blood-Queen traces).
+- The transfer didn't endanger the caster: it moved at most 3.2k a cast, nothing in 83 of 95. After 8 casts he fell under
+  30% (`603_1197` 69 → 13, `603_1213` 58 → 8), to direct Hand Pulse, Heat Wave and Rapid Burst hits, the transfer long
+  off. The class path cancels it 100-550 ms later, once after 10 s; `FinishRaidCover` does within 1 ms in all 97
+  Blood-Queen casts checked, also when Divine Guardian's rows follow only 60-400 ms later.
+- A phase 1 class cast was still on cooldown as P2's beams ended in 7 of 305 pulls (`603_172`, `603_200` of these 60).
+  Of 52 handover casts after P2 and P3, one, in H3, was still on cooldown for P4's.
 
 **Why not +6 s.** Raid damage in P2 per 6 s, from the beams' end: 323k from −0.5 s, 133k from +6, 339k from +12. P2
 deaths peak at +12 to +18 s (43), and raid health goes 98 → 75 → 81 → 66% at 0, +6, +12, +18. A cast at −0.5 reaches 90%
@@ -119,8 +123,9 @@ over critical heals). Rules in the raid doc, § Phase 2 is a healing race.
 | 2 | +11.7 s, closes +16.2 | +6.5 s, closes +13 |
 
 A slot closes unused if nobody can cast. With one paladin the first slot takes his cast; if he is under 50% health then,
-the second is still open to him. The low-health hold stays for Divine Hymn and Power Infusion, and for Divine Sacrifice
-after the last slot.
+the second is still open to him. The class node is held from the pull on, all but the rest of P2 and P4 after the last
+slot. That gives up its rare phase 1 cast (13 in 305 pulls); a handover cast would find it on cooldown anyway. The
+low-health hold stays for Divine Hymn and Power Infusion, and for Divine Sacrifice after P2's last slot.
 
 **Next window should show** (`--sacrifice`; baseline is class casts only):
 
@@ -129,7 +134,7 @@ after the last slot.
 | Pulls with a job cast 43-49 s into P2 | 0 | 8 of 10 | |
 | Dead 50-80 s into P2, a pull | 1.6 | under 0.8 | |
 | Caster dead within 15 s | 0 in 95 | 0 | any two in 60 pulls: raise the 50% floor to 70 |
-| Caster's lowest health in 12 s | under 30% after 8 of 95 | none under 30% | |
+| Damage transfer off the caster | 0.1-0.6 s, once 10 s | 0.0 s on every job cast | |
 | Second P2 cast: bots with Divine Guardian | none | half the living | under a third: back to +6 s |
 | Hand Pulse deaths in P4, a kill | 0.69 | not above 0.7 | above 0.7: P4 slots off |
 | Dead in P4 before its first beams end | 20 in 59 | not above 20 | above 30 in 60: P4 hold off, slots stay |

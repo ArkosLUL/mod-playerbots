@@ -1079,9 +1079,10 @@ main tank on C, never the ret), the spell ready, at 50% health or more
 main and first assist tank, who hold the parts, cast only when no other paladin has it ready, whatever
 that one's health. The job casts through `FinishRaidCover`, which drops the 30% damage transfer at once.
 `mimiron sacrifice hold` keeps the class node (and its `cancel divine sacrifice` continuer) off these
-paladins until the phase's second slot closes; after it, and for every other paladin, the low-health
-hold above applies in phase 2 and nothing in phase 4. The tick latches the beams' end off Spinning Up,
-then off the barrage aura, and a later barrage of the phase never moves it.
+paladins from the pull on, except from the second slot's close to the end of phase 2 or 4: in 7 of 305
+pulls a phase 1 cast's 2 min cooldown was still running as phase 2's beams ended. Then, and for every other
+paladin, the low-health hold above applies in phase 2 and nothing in phase 4. The tick latches the beams'
+end off Spinning Up, then off the barrage aura, and a later barrage of the phase never moves it.
 
 **Heroism goes in phase 4, 15 s in.** In the first kill the human held it into phase 4: 160-166k/s for
 the next 20 s against 75-128k before, while phase 2 without it held. Berserk at 10:00 against a
@@ -2072,7 +2073,8 @@ charged to the last accepted move before it; and a
 phase that comes round twice (P4, H4, P4) gets a letter, `P4b`, or its deaths and yards count under both
 spans; `--sacrifice` puts the beams' end 14 s after Spinning Up's cast, tells a timed cast from a class
 one by its `sacrifice` note, counts Divine Guardian by who gained it off that caster in 0.5 s and in 6 s,
-takes the caster's lowest health over 12 s and its death over 15 s, and runs phase 4 to the pull's end.
+times the damage transfer to its removal from the caster, takes the caster's lowest health over 12 s and
+its death over 15 s, and runs phase 4 to the pull's end.
 
 The Laser Barrage cone is a `haz` `sweep` row every 250 ms (`lead`, `sweep`, `rate`, `live`), originated
 on VX-001, which in phase 4 is the chassis, so a drifting apex shows; two spell ids tell Spinning Up
