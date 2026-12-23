@@ -347,15 +347,18 @@ abilities keep landing.
 It also sets the Colossus' clock. Bot-led, it landed 11-18 s after the engage in five of six pulls,
 with him at 21-81%, and the rest took 7-26 s; the one Colossus dead in 20 s never got one.
 
-**A bot leader backs him up to the doors he opens** (user, 2026-12-23): he died 28 yd from them (GO
-194557), a run the squad then made with nothing to fight. While he hits the leader
-(`ThorimGauntletColossusHeld`), the leader walks to `ULDUAR_THORIM_COLOSSUS_DOOR_SPOT` (2227.7, −408.0),
-5 yd short of them, and `thorim colossus hold` keeps `tank assist`, the DPS pickers, charges and every
-mover but that walk and the [unreachable step](#pets) off him. **He backpedals only with the giant behind
+**The gauntlet's bot tank backs him up to the doors he opens** (user, 2026-12-23): he died 28 yd from them
+(GO 194557), a run the squad then made with nothing to fight. While he hits it
+(`ThorimGauntletColossusHeld`) and no corridor pack fights, it walks to
+`ULDUAR_THORIM_COLOSSUS_DOOR_SPOT` (2227.7, −408.0), 5 yd short of them, and `thorim colossus hold` keeps
+`tank assist`, the DPS pickers, charges and every mover but that walk and the
+[unreachable step](#pets) off it. **It backpedals only with the giant behind
 the walk** (`ThorimGiantBehindWalk`: over 120° off the way to the spot, then held to 110°) and runs
 forward past him before that; backwards is 4.5 yd/s against 7. `BackGiantTo` clears the booking when the
 direction flips, or `IsDuplicateMove` refuses the same point for 5 s. The corridor smash is off by then
-(above), and his Smash cone points at the leader, away from the healers, who trail on his far side. Behind
+(above), and his Smash cone points at the tank, away from the healers, who trail on his far side. **Both
+giants' holds are keyed on that tank (`ThorimIsLeverBot`), never on the leader**: under a real player's
+lead only the lane steps and the pulls are his. Behind
 the shut doors stand only the idle Honor Guards, Acolyte and Giant, 28 yd or more from the spot; in this
 core the side doors summon nobody.
 
@@ -1547,7 +1550,7 @@ during the split, once a creature on a bot's pet has held any such flag for
 `ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s), the owner recalls the pet (`ThorimUnreachablePets`, on the
 recall interval, noting `thorim.petunreach` with the mob): the walk home leaves the stop distance, the
 chase dispatches and the flag clears. On a bot, two flags are answered: the Rune Giant's while he is
-on the gauntlet leader (window 86 had it on the bear twice in 64 pulls, 6.7 s and 23 s, he went 20 →
+on the gauntlet's bot tank (window 86 had it on the bear twice in 64 pulls, 6.7 s and 23 s, he went 20 →
 100%, 72 s on him), and any gauntlet mob's naming a bot it attacks past the portcullis below the floor
 line, such as an Iron Ring Guard's 1.4-2.5 yd off the tank on the right lane's deep dodge spot by
 waypoint 1, (2218.5, −276) (window 108, 29.1 s with 11 bots targetless and 9.3 s); each lost hard mode
@@ -1841,15 +1844,17 @@ player was on the instance left the corridor standing while he stayed in the are
   (15 yd around a random player) land nearer the squad.
   **From the last ramp add's death he backs the Giant up to the doors** (user, 2026-12-23): the Giant lived
   ~19 s past it and died 54 yd from them (GO 194558), and the leader then ran 27 s to the jump.
-  `thorim.giantclimb` latches once the leader holds him and no Iron Honor Guard or Acolyte but the
-  corridor's lives within 100 yd (`LatchThorimGiantClimb`), until he dies or leaves combat: a later summon
-  doesn't turn them round. The hold then moves to `ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT` (2142.0, −425.5,
+  `thorim.giantclimb` latches once a tank, a real player too, holds him and no Iron Honor Guard or Acolyte
+  but the corridor's lives within 100 yd (`LatchThorimGiantClimb`), until he dies or leaves combat: a later
+  summon doesn't turn them round. The hold then moves to `ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT` (2142.0, −425.5,
   438.25), 10 yd from the doors on the bots' line to the balcony, backwards by the Colossus's rule. It lies
   outside the ramp box, so `ThorimUnreachableStepAllowed` lets that step within 12 yd of it too. **Ranged
   damage dealers climb behind him** (`ThorimClimbTrailStep`), since over the ramp's crest they lose sight of
   him: past 32 yd or blind to him they walk to 14 yd short of him, and once he is 14 yd past
   `ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT` (2168.0, −438.0, 438.1), to that spot, 29 yd from the door spot.
-  Melee follow by reach, healers by their trail. The balcony walk opens only at his death, up there too.
+  Melee follow by reach, healers by their trail, which follows his tank meanwhile (`ThorimGauntletTrailed`):
+  a real player leading from the ramp's foot would keep them 60 yd off it. The balcony walk opens only at his
+  death, up there too.
   **Beside the held Giant lies a blind pocket**, 2-6 yd off him at compass bearings ~90-180° (uphill,
   north-west): the bot's line-of-sight test (`AttackersValue::IsValidTarget`, `Attack`) drops and refuses him there, and the bot
   idles in the non-combat engine until a Stomp or his death moves it, ~16 damage-dealer seconds a pull (25

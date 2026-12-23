@@ -171,8 +171,16 @@ still lives, to 10 yd off his doors.
 - The balcony walk opens only at his death, though the squad then stands on its
   side already.
 
-Each commit reverts alone without a conflict. Both need `5012a58c0`, the
-backpedal, which does nothing by itself. Nothing has run on a server yet.
+**Under a real player's lead** (review) the gauntlet's bot tank walks both too:
+the holds are keyed on it, the ranged's climb on any tank holding the Giant, and
+healers trail that tank meanwhile. The Colossus stays put while a corridor pack
+still fights (a player's early pull; 0 of 355 bot pulls). A raid of bots alone
+plays as before the review.
+
+To back out one giant, revert its review commit and then its own, tried without a
+conflict: Colossus `50680f647`, `ef642c116`; Giant `4ea374c8d`, `41c3196d6`. Both
+need `5012a58c0`, the backpedal, which does nothing by itself. Nothing has run on
+a server yet.
 
 **New coordinates** (for navprobe):
 
