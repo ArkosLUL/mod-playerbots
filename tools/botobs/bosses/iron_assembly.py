@@ -954,7 +954,8 @@ def guide_figures(trace: Trace) -> dict:
     alone = empowered_at(trace)
     phase = brundirs_aftermath(trace)
     ends = trace.of("end")
-    out = {"kill": outcome(trace) == "kill", "ms": ends[-1]["t"] if ends else 0,
+    out = {"kill": outcome(trace) == "kill", "ms": ends[-1]["t"] if ends else 0, "alone": alone,
+           "brundir": phase[0] if phase else None,
            "hold": hold_at_pull(trace, samples), "pulled": pulled_back_s(trace, samples),
            "forth": back_and_forth_s(trace, *phase) if phase else None,
            "hunters": None, "dots": stray_dots(trace, alone if alone is not None else ends[-1]["t"] if ends else 0),
@@ -1068,6 +1069,11 @@ def middle(values) -> float:
 
 def window_text(pulls: list[dict]) -> list[str]:
     lines = []
+    whole = [pull for pull in pulls if pull["kill"] and pull["brundir"] and pull["alone"]]
+    if whole:
+        lines.append(f"Brundir dead at {middle(pull['brundir'] for pull in whole) / 1000:.0f} s, Molgeim's phase "
+                     f"{middle(pull['alone'] - pull['brundir'] for pull in whole) / 1000:.0f} s, Steelbreaker alone "
+                     f"{middle(pull['ms'] - pull['alone'] for pull in whole) / 1000:.0f} s")
     holds = collections.defaultdict(list)
     for pull in pulls:
         for name, (cls, ms) in pull["hold"].items():
@@ -1088,7 +1094,7 @@ def window_text(pulls: list[dict]) -> list[str]:
                      f"{statistics.mean(pull['hunters'][1] for pull in reached):.1f} s walking off a target too close")
     lines.append(f"dots off the kill target {statistics.mean(pull['dots'][0] for pull in pulls):.1f} a pull against "
                  f"{statistics.mean(pull['dots'][1] for pull in pulls):.0f} ranged actions")
-    runes = [pull["rune"] for pull in pulls if pull["rune"]]
+    runes = [{**pull["rune"], "alone": pull["ms"] - pull["alone"]} for pull in pulls if pull["rune"]]
     said = collections.Counter(rune["why"] or "no rows" for rune in runes)
     lines.append(f"last rune: {', '.join(f'{why} {n}' for why, n in said.most_common()) or 'none'}")
     for label, some in (("taken", [rune for rune in runes if rune["why"] == "take"]),
@@ -1099,7 +1105,8 @@ def window_text(pulls: list[dict]) -> list[str]:
             lines.append(f"  {label}: {middle(rune['left'] for rune in some) / 1000:.0f} s left, he stood at it "
                          f"{middle(rune['at'] for rune in some) / 1000:.1f} s, his back to it {100 * back:.0f}%, "
                          f"{middle(rune['raid'] for rune in some):.1f} damage dealers on it, hunters in range to shoot "
-                         f"{100 * middle(shoot):.0f}%")
+                         f"{100 * middle(shoot):.0f}%, he lived {middle(rune['alone'] for rune in some) / 1000:.0f} s "
+                         "alone")
     casts = [pull["casts"] for pull in pulls if pull["casts"]]
     if casts:
         lines.append("ranged casts per 10 s after Molgeim: "

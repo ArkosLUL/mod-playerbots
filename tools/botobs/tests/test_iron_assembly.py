@@ -434,6 +434,8 @@ class Guide(unittest.TestCase):
         self.assertIn("ranged back and forth in 2 of 2 pulls, 5.0 s a pull, worst 5", text)
         self.assertIn("last rune: take 2", text)
         self.assertIn("taken: 27 s left, he stood at it 22.0 s, his back to it 73%", text)
+        self.assertIn("he lived 80 s alone", text)
+        self.assertIn("Brundir dead at 100 s, Molgeim's phase 100 s, Steelbreaker alone 80 s", text)
         self.assertNotIn("C:", text)
 
 
