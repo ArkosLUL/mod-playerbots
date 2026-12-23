@@ -20,6 +20,7 @@
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "RaidDefensive.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "Spell.h"
@@ -30,6 +31,7 @@
 #include "MimironDodges.h"
 #include "MimironHandover.h"
 #include "MimironHazards.h"
+#include "MimironRaidCover.h"
 #include "MimironSpread.h"
 #include "MimironState.h"
 #include "MimironTanks.h"
@@ -1479,6 +1481,23 @@ bool MimironPlasmaBlastDefensiveAction::Execute(Event /*event*/)
     }
 
     return false;
+}
+
+bool MimironRaidCoverAction::Execute(Event /*event*/)
+{
+    uint8 const slot = GetMimironSacrificeDue(botAI);
+    if (!slot)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (!botAI->CastSpell(RaidCoverSpellId(botAI, RaidCover::DivineSacrifice), bot))
+        return false;
+
+    FinishRaidCover(botAI, RaidCover::DivineSacrifice);
+    NoteMimironSacrifice(bot, slot);
+    return true;
 }
 
 Player* MimironRedirectThreatAction::GetRedirectTank()

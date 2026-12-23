@@ -24,6 +24,7 @@
 #include "MimironDodges.h"
 #include "MimironHandover.h"
 #include "MimironHazards.h"
+#include "MimironRaidCover.h"
 #include "MimironSpread.h"
 #include "MimironState.h"
 #include "MimironTanks.h"
@@ -119,6 +120,8 @@ bool MimironRaidDropping(PlayerbotAI* botAI)
     return IsMimironPhase2(botAI) && botAI->GetAiObjectContext()->GetValue<uint8>("aoe heal", "low")->Get() <
                                          ULDUAR_MIMIRON_STORM_COOLDOWN_LOW_COUNT;
 }
+
+bool MimironSacrificeHeld(PlayerbotAI* botAI) { return IsMimironSacrificeKept(botAI) || MimironRaidDropping(botAI); }
 
 bool MimironPriestManaHeld(PlayerbotAI* botAI)
 {
@@ -273,6 +276,7 @@ void DefineMimiron(EncounterBuilder& e)
     e.Node<MimironPhase4FocusTrigger, MimironPhase4FocusAction>(ACTION_RAID);
     e.Node<MimironMagneticCoreTrigger, MimironMagneticCoreAction>(ACTION_RAID + 1);
     e.Node<MimironPlasmaBlastDefensiveTrigger, MimironPlasmaBlastDefensiveAction>(ACTION_RAID + 6);
+    e.Node<MimironRaidCoverTrigger, MimironRaidCoverAction>(ACTION_EMERGENCY + 8);
     e.Node<MimironRedirectThreatTrigger, MimironRedirectThreatAction>(ACTION_RAID + 1);
     e.Node<MimironSetDpsPriorityTrigger, MimironSetDpsPriorityAction>(ACTION_RAID);
     e.Node<MimironProximityMineTrigger, MimironProximityMineAction>(ACTION_RAID - 1);
@@ -347,7 +351,9 @@ void DefineMimiron(EncounterBuilder& e)
              "shadow resistance aura", "fire resistance aura", "mimiron fire resistance action"});
 
     e.Block("mimiron storm cooldown hold", Role::Any, MimironRaidDropping, 0,
-            {"divine sacrifice", "divine hymn", "power infusion"});
+            {"divine hymn", "power infusion"});
+
+    e.Block("mimiron sacrifice hold", Role::Any, MimironSacrificeHeld, 0, {"divine sacrifice"});
 
     e.Block("mimiron hymn of hope hold", Role::Heal, MimironPriestManaHeld, 0, {"hymn of hope"});
     e.Block("mimiron shadowfiend hold", Role::Heal, MimironShadowfiendHeld, 0, {"shadowfiend"});

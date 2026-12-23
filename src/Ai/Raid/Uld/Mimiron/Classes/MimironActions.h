@@ -209,6 +209,15 @@ private:
                                                        "hand of sacrifice"};
 };
 
+class MimironRaidCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "mimiron raid cover action";
+
+    MimironRaidCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class MimironRedirectThreatAction : public RaidRedirectThreatAction
 {
 public:

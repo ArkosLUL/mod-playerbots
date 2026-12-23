@@ -47,6 +47,16 @@ float GetMimironSpinningUpSeconds(Unit* vx001)
     return std::max(0.0f, static_cast<float>(spinningUp->GetCastTimeRemaining()) / IN_MILLISECONDS);
 }
 
+int32 GetMimironBarrageLeftMs(Unit* vx001)
+{
+    float const spinning = GetMimironSpinningUpSeconds(vx001);
+    if (spinning >= 0.0f)
+        return static_cast<int32>((spinning + ULDUAR_MIMIRON_BARRAGE_FIRE_SECONDS) * IN_MILLISECONDS);
+
+    Aura* barrage = vx001 ? vx001->GetAura(SPELL_P3WX2_LASER_BARRAGE_AURA_1) : nullptr;
+    return barrage ? barrage->GetDuration() : 0;
+}
+
 bool IsMimironAcuGrounded(PlayerbotAI* botAI)
 {
     if (!botAI)

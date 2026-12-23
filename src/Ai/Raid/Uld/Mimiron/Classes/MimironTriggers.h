@@ -114,6 +114,15 @@ public:
     bool IsActive() override;
 };
 
+class MimironRaidCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "mimiron raid cover trigger";
+
+    MimironRaidCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class MimironRedirectThreatTrigger : public Trigger
 {
 public:

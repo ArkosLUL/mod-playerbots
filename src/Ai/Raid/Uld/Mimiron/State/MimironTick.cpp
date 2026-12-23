@@ -7,10 +7,12 @@
 #include "MimironState.h"
 
 #include <cstdio>
+#include <cstdlib>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Map.h"
+#include "MimironCommon.h"
 #include "MimironCore.h"
 #include "MimironHandover.h"
 #include "MimironHazards.h"
@@ -43,6 +45,18 @@ enum MimironTracedPhase : uint32
     MIMIRON_TRACE_ALL = 4,
     MIMIRON_TRACE_HANDOVER = 5,
 };
+
+void UpdateFirstBarrageEnd(MimironFightState& state, Unit* vx001)
+{
+    int32 const left = GetMimironBarrageLeftMs(vx001);
+    if (left <= 0)
+        return;
+
+    uint32 const endsMs = getMSTime() + left;
+    if (!state.barrageEndsMs ||
+        std::abs(static_cast<int32>(endsMs - state.barrageEndsMs)) <= ULDUAR_MIMIRON_SAME_BARRAGE_MS)
+        state.barrageEndsMs = endsMs;
+}
 
 void TickMimironObs(MimironState& state, PlayerbotAI* botAI, Player* bot)
 {
@@ -80,6 +94,7 @@ void TickMimironObs(MimironState& state, PlayerbotAI* botAI, Player* bot)
         obs.phase = MIMIRON_TRACE_MKII;
 
     obs.acuGrounded = IsMimironAcuGrounded(botAI);
+    UpdateFirstBarrageEnd(state.fight, vx001);
 
     if (!RaidObs::Active())
         return;
