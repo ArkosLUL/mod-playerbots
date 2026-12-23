@@ -2180,6 +2180,104 @@ class Life(unittest.TestCase):
         self.assertIn("    386 two dead  0 of 2  A 0/2\n", out)
         self.assertIn("    wave 1: 2 of 2 dead by the winter after 20 s; plague on it 50% of its life", out)
         self.assertIn("    a fresh plague went to: Shambling 2\n", out)
+        self.assertIn("  --aims over the pulls\n    trap steps: no walk\n", out)
+
+
+def trap_walk(when: int, guid: int, goal: tuple[float, float]) -> dict:
+    return {**walk(when, guid, "icc lich king shadow trap"), "x": goal[0], "y": goal[1]}
+
+
+def turned(start: tuple[float, float], goal: tuple[float, float], degrees: float) -> tuple[float, float]:
+    """A spot 8 yd from `start`, `degrees` off the way to `goal`."""
+    angle = math.atan2(goal[1] - start[1], goal[0] - start[0]) + math.radians(degrees)
+    return start[0] + 8 * math.cos(angle), start[1] + 8 * math.sin(angle)
+
+
+def winter_pull(*records: dict) -> list[dict]:
+    """Phase one to 60 s, then a first winter to the pull's end at 90 s."""
+    return short_pull(note(60000, BULWARK, "lk.phase", "winter1"), *records)
+
+
+class Aims(unittest.TestCase):
+    def line(self, records: list[dict], head: str) -> str:
+        return next(line for line in lk.aims_text([lk.aims_row(load(records))]) if line.startswith(head))
+
+    def test_a_walk_to_the_next_place_is_judged_by_its_first_trap_walk(self):
+        start, goal = spot(*MIDDLE[0]), spot(*MIDDLE[1])
+        for degrees, away in ((10, 0), (120, 1)):
+            told = lk.step_walks(load(ring_pull(trap_walk(20300, ARCANE, turned(start, goal, degrees)))))
+            self.assertEqual(dict(told["ranged"]), {"walks": 1, "began": 1, "away": away})
+        self.assertEqual(dict(lk.step_walks(load(ring_pull(trap_walk(24000, ARCANE, goal))))["ranged"]), {"walks": 1})
+
+    def test_a_dealer_sent_at_him_and_standing_by_a_shard_without_a_cast_is_frozen(self):
+        beside = (lk.ICE_SHARDS[3][0] + 2.0, lk.ICE_SHARDS[3][1])
+        stood = [frame(when, ((SHIV, beside, LICH_KING, 100.0),)) for when in range(20000, 32000, 1000)]
+        sent = note(15000, SHIV, "lk.target", tag("boss", LICH_KING))
+        self.assertEqual(lk.shard_freezes(load(short_pull(sent, *stood))), [(SHIV, 20000, 31000)])
+        self.assertEqual(lk.shard_freezes(load(short_pull(sent, *stood, cast(25500, SHIV, 871, LICH_KING)))), [])
+        held = note(15000, SHIV, "lk.target", "infeststop")
+        self.assertEqual(lk.shard_freezes(load(short_pull(held, *stood))), [])
+        off = [frame(when, ((SHIV, (beside[0] + 9, beside[1]), LICH_KING, 100.0),)) for when in range(20000, 32000, 1000)]
+        self.assertEqual(lk.shard_freezes(load(short_pull(sent, *off))), [])
+
+    def test_infest_deaths_split_by_how_near_the_winter_it_landed(self):
+        def dies(when: int, guid: int) -> list[dict]:
+            return [cast(when, LICH_KING, 73781), aura(when + 2000, guid, 73781), blow(when + 8000, guid, LICH_KING)]
+
+        records = winter_pull(*dies(20000, SHIV), *dies(55000, ARCANE), note(56000, 0, "lk.infeststop", "1"),
+                              note(59000, 0, "lk.infeststop", "0"))
+        self.assertEqual(self.line(records, "phase one Infest"),
+                         "phase one Infest: 2 deaths in 2 casts, 1 in the 1 within 6 s of 70%; stopped for it 3.0 s a"
+                         " pull, at most 3.0")
+
+    def test_shamblings_up_and_pulled_off_a_tank_by_a_ranged_bot(self):
+        beside = spot(147, 16)
+        rows = [frame(when, tuple((unit, beside, victim, 100.0) for unit, victim in units) + ((BASTION, beside, 0, 100.0),))
+                for when, units in ((20000, ((SHAMBLING, BASTION),)),
+                                    (21000, ((SHAMBLING, BASTION), (SHAMBLING_B, BASTION))),
+                                    (22000, ((SHAMBLING, ARCANE), (SHAMBLING_B, BASTION), (SHAMBLING_C, BASTION))),
+                                    (23000, ((SHAMBLING, BASTION),)))]
+        records = winter_pull(*rows, note(21000, 0, "lk.help", str(SHAMBLING)), note(23000, 0, "lk.help", "0"))
+        self.assertEqual(self.line(records, "Shamblings"),
+                         "Shamblings: two or more up 2 s a pull, three 1; ranged called onto one 2 s, pulled off a tank"
+                         " by one 1")
+
+    def test_his_70_after_the_fourth_shambling(self):
+        beside = spot(147, 16)
+        four = [frame(16000 + 1000 * index, ((CREATURE | 500 + index, beside, BASTION, 100.0),)) for index in range(4)]
+        units = [{"t": 1, "e": "unit", "g": CREATURE | 500 + index, "en": 37698, "n": "Shambling Horror"} for index in range(4)]
+        self.assertEqual(self.line(winter_pull(*units, *four), "70%"),
+                         "70%: median 1:00.000, after the fourth Shambling in 1 of 1")
+        self.assertTrue(self.line(winter_pull(*units, *four[:3]), "70%").endswith("in 0 of 1"))
+
+    def test_first_winter_ranged_and_the_leftover(self):
+        by_tank = spot(267, 58)
+        rows = [frame(when, ((ARCANE, spot(247, 51), 0, 100.0), (SHAMBLING, by_tank, BASTION, health)))
+                for when, health in ((60000, 80.0), (76000, 50.0), (77000, 40.0), (78000, 30.0), (89500, 20.0))]
+        records = winter_pull(*rows, note(61000, ARCANE, "lk.target", tag("leftover", SHAMBLING)),
+                              note(77500, ARCANE, "lk.target", "winter"))
+        self.assertEqual(self.line(records, "first winter:"),
+                         "first winter: ranged with no target 50% (leftover 50%); 0 of 1 leftover Shambling(s) dead in"
+                         " it, the others at 20%")
+        self.assertIn("1 of 1 leftover Shambling(s) dead in it, the others at -", self.line(
+            winter_pull(*rows[:3]), "first winter:"))
+
+    def test_first_winter_pets_and_ice_burst(self):
+        pet = 2 << 32 | 41
+        records = winter_pull({"t": 1, "e": "unit", "g": pet, "en": 417, "n": "Haaghun", "own": ARCANE},
+                              frame(61000, ((pet, spot(247, 10), LICH_KING, 100.0),)),
+                              frame(70000, ((pet, spot(247, 10), LICH_KING, 100.0),)),
+                              frame(71000, ((pet, spot(247, 30), SPHERE, 100.0),)),
+                              frame(72000, ((pet, spot(265, 57), RAGING, 100.0),)),
+                              frame(73000, ((pet, spot(247, 51), 0, 100.0),)), blow(74000, MEND, SPHERE))
+        self.assertEqual(self.line(records, "first winter pets"),
+                         "first winter pets: 50% of their time in the storm, 25% on him, 25% on a sphere")
+        self.assertEqual(self.line(records, "Ice Burst"), "Ice Burst deaths 1")
+
+    def test_section(self):
+        out = printed(lk.show_aims, load(short_pull()))
+        self.assertIn("  trap steps: no walk\n", out)
+        self.assertNotIn("first winter", out)
 
 
 class EveryView(unittest.TestCase):
