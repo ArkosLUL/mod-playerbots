@@ -705,7 +705,7 @@ static bool DeriveIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position
         if (auto const assignment = state->spreadSlots.find(bot->GetGUID()); assignment != state->spreadSlots.end())
             slot = assignment->second;
 
-    if (slot >= ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS)
+    if (slot >= ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS && !IronAssemblyHeldPlace(bot))
     {
         how = IronAssemblySpotLabel(shift, "overflow", "overflow-rune", "overflow-overload");
         position = stack;

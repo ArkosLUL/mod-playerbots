@@ -186,6 +186,18 @@ void ElectIronAssemblyLastRune(IronAssemblyLastRune& place, PlayerbotAI* botAI, 
 }
 }
 
+static bool IronAssemblyAtLastRune(IronAssemblyLastRune const& place, Unit* steelbreaker)
+{
+    if (steelbreaker->GetExactDist2d(place.rune.GetPositionX(), place.rune.GetPositionY()) <=
+        ULDUAR_IRON_ASSEMBLY_LAST_RUNE_ARRIVED)
+        return true;
+
+    Unit* const victim = steelbreaker->GetVictim();
+    return victim && !steelbreaker->isMoving() && steelbreaker->IsWithinMeleeRange(victim) &&
+           victim->GetExactDist2d(place.pull.GetPositionX(), place.pull.GetPositionY()) <=
+               ULDUAR_IRON_ASSEMBLY_RUNE_PULL_TOLERANCE * 2.0f;
+}
+
 float IronAssemblyLastRuneLeftS(IronAssemblyLastRune const& place)
 {
     return static_cast<float>(static_cast<int64>(place.laidAt) - GameTime::GetGameTime().count()) +
@@ -207,9 +219,7 @@ void UpdateIronAssemblyLastRune(IronAssemblyEncounterState& state, PlayerbotAI* 
     if (!steelbreaker)
         return;
 
-    if (place.taken && !place.arrived &&
-        steelbreaker->GetExactDist2d(place.rune.GetPositionX(), place.rune.GetPositionY()) <=
-            ULDUAR_IRON_ASSEMBLY_LAST_RUNE_ARRIVED)
+    if (place.taken && !place.arrived && IronAssemblyAtLastRune(place, steelbreaker))
         place.arrived = true;
 
     if (IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir))
