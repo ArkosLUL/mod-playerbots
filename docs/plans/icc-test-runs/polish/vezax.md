@@ -125,12 +125,18 @@ Each commit reverts alone, checked with `git merge-tree`.
   over 2 s; the phase under 80 s in every kill, its median at most 75.
 - `--line`: the hold starts at 10%, lowest before the spawn 8% or more, health at the spawn under today's 15.8%, never
   `KILLED WITHOUT AN ANIMUS`.
+- `--burst`: Feral Spirit's first use on the Animus (review fix below).
 - `--burst` will read a later first use (median +8.9 s today) and a lower first 30 s: the raid joins later, so judge the
   phase's length instead.
 - No loss with a non-tank holding the Animus; the DK deaths (failure 2) are not addressed.
 
 **10/25, normal, a real player.** No size or player branch; only hard mode has an Animus or a stop line. A real tank
 counts as the holder by spec.
+
+**Review fixes.** Feral Spirit is not in the shared burst list, so nothing held it: in the baseline the enhancement shaman
+sent it at Vezax in the 5 s before the spawn in 10 pulls and behind the Barrier in 10 more, and the longer lead would
+have added 5. Vezax's burst hold now covers it (`VezaxMultipliers.cpp`; out with the burst hold). The option's text in
+`playerbots.conf.dist` still said 15%.
 
 **Left alone.** The upstream PR texts (`docs/plans/ulduar-upstream-pr/`, `docs/plans/raid-pr-reexport/`) still say 15%.
 `ULDUAR_VEZAX_BURST_ANIMUS_GRACE_MS` (5 s) assumes the old join, so it is now on the safe side.

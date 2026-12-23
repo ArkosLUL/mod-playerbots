@@ -601,9 +601,9 @@ death. Both are vapor self-casts, 63145 and 63323 (only from `JustDied`), caught
   0.13s after it spawned.
 
 **Other dps burst cooldowns wait for the Animus unless back before it** (`vezax burst for the animus
-multiplier`, the user's rule; the shared burst names, lust and a priest's Shadowfiend aside). Left
-free, 39-42 of a pull's 41-43 were down at the spawn in windows 25-27 and the Animus lost 1.08-1.35 %/s
-in its first 30 s; under the rule 18% were down on `9aed8c1b4` and it lost a median 1.37.
+multiplier`, the user's rule; the shared burst names and Feral Spirit, lust and a priest's Shadowfiend
+aside). Left free, 39-42 of a pull's 41-43 were down at the spawn in windows 25-27 and the Animus lost
+1.08-1.35 %/s in its first 30 s; under the rule 18% were down on `9aed8c1b4` and it lost a median 1.37.
 
 - **Before the summon** a dps bot fires one only if it comes back by the expected spawn plus 5 s, the
   shared gate's tank dwell: no burst reached the Animus sooner than +6.1 s on the old 2s lead. So a
@@ -618,9 +618,9 @@ in its first 30 s; under the rule 18% were down on `9aed8c1b4` and it lost a med
   cooldown starts on an event, comes back only out of combat. `use trinket` takes the longest of its
   ready on-use trinkets, `use tinker` the tinker's own. A cooldown already running is left alone.
 - **From the summon, while the Barrier stands, it holds until the bot targets the Animus**, then the
-  shared gate's dwell applies there. Left free, Mirror Image, Icy Veins and Berserk went on Vezax
-  behind the Barrier at +0 to +2.3 s in 6 of 9 pulls, where lifting the hold at the summon would send
-  every saved one.
+  shared gate's dwell applies there, except to Feral Spirit, which that gate doesn't know. Left free,
+  Mirror Image, Icy Veins and Berserk went on Vezax behind the Barrier at +0 to +2.3 s in 6 of 9 pulls,
+  where lifting the hold at the summon would send every saved one.
 
 **Damage stops at the stop line** (`vezax damage hold`), since a strong raid kills him before the sixth
 summon. While hard mode is pending, non-tanks stop at 10% (the user's number) and tanks at 2% (threat
