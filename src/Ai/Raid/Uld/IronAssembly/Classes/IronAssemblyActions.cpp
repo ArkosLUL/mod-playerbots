@@ -128,10 +128,12 @@ bool IronAssemblyTankAssignmentAction::Execute(Event /*event*/)
     bool const shared = IsSteelbreakerEmpowered(botAI) && boss->GetEntry() == NPC_STEELBREAKER;
     bool const swap = shared && IronAssemblyMeltdownRoleFor(botAI, bot) == IronAssemblyMeltdownRole::Taunt;
 
-    if (victim != bot && (swap || !(shared && IronAssemblyHeldByOtherTank(bot, boss))) && CastClassTaunt(botAI, boss))
+    bool const partnerHolds = shared && IronAssemblyHeldByOtherTank(bot, boss);
+
+    if (victim != bot && (swap || !partnerHolds) && CastClassTaunt(botAI, boss))
         return true;
 
-    if (!shared && victim && !IronAssemblyTankHolds(boss, bot))
+    if (victim && !(shared ? victim == bot || partnerHolds : IronAssemblyTankHolds(boss, bot)))
     {
         _spotReached = false;
         return false;
