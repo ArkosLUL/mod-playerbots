@@ -27,9 +27,6 @@ protected:
     ObjectGuid Calculate() override;
 
 private:
-    // the drain takes 30% over the buff
-    static constexpr float MIN_HEALTH_PCT = 50.0f;
-
     static uint8 PhysicalTier(Player* member);
 };
 

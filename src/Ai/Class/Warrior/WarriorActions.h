@@ -140,11 +140,13 @@ BUFF_ACTION(CastEnragedRegenerationAction, "enraged regeneration");
 BUFF_ACTION(CastHeroicFuryAction, "heroic fury");
 
 // fury talents
+inline constexpr uint32 SPELL_HYSTERIA = 49016;
+
 class CastDeathWishAction : public OffGlobalCooldownAction<CastBuffSpellAction>
 {
 public:
     CastDeathWishAction(PlayerbotAI* botAI) : OffGlobalCooldownAction<CastBuffSpellAction>(botAI, "death wish") {}
-    bool isUseful() override;
+    bool isUseful() override { return !bot->HasAura(SPELL_HYSTERIA) && CastBuffSpellAction::isUseful(); }
 };
 
 class CastRecklessnessAction : public OffGlobalCooldownAction<CastBuffSpellAction>

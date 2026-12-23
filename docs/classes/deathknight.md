@@ -52,14 +52,14 @@ The `hysteria` trigger needs the target set and the spell off cooldown. It's a b
 burst gate times it ([consumables-and-burst.md](../systems/consumables-and-burst.md)).
 
 - Grouped: physical DPS only (`IsDps && !IsTank && !IsCaster`; `IsDps` also covers a group-leading
-  random tank bot, through `grind`, and a player tanking as Frost or Unholy), in range, ≥ 50% health
-  (the drain costs 30%), passing `CanReceiveHysteria`. Warrior, rogue, druid, hunter before DK,
-  paladin, shaman, whose damage is largely magic; highest attack power within a tier (ranged for
-  hunters). No candidate, no cast: never the tank or the DK itself.
-- Solo: the DK itself.
-- `CanReceiveHysteria`: alive, without Hysteria or a buff the core won't stack with it (`spell_group`
-  1107). Hysteria and Death Wish remove each other; Avenging Wrath blocks Hysteria and removes it;
-  Hysteria removes The Beast Within and blocks it.
+  random tank bot, through `grind`, and a player tanking as Frost or Unholy), in range, passing
+  `CanReceiveHysteria`. Warrior, rogue, druid, hunter before DK, paladin, shaman, whose damage is
+  largely magic; highest attack power within a tier (ranged for hunters). No candidate, no cast:
+  never the tank or the DK itself.
+- Solo: the DK itself, at any health.
+- `CanReceiveHysteria`: alive, ≥ 50% health (the drain costs 30%), without Hysteria or a buff the
+  core won't stack with it (`spell_group` 1107). Hysteria and Death Wish remove each other; Avenging
+  Wrath blocks Hysteria and removes it; Hysteria removes The Beast Within and blocks it.
 - **Death Wish and Avenging Wrath wait out Hysteria** in `isUseful`, not the trigger: a cast queued
   before Hysteria lands [outlives its trigger](../engine/action-selection.md#the-selection-loop).
 
