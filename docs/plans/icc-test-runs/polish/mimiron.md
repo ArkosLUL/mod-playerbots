@@ -54,7 +54,7 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 | r39, r40 | Handovers in a wall pocket; the opening in the north pocket |
 | r41, r42 | P4 parts held level to 2%, a grounded ACU included |
 | r43 | Mine step outside the barrage band, melee off a mine underfoot. Verdict in Round 44 |
-| r44 | Divine Sacrifice by the clock. Not judged yet |
+| r44 | Divine Sacrifice by the clock. P2: held, storm deaths halved. P4: out in r45 |
 
 **Tried and rejected.**
 
@@ -67,6 +67,7 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 - P4 bomb leans for melee only or past 45°: 32 and 28 bots out of heal reach, against 13 for every role.
 - P2 leans unsnapped, toward VX-001 or the nearest healer; re-issuing a spray escape over its own step.
 - The second P2 Divine Sacrifice at +6 s, the study's figure: it covers the quiet gap (Round 44).
+- Divine Sacrifice by the clock in P4: Hand Pulse deaths a kill 1.3, over its 0.7 (Round 45).
 
 **User answers in force.**
 
@@ -81,9 +82,9 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 - Priests keep Hymn of Hope and the second Shadowfiend for P4 (Q15). At 10: a warlock (Q12), the main tank on the Junk
   Bots (Q19).
 - Speedrun study, proposal 11 (2026-12-23): Divine Sacrifice after the first barrage of P2 and P4, even at full raid
-  health, and the paladin must live through it. 20 and 21 (P3 and P4 targets) are for a later round.
+  health, and the paladin must live through it. P4's half met its back-out (Round 45). 20 and 21 (P3 and P4 targets) are for a later round.
 
-**Open questions.** The main tank's cast in P4, see Round 44.
+**Open questions.** None: round 44's, on the main tank's cast in P4, went out with it.
 
 **Stuck watch.** P2 storm: no further code there without a user pick. Hand Pulse (r15, r21, r33): one more pick calls
 stuck, as does a third Self Repair pick, a fifth on Water Spray or a fourth on P4 mines.
@@ -145,3 +146,26 @@ read as "has it ready". Is that right, or should A use one cast in P4? *Recommen
 cast it in P4 in 15 of 20 pulls without dying within 15 s, and now the damage transfer comes off at once.
 
 **Shared code:** none changed; `RaidDefensive.cpp` is only called.
+
+## Round 45 (window 213 on `d7cf9fb65`, 30 valid pulls)
+
+**Verdict on round 44.** 26 kills of 30 (52 of 60 before), A 9, B 8, C 9 of 10, clean 22, report median 9:07 (9:04), 203
+deaths (417 in 60). `--sacrifice`:
+
+| Measure | Now | Before | Line |
+|---|---|---|---|
+| P2 job cast, after the phase starts | 44.1 s, 30 of 30 pulls | none | 8 of 10: met |
+| Dead 50-80 s into P2, a pull | 0.8 | 1.8 (window 199) | under 0.8: at it |
+| Caster dead within 15 s | 0 in 77 job casts | 0 | held |
+| Second P2 cast: bots covered | 56% (10 casts, A) | none | over a third: held |
+| Hand Pulse deaths in P4, a kill | 1.31 | 0.59-0.69 | over 0.7: **back out the P4 slots** |
+| Dead in P4 before its first beams end | 15 in 30 | 20 in 59 | 30 in 60: at it |
+
+Three kills carry 24 of the 34 (7, 8 and 9 dead). In `603_139` 7 were dead before the first beams ended, with the spell
+kept for the slots; in `603_140` and `603_149` they fell within 15 s of the beams, under Divine Guardian. A pull, Hand
+Pulse killed 2.8 as before.
+
+**Done by it:** P4's slots, its caster rule for the tanks holding parts and its hold are out (`MimironRaidCover.cpp`); the
+class node casts freely in P4, as before round 44. P2 is unchanged.
+
+**Next window should show:** P2 as now, Hand Pulse back at 0.7 a kill or fewer.
