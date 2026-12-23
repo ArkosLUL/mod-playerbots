@@ -75,6 +75,14 @@ bool ThorimGauntletGiantHold(PlayerbotAI* botAI, Player* bot, Position& out);
 
 bool ThorimGiantWalkBooked(LastMovement const& booking);
 
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_TRAIL_RANGE = 32.0f;
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_TRAIL_CLEARANCE = 14.0f;
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_DOOR_REACH = 12.0f;
+
+bool ThorimGiantClimbing(Player const* bot);
+Unit* ThorimClimbTrailed(PlayerbotAI* botAI, Player* bot);
+bool ThorimClimbTrailStep(PlayerbotAI* botAI, Player* bot, Position& out);
+
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_RANGE = 30.0f;
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_MELEE_MARGIN = 1.0f;
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_LIFT = 3.0f;

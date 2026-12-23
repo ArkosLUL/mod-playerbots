@@ -280,6 +280,8 @@ extern const Position ULDUAR_THORIM_PHASE2_MELEE2_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_MELEE3_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_OFFTANK_SPOT;
 extern const Position ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT;
+extern const Position ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT;
+extern const Position ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT;
 
 enum class ThorimSquad : uint8
 {

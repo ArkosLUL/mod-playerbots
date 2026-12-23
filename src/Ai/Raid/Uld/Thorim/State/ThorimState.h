@@ -128,6 +128,8 @@ struct ThorimEncounterState
 
     ObjectGuid runeGiantGuid;
     uint32 runeGiantScanMs = 0;
+    RaidObs::ObsValue<bool> giantClimb{"thorim.giantclimb"};
+    uint32 giantClimbScanMs = 0;
 
     ObjectGuid colossusDoorsGuid;
     ObjectGuid giantDoorsGuid;

@@ -274,7 +274,8 @@ void TrackThorimGauntletUnreachable(ThorimEncounterState& state, PlayerbotAI* bo
 bool ThorimUnreachableStepAllowed(Player* bot, Unit* boss, float x, float y)
 {
     if (boss->GetEntry() == NPC_ANCIENT_RUNE_GIANT)
-        return ThorimInRampBox(x, y);
+        return ThorimInRampBox(x, y) ||
+               ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT.GetExactDist2d(x, y) <= ULDUAR_THORIM_RUNE_GIANT_DOOR_REACH;
 
     if (IsThorimGauntletMob(boss))
         return ThorimInRampBox(x, y) ||

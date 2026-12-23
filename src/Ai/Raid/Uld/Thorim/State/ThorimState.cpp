@@ -304,6 +304,8 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.colossusScanMs = 0;
     state.runeGiantGuid.Clear();
     state.runeGiantScanMs = 0;
+    state.giantClimb = false;
+    state.giantClimbScanMs = 0;
     state.squads.clear();
     state.squadsAssigned = false;
     state.sifJoined = false;

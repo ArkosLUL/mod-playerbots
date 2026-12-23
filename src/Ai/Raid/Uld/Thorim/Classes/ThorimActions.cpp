@@ -241,6 +241,17 @@ bool ThorimGauntletPositioningAction::Execute(Event /*event*/)
         return true;
     }
 
+    if (ThorimClimbTrailed(botAI, bot))
+    {
+        Position trail;
+        if (!ThorimClimbTrailStep(botAI, bot, trail))
+            return false;
+
+        ThorimReleaseStalledWalk(botAI, bot);
+        return MoveTo(bot->GetMapId(), trail.GetPositionX(), trail.GetPositionY(), trail.GetPositionZ(), false, false,
+                      false, true, MovementPriority::MOVEMENT_COMBAT, true);
+    }
+
     uint8 index = 0;
     bool leftLane = false;
     if (ThorimGauntletLaneIndex(leader, index, leftLane))
@@ -375,6 +386,9 @@ bool ThorimGauntletLeadAction::Execute(Event /*event*/)
 
     if (ThorimGauntletGiantHold(botAI, bot, next))
     {
+        if (ThorimGiantClimbing(bot))
+            return BackGiantTo(ThorimGauntletGiantHeld(botAI, bot), next);
+
         LastMovement& booking = AI_VALUE(LastMovement&, "last movement");
         if (ThorimGiantWalkBooked(booking))
             booking.priority = MovementPriority::MOVEMENT_NORMAL;
