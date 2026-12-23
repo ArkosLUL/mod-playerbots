@@ -438,7 +438,7 @@ A on `9c5770c57` and is done. Round B merged: Freya r23 `370809452`, General Vez
 r18 `8064c29b3`, Algalon r49 `73429bd0b`, Thorim r70 `c117d1567`, Mimiron r44
 `cae7cdec2`, the Lich King r38 `d7cf9fb65`. Window 213 ran on the last one and is
 done: **the loop is stopped** until the user orders another round, whose first
-builds are 404's four and 405's two.
+builds are 404's four and 405's three.
 
 Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
 for the Lich King. Per boss figures are in the polish logs.
@@ -3678,9 +3678,19 @@ proposal of the study is agreed.
       the doors, the tank 26 yd from them, in a 20 s fight. So the walk on is
       about 23 yd shorter, 3-4 s. Melee follow behind him, healers keep 15 yd
       off the tank (Smash cone).
-      Open, not decided: the same for the Ancient Rune Giant. He dies at the
-      hold spot, 55 yd from his doors ((2135.08, -417.905)), and lives 19 s
-      (p50) after the last add beside him; the tank's 27 s start there.
+    - **Thorim: the same for the Ancient Rune Giant** ("Agree with the idea of
+      backpedaling to the door"): still pulled down to the hold spot first, then
+      from the last add's death walked back up to his doors ((2135.08,
+      -417.905)). p50 over 64 pulls, seconds from the Colossus's death: pulled
+      16.5 at 22 yd from the doors, the tank at the hold spot 21.0, the last of
+      three adds dead 26.8 with him at 99%, dead 47.4 at 54 yd from the doors;
+      the tank's 27 s run starts there.
+      The user asked why he is held so far down: at the last add's death ranged
+      stand 83 yd from the doors, melee 68, so the hold spot is just in range.
+      The pull down costs no damage (nobody is on him before the adds are dead).
+      Held at the doors throughout, the squad would walk 7-8 s without a target
+      and the tank's run shorten by as much: no gain. Down and back up saves an
+      estimated 5-7 s.
     - **Lich King: no cheats** ("remove them, we need to properly handle this
       mechanic like a real raid does"). Remove `lk.floorsnap`, both floors, and
       `IccRaidCheat` with it (no other caller). It fired 901 times in 29 of 60
