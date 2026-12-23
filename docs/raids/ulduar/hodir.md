@@ -415,9 +415,8 @@ pinned. **The shed breaks only a channel**: a normal cast ends and then walks, b
 Drain Soul held one from 3 stacks to 5, the freeze cast added two, and the 7-stack tick killed it.
 
 **A walk stopped short is never issued again on its own**
-([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)): a mage's Mana Sapphire stopped
-it 6.5 yd short of its dodge between two landed drifts, and a Disengaged hunter was refused its way
-back into the shelter. `ReleaseStalledWalk` clears `last movement` once the bot has stood still
+([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)): a Disengaged hunter was refused
+its way back into the shelter. `ReleaseStalledWalk` clears `last movement` once the bot has stood still
 `ULDUAR_HODIR_STALL_MS` 500 short of the dodge's destination, the shelter or a shed leg.
 
 **Biting Cold sheds on two moving ticks in a row** (table); any stationary tick between resets that

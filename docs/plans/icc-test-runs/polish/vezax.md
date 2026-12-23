@@ -45,7 +45,7 @@ the rows with figures were measured again.
 | 9, 10 | The camp stays on past 45 yd once joined; mark spots are checked from him | Holds |
 | 12 | Beacon and Sacred Shield on the main tank | Holds |
 | 13 | A crash after the Animus phase's mark: the group turns away from the marked bot | Holds |
-| 14, 15 | No healthstone mid-escape, stalled walks sent again; kick duty only to a bot that can kick | Holds |
+| 14, 15 | No healthstone mid-escape, stalled walks sent again; kick duty only to a bot that can kick | Holds; the healthstone hold was removed on 2026-12-23, since using one no longer stops a walk |
 | 16 | Vampiric Blood and the priests' externals for the late surge | Works: no main tank died in 30 late surges (8 of 24 before); 43 externals on him in them |
 | 17 | Burst cooldowns wait for the Animus | Works: 1,589 of 1,941 were ready at the spawn, 3 first uses went on Vezax; the Animus loses 1.37 %/s in its first 30 s (1.08-1.35 before) |
 | 18 | The tank gets 6 s alone on the Animus, 10 s at most | Holds (verdict below) |

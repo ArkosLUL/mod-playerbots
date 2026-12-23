@@ -267,8 +267,7 @@ char const* ReadyConsumable(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     for (char const* name : {"healthstone", "healing potion"})
     {
-        bool const blocked = !std::strcmp(name, "healthstone") ? bot->isMoving() : bot->GetLastPotionId() != 0;
-        if (blocked)
+        if (!std::strcmp(name, "healing potion") && bot->GetLastPotionId())
             continue;
 
         Action* action = context->GetAction(name);

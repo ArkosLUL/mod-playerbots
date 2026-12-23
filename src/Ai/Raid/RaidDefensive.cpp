@@ -339,20 +339,15 @@ bool ItemCoolingDown(Player* bot, Item* item)
     return false;
 }
 
-// Not on the move: using an item stops the bot, mid dodge too
 bool HealthstoneReady(PlayerbotAI* botAI)
 {
-    Player* bot = botAI->GetBot();
-    if (bot->isMoving())
-        return false;
-
     AiObjectContext* context = botAI->GetAiObjectContext();
     Action* action = context->GetAction("healthstone");
     if (!action || !action->isPossible() || !action->isUseful())
         return false;
 
     std::vector<Item*> const items = context->GetValue<std::vector<Item*>>("inventory items", "healthstone")->Get();
-    return !items.empty() && !ItemCoolingDown(bot, items.front());
+    return !items.empty() && !ItemCoolingDown(botAI->GetBot(), items.front());
 }
 
 bool PersonalRunning(Player* bot)

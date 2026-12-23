@@ -230,7 +230,7 @@ plugs in by predicting its own hit and wiring the two nodes and the holds below.
   cover, which moving would break.
 - **Personal**: from 1 s before the first damage to its end, when what the hit leaves the bot is
   under 25% of its health: `NextMagicDefensive` for the rest of the hit; on a lethal hit with no row,
-  Dispersion, then `GetSelfImmunitySpell`, then a healthstone (not on the move). Nothing while
+  Dispersion, then `GetSelfImmunitySpell`, then a healthstone. Nothing while
   Anti-Magic Shell, Cloak, Dispersion, Ice Block or Divine Shield runs or while it channels a cover.
   A Legion Flame carrier under 50% counts the rest of its trail the same way. An Inferno running on
   others but not on the bot gives it no hit.

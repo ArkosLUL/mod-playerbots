@@ -35,7 +35,6 @@ bool TryGetVezaxShadowCrashImpact(PlayerbotAI* botAI, Position& impact);
 bool VezaxWalkMeetsShadowCrash(PlayerbotAI* botAI, Position const& destination);
 bool VezaxReachSpellMeetsShadowCrash(PlayerbotAI* botAI);
 bool VezaxMarkWalkMeetsShadowCrash(PlayerbotAI* botAI);
-bool VezaxEscapeUnderway(PlayerbotAI* botAI);
 
 bool VezaxDodgesShadowCrash(Player* bot);
 bool TryGetVezaxDodgeSpot(Player* bot, Position const& impact, Position& spot);

@@ -213,12 +213,10 @@ melee break off it as off anyone. Its spot is measured from him and he follows i
 marked DK main tank walked him from y 89 to y 17 in 10 s, past the berserk line at y 20, and the raid
 was dead a minute later.
 
-**A walk out of the leech or a blast holds the healthstone** (`vezax escape healthstone hold`: moving
-while marked, breaking off a marked ally or within a crash's 11 yd), and the mark, break and dodge
-actions re-send a walk stalled 500 ms past its last move.
-[`UseItem` stops a moving bot for a healthstone](../../engine/pitfalls.md#movement-that-silently-no-ops)
-and its AI then idles a global cooldown: a marked melee at 24% stopped 1.6 yd into its walk, in the
-ball, for the rest of the debuff, its walk refused as a repeat, and its second tick killed two melee.
+**The mark, break and dodge actions re-send a walk stalled 500 ms past its last move**, which `MoveTo`
+otherwise [refuses as a repeat](../../engine/pitfalls.md#movement-that-silently-no-ops): a marked melee
+stopped 1.6 yd into its walk (by a healthstone, which no longer stops one) stood in the ball for the
+rest of the debuff, and its second tick killed two melee.
 
 ## Shadow Crash
 

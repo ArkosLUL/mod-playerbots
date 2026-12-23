@@ -251,9 +251,9 @@ Tank and raid spots are reach-then-hold, re-walked only past twice the tolerance
 yard of drift restarts the spline, and a moving bot never casts or kicks Lightning Whirl.
 
 **A stopped walk to the tank spot is re-sent on its second still tick**: `MoveTo` refuses the same
-point for `MaxWaitForMove` ([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)),
-and a healthstone used on the move stops the bot. The first still tick goes to the lower nodes, or
-the healthstone, ranked below the walk, stops every re-sent one. It matters most after a Soulstone,
+point for `MaxWaitForMove` ([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)).
+The first still tick goes to the lower nodes, or one that stops the bot, as a healthstone once did,
+stops every re-sent walk. It matters most after a Soulstone,
 which raises a carrier on the Meltdown point, often out of every healer's reach: on 22 Nov two stood
 there 4.8 s, 42–63 yd from the healers, and a bear at 8–20% died to two High Voltage ticks, a charge
 for a Steelbreaker at 4.4%.

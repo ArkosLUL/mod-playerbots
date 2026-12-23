@@ -58,7 +58,7 @@ One lead, no split: every change sits in the stem's one state, scan and tick.
 | Dais nodes within 28 yd of his spot held for melee in his phase | WT diagram (melee spread area on the dais), WT and Wowhead (melee to the back) | ranged anywhere |
 | A runner with no free node takes the reachable node with the fewest hits, sharing one if it must | 72039 hits only players within 30 yd of him, 72038 12 yd | stay put (r9) |
 | Soakers keep soaking through an Empowered Shock Vortex cast | 25H Inferno unsoaked 132k against 8k a shared vortex | release them |
-| Inferno victim: magic row but Cloak of Shadows, Dispersion, never an immunity or a healthstone | Flames 71393 `SPELL_ATTR0_NO_IMMUNITIES` and `SPELL_ATTR3_ALWAYS_HIT`; Wowhead (Divine Guardian, Dispersion); the victim mostly walks, which an item use stops | `GetRaidPersonalDefensive`, whose lethal branch spends an immunity |
+| Inferno victim: magic row but Cloak of Shadows, Dispersion, never an immunity or a healthstone | Flames 71393 `SPELL_ATTR0_NO_IMMUNITIES` and `SPELL_ATTR3_ALWAYS_HIT`; Wowhead (Divine Guardian, Dispersion); the victim mostly walks, which an item use stopped then | `GetRaidPersonalDefensive`, whose lethal branch spends an immunity |
 | Glittering Sparks dispelled by the nearest priest or paladin bot within 30 yd, no walk, no Mass Dispel | WT, Wowhead (dispel at once); nodes block reach; the cone mostly hits his tank | Mass Dispel on three carriers |
 | No Berserk pacing | 10 min Berserk on all three; lust already in Keleseth's phase | a late lust |
 | A braked bot idles rather than hitting another prince | damage on a prince without the Invocation is threat only | let it hit the others |

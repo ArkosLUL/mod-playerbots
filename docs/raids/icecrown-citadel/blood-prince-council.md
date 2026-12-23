@@ -490,7 +490,7 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   failed every pull. A shooter whose node is out of the bomb's reach still leaves it mid-cast.
 - A healer node reaches only some tank spots, so a far tank relies on half the healers.
 - No personal defensive on the Inferno catch for a class with no magic row (warlock, hunter, mage, rogue),
-  and no healthstone: the victim mostly walks, and an item use stops it.
+  and no healthstone, a choice from when using one stopped the victim's walk.
 - The soak path is the straight line from the ball to its victim; a kiting victim bends it. The
   fallback node can hop as players move. A victim in the Taldaram-phase stack, 27 yd off his spot,
   leaves about 10 yd of path to soak on, none once he is dragged within 17 yd of it.

@@ -124,8 +124,8 @@ charged to him and died short of it. **Once phased, step 8 yd off the hole**: st
 the phase means phased again within a second for 10 s, and the hole is invisible from inside, so the exit
 reads the cached position. Phased bots are left out of the `Exclusive` because phase-16 Dark Matter (33089, 8
 static spawns on the star points) attacks them in the void. Until 8 yd out only the exit runs
-(`AlgalonLeaveFieldMultiplier`; an `Exclusive` holds movement alone): a Chain Heal started on phasing and a
-mana gem stopping the walk left 11 bots phased again.
+(`AlgalonLeaveFieldMultiplier`; an `Exclusive` holds movement alone): a Chain Heal started on phasing, and a
+mana gem while those still stopped a walk, left 11 bots phased again.
 
 **Phased melee don't walk back to him in the void.** `dps assist` picks its Dark Matters, so melee stand a median
 20-29 yd from him at the strip, 6-11% in his reach 1 s later. A walk to 3 yd inside that reach (`algalon.spot`
@@ -874,7 +874,7 @@ ends, casts the cheapest that leaves it alive, once per
 star and none while one runs: Shadow Ward, Anti-Magic Shell (by id 48707: [the name misses](../../engine/pitfalls.md#names-fail-silently-at-runtime)), Barkskin,
 Shamanistic Rage, Cloak of Shadows (a 90% resist, not a cut), Icebound Fortitude, Dispersion (never the
 disperser's, nor one not back for the next soak), Divine Protection, Ice Block. The immunities
-held 20 s before the cast left four dying 0.4-0.9 s before it with one ready. With none that saves it, a healthstone (not on the move: it stops the bot),
+held 20 s before the cast left four dying 0.4-0.9 s before it with one ready. With none that saves it, a healthstone,
 else a healing potion unless it drank any potion this fight, the pull's Potion of Speed included (a
 [lockout no cooldown shows](../../engine/pitfalls.md#things-the-bot-cannot-see): picked, it broke casts for
 nothing), when 3.5 k lands whole and lifts it over the line: warriors, hunters, elemental and

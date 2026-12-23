@@ -180,11 +180,13 @@ oil vs sharpening stone, so the two stay consistent.
 `IsDpsCooldownAction` every per-boss window. The `OffensivePotionTrigger` expresses "want to" (DPS, in
 combat, boss target) behind its own dwell (above); the multipliers decide "not yet".
 
-**An instant potion doesn't stop a moving bot.** `UseItemAction::UseItem` stops a moving bot and
+**An instant consumable doesn't stop a moving bot.** `UseItemAction::UseItem` stops a moving bot and
 fails, so on any walk that yields its tick the action re-fired every tick and stopped it every time,
-never drinking (Yogg-Saron ranged crossed the brain level at ~3 yd/s that way). Items whose on-use
-spells all lack cast time and channel and that are potions (`IsPotion`) skip the stop; food, drink,
-bandages and cast-time items keep it ([pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops)).
+never using the item (Yogg-Saron ranged crossed the brain level at ~3 yd/s that way). Consumables
+whose spells all lack a cast time, a channel and an aura that moving breaks (`CanUseOnTheMove`:
+healthstones, mana gems, flasks, nearly every potion, elixir and scroll) skip the stop; food, drink,
+bandages, cast-time items and non-consumables keep it
+([pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops)).
 
 **Expansion gating.** `RequiredLevel` alone would let a level-68-70 bot drink WotLK potions.
 `RandomItemMgr::IsAllowedForLevelExpansion(itemId, level)` is the shared rule: up to level 60 an item

@@ -413,11 +413,11 @@ portal this way.
 - **A walk stopped short is never re-issued.** The same check refuses an *exact* repeat for
   `MaxWaitForMove` (5000 ms) whether or not the bot is still moving, and before any priority test,
   so an action that holds its destination gets `Duplicate` while the bot stands wherever something
-  stopped it: `UseItemAction::UseItem` stops a moving bot for anything but an instant potion (a mana
-  gem runs at relevance 90), and Disengage throws a hunter back. Hodir lost a mage 6.5 yd short of
-  its dodge and a hunter out of its shelter that way. Clear `last movement` once the bot has stood
-  still a beat past the issue (`ReleaseStalledWalk`, 500 ms). The flip side: `Duplicate` on a bot
-  still moving means it is already walking there, not that the move was refused.
+  stopped it: `UseItemAction::UseItem` stops a moving bot for anything but an
+  [instant consumable](../systems/consumables-and-burst.md), and Disengage throws a hunter back (one
+  stood outside Hodir's shelter that way). Clear `last movement` once the bot has stood still a beat
+  past the issue (`ReleaseStalledWalk`, 500 ms). The flip side: `Duplicate` on a bot still moving
+  means it is already walking there, not that the move was refused.
 
 - **A dodge must clear more than its own trigger radius.** `FindNearestPositionClearOfHazards` rings
   outward and returns the *first* clear spot, so a bot on the rim of a hazard it clears by one yard

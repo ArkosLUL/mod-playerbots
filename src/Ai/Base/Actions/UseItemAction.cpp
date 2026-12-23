@@ -18,27 +18,30 @@
 
 namespace
 {
-
-// An instant potion works at a run. Stopping for one cost far more than the potion: the action fails
-// on the stop, retries the next tick the bot walks again, and stopped it every time.
-bool UsableOnTheMove(ItemTemplate const* proto)
+bool CanUseOnTheMove(ItemTemplate const* proto)
 {
-    if (!proto->IsPotion())
+    if (proto->Class != ITEM_CLASS_CONSUMABLE)
         return false;
 
-    for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
+    constexpr uint32 brokenByMovement =
+        AURA_INTERRUPT_FLAG_MOVE | AURA_INTERRUPT_FLAG_TURNING | AURA_INTERRUPT_FLAG_NOT_SEATED;
+
+    bool hasSpell = false;
+    for (auto const& itemSpell : proto->Spells)
     {
-        if (proto->Spells[i].SpellId <= 0)
+        if (itemSpell.SpellId <= 0)
             continue;
 
-        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(proto->Spells[i].SpellId);
-        if (!spellInfo || spellInfo->CalcCastTime() || spellInfo->IsChanneled())
+        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(itemSpell.SpellId);
+        if (!spellInfo || spellInfo->CalcCastTime() || spellInfo->IsChanneled() ||
+            (spellInfo->AuraInterruptFlags & brokenByMovement))
             return false;
+
+        hasSpell = true;
     }
 
-    return true;
+    return hasSpell;
 }
-
 }  // namespace
 
 static constexpr uint32 SPELL_LEARNING_1 = 483;
@@ -333,7 +336,7 @@ bool UseItemAction::UseItem(Item* item, ObjectGuid goGuid, Item* itemTarget, Uni
     bot->ClearUnitState(UNIT_STATE_CHASE);
     bot->ClearUnitState(UNIT_STATE_FOLLOW);
 
-    if (bot->isMoving() && !UsableOnTheMove(item->GetTemplate()))
+    if (bot->isMoving() && !CanUseOnTheMove(item->GetTemplate()))
     {
         bot->StopMoving();
         botAI->SetNextCheckDelay(sPlayerbotAIConfig.GlobalCoolDown);
