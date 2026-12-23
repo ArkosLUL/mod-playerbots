@@ -160,8 +160,9 @@ centre → east wall → centre. The chain's worst leg clears a bunny by **15.8 
   in 61 pulls.
 - **Speed cannot cut a corner** (`RushThorimBalcony`: Nitro Boosts, once they end a rogue's Sprint or a
   cat's Dash, none on the last leg): each leg is one pathed walk ending on its waypoint, and the next is
-  ordered only from inside that waypoint's tolerance. The class strategies' own Sprint and Dash wait for
-  the boots to end, and a cat stays in form.
+  ordered only from inside that waypoint's tolerance. `thorim gauntlet sprint hold` saves Sprint and Dash
+  for this run: spent at the pull or on a corridor walk, neither was ready when the Giant died (p50 169 s
+  and 24 s after the last use, on 180 s and ~145 s cooldowns). A cat stays in form for it.
 - **The drop to the arena still walks the chain once Thorim is down.** The jump edge sits on the
   centreline with both bunnies, and taken straight, ten bots stood 5-12 yd off a bunny, stunned up to 15 s.
 - **The jump fires on distance to `ULDUAR_THORIM_JUMP_START_POINT`, never on the step latch alone**: a
