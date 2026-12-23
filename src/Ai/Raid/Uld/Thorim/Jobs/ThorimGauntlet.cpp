@@ -623,6 +623,22 @@ bool ThorimGiantClimbing(Player const* bot)
     return state && state->giantClimb;
 }
 
+namespace
+{
+Player* ThorimGiantTank(Unit const* giant)
+{
+    Unit* victim = giant ? giant->GetVictim() : nullptr;
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    return holder && PlayerbotAI::IsTank(holder) ? holder : nullptr;
+}
+}
+
+Player* ThorimGauntletTrailed(PlayerbotAI* botAI, Player* bot)
+{
+    Player* tank = ThorimGiantClimbing(bot) ? ThorimGiantTank(GetThorimAncientRuneGiant(botAI)) : nullptr;
+    return tank ? tank : ThorimGauntletLeader(botAI);
+}
+
 Unit* ThorimClimbTrailed(PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot || !ThorimGiantClimbing(bot) || !bot->IsAlive() || !PlayerbotAI::IsRangedDps(bot) ||
@@ -657,8 +673,13 @@ bool ThorimClimbTrailStep(PlayerbotAI* botAI, Player* bot, Position& out)
         return bot->GetExactDist2d(&camp) > ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE;
     }
 
-    return away > ULDUAR_THORIM_RUNE_GIANT_TRAIL_CLEARANCE + ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE &&
-           ThorimPathShortOf(bot, giant->GetPosition(), ULDUAR_THORIM_RUNE_GIANT_TRAIL_CLEARANCE, out);
+    if (away <= ULDUAR_THORIM_RUNE_GIANT_TRAIL_CLEARANCE + ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE)
+        return false;
+
+    if (!ThorimPathShortOf(bot, giant->GetPosition(), ULDUAR_THORIM_RUNE_GIANT_TRAIL_CLEARANCE, out))
+        out = giant->GetPosition();
+
+    return true;
 }
 
 namespace
@@ -776,7 +797,7 @@ bool IsThorimGauntletFollowDue(PlayerbotAI* botAI, Player* bot)
     if (GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet)
         return false;
 
-    Player* leader = ThorimGauntletLeader(botAI);
+    Player* leader = ThorimGauntletTrailed(botAI, bot);
     if (!leader || leader == bot)
         return false;
 
@@ -864,7 +885,7 @@ void LatchThorimGiantClimb(ThorimEncounterState& state, PlayerbotAI* botAI, Play
         return;
     }
 
-    if (state.giantClimb || !ThorimGauntletGiantHeld(botAI, bot) ||
+    if (state.giantClimb || (giant->GetVictim() != bot && !ThorimGiantTank(giant)) ||
         getMSTimeDiff(state.giantClimbScanMs, getMSTime()) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
         return;
 

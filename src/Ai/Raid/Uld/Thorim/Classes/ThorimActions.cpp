@@ -221,7 +221,7 @@ bool ThorimGauntletPositioningAction::Execute(Event /*event*/)
 {
     FollowMasterStrategy followMasterStrategy(botAI);
 
-    Player* leader = ThorimGauntletLeader(botAI);
+    Player* leader = ThorimGauntletTrailed(botAI, bot);
     if (!leader || leader == bot)
         return false;
 

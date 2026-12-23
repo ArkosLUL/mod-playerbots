@@ -80,6 +80,7 @@ inline constexpr float ULDUAR_THORIM_RUNE_GIANT_TRAIL_CLEARANCE = 14.0f;
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_DOOR_REACH = 12.0f;
 
 bool ThorimGiantClimbing(Player const* bot);
+Player* ThorimGauntletTrailed(PlayerbotAI* botAI, Player* bot);
 Unit* ThorimClimbTrailed(PlayerbotAI* botAI, Player* bot);
 bool ThorimClimbTrailStep(PlayerbotAI* botAI, Player* bot, Position& out);
 
