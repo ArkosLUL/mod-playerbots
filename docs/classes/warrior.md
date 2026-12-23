@@ -90,7 +90,7 @@ melee` → reach melee 21) and `WarriorAoeStrategy` (the `medium aoe` rows above
   (Rend's cost; Tactical Mastery adds 5 per rank), and the excess lost is worth less than the strike.
   Bleed-immune targets get no Rend (`ShouldCastRend`), or the dance would repeat all fight. No AoE gate either. Cost:
   Pummel and Intercept are unavailable for that ~1s.
-- **Death Wish waits out Hysteria** (`DeathWishTrigger`):
+- **Death Wish waits out Hysteria** (`CastDeathWishAction::isUseful`):
   [each removes the other](deathknight.md#blood-hysteria).
 
 ### Off-GCD abilities

@@ -58,9 +58,10 @@ burst gate times it ([consumables-and-burst.md](../systems/consumables-and-burst
   hunters). No candidate, no cast: never the tank or the DK itself.
 - Solo: the DK itself.
 - `CanReceiveHysteria`: alive, without Hysteria or a buff the core won't stack with it (`spell_group`
-  1107). Hysteria and Death Wish remove each other, so
-  [warriors hold Death Wish](warrior.md#decisions) meanwhile; Avenging Wrath blocks Hysteria and
-  removes it; Hysteria removes The Beast Within and blocks it.
+  1107). Hysteria and Death Wish remove each other; Avenging Wrath blocks Hysteria and removes it;
+  Hysteria removes The Beast Within and blocks it.
+- **Death Wish and Avenging Wrath wait out Hysteria** in `isUseful`, not the trigger: a cast queued
+  before Hysteria lands [outlives its trigger](../engine/action-selection.md#the-selection-loop).
 
 ## Open
 

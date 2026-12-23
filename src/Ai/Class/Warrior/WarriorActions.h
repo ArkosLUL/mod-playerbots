@@ -144,6 +144,7 @@ class CastDeathWishAction : public OffGlobalCooldownAction<CastBuffSpellAction>
 {
 public:
     CastDeathWishAction(PlayerbotAI* botAI) : OffGlobalCooldownAction<CastBuffSpellAction>(botAI, "death wish") {}
+    bool isUseful() override;
 };
 
 class CastRecklessnessAction : public OffGlobalCooldownAction<CastBuffSpellAction>

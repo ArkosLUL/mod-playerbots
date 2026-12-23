@@ -100,7 +100,7 @@ Inherited from `GenericPaladinStrategy`: `hand of sacrifice on party` 93,
 | **Lay on Hands** | Forbearance guards on both variants |
 | **Divine Favor** | `party member critical health` @35.5. `PaladinBoostStrategy::InitTriggers` is empty |
 | **Divine Protection** | **Open**: no direct trigger; reachable only as the `/*A*/` fallback of `divine shield` |
-| **Avenging Wrath** | On the burst registry, with a healer exemption ([consumables](../systems/consumables-and-burst.md#the-burst-gate)) |
+| **Avenging Wrath** | On the burst registry, with a healer exemption ([consumables](../systems/consumables-and-burst.md#the-burst-gate)); [waits out Hysteria](deathknight.md#blood-hysteria), which it would remove |
 
 ## Traps
 
