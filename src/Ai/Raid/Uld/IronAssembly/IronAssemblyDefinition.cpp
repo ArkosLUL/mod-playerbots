@@ -152,6 +152,11 @@ void DefineIronAssembly(EncounterBuilder& e)
     e.Block("iron assembly rune of power hold", Role::Ranged, IronAssemblyOnRuneOfPower,
             Family::Flee | Family::RunAway | Family::Blink | Family::Disengage);
 
+    e.Block("iron assembly caster walk hold", Role::Ranged, IronAssemblyCasterWalking,
+            Family::Reach | Family::ReachHeal);
+
+    e.Block("iron assembly healer stand", Role::Heal, IronAssemblyHealerStands, Family::Reach);
+
     e.Block("iron assembly nature aspect hold", Role::Any, IsIronAssemblyNatureHunter, 0,
             {"aspect of the viper", "aspect of the dragonhawk", "aspect of the hawk", "aspect of the monkey",
              "aspect of the cheetah", "aspect of the pack"});

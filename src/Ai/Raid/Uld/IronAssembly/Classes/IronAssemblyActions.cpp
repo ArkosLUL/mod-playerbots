@@ -149,15 +149,16 @@ bool IronAssemblyTankAssignmentAction::Execute(Event /*event*/)
         return WalkToSpot(step);
     }
 
-    if (!TryGetIronAssemblyBossTankSpot(botAI, boss, spot))
+    float tolerance = 0.0f;
+    if (!TryGetIronAssemblyTankSpot(botAI, bot, spot, &tolerance))
         return false;
 
     float const distance = bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY());
 
-    if (_spotReached && distance > ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE * 2.0f)
+    if (_spotReached && distance > tolerance * 2.0f)
         _spotReached = false;
 
-    if (_spotReached || distance <= ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE)
+    if (_spotReached || distance <= tolerance)
     {
         _spotReached = true;
         _stallSeen = false;

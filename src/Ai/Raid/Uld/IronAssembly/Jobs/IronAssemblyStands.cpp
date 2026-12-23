@@ -10,6 +10,7 @@
 #include "Group.h"
 #include "IronAssemblyFocus.h"
 #include "IronAssemblyNature.h"
+#include "IronAssemblySettle.h"
 #include "IronAssemblyState.h"
 #include "IronAssemblyTanks.h"
 #include "Map.h"
@@ -418,7 +419,7 @@ static char const* PlaceIronAssemblySoakStand(Player* bot, std::vector<Position>
                : "floor";
 }
 
-static char const* RefuseIronAssemblyRune(PlayerbotAI* botAI, Position const& healers, IronAssemblySoakRune& soak)
+static char const* RefuseIronAssemblyRune(PlayerbotAI* botAI, IronAssemblySoakRune& soak)
 {
     Position const opening =
         IronAssemblyPositionAt(ULDUAR_IRON_ASSEMBLY_STACK_BEARING, ULDUAR_IRON_ASSEMBLY_STACK_RADIUS);
@@ -437,8 +438,10 @@ static char const* RefuseIronAssemblyRune(PlayerbotAI* botAI, Position const& he
             ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE)
         return "overload";
 
-    return healers.GetExactDist2d(soak.stand.GetPositionX(), soak.stand.GetPositionY()) >
-                   ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_HEALER_REACH
+    Position healers;
+    return GetIronAssemblyScan(botAI).HealersAt(healers) &&
+                   healers.GetExactDist2d(soak.stand.GetPositionX(), soak.stand.GetPositionY()) >
+                       ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_HEALER_REACH
                ? "healers"
                : nullptr;
 }
@@ -451,10 +454,6 @@ static bool PickIronAssemblySoakRune(PlayerbotAI* botAI, IronAssemblySoakRune& s
     if (runes.empty())
         return false;
 
-    bool brundirLast = false;
-    IronAssemblyStackShift shift = IronAssemblyStackShift::None;
-    Position const healers = IronAssemblyShiftedStack(botAI, brundirLast, shift);
-
     IronAssemblyPowerRune const* shown = nullptr;
     bool found = false;
     for (IronAssemblyPowerRune const& rune : runes)
@@ -465,7 +464,7 @@ static bool PickIronAssemblySoakRune(PlayerbotAI* botAI, IronAssemblySoakRune& s
         placed.leftS = static_cast<float>(static_cast<int64>(rune.laidAt) - GameTime::GetGameTime().count()) +
                        ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_LIFETIME_S;
 
-        char const* const refusal = RefuseIronAssemblyRune(botAI, healers, placed);
+        char const* const refusal = RefuseIronAssemblyRune(botAI, placed);
         bool const newer = !shown || rune.laidAt > shown->laidAt;
         if (refusal ? found || !newer : found && !newer)
             continue;
@@ -535,6 +534,26 @@ bool IronAssemblyOnRuneOfPower(PlayerbotAI* botAI)
     return TryGetIronAssemblyCasterRune(botAI, bot, soak);
 }
 
+bool IronAssemblyCasterWalking(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!IronAssemblyTakesRaidSpot(botAI, bot) || !IronAssemblyFormationActive(botAI) ||
+        IsSteelbreakerEmpowered(botAI))
+        return false;
+
+    Position spot;
+    float tolerance = 0.0f;
+    Position step;
+    return TryGetIronAssemblyRaidSpot(botAI, bot, spot, &tolerance) &&
+           bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) > tolerance &&
+           TryGetIronAssemblyRouteStep(botAI, bot, spot, step);
+}
+
+bool IronAssemblyHealerStands(PlayerbotAI* botAI)
+{
+    return IronAssemblyFormationActive(botAI) && !IsSteelbreakerEmpowered(botAI);
+}
+
 static bool DeriveIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position& position, float& tolerance,
                                        char const*& how)
 {
@@ -554,6 +573,14 @@ static bool DeriveIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position
             position = soak.stand;
             tolerance = soak.tolerance;
             return true;
+        }
+
+        IronAssemblyStandState const stand = SettleIronAssemblyCaster(botAI, bot, position);
+        if (stand != IronAssemblyStandState::Nowhere)
+        {
+            how = stand == IronAssemblyStandState::Walk ? "walk" : "hold";
+            tolerance = ULDUAR_IRON_ASSEMBLY_STAND_TOLERANCE;
+            return stand == IronAssemblyStandState::Walk;
         }
 
         how = brundirLast ? IronAssemblySpotLabel(shift, "stack-late", "stack-late-rune",

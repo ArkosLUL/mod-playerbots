@@ -126,6 +126,15 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_STACK_RADIUS = 10.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_BRUNDIR_LAST_STACK_RADIUS = 3.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE = 3.0f;
 
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_TOLERANCE = 1.5f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_REACH_SLACK = 2.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_BOSS_GAP = 10.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_SEARCH_RADIUS = 50.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_MAX_FROM_ANCHOR = 40.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HEALER_REACH = 30.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_MOLGEIM_CASTER_REACH = 30.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_MOLGEIM_CASTER_PICK = 24.0f;
+
 inline constexpr float ULDUAR_IRON_ASSEMBLY_ARENA_RADIUS = 78.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_ARENA_HEIGHT = 10.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE = 4.0f;
@@ -170,6 +179,21 @@ struct IronAssemblyPowerRune
     time_t laidAt = 0;
 };
 
+enum class IronAssemblyStandState : uint8
+{
+    Hold,
+    Walk,
+    Nowhere,
+};
+
+struct IronAssemblyStand
+{
+    uint32 atMs = 0;
+    uint32 sweptAtMs = 0;
+    IronAssemblyStandState state = IronAssemblyStandState::Hold;
+    Position goal;
+};
+
 class IronAssemblyScan
 {
 public:
@@ -182,8 +206,25 @@ public:
 
     std::vector<IronAssemblyPowerRune> RunesOfPower();
 
+    bool CastersAt(Position& centre);
+    bool HealersAt(Position& centre);
+
+    IronAssemblyStand casterStand;
+    IronAssemblyStand tankStand;
+
 private:
+    struct Centre
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        uint8 members = 0;
+
+        void Add(Player* member);
+        bool At(Position& centre) const;
+    };
+
     void RefreshMembers();
+    void RefreshCentres();
     Unit* Resolve(ObjectGuid const& guid) const;
 
     PlayerbotAI* botAI;
@@ -198,6 +239,10 @@ private:
 
     uint32 runesOfPowerAtMs = 0;
     std::vector<IronAssemblyPowerRune> runesOfPower;
+
+    uint32 centresAtMs = 0;
+    Centre casters;
+    Centre healers;
 };
 
 IronAssemblyScan& GetIronAssemblyScan(PlayerbotAI* botAI);
