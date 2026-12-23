@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <string>
+#include <tuple>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -19,6 +20,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidTankDefensive.h"
+#include "SindragosaHeals.h"
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
@@ -33,6 +35,7 @@ constexpr uint32 COVER_FROM_MS = 18000;
 constexpr uint32 COVER_BUFFET_STACKS = 5;
 constexpr uint32 COVER_BARE_BUFFET_STACKS = 3;
 constexpr float COVER_RANGE = 40.0f;
+constexpr float COVER_LOW_PCT = 35.0f;
 constexpr uint32 SPELL_SG_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_SG_GUARDIAN_SPIRIT = 47788;
 constexpr uint32 SPELL_SG_HAND_OF_SACRIFICE = 6940;
@@ -196,7 +199,7 @@ char const* CoverSpell(Player* healer, Unit* holder)
     std::vector<char const*> names;
     if (healer->getClass() == CLASS_PRIEST)
         names = {"pain suppression", "guardian spirit"};
-    else if (healer->getClass() == CLASS_PALADIN)
+    else if (healer->getClass() == CLASS_PALADIN && healer->GetHealthPct() >= SACRIFICE_MIN_PCT)
         names = {"hand of sacrifice"};
 
     for (char const* name : names)
@@ -267,8 +270,9 @@ void AssignFreedom(SgState& st, Player* bot, std::vector<Player*> const& members
 void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now)
 {
     st.coverBy.Clear();
+    st.coverLow = false;
     Player* holder = PlayerOf(bot, st.holder);
-    if (!holder || !boss->IsInCombat() || Covered(holder))
+    if (!holder || !holder->IsAlive() || !boss->IsInCombat() || Covered(holder))
         return;
 
     bool const swapDue = st.swapper && !st.swapMissed;
@@ -276,25 +280,29 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
         CastingBreath(boss) || (st.lastBreathMs && getMSTimeDiff(st.lastBreathMs, now) >= COVER_FROM_MS);
     bool const last = st.phase == IccSindragosaPhaseId::Last && !swapDue && window &&
                       BuffetStacks(holder, boss) >= CoverStacks(holder);
-    if (!last && !ColdLanding(st, boss, now) && !FirstLanding(st, now))
+    st.coverLow = st.phase == IccSindragosaPhaseId::Last && holder->GetHealthPct() < COVER_LOW_PCT;
+    if (!last && !st.coverLow && !ColdLanding(st, boss, now) && !FirstLanding(st, now))
         return;
 
     Player* best = nullptr;
-    float bestDistance = 0.0f;
+    std::tuple<bool, bool, bool, float> bestKey;
     for (Player* member : members)
     {
         auto const bs = st.bots.find(member->GetGUID());
-        if (!IsDutyBot(member) || !IsHealer(member) || IsTombed(member) ||
-            (bs != st.bots.end() && bs->second.unchainedHeld))
+        bool const held = bs != st.bots.end() && bs->second.unchainedHeld;
+        if (!IsDutyBot(member) || !IsHealer(member) || IsTombed(member) || (held && !st.coverLow))
             continue;
 
         float const distance = member->GetExactDist(holder);
-        if (distance > COVER_RANGE || (best && distance >= bestDistance) || !member->IsWithinLOSInMap(holder) ||
+        std::tuple<bool, bool, bool, float> const key(
+            held, st.coverLow && member->IsNonMeleeSpellCast(false),
+            st.coverLow && member->getClass() == CLASS_PALADIN, distance);
+        if (distance > COVER_RANGE || (best && key >= bestKey) || !member->IsWithinLOSInMap(holder) ||
             !CoverSpell(member, holder))
             continue;
 
         best = member;
-        bestDistance = distance;
+        bestKey = key;
     }
 
     if (best)
@@ -415,7 +423,8 @@ Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)
 
     SgBotState const* bs = BotOf(*st, bot);
     bool const held = bs && bs->unchainedHeld;
-    Player* holder = st->coverBy == bot->GetGUID() && !held ? PlayerOf(bot, st->holder) : nullptr;
+    Player* holder =
+        st->coverBy == bot->GetGUID() && (!held || st->coverLow) ? PlayerOf(bot, st->holder) : nullptr;
     char const* name = holder && !Covered(holder) ? CoverSpell(bot, holder) : nullptr;
     NoteDerived(bot, "sg.cover", name ? name : "none");
     if (!name)
@@ -423,6 +432,14 @@ Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)
 
     spell = name;
     return holder;
+}
+
+Player* GetSgCoveredHolder(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    Player* holder =
+        st && st->phase == IccSindragosaPhaseId::Last ? PlayerOf(botAI->GetBot(), st->holder) : nullptr;
+    return holder && Covered(holder) ? holder : nullptr;
 }
 
 Unit* GetSgFreedomTarget(PlayerbotAI* botAI)
@@ -450,7 +467,7 @@ Unit* GetSgBeaconHealTarget(PlayerbotAI* botAI, std::string& spell)
         return nullptr;
 
     SgBotState const* bs = BotOf(*st, bot);
-    if (bs && bs->unchainedHeld)
+    if ((bs && bs->unchainedHeld) || GetSgLowHolder(botAI))
         return nullptr;
 
     std::vector<char const*> names;

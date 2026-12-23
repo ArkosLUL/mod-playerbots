@@ -15,6 +15,7 @@ namespace IccSindragosa
 {
 void AssignHealers(SgState& st, std::vector<Player*> const& members, Creature* boss);
 Player* GetSgHealTarget(PlayerbotAI* botAI);
+Player* GetSgLowHolder(PlayerbotAI* botAI);
 }
 
 #endif

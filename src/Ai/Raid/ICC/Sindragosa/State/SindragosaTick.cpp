@@ -204,6 +204,9 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
         st.tailHitMs = now + TAIL_LANDED_MS + TAIL_CAST_MS;
     }
 
+    if (phase == IccSindragosaPhaseId::Last && !st.lastMs)
+        st.lastMs = now;
+
     st.phase = phase;
     if (phase == IccSindragosaPhaseId::Air)
     {
@@ -333,8 +336,8 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignTanks(st, bot, members, tanks, boss);
     UpdateSwap(st, bot, tanks, boss, now);
     AssignBeacons(st, bot, members);
-    AssignUnchained(st, bot, members, now);
-    CutStoppedCasts(st, members, boss);
+    AssignUnchained(st, bot, members, boss, now);
+    CutStoppedCasts(st, members, boss, now);
     AssignFreedom(st, bot, members, boss, now);
     AssignCover(st, bot, members, boss, now);
     AssignRaidCover(st, members, boss, now);
@@ -393,7 +396,7 @@ void TickSgEncounter(PlayerbotAI* botAI)
 
     SgBotState& bs = st.bots[bot->GetGUID()];
     UpdateBrake(st, bot, unit);
-    UpdateHolds(st, bs, bot, unit);
+    UpdateHolds(st, bs, bot, unit, now);
     UpdateWalks(st, bs, bot, unit, now);
     NoteUnchained(st, bs, bot);
     NoteDerived(bot, "sg.chilled", bs.chilled ? "stop" : "none");

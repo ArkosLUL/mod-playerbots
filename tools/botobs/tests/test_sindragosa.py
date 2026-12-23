@@ -840,6 +840,95 @@ class Collapse(unittest.TestCase):
         self.assertIn("    6th death  56 s in, her at 9.0%\n", printed(sg.show_collapse, load(records)))
 
 
+class LastHealing(unittest.TestCase):
+    """Mend, a priest, heals from the last phase's heal place until 3:35 and then holds; Grove, a paladin, keeps to
+    the holder, who dies at 3:50."""
+
+    @staticmethod
+    def pull(*extra: dict) -> list[dict]:
+        records = [
+            *opening(3, "bossstate"),
+            {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+            note(100, BULWARK, "sg.phase", "ground"),
+            note(200000, BULWARK, "sg.phase", "last"),
+            note(50, BULWARK, "sg.tank", "1"),
+            note(50, AEGIS, "sg.tank", "2"),
+            note(50, MEND, "sg.healer", "2"),
+            note(50, GROVE, "sg.healer", "1"),
+            snap(199000, row(SINDRAGOSA, LAND, EAST), row(BULWARK, spot(270, 18)), row(AEGIS, spot(320, 14)),
+                 row(MEND, spot(286, 41)), row(GROVE, spot(0, 29))),
+            aura(205000, MEND, sg.UNCHAINED_MAGIC),
+            note(205000, MEND, "sg.unchained", "spot 1"),
+            cast(206000, MEND, 48071, 1500, BULWARK),
+            {"t": 207500, "e": "heal", "s": MEND, "d": BULWARK, "sp": 48071, "a": 12000, "oh": 2000},
+            aura(207500, MEND, sg.INSTABILITY),
+            aura(212500, MEND, sg.INSTABILITY, removed=1),
+            dmg(212500, MEND, 71046),
+            dmg(212500, SHIV, 71046),
+            note(215000, MEND, "sg.unchained", "carrier hold"),
+            snap(216000, row(BULWARK, spot(270, 18), hp=55)),
+            cast(217000, GROVE, 48782, 2000, BULWARK),
+            cast(218000, GROVE, 48782, 2000, SHIV),
+            snap(218500, row(BULWARK, spot(270, 18), hp=30)),
+            aura(229000, BULWARK, 72530, 6),
+            {"t": 230000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA},
+            aura(231000, MEND, 72530, 4),
+            {"t": 232000, "e": "death", "g": MEND, "killer": SINDRAGOSA},
+            *extra,
+            {"t": 240000, "e": "end", "out": "wipe"},
+        ]
+        roster = records[0]["roster"]
+        next(member for member in roster if member["g"] == MEND)["s"] = 0
+        roster.append({"g": GROVE, "n": "Grove", "r": "heal", "c": sg.CLASS_PALADIN, "s": 0, "h": 0})
+        return sorted(records, key=lambda rec: rec.get("t", 0))
+
+    def test_section(self):
+        records = self.pull(cast(219000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK))
+        self.assertEqual(printed(sg.show_last_healing, load(records)), (
+            "LASTHEAL\n"
+            "  last phase from 3:20.000, 30 s to the first tank death, the 6th death or the pull's end: time by "
+            "healers able to heal the holder, its death with those able and the externals ready 4 s before, healers "
+            "free and "
+            "carrying Unchained Magic, its healers' casts with it under 60%, externals on it, healers' Backlash hits, "
+            "and deaths charged to carriers until the 6th\n"
+            "\n"
+            "    able  1: 15 s, 2: 15 s\n"
+            "    holder death  Bulwark at 6 Buffet, 1 able, ready: Mend Pain Suppression (silent)\n"
+            "    free  35 s, 0.09 casts and 0.00k effective a second each\n"
+            "    carry 25 s, 0.04 casts and 0.40k effective a second each, 10 s at a heal place, 0 s at 4+ Buffet\n"
+            "    on the low holder  2 of 3 casts\n"
+            "    externals  Grove Hand of Sacrifice 3:39.000 at 30%\n"
+            "    Backlash  1 own, 1 on others\n"
+            "    charged  Mend 3:52.000 at 4 Buffet\n"))
+
+    def test_a_neighbour_dead_to_a_healers_backlash_is_charged(self):
+        row = sg.last_healing(load(self.pull({"t": 212500, "e": "death", "g": SHIV, "killer": MEND})))
+        self.assertEqual([(fall.guid, fall.stacks) for fall in row.charged], [(SHIV, 0), (MEND, 4)])
+
+    def test_a_tank_dying_off_her_ends_it_without_a_holder_death(self):
+        row = sg.last_healing(load(self.pull({"t": 210000, "e": "death", "g": AEGIS, "killer": SINDRAGOSA})))
+        self.assertEqual((row.stop, row.fall), (210000, None))
+
+    def test_a_pull_without_a_last_phase(self):
+        records = [rec for rec in self.pull() if rec.get("txt") != "last"]
+        self.assertEqual(printed(sg.show_last_healing, load(records)), "LASTHEAL\n  no last phase in sg.phase\n")
+
+    def low_cover(self, *extra: dict) -> tuple[str, str]:
+        line = sg.guide_low_cover(load(self.pull(*extra)))
+        return line.verdict, line.value
+
+    def test_an_external_on_the_low_holder_passes_the_low_cover(self):
+        self.assertEqual(self.low_cover(cast(219000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK)), (sg.PASS, "1 of 1"))
+
+    def test_a_low_holder_left_bare_fails_the_low_cover(self):
+        self.assertEqual(self.low_cover(), (sg.FAIL, "0 of 1"))
+
+    def test_a_low_holder_with_every_external_cooling_down_is_not_graded(self):
+        self.assertEqual(self.low_cover(cast(150000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK),
+                                        cast(150000, MEND, sg.PAIN_SUPPRESSION, target=BULWARK)),
+                         (sg.NONE, "no such dip"))
+
+
 class Targets(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(sg.show_targets, load(boss_pull())), (
@@ -966,7 +1055,7 @@ class Guide(unittest.TestCase):
             "  unchained hold     PASS  worst 3 (Shiv) over 1 carrier(s)  [no bot carrier past 3 Instability before "
             "the last phase]\n"
             "  244 unchained last FAIL  1 of 1 carrier(s) stacked  [in the last phase above 5% of her health a bot "
-            "carrier holds at most 2 Instability on normal and none on heroic, healers too, from 0.5 s after the "
+            "carrier holds at most 2 Instability, on heroic a damage dealer none, from 0.5 s after the "
             "phase or its Unchained Magic began; on normal some carrier stacks once one held it 3 s or more there "
             "without its own Divine Shield or Ice Block]\n"
             "  244 purge          n/a   no holy paladin or mage bot carried it  [a holy paladin or mage bot's first "
@@ -1031,7 +1120,7 @@ class Guide(unittest.TestCase):
             "Blistering Cold hits a bot free to move, one in an Ice Tomb counted apart; with a tomb up the count in "
             "its shadow as the Cold lands is named]\n"
             "  healer hide        PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 "
-            "stacks or fewer]\n"
+            "stacks or fewer, a heroic carrier's last-phase hides apart: it heals from its place first]\n"
             "  388 hide heals     n/a   no healer bot sampled standing both in a hide and outside  [standing in a "
             "last-phase Mystic Buffet hide the healer bots cast at least 85% of what they cast standing outside one, "
             "by the share of half seconds with a cast running]\n"
@@ -1052,12 +1141,15 @@ class Guide(unittest.TestCase):
             "lives, the outgoing tank hands her over at 5 Mystic Buffet stacks or fewer and the incoming one takes "
             "her at 2 or fewer]\n"
             "  357 swap           PASS  1 of 1 swap(s) right after a breath, 0 breath(s) on both tanks  [each "
-            "last-phase swap comes after a Frost Breath's cast ends and within 6 s of it, and no last-phase breath "
+            "last-phase swap comes after a Frost Breath's cast ends and within 10 s of it, and no last-phase breath "
             "hits both tanks]\n"
             "  246 breath buttons PASS  1 of 1  [each last-phase Frost Breath hitting a tank at 3+ Mystic Buffet "
             "stacks, by its damage rows, meets that tank's own button from 8 s before, one still running there "
             "(sg.defensive covered), or an external, due from 5 stacks or on a warrior or druid with no button "
             "ready; not graded where its ladder noted none ready and no external was due and ready]\n"
+            "  399 low cover      n/a   no such dip  [in the last phase Pain Suppression, Guardian Spirit or Hand of "
+            "Sacrifice lands on the holder within 2 s of its health falling under 35%, from a carrier too; graded with "
+            "none running on it and one ready on a living, untombed healer within 41.5 yd]\n"
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to the one tomb "
             "spot (sg.beacon 7)]\n"
             "  334 hold           FAIL  0 of 2  [from 5 to 15 s after the pull and after each landing she stands "
@@ -1347,6 +1439,26 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(records, "244 unchained last"), (sg.FAIL, "1 of 1 carrier(s) stacked"))
         self.assertEqual(self.guide_line(records, "244 free cast"),
                          (sg.NONE, "she never read under 5% in the last phase"))
+
+    @staticmethod
+    def heroic_healer(stacks: int) -> list[dict]:
+        return [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)] + [
+            aura(232000, MEND, sg.UNCHAINED_MAGIC), aura(234000, MEND, sg.INSTABILITY, stacks)]
+
+    def test_a_heroic_healer_stacking_to_two_passes_the_last_phase(self):
+        self.assertEqual(self.guide_line(self.heroic_healer(2), "244 unchained last"),
+                         (sg.PASS, "1 of 2 carrier(s) stacked, 1 healer(s) to 2"))
+
+    def test_a_heroic_healer_stacking_to_three_fails_the_last_phase(self):
+        self.assertEqual(self.guide_line(self.heroic_healer(3), "244 unchained last"),
+                         (sg.FAIL, "1 of 2 carrier(s) stacked, 1 healer(s) to 3"))
+
+    def test_a_heroic_carriers_hide_after_its_place_is_not_graded(self):
+        records = guide_pull() + [aura(240000, MEND, 72530, 4),
+                                  note(241000, MEND, "sg.hide", f"buffet {counter(TOMB3)}")]
+        self.assertEqual(self.guide_line(records, "healer hide"), (sg.FAIL, "worst 4 over 2 hide(s)"))
+        records.append(aura(232000, MEND, sg.UNCHAINED_MAGIC))
+        self.assertEqual(self.guide_line(records, "healer hide"), (sg.PASS, "worst 1 over 1 hide(s)"))
 
     def test_heroic_stacks_under_five_percent_are_free(self):
         records = guide_pull() + [snap(214000, row(SINDRAGOSA, LAND, FACING, hp=4.5))]
@@ -2038,6 +2150,12 @@ class Guide(unittest.TestCase):
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == "heal split")
         self.assertEqual((line.verdict, line.value), (sg.PASS, "1 on tanks, 1 on the raid of 2"))
 
+    def test_a_lone_healer_dealt_the_tanks_passes_the_split(self):
+        records = guide_pull() + [note(1000, MEND, "sg.healer", "1")]
+        records[0]["roster"].append({"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0})
+        self.assertEqual(self.guide_line(records, "heal split"),
+                         (sg.PASS, "1 on tanks, 0 on the raid of 1 (2 in the roster)"))
+
     def test_two_healers_both_on_the_tanks_fail_the_split(self):
         records = guide_pull()
         records[0]["roster"].append({"g": GROVE, "n": "Grove", "r": "heal", "c": CLASS_DRUID, "h": 0})
@@ -2063,7 +2181,7 @@ class Guide(unittest.TestCase):
                        "384 hide walk", "384 moving", "384 frozen", "384 holder sight",
                        "385 last cold", "326 free hide",
                        "328 tomb arrival", "buffet cover", "buffet peak", "swap stacks", "swap rhythm",
-                       "246 breath buttons", "last beacons"):
+                       "246 breath buttons", "399 low cover", "last beacons"):
             self.assertEqual(lines[tactic], sg.NONE, tactic)
 
     def test_a_drakes_pull_is_no_boss_pull(self):

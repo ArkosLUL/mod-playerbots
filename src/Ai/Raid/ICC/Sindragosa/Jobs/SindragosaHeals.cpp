@@ -16,11 +16,14 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
+#include "SindragosaUnchained.h"
 
 namespace IccSindragosa
 {
 namespace
 {
+constexpr float HOLDER_FIRST_PCT = 60.0f;
+
 uint8 HealerRank(Player* member)
 {
     switch (member->getClass())
@@ -54,23 +57,44 @@ bool HealablePrisoner(Player* member)
     return IsTombed(member) && member->HasAura(SPELL_SG_ASPHYXIATION) &&
            !member->HasAura(SPELL_SG_ICE_TOMB_UNTARGETABLE);
 }
+
+Player* LowHolder(SgState const& st, Player* bot)
+{
+    auto const duty = st.healer.find(bot->GetGUID());
+    if (st.phase != IccSindragosaPhaseId::Last || duty == st.healer.end() ||
+        static_cast<HealDuty>(duty->second) != HealDuty::Tanks)
+        return nullptr;
+
+    Player* holder = PlayerOf(bot, st.holder);
+    bool const low = holder && holder->IsAlive() && !IsTombed(holder) && holder->GetHealthPct() < HOLDER_FIRST_PCT;
+    return low && bot->GetExactDist(holder) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(holder)
+               ? holder
+               : nullptr;
+}
 }
 
 void AssignHealers(SgState& st, std::vector<Player*> const& members, Creature* boss)
 {
     std::vector<Player*> healers;
+    std::unordered_map<ObjectGuid, uint8> wanted;
     if (boss->IsInCombat())
         for (Player* member : members)
-            if (CanHeal(st, member))
+        {
+            if (!CanHeal(st, member))
+                continue;
+
+            if (HealDuty const duty = HealPlaceDuty(st, member); duty != HealDuty::None)
+                wanted[member->GetGUID()] = static_cast<uint8>(duty);
+            else
                 healers.push_back(member);
+        }
 
     std::sort(healers.begin(), healers.end(),
               [](Player* a, Player* b)
               { return std::make_pair(HealerRank(a), a->GetGUID()) < std::make_pair(HealerRank(b), b->GetGUID()); });
 
     size_t const raid = RaidHealerCount(healers.size());
-    std::unordered_map<ObjectGuid, uint8> wanted;
-    for (size_t i = 0; raid && i < healers.size(); ++i)
+    for (size_t i = 0; i < healers.size(); ++i)
         wanted[healers[i]->GetGUID()] =
             static_cast<uint8>(i < healers.size() - raid ? HealDuty::Tanks : HealDuty::Raid);
 
@@ -86,12 +110,22 @@ void AssignHealers(SgState& st, std::vector<Player*> const& members, Creature* b
         st.healer.Set(guid, duty);
 }
 
+Player* GetSgLowHolder(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    return st && CanHeal(*st, bot) ? LowHolder(*st, bot) : nullptr;
+}
+
 Player* GetSgHealTarget(PlayerbotAI* botAI)
 {
     SgState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !CanHeal(*st, bot))
         return nullptr;
+
+    if (Player* holder = LowHolder(*st, bot))
+        return holder;
 
     SgBotState const* bs = BotOf(*st, bot);
     if (bs && bs->tankHeal)

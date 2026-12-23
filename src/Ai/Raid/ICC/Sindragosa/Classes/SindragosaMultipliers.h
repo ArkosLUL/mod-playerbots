@@ -27,6 +27,18 @@ private:
     RaidSplashCache _splash;
 };
 
+class IccSindragosaHolderHealMultiplier : public Multiplier
+{
+public:
+    IccSindragosaHolderHealMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc sindragosa holder heal") {}
+    float GetValue(Action* action) override;
+
+private:
+    uint32 _checkedMs = 0;
+    Unit* _low = nullptr;
+    Unit* _covered = nullptr;
+};
+
 class IccSindragosaTombMultiplier : public Multiplier
 {
 public:

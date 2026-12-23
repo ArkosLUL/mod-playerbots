@@ -14,12 +14,14 @@
 
 namespace IccSindragosa
 {
-void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
-void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Creature* boss);
-void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss);
+void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
+void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Creature* boss, uint32 now);
+void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now);
 void UpdateUnchainedSpot(SgState& st, SgBotState& bs, Player* bot);
 void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot);
 std::string CarrierSlotName(uint16 slot);
+bool HealsFromPlace(SgState const& st, Player* bot);
+HealDuty HealPlaceDuty(SgState const& st, Player* bot);
 std::vector<Position> BacklashHazards(SgState const& st, Player* bot);
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI);

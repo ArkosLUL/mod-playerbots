@@ -919,6 +919,13 @@ void UpdateBuffetHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss, 
     if (bs.coldTomb && ((!stacks && !bs.cold) || !FindTomb(st, bs.coldTomb)))
         bs.coldTomb.Clear();
 
+    if (HealsFromPlace(st, bot))
+    {
+        bs.buffetTomb.Clear();
+        bs.buffetTried.Clear();
+        return;
+    }
+
     if ((!stacks && !freeTank) || IsHolderOrSwapper(st, bot))
         bs.buffetTried.Clear();
 

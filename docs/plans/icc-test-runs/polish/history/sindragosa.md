@@ -2331,3 +2331,131 @@ gives tombs by bearing and range. Tests.
 
 **Code, shared code:** Sindragosa `Common`, `State`, `Tick`, `Beacons`,
 `Unchained`, `Walks`, `Actions`; none shared.
+
+## Round 29 (388; w206 on b126547b0)
+
+**Read:** decisions 388, 384, 385, 368, 244-248; w206 25H job 1 and 25N
+job 2 (30 pulls each) with every pull's `--guide`, `--last`, `death.acts`
+and `dmg` rows; the figures below are over all 60.
+
+**Deaths a pull:** 25N Frost Aura 6.8, her melee 3.4, Frost Breath 2.7,
+Cleave 1.8, Chilled 1.7, own Backlash 1.7, Blistering Cold 0.37, Ice Tomb
+0.30, Tail Smash and Asphyxiation 0.20; 25H Frost Aura 13.7, melee 6.6,
+Cleave 3.7, Frost Breath 2.9, Chilled 2.1, Blistering Cold 0.60, Ice Tomb
+0.50, Tail Smash 0.33, Backlash 0.30, Asphyxiation 0.20.
+
+**Verdict on r28:** 25N 0 to 15 kills (A 8, B 2, C 5; 4, 0, 3 clean); 25H
+none, medians 12/15/15%. 382 (0 wrong leaps), 383's ranged ground (1 pull)
+and 384's walks (5-13 / 13-18 yd), `moving` and holder sight met. Missed:
+`384 frozen` (its back-out line, 6 of 30 pulls), Buffet peaks up, last-phase
+Cold hits 18/20, 25H Backlash 95 to 271 hits.
+
+**Causes**
+
+- *Frozen by another's beacon (9):* 6 the old tomb's prisoner, freed
+  0.2-1.4 s before the landing or still inside; 2 beside its ice block,
+  where the splash sweep finds no spot (`sg.splash` `blocked` 5-7 s); 1 by
+  Icy Grip. No hider: they leave 4.5 s before.
+- *Tombs die early:* 65% at 4.8/3.9 s, 40% at 6.6/5.7, 20% at 8.0/6.8,
+  then 3.7/4.25% a second of what had landed.
+- *25H Backlash:* ground 94, air 69, last 108. F drifts to 16 yd off places
+  1 and 3; 5 is 17.5 yd off HT; 2 19.9 off the air stage. A cast in flight
+  as Unchained Magic lands gives a stack, the carrier loses its slot (erased
+  and handed on in the same pass, or none free) and drops it 17-54 yd into
+  a walk across S or H.
+- *First tank death by roster (25N 2, 10, 9 of 10):* swap timing, stacks,
+  healers in reach and heals alike; damage taken is not (boss doc, Known
+  gaps). One bug in all rosters: a healer hiding from Buffet lost every tick
+  to a loop of `dps assist` setting her as its target and `hold` clearing
+  it, so it cast 50/58% of its hide against 84/86% outside, and with the
+  holder under 60% tank-duty healers stood idle 27-29% of it (7% outside).
+- *Last-phase Cold:* 12 of 18 (25N) and 6 of 20 (25H) hit players already in
+  a tomb, 20 yd off her or gripped to her feet: not avoidable on one spot.
+  Of the free 20, 9 ran to a carrier place she had drifted within 8-25 yd
+  of; ranged with every turn fouled stood 0-15 yd off her.
+
+**Built** (coordinates with her at L)
+
+- (a) `UpdateTombBreak` (`sg.tombbreak`) lets the newest tomb go so it
+  breaks 4 s before the next landing: `TOMB_BREAK_LEAD_MS` 4000 (3-5 s) plus
+  0.5 s and its health over 6000/7000 a second per living untombed ranged
+  DPS bot, 9 s at most. Measured 7.7k/9.0k at 90-65%; the lower rate holds
+  4 s with little leak (3 to 5.4 s over gaps of 18.7-22 s). Prisoners walk
+  0.3 s after, 12 yd off in 2-3 s, so by 1-2 s before the landing nobody
+  has an order to stand at the spot. A dying prisoner still opens it first.
+- (b) `TOMB_FLOOR_PCT` 40 at both sizes, wear line 65%. Tombs should stand
+  16/15 s.
+- (c) `UNCHAINED_FREE_PCT` 5.
+- (d) Places give way to the raid's spots, up to 5 yd, floor-checked; one
+  pick per Instability, by the fewest players in reach where it drops,
+  staying put included (`spot park`), in the air too. Offline on w206's
+  windows: ground 137 to 79, air 70 to 6, last 252 to 18 players in reach.
+  T, M, F, S, H, HT unmoved.
+- Hiding healers keep their target. Cold: carriers' runs and fouled ones
+  turn round her, a spot she drifts to is picked again. A dodge the sweep
+  can't place goes straight out.
+
+**Baselines and aims** (25N / 25H)
+
+| Line | w206 | Aim |
+|---|---|---|
+| 384 frozen | 9 in 6 pulls / 0 | 0 |
+| 388 old tomb, before the next landing | 6.8 / 8.0 s, 30 of 158 and 9 of 65 under 3 | 3-5 s, none under 3 |
+| tomb stands (before the 6th death) | 13.5 / 11.5 s | 16 / 15 |
+| tomb over its floor | 8.0 / 6.8 s over 20%, 7.3 / 6.5 over 40% | about 11 / 10 over 40% |
+| hiders stacked at the break | 3 / 2.5 | 0-1 |
+| Buffet peaks, melee / ranged / heal | 5/6/4.5, 6/7/6 | 4 or under |
+| own Backlash deaths | 49 under 8%, 23 at 3-8%, 36 under 5% / 9 | under 36, none over 5% |
+| her loss a second under 8% | 0.16% / 0.12% (3 pulls) | no lower |
+| Backlash splash | 0 / 271 (94, 69, 108) | under 90 |
+| first tank death, A B C | 2, 10, 9 / 10, 10, 9 of 10 | fewer |
+| 6th death after 35% | 119 / 66 s | later |
+| 388 hide heals | 50 of 84% / 58 of 86% | 85% of it or more |
+| 385 free Cold hits | 6 / 14 | 0 |
+
+**Back-outs:** (a) `frozen` in 3 of 30 pulls with leads of 3 s or more: two
+spots, back to the user; median lead over 5.5 s: rates to 7500/8500, under
+3: to 4500/5500. (b) last-phase Asphyxiation in 5 of 30 pulls, or `frozen`
+from tombs still standing: floor 30. (c) none (the user's number); report
+if her loss under 5% falls below 0.17% a second or 25N kills drop. (d) more
+than 150 hits: `BACKLASH_KEEP` 23 for `park` only; `spot park` with 5
+victims: ties to the slot.
+
+**Navprobe** (x y): 5 in the last phase (4468.68, 2463.96), drifted (4467.1,
+2461.7), (4469.1, 2463.8); 2 in the air (4474.50, 2484.57), drifted (4476.8,
+2487.0), (4472.8, 2489.0); 1 and 3 as F drifts (4444.7, 2454.0), (4447.3,
+2450.9), (4446.4, 2450.2), (4440.4, 2453.5); 4 (4441.2, 2512.5); 6 (4464.9,
+2508.5), (4462.4, 2507.6). Each is floor-checked live from the old place and
+falls back to it.
+
+**Reader:** `388 old tomb` (for `tomb pace`), `388 hide heals`,
+`--collapse`, `--unchained` hits by phase and place, `--last` tomb lives,
+`385 last cold` with frozen ones apart, `spot park`; 5%, 40%. Tests.
+
+**Code, shared code:** Sindragosa `State`, `Tick`, `Beacons`, `Common`,
+`Targets`, `Unchained`, `Walks`, `Actions`; none shared.
+
+## Round 30 (393; built before round 29 was pulled)
+
+**Built:** `CoverStacks` (`Jobs/SindragosaSupport.cpp`): the holder's external
+is due from 3 Buffet stacks when it is a warrior or druid with no tank button
+ready or running, from 5 otherwise. Healers, range, order and the swap's
+priority as before.
+
+**Baseline** (b126547b0, 60 pulls, now in `--tanks`
+and `hard_breaths`): last-phase breaths on a tank at 3+ stacks, tank deaths
+within 1 s of landing, 25N / 25H: warrior 3 of 20 / 3 of 12, druid 8 of 49 / 6
+of 18, paladin 4 of 57 / 4 of 23, death knight 1 of 26 / 2 of 14.
+
+**Limit of the fix:** 5 of the 31 deaths meet its condition (warrior or druid
+at 3-4 stacks, no button, no external) and a healer had an external ready in
+one of them. 21 of the 31 began the breath under 45% health: the tank's health
+as the breath starts decides more than the external.
+
+**Next window must show:** `246 breath buttons` misses down; warrior and druid
+deaths at 3-4 stacks with neither button nor external 0 where an external was
+ready; paladin and death knight breath deaths not up (6 of 83 / 6 of 37).
+**Back-out:** to 5 for every class if those rise past 12 in 60 pulls.
+
+**Reader:** `hard_breaths`, `--tanks` lists them, `246 breath buttons` follows
+393. **Shared code:** none.

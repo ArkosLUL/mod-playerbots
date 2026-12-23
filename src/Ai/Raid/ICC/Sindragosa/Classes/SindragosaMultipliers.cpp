@@ -12,8 +12,12 @@
 #include "Creature.h"
 #include "GenericSpellActions.h"
 #include "SindragosaCommon.h"
+#include "SindragosaHeals.h"
+#include "SindragosaSupport.h"
+#include "PaladinActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "PriestActions.h"
 #include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 #include "SpellInfo.h"
@@ -67,6 +71,21 @@ bool MostlyPeriodic(SpellInfo const* info, Player* caster)
 
     return periodic > direct;
 }
+
+bool AidsMember(Action* action)
+{
+    return dynamic_cast<HealPartyMemberAction*>(action) || dynamic_cast<CastAoeHealSpellAction*>(action) ||
+           dynamic_cast<CurePartyMemberAction*>(action) || dynamic_cast<BuffOnPartyAction*>(action) ||
+           dynamic_cast<GroupBuffOnPartyAction*>(action) || dynamic_cast<BuffOnMainTankAction*>(action) ||
+           dynamic_cast<CastProtectSpellAction*>(action);
+}
+
+bool CastsExternal(Action* action)
+{
+    return dynamic_cast<CastPainSuppressionOnPartyAction*>(action) ||
+           dynamic_cast<CastGuardianSpiritOnPartyAction*>(action) ||
+           dynamic_cast<CastHandOfSacrificeOnPartyAction*>(action);
+}
 }
 
 float IccSindragosaBrakeMultiplier::GetValue(Action* action)
@@ -83,6 +102,25 @@ float IccSindragosaBrakeMultiplier::GetValue(Action* action)
         return 0.0f;
 
     return IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= BRAKE_AREA_REACH ? 0.0f : 1.0f;
+}
+
+float IccSindragosaHolderHealMultiplier::GetValue(Action* action)
+{
+    uint32 const now = getMSTime();
+    if (now != _checkedMs)
+    {
+        _checkedMs = now;
+        _low = GetSgLowHolder(botAI);
+        _covered = GetSgCoveredHolder(botAI);
+    }
+
+    if (!action)
+        return 1.0f;
+
+    if (_covered && CastsExternal(action) && action->GetTarget() == _covered)
+        return 0.0f;
+
+    return _low && AidsMember(action) && action->GetTarget() != _low ? 0.0f : 1.0f;
 }
 
 IccSindragosaTombMultiplier::Kind const& IccSindragosaTombMultiplier::KindOf(Action* action)
