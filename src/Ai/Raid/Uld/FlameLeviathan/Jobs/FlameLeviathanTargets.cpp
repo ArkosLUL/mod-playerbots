@@ -6,10 +6,10 @@
 
 #include "FlameLeviathanTargets.h"
 
+#include <cmath>
 #include <vector>
 
 #include "AiObjectContext.h"
-#include "FlameLeviathanState.h"
 #include "Group.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -41,12 +41,31 @@ Unit* NearestFightingHostile(FlameLeviathanSight& sight, Unit* vehicleBase)
 
     return nearest;
 }
+
+// speed and elevation must match PlayerbotAI::CastVehicleSpell
+float VehicleShotSeconds(Unit* from, Position const& at)
+{
+    float const dist = from->GetExactDist(&at);
+    float const elevation = dist >= 110.0f ? 1.0f : std::pow((dist + 10.0f) / 120.0f, 2.0f);
+    return from->GetExactDist2d(&at) / (30.0f * std::cos(elevation));
 }
 
-Unit* FlameLeviathanMechanolift(PlayerbotAI* botAI)
+FlameLeviathanLiftShot LeadLift(Unit* from, Unit* lift)
 {
-    FlameLeviathanSight sight(botAI);
-    return FlameLeviathanMechanolift(sight);
+    Position aim = lift->GetPosition();
+    float seconds = VehicleShotSeconds(from, aim);
+    if (lift->isMoving())
+        for (uint8 pass = 0; pass < 2; ++pass)
+        {
+            float const lead = lift->GetSpeed(MOVE_RUN) * seconds;
+            aim.Relocate(lift->GetPositionX() + std::cos(lift->GetOrientation()) * lead,
+                         lift->GetPositionY() + std::sin(lift->GetOrientation()) * lead, lift->GetPositionZ(),
+                         lift->GetOrientation());
+            seconds = VehicleShotSeconds(from, aim);
+        }
+
+    return {lift, aim, static_cast<uint32>(seconds * IN_MILLISECONDS)};
+}
 }
 
 Unit* FlameLeviathanWeaponTarget(PlayerbotAI* botAI, Player* bot, Unit* vehicleBase)
@@ -65,7 +84,8 @@ Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, floa
     return FlameLeviathanBestAdd(sight, from, minRange, maxRange, splash, around, aroundRadius);
 }
 
-Unit* FlameLeviathanMechanolift(FlameLeviathanSight& sight)
+std::optional<FlameLeviathanLiftShot> FlameLeviathanMechanolift(
+    FlameLeviathanSight& sight, Unit* from, std::unordered_map<ObjectGuid, FlameLeviathanFlight> const& rockets)
 {
     PlayerbotAI* botAI = sight.BotAI();
     Position const centre = FlameLeviathanArenaCentre();
@@ -74,17 +94,23 @@ Unit* FlameLeviathanMechanolift(FlameLeviathanSight& sight)
         if (guid.GetEntry() != NPC_FL_MECHANOLIFT)
             continue;
 
+        auto const rocket = rockets.find(guid);
+        if (rocket != rockets.end() && rocket->second.Flying())
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
-        if (!unit || unit->GetEntry() != NPC_FL_MECHANOLIFT || !FlameLeviathanInArena(unit->GetPosition()))
+        if (!unit || unit->GetEntry() != NPC_FL_MECHANOLIFT || !unit->IsAlive())
             continue;
 
-        if (unit->GetExactDist2d(&centre) > ULDUAR_FL_LIFT_DROP_RADIUS && unit->HasInArc(float(M_PI), &centre))
+        FlameLeviathanLiftShot const shot = LeadLift(from, unit);
+        if (!FlameLeviathanInArena(shot.aim) ||
+            (shot.aim.GetExactDist2d(&centre) > ULDUAR_FL_LIFT_DROP_RADIUS && shot.aim.HasInArc(float(M_PI), &centre)))
             continue;
 
-        return unit;
+        return shot;
     }
 
-    return nullptr;
+    return std::nullopt;
 }
 
 Unit* FlameLeviathanWeaponTarget(FlameLeviathanSight& sight, Player* bot, Unit* vehicleBase)

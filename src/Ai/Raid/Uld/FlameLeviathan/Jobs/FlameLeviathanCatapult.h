@@ -12,6 +12,7 @@
 namespace UldFlameLeviathan
 {
 void TickTurrets(FlameLeviathanState& state, Unit* boss);
+void TickCatapultSlots(FlameLeviathanState& state, Player* bot, Unit* boss);
 bool FlameLeviathanShutdownSoon(Player* bot);
 enum class FlameLeviathanCatapultCall : uint8
 {
@@ -21,6 +22,7 @@ enum class FlameLeviathanCatapultCall : uint8
 };
 
 FlameLeviathanCatapultCall FlameLeviathanCatapultTurn(PlayerbotAI* botAI, Player* bot);
+bool FlameLeviathanNextToThrow(FlameLeviathanState const& state, Player* gunner);
 Position FlameLeviathanThrowAim(Unit* boss);
 Unit* FlameLeviathanRiderTurret(Player* bot);
 bool FlameLeviathanRiderStranded(Player* bot);

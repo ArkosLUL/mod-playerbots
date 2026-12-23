@@ -4427,9 +4427,13 @@ bool PlayerbotAI::CastVehicleSpell(uint32 spellId, float x, float y, float z)
     Unit* vehicleBase = vehicle->GetBase();
     Position const dest(x, y, z);
     if ((seat->CanControl() || (seat->m_flags & VEHICLE_SEAT_FLAG_ALLOW_TURNING)) &&
-        !vehicleBase->HasInArc(CAST_ANGLE_IN_FRONT, &dest))
+        !vehicleBase->HasInArc(CAST_ANGLE_IN_FRONT, &dest, 100.0f))
     {
-        vehicleBase->SetFacingTo(vehicleBase->GetAngle(&dest));
+        float angle = vehicleBase->GetAngle(&dest);
+        if (Unit* hull = vehicleBase->GetVehicleBase())
+            angle -= hull->GetOrientation();
+
+        vehicleBase->SetFacingTo(angle);
         SetNextCheckDelay(sPlayerbotAIConfig.ReactDelay);
         return false;
     }
