@@ -25,6 +25,19 @@ struct FlameLeviathanFlight
     bool Flying() const { return getMSTimeDiff(castMs, getMSTime()) < flightMs; }
 };
 
+struct FlameLeviathanBarrels
+{
+    std::vector<uint32> inFlight;
+    uint32 leadMs = ULDUAR_FL_PYRITE_FLIGHT_MS;
+    uint8 lastStacks = 0;
+    int32 lastDurationMs = 0;
+};
+
+struct FlameLeviathanMine
+{
+    FlameLeviathanBarrels barrels;
+};
+
 struct FlameLeviathanState
 {
     bool pullTraced = false;
@@ -73,10 +86,13 @@ struct FlameLeviathanState
     std::unordered_map<ObjectGuid, FlameLeviathanSeat> plan;
     uint32 planMs = 0;
 
+    std::unordered_map<ObjectGuid, FlameLeviathanMine> mine;
+
     uint32 scanMs = 0;
 };
 
 FlameLeviathanState const* FlameLeviathanStateOf(Player* bot);
+FlameLeviathanMine& Mine(Player* self);
 void FlameLeviathanTick(PlayerbotAI* botAI);
 void FlameLeviathanClaimVentChannel(Player* bot);
 void FlameLeviathanClaimSeat(Player* bot, Unit* demolisher);

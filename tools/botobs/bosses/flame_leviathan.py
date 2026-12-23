@@ -83,8 +83,15 @@ BARREL_RANGE = 70.0
 BARREL_COST = 5
 BARREL_STATES = ("burst", "refresh", "hold", "dry", "fail", "not boss")
 LOSS_WINDOW_MS = 10000          # Blue Pyrite's duration: whatever stopped the refresh happened inside it
+LAPSE_SLACK_MS = 100            # two landings this much over the duration apart still refreshed it
+LAPSE_STACKS = 5                # a stack worth keeping: fewer cost the raid little
+LAPSE_DRIVE_MS = (5000, 1000)   # before the loss: when a barrel would have had to leave to save the stack
+PASS_NOTE = "fl.pass"           # "<stacks> <ms left> <yd>", a barrel thrown while kiting or dodging
+PASS_FLIGHT_MS = 5000           # ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS
+PASS_FRONT_DEG = 60.0           # half of CAST_ANGLE_IN_FRONT
+PASS_RANGE = (10.0, BARREL_RANGE)
 
-CANNON_HIT, PYRITE_TICK = 62357, 68605
+CANNON_HIT, PYRITE_TICK, BARREL_HIT = 62357, 68605, 62489
 HITS_LOGGED_PER_MIN = 20
 
 DRIVE_ACTION = "flame leviathan drive"
@@ -1254,6 +1261,90 @@ def show_energy(trace: Trace) -> int:
           f" ({crates / minutes:.1f}/min) grab median {middle:.0f} over{GRAB_LIMIT} {len(over)} top-up {fills}"
           f" spilled {waste:.0f}% | loads {len(bars)} median {statistics.median(bars) if bars else 0:.0f}"
           f" full {ready} ride dry {away:.0f}% wait {wait} | cannon {hits} | lift shooters siege {siege} demo {demo}")
+    return 0
+
+
+def pyrite_lapses(landings: list[int], gone: int, window_ms: int = LOSS_WINDOW_MS) -> list[tuple[int, int]]:
+    """`(lost at, stacks)` per stack that ran out before `gone`, off the barrels that landed: a driver writes
+    no `fl.pyrite` while it kites or dodges, so that note keeps its last value."""
+    out, stacks = [], 0
+    for at, after in zip(landings, [*landings[1:], None]):
+        stacks = min(stacks + 1, 10)
+        if after is not None and after - at <= window_ms + LAPSE_SLACK_MS:
+            continue
+        if at + window_ms < gone:
+            out.append((at + window_ms, stacks))
+        stacks = 0
+    return out
+
+
+def lapse_kind(track, lost: int) -> str:
+    """What the driver did while the stack could still be saved: "kiting", "dodging" or "other"."""
+    shares = span_shares(track, lost - LAPSE_DRIVE_MS[0], lost - LAPSE_DRIVE_MS[1])
+    kite = sum(share for branch, share in shares.items() if branch.startswith("kite"))
+    dodge = sum(share for branch, share in shares.items() if branch.startswith(("hazard", "ram")))
+    if kite + dodge < 0.5:
+        return "other"
+    return "kiting" if kite >= dodge else "dodging"
+
+
+def pass_open(fl: Fight, hull: int, lost: int) -> bool:
+    """Whether he was in reach and in front of the hull, with energy for a barrel, before that loss."""
+    for frame in fl.frames:
+        if not lost - LAPSE_DRIVE_MS[0] <= frame.t <= lost - LAPSE_DRIVE_MS[1] or hull not in frame.hulls:
+            continue
+        x, y, _hp, _entry, _moving, energy, facing = frame.hulls[hull]
+        gap = geometry.dist2((x, y), frame.boss)
+        if (energy or 0) >= BARREL_COST and PASS_RANGE[0] <= gap <= PASS_RANGE[1] and \
+                off_cone_deg((x, y, facing), frame.boss[:2]) <= PASS_FRONT_DEG:
+            return True
+    return False
+
+
+def show_passing(trace: Trace) -> int:
+    fl = fight(trace)
+    print(f"Pyrite stacks of {LAPSE_STACKS} or more lost, by what the driver did as they ran out, and the barrels\n"
+          "thrown in passing. The last line is one pull's score, for a loop over many\n")
+    boss = {guid for guid, entry in trace.entries.items() if entry == BOSS_ENTRY}
+    landings: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") == BARREL_HIT and rec.get("d") in boss:
+            landings[rec["s"]].append(rec["t"])
+    if not landings:
+        print("  no barrel hit on him in this trace")
+        return 0
+
+    drives = holder_spans(trace, "fl.drive", fl.end)
+    drivers = fl.drivers()
+    lost: collections.Counter = collections.Counter()
+    missed = 0
+    for hull, times in sorted(landings.items()):
+        cell = fl.hull_life().get(hull)
+        for when, stacks in pyrite_lapses(times, min(cell["gone"], fl.end) if cell else fl.end):
+            if stacks < LAPSE_STACKS:
+                continue
+            kind = lapse_kind(drives.get(drivers.get(hull)), when)
+            lost[kind] += 1
+            if kind == "other":
+                continue
+            chance = pass_open(fl, hull, when)
+            missed += chance
+            driver = drivers.get(hull)
+            print(f"  {clock(when):>9s}  {trace.name(driver) if driver else hull & 0xffffffff:14} {stacks:2d} stacks"
+                  f" lost {kind}{', with him in reach and in front' if chance else ''}")
+
+    hulls = {bot: hull for hull, bot in drivers.items()}
+    passes = [rec for rec in trace.of("note") if rec.get("k") == PASS_NOTE]
+    landed = 0
+    for rec in passes:
+        hit = next((t for t in landings.get(hulls.get(rec.get("g")), []) if 0 < t - rec["t"] <= PASS_FLIGHT_MS), None)
+        landed += hit is not None
+        stacks, left, gap = (rec.get("txt", "").split(" ") + ["?", "?", "?"])[:3]
+        outcome = "no hit" if hit is None else f"landed {(hit - rec['t']) / 1000:.1f} s later"
+        print(f"  {clock(rec['t']):>9s}  {trace.name(rec.get('g')):14} threw in passing at {gap} yd, {stacks} stacks with"
+              f" {left} ms left: {outcome}")
+    print(f"\n  score: {clock(fl.end)} stacks lost kiting {lost['kiting']} dodging {lost['dodging']} (in reach and in"
+          f" front {missed}) other {lost['other']} | barrels in passing {len(passes)} landed {landed}")
     return 0
 
 
@@ -2827,6 +2918,8 @@ SECTIONS = (
     ("pyrite", "Blue Pyrite stacks per demolisher, and the crate ledger", show_pyrite),
     ("energy", "dry time, stacks, the bar at each crate grab and gunner throw, cannon hits, one score line",
      show_energy),
+    ("passing", "pyrite stacks lost while the driver kited or dodged, barrels thrown in passing, one score line",
+     show_passing),
     ("ram", "Battering Ram exposure only", show_ram),
     ("fury", "Hodir's Fury only", show_fury),
     ("inferno", "Mimiron's Inferno trail only", show_inferno),
