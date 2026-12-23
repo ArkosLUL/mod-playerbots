@@ -3785,9 +3785,10 @@ proposal of the study is agreed.
       Navprobe the held places before the merge.
 407. **Sindragosa's last phase from the recording** (2026-12-23, the user's four
     points on `sindragosa-25h-20261223-1230-overhead`, trace
-    `631_212_sindragosa_1798021902`). (a) is a bug fix; (b)-(e) wait for the
-    user's yes, all of it for their order of another round. Figures: window 212
-    (`9c5770c57`), 30 pulls at 25H, last phase to the sixth death. Fight facts:
+    `631_212_sindragosa_1798021902`). (a) is a bug fix; (b)-(d) the user:
+    "Yes, let's try them". Builds wait for their order of another round.
+    Figures: window 212 (`9c5770c57`), 30 pulls at 25H, last phase to the
+    sixth death. Fight facts:
     [facts/sindragosa-last-phase.md](facts/sindragosa-last-phase.md).
     - **(a) No step aside for a beaconed player walking past** (4:51-4:53).
       `WalksInOnTime` adds 2.5 s (`BEACON_LATE_MS`), so one arriving 1.9 s early
@@ -3811,9 +3812,24 @@ proposal of the study is agreed.
       covers. Build: behind the tomb 0.5 s before the tick (lane may tune
       0.3-1), out right after it. Ranged and raid healers at every tick a
       standing tomb covers (68% of them), no cast started that the step would
-      cut; melee once a tomb, timed the same way, auto attack off for the tick.
-      Replayed on the same pulls, every covered tick: 0.5 stacks on average
-      against 1.5 now, about 15% less damage on the raid.
+      cut. Replayed on the same pulls: 0.5 stacks on average against 1.5 now,
+      about 15% less damage on the raid.
+      **Melee and piled up stacks** (the user: "what if bots accumulate stacks
+      … melee can't do peekaboo like ranged"). One missed tick clears them all,
+      so melee need no tick after tick: at 2 stacks they go for the next covered
+      tick, at 1 already if the tick after it has no tomb, auto attack off for
+      it. Replayed: 1.1 on average against 1.65 now, at 3 or more 6% of the time
+      against 28%, never above 4, about 4.6 trips a pull. Going only at 3 saves
+      1.3 trips and keeps today's stacks (1.55): the fallback if she dies too
+      slowly. Their last-phase place moves towards the tomb, 8 deg / 20.5 yd from
+      her: (4439.49, 2487.42) at L, floor probed, still in reach (21.6) and out
+      of her parrying front, 12.2 yd off the tomb spot, 12.0 to the hide against
+      13.7 from M, so about 4 s a trip against about 10 now, walk back included.
+      Everybody: one whose step came late or who was hit anyway stays behind the
+      tomb for the next tick; at 3 or more the next covered tick comes before
+      damage. Before the first tomb (17 s in) all get 2-3 stacks, unavoidable.
+      The holder can't hide and keeps the swap; the free tank times its hide the
+      same way.
     - **(d) Healers carrying Unchained Magic heal from the tomb's far shadow**
       (amends 399a). They stand silent for 45% of all healer time and cast for
       4%, healing 1.5k a second against 13k for a free healer, while the raid
