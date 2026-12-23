@@ -300,6 +300,7 @@ breaks the bands.
 
 | node | `ACTION_RAID` + | move |
 |---|---|---|
+| raid cover (Divine Sacrifice) | 38 | a cast |
 | Laser Barrage | 7 | `FORCED` |
 | Frost Bomb, Plasma Blast defensive | 6 | `FORCED` / a cast |
 | Shock Blast | 5.5 | `FORCED` |
@@ -1053,16 +1054,35 @@ spinning up that rate is zero, since `sweep` already spans the whole fire, as in
 two must agree. The leg stays at `MOVEMENT_COMBAT` so a `FORCED` dodge can take the bot
 off it mid-walk: that ordering is what makes it safe, and why it must not be raised.
 
-**So the raid cooldowns wait for the storm.** Divine Sacrifice (Divine Guardian, 70940: 20% off the raid
-for 6 s; both paladins grant it), Divine Hymn and Power Infusion share "medium group heal setting" (6 at
-65% or less within 38.5 yd), which the walk-in Rapid Burst meets at once: they went out 2.7-20 s into
-phase 2 at 67-85% raid health and sat out the storm on 2-8 min cooldowns. `mimiron storm cooldown hold`
-zeroes the three in phase 2 (`IsMimironPhase2`, both modes) until `"aoe heal" "low"` reaches
-`ULDUAR_MIMIRON_STORM_COOLDOWN_LOW_COUNT` (6 at 45% or less), a count that peaks at 3-4 before barrage 1
-and 11-17 after; the storm after barrage 1 then killed nobody. Holding the cast holds its `cancel divine
-sacrifice` continuer too. Aura Mastery stays free, since the holy paladin runs Concentration.
-Tranquility never fires: its strategy left the default resto set in `278be80c9`, and in 3.3 it heals
-only the druid's party.
+**So the raid cooldowns wait for the storm.** Divine Sacrifice, Divine Hymn and Power Infusion share
+"medium group heal setting" (6 at 65% or less within 38.5 yd), which the walk-in Rapid Burst meets at
+once: they went out 2.7-20 s into phase 2 at 67-85% raid health and sat out the storm on 2-8 min
+cooldowns. `mimiron storm cooldown hold` zeroes Hymn and Power Infusion in phase 2 (`IsMimironPhase2`,
+both modes) until `"aoe heal" "low"` reaches `ULDUAR_MIMIRON_STORM_COOLDOWN_LOW_COUNT` (6 at 45% or
+less), a count that peaks at 3-4 before barrage 1 and 11-17 after. Aura Mastery stays free, since the
+holy paladin runs Concentration. Tranquility never fires: its strategy left the default resto set in
+`278be80c9`, and in 3.3 it heals only the druid's party.
+
+**Divine Sacrifice goes by the clock, at any raid health** (`Jobs/MimironRaidCover.cpp`, the user's
+decision). Its Divine Guardian (70940) takes 20% off everyone within 30 yd of the paladin for 6 s. Under
+the low-health hold it came in 22 of 60 pulls (`9aed8c1b4`), 6-39 s after the beams, while the storm killed
+1.6 bots a pull. The first barrage of phases 2 and 4 now opens two slots off the end of its beams
+(`ULDUAR_MIMIRON_PHASE2_SACRIFICES`, `_PHASE4_SACRIFICES`):
+
+- Phase 2: at −0.7 s and +11.7 s, just ahead of the two Heat Waves (cast at a median +0.3 and +12.7 s).
+  At +6 s the second covered the quiet gap between them, 133k taken in 6 s against 339k from +12 s.
+- Phase 4: at +0.5 s and +6.5 s, back to back over the Hand Pulses.
+
+One paladin bot casts per slot: talented for Divine Guardian (holy and main tank on design A, holy on B,
+main tank on C, never the ret), the spell ready, at 50% health or more
+(`ULDUAR_MIMIRON_SACRIFICE_MIN_PCT`), nobody's Divine Guardian up, healers before tanks. In phase 4 the
+main and first assist tank, who hold the parts, cast only when no other paladin has it ready, whatever
+that one's health. The job casts through `FinishRaidCover`, which drops the 30% damage transfer at once.
+`mimiron sacrifice hold` keeps the class node (and its `cancel divine sacrifice` continuer) off these
+paladins from the pull on, except from the second slot's close to the end of phase 2 or 4: in 7 of 305
+pulls a phase 1 cast's 2 min cooldown was still running as phase 2's beams ended. Then, and for every other
+paladin, the low-health hold above applies in phase 2 and nothing in phase 4. The tick latches the beams'
+end off Spinning Up, then off the barrage aura, and a later barrage of the phase never moves it.
 
 **Heroism goes in phase 4, 15 s in.** In the first kill the human held it into phase 4: 160-166k/s for
 the next 20 s against 75-128k before, while phase 2 without it held. Berserk at 10:00 against a
@@ -1236,10 +1256,12 @@ player typed inside Ulduar: it cannot tell who set the value. The same leak carr
 ## Phase 3 is the DPS check
 
 The 25-man hard-mode berserk is 10 min from the pull (`EVENT_BERSERK`, then Self-Destruction). Less
-13.3 s before phase 1 and 103.5 s of fixed handovers, ~483 s is left for the MK II and VX-001 (8,276,398
-each), the ACU (5,517,599) and phase 4 at half health (~11M): about **33M, 69k sustained**. At 69k phase 3
-is ~80 s and phase 4 gets ~180 s. Phase 3 is where pulls are lost: it ran 129-348 s on pulls that reached
-it and lost, against 105 and 145 s on the two kills (9:18, 9:52.5). On the
+13.3 s before phase 1 and 103.5 s of fixed handovers, ~483 s is left for the MK II and VX-001 (11.33M
+each), the ACU (7.55M) and phase 4 at half health (15.1M): about **45.3M, 94k sustained**, before phase 3's
+adds (~5M a kill). That is 1.3 times stock health (`AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_BOSS_HEALTH`) and
+Emergency Mode's 25%, which a trace's `mhp` misses, read before the buff. Phase 3 is where the first
+pulls were lost: it ran 129-348 s on pulls that reached it and lost, against 105 and 145 s on the first
+two kills (9:18, 9:52.5). On the
 [done build](#test-runs) a 25-man pull runs phase 1 69-94 s, phase 2 68-103 s, phase 3 98-210 s
 (paced by Magnetic Core landings ~54 s apart, 9-54 points each) and phase 4 88-170 s; a clean one
 reaches phase 4 by 6:20-7:15, and every body lost before it costs the clock.
@@ -1286,9 +1308,9 @@ looting. Corpses last 25 s (`TEMPSUMMON_CORPSE_TIMED_DESPAWN`), the entire windo
 **The core buys the only killable window in the phase.** The placed core (34068) casts 64436 on itself
 3 s after the use, reaching the unit within 12 yd, and despawns at 25 s. The aura runs **20 s**, carries
 `MOD_DAMAGE_PERCENT_TAKEN` at base 49 (**+50% damage taken**), and its `OnApply` runs `DO_DISABLE_AERIAL`:
-`CastStop`, `AttackStop`, `REACT_PASSIVE`, hover cleared, `MoveFall`, and `_events.DelayEvents(25s)`.
-`UpdateAI` returns before the event map for the whole aura, so add timers freeze and then slip 25 s more:
-**the next add comes ~45 s after the core**. Removal runs `DO_ENABLE_AERIAL`, a climb of +16 and a 2 s
+`CastStop`, `AttackStop`, `REACT_PASSIVE`, hover cleared, `MoveFall`, and `_events.DelayEvents(23s)`.
+The event map runs on under the aura, so every add timer slips 23 s: past those already dropping, **the
+next add comes ~26 s after the landing**. Removal runs `DO_ENABLE_AERIAL`, a climb of +16 and a 2 s
 lambda setting hover again. The unit carries neither `NOT_SELECTABLE` nor `NON_ATTACKABLE`. One core holds
 it on the floor 18.4-19.0 s of the 20.
 
@@ -1301,7 +1323,7 @@ corpse, have bag room. It takes the core off the corpse's own loot, marked loote
 
 **One core per landing, and neither gate covers the arming.** A second 64436 replaces the first, so
 removal and apply run in one tick, a climb against a fall: the unit bounced for 26 s, each apply added
-another uncapped 25 s of event delay, and no add came for the rest of the phase. `IsMimironCoreUseReady`
+another uncapped 23 s of event delay, and no add came for the rest of the phase. `IsMimironCoreUseReady`
 requires airborne, no 64436, and no live 34068 within 100 yd. `MOVEMENTFLAG_HOVER` alone holds through
 the arm and comes back with the lambda while an aura is on; and between the use and the aura (64444 is
 instant, but its 34068 is not findable next tick and its 64436 reaches the unit 3.8-4.4 s later) nothing
@@ -1309,9 +1331,9 @@ is visible, so two cores spent 0.2 s apart left the unit on the floor 0.3-0.5 s.
 `ULDUAR_MIMIRON_CORE_ARM_MS` (6 s) stamps the use in `MimironFightState`, per instance so a new carrier
 inherits it; the 34068 check stays for a core a player placed.
 
-**Bank two and chain them, for one 40 s window.** A landing's 45 s hole is a hole in the Assault Bot
-cadence, the only core source (30-31 s apart with the unit up, 65-75 s across a landing). Chaining does not
-merge holes, since every landing runs `DelayEvents(25s)` again; it puts them end to end and keeps the
+**Bank two and chain them, for one 40 s window.** A landing's 23 s hole is a hole in the Assault Bot
+cadence, the only core source (30 s apart with the unit up, 53 s across a landing). Chaining does not
+merge holes, since every landing runs `DelayEvents(23s)` again; it puts them end to end and keeps the
 unit down 40 s in one piece, the second going down the moment the first's aura ends and 34068 despawns.
 The carrier loots up to `ULDUAR_MIMIRON_CORE_BANK` (2) and holds the first until one of four escapes:
 the second is in the bags; the held one has under `ULDUAR_MIMIRON_CORE_HOLD_EXPIRY_MS` (10 s) of life
@@ -1638,8 +1660,9 @@ that killed him had 5-11k of healing behind them, once Napalm had taken the heal
 ([spell ids by difficulty](../../engine/pitfalls.md#detection-that-never-fires)). Every Ulduar constant
 was swept against the table; Ignis' Scorch and Flame Jets had the same hole, no others.
 
-**Still untested in a pull**: a human has main-tanked every Firefighter attempt since, so no bot tank has
-taken a Plasma Blast with the claim and hold in place.
+**On bot tanks**, over 60 pulls of `9aed8c1b4`: 207 blasts troughed their victim at a median 52%, 53 of
+them under 40%, and killed a tank four times (0:30 in `603_176`, 0:53 and 1:16 in `603_191`, 1:17 in
+`603_197`) and a melee off the tank twice.
 
 ## The tank leaves with three seconds of threat and the boss does not follow
 
@@ -1909,16 +1932,21 @@ in real hard mode (`mimiron.py`): Summon Flames (Initial) 64563 cast at
 phase 2. The final build passed the plain clean rule anyway: clean 8/9/8 (27
 kills of 30) at 25 on `121c4cc83`, 8/10/8 (26 kills) at 10 on `5291dd8a0`.
 
-**Open**, by deaths over the 90 25-man pulls before the done call:
+**Baseline** at 25 on `9aed8c1b4`, 60 pulls: 52 kills (A 18, B 17, C 17 of 20;
+clean 15, 15, 12), median kill 8:47, 417 deaths.
 
-- **Phase 4 Hand Pulse**, 147 (78 in the done build's 30), about half in five
-  phase 4 wipes, mostly once two of four healers were out: the
-  [mana race](#rapid-burst-and-hand-pulse-are-60-cones).
-- **The phase 2 storm after the second Frost Bomb**, Rapid Burst 49 and Heat
-  Wave 27 (at 10, 6 of 12 wipes began there): clumps, bands, resweeps and both
-  leans held their own measures, but its deaths did not fall.
-- Phase 4 mines 46 before the barrage-band step; Plasma Ball 39; Flames ~28;
-  phase 3 Bomb Bots ~19, Water Spray ~17; Shock Blast 13.
+**Open**, by deaths over those 60 pulls:
+
+- **Phase 4 Hand Pulse**, 168, of them 132 in the 8 wipes and 100 once two
+  healers were out: the [mana race](#rapid-burst-and-hand-pulse-are-60-cones).
+- **The phase 2 storm after the first barrage and the second Frost Bomb**, 95 in
+  the 30 s from 50 s in (Rapid Burst 54, Heat Wave 27; at 10, 6 of 12 wipes began
+  there): clumps, bands, resweeps and both leans held their own measures, but its
+  deaths did not fall. The timed
+  [Divine Sacrifice](#phase-2-is-a-healing-race-and-heat-wave-is-why) is the next
+  answer, unjudged (`mimiron.py --sacrifice`).
+- Plasma Ball 32, Flames 27, mines 24, Water Spray 15, Bomb Bots 9, Plasma
+  Blast 6, Shock Blast 6.
 - A healer stranded at the east edge by a detour leg needs navprobed bounds
   there (x 2785-2800, y 2535-2560).
 - A Frost Bomb flee from the west stairs ran two melee 25 yd up the west
@@ -1957,6 +1985,7 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `stack` | A phase 1 stack anchor switch, `<from>:<nodes> -> <to>:<nodes>`. Per instance |
 | `tankspot` | A Firefighter phase 4 tank spot move, `x,y <old>><new>` nodes within 14 yd. Per instance |
 | `plasma` | Which defensive answered the Plasma Blast window, or `covered`/`none` |
+| `sacrifice` | A timed Divine Sacrifice went out: its slot (1 or 2) and ms since the first barrage's beams ended, negative before |
 | `barrage` | Which dodge rule fired — `clear`, `hold`, `stepin` (melee back onto the ring), `boundary` (out from under VX-001), or `ahead`/`inside`/`trailing`/`refuge` (off fire inside the safe sector) plus a direction — with the bearing clockwise of the centreline, bucketed to 15°, since at whole degrees it changes every tick and one kill wrote 2,300 rows. Not the radius: `snap.u` samples the position four times a second beside the hazard row's apex |
 | `wedge` | `reaim N`, the Firefighter wedge's new centreline in degrees, when a barrage moved it; once its beams stop, `fire N a>b` (moved off fire to N) or `keep N a>b` (stayed at N), `a` and `b` the burning nodes in the footprint at the old centreline and at the best bearing. Per instance |
 | `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock` (and a phase 4 bomb leg into the MK II's 18 yd), `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb`, `frostbomb fire` (the sector-screened resweep refusing only a burning spot, and the live Rapid Burst cone on a leg under 3 s; `ok` only) and `frostbomb far` (no spot in the clump's band: the one farthest from the other clump's slot; `ok` only), `frostbomb lean` (phase 4: the fan centred on the MK II's target; phase 2: a melee or tank's band sweep started toward the healers' centre), `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
@@ -2042,7 +2071,10 @@ ones, and anchors it on VX-001 unclamped; `--pulse` and `--wedge` count healing 
 room centre's Z, and a stretch above the floor as 3 s or more over 5 yd up, longer than a knockback,
 charged to the last accepted move before it; and a
 phase that comes round twice (P4, H4, P4) gets a letter, `P4b`, or its deaths and yards count under both
-spans.
+spans; `--sacrifice` puts the beams' end 14 s after Spinning Up's cast, tells a timed cast from a class
+one by its `sacrifice` note, counts Divine Guardian by who gained it off that caster in 0.5 s and in 6 s,
+times the damage transfer to its removal from the caster, takes the caster's lowest health over 12 s and
+its death over 15 s, and runs phase 4 to the pull's end.
 
 The Laser Barrage cone is a `haz` `sweep` row every 250 ms (`lead`, `sweep`, `rate`, `live`), originated
 on VX-001, which in phase 4 is the chassis, so a drifting apex shows; two spell ids tell Spinning Up

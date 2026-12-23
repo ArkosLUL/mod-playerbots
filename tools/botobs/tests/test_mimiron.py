@@ -2464,6 +2464,107 @@ class JunkPull(unittest.TestCase):
         self.assertIn("melee aimed at a Junk Bot 74% of their living phase 3", out.getvalue())
 
 
+SACRIFICE_HEALER = 5006
+SACRIFICE_TANK = 5007
+
+
+def sacrifice_health(guid: int, when: int) -> float:
+    if guid == SACRIFICE_HEALER and 45000 <= when < 47000:
+        return 62.0
+    if guid == SHADOW and when >= 60000 or guid == SACRIFICE_TANK and when >= 65000:
+        return 0.0
+    return 90.0
+
+
+def sacrifice_pull() -> list[dict]:
+    paladins = [{"g": SACRIFICE_HEALER, "n": "Beacon", "r": "heal", "c": "paladin", "h": 0},
+                {"g": SACRIFICE_TANK, "n": "Aegis", "r": "tank", "c": "paladin", "h": 0}]
+    raid = list(HOME) + [SACRIFICE_HEALER, SACRIFICE_TANK]
+
+    def guardian(when: int, caster: int, target: int) -> dict:
+        return {"t": when, "e": "aura", "s": caster, "d": target, "sp": mm.SPELL_DIVINE_GUARDIAN, "st": 1}
+
+    def death(when: int, guid: int, spell: int) -> dict:
+        return {"t": when, "e": "death", "g": guid, "killer": VX, "blow": [VX, 9000], "x": 0.0, "y": 0.0,
+                "rewind": [[when - 10, VX, spell, 9000, 0]]}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700000000, "map": 603, "inst": 9, "diff": 1, "boss": "mimiron",
+         "roster": ROSTER + paladins},
+        {"t": 0, "e": "pull", "boss": "mimiron", "src": "engage"},
+        {"t": 1, "e": "unit", "g": VX, "en": mm.NPC_VX001, "n": "VX-001", "b": 1},
+        {"t": 0, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "2"},
+        {"t": 30000, "e": "cast", "s": VX, "sp": mm.SPELL_SPINNING_UP, "tgt": 0, "ct": 4000},
+        {"t": 43500, "e": "cast", "s": SACRIFICE_HEALER, "sp": mm.SPELL_DIVINE_SACRIFICE, "tgt": 0, "ct": 0},
+        {"t": 43500, "e": "note", "g": SACRIFICE_HEALER, "k": "mimiron.sacrifice", "txt": "1 -500"},
+        guardian(43500, SACRIFICE_HEALER, SACRIFICE_HEALER),
+        {"t": 43501, "e": "aura", "s": SACRIFICE_HEALER, "d": AGONY, "sp": mm.SPELL_DIVINE_SACRIFICE, "r": 1},
+        {"t": 43700, "e": "aura", "s": SACRIFICE_HEALER, "d": SACRIFICE_HEALER, "sp": mm.SPELL_DIVINE_SACRIFICE,
+         "r": 1},
+        guardian(43600, SACRIFICE_HEALER, AGONY),
+        guardian(46000, SACRIFICE_HEALER, TREE),
+        {"t": 56000, "e": "cast", "s": SACRIFICE_TANK, "sp": mm.SPELL_DIVINE_SACRIFICE, "tgt": 0, "ct": 0},
+        guardian(56100, SACRIFICE_TANK, SACRIFICE_TANK),
+        death(60000, SHADOW, mm.SPELL_HEAT_WAVE),
+        death(65000, SACRIFICE_TANK, mm.SPELL_HEAT_WAVE),
+        {"t": 90000, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "4"},
+        death(100000, AGONY, mm.SPELL_HAND_PULSE[0]),
+        {"t": 103000, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "2"},
+        death(105000, TREE, mm.SPELL_HAND_PULSE[0]),
+        {"t": 110000, "e": "end", "out": "wipe"},
+    ]
+    records += [{"t": when, "e": "snap", "hz": [],
+                 "u": [[guid, 5.0, 5.0, 364.0, 0.0, sacrifice_health(guid, when), 80.0, VX, 0, 0, 0, 0, 0, 0.0]
+                       for guid in raid]}
+                for when in range(0, 110000, 250)]
+    return records
+
+
+class SacrificePull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_9_mimiron_1789700044.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in sacrifice_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+        cls.rows = mm.sacrifice_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_job_cast_reads_its_slot_lead_cover_and_the_casters_health(self):
+        cast = self.rows[0]["casts"][0]
+        self.assertEqual((cast["slot"], cast["after"], cast["at_once"], cast["covered"], cast["alive"]),
+                         ("1", -500, 2, 3, 6))
+        self.assertEqual((cast["health"], cast["lowest"], cast["died"]), (90.0, 62.0, None))
+
+    def test_the_damage_transfer_counts_to_its_removal_from_the_caster(self):
+        self.assertEqual([cast["transfer"] for cast in self.rows[0]["casts"]], [200, None])
+
+    def test_a_cast_without_the_note_is_the_class_rule_and_a_dead_caster_shows(self):
+        cast = self.rows[0]["casts"][1]
+        self.assertEqual((cast["slot"], cast["after"], cast["lowest"], cast["died"]), (None, 12000, 0.0, 9000))
+
+    def test_deaths_split_into_the_storm_and_hand_pulse_and_phase_4_runs_to_the_end(self):
+        self.assertEqual([(row["label"], row["storm"], row["pulse"]) for row in self.rows], [("P2", 2, 0), ("P4", 0, 2)])
+
+    def test_a_phase_without_a_barrage_counts_all_its_deaths_as_before_the_beams(self):
+        self.assertEqual((self.rows[1]["beams_off"], self.rows[1]["opening"]), (None, 2))
+
+    def test_the_view_prints_each_cast(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_sacrifice(self.trace)
+        self.assertIn("-0.5 s off the beams, job slot 1: Beacon (heal), Divine Guardian on 2 at once, 3 of 6 in all",
+                      out.getvalue())
+        self.assertIn("transfer off after 0.2 s, caster 90%", out.getvalue())
+        self.assertIn("transfer never off, caster 90%", out.getvalue())
+        self.assertIn("class cast: Aegis (tank)", out.getvalue())
+        self.assertIn("DIED 9.0 s after", out.getvalue())
+        self.assertIn("no Divine Sacrifice", out.getvalue())
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

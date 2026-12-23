@@ -47,6 +47,8 @@ SPELL_PLASMA_BALL_P4 = 65647
 SPELL_SHOCK_BLAST = 63631
 SPELL_HAND_PULSE = (64348, 64352, 64536, 64537)
 SPELL_SELF_REPAIR = 64383
+SPELL_DIVINE_SACRIFICE = 64205
+SPELL_DIVINE_GUARDIAN = 70940
 # Raid cooldowns for --heal's events, off the caster's cast record. Heroism and Bloodlust share one name:
 # a raid only ever has one of them, and which one says nothing but the faction.
 COOLDOWN_EVENTS = {64205: "guardian", 64843: "hymn", 31821: "mastery", 10060: "PI", 33206: "painsup",
@@ -237,6 +239,14 @@ MANA_OPENS = ("P2", "P3", "P4")
 SPELL_ROCKET_STRIKE_DAMAGE = 63041
 ROCKET_FLEE = re.compile(r"(rocket(?: fire)?) (ok|fallback|unsafe|none|locked)")
 ROCKET_FUSE_MS = 6000
+
+BEAMS_OFF_MS = 14000
+GUARDIAN_AT_ONCE_MS = 500
+GUARDIAN_MS = 6000
+SACRIFICE_LOW_MS = 12000
+SACRIFICE_DEATH_MS = 15000
+STORM_LOW_MS = 50000
+STORM_HIGH_MS = 80000
 
 
 def pull_end(trace: Trace) -> int:
@@ -3458,6 +3468,99 @@ def show_wedge(trace: Trace) -> None:
           " (overheal off) landed on the raid")
 
 
+def sacrifice_casts(trace: Trace, samples: Samples, roster, deaths: list[dict], low: int, high: int,
+                    beams_off: int | None) -> list[dict]:
+    guardian = [rec for rec in trace.of("aura")
+                if rec.get("sp") == SPELL_DIVINE_GUARDIAN and not rec.get("r") and rec.get("d") in roster]
+    ended = [rec for rec in trace.of("aura") if rec.get("sp") == SPELL_DIVINE_SACRIFICE and rec.get("r")]
+    jobs = notes(trace, "mimiron.sacrifice")
+
+    rows = []
+    for cast in trace.of("cast"):
+        when, caster = cast["t"], cast.get("s")
+        if cast.get("sp") != SPELL_DIVINE_SACRIFICE or not low <= when < high or caster not in roster:
+            continue
+
+        def covered(within: int) -> int:
+            return len({rec["d"] for rec in guardian
+                        if rec.get("s") == caster and 0 <= rec["t"] - when <= within})
+
+        units = samples.before(when)
+        health = [seen[caster][5] for seen in samples.window(when, when + SACRIFICE_LOW_MS) if caster in seen]
+        note = next((rec for rec in jobs
+                     if rec.get("g") == caster and 0 <= rec["t"] - when <= FLEE_NOTE_LAG_MS), None)
+        rows.append({
+            "t": when, "caster": caster, "after": None if beams_off is None else when - beams_off,
+            "slot": str(note.get("txt", "")).split()[0] if note else None,
+            "at_once": covered(GUARDIAN_AT_ONCE_MS), "covered": covered(GUARDIAN_MS),
+            "alive": sum(1 for guid, unit in units.items() if guid in roster and living(unit)),
+            "raid": raid_hp(units, roster),
+            "health": units[caster][5] if caster in units else None,
+            "lowest": min(health) if health else None,
+            "transfer": next((rec["t"] - when for rec in ended if rec.get("d") == caster and rec["t"] >= when), None),
+            "died": next((rec["t"] - when for rec in deaths
+                          if rec["g"] == caster and 0 <= rec["t"] - when <= SACRIFICE_DEATH_MS), None)})
+    return rows
+
+
+def sacrifice_rows(trace: Trace) -> list[dict]:
+    roster = roster_guids(trace)
+    samples = Samples(trace)
+    fallen = combat_deaths(trace)
+    spins = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == SPELL_SPINNING_UP]
+
+    rows = []
+    for low, high, label in phases(trace):
+        if label not in ("P2", "P4"):
+            continue
+        if label == "P4":
+            high = pull_end(trace) + 1
+        spin = next((when for when in spins if low <= when < high), None)
+        beams_off = None if spin is None else spin + BEAMS_OFF_MS
+        deaths = [rec for rec in fallen if low <= rec["t"] < high]
+        rows.append({
+            "label": label, "span": (low, high), "beams_off": beams_off,
+            "casts": sacrifice_casts(trace, samples, roster, fallen, low, high, beams_off),
+            "opening": sum(1 for rec in deaths if beams_off is None or rec["t"] < beams_off),
+            "storm": sum(1 for rec in deaths if STORM_LOW_MS <= rec["t"] - low < STORM_HIGH_MS),
+            "pulse": sum(1 for rec in deaths if killing_spell(rec) in SPELL_HAND_PULSE)})
+    return rows
+
+
+def show_sacrifice(trace: Trace) -> None:
+    print("SACRIFICE")
+    rows = sacrifice_rows(trace)
+    if not rows:
+        print("  no phase 2 or 4 in this pull")
+        return
+
+    def pct(value) -> str:
+        return "-" if value is None else f"{value:.0f}%"
+
+    for row in rows:
+        low = row["span"][0]
+        beams = "no Laser Barrage" if row["beams_off"] is None else (
+            f"first beams off {clock(row['beams_off'])}, {(row['beams_off'] - low) / 1000:.1f} s in")
+        deaths = (f"{row['storm']} dead {STORM_LOW_MS // 1000}-{STORM_HIGH_MS // 1000} s in"
+                  if row["label"] == "P2" else
+                  f"{row['pulse']} dead to Hand Pulse, {row['opening']} dead before the beams went off")
+        print(f"  {row['label']:4} from {clock(low)}: {beams}; {deaths}")
+        for cast in row["casts"]:
+            when = "" if cast["after"] is None else f" {cast['after'] / 1000:+.1f} s off the beams"
+            job = "class cast" if cast["slot"] is None else f"job slot {cast['slot']}"
+            transfer = "never off" if cast["transfer"] is None else f"off after {cast['transfer'] / 1000:.1f} s"
+            died = "" if cast["died"] is None else f", DIED {cast['died'] / 1000:.1f} s after"
+            print(f"       {clock(cast['t'])}{when}, {job}: {trace.name(cast['caster'])}"
+                  f" ({trace.role(cast['caster'])}), Divine Guardian on {cast['at_once']} at once,"
+                  f" {cast['covered']} of {cast['alive']} in all, raid at {pct(cast['raid'])};"
+                  f" transfer {transfer}, caster {pct(cast['health'])}, lowest {pct(cast['lowest'])}{died}")
+        if not row["casts"]:
+            print("       no Divine Sacrifice")
+    print(f"\n  the beams go off {BEAMS_OFF_MS // 1000} s after Spinning Up's cast; lowest is over the"
+          f" {SACRIFICE_LOW_MS // 1000} s after the cast, a death within {SACRIFICE_DEATH_MS // 1000} s of it;"
+          " phase 4 runs to the end of the pull")
+
+
 SECTIONS = (
     ("phases", "phase spans and deaths by phase", show_phases),
     ("heal", "the phase 2 healing race, 2.5 s at a time, cooldowns included", show_heal),
@@ -3504,6 +3607,10 @@ SECTIONS = (
     ("wedge", "phase 2 barrages: the re-aim, the move off fire once the beams stop and its turn, Flames under"
      " the wedge before and after, and in the 25 s after the ranged and healers' cones, healers moving, healing"
      " and deaths", show_wedge),
+    ("sacrifice", "phases 2 and 4: each Divine Sacrifice against the end of the first Laser Barrage, how many got"
+     " Divine Guardian, when the damage transfer came off the caster, his health and death after it, and the storm"
+     " and Hand Pulse deaths",
+     show_sacrifice),
 )
 SUMMARY = ("phases",)
 

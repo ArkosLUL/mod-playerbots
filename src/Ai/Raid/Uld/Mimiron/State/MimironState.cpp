@@ -6,11 +6,14 @@
 
 #include "MimironState.h"
 
+#include <string>
+
 #include "MimironStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidEncounter.h"
+#include "RaidObs.h"
 #include "Timer.h"
 #include "UldEncounterGate.h"
 
@@ -71,6 +74,20 @@ void NoteMimironCoreSpent(Player* bot)
 {
     if (bot)
         StateFor(bot).fight.coreSpentMs = getMSTime();
+}
+
+void NoteMimironSacrifice(Player* bot, uint8 slot)
+{
+    if (!bot)
+        return;
+
+    MimironFightState& state = StateFor(bot).fight;
+    state.sacrificesSpent |= 1 << slot;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "mimiron.sacrifice",
+                      std::to_string(slot) + " " +
+                          std::to_string(static_cast<int32>(getMSTime() - state.barrageEndsMs)));
 }
 
 void NoteMimironFireDodge(Player* bot)

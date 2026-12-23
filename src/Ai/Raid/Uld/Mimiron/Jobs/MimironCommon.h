@@ -11,6 +11,7 @@
 #include "Position.h"
 #include "UldData.h"
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -252,6 +253,19 @@ inline constexpr uint32 ULDUAR_MIMIRON_OBS_SCAN_INTERVAL_MS = 250;
 
 inline constexpr uint32 ULDUAR_MIMIRON_STORM_COOLDOWN_LOW_COUNT = 6;
 
+struct MimironSacrificeSlot
+{
+    int32 opensMs;
+    int32 closesMs;
+};
+
+using MimironSacrificeSlots = std::array<MimironSacrificeSlot, 2>;
+
+inline constexpr MimironSacrificeSlots ULDUAR_MIMIRON_PHASE2_SACRIFICES = {{{-700, 3400}, {11700, 16200}}};
+inline constexpr MimironSacrificeSlots ULDUAR_MIMIRON_PHASE4_SACRIFICES = {{{500, 6500}, {6500, 13000}}};
+inline constexpr float ULDUAR_MIMIRON_SACRIFICE_MIN_PCT = 50.0f;
+inline constexpr int32 ULDUAR_MIMIRON_SAME_BARRAGE_MS = 5000;
+
 inline constexpr float ULDUAR_MIMIRON_FLAMES_RADIUS = 5.0f;
 
 inline constexpr float ULDUAR_MIMIRON_FLAMES_BURN_RADIUS = 3.5f;
@@ -407,6 +421,8 @@ bool IsMimironPhase2(PlayerbotAI* botAI);
 bool IsMimironPhase3(PlayerbotAI* botAI);
 
 float GetMimironSpinningUpSeconds(Unit* vx001);
+
+int32 GetMimironBarrageLeftMs(Unit* vx001);
 }
 
 #endif

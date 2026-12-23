@@ -7,6 +7,7 @@
 #include "MimironDodges.h"
 #include "MimironHandover.h"
 #include "MimironHazards.h"
+#include "MimironRaidCover.h"
 #include "MimironSpread.h"
 #include "MimironTanks.h"
 #include "MimironTargets.h"
@@ -68,6 +69,8 @@ bool MimironFireBotTrigger::IsActive() { return IsMimironFireBotDodgeDue(botAI, 
 bool MimironFrostBombTrigger::IsActive() { return IsMimironFrostBombDodgeDue(botAI); }
 
 bool MimironPlasmaBlastDefensiveTrigger::IsActive() { return IsMimironPlasmaDefensiveDue(botAI, bot); }
+
+bool MimironRaidCoverTrigger::IsActive() { return GetMimironSacrificeDue(botAI) != 0; }
 
 bool MimironRedirectThreatTrigger::IsActive() { return IsMimironRedirectDue(botAI, bot); }
 

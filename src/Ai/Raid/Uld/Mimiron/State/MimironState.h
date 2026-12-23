@@ -67,6 +67,9 @@ struct MimironFightState
     Position tankSpot;
     uint32 tankSpotPickedMs = 0;
     uint32 tankSpotScanMs = 0;
+
+    uint32 barrageEndsMs = 0;
+    uint8 sacrificesSpent = 0;
 };
 
 struct MimironHandoverState
@@ -107,6 +110,7 @@ MimironMine const* MineOf(Player* self);
 bool ClaimMimironPlasmaWindow(Player* bot);
 void NoteMimironCoreCorpse(Player* bot, ObjectGuid corpse);
 void NoteMimironCoreSpent(Player* bot);
+void NoteMimironSacrifice(Player* bot, uint8 slot);
 void NoteMimironFireDodge(Player* bot);
 void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs);
 
