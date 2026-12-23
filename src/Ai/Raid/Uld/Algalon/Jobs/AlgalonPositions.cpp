@@ -231,49 +231,6 @@ bool RebirthSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Po
     return true;
 }
 
-bool VoidStarNear(AlgalonEncounterState const& state, float x, float y)
-{
-    return std::any_of(state.stars.begin(), state.stars.end(),
-                       [x, y](AlgalonScanUnit const& star)
-                       {
-                           return (StarDying(star) || star.underDying) &&
-                                  star.position.GetExactDist2d(x, y) < ULDUAR_ALGALON_STAR_DYING_RADIUS;
-                       });
-}
-
-bool MeleeRingSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position& spot)
-{
-    bool const phased = IsAlgalonPhased(bot);
-    float const radius = bot->GetMeleeRange(boss) - ULDUAR_ALGALON_MELEE_SPOT_INSET;
-    float closest = std::numeric_limits<float>::max();
-    bool closestClear = false;
-    for (uint8 step = 0; step < ULDUAR_ALGALON_SWEEP_BEARINGS; ++step)
-    {
-        float const angle = static_cast<float>(step) * ULDUAR_ALGALON_SWEEP_ANGLE_STEP;
-        float const x = boss->GetPositionX() + std::cos(angle) * radius;
-        float const y = boss->GetPositionY() + std::sin(angle) * radius;
-        if (!AlgalonSpotInRoom(x, y) || !ClearOfHoles(state, x, y) || (phased && VoidStarNear(state, x, y)))
-            continue;
-
-        bool const clear = !HoleAcrossPath(state, bot->GetPosition(), x, y, phased);
-        float const distance = bot->GetExactDist2d(x, y);
-        if ((clear && !closestClear) || (clear == closestClear && distance < closest))
-        {
-            closest = distance;
-            closestClear = clear;
-            spot = Position(x, y, ULDUAR_ALGALON_ROOM_CENTER.GetPositionZ());
-        }
-    }
-
-    return closest != std::numeric_limits<float>::max();
-}
-
-bool VoidReturnSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position& spot)
-{
-    return IsAlgalonPhased(bot) && !PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsTank(bot) &&
-           MeleeRingSpot(bot, boss, state, spot);
-}
-
 bool MeleeHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position& spot)
 {
     if (state.holes.empty() || PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsTank(bot) || IsAlgalonPhased(bot))
@@ -292,7 +249,28 @@ bool MeleeHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, 
                                 boss->GetPositionY() + std::sin(bearing) * reach))
         return false;
 
-    return MeleeRingSpot(bot, boss, state, spot);
+    float const radius = reach - ULDUAR_ALGALON_MELEE_SPOT_INSET;
+    float closest = std::numeric_limits<float>::max();
+    bool closestClear = false;
+    for (uint8 step = 0; step < ULDUAR_ALGALON_SWEEP_BEARINGS; ++step)
+    {
+        float const angle = static_cast<float>(step) * ULDUAR_ALGALON_SWEEP_ANGLE_STEP;
+        float const x = boss->GetPositionX() + std::cos(angle) * radius;
+        float const y = boss->GetPositionY() + std::sin(angle) * radius;
+        if (!AlgalonSpotInRoom(x, y) || !ClearOfHoles(state, x, y))
+            continue;
+
+        bool const clear = !HoleAcrossPath(state, bot->GetPosition(), x, y, false);
+        float const distance = bot->GetExactDist2d(x, y);
+        if ((clear && !closestClear) || (clear == closestClear && distance < closest))
+        {
+            closest = distance;
+            closestClear = clear;
+            spot = Position(x, y, ULDUAR_ALGALON_ROOM_CENTER.GetPositionZ());
+        }
+    }
+
+    return closest != std::numeric_limits<float>::max();
 }
 
 bool StepOutSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position& spot)
@@ -395,12 +373,6 @@ char const* RawSlot(Player* bot, Position& slot)
         worked = nullptr;
 
     Position spot;
-    if (!kind && VoidReturnSpot(bot, boss, *state, spot))
-    {
-        slot = spot;
-        return "void";
-    }
-
     if (FarHoleSpot(bot, boss, *state, team && worked ? teamSpot : anchor, worked ? &worked->position : nullptr,
                     spot))
     {
@@ -609,16 +581,6 @@ bool AlgalonHeadsForFarHole(Player* bot)
     return kind && std::strcmp(kind, "nearhole") == 0;
 }
 
-bool AlgalonReturnsThroughVoid(Player* bot)
-{
-    if (!IsAlgalonPhased(bot))
-        return false;
-
-    Position spot;
-    char const* kind = RawSlot(bot, spot);
-    return kind && std::strcmp(kind, "void") == 0;
-}
-
 bool AlgalonTakesRingSlot(Player* bot)
 {
     return bot && PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsMainTank(bot) &&
@@ -678,17 +640,12 @@ bool GetAlgalonDodgeAnchor(Player* bot, Position& anchor)
     return GetAlgalonSlotAnchor(bot, anchor);
 }
 
-bool IsAlgalonVoidReturnDue(PlayerbotAI* botAI, Player* bot)
-{
-    return AlgalonReturnsThroughVoid(bot) && AlgalonEngaged(botAI) && !IsAlgalonLeaveBlackHoleDue(botAI, bot);
-}
-
 bool IsAlgalonRaidPositionDue(PlayerbotAI* botAI, Player* bot)
 {
     if (!AlgalonPresent(botAI))
         return false;
 
-    if (AlgalonShouldRunForShelter(bot) || AlgalonReturnsThroughVoid(bot))
+    if (AlgalonShouldRunForShelter(bot))
         return false;
 
     if (AlgalonOffTankWorking(bot))

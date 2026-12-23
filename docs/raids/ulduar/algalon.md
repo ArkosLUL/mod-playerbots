@@ -127,11 +127,10 @@ static spawns on the star points) attacks them in the void. Until 8 yd out only 
 (`AlgalonLeaveFieldMultiplier`; an `Exclusive` holds movement alone): a Chain Heal started on phasing and a
 mana gem stopping the walk left 11 bots phased again.
 
-**Then phased melee dps walk back to him** ("algalon void return", `algalon.spot` `void`), who can't move in the
-cast nor for 3 s after it: to the nearest of 16 points 3 yd inside their melee range of him, in the room and 8 yd
-off holes and dying stars, a straight walk first, so they hit him as the phase drops. Generic movers and charges
-are held on the way: `dps assist` picks the void's Dark Matters and `reach melee`, set behind and Charge followed
-them, leaving melee a median 20-29 yd from him at the strip and 7-11% of them in his reach.
+**Phased melee don't walk back to him in the void.** `dps assist` picks its Dark Matters, so melee stand a median
+20-29 yd from him at the strip, 6-11% in his reach 1 s later. A walk to 3 yd inside that reach (`algalon.spot`
+`void`, `d7cf9fb65`) made it 83-99%, but Dark Matters killed 5 in the casts of 30 pulls (2 without it) and it won
+no raid: 21 kills against 23.
 
 **Meteors in the cast.** 25-man drops three at once, and Big Bang 2's markers show ~1 s before the cast and land
 ~4 s before the hit (25.5 s clock, 90.5 s cast cycle). A meteor only hits the unphased within ~10 yd as it lands,
@@ -301,10 +300,11 @@ ranged join the star team for it (below).
   in 28 pulls (one ticked 5.2% off an under-star the team had left: `early`, 4 dead). Explosive Shot (2 s of
   ticks, a survival hunter's main shot) isn't held.
 - **Hide**: with any star draining to death by the hit + 0.6 s (one released `nosoak` 7 s before
-  Big Bang 2 went off in its cast on 12 bots, 6 dead), every margin (handler and tanks included) grows, by up to
-  4 s, until all are in 1.5 s before the earliest such death. No flat lead on top: the drain forecast holds (read
-  2.5 s into the cast, 6 of 197 such deaths came over 0.5 s early), and 3 s of it kept the raid off him ~1.9 s
-  longer each time. A bot due in on time isn't caught outside: covers and personal buttons count one only when it
+  Big Bang 2 went off in its cast on 12 bots, 6 dead), every margin (handler and tanks included) grows, by 1.5
+  (`ULDUAR_ALGALON_UNDER_HIDE_FLOOR_MS`) to 4 s, until all are in 1.5 s before the earliest such death. The drain
+  forecast holds (read 2.5 s into the cast, 6 of 197 such deaths came over 0.5 s early), but hiders are phased
+  0.6-1.3 s behind plan: with no floor those stars killed 17 in 30 pulls (`d7cf9fb65`), with a 3 s one 14, the
+  raid off him ~1.9 s longer each time. A bot due in on time isn't caught outside: covers and personal buttons count one only when it
   can't reach its hole a field pulse (1 s) before the star. An under-star above its band goes off after the strip
   and adds nothing: counted, it put the raid under 62169 3 s longer, then caught it low (20 casts of 546,
   windows 90-92).
@@ -931,8 +931,10 @@ the deaths. Only 25-man ran. After the upstream merge (window 106,
 **Kill time**, reopened by the user (2026-12-23): on `9aed8c1b4` a kill takes
 a median 5:52 from phase 1's start, and each phase 1 Big Bang costs 9.3, 8.7 and
 9.6 s of the raid's damage (`--bangcost`): the last bot left him ~5 s before
-the hit, and 6-10% of the melee were in his reach 1 s after the phase. The
-void walk and the hide without a flat lead answer it; not judged yet.
+the hit, and 6-10% of the melee were in his reach 1 s after the phase. With
+the void walk and no floor under the hide (`d7cf9fb65`) they cost 6.5, 7.0 and
+9.4 s, a kill came 4 s sooner, and 7/6/8 of 10 were won: the walk is out, the
+1.5 s floor in, not judged yet.
 
 **What still wipes it**, ranked over 15 wipes (window 95; rounds 46-47 went
 in after it):
@@ -996,8 +998,8 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   (`none`/`wait`/`run`/`in`/`exit`/`soak`/`backup`/`hold`/`noshelter`; `hold` is a chased bot waiting
   to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`line`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
-  (`pickup`/`tank`/`stepout`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`void`/`buried`/
-  `blocked`/`smash`/`none`),
+  (`pickup`/`tank`/`stepout`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`buried`/`blocked`/
+  `smash`/`none`),
   `algalon.hazard` (`smash`/`star`/`none`), `algalon.dodge` (`idle`/`reach`/`clear`/`min`/`field`/`cross`/`none`,
   `cross` meaning only a path over a hole was clear; written on change only, so it resets to `idle` while
   nothing threatens, or two waves dodged the same way read as one), `algalon.defensive` (the pick, on change

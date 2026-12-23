@@ -513,22 +513,6 @@ bool AlgalonRebirthFormAction::Execute(Event /*event*/)
     return true;
 }
 
-bool AlgalonVoidReturnAction::Execute(Event /*event*/)
-{
-    Position spot;
-    if (!TryGetAlgalonSlot(bot, spot) || bot->GetExactDist2d(spot) <= ULDUAR_ALGALON_SLOT_TOLERANCE)
-        return false;
-
-    ReleaseStalledWalk(botAI, bot);
-    DropForeignBooking(botAI, _walk, MovementPriority::MOVEMENT_FORCED);
-    if (!MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
-                false, MovementPriority::MOVEMENT_COMBAT, true))
-        return false;
-
-    _walk = spot;
-    return true;
-}
-
 bool AlgalonRaidPositionAction::Execute(Event /*event*/)
 {
     Position slot;
