@@ -227,7 +227,8 @@ of wandering destination in one phase, which also dragged the Meltdown centre in
 while his taunt lasts, 1.3× ahead of the next in threat. Until then he stays in reach and hits. Walking
 off after the taunt built no threat, so Steelbreaker left after each 3 s of it: a bear had him for good
 from 7.8 s (median, worst 25), a DK from 0.5. On the walk `iron assembly tank walk hold` blocks his
-Reach, which pulled the tanks back 9 s a pull. **Area threat waits for the other tanks**
+Reach, which pulled the tanks back 9 s a pull. With Steelbreaker alone both assigned tanks walk while either
+holds him and stay in reach while a non-tank does. **Area threat waits for the other tanks**
 (`IronAssemblyAreaThreatHoldMultiplier`): no area or chaining damage while a member within 20 yd of the
 tank or his boss has a bot tank that doesn't hold it yet or, with all three up, still walks to its spot.
 
@@ -246,8 +247,8 @@ in one pull, killed a paladin and stood in Brundir's rune), Brundir's tank taunt
 (`ironassembly.unheld`).
 
 Tank and raid spots are reach-then-hold, re-walked only past twice the tolerance (tank 4, raid spot
-3, a rune 2, a caster's stand 1.5): a move per yard of drift restarts the spline, and a moving bot never
-casts or kicks Lightning Whirl.
+3, a rune 2); a stand a caster or Molgeim's tank picks for itself is walked to within 1.5. A move per
+yard of drift restarts the spline, and a moving bot never casts or kicks Lightning Whirl.
 
 **A stopped walk to the tank spot is re-sent on its second still tick**: `MoveTo` refuses the same
 point for `MaxWaitForMove` ([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)),
@@ -265,10 +266,13 @@ the stack too: five of five in another pull, 22–24 of 25 members inside the ci
 casters in one pull and a healer in another at 2:47 — at 50–65% they started moving 0.2–2.2s late
 (cause unverified) and died walking out.
 
-**So casters open on the stack and never walk back to it** (`SettleIronAssemblyCaster`). Until
-Steelbreaker is alone a ranged bot or healer stands (`hold`) wherever it is ≥ 16 yd from every Rune of
-Death, ≥ 25 from a live Overload and in reach: `SpellDistance` plus both reaches of the focus, a healer
-33 yd of every tank holding a member. Else it walks (`walk`) to the nearest place on the floor ≥ 21 from
+**So casters open on the stack and never walk back to it** (`IronAssemblyOpensOnStack`,
+`SettleIronAssemblyCaster`). The opening walk (at most 15 s) matters: the raid engages from 40 yd east, in
+reach of Brundir and 12 yd from his spot, inside every Overload. After it, until Steelbreaker is alone, a
+ranged bot or healer stands (`hold`) wherever it is ≥ 16 yd from every Rune of Death, ≥ 25 from a live
+Overload (28 from Tendrils, when dealers need no reach to him), in reach and in sight: `SpellDistance` plus
+both reaches of the focus, a healer 33 yd of every tank holding a member. No reach action moves a bot that is
+in range but out of sight. Else it walks (`walk`) to the nearest place on the floor ≥ 21 from
 the runes, 2 yd inside its reach and ≤ 40 from the anchor, if it can also ≥ 25 from Brundir and 10 off
 the focus's hitbox, and keeps that goal while no rune comes within 18.5. On the walk `iron assembly
 caster walk hold` blocks Reach and ReachHeal; `iron assembly healer stand` blocks a healer's Reach
@@ -299,7 +303,8 @@ clear at 21** (`spread-rune`; the rune covers ~140°, found over 64 sampled bear
 the covered ones to the nearest clear bearing lands a side's worth on one point, which is what
 Static Disruption's 6 yd blast wants. A slot a second rune covers inside the arc holds its bot.
 Melee still have only the escape. navprobe: 64/64 headings at 22 round the designed spot settle on
-the floor. Ranged beyond the ring's slots keep the stack point.
+the floor. Ranged beyond the ring's slots keep the stack point, or share slot 0 round Molgeim's last rune,
+whose tank spot can lie 36 yd from the stack.
 
 **A shifted ring can leave the floor.** A Rune of Power near Steelbreaker's spot moves it 10–30 yd in
 phase 3, and the ring with it, out to ~50 yd from the anchor, over holes in the floor geometry.
@@ -418,7 +423,7 @@ range, then stops at both reaches + 0.5.
 - **A rune the raid refuses draws nobody** (`SettleIronAssemblyMolgeimTank`). With Molgeim the focus his
   tank stands still while he is ≥ 16 and Molgeim ≥ 18.5 from the Runes of Death, Molgeim ≥ 5.5 from every
   Rune of Power and ≤ 30 from the casters' centre; else he takes the nearest such place, ≤ 24 from them
-  and, if he can, ≥ 15 from Steelbreaker. None: his designed spot.
+  and, if he can, ≥ 15 from Steelbreaker and 25 from Brundir. None: his designed spot.
 - **The floor** is asked at run time (the ring's call) for a stand off the centre, the pull spot and
   Molgeim's shifted spot, since the raid's rune can lie past the probed ones; off it, the rune, the pull
   or the shift is dropped.
@@ -445,8 +450,9 @@ cut the ranged to 85 casts in the first 10 s, against 139 in the next. From Molg
 (`ironassembly.lastrune` `take`), fixed once he dies:
 
 - His tank backpedals him toward the rune, `pull` = rune + 1.5 yd, so he stops with his centre **11 yd**
-  from the rune's. Then the tank crosses through him to 20 yd (`tank`), still in his melee range, and he
-  turns on the spot **with his back to the rune**. 11 yd fits everybody on its 5: melee on his side,
+  from the rune's. Once he is within 12, or stands still in melee range of the tank there, the tank
+  crosses through him to 20 yd (`tank`), still in his melee range, and he turns on the spot **with his
+  back to the rune**. 11 yd fits everybody on its 5: melee on his side,
   hunters on the far edge at 15, other ranged between; a hunter under 14.5 steps off it straight back.
 - The heading runs from the rune through him, turned in 22.5° steps to the first that passes: the rune
   ≥ 17 yd, pull, boss and tank spot ≥ 18.5 from each Rune of Death that will outlive Molgeim (0.7 s a

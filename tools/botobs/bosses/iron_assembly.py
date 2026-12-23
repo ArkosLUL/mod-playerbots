@@ -115,15 +115,12 @@ REACH_WALKS = {"ranged": "reach spell", "heal": "reach party member to heal"}
 PICKUP_WINDOW_MS = 40000
 PICKUP_AIM_MS = 4000
 PICKUP_LATE_MS = 9000
-# two walk orders this close together pull a tank both ways
 PULLED_BACK_MS = 3000
 SLICE_MS = 5000
 SLICE_ORDERS = 5
 BURST_MS = 10000
 BURST_PASS = 0.85
-# his centre 10 to 13.5 yd from the rune's, plus the drift of a chase
 AT_RUNE_YD = 14.0
-# 5 yd plus Steelbreaker's reach and the hunter's
 HUNTER_SHOT_YD = 14.0
 AT_RUNE_PASS = 0.5
 BACK_PASS = 0.8

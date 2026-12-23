@@ -85,7 +85,13 @@ in 9.
 
 Reader: `bc73b4bdc`, `280f7cc12` (`--guide`, `--window`, tested).
 
-**Taking one out.** 1, 3 and 4 revert cleanly; 2 conflicts in one hunk of `IronAssemblyDefinition.cpp`: keep the `iron
+**Review.** The replays start casters on the stack, where the old build put them; the new code would have held them at
+the pull spot, 12 yd from Brundir's. They now open on the stack (≤ 15 s), then stand. Also: a stand needs sight of its
+target and counts Tendrils; Molgeim's tank keeps 25 yd off Brundir (normal mode); with Steelbreaker alone and a
+damage dealer holding him, his tanks stay in reach; the crossing also starts when he stops 12-13 yd off the rune.
+Healers' ring slots replayed on 39 pulls: one or more over 19 yd from him in all, so Static Disruption has a target.
+
+**Taking one out.** Revert the review's commit for that point first. 1, 3 and 4 revert cleanly; 2 conflicts in one hunk of `IronAssemblyDefinition.cpp`: keep the `iron
 assembly add dot hold` rule. Each of 1, 2 and 4 was reverted alone in a clone and compiled.
 
 **Next window must show** (`--window`, 50 pulls; now → aim; back-out):
