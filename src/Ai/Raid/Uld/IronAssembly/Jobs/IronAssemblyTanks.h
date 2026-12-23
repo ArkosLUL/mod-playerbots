@@ -23,6 +23,8 @@ bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& po
 
 bool TryGetIronAssemblyBossRuneOfPower(PlayerbotAI* botAI, Unit* boss, Position& rune);
 
+bool TryGetIronAssemblyRunePullSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, bool& pulling, Position& spot);
+
 bool IronAssemblyDesignedTankSpot(Unit* boss, Position& spot, float& bearing);
 
 bool IronAssemblyHeldByOtherTank(Player* bot, Unit* boss);

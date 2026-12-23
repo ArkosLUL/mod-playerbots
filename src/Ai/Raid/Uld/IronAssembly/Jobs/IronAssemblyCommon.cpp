@@ -208,7 +208,7 @@ std::vector<Position> IronAssemblyScan::RunesOfDeath()
     return runes;
 }
 
-std::vector<Position> IronAssemblyScan::RunesOfPower()
+std::vector<IronAssemblyPowerRune> IronAssemblyScan::RunesOfPower()
 {
     if (!FreshThisTick(runesOfPowerAtMs))
     {
@@ -218,8 +218,11 @@ std::vector<Position> IronAssemblyScan::RunesOfPower()
         botAI->GetBot()->GetCreatureListWithEntryInGrid(found, NPC_IRON_ASSEMBLY_RUNE_OF_POWER,
                                                         ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SEARCH_RADIUS);
         for (Creature* rune : found)
-            if (rune && rune->IsAlive() && rune->HasAura(SPELL_RUNE_OF_POWER_PULSE))
-                runesOfPower.push_back(rune->GetPosition());
+        {
+            Aura const* pulse = rune && rune->IsAlive() ? rune->GetAura(SPELL_RUNE_OF_POWER_PULSE) : nullptr;
+            if (pulse)
+                runesOfPower.push_back({rune->GetPosition(), pulse->GetApplyTime()});
+        }
     }
 
     return runesOfPower;
@@ -285,7 +288,7 @@ void GatherIronAssemblyRunesOfDeath(Player* bot, std::vector<Position>& runes)
         return;
 
     std::vector<Position> const found = GetDynamicObjectPositions(
-        bot, ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_SEARCH_RADIUS,
+        bot, ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_SWEEP_RADIUS,
         {SPELL_RUNE_OF_DEATH_10_MAN, SPELL_RUNE_OF_DEATH_25_MAN});
 
     runes.insert(runes.end(), found.begin(), found.end());

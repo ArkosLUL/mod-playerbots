@@ -8,6 +8,7 @@
 
 #include "Group.h"
 #include "IronAssemblyFocus.h"
+#include "IronAssemblyStands.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -209,8 +210,24 @@ bool IronAssemblyDesignedTankSpot(Unit* boss, Position& spot, float& bearing)
     return true;
 }
 
+static bool TryGetIronAssemblyRaidRune(PlayerbotAI* botAI, Unit* boss, Position& rune, float& gap)
+{
+    IronAssemblySoakRune soak;
+    if (!boss || boss->GetEntry() != NPC_MOLGEIM || IronAssemblyFocusTarget(botAI) != boss ||
+        !TryGetIronAssemblySoakRune(botAI, soak))
+        return false;
+
+    rune = soak.centre;
+    gap = boss->GetExactDist2d(rune.GetPositionX(), rune.GetPositionY());
+    return gap <= ULDUAR_IRON_ASSEMBLY_RUNE_PULL_START || IronAssemblyRuneRepaysWalk(boss, soak, gap);
+}
+
 bool TryGetIronAssemblyBossRuneOfPower(PlayerbotAI* botAI, Unit* boss, Position& rune)
 {
+    float gap = 0.0f;
+    if (TryGetIronAssemblyRaidRune(botAI, boss, rune, gap))
+        return true;
+
     Position designed;
     float bearing = 0.0f;
     if (!IronAssemblyDesignedTankSpot(boss, designed, bearing))
@@ -218,18 +235,46 @@ bool TryGetIronAssemblyBossRuneOfPower(PlayerbotAI* botAI, Unit* boss, Position&
 
     float best = ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_OWNER_RADIUS;
     bool found = false;
-    for (Position const& candidate : GetIronAssemblyScan(botAI).RunesOfPower())
+    for (IronAssemblyPowerRune const& candidate : GetIronAssemblyScan(botAI).RunesOfPower())
     {
-        float const distance = candidate.GetExactDist2d(designed.GetPositionX(), designed.GetPositionY());
+        float const distance = candidate.centre.GetExactDist2d(designed.GetPositionX(), designed.GetPositionY());
         if (distance < best)
         {
             best = distance;
-            rune = candidate;
+            rune = candidate.centre;
             found = true;
         }
     }
 
     return found;
+}
+
+bool TryGetIronAssemblyRunePullSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, bool& pulling, Position& spot)
+{
+    Position rune;
+    float gap = 0.0f;
+    if (!boss || boss->GetVictim() != bot || !TryGetIronAssemblyRaidRune(botAI, boss, rune, gap))
+    {
+        pulling = false;
+        return false;
+    }
+
+    if (gap > ULDUAR_IRON_ASSEMBLY_RUNE_PULL_START)
+        pulling = true;
+    else if (gap <= ULDUAR_IRON_ASSEMBLY_RUNE_PULL_DONE)
+        pulling = false;
+
+    if (!pulling)
+        return false;
+
+    float const past = boss->GetCombatReach() + DEFAULT_COMBAT_REACH + CONTACT_DISTANCE;
+    spot = Position(rune.GetPositionX() + (rune.GetPositionX() - boss->GetPositionX()) / gap * past,
+                    rune.GetPositionY() + (rune.GetPositionY() - boss->GetPositionY()) / gap * past,
+                    rune.GetPositionZ());
+
+    return IsIronAssemblyPositionClearOfRunes(spot, GetIronAssemblyScan(botAI).RunesOfDeath(),
+                                              ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_ROUTE_RADIUS) &&
+           IronAssemblyOnFloor(bot, spot.GetPositionX(), spot.GetPositionY(), rune.GetPositionZ());
 }
 
 bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& position)
@@ -285,8 +330,11 @@ bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& po
         }
     }
 
-    position = Position(rune.GetPositionX() + std::cos(heading) * reach,
-                        rune.GetPositionY() + std::sin(heading) * reach, position.GetPositionZ());
+    float const x = rune.GetPositionX() + std::cos(heading) * reach;
+    float const y = rune.GetPositionY() + std::sin(heading) * reach;
+    if (boss->GetEntry() != NPC_MOLGEIM || IronAssemblyOnFloor(botAI->GetBot(), x, y, position.GetPositionZ()))
+        position = Position(x, y, position.GetPositionZ());
+
     return true;
 }
 
@@ -315,6 +363,10 @@ bool IsIronAssemblyTankAssignmentDue(PlayerbotAI* botAI, Player* bot)
         return true;
 
     Position spot;
+    bool pulling = false;
+    if (TryGetIronAssemblyRunePullSpot(botAI, bot, boss, pulling, spot))
+        return true;
+
     if (!TryGetIronAssemblyBossTankSpot(botAI, boss, spot))
         return false;
 

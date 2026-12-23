@@ -11,6 +11,7 @@
 #include "Position.h"
 #include "UldData.h"
 
+#include <ctime>
 #include <vector>
 
 class Player;
@@ -55,6 +56,7 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_RADIUS = 13.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_DANGER_RADIUS = 16.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_CLEARANCE = 21.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_SEARCH_RADIUS = 40.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_SWEEP_RADIUS = 60.0f;
 
 inline constexpr float ULDUAR_IRON_ASSEMBLY_ESCAPE_SWEEP_STEP = 2.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_ESCAPE_SWEEP_ANGLE_STEP = static_cast<float>(M_PI) / 8.0f;
@@ -90,11 +92,18 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_REBUFF_REACH = 30.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_NITRO_MIN_WALK = 10.0f;
 
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_RADIUS = 5.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_LIFETIME_S = 37.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_WALK_PAYBACK = 3.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_HEALER_REACH = 36.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_MIN_FROM_DEATH = 17.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SOAK_MAX_TRAVEL = 25.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SEARCH_RADIUS = 50.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_OWNER_RADIUS = 15.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_BOSS_OFFSET = 5.5f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_BOSS_OVERSHOOT = 2.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_PULL_START = 10.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_PULL_DONE = 3.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_PULL_TOLERANCE = 1.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_SHIFT_BRUNDIR_MIN_STACK = 27.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_SHIFT_MELEE_MIN_STACK = 11.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_SHIFT_MAX_STACK = 36.0f;
@@ -152,6 +161,12 @@ Unit* GetIronAssemblyMember(PlayerbotAI* botAI, uint32 entry);
 void GatherIronAssemblyTargets(PlayerbotAI* botAI, IronAssemblyTargets& targets);
 bool IronAssemblyEncounterActive(PlayerbotAI* botAI);
 
+struct IronAssemblyPowerRune
+{
+    Position centre;
+    time_t laidAt = 0;
+};
+
 class IronAssemblyScan
 {
 public:
@@ -162,7 +177,7 @@ public:
 
     std::vector<Position> RunesOfDeath();
 
-    std::vector<Position> RunesOfPower();
+    std::vector<IronAssemblyPowerRune> RunesOfPower();
 
 private:
     void RefreshMembers();
@@ -179,7 +194,7 @@ private:
     std::vector<Position> runes;
 
     uint32 runesOfPowerAtMs = 0;
-    std::vector<Position> runesOfPower;
+    std::vector<IronAssemblyPowerRune> runesOfPower;
 };
 
 IronAssemblyScan& GetIronAssemblyScan(PlayerbotAI* botAI);

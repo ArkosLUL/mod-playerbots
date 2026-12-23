@@ -8,6 +8,7 @@ Steelbreaker's empowered phase, deaths by mechanic.
     iron_assembly.py <file> --revived  every tank that rose mid pull, its walk to a healer, the raid buffs put back
     iron_assembly.py <file> --defensives  every tank defensive, who was on the tank and which node cast it
     iron_assembly.py <file> --floor    every member that sank under the hall floor, and where it was walking
+    iron_assembly.py <file> --runes    each Rune of Power after Brundir's death: who stood in it, why it was refused
 
 What the generic views miss here:
 
@@ -32,7 +33,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import dist2, frames  # noqa: E402
+from raidobs.geometry import at, dist2, frames  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, own_blow_spell  # noqa: E402
 
 ENCOUNTER = "iron-assembly"
@@ -87,6 +88,19 @@ SNAPSHOT_FRESH_MS = 1000
 # hall floor, same Z as ULDUAR_IRON_ASSEMBLY_ANCHOR. a member this far under it is walking down a hole in the floor
 FLOOR_Z = 427.27
 SUNK_YD = 3.0
+
+SPELL_RUNE_OF_POWER = 63513
+SPELL_RUNE_OF_DEATH = (62269, 63490)
+RUNE_LIFETIME_MS = 37000
+RUNE_YD = 5.0
+# Out of the buff himself, but near enough for melee to hit him from inside it.
+RUNE_BESIDE_YD = 8.5
+# Its aura reaches this far, and ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_ROUTE_RADIUS is as near as a walk may end.
+RUNE_OF_DEATH_YD = 15.4
+RUNE_OF_DEATH_ROUTE_YD = 18.5
+OPENING_STACK = (1577.18, 121.02)
+# The verdict rows round the rune's spot to the yard.
+VERDICT_MATCH_YD = 2.0
 
 
 def mine(trace: Trace) -> bool:
@@ -607,6 +621,147 @@ def mechanic(trace: Trace, death: dict) -> str:
     return f"{who} melee on a {'tank' if trace.role(death['g']) == 'tank' else 'non-tank'}"
 
 
+def brundirs_aftermath(trace: Trace) -> tuple[int, int] | None:
+    """(start, end) of the phase from Brundir's death to Molgeim's, or to the pull's end if he outlived it."""
+    start = next((t for t, before, after in transitions(trace) if before & 4 and not after & 4 and after & 2), None)
+    if start is None:
+        return None
+    ends = trace.of("end")
+    last = ends[-1]["t"] if ends else start
+    return start, next((t for t, before, after in transitions(trace) if t > start and before & 2 and not after & 2),
+                       last)
+
+
+def power_runes(trace: Trace) -> list[tuple[int, tuple, str]]:
+    """(laid, spot, whose feet) per Rune of Power. The rune is no snapshot unit: it lies where its caster stood."""
+    out = []
+    for rec in trace.of("cast"):
+        spot = at(trace, rec.get("s"), rec["t"]) if rec.get("sp") == SPELL_RUNE_OF_POWER else None
+        if spot is not None:
+            out.append((rec["t"], spot, MEMBERS.get(trace.entries.get(rec["s"]), "?")))
+    return out
+
+
+def rune_verdicts(trace: Trace, start: int, end: int) -> list[tuple[int, int, int, str, tuple | None]]:
+    """(caster, from, until, verdict, rune spot) per `ironassembly.rune` row inside the phase. A row holds until
+    the caster's next one or its death."""
+    rows = collections.defaultdict(list)
+    for rec in notes(trace, "ironassembly.rune"):
+        rows[rec["g"]].append(rec)
+    deaths = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    out = []
+    for guid, mine_rows in rows.items():
+        for index, rec in enumerate(mine_rows):
+            until = mine_rows[index + 1]["t"] if index + 1 < len(mine_rows) else end
+            until = min([until, end] + [t for t in deaths[guid] if t >= rec["t"]])
+            since = max(rec["t"], start)
+            if until <= since:
+                continue
+            word, _, where = str(rec.get("txt", "")).partition(" ")
+            spot = tuple(float(part) for part in where.split(",")[:2]) if where else None
+            out.append((guid, since, until, word, spot))
+    return out
+
+
+def rune_use(trace: Trace) -> dict | None:
+    """What `show_runes` prints, in ms: `runes` in the order laid, `inside` per damage dealer, `boss` and
+    `death` as time per band, `verdicts` summed over the `casters` that wrote any."""
+    phase = brundirs_aftermath(trace)
+    if phase is None:
+        return None
+    start, end = phase
+    dealers = [m["g"] for m in trace.header.get("roster", []) if m.get("r") in ("ranged", "melee")]
+    molgeim = {guid for guid, entry in trace.entries.items() if entry == NPC_MOLGEIM}
+    runes = [{"laid": laid, "spot": spot, "who": who, "from": max(laid, start),
+              "until": min(laid + RUNE_LIFETIME_MS, end), "ranged": 0, "melee": 0, "death": None,
+              "verdicts": collections.Counter()}
+             for laid, spot, who in power_runes(trace) if laid < end and laid + RUNE_LIFETIME_MS > start]
+    use = {"start": start, "end": end, "runes": runes, "inside": collections.Counter({guid: 0 for guid in dealers}),
+           "boss": collections.Counter(), "death": collections.Counter(), "verdicts": collections.Counter()}
+
+    rows = rune_verdicts(trace, start, end)
+    use["casters"] = len({row[0] for row in rows})
+    for _, since, until, word, spot in rows:
+        use["verdicts"][word] += until - since
+        about = [rune for rune in runes if spot and rune["from"] <= since < rune["until"]
+                 and dist2(spot, rune["spot"]) <= VERDICT_MATCH_YD]
+        if about:
+            about[-1]["verdicts"][word] += until - since
+
+    shots = [snap for snap in frames(trace) if start <= snap["t"] < end]
+    for snap, after in zip(shots, shots[1:] + [{"t": end}]):
+        ms = after["t"] - snap["t"]
+        deadly = [row[1:3] for row in snap.get("hz", []) if row[0] in SPELL_RUNE_OF_DEATH]
+        live = [rune for rune in runes if rune["from"] <= snap["t"] < rune["until"]]
+        units = {row[0]: row[1:3] for row in snap.get("u", []) if row[5] > 0}
+        for rune in live:
+            gaps = [dist2(rune["spot"], spot) for spot in deadly]
+            if gaps:
+                rune["death"] = min(gaps + ([] if rune["death"] is None else [rune["death"]]))
+        for guid in dealers:
+            here = [rune for rune in live if guid in units and dist2(units[guid], rune["spot"]) <= RUNE_YD]
+            if not here:
+                continue
+            here[-1][trace.role(guid)] += ms
+            use["inside"][guid] += ms
+            gap = min((dist2(units[guid], spot) for spot in deadly), default=None)
+            if gap is not None:
+                use["death"]["in" if gap < RUNE_OF_DEATH_YD else "edge" if gap < RUNE_OF_DEATH_ROUTE_YD
+                             else "clear"] += ms
+        for guid in molgeim & units.keys():
+            if live:
+                gap = min(dist2(units[guid], rune["spot"]) for rune in live)
+                use["boss"]["in" if gap <= RUNE_YD else "beside" if gap <= RUNE_BESIDE_YD else "off"] += ms
+    return use
+
+
+def verdict_line(verdicts, casters: int) -> str:
+    return ", ".join(f"{word} {ms / 1000 / casters:.0f}s" for word, ms in verdicts.most_common())
+
+
+def show_runes(trace: Trace) -> None:
+    """Molgeim's phase after Brundir's death: each Rune of Power with the damage dealers in it, the strategy's
+    verdict on it (`ironassembly.rune`) and the nearest Rune of Death, then each dealer's and Molgeim's time at one."""
+    print("RUNES AFTER BRUNDIR")
+    if not mine(trace):
+        return
+    use = rune_use(trace)
+    if use is None:
+        print("  Brundir did not die before Molgeim")
+        return
+    print(f"  Molgeim's phase {clock(use['start'])} to {clock(use['end'])}, {(use['end'] - use['start']) / 1000:.1f}s")
+    for rune in use["runes"]:
+        ms = max(rune["until"] - rune["from"], 1)
+        line = (f"  {clock(rune['laid'])}  on {rune['who']}, {dist2(rune['spot'], OPENING_STACK):.0f} yd from the "
+                f"stack, {ms / 1000:.0f}s of the phase, {rune['ranged'] / ms:.1f} ranged and {rune['melee'] / ms:.1f} "
+                f"melee in it, ")
+        line += "no Rune of Death" if rune["death"] is None else f"Rune of Death {rune['death']:.1f} yd off"
+        if rune["verdicts"]:
+            line += f"; casters read {verdict_line(rune['verdicts'], use['casters'])}"
+        print(line)
+    if not use["runes"]:
+        print("  no Rune of Power")
+    print("  verdict per caster: "
+          + (verdict_line(use["verdicts"], use["casters"]) if use["casters"] else "no ironassembly.rune rows"))
+    for role in ("ranged", "melee"):
+        shown = sorted(((ms, trace.name(guid)) for guid, ms in use["inside"].items() if trace.role(guid) == role),
+                       reverse=True)
+        if shown:
+            print(f"  {role} in a rune, mean {sum(ms for ms, _ in shown) / 1000 / len(shown):.1f}s: "
+                  + ", ".join(f"{name} {ms / 1000:.0f}s" for ms, name in shown))
+    boss, death = use["boss"], use["death"]
+    print(f"  Molgeim: {boss['in'] / 1000:.1f}s in a rune, {boss['beside'] / 1000:.1f}s within {RUNE_BESIDE_YD} yd "
+          f"of one, {boss['off'] / 1000:.1f}s further off")
+    print(f"  dealer-seconds in a rune with a Rune of Death up: {death['in'] / 1000:.1f}s inside its "
+          f"{RUNE_OF_DEATH_YD} yd, {death['edge'] / 1000:.1f}s under {RUNE_OF_DEATH_ROUTE_YD}, "
+          f"{death['clear'] / 1000:.1f}s beyond")
+    killed = [rec for rec in combat_deaths(trace) if mechanic(trace, rec) == "Rune of Death"]
+    print(f"  deaths to a Rune of Death: {len(killed)}"
+          + "".join(f", {trace.name(rec['g'])} ({trace.role(rec['g'])}) {clock(rec['t'])}" for rec in killed))
+
+
 def show_deaths(trace: Trace) -> None:
     print("DEATHS BY MECHANIC")
     if not mine(trace):
@@ -641,6 +796,8 @@ SECTIONS = (
      show_revived),
     ("defensives", "every tank defensive with its health, who was on it and which node cast it", show_defensives),
     ("floor", "every member that sank under the hall floor, and the spot it was walking to", show_floor),
+    ("runes", "each Rune of Power after Brundir's death: who stood in it, why it was refused, the nearest Rune of "
+     "Death", show_runes),
     ("deaths", "deaths by mechanic per phase", show_deaths),
 )
 
