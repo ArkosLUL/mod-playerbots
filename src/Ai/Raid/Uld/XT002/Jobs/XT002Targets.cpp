@@ -6,14 +6,20 @@
 
 #include "XT002Targets.h"
 
+#include <algorithm>
+#include <list>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "Creature.h"
+#include "Group.h"
+#include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "Timer.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTargets.h"
@@ -25,19 +31,82 @@ namespace UldXT002
 {
 namespace
 {
+bool InEngageReach(Player* bot, Unit* unit)
+{
+    float const reach = PlayerbotAI::IsMelee(bot) ? ULDUAR_XT002_MELEE_ENGAGE_RANGE
+                                                  : ULDUAR_XT002_RANGED_ENGAGE_RANGE;
+    return unit->GetExactDist2d(bot) <= reach;
+}
+
+bool IsSparkShooter(Player* bot, Unit* spark)
+{
+    XT002State const* state = XT002StateOf(bot);
+    if (!state || !state->sparks.since.contains(spark->GetGUID()) || PlayerbotAI::IsHeal(bot))
+        return false;
+
+    XT002SparkState const& sparks = state->sparks;
+    if (sparks.all && (sparks.meleeToo || PlayerbotAI::IsRanged(bot)))
+        return true;
+
+    return sparks.shooters.count(bot->GetGUID()) != 0;
+}
+
+void FillSparkShooters(XT002SparkState& state, std::vector<Player*> const& dealers, Unit* spark)
+{
+    std::vector<Player*> pool;
+    if (spark)
+        for (Player* dealer : dealers)
+            if (InEngageReach(dealer, spark) && (state.meleeToo || PlayerbotAI::IsRanged(dealer)))
+                pool.push_back(dealer);
+
+    std::vector<ObjectGuid> released;
+    for (auto const& latch : state.shooters)
+    {
+        bool const fit = std::any_of(pool.begin(), pool.end(), [&latch](Player* dealer)
+                                     { return dealer->GetGUID() == latch.first; });
+        if (!fit || latch.second != spark->GetGUID())
+            released.push_back(latch.first);
+    }
+
+    for (ObjectGuid const& guid : released)
+        state.shooters.erase(guid);
+
+    auto const seated = std::partition(pool.begin(), pool.end(), [&state](Player* dealer)
+                                       { return state.shooters.count(dealer->GetGUID()) != 0; });
+    size_t hunters = std::count_if(pool.begin(), seated,
+                                   [](Player* dealer) { return dealer->getClass() == CLASS_HUNTER; });
+    pool.erase(pool.begin(), seated);
+
+    while (state.shooters.size() < ULDUAR_XT002_SPARK_SHOOTERS && !pool.empty())
+    {
+        bool const wantHunter = hunters < ULDUAR_XT002_SPARK_HUNTERS;
+        auto const rank = [wantHunter, spark](Player* dealer)
+        {
+            return std::make_tuple(PlayerbotAI::IsMelee(dealer), (dealer->getClass() == CLASS_HUNTER) != wantHunter,
+                                   dealer->GetExactDist2d(spark));
+        };
+
+        auto const pick = std::min_element(pool.begin(), pool.end(), [&rank](Player* left, Player* right)
+                                           { return rank(left) < rank(right); });
+        if ((*pick)->getClass() == CLASS_HUNTER)
+            ++hunters;
+
+        state.shooters[(*pick)->GetGUID()] = spark->GetGUID();
+        pool.erase(pick);
+    }
+}
+
 bool IsAllowedTarget(PlayerbotAI* botAI, Player* bot, Unit* unit, Unit* xt002)
 {
     if (!unit || !unit->IsAlive() || unit->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
         return false;
 
-    float const reach = PlayerbotAI::IsMelee(bot) ? ULDUAR_XT002_MELEE_ENGAGE_RANGE
-                                            : ULDUAR_XT002_RANGED_ENGAGE_RANGE;
-    bool const inReach = PlayerbotAI::IsTank(bot) || unit->GetExactDist2d(bot) <= reach;
+    bool const inReach = PlayerbotAI::IsTank(bot) || InEngageReach(bot, unit);
 
     switch (unit->GetEntry())
     {
         case PB_NPC_XT002_LIFE_SPARK:
-            return inReach && !IsXT002AddEvading(unit);
+            return inReach && !IsXT002AddEvading(unit) && IsSparkShooter(bot, unit);
 
         case NPC_XS013_SCRAPBOT:
         case PB_NPC_XT002_PUMMELLER:
@@ -203,6 +272,60 @@ std::vector<std::pair<uint32, Unit*>> BuildPriorityList(PlayerbotAI* botAI, Play
 
     return priority;
 }
+}
+
+void WatchXT002Sparks(XT002SparkState& state, PlayerbotAI* botAI, Player* bot)
+{
+    uint32 const now = getMSTime();
+    if (state.sweptMs && getMSTimeDiff(state.sweptMs, now) < ULDUAR_XT002_SPARK_SWEEP_MS)
+        return;
+
+    Unit* xt002 = GetXT002(botAI);
+    Group* group = bot->GetGroup();
+    if (!xt002 || !group)
+        return;
+
+    state.sweptMs = now;
+
+    std::list<Creature*> found;
+    if (IsXT002HeartbreakActive(bot, xt002))
+        xt002->GetCreatureListWithEntryInGrid(found, PB_NPC_XT002_LIFE_SPARK, ULDUAR_XT002_SPARK_SEARCH_RADIUS);
+
+    std::vector<Creature*> up;
+    std::unordered_map<ObjectGuid, uint32> since;
+    for (Creature* spark : found)
+    {
+        if (!spark->IsAlive())
+            continue;
+
+        auto const known = state.since.find(spark->GetGUID());
+        since.emplace(spark->GetGUID(), known != state.since.end() ? known->second : now);
+        if (!IsXT002AddEvading(spark))
+            up.push_back(spark);
+    }
+
+    state.since.swap(since);
+    state.all = up.size() > 1 || (up.size() == 1 && getMSTimeDiff(state.since[up.front()->GetGUID()], now) >=
+                                                        ULDUAR_XT002_SPARK_ALL_MS);
+
+    std::vector<Player*> dealers;
+    size_t ranged = 0;
+    if (!up.empty())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || !member->IsAlive() || member->GetMapId() != bot->GetMapId() ||
+                PlayerbotAI::IsHeal(member) || PlayerbotAI::IsTank(member))
+                continue;
+
+            ranged += PlayerbotAI::IsRanged(member);
+            if (GET_PLAYERBOT_AI(member))
+                dealers.push_back(member);
+        }
+
+    state.meleeToo = ranged < ULDUAR_XT002_SPARK_SHOOTERS;
+
+    FillSparkShooters(state, dealers, up.size() == 1 ? up.front() : nullptr);
 }
 
 Unit* GetXT002DpsTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)

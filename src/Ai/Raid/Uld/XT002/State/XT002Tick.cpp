@@ -15,6 +15,7 @@
 #include "XT002Common.h"
 #include "XT002Healing.h"
 #include "XT002StateWrite.h"
+#include "XT002Targets.h"
 
 namespace UldXT002
 {
@@ -27,6 +28,8 @@ void TickXT002(PlayerbotAI* botAI)
 
     XT002State& state = xt002States.For(bot->GetInstanceId());
     state.refreshMs = getMSTime();
+
+    WatchXT002Sparks(state.sparks, botAI, bot);
 
     if (!PlayerbotAI::IsHeal(bot))
         return;
