@@ -252,8 +252,8 @@ Beastcaller 37/26, Deadeye 23/21, Lavaburst 14/14. The arena half was never affe
 100 yd of the balcony, which is the 52 and 53 `ulduar burst window` vetoes.
 
 **`BurstWindowStrategy` and `BurstOnBossOnly` are Custom-only.** The upstream-adapted Ulduar branch
-adds `"boost"` but not `"burst"`, so there the Ulduar window is the only gate and this blind spot was
-the whole defect. Check it first against any burst report from such a build.
+adds `"boost"` but not `"burst"`, so there the Ulduar window is the only gate on a non-boss target and
+this blind spot was the whole defect. Check it first against any burst report from such a build.
 
 Two exemptions fire in the corridor by design: priest Shadowfiend, a mana return, and `use trinket`
 for non-dps, since survival and mana trinkets have to stay available. The two healer trinkets at

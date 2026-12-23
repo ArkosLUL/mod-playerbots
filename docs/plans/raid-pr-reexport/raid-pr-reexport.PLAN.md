@@ -42,8 +42,9 @@ the Wave 3 adaptation list, "PR text notes").
   upstream's `src/Ai/Raid/OS/` (10 files, 753 lines) with Custom's (76 files, ~7.5k lines), shaped
   like the ToC PR: commit 1 removes the old OS, then a raid-wide base, then the encounters.
 - **brighton-chi's review on #2985** (2026-11-26): `EncounterHelpers::IsTauntAction` vs
-  `Family::Taunt` stay as Custom has them; the cooldown lists follow "Cooldown list" below. The gate hole he names (every unkilled boss's rules running through
-  trash) is closed by the #2876 port. A reply is drafted for the user's go at publishing.
+  `Family::Taunt` stay as Custom has them; the cooldown lists follow "Cooldown list" below. The gate
+  hole he names (every unkilled boss's rules running through trash) is closed by the #2876 port. A
+  reply is drafted for the user's go at publishing.
 - **No perf numbers in any PR text**; per-check cost is argued from the code.
 - **A capped full build** of the stack runs before any push.
 - Everything stays draft. Every push, PR open, PR text edit and comment waits for the user's go on
@@ -60,10 +61,14 @@ PRs still carry `BurstCooldowns`. Carry it over on the user's go, after a test r
 - **#2985**: delete `BurstCooldowns.{h,cpp}`; `BurstHoldState` and `TankHasHeldBoss` move to
   `EncounterHelpers`; `IsDpsCooldownAction` takes Hysteria above its `IsDps` check and loses the race
   check on racials. Offensive potions, tinkers and the trash hold stay on Custom. The PR text must say
-  that upstream's raids then hold Hysteria too.
+  that upstream's raids then hold Hysteria too. It also takes the tank wait (user: a shared helper, as
+  5% of a WotLK boss is too long for upstream's 95% rule): `TankHoldReleasesBurst`, `GetBurstTarget`,
+  `NoTankCanHoldBoss`, `IsBossCreature`, the `boss tank hold` value and `RaidTankHoldMultiplier`
+  ([The tank wait](../../systems/consumables-and-burst.md#the-tank-wait)).
 - **#2986**: Custom's change to the four users (Ulduar's shared window, XT-002, Iron Assembly,
   Vezax), plus the Vezax state and the leftover includes.
-- **#2877, #3064, #3109** only merge the new #2985.
+- **#2877, #2986, #3064, #3109** merge the new #2985 and push `RaidTankHoldMultiplier` first in their
+  strategy's `InitMultipliers`. Without it cooldowns go at the pull there: the trash hold isn't upstream.
 - The drafted reply to brighton-chi (`raid-pr-reexport.comments.md`) still asks which cooldown list
   to keep: reword it before posting.
 

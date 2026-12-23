@@ -24,6 +24,25 @@ struct RaidBurstWindow
     bool allowLust = true;
 };
 
+// Push it before every other multiplier: behind a closed window its timer only starts once that opens.
+class RaidTankHoldMultiplier : public Multiplier
+{
+public:
+    RaidTankHoldMultiplier(PlayerbotAI* botAI);
+
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        bool burst = false;
+        bool lust = false;
+        bool buffsOthers = false;
+    };
+
+    RaidActionCache<Facts> _facts;
+};
+
 // Holds burst cooldowns to what window answers for the live encounter. One multiplier for every encounter,
 // so the IsDpsCooldownAction early-out runs once per action rather than once per boss.
 class RaidBurstWindowMultiplier : public Multiplier

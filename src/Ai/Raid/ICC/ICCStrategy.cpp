@@ -25,6 +25,7 @@ void RaidIccStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 // don't reorder: the engine stops at the first multiplier that zeroes an action, and some act inside GetValue
 void RaidIccStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
+    multipliers.push_back(new RaidTankHoldMultiplier(botAI));
     IccMarrowgarDefinition().AddMultipliers(botAI, multipliers);
     IccDeathwhisperDefinition().AddMultipliers(botAI, multipliers);
     IccFrostGiantDefinition().AddMultipliers(botAI, multipliers);

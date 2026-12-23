@@ -32,6 +32,8 @@ void RaidOsStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 // don't reorder: the engine stops at the first multiplier that zeroes an action
 void RaidOsStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
+    multipliers.push_back(new RaidTankHoldMultiplier(botAI));
+
     for (EncounterDefinition const* encounter : OsEncounterDefinitions())
         encounter->AddMultipliers(botAI, multipliers);
 

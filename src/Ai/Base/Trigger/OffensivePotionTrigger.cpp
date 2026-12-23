@@ -6,8 +6,6 @@
 
 #include "OffensivePotionTrigger.h"
 
-#include "BurstWindowStrategy.h"
-#include "Creature.h"
 #include "Playerbots.h"
 
 bool OffensivePotionTrigger::IsActive()
@@ -26,18 +24,17 @@ bool OffensivePotionTrigger::IsActive()
     }
 
     Unit* target = AI_VALUE(Unit*, "current target");
-    Creature* creature = target ? target->ToCreature() : nullptr;
-    if (!creature || !(creature->IsDungeonBoss() || creature->isWorldBoss()))
+    if (!EncounterHelpers::IsBossCreature(target))
     {
         holdState.Reset();
         return false;
     }
 
-    if (NoTankCanHoldBoss(target))
+    if (EncounterHelpers::NoTankCanHoldBoss(target))
     {
         holdState.Reset();
         return true;
     }
 
-    return EncounterHelpers::TankHasHeldBoss(bot, target, holdState, POTION_HOLD_MS);
+    return EncounterHelpers::TankHasHeldBoss(bot, target, holdState, EncounterHelpers::BURST_TANK_HOLD_MS);
 }

@@ -20,9 +20,6 @@ public:
     bool IsActive() override;
 
 private:
-    // keep equal to BURST_DWELL_MS, this is the only hold once the "burst" strategy is off
-    static constexpr uint32 POTION_HOLD_MS = 5000;
-
     EncounterHelpers::BurstHoldState holdState;
 };
 

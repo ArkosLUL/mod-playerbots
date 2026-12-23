@@ -9,7 +9,8 @@ rez.
 `BurstWindowStrategy` (`src/Ai/Base/Strategy/BurstWindowStrategy.cpp`) registers `getName() == "burst"`,
 has **no triggers**, and installs one `HoldBurstUntilTankEngagedMultiplier`. It is in the default
 combat list (`AiFactory::AddDefaultCombatStrategies`), so every non-battleground bot has it, and
-`strategy -burst` switches it off per bot.
+`strategy -burst` switches it off per bot. It adds the trash hold to a tank wait that raids also run on
+their own ([below](#the-tank-wait)).
 
 **Two lists, and a new DPS cooldown goes in both:**
 
@@ -52,8 +53,8 @@ boss-flagged gets no burst from the base gate under `BurstOnBossOnly`; two entry
   `type_flags` 72; gunners, mortars, boarders) and Sindragosa's Ice Tomb. Those two read the main
   tank's victim (below), so an entry a tank holds, as the Gunship boarders are, would release them too.
 
-**The Ulduar PR branches carry neither `BurstWindowStrategy` nor `BurstOnBossOnly`**, so an encounter
-window there must hold non-boss targets itself: Yogg-Saron phase 2 spent every cooldown on tentacles
+**Upstream and the PR branches carry neither `BurstWindowStrategy` nor `BurstOnBossOnly`**, so an
+encounter window there must hold non-boss targets itself: Yogg-Saron phase 2 spent every cooldown on tentacles
 before the portal until its branch held them off anything but the Brain.
 
 ### The per-boss list
@@ -73,6 +74,26 @@ before the portal until its branch held them off anything but the Brain.
 Tinkers and offensive potions are Custom's addition to upstream's function, so the AQ40 and TBC raids
 using it hold them too.
 
+### The tank wait
+
+`EncounterHelpers::TankHoldReleasesBurst` holds a cooldown until a tank has held the boss. This gate
+asks it for its names, `RaidTankHoldMultiplier` (`RaidBurstWindow.h`, trace name `raid tank hold`) for
+the per-boss list in Ulduar, ToC, Obsidian Sanctum, Eye of Eternity and ICC, so those raids wait for the
+tank upstream too. Upstream's own raids wait for `BOSS_ENGAGED_HEALTH_PCT` (95% health) instead; 5% of
+a WotLK raid boss is too long a wait (user's call). On Custom the raid multiplier only adds what the
+gate's list lacks, Bladestorm or Feral Spirit for one.
+
+- **One timer per bot, the `boss tank hold` value.** The engine stops at the first multiplier that zeroes
+  an action, so a second timer would start only once the first is done, doubling the wait. For the same
+  reason a raid pushes `RaidTankHoldMultiplier` first: behind a closed phase window its wait would start
+  only when the window opens.
+- **Both multipliers clear the timer when built**, which is every combat start. The boss keeps its GUID
+  over a wipe, so a timer left running would open the next pull at once.
+- **`GetBurstTarget` picks the boss**: the bot's own target, or for lust and `hysteria` the main tank's
+  victim when that isn't boss-flagged. Both buff others: a healer often has nothing selected, an off-tank
+  DK has an add. Deliberately **not** extended to personal cooldowns, which would let DPS burn them on
+  trash while a tank holds a boss somewhere else.
+
 ### Behaviour by target
 
 | Case | Result |
@@ -90,21 +111,15 @@ tank swap or tank death re-arms the gate. The boss predicate is `IsDungeonBoss()
 the de-facto is-boss check used everywhere (also `ShamanBoostTrigger::IsActive`).
 
 **Bosses no tank can hold skip the dwell** (`NoTankCanHoldBoss`), in the multiplier and
-`OffensivePotionTrigger` alike: one on a vehicle (the XT-002 Heart, no threat table), `noVictimBosses`
-(VX-001, Yogg-Saron and his Brain, whose scripts never set a victim: an empty `AttackStart`, or
-`NullCreatureAI` for the Brain; ~2,000 samples of each, no victim) and `factionChampions` (all 28, whose
-script re-seeds threat every ~9 s). The last two key on entry in `BurstWindowStrategy.cpp`, since the
-reason lives in the script.
+`OffensivePotionTrigger` alike: one on a vehicle (the XT-002 Heart, no threat table), VX-001,
+Yogg-Saron and his Brain (their scripts never set a victim: an empty `AttackStart`, or `NullCreatureAI`
+for the Brain; ~2,000 samples of each, no victim) and the 28 Faction Champions (their script re-seeds
+threat every ~9 s). All but the vehicle key on entry, since the reason lives in the script.
 
 **Any tank counts, deliberately.** A raid that hands a boss-flagged add to its off-tank has
 established threat exactly as well as one that gave it to the main tank. Main-tank-only held every
 burst cooldown for whole fights — Obsidian Sanctum's drake phase, where the drakes are boss-flagged
 and the off-tank holds them, is the case that forced it.
-
-**For `bloodlust` / `heroism` and `hysteria` only, the boss is resolved from the main tank's
-victim** when the bot's own target is not boss-flagged. Both buff others: a healer often has nothing
-selected, an off-tank DK has an add. Deliberately **not** extended to personal cooldowns, which
-would let DPS burn them on trash while a tank holds a boss somewhere else.
 
 **`hysteria` skips the main-tank exemption**: a main-tank Blood DK waits out the dwell
 (`TankHasHeldBoss` accepts it as the holder), or it lands before the DPS cooldowns.
@@ -115,9 +130,9 @@ caster's copy as a removal with full time left, then the member's apply ~10 ms l
 DBC stops a Sated or Exhausted shaman (no `ExcludeCasterAuraSpell`), so `CanCastSpell` passes and the
 cast is wasted: check 57723/57724 on the caster.
 
-**`holdState` carries the boss GUID and must be `Reset()` on every path that skips
-`TankHasHeldBoss`** — without that, the previous boss's timer satisfies the dwell instantly on
-the next pull.
+**A `BurstHoldState` must be `Reset()` on every path that skips `TankHasHeldBoss`**, or its old timer
+satisfies the dwell instantly on the next pull. `TankHoldReleasesBurst` does it for the shared one;
+`OffensivePotionTrigger` and Vezax's Animus keep their own.
 
 Because every bot's gate opens on the same tick, bursts stack with no cross-bot coordination.
 Multipliers multiply, so per-boss lust gates AND with this one.
@@ -126,9 +141,8 @@ Multipliers multiply, so per-boss lust gates AND with this one.
 
 | Constant | Value | Applies to |
 |---|---|---|
-| `LUST_DWELL_MS` | 3000 | `bloodlust` / `heroism` |
-| `BURST_DWELL_MS` | 5000 | every other burst cooldown |
-| `POTION_HOLD_MS` | 5000 | the offensive potion's own independent gate |
+| `LUST_TANK_HOLD_MS` | 3000 | `bloodlust` / `heroism` |
+| `BURST_TANK_HOLD_MS` | 5000 | every other burst cooldown, and the offensive potion's own trigger |
 
 The stagger exists to get lust out **first**, so personal cooldowns land inside the haste window.
 It has to be 2s, not 1s, because of a subtlety that priority alone cannot fix: **the potion is an
@@ -136,8 +150,8 @@ item (off-GCD, instant the moment its gate opens) while heroism is a GCD spell**
 mid-cast when a 1s-apart gate opened lost the race every time. Heroism/Bloodlust also sit at
 relevance 50 — clearly above the rotation, below the emergency band.
 
-`POTION_HOLD_MS` is the potion's gate when the `burst` strategy is *not* loaded, which is why it is
-tuned alongside `BURST_DWELL_MS` rather than left to the multiplier.
+The potion's trigger waits on its own because outside the raids above nothing else holds it once the
+`burst` strategy is off.
 
 ## Offensive potions
 
@@ -162,9 +176,9 @@ Nothing offensive exists below required level 45, so a DPS bot under 45 stocks n
 a bug. The caster/physical split reuses the same predicate `InitConsumables` uses to choose wizard
 oil vs sharpening stone, so the two stay consistent.
 
-`"offensive potion"` in `burstCooldownNames` buys the tank-hold dwell, `UseOffensivePotion` in
-`IsDpsCooldownAction` every per-boss window. The `OffensivePotionTrigger` expresses "want to" (DPS, in combat,
-boss target) behind its own `POTION_HOLD_MS` dwell (above); the multiplier decides "not yet".
+`"offensive potion"` in `burstCooldownNames` buys the trash hold, `UseOffensivePotion` in
+`IsDpsCooldownAction` every per-boss window. The `OffensivePotionTrigger` expresses "want to" (DPS, in
+combat, boss target) behind its own dwell (above); the multipliers decide "not yet".
 
 **An instant potion doesn't stop a moving bot.** `UseItemAction::UseItem` stops a moving bot and
 fails, so on any walk that yields its tick the action re-fired every tick and stopped it every time,

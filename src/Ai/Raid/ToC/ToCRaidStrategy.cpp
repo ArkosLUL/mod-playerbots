@@ -1,4 +1,5 @@
 #include "ToCRaidStrategy.h"
+#include "RaidBurstWindow.h"
 #include "RaidDirectTargeting.h"
 #include "ToCData.h"
 #include "ToCDefinitions.h"
@@ -39,6 +40,8 @@ void RaidTrialOfTheCrusaderStrategy::AppendTargetExclusionsFor(GuidSet& exclusio
 
 void RaidTrialOfTheCrusaderStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
+    multipliers.push_back(new RaidTankHoldMultiplier(botAI));
+
     for (EncounterDefinition const* encounter : ToCEncounterDefinitions())
         encounter->AddMultipliers(botAI, multipliers);
 

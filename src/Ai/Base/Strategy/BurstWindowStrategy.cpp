@@ -9,9 +9,7 @@
 #include <string>
 #include <unordered_set>
 
-#include "Creature.h"
-#include "Group.h"
-#include "ObjectAccessor.h"
+#include "EncounterHelpers.h"
 #include "Playerbots.h"
 
 namespace
@@ -32,10 +30,6 @@ std::unordered_set<std::string> const burstCooldownNames = {
 
 enum BurstWindowNpcs : uint32
 {
-    NPC_BURST_YOGG_SARON = 33288,
-    NPC_BURST_VX_001 = 33651,
-    NPC_BURST_BRAIN_OF_YOGG_SARON = 33890,
-
     NPC_BURST_CRUSHER_TENTACLE = 33966,
     NPC_BURST_CONSTRICTOR_TENTACLE = 33983,
     NPC_BURST_CORRUPTOR_TENTACLE = 33985,
@@ -59,13 +53,6 @@ enum BurstWindowNpcs : uint32
     NPC_BURST_ICE_TOMB = 36980
 };
 
-std::unordered_set<uint32> const noVictimBosses = {NPC_BURST_VX_001, NPC_BURST_YOGG_SARON,
-                                                   NPC_BURST_BRAIN_OF_YOGG_SARON};
-
-std::unordered_set<uint32> const factionChampions = {
-    34441, 34444, 34445, 34447, 34448, 34449, 34450, 34451, 34453, 34454, 34455, 34456, 34458, 34459,
-    34460, 34461, 34463, 34465, 34466, 34467, 34468, 34469, 34470, 34471, 34472, 34473, 34474, 34475};
-
 std::unordered_set<uint32> const burstAdds = {
     NPC_BURST_IMMORTAL_GUARDIAN,    NPC_BURST_MARKED_IMMORTAL_GUARDIAN, NPC_BURST_CRUSHER_TENTACLE,
     NPC_BURST_CORRUPTOR_TENTACLE,   NPC_BURST_CONSTRICTOR_TENTACLE,     NPC_BURST_VOLATILE_OOZE,
@@ -76,18 +63,13 @@ std::unordered_set<uint32> const personalBurstAdds = {
     NPC_BURST_KOR_KRON_REAVER,      NPC_BURST_KOR_KRON_SERGEANT,   NPC_BURST_SKYBREAKER_SORCERER,
     NPC_BURST_SKYBREAKER_RIFLEMAN,  NPC_BURST_SKYBREAKER_MORTAR_SOLDIER,
     NPC_BURST_SKYBREAKER_MARINE,    NPC_BURST_SKYBREAKER_SERGEANT, NPC_BURST_ICE_TOMB};
-
-bool IsBossCreature(Unit* unit)
-{
-    Creature* creature = unit ? unit->ToCreature() : nullptr;
-    return creature && (creature->IsDungeonBoss() || creature->isWorldBoss());
-}
 }
 
-bool NoTankCanHoldBoss(Unit const* boss)
+HoldBurstUntilTankEngagedMultiplier::HoldBurstUntilTankEngagedMultiplier(PlayerbotAI* botAI)
+    : Multiplier(botAI, "hold burst until tank engaged")
 {
-    return boss && (boss->GetVehicle() || noVictimBosses.count(boss->GetEntry()) ||
-                    factionChampions.count(boss->GetEntry()));
+    // built at every combat start, a timer left from a wipe would open the next pull at once
+    RESET_AI_VALUE(EncounterHelpers::BurstHoldState, "boss tank hold");
 }
 
 float HoldBurstUntilTankEngagedMultiplier::GetValue(Action* action)
@@ -105,45 +87,26 @@ float HoldBurstUntilTankEngagedMultiplier::GetValue(Action* action)
     if ((name == "avenging wrath" || name == "power infusion") && PlayerbotAI::IsHeal(bot))
         return 1.0f;
 
-    Group* group = bot->GetGroup();
     bool const isLust = name == "bloodlust" || name == "heroism";
     bool const forOthers = isLust || name == "hysteria";
-    Unit* target = AI_VALUE(Unit*, "current target");
+    Unit* target = EncounterHelpers::GetBurstTarget(botAI, forOthers);
 
-    // never for personal cooldowns, dps would burn them on trash while a tank holds a boss elsewhere
-    if (forOthers && group && !IsBossCreature(target))
-    {
-        if (Player* mainTank = ObjectAccessor::GetPlayer(*bot, PlayerbotAI::GetMainTankGuid(group)))
-            target = mainTank->GetVictim();
-    }
+    // keep this above the returns below, off a boss it clears the timer
+    bool const released = EncounterHelpers::TankHoldReleasesBurst(botAI, target, isLust, forOthers);
+    if (EncounterHelpers::IsBossCreature(target))
+        return released ? 1.0f : 0.0f;
 
-    // every return below that skips TankHasHeldBoss must reset holdState, or a stale timer opens the next pull
-    if (!IsBossCreature(target))
-    {
-        holdState.Reset();
-
-        if (!sPlayerbotAIConfig.BurstOnBossOnly || !group || name == "shadowfiend")
-            return 1.0f;
-
-        if (!target || !PlayerbotAI::IsDps(bot))
-            return 0.0f;
-
-        if (burstAdds.count(target->GetEntry()))
-            return 1.0f;
-
-        // never for lust or hysteria, they read the main tank's target and he holds the gunship boarders
-        return !forOthers && personalBurstAdds.count(target->GetEntry()) ? 1.0f : 0.0f;
-    }
-
-    // A main tank casting Hysteria still waits out the dwell, or it lands before the dps cooldowns.
-    if (!group || (PlayerbotAI::IsMainTank(bot) && !forOthers) || NoTankCanHoldBoss(target))
-    {
-        holdState.Reset();
+    if (!sPlayerbotAIConfig.BurstOnBossOnly || !bot->GetGroup() || name == "shadowfiend")
         return 1.0f;
-    }
 
-    return EncounterHelpers::TankHasHeldBoss(bot, target, holdState, isLust ? LUST_DWELL_MS : BURST_DWELL_MS) ? 1.0f
-                                                                                                              : 0.0f;
+    if (!target || !PlayerbotAI::IsDps(bot))
+        return 0.0f;
+
+    if (burstAdds.count(target->GetEntry()))
+        return 1.0f;
+
+    // never for lust or hysteria, they read the main tank's target and he holds the gunship boarders
+    return !forOthers && personalBurstAdds.count(target->GetEntry()) ? 1.0f : 0.0f;
 }
 
 void BurstWindowStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

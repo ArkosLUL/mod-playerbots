@@ -8,6 +8,7 @@
 
 #include "Playerbots.h"
 #include "Algalon.h"
+#include "RaidBurstWindow.h"
 #include "UldDefinitions.h"
 #include "Mimiron.h"
 #include "UldMultipliers.h"
@@ -64,6 +65,8 @@ void RaidUlduarStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 
 void RaidUlduarStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
+    multipliers.push_back(new RaidTankHoldMultiplier(botAI));
+
     UldAlgalonDefinition().AddMultipliers(botAI, multipliers);
 
     UldXT002Definition().AddMultipliers(botAI, multipliers);
