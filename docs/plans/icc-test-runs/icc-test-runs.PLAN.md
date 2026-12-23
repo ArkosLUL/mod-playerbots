@@ -3717,8 +3717,8 @@ proposal of the study is agreed.
     - **Freya:** nobody is named to hold the Conservator when the add tank is
       dead; stays as is.
 406. **Assembly of Iron from the recording** (2026-12-23, the user's four points
-    on the filmed pulls). Figures: window 212's 50 kills (1. with the two filmed pulls). All four build in the
-    next round.
+    on the filmed pulls). Figures: window 212's 50 kills (1. with the two filmed
+    pulls). All four build in the next round.
     - **1. Steelbreaker's tank at the pull** ("just goes back and forth"). The
       bear has him for good at 7.8 s (median of 36 pulls), after 9 s in 14, the
       worst at 25; the DK at 0.5 s in all 16. The bear taunts him at 0.7 s,
@@ -3752,11 +3752,28 @@ proposal of the study is agreed.
       not remove it: one lay there in 50 of 50, a median 22 s left, 28 yd from
       Steelbreaker, a Rune of Death within 18.5 yd in 5. Now everybody walks to
       the ring: 82 ranged casts in the first 10 s against 139 after, with every
-      cooldown and Bloodlust just released. Fix: his tank drags him with
-      backpedal until he stands just outside the rune (he gets its +50% too),
-      ranged and melee on it, `rune of power hold` extended to this phase. When
-      it ends he stays where he is and ranged take the ring around that place;
-      healers walk one at a time.
+      cooldown and Bloodlust just released. Fix: from Molgeim at about 10%
+      ("Yes") his tank backpedals him towards the rune, ranged and melee stand
+      on it, `rune of power hold` extended to this phase. When it ends he stays
+      where he is and ranged take the ring around that place. Healers take
+      their ring places at Molgeim's death ("Yes"), one at a time: the rune
+      gives them nothing, and they keep Static Disruption off it.
+      **Facing** ("he needs to be faced away so melee can attack him from
+      behind"): backpedalling alone leaves him facing the rune. He stops short
+      of it, then his tank crosses through him to the far side and stays in his
+      melee range, so he turns on the spot with his back to the rune. Dragging
+      him over the rune and out the other side ends the same, but he travels
+      22 yd further.
+      **Hunters** ("on the opposite side of the rune compared to Steelbreaker
+      … or even get off it"): shots need 14 yd from his centre (5 yd plus
+      both reaches; 14.3 seen in window 212). With his centre 11 yd from the
+      rune's (lane may tune, 10-13.5) everybody fits on the 5 yd rune: melee on
+      his side, 8 yd from him (reach 10.3), hunters on the far edge at 15,
+      other ranged between. 5.5 yd, as for Molgeim, would leave them 10. A
+      hunter who can't get 14.5 yd on the rune steps off it straight back.
+      Same far-edge place at Molgeim's own runes: he is smaller (8.5 yd needed,
+      10 there at 5.5), today hunters skip those runes. Only while it costs no
+      `too close` walks.
       The doc's "never in the spread phase" is overruled, and its reason goes
       away while somebody stands further off: Static Disruption picks at random
       among players beyond 10 yd plus both reaches (19 yd from his centre), and
@@ -3765,11 +3782,7 @@ proposal of the study is agreed.
       Follows from a held place other than the designed one: ring floor checks,
       the Meltdown point and the swap partner's spot go by where he is held.
       Refused as today: a Rune of Death too close, too little time left.
-      **Asked, not answered:** healers and hunters (no gain from the rune, or
-      too close to shoot) take their ring places at Molgeim's death instead of
-      at the rune's end, one healer at a time, so Static Disruption always has
-      a target off the rune; and the drag starts with Molgeim at about 10%.
-      Recommended: both.
+      Navprobe the held places before the merge.
 
 ## Facts
 
