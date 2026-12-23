@@ -103,6 +103,7 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | drag | first carrier's bearing, up to 32 | him while a Val'kyr carries: the phase two set turned to point 0° at it |
 | edge | 0, 34 | him from 43% to 40%, from when no Val'kyr lives until one carries: the phase two set |
 | edge casters | carrier's bearing, 36, bucket mates 10° apart | warlock and hunter DPS bucketed on a carrier, until the push |
+| ledge | carrier's bearing, up to 43 | a chaser out of reach of a carrier past the broken ring |
 | Defile spread | 37 spots 8 yd apart within 24 yd of the stack centre, 5 yd or more off the holder and free tank spots | one each, dealt once per spread (prespread through landing), melee nearest him then the rest, by guid; 14 yd or more off the landing; a bot with a carrier in its bucket takes its spot pulled into that carrier's reach (ranged 27 yd, melee its reach less 1) |
 | phase three | east (270, 32), west (90, 32) | the phase two set rotated so 0° points out along the side: spots 23-36 yd from C, up to 44 after a puddle slide |
 | soak spot | 10 yd from the stack toward the old side | the Vile Spirit soaker; Frost Trap at the midpoint |
@@ -221,7 +222,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   phase one, and one whose carrier, at its landing, can't run into jump reach of such an add 1.5 s
   before the first tick (`far`) or finds no such walk (`stranded`), either kept till it ends: it
   walks 12 yd off every member and add's combat reach (winters: outside 49 yd), within 27 yd and in
-  sight of a curer while any spot is. One curer per carrier, healers then guid, kept while it can
+  sight of a curer while any spot is, picked anew once the floor under it is gone. One curer
+  per carrier, healers then guid, kept while it can
   cure, dispels a phase one plague once the nearest unit in jump reach is a goal (`delivered`; the
   free tank's own `addtank`), one already plagued only with no goal free of it or under 2 s to the
   tick, any other at once with no unit in reach (`isolated`), and either with under 1 s to the tick
@@ -348,6 +350,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   laid on whatever lies below, so it sinks its bot from the first step (25N on `d7cf9fb65`: 174 of 218
   sank, none of the 163 still waiting for theirs); a bot that stands, or finishes a walk ordered
   before, stays up.
+- **Broken ring** (plan decision 405): while it is down, reach walks, tank facing, set-behind and
+  rear-flank steps and charges to a unit past 44 yd of C (3 yd ahead of a moving one) or under the
+  floor are held, and a Blink or Disengage that would land there (`floor guard`, `floor guard
+  spells`). Their path aims at the unit, so it is laid on whatever lies below: on `d7cf9fb65` bots
+  sank 2,322 times in phase two, 2,270 of them on `reach melee` or `reach spell` (60 pulls).
 - **Winter pets** (`lk.pet`, plan decision 403): through both winters pets and guardians are passive
   (`pet hold`, their stances back after) and go only onto a Raging Spirit, Shambling or ghoul a tank
   holds past 46 yd of C, by a way that stays past it or starts inside: their owner's pick, else
@@ -393,7 +400,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   Warlock and hunter DPS shoot their carrier from 36 yd on its bearing, 10° apart (`edge`). In
   phase two a warlock at its stack node with no circle within 8 yd of it lays Demonic Circle:
   Summon; within 3 s of its wave's end, one more than 12 yd from its node Teleports to a circle within 40 yd and 12 yd
-  nearer the node, a hunter in combat Disengages toward the node. From 41% in phase two buckets and
+  nearer the node, a hunter in combat Disengages toward the node, turned in the same
+  tick. From 41% in phase two buckets and
   the siphoner pick stop and DPS go to him (`push`), stuns and slows go on. One stun in flight and
   one slow kept up per Val'kyr, the next caster at 0.5 s left, a 1 s grace for a cast in flight, one
   duty per bot, never the holder. In waves 1-3 (a Val'kyr first seen over 20 s after the last wave
@@ -403,7 +411,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   carrier, led along its path up to 5 yd, in range and sight (`inferno`); Inferno's 10 min cooldown
   makes each wave's warlock another. Melee chase while the
   line clears every puddle, ranged past 30 yd too; healers stay. A melee chaser with a puddle in the
-  line walks a waypoint beside the first one, latched until reached, reach held (`round`).
+  line walks a waypoint beside the first one, latched until reached, reach held (`round`). Once the
+  carrier is past the broken ring (Broken ring), a chaser out of reach walks toward the floor point on
+  her bearing up to 43 yd out, to the first spot 4 yd inside its reach of her, else 1 yd (`ledge`,
+  latched, reach held): ranged keep her all the way, melee until about 51 yd out, then go back to him.
   Heroic siphoners (attackable, so not a fresh Val'kyr; no 68985, Z above 850, within 20 yd of C):
   the free tank taunts each once taunts land, at its siphon spot, never-taunted first, then longest
   ago (`lk.siphon`), and ranged kill the lowest once their bucket has no carrier.
@@ -470,7 +481,8 @@ one (a Harvest Soul victim walks to the Spirit Warden, far stack nodes step into
 alone in heroic Frostmourne and on a walk round a puddle; spell movers blocked; `AvoidAoe` (it flees
 a few yards at most, against the forced runs), tanks' taunts blocked while live, their caster form
 from the intro; the tank defensive hold. Multipliers: brake, splash, cure hold, redirect hold (the
-class Misdirection and Tricks of the Trade only onto the holder, while the caster's pick is him).
+class Misdirection and Tricks of the Trade only onto the holder, while the caster's pick is him),
+floor guard.
 
 ## Decisions
 
@@ -905,6 +917,9 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   after the cast lands.
 - A walk under way through the floor gap is laid anew if the bot's speed changes or a stun on it
   ends, which would sink it: possible in the core, seen in no trace.
+- A member a Val'kyr drops past the edge doesn't fall, since nothing on the server pulls a bot down:
+  it stands in the air at Z 846 and walks back in. While he has it as his victim he sinks up to 20 yd
+  under the floor (five pulls each at 25N and 25H on `d7cf9fb65`), out of melee reach.
 - r14: the `IccInstanceState` Lich King members (`ICCScripts.h`) go unwritten, and
   `ICC_BUCKET_MARKERS`, `IccRtiNameForBucket` and `IccEnsureIconOn` (`ICCSharedHelpers`) have no
   caller; removing them is a shared-code change. Hoist one walk base and the Cleansing Totem swap
@@ -1181,7 +1196,7 @@ winter (members falling through the floor from the spurs: Known gaps).
 | `lk.pet` | per bot with a pet, winters | `sent` with the unit, `home` |
 | `lk.defile` | the target | the listener's cast, with its 10 yd hazard circle |
 | `lk.defilerun` | per bot | `run`, `clear`, `spread`, `prespread` (before a due cast), `puddle <defile>`, `none` |
-| `lk.valkyr` | per bot | `dps`, `round`, `edge`, `stun`, `slow`, `inferno` with the Val'kyr, `none` |
+| `lk.valkyr` | per bot | `dps`, `round`, `edge`, `ledge`, `stun`, `slow`, `inferno` with the Val'kyr, `none` |
 | `lk.siphon` | free tank, heroic | the siphoner after each taunt, `none` |
 | `lk.vile` | per bot | `soak`, `trap`, `sacrifice`, `none` |
 | `lk.harvest` | per victim, normal | `warden`, `kick`, `heal`, `dispel`, `none` |

@@ -99,8 +99,9 @@ bool IccLichKingEdgeCastAction::Execute(Event /*event*/)
     if (bot->isMoving())
         bot->StopMoving();
 
+    // not SetFacingTo, that turns the bot on its next update and the leap would still go the old way
     if (spellId == SPELL_LK_DISENGAGE)
-        bot->SetFacingTo(home.GetAbsoluteAngle(bot));
+        bot->SetOrientation(home.GetAbsoluteAngle(bot));
 
     if (!botAI->CastSpell(spellId, bot))
         return false;

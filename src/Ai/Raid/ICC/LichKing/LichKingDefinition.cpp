@@ -108,6 +108,9 @@ void DefineLichKing(EncounterBuilder& e)
     e.LiveMultiplier<IccLichKingSplashMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccLichKingCureHoldMultiplier>(Family::Spell);
     e.LiveMultiplier<IccLichKingRedirectMultiplier>(Family::Spell);
+    e.LiveMultiplier<IccLichKingFloorGuardMultiplier>(Family::Reach | Family::ReachHeal | Family::SetBehind |
+                                                      Family::RearFlank | Family::TankFace | Family::Charge |
+                                                      Family::Blink | Family::Disengage);
 
     e.OwnTargeting("icc lich king targeting", Role::Any, &IccResolverPicks<&GetLkTarget>,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
@@ -141,6 +144,8 @@ void DefineLichKing(EncounterBuilder& e)
                        s.Block("icc lich king spell movers", Role::Any, &IsLkAnyMovementOwned,
                                Family::Charge | Family::Blink | Family::Disengage);
                    });
+    e.Block("icc lich king floor guard spells", Role::Any, &IsLkTargetOffFloor, 0,
+            {"killing spree", "intercept on enemy healer", "intercept on snare target"});
     e.Exclusive("icc lich king floor gap", Role::Any, &IsLkFloorGone, Family::Attack);
     e.Block("icc lich king floor gap spells", Role::Any, &IsLkFloorGone,
             Family::Charge | Family::Blink | Family::Disengage,

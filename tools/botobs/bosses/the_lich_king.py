@@ -91,7 +91,8 @@ What the generic views miss here:
   passes a plague on within its 15 s before one that never does. Lives run to the first Remorseless Winter
   cast. `--window` gives the same line as medians over a report's pulls.
   `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the bucket, and `edge` a warlock
-  or hunter shooting its bucket's Val'kyr from 36 yd out.
+  or hunter shooting its bucket's Val'kyr from 36 yd out, and `ledge` a chaser walking to the floor's edge
+  for one already past it.
 - **`lk.stand` `cover N` is a hunter bot covering Shambling N** in phase one, inside Tranquilizing Shot's
   reach on its C side. `--adds` gives each hunter's distance to it each second of the cover (share within
   30 yd), and per open Enrage each hunter's distance at the cast, counting those with every living hunter
@@ -410,7 +411,7 @@ LUST_NAMES = frozenset({"Heroism", "Bloodlust"})
 SATED_MS = 600000
 VALKYR_WAVE_MS = 20000
 VALKYR_SETTLE_MS = 1000
-VALKYR_BUCKET_RULES = ("dps", "round", "edge")
+VALKYR_BUCKET_RULES = ("dps", "round", "edge", "ledge")
 VALKYR_CONTROL_RULES = ("stun", "slow")
 FLOOR_Z = 835.0
 DROP_REACH_YD = 60.0

@@ -356,6 +356,7 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
     for (AddInfo const& add : st.adds)
         circles.emplace_back(add.pos, PLAGUE_ISOLATE + PARK + AddReach(bot, add));
 
+    FloorContext const ctx = FloorContextOf(bot);
     if (bs.plague != PlagueMode::Isolate)
     {
         bs.plague = PlagueMode::Isolate;
@@ -365,6 +366,7 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
         bs.plagueJump.Clear();
     }
     else if (bs.plagueValid &&
+             FloorAccepts(bot, bs.plagueSpot.GetPositionX(), bs.plagueSpot.GetPositionY(), ctx) &&
              std::none_of(circles.begin(), circles.end(), [&](HazardCircle const& circle)
                           {
                               return circle.first.GetExactDist2d(bs.plagueSpot) <
@@ -381,7 +383,6 @@ void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Pl
     if (bs.plagueBlockedMs && getMSTimeDiff(bs.plagueBlockedMs, now) < SWEEP_RETRY_MS)
         return;
 
-    FloorContext const ctx = FloorContextOf(bot);
     Position const from = bot->GetPosition();
     bool const winter = IsWinter(st.phase);
     std::vector<Player*> const curers = PlagueCurers(bot, members);

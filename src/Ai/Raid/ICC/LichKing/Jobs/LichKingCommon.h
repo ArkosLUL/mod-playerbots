@@ -140,6 +140,10 @@ Creature* GetLkBoss(PlayerbotAI* botAI);
 bool IsLkLive(PlayerbotAI* botAI);
 
 bool IsLkRingStandable(Player* bot);
+bool IsLkRingDown(Player* bot);
+bool IsLkOffFloor(Position const& p, float spare = 0.0f);
+bool IsLkOffFloor(Unit const* unit, float spare = 0.0f);
+bool IsLkTargetOffFloor(PlayerbotAI* botAI);
 bool IsLkFloorGone(PlayerbotAI* botAI);
 bool LkFloorAccepts(Player* bot, float x, float y);
 

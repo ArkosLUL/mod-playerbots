@@ -44,6 +44,7 @@ constexpr float FLOOR_Z_TOLERANCE = 2.0f;
 constexpr float SOLID_RADIUS = 44.0f;
 constexpr float FM_SPOT_RADIUS = 20.0f;
 constexpr float FLOOR_MAX_R = 44.0f;
+constexpr float REACH_LEAD = 3.0f;
 constexpr float STAIRS_FROM_DEG = 155.0f;
 constexpr float STAIRS_TO_DEG = 205.0f;
 constexpr float SIDE_EAST_DEG = 270.0f;
@@ -452,6 +453,32 @@ Creature* GetLkBoss(PlayerbotAI* botAI)
 bool IsLkLive(PlayerbotAI* botAI) { return IsLive(GetLkBoss(botAI)); }
 
 bool IsLkRingStandable(Player* bot) { return bot && RingStandable(bot); }
+
+bool IsLkRingDown(Player* bot) { return PlatformState(bot) == GO_DESTRUCTIBLE_DAMAGED && OnPlatform(bot); }
+
+bool IsLkOffFloor(Position const& p, float spare)
+{
+    return p.GetExactDist2d(LK_CENTER) + spare > SOLID_RADIUS || p.GetPositionZ() < FLOOR_Z - FLOOR_Z_TOLERANCE;
+}
+
+bool IsLkOffFloor(Unit const* unit, float spare)
+{
+    Position at = unit->GetPosition();
+    if (unit->isMoving())
+        at.RelocatePolarOffset(0.0f, REACH_LEAD);
+
+    return IsLkOffFloor(at, spare);
+}
+
+bool IsLkTargetOffFloor(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsLkRingDown(bot))
+        return false;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    return target && IsLkOffFloor(target);
+}
 
 bool IsLkFloorGone(PlayerbotAI* botAI)
 {

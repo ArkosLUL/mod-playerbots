@@ -700,12 +700,13 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             {
                 bs.chase.Clear();
                 bs.roundValid = false;
+                bs.ledge = false;
             }
             else
                 UpdateChase(st, bs, bot, phase);
 
-            if (bs.roundValid && IsLkMovementOwned(botAI))
-                bs.roundValid = false;
+            if ((bs.roundValid || bs.ledge) && IsLkMovementOwned(botAI))
+                bs.roundValid = bs.ledge = false;
 
             Unit* spirit = assigned && !edging ? MeleeSpiritPick(botAI, st) : nullptr;
             Position behind;
@@ -724,6 +725,15 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
             {
                 kind = LateWalkKind::Round;
                 spot = bs.roundStep;
+            }
+            else if (bs.ledge)
+            {
+                Position step;
+                if (PlanStep(st, bot, bs.ledgeSpot, step))
+                {
+                    kind = LateWalkKind::Ledge;
+                    spot = step;
+                }
             }
             else if (stepBehind || (spirit && spirit->GetExactDist2d(st.anchor) <= SPIRIT_NEAR_HIM))
             {
@@ -762,7 +772,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
         }
         else
         {
-            bs.roundValid = false;
+            bs.roundValid = bs.ledge = false;
         }
 
         ValkyrDuty(st, bs, bot, phase, valkyrNote);
@@ -771,13 +781,14 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
     if (stuck || !platformPhase || inFm)
     {
         bs.chase.Clear();
-        bs.roundValid = false;
+        bs.roundValid = bs.ledge = false;
     }
 
     SetWalk(bs, bot, kind, spot, unpark);
     bs.owned = kind != LateWalkKind::None || hold;
     bs.healHeld = healHeld;
-    bs.reachHeld = kind == LateWalkKind::Round || (inFm && bot->IsAlive() && IsHeroic(bot));
+    bs.reachHeld = kind == LateWalkKind::Round || kind == LateWalkKind::Ledge ||
+                   (inFm && bot->IsAlive() && IsHeroic(bot));
 
     bool const siphoning = phase == IccLichKingPhaseId::Two && bot->GetGUID() == st.freeTank &&
                            std::any_of(st.valkyrs.begin(), st.valkyrs.end(),
@@ -839,7 +850,7 @@ bool IsLkLateReachHeld(PlayerbotAI* botAI)
 
 bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot)
 {
-    return WalkOf(botAI, {LateWalkKind::Stack, LateWalkKind::Round, LateWalkKind::Edge}, spot);
+    return WalkOf(botAI, {LateWalkKind::Stack, LateWalkKind::Round, LateWalkKind::Edge, LateWalkKind::Ledge}, spot);
 }
 
 bool IsLkStackHeldToHeal(PlayerbotAI* botAI)
