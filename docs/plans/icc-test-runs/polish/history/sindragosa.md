@@ -2459,3 +2459,107 @@ ready; paladin and death knight breath deaths not up (6 of 83 / 6 of 37).
 
 **Reader:** `hard_breaths`, `--tanks` lists them, `246 breath buttons` follows
 393. **Shared code:** none.
+
+## Round 31 (399; w208 on e6b08333b, w209 on 51896ce62)
+
+**Read:** decision 399 and its facts sheet, its figures re-run; both windows'
+120 pulls, 25H and 25N, through `--guide`, `--last`, `--collapse` and the new
+`--lastheal`.
+
+**Deaths a pull (w209):** 25N Frost Aura 1.4, Asphyxiation 0.67, Frost Breath
+0.60, melee 0.53, own Backlash 0.47, Chilled 0.30. 25H Frost Aura 10.6, melee
+8.4, Cleave 4.3, Frost Breath 2.0, Chilled 2.0, Blistering Cold 0.53, Tail
+Smash 0.53, Ice Tomb 0.47.
+
+**Verdict on r29** (25N/25H, w208 then w209): 25N 15 to 22 to 27 kills.
+
+| Line | b126547b0 | Aim | Now | |
+|---|---|---|---|---|
+| 384 frozen, pulls | 6 / 0 | 0 | 6, 4 / 3, 3 | missed |
+| old tomb's lead | 6.8 / 8.0 s | 3-5, none under 3 | 3.8, 4.0 / 3.7, 3.9, 19% under 3 | half |
+| tomb stands, over 40% | 14.3, 7.3 / 12.3, 6.5 s | 16, 11 | 16.3, 7.3 / 16.3, 6.6 | half |
+| hiders stacked at its break | 3 / 2.5 | 0-1 | 2, 2 / 2, 1 | half |
+| Buffet peaks melee, ranged, heal | 5, 6, 4.5 / 6, 7, 6 | 4 | 5, 5, 3 / 6.5, 6, 4 | healers |
+| own Backlash deaths | 49 / 9 | under 36 | 27, 17 / 3, 0 | met |
+| Backlash on others | 271 | under 90 | 121, 76 | met |
+| first tank death | 21 / 29 | fewer | 11, 5 / 29, 28 | 25N |
+| hide heals against outside | 60, 67% | 85% | 103, 102% | met |
+
+**r30** (w209): 393 holds: paladins and death knights died to 8 breaths at 3+
+stacks, under its line of 12; `246 breath buttons` misses 0 and 1 (3, 3).
+
+**Causes at 25H** (59 last phases, 53 lose the holder first)
+
+- *Silence:* two healers or fewer able 68% of the time, 47 of the 53 deaths.
+- *Externals:* one ready at 43 of 53, 33 of the 51 ready ones on a silent
+  healer. To the pull's end the holder fell under 35% 261 times with one ready
+  and none on it; 12 got it in 2 s.
+- *Lone healer:* no duty, 12 deaths in 268 s. *Low holder:* 39% of its healers'
+  casts under 60% went elsewhere, as party heals rank above the job's pick.
+- *Deaths at 6+ stacks* (15, 18 with later tank deaths) come not past the swap
+  but at the breath that ends their own hold, begun at 2-3 stacks. The first
+  breath ends about 17 s in, as the first tomb lands; the free tank was elected
+  at once at 2, took a third walking and met the next breath at 6-7. Holds begun
+  before 32 s: 5 of 62 died from 0-1 stacks, 9 of 13 from 2-3.
+
+**Built** (heroic (a); (b), (c) every difficulty)
+
+- (a) `RelayHealers`, `RelayStops`, `LastHealSpot` in
+  `Jobs/SindragosaUnchained`: State, and the boss doc's Duties. To 2
+  Instability, shed from 3 Buffet; nobody goes out while her Icy Grip is near.
+- (b) `COVER_LOW_PCT` 35 in `AssignCover`; Hand of Sacrifice from 50% of the
+  paladin's own health (it died in 6 of 16 last-phase ones). No class action
+  adds a second one to a covered holder (`GetSgCoveredHolder`).
+- (c) `AssignHealers` deals a lone healer the tanks, and a relayed one its
+  place's side, 1 tanks, 2 raid, out of the split; `GetSgLowHolder` (60%)
+  and the multiplier `icc sindragosa holder heal`; `ShedsFirst` in
+  `UpdateSwap`: a free tank at 2 stacks sheds first while the holder has 4 or
+  fewer and a tomb stands or lands within 2 s.
+
+**Next window (25H, `--lastheal`)**
+
+| | Before (59 phases) | Aim |
+|---|---|---|
+| first tank death, median; holder first | 66 s; 53 | over 80 s; under 70% |
+| two healers or fewer able | 68% | under 55% |
+| a carrier's casts, effective healing; the raid's | 0.03, 1.2k; 2.9k a second | 0.08, 2.0k; 5k |
+| its time at 4+ Buffet | 1% | under 20% |
+| deaths charged to carriers | 4 | see (a) |
+| healers' Backlash on others | 143 | under 100 |
+| an external ready at the holder's death | 43 of 53 | under a third |
+| `399 low cover` dips met | 12 of 261 (25N 7 of 97) | 70% |
+| casts on the low holder | 61% (25N 60%) | 90% |
+| holder deaths at 6+ stacks | 15 of 53 | under 10% |
+
+**Back-outs**
+
+- (a) 399's: heroic healers silent again if 25H's median first tank death is
+  still 66 s or less, or if charged deaths rise over 4 in 59 last phases by
+  more than holder-first losses fall under 53. Over 20% of carrying time at 4+
+  Buffet: shed from 2.
+- (b) 40% if over half the holder deaths still have one ready, 30% if over half
+  have none left. Over 13 holy paladins dead under their own Hand of Sacrifice
+  in 60 25H pulls (13; 25N 5): out of the low cover.
+- (c) Over 16 tank deaths to breaths at 3-5 stacks in 60 25H pulls (10): the old
+  election.
+- 25N under 22 clean of 30 (26): (b) or (c), as (a) never runs there.
+
+**Navprobe**, place 1 in heroic's last phase, z 203.38, with her latched at L,
+6 and 13 yd east of it; clearance at L to T (the holder; heal reach 38), F, the
+tomb, the holder healers' hide, HT, Tout and `free out` (Cold runs only):
+
+| From her | x | y | T | F | tomb | hide | HT | Tout | free out |
+|---|---|---|---|---|---|---|---|---|---|
+| 286°/41 | 4430.49 | 2445.16, 2439.16, 2432.16 | 24.2 | 30.4 | 31.0 | 28.5 | 25.6 | 16.8 | 16.2 |
+| 286°/39 | 4429.94 | 2447.08, 2441.08, 2434.08 | 22.3 | 28.5 | 29.3 | 27.1 | 24.6 | 15.0 | 14.4 |
+| 284°/40 | 4428.87 | 2445.76, 2439.76, 2432.76 | 23.0 | 29.8 | 30.8 | 28.7 | 26.2 | 15.3 | 15.9 |
+
+S, H and M lie 36-44 yd off all three, the other hides 30 or more. The bot
+probes them live from T and shuts the place if none stands. Place 2 (4472.94,
+2484.57) is unchanged, 57 yd off T: raid healing only.
+
+**Reader:** `--lastheal` (`last_healing`), `399 low cover`; `357 swap` within
+10 s of the breath, `244 unchained last` and `healer hide` allow the relay.
+
+**Code:** Sindragosa's `State`, `Tick`, `Unchained`, `Walks`, `Heals`,
+`Support`, `Tanks`, `Multipliers`, `Definition`. **Shared code:** none.
