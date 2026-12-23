@@ -825,10 +825,10 @@ without cover). Both covers and the personal buttons act only on
 a star still alive: the scan lags a death by up to 250 ms, the explosion drops a bot under its line, and 11 of 21
 presses and an Aura Mastery went on stars already dead, two bots then dying at the next with theirs cooling.
 In the cast both act only for those a star catches outside a field (no hole, or the walk, after a bot's
-planned wait, plus 1.5 s ends past its death; not the soaker, in Dispersion), the cover counting only them for
-its 2-under gate, the personal node never pressing an immunity (it keeps the phase off; the run strips it): a
-hole lost in the cast left 14 with neither (7 dead). The hide run outranks both nodes, so it presses them
-itself; an instant doesn't stop the walk. The paladin due to cover takes
+planned wait, plus 1 s, or 1.5 s for a human, ends past its death; not the soaker, in Dispersion), the cover
+counting only them for its 2-under gate, the personal node never pressing an immunity (it keeps the phase off;
+the run strips it): a hole lost in the cast left 14 with neither (7 dead). The hide run outranks both nodes, so
+it presses them itself; an instant doesn't stop the walk. The paladin due to cover takes
 no `window` Hand of Sacrifice (both fired in one tick, the Hand first, and the star died uncovered):
 
 - Aura Mastery from the **shadow aura paladin**, a bot with Aura Mastery that runs Shadow Resistance Aura
