@@ -16,6 +16,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
@@ -52,7 +53,7 @@ CLASS_DRUID = 11
 
 BOSS_KEYS = ("sg.phase", "sg.tank", "sg.breath", "sg.swap", "sg.cover", "sg.stand", "sg.cold", "sg.unchained",
              "sg.chilled", "sg.brake", "sg.beacon", "sg.splash", "sg.hide", "sg.bombs", "sg.tombhold", "sg.target",
-             "sg.defensive", "sg.humancall", "sg.raidcover")
+             "sg.defensive", "sg.humancall", "sg.raidcover", "sg.tick")
 DRAKE_KEYS = ("sg.drake.target", "sg.drake.tank", "sg.drake.stand", "sg.drake.air", "sg.drake.brake",
               "sg.drake.dodge", "sg.drake.defensive", "sg.drake.humancall")
 NEITHER_KEYS = ("sg.gauntlet.target", "sg.gauntlet.taunt", "sg.gauntlet.dodge", "sg.group", "sg.tomb",
@@ -222,6 +223,7 @@ def boss_pull() -> list[dict]:
         note(54000, MEND, "sg.raidcover", "1"),
         note(57000, MEND, "sg.raidcover", "0"),
         # The last phase: two beacons, Shiv hides from Mystic Buffet once.
+        note(206000, BULWARK, "sg.tick", "1"),
         aura(206000, SHIV, 72530, 3),
         aura(206000, ARCANE, 72530, 2),
         note(206500, SHIV, "sg.hide", f"buffet {counter(TOMB3)}"),
@@ -929,6 +931,142 @@ class LastHealing(unittest.TestCase):
                          (sg.NONE, "no such dip"))
 
 
+FROST_AURA = 71052
+
+
+class LastAims(unittest.TestCase):
+    """The last phase from 3:20 to the end at 3:42, a tomb up from 3:25 to 3:40 and Mystic Buffet at 3:24, 3:30 and
+    3:36. Arcane hides for the second, Mend carries Unchained Magic from 3:26, falls silent at 3:35 and dies at 3:41."""
+
+    @staticmethod
+    def pull(*extra: dict) -> list[dict]:
+        tomb = spot(333, 20)
+        records = [
+            *opening(3, "bossstate"),
+            {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+            {"t": 1, "e": "unit", "g": TOMB1, "en": 36980, "n": "Ice Tomb"},
+            {"t": 1, "e": "spell", "sp": FROST_AURA, "n": "Frost Aura"},
+            note(100, BULWARK, "sg.phase", "ground"),
+            note(200000, BULWARK, "sg.phase", "last"),
+            note(50, BULWARK, "sg.tank", "1"),
+            note(50, AEGIS, "sg.tank", "2"),
+            snap(199000, row(SINDRAGOSA, LAND, EAST, hp=35), row(BULWARK, spot(270, 18)), row(AEGIS, spot(320, 14)),
+                 row(MEND, spot(340, 22)), row(ARCANE, spot(0, 30)), row(SHIV, spot(13, 17))),
+            aura(201000, SHIV, sg.FROST_BEACON),
+            note(202000, ARCANE, "sg.splash", "dodge"),
+            note(203000, ARCANE, "sg.splash", "none"),
+            note(202500, MEND, "sg.splash", "dodge"),
+            note(203000, MEND, "sg.splash", "none"),
+            snap(204500, row(SHIV, tomb)),
+            aura(205000, SHIV, sg.FROST_BEACON, removed=1),
+            aura(205000, SHIV, sg.ICE_TOMB),
+            snap(205200, row(TOMB1, tomb)),
+            snap(219800, row(TOMB1, tomb, hp=5)),
+            aura(220000, SHIV, sg.ICE_TOMB, removed=1),
+            *(cast(when, SINDRAGOSA, 72530) for when in (204000, 210000, 216000)),
+            *(aura(204010, guid, 72530, 1) for guid in (BULWARK, AEGIS, MEND, SHIV, ARCANE)),
+            aura(210010, MEND, 72530, 2),
+            aura(212010, ARCANE, 72530, removed=1),
+            aura(212010, AEGIS, 72530, removed=1),
+            aura(216010, ARCANE, 72530, 1),
+            aura(216010, AEGIS, 72530, 1),
+            aura(218010, MEND, 72530, removed=1),
+            note(209000, ARCANE, "sg.hide", f"buffet {counter(TOMB1)}"),
+            note(210200, ARCANE, "sg.hide", "none"),
+            {"t": 210300, "e": "move", "g": ARCANE, "by": "icc sindragosa stand", "ok": 1, "x": spot(0, 45)[0],
+             "y": LAND[1]},
+            {"t": 210600, "e": "move", "g": ARCANE, "by": "icc sindragosa stand", "ok": 1, "x": spot(0, 33)[0],
+             "y": LAND[1]},
+            cast(212000, ARCANE, 42897, 2500, SINDRAGOSA),
+            aura(206000, MEND, sg.UNCHAINED_MAGIC),
+            note(206000, MEND, "sg.unchained", "spot far"),
+            cast(207000, MEND, 48071, 1500, BULWARK),
+            {"t": 208500, "e": "heal", "s": MEND, "d": BULWARK, "sp": 48071, "a": 12000, "oh": 2000},
+            aura(208500, MEND, sg.INSTABILITY),
+            aura(214000, MEND, sg.INSTABILITY, removed=1),
+            dmg(214000, MEND, 71046),
+            dmg(214000, ARCANE, 71046),
+            note(215000, MEND, "sg.unchained", "carrier hold"),
+            cast(217000, MEND, sg.GUARDIAN_SPIRIT, target=ARCANE),
+            note(218000, BULWARK, "sg.tank", "2"),
+            note(218000, AEGIS, "sg.tank", "1"),
+            dmg(220900, MEND, FROST_AURA),
+            {"t": 221000, "e": "death", "g": MEND, "killer": SINDRAGOSA},
+            snap(221000, row(MEND, spot(340, 22), hp=0)),
+            snap(221500, row(SINDRAGOSA, LAND, EAST, hp=30)),
+            *extra,
+            {"t": 222000, "e": "end", "out": "wipe"},
+        ]
+        return sorted(records, key=lambda rec: rec.get("t", 0))
+
+    def test_section(self):
+        self.assertEqual(printed(sg.show_aims, load(self.pull())), (
+            "AIMS\n"
+            "  the last phase to its 6th death or the pull's end, each measure's aim over a window in brackets\n"
+            "\n"
+            "    to the 6th death  median - s in 0 of 1, 5.0% of her health lost by then [110 s, 27%]\n"
+            "    first tank death  median - s in 0 of 1 [75 s or later]\n"
+            "    Mystic Buffet casts  3, a tomb covered 2; out of her sight there ranged 50%, healers 50%, melee -, "
+            "the free tank 50% [75%, 70%, 40%, 75%]\n"
+            "    stacks  0.77 on average off the tanks, melee at 3 or more 0% of the time [0.8, 10%]\n"
+            "    hides  median ranged 1.2 s [ranged 3.5 s, melee 5 s]\n"
+            "    splash dodges  1.0 a pull with nobody frozen within 10.5 yd, 1.0 s; 1.0 with somebody [5]\n"
+            "    ranged walks to the stand  1.0 a pull over 10 yd, 1.0 shorter [8]\n"
+            "    ranged time  on her 90%, hidden 6%, dodging a splash 5%; 0.05 casts on her a second [on her 40%]\n"
+            "    melee time  on her 96%, walking 4%; 0.00 casts on her a second\n"
+            "    healer time  carrier 43%, 0.11 casts and 1.1k a second; silent carrier 29%, 0.17 casts and 0.0k a "
+            "second; free 26%, 0.00 casts and 0.0k a second; walking out 2%, 0.00 casts and 0.0k a second [carrier "
+            "20%, silent carriers 25% in all]\n"
+            "    Backlash hits  1.0 a pull on the bot itself, 0.0 on another carrier, 1.0 on anyone else [6 on anyone "
+            "else]\n"
+            "    deaths  Frost Aura or Chilled 1, Backlash 0, carriers 1 of 1; of the first 6 Frost Aura or Chilled 1, "
+            "Backlash 0, carriers 1 of 1\n"
+            "    swaps  0 of 1 to a tank without a stack [75%]\n"
+            "    Guardian Spirits  1 of 1 off the holder [0]\n"))
+
+    def test_a_backlash_on_another_carrier_is_told_apart(self):
+        row = sg.aims_of(load(self.pull(aura(213000, ARCANE, sg.UNCHAINED_MAGIC))))
+        self.assertEqual([row.counts["Backlash", side] for side in ("own", "carrier", "others")], [1, 1, 0])
+
+    def test_the_sixth_death_ends_it(self):
+        deaths = [{"t": 212000 + index, "e": "death", "g": guid, "killer": SINDRAGOSA}
+                  for index, guid in enumerate((SHIV, ARCANE, ARKOS, MEND, BULWARK, AEGIS))]
+        row = sg.aims_of(load([rec for rec in self.pull(*deaths) if (rec.get("e"), rec.get("t")) != ("death", 221000)]))
+        self.assertEqual((row.sixth, row.tank, row.counts["ticks"], row.counts["first deaths", "all"]),
+                         (12.005, 12.004, 2, 6))
+
+    def test_ticks_grade_each_role_and_name_melee(self):
+        line = sg.guide_ticks(load(self.pull()))
+        self.assertEqual((line.verdict, line.value),
+                         (sg.FAIL, "ranged 50%, heal 50%, free tank 50% over 2 of 3 tick(s)"))
+        clean = [rec for rec in self.pull()
+                 if not (rec.get("e") == "aura" and rec.get("sp") == 72530 and rec["t"] in (210010, 216010))]
+        line = sg.guide_ticks(load(clean))
+        self.assertEqual((line.verdict, line.value),
+                         (sg.PASS, "ranged 100%, heal 100%, free tank 100% over 2 of 3 tick(s)"))
+
+    def test_a_pull_without_a_last_phase(self):
+        records = [rec for rec in self.pull() if rec.get("txt") != "last"]
+        self.assertEqual(printed(sg.show_aims, load(records)), "AIMS\n  no last phase in sg.phase\n")
+
+    def test_a_window_pools_the_pulls_its_report_lists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            names = [f"631_{index}_sindragosa_{index}.ndjson" for index in (1, 2, 3)]
+            for name in names[:2]:
+                (root / name).write_text("".join(json.dumps(rec) + "\n" for rec in self.pull()), encoding="utf-8")
+            report = root / "w1.md"
+            report.write_text("".join(f"| {index} | icch{index} ({comp}) | tr-{index} | wipe | {name} |\n"
+                                      for index, (comp, name) in enumerate(zip("ABC", names))), encoding="utf-8")
+            with mock.patch.object(sg, "ProcessPoolExecutor", ThreadPoolExecutor):
+                out = printed(sg.show_window, ["--window", "--traces", folder, str(report)])
+        self.assertIn("w1: 2 of 3 pulls read\n  all: 2 last phase(s)\n", out)
+        self.assertIn("Mystic Buffet casts  6, a tomb covered 4;", out)
+        self.assertIn("  B: 1 last phase(s)\n", out)
+        self.assertNotIn("  C:", out)
+        self.assertIn("407 ticks 2/2", out)
+
+
 class Targets(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(sg.show_targets, load(boss_pull())), (
@@ -1054,8 +1192,8 @@ class Guide(unittest.TestCase):
             "none in the 90 s before]\n"
             "  unchained hold     PASS  worst 3 (Shiv) over 1 carrier(s)  [no bot carrier past 3 Instability before "
             "the last phase]\n"
-            "  244 unchained last FAIL  1 of 1 carrier(s) stacked  [in the last phase above 5% of her health a bot "
-            "carrier holds at most 2 Instability, on heroic a damage dealer none, from 0.5 s after the "
+            "  244 unchained last FAIL  1 of 1 carrier(s) stacked  [in the last phase above 5% of her health a healer "
+            "bot carrier holds at most 4 Instability, another bot 2, on heroic none, from 0.5 s after the "
             "phase or its Unchained Magic began; on normal some carrier stacks once one held it 3 s or more there "
             "without its own Divine Shield or Ice Block]\n"
             "  244 purge          n/a   no holy paladin or mage bot carried it  [a holy paladin or mage bot's first "
@@ -1066,8 +1204,9 @@ class Guide(unittest.TestCase):
             "freely]\n"
             "  backlash           PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
             "  368 places         n/a   no carrier place  [on heroic every carrier bot's place (sg.unchained spot N) "
-            "is one of the balcony's six slots: healers 1, 2, 3 (1 and 3 one place), DPS 4, 5, 6, each role on its "
-            "own first, or where it stood (spot park) while its Instability runs out]\n"
+            "is one of the balcony's six slots or the last-phase tomb's far shadow: healers 1, 2, 3, far (1 and 3 one "
+            "place), DPS 4, 5, 6, each role on its own first, or where it stood (spot park) while its Instability runs "
+            "out]\n"
             "  383 carrier wait   n/a   no carrier picked again  [on heroic a carrier bot picked again within 6 s of "
             "its Unchained Magic running out on the ground stayed within 5 yd of its place in between]\n"
             "  unchained grip     n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before "
@@ -1119,16 +1258,12 @@ class Guide(unittest.TestCase):
             "  385 last cold      PASS  hit nobody over 1 cast(s), 0 frozen, 0 of 0 behind a tomb  [no last-phase "
             "Blistering Cold hits a bot free to move, one in an Ice Tomb counted apart; with a tomb up the count in "
             "its shadow as the Cold lands is named]\n"
-            "  healer hide        PASS  worst 1 over 1 hide(s)  [a healer bot starts each Mystic Buffet hide at 2 "
-            "stacks or fewer, a heroic carrier's last-phase hides apart: it heals from its place first]\n"
+            "  407 ticks          n/a   no tick a tomb covered  [until the last phase's 6th death 70% of the ranged "
+            "bots, 60% of the healers and 70% of the free tanks stand out of her sight at each Mystic Buffet cast a "
+            "tomb covers, one up 1 s or more; melee skip some and are named]\n"
             "  388 hide heals     n/a   no healer bot sampled standing both in a hide and outside  [standing in a "
             "last-phase Mystic Buffet hide the healer bots cast at least 85% of what they cast standing outside one, "
             "by the share of half seconds with a cast running]\n"
-            "  326 free hide      n/a   no tomb landed on a stacked free tank bot  [each last-phase tomb landing "
-            "while a free tank bot (sg.tank 2), off its swap (sg.swap walk or taunt), alive, untombed, unbeaconed and "
-            "not already hiding, carries Mystic Buffet gets that bot's buffet hide within 2 s]\n"
-            "  328 tomb arrival   n/a   no free tank hide begun as its tomb landed  [a free tank bot's buffet hide "
-            "begun as its tomb lands reaches within 5 yd of the tomb 5 s or less after it lands]\n"
             "  buffet cover       PASS  0 stranded hider(s) over 2 tomb(s)  [no last-phase tomb dies while a bot "
             "hiding behind it from Mystic Buffet (sg.hide buffet) still carries stacks; a tomb whose prisoner "
             "asphyxiated or died first is not graded]\n"
@@ -1365,6 +1500,10 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(self.places_pull((MEND, "5"), (ARCANE, "6")), "368 places"),
                          (sg.PASS, "2 of 2 on a place, 1 on the other role's, 0 parked"))
 
+    def test_a_healer_carrier_in_the_far_shadow_passes_the_places(self):
+        self.assertEqual(self.guide_line(self.places_pull((MEND, "far"), (ARCANE, "4")), "368 places"),
+                         (sg.PASS, "2 of 2 on a place, 0 on the other role's, 0 parked"))
+
     def test_a_carrier_on_an_old_rim_node_fails_the_places(self):
         self.assertEqual(self.guide_line(self.places_pull((MEND, "455"), (ARCANE, "4")), "368 places"),
                          (sg.FAIL, "1 of 2 on a place, 0 on the other role's, 0 parked"))
@@ -1425,6 +1564,13 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(records, "244 unchained last"),
                          (sg.FAIL, "worst 3 (Arcane) over 1 carrier(s)"))
 
+    def test_a_normal_healer_carrier_passes_four_last_phase_stacks_and_fails_five(self):
+        records = self.heroic_healer(4)
+        records[0]["diff"] = 1
+        self.assertEqual(self.guide_line(records, "244 unchained last"), (sg.PASS, "worst 4 (Mend) over 2 carrier(s)"))
+        records.append(aura(235000, MEND, sg.INSTABILITY, 5))
+        self.assertEqual(self.guide_line(records, "244 unchained last"), (sg.FAIL, "worst 5 (Mend) over 2 carrier(s)"))
+
     def test_a_normal_carrier_silent_through_the_last_phase_fails_unless_it_purged(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)]
         records[0]["diff"] = 1
@@ -1445,20 +1591,13 @@ class Guide(unittest.TestCase):
         return [rec for rec in guide_pull() if not (rec.get("e") == "aura" and rec["t"] == 215000)] + [
             aura(232000, MEND, sg.UNCHAINED_MAGIC), aura(234000, MEND, sg.INSTABILITY, stacks)]
 
-    def test_a_heroic_healer_stacking_to_two_passes_the_last_phase(self):
-        self.assertEqual(self.guide_line(self.heroic_healer(2), "244 unchained last"),
-                         (sg.PASS, "1 of 2 carrier(s) stacked, 1 healer(s) to 2"))
+    def test_a_heroic_healer_stacking_to_four_passes_the_last_phase(self):
+        self.assertEqual(self.guide_line(self.heroic_healer(4), "244 unchained last"),
+                         (sg.PASS, "1 of 2 carrier(s) stacked, 1 healer(s) to 4"))
 
-    def test_a_heroic_healer_stacking_to_three_fails_the_last_phase(self):
-        self.assertEqual(self.guide_line(self.heroic_healer(3), "244 unchained last"),
-                         (sg.FAIL, "1 of 2 carrier(s) stacked, 1 healer(s) to 3"))
-
-    def test_a_heroic_carriers_hide_after_its_place_is_not_graded(self):
-        records = guide_pull() + [aura(240000, MEND, 72530, 4),
-                                  note(241000, MEND, "sg.hide", f"buffet {counter(TOMB3)}")]
-        self.assertEqual(self.guide_line(records, "healer hide"), (sg.FAIL, "worst 4 over 2 hide(s)"))
-        records.append(aura(232000, MEND, sg.UNCHAINED_MAGIC))
-        self.assertEqual(self.guide_line(records, "healer hide"), (sg.PASS, "worst 1 over 1 hide(s)"))
+    def test_a_heroic_healer_stacking_to_five_fails_the_last_phase(self):
+        self.assertEqual(self.guide_line(self.heroic_healer(5), "244 unchained last"),
+                         (sg.FAIL, "1 of 2 carrier(s) stacked, 1 healer(s) to 5"))
 
     def test_heroic_stacks_under_five_percent_are_free(self):
         records = guide_pull() + [snap(214000, row(SINDRAGOSA, LAND, FACING, hp=4.5))]
@@ -1571,39 +1710,10 @@ class Guide(unittest.TestCase):
                          (sg.PASS, "hit nobody over 1 cast(s), 1 frozen, 1 of 2 behind a tomb"))
 
     @staticmethod
-    def free_tank_hide(hide_at: int | None, *extra: dict) -> list[dict]:
-        records = guide_pull() + [aura(225000, AEGIS, 72530, 1), *extra]
-        if hide_at is not None:
-            records += [note(hide_at, AEGIS, "sg.hide", f"buffet {counter(TOMB3)}"),
-                        note(239000, AEGIS, "sg.hide", "none")]
-        return records
-
-    def test_a_free_tank_hiding_as_its_tomb_lands_passes(self):
-        self.assertEqual(self.guide_line(self.free_tank_hide(230500), "326 free hide"), (sg.PASS, "1 of 1 tomb(s)"))
-
-    def test_a_free_tank_not_hiding_from_a_tomb_landing_fails(self):
-        self.assertEqual(self.guide_line(self.free_tank_hide(None), "326 free hide"), (sg.FAIL, "0 of 1 tomb(s)"))
-
-    def test_a_free_tank_hiding_late_fails(self):
-        self.assertEqual(self.guide_line(self.free_tank_hide(233000), "326 free hide"), (sg.FAIL, "0 of 1 tomb(s)"))
-
-    def test_a_beaconed_free_tank_is_not_graded_on_the_hide(self):
-        records = self.free_tank_hide(None, aura(223000, AEGIS, sg.FROST_BEACON),
-                                      aura(232000, AEGIS, sg.FROST_BEACON, removed=1))
-        self.assertEqual(self.guide_line(records, "326 free hide"),
-                         (sg.NONE, "no tomb landed on a stacked free tank bot"))
-
-    def test_a_free_tank_reaching_its_tomb_in_time_passes(self):
-        records = self.free_tank_hide(230500, snap(231000, row(AEGIS, spot(45, 18))),
-                                      snap(233000, row(AEGIS, spot(215, 34))))
-        self.assertEqual(self.guide_line(records, "328 tomb arrival"),
-                         (sg.PASS, "1 of 1 in time, median 3.0 s, worst 3.0 s"))
-
-    def test_a_free_tank_reaching_its_tomb_late_fails(self):
-        records = self.free_tank_hide(230500, snap(231000, row(AEGIS, spot(45, 18))),
-                                      snap(237000, row(AEGIS, spot(215, 34))))
-        self.assertEqual(self.guide_line(records, "328 tomb arrival"),
-                         (sg.FAIL, "0 of 1 in time, median 7.0 s, worst 7.0 s"))
+    def free_tank_hide(hide_at: int, *extra: dict) -> list[dict]:
+        return guide_pull() + [aura(225000, AEGIS, 72530, 1), *extra,
+                               note(hide_at, AEGIS, "sg.hide", f"buffet {counter(TOMB3)}"),
+                               note(239000, AEGIS, "sg.hide", "none")]
 
     def test_free_hides_name_the_arrival_and_reset(self):
         records = [rec for rec in self.free_tank_hide(230500, snap(233000, row(AEGIS, spot(35, 31))),
@@ -2179,8 +2289,7 @@ class Guide(unittest.TestCase):
         for tactic in ("chilled reset", "chilled last", "244 unchained last", "244 purge", "244 free cast",
                        "last covers", "heroism", "388 old tomb", "388 hide heals", "248 melee wear", "384 tomb spot",
                        "384 hide walk", "384 moving", "384 frozen", "384 holder sight",
-                       "385 last cold", "326 free hide",
-                       "328 tomb arrival", "buffet cover", "buffet peak", "swap stacks", "swap rhythm",
+                       "385 last cold", "407 ticks", "buffet cover", "buffet peak", "swap stacks", "swap rhythm",
                        "246 breath buttons", "399 low cover", "last beacons"):
             self.assertEqual(lines[tactic], sg.NONE, tactic)
 
