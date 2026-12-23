@@ -263,6 +263,7 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     Unassign(state.openingSlots);
     Unassign(state.balconyHoldSlots);
     Unassign(state.openingReleased);
+    state.balconyRelease = ThorimBalconyRelease::Held;
     state.petRecallMs.clear();
     state.petUnreachSinceMs.clear();
 

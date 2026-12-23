@@ -104,6 +104,13 @@ bool ThorimBalconyWalk(PlayerbotAI* botAI)
     return IsThorimBalconyAdvanceDue(botAI, bot);
 }
 
+bool ThorimBalconyWait(PlayerbotAI* botAI) { return ThorimBalconyHeld(botAI, botAI->GetBot()); }
+
+bool ThorimBalconyCatRun(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetShapeshiftForm() == FORM_CAT && ThorimBalconyWalk(botAI);
+}
+
 bool ThorimFrostAuraHeld(PlayerbotAI* botAI) { return IsThorimFrostAuraPaladin(botAI->GetBot()); }
 
 bool ThorimTankAnchored(PlayerbotAI* botAI) { return ThorimTankOnAnchor(botAI, botAI->GetBot()); }
@@ -232,6 +239,14 @@ void DefineThorim(EncounterBuilder& e)
                   Family::Attack | Family::Reach | Family::ReachHeal | Family::AvoidAoe,
                   {ThorimBalconyAdvanceAction::Name});
     e.Multiplier<ThorimBalconyGuardMultiplier>(Family::Attack | Family::Reach | Family::ReachHeal);
+    e.Block("thorim balcony wait", Role::Any, ThorimBalconyWait,
+            PICKERS | Family::AttackRti | Family::PetAttack | Family::Melee | Family::Charge | Family::Taunt |
+                Family::Reach | Family::ReachHeal,
+            {"starfall", "bladestorm", "immolation aura", "killing spree", "explosive trap", "immolation trap",
+             "trap launcher: explosive trap", "fire nova"});
+    e.Multiplier<ThorimBalconyWaitCastHoldMultiplier>(Family::Spell);
+    e.Block("thorim gauntlet sprint hold", Role::Any, ThorimGauntletOnClock, 0, {"sprint", "dash"});
+    e.Block("thorim balcony cat form hold", Role::Dps, ThorimBalconyCatRun, 0, {"caster form"});
 
     e.OwnMovement("thorim lever wait", Role::Any, ThorimLeverWait, Family::Attack | Family::AvoidAoe,
                   {ThorimGauntletLeverAction::Name});

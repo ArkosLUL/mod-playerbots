@@ -32,6 +32,22 @@ public:
     float GetValue(Action* action) override;
 };
 
+class ThorimBalconyWaitCastHoldMultiplier : public Multiplier
+{
+public:
+    ThorimBalconyWaitCastHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "thorim balcony wait cast hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef spellId;
+    };
+
+    RaidActionCache<Facts> _facts;
+};
+
 class ThorimChainWaitCastHoldMultiplier : public Multiplier
 {
 public:

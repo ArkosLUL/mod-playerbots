@@ -186,6 +186,7 @@ struct ThorimEncounterState
     RaidObs::ObsGuidSet followMasterStripped{"thorim.followstripped"};
 
     RaidObs::ObsGuidMap<uint8> balconyStep{"thorim.balcony"};
+    RaidObs::ObsValue<ThorimBalconyRelease> balconyRelease{"thorim.balconyrelease"};
 
     RaidObs::ObsGuidMap<ObjectGuid> petRecalls{"thorim.petrecall"};
 

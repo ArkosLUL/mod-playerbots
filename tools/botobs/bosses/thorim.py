@@ -154,6 +154,13 @@
                                  a caster no tank drags out of it, over its own pack's fight, and the
                                  `thorim runic smash behind hold` and `reach hold` vetoes; each pack's line also
                                  counts the bot-seconds its melee stood still targeting its Acolyte from past 6.5 yd
+    thorim.py <file> --pace      the gauntlet's clock between its fights: gate to the first corridor pack, that pack
+                                 dead to the second, the second dead to the Runic Colossus, the time two packs were
+                                 up at once and the y its tank fought each at; the Rune Giant's death to the first bot
+                                 at the balcony trigger and to a gauntlet tank at the jump, how long that first bot
+                                 waited, why the wait ended (`thorim.balconyrelease`), phase 2 to the tank in the
+                                 arena, Touch of Dominion to phase 2; the boots, Sprints and Dashes on the run, who a
+                                 Paralytic Field caught and where, and the deaths before phase 2
     thorim.py <file> --highvictim each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line
                                  (the balcony): who, how long, how far off the tank spot he went after them, and
                                  when `thorim.openingreleased` let them go
@@ -372,6 +379,15 @@ SMASH_RIGHT_HAND_X = radius("ULDUAR_THORIM_RUNIC_SMASH_RIGHT_HAND_MIN_X")
 SMASH_MIDDLE_X = (SMASH_LEFT_HAND_X + SMASH_RIGHT_HAND_X) / 2.0
 SMASH_SHORT = 8.0
 SMASH_HOLDS = ("thorim runic smash behind hold", "thorim runic smash reach hold")
+BALCONY_RELEASE = "thorim.balconyrelease"
+BALCONY_RELEASES = {0: "before the wait ended", 1: "for the tank at the jump", 2: "for Sif about to leave",
+                    3: "with no gauntlet tank alive", 4: "with no Touch of Dominion on him"}
+BALCONY_TRIGGER = anchor("ULDUAR_THORIM_BALCONY_5")
+BALCONY_JUMP = anchor("ULDUAR_THORIM_JUMP_START_POINT")
+BALCONY_NEAR = 6.0
+RUN_SPEEDS = {54861: "Nitro Boosts", 11305: "Sprint", 33357: "Dash"}
+PARALYTIC_FIELD = (62241, 63540)
+PACK_SETTLED_MS = 4000
 HIGH_VICTIM_MIN_MS = 1000
 OPENING_RELEASED = "thorim.openingreleased"
 CC_SPELL_NAMES = ("Polymorph", "Freezing Trap", "Freezing Arrow", "Scare Beast", "Cyclone", "Hibernate",
@@ -3777,6 +3793,87 @@ def corridor_packs(trace: Trace) -> list[dict]:
     return packs
 
 
+def gauntlet_squad(trace: Trace) -> set:
+    return {note["g"] for note in notes(trace, "thorim.squad") if str(note.get("txt")) == GAUNTLET_SQUAD}
+
+
+def balcony_reached(rows: list[tuple], since: int, spot) -> int | None:
+    return next((t for t, x, y, z in rows
+                 if t >= since and z > FLOOR_Z and (dist2((x, y), spot) <= BALCONY_NEAR or y > spot[1])), None)
+
+
+def first_of(marks: dict):
+    return min(((when, guid) for guid, when in marks.items() if when is not None), default=(None, None))
+
+
+def balcony_run(trace: Trace, died: int | None, start: int | None) -> dict:
+    rows = track(trace, gauntlet_squad(trace), ("t", "x", "y", "z")) if died is not None else {}
+    trigger = {guid: balcony_reached(spots, died, BALCONY_TRIGGER) for guid, spots in rows.items()}
+    jump = {guid: balcony_reached(spots, died, BALCONY_JUMP) for guid, spots in rows.items()
+            if trace.role(guid) == "tank"}
+    (first, scout), (edge, tank) = first_of(trigger), first_of(jump)
+    down = None
+    if start is not None and tank is not None:
+        down = next((t for t, _, _, z in rows[tank] if t >= max(start, edge) and z < FLOOR_Z), None)
+    return {"first": first, "scout": scout, "edge": edge, "tank": tank, "down": down}
+
+
+def balcony_release(trace: Trace, start: int) -> int | None:
+    seen = [(note["t"], int(note["txt"])) for note in notes(trace, BALCONY_RELEASE)]
+    return next((why for when, why in reversed(seen) if when <= start), 0 if seen else None)
+
+
+def tank_depth(trace: Trace, pack: dict) -> float | None:
+    tanks = {guid for guid in gauntlet_squad(trace) if trace.role(guid) == "tank"}
+    return quantile([y for rows in track(trace, tanks, ("t", "y")).values() for t, y in rows
+                     if pack["from"] + PACK_SETTLED_MS <= t <= pack["end"]], 0.5)
+
+
+def show_pace(trace: Trace) -> None:
+    print("PACE")
+    if not mine(trace):
+        return
+    marks = gauntlet_marks(trace)
+    start = phase2_start(trace)
+    packs = {pack["pack"]: pack for pack in corridor_packs(trace)}
+    first, second = packs.get(1), packs.get(2)
+    print(f"  gate to pack 1 {span_s(marks['lever'], first and first['from'])} s; pack 1 dead to pack 2 "
+          f"{span_s(first and first['to'], second and second['from'])} s; pack 2 dead to the Colossus "
+          f"{span_s(second and second['to'], marks['colossus'])} s")
+    both = max(0, first["end"] - second["from"]) if first and second else 0
+    depths = [(number, tank_depth(trace, pack)) for number, pack in packs.items()]
+    print(f"  two packs up {both / 1000.0:.1f} s; the tank's y "
+          + (", ".join(f"pack {number} {'-' if y is None else f'{y:.0f}'}" for number, y in depths) or "-"))
+    run = balcony_run(trace, marks["giant dead"], start)
+    print(f"  Giant dead to the first bot at the trigger {span_s(marks['giant dead'], run['first'])} s"
+          + (f" ({trace.name(run['scout'])})" if run["scout"] is not None else "")
+          + f", to the tank at the jump {span_s(marks['giant dead'], run['edge'])} s"
+          + (f" ({trace.name(run['tank'])})" if run["tank"] is not None else ""))
+    why = balcony_release(trace, start) if start is not None else None
+    if start is None:
+        reason = "never started"
+    elif why is None:
+        reason = f"started, no `{BALCONY_RELEASE}` probe"
+    else:
+        reason = f"started {BALCONY_RELEASES.get(why, why)}"
+    print(f"  phase 2 {reason}; the first bot waited {span_s(run['first'], start)} s for it, the tank in the arena "
+          f"{span_s(start, run['down'])} s after it; Touch of Dominion to phase 2 {span_s(marks['dominion'], start)} s, "
+          + ("hard mode" if hard_mode(trace) else "normal mode"))
+    squad = gauntlet_squad(trace)
+    gained = [rec for rec in trace.of("aura") if not rec.get("r") and rec.get("d") in squad]
+    died = marks["giant dead"]
+    speeds = collections.Counter(RUN_SPEEDS[rec["sp"]] for rec in gained if rec.get("sp") in RUN_SPEEDS
+                                 and died is not None and died <= rec["t"] and (start is None or rec["t"] <= start))
+    caught = []
+    for rec in gained:
+        if rec.get("sp") in PARALYTIC_FIELD:
+            spot = at(trace, rec["d"], rec["t"])
+            caught.append(trace.name(rec["d"]) + (f" at ({spot[0]:.1f}, {spot[1]:.1f})" if spot else ""))
+    early = sum(1 for death in combat_deaths(trace) if start is None or death["t"] < start)
+    print("  on the run: " + ", ".join(f"{name} {speeds[name]}" for name in RUN_SPEEDS.values())
+          + "; caught in a Paralytic Field: " + (", ".join(caught) or "-") + f"; deaths before phase 2: {early}")
+
+
 def acolyte_standoff(trace: Trace, pack: dict, melee: set) -> float:
     seconds = 0.0
     previous = None
@@ -4486,6 +4583,9 @@ SECTIONS = (
     ("corridor", "the corridor's two trash packs: how long each took, the squad's damage, its damage dealers' time "
      "on the move, Runic Smash crossings against short re-dodges and the move before them, tank-held guards and the "
      "Acolyte standing in the smash and the smash holds' vetoes", show_corridor),
+    ("pace", "the gauntlet's clock between its fights: gate to each corridor pack and the Colossus, the tank's spot at "
+     "each pack, the run to the balcony, the wait there for the tank and why it ended, the boots used and the bots a "
+     "Paralytic Field caught", show_pace),
     ("highvictim", "each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line: who, how long, "
      "how far off the tank spot he went, and the opening hold's release", show_highvictim),
     ("cc", "class crowd control casts by phase, caster, spell and target, and the phase 2 cc hold's vetoes", show_cc),

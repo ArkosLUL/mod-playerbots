@@ -19,7 +19,7 @@ class WorldObject;
 
 namespace UldThorim
 {
-inline constexpr uint8 ULDUAR_THORIM_GAUNTLET_WAYPOINTS = 7;
+inline constexpr uint8 ULDUAR_THORIM_GAUNTLET_WAYPOINTS = 8;
 
 Position const& GetThorimGauntletWaypoint(bool leftLane, uint8 index);
 
@@ -31,9 +31,9 @@ inline constexpr uint32 ULDUAR_THORIM_LEAD_STALL_MS = 15000;
 
 inline constexpr float ULDUAR_THORIM_LEAD_COLOSSUS_DISTANCE = 30.0f;
 inline constexpr float ULDUAR_THORIM_LEAD_COLOSSUS_STOP_MARGIN = 1.0f;
-inline constexpr float ULDUAR_THORIM_LEAD_COLOSSUS_GATHER_DISTANCE = 20.0f;
 
 inline constexpr float ULDUAR_THORIM_LEAD_FOLLOW_DISTANCE = 25.0f;
+inline constexpr float ULDUAR_THORIM_CORRIDOR_FOLLOW_DISTANCE = 5.0f;
 
 Player* ThorimGauntletLeader(PlayerbotAI* botAI);
 
@@ -41,6 +41,9 @@ bool ThorimIsBotGauntletLeader(PlayerbotAI* botAI, Player* bot);
 bool ThorimIsLeverBot(PlayerbotAI* botAI, Player* bot);
 
 bool ThorimGauntletFighting(PlayerbotAI* botAI, Player* bot);
+
+bool IsThorimCorridorMob(Unit const* unit);
+bool ThorimMayOpenPack(PlayerbotAI* botAI, Player* bot, Unit const* mob);
 
 bool ThorimTrailsGauntletLeader(PlayerbotAI* botAI, Player* bot, Player* leader);
 Position ThorimGauntletTrailSpot(Player* bot, Player* leader);
