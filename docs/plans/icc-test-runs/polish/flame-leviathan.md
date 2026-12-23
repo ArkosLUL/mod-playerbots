@@ -70,7 +70,13 @@ last measured on `20de5e95b` (clean 8/8/8).
   load, burst to 10; only demolisher gunners shoot lifts, with a led shot. Its
   back-outs: mean kill later than 5:04, over 2 hulls lost a pull. (holds on
   `9c5770c57`)
-- r9: a kiting or dodging driver throws the refresh in passing. (next window)
+- r9: a kiting or dodging driver throws the refresh in passing. (no gain: on
+  `f43c5bc90`, window 214, 2.8 barrels a pull, 2.7 land, yet stacks lost kiting
+  and dodging 6.7 (5.6, aim 4.7); mean kill 4:33, 0.77 hulls lost, demolishers
+  turn back 22% of legs: all as before, 30 of 30 clean, no back-out met)
+- 10-man on `f43c5bc90`: 29 kills of 38, clean A 7, B 8, C 6 of 10 (8/8/8 on
+  `20de5e95b`); Lash on foot 42 deaths,
+  Mimiron's Inferno 31, all six hulls lost in each wipe
 
 **Rejected.** Heading limits on the riders' turrets (r2: the limit was a bot
 gap). Aiming throws from behind him (r2: every seat reaches every turret once

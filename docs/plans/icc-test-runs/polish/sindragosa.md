@@ -105,7 +105,27 @@ Round 32 is built on it, not pulled yet.
 - r31, 399 a-c: holds (Round 32's verdict); (a)'s back-out fired by a hair (11
   charged deaths), kept by the user (404), its two shared places replaced by
   407d.
-- r32, 404 and 407 a-d: six commits, not pulled yet (Round 32).
+- r32, 404 and 407 a-d: on `f43c5bc90` (window 214) 25H 6 kills of 30, 4 clean (4,
+  0 clean), A 5, B 0 (closest 2.8%, median 16%), C 1; 25N 30 kills, 29 clean (29,
+  23), done rule met there. 25H, old in brackets: sixth death 100.5 s (86), her
+  health lost by it 26% (20), first tank death 93 s (82), stacks 1.09 (1.54),
+  hidden at a covered cast ranged 74, healers 68, melee 53, free tank 59% (32, 61,
+  30, 44), long walks 15 (29), Guardian Spirit off the holder 1 of 17, silent
+  healer time 36% (46), melee on her 46% (40). (b), (c) and 404 hold; no back-out.
+  Missed: (a) 29.6 needless dodges a pull (28), (d) Backlash on others 12.1 (3.3).
+
+**Causes found in window 214, not fixed**
+
+- *Needless dodges.* The last phase's raid places lie 12.3 yd off the tomb spot
+  (`LAST_RAID_OFF_TOMB`, melee 12.2), a bot parks within 1 yd (`PARK`) and dodges
+  from 12 yd (`SPLASH_TRIGGER`): it can stop inside its own trigger. Of 78 dodges a
+  pull 38 start at 9-12.5 yd, 0.2-0.6 s each. Fix: places at the trigger plus
+  `PARK`, or the trigger down towards the splash's own radius.
+- *Backlash.* 363 bursts in 30 pulls. Carriers share places: the far shadow place
+  140 bursts, 311 others hit, 14 dead (118 hits on carriers beside it; dealers on
+  place 5 55, place 6 21, inside its 20 yd); place 1 196 bursts, 222 hits; place 2
+  75, 114, 4 dead. Question: one carrier a place, the second bursts at 1-2 stacks,
+  place 5 out of the far place's 20 yd.
 
 **Ideas rejected**
 

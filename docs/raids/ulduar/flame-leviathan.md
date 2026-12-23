@@ -912,9 +912,12 @@ chopper): clean 9/10/9 at 25 on `4d5cf030b`, the 10-man check not re-run.
   stacks (6.5), 11.4 crates a minute (15), 47 cannon hits a minute on him (60).
   A first shutdown much past 0:49 means loads wait too long: shorten
   `ULDUAR_FL_CATAPULT_FUEL_WAIT_MS`.
-- Barrels thrown in passing, unmeasured. Wanted a pull (`--passing`): under 4.7
-  stacks lost kiting or dodging (5.6) and a barrel that lands. Take it out if
-  hulls lost pass 1.27.
+- Barrels thrown in passing gain nothing yet: on `f43c5bc90` 2.7 a pull land, but
+  6.7 stacks are lost kiting or dodging (5.6 before, wanted under 4.7;
+  `--passing`); 30 of 30 clean, mean 4:33, 0.77 hulls lost. Take it out if hulls
+  lost pass 1.27.
+- 10-man on `f43c5bc90`: 29 kills of 38, clean 7/8/6 of 10. Every wipe lost all
+  six hulls; Lash on foot kills most (42), then Mimiron's Inferno (31).
 - Siege gunners no longer shoot lifts, unmeasured. Wanted: over 60 Fire Cannon
   hits a minute on him (37 in the study) and still 15 crates a minute. Too few
   crates: siege gunners shoot again, only while no crate lies in the arena.

@@ -179,3 +179,7 @@ Cosmic Smash 9 (2), bots back in a hole 1. Eight of the nine wipes had such a de
 
 **Next window should show** (30 pulls): star deaths in the cast 14 or fewer, Cosmic Smash ones back near 2, the raid
 damage lost under 9 s. More than 14 star deaths: revert `684b578a7` too.
+
+**Verdict** (window 214, `f43c5bc90`, 30 pulls): 23 kills (21), A 8, B 7, C 8 of 10, 16 clean (16), median 6:16. Lost at
+Big Bang 1-3 7.7, 8.2, 9.5 s. In the casts star deaths 17, Cosmic Smash 9, void Dark Matters 3 (5): the floor changed
+neither. **Back-out met:** revert `684b578a7`, in the next build on the user's order.

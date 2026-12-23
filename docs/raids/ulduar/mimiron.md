@@ -1935,6 +1935,8 @@ kills of 30) at 25 on `121c4cc83`, 8/10/8 (26 kills) at 10 on `5291dd8a0`.
 **Baseline** at 25 on `9aed8c1b4`, 60 pulls: 52 kills (A 18, B 17, C 17 of 20;
 clean 15, 15, 12), median kill 8:47, 417 deaths. With the timed casts in phases 2
 and 4 (`d7cf9fb65`, 30 pulls): 26 (9, 8, 9 of 10; clean 6, 8, 8), 203 deaths.
+With phase 4's out again (`f43c5bc90`, 30 pulls): 29 (10, 10, 9; clean 10, 10,
+7), median 9:06, Hand Pulse 34 deaths (2.8 a pull before).
 
 **Open**, by deaths over those 60 pulls:
 

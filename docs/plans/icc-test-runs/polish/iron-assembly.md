@@ -37,7 +37,19 @@ judged in the cast's last 1.5 s; r5, r6 class defensives held above 25% health, 
 r5 buffs put back on a risen tank; r7 a stopped tank walk sent again; r8 the spread ring kept off holes in the floor;
 r9 the shared `PickDefensive` checks cost and cover time; r10 runes from 17 yd off a Rune of Death and Brundir's rune
 used, Molgeim dragged to it.
-**Not yet judged:** r11's four points, below.
+r11: Steelbreaker fought on Molgeim's last rune, ranged off Brundir at the pull, no dots off the kill target, tanks hold
+first. Holds on `f43c5bc90` (window 214).
+
+**Window 214** (`f43c5bc90`, 60 pulls): 59 kills, all clean; A 20, B 20, C 19 of 20; median 4:09 and 4:14 in the two jobs
+(4:32). Done rule met. The wipe is uld27, him at 1%, the rune refused.
+
+- 1: met. Bears hold him in 0.6 s, B's second ten in 3.6 s, none over 9 s; tanks pulled back 4-6 s a pull (aim 1).
+- 2: met. Ranged back and forth in 0 pulls (32), Molgeim's phase 78-83 s (89).
+- 3: met. No dot off the kill target (138).
+- 4: short. Rune taken in 17 of 60 (aim 22 of 50), else `death` 21, `late` 20. Taken, he lives ~68 s alone against ~92, his
+  back to it 97%, ~15 dealers on it. No back-out met.
+- Hunters stand on Molgeim's runes 59-74 s (4.2).
+- Next, a question: time Molgeim's death to a fresh rune, or take one with under 15 s left.
 
 **User answers in force.** Done rule: 8 of 10 clean per composition on one build. Yes: r2's tank Rebirth and melee step
 out, r4's defensive hold and rebuff, r8's `PickDefensive`, r10's rune rules (2026-12-23), and decision 406's four points

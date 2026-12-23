@@ -199,17 +199,23 @@ slowest 3:30 (5:11), no off-tank dead in the opening.
 
 **Open:**
 
-- Sentry melee still kills non-tanks, 16 in 9 of 30 pulls. Half the turns onto
+- Sentry melee kills 34 in 58 pulls on `f43c5bc90` (6 in 30 on `9c5770c57`),
+  every pull a clean kill. Sentries stand on non-tanks as long as before (5 s a
+  pull) but live 0.6-1.4 s longer: they rank as bosses, so since `262fc32ad`
+  Bladestorm, Starfall, Feral Spirit, Kill Command and Empower Rune Weapon wait
+  until a tank has held one, and half of those casts are gone. Unproven as the
+  whole cause.
+- Before that Sentry melee killed 16 in 9 of 30 pulls. Half the turns onto
   them came from AoE and splash (Shadowfury, Death and Decay, Cleave, Whirlwind,
   Blade Flurry), which nothing holds; holding DPS AoE while the off-tank holds
   more than one Sentry is untried.
-- The off-tank under the floor from ~8 s to the end: 2, then 1 of 30 pulls, and
-  24% of his walks to a Sentry were aimed down there. His walk on the navmesh is
-  unmeasured. Wanted: nobody under the floor, no walk aimed there (`--floor`).
+- The off-tank no longer falls under the floor: on the navmesh 2 walk rows in 58
+  pulls aimed down there (24% before), 0 falls.
 - Fall from floor can't fetch a bot that did fall: `GetAuriaya` searches within
   `SightDistance` in 3D and she is ~440 yd above him, so the trigger reads "not
-  in her fight". Generic reach walks still aim under the floor now and then (3 of
-  35,000), nobody fell by one.
+  in her fight". Generic reach walks still aim under the floor now and then, and
+  drop bots: `reach melee` and `reach spell` put two dealers there from 0:13 to
+  the end in one of those 58 pulls.
 - A Sentry that loses its target after the off-tank's death sinks through the
   floor, out of every bot's reach, and holds every damage dealer while an
   off-tank lives until it climbs back: 154 s in one kill, 241 s in the wipe. A

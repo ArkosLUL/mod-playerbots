@@ -34,7 +34,7 @@ The kill time is won on the ground: two landings instead of three.
 |---|---|---|
 | 1 (`3a3e4866c`) | Each ranged bot walks to its own slot on the ring, off any patch | Holds: Devouring Flame deaths 14 in 3 pulls, then 2 in 30 |
 | 2 | Ranged hold on stands 20 yd round the real landing point; chained, they ignore her facing unless she casts | Holds on `9c5770c57` (window 212) |
-| 3 | Melee ignore a chained boss's facing the same way | Next window |
+| 3 | Melee ignore a chained boss's facing the same way | Holds on `f43c5bc90` (window 214): 49 of 49 kills, all clean; under 1 breath step a pull (17.7), 52 s without a hit (62), no breath hit chained, 5 free |
 
 **User answers in force.** Proposal 3 of the Ulduar speedrun study (2026-12-23): ranged stand still while she is
 chained, and the landing spot is the core's at every landing. The 5 yd limit on moved stands does not bind these. No

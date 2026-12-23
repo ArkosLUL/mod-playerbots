@@ -2066,6 +2066,17 @@ p50 (p10-p90):
 
 Colossus dead to the tank at the jump: 74.2 s (69.2-81.1).
 
+**Backed up to their doors**, on `f43c5bc90` (30 pulls): hard mode kept in 30,
+hard kills 20 (7/6/7 of 10). They die 11.2 and 15.3 yd from the doors but live
+23.9 and 30.2 s, so the jump comes only 3 s sooner, at 70.9 s:
+
+- Only 30-60% of the melee stay within 9 yd of the Giant in the drag (70-90%
+  before).
+- `ulduar burst window` is shut in the gauntlet, and since `9481747bb` it holds
+  Bladestorm, Starfall, Cold Blood and Kill Command too: 3.9 uses a pull on the
+  two giants before, none now. The Colossus loses no melee, so his 4 s are
+  mostly that.
+
 **What still wipes it** (window 97: 27 of 63 hard-mode pulls, B 17):
 
 1. A late gauntlet: a fortified Honor Guard, Runic Barrier on the Colossus, a

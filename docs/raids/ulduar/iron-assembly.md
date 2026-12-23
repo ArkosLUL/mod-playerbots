@@ -629,7 +629,14 @@ pull; ranged to and fro 16 s in 32 pulls, healers 6 s in 20; 138 stray dots;
 85 / 139 / 141 ranged casts per 10 s after Molgeim; 4 deaths to Fusion Punch, 1
 to Static Disruption.
 
-**Open:** the **Known-open** items above.
+With Steelbreaker fought on Molgeim's last rune, ranged off Brundir at the pull
+and tanks holding their boss first, on `f43c5bc90`: 59 of 60, all clean, median
+4:09-4:14. Bears hold him from 0.6 s, ranged to and fro and stray dots 0,
+Molgeim's phase 78-83 s, hunters 59-74 s on his runes (4). The rune is taken in
+17 pulls and cuts Steelbreaker alone from ~92 to ~68 s.
+
+**Open:** the last rune refused in the other 43, half for a Rune of Death on it,
+half for under 15 s left; and the **Known-open** items above.
 
 ## What it costs
 

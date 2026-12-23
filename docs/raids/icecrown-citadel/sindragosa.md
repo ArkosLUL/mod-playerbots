@@ -1132,6 +1132,17 @@ Mystic Buffet stacks (before, 18 of the 38 had 0-1).
 Kept from before: no air tomb broken before the 4th blast, `356 break` under 2 s, `368 places` on
 every heroic carrier, `382 leap way`, `383 ranged ground`, `384 moving`.
 
+**The hides and tomb-side stands (407)** on f43c5bc90, 30 pulls a difficulty: 25N 30 kills, 29 clean;
+25H 6 (A 5, B 0, C 1), 4 clean. 25H to the sixth last-phase death, 9c5770c57 in brackets: 100 s in
+(86), her health lost by then 26% (20), stacks 1.1 (1.5), hidden at a covered cast ranged 74, healers
+68, melee 53, free tank 59% (32, 61, 30, 44), healers silent 36% of the time (46). Two aims missed,
+causes known, not fixed:
+
+- 30 needless splash dodges a pull (28): the raid's places lie `LAST_RAID_OFF_TOMB` (12.3 yd) off the
+  tomb spot, but a bot parks within `PARK` (1 yd) and dodges from `SPLASH_TRIGGER` (12 yd).
+- Backlash on others 12 a pull (3): healer carriers share the far shadow place and place 1 and burst
+  beside each other at 3-4 Instability, and place 5 lies within the far place's 20 yd.
+
 ## What a trace answers
 
 | Key | Shape | Says |

@@ -138,14 +138,12 @@ pulls. Ranged walked 80% of the first landing at 4.1K damage a second each,
 clean kills, 16 s faster, the slowest 6:45 (9:42), 2 deaths, no third landing,
 ranged walking 17% of the first landing at 6.9K.
 
-**Open:**
+With melee ignoring a chained boss's facing like ranged, on `f43c5bc90`: 49 of
+49 clean, under 1 breath step a pull (18) in the 30.8 s she casts nothing, no
+breath hit on a chained melee.
 
-- Melee ignore a chained boss's facing like ranged, unmeasured. Before, on
-  `9c5770c57`, 18 breath steps a pull in the 30.8 s she casts nothing, and 62 s
-  a pull (14%, pulls 2 to 198) without a hit: 29 s for flames, 22 closing in
-  again, 4 for those steps. Wanted (`--melee`): under 1 step a pull and no more
-  time without a hit. Take it out over 2 breath hits on a chained melee in 30
-  pulls (0 now).
+**Open:** melee go 52 s a pull without a hit while she is chained (62), about
+half of it for flames, most of the rest closing in again.
 
 ## What a trace answers
 

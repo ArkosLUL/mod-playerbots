@@ -83,7 +83,15 @@ holy priest; C disc, resto shaman, holy priest, resto druid.
   (150.9 with the hold), hard mode 76% (57%).
 - R70: the balcony wait with boots, and the faster corridor. Held: hard mode
   kept 98% (76%), hard kills 69% (52%), no stun on the run, no two packs up.
-- R71: both giants backed up to their doors. Pending.
+- R71: both giants backed up to their doors. On `f43c5bc90` (window 214, 30
+  pulls): hard mode kept in 30, hard kills 20 (A 7, B 6, C 7 of 10). They die 11
+  and 15 yd off their doors (28, 54), but live 23.9 s (19.7) and 30.2 s (24.6),
+  over both back-outs; the Colossus's death to the jump 70.9 s (74.2; aim 66).
+  Two causes. Melee within 9 yd of the Giant 30-60% of the drag (70-90%). And
+  `9481747bb` put Bladestorm, Starfall, Cold Blood and Kill Command on the Ulduar
+  burst window, shut in the gauntlet: 1.0, 0.7, 0.8 and 1.5 uses a pull on the two
+  giants before, none now; the Colossus's melee reach him as before, so his 4 s
+  are mostly that. Keep, retune or back out: asked.
 
 **Tried and rejected:**
 

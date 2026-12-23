@@ -26,7 +26,7 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
 `enrage` (r18) stays waived; 323's per-difficulty back-out is waived too
 (332), and 405 has none: the floor cheat stays out. The newest results are
-`d7cf9fb65`'s (round 38's build); round 39's is untested.
+`f43c5bc90`'s (round 39's build, window 214).
 
 **Fight model** (builds `71cd04ca2` to `d7cf9fb65`):
 
@@ -140,7 +140,12 @@ A, B, C 69-70%, 24 the first winter, 19 phase two, best 58%.
   Infest, ranged help on a Shambling, six winter seats, pets home. Held; 25n's
   phase one Infests kill more without hymns (13, was 1, in two casts).
 - r39 (405): nobody walks in the second winter's gap, every walk ends on the
-  floor once the ring is down, no floor cheat. Untested.
+  floor once the ring is down, no floor cheat. On `f43c5bc90` (window 214): 0 of
+  30 at both; 25h best 48% (58), five at 60% or less (one), 25n 14 pulls to 40% (11).
+  `405 deaths` 0 and 0 (5; 62), `405 dips` 1 pull (a leap or walk at 25h, unread),
+  `405 gap` 1 of 14 pulls at 25n, `386 traps` and `steps` clean. `405 valkyr`
+  missed in 10 of 21 and 11 of 26 pulls. Top deaths: his melee 272, Infest 205,
+  Shockwave 93 at 25h; Raging Spirit 255, his melee 198, Soul Shriek 193 at 25n.
 
 **Ideas tried and rejected:**
 

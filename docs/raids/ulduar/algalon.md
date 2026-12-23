@@ -933,8 +933,10 @@ a median 5:52 from phase 1's start, and each phase 1 Big Bang costs 9.3, 8.7 and
 9.6 s of the raid's damage (`--bangcost`): the last bot left him ~5 s before
 the hit, and 6-10% of the melee were in his reach 1 s after the phase. With
 the void walk and no floor under the hide (`d7cf9fb65`) they cost 6.5, 7.0 and
-9.4 s, a kill came 4 s sooner, and 7/6/8 of 10 were won: the walk is out, the
-1.5 s floor in, not judged yet.
+9.4 s, a kill came 4 s sooner, and 7/6/8 of 10 were won: the walk is out.
+With the floor alone (`f43c5bc90`) they cost 7.7, 8.2 and 9.5 s and 8/7/8 of 10
+were won, but 17 bots still died to stars in the casts (the limit is 14), so the
+later hide (`684b578a7`) is due out.
 
 **What still wipes it**, ranked over 15 wipes (window 95; rounds 46-47 went
 in after it):

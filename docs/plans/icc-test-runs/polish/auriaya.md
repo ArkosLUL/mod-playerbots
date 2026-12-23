@@ -36,7 +36,16 @@ the slowest kill `603_1077` (uld6, 5:11). Sentry melee: 16 deaths in 9 pulls.
 | 1 | DPS wait for the pack to be engaged; the off-tank walks to the nearest loose Sentry | Held: Sentry deaths 15 in 3 pulls, then 4 |
 | 2 (`61011f323`) | DPS take the off-tank's Sentry; he keeps one until it dies; the main tank takes two when he is dead | Holds: 4 Sentry deaths in 3 pulls, then 16 in 30 |
 | 3 | Bear form before the pull, a big defensive before the pack arrives | Holds on `9c5770c57` (window 212) |
-| 4 | The off-tank's walk to a loose Sentry follows the navmesh | Next window |
+| 4 | The off-tank's walk to a loose Sentry follows the navmesh | Holds on `f43c5bc90` (window 214): no off-tank under the floor, 2 low walk rows in 58 pulls (24%) |
+
+**Window 214** (`f43c5bc90`, 58 pulls): 58 kills, all clean, Sentries at the off-tank at 13.9 s (13.7).
+
+- Sentry melee killed 34, 17.6 in 30 pulls: over the back-out of 10 (6 in window 212, 16 in 30 on `9aed8c1b4`). The walk is
+  not the cause: Sentries stand on non-tanks 5.3 s a pull (5.0). They live 0.6-1.4 s longer at 5% less raid damage, as
+  `9481747bb` and `262fc32ad` hold Bladestorm, Starfall, Feral Spirit, Kill Command, Empower Rune Weapon and Cold Blood
+  until a tank has held the Sentry (rank 3, so a boss to that rule). Whether that explains all of the deaths is not shown.
+- The generic `reach melee` and `reach spell` have the walk's fault too: in `603_312` a death knight and a mage aimed at
+  (1968.9, 47.4, -27.7) and spent the fight under the floor from 0:13. Only the fall trigger (question below) would fetch them.
 
 **User answers in force.** If the off-tank dies, the main tank takes up to two loose Sentries; no third tank. DPS take
 the off-tank's Sentry. The harness keeps engaging her, not a Sentry. Proposal 4 of the Ulduar speedrun study

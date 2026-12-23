@@ -451,6 +451,27 @@ on. Two changes from outside the loop ride along, so read a shift in kill times
 against them too: raid cooldowns wait until the tank holds the boss
 (`262fc32ad`), and healthstones no longer stop a walk (`3cb310398`).
 
+Window 214 (2026-12-23, `f43c5bc90`) ran and is done, both recordings are made, and
+**the loop is stopped again**: no lane or window before the user's next order. Against
+windows 212 and 213; per boss figures are in the polish logs.
+- Assembly of Iron r11: 59 of 60, all kills clean, median 4:09-4:14 (4:32). Kept.
+  The last rune is taken in 17 of 60 (aim 22 of 50).
+- Sindragosa r32: 25H 6 of 30, 4 clean (4, 0 clean), 25N 30 of 30, 29 clean, done rule
+  met there. Kept. Needless dodges (a sum in our constants) and Backlash among
+  carriers are open.
+- The Lich King r39: 0 of 30 at both, best 48% (58%) and 38%. Nobody dies under the
+  floor. Kept.
+- Mimiron r45: 29 of 30, 27 clean (26 kills); C one clean kill short. Kept.
+- Algalon r50: 23 of 30 (21). Star deaths in the cast 17: `684b578a7`'s back-out met.
+- Thorim r71: 20 of 30 hard kills (43 of 62). The giants die at their doors but live
+  4-6 s longer: both back-outs met, partly by the cooldown change below.
+- Flame Leviathan r9: 30 of 30 clean, no gain from the throw; 10-man 29 of 38 as before.
+- Razorscale r3: 49 of 49 clean. Auriaya r4: 58 of 58 clean, Sentry melee deaths up.
+- **The cooldown change** (`9481747bb`, `262fc32ad`) also holds Bladestorm, Starfall,
+  Cold Blood, Kill Command, Feral Spirit and Empower Rune Weapon now: none on Thorim's
+  giants, half as many on Auriaya's Sentries.
+- Waiting for the user: the questions of that report, then the Lich King feedback.
+
 Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
 for the Lich King. Per boss figures are in the polish logs.
 - Thorim r70: hard mode kept in 61 of 62 pulls (48 of 63), hard kills 43 (33).

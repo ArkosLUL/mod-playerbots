@@ -55,6 +55,7 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 | r41, r42 | P4 parts held level to 2%, a grounded ACU included |
 | r43 | Mine step outside the barrage band, melee off a mine underfoot. Verdict in Round 44 |
 | r44 | Divine Sacrifice by the clock. P2: held, storm deaths halved. P4: out in r45 |
+| r45 | P4's Divine Sacrifice free again. Holds on `f43c5bc90` (window 214): 29 kills of 30 (26), 27 clean, A 10, B 10, C 7 of 10 (needs 8), median 9:06; Hand Pulse 1.1 dead a pull (2.8; aim 0.7) |
 
 **Tried and rejected.**
 

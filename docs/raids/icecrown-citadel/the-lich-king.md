@@ -1152,6 +1152,12 @@ came no nearer: 25H's phase two Infests kill 2.1 each, as before, and more of th
 Phase one without Divine Hymn lost 13 to two sixth Infests at 25N. `386 places` missed 12 at 25H,
 each time the held Shamblings', not a stop's.
 
+**Without the floor cheat** (plan decision 405) on `f43c5bc90`, 30 pulls each, all wipes: no death
+under the floor (67 in 60 pulls), dips in 1 pull. 25N gets to 40% in 14 (11), best 38%; 25H to 60% in
+5 (1), best 48%, median wipe low 67-69%. 25N dies most to Raging Spirit melee (255), his melee (198)
+and Soul Shriek (193), 25H to his melee (272) and Infest (205). `405 valkyr` missed in about half the
+pulls with Val'kyrs at both.
+
 **Open:** how long phase one's Shamblings outlive the plague (`--life`), a 25N third one, out just
 before the winter, untouched by it in 19 of 20; the 25H free tank dying under two to four Shamblings
 and emerges past its reach going to healers, loose ones' Shockwave on the 25H raid, the free tank's
@@ -1166,9 +1172,7 @@ cause unchecked), Enrage once the hunters die and Frenzy with the tank buttons s
 seconds (6 of 30), the new holder dying in his +100% haste 5-10 s after a Soul Reaper swap (9 of 172
 takeovers on `69c58383e`), Soul Shriek in the first winter (114 deaths, 78 melee) and in phase two
 (melee just behind a spirit, cones during the Val'kyr drag, a spirit on the holder by C aimed at the
-raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover, and the floor
-without a cheat (plan decision 405, unproven): `d7cf9fb65`, with it on, had 2,571 dips under the floor
-and 67 deaths there, a Val'kyr's 5 left out, in 60 pulls.
+raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reaper cover.
 
 ## What a trace answers
 
