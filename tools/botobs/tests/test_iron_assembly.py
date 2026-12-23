@@ -5,18 +5,21 @@
 A synthetic hard mode pull pins the kill order verdict, healer mana at each member's death, an
 Overwhelming Power carrier's Meltdown, a Fusion Punch kill with the strategy's verdict on it, a punch
 before Steelbreaker is alone, the tank defensives by node, a member sinking under the floor, the Runes of
-Power after Brundir's death and the deaths per phase. The shared v14
-fixture shows every section reads empty elsewhere.
+Power after Brundir's death, the guide figures of one pull and of a window, and the deaths per phase. The
+shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 
 import contextlib
 import io
 import json
+import math
 import pathlib
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
@@ -322,6 +325,118 @@ class Runes(unittest.TestCase):
         self.assertIn("Brundir did not die before Molgeim", printed(ia.show_runes, load(pull(last_mask=3)[:7])))
 
 
+class Guide(unittest.TestCase):
+    MAGE = 7805
+    HUNTER = 7807
+
+    def records(self, turned: bool = True) -> list[dict]:
+        records = pull(out="kill")
+        records[0]["roster"] += [{"g": self.MAGE, "n": "Ember", "r": "ranged", "c": 8, "h": 0},
+                                 {"g": self.HUNTER, "n": "Quill", "r": "ranged", "c": 3, "h": 0}]
+
+        def note(t: int, guid: int, key: str, text: str) -> dict:
+            return {"t": t, "e": "note", "g": guid, "k": f"ironassembly.{key}", "txt": text}
+
+        def move(t: int, guid: int, by: str) -> dict:
+            return {"t": t, "e": "move", "g": guid, "ok": 1, "x": 0.0, "y": 0.0, "by": by}
+
+        def act(t: int, name: str, verdict: str = "OK") -> dict:
+            return {"t": t, "e": "act", "g": self.MAGE, "a": name, "vd": verdict}
+
+        def held(t: int, by: int) -> dict:
+            return {"t": t, "e": "snap", "u": [[STEEL, 1590.0, 121.0, 427.3, 0, 100, 0, by],
+                                               [BRUNDIR, 1600.0, 121.0, 427.3, 0, 100, 0, 0]]}
+
+        def on_rune(t: int, facing: float, hunter_x: float) -> dict:
+            return {"t": t, "e": "snap", "u": [[STEEL, 1589.0, 121.0, 427.3, facing, 90, 0, PARTNER],
+                                               [self.MAGE, 1598.0, 121.0, 427.3, 0, 100, 90, STEEL],
+                                               [self.HUNTER, hunter_x, 121.0, 427.3, 0, 100, 90, STEEL]]}
+
+        records[-1:-1] = [
+            note(10, PARTNER, "tank", f"{STEEL} steelbreaker"), note(12, TANK, "tank", f"{BRUNDIR} brundir"),
+            held(1000, TANK), held(2000, PARTNER),
+            move(3000, PARTNER, "iron assembly tank assignment action"),
+            move(3500, PARTNER, "reach melee"), move(3900, PARTNER, "reach melee"), move(30000, PARTNER, "reach melee"),
+            act(50000, "corruption on attacker"), act(51000, "corruption on attacker", "FAIL"),
+            act(52000, "fireball"), act(210000, "living bomb on attacker"),
+            move(120000, self.HUNTER, "flee"), move(120400, self.HUNTER, "flee"), move(121000, self.HUNTER, "flee"),
+            {"t": 189000, "e": "snap", "u": [[MOLGEIM, 1600.0, 121.0, 427.3, 0, 12, 0, TANK]]},
+            {"t": 190000, "e": "cast", "s": MOLGEIM, "sp": 63513, "tgt": MOLGEIM},
+            note(195000, PARTNER, "lastrune", "take 1600.0,121.0,427.3 tank 1580.0,121.0,427.3 melt 1610,150,427"),
+            {"t": 201000, "e": "cast", "s": self.MAGE, "sp": 42833, "tgt": STEEL},
+            {"t": 202000, "e": "cast", "s": self.MAGE, "sp": 42833, "tgt": STEEL},
+            {"t": 211000, "e": "cast", "s": self.MAGE, "sp": 42833, "tgt": STEEL},
+            on_rune(205000, math.pi, 1604.0), on_rune(215000, math.pi if turned else 0.0, 1600.0),
+        ]
+        for start, walks in ((105000, 5), (110000, 4)):
+            records[-1:-1] = [move(start + 100 * n, self.MAGE, "reach spell") for n in range(5)]
+            records[-1:-1] = [move(start + 2000 + 100 * n, self.MAGE, "iron assembly raid position action")
+                              for n in range(walks)]
+        return records[:1] + sorted(records[1:], key=lambda rec: rec["t"])
+
+    def test_every_tactic_against_its_aim(self):
+        text = printed(ia.show_guide, load(self.records()))
+        for line in ("Steelbreaker picked up      pass  [held for good by 4 s] Steelbreaker death knight 2.0 s, "
+                     "Brundir paladin never",
+                     "tanks not pulled back       FAIL  [no walk back to a boss they hold] 1 s",
+                     "[no 5 s of Molgeim's phase with both walks] ranged 5 s, healers 0 s",
+                     "hunters on Molgeim's runes  FAIL  [they stand on one] 0 s on a rune, 2 s walking off",
+                     "[none elsewhere before Steelbreaker is alone] 1 against 2 ranged actions",
+                     "Molgeim's last rune         pass", "take, 27.0 s left, he stood at it 22.0 s, 22.0 s with his "
+                     "back to it, 1.6 damage dealers on it, hunters in range to shoot 45%",
+                     "burst after Molgeim         pass", "2 in the first 10 s, 1 and 0 in the next two",
+                     "deaths                      FAIL", "Fusion Punch 1"):
+            self.assertIn(line, text)
+
+    def test_facing_the_rune_fails_it(self):
+        text = printed(ia.show_guide, load(self.records(turned=False)))
+        self.assertIn("Molgeim's last rune         FAIL", text)
+        self.assertIn("he stood at it 22.0 s, 10.0 s with his back to it", text)
+
+    def test_a_refused_rune_is_neither_pass_nor_fail(self):
+        records = self.records()
+        for rec in records:
+            if rec.get("k") == "ironassembly.lastrune":
+                rec["txt"] = "death 1600.0,121.0,427.3"
+        text = printed(ia.show_guide, load(records))
+        self.assertIn("Molgeim's last rune         -   ", text)
+        self.assertIn("death, 27.0 s left", text)
+
+    def test_a_pull_that_never_left_the_first_phase(self):
+        records = pull()
+        text = printed(ia.show_guide, load([rec for rec in records if rec.get("k") != "ironassembly.alive"]))
+        self.assertIn("Steelbreaker picked up      -     [held for good by 4 s] no tank named for him", text)
+        self.assertIn("Brundir did not die before Molgeim", text)
+        self.assertIn("Steelbreaker was never alone", text)
+
+    def test_a_blast_that_caught_somebody_is_told_from_the_carriers_own(self):
+        records = pull()
+        records[1:1] = [{"t": 0, "e": "spell", "sp": 61889, "n": "Meltdown"}]
+        records[-1:-1] = [{"t": 242700, "e": "death", "g": DRUID, "killer": TANK, "x": 1600.0, "y": 105.0, "z": 427.3,
+                           "rewind": [[242700, TANK, 61889, 29250]]}]
+        self.assertEqual(ia.death_counts(load(records)), {"Meltdown blast": 1, "Fusion Punch": 1})
+
+    def test_a_window_pools_the_pulls_its_report_lists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name, turned in (("one", True), ("two", False)):
+                (root / f"603_{name}.ndjson").write_text(
+                    "".join(json.dumps(rec) + "\n" for rec in self.records(turned)), encoding="utf-8")
+            report = root / "w1.md"
+            report.write_text("| 1 | uld1 (A) | tr-1 | kill | 4:40 | 603_one.ndjson |\n"
+                              "| 2 | uld2 (B) | tr-2 | kill | 4:40 | 603_two.ndjson |\n"
+                              "| 3 | uld3 (C) | tr-3 | kill | 4:40 | 603_gone.ndjson |\n", encoding="utf-8")
+            with mock.patch.object(ia, "ProcessPoolExecutor", ThreadPoolExecutor):
+                text = printed(ia.show_window, ["--window", "--traces", folder, str(report)])
+        self.assertIn("w1: 2 of 3 pulls read", text)
+        self.assertIn("all: 2 kills of 2, median 4:40.000", text)
+        self.assertIn("Steelbreaker's death knight holds him from 2.0 s (median of 2), 0 over 4 s, 0 over 9 s", text)
+        self.assertIn("ranged back and forth in 2 of 2 pulls, 5.0 s a pull, worst 5", text)
+        self.assertIn("last rune: take 2", text)
+        self.assertIn("taken: 27 s left, he stood at it 22.0 s, his back to it 73%", text)
+        self.assertNotIn("C:", text)
+
+
 class Deaths(unittest.TestCase):
     def test_by_mechanic_and_the_first_one_that_was_not_a_meltdown(self):
         text = printed(ia.show_deaths, load(pull()))
@@ -345,7 +460,7 @@ class OtherFights(unittest.TestCase):
         trace = Trace(FULL_V14)
         self.assertIn("not an Assembly of Iron pull", printed(ia.show_banner, trace))
         for show in (ia.show_phases, ia.show_empowered, ia.show_punches, ia.show_revived, ia.show_defensives,
-                     ia.show_floor, ia.show_runes, ia.show_deaths):
+                     ia.show_floor, ia.show_runes, ia.show_guide, ia.show_deaths):
             self.assertEqual(len(printed(show, trace).splitlines()), 1)
 
 
