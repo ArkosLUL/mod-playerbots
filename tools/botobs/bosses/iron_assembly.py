@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read an Assembly of Iron pull from a RaidObs trace: kill order and hard mode, healer mana per phase,
-Steelbreaker's empowered phase, deaths by mechanic.
+Steelbreaker's empowered phase, deaths by mechanic, each tactic taken from the recordings against its aim.
 
     iron_assembly.py <file>            every section
     iron_assembly.py <file> --phases   each member's death, with every healer's mana at that moment
@@ -9,6 +9,8 @@ Steelbreaker's empowered phase, deaths by mechanic.
     iron_assembly.py <file> --defensives  every tank defensive, who was on the tank and which node cast it
     iron_assembly.py <file> --floor    every member that sank under the hall floor, and where it was walking
     iron_assembly.py <file> --runes    each Rune of Power after Brundir's death: who stood in it, why it was refused
+    iron_assembly.py <file> --guide    the tanks' pick-up, ranged walks, stray dots, Molgeim's last rune, the burst
+    iron_assembly.py --window <report>...  the guide figures over every pull a window report lists, per composition
 
 What the generic views miss here:
 
@@ -23,10 +25,15 @@ What the generic views miss here:
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
+import math
 import pathlib
+import re
+import statistics
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -34,6 +41,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import at, dist2, frames  # noqa: E402
+from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, own_blow_spell  # noqa: E402
 
 ENCOUNTER = "iron-assembly"
@@ -98,6 +106,24 @@ RUNE_OF_DEATH_YD = 15.4
 RUNE_OF_DEATH_ROUTE_YD = 18.5
 OPENING_STACK = (1577.18, 121.02)
 VERDICT_MATCH_YD = 2.0
+
+CLASS_HUNTER = 3
+CLASS_NAMES = {1: "warrior", CLASS_PALADIN: "paladin", 6: "death knight", 11: "druid"}
+TANK_WALK = "iron assembly tank assignment action"
+RAID_WALK = "iron assembly raid position action"
+REACH_WALKS = {"ranged": "reach spell", "heal": "reach party member to heal"}
+PICKUP_WINDOW_MS = 40000
+PICKUP_AIM_MS = 4000
+PICKUP_LATE_MS = 9000
+PULLED_BACK_MS = 3000
+SLICE_MS = 5000
+SLICE_ORDERS = 5
+BURST_MS = 10000
+BURST_PASS = 0.85
+AT_RUNE_YD = 14.0
+HUNTER_SHOT_YD = 14.0
+AT_RUNE_PASS = 0.5
+BACK_PASS = 0.8
 
 
 def mine(trace: Trace) -> bool:
@@ -784,6 +810,334 @@ def show_deaths(trace: Trace) -> None:
               f"({trace.role(first['g'])}) at {clock(first['t'])}, {mechanic(trace, first)}")
 
 
+def hold_at_pull(trace: Trace, samples: Samples) -> dict[str, tuple[str, int | None]]:
+    """Per member, its tank's class at the pull and since when that tank held it for good, None when it still
+    lost it after PICKUP_WINDOW_MS."""
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    out = {}
+    for rec in notes(trace, "ironassembly.tank"):
+        guid, _, name = str(rec.get("txt", "")).partition(" ")
+        entry = trace.entries.get(int(guid)) if guid.isdigit() else None
+        if rec["t"] > BURST_MS or entry not in MEMBERS or MEMBERS[entry] in out or name != MEMBERS[entry].lower():
+            continue
+        since = None
+        for t, row in samples.boss.get(entry, []):
+            if t > PICKUP_WINDOW_MS:
+                break
+            since = None if row[7] != rec["g"] else t if since is None else since
+        out[MEMBERS[entry]] = (CLASS_NAMES.get(classes.get(rec["g"]), "?"), since)
+    return out
+
+
+def pulled_back_s(trace: Trace, samples: Samples) -> int:
+    """Seconds in which a tank that holds its own boss was sent back to it off the walk to its spot."""
+    own, walked, seconds = {}, {}, set()
+    for rec in trace.of("note", "move"):
+        guid = rec.get("g")
+        if rec["e"] == "note":
+            if rec.get("k") == "ironassembly.tank":
+                boss = str(rec.get("txt", "")).split(" ")[0]
+                own[guid] = int(boss) if boss.isdigit() else None
+            continue
+        if not rec.get("ok") or not own.get(guid):
+            continue
+        rows = samples.boss.get(trace.entries.get(own[guid]), [])
+        index = bisect.bisect_right(rows, rec["t"], key=lambda item: item[0]) - 1
+        if index < 0 or rows[index][1][7] != guid:
+            continue
+        if rec.get("by") == TANK_WALK:
+            walked[guid] = rec["t"]
+        elif rec.get("by") == "reach melee" and rec["t"] - walked.get(guid, -PULLED_BACK_MS) < PULLED_BACK_MS:
+            seconds.add((guid, rec["t"] // 1000))
+    return len(seconds)
+
+
+def back_and_forth_s(trace: Trace, start: int, end: int) -> dict[str, int]:
+    """Seconds per role, in SLICE_MS slices of the phase, in which the walk to the raid spot and the walk to a
+    target both gave SLICE_ORDERS orders."""
+    orders = {role: collections.Counter() for role in REACH_WALKS}
+    for rec in trace.of("move"):
+        role = trace.role(rec.get("g"))
+        index = (rec["t"] - start) // SLICE_MS
+        if role in orders and rec.get("ok") and rec["t"] >= start and start + (index + 1) * SLICE_MS <= end:
+            orders[role][index, rec.get("by")] += 1
+    return {role: SLICE_MS // 1000 * sum(1 for index in {index for index, _ in counts}
+                                         if counts[index, REACH_WALKS[role]] >= SLICE_ORDERS
+                                         and counts[index, RAID_WALK] >= SLICE_ORDERS)
+            for role, counts in orders.items()}
+
+
+def stray_dots(trace: Trace, until: int) -> tuple[int, int]:
+    """(dots on a member nobody is killing yet, every action of the ranged) before Steelbreaker is alone."""
+    acts = [rec for rec in trace.of("act") if rec.get("vd") == "OK" and rec["t"] < until]
+    return (sum(1 for rec in acts if "on attacker" in str(rec.get("a"))
+                and trace.role(rec.get("g")) in ("ranged", "melee", "heal")),
+            sum(1 for rec in acts if trace.role(rec.get("g")) == "ranged"))
+
+
+def ranged_casts(trace: Trace, start: int) -> list[int]:
+    """The ranged's casts on Steelbreaker in each of the first three BURST_MS from `start`."""
+    out = [0, 0, 0]
+    for rec in trace.of("cast"):
+        index = (rec["t"] - start) // BURST_MS
+        if 0 <= index < len(out) and trace.role(rec.get("s")) == "ranged" \
+                and trace.entries.get(rec.get("tgt")) == NPC_STEELBREAKER:
+            out[index] += 1
+    return out
+
+
+def last_rune(trace: Trace, samples: Samples, alone: int) -> dict | None:
+    """The Rune of Power left at Molgeim's death. `why` is the strategy's word on it, `take` or the refusal, and
+    None on a build that never wrote one. Times in ms: `left` on the rune, `at` with Steelbreaker beside it, `back`
+    of that with his back to it. `raid` is the damage dealers on it on average, `shoot` the share of the hunters'
+    time out of his minimum range."""
+    said = [rec for rec in notes(trace, "ironassembly.lastrune") if rec["t"] <= alone]
+    why, _, about = str(said[-1].get("txt", "")).partition(" ") if said else ("", "", "")
+    live = [(laid, spot) for laid, spot, _ in power_runes(trace) if laid <= alone < laid + RUNE_LIFETIME_MS]
+    if about:
+        named = tuple(float(part) for part in about.split(" ")[0].split(",")[:2])
+        live = [(laid, spot) for laid, spot in live if dist2(spot, named) <= VERDICT_MATCH_YD] or live
+    if not live:
+        return None
+    laid, spot = live[-1]
+    end = laid + RUNE_LIFETIME_MS
+    steel = samples.boss.get(NPC_STEELBREAKER, [])
+    roster = trace.header.get("roster", [])
+    dealers = [member["g"] for member in roster if member.get("r") in ("ranged", "melee")]
+    hunters = [member["g"] for member in roster if member.get("c") == CLASS_HUNTER]
+    out = {"why": why or None, "left": end - alone, "at": 0, "back": 0, "raid": 0.0}
+    inside = shots = hunted = 0
+    for (t, row), after in zip(steel, [t for t, _ in steel[1:]] + [end]):
+        if t < alone or t >= end:
+            continue
+        ms = min(after, end) - t
+        if dist2(row[1:3], spot) <= AT_RUNE_YD:
+            out["at"] += ms
+            bearing = math.atan2(spot[1] - row[2], spot[0] - row[1])
+            out["back"] += ms if math.cos(bearing - row[4]) < 0 else 0
+        for guid in dealers:
+            here = samples.at(guid, t)
+            if here is None or here[5] <= 0:
+                continue
+            inside += ms if dist2(here[1:3], spot) <= RUNE_YD else 0
+            if guid in hunters:
+                hunted += ms
+                shots += ms if dist2(here[1:3], row[1:3]) >= HUNTER_SHOT_YD else 0
+    out["raid"] = inside / out["left"]
+    out["shoot"] = shots / hunted if hunted else None
+    return out
+
+
+def hunter_flee_s(trace: Trace, start: int, end: int) -> int:
+    """Hunter-seconds of walking off a target too close to shoot."""
+    hunters = {member["g"] for member in trace.header.get("roster", []) if member.get("c") == CLASS_HUNTER}
+    return len({(rec["g"], rec["t"] // 1000) for rec in trace.of("move")
+                if rec.get("g") in hunters and rec.get("ok") and rec.get("by") == "flee" and start <= rec["t"] < end})
+
+
+def death_counts(trace: Trace) -> collections.Counter:
+    """Deaths to the mechanics the tactics move: a Meltdown is `Meltdown blast` for whoever it caught."""
+    out = collections.Counter()
+    for death in combat_deaths(trace):
+        name = mechanic(trace, death)
+        if name in ("Static Disruption", "Fusion Punch") or (name == "Meltdown" and death.get("killer") != death["g"]):
+            out["Meltdown blast" if name == "Meltdown" else name] += 1
+    return out
+
+
+def guide_figures(trace: Trace) -> dict:
+    """Every figure of the guide section; the keys of a phase the pull never reached are None."""
+    samples = Samples(trace)
+    alone = empowered_at(trace)
+    phase = brundirs_aftermath(trace)
+    ends = trace.of("end")
+    out = {"kill": outcome(trace) == "kill", "ms": ends[-1]["t"] if ends else 0, "alone": alone,
+           "brundir": phase[0] if phase else None,
+           "hold": hold_at_pull(trace, samples), "pulled": pulled_back_s(trace, samples),
+           "forth": back_and_forth_s(trace, *phase) if phase else None,
+           "hunters": None, "dots": stray_dots(trace, alone if alone is not None else ends[-1]["t"] if ends else 0),
+           "rune": last_rune(trace, samples, alone) if alone is not None else None,
+           "casts": ranged_casts(trace, alone) if alone is not None else None, "deaths": death_counts(trace)}
+    if phase:
+        inside = rune_use(trace)["inside"]
+        hunters = [m["g"] for m in trace.header.get("roster", []) if m.get("c") == CLASS_HUNTER]
+        out["hunters"] = (sum(inside[guid] for guid in hunters) // 1000, hunter_flee_s(trace, *phase))
+    return out
+
+
+def seconds(ms: int | None) -> str:
+    return "never" if ms is None else f"{ms / 1000:.1f} s"
+
+
+def guide_pickup(fig: dict) -> tuple[str, str]:
+    held = fig["hold"].get("Steelbreaker")
+    if held is None:
+        return "-", "no tank named for him"
+    shown = ", ".join(f"{name} {cls} {seconds(ms)}" for name, (cls, ms) in fig["hold"].items())
+    return "pass" if held[1] is not None and held[1] <= PICKUP_AIM_MS else "FAIL", shown
+
+
+def guide_tank_walk(fig: dict) -> tuple[str, str]:
+    return "FAIL" if fig["pulled"] else "pass", f"{fig['pulled']} s"
+
+
+def guide_ranged(fig: dict) -> tuple[str, str]:
+    forth = fig["forth"]
+    if forth is None:
+        return "-", "Brundir did not die before Molgeim"
+    return "FAIL" if any(forth.values()) else "pass", f"ranged {forth['ranged']} s, healers {forth['heal']} s"
+
+
+def guide_dots(fig: dict) -> tuple[str, str]:
+    dots, acts = fig["dots"]
+    return "FAIL" if dots else "pass", f"{dots} against {acts} ranged actions"
+
+
+def guide_last_rune(fig: dict) -> tuple[str, str]:
+    rune = fig["rune"]
+    if rune is None:
+        return "-", "none lay there at Molgeim's death"
+    shown = (f"{rune['why'] or 'no ironassembly.lastrune rows'}, {seconds(rune['left'])} left, he stood at it "
+             f"{seconds(rune['at'])}, {seconds(rune['back'])} with his back to it, {rune['raid']:.1f} damage dealers "
+             "on it")
+    if rune["shoot"] is not None:
+        shown += f", hunters in range to shoot {100 * rune['shoot']:.0f}%"
+    if rune["why"] != "take":
+        return "-", shown
+    good = rune["at"] >= AT_RUNE_PASS * rune["left"] and rune["back"] >= BACK_PASS * rune["at"]
+    return "pass" if good else "FAIL", shown
+
+
+def guide_burst(fig: dict) -> tuple[str, str]:
+    casts = fig["casts"]
+    if casts is None:
+        return "-", "Steelbreaker was never alone"
+    return ("pass" if casts[0] >= BURST_PASS * casts[1] else "FAIL",
+            f"{casts[0]} in the first 10 s, {casts[1]} and {casts[2]} in the next two")
+
+
+def guide_hunters(fig: dict) -> tuple[str, str]:
+    if fig["hunters"] is None:
+        return "-", "Brundir did not die before Molgeim"
+    inside, fled = fig["hunters"]
+    return "pass" if inside else "FAIL", f"{inside} s on a rune, {fled} s walking off a target too close"
+
+
+def guide_deaths(fig: dict) -> tuple[str, str]:
+    return ("FAIL" if fig["deaths"] else "pass",
+            ", ".join(f"{name} {n}" for name, n in fig["deaths"].most_common()) or "none")
+
+
+GUIDE = (
+    ("Steelbreaker picked up", f"held for good by {PICKUP_AIM_MS // 1000} s", guide_pickup),
+    ("tanks not pulled back", "no walk back to a boss they hold", guide_tank_walk),
+    ("ranged and healers stand", "no 5 s of Molgeim's phase with both walks", guide_ranged),
+    ("hunters on Molgeim's runes", "they stand on one", guide_hunters),
+    ("dots on the kill target", "none elsewhere before Steelbreaker is alone", guide_dots),
+    ("Molgeim's last rune", f"when taken, Steelbreaker at it {100 * AT_RUNE_PASS:.0f}% of its time, his back to it "
+                            f"{100 * BACK_PASS:.0f}% of that", guide_last_rune),
+    ("burst after Molgeim", f"first 10 s at {100 * BURST_PASS:.0f}% of the casts of the next", guide_burst),
+    ("deaths", "none to Static Disruption, a Meltdown's blast or Fusion Punch", guide_deaths),
+)
+
+
+def show_guide(trace: Trace) -> None:
+    """Each tactic taken from the recordings against its aim, then what the pull measured."""
+    print("GUIDE")
+    if not mine(trace):
+        return
+    fig = guide_figures(trace)
+    for name, rule, measure in GUIDE:
+        verdict, measured = measure(fig)
+        print(f"  {name:<27} {verdict:<4}  [{rule}] {measured}")
+
+
+REPORT_PULL = re.compile(r"^\| \d+ \| \S+ \(([A-Z])\).*\| (\S+\.ndjson) \|$", re.MULTILINE)
+
+
+def window_row(path: pathlib.Path) -> dict:
+    return guide_figures(Trace(path))
+
+
+def middle(values) -> float:
+    values = list(values)
+    return statistics.median(values) if values else 0.0
+
+
+def window_text(pulls: list[dict]) -> list[str]:
+    lines = []
+    whole = [pull for pull in pulls if pull["kill"] and pull["brundir"] and pull["alone"]]
+    if whole:
+        lines.append(f"Brundir dead at {middle(pull['brundir'] for pull in whole) / 1000:.0f} s, Molgeim's phase "
+                     f"{middle(pull['alone'] - pull['brundir'] for pull in whole) / 1000:.0f} s, Steelbreaker alone "
+                     f"{middle(pull['ms'] - pull['alone'] for pull in whole) / 1000:.0f} s")
+    holds = collections.defaultdict(list)
+    for pull in pulls:
+        for name, (cls, ms) in pull["hold"].items():
+            holds[name, cls].append(PICKUP_WINDOW_MS if ms is None else ms)
+    for (name, cls), values in sorted(holds.items()):
+        lines.append(f"{name}'s {cls} holds him from {middle(values) / 1000:.1f} s (median of {len(values)}), "
+                     f"{sum(ms > PICKUP_AIM_MS for ms in values)} over {PICKUP_AIM_MS // 1000} s, "
+                     f"{sum(ms > PICKUP_LATE_MS for ms in values)} over {PICKUP_LATE_MS // 1000} s, worst "
+                     f"{max(values) / 1000:.1f} s")
+    lines.append(f"tanks pulled back {statistics.mean(pull['pulled'] for pull in pulls):.1f} s a pull")
+    reached = [pull for pull in pulls if pull["forth"]]
+    for role in REACH_WALKS if reached else ():
+        forth = [pull["forth"][role] for pull in reached]
+        lines.append(f"{role} back and forth in {sum(ms > 0 for ms in forth)} of {len(forth)} pulls, "
+                     f"{statistics.mean(forth):.1f} s a pull, worst {max(forth)}")
+    if reached:
+        lines.append(f"hunters {statistics.mean(pull['hunters'][0] for pull in reached):.1f} s on Molgeim's runes, "
+                     f"{statistics.mean(pull['hunters'][1] for pull in reached):.1f} s walking off a target too close")
+    lines.append(f"dots off the kill target {statistics.mean(pull['dots'][0] for pull in pulls):.1f} a pull against "
+                 f"{statistics.mean(pull['dots'][1] for pull in pulls):.0f} ranged actions")
+    runes = [{**pull["rune"], "alone": pull["ms"] - pull["alone"]} for pull in pulls if pull["rune"]]
+    said = collections.Counter(rune["why"] or "no rows" for rune in runes)
+    lines.append(f"last rune: {', '.join(f'{why} {n}' for why, n in said.most_common()) or 'none'}")
+    for label, some in (("taken", [rune for rune in runes if rune["why"] == "take"]),
+                        ("not taken", [rune for rune in runes if rune["why"] != "take"])):
+        if some:
+            back = sum(rune["back"] for rune in some) / max(1, sum(rune["at"] for rune in some))
+            shoot = [rune["shoot"] for rune in some if rune["shoot"] is not None]
+            lines.append(f"  {label}: {middle(rune['left'] for rune in some) / 1000:.0f} s left, he stood at it "
+                         f"{middle(rune['at'] for rune in some) / 1000:.1f} s, his back to it {100 * back:.0f}%, "
+                         f"{middle(rune['raid'] for rune in some):.1f} damage dealers on it, hunters in range to shoot "
+                         f"{100 * middle(shoot):.0f}%, he lived {middle(rune['alone'] for rune in some) / 1000:.0f} s "
+                         "alone")
+    casts = [pull["casts"] for pull in pulls if pull["casts"]]
+    if casts:
+        lines.append("ranged casts per 10 s after Molgeim: "
+                     + ", ".join(f"{middle(row[index] for row in casts):.0f}" for index in range(3)))
+    deaths = sum((pull["deaths"] for pull in pulls), collections.Counter())
+    lines.append("deaths: " + (", ".join(f"{name} {n}" for name, n in deaths.most_common()) or "none of the three"))
+    return lines
+
+
+def show_window(arguments: list[str]) -> int:
+    """The guide figures and kill times over every pull a window report lists, per composition."""
+    parser = argparse.ArgumentParser(description=show_window.__doc__)
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("reports", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    for report in args.reports:
+        comps = {found[2]: found[1] for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
+        names = sorted(name for name in comps if (args.traces / name).is_file())
+        with ProcessPoolExecutor() as pool:
+            pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
+        print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
+        for comp in ("all", *sorted(set(comps.values()))):
+            some = [pull for name, pull in pulls.items() if comp in ("all", comps[name])]
+            if not some:
+                continue
+            kills = [pull["ms"] for pull in some if pull["kill"]]
+            print(f"  {comp}: {len(kills)} kills of {len(some)}"
+                  + (f", median {clock(int(middle(kills)))}" if kills else ""))
+            for line in window_text(some):
+                print(f"    {line}")
+    return 0
+
+
 SECTIONS = (
     ("phases", "each member's death, with every healer's mana at that moment", show_phases),
     ("empowered", "Overwhelming Power carriers, Fusion Punches and Rebirths once Steelbreaker is alone",
@@ -795,11 +1149,14 @@ SECTIONS = (
     ("floor", "every member that sank under the hall floor, and the spot it was walking to", show_floor),
     ("runes", "each Rune of Power after Brundir's death: who stood in it, why it was refused, the nearest Rune of "
      "Death", show_runes),
+    ("guide", "each tactic taken from the recordings against its aim, and what the pull measured", show_guide),
     ("deaths", "deaths by mechanic per phase", show_deaths),
 )
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner)
 
 

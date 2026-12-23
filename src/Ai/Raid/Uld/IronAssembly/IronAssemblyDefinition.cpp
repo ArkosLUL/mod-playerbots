@@ -93,6 +93,16 @@ std::vector<std::string> IronAssemblyHeldTankDefensiveNames()
     return names;
 }
 
+bool IronAssemblyAddDotHeld(PlayerbotAI* botAI)
+{
+    if (!IronAssemblyFormationActive(botAI))
+        return false;
+
+    IronAssemblyTargets targets;
+    GatherIronAssemblyTargets(botAI, targets);
+    return targets.AliveCount() > 1;
+}
+
 bool IronAssemblyHoldsSpreadSlot(PlayerbotAI* botAI) { return IronAssemblyBotHasEncounterState(botAI->GetBot()); }
 
 void DefineIronAssembly(EncounterBuilder& e)
@@ -147,8 +157,17 @@ void DefineIronAssembly(EncounterBuilder& e)
 
     e.Block("iron assembly disable tank face", Role::Any, IronAssemblyTankPinned, Family::TankFace);
 
+    e.Block("iron assembly tank walk hold", Role::Tank, IronAssemblyTankWalking, Family::Reach);
+
     e.Block("iron assembly rune of power hold", Role::Ranged, IronAssemblyOnRuneOfPower,
             Family::Flee | Family::RunAway | Family::Blink | Family::Disengage);
+
+    e.Block("iron assembly caster walk hold", Role::Ranged, IronAssemblyCasterWalking,
+            Family::Reach | Family::ReachHeal);
+
+    e.Block("iron assembly healer stand", Role::Heal, IronAssemblyHealerStands, Family::Reach);
+
+    e.Block("iron assembly add dot hold", Role::NonTank, IronAssemblyAddDotHeld, Family::DebuffOnAttacker);
 
     e.Block("iron assembly nature aspect hold", Role::Any, IsIronAssemblyNatureHunter, 0,
             {"aspect of the viper", "aspect of the dragonhawk", "aspect of the hawk", "aspect of the monkey",
@@ -160,6 +179,7 @@ void DefineIronAssembly(EncounterBuilder& e)
 
     e.Multiplier<IronAssemblyHoldDpsCooldownsMultiplier>(Family::AnyAction);
     e.Multiplier<IronAssemblyTauntGuardMultiplier>(Family::Spell);
+    e.Multiplier<IronAssemblyAreaThreatHoldMultiplier>(Family::Spell);
 
     e.Tick(TickIronAssembly);
     e.OnFightEnd(ResetIronAssemblyEncounter);

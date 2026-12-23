@@ -42,6 +42,13 @@ using namespace UldIronAssembly;
 
 namespace
 {
+bool IronAssemblyChainsThreat(std::string const& name)
+{
+    static std::set<std::string> const chains = {"avenger's shield", "hammer of the righteous", "heart strike",
+                                                 "pestilence"};
+    return chains.count(name) != 0;
+}
+
 bool IronAssemblyOpenerBurstAllowed(PlayerbotAI* botAI, Player* bot, std::string const& name)
 {
     if (name == "offensive potion" || name == "bloodlust" || name == "heroism")
@@ -87,4 +94,16 @@ float IronAssemblyTauntGuardMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return IronAssemblyMeltdownRoleFor(botAI, bot) == IronAssemblyMeltdownRole::Taunt ? 1.0f : 0.0f;
+}
+
+float IronAssemblyAreaThreatHoldMultiplier::GetValue(Action* action)
+{
+    if (!action || !PlayerbotAI::IsTank(bot) || dynamic_cast<CastHealingSpellAction*>(action) ||
+        (!IronAssemblyChainsThreat(action->getName()) && !IsRaidAreaDamage(botAI, action, _splash)))
+        return 1.0f;
+
+    if (!FreshThisTick(_heldAtMs))
+        _held = IronAssemblyAreaThreatHeld(botAI);
+
+    return _held ? 0.0f : 1.0f;
 }

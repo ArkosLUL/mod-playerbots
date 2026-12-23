@@ -9,6 +9,7 @@
 #include "AiObjectContext.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "Group.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -226,6 +227,59 @@ std::vector<IronAssemblyPowerRune> IronAssemblyScan::RunesOfPower()
     }
 
     return runesOfPower;
+}
+
+void IronAssemblyScan::Centre::Add(Player* member)
+{
+    x += member->GetPositionX();
+    y += member->GetPositionY();
+    ++members;
+}
+
+bool IronAssemblyScan::Centre::At(Position& centre) const
+{
+    if (!members)
+        return false;
+
+    centre = Position(x / members, y / members, ULDUAR_IRON_ASSEMBLY_ANCHOR.GetPositionZ());
+    return true;
+}
+
+void IronAssemblyScan::RefreshCentres()
+{
+    casters = Centre();
+    healers = Centre();
+
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    uint32 const instanceId = bot->GetInstanceId();
+    for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!IronAssemblyMemberCounts(member, instanceId) || !IronAssemblyBotInHall(member) ||
+            !PlayerbotAI::IsRanged(member) || PlayerbotAI::IsTank(member))
+            continue;
+
+        casters.Add(member);
+        if (PlayerbotAI::IsHeal(member))
+            healers.Add(member);
+    }
+}
+
+bool IronAssemblyScan::CastersAt(Position& centre)
+{
+    if (!FreshThisTick(centresAtMs))
+        RefreshCentres();
+
+    return casters.At(centre);
+}
+
+bool IronAssemblyScan::HealersAt(Position& centre)
+{
+    if (!FreshThisTick(centresAtMs))
+        RefreshCentres();
+
+    return healers.At(centre);
 }
 
 IronAssemblyScan& GetIronAssemblyScan(PlayerbotAI* botAI)

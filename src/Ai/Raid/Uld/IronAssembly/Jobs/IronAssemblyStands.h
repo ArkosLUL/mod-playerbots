@@ -13,6 +13,8 @@ namespace UldIronAssembly
 {
 bool TryGetIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance = nullptr);
 
+bool IronAssemblyFillsRing(Player* bot, Position const& centre);
+
 struct IronAssemblySoakRune
 {
     Position centre;
@@ -25,6 +27,8 @@ bool TryGetIronAssemblySoakRune(PlayerbotAI* botAI, IronAssemblySoakRune& soak);
 bool IronAssemblyRuneRepaysWalk(Unit* walker, IronAssemblySoakRune const& soak, float distance);
 bool IronAssemblyTakesRuneOfPower(Player* bot);
 bool IronAssemblyOnRuneOfPower(PlayerbotAI* botAI);
+bool IronAssemblyCasterWalking(PlayerbotAI* botAI);
+bool IronAssemblyHealerStands(PlayerbotAI* botAI);
 
 bool TryGetIronAssemblyMeleeRuneSpot(PlayerbotAI* botAI, Player* bot, Position& spot);
 

@@ -11,10 +11,24 @@
 #include "ObjectGuid.h"
 #include "RaidObs.h"
 
+#include <ctime>
 #include <unordered_map>
 
 namespace UldIronAssembly
 {
+struct IronAssemblyLastRune
+{
+    bool taken = false;
+    bool arrived = false;
+    Position rune;
+    time_t laidAt = 0;
+    float heading = 0.0f;
+    Position pull;
+    Position tank;
+    Position meltdown;
+    uint32 electedAtMs = 0;
+};
+
 struct IronAssemblyEncounterState
 {
     RaidObs::ObsGuidMap<uint8> spreadSlots{"ironassembly.slot"};
@@ -36,6 +50,9 @@ struct IronAssemblyEncounterState
 
     RaidObs::ObsValue<ObjectGuid> natureTotemShaman{"ironassembly.totem"};
     uint32 natureTotemElectMs = 0;
+
+    IronAssemblyLastRune lastRune;
+    uint32 steelbreakerAloneAtMs = 0;
 
     uint32 refreshMs = 0;
 };

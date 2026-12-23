@@ -7,12 +7,15 @@
 #include "IronAssemblyTanks.h"
 
 #include "Group.h"
+#include "IronAssemblyLastRune.h"
 #include "IronAssemblyFocus.h"
+#include "IronAssemblySettle.h"
 #include "IronAssemblyStands.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "ThreatManager.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "Unit.h"
@@ -224,6 +227,14 @@ static bool TryGetIronAssemblyRaidRune(PlayerbotAI* botAI, Unit* boss, Position&
 
 bool TryGetIronAssemblyBossRuneOfPower(PlayerbotAI* botAI, Unit* boss, Position& rune)
 {
+    IronAssemblyLastRune const* const held =
+        boss && boss->GetEntry() == NPC_STEELBREAKER ? IronAssemblyHeldPlace(botAI->GetBot()) : nullptr;
+    if (held)
+    {
+        rune = held->rune;
+        return IronAssemblyLastRuneLeftS(*held) > 0.0f;
+    }
+
     float gap = 0.0f;
     if (TryGetIronAssemblyRaidRune(botAI, boss, rune, gap))
         return true;
@@ -264,9 +275,24 @@ static Position IronAssemblyRuneTankSpot(PlayerbotAI* botAI, Unit* boss, Positio
                                                            : ULDUAR_IRON_ASSEMBLY_RUNE_SHIFT_MELEE_MIN_STACK;
     float const nearStop = ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_BOSS_OFFSET;
     float const farStop = nearStop + ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_BOSS_OVERSHOOT;
+    bool const raidRune = boss->GetEntry() == NPC_MOLGEIM && IronAssemblyFocusTarget(botAI) == boss;
+    std::vector<Position> const runesOfDeath =
+        raidRune ? GetIronAssemblyScan(botAI).RunesOfDeath() : std::vector<Position>();
     auto const miss = [&](float heading)
     {
         float yards = 0.0f;
+        if (raidRune)
+        {
+            for (float off : {nearStop, farStop, reach})
+                for (Position const& death : runesOfDeath)
+                    yards += std::max(ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_ROUTE_RADIUS -
+                                          death.GetExactDist2d(rune.GetPositionX() + std::cos(heading) * off,
+                                                               rune.GetPositionY() + std::sin(heading) * off),
+                                      0.0f);
+
+            return yards;
+        }
+
         for (float off : {nearStop, farStop})
         {
             float const fromStack = stack.GetExactDist2d(rune.GetPositionX() + std::cos(heading) * off,
@@ -370,6 +396,15 @@ bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& po
     if (!IronAssemblyDesignedTankSpot(boss, position, bearing))
         return false;
 
+    if (boss->GetEntry() == NPC_STEELBREAKER)
+    {
+        if (IronAssemblyLastRune const* held = IronAssemblyHeldPlace(botAI->GetBot()))
+        {
+            position = held->tank;
+            return true;
+        }
+    }
+
     Position rune;
     if (!TryGetIronAssemblyBossRuneOfPower(botAI, boss, rune))
         return true;
@@ -382,9 +417,28 @@ bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& po
     return true;
 }
 
-bool TryGetIronAssemblyTankSpot(PlayerbotAI* botAI, Player* bot, Position& position)
+bool TryGetIronAssemblyTankSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance)
 {
-    return TryGetIronAssemblyBossTankSpot(botAI, IronAssemblyAssignedBoss(botAI, bot), position);
+    if (tolerance)
+        *tolerance = ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE;
+
+    Unit* const boss = IronAssemblyAssignedBoss(botAI, bot);
+    Position rune;
+    float gap = 0.0f;
+    if (boss && boss->GetEntry() == NPC_MOLGEIM && boss->GetVictim() == bot &&
+        IronAssemblyFocusTarget(botAI) == boss && !TryGetIronAssemblyRaidRune(botAI, boss, rune, gap))
+    {
+        IronAssemblyStandState const stand = SettleIronAssemblyMolgeimTank(botAI, bot, boss, position);
+        if (stand == IronAssemblyStandState::Hold)
+            position = bot->GetPosition();
+        else if (stand == IronAssemblyStandState::Walk && tolerance)
+            *tolerance = 0.0f;
+
+        if (stand != IronAssemblyStandState::Nowhere)
+            return true;
+    }
+
+    return TryGetIronAssemblyBossTankSpot(botAI, boss, position);
 }
 
 bool IronAssemblyHeldByOtherTank(Player* bot, Unit* boss)
@@ -392,6 +446,91 @@ bool IronAssemblyHeldByOtherTank(Player* bot, Unit* boss)
     Unit* const victim = boss ? boss->GetVictim() : nullptr;
     Player* const holder = victim ? victim->ToPlayer() : nullptr;
     return holder && holder != bot && holder->GetGroup() == bot->GetGroup() && PlayerbotAI::IsTank(holder);
+}
+
+bool IronAssemblyTankHolds(Unit* boss, Player* tank)
+{
+    if (!boss || !tank || boss->GetVictim() != tank)
+        return false;
+
+    float own = 0.0f;
+    float others = 0.0f;
+    bool taunting = false;
+    for (ThreatReference const* ref : boss->GetThreatMgr().GetUnsortedThreatList())
+    {
+        if (ref->GetVictim() == tank)
+        {
+            own = ref->GetThreat();
+            taunting = ref->IsTaunting();
+        }
+        else if (ref->IsAvailable())
+            others = std::max(others, ref->GetThreat());
+    }
+
+    return !taunting || own >= others * ULDUAR_IRON_ASSEMBLY_HOLD_THREAT_LEAD;
+}
+
+bool IronAssemblyTankWalking(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !IronAssemblyFormationActive(botAI))
+        return false;
+
+    Unit* boss = IronAssemblyAssignedBoss(botAI, bot);
+    return boss && !boss->HasUnitState(UNIT_STATE_CASTING) && IronAssemblyTankHolds(boss, bot) &&
+           IsIronAssemblyTankAssignmentDue(botAI, bot);
+}
+
+static Player* IronAssemblyTankOf(PlayerbotAI* botAI, std::vector<Player*> const& tanks, Unit* boss)
+{
+    for (Player* tank : tanks)
+    {
+        char const* how = nullptr;
+        if (DeriveIronAssemblyAssignedBoss(botAI, tank, how) == boss)
+            return tank;
+    }
+
+    return nullptr;
+}
+
+bool IronAssemblyAreaThreatHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !PlayerbotAI::IsTank(bot) || !IronAssemblyFormationActive(botAI))
+        return false;
+
+    IronAssemblyTargets targets;
+    GatherIronAssemblyTargets(botAI, targets);
+    if (targets.AliveCount() < 2)
+        return false;
+
+    std::vector<Player*> tanks;
+    GatherIronAssemblyTanks(botAI, bot, tanks);
+    char const* how = nullptr;
+    Unit* const own = DeriveIronAssemblyAssignedBoss(botAI, bot, how);
+
+    for (Unit* member : {targets.steelbreaker, targets.molgeim, targets.brundir})
+    {
+        if (!member || member == own || !member->GetVictim())
+            continue;
+
+        if (bot->GetExactDist2d(member) > ULDUAR_IRON_ASSEMBLY_AREA_THREAT_REACH &&
+            (!own || own->GetExactDist2d(member) > ULDUAR_IRON_ASSEMBLY_AREA_THREAT_REACH))
+            continue;
+
+        Player* const tank = IronAssemblyTankOf(botAI, tanks, member);
+        if (!tank)
+            continue;
+
+        Position spot;
+        bool const walking = targets.AliveCount() == 3 && TryGetIronAssemblyBossTankSpot(botAI, member, spot) &&
+                             tank->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) >
+                                 ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE * 2.0f;
+        if (walking || !IronAssemblyTankHolds(member, tank))
+            return true;
+    }
+
+    return false;
 }
 
 bool IsIronAssemblyTankAssignmentDue(PlayerbotAI* botAI, Player* bot)
@@ -406,15 +545,17 @@ bool IsIronAssemblyTankAssignmentDue(PlayerbotAI* botAI, Player* bot)
     if (boss->GetVictim() != bot)
         return true;
 
+    IronAssemblyLastRuneTankSpot held;
+    if (TryGetIronAssemblyLastRuneTankSpot(bot, boss, held))
+        return bot->GetExactDist2d(held.spot.GetPositionX(), held.spot.GetPositionY()) > held.tolerance;
+
     Position spot;
     bool pulling = false;
     if (TryGetIronAssemblyRunePullSpot(botAI, bot, boss, pulling, spot))
         return true;
 
-    if (!TryGetIronAssemblyBossTankSpot(botAI, boss, spot))
-        return false;
-
-    return bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) >
-           ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE;
+    float tolerance = 0.0f;
+    return TryGetIronAssemblyTankSpot(botAI, bot, spot, &tolerance) &&
+           bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) > tolerance;
 }
 }

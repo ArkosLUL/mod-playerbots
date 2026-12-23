@@ -8,6 +8,7 @@
 
 #include "Group.h"
 #include "IronAssemblyBattleRez.h"
+#include "IronAssemblyLastRune.h"
 #include "IronAssemblyMeltdown.h"
 #include "IronAssemblyNature.h"
 #include "IronAssemblyRebuff.h"
@@ -120,6 +121,7 @@ void TickIronAssembly(PlayerbotAI* botAI)
         return;
 
     TickIronAssemblyObs(state, bot, targets);
+    UpdateIronAssemblyLastRune(state, botAI, bot, targets);
 
     if (bot->getClass() == CLASS_SHAMAN)
         ElectIronAssemblyNatureTotem(state, bot);
@@ -151,5 +153,7 @@ void ResetIronAssemblyEncounter(PlayerbotAI* botAI)
     state->rezDruid = ObjectGuid::Empty;
     state->rezTank = ObjectGuid::Empty;
     state->tankUpAtMs.clear();
+    state->lastRune = IronAssemblyLastRune();
+    state->steelbreakerAloneAtMs = 0;
 }
 }

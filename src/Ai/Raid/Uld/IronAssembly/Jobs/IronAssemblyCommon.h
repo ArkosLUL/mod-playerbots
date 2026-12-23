@@ -113,6 +113,23 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_MELEE_DEPTH_MAX = 4.0f
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_MELEE_HOLD = 4.5f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SLOT_TOLERANCE = 2.0f;
 
+inline constexpr float ULDUAR_IRON_ASSEMBLY_LAST_RUNE_MOLGEIM_PCT = 10.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_LAST_RUNE_MIN_LEFT_S = 15.0f;
+inline constexpr uint32 ULDUAR_IRON_ASSEMBLY_LAST_RUNE_MOLGEIM_PCT_MS = 700;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_LAST_RUNE_MAX_FROM_ANCHOR = 26.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_LAST_RUNE_BOSS_OFFSET = 11.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_LAST_RUNE_ARRIVED = 12.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_LAST_RUNE_TANK_GAP = 9.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_LAST_RUNE_TANK_TOLERANCE = 2.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_LAST_RUNE_HEADING_STEP = static_cast<float>(M_PI) / 8.0f;
+inline constexpr uint8 ULDUAR_IRON_ASSEMBLY_LAST_RUNE_MIN_RING = 48;
+inline constexpr uint32 ULDUAR_IRON_ASSEMBLY_LAST_RUNE_HEALER_STEP_MS = 3000;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HUNTER_MIN_RANGE = 5.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HUNTER_RANGE_MARGIN = 0.5f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HUNTER_RUNE_DEPTH = 4.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HUNTER_RUNE_DEPTH_MAX = 4.5f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HUNTER_RUNE_TOLERANCE = 0.5f;
+
 inline constexpr uint32 ULDUAR_IRON_ASSEMBLY_OPENER_BURST_WINDOW_MS = 20000;
 inline constexpr int32 ULDUAR_IRON_ASSEMBLY_OPENER_BURST_MAX_COOLDOWN_MS = 180000;
 
@@ -126,9 +143,21 @@ inline constexpr float ULDUAR_IRON_ASSEMBLY_STACK_RADIUS = 10.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_BRUNDIR_LAST_STACK_RADIUS = 3.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE = 3.0f;
 
+inline constexpr uint32 ULDUAR_IRON_ASSEMBLY_OPENING_MS = 15000;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_TOLERANCE = 1.5f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_REACH_SLACK = 2.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_BOSS_GAP = 10.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_SEARCH_RADIUS = 50.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_STAND_MAX_FROM_ANCHOR = 40.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HEALER_REACH = 30.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_MOLGEIM_CASTER_REACH = 30.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_MOLGEIM_CASTER_PICK = 24.0f;
+
 inline constexpr float ULDUAR_IRON_ASSEMBLY_ARENA_RADIUS = 78.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_ARENA_HEIGHT = 10.0f;
 inline constexpr float ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE = 4.0f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_HOLD_THREAT_LEAD = 1.3f;
+inline constexpr float ULDUAR_IRON_ASSEMBLY_AREA_THREAT_REACH = 20.0f;
 
 inline constexpr float ULDUAR_IRON_ASSEMBLY_SPREAD_RING_RADIUS = 18.0f;
 inline constexpr uint8 ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS = 16;
@@ -168,6 +197,22 @@ struct IronAssemblyPowerRune
     time_t laidAt = 0;
 };
 
+enum class IronAssemblyStandState : uint8
+{
+    Hold,
+    Walk,
+    Nowhere,
+};
+
+struct IronAssemblyStand
+{
+    uint32 atMs = 0;
+    uint32 sweptAtMs = 0;
+    uint32 openedFor = 0;
+    IronAssemblyStandState state = IronAssemblyStandState::Hold;
+    Position goal;
+};
+
 class IronAssemblyScan
 {
 public:
@@ -180,8 +225,25 @@ public:
 
     std::vector<IronAssemblyPowerRune> RunesOfPower();
 
+    bool CastersAt(Position& centre);
+    bool HealersAt(Position& centre);
+
+    IronAssemblyStand casterStand;
+    IronAssemblyStand tankStand;
+
 private:
+    struct Centre
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        uint8 members = 0;
+
+        void Add(Player* member);
+        bool At(Position& centre) const;
+    };
+
     void RefreshMembers();
+    void RefreshCentres();
     Unit* Resolve(ObjectGuid const& guid) const;
 
     PlayerbotAI* botAI;
@@ -196,6 +258,10 @@ private:
 
     uint32 runesOfPowerAtMs = 0;
     std::vector<IronAssemblyPowerRune> runesOfPower;
+
+    uint32 centresAtMs = 0;
+    Centre casters;
+    Centre healers;
 };
 
 IronAssemblyScan& GetIronAssemblyScan(PlayerbotAI* botAI);

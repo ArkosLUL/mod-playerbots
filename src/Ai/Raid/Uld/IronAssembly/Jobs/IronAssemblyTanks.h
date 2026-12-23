@@ -19,7 +19,7 @@ void GatherIronAssemblyTanks(PlayerbotAI* botAI, Player* bot, std::vector<Player
 
 Unit* IronAssemblyAssignedBoss(PlayerbotAI* botAI, Player* bot);
 
-bool TryGetIronAssemblyTankSpot(PlayerbotAI* botAI, Player* bot, Position& position);
+bool TryGetIronAssemblyTankSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance = nullptr);
 
 bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& position);
 
@@ -32,6 +32,12 @@ bool TryGetIronAssemblyRunePullSpot(PlayerbotAI* botAI, Player* bot, Unit* boss,
 bool IronAssemblyDesignedTankSpot(Unit* boss, Position& spot, float& bearing);
 
 bool IronAssemblyHeldByOtherTank(Player* bot, Unit* boss);
+
+bool IronAssemblyTankHolds(Unit* boss, Player* tank);
+
+bool IronAssemblyTankWalking(PlayerbotAI* botAI);
+
+bool IronAssemblyAreaThreatHeld(PlayerbotAI* botAI);
 
 Unit* IronAssemblyUnheldMemberToTaunt(PlayerbotAI* botAI, Player* bot);
 

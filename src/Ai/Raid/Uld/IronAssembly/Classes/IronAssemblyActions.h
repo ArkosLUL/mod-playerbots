@@ -8,6 +8,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "IronAssemblyCommon.h"
+#include "IronAssemblyLastRune.h"
 #include "IronAssemblyNature.h"
 #include "RaidResistAura.h"
 #include "UldTriggers.h"
@@ -74,7 +75,8 @@ public:
     bool Execute(Event event) override;
 
 private:
-    bool WalkToSpot(Position const& step);
+    bool WalkToSpot(Position const& step, bool backwards = false);
+    bool WalkToLastRune(UldIronAssembly::IronAssemblyLastRuneTankSpot const& tank);
 
     bool _spotReached = false;
     bool _pullingToRune = false;
