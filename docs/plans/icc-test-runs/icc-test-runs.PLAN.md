@@ -438,13 +438,13 @@ A on `9c5770c57` and is done. Round B merged: Freya r23 `370809452`, General Vez
 r18 `8064c29b3`, Algalon r49 `73429bd0b`, Thorim r70 `c117d1567`, Mimiron r44
 `cae7cdec2`, the Lich King r38 `d7cf9fb65`. Window 213 ran on the last one and is
 done: **the loop is stopped** until the user orders another round, whose first
-builds are 404's four.
+builds are 404's four and 405's two.
 
 Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
 for the Lich King. Per boss figures are in the polish logs.
 - Thorim r70: hard mode kept in 61 of 62 pulls (48 of 63), hard kills 43 (33).
   Kept. The tank still needs 27 s to the balcony: no gauntlet tank has Nitro
-  Boosts on its boots (asked).
+  Boosts on its boots, and gets none (405).
 - Vezax r18: 52 of 55 (26 of 30), same time. Kept.
 - Freya r23: 29 of 31 (30 of 30); the burn's own pulls 10 of 10, 26 s sooner.
   Kept: both wipes were lasher waves before it.
@@ -3668,6 +3668,44 @@ proposal of the study is agreed.
       distance)` takes a height under the room's raised middle).
     - Razorscale: melee, like ranged, ignore a chained boss's facing unless she
       is casting.
+405. **Window 213's questions** (2026-12-23, the user). Builds wait for the user's
+    order of another round. Figures are window 213's (`d7cf9fb65`).
+    - **Thorim: no Nitro Boosts on the gauntlet tanks.** Instead ("gauntlet tank
+      can drag with backpedal the add that uses reflect shield closer to the
+      doors he guards"): the tank walks the Runic Colossus back to his doors (GO
+      194557, (2227.7, -413.3)), facing him. Over 64 pulls he spawns at y -396,
+      comes forward to the squad and dies at y -384 to -386 (p50), 28 yd from
+      the doors, the tank 26 yd from them, in a 20 s fight. So the walk on is
+      about 23 yd shorter, 3-4 s. Melee follow behind him, healers keep 15 yd
+      off the tank (Smash cone).
+      Open, not decided: the same for the Ancient Rune Giant. He dies at the
+      hold spot, 55 yd from his doors ((2135.08, -417.905)), and lives 19 s
+      (p50) after the last add beside him; the tank's 27 s start there.
+    - **Lich King: no cheats** ("remove them, we need to properly handle this
+      mechanic like a real raid does"). Remove `lk.floorsnap`, both floors, and
+      `IccRaidCheat` with it (no other caller). It fired 901 times in 29 of 60
+      pulls and hid two faults of ours:
+      1. **Second winter:** the platform is `DESTROYED`, without collision, for
+         1.5 s from the cast's landing. `RingStandable` reads every state but
+         `DAMAGED` as a whole ring, so 218 bots in 11 pulls were ordered to
+         their ring places in that gap (`icc lich king stand`, all 218), and the
+         path leads down through the missing floor: 174 sank, about 54 died.
+         No bot sank before such an order (163 bots, a median 0.3 s, 3 of them
+         over 0.6 s). Fix: the ring counts as down until `REBUILDING`, and no
+         bot gets a new walk of any kind while the platform is `DESTROYED`; a
+         walk under way goes on, a bot on its spur stands. Then all step out.
+      2. **Phase two:** 98% of 2,322 dips under the floor are `reach melee` or
+         `reach spell` towards a Val'kyr past the broken edge (r 57 p50, floor
+         to 46-50), whose stop takes a height far below. Fix: with the ring
+         down every walk ends on the floor; ranged shoot such a Val'kyr from
+         the floor within range, melee leave it for a target they can reach.
+      Back-out: none, the cheat stays out. A window counts deaths under the
+      floor and dips (`scratchpad` readers are gone: build them into
+      `--guide`).
+      `lk.heroicbuff`, `lk.empoweredblood` and `lk.valkyrstun` sit behind
+      upstream's `EnableICCBuffs`, off on this server, and are not used.
+    - **Freya:** nobody is named to hold the Conservator when the add tank is
+      dead; stays as is.
 
 ## Facts
 

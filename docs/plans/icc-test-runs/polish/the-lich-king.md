@@ -290,6 +290,8 @@ the whole floor), and nearly all stood at 45-46 yd. `FloorSnap`
    short of where they wait. Widen it to 50 yd from the centre for that cast?
    (a) Yes; (b) no, move the wait inside 44 yd, into the winter's first ticks.
    Recommend (a): the fall is a server fault, not a mechanic.
+   **Answered: neither, the cheat goes** (plan decision 405). The falls are our
+   fault: only bots ordered to the ring while the floor is away sink.
 
 Shared code: none.
 

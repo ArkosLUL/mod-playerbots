@@ -233,5 +233,5 @@ the first bot at the trigger 6 s sooner, the tank at the jump still 27.0 s (mark
 rosters' gauntlet tanks (20 bears, 10 DKs) wear a stamina boot enchant (1075, two
 2793), none Nitro Boosts (3606), though every one has Engineering 450. With them
 the run should take about 19.5 s (5 s at +150%), the mark this round set. A roster
-gear change, so the user's call: asked in window 213's report. It also answers the
-bear's Cat Form question: boots first, no form change.
+gear change, so the user's call: **no** (plan decision 405). He drags the Runic
+Colossus back to his doors instead. The Cat Form question stays unasked.
