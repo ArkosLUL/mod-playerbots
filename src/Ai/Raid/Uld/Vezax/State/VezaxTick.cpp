@@ -11,7 +11,10 @@
 #include "RaidObs.h"
 #include "Timer.h"
 #include "UldHardMode.h"
+#include "VezaxAnimus.h"
 #include "VezaxCamp.h"
+#include "VezaxCommon.h"
+#include "VezaxHolds.h"
 #include "VezaxStateWrite.h"
 
 namespace UldVezax
@@ -25,6 +28,7 @@ void TickVezax(PlayerbotAI* botAI)
             state.engageMs = getMSTime();
 
         UpdateVezaxCamp(state, botAI);
+        UpdateVezaxAnimusLead(state, botAI);
     }
 
     if (!RaidObs::Active())
@@ -62,5 +66,9 @@ void TickVezax(PlayerbotAI* botAI)
     }
 
     RaidObs::NoteDerived(botAI->GetBot(), "vezax.hardmode", hardMode);
+
+    Unit* vezax = VezaxHardModePending(botAI) ? GetVezax(botAI) : nullptr;
+    if (vezax && vezax->GetHealthPct() <= ULDUAR_VEZAX_HOLD_HEALTH_PCT + ULDUAR_VEZAX_HIT_LOG_MARGIN_PCT)
+        RaidObs::LogHitsOn(botAI->GetBot(), NPC_VEZAX);
 }
 }

@@ -16,7 +16,8 @@ namespace UldVezax
 {
 bool VezaxHardModePending(PlayerbotAI* botAI);
 bool VezaxDamageHeld(PlayerbotAI* botAI);
-bool VezaxVaporInAreaReach(PlayerbotAI* botAI);
+bool VezaxAreaDamageHeld(PlayerbotAI* botAI);
+bool VezaxLustWaitsForTankLead(PlayerbotAI* botAI);
 bool VezaxHarmfulCastOn(Spell const* spell, Unit* vezax);
 
 bool IsVezaxHoldTargetDue(PlayerbotAI* botAI);

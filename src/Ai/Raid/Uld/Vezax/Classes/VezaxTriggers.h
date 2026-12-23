@@ -1,7 +1,6 @@
 #ifndef PLAYERBOTS_ULDTRIGGERS_VEZAX_H
 #define PLAYERBOTS_ULDTRIGGERS_VEZAX_H
 
-#include "BurstCooldowns.h"
 #include "EventMap.h"
 #include "GenericTriggers.h"
 #include "Trigger.h"
@@ -74,9 +73,6 @@ public:
 
     VezaxSaroniteAnimusTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
-
-private:
-    BurstHoldState tankHold;
 };
 
 class VezaxAnimusRedirectTrigger : public Trigger

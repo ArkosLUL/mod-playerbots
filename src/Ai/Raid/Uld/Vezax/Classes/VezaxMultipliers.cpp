@@ -123,7 +123,8 @@ float VezaxBurstForAnimusMultiplier::GetValue(Action* action)
     std::string const& name = burstNames.Get(action, [this, action]
     {
         std::string const actionName = action->getName();
-        bool const held = IsBurstCooldownAction(actionName) && actionName != "bloodlust" && actionName != "heroism" &&
+        bool const burst = IsBurstCooldownAction(actionName) || actionName == "feral spirit";
+        bool const held = burst && actionName != "bloodlust" && actionName != "heroism" &&
                           !IsManaReturnCooldown(bot, actionName);
         return held ? actionName : std::string();
     });

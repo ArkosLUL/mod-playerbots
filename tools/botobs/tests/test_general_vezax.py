@@ -336,6 +336,87 @@ def animus_pull(collapse: bool, dart_x: float = 30.0) -> list[dict]:
     return records
 
 
+EVADER = 9201
+WALL = 9202
+PULSE = 9203
+LINE_ANIMUS = 4294969800
+
+
+def line_pull(health: list[float], animus: bool = True, hits: bool = True, out: str = "wipe") -> list[dict]:
+    """Vezax at one `health` a second, the Animus from 6 s. The hits take him to the line at 3 s."""
+    at, under = gv.STOP_LINE + 0.05, gv.STOP_LINE - 0.02
+    records = [
+        {"e": "hdr", "v": 12, "ts": 1789500000000, "map": 603, "inst": 9, "diff": 1,
+         "boss": "general-vezax", "roster": [
+             {"g": EVADER, "n": "Evader", "r": "melee", "c": 4, "h": 0},
+             {"g": WALL, "n": "Wall", "r": "tank", "c": 1, "h": 0},
+             {"g": PULSE, "n": "Pulse", "r": "ranged", "c": 5, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "general-vezax", "src": "bossstate"},
+        {"t": 1, "e": "unit", "g": BOSS, "en": gv.NPC_VEZAX, "n": "General Vezax", "b": 1},
+        {"t": 1, "e": "note", "g": WALL, "k": "vezax.hardmode", "txt": "pending"},
+        {"t": 3100, "e": "note", "g": EVADER, "k": "vezax.hold", "txt": "on"},
+        {"t": 10000, "e": "end", "out": out},
+    ]
+    if animus:
+        records.append({"t": 1, "e": "unit", "g": LINE_ANIMUS, "en": gv.NPC_SARONITE_ANIMUS, "n": "Saronite Animus"})
+    if hits:
+        records += [
+            {"t": 2900, "e": "dmg", "s": WALL, "d": BOSS, "sp": 0, "a": 900, "hp": at + 0.1},
+            {"t": 3000, "e": "dmg", "s": EVADER, "d": BOSS, "sp": 57993, "a": 21000, "hp": at},
+            {"t": 3000, "e": "dmg", "s": BOSS, "d": PULSE, "sp": gv.SPELL_MARK_LEECH, "a": 5000, "hp": 5.0},
+            {"t": 3500, "e": "dmg", "s": WALL, "d": BOSS, "sp": 0, "a": 1000, "hp": under},
+            {"t": 4000, "e": "dmg", "s": PULSE, "d": BOSS, "sp": 48125, "a": 2500, "hp": under},
+            {"t": 5000, "e": "dmg", "s": PULSE, "d": BOSS, "sp": 48125, "a": 2500, "hp": under},
+            {"t": 7000, "e": "dmg", "s": PULSE, "d": BOSS, "sp": 48125, "a": 50, "hp": under},
+        ]
+    for second, value in enumerate(health):
+        units = [[BOSS, 0.0, 0.0, 0.0, 0.0, value, 0.0, WALL, 0, 0, 0, 0]]
+        units += [[guid, 1.0, 1.0, 0.0, 0.0, 100.0, 50.0, BOSS, 0, 0, 0, 0] for guid in (EVADER, WALL, PULSE)]
+        if animus and second >= 6:
+            units.append([LINE_ANIMUS, 1.0, 1.0, 0.0, 0.0, 100.0, 0.0, WALL, 0, 0, 0, 0])
+        records.append({"t": second * 1000, "e": "snap", "u": units})
+    return records
+
+
+class LineView(unittest.TestCase):
+    HELD = [12.0, 11.0, 10.4, 10.0, 9.7, 9.6, 9.8, 4.0, 3.0, 2.0, 1.0]
+
+    def trace_of(self, *args, **kwargs) -> Trace:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = pathlib.Path(folder.name) / "603_9_general-vezax_1789500000.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in line_pull(*args, **kwargs)) + "\n", encoding="utf-8")
+        return Trace(path)
+
+    def shown(self, trace: Trace) -> str:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gv.show_line(trace)
+        return out.getvalue()
+
+    def test_his_health_is_read_up_to_the_spawn_only(self):
+        line = gv.stop_line(self.trace_of(self.HELD))
+        self.assertEqual((line["hold"], line["spawn"], line["health"]), (3100, 6000, 9.8))
+        self.assertEqual(line["low"], (9.6, 5000))
+
+    def test_the_hit_that_took_him_there_is_the_last_one_above_the_line(self):
+        line = gv.stop_line(self.trace_of(self.HELD))
+        self.assertEqual((line["breaker"]["s"], line["breaker"]["sp"]), (EVADER, 57993))
+        self.assertEqual(dict(line["past"]), {(WALL, 0): 1000, (PULSE, 48125): 5000})
+
+    def test_a_trace_without_hits_says_so(self):
+        trace = self.trace_of(self.HELD, hits=False)
+        self.assertIsNone(gv.stop_line(trace)["breaker"])
+        self.assertIn("no hits on him logged", self.shown(trace))
+
+    def test_only_a_kill_with_no_animus_is_called_out(self):
+        killed = [9.0, 8.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.5, 0.2, 0.0]
+        self.assertIn("KILLED WITHOUT AN ANIMUS in hard mode: Pulse",
+                      self.shown(self.trace_of(killed, animus=False, out="kill")))
+        self.assertFalse(gv.stop_line(self.trace_of(self.HELD, out="kill"))["missed"])
+        self.assertFalse(gv.stop_line(self.trace_of(self.HELD, animus=False))["missed"])
+
+
 class AnimusWindow(unittest.TestCase):
     def trace_of(self, collapse: bool, dart_x: float = 30.0) -> Trace:
         folder = tempfile.TemporaryDirectory()
@@ -675,6 +756,96 @@ class BurstView(unittest.TestCase):
         self.assertEqual(opening["capped"], 1)
         self.assertEqual(dict(burst["vetoes"]), {"before": 1, "after": 1})
         self.assertEqual(burst["vezax"], 30.0)
+
+
+SHIELD = 9101
+TRAPPER = 9102
+EMBER = 9103
+CHAPLAIN = 9104
+LEAD_ANIMUS = 4294969700
+
+
+def lead_pull(joined: str | None, tank_dies: bool = False) -> list[dict]:
+    """The Animus from 10 s: on Trapper, on Shield from 11 s, on Chaplain from 20 s to 23 s. Trapper,
+    a hunter, switches at once, Ember at 17 s."""
+    records = [
+        {"e": "hdr", "v": 12, "ts": 1789500000000, "map": 603, "inst": 8, "diff": 1,
+         "boss": "general-vezax", "roster": [
+             {"g": SHIELD, "n": "Shield", "r": "tank", "c": 1, "h": 0},
+             {"g": TRAPPER, "n": "Trapper", "r": "ranged", "c": gv.CLASS_HUNTER, "h": 0},
+             {"g": EMBER, "n": "Ember", "r": "ranged", "c": 8, "h": 0},
+             {"g": CHAPLAIN, "n": "Chaplain", "r": "heal", "c": 5, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "general-vezax", "src": "bossstate"},
+        {"t": 1, "e": "unit", "g": BOSS, "en": gv.NPC_VEZAX, "n": "General Vezax", "b": 1},
+        {"t": 1, "e": "unit", "g": LEAD_ANIMUS, "en": gv.NPC_SARONITE_ANIMUS, "n": "Saronite Animus"},
+        {"t": 5000, "e": "cast", "s": CHAPLAIN, "sp": gv.LUST_SPELLS[0], "tgt": CHAPLAIN, "ct": 0},
+        {"t": 10500, "e": "act", "g": TRAPPER, "a": gv.ANIMUS_SWITCH, "rel": 1, "vd": "OK"},
+        {"t": 16000, "e": "cast", "s": CHAPLAIN, "sp": gv.LUST_SPELLS[0], "tgt": CHAPLAIN, "ct": 0},
+        {"t": 17000, "e": "act", "g": EMBER, "a": gv.ANIMUS_SWITCH, "rel": 1, "vd": "OK"},
+        {"t": 30000, "e": "end", "out": "wipe"},
+    ]
+    if joined:
+        records.append({"t": 17000, "e": "note", "g": SHIELD, "k": gv.JOIN_NOTE, "txt": joined})
+    if tank_dies:
+        records.append({"t": 22000, "e": "death", "g": SHIELD})
+    for when in range(0, 31000, 1000):
+        units = [[BOSS, 0.0, 0.0, 0.0, 0.0, 30.0, 0.0, SHIELD if when < 11000 else 0, 0, 0, 0, 0]]
+        units += [[guid, 1.0, 1.0, 0.0, 0.0, 100.0, 50.0, 0, 0, 0, 0, 0]
+                  for guid in (SHIELD, TRAPPER, EMBER, CHAPLAIN)]
+        if when >= 10000:
+            victim = TRAPPER if when < 11000 else CHAPLAIN if 20000 <= when < 23000 else SHIELD
+            units.append([LEAD_ANIMUS, 1.0, 1.0, 0.0, 0.0, 90.0, 0.0, victim, 0, 0, 0, 0])
+        records.append({"t": when, "e": "snap", "u": units})
+    return records
+
+
+class LeadView(unittest.TestCase):
+    def trace_of(self, joined: str | None, tank_dies: bool = False) -> Trace:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = pathlib.Path(folder.name) / "603_8_general-vezax_1789500000.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in lead_pull(joined, tank_dies)) + "\n",
+                        encoding="utf-8")
+        return Trace(path)
+
+    def shown(self, trace: Trace) -> str:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            gv.show_lead(trace)
+        return out.getvalue()
+
+    def test_the_raid_joins_on_the_first_dps_that_waits_and_not_on_the_hunter(self):
+        lead = gv.animus_lead(self.trace_of("lead Shield 45000 Ember 9000"))
+        self.assertEqual((lead["spawn"], lead["first"], lead["joined"]), (10000, 11000, 17000))
+        self.assertEqual(lead["hold"], (11000, SHIELD))
+        self.assertEqual((lead["stop"], lead["why"], lead["death"]), (30000, "end", None))
+
+    def test_the_first_lust_counts_from_the_spawn_and_not_from_the_pull(self):
+        self.assertEqual(gv.animus_lead(self.trace_of(None))["lust"], (16000, CHAPLAIN))
+
+    def test_time_off_the_tanks_is_split_at_the_first_hold(self):
+        lead = gv.animus_lead(self.trace_of(None))
+        self.assertEqual(lead["before"], [(10000, 1000, TRAPPER)])
+        self.assertEqual(lead["after"], [(20000, 3000, CHAPLAIN)])
+
+    def test_time_off_the_tanks_stops_at_the_main_tanks_death(self):
+        trace = self.trace_of(None, tank_dies=True)
+        self.assertEqual(gv.animus_lead(trace)["after"], [(20000, 2000, CHAPLAIN)])
+        self.assertIn("from then to the main tank's death: 2.0 s", self.shown(trace))
+
+    def test_a_hold_broken_by_a_non_tank_starts_over(self):
+        trace = self.trace_of(None)
+        victims = gv.animus_victims(trace)
+        self.assertIsNone(gv.tank_hold(trace, victims, 21000))
+        self.assertEqual(gv.tank_hold(trace, victims, 25000), (23000, SHIELD))
+
+    def test_the_threat_row_is_read_and_missed_when_absent(self):
+        lead = gv.animus_lead(self.trace_of("cap Shield 45000 Ember 9000"))
+        self.assertEqual(lead["threat"], {"t": 17000, "why": "cap", "holder": "Shield", "threat": 45000,
+                                          "next": "Ember", "next threat": 9000})
+        self.assertIn("Shield 45,000, the highest non-tank Ember 9,000, 20% of it",
+                      self.shown(self.trace_of("lead Shield 45000 Ember 9000")))
+        self.assertIn(f"no {gv.JOIN_NOTE} row", self.shown(self.trace_of(None)))
 
 
 class EveryView(unittest.TestCase):

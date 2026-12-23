@@ -15,6 +15,7 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "SharedDefines.h"
+#include "ThreatManager.h"
 #include "Timer.h"
 #include "UldHardMode.h"
 #include "UldTargets.h"
@@ -23,6 +24,7 @@
 #include "VezaxState.h"
 
 #include <cmath>
+#include <string>
 
 using namespace EncounterHelpers;
 
@@ -52,6 +54,52 @@ uint8 VezaxAnimusMeleeLane(Player* bot)
 
     return rank % ULDUAR_VEZAX_ANIMUS_MELEE_LANES;
 }
+
+std::string ThreatText(Player const* player, float amount)
+{
+    return ' ' + (player ? player->GetName() : std::string("nobody")) + ' ' + std::to_string(std::lround(amount));
+}
+
+void NoteVezaxAnimusJoin(Player* bot, Unit* animus, bool held)
+{
+    ThreatManager const& threat = animus->GetThreatMgr();
+    Player const* holder = animus->GetVictim() ? animus->GetVictim()->ToPlayer() : nullptr;
+    Player const* next = nullptr;
+    float nextThreat = 0.0f;
+    for (ThreatReference const* ref : threat.GetUnsortedThreatList())
+    {
+        Player* player = ref->GetVictim() ? ref->GetVictim()->ToPlayer() : nullptr;
+        if (!player || player == holder || PlayerbotAI::IsTank(player) || ref->GetThreat() <= nextThreat)
+            continue;
+
+        next = player;
+        nextThreat = ref->GetThreat();
+    }
+
+    std::string text = held ? "lead" : "cap";
+    text += ThreatText(holder, holder ? threat.GetThreat(holder) : 0.0f);
+    text += ThreatText(next, nextThreat);
+    RaidObs::Note(bot, "vezax.join", text);
+}
+}
+
+void UpdateVezaxAnimusLead(VezaxEncounterState& state, PlayerbotAI* botAI)
+{
+    if (!state.animusSummoned || state.animusJoined)
+        return;
+
+    Player* bot = botAI->GetBot();
+    Unit* animus = state.animus ? botAI->GetUnit(state.animus) : GetUldUnitByEntry(botAI, NPC_VEZAX_SARONITE_ANIMUS);
+    if (animus)
+        state.animus = animus->GetGUID();
+
+    bool const held = TankHasHeldBoss(bot, animus, state.animusHold, ULDUAR_VEZAX_ANIMUS_TANK_LEAD_MS);
+    if (!held && getMSTimeDiff(state.animusSummonMs, getMSTime()) < ULDUAR_VEZAX_ANIMUS_HOLD_CAP_MS)
+        return;
+
+    state.animusJoined = true;
+    if (animus && RaidObs::Active())
+        NoteVezaxAnimusJoin(bot, animus, held);
 }
 
 bool VezaxAnimusDue(PlayerbotAI* botAI)
@@ -173,30 +221,21 @@ bool TryGetVezaxAnimusMeleeSpot(Player* bot, Unit* animus, Position& spot)
     return false;
 }
 
-bool IsVezaxAnimusSwitchDue(PlayerbotAI* botAI, Player* bot, BurstHoldState& tankHold)
+bool IsVezaxAnimusSwitchDue(PlayerbotAI* botAI, Player* bot)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    Unit* animus = nullptr;
-    if (IsVezaxHardModeActive(botAI) && VezaxEncounterActive(botAI))
-        animus = GetUldUnitByEntry(botAI, NPC_VEZAX_SARONITE_ANIMUS);
-
-    if (!animus)
-    {
-        tankHold.Reset();
+    if (!IsVezaxHardModeActive(botAI) || !VezaxEncounterActive(botAI))
         return false;
-    }
 
-    // Keep this above the target check: the dwell only counts if it's asked every tick.
-    bool const tankHeld = TankHasHeldBoss(bot, animus, tankHold, ULDUAR_VEZAX_ANIMUS_TANK_LEAD_MS);
-
-    if (AI_VALUE(Unit*, "current target") == animus)
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    Unit* animus = GetUldUnitByEntry(botAI, NPC_VEZAX_SARONITE_ANIMUS);
+    if (!animus || AI_VALUE(Unit*, "current target") == animus)
         return false;
 
     if (PlayerbotAI::IsTank(bot) || VezaxAnimusRedirectSpell(bot))
         return true;
 
-    uint32 ageMs = 0;
-    return tankHeld || !TryGetVezaxAnimusAge(botAI, ageMs) || ageMs >= ULDUAR_VEZAX_ANIMUS_HOLD_CAP_MS;
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
+    return !state || !state->animusSummoned || state->animusJoined;
 }
 
 bool IsVezaxAnimusRedirectDue(PlayerbotAI* botAI, Player* bot)
@@ -211,7 +250,7 @@ bool IsVezaxAnimusRedirectDue(PlayerbotAI* botAI, Player* bot)
         return false;
 
     uint32 ageMs = 0;
-    if (!TryGetVezaxAnimusAge(botAI, ageMs) || ageMs >= ULDUAR_VEZAX_ANIMUS_HOLD_CAP_MS)
+    if (!TryGetVezaxAnimusAge(botAI, ageMs) || ageMs >= ULDUAR_VEZAX_ANIMUS_REDIRECT_MS)
         return false;
 
     Player* mainTank = GetGroupMainTank(bot);

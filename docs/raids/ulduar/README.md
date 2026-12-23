@@ -111,7 +111,7 @@ shaman-only.
 | Thorim | arena floor (`Z <= 429.6`) | same, then the corridor's ranged damage dealers down or 25 s | Largely redundant, but cheap insurance against a stray lust while he is immune. The wait is a definition rule (`thorim lust hold`, [why](thorim.md#the-opening)) |
 | Hodir | — | first Toasty Fire, or 30 s in | A definition rule (`hodir lust hold`), not this multiplier. Cast at the pull it ran on a no-fire opener and out before the freeze; see [hodir.md](hodir.md) |
 | XT-002 | the exposed Heart | same | `XT002BurstWindowMultiplier`, a definition multiplier: bursting the Heart kills it and starts hard mode, so the config decides |
-| Vezax | — | hard mode: the Animus summon or a vapor death | A definition rule (`vezax hard mode hold`, Starfall too) |
+| Vezax | — | hard mode: a tank has held the Animus 5 s (cap 10 s), or a vapor death | Definition rules (`vezax hard mode hold`, Starfall too; `vezax animus lust hold`) |
 | Algalon, Ignis, Auriaya, Kologarn, Flame Leviathan | — | — | No change; the pull is the right window |
 
 **Freya and Hodir are the only bosses with a fallback release**: `FREYA_LUST_FALLBACK_PCT = 25.0f`
