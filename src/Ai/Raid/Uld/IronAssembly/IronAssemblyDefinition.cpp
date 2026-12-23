@@ -93,6 +93,16 @@ std::vector<std::string> IronAssemblyHeldTankDefensiveNames()
     return names;
 }
 
+bool IronAssemblyAddDotHeld(PlayerbotAI* botAI)
+{
+    if (!IronAssemblyFormationActive(botAI))
+        return false;
+
+    IronAssemblyTargets targets;
+    GatherIronAssemblyTargets(botAI, targets);
+    return targets.AliveCount() > 1;
+}
+
 bool IronAssemblyHoldsSpreadSlot(PlayerbotAI* botAI) { return IronAssemblyBotHasEncounterState(botAI->GetBot()); }
 
 void DefineIronAssembly(EncounterBuilder& e)
@@ -156,6 +166,8 @@ void DefineIronAssembly(EncounterBuilder& e)
             Family::Reach | Family::ReachHeal);
 
     e.Block("iron assembly healer stand", Role::Heal, IronAssemblyHealerStands, Family::Reach);
+
+    e.Block("iron assembly add dot hold", Role::NonTank, IronAssemblyAddDotHeld, Family::DebuffOnAttacker);
 
     e.Block("iron assembly nature aspect hold", Role::Any, IsIronAssemblyNatureHunter, 0,
             {"aspect of the viper", "aspect of the dragonhawk", "aspect of the hawk", "aspect of the monkey",
