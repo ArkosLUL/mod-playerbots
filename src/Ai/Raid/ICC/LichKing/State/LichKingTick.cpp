@@ -15,6 +15,7 @@
 
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingClock.h"
 #include "LichKingControl.h"
 #include "LichKingDefile.h"
 #include "LichKingDispels.h"
@@ -263,6 +264,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateQuake(st, boss, now);
     UpdateReaper(st, boss, members, now);
     UpdateRound(st, bot, boss, members, now);
+    UpdatePace(st, boss->GetHealthPct(), now);
     UpdateInfest(st, boss, members, now);
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);

@@ -237,6 +237,8 @@ struct LkBotState
 struct LkState
 {
     uint32 pullMs = 0;
+    uint32 paceMs = 0;
+    float pacePct = 100.0f;
 
     uint32 scanMs = 0;
     bool scanned = false;

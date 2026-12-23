@@ -28,7 +28,8 @@ constexpr uint32 HELP_LEAD_MS = 20000;
 constexpr uint8 HELP_BEFORE = 2;
 constexpr int HELP_CROWD = 3;
 constexpr float HELP_COST_MS = 250.0f;
-constexpr int32 HELP_SPARE_MS = 1000;
+constexpr int32 HELP_SPARE_MS = 4000;
+constexpr int32 HELP_KEEP_MS = 2000;
 constexpr int32 SUMMON_GRACE_MS = 8000;
 
 bool FitsBeforeSummon(LkState const& st, float bossPct, float addPct, int32 spare, uint32 now)
@@ -64,7 +65,8 @@ void UpdateHelp(LkState& st, Creature* boss, uint32 now)
                      (st.shamblings == HELP_BEFORE && NextShamblingInMs(st, now) <= HELP_LEAD_MS);
     AddInfo const* pick = latched ? latched : due ? weakest : nullptr;
     if (pick && (st.phase != IccLichKingPhaseId::One || !boss->IsInCombat() ||
-                 !FitsBeforeSummon(st, boss->GetHealthPct(), pick->healthPct, latched ? 0 : HELP_SPARE_MS, now)))
+                 !FitsBeforeSummon(st, boss->GetHealthPct(), pick->healthPct, latched ? HELP_KEEP_MS : HELP_SPARE_MS,
+                                   now)))
         pick = nullptr;
 
     st.help = pick ? pick->guid : ObjectGuid::Empty;
