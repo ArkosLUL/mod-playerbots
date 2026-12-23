@@ -39,8 +39,9 @@ Fireball and a healer whose re-target was refused pins the runic smash section; 
 back out of the smash after its set behind and a ranged crossing, with a guard on the tank half its time in the middle
 band, the second pack's Acolyte in it throughout, a melee standing off it and a reach hold veto, pin the corridor
 section; two Iron Honor Guards, one dragged within 50 yd of the Rune Giant at his engage, an Acolyte dead before it and
-a guard he summons pin the ramp section; a tank death after the
-chain death
+a guard he summons pin the ramp section; the two packs, the Colossus and the Giant in turn, a melee at the balcony
+trigger 6 s ahead of the tank, their boots and a caster stunned in a Paralytic Field pin the pace section; a tank death
+after the chain death
 pins the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
@@ -1227,6 +1228,77 @@ class Corridor(unittest.TestCase):
     def test_no_pack_fought(self):
         records = [rec for rec in corridor_pull() if rec.get("e") != "snap"]
         self.assertIn("no corridor pack fought", printed(thorim.show_corridor, load(records)))
+
+
+def pace_pull(second_pack: int = 24000, release: int | None = 1, released: int = 68000) -> list[dict]:
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "unit", "g": COLOSSUS, "en": 32872, "n": "Runic Colossus"},
+               {"t": 0, "e": "unit", "g": GIANT, "en": 32873, "n": "Ancient Rune Giant"},
+               {"t": 0, "e": "unit", "g": PACK_GUARD, "en": 32874, "n": "Iron Ring Guard"},
+               {"t": 0, "e": "unit", "g": PACK_ACOLYTE, "en": 33110, "n": "Dark Rune Acolyte"},
+               {"t": 2000, "e": "note", "g": TANK_A, "k": "thorim.leverpulled", "txt": 1},
+               {"t": 4000, "e": "cast", "s": SIF, "sp": 62507, "tgt": THORIM, "ct": 0},
+               {"t": 50500, "e": "aura", "d": TANK_A, "s": TANK_A, "sp": 54861, "dur": 5000},
+               {"t": 50500, "e": "aura", "d": MELEE, "s": MELEE, "sp": 54861, "dur": 5000},
+               {"t": 55500, "e": "aura", "d": MELEE, "s": MELEE, "sp": 54861, "r": 1, "dur": 0},
+               {"t": 55600, "e": "aura", "d": MELEE, "s": MELEE, "sp": 11305, "dur": 15000},
+               {"t": 60000, "e": "aura", "d": RANGED, "s": THORIM, "sp": 62241, "dur": 15000},
+               {"t": 70000, "e": "note", "g": MELEE, "k": "thorim.p2start", "txt": 70000},
+               {"t": 70500, "e": "note", "g": MELEE, "k": "thorim.sifjoined", "txt": 1}]
+    records += [{"t": 0, "e": "note", "g": guid, "k": "thorim.squad", "txt": "2"} for guid in (TANK_A, MELEE, RANGED)]
+    if release is not None:
+        records += [{"t": 0, "e": "note", "g": TANK_A, "k": "thorim.balconyrelease", "txt": 0},
+                    {"t": released, "e": "note", "g": MELEE, "k": "thorim.balconyrelease", "txt": release}]
+    for t in range(1000, 80001, 1000):
+        tank = ([2235.4, -295.0, 412.1] if t < 22000 else [2235.4, -337.0, 412.1] if t < 50000 else
+                [2151.0, -365.0, 438.7] if t < 68000 else [2137.1, -291.2, 438.2] if t < 72000 else
+                [2125.0, -270.0, 419.5])
+        melee = [2235.4, -295.0, 412.1] if t < 62000 else [2137.5, -318.0, 438.2]
+        units = [[THORIM, 2131.0, -297.7, 438.3, 1.7, 100, 0, 0],
+                 [TANK_A, *tank, 0, 100, 0, 0], [MELEE, *melee, 0, 100, 0, 0],
+                 [RANGED, 2148.5, -392.5, 438.2, 0, 100, 80, 0]]
+        for guid, y, hurt, last in ((PACK_GUARD, -298.0, 12000, 20000), (PACK_ACOLYTE, -345.0, second_pack, 30000),
+                                    (COLOSSUS, -396.2, 36000, 40000), (GIANT, -432.8, 42000, 50000)):
+            if t <= last:
+                units.append([guid, 2228.0, y, 412.1, 0, 100 if t < hurt else (2 if t == last else 50), 0, TANK_A])
+        records.append({"t": t, "e": "snap", "u": units})
+    records.append({"t": 80000, "e": "end", "out": "kill"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Pace(unittest.TestCase):
+    def test_the_corridor_gaps(self):
+        text = printed(thorim.show_pace, load(pace_pull()))
+        self.assertIn("gate to pack 1 10.0 s; pack 1 dead to pack 2 4.0 s; pack 2 dead to the Colossus 6.0 s", text)
+        self.assertIn("two packs up 0.0 s; the tank's y pack 1 -295, pack 2 -337", text)
+
+    def test_the_run_and_the_wait_for_the_tank(self):
+        text = printed(thorim.show_pace, load(pace_pull()))
+        self.assertIn("Giant dead to the first bot at the trigger 12.0 s (Cleaver), to the tank at the jump 18.0 s "
+                      "(Anvil)", text)
+        self.assertIn("phase 2 started for the tank at the jump; the first bot waited 8.0 s for it, the tank in the "
+                      "arena 2.0 s after it; Touch of Dominion to phase 2 66.0 s, hard mode", text)
+        self.assertIn("on the run: Nitro Boosts 2, Sprint 1, Dash 0; caught in a Paralytic Field: Darter at "
+                      "(2148.5, -392.5); deaths before phase 2: 0", text)
+
+    def test_two_packs_up(self):
+        self.assertIn("two packs up 5.0 s", printed(thorim.show_pace, load(pace_pull(second_pack=15000))))
+
+    def test_the_timer_and_a_hit_before_the_release(self):
+        self.assertIn("phase 2 started for Sif about to leave;", printed(thorim.show_pace, load(pace_pull(release=2))))
+        self.assertIn("phase 2 started before the wait ended;",
+                      printed(thorim.show_pace, load(pace_pull(released=71000))))
+
+    def test_without_the_probe(self):
+        self.assertIn("phase 2 started, no `thorim.balconyrelease` probe;",
+                      printed(thorim.show_pace, load(pace_pull(release=None))))
+
+    def test_a_pull_that_never_got_there(self):
+        records = [rec for rec in pace_pull() if rec.get("t", 0) < 30000]
+        text = printed(thorim.show_pace, load(records))
+        self.assertIn("pack 2 dead to the Colossus - s", text)
+        self.assertIn("phase 2 never started; the first bot waited - s for it", text)
 
 
 def high_victim_pull() -> list[dict]:

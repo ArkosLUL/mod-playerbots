@@ -2001,6 +2001,21 @@ them the lever bot's real 10 s cast), and done again on 2026-12-05 at round
 67's code: hard-mode clean 10/11/7 of 20 over window 111 (`afe3d613c`, 6/6/5)
 and window 114 (`5291dd8a0`, 4/5/2). Only 25-man ran.
 
+**Baseline** on `9aed8c1b4` (63 pulls), before the balcony wait and the faster
+corridor: hard mode kept in 48, hard kills 33 (A 18 of 22, B 8 of 20, C 7 of
+21). By `--pace`, p50 and p10-p90:
+
+| | s |
+|---|---|
+| Gate to the first pack | 13.1 (10.1-15.0) |
+| First pack dead to the second | 6.0 (3.8-9.5) |
+| Second pack dead to the Colossus | 10.4 (8.8-15.2) |
+| Giant dead to the first bot at the trigger | 17.5 (15.8-19.8) |
+| Giant dead to the tank at the jump | 26.9 (26.7-27.8) |
+| The first bot's wait for phase 2 | 3.1 (2.3-3.8) |
+| Phase 2 to the tank in the arena | 8.7 (6.3-10.0) |
+| Touch of Dominion to phase 2 | 142.5 (132.9-154.3) |
+
 **What still wipes it** (window 97: 27 of 63 hard-mode pulls, B 17):
 
 1. A late gauntlet: a fortified Honor Guard, Runic Barrier on the Colossus, a
@@ -2046,8 +2061,9 @@ hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand 
 guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
 `thorim.gauntletunreach` (per bot, the gauntlet mob whose cannot-reach flag on him is held; older
 traces carry `thorim.giantunreach`, whom the Rune Giant's names), `thorim.smashbreak` (a corridor cast
-broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought), `thorim.leverpulled` (the
-lever latch) and `thorim.openingreleased` (a bot let off its opening wait). A cone is Thorim's 62466 cast
+broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought),
+`thorim.balconyrelease` (why the [balcony wait](#the-corridor-traps-nothing-can-see) ended),
+`thorim.leverpulled` (the lever latch) and `thorim.openingreleased` (a bot let off its opening wait). A cone is Thorim's 62466 cast
 row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death, and
@@ -2199,6 +2215,12 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
   short re-dodges (under 8 yd) with the move before each, the share of rows short of both clearance lines
   (at reach 1.5) of tank-held guards and, apart, of the Acolyte over its own pack's fight, and the
   `thorim runic smash behind hold` and `reach hold` vetoes.
+- `--pace`: the clock between the gauntlet's fights: the gate's opening to the first corridor pack, that
+  pack dead to the second, the second dead to the Colossus, the time both packs were up, the tank's y p50 in
+  each from 4 s in; the Giant's death to the first squad bot within 6 yd of `BALCONY_5` and to a tank within
+  6 yd of the jump, what phase 2 started for, the first bot's wait for it, the tank's landing after it, Touch
+  of Dominion to it; Nitro Boosts, Sprints and Dashes on that run, who a Paralytic Field stunned and where,
+  deaths before phase 2.
 - `--highvictim`: from phase 2's start, each stretch of 1 s or more his victim stood above the floor line
   while he was below it: who, seconds, his farthest from the tank spot, the victim's
   `thorim.openingreleased`; then totals and the longest.
