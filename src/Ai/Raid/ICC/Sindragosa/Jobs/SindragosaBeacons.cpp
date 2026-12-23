@@ -12,6 +12,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -23,7 +24,6 @@ namespace IccSindragosa
 namespace
 {
 constexpr uint8 LAST_BEACON_SPOT = 7;
-constexpr float BEACON_LATE_MS = 2500.0f;
 constexpr int32 TOMB_GAP_MS = 20000;
 constexpr int32 BEACON_LASTS_MS = 7000;
 
@@ -44,11 +44,26 @@ int32 BeaconLeft(Player* member)
     return beacon ? beacon->GetDuration() : 0;
 }
 
-bool WalksInOnTime(Player* member, Position const& spot)
+float RunReach(Player* member, int32 ms)
 {
-    float const speed = member->GetSpeed(MOVE_RUN);
-    return speed > 0.0f && member->GetExactDist2d(spot) / speed * 1000.0f + BEACON_LATE_MS <
-                               static_cast<float>(BeaconLeft(member));
+    using namespace EncounterHelpers;
+
+    Aura const* boost = member->GetAura(NITRO_BOOSTS_SPEED_SPELL);
+    int32 const lasts = boost                      ? boost->GetDuration()
+                        : NitroBoostsReady(member) ? static_cast<int32>(NITRO_BOOSTS_DURATION_MS)
+                                                   : 0;
+    float const speed = member->GetSpeed(MOVE_RUN) / (boost ? NITRO_BOOSTS_SPEED_FACTOR : 1.0f);
+    int32 const all = std::max(ms, 0);
+    int32 const boosted = std::clamp(lasts, 0, all);
+    return speed * (static_cast<float>(all - boosted) + static_cast<float>(boosted) * NITRO_BOOSTS_SPEED_FACTOR) /
+           1000.0f;
+}
+
+Position FreezeSpot(Player* member, Position const& spot)
+{
+    Position const from = member->GetPosition();
+    float const reach = RunReach(member, BeaconLeft(member));
+    return from.GetExactDist2d(spot) <= reach ? spot : PolarSpot(from, {BearingDeg(from, spot), reach});
 }
 }
 
@@ -149,7 +164,13 @@ std::vector<Position> BeaconHazards(SgState const& st, Player* bot, int32 within
 
         auto const spot = st.beaconSpots.find(guid);
         bool const walks = spot != st.beaconSpots.end();
-        if (member && !(last && walks && WalksInOnTime(member, spot->second)))
+        if (last && walks && member)
+        {
+            hazards.push_back(FreezeSpot(member, spot->second));
+            continue;
+        }
+
+        if (member)
             hazards.push_back(member->GetPosition());
 
         if (walks)
