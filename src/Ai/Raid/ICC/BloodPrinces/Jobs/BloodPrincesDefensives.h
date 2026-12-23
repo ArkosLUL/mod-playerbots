@@ -24,7 +24,7 @@ void AssignHymn(BpcState& st, std::vector<Player*> const& members);
 Player* GetBpcKelesethHeal(PlayerbotAI* botAI);
 bool GetBpcPrisonHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidPersonalPick GetBpcPrisonDefensive(PlayerbotAI* botAI);
-uint32 GetBpcFlameDefensive(PlayerbotAI* botAI);
+RaidPersonalPick GetBpcFlameDefensive(PlayerbotAI* botAI);
 void CallHumanTank(BpcState& st, Player* sender, uint32 now);
 }
 

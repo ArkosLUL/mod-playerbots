@@ -142,6 +142,9 @@ A 7, 8, 9, 7, 10, 7, 7, 8, 10, 10, 9, 10, 9, 10, 9, 9; B 6, 9, 7, 9, 10,
   off idle princes, pets too; a skull on one ignored). Reader `--idle`,
   `--guide` `idle princes`, `--standins` regain walks, `--dispels` Mass
   Dispels. Pending.
+- 2026-12-23, outside the rounds (user): the Inferno victim takes a
+  healthstone on a lethal catch with no button (`bpc.flame`
+  `healthstone`). Pending.
 
 **Tried and rejected:**
 

@@ -38,6 +38,7 @@ constexpr float FLAME_FLOOR = 0.25f;
 constexpr uint32 FLAME_TAIL_MS = 500;
 constexpr uint32 SPELL_DISPERSION = 47585;
 constexpr uint32 SPELL_CLOAK_OF_SHADOWS = 31224;
+constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
 constexpr uint32 LANCE_FLIGHT_MS = 1000;
 
 constexpr float AURA_REACH = 40.0f;
@@ -543,7 +544,7 @@ RaidPersonalPick GetBpcPrisonDefensive(PlayerbotAI* botAI)
     return GetBpcPrisonHit(botAI, hit) ? GetRaidPersonalDefensive(botAI, BPC_PRISON_SCOPE, &hit) : RaidPersonalPick();
 }
 
-uint32 GetBpcFlameDefensive(PlayerbotAI* botAI)
+RaidPersonalPick GetBpcFlameDefensive(PlayerbotAI* botAI)
 {
     BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
@@ -555,7 +556,7 @@ uint32 GetBpcFlameDefensive(PlayerbotAI* botAI)
         if (st)
             NoteDerived(bot, "bpc.flame", "idle");
 
-        return 0;
+        return {};
     }
 
     SpellInfo const* flames = sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_FLAMES, ball));
@@ -570,21 +571,28 @@ uint32 GetBpcFlameDefensive(PlayerbotAI* botAI)
     if (static_cast<float>(bot->GetHealth()) - damage >= FLAME_FLOOR * static_cast<float>(bot->GetMaxHealth()))
     {
         NoteDerived(bot, "bpc.flame", "safe");
-        return 0;
+        return {};
     }
 
     uint32 const needMs = static_cast<uint32>(ball->GetExactDist2d(landing) / BALL_SPEED * 1000.0f) + FLAME_TAIL_MS;
-    uint32 spellId = NextMagicDefensive(botAI, bot, nullptr, needMs);
-    if (spellId == SPELL_CLOAK_OF_SHADOWS)
-        spellId = 0;
+    RaidPersonalPick pick;
+    pick.spellId = NextMagicDefensive(botAI, bot, nullptr, needMs);
+    if (pick.spellId == SPELL_CLOAK_OF_SHADOWS)
+        pick.spellId = 0;
 
-    if (!spellId && bot->getClass() == CLASS_PRIEST && bot->HasSpell(SPELL_DISPERSION) &&
+    if (!pick && bot->getClass() == CLASS_PRIEST && bot->HasSpell(SPELL_DISPERSION) &&
         botAI->CanCastSpell(SPELL_DISPERSION, bot))
-        spellId = SPELL_DISPERSION;
+        pick.spellId = SPELL_DISPERSION;
 
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    NoteDerived(bot, "bpc.flame", info ? info->SpellName[0] : "none");
-    return spellId;
+    float const taken =
+        bot->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, SPELL_SCHOOL_MASK_FIRE);
+    if (!pick && !bot->HasAura(SPELL_ANTI_MAGIC_SHELL) && damage * taken >= static_cast<float>(bot->GetHealth()) &&
+        ShouldSpendHealthstone(botAI))
+        pick.consumable = "healthstone";
+
+    SpellInfo const* info = pick.spellId ? sSpellMgr->GetSpellInfo(pick.spellId) : nullptr;
+    NoteDerived(bot, "bpc.flame", pick.consumable ? pick.consumable : (info ? info->SpellName[0] : "none"));
+    return pick;
 }
 
 void CallHumanTank(BpcState& st, Player* sender, uint32 now)

@@ -183,9 +183,9 @@ definition alone:
   - Blood Prince Council: `icc bpc tank defensive` (Keleseth's tank through his empowered phase, any
     tank under 40%, class buttons held to 25%, `bpc.defensive`, `bpc.humancall`), `icc bpc lance
     defensive` (a Keleseth stand-in's `GetRaidPersonalDefensive` on `icc.personal` per Shadow Lance),
-    `icc bpc flame defensive` (the Inferno victim's magic row, never Cloak of Shadows, or Dispersion;
-    never an immunity; `bpc.flame`), plus `icc bpc brake`, a `LiveMultiplier` holding non-owners at
-    90% of the empowered prince's owner's threat (frees at 80%);
+    `icc bpc flame defensive` (the Inferno victim's magic row, never Cloak of Shadows, or Dispersion,
+    else a healthstone; never an immunity; `bpc.flame`), plus `icc bpc brake`, a `LiveMultiplier`
+    holding non-owners at 90% of the empowered prince's owner's threat (frees at 80%);
   - Blood-Queen: `icc bql tank defensive` (any tank or damage-dealer mirror under 40%, her holder and
     the mirror in the last minute before Berserk, a damage dealer through `NextPhysicalDefensive`,
     class buttons held to 25%, `bql.defensive`, `bql.humancall`), `icc bql whirl cover` and `icc bql

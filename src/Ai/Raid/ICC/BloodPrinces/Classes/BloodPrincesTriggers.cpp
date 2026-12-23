@@ -46,7 +46,7 @@ bool IccBpcRaidCoverTrigger::IsActive() { return GetBpcRaidCover(botAI) != RaidC
 
 bool IccBpcPrisonDefensiveTrigger::IsActive() { return static_cast<bool>(GetBpcPrisonDefensive(botAI)); }
 
-bool IccBpcFlameDefensiveTrigger::IsActive() { return GetBpcFlameDefensive(botAI) != 0; }
+bool IccBpcFlameDefensiveTrigger::IsActive() { return static_cast<bool>(GetBpcFlameDefensive(botAI)); }
 
 bool IccBpcDispelTrigger::IsActive()
 {

@@ -23,7 +23,7 @@ Ids and damage are 10N/25N/10H/25H where they differ; code remaps a difficulty r
 | Shadow Resonance 71943 | Every 10-15 s a Dark Nucleus 38369 at a random point within 60 yd of him, kept if past 35 yd and inside the room (x > 4585, y 2716-2822), else moved to the farthest such point in sight on that line. Area searches skip it (immunities -363), yet Death and Decay ticks (52212), cleaves and chains land on it; it takes the last unit to hit it directly (500M threat), chases it at 10 yd/s about 4 yd off, and beams 71822 on it within 15 yd: -35% shadow taken, 1k a 3 s tick, one per nucleus. A taunt lends it for 3 s only: it matches the top threat, on a fresh one a healer's from healing its victim. It damages itself (72980, 4k a 3 s tick) and dies in 75 s untouched | Keleseth's tank holds up to 6; nobody else touches them | His owner hits them within 30 yd and walks toward one (`bpc.nucleus`); nobody else or any pet touches one; area damage held near them |
 | Glittering Sparks 71806 → 71807 (72796-72798) | 12-15 s, then every 15-25 s, a 104° cone (10N 60°) 90 yd ahead of Taldaram: fire, then a magic fire DoT and slow, 8 s and 20%, heroic 10 s and 40% | Dispel at once, Mass Dispel on several | The nearest priest or paladin bot within 30 yd dispels each carrier (`bpc.dispel`) |
 | Conjure Flame 71718, Empowered 72040 | 3 s cast at 20 s, then every 20-25 s, or 15 s empowered. A ball 38332 (empowered 38451) appears on him 5 yd up at the cast's start, marks a random player more than 10 yd from him and chases it at 11 yd/s from the cast's end by 1000 threat on the mark (a live Misdirection or Tricks of the Trade on the mark passes it on), then by threat, so healing threat can switch it; on contact Flames 71393 7.5k/10k/10k/12k within 15 yd, through immunities (`SPELL_ATTR0_NO_IMMUNITIES`) | Victim moves away from others | The victim walks 16.5 yd clear of everyone, else to the least crowded node within 28 yd (`bpc.ball`), moving for nothing else; Misdirection and Tricks of the Trade blocked |
-| Ball of Inferno Flame | Carries 71756 (row 2232), 20 stacks on 10-man and 25 on 25-man, each adding 3520/3200/5280/4800 fire to the explosion; every 0.2 s Empowered Flare 71708 1k/1k/1.5k/1.5k hits players within 10 yd, and each player hit takes a stack | Melee in its path, ranged shuffle in, victim runs straight away through ranged; defensive cooldowns on the catch; Aura Mastery (Fire Resistance) before it lands | Before its chase nobody outside 16.5 yd of it walks within (`bpc.wait`); up to 3 soakers that reach its path in time, melee first, stand in it short of the victim and hold there, dealt again when it switches victim (`bpc.soak`); the victim steps straight away (Balls) and spends a magic button or Dispersion on a catch that would leave it under 25% (`bpc.flame`); Aura Mastery (Raid covers) |
+| Ball of Inferno Flame | Carries 71756 (row 2232), 20 stacks on 10-man and 25 on 25-man, each adding 3520/3200/5280/4800 fire to the explosion; every 0.2 s Empowered Flare 71708 1k/1k/1.5k/1.5k hits players within 10 yd, and each player hit takes a stack | Melee in its path, ranged shuffle in, victim runs straight away through ranged; defensive cooldowns on the catch; Aura Mastery (Fire Resistance) before it lands | Before its chase nobody outside 16.5 yd of it walks within (`bpc.wait`); up to 3 soakers that reach its path in time, melee first, stand in it short of the victim and hold there, dealt again when it switches victim (`bpc.soak`); the victim steps straight away (Balls) and spends a magic button or Dispersion on a catch that would leave it under 25%, else a healthstone on a lethal one (`bpc.flame`); Aura Mastery (Raid covers) |
 | Shadow Prison, heroic | Valanar's 73001 ticks on every player each second, and on a moving one 72999 stacks: 350 plus 500 a stack, gone after 10 s still | Move only when needed; a defensive for any long move | Generic movers held all fight; only the encounter's movers and reach move a bot; a personal button on a lethal move (Defensives); at 6 stacks a bot out of every vortex and with no Empowered Shock Vortex cast, ball, soak or bomb walk due moves only to dodge until they clear (`icc bpc prison rest`, `bpc.rest`), a prince's owner only outside Keleseth's phase with all its princes on it and a healer within 38 yd, its nucleus walks held too, not its grab casts in reach |
 
 ## Layout
@@ -179,7 +179,9 @@ state as missing 1 s after the last scan.
   1.5 s out, spends `NextMagicDefensive` or Dispersion, lasting 0.5 s past the predicted catch, when
   Flames plus the ball's stack bonus would leave it under 25%;
   never an immunity (Flames ignores them) or Cloak of Shadows (Flames always hits,
-  `SPELL_ATTR3_ALWAYS_HIT`). On heroic a moving bot spends `GetRaidPersonalDefensive` (`bpc.prison`)
+  `SPELL_ATTR3_ALWAYS_HIT`). With neither ready, a healthstone at 70% health or under if the catch
+  after its running damage cuts would kill it, never under Anti-Magic Shell.
+  On heroic a moving bot spends `GetRaidPersonalDefensive` (`bpc.prison`)
   when Shadow Prison's next 3 ticks at its stacks would leave it under 25%, a prince's owner as a
   victim keeper; Keleseth's owner never in his phase, where its buttons go to his lances.
 - **Externals**: on an Empowered Shadow Lance whose hit, after the victim's shadow resistance and
@@ -489,8 +491,9 @@ None. The old floor snaps (an assist tank 6 yd off the floor, a bomb shooter abo
   25H); on `347e9b710` 336 of 711 25N and 290 of 584 25H melee runners shared, and `vortex spread`
   failed every pull. A shooter whose node is out of the bomb's reach still leaves it mid-cast.
 - A healer node reaches only some tank spots, so a far tank relies on half the healers.
-- No personal defensive on the Inferno catch for a class with no magic row (warlock, hunter, mage, rogue),
-  and no healthstone, a choice from when using one stopped the victim's walk.
+- On the Inferno catch a class with no magic row (warlock, hunter, mage, rogue) has only the
+  healthstone, which saves few: of 150 deaths with no button ready (700 pulls) its 4.3k covered 11, and
+  123 took a ball with stacks left. Soaking is the lever.
 - The soak path is the straight line from the ball to its victim; a kiting victim bends it. The
   fallback node can hop as players move. A victim in the Taldaram-phase stack, 27 yd off his spot,
   leaves about 10 yd of path to soak on, none once he is dragged within 17 yd of it.
@@ -641,7 +644,7 @@ pulls of `eb505e4c1` that had one to judge.
 | `bpc.walkin` | per heroic melee stand-in | `walk` (into Keleseth's melee reach in his phase, once per hold), `wait` (that point under a Shock Vortex), `in`, `none` |
 | `bpc.regain` | per heroic stand-in | `off` (Keleseth off it under 5 s, or this loss's walk done), `walk` (toward 25 yd off him), `wait` (that point under a Shock Vortex), `in` (in taunt reach), `none` (he is on it) |
 | `bpc.bomb`, `bpc.juggle`, `bpc.petbomb` | per duty bot | the bomb, `0` gone; `shoot`, `walk` (into reach before the window) or `wait`; its pet's bomb |
-| `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `away`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button, `safe`, `none`, `idle` |
+| `bpc.ball`, `bpc.soak`, `bpc.flame` | per bot | `plain`/`inferno`, `minion` when the ball is on its totem or minion, then `clear`, `away`, `step`, `fewest`, `none`; soaker `1`/`0`; the Inferno victim's button or `healthstone`, `safe`, `none`, `idle` |
 | `bpc.wait` | per bot | `stop <ball>` (walk toward a waiting Inferno ball stopped), the ball's guid counter |
 | `bpc.prison` | per bot | heroic button on a Shadow Prison move: a cast or item, `covered`, `channel`, `none` |
 | `bpc.hymn` | per priest | `1` dealt Divine Hymn for a landing, `0` released |

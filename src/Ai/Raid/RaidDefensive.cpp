@@ -339,17 +339,6 @@ bool ItemCoolingDown(Player* bot, Item* item)
     return false;
 }
 
-bool HealthstoneReady(PlayerbotAI* botAI)
-{
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    Action* action = context->GetAction("healthstone");
-    if (!action || !action->isPossible() || !action->isUseful())
-        return false;
-
-    std::vector<Item*> const items = context->GetValue<std::vector<Item*>>("inventory items", "healthstone")->Get();
-    return !items.empty() && !ItemCoolingDown(botAI->GetBot(), items.front());
-}
-
 bool PersonalRunning(Player* bot)
 {
     for (uint32 const spellId :
@@ -434,12 +423,27 @@ RaidPersonalPick PickPersonal(PlayerbotAI* botAI, RaidPredictedHit const& hit, c
     if (!pick)
         pick.spellId = Castable(botAI, EncounterHelpers::GetSelfImmunitySpell(bot));
 
-    if (!pick && bot->GetHealthPct() <= HEALTHSTONE_MAX_PCT && HealthstoneReady(botAI))
+    if (!pick && ShouldSpendHealthstone(botAI))
         pick.consumable = "healthstone";
 
     return pick;
 }
 }  // namespace
+
+bool ShouldSpendHealthstone(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->GetHealthPct() > HEALTHSTONE_MAX_PCT)
+        return false;
+
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    Action* action = context->GetAction("healthstone");
+    if (!action || !action->isPossible() || !action->isUseful())
+        return false;
+
+    std::vector<Item*> const items = context->GetValue<std::vector<Item*>>("inventory items", "healthstone")->Get();
+    return !items.empty() && !ItemCoolingDown(bot, items.front());
+}
 
 // A passive talent is only in the talent map, never the spell map HasSpell reads
 bool RaidHasDivineGuardian(Player* paladin)

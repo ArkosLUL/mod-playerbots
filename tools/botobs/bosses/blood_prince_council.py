@@ -87,9 +87,10 @@ What the generic views miss here:
   minion, then `clear` (nobody in reach of the explosion), `away` (an Inferno victim walking straight
   away from its ball), `step` (walking clear), `fewest` (walking to the least crowded node) or `none`.
   `bpc.soak` is `1` on a soaker of the live Ball of Inferno Flame; `bpc.flame` is the Inferno victim's
-  button, `safe` when the explosion leaves it above a quarter, `none` with nothing to cast, `idle`
-  otherwise. `bpc.wait` is `stop <ball>` when a bot 16.5 yd or more off a Ball of Inferno Flame that
-  is not chasing yet was stopped walking to within 16.5 yd of it; `<ball>` is the ball's guid counter.
+  button or `healthstone`, `safe` when the explosion leaves it above a quarter, `none` with neither,
+  `idle` otherwise. `bpc.wait` is `stop <ball>` when a bot 16.5 yd or more off a Ball of Inferno Flame
+  that is not chasing yet was stopped walking to within 16.5 yd of it; `<ball>` is the ball's guid
+  counter.
 - **`--infernos` is what put an Inferno ball's Flames in the raid**: the core marks its victim at
   birth among players more than 10 yd from Taldaram and chases 3 s later. `redirect` is a first
   victim that a live Misdirection or Tricks of the Trade passed the ball's threat to (the core

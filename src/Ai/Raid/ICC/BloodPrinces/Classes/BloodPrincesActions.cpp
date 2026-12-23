@@ -190,14 +190,15 @@ bool IccBpcCastPrisonDefensiveAction::Execute(Event /*event*/)
 
 bool IccBpcCastFlameDefensiveAction::Execute(Event /*event*/)
 {
-    uint32 const spellId = GetBpcFlameDefensive(botAI);
-    if (!spellId)
+    RaidPersonalPick const pick = GetBpcFlameDefensive(botAI);
+    if (!pick)
         return false;
 
     if (bot->IsNonMeleeSpellCast(false))
         bot->InterruptNonMeleeSpells(false);
 
-    return botAI->CastSpell(spellId, bot);
+    return pick.consumable ? botAI->DoSpecificAction(pick.consumable, Event(), true)
+                           : botAI->CastSpell(pick.spellId, bot);
 }
 
 bool IccBpcDispelAction::Execute(Event /*event*/)

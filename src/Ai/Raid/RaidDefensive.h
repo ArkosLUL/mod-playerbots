@@ -102,4 +102,6 @@ struct RaidPersonalPick
 RaidPersonalPick GetRaidPersonalDefensive(PlayerbotAI* botAI, RaidDefensiveScope const& scope,
                                           RaidPredictedHit const* hit);
 
+bool ShouldSpendHealthstone(PlayerbotAI* botAI);
+
 #endif
