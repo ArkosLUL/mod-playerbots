@@ -78,6 +78,9 @@ bool InSight(Player* bot, Position const& from, Unit const* target)
 
 bool SeesFight(LkState const& st, Player* bot, Position const& spot, Unit const* target)
 {
+    if (st.phase != IccLichKingPhaseId::One)
+        return true;
+
     return (!target || InSight(bot, spot, target)) && InSight(bot, spot, PlaceOf(st, RingLine::Middle).at);
 }
 
