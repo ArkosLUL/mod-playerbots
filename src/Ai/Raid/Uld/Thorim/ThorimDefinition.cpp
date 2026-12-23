@@ -9,6 +9,7 @@
 #include "BossAuraActions.h"
 #include "BossAuraTriggers.h"
 #include "BossResistanceMultipliers.h"
+#include "EncounterHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -102,6 +103,18 @@ bool ThorimBalconyWalk(PlayerbotAI* botAI)
         return false;
 
     return IsThorimBalconyAdvanceDue(botAI, bot);
+}
+
+bool ThorimBalconyWait(PlayerbotAI* botAI) { return ThorimBalconyHeld(botAI, botAI->GetBot()); }
+
+bool ThorimBalconyBoosted(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->HasAura(EncounterHelpers::NITRO_BOOSTS_SPEED_SPELL) && ThorimBalconyWalk(botAI);
+}
+
+bool ThorimBalconyCatRun(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetShapeshiftForm() == FORM_CAT && ThorimBalconyWalk(botAI);
 }
 
 bool ThorimFrostAuraHeld(PlayerbotAI* botAI) { return IsThorimFrostAuraPaladin(botAI->GetBot()); }
@@ -232,6 +245,11 @@ void DefineThorim(EncounterBuilder& e)
                   Family::Attack | Family::Reach | Family::ReachHeal | Family::AvoidAoe,
                   {ThorimBalconyAdvanceAction::Name});
     e.Multiplier<ThorimBalconyGuardMultiplier>(Family::Attack | Family::Reach | Family::ReachHeal);
+    e.Block("thorim balcony wait", Role::Any, ThorimBalconyWait,
+            PICKERS | Family::AttackRti | Family::PetAttack | Family::Melee | Family::Charge | Family::Taunt);
+    e.Multiplier<ThorimBalconyWaitCastHoldMultiplier>(Family::Spell);
+    e.Block("thorim balcony boost hold", Role::Any, ThorimBalconyBoosted, 0, {"sprint", "dash"});
+    e.Block("thorim balcony cat form hold", Role::Dps, ThorimBalconyCatRun, 0, {"caster form"});
 
     e.OwnMovement("thorim lever wait", Role::Any, ThorimLeverWait, Family::Attack | Family::AvoidAoe,
                   {ThorimGauntletLeverAction::Name});

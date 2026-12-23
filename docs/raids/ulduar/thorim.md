@@ -155,6 +155,13 @@ centre → east wall → centre. The chain's worst leg clears a bunny by **15.8 
   seconds. Passing a waypoint's y counts as reaching it, as the hallway runs one way, and arrival at the
   last one is a latch: on the platform the squad drifts while fighting, and re-anchoring it every tick
   would fight `reach melee`.
+- **`BALCONY_2` and `BALCONY_4` turn within 2 yd** (`ULDUAR_THORIM_BALCONY_CORNER_TOLERANCE`), the rest
+  within 6: turning 6 yd early at those two cut the corner to 13.6-14.5 yd off a bunny and stunned 2 bots
+  in 61 pulls.
+- **Speed cannot cut a corner** (`RushThorimBalcony`: Nitro Boosts, once they end a rogue's Sprint or a
+  cat's Dash, none on the last leg): each leg is one pathed walk ending on its waypoint, and the next is
+  ordered only from inside that waypoint's tolerance. The class strategies' own Sprint and Dash wait for
+  the boots to end, and a cat stays in form.
 - **The drop to the arena still walks the chain once Thorim is down.** The jump edge sits on the
   centreline with both bunnies, and taken straight, ten bots stood 5-12 yd off a bunny, stunned up to 15 s.
 - **The jump fires on distance to `ULDUAR_THORIM_JUMP_START_POINT`, never on the step latch alone**: a
@@ -192,9 +199,22 @@ again, a latch left from an earlier pull reads as past it from the Giant's ramp)
 waypoint a chase to him crosses a Paralytic Field, and from the corridor it pulls a bot 150 yd out of
 its lane. The jump edge is 8.9 yd from him, inside his 9.08 yd melee reach, so the walk's end is the
 firing spot. Every other bot stays off him and Sif while he is up there (`ThorimDpsTargetAllowed`,
-`ThorimBalconyGuardMultiplier`, the arena target guard). A real player changes nothing: the first
-corridor bot there starts phase 2 if he has not. Measured once (25-man): the first corridor bot to
-latch `BALCONY_5` picked him 0.3 s later, and phase 2 started 3.4 s after the pick.
+`ThorimBalconyGuardMultiplier`, the arena target guard).
+
+**Whoever arrives first waits there for the gauntlet tank** (user: no phase 2 with him nowhere near the
+balcony). `thorim.balconyrelease` latches why the wait ended, after the Giant's death:
+
+- 1: a living corridor tank, bot or real player, is within 10 yd of the jump
+  (`ULDUAR_THORIM_BALCONY_TANK_AT_JUMP`).
+- 2: Sif is about to leave: 6 s or less of Touch of Dominion left (`ULDUAR_THORIM_DOMINION_LEAD_MS`).
+  A bot latching `BALCONY_5` starts phase 2 in 3.1 s (p50; 5.4 at most). Once she has left (62565 on
+  him) waiting costs nothing, so only Thorim's own 5 min limit ends the wait, 20 s before it
+  (`ULDUAR_THORIM_DOMINION_MISSED_WAIT_MS`).
+- 3: no corridor tank lives. 4: neither aura is on him, so there is no clock to wait by.
+
+Until then no hit of any kind reaches him: `thorim balcony wait` holds pickers, pet attacks, melee,
+charges and taunts, `ThorimBalconyWaitCastHoldMultiplier` every harmful cast (heals pass), and
+`ThorimStrayPets` recalls a pet already on him. A real player who hits him still starts phase 2.
 
 The healer split (arena 13 bodies / 1.48 M / 2 healers against gauntlet 11 / 0.69 M / 2) is left
 uneven on purpose: the gauntlet's clock is the lever, not its survivability.

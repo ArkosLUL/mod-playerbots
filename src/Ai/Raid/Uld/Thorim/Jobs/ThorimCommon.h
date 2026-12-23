@@ -54,6 +54,8 @@ enum UlduarThorimIds
     SPELL_THORIM_CHAIN_LIGHTNING_10 = 62131,
     SPELL_THORIM_CHAIN_LIGHTNING_25 = 64390,
     SPELL_THORIM_LEVER_OPENING = 68398,
+    SPELL_THORIM_TOUCH_OF_DOMINION = 62507,
+    SPELL_THORIM_DOMINION_MISSED = 62565,
 
     NPC_SIF = 33196,
     NPC_SIF_BLIZZARD = 32879,
@@ -281,6 +283,15 @@ enum class ThorimSquad : uint8
     None,
     Arena,
     Gauntlet
+};
+
+enum class ThorimBalconyRelease : uint8
+{
+    Held,
+    Tank,
+    Timer,
+    NoTank,
+    NoClock
 };
 
 enum class ThorimPhase2Role : uint8

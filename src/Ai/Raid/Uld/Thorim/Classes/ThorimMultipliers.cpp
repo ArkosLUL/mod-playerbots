@@ -113,6 +113,29 @@ float ThorimBalconyGuardMultiplier::GetValue(Action* action)
     return target->GetEntry() == NPC_SIF ? 0.0f : 1.0f;
 }
 
+float ThorimBalconyWaitCastHoldMultiplier::GetValue(Action* action)
+{
+    if (!action || !ThorimBalconyHeld(botAI, bot))
+        return 1.0f;
+
+    auto const classify = [action]
+    {
+        Facts facts;
+        if (!dynamic_cast<CastHealingSpellAction*>(action))
+            facts.cast = dynamic_cast<CastSpellAction*>(action);
+
+        return facts;
+    };
+
+    Facts& facts = _facts.Get(action, classify);
+    if (!facts.cast)
+        return 1.0f;
+
+    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && !info->IsPositive() ? 0.0f : 1.0f;
+}
+
 static bool ThorimSpellPinsFeet(PlayerbotAI* botAI, Player* bot, CastSpellAction* cast, RaidSpellIdRef& spellIdRef)
 {
     if (!cast)

@@ -9,9 +9,12 @@
 #include <algorithm>
 #include <array>
 
+#include "EncounterHelpers.h"
 #include "GameObject.h"
+#include "Group.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "SpellAuras.h"
 #include "ThorimSquads.h"
 #include "ThorimState.h"
 
@@ -28,14 +31,65 @@ std::array<Position const*, ULDUAR_THORIM_BALCONY_WAYPOINTS> const balconyWaypoi
     &ULDUAR_THORIM_JUMP_START_POINT,
 }};
 
+// an early turn at waypoints 2 and 4 cuts into the Paralytic Fields beside them
+constexpr std::array<float, ULDUAR_THORIM_BALCONY_WAYPOINTS> balconyArriveTolerance = {{
+    ULDUAR_THORIM_BALCONY_ARRIVE_TOLERANCE,
+    ULDUAR_THORIM_BALCONY_CORNER_TOLERANCE,
+    ULDUAR_THORIM_BALCONY_ARRIVE_TOLERANCE,
+    ULDUAR_THORIM_BALCONY_CORNER_TOLERANCE,
+    ULDUAR_THORIM_BALCONY_ARRIVE_TOLERANCE,
+    ULDUAR_THORIM_BALCONY_ARRIVE_TOLERANCE,
+}};
+
 bool ThorimBalconyWaypointReached(Player const* bot, uint8 index)
 {
     if (bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
         return false;
 
     Position const& here = GetThorimBalconyWaypoint(index);
-    return bot->GetExactDist2d(&here) <= ULDUAR_THORIM_BALCONY_ARRIVE_TOLERANCE ||
-           bot->GetPositionY() > here.GetPositionY();
+    return bot->GetExactDist2d(&here) <= balconyArriveTolerance[index] || bot->GetPositionY() > here.GetPositionY();
+}
+
+bool AtThorimJump(Player const* who)
+{
+    return who->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD &&
+           (who->GetExactDist2d(&ULDUAR_THORIM_JUMP_START_POINT) <= ULDUAR_THORIM_BALCONY_TANK_AT_JUMP ||
+            who->GetPositionY() > ULDUAR_THORIM_JUMP_START_POINT.GetPositionY());
+}
+
+ThorimBalconyRelease FindThorimBalconyRelease(ThorimEncounterState const& state, PlayerbotAI* botAI, Player* bot)
+{
+    bool tank = false;
+    if (Group* group = bot->GetGroup())
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!MemberCounts(member, bot->GetInstanceId()) || !PlayerbotAI::IsTank(member) ||
+                SquadOf(state, member) != ThorimSquad::Gauntlet)
+                continue;
+
+            if (AtThorimJump(member))
+                return ThorimBalconyRelease::Tank;
+
+            tank = true;
+        }
+
+    if (!tank)
+        return ThorimBalconyRelease::NoTank;
+
+    Unit* boss = GetThorim(botAI);
+    if (!boss)
+        return ThorimBalconyRelease::Held;
+
+    bool late = false;
+    if (Aura const* channel = boss->GetAura(SPELL_THORIM_TOUCH_OF_DOMINION))
+        late = channel->GetDuration() <= ULDUAR_THORIM_DOMINION_LEAD_MS;
+    else if (Aura const* missed = boss->GetAura(SPELL_THORIM_DOMINION_MISSED))
+        late = missed->GetMaxDuration() - missed->GetDuration() >= ULDUAR_THORIM_DOMINION_MISSED_WAIT_MS;
+    else
+        return ThorimBalconyRelease::NoClock;
+
+    return late ? ThorimBalconyRelease::Timer : ThorimBalconyRelease::Held;
 }
 
 constexpr uint32 THORIM_SECOND_COLOSSUS_DOORS_ENTRY = 194558;
@@ -85,11 +139,34 @@ bool ThorimBalconyHitAllowed(PlayerbotAI* botAI, Player* bot)
         return false;
 
     ThorimEncounterState const* state = ThorimStateOf(bot);
-    if (!state)
+    if (!state || state->balconyRelease.Get() == ThorimBalconyRelease::Held)
         return false;
 
     auto const itr = state->balconyStep.find(bot->GetGUID());
     return itr != state->balconyStep.end() && itr->second >= ULDUAR_THORIM_BALCONY_WAYPOINTS - 1;
+}
+
+bool ThorimBalconyHeld(PlayerbotAI* botAI, Player* bot)
+{
+    return ThorimBalconyWaypointReached(bot, 0) && IsThorimBalconyAdvanceDue(botAI, bot) &&
+           ThorimSplitActive(botAI) && !ThorimBalconyHitAllowed(botAI, bot);
+}
+
+bool RushThorimBalcony(PlayerbotAI* botAI, Player* bot, uint8 step)
+{
+    if (step >= ULDUAR_THORIM_BALCONY_WAYPOINTS - 1 || bot->HasAura(EncounterHelpers::NITRO_BOOSTS_SPEED_SPELL))
+        return false;
+
+    if (EncounterHelpers::NitroBoostsReady(bot))
+        return EncounterHelpers::UseNitroBoosts(bot);
+
+    if (bot->getClass() == CLASS_ROGUE && botAI->CanCastSpell("sprint", bot))
+        return botAI->CastSpell("sprint", bot);
+
+    if (bot->GetShapeshiftForm() == FORM_CAT && botAI->CanCastSpell("dash", bot))
+        return botAI->CastSpell("dash", bot);
+
+    return false;
 }
 
 Position const& GetThorimBalconyWaypoint(uint8 index)
@@ -120,6 +197,10 @@ void RefreshThorimBalconyLookups(ThorimEncounterState& state, PlayerbotAI* botAI
 
     if (ThorimBalconyChecksGiant(botAI, bot))
         RefreshThorimRuneGiant(state, bot);
+
+    if (state.balconyRelease.Get() == ThorimBalconyRelease::Held && ThorimSplitActive(botAI) &&
+        ThorimBalconyOpen(botAI, bot))
+        state.balconyRelease = FindThorimBalconyRelease(state, botAI, bot);
 }
 
 uint8 ThorimAdvanceBalconyStep(Player* bot)

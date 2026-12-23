@@ -423,8 +423,13 @@ bool ThorimBalconyAdvanceAction::Execute(Event /*event*/)
 
     Position const& waypoint = GetThorimBalconyWaypoint(step);
 
-    return MoveTo(bot->GetMapId(), waypoint.GetPositionX(), waypoint.GetPositionY(), waypoint.GetPositionZ(), false,
-                  false, false, true, MovementPriority::MOVEMENT_COMBAT, true);
+    bool const walked = MoveTo(bot->GetMapId(), waypoint.GetPositionX(), waypoint.GetPositionY(),
+                               waypoint.GetPositionZ(), false, false, false, true,
+                               MovementPriority::MOVEMENT_COMBAT, true);
+    if (walked || bot->isMoving())
+        RushThorimBalcony(botAI, bot, step);
+
+    return walked;
 }
 
 bool ThorimRunicSmashAction::isUseful()

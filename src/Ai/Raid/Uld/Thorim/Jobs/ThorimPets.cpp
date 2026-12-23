@@ -14,6 +14,7 @@
 #include "PetDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "ThorimBalcony.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
 #include "ThorimStands.h"
@@ -46,6 +47,7 @@ bool ThorimStrayPets(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out)
         return false;
 
     Position const& centre = ULDUAR_THORIM_NEAR_ARENA_CENTER;
+    Unit* const spared = squad == ThorimSquad::Gauntlet && ThorimBalconyHeld(botAI, bot) ? GetThorim(botAI) : nullptr;
 
     for (Unit* pet : bot->m_Controlled)
     {
@@ -64,7 +66,8 @@ bool ThorimStrayPets(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out)
                                                 ULDUAR_THORIM_ARENA_LEASH_RADIUS;
         else
             home = pet->GetExactDist2d(bot->GetPositionX(), bot->GetPositionY()) <=
-                   ULDUAR_THORIM_PET_OWNER_LEASH_RADIUS;
+                       ULDUAR_THORIM_PET_OWNER_LEASH_RADIUS &&
+                   (!spared || pet->GetVictim() != spared);
 
         if (home)
             continue;
