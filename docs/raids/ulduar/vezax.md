@@ -529,7 +529,8 @@ on the first** (the user's choice). The surge timer (63 s, shifted 12 s by the s
 casts at +16 and +79 s of the Animus; the second, the late surge, comes with healers at 0-35% mana and
 ~38 Profound Darkness stacks. Icebound Fortitude and Shield Wall come back after 2 min, so the first gets
 them, and 8 of 24 DK and warrior main tanks that reached the late one died in it without them (windows
-11-26); saving them for it would leave the first bare, where a replay put about a third under 25%. So:
+11-26); saving them for it would leave the first bare, where a replay put about a third under 25%. With
+the rules below no main tank died in the 30 late surges on `9aed8c1b4`:
 
 - the surge node also casts Vampiric Blood (60 s), back for each surge 63 s later unless the class node
   spends it at critical health between: in windows 11-27 it did, 2-8 s before 7 late surges, which the
@@ -601,7 +602,8 @@ death. Both are vapor self-casts, 63145 and 63323 (only from `JustDied`), caught
 
 **Other dps burst cooldowns wait for the Animus unless back before it** (`vezax burst for the animus
 multiplier`, the user's rule; the shared burst names, lust and a priest's Shadowfiend aside). Left
-free, 39-42 of a pull's 41-43 were down at the spawn in windows 25-27.
+free, 39-42 of a pull's 41-43 were down at the spawn in windows 25-27 and the Animus lost 1.08-1.35 %/s
+in its first 30 s; under the rule 18% were down on `9aed8c1b4` and it lost a median 1.37.
 
 - **Before the summon** a dps bot fires one only if it comes back by the expected spawn plus 5 s, the
   shared gate's tank dwell: no burst reached the Animus sooner than +6.1 s on the old 2s lead. So a
@@ -711,10 +713,6 @@ does nothing; a soulstoned main tank comes back with no threat.
 
 **A human main tank steps out alone.** A crash aimed at a human melee past the limit still lands on
 whoever stands with him; bots dodge it, the main tank does not.
-
-**Neither the late surge's externals nor the burst hold has been read in the field**: Vezax passed
-on the first build with both, and no lane read its pulls with `--surge` (main tank deaths in that
-surge) or `--burst` (the Animus's pace).
 
 ## Test runs
 
