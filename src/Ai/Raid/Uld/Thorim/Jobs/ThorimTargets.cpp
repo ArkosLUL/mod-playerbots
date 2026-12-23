@@ -81,6 +81,14 @@ void GatherThorimEncounterTargets(PlayerbotAI* botAI, ThorimEncounterTargets& ou
     }
 }
 
+namespace
+{
+bool ThorimPackLeftToOthers(PlayerbotAI* botAI, Player* bot, Unit const* mob)
+{
+    return !mob->IsInCombat() && IsThorimCorridorMob(mob) && !ThorimMayOpenPack(botAI, bot, mob);
+}
+}
+
 bool ThorimDpsTargetAllowed(PlayerbotAI* botAI, Unit* target)
 {
     if (!target || !target->IsAlive())
@@ -90,8 +98,12 @@ bool ThorimDpsTargetAllowed(PlayerbotAI* botAI, Unit* target)
     if (!boss || boss->GetPositionZ() < ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
         return true;
 
+    Player* bot = botAI->GetBot();
     if (target == boss)
-        return ThorimBalconyHitAllowed(botAI, botAI->GetBot());
+        return ThorimBalconyHitAllowed(botAI, bot);
+
+    if (PlayerbotAI::IsDps(bot) && ThorimPackLeftToOthers(botAI, bot, target))
+        return false;
 
     return target->GetEntry() != NPC_SIF;
 }
@@ -155,8 +167,7 @@ void DropIdleGauntletMobsWhileFighting(ThorimEncounterTargets& targets)
 
 void DropPacksLeftToOthers(PlayerbotAI* botAI, Player* bot, ThorimEncounterTargets& targets)
 {
-    auto const left = [botAI, bot](Unit* unit)
-    { return !unit->IsInCombat() && IsThorimCorridorMob(unit) && !ThorimMayOpenPack(botAI, bot, unit); };
+    auto const left = [botAI, bot](Unit* unit) { return ThorimPackLeftToOthers(botAI, bot, unit); };
     std::erase_if(targets.acolytes, left);
     std::erase_if(targets.guards, left);
 }
