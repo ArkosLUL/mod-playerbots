@@ -68,7 +68,7 @@ What the generic views miss here:
 - **Winter picks come from `lk.target`** by the picked unit's entry, Ice Sphere or Raging Spirit,
   whatever the rule is called. The sphere guards are `lk.stand` `winter guard`, the Quake hold `quake`.
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
-  `hold` waits with none. `--traps` names, per fresh dodge (one after a value other than a dodge), the
+  `hold` waits with none. `step` leaves the trap the raid steps on for towards the bot's next place. `--traps` names, per fresh dodge (one after a value other than a dodge), the
   bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
 - **`lk.pickup` is the ghoul holder's pickup**: the rule (`dnd`, `grip`, `boil`, `shield`, `defense`,
   `clap`, `throw`, `swipe`, `faerie`) with the ghoul or the member whose ghouls it taunts, or
@@ -1681,7 +1681,7 @@ def show_traps(trace: Trace) -> None:
     if not heroic(trace) and "lk.trap" not in emitted_keys(trace):
         print("  Shadow Traps are heroic only")
         return
-    show_duty(trace, "lk.trap", "dodges, reach walks and holds, the traps")
+    show_duty(trace, "lk.trap", "dodges, walks on for a step, reach walks and holds, the traps")
     returns = trap_returns(trace)
     print(f"  fresh dodges by the last walk in the {TRAP_RETURN_MS / 1000:.1f} s before: "
           + (", ".join(f"{by} {count}" for by, count in returns.most_common()) or "none"))

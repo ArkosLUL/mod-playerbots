@@ -1103,7 +1103,7 @@ class Traps(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_traps, load(pull())), (
             "TRAPS\n"
-            "  lk.trap per bot: dodges, reach walks and holds, the traps\n"
+            "  lk.trap per bot: dodges, walks on for a step, reach walks and holds, the traps\n"
             "    Arcane  dodge 2  on Shadow Trap\n"
             "    Mend  dodge 1  on Shadow Trap\n"
             "    Shiv  hold 1, reach 1  on Shadow Trap\n"

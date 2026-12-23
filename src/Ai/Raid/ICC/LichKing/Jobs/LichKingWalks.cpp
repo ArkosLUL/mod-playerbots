@@ -581,9 +581,9 @@ void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit*
 
     std::vector<Player*> const members = LkMembersOnMap(bot);
     UpdateQuakeWalk(st, bs, bot);
+    UpdateStand(st, bs, bot, boss, now);
     UpdateTrap(st, bs, bot, boss, now);
     UpdatePlague(st, bs, bot, members, now);
-    UpdateStand(st, bs, bot, boss, now);
     UpdateTrapReach(st, bs, bot, pick, now);
     UpdateBoundary(st, bs, bot, pick, boss);
 

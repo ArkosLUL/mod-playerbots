@@ -108,6 +108,7 @@ struct TrapInfo
 {
     ObjectGuid guid;
     Position pos;
+    uint32 seenMs = 0;
 };
 
 struct TauntDuty
@@ -176,6 +177,7 @@ struct LkBotState
     std::string standNote = "none";
 
     bool trap = false;
+    bool trapStep = false;
     ObjectGuid trapGuid;
     Position trapSpot;
     uint32 trapBlockedMs = 0;

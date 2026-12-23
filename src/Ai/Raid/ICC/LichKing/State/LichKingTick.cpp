@@ -88,6 +88,7 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     st.adds.clear();
     st.spirits.clear();
     st.spheres.clear();
+    std::vector<TrapInfo> const oldTraps = std::move(st.traps);
     st.traps.clear();
 
     auto const found = [&](uint32 entry)
@@ -199,7 +200,11 @@ void Scan(LkState& st, Creature* boss, uint32 now)
     }
 
     for (Creature* trap : found(NPC_LK_SHADOW_TRAP))
-        st.traps.push_back({trap->GetGUID(), trap->GetPosition()});
+    {
+        auto const known = std::find_if(oldTraps.begin(), oldTraps.end(),
+                                        [&](TrapInfo const& old) { return old.guid == trap->GetGUID(); });
+        st.traps.push_back({trap->GetGUID(), trap->GetPosition(), known != oldTraps.end() ? known->seenMs : now});
+    }
 }
 
 IccLichKingPhaseId RaidPhaseOf(Creature* boss, std::vector<Player*> const& members, bool pastThree, uint8 winters)
@@ -280,7 +285,7 @@ void NoteBot(LkState const& st, LkBotState const& bs, Player* bot)
     {
         std::string trap = "none";
         if (bs.trap)
-            trap = Tag("dodge", bs.trapGuid);
+            trap = Tag(bs.trapStep ? "step" : "dodge", bs.trapGuid);
         else if (bs.reach)
             trap = Tag(bs.reachValid ? "reach" : "hold", bs.reachTrap);
 
