@@ -237,17 +237,18 @@ enum ManaOilId
 
 enum OffensivePotionId
 {
-    HASTE_POTION            = 22838,
-    INSANE_STRENGTH_POTION  = 22828,
-    DESTRUCTION_POTION      = 22839,
-    POTION_OF_SPEED         = 40211,
-    POTION_OF_WILD_MAGIC    = 40212
+    ITEM_HASTE_POTION            = 22838,
+    ITEM_INSANE_STRENGTH_POTION  = 22828,
+    ITEM_DESTRUCTION_POTION      = 22839,
+    ITEM_POTION_OF_SPEED         = 40211,
+    ITEM_POTION_OF_WILD_MAGIC    = 40212
 };
 
 // Single source of truth for the offensive-potion id set. The item visitor and the trigger both
 // derive from this, so adding a potion here is the only edit needed for them to recognise it.
 inline constexpr std::array<uint32, 5> OFFENSIVE_POTION_IDS = {
-    HASTE_POTION, INSANE_STRENGTH_POTION, DESTRUCTION_POTION, POTION_OF_SPEED, POTION_OF_WILD_MAGIC};
+    ITEM_HASTE_POTION, ITEM_INSANE_STRENGTH_POTION, ITEM_DESTRUCTION_POTION, ITEM_POTION_OF_SPEED,
+    ITEM_POTION_OF_WILD_MAGIC};
 
 inline bool IsOffensivePotionId(uint32 itemId)
 {

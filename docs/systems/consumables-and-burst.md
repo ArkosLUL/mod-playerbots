@@ -157,6 +157,7 @@ The potion's trigger waits on its own because outside the raids above nothing el
 
 Stocking lives inside `PlayerbotFactory::InitPotions()`, so it inherits every existing call site —
 `MaintenanceAction` (including the `AltMaintenancePotions` path) and `AutoMaintenanceOnLevelupAction`.
+Call it after `InitTalentsTree`: the spec picks the potion.
 
 | Level band | Melee / physical | Caster |
 |---|---|---|
@@ -178,15 +179,17 @@ oil vs sharpening stone, so the two stay consistent.
 
 `"offensive potion"` in `burstCooldownNames` buys the trash hold, `UseOffensivePotion` in
 `IsDpsCooldownAction` every per-boss window. The `OffensivePotionTrigger` expresses "want to" (DPS, in
-combat, boss target) behind its own dwell (above); the multipliers decide "not yet".
+combat, boss target) behind its own dwell (above); the multipliers decide "not yet". A window that
+opens at the pull and again later (Illidan) must hold the potion for the later one.
 
 **An instant consumable doesn't stop a moving bot.** `UseItemAction::UseItem` stops a moving bot and
 fails, so on any walk that yields its tick the action re-fired every tick and stopped it every time,
 never using the item (Yogg-Saron ranged crossed the brain level at ~3 yd/s that way). Consumables
 whose spells all lack a cast time, a channel and an aura that moving breaks (`CanUseOnTheMove`:
-healthstones, mana gems, flasks, nearly every potion, elixir and scroll) skip the stop; food, drink,
-bandages, cast-time items and non-consumables keep it
-([pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops)).
+healthstones, mana gems, flasks, nearly every potion, elixir and scroll) skip the stop; food, drink
+and instant non-consumables keep it
+([pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops)). Bandages and cast-time items
+never reach it: `CanCastSpell` refuses them while the bot walks on.
 
 **Expansion gating.** `RequiredLevel` alone would let a level-68-70 bot drink WotLK potions.
 `RandomItemMgr::IsAllowedForLevelExpansion(itemId, level)` is the shared rule: up to level 60 an item

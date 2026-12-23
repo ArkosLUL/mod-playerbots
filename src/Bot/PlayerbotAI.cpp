@@ -5746,12 +5746,14 @@ bool RangedWeaponNeedsAmmo(Player* bot) { return !bot->HasAura(SPELL_REQUIRES_NO
 
 std::vector<uint32> const& GetOffensivePotionLadder(Player* bot)
 {
-    static std::vector<uint32> const casterLadder = {POTION_OF_WILD_MAGIC, DESTRUCTION_POTION, HASTE_POTION};
-    static std::vector<uint32> const hasteCasterLadder = {POTION_OF_SPEED, HASTE_POTION};
+    static std::vector<uint32> const casterLadder = {ITEM_POTION_OF_WILD_MAGIC, ITEM_DESTRUCTION_POTION,
+                                                     ITEM_HASTE_POTION};
+    static std::vector<uint32> const hasteCasterLadder = {ITEM_POTION_OF_SPEED, ITEM_HASTE_POTION};
     // Insane Strength only converts to attack power for Strength classes; agility melee get next
     // to nothing from it, so they fall straight through to the class-neutral Haste Potion.
-    static std::vector<uint32> const strengthLadder = {POTION_OF_SPEED, INSANE_STRENGTH_POTION, HASTE_POTION};
-    static std::vector<uint32> const agilityLadder = {POTION_OF_SPEED, HASTE_POTION};
+    static std::vector<uint32> const strengthLadder = {ITEM_POTION_OF_SPEED, ITEM_INSANE_STRENGTH_POTION,
+                                                       ITEM_HASTE_POTION};
+    static std::vector<uint32> const agilityLadder = {ITEM_POTION_OF_SPEED, ITEM_HASTE_POTION};
 
     if (PlayerbotAI::IsCaster(bot, true))
     {
