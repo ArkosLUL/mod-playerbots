@@ -33,6 +33,7 @@ namespace
 {
 constexpr uint32 UNCHAINED_HOLD_STACKS = 3;
 constexpr uint32 UNCHAINED_LAST_STACKS = 2;
+constexpr uint32 UNCHAINED_LAST_HEALER_STACKS = 4;
 constexpr float UNCHAINED_FREE_PCT = 5.0f;
 constexpr float UNCHAINED_CAST_REACH = 50.0f;
 constexpr uint32 CHILLED_STOP_STACKS = 6;
@@ -59,6 +60,7 @@ constexpr Polar LAST_HEAL_SPOTS[] = {{286.0f, 41.0f}, {286.0f, 39.0f}, {284.0f, 
 constexpr uint16 LAST_HEAL_SLOT = 1;
 constexpr uint16 LAST_RAID_SLOT = 2;
 constexpr uint16 LAST_SHUT_SLOT = 3;
+constexpr uint16 LAST_MOVED_SLOT = 5;
 constexpr uint32 LAST_SHED_STACKS = 3;
 constexpr int32 LAST_SHED_LEAD_MS = 5000;
 constexpr int32 LAST_OUT_LEAST_MS = 8000;
@@ -128,9 +130,14 @@ void UpdatePurge(SgBotState& bs, Player* bot, Unit* boss, bool cloak)
 
 bool Crowded(SgState const& st, Player* bot)
 {
+    float const keep = HealsFromPlace(st, bot) ? CARRIER_CROWD : BACKLASH_KEEP;
     return std::any_of(st.nonCarriers.begin(), st.nonCarriers.end(),
-                       [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
+                       [&](Position const& pos) { return bot->GetExactDist2d(pos) <= keep; });
 }
+
+bool FarShadowStands(SgState const& st) { return st.phase == IccSindragosaPhaseId::Last && st.stands.farValid; }
+bool InFarShadow(SgState const& st, uint16 slot) { return slot == LAST_RAID_SLOT && FarShadowStands(st); }
+bool FarHides(SgState const& st, uint16 slot) { return InFarShadow(st, slot) && !st.stands.farSeen; }
 
 bool CarrierSpotOf(SgState const& st, ObjectGuid const& guid, uint16 slot, Position& out)
 {
@@ -156,7 +163,7 @@ bool HealPlace(uint16 slot) { return slot == LAST_HEAL_SLOT || slot == LAST_RAID
 bool ShutSlot(SgState const& st, uint16 slot, bool healer)
 {
     return st.phase == IccSindragosaPhaseId::Last &&
-           (slot == LAST_SHUT_SLOT || (slot == LAST_HEAL_SLOT && !healer));
+           (slot == LAST_SHUT_SLOT || (!healer && (slot == LAST_HEAL_SLOT || InFarShadow(st, slot))));
 }
 
 bool Relays(SgState const& st, Player* member)
@@ -190,20 +197,15 @@ bool LastGripNear(SgState const& st, uint32 now)
 
 bool RelayStops(SgState const& st, Player* member, Creature* boss, uint32 now)
 {
-    return !HealsFromPlace(st, member) || IsBeaconed(member) || LastGripNear(st, now) || ShedNear(st, member, boss) ||
-           std::any_of(st.carrying.begin(), st.carrying.end(),
-                       [&](std::pair<ObjectGuid, Position> const& other)
-                       {
-                           return other.first != member->GetGUID() &&
-                                  member->GetExactDist2d(other.second) <= CARRIER_CROWD;
-                       });
+    return !HealsFromPlace(st, member) || IsBeaconed(member) || LastGripNear(st, now) ||
+           (!FarHides(st, st.unchained.at(member->GetGUID())) && ShedNear(st, member, boss));
 }
 
 std::vector<Position> LastTombSpots(SgState const& st)
 {
     SgStands const& stands = st.stands;
     return {HideFrom(st.anchor, stands.tomb, MELEE_HIDE), HideFrom(st.anchor, stands.tomb, RANGED_HIDE),
-            HideFrom(st.anchor, stands.tomb, HOLDER_HEALER_HIDE), stands.holderHealer};
+            HideFrom(st.anchor, stands.tomb, HOLDER_HEALER_HIDE), HolderHealerStand(st)};
 }
 
 std::vector<Position> UnchainedRaidSpots(SgState const& st)
@@ -211,8 +213,8 @@ std::vector<Position> UnchainedRaidSpots(SgState const& st)
     if (st.phase == IccSindragosaPhaseId::Air)
         return {ICC_SG_STAGE};
 
-    std::vector<Position> spots = {st.stands.tank, st.stands.melee, st.stands.flank, st.stands.ranged,
-                                   st.stands.healer};
+    std::vector<Position> spots = {st.stands.tank, MeleeStand(st), st.stands.flank, RangedStand(st),
+                                   HealerStand(st)};
     if (st.phase == IccSindragosaPhaseId::Last)
     {
         std::vector<Position> const hides = LastTombSpots(st);
@@ -270,14 +272,27 @@ void UpdateCarrierSpots(SgState& st, Player* bot, std::vector<Position> const& r
     spots.phase = st.phase;
     spots.anchor = st.stands.anchor;
     spots.ground = st.stands.ground;
-    for (CarrierPlace const& place : CARRIER_PLACES)
+    bool const shadow = FarShadowStands(st);
+    std::vector<Position> taken = raid;
+    if (shadow)
+        taken.push_back(st.stands.farShadow);
+
+    for (uint16 slot = 1; slot <= CARRIER_SLOTS; ++slot)
     {
+        if (InFarShadow(st, slot))
+        {
+            spots.spots.push_back(st.stands.farShadow);
+            spots.fouled.push_back(false);
+            continue;
+        }
+
+        CarrierPlace const& place = CARRIER_PLACES[(shadow && slot == LAST_MOVED_SLOT ? LAST_RAID_SLOT : slot) - 1];
         Position const base(ICC_SG_LAND.GetPositionX() + place.dx, ICC_SG_LAND.GetPositionY() + place.dy,
                             CARRIER_PLACE_Z);
         Position spot;
-        bool const lastHeal = st.phase == IccSindragosaPhaseId::Last && spots.spots.size() + 1 == LAST_HEAL_SLOT;
-        bool const clear = lastHeal ? LastHealSpot(st, bot, raid, spot)
-                                    : ShiftOff(raid, base, spot) &&
+        bool const lastHeal = st.phase == IccSindragosaPhaseId::Last && slot == LAST_HEAL_SLOT;
+        bool const clear = lastHeal ? LastHealSpot(st, bot, taken, spot)
+                                    : ShiftOff(taken, base, spot) &&
                                           (spot.GetExactDist2d(base) < 0.1f ||
                                            FloorSpotFrom(bot, base, spot, FLOOR_LEVEL_SLACK, spot));
         spots.spots.push_back(clear ? spot : base);
@@ -406,7 +421,7 @@ bool KeepsHealPlace(SgState& st, Player* member, uint16 slot, Creature* boss)
     if (!HealPlace(slot) || st.carrierSpots.fouled[slot - 1] || IsBeaconed(member))
         return false;
 
-    if (!ShedDue(st, member, boss))
+    if (FarHides(st, slot) || !ShedDue(st, member, boss))
         return true;
 
     st.shedding.insert(member->GetGUID());
@@ -437,12 +452,14 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
     {
         Aura const* magic = member->GetAura(SPELL_SG_UNCHAINED_MAGIC);
         bool const stacked = BuffetStacks(member, boss) >= LAST_SHED_STACKS && (tomb || !st.beaconed.empty());
-        if (!magic || magic->GetDuration() < LAST_OUT_LEAST_MS || member->HasAura(SPELL_SG_INSTABILITY) || stacked ||
-            st.unchained.count(member->GetGUID()) || shedding.count(member->GetGUID()) || IsBeaconed(member) || cold)
+        if (!magic || magic->GetDuration() < LAST_OUT_LEAST_MS || member->HasAura(SPELL_SG_INSTABILITY) ||
+            st.unchained.count(member->GetGUID()) || IsBeaconed(member) || cold)
             continue;
 
+        bool const sheds = stacked || shedding.count(member->GetGUID());
         for (uint16 slot : {LAST_HEAL_SLOT, LAST_RAID_SLOT})
-            if (!st.carrierSpots.fouled[slot - 1] && taken.insert(slot).second)
+            if (FarHides(st, slot) || (!sheds && !st.carrierSpots.fouled[slot - 1] &&
+                                       (InFarShadow(st, slot) || taken.insert(slot).second)))
             {
                 st.unchained[member->GetGUID()] = slot;
                 break;
@@ -454,13 +471,10 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
 void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now)
 {
     st.nonCarriers.clear();
-    st.carrying.clear();
     st.unstable.clear();
     for (Player* member : members)
         if (!CarriesUnchained(member))
             st.nonCarriers.push_back(member->GetPosition());
-        else if (!IsTombed(member))
-            st.carrying.emplace_back(member->GetGUID(), member->GetPosition());
 
     if (!IsHeroic(bot))
     {
@@ -545,7 +559,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     auto const steer = [&](Player* member, bool healer)
     {
         ObjectGuid const guid = member->GetGUID();
-        if (!unstable.count(guid) || !st.unchainedNear.insert(guid).second)
+        if (!unstable.count(guid) || HealsFromPlace(st, member) || !st.unchainedNear.insert(guid).second)
             return;
 
         uint16 const slot = PickUnstableSlot(st, member, healer, raid, members);
@@ -616,9 +630,12 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const heroic = IsHeroic(bot);
     bool const carrier = bot->HasAura(SPELL_SG_UNCHAINED_MAGIC);
     Aura const* instability = bot->GetAura(SPELL_SG_INSTABILITY);
+    uint32 const most = !last           ? UNCHAINED_HOLD_STACKS
+                        : IsHealer(bot) ? UNCHAINED_LAST_HEALER_STACKS
+                                        : UNCHAINED_LAST_STACKS;
     if (!instability)
         bs.unchainedLatch = false;
-    else if (carrier && instability->GetStackAmount() >= (last ? UNCHAINED_LAST_STACKS : UNCHAINED_HOLD_STACKS))
+    else if (carrier && instability->GetStackAmount() >= most)
         bs.unchainedLatch = true;
 
     bool const crowded = heroic && (carrier || instability) && Crowded(st, bot);
@@ -683,9 +700,10 @@ void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
         return;
     }
 
-    std::string value = st.unchained.count(bot->GetGUID()) && bs.unchainedValid
-                            ? "spot " + CarrierSlotName(bs.unchainedFor)
-                            : std::string("carrier");
+    std::string value = "carrier";
+    if (st.unchained.count(bot->GetGUID()) && bs.unchainedValid)
+        value = "spot " + (InFarShadow(st, bs.unchainedFor) ? "far" : CarrierSlotName(bs.unchainedFor));
+
     if (bs.unchainedWait)
         value += " wait";
 

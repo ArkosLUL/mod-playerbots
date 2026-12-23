@@ -72,6 +72,26 @@ bool OnFlank(SgState const& st, Player* bot)
            RoleOf(st, bot) == TankRole::Free && !swapping;
 }
 
+Position const& RangedStand(SgState const& st)
+{
+    return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastRaid : st.stands.ranged;
+}
+
+Position const& HealerStand(SgState const& st)
+{
+    return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastRaid : st.stands.healer;
+}
+
+Position const& MeleeStand(SgState const& st)
+{
+    return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastMelee : st.stands.melee;
+}
+
+Position const& HolderHealerStand(SgState const& st)
+{
+    return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastHolderHealer : st.stands.holderHealer;
+}
+
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now)
 {
     if (!boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Ground)

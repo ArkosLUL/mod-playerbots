@@ -14,6 +14,7 @@
 #include "ICCSharedHelpers.h"
 #include "Pet.h"
 #include "RaidCombatHelpers.h"
+#include "SindragosaBuffet.h"
 #include "SindragosaCommon.h"
 #include "SindragosaHeals.h"
 #include "SindragosaState.h"
@@ -23,6 +24,7 @@
 #include "SindragosaWalks.h"
 #include "Playerbots.h"
 #include "Spell.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace IccSindragosa;
@@ -288,7 +290,13 @@ bool IccSindragosaColdLeapAction::Execute(Event /*event*/)
 bool IccSindragosaHealAction::Execute(Event /*event*/)
 {
     Player* target = GetSgHealTarget(botAI);
-    return target && CastRaidThroughputHeal(botAI, target);
+    auto const late = [this](std::string const& heal)
+    {
+        uint32 const spellId = AI_VALUE2(uint32, "spell id", heal);
+        return spellId && IsSgCastLate(botAI, sSpellMgr->GetSpellInfo(spellId));
+    };
+
+    return target && CastRaidThroughputHeal(botAI, target, late);
 }
 
 bool IccSindragosaHoldAction::Execute(Event /*event*/)

@@ -6,8 +6,9 @@ the balcony and the tank inside lair trigger 5604 at (4424.50, 2461.00), 24.2 yd
 off L, which flies her in; the tank walks to T and her landing about 4 s later
 pulls. Comps: 25 2 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 `tools/botobs/bosses/sindragosa.py` (`--guide` for the guide's and the plan's
-tactics, `--air`, `--model`, `--cold`, `--last`, `--unchained`, `--collapse`,
-`--lastheal`, `--tanks`, `--stands`, `--hits`, `--tail`), tests in
+tactics, `--aims`, `--air`, `--model`, `--cold`, `--last`, `--unchained`,
+`--collapse`, `--lastheal`, `--tanks`, `--stands`, `--hits`, `--tail`; `--window
+<report>` pools the guide's fails and the aims), tests in
 `tools/botobs/tests/test_sindragosa.py`. Mechanics, layout and decisions:
 `docs/raids/icecrown-citadel/sindragosa.md`. Older rounds:
 [history](history/sindragosa.md).
@@ -15,7 +16,7 @@ tactics, `--air`, `--model`, `--cold`, `--last`, `--unchained`, `--collapse`,
 ## State
 
 **Fight model.** Ground, an air phase 50 s in and every 110 s above 35%, then
-the last phase (Mystic Buffet every 6 s on all in her sight, 8 s, stacking; a
+the last phase (Mystic Buffet every 6.0 s on all in her sight then, 8 s; a
 beacon every 18-22 s, its tomb about 7 s later). Air: she flies to the beacon
 point (4476.0, 2484.4, 247.9), casts 2/5/2/6 beacons, bombs four times from the
 far station (markers 6 s apart, each blast 5.5 s after its marker, tombs block
@@ -32,8 +33,8 @@ through her front; Frost Breath is a 24° cone (10N 75°), 60 yd, plus anyone
 within 2 yd of her centre. 25H Frost Bomb hits 150-200k, prisoners too; 25H runs
 under the 30% zone buff (205). Heroic's last phase is lost to healing: Unchained
 Magic silences 2.7 of the 5 healers for 30 of every 32.6 s (80 on the real
-server, the user: no report now), and the holder dies where two or fewer can
-heal it.
+server, the user: no report now), and Frost Aura on Buffet stacks takes the raid
+first.
 
 **Layout (334-340 r24, F and free out r25, S, H, HT and one tomb spot r28).**
 She is held at L (4419.19, 2484.57) facing east, her side to the balcony: the
@@ -46,10 +47,11 @@ phases): T 270°/18, M 13°/17, F 320°/14 (the free tank between swaps, 293, 29
 last phase's tomb 333°/20 (384); the Tail Smash point 90°/20. Ground stands that
 stay while S lies 28-36 yd off her latch (383): S (4449.19, 2484.57) ranged DPS
 and circles, H (4448.19, 2478.57) healers, HT (4447.19, 2464.57) the last
-phase's holder healers. Cold runs: boss doc. Hides behind the last-phase tomb
-from her: melee +3°/4 yd, ranged and raid healers +3°/8, holder healers -3°/8.
-The free tank waits 13 yd behind the beacon's spot from her (326). Air stage,
-beacon pairs, bomb hides: boss doc. Floor z 203.4.
+phase's holder healers. **Last phase (407, r32), all off her latch:** S2
+(4444.75, 2465.93) ranged DPS, raid healers, their Cold run and the circles, M2
+(4439.49, 2487.44) melee, both just outside the tomb's 12 yd splash; HT there
+(4445.15, 2464.43) on heroic; the far shadow (4466.90, 2465.87) heroic healer
+carriers. Cold runs, hides, air stage, beacon pairs: boss doc. Floor z 203.4.
 
 **Heroic carriers (368, r27; 383, r28; r29).** Six slots on five places:
 healers 1 and 3 (4444.19, 2454.57), 2 (4472.94, 2484.57); DPS 4 (4442.94,
@@ -59,63 +61,51 @@ T. Each gives way up to 5 yd, on the floor, to the spots the raid uses that
 phase as they drift, else stays, fouled. A carrier waits there from 29 to 42 s
 after the last Unchained Magic cast (`stay N`). As Instability starts it picks
 once: a slot or where it stands (`park`), the fewest players in reach where it
-will drop. Last phase (399, r31): healers relay over two places, 1 at 286°/41
-off her latch, 24 yd from the holder, and 2 for the raid, shedding Buffet
-behind the tomb from 3 stacks; 3 shut; damage dealers silent. Normal skips
-the places.
+will drop. Last phase (407, r32): the least stacked healer carrier on place 1
+(286°/41 off her latch, 24 yd from the holder), shedding Buffet from 3 stacks,
+every other one in the far shadow, to 4 Instability; without a floor place there
+one on place 2, in her sight. 3 shut; damage dealers silent. Normal skips the
+places.
+
+**Buffet clock (407, r32).** `sg.tick` counts her casts, read off members'
+auras, 6 s on when nobody seen is hit. Every role reads `Jobs/SindragosaBuffet`:
+is the next cast covered by the newest tomb, when to step, which casts to skip.
 
 **Tomb model (359, r26, r27; boss doc Duties).** Holds air tombs to 0.4 s
 after the 4th blast, floor 10% (10-man 15%). `--model`, `359 hold`.
 
-**Status on 9c5770c57** (window 212, 60 pulls): 25N 29 of 30 kills, 23 clean;
-25H 4 kills, none clean, best wipe 3.8%. Next lead at 25H: the raid now falls
-first, 104 of the first 180 last-phase deaths with both tanks up (38 of 171),
-melee 49, healers 38, to Frost Aura (63) and Chilled (24), 89 at 2-5 Buffet
-stacks (before, 18 of the 38 at 0-1). Likely, not checked: healing went to the
-tanks, and stacks are not shed in time.
-
-**Status on 51896ce62** (60 pulls, one per pool): 25N 27 of 30 kills, 26
-clean (A 7, B 10, C 9 of 10: only A short, all three wipes its); 25H 2 kills
-(A 1, B 1), C's median 12%, 53 of the last 59 last phases lost the holder
-first. 10-man not pulled.
+**Status on 9c5770c57** (w212, 60 pulls): 25N 29 of 30 kills, 23 clean; 25H 4
+kills (A 2, B 1, C 1), none clean, best wipe 3.8%. At 25H the raid falls first:
+sixth last-phase death 86 s in with 20% of her health gone by then, first tank
+82 s; 129 of the first 180 deaths to Frost Aura or Chilled. 10-man not pulled.
+Round 32 is built on it, not pulled yet.
 
 **Open failures**, ranked by `--guide` fails of those pulls (25N/25H):
 
-1. Last phase: `buffet peak` 29/30, `buffet cover` 29/28, `357 swap` 27/25,
-   `swap stacks` 28/18, `swap rhythm` 27/18, `399 low cover` 17/27, `384 hide
-   walk` 12/25, `healer hide` 16/11, `388 old tomb` 16/11 (107 of 560 tombs
-   break under 3 s before the next lands: 10 of window 208's 45 froze somebody,
-   1 of its other 237).
+1. Last phase: `407 ticks` 30/30, `buffet cover` 30/30, `buffet peak` 30/29,
+   `357 swap` 29/28, `swap stacks` 30/20, `swap rhythm` 29/17, `384 hide walk`
+   15/28, `388 old tomb` 20/15, `399 low cover` 10 of 13/18 of 24.
 2. The swapper 6-20 s late from a Cold run or the beacon wait, or never clean
-   with no tomb up (7 of 25H's 18 holder deaths at 6+ stacks).
-3. Air tombs: `asphyxiation` 29/20, `359 hold` 29/17, `356 break` 22/11.
-4. `melee flank` 28/28, `cold healers` 23/27, `383 healer ground` 23/19, `383
-   carrier wait` 26, `cold cover` 9/14, `383 holder cold` 0/11.
-5. `cold hits` 12/15, `backlash` 0/23, `131 tail smash` 3/17 (waived, 276),
-   `front hits` 3/12.
+   with no tomb up.
+3. Air tombs: `asphyxiation` 30/21, `359 hold` 29/13, `356 break` 25/7.
+4. `melee flank` 30/29, `cold healers` 18/27, `383 healer ground` 17/19, `383
+   carrier wait` 26, `cold cover` 4/10, `383 holder cold` 1/9.
+5. `cold hits` 12/9, `backlash` 0/25, `131 tail smash` 6/17 (waived, 276),
+   `front hits` 4/14.
 
 **Fixes in place**
 
-- Hold or pass: r1-r10 (user answers below; the r2 holder, pets off a
-  floored tomb, r3 tank stance, r4 raycast hides and crowded cast cut, r7
-  no opener target, heroic stage walk clear of Instability, tombed-holder
-  taunt); animated 244, 246, 248, 249, 131 wait; r12 latch drop, swap taunt
-  in 5 yd of T; r14 floor height check, edge spots; r15/r16 stage detour;
-  r18 air floor 10% (15%), burst over 15% spare, prisoner heals (300); r23
-  326, 327; r24 the rework 334-340; r27 366, 368.
-- r25 357: back-outs not met: `HIDE_WALK_LEAD_MS` 3000 (a ranged bomb death
-  after `wait`), melee tombs to 90° (melee `front hits`).
-- r26 358 and 359: no early break, tombs high. `BLOCK_KEEP` 2.5 kept.
+- Hold or pass: r1-r24 (history; user answers below), r25 357 with
+  `HIDE_WALK_LEAD_MS` 3000, r26 358 and 359 (`BLOCK_KEEP` 2.5), r27 366, 368.
 - r28 382, 383's ranged ground, 384's walks and 385's shadow hold; its
-  re-picks and `blocked` dodges replaced in r29.
+  re-picks and `blocked` dodges replaced in r29, its hide from 3 stacks in r32.
 - r29: 388 a-c, places that give way, one pick, hiding healers' ticks, Cold
-  spots: hold; `384 frozen` and time over 40% missed (Round 31).
+  spots: hold; `384 frozen` and time over 40% missed.
 - r30 393: holds, no back-out.
-- r31, 399 a-c, on 9c5770c57 (window 212): tanks outlive the old rules by 12 s
-  (first tank death 79 s for 66), 25H 4 kills for 2. Figures: boss doc. (a)'s
-  back-out fires by a hair: charged deaths 11 in 30 pulls (0 in w209's 30),
-  holder-first losses 19 (27); 3 of the 11 fell in the last seconds of a kill.
-  Kept by the user (404). (b), (c) and 25N's line hold.
+- r31, 399 a-c: holds (Round 32's verdict); (a)'s back-out fired by a hair (11
+  charged deaths), kept by the user (404), its two shared places replaced by
+  407d.
+- r32, 404 and 407 a-d: six commits, not pulled yet (Round 32).
 
 **Ideas rejected**
 
@@ -140,6 +130,9 @@ first. 10-man not pulled.
   r31): clear, but 7-9 s across her breath line. A third one or 3 Instability:
   3.1 and 3.0 casts a window for 2.6, 6 s at 4+ Buffet for 5. Low cover at 40%
   (r31 replay): 13 of 55 deaths still under it for 17 at 35%.
+- Melee hiding from 3 stacks (r32 replay): 1.55 stacks, 26% at 3+, for 1.15 and
+  6% from 2: 407c's fallback. Ranged 4 yd beside the tomb's line (r32): one or
+  two block rotations of four hide it, so S2 lies 5 yd off.
 
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): every difficulty
 and size, a design without the class skips the job (30); Instability hold (83);
@@ -154,9 +147,9 @@ under 50% stops its stand walk (197); the holder survives the first Cold: HoTs
 before the grip, externals through the Cold and the first landing, its button
 saved for the Cold (209, its heal-range runs replaced by 383); five healers at
 25H (220, 244); healer carriers heal to 5 stacks once 209 is measured (211,
-waiting); last phase: normal carriers cast to 2 Instability (lane may tune 2-3),
-heroic healers too from places 21.5 yd off everyone, shedding Buffet behind the
-tomb in between, heroic damage dealers silent (399a, amending 244), a holy
+waiting); last phase: healer carriers cast to 4 Instability (lane may tune 3-5),
+heroic's all but one from the tomb's far shadow (407d, amending 399a), normal
+damage dealers to 2 (lane may tune 2-3), heroic ones silent (244), a holy
 paladin's Divine Shield or a mage's Ice Block once, every carrier free under her
 5% (244, 388); tank buttons from 3 Buffet stacks (lane may tune 3-5), externals
 at 5 (246), at 3 on a warrior or druid holder with no button ready (393), on any
@@ -169,10 +162,13 @@ lane-tunable (250); 25H Tail Smash hits fixed without asking (265); the free
 tank off her, auto attack off (293); the last phase's free tank waits at F
 between swaps, walks to T for each (298); DPS personal burst saved for air tombs
 (299); asphyxiating prisoners healed where healers see them (300); Ice Tomb
-health as the server has it (301); the last phase's free tank hides from 1
-Buffet stack behind the newest tomb, waiting 12 yd off its beacon (326), takes
-her back at ≤ 2 stacks (327); she is held at L facing east with the raid on the
-balcony at her north flank (334); the test starts on the balcony (335); air
+health as the server has it (301); the last phase's free tank waits 12 yd off a
+beacon to hide (326), takes her back at ≤ 2 stacks (327); a beacon is a hazard
+only where it will freeze (407a), ranged stand beside the last-phase tomb
+(407b), ranged, healers and the free tank hide for every Buffet cast a tomb
+covers, 0.5 s early (lane may tune 0.3-1), melee from 2 stacks (407c); last-phase
+Guardian Spirits only on the holder (404); she is held at L facing east, the raid
+on the balcony at her north flank (334); the test starts on the balcony (335); air
 tombs as a triangle of pairs (336); the Cold run kept (337); warlocks leave Icy
 Grip by Demonic Circle (338); every air tomb held until the 4th bomb, then
 broken at once, ground AoE between the tombs, melee on tombs 40° or more off her
@@ -198,113 +194,117 @@ the last phase's floor 40% (388); the last-phase Cold dodged behind the tomb
 (385); no tank place or tank run changes. Done call: not done; baseline
 f6aff54e5, 28 clean of 60 on 51896ce62.
 
-**Open questions:** 388's floor: r29's own back-out (30% if tombs still
-standing freeze somebody) fired, but 40% is the user's number. Recommended:
-keep 40%, since it is the late break, not the floor, that freezes, and look at
-that break after 399 is judged. Agreed, for the next round (404): last-phase
-Guardian Spirits only for the holder (class actions put 21 of 116 25H externals on
-damage dealers and other healers).
+**Open questions:** none. 388's 40% floor stays though its back-out fired: the
+late break freezes people, not the floor; look at it once 407 is judged.
 
-## Round 31 (399; w208 on e6b08333b, w209 on 51896ce62)
+## Round 32 (404's Guardian Spirits, 407; w212 on 9c5770c57)
 
-**Read:** decision 399 and its facts sheet, its figures re-run; both windows'
-120 pulls, 25H and 25N, through `--guide`, `--last`, `--collapse` and the new
-`--lastheal`.
+**Read:** decisions 399, 404, 407, the facts sheet, the scripts behind 407
+re-run, w212's 60 pulls (25H and 25N, 30 last phases each) through `--guide`,
+`--lastheal` and the new `--aims`.
 
-**Deaths a pull (w209):** 25N Frost Aura 1.4, Asphyxiation 0.67, Frost Breath
-0.60, melee 0.53, own Backlash 0.47, Chilled 0.30. 25H Frost Aura 10.6, melee
-8.4, Cleave 4.3, Frost Breath 2.0, Chilled 2.0, Blistering Cold 0.53, Tail
-Smash 0.53, Ice Tomb 0.47.
+**Deaths (30 pulls):** 25H Frost Aura 429, melee 191, Chilled 69, Cleave 59,
+Frost Breath 58, Backlash 17, Ice Tomb 12, Blistering Cold 11, others 10. 25N,
+last phase: Frost Aura or Chilled 42, own Backlash 27 of 109.
 
-**Verdict on r29** (25N/25H, w208 then w209): 25N 15 to 22 to 27 kills.
+**Verdict on r31** (25H, `--lastheal`; table in the boss doc): met: first tank
+death 82 s (over 80), holder first 19 of 30 (under 70%), carriers 0.13 casts and
+2.2k, time at 4+ Buffet 7%, casts on the low holder 91%. Nearly: external ready
+at the holder's death 7 of 19 (a third), deaths at 6+ stacks 2 of 19 (10%).
+Missed: two healers or fewer able 64% (55), healers' Backlash on others 164
+(100), `399 low cover` 16 of 67 dips (70%), charged deaths 11 (kept, 404). 25N:
+29 kills, 23 clean, no back-out.
 
-| Line | b126547b0 | Aim | Now | |
-|---|---|---|---|---|
-| 384 frozen, pulls | 6 / 0 | 0 | 6, 4 / 3, 3 | missed |
-| old tomb's lead | 6.8 / 8.0 s | 3-5, none under 3 | 3.8, 4.0 / 3.7, 3.9, 19% under 3 | half |
-| tomb stands, over 40% | 14.3, 7.3 / 12.3, 6.5 s | 16, 11 | 16.3, 7.3 / 16.3, 6.6 | half |
-| hiders stacked at its break | 3 / 2.5 | 0-1 | 2, 2 / 2, 1 | half |
-| Buffet peaks melee, ranged, heal | 5, 6, 4.5 / 6, 7, 6 | 4 | 5, 5, 3 / 6.5, 6, 4 | healers |
-| own Backlash deaths | 49 / 9 | under 36 | 27, 17 / 3, 0 | met |
-| Backlash on others | 271 | under 90 | 121, 76 | met |
-| first tank death | 21 / 29 | fewer | 11, 5 / 29, 28 | 25N |
-| hide heals against outside | 60, 67% | 85% | 103, 102% | met |
+**Causes:** decision 407's, held on the same pulls: the hide starts at 3 stacks
+and lasts till clean, so a cast a tomb covers (295 of 431) finds 32% of ranged
+and 30% of melee hidden; S lies 18 yd from the hide; a late arrival's walk was a
+hazard along its whole length; carriers have two places, a relay and 2 stacks.
 
-**r30** (w209): 393 holds: paladins and death knights died to 8 breaths at 3+
-stacks, under its line of 12; `246 breath buttons` misses 0 and 1 (3, 3).
+**Built,** a commit each, last phase only, every difficulty and size but (d):
 
-**Causes at 25H** (59 last phases, 53 lose the holder first)
+1. *407a* `a02501403`: the hazard is where the beacon will freeze (`FreezeSpot`).
+2. *404* `4e0e41a99`: no class Guardian Spirit but on the holder.
+3. *407b* `0f6cc5276` with `9cf70b507` (take both out together): S2 for ranged
+   and raid healers, their Cold run and the circles; M2; a dodge there clears 12
+   yd, else S2 itself fouls.
+4. *407c* `ddeea6660`: `Jobs/SindragosaBuffet`, one clock (`sg.tick`) every
+   role reads; hides at every covered cast, melee at 2 stacks.
+5. *407d* `e94e584f1`, heroic: far shadow, healers to 4 Instability on normal too.
+6. *Review:* a far shadow the tomb leaves in her sight (6% of covered casts on
+   w212's tombs) sheds at 3 stacks; the 3-stack cut reaches channels, heals
+   aside; the holder's healers time their step from HT.
 
-- *Silence:* two healers or fewer able 68% of the time, 47 of the 53 deaths.
-- *Externals:* one ready at 43 of 53, 33 of the 51 ready ones on a silent
-  healer. To the pull's end the holder fell under 35% 261 times with one ready
-  and none on it; 12 got it in 2 s.
-- *Lone healer:* no duty, 12 deaths in 268 s. *Low holder:* 39% of its healers'
-  casts under 60% went elsewhere, as party heals rank above the job's pick.
-- *Deaths at 6+ stacks* (15, 18 with later tank deaths) come not past the swap
-  but at the breath that ends their own hold, begun at 2-3 stacks. The first
-  breath ends about 17 s in, as the first tomb lands; the free tank was elected
-  at once at 2, took a third walking and met the next breath at 6-7. Holds begun
-  before 32 s: 5 of 62 died from 0-1 stacks, 9 of 13 from 2-3.
+**Off the decision's letter:** S2 lies 5 yd beside the line, not 4: there one or
+two block rotations of four hide a point, so its sight would change from tomb to
+tomb. Far shadow at 51 yd where the floor allows, else 50 to 47, S2 and HT
+turned off it. HT follows her latch like S2. The holder's healers stay behind
+the tomb between casts; chilled bots hide at every covered one. The free tank's
+beacon wait keeps 21.5 yd off the far shadow. **No floor place** (her about 13
+yd east): old place 2, in her sight, one healer at a time; the rest silent,
+hiding for the casts.
 
-**Built** (heroic (a); (b), (c) every difficulty)
+**Lane numbers:** behind the tomb 0.5 s before the cast (0.3-1); 4 Instability
+(3-5); covered until 3.5 s before the next landing.
 
-- (a) `RelayHealers`, `RelayStops`, `LastHealSpot` in
-  `Jobs/SindragosaUnchained`: State, and the boss doc's Duties. To 2
-  Instability, shed from 3 Buffet; nobody goes out while her Icy Grip is near.
-- (b) `COVER_LOW_PCT` 35 in `AssignCover`; Hand of Sacrifice from 50% of the
-  paladin's own health (it died in 6 of 16 last-phase ones). No class action
-  adds a second one to a covered holder (`GetSgCoveredHolder`).
-- (c) `AssignHealers` deals a lone healer the tanks, and a relayed one its
-  place's side, 1 tanks, 2 raid, out of the split; `GetSgLowHolder` (60%)
-  and the multiplier `icc sindragosa holder heal`; `ShedsFirst` in
-  `UpdateSwap`: a free tank at 2 stacks sheds first while the holder has 4 or
-  fewer and a tomb stands or lands within 2 s.
+**Next window must show** (`sindragosa.py --window <report>`, to the sixth death):
 
-**Next window (25H, `--lastheal`)**
-
-| | Before (59 phases) | Aim |
+| | 25H now (25N) | Aim |
 |---|---|---|
-| first tank death, median; holder first | 66 s; 53 | over 80 s; under 70% |
-| two healers or fewer able | 68% | under 55% |
-| a carrier's casts, effective healing; the raid's | 0.03, 1.2k; 2.9k a second | 0.08, 2.0k; 5k |
-| its time at 4+ Buffet | 1% | under 20% |
-| deaths charged to carriers | 4 | see (a) |
-| healers' Backlash on others | 143 | under 100 |
-| an external ready at the holder's death | 43 of 53 | under a third |
-| `399 low cover` dips met | 12 of 261 (25N 7 of 97) | 70% |
-| casts on the low holder | 61% (25N 60%) | 90% |
-| holder deaths at 6+ stacks | 15 of 53 | under 10% |
+| (a) dodges from a beacon freezing over 10.5 yd off, a pull | 28 (54) | 5 |
+| (b) ranged walks to the stand over 10 yd, a pull | 29 (62) | 8 |
+| (b) ranged time on her; casts on her a second | 30%, 0.22 (33%, 0.24) | 40%, up |
+| (c) out of sight at a covered cast: ranged, healers, melee, free tank | 32, 61, 30, 44% (32, 88, 31, 42) | 75, 70, 40, 75% |
+| (c) stacks off the tanks; melee at 3+ | 1.5, 28% (1.5, 34%) | 0.8, 10% |
+| (c) a hide: ranged, melee, healers | 7.7, 8.0, 11.7 s | 3.5, 5 s, - |
+| (c) swaps to a clean tank | 68 of 133 (84 of 241) | 75% |
+| (d) healer time: carrier casting, silent | 5, 46% (9, 28%) | 20, 25% |
+| (d) healing a second: free, hidden, carrier, silent | 13.8, 13.2, 9.9, 1.5k | - |
+| (d) Backlash hits off carriers, a pull | 3.3 (0) | 6 or fewer |
+| Guardian Spirits off the holder | 11 of 23 (16 of 29) | 0 |
+| first tank death | 82 s (130) | 75 s or later |
+| sixth death; her health lost by then | 86 s, 20% (146 s in 6 pulls) | 110 s, 27% |
 
 **Back-outs**
 
-- (a) 399's: heroic healers silent again if 25H's median first tank death is
-  still 66 s or less, or if charged deaths rise over 4 in 59 last phases by
-  more than holder-first losses fall under 53. Over 20% of carrying time at 4+
-  Buffet: shed from 2.
-- (b) 40% if over half the holder deaths still have one ready, 30% if over half
-  have none left. Over 13 holy paladins dead under their own Hand of Sacrifice
-  in 60 25H pulls (13; 25N 5): out of the low cover.
-- (c) Over 16 tank deaths to breaths at 3-5 stacks in 60 25H pulls (10): the old
-  election.
-- 25N under 22 clean of 30 (26): (b) or (c), as (a) never runs there.
+- (a) `384 frozen` over 8 pulls of 30 (25N 5, 25H 3): the walk a hazard again.
+- 404: fewer than 12 Guardian Spirits on the holder in 30 25H pulls (12): the
+  block holds them back.
+- (b) `cold hits` over 14 of 30 at 25H (9; 25N 12), or ranged on her under 30%:
+  S again, hides as built.
+- (c) Her health lost a second under 0.20% (0.23) with the sixth death before
+  100 s: melee go at 3 stacks, ranged too if their time on her is under 30%.
+  First tank death before 75 s: the free tank from 1 stack again.
+- (d) = (e), 25H, among the first six deaths of 30 last phases: Backlash and
+  carriers' (3 and 56 of 180) up by more than Frost Aura and Chilled (129) fall,
+  with the sixth death no later than 86 s. Whole phases, a phase: 0.27 and 6.3
+  against 16.5. 25N, where only the cap changed: 0.9 and 0.77 against 1.4; own
+  Backlash deaths over 36 in 30 pulls (25): 2 again.
+- 25N under 26 kills of 30 (29) or 20 clean (23): (c) first, then (b).
 
-**Navprobe**, place 1 in heroic's last phase, z 203.38, with her latched at L,
-6 and 13 yd east of it; clearance at L to T (the holder; heal reach 38), F, the
-tomb, the holder healers' hide, HT, Tout and `free out` (Cold runs only):
+**Navprobe**, z 203.4, y with her at L; 6 and 13 yd east take y -6 and -13, the
+tomb (4437.01, 2475.49) too.
 
-| From her | x | y | T | F | tomb | hide | HT | Tout | free out |
-|---|---|---|---|---|---|---|---|---|---|
-| 286°/41 | 4430.49 | 2445.16, 2439.16, 2432.16 | 24.2 | 30.4 | 31.0 | 28.5 | 25.6 | 16.8 | 16.2 |
-| 286°/39 | 4429.94 | 2447.08, 2441.08, 2434.08 | 22.3 | 28.5 | 29.3 | 27.1 | 24.6 | 15.0 | 14.4 |
-| 284°/40 | 4428.87 | 2445.76, 2439.76, 2432.76 | 23.0 | 29.8 | 30.8 | 28.7 | 26.2 | 15.3 | 15.9 |
+| Place | x | y | Her sight |
+|---|---|---|---|
+| S2 | 4444.75 | 2465.93 | in sight |
+| M2 | 4439.49 | 2487.44 | in sight |
+| HT normal; heroic | 4447.19; 4445.15 | 2464.57; 2464.43 | any |
+| far 51, 50, 49 | 4466.90, 4466.01, 4465.12 | 2465.87, 2466.33, 2466.78 | hidden |
+| far 48, 47 | 4464.23, 4463.34 | 2467.23, 2467.69 | hidden |
+| S2 for far 50, 49, 48, 47 | 4444.07, 4443.35, 4442.59, 4441.82 | 2465.41, 2464.95, 2464.53, 2464.17 | in sight |
+| HT for far 50, 49, 48, 47 | 4444.30, 4443.48, 4442.69, 4441.93 | 2464.30, 2464.11, 2463.86, 2463.55 | any |
+| hides: melee, tank | 4441.12, 4440.57 | 2474.81, 2473.67 | hidden |
+| hides: ranged at most, holder healers | 4444.14, 4443.44 | 2471.86, 2470.57 | hidden |
+| place 1 | 4430.49 | 2445.16 | in sight |
 
-S, H and M lie 36-44 yd off all three, the other hides 30 or more. The bot
-probes them live from T and shuts the place if none stands. Place 2 (4472.94,
-2484.57) is unchanged, 57 yd off T: raid healing only.
+Place 5: (4473.51, 2486.33) at L, (4472.94, 2484.57) at both others. The bots
+probe S2, HT and the far places live. By the grid the far places have no floor
+at 13 yd. At L with far 51: S2 25.2 and HT 24.2 off place 1, HT 13.7 off the
+tomb, T 47.7 off the far shadow. 10-man: the same places, fewer people on them;
+its one healer carrier takes place 1, from 3 Buffet stacks the far shadow.
 
-**Reader:** `--lastheal` (`last_healing`), `399 low cover`; `357 swap` within
-10 s of the breath, `244 unchained last` and `healer hide` allow the relay.
-
-**Code:** Sindragosa's `State`, `Tick`, `Unchained`, `Walks`, `Heals`,
-`Support`, `Tanks`, `Multipliers`, `Definition`. **Shared code:** none.
+**Reader:** `--aims`, `--window`, `407 ticks` (for `healer hide`, `326 free
+hide`, `328 tomb arrival`); `244`, `298`, `368`, `tank heal` follow the places.
+**Code:** Sindragosa's `Beacons`, `Buffet` (new), `Support`, `Targets`,
+`Unchained`, `Walks`, `Actions`, `Multipliers`, `Definition`, `State`, `Tick`.
+**Shared code:** none.

@@ -17,6 +17,7 @@
 #include "Group.h"
 #include "ICCData.h"
 #include "SindragosaBeacons.h"
+#include "SindragosaBuffet.h"
 #include "SindragosaHeals.h"
 #include "SindragosaStateWrite.h"
 #include "SindragosaSupport.h"
@@ -332,7 +333,7 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     UpdateTombModel(st, members, now);
     CutFlooredTombCasts(st, members);
     UpdateGrip(st, boss, now);
-    UpdateStands(st, bot);
+    UpdateStands(st, bot, boss);
     AssignTanks(st, bot, members, tanks, boss);
     UpdateSwap(st, bot, tanks, boss, now);
     AssignBeacons(st, bot, members);
@@ -345,6 +346,8 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
     UpdateTombBreak(st, bot, members, now);
+    UpdateBuffetTick(st, members, boss, now);
+    CutLateCasts(st, members, boss, now);
     UpdateMeleeTombs(st, boss);
 }
 }

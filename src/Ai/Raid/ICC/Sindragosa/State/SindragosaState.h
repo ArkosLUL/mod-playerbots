@@ -127,7 +127,12 @@ struct SgBotState
 
     ObjectGuid buffetTomb;
     Position buffetSpot;
-    ObjectGuid buffetTried;
+    uint32 hideTickMs = 0;
+    uint32 stepMs = 0;
+    ObjectGuid tickTomb;
+    Position tickSpot;
+    uint32 tickSpotMs = 0;
+    bool tickSpotValid = false;
     bool holderSide = false;
 
     bool freeWait = false;
@@ -173,6 +178,12 @@ struct SgStands
     Position ranged;
     Position healer;
     Position holderHealer;
+    Position lastRaid;
+    Position lastMelee;
+    Position lastHolderHealer;
+    Position farShadow;
+    bool farValid = false;
+    bool farSeen = false;
 };
 
 enum class HealDuty : uint8
@@ -244,7 +255,6 @@ struct SgState
     std::unordered_map<ObjectGuid, Position> beaconSpots;
     std::vector<ObjectGuid> beaconed;
     std::vector<Position> nonCarriers;
-    std::vector<std::pair<ObjectGuid, Position>> carrying;
     std::vector<ObjectGuid> unstable;
 
     std::unordered_map<ObjectGuid, uint16> unchained;
@@ -258,6 +268,9 @@ struct SgState
     bool coverLow = false;
     ObjectGuid newestTomb;
     RaidObs::ObsGuidSet tombBreak{"sg.tombbreak"};
+    uint32 tombUntilMs = 0;
+    uint32 tickMs = 0;
+    RaidObs::ObsValue<uint32> tick{"sg.tick"};
 
     RaidObs::ObsGuidMap<uint8> raidCover{"sg.raidcover"};
     bool raidCoverOpen = false;
@@ -284,6 +297,10 @@ SgBotState const* BotOf(SgState const& st, Player* bot);
 TombInfo const* FindTomb(SgState const& st, ObjectGuid const& guid);
 TankRole RoleOf(SgState const& st, Player* bot);
 bool OnFlank(SgState const& st, Player* bot);
+Position const& RangedStand(SgState const& st);
+Position const& HealerStand(SgState const& st);
+Position const& MeleeStand(SgState const& st);
+Position const& HolderHealerStand(SgState const& st);
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now);
 bool FirstLanding(SgState const& st, uint32 now);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);
