@@ -53,8 +53,10 @@ inline constexpr uint8 ULDUAR_VEZAX_ANIMUS_VAPORS = 6;
 inline constexpr uint32 ULDUAR_VEZAX_ANIMUS_AFTER_VAPOR_MS = 8000;
 inline constexpr uint32 ULDUAR_VEZAX_BURST_ANIMUS_GRACE_MS = 5000;
 
-inline constexpr uint32 ULDUAR_VEZAX_ANIMUS_TANK_LEAD_MS = 2000;
-inline constexpr uint32 ULDUAR_VEZAX_ANIMUS_HOLD_CAP_MS = 6000;
+inline constexpr uint32 ULDUAR_VEZAX_ANIMUS_TANK_LEAD_MS = 6000;
+inline constexpr uint32 ULDUAR_VEZAX_ANIMUS_LUST_LEAD_MS = 5000;
+inline constexpr uint32 ULDUAR_VEZAX_ANIMUS_HOLD_CAP_MS = 10000;
+inline constexpr uint32 ULDUAR_VEZAX_ANIMUS_REDIRECT_MS = 6000;
 inline constexpr uint8 ULDUAR_VEZAX_REDIRECT_SAVE_SUMMON = 5;
 inline constexpr float ULDUAR_VEZAX_TRICKS_RANGE = 20.0f;
 inline constexpr float ULDUAR_VEZAX_THREAT_SHARE = 0.9f;

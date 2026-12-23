@@ -11,6 +11,7 @@
 #include "RaidObs.h"
 #include "Timer.h"
 #include "UldHardMode.h"
+#include "VezaxAnimus.h"
 #include "VezaxCamp.h"
 #include "VezaxStateWrite.h"
 
@@ -25,6 +26,7 @@ void TickVezax(PlayerbotAI* botAI)
             state.engageMs = getMSTime();
 
         UpdateVezaxCamp(state, botAI);
+        UpdateVezaxAnimusLead(state, botAI);
     }
 
     if (!RaidObs::Active())

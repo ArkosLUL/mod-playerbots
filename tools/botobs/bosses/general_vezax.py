@@ -55,6 +55,12 @@ LATE_SURGE_EXTERNAL = "vezax late surge external action"
 BURST_NOTE = "vezax.burst"
 BURST_HOLD = "vezax burst for the animus multiplier"
 THREAT_CAP = "vezax threat multiplier"
+JOIN_NOTE = "vezax.join"
+CLASS_HUNTER = 3
+CLASS_ROGUE = 4
+REDIRECT_CLASSES = (CLASS_HUNTER, CLASS_ROGUE)
+LUST_LOOKBACK_MS = 1000
+LEAD_RUNS_SHOWN = 4
 ANIMUS_OPENING_MS = 30000
 DPS_ROLES = ("melee", "ranged")
 
@@ -1318,6 +1324,115 @@ def show_tank(trace: Trace) -> None:
     print(f"  {TANK_BUFFS_HOLD} vetoes {buffs['holds']}")
 
 
+def tank_hold(trace: Trace, victims: list[tuple[int, int]], when: int) -> tuple[int, int] | None:
+    """`(since, tank)` for the unbroken run of tank victims the Animus was on at `when`."""
+    since = holder = None
+    for start, victim in victims:
+        if start > when:
+            break
+        if trace.role(victim) != "tank":
+            since = None
+            continue
+        since = start if since is None else since
+        holder = victim
+    return (since, holder) if since is not None else None
+
+
+def off_tank_runs(trace: Trace, victims: list[tuple[int, int]], low: int, high: int) -> list[tuple[int, int, int]]:
+    """`(start, ms, victim)` per stretch the Animus spent on somebody who is no tank. Nobody at all,
+    which it shows between two victims, counts for neither side."""
+    out = []
+    for index, (start, victim) in enumerate(victims):
+        stop = victims[index + 1][0] if index + 1 < len(victims) else high
+        start, stop = max(start, low), min(stop, high)
+        if stop > start and victim and trace.role(victim) != "tank":
+            out.append((start, stop - start, victim))
+    return out
+
+
+def join_threat(trace: Trace) -> dict | None:
+    """The `vezax.join` row: why the wait ended, and the victim's and the highest non-tank's threat."""
+    for rec in notes(trace, JOIN_NOTE):
+        parts = str(rec.get("txt", "")).split(" ")
+        if len(parts) == 5:
+            return {"t": rec["t"], "why": parts[0], "holder": parts[1], "threat": int(parts[2]),
+                    "next": parts[3], "next threat": int(parts[4])}
+    return None
+
+
+def animus_lead(trace: Trace, samples: Samples | None = None) -> dict | None:
+    """How the Animus was opened on: when a tank had it, when the first dps that waits joined and how
+    long that tank had held it by then, the threat row, the first lust, and what it spent off the tanks
+    up to its death, the collapse or the main tank's death. None when it never spawned."""
+    animus = animus_guid(trace)
+    spawn = first_seen(trace, [animus]) if animus else None
+    if spawn is None:
+        return None
+    samples = samples or Samples(trace)
+    stop, why = animus_window(trace, samples, spawn)
+    victims = animus_victims(trace, samples)
+    tank = main_tank(trace, samples)
+    death = next((rec["t"] for rec in combat_deaths(trace) if rec.get("g") == tank and rec["t"] >= spawn), None)
+    first = next((start for start, victim in victims if trace.role(victim) == "tank"), None)
+    waiting = [delay for guid, delay in animus_switches(trace, spawn).items()
+               if trace.role(guid) in DPS_ROLES and trace.classes.get(guid) not in REDIRECT_CLASSES]
+    joined = spawn + min(waiting) if waiting else None
+    lust = next((rec for rec in trace.of("cast")
+                 if rec.get("sp") in LUST_SPELLS and not rec.get("tr") and rec["t"] >= spawn - LUST_LOOKBACK_MS), None)
+    end = min(stop, death) if death is not None else stop
+    return {
+        "spawn": spawn,
+        "stop": stop,
+        "why": why,
+        "tank": tank,
+        "death": death,
+        "first": first,
+        "joined": joined,
+        "hold": tank_hold(trace, victims, joined) if joined is not None else None,
+        "threat": join_threat(trace),
+        "lust": (lust["t"], lust.get("s")) if lust else None,
+        "before": off_tank_runs(trace, victims, spawn, first if first is not None else end),
+        "after": off_tank_runs(trace, victims, first, end) if first is not None else [],
+    }
+
+
+def show_lead(trace: Trace) -> None:
+    print("TANK LEAD ON THE ANIMUS")
+    lead = animus_lead(trace)
+    if not lead:
+        print("  the Animus never spawned")
+        return
+
+    spawn = lead["spawn"]
+
+    def after(when: int | None) -> str:
+        return "never" if when is None else f"{(when - spawn) / 1000:+.1f} s"
+
+    print(f"  spawned {clock(spawn)}; first on a tank {after(lead['first'])}, the raid joined {after(lead['joined'])}"
+          + (f" after {trace.name(lead['hold'][1])} had held it {(lead['joined'] - lead['hold'][0]) / 1000:.1f} s"
+             if lead["hold"] else "" if lead["joined"] is None else " with it on no tank"))
+    threat = lead["threat"]
+    if threat:
+        share = f", {threat['next threat'] * 100.0 / threat['threat']:.0f}% of it" if threat["threat"] else ""
+        print(f"  threat as the wait ended at {after(threat['t'])} ({threat['why']}): {threat['holder']}"
+              f" {threat['threat']:,}, the highest non-tank {threat['next']} {threat['next threat']:,}{share}")
+    else:
+        print(f"  no {JOIN_NOTE} row, so no threat to read")
+    print("  first lust " + (f"{after(lead['lust'][0])} by {trace.name(lead['lust'][1])}" if lead["lust"] else "never"))
+
+    tank_first = lead["death"] is not None and lead["death"] <= lead["stop"]
+    until = "the main tank's death" if tank_first else f"the {lead['why']}"
+    for label, runs in (("before a tank had it", lead["before"]), (f"from then to {until}", lead["after"])):
+        total = sum(length for _, length, _ in runs)
+        longest = sorted(runs, key=lambda run: -run[1])[:LEAD_RUNS_SHOWN]
+        print(f"  on no tank {label}: {total / 1000:.1f} s" + (": " if longest else "") + ", ".join(
+            f"{trace.name(guid)} {after(start)} for {length / 1000:.1f} s" for start, length, guid in longest))
+    fight = f"  phase {(lead['stop'] - spawn) / 1000:.1f} s to the {lead['why']}"
+    print(fight + (f"; {trace.name(lead['tank'])} died {after(lead['death'])}" if lead["death"] is not None else ""))
+    print("    the raid is every dps but hunters and rogues, who go at once to redirect on it; threat is the"
+          " Animus's own list, the wait ending on the tank's lead or the cap")
+
+
 def surge_phase(starts: list[int], spawn: int | None, when: int) -> str:
     if spawn is None or when < spawn:
         return "pre"
@@ -1660,6 +1775,8 @@ SECTIONS = (
      " Suppression and Guardian Spirit", show_surge),
     ("burst", "dps burst cooldowns held for the Animus: which were back by the spawn, first use after it,"
      " the Animus's first 30 s", show_burst),
+    ("lead", "the tank's lead on the Animus: when the raid and lust joined, threat then, time off the tanks,"
+     " the phase's length", show_lead),
     ("band", "each camp member's distance from the boss", show_band),
 )
 SUMMARY = ("boss", "vapors")

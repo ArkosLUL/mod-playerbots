@@ -127,18 +127,19 @@ void DefineVezax(EncounterBuilder& e)
                    Family::DpsAssist | Family::TankAssist | Family::DebuffOnAttacker);
 
     e.Block("vezax hard mode hold", Role::Any, VezaxHardModePending, 0, {"heroism", "bloodlust", "starfall"});
+    e.Block("vezax animus lust hold", Role::Any, VezaxLustWaitsForTankLead, 0, {"heroism", "bloodlust"});
     e.Multiplier<VezaxBurstForAnimusMultiplier>(Family::AnyAction);
 
-    e.Block("vezax vapor area hold", Role::Any, VezaxVaporInAreaReach, 0,
+    e.Block("vezax area hold", Role::Any, VezaxAreaDamageHeld, 0,
             {"avenger's shield", "blade flurry", "bladestorm", "blast wave", "blizzard", "blood boil",
              "chain lightning", "cleave", "cone of cold", "consecration", "corpse explosion", "death and decay",
              "divine storm", "dragon's breath", "explosive trap", "fan of knives", "fire elemental totem",
              "fire elemental totem melee", "fire nova", "flamestrike", "frost nova", "hammer of the righteous",
              "holy nova", "holy wrath", "howling blast", "hurricane", "immolation aura", "killing spree",
              "living bomb", "magma totem", "mind sear", "multi-shot", "pestilence", "rain of fire",
-             "seed of corruption", "shadowflame", "shadowfury", "shockwave", "sweeping strikes", "swipe (bear)",
-             "swipe (cat)", "thunder clap", "thunderstorm", "trap launcher: explosive trap", "typhoon", "volley",
-             "whirlwind"});
+             "seed of corruption", "shadowflame", "shadowfury", "shockwave", "starfall", "sweeping strikes",
+             "swipe (bear)", "swipe (cat)", "thunder clap", "thunderstorm", "trap launcher: explosive trap",
+             "typhoon", "volley", "whirlwind"});
 
     e.Block("vezax damage hold", Role::Any, VezaxDamageHeld,
             Family::Melee | Family::PetAttack | Family::Charge | Family::DpsAoe | Family::AggressiveTarget |

@@ -50,7 +50,7 @@ bool VezaxLateSurgeExternalTrigger::IsActive()
 
 bool VezaxSaroniteAnimusTrigger::IsActive()
 {
-    return IsVezaxAnimusSwitchDue(botAI, bot, tankHold);
+    return IsVezaxAnimusSwitchDue(botAI, bot);
 }
 
 bool VezaxAnimusRedirectTrigger::IsActive()

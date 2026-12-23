@@ -455,6 +455,8 @@ the instance lookup came back empty and every formation gate is shut, which noth
 says. `vezax.burst` is an event, `<action> <call> <cooldown s, or fight>`, written by the burst
 multiplier when its call on that dps bot's cooldown changes: `use`/`hold` before the summon,
 `wait`/`animus` after. It rules only on a ready cooldown, so `hold` and `wait` mean one kept ready.
+`vezax.join` is written once, as the raid's wait on the Animus ends (`lead` or `cap`), with its victim
+and the highest non-tank on its list, each with the threat.
 `vezax.mark` is a per-bot change-only latch, so `--mark` takes its windows from the 63276 aura;
 its `far` counts the living past the floor at each mark, against the 9 or 4 the core wants, past 33.5
 for a mark inside Surge of Darkness (`surge`). A kicked Searing Flames leaves no damage row, so
@@ -500,6 +502,8 @@ Animus's first 30 s (health drop, that at its maximum health per second, the dps
 shared spell table, trinkets aside, by what the caster hit, and the threat cap's vetoes), then per dps
 bot alive at the spawn and cooldown with a `vezax.burst` row: its cooldown, uses before the spawn,
 whether it was back by then, the hold's first row on it, and its first use from the spawn and on what.
+`--lead` reads the opening on the Animus: when a tank had it, when the first dps that waits joined and
+lust went, the `vezax.join` threat, its time on non-tanks and the phase's length.
 
 **Of the generic views, `--vetoes` covers every multiplier and rule here and `--idle` counts the cast
 hold as idle by design.** `--from`, `--band`, `--moves` and `--where` measure from a fixed point, but the camp is
@@ -545,10 +549,12 @@ tank on it at +1.0s for a 27.9% share, until a moonkin 33 yd out took it at +14.
 Starfall at Vezax hit the Animus for 10s before her switch, with Eclipse and Heroism from +0). What holds
 it:
 
-- **Tanks, hunters and rogues switch at once; the rest wait** until a tank has been its victim 2s
-  (`TankHasHeldBoss`), capped at 6s after the summon so a dead tank never parks the raid on the Barrier;
-  with no summon seen by the hook, nobody waits. The redirecting classes can't wait on Vezax: their hits
-  there would spend the redirect.
+- **Tanks, hunters and rogues switch at once; the rest wait** on Vezax until a tank has been its victim
+  6s (`TankHasHeldBoss`, one clock for the raid, run by the tick), capped at 10s after the summon so a
+  dead tank never parks the raid on the Barrier; with no summon seen by the hook, nobody waits. The
+  redirecting classes can't wait on Vezax: their hits there would spend the redirect. A 2s lead left a
+  warrior main tank short: in 2 of his 10 pulls on `9aed8c1b4` a shadow priest took it at +18s, and both
+  were lost.
 - **Redirects are saved, then aimed.** `vezax save redirects for the animus` blocks Misdirection and
   Tricks from the fifth summon, 38s+ before the spawn against a 30s cooldown, and `vezax animus redirect`
   casts both on the main tank in its first 6s, once the caster is on the Animus (a rogue only within
@@ -585,9 +591,10 @@ death. Both are vapor self-casts, 63145 and 63323 (only from `JustDied`), caught
 `VezaxVaporListenerScript` because the script keeps its own flag private.
 
 - **Lust.** Heroism at 0:03 went on getting into position, 0.48 %/s during it against 0.49 after, and he
-  was at 11.1% at the sixth summon with the Animus 8s off. At the Animus it races the switch: this hold
-  lifts on the summon cast, and the burst gate wants a tank on the caster's own target for 3s. Still on
-  Vezax it went at +0; already on an untanked Animus it waited 62s.
+  was at 11.1% at the sixth summon with the Animus 8s off. From the summon `vezax animus lust hold` keeps
+  it until a tank has held the Animus 5s (or the cap), a second before the raid joins: the burst gate
+  wants a tank on the caster's own target for 3s, which a shaman still on Vezax has, while one already on
+  an untanked Animus waited 62s.
 - **Starfall.** Its stars pick two random enemies in line of sight within 30 yd, which no target guard
   sees, and killed a vapor. Held for the whole window, not only with one in range: a star hit a vapor
   0.13s after it spawned.
@@ -597,7 +604,7 @@ multiplier`, the user's rule; the shared burst names, lust and a priest's Shadow
 free, 39-42 of a pull's 41-43 were down at the spawn in windows 25-27.
 
 - **Before the summon** a dps bot fires one only if it comes back by the expected spawn plus 5 s, the
-  shared gate's tank dwell: no burst reached the Animus sooner than +6.1 s in those pulls. So a
+  shared gate's tank dwell: no burst reached the Animus sooner than +6.1 s on the old 2s lead. So a
   3-minute one used in the first ~13 s stays allowed, a 2-minute one loses its second use, and 5
   minutes or longer, or a potion, waits.
 - **The spawn is the script's clock**: a vapor every 30 s from the engage, the Animus 8 s after the
@@ -629,10 +636,11 @@ keep him), until the summon, the Barrier or a vapor death:
 It leaves personal cooldowns alone. `--vapors` prints `vezax.hold` with his health at each change and
 at the Animus spawn.
 
-Before the stop line, area damage holds only near a vapor (`vezax vapor area hold`): while hard mode is
-pending, the area spells by name, for a bot with a live vapor within 15 yd of it or its target (most area
-damage reaches 10 yd round one of them, Seed of Corruption's burst 15). Whirlwind, Divine Storm, Death
-and Decay and Pestilence killed one that landed in the melee in 16 s. Pets stay
+**Area damage has its own hold** (`vezax area hold`, the area spells by name). While the Animus lives it
+stops a non-tank not on it: Death and Decay and Starfall hit it for bots still on Vezax. While hard mode
+is pending it stops a bot with a live vapor within 15 yd of it or its target (most area damage reaches
+10 yd round one of them, Seed of Corruption's burst 15): Whirlwind, Divine Storm, Death and Decay and
+Pestilence killed one that landed in the melee in 16 s. Pets stay
 uncontrolled, so **a felguard's Cleave or an off-passive pet can still kill one**, and that silently ends
 hard mode; `--vapors` reads `vezax.target = vapor`, every cast that landed on a vapor, and when
 `vezax.hardmode` went `lost`.
@@ -716,6 +724,10 @@ one wipe over six pools on `897faf0d8`; at 10 six kills, one with a death, on
 `9f0c9a4c7`. Then under the 8-of-10 rule clean 10/9/10 at 25 on `82c682723`,
 held after the upstream core merge (`891b80df7`, 5 pulls per design, at most
 one short).
+
+**Baseline** at 25, `9aed8c1b4`: 26 of 30 kills, clean 9/8/9, median 5:09, the
+Animus phase 70 s (62-80) in the kills. Two losses were the short lead above,
+two a DK main tank dead at +48 and +62 s.
 
 **Open:** [Known gaps](#known-gaps).
 

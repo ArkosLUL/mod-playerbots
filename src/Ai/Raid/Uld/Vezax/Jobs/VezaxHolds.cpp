@@ -14,7 +14,9 @@
 #include "RaidObs.h"
 #include "Spell.h"
 #include "SpellInfo.h"
+#include "Timer.h"
 #include "UldHardMode.h"
+#include "VezaxAnimus.h"
 #include "VezaxState.h"
 
 #include <algorithm>
@@ -59,17 +61,30 @@ bool VezaxDamageHeld(PlayerbotAI* botAI)
     return held;
 }
 
-bool VezaxVaporInAreaReach(PlayerbotAI* botAI)
+bool VezaxAreaDamageHeld(PlayerbotAI* botAI)
 {
+    Player* bot = botAI->GetBot();
+    if (VezaxAnimusPhaseActive(botAI))
+        return !PlayerbotAI::IsTank(bot) && !VezaxTargetingAnimus(botAI);
+
     if (!VezaxHardModePending(botAI))
         return false;
 
-    Player* bot = botAI->GetBot();
     if (VezaxLiveVaporNear(bot))
         return true;
 
     Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     return target && target != bot && VezaxLiveVaporNear(target);
+}
+
+bool VezaxLustWaitsForTankLead(PlayerbotAI* botAI)
+{
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
+    if (!state || !state->animusSummoned || state->animusJoined || !VezaxAnimusPhaseActive(botAI))
+        return false;
+
+    uint32 const sinceMs = state->animusHold.sinceMs;
+    return !sinceMs || getMSTimeDiff(sinceMs, getMSTime()) < ULDUAR_VEZAX_ANIMUS_LUST_LEAD_MS;
 }
 
 bool VezaxHarmfulCastOn(Spell const* spell, Unit* vezax)
