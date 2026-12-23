@@ -310,7 +310,6 @@ STAND_WALK = "icc lich king stand"
 MOVE_WAITING = "wait"
 FLIP_LOOK_MS = 1000
 
-# decisions 402 and 403
 ICE_SHARDS = ((473.748, -2096.48), (473.748, -2152.83), (533.56, -2152.83), (533.56, -2096.48))
 SHARD_YD = 5.0
 FROZEN_MS = 8000

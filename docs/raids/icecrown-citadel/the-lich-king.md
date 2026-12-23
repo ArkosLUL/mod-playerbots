@@ -202,8 +202,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 - **Ranged help** (`lk.help`, plan decision 403): from 20 s before the third Shambling is due, or
   while three are up, ranged DPS within 30 yd and in sight kill the weakest one held at 50% or less
   until it is dead, with nothing of theirs that hits an area near any (Splash), the add brake kept.
-  Not when the delay, 0.25 s per 1% the Shambling has left, lets one more be summoned before his
-  70% at the pace so far (`LichKingClock`: summons 15 s after the pull, then 60 s apart).
+  Not when the delay, 0.25 s per 1% the Shambling has left, puts his 70% under 4 s (2 s once
+  helping) before the next summon's cast (`LichKingClock`: casts 15 s after the pull, then 60 s
+  apart; his pace since 45 s in).
 - **Control**: stuns (only below the immune DR) Hammer of Justice, Concussion Blow, Bash, Kidney Shot,
   Shockwave, Holy Wrath, Shadowfury, War Stomp, Intimidation and Gnaw with the pet in melee
   (Intimidation's DR read off its pet's stun 24394); slows
@@ -249,10 +250,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   In phases one and two the class nodes of all five are blocked (`cover hold`).
 - **Infest before the winter** (`lk.infeststop`, plan decision 402): in phase one with him at 71% or
   under, DPS bots are braked on him while a member has Infest, it is cast or it is due within 5 s:
-  once a pull, 10 s at most, and only while his pace still brings 70% before the next Shambling.
-  While anyone has Infest, raid and free healers heal the lowest Infested member in reach first,
-  unless six in reach have it and the group heal trigger fires. Nobody casts Divine Hymn or Hymn of
-  Hope in phase one's shield window or with Infest up until the first winter ends (`hymn hold`).
+  once a pull, 10 s at most, and only while `LichKingClock` still puts 70% 4 s before the next
+  summon. While anyone has Infest, raid and free healers heal the lowest Infested member in reach
+  first, unless six in reach have it and the group heal trigger fires. Nobody casts Divine Hymn or
+  Hymn of Hope in phase one's shield window or with Infest up until the first winter ends (`hymn
+  hold`).
 - **Healers** (`lk.healer`): healer bots ranked paladin, discipline priest, druid, shaman, holy
   priest, then guid; the first two (one with two or three healers, none alone) heal the tanks, the
   next, from five, is free, the rest heal the raid. In phase one with two tank healers and both
@@ -291,11 +293,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   finishes a cast that leaves it the time to walk out.
 - **Ice shards** (plan decision 402): the four block sight until the first winter opens them; a bot
   without sight of its target drops it, leaves the combat engine and stands idle, unseen by the
-  healers. Trap dodges (falling back to a blind spot), `reach`, boundary and cover spots are taken
-  in sight of him or the pick and of the middle place, checked from the spot and 1 yd to its sides;
-  a camp seat blind to the outer place, or a healer's to the free tank's, moves onto the middle
-  place. A melee DPS bot blind to its pick takes a boundary spot with sight (`sight`), and no
-  set-behind or rear-flank step ends in a blind spot (`shard guard`).
+  healers. In phase one trap dodges (falling back to a blind spot), `reach`, boundary and cover
+  spots are taken in sight of him or the pick and of the middle place, checked from the spot and
+  1 yd to its sides; a camp seat blind to the outer place, or a healer's to the free tank's, moves
+  onto the middle place. A melee DPS bot blind to its pick takes a boundary spot with sight
+  (`sight`), and no set-behind or rear-flank step ends in a blind spot (`shard guard`).
 - **Shockwave boundary** (`lk.boundary`): in phase one a Shambling with a victim fouls a melee DPS
   bot with no stand that isn't that victim within 3 yd of its centre (`step`), or within 22 yd of it
   (Shockwave's 20 plus 2) and 60° of its bearing to the victim (`cone`: the 104° cone plus 8°), or,
@@ -335,11 +337,12 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   spirit tank more than 28 yd off its spirit walks to 22 yd of it. Later phases leave every spirit
   to the free tank. Four ranged DPS bots, at most half of them rounded up, hunters first, are sphere
   guards (`winter guard <n>`), off 10N every other one in the tank cluster and the rest on the west
-  seats; the others take first winter seats (`winter seat <n>`). An Ice Sphere's target outside the
-  Quake takes the sphere step (`winter sphere`). A hunter or rogue bot on winter duty whose pick is
-  a Raging Spirit on its spirit tank casts Misdirection or Tricks of the Trade (rogue: within 20 yd)
-  on that tank. Priests and paladins dispel Soul Shriek, silenced healers first, paladins never a
-  plague carrier, whose plague Cleanse takes too (`lk.silence`).
+  seats; the others take first winter seats (`winter seat <n>`), and one replaces a dead guard from
+  where it stands. An Ice Sphere's target outside the Quake takes the sphere step (`winter
+  sphere`). A hunter or rogue bot on winter duty whose pick is a Raging Spirit on its spirit tank
+  casts Misdirection or Tricks of the Trade (rogue: within 20 yd) on that tank. Priests and
+  paladins dispel Soul Shriek, silenced healers first, paladins never a plague carrier, whose
+  plague Cleanse takes too (`lk.silence`).
 - **Winter pets** (`lk.pet`, plan decision 403): through both winters pets and guardians are passive
   (`pet hold`, their stances back after) and go only onto a Raging Spirit, Shambling or ghoul a tank
   holds past 46 yd of C, by a way that stays past it or starts inside: their owner's pick, else
@@ -531,7 +534,10 @@ Source, then the choice:
     56 of 56 casting ones clear. O4 moved 3 yd in, off the shard.
   - Infest before the winter: 26 of 77 phase one Infest deaths came in the 11 of 261 casts within 6
     s of his 70%, the raid leaving for its winter slots with it up. The stop at 71% is short and for
-    Infest only, unlike the 72% hold decision 323 dropped, which waited for Shamblings to die.
+    Infest only, unlike the 72% hold decision 323 dropped, which waited for Shamblings to die. His
+    pace since the pull counts the opener and puts his 70% a median 10 s early at 1:56 (25H), 3 s
+    counted from 45 s in; replayed at both sizes with 1 s spare, 7 of 26 stops ran past the next
+    summon, against 2 of 23 from 45 s with 4 s.
   - The leftover (amends 323): the first winter's ranged had no target for 59% of it, a median 47 yd
     from the Shambling, and 7 of 10 leftovers at 98% or more outlived it or the raid. So only four
     keep to the spheres, the rest stand in reach of it in the gap between the clusters (Pain and

@@ -230,6 +230,11 @@ Shriek 93, Infest 89, falls through the floor 77; median wipe 4:28.
 One clock of the next summon (`LichKingClock`, its own commit) serves 4 and 5:
 it goes only with both. The commit on pet orders goes with 7.
 
+**Review:** the clock counts to the summon's cast, not the Shambling's appearing
+1 s later, and his pace from 45 s in; 4 and 5 keep 4 s spare, 5 2 s once
+helping. Living ranged replace dead sphere guards. The sight rule for spots ends
+with phase one.
+
 **25n check:** no traps, no freeze, one phase one Infest death: 1 and 4-7 act
 there, 2 and 3 have nothing to do.
 
