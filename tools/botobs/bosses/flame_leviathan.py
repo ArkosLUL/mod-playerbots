@@ -78,7 +78,7 @@ GRAB_LIMIT = 30                 # a crate that lands on more than this, less one
 TOP_UP_MS = 20000               # a grab this soon before that gunner's own load fills the bar for the ride
 FULL_ENERGY = 40                # the bar a gunner may leave behind
 CRATE_GRAB_RANGE = geometry.radius("ULDUAR_FL_CRATE_GRAB_RANGE")
-LIFT_NOTE = "fl.lift"           # "<lift guid counter> <x> <y>", each gunner's first rocket at that lift
+LIFT_NOTE = "fl.lift"           # "<lift guid counter> <x> <y>", a gunner's rocket and where it was aimed
 BARREL_RANGE = 70.0
 BARREL_COST = 5
 BARREL_STATES = ("burst", "refresh", "hold", "dry", "fail", "not boss")
@@ -896,8 +896,7 @@ def span_shares(spans, start: int, stop: int) -> dict[str, float]:
 
 
 def lift_shots(notes: list[dict]) -> dict[str, tuple[int, float, float]]:
-    """lift id -> `(t, x, y)` of the earliest `fl.lift` note on it. Each gunner notes its own first
-    rocket, so one lift can arrive from several of them."""
+    """lift id -> `(t, x, y)` of the earliest `fl.lift` note on it: one lift draws several rockets."""
     shots: dict[str, tuple[int, float, float]] = {}
     for rec in notes:
         parts = str(rec.get("txt", "")).split()
@@ -1161,6 +1160,16 @@ def hits_by_target(rows: list[dict], entries: dict[int, int], spell: int) -> col
     return out
 
 
+def lift_openers(notes: list[dict]) -> dict[tuple[int, str], int]:
+    """`(gunner, lift id)` -> when it first shot at that lift. Builds before the led shot note only a rocket
+    at another lift than the gunner's last, later ones every rocket."""
+    first: dict[tuple[int, str], int] = {}
+    for rec in notes:
+        key = (rec.get("g", 0), str(rec.get("txt", "")).split(" ")[0])
+        first[key] = min(first.get(key, rec["t"]), rec["t"])
+    return first
+
+
 def driver_windows(fl: Fight, stacks) -> dict[int, tuple[int, int]]:
     """driver -> from its first fl.pyrite note until it or its hull died."""
     life, crews = fl.hull_life(), fl.crews()
@@ -1245,11 +1254,12 @@ def show_energy(trace: Trace) -> int:
         print("\n  Fire Cannon hits: this build did not log the hits on him")
 
     seats = holder_spans(trace, "fl.seat", fl.end)
-    shooters = collections.Counter(value_at(seats.get(rec.get("g", 0)), rec["t"]) for rec in trace.of("note")
-                                   if rec.get("k") == LIFT_NOTE)
-    lifts = len(lift_shots([rec for rec in trace.of("note") if rec.get("k") == LIFT_NOTE]))
+    shots = [rec for rec in trace.of("note") if rec.get("k") == LIFT_NOTE]
+    shooters = collections.Counter(value_at(seats.get(gunner), when)
+                                   for (gunner, _lift), when in lift_openers(shots).items())
+    lifts = len(lift_shots(shots))
     siege, demo = shooters[SIEGE_GUNNER], shooters[DEMO_GUNNER]
-    print(f"  lifts shot at: {lifts}; gunners that opened on one: siege {siege}, demolisher {demo}")
+    print(f"  lifts shot at: {lifts}, rockets noted {len(shots)}; gunners that opened on one: siege {siege}, demolisher {demo}")
 
     lost = sum(1 for cell in fl.hull_life().values() if cell["died"])
     print(f"\n  score: {clock(fl.end)} hulls lost {lost} | dry {100 * dry:.0f}% stacks {mean:.2f} | crates {crates}"

@@ -57,7 +57,7 @@ last measured on `20de5e95b` (clean 8/8/8).
 - r7: a fire detour keeps its side; riders rotate by demolisher; only a bot's
   chopper is a pickup. (turn-backs 39.7% to 12.6% of drive legs; loads reach all
   five demolishers in 29 of 30 pulls, repeats remain, failure 2)
-- r8: proposal 1, below. (next window)
+- r8: proposals 1 and 2, below. (next window)
 
 **Rejected.** Heading limits on the riders' turrets (r2: the limit was a bot
 gap). Aiming throws from behind him (r2: every seat reaches every turret once
@@ -145,6 +145,33 @@ next throwers' (`--energy` counts them as top-ups when their load follows within
 20 s). Back out if the mean kill is later than 5:04 or a pull loses over 2
 hulls. Watch the first shutdown (0:49) and the seat wait: much longer means the
 limit of 10 s is too long.
+
+### Proposal 2: lifts for the demolisher gunners only
+
+**Checked.** Siege gunners opened on 145 lifts a pull, as many as demolisher
+gunners, at 10 of their 100 energy a rocket. The study's 37 cannon hits a minute
+come from combat logs; the traces did not hold hits on him, now they do.
+
+**Fix** (`FlameLeviathanActions.cpp`, `FlameLeviathanTargets.cpp`,
+`FlameLeviathanTick.cpp`): the lift branch is out of the siege gunner's turn,
+which goes shield, adds at its post, any add, him. A demolisher gunner waits out
+the flight of its rocket before it shoots at that lift again, and shoots
+another or fires Mortar meanwhile.
+
+**Added to hold the crates: the shot is led.** The study took the flight for
+140 yd/s; it is a lob at 30 yd/s, 3.2 s to 80 yd, while a lift flies 7 yd/s, and
+half the first shots go out past 60 yd, where unled ones hit 0-47%. Replayed
+over 10 pulls (88 lifts each, demolisher gunners alone, by the time each lift
+really fell): repeated unled shots 16 hits, led ones with the flight wait 26,
+and with the closest pass judged where the rocket lands 54. To undo only this,
+aim at the lift itself in `ShootLift`.
+
+**Next window.** Crates still 85 a pull, read as 15 a minute since pulls should
+get shorter, and over 60 cannon hits a minute on him. Else siege gunners shoot
+lifts again, only while no crate lies in the arena.
+
+At 10 only two demolisher gunners are left for the lifts, one while the other
+rides, so run a 10-man check once 25 has passed.
 
 ### Bugs met, not fixed
 

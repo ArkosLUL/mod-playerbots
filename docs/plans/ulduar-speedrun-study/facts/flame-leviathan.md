@@ -117,7 +117,8 @@ last 5-10 energy for the refresh.
   time does not drop 30 s or hull deaths pass 2 a pull (1.27 now).
 
 **P2. Leave the lifts to the demolisher gunners.** Their rocket is free (64979), the siege gunner's costs 10 of
-the energy his cannon needs (62359). Also wait out the rocket's flight (140 yd/s) before firing again.
+the energy his cannon needs (62359). Also wait out the rocket's flight before firing again
+(not at 140 yd/s: `CastVehicleSpell` lobs it at 30 yd/s, 3.2 s to 80 yd, so the shot needs a lead too).
 - *Gain:* 526 rockets are 5,260 energy, 263 cannon shots. Two in three shots reach him for 99k: 17M a pull,
   6% of his health, **~20 s now, ~14 s after P1 (Estimate)**.
 - *Risk:* 63 of the 113 lift hits come from siege gunners, so fewer crates unless the demolisher gunners stop

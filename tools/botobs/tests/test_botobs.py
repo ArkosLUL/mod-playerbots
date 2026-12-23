@@ -893,6 +893,11 @@ class FlameLeviathanReader(unittest.TestCase):
         ]
         self.assertEqual(flame_leviathan.lift_shots(notes), {"7": (300, 205.0, -38.0), "8": (900, 300.0, 10.0)})
 
+    def test_lift_openers_count_a_gunner_once_per_lift(self):
+        notes = [{"t": 900, "g": 1, "txt": "7 210 -40"}, {"t": 300, "g": 1, "txt": "7 205 -38"},
+                 {"t": 500, "g": 2, "txt": "7 210 -40"}, {"t": 600, "g": 1, "txt": "8 300 10"}]
+        self.assertEqual(flame_leviathan.lift_openers(notes), {(1, "7"): 300, (2, "7"): 500, (1, "8"): 600})
+
     def test_between_channels_drops_the_approach_and_the_channel(self):
         channels = [(10000, 12000, 3)]
         points = [(7000, 50.0), (7999, 51.0), (8000, 40.0), (12000, 30.0), (12001, 45.0)]

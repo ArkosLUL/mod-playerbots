@@ -107,16 +107,29 @@ bool FlameLeviathanVehicleAction::CastVehicle(uint32 spellId, Unit* target, uint
     return true;
 }
 
-void FlameLeviathanVehicleAction::NoteLiftShot(Unit* lift)
+bool FlameLeviathanVehicleAction::ShootLift()
 {
-    if (!RaidObs::Active() || lift->GetGUID() == _lastLiftNoted)
-        return;
+    std::erase_if(_rockets, [](auto const& rocket) { return !rocket.second.Flying(); });
 
-    _lastLiftNoted = lift->GetGUID();
-    RaidObs::Note(bot, "fl.lift",
-                  std::to_string(lift->GetGUID().GetCounter()) + " " +
-                      std::to_string(static_cast<int32>(lift->GetPositionX())) + " " +
-                      std::to_string(static_cast<int32>(lift->GetPositionY())));
+    std::optional<FlameLeviathanLiftShot> const shot = FlameLeviathanMechanolift(_sight, _vehicleBase, _rockets);
+    if (!shot || !botAI->CanCastVehicleSpell(SPELL_FL_ANTI_AIR_ROCKET, shot->lift))
+        return false;
+
+    _sight.Invalidate();
+    if (!botAI->CastVehicleSpell(SPELL_FL_ANTI_AIR_ROCKET, shot->aim.GetPositionX(), shot->aim.GetPositionY(),
+                                 shot->aim.GetPositionZ()))
+        return false;
+
+    _vehicleBase->GetSpellHistory()->AddCooldown(SPELL_FL_ANTI_AIR_ROCKET, 0,
+                                                 Milliseconds(ULDUAR_FL_ANTI_AIR_ROCKET_COOLDOWN_MS));
+    _rockets[shot->lift->GetGUID()] = {getMSTime(), shot->flightMs + ULDUAR_FL_ANTI_AIR_ROCKET_LAND_SLACK_MS};
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "fl.lift",
+                      std::to_string(shot->lift->GetGUID().GetCounter()) + " " +
+                          std::to_string(static_cast<int32>(shot->aim.GetPositionX())) + " " +
+                          std::to_string(static_cast<int32>(shot->aim.GetPositionY())));
+
+    return true;
 }
 
 bool FlameLeviathanVehicleAction::Execute(Event /*event*/)
@@ -523,12 +536,8 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
         if (CastVehicle(SPELL_FL_MORTAR, frozen, ULDUAR_FL_MORTAR_COOLDOWN_MS))
             return true;
 
-    if (Unit* lift = FlameLeviathanMechanolift(_sight))
-        if (CastVehicle(SPELL_FL_ANTI_AIR_ROCKET, lift, ULDUAR_FL_ANTI_AIR_ROCKET_COOLDOWN_MS))
-        {
-            NoteLiftShot(lift);
-            return true;
-        }
+    if (ShootLift())
+        return true;
 
     if (Unit* add = FlameLeviathanBestAdd(_sight, _vehicleBase, 0.0f, ULDUAR_FL_MORTAR_MAX_RANGE,
                                           ULDUAR_FL_MORTAR_SPLASH))
@@ -585,13 +594,6 @@ bool FlameLeviathanVehicleAction::SiegeEngineTurretAction(Unit* target)
                     return true;
         }
     }
-
-    if (Unit* lift = FlameLeviathanMechanolift(_sight))
-        if (CastVehicle(SPELL_FL_ANTI_AIR_ROCKET_SIEGE, lift, ULDUAR_FL_ANTI_AIR_ROCKET_COOLDOWN_MS))
-        {
-            NoteLiftShot(lift);
-            return true;
-        }
 
     if (_vehicleBase->GetPower(POWER_ENERGY) < ULDUAR_FL_FIRE_CANNON_COST)
         return false;

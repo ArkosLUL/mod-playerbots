@@ -7,19 +7,29 @@
 #ifndef PLAYERBOTS_ULDFLAMELEVIATHANTARGETS_H
 #define PLAYERBOTS_ULDFLAMELEVIATHANTARGETS_H
 
-#include "FlameLeviathanCommon.h"
+#include <optional>
+#include <unordered_map>
+
+#include "FlameLeviathanState.h"
 
 namespace UldFlameLeviathan
 {
+struct FlameLeviathanLiftShot
+{
+    Unit* lift = nullptr;
+    Position aim;
+    uint32 flightMs = 0;
+};
+
 Unit* FlameLeviathanFrozenVehicle(Player* bot, Unit* from, float minRange, float maxRange);
 Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, float maxRange, float splash,
                             Position const* around = nullptr, float aroundRadius = 0.0f);
 bool FlameLeviathanCrateTaken(Player* bot, Unit* crate);
-Unit* FlameLeviathanMechanolift(PlayerbotAI* botAI);
 Unit* FlameLeviathanWeaponTarget(PlayerbotAI* botAI, Player* bot, Unit* vehicleBase);
 Unit* FlameLeviathanBestAdd(FlameLeviathanSight& sight, Unit* from, float minRange, float maxRange, float splash,
                             Position const* around = nullptr, float aroundRadius = 0.0f);
-Unit* FlameLeviathanMechanolift(FlameLeviathanSight& sight);
+std::optional<FlameLeviathanLiftShot> FlameLeviathanMechanolift(
+    FlameLeviathanSight& sight, Unit* from, std::unordered_map<ObjectGuid, FlameLeviathanFlight> const& rockets);
 Unit* FlameLeviathanWeaponTarget(FlameLeviathanSight& sight, Player* bot, Unit* vehicleBase);
 }
 

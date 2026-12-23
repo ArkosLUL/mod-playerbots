@@ -8,11 +8,12 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Position.h"
-#include "FlameLeviathanCommon.h"
+#include "FlameLeviathanState.h"
 #include "UldTriggers.h"
 #include "Vehicle.h"
 
 #include <optional>
+#include <unordered_map>
 #include <vector>
 
 class FlameLeviathanVehicleAction : public Action
@@ -41,7 +42,7 @@ protected:
 
     bool CastVehicle(uint32 spellId, Unit* target, uint32 cooldownMs = 1000);
 
-    void NoteLiftShot(Unit* lift);
+    bool ShootLift();
 
 private:
     Unit* _vehicleBase = nullptr;
@@ -53,7 +54,7 @@ private:
     uint8 _lastPyriteStacks = 0;
     int32 _lastPyriteDurationMs = 0;
 
-    ObjectGuid _lastLiftNoted;
+    std::unordered_map<ObjectGuid, UldFlameLeviathan::FlameLeviathanFlight> _rockets;
 
     uint32 _catapultSinceMs = 0;
     uint32 _turnWaitMs = 0;

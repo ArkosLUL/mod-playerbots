@@ -80,15 +80,24 @@ one down and the container falls, `MovementInform` summons `33189 Liquid Pyrite`
 gunner's Grab Crate runs `62496 → 62473 Reload Ammo` = `SPELL_EFFECT_ENERGIZE` **+25 to the
 demolisher**. Anti-Air Rocket reaches 1000 yd, so the gunners choose where crates land.
 
-**Shoot a lift over the arena, at its closest pass to the centre** (`FlameLeviathanMechanolift`).
-The container falls straight down and demolishers ride a median 30-35 yd from the centre: a crate
-within 20 yd of it has a live demolisher inside the 49 yd grab reach 86-96% of the time, one
-80-100 yd out 14-37%. Lifts fly facing their course (within 1° p90), so the centre falling behind
-one marks the pass; inside `ULDUAR_FL_LIFT_DROP_RADIUS` (20) it fires at once. Holding costs no
-crates: lifts respawn in 30 s and all 47 spawns on loops crossing the box are still shot once a
-pass. Only one loop (path `13682000`, 10 spawns) crosses the middle; the other 37 bottom out
-81-88 yd from the centre, so most drops gain little. `fl.lift` records each shot, once per lift (the
-rocket repeats every 250 ms until one lands).
+**Only demolisher gunners shoot lifts.** Their rocket is free, a siege gunner's costs 10 of the
+energy his Fire Cannon needs; he takes adds first, then the boss.
+
+**Aim ahead of a lift and wait for the rocket** (`LeadLift`). It
+[lobs](../../engine/raid-mechanics-lessons.md#vehicles-and-flight) for 1.3 s at 40 yd, 3.2 s at 80,
+6.8 s at 110, onto a point (16 yd splash, one hit kills), while the lift flies on at 7 yd/s. Shot
+where it was, a replay hit 74-98% at 40-60 yd, 0-47% at 60-80 and none beyond, and half the first
+shots go out past 60. So the gunner leads by the flight time and leaves that lift alone until the
+rocket has landed, shooting another meanwhile.
+
+**Shoot a lift over the arena, at its closest pass to the centre** (`FlameLeviathanMechanolift`),
+judged where the rocket lands. The container falls straight down and demolishers ride a median 30-35
+yd from the centre: a crate within 20 yd of it has a live demolisher inside the 49 yd grab reach
+86-96% of the time, one 80-100 yd out 14-37%. Lifts fly facing their course (within 1° p90), so the
+centre falling behind one marks the pass; inside `ULDUAR_FL_LIFT_DROP_RADIUS` (20) it fires at once.
+Holding costs no crates: lifts respawn in 30 s and all 47 spawns on loops crossing the box are still
+shot once a pass. Only one loop (path `13682000`, 10 spawns) crosses the middle; the other 37 bottom
+out 81-88 yd from the centre, so most drops gain little. `fl.lift` records each rocket.
 
 **A crate is taken by the first grab only.** The core credits every 62482 hit —
 `spell_vehicle_grab_pyrite` despawns the crate only 1300 ms later, and every traced repeat drew its
@@ -726,6 +735,8 @@ so the next silent election failure is visible.
   that.
 - **`fl.vent hit` is a plain `Note`**, not a `NoteDerived`: a run of hits repeats one value and every
   shot has to show up. `fl.pyrite` notes stacks only, since the duration changes every pass.
+- **Every raid hit on him and on the ward adds is a `dmg` row** (`RaidObs::LogHitsOn`), a vehicle's
+  too: Fire Cannon lands 62357, Blue Pyrite ticks 68605.
 - **A full Flame Vents channel is 11 `63847` ticks**, and only Electroshock ends one early, so fewer is
   an interrupt; a channel the pull ended under is not scored.
 - `--hulls` attributes hull loss by position, each `snap` health delta to the first matching cause,
@@ -735,14 +746,15 @@ so the next silent election failure is visible.
   s), turn-backs, reroutes and stalls; `--hulls` names where a Pursued demolisher's gunner was at
   the switch. `--pyrite` reads the demolisher's v13 power column, a percent the reader scales by
   each vehicle's pool: barrels 5 energy, crate credits +25. `--energy` scores the fuel rules in one
-  pull: dry time, mean stacks, energy at each crate grab and gunner load, spill, how long a seat on
-  him waited (`fl.slots`, the open seats a gunner may load for); its last line is a `score:` to
-  average over pulls. `fl.barrel` `dry` is no energy, `fail` the core refusing the cast. Traces that
-  flap `fl.pursued` get one hull's spans merged within `PURSUED_FLAP_MS` (1.5 s), and without the
-  notes the checker falls back to the boss's target column.
-- **`fl.pursued` lands up to ~4 s after the aura**, while the reserve election drops a Pursued engine at
-  once, so `--hulls` tags a span `reserve` from the 5 s before it and its `kite`/`ready` columns read
-  late. `fl.lift` (`<guid> <x> <y>`, each gunner's first rocket at a lift) gives `--pyrite` its drop
+  pull: dry time, mean stacks, energy at each crate grab and gunner load, spill, Fire Cannon hits on
+  him and on adds, who opens on the lifts, how long a seat on him waited (`fl.slots`, the open seats
+  a gunner may load for); its last line is a `score:` to average over pulls. `fl.barrel` `dry` is no
+  energy, `fail` the core refusing the cast. Traces that flap `fl.pursued` get one hull's spans
+  merged within `PURSUED_FLAP_MS` (1.5 s), and without the notes the checker falls back to the
+  boss's target column.
+- **`fl.pursued` lands up to ~4 s after the aura**, while the reserve election drops a Pursued
+  engine at once, so `--hulls` tags a span `reserve` from the 5 s before it and its `kite`/`ready`
+  columns read late. `fl.lift` (`<guid> <x> <y>`, each rocket and its aim) gives `--pyrite` its drop
   distances, and `--vents` prints the reserve's frames inside Ram reach between channels.
 - **The catapult cycle**, all read by `--mechanics` (in `--summary`): `fl.seat` holds each raider's
   `FlameLeviathanSeat` (4 gunner, 5 catapult, 6 his seat, 8 chopper passenger, 9 on foot, 0 dead), so
@@ -881,6 +893,9 @@ chopper): clean 9/10/9 at 25 on `4d5cf030b`, the 10-man check not re-run.
   but the next riders' top-ups. Out again if a kill gets less than 30 s faster
   or a pull loses over 2 hulls. A first shutdown much past 0:49 means loads
   wait too long: shorten `ULDUAR_FL_CATAPULT_FUEL_WAIT_MS`.
+- Siege gunners no longer shoot lifts, unmeasured. Wanted: over 60 Fire Cannon
+  hits a minute on him (37 in the study) and still 15 crates a minute. Too few
+  crates: siege gunners shoot again, only while no crate lies in the arena.
 - Repeat loads: the same demolisher loads again the next wave in 32% of waves
   (the rotation aimed at near 0), though loads reach all five demolishers in 29
   of 30 pulls. Why the turn order still repeats is unread; a full demolisher

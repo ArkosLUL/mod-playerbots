@@ -51,6 +51,9 @@ Nothing about a bot on a vehicle behaves like a bot on the ground. Every rule be
   `CastingTime && vehicleBase->isMoving()`; `CastVehicleSpell` cancels when
   `seat->CanControl() && isMoving() && GetCastTime()`. A rider left on `MoveFollow` fires nothing all
   phase.
+- **A vehicle's ground-aimed shot flies slowly.** `PlayerbotAI::CastVehicleSpell` lobs it at 30 yd/s
+  along an arc, whatever speed the DBC gives: 1.3 s to 40 yd, 3.2 s to 80, 6.8 s to 110. At a moving
+  target, lead by that time through the `(x, y, z)` overload.
 - **`PlayerbotAI::CastVehicleSpell` returns `true` even when `prepare()`'s `CheckCast` failed.** No
   power, no combo points (`SPELL_FAILED_NO_COMBO_POINTS`) and GCD collisions all look like success,
   so anything stamped on that answer records a cast that never happened: Flame Leviathan's

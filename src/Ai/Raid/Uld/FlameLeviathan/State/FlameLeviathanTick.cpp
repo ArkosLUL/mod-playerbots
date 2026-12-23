@@ -97,6 +97,8 @@ void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
     {
         state.pullTraced = true;
         RaidObs::MarkPull(bot->GetMap(), boss);
+        for (uint32 entry : {uint32(NPC_FLAME_LEVIATHAN), uint32(NPC_FL_WRITHING_LASHER), uint32(NPC_FL_WARD_OF_LIFE)})
+            RaidObs::LogHitsOn(bot, entry);
     }
 
     bool const channeling = FlameLeviathanIsVentChanneling(boss);
