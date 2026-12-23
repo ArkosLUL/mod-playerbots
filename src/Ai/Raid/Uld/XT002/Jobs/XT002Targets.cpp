@@ -305,8 +305,8 @@ void WatchXT002Sparks(XT002SparkState& state, PlayerbotAI* botAI, Player* bot)
     }
 
     state.since.swap(since);
-    state.all = up.size() > 1 || (up.size() == 1 && getMSTimeDiff(state.since[up.front()->GetGUID()], now) >=
-                                                        ULDUAR_XT002_SPARK_ALL_MS);
+    state.all = !up.empty() && (state.since.size() > 1 || getMSTimeDiff(state.since[up.front()->GetGUID()], now) >=
+                                                              ULDUAR_XT002_SPARK_ALL_MS);
 
     std::vector<Player*> dealers;
     size_t ranged = 0;
@@ -315,12 +315,11 @@ void WatchXT002Sparks(XT002SparkState& state, PlayerbotAI* botAI, Player* bot)
         {
             Player* member = ref->GetSource();
             if (!member || !member->IsAlive() || member->GetMapId() != bot->GetMapId() ||
-                PlayerbotAI::IsHeal(member) || PlayerbotAI::IsTank(member))
+                !GET_PLAYERBOT_AI(member) || PlayerbotAI::IsHeal(member) || PlayerbotAI::IsTank(member))
                 continue;
 
             ranged += PlayerbotAI::IsRanged(member);
-            if (GET_PLAYERBOT_AI(member))
-                dealers.push_back(member);
+            dealers.push_back(member);
         }
 
     state.meleeToo = ranged < ULDUAR_XT002_SPARK_SHOOTERS;
