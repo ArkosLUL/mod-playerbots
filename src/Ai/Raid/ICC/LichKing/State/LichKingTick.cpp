@@ -20,6 +20,7 @@
 #include "LichKingDispels.h"
 #include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
+#include "LichKingHelp.h"
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
 #include "LichKingRound.h"
@@ -265,6 +266,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     UpdateInfest(st, boss, members, now);
     AssignInfestCover(st, members, now);
     AssignTanks(st, bot, members, boss);
+    UpdateHelp(st, boss, now);
     AssignHealers(st, members);
     AssignSpirits(st, bot);
     AssignTaunts(st, bot, boss, now);

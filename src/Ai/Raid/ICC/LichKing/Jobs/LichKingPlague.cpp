@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingHelp.h"
 #include "LichKingRound.h"
 #include "LichKingSight.h"
 #include "LichKingTanks.h"
@@ -482,10 +483,11 @@ void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)
         return;
     }
 
+    bool const helping = IsLkHelping(botAI);
     LkBotState const* bs = BotOf(*st, bot);
     for (AddInfo const& add : st->adds)
         if (add.entry == NPC_LK_SHAMBLING_HORROR &&
-            (!KillableShambling(add) || (bs && bs->brakedAdds.count(add.guid))))
+            (helping || !KillableShambling(add) || (bs && bs->brakedAdds.count(add.guid))))
             out.push_back(add.pos);
 }
 }

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingHelp.h"
 #include "LichKingSpirits.h"
 #include "LichKingState.h"
 #include "LichKingTanks.h"
@@ -266,6 +267,12 @@ Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& 
         }
 
         LkBotState const* bs = BotOf(st, bot);
+        if (Unit* weak = HelpTarget(st, bs, bot))
+        {
+            rule = "help";
+            return weak;
+        }
+
         auto const braked = [&](AddInfo const& a) { return bs && bs->brakedAdds.count(a.guid); };
         if (st.heroic && PlayerbotAI::IsMelee(bot))
             if (AddInfo const* add = Lowest<AddInfo>(
