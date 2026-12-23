@@ -157,14 +157,13 @@ bool IsLkPetAstray(PlayerbotAI* botAI)
     return astray;
 }
 
-bool OrderLkPets(PlayerbotAI* botAI)
+void OrderLkPets(PlayerbotAI* botAI)
 {
     LkState const* st = WinterStateOf(botAI);
     if (!st)
-        return false;
+        return;
 
     Player* bot = botAI->GetBot();
-    bool ordered = false;
     bool recall = false;
     for (Unit* controlled : bot->m_Controlled)
     {
@@ -173,15 +172,13 @@ bool OrderLkPets(PlayerbotAI* botAI)
             continue;
 
         if (Unit* target = TargetFor(botAI, *st, minion))
-            ordered = CommandPetAttack(minion, target) || ordered;
+            CommandPetAttack(minion, target);
         else
             recall = recall || minion->GetVictim();
     }
 
     if (recall)
         CallBackPets(bot);
-
-    return ordered || recall;
 }
 
 bool IsLkImageHeld(PlayerbotAI* botAI) { return IsLkPetHeld(botAI); }

@@ -13,7 +13,7 @@ namespace IccLichKing
 {
 bool IsLkPetHeld(PlayerbotAI* botAI);
 bool IsLkPetAstray(PlayerbotAI* botAI);
-bool OrderLkPets(PlayerbotAI* botAI);
+void OrderLkPets(PlayerbotAI* botAI);
 bool IsLkImageHeld(PlayerbotAI* botAI);
 bool IsLkSummonHeld(PlayerbotAI* botAI);
 }

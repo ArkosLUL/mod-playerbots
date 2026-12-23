@@ -287,7 +287,8 @@ bool IccLichKingSplashStopAction::Execute(Event /*event*/)
 bool IccLichKingPetHoldAction::Execute(Event /*event*/)
 {
     bool const stances = EncounterHelpers::SetMinionStancesForHold(bot, IsLkPetHeld(botAI), heldStances);
-    return OrderLkPets(botAI) || stances;
+    OrderLkPets(botAI);
+    return stances;
 }
 
 bool IccLichKingBrakeStopAction::Execute(Event /*event*/)
