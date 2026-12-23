@@ -559,6 +559,12 @@ Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot)
     return giant;
 }
 
+bool ThorimGiantBehindWalk(Player const* bot, Unit const* giant, Position const& spot, bool backing)
+{
+    float const off = AbsAngleDelta(bot->GetAbsoluteAngle(&spot), bot->GetAbsoluteAngle(giant));
+    return off > (backing ? ULDUAR_THORIM_BACK_AWAY_KEEP : ULDUAR_THORIM_BACK_AWAY_FROM);
+}
+
 Unit* ThorimGauntletGiantHeld(PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot || ThorimPhase2Active(botAI) || !PastThorimPortcullis(bot) ||

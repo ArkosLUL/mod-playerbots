@@ -179,6 +179,11 @@ public:
 
     bool Execute(Event event) override;
     bool isUseful() override;
+
+private:
+    bool BackGiantTo(Unit* giant, Position const& spot);
+
+    bool backing = false;
 };
 
 class ThorimGiantSightStepAction : public MovementAction

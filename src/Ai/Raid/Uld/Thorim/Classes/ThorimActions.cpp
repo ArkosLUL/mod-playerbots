@@ -383,6 +383,19 @@ bool ThorimGauntletLeadAction::Execute(Event /*event*/)
     return false;
 }
 
+bool ThorimGauntletLeadAction::BackGiantTo(Unit* giant, Position const& spot)
+{
+    bool const back = ThorimGiantBehindWalk(bot, giant, spot, backing);
+    LastMovement& booking = AI_VALUE(LastMovement&, "last movement");
+    if (back != backing && booking.lastMoveShort.GetExactDist2d(&spot) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE)
+        booking.clear();
+
+    backing = back;
+    ThorimReleaseStalledWalk(botAI, bot);
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  true, MovementPriority::MOVEMENT_COMBAT, true, back);
+}
+
 bool ThorimBalconyAdvanceAction::isUseful()
 {
     ThorimBalconyAdvanceTrigger thorimBalconyAdvanceTrigger(botAI);
