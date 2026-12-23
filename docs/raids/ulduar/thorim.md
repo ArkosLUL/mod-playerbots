@@ -279,7 +279,7 @@ lane. A smash hits within 10 yd of a bunny plus the target's reach (11.3 yd 2D a
 the centre line takes both rows. **A bot is clear of a row once its x is past that row's innermost bunny by
 10 yd + its combat reach + 1** (`ThorimClearOfRunicSmash`; Left Hand bunnies x ≤ 2222.06, Right Hand
 x ≥ 2234.95): x ≥ 2234.56 or ≤ 2222.45 at reach 1.5. The dodge is due only short of that line, never on
-a lane radius, so it is a couple of steps from the middle (user). Waypoints 0-5 stand on their own
+a lane radius, so it is a couple of steps from the middle (user). Waypoints 0-6 stand on their own
 row's innermost bunnies (left x 2235.4, right 2221.6), a ~14 yd swap; the old lanes at x 2237-2242
 and 2212-2219 made it 23-30 yd and stretched every walk. The last pair (**The last 36 yd** below) stays at
 x 2237.2 and 2219.5. The bot side latches the hand it sees casting and holds the opposite lane
@@ -1750,24 +1750,28 @@ player was on the instance left the corridor standing while he stayed in the are
   squad non-healer is more than 30 yd behind, but at most 15 s per step, so a stuck bot cannot eat the
   150 s clock. He also holds the step and the Colossus
   walk while he fights (`ThorimGauntletLeaderFighting`: his target is a gauntlet mob in combat within 50 yd,
-  or one attacks him): every corridor step of nine 25-man pulls came mid-fight, leaving the first pack's
-  guards on ranged, and the fifth waypoints, 19.6-19.7 yd from the second pack's guards, pull that pack
-  (seen from the right lane's old spot, 20.0 yd). The Giant walk never holds (below). The last waypoint
+  or one attacks him) or any corridor mob within 50 yd of him is in combat, so two packs are never up: every
+  corridor step of nine 25-man pulls came mid-fight, leaving the first pack's guards on ranged, and the
+  fifth waypoints, 19.6-19.7 yd from the second pack's guards, pull that pack (seen from the right lane's
+  old spot, 20.0 yd). **A tank carries each pack to its own spot**, waypoint 2 for the first and 6 for the
+  second (`FindThorimEngagedPack`): with all its engaged guards on him he walks on to that waypoint,
+  stopping for a guard on someone else or a due smash dodge. Held where the pack met him, he stood at y −276
+  to −285, and the second pack took its first hit 7.7 s after the first died, against 4.7 s from y −290 on,
+  at the same pack life. The Giant walk never holds (below). The last waypoint
   pair (user, 2026-11-23; placed from trace positions), (2237.2, −360.5) and (2219.5, −360.57), is the
   pull line: 36.5-37 yd from the Colossus, `GetDistance` 29-29.5 (his combat reach ~6). Farther than the
   30 yd pull test, he walks on to 29 yd, a yard (`ULDUAR_THORIM_LEAD_COLOSSUS_STOP_MARGIN`) inside it: a
   stop on the test itself lands a hair either side, and one left just over it re-issued its own point as a
   duplicate and stood 5.2 s until a DPS pulled. A leader past the last waypoint but north of its 2 yd radius
   while the smash runs (a pack fight drew him back) walks the safe lane to it first
-  (`ThorimLeadShortOfPullLine`): a straight Colossus walk from waypoint 5 crosses the centre band inside that
+  (`ThorimLeadShortOfPullLine`): a straight Colossus walk from waypoint 6 crosses the centre band inside that
   waypoint's 10 yd radius, and the dodge pulled him back each time (17 dodges, 47 s, in one window 109 pull).
-  At the stop, once no Iron Ring Guard or corridor Acolyte lives
-  within 50 yd and every squad non-healer stands within 20 yd of him
-  (`ULDUAR_THORIM_LEAD_COLOSSUS_GATHER_DISTANCE`, under the step's
-  15 s cap), he attacks him (`ThorimGauntletColossusPull`, through the encounter picker) and walks on into
+  At the stop, once no Iron Ring Guard or corridor Acolyte lives within 50 yd, he attacks him at once
+  (`ThorimGauntletColossusPull`, through the encounter picker; waiting for the squad within 20 yd cost
+  1.2-2.1 s) and walks on into
   him until he is in combat, which also ends the Runic Smash; no trace shows his proximity aggro, as
-  nobody got within 32 yd of him idle. Waypoint and gather put the squad in cast range at the pull (the
-  step's 30 yd passes with trailing followers 25 yd behind); with the lanes ending at y −329 it stood
+  nobody got within 32 yd of him idle. The waypoint and the squad at his heels put it in cast range at the
+  pull; with the lanes ending at y −329 it stood
   ~69 yd out and walked in after the pull, under 10k/s on him for 6-9 s. No follower opens him idle
   (`GetThorimDpsTarget` offers him out of combat only through `ThorimGauntletColossusPull`): the pull line
   is inside their 50 yd pick, and a real player leading pulls him himself; waiting for a follower's pick
@@ -1830,11 +1834,16 @@ player was on the instance left the corridor standing while he stayed in the are
   a bot or a real player alike, take the leader's waypoint, also from an earlier waypoint of the lane
   unless fighting: placing only bots off the lane left a squad on waypoints 0-1 31-43 yd behind a leader
   on 3, whose 30 yd hold stood 7.5 s until a Runic Smash dodge moved everyone. Between waypoints they walk
-  to him once more than 25 yd (healers 20 yd, and only to 15 yd of him) behind, except a non-healer
+  to him once more than 5 yd behind in the corridor (`ULDUAR_THORIM_CORRIDOR_FOLLOW_DISTANCE`; at 25 they
+  were 16-25 yd short of him at each pull) and 25 yd from the ramp on (healers 20 yd, and only to 15 yd of
+  him), except a non-healer
   fighting, which means targeting a gauntlet mob in combat within the 50 yd pick range
   (`ThorimGauntletFighting`): that tether fought `reach melee` whenever he walked on mid-fight, 116-185 DPS
   bot-seconds a pull of moving without damage, three quarters of it on the Honor Guards and Giant. The
   gate walk re-adds follow-master only when the leader is the bot's master.
+  **Ranged damage dealers open each corridor pack** (`ThorimMayOpenPack`): idle, it is offered only to the
+  leader and to a ranged bot no nearer to it than he is, with no corridor mob on him, and the walk to him
+  yields to it. Melee wait for its first hit.
 - **Clock:** the walk is about 57 yd from the portcullis to the first waypoint and 65 yd to the last, so
   roughly 20 s of running at 7 yd/s, against the ~28 s opening wait a human led squad accepts. The corridor
   fights set the clock. Measured on 25-man (fifteen bot-led pulls, before the lever wait and the Colossus
@@ -1873,8 +1882,8 @@ trailing healer to 15 yd of the leader once the lane index fails
 ([Runic Colossus](#runic-colossus-32872-spawned-at-22275--396179-412176)); non-healers trail as in **Walk** above.
 
 **The fall rescue still stops at 110 yd.** `ThorimFallFromFloorTrigger` bails past
-`ULDUAR_THORIM_FLOOR_RANGE` (110 yd) from the arena centre, short of the left lane's last four
-waypoints at **117.3 / 120.8 / 126.1 / 141.4 yd**, the right lane's last at **129.2** and the corridor's
+`ULDUAR_THORIM_FLOOR_RANGE` (110 yd) from the arena centre, short of the left lane's last five
+waypoints at **111 / 115 / 120 / 125 / 141 yd**, the right lane's last two at **115 / 129** and the corridor's
 far end, and it `NearTeleportTo`s onto the master, same map only
 ([pitfalls](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)). The
 gauntlet row no longer shares that gate: it reads `ULDUAR_THORIM_ENCOUNTER_PROXIMITY` (200), which

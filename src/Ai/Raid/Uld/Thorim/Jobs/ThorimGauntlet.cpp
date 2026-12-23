@@ -10,7 +10,9 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <vector>
 
+#include "Creature.h"
 #include "GameObject.h"
 #include "Group.h"
 #include "LastMovementValue.h"
@@ -43,6 +45,7 @@ std::array<GauntletWaypoint, ULDUAR_THORIM_GAUNTLET_WAYPOINTS> const leftLaneWay
     {&ULDUAR_THORIM_GAUNTLET_LEFT_SIDE_10_YARDS_1, 10.0f},
     {&ULDUAR_THORIM_GAUNTLET_LEFT_SIDE_10_YARDS_2, 10.0f},
     {&ULDUAR_THORIM_GAUNTLET_LEFT_SIDE_10_YARDS_3, 10.0f},
+    {&ULDUAR_THORIM_GAUNTLET_LEFT_SIDE_10_YARDS_4, 10.0f},
     {&ULDUAR_THORIM_GAUNTLET_LEFT_SIDE_2_YARDS_1, 2.0f},
 }};
 
@@ -53,6 +56,7 @@ std::array<GauntletWaypoint, ULDUAR_THORIM_GAUNTLET_WAYPOINTS> const rightLaneWa
     {&ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_10_YARDS_1, 10.0f},
     {&ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_10_YARDS_2, 10.0f},
     {&ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_10_YARDS_3, 10.0f},
+    {&ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_10_YARDS_4, 10.0f},
     {&ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_2_YARDS_1, 2.0f},
 }};
 
@@ -64,6 +68,10 @@ std::array<GauntletWaypoint, ULDUAR_THORIM_GAUNTLET_WAYPOINTS> const& LaneWaypoi
 constexpr uint32 THORIM_ARENA_LEVER_ENTRY = 194264;
 constexpr float THORIM_LEVER_SEARCH_RANGE = 150.0f;
 constexpr uint32 THORIM_FIRST_COLOSSUS_DOORS_ENTRY = 194557;
+
+constexpr uint8 THORIM_FIRST_PACK_SPOT = 2;
+constexpr uint8 THORIM_SECOND_PACK_SPOT = 6;
+constexpr float THORIM_PACK_SPLIT_Y = -320.0f;
 
 Position const THORIM_RUNE_GIANT_SPAWN(2134.57f, -440.318f, 438.331f);
 
@@ -125,6 +133,36 @@ bool ThorimCorridorTrashNear(PlayerbotAI* botAI)
 
     return std::any_of(targets.guards.begin(), targets.guards.end(), corridorTrash) ||
            std::any_of(targets.acolytes.begin(), targets.acolytes.end(), corridorTrash);
+}
+
+struct EngagedPack
+{
+    bool engaged = false;
+    bool carried = true;
+    uint8 spot = THORIM_SECOND_PACK_SPOT;
+};
+
+EngagedPack FindThorimEngagedPack(PlayerbotAI* botAI, Player* bot)
+{
+    ThorimEncounterTargets targets;
+    GatherThorimEncounterTargets(botAI, targets);
+
+    EngagedPack pack;
+    for (std::vector<Unit*> const* mobs : {&targets.guards, &targets.acolytes})
+        for (Unit* mob : *mobs)
+        {
+            if (!mob->IsInCombat() || !IsThorimCorridorMob(mob))
+                continue;
+
+            pack.engaged = true;
+            if (mob->ToCreature()->GetHomePosition().GetPositionY() > THORIM_PACK_SPLIT_Y)
+                pack.spot = THORIM_FIRST_PACK_SPOT;
+
+            if (mob->GetEntry() == NPC_IRON_RING_GUARD && mob->GetVictim() != bot)
+                pack.carried = false;
+        }
+
+    return pack;
 }
 
 bool ThorimLeadShortOfPullLine(PlayerbotAI* botAI, Player* bot)
@@ -271,13 +309,48 @@ bool ThorimGauntletFighting(PlayerbotAI* botAI, Player* bot)
     return IsThorimGauntletMob(target) && bot->GetDistance(target) <= ULDUAR_THORIM_DPS_TARGET_RANGE;
 }
 
+bool IsThorimCorridorMob(Unit const* unit)
+{
+    if (unit->GetEntry() != NPC_IRON_RING_GUARD && unit->GetEntry() != NPC_DARK_RUNE_ACOLYTE_G)
+        return false;
+
+    Creature const* mob = unit->ToCreature();
+    return mob && mob->GetHomePosition().GetPositionY() > ULDUAR_THORIM_RAMP_BOX_MAX_Y;
+}
+
+bool ThorimMayOpenPack(PlayerbotAI* botAI, Player* bot, Unit const* mob)
+{
+    Player* leader = ThorimGauntletLeader(botAI);
+    if (!leader || leader == bot)
+        return true;
+
+    if (!PlayerbotAI::IsRangedDps(bot) || leader->GetExactDist2d(mob) > bot->GetExactDist2d(mob))
+        return false;
+
+    auto const& attackers = leader->getAttackers();
+    return std::none_of(attackers.begin(), attackers.end(), [](Unit const* attacker)
+                        { return attacker && attacker->IsAlive() && IsThorimCorridorMob(attacker); });
+}
+
+namespace
+{
+bool ThorimOpeningPack(PlayerbotAI* botAI, Player* bot)
+{
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    return target && target->IsAlive() && !target->IsInCombat() && IsThorimCorridorMob(target) &&
+           ThorimMayOpenPack(botAI, bot, target);
+}
+}
+
 bool ThorimTrailsGauntletLeader(PlayerbotAI* botAI, Player* bot, Player* leader)
 {
     if (!bot || !leader)
         return false;
 
     bool const healer = PlayerbotAI::IsHeal(bot);
-    float const trail = healer ? ULDUAR_THORIM_GAUNTLET_TETHER_DISTANCE : ULDUAR_THORIM_LEAD_FOLLOW_DISTANCE;
+    bool const corridor = PastThorimPortcullis(leader) && leader->GetPositionY() > ULDUAR_THORIM_RAMP_BOX_MAX_Y;
+    float const follow = corridor ? ULDUAR_THORIM_CORRIDOR_FOLLOW_DISTANCE : ULDUAR_THORIM_LEAD_FOLLOW_DISTANCE;
+    float const trail = healer ? ULDUAR_THORIM_GAUNTLET_TETHER_DISTANCE : follow;
     if (bot->GetDistance2d(leader) <= trail)
         return false;
 
@@ -427,8 +500,14 @@ bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out)
     bool leftLane = false;
     ThorimPreferredGauntletLane(botAI, leftLane);
 
-    if (ThorimGauntletLeaderFighting(botAI, bot) ||
-        !ThorimGauntletSquadWithin(bot, *state, ULDUAR_THORIM_LEAD_COHESION_DISTANCE))
+    EngagedPack const pack = FindThorimEngagedPack(botAI, bot);
+    if (pack.engaged)
+    {
+        if (!PlayerbotAI::IsTank(bot) || !pack.carried || next > pack.spot || IsThorimRunicSmashDodgeDue(botAI, bot))
+            return false;
+    }
+    else if (ThorimGauntletLeaderFighting(botAI, bot) ||
+             !ThorimGauntletSquadWithin(bot, *state, ULDUAR_THORIM_LEAD_COHESION_DISTANCE))
         return false;
 
     out = GetThorimGauntletWaypoint(leftLane, next);
@@ -450,11 +529,7 @@ Unit* ThorimGauntletLeadColossus(PlayerbotAI* botAI, Player* bot)
     if (bot->GetDistance(colossus) > ULDUAR_THORIM_LEAD_COLOSSUS_DISTANCE)
         return colossus;
 
-    if (colossus->IsInCombat() || ThorimCorridorTrashNear(botAI) ||
-        !ThorimGauntletSquadWithin(bot, *state, ULDUAR_THORIM_LEAD_COLOSSUS_GATHER_DISTANCE))
-        return nullptr;
-
-    return colossus;
+    return colossus->IsInCombat() || ThorimCorridorTrashNear(botAI) ? nullptr : colossus;
 }
 
 Unit* ThorimGauntletColossusPull(PlayerbotAI* botAI, Player* bot)
@@ -623,6 +698,9 @@ bool IsThorimGauntletFollowDue(PlayerbotAI* botAI, Player* bot)
     if (leader->GetDistance(ULDUAR_THORIM_NEAR_ENTRANCE_POSITION) < ULDUAR_THORIM_GATE_RADIUS)
         return bot->GetDistance2d(leader) > ULDUAR_THORIM_GATE_FOLLOW_DISTANCE &&
                !ThorimFightingStartPack(botAI, bot);
+
+    if (ThorimOpeningPack(botAI, bot))
+        return false;
 
     uint8 leaderIndex = 0;
     bool leftLane = false;

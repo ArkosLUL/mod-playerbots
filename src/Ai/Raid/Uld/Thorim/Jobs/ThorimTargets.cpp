@@ -153,6 +153,14 @@ void DropIdleGauntletMobsWhileFighting(ThorimEncounterTargets& targets)
         targets.runeGiant = nullptr;
 }
 
+void DropPacksLeftToOthers(PlayerbotAI* botAI, Player* bot, ThorimEncounterTargets& targets)
+{
+    auto const left = [botAI, bot](Unit* unit)
+    { return !unit->IsInCombat() && IsThorimCorridorMob(unit) && !ThorimMayOpenPack(botAI, bot, unit); };
+    std::erase_if(targets.acolytes, left);
+    std::erase_if(targets.guards, left);
+}
+
 }
 
 Unit* GetThorimDpsTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
@@ -192,6 +200,7 @@ Unit* GetThorimDpsTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
             return NoteThorimDpsTarget(bot, giant);
 
         DropIdleGauntletMobsWhileFighting(targets);
+        DropPacksLeftToOthers(botAI, bot, targets);
 
         std::vector<std::vector<Unit*> const*> const tiers = {&targets.acolytes, &targets.guards,
                                                               &targets.trash};
