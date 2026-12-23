@@ -211,8 +211,8 @@ std::vector<Position> UnchainedRaidSpots(SgState const& st)
     if (st.phase == IccSindragosaPhaseId::Air)
         return {ICC_SG_STAGE};
 
-    std::vector<Position> spots = {st.stands.tank, st.stands.melee, st.stands.flank, st.stands.ranged,
-                                   st.stands.healer};
+    std::vector<Position> spots = {st.stands.tank, st.stands.melee, st.stands.flank, RangedStand(st),
+                                   HealerStand(st)};
     if (st.phase == IccSindragosaPhaseId::Last)
     {
         std::vector<Position> const hides = LastTombSpots(st);

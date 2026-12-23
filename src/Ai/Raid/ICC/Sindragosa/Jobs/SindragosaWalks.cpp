@@ -63,6 +63,8 @@ constexpr uint8 SHADOW_OUT_STEPS = 3;
 constexpr float BUFFET_SIGHT_REACH = 0.7f;
 constexpr float RAID_BAND_MIN = 28.0f;
 constexpr float RAID_BAND_MAX = 36.0f;
+constexpr float LAST_RAID_OFF_TOMB = SPLASH_TRIGGER + 0.3f;
+constexpr float LAST_RAID_TURNS[] = {24.0f, 34.0f, 44.0f, 54.0f};
 constexpr float FREE_WAIT_OFF = SPLASH_TRIGGER + PARK;
 constexpr float FREE_WAIT_TURN_DEG = 20.0f;
 constexpr uint8 FREE_WAIT_TURNS = 6;
@@ -269,6 +271,17 @@ Position FloorStand(Player* bot, Position const& anchor, Polar const& polar)
     }
 
     return FloorOrEdge(bot, anchor, PolarSpot(anchor, polar));
+}
+
+Position LastRaidStand(Player* bot, SgStands const& stands)
+{
+    float const line = BearingDeg(stands.anchor, stands.tomb);
+    for (float turn : LAST_RAID_TURNS)
+        if (Position spot; FloorSpot(bot, PolarSpot(stands.tomb, {line - turn, LAST_RAID_OFF_TOMB}), spot) &&
+                           spot.GetExactDist2d(stands.tomb) >= SPLASH_TRIGGER)
+            return spot;
+
+    return FloorStand(bot, stands.anchor, STAND_RANGED);
 }
 
 bool IsHolderOrSwapper(SgState const& st, Player* bot)
@@ -499,7 +512,7 @@ GameObject* UsableCircle(SgState const& st, Player* bot)
 {
     GameObject* circle =
         bot->getClass() == CLASS_WARLOCK ? bot->GetGameObject(SPELL_SG_DEMONIC_CIRCLE_SUMMON) : nullptr;
-    return circle && circle->GetExactDist2d(st.stands.ranged) <= CIRCLE_KEEP ? circle : nullptr;
+    return circle && circle->GetExactDist2d(RangedStand(st)) <= CIRCLE_KEEP ? circle : nullptr;
 }
 
 Position RaidColdSpot(SgState const& st, Player* bot, Creature* boss, Position const& own,
@@ -648,7 +661,7 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
 
     if (IsHealer(bot))
     {
-        bs.coldSpot = RaidColdSpot(st, bot, boss, bs.holderSide ? st.stands.holderHealer : st.stands.healer, hazards);
+        bs.coldSpot = RaidColdSpot(st, bot, boss, bs.holderSide ? st.stands.holderHealer : HealerStand(st), hazards);
         bs.coldNote = bs.holderSide ? "holder side" : "heal";
         return;
     }
@@ -656,7 +669,8 @@ void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
     if (!IsTankPlayer(bot))
     {
         bool const ranged = PlayerbotAI::IsRanged(bot);
-        bs.coldSpot = ranged ? RaidColdSpot(st, bot, boss, st.stands.ranged, hazards) : StepColdSpot(st, bot, boss, hazards);
+        bs.coldSpot = ranged ? RaidColdSpot(st, bot, boss, RangedStand(st), hazards)
+                             : StepColdSpot(st, bot, boss, hazards);
         bs.coldNote = ranged ? "own" : "step";
         return;
     }
@@ -1096,9 +1110,9 @@ Position StandSpot(SgState const& st, StandKind kind)
         case StandKind::Flank:
             return st.stands.flank;
         case StandKind::Ranged:
-            return st.stands.ranged;
+            return RangedStand(st);
         case StandKind::Healer:
-            return st.stands.healer;
+            return HealerStand(st);
         case StandKind::HolderHealer:
             return st.stands.holderHealer;
         case StandKind::Stage:
@@ -1108,8 +1122,9 @@ Position StandSpot(SgState const& st, StandKind kind)
     }
 }
 
-char const* StandName(StandKind kind)
+char const* StandName(SgState const& st, StandKind kind)
 {
+    bool const last = st.phase == IccSindragosaPhaseId::Last;
     switch (kind)
     {
         case StandKind::Tank:
@@ -1119,9 +1134,9 @@ char const* StandName(StandKind kind)
         case StandKind::Flank:
             return "F";
         case StandKind::Ranged:
-            return "S";
+            return last ? "S2" : "S";
         case StandKind::Healer:
-            return "H";
+            return last ? "S2" : "H";
         case StandKind::HolderHealer:
             return "HT";
         case StandKind::Stage:
@@ -1232,7 +1247,7 @@ void UpdateCircle(SgState const& st, SgBotState& bs, Player* bot, Creature* boss
     }
 
     bs.circleDue = stand == StandKind::Ranged && bs.walk == WalkKind::Stand && bs.walkParked &&
-                   InRaidBand(st.stands.ranged, st.anchor) && !IsTombed(bot) && !IsBeaconed(bot) &&
+                   InRaidBand(RangedStand(st), st.anchor) && !IsTombed(bot) && !IsBeaconed(bot) &&
                    !CarriesUnchained(bot) && bot->HasSpell(SPELL_SG_DEMONIC_CIRCLE_SUMMON);
 }
 
@@ -1310,6 +1325,7 @@ void UpdateStands(SgState& st, Player* bot)
         stands.melee = FloorStand(bot, st.anchor, STAND_MELEE);
         stands.flank = FloorStand(bot, st.anchor, STAND_FLANK);
         stands.tomb = FloorStand(bot, st.anchor, LAST_TOMB);
+        stands.lastRaid = LastRaidStand(bot, stands);
     }
 
     Position ground = stands.ground;
@@ -1475,7 +1491,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     UpdateColdLeap(st, bs, bot, boss, hazards);
 
     char const* const standNote = bs.tailDodge                 ? "dodge"
-                                  : bs.walk == WalkKind::Stand ? StandName(stand)
+                                  : bs.walk == WalkKind::Stand ? StandName(st, stand)
                                   : holds                      ? "hold"
                                   : healStop                   ? "heal"
                                   : bs.tailWait                ? "tail"

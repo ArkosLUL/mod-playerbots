@@ -173,6 +173,7 @@ struct SgStands
     Position ranged;
     Position healer;
     Position holderHealer;
+    Position lastRaid;
 };
 
 enum class HealDuty : uint8
@@ -284,6 +285,8 @@ SgBotState const* BotOf(SgState const& st, Player* bot);
 TombInfo const* FindTomb(SgState const& st, ObjectGuid const& guid);
 TankRole RoleOf(SgState const& st, Player* bot);
 bool OnFlank(SgState const& st, Player* bot);
+Position const& RangedStand(SgState const& st);
+Position const& HealerStand(SgState const& st);
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now);
 bool FirstLanding(SgState const& st, uint32 now);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);
