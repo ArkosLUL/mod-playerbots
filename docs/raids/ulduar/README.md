@@ -90,7 +90,7 @@ exists: Flame Leviathan's tower auras tell you *which* towers are up, where
 ## Burst and Bloodlust windows
 
 `UlduarBurstWindowMultiplier` is always active inside Ulduar — no config key, matching every other
-raid. One multiplier serves every gated boss, so the `IsBurstCooldownAction` early-out runs once per
+raid. One multiplier serves every gated boss, so the `IsDpsCooldownAction` early-out runs once per
 action. Two tiers are gated separately: `allowAll` covers every burst cooldown, `allowLust` covers
 `bloodlust`/`heroism` only, because a 10-minute raid cooldown wants a later window than personal
 cooldowns that come back within a phase.

@@ -487,14 +487,10 @@ mana potions, so holding it for the phase starved the priest into drinking one a
 offensive potion for the Steelbreaker phase (traced: 19 vetoes, one cast). The generic rule is in
 [../../systems/consumables-and-burst.md](../../systems/consumables-and-burst.md).
 
-**The hold matches on action name as well as type, because neither predicate is complete.**
-`IsDpsCooldownAction` is a `dynamic_cast` chain with no case for a potion, a tinker or any priest
-cooldown, and its racial branch keys on `getRace()` while `RacialsStrategy` arms on `HasSpell` —
-these bots carry Blood Fury and Berserking as Humans, Dwarves, Night Elves and Draenei, so it can
-never match. One pull spent **17 potions, 69 tinkers and 14 Blood Furies**, and both priest
-cooldowns, on the first two bosses.
-`IsBurstCooldownAction`'s registry names all of those and misses nine the chain catches, so the hold
-takes either, with `IsDps` on the name branch since a healer's Shadowfiend is mana, not burst.
+**The hold needs Custom's `IsDpsCooldownAction`.** Upstream's has no case for a potion or a tinker, and
+checks the race for racials while `RacialsStrategy` arms on `HasSpell`: these bots carry Blood Fury
+and Berserking as Humans, Dwarves, Night Elves and Draenei. One pull without those cases spent **17
+potions, 69 tinkers and 14 Blood Furies** on the first two bosses.
 
 **Reading a pull:** `bosses/iron_assembly.py <file>` (`--phases`: each member's death with healer
 mana and mana returns; `--empowered`: Overwhelming Power carriers with whoever else each blast killed,

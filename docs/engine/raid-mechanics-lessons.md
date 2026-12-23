@@ -795,7 +795,7 @@ fights and sub-µs multiplier rows, at the timer's floor, read as slower.
   in `e7b5c1203`, `ee8d2f669`, `2f0aef500`, `8ff51744f`; +0.40 s a 25H clear) stay as they are: the
   user's call.
 - Do **not** split `UlduarBurstWindowMultiplier::EvaluateWindow` (`UldSharedMultipliers.cpp`): its
-  per-boss switch lets the `IsBurstCooldownAction` early-out run once per action, not once per boss,
+  per-boss switch lets the `IsDpsCooldownAction` early-out run once per action, not once per boss,
   and resolves nine boss entries out of **one** `"possible targets no los"` sweep.
 
 **Open:**
@@ -988,7 +988,7 @@ encounters.
   that is `CASTING`, or `PREPARING` with a cast time; a channel has none
   ([Yogg-Saron's Drain Life](../raids/ulduar/yogg-saron.md#phase-3-cooldowns-and-casts)).
 - **A boss whose script re-seeds threat on a timer never satisfies `TankHasHeldBoss`.** Exempt its
-  entries through `BossHasNoStableVictim`
+  entries in `NoTankCanHoldBoss`
   ([consumables-and-burst.md](../systems/consumables-and-burst.md)).
 - **A script may keep no boss state.** Without `SetBossNumber` (`GetEncounterCount()` 0: VoA, ToC
   before core #28117) boss state and its hooks say nothing; read the script's own progress `GetData`

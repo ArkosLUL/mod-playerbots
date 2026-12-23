@@ -337,9 +337,24 @@ bool IsDownOrFeigning(Unit const* unit);
 
 // Action Class Checks for Multipliers
 
-// Major dps cooldowns, including Bloodlust. Primarily for use when it is desirable for bots to save
-// cooldowns for particular phases (or for the pull, e.g., until BOSS_ENGAGED_HEALTH_PCT).
+// Major dps cooldowns, including Bloodlust and Hysteria. Primarily for use when it is desirable for
+// bots to save cooldowns for particular phases (or for the pull, e.g., until
+// BOSS_ENGAGED_HEALTH_PCT).
 bool IsDpsCooldownAction(Player* bot, Action* action);
+struct BurstHoldState
+{
+    ObjectGuid boss;
+    uint32 sinceMs = 0;
+
+    void Reset()
+    {
+        boss.Clear();
+        sinceMs = 0;
+    }
+};
+// True once the boss's victim has been a tank of the bot's group, any tank, for dwellMs straight. A
+// caller that skips this call must Reset() the state, or a stale timer lets the next pull through.
+bool TankHasHeldBoss(Player* bot, Unit* boss, BurstHoldState& state, uint32 dwellMs);
 // Blink and Disengage can break formations, send bots into hazards, and pull adds.
 bool IsBlinkOrDisengage(Player* bot, Action* action);
 // Killing Spree is a strong cooldown but in some cases needs to be disabled, primarily when

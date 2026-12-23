@@ -18,6 +18,7 @@
 #include "NamedObjectContext.h"
 #include "NewRpgStrategy.h"
 #include "NewRpgTriggers.h"
+#include "OffensivePotionTrigger.h"
 #include "PullTriggers.h"
 #include "PvpTriggers.h"
 #include "RangeTriggers.h"

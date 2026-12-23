@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ULDVEZAXSTATE_H
 #define PLAYERBOTS_ULDVEZAXSTATE_H
 
-#include "BurstCooldowns.h"
+#include "EncounterHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
@@ -34,7 +34,7 @@ struct VezaxEncounterState
     bool animusSummoned = false;
     uint32 animusSummonMs = 0;
     ObjectGuid animus;
-    BurstHoldState animusHold;
+    EncounterHelpers::BurstHoldState animusHold;
     bool animusJoined = false;
     uint32 engageMs = 0;
     uint32 vaporSummonMs = 0;

@@ -7,10 +7,13 @@
 #ifndef PLAYERBOTS_BURSTWINDOWSTRATEGY_H
 #define PLAYERBOTS_BURSTWINDOWSTRATEGY_H
 
-#include "BurstCooldowns.h"
+#include "EncounterHelpers.h"
 #include "Strategy.h"
 
 class PlayerbotAI;
+class Unit;
+
+bool NoTankCanHoldBoss(Unit const* boss);
 
 class HoldBurstUntilTankEngagedMultiplier : public Multiplier
 {
@@ -20,11 +23,11 @@ public:
     float GetValue(Action* action) override;
 
 private:
-    // Lust goes out a second earlier so the personal cooldowns land inside the haste window.
+    // lust must open first, or the personal cooldowns miss the haste window
     static constexpr uint32 LUST_DWELL_MS = 3000;
     static constexpr uint32 BURST_DWELL_MS = 5000;
 
-    BurstHoldState holdState;
+    EncounterHelpers::BurstHoldState holdState;
 };
 
 class BurstWindowStrategy : public Strategy

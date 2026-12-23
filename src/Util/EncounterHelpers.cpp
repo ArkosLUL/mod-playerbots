@@ -38,6 +38,8 @@
 #include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "Timer.h"
+#include "UseItemAction.h"
 #include "WarlockActions.h"
 #include "WarriorActions.h"
 #include <algorithm>
@@ -1152,11 +1154,17 @@ bool IsDpsCooldownAction(Player* bot, Action* action)
         return true;
     }
 
+    if (botClass == CLASS_DEATH_KNIGHT && dynamic_cast<CastHysteriaAction*>(action)) // Same for Blood tanks
+        return true;
+
     if (!PlayerbotAI::IsDps(bot))
         return false;
 
-    if (dynamic_cast<UseTrinketAction*>(action))
+    if (dynamic_cast<UseTrinketAction*>(action) || dynamic_cast<UseTinkerAction*>(action) ||
+        dynamic_cast<UseOffensivePotion*>(action))
+    {
         return true;
+    }
 
     bool isClassCooldown = false;
     switch (botClass)
@@ -1231,20 +1239,41 @@ bool IsDpsCooldownAction(Player* bot, Action* action)
             break; // Priest =(
     }
 
-    if (isClassCooldown)
-        return true;
+    return isClassCooldown || dynamic_cast<CastArcaneTorrentAction*>(action) ||
+        dynamic_cast<CastBloodFuryAction*>(action) || dynamic_cast<CastBerserkingAction*>(action);
+}
 
-    switch (bot->getRace())
+bool TankHasHeldBoss(Player* bot, Unit* boss, BurstHoldState& state, uint32 dwellMs)
+{
+    if (!bot || !boss)
     {
-        case RACE_BLOODELF:
-            return dynamic_cast<CastArcaneTorrentAction*>(action);
-        case RACE_ORC:
-            return dynamic_cast<CastBloodFuryAction*>(action);
-        case RACE_TROLL:
-            return dynamic_cast<CastBerserkingAction*>(action);
-        default:
-            return false;
+        state.Reset();
+        return false;
     }
+
+    Group* group = bot->GetGroup();
+    if (!group)
+    {
+        state.Reset();
+        return false;
+    }
+
+    Unit* victim = boss->GetVictim();
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    if (!holder || holder->GetGroup() != group || !PlayerbotAI::IsTank(holder))
+    {
+        state.Reset();
+        return false;
+    }
+
+    uint32 now = getMSTime();
+    if (state.boss != boss->GetGUID() || !state.sinceMs)
+    {
+        state.boss = boss->GetGUID();
+        state.sinceMs = now;
+    }
+
+    return getMSTimeDiff(state.sinceMs, now) >= dwellMs;
 }
 
 bool IsBlinkOrDisengage(Player* bot, Action* action)

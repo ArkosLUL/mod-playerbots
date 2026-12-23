@@ -7,7 +7,7 @@
 #include "RaidBurstWindow.h"
 
 #include "Action.h"
-#include "BurstCooldowns.h"
+#include "EncounterHelpers.h"
 #include "Playerbots.h"
 #include "Timer.h"
 
@@ -20,7 +20,7 @@ float RaidBurstWindowMultiplier::GetValue(Action* action)
     {
         std::string const name = action->getName();
         Facts result;
-        result.burst = IsBurstCooldownAction(name) && !IsManaReturnCooldown(bot, name);
+        result.burst = EncounterHelpers::IsDpsCooldownAction(bot, action);
         result.lust = name == "bloodlust" || name == "heroism";
         return result;
     };

@@ -7,7 +7,6 @@
 #include "OnyMultipliers.h"
 
 #include "Action.h"
-#include "BurstCooldowns.h"
 #include "EncounterHelpers.h"
 #include "GenericSpellActions.h"
 #include "OnyHelpers.h"
@@ -63,10 +62,10 @@ float OnyxiaBurstWindowMultiplier::GetValue(Action* action)
     if (!action)
         return 1.0f;
 
-    std::string const name = action->getName();
-    if (!IsBurstCooldownAction(name) || IsManaReturnCooldown(bot, name))
+    if (!EncounterHelpers::IsDpsCooldownAction(bot, action))
         return 1.0f;
 
+    std::string const name = action->getName();
     bool const lust = name == "bloodlust" || name == "heroism";
     return BurstAllowed(botAI, lust) ? 1.0f : 0.0f;
 }

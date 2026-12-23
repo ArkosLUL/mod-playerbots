@@ -145,7 +145,7 @@ no trace name.
   `Anubarak`) answers `ToC<Stem>BurstWindow` with a `RaidBurstWindow`, and `ToCLiveBurstWindow`
   (`Shared/ToCSharedMultipliers.{h,cpp}`) picks the live encounter's.
   `RaidBurstWindowMultiplier` (`src/Ai/Raid/RaidBurstWindow.{h,cpp}`, named `toc burst window`)
-  applies that row to in-combat burst cooldowns, mana-return ones exempt: `allowLust` to
+  applies that row to in-combat `IsDpsCooldownAction` cooldowns: `allowLust` to
   Bloodlust/Heroism, `allowAll` to the rest.
   Every row ANDs with the shared tank-held-boss gate.
 

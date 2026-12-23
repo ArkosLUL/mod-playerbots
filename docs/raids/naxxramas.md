@@ -33,7 +33,7 @@ rotation spend the charges.
 ## Burst windows
 
 `NaxxBurstWindowMultiplier` is one multiplier holding all the helpers, not six per-boss ones — the
-shared `IsBurstCooldownAction` early-out then runs once per action instead of six times, and the
+shared `IsDpsCooldownAction` early-out then runs once per action instead of six times, and the
 result is cached per millisecond so a tick with several queued cooldowns sweeps the bosses once.
 
 | Boss | Suppress while | Release when |

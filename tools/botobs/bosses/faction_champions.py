@@ -671,7 +671,7 @@ DOT_BROKEN_CC = frozenset(("Polymorph", "Fear", "Hex", "Entangling Roots", "Repe
                            "Frost Nova"))
 CONTROL_GROUPS = {"Warlock": "casters", "Shadow Priest": "casters", "Mage": "casters", "Balance Druid": "casters"}
 
-BURST_SOURCE = SRC_ROOT / "Ai" / "Base" / "Combat" / "BurstCooldowns.cpp"
+BURST_SOURCE = SRC_ROOT / "Ai" / "Base" / "Strategy" / "BurstWindowStrategy.cpp"
 
 # The recorder writes `c` as the WoW class id
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight",

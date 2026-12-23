@@ -112,44 +112,6 @@ bool TargetWithComboPointsLowerHealTrigger::IsActive()
            (target->GetHealth() / AI_VALUE(float, "estimated group dps")) <= lifeTime;
 }
 
-bool OffensivePotionTrigger::IsActive()
-{
-    if (!sPlayerbotAIConfig.OffensivePotions || !PlayerbotAI::IsDps(bot) || !bot->IsInCombat())
-    {
-        holdState.Reset();
-        return false;
-    }
-
-    // Don't arm without a potion in the bags, otherwise the ACTION_HIGH action fires every tick and
-    // whispers "No items available" to the master for the whole encounter.
-    if (!AI_VALUE2(uint32, "item count", "offensive potion"))
-    {
-        holdState.Reset();
-        return false;
-    }
-
-    // Only arm on dungeon/world bosses (mirrors HoldBurstUntilTankEngagedMultiplier::GetValue).
-    Unit* target = AI_VALUE(Unit*, "current target");
-    Creature* creature = target ? target->ToCreature() : nullptr;
-    if (!creature || !(creature->IsDungeonBoss() || creature->isWorldBoss()))
-    {
-        holdState.Reset();
-        return false;
-    }
-
-    // No tank ever holds these for the dwell, so waiting would keep the potion for the whole fight
-    if (target->GetVehicle() || BossTakesNoVictim(target) || BossHasNoStableVictim(target))
-    {
-        holdState.Reset();
-        return true;
-    }
-
-    // Hold the pop until a tank has firmly held the boss, so a DPS doesn't pull threat. The 'burst'
-    // strategy also gates this action, but enforcing it here keeps the potion safe when that strategy
-    // isn't loaded.
-    return TankHasHeldBoss(bot, target, holdState, POTION_HOLD_MS);
-}
-
 bool LoseAggroTrigger::IsActive()
 {
     Unit* target = AI_VALUE(Unit*, "current target");

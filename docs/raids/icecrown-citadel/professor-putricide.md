@@ -301,7 +301,7 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   cloud's melee range, at its run speed, before 1.5 s into the cloud's first bloat cast (`CloudFresh`,
   `FreshCloud`); until then that cloud is no dodge hazard for melee. A ranged bot takes an add only within
   30 yd (a hunter 35), its spell range; its place walks it into reach (Places). Damage dealers burst on
-  both adds (`AllowBurstOnAdds`). Lust waits for P3: on heroic from its start, on normal until he resumes
+  both adds (`burstAdds`). Lust waits for P3: on heroic from its start, on normal until he resumes
   from the Tear Gas transition, or 30 s into P3 if no resume shows.
 - **Tank defensives** (`pp.defensive`): a P3 holder in the first 4 s of each hold (physical buttons only),
   any tank under 40%; class buttons held to 25%. A human tank gets the same as calls, and a call to taunt

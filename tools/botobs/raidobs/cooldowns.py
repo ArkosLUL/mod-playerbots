@@ -1,7 +1,7 @@
 """Spell tables shared by the boss readers."""
 from __future__ import annotations
 
-# What the burst gate holds (BurstCooldowns.cpp names), by the spell each name casts; trinkets and
+# What the burst gate holds (BurstWindowStrategy.cpp names), by the spell each name casts; trinkets and
 # Killing Machine are procs with no one id
 BURST_SPELLS = {26297: "Berserking", 20572: "Blood Fury", 33697: "Blood Fury", 33702: "Blood Fury",
                 54758: "Hyperspeed Acceleration", 1719: "Recklessness", 12292: "Death Wish",

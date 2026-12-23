@@ -25,7 +25,7 @@ struct RaidBurstWindow
 };
 
 // Holds burst cooldowns to what window answers for the live encounter. One multiplier for every encounter,
-// so the IsBurstCooldownAction early-out runs once per action rather than once per boss.
+// so the IsDpsCooldownAction early-out runs once per action rather than once per boss.
 class RaidBurstWindowMultiplier : public Multiplier
 {
 public:
@@ -39,7 +39,7 @@ public:
 private:
     struct Facts
     {
-        bool burst = false;  // a burst cooldown, the priest's mana-return Shadowfiend aside
+        bool burst = false;
         bool lust = false;
     };
 

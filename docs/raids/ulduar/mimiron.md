@@ -1093,7 +1093,7 @@ when it first saw that, reset when it fails.
 
 **Two gates had to move for any Mimiron lust window.** `HoldBurstUntilTankEngagedMultiplier` waits for a
 tank to hold the boss 3 s, and VX-001 never takes a victim (`AttackStart` overridden to nothing, no
-`UpdateVictim`; snapshot victim empty 100% of phase 2), so `BossTakesNoVictim` exempts it
+`UpdateVictim`; snapshot victim empty 100% of phase 2), so `NoTankCanHoldBoss` exempts it
 ([burst gate](../../systems/consumables-and-burst.md)); multipliers only suppress, so no raid node could
 undo it. And
 `UlduarBurstWindowMultiplier` keys on selectability: `possible targets no los` lags and drops

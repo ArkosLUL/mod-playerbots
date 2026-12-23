@@ -5,10 +5,10 @@
  */
 
 #include "NaxxMultipliers.h"
-#include "BurstCooldowns.h"
 #include "ChooseTargetActions.h"
 #include "DKActions.h"
 #include "DruidActions.h"
+#include "EncounterHelpers.h"
 #include "FollowActions.h"
 #include "GenericSpellActions.h"
 #include "HunterActions.h"
@@ -645,8 +645,7 @@ float NaxxBurstWindowMultiplier::GetValue(Action* action)
         return 1.0f;
     }
 
-    std::string const name = action->getName();
-    if (!IsBurstCooldownAction(name) || IsManaReturnCooldown(bot, name))
+    if (!EncounterHelpers::IsDpsCooldownAction(bot, action))
     {
         return 1.0f;
     }

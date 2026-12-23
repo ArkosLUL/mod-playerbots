@@ -130,7 +130,7 @@ These bind every rebuilt encounter. Sources: **R** `docs/raids/README.md`, **P**
 31. Redirects through `RaidRedirectThreatAction`; vetoes cast to concrete classes only. (R "Threat redirect — the rubric")
 32. Keep `dynamic_cast` narrow or match `getName()`; a multiplier tests the action before any lookup. (A; L "What a strategy costs per raid")
 33. Cost: per-bot `getMSTime` scans, instance guid caches, `EncounterTriggerPassId`. Never pass 2-99 as a trigger interval (it means seconds). (L)
-34. Burst: register names in `IsBurstCooldownAction`; per-boss windows AND with the base gate; `BossHasNoStableVictim`; reset `holdState`. (C "The burst gate")
+34. Burst: per-boss holds use `EncounterHelpers::IsDpsCooldownAction`; per-boss windows AND with the base gate; `NoTankCanHoldBoss`; reset `holdState`. (C "The burst gate")
 35. Splash holds through `SpellSplashes`, not the Aoe threat type. (L "Crowd control and threat on adds")
 36. Taunt only the adds the encounter owns, set the target with the taunt, mind taunt DR. (R; L)
 37. Resolve hyphenated or renamed spells by id. (P "Names fail silently at runtime")

@@ -8,7 +8,6 @@
 
 #include <algorithm>
 
-#include "BurstCooldowns.h"
 #include "Group.h"
 #include "ICCDefinitions.h"
 #include "InstanceScript.h"
@@ -204,11 +203,4 @@ GsbDeck GsbBotDeck(PlayerbotAI* botAI)
     RaidObs::NoteDerived(bot, "gsb.deck", DeckName(deck));
     return deck;
 }
-}
-
-void AddSC_IccGunshipBotScripts()
-{
-    using namespace IccGunship;
-    for (GsbSide const* side : {&GSB_ALLIANCE, &GSB_HORDE})
-        AllowPersonalBurstOnAdds({side->mage, side->gunner, side->mortar, side->marine, side->sergeant});
 }

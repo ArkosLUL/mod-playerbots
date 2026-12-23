@@ -4,7 +4,6 @@
  * or (at your option) any later version.
  */
 
-#include "BurstCooldowns.h"
 #include "PutricideCommon.h"
 #include "PutricideState.h"
 #include "ScriptMgr.h"
@@ -36,8 +35,4 @@ public:
 };
 }
 
-void AddSC_IccPutricideBotScripts()
-{
-    new IccPutricideSpitScript();
-    AllowBurstOnAdds({NPC_PP_VOLATILE_OOZE, NPC_PP_GAS_CLOUD});
-}
+void AddSC_IccPutricideBotScripts() { new IccPutricideSpitScript(); }

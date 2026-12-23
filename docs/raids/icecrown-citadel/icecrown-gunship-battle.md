@@ -113,8 +113,8 @@ covers each leg. A Veteran needs 170 s alive, so the wave of 3 is the usual trig
 **Burst.** Lust waits for the base gate, which resolves the boss from the main tank's victim: it goes
 once any tank has held the captain 3 s, which is the boarding. Personal cooldowns are spent, not saved
 (plan decision 295): the base gate saves them for boss-flagged targets and only the captain is one (the
-freeze mage's type flags are 72), so `AddSC_IccGunshipBotScripts` puts both sides' freeze mage, gunners,
-mortars and boarders on the gate's personal-only list
+freeze mage's type flags are 72), so both sides' freeze mage, gunners, mortars and boarders are on the
+gate's personal-only list
 ([burst gate](../../systems/consumables-and-burst.md#the-burst-gate)). A damage dealer fires them as soon
 as its current target is one of those. Lust and Hysteria stay off it: the main tank (the board tank) holds
 the boarders on the raid's deck, so they would go at the first wave, about 0:12.

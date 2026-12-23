@@ -1,7 +1,7 @@
 # Burst windows and consumables
 
-One gate times every offensive cooldown, potion and tinker a bot owns. Per-boss windows layered on
-top of it live in the raid docs. Also here: engineering tinkers, ammo, Ritual of Souls and battle
+The burst gate times every offensive cooldown, potion and tinker a bot owns. Per-boss windows layered
+on top of it live in the raid docs. Also here: engineering tinkers, ammo, Ritual of Souls and battle
 rez.
 
 ## The burst gate
@@ -11,12 +11,16 @@ has **no triggers**, and installs one `HoldBurstUntilTankEngagedMultiplier`. It 
 combat list (`AiFactory::AddDefaultCombatStrategies`), so every non-battleground bot has it, and
 `strategy -burst` switches it off per bot.
 
-**`IsBurstCooldownAction(name)` (`src/Ai/Base/Combat/BurstCooldowns.cpp`) is the single
-registry.** A new cooldown only ever needs adding there — the per-boss multipliers all early-out on
-the same predicate, so they pick it up for free. It matches by action name
-([action-selection.md](../engine/action-selection.md#multiplier-semantics)).
+**Two lists, and a new DPS cooldown goes in both:**
 
-| Source | Names |
+- **This gate**, Custom only, matches the action name
+  ([action-selection.md](../engine/action-selection.md#multiplier-semantics)) against
+  `burstCooldownNames`, private to `BurstWindowStrategy.cpp` (table below).
+- **Every per-boss hold** matches the action class through upstream's
+  `EncounterHelpers::IsDpsCooldownAction` ([below](#the-per-boss-list)). Never give raid code a list of
+  its own, or the gate's.
+
+| Source | Names in the gate's list |
 |---|---|
 | raid-wide / racial / item | `bloodlust`, `heroism`, `berserking`, `blood fury`, `use trinket`, `use tinker`, `offensive potion` |
 | Warrior | `recklessness`, `death wish` |
@@ -38,39 +42,46 @@ the raid damage, not the pull; `shadowfiend` doubles as a mana return, so it sta
 
 **A per-boss `RaidBurstWindow` can only hold, never release.** A kill-race add that is not
 boss-flagged gets no burst from the base gate under `BurstOnBossOnly`; two entry-keyed lists in
-`BurstCooldowns.cpp`, read for DPS bots only, release it:
+`BurstWindowStrategy.cpp`, read for DPS bots only, release it:
 
-- `BurstAllowedOnAdd`, every burst name: Yogg-Saron's Immortal Guardians and platform tentacles,
+- `burstAdds`, every burst name: Yogg-Saron's Immortal Guardians and platform tentacles,
   whose phase 2 the Ulduar window still holds
   ([Yogg-Saron](../raids/ulduar/yogg-saron.md#phase-3-cooldowns-and-casts)); Putricide's Volatile
   Ooze and Gas Cloud.
-- `PersonalBurstAllowedOnAdd`, all but lust and `hysteria`: the Gunship's enemy adds (freeze mage,
-  `type_flags` 72; gunners, mortars, boarders). Those two read the main tank's victim (below), so
-  an entry a tank holds, as the Gunship boarders are, would release them too.
-
-An encounter adds entries through `AllowBurstOnAdds` or `AllowPersonalBurstOnAdds`, at script load
-only, since map threads read the lists unlocked.
+- `personalBurstAdds`, all but lust and `hysteria`: the Gunship's enemy adds (freeze mage,
+  `type_flags` 72; gunners, mortars, boarders) and Sindragosa's Ice Tomb. Those two read the main
+  tank's victim (below), so an entry a tank holds, as the Gunship boarders are, would release them too.
 
 **The Ulduar PR branches carry neither `BurstWindowStrategy` nor `BurstOnBossOnly`**, so an encounter
 window there must hold non-boss targets itself: Yogg-Saron phase 2 spent every cooldown on tentacles
 before the portal until its branch held them off anything but the Brain.
 
-**`IsManaReturnCooldown(bot, name)` (`BurstCooldowns.cpp`) exempts a priest's `shadowfiend` from the
-per-boss phase holds** — Iron Assembly, XT-002, the shared Ulduar gate, Naxx and Sartharion. Those
-hold for a whole phase rather than a dwell, and shadow carries no mana potions, so the hold does not
-save a damage window, it starves the caster: Iron Assembly hard mode vetoed it 19 times in one
-traced pull and the priest drank a mana potion instead. The base gate above is seconds, so
-Shadowfiend still waits out its dwell there.
+### The per-boss list
+
+`IsDpsCooldownAction(bot, action)` differs from the gate's list:
+
+- **DPS bots only** (`IsDps`), except lust and `hysteria`: both buff others, and a healer or a Blood
+  tank casts them. Tank and healer cooldowns, trinkets, tinkers and racials are never held.
+- **Also** Bladestorm, Starfall, Feral Spirit, Empower Rune Weapon, Deathchill, Kill Command, Cold
+  Snap, Cold Blood and Arcane Torrent.
+- **Never** Killing Machine or a priest cooldown. Power Infusion is a healer's, by decision.
+  Shadowfiend is a mana return, and shadow carries no mana potions: a phase-long hold starves the
+  caster (Iron Assembly hard mode vetoed it 19 times in one traced pull and the priest drank a mana
+  potion instead). The gate's hold is seconds, so Shadowfiend waits out its dwell there.
+- **Racials check no race**: `mod-racial-trait-swap` gives them to other races.
+
+Tinkers and offensive potions are Custom's addition to upstream's function, so the AQ40 and TBC raids
+using it hold them too.
 
 ### Behaviour by target
 
 | Case | Result |
 |---|---|
 | Not a burst cooldown | `1.0f` — leaves rotation, mitigation and mana casts untouched |
-| Non-boss target, grouped, `BurstOnBossOnly` on | `0.0f` — save it for the boss; `1.0f` for a DPS bot on a `BurstAllowedOnAdd` entry, or on a `PersonalBurstAllowedOnAdd` one bar lust and `hysteria` |
+| Non-boss target, grouped, `BurstOnBossOnly` on | `0.0f` — save it for the boss; `1.0f` for a DPS bot on a `burstAdds` entry, or on a `personalBurstAdds` one bar lust and `hysteria` |
 | Non-boss target, solo or config off | `1.0f` — solo bots still burst tough elites |
 | Boss target, bot is the main tank (not for `hysteria`) or ungrouped | `1.0f` — never gated on itself |
-| Boss target on a vehicle, `BossTakesNoVictim` or `BossHasNoStableVictim` | `1.0f` — no tank can hold it (below) |
+| `NoTankCanHoldBoss` | `1.0f` (below) |
 | Boss target otherwise | `1.0f` once a tank has held the boss for the dwell, else `0.0f` |
 
 "Tank has hold" means the boss's victim has been **any tank in the bot's group** — not only the main
@@ -78,10 +89,12 @@ tank — **continuously** for the dwell; `TankHasHeldBoss` zeroes the timer when
 tank swap or tank death re-arms the gate. The boss predicate is `IsDungeonBoss() || isWorldBoss()`,
 the de-facto is-boss check used everywhere (also `ShamanBoostTrigger::IsActive`).
 
-**Bosses no tank can hold skip the dwell**, in the multiplier and `OffensivePotionTrigger` alike: one
-on a vehicle (the XT-002 Heart, no threat table), `BossTakesNoVictim` (VX-001, Yogg-Saron and his Brain, whose scripts never set
-a victim: an empty `AttackStart`, or `NullCreatureAI` for the Brain; ~2,000 samples of each, no victim) and `BossHasNoStableVictim` (the 28 Faction Champions, whose script re-seeds threat every
-~9 s). The last two key on entry in `BurstCooldowns.cpp`, since the reason lives in the script.
+**Bosses no tank can hold skip the dwell** (`NoTankCanHoldBoss`), in the multiplier and
+`OffensivePotionTrigger` alike: one on a vehicle (the XT-002 Heart, no threat table), `noVictimBosses`
+(VX-001, Yogg-Saron and his Brain, whose scripts never set a victim: an empty `AttackStart`, or
+`NullCreatureAI` for the Brain; ~2,000 samples of each, no victim) and `factionChampions` (all 28, whose
+script re-seeds threat every ~9 s). The last two key on entry in `BurstWindowStrategy.cpp`, since the
+reason lives in the script.
 
 **Any tank counts, deliberately.** A raid that hands a boss-flagged add to its off-tank has
 established threat exactly as well as one that gave it to the main tank. Main-tank-only held every
@@ -94,8 +107,7 @@ selected, an off-tank DK has an add. Deliberately **not** extended to personal c
 would let DPS burn them on trash while a tank holds a boss somewhere else.
 
 **`hysteria` skips the main-tank exemption**: a main-tank Blood DK waits out the dwell
-(`TankHasHeldBoss` accepts it as the holder), or it lands before the DPS cooldowns. Iron Assembly
-hard mode's hold admits it by name despite its `IsDps` filter.
+(`TankHasHeldBoss` accepts it as the holder), or it lands before the DPS cooldowns.
 
 **Exhaustion and Sated outlive a pull**, so a lust spent on one boss is missing on the next within
 10 min. In a trace, one applied before it began shows only as its removal; a fresh lust writes the
@@ -150,8 +162,8 @@ Nothing offensive exists below required level 45, so a DPS bot under 45 stocks n
 a bug. The caster/physical split reuses the same predicate `InitConsumables` uses to choose wizard
 oil vs sharpening stone, so the two stay consistent.
 
-Adding `"offensive potion"` to `burstCooldownNames` is what buys the tank-hold dwell **and** every
-per-boss window for free. The `OffensivePotionTrigger` expresses "want to" (DPS, in combat,
+`"offensive potion"` in `burstCooldownNames` buys the tank-hold dwell, `UseOffensivePotion` in
+`IsDpsCooldownAction` every per-boss window. The `OffensivePotionTrigger` expresses "want to" (DPS, in combat,
 boss target) behind its own `POTION_HOLD_MS` dwell (above); the multiplier decides "not yet".
 
 **An instant potion doesn't stop a moving bot.** `UseItemAction::UseItem` stops a moving bot and

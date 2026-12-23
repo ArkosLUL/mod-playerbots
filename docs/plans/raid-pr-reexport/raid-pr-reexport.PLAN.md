@@ -41,9 +41,8 @@ the Wave 3 adaptation list, "PR text notes").
 - **New draft OS PR**, branch `obsidian-sanctum-rework` from `raid-shared-helpers`, replacing
   upstream's `src/Ai/Raid/OS/` (10 files, 753 lines) with Custom's (76 files, ~7.5k lines), shaped
   like the ToC PR: commit 1 removes the old OS, then a raid-wide base, then the encounters.
-- **brighton-chi's review on #2985** (2026-11-26): no helper alignment in this effort
-  (`EncounterHelpers::IsTauntAction` vs `Family::Taunt`, `IsDpsCooldownAction` vs `BurstCooldowns`
-  stay as Custom has them). The gate hole he names (every unkilled boss's rules running through
+- **brighton-chi's review on #2985** (2026-11-26): `EncounterHelpers::IsTauntAction` vs
+  `Family::Taunt` stay as Custom has them; the cooldown lists follow "Cooldown list" below. The gate hole he names (every unkilled boss's rules running through
   trash) is closed by the #2876 port. A reply is drafted for the user's go at publishing.
 - **No perf numbers in any PR text**; per-check cost is argued from the code.
 - **A capped full build** of the stack runs before any push.
@@ -51,6 +50,22 @@ the Wave 3 adaptation list, "PR text notes").
   that step and its wording.
 - Standing: PR branches take upstream by merge, never rebase; RaidObs is never in a PR; Custom is
   the source of truth, so a bug Custom shares is fixed on Custom first, then carried over.
+
+## Cooldown list (user, 2026-12-23)
+
+Raid code uses upstream's `EncounterHelpers::IsDpsCooldownAction` and no list of its own. Custom is
+switched ([consumables-and-burst.md](../../systems/consumables-and-burst.md#the-per-boss-list)); the
+PRs still carry `BurstCooldowns`. Carry it over on the user's go, after a test round on Custom:
+
+- **#2985**: delete `BurstCooldowns.{h,cpp}`; `BurstHoldState` and `TankHasHeldBoss` move to
+  `EncounterHelpers`; `IsDpsCooldownAction` takes Hysteria above its `IsDps` check and loses the race
+  check on racials. Offensive potions, tinkers and the trash hold stay on Custom. The PR text must say
+  that upstream's raids then hold Hysteria too.
+- **#2986**: Custom's change to the four users (Ulduar's shared window, XT-002, Iron Assembly,
+  Vezax), plus the Vezax state and the leftover includes.
+- **#2877, #3064, #3109** only merge the new #2985.
+- The drafted reply to brighton-chi (`raid-pr-reexport.comments.md`) still asks which cooldown list
+  to keep: reword it before posting.
 
 ## Stages
 
@@ -212,8 +227,8 @@ pb-check strict compile and codestyle on every branch, cppcheck 2.13, the capped
 - Still 36 files, about 3,550 lines over the framework. "Nothing calls the new pieces yet" still
   holds except the PaladinHelper HoP fix.
 - Reply to brighton-chi: the gate hole is closed on #2876; ask which version of each overlapping
-  helper he wants kept (`EncounterHelpers::IsTauntAction` vs `Family::Taunt`,
-  `IsDpsCooldownAction` vs `BurstCooldowns`); no alignment in code yet.
+  helper he wants kept (`EncounterHelpers::IsTauntAction` vs `Family::Taunt`; the cooldown lists are
+  settled, see "Cooldown list").
 
 **#2986 Ulduar**
 - Layout: one folder per boss under `src/Ai/Raid/Uld/` (FlameLeviathan, Ignis, Razorscale, XT002,

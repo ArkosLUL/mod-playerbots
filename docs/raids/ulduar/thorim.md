@@ -1582,7 +1582,7 @@ as "the raid never cast it", which is how a whole phase of survival cooldowns wa
 zero.
 
 **Count burst cooldowns off the `act` and `veto` streams, never off aura names.** Those streams carry
-the action names `IsBurstCooldownAction` matches, while Berserk and Killing Machine are passive procs
+the action names, while Berserk and Killing Machine are passive procs
 sharing a DBC name with a burst action, so an aura-name filter reports hundreds of casts that never
 happened.
 

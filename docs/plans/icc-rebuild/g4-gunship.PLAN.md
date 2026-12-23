@@ -60,7 +60,7 @@ One lead, no split: the defensive node reads the stem's roster, deck test and un
 - merge stage: README "Before live" row for the Gunship also lists `icc gunship tank defensive` (live-only
   in effect); trigger names list.
 - engine: a kill-race add that isn't boss-flagged never gets personal burst from the base gate, and a
-  per-boss `RaidBurstWindow` can only hold; releasing needs an entry in `BurstCooldowns.cpp`.
+  per-boss `RaidBurstWindow` can only hold; releasing needs an entry in `BurstWindowStrategy.cpp`.
 
 ## Known gaps
 

@@ -40,10 +40,11 @@ Inherited nodes the ladders must not collide with: `CombatStrategy` — `drop ta
   ~60% of the bar (12 Mana Leech hits × 5%), so ungated healers cast it ~9 s in at a median 95% mana
   and kept ~13% (~56% from 30–50%), and priests were the first healer dry in 33 of 42 pulls where
   one ran dry (604 casts, Ulduar and ToC, 2026-11-22). `CastShadowfiendAction::GetTarget` falls back to the `grind target` when a healer has
-  nothing selected. Its exemption from the per-boss phase holds is in
-  [consumables](../systems/consumables-and-burst.md#the-burst-gate) and must survive any rebinding.
+  nothing selected. The per-boss phase holds leave it out
+  ([consumables](../systems/consumables-and-burst.md#the-per-boss-list)), which must survive any rebinding.
 - **Power Infusion** is Discipline only, self-cast on `medium group heal setting` @36.4, and passes
-  the burst gate for a healer. `power infusion on party` is registered and referenced by zero nodes.
+  the burst gate for a healer and is on no per-boss hold. `power infusion on party` is registered
+  and referenced by zero nodes.
 - **Inner Focus**: Disc and Holy @33.7 on `medium group heal setting`, ahead of Prayer of Healing;
   Shadow @19 on `inner focus` (off cooldown and the aura missing).
 - **Hymn of Hope**: Disc and Holy @22, below `mediumMana` (40) while no one is in the critical AoE-heal

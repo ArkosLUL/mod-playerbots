@@ -142,7 +142,7 @@ private:
 };
 
 // Holds the offensive burst cooldowns until the boss's actual DPS check. One multiplier for all six
-// bosses so the IsBurstCooldownAction early-out runs once per action instead of six times.
+// bosses so the IsDpsCooldownAction early-out runs once per action instead of six times.
 class NaxxBurstWindowMultiplier : public Multiplier
 {
 public:

@@ -2221,8 +2221,8 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   on the platform.
 - **Phase 3 burst goes on the adds.** The branch opens every burst cooldown in phase 3, but the shared
   gate holds them off a non-boss target (`BurstOnBossOnly`), and ranged spend the phase on Guardians and
-  leftover tentacles: no ranged bot cast one in three phase 3s, not even under Heroism. `BurstAllowedOnAdd`
-  (`BurstCooldowns.cpp`) releases that gate for DPS bots on Immortal Guardians and the platform tentacles;
+  leftover tentacles: no ranged bot cast one in three phase 3s, not even under Heroism. `burstAdds`
+  (`BurstWindowStrategy.cpp`) releases that gate for DPS bots on Immortal Guardians and the platform tentacles;
   phase 2 stays held by the branch. `--phase3`: `burst cooldowns` (casts and the gate's veto rows by role).
 - **Army of the Dead is held in phase 3** (`yogg-saron phase 3 army hold`). The first goes out in phase 2, so
   a Death Knight's second landed +108-121 s into phase 3 in 9 of 11 pulls; its ghouls held up to 7-12

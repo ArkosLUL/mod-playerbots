@@ -721,10 +721,11 @@ stay above it.
   61 of 71 such lashers and 1 of 23 waves with 100k+ lasher damage on the back line over the next 30s;
   farther, 11 of 47 and 8 of 18 (windows 14-21). Ghouls holding 7-10 of 10 lashers by +5.5s let through
   **0.3k and 15.7k** of lasher melee and Flame Lash; cast 6.1s late, 102k and a death; not cast (spent on
-  Auriaya), **416k in 20s** and five dead. Deliberately **not** named `army of the dead`: `IsBurstCooldownAction`
-  matches on the name, and the Ulduar burst gate holds that list the whole add phase. Without it a wave runs
-  the raid: ghouls on **4%** of lasher time against 50-61% with a working Army, **920k** and 7 deaths, and
-  Eonar's Gift healed the unfinished pack from ~18% to ~66% each.
+  Auriaya), **416k in 20s** and five dead. Deliberately neither named `army of the dead` nor a
+  `CastArmyOfTheDeadAction`: the base gate matches the name, and the Ulduar burst window, which holds the
+  whole add phase, the class. Without it a wave runs the raid: ghouls on **4%** of lasher time against
+  50-61% with a working Army, **920k** and 7 deaths, and Eonar's Gift healed the unfinished pack from
+  ~18% to ~66% each.
 - **The Army is cast at the back line** (user's choice). While a lasher of the uncovered wave is still
   submerged (`HasUncoveredFreyaLasher(…, true)`), the non-tank bot DK whose turn it is, Army ready and free to
   walk, runs `freya army walk` (`ACTION_RAID + 2`) to `GetFreyaArmyWalkSpot`: `ULDUAR_FREYA_ARMY_CAMP_STOP`

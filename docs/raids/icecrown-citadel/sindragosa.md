@@ -349,10 +349,10 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   called on the same windows.
 - **Hooks**: lust only in the last phase; a DPS bot's burst cooldowns on her only in the last phase,
   before it only on an air tomb unheld or over 15% spare (below), never on a last-phase tomb (Ice
-  Tomb 36980 registered through `AllowPersonalBurstOnAdds` in the shared ICC script loader); no Army of
-  the Dead, Summon Gargoyle, Mirror Image, Force of Nature or Fire Elemental Totem while a bot
-  targets a held tomb, whose floor can't stop what they summon; opener boss 36853; frost resistance
-  all fight, its aura going to an Aura Mastery paladin.
+  Tomb 36980 is in the base gate's `personalBurstAdds`); no Army of the Dead, Summon Gargoyle,
+  Mirror Image, Force of Nature or Fire Elemental Totem while a bot targets a held tomb, whose floor
+  can't stop what they summon; opener boss 36853; frost resistance all fight, its aura going to an
+  Aura Mastery paladin.
 
 `GetSgTarget` (`sg.target`), tanks and DPS: a player's skull on her or a tomb, except her for a
 restrained bot (braked, chilled, or a free tank at F), to whom tombs stay open since Permeating

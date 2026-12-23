@@ -11,7 +11,6 @@
 #include <string>
 #include <vector>
 
-#include "BurstCooldowns.h"
 #include "Creature.h"
 #include "Group.h"
 #include "GroupReference.h"
@@ -218,5 +217,3 @@ uint8 IccSindragosaResistSchools(PlayerbotAI* /*botAI*/, uint8 /*previous*/) { r
 
 bool IccSindragosaFrostWantsMastery(PlayerbotAI* /*botAI*/) { return true; }
 }
-
-void AddSC_IccSindragosaBotScripts() { AllowPersonalBurstOnAdds({IccSindragosa::NPC_SG_ICE_TOMB}); }
