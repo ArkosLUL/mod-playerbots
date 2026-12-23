@@ -8,8 +8,10 @@
 #define PLAYERBOTS_ICCACTIONS_LICHKING_H
 
 #include <string>
+#include <vector>
 
 #include "Action.h"
+#include "EncounterHelpers.h"
 #include "ICCRaidWideActions.h"
 #include "LichKingTargets.h"
 #include "LastMovementValue.h"
@@ -226,6 +228,18 @@ public:
     static constexpr char const* Name = "icc lich king target";
 
     IccLichKingTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccLichKing::GetLkTarget) {}
+};
+
+class IccLichKingPetHoldAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king pet hold";
+
+    IccLichKingPetHoldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+
+private:
+    std::vector<EncounterHelpers::SavedMinionStance> heldStances;
 };
 
 class IccLichKingBrakeStopAction : public Action

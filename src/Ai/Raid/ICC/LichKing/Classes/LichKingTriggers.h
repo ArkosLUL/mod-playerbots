@@ -199,6 +199,15 @@ public:
     IccLichKingTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccLichKing::GetLkTarget) {}
 };
 
+class IccLichKingPetHoldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king pet hold";
+
+    IccLichKingPetHoldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingBrakeTrigger : public Trigger
 {
 public:

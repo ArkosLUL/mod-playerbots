@@ -18,6 +18,7 @@
 #include "LichKingDispels.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
+#include "LichKingPets.h"
 #include "LichKingRound.h"
 #include "LichKingSpirits.h"
 #include "LichKingTanks.h"
@@ -281,6 +282,12 @@ bool IccLichKingSplashStopAction::Execute(Event /*event*/)
 
     bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
     return true;
+}
+
+bool IccLichKingPetHoldAction::Execute(Event /*event*/)
+{
+    bool const stances = EncounterHelpers::SetMinionStancesForHold(bot, IsLkPetHeld(botAI), heldStances);
+    return OrderLkPets(botAI) || stances;
 }
 
 bool IccLichKingBrakeStopAction::Execute(Event /*event*/)

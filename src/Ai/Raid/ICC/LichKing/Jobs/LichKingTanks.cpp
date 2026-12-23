@@ -1151,6 +1151,10 @@ bool IsLkBrakedOn(PlayerbotAI* botAI, Unit* unit)
 
 bool IsLkMinionBraked(PlayerbotAI* botAI, Unit* unit)
 {
+    LkState const* st = LiveStateOf(botAI);
+    if (st && IsWinter(st->phase))
+        return false;
+
     Creature* minion = unit ? unit->ToCreature() : nullptr;
     return minion && minion->IsAlive() && minion->GetCharmInfo() && IsLkBrakedOn(botAI, minion->GetVictim());
 }

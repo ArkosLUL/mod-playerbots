@@ -7,11 +7,13 @@
 #include "LichKingTriggers.h"
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "LichKingCommon.h"
 #include "LichKingControl.h"
 #include "LichKingDispels.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
+#include "LichKingPets.h"
 #include "LichKingPlague.h"
 #include "LichKingRound.h"
 #include "LichKingSpirits.h"
@@ -100,6 +102,12 @@ bool IccLichKingSilenceDispelTrigger::IsActive()
 }
 
 bool IccLichKingTotemTrigger::IsActive() { return GetLkTotemSwap(botAI) != nullptr; }
+
+bool IccLichKingPetHoldTrigger::IsActive()
+{
+    return EncounterHelpers::HasControllableMinion(bot) &&
+           (EncounterHelpers::IsMinionStanceWrongForHold(bot, IsLkPetHeld(botAI)) || IsLkPetAstray(botAI));
+}
 
 bool IccLichKingBrakeTrigger::IsActive()
 {

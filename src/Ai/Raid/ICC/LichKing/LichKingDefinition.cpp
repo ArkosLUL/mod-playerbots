@@ -13,6 +13,7 @@
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
+#include "LichKingPets.h"
 #include "ICCSeams.h"
 #include "LichKingSight.h"
 #include "LichKingState.h"
@@ -63,6 +64,7 @@ void DefineLichKing(EncounterBuilder& e)
                    [](EncounterBuilder& s)
                    {
                        s.Node<IccLichKingTankStanceTrigger, IccLichKingTankStanceAction>(ACTION_RAID + 14.5f);
+                       s.Node<IccLichKingPetHoldTrigger, IccLichKingPetHoldAction>(ACTION_RAID + 14.25f);
                        s.Block("icc lich king tank form", Role::Tank, &IsLkTankFormDue, 0, {"caster form"});
                    });
     e.Node<IccLichKingTankDefensiveTrigger, IccLichKingCastTankDefensiveAction>(ACTION_RAID + 14);
@@ -118,6 +120,9 @@ void DefineLichKing(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
     e.Block("icc lich king army hold", Role::Any, &IsLkArmyHeld, 0, {"army of the dead"});
+    e.Block("icc lich king image hold", Role::Any, &IsLkImageHeld, 0, {"mirror image"});
+    e.Block("icc lich king summon hold", Role::Any, &IsLkSummonHeld, 0,
+            {"force of nature", "feral spirit", "summon water elemental", "summon gargoyle", "shadowfiend"});
     e.Block("icc lich king channel hold", Role::Any, &IsLkChannelHeld, 0,
             {"blizzard", "hurricane", "volley", "mind sear", "rain of fire"});
     e.Block("icc lich king cover hold", Role::Any, &IsLkCoverHeld, 0, RaidCoverClassNodes());
