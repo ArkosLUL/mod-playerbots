@@ -47,6 +47,8 @@ Nothing about a bot on a vehicle behaves like a bot on the ground. Every rule be
   past ±90° then fails its completion facing check (`Spell::CheckRange`).
   `ServerFacade::SetFacingTo` writes the offset too on an `ALLOW_TURNING` seat the bot doesn't
   control ([Flame Leviathan's riders](../raids/ulduar/flame-leviathan.md#the-catapult-cycle-his-turrets-and-systems-shutdown)).
+  `Unit::SetFacingTo` on a passenger, a gun turret included, takes its angle as that offset:
+  subtract the hull's orientation. `SetFacingToObject` converts it itself.
 - **A moving vehicle can neither cast nor hold a facing.** `CanCastVehicleSpell` rejects on
   `CastingTime && vehicleBase->isMoving()`; `CastVehicleSpell` cancels when
   `seat->CanControl() && isMoving() && GetCastTime()`. A rider left on `MoveFollow` fires nothing all
