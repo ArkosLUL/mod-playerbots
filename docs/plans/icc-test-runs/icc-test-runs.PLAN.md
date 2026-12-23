@@ -3520,15 +3520,15 @@ proposal of the study is agreed.
     Before figures: window 198's Ulduar pulls, 209's for Sindragosa. The study's
     round two (19-23) waits for its own order. Not in it: the Lich King,
     Putricide and Malygos' speed kill, each waiting for a user answer.
-401. **Two 25H overhead recordings, camera turned 90 degrees to the right**
-    (2026-12-23, the user), one pull each on pool `icch31`. A recording may run
+401. **Two 25H overhead recordings, the Lich King's turned 90 degrees to the
+    right** (2026-12-23, the user), one pull each on pool `icch31`. A recording may run
     beside a window's raids, never beside its rebuild; film it at 60 raids or
     fewer, since bots play worse from 90 (333).
     - The Lich King on `59a710cf1` (r37): started the same day with
       `--at 511,-2114.5,840.9,0 --height 95` (99% of living bots in the
       picture, 86% in the old view).
-    - Sindragosa on window 212's build (r31), once 60 raids or fewer are left:
-      `--at 4421.5,2469.6,203.4,4.7124 --height 70`.
+    - Sindragosa on window 212's build (r31), once 60 raids or fewer are left,
+      at her old angle ("Keep old angle for her"): no `--at` or `--height`.
 
 ## Facts
 
