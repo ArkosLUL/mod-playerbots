@@ -214,6 +214,7 @@ struct SgState
     RaidObs::ObsValue<bool> gripStop{"sg.gripstop"};
     uint32 landMs = 0;
     uint8 landings = 0;
+    uint32 lastMs = 0;
 
     uint32 tailHitMs = 0;
     uint32 tailCastMs = 0;
@@ -243,15 +244,18 @@ struct SgState
     std::unordered_map<ObjectGuid, Position> beaconSpots;
     std::vector<ObjectGuid> beaconed;
     std::vector<Position> nonCarriers;
+    std::vector<std::pair<ObjectGuid, Position>> carrying;
     std::vector<ObjectGuid> unstable;
 
     std::unordered_map<ObjectGuid, uint16> unchained;
     std::unordered_set<ObjectGuid> unchainedNear;
     std::unordered_map<ObjectGuid, Position> unchainedParks;
+    std::unordered_set<ObjectGuid> shedding;
     CarrierSpots carrierSpots;
     uint32 unchainedCastMs = 0;
     std::unordered_map<ObjectGuid, ObjectGuid> freedom;
     ObjectGuid coverBy;
+    bool coverLow = false;
     ObjectGuid newestTomb;
     RaidObs::ObsGuidSet tombBreak{"sg.tombbreak"};
 

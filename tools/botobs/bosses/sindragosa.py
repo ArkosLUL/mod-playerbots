@@ -14,6 +14,7 @@
     sindragosa.py <file> --model      each held air tomb: the tomb model's projection for the 4th blast, what landed
     sindragosa.py <file> --last       the last phase: beacons, tombs, holds, swaps, free tank hides, Buffet peaks
     sindragosa.py <file> --collapse   the last phase's fall: first tank and sixth death, her pace, own Backlash deaths
+    sindragosa.py <file> --lastheal   the last phase's healing: able healers, carriers' healing, externals, their deaths
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
     sindragosa.py <file> --drakes     Rimefang and Spinestalker: tanks, flights, brake, dodges, buttons
     sindragosa.py <file> --cheats     this encounter's cheat uses
@@ -32,8 +33,9 @@ What the generic views miss here:
   swap, and `sg.swap` is the free tank's steps through it, `missed` when she stayed on the holder a
   second past its taunt. `sg.breath` counts her breaths, the swap's clock. `sg.cover` is the external a
   healer owes a holder no swap relieves before a last-phase breath, at 5 Mystic Buffet stacks or more
-  (3 for a warrior or druid with no button of its own ready), and the one it owes from 1.5 s before each ground Blistering Cold lands to 4 s after, and for 8 s
-  from her first landing.
+  (3 for a warrior or druid with no button of its own ready), the one it owes a last-phase holder under 35%
+  health, a carrier too, and the one it owes from 1.5 s before each ground Blistering Cold lands to 4 s after,
+  and for 8 s from her first landing.
 - **`sg.brake` is `1` while braked**, past 90% of the holder's threat until under 80%;
   `sg.drake.brake` the same against the drake's holder, for a tank holding no drake all fight and for
   anyone else while Rimefang is up (`sg.drake.air` `1`). `sg.drake.tank` is the drake a tank holds:
@@ -89,7 +91,8 @@ What the generic views miss here:
   `heal` a healer's to H, `holder side` a last-phase holder healer's to HT, `tomb` a last-phase run to
   28 yd in the newest tomb's shadow, `escape N` a tank's run to one of the three far escapes,
   `unchained N` a carrier's own place, `beacon` a last-phase beaconed bot's own spot), `sg.unchained`
-  (`spot N`, N a heroic carrier's slot on the balcony, healers 1-3, DPS 4-6, slots 1 and 3 one place, or
+  (`spot N`, N a heroic carrier's slot on the balcony, healers 1-3, DPS 4-6, slots 1 and 3 one place, in the last
+  phase 1 a healer's place in reach of the holder, 2 one for the raid and 3 shut, or
   `spot park` while it lets Instability run out where it stood, its fewest-hit choice,
   ` wait` while it holds Instability clear of everyone and its walk would pass near them, `stay N` once
   its Unchained Magic ran out, until the next cast), `sg.chilled`, `sg.splash`
@@ -208,6 +211,17 @@ HAND_OF_SACRIFICE = 6940
 EXTERNALS = (PAIN_SUPPRESSION, GUARDIAN_SPIRIT, HAND_OF_SACRIFICE)
 EXTERNAL_CLASS = {CLASS_PRIEST: (PAIN_SUPPRESSION, GUARDIAN_SPIRIT), CLASS_PALADIN: (HAND_OF_SACRIFICE,)}
 EXTERNAL_COOLDOWN_MS = {PAIN_SUPPRESSION: 180000, GUARDIAN_SPIRIT: 180000, HAND_OF_SACRIFICE: 120000}
+EXTERNAL_SPEC = {PAIN_SUPPRESSION: 0, GUARDIAN_SPIRIT: 1}
+EXTERNAL_NAMES = {PAIN_SUPPRESSION: "Pain Suppression", GUARDIAN_SPIRIT: "Guardian Spirit",
+                  HAND_OF_SACRIFICE: "Hand of Sacrifice"}
+HOLDER_REACH = 41.5
+HOLDER_FIRST_PCT = 60.0
+ABLE_BEFORE_MS = 4000
+CHARGED_STACKS = 4
+HEAL_PLACES = (["spot", "1"], ["spot", "2"])
+COVER_LOW_PCT = 35.0
+COVER_REARM_PCT = 15.0
+LOW_COVER_MS = 2000
 BURST_SOURCE = SRC_ROOT / "Ai" / "Base" / "Combat" / "BurstCooldowns.cpp"
 NOT_BURSTS = frozenset({"bloodlust", "heroism", "shadowfiend"})
 RAID_25 = (1, 3)
@@ -309,7 +323,7 @@ DISENGAGE = 781
 BLINK = 1953
 LEAP_COOLDOWN_MS = {DISENGAGE: 25000, BLINK: 15000}
 TOMB_AOE_NAMES = frozenset({"Blizzard", "Rain of Fire", "Hurricane", "Volley", "Flamestrike", "Death and Decay"})
-SWAP_AFTER_BREATH_MS = 6000
+SWAP_AFTER_BREATH_MS = 10000
 FREE_CONE_DEG = 30.0
 TANK_HEAL_PCT = 50.0
 TANK_HEAL_REACH = 38.0
@@ -1927,7 +1941,7 @@ def classes(trace: Trace) -> dict[int, int]:
 def guide_unchained_last(trace: Trace) -> GuideLine:
     tactic = "244 unchained last"
     rule = (f"in the last phase above {FREE_CAST_PCT:g}% of her health a bot carrier holds at most "
-            f"{UNCHAINED_LAST_STACKS} Instability on normal and none on heroic, healers too, from "
+            f"{UNCHAINED_LAST_STACKS} Instability, on heroic a damage dealer none, from "
             f"{IN_FLIGHT_MS / 1000:g} s after the phase or its Unchained Magic began; on normal some carrier stacks "
             f"once one held it {FREE_CAST_MIN_MS // 1000} s or more there without its own Divine Shield or Ice Block")
     start = last_start(trace)
@@ -1948,7 +1962,12 @@ def guide_unchained_last(trace: Trace) -> GuideLine:
                 guid == rec.get("d") and low < rec["t"] <= high for guid, low, high in held):
             peaks[rec["d"]] = max(peaks.get(rec["d"], 0), rec.get("st") or 1)
     if trace.header.get("diff") in HEROIC:
-        return GuideLine(tactic, f"{len(peaks)} of {len(carriers)} carrier(s) stacked", verdict(not peaks), rule)
+        healing = {guid: count for guid, count in peaks.items() if trace.roles.get(guid) == "heal"}
+        value = f"{len(peaks)} of {len(carriers)} carrier(s) stacked"
+        if healing:
+            value += f", {len(healing)} healer(s) to {max(healing.values())}"
+        return GuideLine(tactic, value, verdict(len(healing) == len(peaks)
+                                                and max(healing.values(), default=0) <= UNCHAINED_LAST_STACKS), rule)
     if not peaks:
         purges = [(rec["t"], rec.get("s")) for rec in casts_of(trace, (DIVINE_SHIELD, ICE_BLOCK))]
         silent = any(high - low >= FREE_CAST_MIN_MS
@@ -2710,10 +2729,12 @@ def guide_melee_tombs(trace: Trace) -> GuideLine:
 
 
 def guide_healer_hide(trace: Trace) -> GuideLine:
-    rule = f"a healer bot starts each Mystic Buffet hide at {HEALER_HIDE_STACKS} stacks or fewer"
+    rule = (f"a healer bot starts each Mystic Buffet hide at {HEALER_HIDE_STACKS} stacks or fewer, a heroic carrier's "
+            f"last-phase hides apart: it heals from its place first")
     healers = bots(trace, ("heal",))
+    relays = aura_windows(trace, (UNCHAINED_MAGIC,)) if trace.header.get("diff") in HEROIC else []
     starts = [(guid, start) for guid, spans in spans_of(trace, "sg.hide").items() if guid in healers
-              for value, start, _ in spans if value.startswith("buffet ")]
+              for value, start, _ in spans if value.startswith("buffet ") and not held_at(relays, guid, start)]
     if not starts:
         return GuideLine("healer hide", "no healer hid", NONE, rule)
     levels = stack_levels(trace, MYSTIC_BUFFET)
@@ -3270,6 +3291,245 @@ def guide_breath_buttons(trace: Trace) -> GuideLine:
     return GuideLine(tactic, value, verdict(met == graded), rule)
 
 
+class HealSight:
+    """Who can heal the last phase's holder at a moment, by her tanks' roles, tombs, Unchained Magic holds and reach."""
+
+    def __init__(self, trace: Trace):
+        self.healers = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "heal"}
+        self.tanks = spans_of(trace, "sg.tank")
+        self.rules = spans_of(trace, "sg.unchained")
+        self.carried = aura_windows(trace, (UNCHAINED_MAGIC,))
+        self.tombed = aura_windows(trace, (ICE_TOMB,))
+        self.pos = Positions(trace, self.healers | set(self.tanks))
+
+    def holder(self, when: int) -> tuple[int, float] | None:
+        guid = holder_at(self.tanks, when)
+        row = self.pos.at(guid, when) if guid is not None else None
+        return (guid, row[4]) if row else None
+
+    def state(self, guid: int, when: int, holder: int) -> str:
+        me = self.pos.at(guid, when)
+        if not me or me[4] <= 0:
+            return "dead"
+        if held_at(self.tombed, guid, when):
+            return "tombed"
+        if held_at(self.carried, guid, when) and "hold" in span_value(self.rules, guid, when).split():
+            return "silent"
+        return "able" if apart(me, self.pos.at(holder, when)) <= HOLDER_REACH else "far"
+
+    def able(self, when: int, holder: int) -> int:
+        return sum(1 for guid in self.healers if self.state(guid, when, holder) == "able")
+
+
+def external_casts(trace: Trace) -> list[tuple[int, int, int, int]]:
+    roster = roster_guids(trace)
+    return sorted((rec["t"], rec["s"], rec["sp"], rec.get("tgt") or 0) for rec in trace.of("cast")
+                  if rec.get("sp") in EXTERNALS and rec.get("s") in roster and not rec.get("tr"))
+
+
+def ready_externals(trace: Trace, sight: HealSight, casts, when: int, holder: int) -> list[tuple[int, int, str]]:
+    """`(healer, spell, state)` per external off cooldown on a living healer in reach of the holder and no tomb."""
+    out = []
+    for member in trace.header.get("roster", []):
+        guid, spec = member.get("g"), member.get("s")
+        if guid not in sight.healers:
+            continue
+        state = sight.state(guid, when, holder)
+        if state not in ("able", "silent"):
+            continue
+        if apart(sight.pos.at(guid, when), sight.pos.at(holder, when)) > HOLDER_REACH:
+            continue
+        out += [(guid, spell, state) for spell in EXTERNAL_CLASS.get(member.get("c"), ())
+                if EXTERNAL_SPEC.get(spell, spec) == spec
+                and not any(who == guid and used == spell and at <= when < at + EXTERNAL_COOLDOWN_MS[spell]
+                            for at, who, used, _ in casts)]
+    return out
+
+
+def healer_backlash(trace: Trace, start: int, stop: int) -> list[tuple[int, int, int]]:
+    """`(when, dropper, hit)` per Backlash hit on the roster whose Instability ran out on a healer."""
+    roster = roster_guids(trace)
+    drops = [(rec["t"], rec["d"]) for rec in trace.of("aura") if rec.get("sp") == INSTABILITY and rec.get("r")]
+    out = []
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in BACKLASH or rec.get("d") not in roster or not start <= rec["t"] <= stop:
+            continue
+        near = [(guid != rec["d"], abs(at - rec["t"]), guid) for at, guid in drops
+                if abs(at - rec["t"]) <= DROP_SLACK_MS]
+        if near and trace.roles.get(min(near)[2]) == "heal":
+            out.append((rec["t"], min(near)[2], rec["d"]))
+    return out
+
+
+class HolderFall(NamedTuple):
+    fall: Fall
+    able: int
+    ready: list[tuple[int, int, str]]
+
+
+class LastHealing(NamedTuple):
+    start: int
+    stop: int
+    able: collections.Counter
+    spent: collections.Counter
+    casts: collections.Counter
+    healed: collections.Counter
+    duty: tuple[int, int]
+    externals: list[tuple[int, int, int, float]]
+    backlash: collections.Counter
+    charged: list[Fall]
+    fall: HolderFall | None
+
+
+def last_healing(trace: Trace) -> LastHealing | None:
+    """The last phase's healing until it falls, at the first tank death, the SIXTHth death or the pull's end: ms by how
+    many healers could heal the holder, healers' ms, casts and effective healing free and carrying Unchained Magic
+    (`place` on a heal place, `deep` at CHARGED_STACKS Mystic Buffet or more), casts on the holder and on anyone else of
+    its healers with it under HOLDER_FIRST_PCT, externals on it with its health, healers' Backlash hits on themselves
+    and others, and the holder's death. `charged` runs to the SIXTHth death: healers dead to Backlash or at
+    CHARGED_STACKS or more with Unchained Magic or Instability on them, others dead to a healer's Backlash."""
+    start = last_start(trace)
+    if start is None:
+        return None
+    sight = HealSight(trace)
+    falls = last_falls(trace)
+    end = falls[SIXTH - 1].at if len(falls) >= SIXTH else icc.pull_end(trace)
+    tank = next((fall for fall in falls if trace.roles.get(fall.guid) == "tank"), None)
+    stop = min(tank.at, end) if tank else end
+    levels = stack_levels(trace, MYSTIC_BUFFET)
+    duties = spans_of(trace, "sg.healer")
+    unstable = aura_windows(trace, (INSTABILITY,))
+    able, spent, casts, healed, duty = (collections.Counter() for _ in range(5))
+    for when in range(start, stop, STAND_STEP_MS):
+        held = sight.holder(when)
+        if held:
+            able[sight.able(when, held[0])] += STAND_STEP_MS
+        for guid in sight.healers:
+            me = sight.pos.at(guid, when)
+            if not me or me[4] <= 0 or held_at(sight.tombed, guid, when):
+                continue
+            carries = held_at(sight.carried, guid, when)
+            spent["carry" if carries else "free"] += STAND_STEP_MS
+            if carries:
+                spent["place"] += STAND_STEP_MS * (span_value(sight.rules, guid, when).split()[:2] in HEAL_PLACES)
+                spent["deep"] += STAND_STEP_MS * (level_at(levels, guid, when) >= CHARGED_STACKS)
+    roster = roster_guids(trace)
+    for kind, counts in (("cast", casts), ("heal", healed)):
+        for rec in trace.of(kind):
+            guid, when = rec.get("s"), rec["t"]
+            if guid not in sight.healers or not start <= when <= stop or held_at(sight.tombed, guid, when):
+                continue
+            side = "carry" if held_at(sight.carried, guid, when) else "free"
+            if kind == "heal":
+                if rec.get("d") in roster:
+                    counts[side] += (rec.get("a") or 0) - (rec.get("oh") or 0)
+                continue
+            if rec.get("tr"):
+                continue
+            counts[side] += 1
+            held = sight.holder(when)
+            if (held and held[1] < HOLDER_FIRST_PCT and rec.get("tgt") in roster - {guid}
+                    and span_value(duties, guid, when) == "1"):
+                duty["holder" if rec["tgt"] == held[0] else "others"] += 1
+    pressed = external_casts(trace)
+    externals = [(at, who, spell, held[1]) for at, who, spell, target in pressed if start <= at <= stop
+                 for held in (sight.holder(at),) if held and held[0] == target]
+    stung = healer_backlash(trace, start, end)
+    backlash = collections.Counter("own" if dropper == hit else "others" for at, dropper, hit in stung if at <= stop)
+    charged = []
+    for fall in falls:
+        if fall.at > end:
+            continue
+        mine = fall.guid in sight.healers and (held_at(sight.carried, fall.guid, fall.at - 1) or any(
+            guid == fall.guid and begin < fall.at <= until + TICK_MS for guid, begin, until in unstable))
+        by_healer = any(hit == fall.guid and dropper != hit and fall.at - CAUSE_MS <= at <= fall.at + CAUSE_AFTER_MS
+                        for at, dropper, hit in stung)
+        if (mine and (fall.cause in BACKLASH or fall.stacks >= CHARGED_STACKS)) or (
+                fall.cause in BACKLASH and by_healer):
+            charged.append(fall)
+    fell = None
+    if tank and tank.at == stop and span_value(sight.tanks, tank.guid, tank.at - SNAP_SLACK_MS) == "1":
+        before = tank.at - ABLE_BEFORE_MS
+        fell = HolderFall(tank, sight.able(before, tank.guid),
+                          ready_externals(trace, sight, pressed, before, tank.guid))
+    return LastHealing(start, stop, able, spent, casts, healed, (duty["holder"], duty["others"]), externals, backlash,
+                       charged, fell)
+
+
+def show_last_healing(trace: Trace) -> None:
+    if refuse(trace, "LASTHEAL"):
+        return
+    row = last_healing(trace)
+    if row is None:
+        print(f"  no last phase in {PHASE}")
+        return
+    seconds = (row.stop - row.start) / 1000
+    print(f"  last phase from {clock(row.start)}, {seconds:.0f} s to the first tank death, the {SIXTH}th death or the "
+          f"pull's end: time by healers able to heal the holder, its death with those able and the externals ready "
+          f"{ABLE_BEFORE_MS // 1000} s before, healers free and carrying Unchained Magic, its healers' casts with it "
+          f"under {HOLDER_FIRST_PCT:g}%, externals on it, healers' Backlash hits, and deaths charged to carriers "
+          f"until the {SIXTH}th\n")
+    print("    able  " + (", ".join(f"{count}: {ms / 1000:.0f} s" for count, ms in sorted(row.able.items())) or "-"))
+    if row.fall:
+        ready = ", ".join(f"{trace.name(guid)} {EXTERNAL_NAMES[spell]} ({state})"
+                          for guid, spell, state in row.fall.ready)
+        print(f"    holder death  {icc.who(trace, row.fall.fall.guid)} at {row.fall.fall.stacks} Buffet, "
+              f"{row.fall.able} able, ready: {ready or 'none'}")
+    else:
+        print("    holder death  none first")
+    for side in ("free", "carry"):
+        spent = row.spent[side] / 1000
+        more = (f", {row.spent['place'] / 1000:.0f} s at a heal place, {row.spent['deep'] / 1000:.0f} s at "
+                f"{CHARGED_STACKS}+ Buffet" if side == "carry" else "")
+        print(f"    {side:<6}{spent:.0f} s, " + (f"{row.casts[side] / spent:.2f} casts and "
+              f"{row.healed[side] / spent / 1000:.2f}k effective a second each" if spent else "nothing cast") + more)
+    print(f"    on the low holder  {row.duty[0]} of {sum(row.duty)} casts")
+    print("    externals  " + (", ".join(
+        f"{trace.name(who)} {EXTERNAL_NAMES[spell]} {clock(at)} at {health:.0f}%"
+        for at, who, spell, health in row.externals) or "none"))
+    print(f"    Backlash  {row.backlash['own']} own, {row.backlash['others']} on others")
+    print("    charged  " + (", ".join(
+        f"{icc.who(trace, fall.guid)} {clock(fall.at)} at {fall.stacks} Buffet" for fall in row.charged) or "none"))
+
+
+def low_covers(trace: Trace) -> list[tuple[int, int, int | None]]:
+    """`(when, holder, wait)` per last-phase dip of the holder under COVER_LOW_PCT, once until it is COVER_REARM_PCT
+    over it, with no external on it and one ready: how long until an external landed on it, None if none did."""
+    start = last_start(trace)
+    if start is None:
+        return []
+    sight = HealSight(trace)
+    pressed = external_casts(trace)
+    running = aura_windows(trace, EXTERNALS)
+    out = []
+    armed, last = True, None
+    for when in range(start, icc.pull_end(trace), STAND_STEP_MS):
+        held = sight.holder(when)
+        if not held:
+            continue
+        armed = armed or held[0] != last or held[1] > COVER_LOW_PCT + COVER_REARM_PCT
+        last = held[0]
+        if not armed or not 0 < held[1] < COVER_LOW_PCT:
+            continue
+        armed = False
+        if not held_at(running, held[0], when) and ready_externals(trace, sight, pressed, when, held[0]):
+            out.append((when, held[0], next((at - when for at, _, _, target in pressed
+                                             if at >= when - TICK_MS and target == held[0]), None)))
+    return out
+
+
+def guide_low_cover(trace: Trace) -> GuideLine:
+    tactic = "399 low cover"
+    rule = (f"in the last phase Pain Suppression, Guardian Spirit or Hand of Sacrifice lands on the holder within "
+            f"{LOW_COVER_MS / 1000:g} s of its health falling under {COVER_LOW_PCT:g}%, from a carrier too; graded "
+            f"with none running on it and one ready on a living, untombed healer within {HOLDER_REACH:g} yd")
+    dips = low_covers(trace)
+    if not dips:
+        return GuideLine(tactic, "no such dip", NONE, rule)
+    met = sum(1 for _, _, wait in dips if wait is not None and wait <= LOW_COVER_MS)
+    return GuideLine(tactic, f"{met} of {len(dips)}", verdict(met == len(dips)), rule)
+
+
 def guide_last_beacons(trace: Trace) -> GuideLine:
     rule = "every last-phase Frost Beacon on a bot sends it to the one tomb spot (sg.beacon 7)"
     start = last_start(trace)
@@ -3754,7 +4014,7 @@ def guide_heal_split(trace: Trace) -> GuideLine:
         return GuideLine("heal split", "no sg.healer duty", FAIL, rule)
     full = max(splits, key=lambda split: (sum(split.values()), split["tanks"]))
     dealt = sum(full.values())
-    raid = max(1, (dealt * 2 + 2) // 5)
+    raid = (dealt * 2 + 2) // 5
     value = f"{full['tanks']} on tanks, {full['raid']} on the raid of {dealt}"
     if dealt != healers:
         value += f" ({healers} in the roster)"
@@ -3853,8 +4113,8 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free
          guide_melee_tombs, guide_tomb_spot, guide_hide_walk, guide_moving, guide_frozen, guide_holder_sight,
          guide_last_cold, guide_healer_hide, guide_hide_heals, guide_free_hide, guide_tomb_arrival,
          guide_buffet_cover, guide_buffet_peak, guide_swap_stacks, guide_swap_rhythm, guide_swap_breath,
-         guide_breath_buttons, guide_last_beacons, guide_hold, guide_floor, guide_air_damage, guide_air_tombs,
-         guide_tomb_pairs, guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
+         guide_breath_buttons, guide_low_cover, guide_last_beacons, guide_hold, guide_floor, guide_air_damage,
+         guide_air_tombs, guide_tomb_pairs, guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:
@@ -3885,6 +4145,8 @@ SECTIONS = (
     ("model", "each held air tomb: the tomb model's projection for the 4th blast against what landed", show_model),
     ("last", "the last phase: beacons, tombs, holds, swaps, free tank hides, Buffet peaks", show_last),
     ("collapse", "the last phase's fall: first tank death, sixth death, her pace, own Backlash deaths", show_collapse),
+    ("lastheal", "the last phase's healing: able healers, carriers' healing, externals, deaths charged to carriers",
+     show_last_healing),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("drakes", "Rimefang and Spinestalker: tanks, flights, brake, dodges, stands, targets, buttons", show_drakes),
     ("cheats", "this encounter's cheat uses", show_cheats),

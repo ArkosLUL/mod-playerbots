@@ -18,6 +18,7 @@
 #include "RaidHumanTankCall.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
+#include "SindragosaBeacons.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -33,6 +34,9 @@ constexpr int32 SWAP_TAUNT_AFTER_MS = 0;
 constexpr float SWAP_TAUNT_NEAR = 5.0f;
 constexpr uint32 SWAP_MISS_MS = 1000;
 constexpr uint32 SWAP_BUFFET_MAX = 2;
+constexpr uint32 SWAP_SHED_STACKS = 2;
+constexpr uint32 SWAP_SHED_HOLDER_MAX = 4;
+constexpr int32 SWAP_SHED_LANDS_MS = 2000;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 DEFENSIVE_BUFFET_STACKS = 3;
 constexpr float HOLDER_LOW_PCT = 50.0f;
@@ -48,6 +52,16 @@ bool BreathOver(SgState const& st)
 {
     return st.lastBreathMs && st.breathEndMs && !st.breathCasting &&
            static_cast<int32>(st.breathEndMs - st.lastBreathMs) >= 0;
+}
+
+bool ShedsFirst(SgState const& st, Player* tank, Creature* boss)
+{
+    Player* holder = PlayerOf(tank, st.holder);
+    if (BuffetStacks(tank, boss) < SWAP_SHED_STACKS || !holder || BuffetStacks(holder, boss) > SWAP_SHED_HOLDER_MAX)
+        return false;
+
+    int32 const landing = BeaconMs(st, tank);
+    return landing >= 0 ? landing <= SWAP_SHED_LANDS_MS : FindTomb(st, st.newestTomb) != nullptr;
 }
 }
 
@@ -145,7 +159,7 @@ void UpdateSwap(SgState& st, Player* bot, std::vector<Player*> const& tanks, Cre
     for (Player* tank : tanks)
     {
         if (RoleOf(st, tank) != TankRole::Free || IsTombed(tank) || IsBeaconed(tank) ||
-            BuffetStacks(tank, boss) > SWAP_BUFFET_MAX)
+            BuffetStacks(tank, boss) > SWAP_BUFFET_MAX || ShedsFirst(st, tank, boss))
             continue;
 
         PlayerbotAI* ai = GET_PLAYERBOT_AI(tank);

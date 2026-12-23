@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "GenericSpellActions.h"
 #include "SindragosaCommon.h"
+#include "SindragosaHeals.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
@@ -67,6 +68,13 @@ bool MostlyPeriodic(SpellInfo const* info, Player* caster)
 
     return periodic > direct;
 }
+
+bool AidsMember(Action* action)
+{
+    return dynamic_cast<HealPartyMemberAction*>(action) || dynamic_cast<CastAoeHealSpellAction*>(action) ||
+           dynamic_cast<CurePartyMemberAction*>(action) || dynamic_cast<BuffOnPartyAction*>(action) ||
+           dynamic_cast<GroupBuffOnPartyAction*>(action) || dynamic_cast<BuffOnMainTankAction*>(action);
+}
 }
 
 float IccSindragosaBrakeMultiplier::GetValue(Action* action)
@@ -83,6 +91,18 @@ float IccSindragosaBrakeMultiplier::GetValue(Action* action)
         return 0.0f;
 
     return IsRaidAreaDamage(botAI, action, _splash) && bot->GetExactDist2d(boss) <= BRAKE_AREA_REACH ? 0.0f : 1.0f;
+}
+
+float IccSindragosaHolderHealMultiplier::GetValue(Action* action)
+{
+    uint32 const now = getMSTime();
+    if (now != _checkedMs)
+    {
+        _checkedMs = now;
+        _holder = GetSgLowHolder(botAI);
+    }
+
+    return _holder && action && AidsMember(action) && action->GetTarget() != _holder ? 0.0f : 1.0f;
 }
 
 IccSindragosaTombMultiplier::Kind const& IccSindragosaTombMultiplier::KindOf(Action* action)

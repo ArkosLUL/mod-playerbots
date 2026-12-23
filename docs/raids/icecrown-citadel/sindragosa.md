@@ -21,9 +21,9 @@ animated 25H video (animated), Warcraft Tavern (WT), Wowhead (WH), the gauntlet 
 | Cleave 19983 | 10 s, then 10-15 s (13-15 s after landing); her victim and up to 9 neighbours; she parries hits from her front 180° | stand at her side; video: never in front, parries haste her | only her holder in front; melee 103° off her facing |
 | Tail Smash 71077 | 20 s, then 22-27 s (19-23 s after her landing descent starts, 16-20 s after she touches down), 1 s cast; 11.25-18.75k and knockback within 20 yd of a point 20 yd behind her | stand at her side | no stand within 23 yd of that point; a stand or carrier walk crossing it waits the smash out |
 | Frost Breath 69649/71056/71057/71058 | 8-12 s, then 20-25 s (7-10 s after landing), 1.5 s cast; 27.75-32.25k/37-43k/37-43k/55.5-64.5k Frost in a 60 yd cone, 75° on 10N (`spell_cone` rows on 69649 and 73061) and 24° otherwise, plus anyone within 2 yd of her centre at any bearing (`IsWithinBoundaryRadius`); -50% attack speed and -15% run speed for 90 s, stacking | tank cooldowns, Frost Resistance; Hand of Freedom on the tank as the air phase starts | holder alone in front; Hand of Freedom; tank buttons |
-| Frost Breath 73061/73062/73063/73064 | last phase, same timer; 10 s debuff, no slow | swap to a Mystic Buffet-free tank a few seconds before each breath, or every 3 with cooldowns; WH: 1 tank with cooldowns and externals; video: swap every 3-5 stacks, a cooldown per breath above 5-6; animated: swap at 0-1 Buffet stacks just before each breath, a cooldown from 3 | swap as each breath's cast ends, a missed taunt back to F; buttons from 3 Buffet stacks; a healer external on a holder no swap relieves from 5, a warrior or druid with no button ready from 3 |
+| Frost Breath 73061/73062/73063/73064 | last phase, same timer; 10 s debuff, no slow | swap to a Mystic Buffet-free tank a few seconds before each breath, or every 3 with cooldowns; WH: 1 tank with cooldowns and externals; video: swap every 3-5 stacks, a cooldown per breath above 5-6; animated: swap at 0-1 Buffet stacks just before each breath, a cooldown from 3 | swap as each breath's cast ends, a missed taunt back to F; buttons from 3 Buffet stacks; a healer external on a holder no swap relieves from 5, a warrior or druid with no button ready from 3, any under 35% health |
 | Permeating Chill 70107 | on every player, refreshed by 70109 every 5 s: 20% on a melee or ranged auto attack or melee-class hit on her for Chilled to the Bone 70106, no proc cooldown, 1000 Frost per 2 s per stack, 8 s refreshed | pause attacks at 5-8 stacks; video: fewer in the last phase, reset near 35%; animated: rogues clear them with Cloak of Shadows, melee hit tombs meanwhile | non-holders stop at 6 until it drops: at 1 on the ground from 38%, at 4 in the last phase, where melee wear the newest tomb meanwhile; a rogue at its stop casts Cloak of Shadows when ready and keeps attacking |
-| Unchained Magic 69762 | 9-14 s, then 30-35 s (12-17 s after landing); 30 s on one healer and one caster DPS (10-man), three each (25-man); every spell cast stacks Instability 69766 (5 s, refreshed), whose expiry casts Backlash 69770/71044/71045/71046, 2000 Arcane per stack, on heroic to allies within 20 yd as well | WT 2-3 stacks, WH 3-5; heroic: leave the raid, DPS to the tail side, healers to the head side; video: carriers stop casting; animated: last phase 2-3 stacks, Divine Shield or Ice Block, free in the last seconds | spells held at 3 stacks, in the last phase at 2 (heroic at once), free under her 5%; a holy paladin's Divine Shield or mage's Ice Block once in the last phase; heroic: one of five places on the balcony (two healers share one), kept into the air until Instability drops, spells held while anyone else is within 21.5 yd and in the air |
+| Unchained Magic 69762 | 9-14 s, then 30-35 s (12-17 s after landing); 30 s on one healer and one caster DPS (10-man), three each (25-man); every spell cast stacks Instability 69766 (5 s, refreshed), whose expiry casts Backlash 69770/71044/71045/71046, 2000 Arcane per stack, on heroic to allies within 20 yd as well | WT 2-3 stacks, WH 3-5; heroic: leave the raid, DPS to the tail side, healers to the head side; video: carriers stop casting; animated: last phase 2-3 stacks, Divine Shield or Ice Block, free in the last seconds | spells held at 3 stacks, in the last phase at 2 (heroic damage dealers at once), free under her 5%; a holy paladin's Divine Shield or mage's Ice Block once in the last phase; heroic: one of five places on the balcony (two healers share one), kept into the air until Instability drops, spells held while anyone else is within 21.5 yd and in the air |
 | Icy Grip 70117, Blistering Cold 70123/71047/71048/71049 | grip at 33.5 s, 35-40 s after her landing descent starts (32-37 s after she touches down); last phase 35-40 s after it starts, then 65-70 s after each Cold. Pulls everyone within 100 yd and in sight onto her, except holders of Tank Marker 71038 (her melee hit in the last 30 s); 1 s later a 5 s cast, 30k/35k/45k/60k Frost within 25 yd | everyone runs past 25 yd; video: the tank just past it and straight back; sheet: AM or DS on the first two last-phase Colds; the user: warlocks by Demonic Circle | forced run past 29.5 yd, the holder to 27 yd along her front, a free tank to 27 yd toward her head, a warlock to its Demonic Circle by teleport, melee along their own line to 27 yd, ranged to S, healers to H, in the last phase all of these 28 yd out behind the newest tomb, a hunter or mage leaping first, other tanks to the nearest flank escape clear of beacons and tombs; raid cover; on the ground HoTs on the holder before the grip, an external and its button as the Cold lands |
 | Frost Beacon 70126 (air) | 50 s, then 110 s after each takeoff while above 35%: passive, up 20 yd, to (4476, 2484, 248); 69712 then 69675 beacon 2/5/2/6 random players not Frost-Imbued or immune | WH: beacons 2 by 2 at the stair foot, each pair over 10 yd from the next, raid up the stairs; WT: 3 rows of 2 (10-man a triangle); sheet: two columns of three 10 yd apart | three pairs north of L, one nearest her and two side by side behind it (10-man one pair), everyone else staged on the balcony |
 | Ice Tomb 70157 | 7 s after the beacon: 15.6-16.4k Frost and a stun on the target and everyone within 10 yd, other beacons included, then tomb 36980 (38320/38321/38322, 113k/453k/113k/453k in the DB, 652,626 in 25N and 25H traces) with ice block GO 201722 blocking sight; inside, -99% Frost damage taken; Asphyxiation 71665, 8% max health per s, after 22.5 s, about as the 4th bomb lands | stay 10 yd off a beacon; a pair takes 2x16k; HoTs on beacons; damage tombs to 20%, break them after the last bomb; video and sheet: Aura Mastery or Divine Sacrifice per tomb set, alternating two paladins | 12 yd beacon dodge; HoTs and shields; raid cover; air tombs worn by a damage model (Duties) to 10% (10-man 15%) as the 4th bomb lands, none broken before it, DPS burst cooldowns and ground area spells on them, ranged casts timed to land just after it, then broken at once; an asphyxiating prisoner healed first where a healer sees it, though none enters its block |
@@ -97,22 +97,26 @@ of her sight, 2.5 yd off that line depends on the rotation, and 3 yd off sees he
 same whether her sight ray starts at her full combat reach or 70% of it. The three hides above, off a
 tomb at 336°, are out of it for six rotations and eyes 0-12 yd up.
 
-**Heroic carrier places**, z 203.38: six slots on five balcony places, with her at L: healers 1 and 3
-share (4444.19, 2454.57), the only place within 38 yd of T (27.7); 2 (4472.94, 2484.57) near the
+**Heroic carrier places**, z 203.38: six slots on five balcony places, with her at L: healers 1 and
+3 share (4444.19, 2454.57), the only place within 38 yd of T (27.7); 2 (4472.94, 2484.57) near the
 tip, 37 yd off M; damage dealers 4 (4442.94, 2509.57), 5 (4464.69, 2464.07), 6 (4464.19, 2504.57),
 34.5-50 yd off her; 21.8-22.6 yd apart, 21.5 yd or more off T, M, S, H and F, 24 off the Tail Smash
-point, 4 19 yd off the melee step. A place under 21.25 yd off a spot the raid uses gives way, up to 5
-yd and on the floor, else keeps its spot, fouled: on the ground off T, M, F, S and H as they drift, in
-the last phase also off HT, the tomb spot and the hides (with her at L 5 stands at (4468.68, 2463.96),
-1 and 3 fouled), in the air off the stage alone (2 at (4474.50, 2484.57)).
-Each role takes its own slots first, in that order (a damage dealer's over 50 yd off her last, on the
-ground fouled ones after all others), so a third healer joins the first, then the other role's. As a
-carrier's Instability starts it picks once, whatever slot it held: a slot or where it stands (`park`),
-whichever leaves the fewest members (a placed one counted at its place) within 21.25 yd of where it
-will be as Instability drops, a raid spot there counting as one more; its role's slots before the
-other's on the ground, then the nearest, staying put unless one lies within 2 yd. Once steady it keeps
-that slot while free and, on the ground, its role's and not fouled, else takes one anew. In an air
-phase it holds a place only while Instability lasts.
+point, 4 19 yd off the melee step. A place under 21.25 yd off a spot the raid uses gives way, up to
+5 yd and on the floor, else keeps its spot, fouled: on the ground off T, M, F, S and H as they
+drift, in the last phase also off HT, the tomb spot and the hides (with her at L 5 stands at
+(4468.68, 2463.96)), in the air off the stage alone (2 at (4474.50, 2484.57)). In the last phase,
+where the old 1 and 3 lie inside the holder healers' hide, 1 is healers' alone at 286°/41 from her
+latched spot, else 286°/39, then 284°/40, the first on the floor (probed from T) and 21.5 yd off all
+those spots: at L (4430.49, 2445.16), 24.2 yd off T, 28 off that hide, 16° off her breath line,
+16-17 off Tout and `free out` (Cold runs only); 3 is shut, and 2 heals only the raid. Each role
+takes its own slots first, in that order (a damage dealer's over 50 yd off her last, on the ground
+fouled ones after all others), so a third healer joins the first, then the other role's. As a
+carrier's Instability starts it picks once, whatever slot it held: a slot or where it stands
+(`park`), whichever leaves the fewest members (a placed one counted at its place) within 21.25 yd of
+where it will be as Instability drops, a raid spot there counting as one more; its role's slots
+before the other's on the ground, then the nearest, staying put unless one lies within 2 yd. Once
+steady it keeps that slot while free and, on the ground, its role's and not fouled, else takes one
+anew. In an air phase it holds a place only while Instability lasts.
 
 Air phase, absolute, z 203.38: everyone not beaconed stages on the balcony at (4453.0, 2484.57);
 beacons take the free spot nearest them, the nearest bot and spot paired first. Three pairs, the
@@ -155,18 +159,21 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   Sacred Shield goes on the first only, since a recast moves it. On the ground, while `sg.gripstop`
   holds, tank-side healer bots not unchained-held load the same on the holder alone.
 - **Swap**: in the last phase, once a breath's cast ends, the first free bot tank untombed,
-  unbeaconed, at Mystic Buffet ≤ 2 and with its taunt ready walks to T and taunts once within 5 yd of
-  it (`sg.swap`), so she doesn't turn; the roles flip on the next duty pass, the outgoing tank to F
-  or its Buffet hide. Still not her victim 1 s after its taunt, the swapper missed: it goes back to F
-  as a free tank and isn't retried before the next breath. `sg.breath` counts her casts of either
-  breath.
-- **Holder cover** (`sg.cover`): a holder without one gets the nearest healer bot's Pain Suppression,
-  Guardian Spirit or Hand of Sacrifice in that spell's range (Hand of Sacrifice's 30 yd misses T from
-  H) and sight, unchained-held healers skipped; every such external lasts 8 s or more. Due on the
-  ground from 1.5 s before a Blistering Cold lands until 4 s after, and 8 s from her first landing;
-  in the last phase from 18 s after a breath or through one, while no swap relieves it (none
-  elected, or it missed) and it carries 5 Buffet stacks or more, 3 for a warrior or druid with no
-  button of its own ready or running.
+  unbeaconed, at Mystic Buffet ≤ 2 and with its taunt ready walks to T and taunts once within 5 yd
+  of it (`sg.swap`), so she doesn't turn; the roles flip on the next duty pass, the outgoing tank to
+  F or its Buffet hide. A free tank at 2 stacks sheds them first, elected once clean, while the
+  holder has ≤ 4 and, with nobody beaconed, a tomb stands, or the next lands within 2 s. Still not
+  her victim 1 s after its taunt, the swapper missed: it goes back to F as a free tank and isn't
+  retried before the next breath. `sg.breath` counts her casts of either breath.
+- **Holder cover** (`sg.cover`): a holder without one gets the nearest healer bot's Pain
+  Suppression, Guardian Spirit or Hand of Sacrifice (from 50% of the paladin's own health) in that
+  spell's range (Hand of Sacrifice's 30 yd misses T from H) and sight, unchained-held healers
+  skipped; every such external lasts 8 s or more. Due in the last phase on a holder under 35%
+  health, held carriers allowed: a healer not held first, then one not mid-cast, a priest, the
+  nearest; on the ground from 1.5 s before a Blistering Cold lands until 4 s after, and 8 s from her
+  first landing; in the last phase from 18 s after a breath or through one, while no swap relieves
+  it (none elected, or it missed) and it carries 5 Buffet stacks or more, 3 for a warrior or druid
+  with no button of its own ready or running.
 - **Brake** (`sg.brake`): air phases too (her threat carries into the landing), non-holders but healers
   and a swapper past its taunt, at 90% of the holder's threat until 80%. Nothing of theirs lands on her,
   nor area damage within 30 yd of her.
@@ -217,24 +224,31 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   floor, 12 yd clear of beacons and, while she casts the Cold, from and to outside its 29.5 yd. A
   splash, bomb hide or beacon walk goes first.
   Never the holder or swapper, a bot holding Instability, beaconed or tombed, or in the air.
-- **Unchained Magic** (`sg.unchained`): a carrier at 3 Instability holds every spell, heals included,
-  until Instability drops; in the last phase at 2, heroic carriers from the start, none under her 5%.
-  Once in the last phase, a holy paladin carrier casts Divine Shield and a mage carrier Ice Block,
-  cancelled as soon as it lands, not while beaconed, tombed or under her Blistering Cold cast, nor
-  under Forbearance or Hypothermia. Heroic: carriers walk
-  to their place while they carry Unchained Magic or Instability, cutting a cast (one finished on
-  the way stacks Instability); one holding Instability with nobody within 21.5 yd waits where it
-  stands, its casts held and cut, while its straight walk passes within 21.5 yd of a non-carrier
-  (`sg.unchained` ` wait`); once waiting, someone walking within 21.5 yd lets it go only on a walk
-  that comes no nearer them. Outside air phases a carrier whose Unchained Magic ran out keeps its
-  place while the next cast is due, 29-42 s after the last (`stay N`), so one picked again never
-  walks. One may let Instability run out beside the way to HT, so the holder's healers wait
-  (`sg.stand` `wait`) while their walk there would pass within 21.5 yd of it.
-  Carriers hold while any living non-carrier is within 21.5 yd, through air phases, and on the ground
-  from 6.5 s before her earliest Icy Grip (33.5 s after the pull, 32 s after she touches down) until
-  the Cold's cast ends (`sg.gripstop`). A carrier's cast in progress as heroic's last phase, grip
-  stop, air phase or a non-carrier within 21.5 yd holds it, or normal's last-phase 2 stacks, is cut
-  (`RequestSpellInterrupt` from the duty pass: a bot mid-cast runs no tick), so a cast begun before
+- **Unchained Magic** (`sg.unchained`): a carrier at 3 Instability holds every spell, heals
+  included, until Instability drops; in the last phase at 2, heroic damage dealers from the start,
+  none under her 5%. Heroic's last phase relays its healer carriers: with 8 s of Unchained Magic
+  left, no Instability and under 3 Mystic Buffet stacks, the least stacked take places 1 and 2
+  (`spot N`) and heal there to 2 Instability at a time. At 3 stacks, a tomb up and nobody beaconed,
+  one stops, lets Instability run out, gives its place up and hides until clean, then may go out
+  again; one without a place hides silent. On its place it also holds when beaconed, within 5 s of
+  the next landing at 3 stacks, with another carrier within 20.5 yd, and from 5.5 s before her
+  earliest last-phase Icy Grip (36 s in, 60 s after a Cold) for 18.5 s; it doesn't wait there for
+  the next cast (`stay`). Once in the last phase, a holy paladin carrier casts Divine Shield and a
+  mage carrier Ice Block, cancelled as soon as it lands, not while beaconed, tombed or under her
+  Blistering Cold cast, nor under Forbearance or Hypothermia. Heroic: carriers walk to their place
+  while they carry Unchained Magic or Instability, cutting a cast (one finished on the way stacks
+  Instability); one holding Instability with nobody within 21.5 yd waits where it stands, its casts
+  held and cut, while its straight walk passes within 21.5 yd of a non-carrier (`sg.unchained` `
+  wait`); once waiting, someone walking within 21.5 yd lets it go only on a walk that comes no
+  nearer them. Outside air phases a carrier whose Unchained Magic ran out keeps its place while the
+  next cast is due, 29-42 s after the last (`stay N`), so one picked again never walks. One may let
+  Instability run out beside the way to HT, so the holder's healers wait (`sg.stand` `wait`) while
+  their walk there would pass within 21.5 yd of it. Carriers hold while any living non-carrier is
+  within 21.5 yd, through air phases, and on the ground from 6.5 s before her earliest Icy Grip
+  (33.5 s after the pull, 32 s after she touches down) until the Cold's cast ends (`sg.gripstop`). A
+  carrier's cast in progress as heroic's last phase, grip stop, air phase or a non-carrier within
+  21.5 yd holds it, or normal's last-phase 2 stacks, is cut (`RequestSpellInterrupt` from the duty
+  pass: a bot mid-cast runs no tick), a relayed healer's as it holds, so a cast begun before
   Unchained Magic landed stacks no Instability for the walk out.
 - **Chilled to the Bone** (`sg.chilled`): a non-holder at 6 stacks drops her, auto attack and auto
   shot until the aura is gone; at 1 on the ground from 38%, so none is left at 35%, and at 4 in the
@@ -288,7 +302,8 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   beacon with the most time left, straight behind it from her, else turned up to 120° in 20° steps,
   nearer side first, on the floor, 23 yd off the Tail Smash point and 12 yd off every beacon's spot
   (`sg.hide` `wait`); it keeps the wait 1.5 s past the last beacon, so it steps behind the tomb as it
-  lands. The holder and swapper never hide, a heroic carrier only without Instability. The holder's
+  lands. The holder and swapper never hide, a heroic carrier only without Instability and off its
+  heal place. The holder's
   healers, those dealt `sg.healer` `1` once this phase and an only healer, keep HT and their own hide
   to its end. Two tombs may share the spot: each gets the prisoner nearest it, the older tomb the
   longer tombed.
@@ -309,7 +324,10 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   3 s (`sg.spare`).
 - **Heal split** (`sg.healer`): in combat, healer bots alive, untombed and not unchained-held rank holy
   paladin, discipline priest, druid, shaman, holy priest; the last two in five, rounded, at least one
-  from two healers, heal the raid (`2`), the rest the tanks (`1`), re-split each duty pass. Each heals
+  from two healers, heal the raid (`2`), the rest the tanks (`1`), a lone one too, re-split each duty
+  pass; a last-phase carrier over 38 yd from the holder ranks last and heals the raid. While the
+  last-phase holder is under 60%, in reach and sight, its healers heal only it: a live multiplier
+  zeroes party heals, cures and party buffs on anyone else, and beacons wait. Else each heals
   the lowest of its side in reach and sight, tanks under `AlmostFullHealth`, the rest under
   `MediumHealth`, but first and under `AlmostFullHealth` a beaconed non-tank, so it lives through its
   Ice Tomb hit, and a prisoner of its side once Asphyxiation has removed 69700 (in sight only from
@@ -447,9 +465,18 @@ Source, then the choice:
   and high DPS; externals on the breaths): the lone holder gets healer externals by stacks (Duties), lust
   in the last phase.
 - Animated (a cooldown from 3 stacks) over the video (above 5-6): tank buttons from 3; healer
-  externals from 5, from 3 on a warrior or druid with no button ready (the user). On window 156's 25N damage rows, breaths at 3-4 stacks killed their tank 7 of
-  24 times, at 0-2 8 of 47. No taunt from behind a tomb, as the animated guide does: our taunt needs
-  sight of her, which the tomb hiding the tank blocks, and would pull her toward the raid's side.
+  externals from 5, from 3 on a warrior or druid with no button ready (the user). On window 156's
+  25N damage rows, breaths at 3-4 stacks killed their tank 7 of 24 times, at 0-2 8 of 47. The user
+  (399): also on a holder under 35%, from a carrier too, one at a time: an external lay ready at 43
+  of 53 25H holder deaths on e6b08333b and 51896ce62, on a silenced healer mostly. Replayed on
+  those, one pressed at 35% still ran at 17 of 55 deaths, at 40% 13, at 50% 6. No taunt from behind
+  a tomb, as the animated guide does: our taunt needs sight of her, which the tomb hiding the tank
+  blocks, and would pull her toward the raid's side.
+- A stacked free tank sheds before it swaps (399): on e6b08333b and 51896ce62 the last phase's first
+  breath ended as the first tomb landed, and the free tank, taken at once at 2 stacks, gained a
+  third on its walk and had 6-7 by its next breath. 25H holds begun in the first 32 s lost their
+  tank 5 of 62 times from 0-1 stacks, 9 of 13 from 2-3; shedding takes it 4-10 s, the holder
+  meanwhile staying at 4 or less.
 - A taunt's 8 s cooldown outlasts the 4-9 s left before the breath: a missed swap goes back to F rather
   than share the breath, and the holder's cover takes over.
 - The swapper taunts only from T: on fffd5c2d1 swappers elected at the last phase's start or late
@@ -515,13 +542,22 @@ Source, then the choice:
 - Sheet (five healers, carriers cast up to 3 stacks and spread) over the video (seven healers, every
   carrier stops casting): the 3-stack hold before the last phase.
 - Animated, the user: in the last phase normal carriers cast to 2 stacks, since their Backlash hits
-  only themselves, and heroic ones stay silent; five healers stay at 25H. On window 156, three of five
-  healers were silenced 60% of the 25N last phase. A holy paladin's Divine Shield or a mage's Ice
-  Block clears it once there, Ice Block cancelled at once: a purge casts no Backlash. Under her 5%
-  every carrier casts freely, as little Instability explodes before the kill: from 8% it took a median
-  42 s on b126547b0, and 49 carriers died to their own Backlash there in 30 25N pulls.
-- Sheet (3 healers on the tanks, 2 on the raid): a pick in this strategy, not the shared heal engine;
-  the holy paladin and discipline priest lead the tank side.
+  only themselves, and heroic damage dealers stay silent; five healers stay at 25H. On window 156,
+  three of five healers were silenced 60% of the 25N last phase. The user (399): heroic healer
+  carriers heal there from places, as on the ground. Silent, they spent 48% of 25H's last phase on
+  e6b08333b and 51896ce62 healing 1.2k a second each (13.7k free, 4.4k carrying on the ground); per
+  1000 s the holder died 45 times with one healer able to heal it, 13 with two, 3 with three. Mystic
+  Buffet sets the turn: 30 s out is 5 stacks, so two places are shared and a carrier sheds from 3
+  (replayed on the 337 25H windows, 2.6 casts each, 12 s out, 5 s of it at 4 or more; a third place
+  3.1). Places on the tank's far side (195°/30, 234°/39, 252°/44) are clear too, but 7-9 s across
+  her breath line from the hide. A holy paladin's Divine Shield or a mage's Ice Block clears it once
+  there, Ice Block cancelled at once: a purge casts no Backlash. Under her 5% every carrier casts
+  freely, as little Instability explodes before the kill: from 8% it took a median 42 s on
+  b126547b0, and 49 carriers died to their own Backlash there in 30 25N pulls.
+- Sheet (3 healers on the tanks, 2 on the raid): a pick in this strategy, not the shared heal
+  engine; the holy paladin and discipline priest lead the tank side. The holder first (399): with it
+  under 60%, its healers put 39% of their 25H casts on others, generic party heals ranking above the
+  pick, and a lone able healer, dealt no duty, lost it 12 times in 268 s.
 - WT, WH 5-8: Chilled to the Bone stop at 6. Video (fewer in the last phase, reset near 35%): 4 there,
   and 1 from 38% so the 8 s aura runs out before it.
 - The user, over the sheet's two columns of three and WT's three rows of two: WH's pairs, a
@@ -685,13 +721,13 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   floor, and a bot tries each tomb once; a beacon dead before its tomb lands, mostly to the Ice Tomb
   hit, leaves none (37 of 91 25N last-phase beacons on 852104884, healed first);
   `--last` shows hides and peaks per bot.
-- The last phase's swaps stall after the first: the free tank waits at F in her sight, and its
-  Buffet stacks fell only behind a B tomb, which it reached a median 9-10 s after the tomb landed,
-  about as the tomb died. On abed8d895 25N holders held a median of about 50 s, peaking at 7-12
-  stacks, and died 45-80 s into the phase; 25H holders died at 3-4 stacks 22-30 s in. On 7a2e2c5b5,
-  beacons alternating, only 28 of 59 25N and 6 of 36 25H outgoing tanks reset, a median 35-39 s
-  after their swap; `swap rhythm` failed 26 of 30 25N and 10 of 23 graded 25H pulls (`swap
+- A last-phase swap comes 6-20 s late when a Cold run or the beacon wait holds the swapper, or not at
+  all while the free tank carries 3 stacks or more with no tomb to shed at (`357 swap`, `swap
   stacks`, `--last` holds and swaps).
+- The core casts Unchained Magic every 30-35 s and beacons every 18-22 s in the last phase; the real
+  server 80 s and about 16 (two 25H kill videos, Deadly Boss Mods, BigWigs), so ours silence three to
+  four times the healing. Unreported; no local change to suit the bots.
+- An external pressed by a silent carrier stacks one Instability among the raid.
 - Last-phase tombs die under their Buffet hiders: on b126547b0 `buffet cover` failed all 30 25N and 28
   of 29 graded 25H pulls. Tomb damage below its floor is DoTs and procs landed before it; periodic ticks
   are untraced, so a trace shows the fall, not the source.
@@ -710,17 +746,17 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   has either stand step out for a beacon.
 - Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`), on a4720a670 mostly
   with no tank alive and untombed or within 6 s of a holder death.
-- A heroic healer carrier on place 2 lies 57 yd off T with her at L, so it heals only the raid
-  near S and M. Static sight unchecked.
+- A heroic healer carrier on place 2 lies 57 yd off T with her at L, so it heals only the raid near
+  S and M. Static sight unchecked. The last phase's place 1 is unprobed: traces show floor there up
+  to about 16 yd north of her line and 41 east.
 - Heroic healers on carrier places wait there into an air phase, on their own or another carrier's
   Instability. A stage walk the beacons block with no detour waits until the tombs land and leaves
   for a bomb hide only once the marker drops, 5.5 s before the blast: 19 of 20 25H Frost Bomb deaths
   on 2d065a8dd, those healers on nodes 40-60 yd off the nearest air tomb, whose detours all failed
   the floor raycast (Duties, Air phase; `--air` bomb deaths and the stand each held).
 - A Frost Bomb also kills a prisoner still in its tomb near it (2 of 32 25H deaths on ba5375e96).
-- Heroic: a place gives way to the drifting stands by 5 yd at most and is fouled past that, 1 and 3
-  through the whole last phase, whose carriers stay silent there; `--unchained` splits Backlash by phase
-  and place.
+- Heroic: a place gives way to the drifting stands by 5 yd at most and is fouled past that;
+  `--unchained` splits Backlash by phase and place.
 - H stays while she drifts east, so the holder leaves its 38 yd as she does: on 533cbd94e he was in
   them from the grip to 6 s after the landing in 80 of 90 25H and 86 of 90 25N ground Colds (`383
   healer ground`).
@@ -994,28 +1030,43 @@ one pull had a ranged bot off S, hides walked 5-13 yd (25N) and 13-18 (25H), eve
 30% but at 25H in 7 pulls. The last phase lost its sixth player 119/66 s in (25N/25H), at 0.22/0.27%
 of her health a second, so 25H needs about 130 s from 35%.
 
-**Open**, ranked by pulls missed on b126547b0 (60 pulls):
+On e6b08333b and 51896ce62 (30 pulls each per build, the old tomb let go for the next landing, 40%
+floor, places that give way; then the soft tanks' external): 25N 22 and 27 kills, 17 and 26 clean (A
+7, B 10, C 9 on 51896ce62, all three wipes A); a pull lost 1.4 to Frost Aura, 0.67 to Asphyxiation,
+0.60 to Frost Breath, 0.53 to her melee, 0.47 to Backlash. 25H 1 and 2 kills, medians 12-16%; Frost
+Aura 10.6, her melee 8.4, Cleave 4.3, Frost Breath 2.0, Chilled 2.0, Blistering Cold 0.53. The old
+tomb broke a median 3.7-4.0 s before the next, but 107 of 560 under 3 s; tombs stood 16.3 s, over
+40% 6.6-7.5; hiding healers cast as much as outside; 25H Backlash on others 121 and 76 hits (271);
+25N lost a tank in the last phase in 11 and 5 pulls (21). Beacons froze another in 6 and 4 of 30 25N
+pulls, 3 and 3 25H. 25H lost the holder first in 53 of 59 last phases, a median 66 s in, its sixth
+player at 77 s.
 
-1. The last phase (Known gaps): `buffet peak` 59, `buffet cover` 58, `357 swap` 56, `swap stacks` 43,
-   `healer hide` 41, `swap rhythm` 40, `384 hide walk` 39, `last covers` 19.
-2. Air tombs (Known gaps): `asphyxiation` 46, `359 hold` 44, `356 break` 29.
-3. `melee flank` 55, `cold healers` 45, `383 healer ground` 39, `383 carrier wait` 27 of 30.
-4. `backlash` 24 (all 25H), `cold hits` 23, `front hits` 19, `131 tail smash` 20.
+**Open**, ranked by pulls missed on 51896ce62 (60 pulls, 25N/25H):
 
-**Next pulls should show**, against b126547b0 (25N/25H):
+1. The last phase (Known gaps): `buffet peak` 29/30, `buffet cover` 29/28, `357 swap` 27/25, `swap
+   stacks` 28/18, `swap rhythm` 27/18, `399 low cover` 17/27, `384 hide walk` 12/25, `healer hide`
+   16/11, `388 old tomb` 16/11.
+2. Air tombs (Known gaps): `asphyxiation` 29/20, `359 hold` 29/17, `356 break` 22/11.
+3. `melee flank` 28/28, `cold healers` 23/27, `383 healer ground` 23/19, `383 carrier wait` 26.
+4. `cold hits` 12/15, `backlash` 0/23, `131 tail smash` 3/17, `front hits` 3/12, `383 holder cold`
+   0/11.
 
-| Line | b126547b0 | Aim |
+**Next pulls should show**, against e6b08333b and 51896ce62 (`--lastheal`, 59 last phases each):
+
+| 25H | Before | Aim |
 |---|---|---|
-| 384 frozen | 9 in 6 pulls / 0 | 0 |
-| 388 old tomb | median 6.8 / 8.0 s before the next, 30 of 158 and 9 of 65 under 3 s | 3-5 s, none under 3 |
-| tomb stands, over 40% (`--last`) | 14.3, 7.3 / 12.3, 6.5 s | about 16, 11 |
-| buffet cover | median 3 / 3 stacked hiders a tomb | 0-1 |
-| buffet peak | median of each pull's worst melee 5, ranged 6, healers 4.5 / 6, 7, 6 | 4 or under |
-| 388 hide heals | 50 against 84% / 58 against 86% | 85% of the time outside or more |
-| 385 last cold | 6 free and 12 frozen / 14 and 6 | 0 free |
-| 244 free cast, own Backlash (`--collapse`) | 49 under 8%, 36 under 5% / 9 | under 36, none over 5% |
-| backlash | 0 / 271 in 24 pulls | under 90, no pull over 10 |
-| first tank death (`--collapse`) | 2, 10, 9 of 10 (A, B, C) / 10, 10, 9 | fewer |
+| holder first to fall | 53 of 59, median 66 s in | under 70%, over 80 s |
+| two healers or fewer able | 68% of the time, 47 of the 53 deaths | under 55% |
+| a carrier's healing | 0.03 casts and 1.2k a second, raid 2.9k | 0.08 and 2.0k, raid 5k |
+| its time at 4+ Buffet stacks | 1% | under 20% |
+| deaths charged to carriers | 4 | no more over than holders saved |
+| healers' Backlash on others | 143 hits | under 100 |
+| holder deaths with an external ready | 43 of 53 | under a third |
+| 399 low cover | 12 of 261 dips (25N 7 of 97) | 70% |
+| its healers' casts on the low holder | 61% (25N 60%) | 90% |
+| holder deaths at 6+ stacks | 15 of 53, 11 from holds begun at 2-3 | under 10% |
+
+25N: 26 of 30 clean, no fewer.
 
 Kept from before: no air tomb broken before the 4th blast, `356 break` under 2 s, `368 places` on
 every heroic carrier, `382 leap way`, `383 ranged ground`, `384 moving`.
@@ -1032,11 +1083,11 @@ every heroic carrier, `382 leap way`, `383 ranged ground`, `384 moving`.
 | `sg.brake` | traced set | `1` braked, `0` free |
 | `sg.beacon` | traced map, beaconed bot | air spot 1-6 (pairs 1-2, 3-4, 5-6), `7` the last phase's tomb spot (up to 533cbd94e `7` and `8`, two in turn), `0` once it ends |
 | `sg.swap` | per tank bot | `walk`, `taunt`, `missed`, `none` |
-| `sg.cover` | per healer bot | the external it owes the holder, `none` |
+| `sg.cover` | per healer bot | the external it owes the holder, `none`; on one under 35% from a held carrier too |
 | `sg.stand` | per bot | `T`, `M`, `F` (the free tank between swaps), `S` (ranged DPS), `H` (healers), `HT` (the last phase's holder healers), `stage`, `wait` (a beacon's splash, or heroic a Backlash on a stage, HT or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `dodge` (it steps out of that Tail Smash), `none` |
 | `sg.cold` | per bot | `tout`, `free out` (a free tank over 4.5 yd off her), `unchained N`, `circle` (a warlock's Demonic Circle), `tomb` (behind the newest last-phase tomb), `heal` (H), `holder side` (HT), `step` (melee), `own` (ranged, S), `escape N` (tanks), `beacon` (a last-phase beacon's own spot), `none` |
 | `sg.leap` | per bot | the spell id of a gripped hunter's Disengage or mage's Blink |
-| `sg.unchained` | per bot | `carrier` or `spot N` (carrier slot 1-6, Layout; `spot park` where it stood as Instability started), either with ` wait` (its Instability walk would splash) and ` hold`; `stay N` (Unchained Magic gone, waiting there for the next cast); `none` |
+| `sg.unchained` | per bot | `carrier` or `spot N` (carrier slot 1-6, Layout, in heroic's last phase a healer's 1 or 2 its turn out; `spot park` where it stood as Instability started), either with ` wait` (its Instability walk would splash) and ` hold`; `stay N` (Unchained Magic gone, waiting there for the next cast); `none` |
 | `sg.chilled` | per bot | `stop`, `none` |
 | `sg.splash` | per bot | `dodge`, `blocked`, `none` |
 | `sg.hide` | per bot | `bomb <tomb>` (guid counter; with ` wait` while it casts on before the walk), `buffet <tomb>`, `wait` (the last phase's free tank off a beacon, for its tomb), `none` |
@@ -1080,10 +1131,17 @@ broke and the hiders it left stacked, holds with the holder's peak Buffet stacks
 tanks' stacks and the outgoing one's reset, the free tank's hides from each landing: begun, at the
 tomb, reset; hides, peaks), `--collapse` (the last phase's first tank death: when, class, role,
 Buffet stacks, the hit; its sixth death; her health lost a second until it, under 8% and under 5%;
-carriers dead to their own Backlash with her health and their Instability), `--targets`, `--drakes`,
-`--cheats`, `--guide`. A `sindragosa` trace is a drakes pull (`sg.drake.*`) or a boss pull
-(`sg.phase`); the banner names only the silent keys of its kind, never `sg.gauntlet.*` or the unused
-`IccInstanceState` keys `sg.group`, `sg.tomb`, `sg.freedfallback`, `sg.flaredblue`.
+carriers dead to their own Backlash with her health and their Instability), `--lastheal` (the last
+phase until its first tank or sixth death: time by healers able to heal the holder, alive, untombed,
+not unchained-held and within 41.5 yd; the holder's death with those able and the externals ready 4
+s before; healers' casts and effective healing a second free and carrying, a carrier's time at a
+heal place and at 4+ Buffet stacks; its healers' casts on it under 60%; externals on it with its
+health; healers' Backlash hits; deaths charged to carriers until the sixth: a healer carrier's to
+Backlash or at 4+ stacks, another's to a healer's Backlash; `last_healing` returns counters to sum
+over pulls), `--targets`, `--drakes`, `--cheats`, `--guide`. A `sindragosa` trace is a drakes pull
+(`sg.drake.*`) or a boss pull (`sg.phase`); the banner names only the silent keys of its kind, never
+`sg.gauntlet.*` or the unused `IccInstanceState` keys `sg.group`, `sg.tomb`, `sg.freedfallback`,
+`sg.flaredblue`.
 
 `--guide` grades a boss pull against the video guide, one line per tactic with its threshold, `n/a`
 when the pull never met the condition; bots only unless a line says player. A line led by a number
@@ -1109,7 +1167,7 @@ grades that `icc-test-runs.PLAN.md` decision:
 | chilled ground, reset, last | non-tank peak ≤ 8 before the last phase, ≤ 2 held into it, ≤ 5 in it |
 | 249 cloak | each time a rogue bot's Chilled reaches its stop (6, 1 from her 38%, 4 in the last phase) with no Cloak of Shadows of its own in the 90 s before, it casts one within 2 s |
 | unchained hold | no bot carrier past 3 Instability before the last phase |
-| 244 unchained last | in the last phase above her 5% (snapshot health), a bot carrier peaks at ≤ 2 Instability on normal and none on heroic, healers included, from 0.5 s after the phase or its Unchained Magic began (a cast in flight then can't be stopped); on normal some carrier stacks once one held it 3 s or more there without its own Divine Shield or Ice Block |
+| 244 unchained last | in the last phase above her 5% (snapshot health), a bot carrier peaks at ≤ 2 Instability, a heroic damage dealer at none, from 0.5 s after the phase or its Unchained Magic began (a cast in flight then can't be stopped); on normal some carrier stacks once one held it 3 s or more there without its own Divine Shield or Ice Block |
 | 244 purge | a holy paladin or mage bot's first last-phase Unchained Magic above her 5% meets its own Divine Shield or Ice Block within 8 s; not graded after either in the 5 min before, or beaconed or tombed as it began |
 | 244 free cast | under her 5% in the last phase, each bot carrying Unchained Magic 3 s or more there gains Instability |
 | backlash | no Backlash on a player carrying nothing; the value splits hits by phase |
@@ -1136,15 +1194,16 @@ grades that `icc-test-runs.PLAN.md` decision:
 | 384 frozen | no last-phase Ice Tomb lands on a player without its own Frost Beacon |
 | 384 holder sight | `sg.healer` `1` bots spend 10% of the last phase or less over 38 yd from her holder or with a tomb within 2 yd of the line to him; geometry only |
 | 385 last cold | no last-phase Cold hits a bot outside an Ice Tomb; the value counts those hit in one and the living non-tanks in a tomb's shadow as it lands |
-| healer hide | each healer buffet hide starts at ≤ 2 stacks |
+| healer hide | each healer buffet hide starts at ≤ 2 stacks, a heroic carrier's not graded |
 | 388 hide heals | healer bots standing still in a last-phase buffet hide have a cast or its first second running in at least 85% of the share of half seconds they do standing outside one, unchained-held and tombed ones left out |
 | 326 free hide | each last-phase tomb landing on a free tank bot off its `sg.swap` walk or taunt, alive, without Ice Tomb or Frost Beacon, not hiding and at 1+ Buffet stacks meets its `buffet` on that tomb from 1 s before to 2 s after |
 | 328 tomb arrival | each such hide begun within 2 s of the landing has a snapshot within 5 yd of the tomb by 5 s after it; the value gives the median and worst delay |
 | buffet cover | no last-phase tomb dies while a bot's `buffet` on it runs and the bot still holds stacks; not graded where its prisoner (the Ice Tomb aura nearest the landing, within 3 s) asphyxiated or died first, or it stood to the pull's end |
 | buffet peak, swap stacks | non-tank last-phase peak ≤ 4, the value naming each role's worst; no last-phase holder carries over 5 while another tank lives |
 | swap rhythm | every last-phase hand-over between two living tanks (`sg.tank` `1` moving within 1 s) starts a hold of ≤ 31 s, cut at the pull's end or the outgoing tank's death; outgoing ≤ 5 stacks, incoming ≤ 2 |
-| 357 swap | each such hand-over comes after a last-phase Frost Breath's cast ends, within 6 s, and no last-phase breath's `dmg` rows hit two tanks |
+| 357 swap | each such hand-over comes after a last-phase Frost Breath's cast ends, within 10 s, and no last-phase breath's `dmg` rows hit two tanks |
 | 246 breath buttons | each last-phase breath whose `dmg` rows hit a tank at 3+ stacks (her cast row names no target) meets that tank's own button from 8 s before, one running (`sg.defensive` `covered`), or an external, due from 5 stacks or on a warrior or druid with no button ready; not graded where the ladder noted only `none` and no external was due and ready. `--tanks` lists these breaths |
+| 399 low cover | each last-phase fall of the holder under 35% (again once over 50% or it changes) with no external on it and one ready on a living, untombed healer within 41.5 yd gets one within 2 s |
 | last beacons | every last-phase beacon on a bot gets `sg.beacon` 7 |
 | 334 hold | every snapshot of her 5-15 s after the pull and after each landing lies within 3 yd of L (6 yd after the pull, where her fly-in ends 4.7-5.7 yd east of it), facing within 45° of east |
 | balcony floor | no bot death below z 150; the value counts each fallen bot's last `move` walk |
