@@ -27,7 +27,7 @@ SIEGE, DEMOLISHER, CHOPPER = 33060, 33109, 33062
 VEHICLE_SIZE = {SIEGE: 7.7, DEMOLISHER: 2.25, CHOPPER: 1.0}
 VEHICLE_NAME = {SIEGE: "siege", DEMOLISHER: "demolisher", CHOPPER: "chopper"}
 DEFAULT_OBJECT_SIZE = 0.389     # DEFAULT_WORLD_OBJECT_SIZE, a dynamic object's own size
-# Full energy bar: 100 x creature_template's ManaModifier (Unit::setPowerType). A snapshot has only percent.
+# a snapshot's power is a percent of these, never energy
 ENERGY_POOL = {SIEGE: 100.0, DEMOLISHER: 50.0, CHOPPER: 100.0}
 
 BOSS_REACH = 15.0
@@ -74,9 +74,9 @@ GRAB_CRATE = 62482
 CRATE_CREDIT_SPELL = 62496      # cast once per Grab Crate hit, repeats on the same crate included
 CRATE_DESPAWN_MS = 1300         # spell_vehicle_grab_pyrite's despawn delay
 CRATE_CREDIT = 25
-GRAB_LIMIT = 30                 # a crate that lands on more than this, less one barrel in the air, spills
-TOP_UP_MS = 20000               # a grab this soon before that gunner's own load fills the bar for the ride
-FULL_ENERGY = 40                # the bar a gunner may leave behind
+GRAB_LIMIT = 30
+TOP_UP_MS = 20000
+FULL_ENERGY = 40
 CRATE_GRAB_RANGE = geometry.radius("ULDUAR_FL_CRATE_GRAB_RANGE")
 LIFT_NOTE = "fl.lift"           # "<lift guid counter> <x> <y>", a gunner's rocket and where it was aimed
 BARREL_RANGE = 70.0
@@ -85,7 +85,7 @@ BARREL_STATES = ("burst", "refresh", "hold", "dry", "fail", "not boss")
 LOSS_WINDOW_MS = 10000          # Blue Pyrite's duration: whatever stopped the refresh happened inside it
 
 CANNON_HIT, PYRITE_TICK = 62357, 68605
-HITS_LOGGED_PER_MIN = 20        # fewer pyrite ticks on him than this: a trace without the hit log
+HITS_LOGGED_PER_MIN = 20
 
 DRIVE_ACTION = "flame leviathan drive"
 VENT_ACTION = "flame leviathan interrupt vents"
@@ -1088,13 +1088,10 @@ def show_pyrite(trace: Trace) -> int:
 # -------------------------------------------------------------------------------------------- --energy
 
 def gun_hull(guns, gunner: int, when: int) -> int | None:
-    """The demolisher whose gun `gunner` held at `when`, off fl.gunseat's spans."""
     return next((hull for hull, track in guns.items() if value_at(track, when) == str(gunner)), None)
 
 
 def grab_energy(fl: Fight, casts: list[dict]) -> list[tuple[int, int, float | None]]:
-    """`(t, gunner, energy)` per grab, off the last snapshot before it: the bar the gate read. A gunner that
-    came back on another demolisher is looked up by its gun seat, else by the hull of the first minute."""
     guns = holder_spans(fl.trace, "fl.gunseat", fl.end)
     out = []
     for rec in casts:
@@ -1107,8 +1104,6 @@ def grab_energy(fl: Fight, casts: list[dict]) -> list[tuple[int, int, float | No
 
 
 def gunner_ride(track, start: int, end: int) -> tuple[int, bool]:
-    """When the gun seat of a demolisher that threw its gunner after `start` was taken again, off its
-    fl.gunseat spans, and whether anybody came back at all."""
     empty = next((begin for value, begin, _stop in track or () if value == "0" and begin >= start), None)
     if empty is None:
         return end, False
@@ -1121,7 +1116,6 @@ def top_up(when: int, gunner: int, loads: list[tuple[int, int]], window_ms: int 
 
 
 def open_since(track, when: int) -> int | None:
-    """When the run of non-zero `fl.slots` values holding `when` began: one wave's wait for its gunners."""
     since = None
     for value, begin, stop in track or ():
         since = None if value == "0" else begin if since is None else since
@@ -1131,7 +1125,6 @@ def open_since(track, when: int) -> int | None:
 
 
 def stack_means(tracks, windows) -> tuple[float, float]:
-    """Mean Blue Pyrite stacks over every driver's own window, and the share of that time at 10."""
     area = full = total = 0.0
     for bot, (start, stop) in windows.items():
         for value, share in span_shares(tracks.get(bot), start, stop).items():
@@ -1143,7 +1136,6 @@ def stack_means(tracks, windows) -> tuple[float, float]:
 
 
 def pooled_share(tracks, windows, value: str) -> float:
-    """Share of all the drivers' time together that a probe held `value`."""
     total = sum(stop - start for start, stop in windows.values())
     held = sum(span_shares(tracks.get(bot), start, stop).get(value, 0.0) * (stop - start)
                for bot, (start, stop) in windows.items())
@@ -1151,7 +1143,6 @@ def pooled_share(tracks, windows, value: str) -> float:
 
 
 def hits_by_target(rows: list[dict], entries: dict[int, int], spell: int) -> collections.Counter:
-    """How many of `spell`'s `dmg` rows landed on him, and on the ward adds."""
     out: collections.Counter = collections.Counter()
     for rec in rows:
         entry = entries.get(rec.get("d"))
@@ -1161,8 +1152,6 @@ def hits_by_target(rows: list[dict], entries: dict[int, int], spell: int) -> col
 
 
 def lift_openers(notes: list[dict]) -> dict[tuple[int, str], int]:
-    """`(gunner, lift id)` -> when it first shot at that lift. Builds before the led shot note only a rocket
-    at another lift than the gunner's last, later ones every rocket."""
     first: dict[tuple[int, str], int] = {}
     for rec in notes:
         key = (rec.get("g", 0), str(rec.get("txt", "")).split(" ")[0])
@@ -1171,7 +1160,6 @@ def lift_openers(notes: list[dict]) -> dict[tuple[int, str], int]:
 
 
 def driver_windows(fl: Fight, stacks) -> dict[int, tuple[int, int]]:
-    """driver -> from its first fl.pyrite note until it or its hull died."""
     life, crews = fl.hull_life(), fl.crews()
     return {bot: (track[0][1], min(fl.deaths.get(bot, fl.end),
                                    life[crews[bot]]["gone"] if crews.get(bot) in life else fl.end, fl.end))
