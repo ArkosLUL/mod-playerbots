@@ -56,6 +56,14 @@ struct FloorMemo
     std::unordered_map<ObjectGuid, FloorContext> floors;
 };
 
+GameObjectDestructibleState PlatformState(Player* bot)
+{
+    InstanceScript* instance = bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
+    GameObject* platform =
+        instance ? ObjectAccessor::GetGameObject(*bot, instance->GetGuidData(LK_DATA_ARTHAS_PLATFORM)) : nullptr;
+    return platform ? platform->GetDestructibleState() : GO_DESTRUCTIBLE_INTACT;
+}
+
 bool FloorReads(Player* bot, float x, float y, float floorZ)
 {
     return std::fabs(bot->GetMapHeight(x, y, floorZ) - floorZ) <= FLOOR_Z_TOLERANCE;
@@ -268,13 +276,7 @@ bool UnableToAct(Player* member)
     return !member->IsAlive() || member->GetVehicle() || IccLichKingInFrostmourne(member) || HarvestStunned(member);
 }
 
-bool RingStandable(Player* bot)
-{
-    InstanceScript* instance = bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
-    GameObject* platform =
-        instance ? ObjectAccessor::GetGameObject(*bot, instance->GetGuidData(LK_DATA_ARTHAS_PLATFORM)) : nullptr;
-    return !platform || platform->GetDestructibleState() != GO_DESTRUCTIBLE_DAMAGED;
-}
+bool RingStandable(Player* bot) { return PlatformState(bot) == GO_DESTRUCTIBLE_INTACT; }
 
 FloorContext FloorContextOf(Player* bot)
 {
@@ -450,6 +452,12 @@ Creature* GetLkBoss(PlayerbotAI* botAI)
 bool IsLkLive(PlayerbotAI* botAI) { return IsLive(GetLkBoss(botAI)); }
 
 bool IsLkRingStandable(Player* bot) { return bot && RingStandable(bot); }
+
+bool IsLkFloorGone(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return PlatformState(bot) == GO_DESTRUCTIBLE_DESTROYED && OnPlatform(bot);
+}
 
 bool LkFloorAccepts(Player* bot, float x, float y) { return bot && FloorAccepts(bot, x, y, FloorContextOf(bot)); }
 

@@ -141,6 +141,10 @@ void DefineLichKing(EncounterBuilder& e)
                        s.Block("icc lich king spell movers", Role::Any, &IsLkAnyMovementOwned,
                                Family::Charge | Family::Blink | Family::Disengage);
                    });
+    e.Exclusive("icc lich king floor gap", Role::Any, &IsLkFloorGone, Family::Attack);
+    e.Block("icc lich king floor gap spells", Role::Any, &IsLkFloorGone,
+            Family::Charge | Family::Blink | Family::Disengage,
+            {"killing spree", "intervene", "intercept on enemy healer", "intercept on snare target"});
     e.Block("icc lich king avoid aoe", Role::Any, &IsLkLive, Family::AvoidAoe);
     e.Block("icc lich king trap guard", Role::Any, &IsLkTrapNear, Family::SetBehind | Family::RearFlank);
     e.Block("icc lich king shard guard", Role::Any, &IsLkRearBlind, Family::SetBehind | Family::RearFlank);

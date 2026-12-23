@@ -140,6 +140,7 @@ Creature* GetLkBoss(PlayerbotAI* botAI);
 bool IsLkLive(PlayerbotAI* botAI);
 
 bool IsLkRingStandable(Player* bot);
+bool IsLkFloorGone(PlayerbotAI* botAI);
 bool LkFloorAccepts(Player* bot, float x, float y);
 
 std::vector<Player*> LkMembersOnMap(Player* bot);

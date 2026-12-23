@@ -76,8 +76,8 @@ and again after a wipe.
 ## Layout
 
 Polar from C (θ from +x, north, toward +y, west; r in yd). Spots stay within 44 yd of C, ring slots
-(49-62) only while the platform isn't `DAMAGED`, the spurs at 46 while it is, Frostmourne spots
-within 20 yd of F. Every sweep refuses a point off those floors or, once the bot's own spot reads
+(49-62) only while the platform is whole, the spurs at 46 otherwise, Frostmourne spots within 20 yd
+of F. Every sweep refuses a point off those floors or, once the bot's own spot reads
 the gameobject floor, more than 2 yd off its Z. On their phase's placed floor (shards shut in phase
 one), navprobe settles the ring's stops, each with 5 yd to its four sides, and the spurs (3×3, 1 yd)
 on 840.857, each outer stop in sight of its middle one, the spurs of C. Walks are straight lines at
@@ -97,7 +97,7 @@ is judged in 2D: its creatures hang up to 20 yd above the floor.
 | first winter seats | from 33 west off 10N: (254, 51), (254, 57), (247, 51), (248, 57), (241, 51), (242, 57); guards (234, 51), (236, 57) | six ranged DPS that aren't guards, in 30 yd of a leftover at the free tank's spirit spot and of spheres on their way to either cluster; the west sphere guards. Taken from the ranged cluster's slots once the free tank holds a Shambling there or none lives |
 | spirit spots | -7, 62; 7, 62; first winter 294, 62; 267, 62 (10N 280, 62) | the holder bot, then the free tank, spirit inward; so in the first winter the free tank leads a leftover Shambling from I10 to between the two clusters, through neither; melee DPS 3 yd inward of a held spirit or leftover |
 | sphere step | own bearing ± 3-40°, own r held to 50-61 | an Ice Sphere's target once it is within 10 yd, ring standing: the nearest spot 11 yd off every other member, latched while that sphere chases it |
-| spurs | slot's bearing, 46 | every winter stand while the ring is down |
+| spurs | slot's bearing, 46 | every winter stand while the ring is down or the floor gone |
 | Quake hold | own bearing, 38 | anyone past 40 yd |
 | phase two | him at C | the holder (0, 3), the free tank (20, 4), while a Raging Spirit lives on the leftover spot: B beside him at (90, 5), else (-90, 5), the tank 2.5 yd past the spirits within 8 yd of B and not on its stack side (none: B) on the line from the stack centre through their centroid, so Soul Shriek points off the stack and the holder, the holder there too while one is on it and another tank, bot or player, can act, the rest on 19 nodes 2 yd apart within 4 yd of K2 (180, 5), melee nearest him |
 | drag | first carrier's bearing, up to 32 | him while a Val'kyr carries: the phase two set turned to point 0° at it |
@@ -343,6 +343,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   casts Misdirection or Tricks of the Trade (rogue: within 20 yd) on that tank. Priests and
   paladins dispel Soul Shriek, silenced healers first, paladins never a plague carrier, whose
   plague Cleanse takes too (`lk.silence`).
+- **Floor gap** (plan decision 405): while the platform is `DESTROYED`, no bot on it gets a new walk,
+  charge, Blink or Disengage from anything (`floor gap`, `floor gap spells`). A walk ordered then is
+  laid on whatever lies below, so it sinks its bot from the first step (25N on `d7cf9fb65`: 174 of 218
+  sank, none of the 163 still waiting for theirs); a bot that stands, or finishes a walk ordered
+  before, stays up.
 - **Winter pets** (`lk.pet`, plan decision 403): through both winters pets and guardians are passive
   (`pet hold`, their stances back after) and go only onto a Raging Spirit, Shambling or ghoul a tank
   holds past 46 yd of C, by a way that stays past it or starts inside: their owner's pick, else
@@ -896,9 +901,10 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   where on normal it drops its player (`--guide` `valkyr drops`).
 - The second winter: the ring stays down until its cast, so bots wait on the spurs at 46 yd, 1 yd
   past its 45; at the old 42 yd hold its first ticks killed them on the way out (`f1cd37a61`, 25N:
-  108 Remorseless Winter deaths, mostly there). But that cast leaves the platform without collision
-  for 1.5 s, and `lk.floorsnap` reaches 44 yd from C, so bots on the spurs fall: about 70 deaths in
-  8 of the 10 25N pulls that got there on `59a710cf1`, 18 or 19 at once in three.
+  108 Remorseless Winter deaths, mostly there). They step onto the ring only once it is back, 1.5 s
+  after the cast lands.
+- A walk under way through the floor gap is laid anew if the bot's speed changes or a stun on it
+  ends, which would sink it: possible in the core, seen in no trace.
 - r14: the `IccInstanceState` Lich King members (`ICCScripts.h`) go unwritten, and
   `ICC_BUCKET_MARKERS`, `IccRtiNameForBucket` and `IccEnsureIconOn` (`ICCSharedHelpers`) have no
   caller; removing them is a shared-code change. Hoist one walk base and the Cleansing Totem swap
