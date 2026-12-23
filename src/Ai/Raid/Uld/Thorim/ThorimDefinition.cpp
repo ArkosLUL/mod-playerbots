@@ -240,7 +240,10 @@ void DefineThorim(EncounterBuilder& e)
                   {ThorimBalconyAdvanceAction::Name});
     e.Multiplier<ThorimBalconyGuardMultiplier>(Family::Attack | Family::Reach | Family::ReachHeal);
     e.Block("thorim balcony wait", Role::Any, ThorimBalconyWait,
-            PICKERS | Family::AttackRti | Family::PetAttack | Family::Melee | Family::Charge | Family::Taunt);
+            PICKERS | Family::AttackRti | Family::PetAttack | Family::Melee | Family::Charge | Family::Taunt |
+                Family::Reach | Family::ReachHeal,
+            {"starfall", "bladestorm", "immolation aura", "killing spree", "explosive trap", "immolation trap",
+             "trap launcher: explosive trap", "fire nova"});
     e.Multiplier<ThorimBalconyWaitCastHoldMultiplier>(Family::Spell);
     e.Block("thorim gauntlet sprint hold", Role::Any, ThorimGauntletOnClock, 0, {"sprint", "dash"});
     e.Block("thorim balcony cat form hold", Role::Dps, ThorimBalconyCatRun, 0, {"caster form"});

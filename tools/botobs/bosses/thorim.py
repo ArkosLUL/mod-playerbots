@@ -380,8 +380,8 @@ SMASH_MIDDLE_X = (SMASH_LEFT_HAND_X + SMASH_RIGHT_HAND_X) / 2.0
 SMASH_SHORT = 8.0
 SMASH_HOLDS = ("thorim runic smash behind hold", "thorim runic smash reach hold")
 BALCONY_RELEASE = "thorim.balconyrelease"
-BALCONY_RELEASES = {1: "for the tank at the jump", 2: "for Sif about to leave", 3: "with no gauntlet tank alive",
-                    4: "with no Touch of Dominion on him"}
+BALCONY_RELEASES = {0: "before the wait ended", 1: "for the tank at the jump", 2: "for Sif about to leave",
+                    3: "with no gauntlet tank alive", 4: "with no Touch of Dominion on him"}
 BALCONY_TRIGGER = anchor("ULDUAR_THORIM_BALCONY_5")
 BALCONY_JUMP = anchor("ULDUAR_THORIM_JUMP_START_POINT")
 BALCONY_NEAR = 6.0
@@ -3818,9 +3818,9 @@ def balcony_run(trace: Trace, died: int | None, start: int | None) -> dict:
     return {"first": first, "scout": scout, "edge": edge, "tank": tank, "down": down}
 
 
-def balcony_release(trace: Trace) -> tuple[int | None, int | None]:
+def balcony_release(trace: Trace, start: int) -> int | None:
     seen = [(note["t"], int(note["txt"])) for note in notes(trace, BALCONY_RELEASE)]
-    return next(((when, why) for when, why in seen if why), (None, 0 if seen else None))
+    return next((why for when, why in reversed(seen) if when <= start), 0 if seen else None)
 
 
 def tank_depth(trace: Trace, pack: dict) -> float | None:
@@ -3849,13 +3849,11 @@ def show_pace(trace: Trace) -> None:
           + (f" ({trace.name(run['scout'])})" if run["scout"] is not None else "")
           + f", to the tank at the jump {span_s(marks['giant dead'], run['edge'])} s"
           + (f" ({trace.name(run['tank'])})" if run["tank"] is not None else ""))
-    released, why = balcony_release(trace)
+    why = balcony_release(trace, start) if start is not None else None
     if start is None:
         reason = "never started"
     elif why is None:
         reason = f"started, no `{BALCONY_RELEASE}` probe"
-    elif released is None or released > start:
-        reason = "started before the wait ended"
     else:
         reason = f"started {BALCONY_RELEASES.get(why, why)}"
     print(f"  phase 2 {reason}; the first bot waited {span_s(run['first'], start)} s for it, the tank in the arena "

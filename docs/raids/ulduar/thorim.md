@@ -209,13 +209,18 @@ balcony). `thorim.balconyrelease` latches why the wait ended, after the Giant's 
   (`ULDUAR_THORIM_BALCONY_TANK_AT_JUMP`).
 - 2: Sif is about to leave: 6 s or less of Touch of Dominion left (`ULDUAR_THORIM_DOMINION_LEAD_MS`).
   A bot latching `BALCONY_5` starts phase 2 in 3.1 s (p50; 5.4 at most). Once she has left (62565 on
-  him) waiting costs nothing, so only Thorim's own 5 min limit ends the wait, 20 s before it
-  (`ULDUAR_THORIM_DOMINION_MISSED_WAIT_MS`).
+  him) waiting costs nothing, so a release nobody used in time is taken back, and only Thorim's own
+  5 min limit ends the wait, 20 s before it (`ULDUAR_THORIM_DOMINION_MISSED_WAIT_MS`).
 - 3: no corridor tank lives. 4: neither aura is on him, so there is no clock to wait by.
 
 Until then no hit of any kind reaches him: `thorim balcony wait` holds pickers, pet attacks, melee,
-charges and taunts, `ThorimBalconyWaitCastHoldMultiplier` every harmful cast (heals pass), and
-`ThorimStrayPets` recalls a pet already on him. A real player who hits him still starts phase 2.
+charges, taunts and the area spells the core flags positive (Starfall, traps),
+`ThorimBalconyWaitCastHoldMultiplier` every other harmful cast (heals pass), and `ThorimStrayPets`
+recalls a pet already on him. A real player who hits him still starts phase 2.
+
+The same block holds every reach from `BALCONY_1` until the bot may hit him: `reach spell` runs at
+combat priority and took a tick whenever the walk had nothing new to order, turning a healer or ranged
+bot back down the hallway after an arena mob or a heal target in 21 of 54 pulls.
 
 The healer split (arena 13 bodies / 1.48 M / 2 healers against gauntlet 11 / 0.69 M / 2) is left
 uneven on purpose: the gauntlet's clock is the lever, not its survivability.
@@ -1843,7 +1848,8 @@ player was on the instance left the corridor standing while he stayed in the are
   gate walk re-adds follow-master only when the leader is the bot's master.
   **Ranged damage dealers open each corridor pack** (`ThorimMayOpenPack`): idle, it is offered only to the
   leader and to a ranged bot no nearer to it than he is, with no corridor mob on him, and the walk to him
-  yields to it. Melee wait for its first hit.
+  yields to it. Melee wait for its first hit. A damage dealer already on an idle mob drops it, cast
+  included, once that no longer holds (`ThorimDpsTargetAllowed`).
 - **Clock:** the walk is about 57 yd from the portcullis to the first waypoint and 65 yd to the last, so
   roughly 20 s of running at 7 yd/s, against the ~28 s opening wait a human led squad accepts. The corridor
   fights set the clock. Measured on 25-man (fifteen bot-led pulls, before the lever wait and the Colossus

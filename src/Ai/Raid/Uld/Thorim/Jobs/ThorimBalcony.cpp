@@ -92,6 +92,16 @@ ThorimBalconyRelease FindThorimBalconyRelease(ThorimEncounterState const& state,
     return late ? ThorimBalconyRelease::Timer : ThorimBalconyRelease::Held;
 }
 
+bool ThorimBalconyReleaseUndecided(ThorimEncounterState const& state, PlayerbotAI* botAI)
+{
+    ThorimBalconyRelease const release = state.balconyRelease.Get();
+    if (release != ThorimBalconyRelease::Timer)
+        return release == ThorimBalconyRelease::Held;
+
+    Unit* boss = GetThorim(botAI);
+    return boss && boss->HasAura(SPELL_THORIM_DOMINION_MISSED);
+}
+
 constexpr uint32 THORIM_SECOND_COLOSSUS_DOORS_ENTRY = 194558;
 
 bool ThorimGiantDoorsOpen(PlayerbotAI* botAI, Player* bot)
@@ -198,8 +208,7 @@ void RefreshThorimBalconyLookups(ThorimEncounterState& state, PlayerbotAI* botAI
     if (ThorimBalconyChecksGiant(botAI, bot))
         RefreshThorimRuneGiant(state, bot);
 
-    if (state.balconyRelease.Get() == ThorimBalconyRelease::Held && ThorimSplitActive(botAI) &&
-        ThorimBalconyOpen(botAI, bot))
+    if (ThorimBalconyReleaseUndecided(state, botAI) && ThorimSplitActive(botAI) && ThorimBalconyOpen(botAI, bot))
         state.balconyRelease = FindThorimBalconyRelease(state, botAI, bot);
 }
 

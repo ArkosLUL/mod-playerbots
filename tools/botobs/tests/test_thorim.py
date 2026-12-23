@@ -1290,6 +1290,15 @@ class Pace(unittest.TestCase):
         self.assertIn("phase 2 started before the wait ended;",
                       printed(thorim.show_pace, load(pace_pull(released=71000))))
 
+    def test_a_wait_that_went_on_after_sif_left(self):
+        records = pace_pull() + [{"t": 62000, "e": "note", "g": MELEE, "k": "thorim.balconyrelease", "txt": 2},
+                                 {"t": 66000, "e": "note", "g": MELEE, "k": "thorim.balconyrelease", "txt": 0}]
+        self.assertIn("phase 2 started for the tank at the jump;",
+                      printed(thorim.show_pace, load(sorted(records, key=lambda rec: rec.get("t", -1)))))
+        early = [rec for rec in records if rec.get("txt") != 1 or rec.get("k") != "thorim.balconyrelease"]
+        self.assertIn("phase 2 started before the wait ended;",
+                      printed(thorim.show_pace, load(sorted(early, key=lambda rec: rec.get("t", -1)))))
+
     def test_without_the_probe(self):
         self.assertIn("phase 2 started, no `thorim.balconyrelease` probe;",
                       printed(thorim.show_pace, load(pace_pull(release=None))))

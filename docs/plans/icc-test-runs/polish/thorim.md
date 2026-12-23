@@ -177,6 +177,14 @@ opened by the leader, or by a ranged damage dealer no nearer to it than he is.
 The leader stands while any corridor mob near him is in combat. The gather
 before the Colossus is gone.
 
+**Review.** A timed release nobody used before Sif left is taken back: it stayed
+open for good, so the next bot there would have started phase 2 without the tank.
+`thorim balcony wait` also blocks reaches (`reach spell` turned a healer or
+ranged bot back in the hallway in 21 of 54 pulls) and the harmful area spells the
+core flags positive. A damage dealer drops an idle pack once the leader is behind
+him or fighting. Watch in the next window that no gauntlet healer stands out of
+heal range during the wait.
+
 **New coordinates** (for navprobe): left (2235.4, −338.0, 412.1348) and right
 (2221.6, −338.0, 412.1348), the second pack's spot, a new pair before the pull
 line, 9 yd past the old sixth. Bots stood within a yard or two of both in the
