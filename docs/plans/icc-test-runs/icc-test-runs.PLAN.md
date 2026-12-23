@@ -432,7 +432,8 @@ window 210 (Jaraxxus, Faction Champions and the Beasts at 25H) and
 window 211 (Anub'arak alone at 25H), a report for each, and stop. Merged: the
 Beasts r6 and Jaraxxus r1 (`542bcf078`), Faction Champions r17 (`9840f4b4f`);
 window 210 ran on the latter and is done. Anub'arak r43 (`59a710cf1`) merged,
-window 211 ran on it and is done: the loop is stopped again.
+window 211 ran on it and is done: the loop is stopped again. Resumed 2026-12-23
+for two rounds (400); round A's lanes launched the same day.
 
 Window 211 (2026-12-22, `59a710cf1`, 25H, 30 of 30 valid), Anub'arak alone against
 window 198. 398 is safe but no faster, so it stays and its follow-up is dropped.
@@ -3492,10 +3493,11 @@ proposal of the study is agreed.
     (a) Heroic healers carrying Unchained Magic heal in the last phase as in the
     ground phase: from their places, 21.5 yd off everyone, to 2 Instability
     stacks (lane may tune 2-3), then let it drop. Amends 244's silence for
-    healers; heroic damage dealers stay silent, nobody asked. Between two drops a carrier sheds Mystic Buffet behind the tomb, never with
-    Instability. Out again if 25H's first tank death doesn't come later, or
-    more carriers and their neighbours die to Backlash or at 4 or more Buffet
-    stacks than the holders it saves.
+    healers; heroic damage dealers stay silent, nobody asked. Between two drops
+    a carrier sheds Mystic Buffet behind the tomb, never with Instability. Out
+    again if 25H's first tank death doesn't come later, or more carriers and
+    their neighbours die to Backlash or at 4 or more Buffet stacks than the
+    holders it saves.
     (b) Pain Suppression, Guardian Spirit and Hand of Sacrifice also go on a
     low holder (from 40% health, lane may tune 30-50), from a carrier too, one
     at a time. The breath rule stays (246, 393).
@@ -3506,6 +3508,18 @@ proposal of the study is agreed.
     Every difficulty where the mechanic is the same (30). A sixth healer stays
     the fallback (220). The AzerothCore report on Unchained Magic's 80 s: not
     now.
+400. **Loop resumed** (2026-12-23, the user: "let's resume the loop"), two
+    rounds, a report for each, then stop. What to build on the Ulduar bosses is
+    in [ulduar-speedrun-study](../ulduar-speedrun-study/ulduar-speedrun-study.PLAN.md),
+    "What the user decided"; numbers are that plan's.
+    - **Round A**, window 212: Sindragosa r31 (399) at 25H and 25N; Flame
+      Leviathan (1, 2), Razorscale (3), Auriaya (4), Hodir (10), XT-002 (13)
+      and the Assembly of Iron (12) at 25 man, hard mode where there is one.
+    - **Round B**, window 213, built while 212 runs: Thorim (5, 6; 60 pulls),
+      Algalon (14), Mimiron (11), Freya (15), Vezax (7, 8).
+    Before figures: window 198's Ulduar pulls, 209's for Sindragosa. The study's
+    round two (19-23) waits for its own order. Not in it: the Lich King,
+    Putricide and Malygos' speed kill, each waiting for a user answer.
 
 ## Facts
 
