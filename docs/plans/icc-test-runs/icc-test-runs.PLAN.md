@@ -438,7 +438,7 @@ A on `9c5770c57` and is done. Round B merged: Freya r23 `370809452`, General Vez
 r18 `8064c29b3`, Algalon r49 `73429bd0b`, Thorim r70 `c117d1567`, Mimiron r44
 `cae7cdec2`, the Lich King r38 `d7cf9fb65`. Window 213 ran on the last one and is
 done: **the loop is stopped** until the user orders another round, whose first
-builds are 404's four and 405's three.
+builds are 404's four, 405's three and 406's four.
 
 Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
 for the Lich King. Per boss figures are in the polish logs.
@@ -3716,6 +3716,60 @@ proposal of the study is agreed.
       upstream's `EnableICCBuffs`, off on this server, and are not used.
     - **Freya:** nobody is named to hold the Conservator when the add tank is
       dead; stays as is.
+406. **Assembly of Iron from the recording** (2026-12-23, the user's four points
+    on the filmed pulls). Figures: window 212's 50 kills (1. with the two filmed pulls). All four build in the
+    next round.
+    - **1. Steelbreaker's tank at the pull** ("just goes back and forth"). The
+      bear has him for good at 7.8 s (median of 36 pulls), after 9 s in 14, the
+      worst at 25; the DK at 0.5 s in all 16. The bear taunts him at 0.7 s,
+      `iron assembly tank assignment` walks to the tank spot at once, `reach
+      melee` walks back, so nothing he does builds threat and the boss returns
+      to Brundir's or Molgeim's tank after each 3 s taunt. Fix: a tank walks to
+      his spot only while he is his boss's victim; until then he stays in reach
+      and hits. The other two tanks keep area threat off a boss that is not
+      theirs until his own tank has him. Check: held for good within 4 s, no
+      `reach melee` against the assignment walk.
+    - **2. Ranged and healers running** ("allow them to attack or heal once they
+      are not on the green rune"; "Molgeim's tank can drag him … in reach of
+      ranged bots"). In 32 of 50 pulls `reach spell` and `iron assembly raid
+      position` pull against each other, 16 s a pull on average and up to 75:
+      27 yd walked per 5 s, ranged 38 yd from Molgeim, 11 casts per 5 s against
+      52. A Rune of Death moves the stack 25 yd one way while the tank takes
+      Molgeim to a rune the other way. Fix, both halves:
+      a) the stack is no place to return to: a bot clear of every Rune of Death
+         and Overload, and in range of its target (a healer: of the tanks it
+         heals), stands and casts. It walks only out of a rune, into range, or
+         to a Rune of Power the raid takes.
+      b) Molgeim's tank picks a spot in the ranged's reach and clear of Runes of
+         Death; a Rune of Power the raid refuses does not draw him away.
+    - **3. No spells on the other two bosses** ("it doesn't make sense - once
+      one boss is dead the other ones still alive get fully healed"). 138 of
+      about 1,150 ranged actions a pull before Molgeim's death (12%) are "… on
+      attacker" DoTs. Fix: block `Family::DebuffOnAttacker` for non-tanks until
+      Steelbreaker is alone, as the Lich King's `icc lich king add dot hold`.
+      Splash that comes with the rotation stays.
+    - **4. Steelbreaker on Molgeim's last Rune of Power.** Molgeim's death does
+      not remove it: one lay there in 50 of 50, a median 22 s left, 28 yd from
+      Steelbreaker, a Rune of Death within 18.5 yd in 5. Now everybody walks to
+      the ring: 82 ranged casts in the first 10 s against 139 after, with every
+      cooldown and Bloodlust just released. Fix: his tank drags him with
+      backpedal until he stands just outside the rune (he gets its +50% too),
+      ranged and melee on it, `rune of power hold` extended to this phase. When
+      it ends he stays where he is and ranged take the ring around that place;
+      healers walk one at a time.
+      The doc's "never in the spread phase" is overruled, and its reason goes
+      away while somebody stands further off: Static Disruption picks at random
+      among players beyond 10 yd plus both reaches (19 yd from his centre), and
+      1 of 315 casts hit anybody nearer. With nobody beyond, it picks anybody.
+      The first one comes 0-36 s after Molgeim's death, 14 s median.
+      Follows from a held place other than the designed one: ring floor checks,
+      the Meltdown point and the swap partner's spot go by where he is held.
+      Refused as today: a Rune of Death too close, too little time left.
+      **Asked, not answered:** healers and hunters (no gain from the rune, or
+      too close to shoot) take their ring places at Molgeim's death instead of
+      at the rune's end, one healer at a time, so Static Disruption always has
+      a target off the rune; and the drag starts with Molgeim at about 10%.
+      Recommended: both.
 
 ## Facts
 
