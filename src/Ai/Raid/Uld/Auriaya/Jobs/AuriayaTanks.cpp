@@ -7,6 +7,7 @@
 #include "AuriayaTanks.h"
 
 #include "AiObjectContext.h"
+#include "DBCStores.h"
 #include "EncounterHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -44,14 +45,35 @@ constexpr TankBrace STRONGEST_FIRST[] = {
     {55233, "vampiric blood"},
 };
 
+bool RunesReady(Player* bot, SpellInfo const* info)
+{
+    SpellRuneCostEntry const* cost = sSpellRuneCostStore.LookupEntry(info->RuneCostID);
+    if (!cost)
+        return true;
+
+    int32 ready[NUM_RUNE_TYPES] = {};
+    for (uint8 i = 0; i < MAX_RUNES; ++i)
+        if (!bot->GetRuneCooldown(i))
+            ++ready[bot->GetCurrentRune(i)];
+
+    int32 death = ready[RUNE_DEATH];
+    for (uint8 type = 0; type < RUNE_DEATH; ++type)
+        death -= std::max(0, static_cast<int32>(cost->RuneCost[type]) - ready[type]);
+
+    return death >= 0;
+}
+
 bool CanPayBrace(Player* bot, uint32 spellId)
 {
     SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
     if (!info)
         return false;
 
-    if (info->PowerType >= MAX_POWERS || info->PowerType == POWER_RUNE)
+    if (info->PowerType >= MAX_POWERS)
         return true;
+
+    if (info->PowerType == POWER_RUNE)
+        return RunesReady(bot, info);
 
     return info->CalcPowerCost(bot, info->GetSchoolMask()) <=
            static_cast<int32>(bot->GetPower(Powers(info->PowerType)));
@@ -275,7 +297,7 @@ uint32 PickAuriayaOffTankBrace(PlayerbotAI* botAI, Player* bot)
 bool IsAuriayaOffTankBraceDue(PlayerbotAI* botAI, Player* bot)
 {
     if (!PlayerbotAI::IsAssistTankOfIndex(bot, 0, true) || !IsAuriayaEngaged(botAI) ||
-        RunningTankDefensive(bot, true, 0))
+        RunningTankDefensive(bot, true, ULDUAR_AURIAYA_BRACE_LEAD_MS))
         return false;
 
     bool coming = false;

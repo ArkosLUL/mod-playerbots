@@ -111,9 +111,9 @@ spot, on a row under the druid buff rows, which need caster form; failing that,
 first thing in the fight. Then `caster form` is held off him, and Nature's Grasp
 until he is in form: cast first, its global cooldown put the shift behind the
 first hits, 19-26K each against 12-17K in form, and two off-tanks died. With a
-Sentry within 35 yd, none on him in melee and no defensive running, he casts the
-strongest he can pay for (`PickAuriayaOffTankBrace`, probe `auriaya.brace`: the
-button or `none`). A Death Knight has no runic power yet for Icebound Fortitude,
+Sentry within 35 yd (at most 2.6 s out), none on him in melee and no defensive
+with 3 s left, he casts the strongest he can pay for, runes included
+(`PickAuriayaOffTankBrace`, probe `auriaya.brace`: the button or `none`). A Death Knight has no runic power yet for Icebound Fortitude,
 so there it is mostly Vampiric Blood.
 
 **No off-tank alive** (no third tank, by choice): the main tank keeps her and taunts at most two

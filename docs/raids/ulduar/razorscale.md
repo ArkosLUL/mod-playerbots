@@ -58,7 +58,7 @@ centre needs the whole radius. Both release the moment the tank
 drags her clear, so nobody stands out the patch's full life. A permanent veto here is the freeze bug.
 
 **Ranged and healers hold still while she is chained.** Every landing is at
-(585.401, −173.543, 391.642), facing north. From her descent until she takes off
+(585.401, −173.543, 391.642), her breath there north. From her descent until she takes off
 or stays down, a bot 14.5-25 yd from there and outside the breath cone holds;
 any other walks once to the nearest of 17 stands 20 yd out, every 15° from 60°
 off her facing round behind her (`FindRazorscaleStand`). Inside 13.5 yd (her

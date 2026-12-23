@@ -77,11 +77,15 @@ by script, 1077, 1078, 1084 and 1103 also singly.
 - `auriaya bear form trigger` at `ACTION_RAID + 5` for a bear who is out of form in the fight.
 - Rules: `caster form` is held off a tank in form, `nature's grasp` off a bear out of form.
 - `auriaya off tank brace` at `ACTION_RAID + 4`, over his taunt: a Sentry within 35 yd (~2 s out), none on him within 8
-  yd, no tank defensive running. Order: Shield Wall, Last Stand, Divine Protection, Survival Instincts, Barkskin,
+  yd, no tank defensive with 3 s left on it. Order: Shield Wall, Last Stand, Divine Protection, Survival Instincts, Barkskin,
   Icebound Fortitude, Vampiric Blood. A Death Knight has 0-15 runic power then, so Icebound Fortitude (20) is mostly
   out and Vampiric Blood goes. Probe `auriaya.brace`: the button, or `none`.
 
 Same code at 10 and 25 and with a human off-tank (then no bot braces). No wait limit was added.
+
+Review: the brace took Vampiric Blood as payable with no blood rune up (`CanCastSpell` skips the power check), so
+`auriaya.brace` would have named a button that never went off; it reads the runes now. A defensive with under 3 s left
+no longer counts as cover: a Sentry at 35 yd hits 1.7-2.6 s later, 28 of 28 pulls.
 
 **Next window should show** (`--opening`, `--sentries`): in every pull the bear in form at the pull and at contact, a
 defensive up at contact (0 of 28 now), no Nature's Grasp before the shift (4 of 20), no off-tank death in the opening
