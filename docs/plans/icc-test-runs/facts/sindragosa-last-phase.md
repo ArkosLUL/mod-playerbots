@@ -77,7 +77,10 @@ Healers until the fall, five in every 25H pool:
   never for low health, and skips silent healers.
 - About 17 of 53 died at 6 or more Buffet stacks, so after a late swap.
 
-Ruled out: mana (73% left, median), Buffet on the raid (1.4 stacks, mean, off the tanks), roster (all three pools).
+Ruled out: mana (73% left, median), roster (all three pools).
+
+Mystic Buffet on the raid counts after all: 1.5 stacks on average off the tanks add 24% of the damage it takes
+(window 212, 25H). It ticks every 6.0 s, only on players in her sight at that instant: decision 407.
 
 ## Options
 

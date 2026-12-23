@@ -438,7 +438,7 @@ A on `9c5770c57` and is done. Round B merged: Freya r23 `370809452`, General Vez
 r18 `8064c29b3`, Algalon r49 `73429bd0b`, Thorim r70 `c117d1567`, Mimiron r44
 `cae7cdec2`, the Lich King r38 `d7cf9fb65`. Window 213 ran on the last one and is
 done: **the loop is stopped** until the user orders another round, whose first
-builds are 404's four, 405's three and 406's four.
+builds are 404's four, 405's three, 406's four and 407.
 
 Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
 for the Lich King. Per boss figures are in the polish logs.
@@ -3783,6 +3783,58 @@ proposal of the study is agreed.
       the Meltdown point and the swap partner's spot go by where he is held.
       Refused as today: a Rune of Death too close, too little time left.
       Navprobe the held places before the merge.
+407. **Sindragosa's last phase from the recording** (2026-12-23, the user's four
+    points on `sindragosa-25h-20261223-1230-overhead`, trace
+    `631_212_sindragosa_1798021902`). (a) is a bug fix; (b)-(e) wait for the
+    user's yes, all of it for their order of another round. Figures: window 212
+    (`9c5770c57`), 30 pulls at 25H, last phase to the sixth death. Fight facts:
+    [facts/sindragosa-last-phase.md](facts/sindragosa-last-phase.md).
+    - **(a) No step aside for a beaconed player walking past** (4:51-4:53).
+      `WalksInOnTime` adds 2.5 s (`BEACON_LATE_MS`), so one arriving 1.9 s early
+      counts as late and its walk becomes a hazard: 28 of 54 dodge walks a pull
+      were from somebody who froze 10.5 yd or more away, 21 bot seconds. Build:
+      the hazard is where it will be as the beacon runs out (its spot, or as far
+      along its walk as it gets), never where it is now. Nitro Boosts count.
+    - **(b) Ranged's last-phase place is beside the tomb** (5:05, "the default
+      ranged dps position during last phase doesn't really needed"). They walk
+      back to S, 18 yd, 29 times a pull. Place: about 31.5 yd from her along the
+      tomb's line, 4 yd beside it, 12 yd or more off the tomb spot (no splash
+      walk) and outside the Cold's 25 yd, so also their Cold run and the
+      warlocks' circle, cast anew as the phase starts. Raid healers likewise. S
+      stays for the ground phase. Navprobe before the merge.
+    - **(c) Hide for the tick, not until the stacks are gone.** Mystic Buffet
+      ticks every 6.0 s (within 0.1, six pulls) and skips whoever is out of her
+      sight at that instant; the stacks run out 8 s after the last hit, wherever
+      the player stands then. DBM shows real players the timer. Today bots hide
+      at 3 stacks until clean: 7.7 s a hide for ranged, 8.0 melee, 11.7 healers,
+      yet only 32% of ranged and 30% of melee are hidden at a tick a tomb
+      covers. Build: behind the tomb 0.5 s before the tick (lane may tune
+      0.3-1), out right after it. Ranged and raid healers at every tick a
+      standing tomb covers (68% of them), no cast started that the step would
+      cut; melee once a tomb, timed the same way, auto attack off for the tick.
+      Replayed on the same pulls, every covered tick: 0.5 stacks on average
+      against 1.5 now, about 15% less damage on the raid.
+    - **(d) Healers carrying Unchained Magic heal from the tomb's far shadow**
+      (amends 399a). They stand silent for 45% of all healer time and cast for
+      4%, healing 1.5k a second against 13k for a free healer, while the raid
+      takes 43-52k and gets 38-47k. Of the silent time 43% has no place (two
+      places, three healer carriers), 23% waits for Instability, 15% walks
+      between tomb and place, 7% has only another carrier within 20 yd. Place:
+      about 51 yd from her, 5 yd beside the tomb's line on the side away from
+      ranged: (4466.9, 2465.9) with her at L, on the floor, hidden in all four
+      block rotations probed, so no Mystic Buffet while a tomb stands. 21.5 yd
+      off ranged's place, 48 yd off the holder, so it heals the raid only. The
+      floor ends by 54 yd; place 5 moves away from it. All healer carriers but
+      one share it: Backlash is about 1.7k a stack and player hit against 13k or
+      more a heal, so a carrier beside them isn't worth silence. To 4
+      Instability (lane may tune 3-5), then let it drop. One stays on place 1
+      for the holder, and another carrier near no longer silences it either.
+    - **(e) Out again** if Backlash or carriers' deaths rise by more than the
+      deaths to Frost Aura and Chilled to the Bone fall.
+    - **After the 4th bomb** (question 3): they do help. 71% of damage dealers
+      hit two or more tombs, 73% of their time until the last one breaks is on
+      tombs, 20% frozen; all six are gone a median 2.9 s after the bomb (25N
+      3.9), at worst 4.9 (8.6). In the film 3.1 s and 4.7 s. No change.
 
 ## Facts
 
