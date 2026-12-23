@@ -553,7 +553,7 @@ Unit* ThorimGauntletColossusPull(PlayerbotAI* botAI, Player* bot)
 Unit* ThorimGauntletColossusHeld(PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot || !PlayerbotAI::IsTank(bot) || ThorimPhase2Active(botAI) || !PastThorimPortcullis(bot) ||
-        bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || !ThorimIsBotGauntletLeader(botAI, bot))
+        bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || !ThorimIsLeverBot(botAI, bot))
         return nullptr;
 
     Unit* colossus = GetThorimRunicColossus(botAI);
@@ -563,7 +563,8 @@ Unit* ThorimGauntletColossusHeld(PlayerbotAI* botAI, Player* bot)
 bool ThorimGauntletColossusHold(PlayerbotAI* botAI, Player* bot, Position& out)
 {
     if (!ThorimGauntletColossusHeld(botAI, bot) ||
-        bot->GetExactDist2d(&ULDUAR_THORIM_COLOSSUS_DOOR_SPOT) <= ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE)
+        bot->GetExactDist2d(&ULDUAR_THORIM_COLOSSUS_DOOR_SPOT) <= ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE ||
+        FindThorimEngagedPack(botAI, bot).engaged)
         return false;
 
     out = ULDUAR_THORIM_COLOSSUS_DOOR_SPOT;
