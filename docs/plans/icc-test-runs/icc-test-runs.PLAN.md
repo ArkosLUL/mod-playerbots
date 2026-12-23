@@ -3529,6 +3529,53 @@ proposal of the study is agreed.
       picture, 86% in the old view).
     - Sindragosa on window 212's build (r31), once 60 raids or fewer are left,
       at her old angle ("Keep old angle for her"): no `--at` or `--height`.
+402. **Lich King feedback on the turned recording** (2026-12-23, the user; pull
+    `631_1_the-lich-king_1798017519`, r37, video time = trace time + 10 s).
+    For r38, whose start and window wait for the user's go. Measured over it and
+    window 209's 30 pulls at 25H. Snapshots are staggered, each holds only some
+    units: carry positions forward before measuring.
+    - **Traps** ("walking in direction of their next step"): when a trap makes
+      the raid step on, nobody dodges it separately, everyone walks straight to
+      his next place. A trap arms after 5 s. The dodge stays for a trap that
+      causes no step. Now 1089 of 2373 ranged walks to the next place begin with
+      a dodge, 734 of them more than 60° off the way, and get there about 0.8 s
+      later. Melee without a stand walk towards his next place.
+    - **Ice pillars block sight** (bug, why the Unholy death knight died at 1:37
+      in the video): the shards at (533.6, -2096.5), (473.7, -2096.5),
+      (473.7, -2152.8) and (533.6, -2152.8) are solid until he quakes. A bot
+      behind one fails `Attack()`'s sight check, drops its target, leaves the
+      combat engine and stands there until the raid moves on; no healer sees
+      it either. Four of 31 pulls, 13 bots for 11-21 s from 1:07 on, all at the
+      first shard, four dead. Navprobe `los` with the shards placed (display
+      9227): 13 of 13 frozen bots blocked, 56 of 56 working ones clear, all
+      five healers blocked from him to his death. Fix: no stand, dodge or
+      reach spot behind a shard, seen from his target and the healers, and a
+      bot without sight walks round it. All four shards, every difficulty.
+      The ghoul holder died in phase one in 9 of 31 pulls, the other eight
+      mostly to ghoul hits.
+    - **Leftover Shamblings** ("dps should help kill leftover Shamblings (without
+      aggroing them from tank) while still having enough ranged dps killing ice
+      spheres"): 33 taken into the first winter in 22 of 26 pulls; of the 10 at
+      98% or more, 7 outlived it or the raid. Ranged have no target 59% of the
+      winter: they shoot from 30 yd and stand a median 47 yd from the Shambling,
+      with about two spheres up. So four ranged (lane may tune) keep to the
+      spheres, the others stand within reach of the Shambling and kill it, then
+      spirits; until the first spirit melee hit it before the ghouls (they take
+      ghouls 69% of the first 10 s). The 90% threat brake stays. Amends 323.
+    - **Infest at 3:28** ("We need to fix this"): 77 phase one Infest deaths in
+      261 casts, 26 of them in the 11 casts he reached 70% within 6 s of: the
+      raid runs to its winter places with Infest up and out of the healers'
+      reach. Also, in the recording: a trap on the last stop slid the camp 21 yd,
+      healers walked 4-9 s, one began Hymn of Hope as Infest landed. Fix: no
+      Hymn of Hope or Divine Hymn from 8 s before Infest until it is healed
+      off, healers finish their cast before leaving a trap, a slide as short
+      as the traps allow, Infest healed first.
+    - **Open, with the user:** damage on him stops at about 71% while Infest is
+      up or due within 5 s, 10 s at most, and never past the next Shambling's
+      summon (recommended yes). Not the 72% hold 323 dropped, which waited for
+      Shamblings to die.
+    - r38 also takes window 209's two back-outs: steps from 85%, 5.5 s apart, and
+      backing up only from 120° off.
 
 ## Facts
 
