@@ -74,7 +74,9 @@ Auriaya melee 1.
 
 **The fix** (Auriaya files only). `GetAuriayaSentryTauntSpot` (`AuriayaTanks.cpp`): the navmesh path to the Sentry, cut 20
 yd short of it, and an ordinary walk to that point. No whole path (the Sentry under the floor, or in the air): no walk
-that tick. Same stand-off, taunt reach and relevance; at 10 and with a human off-tank nothing differs.
+that tick. Same stand-off, taunt reach and relevance; at 10 and with a human off-tank nothing differs. The review's
+addition: inside 25 yd without a line of sight he walks on to the Sentry, where a stop at 20 yd left him standing. `603_127` had
+it at 0:28: he stood on the slope at (1965, 54), the Sentry 22-24 yd off at (1943, 64), 5 yd lower.
 
 **Her other walks:** pool dodge and raid position go to fixed stations or raycast spots, no low row in 60 pulls; the fall
 teleport too. Clean. Of the generic ones, `reach spell` (2 of 4,402) and `reach melee` (1 of 30,605) aim under the floor

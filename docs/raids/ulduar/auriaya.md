@@ -105,6 +105,8 @@ returns the raw terrain, z −27.7. A path that long makes `DispatchMovement`
 teleport a low-activity bot, as one still out of combat is, and the tank stood
 down there all fight. A Sentry that is itself under the floor gives a player a
 straight line marked as a normal path (`PATHFIND_NOT_USING_PATH`); no walk then.
+Inside taunt reach but out of sight, as from that slope, it walks on to the
+Sentry instead of stopping at 20 yd.
 
 **The DPS kill the off-tank's target** (its `GetVictim()`, so a human counts), where its threat is
 highest, or between Sentries a bot off-tank's next pick, which it takes a few ticks later; the nearest

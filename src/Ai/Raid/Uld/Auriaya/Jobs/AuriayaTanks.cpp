@@ -144,7 +144,9 @@ bool GetAuriayaSentryTauntSpot(Player* tank, Unit* sentry, Position& out)
         path.GetPath().size() < 2)
         return false;
 
-    path.ShortenPathUntilDist(at, ULDUAR_AURIAYA_SENTRY_TAUNT_WALK);
+    if (tank->GetExactDist2d(sentry) > ULDUAR_AURIAYA_SENTRY_TAUNT_REACH)
+        path.ShortenPathUntilDist(at, ULDUAR_AURIAYA_SENTRY_TAUNT_WALK);
+
     G3D::Vector3 const& end = path.GetPath().back();
     out.Relocate(end.x, end.y, end.z);
     return true;
