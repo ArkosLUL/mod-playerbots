@@ -13,6 +13,7 @@
 #include "SindragosaTargets.h"
 #include "SindragosaTombModel.h"
 #include "Multiplier.h"
+#include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 
 class SpellInfo;
@@ -37,6 +38,22 @@ private:
     uint32 _checkedMs = 0;
     Unit* _low = nullptr;
     Unit* _covered = nullptr;
+};
+
+class IccSindragosaTickMultiplier : public Multiplier
+{
+public:
+    IccSindragosaTickMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc sindragosa tick") {}
+    float GetValue(Action* action) override;
+
+private:
+    struct Cast
+    {
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef id;
+    };
+
+    RaidActionCache<Cast> _casts;
 };
 
 class IccSindragosaTombMultiplier : public Multiplier

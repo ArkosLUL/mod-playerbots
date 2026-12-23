@@ -82,6 +82,11 @@ Position const& HealerStand(SgState const& st)
     return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastRaid : st.stands.healer;
 }
 
+Position const& MeleeStand(SgState const& st)
+{
+    return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastMelee : st.stands.melee;
+}
+
 bool ColdLanding(SgState const& st, Creature* boss, uint32 now)
 {
     if (!boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Ground)

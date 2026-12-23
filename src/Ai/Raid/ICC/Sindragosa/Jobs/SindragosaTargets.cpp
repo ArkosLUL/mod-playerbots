@@ -42,6 +42,7 @@ constexpr float TOMB_WEAR_MARGIN_PCT = 25.0f;
 constexpr int32 TOMB_BREAK_LEAD_MS = 4000;
 constexpr int32 TOMB_BREAK_REACT_MS = 500;
 constexpr float TOMB_BREAK_MAX_MS = 9000.0f;
+constexpr int32 TOMB_GONE_LEAD_MS = 3500;
 constexpr float TOMB_BREAK_DPS_NORMAL = 6000.0f;
 constexpr float TOMB_BREAK_DPS_HEROIC = 7000.0f;
 constexpr float AIR_TOMB_FLOOR_PCT_25 = 10.0f;
@@ -157,8 +158,9 @@ void UpdateTombBreak(SgState& st, Player* bot, std::vector<Player*> const& membe
     for (ObjectGuid const& guid : gone)
         st.tombBreak.erase(guid);
 
+    st.tombUntilMs = 0;
     TombInfo const* tomb = st.phase == IccSindragosaPhaseId::Last ? FindTomb(st, st.newestTomb) : nullptr;
-    Creature* unit = tomb && !st.tombBreak.count(tomb->guid) ? ObjectAccessor::GetCreature(*bot, tomb->guid) : nullptr;
+    Creature* unit = tomb ? ObjectAccessor::GetCreature(*bot, tomb->guid) : nullptr;
     if (!unit)
         return;
 
@@ -170,8 +172,16 @@ void UpdateTombBreak(SgState& st, Player* bot, std::vector<Player*> const& membe
     float const breakMs =
         dps > 0.0f ? std::min(static_cast<float>(unit->GetHealth()) / dps * 1000.0f, TOMB_BREAK_MAX_MS)
                    : TOMB_BREAK_MAX_MS;
-    if (NextTombMs(st, bot, *tomb, now) <= TOMB_BREAK_LEAD_MS + TOMB_BREAK_REACT_MS + static_cast<int32>(breakMs))
+    int32 const landing = NextTombMs(st, bot, *tomb, now);
+    if (landing <= TOMB_BREAK_LEAD_MS + TOMB_BREAK_REACT_MS + static_cast<int32>(breakMs) &&
+        !st.tombBreak.count(tomb->guid))
         st.tombBreak.insert(tomb->guid);
+
+    int32 left = std::max(landing - TOMB_GONE_LEAD_MS, 0);
+    if (tomb->danger || tomb->skulled)
+        left = std::min(left, static_cast<int32>(breakMs));
+
+    st.tombUntilMs = now + static_cast<uint32>(left);
 }
 
 namespace

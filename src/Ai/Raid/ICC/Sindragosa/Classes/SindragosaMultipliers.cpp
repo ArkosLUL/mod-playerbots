@@ -11,6 +11,7 @@
 
 #include "Creature.h"
 #include "GenericSpellActions.h"
+#include "SindragosaBuffet.h"
 #include "SindragosaCommon.h"
 #include "SindragosaHeals.h"
 #include "SindragosaSupport.h"
@@ -124,6 +125,16 @@ float IccSindragosaHolderHealMultiplier::GetValue(Action* action)
         return 0.0f;
 
     return _low && AidsMember(action) && action->GetTarget() != _low ? 0.0f : 1.0f;
+}
+
+float IccSindragosaTickMultiplier::GetValue(Action* action)
+{
+    if (!action)
+        return 1.0f;
+
+    Cast& spell = _casts.Get(action, [action] { return Cast{dynamic_cast<CastSpellAction*>(action), {}}; });
+    uint32 const spellId = spell.cast ? spell.id.Get(botAI, spell.cast) : 0;
+    return spellId && IsSgCastLate(botAI, sSpellMgr->GetSpellInfo(spellId)) ? 0.0f : 1.0f;
 }
 
 IccSindragosaTombMultiplier::Kind const& IccSindragosaTombMultiplier::KindOf(Action* action)
