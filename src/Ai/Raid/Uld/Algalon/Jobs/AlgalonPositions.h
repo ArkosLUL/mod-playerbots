@@ -20,9 +20,11 @@ void NotePull(Group* group, Creature* boss, AlgalonEncounterState const& state);
 void ReleaseMelee(Creature* boss, AlgalonEncounterState& state, uint32 now);
 void EnsureAlgalonSlotAssignments(Player* bot, AlgalonEncounterState& state);
 bool IsAlgalonRaidPositionDue(PlayerbotAI* botAI, Player* bot);
+bool IsAlgalonVoidReturnDue(PlayerbotAI* botAI, Player* bot);
 bool IsAlgalonRebirthFormDue(PlayerbotAI* botAI, Player* bot);
 
 bool AlgalonHeadsForFarHole(Player* bot);
+bool AlgalonReturnsThroughVoid(Player* bot);
 bool AlgalonTakesRingSlot(Player* bot);
 bool AlgalonMeleeStaged(Player* bot);
 bool TryGetAlgalonSlotPosition(uint8 slotIndex, Position& position);

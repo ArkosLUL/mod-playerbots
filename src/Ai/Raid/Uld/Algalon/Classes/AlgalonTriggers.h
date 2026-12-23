@@ -266,6 +266,15 @@ public:
     bool IsActive() override;
 };
 
+class AlgalonVoidReturnTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "algalon void return";
+
+    AlgalonVoidReturnTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AlgalonRaidPositionTrigger : public Trigger
 {
 public:

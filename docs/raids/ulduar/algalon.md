@@ -127,6 +127,12 @@ static spawns on the star points) attacks them in the void. Until 8 yd out only 
 (`AlgalonLeaveFieldMultiplier`; an `Exclusive` holds movement alone): a Chain Heal started on phasing and a
 mana gem stopping the walk left 11 bots phased again.
 
+**Then phased melee dps walk back to him** ("algalon void return", `algalon.spot` `void`), who can't move in the
+cast nor for 3 s after it: to the nearest of 16 points 3 yd inside their melee range of him, in the room and 8 yd
+off holes and dying stars, a straight walk first, so they hit him as the phase drops. Generic movers and charges
+are held on the way: `dps assist` picks the void's Dark Matters and `reach melee`, set behind and Charge followed
+them, leaving melee a median 20-29 yd from him at the strip and 7-11% of them in his reach.
+
 **Meteors in the cast.** 25-man drops three at once, and Big Bang 2's markers show ~1 s before the cast and land
 ~4 s before the hit (25.5 s clock, 90.5 s cast cycle). A meteor only hits the unphased within ~10 yd as it lands,
 so a hide walk is judged by where the bot is at each impact (at run speed, phased a pulse after reaching its
@@ -295,10 +301,13 @@ ranged join the star team for it (below).
   in 28 pulls (one ticked 5.2% off an under-star the team had left: `early`, 4 dead). Explosive Shot (2 s of
   ticks, a survival hunter's main shot) isn't held.
 - **Hide**: with any star draining to death by the hit + 0.6 s (one released `nosoak` 7 s before
-  Big Bang 2 went off in its cast on 12 bots, 6 dead), every margin (handler and tanks included) gains 3 s,
-  stretched so all are in 1.5 s before the earliest such death, capped at 4 s; the handler no longer waits on
-  stragglers. An under-star above its band goes off after the strip and adds nothing: counted, it put the raid
-  under 62169 3 s longer, then caught it low (20 casts of 546, windows 90-92).
+  Big Bang 2 went off in its cast on 12 bots, 6 dead), every margin (handler and tanks included) grows, by up to
+  4 s, until all are in 1.5 s before the earliest such death. No flat lead on top: the drain forecast holds (read
+  2.5 s into the cast, 6 of 197 such deaths came over 0.5 s early), and 3 s of it kept the raid off him ~1.9 s
+  longer each time. A bot due in on time isn't caught outside: covers and personal buttons count one only when it
+  can't reach its hole a field pulse (1 s) before the star. An under-star above its band goes off after the strip
+  and adds nothing: counted, it put the raid under 62169 3 s longer, then caught it low (20 casts of 546,
+  windows 90-92).
 - Phased bots keep 8 yd off an under-star in its last 3 s (exit and leave trigger): its hole lands under them at
   the strip.
 
@@ -476,9 +485,8 @@ hole, nobody else's, while that is reachable 1.5 s before the hit, else a hole o
 (kite holes 58-60 yd off left two handlers out beside a hole 10-28 yd away, both dead, window 65), and waits
 there (`hold`) until every
 hider bound for that hole is in (bots by shelter, humans by the nearest hole, kite hole included), or until its
-walk plus 2 s is left before the hit; with a star under, any but a tank above the explosion's top roll waits
-only until its walk plus 2 s before the earliest under-star death (the hit, if later), and not at all when no
-death is known or that would send it in before the hiders. Going straight in instead, chased healers and melee
+walk plus 2 s is left before the hit; with a star dying in the cast, any but a tank above the explosion's top roll
+sets off at the latest 0.5 s behind the hiders' margin. Going straight in instead, chased healers and melee
 closed 5 holes in window 65 on bots still bound for them (12 hit, 10 dead), and a handler closed the only hole
 on the other tank. A tank
 is caught out under its walk plus 1.5 s, and with the same threshold a 250 ms tick read that first. From 10 s
@@ -817,10 +825,10 @@ without cover). Both covers and the personal buttons act only on
 a star still alive: the scan lags a death by up to 250 ms, the explosion drops a bot under its line, and 11 of 21
 presses and an Aura Mastery went on stars already dead, two bots then dying at the next with theirs cooling.
 In the cast both act only for those a star catches outside a field (no hole, or the walk, after a bot's
-planned wait, plus 1.5 s ends past its death; not the soaker, in Dispersion), the cover counting only them for
-its 2-under gate, the personal node never pressing an immunity (it keeps the phase off; the run strips it): a
-hole lost in the cast left 14 with neither (7 dead). The hide run outranks both nodes, so it presses them
-itself; an instant doesn't stop the walk. The paladin due to cover takes
+planned wait, plus 1 s, or 1.5 s for a human, ends past its death; not the soaker, in Dispersion), the cover
+counting only them for its 2-under gate, the personal node never pressing an immunity (it keeps the phase off;
+the run strips it): a hole lost in the cast left 14 with neither (7 dead). The hide run outranks both nodes, so
+it presses them itself; an instant doesn't stop the walk. The paladin due to cover takes
 no `window` Hand of Sacrifice (both fired in one tick, the Hand first, and the star died uncovered):
 
 - Aura Mastery from the **shadow aura paladin**, a bot with Aura Mastery that runs Shadow Resistance Aura
@@ -918,16 +926,24 @@ healers: no fifth (user, 2026-11-22).
 `b59b5c059`): kills 17/16/14 of 20 per roster design (round 46: 18/16/13), C
 short of the user's rule of 8 of 10 kills per design on one build whatever
 the deaths. Only 25-man ran. After the upstream merge (window 106,
-`891b80df7`): kills 4/2/3 of 5.
+`891b80df7`): kills 4/2/3 of 5. On `9aed8c1b4`: 9/6/8 of 10.
+
+**Kill time**, reopened by the user (2026-12-23): on `9aed8c1b4` a kill takes
+a median 5:52 from phase 1's start, and each phase 1 Big Bang costs 9.3, 8.7 and
+9.6 s of the raid's damage (`--bangcost`): the last bot left him ~5 s before
+the hit, and 6-10% of the melee were in his reach 1 s after the phase. The
+void walk and the hide without a flat lead answer it; not judged yet.
 
 **What still wipes it**, ranked over 15 wipes (window 95; rounds 46-47 went
-in after it, judged only by those kill counts):
+in after it):
 
 1. Berserk: 5 were otherwise whole, 0.2-5.5% short; the paladin hold
-   (`algalon.berserkhold`) answers it.
+   (`algalon.berserkhold`) answers it. On `9aed8c1b4` it won 2 of 7 (4.2 and
+   4.6% left as he moved again) and 5 of 7 wipes reached Berserk at 6-18%.
 2. Big Bang 2's cast: an under-star going off just before its window, one
    sent `early`, the near hole eaten.
-3. He regenerated to full twice (the step-out answers it).
+3. He regenerated to full twice (the step-out answers it: 0 of 30 on
+   `9aed8c1b4` outside a wipe's last seconds).
 4. Paced kills on a raid under the line, and `late` releases at Big Bang 2.
 5. Barrage and swap tank deaths, mostly melee bursts: no bug found.
 6. Under-stars going off `early`; Big Bang 2's pair hole or a raid hole eaten
@@ -941,6 +957,10 @@ in after it, judged only by those kill counts):
   tick (few dead).
 - A star within 7 yd of a hunter finisher stops its shots.
 - Battle-rezzed bots come back without raid buffs.
+- Kill time, from speed kills, small and not agreed: release the staged melee
+  once a swap tank has held him ~4 s (~2 s a kill; a loose boss among them is
+  the risk), and clear meteors by 11 yd instead of 15 unless a star is about
+  to go off (up to ~4 s).
 - Core: `ChaseMovementGenerator` keeps the cannot-reach flag with its target
   back in reach, which is why the step-out exists.
 
@@ -976,8 +996,8 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   (`none`/`wait`/`run`/`in`/`exit`/`soak`/`backup`/`hold`/`noshelter`; `hold` is a chased bot waiting
   to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`line`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
-  (`pickup`/`tank`/`stepout`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`buried`/`blocked`/
-  `smash`/`none`),
+  (`pickup`/`tank`/`stepout`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`void`/`buried`/
+  `blocked`/`smash`/`none`),
   `algalon.hazard` (`smash`/`star`/`none`), `algalon.dodge` (`idle`/`reach`/`clear`/`min`/`field`/`cross`/`none`,
   `cross` meaning only a path over a hole was clear; written on change only, so it resets to `idle` while
   nothing threatens, or two waves dodged the same way read as one), `algalon.defensive` (the pick, on change
@@ -1077,6 +1097,10 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   yards at the impact; then their count and those inside 10 yd.
 - `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
   time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
+- `--bangcost`, per cast: seconds of the raid's damage lost from its start to 17 s later (his health, against the
+  pull's own rate round it; phase 1 only), when the last bot left him, melee dps in his reach 1, 2, 3 and 5 s after
+  their phase drops, stars gone off in the cast and the bots outside at one, dead in it to stars, Cosmic Smash and
+  void Dark Matters, and hiders in a hole again after the strip.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
   Blink, Disengage, Shadowstep and Killing Spree; a hole spawning on the bot still reads `new hole`. Hiders
   64445 never reached or left before its tick, with the cover on them, their DoT after it and deaths (also verdicts).

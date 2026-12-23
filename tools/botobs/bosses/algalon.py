@@ -249,6 +249,11 @@ MELEE_BANG_TAIL_MS = 4000
 MELEE_SMASH_TAIL_MS = 3000
 MELEE_BLOCKED_MS = 10000
 MELEE_NEARHOLE_LOOKBACK_MS = 16000
+BANG_COST_MS = 17000
+BANG_COST_BASE_MS = ((-30000, -15000), (20000, 40000))
+BANG_COST_BASE_MIN_MS = 10000
+BACK_ON_HIM_MS = (1000, 2000, 3000, 5000)
+BACK_IN_HOLE_MS = 5000
 
 # The phase latch and the pull note trail his first swing by up to a tick.
 INTRO_LEAD_MS = 1500
@@ -6950,6 +6955,128 @@ def show_melee(trace: Trace) -> None:
               f" earliest {held[-1] / 1000:.1f})")
 
 
+# ------------------------------------------------------------------------------------------- bangcost
+
+def health_at(samples: Samples, guid: int, when: int) -> float | None:
+    """A unit's health at `when`, read linearly between its rows either side."""
+    found = samples.rows.get(guid)
+    if not found:
+        return None
+    stamps, rows = found
+    index = bisect.bisect_right(stamps, when)
+    if not index:
+        return None
+    before = rows[index - 1]
+    if index == len(stamps):
+        return before[5]
+    share = (when - stamps[index - 1]) / (stamps[index] - stamps[index - 1])
+    return before[5] + (rows[index][5] - before[5]) * share
+
+
+def bang_cost_s(trace: Trace, start: int) -> float | None:
+    """Seconds of the raid's damage on him missing from a Big Bang's cast to BANG_COST_MS later, at the pull's own rate
+    in BANG_COST_BASE_MS round that cast. None outside phase 1, or with too little of phase 1 left to rate."""
+    boss, begin = boss_guid(trace), phase_start(trace, "P1")
+    if boss is None or begin is None:
+        return None
+    low, high = begin, min(phase_start(trace, "P2") or pull_end(trace), pull_end(trace))
+    if start < low or start + BANG_COST_MS > high:
+        return None
+    samples = samples_of(trace)
+    rated, fell = 0, 0.0
+    for since, until in BANG_COST_BASE_MS:
+        since, until = max(low, start + since), min(high, start + until)
+        if until > since:
+            rated += until - since
+            fell += health_at(samples, boss, since) - health_at(samples, boss, until)
+    if rated < BANG_COST_BASE_MIN_MS or fell <= 0:
+        return None
+    dealt = health_at(samples, boss, start) - health_at(samples, boss, start + BANG_COST_MS)
+    return (BANG_COST_MS - dealt * rated / fell) / 1000
+
+
+def bang_cost_rows(trace: Trace) -> list[dict]:
+    """Per Big Bang: `lost` (`bang_cost_s`), `drop` (when the hiders' phase ended, median), `back` (per BACK_ON_HIM_MS
+    after his own phase ended, melee dps in his reach / alive), `leaver` (`(ms before the hit, guid)` of the last bot
+    off `algalon.hide=wait`), `stars` (stars gone off in the cast), `outside` (`(guid, hide state)` per bot one hit
+    outside a field, the soaker, backup and a tank staying out aside), `dead` by cause (`star` and `smash` from the cast
+    to the hit, `matter` while phased) and `again` (guids phased at the hit and back in a hole, or still in one, after
+    the strip)."""
+    def build(trace: Trace) -> list[dict]:
+        samples = samples_of(trace)
+        boss = boss_guid(trace)
+        if boss is None:
+            return []
+        roster = roster_guids(trace)
+        pair, _ = swap_pair(trace)
+        phased = phased_spans(trace, HOLE_PHASE, chain_ms=0)
+        blasts = cast_explosions(trace)
+        out = []
+        for row in big_bang_rows(trace):
+            start, impact = row["start"], row["impact"]
+            hidden = {guid: span[1] for guid in roster for span in phased.get(guid, ()) if span[0] <= impact < span[1]}
+            strip = impact + STRIP_TICK_MS + STRIP_SLACK_MS
+            back = {mark: [0, 0] for mark in BACK_ON_HIM_MS}
+            for guid, until in hidden.items():
+                if trace.role(guid) != "melee" or guid in pair:
+                    continue
+                for mark, tally in back.items():
+                    here, him = samples.row(guid, until + mark), samples.row(boss, until + mark)
+                    if until + mark > pull_end(trace) or not alive(here) or not him:
+                        continue
+                    tally[1] += 1
+                    tally[0] += (dist2(here[1:3], him[1:3]) <= MELEE_REACH
+                                 and not phased_at(phased, guid, until + mark))
+            dead: collections.Counter = collections.Counter()
+            for died in death_rows(trace):
+                if start <= died["t"] <= impact:
+                    dead["star"] += died["cause"] == "star explosion"
+                    dead["smash"] += died["cause"] == "Cosmic Smash"
+                if start <= died["t"] <= row["end"] + MATTER_BANG_MS:
+                    dead["matter"] += died["cause"] == "Dark Matter while phased (Big Bang)"
+            mine = [blast for blast in blasts if blast["n"] == row["n"]]
+            out.append({
+                "n": row["n"], "start": start, "impact": impact, "lost": bang_cost_s(trace, start),
+                "drop": statistics.median_low(hidden.values()) if hidden else None,
+                "back": {mark: tuple(tally) for mark, tally in back.items()},
+                "leaver": min(((ms, guid) for guid, ms in row["waited"].items() if ms is not None), default=None),
+                "stars": len(mine),
+                "outside": [(guid, state) for blast in mine for guid, state in blast["hit"]
+                            if not (guid in pair and state == "noshelter")],
+                "dead": {cause: dead[cause] for cause in ("star", "smash", "matter")},
+                "again": sorted((guid for guid, until in hidden.items() if until > strip
+                                 or any(until < span[0] <= until + BACK_IN_HOLE_MS for span in phased[guid])),
+                                key=trace.name),
+            })
+        return out
+    return cached(trace, "_algalon_bang_cost", build)
+
+
+def show_bang_cost(trace: Trace) -> None:
+    print("BIG BANG COST")
+    rows = bang_cost_rows(trace)
+    if not rows:
+        print("  no Big Bang was cast")
+        return
+    show_absent(trace, "algalon.hide")
+    print(f"  lost: his health not taken from the cast to {BANG_COST_MS // 1000} s later, in seconds of the raid's own rate"
+          f" round it; melee back: in his reach {' / '.join(str(mark // 1000) for mark in BACK_ON_HIM_MS)} s after"
+          " their phase dropped")
+    for row in rows:
+        lost = f"{row['lost']:.1f} s" if row["lost"] is not None else "-"
+        leaver = f"{row['leaver'][0] / 1000:.1f} s before the hit ({trace.name(row['leaver'][1])})" if row["leaver"] else "-"
+        shares = " / ".join(f"{near}" for near, _ in row["back"].values())
+        alive_then = max((there for _, there in row["back"].values()), default=0)
+        print(f"  Big Bang {row['n']} {clock(row['start'])}  lost {lost}; last off him {leaver}; melee back {shares} of"
+              f" {alive_then}" + (f", phase down {(row['drop'] - row['impact']) / 1000:+.1f} s" if row["drop"] else ""))
+        outside = collections.Counter(state for _, state in row["outside"])
+        print(f"      stars off in the cast {row['stars']}, bots outside at one {len(row['outside'])}"
+              + (" (" + ", ".join(f"{state} {count}" for state, count in outside.most_common()) + ")" if outside else "")
+              + f"; dead to stars {row['dead']['star']}, Cosmic Smash {row['dead']['smash']}, void Dark Matter"
+                f" {row['dead']['matter']}; in a hole again after the strip: "
+              + (", ".join(trace.name(guid) for guid in row["again"]) or "nobody"))
+
+
 # ----------------------------------------------------------------------------------------- darkmatter
 
 def dark_matter_rows(trace: Trace) -> list[dict]:
@@ -7673,6 +7800,9 @@ SECTIONS = (
     ("reach", "seconds each raid member outside the pair stood alive and unphased in his reach", show_reach),
     ("bigbang", "every Big Bang: holes and their reach, soaker and backup changes, who it hit and where its runners"
                 " ran, tank-alone time", show_bigbang),
+    ("bangcost", "every Big Bang's price: seconds of raid damage lost, when the last bot left him, the melee back in his"
+                 " reach after the phase, stars off in the cast and who stood outside, deaths in it to stars, Cosmic"
+                 " Smash and the void's Dark Matters, hiders in a hole again after the strip", show_bang_cost),
     ("soak", "every Big Bang's soakers: the hit, healers, kit, reserved buttons spent", show_soak),
     ("phasing", "every hole phase: Big Bang or stray, its cause, Dark Matter, walk guard vetoes", show_phasing),
     ("stars", "star deaths, health against the drain, the kill window, the star plan against the death and the Big"
