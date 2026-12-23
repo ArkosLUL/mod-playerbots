@@ -250,6 +250,7 @@ extern const Position ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_10_YARDS_2;
 extern const Position ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_10_YARDS_3;
 extern const Position ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_10_YARDS_4;
 extern const Position ULDUAR_THORIM_GAUNTLET_RIGHT_SIDE_2_YARDS_1;
+extern const Position ULDUAR_THORIM_COLOSSUS_DOOR_SPOT;
 extern const Position ULDUAR_THORIM_BALCONY_1;
 extern const Position ULDUAR_THORIM_BALCONY_2;
 extern const Position ULDUAR_THORIM_BALCONY_3;
@@ -279,6 +280,8 @@ extern const Position ULDUAR_THORIM_PHASE2_MELEE2_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_MELEE3_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_OFFTANK_SPOT;
 extern const Position ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT;
+extern const Position ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT;
+extern const Position ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT;
 
 enum class ThorimSquad : uint8
 {

@@ -183,6 +183,15 @@
                                  died; then the Giant engaged, the ramp adds and the Giant dead, the adds fortified and
                                  the health that added, and the guards he summoned; last, the Giant's engage after the
                                  last Iron Honor Guard's, which the core gives 20 s before his next summon
+    thorim.py <file> --doors     the Runic Colossus and the Rune Giant against the doors their deaths open: how far
+                                 off each died, how long he lived (the Giant from the last ramp add's death too),
+                                 how long each damage dealer had no target meanwhile, the share of his tank's steps
+                                 taken facing him, when that tank stood at the Giant's doors, its walk after each,
+                                 the corridor Runic Smash, Colossus Smash, his Charge and the Stomp on ranged and
+                                 healers, and the squad's deaths before phase 2, each beside its value before the
+                                 giants were walked back and its aim; when `thorim.giantclimb` went up
+    thorim.py --doors --window <report.md>... the same over every pull the window reports list (their medians), and
+                                 the clock by composition
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
                                  full, whom it was on (a pet or the role) and how far off, the living bots within
@@ -195,20 +204,23 @@
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
 import functools
 import math
 import pathlib
 import re
+import statistics
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
-from raidobs.paths import raid_source_defining_or_missing  # noqa: E402
+from raidobs.paths import LOG_ROOT, raid_source_defining_or_missing  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
 
 ENCOUNTER = "thorim"
@@ -401,6 +413,34 @@ RAMP_ADDS = (NPC_IRON_HONOR_GUARD, CORRIDOR_ACOLYTE)
 RUNE_GIANT_SPAWN = anchor("THORIM_RUNE_GIANT_SPAWN")
 GIANT_SUMMON_NEAR = 10.0
 FORTIFICATION_RADIUS = 50.0
+GIANT_DOORS = {"colossus": (NPC_RUNIC_COLOSSUS, (2227.7, -413.3)), "giant": (NPC_RUNE_GIANT, (2135.08, -417.905))}
+GIANT_CLIMB = "thorim.giantclimb"
+AT_DOORS = 14.0
+STOMP = (62411, 62413)
+CHARGE = (62613, 62614)
+DOOR_AIMS = (
+    ("colossus door", "yd", "Colossus dead, from his doors", 27.8, "12 at most"),
+    ("colossus lived", "s", "Colossus alive", 19.7, "20 at most"),
+    ("colossus idle", "s", "without a target in it, each damage dealer", 0.0, "1 at most"),
+    ("colossus faced", "%", "of the tank's steps on him facing him", 84.7, "90 at least"),
+    ("giant door", "yd", "Rune Giant dead, from his doors", 53.7, "22 at most"),
+    ("giant lived", "s", "Rune Giant alive", 24.6, "25 at most"),
+    ("giant after adds", "s", "of that after the last ramp add's death", 19.2, "20 at most"),
+    ("giant idle", "s", "without a target in it, each damage dealer", 0.6, "2 at most"),
+    ("giant faced", "%", "of the tank's steps on him facing him", 86.9, "90 at least"),
+    ("at doors", "s", "last ramp add dead to the tank within 14 yd of the Giant's doors", None, "14 at most"),
+    ("walk to giant", "s", "Colossus dead to the Giant on the tank", 16.5, "13.5 at most"),
+    ("walk to jump", "s", "Giant dead to the tank at the jump", 27.0, "21.5 at most"),
+    ("clock", "s", "Colossus dead to the tank at the jump", 74.2, "66 at most"),
+)
+DOOR_COUNTS = (
+    ("smash hits", "corridor Runic Smash hits", 1.69, "no more"),
+    ("cone hits", "Colossus Smash hits", 0.4, "no more"),
+    ("charges", "Colossus Charge hits", 0.21, "no more"),
+    ("stomps", "Stomp hits on ranged and healers", 3.89, "no more"),
+    ("deaths", "squad deaths before phase 2", 0.08, "no more"),
+)
+WINDOW_PULL = re.compile(r"\((\w)\) \|.*?(603_\d+_thorim_\d+\.ndjson)")
 ACOLYTE_STANDOFF = 6.5
 STANDOFF_GAP_MS = 1000
 EVADE_FULL_HP = 99.95
@@ -4232,6 +4272,130 @@ def show_ramp(trace: Trace) -> None:
     print(f"  Giant engaged {span_s(last_guard, ramp['aggro'])} s after the last Iron Honor Guard engaged")
 
 
+def gap_s(first, second) -> float | None:
+    return None if first is None or second is None else (second - first) / 1000.0
+
+
+def door_fight(trace: Trace, key: str, start, end) -> dict:
+    """One giant's fight against his doors: `door` yd between them at his death, `lived`, `idle` seconds a living
+    gauntlet damage dealer spent without a target, `faced` percent of his tank's steps with him in its front half."""
+    entry, doors = GIANT_DOORS[key]
+    giant = next((guid for guid, known in trace.entries.items() if known == entry), None)
+    out = dict.fromkeys((f"{key} door", f"{key} lived", f"{key} idle", f"{key} faced"))
+    if giant is None or start is None or end is None:
+        return out
+    dps = gauntlet_dps(trace)
+    tanks = {guid for guid in gauntlet_squad(trace) if trace.role(guid) == "tank"}
+    idle = walked = faced = 0
+    before = None
+    for snap in frames(trace):
+        if not start <= snap["t"] <= end:
+            continue
+        rows = {row[0]: row for row in snap.get("u", []) if len(row) > 8}
+        gap = snap["t"] - before if before is not None else 0
+        before = snap["t"]
+        idle += gap * sum(1 for guid in dps if guid in rows and rows[guid][5] > 0 and not rows[guid][7])
+        him = rows.get(giant)
+        if him is None:
+            continue
+        out[f"{key} door"] = dist2(him[1:3], doors)
+        tank = rows.get(him[7]) if him[7] in tanks else None
+        if tank is not None and tank[8]:
+            walked += gap
+            faced += gap if angle_off(bearing(tank[1:3], him[1:3]), tank[4]) <= FRONT_HALF_DEG else 0
+    out[f"{key} lived"] = gap_s(start, end)
+    out[f"{key} idle"] = idle / 1000.0 / len(dps) if dps else None
+    out[f"{key} faced"] = 100.0 * faced / walked if walked else None
+    return out
+
+
+def doors_row(trace: Trace) -> dict:
+    """What walking both giants back to their doors is judged by, one pull."""
+    marks = gauntlet_marks(trace)
+    start = phase2_start(trace)
+    ramp = ramp_adds(trace) or {"aggro": None, "adds": []}
+    died = [add["dead"] for add in ramp["adds"] if not add["summoned"]]
+    adds_dead = max(died) if died and None not in died else None
+    edge = balcony_run(trace, marks["giant dead"], start)["edge"]
+    squad = gauntlet_squad(trace)
+    row = {**door_fight(trace, "colossus", marks["colossus"], marks["colossus dead"]),
+           **door_fight(trace, "giant", marks["giant"], marks["giant dead"]),
+           "giant after adds": gap_s(adds_dead, marks["giant dead"]),
+           "walk to giant": gap_s(marks["colossus dead"], ramp["aggro"]),
+           "walk to jump": gap_s(marks["giant dead"], edge), "clock": gap_s(marks["colossus dead"], edge),
+           "hard": start is not None and hard_mode(trace)}
+    climbs = [note["t"] for note in notes(trace, GIANT_CLIMB) if str(note.get("txt")) == "1"]
+    row["climb"] = gap_s(adds_dead, climbs[0]) if climbs else None
+    row["at doors"] = None
+    if adds_dead is not None and marks["giant dead"] is not None:
+        tanks = {guid for guid in squad if trace.role(guid) == "tank"}
+        near = [t for spots in track(trace, tanks, ("t", "x", "y", "z")).values() for t, x, y, z in spots
+                if adds_dead <= t <= marks["giant dead"] and z > FLOOR_Z
+                and dist2((x, y), GIANT_DOORS["giant"][1]) <= AT_DOORS]
+        row["at doors"] = gap_s(adds_dead, min(near, default=None))
+    hits = [(rec.get("sp"), trace.role(rec.get("d"))) for rec in trace.of("dmg") if rec.get("d") in squad]
+    row["smash hits"] = sum(len(landing["victims"]) for landing in smash_landings(trace))
+    row["cone hits"] = sum(1 for spell, _ in hits if spell == COLOSSUS_SMASH)
+    row["charges"] = sum(1 for spell, _ in hits if spell in CHARGE)
+    row["stomps"] = sum(1 for spell, role in hits if spell in STOMP and role in ("ranged", "heal"))
+    row["deaths"] = sum(1 for death in combat_deaths(trace)
+                        if death["g"] in squad and (start is None or death["t"] < start))
+    return row
+
+
+def doors_text(rows: list[dict]) -> list[str]:
+    lines = []
+    for key, unit, text, was, aim in DOOR_AIMS:
+        values = [row[key] for row in rows if row[key] is not None]
+        spread = f" (p10 {quantile(values, 0.1):.1f}, p90 {quantile(values, 0.9):.1f}, n {len(values)})" \
+            if len(values) > 1 else ""
+        middle = f"{statistics.median(values):.1f}" if values else "-"
+        lines.append(f"{middle} {unit} {text}{spread}; was {'-' if was is None else was}, aim {aim}")
+    for key, text, was, aim in DOOR_COUNTS:
+        lines.append(f"{sum(row[key] for row in rows) / max(len(rows), 1):.2f} {text} a pull; was {was}, aim {aim}")
+    climbs = [row["climb"] for row in rows if row["climb"] is not None]
+    lines.append(f"`{GIANT_CLIMB}` in {len(climbs)} of {len(rows)} pull(s)"
+                 + (f", {statistics.median(climbs):.1f} s after the last ramp add's death" if climbs else "")
+                 + f"; hard mode kept in {sum(row['hard'] for row in rows)} of {len(rows)}")
+    return lines
+
+
+def show_doors(trace: Trace) -> None:
+    print("DOORS")
+    if not mine(trace):
+        return
+    for line in doors_text([doors_row(trace)]):
+        print(f"  {line}")
+
+
+def window_row(path: pathlib.Path) -> dict:
+    return doors_row(Trace(path))
+
+
+def show_window(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="--doors medians over the pulls of one or more window reports")
+    parser.add_argument("--doors", action="store_true", required=True)
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("reports", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    comps = {found[2]: found[1] for report in args.reports
+             for found in WINDOW_PULL.finditer(report.read_text(encoding="utf-8"))}
+    names = sorted(name for name in comps if (args.traces / name).is_file())
+    with ProcessPoolExecutor() as pool:
+        pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
+    print(f"DOORS over {len(pulls)} of {len(comps)} pulls")
+    for line in doors_text(list(pulls.values())):
+        print(f"  {line}")
+    for comp in sorted(set(comps.values())):
+        rows = [pulls[name] for name in names if comps[name] == comp]
+        clocks = [row["clock"] for row in rows if row["clock"] is not None]
+        print(f"  {comp}: {len(rows)} pulls, Colossus dead to the tank at the jump "
+              f"{f'{statistics.median(clocks):.1f}' if clocks else '-'} s, hard mode kept in "
+              f"{sum(row['hard'] for row in rows)}, squad deaths before phase 2 {sum(row['deaths'] for row in rows)}")
+    return 0
+
+
 def evade_stretches(trace: Trace, end: int) -> list[dict]:
     seen: dict = {}
     stretches = []
@@ -4595,6 +4759,9 @@ SECTIONS = (
      "stood off him and the move that put them there, and the sight steps and set-behind holds", show_giantsight),
     ("ramp", "the Rune Giant's ramp adds from the Colossus's death: whom each took first, how far off him and how "
      "hurt each stood when he engaged (his Runic Fortification), when they and he died", show_ramp),
+    ("doors", "both giants against the doors their deaths open: how far off each died, how long he lived, the damage "
+     "dealers' time without a target, the tank's steps facing him, its walk after each, and the Smash, Stomp and "
+     "deaths on the squad, each beside its value before the walk back and its aim", show_doors),
     ("evade", "each phase 1 mob back at full health on a victim after taking damage (a cannot-reach evade): how "
      "long, whom it was on, the bots near it without a target, and the pet recalls for it", show_evade),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "
@@ -4605,6 +4772,8 @@ SUMMARY = ("deaths", "phase2")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

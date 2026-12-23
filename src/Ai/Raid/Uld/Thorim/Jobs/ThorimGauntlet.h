@@ -57,15 +57,32 @@ Unit* ThorimGauntletLeadColossus(PlayerbotAI* botAI, Player* bot);
 
 Unit* ThorimGauntletColossusPull(PlayerbotAI* botAI, Player* bot);
 
+Unit* ThorimGauntletColossusHeld(PlayerbotAI* botAI, Player* bot);
+
+bool ThorimGauntletColossusHold(PlayerbotAI* botAI, Player* bot, Position& out);
+
 Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot);
 
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE = 3.0f;
+inline constexpr float ULDUAR_THORIM_BACK_AWAY_FROM = 2.0f * static_cast<float>(M_PI) / 3.0f;
+inline constexpr float ULDUAR_THORIM_BACK_AWAY_KEEP = 11.0f * static_cast<float>(M_PI) / 18.0f;
+
+bool ThorimGiantBehindWalk(Player const* bot, Unit const* giant, Position const& spot, bool backing);
 
 Unit* ThorimGauntletGiantHeld(PlayerbotAI* botAI, Player* bot);
 
 bool ThorimGauntletGiantHold(PlayerbotAI* botAI, Player* bot, Position& out);
 
 bool ThorimGiantWalkBooked(LastMovement const& booking);
+
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_TRAIL_RANGE = 32.0f;
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_TRAIL_CLEARANCE = 14.0f;
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_DOOR_REACH = 12.0f;
+
+bool ThorimGiantClimbing(Player const* bot);
+Player* ThorimGauntletTrailed(PlayerbotAI* botAI, Player* bot);
+Unit* ThorimClimbTrailed(PlayerbotAI* botAI, Player* bot);
+bool ThorimClimbTrailStep(PlayerbotAI* botAI, Player* bot, Position& out);
 
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_RANGE = 30.0f;
 inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_MELEE_MARGIN = 1.0f;

@@ -207,6 +207,9 @@ Unit* GetThorimDpsTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
 
     if (GetThorimSquad(botAI, bot) == ThorimSquad::Gauntlet)
     {
+        if (Unit* colossus = ThorimGauntletColossusHeld(botAI, bot))
+            return NoteThorimDpsTarget(bot, colossus);
+
         if (Unit* giant = ThorimGauntletGiantHeld(botAI, bot))
             return NoteThorimDpsTarget(bot, giant);
 
@@ -325,6 +328,9 @@ bool IsThorimDpsPriorityDue(PlayerbotAI* botAI, Player* bot)
     if (PlayerbotAI::IsTank(bot) && !ThorimPhase2Active(botAI))
     {
         if (Unit* colossus = ThorimGauntletColossusPull(botAI, bot))
+            return colossus != currentTarget;
+
+        if (Unit* colossus = ThorimGauntletColossusHeld(botAI, bot))
             return colossus != currentTarget;
 
         if (Unit* giant = ThorimGauntletGiantHeld(botAI, bot))

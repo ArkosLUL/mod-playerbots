@@ -221,7 +221,7 @@ bool ThorimGauntletPositioningAction::Execute(Event /*event*/)
 {
     FollowMasterStrategy followMasterStrategy(botAI);
 
-    Player* leader = ThorimGauntletLeader(botAI);
+    Player* leader = ThorimGauntletTrailed(botAI, bot);
     if (!leader || leader == bot)
         return false;
 
@@ -239,6 +239,17 @@ bool ThorimGauntletPositioningAction::Execute(Event /*event*/)
             botAI->ChangeStrategy(ADD_STRATEGY_CHAR + followMasterStrategy.getName(), BotState::BOT_STATE_NON_COMBAT);
 
         return true;
+    }
+
+    if (ThorimClimbTrailed(botAI, bot))
+    {
+        Position trail;
+        if (!ThorimClimbTrailStep(botAI, bot, trail))
+            return false;
+
+        ThorimReleaseStalledWalk(botAI, bot);
+        return MoveTo(bot->GetMapId(), trail.GetPositionX(), trail.GetPositionY(), trail.GetPositionZ(), false, false,
+                      false, true, MovementPriority::MOVEMENT_COMBAT, true);
     }
 
     uint8 index = 0;
@@ -366,12 +377,18 @@ bool ThorimGauntletLeadAction::Execute(Event /*event*/)
                       colossus->GetPositionZ(), false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
 
+    if (ThorimGauntletColossusHold(botAI, bot, next))
+        return BackGiantTo(ThorimGauntletColossusHeld(botAI, bot), next);
+
     if (Unit* giant = ThorimGauntletLeadRuneGiant(botAI, bot))
         return MoveTo(giant->GetMapId(), giant->GetPositionX(), giant->GetPositionY(), giant->GetPositionZ(), false,
                       false, false, false, MovementPriority::MOVEMENT_COMBAT);
 
     if (ThorimGauntletGiantHold(botAI, bot, next))
     {
+        if (ThorimGiantClimbing(bot))
+            return BackGiantTo(ThorimGauntletGiantHeld(botAI, bot), next);
+
         LastMovement& booking = AI_VALUE(LastMovement&, "last movement");
         if (ThorimGiantWalkBooked(booking))
             booking.priority = MovementPriority::MOVEMENT_NORMAL;
@@ -381,6 +398,19 @@ bool ThorimGauntletLeadAction::Execute(Event /*event*/)
     }
 
     return false;
+}
+
+bool ThorimGauntletLeadAction::BackGiantTo(Unit* giant, Position const& spot)
+{
+    bool const back = ThorimGiantBehindWalk(bot, giant, spot, backing);
+    LastMovement& booking = AI_VALUE(LastMovement&, "last movement");
+    if (back != backing && booking.lastMoveShort.GetExactDist2d(&spot) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE)
+        booking.clear();
+
+    backing = back;
+    ThorimReleaseStalledWalk(botAI, bot);
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  true, MovementPriority::MOVEMENT_COMBAT, true, back);
 }
 
 bool ThorimBalconyAdvanceAction::isUseful()
