@@ -3532,8 +3532,8 @@ proposal of the study is agreed.
 402. **Lich King feedback on the turned recording** (2026-12-23, the user; pull
     `631_1_the-lich-king_1798017519`, r37, video time = trace time + 10 s).
     For r38, whose start and window wait for the user's go. Measured over it and
-    window 209's 30 pulls at 25H. Snapshots are staggered, each holds only some
-    units: carry positions forward before measuring.
+    window 209's 30 pulls at 25H. A snapshot row equal to the unit's last full
+    one is written as `[guid]` alone: carry the last full row forward.
     - **Traps** ("walking in direction of their next step"): when a trap makes
       the raid step on, nobody dodges it separately, everyone walks straight to
       his next place. A trap arms after 5 s. The dodge stays for a trap that
@@ -3576,6 +3576,38 @@ proposal of the study is agreed.
       Shamblings to die.
     - r38 also takes window 209's two back-outs: steps from 85%, 5.5 s apart, and
       backing up only from 120° off.
+403. **Lich King, two more points** (2026-12-23, the user), for r38 with 402,
+    measured over the same pulls; the replay's figures are estimates.
+    - **Ranged help on a weak Shambling in phase one** ("Maybe ranged DPS can
+      switch to help kill low hp Shambling so that the off-tank isn't
+      overwhelmed with multiple Shamblings in Phase 1?"). In 55 of 67 cases the
+      old one was above 50% when the next came; two or more are up 92 s a pull,
+      three 17 s (about 2:17-2:34). 174 of 251 phase one deaths are to
+      Shamblings with two or more up, and three up kills about three times as
+      fast as two. Ranged stand a median 20 yd from the weakest one, 91% within
+      30 yd, so nobody walks.
+      Build: ranged shoot the weakest Shambling at 50% or less, from 20 s before
+      the third is due, or while three are up, until it is dead (all three
+      numbers: lane may tune). Single target only, 90% threat brake kept, the
+      plague stays the main killer, every difficulty. Not when it would push
+      his 70% past the next summon.
+      Replay: three up 17 → 2 s, 70% about 11 s later, pulls that pass the
+      fourth summon (3:17, a fresh Shambling in the winter) 3 → 11 of 25 without
+      that guard. From 10 s before: 6 s, +9 s, 9 of 25. Half the ranged: 7.7 s,
+      +7.6 s, 8 of 25. Ruled out: all ranged on every one from 35% (70% 14 s
+      later, 14 of 25), which is why 253/277/288 was dropped. Amends 323.
+    - **Pets in a winter** ("they better help kill other targets like
+      Shamblings, etc"). Hunter and warlock pets spend 62% of the first winter
+      inside the storm, 34% of their time on him and 21% on spheres; 49 of 122
+      were gone before it ended, 32 last seen in the storm. He loses a median
+      0.27% in the whole winter, so nothing is lost by leaving him. Cause: a bot
+      with no target never recalls its pet, which keeps its last order, and a
+      bot on a sphere sends its pet there too.
+      Build: in a winter no pet goes for him or a sphere; it attacks a held
+      Raging Spirit or a leftover Shambling or ghoul outside the 45 yd storm,
+      else returns to its owner. Same threat brake. Mirror Image, treants and
+      similar summons are not cast while he is the only target (all 33 mirror
+      images went for him and were gone in the storm).
 
 ## Facts
 
