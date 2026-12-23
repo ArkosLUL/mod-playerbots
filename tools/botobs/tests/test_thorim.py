@@ -39,9 +39,11 @@ Fireball and a healer whose re-target was refused pins the runic smash section; 
 back out of the smash after its set behind and a ranged crossing, with a guard on the tank half its time in the middle
 band, the second pack's Acolyte in it throughout, a melee standing off it and a reach hold veto, pin the corridor
 section; two Iron Honor Guards, one dragged within 50 yd of the Rune Giant at his engage, an Acolyte dead before it and
-a guard he summons pin the ramp section; the two packs, the Colossus and the Giant in turn, a melee at the balcony
-trigger 6 s ahead of the tank, their boots and a caster stunned in a Paralytic Field pin the pace section; a tank death
-after the chain death
+a guard he summons pin the ramp section; a tank backing the Colossus to 10 yd of his doors with one step taken facing
+away, the last guard dead and then the tank at the Giant's doors under `thorim.giantclimb`, two damage dealers' gaps
+without a target, and one Smash, Charge and Stomp each pin the doors section; the two packs, the Colossus and the
+Giant in turn, a melee at the balcony trigger 6 s ahead of the tank, their boots and a caster stunned in a Paralytic
+Field pin the pace section; a tank death after the chain death
 pins the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
@@ -65,6 +67,8 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
@@ -1546,6 +1550,104 @@ class Ramp(unittest.TestCase):
         self.assertIn("summoned Iron Honor Guard engaged +8.0 s on Darter (ranged)", text)
         self.assertIn("summoned by the Giant 2", text)
         self.assertIn("  Giant engaged 0.0 s after the last Iron Honor Guard engaged", text)
+
+
+def doors_pull() -> list[dict]:
+    north, south = math.pi / 2, -math.pi / 2
+    records = [rec for rec in gauntlet_pull(pack=False)
+               if rec.get("e") not in ("snap", "end") and rec.get("k") not in ("thorim.p2start", "thorim.sifjoined")]
+    records += [{"t": 0, "e": "note", "g": guid, "k": "thorim.squad", "txt": "2"}
+                for guid in (TANK_A, MELEE, RANGED, HEALER)]
+    records += [{"t": 0, "e": "unit", "g": FOOT_GUARD, "en": 32875, "n": "Iron Honor Guard", "mhp": 235670},
+                {"t": 8000, "e": "dmg", "s": THORIM, "d": MELEE, "sp": 62465, "a": 9000, "ok": 0, "hp": 70.0},
+                {"t": 14000, "e": "dmg", "s": COLOSSUS, "d": TANK_A, "sp": 62339, "a": 40000, "ok": 0, "hp": 30.0},
+                {"t": 16000, "e": "dmg", "s": COLOSSUS, "d": RANGED, "sp": 62614, "a": 6000, "ok": 0, "hp": 80.0},
+                {"t": 23500, "e": "note", "g": TANK_A, "k": "thorim.giantclimb", "txt": 1},
+                {"t": 40000, "e": "death", "g": MELEE, "killer": THORIM, "x": 2151.0, "y": -365.0, "z": 438.7},
+                {"t": 52000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 52000},
+                {"t": 52500, "e": "note", "g": RANGED, "k": "thorim.sifjoined", "txt": 1}]
+    records += [{"t": 30000, "e": "dmg", "s": GIANT, "d": guid, "sp": 62413, "a": 14000, "ok": 0, "hp": 60.0}
+                for guid in (TANK_A, MELEE, RANGED, HEALER)]
+    for t in range(1000, 55001, 1000):
+        if t <= 20000:
+            tank = [2227.7, -408.0, 412.1, south if t == 15000 else north]
+            fought = COLOSSUS if t <= 18000 else 0
+        elif t < 28000:
+            tank, fought = [2187.8, -432.8, 426.4, math.pi], GIANT
+        elif t < 50000:
+            tank, fought = [2139.0, -426.5, 438.2, 0], GIANT if t <= 34000 else 0
+        else:
+            tank, fought = [2137.1, -291.2, 438.2, 0], 0
+        units = [[TANK_A, *tank, 100, 0, fought, 1 if 12000 <= t <= 15000 else 0],
+                 [MELEE, 2227.0, -398.0, 412.1, 0, 100, 0, 0 if t in (12000, 13000) else fought, 0],
+                 [RANGED, 2210.0, -430.0, 414.0, 0, 100, 80, 0 if 30000 <= t <= 32000 else fought, 0]]
+        if t <= 18000:
+            y = -396.2 if t < 12000 else -403.3
+            units.append([COLOSSUS, 2227.7, y, 412.2, 0, 100 if t <= 10000 else (2 if t == 18000 else 60), 0, TANK_A,
+                          0])
+        if t <= 34000:
+            spot = (2134.57, -440.318, 438.331) if t < 22000 else (2146.0, -430.0, 438.2)
+            units.append([GIANT, *spot, 0, 100 if t <= 22000 else (1 if t == 34000 else 50), 0,
+                          TANK_A if t >= 21000 else 0, 0])
+        if 19000 <= t <= 24000:
+            units.append([FOOT_GUARD, 2220.3, -436.2, 412.3, 0, 100 if t <= 20000 else (0 if t == 24000 else 60), 0,
+                          MELEE if t >= 21000 else 0, 0])
+        records.append({"t": t, "e": "snap", "u": units})
+    records.append({"t": 55000, "e": "end", "out": "kill"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Doors(unittest.TestCase):
+    def test_the_colossus_at_his_doors(self):
+        text = printed(thorim.show_doors, load(doors_pull()))
+        self.assertIn("  10.0 yd Colossus dead, from his doors; was 27.8, aim 12 at most\n"
+                      "  7.0 s Colossus alive; was 19.7, aim 20 at most\n"
+                      "  1.0 s without a target in it, each damage dealer; was 0.0, aim 1 at most\n"
+                      "  75.0 % of the tank's steps on him facing him; was 84.7, aim 90 at least\n", text)
+
+    def test_the_giant_at_his_doors(self):
+        text = printed(thorim.show_doors, load(doors_pull()))
+        self.assertIn("  16.3 yd Rune Giant dead, from his doors; was 53.7, aim 22 at most\n"
+                      "  11.0 s Rune Giant alive; was 24.6, aim 25 at most\n"
+                      "  11.0 s of that after the last ramp add's death; was 19.2, aim 20 at most\n"
+                      "  1.5 s without a target in it, each damage dealer; was 0.6, aim 2 at most\n"
+                      "  - % of the tank's steps on him facing him; was 86.9, aim 90 at least\n"
+                      "  5.0 s last ramp add dead to the tank within 14 yd of the Giant's doors; was -, aim 14 at most\n",
+                      text)
+        self.assertIn("  `thorim.giantclimb` in 1 of 1 pull(s), 0.5 s after the last ramp add's death; hard mode kept "
+                      "in 1 of 1\n", text)
+
+    def test_the_walks_and_what_hit_the_squad(self):
+        text = printed(thorim.show_doors, load(doors_pull()))
+        self.assertIn("  3.0 s Colossus dead to the Giant on the tank; was 16.5, aim 13.5 at most\n"
+                      "  16.0 s Giant dead to the tank at the jump; was 27.0, aim 21.5 at most\n"
+                      "  32.0 s Colossus dead to the tank at the jump; was 74.2, aim 66 at most\n"
+                      "  1.00 corridor Runic Smash hits a pull; was 1.69, aim no more\n"
+                      "  1.00 Colossus Smash hits a pull; was 0.4, aim no more\n"
+                      "  1.00 Colossus Charge hits a pull; was 0.21, aim no more\n"
+                      "  2.00 Stomp hits on ranged and healers a pull; was 3.89, aim no more\n"
+                      "  1.00 squad deaths before phase 2 a pull; was 0.08, aim no more\n", text)
+
+    def test_a_pull_that_never_got_there(self):
+        text = printed(thorim.show_doors, load([rec for rec in doors_pull() if rec.get("t", 0) < 15000]))
+        self.assertIn("  - yd Colossus dead, from his doors; was 27.8, aim 12 at most\n", text)
+        self.assertIn("  `thorim.giantclimb` in 0 of 1 pull(s); hard mode kept in 0 of 1\n", text)
+
+    def test_a_window_reads_every_pull_its_reports_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for index in (1, 2):
+                (root / f"603_{index}_thorim_1789800000.ndjson").write_text(
+                    "".join(json.dumps(rec) + "\n" for rec in doors_pull()), encoding="utf-8")
+            report = root / "report.md"
+            report.write_text("".join(f"| {index} | uld{index} ({comp}) | run | kill | 603_{index}_thorim_1789800000.ndjson"
+                                      " |\n" for index, comp in ((1, "A"), (2, "B"), (3, "B"))), encoding="utf-8")
+            with mock.patch.object(thorim, "ProcessPoolExecutor", ThreadPoolExecutor):
+                text = printed(thorim.show_window, ["--doors", "--window", str(report), "--traces", str(root)])
+        self.assertIn("DOORS over 2 of 3 pulls\n  10.0 yd Colossus dead, from his doors (p10 10.0, p90 10.0, n 2); was "
+                      "27.8, aim 12 at most\n", text)
+        self.assertIn("  B: 1 pulls, Colossus dead to the tank at the jump 32.0 s, hard mode kept in 1, squad deaths "
+                      "before phase 2 1\n", text)
 
 
 FELGUARD = (2 << 32) | 7
