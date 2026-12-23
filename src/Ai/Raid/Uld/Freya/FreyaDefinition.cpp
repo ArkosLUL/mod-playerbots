@@ -163,13 +163,9 @@ bool FreyaMeleeReachIntoBomb(PlayerbotAI* botAI)
     Position const end(target->GetPositionX() + reach * std::cos(angle),
                        target->GetPositionY() + reach * std::sin(angle), target->GetPositionZ(), 0.0f);
 
-    std::vector<Position> const bombs =
-        GetFreyaNatureBombPositions(bot, bot->GetExactDist2d(&end) + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS);
-    for (Position const& bomb : bombs)
-        if (bomb.GetExactDist2d(&end) < ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS)
-            return true;
-
-    return FreyaWalkCrossesNatureBomb(bot->GetPosition(), end, bombs, ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS);
+    return IsFreyaWalkBombed(
+        bot->GetPosition(), end,
+        GetFreyaNatureBombPositions(bot, bot->GetExactDist2d(&end) + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS));
 }
 
 constexpr float ULDUAR_FREYA_CONSERVATORY_RADIUS = 256.0f;

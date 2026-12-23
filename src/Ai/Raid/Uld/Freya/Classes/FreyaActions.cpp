@@ -522,7 +522,7 @@ Unit* FreyaSetDpsPriorityAction::ResolveFreyaDpsTarget(Unit* currentTarget)
         priority.push_back(state.eonarsGift);
     }
 
-    if (!trioLocked && !IsFreyaBurn(botAI))
+    if (!trioLocked && !TakesFreyaInBurn(botAI))
         priority.push_back(state.conservator);
 
     if (isRanged && !trioLocked && !state.LivingTrio().empty() && IsFreyaLasherTail(state))
@@ -669,16 +669,13 @@ bool FreyaMoveToHealingSporeAction::Execute(Event /*event*/)
     if (!target)
         return false;
 
-    float const distance = bot->GetExactDist2d(target);
-    if (distance <= ULDUAR_FREYA_SPORE_STAND_RANGE)
+    if (bot->GetExactDist2d(target) <= ULDUAR_FREYA_SPORE_STAND_RANGE)
         return false;
 
-    float const ratio = ULDUAR_FREYA_SPORE_STAND_RANGE / distance;
-    float const x = target->GetPositionX() + (bot->GetPositionX() - target->GetPositionX()) * ratio;
-    float const y = target->GetPositionY() + (bot->GetPositionY() - target->GetPositionY()) * ratio;
-
-    return MoveTo(target->GetMapId(), x, y, target->GetPositionZ(), false, false, false, true,
-                  MovementPriority::MOVEMENT_COMBAT);
+    Position const stand =
+        GetFreyaSporeStand(bot->GetPosition(), target->GetPosition(), ULDUAR_FREYA_SPORE_STAND_RANGE);
+    return MoveTo(target->GetMapId(), stand.GetPositionX(), stand.GetPositionY(), stand.GetPositionZ(), false, false,
+                  false, true, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool FreyaKiteSnaplasherAction::isUseful()
@@ -990,19 +987,19 @@ bool FreyaNaturesFuryBailAction::Execute(Event /*event*/)
     Position safe;
     if (Unit* shelter = GetFreyaNaturesFuryShelter(botAI))
     {
-        float const distance = bot->GetExactDist2d(shelter);
-        if (distance > ULDUAR_FREYA_SPORE_STAND_RANGE)
-        {
-            float const ratio = ULDUAR_FREYA_SPORE_STAND_RANGE / distance;
-            safe = Position(shelter->GetPositionX() + (bot->GetPositionX() - shelter->GetPositionX()) * ratio,
-                            shelter->GetPositionY() + (bot->GetPositionY() - shelter->GetPositionY()) * ratio,
-                            shelter->GetPositionZ(), 0.0f);
-        }
+        if (bot->GetExactDist2d(shelter) > ULDUAR_FREYA_SPORE_STAND_RANGE)
+            safe = GetFreyaSporeStand(bot->GetPosition(), shelter->GetPosition(), ULDUAR_FREYA_SPORE_STAND_RANGE);
     }
 
     if (safe == Position())
-        safe = FindNearestPositionClearOfHazards(bot, GetFreyaAlliesNear(botAI, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS),
-                                                 ULDUAR_FREYA_NATURES_FURY_CLEAR, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS);
+    {
+        std::vector<HazardCircle> hazards =
+            BuildFreyaEscapeHazards(GetFreyaNatureBombPositions(bot, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS), {});
+        for (Position const& ally : GetFreyaAlliesNear(botAI, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS))
+            hazards.emplace_back(ally, ULDUAR_FREYA_NATURES_FURY_CLEAR);
+
+        safe = FindNearestPositionClearOfHazards(bot, hazards, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS);
+    }
 
     if (safe == Position())
         return false;

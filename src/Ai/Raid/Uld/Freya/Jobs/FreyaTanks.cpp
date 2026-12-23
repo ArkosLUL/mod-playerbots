@@ -202,7 +202,7 @@ Player* GetFreyaRedirectTank(PlayerbotAI* botAI, Player* bot, Unit*& dumpTarget)
         }
     }
 
-    if (snaplasher || (conservator && !IsFreyaBurn(botAI)))
+    if (snaplasher || (conservator && !TakesFreyaInBurn(botAI)))
     {
         if (Player* assistTank = GetGroupAssistTank(bot, 0))
         {

@@ -36,6 +36,7 @@ struct FreyaBurnState
     RaidObs::ObsValue<uint32> stacks{"freya.stacks"};
     RaidObs::ObsValue<bool> burning{"freya.burn"};
     RaidObs::ObsValue<Position> spore{"freya.burnspore"};
+    RaidObs::ObsValue<bool> apart{"freya.burnapart"};
     uint32 sporeMs = 0;
     uint32 scanMs = 0;
 };

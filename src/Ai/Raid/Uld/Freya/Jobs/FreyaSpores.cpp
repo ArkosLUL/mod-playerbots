@@ -23,6 +23,21 @@ using namespace EncounterHelpers;
 
 namespace UldFreya
 {
+namespace
+{
+std::vector<Position> GetFreyaSporeBombs(Player* bot)
+{
+    return GetFreyaNatureBombPositions(bot, ULDUAR_FREYA_SPORE_SEARCH_RADIUS + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS);
+}
+
+bool IsFreyaSporeBombed(Player* bot, Unit* spore, std::vector<Position> const& bombs)
+{
+    Position const from = bot->GetPosition();
+    return IsFreyaWalkBombed(from, GetFreyaSporeStand(from, spore->GetPosition(), ULDUAR_FREYA_SPORE_STAND_RANGE),
+                             bombs);
+}
+}  // namespace
+
 Unit* GetFreyaConservatorSpore(Unit* conservator)
 {
     if (!conservator || !conservator->IsAlive())
@@ -62,13 +77,28 @@ std::vector<Unit*> GetFreyaSpores(PlayerbotAI* botAI)
     return spores;
 }
 
+Position GetFreyaSporeStand(Position const& from, Position const& spore, float range)
+{
+    float const distance = from.GetExactDist2d(&spore);
+    if (distance <= range)
+        return Position(from.GetPositionX(), from.GetPositionY(), spore.GetPositionZ());
+
+    float const ratio = range / distance;
+    return Position(spore.GetPositionX() + (from.GetPositionX() - spore.GetPositionX()) * ratio,
+                    spore.GetPositionY() + (from.GetPositionY() - spore.GetPositionY()) * ratio, spore.GetPositionZ());
+}
+
 Unit* GetFreyaTargetSpore(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
+    std::vector<Position> const bombs = GetFreyaSporeBombs(bot);
 
-    if (PlayerbotAI::IsMelee(bot) && !IsFreyaBurn(botAI))
-        if (Unit* parked = GetFreyaConservatorSpore(GetFreyaScanUnitByEntry(botAI, NPC_ANCIENT_CONSERVATOR)))
+    if (PlayerbotAI::IsMelee(bot) && !TakesFreyaInBurn(botAI))
+    {
+        Unit* parked = GetFreyaConservatorSpore(GetFreyaScanUnitByEntry(botAI, NPC_ANCIENT_CONSERVATOR));
+        if (parked && !IsFreyaSporeBombed(bot, parked, bombs))
             return parked;
+    }
 
     std::vector<Position> const beams = GetFreyaSunBeamPositions(botAI, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS);
     auto const pooled = [&beams](Unit* spore)
@@ -88,6 +118,9 @@ Unit* GetFreyaTargetSpore(PlayerbotAI* botAI)
     float roomyDistance = std::numeric_limits<float>::max();
     for (Unit* spore : GetFreyaSpores(botAI))
     {
+        if (IsFreyaSporeBombed(bot, spore, bombs))
+            continue;
+
         float const distance = bot->GetDistance2d(spore);
         if (distance < nearestDistance)
         {
@@ -123,11 +156,14 @@ Unit* GetFreyaNaturesFuryShelter(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
 
+    std::vector<Position> const bombs = GetFreyaSporeBombs(bot);
+
     Unit* best = nullptr;
     float bestDistance = std::numeric_limits<float>::max();
     for (Unit* spore : GetFreyaSpores(botAI))
     {
-        if (CountFreyaRaidNear(botAI, spore->GetPosition(), ULDUAR_FREYA_NATURES_FURY_RADIUS, bot))
+        if (CountFreyaRaidNear(botAI, spore->GetPosition(), ULDUAR_FREYA_NATURES_FURY_RADIUS, bot) ||
+            IsFreyaSporeBombed(bot, spore, bombs))
             continue;
 
         float const distance = bot->GetDistance2d(spore);

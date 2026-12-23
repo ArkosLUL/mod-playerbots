@@ -113,7 +113,10 @@ Conservator sixth":
 - Tanks stand 5 yd past the spore, melee behind her in its cover. `set behind`, `tank face`, reach and the step out of
   her hitbox are held there: set behind and the spore node undid each other (100 against 138 melee orders a wave).
 - 10 and 25, normal and hard take the same path. A player tank who parks her elsewhere: after 6 s the raid takes a
-  spore near her.
+  spore near her; with none there (the usual case, spores drop 20 yd from the Conservator) melee fight the
+  Conservator on its spore until she stands by one (`freya.burnapart`), ranged stay on her.
+- Nature Bombs meet a living Conservator for the first time (in the 12 baseline sixths the first fell 5-8 s after it
+  died): no spore, melee stand or Nature's Fury shelter under a live bomb or behind one is walked to.
 
 **Fixed spots for navprobe:** none. Every stand derives from a live spore, clipped to the floor
 (`ValidateStaticFloorPoint`).
@@ -126,13 +129,17 @@ control and should not move):
 - Grip seconds a bot not above the baseline's for melee and tanks (7 and 10), though the wave now lives about twice as
   long;
 - Freya under about 45% when the stacks go (now 100%), and spawn to kill 104 s or less (now 124);
-- no Gift that lived (now 0 of 35), and no more than 8 deaths in 12 pulls.
+- no Gift that lived (now 0 of 35), and no more than 8 deaths in 12 pulls;
+- `freya.burnapart` never `1` for more than a few seconds with a bot main tank.
 
-**Back out** (revert the round's one commit) if she is over 45% or the kill is not 20 s sooner, if deaths rise, or if
+**Back out** (revert the round's commits) if she is over 45% or the kill is not 20 s sooner, if deaths rise, or if
 it wipes raids. Expect about 10 such pulls in 30. If only the cover fails (Grip up, share on her down), the smaller
 step is left: ranged on Freya, melee on the Conservator.
 
 **R22 verdict.** Held, see State.
+
+**Not covered:** with the add tank dead nobody holds the Conservator while the raid burns her, so it goes for
+whoever has threat (no add tank died in the 60 baseline Conservator waves).
 
 **Bugs met elsewhere, not fixed:** the Grip that lands on nobody (above; a core question, and it helps the raid).
 

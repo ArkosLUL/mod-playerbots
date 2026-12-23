@@ -17,6 +17,8 @@ void UpdateFreyaBurn(FreyaBurnState& burn, Unit* freya);
 
 bool IsFreyaBurn(PlayerbotAI* botAI);
 
+bool TakesFreyaInBurn(PlayerbotAI* botAI);
+
 Position GetFreyaBurnSpore(PlayerbotAI* botAI);
 
 bool IsFreyaBurnBossParked(Player* tank, Unit* boss, Position const& spore);

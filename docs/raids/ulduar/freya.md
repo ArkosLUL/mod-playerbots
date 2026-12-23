@@ -185,8 +185,11 @@ inside its 6 yd: nearest outright is the same spore for all of them, the parked 
 bots on it while four others held one bot each, with this wave's two big hits 8 yd wide. A spore with
 an Unstable Sun Beam inside those 6 yd is skipped too: the pool is 5 of the 6, and a bot sent there
 parks in it for its ten seconds. Order is roomy and clean, then clean, then nearest; sheltered and
-burning still beats pacified. No latch is needed, since the trigger stands down once the bot holds
-the aura. Tanks are excluded: the add tank arrives by dragging the boss there, and the main tank holds
+burning still beats pacified. A spore whose stand a live Nature Bomb covers, or whose walk crosses one, is
+out for everybody, a Nature's Fury carrier too: six pacified seconds cost less than the bomb, and the spore
+just emptied by one is the nearest free one. Bombs meet spores only once the stacks drop with a Conservator
+alive, so in [the burn](#the-burn-under-a-conservator-sixth). No latch is needed, since the trigger stands
+down once the bot holds the aura. Tanks are excluded: the add tank arrives by dragging the boss there, and the main tank holds
 Freya on her anchor. The trigger finds the Conservator by entry, not through `find target` (this bot's own threat list):
 a pacified bot that has not hit it yet is exactly the one that needs a spore. `GetFreyaTargetSpore` is
 that whole rule, and **the trigger and the action must both use it**: deriving it twice let the LOS-filtered `"nearest npcs"` wake a bot for one spore while
@@ -225,6 +228,11 @@ since an add that despawns keeps its dose on her. It ends with the Conservator, 
   tank stand` hold set behind, the step out of her hitbox, reach, charges and tank face: set behind's flank lies
   outside the cover, and it and the spore node undid each other (a median 100 and 138 melee orders a Conservator
   sixth). A melee bot on a Gift, under Nature's Fury or with a beam on the spot falls back to the ranged spore rule.
+  No melee bot walks to a stand under a live bomb or past one.
+- **While she stands off every spore, melee take the Conservator instead** (`freya.burnapart`: over 12 yd off the
+  shared spot 6s after the pick, no spore nearer her; until she stands by one), as in any other Conservator wave,
+  and a rogue's Tricks go to its tank. A player tank can hold her there all burn, and melee sent at her would be
+  pacified each time they left the spore. Ranged stay on her.
 
 ## Spreading hazards: Nature's Fury, Sunbeam, Nature Bomb
 
@@ -951,7 +959,8 @@ rise, or if it wipes raids.
 `tools/botobs/bosses/freya.py <trace>`; probes are the notes `freya.kite` (the chased bot's "<Snaplasher> vs
 <own> run speed" in hundredths, on change: 25-man first drops under 7.0 at 6.96), `freya.adddef`,
 `freya.addext`, `freya.giftcut` (a cut walk, "<bot> of <walk's end> yd" from the Gift), `freya.stacks` (Attuned to
-Nature, all fight), `freya.burn` (`1` while the burn is on), `freya.burnspore` (its spore spot) and the assignment
+Nature, all fight), `freya.burn` (`1` while the burn is on), `freya.burnspore` (its spore spot),
+`freya.burnapart` (`1` while she stands off every spore) and the assignment
 `freya.healreach` (a healer's sent tank, `0` on release). A pull files
 under the first Elder alive at her engage, `elder-stonebark` with all three (aliased to `freya`): the
 engage pulls each living Elder into combat before Freya's own hook runs, and the recorder never renames a

@@ -13,6 +13,8 @@ namespace UldFreya
 {
 Unit* GetFreyaConservatorSpore(Unit* conservator);
 
+Position GetFreyaSporeStand(Position const& from, Position const& spore, float range);
+
 Unit* GetFreyaTargetSpore(PlayerbotAI* botAI);
 
 std::vector<Unit*> GetFreyaSpores(PlayerbotAI* botAI);

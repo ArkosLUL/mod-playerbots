@@ -8,6 +8,7 @@
 
 #include "Creature.h"
 #include "FreyaHazards.h"
+#include "FreyaSpores.h"
 #include "FreyaState.h"
 #include "GameObject.h"
 #include "Player.h"
@@ -118,12 +119,21 @@ BurnField ReadBurnField(Unit* freya)
     return field;
 }
 
+bool FreyaServedBy(Unit* freya, Position const& spore)
+{
+    return !freya->isMoving() && freya->GetExactDist2d(&spore) <= SPORE_SERVES_FREYA_RANGE;
+}
+
 void UpdateBurnSpore(FreyaBurnState& burn, Unit* freya, BurnField const& field)
 {
     Position const& spore = burn.spore.Get();
 
-    bool const leftBehind = burn.sporeMs && GetMSTimeDiffToNow(burn.sporeMs) >= SPORE_DRAG_MS && !freya->isMoving() &&
-                            freya->GetExactDist2d(&spore) > SPORE_SERVES_FREYA_RANGE;
+    bool const served = burn.sporeMs && FreyaServedBy(freya, spore);
+    if (served)
+        burn.apart = false;
+
+    bool const leftBehind =
+        burn.sporeMs && GetMSTimeDiffToNow(burn.sporeMs) >= SPORE_DRAG_MS && !freya->isMoving() && !served;
 
     uint32 const rank = burn.sporeMs && field.Covers(spore) ? field.Rank(spore) : 0;
     if (rank == 2 && !leftBehind)
@@ -147,6 +157,9 @@ void UpdateBurnSpore(FreyaBurnState& burn, Unit* freya, BurnField const& field)
         }
     }
 
+    if (leftBehind && !best)
+        burn.apart = true;
+
     if (best && (leftBehind || bestRank > rank))
     {
         burn.spore = Position(best->GetPositionX(), best->GetPositionY(), best->GetPositionZ());
@@ -161,20 +174,22 @@ void UpdateBurnSpore(FreyaBurnState& burn, Unit* freya, BurnField const& field)
     }
 }
 
-Position ToSpore(Position const& from, Position const& spore, float range)
+bool IsOffBurnStand(PlayerbotAI* botAI, Position const& spot)
 {
-    float const distance = from.GetExactDist2d(&spore);
-    if (distance <= range)
-        return Position(from.GetPositionX(), from.GetPositionY(), spore.GetPositionZ());
+    Player* bot = botAI->GetBot();
+    Position const spore = GetFreyaBurnSpore(botAI);
+    if (bot->GetExactDist2d(&spore) > SPORE_COVER_RANGE)
+        return true;
 
-    float const ratio = range / distance;
-    return Position(spore.GetPositionX() + (from.GetPositionX() - spore.GetPositionX()) * ratio,
-                    spore.GetPositionY() + (from.GetPositionY() - spore.GetPositionY()) * ratio, spore.GetPositionZ());
-}
+    Unit* freya = GetFreyaScanUnitByEntry(botAI, NPC_FREYA);
+    if (!freya || !FreyaServedBy(freya, spore))
+        return false;
 
-bool FreyaServedBy(Unit* freya, Position const& spore)
-{
-    return !freya->isMoving() && freya->GetExactDist2d(&spore) <= SPORE_SERVES_FREYA_RANGE;
+    if (!bot->IsWithinMeleeRange(freya))
+        return true;
+
+    return freya->GetExactDist2d(&spore) <= BOSS_PARKED_RANGE && freya->HasInArc(static_cast<float>(M_PI), bot) &&
+           bot->GetExactDist2d(&spot) > 1.0f;
 }
 }  // namespace
 
@@ -200,6 +215,7 @@ void UpdateFreyaBurn(FreyaBurnState& burn, Unit* freya)
     }
 
     burn.burning = false;
+    burn.apart = false;
     burn.spore = Position();
     burn.sporeMs = 0;
 }
@@ -208,6 +224,12 @@ bool IsFreyaBurn(PlayerbotAI* botAI)
 {
     FreyaBurnState const* burn = FreyaBurnStateOf(botAI);
     return burn && burn->burning;
+}
+
+bool TakesFreyaInBurn(PlayerbotAI* botAI)
+{
+    FreyaBurnState const* burn = FreyaBurnStateOf(botAI);
+    return burn && burn->burning && !(burn->apart && PlayerbotAI::IsMelee(botAI->GetBot()));
 }
 
 Position GetFreyaBurnSpore(PlayerbotAI* botAI)
@@ -236,13 +258,8 @@ bool IsFreyaBurnTankSpotOpen(PlayerbotAI* botAI, Position const& spot)
     Player* bot = botAI->GetBot();
     float const walk = bot->GetExactDist2d(&spot);
 
-    std::vector<Position> const bombs =
-        GetFreyaNatureBombPositions(bot, walk + ULDUAR_FREYA_NATURE_BOMB_CLEAR_RADIUS);
-    for (Position const& bomb : bombs)
-        if (bomb.GetExactDist2d(&spot) < ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS)
-            return false;
-
-    if (FreyaWalkCrossesNatureBomb(bot->GetPosition(), spot, bombs, ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS))
+    if (IsFreyaWalkBombed(bot->GetPosition(), spot,
+                          GetFreyaNatureBombPositions(bot, walk + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS)))
         return false;
 
     for (Position const& beam : GetFreyaSunBeamPositions(botAI, walk + ULDUAR_FREYA_UNSTABLE_SUN_BEAM_RADIUS))
@@ -277,21 +294,21 @@ Position GetFreyaBurnMeleeSpot(PlayerbotAI* botAI)
 
     if (!FreyaServedBy(freya, spore))
         return GetMSTimeDiffToNow(burn->sporeMs) < SPORE_DRAG_MS || freya->isMoving()
-                   ? ToSpore(bot->GetPosition(), spore, ULDUAR_FREYA_SPORE_STAND_RANGE)
+                   ? GetFreyaSporeStand(bot->GetPosition(), spore, ULDUAR_FREYA_SPORE_STAND_RANGE)
                    : Position();
 
     float const off = freya->GetExactDist2d(&spore);
     if (off > BOSS_PARKED_RANGE)
-        return ToSpore(freya->GetPosition(), spore, std::min(COVER_STAND_RANGE, off - MELEE_FLANK_RANGE));
+        return GetFreyaSporeStand(freya->GetPosition(), spore, std::min(COVER_STAND_RANGE, off - MELEE_FLANK_RANGE));
 
     Position best;
     for (float const side : {MELEE_FLANK_ANGLE, -MELEE_FLANK_ANGLE})
     {
         float const angle = freya->GetOrientation() + side;
-        Position const flank = ToSpore(Position(freya->GetPositionX() + MELEE_FLANK_RANGE * std::cos(angle),
-                                                freya->GetPositionY() + MELEE_FLANK_RANGE * std::sin(angle),
-                                                freya->GetPositionZ()),
-                                       spore, COVER_STAND_RANGE);
+        Position const flank = GetFreyaSporeStand(Position(freya->GetPositionX() + MELEE_FLANK_RANGE * std::cos(angle),
+                                                           freya->GetPositionY() + MELEE_FLANK_RANGE * std::sin(angle),
+                                                           freya->GetPositionZ()),
+                                                  spore, COVER_STAND_RANGE);
         if (best == Position() || bot->GetExactDist2d(&flank) < bot->GetExactDist2d(&best))
             best = flank;
     }
@@ -302,19 +319,10 @@ Position GetFreyaBurnMeleeSpot(PlayerbotAI* botAI)
 bool IsFreyaBurnMeleeDue(PlayerbotAI* botAI, Position const& spot)
 {
     Player* bot = botAI->GetBot();
-    Position const spore = GetFreyaBurnSpore(botAI);
-    if (bot->GetExactDist2d(&spore) > SPORE_COVER_RANGE)
-        return true;
-
-    Unit* freya = GetFreyaScanUnitByEntry(botAI, NPC_FREYA);
-    if (!freya || !FreyaServedBy(freya, spore))
-        return false;
-
-    if (!bot->IsWithinMeleeRange(freya))
-        return true;
-
-    return freya->GetExactDist2d(&spore) <= BOSS_PARKED_RANGE && freya->HasInArc(static_cast<float>(M_PI), bot) &&
-           bot->GetExactDist2d(&spot) > 1.0f;
+    return IsOffBurnStand(botAI, spot) &&
+           !IsFreyaWalkBombed(bot->GetPosition(), spot,
+                              GetFreyaNatureBombPositions(
+                                  bot, bot->GetExactDist2d(&spot) + ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS));
 }
 
 bool IsFreyaBurnMeleeStanding(PlayerbotAI* botAI) { return GetFreyaBurnMeleeSpot(botAI) != Position(); }

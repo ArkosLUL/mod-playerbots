@@ -52,6 +52,15 @@ bool FreyaWalkCrossesNatureBomb(Position const& from, Position const& to, std::v
     return false;
 }
 
+bool IsFreyaWalkBombed(Position const& from, Position const& to, std::vector<Position> const& bombs)
+{
+    for (Position const& bomb : bombs)
+        if (bomb.GetExactDist2d(&to) < ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS)
+            return true;
+
+    return FreyaWalkCrossesNatureBomb(from, to, bombs, ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS);
+}
+
 std::vector<Position> GetFreyaSunBeamPositions(PlayerbotAI* botAI, float searchRadius)
 {
     Player* bot = botAI->GetBot();
