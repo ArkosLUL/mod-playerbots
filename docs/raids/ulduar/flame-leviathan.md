@@ -107,8 +107,8 @@ a vehicle, or in `fl.crate`, is taken; a gunner adds a crate there once its Grab
 global cooldown, the only receipt `CastVehicleSpell` leaves. A human's grab is invisible while its
 missile (speed 40) flies. Each grab lands 62496 on the nearest 33167 (`conditions` 13/1/62496), the
 gunner's own seat, which force-casts 62473: +25 to itself (`TARGET_UNIT_CASTER`) and +25 to its
-vehicle (`TARGET_UNIT_VEHICLE`). The seat pays for Increased Speed, so nothing reserves the
-demolisher's energy.
+vehicle (`TARGET_UNIT_VEHICLE`). The seat pays for Increased Speed, and each barrel drains it by 5
+too (62490 triggers 62474).
 
 **Crates go where they fit.** A gunner grabs only while the whole +25 fits the bar, the crate still
 flying to it counted (`FlameLeviathanHasCrateRoom`), and leaves a crate to any gunner, human or bot,
@@ -143,9 +143,19 @@ is timed off our own aura: a stack gained, or the duration jumping back up by ov
 lob for 1-3 s, so the first refresh leads by `ULDUAR_FL_PYRITE_FLIGHT_MS` (3 s) until a landing is
 timed (clamped to 0.5-5 s), and a barrel not seen landing within
 `ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS` (5 s) counts as lost, so `DemolisherAction` reads landings
-(`TrackBarrels`) before any early return, the frozen-hull thaw and the passenger throw included.
-Barrels go on him only. Refreshing at a fixed time left, blind to barrels in flight, threw 2–3 per
-cycle at 10 stacks (~15–20 a minute against ~7).
+(`FlameLeviathanTrackBarrels`) before any early return, the frozen-hull thaw and the passenger throw
+included. Barrels go on him only. Refreshing at a fixed time left, blind to barrels in flight, threw
+2–3 per cycle at 10 stacks (~15–20 a minute against ~7).
+
+**A driver that kites or dodges throws that refresh in passing**
+(`FlameLeviathanDriveAction::ThrowInPassing`), since the drive takes the tick
+from `DemolisherAction`. Only the refresh, and only with him in range and in the
+hull's front 120°: the drive never turns, slows or leaves its leg for it. The
+cast is instant, so the hull drives on (1,196 throws: same speed after as
+before). Chased, it skips a throw that would leave the gunner short of a speed
+boost he can pay for now (`FlameLeviathanBarrelCostsBoost`). Both actions share
+one count of the barrels in flight, in the driver's slot (`Mine(bot).barrels`),
+or each would throw its own refresh.
 
 **Read stacks off `fl.pyrite`, never tick damage.** Ticks arrive partially reduced (a parallel series
 at 0.8×), so `amount / 12120` rounds a full stack into a lower bucket and invents one-stack drops the
@@ -734,7 +744,9 @@ so the next silent election failure is visible.
 - **`fl.corner` and `fl.station` name an assignment**, not what the hull drove; only `fl.drive` says
   that.
 - **`fl.vent hit` is a plain `Note`**, not a `NoteDerived`: a run of hits repeats one value and every
-  shot has to show up. `fl.pyrite` notes stacks only, since the duration changes every pass.
+  shot has to show up. `fl.pyrite` notes stacks only, since the duration changes every pass, and
+  nothing while the driver kites or dodges: it keeps its last value there, so count a stack off the
+  barrels that landed (`dmg` 62489), as `--passing` does.
 - **Every raid hit on him and on the ward adds is a `dmg` row** (`RaidObs::LogHitsOn`), a vehicle's
   too: Fire Cannon lands 62357, Blue Pyrite ticks 68605.
 - **A full Flame Vents channel is 11 `63847` ticks**, and only Electroshock ends one early, so fewer is
@@ -769,6 +781,10 @@ so the next silent election failure is visible.
   behind; it also counts the samples where a rider faced a target behind, while he moves and while
   he stands. `--mechanics` counts catapult loads by demolisher, and how often one that loaded in a
   wave loads in the next too (want near 0).
+- **`fl.pass`** (`<stacks> <ms left> <yd>`) is a barrel thrown in passing.
+  `--passing` lists them with their landing and every stack of 5 or more lost
+  while the driver kited or dodged, says whether he was in reach and in front of
+  the hull 5 to 1 s before, and ends in a `score:`.
 - `--turns` counts drive legs turning back more than 120° on the leg before within 1 s, by
   `fl.drive` branch and hull class: a hull dithering in place.
 - **`fl.gunseat`**, keyed by each driven demolisher, is who the core holds in its gun seat, else its
@@ -807,9 +823,11 @@ so the next silent election failure is visible.
   10 stacks on five demolishers cost ~185. In a replay of 30 pulls under the fuel rules a demolisher
   dry with its gunner aboard had its nearest free crate 49-80 yd off 89% of the time. Next levers:
   `ULDUAR_FL_CRATE_DETOUR_RADIUS` and where the lifts drop.
-- **A driver that kites or dodges throws no barrel**: `drive urgent` takes the tick from the vehicle
-  cast. 113 of 208 lost stacks of 5 or more fell to it (77 kiting, 36 dodging), 33 to the gunner's
-  load, whose passenger locks the barrel until the throw.
+- **Most stacks still run out.** Counted off landings on `9c5770c57`, 15.8 of 5
+  or more a pull: 2.9 with the driver kiting, 2.7 dodging, 10.3 neither, cause
+  unread. In only 1.7 of the 5.6 was he in reach and in the hull's front 120° (2.1
+  at 180°), so passing throws save no more than that: a hull fleeing straight
+  away from him throws nothing. A loaded gunner locks the barrel until the throw.
 - **The pyrite refresh slack is thin.** `late` lost 1–2 stacks a pull against 25 `fail` of 34, nearly
   all past 70 yd; more `late` losses mean `ULDUAR_FL_PYRITE_REFRESH_SLACK_MS` (2 s) runs short. The
   seat's +25 is read off the DBC and `conditions`, not a trace.
@@ -894,6 +912,9 @@ chopper): clean 9/10/9 at 25 on `4d5cf030b`, the 10-man check not re-run.
   stacks (6.5), 11.4 crates a minute (15), 47 cannon hits a minute on him (60).
   A first shutdown much past 0:49 means loads wait too long: shorten
   `ULDUAR_FL_CATAPULT_FUEL_WAIT_MS`.
+- Barrels thrown in passing, unmeasured. Wanted a pull (`--passing`): under 4.7
+  stacks lost kiting or dodging (5.6) and a barrel that lands. Take it out if
+  hulls lost pass 1.27.
 - Siege gunners no longer shoot lifts, unmeasured. Wanted: over 60 Fire Cannon
   hits a minute on him (37 in the study) and still 15 crates a minute. Too few
   crates: siege gunners shoot again, only while no crate lies in the arena.

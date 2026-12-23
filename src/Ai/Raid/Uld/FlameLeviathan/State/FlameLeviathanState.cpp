@@ -32,6 +32,8 @@ FlameLeviathanState const* FlameLeviathanStateOf(Player* bot)
     return state;
 }
 
+FlameLeviathanMine& Mine(Player* self) { return FlameLeviathanStateFor(self).mine[self->GetGUID()]; }
+
 void FlameLeviathanClaimVentChannel(Player* bot)
 {
     if (bot)

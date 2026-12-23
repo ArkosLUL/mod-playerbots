@@ -144,7 +144,12 @@ bool AuriayaSentryTauntAction::Execute(Event /*event*/)
         return false;
 
     if (!InAuriayaSentryTauntReach(bot, sentry))
-        return MoveTo(sentry, ULDUAR_AURIAYA_SENTRY_TAUNT_WALK, MovementPriority::MOVEMENT_COMBAT);
+    {
+        Position spot;
+        return GetAuriayaSentryTauntSpot(bot, sentry, spot) &&
+               MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false,
+                      false, false, MovementPriority::MOVEMENT_COMBAT);
+    }
 
     // Read the victim before taunting, the taunt moves it.
     Unit* victim = sentry->GetVictim();

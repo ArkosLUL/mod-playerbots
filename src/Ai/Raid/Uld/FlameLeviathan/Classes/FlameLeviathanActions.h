@@ -38,8 +38,6 @@ protected:
     bool FirstAidKit();
     bool GrabInFlight();
 
-    Aura* TrackBarrels(Unit* target);
-
     bool CastVehicle(uint32 spellId, Unit* target, uint32 cooldownMs = 1000);
 
     bool ShootLift();
@@ -47,12 +45,6 @@ protected:
 private:
     Unit* _vehicleBase = nullptr;
     UldFlameLeviathan::FlameLeviathanSight _sight;
-
-    std::vector<uint32> _barrelsInFlight;
-    uint32 _barrelLeadMs = 0;
-    ObjectGuid _barrelTarget;
-    uint8 _lastPyriteStacks = 0;
-    int32 _lastPyriteDurationMs = 0;
 
     std::unordered_map<ObjectGuid, UldFlameLeviathan::FlameLeviathanFlight> _rockets;
 
@@ -132,6 +124,7 @@ protected:
 
     Unit* NearestCrate(float radius);
     void ResetKite();
+    void ThrowInPassing(Unit* boss);
 
 private:
     Unit* _vehicleBase = nullptr;

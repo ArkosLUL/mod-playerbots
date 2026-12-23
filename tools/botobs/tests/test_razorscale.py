@@ -26,6 +26,7 @@ FULL_V14 = BOTOBS / "fixtures" / "full-v14.ndjson"
 TANK = 7701
 CASTER = 7702
 HEALER = 7703
+FIGHTER = 7704
 RAZORSCALE = (1 << 32) | 1
 FLAME = (1 << 32) | 2
 GUARDIAN = (1 << 32) | 3
@@ -138,6 +139,44 @@ class Landings(unittest.TestCase):
         records = [rec for rec in landing_pull() if not (rec.get("e") == "snap" and 60000 <= rec["t"] < 80000)]
         text = printed(rs.show_landings, load(records))
         self.assertIn("  2  1:20.000 .. 1:39.000  from 49.0%, final\n     free ", text)
+
+
+def chained_pull(under_half_at: int | None = None) -> list[dict]:
+    """One landing from 0:10 with a melee who hits every second but for 0:20 to 0:24, and her breath at 0:41."""
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "unit", "pull")]
+    records[0]["roster"].append({"g": FIGHTER, "n": "Fighter", "r": "melee", "c": 1, "h": 0})
+    dealt = 0
+    for second in range(60):
+        dealt += 0 if 20 < second <= 24 else 1000
+        hp = 49.0 if under_half_at is not None and second >= under_half_at else 80.0
+        records.append({"t": second * 1000, "e": "snap", "u": [
+            [FIGHTER, 585.0, -178.0, 391.5, 0, 100, 0, RAZORSCALE, 0, 0, 0, dealt, 0, 0],
+            [RAZORSCALE, 585.4, -173.5, 391.6 if 10 <= second < 50 else 475.2, 0, hp, 0, TANK, 0, 0, 0, 0, 0, 0],
+        ]})
+    records.append({"t": 10000, "e": "cast", "s": RAZORSCALE, "sp": rs.STUN_SELF})
+    records.append({"t": 41000, "e": "cast", "s": RAZORSCALE, "sp": 64021})
+    records.append({"t": 43500, "e": "dmg", "s": RAZORSCALE, "d": FIGHTER, "sp": 64021, "a": 20000, "ok": 0, "hp": 40.0})
+    for t, ok in ((21000, True), (21500, False), (42000, True)):
+        records.append({**move(t, FIGHTER, 570.0, -178.0, ok), "by": rs.BREATH_STEP})
+    records.append({"t": 60000, "e": "end", "out": "kill"})
+    return [records[0]] + sorted(records[1:], key=lambda rec: rec["t"])
+
+
+class Melee(unittest.TestCase):
+    def test_time_without_a_hit_and_steps_before_her_breath(self):
+        self.assertEqual(printed(rs.show_melee, load(chained_pull())), (
+            "MELEE ON A CHAINED BOSS\n"
+            "  0:10.000 .. 0:40.800  1 melee, 5s of 30s without a hit (17%), 1 breath steps\n"
+            "  whole pull: 5s of 30s without a hit (17%), 1 breath steps before her breath; "
+            "her breath hit a melee 1 time(s) chained, 0 free\n"))
+
+    def test_the_window_ends_where_she_drops_under_half(self):
+        text = printed(rs.show_melee, load(chained_pull(under_half_at=30)))
+        self.assertIn("0:10.000 .. 0:30.000  1 melee, 5s of 20s", text)
+        self.assertIn("her breath hit a melee 0 time(s) chained, 1 free", text)
+
+    def test_never_chained(self):
+        self.assertIn("never chained", printed(rs.show_melee, load(pull())))
 
 
 class Stack(unittest.TestCase):

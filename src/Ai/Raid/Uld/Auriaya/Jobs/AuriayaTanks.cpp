@@ -9,6 +9,7 @@
 #include "AiObjectContext.h"
 #include "DBCStores.h"
 #include "EncounterHelpers.h"
+#include "PathGenerator.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -130,6 +131,25 @@ Unit* GetAuriayaLooseSentry(PlayerbotAI* botAI, Player* tank)
 bool InAuriayaSentryTauntReach(Player* tank, Unit* sentry)
 {
     return tank->GetExactDist2d(sentry) <= ULDUAR_AURIAYA_SENTRY_TAUNT_REACH && tank->IsWithinLOSInMap(sentry);
+}
+
+bool GetAuriayaSentryTauntSpot(Player* tank, Unit* sentry, Position& out)
+{
+    G3D::Vector3 const at(sentry->GetPositionX(), sentry->GetPositionY(), sentry->GetPositionZ());
+    PathGenerator path(tank);
+    path.CalculatePath(at.x, at.y, at.z, false);
+
+    // a point below the floor gives a player a straight line that also counts as a normal path
+    if (!(path.GetPathType() & PATHFIND_NORMAL) || (path.GetPathType() & PATHFIND_NOT_USING_PATH) ||
+        path.GetPath().size() < 2)
+        return false;
+
+    if (tank->GetExactDist2d(sentry) > ULDUAR_AURIAYA_SENTRY_TAUNT_REACH)
+        path.ShortenPathUntilDist(at, ULDUAR_AURIAYA_SENTRY_TAUNT_WALK);
+
+    G3D::Vector3 const& end = path.GetPath().back();
+    out.Relocate(end.x, end.y, end.z);
+    return true;
 }
 
 Unit* GetAuriayaOffTankSentry(Player* bot)

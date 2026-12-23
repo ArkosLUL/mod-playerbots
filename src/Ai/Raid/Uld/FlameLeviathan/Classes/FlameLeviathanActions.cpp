@@ -339,41 +339,11 @@ bool FlameLeviathanVehicleAction::FirstAidKit()
     return true;
 }
 
-Aura* FlameLeviathanVehicleAction::TrackBarrels(Unit* target)
-{
-    Aura* own = target->GetAura(SPELL_FL_BLUE_PYRITE_DOT, _vehicleBase->GetGUID());
-    uint8 const stacks = own ? own->GetStackAmount() : 0;
-    int32 const duration = own ? own->GetDuration() : 0;
-    uint32 const now = getMSTime();
-
-    if (target->GetGUID() != _barrelTarget)
-    {
-        _barrelTarget = target->GetGUID();
-        _barrelsInFlight.clear();
-    }
-    else if (own && !_barrelsInFlight.empty() &&
-             (stacks > _lastPyriteStacks || duration > _lastPyriteDurationMs + ULDUAR_FL_PYRITE_LANDING_JUMP_MS))
-    {
-        _barrelLeadMs = std::clamp<uint32>(getMSTimeDiff(_barrelsInFlight.front(), now), ULDUAR_FL_PYRITE_FLIGHT_MIN_MS,
-                                           ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS);
-        size_t const landed =
-            std::min<size_t>(std::max(int(stacks) - int(_lastPyriteStacks), 1), _barrelsInFlight.size());
-        _barrelsInFlight.erase(_barrelsInFlight.begin(), _barrelsInFlight.begin() + landed);
-    }
-
-    _barrelsInFlight.erase(std::remove_if(_barrelsInFlight.begin(), _barrelsInFlight.end(),
-                                          [now](uint32 cast)
-                                          { return getMSTimeDiff(cast, now) >= ULDUAR_FL_PYRITE_FLIGHT_TIMEOUT_MS; }),
-                           _barrelsInFlight.end());
-
-    _lastPyriteStacks = stacks;
-    _lastPyriteDurationMs = duration;
-    return own;
-}
-
 bool FlameLeviathanVehicleAction::DemolisherAction(Unit* target)
 {
-    Aura* own = target ? TrackBarrels(target) : nullptr;
+    bool const onBoss = target && target->GetEntry() == NPC_FLAME_LEVIATHAN;
+    Aura* own = onBoss ? FlameLeviathanTrackBarrels(bot, _vehicleBase, target) : nullptr;
+    std::vector<uint32>& inFlight = Mine(bot).barrels.inFlight;
 
     if (_vehicleBase->HasAura(SPELL_FL_PASSENGER_LOADED))
         return ThrowPassenger(FlameLeviathanBoss(botAI));
@@ -388,13 +358,12 @@ bool FlameLeviathanVehicleAction::DemolisherAction(Unit* target)
 
     char const* barrel = "not boss";
     bool wantBarrel = false;
-    if (target->GetEntry() == NPC_FLAME_LEVIATHAN)
+    if (onBoss)
     {
         uint32 const energy = _vehicleBase->GetPower(POWER_ENERGY);
-        uint32 const stacks = std::min<uint32>((own ? own->GetStackAmount() : 0) + _barrelsInFlight.size(),
-                                               ULDUAR_FL_PYRITE_MAX_STACKS);
+        uint32 const stacks =
+            std::min<uint32>((own ? own->GetStackAmount() : 0) + inFlight.size(), ULDUAR_FL_PYRITE_MAX_STACKS);
         uint32 const reserve = stacks ? FlameLeviathanPyriteReserve(_vehicleBase, target) : 0;
-        uint32 const lead = _barrelLeadMs ? _barrelLeadMs : ULDUAR_FL_PYRITE_FLIGHT_MS;
 
         if (energy < ULDUAR_FL_PYRITE_BARREL_COST)
             barrel = "dry";
@@ -403,8 +372,7 @@ bool FlameLeviathanVehicleAction::DemolisherAction(Unit* target)
             barrel = "burst";
             wantBarrel = true;
         }
-        else if (own && _barrelsInFlight.empty() &&
-                 own->GetDuration() <= int32(lead + ULDUAR_FL_PYRITE_REFRESH_SLACK_MS))
+        else if (FlameLeviathanPyriteRunsOut(bot, own))
         {
             barrel = "refresh";
             wantBarrel = true;
@@ -413,17 +381,12 @@ bool FlameLeviathanVehicleAction::DemolisherAction(Unit* target)
             barrel = "hold";
     }
 
-    SpellInfo const* barrelInfo = sSpellMgr->GetSpellInfo(SPELL_FL_HURL_PYRITE_BARREL);
-    CharmInfo* charm = _vehicleBase->GetCharmInfo();
-    bool const ready = barrelInfo && !_vehicleBase->GetSpellHistory()->HasCooldown(SPELL_FL_HURL_PYRITE_BARREL) &&
-                       !(charm && _vehicleBase->GetSpellHistory()->HasGlobalCooldown(barrelInfo));
-
     bool thrown = false;
-    if (wantBarrel && ready)
+    if (wantBarrel && FlameLeviathanBarrelReady(_vehicleBase))
     {
         thrown = CastVehicle(SPELL_FL_HURL_PYRITE_BARREL, target);
         if (thrown)
-            _barrelsInFlight.push_back(getMSTime());
+            inFlight.push_back(getMSTime());
         else
             barrel = "fail";
     }
@@ -746,6 +709,7 @@ bool FlameLeviathanDriveAction::Execute(Event /*event*/)
         char const* how = pursued ? "kite" : "kite:victim";
         bool const kiting = Kite(boss, how);
         branch(how);
+        ThrowInPassing(boss);
         return kiting;
     }
 
@@ -762,12 +726,14 @@ bool FlameLeviathanDriveAction::Execute(Event /*event*/)
     if (hazard && ClearHazard(hazard, ventDuty ? boss : nullptr))
     {
         branch(HazardBranch(hazard));
+        ThrowInPassing(boss);
         return true;
     }
 
     if (ClearBatteringRam(boss))
     {
         branch("ram");
+        ThrowInPassing(boss);
         return true;
     }
 
@@ -834,6 +800,32 @@ void FlameLeviathanDriveAction::ResetKite()
     _kiteDir = 0;
 
     AI_VALUE(LastMovement&, "last movement").priority = MovementPriority::MOVEMENT_NORMAL;
+}
+
+void FlameLeviathanDriveAction::ThrowInPassing(Unit* boss)
+{
+    if (_vehicleBase->GetEntry() != NPC_SALVAGED_DEMOLISHER)
+        return;
+
+    Aura* own = FlameLeviathanTrackBarrels(bot, _vehicleBase, boss);
+    if (!FlameLeviathanPyriteRunsOut(bot, own) || !_vehicleBase->HasInArc(CAST_ANGLE_IN_FRONT, boss) ||
+        _vehicleBase->GetPower(POWER_ENERGY) < ULDUAR_FL_PYRITE_BARREL_COST ||
+        !FlameLeviathanBarrelReady(_vehicleBase) || FlameLeviathanBarrelCostsBoost(bot, _vehicleBase))
+        return;
+
+    _sight.Invalidate();
+    uint32 const stacks = own->GetStackAmount();
+    int32 const leftMs = own->GetDuration();
+    if (!botAI->CanCastVehicleSpell(SPELL_FL_HURL_PYRITE_BARREL, boss) ||
+        !botAI->CastVehicleSpell(SPELL_FL_HURL_PYRITE_BARREL, boss))
+        return;
+
+    _vehicleBase->GetSpellHistory()->AddCooldown(SPELL_FL_HURL_PYRITE_BARREL, 0, Milliseconds(1000));
+    Mine(bot).barrels.inFlight.push_back(getMSTime());
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "fl.pass",
+                      std::to_string(stacks) + " " + std::to_string(leftMs) + " " +
+                          std::to_string(static_cast<int32>(_vehicleBase->GetExactDist2d(boss))));
 }
 
 Unit* FlameLeviathanDriveAction::NearestCrate(float radius)

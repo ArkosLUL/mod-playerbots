@@ -90,6 +90,7 @@ void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
         state.riders = 0;
         state.catapultSlots = 0;
         state.catapultOpenMs = 0;
+        state.mine.clear();
         return;
     }
 

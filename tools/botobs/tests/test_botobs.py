@@ -966,6 +966,48 @@ class FlameLeviathanReader(unittest.TestCase):
     def test_stack_losses_without_the_probe_have_no_cause(self):
         self.assertEqual(flame_leviathan.stack_losses([("3", 0, 5000), ("0", 5000, 9000)], None), [(5000, 3, 0, None)])
 
+    def test_pyrite_lapses_need_a_gap_longer_than_the_aura(self):
+        landings = [1000, 2000, 3000, 13050, 30000]
+        self.assertEqual(flame_leviathan.pyrite_lapses(landings, gone=60000), [(23050, 4), (40000, 1)])
+        self.assertEqual(flame_leviathan.pyrite_lapses(landings, gone=39000), [(23050, 4)])
+
+    def test_passing_names_what_the_driver_did_as_a_stack_ran_out(self):
+        driver, boss, hull = 1, (1 << 32) | 1, (1 << 32) | 2
+        records = [
+            {"e": "hdr", "v": 19, "ts": 1798020000000, "map": 603, "inst": 62, "diff": 1, "boss": "flame-leviathan",
+             "bin": 1798000000000, "cfg": {}, "roster": [{"g": driver, "n": "Steer", "r": "melee", "c": 1, "h": 0}]},
+            {"t": 0, "e": "unit", "g": boss, "en": flame_leviathan.BOSS_ENTRY, "n": "Flame Leviathan", "b": 1},
+            {"t": 0, "e": "unit", "g": hull, "en": flame_leviathan.DEMOLISHER, "n": "Salvaged Demolisher"},
+        ]
+        for t in range(0, 70001, 500):
+            facing = math.pi if t < 45000 else 0.0
+            records.append({"t": t, "e": "snap", "u": [
+                [boss, 0.0, 0.0, 409.0, 0.0, 90.0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [hull, 40.0, 0.0, 409.0, facing, 100.0, 0, 0, 1, 0, 0, 0, 3, 100],
+                [driver, 40.0, 0.0, 409.0, 0.0, 100.0, 0, 0, 0, 0, 0, 0, 0, 100],
+            ]})
+        records.append({"t": 600, "e": "move", "g": driver, "k": "point", "x": 50.0, "y": 0.0, "z": 409.0, "ok": 1,
+                        "by": flame_leviathan.DRIVE_ACTION, "pr": "forced"})
+        for t, branch in ((0, "station"), (26000, "kite:detour"), (52000, "hazard:fury")):
+            records.append({"t": t, "e": "note", "g": driver, "k": "fl.drive", "txt": branch})
+        for first in (1000, 20000, 40000):
+            records += [{"t": first + step, "e": "dmg", "s": hull, "d": boss, "sp": flame_leviathan.BARREL_HIT, "a": 9000}
+                        for step in range(0, 5000, 1000)]
+        records.append({"t": 48000, "e": "note", "g": driver, "k": "fl.pass", "txt": "5 4600 40"})
+        records.append({"t": 50000, "e": "dmg", "s": hull, "d": boss, "sp": flame_leviathan.BARREL_HIT, "a": 9000})
+        trace = load_lines(records[0], *sorted(records[1:], key=lambda rec: rec["t"]))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            flame_leviathan.show_passing(trace)
+        self.assertEqual(out.getvalue().splitlines()[3:], [
+            "   0:34.000  Steer           5 stacks lost kiting, with him in reach and in front",
+            "   1:00.000  Steer           6 stacks lost dodging",
+            "   0:48.000  Steer          threw in passing at 40 yd, 5 stacks with 4600 ms left: landed 2.0 s later",
+            "",
+            "  score: 1:10.000 stacks lost kiting 1 dodging 1 (in reach and in front 1) other 1"
+            " | barrels in passing 1 landed 1",
+        ])
+
     def test_span_shares_clip_to_the_window(self):
         spans = [("burst", 0, 2000), ("hold", 2000, 10000)]
         self.assertEqual(flame_leviathan.span_shares(spans, 1000, 5000), {"burst": 0.25, "hold": 0.75})
