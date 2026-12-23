@@ -3516,9 +3516,10 @@ proposal of the study is agreed.
       Leviathan (1, 2), Razorscale (3), Auriaya (4), Hodir (10), XT-002 (13)
       and the Assembly of Iron (12) at 25 man, hard mode where there is one.
     - **Round B**, window 213, built while 212 runs: Thorim (5, 6; 60 pulls),
-      Algalon (14), Mimiron (11), Freya (15), Vezax (7, 8).
-    Before figures: window 198's Ulduar pulls, 209's for Sindragosa. The study's
-    round two (19-23) waits for its own order. Not in it: the Lich King,
+      Algalon (14), Mimiron (11), Freya (15), Vezax (7, 8), and the Lich King
+      r38 (402, 403) at 25H and 25N.
+    Before figures: window 198's Ulduar pulls, 209's for Sindragosa and the Lich
+    King. The study's round two (19-23) waits for its own order. Not in it:
     Putricide and Malygos' speed kill, each waiting for a user answer.
 401. **Two 25H overhead recordings, the Lich King's turned 90 degrees to the
     right** (2026-12-23, the user), one pull each on pool `icch31`. A recording may run
@@ -3529,11 +3530,15 @@ proposal of the study is agreed.
       picture, 86% in the old view).
     - Sindragosa on window 212's build (r31), once 60 raids or fewer are left,
       at her old angle ("Keep old angle for her"): no `--at` or `--height`.
+    - The Lich King again on window 213's build (r38), the same day's order
+      ("also make a recording after the new build with changes"), the turned view
+      above, once 60 raids or fewer are left.
 402. **Lich King feedback on the turned recording** (2026-12-23, the user; pull
     `631_1_the-lich-king_1798017519`, r37, video time = trace time + 10 s).
-    For r38, whose start and window wait for the user's go. Measured over it and
-    window 209's 30 pulls at 25H. A snapshot row equal to the unit's last full
-    one is written as `[guid]` alone: carry the last full row forward.
+    For r38, built now and tested in window 213 at 25H and 25N (the user: "Yes to
+    both"). Measured over it and window 209's 30 pulls at 25H. A snapshot row
+    equal to the unit's last full one is written as `[guid]` alone: carry the
+    last full row forward.
     - **Traps** ("walking in direction of their next step"): when a trap makes
       the raid step on, nobody dodges it separately, everyone walks straight to
       his next place. A trap arms after 5 s. The dodge stays for a trap that
@@ -3570,10 +3575,10 @@ proposal of the study is agreed.
       Hymn of Hope or Divine Hymn from 8 s before Infest until it is healed
       off, healers finish their cast before leaving a trap, a slide as short
       as the traps allow, Infest healed first.
-    - **Open, with the user:** damage on him stops at about 71% while Infest is
-      up or due within 5 s, 10 s at most, and never past the next Shambling's
-      summon (recommended yes). Not the 72% hold 323 dropped, which waited for
-      Shamblings to die.
+    - **Stop at 70% for Infest** (the user: yes): damage on him stops at about 71%
+      (lane may tune) while Infest is up or due within 5 s, 10 s at most, and
+      never past the next Shambling's summon. Not the 72% hold 323 dropped,
+      which waited for Shamblings to die.
     - r38 also takes window 209's two back-outs: steps from 85%, 5.5 s apart, and
       backing up only from 120° off.
 403. **Lich King, two more points** (2026-12-23, the user), for r38 with 402,
