@@ -101,6 +101,45 @@ class Phases(unittest.TestCase):
             "  0:50.000 .. 0:50.000  ground from 49.0%, final\n"))
 
 
+def landing_pull() -> list[dict]:
+    """A first landing the caster walks through, then a second where she drops under 50% halfway and
+    the caster stands from there on. He deals 1000 a second walking, 5000 standing."""
+    records = [rec for rec in pull() if rec.get("e") in ("hdr", "unit", "pull")]
+    dealt = 0
+    for second in range(100):
+        t = second * 1000
+        down = 10 <= second < 50 or second >= 60
+        free = second >= 80
+        walking = not free
+        dealt += 1000 if walking else 5000
+        records.append({"t": t, "e": "snap", "u": [
+            [CASTER, 585.0, -193.0, 391.5, 0, 100, 100, RAZORSCALE, 1 if walking else 0, 0, 0, dealt, 0, 0],
+            [HEALER, 585.0, -193.0, 391.5, 0, 100, 100, 0, 0, 0, 0, 0, 0, 0],
+            [RAZORSCALE, 585.4, -173.5, 391.6 if down else 475.2, 0, 49.0 if free else 80.0, 0, TANK, 0, 0, 0, 0, 0, 0],
+        ]})
+    records.append({"t": 99500, "e": "death", "g": HEALER, "killer": GUARDIAN, "x": 585.0, "y": -193.0, "z": 391.5,
+                    "rewind": [[99400, GUARDIAN, 0, 4982]]})
+    records.append({"t": 100000, "e": "end", "out": "kill"})
+    return records
+
+
+class Landings(unittest.TestCase):
+    def test_walking_and_damage_split_where_she_drops_under_half(self):
+        self.assertEqual(printed(rs.show_landings, load(landing_pull())), (
+            "LANDINGS\n"
+            "  1  0:10.000 .. 0:49.000  from 80.0%, knockdown\n"
+            "     chained   39s  ranged moving 100%, 1 of 1 over 60%, 1,000 damage a second each; healers moving 0%\n"
+            "  2  1:00.000 .. 1:39.000  from 80.0%, final\n"
+            "     chained   20s  ranged moving  95%, 1 of 1 over 60%, 1,200 damage a second each; healers moving 0%\n"
+            "     free      19s  ranged moving   0%, 0 of 1 over 60%, 5,000 damage a second each; healers moving 0%\n"
+            "  2 landing(s); ranged and healer deaths: adds 1\n"))
+
+    def test_a_landing_reached_under_half_has_no_chained_part(self):
+        records = [rec for rec in landing_pull() if not (rec.get("e") == "snap" and 60000 <= rec["t"] < 80000)]
+        text = printed(rs.show_landings, load(records))
+        self.assertIn("  2  1:20.000 .. 1:39.000  from 49.0%, final\n     free ", text)
+
+
 class Stack(unittest.TestCase):
     def test_walk_onto_a_live_patch_is_counted(self):
         self.assertEqual(printed(rs.show_stack, load(pull())), (

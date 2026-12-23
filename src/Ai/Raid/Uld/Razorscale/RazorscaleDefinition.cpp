@@ -68,7 +68,7 @@ bool NearRazorscale(PlayerbotAI* botAI)
 {
     return botAI->GetBot()->GetExactDist(RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X,
                                          RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y,
-                                         RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_Z) <=
+                                         RazorscaleBossHelper::RAZORSCALE_LANDING_Z) <=
            ULDUAR_RAZORSCALE_NEAR_RADIUS;
 }
 

@@ -57,17 +57,26 @@ bot stands, not from the patch (`MoveAway` and `MoveTo` both step by a distance)
 centre needs the whole radius. Both release the moment the tank
 drags her clear, so nobody stands out the patch's full life. A permanent veto here is the freeze bug.
 
-**The ranged stack walks to a slot, never onto a patch.** A ranged bot outside the stack circle
-(12 yd round the arena centre; at her first landing 18 yd round a point 20 yd off it on Y, so everyone
-stands behind her) walks to its own slot on it,
-bearing from its place in the group (`GetRazorscaleRangedStackSpot`). Window 5 put all 14 ranged
-and healers on one spot, and a patch there killed 9 of them 14 times. The slot turns along the circle,
-up to a quarter turn each way, off any patch the
-dodge would move the bot out of, at the spot or on the walk; if none is clear the bot stays put. The
-dodge fires on `GetDistance2d`, which subtracts both combat reaches: ~10 yd from a patch's centre,
-not 7. So the spot clears `DEVOURING_FLAME_CLEAR_RADIUS` + both reaches +
-`DEVOURING_FLAME_STAND_MARGIN`; short of that the dodge steps the bot off and the stack walk takes it
-straight back, every tick.
+**Ranged and healers hold still while she is chained.** Every landing is at
+(585.401, −173.543, 391.642), facing north. From her descent until she takes off
+or stays down, a bot 14.5-25 yd from there and outside the breath cone holds;
+any other walks once to the nearest of 17 stands 20 yd out, every 15° from 60°
+off her facing round behind her (`FindRazorscaleStand`). Inside 13.5 yd (her
+reach is 10) the generic `flee` moves a caster off again: that and the false
+cone below kept ranged on the 12 yd ring walking 80% of a landing, at half a
+standing caster's damage. On permanent ground the stands follow her live spot
+and facing while she is within 5 yd of the landing point; once the main tank has
+drawn her off, as in most pulls, ranged walk to the stack ring, 12 yd round the
+arena centre, each to a slot from its place in the group
+(`FindRazorscaleStackSpot`): on one shared spot a patch once killed 9 of 14.
+
+**No stand or slot, nor the walk to it, touches a patch the dodge would move the
+bot out of.** A slot turns up to a quarter turn along the ring for that; with
+none clear the bot stays put. The dodge fires on `GetDistance2d`, which
+subtracts both combat reaches: ~10 yd from a patch's centre, not 7. So the spot
+clears `DEVOURING_FLAME_CLEAR_RADIUS` + both reaches +
+`DEVOURING_FLAME_STAND_MARGIN`; short of that the dodge steps the bot off and
+the walk takes it straight back, every tick.
 
 **The per-tick lookups go through one scan.** `RazorscaleScan` is the
 [per-bot `getMSTime()`-stamped scan](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid),
@@ -95,9 +104,13 @@ sets the Moon, or, under a human main tank, a bot assist tank of index 0-2 (`RAZ
 While she flies, a bot more than `RAZORSCALE_ARENA_LEASH_MARGIN` (25 yd) past the arena edge (30 yd
 round (587.54, -175.04)) walks back to 10 yd inside it before anything else.
 
-**Flame Breath** is a grounded-only frontal cone (`FLAME_BREATH_CONE` π/2, out to 40 yd). The main
-tank and assist tank 0 hold the boss and eat it; anyone else in it sidesteps the shortest way out at
-its current range.
+**Flame Breath** is a grounded-only frontal cone, 75° in `spell_cone` and dodged
+as 90° (`FLAME_BREATH_CONE`) out to 40 yd. The main tank and assist tank 0 hold
+the boss and eat it; anyone else in it sidesteps the shortest way out at its
+current range. **Chained, she faces east and turns north only to breathe**, 30.8
+s after Stun Self (62794): hits at 33.3 s, Wing Buffet at 34, take-off at 38. So
+ranged ignore a chained boss's facing unless she is casting; melee still dodge
+the empty east cone.
 
 **Flame Buffet** (64016, 64023 in 25-man) comes only at permanent ground, 10 s in and every 8 s after:
 each cast gives every raider a stack of +1000 (+1500 in 25-man) Fire damage taken for 60 s, so the stacks
@@ -116,27 +129,28 @@ beside him (585.67, −100.0, 391.6), nothing hostile on the ground within
 140 yd. A wipe despawns her and the whole expedition, harpoons included, for
 20 s; his gossip coming back is the reset.
 
-**Done** on round 1's stack slots (`3a3e4866c`): kills with 0 deaths on all
-three roster designs at 25 (window 7) and at 10 (window 8), then 10 of 10
-clean per design under the 8-of-10 rule (windows 54, 67b). Baseline after the
-upstream merge (window 106, `891b80df7`): 15 of 15 clean, median 0 deaths,
-median kill 6:26 (9:10 on the builds before it).
+**Done** at 8 of 10 clean per roster design, met since `3a3e4866c`, with
+0-death kills at both raid sizes. Baseline on `9aed8c1b4` (25-man, item level
+226, 30 pulls): 30 kills, all clean, median 6:31, 11 deaths (8 ranged or
+healers to adds, 2 to Devouring Flame, 1 melee to her), a third landing in 3
+pulls. Ranged walked 80% of the first landing at 4.1K damage a second each,
+77% of the second's chained part at 3.7K.
 
 **Open:**
 
-- The slot pick ignores Flame Breath's cone: 2-5 of the 14 slots fall in it at
-  a knockdown, where `razorscale flame breath action` fights the stack walk. No
-  death came of it.
-- The first-landing stack (`IsRazorscaleAtFirstLanding`, (588, −166)) never
-  held in window 5's pulls, so that branch is untested.
-- Untested against Flame Buffet: every pull above predates it.
+- The stands are unproven: back them out if ranged deaths to fire or adds rise.
+- Chained, melee still sidestep the cone in the east, where nothing is cast
+  (~160 steps a pull). Holding them like ranged is untried.
 
 ## What a trace answers
 
-`tools/botobs/bosses/razorscale.py <trace>`, no probes: `--phases` air and ground stretches with her
-health; `--stack` per ground phase, where the stack walk sent ranged and healers (spots, and walks
-ending within 10 yd of a live patch); `--fire` Devouring Flame damage by role, air and ground;
-`--deaths` deaths by mechanic and phase.
+`tools/botobs/bosses/razorscale.py <trace>`, no probes: `--landings` per
+landing, its chained and free part, the share ranged walked and their damage a
+second, then ranged and healer deaths by source; `--phases` air and ground
+stretches with her health; `--stack` per ground phase, where the stack walk sent
+ranged and healers (spots, and walks ending within 10 yd of a live patch);
+`--fire` Devouring Flame damage by role, air and ground; `--deaths` deaths by
+mechanic and phase. `--summary` is the landings and the deaths.
 
 ## What it costs
 

@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <list>
 #include <vector>
 
@@ -25,18 +26,35 @@ using namespace EncounterHelpers;
 
 namespace UldRazorscale
 {
-bool IsRazorscaleAtFirstLanding(Unit* boss)
-{
-    return std::fabs(boss->GetPositionX() - RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_X) <
-               RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_TOLERANCE &&
-           std::fabs(boss->GetPositionY() - RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_Y) <
-               RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_TOLERANCE &&
-           std::fabs(boss->GetPositionZ() - RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_Z) <
-               RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_Z_TOLERANCE;
-}
-
 namespace
 {
+
+bool GetRazorscaleLandingStance(Unit* boss, Position& stance)
+{
+    using Helper = RazorscaleBossHelper;
+
+    if (!Helper::IsGroundPhaseFor(boss))
+    {
+        stance.Relocate(Helper::RAZORSCALE_LANDING_X, Helper::RAZORSCALE_LANDING_Y, Helper::RAZORSCALE_LANDING_Z,
+                        Helper::RAZORSCALE_LANDING_FACING);
+        return true;
+    }
+
+    if (boss->GetExactDist2d(Helper::RAZORSCALE_LANDING_X, Helper::RAZORSCALE_LANDING_Y) >
+        Helper::RAZORSCALE_LANDING_TOLERANCE)
+        return false;
+
+    stance = boss->GetPosition();
+    return true;
+}
+
+bool IsOnRazorscaleStand(Player* bot, Position const& stance)
+{
+    float const distance = bot->GetExactDist2d(&stance);
+    return distance >= RazorscaleBossHelper::RAZORSCALE_STAND_MIN &&
+           distance <= RazorscaleBossHelper::RAZORSCALE_STAND_MAX &&
+           !stance.HasInArc(RazorscaleBossHelper::FLAME_BREATH_CONE, bot);
+}
 
 float RazorscaleStackSlotAngle(Player* bot)
 {
@@ -53,9 +71,7 @@ float RazorscaleStackSlotAngle(Player* bot)
     return 0.0f;
 }
 
-}
-
-bool GetRazorscaleRangedStackSpot(Player* bot, float x, float y, float radius, Position& spot)
+std::vector<HazardCircle> CollectFlamesOnTheWay(Player* bot, float x, float y, float radius)
 {
     using Helper = RazorscaleBossHelper;
 
@@ -74,7 +90,55 @@ bool GetRazorscaleRangedStackSpot(Player* bot, float x, float y, float radius, P
                                                       flame->GetObjectSize());
     }
 
+    return flames;
+}
+
+bool IsFouledByFlames(Player* bot, Position const& candidate, std::vector<HazardCircle> const& flames)
+{
     Position const from = bot->GetPosition();
+    return std::any_of(flames.begin(), flames.end(),
+        [&](HazardCircle const& flame)
+        {
+            return candidate.GetExactDist2d(flame.first.GetPositionX(), flame.first.GetPositionY()) <
+                       flame.second + RazorscaleBossHelper::DEVOURING_FLAME_STAND_MARGIN ||
+                   SegmentCrossesCircle(from, candidate, flame);
+        });
+}
+
+bool FindRazorscaleStand(Player* bot, Position const& stance, Position& spot)
+{
+    using Helper = RazorscaleBossHelper;
+
+    float const x = stance.GetPositionX();
+    float const y = stance.GetPositionY();
+    std::vector<HazardCircle> const flames = CollectFlamesOnTheWay(bot, x, y, Helper::RAZORSCALE_STAND_RADIUS);
+
+    float best = std::numeric_limits<float>::max();
+    for (int i = 0; i < Helper::RAZORSCALE_STANDS; ++i)
+    {
+        float const angle = stance.GetOrientation() + Helper::RAZORSCALE_STAND_FIRST_BEARING +
+                            static_cast<float>(i) * Helper::RAZORSCALE_STAND_STEP;
+        Position const candidate(x + std::cos(angle) * Helper::RAZORSCALE_STAND_RADIUS,
+                                 y + std::sin(angle) * Helper::RAZORSCALE_STAND_RADIUS, stance.GetPositionZ());
+
+        float const distance = bot->GetExactDist2d(&candidate);
+        if (distance >= best || IsFouledByFlames(bot, candidate, flames))
+            continue;
+
+        best = distance;
+        spot = candidate;
+    }
+
+    return best < std::numeric_limits<float>::max();
+}
+
+bool FindRazorscaleStackSpot(Player* bot, Position& spot)
+{
+    constexpr float x = RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X;
+    constexpr float y = RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y;
+    constexpr float radius = RazorscaleBossHelper::RAZORSCALE_RANGED_STACK_RADIUS;
+
+    std::vector<HazardCircle> const flames = CollectFlamesOnTheWay(bot, x, y, radius);
     float const slot = RazorscaleStackSlotAngle(bot);
 
     constexpr int TURN_STEPS = 6;
@@ -89,15 +153,7 @@ bool GetRazorscaleRangedStackSpot(Player* bot, float x, float y, float radius, P
             float const angle = slot + sign * static_cast<float>(i) * TURN_STEP;
             Position const candidate(x + std::cos(angle) * radius, y + std::sin(angle) * radius, bot->GetPositionZ());
 
-            bool const fouled = std::any_of(flames.begin(), flames.end(),
-                [&](HazardCircle const& flame)
-                {
-                    return candidate.GetExactDist2d(flame.first.GetPositionX(), flame.first.GetPositionY()) <
-                               flame.second + Helper::DEVOURING_FLAME_STAND_MARGIN ||
-                           SegmentCrossesCircle(from, candidate, flame);
-                });
-
-            if (!fouled)
+            if (!IsFouledByFlames(bot, candidate, flames))
             {
                 spot = candidate;
                 return true;
@@ -106,6 +162,26 @@ bool GetRazorscaleRangedStackSpot(Player* bot, float x, float y, float radius, P
     }
 
     return false;
+}
+
+}
+
+bool IsRazorscaleRangedMoveDue(Player* bot, Unit* boss)
+{
+    Position stance;
+    if (GetRazorscaleLandingStance(boss, stance))
+        return !IsOnRazorscaleStand(bot, stance);
+
+    return bot->GetDistance2d(RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X,
+                              RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y) >
+           RazorscaleBossHelper::RAZORSCALE_RANGED_STACK_RADIUS;
+}
+
+bool FindRazorscaleRangedSpot(Player* bot, Unit* boss, Position& spot)
+{
+    Position stance;
+    return GetRazorscaleLandingStance(boss, stance) ? FindRazorscaleStand(bot, stance, spot)
+                                                    : FindRazorscaleStackSpot(bot, spot);
 }
 
 bool IsRazorscaleFlyingAlone(PlayerbotAI* botAI)
@@ -237,25 +313,6 @@ bool IsRazorscaleGroundedMoveDue(PlayerbotAI* botAI, Player* bot)
     if (PlayerbotAI::IsMelee(bot))
         return false;
 
-    if (PlayerbotAI::IsRanged(bot))
-    {
-        constexpr float initialLandingRadius = 14.0f;
-
-        if (IsRazorscaleAtFirstLanding(boss))
-        {
-            float adjustedCenterX = RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X;
-            float adjustedCenterY = RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y -
-                                    RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_STACK_OFFSET_Y;
-
-            float distanceToAdjustedCenter = bot->GetDistance2d(adjustedCenterX, adjustedCenterY);
-            return distanceToAdjustedCenter > initialLandingRadius;
-        }
-
-        float distanceToCenter = bot->GetDistance2d(RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X,
-                                                    RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y);
-        return distanceToCenter > RazorscaleBossHelper::RAZORSCALE_RANGED_STACK_RADIUS;
-    }
-
-    return false;
+    return PlayerbotAI::IsRanged(bot) && IsRazorscaleRangedMoveDue(bot, boss);
 }
 }

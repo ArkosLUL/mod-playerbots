@@ -15,9 +15,9 @@ class Unit;
 
 namespace UldRazorscale
 {
-bool IsRazorscaleAtFirstLanding(Unit* boss);
+bool IsRazorscaleRangedMoveDue(Player* bot, Unit* boss);
 
-bool GetRazorscaleRangedStackSpot(Player* bot, float x, float y, float radius, Position& spot);
+bool FindRazorscaleRangedSpot(Player* bot, Unit* boss, Position& spot);
 
 bool IsRazorscaleFlyingAlone(PlayerbotAI* botAI);
 
