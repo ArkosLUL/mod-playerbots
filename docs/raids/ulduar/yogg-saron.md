@@ -2502,7 +2502,7 @@ roster's: pets, DoTs and splash 12-13k/s against A's 20-22k (no beast mastery
 hunter, no cat).
 
 **Tanks dead within 4 s** (`--ahead --window`, the 60 pulls of `2cc158057`,
-`a6f55f9cc` and `c3e49916e`): in 28 of them, 18 of those killed, a tank fell from
+`a6f55f9cc` and `9aed8c1b4`): in 28 of them, 18 of those killed, a tank fell from
 60% health or more to dead in phase 3 with 70% of the raid up. 38 deaths, a
 median 5 hits in 2.8 s for 83k, a pull's first at a median +180 s. A cast heal
 for the tank was under way at 37% of the Guardians' hits. Healers had 63% mana at

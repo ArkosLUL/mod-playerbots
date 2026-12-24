@@ -19,13 +19,14 @@ around the fourth beacon, whether Yogg is dead or not.
 **Rosters.** Tanks: A paladin + death knight, B warrior + bear, C paladin + bear. Healers: A paladin, disc priest, shaman,
 druid; B paladin, disc and holy priest, shaman; C disc and holy priest, shaman, druid.
 
-**Status** (60 pulls: 20 on `2cc158057`, 10 on `a6f55f9cc`, 30 on `c3e49916e`; the first two 2026-12-06, the last
+**Status** (60 pulls: 20 on `2cc158057`, 10 on `a6f55f9cc`, 30 on `9aed8c1b4`; the first two 2026-12-06, the last
 2026-12-20): 46 kills, 23 in either half. A 15 of 20, B 15 of 21, C 16 of 19. Only 25-man ran.
 
 **Open failures, ranked**
 
 1. Tanks dead from 60% or more within 4 s in phase 3: 38 deaths in 28 of 60 pulls (A 9, B 11, C 8), warriors 12,
-   paladins 11, bears 10, death knights 5; the pull's first at a median +180 s. 18 of those 28 killed, 28 of the other 32. Round 1.
+   paladins 11, bears 10, death knights 5; the pull's first at a median +180 s. 18 of those 28 killed, 28 of the
+   other 32. Round 1.
 2. Yogg not under 12% by +150 s: no bug found in the old loop.
 3. Before phase 3: Shadow Nova on the melee, the odd wipe to Dark Volley.
 4. In phase 3 before the first tank death: a fresh Guardian on a raider.
@@ -54,7 +55,7 @@ Leads, not picked: the boss doc's "Open leads".
 
 **Open questions.** None.
 
-## Round 1 (HEAD `3fbba1a0e`, judged on the 60 pulls above, changed)
+## Round 1 (HEAD `9b29c1e7d`, judged on the 60 pulls above, changed)
 
 **Task.** `g-predict.PLAN.md` part 2: the shared predictive tank healing at Yogg-Saron, phase 3.
 
