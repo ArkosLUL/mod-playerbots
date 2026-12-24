@@ -97,6 +97,15 @@ public:
     bool IsActive() override;
 };
 
+class AuriayaSentryCooldownTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "auriaya sentry cooldown trigger";
+
+    AuriayaSentryCooldownTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AuriayaAntiFearTrigger : public RaidAntiFearTrigger
 {
 public:

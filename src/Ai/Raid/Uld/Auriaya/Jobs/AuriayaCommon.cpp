@@ -55,6 +55,20 @@ struct AuriayaRoomScan
 
 thread_local AuriayaRoomScan auriayaRoomScan;
 
+Unit* FindAuriayaAbove(Player* bot)
+{
+    if (bot->GetPositionZ() >= ULDUAR_AURIAYA_AXIS_Z_PATHING_ISSUE_DETECT)
+        return nullptr;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, NPC_AURIAYA, ULDUAR_AURIAYA_ROOM_SEARCH_RADIUS);
+
+    // Vezax's room is right below hers, without the combat check a raid in there gets teleported up
+    auto const boss = std::find_if(found.begin(), found.end(),
+                                   [](Creature* creature) { return creature->IsAlive() && creature->IsInCombat(); });
+    return boss != found.end() ? *boss : nullptr;
+}
+
 AuriayaRoomScan& RefreshedAuriayaRoomScan(PlayerbotAI* botAI)
 {
     uint32 const now = getMSTime();
@@ -66,11 +80,12 @@ AuriayaRoomScan& RefreshedAuriayaRoomScan(PlayerbotAI* botAI)
     auriayaRoomScan.atMs = now;
 
     std::vector<Unit*> const found = CollectPossibleTargetsByEntry(botAI->GetBot(), NPC_AURIAYA);
-    if (found.empty())
+    Unit* boss = found.empty() ? FindAuriayaAbove(botAI->GetBot()) : found.front();
+    if (!boss)
         return auriayaRoomScan;
 
-    auriayaRoomScan.boss = found.front()->GetGUID();
-    for (Unit* pool : CollectAuriayaEssencePools(found.front(), ULDUAR_AURIAYA_ROOM_SEARCH_RADIUS))
+    auriayaRoomScan.boss = boss->GetGUID();
+    for (Unit* pool : CollectAuriayaEssencePools(boss, ULDUAR_AURIAYA_ROOM_SEARCH_RADIUS))
         auriayaRoomScan.pools.push_back(pool->GetGUID());
 
     return auriayaRoomScan;

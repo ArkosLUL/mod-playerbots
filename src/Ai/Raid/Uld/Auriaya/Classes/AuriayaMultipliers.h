@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ULDMULTIPLIERS_AURIAYA_H
 #define PLAYERBOTS_ULDMULTIPLIERS_AURIAYA_H
 
+#include "Multiplier.h"
 #include "RaidAntiFear.h"
 
 class AuriayaAntiFearTotemGuardMultiplier : public RaidAntiFearTotemGuardMultiplier
@@ -19,6 +20,13 @@ public:
 
 protected:
     bool FearWindowActive() override;
+};
+
+class AuriayaFloorReachHoldMultiplier : public Multiplier
+{
+public:
+    AuriayaFloorReachHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "auriaya floor reach hold") {}
+    float GetValue(Action* action) override;
 };
 
 #endif

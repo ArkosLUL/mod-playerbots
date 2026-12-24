@@ -125,7 +125,13 @@ class Sentries(unittest.TestCase):
         self.assertEqual(printed(au.show_sentries, load(pull(True))), (
             "SENTRIES\n"
             "  dead at 0:24.000, the end alive\n"
-            "  longest with a living one on nobody: 12s from 0:16.000\n"))
+            "  longest with a living one on nobody: 12s from 0:16.000\n"
+            "  cooldowns on them: none\n"))
+
+    def test_the_cooldowns_spent_on_them(self):
+        records = pull(True) + [{"t": t, "e": "note", "g": CASTER, "k": "auriaya.burst", "txt": name}
+                                for t, name in ((15000, "starfall"), (16000, "bladestorm"), (17000, "starfall"))]
+        self.assertIn("  cooldowns on them: starfall 2, bladestorm 1\n", printed(au.show_sentries, load(records)))
 
 
 class Floor(unittest.TestCase):
@@ -138,14 +144,21 @@ class Floor(unittest.TestCase):
         records = pull(True) + [self.walk(6000, 412.3)]
         self.assertEqual(printed(au.show_floor, load(records)), (
             "UNDER THE FLOOR\n"
-            "  bots 0, 0s together; walks to a Sentry aimed there 0 of 1\n"))
+            "  bots 0, 0s together; walks aimed there 0 of 1; reach walks held 0\n"))
 
     def test_a_fallen_off_tank_and_the_walk_that_did_it(self):
         records = pull(True, z=-27.7) + [self.walk(6000, 412.3), self.walk(6500, -27.7)]
         self.assertEqual(printed(au.show_floor, load(records)), (
             "UNDER THE FLOOR\n"
             "  Bruin (tank) 0:00.000 .. 0:30.000, 30s\n"
-            "  bots 1, 30s together; walks to a Sentry aimed there 1 of 2\n"))
+            "  bots 1, 30s together; walks aimed there 1 of 2, auriaya sentry taunt action 1; reach walks held 0\n"))
+
+    def test_a_reach_walk_aimed_there_and_one_held(self):
+        records = pull(True) + [self.walk(6000, -27.7) | {"by": "reach melee"},
+                                {"t": 6500, "e": "veto", "g": CASTER, "m": au.FLOOR_HOLD, "a": "reach spell"}]
+        self.assertEqual(printed(au.show_floor, load(records)), (
+            "UNDER THE FLOOR\n"
+            "  bots 0, 0s together; walks aimed there 1 of 1, reach melee 1; reach walks held 1\n"))
 
     def test_a_fallen_sentry_counts_apart_and_only_while_it_lives(self):
         records = pull(True)
@@ -155,7 +168,7 @@ class Floor(unittest.TestCase):
         self.assertEqual(printed(au.show_floor, load(records)), (
             "UNDER THE FLOOR\n"
             "  a Sentry 0:20.000 .. 0:24.000, 4s\n"
-            "  bots 0, 0s together; walks to a Sentry aimed there 0 of 0\n"))
+            "  bots 0, 0s together; walks aimed there 0 of 0; reach walks held 0\n"))
 
 
 class Deaths(unittest.TestCase):
