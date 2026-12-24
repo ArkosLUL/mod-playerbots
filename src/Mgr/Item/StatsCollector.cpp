@@ -642,6 +642,9 @@ struct ScriptedProcValue
     float directValue = 0.0f;
 };
 
+constexpr uint32 SPELL_DEATHFROST_ENCHANT_AURA = 46662;
+constexpr uint32 SPELL_BLACK_MAGIC_ENCHANT_AURA = 59630;
+
 constexpr ScriptedProcValue SCRIPTED_PROC_VALUES[] = {
     // Idol of Mutilation: Agile in cat form, Evasion in bear form, 70% proc chance.
     {67353, 67355, ScriptedProcClassMask(CLASS_DRUID), CollectorType::MELEE_DMG, 0.7f},
@@ -651,6 +654,8 @@ constexpr ScriptedProcValue SCRIPTED_PROC_VALUES[] = {
     {71903, 73422, 0, CollectorType(0), 0.4f},
     // Val'anyr: a 10% proc on heal gives an absorb shield. This row values it as +100 heal power.
     {64415, 0, 0, CollectorType::SPELL_HEAL, 1.0f, STATS_TYPE_HEAL_POWER, 100.0f},
+    {SPELL_DEATHFROST_ENCHANT_AURA, 0, 0, CollectorType::RANGED, 1.0f, STATS_TYPE_ATTACK_POWER, 8.0f},
+    {SPELL_BLACK_MAGIC_ENCHANT_AURA, 0, 0, CollectorType::RANGED, 1.0f, STATS_TYPE_HASTE, 30.0f},
 };
 
 void StatsCollector::CollectScriptedProcBuff(uint32 procSpellId, uint32 buffSpellId, float multiplier)

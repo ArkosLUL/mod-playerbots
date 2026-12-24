@@ -48,6 +48,11 @@ fork replaced and is deliberately not ported: it would block the sim's epic gems
   bounded both ways: below 189 Deathfrost (melee plus spell proc) takes its slots; above ~204 on
   sim weights, blood death knights not tanking drop Fallen Crusader (fixed 75 Strength) for it
   (unholy at ~229).
+- **Hunter weapon procs.** wowsim puts 1 DPS at 0.7-1.6 AP for raid-geared AP damage dealers, so the
+  14 above overvalues every flat damage proc. `SCRIPTED_PROC_VALUES` therefore fixes two enchant auras
+  for hunters: Deathfrost (46662) at 8 AP, its 6 DPS, or it beats +26 Agility on one-handers; and
+  Black Magic (59630) at 30 haste, its 250 at the ~12% uptime raid traces show (auto and ranged-class
+  shots don't trigger it), or it takes beast mastery two-handers and marksmanship one-handers.
 - The enchant tie-break in `ApplyEnchantAndGemsNew` is `score > bestScore` (strict), so a
   zero-scoring candidate cannot win a slot by iteration order.
 
