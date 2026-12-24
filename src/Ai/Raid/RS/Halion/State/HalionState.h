@@ -92,7 +92,10 @@ struct HalionDragon
     float healthPct = 100.0f;
     bool active = false;
     bool breathing = false;
+    bool casting = false;
     bool released = false;
+    uint32 castFromMs = 0;
+    uint32 castToMs = 0;
     uint32 activeMs = 0;
     uint32 heldMs = 0;
     uint32 firstVictimMs = 0;
@@ -107,6 +110,7 @@ struct HalionCutter
     RaidObs::ObsValue<bool> firing{"hal.cutter"};
     uint32 readMs = 0;
     uint32 shotMs = 0;
+    uint32 dueMs = 0;
     uint32 sampleMs = 0;
     float sampleBearing = 0.0f;
 };

@@ -53,6 +53,7 @@ Player* HolderOf(HalionState const& state, Player* bot, Duty job);
 void DealPlaces(HalionPlaces& places, std::vector<ObjectGuid> const& crew);
 
 Cutter CutterNow(HalionState const& state, uint32 now);
+uint32 NextVolleyMs(HalionState const& state);
 RsHalionPlan::Volley VolleyOf(HalionState const& state, uint32 now);
 
 void NoteDerived(Player* bot, char const* key, std::string const& value);

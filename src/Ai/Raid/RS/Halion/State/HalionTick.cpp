@@ -76,6 +76,18 @@ bool Breathing(Creature* dragon)
     return false;
 }
 
+void ReadCast(HalionDragon& dragon, Creature* unit, uint32 now)
+{
+    bool const casting = unit->HasUnitState(UNIT_STATE_CASTING);
+    if (casting && !dragon.casting)
+        dragon.castFromMs = now;
+
+    if (casting)
+        dragon.castToMs = now;
+
+    dragon.casting = casting;
+}
+
 void ReadDragon(HalionDragon& dragon, Creature* unit, bool active, uint32 now)
 {
     if (!unit || !active)
@@ -97,6 +109,7 @@ void ReadDragon(HalionDragon& dragon, Creature* unit, bool active, uint32 now)
     dragon.at = At(unit);
     dragon.healthPct = unit->GetHealthPct();
     dragon.breathing = Breathing(unit);
+    ReadCast(dragon, unit, now);
     Unit* victim = unit->GetVictim();
     dragon.facing = victim ? unit->GetAbsoluteAngle(victim) : unit->GetOrientation();
     ObjectGuid const guid = victim ? victim->GetGUID() : ObjectGuid::Empty;
@@ -129,8 +142,9 @@ void ReadRate(HalionCutter& cutter, float bearing, uint32 now)
     cutter.sampleBearing = bearing;
 }
 
-void ReadCutter(HalionCutter& cutter, Creature* carrier, bool heroic, uint32 now)
+void ReadCutter(HalionState& state, Creature* carrier, bool heroic, uint32 now)
 {
+    HalionCutter& cutter = state.cutter;
     Vehicle* vehicle = carrier ? carrier->GetVehicleKit() : nullptr;
     Unit* orb = nullptr;
     bool firing = false;
@@ -159,7 +173,11 @@ void ReadCutter(HalionCutter& cutter, Creature* carrier, bool heroic, uint32 now
     cutter.known = true;
     cutter.readMs = now;
     if (firing && !cutter.firing)
+    {
+        cutter.dueMs =
+            RsHalionPlan::NextShot(now, NextVolleyMs(state), state.twilight.castFromMs, state.twilight.castToMs);
         cutter.shotMs = now;
+    }
 
     cutter.firing = firing;
 }
@@ -190,7 +208,7 @@ void ReadFight(HalionState& state, InstanceScript* instance, Player* bot, Creatu
     bool const twilightUp = twilight && twilight->IsAlive();
     ReadDragon(state.physical, halion, halion->GetDisplayId() == halion->GetNativeDisplayId(), now);
     ReadDragon(state.twilight, twilight, twilightUp, now);
-    ReadCutter(state.cutter, instance->GetCreature(RS_DATA_ORB_CARRIER), IsHeroicRaid(bot), now);
+    ReadCutter(state, instance->GetCreature(RS_DATA_ORB_CARRIER), IsHeroicRaid(bot), now);
     ReadStage(state, now);
     ForgetGone(state, bot, now);
 

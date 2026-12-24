@@ -89,7 +89,10 @@ gets it, a human inside counts for the inside.
   and healers 19.5 to 24.5, hunters 27.5. It stands and casts while its gap holds, and moves on in short
   steps. On heroic it stands in the gap beside the tank's. Its gap is chosen from where the tank **will**
   stand when the beams start; chosen from where he stands now, members end up in the wrong gap. In
-  simulation it stays 3.4 yd or more off every beam and walks 35-43% of a volley.
+  simulation it stays 3.2 yd or more off every beam and walks 35-43% of a volley.
+- **A volley is never called late.** A breath can hold one back 2 s, and the next then follows in 27, so
+  it is timed from when that one was due (`NextShot`). In simulation beams 2 s after the call miss the
+  clump; 1 s before it they hit it on heroic.
 - **No path crosses a firing beam**: every walk inside is tested against the beams' coming places, and a
   bot that can't reach its place holds its own gap.
 - **Consumption**: to 32-40 yd in its own gap, 35 at most under beams, alone within 4 s on average and
@@ -121,10 +124,10 @@ gets it, a human inside counts for the inside.
 - A tank's own cooldowns come one at a time: under 40% health, during a breath when under 70% (normal
   50%), within 3 s of a volley, and in the windows above. An external follows when none is ready, or
   under 30%. Human tanks are called.
+- Druid tanks keep bear form: between two targets their class strategy would shift them out.
 - One paladin a realm holds the resistance aura, fire outside and shadow inside (`hal.aura`). The shared
   `RaidResistAura`, opener and cover helpers know one realm only, so Halion deals his own.
 - Each bot has one planned walk (`hal.walk`), written by the tick. **A bot in a cast gets no tick**, so
-- Druid tanks keep bear form: between two targets their class strategy would shift them out.
   any other bot's tick plans for it and interrupts the cast when it would run past the time the walk can
   wait (`HurryCasters`).
 - `PartyMemberToHeal` offers members of the other realm. `rs halion realm heal` finds the healer a target

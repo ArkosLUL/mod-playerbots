@@ -431,6 +431,14 @@ inline bool Fires(Volley const& volley, float seconds)
     return seconds >= volley.startsIn && seconds <= volley.endsIn;
 }
 
+inline uint32_t NextShot(uint32_t shotMs, uint32_t dueMs, uint32_t castFromMs, uint32_t castToMs)
+{
+    constexpr uint32_t EVERY_MS = 29000;
+    constexpr uint32_t HELD_MS = 500;
+    bool const held = castToMs && shotMs - castToMs <= HELD_MS;
+    return (held ? std::clamp(dueMs, castFromMs, shotMs) : shotMs) + EVERY_MS;
+}
+
 inline bool WalkMeetsBeam(Cutter const& cutter, Volley const& volley, Point from, Point to, float speed, float keep,
                           float stay)
 {

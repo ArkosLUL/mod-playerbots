@@ -27,7 +27,6 @@ namespace RsHalion
 namespace
 {
 constexpr uint32 FIRST_VOLLEY_MS = 21000;
-constexpr uint32 VOLLEY_EVERY_MS = 29000;
 constexpr float VOLLEY_LASTS = 9.0f;
 constexpr float NO_VOLLEY = 60.0f;
 constexpr uint32 VICTIM_GONE_MS = 2000;
@@ -195,6 +194,11 @@ Cutter CutterNow(HalionState const& state, uint32 now)
     return beams;
 }
 
+uint32 NextVolleyMs(HalionState const& state)
+{
+    return state.cutter.shotMs ? state.cutter.dueMs : state.twilight.firstVictimMs + FIRST_VOLLEY_MS;
+}
+
 RsHalionPlan::Volley VolleyOf(HalionState const& state, uint32 now)
 {
     HalionCutter const& cutter = state.cutter;
@@ -210,8 +214,7 @@ RsHalionPlan::Volley VolleyOf(HalionState const& state, uint32 now)
     if (!watched)
         return {NO_VOLLEY, NO_VOLLEY + VOLLEY_LASTS};
 
-    uint32 const due = cutter.shotMs ? cutter.shotMs + VOLLEY_EVERY_MS : dragon.firstVictimMs + FIRST_VOLLEY_MS;
-    float const startsIn = std::max(static_cast<float>(static_cast<int32>(due - now)) / 1000.0f, 0.0f);
+    float const startsIn = std::max(static_cast<float>(static_cast<int32>(NextVolleyMs(state) - now)) / 1000.0f, 0.0f);
     return {startsIn, startsIn + VOLLEY_LASTS};
 }
 
