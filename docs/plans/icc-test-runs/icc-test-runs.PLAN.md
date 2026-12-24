@@ -471,6 +471,8 @@ windows 212 and 213; per boss figures are in the polish logs.
   Cold Blood, Kill Command, Feral Spirit and Empower Rune Weapon now: none on Thorim's
   giants, half as many on Auriaya's Sentries.
 - Waiting for the user: the questions of that report, then the Lich King feedback.
+- From here on 408: a 25H recording of the Lich King, Putricide and Sindragosa with
+  each test of theirs.
 
 Window 213 (2026-12-23, `d7cf9fb65`), against windows 197-199 for Ulduar and 209
 for the Lich King. Per boss figures are in the polish logs.
@@ -3891,6 +3893,13 @@ proposal of the study is agreed.
       hit two or more tombs, 73% of their time until the last one breaks is on
       tombs, 20% frozen; all six are gone a median 2.9 s after the bomb (25N
       3.9), at worst 4.9 (8.6). In the film 3.1 s and 4.7 s. No change.
+408. **A heroic recording with every test** (2026-12-24, the user: "the heaviest
+    development is around LK/Putricide/Sindragosa right now so I want you to make
+    heroic recordings of them each time a new test runs for them"). Each window
+    that pulls one of the three ends with its 25H overhead recording on the same
+    build, no order needed. Angles: the Lich King `--at 511,-2114.5,840.9,0
+    --height 95`, Putricide and Sindragosa their defaults. The first two were
+    ordered on `f43c5bc90`, window 214's build.
 
 ## Facts
 
