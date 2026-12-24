@@ -764,6 +764,8 @@ hits, phases 1 and 2, never from Big Bang's cast to 3 s after it.
 - **The floor is 25%**: Quantum Strike (~10k, instant, every 3-4.5 s) shows on no timer, and a fifth of a
   tank is what it takes. At 40% it outlived 20 and took 8.5 casts a minute off the raid.
 - **Swings after the next count 0.6**, the share of his that land.
+- **A healer leaving a Cosmic Smash, a dying star or a Black Hole counts for neither** (`RunsFromHazard`): those
+  walks stand above both rows, so its heal would be planned and never cast.
 
 Not `"focus heal targets"`: it is a combat strategy saved to the DB, so a bot leaving mid-fight keeps a stale
 filter and heals nobody afterwards, and it overwrites a human's setting.

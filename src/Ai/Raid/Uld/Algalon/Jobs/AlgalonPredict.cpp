@@ -12,6 +12,7 @@
 
 #include "AlgalonBigBang.h"
 #include "AlgalonCommon.h"
+#include "AlgalonDodge.h"
 #include "AlgalonState.h"
 #include "Creature.h"
 #include "Group.h"
@@ -93,6 +94,12 @@ std::vector<PredictiveHealing::Healer> PredictedHealers(AlgalonEncounterState co
 
     return healers;
 }
+
+bool RunsFromHazard(Player* healer)
+{
+    return AlgalonCosmicSmashThreatens(healer) || AlgalonDyingStarThreatens(healer) ||
+           IsAlgalonLeaveBlackHoleDue(GET_PLAYERBOT_AI(healer), healer);
+}
 }
 
 void AlgalonTickPrediction(AlgalonEncounterState& state, PlayerbotAI* botAI)
@@ -119,6 +126,7 @@ void AlgalonTickPrediction(AlgalonEncounterState& state, PlayerbotAI* botAI)
     fight.attackers.push_back({boss, LATER_SWING_SHARE});
     fight.healers = PredictedHealers(state, fight.members);
     fight.floorPct = AHEAD_FLOOR_PCT;
+    fight.busy = &RunsFromHazard;
     PredictiveHealing::Run(state.prediction, bot, fight, now);
 }
 
