@@ -9,7 +9,7 @@ are in [../README.md](../README.md). Mechanics come from
 | Baltharus the Warborn | `Baltharus/` | 0 | `baltharus-the-warborn` | `rs baltharus ` | `bal.` |
 | Saviana Ragefire | `Saviana/` | 2 | `saviana-ragefire` | `rs saviana ` | `sav.` |
 | General Zarithrian | `Zarithrian/` | 1 | `general-zarithrian` | `rs zarithrian ` | `zar.` |
-| Halion | `Halion/` | 6 | `halion` | `rs halion ` | `hal.` |
+| [Halion](halion.md) | `Halion/` | 6 | `halion` | `rs halion ` | `hal.` |
 | Trash | `Trash/` | none | none | `rs trash ` | `rs.` |
 
 A new prefix needs a row in `RS_PREFIXES` or `NOTE_PREFIXES` (`tools/botobs/raidobs/encounter.py`).
@@ -50,25 +50,20 @@ fight, not to trash.
 
 ## Code layout
 
-The [boss folder shape](../README.md#boss-folder-shape). Halion has one definition, state and tick, and
-four stems of classes and jobs, so that two people can work on him at once:
-
-| Stem | Covers |
-|---|---|
-| `HalionPhysical` | start position, tank, cones, meteor, combustion |
-| `HalionTwilight` | tank, cones, cutter, consumption |
-| `HalionPhaseThree` | portals, the split between realms, holding damage for corporeality |
-| `HalionAdds` | Infernos and embers |
+The [boss folder shape](../README.md#boss-folder-shape). Halion's geometry, the split between the realms
+and the beam timing are in `Halion/Jobs/HalionPlan.h`, which includes no game header, so
+`tools/nativetest/halion_plan_test.cpp` covers it.
 
 `Shared/` holds the ids (`RSData.h`), the gates, helpers several folders use (`RSShared`), map 724's
 `AllCreatureScript` and boss state names (`RSScripts`), and every cheat (`RSCheats`). `Halion.h` is his
 face for it. `RSDefinitions.h` lists the definitions; its order is the order of nodes and multipliers.
 
 State is one `RaidInstanceState` per boss, written by its tick and by setters a bot calls for its own
-entry, and erased by `OnFightEnd`. **Two parts of Halion's are written by the creature script**
-(`HalionScripts.cpp`): meteor marks and living adds. Neither can be looked up through the instance script,
-so a tick would need a grid search from its own realm, and with every ticking bot in the twilight realm
-would miss a mark. The script writes only into a state a tick has opened, so nothing outlives the fight.
+entry, and erased by `OnFightEnd`. **Part of Halion's is written by the creature script**
+(`HalionScripts.cpp`): meteor marks, flames, patches and living adds. None can be looked up through the
+instance script, so a tick would need a grid search from its own realm, and with every ticking bot in the
+twilight realm would miss a mark. The script writes only into a state a tick has opened, so nothing
+outlives the fight.
 
 ## Cheats
 
@@ -80,10 +75,8 @@ Whatever changes the fight goes through `Shared/RSCheats.cpp`, which writes a `c
 
 | Key | Does | Hides |
 |---|---|---|
-| `bal.threat`, `zar.threat`, `hal.addthreat`, `rs.trashthreat` | a million threat and a fixate on whatever isn't on the tank | pick-ups, loose adds, tank swaps |
+| `bal.threat`, `zar.threat`, `rs.trashthreat` | a million threat and a fixate on whatever isn't on the tank | pick-ups, loose adds, tank swaps |
 | `bal.taunt`, `zar.taunt` | clears the taunt's cooldown, noted when it was running | one taunt per 8 s |
-| `hal.threat`, `hal.twithreat` | a million threat on a dragon that isn't on the tank | building threat after a phase change, which clears the list |
-| `hal.twifixate` | fixates Twilight Halion on his tank | the same, inside |
 
 **Not gated**, from an action:
 
@@ -91,25 +84,8 @@ Whatever changes the fight goes through `Shared/RSCheats.cpp`, which writes a `c
 |---|---|---|
 | `bal.tankaura` | Pain Suppression 69910 on every tank | tank damage from Baltharus and his clones |
 | `bal.facing`, `rs.trashfacing` | turns the boss, clone or trash mob itself | tanks turning it by where they stand |
-| `hal.nitro` | Nitro Boosts 54861 on a combustion or consumption carrier, and on the tank leaving a meteor | whether the walk is short enough |
-| `hal.combustionoff`, `hal.consumptionoff` | takes the bot's own debuff and mark off at the drop spot | the healers' dispel and its timing |
-| `hal.portalbarrier` | Magic Barrier 38112 for 5 s after entering in phase two, and on the way out in phase three when the cutter comes | the hits taken on arrival and from the cutter |
-| `hal.realmexit` | takes the realm aura 74807 off when the exit portal left it on | an exit that failed |
 
-**Not gated**, from the creature script, whatever the bots do:
-
-| Key | Does | Hides |
-|---|---|---|
-| `hal.tankaura` | Pain Suppression on every living bot tank, checked every 2 s | tank damage in both realms |
-| `hal.addbuff` | Empowered Blood 70227 on every bot in the physical realm while an Inferno or ember lives | whether the raid can kill the adds |
-| `hal.breathbarrier` | Magic Barrier on every bot but tanks in the realm of a breathing dragon, until 1 s after | bots standing in the breath |
-| `hal.consumebarrier` | heroic: Magic Barrier on a bot with Soul Consumption, until 2 s after | its damage |
-| `hal.rescue` | heroic, Halion at 51% or less: Magic Barrier on physical tanks down to 46%; at 50% or less, 5 s on any other tank at half health with a living healer in its realm | tank deaths around the phase-three switch |
-| `hal.humancombustion`, `hal.humanconsumption` | takes a human's debuff off 35 yd from the centre, or 42 yd from Twilight Halion | the bots' dispel of humans |
-| `hal.root`, `hal.twiroot` | roots a dragon while the main tank lives, or while a tank is in the realm | tank positioning |
-| `hal.teleport` | puts Twilight Halion back home past 3 yd | the same |
-
-`portal->Use(bot)` is no cheat: it is called in range, as a player's click is.
+Halion has none.
 
 ## What a trace answers
 
@@ -124,9 +100,7 @@ killed the raid and when.
 | Who burned beside a beacon carrier, and which slots collided | `saviana_ragefire.py --beacons` | `sav.beacon` (`sav.airslot` is the melee's) |
 | Whether her Enrage was removed | `saviana_ragefire.py --enrages` | none, off Fire Nova's hits |
 | Cleave Armor stacks at each swap | `general_zarithrian.py --armor` | `zar.holder` |
-| Who crossed when, and who never reached the realm it was given | `halion.py --realms` | `hal.realm`, `hal.side` |
-| Corporeality in both realms | `halion.py --corporeality` | `hal.corpphys`, `hal.corptwi` |
-| When the cutter fired, and whom it hit | `halion.py --cutter` | `hal.cutter` |
+| Halion's clock, adds, debuffs, realms, beams and cooldowns | `halion.py` | [halion.md](halion.md#what-a-trace-answers) |
 
 What a probe's value does not say:
 
