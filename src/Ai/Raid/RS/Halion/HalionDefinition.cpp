@@ -9,6 +9,7 @@
 #include "HalionActions.h"
 #include "HalionAuras.h"
 #include "HalionCovers.h"
+#include "HalionLust.h"
 #include "HalionMultipliers.h"
 #include "HalionState.h"
 #include "HalionTanks.h"
@@ -34,6 +35,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionCarryTrigger, RsHalionCarryAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<RsHalionCrossTrigger, RsHalionCrossAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<RsHalionPortalTrigger, RsHalionPortalAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
+    e.Node<RsHalionLustTrigger, RsHalionLustAction>(ACTION_RAID + 12);
     e.Node<RsHalionExternalTrigger, RsHalionExternalAction>(ACTION_RAID + 11);
     e.Node<RsHalionRaidCoverTrigger, RsHalionRaidCoverAction>(ACTION_RAID + 10.5f);
     e.Node<RsHalionTankDefensiveTrigger, RsHalionTankDefensiveAction>(ACTION_RAID + 10);
@@ -61,6 +63,7 @@ void DefineHalion(EncounterBuilder& e)
             {"misdirection on main tank", "tricks of the trade on main tank"});
     e.Block("rs halion aura hold", Role::Any, &IsHalionAuraHolder, 0,
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
+    e.Block("rs halion lust hold", Role::Any, &IsHalionLustHeld, 0, {"heroism", "bloodlust"});
     e.Block("rs halion cover hold", Role::Any, &IsHalionCoverHeld, 0, RaidCoverClassNodes());
     e.Block("rs halion tank defensive hold", Role::Tank, &IsHalionTankDefensiveHeld, 0, HeldTankDefensiveNames());
 

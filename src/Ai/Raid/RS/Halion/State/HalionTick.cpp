@@ -14,11 +14,13 @@
 #include "Creature.h"
 #include "HalionAdds.h"
 #include "HalionAuras.h"
+#include "HalionBalance.h"
 #include "HalionBall.h"
 #include "HalionCarriers.h"
 #include "HalionClump.h"
 #include "HalionCommon.h"
 #include "HalionCovers.h"
+#include "HalionLust.h"
 #include "HalionPortals.h"
 #include "HalionRoles.h"
 #include "HalionStateWrite.h"
@@ -203,6 +205,7 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateRoles(state, bot, members, now);
     UpdateEntry(state, bot, members, now);
     UpdateRelease(state, bot, now);
+    UpdateBalance(state, members, now);
     UpdateAdds(state, bot, now);
     UpdateMeteor(state, bot, now);
     UpdateCarriers(state, bot, members, now);
@@ -212,6 +215,7 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateExternals(state, bot, members, now);
     UpdateAuras(state, bot, members);
     UpdateCovers(state, bot, members, now);
+    UpdateLust(state, bot, members, now);
     CallHumanTanks(state, bot, members, now);
     HurryCasters(state, members, now);
 }

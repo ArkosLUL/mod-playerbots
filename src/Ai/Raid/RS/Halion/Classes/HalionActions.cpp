@@ -17,6 +17,7 @@
 #include "HalionCarriers.h"
 #include "HalionCovers.h"
 #include "HalionHeals.h"
+#include "HalionLust.h"
 #include "HalionPortals.h"
 #include "HalionState.h"
 #include "HalionTanks.h"
@@ -171,6 +172,12 @@ bool RsHalionDispelAction::Execute(Event /*event*/)
     Player* carrier = GetHalionDispelTarget(botAI);
     char const* spell = HalionDispelName(bot);
     return carrier && spell && botAI->CastSpell(spell, carrier);
+}
+
+bool RsHalionLustAction::Execute(Event /*event*/)
+{
+    char const* name = GetHalionLust(botAI);
+    return name && botAI->CastSpell(name, bot);
 }
 
 bool RsHalionTankDefensiveAction::Execute(Event /*event*/)

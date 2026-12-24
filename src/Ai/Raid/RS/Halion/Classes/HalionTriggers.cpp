@@ -14,6 +14,7 @@
 #include "HalionCarriers.h"
 #include "HalionCovers.h"
 #include "HalionHeals.h"
+#include "HalionLust.h"
 #include "HalionTanks.h"
 #include "HalionTargets.h"
 #include "HalionThreat.h"
@@ -70,6 +71,8 @@ bool RsHalionTauntTrigger::IsActive() { return GetHalionAreaTaunt(botAI) || GetH
 bool RsHalionRedirectTrigger::IsActive() { return GetHalionRedirectTank(botAI) != nullptr; }
 
 bool RsHalionDispelTrigger::IsActive() { return GetHalionDispelTarget(botAI) != nullptr; }
+
+bool RsHalionLustTrigger::IsActive() { return GetHalionLust(botAI) != nullptr; }
 
 bool RsHalionTankDefensiveTrigger::IsActive() { return GetHalionTankDefensive(botAI, nullptr) != 0; }
 

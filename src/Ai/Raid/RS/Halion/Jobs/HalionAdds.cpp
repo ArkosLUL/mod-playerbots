@@ -226,6 +226,9 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
         return stray ? stray : PickEmber(state, bot, MELEE_EMBER_REACH, now);
     }
 
+    if (state.burn)
+        return nullptr;
+
     if (!PlayerbotAI::IsRanged(bot))
         return PickEmber(state, bot, MELEE_EMBER_REACH, now);
 

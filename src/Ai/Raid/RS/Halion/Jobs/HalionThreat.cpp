@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "HalionAdds.h"
+#include "HalionBalance.h"
 #include "HalionCommon.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -32,7 +33,7 @@ constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 SPELL_MISDIRECTION_CAST = 34477;
 constexpr uint32 SPELL_TRICKS_CAST = 57934;
 constexpr uint32 SPELL_TRICKS_PROC = 59628;
-constexpr std::array<char const*, 3> HOLD_NAMES = {"none", "opener", "threat"};
+constexpr std::array<char const*, 4> HOLD_NAMES = {"none", "opener", "threat", "balance"};
 
 bool RedirectRuns(Player* bot)
 {
@@ -87,7 +88,10 @@ HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
     if (!dragon.released)
         return HalionHold::Opener;
 
-    return NearsTheTank(state, bot, dragon, before == HalionHold::Threat) ? HalionHold::Threat : HalionHold::None;
+    if (NearsTheTank(state, bot, dragon, before == HalionHold::Threat))
+        return HalionHold::Threat;
+
+    return IsEased(state, bot) ? HalionHold::Balance : HalionHold::None;
 }
 
 Player* DragonTank(HalionState const& state, Player* bot)

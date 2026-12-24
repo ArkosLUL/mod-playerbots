@@ -79,7 +79,8 @@ enum class HalionHold : uint8
 {
     None,
     Opener,
-    Threat
+    Threat,
+    Balance
 };
 
 struct HalionDragon
@@ -232,6 +233,13 @@ struct HalionState
     RaidObs::ObsGuidMap<ObjectGuid> external{"hal.external"};
     RaidObs::ObsGuidMap<uint32> aura{"hal.aura"};
     uint32 humanCallMs = 0;
+
+    RaidObs::ObsGuidMap<HalionRealm> lust{"hal.lust"};
+    bool lustOutside = false;
+    bool lustInside = false;
+    RaidObs::ObsValue<bool> burn{"hal.burn"};
+    std::vector<ObjectGuid> easedOutside;
+    std::vector<ObjectGuid> easedInside;
 
     std::unordered_map<ObjectGuid, HalionMine> mine;
 };
