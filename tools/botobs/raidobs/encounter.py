@@ -276,9 +276,15 @@ OS_PREFIXES = {
     "sartharion": "sartharion", "tenebron": "tenebron", "shadron": "shadron", "vesperon": "vesperon",
 }
 
+# a new RS trigger prefix needs a row here, or its nodes read NEVER on every other RS pull
+RS_PREFIXES = {
+    "rs baltharus": "baltharus-the-warborn", "rs saviana": "saviana-ragefire",
+    "rs zarithrian": "general-zarithrian", "rs halion": "halion",
+}
+
 
 def node_encounter(node: str) -> str | None:
-    for table in (ULD_PREFIXES, TOC_PREFIXES, ICC_PREFIXES, OS_PREFIXES):
+    for table in (ULD_PREFIXES, TOC_PREFIXES, ICC_PREFIXES, OS_PREFIXES, RS_PREFIXES):
         for prefix, boss in table.items():
             if node.startswith(prefix):
                 return boss
@@ -299,6 +305,11 @@ NOTE_PREFIXES = {
        for prefix in set(ICC_KEY_PREFIXES.values()) - {"icc"}},
     "icc": frozenset(ICC_KEY_PREFIXES),
     "os": frozenset(OS_PREFIXES.values()),
+    "bal": frozenset({"baltharus-the-warborn"}),
+    "sav": frozenset({"saviana-ragefire"}),
+    "zar": frozenset({"general-zarithrian"}),
+    "hal": frozenset({"halion"}),
+    "rs": frozenset(RS_PREFIXES.values()),
 }
 
 
