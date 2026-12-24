@@ -10,8 +10,8 @@ healers; 10 2 tanks, 2 healers.
 Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
-decision number; `--aims` measures 402 and 403; `--window <report>` sums both
-over a window), tests in `tools/botobs/tests/test_the_lich_king.py`.
+decision number; `--aims` measures 402, 403 and 410; `--window <report>` sums
+both over a window), tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
 Older rounds: `history/the-lich-king.md`.
 
@@ -25,10 +25,10 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 (picked r21-r23, r33, r38), `308 plague` (`226 plague` r20, r22, r24, r26, r27;
 r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
 `enrage` (r18) stays waived; 323's per-difficulty back-out is waived too
-(332), and 405 has none: the floor cheat stays out. The newest results are
-`f43c5bc90`'s (round 39's build, window 214).
+(332), and 405 and 409g have none: no floor cheat, a drop kills. The newest
+results are `0a1cfda74`'s (round 40's build, window 215).
 
-**Fight model** (builds `71cd04ca2` to `f43c5bc90`):
+**Fight model** (builds `71cd04ca2` to `0a1cfda74`):
 
 - His intro ends at E (465.07, -2123.47), 2 yd from the middle line's first
   stop; at the engage he swings at his first victim (top threat) at once.
@@ -71,20 +71,20 @@ r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
   throws everyone within 10 yd.
 - Infest lands at about 0:07 then every 22.5 s in phase one; its ticks
   kill cloth in about 5 s unless healed past 90%.
-- First winter: Pain and Suffering costs 1.1k a second (ranged cluster) to
-  1.5k (melee by the spirits) at 25h, 0.45-0.86k at 25n. Ice Spheres walk to a
-  random player from 10 yd round him; a Raging Spirit every 20 s; Soul Shriek
-  (17 yd, ±52°, ±30° at 10n) points from the spirit at its victim.
+- Winters: Pain and Suffering is a strip 7 yd to each side of the line from him
+  through a random target (`spell_custom_attr` CONE_LINE; `spell_cone` unread),
+  every 1.25-2.25 s, hitting a median 5. Ice Spheres walk to a random player from
+  10 yd round him. A Raging Spirit every 20 s, rooted 3 s; its first Soul Shriek
+  (17 yd, ±52°, ±30° at 10n, from the spirit at its victim) comes 12-15 s after
+  it appears. A spirit stops 5 yd from its tank, a Shambling 3.
 - Phase two frame 0, C (503.63, -2124.66): holder (0°, 3), free tank (20°,
   4), stack centre (180°, 5).
 - Defile 38 s after each Quake, then every 32.5 s; Val'kyr 20 s after the
   first Quake, then every 45 s. Soul Reaper 40 s after each Quake's cast
   start, then every 30.5 s, 7-12 s after a heroic Frostmourne return; its 5 s
-  DoT ends with +100% melee haste on him for 5 s. Berserk at 15:00. A taker
+  DoT ends with +100% melee haste on him for 5 s. A taker
   past 30 yd never taunts; Hand of Reckoning and Taunt can miss, with no
   fallback; Soul Shriek's silence (73800) blocks Hand of Reckoning.
-- Every tank button but Frenzied Regeneration (1.5 s) and every taunt is
-  off the global cooldown.
 - The floor: a walk's path takes the height of whatever lies below it, so a walk
   to a target with no floor under it leads down; a bot standing or on a walk laid
   before stays up. The ring falls at each Quake (floor to 46-50 yd left). The
@@ -93,33 +93,34 @@ r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
 - A carrying Val'kyr flies at Z 845-846, a median 57 yd out: ranged reach her
   from 39.5 yd (3D), melee from the edge until she is about 51 yd out. At the edge
   she lets go 64-68 yd out; the script's Z 700 kill ends a player's fall 4-9 s
-  later, immune or not. He turns to a dropped bot in under a second (r40 resets
-  its threat).
+  later, immune or not. Killed (normal) or at half (heroic) she lets go nearer in,
+  at 49-54 yd over the platform's rim wall (floor read at Z 818-838).
 - A bot walk's booked move refuses a re-aim at the same priority until its
   lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
-**Compositions on `f43c5bc90`** (10 pulls each, all wipes, 0 clean; the median
-wipe health): 25n A 69%, B 52%, C 52%, 29 of 30 reaching phase two, 14 the second
-winter, 13 phase three, best 38%; 25h A 69%, B 68%, C 66%, 26 the first winter
-and phase two, none the second winter, best 48%.
+**Compositions on `0a1cfda74`** (10 pulls each, all wipes, 0 clean; the median
+wipe health): 25n A 66%, B 56%, C 57%, 30 of 30 reaching phase two, 8 the second
+winter and phase three, best 38%; 25h A, B and C 69%, 26 the first winter, 23
+phase two, none the second winter, best 61%.
 
-**Open failures**, ranked by pulls missed on `f43c5bc90` (25n + 25h):
+**Open failures**, ranked by pulls missed on `0a1cfda74` (25n + 25h):
 
-1. The Shamblings: `386 ghouls` 58 (29, 29), `386 front` 34 (21, 13), `add
-   tank` 28 (20, 8), `386 two dead` 28 (27, 1), `323 dps` 25 (8, 17), `308
-   plague` 18 (6, 12).
-2. `233b burst` 43 of 45 (18, 25), `winter adds` 19 (15, 4), Raging Spirit melee
-   (345 deaths, 255 at 25n); phase two's `233c shriek` 42 (23, 19).
-3. Val'kyrs: 262 members dropped past the edge (122, 140) in 43 pulls; `405
-   valkyr` 21 of 47, `valkyr split` 20 of 47 (7, 13), `valkyr drag` 10 (9, 1),
-   `edge casters` 14 of 20 at 25n.
-4. 25h `233a frenzy` 28 of 30, `enrage` 15 (7, 8).
-5. Phase two's tanks and healing: `reaper cover` 19 of 42 (11, 8), `defile
-   spread` 12 of 44, `227 p2 shield` 10 (5, 5); 25h's Infests kill 205, his melee
-   272.
-6. The walk's end: `386 end` 12 (9, 3), `386 places` 9 (1, 8).
-7. Late, 25n: `side` 8 of 13, `edge walk` 5 of 14, `232 spurs` 3 of 14; `lust` 9,
-   `healer split` 6 of 30.
+1. Phase one's Shamblings and ghouls: `386 ghouls` 59 (30, 29), `386 two dead` 33
+   (27, 6), `386 front` 28 (16, 12), `add tank` 27 (16, 11), `323 dps` 26 (6, 20),
+   `308 plague` 21 (11, 10).
+2. The winters (r41): `233b burst` 42 of 44 (17, 25), `winter adds` 18 of 56
+   (10, 8), Raging Spirit melee 282 deaths (150, 132). Phase two's
+   `233c shriek` 37 of 51 (19, 18), and leftover Shamblings there, 72 deaths at
+   25n (question 1).
+3. Val'kyrs: `valkyr drops` 40 of 53 (26, 14), 251 deaths (180, 71); `405 valkyr`
+   21 of 45, `valkyr split` 19 of 46 (13, 6), `valkyr drag` 17 of 51 (13, 4),
+   `edge casters` 15 of 27.
+4. 25h `233a frenzy` 28 of 29, `enrage` 9 (5, 4).
+5. Phase two's tanks and healing: his melee 412 deaths (231, 181), Infest 162 (64,
+   98); `reaper cover` 22 of 36 (16, 6), `227 p2 shield` 16 of 50 (5, 11), `defile
+   spread` 12 of 44, `healer split` 10 at 25n.
+6. The walk's end: `386 places` 16 at 25h, `386 end` 10 (6, 4).
+7. Late, 25n: `side` 7 of 8, `edge walk` 4 of 8, `push` 3 of 8.
 
 **Fixes in place:**
 
@@ -138,17 +139,15 @@ and phase two, none the second winter, best 48%.
   Works; its walk ended late (r38).
 - r38 (402, 403): steps from 85%, the holder backs up from 120° off, stop 4
   clear of the shard, traps left towards the next place, the 71% stop for
-  Infest, ranged help on a Shambling, six winter seats, pets home. Held; 25n's
-  phase one Infests kill more without hymns (13, was 1, in two casts).
+  Infest, ranged help on a Shambling, pets home. Held; 25n's phase one Infests
+  kill more without hymns (13, was 1, in two casts). Its winter seats: r41.
 - r39 (405): nobody walks in the second winter's gap, every walk ends on the
-  floor once the ring is down, no floor cheat. On `f43c5bc90` (window 214): 0 of
-  30 at both; 25h best 48% (58), five at 60% or less (one), 25n 14 pulls to 40% (11).
-  `405 deaths` 0 and 0 (5; 62), `405 dips` 1 pull (one bot on a stack walk, 25h),
-  `405 gap` 1 of 14 pulls at 25n, `386 traps` and `steps` clean. `405 valkyr`
-  missed in 10 of 21 and 11 of 26 pulls. Top deaths: his melee 272, Infest 205,
-  Shockwave 93 at 25h; Raging Spirit 255, his melee 198, Soul Shriek 193 at 25n.
-- r40 (409g): a bot a Val'kyr drops with no floor under it falls to its death. No
-  result yet.
+  floor once the ring is down, no floor cheat. Held on `0a1cfda74`: `405 deaths`
+  0 and 0, `405 gap` 0 of 8, `405 dips` 1 of 53 (a drop's); `405 valkyr` partial.
+- r40 (409g): a bot a Val'kyr drops with no floor under it falls to its death.
+  Works but for the rim wall, fixed in r41.
+- r41 (410): three winter groups, the spirit tanks between them, the Shambling
+  before the spirits. No result yet.
 
 **Ideas tried and rejected:**
 
@@ -178,8 +177,9 @@ and phase two, none the second winter, best 48%.
   r35): the plague sat on a ghoul for a third of each Shambling's life.
 - A hunter's Distracting Shot on each new Shambling (386, r36): 47 of 96
   casters dead within 12 s (390).
-- All sphere guards in the tank cluster (to r37): out of reach of the spheres
-  that burst on the melee between the clusters.
+- Two winter clusters 60° apart (to r40) with their guards in one (to r37), then
+  six seats and guards between them (402): built for a 104° cone that is a strip;
+  replaced by 410's groups. Guards alone on the spheres: under one bot on each.
 - The floor rescue (`lk.floorsnap`, to r38), widened, or the wait moved inside its
   44 yd: it hid our own walks through the floor (405).
 
@@ -201,91 +201,103 @@ Infest, 10 s at most and never past the next summon. 403: ranged help on a
 Shambling at 50% from 20 s before the third or while three are up (lane may
 tune), no pet on him or a sphere in a winter. 405: no cheats, the floor is
 handled as a real raid does. 409g: a dropped bot dies as a real player does,
-nobody walks to or resurrects it. The 90% threat brake stays. Every mechanic is
-polished until bots do it in every pull. The user's detailed feedback on this
-fight is due, for a build of its own.
+nobody walks to or resurrects it. 410: three tight winter groups, the spirit
+tanks in the gaps, the free tank on its Shambling first (radii and bearings
+within 5 yd, the split and the guards lane may tune; groups further apart or a
+fourth asked first). The 90% threat brake stays. Every mechanic is polished until
+bots do it in every pull.
 
-**Open questions:** none.
+**Open questions:** 1, in Round 41.
 
-## Round 40 (build `f43c5bc90`'s results, decision 409g)
+## Round 41 (build `0a1cfda74`'s results, decision 410)
 
-**Read:** `w214-the-lich-king-25h-job3.md` and `w214-the-lich-king-25n-job4.md`
-(30 pulls each), all 60 traces, and in the core `Player::HandleFall`,
-`EnvironmentalDamage`, `MotionMaster::MoveFall` and `boss_the_lich_king.cpp`.
+**Read:** `w215-the-lich-king-25h-job3.md` and `w215-the-lich-king-25n-job4.md`
+(30 pulls each), all 60 traces and window 214's 60, `boss_the_lich_king.cpp`,
+`Spell.cpp` (`SelectImplicitConeTargets`) and `HasInLine`.
 
-**Stop rules:** waived, the scope is the user's: 409g and nothing else.
+**Stop rules:** waived, the scope is the user's: 410 whole.
 
-**Verdict on r39:** in State, "Fixes in place".
+**Verdict on r40 (409g):** the fall works. Of 261 falls every one let go from 54
+yd out dropped into the void and died a median 4-8 s later. One flaw: 12 let go
+49.5-53.7 yd out came down on the platform's steep rim wall at Z 818-838, counted
+as landed, and 9 of them (25n) walked back up and fought; those gave his dips too.
 
-**How a real player's drop ends:** by the script, not by fall damage. Every 5 s it
-kills any player under Z 700 (`Unit::Kill`, which asks for no immunity). A client
-falls from Z 846 to 700 in about 4.0 s, so the player dies 4-9 s after the drop,
-Divine Shield or not. Only when he no longer runs his script (a wipe) does the fall
-go on to the flat Z 0 the map reads there, about 15.6 s, where `HandleFall` deals
-its damage and immunities count. That kill works on bots: 48 sunk ones on older
-builds died with `cause: script`.
+| Line | `f43c5bc90` (25h; 25n) | `0a1cfda74`, Spirit of Redemption left out |
+|---|---|---|
+| `409 drops` missed | 20 of 21; 21 of 22 | 1 of 14; 10 of 26, all on the rim |
+| `409 his dips` | 9 of 26; 4 of 29 | 1 of 23; 2 of 30, all on the rim |
+| `409 floor` | not measured | 0 of 2; 0 of 21 |
 
-**Why bots lived** (`f43c5bc90`, 25h; 25n): nothing on the server moves a bot down.
-
-1. 140; 122 living members let go past the edge, in 21; 22 pulls. 46; 20 of them
-   died within 16 s, none to the fall: Infest 22; 10, his melee 22; 5, a Raging
-   Spirit 1; 4, Soul Reaper 1; 1. The rest walked back in 4-9 s.
-2. He turns to a dropped bot 0.0-0.7 s after the drop and his path to it leads
-   straight down: under the floor to Z 798-835 in 9; 4 pulls. That is 13 of 60;
-   the "10 of 60" of round 39 was `d7cf9fb65`'s.
+A holy priest's Spirit of Redemption after such a death read as "back up": the
+reader now leaves it out.
 
 **Built:**
 
-1. *The fall* (`Jobs/LichKingFall`). Any bot's tick, every 200 ms, notes who a
-   Val'kyr carries, and once she lets go whether floor reads under it (`lk.drop`:
-   `carried`, then `floor` or `fall`). On `fall` it stops casting, attacking and
-   walking, loses its threat and drops at real gravity (`MoveFall`). The script
-   does the killing; a fall that reaches the ground lands through `HandleFall`.
-   The ring that fell at a Quake counts as no floor, and so does a release by the
-   second winter's despawn.
-2. *Nothing else until it dies*: a multiplier zeroes its every action, its ticks
-   end early, and no duty, external, cure or election counts it.
-3. *The body*: no resurrect target for anyone, and no Soulstone or Reincarnation
-   of its own, until it lives again after the wipe.
-4. *Reader*: the mechanic "dropped past the edge by a Val'kyr" in the window
-   report; `409 drops`, `409 floor`, `409 his dips` in `--guide`; `--valkyrs`
-   lists each member let go. Infest, Soul Shriek, spirit, reaper taker and `232
-   spurs` counts leave these deaths out.
+1. *Groups* (`LichKingStands`): 410's bearings at r 54, each a 0.8 yd spiral, so
+   14 bots fit in 3 yd. Healers and ranged split evenly, melee in the middle, a
+   guard a group and a fourth in the middle. On the spurs the same at r 46.
+2. *Gaps* (`LichKingSpirits`): each spirit tank in one gap a winter, its pile at r
+   57. It leads the pile in from beyond, then stands on its outer side: at the old
+   spots piles faced a median 57-65° off outward, the tank 5 yd to one side.
+3. *The Shambling first*: target, taunt and walk (`gap fetch`) of the free tank,
+   or of the last bot tank with it dead; a spirit goes to the tank with less to
+   hold. Nobody else, pets and area damage included, hits one not yet held 3 s.
+4. *Spheres:* any ranged shoots one within 18 yd of its target first. Guards alone
+   don't do it: those killed at 25h died a median 14 yd off, 26-27% burst with all
+   four alive, first shot 8 s in, under one bot on each.
+5. *The rim* (`LichKingFall`): a fall that touches ground above Z 801 slides 2 yd
+   outward and goes on.
+6. *Reader and sheet*: 410's figures per winter in `--winters` and summed in
+   `--aims`; `fightmodel.py static` prints a CONE_LINE spell as a strip.
 
-Real players are never touched: only bots are noted as carried.
+Gone: the clusters, seats and spirit spots, the 28 yd spirit walk.
 
-**Next window must show**, `f43c5bc90` in brackets (25h; 25n). No back-out: the
-user ordered it, a miss means a cause is left.
+**Checked:** a spirit is taunted from the gap for the two groups beside it (15 yd),
+for the third after a walk of up to 14 yd inside its 3 s root. On its way it can't
+shriek: the first comes 12-15 s after it appears. A Shambling can Shockwave on its
+way in: from I10 (230, 50) to the 227.75 gap its cone points at the tank past it,
+outward; one fetched among the groups is the open risk.
 
-| Line | Aim |
-|---|---|
-| `409 drops` | every one dead, 0 acted, 0 back up (missed in 20 of 21; 21 of 22 pulls) |
-| `409 his dips` | 0 with a dropped bot as his victim (9 of 26; 4 of 29) |
-| `409 floor` | 0 dropped over floor dead under it (not measured before) |
-| `405 deaths` | 0 beside the drops (0; 0) |
+**Next window must show** (deaths in the first winter; 30 pulls a size):
 
-Deaths in phase two will rise: 94 and 102 dropped members lived on before. So
-compare pulls by phase reached, not by deaths. `valkyr drops` (11; 3) will fail in
-every pull with a drop, as it should.
+| Line | `f43c5bc90` 25h; 25n | `0a1cfda74` 25h; 25n | Aim 25h; 25n |
+|---|---|---|---|
+| to Shamblings | 22; 120 | 57; 58 | 5; 20 or fewer |
+| to Raging Spirits | 89; 100 | 96; 64 | 44; 50 or fewer |
+| to Ice Burst | 33; 7 | 79; 8 | 33; 7 or fewer |
+| spheres burst | 60 of 208; 27 of 238 | 65 of 205; 26 of 240 | fewer |
+| members a strip hit, median | 5; 5 | 5; 5 | 7 or fewer |
+| to the strip | 14; 1 | 29; 1 | 14 or fewer at 25h |
+| second winter 25n: spirits, Ice Burst | 66, 8 in 14 | 32, 2 in 8 | no more a pull |
 
-**What would point to another cause:**
+And `409 drops` and `409 his dips` 0 with a dropped member.
 
-- `409 drops` with members alive and no `lk.drop` in the trace: the 200 ms scan
-  missed the ride.
-- `lk.drop` `floor` for one let go 50 yd or more out in phase two, or `fall` for
-  one inside 46: the collision read of the broken ring is wrong at that spot. It
-  is the one part no trace could prove before the pulls.
-- Deaths later than 9 s after `fall`: the script wasn't running, or the drop
-  stopped on the way.
-- `409 his dips` over 0: his victim kept despite the threat reset.
+**Back out:**
 
-**Navprobe:** nothing, no new coordinates.
+- Strip median over 7, or over 14 strip deaths at 25h: groups further apart or a
+  fourth one, asked first.
+- *4* (18 yd): leftover Shamblings alive into phase two up from 4 of 22 at 25h
+  with Ice Burst deaths not down: guards only again.
+- *5*: a dropped member read under the platform and alive 16 s later: end the
+  slide at the first ground.
 
-**Missed, not coded:** State's open failures. No new cause found.
+**What would point to another cause:** Shambling deaths with `lk.target` on it and
+`gap fetch` noted: the taunt was down or resisted, not the order. Spirit deaths on
+a member whose tank held a Shambling: two loads on one tank, so split by hand.
 
-**Question:** none.
+**Navprobe** (display 9257, ring down): group seats at r 46 on -25.5, 0 and 25.5
+±3.5°, the tanks on ±12.75. Display 9276: a tank up to 6.5 yd to either side of
+its gap's bearing at r 50-62.
 
-**Shared code:** `GenericTriggers.cpp` (`SelfResurrectTrigger`) and
-`PartyMemberToResurrect.cpp` ask `IsLkFallBody`, beside the ToC and Yogg-Saron
-checks and false on every other map. `tools/raidtest/pulls.py`: a new reader
-hook, `death_mechanics(trace)`; every other reader keeps its report.
+**Missed, not coded:** State's open failures 1 and 3-7.
+
+**Question:**
+
+1. In phase two leftover Shamblings killed 72 at 25n on `0a1cfda74` (30 on
+   `f43c5bc90`): the free tank goes to its spirit and ignores them. Should it keep
+   410's order there too, the Shambling first, held on the leftover spot beside
+   him? (a) Yes; (b) no, let r41 kill them in the winter and look again.
+   Recommend (a): the same loss, the same cure.
+
+**Shared code:** none in C++. `tools/botobs/gamedata/gamedata.py` and `sheet.py`
+(the strip), with a test; every other cone prints as before.

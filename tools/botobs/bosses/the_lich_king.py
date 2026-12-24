@@ -16,7 +16,7 @@
     the_lich_king.py <file> --infest       each Infest: members hit, shielded, warded, cleared, dead with it on; healer mana; shield windows
     the_lich_king.py <file> --traps        heroic Shadow Traps: dodges, the walk before each fresh dodge, hits
     the_lich_king.py <file> --round        phase one's walk round the ring: each step and its cause, traps nobody stepped for, each group's distance to its place
-    the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
+    the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold, what his strip, Shamblings, spirits and spheres took
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
     the_lich_king.py <file> --shriek       Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots
     the_lich_king.py <file> --valkyrs      each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts; each member let go
@@ -66,9 +66,16 @@ What the generic views miss here:
   `lk.silence` and `lk.siphon` name the unit alone: the stunned add, the enraged Shambling, the
   silenced member, the Val'kyr.
 - **Winter picks come from `lk.target`** by the picked unit's entry, Ice Sphere or Raging Spirit,
-  whatever the rule is called. The sphere guards are `lk.stand` `winter guard`, the Quake hold `quake`,
-  and `winter seat` a ranged stand within reach of the leftover Shambling in the first winter.
-- **`--aims` is what decisions 402 and 403 are judged by**, and `--window` sums it over the pulls: per trap step,
+  whatever the rule is called. `lk.stand` names the winter group: `winter group N` or, for a sphere guard,
+  `winter guard N`, `1` the middle one, `2` the one past the free tank's gap, `3` the one past the holder's. A
+  spirit tank reads `gap` facing its pile out, `gap lead` bringing one to its gap, `gap fetch` walking to a
+  Shambling it doesn't hold, `gap reach` walking into taunt reach; `quake` is the Quake hold.
+- **A winter's tolls are what decision 410 is judged by**, per winter in `--winters` and summed in `--aims` and
+  `--window`: the members each Pain and Suffering hit (his strip; hits of one spell within 0.12 s are one cast,
+  its ticks left out by their size) and its deaths; the deaths to Shamblings, each by the unit `lk.target` had the
+  free tank on then, or `dead`; the deaths to Raging Spirits and to Ice Burst; and the spheres that burst against
+  those killed, with how far those were off their target in their last snapshot.
+- **`--aims` is what decisions 402, 403 and 410 are judged by**, and `--window` sums it over the pulls: per trap step,
   each living member 6 yd or more from its next place whose first trap walk set off over 60° off the way
   there; damage dealers with a unit to hit standing within 5 yd of an ice shard for 8 s without a cast; phase one Infest
   deaths, `late` for a cast landing within 6 s of the first winter; `lk.infeststop`, the time damage
@@ -222,7 +229,8 @@ What the generic views miss here:
   got in the gap and how many sank with and without one; and in phase two the ranged DPS samples with their
   `lk.valkyr` bucket's Val'kyr past 39.5 yd, again for her past 41 yd from C alone. Then decision 409: the
   living members a Val'kyr let go past the edge, dead within 16 s, how many cast or got a walk before that and
-  how many lived again before the outro, where Terenas raises everyone; those let go over floor that died under
+  how many lived again before the outro, where Terenas raises everyone (a priest's Spirit of Redemption is no
+  life); those let go over floor that died under
   it; and his dips under the floor in phase two, with a member let go past the edge up to 20 s before as his
   victim or without. Not in `--summary`.
 - **`lk.drop` is what became of a carried bot**: `carried`, then `floor` or `fall` as she lets go, by the
@@ -532,6 +540,13 @@ INFERNO_WAVES = 3
 FRENZY_LEAD_MS = 1000
 FRENZY_ANSWER_MS = 5000
 ICE_BURST = (69108, 73773, 73774, 73775)
+PAIN_AND_SUFFERING = (72133, 73788, 73789, 73790)
+STRIP_CAST_MS = 120
+STRIP_HIT_MIN = 4000
+STRIP_HIT_MIN_TEN_NORMAL = 2600
+FREE_ON = {SHAMBLING_HORROR: "a Shambling", RAGING_SPIRIT: "a spirit", DRUDGE_GHOUL: "a ghoul"}
+SPIRIT_OF_REDEMPTION = 27827
+REDEEMED_MS = 500
 HARVEST_SOULS = (73654, 74295, 74296, 74297)
 HARVEST_LAND_MS = 6250
 PICKUP_DEATH_MS = 15000
@@ -1823,6 +1838,95 @@ def winter_rows(trace: Trace) -> list[dict]:
     return rows
 
 
+def strip_casts(trace: Trace) -> list[tuple[int, int]]:
+    """`(t, members hit)` per Pain and Suffering. Its ticks share the hit's id, so only their size tells them apart."""
+    least = STRIP_HIT_MIN if trace.header.get("diff") else STRIP_HIT_MIN_TEN_NORMAL
+    roster = roster_guids(trace)
+    casts: list[tuple[int, set[int]]] = []
+    for rec in trace.of("dmg"):
+        if (rec.get("sp") not in PAIN_AND_SUFFERING or rec.get("d") not in roster
+                or rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0) < least):
+            continue
+        if not casts or rec["t"] - casts[-1][0] > STRIP_CAST_MS:
+            casts.append((rec["t"], set()))
+        casts[-1][1].add(rec["d"])
+    return [(when, len(hit)) for when, hit in casts]
+
+
+def free_tank_on(trace: Trace, when: int) -> str:
+    """What `lk.target` had the free tank on, `dead` without a living one."""
+    roles = spans_of(trace, "lk.tank")
+    free = next((guid for guid in roles if (held := span_at(roles[guid], when)) and held[0] == "2"), None)
+    if free is None or not alive_check(trace, {free})(free, when):
+        return "dead"
+    held = span_at(spans_of(trace, "lk.target").get(free, []), when)
+    unit = unit_of(trace, held[0].split()[1]) if held and " " in held[0] else None
+    return FREE_ON.get(trace.entries.get(unit), "nothing")
+
+
+def sphere_ends(trace: Trace) -> list[tuple[int, bool, float | None]]:
+    """Per Ice Sphere `(born, burst, how far off its target in its last snapshot)`."""
+    burst = {rec.get("s") for rec in trace.of("dmg") if rec.get("sp") in ICE_BURST}
+    born: dict[int, int] = {}
+    last: dict[int, float | None] = {}
+    for rec in trace.of("snap"):
+        rows = {row[0]: row for row in rec.get("u", []) if len(row) > SNAP_HEALTH}
+        for guid, row in rows.items():
+            if trace.entries.get(guid) != ICE_SPHERE or row[SNAP_HEALTH] <= 0:
+                continue
+            target = rows.get(row[SNAP_VICTIM]) if len(row) > SNAP_VICTIM else None
+            born.setdefault(guid, rec["t"])
+            last[guid] = dist2(row[1:3], target[1:3]) if target else last.get(guid)
+    return [(when, guid in burst, last[guid]) for guid, when in born.items()]
+
+
+def winter_tolls(trace: Trace) -> list[dict]:
+    """What decision 410 is judged by, per winter: `strips` (members hit per Pain and Suffering), `strip` (its deaths),
+    `shambling` (deaths to one by free_tank_on), `spirit`, `burst` (deaths), `burst_spheres` and `killed` (how far
+    off its target each other sphere was in its last snapshot)."""
+    rows = []
+    strips = None
+    for phase, start, stop in icc.phase_steps(trace):
+        if phase not in WINTERS:
+            continue
+        if strips is None:
+            strips, spheres = strip_casts(trace), sphere_ends(trace)
+        row = {"phase": phase, "strips": [hit for when, hit in strips if start <= when < stop], "strip": 0,
+               "shambling": collections.Counter(), "spirit": 0, "burst": 0,
+               "burst_spheres": sum(burst for born, burst, _ in spheres if start <= born < stop),
+               "killed": [gap for born, burst, gap in spheres if start <= born < stop and not burst]}
+        for death in combat_deaths(trace):
+            if not start <= death["t"] < stop:
+                continue
+            killer = trace.entries.get(death.get("killer"))
+            rewind = sorted(death.get("rewind") or [], key=lambda blow: blow[0])
+            if killer == SHAMBLING_HORROR:
+                row["shambling"][free_tank_on(trace, death["t"])] += 1
+            elif killer == RAGING_SPIRIT:
+                row["spirit"] += 1
+            elif killer == ICE_SPHERE:
+                row["burst"] += 1
+            elif rewind and len(rewind[-1]) > 2 and rewind[-1][2] in PAIN_AND_SUFFERING:
+                row["strip"] += 1
+        rows.append(row)
+    return rows
+
+
+def toll_text(rows: list[dict]) -> str:
+    strips = [hit for row in rows for hit in row["strips"]]
+    killed = [gap for row in rows for gap in row["killed"]]
+    gaps = [gap for gap in killed if gap is not None]
+    burst = sum(row["burst_spheres"] for row in rows)
+    shambling = sum((row["shambling"] for row in rows), collections.Counter())
+    free = ", ".join(f"{what} {count}" for what, count in shambling.most_common())
+    return (f"his strip hit a median {statistics.median(strips) if strips else 0:.0f} over {len(strips)} cast(s), killed"
+            f" {sum(row['strip'] for row in rows)}; Shamblings killed {sum(shambling.values())}"
+            + (f" (free tank then: {free})" if free else "")
+            + f", spirits {sum(row['spirit'] for row in rows)}, Ice Burst {sum(row['burst'] for row in rows)};"
+            f" {burst} of {burst + len(killed)} sphere(s) burst"
+            + (f", the others died a median {statistics.median(gaps):.0f} yd off their target" if gaps else ""))
+
+
 def show_winters(trace: Trace) -> None:
     if refuse(trace, "WINTERS"):
         return
@@ -1832,7 +1936,7 @@ def show_winters(trace: Trace) -> None:
         return
     print(f"  {len(rows)} winter(s): sphere guards, sphere and spirit picks per bot from lk.target, silence dispels, "
           "the Quake hold")
-    for row in rows:
+    for row, toll in zip(rows, winter_tolls(trace)):
         print(f"\n  {row['phase']}  {clock(row['start'])}  held {clock(row['stop'] - row['start'])}")
         print(f"    sphere guards  {', '.join(icc.who(trace, guid) for guid in row['guard']) or 'none'}")
         print(f"    sphere picks  {icc.ranked(trace, row['sphere']) or 'none'}")
@@ -1842,6 +1946,7 @@ def show_winters(trace: Trace) -> None:
         print(f"    silence dispels  {dispels or 'none'}")
         held = ", ".join(f"{icc.who(trace, guid)} {clock(at)}" for at, guid in row["quake"])
         print(f"    Quake hold  {held or 'nobody'}")
+        print(f"    tolls  {toll_text([toll])}")
 
 
 def spirit_samples(trace: Trace) -> dict[int, list[tuple[int, int, float]]]:
@@ -1927,7 +2032,7 @@ def spirit_tank_rows(trace: Trace) -> list[dict]:
         if phase not in WINTERS:
             continue
         for tank in sorted(guid for guid in roster if trace.role(guid) == "tank"):
-            if not any(value == "spirit" and start <= began < stop for value, began, _ in stands.get(tank, [])):
+            if not any(rule_of(value) == "gap" and start <= began < stop for value, began, _ in stands.get(tank, [])):
                 continue
             died = next((when for when in deaths.get(tank, []) if start <= when < stop), None)
             until = died if died is not None else stop
@@ -3671,6 +3776,8 @@ def guide_drops(trace: Trace) -> tuple[str, bool | None]:
     for rec in trace.of("cast"):
         if not rec.get("tr"):
             casts.setdefault(rec.get("s"), []).append(rec["t"])
+    redeemed = {rec["d"]: rec["t"] for rec in trace.of("aura")
+                if rec.get("sp") == SPIRIT_OF_REDEMPTION and not rec.get("r")}
     alive, acted, up = set(), 0, set()
     for drop in told:
         start, guid = drop["t"], drop["g"]
@@ -3679,8 +3786,9 @@ def guide_drops(trace: Trace) -> tuple[str, bool | None]:
         acted += any(start + ACT_GRACE_MS < when < until for when in stamps)
         if drop["died"] is None:
             alive.add(guid)
-        elif any(when > until + SNAP_GAP_MS and row[SNAP_HEALTH] > 0 and phase_at(steps, when) != "outro"
-                 for when, row in rows.get(guid, [])):
+        elif (abs(redeemed.get(guid, -FALL_MS) - until) > REDEEMED_MS
+              and any(when > until + SNAP_GAP_MS and row[SNAP_HEALTH] > 0 and phase_at(steps, when) != "outro"
+                      for when, row in rows.get(guid, []))):
             up.add(guid)
     waits = [drop["died"] for drop in told if drop["died"] is not None]
     later = f", a median {statistics.median(waits) / 1000:.1f} s later" if waits else ""
@@ -4240,7 +4348,7 @@ def ice_burst_deaths(trace: Trace) -> int:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402 and 403 are judged by, one pull."""
+    """What decisions 402, 403 and 410 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -4249,7 +4357,7 @@ def aims_row(trace: Trace) -> dict:
             "help": sum(until - start for value, start, until in latch_spans(trace, "lk.help", end) if not off(value)),
             "up": shamblings_up(trace), "seventy": first, "born": len(born), "pulled": ranged_pulls(trace),
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
-            "pets": winter_pets(trace)}
+            "pets": winter_pets(trace), "tolls": winter_tolls(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -4291,6 +4399,10 @@ def aims_text(rows: list[dict]) -> list[str]:
                      f" the others at {', '.join(f'{end:.0f}%' for _, end in left if end) or '-'}")
         lines.append(f"first winter pets: {share(pets['storm'], pets['all'])} of their time in the storm,"
                      f" {share(pets['him'], pets['all'])} on him, {share(pets['sphere'], pets['all'])} on a sphere")
+    for phase in WINTERS:
+        tolls = [toll for row in rows for toll in row["tolls"] if toll["phase"] == phase]
+        if tolls:
+            lines.append(f"{phase}, {len(tolls)} pull(s): {toll_text(tolls)}")
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
     return lines
 
@@ -4437,7 +4549,8 @@ SECTIONS = (
     ("traps", "heroic Shadow Traps: dodges, the walk before each fresh dodge, hits", show_traps),
     ("round", "phase one's walk round the ring: each step and its cause, traps nobody stepped for, each group's"
      " distance to its place", show_round),
-    ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold", show_winters),
+    ("winters", "each winter: guards, sphere and spirit picks, silence dispels, the Quake hold, what his strip,"
+     " Shamblings, spirits and spheres took", show_winters),
     ("spirits", "Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake",
      show_spirits),
     ("shriek", "Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots",
@@ -4450,7 +4563,7 @@ SECTIONS = (
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
     ("aims", "trap steps, shard freezes, phase one Infest deaths, Shamblings up, when he crosses 70, ranged and pets in"
-     " the first winter, Ice Burst deaths", show_aims),
+     " the first winter, each winter's tolls, Ice Burst deaths", show_aims),
     ("guide", "one line per guide tactic: its measured value against a stated threshold", show_guide),
 )
 SUMMARY = ("shamblings", "shockwave", "spirits", "shriek", "infest")

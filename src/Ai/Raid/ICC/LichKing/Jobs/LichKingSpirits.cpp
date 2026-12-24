@@ -7,10 +7,13 @@
 #include "LichKingSpirits.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
+#include <string>
 #include <unordered_set>
+#include <vector>
 
-#include "LichKingRound.h"
+#include "LichKingTanks.h"
 #include "LichKingTargets.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -21,33 +24,199 @@ namespace IccLichKing
 {
 namespace
 {
-constexpr Polar SPIRIT_SPOTS[] = {{-7.0f, 62.0f}, {7.0f, 62.0f}};
-constexpr float LEFTOVER_DEG = 20.0f;
-constexpr size_t SPIRIT_TANKS = 2;
-constexpr float SPIRIT_HELD_NEAR = 8.0f;
+constexpr uint8 FREE_GAP = 0;
+constexpr uint8 HOLDER_GAP = 1;
+constexpr float GAP_DEG[][2] = {{227.75f, 253.25f}, {12.75f, -12.75f}};
+constexpr float PILE_RADIUS = 57.0f;
+constexpr float PILE_NEAR = 8.0f;
+constexpr float PILE_HOME = 2.0f;
+constexpr float PILE_LOST = 5.0f;
+constexpr float TANK_PAST = 5.0f;
+constexpr float TANK_LEAD = 6.5f;
+constexpr float TANK_FACE = 4.0f;
+constexpr float FETCH_GAP = 3.0f;
+constexpr float TAUNT_FROM = TAUNT_RANGE - 3.0f;
+constexpr size_t SHAMBLING_LOAD = 2;
 constexpr float SPIRIT_INNER = 3.0f;
-constexpr float PICKUP_FROM = 28.0f;
-constexpr float PICKUP_REACH = 22.0f;
 
-Position SpiritSpot(LkState const& st, size_t index)
+float GapDeg(LkState const& st, ObjectGuid const& tank)
 {
-    Polar polar = SPIRIT_SPOTS[index < SPIRIT_TANKS ? index : 0];
-    if (st.phase == IccLichKingPhaseId::Winter1 && !st.tenNormal && index < st.spiritTanks.size() &&
-        st.spiritTanks[index] == st.freeTank)
-        polar.deg = LEFTOVER_DEG;
+    auto const itr = st.winterGap.find(tank);
+    uint8 const gap = itr != st.winterGap.end() ? itr->second : FREE_GAP;
+    return GAP_DEG[st.phase == IccLichKingPhaseId::Winter1 ? 0 : 1][gap];
+}
 
-    Position const spot = PolarSpot({WinterDeg(st, polar.deg), polar.r});
-    return st.ringStandable ? spot : AtRadius(spot, SPUR_HOLD);
+Position PileSpot(LkState const& st, ObjectGuid const& tank)
+{
+    return PolarSpot({GapDeg(st, tank), st.ringStandable ? PILE_RADIUS : SPUR_HOLD});
+}
+
+Position OnRing(Position const& pos)
+{
+    return AtRadius(pos, std::clamp(pos.GetExactDist2d(LK_CENTER), RING_INNER + 1.0f, RING_OUTER));
+}
+
+bool HumanTankHolds(Player* bot, ObjectGuid const& victim)
+{
+    Player* held = PlayerOf(bot, victim);
+    return held && IsLkTankPlayer(held) && !IsLkDutyBot(held);
+}
+
+void AssignGaps(LkState& st)
+{
+    for (ObjectGuid const& tank : st.spiritTanks)
+    {
+        if (st.winterGap.count(tank))
+            continue;
+
+        uint8 const wanted = tank == st.freeTank ? FREE_GAP : HOLDER_GAP;
+        bool const taken = std::any_of(st.spiritTanks.begin(), st.spiritTanks.end(),
+                                       [&](ObjectGuid const& other)
+                                       {
+                                           auto const itr = st.winterGap.find(other);
+                                           return itr != st.winterGap.end() && itr->second == wanted;
+                                       });
+        st.winterGap[tank] = !taken ? wanted : wanted == FREE_GAP ? HOLDER_GAP : FREE_GAP;
+    }
+}
+
+ObjectGuid WinterTankFor(LkState const& st, Player* bot, SpiritInfo const& spirit)
+{
+    ObjectGuid best;
+    size_t fewest = 0;
+    float nearest = 0.0f;
+    for (ObjectGuid const& candidate : st.spiritTanks)
+    {
+        Player* tank = PlayerOf(bot, candidate);
+        if (!tank)
+            continue;
+
+        size_t load = std::count_if(st.spiritTank.begin(), st.spiritTank.end(),
+                                    [&](auto const& entry) { return entry.second == candidate; });
+        if (candidate == ShamblingTank(st))
+            load += SHAMBLING_LOAD * ShamblingsFor(st, tank).alive;
+
+        float const gap = tank->GetExactDist2d(spirit.pos);
+        if (!best || load < fewest || (load == fewest && gap < nearest))
+        {
+            best = candidate;
+            fewest = load;
+            nearest = gap;
+        }
+    }
+
+    return best;
+}
+
+Position PileStand(LkState const& st, LkBotState& bs, Player* bot, Position const& pile, std::string& note)
+{
+    ObjectGuid const own = bot->GetGUID();
+    std::vector<Position> held;
+    Position const* coming = nullptr;
+    auto const add = [&](Position const& pos, bool mine)
+    {
+        if (mine && pos.GetExactDist2d(pile) <= PILE_NEAR)
+            held.push_back(pos);
+        else if (!coming || pos.GetExactDist2d(pile) < coming->GetExactDist2d(pile))
+            coming = &pos;
+    };
+    for (SpiritInfo const& spirit : st.spirits)
+    {
+        auto const itr = st.spiritTank.find(spirit.guid);
+        if (spirit.victim == own || (itr != st.spiritTank.end() && itr->second == own))
+            add(spirit.pos, spirit.victim == own && !spirit.rooted);
+    }
+    for (AddInfo const& shambling : st.adds)
+        if (shambling.entry == NPC_LK_SHAMBLING_HORROR && shambling.emerged && shambling.victim == own)
+            add(shambling.pos, true);
+
+    auto const past = [&](Position const& from)
+    { return OnRing(Toward(from, pile, from.GetExactDist2d(pile) + TANK_LEAD)); };
+    if (held.empty())
+    {
+        bs.pileHome = false;
+        if (!coming)
+            return AtRadius(pile, PILE_RADIUS + TANK_PAST);
+
+        note = "gap lead";
+        return past(*coming);
+    }
+
+    float sumX = 0.0f;
+    float sumY = 0.0f;
+    for (Position const& pos : held)
+    {
+        sumX += pos.GetPositionX();
+        sumY += pos.GetPositionY();
+    }
+
+    float const count = static_cast<float>(held.size());
+    Position const centroid(sumX / count, sumY / count, FLOOR_Z);
+    bs.pileHome = centroid.GetExactDist2d(pile) <= (bs.pileHome ? PILE_LOST : PILE_HOME);
+    if (!bs.pileHome)
+    {
+        note = "gap lead";
+        return past(centroid);
+    }
+
+    float const outward = LK_CENTER.GetAbsoluteAngle(pile);
+    float const x = std::cos(outward);
+    float const y = std::sin(outward);
+    float lead = 0.0f;
+    for (Position const& pos : held)
+        lead = std::max(lead, (pos.GetPositionX() - centroid.GetPositionX()) * x +
+                                  (pos.GetPositionY() - centroid.GetPositionY()) * y);
+
+    float const face = lead + TANK_FACE;
+    return OnRing(Position(centroid.GetPositionX() + face * x, centroid.GetPositionY() + face * y, FLOOR_Z));
 }
 }
 
-int SpiritTankIndex(LkState const& st, ObjectGuid const& guid)
+bool IsSpiritTank(LkState const& st, ObjectGuid const& guid)
 {
-    for (size_t i = 0; i < st.spiritTanks.size() && i < SPIRIT_TANKS; ++i)
-        if (st.spiritTanks[i] == guid)
-            return static_cast<int>(i);
+    return std::find(st.spiritTanks.begin(), st.spiritTanks.end(), guid) != st.spiritTanks.end();
+}
 
-    return -1;
+ObjectGuid ShamblingTank(LkState const& st)
+{
+    if (st.freeTank)
+        return st.freeTank;
+
+    return st.spiritTanks.empty() ? ObjectGuid::Empty : st.spiritTanks.front();
+}
+
+ShamblingWork ShamblingsFor(LkState const& st, Player* tank)
+{
+    ShamblingWork work;
+    auto const nearer = [&](AddInfo const& add, AddInfo const* than)
+    { return !than || tank->GetExactDist2d(add.pos) < tank->GetExactDist2d(than->pos); };
+    for (AddInfo const& add : st.adds)
+    {
+        if (add.entry != NPC_LK_SHAMBLING_HORROR || HumanTankHolds(tank, add.victim))
+            continue;
+
+        ++work.alive;
+        if (!add.emerged)
+        {
+            if (nearer(add, work.rising))
+                work.rising = &add;
+        }
+        else if (add.victim != tank->GetGUID())
+        {
+            if (add.inCombat && nearer(add, work.loose))
+                work.loose = &add;
+        }
+        else
+        {
+            work.held = work.held || add.held;
+            if (!work.own || add.healthPct < work.own->healthPct)
+                work.own = &add;
+            if (!add.held && nearer(add, work.coming))
+                work.coming = &add;
+        }
+    }
+
+    return work;
 }
 
 SpiritInfo const* HeldSpirit(LkState const& st)
@@ -59,9 +228,8 @@ SpiritInfo const* HeldSpirit(LkState const& st)
         if (!spirit.inCombat || spirit.passive || itr == st.spiritTank.end() || spirit.victim != itr->second)
             continue;
 
-        int const index = SpiritTankIndex(st, itr->second);
-        if (index < 0 ||
-            spirit.pos.GetExactDist2d(SpiritSpot(st, static_cast<size_t>(index))) > SPIRIT_HELD_NEAR)
+        if (!IsSpiritTank(st, itr->second) ||
+            spirit.pos.GetExactDist2d(PileSpot(st, itr->second)) > PILE_NEAR)
             continue;
 
         if (!best || spirit.healthPct < best->healthPct)
@@ -82,15 +250,15 @@ bool IsLeftoverBetter(AddInfo const& add, AddInfo const* than)
 
 AddInfo const* HeldLeftover(LkState const& st)
 {
-    int const index = SpiritTankIndex(st, st.freeTank);
-    if (index < 0)
+    ObjectGuid const tank = ShamblingTank(st);
+    if (!tank)
         return nullptr;
 
-    Position const spot = SpiritSpot(st, static_cast<size_t>(index));
+    Position const pile = PileSpot(st, tank);
     AddInfo const* best = nullptr;
     for (AddInfo const& add : st.adds)
-        if (add.inCombat && add.victim == st.freeTank && add.pos.GetExactDist2d(spot) <= SPIRIT_HELD_NEAR &&
-            IsLeftoverBetter(add, best))
+        if (add.inCombat && add.victim == tank && add.pos.GetExactDist2d(pile) <= PILE_NEAR &&
+            (add.entry != NPC_LK_SHAMBLING_HORROR || KillableShambling(add)) && IsLeftoverBetter(add, best))
             best = &add;
 
     return best;
@@ -112,66 +280,58 @@ void AssignSpirits(LkState& st, Player* bot)
     bool const winter = IsWinter(st.phase);
     for (auto itr = st.spiritTank.begin(); itr != st.spiritTank.end();)
     {
-        bool const keep = alive.count(itr->first) && SpiritTankIndex(st, itr->second) >= 0 &&
+        bool const keep = alive.count(itr->first) && IsSpiritTank(st, itr->second) &&
                           (winter || itr->second == st.freeTank);
         itr = keep ? std::next(itr) : st.spiritTank.erase(itr);
     }
+
+    if (winter)
+        AssignGaps(st);
+    else
+        st.winterGap.clear();
 
     for (SpiritInfo const& spirit : st.spirits)
     {
         if (st.spiritTank.count(spirit.guid))
             continue;
 
-        ObjectGuid tank;
-        if (winter)
-        {
-            size_t fewest = 0;
-            for (ObjectGuid const& candidate : st.spiritTanks)
-            {
-                size_t held = 0;
-                for (auto const& entry : st.spiritTank)
-                    held += entry.second == candidate ? 1 : 0;
-
-                if (!tank || held < fewest || (held == fewest && candidate < tank))
-                {
-                    tank = candidate;
-                    fewest = held;
-                }
-            }
-        }
-        else
-            tank = st.freeTank;
-
+        ObjectGuid const tank = winter ? WinterTankFor(st, bot, spirit) : st.freeTank;
         if (tank)
             st.spiritTank[spirit.guid] = tank;
     }
 }
 
-Position SpiritTankStand(LkState const& st, Player* bot, size_t index)
+Position GapStand(LkState const& st, LkBotState& bs, Player* bot, std::string& note)
 {
-    Position const spot = SpiritSpot(st, index);
+    ObjectGuid const own = bot->GetGUID();
+    Position const pile = PileSpot(st, own);
+    note = "gap";
     if (!st.ringStandable)
-        return spot;
+        return pile;
 
-    SpiritInfo const* closest = nullptr;
-    for (SpiritInfo const& spirit : st.spirits)
+    ShamblingWork const work = own == ShamblingTank(st) ? ShamblingsFor(st, bot) : ShamblingWork();
+    if (AddInfo const* fetch = work.held ? nullptr : work.loose ? work.loose : work.coming)
     {
-        auto const itr = st.spiritTank.find(spirit.guid);
-        if (itr == st.spiritTank.end() || itr->second != bot->GetGUID() || spirit.victim == bot->GetGUID() ||
-            spirit.pos.GetExactDist2d(spot) <= PICKUP_FROM)
-            continue;
-
-        if (!closest || spirit.pos.GetExactDist2d(spot) < closest->pos.GetExactDist2d(spot))
-            closest = &spirit;
+        note = "gap fetch";
+        return OnRing(Toward(fetch->pos, bot->GetPosition(), FETCH_GAP));
     }
 
-    if (!closest)
-        return spot;
+    Position const stand = PileStand(st, bs, bot, pile, note);
+    Position const* due = work.loose ? &work.loose->pos : work.rising ? &work.rising->pos : nullptr;
+    if (!work.held && !due)
+        for (SpiritInfo const& spirit : st.spirits)
+        {
+            auto const itr = st.spiritTank.find(spirit.guid);
+            if (itr != st.spiritTank.end() && itr->second == own && spirit.victim != own &&
+                (!due || stand.GetExactDist2d(spirit.pos) < stand.GetExactDist2d(*due)))
+                due = &spirit.pos;
+        }
 
-    Position pickup = Toward(closest->pos, spot, PICKUP_REACH);
-    float const r = LK_CENTER.GetExactDist2d(pickup);
-    pickup = AtRadius(pickup, std::clamp(r, RING_INNER + 1.0f, RING_OUTER - 1.0f));
-    return LkFloorAccepts(bot, pickup.GetPositionX(), pickup.GetPositionY()) ? pickup : spot;
+    if (!due || stand.GetExactDist2d(*due) <= TAUNT_FROM)
+        return stand;
+
+    note = "gap reach";
+    return OnRing(Toward(*due, stand, TAUNT_FROM));
 }
 
 bool MeleeSpiritStand(LkState const& st, Position& out)

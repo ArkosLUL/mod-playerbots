@@ -19,6 +19,7 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingClock.h"
 #include "LichKingControl.h"
+#include "LichKingSpirits.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -523,10 +524,19 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
             elect(holder, "back", boss->GetGUID(), false);
     }
 
+    Player* winterTank = IsWinter(st.phase) ? PlayerOf(bot, ShamblingTank(st)) : nullptr;
+    ShamblingWork const work = winterTank ? ShamblingsFor(st, winterTank) : ShamblingWork();
+    bool const owed = work.loose || work.coming || work.rising;
+    if (work.loose)
+        elect(winterTank, "add", work.loose->guid, false);
+    else if (AddInfo const* rising = work.rising ? RisingShambling(st, winterTank, now) : nullptr)
+        elect(winterTank, "emerge", rising->guid, false);
+
     for (SpiritInfo const& spirit : st.spirits)
     {
         auto const itr = st.spiritTank.find(spirit.guid);
-        if (spirit.rooted || spirit.passive || itr == st.spiritTank.end() || spirit.victim == itr->second)
+        if (spirit.rooted || spirit.passive || itr == st.spiritTank.end() || spirit.victim == itr->second ||
+            (owed && itr->second == winterTank->GetGUID()))
             continue;
 
         Player* held = PlayerOf(bot, spirit.victim);
@@ -550,24 +560,25 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
             elect(ghoulTank, "add", nearest->guid, false);
     }
 
-    if (freeTank && (st.phase == IccLichKingPhaseId::One || IsWinter(st.phase)))
+    Player* addTank = st.phase == IccLichKingPhaseId::One ? freeTank : work.alive ? nullptr : winterTank;
+    if (addTank)
     {
         AddInfo const* nearest = nullptr;
         AddInfo const* shambling = nullptr;
-        AddInfo const* rising = RisingShambling(st, freeTank, now);
+        AddInfo const* rising = RisingShambling(st, addTank, now);
         bool saveTaunt = ShamblingDue(st, now);
         size_t close = 0;
         auto const nearer = [&](AddInfo const& add, AddInfo const* than)
-        { return !than || freeTank->GetExactDist2d(add.pos) < freeTank->GetExactDist2d(than->pos); };
+        { return !than || addTank->GetExactDist2d(add.pos) < addTank->GetExactDist2d(than->pos); };
 
         for (AddInfo const& add : st.adds)
         {
             saveTaunt = saveTaunt || (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged);
-            if (!add.emerged || !add.inCombat || add.victim == st.freeTank ||
+            if (!add.emerged || !add.inCombat || add.victim == addTank->GetGUID() ||
                 (st.ghoulTank && add.entry == NPC_LK_DRUDGE_GHOUL))
                 continue;
 
-            if (freeTank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS)
+            if (addTank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS)
                 ++close;
 
             if (nearer(add, nearest))
@@ -578,9 +589,9 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         }
 
         if (!shambling && rising)
-            elect(freeTank, "emerge", rising->guid, false);
+            elect(addTank, "emerge", rising->guid, false);
         else if (AddInfo const* pick = shambling ? shambling : saveTaunt ? nullptr : nearest)
-            elect(freeTank, "add", pick->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(freeTank, boss));
+            elect(addTank, "add", pick->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(addTank, boss));
     }
 }
 
