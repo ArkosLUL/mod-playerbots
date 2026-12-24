@@ -114,9 +114,11 @@ struct HalionSighting
     uint32 phaseMask = 0;
     Point at;
     float facing = 0.0f;
+    ObjectGuid victim;
     uint8 stacks = 0;
     uint32 firstMs = 0;
     uint32 lastMs = 0;
+    uint32 tankedMs = 0;
 };
 
 struct HalionMeteor
@@ -192,6 +194,8 @@ struct HalionState
     std::unordered_map<ObjectGuid, HalionSighting> sightings;
     HalionMeteor meteor;
     RaidObs::ObsValue<HalionMark> meteorOn{"hal.meteor"};
+    RaidObs::ObsValue<uint32> embers{"hal.embers"};
+    RaidObs::ObsValue<uint32> infernos{"hal.infernos"};
 
     RaidObs::ObsValue<HalionFlank> flank{"hal.ball"};
     Point ballDragon;

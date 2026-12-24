@@ -10,8 +10,8 @@
 #include <cstddef>
 #include <tuple>
 
+#include "HalionAdds.h"
 #include "HalionCommon.h"
-#include "HalionThreat.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -33,15 +33,17 @@ enum class Need : uint8
     Breath,
     Handover,
     Volley,
-    Step
+    Step,
+    Inferno
 };
 
-constexpr std::array<char const*, 6> NEED_TEXTS = {"",
+constexpr std::array<char const*, 7> NEED_TEXTS = {"",
                                                    "you are low",
                                                    "his breath is coming",
                                                    "Halion wakes with nobody else on him",
                                                    "the beams are about to fire",
-                                                   "your dragon hits harder now"};
+                                                   "your dragon hits harder now",
+                                                   "the Living Inferno is on you"};
 
 constexpr float LOW_PCT = 40.0f;
 constexpr float BREATH_HEROIC_PCT = 70.0f;
@@ -87,6 +89,9 @@ Need NeedOf(HalionState const& state, Player* tank, uint32 now)
         getMSTimeDiff(dragon.activeMs, now) < (size.big ? HANDOVER_BIG_MS : HANDOVER_SMALL_MS))
         return Need::Handover;
 
+    if (realm == HalionRealm::Physical && InfernoComes(state, tank, now))
+        return Need::Inferno;
+
     if (dragon.breathing && pct < (size.heroic ? BREATH_HEROIC_PCT : BREATH_NORMAL_PCT))
         return Need::Breath;
 
@@ -109,7 +114,7 @@ bool SavesForAdds(Player* tank, Need need)
 {
     RsHalionPlan::RaidSize const size = SizeOf(tank);
     return size.big && size.heroic && RealmOf(tank) == HalionRealm::Physical && need != Need::Low &&
-           ReadyTankDefensiveCount(tank, false) < 2;
+           need != Need::Inferno && ReadyTankDefensiveCount(tank, false) < 2;
 }
 
 bool AtTheDoor(HalionState const& state, Player* tank)

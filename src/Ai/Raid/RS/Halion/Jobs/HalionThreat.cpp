@@ -11,6 +11,7 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "HalionAdds.h"
 #include "HalionCommon.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -128,23 +129,42 @@ Player* GetHalionRedirectTank(PlayerbotAI* botAI)
     if (!state || !IsDutyBot(bot) || !RedirectReady(bot))
         return nullptr;
 
+    uint32 const now = getMSTime();
     HalionDragon const& dragon = DragonIn(*state, RealmOf(bot));
-    bool const opener = dragon.active && getMSTimeDiff(dragon.activeMs, getMSTime()) < REDIRECT_OPENER_MS;
-    Player* tank = opener ? DragonTank(*state, bot) : nullptr;
+    bool const outside = RealmOf(bot) == HalionRealm::Physical;
+    Player* tank = nullptr;
+    if (dragon.active && getMSTimeDiff(dragon.activeMs, now) < REDIRECT_OPENER_MS)
+        tank = DragonTank(*state, bot);
+    else if (outside && bot->getClass() == CLASS_HUNTER && LooseInferno(*state, bot, now))
+        tank = HolderOf(*state, bot, Duty::PhysicalTank);
+    else if (outside && bot->getClass() == CLASS_ROGUE && PickStrayEmber(*state, bot))
+        tank = HolderOf(*state, bot, Duty::EmberTank);
+
     return tank && tank != bot && tank->InSamePhase(bot) ? tank : nullptr;
 }
 
 Unit* GetHalionRedirectDump(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
-    return state ? DragonUnit(*state, botAI->GetBot()) : nullptr;
+    Player* bot = botAI->GetBot();
+    if (!state)
+        return nullptr;
+
+    Creature* inferno = RealmOf(bot) == HalionRealm::Physical ? LooseInferno(*state, bot, getMSTime()) : nullptr;
+    return inferno && bot->IsValidAttackTarget(inferno) ? inferno : DragonUnit(*state, bot);
 }
 
 Unit* GetHalionTauntTarget(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state || !IsDutyBot(bot) || !OwnsDragon(*state, bot))
+    if (!state || !IsDutyBot(bot))
+        return nullptr;
+
+    if (RealmOf(bot) == HalionRealm::Physical && CollectsEmbers(*state, bot))
+        return EncounterHelpers::ClassTauntReady(botAI) ? PickStrayEmber(*state, bot) : nullptr;
+
+    if (!OwnsDragon(*state, bot))
         return nullptr;
 
     Creature* dragon = DragonUnit(*state, bot);

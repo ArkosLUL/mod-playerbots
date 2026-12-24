@@ -68,6 +68,7 @@ enum SpellIdsRS
     SPELL_SOUL_CONSUMPTION              = 74792,
     SPELL_MARK_OF_CONSUMPTION           = 74795,
     SPELL_TWILIGHT_PULSE_PERIODIC       = 78861,
+    SPELL_AWAKEN_FLAMES                 = 75889,
     SPELL_HALION_SCALE                  = 70507
 };
 

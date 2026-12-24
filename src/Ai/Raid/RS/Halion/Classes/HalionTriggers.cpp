@@ -9,6 +9,7 @@
 #include <string>
 
 #include "Creature.h"
+#include "HalionAdds.h"
 #include "HalionAuras.h"
 #include "HalionCarriers.h"
 #include "HalionHeals.h"
@@ -57,7 +58,7 @@ bool RsHalionTargetTrigger::IsActive()
     return target && (AI_VALUE(Unit*, "current target") != target || RaidPetOffPick(botAI, target));
 }
 
-bool RsHalionTauntTrigger::IsActive() { return GetHalionTauntTarget(botAI) != nullptr; }
+bool RsHalionTauntTrigger::IsActive() { return GetHalionAreaTaunt(botAI) || GetHalionTauntTarget(botAI); }
 
 bool RsHalionRedirectTrigger::IsActive() { return GetHalionRedirectTank(botAI) != nullptr; }
 

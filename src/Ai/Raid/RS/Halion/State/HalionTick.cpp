@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "HalionAdds.h"
 #include "HalionAuras.h"
 #include "HalionBall.h"
 #include "HalionCarriers.h"
@@ -200,6 +201,7 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateRoles(state, bot, members, now);
     UpdateEntry(state, bot, members, now);
     UpdateRelease(state, bot, now);
+    UpdateAdds(state, bot, now);
     UpdateMeteor(state, bot, now);
     UpdateCarriers(state, bot, members, now);
     UpdateBall(state, bot, members, now);

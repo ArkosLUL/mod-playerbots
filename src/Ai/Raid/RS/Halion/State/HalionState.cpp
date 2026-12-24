@@ -87,7 +87,9 @@ void OnHalionSighting(Creature* creature)
     sighting.phaseMask = creature->GetPhaseMask();
     sighting.at = {creature->GetPositionX(), creature->GetPositionY()};
     sighting.facing = creature->GetOrientation();
-    sighting.stacks = static_cast<uint8>(creature->GetAuraCount(SPELL_HALION_SCALE));
+    sighting.victim = creature->GetVictim() ? creature->GetVictim()->GetGUID() : ObjectGuid::Empty;
+    sighting.stacks = static_cast<uint8>(
+        creature->GetAuraCount(sighting.entry == NPC_LIVING_EMBER ? SPELL_AWAKEN_FLAMES : SPELL_HALION_SCALE));
 }
 
 void ResetHalion(PlayerbotAI* botAI) { halionStates.Reset(botAI->GetBot()->GetInstanceId()); }

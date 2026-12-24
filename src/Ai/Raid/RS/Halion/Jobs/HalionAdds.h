@@ -1,0 +1,29 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_RSHALIONADDS_H
+#define PLAYERBOTS_RSHALIONADDS_H
+
+#include "HalionState.h"
+
+class Creature;
+class Player;
+class PlayerbotAI;
+
+namespace RsHalion
+{
+void UpdateAdds(HalionState& state, Player* bot, uint32 now);
+
+bool CollectsEmbers(HalionState const& state, Player const* player);
+bool InfernoComes(HalionState const& state, Player const* tank, uint32 now);
+Creature* LooseInferno(HalionState const& state, Player* bot, uint32 now);
+
+Creature* PickAdd(HalionState const& state, Player* bot, uint32 now);
+Creature* PickStrayEmber(HalionState const& state, Player* bot);
+char const* GetHalionAreaTaunt(PlayerbotAI* botAI);
+}
+
+#endif

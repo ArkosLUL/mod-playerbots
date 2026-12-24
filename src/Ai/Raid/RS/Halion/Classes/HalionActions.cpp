@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "GameObject.h"
+#include "HalionAdds.h"
 #include "HalionAuras.h"
 #include "HalionCarriers.h"
 #include "HalionHeals.h"
@@ -144,6 +145,9 @@ bool RsHalionTargetAction::Execute(Event /*event*/)
 
 bool RsHalionTauntAction::Execute(Event /*event*/)
 {
+    if (char const* area = GetHalionAreaTaunt(botAI))
+        return botAI->CastSpell(area, bot);
+
     Unit* target = GetHalionTauntTarget(botAI);
     if (!target || !EncounterHelpers::CastClassTaunt(botAI, target))
         return false;

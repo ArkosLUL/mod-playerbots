@@ -7,12 +7,14 @@
 #include "HalionTargets.h"
 
 #include "Creature.h"
+#include "HalionAdds.h"
 #include "HalionCommon.h"
 #include "HalionThreat.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RSData.h"
 #include "RaidDirectTargeting.h"
+#include "Timer.h"
 
 namespace RsHalion
 {
@@ -43,7 +45,12 @@ Unit* GetHalionTarget(PlayerbotAI* botAI)
     if (skull && skull->InSamePhase(bot))
         return skull;
 
-    Creature* dragon = GetHalionHeldDragon(botAI) ? nullptr : DragonUnit(*LiveState(botAI), bot);
+    HalionState const* state = LiveState(botAI);
+    Creature* add = RealmOf(bot) == HalionRealm::Physical ? PickAdd(*state, bot, getMSTime()) : nullptr;
+    if (add)
+        return add;
+
+    Creature* dragon = GetHalionHeldDragon(botAI) ? nullptr : DragonUnit(*state, bot);
     return dragon && bot->IsValidAttackTarget(dragon) ? dragon : nullptr;
 }
 
