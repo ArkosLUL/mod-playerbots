@@ -467,8 +467,22 @@ stops here. Two builds went on: the Lich King r41 (410, then 412, `ae5c77305`) a
 speed kill (`d0bdaba21`), both in window 216 (25H, 25N, a recording; Malygos 25N and 10N
 with the setting on, through `compose.build.yml` in the core's
 `.agents/plans/worldserver-build/`). The Lich King r42 (413) is merged as
-`9bf26f496`; window 217 runs on it (25H, 25N, a recording, and Malygos 25N with the speed
-kill off), one report, then stop. Twelve questions sent after window 216 are open.
+`9bf26f496`; window 217 ran on it (25H, 25N, a recording, and Malygos 25N with the speed
+kill off) and is done: the loop is stopped. Twelve questions sent after window 216 are open.
+**Window 217** (`9bf26f496`, 2026-12-24), against window 216. World ticks of 2-5 s from
+18:47 to 18:54 spoiled the first round, so every pool was pulled again (28 of 30 valid at
+25H, 30 at 25N, 30 Malygos). Not the build: 85 raids ran without one afterwards.
+- The Lich King r42, 25H: 0 kills, best 55% (52%), median 65% (67%). **No main tank death in
+  phase one** in 58 valid pulls (6 of 32 at 25H before) and one free tank death. All 28 reach
+  phase two (31 of 32). Deaths a pull: phase one 0.3 (2.1), first winter 3.0 (4.0). A cast heal
+  is under way at 70% of his hits (43%; aim 75%), no save on top of another (110 of 403),
+  paladin mana 47% at its end, lowest 12% (3 of 58 under 25%). No back-out met.
+- 25N: 0 kills, best 32% (29%), median 44% (41%), 8 reach phase three (13), within the spread.
+- **Phase two is the wall now.** At 25H he loses 5% in its median 180 s, 2.3% in the first
+  minute with 14-17 damage dealers alive and a Val'kyr up in nearly every sample. The tank
+  is dead within 5 s of his first swing in 7 of 28 (10 of 31).
+- Malygos 25N, speed kill off: 29 of 30, all kills clean, median 6:24 (28, 6:46). Kept.
+
 **Window 216** (`d0bdaba21`, 2026-12-24) is done, 30 pulls each, against window 215:
 - The Lich King r41, 25H: 0 kills, best 52% (61%), median 67% left (69%), 26 of 30 reach
   the first winter and 23 phase two. Deaths in phase one 68 (151), in the first winter 123
