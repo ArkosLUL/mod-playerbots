@@ -12,8 +12,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
-#include <tuple>
 #include <vector>
 
 namespace RsHalionPlan
@@ -248,6 +248,11 @@ inline float ArmOffset(Arms const& arms, Point p)
     return Distance(from, p) * std::sin(nearest);
 }
 
+inline float ArmCost(Arms const* arms, Point p, float keep)
+{
+    return arms ? 10.0f * std::max(0.0f, keep - ArmOffset(*arms, p)) : 0.0f;
+}
+
 struct BallPlace
 {
     Point centre;
@@ -283,7 +288,7 @@ inline Point BallSlot(BallPlace const& ball, uint32_t index, uint32_t count, boo
         {
             Point const p = Polar(ball.centre, static_cast<float>(step) * PI / 8.0f, out);
             float const cost = Distance(p, want) + (fits(p) ? 0.0f : 100.0f) + (Clear(p, fires) ? 0.0f : 1000.0f) +
-                               (arms && ArmOffset(*arms, p) < armKeep ? 10.0f * (armKeep - ArmOffset(*arms, p)) : 0.0f);
+                               ArmCost(arms, p, armKeep);
             if (cost < bestCost)
             {
                 best = p;
@@ -315,6 +320,60 @@ inline Point TankStep(Arms const& meteor, Point dragon, Point ball, Point from, 
                            (out > FARTHEST ? 40.0f * (out - FARTHEST) : 0.0f) + (swing > 0.0f ? 200.0f * swing : 0.0f) +
                            12.0f * std::max(0.0f, 6.0f - ArmOffset(meteor, p)) + 4.0f * OffAngle(bearing, inner) +
                            0.2f * Distance(p, from);
+        if (cost < bestCost)
+        {
+            best = p;
+            bestCost = cost;
+        }
+    }
+
+    return best;
+}
+
+inline Point ShooterSlot(Point dragon, float facing, float side, Point from, std::vector<Circle> const& fires,
+                         Arms const* arms, float armKeep)
+{
+    constexpr float NEAREST = 27.0f;
+    constexpr float FARTHEST = 33.0f;
+    constexpr float FRONT = 97.0f * DEG;
+    constexpr float BACK = 130.0f * DEG;
+    constexpr float OTHER_FLANK = 15.0f;
+
+    Point best = Polar(dragon, facing + side * QUARTER, NEAREST);
+    float bestCost = std::numeric_limits<float>::max();
+    for (float const way : {side, -side})
+        for (int ring = 0; ring < 4; ++ring)
+            for (int step = 0; step < 7; ++step)
+            {
+                float const out = NEAREST + (FARTHEST - NEAREST) * static_cast<float>(ring) / 3.0f;
+                float const angle = FRONT + (BACK - FRONT) * static_cast<float>(step) / 6.0f;
+                Point const p = Polar(dragon, facing + way * angle, out);
+                float const cost = Distance(p, from) + (way == side ? 0.0f : OTHER_FLANK) +
+                                   (Clear(p, fires) ? 0.0f : 1000.0f) + ArmCost(arms, p, armKeep);
+                if (cost < bestCost)
+                {
+                    best = p;
+                    bestCost = cost;
+                }
+            }
+
+    return best;
+}
+
+inline Point ShiftStand(Point dragon, Point stand, std::vector<Circle> const& fires, Arms const* arms, float armKeep)
+{
+    constexpr float STEP = 5.0f * DEG;
+    constexpr int STEPS = 6;
+
+    float const bearing = Bearing(dragon, stand);
+    float const out = Distance(dragon, stand);
+    Point best = stand;
+    float bestCost = std::numeric_limits<float>::max();
+    for (int step = -STEPS; step <= STEPS; ++step)
+    {
+        Point const p = Polar(dragon, bearing + STEP * static_cast<float>(step), out);
+        float const cost =
+            static_cast<float>(std::abs(step)) + (Clear(p, fires) ? 0.0f : 1000.0f) + ArmCost(arms, p, armKeep);
         if (cost < bestCost)
         {
             best = p;

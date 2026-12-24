@@ -1,0 +1,159 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "HalionThreat.h"
+
+#include <array>
+#include <cstddef>
+
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "HalionCommon.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidRedirectThreat.h"
+#include "Timer.h"
+
+namespace RsHalion
+{
+namespace
+{
+constexpr uint32 TANK_HELD_MS = 2000;
+constexpr uint32 RELEASE_AFTER_HIT_MS = 5000;
+constexpr uint32 RELEASE_LATEST_MS = 8000;
+constexpr uint32 REDIRECT_OPENER_MS = 10000;
+constexpr float BRAKE_AT = 0.9f;
+constexpr float BRAKE_UNTIL = 0.8f;
+constexpr float TAUNT_RANGE = 30.0f;
+constexpr uint32 SPELL_MISDIRECTION_CAST = 34477;
+constexpr uint32 SPELL_TRICKS_CAST = 57934;
+constexpr uint32 SPELL_TRICKS_PROC = 59628;
+constexpr std::array<char const*, 3> HOLD_NAMES = {"none", "opener", "threat"};
+
+bool RedirectRuns(Player* bot)
+{
+    for (uint32 const spellId : {SPELL_MISDIRECTION_CAST, SPELL_MISDIRECTION_PROC, SPELL_TRICKS_CAST, SPELL_TRICKS_PROC})
+        if (bot->HasAura(spellId))
+            return true;
+
+    return false;
+}
+
+bool RedirectReady(Player* bot)
+{
+    if (bot->getClass() == CLASS_HUNTER)
+        return EncounterHelpers::CanUseMisdirection(bot);
+
+    return bot->getClass() == CLASS_ROGUE && bot->HasSpell(SPELL_TRICKS_CAST) &&
+           !bot->GetSpellHistory()->HasCooldown(SPELL_TRICKS_CAST);
+}
+
+void ReleaseDragon(HalionDragon& dragon, Player* bot, uint32 now)
+{
+    if (!dragon.active || dragon.released)
+        return;
+
+    if (!IsTankPlayer(PlayerOf(bot, dragon.victim)))
+        dragon.heldMs = 0;
+    else if (!dragon.heldMs)
+        dragon.heldMs = now;
+
+    dragon.released = (dragon.heldMs && getMSTimeDiff(dragon.heldMs, now) >= TANK_HELD_MS) ||
+                      (dragon.firstVictimMs && getMSTimeDiff(dragon.firstVictimMs, now) >= RELEASE_AFTER_HIT_MS) ||
+                      getMSTimeDiff(dragon.activeMs, now) >= RELEASE_LATEST_MS;
+}
+
+bool NearsTheTank(HalionState const& state, Player* bot, HalionDragon const& dragon, bool braked)
+{
+    Player* holder = PlayerOf(bot, dragon.victim);
+    Creature* unit = DragonUnit(state, bot);
+    if (!holder || holder == bot || !IsTankPlayer(holder) || !unit)
+        return false;
+
+    float const top = unit->GetThreatMgr().GetThreat(holder);
+    return top > 0.0f && unit->GetThreatMgr().GetThreat(bot) >= (braked ? BRAKE_UNTIL : BRAKE_AT) * top;
+}
+
+HalionHold HoldFor(HalionState const& state, Player* bot, HalionHold before)
+{
+    HalionDragon const& dragon = DragonIn(state, RealmOf(bot));
+    if (!dragon.active || !IsDutyBot(bot) || IsHealer(bot) || OwnsDragon(state, bot) || RedirectRuns(bot))
+        return HalionHold::None;
+
+    if (!dragon.released)
+        return HalionHold::Opener;
+
+    return NearsTheTank(state, bot, dragon, before == HalionHold::Threat) ? HalionHold::Threat : HalionHold::None;
+}
+
+Player* DragonTank(HalionState const& state, Player* bot)
+{
+    return HolderOf(state, bot, RealmOf(bot) == HalionRealm::Twilight ? Duty::TwilightTank : Duty::PhysicalTank);
+}
+}
+
+void UpdateRelease(HalionState& state, Player* bot, uint32 now)
+{
+    ReleaseDragon(state.physical, bot, now);
+    ReleaseDragon(state.twilight, bot, now);
+}
+
+void UpdateHold(HalionState& state, Player* bot)
+{
+    HalionMine& mine = state.mine[bot->GetGUID()];
+    mine.hold = HoldFor(state, bot, mine.hold);
+    NoteDerived(bot, "hal.hold", HOLD_NAMES[static_cast<std::size_t>(mine.hold)]);
+}
+
+bool OwnsDragon(HalionState const& state, Player const* player)
+{
+    Duty const duty = DutyOf(state, player);
+    return RealmOf(player) == HalionRealm::Twilight ? duty == Duty::TwilightTank : duty == Duty::PhysicalTank;
+}
+
+Creature* GetHalionHeldDragon(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    HalionMine const* mine = state ? MineOf(botAI->GetBot()) : nullptr;
+    return mine && mine->hold != HalionHold::None ? DragonUnit(*state, botAI->GetBot()) : nullptr;
+}
+
+Player* GetHalionRedirectTank(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !IsDutyBot(bot) || !RedirectReady(bot))
+        return nullptr;
+
+    HalionDragon const& dragon = DragonIn(*state, RealmOf(bot));
+    bool const opener = dragon.active && getMSTimeDiff(dragon.activeMs, getMSTime()) < REDIRECT_OPENER_MS;
+    Player* tank = opener ? DragonTank(*state, bot) : nullptr;
+    return tank && tank != bot && tank->InSamePhase(bot) ? tank : nullptr;
+}
+
+Unit* GetHalionRedirectDump(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    return state ? DragonUnit(*state, botAI->GetBot()) : nullptr;
+}
+
+Unit* GetHalionTauntTarget(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || !IsDutyBot(bot) || !OwnsDragon(*state, bot))
+        return nullptr;
+
+    Creature* dragon = DragonUnit(*state, bot);
+    Unit* victim = dragon ? dragon->GetVictim() : nullptr;
+    if (!victim || victim == bot || !EncounterHelpers::ClassTauntReady(botAI) || bot->GetExactDist(dragon) > TAUNT_RANGE)
+        return nullptr;
+
+    Player* held = victim->ToPlayer();
+    bool const humanTank = held && !IsDutyBot(held) && IsTankPlayer(held);
+    return humanTank ? nullptr : dragon;
+}
+}

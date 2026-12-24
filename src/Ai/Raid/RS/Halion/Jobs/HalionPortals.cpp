@@ -103,20 +103,15 @@ bool PlanLeave(HalionState const& state, Player* bot, Volley const& volley, Port
     return Calm(volley, walk + LEAVE_CALM);
 }
 
-bool PlanRun(PlayerbotAI* botAI, PortalRun& run)
+bool PlanRun(HalionState const& state, Player* bot, uint32 now, PortalRun& run)
 {
-    HalionState const* state = LiveState(botAI);
-    Player* bot = botAI->GetBot();
-    if (!state || !IsDutyBot(bot))
-        return false;
-
-    auto const side = state->side.find(bot->GetGUID());
+    auto const side = state.side.find(bot->GetGUID());
     HalionRealm const realm = RealmOf(bot);
-    if (side == state->side.end() || side->second == realm)
+    if (side == state.side.end() || side->second == realm)
         return false;
 
-    Volley const volley = VolleyOf(*state, getMSTime());
-    return realm == HalionRealm::Physical ? PlanEnter(*state, bot, volley, run) : PlanLeave(*state, bot, volley, run);
+    Volley const volley = VolleyOf(state, now);
+    return realm == HalionRealm::Physical ? PlanEnter(state, bot, volley, run) : PlanLeave(state, bot, volley, run);
 }
 }
 
@@ -156,27 +151,29 @@ void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& me
         state.entry = HalionEntry::Raid;
 }
 
-bool GetHalionPortalWalk(PlayerbotAI* botAI, Position& spot)
+bool GetPortalWalk(HalionState const& state, Player* bot, uint32 now, Point& spot)
 {
     PortalRun run;
-    if (!PlanRun(botAI, run))
+    if (!PlanRun(state, bot, now, run))
         return false;
 
-    Point const from = At(botAI->GetBot());
+    Point const from = At(bot);
     float const out = std::min(Distance(run.at, from), PORTAL_STAND);
-    spot = Spot(Polar(run.at, Bearing(run.at, from), out));
+    spot = Polar(run.at, Bearing(run.at, from), out);
     return true;
 }
 
 GameObject* GetHalionPortal(PlayerbotAI* botAI)
 {
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    uint32 const now = getMSTime();
     PortalRun run;
-    if (!PlanRun(botAI, run))
+    if (!state || !PlanRun(*state, bot, now, run))
         return nullptr;
 
-    Player* bot = botAI->GetBot();
     HalionMine const* mine = MineOf(bot);
-    if (mine && mine->portalUseMs && getMSTimeDiff(mine->portalUseMs, getMSTime()) < PORTAL_RETRY_MS)
+    if (mine && mine->portalUseMs && getMSTimeDiff(mine->portalUseMs, now) < PORTAL_RETRY_MS)
         return nullptr;
 
     GameObject* portal = bot->FindNearestGameObject(run.entry, PORTAL_SEARCH);

@@ -6,9 +6,16 @@
 
 #include "HalionTriggers.h"
 
+#include <string>
+
+#include "Creature.h"
+#include "HalionAuras.h"
+#include "HalionCarriers.h"
 #include "HalionHeals.h"
-#include "HalionPortals.h"
+#include "HalionTanks.h"
 #include "HalionTargets.h"
+#include "HalionThreat.h"
+#include "HalionWalks.h"
 #include "Playerbots.h"
 #include "RaidDirectTargeting.h"
 
@@ -17,13 +24,65 @@ using namespace RsHalion;
 bool RsHalionPortalTrigger::IsActive()
 {
     Position spot;
-    return GetHalionPortalWalk(botAI, spot);
+    return GetHalionStep(botAI, HalionStep::Portal, spot);
+}
+
+bool RsHalionEscapeTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Escape, spot);
+}
+
+bool RsHalionCarryTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Carry, spot);
+}
+
+bool RsHalionCrossTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Cross, spot);
+}
+
+bool RsHalionStandTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Stand, spot);
 }
 
 bool RsHalionTargetTrigger::IsActive()
 {
     Unit* target = GetHalionTarget(botAI);
     return target && (AI_VALUE(Unit*, "current target") != target || RaidPetOffPick(botAI, target));
+}
+
+bool RsHalionTauntTrigger::IsActive() { return GetHalionTauntTarget(botAI) != nullptr; }
+
+bool RsHalionRedirectTrigger::IsActive() { return GetHalionRedirectTank(botAI) != nullptr; }
+
+bool RsHalionDispelTrigger::IsActive() { return GetHalionDispelTarget(botAI) != nullptr; }
+
+bool RsHalionTankDefensiveTrigger::IsActive() { return GetHalionTankDefensive(botAI, nullptr) != 0; }
+
+bool RsHalionExternalTrigger::IsActive()
+{
+    std::string spell;
+    return GetHalionExternalTarget(botAI, spell) != nullptr;
+}
+
+bool RsHalionPreHealTrigger::IsActive()
+{
+    std::string spell;
+    return GetHalionPreHealTarget(botAI, spell) != nullptr;
+}
+
+bool RsHalionAuraTrigger::IsActive() { return GetHalionAura(botAI) != nullptr; }
+
+bool RsHalionHoldTrigger::IsActive()
+{
+    Creature* dragon = GetHalionHeldDragon(botAI);
+    return dragon && (bot->GetVictim() == dragon || AI_VALUE(Unit*, "current target") == dragon);
 }
 
 bool RsHalionRealmHealTrigger::IsActive() { return GetHalionRealmHealTarget(botAI) != nullptr; }

@@ -8,6 +8,7 @@
 #define PLAYERBOTS_RSMULTIPLIERS_H
 
 #include "BaltharusMultipliers.h"
+#include "HalionMultipliers.h"
 #include "SavianaMultipliers.h"
 #include "TrashMultipliers.h"
 #include "ZarithrianMultipliers.h"

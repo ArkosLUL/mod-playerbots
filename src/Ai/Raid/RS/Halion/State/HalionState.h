@@ -13,6 +13,7 @@
 #include "Define.h"
 #include "HalionPlan.h"
 #include "ObjectGuid.h"
+#include "Position.h"
 #include "RaidObs.h"
 
 class Creature;
@@ -21,6 +22,7 @@ class PlayerbotAI;
 
 namespace RsHalion
 {
+using RsHalionPlan::Circle;
 using RsHalionPlan::Cutter;
 using RsHalionPlan::Duty;
 using RsHalionPlan::Point;
@@ -46,6 +48,38 @@ enum class HalionEntry : uint8
     Raid = 2
 };
 
+enum class HalionFlank : uint8
+{
+    None = 0,
+    Left = 1,
+    Right = 2
+};
+
+enum class HalionMark : uint8
+{
+    None = 0,
+    Ball = 1,
+    Tank = 2,
+    Elsewhere = 3
+};
+
+enum class HalionStep : uint8
+{
+    None,
+    Stand,
+    Cross,
+    Carry,
+    Escape,
+    Portal
+};
+
+enum class HalionHold : uint8
+{
+    None,
+    Opener,
+    Threat
+};
+
 struct HalionDragon
 {
     ObjectGuid guid;
@@ -54,7 +88,10 @@ struct HalionDragon
     float facing = 0.0f;
     float healthPct = 100.0f;
     bool active = false;
+    bool breathing = false;
+    bool released = false;
     uint32 activeMs = 0;
+    uint32 heldMs = 0;
     uint32 firstVictimMs = 0;
     uint32 victimSeenMs = 0;
     uint32 victimSinceMs = 0;
@@ -82,8 +119,44 @@ struct HalionSighting
     uint32 lastMs = 0;
 };
 
+struct HalionMeteor
+{
+    ObjectGuid guid;
+    RsHalionPlan::Arms arms;
+    uint32 seenMs = 0;
+    bool onTank = false;
+    Point tankFar;
+    Point tankNear;
+};
+
+struct HalionPlaces
+{
+    std::unordered_map<ObjectGuid, uint32> index;
+    uint32 capacity = 0;
+};
+
+struct HalionCarrier
+{
+    HalionRealm realm = HalionRealm::Physical;
+    uint32 sinceMs = 0;
+    Point slot;
+    bool ready = false;
+    bool avoided = false;
+    ObjectGuid dispeller;
+};
+
 struct HalionMine
 {
+    HalionStep step = HalionStep::None;
+    Point to;
+    bool parked = false;
+    HalionHold hold = HalionHold::None;
+
+    Point slot;
+    uint32 slotKey = 0;
+    bool slotSet = false;
+    HalionFlank shotFlank = HalionFlank::None;
+
     Point booked;
     bool walkBooked = false;
     uint32 portalUseMs = 0;
@@ -117,6 +190,23 @@ struct HalionState
     uint32 entryTries = 0;
 
     std::unordered_map<ObjectGuid, HalionSighting> sightings;
+    HalionMeteor meteor;
+    RaidObs::ObsValue<HalionMark> meteorOn{"hal.meteor"};
+
+    RaidObs::ObsValue<HalionFlank> flank{"hal.ball"};
+    Point ballDragon;
+    float ballFacing = RsHalionPlan::PI;
+    uint32 ballStamp = 0;
+    uint32 ballOffMs = 0;
+    HalionPlaces ballPlaces;
+
+    std::unordered_map<ObjectGuid, HalionCarrier> carriers;
+    RaidObs::ObsGuidMap<Position> slot{"hal.slot"};
+    RaidObs::ObsGuidMap<ObjectGuid> dispel{"hal.dispel"};
+    RaidObs::ObsGuidMap<ObjectGuid> external{"hal.external"};
+    RaidObs::ObsGuidMap<uint32> aura{"hal.aura"};
+    uint32 humanCallMs = 0;
+
     std::unordered_map<ObjectGuid, HalionMine> mine;
 };
 

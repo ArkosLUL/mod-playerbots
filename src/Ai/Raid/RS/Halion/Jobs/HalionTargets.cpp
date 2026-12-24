@@ -8,6 +8,7 @@
 
 #include "Creature.h"
 #include "HalionCommon.h"
+#include "HalionThreat.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RSData.h"
@@ -42,7 +43,7 @@ Unit* GetHalionTarget(PlayerbotAI* botAI)
     if (skull && skull->InSamePhase(bot))
         return skull;
 
-    Creature* dragon = DragonUnit(*LiveState(botAI), bot);
+    Creature* dragon = GetHalionHeldDragon(botAI) ? nullptr : DragonUnit(*LiveState(botAI), bot);
     return dragon && bot->IsValidAttackTarget(dragon) ? dragon : nullptr;
 }
 

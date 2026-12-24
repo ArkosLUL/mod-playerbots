@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "HalionState.h"
-#include "Position.h"
 
 class GameObject;
 class Player;
@@ -20,7 +19,7 @@ namespace RsHalion
 {
 void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now);
 
-bool GetHalionPortalWalk(PlayerbotAI* botAI, Position& spot);
+bool GetPortalWalk(HalionState const& state, Player* bot, uint32 now, Point& spot);
 GameObject* GetHalionPortal(PlayerbotAI* botAI);
 }
 

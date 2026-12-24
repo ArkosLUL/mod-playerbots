@@ -18,12 +18,120 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionEscapeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion escape";
+
+    RsHalionEscapeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionCarryTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion carry";
+
+    RsHalionCarryTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionCrossTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion cross";
+
+    RsHalionCrossTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionStandTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion stand";
+
+    RsHalionStandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionTargetTrigger : public Trigger
 {
 public:
     static constexpr char const* Name = "rs halion target";
 
     RsHalionTargetTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionTauntTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion taunt";
+
+    RsHalionTauntTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionRedirectTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion redirect";
+
+    RsHalionRedirectTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionDispelTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion dispel";
+
+    RsHalionDispelTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionTankDefensiveTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion tank defensive";
+
+    RsHalionTankDefensiveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionExternalTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion external";
+
+    RsHalionExternalTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionPreHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion pre heal";
+
+    RsHalionPreHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionAuraTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion aura";
+
+    RsHalionAuraTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionHoldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion hold";
+
+    RsHalionHoldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

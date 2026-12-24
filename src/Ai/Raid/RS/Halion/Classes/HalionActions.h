@@ -14,6 +14,7 @@
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "RaidRedirectThreat.h"
 
 class RsHalionWalkAction : public MovementAction
 {
@@ -21,7 +22,8 @@ public:
     RsHalionWalkAction(PlayerbotAI* botAI, std::string const name) : MovementAction(botAI, name) {}
 
 protected:
-    bool WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt);
+    bool WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
+                 bool busyWhileWalking = false);
 
 private:
     bool Booked(Position const& spot);
@@ -41,12 +43,123 @@ public:
     bool Execute(Event event) override;
 };
 
+class RsHalionEscapeAction : public RsHalionWalkAction
+{
+public:
+    static constexpr char const* Name = "rs halion escape";
+
+    RsHalionEscapeAction(PlayerbotAI* botAI) : RsHalionWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionCarryAction : public RsHalionWalkAction
+{
+public:
+    static constexpr char const* Name = "rs halion carry";
+
+    RsHalionCarryAction(PlayerbotAI* botAI) : RsHalionWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionCrossAction : public RsHalionWalkAction
+{
+public:
+    static constexpr char const* Name = "rs halion cross";
+
+    RsHalionCrossAction(PlayerbotAI* botAI) : RsHalionWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionStandAction : public RsHalionWalkAction
+{
+public:
+    static constexpr char const* Name = "rs halion stand";
+
+    RsHalionStandAction(PlayerbotAI* botAI) : RsHalionWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class RsHalionTargetAction : public RaidDirectAttackAction
 {
 public:
     static constexpr char const* Name = "rs halion target";
 
     RsHalionTargetAction(PlayerbotAI* botAI) : RaidDirectAttackAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionTauntAction : public RaidDirectAttackAction
+{
+public:
+    static constexpr char const* Name = "rs halion taunt";
+
+    RsHalionTauntAction(PlayerbotAI* botAI) : RaidDirectAttackAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionRedirectAction : public RaidRedirectThreatAction
+{
+public:
+    static constexpr char const* Name = "rs halion redirect";
+
+    RsHalionRedirectAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
+
+protected:
+    Player* GetRedirectTank() override;
+    Unit* GetThreatDumpTarget() override;
+};
+
+class RsHalionDispelAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion dispel";
+
+    RsHalionDispelAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionTankDefensiveAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion tank defensive";
+
+    RsHalionTankDefensiveAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionExternalAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion external";
+
+    RsHalionExternalAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionPreHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion pre heal";
+
+    RsHalionPreHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionAuraAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion aura";
+
+    RsHalionAuraAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionHoldAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion hold";
+
+    RsHalionHoldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

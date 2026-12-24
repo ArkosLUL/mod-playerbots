@@ -12,16 +12,24 @@
 #include <vector>
 
 #include "Creature.h"
+#include "HalionAuras.h"
+#include "HalionBall.h"
+#include "HalionCarriers.h"
 #include "HalionCommon.h"
 #include "HalionPortals.h"
 #include "HalionRoles.h"
 #include "HalionStateWrite.h"
+#include "HalionTanks.h"
+#include "HalionThreat.h"
+#include "HalionWalks.h"
 #include "InstanceScript.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RSData.h"
 #include "RSEncounterGate.h"
 #include "RaidDirectTargeting.h"
+#include "Spell.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 #include "Vehicle.h"
 
@@ -50,11 +58,25 @@ uint32 StepOf(Creature* dragon)
     return STEP_NEUTRAL;
 }
 
+bool Breathing(Creature* dragon)
+{
+    Spell* cast = dragon->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!cast)
+        return false;
+
+    for (uint32 const breath : {SPELL_FLAME_BREATH, SPELL_DARK_BREATH})
+        if (cast->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(breath, dragon))
+            return true;
+
+    return false;
+}
+
 void ReadDragon(HalionDragon& dragon, Creature* unit, bool active, uint32 now)
 {
     if (!unit || !active)
     {
         dragon.active = false;
+        dragon.breathing = false;
         dragon.victim.Clear();
         return;
     }
@@ -69,6 +91,7 @@ void ReadDragon(HalionDragon& dragon, Creature* unit, bool active, uint32 now)
 
     dragon.at = At(unit);
     dragon.healthPct = unit->GetHealthPct();
+    dragon.breathing = Breathing(unit);
     Unit* victim = unit->GetVictim();
     dragon.facing = victim ? unit->GetAbsoluteAngle(victim) : unit->GetOrientation();
     ObjectGuid const guid = victim ? victim->GetGUID() : ObjectGuid::Empty;
@@ -176,6 +199,13 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     std::vector<Player*> const members = MembersOf(bot);
     UpdateRoles(state, bot, members, now);
     UpdateEntry(state, bot, members, now);
+    UpdateRelease(state, bot, now);
+    UpdateMeteor(state, bot, now);
+    UpdateCarriers(state, bot, members, now);
+    UpdateBall(state, bot, members, now);
+    UpdateExternals(state, bot, members, now);
+    UpdateAuras(state, bot, members);
+    CallHumanTanks(state, bot, members, now);
 }
 }
 
@@ -199,6 +229,8 @@ void TickHalion(PlayerbotAI* botAI)
         Refresh(state, instance, bot, halion, now);
     }
 
+    PlanWalk(state, bot, now);
+    UpdateHold(state, bot);
     RaidRestoreLegacyRti(botAI, MAP_THE_RUBY_SANCTUM);
     NoteDerived(bot, "hal.realm", RealmOf(bot) == HalionRealm::Twilight ? "twilight" : "physical");
 }

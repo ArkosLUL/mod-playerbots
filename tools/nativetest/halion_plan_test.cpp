@@ -209,6 +209,36 @@ void TheBallKeepsOffTheArms()
 
     CHECK(near == 0);
 }
+
+void ShootersStayInRangeAndOutOfTheFire()
+{
+    Point const from = Polar(DRAGON, PI + QUARTER, 28.0f);
+    Point const calm = ShooterSlot(DRAGON, PI, 1.0f, from, {}, nullptr, 3.5f);
+    CHECK(Distance(calm, from) < 4.0f);
+
+    std::vector<Circle> const mark{{calm, 13.5f}};
+    Point const moved = ShooterSlot(DRAGON, PI, 1.0f, calm, mark, nullptr, 3.5f);
+    CHECK(Clear(moved, mark));
+    for (Point const& slot : {calm, moved})
+    {
+        float const out = Distance(slot, DRAGON);
+        float const off = OffAngle(Bearing(DRAGON, slot), PI);
+        CHECK(out > 26.0f && out < 33.5f);
+        CHECK(off > 95.0f * DEG && off < 131.0f * DEG);
+    }
+}
+
+void TheTankStepsOffAFlame()
+{
+    Point const stand{3141.05f, 532.55f};
+    CHECK(Distance(ShiftStand(DRAGON, stand, {}, nullptr, 3.5f), stand) < 0.01f);
+
+    std::vector<Circle> const flame{{stand, 4.0f}};
+    Point const moved = ShiftStand(DRAGON, stand, flame, nullptr, 3.5f);
+    CHECK(Clear(moved, flame));
+    CHECK(Distance(moved, stand) < 6.0f);
+    CHECK(std::fabs(Distance(moved, DRAGON) - Distance(stand, DRAGON)) < 0.1f);
+}
 }
 
 int main()
@@ -222,6 +252,8 @@ int main()
     TheTankIsNeverHit();
     TheMeteorStepsAreTheTables();
     TheBallKeepsOffTheArms();
+    ShootersStayInRangeAndOutOfTheFire();
+    TheTankStepsOffAFlame();
     std::puts("halion plan: ok");
     return 0;
 }

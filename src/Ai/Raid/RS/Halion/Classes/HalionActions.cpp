@@ -7,12 +7,20 @@
 #include "HalionActions.h"
 
 #include <cmath>
+#include <string>
 
+#include "Creature.h"
+#include "EncounterHelpers.h"
 #include "GameObject.h"
+#include "HalionAuras.h"
+#include "HalionCarriers.h"
 #include "HalionHeals.h"
 #include "HalionPortals.h"
 #include "HalionState.h"
+#include "HalionTanks.h"
 #include "HalionTargets.h"
+#include "HalionThreat.h"
+#include "HalionWalks.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "Timer.h"
@@ -25,6 +33,7 @@ namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
+constexpr float NITRO_FROM = 20.0f;
 
 bool Near(Position const& a, float x, float y)
 {
@@ -33,7 +42,8 @@ bool Near(Position const& a, float x, float y)
 }
 }
 
-bool RsHalionWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt)
+bool RsHalionWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), MovementPriority priority, bool interrupt,
+                                 bool busyWhileWalking)
 {
     Position spot;
     if (!getter(botAI, spot))
@@ -43,7 +53,7 @@ bool RsHalionWalkAction::WalkFor(bool (*getter)(PlayerbotAI*, Position&), Moveme
     }
 
     if (walking && bot->isMoving() && Booked(walkSpot) && Near(walkSpot, spot.GetPositionX(), spot.GetPositionY()))
-        return true;
+        return busyWhileWalking;
 
     return WalkTo(spot, priority, interrupt);
 }
@@ -90,7 +100,7 @@ bool RsHalionPortalAction::Execute(Event /*event*/)
 {
     GameObject* portal = GetHalionPortal(botAI);
     if (!portal)
-        return WalkFor(&GetHalionPortalWalk, MovementPriority::MOVEMENT_FORCED, true);
+        return WalkFor(&GetHalionWalk<HalionStep::Portal>, MovementPriority::MOVEMENT_FORCED, true, true);
 
     bot->RemoveAurasByType(SPELL_AURA_ALLOW_ONLY_ABILITY);
     WorldPacket data(CMSG_GAMEOBJ_USE);
@@ -100,10 +110,97 @@ bool RsHalionPortalAction::Execute(Event /*event*/)
     return true;
 }
 
+bool RsHalionEscapeAction::Execute(Event /*event*/)
+{
+    return WalkFor(&GetHalionWalk<HalionStep::Escape>, MovementPriority::MOVEMENT_FORCED, true);
+}
+
+bool RsHalionCarryAction::Execute(Event /*event*/)
+{
+    Position slot;
+    bool const longRun = GetHalionStep(botAI, HalionStep::Carry, slot) && bot->GetExactDist2d(slot) > NITRO_FROM;
+    bool const walked = WalkFor(&GetHalionWalk<HalionStep::Carry>, MovementPriority::MOVEMENT_FORCED, true);
+    if (walked && longRun)
+        EncounterHelpers::UseNitroBoosts(bot);
+
+    return walked;
+}
+
+bool RsHalionCrossAction::Execute(Event /*event*/)
+{
+    return WalkFor(&GetHalionWalk<HalionStep::Cross>, MovementPriority::MOVEMENT_FORCED, true);
+}
+
+bool RsHalionStandAction::Execute(Event /*event*/)
+{
+    return WalkFor(&GetHalionWalk<HalionStep::Stand>, MovementPriority::MOVEMENT_COMBAT, false);
+}
+
 bool RsHalionTargetAction::Execute(Event /*event*/)
 {
     Unit* target = GetHalionTarget(botAI);
     return target && AttackDirect(target);
+}
+
+bool RsHalionTauntAction::Execute(Event /*event*/)
+{
+    Unit* target = GetHalionTauntTarget(botAI);
+    if (!target || !EncounterHelpers::CastClassTaunt(botAI, target))
+        return false;
+
+    AttackDirect(target);
+    return true;
+}
+
+Player* RsHalionRedirectAction::GetRedirectTank() { return GetHalionRedirectTank(botAI); }
+
+Unit* RsHalionRedirectAction::GetThreatDumpTarget() { return GetHalionRedirectDump(botAI); }
+
+bool RsHalionDispelAction::Execute(Event /*event*/)
+{
+    Player* carrier = GetHalionDispelTarget(botAI);
+    char const* spell = HalionDispelName(bot);
+    return carrier && spell && botAI->CastSpell(spell, carrier);
+}
+
+bool RsHalionTankDefensiveAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = GetHalionTankDefensive(botAI, "hal.defensive");
+    return spellId && botAI->CastSpell(spellId, bot);
+}
+
+bool RsHalionExternalAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    Player* tank = GetHalionExternalTarget(botAI, spell);
+    return tank && botAI->CastSpell(spell, tank);
+}
+
+bool RsHalionPreHealAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    Player* tank = GetHalionPreHealTarget(botAI, spell);
+    return tank && botAI->CastSpell(spell, tank);
+}
+
+bool RsHalionAuraAction::Execute(Event /*event*/)
+{
+    char const* aura = GetHalionAura(botAI);
+    return aura && botAI->DoSpecificAction(aura, Event(), true);
+}
+
+bool RsHalionHoldAction::Execute(Event /*event*/)
+{
+    Creature* dragon = GetHalionHeldDragon(botAI);
+    if (!dragon)
+        return false;
+
+    bool const stopped = EncounterHelpers::StopAttackingAndChanneling(bot);
+    if (AI_VALUE(Unit*, "current target") != dragon)
+        return stopped;
+
+    context->GetValue<Unit*>("current target")->Set(nullptr);
+    return true;
 }
 
 bool RsHalionRealmHealAction::Execute(Event /*event*/)
