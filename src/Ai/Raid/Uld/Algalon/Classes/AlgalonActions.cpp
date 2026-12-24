@@ -25,6 +25,7 @@
 #include "AlgalonHide.h"
 #include "AlgalonKiting.h"
 #include "AlgalonPositions.h"
+#include "AlgalonPredict.h"
 #include "AlgalonStars.h"
 #include "AlgalonTanks.h"
 #include "Unit.h"
@@ -168,6 +169,32 @@ bool AlgalonSoakerRescueAction::Execute(Event /*event*/)
     Player* soaker = GetAlgalonRescueTarget(botAI);
     char const* heal = GetAlgalonRescueSpell(botAI, soaker);
     return heal && botAI->CastSpell(heal, soaker);
+}
+
+bool AlgalonSpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = AlgalonSpikeHealTarget(bot, answer);
+    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, false))
+        return false;
+
+    AlgalonNoteSpikeHeal(bot, answer);
+    return true;
+}
+
+bool AlgalonHealAheadAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* target = AlgalonHealAheadTarget(bot, plan, hold);
+    if (!target || hold)
+        return target != nullptr;
+
+    if (!PredictiveHealing::CastAhead(botAI, plan, target))
+        return false;
+
+    AlgalonNoteHealAhead(bot, plan);
+    return true;
 }
 
 bool AlgalonTankHealAction::Execute(Event /*event*/)

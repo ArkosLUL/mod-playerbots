@@ -39,6 +39,7 @@
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronPhase3.h"
+#include "YoggSaronPredict.h"
 #include "YoggSaronWalk.h"
 #include "YoggSaronTargets.h"
 #include "UldHardMode.h"
@@ -2319,4 +2320,31 @@ bool YoggSaronNovaRaidCooldownAction::Execute(Event /*event*/)
         return botAI->CastSpell(cover, bot);
 
     return botAI->DoSpecificAction(cover);
+}
+
+bool YoggSaronSpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = YoggSaronSpikeHealTarget(botAI, bot, answer);
+    auto const spellHeld = [this](uint32 spellId) { return YoggSaronHealSpellHeld(botAI, spellId); };
+    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, false, spellHeld))
+        return false;
+
+    NoteYoggSaronSpikeHeal(bot, answer);
+    return true;
+}
+
+bool YoggSaronHealAheadAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* target = YoggSaronHealAheadTarget(botAI, bot, plan, hold);
+    if (!target || hold)
+        return target != nullptr;
+
+    if (!PredictiveHealing::CastAhead(botAI, plan, target))
+        return false;
+
+    NoteYoggSaronHealAhead(bot, plan);
+    return true;
 }

@@ -21,6 +21,7 @@
 #include "AlgalonHide.h"
 #include "AlgalonKiting.h"
 #include "AlgalonPositions.h"
+#include "AlgalonPredict.h"
 #include "AlgalonScan.h"
 #include "AlgalonStars.h"
 #include "AlgalonStateWrite.h"
@@ -47,6 +48,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
 
     uint32 const instanceId = bot->GetInstanceId();
     AlgalonEncounterState* state = &algalonEncounterStates.For(instanceId);
+    AlgalonTickPrediction(*state, botAI);
     uint32 const now = getMSTime();
     if (state->lastTickMs && getMSTimeDiff(state->lastTickMs, now) < ULDUAR_ALGALON_STATE_TICK_MS)
         return;

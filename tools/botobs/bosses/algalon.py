@@ -17,6 +17,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NUMBER, Unknown, anchor, dist2, first_seen, frames, guids_of_entry, radius  # noqa: E402
+from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
 from raidobs.paths import raid_source_defining_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
@@ -7786,6 +7787,55 @@ def show_verdict(trace: Trace) -> None:
         print(f"  {line}")
 
 
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    """The heals ahead's part of a pull: from his first victim to AHEAD_BERSERK_LEAD_MS before Berserk, whose hits no
+    heal answers."""
+    start, p1 = intro_end(trace), phase_start(trace, "P1")
+    if start is None or p1 is None:
+        return None
+    ends = trace.of("end")
+    stop = ends[-1]["t"] if ends else trace.records[-1].get("t", start)
+    return start, min(stop, p1 + ENRAGE_MS - AHEAD_BERSERK_LEAD_MS)
+
+
+def his_blow(trace: Trace, rec: dict) -> bool:
+    return rec.get("s") == boss_guid(trace) and rec.get("sp", 0) in BOSS_SWINGS
+
+
+def his_burst(trace: Trace, death: dict) -> bool:
+    return 2 * sum(rec["a"] for rec in death["hits"] if his_blow(trace, rec)) >= death["damage"]
+
+
+def ahead_own(trace: Trace, row: dict) -> dict:
+    p1 = phase_start(trace, "P1")
+    return {"berserk": row["start"] + row["ms"] >= p1 + ENRAGE_MS - AHEAD_BERSERK_LEAD_MS}
+
+
+def ahead_own_lines(rows: list[dict]) -> list[str]:
+    return [f"still fighting {AHEAD_BERSERK_LEAD_MS // 1000} s before Berserk in {sum(row['berserk'] for row in rows)}; "
+            f"{AHEAD_WAS['berserk']}"]
+
+
+AHEAD_BERSERK_LEAD_MS = 5000
+AHEAD_WAS = {"bursts": "was 14 of 60 pulls, 22 deaths, 5 with one under way, aim 3 of 30 at most",
+             "kills": "was 49 of 60, aim 26 of 30 at least",
+             "under": "was 47%, aim 55% at least",
+             "mana": "was 61% and 43%, back out under 50% and 33%",
+             "lost": "was 2.85 and 0.59, back out over 0.80 a minute",
+             "berserk": "was 26 of 60, back out over 18 of 30"}
+AHEAD = Judge(slug="algalon", title="HEALS AHEAD", pulls=r"603_\d+_algalon-the-observer_\d+\.ndjson",
+              blows="his hits of 8k or more on a tank", span=ahead_span, blow=his_blow, burst=his_burst,
+              marks=(120, 240), was=AHEAD_WAS, own=ahead_own, lines=ahead_own_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    show_judged(trace, AHEAD)
+
+
 SECTIONS = (
     ("phases", "phase spans, deaths per phase, boss health at each change, the enrage", show_phases),
     ("pull", "the intro's end: who stood in his reach, his first victim and swings", show_pull),
@@ -7833,6 +7883,10 @@ SECTIONS = (
     ("tanks", "Phase Punch stacks, swaps, non-tank pickups, Quantum Strike", show_tanks),
     ("tankheal", "tank healers, each healer's share on the pair, Beacon, healing against damage before every tank"
                  " death", show_tankheal),
+    ("ahead", "the heals timed before his swings: how many, who cast them and how they ended, the instants on a tank his"
+              " next swings would kill, the tanks dead to him within 4 s from 60%% or more before Berserk, and to the"
+              " first tank death the share of his hits with a cast heal under way, the healers' mana and the raid's"
+              " deaths; with --window <reports or traces> the same over a set of pulls", show_ahead),
     ("healerblast", "phase 1 star explosions that hit a healer, the healers at or under the line at each, whether"
                     " it killed them and how long the healer-first window had been open, the windows and the"
                     " healers' healing on healers inside and outside them, the healers explosions killed, the first"
@@ -7861,6 +7915,8 @@ SUMMARY = ("phases",)
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

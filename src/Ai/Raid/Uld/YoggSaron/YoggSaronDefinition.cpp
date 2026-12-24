@@ -130,6 +130,8 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Node<YoggSaronRoarAuraMasteryTrigger, YoggSaronRoarAuraMasteryAction>(ACTION_EMERGENCY + 8);
 
     e.Node<YoggSaronHealerCombatEngineTrigger, YoggSaronHealerCombatEngineAction>(ACTION_EMERGENCY + 9);
+    e.Node<YoggSaronSpikeHealTrigger, YoggSaronSpikeHealAction>(ACTION_CRITICAL_HEAL + 14);
+    e.Node<YoggSaronHealAheadTrigger, YoggSaronHealAheadAction>(ACTION_CRITICAL_HEAL + 13);
     e.Node<YoggSaronRoarAuraTrigger, YoggSaronRoarAuraAction>(ACTION_RAID + 1);
     e.Node<YoggSaronIllusionFacingTrigger, YoggSaronIllusionFacingAction>(ACTION_RAID + 3);
     e.Node<YoggSaronPetGuardTrigger, YoggSaronPetGuardAction>(ACTION_RAID + 2);

@@ -50,6 +50,24 @@ public:
     bool IsActive() override;
 };
 
+class AlgalonSpikeHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "algalon spike heal";
+
+    AlgalonSpikeHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class AlgalonHealAheadTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "algalon heal ahead";
+
+    AlgalonHealAheadTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AlgalonTankHealCriticalTrigger : public Trigger
 {
 public:

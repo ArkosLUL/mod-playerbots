@@ -11,6 +11,7 @@
 #include "AnubarakHealing.h"
 #include "AnubarakKite.h"
 #include "AnubarakPhases.h"
+#include "AnubarakPredict.h"
 #include "AnubarakSends.h"
 #include "AnubarakSideTanks.h"
 #include "AnubarakSpheres.h"
@@ -963,6 +964,34 @@ bool AnubarakSwarmHealAction::Execute(Event /*event*/)
 
     return CastRaidThroughputHeal(botAI, pick.target,
                                   [](std::string const& heal) { return heal == "wild growth"; });
+}
+
+bool AnubarakSpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = GetAnubarakSpikeHealTarget(botAI, answer);
+    uint32 const wildGrowth = AI_VALUE2(uint32, "spell id", "wild growth");
+    auto const held = [wildGrowth](uint32 spellId) { return spellId && spellId == wildGrowth; };
+    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, false, held))
+        return false;
+
+    NoteAnubarakSpikeHeal(bot, answer);
+    return true;
+}
+
+bool AnubarakHealAheadAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* tank = GetAnubarakHealAheadTarget(botAI, plan, hold);
+    if (!tank || hold)
+        return tank != nullptr;
+
+    if (!PredictiveHealing::CastAhead(botAI, plan, tank))
+        return false;
+
+    NoteAnubarakHealAhead(bot, plan);
+    return true;
 }
 
 bool AnubarakAuraMasteryAction::Execute(Event /*event*/)

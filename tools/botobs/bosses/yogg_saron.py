@@ -20,6 +20,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.cooldowns import BURST_SPELLS  # noqa: E402
 from raidobs.geometry import at, first_seen, guids_of_entry  # noqa: E402
 from raidobs.geometry import track as tracks  # noqa: E402
+from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.space import show_share, threat_share  # noqa: E402
 from raidobs.stuck import IDLE_MS, idle_windows, veto_counts  # noqa: E402
@@ -8468,6 +8469,32 @@ def show_forms(trace: Trace) -> None:
               f" hold vetoes {held[guid]}")
 
 
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    return next(((start, stop) for phase, start, stop in phase_spans(trace) if phase == 3), None)
+
+
+def guardian_blow(trace: Trace, rec: dict) -> bool:
+    return not rec.get("sp") and trace.entries.get(rec.get("s")) in (NPC_IMMORTAL_GUARDIAN, NPC_MARKED_IMMORTAL_GUARDIAN)
+
+
+AHEAD_WAS = {"bursts": "was 28 of 60 pulls, 38 deaths, 13 with one under way, aim 8 of 30 at most",
+             "kills": "was 46 of 60, aim 25 of 30 at least",
+             "under": "was 37%, aim 50% at least",
+             "mana": "was 63% and 53%, back out under 50% and 38%",
+             "lost": "was 1.33 and 0.44, back out over 0.60 a minute"}
+AHEAD = Judge(slug="yogg", title="HEALS AHEAD", pulls=r"603_\d+_yogg-saron_\d+\.ndjson",
+              blows="the Guardians' hits of 8k or more on a tank", span=ahead_span, blow=guardian_blow,
+              marks=(60, 120), was=AHEAD_WAS)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    show_judged(trace, AHEAD)
+
+
 SECTIONS = (
     ("phases", "phase timeline, the Keepers freed, the pre-pull window, Guardian deaths in the back line's"
      " reach and tank pulls, leftover Guardian deaths after the handover", show_phases),
@@ -8502,6 +8529,10 @@ SECTIONS = (
     ("saves", "phase 3's long tank buttons and externals: when, on whom and why, each tank's time in danger before 13"
      " percent and its cover, what was cooling there, its cover under it with 2+ Guardians at 70 percent or more on"
      " it, what was ready at each tank death", show_saves),
+    ("ahead", "phase 3's heals timed before the Guardians' swings: how many, who cast them and how they ended, the"
+     " instants on a tank the next swings would kill, the tanks dead within 4 s from 60%% or more, and to the first tank"
+     " death the share of the Guardians' hits with a cast heal under way, the healers' mana and the raid's deaths; with"
+     " --window <reports or traces> the same over a set of pulls", show_ahead),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"
      " they landed from each side, pile turns and gaze branches", show_facing),
     ("pets", "each proper pet in phase 3 to 12 percent: when it was summoned, its own casts a minute on enemies"
@@ -8516,6 +8547,8 @@ SUMMARY = ("phases", "burn")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

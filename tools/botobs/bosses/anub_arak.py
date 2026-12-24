@@ -380,6 +380,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.cooldowns import BURST_SPELLS  # noqa: E402
 from raidobs.encounter import encounter_of, map_of  # noqa: E402
 from raidobs.geometry import anchor, dist2, frames, guids_of_entry, radius  # noqa: E402
+from raidobs.healing import BURST_RAID_ALIVE, Judge, judged_row, judged_window, show_judged  # noqa: E402
 from raidobs.paths import raid_source_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.space import threat_share  # noqa: E402
@@ -12663,6 +12664,68 @@ def show_swings(trace: Trace) -> None:
               f" {row['pair'][1]}: {top}")
 
 
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    span = swarm_span(trace)
+    return span[:2] if span else None
+
+
+def ahead_blow(trace: Trace, rec: dict) -> bool:
+    return not rec.get("sp") and trace.entries.get(rec.get("s")) in (NPC_ANUBARAK, NPC_BURROWER)
+
+
+def ahead_own(trace: Trace, row: dict) -> dict:
+    """The tanks the swarm phase lost with BURST_RAID_ALIVE of the raid up, `main` when he swung at the tank last and
+    `side` when a burrower did, however they fell; and what the swarm took off the tanks, `fed`, and off everyone,
+    `drained`, over `held`."""
+    members = roster_guids(trace)
+    tanks = {guid for guid in members if trace.role(guid) == "tank"}
+    swung = collections.defaultdict(list)
+    out = {"main": 0, "side": 0, "fed": 0, "drained": 0}
+    for rec in trace.of("dmg"):
+        if rec.get("d") in tanks and ahead_blow(trace, rec):
+            swung[rec["d"]].append(rec)
+        elif rec.get("sp") == SPELL_LEECHING_SWARM_DMG and row["start"] <= rec["t"] < row["start"] + row["held"]:
+            out["drained"] += rec.get("a", 0)
+            out["fed"] += rec.get("a", 0) if rec.get("d") in tanks else 0
+    for dead, death in enumerate(rec for rec in combat_deaths(trace) if rec["g"] in members):
+        if death["g"] not in tanks or not row["start"] <= death["t"] <= row["start"] + row["ms"] or \
+                len(members) - dead < BURST_RAID_ALIVE * len(members):
+            continue
+        last = next((rec for rec in reversed(swung[death["g"]]) if rec["t"] <= death["t"]), None)
+        out["main" if last and trace.entries.get(last["s"]) == NPC_ANUBARAK else "side"] += 1
+    return out
+
+
+def ahead_own_lines(rows: list[dict]) -> list[str]:
+    seconds = max(sum(row["held"] for row in rows) / 1000, 1)
+    lost = [sum(row[side] for row in rows) for side in ("main", "side")]
+    pulls = [sum(bool(row[side]) for row in rows) for side in ("main", "side")]
+    return [f"tanks lost in the swarm, the raid up: {lost[0]} on him in {pulls[0]} pulls, {lost[1]} on burrowers in "
+            f"{pulls[1]}, {sum(bool(row['main'] or row['side']) for row in rows)} pulls in all; {AHEAD_WAS['tanks']}",
+            f"to the first tank death the swarm took {sum(row['fed'] for row in rows) / seconds / 1000:.1f}k a second off "
+            f"the tanks, {sum(row['drained'] for row in rows) / seconds / 1000:.1f}k off everyone; {AHEAD_WAS['fed']}"]
+
+
+AHEAD_WAS = {"bursts": "was 9 of 58 pulls, 12 deaths, 5 with one under way",
+             "kills": "was 49 of 58, aim 27 of 30 at least",
+             "under": "was 61%, no aim",
+             "mana": "was 40% and 22%, back out under 30% and 12%",
+             "lost": "was 0.98 and 0.52, back out over 0.80 a minute",
+             "tanks": "was 16 in 9, 27 in 16, 17 of 58 in all, aim 4 of 30 at most",
+             "fed": "was 23.3k and 55.3k, back out over 26k off the tanks"}
+AHEAD = Judge(slug="anub", title="HEALS AHEAD", pulls=r"649_\d+_anub-arak_\d+\.ndjson",
+              blows="his and the burrowers' hits of 8k or more on a tank", span=ahead_span, blow=ahead_blow,
+              marks=(60, 120), was=AHEAD_WAS, own=ahead_own, lines=ahead_own_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    show_judged(trace, AHEAD)
+
+
 SECTIONS = (
     ("phases", "anub.phase spans, his health at each edge, deaths per phase", show_phases),
     ("pull", "locked out past the Web Door or never landed, stage 9 to the pull, the nearest player to his wait"
@@ -12797,6 +12860,11 @@ SECTIONS = (
     ("race", "phase 3 up to its first tank death: his loss, the swarm's healing, and per 20 s the living healers'"
      " mean mana and casts a minute, their heals on the tanks with the overheal and on the rest, the swarm and other"
      " damage on the tanks, the tanks' health and the raid's damage by role", show_race),
+    ("ahead", "phase 3's heals timed before his and the burrowers' swings on a tank: how many, who cast them and how"
+     " they ended, the instants on a tank the next swings would kill, the tanks dead within 4 s from 60%% or more and"
+     " all lost with the raid up, on him or on burrowers, and to the first one the share of those hits with a cast heal"
+     " under way, the healers' mana, the raid's deaths and what the swarm took; with --window <reports or traces> the"
+     " same over a set of pulls", show_ahead),
     ("p3budget", "phase 3 up to its first tank death in k/s: the raid's damage by role, on him, what he kept and on"
      " burrowers, the damage on him it fell short by up to half the raid dead, what the swarm gave him off tanks,"
      " Penetrating Cold carriers and the rest by what had healed them, the healers' heals by whom with the overheal"
@@ -12844,6 +12912,8 @@ SECTIONS = (
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, summary=("p3open", "p3waves"))
 
 

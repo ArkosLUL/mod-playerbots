@@ -8640,5 +8640,73 @@ class BurrowersLooseOnTheRaid(unittest.TestCase):
         self.assertIn("    side 0 P3    0 up,  0 pulled,   3.0 s loose,   1 hits    8.0k, 1 dead; Bulwark\n", text)
 
 
+GROUND_MAIN, GROUND_SIDE, GROUND_SPARE, GROUND_HEAL, *GROUND_RAID = range(5501, 5511)
+GROUND_BURROWER = CREATURE | 981
+GROUND_FROM = 60000
+GROUND_HOLY_LIGHT = 48782
+
+
+def ground_death(when: int, guid: int, killer: int = BOSS) -> dict:
+    return {"t": when, "e": "death", "g": guid, "killer": killer, "x": 0.0, "y": 0.0, "z": Z, "blow": [killer, 9000]}
+
+
+def ground_pull() -> list[dict]:
+    dead = {GROUND_SIDE: 80000, GROUND_MAIN: 85000, **{guid: 86000 for guid in GROUND_RAID[:3]}, GROUND_SPARE: 90000}
+    records = [
+        {"e": "hdr", "v": 19, "ts": 1789700500000, "map": ab.MAP_TOC, "inst": 23, "diff": 3, "boss": "anub-arak",
+         "roster": [*({"g": guid, "n": f"Wall{guid}", "r": "tank", "c": 1, "h": 0}
+                      for guid in (GROUND_MAIN, GROUND_SIDE, GROUND_SPARE)),
+                    {"g": GROUND_HEAL, "n": "Mender", "r": "heal", "c": 2, "h": 0},
+                    *({"g": guid, "n": f"Archer{guid}", "r": "ranged", "c": 3, "h": 0} for guid in GROUND_RAID)]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": 0, "e": "unit", "g": BOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        {"t": 0, "e": "unit", "g": GROUND_BURROWER, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"},
+        note(0, GROUND_MAIN, "anub.phase", 1),
+        note(GROUND_FROM, GROUND_MAIN, "anub.phase", 3),
+        dmg(50000, BOSS, GROUND_MAIN, 0, 20000),
+        dmg(65000, BOSS, GROUND_MAIN, ab.SPELL_LEECHING_SWARM_DMG, 5000),
+        dmg(66000, BOSS, GROUND_RAID[0], ab.SPELL_LEECHING_SWARM_DMG, 1000),
+        {**cast(69000, GROUND_HEAL, GROUND_HOLY_LIGHT, GROUND_MAIN), "ct": 1500},
+        dmg(70000, BOSS, GROUND_MAIN, 0, 20000),
+        dmg(70500, GROUND_BURROWER, GROUND_SIDE, 0, 9000),
+        dmg(71000, GROUND_BURROWER, GROUND_SIDE, 0, 7000),
+        ground_death(80000, GROUND_SIDE, GROUND_BURROWER),
+        dmg(82000, BOSS, GROUND_MAIN, ab.SPELL_LEECHING_SWARM_DMG, 5000),
+        ground_death(85000, GROUND_MAIN),
+        *(ground_death(86000, guid) for guid in GROUND_RAID[:3]),
+        dmg(89000, BOSS, GROUND_SPARE, 0, 20000),
+        ground_death(90000, GROUND_SPARE),
+        *({"t": when, "e": "snap", "hz": [],
+           "u": [[guid, X, Y, Z, 0.0, 50.0 if when < dead.get(guid, 10 ** 9) else 0.0, 70.0, 0, 0, 0, 0, 0]
+                 for guid in range(GROUND_MAIN, GROUND_RAID[-1] + 1)]} for when in range(0, 100000, 1000)),
+        {"t": 100000, "e": "end", "out": "kill"}]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class HealsAhead(unittest.TestCase):
+    def read(self, records: list[dict]) -> dict | None:
+        with tempfile.TemporaryDirectory() as folder:
+            return ab.ahead_row(write_trace(folder, "649_23_anub-arak_1789700500.ndjson", records))
+
+    def test_the_swarm_phase_counts_each_tank_by_who_swung_last_while_the_raid_is_up(self):
+        row = self.read(ground_pull())
+        self.assertEqual((row["start"], row["held"], row["kill"]), (GROUND_FROM, 20000, True))
+        self.assertEqual((row["main"], row["side"]), (1, 1))
+        self.assertEqual(row["under"], (1, 2))
+        self.assertEqual(row["bursts"], [])
+
+    def test_the_swarms_share_stops_at_the_first_tank_death(self):
+        row = self.read(ground_pull())
+        self.assertEqual((row["fed"], row["drained"]), (5000, 6000))
+
+    def test_the_lines_over_a_set_of_pulls(self):
+        row = self.read(ground_pull())
+        lost, fed = ab.ahead_own_lines([row, row])
+        self.assertTrue(lost.startswith("tanks lost in the swarm, the raid up: 2 on him in 2 pulls, 2 on burrowers in 2, "
+                                        "2 pulls in all; "), lost)
+        self.assertTrue(fed.startswith("to the first tank death the swarm took 0.2k a second off the tanks, 0.3k off "
+                                       "everyone; "), fed)
+
+
 if __name__ == "__main__":
     unittest.main()

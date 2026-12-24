@@ -582,6 +582,24 @@ public:
     bool IsActive() override;
 };
 
+class YoggSaronSpikeHealTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron spike heal trigger";
+
+    YoggSaronSpikeHealTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class YoggSaronHealAheadTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron heal ahead trigger";
+
+    YoggSaronHealAheadTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class YoggSaronAntiFearTrigger : public RaidAntiFearTrigger
 {
 public:

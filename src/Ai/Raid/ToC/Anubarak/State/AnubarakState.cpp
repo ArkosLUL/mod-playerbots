@@ -155,4 +155,16 @@ void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side)
 
     RefreshDuties(bot, state);
 }
+
+void NoteAnubarakHealAhead(Player* bot, PredictiveHealing::HealAhead const& plan)
+{
+    if (AnubarakState* state = LiveState(GET_PLAYERBOT_AI(bot)))
+        PredictiveHealing::NoteAheadCast(state->prediction, bot, plan);
+}
+
+void NoteAnubarakSpikeHeal(Player* bot, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (AnubarakState* state = LiveState(GET_PLAYERBOT_AI(bot)))
+        PredictiveHealing::NoteSpikeCast(state->prediction, bot, answer);
+}
 }

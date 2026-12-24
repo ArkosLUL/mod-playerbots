@@ -17,6 +17,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 
 class Player;
 class PlayerbotAI;
@@ -184,6 +185,8 @@ struct AlgalonEncounterState
 
     uint32 lastStarDeathMs = 0;
     uint32 lastTickMs = 0;
+
+    PredictiveHealing::Prediction prediction{"algalon.ahead", "algalon.spike"};
 };
 
 struct AlgalonTankCut;
@@ -203,6 +206,8 @@ void StartAlgalonKite(Player* bot, ObjectGuid const& hole, AlgalonKite const& ki
 void NoteAlgalonKite(Player* bot, AlgalonKite const& kite);
 void DropAlgalonKite(Player* bot);
 void RefuseAlgalonKiteHole(Player* bot, ObjectGuid const& hole);
+void AlgalonNoteHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan);
+void AlgalonNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
 }
 
 #endif

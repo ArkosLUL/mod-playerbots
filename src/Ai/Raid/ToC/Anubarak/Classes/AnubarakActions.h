@@ -350,6 +350,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class AnubarakSpikeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "anubarak spike heal";
+
+    AnubarakSpikeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {};
+    bool Execute(Event event) override;
+};
+
+class AnubarakHealAheadAction : public Action
+{
+public:
+    static constexpr char const* Name = "anubarak heal ahead";
+
+    AnubarakHealAheadAction(PlayerbotAI* botAI) : Action(botAI, Name) {};
+    bool Execute(Event event) override;
+};
+
 class AnubarakAuraMasteryAction : public Action
 {
 public:

@@ -4148,6 +4148,40 @@ class BangCost(unittest.TestCase):
                 self.assertEqual(cost["lost"] if lost is None else round(cost["lost"], 3), lost)
 
 
+BERSERK = 8000 + al.ENRAGE_MS
+
+
+def burst_pull(spell: int = 0, source: int = ALGALON, at: int = 20000, stop: int = 40000) -> list[dict]:
+    """Bulwark dead at `at` to three hits from full."""
+    records = [rec for rec in algalon_pull()[:14] if rec["e"] in ("hdr", "pull", "unit")]
+    records += [note(0, MERCY, "algalon.phase", 1), note(8000, MERCY, "algalon.phase", 2),
+                *({"t": when, "e": "snap", "hz": [], "u": [row(guid, home, 0.0 if guid == BULWARK and when >= at else 100.0, 0)
+                                                           for guid, home in HOME.items()]
+                   + [row(ALGALON, (0, 4), 90.0, BULWARK)]} for when in range(1000, stop, 1000)),
+                *(dmg(at - before, source, BULWARK, spell, 20000) for before in (2000, 1000, 0)),
+                death(at, BULWARK, source, 20000, HOME[BULWARK]), {"t": stop, "e": "end", "out": "kill"}]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class HealsAhead(unittest.TestCase):
+    def read(self, records: list[dict]) -> dict:
+        with tempfile.TemporaryDirectory() as folder:
+            return al.ahead_row(load(folder, records))
+
+    def test_a_tank_dead_to_his_swings(self):
+        row = self.read(burst_pull())
+        self.assertEqual([(death["tank"], death["damage"]) for death in row["bursts"]], [(BULWARK, 60000)])
+        self.assertEqual((row["under"], row["berserk"]), ((0, 2), False))
+
+    def test_a_tank_dead_to_big_bang_or_a_star_is_none_of_his(self):
+        self.assertEqual(self.read(burst_pull(spell=al.SPELL_BIG_BANG[0]))["bursts"], [])
+        self.assertEqual(self.read(burst_pull(spell=al.SPELL_BLACK_HOLE_EXPLOSION[0], source=STAR_1))["bursts"], [])
+
+    def test_berserk_ends_the_stretch(self):
+        row = self.read(burst_pull(at=BERSERK, stop=BERSERK + 20000))
+        self.assertEqual((row["bursts"], row["berserk"]), ([], True))
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

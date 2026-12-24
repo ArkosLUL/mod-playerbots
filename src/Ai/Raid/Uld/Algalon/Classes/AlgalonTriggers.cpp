@@ -10,6 +10,7 @@
 #include "AlgalonHide.h"
 #include "AlgalonKiting.h"
 #include "AlgalonPositions.h"
+#include "AlgalonPredict.h"
 #include "AlgalonStars.h"
 #include "AlgalonTanks.h"
 
@@ -24,6 +25,19 @@ bool AlgalonBigBangExternalTrigger::IsActive() { return IsAlgalonBigBangExternal
 bool AlgalonSoakerPrepTrigger::IsActive() { return IsAlgalonSoakerPrepDue(botAI, bot); }
 
 bool AlgalonSoakerRescueTrigger::IsActive() { return IsAlgalonSoakerRescueDue(botAI, bot); }
+
+bool AlgalonSpikeHealTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return AlgalonSpikeHealTarget(bot, answer) != nullptr;
+}
+
+bool AlgalonHealAheadTrigger::IsActive()
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return AlgalonHealAheadTarget(bot, plan, hold) != nullptr;
+}
 
 bool AlgalonTankHealCriticalTrigger::IsActive() { return IsAlgalonTankHealCriticalDue(botAI, bot); }
 

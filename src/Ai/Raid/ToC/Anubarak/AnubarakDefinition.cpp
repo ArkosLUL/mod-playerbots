@@ -202,6 +202,8 @@ void DefineAnubarak(EncounterBuilder& e)
 
     e.Node<AnubarakAuraMasteryDueTrigger, AnubarakAuraMasteryAction>(ACTION_CRITICAL_HEAL + 13);
 
+    e.Node<AnubarakSpikeHealDueTrigger, AnubarakSpikeHealAction>(ACTION_CRITICAL_HEAL + 12.8f);
+    e.Node<AnubarakHealAheadDueTrigger, AnubarakHealAheadAction>(ACTION_CRITICAL_HEAL + 12.6f);
     e.Node<AnubarakSwarmHealUrgentTrigger, AnubarakSwarmHealAction>(ACTION_CRITICAL_HEAL + 12);
     e.Node<AnubarakSwarmHealTrigger, AnubarakSwarmHealAction>(ACTION_MEDIUM_HEAL + 0.75f);
 

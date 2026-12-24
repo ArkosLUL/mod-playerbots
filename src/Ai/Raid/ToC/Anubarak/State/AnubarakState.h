@@ -21,6 +21,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 
 class Creature;
 class Player;
@@ -509,6 +510,7 @@ struct AnubarakState
     bool lightDue = false;
     bool lightMemoValid = false;
     uint32 lightMemoMs = 0;
+    PredictiveHealing::Prediction prediction{"anub.ahead", "anub.spike"};
 };
 
 AnubarakState const* StateOf(PlayerbotAI* botAI);
@@ -521,6 +523,8 @@ bool ClaimAnubarakChamberTrigger(Player* bot);
 void ClearAnubarakDrag(Player* bot);
 void NoteAnubarakStopFailed(Player* bot, char const* spell);
 void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side);
+void NoteAnubarakHealAhead(Player* bot, PredictiveHealing::HealAhead const& plan);
+void NoteAnubarakSpikeHeal(Player* bot, PredictiveHealing::SpikeAnswer const& answer);
 void TickAnubarak(PlayerbotAI* botAI);
 }
 
