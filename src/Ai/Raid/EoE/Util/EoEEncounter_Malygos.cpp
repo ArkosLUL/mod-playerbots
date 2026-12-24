@@ -540,7 +540,7 @@ void GetLivePowerSparks(Player* bot, std::vector<Unit*>& out)
     for (ObjectGuid const& guid : GetEoECreatureGuids(bot, NPC_POWER_SPARK))
     {
         Unit* spark = ObjectAccessor::GetUnit(*bot, guid);
-        if (spark && IsLivePowerSpark(spark))
+        if (spark && IsLivePowerSpark(spark) && !IsLeftBanishedByMalygosSpeedKill(spark))
             out.push_back(spark);
     }
 }

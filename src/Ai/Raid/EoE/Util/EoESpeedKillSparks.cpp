@@ -70,6 +70,12 @@ uint32 BanishCastMs(Player* warlock)
     return info ? info->CalcCastTime(warlock) : 0;
 }
 
+bool OwnBanishOutlasts(Player* warlock, Unit* spark, uint32 ms)
+{
+    Aura const* own = spark->GetAura(BanishSpell(warlock), warlock->GetGUID());
+    return own && own->GetDuration() > static_cast<int32>(ms);
+}
+
 bool CastingBanishOn(Player* warlock, ObjectGuid const& spark, uint32& leftMs)
 {
     Spell* spell = warlock->GetCurrentSpell(CURRENT_GENERIC_SPELL);
@@ -392,8 +398,8 @@ Player* SpareWarlock(Plan const& plan, LiveSpark const& spark, uint32 at)
 bool CanChainBy(Player* knight, LiveSpark const& spark, uint32 at, uint32 now)
 {
     SpellInfo const* chains = sSpellMgr->GetSpellInfo(SPELL_CHAINS_OF_ICE);
-    return chains && knight->HasSpell(SPELL_CHAINS_OF_ICE) &&
-           knight->GetExactDist2d(spark.unit) <= SPEED_KILL_CHAINS_REACH && FrostRuneBy(knight, at, now) &&
+    bool const inReach = spark.track->grippedAt || knight->GetExactDist2d(spark.unit) <= SPEED_KILL_CHAINS_REACH;
+    return chains && knight->HasSpell(SPELL_CHAINS_OF_ICE) && inReach && FrostRuneBy(knight, at, now) &&
            static_cast<int32>(knight->GetSpellHistory()->GetRemainingGlobalCooldown(chains)) <=
                std::max(0, Until(at, now)) + static_cast<int32>(SPEED_KILL_EARLY_END_MS);
 }
@@ -458,8 +464,8 @@ bool RaidOnSpot(Plan const& plan)
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || !member->IsInMap(plan.bot) || !IsRaidDpsBot(member) ||
-            (member->IsClass(CLASS_HUNTER) && PlayerbotAI::IsRanged(member)))
+        if (!member || !GET_PLAYERBOT_AI(member) || !member->IsAlive() || !member->IsInMap(plan.bot) ||
+            !IsRaidDpsBot(member) || (member->IsClass(CLASS_HUNTER) && PlayerbotAI::IsRanged(member)))
             continue;
 
         ++total;
@@ -552,10 +558,14 @@ void PlanRelease(Plan& plan)
         {
             track.why = "release";
             if (warlock && IsListed(plan.state.warlocks, warlock))
-                StepToward(Give(plan, warlock, Job::Banish, spark, track.turnAt), plan.places.pool,
-                           PositionOf(spark.unit), SPEED_KILL_BANISH_STAND_REACH);
-            if (casting)
-                freeAt[spark.guid] = plan.now + castLeftMs;
+            {
+                Order& order = Give(plan, warlock, Job::Banish, spark, track.turnAt);
+                order.endsHold = true;
+                StepToward(order, plan.places.pool, PositionOf(spark.unit), SPEED_KILL_BANISH_STAND_REACH);
+            }
+            uint32 const endsIn = static_cast<uint32>(std::max(0, Until(track.endsAt, plan.now)));
+            if (casting || endsIn <= SPEED_KILL_RELEASE_GAP_MS)
+                freeAt[spark.guid] = plan.now + (casting ? std::min(castLeftMs, endsIn) : endsIn);
         }
         else
         {
@@ -594,7 +604,7 @@ void CarryOnEnding(Plan& plan, LiveSpark const& spark, Player* warlock, uint32 c
     SparkTrack const& track = *spark.track;
     Spot const at = PositionOf(spark.unit);
     uint32 const endsAt = plan.now + castLeftMs;
-    Give(plan, warlock, Job::Banish, spark, plan.now);
+    Give(plan, warlock, Job::Banish, spark, plan.now).endsHold = true;
 
     Player* knight = plan.busy.count(track.fetcher) ? nullptr : ActingMember(plan.bot, track.fetcher);
     if (knight && ReadyBy(knight, SPELL_DEATH_GRIP, endsAt, plan.now))
@@ -688,8 +698,9 @@ void PlanHeld(Plan& plan, LiveSpark const& spark)
         {
             state.ending = spark.guid;
             track.why = why;
-            StepToward(Give(plan, warlock, Job::Banish, spark, plan.now), plan.places.pool, at,
-                       SPEED_KILL_BANISH_STAND_REACH);
+            Order& order = Give(plan, warlock, Job::Banish, spark, plan.now);
+            order.endsHold = true;
+            StepToward(order, plan.places.pool, at, SPEED_KILL_BANISH_STAND_REACH);
             return;
         }
     }
@@ -768,6 +779,10 @@ void PlanWalking(Plan& plan, LiveSpark const& spark)
     {
         track.stray = false;
         Give(plan, warlock, Job::Banish, spark, plan.now);
+        Player* fetcher = plan.busy.count(track.fetcher) ? nullptr : ActingMember(plan.bot, track.fetcher);
+        if (fetcher && castMs >= SPEED_KILL_GRIP_LAND_MS && ReadyBy(fetcher, SPELL_DEATH_GRIP, plan.now, plan.now))
+            StepToward(Give(plan, fetcher, Job::Grip, spark, plan.now), plan.places.knight, PositionOf(spark.unit),
+                       SPEED_KILL_GRIP_STAND_REACH);
         return;
     }
 
@@ -877,7 +892,7 @@ void CarryOut(PlayerbotAI* botAI, State& state, Order const& order, uint32 now)
         return;
 
     SparkTrack& track = found->second;
-    bool const banished = BanishOn(spark) != nullptr;
+    bool const banished = IsHeldByBanish(spark);
     bool const due = Until(order.at, now) <= 0;
     switch (order.job)
     {
@@ -886,7 +901,9 @@ void CarryOut(PlayerbotAI* botAI, State& state, Order const& order, uint32 now)
         case Job::Banish:
         {
             uint32 leftMs = 0;
-            if (due && !CastingBanishOn(bot, order.spark, leftMs))
+            uint32 const landMs = BanishCastMs(bot) + (order.endsHold ? SPEED_KILL_REFRESH_LAG_MS : 0);
+            if (due && !CastingBanishOn(bot, order.spark, leftMs) &&
+                OwnBanishOutlasts(bot, spark, landMs) == order.endsHold)
                 CastDuty(botAI, BanishSpell(bot), spark);
             break;
         }
@@ -975,6 +992,8 @@ uint32 BanishSpell(Player* warlock)
         return SPELL_BANISH_RANK_2;
     return warlock->HasSpell(SPELL_BANISH_RANK_1) ? SPELL_BANISH_RANK_1 : 0;
 }
+
+bool IsHeldByBanish(Unit* spark) { return BanishOn(spark) != nullptr; }
 
 uint8 CountPools(Player* bot, Spot const& spot, uint32 minLeftMs, Spot* centre)
 {

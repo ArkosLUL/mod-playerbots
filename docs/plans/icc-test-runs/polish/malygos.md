@@ -117,6 +117,19 @@ for the raid chat line. Shared: the setting in `PlayerbotAIConfig` and the conf
 file, the header key in `RaidObsConfig.cpp`, texts 30015-30022 in
 `2026_12_24_99_ai_playerbot_eoe_texts.sql`. With it off only the brake changes.
 
+**Fixed in review** (read from the code, no pull): a warlock cast Banish again
+the moment his own landed, on an order up to 50 ms old, and so ended it 1.5 s
+later, in a loop; a fetch lost its grip once the next warlock was casting;
+ranged spent cooldowns on the freed sparks before the burn. Smaller: the release
+waited for real players on the pool spot; a breath carrier kept his duty; taunts
+were held with the damage; bots shot banished sparks after a fall back; the
+gripper could spend his GCD while the spark flew.
+
+**For the user:** Shadowfiend, Army of the Dead, Force of Nature, Feral Spirit
+and Fire Elemental stay banned in the burn, though the order was "we need
+everything". They cannot reach him in the air, and one that takes the breath
+blows up on the raid.
+
 **Planner checked against a model, not the game** (scratch Python: spark
 timers, walk speed 4.8-6.0 yd/s, 5% resists, cooldowns, runes; 100 pulls a
 setup). 25 with two Death Knights: 88 burned with four pools, 11 with three,

@@ -488,7 +488,7 @@ bool IsListed(std::vector<ObjectGuid> const& guids, Player* bot)
 Player* ActingMember(Player* bot, ObjectGuid const& guid)
 {
     Player* member = guid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, guid);
-    return member && member->IsAlive() && !member->GetVehicle() ? member : nullptr;
+    return member && member->IsAlive() && !member->GetVehicle() && !IsMalygosBreathCarrier(member) ? member : nullptr;
 }
 
 void NoteSpentCooldowns(Player* bot)
@@ -539,6 +539,11 @@ bool MalygosSpeedKillReleased(Player* bot)
 {
     State const* state = RunningState(bot);
     return state && state->releasedAt;
+}
+
+bool IsLeftBanishedByMalygosSpeedKill(Unit* spark)
+{
+    return sPlayerbotAIConfig.MalygosSpeedKill && IsHeldByBanish(spark);
 }
 
 bool MalygosSpeedKillNoticeOpen(PlayerbotAI* botAI)
@@ -765,8 +770,9 @@ std::vector<MalygosBurstCooldown> const& MalygosBurstCooldowns(Player* bot)
 
 bool MalygosSpeedKillHoldsCooldown(PlayerbotAI* botAI, std::string const& action)
 {
-    State const* state = RunningState(botAI->GetBot());
-    if (!state || state->releasedAt)
+    Player* bot = botAI->GetBot();
+    State const* state = RunningState(bot);
+    if (!state || state->burnAt || (state->releasedAt && !PlayerbotAI::IsRanged(bot)))
         return false;
 
     if (state->landedAt && getMSTimeDiff(state->landedAt, getMSTime()) >= SPEED_KILL_SHORT_COOLDOWN_UNTIL_MS)

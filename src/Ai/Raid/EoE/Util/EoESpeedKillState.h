@@ -39,6 +39,7 @@ struct Order
     Job job = Job::Ready;
     ObjectGuid spark;
     uint32 at = 0;
+    bool endsHold = false;
     bool forward = false;
     Spot stand;
 };
@@ -129,6 +130,7 @@ int32 Until(uint32 at, uint32 now);
 bool IsListed(std::vector<ObjectGuid> const& guids, Player* bot);
 Player* ActingMember(Player* bot, ObjectGuid const& guid);
 uint32 BanishSpell(Player* warlock);
+bool IsHeldByBanish(Unit* spark);
 
 uint8 CountPools(Player* bot, Spot const& spot, uint32 minLeftMs, Spot* centre = nullptr);
 

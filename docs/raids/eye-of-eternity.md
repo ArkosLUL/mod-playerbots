@@ -279,7 +279,8 @@ the four spark lines lie at ±45° and ±135° and none crosses the tank. All si
 
 **Duties run on 50 ms pulses, not bot ticks** (`AddTimedEvent`): a spark walks 3 yd in one bot tick, half
 its margin. The engine's own Death Grip, Chains of Ice, Banish, Frost Nova and Hammer of Justice are
-zeroed meanwhile, and so is a cast that would still run when the duty is due.
+zeroed meanwhile, and so is a cast that would still run when the duty is due. A breath carrier has no
+duty until he has blown up.
 
 **Holding sparks.** One warlock, one spark, Banish rank 2 (30 s, 1.5 s cast, 30 yd):
 
@@ -288,7 +289,9 @@ zeroed meanwhile, and so is a cast that would still run when the duty is due.
   steps forward and banishes it where it walks, 15.5 to 22 yd from him, and a grip fetches it later.
 - A refresh lands 200 ms after the old Banish ends, Chains of Ice (else Frost Nova or Hammer of
   Justice) holding the spark for the gap. Landing before the end removes the hold instead: a second
-  Banish by the holder meets an immune target and `spell_warl_banish` ends the first.
+  Banish by the holder meets an immune target and `spell_warl_banish` ends the first. Orders are up to
+  50 ms old, so each cast checks the live Banish: a holder starts one early only on an order to end it
+  (`endsHold`).
 - That is also how a spark is **freed on demand**: for a fetch, at the release, and 3.5 to 12.3 s before
   a Vortex that would outlast its Banish. A warlock with no spark of his own takes it over in the same
   moment.
@@ -297,12 +300,12 @@ zeroed meanwhile, and so is a cast that would still run when the duty is due.
 - One under 15 yd from him is gripped again when a grip is ready.
 - A spark no living warlock is free for is killed, on the pool spot if it got there.
 
-**From 55% everyone but the main tank stops**, pets called back; he stops at 52%. The **release** waits
-for four sparks held or on their grip, three with two warlocks or after sitting through a Vortex; for
-12 s or more to the next Vortex, since 50% cannot trigger in one; and for 70% of the damage dealers on
-the pool spot. Sparks are then freed 1.5 s apart, nearest him first, because two Death Knights cannot
-chain them all at once. The **burn** starts when the last is dead, 10 s after the release at the latest.
-The brake is off from the release.
+**From 55% everyone but the main tank stops**, pets called back; he stops at 52%. Taunts stay open. The
+**release** waits for four sparks held or on their grip, three with two warlocks or after sitting
+through a Vortex; for 12 s or more to the next Vortex, since 50% cannot trigger in one; and for 70% of
+the damage dealing bots on the pool spot, never for a real player. Sparks are then freed 1.5 s apart,
+nearest him first, because two Death Knights cannot chain them all at once. The **burn** starts when the
+last is dead, 10 s after the release at the latest. The brake is off from the release.
 
 **Cooldowns.** Those of 90 s or less run until 1:00, longer ones, potions and Bloodlust wait for the
 release; melee and Bloodlust go with it, ranged on the burn. Shadowfiend, Army of the Dead, Force of
@@ -310,9 +313,10 @@ Nature, Feral Spirit and Fire Elemental stay unused until P2: they cannot reach 
 that takes his breath blows up on the raid (Test runs).
 
 **It falls back to the normal P1 for the rest of the pull** when a death leaves the raid short for 1 s,
-the sparks refuse Banish, or five minutes pass without a release. In a raid with a real player one bot
-says so in raid chat and names what is missing: on the platform before the pull, again when the
-make-up changes the answer, and on a fall back.
+the sparks refuse Banish, or five minutes pass without a release. Sparks still banished then are no
+target for the normal P1 until free. In a raid with a real player one bot says so in raid chat and names
+what is missing: on the platform before the pull, again when the make-up changes the answer, and on a
+fall back.
 
 ## P2 — bubbles, adds, disks
 

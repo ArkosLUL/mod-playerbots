@@ -106,8 +106,10 @@ float MalygosSpeedKillFireMultiplier::GetValue(Action* action)
     Unit* boss = GetMalygos(bot);
     Unit* target = action->GetTarget();
     Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");
-    if (!boss || (holdsFire && aimed == boss))
-        return boss ? 0.0f : 1.0f;
+    if (!boss)
+        return 1.0f;
+    if (holdsFire && aimed == boss)
+        return EncounterHelpers::IsTauntAction(bot, action) ? 1.0f : 0.0f;
     if (aimed && aimed->GetEntry() == NPC_POWER_SPARK && IsMalygosSpeedKillSparkSpared(bot, aimed))
         return 0.0f;
 
