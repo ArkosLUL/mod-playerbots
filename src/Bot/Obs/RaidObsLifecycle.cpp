@@ -16,8 +16,8 @@
 #include "Playerbots.h"
 #include "Timer.h"
 
+#include <chrono>
 #include <cstring>
-#include <ctime>
 #include <filesystem>
 #include <utility>
 
@@ -138,6 +138,8 @@ void OpenSession(Map* map, Unit* source, char const* trigger, char const* name)
     s.mapId = map->GetId();
     s.instanceId = instanceId;
     s.startMs = getMSTime();
+    uint64 const startedAtMs = static_cast<uint64>(std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count());
     s.lastCombatMs = s.startMs;
     s.bossSlug = SlugOf(name ? std::string(name) : ResolveBossName(map, source));
     s.marked = !strcmp(trigger, "mark");
@@ -150,9 +152,8 @@ void OpenSession(Map* map, Unit* source, char const* trigger, char const* name)
     std::filesystem::path dir = std::filesystem::path(g_logsDir) / g_cfg.dir;
     std::filesystem::create_directories(dir, ec);
 
-    time_t const now = time(nullptr);
     std::string fileName = std::to_string(s.mapId) + "_" + std::to_string(instanceId) + "_" + s.bossSlug + "_" +
-                           std::to_string(static_cast<uint64>(now)) + ".ndjson";
+                           std::to_string(startedAtMs / 1000) + ".ndjson";
     s.path = (dir / fileName).string();
 
     s.file.open(s.path, std::ios::out | std::ios::trunc);
@@ -163,7 +164,7 @@ void OpenSession(Map* map, Unit* source, char const* trigger, char const* name)
     }
 
     std::string hdr = "{\"v\":" + std::to_string(SCHEMA_VERSION);
-    hdr += ",\"e\":\"hdr\",\"ts\":" + std::to_string(static_cast<uint64>(now) * 1000);
+    hdr += ",\"e\":\"hdr\",\"ts\":" + std::to_string(startedAtMs);
     hdr += ",\"map\":" + std::to_string(s.mapId);
     hdr += ",\"inst\":" + std::to_string(instanceId);
     hdr += ",\"diff\":" + std::to_string(static_cast<uint32>(map->GetDifficulty()));

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import io
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -77,19 +79,118 @@ class OverheadCamera(unittest.TestCase):
             asked.append(sql)
             return [["-401.37", "2211.14", "42.08", "0.5"]]
 
-        camera = pov.overhead_camera(self.trace(), None, 40.0, (15.0, 88.4), query)
+        camera = pov.overhead_camera(self.trace(), None, 40.0, (15.0, 88.4, 359.55), query)
         self.assertEqual((camera.x, camera.y, round(camera.z, 2), camera.o, camera.distance),
                          (-401.37, 2211.14, 82.08, 0.5, 15.0))
         self.assertAlmostEqual(camera.pitch, 1.5428, places=3)
+        self.assertAlmostEqual(camera.yaw, 6.2753, places=3)
         self.assertIn("id = 36612 AND map = 631", asked[0])
 
     def test_a_given_point_wins_over_the_spawn(self):
-        camera = pov.overhead_camera(self.trace(), (1.0, 2.0, 3.0), 10.0, (15.0, 90.0), lambda sql: [])
+        camera = pov.overhead_camera(self.trace(), (1.0, 2.0, 3.0), 10.0, (15.0, 90.0, 0.0), lambda sql: [])
         self.assertEqual((camera.x, camera.y, camera.z, camera.o), (1.0, 2.0, 13.0, 0.0))
 
     def test_no_saved_view_or_spawn_means_no_marks(self):
         self.assertIsNone(pov.overhead_camera(self.trace(), (1.0, 2.0, 3.0), 10.0, None))
-        self.assertIsNone(pov.overhead_camera(self.trace(), None, 10.0, (15.0, 88.4), lambda sql: []))
+        self.assertIsNone(pov.overhead_camera(self.trace(), None, 10.0, (15.0, 88.4, 0.0), lambda sql: []))
+
+
+class PullTrace(unittest.TestCase):
+    START = 1_800_000_000_000
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+
+    def write(self, ts: int, closed_ms: int) -> pathlib.Path:
+        path = self.root / "pull.ndjson"
+        records = [{"v": 20, "e": "hdr", "ts": ts, "map": 631, "roster": [
+                       {"g": 11, "n": "Holly", "c": 5, "s": 1, "r": "heal"}]},
+                   {"t": 0, "e": "pull", "boss": "lord-marrowgar", "src": "bossstate"},
+                   {"t": 300, "e": "snap", "u": [[11, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0]]},
+                   {"t": 60000, "e": "end", "out": "kill"}]
+        path.write_text("".join(json.dumps(rec) + "\n" for rec in records), encoding="utf-8")
+        os.utime(path, ns=(closed_ms * 1_000_000, closed_ms * 1_000_000))
+        return path
+
+
+class TraceStart(PullTrace):
+    def start(self, ts: int, closed_ms: int) -> int:
+        return pov.trace_start_ms(pov.Trace(self.write(ts, closed_ms)))
+
+    def test_a_start_in_milliseconds_is_taken_as_it_is(self):
+        self.assertEqual(self.start(self.START + 7, self.START + 61000), self.START + 7)
+
+    def test_a_start_cut_to_the_second_is_filled_in_from_the_closing_time(self):
+        self.assertEqual(self.start(self.START, self.START + 60000 + 640), self.START + 640)
+
+    def test_a_file_touched_later_or_earlier_moves_it_by_less_than_a_second(self):
+        self.assertEqual(self.start(self.START, self.START + 9_000_000), self.START + 999)
+        self.assertEqual(self.start(self.START, self.START), self.START)
+
+
+class Redraw(PullTrace):
+    def test_an_old_recording_is_corrected_once_and_only_once(self):
+        trace = self.write(self.START, self.START + 60640)
+        folder = self.root / "lord-marrowgar-25h-overhead"
+        folder.mkdir()
+        (folder / "index.json").write_text(json.dumps({
+            "title": "t", "boss": "lord-marrowgar", "view": "overhead", "camera": "Cam", "run": "tr-1", "pool": "p",
+            "scenario": "s", "date": "d", "problems": [],
+            "overhead": {"x": 0.0, "y": 0.0, "z": 40.0, "o": 0.0, "distance": 15.0, "pitch": 1.5428},
+            "pulls": [{"number": 1, "file": "pull1.mkv", "mp4": "pull1.mp4", "outcome": "kill", "progress": "",
+                       "length": "1:15", "trace": str(trace), "clip_from": -10000, "seek": 5.0}]}), encoding="utf-8")
+        args = pov.parse_args(["subs", str(folder), "--ffmpeg", "ffmpeg.exe"])
+        commands = []
+
+        def run(command, **_):
+            commands.append(command)
+            (folder / command[-1]).write_bytes(b"video")
+
+        fits = []
+
+        def fit(camera, _, pulls):
+            fits.append(pulls)
+            return dataclasses.replace(camera, distance=2.0)
+
+        with mock.patch.object(pov, "saved_overhead_view", lambda *_: (15.0, 88.4, 359.55)), \
+                mock.patch.object(pov, "fit_camera", fit), mock.patch.object(pov.subprocess, "run", run), \
+                mock.patch.object(pov.specicons, "files", lambda marks, _: {m: pathlib.Path("i.png") for m in marks}), \
+                contextlib.redirect_stderr(io.StringIO()):
+            pov.resub(args)
+            once = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+            schedule = (folder / "pull1.marks.txt").read_text(encoding="utf-8")
+            pov.resub(args)
+        self.assertEqual((once["pulls"][0]["clip_from"], once["pulls"][0]["start_ms"]), (-10640, self.START + 640))
+        self.assertEqual(once["overhead"]["distance"], 2.0)
+        self.assertEqual(fits, [[(1, trace, -10640)]])
+        self.assertTrue(schedule.startswith("10.840-"))
+        self.assertIn("i.png", commands[1])
+        self.assertEqual(json.loads((folder / "index.json").read_text(encoding="utf-8")), once)
+        self.assertEqual((folder / "pull1.marks.txt").read_text(encoding="utf-8"), schedule)
+
+
+class FitCamera(PullTrace):
+    CAMERA = pov.overhead.Camera(0.0, 0.0, 40.0, 0.0, 15.0, 1.5428)
+
+    def test_a_pull_that_cannot_be_measured_leaves_it_to_the_next(self):
+        trace = self.write(self.START, self.START + 60640)
+
+        def fit(camera, _, video, __):
+            if video.name == "pull1.mkv":
+                raise pov.eyefit.FitError("too few bots stand still")
+            return dataclasses.replace(camera, distance=2.0)
+
+        with contextlib.redirect_stderr(io.StringIO()):
+            found = pov.fit_camera(self.CAMERA, self.root, [(1, trace, 0), (2, trace, 0)], fit)
+        self.assertEqual(found.distance, 2.0)
+
+    def test_no_measurement_keeps_the_saved_distance_and_says_so(self):
+        out = io.StringIO()
+        with contextlib.redirect_stderr(out):
+            self.assertEqual(pov.fit_camera(self.CAMERA, self.root, []), self.CAMERA)
+        self.assertIn("not checked", out.getvalue())
 
 
 class ServerBusy(unittest.TestCase):
@@ -172,14 +273,20 @@ class ClipSeek(unittest.TestCase):
 
 
 class ContainerOffset(unittest.TestCase):
+    def shell(self, replies: str):
+        shell = mock.MagicMock(stdout=io.StringIO(replies))
+        shell.__enter__.return_value = shell
+        return mock.Mock(return_value=shell)
+
     def test_the_tightest_round_trip_wins(self):
         times = iter([100.0, 100.5, 200.0, 200.01])
-        replies = iter(["101000", "203005"])
+        popen = self.shell("101000\n203005\n")
+        self.assertEqual(pov.container_offset_ms(popen, lambda: next(times), samples=2), 3000)
+        self.assertEqual(popen.call_count, 1)
 
-        def run(*_, **__):
-            return subprocess.CompletedProcess([], 0, next(replies) + "\n", "")
-
-        self.assertEqual(pov.container_offset_ms(run, lambda: next(times), samples=2), 3000)
+    def test_a_silent_container_is_an_error(self):
+        with self.assertRaises(pov.PovError):
+            pov.container_offset_ms(self.shell(""), lambda: 0.0)
 
 
 class PlaceCamera(unittest.TestCase):
@@ -227,6 +334,18 @@ class BurnCommand(unittest.TestCase):
         self.assertIn("pull1.chapters.txt", command)
         self.assertEqual(command[command.index("-map_chapters") + 1], "1")
         self.assertEqual(command[-1], "pull1.mp4")
+
+    def test_every_icon_is_an_input_moved_by_the_schedule_under_the_text(self):
+        marks = [("overlay@dead11", pathlib.Path("grey.png")), ("overlay@bot11", pathlib.Path("holy.png"))]
+        command = pov.burn_command(pathlib.Path("ffmpeg.exe"), "pull1", "raw.mkv", "pull1.mp4", 12.5, 200.0, marks)
+        inputs = [command[i + 1] for i, part in enumerate(command) if part == "-i"]
+        self.assertEqual(inputs, ["raw.mkv", "pull1.chapters.txt", "grey.png", "holy.png"])
+        self.assertGreater(command.index("-t"), command.index("holy.png"))
+        self.assertEqual(command[command.index("-filter_complex") + 1].split(";"), [
+            "[0:v]sendcmd=f=pull1.marks.txt[v0]", "[v0][2:v]overlay@dead11=x=-99:y=-99[v1]",
+            "[v1][3:v]overlay@bot11=x=-99:y=-99[v2]", "[v2]ass=pull1.ass[out]"])
+        self.assertNotIn("-vf", command)
+        self.assertEqual(command[command.index("-map") + 1], "[out]")
 
     def test_a_redraw_paints_the_whole_mkv(self):
         command = pov.burn_command(pathlib.Path("ffmpeg.exe"), "pull1", "pull1.mkv", "pull1.resub.mp4")

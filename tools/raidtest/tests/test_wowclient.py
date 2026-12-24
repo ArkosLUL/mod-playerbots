@@ -64,8 +64,8 @@ class SavedView(unittest.TestCase):
             cache = client / "WTF" / "Account" / "ADMIN" / "config-cache.wtf"
             cache.parent.mkdir(parents=True)
             cache.write_bytes(b'SET cameraDistanceC "12.0"\r\nSET cameraDistanceD "15.000000"\r\n'
-                              b'SET cameraPitchD "88.400004"\r\n')
-            self.assertEqual(wowclient.saved_view(client, "admin", 4), (15.0, 88.400004))
+                              b'SET cameraPitchD "88.400004"\r\nSET cameraYawD "359.550014"\r\n')
+            self.assertEqual(wowclient.saved_view(client, "admin", 4), (15.0, 88.400004, 359.550014))
             self.assertIsNone(wowclient.saved_view(client, "admin", 3))
             self.assertIsNone(wowclient.saved_view(client, "other", 4))
 
