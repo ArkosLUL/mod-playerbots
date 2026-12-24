@@ -475,8 +475,44 @@ r34 and one lane for Algalon r52, Yogg-Saron r1 and Anub'arak r44 on top of it. 
 the same evening** by Blood-Queen r22 (417), Rotface r15 (418) and Yogg-Saron r2 (419),
 then by Sindragosa r35 (420) and three lanes of predictive healing (421): Putricide r39 with
 Festergut r15, XT-002 r15 with Assembly of Iron r13, Sartharion r6 with Malygos r4.
-Then window 218 on all of them, some in lower gear (421), the 25H recordings of the Lich King, Putricide and Sindragosa
-(408), window 219 on Yogg-Saron with no Keeper, one report, and stop.
+**Window 218 was pulled forward** (the user, 2026-12-24 evening) onto what was merged at
+`24171ceaa`: the Lich King r43, Sindragosa r34, Putricide r38 at 25H and 25N, Thorim r73.
+Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):**
+- Merged since, not pulled: Blood-Queen r22 `c86acdb70`, the predictions for Algalon r52,
+  Yogg-Saron r1 and Anub'arak r44 `388245af3`, Sindragosa r35 `e31714109`, Rotface r15
+  `a3b2d8f1c` (all new places navprobed), Malygos r3 (its speed kill needs row 30021 of
+  `2026_12_24_99_ai_playerbot_eoe_texts.sql` re-imported first).
+- Yogg-Saron r2 (419) `2160d24e3`, its new places navprobed; the early turn from a gaze, its
+  limits and the protected shout match what the research session asked for. With r1 in the
+  same build, read both rounds' tables in his log.
+- Run the full `pb-check` over everything since `24171ceaa` before the next build: the
+  lanes were each green on their own, their merges were not checked together.
+- Not started: the three lanes of 421 (Putricide r39 with Festergut r15, XT-002 r15 with
+  Assembly of Iron r13, Sartharion r6 with Malygos r4).
+- Then window 219 on everything above, some in lower gear (421), and again on what window
+  218 could not judge, with the 25H recordings (408); Ruby Sanctum's first 8 jobs join it if
+  the user confirms ([rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); its session makes the
+  rosters, the build needs CMake run again). Malygos' speed kill has a window of its own, and
+  so does Yogg-Saron with no Keeper (`uld-yogg-alone`). One report each, then stop.
+**Window 218** (`24171ceaa`, 2026-12-24 to 25), against window 217 for the Lich King. Freezes
+of 2-10 s spoiled most of it: 23:40-23:51 as 120 raids started beside three compile checks,
+then 00:07-00:22, largely while the orchestrator read finished traces (heavy reading under
+`env/dist/logs` stalls the server, `docs/systems/raid-test-runs.md`). Read nothing there and
+run no compile check while raids fight.
+- The Lich King r43, 25H, 16 valid pulls: 0 kills, best 63% (55%), median 68% (65%), 12 of 16
+  reach the first winter (28 of 28). Four wipes in phase one: the free tank dies first, then a
+  Shockwave or the ghouls take the raid, the main tank last. The free tank's Shamblings hit
+  the raid with a Shockwave in 3. Deaths to spirits 26 and Ice Burst 38 in 12 first winters; over
+  every pull, spoiled ones too, Soul Shriek 334 (57) and spirit melee 187 (65). First suspect
+  414 b (the free tank takes Shamblings before spirits), then 28 yd for spheres; unproven.
+- Its aims at 25H (25N, 23 valid pulls): first waves freeing one Val'kyr 5 of 11, two 1 of 11
+  (first wave freed 44 of 57); dealers on the same one 96% (100%); over the edge 4.5 a pull
+  (6.7); main tank lost in phase two 3 of 12 (3 of 22); heal under way there 52% (54%), up from
+  43% (45%); leftover Shamblings kill 18 (16). **Back-outs met:** Infest 7.4 deaths a pull
+  (over 5.9), paladin mana 14% at phase two's end (under 20%), first wave at 25N 77% (under
+  89%). 25N: 0 kills, best 39% (32%), median 47% (44%).
+- Sindragosa, Putricide and Thorim: not read yet; their traces start 2026-12-24 23:36.
+
 **Window 217** (`9bf26f496`, 2026-12-24), against window 216. World ticks of 2-5 s from
 18:47 to 18:54 spoiled the first round, so every pool was pulled again (28 of 30 valid at
 25H, 30 at 25N, 30 Malygos). Not the build: 85 raids ran without one afterwards.
