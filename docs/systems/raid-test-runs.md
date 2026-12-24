@@ -570,7 +570,7 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
     navprobe `los` finds nothing above it. So `eyefit.py` measures the eye
     once per recording: the distance and sideways shift that put bots
     standing still on what differs from the frames' median. The saved view
-    stays unless another scores 10% better, and, with a note, when too few
+    stays unless another scores 5% better, and, with a note, when too few
     stand still or the host's Python lacks numpy or cv2 (the icons need
     Pillow).
   - Characters run a median 100 ms ahead of the trace (-40 to 220 by
