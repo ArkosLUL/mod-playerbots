@@ -532,10 +532,11 @@ To turn it on:
 | `dying`, `tankHealDue` | members worth one healer's heal ahead each, when no cast heal is on them and no tank is about to die; a healer that stays on its tank even so |
 | `afterSpikes` | run before the heals ahead are planned: `killMs`, `killSize` and `shortBy` name the deaths no heal stops, for the boss's own saves |
 
-Its reader part is `tools/botobs/raidobs/healing.py`, for a boss reader's own section: `UnderWay` (was a cast
-heal for this tank under way at this hit), `prediction_row` with `ahead_line` and `spike_line` (the two note
-keys), `burst_deaths` (tanks dead within 4 s from 60% or more, the raid up). Take the share of his hits with a
-heal under way and those deaths off the old pulls first: they are what the heals are judged by.
+Its reader part is `tools/botobs/raidobs/healing.py`. A boss reader fills a `Judge` (the span the heals run
+in, the hits and deaths they are for, what each figure was and its aim) for its `--ahead` section
+(`show_judged`) and `--ahead --window <window reports or traces>` (`judged_window`): tanks dead within 4 s from
+60% or more with the raid up, kills, and to the first tank death the share of those hits with a cast heal under
+way, healer mana and raid deaths. Take them off the old pulls first: the heals are judged by them.
 
 ## Per-instance state
 
