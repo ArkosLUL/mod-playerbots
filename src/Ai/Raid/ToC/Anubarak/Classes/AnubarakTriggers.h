@@ -354,6 +354,24 @@ public:
     bool IsActive() override;
 };
 
+class AnubarakSpikeHealDueTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak spike heal due";
+
+    AnubarakSpikeHealDueTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class AnubarakHealAheadDueTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak heal ahead due";
+
+    AnubarakHealAheadDueTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AnubarakAuraMasteryDueTrigger : public Trigger
 {
 public:

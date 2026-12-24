@@ -1525,6 +1525,22 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   `CastRaidThroughputHeal` tries HoTs last, and a carrier at 30-50% ranked under every tank under 90%.
   In BG (below) the old pick killed the healers: all four herded on one carrier, tanks under 50%
   outranked carriers at 4k, and Holylight (4.3k) never healed herself before her first tick.
+- **Heals timed to the next hits on a tank** (user call, 2026-12-24: the main tank too, no raider): the shared
+  [predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh), fed by
+  `Jobs/AnubarakPredict.cpp`, every difficulty; `anubarak spike heal` at `ACTION_CRITICAL_HEAL + 12.8`,
+  `anubarak heal ahead` at `+ 12.6`. Only for a tank he or a burrower is on, a Beacon's other target included.
+  - **Who heals ahead**: paladin, shaman and druid, in that order (`AheadRank`), a priest only with none of
+    them; one with two or three healers, none with one. Every healer answers spikes. One with a carrier in
+    `coldheal` or on its `floor` does neither. In a replay of the 58 pulls below 38 of the 43 tanks lost with
+    the raid up were outlived (11 of 13 with him on them), 33 without the druid, 21 on spikes alone.
+  - **A tank is kept off the floor, not topped: 20%.** The hits landing within one heal's cast (1.7 s) take 25%
+    of its health in the median and 53% at p95 with him on it, 25 and 82% under burrowers, and the forecast has
+    them off already, each at its maximum. The 20% is what no swing timer shows: Freezing Slash (11.5k) or a
+    burrower's second swing (11-13k at 9 stacks of Expose Weakness). 10% outlived 37, 30% 38 for 38 casts a minute
+    instead of 24, 40% 36 for 54.
+  - **What it feeds him**: 22.4k a second off the tanks in the replay against 22.2k, since a heal ahead takes the
+    place of one the healer gave a tank anyway. The swarm takes a share of what is left and can't kill a tank, so
+    the forecast leaves it out: with it in, no tank more was outlived for twice the casts.
 - **Aura Mastery** (user call, guide): `anubarak aura mastery reserve` blocks the class node all
   heroic pull (it fired on any group damage, BG +4.5 s on Concentration). `anubarak aura mastery`
   (`ACTION_CRITICAL_HEAL + 13`, off the GCD) casts it for a paladin in phase 3 holding its own Frost
@@ -2022,6 +2038,12 @@ change: 17 wipes, 10 kills over 5 deaths), by each wipe's first tank death:
    ([Known gaps](#known-gaps)).
 5. A tank patch lost in phase 2, 1 ([Known gaps](#known-gaps)).
 
+**Tanks lost in the swarm** (`--ahead --window`, the 58 pulls at 25H of `9aed8c1b4` and `59a710cf1` that reached it):
+17 lost one with 70% of the raid up, 16 deaths with him on it and 27 under burrowers, only 12 of the 43 from 60% health
+or more within 4 s: the rest were ground down. 49 of the 58 were won. Up to the first tank death a cast heal was under
+way at 61% of their hits, the swarm took 23.3k a second off the tanks and 55.3k off everyone, the raid lost 0.52 a
+minute, and healers had 40% mana at +60 s and 22% at +120 s. The heals timed to those hits are judged against this.
+
 **The pairs brought together are safe but no faster** ([how](#how-the-bots-play-it)): 30 pulls at 25H on build
 `59a710cf1` against 30 on `9aed8c1b4`: median kill 7:47 (7:44), 27 kills (22, inside the noise), 2 pulls losing a side
 tank to a burrower before phase 3 (4), opposite burrowers within 12 yd in 0.3% of `--pairs` samples. He lost no more
@@ -2103,6 +2125,7 @@ sides' burrowers merged on one tank; Penetrating Cold 1.3 deaths a pull; Shadow 
 | `swarmheal` | Heroic phase 3 healer's pick: `self`, `risk` (a carrier at risk), `tank`, `spread` (a tank over a lower one with a heal on the way), `low`, `bare` (a carrier it can cover), `hot`, `cold`, `none` |
 | `healduty` | Heroic phase 3 healer bot's duty: 1 `cold`, 2 `tank` |
 | `coldheal` | Heroic phase 3 healer bot's carrier at risk, its own guid when itself, 0 when none |
+| `ahead`, `spike` | Phase 3 healer: a heal cast ahead of the next hit on a tank and how it ended; an instant or fast heal on a tank the next hits would kill |
 | `mastery` | Heroic phase 3 paladin bot: `cast`, `hold N` (a fresh round, N carriers under the tick), `none` |
 | `focus0`, `focus1` | Each side's focus burrower, 0 when none; kept current under a skull. Per instance. Traces before 2026-10-27 carry one raid-wide `focus` and `focusdue` |
 | `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `side` (heroic phase 2 side melee on its focus), `burrower`, `more`, `weak` and `rest` (heroic phase 3 ranged: the focus of the side holding more, on a tie the weaker side tank's, else the other's), `last` (heroic phase 3 melee on its side's last one), `send` (heroic phase 3 ranged on a burrower to send under), `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
@@ -2440,6 +2463,11 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   healers' mean mana and casts a minute, their heals on tanks (with the overheal) and the rest, the swarm
   and other damage on tanks, the tanks' health and the damage by role; the tanks' Demoralizing Shouts and
   Roars before phase 3 and in it.
+- `--ahead`: phase 3's heals ahead: cast a minute, through, let go or broken, by healer, the health the hit would
+  have left; the spike answers by spell; the tanks dead within 4 s from 60% or more and all lost with 70% of the raid
+  up, by who swung at them last; and to the first tank death the share of hits of 8k or more with a cast heal under
+  way, healer mana, raid deaths and what the swarm took. `--ahead --window <window reports or traces>` sets a set of
+  pulls beside their values before these heals and their aims.
 - `--p3budget`: phase 3 up to its first tank death in k/s: the damage by role, on him, what he kept, on burrowers;
   how much more on him a kill needed before half the raid was dead (0 a kill); the swarm off tanks, carriers and
   the rest by what had healed its victim (each tick takes the victim's heals since phase 3's start in

@@ -20,6 +20,7 @@
 #include "AnubarakHands.h"
 #include "AnubarakHealing.h"
 #include "AnubarakKite.h"
+#include "AnubarakPredict.h"
 #include "AnubarakSends.h"
 #include "AnubarakSideTanks.h"
 #include "AnubarakSpheres.h"
@@ -1060,6 +1061,7 @@ void TickAnubarak(PlayerbotAI* botAI)
     if (PlayerbotAI::IsHeal(bot))
         RefreshSwarmHeals(botAI, state);
 
+    RefreshTankPrediction(botAI, state);
     RefreshBehind(botAI, *state);
 }
 }

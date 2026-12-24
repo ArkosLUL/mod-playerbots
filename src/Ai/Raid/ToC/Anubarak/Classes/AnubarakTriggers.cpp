@@ -6,6 +6,7 @@
 #include "AnubarakHealing.h"
 #include "AnubarakKite.h"
 #include "AnubarakPhases.h"
+#include "AnubarakPredict.h"
 #include "AnubarakSideTanks.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakStands.h"
@@ -186,6 +187,19 @@ bool AnubarakSwarmHealTrigger::IsActive()
 {
     AnubarakSwarmHealPick const pick = GetAnubarakSwarmHealPick(botAI);
     return pick.target && !pick.urgent;
+}
+
+bool AnubarakSpikeHealDueTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return GetAnubarakSpikeHealTarget(botAI, answer) != nullptr;
+}
+
+bool AnubarakHealAheadDueTrigger::IsActive()
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return GetAnubarakHealAheadTarget(botAI, plan, hold) != nullptr;
 }
 
 bool AnubarakAuraMasteryDueTrigger::IsActive() { return AnubarakAuraMasteryDue(botAI); }
