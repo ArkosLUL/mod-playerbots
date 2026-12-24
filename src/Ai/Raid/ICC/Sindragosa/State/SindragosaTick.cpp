@@ -19,6 +19,7 @@
 #include "SindragosaBeacons.h"
 #include "SindragosaBuffet.h"
 #include "SindragosaHeals.h"
+#include "SindragosaPredict.h"
 #include "SindragosaStateWrite.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
@@ -43,6 +44,7 @@ namespace
 constexpr float SCAN_RANGE = 150.0f;
 constexpr uint32 SCAN_MS = 200;
 constexpr uint32 DUTY_MS = 250;
+constexpr uint32 LAST_CUT_MS = 50;
 constexpr float STATIONS_RADIUS = 50.0f;
 constexpr float ANCHOR_DRIFT = 2.0f;
 constexpr float PRISONER_MATCH = 3.0f;
@@ -233,7 +235,7 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
 
 void UpdateBreath(SgState& st, Creature* boss, uint32 now)
 {
-    bool const casting = boss->IsInCombat() && CastingBreath(boss);
+    bool const casting = boss->IsInCombat() && BreathCast(boss);
     if (casting && !st.breathCasting)
     {
         st.breath = st.breath.Get() + 1;
@@ -346,9 +348,20 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
     UpdateTombBreak(st, bot, members, now);
+    UpdateTombHands(st, bot, members, now);
+    UpdateCleaveStand(st, bot, boss);
     UpdateBuffetTick(st, members, boss, now);
     CutLateCasts(st, members, boss, now);
     UpdateMeleeTombs(st, boss);
+}
+
+void CutLastPhaseCasts(SgState& st, Player* bot, Creature* boss, uint32 now)
+{
+    if (st.phase != IccSindragosaPhaseId::Last || getMSTimeDiff(st.lastCutMs, now) < LAST_CUT_MS)
+        return;
+
+    st.lastCutMs = now;
+    CutStoppedCasts(st, MembersOnMap(bot), boss, now);
 }
 }
 
@@ -388,6 +401,8 @@ void TickSgEncounter(PlayerbotAI* botAI)
     UpdateTail(st, unit, now);
     Scan(st, bot, now);
     RefreshDuties(st, bot, unit, now);
+    CutLastPhaseCasts(st, bot, unit, now);
+    UpdatePrediction(st, bot, unit, now);
     if (IsDutyBot(bot))
         CallHumanTank(st, bot, unit, now);
 

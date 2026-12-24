@@ -178,7 +178,7 @@ char const* GetPpHazardKind(PlayerbotAI* botAI)
     if (!st || !Dodges(*st, bot))
         return nullptr;
 
-    bool const wading = IsPpReachingTank(botAI);
+    bool const wading = IsPpReachingTank(botAI) || IsPpWading(*st, bot);
     for (Hazard const& hazard : HazardsFor(botAI, *st))
         if (!(wading && std::strcmp(hazard.kind, "puddle") == 0) &&
             hazard.at.GetExactDist2d(bot) < hazard.radius + DODGE_TRIGGER)

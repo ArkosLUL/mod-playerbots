@@ -47,29 +47,38 @@ def pull(*snaps: dict) -> Trace:
     )
 
 
-class Labels(unittest.TestCase):
-    def test_a_bot_reads_as_its_spec(self):
-        self.assertEqual(overhead.spec_label(pull(), PRIEST), "Holy")
+def snap(t: int, *rows: list) -> dict:
+    return {"t": t, "e": "snap", "u": list(rows)}
 
-    def test_a_feral_druid_reads_as_bear_or_cat_by_role(self):
+
+def drawn(trace: Trace, camera: overhead.Camera = ABOVE) -> tuple[list[overhead.Mark], list[str]]:
+    found = overhead.samples(trace, camera, set(overhead.bots(trace)), -10000, 25000)
+    marks = overhead.marks(trace, found)
+    return marks, overhead.schedule(found, marks, -10000, 25000).splitlines()
+
+
+class Icons(unittest.TestCase):
+    def test_a_bot_wears_its_spec(self):
+        self.assertEqual(overhead.spec_icon(pull(), PRIEST), "Spell_Holy_GuardianSpirit")
+
+    def test_a_feral_druid_is_a_bear_or_a_cat_by_role(self):
         trace = pull()
-        self.assertEqual((overhead.spec_label(trace, BEAR), overhead.spec_label(trace, DRUID)), ("Bear", "Cat"))
+        self.assertEqual((overhead.spec_icon(trace, BEAR), overhead.spec_icon(trace, DRUID)),
+                         ("Ability_Racial_BearForm", "Ability_Druid_CatForm"))
 
-    def test_a_bot_joining_after_the_header_reads_as_its_spec_too(self):
-        self.assertEqual(overhead.spec_label(pull(), WARRIOR), "Prot")
+    def test_a_bot_joining_after_the_header_wears_its_spec_too(self):
+        self.assertEqual(overhead.spec_icon(pull(), WARRIOR), "INV_Shield_06")
 
-    def test_a_trace_without_specs_falls_back_to_the_role(self):
-        self.assertEqual(overhead.spec_label(pull(), PALADIN), "melee")
+    def test_a_bot_without_a_spec_has_no_icon(self):
+        self.assertIsNone(overhead.spec_icon(pull(), PALADIN))
 
-    def test_bots_standing_together_share_one_label_by_role(self):
-        words = overhead.word_list(pull(), [DRUID, PRIEST, BEAR], frozenset())
-        self.assertLess(words.index("Bear"), words.index("Holy"))
-        self.assertLess(words.index("Holy"), words.index("Cat"))
+    def test_no_two_specs_share_an_icon(self):
+        icons = [icon for tabs in overhead.SPEC_ICONS.values() for icon in tabs] + [overhead.CAT_ICON]
+        self.assertEqual(len(icons), 31)
+        self.assertEqual(len(set(icons)), 31)
 
-    def test_the_same_spec_twice_is_counted(self):
-        trace = pull()
-        trace.specs[PALADIN], trace.classes[PALADIN], trace.roles[PALADIN] = 1, 5, "heal"
-        self.assertIn("2 Holy", overhead.word_list(trace, [PRIEST, PALADIN], frozenset()))
+    def test_every_class_with_icons_has_a_colour(self):
+        self.assertEqual(set(overhead.SPEC_ICONS), set(overhead.CLASS_COLOURS))
 
 
 class Projection(unittest.TestCase):
@@ -88,6 +97,10 @@ class Projection(unittest.TestCase):
         self.assertGreater(north[1], MIDDLE[1])
         self.assertGreater(west[0], MIDDLE[0])
 
+    def test_the_saved_view_turns_the_camera_on_top_of_its_facing(self):
+        turned = overhead.Camera(0.0, 0.0, 40.0, 0.3, 15.0, math.radians(88.4), yaw=-0.3)
+        self.assertEqual(turned.project(10, 5, 0), ABOVE.project(10, 5, 0))
+
     def test_a_closer_point_spreads_further_from_the_middle(self):
         low, high = ABOVE.project(0, -10, 0), ABOVE.project(0, -10, 20)
         self.assertGreater(high[0], low[0])
@@ -97,54 +110,51 @@ class Projection(unittest.TestCase):
         self.assertIsNone(ABOVE.project(0, 0, 80))
 
 
-class Layout(unittest.TestCase):
-    def test_groups_whose_labels_would_overlap_share_one(self):
-        found = overhead.layout(pull(), {PRIEST: (600, 400), BEAR: (640, 400)}, frozenset())
-        self.assertEqual([sorted(group) for group in found], [[PRIEST, BEAR]])
-
-    def test_groups_with_room_for_their_labels_keep_their_own(self):
-        found = overhead.layout(pull(), {PRIEST: (600, 300), BEAR: (640, 500)}, frozenset())
-        self.assertEqual(len(found), 2)
-
-    def test_close_bots_group_and_a_distant_one_stands_alone(self):
-        spots = {1: (100, 100), 2: (110, 100), 3: (128, 100), 4: (400, 400)}
-        self.assertEqual(sorted(sorted(group) for group in overhead.groups(spots)), [[1, 2, 3], [4]])
-
-    def test_a_label_too_wide_for_its_side_slides_back_into_the_frame(self):
-        (x, _), left = overhead.label_spot((overhead.VIDEO_WIDTH - 300, 400), 600.0)
-        self.assertTrue(left)
-        self.assertGreaterEqual(x - 600, 0)
-
-
-class Cues(unittest.TestCase):
-    def test_a_bot_that_stands_still_is_one_dot(self):
-        trace = pull(*({"t": t, "e": "snap", "u": [row(PRIEST, 0, 0), row(BEAR, 10, 0)]} for t in (0, 300, 600)))
-        cues = overhead.cues(trace, ABOVE, -10000, 25000)
-        white = overhead.ass_colour("FFFFFF")
-        dots = [c for c in cues if c.text.endswith(overhead.DOT) and white in c.text]
-        self.assertEqual([(c.start, c.end) for c in dots], [(10000, 35000)])
-
-    def test_a_moving_bot_glides_between_snapshots(self):
-        trace = pull({"t": 0, "e": "snap", "u": [row(PRIEST, 0, 0)]},
-                     {"t": 300, "e": "snap", "u": [row(PRIEST, 5, 0)]})
-        cues = overhead.cues(trace, ABOVE, -10000, 25000)
-        self.assertTrue(any("\\move(" in c.text and c.start == 10000 for c in cues))
-
+class Marks(unittest.TestCase):
     def test_the_camera_and_the_boss_get_no_mark(self):
-        trace = pull({"t": 0, "e": "snap", "u": [row(PRIEST, 0, 0), row(BOSS, 5, 0), row(CAMERA, -5, 0)]})
-        text = "".join(c.text for c in overhead.cues(trace, ABOVE, -10000, 25000))
-        self.assertIn("Holy", text)
-        self.assertNotIn("Frost", text)
-        self.assertNotIn("Marrowgar", text)
+        marks, _ = drawn(pull(snap(0, row(PRIEST, 0, 0), row(BOSS, 5, 0), row(CAMERA, -5, 0))))
+        self.assertEqual([mark.guid for mark in marks], [PRIEST])
 
-    def test_a_dead_bot_turns_grey(self):
-        trace = pull({"t": 0, "e": "snap", "u": [row(PRIEST, 0, 0, 0), row(BEAR, 10, 0)]})
-        grey = overhead.ass_colour(overhead.DEAD_COLOUR)
-        self.assertTrue(any(grey in c.text and "Holy" in c.text for c in overhead.cues(trace, ABOVE, -10000, 25000)))
+    def test_tanks_are_drawn_over_healers_over_melee_and_the_dead_below_all(self):
+        marks, _ = drawn(pull(snap(0, row(BEAR, 0, 0), row(PRIEST, 0, 0), row(DRUID, 0, 0)),
+                              snap(300, row(BEAR, 0, 0, 0))))
+        self.assertEqual([(mark.guid, mark.dead) for mark in marks],
+                         [(BEAR, True), (DRUID, False), (PRIEST, False), (BEAR, False)])
 
-    def test_a_bot_out_of_the_picture_gets_no_mark(self):
-        trace = pull({"t": 0, "e": "snap", "u": [row(PRIEST, 500, 0)]})
-        self.assertEqual(overhead.cues(trace, ABOVE, -10000, 25000), [])
+    def test_a_bot_that_never_dies_has_no_dead_mark(self):
+        marks, _ = drawn(pull(snap(0, row(PRIEST, 0, 0))))
+        self.assertEqual([mark.dead for mark in marks], [False])
+
+
+class Schedule(unittest.TestCase):
+    def test_a_bot_that_stands_still_is_placed_once_centred_on_its_spot(self):
+        _, lines = drawn(pull(*(snap(t, row(PRIEST, 10, 0)) for t in (0, 300, 600))))
+        x, y = (value - overhead.MARK_PX // 2 for value in ABOVE.project(10, 0, overhead.BODY_LIFT_YD))
+        self.assertEqual(lines, [f"10.000-10.300 [enter] overlay@bot{PRIEST} x {x}, "
+                                 f"[enter] overlay@bot{PRIEST} y {y};"])
+
+    def test_a_moving_bot_reaches_its_next_spot_when_the_next_snapshot_starts(self):
+        _, lines = drawn(pull(snap(0, row(PRIEST, 0, 0)), snap(300, row(PRIEST, 0, -5))))
+        here, there = ABOVE.project(0, 0, overhead.BODY_LIFT_YD), ABOVE.project(0, -5, overhead.BODY_LIFT_YD)
+        move = lines[0].split(f"overlay@bot{PRIEST} x ")[1].split(",")[0]
+        value = eval(move, {"t": 10.3})
+        self.assertAlmostEqual(value, there[0] - overhead.MARK_PX // 2, places=1)
+        self.assertGreater(there[0], here[0])
+        self.assertTrue(lines[1].startswith("10.300-35.000 "))
+        self.assertIn(f"x {there[0] - overhead.MARK_PX // 2}", lines[1])
+
+    def test_dying_hides_the_living_mark_and_shows_the_dead_one(self):
+        _, lines = drawn(pull(snap(0, row(PRIEST, 0, 0)), snap(300, row(PRIEST, 0, 0, 0))))
+        self.assertNotIn("dead", lines[0])
+        self.assertIn(f"overlay@bot{PRIEST} x -99", lines[1])
+        self.assertRegex(lines[1], rf"overlay@dead{PRIEST} x \d+")
+
+    def test_a_bot_leaving_the_picture_is_hidden(self):
+        _, lines = drawn(pull(snap(0, row(PRIEST, 0, 0)), snap(300, row(PRIEST, 500, 0))))
+        self.assertIn(f"overlay@bot{PRIEST} x -99", lines[1])
+
+    def test_a_bot_never_in_the_picture_gets_no_mark(self):
+        self.assertEqual(drawn(pull(snap(0, row(PRIEST, 500, 0)))), ([], []))
 
 
 if __name__ == "__main__":

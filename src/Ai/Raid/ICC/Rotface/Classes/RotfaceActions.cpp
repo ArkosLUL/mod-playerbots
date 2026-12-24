@@ -139,10 +139,8 @@ bool IccRotfaceDodgeAction::Execute(Event /*event*/)
         return true;
     }
 
-    Position spot;
-    bool interrupt = false;
-    std::string branch;
-    if (!FindRfDodgeSpot(botAI, spot, interrupt, branch))
+    Dodge dodge;
+    if (!FindRfDodgeSpot(botAI, dodge))
     {
         if (RaidObs::Active())
             NoteDodge(bot, std::string(kind) + " none");
@@ -150,7 +148,7 @@ bool IccRotfaceDodgeAction::Execute(Event /*event*/)
         return false;
     }
 
-    if (interrupt && bot->IsMovementPreventedByCasting())
+    if (dodge.interrupt && bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
     LastMovement& last = AI_VALUE(LastMovement&, "last movement");
@@ -158,8 +156,8 @@ bool IccRotfaceDodgeAction::Execute(Event /*event*/)
     if (lowered)
         last.priority = MovementPriority::MOVEMENT_COMBAT;
 
-    float const travel = bot->GetExactDist2d(spot);
-    if (!WalkTo(spot, MovementPriority::MOVEMENT_FORCED))
+    float const travel = bot->GetExactDist2d(dodge.spot);
+    if (!WalkTo(dodge.spot, MovementPriority::MOVEMENT_FORCED))
     {
         if (lowered)
             last.priority = MovementPriority::MOVEMENT_FORCED;
@@ -170,10 +168,13 @@ bool IccRotfaceDodgeAction::Execute(Event /*event*/)
         return false;
     }
 
+    if (dodge.stays)
+        CommitRfDodgePlace(botAI, dodge.spot);
+
     if (RaidObs::Active())
     {
         std::string const yards = std::to_string(static_cast<int32>(std::lround(travel)));
-        NoteDodge(bot, std::string(kind) + " " + branch + " " + yards);
+        NoteDodge(bot, std::string(kind) + " " + dodge.branch + " " + yards);
     }
 
     return true;

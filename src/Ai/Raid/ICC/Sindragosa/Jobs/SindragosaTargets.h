@@ -30,6 +30,7 @@ constexpr float SG_TOMB_REACH = 6.0f;
 float HeldTombFloorPct(SgState const& st, Map const* map, TombInfo const& tomb);
 bool IsSgTombHeld(SgState const& st, TombInfo const& tomb);
 void UpdateTombBreak(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
+void UpdateTombHands(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 bool SgSpellDamages(SpellInfo const* info);
 float SgSpellRadius(SpellInfo const* info, Unit* caster);
 void CutFlooredTombCasts(SgState const& st, std::vector<Player*> const& members);
@@ -80,7 +81,8 @@ struct SgHeldTomb
 
 void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out);
 bool GetSgTombAoe(PlayerbotAI* botAI, uint32& spellId, Position& at);
-bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, Position const& landing, float radius);
+bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, SpellInfo const* info, Position const& landing,
+                        float radius);
 }
 
 #endif

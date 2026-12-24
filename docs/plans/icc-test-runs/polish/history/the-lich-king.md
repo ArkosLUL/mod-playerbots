@@ -3772,3 +3772,112 @@ its gap's bearing at r 50-62.
 
 **Shared code:** none in C++. `tools/botobs/gamedata/gamedata.py` and `sheet.py`
 (the strip), with a test; every other cone prints as before.
+
+## Round 42 (build `d0bdaba21`'s results, decision 413)
+
+**Read:** `w216-the-lich-king-25h-job1.md` and `w216-the-lich-king-25n-job2.md`
+(30 pulls each), their 60 traces and window 215's 60 for the figures before 413,
+`PlayerbotAI::UpdateAI`, `UnitAI`'s swing timer, the Shockwave's script.
+
+**Stop rules:** waived, the scope is the user's: 413 whole.
+
+**Verdict on r41 (410, 412):** works at both sizes; no back-out met. Deaths in the
+first winter, 30 pulls a size:
+
+| Line | Before, 25h; 25n | Aim | `d0bdaba21` |
+|---|---|---|---|
+| to Shamblings | 57; 58 | 5; 20 | 5; 23, 15 of those melee beside one (below) |
+| to Raging Spirits | 96; 64 | 44; 50 | 54; 38 |
+| to Ice Burst | 79; 8 | 33; 7 | 46; 0 |
+| spheres burst | 65 of 205; 26 of 240 | fewer | 47 of 232; 15 of 240 |
+| his strip: median hit, deaths | 5; 5, 29 | 7, 14 | 6; 5, 2 |
+| second winter 25n: spirits, Ice Burst | 32, 2 in 8 | no more a pull | 29, 9 in 14 (3 pulls) |
+| `409 drops`, `409 his dips` missed | 11, 3 | 0 | 3, 1, both 25h |
+| `412 redirects` missed | all | 60% a pull | 4 of 29; 3 of 30 |
+
+The 25h spheres are the miss: first shot at a median 5.0 s before the burst, three
+bots on it 3 s before (question 2).
+
+**Bugs of r41, fixed:**
+
+1. *Dead in her arms* (`LichKingFall`): three 25h members died while a Val'kyr held
+   them past the edge, took a Soulstone or Reincarnation there and walked back in.
+   Such a death counts as a fall now (`lk.drop` `body`): no self or raid resurrect.
+2. *Melee beside a Shambling* (`MeleeSpiritStand`): they stood 3 yd inward of the
+   pile and followed only once it had moved 2 yd, so 15 died within 1.9 yd of one,
+   inside the 2 yd its Shockwave always hits. Now 4 yd off every Shambling, inside
+   their reach, followed from 1 yd.
+3. *Reader:* a Val'kyr still up as the second winter starts carried its member (three
+   false `405 dips`), and the floor came back 44 ms early once (a false `405 gap`).
+
+**Built (413), phase one, every size:**
+
+- *(a)* `LichKingPredict` (own file, opened per phase by `PredictsHits`): swing timers
+  of him and each held Shambling, sized at their maximum in their state now. Floor
+  40%, landing 0.3 s after the hit, let go 0.2 s before landing at 90%.
+- *(b)* `lk.spike`: a death within 2.5 s asks instants, then the fastest heals, each
+  healer once, none whose heal can't change the fall.
+- *(c)* `LichKingSaves`: one at a time, 1.5 s apart, for a predicted death, a Frenzied
+  Shambling or 15 Siphon stacks; in the first 10 s only for a death. `save hold`
+  keeps every other row off the buttons.
+- *(d)* healers whose place a step moves dodge the trap, heal, and follow once he
+  stands. *(e)* the free tank taunts him from where it stands. *(f)* a returned main
+  tank takes him back at 70%. *(g)* no taunt during a Shockwave, or where the turn
+  points it at three or more of a camp (a non-tank's Shambling excepted).
+
+Review fixed: heals ahead, spikes and saves cover a player off-tank; the second tank
+healer takes the tank no heal follows yet; heals ahead yield to a dying raid member; a
+plague carrier answers a spike with instants only; a spike drops no resurrection; a
+stronger own button before an external; the first tank dead stays the returning one when
+both die in turn, and gets a tank healer; melee within 3.5 yd of a Shambling count
+against a taunt only in its cone; no Righteous Defense on a Shockwaving Shambling's victim.
+
+Checked by replaying `0a1cfda74`: the 40% floor asks for a heal at the first hit of
+each of the seven two-hit deaths, 35% misses one; it asks at 86% of his swings, ten
+heals landing a minute, a paladin casting 44% of its time.
+
+**Next window must show** (phase one, 30 pulls a size, `--guide` 413 and `--aims`):
+
+| Line | `d0bdaba21` 25h; 25n | Aim |
+|---|---|---|
+| pulls losing his tank; the free tank | 6, 5; 2, 1 | 3, 3 at 25h; no more at 25n |
+| cast heal under way at his hits | 43%; 48% | 75% |
+| Shockwaves killing 5+ after a tank's death | 0 (3 on `0a1cfda74`) | 0 |
+| pulls reaching the winter | 29; 30 | 29; 30 |
+| saves on top of another | 110 of 403; 74 of 307 | under 10 |
+| paladin mana at its end | 56%; 52% | over 25% |
+| other deaths | 52; 10 | no more |
+| first winter: melee dead within 2 yd of a Shambling | 0; 15 | 0 |
+
+**Back out:**
+
+- *(a)* paladin mana under 25%, or other phase one deaths above 52 at 25h: floor 35%
+  first if only mana fails, else heals ahead off.
+- *(c)* a tank dead with `lk.save` never noted and its button ready: siphon back to a
+  tank's health; dead with all on cooldown: siphon from 20 stacks.
+- *(f)* the returned tank dead within 20 s of its taunt in 2 pulls: 90%.
+- *Melee 4 yd off:* first winter Shamblings outliving it more often than 5 of 60 at
+  25n: 3 yd, followed from 1 yd.
+
+**What would point to another cause:** a tank dead with heals landing on time and
+`lk.ahead`'s size far under the hit: the size model, not the timing. Many `broken`
+casts: walks still cut them.
+
+**Navprobe:** no new fixed coordinate; every place is found live on checked floor.
+
+**Missed, not coded:** a Shambling's cone at a winter's end, its tank walking in past
+it: 12 deaths in 3 pulls (question 1 would cover it). A rogue's Sprint running out in
+the floor gap sank it 4 yd once. State's open failures 2, 3 and 5-8.
+
+**Questions:**
+
+1. After the first winter the free tank drops its Shambling for its spirit: 41 dead
+   in 4 of the 5 25n pulls with one left (72 on `0a1cfda74`). Should it keep the
+   Shambling first in phase two too, held beside him and led in from the ring last?
+   (a) Yes; (b) no, only kill it faster in the winter. Recommend (a).
+2. At 25h one Ice Sphere in five still bursts: ranged start on it 18 yd from its
+   target, 5 s before. (a) From 28 yd; (b) one more guard; (c) leave it. Recommend
+   (a): the leftover Shamblings die in time now, so the shots are free.
+
+**Shared code:** `PlayerbotAI::UpdateAI` spares the one cast `MarkHealAhead` marked from
+the full-health interrupt; the mark ends with that cast, and only this fight sets it.

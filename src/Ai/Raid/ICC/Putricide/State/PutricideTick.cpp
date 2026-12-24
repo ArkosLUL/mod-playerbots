@@ -30,6 +30,7 @@
 #include "PutricideHeals.h"
 #include "PutricideKite.h"
 #include "PutricidePlague.h"
+#include "PutricideRound.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
 #include "PutricideStateWrite.h"
@@ -399,6 +400,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdateHolder(st, boss, now);
     UpdateWaiter(st, members);
     UpdateReserve(st, now);
+    UpdatePpFloor(st, now);
     UpdateSpot(st, boss, now);
     UpdateSlotHealers(st, members);
     UpdateSpacers(st, members);

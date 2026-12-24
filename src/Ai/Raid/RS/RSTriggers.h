@@ -8,10 +8,7 @@
 #define PLAYERBOTS_RSTRIGGERS_H
 
 #include "BaltharusTriggers.h"
-#include "HalionAddsTriggers.h"
-#include "HalionPhaseThreeTriggers.h"
-#include "HalionPhysicalTriggers.h"
-#include "HalionTwilightTriggers.h"
+#include "HalionTriggers.h"
 #include "SavianaTriggers.h"
 #include "TrashTriggers.h"
 #include "ZarithrianTriggers.h"

@@ -34,10 +34,11 @@ namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
+constexpr uint32 DETOUR_KEEP_MS = 2000;
 constexpr float PLAYER_REAIM = 1.5f;
 constexpr float WALK_REAIM = 3.0f;
 constexpr float BITE_REACH = 3.0f;
-constexpr float PACT_NITRO_FROM = 20.0f;
+constexpr float PACT_NITRO_FROM = 10.0f;
 constexpr float FEAR_WARD_REACH = 28.0f;
 
 bool RushAfter(Player* bot, bool walked, bool rush)
@@ -100,9 +101,29 @@ bool IccBqlWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
     return false;
 }
 
+bool IccBqlWalkAction::WalkLeg(Position const& leg, Position const& goal, MovementPriority priority)
+{
+    float const reaim = leg.GetExactDist2d(goal) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
+    Position const* inFlight = WalkInFlight();
+    return (inFlight && inFlight->GetExactDist2d(leg) <= reaim) || WalkTo(leg, priority, true);
+}
+
+bool IccBqlWalkAction::StopWalk()
+{
+    if (!WalkInFlight())
+        return false;
+
+    bot->StopMoving();
+    AI_VALUE(LastMovement&, "last movement").clear();
+    return true;
+}
+
 Position IccBqlWalkAction::NextLeg(Position const& goal, bool* blocked)
 {
-    Position const next = GetBqlWalkVia(botAI, goal, detouring ? &detour : nullptr, blocked);
+    uint32 const now = getMSTime();
+    bool const held = detouring && getMSTimeDiff(legMs, now) <= DETOUR_KEEP_MS;
+    legMs = now;
+    Position const next = GetBqlWalkVia(botAI, goal, held ? &detour : nullptr, blocked);
     detouring = next.GetExactDist2d(goal) > WALK_SPOT_TOLERANCE;
     if (detouring)
         detour = next;
@@ -150,17 +171,29 @@ bool IccBqlBiteAction::Execute(Event /*event*/)
     if (bot->GetExactDist2d(target) > BITE_REACH)
     {
         Position const aim = GetBqlBiteAim(botAI, target);
-        Position const leg = NextLeg(aim);
-        float const reaim = leg.GetExactDist2d(aim) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
-        Position const* inFlight = WalkInFlight();
-        bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= reaim) ||
-                            WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+        bool const walked = WalkLeg(NextLeg(aim), aim, MovementPriority::MOVEMENT_FORCED);
         return RushAfter(bot, walked, IsBqlBiteRush(bot, target));
     }
 
     DropWalk();
     uint32 const bite = sSpellMgr->GetSpellIdForDifficulty(SPELL_BQL_VAMPIRIC_BITE, bot);
     return botAI->CanCastSpell(bite, target, false) && botAI->CastSpell(bite, target);
+}
+
+bool IccBqlBiteMeetAction::Execute(Event /*event*/)
+{
+    Position spot;
+    bool blocked = false;
+    bool const meet = GetBqlBiteMeet(botAI, spot);
+    Position const leg = meet ? NextLeg(spot, &blocked) : spot;
+    if (!meet || blocked)
+    {
+        bool const stopped = StopWalk();
+        DropWalk();
+        return stopped;
+    }
+
+    return WalkLeg(leg, spot, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool IccBqlShadowsAction::Execute(Event /*event*/)
@@ -188,11 +221,7 @@ bool IccBqlPactAction::Execute(Event /*event*/)
         return false;
     }
 
-    Position const leg = NextLeg(spot);
-    float const reaim = leg.GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
-    Position const* inFlight = WalkInFlight();
-    bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= reaim) ||
-                        WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+    bool const walked = WalkLeg(NextLeg(spot), spot, MovementPriority::MOVEMENT_FORCED);
     return RushAfter(bot, walked, bot->GetExactDist2d(spot) > PACT_NITRO_FROM);
 }
 
@@ -288,11 +317,8 @@ bool IccBqlKeeperWardAction::Execute(Event /*event*/)
 
     if (bot->GetExactDist(carrier) > FEAR_WARD_REACH || !bot->IsWithinLOSInMap(carrier))
     {
-        Position const leg = NextLeg(carrier->GetPosition());
-        float const reaim = leg.GetExactDist2d(carrier) <= WALK_SPOT_TOLERANCE ? PLAYER_REAIM : WALK_SPOT_TOLERANCE;
-        Position const* inFlight = WalkInFlight();
-        bool const walked = (inFlight && inFlight->GetExactDist2d(leg) <= reaim) ||
-                            WalkTo(leg, MovementPriority::MOVEMENT_FORCED, true);
+        Position const goal = carrier->GetPosition();
+        bool const walked = WalkLeg(NextLeg(goal), goal, MovementPriority::MOVEMENT_FORCED);
         return RushAfter(bot, walked, IsBqlKeeperRush(botAI, bot->GetExactDist(carrier) - FEAR_WARD_REACH));
     }
 
@@ -411,13 +437,7 @@ bool IccBqlStandAction::Execute(Event /*event*/)
     bool const hold = blocked && IsBqlHoldingStand(botAI);
     if (!walk || hold)
     {
-        bool const stopped = (hold || IsBqlStandPaused(botAI)) && WalkInFlight();
-        if (stopped)
-        {
-            bot->StopMoving();
-            AI_VALUE(LastMovement&, "last movement").clear();
-        }
-
+        bool const stopped = (hold || IsBqlStandPaused(botAI)) && StopWalk();
         DropWalk();
         return stopped;
     }

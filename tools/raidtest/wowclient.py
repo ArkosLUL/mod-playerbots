@@ -213,7 +213,7 @@ def config_text(text: str, values: dict[str, str]) -> str:
     return newline.join(lines) + newline
 
 
-def saved_view(client: pathlib.Path, account: str, slot: int) -> tuple[float, float] | None:
+def saved_view(client: pathlib.Path, account: str, slot: int) -> tuple[float, float, float] | None:
     path = client / "WTF" / "Account" / checked(account, ACCOUNT, "account name").upper() / "config-cache.wtf"
     try:
         values = dict(re.findall(r'^SET (\S+) "([^"]*)"', path.read_bytes().decode("latin-1"), re.M))
@@ -221,7 +221,8 @@ def saved_view(client: pathlib.Path, account: str, slot: int) -> tuple[float, fl
         return None
     letter = "ABCDE"[slot - 1]
     try:
-        return float(values[f"cameraDistance{letter}"]), float(values[f"cameraPitch{letter}"])
+        return (float(values[f"cameraDistance{letter}"]), float(values[f"cameraPitch{letter}"]),
+                float(values.get(f"cameraYaw{letter}", 0.0)))
     except (KeyError, ValueError):
         return None
 

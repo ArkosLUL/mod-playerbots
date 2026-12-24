@@ -7,10 +7,16 @@
 #ifndef PLAYERBOTS_RSHALIONSTATE_H
 #define PLAYERBOTS_RSHALIONSTATE_H
 
+#include <cstddef>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
+#include "Define.h"
+#include "HalionPlan.h"
 #include "ObjectGuid.h"
+#include "Position.h"
 #include "RaidObs.h"
 
 class Creature;
@@ -19,105 +25,263 @@ class PlayerbotAI;
 
 namespace RsHalion
 {
-enum class HalionRealm : uint32
+using RsHalionPlan::Circle;
+using RsHalionPlan::Cutter;
+using RsHalionPlan::Duty;
+using RsHalionPlan::Point;
+
+enum class HalionStage : uint8
+{
+    None = 0,
+    Physical = 1,
+    Twilight = 2,
+    Both = 3
+};
+
+enum class HalionRealm : uint8
 {
     Physical = 1,
     Twilight = 2
 };
 
-enum class MeteorTarget : uint8
+enum class HalionEntry : uint8
 {
-    Raid,
-    TankHome,
-    TankEscape
+    Closed = 0,
+    Tank = 1,
+    Raid = 2
 };
 
-enum class MeteorSide : uint8
+enum class HalionFlank : uint8
+{
+    None = 0,
+    Left = 1,
+    Right = 2
+};
+
+enum class HalionMark : uint8
+{
+    None = 0,
+    Ball = 1,
+    Tank = 2,
+    Elsewhere = 3
+};
+
+enum class HalionStep : uint8
 {
     None,
-    A,
-    B
+    Stand,
+    Cross,
+    Carry,
+    Escape,
+    Portal,
+    Beam
 };
 
-struct MeteorPingPong
+enum class HalionHold : uint8
 {
-    uint32 count = 0;
-    uint32 tankMeteorTime = 0;
-    uint32 tankReturnTime = 0;
-    std::unordered_set<ObjectGuid> seenMarks;
+    None,
+    Opener,
+    Threat,
+    Balance
 };
 
-struct CutterTiming
+enum class HalionBurst : uint8
 {
-    uint32 lastShootTime = 0;
+    Open,
+    Before,
+    Crossing
+};
+
+struct HalionDragon
+{
+    ObjectGuid guid;
+    ObjectGuid victim;
+    Point at;
+    float facing = 0.0f;
+    float healthPct = 100.0f;
     bool active = false;
-    uint32 encounterStart = 0;
-    ObjectGuid bossGuid;
-    float spinSign = 0.0f;
-    float lastOrbAngle = 0.0f;
-    bool hasOrbAngle = false;
+    bool breathing = false;
+    bool casting = false;
+    bool released = false;
+    uint32 castFromMs = 0;
+    uint32 castToMs = 0;
+    uint32 activeMs = 0;
+    uint32 heldMs = 0;
+    uint32 firstVictimMs = 0;
+    uint32 victimSeenMs = 0;
+    uint32 victimSinceMs = 0;
 };
 
-struct PortalAddGate
+struct HalionCutter
 {
-    uint32 armTime = 0;
-    uint32 lastAddAliveTime = 0;
-    uint32 searchedMs = 0;
+    Cutter beams;
+    bool known = false;
+    RaidObs::ObsValue<bool> firing{"hal.cutter"};
+    uint32 readMs = 0;
+    uint32 shotMs = 0;
+    uint32 dueMs = 0;
+    uint32 sampleMs = 0;
+    float sampleBearing = 0.0f;
 };
 
-struct HalionCorporeality
+struct HalionSighting
 {
-    uint8 physicalIndex = 0;
-    uint32 physicalStamp = 0;
-    uint8 twilightIndex = 0;
-    uint32 twilightStamp = 0;
-    ObjectGuid physicalGuid;
+    uint32 entry = 0;
+    uint32 phaseMask = 0;
+    Point at;
+    float facing = 0.0f;
+    ObjectGuid victim;
+    uint8 stacks = 0;
+    uint32 firstMs = 0;
+    uint32 lastMs = 0;
+    uint32 tankedMs = 0;
 };
 
-struct BossHealth
+struct HalionMeteor
 {
-    uint8 pct = 0;
-    uint32 stamp = 0;
+    ObjectGuid guid;
+    RsHalionPlan::Arms arms;
+    uint32 seenMs = 0;
+    bool onTank = false;
+    Point tankFar;
+    Point tankNear;
+};
+
+struct HalionPlaces
+{
+    std::unordered_map<ObjectGuid, uint32> index;
+    uint32 capacity = 0;
+};
+
+struct HalionClump
+{
+    bool known = false;
+    Point dragon;
+    float facing = RsHalionPlan::PI;
+    float bearing = 0.0f;
+    float tankBearing = RsHalionPlan::PI;
+    std::vector<Circle> hazards;
+    HalionPlaces melee;
+    HalionPlaces ranged;
+    HalionPlaces shooters;
+};
+
+struct HalionCarrier
+{
+    HalionRealm realm = HalionRealm::Physical;
+    uint32 sinceMs = 0;
+    Point slot;
+    bool ready = false;
+    bool avoided = false;
+    ObjectGuid dispeller;
+};
+
+struct HalionPace
+{
+    HalionStage stage = HalionStage::None;
+    std::vector<std::pair<uint32, float>> seen;
+    bool known = false;
+    bool changes = false;
+    float perSecond = 0.0f;
+    float changeIn = 0.0f;
+    float left = 0.0f;
 };
 
 struct HalionMine
 {
-    bool meteorCommitted = false;
-    bool rallyCommitted = false;
-    bool combustionReturning = false;
-    bool consumptionRunning = false;
-    MeteorSide meteorSide = MeteorSide::None;
-    bool beamDanger = false;
-    uint32 beamReadMs = 0;
-    ObjectGuid portalTarget;
-    uint32 portalSeenMs = 0;
+    HalionStep step = HalionStep::None;
+    Point to;
+    bool parked = false;
+    HalionHold hold = HalionHold::None;
+    HalionBurst burst = HalionBurst::Open;
+    float burstDelay = 0.0f;
+
+    Point slot;
+    uint32 slotKey = 0;
+    bool slotSet = false;
+    HalionFlank shotFlank = HalionFlank::None;
+
+    Point booked;
+    bool walkBooked = false;
+    uint32 portalUseMs = 0;
 };
 
 struct HalionState
 {
+    uint32 startedMs = 0;
     uint32 refreshedMs = 0;
-    HalionCorporeality corporeality;
-    BossHealth bossHealth;
-    CutterTiming cutterTiming;
-    MeteorPingPong meteors;
-    PortalAddGate portalAddGate;
-    uint32 portalCountdownShown = 0;
-    std::unordered_map<ObjectGuid, HalionMine> mine;
-    RaidObs::ObsGuidMap<HalionRealm> side{"hal.side"};
-    RaidObs::ObsValue<uint32> phase{"hal.phase"};
+    uint32 stageMs = 0;
+    RaidObs::ObsValue<HalionStage> stage{"hal.phase"};
+
+    HalionDragon physical;
+    HalionDragon twilight;
+    HalionCutter cutter;
     RaidObs::ObsValue<uint32> physicalStep{"hal.corpphys"};
     RaidObs::ObsValue<uint32> twilightStep{"hal.corptwi"};
     RaidObs::ObsValue<ObjectGuid> physicalHolder{"hal.tank"};
     RaidObs::ObsValue<ObjectGuid> twilightHolder{"hal.twitank"};
-    RaidObs::ObsValue<bool> cutterFiring{"hal.cutter"};
+
+    HalionStage splitFor = HalionStage::None;
+    RaidObs::ObsGuidMap<Duty> duty{"hal.duty"};
+    RaidObs::ObsGuidMap<HalionRealm> side{"hal.side"};
+    ObjectGuid stayHealer;
+    std::size_t healersPlanned = 0;
+    std::size_t damagePlanned = 0;
+
+    RaidObs::ObsValue<HalionEntry> entry{"hal.entry"};
+    uint32 entryMs = 0;
+    uint32 tankInsideMs = 0;
+    uint32 entryTries = 0;
+
+    std::unordered_map<ObjectGuid, HalionSighting> sightings;
+    HalionMeteor meteor;
+    RaidObs::ObsValue<HalionMark> meteorOn{"hal.meteor"};
+    RaidObs::ObsValue<uint32> embers{"hal.embers"};
+    RaidObs::ObsValue<uint32> infernos{"hal.infernos"};
+    RaidObs::ObsGuidMap<ObjectGuid> grip{"hal.grip"};
+    uint32 gripMs = 0;
+    uint32 gripRestMs = 0;
+
+    RaidObs::ObsValue<HalionFlank> flank{"hal.ball"};
+    Point ballDragon;
+    float ballFacing = RsHalionPlan::PI;
+    uint32 ballStamp = 0;
+    uint32 ballOffMs = 0;
+    HalionPlaces ballPlaces;
+
+    HalionClump clump;
+    RaidObs::ObsValue<uint32> clumpFlank{"hal.clump"};
+    RaidObs::ObsGuidMap<uint32> cover{"hal.cover"};
+    uint32 coverMs = 0;
+    bool coverLow = false;
+
+    std::unordered_map<ObjectGuid, HalionCarrier> carriers;
+    RaidObs::ObsGuidMap<Position> slot{"hal.slot"};
+    RaidObs::ObsGuidMap<ObjectGuid> dispel{"hal.dispel"};
+    RaidObs::ObsGuidMap<ObjectGuid> freedom{"hal.freedom"};
+    RaidObs::ObsGuidMap<ObjectGuid> external{"hal.external"};
+    RaidObs::ObsGuidMap<uint32> aura{"hal.aura"};
+    uint32 humanCallMs = 0;
+
+    RaidObs::ObsGuidMap<HalionRealm> lust{"hal.lust"};
+    bool lustOutside = false;
+    bool lustInside = false;
+    RaidObs::ObsValue<bool> burn{"hal.burn"};
+    std::vector<ObjectGuid> easedOutside;
+    std::vector<ObjectGuid> easedInside;
+    HalionPace pace;
+    std::unordered_set<ObjectGuid> leavers;
+    uint32 leaversMs = 0;
+
+    std::unordered_map<ObjectGuid, HalionMine> mine;
 };
 
 HalionState const* StateOf(Player* bot);
-HalionMine* Mine(Player* self);
-bool ShowPortalCountdown(Player* self, uint32 shown);
+HalionMine const* MineOf(Player* self);
 
-void OnMeteorMark(Creature* mark, MeteorTarget target);
-void OnAddAlive(Creature* add);
+void SetWalkBooked(Player* self, Point spot);
+void SetPortalUsed(Player* self, uint32 now);
+void OnHalionSighting(Creature* creature);
 
 void TickHalion(PlayerbotAI* botAI);
 void ResetHalion(PlayerbotAI* botAI);

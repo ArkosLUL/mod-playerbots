@@ -17,6 +17,7 @@
 #include "SindragosaBuffet.h"
 #include "SindragosaCommon.h"
 #include "SindragosaHeals.h"
+#include "SindragosaPredict.h"
 #include "SindragosaState.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
@@ -101,10 +102,10 @@ bool IccSindragosaBossWalkAction::WalkTo(Position const& spot, MovementPriority 
 
     walkSpot = spot;
     walking = true;
-    walkIssuedMs = now;
     if (MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
                false, priority))
     {
+        walkIssuedMs = now;
         SetSgWalkBooked(botAI, spot);
         return true;
     }
@@ -285,6 +286,32 @@ bool IccSindragosaColdLeapAction::Execute(Event /*event*/)
         NoteDerived(bot, "sg.leap", std::to_string(spellId));
 
     return cast;
+}
+
+bool IccSindragosaSpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = GetSgSpikeHeal(botAI, answer);
+    if (!tank || !CastSgSpikeHeal(botAI, answer, tank))
+        return false;
+
+    NoteSgSpikeHeal(botAI, answer);
+    return true;
+}
+
+bool IccSindragosaHealAheadAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* target = GetSgHealAhead(botAI, plan, hold);
+    if (!target || hold)
+        return target != nullptr;
+
+    if (!PredictiveHealing::CastAhead(botAI, plan, target))
+        return false;
+
+    NoteSgHealAhead(botAI, plan);
+    return true;
 }
 
 bool IccSindragosaHealAction::Execute(Event /*event*/)

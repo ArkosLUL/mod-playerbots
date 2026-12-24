@@ -30,6 +30,15 @@ public:
     bool IsActive() override;
 };
 
+class IccBqlBiteMeetTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bql bite meet";
+
+    IccBqlBiteMeetTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccBqlShadowsTrigger : public Trigger
 {
 public:

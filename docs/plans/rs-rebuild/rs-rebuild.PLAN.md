@@ -19,10 +19,11 @@ The orchestrator alone edits this table.
 | 1 | `f-halion`: server facts and audit, Halion | done | `facts/halion.md`; probed in `facts/probes-halion.md`: flat, direct paths and clear sight everywhere out to 50 yd, game objects not placed. Open until a pull: tank damage without the free Pain Suppression, killing the 25H adds without Empowered Blood |
 | 1 | `r1-foundation`: boss folders, gates, naming contract, RaidObs, raid doc | merged | `166b22a86`; never linked or pulled yet, needs a CMake re-run and a worldserver rebuild. Old bugs left for the boss lanes: both Halion add actions always return false; Saviana's beacon slots are never released; a raid icon on a Baltharus tank stops it holding its spot; the assist tank turns a boss the main tank holds; (the phase two portal does not outlive a wipe: its `smart_scripts` row removes it) |
 | 2 | tactic tables (the two `f-` lanes, once `g-guides` is in), then one interview with the user | done: decisions 3-10 | `tactics/<slug>.md`. Compass: +x is north, +y is west |
-| 3 | `b-minibosses`: rebuild to the answers, cheats out | merged | `321f47478`; never pulled. Every function its code calls is defined, so it should link. Choices, gaps and closeout items in `b-minibosses.PLAN.md`. `b-halion` will conflict in `Shared/RSCheats.*`, which neither lane needs once both are in: delete both files. Left out of the settled tables, for the user to accept or order: Earth Shield on Baltharus's tanks and a named Misdirection or Tricks at his pull; Saviana's marked tank using an immunity; a tank cooldown at every Zarithrian swap (now on a late swap, an unwarded Roar or low health); Death Grip and roots on straying trash; one fixed kicker per Invoker (now elected per cast) |
-| 3 | `b-halion`: rebuild to the answers, cheats out | building | led by the `f-halion` agent, who holds the facts; a fresh reviewer after |
+| 3 | `b-minibosses`: rebuild to the answers, cheats out | merged | `321f47478`; never pulled. Every function its code calls is defined, so it should link. Choices, gaps and closeout items in `b-minibosses.PLAN.md`. Left out of the settled tables, told to the user, who hasn't objected: Earth Shield on Baltharus's tanks and a named Misdirection or Tricks at his pull; Saviana's marked tank using an immunity; a tank cooldown at every Zarithrian swap (now on a late swap, an unwarded Roar or low health); Death Grip and roots on straying trash; one fixed kicker per Invoker (now elected per cast) |
+| 3 | `b-halion`: rebuild to the answers, cheats out | merged | `24171ceaa`; never pulled. `Shared/RSCheats.*` is gone: no encounter cheats. The review fixed beams called up to 2 s late, adds and fires forgotten in a lag spike, a druid tank leaving bear form, externals skipped while the helper was mid-cast, and cooldowns counted twice by the reader. pb-check passed on the merged code, native tests included, and every function it calls is defined. Choices, gaps and closeout items in `b-halion.PLAN.md` |
+| 3 | `b-halion-r2`: decision 15 | merged | `e1422c816`; not in any server build yet, never pulled. The review fixed druids staying slowed on portal walks, a stunned druid losing his form, two tanks taunting one gripped Ember, and Hysteria spent on a leaver. pb-check, the native tests and the link check passed |
 | 4 | `t-tests`: test rows for bosses and trash, heroic comps, gear source, runner | merged | here `aa213e39a`, DC `452e44e`; steps and commands in `rs-tests.PLAN.md`, templates for all 60 pools in `build-toc-wt/_rs-pool-templates/` (outside git). All DC files pass a syntax check, and the scenario row tests pass outside the core (70 of 70) |
-| 4 | server rebuild, roster pools, test pulls, polish rounds | pending: after both boss lanes merge, on the user's go | |
+| 4 | server rebuild, roster pools, test pulls, polish rounds | in the polish loop (decision 16) | the ICC loop's rebuild of 2026-12-24 23:30 linked `321f47478` and `24171ceaa`, so the live server runs them; no Ruby Sanctum pull yet. Next: a rebuild that takes in `b-halion-r2`, step 3 in `rs-tests.PLAN.md` |
 | 5 | closeout | pending | |
 
 ## What is there now
@@ -84,6 +85,11 @@ From the tactic interview (2026-12-24):
 13. **Trash packs are test-pulled too,** unlike Icecrown's.
 14. **Test code** (mod-dungeon-clear and the runner here): built now, each repo on a lane branch, reviewed by a second
     agent, merged into that repo's Custom without asking. No push. Pools, server rebuild and pulls wait for the user's go.
+15. **Halion, three of the lane's omissions go in:** Death Grip on stray Embers, druids shifting out of Consumption's
+    snare, and damage cooldowns and potions held just before 75% and 50%.
+16. **Ruby Sanctum joins the polish loop** (2026-12-25), the user's answer when asked for the rebuild, the six rosters
+    and the first pulls: "Just make this raid join the polish loop". The loop's session ([icc-test-runs](../icc-test-runs/icc-test-runs.PLAN.md))
+    owns windows, builds and rounds; the logs are its `polish/<slug>.md` for the four bosses and `rs-trash`.
 
 ## Naming contract
 

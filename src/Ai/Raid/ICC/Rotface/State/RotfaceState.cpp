@@ -6,6 +6,9 @@
 
 #include "RotfaceState.h"
 
+#include <cmath>
+#include <string>
+
 #include "Creature.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -39,5 +42,22 @@ void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade)
         st->kiteDir = dir < 0 ? -1 : 1;
         st->kiteWading = wade;
     }
+}
+
+void SetPlace(RfState& st, Player* member, Position const& at, char const* why)
+{
+    st.places[member->GetGUID()] = at;
+    if (RaidObs::Active())
+        NoteDerived(member, "rf.place",
+                    std::string(why) + " " + std::to_string(static_cast<int32>(std::lround(BearingDeg(at)))) + " " +
+                        std::to_string(static_cast<int32>(std::lround(at.GetExactDist2d(ICC_RF_CENTER)))));
+}
+
+void CommitRfDodgePlace(PlayerbotAI* botAI, Position const& at)
+{
+    Player* bot = botAI->GetBot();
+    RfState* st = GetRfBoss(botAI) ? rfStates.Find(bot->GetInstanceId()) : nullptr;
+    if (st && st->places.count(bot->GetGUID()))
+        SetPlace(*st, bot, at, "dodge");
 }
 }

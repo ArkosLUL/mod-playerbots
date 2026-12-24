@@ -93,8 +93,10 @@ void DefineSindragosa(EncounterBuilder& e)
     e.Node<IccSindragosaTauntTrigger, IccSindragosaTauntAction>(ACTION_RAID + 9);
     e.Node<IccSindragosaBuffetHideTrigger, IccSindragosaBuffetHideAction>(ACTION_RAID + 8, EncounterRow::Mover);
     e.Node<IccSindragosaUnchainedTrigger, IccSindragosaUnchainedAction>(ACTION_RAID + 7, EncounterRow::Mover);
+    e.Node<IccSindragosaSpikeHealTrigger, IccSindragosaSpikeHealAction>(ACTION_RAID + 6.5f);
     e.Node<IccSindragosaFreedomTrigger, IccSindragosaFreedomAction>(ACTION_RAID + 6);
     e.Node<IccSindragosaBeaconHealTrigger, IccSindragosaBeaconHealAction>(ACTION_RAID + 5);
+    e.Node<IccSindragosaHealAheadTrigger, IccSindragosaHealAheadAction>(ACTION_RAID + 4.5f);
     e.Node<IccSindragosaHoldTrigger, IccSindragosaHoldAction>(ACTION_RAID + 4);
     e.Node<IccSindragosaTargetTrigger, IccSindragosaTargetAction>(ACTION_RAID + 3);
     e.Node<IccSindragosaTombAoeTrigger, IccSindragosaTombAoeAction>(ACTION_RAID + 2.5f);
@@ -134,6 +136,7 @@ void DefineSindragosa(EncounterBuilder& e)
                        s.Block("icc sindragosa spell movers", Role::Any, &IsSgMovementOwned,
                                Family::Charge | Family::Blink | Family::Disengage);
                    });
+    e.Block("icc sindragosa beacon spree", Role::Any, &IsSgSpreeHeld, 0, {"killing spree"});
     e.Block("icc sindragosa avoid aoe", Role::Any, &IsSgLive, Family::AvoidAoe);
     e.Block("icc sindragosa taunts", Role::Tank, &IsSgLive, Family::Taunt);
     e.BetweenPulls(&OnSgPlatform, [](EncounterBuilder& s)

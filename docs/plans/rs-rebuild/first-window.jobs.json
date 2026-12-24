@@ -1,0 +1,10 @@
+[
+  {"boss": "halion", "scenario": "rs-halion", "raid": "rsn", "pools": ["rsn1", "rsn2", "rsn3"], "label": "first pulls"},
+  {"boss": "general-zarithrian", "scenario": "rs-zarithrian", "raid": "rsn", "pools": ["rsn1", "rsn2", "rsn3"], "label": "first pulls"},
+  {"boss": "baltharus-the-warborn", "scenario": "rs-baltharus", "raid": "rsn", "pools": ["rsn1", "rsn2", "rsn3"], "label": "first pulls"},
+  {"boss": "saviana-ragefire", "scenario": "rs-saviana", "raid": "rsn", "pools": ["rsn1", "rsn2", "rsn3"], "label": "first pulls"},
+  {"boss": "rs-trash", "scenario": "rs-trash-b", "raid": "rsn", "pools": ["rsn1", "rsn2", "rsn3"], "label": "first pulls, pack B"},
+  {"boss": "rs-trash", "scenario": "rs-trash-e", "raid": "rsn", "pools": ["rsn1", "rsn2", "rsn3"], "label": "first pulls, pack E"},
+  {"boss": "rs-trash", "scenario": "rs-trash-f", "raid": "rsn", "pools": ["rsn1", "rsn2", "rsn3"], "label": "first pulls, pack F"},
+  {"boss": "rs-trash", "scenario": "rs-trash-g", "raid": "rsn", "pools": ["rsn1", "rsn2", "rsn3"], "label": "first pulls, pack G"}
+]

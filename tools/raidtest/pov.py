@@ -17,8 +17,10 @@ from dataclasses import asdict, dataclass, field
 from typing import Callable
 
 import dc
+import eyefit
 import server
 import soap
+import specicons
 import wowclient
 from pools import DEFAULT_DIFF, rows_for_run
 from povserve import LIVE_DIR, LIVE_TITLE, OUT_ROOT
@@ -53,8 +55,12 @@ OVERHEAD: dict[str, tuple[str, float]] = {
     "malygos": ("754,1300.5,266.2,0", 80.0),
 }
 OVERHEAD_HEIGHT = 40.0
-# same slot as RaidPov's VIEWS.overhead, the dots read its distance and pitch
+# same slot as RaidPov's VIEWS.overhead, the bot marks read its distance, pitch and yaw
 OVERHEAD_VIEW = 4
+FIRST_ICON = 2
+MARK_LEAD_MS = 100
+
+Marks = list[tuple[str, pathlib.Path]]
 
 
 class PovError(Exception):
@@ -238,17 +244,32 @@ def clear_live(live: pathlib.Path) -> None:
     shutil.rmtree(live, ignore_errors=True)
 
 
-def container_offset_ms(run=subprocess.run, now: Callable[[], float] = time.time, samples: int = 5) -> int:
+def container_offset_ms(popen=subprocess.Popen, now: Callable[[], float] = time.time, samples: int = 15) -> int:
     best = None
-    for _ in range(samples):
-        before = now()
-        out = run(["docker", "exec", server.CONTAINER, "date", "+%s%3N"], capture_output=True, text=True,
-                  check=True, timeout=30)
-        after = now()
-        estimate = int(out.stdout.strip()) - (before + after) * 500
-        if best is None or after - before < best[0]:
-            best = (after - before, estimate)
+    # one shell for all of them, a docker exec per reading is about 70 ms off from starting up
+    with popen(["docker", "exec", "-i", server.CONTAINER, "sh", "-c", "while read _; do date +%s%3N; done"],
+               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1) as shell:
+        for _ in range(samples):
+            before = now()
+            shell.stdin.write("\n")
+            shell.stdin.flush()
+            reply = shell.stdout.readline().strip()
+            after = now()
+            if not reply:
+                raise PovError("the server container gave no clock reading")
+            estimate = int(reply) - (before + after) * 500
+            if best is None or after - before < best[0]:
+                best = (after - before, estimate)
+        shell.stdin.close()
     return int(round(best[1]))
+
+
+def trace_start_ms(trace: Trace) -> int:
+    start = int(trace.header["ts"])
+    if start % 1000 or not trace.records:
+        return start
+    closed = trace.path.stat().st_mtime * 1000
+    return start + min(999, max(0, round(closed - start - trace.records[-1].get("t", 0))))
 
 
 def clip_seek(raw: Raw, pull_ts_ms: int, offset_ms: int, clip_from: int, clip_to: int) -> tuple[float, float, int]:
@@ -290,6 +311,7 @@ class PullClip:
     seek: float
     length: float
     still: list[tuple[float, float]] = field(default_factory=list)
+    start_ms: int = 0
 
 
 def spawn_point(trace: Trace, query=wowclient.query) -> tuple[float, ...] | None:
@@ -305,17 +327,34 @@ def spawn_point(trace: Trace, query=wowclient.query) -> tuple[float, ...] | None
 
 
 def overhead_camera(trace: Trace, at: tuple[float, ...] | None, height: float,
-                    saved: tuple[float, float] | None, query=wowclient.query) -> overhead.Camera | None:
+                    saved: tuple[float, float, float] | None, query=wowclient.query) -> overhead.Camera | None:
     point = at or spawn_point(trace, query)
     if point is None or saved is None:
         return None
-    distance, pitch = saved
+    distance, pitch, yaw = saved
     return overhead.Camera(point[0], point[1], point[2] + height, point[3] if len(point) > 3 else 0.0,
-                           distance, math.radians(pitch))
+                           distance, math.radians(pitch), math.radians(yaw))
+
+
+def fit_camera(camera: overhead.Camera, folder: pathlib.Path, pulls: list[tuple[int, pathlib.Path, int]],
+               fit=eyefit.fitted) -> overhead.Camera:
+    why = "no pull"
+    for number, trace_path, clip_from in pulls:
+        try:
+            found = fit(camera, Trace(trace_path), folder / f"pull{number}.mkv", clip_from)
+        except eyefit.FitError as exc:
+            why = str(exc)
+            continue
+        if found.distance != camera.distance:
+            print(f"overhead: the client held the camera {found.distance:g} yd above its spot, not "
+                  f"{camera.distance:g}", file=sys.stderr)
+        return found
+    print(f"overhead: camera distance not checked against the picture: {why}", file=sys.stderr)
+    return camera
 
 
 def saved_overhead_view(client: pathlib.Path, camera: str,
-                        account_of=wowclient.camera_account) -> tuple[float, float] | None:
+                        account_of=wowclient.camera_account) -> tuple[float, float, float] | None:
     try:
         account = account_of(camera)
     except ClientError:
@@ -323,14 +362,22 @@ def saved_overhead_view(client: pathlib.Path, camera: str,
     return wowclient.saved_view(client, account, OVERHEAD_VIEW)
 
 
-def write_subs(folder: pathlib.Path, stem: str, trace: Trace, clip_from: int, clip_to: int,
-               camera: overhead.Camera | None = None) -> None:
-    cue_list = subtitles.cues(trace, clip_from, clip_to)
-    if camera:
-        cue_list += overhead.cues(trace, camera, clip_from, clip_to)
-    (folder / f"{stem}.ass").write_text(subtitles.ass(cue_list), encoding="utf-8")
+def write_subs(folder: pathlib.Path, stem: str, trace: Trace, clip_from: int, clip_to: int) -> None:
+    (folder / f"{stem}.ass").write_text(subtitles.ass(subtitles.cues(trace, clip_from, clip_to)), encoding="utf-8")
     (folder / f"{stem}.chapters.txt").write_text(
         subtitles.ffmetadata(subtitles.chapters(trace, clip_from), clip_to - clip_from), encoding="utf-8")
+
+
+def write_marks(folder: pathlib.Path, stem: str, trace: Trace, clip_from: int, clip_to: int,
+                camera: overhead.Camera | None, client: pathlib.Path) -> Marks:
+    if camera is None:
+        return []
+    clip_from, clip_to = clip_from + MARK_LEAD_MS, clip_to + MARK_LEAD_MS
+    found = overhead.samples(trace, camera, set(overhead.bots(trace)), clip_from, clip_to)
+    drawn = overhead.marks(trace, found)
+    files = specicons.files(drawn, client)
+    (folder / f"{stem}.marks.txt").write_text(overhead.schedule(found, drawn, clip_from, clip_to), encoding="utf-8")
+    return [(mark.filter_name, files[mark]) for mark in drawn]
 
 
 def mux_command(ffmpeg: pathlib.Path, stem: str, seek: float, length: float, raw_name: str) -> list[str]:
@@ -341,13 +388,23 @@ def mux_command(ffmpeg: pathlib.Path, stem: str, seek: float, length: float, raw
             "-c:s", "copy", "-metadata:s:s:0", "title=Raid POV", "-disposition:s:0", "default", f"{stem}.mkv"]
 
 
+def burn_graph(stem: str, marks: Marks) -> str:
+    chain = [f"[0:v]sendcmd=f={stem}.marks.txt[v0]"]
+    chain += [f"[v{number}][{number + FIRST_ICON}:v]{name}=x=-99:y=-99[v{number + 1}]"
+              for number, (name, _) in enumerate(marks)]
+    return ";".join(chain + [f"[v{len(marks)}]ass={stem}.ass[out]"])
+
+
 def burn_command(ffmpeg: pathlib.Path, stem: str, source: str, out: str, seek: float = 0.0,
-                 length: float = 0.0) -> list[str]:
+                 length: float = 0.0, marks: Marks | None = None) -> list[str]:
     cut = ["-ss", f"{seek:.3f}"] if seek else []
     span = ["-t", f"{length:.3f}"] if length else []
+    icons = [part for _, icon in marks or [] for part in ("-i", str(icon))]
+    picture = (["-filter_complex", burn_graph(stem, marks), "-map", "[out]"] if marks
+               else ["-map", "0:v", "-vf", f"ass={stem}.ass"])
     return [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y", *cut, "-i", source,
-            "-i", f"{stem}.chapters.txt", *span, "-map", "0:v", "-map_metadata", "1", "-map_chapters", "1",
-            "-vf", f"ass={stem}.ass", *CLIP_ENCODE, "-movflags", "+faststart", out]
+            "-i", f"{stem}.chapters.txt", *icons, *span, *picture, "-map_metadata", "1", "-map_chapters", "1",
+            *CLIP_ENCODE, "-movflags", "+faststart", out]
 
 
 def still_spans(report: str, length: float) -> list[tuple[float, float]]:
@@ -362,22 +419,39 @@ def still_problems(clips: list[PullClip]) -> list[str]:
 
 
 def cut_pull(args, folder: pathlib.Path, raw: Raw, offset_ms: int, number: int, trace_path: pathlib.Path,
-             outcome: str, progress: str, camera: overhead.Camera | None = None,
-             run=subprocess.run) -> PullClip:
+             outcome: str, progress: str, run=subprocess.run) -> PullClip:
     trace = Trace(trace_path)
+    start_ms = trace_start_ms(trace)
     clip_from, clip_to = subtitles.clip_window(trace)
-    seek, length, clip_from = clip_seek(raw, int(trace.header["ts"]), offset_ms, clip_from, clip_to)
+    seek, length, clip_from = clip_seek(raw, start_ms, offset_ms, clip_from, clip_to)
     if length <= 0:
         raise PovError(f"pull {number} lies outside the capture")
     stem = f"pull{number}"
-    write_subs(folder, stem, trace, clip_from, clip_to, camera)
+    write_subs(folder, stem, trace, clip_from, clip_to)
     run(mux_command(args.ffmpeg, stem, seek, length, raw.path.name), cwd=folder, check=True, capture_output=True)
-    run(burn_command(args.ffmpeg, stem, raw.path.name, f"{stem}.mp4", seek, length), cwd=folder, check=True,
-        capture_output=True)
     report = folder / f"{stem}.still.txt"
     still = still_spans(report.read_text(encoding="utf-8"), length)
     report.unlink()
-    return PullClip(number, trace_path, outcome, progress, clip_from, seek, length, still)
+    return PullClip(number, trace_path, outcome, progress, clip_from, seek, length, still, start_ms)
+
+
+def burn_pull(args, folder: pathlib.Path, raw: Raw, clip: PullClip, camera: overhead.Camera | None,
+              run=subprocess.run) -> PullClip:
+    trace = Trace(clip.trace)
+    stem = f"pull{clip.number}"
+    marks = write_marks(folder, stem, trace, clip.clip_from, subtitles.clip_window(trace)[1], camera, args.wow)
+    run(burn_command(args.ffmpeg, stem, raw.path.name, f"{stem}.mp4", clip.seek, clip.length, marks), cwd=folder,
+        check=True, capture_output=True)
+    return clip
+
+
+def per_pull(problems: list[str], number: int, work: Callable[[], object]):
+    try:
+        return work()
+    except (PovError, specicons.IconError, subprocess.CalledProcessError, OSError, ValueError) as exc:
+        detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) and exc.stderr else exc
+        problems.append(f"pull {number}: {detail}")
+        return None
 
 
 def pull_entry(clip: PullClip) -> dict:
@@ -398,6 +472,7 @@ def pull_entry(clip: PullClip) -> dict:
         "deaths": deaths,
         "trace": str(clip.trace),
         "clip_from": clip.clip_from,
+        "start_ms": clip.start_ms,
         "seek": clip.seek,
     }
 
@@ -420,7 +495,7 @@ def index_markdown(info: dict) -> str:
 
 
 def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
-                saved: tuple[float, float] | None = None) -> int:
+                saved: tuple[float, float, float] | None = None) -> int:
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     folder = new_folder(args.out, folder_name(args.boss, args.diff, stamp, view))
     print(f"{view}: recording into {folder}", file=sys.stderr)
@@ -490,12 +565,15 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
             if row.trace is None:
                 problems.append(f"pull {row.number} has no trace")
                 continue
-            try:
-                clips.append(cut_pull(args, folder, raw, offset_ms, row.number, row.trace.path, row.trace.outcome,
-                                      row.trace.progress_text, camera))
-            except (PovError, subprocess.CalledProcessError, OSError, ValueError) as exc:
-                detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) and exc.stderr else exc
-                problems.append(f"pull {row.number}: {detail}")
+            clip = per_pull(problems, row.number,
+                            lambda: cut_pull(args, folder, raw, offset_ms, row.number, row.trace.path,
+                                             row.trace.outcome, row.trace.progress_text))
+            if clip:
+                clips.append(clip)
+        if camera and clips:
+            camera = fit_camera(camera, folder, [(clip.number, clip.trace, clip.clip_from) for clip in clips])
+        clips = [clip for clip in clips
+                 if per_pull(problems, clip.number, lambda: burn_pull(args, folder, raw, clip, camera))]
 
     still = still_problems(clips)
     info = {
@@ -613,29 +691,48 @@ def camera_setup(args) -> int:
 def stored_camera(info: dict, args) -> overhead.Camera | None:
     if info.get("view") != "overhead" or not info["pulls"]:
         return None
-    if info.get("overhead"):
-        return overhead.Camera(**info["overhead"])
+    stored = info.get("overhead")
+    if stored and "yaw" in stored:
+        return overhead.Camera(**stored)
     camera = info.get("camera") or args.camera
     if not camera:
         print("no bot marks: this recording names no camera, pass --camera", file=sys.stderr)
         return None
-    at, height = overhead_point(info["boss"], None, None)
-    found = overhead_camera(Trace(pathlib.Path(info["pulls"][0]["trace"])), at, height,
-                            saved_overhead_view(args.wow, camera))
-    if found:
-        info["overhead"] = asdict(found)
+    saved = saved_overhead_view(args.wow, camera)
+    if saved is None:
+        print(f"no bot marks: {camera} has no saved overhead view", file=sys.stderr)
+        return None
+    if stored:
+        found = overhead.Camera(**stored, yaw=math.radians(saved[2]))
+    else:
+        at, height = overhead_point(info["boss"], None, None)
+        found = overhead_camera(Trace(pathlib.Path(info["pulls"][0]["trace"])), at, height, saved)
+    if found is None:
+        return None
+    found = fit_camera(found, args.folder, [(pull["number"], pathlib.Path(pull["trace"]), pull["clip_from"])
+                                            for pull in info["pulls"]])
+    info["overhead"] = asdict(found)
     return found
+
+
+def date_pull(pull: dict, trace: Trace) -> None:
+    if "start_ms" not in pull:
+        pull["start_ms"] = trace_start_ms(trace)
+        pull["clip_from"] -= pull["start_ms"] - int(trace.header["ts"])
 
 
 def resub(args) -> int:
     info_path = args.folder / "index.json"
     info = json.loads(info_path.read_text(encoding="utf-8"))
+    traces = [Trace(pathlib.Path(pull["trace"])) for pull in info["pulls"]]
+    for pull, trace in zip(info["pulls"], traces):
+        date_pull(pull, trace)
     camera = stored_camera(info, args)
-    for pull in info["pulls"]:
+    for pull, trace in zip(info["pulls"], traces):
         stem = f"pull{pull['number']}"
-        trace = Trace(pathlib.Path(pull["trace"]))
         _, clip_to = subtitles.clip_window(trace)
-        write_subs(args.folder, stem, trace, pull["clip_from"], clip_to, camera)
+        write_subs(args.folder, stem, trace, pull["clip_from"], clip_to)
+        marks = write_marks(args.folder, stem, trace, pull["clip_from"], clip_to, camera, args.wow)
         video = args.folder / pull["file"]
         temp = video.with_name(f"{stem}.resub.mkv")
         subprocess.run([str(args.ffmpeg), "-hide_banner", "-loglevel", "error", "-y", "-i", video.name,
@@ -645,7 +742,8 @@ def resub(args) -> int:
                        cwd=args.folder, check=True)
         temp.replace(video)
         burnt = video.with_name(f"{stem}.resub.mp4")
-        subprocess.run(burn_command(args.ffmpeg, stem, video.name, burnt.name), cwd=args.folder, check=True)
+        subprocess.run(burn_command(args.ffmpeg, stem, video.name, burnt.name, marks=marks), cwd=args.folder,
+                       check=True)
         burnt.replace(video.with_suffix(".mp4"))
         fresh = pull_entry(PullClip(pull["number"], pathlib.Path(pull["trace"]), pull["outcome"], pull["progress"],
                                     pull["clip_from"], pull["seek"], 0.0))
@@ -714,7 +812,7 @@ def main(argv: list[str]) -> int:
     commands = {"record": record, "subs": resub, "camera-setup": camera_setup}
     try:
         return commands[args.command](args)
-    except (PovError, ClientError) as exc:
+    except (PovError, ClientError, specicons.IconError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
 

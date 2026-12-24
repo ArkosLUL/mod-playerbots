@@ -6,58 +6,78 @@
 
 #include "RSDefinitions.h"
 
-#include "HalionAddsActions.h"
-#include "HalionAddsTriggers.h"
-#include "HalionPhaseThreeActions.h"
-#include "HalionPhaseThreeMultipliers.h"
-#include "HalionPhaseThreeTriggers.h"
-#include "HalionPhysicalActions.h"
-#include "HalionPhysicalMultipliers.h"
-#include "HalionPhysicalTriggers.h"
+#include "HalionActions.h"
+#include "HalionAuras.h"
+#include "HalionCovers.h"
+#include "HalionLust.h"
+#include "HalionMultipliers.h"
 #include "HalionState.h"
-#include "HalionTwilightActions.h"
-#include "HalionTwilightMultipliers.h"
-#include "HalionTwilightTriggers.h"
+#include "HalionTanks.h"
+#include "HalionTargets.h"
+#include "HalionThreat.h"
+#include "HalionTriggers.h"
+#include "HalionWalks.h"
 #include "RSEncounterGate.h"
+#include "RaidBurstWindow.h"
+#include "RaidDefensive.h"
+#include "RaidTankDefensive.h"
 #include "Strategy.h"
 
 using namespace RsHalion;
 
 namespace Family = RaidEncounterRules::Family;
+namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
 void DefineHalion(EncounterBuilder& e)
 {
-    e.Node<RsHalionStartPositionTrigger, RsHalionStartPositionAction>(ACTION_RAID + 6);
-    e.Node<RsHalionCombustionTrigger, RsHalionCombustionAction>(ACTION_RAID + 7);
-    e.Node<RsHalionMeteorTrigger, RsHalionMeteorAction>(ACTION_RAID + 7);
-    e.Node<RsHalionTankPositionTrigger, RsHalionTankPositionAction>(ACTION_RAID + 6);
-    e.Node<RsHalionTankPositionTrigger>("attack rti target", ACTION_RAID + 5);
-    e.Node<RsHalionAvoidConesTrigger, RsHalionAvoidConesAction>(ACTION_RAID + 5);
+    e.LiveMultiplier<RaidTankHoldMultiplier>(Family::AnyAction);
+    e.LiveMultiplier<RsHalionBurstMultiplier>(Family::AnyAction);
 
-    e.Node<RsHalionAddsTrigger, RsHalionAddsAction>(ACTION_RAID + 6);
-    e.Node<RsHalionAddsTrigger>("attack rti target", ACTION_RAID + 5);
-    e.Node<RsHalionAddTankTrigger, RsHalionAddTankAction>(ACTION_RAID + 6);
+    e.Node<RsHalionBeamTrigger, RsHalionBeamAction>(ACTION_EMERGENCY + 7, EncounterRow::Mover);
+    e.Node<RsHalionEscapeTrigger, RsHalionEscapeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<RsHalionCarryTrigger, RsHalionCarryAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
+    e.Node<RsHalionCrossTrigger, RsHalionCrossAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
+    e.Node<RsHalionPortalTrigger, RsHalionPortalAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
+    e.Node<RsHalionLustTrigger, RsHalionLustAction>(ACTION_RAID + 12);
+    e.Node<RsHalionExternalTrigger, RsHalionExternalAction>(ACTION_RAID + 11);
+    e.Node<RsHalionRaidCoverTrigger, RsHalionRaidCoverAction>(ACTION_RAID + 10.5f);
+    e.Node<RsHalionTankDefensiveTrigger, RsHalionTankDefensiveAction>(ACTION_RAID + 10);
+    e.Node<RsHalionGripTrigger, RsHalionGripAction>(ACTION_RAID + 9.5f);
+    e.Node<RsHalionTauntTrigger, RsHalionTauntAction>(ACTION_RAID + 9);
+    e.Node<RsHalionDispelTrigger, RsHalionDispelAction>(ACTION_RAID + 8);
+    e.Node<RsHalionShiftTrigger, RsHalionShiftAction>(ACTION_RAID + 7.8f);
+    e.Node<RsHalionFreedomTrigger, RsHalionFreedomAction>(ACTION_RAID + 7.5f);
+    e.Node<RsHalionRedirectTrigger, RsHalionRedirectAction>(ACTION_RAID + 7);
+    e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
+    e.Node<RsHalionAuraTrigger, RsHalionAuraAction>(ACTION_RAID + 5);
+    e.Node<RsHalionHoldTrigger, RsHalionHoldAction>(ACTION_RAID + 4);
+    e.Node<RsHalionTargetTrigger, RsHalionTargetAction>(ACTION_RAID + 3);
+    e.Node<RsHalionStandTrigger, RsHalionStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
+    e.Node<RsHalionRealmHealTrigger, RsHalionRealmHealAction>(ACTION_MEDIUM_HEAL + 7.5f);
 
-    e.Node<RsHalionEnterPortalTrigger, RsHalionEnterPortalAction>(ACTION_RAID + 8);
-    e.Node<RsHalionCutterTrigger, RsHalionCutterAction>(ACTION_RAID + 8);
-    e.Node<RsHalionConsumptionTrigger, RsHalionConsumptionAction>(ACTION_RAID + 7);
-    e.Node<RsHalionHealConsumptionTrigger, RsHalionHealConsumptionAction>(ACTION_RAID + 7);
-    e.Node<RsHalionP2TankPositionTrigger, RsHalionP2TankPositionAction>(ACTION_RAID + 6);
-    e.Node<RsHalionP2TankPositionTrigger>("attack rti target", ACTION_RAID + 5);
-    e.Node<RsHalionP2AvoidConesTrigger, RsHalionP2AvoidConesAction>(ACTION_RAID + 5);
-    e.Node<RsHalionP2AvoidConesTrigger>("attack rti target", ACTION_RAID + 4);
+    e.LiveMultiplier<RsHalionHoldMultiplier>(Family::Spell | Family::Melee | Family::Attack);
+    e.LiveMultiplier<RsHalionHelpMultiplier>(Family::Spell);
 
-    e.Multiplier<RsHalionCombustionMultiplier>(Family::Spell | Family::AnyMovement);
-    e.Multiplier<RsHalionMeteorMultiplier>(Family::AnyMovement);
-    e.Multiplier<RsHalionMeleeFlankMultiplier>(Family::Spell | Family::AnyMovement);
-    e.Multiplier<RsHalionP2Multiplier>(Family::AnyAction);
-    e.Multiplier<RsHalionHpBalanceMultiplier>(Family::AnyMovement | Family::PetAttack | Family::Spell);
-    e.Multiplier<RsHalionRealmIsolationMultiplier>(Family::AnyAction);
+    e.OwnTargeting("rs halion targeting", Role::Any, &IsHalionTargetOwned,
+                   Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
+                       Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti);
+    e.OwnMovement("rs halion movement", Role::Any, &IsHalionMovementOwned, Family::Attack);
+    e.Block("rs halion spell movers", Role::Any, &IsHalionMovementOwned,
+            Family::Charge | Family::Blink | Family::Disengage);
+    e.Block("rs halion taunts", Role::Any, &IsHalionTargetOwned, Family::Taunt,
+            {"misdirection on main tank", "tricks of the trade on main tank"});
+    e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksSaved, 0, {"tricks of the trade"});
+    e.Block("rs halion aura hold", Role::Any, &IsHalionAuraHolder, 0,
+            {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
+    e.Block("rs halion lust hold", Role::Any, &IsHalionLustHeld, 0, {"heroism", "bloodlust"});
+    e.Block("rs halion cover hold", Role::Any, &IsHalionCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("rs halion tank form", Role::Tank, &IsHalionMovementOwned, 0, {"caster form"});
+    e.Block("rs halion tank defensive hold", Role::Tank, &IsHalionTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
-    e.Tick(TickHalion);
-    e.OnFightEnd(ResetHalion);
+    e.Tick(&TickHalion);
+    e.OnFightEnd(&ResetHalion);
 }
 }
 

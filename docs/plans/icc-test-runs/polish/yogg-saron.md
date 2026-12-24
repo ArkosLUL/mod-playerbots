@@ -98,7 +98,7 @@ median +181 s in 33 pulls, under a pile no button covers.
    Guardians in reach 99% (97% before), Yogg always. A loose Guardian goes for one of them 5.5 times a pull, a median 0.3 s.
 
 New coordinates, z 324.889: (1995.78, -25.587), (1995.252, -21.575) and (1993.703, -17.837) are on the ring navprobe
-cleared; the taunter's (1996.3, -23.6) lies between them and still wants a probe.
+cleared, and so is the taunter's (1996.3, -23.6) between them.
 
 **Next window should show** (30 pulls with Freya, `yogg_saron.py --survival --window <report>`)
 

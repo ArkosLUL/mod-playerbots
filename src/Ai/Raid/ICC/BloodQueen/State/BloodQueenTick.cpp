@@ -128,7 +128,8 @@ void RefreshDuties(BqlState& st, Player* bot, Creature* queen, uint32 now)
         st.vampireSeen = true;
 
     PlanFirstVampire(st, members, queen, now);
-    UpdatePactSpot(st, members, now);
+    UpdatePactPlace(st, members, queen, now);
+    BreakPactCasts(st, members);
     AssignPactCover(st, bot, members, now);
     AssignSlots(st, bot, members, queen);
     uint8 const groups = AssignGroups(st, members);

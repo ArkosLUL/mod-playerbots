@@ -1,0 +1,109 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "HalionTriggers.h"
+
+#include <string>
+
+#include "Creature.h"
+#include "HalionAdds.h"
+#include "HalionAuras.h"
+#include "HalionCarriers.h"
+#include "HalionCovers.h"
+#include "HalionGrips.h"
+#include "HalionHeals.h"
+#include "HalionLust.h"
+#include "HalionSnare.h"
+#include "HalionTanks.h"
+#include "HalionTargets.h"
+#include "HalionThreat.h"
+#include "HalionWalks.h"
+#include "Playerbots.h"
+#include "RaidDirectTargeting.h"
+
+using namespace RsHalion;
+
+bool RsHalionPortalTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Portal, spot);
+}
+
+bool RsHalionEscapeTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Escape, spot);
+}
+
+bool RsHalionCarryTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Carry, spot);
+}
+
+bool RsHalionCrossTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Cross, spot);
+}
+
+bool RsHalionBeamTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Beam, spot);
+}
+
+bool RsHalionStandTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Stand, spot);
+}
+
+bool RsHalionTargetTrigger::IsActive()
+{
+    Unit* target = GetHalionTarget(botAI);
+    return target && (AI_VALUE(Unit*, "current target") != target || RaidPetOffPick(botAI, target));
+}
+
+bool RsHalionTauntTrigger::IsActive() { return GetHalionAreaTaunt(botAI) || GetHalionTauntTarget(botAI); }
+
+bool RsHalionGripTrigger::IsActive() { return GetHalionGripTarget(botAI) != nullptr; }
+
+bool RsHalionRedirectTrigger::IsActive() { return GetHalionRedirectTank(botAI) != nullptr; }
+
+bool RsHalionDispelTrigger::IsActive() { return GetHalionDispelTarget(botAI) != nullptr; }
+
+bool RsHalionLustTrigger::IsActive() { return GetHalionLust(botAI) != nullptr; }
+
+bool RsHalionTankDefensiveTrigger::IsActive() { return GetHalionTankDefensive(botAI, nullptr) != 0; }
+
+bool RsHalionExternalTrigger::IsActive()
+{
+    std::string spell;
+    return GetHalionExternalTarget(botAI, spell) != nullptr;
+}
+
+bool RsHalionPreHealTrigger::IsActive()
+{
+    std::string spell;
+    return GetHalionPreHealTarget(botAI, spell) != nullptr;
+}
+
+bool RsHalionRaidCoverTrigger::IsActive() { return GetHalionRaidCover(botAI) != RaidCover::None; }
+
+bool RsHalionFreedomTrigger::IsActive() { return GetHalionFreedomTarget(botAI) != nullptr; }
+
+bool RsHalionShiftTrigger::IsActive() { return GetHalionShift(botAI) != 0; }
+
+bool RsHalionAuraTrigger::IsActive() { return GetHalionAura(botAI) != nullptr; }
+
+bool RsHalionHoldTrigger::IsActive()
+{
+    Creature* dragon = GetHalionHeldDragon(botAI);
+    return dragon && (bot->GetVictim() == dragon || AI_VALUE(Unit*, "current target") == dragon);
+}
+
+bool RsHalionRealmHealTrigger::IsActive() { return GetHalionRealmHealTarget(botAI) != nullptr; }

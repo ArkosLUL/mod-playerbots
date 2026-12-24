@@ -23,6 +23,7 @@
 #include "RotfaceCures.h"
 #include "RotfaceDefensives.h"
 #include "RotfaceKite.h"
+#include "RotfacePlaces.h"
 #include "RotfaceRaidCooldowns.h"
 #include "RotfaceShields.h"
 #include "RotfaceStands.h"
@@ -200,7 +201,7 @@ void RefreshDuties(RfState& st, Player* bot, Creature* boss, uint32 now)
     else if (st.dragging && drift <= RF_BOSS_SETTLED)
         st.dragging = false;
 
-    AssignSlots(st, bot, boss, members);
+    AssignPlaces(st, bot, boss, members, now);
     UpdateOozeSpot(st);
     UpdateShields(st, members, boss, now);
     UpdateDispel(st, members, boss, now);

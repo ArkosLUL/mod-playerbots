@@ -27,7 +27,10 @@
     blood_queen_lana_thel.py <file> --fear        each Incite Terror: how many it feared, the Mass Dispels on them,
                                                   each Tremor Totem's pulse and the party it freed,
                                                   the shadows carrier: feared, its fear guard or ward, a death
-    blood_queen_lana_thel.py <file> --pact        each Pact of the Darkfallen member: the spot it walked to
+    blood_queen_lana_thel.py <file> --pact        each Pact of the Darkfallen member: the place it walked to
+    blood_queen_lana_thel.py <file> --meets       each bot bite: Frenzy to bite, the biter's and its target's walk;
+                                                  each Pact: its length, its hits on others; both beside the
+                                                  figures from before targets walked to their biters
     blood_queen_lana_thel.py <file> --shadows     each Swarming Shadows carrier: the lanes it walked, its walk's
                                                   delay after the warning, lane walks laying trail past her
     blood_queen_lana_thel.py <file> --spread      per bot: ground and air nodes, melee group, shadow dodges, detours
@@ -68,19 +71,23 @@ What the generic views miss here:
   as 70821; `--mirror` lists each carrier with its `bql.tank` role and the mirrored damage. **`bql.hold`**
   is `1` while a bot that is no main or mirror tank is held where it stands at the pull, until the mirror
   carries the link or 5.5 s pass, so the mirror is the nearest player to the main tank.
-- **`bql.bite` is the player a frenzied bot was handed**, `0` once its Frenzy ends. Frenzied
-  Bloodthirst is row 2083 (70877, 71474 on 25-man). A window ends `bit` on an Essence of the Blood
-  Queen (row 2087) within 1 s, `frenzy` on Uncontrollable Frenzy 70923, the mind control for a bite
-  never made. `--bites` ranks a handed damage dealer by the snapshot's cumulative damage done (pets
-  folded in) among the roster melee and ranged alive then, no vampire (rows 2082, 2083, 2087), not
-  the biter: `#1 of 12` is the top one. **`bql.bitehold`** is `1` while a frenzied bot holds its bite
-  until the air spread ends, `0` once it may bite; older traces also hold `2`, a hold on the ground so
-  the pair's next Frenzy started late enough to wait the next spread out. `--vampires` sums Essence (rows 2082, 2087:
-  +100% damage) and Frenzy seconds over the roster to each minute, the clearest read of what a bite
-  delay costs, as each one shifts every later wave; a wave is the Frenzies starting within 15 s of its
-  first. **`bql.bitewait`** is `1` while a bot handed to a frenzied bot that is not held pauses its
-  stand walk, from over 3 yd off until bitten or handed on, so the biter catches it; `--bites` sums the
-  pause per window.
+- **`bql.bite` is the player a vampire was handed to bite**, from 8 s before its Frenzy on, `0` once the
+  Frenzy ends; two biters may trade picks until one is called. **`bql.bitecall`** is `1` on a pick called
+  to walk to its biter, 1 s plus its walk before the Frenzy, until bitten or let go; a human pick, the
+  mirror tank, and a pick whose biter carries Swarming Shadows or holds its bite are not called. `--meets`
+  sums what both walked, off snapshots: the biter from its Frenzy, the pick from its call. Frenzied
+  Bloodthirst is row 2083 (70877, 71474 on 25-man). A window ends `bit` on an Essence of the Blood Queen
+  (row 2087) within 1 s, `frenzy` on Uncontrollable Frenzy 70923, the mind control for a bite never made.
+  `--bites` ranks a handed damage dealer by the snapshot's cumulative damage done (pets folded in) among
+  the roster melee and ranged alive then, no vampire (rows 2082, 2083, 2087), not the biter: `#1 of 12` is
+  the top one. **`bql.bitehold`** is `1` while a biter, from 8 s before its Frenzy on, holds its bite
+  until the air spread ends (a human bites when he likes), `0` once it may bite; older traces also hold
+  `2`, a hold on the ground so the pair's next Frenzy started late enough to wait the next spread out.
+  `--vampires` sums Essence (rows 2082, 2087: +100% damage) and Frenzy seconds over the roster to each
+  minute, the clearest read of what a bite delay costs, as each one shifts every later wave; a wave is the
+  Frenzies starting within 15 s of its first. **`bql.bitewait`** is `1` while a called pick, or one handed
+  to a frenzied biter that is not held, pauses its stand walk, the latter from over 3 yd off until bitten
+  or handed on, so the biter catches it; `--bites` sums the pause per window.
 - **`bql.healskip` is the player a bot healer heals instead** of the one the shared heal pick chose,
   whom another healer's direct heal was still being cast on; `0` otherwise. `--collisions` counts
   direct heals with a cast time (by name) started while another healer's was on the same target,
@@ -103,8 +110,10 @@ What the generic views miss here:
   the Whirl's air nodes let go; it pulses every 3 s from the drop, freeing its party within 30 yd.
   **`bql.tremorparty`** is that shaman's guid on each party member it covers (no tank, nobody on side
   duty), `0` outside the window.
-- **`bql.pact` is a Pact member's spot**: `spot 1` 6 yd south of the centre, `2` and `3` 8 yd either
-  side of it, `human` once the bots walk to a human member who didn't come, `none` outside a Pact.
+- **`bql.pact` is where a Pact member walks**: the meeting place's `x y`, picked once per Pact for the
+  shortest longest walk, or `human` once the bots walk to a human member who didn't come, `none` outside
+  a Pact; older traces hold `spot 1` 6 yd south of the centre, `2` and `3` 8 yd either side of it.
+  `--meets` counts the Pact's own hits, 71341, on players outside it.
 - **`bql.curve` is a carrier's lane**: `1` outer rising, `2` outer falling, `3` inner rising, `4`
   inner falling; `0` once its trail ends. `--shadows` gives each carrier's delay from its warning 71264
   to its first lane walk (a move by `icc bql swarming shadows`), late from 0.5 s, and flags each lane
@@ -226,6 +235,17 @@ REDIRECTS = {34477: "Misdirection", 57934: "Tricks"}
 REDIRECT_COOLDOWN_MS = 30000
 UNCONTROLLABLE_FRENZY = 70923
 PACT_OF_THE_DARKFALLEN = 71340
+PACT_SPLASH = 71341
+PACT_CAST_MS = 1000
+PACT_END_SLACK_MS = 100
+BITE_CALL = "bql.bitecall"
+WALK_STEP_YD = 0.3
+MEETS_BEFORE = {
+    1: {"bite_p50": 2.7, "bite_p90": 5.4, "biter_yd": 19.0, "target_s": 0.0, "target_yd": 0.3,
+        "pact_s": 3.3, "pact_p90": 4.5, "pact_hits": 19.5},
+    3: {"bite_p50": 3.1, "bite_p90": 5.5, "biter_yd": 20.1, "target_s": 0.0, "target_yd": 0.1,
+        "pact_s": 3.3, "pact_p90": 4.9, "pact_hits": 19.3},
+}
 SWARMING_SHADOWS = (71264, 71265)
 INCITE_TERROR = 73070
 MASS_DISPEL = 32375
@@ -559,6 +579,15 @@ def paused_ms(waits: dict[int, list[tuple[str, int, int]]], picks: list[str], st
                for held, low, high in waits.get(pick, ()) if held == "1")
 
 
+def picks_held(spans: list[tuple[str, int, int]], start: int, stop: int) -> list[tuple[str, int]]:
+    """`(value, t)` per pick held in the window, one handed before it opened stamped at its start."""
+    out: list[tuple[str, int]] = []
+    for value, low, high in spans:
+        if value not in ("none", "0") and high > start and low <= stop and (not out or out[-1][0] != value):
+            out.append((value, max(low, start)))
+    return out
+
+
 def bite_rows(trace: Trace) -> list[dict]:
     """Per Frenzied Bloodthirst: `biter`, `start`, `stop`, the `picks` bql.bite handed it inside with
     each one's `ranks` (`damage_rank` then), `paused` ms its picks held their stand walk for it, and
@@ -566,12 +595,13 @@ def bite_rows(trace: Trace) -> list[dict]:
     dead = first_deaths(trace)
     dealt = column_samples(trace, DEALT_COLUMN)
     waits = holder_spans(trace, BITE_WAIT, icc.pull_end(trace))
+    handed = holder_spans(trace, "bql.bite", icc.pull_end(trace))
     vampires: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     for guid, start, stop in aura_windows(trace, VAMPIRE_AURAS):
         vampires[guid].append((start, stop))
     rows = []
     for biter, start, stop in aura_windows(trace, FRENZIED_BLOODTHIRST):
-        timed = timed_values(trace, "bql.bite", biter, start, stop)
+        timed = picks_held(handed.get(biter, []), start, stop)
         ranks = [damage_rank(trace, sampled_at(dealt, when), vampires, dead, biter, int(value), when)
                  if value.isdigit() else None for value, when in timed]
         if applied(trace, biter, ESSENCE_OF_THE_BLOOD_QUEEN, stop - OUTCOME_SLACK_MS, stop + OUTCOME_SLACK_MS):
@@ -1207,11 +1237,141 @@ def show_pact(trace: Trace) -> None:
     if not windows:
         print("  no Pact of the Darkfallen landed")
         return
-    print(f"  {len(windows)} Pact member window(s): each member and the spots bql.pact noted for it\n")
+    print(f"  {len(windows)} Pact member window(s): each member and the places bql.pact noted for it\n")
     for member, start, stop in windows:
         spots = " -> ".join(values_inside(trace, "bql.pact", member, start, stop))
         human = " human" if member in trace.humans else ""
         print(f"    {clock(start):>9}  {clock(stop - start):>9}  {trace.name(member)}{human}  {spots or '-'}")
+
+
+def walked(frames: tuple[list[int], list[dict[int, tuple[float, float]]]], guid: int,
+           start: int, stop: int) -> tuple[float, int]:
+    """`(yards, ms)` the player moved inside the window, off the snapshots in it."""
+    times, places = frames
+    yards, moving = 0.0, 0
+    for index in range(max(bisect.bisect_right(times, start) - 1, 0), len(times) - 1):
+        if times[index + 1] > stop:
+            break
+        if guid not in places[index] or guid not in places[index + 1]:
+            continue
+        step = math.dist(places[index][guid], places[index + 1][guid])
+        if step >= WALK_STEP_YD:
+            yards += step
+            moving += times[index + 1] - times[index]
+    return yards, moving
+
+
+def meet_bites(trace: Trace) -> list[dict]:
+    """Per bot bite that landed: `biter`, `target`, `start`, `delay` ms from the Frenzy, `gap` yards apart then,
+    `yards` the biter walked, `lead` ms the target was called before the Frenzy (None: never), `target_yards`
+    and `target_ms` it walked from its call, or from the Frenzy."""
+    frames = position_frames(trace)
+    at = positions(trace)
+    calls = holder_spans(trace, BITE_CALL, icc.pull_end(trace))
+    rows = []
+    for row in bot_bites(trace):
+        target = next((int(pick) for pick in reversed(row["picks"]) if pick.isdigit()), None)
+        if row["outcome"] != "bit" or target is None:
+            continue
+        frame = at(row["start"])
+        called = next((low for value, low, high in calls.get(target, ())
+                       if value == "1" and low <= row["stop"] <= high + MERGE_GAP_MS), None)
+        target_yards, target_ms = walked(frames, target, row["start"] if called is None else called, row["stop"])
+        rows.append({"biter": row["biter"], "target": target, "start": row["start"],
+                     "delay": row["stop"] - row["start"],
+                     "gap": math.dist(frame[row["biter"]], frame[target])
+                     if row["biter"] in frame and target in frame else None,
+                     "yards": walked(frames, row["biter"], row["start"], row["stop"])[0],
+                     "lead": None if called is None else row["start"] - called,
+                     "target_yards": target_yards, "target_ms": target_ms})
+    return rows
+
+
+def meet_pacts(trace: Trace) -> list[dict]:
+    """Per Pact of two or more members, all alive at its end: `start`, `stop`, `members`, `hits` its splash
+    landed on others, `yards` the longest walk of a member, `places` bql.pact noted."""
+    dead = first_deaths(trace)
+    roster = roster_guids(trace)
+    frames = position_frames(trace)
+    casts: list[dict] = []
+    for member, start, stop in aura_windows(trace, (PACT_OF_THE_DARKFALLEN,)):
+        if not casts or start - casts[-1]["start"] >= PACT_CAST_MS:
+            casts.append({"start": start, "stop": stop, "members": []})
+        casts[-1]["stop"] = max(casts[-1]["stop"], stop)
+        casts[-1]["members"].append(member)
+    rows = []
+    for cast in casts:
+        members, start, stop = cast["members"], cast["start"], cast["stop"]
+        if len(members) < 2 or any(dead.get(member, stop + 1) <= stop for member in members):
+            continue
+        hits = sum(rec.get("sp") == PACT_SPLASH and rec["d"] in roster and rec["d"] not in members
+                   and start <= rec["t"] <= stop + PACT_END_SLACK_MS for rec in trace.of("dmg"))
+        places = dict.fromkeys(place for member in members
+                               for place in values_inside(trace, "bql.pact", member, start, stop))
+        rows.append({**cast, "hits": hits, "places": list(places),
+                     "yards": max(walked(frames, member, start, stop)[0] for member in members)})
+    return rows
+
+
+def meet_figures(bites: list[dict], pacts: list[dict]) -> dict[str, float]:
+    def share(values: list[float], part: float) -> float:
+        return sorted(values)[min(len(values) - 1, int(len(values) * part))]
+
+    def mean(values: list[float]) -> float:
+        return sum(values) / len(values)
+
+    figures = {}
+    if bites:
+        delays = [row["delay"] / 1000 for row in bites]
+        figures |= {"bite_p50": share(delays, 0.5), "bite_p90": share(delays, 0.9),
+                    "biter_yd": mean([row["yards"] for row in bites]),
+                    "target_s": mean([row["target_ms"] / 1000 for row in bites]),
+                    "target_yd": mean([row["target_yards"] for row in bites])}
+    if pacts:
+        lengths = [(row["stop"] - row["start"]) / 1000 for row in pacts]
+        figures |= {"pact_s": mean(lengths), "pact_p90": share(lengths, 0.9),
+                    "pact_hits": mean([row["hits"] for row in pacts])}
+    return figures
+
+
+MEET_LINES = (("Frenzy to bite", "p50 {bite_p50:.1f} s, p90 {bite_p90:.1f} s"),
+              ("biter walked", "{biter_yd:.1f} yd a bite"),
+              ("target walked", "{target_s:.1f} s, {target_yd:.1f} yd a bite"),
+              ("Pact length", "mean {pact_s:.1f} s, p90 {pact_p90:.1f} s"),
+              ("Pact hits on others", "{pact_hits:.1f} a Pact"))
+
+
+def show_meets(trace: Trace) -> None:
+    if refuse(trace, "MEETS"):
+        return
+    bites, pacts = meet_bites(trace), meet_pacts(trace)
+    if not bites and not pacts:
+        print("  no bot bite and no Pact")
+        return
+    figures = meet_figures(bites, pacts)
+    before = MEETS_BEFORE.get(trace.header.get("diff"))
+    called = sum(row["lead"] is not None for row in bites)
+    print(f"  {len(bites)} bot bite(s), {called} with the target called before it; {len(pacts)} Pact(s); before: all"
+          " of this mode's pulls when no target walked and every Pact met 6 yd south of the centre\n")
+    for label, text in MEET_LINES:
+        try:
+            now = text.format(**figures)
+        except KeyError:
+            continue
+        old = text.format(**before) if before else "no pull"
+        print(f"    {label:<19}  {now:<26}  before: {old}")
+    print()
+    for row in bites:
+        gap = "" if row["gap"] is None else f", {row['gap']:.1f} yd apart at the Frenzy"
+        lead = ("target not called" if row["lead"] is None else
+                f"target called {row['lead'] / 1000:.1f} s before it, walked {row['target_ms'] / 1000:.1f} s"
+                f" and {row['target_yards']:.1f} yd")
+        print(f"    {clock(row['start']):>9}  {trace.name(row['biter'])} bit {trace.name(row['target'])}"
+              f" after {row['delay'] / 1000:.1f} s{gap}, walked {row['yards']:.1f} yd; {lead}")
+    for row in pacts:
+        print(f"    {clock(row['start']):>9}  Pact of {len(row['members'])} for"
+              f" {(row['stop'] - row['start']) / 1000:.1f} s: {row['hits']} hit(s) on others, longest walk"
+              f" {row['yards']:.1f} yd, met at {' -> '.join(row['places']) or '-'}")
 
 
 def passing(point: tuple[float, float], start: tuple[float, float], goal: tuple[float, float]) -> float:
@@ -1439,7 +1599,7 @@ def show_whirl(trace: Trace) -> None:
                 print(f"      died {label}: {counted(died)}")
 
 
-def positions(trace: Trace):
+def position_frames(trace: Trace) -> tuple[list[int], list[dict[int, tuple[float, float]]]]:
     times: list[int] = []
     frames: list[dict[int, tuple[float, float]]] = []
     last: dict[int, tuple[float, float]] = {}
@@ -1449,6 +1609,11 @@ def positions(trace: Trace):
                 last[row[0]] = (row[1], row[2])
         times.append(snap["t"])
         frames.append(dict(last))
+    return times, frames
+
+
+def positions(trace: Trace):
+    times, frames = position_frames(trace)
 
     def at(when: int) -> dict[int, tuple[float, float]]:
         index = bisect.bisect_right(times, when) - 1
@@ -2305,7 +2470,9 @@ SECTIONS = (
      " and Killing Spree before it, the player she bit", show_first_bite),
     ("cc", "each mind-controlled vampire: the bots set to control it, a kill", show_cc),
     ("fear", "each Incite Terror: how many it feared, the Mass Dispels on them, the shadows carrier", show_fear),
-    ("pact", "each Pact of the Darkfallen member: the spot it walked to", show_pact),
+    ("pact", "each Pact of the Darkfallen member: the place it walked to", show_pact),
+    ("meets", "each bot bite and Pact: how long it took, the walks, hits on others, beside the figures before",
+     show_meets),
     ("shadows", "each Swarming Shadows carrier: the lanes it walked, lane walks laying trail past her",
      show_shadows),
     ("spread", "per bot: ground and air nodes, melee group, shadow dodges, detours", show_spread),

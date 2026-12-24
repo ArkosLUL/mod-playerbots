@@ -1767,3 +1767,82 @@ the mirror while it stood on the main tank in A, B, C: works for its cause;
 iccn19 A's landing links passed outside it with the mirror away: partial.
 Reader `--firstbite`: works. The holds cost no 25N health at 15 s, 60 s or
 5:00 in any composition.
+
+## Round 21 (build `50b75b0cb`)
+
+Read: window reports `w156-blood-queen-lana-thel-25n-job17.md` and
+`w156-blood-queen-lana-thel-25h-job18.md`; facts file Gaps 1-6; all 60
+traces through `--guide`, `--loops`, `--firstbite`, `--landings`, `--pace`,
+`--covers`, `--dispels` and `--treants`; the first volley after each landing
+in 8 pulls; the orchestrator's dais probe.
+
+**Deaths by mechanic.** 25N: iccn4 A 31 at Berserk (Shroud 21 from 5:31,
+her melee 5, Twilight Bloodbolt 2, Blood Mirror, Vampiric Bite and a
+vampire's melee 1 each); iccn22 A healer Icnwba Swarming Shadows 3:54. 25H:
+icch1 A Ichbas Shroud 3:56 (feared into shadows), icch19 A Ichtaq Shroud
+3:58, icch14 B Ichoau Swarming Shadows 3:56.
+
+**Picked:** Frenzy dispels, Aura Mastery at a Whirl, the Whirl estimate
+(all 60 pulls), the treant hold (decision 259). Not fixed: second-fear
+shadows and Shroud at Berserk (stuck), the landing volley (cost).
+
+**Root causes:**
+
+- Dispels: 72649/72650 is MOD_PACIFY_SILENCE, dispel magic, harmful, and
+  `PlayerbotAI::dispel_whitelist` (`PlayerbotAI.cpp`:83) lacked it. 25N 415
+  of 653 dispels on a frenzied player, 403 lifting the pacify, 232 by
+  healers; 25H 393 of 661, 378, 241; Cleanse 420, Dispel Magic 388.
+- Aura Mastery: `ResistAuraOf` (`RaidDefensive.cpp`:173) took any shadow
+  bit, and `GetBqlWhirlHit` (`BloodQueenDefensives.cpp`:328) marked the hit
+  shadow, so the deal handed Aura Mastery to every Whirl (`--covers`: 1-2
+  Whirls a pull, `bql.coversave` holding it at the first); the bolts are
+  shadow|arcane and `Unit::GetResistance(mask)` takes the lowest.
+- Estimate: `GetBqlWhirlHit` raised bolt and Shroud by 5% a Presence stack;
+  the bolts carry IGNORE_CASTER_MODIFIERS, Shroud takes Presence and
+  Berserk. Second Whirl per player: 25H about 31k to 29.4k, 25N 21.1k to
+  22.9k (resisted on arcane).
+- Treant: `PlayerbotAI.cpp`:3892 aims Force of Nature at the target's
+  position; the core summons each treant within 5 yd of it. On `490b0daf0`
+  the fall had her 38.0 yd out; on `50b75b0cb` 78 casts had her 23.9-30.9
+  yd out, none fell.
+- Landing volley (facts Gap 6): 4.9-5.8 s after touchdown, her on the ramp
+  spot 25.9 yd out, splashing melee on `own` spots or walking in at 9-12 yd;
+  no death in the 8 pulls; a hold costs about 5 s of melee a landing.
+
+**Fix** (the same at 10/25, normal/heroic, with or without a player):
+
+- `BloodQueenDefensives.cpp`: the Whirl hit is bolts at base plus Shroud
+  times `GetTotalAuraMultiplierByMiscMask(MOD_DAMAGE_PERCENT_DONE)`, in the
+  bolt's school mask; `KeepsWhirlCover` passes Aura Mastery and counts every
+  Divine Guardian paladin for Divine Sacrifice; `AnotherReady`'s Aura
+  Mastery branch and `SPELL_BQL_PRESENCE` dropped.
+- `BloodQueenCommon.cpp`, `BloodQueenDefinition.cpp`: `icc bql treant hold`
+  blocks `force of nature` while she or the bot's target stands over 32 yd
+  from the room centre (37 yd rim less the 5 yd spread).
+- Shared: `RaidDefensive.cpp` `ResistAuraOf` matches a single fire, frost or
+  shadow mask only (every other `GetRaidCover` caller passes one school:
+  only this Whirl changes); `PlayerbotAI.cpp` `dispel_whitelist` gains
+  `frenzied bloodthirst` (only 70877, 71474, 72151, 72648, 72649 and 72650
+  carry the name).
+- Reader: `--dispels`, `--treants`; `pact cover` fails on Aura Mastery at a
+  Whirl, and wants Divine Sacrifice at the last Whirl before Berserk only in
+  a pull casting any (review: of the newest 40 10H pulls, 20 cast none, 13
+  of them passing the last Whirl on Aura Mastery alone); tests.
+
+Retune: the 32 yd treant hold; lower it to 30 if a treant lands under z 395,
+look again if it holds Force of Nature in over 20% of casts.
+
+**Next window should show:** `--dispels` none on a frenzied player (808
+here); `--covers` no Aura Mastery at a Whirl, each holder's on about 3 Pacts
+a pull, the other Whirl cooldowns as here; `--guide` `pact cover` PASS;
+`--treants` no `FELL`, holds only past 32 yd; `--loops`, `--firstbite`,
+`--landings` still clean; second-Whirl deaths not up (25H 3 here); 25N 8 of
+10 clean per design, 25H 8 kills.
+
+**Previous verdict** (r20, per composition): stand walks stopping and
+shadow-clear nodes: no `--loops` run in A, B, C (51 of 60 pulls before):
+works. Killing Spree held: no burst before the bite in A, B, C, the planned
+player bitten 60 of 60: works. Brake at 85/80: 25N 60 s health A 85.25%, B
+85.0, C 84.98 (85.67, 85.16, 85.10), 5:00 A 11.4, B 11.5, C 10.3 (14.0,
+12.6, 11.5): no cost. Scaled victim ring: no link off the mirror in 121
+landings in A, B, C: works.

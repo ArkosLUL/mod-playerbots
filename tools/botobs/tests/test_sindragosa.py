@@ -1087,6 +1087,165 @@ class LastAims(unittest.TestCase):
         self.assertIn("  B: 1 last phase(s)\n", out)
         self.assertNotIn("  C:", out)
         self.assertIn("407 ticks 2/2", out)
+        self.assertIn("  cleave: 2 last phase(s)\n    melee time  on her ", out)
+        self.assertIn("  heals ahead: 2 pull(s)\n    a tank dead within 4 s from 60% or more, the raid up  0 of 2 pulls",
+                      out)
+
+
+class Cleave(unittest.TestCase):
+    """The last phase from 3:20 to 3:42 with a tomb up from 3:25 to 3:40 and the next from 3:44. Shiv hits her, stops
+    for Chilled at 3:23, hits the tomb from 3:25 to 3:35 beside it and waits on; Arcane helps with the tomb from 3:26
+    to 3:30."""
+
+    @staticmethod
+    def pull(*extra: dict, beside: tuple[float, float] | None = None) -> list[dict]:
+        tomb, beside = spot(338, 19), beside or spot(3, 19)
+        hit = lambda when, source, target, size: {**dmg(when, target, 1, source), "a": size}
+
+        def total(guid: int, where: tuple[float, float], dealt: int) -> list:
+            unit = row(guid, where)
+            unit[11] = dealt
+            return unit
+
+        return sorted([
+            *opening(3, "bossstate"),
+            {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+            *({"t": 1, "e": "unit", "g": guid, "en": 36980, "n": "Ice Tomb"} for guid in (TOMB1, TOMB2)),
+            note(100, BULWARK, "sg.phase", "ground"),
+            note(200000, BULWARK, "sg.phase", "last"),
+            *(note(199000, guid, "sg.target", "boss") for guid in (SHIV, ARCANE)),
+            snap(199500, row(SINDRAGOSA, LAND, EAST), total(SHIV, spot(13.7, 20.5), 100000),
+                 total(ARCANE, spot(328, 31), 200000)),
+            note(203000, SHIV, "sg.chilled", "stop"),
+            note(203000, SHIV, "sg.target", "chilled"),
+            aura(205000, MEND, sg.ICE_TOMB),
+            snap(205000, row(TOMB1, tomb), row(SHIV, beside)),
+            note(205000, SHIV, "sg.target", f"wear {counter(TOMB1)}"),
+            note(206000, ARCANE, "sg.tombhands", "1"),
+            note(206000, ARCANE, "sg.target", f"tomb {counter(TOMB1)}"),
+            hit(207000, SHIV, TOMB1, 30000),
+            hit(208000, ARCANE, TOMB1, 50000),
+            note(210000, ARCANE, "sg.tombhands", "0"),
+            note(210000, ARCANE, "sg.target", "boss"),
+            snap(214000, row(TOMB1, tomb, hp=38)),
+            note(215000, SHIV, "sg.target", "chilled"),
+            snap(219800, row(TOMB1, tomb, hp=5)),
+            aura(220000, MEND, sg.ICE_TOMB, removed=1),
+            snap(221500, row(SINDRAGOSA, LAND, EAST), total(SHIV, beside, 185000),
+                 total(ARCANE, spot(328, 31), 360000)),
+            aura(224000, MEND, sg.ICE_TOMB),
+            snap(224000, row(TOMB2, tomb)),
+            *extra,
+            {"t": 225000, "e": "end", "out": "wipe"},
+        ], key=lambda rec: rec.get("t", 0))
+
+    def test_section(self):
+        marks = sg.CLEAVE_MARKS["25H"]
+        self.assertEqual(printed(sg.show_cleave, load(self.pull())), (
+            "CLEAVE\n"
+            "    melee time  on her 12%, in her front half 0%, on a tomb 40%, on neither 48%: chilled beside a tomb 24%, "
+            f"chilled between tombs 16%, chilled before the first tomb 8% [{marks['melee']}]\n"
+            f"    ranged time  on her 84%, on a tomb 16%, hidden 0% [{marks['ranged']}]\n"
+            "    damage a second, pets with their owners  melee 2.2k on her, 1.2k on tombs; ranged 4.4k on her, 2.0k on "
+            f"tombs [{marks['dealt']}]\n"
+            "    tombs  1 with another after them stood 15.0 s, 9.0 s over 40%, gone 4.0 s before the next, 0 under 3 s "
+            f"[{marks['tombs']}]\n"
+            "    ranged asked to help with a tomb  0.2 on average while one stands\n"
+            f"    frozen without a beacon  2 in 1 of 1 pulls [{marks['frozen']}]\n"
+            "    tomb 3:25.000 15.0s, 9.0s over, +4.0s to the next\n"
+            "    tomb 3:44.000 1.0s, 1.0s over\n"))
+
+    def test_a_melee_dealer_out_of_the_tombs_reach_hits_neither(self):
+        row = sg.cleave_row(load(self.pull(beside=spot(3, 22))))
+        self.assertEqual((row["time"]["melee", "on a tomb"], row["time"]["melee", "chilled beside a tomb"]), (0, 16000))
+
+    def test_a_melee_dealer_in_her_front_half_is_told_apart(self):
+        records = self.pull(snap(200000, row(SHIV, spot(340, 14))))
+        self.assertEqual(sg.cleave_row(load(records))["time"]["melee", "in front of her"], 3000)
+
+    def test_a_pets_hits_on_a_tomb_are_its_owners(self):
+        pet = CREATURE | 970
+        records = self.pull({"t": 1, "e": "unit", "g": pet, "en": 1, "n": "Wolf", "own": ARCANE},
+                            {**dmg(209000, TOMB1, 1, pet), "a": 10000})
+        self.assertEqual(sg.cleave_row(load(records))["dealt"]["ranged", "tomb"], 60000)
+
+    def test_a_pull_without_a_last_phase(self):
+        records = [rec for rec in self.pull() if rec.get("txt") != "last"]
+        self.assertEqual(printed(sg.show_cleave, load(records)), "CLEAVE\n  no last phase in sg.phase\n")
+
+
+class HealsAhead(unittest.TestCase):
+    """The last phase from 3:20: Mend's timed Holy Light is under way at a swing on Bulwark at 3:21.8, the breath read
+    at 30000 lands for 27000 at 3:25.6 and two swings with it kill Bulwark at 3:28 from 90%."""
+
+    @staticmethod
+    def pull(breath: int = 24000) -> list[dict]:
+        def hit(when: int, size: int, spell: int = 0, absorbed: int = 0) -> dict:
+            return {**dmg(when, BULWARK, spell), "a": size, "ab": absorbed}
+
+        def health(when: int, mana: int) -> dict:
+            mend = row(MEND, spot(340, 22))
+            mend[6] = mana
+            return snap(when, row(SINDRAGOSA, LAND, EAST, hp=30), row(BULWARK, spot(270, 18), hp=90), mend)
+
+        return sorted([
+            *opening(3, "bossstate"),
+            {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+            {"t": 1, "e": "spell", "sp": 48782, "n": "Holy Light"},
+            {"t": 1, "e": "spell", "sp": 48825, "n": "Holy Shock"},
+            note(100, BULWARK, "sg.phase", "ground"),
+            hit(100000, 15000),
+            health(199500, 80),
+            note(200000, BULWARK, "sg.phase", "last"),
+            cast(201000, MEND, 48782, 1000, BULWARK),
+            note(201000, MEND, "sg.ahead", f"cast {BULWARK} by 950 size 15000 left 24"),
+            hit(201800, 15000),
+            note(202000, MEND, "sg.ahead", f"through {BULWARK}"),
+            health(203000, 60),
+            note(204000, BULWARK, "sg.breathhit", "30000"),
+            note(205500, BULWARK, "sg.breathhit", "none"),
+            hit(205570, breath, 73064, 3000),
+            note(206000, MEND, "sg.spike", f"{BULWARK} with 48825 in 900 short 4000"),
+            hit(207000, 15000),
+            hit(208000, 9000),
+            {"t": 208000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA},
+            health(220000, 40),
+            {"t": 222000, "e": "end", "out": "wipe"},
+        ], key=lambda rec: rec.get("t", 0))
+
+    def test_section(self):
+        marks = sg.AHEAD_MARKS["25H"]
+        self.assertEqual(printed(sg.show_ahead, load(self.pull())), (
+            "HEALS AHEAD\n"
+            "    a tank dead within 4 s from 60% or more, the raid up  1 of 1 pulls, 1 deaths, 1 in the last phase, a "
+            f"breath in 1, a cast heal under way at the first hit in 0 [{marks['bursts']}]\n"
+            f"    a cast heal under way, last phase  33% of 3 swings, 0% of 1 breaths [{marks['last']}]\n"
+            f"    the same on the ground, spikes alone  0% of 1 swings, - of 0 breaths [{marks['ground']}]\n"
+            "    her breath against the size read as it began  1 landed at a median 90% of it, 0 over it [none over]\n"
+            "    healer mana  80% and the lowest healer's median 80% as the last phase starts, 40% and the lowest "
+            f"healer's median 40% at its 6th death or the end [{marks['mana']}]\n"
+            f"    deaths before the first tank's in the last phase  0.00 a minute [{marks['lost']}]\n"
+            "    heals ahead: 1 cast, 2.7 a minute; 1 through, 0 let go, 0 broken; the hit would have left a median "
+            "24%\n"
+            "    spike answers: Holy Shock 1; the tank a median 4k short\n"
+            "    cast ahead by  Mend 1\n"
+            "    3:28.000 Bulwark: 3 hits in 2.4 s for 48k, a breath in them; no cast heal under way at the first\n"))
+
+    def test_a_breath_past_its_read_size_is_counted(self):
+        self.assertIn("1 landed at a median 110% of it, 1 over it", printed(sg.show_ahead, load(self.pull(30000))))
+
+    def test_a_pull_without_a_last_phase_reads_its_ground(self):
+        records = [rec for rec in self.pull() if rec.get("txt") != "last"]
+        text = printed(sg.show_ahead, load(records))
+        self.assertIn("the same on the ground, spikes alone  25% of 4 swings, 0% of 1 breaths", text)
+        self.assertIn("healer mana  - as the last phase starts, - at its 6th death or the end", text)
+
+    def test_normal_has_its_own_marks_and_10_man_none(self):
+        for diff, size in ((1, "25N"), (0, "10N")):
+            records = [{**rec, "diff": diff} if rec.get("e") == "hdr" else rec for rec in self.pull()]
+            text = printed(sg.show_ahead, load(records))
+            with self.subTest(size):
+                self.assertEqual(sg.AHEAD_MARKS.get(size, {}).get("lost", "[was") in text, size == "25N")
 
 
 class Targets(unittest.TestCase):
@@ -1269,7 +1428,7 @@ class Guide(unittest.TestCase):
             "takes an air tomb 40 deg or more off her line to her tank and over 10 yd from it within 5 s, graded "
             "where one stands there 2 s after touchdown]\n"
             "  384 tomb spot      FAIL  0 of 2, 31.8-31.8 yd from her  [each last-phase tomb lands within 3 yd of "
-            "the one spot, 20 yd from her at 333 deg]\n"
+            "the one spot, 19 yd from her at 338 deg]\n"
             "  384 hide walk      n/a   no bot reached a tomb's shadow  [the median walk into the newest tomb's "
             "shadow of each role's last-phase Mystic Buffet hides is 15 yd or less]\n"
             "  384 moving         n/a   no bot sampled in a last phase  [each role's bots move 30% of the last phase "
@@ -1654,8 +1813,8 @@ class Guide(unittest.TestCase):
         return records + [her(209000), snap(210000, row(TOMB2, first)), snap(230000, row(TOMB3, second))]
 
     def test_last_phase_tombs_on_the_one_spot_pass(self):
-        records = self.last_tombs_at(spot(333, 20), spot(336, 21))
-        self.assertEqual(self.guide_line(records, "384 tomb spot"), (sg.PASS, "2 of 2, 20.0-21.0 yd from her"))
+        records = self.last_tombs_at(spot(338, 19), spot(341, 20))
+        self.assertEqual(self.guide_line(records, "384 tomb spot"), (sg.PASS, "2 of 2, 19.0-20.0 yd from her"))
 
     def test_last_phase_tombs_on_the_old_two_spots_fail(self):
         records = self.last_tombs_at(spot(320, 27), spot(35, 28))

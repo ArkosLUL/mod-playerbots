@@ -84,7 +84,10 @@ Position const& HealerStand(SgState const& st)
 
 Position const& MeleeStand(SgState const& st)
 {
-    return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastMelee : st.stands.melee;
+    if (st.phase != IccSindragosaPhaseId::Last)
+        return st.stands.melee;
+
+    return st.stands.cleaveOpen ? st.stands.lastCleave : st.stands.lastMelee;
 }
 
 Position const& HolderHealerStand(SgState const& st)
@@ -139,6 +142,18 @@ void NoteSgLeapFailed(PlayerbotAI* botAI)
 {
     if (SgBotState* bs = MutableBotOf(botAI))
         bs->coldLeapFailed = true;
+}
+
+void NoteSgHealAhead(PlayerbotAI* botAI, PredictiveHealing::HealAhead const& plan)
+{
+    if (SgState* st = sgStates.Find(botAI->GetBot()->GetInstanceId()))
+        PredictiveHealing::NoteAheadCast(st->prediction, botAI->GetBot(), plan);
+}
+
+void NoteSgSpikeHeal(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (SgState* st = sgStates.Find(botAI->GetBot()->GetInstanceId()))
+        PredictiveHealing::NoteSpikeCast(st->prediction, botAI->GetBot(), answer);
 }
 
 void SetSgWalkBooked(PlayerbotAI* botAI, Position const& spot)

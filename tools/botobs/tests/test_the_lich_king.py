@@ -43,6 +43,7 @@ WICKED = CREATURE | 980
 BOMB = CREATURE | 981
 SHAMBLING_B = CREATURE | 982
 SHAMBLING_C = CREATURE | 983
+VALKYR_C = CREATURE | 984
 BULWARK = 7801  # tank
 BASTION = 7802  # tank
 MEND = 7803     # healer
@@ -61,7 +62,7 @@ UNITS = ((GHOUL, 37695, "Drudge Ghoul"), (SHAMBLING, 37698, "Shambling Horror"),
 KEYS = ("lk.phase", "lk.tank", "lk.taunt", "lk.defensive", "lk.humancall", "lk.brake", "lk.addbrake",
         "lk.spiritbrake", "lk.spiritwait", "lk.infest", "lk.stand", "lk.plague",
         "lk.cure", "lk.enrage", "lk.stun", "lk.trap", "lk.silence", "lk.target", "lk.stack", "lk.defile",
-        "lk.defilerun", "lk.valkyr", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge",
+        "lk.defilerun", "lk.valkyr", "lk.focus", "lk.siphon", "lk.side", "lk.vile", "lk.harvest", "lk.bombdodge",
         "lk.cover", "lk.external")
 UNUSED_KEYS = ("lk.winterinbound", "lk.mtinbound", "lk.rangedinbound", "lk.sharedslot")
 DECLARED = {key: (probes.HOLDER, "ICCHelpers_LichKing.cpp:1") for key in KEYS + UNUSED_KEYS}
@@ -261,6 +262,8 @@ def phase_two() -> list[dict]:
         note(150000, ARCANE, "lk.brake", "1"),
         note(151000, ARCANE, "lk.brake", "0"),
         # Two Val'kyrs: Arcane and Shiv on the first, Bastion on the second.
+        note(150000, 0, "lk.focus", str(VALKYR_A)),
+        note(160000, 0, "lk.focus", "0"),
         note(150000, ARCANE, "lk.valkyr", tag("dps", VALKYR_A)),
         note(150000, SHIV, "lk.valkyr", tag("dps", VALKYR_A)),
         note(150000, BASTION, "lk.valkyr", tag("dps", VALKYR_B)),
@@ -1335,6 +1338,7 @@ def guide_pull(diff: int = 3) -> list[dict]:
         unit_row(10000, GHOUL, 495.0, -2120.0),
         unit_row(20000, GHOUL, 495.0, -2120.0),
         unit_row(151000, VALKYR_A, CENTRE[0] + 6.0, CENTRE[1]),
+        note(151000, ARCANE, "lk.valkyr", tag("edge", VALKYR_A)),
         cast(152000, ARCANE, 48020),
         cast(170000, LICH_KING, 72762, ARCANE),
         unit_row(171000, ARCANE, *west),
@@ -1415,8 +1419,8 @@ class Guide(unittest.TestCase):
             "    enrage        3 Enrages: stopped 1 (1 with a stun cast in it), tranquilized 1 (median 0.5 s), stunned 0,"
             " gone 0, open 1  [open 0]  FAIL\n"
             "    reaper swap   swapped on 1 of 2 Soul Reapers within 3 s  [every one]  FAIL\n"
-            "    reaper cover  1 of 2 Soul Reapers with an external (Pain Suppression 1); 1 lk.external note(s)"
-            "  [two thirds]  FAIL\n"
+            "    reaper deaths a tank dead within 10 s of 0 of 2 Soul Reapers with the raid up; externals"
+            " Pain Suppression 1  [0]  PASS\n"
             "    infest cover  1 of 2 Infests with a raid cooldown (Aura Mastery 1); 1 lk.cover note(s)  [half]  PASS\n"
             "    return cover  1 of 1 returns with a raid cooldown  [every one]  PASS\n"
             "    lust          phase one at 0:03.000; phase three none, not due before 10:03.000"
@@ -1430,9 +1434,9 @@ class Guide(unittest.TestCase):
             "    holder adds   0 Shambling turn(s) from the free tank onto the holder in phase one  [0]  PASS\n"
             "    winter adds   0 Shambling(s) alive into the first winter, 0 on anyone but a tank there, 0 alive into"
             " phase two  [on a tank, none into phase two]  PASS\n"
-            "    valkyr split  1 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  PASS\n"
             "    valkyr drops  1 died off the platform in phase two (Shiv)  [0]  FAIL\n"
-            "    valkyr drag   him a median 6.0 yd from the nearest Val'kyr in phase two  [10 yd or less]  PASS\n"
+            "    valkyr drag   him a median 6.0 yd from the Val'kyr called, else the nearest, in phase two"
+            "  [10 yd or less]  PASS\n"
             "    edge casters  1 of 1 Val'kyr waves with a Circle Teleport or Disengage back  [every wave]  PASS\n"
             "    push          41% at 4:50.000, phase two over 10.0 s later; 0 DPS still on a Val'kyr after it"
             "  [no bucket after 41%]  PASS\n"
@@ -1488,7 +1492,13 @@ class Guide(unittest.TestCase):
             "    413 mana      no healing paladin alive at the winter  [25%]  -\n"
             "    413 saves     no save on a tank in phase one  [0]  -\n"
             "    413 winter    the winter reached  [reached]  PASS\n"
-            "    413 raid      0 death(s) off the tanks in phase one  [4 or fewer]  PASS\n"))
+            "    413 raid      0 death(s) off the tanks in phase one  [4 or fewer]  PASS\n"
+            "    414 tanks     his tank 0, the free tank 0 dead in phase two with the raid up  [0]  PASS\n"
+            "    414 ahead     no hit of his of 25k in phase two  [60%]  -\n"
+            "    414 leftover  no Shambling alive in phase two  [0 killed]  -\n"
+            "    416 focus     nobody on a Val'kyr with a passenger  [80%]  -\n"
+            "    416 freed     nobody carried  [one, every one on normal]  -\n"
+            "    416 edge      nobody carried  [5 or fewer]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1590,8 +1600,15 @@ class Guide(unittest.TestCase):
         far = (CENTRE[0] + 20.0, CENTRE[1])
         records = guide_pull() + [unit_row(when, unit, *where) for when in (152000, 153000)
                                   for unit, where in ((LICH_KING, CENTRE), (VALKYR_A, far))]
-        self.assertIn("    valkyr drag   him a median 20.0 yd from the nearest Val'kyr in phase two  [10 yd or less]"
-                      "  FAIL\n", printed(lk.show_guide, load(records)))
+        self.assertIn("    valkyr drag   him a median 20.0 yd from the Val'kyr called, else the nearest, in phase two"
+                      "  [10 yd or less]  FAIL\n", printed(lk.show_guide, load(records)))
+
+    def test_the_drag_is_judged_on_the_valkyr_called(self):
+        near, far = (CENTRE[0] + 4.0, CENTRE[1]), (CENTRE[0] + 20.0, CENTRE[1])
+        records = guide_pull() + [note(151500, 0, "lk.focus", str(VALKYR_B)), note(154000, 0, "lk.focus", "0")]
+        records += [frame(when, ((LICH_KING, CENTRE, 0, 50.0), (VALKYR_A, near, 0, 100.0), (VALKYR_B, far, 0, 100.0)))
+                    for when in (152000, 153000)]
+        self.assertIn("him a median 20.0 yd from the Val'kyr called", guide_line(records, "valkyr drag"))
 
     def test_a_wave_with_no_return_fails_the_edge_casters(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48020)]
@@ -1601,14 +1618,18 @@ class Guide(unittest.TestCase):
     def test_a_wave_the_wipe_cut_off_is_not_judged(self):
         records = guide_pull() + [unit_row(498500, VALKYR_B, CENTRE[0] + 6.0, CENTRE[1])]
         self.assertIn("    edge casters  1 of 1 Val'kyr waves with a Circle Teleport or Disengage back"
-                      " (1 cut off by the wipe or with no warlock or hunter left)  [every wave]  PASS\n",
+                      " (1 cut off by the wipe, without a walk out or with no warlock or hunter left)  [every wave]  PASS\n",
                       printed(lk.show_guide, load(records)))
 
     def test_a_wave_with_its_casters_dead_is_not_judged(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48020)]
         records.append(unit_row(150000, ARCANE, *spot(90, 30), health=0.0))
-        self.assertIn("    edge casters  no Val'kyr wave to judge (1 cut off by the wipe or with no warlock or hunter"
-                      " left)  [every wave]  -\n", printed(lk.show_guide, load(records)))
+        self.assertIn("    edge casters  no Val'kyr wave to judge (1 cut off by the wipe, without a walk out or with"
+                      " no warlock or hunter left)  [every wave]  -\n", printed(lk.show_guide, load(records)))
+
+    def test_a_wave_nobody_walked_out_for_is_not_judged(self):
+        records = [rec for rec in guide_pull() if not str(rec.get("txt", "")).startswith("edge ")]
+        self.assertTrue(guide_line(records, "edge casters").endswith("  -"))
 
     def test_no_warlock_or_hunter_reads_a_dash(self):
         records = guide_pull()
@@ -1653,18 +1674,6 @@ class Guide(unittest.TestCase):
         records = guide_pull() + [note(291000, ARCANE, "lk.valkyr", tag("dps", VALKYR_B)),
                                   note(296000, ARCANE, "lk.valkyr", "none")]
         self.assertIn("; 1 DPS still on a Val'kyr after it  [no bucket after 41%]  FAIL\n",
-                      printed(lk.show_guide, load(records)))
-
-    def test_melee_on_two_valkyrs_fails_the_split(self):
-        records = guide_pull() + [note(150000, ARKOS, "lk.valkyr", tag("dps", VALKYR_A)),
-                                  note(155000, SHIV, "lk.valkyr", tag("dps", VALKYR_B))]
-        self.assertIn("    valkyr split  0 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  FAIL\n",
-                      printed(lk.show_guide, load(records)))
-
-    def test_melee_and_ranged_on_one_valkyr_while_another_is_called_fails_the_split(self):
-        records = guide_pull() + [note(150000, MEND, "lk.valkyr", tag("stun", VALKYR_B)),
-                                  note(152000, MEND, "lk.valkyr", "none")]
-        self.assertIn("    valkyr split  0 of 1 waves with melee on one Val'kyr and ranged on one  [every wave]  FAIL\n",
                       printed(lk.show_guide, load(records)))
 
     def test_a_stun_past_the_push_is_no_bucket(self):
@@ -2680,6 +2689,110 @@ class Ahead(unittest.TestCase):
         line = guide_line(short_pull(), "413 ahead")
         self.assertTrue(line.endswith("-"))
         self.assertTrue(guide_line(short_pull(), "413 winter").endswith("FAIL"))
+
+
+def two_pull(*records: dict) -> list[dict]:
+    """Phase one to 30 s, then phase two to the pull's end at 90 s."""
+    return short_pull(note(30000, BULWARK, "lk.phase", "two"), *records)
+
+
+class PhaseTwo(unittest.TestCase):
+    def lines(self, *records: dict) -> list[str]:
+        return lk.two_text([lk.two_row(load(two_pull(*records)))])
+
+    def test_a_heal_under_way_at_his_hits_and_his_soul_reaper(self):
+        reaper = {**struck(45000, BULWARK), "sp": 73799}
+        out = self.lines(heal_cast(39500, BULWARK), struck(40000, BULWARK), struck(42000, BULWARK),
+                         heal_cast(44500, BULWARK), reaper, struck(46000, BASTION, source=RAGING),
+                         struck(20000, BULWARK))
+        self.assertEqual(out[1], "a cast heal under way at 50% of his 2 hits of 25k or more on his tank, 100% of 1 Soul"
+                                 " Reapers, 0% of 1 on the free tank")
+
+    def test_each_phase_counts_its_own_heals_ahead_and_saves(self):
+        records = two_pull(*(rec for when in (20000, 40000) for rec in (
+            note(when, MEND, "lk.ahead", f"cast {BULWARK} by {counter(LICH_KING)} size 41000 left 22"),
+            note(when + 500, BULWARK, "lk.save", f"death 871 by {BULWARK}"),
+            note(when + 600, MEND, "lk.spike", f"{BULWARK} with 48825 in 900 short 5000"))))
+        trace = load(records)
+        for told in (lk.ahead_text([lk.ahead_row(trace)]), lk.two_text([lk.two_row(trace)])):
+            self.assertTrue(told[0].startswith("heals ahead: 1 cast"))
+            self.assertTrue(told[2].endswith("a median 5k short"))
+            self.assertTrue(told[3].startswith("saves: death 1;"))
+        self.assertIn("  phase two, heals ahead: 1 cast", printed(lk.show_ahead, trace))
+
+    def test_a_tank_death_counts_while_the_raid_is_up_and_names_the_soul_reaper(self):
+        died = [aura(50000, BASTION, 73799), blow(58000, BULWARK, LICH_KING)]
+        self.assertTrue(self.lines(*died)[4].startswith(
+            "tank deaths with the raid up: his 1 in 1 of 1 pull(s), 1 within 10 s of a Soul Reaper, the free one 0 in 0;"))
+        self.assertTrue(guide_line(two_pull(*died), "414 tanks").endswith("FAIL"))
+        self.assertIn("a tank dead within 10 s of 1 of 1 Soul Reapers", guide_line(two_pull(*died), "reaper deaths"))
+        late = [blow(40000 + index, guid, LICH_KING) for index, guid in enumerate((MEND, SHIV, ARCANE))] + died
+        self.assertTrue(guide_line(two_pull(*late), "414 tanks").endswith("PASS"))
+        self.assertTrue(guide_line(two_pull(*late), "reaper deaths").endswith("PASS"))
+
+    def test_a_leftover_shambling_and_who_it_killed(self):
+        beside = spot(0, 20)
+        rows = [frame(when, ((SHAMBLING, beside, victim, 40.0),))
+                for when, victim in ((31000, SHIV), (36000, BASTION), (37000, BASTION), (38000, SHIV), (39000, BASTION))]
+        self.assertEqual(self.lines(*rows, blow(38500, SHIV, SHAMBLING))[5],
+                         "leftover Shamblings: 1 in 1 pull(s), on the free tank 75% of the time, 1 killed by one")
+        self.assertTrue(guide_line(two_pull(*rows), "414 leftover").endswith("PASS"))
+        self.assertTrue(guide_line(two_pull(*rows, blow(38500, SHIV, SHAMBLING)), "414 leftover").endswith("FAIL"))
+
+
+def carried(valkyr: int, guid: int, start: int, stop: int) -> list[dict]:
+    return [cast(start, guid, 68985, valkyr), aura(start, guid, 68985), aura(stop, guid, 68985, 1)]
+
+
+def aimed(when: int, *rows: tuple) -> dict:
+    """A snapshot of `(guid, target, moving)` members."""
+    return {"t": when, "e": "snap", "u": [[guid, *CENTRE, 840.86, 0.0, 100.0, 0.0, target, moving, 0, 0, 0, 1, 0.0]
+                                          for guid, target, moving in rows]}
+
+
+def wave_pull() -> list[dict]:
+    """The first Val'kyr lets Mend go at half her health over the floor, the second carries Shiv over the edge."""
+    return two_pull(
+        frame(40000, ((VALKYR_A, CENTRE, 0, 100.0), (VALKYR_B, CENTRE, 0, 100.0))),
+        *carried(VALKYR_A, MEND, 42000, 50000), *carried(VALKYR_B, SHIV, 43000, 62000),
+        aimed(45000, (ARCANE, VALKYR_A, 1), (ARKOS, VALKYR_A, 0), (SHIV, VALKYR_B, 0)),
+        aimed(46000, (ARCANE, VALKYR_A, 0), (ARKOS, VALKYR_B, 0)),
+        aimed(47000, (ARCANE, VALKYR_A, 0), (ARKOS, LICH_KING, 0)),
+        frame(49500, ((VALKYR_A, spot(0, 40), 0, 45.0), (VALKYR_B, spot(120, 20), 0, 90.0))),
+        frame(61500, ((VALKYR_B, spot(120, 58), 0, 80.0),)),
+        blow(64000, SHIV, VALKYR_B), cast(48000, ARCANE, 12042), cast(70000, ARCANE, 12472))
+
+
+class Carries(unittest.TestCase):
+    def test_the_figures(self):
+        self.assertEqual(lk.carry_text([lk.carry_row(load(wave_pull()))]), [
+            "Val'kyrs, first wave: 1 of 2 let go at half her health; by pull 1 in 1",
+            "Val'kyrs, every wave: 1.0 a pull over the edge (melee 1), 1 of 2 passengers lived; a median 19.0 s carried,"
+            " she at a median 80% as she lets go",
+            "damage dealers while one is carried: 83% on a Val'kyr, 80% of them on the same one, 17% on him; walking"
+            " melee 0%, ranged 33%; damage cooldowns 1.0 a pull then, 1.0 else in phase two"])
+
+    def test_the_guide_lines(self):
+        self.assertTrue(guide_line(wave_pull(), "416 freed").endswith("PASS"))
+        self.assertTrue(guide_line(wave_pull(), "416 focus").endswith("PASS"))
+        self.assertTrue(guide_line(wave_pull(), "416 edge").endswith("PASS"))
+        normal = wave_pull()
+        normal[0] = {**normal[0], "diff": 1}
+        self.assertTrue(guide_line(normal, "416 freed").endswith("FAIL"))
+
+    def test_a_valkyr_twenty_seconds_later_is_the_next_wave(self):
+        later = wave_pull() + [frame(65000, ((VALKYR_C, CENTRE, 0, 100.0),)), *carried(VALKYR_C, ARCANE, 67000, 89000),
+                               {"t": 1, "e": "unit", "g": VALKYR_C, "en": 36609, "n": "Val'kyr Shadowguard"}]
+        self.assertEqual([row["wave"] for row in lk.carry_rows(load(later))], [1, 1, 2])
+
+    def test_no_passenger(self):
+        self.assertEqual(lk.carry_text([lk.carry_row(load(two_pull()))]), ["Val'kyrs: nobody carried"])
+        self.assertIsNone(lk.carry_row(load(short_pull())))
+
+    def test_the_aims_carry_both(self):
+        told = lk.aims_text([lk.aims_row(load(wave_pull())), lk.aims_row(load(short_pull()))])
+        self.assertTrue(any(line.startswith("phase two, tank deaths") for line in told))
+        self.assertTrue(any(line.startswith("Val'kyrs, first wave: 1 of 2") for line in told))
 
 
 class EveryView(unittest.TestCase):

@@ -531,32 +531,50 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   one leaves an MKV no player opens.
 - **Output** in `D:\OBSRecordings\raid-pov\<boss>-<diff>-<date>-<view>\`,
   per pull from 10 s before the pull to 5 s after its end, with a chapter per
-  phase change and death: `pullN.mp4` with the text burnt in, the one to
-  watch, as VLC on the iPad draws no ASS subtitles; `pullN.mkv` with them
-  switchable; `pullN.ass`; `index.md` with each death's video time. Traces
-  match the run through `pools.rows_for_run`, trace time maps through the
-  container clock offset (`docker exec ac-worldserver date`, bracketed by
-  host time). The raw capture is deleted only once every pull cut cleanly;
-  the recorder deletes nothing else and touches nothing outside `raid-pov`.
-  `pov.py subs <folder>` rewrites subtitles, chapters and the MP4 after a
-  `subtitles.py` change.
+  phase change and death: `pullN.mp4` with text and overhead marks burnt in,
+  the one to watch, as VLC on the iPad draws no ASS subtitles; `pullN.mkv`
+  with the text switchable over a clean picture; `pullN.ass`; `index.md` with
+  each death's video time. The raw capture is deleted only once every pull
+  cut cleanly; the recorder deletes nothing else and touches nothing outside
+  `raid-pov`. `pov.py subs <folder>` rewrites subtitles, chapters and the MP4
+  after a `subtitles.py` or `overhead.py` change.
+- **Matching the trace:** traces match the run through `pools.rows_for_run`,
+  trace time maps through the container clock offset (`date` in one open
+  `docker exec` shell, bracketed by host time; an exec per reading is ~70 ms
+  off). A trace start cut to the second (`hdr.ts`, [RaidObs](observability.md))
+  is completed from the file's closing time; `index.json` keeps it as
+  `start_ms`.
 - **Subtitles** (`tools/botobs/raidobs/subtitles.py`): top, boss health and
   phase, boss casts with a cast time, deaths with their cause, camera
   switches (`raid.pov`); bottom, the followed bot's casts with a cast time
   and its spells on raid members, with targets, its moves with `move.by`,
   its health. Never the action stream. A damage dealer's instants on enemies
   never show: the trace has no row for them.
-- **Overhead marks** (`raidobs/overhead.py`), in the overhead view's
-  subtitles only: over each bot's model a dot in its class colour, grey once
-  dead, labelled with its spec from the trace's `s` (feral: Bear when
-  tanking, else Cat; before v20 its role). Bots within 24 px share one label,
-  and so do groups whose labels would overlap (width estimated per letter);
-  a label too wide for its side slides back into the frame.
+- **Overhead marks** (`raidobs/overhead.py`), in the overhead view's MP4
+  only, as subtitles hold no pictures: on each bot its spec's icon from the
+  trace's `s` (feral: bear when tanking, else cat), bordered in its class
+  colour, grey once dead; before v20 a plain square in that colour. Icons of
+  a tight group overlap, tanks on top: moved apart, they'd no longer show
+  where the bots stand.
+  - `specicons.py` reads the icons from the client's `locale-enus.mpq` and
+    caches them in `%LOCALAPPDATA%\raid-pov\icons\`; Blizzard's art never goes
+    into the repo. ffmpeg moves one `overlay` per bot by the `sendcmd`
+    schedule in `pullN.marks.txt`.
   - Positions are projected through DC's camera: `--at`, else the main
     boss's spawn (world DB `creature`), raised by the height and facing that
-    orientation; saved view 4's distance and pitch from the camera account's
-    `config-cache.wtf` (keep its yaw at 0); a 1408 px focal length, measured
-    on Marrowgar's floor.
+    orientation; saved view 4's distance, pitch and yaw from the camera
+    account's `config-cache.wtf`; a 1408 px focal length, measured on
+    Marrowgar's floor.
+  - In some rooms (Sindragosa, Putricide, the Blood Princes) the client holds
+    the eye 0-3 yd above the camera's body, not the saved distance, though
+    navprobe `los` finds nothing above it. So `eyefit.py` measures the eye
+    once per recording: the distance and sideways shift that put bots
+    standing still on what differs from the frames' median. The saved view
+    stays unless another scores 5% better, and, with a note, when too few
+    stand still or the host's Python lacks numpy or cv2 (the icons need
+    Pillow).
+  - Characters run a median 100 ms ahead of the trace (-40 to 220 by
+    recording), so the marks do too (`MARK_LEAD_MS`).
   - DC centres on the boss nearest the tank: where that isn't the main
     boss's spawn (a council), set `OVERHEAD` or `--at`.
   - `index.json` keeps the camera as `overhead`; `pov.py subs --camera
@@ -564,7 +582,8 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
 - **iPad:** `povserve.py` (port 8770, read-only, that folder only, Range
   answers for seeking) serves the pages of `povpage.py`, with VLC links
   (`vlc-x-callback://`), the only way to play a pull that has just an MKV:
-  - `/`: the bosses, plus each camera's live stream (`/?live=<camera>`);
+  - `/`: the bosses by raid (the scenario's prefix, `RAIDS` in `povpage.py`),
+    plus each camera's live stream (`/?live=<camera>`);
   - `/?boss=<slug>`: its recordings, newest first, with a chart of deaths;
   - `/?watch=<folder>&pull=<n>`: the MP4, each death a link to 5 s before it.
 

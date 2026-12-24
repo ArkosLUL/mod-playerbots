@@ -32,6 +32,8 @@ protected:
         walking = false;
         detouring = false;
     }
+    bool WalkLeg(Position const& leg, Position const& goal, MovementPriority priority);
+    bool StopWalk();
     Position NextLeg(Position const& goal, bool* blocked = nullptr);
 
 private:
@@ -42,6 +44,7 @@ private:
     bool walking = false;
     Position detour;
     bool detouring = false;
+    uint32 legMs = 0;
 };
 
 class IccBqlDodgeAction : public IccBqlWalkAction
@@ -59,6 +62,15 @@ public:
     static constexpr char const* Name = "icc bql vampiric bite";
 
     IccBqlBiteAction(PlayerbotAI* botAI) : IccBqlWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBqlBiteMeetAction : public IccBqlWalkAction
+{
+public:
+    static constexpr char const* Name = "icc bql bite meet";
+
+    IccBqlBiteMeetAction(PlayerbotAI* botAI) : IccBqlWalkAction(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

@@ -49,15 +49,19 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
   any route. Nitro Boosts or Regurgitated Ooze (20 s, -50%) save a chase.
   Caught at s stacks, Expunged Gas hits the raid for the per-stack amount
   (25N 1.5k) times s(s+1)/2. A cloud re-picks 1 s after a catch, a bloat run
-  out or a kiter's death. What wiped 25H on `910f38ce5`: 28 of 294 chases
-  caught, 302 dead; 19 after 35% (of 93), 5 in the 80% transition, 4 in P2.
+  out or a kiter's death. On `18506d3c4` 25H caught 17 of 256 chases, 13 of
+  130 slowed ones in the heroic transitions, 208 dead.
+- P3 floor: on 25N a pair of slimes every 35 s, 27.5 yd at most, leaves 36% dry
+  90 s into P3, 18% at 120 s, cut into parts from about 60 s in. A slime tick
+  lands for a median 3.8k (25N), 5.3k (25H).
 - Energy: an eat gives 4 for about 4.85k (25N) or 6.2k (25H) of puddle
   damage, 1.1 s a bite, a spit costs 45; its health never fell under 71% in
   20 traces. A pair takes 6-8 of a cycle's 14 eats. With no slime down
   nothing refills it: under 45 at 27 of 84 P2 picks and 35 of 56 after 35%.
 - Gate (37%, heroic 84%): an add lives a median 24-28 s, dying 7-16 s before
-  the next experiment; a hold leaks 1-2.4%. Both leads read his own loss
-  over the last 20 s the raid was on him (341, 360).
+  the next experiment. A hold leaks 0.25% in 3 s, then 0.03% (25N) to 0.045%
+  (25H) a second. Both leads read his own loss over the last 20 s the raid
+  was on him (341, 360).
 - Add health: ours 1.14-1.34x the videos', him 1.24-1.30x (boss doc).
 - Abomination: Mutated Transformation hits all but the driver every 2 s
   (25N 2.9k, 25H 4.4k); a new one starts at 0 energy.
@@ -66,35 +70,36 @@ tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 - Healers: never short of mana. Mutated Plague: 180 s, removal heals him
   per stack.
 
-### Status on the newest build (`910f38ce5`, round 36's code)
+### Status on the newest build (`18506d3c4`, round 37's code)
 
-Clean kills of 10, closest wipe; `0da797d16` in brackets.
+Clean kills of 10, closest wipe; `910f38ce5` in brackets.
 
 | Design | 25N | 25H |
 |---|---|---|
-| A | 9/10, 51% (7) | 2/10, 18% (1) |
-| B | 7/10, 1.5% (4) | 2/10, 6.3% (1) |
-| C | 9/10, one kill with 9 deaths (9) | 4/10, 8.2% (0) |
+| A | 8/10, 7.3% (9) | 2/10, 2.3% (2) |
+| B | 8/10, 5.7% (7) | 3/10, 7.9% (2) |
+| C | 9/10, one kill with 8 deaths (9) | 3/10, 27.8% (4) |
 
-25N 26 kills, median 7:44; 25H 8, median 8:12, 8 wiping at 71-78%, 1 in
-P2, 13 from 35% on. 10-man unchecked.
+25N meets the kill rule: 26 kills, median 7:45, its 4 wipes in P3; 25H 10,
+median 7:46, 11 wiping at 31-34%, 3 at 72-79%, 5 in P3. 10-man unchecked.
 
 ### Open failures, ranked
 
-Pulls missed by `--guide` on `910f38ce5` (25N, 25H). Lines 374-380 were added
-in round 37 and read tactics that build doesn't have (Round 37's table).
+Pulls missed by `--guide` on `18506d3c4` with round 38's reader (25N, 25H).
 
-1. **Clouds catching kiters** (25H): 378 kited 23 (2, 21), 375 energy at
-   picks 31 (2, 29), 237 kited through 12, kiters healed 11: 375-378.
-2. **379 round a slime** 56 (28, 28), **361 still** 56 (26, 30), 362 reach
-   36 (21, 15).
-3. **364 first damage** 52 (24, 28), 345 circle 47 (27, 20), tank first at
-   the pull 10 (6, 4).
-4. 344 Rejuvenation 36 (19, 17); 341 25 (25H); no add at a transition 23
-   (6, 17).
-5. 240 Blink 14 (6, 8), plague holders healed 9 (6, 3), 239 by his table 9
-   (8, 1), Divine Sacrifice 9 (4, 5), 303 7 (25H), off-tank in taunt
-   range 5; seven lines 1-3; 252, rides, covers, pets, hands, feign 0.
+1. **361 still** 44 (14, 30): 25H 18-31% moving, 85-151 yd a minute.
+2. **Kites**: 378 keep their way 40 (18, 22), 414 32 (9, 23), 378 kited 17
+   (1, 16), kiters healed 11 (25H): round 38's fix.
+3. **P3 race** (no line): 25H icch1, 7, 8, 15, 17 and all 25N wipes: tanks
+   die or the dry floor runs out. Pockets fixed in round 38; the rest open.
+   Plague holders healed 13 (5, 8).
+4. 376 near the spawn 23 (11, 12), median 8-17 yd off; 344 19 (9, 10);
+   379 18 (13, 5): round 38's fix.
+5. 375 energy 10 (3, 7), no add at a transition 10 (2, 8), 341 8 (25H).
+6. 380 Unbound Plague deaths 7 (25H), 364 7 (1, 6), 240 Blink 7 (3, 4),
+   off-tank reach 7 (3, 4), 239 5, 242 slash 5; eight lines 1-4; the rest 0.
+7. Eruptions killing players before a wipe: 19 of 441 (25H), most with 2-9
+   sharers and the victim 30+ yd from the ranged, several with 2+ oozes up.
 
 ### Fixes
 
@@ -103,9 +108,10 @@ in round 37 and read tactics that build doesn't have (Round 37's table).
 | 1-28 | Bookings, cloud spits, stackers stay, the video and animated guides (62, 235-242), covers, heals, kite walks, slot healers, 217, 252, the slash, a P3 tank back into taunt range, 271, 281, the meal spot, the driver's drink, 296; 280, the onward leg and round 28's look-ahead backed out | hold (history); 235-238's spots, pre-stack and pack replaced (37) |
 | 29-33 | 303, 306, 316, the ooze stack point clear of gas, blasts and goo; 317 (replaced by 331), 318, 320; the stack's step-out and walk-in | hold (history); 320 amended by 375 |
 | 34 | 325: one saved puddle from 84%; 330: the 80% pre-stack on the disc; 331: the gate from 37% | 331 holds; 325 replaced by 375, 330 by 365 |
-| 35 | 341-345 | 343 holds; 342's meal drag replaced by 376; 344, 345, 341 open |
-| 36 | 360, 361, 362 (c), 364, 365; the pet hold | 365 and the pet hold hold; 360-362 moved, not done; 364 failed (Round 37) |
-| 37 | 374-380; the pre-pull circle (Round 37) | pending |
+| 35 | 341-345 | 343, 345 hold; 342's meal drag replaced by 376; 344, 341 open |
+| 36 | 360, 361, 362 (c), 364, 365; the pet hold | hold but 361 and 360's 25H; 364 fixed by 374 |
+| 37 | 374-380; the pre-pull circle | 374, 375, 377, 380, 342, 362, the circle hold; 376 mostly; 378 and 379 fixed again (Round 38) |
+| 38 | 414 (l), the kite planner, slimes closing round a bot, the walk stall, Killing Spree, the gate's last percent (Round 38) | pending |
 
 ### Rejected
 
@@ -128,6 +134,9 @@ in round 37 and read tactics that build doesn't have (Round 37's table).
 - Wider P3 reach rings (24); a slowed kite ranking an onward slowed leg
   first (25-26); a new spot reading uneaten puddles 15 s on (28).
 - Melee hitting a cloud only when near or slowed (363, the user's no).
+- A wider route search (72 routes a leg against 24) in the replay: no gain
+  (38). Opening margin 5 to 7 yd (38): his first target comes from the
+  engage, 52 yd off, not from standing close.
 - Him tanked on the disc (362 (b)); waiting for every blessing before the
   opening (36): 29 of 60 pulls began with the raid at the entrance.
 
@@ -145,10 +154,12 @@ in round 37 and read tactics that build doesn't have (Round 37's table).
 - P1-P2 he is held near the green ooze's spawn by the saved slime's edge,
   not strictly, stepping off slimes and bombs (376, replacing 236's spot 22
   and 342's drag); melee on his far side out of the slime (342).
-- No waiting spot at 80% (365) or 35% (377); melee on a new cloud 1.5 s, the
-  cloud kited by the stack (237).
-- The kiter plans its whole route and keeps it (378); boosts only with the
-  cloud within about 8 yd, lane may tune (343).
+- No waiting spot at 80% (365) or 35% (377); melee on a new cloud 1.5 s
+  (237).
+- The kiter plans its whole route and keeps it (378), 15 yd off the group on
+  the green ooze and never turning back at its cloud, in heroic transitions
+  too (414 (l), replacing 237's kite by the stack); boosts only with the
+  cloud close, 12 yd now, lane may tune (343).
 - Bots walk round a slime in one go (379).
 - P3 by his table (239), no stack: places as in P1-P2 (380), the plague
   passed from the 8th second (6-10, lane may tune) in every phase; Pain
@@ -185,103 +196,81 @@ in round 37 and read tactics that build doesn't have (Round 37's table).
 None: 361's places after an eruption stay (the user's look at 38's wait) and
 380 dropped the P3 pack.
 
-## Round 37 (build `910f38ce5`, round 36's code; user-ordered)
+## Round 38 (build `18506d3c4`, round 37's code; user-ordered: 414 (l))
 
-**Read:** `w204-professor-putricide-25h-job1.md`, `-25n-job2.md` (30 + 30
-pulls), `--guide`, `--catches`, `--steps` over every trace; decisions
-374-380; the core script.
+**Read:** `w205-professor-putricide-25h-job1.md`, `-25n-job2.md` (30 + 30
+pulls); `--guide`, `--catches`, `--gate`, `--steps` over all 60 traces; the
+25H recordings `631_3_professor-putricide_1798106806` (pull 1) and
+`_1798107385` (pull 2).
 
-**Deaths:** 25H Expunged Gas 301 (18 pulls), his melee 129, Eruption 101,
-Mutated Plague 47, Transformation 39, Bloat 31, Unbound Plague 19, Slime
-Puddle 9; 25N his melee 68, Mutated Slime 27, Mutated Plague 26, Expunged
-Gas 14.
+**Deaths:** 25H Expunged Gas 256 (14 pulls), melee 100, Eruption 93 (18),
+Mutated Plague 66 (5), Slime Puddle 44 (43 in P3), Transformation 36, Bloat
+19, Unbound Plague 14; 25N melee 62, Mutated Slime 51 (P3), Mutated Plague 18.
 
-**Verdict on round 36** (`0da797d16` in brackets):
-- 365: the 80% transition's first 50 s killed 186 (259): holds.
-- Pet hold: first target no tank in 10 pulls (51): holds; players taking
-  him over 3 pulls fired its back-out, the margin 3 to 5 yd (now 374's).
-- 361: moving 18% (25N) and 29% (25H), 90 and 138 yd a minute (30, 38; 135,
-  172); 362 reach 83% and 84.5% (57, 62): moved, not done.
-- 360: no add at a transition 25N 6 (13), 25H 17 (19).
-- 364: failed. First damage 5.6 s as before; the readiness waited for
-  blessings, so the raid stood at the entrance in 29 of 60. No other
-  back-out fired (Mutated Slime 27, bomb and goo deaths 18).
-- Clean: 25N A 9, B 7, C 9; 25H A 2, B 2, C 4.
+**Verdict on round 37:** 374 (on W 60 of 60, first damage inside 4.5 s in 53),
+375's wall slime, 377, 380, 342, 362 and the circle hold; 376 in 37 of 60; 378
+halved the catches (17 of 256, 28 of 294), not in the heroic transitions; 379
+holds but for P3. Fired back-outs, none taken:
+- Opening margin: a healer or ranged bot first in 14 pulls, for 0.2-2 s from
+  52 yd, nobody hit before the tank had him. The reader now says so.
+- Saved slime cap: all but 1 of the 95 slime deaths are P3 pairs.
+- Kite hold +4 yd: the slowed catches (15) have the causes below.
 
-**From the core script:** nothing hits the raid as a whole in the first
-10 s (State). Two slimes at 6 yd: the stand ends within 200 ms of the first
-one's landing and 6 yd take 1-1.3 s, so about one tick of each (25H 14k,
-25N 11k), fanning over the open half to places 10.75 yd off, 13.75 off the
-saved one.
+**Root causes and fixes** (`src/Ai/Raid/ICC/Putricide/`):
+1. **Kiter thrown or led back** (13 slowed catches in the transitions).
+   `ChaseFor` drew the route to the ooze stack at 0.1 a yard, up to 24 cost
+   against 12 for a catch, and `DangersFor` skipped the eruption. icch28 4:36
+   thrown from a 31 yd gap to 10; icch22 5:23 and icch4 5:13 thrown aside,
+   then walked back into it. Now 15 yd off every other rooted victim, 4 a
+   second, in every phase; a leg at a cloud under 30 yd off costs up to 6.
+2. **Hopeless route kept.** One planned before the spit landed had gap 0, so
+   `RouteKept` never dropped it: icch5 5:41 turned from 27 yd into the cloud.
+   A route under 16 yd is planned again every 400 ms, the safer kept.
+   Caught routes now score by how late.
+3. **Boost** assumed for the whole route (pull 1, 8:09-8:18: turned past the
+   cloud, Nitro ended, caught) and fired at 9.5-10 yd, the catch's distance.
+   Now 7 yd/s once it ends; used from 12 yd (343, lane may tune).
+4. **Pull 2, 4:57 of the video: Killing Spree, not an eruption.** Icijaf cast
+   it 0.7 s before the bloat landed; it dragged him back every 0.5 s, then
+   his kite walk was refused as a duplicate for 2.5 s: `WalkTo` restarted the
+   stall clock at each refusal. Caught at 9 stacks, 22 dead. The spree is
+   blocked while a cloud picks and for the kiter; the clock runs from the
+   last accepted walk.
+5. **P3 pockets** (all 4 25N wipes, icch1, 7, 17). Grown slimes closed round
+   the raid, `PpRoundPoint` fell back to the straight line and the dodge
+   turned it back: iccn4 25 alive at 8%, 5 healers and 10 ranged turning for
+   38 s, then his tank died and the plague healed him to 20%. `UpdatePpFloor`
+   maps the dry floor; places, and the P1-P2 hold point, leave ground about
+   to close (204 of 223 still had a dry way), a bot already shut in wades once
+   or stands and casts. His P3 spots don't read it.
+6. **Gate.** 14 experiment holds begun within 0.9% of the crossing all leaked
+   over it, 8 with an add up; pull 1 at 0.7% too, two oozes and a cloud. No
+   such hold within 1%.
 
-**Built, all seven, at every difficulty:**
-1. **374** `UpdateOpeningReady` (`PutricideTick.cpp:317`): no blessing wait.
-   `UpdateOpeningStand` (`PutricideStands.cpp:1133`): W for all, 0.3 yd.
-   `UpdateSpot` (:889): `pp.wall` to the first slime, 16 s at most.
-2. **375** `UpdateReserve` (`PutricideAbomination.cpp:266`), `Edible` (:65).
-   On normal the last eats start at the 37% gate: Tear Gas stuns the rider.
-   The driver keeps the ride through the heroic 35% transition.
-3. **376** `UpdateHold` (`PutricideStands.cpp:339`).
-4. **377** `AtPpTable` (`PutricideState.cpp:156`): to his table once he
-   drinks or fights again; the pre-stack is gone.
-5. **378** `PutricideKite.cpp`: `PlanRoute` (:326), `HoldsHere` (:439),
-   for a slowed cloud only: an unslowed one's kiter has its casts cut. In a
-   slowed catch the old code held from a 49 yd gap to 19, then `locked`.
-6. **379** `PutricideRound.cpp`, `RoundHold` (`PutricideStands.cpp:465`),
-   `LeavesStraight` (`PutricideDodge.cpp:79`).
-7. **380** `PlagueBounces`, the group and its slots are gone; the pass line
-   runs in P3 (the decision's assumption).
-8. **345**: the third warlock is always the Affliction one, channelling Ritual
-   of Souls: the duty asked `CanCastSpell`, false while it channels or walks
-   (`GetPpCirclePrepull`, `PutricideStands.cpp:1049`). Not the pet hold.
+**Replay** (`PlanRoute` in Python over the window's 387 chases, eruptions and
+slimes as traced), caught old and new: transitions slowed 23, 3 of 130; other
+slowed 6, 3 of 236; unslowed 21, 15 of 21. Seconds within 15 yd of the stack
+0.79, 0.36 a chase.
 
-**`--guide`, `910f38ce5` value (25H; 25N) and aim:**
+**Reader:** 414 replaces 237's kite line; 379 counts only turns by the dodge;
+374's slimes spare one drawn by a tank or the driver; 239's first swing is
+heroic only (Tear Gas); the first target passes when a tank has him before he
+hits anyone; `--steps` adds `pp.wade` and `closing`.
 
-| Line | Was | Aim |
-|---|---|---|
-| 374 on W at the pull, then to the first slime | 0 of 23; 0 of 24, 0% | all, 90%+ |
-| 374 Disengage, Blink before it | 0; 0 (nobody near him) | 0 |
-| 374 first slimes off W | 43.5, 50; 43, 46 yd | 8 at most |
-| 364 first damage | 5.6; 5.65 s | 4.5 |
-| Tank first (fails) | 4; 6 | 0 |
-| 375 wall slime alive to 35% | 0 of 30; 0 of 30 | all |
-| 375 picks under 45 energy, a pull | 2 of 8; 0 of 4 | 0 |
-| 376 within 12 yd of (4388, 3213) | 0%, 39 yd off; 0%, 38 | 50%+ |
-| 342 melee in a slime | 4%; 8% | 5% at most |
-| 377 raid from his table at 35% | 12 yd | 20+ |
-| 378 catches, their dead | 28, 302 (15 unslowed); 2, 17 | 0 |
-| 378 chases with no turn back | 78%; 86% | 80%+ a pull |
-| 379 turns; bot-seconds in streaks | 244, 121; 326, 159 | 40 s a pull |
-| 380 P3 length; raid damage a second | 91 s, 117k; 102 s, 178k | shorter |
-| 380 Unbound Plague deaths | 19, 3 pulls in P3 | 0 in P3 |
-| 345 circle (fails) | 20; 27 | 0 |
+**Next window should show** (25H, 25N; was): 414 fails 0 (23, 9); slowed
+transition catches 3 at most (13); Expunged Gas under 100 (256); 379 streaks
+40 s at most a pull (mean 30, 71; worst 403); no `Killing Spree` on a kiter;
+transitions with an experiment up 8 at most of 60 (10); 25N clean 25+, 25H 14+.
 
-**Next window should show** the aims above, 25H Ooze Eruption at most 101,
-Expunged Gas under 150, 25H clean 12+, 25N 25+.
+**Back-outs** (lane numbers):
+- Boost 12 yd: 8 if boosts are on cooldown for 5 unslowed chases it saved
+  before, or two uses a fight are spent on slowed clouds.
+- Eruption cost 4, toward cost 6: 2 and 3 if other slowed catches pass 5 (2).
+- Gate 1%: 0.5 if over 8 of 60 transitions meet an experiment's add.
+- Wades: if Slime Puddle and Mutated Slime deaths pass 44 and 51, the longest
+  wade 4 to 2 s; if the hold point moves over 20 (25N) or 25 (25H) times a
+  minute from 0:11 to 35% (`--spots`, 17 and 21 on `18506d3c4`), drop the
+  closing rule from `HoldFouled`, keep it for places.
 
-**Retunes and back-outs** (lane numbers):
-- Saved slime bitten from 7.5 to 5 yd: bite to 9 if the energy line fails
-  over 10 25H pulls with it alive; cap 20 to 15 if Slime Puddle passes 30
-  (25H 9) or 25N Mutated Slime 50 (27).
-- Hold gap 3.5 yd off its edge: to 6 if 342 fails over 15 pulls.
-- 376: 25H Eruption over 150 with the ooze's first eruption under 10 s: hold
-  him 10 yd toward the centre.
-- Opening margin 5 yd: 7 if a player but a tank is first in over 3 pulls,
-  with 345's circle spot 2 yd farther off: it lies 30 yd from him, and 23 of
-  aggro plus 7 would pin warlocks there.
-- Kite hold from 24 yd, kept to 16: both up 4 if slowed catches pass 10.
-- 380: Unbound Plague deaths in P3 over 10: receivers from the 6th second.
-- Kite planner cost: 12 legs, 24 routes; halve the beam if the map update
-  slows.
-
-**Navprobe before merge** (z 389.40; W done): the green spawn (4388, 3213)
-with stands 9.1 yd round it; hold points on the line from W, (4394.7, 3224.2)
-by a 5 yd slime, (4392.1, 3219.9) by a 10 yd one; tank and melee there
-(4402.5, 3219.5), (4386.9, 3228.9); places by W, (4390, 3225), (4404, 3222),
-(4390, 3240). All others derive at run time on `OnPpFloor`
-(`PutricideCommon.cpp:48`): 42 yd of the centre, or 20 of W half a yard
-inside its wall line.
-
-**Not changed:** `RedirectRunning` (shared `RaidOpener.cpp`) frees a rogue
-from the opener hold for Tricks on anyone, 33 of 60 pulls. **Shared code:**
-none; the ICC README's key list. **Questions:** none.
+**Navprobe:** none; every new point derives at run time on `OnPpFloor`.
+**Shared code:** none. **Questions:** none.

@@ -35,9 +35,10 @@ constexpr size_t HEALERS_FOR_TWO_AHEAD = 4;
 constexpr char const* BEACON = "beacon of light";
 constexpr char const* BEACON_TRIGGER = "beacon of light on tank";
 
-bool OnPlatform(Player* member)
+bool SaneOnPlatform(Player* member)
 {
-    return member && member->IsAlive() && YoggSaronRoomOf(member) == YOGG_SARON_ROOM_ARENA;
+    return member && member->IsAlive() && !member->IsCharmed() &&
+           YoggSaronRoomOf(member) == YOGG_SARON_ROOM_ARENA;
 }
 
 uint8 AheadRank(Player* healer)
@@ -146,7 +147,7 @@ void YoggSaronTickPrediction(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!OnPlatform(member) || member->GetMap() != bot->GetMap())
+        if (!SaneOnPlatform(member) || member->GetMap() != bot->GetMap())
             continue;
 
         fight.members.push_back(member);
@@ -169,7 +170,7 @@ void YoggSaronTickPrediction(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 
 Player* YoggSaronHealAheadTarget(PlayerbotAI* botAI, Player* bot, PredictiveHealing::HealAhead& plan, bool& hold)
 {
-    YoggSaronEncounterState const* state = OnPlatform(bot) && !bot->isMoving() ? YoggSaronStateOf(bot) : nullptr;
+    YoggSaronEncounterState const* state = SaneOnPlatform(bot) && !bot->isMoving() ? YoggSaronStateOf(bot) : nullptr;
     PredictiveHealing::HealAhead const* due =
         state ? PredictiveHealing::DueAhead(state->prediction, bot, hold) : nullptr;
     if (!due || !YoggSaronInPhase3(botAI) || BeaconFirst(botAI, bot))
@@ -177,18 +178,18 @@ Player* YoggSaronHealAheadTarget(PlayerbotAI* botAI, Player* bot, PredictiveHeal
 
     plan = *due;
     Player* target = ObjectAccessor::GetPlayer(*bot, plan.target);
-    return OnPlatform(target) ? target : nullptr;
+    return SaneOnPlatform(target) ? target : nullptr;
 }
 
 Player* YoggSaronSpikeHealTarget(PlayerbotAI* botAI, Player* bot, PredictiveHealing::SpikeAnswer& answer)
 {
-    YoggSaronEncounterState const* state = OnPlatform(bot) ? YoggSaronStateOf(bot) : nullptr;
+    YoggSaronEncounterState const* state = SaneOnPlatform(bot) ? YoggSaronStateOf(bot) : nullptr;
     PredictiveHealing::SpikeAnswer const* due = state ? PredictiveHealing::DueSpike(state->prediction, bot) : nullptr;
     if (!due || !YoggSaronInPhase3(botAI))
         return nullptr;
 
     answer = *due;
     Player* tank = ObjectAccessor::GetPlayer(*bot, answer.tank);
-    return OnPlatform(tank) && PredictiveHealing::InHealReach(bot, tank) ? tank : nullptr;
+    return SaneOnPlatform(tank) && PredictiveHealing::InHealReach(bot, tank) ? tank : nullptr;
 }
 }

@@ -28,6 +28,12 @@ bool IccBqlDodgeTrigger::IsActive() { return IsBqlInShadow(botAI); }
 
 bool IccBqlBiteTrigger::IsActive() { return GetBqlBiteTarget(botAI) != nullptr; }
 
+bool IccBqlBiteMeetTrigger::IsActive()
+{
+    Position spot;
+    return GetBqlBiteMeet(botAI, spot);
+}
+
 bool IccBqlShadowsTrigger::IsActive()
 {
     Position spot;

@@ -435,6 +435,8 @@ struct LateBot
     uint32 guard = 0;
     bool trapDue = false;
 
+    bool follow = false;
+    ObjectGuid edgeFor;
     bool edge = false;
     bool edgeValid = false;
     Position edgeSpot;
@@ -504,9 +506,8 @@ struct LateState
     bool spreading = false;
     std::unordered_map<ObjectGuid, Position> spreadSpots;
 
-    std::vector<ObjectGuid> carriers;
+    RaidObs::ObsValue<ObjectGuid> focus{"lk.focus"};
     bool push = false;
-    std::unordered_map<ObjectGuid, ObjectGuid> bucket;
     std::unordered_map<ObjectGuid, ControlCast> stunCast;
     std::unordered_map<ObjectGuid, ControlCast> slowCast;
     std::unordered_map<ObjectGuid, ObjectGuid> stunner;

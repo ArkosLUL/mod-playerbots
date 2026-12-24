@@ -17,6 +17,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 
 namespace IccSindragosa
 {
@@ -180,6 +181,9 @@ struct SgStands
     Position holderHealer;
     Position lastRaid;
     Position lastMelee;
+    Position lastCleave;
+    bool cleaveValid = false;
+    bool cleaveOpen = false;
     Position lastHolderHealer;
     Position farShadow;
     bool farValid = false;
@@ -206,6 +210,7 @@ struct SgState
 
     uint32 dutyMs = 0;
     bool dutiesRan = false;
+    uint32 lastCutMs = 0;
     IccSindragosaPhaseId phase = IccSindragosaPhaseId::Ground;
     Position anchor = ICC_SG_LAND;
     SgStands stands;
@@ -269,6 +274,7 @@ struct SgState
     bool coverLow = false;
     ObjectGuid newestTomb;
     RaidObs::ObsGuidSet tombBreak{"sg.tombbreak"};
+    RaidObs::ObsGuidSet tombHands{"sg.tombhands"};
     uint32 tombUntilMs = 0;
     uint32 tickMs = 0;
     RaidObs::ObsValue<uint32> tick{"sg.tick"};
@@ -285,6 +291,7 @@ struct SgState
     RaidObs::ObsValue<uint32> spare{"sg.spare"};
 
     RaidObs::ObsGuidMap<uint8> healer{"sg.healer"};
+    PredictiveHealing::Prediction prediction{"sg.ahead", "sg.spike"};
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
@@ -306,6 +313,8 @@ bool ColdLanding(SgState const& st, Creature* boss, uint32 now);
 bool FirstLanding(SgState const& st, uint32 now);
 void NoteSgSwapTaunt(PlayerbotAI* botAI);
 void NoteSgLeapFailed(PlayerbotAI* botAI);
+void NoteSgHealAhead(PlayerbotAI* botAI, PredictiveHealing::HealAhead const& plan);
+void NoteSgSpikeHeal(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer const& answer);
 void SetSgWalkBooked(PlayerbotAI* botAI, Position const& spot);
 bool GetSgWalkBooked(PlayerbotAI* botAI, Position& spot);
 

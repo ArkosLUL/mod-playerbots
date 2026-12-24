@@ -11,6 +11,7 @@
 #include <string>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "Creature.h"
@@ -39,12 +40,16 @@ namespace
 {
 constexpr float TOMB_FLOOR_PCT = 40.0f;
 constexpr float TOMB_WEAR_MARGIN_PCT = 25.0f;
+constexpr float TOMB_SPLASH_MARGIN_PCT = 10.0f;
 constexpr int32 TOMB_BREAK_LEAD_MS = 4000;
 constexpr int32 TOMB_BREAK_REACT_MS = 500;
 constexpr float TOMB_BREAK_MAX_MS = 9000.0f;
 constexpr int32 TOMB_GONE_LEAD_MS = 3500;
-constexpr float TOMB_BREAK_DPS_NORMAL = 6000.0f;
-constexpr float TOMB_BREAK_DPS_HEROIC = 7000.0f;
+constexpr float TOMB_FREE_DPS_MELEE = 3000.0f;
+constexpr float TOMB_FREE_DPS_RANGED = 1500.0f;
+constexpr float TOMB_HAND_DPS = 5000.0f;
+constexpr float TOMB_HAND_SLACK = 0.5f;
+constexpr int32 TOMB_HANDS_LEAST_MS = 1000;
 constexpr float AIR_TOMB_FLOOR_PCT_25 = 10.0f;
 constexpr float AIR_TOMB_FLOOR_PCT_10 = 15.0f;
 constexpr float AIR_BURST_SPARE_PCT = 15.0f;
@@ -98,6 +103,20 @@ bool DirectHit(SpellEffectInfo const& effect)
             return false;
     }
 }
+
+bool HitsTombs(Player* member) { return member->IsAlive() && !IsTombed(member) && IsRaidDpsBot(member); }
+
+float TombFreeDps(Player* member)
+{
+    return PlayerbotAI::IsRanged(member) ? TOMB_FREE_DPS_RANGED : TOMB_FREE_DPS_MELEE;
+}
+
+bool HandAble(SgState const& st, Player* member)
+{
+    SgBotState const* bs = BotOf(st, member);
+    return bs && IsDutyBot(member) && PlayerbotAI::IsRanged(member) && !IsBeaconed(member) && !bs->buffetTomb &&
+           !bs->cold && !bs->chilled && !bs->unchainedHeld;
+}
 }
 
 float HeldTombFloorPct(SgState const&, Map const* map, TombInfo const& tomb) { return TombFloorPct(map, tomb.air); }
@@ -126,10 +145,12 @@ float SgSpellRadius(SpellInfo const* info, Unit* caster)
     return radius > 0.0f ? radius : SPLASH_RADIUS_FALLBACK;
 }
 
-bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, Position const& landing, float radius)
+bool SgSplashesHeldTomb(std::vector<SgHeldTomb> const& held, SpellInfo const* info, Position const& landing,
+                        float radius)
 {
+    bool const lasts = !info || info->GetMaxDuration() != 0;
     for (SgHeldTomb const& tomb : held)
-        if (tomb.healthPct <= tomb.splashPct &&
+        if ((lasts ? tomb.worn : tomb.healthPct <= tomb.splashPct) &&
             tomb.pos.GetExactDist2d(landing) <= radius + SG_TOMB_REACH)
             return true;
 
@@ -164,10 +185,11 @@ void UpdateTombBreak(SgState& st, Player* bot, std::vector<Player*> const& membe
     if (!unit)
         return;
 
+    bool const pressing = tomb->danger || tomb->skulled;
     float dps = 0.0f;
     for (Player* member : members)
-        if (member->IsAlive() && !IsTombed(member) && IsRaidDpsBot(member) && PlayerbotAI::IsRanged(member))
-            dps += IsHeroic(member) ? TOMB_BREAK_DPS_HEROIC : TOMB_BREAK_DPS_NORMAL;
+        if (HitsTombs(member))
+            dps += pressing && PlayerbotAI::IsRanged(member) ? TOMB_HAND_DPS : TombFreeDps(member);
 
     float const breakMs =
         dps > 0.0f ? std::min(static_cast<float>(unit->GetHealth()) / dps * 1000.0f, TOMB_BREAK_MAX_MS)
@@ -178,20 +200,63 @@ void UpdateTombBreak(SgState& st, Player* bot, std::vector<Player*> const& membe
         st.tombBreak.insert(tomb->guid);
 
     int32 left = std::max(landing - TOMB_GONE_LEAD_MS, 0);
-    if (tomb->danger || tomb->skulled)
+    if (pressing)
         left = std::min(left, static_cast<int32>(breakMs));
 
     st.tombUntilMs = now + static_cast<uint32>(left);
 }
 
+void UpdateTombHands(SgState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
+{
+    TombInfo const* tomb = st.phase == IccSindragosaPhaseId::Last ? FindTomb(st, st.newestTomb) : nullptr;
+    Creature* unit = tomb ? ObjectAccessor::GetCreature(*bot, tomb->guid) : nullptr;
+    std::vector<Player*> able;
+    float need = -1.0f;
+    if (unit && (!IsSgTombHeld(st, *tomb) || unit->GetHealthPct() > HeldTombFloorPct(st, unit->GetMap(), *tomb)))
+    {
+        float free = 0.0f;
+        for (Player* member : members)
+        {
+            if (!HitsTombs(member))
+                continue;
+
+            free += TombFreeDps(member);
+            if (HandAble(st, member))
+                able.push_back(member);
+        }
+
+        int32 const left = std::max(NextTombMs(st, bot, *tomb, now) - TOMB_BREAK_LEAD_MS, TOMB_HANDS_LEAST_MS);
+        float const pace = static_cast<float>(unit->GetHealth()) / static_cast<float>(left) * 1000.0f;
+        need = (pace - free) / TOMB_HAND_DPS;
+    }
+
+    size_t const wanted = static_cast<size_t>(std::ceil(std::max(need, 0.0f)));
+    size_t const most = static_cast<size_t>(std::ceil(std::max(need + TOMB_HAND_SLACK, 0.0f)));
+    std::sort(able.begin(), able.end(), IccGuidLess());
+    std::unordered_set<ObjectGuid> hands;
+    for (Player* member : able)
+        if (hands.size() < most && st.tombHands.count(member->GetGUID()))
+            hands.insert(member->GetGUID());
+
+    for (Player* member : able)
+        if (hands.size() < wanted)
+            hands.insert(member->GetGUID());
+
+    std::vector<ObjectGuid> let;
+    for (ObjectGuid const& guid : st.tombHands)
+        if (!hands.count(guid))
+            let.push_back(guid);
+
+    for (ObjectGuid const& guid : let)
+        st.tombHands.erase(guid);
+
+    for (ObjectGuid const& guid : hands)
+        st.tombHands.insert(guid);
+}
+
 namespace
 {
 bool TargetsByRule(Player* bot) { return IsTankPlayer(bot) || IsRaidDpsBot(bot); }
-
-float TombWearPct(SgState const& st, Map const* map, TombInfo const& tomb)
-{
-    return HeldTombFloorPct(st, map, tomb) + TOMB_WEAR_MARGIN_PCT;
-}
 
 bool TakesMeleeTomb(SgState const& st, Player* bot)
 {
@@ -218,9 +283,9 @@ void HeldTombsOf(SgState const& st, Map const* map, std::vector<SgHeldTomb>& out
         if (tomb.air || !TombHeld(st, tomb))
             continue;
 
-        float const wearPct = TombWearPct(st, map, tomb);
-        out.push_back({tomb.guid, tomb.pos, tomb.healthPct, HeldTombFloorPct(st, map, tomb), wearPct,
-                       tomb.healthPct <= wearPct});
+        float const floorPct = HeldTombFloorPct(st, map, tomb);
+        out.push_back({tomb.guid, tomb.pos, tomb.healthPct, floorPct, floorPct + TOMB_SPLASH_MARGIN_PCT,
+                       tomb.healthPct <= floorPct + TOMB_WEAR_MARGIN_PCT});
     }
 }
 
@@ -231,7 +296,7 @@ bool SplashesFlooredTomb(std::vector<SgHeldTomb> const& held, Spell* spell, Unit
 
     SpellInfo const* info = spell->GetSpellInfo();
     return SgSpellDamages(info) &&
-           SgSplashesHeldTomb(held, *spell->m_targets.GetDstPos(), SgSpellRadius(info, caster));
+           SgSplashesHeldTomb(held, info, *spell->m_targets.GetDstPos(), SgSpellRadius(info, caster));
 }
 
 bool IsSkullUnit(Unit* unit)
@@ -266,9 +331,14 @@ bool AirTomb(SgState const&, TombInfo const& tomb) { return tomb.air; }
 
 bool MeleeTomb(SgState const& st, TombInfo const& tomb) { return st.meleeTombs.count(tomb.guid) != 0; }
 
+bool Pressing(SgState const& st, TombInfo const& tomb)
+{
+    return tomb.danger || tomb.air || tomb.guid != st.newestTomb;
+}
+
 bool Breakable(SgState const& st, TombInfo const& tomb)
 {
-    return tomb.danger || tomb.air || tomb.guid != st.newestTomb || st.tombBreak.count(tomb.guid);
+    return Pressing(st, tomb) || st.tombBreak.count(tomb.guid);
 }
 
 bool LeadReach(Player* bot, Unit* unit) { return bot->IsWithinLOSInMap(unit) && !bot->IsWithinMeleeRange(unit); }
@@ -317,14 +387,22 @@ Unit* NewestToWear(SgState const& st, Player* bot)
     return TombUnit(bot, *tomb);
 }
 
-Unit* GroundTombPick(SgState const& st, SgBotState const* bs, Player* bot, bool hiding, std::string& rule)
+bool TakesNewest(SgState const& st, SgBotState const* bs, Player* bot, Creature* boss)
+{
+    return FindTomb(st, st.newestTomb) && ((bs && (bs->buffetTomb || bs->chilled)) ||
+                                           st.tombHands.count(bot->GetGUID()) || !bot->IsWithinLOSInMap(boss));
+}
+
+Unit* GroundTombPick(SgState const& st, SgBotState const* bs, Player* bot, Creature* boss, std::string& rule)
 {
     rule = "break";
+    bool const hiding = bs && bs->buffetTomb;
+    bool const takes = TakesNewest(st, bs, bot, boss);
     Unit* unit = SpreadTombPick(st, bs, bot, &AirTomb);
     if (!unit)
-        unit = PickTomb(st, bot, &Breakable);
+        unit = PickTomb(st, bot, takes ? &Breakable : &Pressing);
 
-    if (!unit)
+    if (!unit && takes)
     {
         rule = "tomb";
         unit = NewestToWear(st, bot);
@@ -336,7 +414,8 @@ Unit* GroundTombPick(SgState const& st, SgBotState const* bs, Player* bot, bool 
 bool WearsLastTomb(SgState const& st, SgBotState const* bs, Player* bot)
 {
     return bs && st.phase == IccSindragosaPhaseId::Last && IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot) &&
-           (bs->buffetTomb ? bs->buffetTomb == st.newestTomb : bs->chilled);
+           (bs->buffetTomb ? bs->buffetTomb == st.newestTomb
+                           : bs->chilled && (st.stands.cleaveOpen || st.beaconed.empty()));
 }
 
 Unit* LastTombPick(SgState const& st, SgBotState const* bs, Player* bot)
@@ -516,7 +595,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
     }
 
     if (IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot))
-        if (Unit* unit = GroundTombPick(st, bs, bot, hiding, rule))
+        if (Unit* unit = GroundTombPick(st, bs, bot, boss, rule))
         {
             if (RaidObs::Active())
                 NoteDerived(bot, "sg.target", Tag(rule.c_str(), unit));
@@ -810,7 +889,7 @@ bool GetSgTombAoe(PlayerbotAI* botAI, uint32& spellId, Position& at)
             reached += gap <= radius + SG_TOMB_REACH ? 1 : 0;
         }
 
-        if (!clear || reached < TOMB_AOE_MIN || SgSplashesHeldTomb(held, point, radius) ||
+        if (!clear || reached < TOMB_AOE_MIN || SgSplashesHeldTomb(held, info, point, radius) ||
             !SgAirAoeFits(botAI, info, point) || (spared && spared->IsWithinDist3d(&point, radius)) ||
             !bot->IsWithinLOS(point.GetPositionX(), point.GetPositionY(), point.GetPositionZ(),
                               VMAP::ModelIgnoreFlags::M2, LINEOFSIGHT_ALL_CHECKS) ||

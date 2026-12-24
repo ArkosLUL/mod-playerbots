@@ -31,9 +31,18 @@ struct Wet
     int32 floodLeftMs = 0;
 };
 
+enum class StandKind : uint8
+{
+    None,
+    Inner,
+    Outer,
+    Tank,
+    OozeSpot
+};
+
 struct Stand
 {
-    uint8 id = 0;
+    StandKind kind = StandKind::None;
     Position spot;
     bool held = false;
     bool parked = false;
@@ -70,8 +79,8 @@ struct RfState
     ObjectGuid holder;
     uint32 tankHeldMs = 0;
     RaidObs::ObsValue<ObjectGuid> taker{"rf.taker"};
-    RaidObs::ObsGuidMap<uint8> slot{"rf.slot"};
-    std::unordered_map<ObjectGuid, Position> overflow;
+    std::unordered_map<ObjectGuid, Position> places;
+    bool healersOut = false;
     RaidObs::ObsValue<uint8> oozeSpot{"rf.oozespot"};
     RaidObs::ObsGuidMap<ObjectGuid> dispel{"rf.dispel"};
     std::unordered_map<ObjectGuid, ObjectGuid> cureWalk;
@@ -95,7 +104,9 @@ struct RfState
 };
 
 RfState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
+void SetPlace(RfState& st, Player* member, Position const& at, char const* why);
 void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade);
+void CommitRfDodgePlace(PlayerbotAI* botAI, Position const& at);
 void TickRfEncounter(PlayerbotAI* botAI);
 void ResetRfEncounter(PlayerbotAI* botAI);
 }

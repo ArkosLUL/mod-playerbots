@@ -1528,11 +1528,13 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
 - **Heals timed to the next hits on a tank** (user call, 2026-12-24: the main tank too, no raider): the shared
   [predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh), fed by
   `Jobs/AnubarakPredict.cpp`, every difficulty; `anubarak spike heal` at `ACTION_CRITICAL_HEAL + 12.8`,
-  `anubarak heal ahead` at `+ 12.6`. Only for a tank he or a burrower is on, a Beacon's other target included.
+  `anubarak heal ahead` at `+ 12.6`. Only for a tank he or a burrower is on, a Beacon's other target included;
+  a burrower casting Submerge or going under doesn't count: it keeps its victim but swings at nobody.
   - **Who heals ahead**: paladin, shaman and druid, in that order (`AheadRank`), a priest only with none of
     them; one with two or three healers, none with one. Every healer answers spikes. One with a carrier in
-    `coldheal` or on its `floor` does neither. In a replay of the 58 pulls below 38 of the 43 tanks lost with
-    the raid up were outlived (11 of 13 with him on them), 33 without the druid, 21 on spikes alone.
+    `coldheal`, on its `floor` or walking does neither: the stand's row is above both and takes every tick. In a
+    replay of the 58 pulls below 38 of the 43 tanks lost with the raid up were outlived (11 of 13 with him on
+    them), 33 without the druid, 21 on spikes alone.
   - **A tank is kept off the floor, not topped: 20%.** The hits landing within one heal's cast (1.7 s) take 25%
     of its health in the median and 53% at p95 with him on it, 25 and 82% under burrowers, and the forecast has
     them off already, each at its maximum. The 20% is what no swing timer shows: Freezing Slash (11.5k) or a

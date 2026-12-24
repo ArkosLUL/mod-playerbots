@@ -79,11 +79,14 @@ constexpr float LAST_RAID_TURN_STEP = 2.0f;
 constexpr float FAR_SHADOW_MAX = 51.0f;
 constexpr float FAR_SHADOW_MIN = 47.0f;
 constexpr float FAR_SHADOW_STEP = 1.0f;
-constexpr float FAR_SHADOW_SIDE = 5.0f;
+constexpr float FAR_SHADOW_SIDE = 0.5f;
 constexpr float FAR_SHADOW_KEEP = BACKLASH_KEEP + 0.3f;
 constexpr float LAST_MELEE_OFF_HER = 20.5f;
 constexpr float LAST_MELEE_OFF_TOMB = SPLASH_TRIGGER + 0.2f;
 constexpr float LAST_MELEE_REACH = 21.0f;
+constexpr float LAST_CLEAVE_KEEP = 21.5f;
+constexpr float LAST_CLEAVE_TOMB = 8.6f;
+constexpr float LAST_CLEAVE_BODY = 4.0f;
 constexpr float FREE_WAIT_OFF = SPLASH_TRIGGER + PARK;
 constexpr float FREE_WAIT_TURN_DEG = 20.0f;
 constexpr uint8 FREE_WAIT_TURNS = 6;
@@ -1235,7 +1238,7 @@ StandKind StandFor(SgState const& st, SgBotState const& bs, Player* bot, Creatur
     if (IsTankPlayer(bot))
         return OnFlank(st, bot) ? StandKind::Flank : StandKind::Melee;
 
-    if (IsSgMeleeTombPick(st, bot) || IsSgLastTombPick(st, bot))
+    if (IsSgMeleeTombPick(st, bot) || (!st.stands.cleaveOpen && IsSgLastTombPick(st, bot)))
         return StandKind::None;
 
     if (IsHealer(bot))
@@ -1275,7 +1278,7 @@ char const* StandName(SgState const& st, StandKind kind)
         case StandKind::Tank:
             return "T";
         case StandKind::Melee:
-            return last ? "M2" : "M";
+            return !last ? "M" : st.stands.cleaveOpen ? "MT" : "M2";
         case StandKind::Flank:
             return "F";
         case StandKind::Ranged:
@@ -1471,6 +1474,7 @@ void UpdateStands(SgState& st, Player* bot, Creature* boss)
         stands.flank = FloorStand(bot, st.anchor, STAND_FLANK);
         stands.tomb = FloorStand(bot, st.anchor, LAST_TOMB);
         stands.lastMelee = LastMeleeStand(bot, st.anchor, stands.tomb);
+        stands.cleaveValid = FloorSpot(bot, PolarSpot(st.anchor, LAST_CLEAVE), stands.lastCleave);
         stands.farValid = IsHeroic(bot) && FindFarShadow(bot, stands);
         if (!stands.farValid && !LastRaidSpot(bot, stands, nullptr, stands.lastRaid))
             stands.lastRaid = FloorStand(bot, st.anchor, STAND_RANGED);
@@ -1499,6 +1503,24 @@ void UpdateStands(SgState& st, Player* bot, Creature* boss)
     stands.holderHealer = FloorStand(bot, ground, STAND_HOLDER_HEALER);
 }
 
+void UpdateCleaveStand(SgState& st, Player* bot, Creature* boss)
+{
+    SgStands& stands = st.stands;
+    bool const open = stands.cleaveOpen;
+    stands.cleaveOpen = false;
+    TombInfo const* tomb = stands.cleaveValid && boss->IsInCombat() && st.phase == IccSindragosaPhaseId::Last
+                               ? FindTomb(st, st.newestTomb)
+                               : nullptr;
+    if (!tomb)
+        return;
+
+    int32 const landing = BeaconMs(st, bot);
+    float const offTomb = tomb->pos.GetExactDist2d(stands.lastCleave);
+    stands.cleaveOpen = (landing < 0 || landing > HIDE_LEAVE_MS) && offTomb >= LAST_CLEAVE_BODY &&
+                        offTomb <= LAST_CLEAVE_TOMB &&
+                        boss->GetExactDist2d(stands.lastCleave) <= (open ? LAST_CLEAVE_KEEP : LAST_MELEE_REACH);
+}
+
 void UpdateAirHold(SgState& st)
 {
     st.lastBlastMs = 0;
@@ -1525,8 +1547,9 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     UpdateFreeWait(st, bs, bot, boss, now);
 
     bool const live = boss->IsInCombat();
+    bool const cleaves = st.stands.cleaveOpen && IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot);
     std::vector<Position> const hazards =
-        live ? BeaconHazards(st, bot, bs.buffetTomb ? HIDE_LEAVE_MS : 0) : std::vector<Position>();
+        live ? BeaconHazards(st, bot, bs.buffetTomb || cleaves ? HIDE_LEAVE_MS : 0) : std::vector<Position>();
     int32 const landMs = live && st.phase == IccSindragosaPhaseId::Last ? BeaconMs(st, bot) : -1;
     float const trigger = landMs >= 0 ? LAST_SPLASH_TRIGGER : SPLASH_TRIGGER;
     if (NearestHazard(hazards, bs.buffetSpot) < trigger)
@@ -1560,10 +1583,11 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     std::vector<Position> const unstable =
         live && keepsOffBacklash ? BacklashHazards(st, bot) : std::vector<Position>();
     Position standTarget = standSpot;
-    bool beaconYields = !hazards.empty() &&
-                        (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
-                         (!ThereBefore(bot, standSpot, landMs) &&
-                          !SegmentClear(hazards, bot->GetPosition(), standSpot, trigger)));
+    auto const crossesSplash = [&](Position const& spot)
+    { return !ThereBefore(bot, spot, landMs) && !SegmentClear(hazards, bot->GetPosition(), spot, trigger); };
+    auto const splashYields = [&](Position const& spot)
+    { return !hazards.empty() && (NearestHazard(hazards, spot) < SPLASH_TRIGGER || crossesSplash(spot)); };
+    bool beaconYields = splashYields(standSpot);
     if (beaconYields && stand == StandKind::Stage && StageDetour(bot, hazards, standSpot, standTarget))
         beaconYields = false;
 
@@ -1575,6 +1599,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const dodge = live && TailDodgeDue(st, bot, boss, hazards, now, dodgeSpot);
 
     bool const waited = bs.unchainedWait;
+    bool walkYields = false;
     bs.unchainedWait = false;
     bs.hideWait = false;
     bs.tailWait = false;
@@ -1603,19 +1628,23 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     }
     else if (bs.buffetTomb)
     {
-        bs.tailWait = TailWaitDue(st, bot, boss, bs.buffetSpot, now);
-        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.buffetSpot);
+        walkYields = crossesSplash(bs.buffetSpot);
+        bs.tailWait = !walkYields && TailWaitDue(st, bot, boss, bs.buffetSpot, now);
+        SetWalk(bs, bot, walkYields || bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.buffetSpot);
     }
     else if (bs.freeWait)
     {
-        bs.tailWait = TailWaitDue(st, bot, boss, bs.freeWaitSpot, now);
-        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.freeWaitSpot);
+        walkYields = splashYields(bs.freeWaitSpot);
+        bs.tailWait = !walkYields && TailWaitDue(st, bot, boss, bs.freeWaitSpot, now);
+        SetWalk(bs, bot, walkYields || bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.freeWaitSpot);
     }
     else if (unchainedWalk)
     {
         bs.unchainedWait = UnchainedWalkSplashes(st, bot, bs.unchainedSpot, waited);
-        bs.tailWait = !bs.unchainedWait && TailWaitDue(st, bot, boss, bs.unchainedSpot, now);
-        SetWalk(bs, bot, bs.unchainedWait || bs.tailWait ? WalkKind::None : WalkKind::Unchained, bs.unchainedSpot);
+        walkYields = !bs.unchainedWait && landMs >= 0 && splashYields(bs.unchainedSpot);
+        bs.tailWait = !bs.unchainedWait && !walkYields && TailWaitDue(st, bot, boss, bs.unchainedSpot, now);
+        SetWalk(bs, bot, bs.unchainedWait || walkYields || bs.tailWait ? WalkKind::None : WalkKind::Unchained,
+                bs.unchainedSpot);
     }
     else if (stand != StandKind::None && !standYields && !waits)
     {
@@ -1634,10 +1663,10 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
                          !IsTombed(bot);
     bool const holds = bs.walk == WalkKind::None && waits;
     bool const healStop = bs.walk == WalkKind::None && bs.tankHeal;
-    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold || holds || bs.unchainedWait ||
-               healStop || bs.tailWait || bs.hideWait;
+    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || walkYields || airHold || holds ||
+               bs.unchainedWait || healStop || bs.tailWait || bs.hideWait;
     bs.halt = bs.walk == WalkKind::None &&
-              (standYields || holds || bs.unchainedWait || healStop || bs.tailWait || bs.hideWait);
+              (standYields || walkYields || holds || bs.unchainedWait || healStop || bs.tailWait || bs.hideWait);
     bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
     UpdateCircle(st, bs, bot, boss, stand);
     UpdateColdLeap(st, bs, bot, boss, hazards);
@@ -1712,5 +1741,11 @@ bool IsSgNitroDue(PlayerbotAI* botAI)
     SgState const* st = LiveStateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->nitro != WalkKind::None && bs->nitro == bs->walk;
+}
+
+bool IsSgSpreeHeld(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    return st && st->phase == IccSindragosaPhaseId::Last && !st->beaconed.empty();
 }
 }

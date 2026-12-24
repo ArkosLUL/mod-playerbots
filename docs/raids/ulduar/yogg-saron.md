@@ -2337,6 +2337,8 @@ under every walk and save.
   two or three healers on the platform, none with one. In the replay two outlived 35, one 31, spikes alone 18.
 - **The floor is 40%**: 20 and 30% outlived 31, 50% 33 for 21 casts a minute.
 - **Swings after the next count nothing**: each comes every ~2.45 s, longer than any heal's cast.
+- An Insane raider neither heals nor is healed here: charmed, it would hold a healer's place or be a target no
+  heal can land on.
 - Under 10% mana neither row casts what leaves less than the healer's save costs. A paladin due its Beacon
   casts it first; with its Beacon on the tank it heals the lowest hurt raider instead. Whoever isn't a tank and
   is critical gets one healer's heal while no tank is about to die.

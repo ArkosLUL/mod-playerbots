@@ -76,6 +76,12 @@ std::vector<PredictiveHealing::Healer> PredictedHealers(std::vector<Player*> con
     return healers;
 }
 
+bool GoesUnder(Creature* burrower)
+{
+    return burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
+           burrower->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE);
+}
+
 bool OwnHealFirst(AnubarakState const& state, Player* healer)
 {
     return state.coldOf.count(healer->GetGUID()) || SwarmFloorHeal(GET_PLAYERBOT_AI(healer));
@@ -121,7 +127,8 @@ void RefreshTankPrediction(PlayerbotAI* botAI, AnubarakState* state)
     PredictiveHealing::Fight fight;
     fight.attackers.push_back({boss, 0.0f});
     for (Creature* burrower : ResolveAlive(bot, state->burrowers))
-        fight.attackers.push_back({burrower, 0.0f});
+        if (!GoesUnder(burrower))
+            fight.attackers.push_back({burrower, 0.0f});
 
     ForEachGroupMember(bot, [&fight](Player* member)
     {
@@ -140,7 +147,7 @@ void RefreshTankPrediction(PlayerbotAI* botAI, AnubarakState* state)
 
     fight.healers = PredictedHealers(fight.members);
     fight.floorPct = AHEAD_FLOOR_PCT;
-    fight.busy = [state](Player* healer) { return OwnHealFirst(*state, healer); };
+    fight.busy = [state](Player* healer) { return healer->isMoving() || OwnHealFirst(*state, healer); };
     PredictiveHealing::Run(state->prediction, bot, fight, now);
 }
 

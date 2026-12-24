@@ -6,22 +6,37 @@
 
 #include "HalionState.h"
 
-#include <algorithm>
+#include <array>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 #include "Creature.h"
-#include "Group.h"
 #include "HalionAdds.h"
+#include "HalionAuras.h"
+#include "HalionBalance.h"
+#include "HalionBall.h"
+#include "HalionBurst.h"
+#include "HalionCarriers.h"
+#include "HalionClump.h"
 #include "HalionCommon.h"
-#include "HalionPhaseThree.h"
+#include "HalionCovers.h"
+#include "HalionGrips.h"
+#include "HalionLust.h"
+#include "HalionPortals.h"
+#include "HalionRoles.h"
 #include "HalionStateWrite.h"
+#include "HalionTanks.h"
+#include "HalionThreat.h"
+#include "HalionWalks.h"
 #include "InstanceScript.h"
 #include "Player.h"
-#include "Playerbots.h"
+#include "PlayerbotAI.h"
 #include "RSData.h"
 #include "RSEncounterGate.h"
-#include "RSShared.h"
+#include "RaidDirectTargeting.h"
+#include "Spell.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 #include "Vehicle.h"
 
@@ -29,182 +44,205 @@ namespace RsHalion
 {
 namespace
 {
-constexpr uint32 PORTAL_SEARCH_MS = 250;
-constexpr uint32 PHASE_PHYSICAL = 1;
-constexpr uint32 PHASE_TWILIGHT = 2;
-constexpr uint32 PHASE_BOTH = 3;
+constexpr uint32 REFRESH_MS = 100;
+constexpr uint32 SIGHTING_GONE_MS = 600;
+constexpr uint32 RATE_SAMPLE_MS = 1000;
+constexpr float RATE_MEAN = -0.143f;
+constexpr float RATE_SLOWEST = 0.05f;
+constexpr float RATE_FASTEST = 0.30f;
+constexpr int8 ORB_SEATS = 4;
+constexpr uint32 STEP_NEUTRAL = 5;
 
-constexpr uint32 HALION_CORPOREALITY_AURAS[11] =
-{
-    74836, 74835, 74834, 74833, 74832, 74826, 74827, 74828, 74829, 74830, 74831
-};
+constexpr std::array<uint32, 11> CORPOREALITY = {74836, 74835, 74834, 74833, 74832, 74826,
+                                                 74827, 74828, 74829, 74830, 74831};
 
-uint8 RsHalionReadCorporealityIndex(Creature* creature)
+uint32 StepOf(Creature* dragon)
 {
-    for (uint8 i = 0; i <= 10; ++i)
-        if (creature->HasAura(HALION_CORPOREALITY_AURAS[i]))
-            return i;
-    return 5;
+    for (uint32 step = 0; step < CORPOREALITY.size(); ++step)
+        if (dragon->HasAura(CORPOREALITY[step]))
+            return step;
+
+    return STEP_NEUTRAL;
 }
 
-ObjectGuid HolderOf(Creature* dragon)
+bool Breathing(Creature* dragon)
 {
-    return dragon->GetVictim() ? dragon->GetVictim()->GetGUID() : ObjectGuid::Empty;
-}
-
-void ReadCutter(HalionState& state, Creature* carrier, uint32 now)
-{
-    CutterTiming& timing = state.cutterTiming;
-
-    bool firing = false;
-    Unit* tracked = nullptr;
-    if (Vehicle* vehicle = carrier->GetVehicleKit())
-    {
-        tracked = vehicle->GetPassenger(0);
-        for (int8 seat = 0; seat < 4; ++seat)
-        {
-            if (Unit* orb = vehicle->GetPassenger(seat); orb && orb->HasAura(SPELL_TWILIGHT_PULSE_PERIODIC))
-            {
-                firing = true;
-                break;
-            }
-        }
-    }
-
-    if (firing && !timing.active)
-        timing.lastShootTime = now;
-
-    timing.active = firing;
-    state.cutterFiring = firing;
-
-    if (tracked)
-    {
-        float const angle = std::atan2(tracked->GetPositionY() - carrier->GetPositionY(),
-                                       tracked->GetPositionX() - carrier->GetPositionX());
-        if (timing.hasOrbAngle)
-        {
-            float const delta = RsAngleDiff(angle, timing.lastOrbAngle);
-            if (std::fabs(delta) > 0.0005f)
-                timing.spinSign = delta > 0.0f ? 1.0f : -1.0f;
-        }
-        timing.lastOrbAngle = angle;
-        timing.hasOrbAngle = true;
-    }
-    else
-    {
-        timing.hasOrbAngle = false;
-    }
-}
-
-void ReadTwilightHalion(HalionState& state, Creature* twilight, uint32 now)
-{
-    if (twilight->IsAlive() && twilight->IsInCombat())
-    {
-        state.corporeality.twilightIndex = RsHalionReadCorporealityIndex(twilight);
-        state.corporeality.twilightStamp = now;
-        state.bossHealth = {uint8(twilight->GetHealthPct()), now};
-    }
-
-    CutterTiming& timing = state.cutterTiming;
-    if (timing.bossGuid != twilight->GetGUID())
-    {
-        timing = CutterTiming{};
-        timing.bossGuid = twilight->GetGUID();
-    }
-    if (timing.encounterStart == 0 && twilight->IsInCombat())
-        timing.encounterStart = now;
-
-    state.twilightHolder = HolderOf(twilight);
-}
-
-void ReadDragons(HalionState& state, InstanceScript* instance, Creature* halion, uint32 now)
-{
-    state.corporeality.physicalIndex = RsHalionReadCorporealityIndex(halion);
-    state.corporeality.physicalStamp = now;
-    state.corporeality.physicalGuid = halion->GetGUID();
-    state.bossHealth = {uint8(halion->GetHealthPct()), now};
-    state.physicalHolder = HolderOf(halion);
-
-    Creature* twilight = instance->GetCreature(RS_DATA_TWILIGHT_HALION);
-    if (twilight)
-        ReadTwilightHalion(state, twilight, now);
-
-    if (Creature* carrier = instance->GetCreature(RS_DATA_ORB_CARRIER))
-        ReadCutter(state, carrier, now);
-
-    bool const physicalActive = halion->GetDisplayId() == halion->GetNativeDisplayId();
-    bool const bothUp = physicalActive && twilight && twilight->IsAlive();
-    state.phase = !physicalActive ? PHASE_TWILIGHT : bothUp ? PHASE_BOTH : PHASE_PHYSICAL;
-    if (!bothUp)
-        return;
-
-    state.physicalStep = state.corporeality.physicalIndex;
-    state.twilightStep = state.corporeality.twilightIndex;
-}
-
-void ElectSides(HalionState& state, Player* bot)
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        state.side.Set(bot->GetGUID(), HalionRealm::Physical);
-        return;
-    }
-
-    std::vector<ObjectGuid> melee, ranged, heals;
-    for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
-    {
-        Player* member = itr->GetSource();
-        if (!member || !member->IsAlive() || PlayerbotAI::IsTank(member))
-            continue;
-        ObjectGuid const guid = member->GetGUID();
-        if (PlayerbotAI::IsHeal(member))
-            heals.push_back(guid);
-        else if (PlayerbotAI::IsRanged(member))
-            ranged.push_back(guid);
-        else
-            melee.push_back(guid);
-    }
-
-    auto assignHalf = [&](std::vector<ObjectGuid>& guids)
-    {
-        std::sort(guids.begin(), guids.end());
-        int const half = static_cast<int>(guids.size()) / 2;
-        for (int i = 0; i < static_cast<int>(guids.size()); ++i)
-            state.side.Set(guids[i], i >= half ? HalionRealm::Twilight : HalionRealm::Physical);
-    };
-
-    for (ObjectGuid const& guid : ranged)
-        state.side.Set(guid, HalionRealm::Physical);
-    for (ObjectGuid const& guid : melee)
-        state.side.Set(guid, HalionRealm::Twilight);
-
-    assignHalf(heals);
-}
-
-bool SideDue(HalionState const& state, Player* bot, InstanceScript* instance, Creature* halion)
-{
-    if (state.side.count(bot->GetGUID()))
+    Spell* cast = dragon->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!cast)
         return false;
 
-    Creature* dragon = RsHalionInTwilight(bot) ? instance->GetCreature(RS_DATA_TWILIGHT_HALION) : halion;
-    return dragon && dragon->IsAlive() && !dragon->HealthAbovePct(50) && !PlayerbotAI::IsMainTank(bot) &&
-           !PlayerbotAI::IsTank(bot);
+    for (uint32 const breath : {SPELL_FLAME_BREATH, SPELL_DARK_BREATH})
+        if (cast->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(breath, dragon))
+            return true;
+
+    return false;
 }
 
-void ArmPortalHold(HalionState& state, PlayerbotAI* botAI, Player* bot, uint32 now)
+void ReadCast(HalionDragon& dragon, Creature* unit, uint32 now)
 {
-    PortalAddGate& gate = state.portalAddGate;
-    if (gate.armTime != 0 || !RsHalionPortalHoldApplies(state) ||
-        (gate.searchedMs != 0 && getMSTimeDiff(gate.searchedMs, now) < PORTAL_SEARCH_MS))
+    bool const casting = unit->HasUnitState(UNIT_STATE_CASTING);
+    if (casting && !dragon.casting)
+        dragon.castFromMs = now;
+
+    if (casting)
+        dragon.castToMs = now;
+
+    dragon.casting = casting;
+}
+
+void ReadDragon(HalionDragon& dragon, Creature* unit, bool active, uint32 now)
+{
+    if (!unit || !active)
+    {
+        dragon.active = false;
+        dragon.breathing = false;
+        dragon.victim.Clear();
+        return;
+    }
+
+    if (!dragon.active || dragon.guid != unit->GetGUID())
+    {
+        dragon = HalionDragon{};
+        dragon.guid = unit->GetGUID();
+        dragon.active = true;
+        dragon.activeMs = now;
+    }
+
+    dragon.at = At(unit);
+    dragon.healthPct = unit->GetHealthPct();
+    dragon.breathing = Breathing(unit);
+    ReadCast(dragon, unit, now);
+    Unit* victim = unit->GetVictim();
+    dragon.facing = victim ? unit->GetAbsoluteAngle(victim) : unit->GetOrientation();
+    ObjectGuid const guid = victim ? victim->GetGUID() : ObjectGuid::Empty;
+    if (guid != dragon.victim)
+        dragon.victimSinceMs = now;
+
+    dragon.victim = guid;
+    if (!guid)
         return;
 
-    if (RsHalionInTwilight(bot) || PlayerbotAI::IsMainTank(bot))
+    dragon.victimSeenMs = now;
+    if (!dragon.firstVictimMs)
+        dragon.firstVictimMs = now;
+}
+
+void ReadRate(HalionCutter& cutter, float bearing, uint32 now)
+{
+    uint32 const since = getMSTimeDiff(cutter.sampleMs, now);
+    if (cutter.sampleMs && since < RATE_SAMPLE_MS)
         return;
 
-    gate.searchedMs = now;
-    if (RsHalionFindPortal(botAI) && !RsHalionAnyAddAlive(botAI))
-        gate.armTime = now;
+    if (cutter.sampleMs)
+    {
+        float const rate = RsHalionPlan::Signed(bearing - cutter.sampleBearing) / (static_cast<float>(since) / 1000.0f);
+        if (std::fabs(rate) >= RATE_SLOWEST && std::fabs(rate) <= RATE_FASTEST)
+            cutter.beams.rate = (cutter.beams.rate + rate) / 2.0f;
+    }
+
+    cutter.sampleMs = now;
+    cutter.sampleBearing = bearing;
+}
+
+void ReadCutter(HalionState& state, Creature* carrier, bool heroic, uint32 now)
+{
+    HalionCutter& cutter = state.cutter;
+    Vehicle* vehicle = carrier ? carrier->GetVehicleKit() : nullptr;
+    Unit* orb = nullptr;
+    bool firing = false;
+    for (int8 seat = 0; vehicle && seat < ORB_SEATS; ++seat)
+        if (Unit* passenger = vehicle->GetPassenger(seat))
+        {
+            orb = orb ? orb : passenger;
+            firing = firing || passenger->HasAura(SPELL_TWILIGHT_PULSE_PERIODIC);
+        }
+
+    if (!orb)
+    {
+        cutter.known = false;
+        cutter.firing = false;
+        cutter.sampleMs = 0;
+        return;
+    }
+
+    if (!cutter.known)
+        cutter.beams.rate = RATE_MEAN;
+
+    cutter.beams.pivot = At(carrier);
+    cutter.beams.bearing = RsHalionPlan::Bearing(cutter.beams.pivot, At(orb));
+    cutter.beams.arms = heroic ? 4 : 2;
+    ReadRate(cutter, cutter.beams.bearing, now);
+    cutter.known = true;
+    cutter.readMs = now;
+    if (firing && !cutter.firing)
+    {
+        cutter.dueMs =
+            RsHalionPlan::NextShot(now, NextVolleyMs(state), state.twilight.castFromMs, state.twilight.castToMs);
+        cutter.shotMs = now;
+    }
+
+    cutter.firing = firing;
+}
+
+void ReadStage(HalionState& state, uint32 now)
+{
+    HalionStage const stage = !state.physical.active   ? HalionStage::Twilight
+                              : state.twilight.active ? HalionStage::Both
+                                                      : HalionStage::Physical;
+    if (state.stage != stage)
+        state.stageMs = now;
+
+    state.stage = stage;
+}
+
+void ForgetGone(HalionState& state, Player* bot, uint32 now)
+{
+    for (auto itr = state.sightings.begin(); itr != state.sightings.end();)
+    {
+        bool const gone = getMSTimeDiff(itr->second.lastMs, now) > SIGHTING_GONE_MS && !UnitOf(bot, itr->first);
+        itr = gone ? state.sightings.erase(itr) : std::next(itr);
+    }
+}
+
+void ReadFight(HalionState& state, InstanceScript* instance, Player* bot, Creature* halion, uint32 now)
+{
+    Creature* twilight = instance->GetCreature(RS_DATA_TWILIGHT_HALION);
+    bool const twilightUp = twilight && twilight->IsAlive();
+    ReadDragon(state.physical, halion, halion->GetDisplayId() == halion->GetNativeDisplayId(), now);
+    ReadDragon(state.twilight, twilight, twilightUp, now);
+    ReadCutter(state, instance->GetCreature(RS_DATA_ORB_CARRIER), IsHeroicRaid(bot), now);
+    ReadStage(state, now);
+    ForgetGone(state, bot, now);
+
+    state.physicalHolder = state.physical.victim;
+    state.twilightHolder = state.twilight.victim;
+    state.physicalStep = state.stage == HalionStage::Both ? StepOf(halion) : STEP_NEUTRAL;
+    state.twilightStep = state.stage == HalionStage::Both ? StepOf(twilight) : STEP_NEUTRAL;
+}
+
+void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature* halion, uint32 now)
+{
+    ReadFight(state, instance, bot, halion, now);
+
+    std::vector<Player*> const members = MembersOf(bot);
+    UpdateRoles(state, bot, members, now);
+    UpdateEntry(state, bot, members, now);
+    UpdateRelease(state, bot, now);
+    UpdateBalance(state, members, now);
+    UpdatePace(state, bot, members, now);
+    UpdateAdds(state, bot, now);
+    UpdateMeteor(state, bot, now);
+    UpdateCarriers(state, bot, members, now);
+    UpdateFreedom(state, bot, members, now);
+    UpdateBall(state, bot, members, now);
+    UpdateGrips(state, bot, members, now);
+    UpdateClump(state, bot, members, now);
+    UpdateExternals(state, bot, members, now);
+    UpdateAuras(state, bot, members);
+    UpdateCovers(state, bot, members, now);
+    UpdateLust(state, bot, members, now);
+    CallHumanTanks(state, bot, members, now);
+    HurryCasters(state, members, now);
 }
 }
 
@@ -216,25 +254,22 @@ void TickHalion(PlayerbotAI* botAI)
 
     InstanceScript* instance = bot->GetInstanceScript();
     Creature* halion = instance ? instance->GetCreature(RS_BOSS_HALION) : nullptr;
-    if (!halion || !halion->IsAlive() || !halion->IsInCombat())
-    {
-        halionStates.Reset(bot->GetInstanceId());
+    if (!halion || !halion->IsAlive() || instance->GetBossState(RS_BOSS_HALION) != IN_PROGRESS)
         return;
-    }
 
     HalionState& state = halionStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
-    if (state.refreshedMs != now)
+    if (!state.startedMs || getMSTimeDiff(state.refreshedMs, now) >= REFRESH_MS)
     {
+        state.startedMs = state.startedMs ? state.startedMs : now;
         state.refreshedMs = now;
-        ReadDragons(state, instance, halion, now);
+        Refresh(state, instance, bot, halion, now);
     }
 
-    RaidObs::NoteDerived(bot, "hal.realm", RsHalionInTwilight(bot) ? "twilight" : "physical");
-
-    if (SideDue(state, bot, instance, halion))
-        ElectSides(state, bot);
-
-    ArmPortalHold(state, botAI, bot, now);
+    PlanWalk(state, bot, now);
+    UpdateHold(state, bot);
+    UpdateBurst(state, bot, now);
+    RaidRestoreLegacyRti(botAI, MAP_THE_RUBY_SANCTUM);
+    NoteDerived(bot, "hal.realm", RealmOf(bot) == HalionRealm::Twilight ? "twilight" : "physical");
 }
 }
