@@ -7,45 +7,91 @@
 #ifndef PLAYERBOTS_RSSAVIANAACTIONS_H
 #define PLAYERBOTS_RSSAVIANAACTIONS_H
 
-#include "AttackAction.h"
-#include "MovementActions.h"
-#include "RSData.h"
+#include "RSMinibossRows.h"
+#include "RaidResistAura.h"
+#include "SavianaDefensives.h"
+#include "SavianaPlaces.h"
+#include "SavianaTanks.h"
 
-class RsSavianaConflagrationAction : public MoveAwayFromPlayerWithDebuffAction
+class RsSavianaRunAction : public RsWalkAction
 {
 public:
-    static constexpr char const* Name = "rs saviana conflagration";
+    static constexpr char const* Name = "rs saviana beacon run";
 
-    RsSavianaConflagrationAction(PlayerbotAI* botAI)
-        : MoveAwayFromPlayerWithDebuffAction(botAI, Name, SPELL_FLAME_BEACON, 10.0f) {}
-    bool Execute(Event event) override;
+    RsSavianaRunAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsSaviana::GetSavianaRun) {}
 };
 
-class RsSavianaAvoidFrontAction : public AttackAction
+class RsSavianaSideStepAction : public RsWalkAction
 {
 public:
-    static constexpr char const* Name = "rs saviana avoid front";
+    static constexpr char const* Name = "rs saviana side step";
 
-    RsSavianaAvoidFrontAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsSavianaSideStepAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsSaviana::GetSavianaSideStep) {}
 };
 
-class RsSavianaTankPositionAction : public AttackAction
+class RsSavianaTauntAction : public RsTauntAction
 {
 public:
-    static constexpr char const* Name = "rs saviana tank position";
+    static constexpr char const* Name = "rs saviana taunt";
 
-    RsSavianaTankPositionAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsSavianaTauntAction(PlayerbotAI* botAI) : RsTauntAction(botAI, Name, &RsSaviana::GetSavianaTaunt) {}
 };
 
-class RsSavianaMeleeSpreadAction : public AttackAction
+class RsSavianaTranquilizeAction : public RsCastAction
 {
 public:
-    static constexpr char const* Name = "rs saviana melee spread";
+    static constexpr char const* Name = "rs saviana tranquilize";
 
-    RsSavianaMeleeSpreadAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsSavianaTranquilizeAction(PlayerbotAI* botAI) : RsCastAction(botAI, Name, &RsSaviana::GetSavianaTranquilize) {}
+};
+
+class RsSavianaDefensiveAction : public RsCastAction
+{
+public:
+    static constexpr char const* Name = "rs saviana tank defensive";
+
+    RsSavianaDefensiveAction(PlayerbotAI* botAI) : RsCastAction(botAI, Name, &RsSaviana::GetSavianaDefensive) {}
+};
+
+class RsSavianaCoverAction : public RsCoverAction
+{
+public:
+    static constexpr char const* Name = "rs saviana cover";
+
+    RsSavianaCoverAction(PlayerbotAI* botAI) : RsCoverAction(botAI, Name, &RsSaviana::GetSavianaCover) {}
+};
+
+class RsSavianaStandAction : public RsWalkAction
+{
+public:
+    static constexpr char const* Name = "rs saviana stand";
+
+    RsSavianaStandAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsSaviana::GetSavianaStand) {}
+};
+
+class RsSavianaYieldAction : public RsYieldAction
+{
+public:
+    static constexpr char const* Name = "rs saviana yield";
+
+    RsSavianaYieldAction(PlayerbotAI* botAI) : RsYieldAction(botAI, Name, &RsSaviana::GetSavianaYield) {}
+};
+
+class RsSavianaTargetAction : public RsTargetAction
+{
+public:
+    static constexpr char const* Name = "rs saviana target";
+
+    RsSavianaTargetAction(PlayerbotAI* botAI) : RsTargetAction(botAI, Name, &RsSaviana::GetSavianaTarget) {}
+};
+
+class RsSavianaResistAuraAction : public RaidRaiseResistAuraAction
+{
+public:
+    static constexpr char const* Name = "rs saviana resistance aura";
+
+    RsSavianaResistAuraAction(PlayerbotAI* botAI)
+        : RaidRaiseResistAuraAction(botAI, Name, RsSaviana::SAV_RESIST_AURA) {}
 };
 
 #endif

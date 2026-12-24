@@ -445,24 +445,6 @@ void RsCheatFixate(PlayerbotAI* botAI, char const* key, Unit* target)
     NoteCheat(botAI->GetBot(), key, target);
 }
 
-void RsCheatResetTaunt(PlayerbotAI* botAI, char const* key, uint32 tauntId)
-{
-    if (!botAI->HasCheat(BotCheatMask::raid))
-        return;
-
-    Player* bot = botAI->GetBot();
-    bool const onCooldown = bot->GetSpellHistory()->HasCooldown(tauntId);
-    bot->GetSpellHistory()->ResetCooldown(tauntId, true);
-    if (onCooldown)
-        NoteCheat(bot, key);
-}
-
-void RsCheatFacing(Player* bot, char const* key, Unit* target, float orientation)
-{
-    target->SetFacingTo(orientation);
-    NoteCheat(bot, key, target);
-}
-
 void RsCheatKeepAura(Player* bot, char const* key, uint32 spellId)
 {
     if (bot->HasAura(spellId))

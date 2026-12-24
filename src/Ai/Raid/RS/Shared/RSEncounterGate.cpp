@@ -9,10 +9,11 @@
 #include "InstanceScript.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RSMiniboss.h"
 
-bool RsTrashGateOpen(PlayerbotAI* botAI, uint32 /*encounterId*/)
+bool RsTrashGateLive(PlayerbotAI* botAI, uint32 /*encounterId*/)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     InstanceScript* instance = bot ? bot->GetInstanceScript() : nullptr;
-    return !instance || !instance->IsEncounterInProgress();
+    return instance && !instance->IsEncounterInProgress() && RsMiniboss::EngagedCharscale(botAI);
 }

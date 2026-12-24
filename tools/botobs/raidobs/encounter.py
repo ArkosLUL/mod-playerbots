@@ -279,7 +279,7 @@ OS_PREFIXES = {
 # a new RS trigger prefix needs a row here, or its nodes read NEVER on every other RS pull
 RS_PREFIXES = {
     "rs baltharus": "baltharus-the-warborn", "rs saviana": "saviana-ragefire",
-    "rs zarithrian": "general-zarithrian", "rs halion": "halion",
+    "rs zarithrian": "general-zarithrian", "rs halion": "halion", "rs trash": "rs-trash",
 }
 
 
@@ -309,7 +309,7 @@ NOTE_PREFIXES = {
     "sav": frozenset({"saviana-ragefire"}),
     "zar": frozenset({"general-zarithrian"}),
     "hal": frozenset({"halion"}),
-    "rs": frozenset(RS_PREFIXES.values()),
+    "rs": frozenset({"rs-trash"}),
 }
 
 

@@ -8,12 +8,26 @@
 #define PLAYERBOTS_RSTRASHMULTIPLIERS_H
 
 #include "Multiplier.h"
+#include "RSMiniboss.h"
+#include "RaidCombatHelpers.h"
+#include "RaidSplash.h"
+#include "TrashPack.h"
 
-class RsTrashAddsMultiplier : public Multiplier
+class RsTrashAreaHoldMultiplier : public Multiplier
 {
 public:
-    RsTrashAddsMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs trash adds") {}
-    float GetValue(Action* action) override;
+    RsTrashAreaHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs trash area hold") {}
+
+    float GetValue(Action* action) override
+    {
+        return action && !RsMiniboss::IsTankPlayer(bot) && RsTrash::IsTrashAreaHeld(botAI) &&
+                       IsRaidAreaDamage(botAI, action, _splash)
+                   ? 0.0f
+                   : 1.0f;
+    }
+
+private:
+    RaidSplashCache _splash;
 };
 
 #endif

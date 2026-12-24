@@ -7,29 +7,45 @@
 #include "RSDefinitions.h"
 
 #include "BaltharusActions.h"
+#include "BaltharusCommon.h"
 #include "BaltharusMultipliers.h"
 #include "BaltharusState.h"
 #include "BaltharusTriggers.h"
 #include "RSEncounterGate.h"
+#include "RaidBurstWindow.h"
+#include "RaidTankDefensive.h"
 #include "Strategy.h"
 
 using namespace RsBaltharus;
 
 namespace Family = RaidEncounterRules::Family;
+namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
 void DefineBaltharus(EncounterBuilder& e)
 {
-    e.Node<RsBaltharusBrandTrigger, RsBaltharusBrandAction>(ACTION_RAID + 7);
-    e.Node<RsBaltharusTankPositionTrigger, RsBaltharusTankPositionAction>(ACTION_RAID + 6);
-    e.Node<RsBaltharusAvoidFrontTrigger, RsBaltharusAvoidFrontAction>(ACTION_RAID + 5);
-    e.Node<RsBaltharusHealerPositionTrigger, RsBaltharusHealerPositionAction>(ACTION_RAID + 4);
+    e.LiveMultiplier<RaidTankHoldMultiplier>(Family::AnyAction);
 
-    e.Multiplier<RsBaltharusBrandSafeMultiplier>(Family::Spell | Family::AnyMovement);
+    e.Node<RsBaltharusTauntTrigger, RsBaltharusTauntAction>(ACTION_RAID + 9);
+    e.Node<RsBaltharusDefensiveTrigger, RsBaltharusDefensiveAction>(ACTION_RAID + 8);
+    e.Node<RsBaltharusRunTrigger, RsBaltharusRunAction>(ACTION_RAID + 7, EncounterRow::Mover);
+    e.Node<RsBaltharusStandTrigger, RsBaltharusStandAction>(ACTION_RAID + 6, EncounterRow::Mover);
+    e.Node<RsBaltharusYieldTrigger, RsBaltharusYieldAction>(ACTION_RAID + 5);
+    e.Node<RsBaltharusTankHotTrigger, RsBaltharusTankHotAction>(ACTION_RAID + 4);
+    e.Node<RsBaltharusTargetTrigger, RsBaltharusTargetAction>(ACTION_RAID + 3);
+    e.Node<RsBaltharusMeleeFlankTrigger>("rear flank", ACTION_RAID + 2);
 
-    e.Tick(TickBaltharus);
-    e.OnFightEnd(ResetBaltharus);
+    e.LiveMultiplier<RsBaltharusYieldMultiplier>(Family::Spell | Family::Melee);
+
+    e.OwnMovement("rs baltharus places", Role::Any, &HoldsBaltharusStand, Family::Attack);
+    e.Block("rs baltharus leaps", Role::Any, &HoldsBaltharusStand, Family::Charge | Family::Blink | Family::Disengage);
+    e.OwnTargeting("rs baltharus targeting", Role::Any, &RsResolverPicks<&GetBaltharusTarget>, RS_TARGET_PICKERS);
+    e.Block("rs baltharus taunts", Role::Tank, &IsBaltharusLive, Family::Taunt);
+    e.Block("rs baltharus tank defensive hold", Role::Tank, &IsBaltharusDefensiveHeld, 0, HeldTankDefensiveNames());
+
+    e.Tick(&TickBaltharus);
+    e.OnFightEnd(&ResetBaltharus);
 }
 }
 

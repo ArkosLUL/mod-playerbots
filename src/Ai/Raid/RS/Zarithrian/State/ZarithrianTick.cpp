@@ -7,43 +7,73 @@
 #include "ZarithrianState.h"
 
 #include "Creature.h"
-#include "InstanceScript.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
-#include "RSData.h"
-#include "RSEncounterGate.h"
 #include "Timer.h"
+#include "ZarithrianApproach.h"
+#include "ZarithrianCommon.h"
+#include "ZarithrianDefensives.h"
+#include "ZarithrianPlaces.h"
 #include "ZarithrianStateWrite.h"
+#include "ZarithrianTanks.h"
+#include "ZarithrianTargets.h"
+
+using namespace RsMiniboss;
 
 namespace RsZarithrian
 {
 namespace
 {
-constexpr uint32 PROBE_MS = 500;
-constexpr float ADD_SCAN_RANGE = 150.0f;
-constexpr uint32 PHASE_ALONE = 1;
-constexpr uint32 PHASE_ADDS = 2;
+constexpr uint32 SCAN_MS = 500;
+
+void Refresh(ZarithrianState& state, PlayerbotAI* botAI, Creature* boss, uint32 now)
+{
+    if (state.refreshedMs == now)
+        return;
+
+    if (!state.refreshedMs)
+        state.approaches.clear();
+
+    state.refreshedMs = now;
+    state.holder = boss->GetVictim() ? boss->GetVictim()->GetGUID() : ObjectGuid::Empty;
+
+    uint32 const worn = Stacks(boss->GetVictim(), SPELL_ZAR_CLEAVE_ARMOR);
+    if (worn >= ZAR_SWAP_STACKS && state.armor.Get() < ZAR_SWAP_STACKS)
+        state.wornMs = now;
+
+    state.armor = worn;
+    TrackZarithrianRoar(state, boss, now);
+    if (!Due(state.scanMs, now, SCAN_MS))
+        return;
+
+    Player* bot = botAI->GetBot();
+    std::vector<Player*> const members = MembersOnMap(bot);
+    TrackZarithrianAdds(state, botAI, boss, now);
+    SeatZarithrianTanks(state, bot, boss, members, now);
+    PickZarithrianFearKeepers(state, bot, members);
+    DealZarithrianPlaces(state, members);
+    CallZarithrianHumanTank(state, bot, boss);
+}
 }
 
 void TickZarithrian(PlayerbotAI* botAI)
 {
-    Player* bot = botAI->GetBot();
-    if (!bot || bot->GetMapId() != MAP_THE_RUBY_SANCTUM || !bot->GetInstanceId())
+    Creature* boss = FindZarithrian(botAI);
+    if (!boss)
         return;
 
+    Player* bot = botAI->GetBot();
     ZarithrianState& state = zarithrianStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
-    if (state.probedMs && getMSTimeDiff(state.probedMs, now) < PROBE_MS)
+    if (!boss->IsInCombat())
+    {
+        UpdateZarithrianApproach(state, botAI, boss, now);
+        TellZarithrianLane(state, botAI, boss);
         return;
+    }
 
-    state.probedMs = now;
-
-    InstanceScript* instance = bot->GetInstanceScript();
-    Creature* boss = instance ? instance->GetCreature(RS_BOSS_GENERAL_ZARITHRIAN) : nullptr;
-    if (!boss || !boss->IsAlive())
-        return;
-
-    state.phase = boss->FindNearestCreature(NPC_ONYX_FLAMECALLER, ADD_SCAN_RANGE) ? PHASE_ADDS : PHASE_ALONE;
-    state.holder = boss->GetVictim() ? boss->GetVictim()->GetGUID() : ObjectGuid::Empty;
+    Refresh(state, botAI, boss, now);
+    UpdateZarithrianYield(state, bot, boss);
+    UpdateZarithrianStand(state, bot, boss);
 }
 }

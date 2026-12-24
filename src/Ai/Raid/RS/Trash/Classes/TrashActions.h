@@ -7,58 +7,75 @@
 #ifndef PLAYERBOTS_RSTRASHACTIONS_H
 #define PLAYERBOTS_RSTRASHACTIONS_H
 
-#include <string>
-#include <vector>
+#include "RSMinibossRows.h"
+#include "TrashDefensives.h"
+#include "TrashInterrupts.h"
+#include "TrashPack.h"
+#include "TrashPlaces.h"
+#include "TrashTanks.h"
 
-#include "AttackAction.h"
-
-class RsTrashAddsAction : public AttackAction
+class RsTrashStepAction : public RsWalkAction
 {
 public:
-    static constexpr char const* Name = "rs trash adds";
+    static constexpr char const* Name = "rs trash step";
 
-    RsTrashAddsAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
-
-private:
-    Unit* FindPriorityAdd();
+    RsTrashStepAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsTrash::GetTrashStep) {}
 };
 
-class RsTrashTankAction : public AttackAction
+class RsTrashInterruptAction : public RsCastAction
 {
 public:
-    RsTrashTankAction(PlayerbotAI* botAI, std::string const name) : AttackAction(botAI, name) {}
+    static constexpr char const* Name = "rs trash interrupt";
 
-protected:
-    bool HoldAt(std::vector<Unit*> const& assigned, float spotX, float spotY, float spotZ, bool moveToSpot,
-                bool hasAway, float awayOri);
+    RsTrashInterruptAction(PlayerbotAI* botAI) : RsCastAction(botAI, Name, &RsTrash::GetTrashInterrupt) {}
 };
 
-class RsTrashMainTankAction : public RsTrashTankAction
+class RsTrashTauntAction : public RsTauntAction
 {
 public:
-    static constexpr char const* Name = "rs trash main tank";
+    static constexpr char const* Name = "rs trash taunt";
 
-    RsTrashMainTankAction(PlayerbotAI* botAI) : RsTrashTankAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsTrashTauntAction(PlayerbotAI* botAI) : RsTauntAction(botAI, Name, &RsTrash::GetTrashTaunt) {}
 };
 
-class RsTrashAssistTankAction : public RsTrashTankAction
+class RsTrashDefensiveAction : public RsCastAction
 {
 public:
-    static constexpr char const* Name = "rs trash assist tank";
+    static constexpr char const* Name = "rs trash tank defensive";
 
-    RsTrashAssistTankAction(PlayerbotAI* botAI) : RsTrashTankAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsTrashDefensiveAction(PlayerbotAI* botAI) : RsCastAction(botAI, Name, &RsTrash::GetTrashDefensive) {}
 };
 
-class RsTrashRangedAction : public AttackAction
+class RsTrashRedirectAction : public RsRedirectAction
 {
 public:
-    static constexpr char const* Name = "rs trash ranged";
+    static constexpr char const* Name = "rs trash redirect";
 
-    RsTrashRangedAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsTrashRedirectAction(PlayerbotAI* botAI) : RsRedirectAction(botAI, Name, &RsTrash::GetTrashRedirect) {}
+};
+
+class RsTrashStandAction : public RsWalkAction
+{
+public:
+    static constexpr char const* Name = "rs trash stand";
+
+    RsTrashStandAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsTrash::GetTrashStand) {}
+};
+
+class RsTrashDisarmAction : public RsCastAction
+{
+public:
+    static constexpr char const* Name = "rs trash disarm";
+
+    RsTrashDisarmAction(PlayerbotAI* botAI) : RsCastAction(botAI, Name, &RsTrash::GetTrashDisarm) {}
+};
+
+class RsTrashTargetAction : public RsTargetAction
+{
+public:
+    static constexpr char const* Name = "rs trash target";
+
+    RsTrashTargetAction(PlayerbotAI* botAI) : RsTargetAction(botAI, Name, &RsTrash::GetTrashTarget) {}
 };
 
 #endif
