@@ -94,6 +94,7 @@ swarm's own urgent heals, under the walks and the rescues.
 - Only a tank with him or a burrower on it, for the paladin's Beacon too. One with a carrier at risk or on its own
   floor stays out.
 - Paladin, shaman and druid ahead, all healers on spikes.
+- Review: a burrower going under doesn't count as a hitter, and a walking healer stays out too.
 - Off the floor, not topped: 20%. The wave to come is already off in the forecast, so 20% is only for what no swing
   timer shows, Freezing Slash (11.5k) or a burrower's second swing (11-13k).
 - The swarm itself stays out of the forecast: it takes a share of what is left and kills no tank.
