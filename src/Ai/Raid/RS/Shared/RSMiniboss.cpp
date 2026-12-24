@@ -362,7 +362,8 @@ void HoldStand(Stand& stand, Player* bot, bool wanted, uint8 id, Position const&
         return;
     }
 
-    if (!stand.held || stand.id != id)
+    bool const moved = urgent && stand.spot.GetExactDist2d(spot) > STAND_PARK;
+    if (!stand.held || stand.id != id || moved)
     {
         stand.id = id;
         stand.held = true;

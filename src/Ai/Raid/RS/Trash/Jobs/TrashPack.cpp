@@ -48,14 +48,25 @@ bool IsReady(TrashState const& state, Creature* mob, uint32 now)
     return TankHolding(mob) || (seen != state.seenMs.end() && getMSTimeDiff(seen->second, now) >= PICKUP_GRACE_MS);
 }
 
-void PickPack(TrashState& state, std::vector<Creature*> const& mobs)
+void PickPack(TrashState& state, std::vector<Creature*> const& mobs, uint32 now)
 {
     if (state.pack.Get() != Pack::None &&
         std::any_of(mobs.begin(), mobs.end(), [&state](Creature* mob) { return PackOf(mob) == state.pack.Get(); }))
         return;
 
     auto const known = std::find_if(mobs.begin(), mobs.end(), [](Creature* mob) { return PackOf(mob) != Pack::None; });
-    state.pack = known == mobs.end() ? Pack::None : PackOf(*known);
+    Pack const next = known == mobs.end() ? Pack::None : PackOf(*known);
+    bool const same = next == state.pack.Get();
+    state.pack = next;
+    if (same)
+        return;
+
+    state.engagedMs = now;
+    state.heldMs = 0;
+    state.packPlaced = false;
+    state.commanderPlaced = false;
+    state.packSpot = TrashSpot();
+    state.commanderSpot = TrashSpot();
 }
 
 void PickSecond(TrashState& state, std::vector<Creature*> const& mobs)
@@ -137,19 +148,27 @@ void PickFocus(TrashState& state, Player* bot, std::vector<Creature*> const& mob
 Creature* TankTarget(TrashState const& state, Player* bot)
 {
     Creature* held = nullptr;
+    Creature* away = nullptr;
     for (Creature* mob : TrashMobs(state, bot))
     {
         if (!OwnsTrashMob(state, bot, mob))
             continue;
 
         if (mob->GetVictim() != bot)
-            return mob;
+        {
+            if (bot->IsWithinMeleeRange(mob))
+                return mob;
 
-        if (!held || mob->GetGUID() == state.focus.Get())
+            away = away ? away : mob;
+        }
+        else if (!held || mob->GetGUID() == state.focus.Get())
             held = mob;
     }
 
-    return held ? held : CreatureOf(bot, state.focus.Get());
+    if (held)
+        return held;
+
+    return away ? away : CreatureOf(bot, state.focus.Get());
 }
 }
 
@@ -177,7 +196,7 @@ void TrackTrashPack(TrashState& state, Player* bot, Creature* unit, uint32 now)
         state.seenMs.emplace(mob->GetGUID(), now);
     }
 
-    PickPack(state, mobs);
+    PickPack(state, mobs, now);
     PickSecond(state, mobs);
     TrackShout(state, mobs);
     PickFocus(state, bot, mobs, now);

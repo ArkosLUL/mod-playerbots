@@ -91,8 +91,8 @@ bool RsTauntAction::Execute(Event /*event*/)
     if (!unit)
         return false;
 
-    bool const taunted = TauntUsable(bot) ? EncounterHelpers::CastClassTaunt(botAI, unit) : CastAreaTaunt(botAI, unit);
-    if (!taunted)
+    bool const single = TauntUsable(bot) && bot->IsWithinCombatRange(unit, RS_TAUNT_RANGE);
+    if (!(single ? EncounterHelpers::CastClassTaunt(botAI, unit) : CastAreaTaunt(botAI, unit)))
         return false;
 
     AttackDirect(unit);

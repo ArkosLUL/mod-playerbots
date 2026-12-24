@@ -36,7 +36,6 @@ constexpr float COMMANDER_SIDES[] = {70.0f, 90.0f, 50.0f, 110.0f, 130.0f};
 constexpr float SLEEPER_CLEAR = 30.0f;
 constexpr float SLEEPER_SCAN = 80.0f;
 constexpr float BOSS_CLEAR = 35.0f;
-constexpr float TANK_REACH = 8.0f;
 constexpr float EYE_HEIGHT = 2.0f;
 
 constexpr float BACKLINE_HOT = 17.0f;
@@ -120,11 +119,6 @@ void PickCommanderSpot(TrashState& state, Player* bot, Creature* commander, Posi
     }
 }
 
-bool IsReachable(Player* bot, Creature* mob)
-{
-    return mob->GetVictim() == bot || TauntUsable(bot) || bot->GetExactDist2d(mob) <= TANK_REACH;
-}
-
 bool TankStand(TrashState const& state, Player* bot, uint8& id, Position& spot)
 {
     ObjectGuid const guid = bot->GetGUID();
@@ -143,7 +137,7 @@ bool TankStand(TrashState const& state, Player* bot, uint8& id, Position& spot)
 
     id = STAND_COMMANDER;
     spot = state.commanderSpot.spot;
-    return state.commanderSpot.known && IsReachable(bot, second);
+    return state.commanderSpot.known && second->GetVictim() == bot;
 }
 
 Stand const* StandOf(PlayerbotAI* botAI)
@@ -166,7 +160,7 @@ bool IsHot(std::vector<EncounterHelpers::HazardCircle> const& hazards, Position 
 
 void PlaceTrashTanks(TrashState& state, Player* bot, std::vector<Player*> const& members)
 {
-    if (state.placed)
+    if (state.packPlaced && state.commanderPlaced)
         return;
 
     std::vector<Position> pack;
@@ -184,11 +178,9 @@ void PlaceTrashTanks(TrashState& state, Player* bot, std::vector<Player*> const&
         turns = turns || IsAssaulter(mob);
     }
 
-    if (pack.empty())
-        return;
-
-    state.placed = true;
-    if (!turns && !commander)
+    bool const placesPack = turns && !state.packPlaced;
+    bool const placesCommander = commander && !state.commanderPlaced;
+    if (pack.empty() || (!placesPack && !placesCommander))
         return;
 
     Position const centre = Centre(pack);
@@ -199,11 +191,17 @@ void PlaceTrashTanks(TrashState& state, Player* bot, std::vector<Player*> const&
 
     Position const from = raid.empty() ? bot->GetPosition() : Centre(raid);
     float const toRaid = centre.GetAbsoluteAngle(from) * 180.0f / static_cast<float>(M_PI);
-    if (turns)
+    if (placesPack)
+    {
+        state.packPlaced = true;
         PickPackSpot(state, bot, centre, toRaid + 180.0f);
+    }
 
-    if (commander)
+    if (placesCommander)
+    {
+        state.commanderPlaced = true;
         PickCommanderSpot(state, bot, commander, centre, toRaid);
+    }
 }
 
 void UpdateTrashStep(TrashState& state, Player* bot, uint32 now)

@@ -69,9 +69,9 @@ void SeatTrashTanks(TrashState& state, Player* bot, std::vector<Player*> const& 
         onSecond.push_back(holder->GetGUID());
 
     SeatTank(state.packSeat, PackLead(mobs, state.second), tanks, onSecond, now);
-    if (second)
+    if (second || !state.split.empty())
         SeatTank(state.secondSeat, second, tanks, {state.packSeat.tank}, now);
-    else if (state.split.empty())
+    else
         state.secondSeat = TankSeat();
 
     std::vector<ObjectGuid> gone;

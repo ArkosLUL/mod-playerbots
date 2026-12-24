@@ -40,12 +40,12 @@ Death Grip and taunts work.
 | Assaulter 40419, 0.7M / 2.4M | Cleave 15284, Shockwave 75417 / 75418 | Shockwave 9-12 s, then 13-16 s: 13-15k / 16-20k and a 2 s stun, 15 yd deep, cone 90° / 24° | Tank stands behind the pack, melee behind the mobs |
 | Elite 40421, 1.1M / 3.8M | Skull Crack 15621 | Swings every 1.25 s; stuns the tank 2 s | One per tank, disarmed in turn |
 | Commander 40423, 1.1M / 3.8M | Mortal Strike 13737 | −50% healing, 5 s | |
-| | **Rallying Shout 75414** | 5-8 s, then 50 s: 50 s on every mob within 20 yd but himself. A mob under it deals 25% more for each ally within 8 yd, so four in one clump deal double. His death doesn't end it | Dragged out of reach before the first |
+| | **Rallying Shout 75414** | 5-8 s, then 50 s: 50 s on every mob within 20 yd but himself. A mob under it deals 25% more for each ally within 8 yd, so five in one clump deal double. His death doesn't end it | Dragged out of reach before the first |
 
 ## Duties
 
 - **Second tank** (`rs.duty` 2): taunts the Commander at once and holds him at least 25 yd from the pack. The
-  spot is found at the pull: 33 yd from the pack's, to the side of the raid, on floor with a straight path, 30
+  spot is found as he joins: 33 yd from the pack's, to the side of the raid, on floor with a straight path, 30
   yd from any sleeping Charscale and 35 from any boss's spawn. On Elites he takes the second one.
 - **If the shout landed on two or more mobs** for another 8 s, he takes every second one, so that they stand
   apart.
@@ -53,7 +53,8 @@ Death Grip and taunts work.
   faces away. Hunters and rogues send him their threat while a mob is loose.
 - **Kill order** (`rs.focus`): a player's skull, then Invokers, Assaulters, Elites, **the Commander last**. A
   mob counts once a tank has it, or 3 s after it joined.
-- **Area damage** waits until 3 s after every mob is on a tank, 9 s at most.
+- **Area damage** waits until 3 s after every mob is on a tank, 9 s at most. The wait and both tank spots start
+  over when another pack is left after the first one died.
 - **Ranged and healers** step back when an Invoker or Assaulter comes within 17 yd (`rs.step`).
 - **Generic interrupts are blocked** while an Invoker lives, else a kick is spent on a Flame Wave.
 - **Tank buttons** (`rs.defensive`): two Elites or two rallied mobs on him, an Elite under 50% health,

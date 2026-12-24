@@ -72,7 +72,8 @@ Creature* AddInMelee(ZarithrianState const& state, Player* bot, Creature* boss)
 
 Creature* TankAdd(ZarithrianState const& state, Player* bot, Creature* boss)
 {
-    if (Creature* loose = ZarithrianLooseAdd(state, bot, boss))
+    Creature* loose = ZarithrianLooseAdd(state, bot, boss);
+    if (loose && bot->IsWithinMeleeRange(loose))
         return loose;
 
     Creature* focus = CreatureOf(bot, state.focus.Get());
@@ -86,7 +87,7 @@ Creature* TankAdd(ZarithrianState const& state, Player* bot, Creature* boss)
             return add;
     }
 
-    return nullptr;
+    return loose;
 }
 }
 

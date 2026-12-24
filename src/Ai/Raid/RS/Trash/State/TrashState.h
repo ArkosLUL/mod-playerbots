@@ -45,7 +45,8 @@ struct TrashState
     uint32 scanMs = 0;
     uint32 engagedMs = 0;
     uint32 heldMs = 0;
-    bool placed = false;
+    bool packPlaced = false;
+    bool commanderPlaced = false;
     std::vector<ObjectGuid> mobs;
     std::vector<ObjectGuid> split;
     ObjectGuid second;
