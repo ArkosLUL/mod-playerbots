@@ -38,6 +38,9 @@ constexpr float FETCH_GAP = 3.0f;
 constexpr float TAUNT_FROM = TAUNT_RANGE - 3.0f;
 constexpr size_t SHAMBLING_LOAD = 2;
 constexpr float SPIRIT_INNER = 3.0f;
+constexpr float INNER_STEP = 0.5f;
+constexpr float SHAMBLING_CLEAR = 3.9f;
+constexpr float INNER_INSET = 0.5f;
 
 float GapDeg(LkState const& st, ObjectGuid const& tank)
 {
@@ -343,15 +346,37 @@ Position GapStand(LkState const& st, LkBotState& bs, Player* bot, std::string& n
 bool MeleeSpiritStand(LkState const& st, Player* bot, Position& out)
 {
     Position held;
+    ObjectGuid guid;
     if (SpiritInfo const* spirit = HeldSpirit(st, bot))
+    {
         held = spirit->pos;
+        guid = spirit->guid;
+    }
     else if (AddInfo const* add = HeldLeftover(st, bot))
+    {
         held = add->pos;
+        guid = add->guid;
+    }
     else
         return false;
 
-    Position const inner = Toward(held, LK_CENTER, SPIRIT_INNER);
-    out = AtRadius(inner, std::max(LK_CENTER.GetExactDist2d(inner), RING_INNER + 0.5f));
+    auto const beside = [&](AddInfo const& add)
+    { return add.entry == NPC_LK_SHAMBLING_HORROR && add.pos.GetExactDist2d(out) < SHAMBLING_CLEAR; };
+    Creature* unit = CreatureOf(bot, guid);
+    float const reach = unit ? bot->GetMeleeRange(unit) - INNER_INSET : SPIRIT_INNER;
+    float gap = SPIRIT_INNER;
+    auto const place = [&]()
+    {
+        Position const inner = Toward(held, LK_CENTER, gap);
+        out = AtRadius(inner, std::max(LK_CENTER.GetExactDist2d(inner), RING_INNER + 0.5f));
+    };
+    place();
+    while (gap + INNER_STEP <= reach && std::any_of(st.adds.begin(), st.adds.end(), beside))
+    {
+        gap += INNER_STEP;
+        place();
+    }
+
     return true;
 }
 }

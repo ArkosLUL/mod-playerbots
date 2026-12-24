@@ -42,6 +42,7 @@ constexpr float FACE_STAND = 4.0f;
 constexpr float FACE_TURN_DEG = 15.0f;
 constexpr float FACE_SLACK = 2.0f;
 constexpr char const* FACE_NOTE = "addtank face";
+constexpr float BESIDE_RELATCH = 1.0f;
 constexpr char const* PICKUP_NOTE = "addtank pickup";
 constexpr float FETCH_FROM = 8.0f;
 constexpr float FETCH_NEAR = 5.0f;
@@ -739,7 +740,8 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
 
     bool const turned = kind == StandKind::AddTank && faced && note == FACE_NOTE &&
                         !FacesAway(st, faced->pos, bot->GetPosition(), FACE_TURN_DEG);
-    float const relatch = turned ? SPOT_MOVED : RELATCH;
+    bool const beside = kind == StandKind::Spirit && !IsSpiritTank(st, bot->GetGUID());
+    float const relatch = turned ? SPOT_MOVED : beside ? BESIDE_RELATCH : RELATCH;
     if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > relatch))
     {
         bs.stand = kind;
