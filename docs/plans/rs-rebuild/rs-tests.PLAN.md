@@ -5,9 +5,15 @@ and one trash pack of each kind through mod-dungeon-clear (DC, `modules/mod-dung
 pools, windows and the done rule work in general is in [raid-test-runs.md](../../systems/raid-test-runs.md); only what
 Ruby Sanctum adds is here.
 
-**Status 2026-12-24:** steps 1 and 2 under [Steps](#steps) are done: everything is merged, here and in DC. No server has run
-it, so what only a build or a pull can show is listed under [Not settled](#not-settled). Next, in the polish loop (decision
-16): a build that has `e1422c816` (step 3), then step 5. The templates of step 4 are in place, all 60.
+**Status 2026-12-25:** steps 1, 2 and 4 under [Steps](#steps) are done. The live build of 2026-12-24 23:30 has everything but
+`e1422c816`, never pulled, so what only a pull can show is listed under [Not settled](#not-settled). Agreed with the
+polish loop's session (decision 16):
+
+- **Next, the Ruby Sanctum session:** steps 5 and 6 for `rsn1`-`rsn3` and `rsh1`-`rsh3`, on the build that is live, once
+  the PC is on again and no `server` lock is held. Tell the loop's session when the six are right, then do the other 27
+  of each (step 8).
+- **The loop's session** rebuilds from Custom for its next window (step 3; CMake must run again) and pulls
+  `first-window.jobs.json` in it. It asks the user to confirm that Ruby Sanctum gets rounds beyond the loop's last window.
 
 **In short:** one parent row, four boss rows and four trash rows, two kinds of pools (`rsn`, `rsh`, 30 each), one server
 restart.
