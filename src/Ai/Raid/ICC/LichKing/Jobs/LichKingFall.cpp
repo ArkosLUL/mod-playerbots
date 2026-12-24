@@ -146,7 +146,7 @@ void UpdateFalls(FallState& st, Player* bot)
     {
         Player* member = ObjectAccessor::GetPlayer(*bot, itr->first);
         Fall& fall = itr->second;
-        bool keep = IccSameInstance(bot, member) && OnPlatform(member);
+        bool keep = IccSameInstance(bot, member) && OnPlatform(member) && !member->IsBeingTeleported();
         if (keep && !member->IsAlive())
             fall.dead = true;
         else if (keep)
@@ -177,5 +177,8 @@ bool IsAnyLkFall(Player* bot)
 
 bool IsLkFalling(Player* player) { return Dropped(player) && player->IsAlive(); }
 
-bool IsLkFallBody(Player* player) { return Dropped(player) && !player->IsAlive() && OnPlatform(player); }
+bool IsLkFallBody(Player* bot, Player* dead)
+{
+    return IccSameInstance(bot, dead) && Dropped(dead) && !dead->IsAlive() && OnPlatform(dead);
+}
 }

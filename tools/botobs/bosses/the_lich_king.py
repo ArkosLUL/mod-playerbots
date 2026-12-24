@@ -222,8 +222,9 @@ What the generic views miss here:
   got in the gap and how many sank with and without one; and in phase two the ranged DPS samples with their
   `lk.valkyr` bucket's Val'kyr past 39.5 yd, again for her past 41 yd from C alone. Then decision 409: the
   living members a Val'kyr let go past the edge, dead within 16 s, how many cast or got a walk before that and
-  how many lived again after; those let go over floor that died under it; and his dips under the floor in phase
-  two, with a member let go past the edge up to 20 s before as his victim or without. Not in `--summary`.
+  how many lived again before the outro, where Terenas raises everyone; those let go over floor that died under
+  it; and his dips under the floor in phase two, with a member let go past the edge up to 20 s before as his
+  victim or without. Not in `--summary`.
 - **`lk.drop` is what became of a carried bot**: `carried`, then `floor` or `fall` as she lets go, by the
   floor's collision under it. A death within 16 s of `fall` is the drop's whatever landed the last blow: the
   window report names it so, and the Infest, Soul Shriek, spirit and winter counts leave it out. Without the
@@ -3663,6 +3664,7 @@ def guide_drops(trace: Trace) -> tuple[str, bool | None]:
     told = [drop for drop in past if drop["died"] is not None or drop["t"] + FALL_MS <= end]
     if not told:
         return "nobody dropped past the edge with time left to die", None
+    steps = icc.phase_steps(trace)
     rows = floor_rows(trace)
     walks = accepted_walks(trace)
     casts: dict[int, list[int]] = {}
@@ -3677,7 +3679,8 @@ def guide_drops(trace: Trace) -> tuple[str, bool | None]:
         acted += any(start + ACT_GRACE_MS < when < until for when in stamps)
         if drop["died"] is None:
             alive.add(guid)
-        elif any(when > until + SNAP_GAP_MS and row[SNAP_HEALTH] > 0 for when, row in rows.get(guid, [])):
+        elif any(when > until + SNAP_GAP_MS and row[SNAP_HEALTH] > 0 and phase_at(steps, when) != "outro"
+                 for when, row in rows.get(guid, [])):
             up.add(guid)
     waits = [drop["died"] for drop in told if drop["died"] is not None]
     later = f", a median {statistics.median(waits) / 1000:.1f} s later" if waits else ""

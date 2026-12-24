@@ -270,7 +270,7 @@ bool SelfResurrectTrigger::IsActive()
     if (TrialOfTheCrusaderHelpers::CorpseInSlimePool(bot))
         return false;
 
-    if (IccLichKing::IsLkFallBody(bot))
+    if (IccLichKing::IsLkFallBody(bot, bot))
         return false;
 
     // Rises charmed again otherwise, and the self-res is gone for nothing.

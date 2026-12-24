@@ -1318,10 +1318,10 @@ before), `405 gap` (no walk given to a member in that gap and none sunk; one sun
 another cause) and `405 valkyr` (ranged DPS over 39.5 yd from their bucket's Val'kyr in 10% of its
 samples or less; it also gives the share with her past 41 yd from C), then decision 409's: `409 drops`
 (every bot let go past the edge dead within 16 s, none walking or casting later than 0.5 s after the
-drop, none up again), `409 floor` (none let go over floor dead under it) and `409 his dips` (him never
-under the floor in phase two within 20 s of a drop with the dropped member as his victim). Without
-`lk.drop` (a real player, builds before it) a release is read off the snapshots, past the edge from 58
-yd of C. A death within 16 s of `fall` is named "dropped past the edge by a Val'kyr" in the window
+drop, none up again before the outro's mass resurrection), `409 floor` (none let go over floor dead
+under it) and `409 his dips` (him never under the floor in phase two within 20 s of a drop with the
+dropped member as his victim). Without `lk.drop` (a real player, builds before it) a release is read
+off the snapshots, past the edge from 58 yd of C. A death within 16 s of `fall` is named "dropped past the edge by a Val'kyr" in the window
 report (`death_mechanics`) and left out of the Infest, Soul Shriek, spirit, reaper taker and `232 spurs`
 counts; `--valkyrs` lists each member let go. Besides the probes it counts
 plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile and bomb

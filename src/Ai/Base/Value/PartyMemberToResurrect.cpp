@@ -56,7 +56,7 @@ public:
             return false;
 
         // Skipped rather than vetoed later, so the next corpse in line still gets the res.
-        if (ResurrectBringsBackInsane(player, reviver) || IccLichKing::IsLkFallBody(player))
+        if (ResurrectBringsBackInsane(player, reviver) || IccLichKing::IsLkFallBody(reviver, player))
             return false;
 
         return !value->IsTargetOfSpellCast(player, predicate);

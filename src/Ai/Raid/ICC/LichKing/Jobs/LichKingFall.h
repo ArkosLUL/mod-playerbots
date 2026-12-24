@@ -15,7 +15,7 @@ namespace IccLichKing
 void TickLkFalls(PlayerbotAI* botAI);
 bool IsAnyLkFall(Player* bot);
 bool IsLkFalling(Player* player);
-bool IsLkFallBody(Player* player);
+bool IsLkFallBody(Player* bot, Player* dead);
 }
 
 #endif

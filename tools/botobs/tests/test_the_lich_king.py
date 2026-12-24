@@ -2170,6 +2170,12 @@ class GuideDrops(unittest.TestCase):
         self.assertIn("1 back up after (Arcane)", line)
         self.assertTrue(line.endswith("FAIL"))
 
+    def test_terenas_raising_everyone_in_the_outro_passes(self):
+        line = guide_line(floor_pull(*FALLEN, note(350000, BULWARK, "lk.phase", "outro"),
+                                     heights(380000, (ARCANE, 840.86))), "409 drops")
+        self.assertIn("0 back up after", line)
+        self.assertTrue(line.endswith("PASS"))
+
     def test_a_drop_the_note_missed_fails_and_a_real_players_does_not_count(self):
         quiet = [rec for rec in carry(SHIV) if rec["e"] == "snap"] + [aloft(150300, (VALKYR_A, 845.9), (SHIV, 840.0))]
         self.assertIn("0 of 1 dropped past the edge dead (alive Shiv)", guide_line(floor_pull(*quiet), "409 drops"))
