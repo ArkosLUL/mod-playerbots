@@ -140,10 +140,11 @@ uint32 PhysicalAbsorb(Player* tank)
     return static_cast<uint32>(std::min<int64>(sum, tank->GetMaxHealth()));
 }
 
-uint32 SwingSize(Creature* unit, Player* tank)
+uint32 SwingSize(Creature* unit, Player* tank, WeaponAttackType hand)
 {
+    uint16 const field = hand == OFF_ATTACK ? UNIT_FIELD_MAXOFFHANDDAMAGE : UNIT_FIELD_MAXDAMAGE;
     uint32 const armored = Unit::CalcArmorReducedDamage(
-        unit, tank, static_cast<uint32>(unit->GetFloatValue(UNIT_FIELD_MAXDAMAGE)), nullptr, 0, BASE_ATTACK);
+        unit, tank, static_cast<uint32>(unit->GetFloatValue(field)), nullptr, 0, hand);
     return static_cast<uint32>(armored * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
                                                                                 SPELL_SCHOOL_MASK_NORMAL));
 }
@@ -159,14 +160,10 @@ float QueuedSwingFactor(Creature* unit)
     return 1.0f;
 }
 
-void AddSwings(TankForecast& forecast, Attacker const& attacker, Player* tank)
+void AddHandSwings(TankForecast& forecast, Attacker const& attacker, Player* tank, WeaponAttackType hand)
 {
     Creature* unit = attacker.unit;
-    if (!unit || !unit->IsAlive() || unit->GetVictim() != tank || unit->HasReactState(REACT_PASSIVE) ||
-        unit->HasUnitState(UNIT_STATE_STUNNED) || !unit->IsWithinMeleeRange(tank, HIT_REACH))
-        return;
-
-    uint32 inMs = static_cast<uint32>(std::max(0, static_cast<int32>(unit->getAttackTimer(BASE_ATTACK))));
+    uint32 inMs = static_cast<uint32>(std::max(0, static_cast<int32>(unit->getAttackTimer(hand))));
     for (CurrentSpellTypes const slot : {CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL})
         if (Spell* cast = unit->GetCurrentSpell(slot))
             inMs = std::max(inMs, CastLeftMs(cast));
@@ -174,16 +171,30 @@ void AddSwings(TankForecast& forecast, Attacker const& attacker, Player* tank)
     if (inMs > FORECAST_MS)
         return;
 
-    uint32 const size = SwingSize(unit, tank);
-    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * QueuedSwingFactor(unit)), false});
+    uint32 const size = SwingSize(unit, tank, hand);
+    float const queued = hand == BASE_ATTACK ? QueuedSwingFactor(unit) : 1.0f;
+    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * queued), false});
 
-    uint32 const period = static_cast<uint32>(unit->GetFloatValue(UNIT_FIELD_BASEATTACKTIME));
+    uint32 const period =
+        static_cast<uint32>(unit->GetFloatValue(static_cast<uint16>(UNIT_FIELD_BASEATTACKTIME) + hand));
     uint32 const share = static_cast<uint32>(size * attacker.laterShare);
     if (!period || !share)
         return;
 
     for (uint32 at = inMs + period; at <= FORECAST_MS; at += period)
         forecast.hits.push_back({unit->GetGUID(), at, share, true});
+}
+
+void AddSwings(TankForecast& forecast, Attacker const& attacker, Player* tank)
+{
+    Creature* unit = attacker.unit;
+    if (!unit || !unit->IsAlive() || unit->GetVictim() != tank || unit->HasReactState(REACT_PASSIVE) ||
+        unit->HasUnitState(UNIT_STATE_STUNNED) || !unit->IsWithinMeleeRange(tank, HIT_REACH))
+        return;
+
+    AddHandSwings(forecast, attacker, tank, BASE_ATTACK);
+    if (unit->HasOffhandWeaponForAttack())
+        AddHandSwings(forecast, attacker, tank, OFF_ATTACK);
 }
 
 uint32 HealAmount(Player* healer, SpellInfo const* info, Player* target)
