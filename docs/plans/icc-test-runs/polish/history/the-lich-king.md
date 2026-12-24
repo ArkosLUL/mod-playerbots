@@ -3473,3 +3473,110 @@ Shared code: none.
 Of the 25h raids 6 fell in phase one, 5 in the first winter and 19 in phase two; at 25n 1, 0 and 29, 11 of
 them seeing the second winter. Phase two's Infests kill 2.1 each at 25h as before (182 in 85, was 127 in 62): the rise
 in Infest deaths is longer phase twos.
+
+## Round 39 (build `d7cf9fb65`'s results, decision 405)
+
+**Read:** `w213-the-lich-king-25h-job1.md` and `w213-the-lich-king-25n-job2.md`
+(30 pulls each), all 60 traces, and every Lich King trace on disk (2,419) for
+Frostmourne.
+
+**Stop rules:** waived, the scope is the user's: the floor cheat goes and its
+causes are fixed, nothing else.
+
+**Verdict on r38:** held, point by point in the last section of
+`history/the-lich-king.md`.
+
+**Deaths**, 25h: his melee 167, Shambling melee 145, Infest 132, Shockwave 130,
+Soul Shriek 114, Raging Spirit melee 111. 25n: Raging Spirit melee 168, his melee
+162, Shockwave 154, Soul Shriek 145, Infest 69, Shambling melee 57, killed by the
+script under the floor 54.
+
+**Why they sink** (25h; 25n, with the cheat on):
+
+1. *Second winter's gap* (25n, 11 pulls): `RingStandable` called every state but
+   `DAMAGED` a whole ring, so `DESTROYED` sent all to their ring places at once:
+   `icc lich king stand`, 230 bots; 205 sank and 55 died (218 and 174 by
+   decision 405's narrower count). 163 bots still waiting for
+   theirs: none sank.
+2. *Phase two*: 681; 1,644 dips. 493; 1,093 follow `reach melee`, 168; 472
+   `reach spell`: the target, a Val'kyr or a bot she dropped, was past 44 yd in
+   2,219 of the 2,225 with a known target, under the floor in the other 6. The
+   rest: resurrect walks to a body on the fallen ring, plague walks to a spot
+   chosen before the Quake, the stack. 42 fell 15 yd or more, most came back; 5; 7
+   died there without her help.
+3. *Disengage off the edge*: 38 of the 98 our edge casters did at 25n leapt
+   outward. `SetFacingTo` turns a bot on its next update, so the leap took the
+   old facing.
+4. *Frostmourne*: no sink and no rescue in any trace. Five 25n pulls had one
+   member inside, 2-40 s, height steady at 1051, no walk given; no heroic pull
+   got there. Nothing to fix; walks there stay unproven.
+
+**Built**, each its own commit, in order:
+
+1. The gap. `DESTROYED` counts as no ring; while it lasts one movement hold
+   (`floor gap`) refuses every new walk of any strategy, and `floor gap spells`
+   Charge, Blink, Disengage, Killing Spree and the two Intercepts. A walk under
+   way goes on. The core turns the state and the collision back in one call.
+2. The broken ring. `floor guard` holds reach walks, tank facing, set-behind and
+   charges to a unit past 44 yd or under the floor, and a Blink or Disengage
+   landing there. A chaser of a carrier past the edge walks toward her to 43 yd
+   out at most (`lk.valkyr` `ledge`): ranged shoot her all the way, melee until
+   about 51 yd, then he is their target. A plague spot is chosen anew once its
+   floor is gone. The edge Disengage turns first, then leaps.
+3. Reader: `405 deaths`, `405 dips`, `405 gap`, `405 valkyr` in `--guide`.
+4. `lk.floorsnap` and `IccRaidCheat` removed, both floors.
+
+**Next window must show**, `d7cf9fb65` in brackets (25h; 25n), the Val'kyr's own
+drops left out. No back-out: a miss means a cause is left.
+
+| Line | Aim |
+|---|---|
+| `405 gap` | 0 walks, 0 sunk (none got there; 230 and 205 of 230 members) |
+| `405 dips` | 0 (667; 1,848) |
+| `405 deaths` | 0 (5; 62) |
+| `405 valkyr` | 10% or less (9.7%; 11.8%), and with her past the ring under 24%; 34% |
+| `valkyr drops` | no more than 7; 8 pulls |
+| `232 spurs` | no more than 9 of 11: all stand 1.5 s longer on the spurs, 1 yd past the aura |
+
+**What would point to a third cause:**
+
+- `405 gap` with members sunk without a walk: a walk under way is laid anew when a
+  bot's speed changes or a stun ends (`PointMovementGenerator`), seen in no trace.
+- `405 dips` naming a walk of ours (`stand`, `stack`, `defile`) or, in phase two,
+  `reach` with a target inside 44 yd: the walk ended on the floor and still sank.
+- `405 dips` naming `Charge`, `Disengage` or `Blink`: a leap past the guard.
+- `frostmourne` in either line: that floor fails as well.
+
+**Navprobe:** nothing, no new coordinates. The ledge is computed live on the
+standing floor, 43 yd out at most.
+
+**Missed, not coded** (ranked, for the fight's own build): State's open failures
+1-3 and 5-7, then
+
+- a bot a Val'kyr drops stands in the air and walks back (question 1);
+- he sinks up to 20 yd under the floor for 2-12 s in 10 of 60 pulls (5; 5), each
+  time with such a bot as his victim, so melee can't reach him.
+
+**Question:**
+
+1. A Val'kyr that reaches the edge drops her player to his death. A dropped bot
+   only hangs in the air and walks back, since a fall is made by a real player's
+   game client and bots have none. Should a dropped bot die too? (a) Yes: every
+   drop costs a member, as in a real raid, and he no longer sinks after a bot
+   standing in the air; (b) no, leave it. Recommend (a): coming back is a free
+   pass like the cheat was.
+
+Shared code: `IccRaidCheat` left `Shared/ICCSharedHelpers`; no other caller.
+
+**Review:** causes 1-3 borne out on the 60 traces. Fixed:
+
+- A chaser whose way to its `ledge` spot a puddle closed stood idle with reach
+  held; it now goes back to him. One dropped past the edge walks in before it
+  shoots.
+- `floor guard intervene`: Intervene could run at a dropped bot past the edge.
+- The plague spot's floor check runs only on the broken ring: it could move spots
+  in phase one and the first winter too.
+
+Left: 155 of the 230 bots in the gap were still walking as the floor went, 142
+of them inside 45 yd, so a walk under way must now hold 1.5 s. The traces show
+only its first 0.3 s; `405 gap` settles it.

@@ -19,7 +19,7 @@
     the_lich_king.py <file> --winters      each winter: guards, sphere and spirit picks, silence dispels, the Quake hold
     the_lich_king.py <file> --spirits      Raging Spirits: tank pickup, flips off a live tank, deaths by cause, spirit tank healing, brake
     the_lich_king.py <file> --shriek       Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots
-    the_lich_king.py <file> --valkyrs      each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts
+    the_lich_king.py <file> --valkyrs      each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts; each member let go
     the_lich_king.py <file> --defile       each Defile: its target and the runs, puddle step-outs, crowds by duty, hits
     the_lich_king.py <file> --vile         Vile Spirits: soakers, Frost Traps, side flips, bursts taken
     the_lich_king.py <file> --frostmourne  Harvest Soul duties, heroic bomb rules and hits
@@ -220,7 +220,17 @@ What the generic views miss here:
   under it, by phase (`gap` for the second winter's 1.5 s without a floor) and by the last walk or leap before each, neither judging
   a phase two member a Val'kyr held just before; the members on the floor as it goes, the first walk each
   got in the gap and how many sank with and without one; and in phase two the ranged DPS samples with their
-  `lk.valkyr` bucket's Val'kyr past 39.5 yd, again for her past 41 yd from C alone. Not in `--summary`.
+  `lk.valkyr` bucket's Val'kyr past 39.5 yd, again for her past 41 yd from C alone. Then decision 409: the
+  living members a Val'kyr let go past the edge, dead within 16 s, how many cast or got a walk before that and
+  how many lived again before the outro, where Terenas raises everyone; those let go over floor that died under
+  it; and his dips under the floor in phase two, with a member let go past the edge up to 20 s before as his
+  victim or without. Not in `--summary`.
+- **`lk.drop` is what became of a carried bot**: `carried`, then `floor` or `fall` as she lets go, by the
+  floor's collision under it. A death within 16 s of `fall` is the drop's whatever landed the last blow: the
+  window report names it so, and the Infest, Soul Shriek, spirit and winter counts leave it out. Without the
+  note (a real player, builds before it) `--valkyrs` and `--guide` read a release off the snapshots: a living
+  member within 1 yd of a Val'kyr, then not, past the edge from 58 yd of C, the farthest the broken floor
+  reaches.
 """
 from __future__ import annotations
 
@@ -278,6 +288,7 @@ KEY_PHASES = {
     "lk.defilerun": frozenset({"two", "three"}),
     "lk.valkyr": frozenset({"two"}),
     "lk.siphon": frozenset({"two"}),
+    "lk.drop": frozenset({"two"}),
     "lk.side": frozenset({"three"}),
     "lk.vile": frozenset({"three"}),
     "lk.harvest": frozenset({"three"}),
@@ -500,6 +511,14 @@ FM_UNDER_Z = 1048.0
 CARRIED_Z = 844.0
 CARRIED_DIP_MS = 4000
 CARRIED_DEATH_MS = 10000
+DROP = "lk.drop"
+DROP_MECHANIC = "dropped past the edge by a Val'kyr"
+HELD_YD = 1.0
+HELD_BREAK_MS = 1500
+PAST_YD = 58.0
+FALL_MS = 16000
+ACT_GRACE_MS = 500
+DROPPED_VICTIM_MS = 20000
 LEAPS = frozenset({"Charge", "Intercept", "Feral Charge - Bear", "Feral Charge - Cat", "Disengage", "Blink",
                    "Killing Spree", "Intervene"})
 RANGED_REACH_YD = 39.5
@@ -956,7 +975,9 @@ def reaper_takers(trace: Trace) -> list[dict]:
     heals = [(rec["t"], rec.get("d"), max(0, rec.get("a", 0) - rec.get("oh", 0))) for rec in trace.of("heal")
              if rec.get("d") in tanks and any(start <= rec["t"] < stop for start, stop in healers.get(rec.get("s"), []))]
     buttons = casts_named(trace, TANK_BUTTONS)
-    deaths = [(death["t"], death["g"]) for death in combat_deaths(trace)]
+    dropped = falls(trace)
+    deaths = [(death["t"], death["g"]) for death in combat_deaths(trace)
+              if (death["g"], death["t"]) not in dropped]
     rows = []
     for reaper in reaper_rows(trace):
         when = reaper["t"]
@@ -1602,6 +1623,7 @@ def infest_rows(trace: Trace) -> list[dict]:
     if not rows:
         return rows
 
+    dropped = falls(trace)
     deaths: dict[int, list[int]] = {}
     for rec in trace.of("death"):
         deaths.setdefault(rec.get("g"), []).append(rec["t"])
@@ -1654,12 +1676,14 @@ def infest_rows(trace: Trace) -> list[dict]:
                         owner["shielded"] += 1
             elif guid in infested:
                 start, owner = infested.pop(guid)
-                if any(abs(died - rec["t"]) <= STRIP_AT_DEATH_MS for died in deaths.get(guid, [])):
-                    owner["died"] += 1
-                else:
+                died = next((when for when in deaths.get(guid, [])
+                             if abs(when - rec["t"]) <= STRIP_AT_DEATH_MS), None)
+                if died is None:
                     owner["cleared"].append(rec["t"] - start)
+                else:
+                    owner["died"] += (guid, died) not in dropped
         elif event == "death" and rec.get("g") in infested:
-            infested.pop(rec["g"])[1]["died"] += 1
+            infested.pop(rec["g"])[1]["died"] += (rec["g"], rec["t"]) not in dropped
     while waiting:
         waiting["mana"] = sorted(mana.values())
         waiting = next(pending, None)
@@ -1869,7 +1893,10 @@ def spirit_death_causes(trace: Trace) -> collections.Counter:
     alive = alive_check(trace, tanks)
     samples = spirit_samples(trace)
     causes: collections.Counter = collections.Counter()
+    dropped = falls(trace)
     for death in combat_deaths(trace):
+        if (death.get("g"), death["t"]) in dropped:
+            continue
         rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
         source = rewind[-1][1] if rewind and len(rewind[-1]) > 1 else None
         if death.get("g") not in roster or source not in samples:
@@ -1995,9 +2022,11 @@ def shriek_rows(trace: Trace) -> list[dict]:
     for rec in trace.of("dmg"):
         if rec.get("sp") in SOUL_SHRIEK:
             hits_of.setdefault(rec.get("s"), []).append(rec)
+    dropped = falls(trace)
     deaths: dict[int, list[int]] = {}
     for rec in trace.of("death"):
-        deaths.setdefault(rec.get("g"), []).append(rec["t"])
+        if (rec.get("g"), rec["t"]) not in dropped:
+            deaths.setdefault(rec.get("g"), []).append(rec["t"])
 
     rows = []
     for rec in trace.of("cast"):
@@ -2091,6 +2120,14 @@ def show_valkyrs(trace: Trace) -> None:
         print("  lk.valkyr never named a Val'kyr")
     if heroic(trace) or "lk.siphon" in emitted_keys(trace):
         show_duty(trace, "lk.siphon", "siphon taunts, the Val'kyrs", ruled=False)
+    drops = valkyr_drops(trace)
+    if drops:
+        print("  lk.drop, each living member a Val'kyr let go: yards from C, whether it had floor under it, its death")
+        for drop in drops:
+            told = {"fall": "no floor", "floor": "floor"}.get(drop["judged"], "not judged")
+            far = f"{drop['r']:.0f} yd" if drop["r"] is not None else "?"
+            died = "alive" if drop["died"] is None else f"dead {drop['died'] / 1000:.1f} s later"
+            print(f"    {clock(drop['t']):>9}  {icc.who(trace, drop['g'])}  {far}  {told}  {died}")
 
 
 def defile_rows(trace: Trace) -> list[dict]:
@@ -3441,7 +3478,10 @@ def guide_spurs(trace: Trace) -> tuple[str, bool | None]:
     if not any(value == "winter2" for value, _, _ in steps):
         return "second winter not reached", None
     died = 0
+    dropped = falls(trace)
     for death in combat_deaths(trace):
+        if (death.get("g"), death["t"]) in dropped:
+            continue
         rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
         spell = rewind[-1][2] if rewind and len(rewind[-1]) > 2 else None
         died += phase_at(steps, death["t"]) == "winter2" and trace.spells.get(spell, "") == "Remorseless Winter"
@@ -3536,9 +3576,11 @@ def floor_dips(trace: Trace) -> list[dict]:
 
 
 def floor_deaths(trace: Trace) -> list[dict]:
-    """Deaths under the floor, `carried` for a member a Val'kyr held up to 10 s before."""
+    """Deaths under the floor, `carried` for a member a Val'kyr held up to 10 s before or one falling from its
+    drop."""
     steps = icc.phase_steps(trace)
     rows = floor_rows(trace)
+    dropped = falls(trace)
     out = []
     for rec in trace.of("death"):
         mine_rows = rows.get(rec.get("g"), [])
@@ -3547,8 +3589,151 @@ def floor_deaths(trace: Trace) -> list[dict]:
             continue
         phase = "frostmourne" if in_frostmourne(before[-1]) else phase_at(steps, rec["t"])
         out.append({"g": rec["g"], "phase": phase,
-                    "carried": carried_before(phase, mine_rows, rec["t"], CARRIED_DEATH_MS)})
+                    "carried": (rec["g"], rec["t"]) in dropped
+                    or carried_before(phase, mine_rows, rec["t"], CARRIED_DEATH_MS)})
     return out
+
+
+def falls(trace: Trace) -> set[tuple[int, int]]:
+    """`(guid, t)` of each death of a member falling from a Val'kyr's drop, whatever landed the last blow in the air."""
+    began: dict[int, list[int]] = {}
+    for rec in notes(trace, DROP):
+        if rec["txt"] == "fall":
+            began.setdefault(rec.get("g"), []).append(rec["t"])
+    return {(rec["g"], rec["t"]) for rec in trace.of("death") if rec.get("cause") != "reset"
+            and any(start <= rec["t"] <= start + FALL_MS for start in began.get(rec.get("g"), []))}
+
+
+def death_mechanics(trace: Trace) -> dict[tuple[int, int], str]:
+    """The window report's name for the deaths it can't tell from their records, by `(guid, t)`."""
+    return {death: DROP_MECHANIC for death in falls(trace)}
+
+
+def valkyr_releases(trace: Trace) -> list[dict]:
+    """Each time a Val'kyr let go of a living member, off the snapshots: `t` its first one off her, `g`, and `r`, how
+    far from C."""
+    carriers: dict[int, list[list]] = {}
+    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
+        carriers.setdefault(when, []).append(row)
+    out = []
+    for guid, rows in floor_rows(trace).items():
+        mine: list[dict] = []
+        held = False
+        for when, row in rows:
+            if (row[3] > CARRIED_Z and row[SNAP_HEALTH] > 0
+                    and any(math.dist(her[1:4], row[1:4]) < HELD_YD for her in carriers.get(when, []))):
+                if not held and mine and when - mine[-1]["t"] < HELD_BREAK_MS:
+                    mine.pop()
+                held = True
+            elif held:
+                held = False
+                if row[SNAP_HEALTH] > 0:
+                    mine.append({"t": when, "g": guid, "r": math.hypot(row[1] - LK_CENTRE[0], row[2] - LK_CENTRE[1])})
+        out += mine
+    return out
+
+
+def valkyr_drops(trace: Trace) -> list[dict]:
+    """Each living member a Val'kyr let go: `t`, `g`, `r`, `judged`, what its `lk.drop` said (`fall`, `floor`, None
+    without one: a real player, or a build before the note), `past`, dropped with no floor under it (past the farthest
+    the broken floor reaches when nothing judged it), and `died`, ms until its death within FALL_MS, else None."""
+    out = [{"t": rec["t"], "g": rec.get("g"), "r": None, "judged": rec["txt"]} for rec in notes(trace, DROP)
+           if rec["txt"] in ("fall", "floor")]
+    judged = list(out)
+    for release in valkyr_releases(trace):
+        same = next((drop for drop in judged if drop["g"] == release["g"]
+                     and abs(drop["t"] - release["t"]) <= HELD_BREAK_MS), None)
+        if same:
+            same["r"] = release["r"]
+        else:
+            out.append({**release, "judged": None})
+    deaths = [(rec["t"], rec.get("g")) for rec in trace.of("death") if rec.get("cause") != "reset"]
+    for drop in out:
+        drop["past"] = drop["judged"] == "fall" or (drop["judged"] is None and drop["r"] > PAST_YD
+                                                    and drop["g"] not in trace.humans)
+        drop["died"] = next((when - drop["t"] for when, guid in deaths
+                             if guid == drop["g"] and drop["t"] <= when <= drop["t"] + FALL_MS), None)
+    return sorted(out, key=lambda drop: drop["t"])
+
+
+def guide_drops(trace: Trace) -> tuple[str, bool | None]:
+    if "two" not in reached(trace):
+        return "phase two not reached", None
+    past = [drop for drop in valkyr_drops(trace) if drop["past"]]
+    end = icc.pull_end(trace)
+    told = [drop for drop in past if drop["died"] is not None or drop["t"] + FALL_MS <= end]
+    if not told:
+        return "nobody dropped past the edge with time left to die", None
+    steps = icc.phase_steps(trace)
+    rows = floor_rows(trace)
+    walks = accepted_walks(trace)
+    casts: dict[int, list[int]] = {}
+    for rec in trace.of("cast"):
+        if not rec.get("tr"):
+            casts.setdefault(rec.get("s"), []).append(rec["t"])
+    alive, acted, up = set(), 0, set()
+    for drop in told:
+        start, guid = drop["t"], drop["g"]
+        until = start + (FALL_MS if drop["died"] is None else drop["died"])
+        stamps = [when for when, _ in walks.get(guid, [])] + casts.get(guid, [])
+        acted += any(start + ACT_GRACE_MS < when < until for when in stamps)
+        if drop["died"] is None:
+            alive.add(guid)
+        elif any(when > until + SNAP_GAP_MS and row[SNAP_HEALTH] > 0 and phase_at(steps, when) != "outro"
+                 for when, row in rows.get(guid, [])):
+            up.add(guid)
+    waits = [drop["died"] for drop in told if drop["died"] is not None]
+    later = f", a median {statistics.median(waits) / 1000:.1f} s later" if waits else ""
+    lived = f" (alive {icc.named(trace, alive)})" if alive else ""
+    back = f" ({icc.named(trace, up)})" if up else ""
+    return (f"{len(waits)} of {len(told)} dropped past the edge dead{later}{lived}; {acted} acted in the air,"
+            f" {len(up)} back up after{back}"), not alive and not acted and not up
+
+
+def guide_drops_over_floor(trace: Trace) -> tuple[str, bool | None]:
+    kept = [drop for drop in valkyr_drops(trace) if drop["judged"] == "floor"]
+    if not kept:
+        return "nobody dropped over floor", None
+    rows = floor_rows(trace)
+    fell = set()
+    for drop in kept:
+        before = [row for when, row in rows.get(drop["g"], []) if when <= drop["t"] + (drop["died"] or 0)]
+        if drop["died"] is not None and before and under_floor(before[-1]):
+            fell.add(drop["g"])
+    names = f" ({icc.named(trace, fell)})" if fell else ""
+    return f"{len(fell)} of {len(kept)} dropped over floor died under it{names}", not fell
+
+
+def his_dips(trace: Trace) -> list[dict]:
+    """Each time he goes under the floor in phase two: `t`, `low`, and `victims`, his from the snapshot before on."""
+    steps = icc.phase_steps(trace)
+    out: list[dict] = []
+    under = False
+    last = 0
+    for when, row in samples_of(trace, THE_LICH_KING):
+        if len(row) <= SNAP_VICTIM:
+            continue
+        low = phase_at(steps, when) == "two" and row[3] < UNDER_Z
+        if low and not under:
+            out.append({"t": when, "low": row[3], "victims": {last}})
+        if low:
+            out[-1]["low"] = min(out[-1]["low"], row[3])
+            out[-1]["victims"].add(row[SNAP_VICTIM])
+        under, last = low, row[SNAP_VICTIM]
+    return out
+
+
+def guide_his_dips(trace: Trace) -> tuple[str, bool | None]:
+    if "two" not in reached(trace):
+        return "phase two not reached", None
+    dips = his_dips(trace)
+    drops = valkyr_drops(trace)
+    chased = [dip for dip in dips if any(drop["g"] in dip["victims"] and drop["past"]
+                                         and -HELD_BREAK_MS <= dip["t"] - drop["t"] <= DROPPED_VICTIM_MS
+                                         for drop in drops)]
+    low = f", down to {min(dip['low'] for dip in dips):.0f}" if dips else ""
+    return (f"{len(dips)} dip(s) of his under the floor{low}, {len(chased)} with a dropped member as his victim",
+            not chased)
 
 
 def by_phase(rows: list[dict]) -> str:
@@ -4210,6 +4395,9 @@ GUIDE = (
     ("405 dips", "0 but the carried", guide_floor_dips),
     ("405 gap", "0 walks, 0 sunk", guide_floor_gap),
     ("405 valkyr", f"{OUT_OF_RANGE_SHARE:.0%} or less", guide_valkyr_range),
+    ("409 drops", "every one, 0 acted, 0 back up", guide_drops),
+    ("409 floor", "0", guide_drops_over_floor),
+    ("409 his dips", "0 on a dropped member", guide_his_dips),
 )
 
 
@@ -4254,7 +4442,8 @@ SECTIONS = (
      show_spirits),
     ("shriek", "Soul Shriek per phase: hits past the victim, deaths; phase two's spirit and victim spots",
      show_shriek),
-    ("valkyrs", "each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts", show_valkyrs),
+    ("valkyrs", "each Val'kyr: its bucket, walks round puddles, stuns and slows; siphon taunts; each member let go",
+     show_valkyrs),
     ("defile", "each Defile: its target and the runs, puddle step-outs, crowds by duty, hits", show_defile),
     ("vile", "Vile Spirits: soakers, Frost Traps, side flips, bursts taken", show_vile),
     ("frostmourne", "Harvest Soul duties, heroic bomb rules and hits", show_frostmourne),

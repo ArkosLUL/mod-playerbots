@@ -45,7 +45,7 @@ stand 64-68 yd out.
 | Quake 72262 | 62.5 s after he reaches C: 1.5 s cast; the ring shatters 5 s after it lands, and he turns aggressive 5.25 s after | back onto the platform before the shatter | from the cast, everyone past 40 yd walks, forced, interrupting, to 38 yd on its bearing and holds until he turns aggressive |
 | Soul Reaper 69409/73797/73798/73799 | after each Quake 40 s, then 30.5 s (1 s retry out of melee); instant on his victim: 50% weapon damage, 50k/60k/60k/70k shadow 5 s later, then +100% haste on him for 5 s (69410) | VG: an outside cooldown and the tank's own on each, the tanks taking turns | the victim's button and one external; the free tank taunts at once with its button, both kept for it |
 | Defile 72762, puddle 38757 | after each Quake 38 s, then 32.5 s (1 s retry), kept 4 s (10-man) or 5 s (25-man) off a Val'kyr summon; heroic: at once on the return from Frostmourne. 2 s cast at a random player within 100 yd in sight whom no Val'kyr has searched or carries. The puddle lands where the target stands at cast end and ticks every 1 s for 45 s on everyone within 10 × its scale (2D, not vehicle riders or Harvest Soul victims): 72754/73708/73709/73710 deal 3k/5k/6.5k/10k shadow × scale, and each hit adds 72756/74162/74163/74164, +10%/+5%/+10%/+5% scale | spread before it; the target runs out of the raid with Nitro Boosts; never stand in one | the target runs off the stack, the rest spread; others within 13 yd step away; everyone keeps 10 × scale + 2 yd off a puddle; walks never cross one |
-| Summon Val'kyr 69037 (25-man 74361) | after the first Quake 20 s, then 45 s; one (10-man) or three (25-man) 15 yd up by him. Each charges a random player 2.5 s later, not a tank, a searched or carried player or the Defile target, and carries it to the drop trigger nearest the grab at about 4.9 yd/s; Wings of the Damned 74352 floors slows at 50%. Stun lands, root doesn't, taunt not while carrying. Normal: drops it there and despawns. Heroic: at 50% drops it where it is, flies 5-15 yd off C at Z 855-859, turns tauntable and casts Life Siphon 73488/73782/73783/73784 (2 s, every 2.5 s) on its last taunter, else a random non-tank, healing 10× | him in the centre, the raid stacked tight behind him; kill it (heroic: to 50%) before the edge, stuns and slows; heroic: kill siphoners before the next grab; VG: melee on the first, ranged on the second, all on the third; drag him to them to cleave; warlocks and hunters at the edge, back with Demonic Circle: Teleport or Disengage; near 40% ignore them and push him; AG: reach 40% with none up, as one still carrying then flies past its drop point | stack behind him, dragged toward the first carrier; melee on the first carrier, ranged on the second, warlocks and hunters from 36 yd out, none from 41%; a stun rotation over the raid's kits, Inferno as a backup in waves 1-3, one slow; melee walk round a puddle; heroic: the free tank taunts siphoners, ranged kill them |
+| Summon Val'kyr 69037 (25-man 74361) | after the first Quake 20 s, then 45 s; one (10-man) or three (25-man) 15 yd up by him. Each charges a random player 2.5 s later, not a tank, a searched or carried player or the Defile target, and carries it to the drop trigger nearest the grab at about 4.9 yd/s; Wings of the Damned 74352 floors slows at 50%. Stun lands, root doesn't, taunt not while carrying. Normal: drops it there to its death and despawns. Heroic: at 50% drops it where it is, flies 5-15 yd off C at Z 855-859, turns tauntable and casts Life Siphon 73488/73782/73783/73784 (2 s, every 2.5 s) on its last taunter, else a random non-tank, healing 10× | him in the centre, the raid stacked tight behind him; kill it (heroic: to 50%) before the edge, stuns and slows; heroic: kill siphoners before the next grab; VG: melee on the first, ranged on the second, all on the third; drag him to them to cleave; warlocks and hunters at the edge, back with Demonic Circle: Teleport or Disengage; near 40% ignore them and push him; AG: reach 40% with none up, as one still carrying then flies past its drop point | stack behind him, dragged toward the first carrier; melee on the first carrier, ranged on the second, warlocks and hunters from 36 yd out, none from 41%; a stun rotation over the raid's kits, Inferno as a backup in waves 1-3, one slow; melee walk round a puddle; heroic: the free tank taunts siphoners, ranged kill them |
 | Vile Spirits 70498 (37799) | after the second Quake 20 s, then 30 s (heroic: delayed 52.5 s by Harvest Souls); 0.5 s cast, 10 (25-man) or 8 (10-man) spirits within 13 yd of him, 13 yd up. They wander 15 s, then each chases a random player, descending; a player within 5 yd (search 70534 takes players only, no pet or Army of the Dead ghoul) sets off Spirit Burst 70503/73806/73807/73808: 18.8-21.2k/23.6-26.4k/28.3-31.7k/35.1-36.9k shadow within 5 yd. Stun and snare land | the raid runs to the far side; a tank with cooldowns, Divine Shield or Dispersion pops them; Frost Trap between; VG: stuns, knockbacks and Army of the Dead on them; Divine Sacrifice when one reaches the raid | the holder drags him to the other side spot and the raid follows; one elected soaker, an immunity first, stands between; hunters trap; a paladin casts Divine Sacrifice |
 | Harvest Soul, normal, 68980/74325 | after the second Quake 14 s, then 75 s (10 s retry); instant on a random non-tank within 55 yd in sight: 6 s stun, 7.5k/15k shadow per s. At 6.25 s the victim enters Frostmourne, the 40 yd round F (495.71, -2523.76, 1049.95). Terenas 36823 at half health (Light's Favor 69382: 5k per s, damage up by his health %) fights the Spirit Warden 36824 (taunt-immune, interruptible; Soul Rip 69397, an 8 s magic channel on its victim, 5k × tick number, 12-15 s then 23-27 s; Dark Hunger 69383 heals it for half its damage). The warden's death sends the victim back (Restore Soul 72595). At 60 s, or with Terenas dead, Destroy Soul 74086 kills the victim and gives him Harvested Soul 72679/74318 (+100%/+200% damage, 15 s) | heal the victim through the drain; inside, DPS kill the warden and kick Soul Rip, healers keep Terenas up and dispel it | healers heal the victim; inside, DPS kill the warden and kick, healers heal Terenas and dispel |
 | Harvest Souls, heroic, 73654/74296/74297 | after the second Quake 14 s, then 100-110 s: the whole raid stunned 6 s for 2.5k/4k shadow per s (the aura has no duration and ends with his channel), then sent 2-20 yd off F at 6.25 s, taking 2k per s inside (73655). He stays passive until 1 s after the return; until then only attackers within 40 yd of F damage him, so the raid's DoTs on him tick in full (AG: he takes 99% less). Terenas 39217 (immune) channels Restore Souls 73650 for 40 s from 8 s. Spirit Bombs 39189: one a second within 25 yd of F, one every 2 s 30 yd above a random player, falling about 3.5 yd/s and exploding 1 s after landing (73804/73805: 18.8-21.2k/23.6-26.4k within 10 yd). 23 Wicked Spirits 39190 hang at Z 1069.6; one wakes every 3 s from 9 s, 13 in all, and chases a random player to Spirit Burst within 5 yd; immune to taunt, stun and snare. Each death inside gives him Harvested Soul 74319/74320 (+100%/+500%, 15 s) | group up and move together off the bombs; ranged kill the Wicked Spirits early; nobody dies in the last 15 s; spread at once on the return for Defile; VG: Divine Sacrifice on the return; AG: shields before the cast, a raid cooldown inside | priest bots shield before each cast; a raid cooldown on the landing; the raid stacks on one leader who steps off falling bombs, reach held; ranged kill the woken spirit nearest the group within 30 yd; Defile handling and a raid cooldown on the return |
@@ -417,6 +417,13 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   the floor point on her bearing up to 43 yd out, to the first spot 4 yd inside its reach of her, else
   1 yd (`ledge`, latched, reach held): ranged keep her all the way, melee until about 51 yd out. One
   with no such spot, or no way to it round the puddles, goes back to him.
+  A bot a Val'kyr lets go with no floor under it dies as a player's fall kills it, the fallen ring
+  included, the wave's despawn too (`lk.drop`, plan decision 409): it drops at real gravity (`MoveFall`)
+  and the script kills it below Z 700, immune or not, about 4-9 s after the drop; with the script idle
+  it lands at Z 0 after about 16 s through `HandleFall`. Until then its every action is zeroed (`fall`
+  multiplier), no duty counts it and it loses its threat, so he turns away. Nobody resurrects the body,
+  its own Soulstone and Reincarnation included. One let go over floor lives; a real player's client makes
+  its own fall.
   Heroic siphoners (attackable, so not a fresh Val'kyr; no 68985, Z above 850, within 20 yd of C):
   the free tank taunts each once taunts land, at its siphon spot, never-taunted first, then longest
   ago (`lk.siphon`), and ranged kill the lowest once their bucket has no carrier.
@@ -484,7 +491,7 @@ alone in heroic Frostmourne and on a walk round a puddle; spell movers blocked; 
 a few yards at most, against the forced runs), tanks' taunts blocked while live, their caster form
 from the intro; the tank defensive hold. Multipliers: brake, splash, cure hold, redirect hold (the
 class Misdirection and Tricks of the Trade only onto the holder, while the caster's pick is him),
-floor guard.
+floor guard, fall (between pulls too).
 
 ## Decisions
 
@@ -813,6 +820,9 @@ Source, then the choice:
   12 yd/s, `boss_the_lich_king.cpp:774-791`): from 43% once the wave is dead the set drags him 34
   yd north (holder at 37, stack at 29), so the walk back is damage (`walkback`, both winters). At
   70% the ring walk already ends 43 yd out (plan decision 386).
+- The user (plan decision 409; on `f43c5bc90` dropped bots hung in the air at Z 846 and walked back
+  in): a bot has no game client to make its fall, so the strategy makes it, and a drop past the edge
+  costs a member as in a real raid.
 - WT, WH: phase three side swapped at each Vile Spirits cast; the soaker's immunity first, Ice Block
   last since it roots the mage, then the free tank whether or not it has a button. VG (phase three
   map: him at the edge): the side 32 yd out, so a puddle slide (anchor within 40 yd of C) keeps every
@@ -919,9 +929,6 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   after the cast lands.
 - A walk under way through the floor gap is laid anew if the bot's speed changes or a stun on it
   ends, which would sink it: possible in the core, seen in no trace.
-- A member a Val'kyr drops past the edge doesn't fall, since nothing on the server pulls a bot down:
-  it stands in the air at Z 846 and walks back in. While he has it as his victim he sinks up to 20 yd
-  under the floor (five pulls each at 25N and 25H on `d7cf9fb65`), out of melee reach.
 - r14: the `IccInstanceState` Lich King members (`ICCScripts.h`) go unwritten, and
   `ICC_BUCKET_MARKERS`, `IccRtiNameForBucket` and `IccEnsureIconOn` (`ICCSharedHelpers`) have no
   caller; removing them is a shared-code change. Hoist one walk base and the Cleansing Totem swap
@@ -1156,7 +1163,9 @@ each time the held Shamblings', not a stop's.
 under the floor (67 in 60 pulls), dips in 1 pull. 25N gets to 40% in 14 (11), best 38%; 25H to 60% in
 5 (1), best 48%, median wipe low 67-69%. 25N dies most to Raging Spirit melee (255), his melee (198)
 and Soul Shriek (193), 25H to his melee (272) and Infest (205). `405 valkyr` missed in about half the
-pulls with Val'kyrs at both.
+pulls with Val'kyrs at both. Val'kyrs let go 122 (25N) and 140 (25H) living members past the edge, in 43
+pulls, and 20 and 46 of them died within 16 s; he sank under the floor after one in 4 and 9 pulls
+(`409 his dips`). From plan decision 409 on each such drop is a death.
 
 **Open:** how long phase one's Shamblings outlive the plague (`--life`), a 25N third one, out just
 before the winter, untouched by it in 19 of 20; the 25H free tank dying under two to four Shamblings
@@ -1204,6 +1213,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reap
 | `lk.defile` | the target | the listener's cast, with its 10 yd hazard circle |
 | `lk.defilerun` | per bot | `run`, `clear`, `spread`, `prespread` (before a due cast), `puddle <defile>`, `none` |
 | `lk.valkyr` | per bot | `dps`, `round`, `edge`, `ledge`, `stun`, `slow`, `inferno` with the Val'kyr, `none` |
+| `lk.drop` | per bot a Val'kyr takes | `carried`, then as she lets go `fall` (no floor under it) or `floor` |
 | `lk.siphon` | free tank, heroic | the siphoner after each taunt, `none` |
 | `lk.vile` | per bot | `soak`, `trap`, `sacrifice`, `none` |
 | `lk.harvest` | per victim, normal | `warden`, `kick`, `heal`, `dispel`, `none` |
@@ -1306,7 +1316,14 @@ under the platform's floor or Frostmourne's), `405 dips` (no living member's hei
 it, counted by phase, `gap` the second winter's 1.5 s without a floor, and by the last walk or leap
 before), `405 gap` (no walk given to a member in that gap and none sunk; one sunk without a walk has
 another cause) and `405 valkyr` (ranged DPS over 39.5 yd from their bucket's Val'kyr in 10% of its
-samples or less; it also gives the share with her past 41 yd from C). Besides the probes it counts
+samples or less; it also gives the share with her past 41 yd from C), then decision 409's: `409 drops`
+(every bot let go past the edge dead within 16 s, none walking or casting later than 0.5 s after the
+drop, none up again before the outro's mass resurrection), `409 floor` (none let go over floor dead
+under it) and `409 his dips` (him never under the floor in phase two within 20 s of a drop with the
+dropped member as his victim). Without `lk.drop` (a real player, builds before it) a release is read
+off the snapshots, past the edge from 58 yd of C. A death within 16 s of `fall` is named "dropped past the edge by a Val'kyr" in the window
+report (`death_mechanics`) and left out of the Infest, Soul Shriek, spirit, reaper taker and `232 spurs`
+counts; `--valkyrs` lists each member let go. Besides the probes it counts
 plague ticks, Enrage and Frenzy casts, Tranquilizing Shot, trap, Defile and bomb
 hits, and Spirit Burst hits by source; `--shamblings` reads each Shambling's victim off the
 snapshots (time on tanks, other members and anything else), the DPS `lk.target` sent to it

@@ -1430,7 +1430,12 @@ class Guide(unittest.TestCase):
             "  [0 but the carried]  FAIL\n"
             "    405 dips      1 dip(s) under the floor: two 1 (no walk 1)  [0 but the carried]  FAIL\n"
             "    405 gap       no second Remorseless Winter cast  [0 walks, 0 sunk]  -\n"
-            "    405 valkyr    no ranged DPS bucketed on a Val'kyr  [10% or less]  -\n"))
+            "    405 valkyr    no ranged DPS bucketed on a Val'kyr  [10% or less]  -\n"
+            "    409 drops     nobody dropped past the edge with time left to die  [every one, 0 acted, 0 back up]"
+            "  -\n"
+            "    409 floor     nobody dropped over floor  [0]  -\n"
+            "    409 his dips  0 dip(s) of his under the floor, 0 with a dropped member as his victim"
+            "  [0 on a dropped member]  PASS\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -2115,6 +2120,118 @@ class GuideFloor(unittest.TestCase):
         records = short_pull(heights(20000, (SHIV, 830.0)))
         self.assertTrue(guide_line(records, "405 deaths").endswith("-"))
         self.assertTrue(guide_line(records, "405 dips").endswith("-"))
+
+
+def aloft(when: int, *rows: tuple[int, float], health: float = 100.0, victim: int = 0, out: float = 64.0) -> dict:
+    """A snapshot of `(guid, z)` rows `out` yd from C, where a Val'kyr drops her carry."""
+    return {"t": when, "e": "snap", "u": [[guid, *spot(0, out), z, 0.0, health, 0.0, victim, 0, 0, 0, 0, 1, 0.0]
+                                          for guid, z in rows]}
+
+
+def fallen(when: int, guid: int) -> dict:
+    return {"t": when, "e": "death", "g": guid, "killer": LICH_KING, "cause": "script"}
+
+
+def carry(guid: int, out: float = 64.0) -> list[dict]:
+    """A Val'kyr holds the member from 2:20 and lets go just before 2:30."""
+    return [note(140000, guid, "lk.drop", "carried"), aloft(140000, (VALKYR_A, 845.9), (guid, 845.9), out=out),
+            aloft(149800, (VALKYR_A, 845.9), (guid, 845.9), out=out)]
+
+
+FALLEN = [*carry(ARCANE), note(150000, ARCANE, "lk.drop", "fall"),
+          aloft(150300, (VALKYR_A, 845.9), (ARCANE, 844.5)), aloft(154000, (ARCANE, 705.0)), fallen(156000, ARCANE),
+          aloft(156300, (ARCANE, 640.0), health=0.0)]
+
+
+class GuideDrops(unittest.TestCase):
+    def test_a_drop_past_the_edge_that_kills_passes(self):
+        records = floor_pull(*FALLEN)
+        self.assertEqual(guide_line(records, "409 drops"),
+                         "    409 drops     1 of 1 dropped past the edge dead, a median 6.0 s later; 0 acted in the air,"
+                         " 0 back up after  [every one, 0 acted, 0 back up]  PASS")
+        self.assertTrue(guide_line(records, "405 deaths").endswith("PASS"))
+        self.assertTrue(guide_line(records, "405 dips").endswith("PASS"))
+
+    def test_one_that_walks_back_fails(self):
+        records = floor_pull(*carry(SHIV), note(150000, SHIV, "lk.drop", "fall"), walk(152000, SHIV, "reach melee"))
+        self.assertEqual(guide_line(records, "409 drops"),
+                         "    409 drops     0 of 1 dropped past the edge dead (alive Shiv); 1 acted in the air,"
+                         " 0 back up after  [every one, 0 acted, 0 back up]  FAIL")
+
+    def test_a_cast_in_the_air_fails_and_a_proc_does_not(self):
+        self.assertTrue(guide_line(floor_pull(*FALLEN, {**cast(152000, ARCANE, 48020), "tr": 1}), "409 drops")
+                        .endswith("PASS"))
+        line = guide_line(floor_pull(*FALLEN, cast(152000, ARCANE, 48020)), "409 drops")
+        self.assertIn("1 acted in the air", line)
+        self.assertTrue(line.endswith("FAIL"))
+
+    def test_a_body_brought_back_fails(self):
+        line = guide_line(floor_pull(*FALLEN, heights(170000, (ARCANE, 840.86))), "409 drops")
+        self.assertIn("1 back up after (Arcane)", line)
+        self.assertTrue(line.endswith("FAIL"))
+
+    def test_terenas_raising_everyone_in_the_outro_passes(self):
+        line = guide_line(floor_pull(*FALLEN, note(350000, BULWARK, "lk.phase", "outro"),
+                                     heights(380000, (ARCANE, 840.86))), "409 drops")
+        self.assertIn("0 back up after", line)
+        self.assertTrue(line.endswith("PASS"))
+
+    def test_a_drop_the_note_missed_fails_and_a_real_players_does_not_count(self):
+        quiet = [rec for rec in carry(SHIV) if rec["e"] == "snap"] + [aloft(150300, (VALKYR_A, 845.9), (SHIV, 840.0))]
+        self.assertIn("0 of 1 dropped past the edge dead (alive Shiv)", guide_line(floor_pull(*quiet), "409 drops"))
+        human = [rec for rec in carry(ARKOS) if rec["e"] == "snap"] + [aloft(150300, (VALKYR_A, 845.9), (ARKOS, 840.0))]
+        self.assertTrue(guide_line(floor_pull(*human), "409 drops").endswith("-"))
+
+    def test_a_drop_as_the_pull_ends_is_left_out(self):
+        records = floor_pull(*carry(ARCANE), note(150000, ARCANE, "lk.drop", "fall"))
+        records[-1] = {"t": 153000, "e": "end", "out": "wipe"}
+        self.assertTrue(guide_line(records, "409 drops").endswith("-"))
+
+    def test_a_drop_over_floor_has_to_live_on_it(self):
+        over = [*carry(MEND, 45.0), note(150000, MEND, "lk.drop", "floor")]
+        hit = floor_pull(*over, heights(152000, (MEND, 840.86)), blow(153000, MEND, LICH_KING))
+        self.assertEqual(guide_line(hit, "409 floor"),
+                         "    409 floor     0 of 1 dropped over floor died under it  [0]  PASS")
+        sunk = floor_pull(*over, heights(152000, (MEND, 760.0)), fallen(155000, MEND))
+        self.assertEqual(guide_line(sunk, "409 floor"),
+                         "    409 floor     1 of 1 dropped over floor died under it (Mend)  [0]  FAIL")
+
+    def test_his_dips_count_only_after_a_dropped_victim(self):
+        def dips(victim: int) -> str:
+            return guide_line(floor_pull(*FALLEN, unit_row(149000, LICH_KING, *CENTRE, victim=victim),
+                                         unit_row(151000, LICH_KING, *CENTRE, z=830.0, victim=BULWARK),
+                                         unit_row(152000, LICH_KING, *CENTRE, victim=BULWARK)), "409 his dips")
+        self.assertEqual(dips(ARCANE),
+                         "    409 his dips  1 dip(s) of his under the floor, down to 830, 1 with a dropped member as his"
+                         " victim  [0 on a dropped member]  FAIL")
+        self.assertTrue(dips(BULWARK).endswith("PASS"))
+
+    def test_the_drop_is_the_deaths_mechanic_whatever_struck_last(self):
+        struck = [rec for rec in FALLEN if rec["e"] != "death"] + [blow(151000, ARCANE, RAGING)]
+        for records, when in ((FALLEN, 156000), (struck, 151000)):
+            self.assertEqual(lk.death_mechanics(load(floor_pull(*records))),
+                             {(ARCANE, when): "dropped past the edge by a Val'kyr"})
+        self.assertEqual(lk.death_mechanics(load(floor_pull(*FALLEN[:-3], fallen(170000, ARCANE)))), {})
+
+    def test_infest_and_shriek_leave_it_out(self):
+        hits = [cast(147000, LICH_KING, 73781), aura(149000, ARCANE, 73781), aura(156000, ARCANE, 73781, removed=1),
+                frame(148000, ((RAGING, spot(4, 22), BASTION, 80.0),)), *shriek(149500, (BASTION, ARCANE))]
+        fell = [rec if rec["e"] != "death" else blow(150500, ARCANE, RAGING) for rec in FALLEN]
+        for records, died in ((fell, 0), ([rec for rec in fell if rec.get("txt") != "fall"], 1)):
+            trace = load(sorted(floor_pull(*records, *hits), key=lambda rec: rec.get("t", 0)))
+            self.assertEqual([row["died"] for row in lk.shriek_rows(trace)], [died])
+            self.assertEqual(sum(lk.spirit_death_causes(trace).values()), died)
+        for records, died in ((FALLEN, 0), ([rec for rec in FALLEN if rec.get("txt") != "fall"], 1)):
+            trace = load(sorted(floor_pull(*records, *hits), key=lambda rec: rec.get("t", 0)))
+            self.assertEqual([row["died"] for row in lk.infest_rows(trace)], [died])
+
+    def test_the_valkyr_section_lists_each_one_let_go(self):
+        out = printed(lk.show_valkyrs, load(floor_pull(*FALLEN, *carry(MEND, 45.0)[1:],
+                                                       aloft(150200, (VALKYR_A, 845.9), (MEND, 844.0), out=43.0))))
+        self.assertIn("  lk.drop, each living member a Val'kyr let go: yards from C, whether it had floor under it,"
+                      " its death\n", out)
+        self.assertIn("     2:30.000  Arcane  64 yd  no floor  dead 6.0 s later\n", out)
+        self.assertIn("     2:30.200  Mend  43 yd  not judged  alive\n", out)
 
 
 def walking(when: int, back: bool = False, healer: int = 0) -> dict:

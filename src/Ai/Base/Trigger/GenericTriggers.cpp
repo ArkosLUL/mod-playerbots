@@ -25,6 +25,7 @@
 #include "ThreatManager.h"
 #include "Timer.h"
 #include "FactionChampions.h"
+#include "LichKingFall.h"
 #include "NorthrendBeasts.h"
 #include <string>
 
@@ -267,6 +268,9 @@ bool SelfResurrectTrigger::IsActive()
 
     // Reincarnation stands it up where it fell, and a worm's pool there kills it again
     if (TrialOfTheCrusaderHelpers::CorpseInSlimePool(bot))
+        return false;
+
+    if (IccLichKing::IsLkFallBody(bot, bot))
         return false;
 
     // Rises charmed again otherwise, and the self-res is gone for nothing.
