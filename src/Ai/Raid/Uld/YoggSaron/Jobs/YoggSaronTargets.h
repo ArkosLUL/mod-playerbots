@@ -41,6 +41,7 @@ size_t TierOf(Unit* unit, bool brainLevel, bool phaseThreeRanged = false, bool b
 
 bool IsAllowedTarget(PlayerbotAI* botAI, Player* bot, Unit* candidate, BrainApproach& brain);
 Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget);
+Unit* YoggSaronGazeSideTarget(PlayerbotAI* botAI);
 Unit* SpreadTarget(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& candidates, Unit* currentTarget,
                    BrainApproach& brain);
 }

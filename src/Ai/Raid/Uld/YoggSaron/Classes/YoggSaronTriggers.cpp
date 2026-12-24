@@ -22,6 +22,7 @@
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
 #include "YoggSaronTankSaves.h"
+#include "YoggSaronAreaTaunt.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronPhase3.h"
@@ -86,7 +87,7 @@ bool YoggSaronTrigger::IsInBrainLevel() { return YoggSaronOnBrainLevel(bot); }
 
 bool YoggSaronTrigger::PhaseThreeStationReaches(Unit* target)
 {
-    return YoggSaronPhaseThreeStationReaches(bot, target);
+    return YoggSaronPhaseThreeSpotReaches(bot, target);
 }
 
 bool YoggSaronTrigger::IsYoggSaronFight() { return YoggSaronEncounterActive(botAI); }
@@ -765,10 +766,23 @@ bool YoggSaronLunaticGazeTrigger::IsActive()
     if (!yoggsaron || !yoggsaron->IsAlive())
         return false;
 
-    if (PlayerbotAI::IsHeal(bot) && IsPhase3())
+    bool const phase3 = IsPhase3();
+    if (PlayerbotAI::IsHeal(bot) && phase3)
         return true;
 
-    return yoggsaron->HasAura(SPELL_LUNATIC_GAZE_YS);
+    bool const up = yoggsaron->HasAura(SPELL_LUNATIC_GAZE_YS);
+    if (!phase3 || PlayerbotAI::IsTank(bot))
+        return up;
+
+    bool const early = YoggSaronTurnsEarly(botAI);
+    if (!early && RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.earlyturn", "off");
+
+    if (up || early)
+        return true;
+
+    Unit* target = AI_VALUE(Unit*, "current target");
+    return target && target->IsAlive() && !bot->isMoving() && YoggSaronOutsideGaze(bot, yoggsaron, target);
 }
 
 bool YoggSaronBeaconDragTrigger::IsActive()
@@ -824,7 +838,7 @@ bool YoggSaronPhase3PositioningTrigger::IsActive()
 
     Position const& spot = YoggSaronPhaseThreeSpot(bot);
 
-    if (bot->GetDistance2d(spot.GetPositionX(), spot.GetPositionY()) <= ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS)
+    if (YoggSaronAtPhaseThreeSpot(bot, spot))
     {
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "yogg.station", "parked");
@@ -851,7 +865,7 @@ bool YoggSaronPhase3PositioningTrigger::IsActive()
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "yogg.station",
-                             &spot == &ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT ||
+                             YoggSaronBesideSpot(spot) || &spot == &ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT ||
                                      &spot == &ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT
                                  ? "walking"
                                  : "shifted");
@@ -882,7 +896,7 @@ bool YoggSaronGuardianControlTrigger::IsActive()
         return true;
 
     Unit* current = AI_VALUE(Unit*, "current target");
-    if (YoggSaronTankLeavesDraggedMark(bot, current) ||
+    if (YoggSaronTankLeavesDraggedMark(bot, current) || YoggSaronTankLeavesAreaTaunt(bot, current) ||
         (IsYoggSaronHoldableGuardian(current) && !YoggSaronPileHolds(bot, current)))
         return true;
 
@@ -905,33 +919,15 @@ bool YoggSaronGuardianControlTrigger::IsActive()
     return false;
 }
 
-bool YoggSaronSanityConservationTrigger::IsActive()
-{
-    Aura* sanityAura = bot->GetAura(SPELL_SANITY);
-    if (!sanityAura || sanityAura->GetStackAmount() > ULDUAR_YOGG_SARON_SANITY_CONSERVE_THRESHOLD)
-        return false;
+bool YoggSaronAreaTauntStageTrigger::IsActive() { return YoggSaronAreaTauntStageOff(botAI); }
 
-    if (PlayerbotAI::IsBotMainTank(bot))
-        return false;
+bool YoggSaronAreaCoverTrigger::IsActive() { return YoggSaronAreaCoverTarget(botAI) != nullptr; }
 
-    if (bot->HasAura(SPELL_BRAIN_LINK))
-        return false;
-
-    if (YoggSaronNearestCreature(botAI, NPC_SANITY_WELL))
-        return false;
-
-    if (bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
-        return false;
-
-    if (bot->FindNearestCreature(NPC_DEATH_RAY, ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS, true))
-        return false;
-
-    return true;
-}
+bool YoggSaronAreaShoutTrigger::IsActive() { return YoggSaronAreaShoutSpell(botAI) != nullptr; }
 
 bool YoggSaronSqueezeRescueTrigger::IsActive()
 {
-    if (bot->getClass() != CLASS_PALADIN || !IsYoggSaronFight())
+    if (bot->getClass() != CLASS_PALADIN || !IsYoggSaronFight() || YoggSaronAreaTauntReserves(bot))
         return false;
 
     if (bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_SQUEEZE, bot)))

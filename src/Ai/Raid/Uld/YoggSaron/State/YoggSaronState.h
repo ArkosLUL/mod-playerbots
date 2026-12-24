@@ -19,6 +19,7 @@
 #include "RaidObs.h"
 #include "RaidPredictiveHealing.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronShoutTurn.h"
 
 class Player;
 class PlayerbotAI;
@@ -211,6 +212,27 @@ struct YoggSaronEncounterState
 
     uint32 phase3StartMs = 0;
 
+    struct GazeClock
+    {
+        uint32 phaseMs = 0;
+        uint32 lastMs = 0;
+        bool up = false;
+    };
+    GazeClock gazeClock;
+
+    struct AreaTaunt
+    {
+        ObjectGuid taunter;
+        ObjectGuid protector;
+        YoggSaronShoutTurn::Step step = YoggSaronShoutTurn::Step::None;
+        uint32 coverMs = 0;
+        ObjectGuid holder;
+        uint32 shoutMs = 0;
+    };
+    AreaTaunt areaTaunt;
+    std::unordered_map<ObjectGuid, uint32> areaCoverPassed;
+    uint32 areaScanMs = 0;
+
     std::vector<YoggSaronBrainLinkPair> brainLinkPairs;
 
     uint32 hazardNoteMs = 0;
@@ -238,6 +260,7 @@ void ClaimYoggSaronInterrupt(Player* bot, Unit* caster);
 bool ClaimYoggSaronNovaExternal(PlayerbotAI* botAI);
 bool ClaimYoggSaronNovaWindow(Player* bot);
 bool ClaimYoggSaronSqueezeRescue(PlayerbotAI* botAI, Player* victim);
+void NoteYoggSaronAreaShout(Player* bot);
 void NoteYoggSaronHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan);
 void NoteYoggSaronSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
 

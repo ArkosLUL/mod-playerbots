@@ -24,6 +24,8 @@
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
 #include "YoggSaronTankSaves.h"
+#include "YoggSaronAreaTaunt.h"
+#include "YoggSaronPhase3.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronMultipliers.h"
 #include "YoggSaronTriggers.h"
@@ -43,7 +45,7 @@ bool YoggSaronGuardianToHold(PlayerbotAI* botAI)
 
 bool YoggSaronTankTargetOwned(PlayerbotAI* botAI)
 {
-    return YoggSaronInPhase2(botAI) || YoggSaronGuardianToHold(botAI);
+    return YoggSaronInPhase2(botAI) || YoggSaronAreaTauntRunning(botAI) || YoggSaronGuardianToHold(botAI);
 }
 
 bool YoggSaronBrainIsTarget(PlayerbotAI* botAI)
@@ -111,7 +113,9 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Node<YoggSaronBeaconBearFormTrigger, YoggSaronBeaconBearFormAction>(ACTION_RAID + 4.5f);
     e.Node<YoggSaronPhase3LustTrigger, YoggSaronPhase3LustAction>(ACTION_RAID + 2);
     e.Node<YoggSaronPhase3YoggDotTrigger, YoggSaronPhase3YoggDotAction>(ACTION_HIGH + 4.1f);
-    e.Node<YoggSaronSanityConservationTrigger, YoggSaronSanityConservationAction>(ACTION_RAID + 5);
+    e.Node<YoggSaronAreaTauntStageTrigger, YoggSaronAreaTauntStageAction>(ACTION_RAID + 0.5f);
+    e.Node<YoggSaronAreaCoverTrigger, YoggSaronAreaCoverAction>(ACTION_EMERGENCY + 5.75f);
+    e.Node<YoggSaronAreaShoutTrigger, YoggSaronAreaShoutAction>(ACTION_EMERGENCY + 5.75f);
     e.Node<YoggSaronSqueezeEscapeTrigger, YoggSaronSqueezeEscapeAction>(ACTION_RAID + 1);
     e.Node<YoggSaronSqueezeRescueTrigger, YoggSaronSqueezeRescueAction>(ACTION_RAID + 6);
 
@@ -243,6 +247,15 @@ void DefineYoggSaron(EncounterBuilder& e)
              "righteous defense"});
 
     e.Block("yogg-saron phase 3 taunt hold", Role::Tank, YoggSaronInPhase3, Family::Taunt);
+
+    e.Block("yogg-saron area taunt hold", Role::Tank, YoggSaronAreaTauntRunning, 0,
+            {"consecration", "hammer of the righteous", "avenger's shield", "holy wrath", "thunder clap", "shockwave",
+             "cleave", "challenging shout", "swipe (bear)", "maul", "challenging roar", "death and decay",
+             "blood boil", "heart strike", "howling blast", "pestilence"});
+    e.Block("yogg-saron area taunt form hold", Role::NonTank, YoggSaronAreaTauntFormHeld, 0,
+            {"cat form", "caster form", "moonkin form"});
+    e.Block("yogg-saron phase 3 control hold", Role::Ranged, YoggSaronBesideDealer, 0,
+            {"frost nova", "psychic scream", "war stomp"});
 
     e.Block("yogg-saron phase 3 army hold", Role::Any, YoggSaronInPhase3, 0, {"army of the dead"});
 

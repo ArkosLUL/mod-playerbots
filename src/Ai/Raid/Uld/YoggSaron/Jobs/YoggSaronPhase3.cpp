@@ -49,12 +49,14 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "ThreatManager.h"
+#include "Timer.h"
 #include "UldEncounterGate.h"
 #include "UldHardMode.h"
 #include "Unit.h"
 #include "Vehicle.h"
 #include "WorldSession.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronGazeTurn.h"
 #include "YoggSaronState.h"
 #include "YoggSaronTentacles.h"
 #include "YoggSaronBeacon.h"
@@ -62,6 +64,45 @@
 
 namespace UldYoggSaron
 {
+namespace
+{
+size_t BesideIndex(Player* bot)
+{
+    size_t index = 0;
+    Group* group = bot->GetGroup();
+    for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member == bot)
+            break;
+
+        if (member && member->GetMap() == bot->GetMap() && YoggSaronStandsBeside(member))
+            ++index;
+    }
+
+    return index;
+}
+}
+
+bool YoggSaronStandsBeside(Player* bot)
+{
+    return bot->getClass() != CLASS_HUNTER && PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot) &&
+           !PlayerbotAI::IsTank(bot);
+}
+
+bool YoggSaronBesideSpot(Position const& spot)
+{
+    return std::any_of(std::begin(ULDUAR_YOGG_SARON_PHASE_3_BESIDE_SPOTS),
+                       std::end(ULDUAR_YOGG_SARON_PHASE_3_BESIDE_SPOTS),
+                       [&spot](Position const& beside) { return &beside == &spot; });
+}
+
+bool YoggSaronBesideDealer(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return YoggSaronStandsBeside(bot) && YoggSaronRoomOf(bot) == YOGG_SARON_ROOM_ARENA && YoggSaronInPhase3(botAI);
+}
+
 Position const& YoggSaronPhaseThreeSpot(Player* bot)
 {
     if (PlayerbotAI::IsTank(bot))
@@ -85,6 +126,18 @@ Position const& YoggSaronPhaseThreeSpot(Player* bot)
         return nearest;
     };
 
+    if (YoggSaronStandsBeside(bot))
+    {
+        size_t const own = BesideIndex(bot);
+        for (size_t offset = 0; offset < std::size(ULDUAR_YOGG_SARON_PHASE_3_BESIDE_SPOTS); ++offset)
+        {
+            Position const& spot = ULDUAR_YOGG_SARON_PHASE_3_BESIDE_SPOTS[(own + offset) %
+                                                                          std::size(ULDUAR_YOGG_SARON_PHASE_3_BESIDE_SPOTS)];
+            if (clearance(spot) >= ULDUAR_YOGG_SARON_CRUSHER_REACH_CLEAR_RADIUS)
+                return spot;
+        }
+    }
+
     Position const* best = &ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT;
     float bestClearance = clearance(*best);
     if (bestClearance >= ULDUAR_YOGG_SARON_PHASE_3_RANGED_CRUSHER_CLEARANCE)
@@ -106,6 +159,14 @@ Position const& YoggSaronPhaseThreeSpot(Player* bot)
     return *best;
 }
 
+bool YoggSaronAtPhaseThreeSpot(Player* bot, Position const& spot)
+{
+    if (YoggSaronBesideSpot(spot))
+        return bot->GetExactDist2d(spot) <= ULDUAR_YOGG_SARON_PHASE_3_BESIDE_RADIUS;
+
+    return bot->GetDistance2d(spot.GetPositionX(), spot.GetPositionY()) <= ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS;
+}
+
 bool YoggSaronPhaseThreeStationReaches(Player* bot, Unit* target)
 {
     Position const& spot = YoggSaronPhaseThreeSpot(bot);
@@ -116,6 +177,16 @@ bool YoggSaronPhaseThreeStationReaches(Player* bot, Unit* target)
     return spot.GetExactDist2d(target->GetPositionX(), target->GetPositionY()) -
                ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS <=
            reach;
+}
+
+bool YoggSaronPhaseThreeSpotReaches(Player* bot, Unit* target)
+{
+    Position const& spot = YoggSaronPhaseThreeSpot(bot);
+    if (!YoggSaronBesideSpot(spot))
+        return YoggSaronPhaseThreeStationReaches(bot, target);
+
+    return spot.GetExactDist2d(target->GetPositionX(), target->GetPositionY()) <=
+           sPlayerbotAIConfig.SpellDistance + target->GetCombatReach();
 }
 
 Unit* YoggSaronMortalStrikeTarget(PlayerbotAI* botAI, char const*& reason)
@@ -129,7 +200,7 @@ Unit* YoggSaronMortalStrikeTarget(PlayerbotAI* botAI, char const*& reason)
     std::list<Creature*> guardians;
     bot->GetCreatureListWithEntryInGrid(guardians, NPC_IMMORTAL_GUARDIAN, searchRadius);
 
-    bool const gaze = YoggSaronGazeActive(botAI);
+    bool const gaze = YoggSaronTurnedFromGaze(botAI);
     Creature* yogg = gaze ? YoggSaronNearestCreature(botAI, NPC_YOGG_SARON) : nullptr;
 
     static constexpr char const* reasons[] = {"hot", "drain", "low"};
@@ -271,7 +342,7 @@ char const* YoggSaronPhase3YoggDot(PlayerbotAI* botAI, Unit*& yogg)
         return nullptr;
 
     Creature* boss = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
-    if (!boss || !boss->IsAlive() || boss->HasAura(SPELL_LUNATIC_GAZE_YS))
+    if (!boss || !boss->IsAlive() || YoggSaronTurnedFromGaze(botAI))
         return nullptr;
 
     for (YoggSaronDot const& dot : dots)
@@ -332,6 +403,55 @@ bool YoggSaronGazeActive(PlayerbotAI* botAI)
 
     return yogg && yogg->IsAlive() && yogg->HasAura(SPELL_LUNATIC_GAZE_YS);
 }
+
+void YoggSaronTickGazeClock(YoggSaronEncounterState& state, PlayerbotAI* botAI)
+{
+    if (YoggSaronRoomOf(botAI->GetBot()) != YOGG_SARON_ROOM_ARENA)
+        return;
+
+    YoggSaronEncounterState::GazeClock& clock = state.gazeClock;
+    if (YoggSaronBeforePhase3(botAI))
+        clock = YoggSaronEncounterState::GazeClock();
+
+    if (!YoggSaronInPhase3(botAI))
+        return;
+
+    uint32 const now = getMSTime();
+    if (!clock.phaseMs)
+        clock.phaseMs = now;
+
+    bool const up = YoggSaronGazeActive(botAI);
+    if (up && !clock.up)
+        clock.lastMs = now;
+
+    clock.up = up;
+}
+
+bool YoggSaronTurnsEarly(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot) || YoggSaronOnBrainLevel(bot))
+        return false;
+
+    uint32 const sanity = YoggSaronSanityOf(bot);
+    if (!sanity || sanity >= YoggSaronGazeTurn::SHORT_SANITY || !YoggSaronInPhase3(botAI))
+        return false;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state || !state->gazeClock.phaseMs)
+        return false;
+
+    uint32 const now = getMSTime();
+    YoggSaronGazeTurn::Clock clock;
+    clock.up = state->gazeClock.up;
+    clock.sincePhaseMs = getMSTimeDiff(state->gazeClock.phaseMs, now);
+    if (state->gazeClock.lastMs)
+        clock.sinceLastMs = getMSTimeDiff(state->gazeClock.lastMs, now);
+
+    return YoggSaronGazeTurn::Early(sanity, YoggSaronNearestCreature(botAI, NPC_SANITY_WELL) != nullptr, clock);
+}
+
+bool YoggSaronTurnedFromGaze(PlayerbotAI* botAI) { return YoggSaronGazeActive(botAI) || YoggSaronTurnsEarly(botAI); }
 
 bool YoggSaronOutsideGaze(Player* bot, Unit* yogg, Unit* target)
 {

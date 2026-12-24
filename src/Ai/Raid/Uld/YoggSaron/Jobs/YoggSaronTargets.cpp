@@ -63,6 +63,7 @@
 #include "YoggSaronTentacles.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
+#include "YoggSaronAreaTaunt.h"
 #include "YoggSaronPhase3.h"
 
 namespace UldYoggSaron
@@ -191,7 +192,7 @@ bool IsAllowedTarget(PlayerbotAI* botAI, Player* bot, Unit* candidate, BrainAppr
             auto const gazing = [botAI, &brain]()
             {
                 if (!brain.gaze)
-                    brain.gaze = YoggSaronGazeActive(botAI);
+                    brain.gaze = YoggSaronTurnedFromGaze(botAI);
 
                 return *brain.gaze;
             };
@@ -232,6 +233,7 @@ bool IsAllowedTarget(PlayerbotAI* botAI, Player* bot, Unit* candidate, BrainAppr
                       (!phaseThreeMelee() ||
                        candidate->GetExactDist2d(ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT) <=
                            ULDUAR_YOGG_SARON_PHASE_3_MELEE_GUARDIAN_RANGE) &&
+                      (!phaseThreeMelee() || !YoggSaronAreaTauntElected(bot) || bot->IsWithinMeleeRange(candidate)) &&
                       YoggSaronGuardianThreatAllows(bot, candidate, candidate->GetGUID() == bot->GetTarget());
             break;
         }
@@ -266,6 +268,41 @@ bool IsAllowedTargetOnce(PlayerbotAI* botAI, Player* bot, Unit* candidate, Brain
 
     return allowed;
 }
+}
+
+Unit* YoggSaronGazeSideTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Creature* yogg = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+    if (!yogg || YoggSaronOnBrainLevel(bot))
+        return nullptr;
+
+    bool const melee = PlayerbotAI::IsMelee(bot);
+    float const range = sPlayerbotAIConfig.SpellDistance;
+    BrainApproach brain;
+    brain.phaseThreeRanged = !melee;
+    brain.burn = !melee && YoggSaronPhase3Burn(botAI);
+
+    std::list<Creature*> guardians;
+    bot->GetCreatureListWithEntryInGrid(guardians, {NPC_IMMORTAL_GUARDIAN, NPC_MARKED_IMMORTAL_GUARDIAN},
+                                        range + 2.0f * ULDUAR_YOGG_SARON_GUARDIAN_COMBAT_REACH);
+
+    auto const rank = [](Creature* guardian)
+    {
+        return std::make_tuple(guardian->GetHealthPct() <= ULDUAR_YOGG_SARON_PHASE_3_GUARDIAN_FLOOR_PCT,
+                               guardian->GetHealth(), guardian->GetGUID());
+    };
+
+    Creature* best = nullptr;
+    for (Creature* guardian : guardians)
+    {
+        bool const reached = melee ? bot->IsWithinMeleeRange(guardian) : bot->IsWithinCombatRange(guardian, range);
+        if (reached && YoggSaronOutsideGaze(bot, yogg, guardian) && (!best || rank(guardian) < rank(best)) &&
+            IsAllowedTarget(botAI, bot, guardian, brain))
+            best = guardian;
+    }
+
+    return best;
 }
 
 Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)

@@ -19,9 +19,17 @@ class Unit;
 
 namespace UldYoggSaron
 {
+struct YoggSaronEncounterState;
+
+bool YoggSaronStandsBeside(Player* bot);
+bool YoggSaronBesideSpot(Position const& spot);
+bool YoggSaronBesideDealer(PlayerbotAI* botAI);
+
 Position const& YoggSaronPhaseThreeSpot(Player* bot);
+bool YoggSaronAtPhaseThreeSpot(Player* bot, Position const& spot);
 
 bool YoggSaronPhaseThreeStationReaches(Player* bot, Unit* target);
+bool YoggSaronPhaseThreeSpotReaches(Player* bot, Unit* target);
 
 Unit* YoggSaronPetFallbackTarget(PlayerbotAI* botAI, Creature* pet);
 
@@ -39,7 +47,10 @@ char const* YoggSaronPhase3YoggDot(PlayerbotAI* botAI, Unit*& yogg);
 bool YoggSaronPhase3UnderBurnLine(PlayerbotAI* botAI);
 bool YoggSaronPhase3Burn(PlayerbotAI* botAI);
 
+void YoggSaronTickGazeClock(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 bool YoggSaronGazeActive(PlayerbotAI* botAI);
+bool YoggSaronTurnsEarly(PlayerbotAI* botAI);
+bool YoggSaronTurnedFromGaze(PlayerbotAI* botAI);
 bool YoggSaronOutsideGaze(Player* bot, Unit* yogg, Unit* target);
 
 bool YoggSaronPhase3LustWanted(PlayerbotAI* botAI);

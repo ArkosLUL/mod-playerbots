@@ -57,6 +57,7 @@
 #include "Vehicle.h"
 #include "WorldSession.h"
 #include "YoggSaronPile.h"
+#include "YoggSaronAreaTaunt.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronState.h"
 #include "YoggSaronBeacon.h"
@@ -73,7 +74,7 @@ bool IsYoggSaronHoldableGuardian(Unit* unit)
     if (entry != NPC_IMMORTAL_GUARDIAN && entry != NPC_MARKED_IMMORTAL_GUARDIAN)
         return false;
 
-    if (unit->HasAura(SPELL_WEAKENED))
+    if (unit->HasAura(SPELL_WEAKENED) || YoggSaronAreaTaunted(unit))
         return false;
 
     YoggSaronEncounterState const* state = YoggSaronStateOf(unit);
@@ -464,6 +465,9 @@ Player* YoggSaronVigilanceTarget(PlayerbotAI* botAI)
 bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding)
 {
     Player* tank = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
+    if (YoggSaronAreaTaunted(guardian))
+        tank = YoggSaronAreaTauntOwner(guardian);
+
     if (!tank || !PlayerbotAI::IsTank(tank))
     {
         Group* group = bot->GetGroup();

@@ -28,9 +28,11 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "UldHardMode.h"
+#include "YoggSaronAreaTaunt.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronSaveTurn.h"
+#include "YoggSaronShoutTurn.h"
 #include "YoggSaronState.h"
 #include "YoggSaronTanks.h"
 
@@ -172,13 +174,23 @@ unsigned RaidSaveMs(Player* member)
     return left;
 }
 
+unsigned OwnButtonMs(Player* tank)
+{
+    unsigned left = 0;
+    for (TankButton const& row : TANK_BUTTONS)
+        left = std::max(left, LeftMs(tank, row.auraId));
+
+    return left;
+}
+
 Cover CoverOf(Player* tank, uint32 bareSinceMs)
 {
     Cover cover;
-    for (TankButton const& row : TANK_BUTTONS)
-        cover.ownMs = std::max(cover.ownMs, LeftMs(tank, row.auraId));
-
+    cover.ownMs = OwnButtonMs(tank);
     cover.externalMs = RaidSaveMs(tank);
+    if (YoggSaronAreaTauntStarting(tank))
+        cover.externalMs = std::max(cover.externalMs, YoggSaronShoutTurn::RUN_MS);
+
     cover.ownReady = ReadyButton(tank) != 0;
     cover.bareMs = bareSinceMs ? getMSTimeDiff(bareSinceMs, getMSTime()) : 0;
     return cover;
@@ -304,6 +316,8 @@ int32 ManaCost(Player* caster, uint32 spellId)
     return info && info->PowerType == POWER_MANA ? info->CalcPowerCost(caster, info->GetSchoolMask()) : 0;
 }
 }
+
+unsigned YoggSaronTankCoverMs(Player* tank) { return std::max(OwnButtonMs(tank), RaidSaveMs(tank)); }
 
 void YoggSaronTickTankSaves(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
