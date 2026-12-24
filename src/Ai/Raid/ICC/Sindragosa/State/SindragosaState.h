@@ -181,6 +181,9 @@ struct SgStands
     Position holderHealer;
     Position lastRaid;
     Position lastMelee;
+    Position lastCleave;
+    bool cleaveValid = false;
+    bool cleaveOpen = false;
     Position lastHolderHealer;
     Position farShadow;
     bool farValid = false;
@@ -271,6 +274,7 @@ struct SgState
     bool coverLow = false;
     ObjectGuid newestTomb;
     RaidObs::ObsGuidSet tombBreak{"sg.tombbreak"};
+    RaidObs::ObsGuidSet tombHands{"sg.tombhands"};
     uint32 tombUntilMs = 0;
     uint32 tickMs = 0;
     RaidObs::ObsValue<uint32> tick{"sg.tick"};

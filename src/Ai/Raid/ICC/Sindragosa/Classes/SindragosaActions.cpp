@@ -102,10 +102,10 @@ bool IccSindragosaBossWalkAction::WalkTo(Position const& spot, MovementPriority 
 
     walkSpot = spot;
     walking = true;
-    walkIssuedMs = now;
     if (MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
                false, priority))
     {
+        walkIssuedMs = now;
         SetSgWalkBooked(botAI, spot);
         return true;
     }
