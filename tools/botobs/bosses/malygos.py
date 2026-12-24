@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Read a Malygos pull from a RaidObs trace: Arcane Breath, who held him, Power Spark pools, the guide.
+"""Read a Malygos pull from a RaidObs trace: Arcane Breath, who held him, Power Spark pools, the speed
+kill, the guide.
 
     malygos.py <file>            every section
     malygos.py <file> --summary  the banner, each breath that reached past the main tank, his aggro
@@ -10,11 +11,15 @@ What the generic views miss here:
 - **A breath is a death sentence for the stack, five seconds late.** Arcane Breath (60072 at 25,
   56272 at 10) is a 60 degree, 40 yd cone on his victim that leaves a 5 s aura; when it runs out the
   carrier explodes (61079 / 56279) on every ally within 10 yd. The deaths land on the explosion, so
-  `--breath` reads them back to the cast, its victim and its carriers.
+  `--breath` reads them back to the cast, its victim and its carriers, summons such as Treants included.
 - **His victim is the cone's direction.** `--aggro` lists each phase-one stretch someone other than
   the main tank held him, and whether that holder made it to the flank spot.
 - **A spark corpse is a +50% damage pool.** 55852 on the corpse pulses 55849 within 8 yd for 60 s;
   `--sparks` says where each corpse came to rest and how many damage dealers it buffed.
+- **The speed kill is another phase one.** With `cfg.hardmode["malygos-speed-kill"]` on, `--speed`
+  follows each spark through its grips and Banishes and names the release, the burn and his health when
+  the adds come; `--guide` adds its rules and reads the flank from its own places. A pull that fell back
+  to the normal phase one says why and is read by the normal rules.
 - Phase one runs from his first lost health point to 50%. Samples above Z 270 are the Vortex.
 """
 from __future__ import annotations
@@ -23,6 +28,7 @@ import bisect
 import collections
 import math
 import pathlib
+import re
 import statistics
 import sys
 
@@ -35,7 +41,12 @@ from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa:
 ENCOUNTER = "malygos"
 BRAKE_KEY = "malygos.brake"
 SPOT_KEY = "malygos.spot"
-PROBE_KEYS = (BRAKE_KEY, SPOT_KEY)
+SPEED_PREFIX = "malygos.sk."
+SPEED_KEYS = tuple(SPEED_PREFIX + key for key in (
+    "step", "hold", "free", "grip", "miss", "kill", "leak", "lost", "release", "spent", "cd", "burn", "half", "adds",
+    "back", "told"))
+PROBE_KEYS = (BRAKE_KEY, SPOT_KEY) + SPEED_KEYS
+SPEED_SETTING = "malygos-speed-kill"
 
 NPC_MALYGOS = 28859
 NPC_POWER_SPARK = 30084
@@ -48,6 +59,7 @@ POOL_PULSE = 55849
 TRICKS = 57934
 MISDIRECTION = 34477
 DEATH_GRIP = 49576
+LUST = (2825, 32182)
 HUNTER = 3
 DEATH_KNIGHT = 6
 
@@ -68,6 +80,12 @@ POOL_SHARE = 0.75
 POOL_WINDOW_MS = 12000
 POOL_REST_MS = 10000
 REST_EPS = 0.5
+REFRESH_MS = 600
+REFRESH_SHARE = 0.9
+LUST_MS = 3000
+FULL_WARLOCKS = 3
+FULL_POOLS = 4
+NEVER_RAN_MS = 2000
 
 
 def constant(name: str, fallback: float) -> float:
@@ -83,6 +101,10 @@ POOL_SHIFT = constant("POWER_SPARK_POOL_SHIFT", 5.0)
 POOL_STACK_REACH = constant("POWER_SPARK_POOL_STACK_REACH", 25.0)
 POOL_CLEARANCE = constant("POWER_SPARK_POOL_CLEARANCE", 15.0)
 MAINTANK_OFFSET = constant("MALYGOS_MAINTANK_OFFSET", 46.0)
+SPEED_TANK = constant("SPEED_KILL_TANK_OFFSET", 23.0)
+SPEED_POOL = constant("SPEED_KILL_POOL_OFFSET", -18.0)
+SPEED_FLANK = constant("SPEED_KILL_FLANK_LATERAL", -25.0)
+SPEED_STOP = constant("SPEED_KILL_STOP_HEALTH_PCT", 55.0)
 
 
 def dist(a, b) -> float:
@@ -124,6 +146,27 @@ def boss_at(trace: Trace, when: int):
     stamps = cached(trace, "boss_t", lambda: [row[0] for row in rows])
     index = bisect.bisect_right(stamps, when)
     return rows[index - 1] if index else None
+
+
+def speed_kill_on(trace: Trace) -> bool:
+    toggles = (trace.header.get("cfg") or {}).get("hardmode") or {}
+    return mine(trace) and bool(toggles.get(SPEED_SETTING))
+
+
+def speed_notes(trace: Trace, key: str) -> list[dict]:
+    def build():
+        out = []
+        for rec in notes(trace, SPEED_PREFIX + key):
+            text = str(rec.get("txt"))
+            row = {"t": rec["t"], "g": rec.get("g"), "txt": text}
+            row.update(re.findall(r"(\w+)=(.*?)(?= \w+=|$)", text))
+            out.append(row)
+        return out
+    return cached(trace, f"sk_{key}", build)
+
+
+def speed_kill_ran(trace: Trace) -> bool:
+    return speed_kill_on(trace) and bool(speed_notes(trace, "step")) and not speed_notes(trace, "back")
 
 
 def phase_one(trace: Trace) -> tuple[int, int] | None:
@@ -212,6 +255,10 @@ def layout(trace: Trace):
 
         def spot(offset: float, lateral: float = 0.0):
             return CENTRE[0] + ux * offset - uy * lateral, CENTRE[1] + uy * offset + ux * lateral
+        if speed_kill_ran(trace):
+            bearing = angle + math.pi * 1.25
+            ux, uy = math.cos(bearing), math.sin(bearing)
+            return {"tank": spot(SPEED_TANK), "stack": spot(SPEED_POOL), "flank": spot(0.0, SPEED_FLANK)}
         return {"tank": spot(MAINTANK_OFFSET), "stack": spot(STACK_OFFSET), "flank": spot(STACK_OFFSET, FLANK_LATERAL)}
     return cached(trace, "layout", build)
 
@@ -247,6 +294,8 @@ def breaths(trace: Trace) -> list[dict]:
             carriers = sorted({rec["d"] for rec in auras if t <= rec["t"] <= t + 2000})
             booms = [rec for rec in blasts if rec.get("s") in carriers and t + 3000 <= rec["t"] <= t + 8000]
             boom_t = min((rec["t"] for rec in booms), default=t + 6000)
+            pets = sorted({rec["s"] for rec in blasts
+                           if not is_player(rec.get("s")) and t + 3000 <= rec["t"] <= t + 8000})
             centre = stack_centre(trace, boom_t)
             out_of_stack = []
             for carrier in carriers:
@@ -258,7 +307,7 @@ def breaths(trace: Trace) -> list[dict]:
             bystanders = sorted({rec["d"] for rec in hits if t + 3000 <= rec["t"] <= t + 8000
                                  and rec["d"] not in carriers and trace.role(rec["d"]) != "tank"})
             died = sum(n for when, n in dead.items() if t + 3000 <= when <= t + 9000)
-            out.append({"t": t, "victim": victim, "carriers": carriers, "bystanders": bystanders,
+            out.append({"t": t, "victim": victim, "carriers": carriers, "pets": pets, "bystanders": bystanders,
                         "spread": out_of_stack, "died": died, "p1": in_p1(trace, t)})
         return out
     return cached(trace, "breaths", build)
@@ -270,7 +319,7 @@ def show_breath(trace: Trace) -> None:
         return
     mt = main_tank(trace)
     rows = breaths(trace)
-    clean = [row for row in rows if set(row["carriers"]) <= {mt} and not row["bystanders"]]
+    clean = [row for row in rows if set(row["carriers"]) <= {mt} and not row["bystanders"] and not row["pets"]]
     print(f"  {len(rows)} breath(s), {len(clean)} on the main tank alone")
     for row in rows:
         if row in clean:
@@ -283,6 +332,8 @@ def show_breath(trace: Trace) -> None:
         if row["spread"]:
             near = [f"{trace.name(guid)} {gap:.0f}" for guid, gap in sorted(row["spread"], key=lambda item: item[1])]
             print(f"    yd from the stack at the blast: {', '.join(near[:6])}{' ...' if len(near) > 6 else ''}")
+        if row["pets"]:
+            print(f"    summons blew up: {', '.join(trace.name(guid) for guid in row['pets'])}")
         if row["bystanders"] or row["died"]:
             print(f"    blast caught {len(row['bystanders'])} bystander(s), {row['died']} died to it")
 
@@ -486,6 +537,80 @@ def show_tricks(trace: Trace) -> None:
         print(f"  {clock(rec['t'])} {trace.name(rec.get('s'))} -> {who(trace, target)} ({mark})")
 
 
+def spark_story(trace: Trace) -> list[dict]:
+    def build():
+        sparks: dict[str, dict] = {}
+        for key in ("grip", "hold", "free", "miss", "kill", "leak", "lost"):
+            for row in speed_notes(trace, key):
+                sparks.setdefault(row.get("spark", "?"), {"events": []})["events"].append((row["t"], key, row))
+        for spark in sparks.values():
+            order = {"free": 0, "grip": 1, "miss": 2, "hold": 3}
+            spark["events"].sort(key=lambda event: (event[0], order.get(event[1], 4)))
+        return sorted(sparks.values(), key=lambda spark: spark["events"][0][0])
+    return cached(trace, "story", build)
+
+
+def spark_event(trace: Trace, event: tuple) -> str:
+    when, key, row = event
+    where = f"{row.get('dist', '?')} yd"
+    if key == "grip":
+        text = f"gripped by {trace.name(row['g'])} from {row.get('from', '?')} yd"
+    elif key == "hold":
+        late = f", {row['late']} ms after the last" if "late" in row else ""
+        text = f"banished by {trace.name(row['g'])} at {where} ({row.get('at', '?')}{late})"
+    elif key == "free":
+        text = f"free at {where} ({row.get('why', '?')}, {row.get('left', '?')} ms left)"
+    elif key == "miss":
+        text = "grip missed"
+    elif key == "kill":
+        text = f"killed {row.get('pool', '?')} yd from the pool spot"
+    elif key == "leak":
+        text = f"REACHED HIM at {row.get('hp', '?')}%" + (" after 50%" if row.get("half") == "1" else "")
+    else:
+        text = f"gone at {where}"
+    return f"{clock(when)} {text}"
+
+
+def speed_health(row: dict) -> str:
+    return f"{clock(row['t'])} at {row.get('hp', '?')}%"
+
+
+def show_speed(trace: Trace) -> None:
+    print("SPEED KILL  its steps, each Power Spark's way to the pool, the release, the burn")
+    if not mine(trace):
+        return
+    if not speed_kill_on(trace):
+        print("  setting off")
+        return
+    for row in speed_notes(trace, "told"):
+        print(f"  {clock(row['t'])} told the raid: {row['txt']}")
+    for row in speed_notes(trace, "back"):
+        print(f"  {speed_health(row)} back to the normal phase one: {row.get('why', '?')}")
+    steps = speed_notes(trace, "step")
+    if not steps:
+        print("  it never ran")
+        return
+    print("  steps: " + ", ".join(f"{row['txt'].split()[0]} {speed_health(row)}" for row in steps))
+    for index, spark in enumerate(spark_story(trace), 1):
+        print(f"  spark {index}: " + "; ".join(spark_event(trace, event) for event in spark["events"]))
+    for row in speed_notes(trace, "release"):
+        print(f"  release {speed_health(row)}: {row.get('held')} banished on the spot, {row.get('away')} elsewhere, "
+              f"{row.get('loose')} loose, {row.get('pools')} pool(s) up, {row.get('warlocks')} warlocks, "
+              f"next Vortex in {row.get('vortex')} ms")
+    for row in speed_notes(trace, "spent"):
+        print(f"    {trace.name(row['g'])}: {row.get('cd', '?')} not ready for another {row.get('left', '?')} ms")
+    for row in speed_notes(trace, "burn"):
+        print(f"  burn {speed_health(row)}: {row.get('pools')} pool(s), {row.get('after')} ms after the release")
+    for row in speed_notes(trace, "half"):
+        print(f"  50% {speed_health(row)}: {row.get('pools')} pool(s)"
+              + ("" if row.get("burning") == "1" else ", BEFORE the burn"))
+    for row in speed_notes(trace, "adds"):
+        print(f"  untouchable {speed_health(row)}, {row.get('health')} health, {row.get('pools')} pool(s) left")
+    used = collections.Counter(row["txt"] for row in speed_notes(trace, "cd"))
+    if used:
+        print("  burn cooldowns: " + ", ".join(f"{name} x{n}" for name, n in used.most_common()))
+
+
 def show_deaths(trace: Trace) -> None:
     print("DEATHS BY MECHANIC")
     if not mine(trace):
@@ -501,6 +626,8 @@ def show_deaths(trace: Trace) -> None:
 
 
 def guide_pool(trace: Trace) -> tuple[str, str]:
+    if speed_kill_ran(trace):
+        return "n/a", "the speed kill stacks on its own pool spot"
     applying = []
     for pool in spark_rests(trace):
         applies, melee_too, _ = pool_applies(trace, pool)
@@ -525,7 +652,9 @@ def guide_flank(trace: Trace) -> tuple[str, str]:
     window = phase_one(trace)
     plan = layout(trace)
     mt = main_tank(trace)
-    offtanks = [guid for guid in players(trace) if trace.role(guid) == "tank" and guid != mt]
+    gripping = {rec.get("g") for rec in notes(trace, SPOT_KEY) if str(rec.get("txt")) in ("grip", "forward")} \
+        if speed_kill_ran(trace) else set()
+    offtanks = [guid for guid in players(trace) if trace.role(guid) == "tank" and guid != mt and guid not in gripping]
     if not window or not plan or not offtanks:
         return "n/a", "no phase one or no off-tank"
     parts, worst = [], 1.0
@@ -571,14 +700,16 @@ def guide_tricks(trace: Trace) -> tuple[str, str]:
 
 def guide_carriers(trace: Trace) -> tuple[str, str]:
     mt = main_tank(trace)
-    rows = [row for row in breaths(trace) if row["p1"] and any(guid != mt for guid in row["carriers"])]
+    rows = [row for row in breaths(trace) if row["p1"] and (row["pets"] or any(guid != mt for guid in row["carriers"]))]
     if not rows:
         return "n/a", "no breath reached past the main tank"
     inside = sum(1 for row in rows for _, gap in row["spread"] if gap < EXPLOSION_RADIUS)
     caught = sum(len(row["bystanders"]) for row in rows)
     carriers = sum(len(row["spread"]) for row in rows)
+    pets = sum(len(row["pets"]) for row in rows)
     verdict = "pass" if not inside and not caught else "FAIL"
-    return verdict, f"{len(rows)} breath(s), {carriers} carrier(s): {inside} blew up in the stack, {caught} bystander(s) hit"
+    return verdict, (f"{len(rows)} breath(s), {carriers} carrier(s) and {pets} summon(s): {inside} blew up in the "
+                     f"stack, {caught} bystander(s) hit")
 
 
 def guide_aggro(trace: Trace) -> tuple[str, str]:
@@ -588,6 +719,108 @@ def guide_aggro(trace: Trace) -> tuple[str, str]:
     late = [run for run in runs if run["reached"] is None or run["reached"] > FLANK_REACH_MS]
     return ("FAIL" if late else "pass"), (f"{len(runs) - len(late)} of {len(runs)} holder(s) reached the flank "
                                           f"by {FLANK_REACH_MS // 1000} s")
+
+
+def speed_ran(trace: Trace) -> tuple[str, str]:
+    back = speed_notes(trace, "back")
+    if back:
+        verdict = "n/a" if int(back[0].get("at", 0)) < NEVER_RAN_MS else "FAIL"
+        return verdict, f"back to the normal phase one {speed_health(back[0])}: {back[0].get('why', '?')}"
+    return ("pass", "ran") if speed_notes(trace, "step") else ("n/a", "it never started")
+
+
+def speed_leaks(trace: Trace) -> tuple[str, str]:
+    leaks = [row for row in speed_notes(trace, "leak") if row.get("half") != "1"]
+    story = spark_story(trace)
+    held = sum(1 for spark in story if any(key == "hold" for _, key, _ in spark["events"]))
+    detail = f"{len(story)} spark(s), {held} banished, {len(leaks)} reached him"
+    return ("FAIL" if leaks else "pass"), detail + (": " + ", ".join(clock(row["t"]) for row in leaks) if leaks else "")
+
+
+def speed_refreshes(trace: Trace) -> tuple[str, str]:
+    lags, early = [], 0
+    for spark in spark_story(trace):
+        ended = None
+        for _, key, row in spark["events"]:
+            if key == "free":
+                early += row.get("why") == "early"
+                ended = row if row.get("why") == "end" else None
+            elif key == "hold" and ended is not None:
+                lags.append(int(row.get("late", 0)))
+                ended = None
+            elif key == "grip":
+                ended = None
+    if not lags and not early:
+        return "n/a", "no Banish ran out before the release"
+    good = sum(1 for lag in lags if lag <= REFRESH_MS)
+    detail = f"{good}/{len(lags)} in time"
+    if lags:
+        detail += f", median {statistics.median(lags):.0f} ms, worst {max(lags)}"
+    return ("pass" if not early and good >= REFRESH_SHARE * len(lags) else "FAIL"), detail + f"; {early} ended early"
+
+
+def speed_release(trace: Trace) -> tuple[str, str]:
+    release, half = speed_notes(trace, "release"), speed_notes(trace, "half")
+    if not release:
+        return "FAIL", "never released"
+    late = bool(half) and half[0].get("burning") != "1"
+    good = float(release[0].get("hp", 100)) <= SPEED_STOP + 0.5 and not late
+    detail = f"released {speed_health(release[0])}" + (", 50% before the burn" if late else "")
+    return ("pass" if good else "FAIL"), detail
+
+
+def speed_pools(trace: Trace) -> tuple[str, str]:
+    burn, release = speed_notes(trace, "burn"), speed_notes(trace, "release")
+    if not burn:
+        return "FAIL", "no burn"
+    pools = int(burn[0].get("pools", 0))
+    warlocks = int(release[0].get("warlocks", FULL_WARLOCKS)) if release else FULL_WARLOCKS
+    need = FULL_POOLS if warlocks >= FULL_WARLOCKS else FULL_POOLS - 1
+    return ("pass" if pools >= need else "FAIL"), f"{pools} pool(s), {need} wanted with {warlocks} warlocks"
+
+
+def speed_cooldowns(trace: Trace) -> tuple[str, str]:
+    release = speed_notes(trace, "release")
+    if not release:
+        return "FAIL", "never released"
+    spent = speed_notes(trace, "spent")
+    start = release[0]["t"]
+    lusts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in LUST and is_player(rec.get("s"))]
+    early = [when for when in lusts if when < start]
+    on_time = any(start <= when <= start + LUST_MS for when in lusts)
+    text = "Bloodlust " + (f"EARLY {clock(early[0])}" if early else "with it" if on_time else
+                           f"{clock(lusts[0])}" if lusts else "never")
+    names = ", ".join(f"{trace.name(row['g'])} {row.get('cd', '?')}" for row in spent[:4])
+    return ("pass" if on_time and not early and not spent else "FAIL"), \
+        f"{len(spent)} still recharging" + (f" ({names})" if names else "") + f"; {text}"
+
+
+def speed_health_left(trace: Trace) -> tuple[str, str]:
+    adds = speed_notes(trace, "adds")
+    if not adds:
+        return "FAIL", "phase two never came"
+    return ("pass" if int(adds[0].get("health", 0)) <= 1 else "FAIL"), \
+        f"{adds[0].get('hp')}%, {adds[0].get('health')} health"
+
+
+def speed_line(trace: Trace) -> str:
+    ran, detail = speed_ran(trace)
+    if ran != "pass":
+        return detail
+    return "; ".join(measure(trace)[1] for measure in (speed_leaks, speed_release, speed_pools, speed_health_left))
+
+
+SPEED_GUIDE = (
+    ("speed kill ran", "no fall back to the normal phase one once he landed", speed_ran),
+    ("sparks kept from him", "none reaches him before 50%", speed_leaks),
+    ("Banish refreshed in time", f"{100 * REFRESH_SHARE:.0f}% within {REFRESH_MS} ms of the last one's end, none "
+                                 "ended early", speed_refreshes),
+    ("release before 50%", f"released at {SPEED_STOP:.0f}% or less, burning when he passes 50%", speed_release),
+    ("pools at the burn", f"{FULL_POOLS}, or {FULL_POOLS - 1} with two warlocks", speed_pools),
+    ("cooldowns in the burn", f"none recharging at the release, Bloodlust within {LUST_MS // 1000} s of it",
+     speed_cooldowns),
+    ("1 health before phase two", "1 health when he turns untouchable", speed_health_left),
+)
 
 
 GUIDE = (
@@ -604,7 +837,14 @@ GUIDE = (
 
 
 def guide_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
-    return [(name, rule, *measure(trace)) for name, rule, measure in GUIDE]
+    rows = [(name, rule, *measure(trace)) for name, rule, measure in GUIDE]
+    if not speed_kill_on(trace):
+        return rows
+    ran = speed_kill_ran(trace)
+    for name, rule, measure in SPEED_GUIDE:
+        verdict = measure(trace) if ran or measure is speed_ran else ("n/a", "the speed kill did not run through")
+        rows.append((name, rule, *verdict))
+    return rows
 
 
 def show_guide(trace: Trace) -> None:
@@ -626,6 +866,8 @@ def show_banner(trace: Trace) -> None:
     window = phase_one(trace)
     p1 = f", phase one {clock(window[0])}-{clock(window[1])}" if window else ""
     print(f"  outcome {out}{when}, {len(combat_deaths(trace))} death(s){p1}")
+    if speed_kill_on(trace):
+        print(f"  speed kill on: {speed_line(trace)}")
 
 
 SECTIONS = (
@@ -633,6 +875,7 @@ SECTIONS = (
     ("aggro", "phase-one stretches someone else held him, and the walk to the flank", show_aggro),
     ("sparks", "each phase-one spark corpse: rest spot, grip, damage dealers buffed", show_sparks),
     ("brake", "malygos.brake latches and malygos.spot jobs", show_brake),
+    ("speed", "the speed kill: steps, each spark's grips and Banishes, release, burn, health left", show_speed),
     ("tricks", "Tricks of the Trade before phase two, by target", show_tricks),
     ("deaths", "deaths by mechanic", show_deaths),
     ("guide", "one line per settled phase-one tactic, pass or fail against its rule", show_guide),

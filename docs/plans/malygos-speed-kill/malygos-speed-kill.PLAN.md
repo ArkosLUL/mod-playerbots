@@ -2,9 +2,15 @@
 
 The user (2026-12-22) is happy with the current Malygos strategy and wants a setting that swaps in
 another Phase 1 for a fast kill. **Goal** (the user, 2026-12-24): burn him to 1 health before Phase 2.
-**Status:** build ordered and all questions answered on 2026-12-24, after Banish on the sparks went into
-AzerothCore. Only Malygos reads the setting, so its test pulls can share a window with other bosses, but
-pulls with the setting on and off cannot share one.
+**Status:** built in polish round 2 (branch `rt/polish-malygos-r2`), never pulled. How it runs, its trace keys
+and its `--guide` checks are in the boss doc's "P1 — the speed kill" and "What a trace answers". Next: the
+test pulls (Testing, below), which need the server's Banish fix. Only Malygos reads the setting, so they can
+share a window with other bosses, but pulls with the setting on and off cannot share one.
+
+**Built differently from Design**, each a retune: the pool spot is 18 yd behind him (Death Knights 19), not 16,
+since each Banish renewal costs a spark up to 1 yd; the sparks are freed 1.5 s apart, not in the same second,
+since two Death Knights cannot chain four at once; ranged spend their cooldowns when the burn starts, 4-10 s
+after the release, melee and Bloodlust at the release.
 
 The user's idea: tank him at the centre, as far as possible from every Power Spark spawn. Hold damage
 cooldowns and Bloodlust until he is at 53% with at least three spark pools on one spot. Until then keep
@@ -139,9 +145,9 @@ text: `SayToRaid` with `GetBotTextOrDefault` in `ToC/Anubarak/Jobs/AnubarakSends
 `ResolveMalygosP1Hold` for the places, `PullPowerSparkAction` for grip and chains, `FindPowerSparkPool`,
 the threat brake's latch pattern for step 4.
 
-**Prove early**, in the first pulls with the setting on: that a Banish started with the grip lands on the spark
-at the pool spot and not in its flight, that a renewed one lands after the old one's end and not on it, and how
-far a spark walks at each end of a Vortex.
+**Prove early** (`malygos.py --speed`), in the first pulls with the setting on: that a Banish started with the
+grip lands on the spark at the pool spot and not in its flight, that a renewed one lands after the old one's end
+and not on it, and how far a spark walks at each end of a Vortex.
 
 **Ruled out:** rooting sparks 30 yd out with druids (the plan before Banish worked: the raid's area damage breaks
 Roots near the pool spot, and each held spark would need its own grip at the burn, 35 s apart per Death Knight,

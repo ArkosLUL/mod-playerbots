@@ -7,6 +7,7 @@
 #include "EoEEncounter_Malygos.h"
 #include "CellImpl.h"
 #include "EncounterHelpers.h"
+#include "EoEEncounter_SpeedKill.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "InstanceScript.h"
@@ -116,17 +117,6 @@ std::vector<ObjectGuid> const& GetEoECreatureGuids(Player* bot, uint32 entry)
     return cached.guids;
 }
 
-std::pair<float, float> MalygosP1Spot(float angle, float offset, float lateral = 0.0f)
-{
-    return {MALYGOS_CENTER_POSITION.first + std::cos(angle) * offset - std::sin(angle) * lateral,
-            MALYGOS_CENTER_POSITION.second + std::sin(angle) * offset + std::cos(angle) * lateral};
-}
-
-bool IsLivePowerSpark(Unit* spark)
-{
-    return spark->IsAlive() && !spark->HasUnitFlag(UnitFlags(UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_NON_ATTACKABLE));
-}
-
 float Distance(float x, float y, std::pair<float, float> const& spot)
 {
     return std::hypot(x - spot.first, y - spot.second);
@@ -226,9 +216,22 @@ char const* MalygosP1JobName(MalygosP1Job job)
             return "pool";
         case MalygosP1Job::Stack:
             return "stack";
+        case MalygosP1Job::Forward:
+            return "forward";
     }
     return "stack";
 }
+}
+
+std::pair<float, float> MalygosP1Spot(float angle, float offset, float lateral)
+{
+    return {MALYGOS_CENTER_POSITION.first + std::cos(angle) * offset - std::sin(angle) * lateral,
+            MALYGOS_CENTER_POSITION.second + std::sin(angle) * offset + std::cos(angle) * lateral};
+}
+
+bool IsLivePowerSpark(Unit* spark)
+{
+    return spark->IsAlive() && !spark->HasUnitFlag(UnitFlags(UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_NON_ATTACKABLE));
 }
 
 void GetEoECreatures(Player* bot, uint32 entry, std::vector<Unit*>& out)
@@ -433,6 +436,13 @@ bool MalygosOwesFlank(PlayerbotAI* botAI)
 MalygosP1Hold ResolveMalygosP1Hold(PlayerbotAI* botAI, bool intro)
 {
     Player* bot = botAI->GetBot();
+    if (MalygosSpeedKillRuns(bot))
+    {
+        MalygosP1Hold const hold = ResolveMalygosSpeedKillHold(botAI, intro);
+        RaidObs::NoteDerived(bot, "malygos.spot", MalygosP1JobName(hold.job));
+        return hold;
+    }
+
     MalygosP1Layout const& layout = GetMalygosP1Layout(bot);
     MalygosAggro const& aggro = GetMalygosAggro(botAI);
     Unit* boss = GetMalygos(bot);
@@ -491,7 +501,8 @@ void UpdateMalygosThreatBrake(Player* bot)
     {
         Unit* boss = GetMalygos(bot);
         Player* tank = EncounterHelpers::GetGroupMainTank(bot);
-        if (boss && tank && tank != bot)
+        if (boss && tank && tank != bot && boss->GetHealthPct() >= MALYGOS_PHASE_2_HEALTH_PCT &&
+            !MalygosSpeedKillReleased(bot))
         {
             float const top = boss->GetThreatMgr().GetThreat(tank);
             float const own = boss->GetThreatMgr().GetThreat(bot);
@@ -529,7 +540,7 @@ void GetLivePowerSparks(Player* bot, std::vector<Unit*>& out)
     for (ObjectGuid const& guid : GetEoECreatureGuids(bot, NPC_POWER_SPARK))
     {
         Unit* spark = ObjectAccessor::GetUnit(*bot, guid);
-        if (spark && IsLivePowerSpark(spark))
+        if (spark && IsLivePowerSpark(spark) && !IsLeftBanishedByMalygosSpeedKill(spark))
             out.push_back(spark);
     }
 }
@@ -567,6 +578,8 @@ Unit* GetNearestPowerSparkTo(PlayerbotAI* botAI, float x, float y)
 Unit* GetPowerSparkToKill(PlayerbotAI* botAI, Unit* currentTarget)
 {
     Player* bot = botAI->GetBot();
+    if (MalygosSpeedKillRuns(bot))
+        return GetMalygosSpeedKillSpark(botAI, currentTarget);
 
     std::vector<Unit*> sparks;
     GetLivePowerSparks(bot, sparks);
@@ -602,7 +615,7 @@ Unit* GetPowerSparkToKill(PlayerbotAI* botAI, Unit* currentTarget)
 Unit* GetPowerSparkToSnare(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!bot->IsClass(CLASS_DEATH_KNIGHT) || bot->GetVehicle())
+    if (!bot->IsClass(CLASS_DEATH_KNIGHT) || bot->GetVehicle() || MalygosSpeedKillRuns(bot))
         return nullptr;
 
     uint32 const chainsId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "chains of ice")->Get();
@@ -632,7 +645,8 @@ Unit* GetPowerSparkToSnare(PlayerbotAI* botAI)
 bool IsOnPowerSparkGripDuty(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!bot->IsClass(CLASS_DEATH_KNIGHT) || bot->GetVehicle() || PlayerbotAI::IsTank(bot))
+    if (!bot->IsClass(CLASS_DEATH_KNIGHT) || bot->GetVehicle() || PlayerbotAI::IsTank(bot) ||
+        MalygosSpeedKillRuns(bot))
         return false;
 
     uint32 const gripId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "death grip")->Get();

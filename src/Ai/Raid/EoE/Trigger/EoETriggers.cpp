@@ -7,6 +7,7 @@
 #include "EoETriggers.h"
 #include "EoEEncounter_Drakes.h"
 #include "EoEEncounter_Malygos.h"
+#include "EoEEncounter_SpeedKill.h"
 #include "SharedDefines.h"
 #include "Spell.h"
 #include "Vehicle.h"
@@ -20,6 +21,11 @@ bool MalygosTrigger::IsActive()
 bool MalygosFlankTrigger::IsActive() { return MalygosOwesFlank(botAI); }
 
 bool PowerSparkTrigger::IsActive() { return GetMalygosPhase(bot) == MalygosPhase::P1 && AnyLivePowerSpark(bot); }
+
+bool MalygosSpeedKillBurstTrigger::IsActive()
+{
+    return MalygosSpeedKillBurstOpen(botAI) || GetMalygosSpeedKillLust(botAI);
+}
 
 bool MalygosBubbleTrigger::IsActive()
 {

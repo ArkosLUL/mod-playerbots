@@ -308,6 +308,7 @@ public:
     bool UlduarIronAssemblyHardMode;
     bool UlduarMimironHardMode;
     bool UlduarXT002HardMode;
+    bool MalygosSpeedKill;
     std::string RandomBotCombatStrategies, RandomBotNonCombatStrategies;
     std::string ReactStrategies, RandomBotReactStrategies;
     bool ApplyInstanceStrategies;

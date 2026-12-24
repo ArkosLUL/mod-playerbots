@@ -39,6 +39,15 @@ public:
     bool IsActive() override;
 };
 
+class MalygosSpeedKillBurstTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "malygos speed kill burst";
+
+    MalygosSpeedKillBurstTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class MalygosBubbleTrigger : public Trigger
 {
 public:

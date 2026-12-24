@@ -30,6 +30,9 @@ public:
     MalygosTargetAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
 
     bool Execute(Event event) override;
+
+private:
+    bool TakeSpeedKillTarget(Unit* boss);
 };
 
 #endif
