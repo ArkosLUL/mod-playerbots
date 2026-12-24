@@ -135,8 +135,9 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   the largest once his is under half of it, is open; ground cut off from it is shut, ground a yard more
   of growth on each side would cut off is closing, and a stand there moves out while the way is dry. A bot
   with no dry way to its stand wades across at the least slime in one go, its dodge blind to puddles
-  (`pp.wade`), 4 s of slime at most and only with 35% health plus 15% a second (85% at most); short of
-  that it stands and casts. The holder never waits, nor does a plague carrier.
+  (`pp.wade`), 4 s of slime at most and only with 35% health plus 15% a second (85% at most), never through
+  bomb gas or an armed blast; else it stands and casts. The holder, a plague carrier and a `reach` tank never
+  wait.
 - **Ooze stack** (`pp.stack`, `pp.stay`): ranged, healers and tanks holding nothing walk to 1.5 yd off the
   rooted victim toward his table (4356.19, 3262.90), until within 1.5 yd of that point unless standing in bomb
   gas, an armed blast or landing goo the point clears, as soon as the adhesive lands. Dodges skip them, so the

@@ -272,6 +272,13 @@ bool IccPutricideKiteAction::Execute(Event /*event*/)
         return false;
     }
 
+    Position const* inFlight = WalkInFlight();
+    if (inFlight && inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
+    {
+        NoteDerived(bot, "pp.kite", branch);
+        return true;
+    }
+
     if (bot->IsMovementPreventedByCasting())
         bot->InterruptNonMeleeSpells(true);
 
@@ -508,13 +515,14 @@ bool IccPutricideStandAction::Execute(Event /*event*/)
         return false;
     }
 
-    spot = PpRoundPoint(botAI, spot, round, true);
+    spot = PpRoundPoint(botAI, spot, round, !IsPpReachingTank(botAI));
     if (round.waiting)
     {
         if (WalkInFlight())
             bot->StopMoving();
 
         DropWalk();
+        NotePpWade(botAI, false);
         return false;
     }
 

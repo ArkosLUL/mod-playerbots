@@ -130,10 +130,9 @@ std::vector<bool> DryCells(PpState const& st, float clear)
 
 void SpreadFrom(std::vector<bool> const& dry, std::vector<int32>& parts, std::vector<int32> open, uint32* size)
 {
-    while (!open.empty())
+    for (size_t next = 0; next < open.size(); ++next)
     {
-        int32 const at = open.back();
-        open.pop_back();
+        int32 const at = open[next];
         if (size)
             ++*size;
 
@@ -179,21 +178,29 @@ bool InSlime(PpState const& st, Position const& at)
                        { return puddle.at.GetExactDist2d(at) < puddle.radius + PUDDLE_GROWTH; });
 }
 
-std::vector<HazardCircle> RoundCircles(PpState const& st, Position const& from, Position const& to)
+void AddCircle(std::vector<HazardCircle>& circles, Position const& from, Position const& to, Position const& at,
+               float radius)
+{
+    float const nearest = std::min(at.GetExactDist2d(from), at.GetExactDist2d(to));
+    float const kept = std::min(radius + ROUND_CLEAR + ROUND_AHEAD, nearest - ROUND_INSIDE);
+    if (kept > 0.0f)
+        circles.emplace_back(at, kept);
+}
+
+std::vector<HazardCircle> BombCircles(PpState const& st, Position const& from, Position const& to)
 {
     std::vector<HazardCircle> circles;
-    auto const add = [&](Position const& at, float radius)
-    {
-        float const nearest = std::min(at.GetExactDist2d(from), at.GetExactDist2d(to));
-        float const kept = std::min(radius + ROUND_CLEAR + ROUND_AHEAD, nearest - ROUND_INSIDE);
-        if (kept > 0.0f)
-            circles.emplace_back(at, kept);
-    };
-
-    for (Puddle const& puddle : st.puddles)
-        add(puddle.at, puddle.radius + PUDDLE_GROWTH);
     for (Bomb const& bomb : st.bombs)
-        add(bomb.at, bomb.ageMs >= BLAST_ARMED_MS ? PP_BLAST_RADIUS : PP_GAS_RADIUS);
+        AddCircle(circles, from, to, bomb.at, bomb.ageMs >= BLAST_ARMED_MS ? PP_BLAST_RADIUS : PP_GAS_RADIUS);
+
+    return circles;
+}
+
+std::vector<HazardCircle> RoundCircles(PpState const& st, Position const& from, Position const& to)
+{
+    std::vector<HazardCircle> circles = BombCircles(st, from, to);
+    for (Puddle const& puddle : st.puddles)
+        AddCircle(circles, from, to, puddle.at, puddle.radius + PUDDLE_GROWTH);
 
     return circles;
 }
@@ -257,9 +264,10 @@ void AddCrossings(std::vector<HazardCircle> const& circles, std::vector<Position
         }
 }
 
-bool FirstCorner(std::vector<HazardCircle> const& circles, Position const& from, Position const& to, bool wade,
-                 Position& next)
+bool FirstCorner(std::vector<HazardCircle> const& circles, std::vector<HazardCircle> const* bombs,
+                 Position const& from, Position const& to, Position& next)
 {
+    bool const wade = bombs != nullptr;
     std::vector<Position> nodes{from, to};
     for (HazardCircle const& circle : circles)
     {
@@ -301,7 +309,7 @@ bool FirstCorner(std::vector<HazardCircle> const& circles, Position const& from,
         for (size_t node = 1; node < nodes.size(); ++node)
         {
             float total = walk[pick] + nodes[pick].GetExactDist2d(nodes[node]);
-            if (done[node] || total >= walk[node] || (!wade && Blocked(circles, nodes[pick], nodes[node])))
+            if (done[node] || total >= walk[node] || Blocked(wade ? *bombs : circles, nodes[pick], nodes[node]))
                 continue;
 
             if (wade)
@@ -419,16 +427,19 @@ Position PpRoundPoint(PlayerbotAI* botAI, Position const& to, PpRound& round, bo
         return round.next;
 
     round = {to, to, now, true};
-    if (FirstCorner(circles, here, to, false, round.next) || IsTankHolder(bot, *st))
+    if (FirstCorner(circles, nullptr, here, to, round.next) || IsTankHolder(bot, *st))
         return round.next;
 
+    std::vector<HazardCircle> const bombs = BombCircles(*st, here, to);
     round.closed = true;
-    FirstCorner(circles, here, to, true, round.next);
+    bool const crossable = FirstCorner(circles, &bombs, here, to, round.next);
     float const wet = WetYards(circles, here, round.next);
     round.wading = wet > WADE_WET_YD;
     float const secs = wet / std::max(1.0f, bot->GetSpeed(MOVE_RUN));
     float const needed = std::min(WADE_SPARE_PCT + WADE_SECOND_PCT * secs, WADE_HEALTH_CAP_PCT);
-    if (waits && round.wading && !InSlime(*st, here) && (secs > WADE_MAX_SECS || bot->GetHealthPct() < needed))
+    bool const spent = round.wading && !InSlime(*st, here) &&
+                       (secs > WADE_MAX_SECS || bot->GetHealthPct() < needed);
+    if (waits && (!crossable || spent))
     {
         round.next = here;
         round.wading = false;

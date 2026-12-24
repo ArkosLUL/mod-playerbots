@@ -219,10 +219,10 @@ holds but for P3. Fired back-outs, none taken:
 **Root causes and fixes** (`src/Ai/Raid/ICC/Putricide/`):
 1. **Kiter thrown or led back** (13 slowed catches in the transitions).
    `ChaseFor` drew the route to the ooze stack at 0.1 a yard, up to 24 cost
-   against 12 for a catch, and `DangersFor` skipped the eruption. icch22 5:23
-   and icch4 5:13 thrown from a 31 yd gap to 10; icch28 4:36 alike. Now 15 yd
-   off every other rooted victim, 4 a second, in every phase; a leg at a
-   cloud under 30 yd off costs up to 6.
+   against 12 for a catch, and `DangersFor` skipped the eruption. icch28 4:36
+   thrown from a 31 yd gap to 10; icch22 5:23 and icch4 5:13 thrown aside,
+   then walked back into it. Now 15 yd off every other rooted victim, 4 a
+   second, in every phase; a leg at a cloud under 30 yd off costs up to 6.
 2. **Hopeless route kept.** One planned before the spit landed had gap 0, so
    `RouteKept` never dropped it: icch5 5:41 turned from 27 yd into the cloud.
    A route under 16 yd is planned again every 400 ms, the safer kept.
@@ -240,9 +240,9 @@ holds but for P3. Fired back-outs, none taken:
    the raid, `PpRoundPoint` fell back to the straight line and the dodge
    turned it back: iccn4 25 alive at 8%, 5 healers and 10 ranged turning for
    38 s, then his tank died and the plague healed him to 20%. `UpdatePpFloor`
-   maps the dry floor; places and the hold point leave ground about to close
-   (204 of 223 still had a dry way), a bot already shut in wades once or
-   stands and casts.
+   maps the dry floor; places, and the P1-P2 hold point, leave ground about
+   to close (204 of 223 still had a dry way), a bot already shut in wades once
+   or stands and casts. His P3 spots don't read it.
 6. **Gate.** 14 experiment holds begun within 0.9% of the crossing all leaked
    over it, 8 with an add up; pull 1 at 0.7% too, two oozes and a cloud. No
    such hold within 1%.
@@ -268,8 +268,9 @@ transitions with an experiment up 8 at most of 60 (10); 25N clean 25+, 25H 14+.
 - Eruption cost 4, toward cost 6: 2 and 3 if other slowed catches pass 5 (2).
 - Gate 1%: 0.5 if over 8 of 60 transitions meet an experiment's add.
 - Wades: if Slime Puddle and Mutated Slime deaths pass 44 and 51, the longest
-  wade 4 to 2 s; if he leaves his spot in P3 over twice a minute (`--drag`),
-  drop the closing rule from `HoldFouled`, keep it for places.
+  wade 4 to 2 s; if the hold point moves over 20 (25N) or 25 (25H) times a
+  minute from 0:11 to 35% (`--spots`, 17 and 21 on `18506d3c4`), drop the
+  closing rule from `HoldFouled`, keep it for places.
 
 **Navprobe:** none; every new point derives at run time on `OnPpFloor`.
 **Shared code:** none. **Questions:** none.
