@@ -5,9 +5,9 @@ and one trash pack of each kind through mod-dungeon-clear (DC, `modules/mod-dung
 pools, windows and the done rule work in general is in [raid-test-runs.md](../../systems/raid-test-runs.md); only what
 Ruby Sanctum adds is here.
 
-**Status 2026-12-24:** the code is written, on DC's branch `rs/dc-tests` (worktree `build-toc-wt/rs-dc-tests`) and
-mod-playerbots' `rs/t-tests` (worktree `build-toc-wt/rs-t-tests`), neither merged. No server has run it, so what only a
-build or a pull can show is listed under [Not settled](#not-settled). Next is step 1 under [Steps](#steps).
+**Status 2026-12-24:** steps 1 and 2 under [Steps](#steps) are done: everything is merged, here and in DC. No server has run
+it, so what only a build or a pull can show is listed under [Not settled](#not-settled). Next is step 3, on the user's go;
+the templates of step 4 are written, all 60, in `build-toc-wt/_rs-pool-templates/`, to copy to `env/dist/logs/dc/`.
 
 **In short:** one parent row, four boss rows and four trash rows, two kinds of pools (`rsn`, `rsh`, 30 each), one server
 restart.
@@ -163,8 +163,8 @@ Bash from `modules/mod-playerbots`; `soap` stands for `python tools/raidtest/soa
 
 | # | Step | Where | Restart | Windows |
 |---|---|---|---|---|
-| 1 | Container compile check of `rs/dc-tests`, and navprobe the trash drops, below | throwaway containers | no | no |
-| 2 | Merge `b-minibosses`, `b-halion`, `rs/t-tests` and DC's `rs/dc-tests`, below | code | no | **yes:** nothing may merge during a build, and a `prebuilt` window refuses a moved tree |
+| 1 | Done. Container compile check of `rs/dc-tests`, and navprobe the trash drops: floor, direct path and clear sight to its pack for each | throwaway containers | no | no |
+| 2 | Done. Merge `b-minibosses`, `b-halion`, `rs/t-tests` and DC's `rs/dc-tests` | code | no | **yes:** nothing may merge during a build, and a `prebuilt` window refuses a moved tree |
 | 3 | Build and restart under the server lock. Check that CMake picked up the new Ruby Sanctum files | server | **yes** | **yes:** ends every running pull, so only between windows |
 | 4 | Write 3 + 3 templates (`rsn1-3`, `rsh1-3`), below | files | no | no |
 | 5 | Create the pools, one at a time, below | live characters and login databases | no | **yes:** load on the world thread, so between windows |
@@ -173,23 +173,6 @@ Bash from `modules/mod-playerbots`; `soap` stands for `python tools/raidtest/soa
 | 8 | The other 27 + 27 pools: steps 4 to 6 again | files, live databases | no | **yes** |
 
 No config change is needed: `AC_PLAYERBOTS_RANDOM_GEAR_SCORE_RATIO=1` and the unobtainable items are already set.
-
-**1. Navprobe** ([how to run it](../../engine/pitfalls.md), `--map 724`): the settled Z of each drop, a full path and clear
-sight from it to its pack.
-
-| Drop | To |
-|---|---|
-| 3121.0 533.3 72.9 | pack B 3100 578 74 |
-| 3274 533.531 87.665 | pack E 3255 478 80 and pack F 3273 596 83 (paths are known, sight isn't) |
-| 3077.3 439.6 78.7 | Elites 3031.67 448.93 88.69 and 3047.01 464.25 87.80; if that fails, try the drop 3085.3 431.6 78.9 |
-
-**2. Merge.** `merge-lane.sh` refuses DC's comment style, so DC goes by hand, its message in a file outside the repo:
-
-```sh
-tools/raidtest/merge-lane.sh rs/t-tests "feat(raidtest): run the Ruby Sanctum pools"
-git -C ../mod-dungeon-clear merge-tree --write-tree --name-only HEAD rs/dc-tests
-git -C ../mod-dungeon-clear merge --no-ff -F <message file> rs/dc-tests
-```
 
 **3 and 7. Build, restart and window** in one: `tools/raidtest/window.sh <jobs.json> <head sha> <out dir> <label>`.
 
