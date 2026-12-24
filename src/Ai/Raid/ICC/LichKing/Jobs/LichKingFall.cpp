@@ -1,0 +1,181 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "LichKingFall.h"
+
+#include <iterator>
+#include <unordered_map>
+#include <unordered_set>
+
+#include "ICCSharedHelpers.h"
+#include "LichKingCommon.h"
+#include "Map.h"
+#include "MotionMaster.h"
+#include "MoveSpline.h"
+#include "ObjectAccessor.h"
+#include "ObjectGuid.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidInstanceState.h"
+#include "ThreatManager.h"
+#include "Timer.h"
+
+namespace IccLichKing
+{
+namespace
+{
+constexpr uint32 CARRY_SCAN_MS = 200;
+constexpr float LANDED_YD = 1.0f;
+
+struct Fall
+{
+    float fromZ = 0.0f;
+    bool dead = false;
+};
+
+struct FallState
+{
+    bool scanned = false;
+    uint32 scanMs = 0;
+    std::unordered_set<ObjectGuid> carried;
+    std::unordered_map<ObjectGuid, Fall> falls;
+};
+
+RaidInstanceState<FallState> fallStates;
+
+FallState const* FallStateOf(Player* player)
+{
+    return player && player->GetMapId() == ICC_MAP_ID && player->GetInstanceId()
+               ? fallStates.Find(player->GetInstanceId())
+               : nullptr;
+}
+
+bool Dropped(Player* player)
+{
+    FallState const* st = FallStateOf(player);
+    return st && st->falls.count(player->GetGUID());
+}
+
+bool OnValkyr(Player* member)
+{
+    Unit* base = member->GetVehicleBase();
+    return base && base->GetEntry() == NPC_LK_VALKYR;
+}
+
+void NoteCarried(FallState& st, Player* bot, uint32 now)
+{
+    if (st.scanned && getMSTimeDiff(st.scanMs, now) < CARRY_SCAN_MS)
+        return;
+
+    st.scanned = true;
+    st.scanMs = now;
+    for (Player* member : LkMembersOnMap(bot))
+        if (IsLkDutyBot(member) && OnValkyr(member) && st.carried.insert(member->GetGUID()).second)
+            NoteDerived(member, "lk.drop", "carried");
+}
+
+void NoteDrops(FallState& st, Player* bot)
+{
+    for (auto itr = st.carried.begin(); itr != st.carried.end();)
+    {
+        Player* member = PlayerOf(bot, *itr);
+        if (member && OnValkyr(member))
+        {
+            ++itr;
+            continue;
+        }
+
+        if (member && OnPlatform(member))
+        {
+            bool const floor = IsLkFloorUnder(member);
+            NoteDerived(member, "lk.drop", floor ? "floor" : "fall");
+            if (!floor)
+            {
+                st.falls[member->GetGUID()] = {member->GetPositionZ(), false};
+                member->InterruptNonMeleeSpells(true);
+                member->AttackStop();
+                member->GetMotionMaster()->Clear();
+                member->GetThreatMgr().ResetAllMyThreatOnOthers();
+            }
+        }
+
+        itr = st.carried.erase(itr);
+    }
+}
+
+void Land(Player* member, float fromZ)
+{
+    MovementInfo landing = member->m_movementInfo;
+    landing.pos.Relocate(member->GetPosition());
+    member->SetFallInformation(0, fromZ);
+    member->HandleFall(landing);
+    member->SetFallInformation(0, member->GetPositionZ());
+}
+
+bool KeepFalling(Player* member, Fall const& fall)
+{
+    Movement::MoveSpline const& spline = *member->movespline;
+    if (spline.Initialized() && !spline.Finalized() && spline.isFalling())
+        return true;
+
+    float const z = member->GetPositionZ();
+    float const ground =
+        member->GetMapHeight(member->GetPositionX(), member->GetPositionY(), z, true, MAX_FALL_DISTANCE);
+    if (ground <= INVALID_HEIGHT)
+        return false;
+
+    if (z - ground <= LANDED_YD)
+    {
+        Land(member, fall.fromZ);
+        return !member->IsAlive();
+    }
+
+    member->GetMotionMaster()->MoveFall();
+    // MoveFall leaves this flag on a bot for good, there is no client to clear it
+    member->RemoveUnitMovementFlag(MOVEMENTFLAG_FALLING);
+    return true;
+}
+
+void UpdateFalls(FallState& st, Player* bot)
+{
+    for (auto itr = st.falls.begin(); itr != st.falls.end();)
+    {
+        Player* member = ObjectAccessor::GetPlayer(*bot, itr->first);
+        Fall& fall = itr->second;
+        bool keep = IccSameInstance(bot, member) && OnPlatform(member);
+        if (keep && !member->IsAlive())
+            fall.dead = true;
+        else if (keep)
+            keep = !fall.dead && KeepFalling(member, fall);
+
+        itr = keep ? std::next(itr) : st.falls.erase(itr);
+    }
+}
+}
+
+void TickLkFalls(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot->IsInWorld() || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
+        return;
+
+    FallState& st = fallStates.For(bot->GetInstanceId());
+    NoteCarried(st, bot, getMSTime());
+    NoteDrops(st, bot);
+    UpdateFalls(st, bot);
+}
+
+bool IsAnyLkFall(Player* bot)
+{
+    FallState const* st = FallStateOf(bot);
+    return st && !st->falls.empty();
+}
+
+bool IsLkFalling(Player* player) { return Dropped(player) && player->IsAlive(); }
+
+bool IsLkFallBody(Player* player) { return Dropped(player) && !player->IsAlive() && OnPlatform(player); }
+}

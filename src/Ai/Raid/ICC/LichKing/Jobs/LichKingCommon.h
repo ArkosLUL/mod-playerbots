@@ -146,6 +146,7 @@ bool IsLkOffFloor(Unit const* unit, float spare = 0.0f);
 bool IsLkTargetOffFloor(PlayerbotAI* botAI);
 bool IsLkProtectOffFloor(PlayerbotAI* botAI);
 bool IsLkFloorGone(PlayerbotAI* botAI);
+bool IsLkFloorUnder(Player* player);
 bool LkFloorAccepts(Player* bot, float x, float y);
 
 std::vector<Player*> LkMembersOnMap(Player* bot);

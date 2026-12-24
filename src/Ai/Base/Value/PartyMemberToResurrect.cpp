@@ -6,6 +6,7 @@
 
 #include "PartyMemberToResurrect.h"
 #include "Battleground.h"
+#include "LichKingFall.h"
 #include "Playerbots.h"
 
 namespace
@@ -55,7 +56,7 @@ public:
             return false;
 
         // Skipped rather than vetoed later, so the next corpse in line still gets the res.
-        if (ResurrectBringsBackInsane(player, reviver))
+        if (ResurrectBringsBackInsane(player, reviver) || IccLichKing::IsLkFallBody(player))
             return false;
 
         return !value->IsTargetOfSpellCast(player, predicate);

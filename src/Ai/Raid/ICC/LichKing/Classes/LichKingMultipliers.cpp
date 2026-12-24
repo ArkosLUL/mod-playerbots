@@ -12,6 +12,7 @@
 #include "LichKingActions.h"
 #include "LichKingCommon.h"
 #include "LichKingDispels.h"
+#include "LichKingFall.h"
 #include "LichKingPlague.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
@@ -40,6 +41,18 @@ constexpr float BLINK_LEAP = 20.0f;
 
 constexpr uint8 CURE_DISEASE = 1;
 constexpr uint8 CURE_ALSO_DISEASE = 2;
+}
+
+float IccLichKingFallMultiplier::GetValue(Action* /*action*/)
+{
+    uint32 const now = getMSTime();
+    if (now != _checkedMs)
+    {
+        _checkedMs = now;
+        _falling = IsLkFalling(bot);
+    }
+
+    return _falling ? 0.0f : 1.0f;
 }
 
 float IccLichKingBrakeMultiplier::GetValue(Action* action)

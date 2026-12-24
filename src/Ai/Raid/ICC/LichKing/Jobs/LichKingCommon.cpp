@@ -19,6 +19,7 @@
 #include "ICCSharedHelpers.h"
 #include "InstanceScript.h"
 #include "LichKing.h"
+#include "LichKingFall.h"
 #include "LichKingState.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
@@ -489,6 +490,13 @@ bool IsLkFloorGone(PlayerbotAI* botAI)
     return PlatformState(bot) == GO_DESTRUCTIBLE_DESTROYED && OnPlatform(bot);
 }
 
+bool IsLkFloorUnder(Player* player)
+{
+    float const r = player->GetExactDist2d(LK_CENTER);
+    return r <= SOLID_RADIUS || (r <= RING_OUTER && RingStandable(player)) ||
+           FloorReads(player, player->GetPositionX(), player->GetPositionY(), FLOOR_Z);
+}
+
 bool LkFloorAccepts(Player* bot, float x, float y) { return bot && FloorAccepts(bot, x, y, FloorContextOf(bot)); }
 
 std::vector<Player*> LkMembersOnMap(Player* bot)
@@ -502,10 +510,11 @@ std::vector<Player*> LkMembersOnMap(Player* bot)
         return members;
     }
 
+    bool const falls = IsAnyLkFall(bot);
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
+        if (member && member->IsAlive() && IccSameInstance(bot, member) && !(falls && IsLkFalling(member)))
             members.push_back(member);
     }
 

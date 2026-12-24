@@ -10,6 +10,7 @@
 #include "LichKingLateActions.h"
 #include "ICCEncounterGate.h"
 #include "LichKingCommon.h"
+#include "LichKingFall.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
@@ -40,6 +41,10 @@ bool IsLkAnyMovementOwned(PlayerbotAI* botAI) { return IsLkMovementOwned(botAI) 
 
 void TickLichKing(PlayerbotAI* botAI)
 {
+    TickLkFalls(botAI);
+    if (IsLkFalling(botAI->GetBot()))
+        return;
+
     TickLkEncounter(botAI);
     TickLkLate(botAI);
 }
@@ -104,6 +109,8 @@ void DefineLichKing(EncounterBuilder& e)
                        s.Block("icc lich king soulstone hold", Role::Any, &IsLkSoulstoneHeld, 0, {"soulstone"});
                    });
 
+    e.BetweenPulls(&OnFrozenThrone,
+                   [](EncounterBuilder& s) { s.Multiplier<IccLichKingFallMultiplier>(Family::AnyAction); });
     e.LiveMultiplier<IccLichKingBrakeMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccLichKingSplashMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccLichKingCureHoldMultiplier>(Family::Spell);

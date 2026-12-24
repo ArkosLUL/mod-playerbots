@@ -16,6 +16,17 @@
 
 class Creature;
 
+class IccLichKingFallMultiplier : public Multiplier
+{
+public:
+    IccLichKingFallMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "icc lich king fall") {}
+    float GetValue(Action* action) override;
+
+private:
+    uint32 _checkedMs = 0;
+    bool _falling = false;
+};
+
 class IccLichKingBrakeMultiplier : public Multiplier
 {
 public:

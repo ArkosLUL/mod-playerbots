@@ -92,7 +92,10 @@ Nothing about a bot on a vehicle behaves like a bot on the ground. Every rule be
   Lapse, Dream State).
 - **A bot takes no fall damage by itself**: `Player::HandleFall` runs from the client's landing
   packet. A fall the strategy causes uses `MoveFall` plus `HandleFall` with `SetFallInformation`, as
-  `CheckMountStateAction::CompleteDismount` does.
+  `CheckMountStateAction::CompleteDismount` does. `MoveFall` leaves `MOVEMENTFLAG_FALLING` on a bot for
+  good, so clear it after the call, and does nothing where no height reads below. A long fall needs every
+  action held and its threat reset, or its attacker follows it down (the Lich King's Val'kyr drops,
+  `LichKingFall.cpp`).
 - **Do not borrow another instance's vehicle trigger.** `GroupFlyingTrigger` (Oculus) requires the
   *master* to be mounted, so one human who has not taken their vehicle freezes the whole flight.
 
