@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -22,6 +21,7 @@
 #include "RaidCombatHelpers.h"
 #include "RotfaceCarriers.h"
 #include "RotfaceKite.h"
+#include "RotfacePlaces.h"
 #include "RotfaceStands.h"
 #include "Timer.h"
 
@@ -40,7 +40,8 @@ constexpr float KEEP_IN_ANGLE = PI_F / 16.0f;
 constexpr uint32 URGENT_MARK_MS = 2500;
 constexpr int32 URGENT_WARNING_MS = 1500;
 constexpr float MELEE_KEEP = 9.0f;
-constexpr float KITE_KEEP_OUT = RF_OUTER_RADIUS + RF_RADIATING_RADIUS + 1.0f;
+constexpr float DODGE_STAY_RADIUS = 12.0f;
+constexpr float KITE_KEEP_OUT = RF_PLACE_OUT + RF_RADIATING_RADIUS + 1.0f;
 constexpr float BURST_CLEAR = 12.5f;
 constexpr float KITE_OOZE_CLEAR = RF_RADIATING_RADIUS + 1.0f;
 constexpr float REACH_STEP_DEG = 20.0f;
@@ -115,6 +116,22 @@ std::vector<Position> FirstSpotsToClear(Player* bot, RfState const& st, Creature
         }
 
     return spots;
+}
+
+bool FindWalkToPlace(PlayerbotAI* botAI, std::vector<Hazard> const& hazards, bool flooded, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    Stand const* stand = HeldStand(botAI);
+    if (!stand || (stand->kind != StandKind::Inner && stand->kind != StandKind::Outer) || !GetRfStandWalk(botAI, spot))
+        return false;
+
+    return std::none_of(hazards.begin(), hazards.end(),
+                        [&](Hazard const& hazard)
+                        {
+                            return !(flooded && hazard.kind == KIND_FLOOD) &&
+                                   hazard.at.GetExactDist2d(bot) >= hazard.radius + DODGE_TRIGGER &&
+                                   SegmentCrossesCircle(bot->GetPosition(), spot, {hazard.at, hazard.radius});
+                        });
 }
 }
 
@@ -223,7 +240,7 @@ char const* GetRfHazardKind(PlayerbotAI* botAI)
     return nullptr;
 }
 
-bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::string& branch)
+bool FindRfDodgeSpot(PlayerbotAI* botAI, Dodge& dodge)
 {
     Creature* boss = nullptr;
     RfState const* st = LiveState(botAI, &boss);
@@ -235,16 +252,18 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
     Position const from = bot->GetPosition();
     bool const sprayed = !ClearOfSpray(*st, boss, from.GetPositionX(), from.GetPositionY(), DODGE_TRIGGER);
 
-    interrupt = sprayed;
+    dodge.interrupt = sprayed;
     bool burst = false;
     bool flooding = false;
+    bool flooded = false;
     std::vector<HazardCircle> crossing;
     std::vector<HazardCircle> crossingLanded;
     for (Hazard const& hazard : hazards)
     {
         bool const inside = hazard.at.GetExactDist2d(from) < hazard.radius + DODGE_TRIGGER;
-        interrupt = interrupt || (inside && hazard.urgent);
+        dodge.interrupt = dodge.interrupt || (inside && hazard.urgent);
         burst = burst || (inside && hazard.kind == KIND_BURST);
+        flooded = flooded || (inside && hazard.kind == KIND_FLOOD);
         flooding = flooding || (inside && hazard.urgent && hazard.kind == KIND_FLOOD);
         if (inside)
             continue;
@@ -252,6 +271,12 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
         crossing.emplace_back(hazard.at, hazard.radius);
         if (hazard.kind != KIND_MARK || hazard.urgent)
             crossingLanded.emplace_back(hazard.at, hazard.radius);
+    }
+
+    if (FindWalkToPlace(botAI, hazards, flooded, dodge.spot))
+    {
+        dodge.branch = "place";
+        return true;
     }
 
     std::vector<Creature*> const chasers = Chasers(bot, *st);
@@ -284,10 +309,12 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
     }
 
     std::vector<Position> const firstSpots = FirstSpotsToClear(bot, *st, boss);
+    bool const mayStay = !flooded && st->places.count(bot->GetGUID());
+    RfPlacing const placing(*st, bot, boss, mayStay ? MembersOnMap(bot) : std::vector<Player*>());
     HazardSweepCache sweep;
     HazardSweepCache fineSweep;
     auto const findSpot = [&](float margin, bool keepMelee, bool checkWalk, bool keepGas, bool keepGasIn,
-                              bool keepFirst)
+                              bool keepFirst, bool stays)
     {
         std::vector<HazardCircle> circles;
         circles.reserve(hazards.size() + chasers.size() + firstSpots.size() + 1);
@@ -320,8 +347,9 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
                 return false;
 
             std::vector<HazardCircle> const& walked = keepGasIn ? crossingLanded : crossing;
-            return !checkWalk || std::none_of(walked.begin(), walked.end(), [&](HazardCircle const& circle)
-                                              { return SegmentCrossesCircle(from, to, circle); });
+            return (!checkWalk || std::none_of(walked.begin(), walked.end(), [&](HazardCircle const& circle)
+                                               { return SegmentCrossesCircle(from, to, circle); })) &&
+                   (!stays || placing.Stays(bot, to));
         };
 
         if (keepGasIn)
@@ -329,8 +357,8 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
                 bot, circles, std::min(DODGE_SWEEP_RADIUS, boss->GetExactDist2d(from) + keepIn), KEEP_IN_STEP,
                 KEEP_IN_ANGLE, preferNear, accept, &fineSweep);
 
-        return FindNearestPositionClearOfHazards(bot, circles, DODGE_SWEEP_RADIUS, DODGE_STEP, DODGE_ANGLE, preferNear,
-                                                 accept, &sweep);
+        return FindNearestPositionClearOfHazards(bot, circles, stays ? DODGE_STAY_RADIUS : DODGE_SWEEP_RADIUS,
+                                                 DODGE_STEP, DODGE_ANGLE, preferNear, accept, &sweep);
     };
 
     struct Attempt
@@ -340,13 +368,18 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
         bool checkWalk;
         bool keepGas;
         bool keepGasIn;
+        bool stays;
         char const* branch;
     };
     Attempt const attempts[] = {
-        {DODGE_MARGIN, true, true, false, false, "move"},  {DODGE_MARGIN, false, true, true, false, "out"},
-        {DODGE_MARGIN, false, true, false, true, "in"},    {DODGE_TIGHT, false, true, false, true, "in"},
-        {DODGE_MARGIN, false, true, false, false, "move"}, {DODGE_TIGHT, false, true, false, false, "tight"},
-        {DODGE_TIGHT, false, false, false, false, "cross"},
+        {DODGE_MARGIN, false, true, false, false, true, "stay"},
+        {DODGE_MARGIN, true, true, false, false, false, "move"},
+        {DODGE_MARGIN, false, true, true, false, false, "out"},
+        {DODGE_MARGIN, false, true, false, true, false, "in"},
+        {DODGE_TIGHT, false, true, false, true, false, "in"},
+        {DODGE_MARGIN, false, true, false, false, false, "move"},
+        {DODGE_TIGHT, false, true, false, false, false, "tight"},
+        {DODGE_TIGHT, false, false, false, false, false, "cross"},
     };
 
     for (bool const keepFirst : {true, false})
@@ -357,20 +390,20 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
         for (Attempt const& attempt : attempts)
         {
             if ((attempt.keepMelee && !melee) || (attempt.keepGas && !gasOut) || (attempt.keepGasIn && !gasIn) ||
-                (keepFirst && !attempt.checkWalk))
+                (attempt.stays && !mayStay) || (keepFirst && !attempt.checkWalk))
                 continue;
 
-            spot = findSpot(attempt.margin, attempt.keepMelee, attempt.checkWalk, attempt.keepGas, attempt.keepGasIn,
-                            keepFirst);
-            if (spot != Position())
+            dodge.spot = findSpot(attempt.margin, attempt.keepMelee, attempt.checkWalk, attempt.keepGas,
+                                  attempt.keepGasIn, keepFirst, attempt.stays);
+            if (dodge.spot != Position())
             {
-                branch = attempt.branch;
+                dodge.branch = attempt.branch;
+                dodge.stays = attempt.stays;
                 return true;
             }
         }
     }
 
-    branch = "none";
     return false;
 }
 

@@ -7,7 +7,8 @@
     rotface.py <file> --grabs       Big Oozes off the kiter: their time by holder, who took them, the casts on them
     rotface.py <file> --carriers    each bot walking its ooze to a merge, each cure, shield, freedom and cure walk duty
     rotface.py <file> --dodges      each dodge by hazard and how it went
-    rotface.py <file> --spread      the slots, the flooding quadrant and the ooze spot
+    rotface.py <file> --spread      the places, the flooding quadrant and the ooze spot
+    rotface.py <file> --walks       per role the share of its time spent walking and what for, the place changes
     rotface.py <file> --vilegas     heroic Vile Gas: each cast, how many stood out of his pick range, who it hit
     rotface.py <file> --bursts      each Unstable Ooze Explosion: melee out of his pick range after it, their dodges
     rotface.py <file> --tanks       whom Rotface hit, the tank he opened on kiting, his spans on others, the taker
@@ -63,14 +64,22 @@ Rotface has no phase. What the generic views miss here:
   own button.
 - **`rf.dodge` is `<hazard> <branch> <yards>`**: hazard `spray`, `mark`, `sticky`, `flood`, `gas`,
   `burst` (a Big Ooze casting its explosion), `ooze`, `little` or `stray` (an infected carrier off a
-  stray); branch `move`, `out` (heroic, an outer-slot bot kept out of his Vile Gas pick range), `in`
-  (heroic, a melee bot or his tank kept inside it), `tight` or `cross` (a walk across another hazard);
-  `hold` while a dodge is in flight, `<hazard> none` with no clear spot, `<hazard> locked` when the
-  walk was refused, `pinned` when the bot can't move. `--dodges` also counts carriers' dodges of 15+ yd
+  stray); branch `place` (the bot's own place, clear of it), `stay` (a spot it keeps as its
+  place), `move`, `out` (heroic, an outer bot kept out of his Vile Gas pick range), `in` (heroic, a
+  melee bot or his tank kept inside it), `tight` or `cross` (a walk across another hazard); `hold`
+  while a dodge is in flight, `<hazard> none` with no clear spot, `<hazard> locked` when the walk was
+  refused, `pinned` when the bot can't move. `--dodges` also counts carriers' dodges of 15+ yd
   by role, and those ending within 12 yd of him: a carrier's job is the Big Ooze out on the kite ring.
-- **`rf.slot` counts from 1.** 1-6 the inner ring, 7-19 the outer, 20 the stack behind him, 21 a
-  heroic overflow spot just past his Vile Gas pick range; `0` is a release. `rf.flood` and
+- **`rf.place` is `<why> <bearing> <yards>`**, the place a healer or ranged bot stands at, from his
+  spawn: `start` at the pull, `flood`, `sticky` or `range` (his pick range, the outer edge or a lone
+  healer's reach) once its place is lost to it, `crowd` for a roomier one, `back` after a carry, cure or
+  freer walk; `dodge` where a dodge ended and `here` where it stood, both kept without a walk; `none`
+  once a duty releases it. Builds to `9aed8c1b4` wrote `rf.slot` instead: 1-6 the inner ring, 7-19 the
+  outer, 20 the stack behind him, 21 a heroic overflow spot, `0` a release. `rf.flood` and
   `rf.oozespot` are quadrants counter-clockwise from east, 1-4, `0` for none.
+- **`--walks` counts a bot as walking when two snapshots lie over 0.35 yd apart**, for the mover that
+  last ordered it: `back after a dodge` is a stand walk to a place the bot dodged off, `new place` one
+  to a place it was given, by reason; `dodge <hazard>` the dodge itself.
 - **`--guide` measures the video guide's tactics**, each against the rule it prints, `n/a` when it
   had no case: the first Heroism 4-8 s in, with a shaman in the raid; bot healers beyond his pick range
   with 3+ healers; a first infection (no ooze or other infection up, none ended in the 1.5 s before,
@@ -154,6 +163,17 @@ CURE_LOOKBACK_MS = 1500
 CURE_SLACK_MS = 200
 LOW_CURE_PCT = 35.0
 DODGE_MOVER = "icc rotface dodge"
+STAND_MOVER = "icc rotface stand"
+WALK_NAMES = {"icc rotface carrier": "carrying", "icc rotface kite": "kiting", "icc rotface cure walk": "to cure",
+              "icc rotface freer walk": "to free the kiter"}
+PLACE_REASONS = {"start": "first place", "slot": "new place", "back": "back after a duty"}
+PLACE_SETTLED = ("dodge", "here")
+PLACED_ROLES = ("ranged", "heal")
+WALK_STEP_YD = 0.35
+WALK_JUMP_YD = 40.0
+WALK_SAMPLE_MS = 1500
+WALK_ORDER_MS = 9000
+KITER_HEAL_YD = 40.0
 LONG_DODGE_YD = 15
 NEAR_HIM_YD = 12.0
 LITTLE_OOZE = 36897
@@ -523,24 +543,20 @@ def healers_out(trace: Trace) -> bool:
     return sum(1 for role in trace.roles.values() if role == "heal") >= HEALERS_OUT_MIN
 
 
-def overflow_ms(trace: Trace) -> int:
-    return sum(stop - start for spans in holder_spans(trace, "rf.slot", icc.pull_end(trace)).values()
-               for value, start, stop in spans if value == str(OVERFLOW_SLOT))
-
-
-def other_ring_ms(trace: Trace) -> tuple[int, int]:
-    out = healers_out(trace)
-    ranged = healers = 0
+def place_rows(trace: Trace) -> dict[int, list[tuple[int, str, str]]]:
+    """Each place a bot was given: when, why (`slot` on builds that wrote rf.slot) and where."""
+    rows: dict[int, list[tuple[int, str, str]]] = {}
     for guid, spans in holder_spans(trace, "rf.slot", icc.pull_end(trace)).items():
-        role = trace.role(guid)
-        for value, start, stop in spans:
-            slot = int(value) if value.isdigit() else 0
-            inner = 1 <= slot <= INNER_SLOTS
-            if role == "ranged" and inner:
-                ranged += stop - start
-            elif role == "heal" and (inner if out else INNER_SLOTS < slot < STACK_SLOT):
-                healers += stop - start
-    return ranged, healers
+        rows[guid] = [(start, "slot", slot_name(value)) for value, start, _ in spans if value != "0"]
+    for guid, spans in holder_spans(trace, "rf.place", icc.pull_end(trace)).items():
+        rows[guid] = [(start, *value.split(" ", 1)) for value, start, _ in spans if value != "none"]
+    return rows
+
+
+def place_changes(rows: dict[int, list[tuple[int, str, str]]]) -> collections.Counter:
+    """How often each reason moved a bot off a place it had, its first place left out."""
+    return collections.Counter(why for places in rows.values() for index, (_, why, at) in enumerate(places)
+                               if index and at != places[index - 1][2])
 
 
 def show_spread(trace: Trace) -> None:
@@ -550,18 +566,123 @@ def show_spread(trace: Trace) -> None:
     for label, key in (("flood", "rf.flood"), ("ooze spot", "rf.oozespot")):
         marks = [f"{QUADRANTS.get(value, 'none')}@{clock(start)}" for value, start, _ in latch_spans(trace, key, end)]
         print(f"  {label}: " + (", ".join(marks) if marks else "never written"))
-    slots = holder_spans(trace, "rf.slot", end)
-    if not slots:
-        print("  rf.slot never written")
+    rows = place_rows(trace)
+    if not rows:
+        print("  rf.place never written")
         return
-    ranged, healers = other_ring_ms(trace)
-    print(f"  on the other ring: ranged on inner slots {ranged / 1000:.1f} s, healers on "
-          f"{'inner' if healers_out(trace) else 'outer'} slots {healers / 1000:.1f} s; "
-          f"on overflow spots {overflow_ms(trace) / 1000:.1f} s")
-    print("\n  rf.slot per bot, each slot it held")
-    for guid, spans in sorted(slots.items(), key=lambda item: trace.name(item[0])):
-        held = ", ".join(f"{slot_name(value)}@{clock(start)}" for value, start, _ in spans)
+    print("\n  the places each bot was given: why, bearing, yards from his spawn")
+    for guid, places in sorted(rows.items(), key=lambda item: trace.name(item[0])):
+        held = ", ".join(f"{why} {at}@{clock(start)}" for start, why, at in places)
         print(f"    {trace.name(guid):<14}  {held}")
+
+
+def step_purpose(when: int, moves: list, places: list, dodges: list) -> str:
+    """What the walk under way at a time was for, from its mover's last order."""
+    index = bisect.bisect_right(moves, (when, "~")) - 1
+    if index < 0 or when - moves[index][0] > WALK_ORDER_MS:
+        return "no order"
+    start, mover = moves[index]
+    if mover == DODGE_MOVER:
+        latest = bisect.bisect_right(dodges, (when, "~"))
+        return f"dodge {dodges[latest - 1][1]}" if latest else "dodge"
+    if mover != STAND_MOVER:
+        return WALK_NAMES.get(mover, mover)
+    given = bisect.bisect_right(places, (start, "~"))
+    if not given:
+        return "to its stand"
+    since = bisect.bisect_left(moves, (places[given - 1][0], ""))
+    if any(by == DODGE_MOVER for _, by in moves[since:index]):
+        return "back after a dodge"
+    why = "start" if given == 1 else places[given - 1][1]
+    return PLACE_REASONS.get(why, f"new place: {why}")
+
+
+def walk_rows(trace: Trace) -> dict:
+    """`alive` and `walk` milliseconds by role, the second by (role, purpose); `flood` walks out of a flood
+    and those ending in the quarter that floods next; `far` and `kited` milliseconds of a live kiter with
+    a Big Ooze on it, the first with every healer over 40 yd from it."""
+    end = icc.pull_end(trace)
+    moves: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok") and rec.get("g") in trace.roles:
+            moves[rec["g"]].append((rec["t"], rec.get("by", "?")))
+    dodges: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "rf.dodge"):
+        words = str(rec.get("txt", "")).split()
+        if len(words) == 3 and words[2].isdigit():
+            dodges[rec["g"]].append((rec["t"], words[0]))
+    places = place_rows(trace)
+    alive: collections.Counter = collections.Counter()
+    walk: collections.Counter = collections.Counter()
+    far = kited = 0
+    oozes = big_oozes(trace)
+    kiters = [(start, int(value)) for value, start, _ in latch_spans(trace, "rf.kiter", end) if value.isdigit()]
+    snaps = [snap for snap in frames(trace) if 0 <= snap["t"] <= end]
+    for before, after in zip(snaps, snaps[1:]):
+        span = min(WALK_SAMPLE_MS, after["t"] - before["t"])
+        old = {row[0]: row for row in before.get("u", []) if len(row) > 7}
+        now = {row[0]: row for row in after.get("u", []) if len(row) > 7}
+        for guid, role in trace.roles.items():
+            if guid not in old or guid not in now or min(old[guid][5], now[guid][5]) <= 0:
+                continue
+            alive[role] += span
+            if WALK_STEP_YD < math.dist(old[guid][1:3], now[guid][1:3]) < WALK_JUMP_YD:
+                walk[role, step_purpose(after["t"], moves[guid], places.get(guid, []), dodges[guid])] += span
+        turn = bisect.bisect_right(kiters, (after["t"], 1 << 62))
+        kiter = kiters[turn - 1][1] if turn else 0
+        if kiter in now and now[kiter][5] > 0 and any(
+                guid in now and now[guid][5] > 0 and now[guid][7] == kiter for guid in oozes):
+            kited += span
+            healers = [now[guid] for guid, role in trace.roles.items()
+                       if role == "heal" and guid in now and now[guid][5] > 0]
+            far += span * all(math.dist(row[1:3], now[kiter][1:3]) > KITER_HEAL_YD for row in healers)
+    return {"alive": alive, "walk": walk, "changes": place_changes(places), "flood": flood_exits(trace, end),
+            "far": far, "kited": kited}
+
+
+def flood_exits(trace: Trace, end: int) -> tuple[int, int]:
+    """Healers' and ranged's dodges out of a flood, and those ending in the quarter that floods next."""
+    rotface = next(iter(guids_of_entry(trace, ROTFACE)), None)
+    home = at(trace, rotface, 0, NEAREST) if rotface else None
+    floods = [(start, stop, int(value)) for value, start, stop in latch_spans(trace, "rf.flood", end)
+              if value.isdigit() and value != "0"]
+    ends: dict[int, tuple[float, float]] = {}
+    walks = ahead = 0
+    for rec in trace.records:
+        if rec.get("e") == "move" and rec.get("by") == DODGE_MOVER and rec.get("ok"):
+            ends[rec["g"]] = (rec["x"], rec["y"])
+        elif rec.get("e") == "note" and rec.get("k") == "rf.dodge" and str(rec.get("txt", "")).startswith("flood "):
+            flood = next((quarter for start, stop, quarter in floods if start <= rec["t"] < stop), 0)
+            spot = ends.get(rec["g"])
+            if not str(rec["txt"]).split()[-1].isdigit() or not (flood and spot and home) or \
+                    trace.role(rec["g"]) not in PLACED_ROLES:
+                continue
+            bearing = math.degrees(math.atan2(spot[1] - home[1], spot[0] - home[0])) % 360
+            walks += 1
+            ahead += int(bearing // 90) == flood % 4
+    return walks, ahead
+
+
+def show_walks(trace: Trace) -> None:
+    if refuse(trace, "WALKS"):
+        return
+    rows = walk_rows(trace)
+    for role in ("ranged", "heal", "melee", "tank"):
+        if not rows["alive"][role]:
+            continue
+        shares = {why: span * 100 / rows["alive"][role] for (who, why), span in rows["walk"].items() if who == role}
+        parts = ", ".join(f"{why} {share:.1f}" for why, share in sorted(shares.items(), key=lambda item: -item[1])
+                          if share >= 0.05)
+        print(f"  {role:<6} walking {sum(shares.values()):.1f}% of its living time: {parts or 'never'}")
+    changes = rows["changes"]
+    settled = sum(changes[why] for why in PLACE_SETTLED)
+    reasons = ", ".join(f"{why} {n}" for why, n in changes.most_common() if why not in PLACE_SETTLED)
+    print(f"  place changes: {sum(changes.values()) - settled}" + (f" ({reasons})" if reasons else "")
+          + f"; stayed where a dodge or a wait ended: {settled}")
+    print("  walks out of a flood: {}, {} ending where it floods next".format(*rows["flood"]))
+    if rows["kited"]:
+        print(f"  kiter with a Big Ooze on it and no healer within {KITER_HEAL_YD:.0f} yd: "
+              f"{rows['far'] * 100 / rows['kited']:.1f}% of {rows['kited'] / 1000:.0f} s")
 
 
 def kiter_at(trace: Trace, when: int) -> int:
@@ -1425,7 +1546,8 @@ SECTIONS = (
     ("grabs", "Big Oozes off the kiter: their time by holder, who took them, the casts on them", show_grabs),
     ("carriers", "merge walks, cure, shield and carrier freedom duties, cure walks", show_carriers),
     ("dodges", "each dodge by hazard and how it went", show_dodges),
-    ("spread", "slots, the flooding quadrant and the ooze spot", show_spread),
+    ("spread", "places, the flooding quadrant and the ooze spot", show_spread),
+    ("walks", "per role the share of its time spent walking and what for, the place changes", show_walks),
     ("vilegas", "heroic Vile Gas: each cast, how many stood out of his pick range, who it hit", show_vilegas),
     ("bursts", "each Unstable Ooze Explosion: melee out of his pick range after it, their dodges", show_bursts),
     ("tanks", "whom Rotface hit, the tank he opened on kiting, his spans on others, the taker", show_tanks),

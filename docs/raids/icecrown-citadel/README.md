@@ -351,7 +351,7 @@ traced containers, unordered, and no loop over one depends on its order. Saurfan
 `dbs.slot`, `dbs.kill`, `dbs.cc`, `dbs.markheal` and `dbs.protect` in its stem's own
 `RaidInstanceState`, Stinky and Precious `dogs.brake` and `dogs.guard` (`ObsGuidSet`), Festergut
 `fg.slot`, `fg.carrier`, `fg.leg`, `fg.sporespot`, `fg.sporespot2`, `fg.brake`, `fg.closeshift`,
-`fg.farshift`, `fg.farshift2` and `fg.drag` (`ObsValue`), Rotface `rf.slot`, `rf.dispel`, `rf.kiter`,
+`fg.farshift`, `fg.farshift2` and `fg.drag` (`ObsValue`), Rotface `rf.place`, `rf.dispel`, `rf.kiter`,
 `rf.flood`, `rf.oozespot`, `rf.sacrifice` and
 `rf.freedom` (`ObsValue`), Putricide `pp.spot`, `pp.wall`, `pp.hold`, `pp.gate`, `pp.reserve` (`ObsValue`), `pp.driver`,
 `pp.receiver` and `pp.brake`, the council `bpc.tank`, `bpc.slot`, `bpc.bomb`, `bpc.petbomb`,
