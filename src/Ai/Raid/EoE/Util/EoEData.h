@@ -30,6 +30,13 @@ enum EyeOfEternityIDs
     SPELL_ARCANE_BREATH_25              = 60072,
     SPELL_POWER_SPARK_GROUND_BUFF       = 55852,
 
+    SPELL_BANISH_RANK_1                 = 710,
+    SPELL_BANISH_RANK_2                 = 18647,
+    SPELL_DEATH_GRIP                    = 49576,
+    SPELL_CHAINS_OF_ICE                 = 45524,
+    SPELL_LUST_EXHAUSTION               = 57723,
+    SPELL_LUST_SATED                    = 57724,
+
     SPELL_ARCANE_OVERLOAD_AURA          = 56432,
     SPELL_ARCANE_OVERLOAD_PROTECTION    = 56438,
     SPELL_SURGE_OF_POWER_P2             = 56505,
@@ -92,6 +99,104 @@ inline constexpr float POWER_SPARK_GRIP_ENGAGE_RADIUS = 45.0f;
 inline constexpr float POWER_SPARK_GRIP_SAFE_BOSS_DISTANCE = POWER_SPARK_BUFF_RADIUS + 6.0f;
 inline constexpr float POWER_SPARK_MELEE_STICKY = 3.0f;
 inline constexpr float POWER_SPARK_SNARE_RADIUS = 15.0f;
+
+inline constexpr float MALYGOS_PHASE_2_HEALTH_PCT = 50.0f;
+inline constexpr uint32 MALYGOS_FIRST_VORTEX_MS = 30000;
+inline constexpr uint32 MALYGOS_VORTEX_INTERVAL_MS = 60000;
+
+inline constexpr uint32 SPEED_KILL_PLAN_MS = 50;
+inline constexpr uint32 SPEED_KILL_ROSTER_MS = 500;
+inline constexpr uint32 SPEED_KILL_PULSE_MS = 50;
+inline constexpr uint32 SPEED_KILL_IDLE_PULSE_MS = 250;
+inline constexpr uint32 SPEED_KILL_PULSE_LEAD_MS = 1500;
+inline constexpr uint32 SPEED_KILL_PULSE_LOST_MS = 1000;
+
+inline constexpr uint8 SPEED_KILL_MIN_WARLOCKS = 2;
+inline constexpr uint8 SPEED_KILL_FULL_WARLOCKS = 3;
+inline constexpr uint8 SPEED_KILL_FLOOR_POOLS = 3;
+inline constexpr uint32 SPEED_KILL_SHORTAGE_MS = 1000;
+inline constexpr uint32 SPEED_KILL_GIVE_UP_MS = 5 * MINUTE * IN_MILLISECONDS;
+
+inline constexpr float SPEED_KILL_TANK_OFFSET = 23.0f;
+inline constexpr float SPEED_KILL_POOL_OFFSET = -18.0f;
+inline constexpr float SPEED_KILL_KNIGHT_OFFSET = -19.0f;
+inline constexpr float SPEED_KILL_HEALER_OFFSET = -8.0f;
+inline constexpr float SPEED_KILL_HUNTER_OFFSET = -28.0f;
+inline constexpr float SPEED_KILL_FLANK_LATERAL = -25.0f;
+inline constexpr float SPEED_KILL_TANK_TOLERANCE = 1.0f;
+inline constexpr float SPEED_KILL_POOL_TOLERANCE = 1.5f;
+inline constexpr float SPEED_KILL_KNIGHT_TOLERANCE = 0.5f;
+inline constexpr float SPEED_KILL_HEALER_TOLERANCE = 3.0f;
+inline constexpr float SPEED_KILL_MELEE_DISTANCE = 19.0f;
+inline constexpr float SPEED_KILL_MELEE_SLIDE = 5.0f;
+inline constexpr uint32 SPEED_KILL_STAND_LEAD_MS = 400;
+
+inline constexpr float SPEED_KILL_SPOT_RADIUS = 8.0f;
+inline constexpr float SPEED_KILL_ON_SPOT_RADIUS = 6.0f;
+inline constexpr float SPEED_KILL_ON_SPOT_SHARE = 0.7f;
+inline constexpr float SPEED_KILL_SPLASH_REACH = 22.0f;
+
+inline constexpr float SPEED_KILL_GRIP_REACH = 31.0f;
+inline constexpr float SPEED_KILL_GRIP_STEP = 3.0f;
+inline constexpr float SPEED_KILL_GRIP_STAND_REACH = 30.5f;
+inline constexpr float SPEED_KILL_GRIP_WINDOW = 8.0f;
+inline constexpr float SPEED_KILL_GRIP_STAND = 2.5f;
+inline constexpr float SPEED_KILL_CHAINS_REACH = 18.0f;
+inline constexpr float SPEED_KILL_NOVA_REACH = 9.0f;
+inline constexpr float SPEED_KILL_STUN_REACH = 11.0f;
+inline constexpr float SPEED_KILL_BANISH_STAND_REACH = 28.5f;
+inline constexpr float SPEED_KILL_WALK_BANISH_NEAR = 15.5f;
+inline constexpr float SPEED_KILL_WALK_BANISH_FAR = 22.0f;
+inline constexpr float SPEED_KILL_WALK_BANISH_LATEST = 12.8f;
+inline constexpr float SPEED_KILL_FORWARD_FROM = 70.0f;
+inline constexpr float SPEED_KILL_REGRIP_DISTANCE = 15.0f;
+inline constexpr float SPEED_KILL_RELEASE_GRIP_DISTANCE = 17.0f;
+inline constexpr float SPEED_KILL_GRIP_NEAREST = 14.0f;
+inline constexpr float SPEED_KILL_RENEW_FLOOR = 13.5f;
+inline constexpr float SPEED_KILL_VORTEX_STOP_DISTANCE = 27.0f;
+inline constexpr float SPEED_KILL_LEAK_DISTANCE = 17.0f;
+inline constexpr float SPEED_KILL_STRAY_DISTANCE = 32.0f;
+inline constexpr float SPEED_KILL_SPARK_SPEED = 5.2f;
+inline constexpr float SPEED_KILL_SPARK_TOP_SPEED = 5.5f;
+
+inline constexpr uint32 SPEED_KILL_GRIP_FLIGHT_MS = 900;
+inline constexpr uint32 SPEED_KILL_GRIP_WAIT_MS = 100;
+inline constexpr uint32 SPEED_KILL_GRIP_MISS_MS = 300;
+inline constexpr uint32 SPEED_KILL_GRIP_LAND_MS = 700;
+inline constexpr uint32 SPEED_KILL_HELPER_FROM_MS = 600;
+inline constexpr uint32 SPEED_KILL_REFRESH_LAG_MS = 200;
+inline constexpr uint32 SPEED_KILL_EARLY_END_MS = 300;
+inline constexpr uint32 SPEED_KILL_VORTEX_COVER_MS = 17500;
+inline constexpr uint32 SPEED_KILL_VORTEX_RENEW_FROM_MS = 12300;
+inline constexpr uint32 SPEED_KILL_VORTEX_RENEW_UNTIL_MS = 3500;
+inline constexpr uint32 SPEED_KILL_VORTEX_GUARD_MS = 500;
+inline constexpr uint32 SPEED_KILL_VORTEX_WALK_MS = 2500;
+inline constexpr uint32 SPEED_KILL_VORTEX_AHEAD_MS = 8000;
+inline constexpr uint32 SPEED_KILL_VORTEX_GRIP_MS = 800;
+inline constexpr uint32 SPEED_KILL_VORTEX_LAND_MS = 400;
+inline constexpr uint32 SPEED_KILL_FETCH_VORTEX_MS = 6000;
+inline constexpr uint32 SPEED_KILL_FETCH_MIN_LEFT_MS = 3000;
+inline constexpr uint32 SPEED_KILL_RUNE_LEAD_MS = 10000;
+inline constexpr uint32 SPEED_KILL_CAST_MARGIN_MS = 200;
+inline constexpr uint32 SPEED_KILL_DOOM_WAIT_MS = 1500;
+
+inline constexpr float SPEED_KILL_STOP_HEALTH_PCT = 55.0f;
+inline constexpr float SPEED_KILL_TANK_STOP_HEALTH_PCT = 52.0f;
+inline constexpr uint32 SPEED_KILL_RELEASE_VORTEX_MS = 12000;
+inline constexpr uint32 SPEED_KILL_WAITED_VORTEX_MS = 40000;
+inline constexpr uint32 SPEED_KILL_ARRIVAL_WAIT_MS = 12000;
+inline constexpr uint32 SPEED_KILL_POOL_LEFT_MS = 30000;
+inline constexpr uint32 SPEED_KILL_BURN_MIN_MS = 1000;
+inline constexpr uint32 SPEED_KILL_RELEASE_GAP_MS = 1500;
+inline constexpr uint32 SPEED_KILL_BURN_MAX_MS = 10000;
+inline constexpr uint32 SPEED_KILL_BURN_LONG_MS = 10000;
+
+inline constexpr uint32 SPEED_KILL_SHORT_COOLDOWN_MS = 90000;
+inline constexpr uint32 SPEED_KILL_SHORT_COOLDOWN_UNTIL_MS = 60000;
+inline constexpr uint32 SPEED_KILL_BURST_RETRY_MS = 1000;
+
+inline constexpr float SPEED_KILL_NOTICE_RADIUS = 60.0f;
+inline constexpr uint32 SPEED_KILL_NOTICE_STABLE_MS = 8000;
 
 inline constexpr float BUBBLE_SEARCH_RADIUS = 60.0f;
 inline constexpr float BUBBLE_SHRINK_PER_TICK = 0.02f;

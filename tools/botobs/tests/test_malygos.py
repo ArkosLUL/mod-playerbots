@@ -4,8 +4,9 @@
 
 A synthetic 25-man phase one on the +46.51 degree landing: an off-tank on the flank spot, a healer who
 holds him and walks out, a breath whose caster carrier blows up on the flank, a gripped spark corpse
-behind the stack buffing both damage dealers. Each variant breaks one settled tactic. The shared v14
-fixture shows every section reads empty elsewhere.
+behind the stack buffing both damage dealers. Each variant breaks one settled tactic. The speed kill
+pull banishes four sparks, releases them at 53% and passes 50% in the burn. The shared v14 fixture shows
+every section reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -34,6 +35,7 @@ HEALER = 8805
 HUNTER = 8806
 BOSS = (1 << 32) | 1
 SPARK = (1 << 32) | 2
+TREANT = (1 << 32) | 3
 
 ANGLE = 0.8117
 UX, UY = math.cos(ANGLE), math.sin(ANGLE)
@@ -117,6 +119,43 @@ def pull(holder: int = HEALER, holder_walks: bool = True, carrier_walks: bool = 
     return sorted(records, key=lambda rec: rec.get("t", -1))
 
 
+def speed_spot(offset: float, lateral: float = 0.0) -> tuple[float, float]:
+    bearing = ANGLE + math.pi * 1.25
+    ux, uy = math.cos(bearing), math.sin(bearing)
+    return (mg.CENTRE[0] + ux * offset - uy * lateral, mg.CENTRE[1] + uy * offset + ux * lateral)
+
+
+def speed_pull(late: int = 200, pools: int = 4, warlocks: int = 3, health: int = 1, burning: int = 1,
+               lust_at: int = 23000, extra: tuple = (), back: tuple | None = None) -> list[dict]:
+    header, *rest = pull(offtank_at=speed_spot(0.0, mg.SPEED_FLANK))
+    header["cfg"]["hardmode"] = {"malygos-speed-kill": 1}
+    records = [header] + [rec for rec in rest if not (rec["e"] == "cast" and rec.get("sp") == mg.DEATH_GRIP)]
+    steps = [(0, "landing hp=100.00"), (2000, "collect hp=99.00"), (20000, "hold hp=55.00"),
+             (22000, "release hp=53.10"), (25000, "burn hp=53.00")]
+    lines = [(t, MT, "step", text) for t, text in steps if not back or t < back[0]]
+    if back:
+        lines.append((back[0], MT, "back", back[1]))
+    else:
+        lines += [
+            (3000, MELEE, "grip", f"spark={SPARK} from=31.0 dist=41.0"),
+            (4500, CASTER, "hold", f"spark={SPARK} ms=30000 at=spot dist=18.0"),
+            (12000, MT, "free", f"spark={SPARK} left=0 why=end dist=18.0"),
+            (12000 + late, CASTER, "hold", f"spark={SPARK} ms=30000 at=spot dist=17.8 late={late}"),
+            (18000, MT, "free", f"spark={SPARK} left=24000 why=vortex dist=17.8"),
+            (19500, CASTER, "hold", f"spark={SPARK} ms=30000 at=spot dist=17.0 late=1500"),
+            (22000, MT, "release", f"hp=53.10 held=3 away=0 loose=1 pools=0 warlocks={warlocks} vortex=33000"),
+            (24000, MT, "kill", f"spark={SPARK} pool=2.0 dist=17.0"),
+            (23000, CASTER, "cd", "arcane power"),
+            (25000, MT, "burn", f"hp=53.00 pools={pools} after=3000"),
+            (26000, MT, "half", f"hp=49.80 pools={pools} burning={burning}"),
+            (38000, MT, "adds", f"hp=0.01 health={health} pools={pools} released=1"),
+        ]
+    lines += list(extra)
+    records += [{"t": t, "e": "note", "g": guid, "k": f"malygos.sk.{key}", "txt": text} for t, guid, key, text in lines]
+    records.append({"t": lust_at, "e": "cast", "s": HEALER, "sp": 32182})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / "616_2_malygos_1797766734.ndjson"
@@ -146,6 +185,15 @@ class Guide(unittest.TestCase):
         self.assertEqual(verdicts(trace)["breath carriers out"], "FAIL")
         self.assertIn("blast caught 1 bystander(s), 1 died to it", printed(mg.show_breath, trace))
 
+    def test_a_summon_blowing_up_on_the_raid_fails(self):
+        records = pull() + [{"t": 0, "e": "unit", "g": TREANT, "en": 1964, "n": "Treant"},
+                            {"t": 21000, "e": "cast", "s": TREANT, "sp": 61079, "tr": 1},
+                            {"t": 21000, "e": "dmg", "s": BOSS, "d": HEALER, "sp": 61079, "a": 20000, "ok": 0,
+                             "hp": 30.0}]
+        trace = load(sorted(records, key=lambda rec: rec.get("t", -1)))
+        self.assertEqual(verdicts(trace)["breath carriers out"], "FAIL")
+        self.assertIn("summons blew up: Treant", printed(mg.show_breath, trace))
+
     def test_a_damage_dealer_holding_him_in_the_stack_fails_twice(self):
         found = verdicts(load(pull(holder=MELEE, holder_walks=False)))
         self.assertEqual((found["DPS threat cap"], found["aggro holders to the flank"]), ("FAIL", "FAIL"))
@@ -160,6 +208,80 @@ class Guide(unittest.TestCase):
 
     def test_an_off_tank_on_the_stack_fails(self):
         self.assertEqual(verdicts(load(pull(offtank_at=STACK)))["off-tank on the flank"], "FAIL")
+
+
+class SpeedKill(unittest.TestCase):
+    RULES = [name for name, _, _ in mg.SPEED_GUIDE]
+
+    def rules(self, records: list[dict]) -> dict[str, str]:
+        found = verdicts(load(records))
+        return {name: found[name] for name in self.RULES}
+
+    def failed(self, records: list[dict]) -> set[str]:
+        return {name for name, verdict in self.rules(records).items() if verdict != "pass"}
+
+    def test_a_clean_speed_kill_passes_every_check(self):
+        self.assertEqual(self.failed(speed_pull()), set())
+
+    def test_the_rules_stay_away_with_the_setting_off(self):
+        trace = load(pull())
+        self.assertFalse(set(self.RULES) & set(verdicts(trace)))
+        self.assertIn("setting off", printed(mg.show_speed, trace))
+        self.assertNotIn("speed kill", printed(mg.show_banner, trace))
+
+    def test_the_flank_is_read_from_its_own_places(self):
+        found = verdicts(load(speed_pull()))
+        self.assertEqual((found["off-tank on the flank"], found["pool shift"]), ("pass", "n/a"))
+
+    def test_a_spark_that_reaches_him_fails_only_before_half(self):
+        leak = "spark=77 hp=60.00 half={} dist=12.0"
+        self.assertEqual(self.failed(speed_pull(extra=((15000, MT, "leak", leak.format(0)),))),
+                         {"sparks kept from him"})
+        self.assertEqual(self.failed(speed_pull(extra=((27000, MT, "leak", leak.format(1)),))), set())
+
+    def test_a_late_refresh_fails_and_an_end_on_demand_is_not_one(self):
+        self.assertEqual(self.failed(speed_pull(late=1700)), {"Banish refreshed in time"})
+
+    def test_a_refresh_that_ended_the_hold_fails(self):
+        early = ((21000, MT, "free", f"spark={SPARK} left=28000 why=early dist=17.0"),)
+        self.assertEqual(self.failed(speed_pull(extra=early)), {"Banish refreshed in time"})
+
+    def test_three_pools_are_enough_with_two_warlocks(self):
+        self.assertEqual(self.failed(speed_pull(pools=3)), {"pools at the burn"})
+        self.assertEqual(self.failed(speed_pull(pools=3, warlocks=2)), set())
+
+    def test_cooldowns_before_the_burn_fail(self):
+        spent = ((22000, CASTER, "spent", "left=60000 cd=arcane power"),)
+        trace = load(speed_pull(extra=spent))
+        self.assertEqual(verdicts(trace)["cooldowns in the burn"], "FAIL")
+        self.assertIn("Frostbolt: arcane power not ready for another 60000 ms", printed(mg.show_speed, trace))
+        self.assertEqual(self.failed(speed_pull(lust_at=4000)), {"cooldowns in the burn"})
+
+    def test_passing_half_before_the_burn_fails(self):
+        self.assertEqual(self.failed(speed_pull(burning=0)), {"release before 50%"})
+
+    def test_health_left_at_the_adds_fails(self):
+        self.assertEqual(self.failed(speed_pull(health=900000)), {"1 health before phase two"})
+
+    def test_a_raid_that_never_could_is_not_a_failure(self):
+        trace = load(speed_pull(back=(1000, "why=knight at=900 hp=99.50")))
+        self.assertEqual(set(self.rules(speed_pull(back=(1000, "why=knight at=900 hp=99.50"))).values()), {"n/a"})
+        self.assertIn("speed kill on: back to the normal phase one", printed(mg.show_banner, trace))
+
+    def test_a_fall_back_in_the_fight_fails(self):
+        found = self.rules(speed_pull(back=(15000, "why=one-warlock at=14000 hp=70.00")))
+        self.assertEqual(found.pop("speed kill ran"), "FAIL")
+        self.assertEqual(set(found.values()), {"n/a"})
+
+    def test_the_banner_sums_the_speed_kill_up(self):
+        self.assertIn("speed kill on: 1 spark(s), 1 banished, 0 reached him; released 0:22.000 at 53.10%; 4 pool(s), "
+                      "4 wanted with 3 warlocks; 0.01%, 1 health", printed(mg.show_banner, load(speed_pull())))
+
+    def test_the_section_follows_each_spark(self):
+        out = printed(mg.show_speed, load(speed_pull()))
+        self.assertIn("spark 1: 0:03.000 gripped by Shiv from 31.0 yd; 0:04.500 banished by Frostbolt", out)
+        self.assertIn("release 0:22.000 at 53.10%: 3 banished on the spot, 0 elsewhere, 1 loose", out)
+        self.assertIn("burn cooldowns: arcane power x1", out)
 
 
 class Sections(unittest.TestCase):

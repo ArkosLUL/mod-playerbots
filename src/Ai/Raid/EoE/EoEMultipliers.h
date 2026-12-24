@@ -11,6 +11,8 @@
 #include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 
+#include <string>
+
 class MalygosScionTankAssistMultiplier : public Multiplier
 {
 public:
@@ -39,6 +41,53 @@ public:
 
 private:
     RaidActionCache<bool> _tricks;
+};
+
+class MalygosSpeedKillCooldownMultiplier : public Multiplier
+{
+public:
+    MalygosSpeedKillCooldownMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "malygos speed kill cooldowns") {}
+
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        bool cooldown = false;
+        bool summon = false;
+        std::string name;
+    };
+
+    RaidActionCache<Facts> _facts;
+};
+
+class MalygosSpeedKillFireMultiplier : public Multiplier
+{
+public:
+    MalygosSpeedKillFireMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "malygos speed kill fire") {}
+
+    float GetValue(Action* action) override;
+
+private:
+    RaidSplashCache _splash;
+};
+
+class MalygosSpeedKillDutyMultiplier : public Multiplier
+{
+public:
+    MalygosSpeedKillDutyMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "malygos speed kill duty") {}
+
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        CastSpellAction* cast = nullptr;
+        bool control = false;
+        RaidSpellIdRef spellId;
+    };
+
+    RaidActionCache<Facts> _facts;
 };
 
 #endif

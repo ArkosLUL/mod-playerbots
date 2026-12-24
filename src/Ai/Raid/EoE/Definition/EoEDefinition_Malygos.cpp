@@ -9,6 +9,7 @@
 #include "EoEActions.h"
 #include "EoEData.h"
 #include "EoEEncounter_Malygos.h"
+#include "EoEEncounter_SpeedKill.h"
 #include "EoEMultipliers.h"
 #include "EoETriggers.h"
 #include "Player.h"
@@ -30,9 +31,17 @@ bool Phase1TankedAndNotMainTank(PlayerbotAI* botAI)
     return Phase1(botAI) && !GetMalygosAggro(botAI).mainTank && GetMalygosAggro(botAI).victimIsTank;
 }
 
-void TickMalygos(PlayerbotAI* botAI) { UpdateMalygosThreatBrake(botAI->GetBot()); }
+void TickMalygos(PlayerbotAI* botAI)
+{
+    UpdateMalygosThreatBrake(botAI->GetBot());
+    TickMalygosSpeedKill(botAI);
+}
 
-void EndMalygosFight(PlayerbotAI* botAI) { ReleaseMalygosThreatBrake(botAI->GetBot()); }
+void EndMalygosFight(PlayerbotAI* botAI)
+{
+    ReleaseMalygosThreatBrake(botAI->GetBot());
+    EndMalygosSpeedKill(botAI->GetBot());
+}
 
 bool Phase1BossVictim(PlayerbotAI* botAI) { return Phase1(botAI) && GetMalygosAggro(botAI).victim; }
 bool Phase1NotMainTank(PlayerbotAI* botAI) { return Phase1(botAI) && !GetMalygosAggro(botAI).mainTank; }
@@ -48,11 +57,11 @@ bool MalygosGateOpen(PlayerbotAI* botAI, uint32 encounterId)
     return drake && drake->GetEntry() == NPC_WYRMREST_SKYTALON;
 }
 
-constexpr EncounterGate MalygosGate{&MalygosGateOpen, &BossStateGateLive, nullptr};
+constexpr EncounterGate MalygosGate{&MalygosGateOpen, &BossStateGateLive, &BossStateGateBetweenPulls};
 
 void DefineMalygos(EncounterBuilder& e)
 {
-    e.Tick(TickMalygos);
+    e.BetweenPulls(&MalygosSpeedKillNoticeOpen, [](EncounterBuilder& s) { s.Tick(TickMalygos); });
     e.OnFightEnd(EndMalygosFight);
 
     e.Node<MalygosTrigger, MalygosPositionAction>(ACTION_MOVE);
@@ -63,6 +72,8 @@ void DefineMalygos(EncounterBuilder& e)
 
     e.Node<PowerSparkTrigger, PullPowerSparkAction>(ACTION_RAID + 3);
     e.Node<PowerSparkTrigger, KillPowerSparkAction>(ACTION_RAID + 2);
+
+    e.Node<MalygosSpeedKillBurstTrigger, MalygosSpeedKillBurstAction>(ACTION_EMERGENCY + 3);
 
     e.Node<MalygosBubbleTrigger, MalygosSeekBubbleAction>(ACTION_EMERGENCY + 2);
     e.Node<SurgeOfPowerTrigger, AvoidSurgeOfPowerAction>(ACTION_EMERGENCY);
@@ -93,6 +104,10 @@ void DefineMalygos(EncounterBuilder& e)
 
     e.LiveMultiplier<MalygosThreatBrakeMultiplier>(Family::Spell | Family::Melee);
     e.Multiplier<MalygosTricksMultiplier>(Family::Spell);
+
+    e.LiveMultiplier<MalygosSpeedKillCooldownMultiplier>(Family::AnyAction);
+    e.LiveMultiplier<MalygosSpeedKillFireMultiplier>(Family::Spell | Family::Melee | Family::PetAttack);
+    e.LiveMultiplier<MalygosSpeedKillDutyMultiplier>(Family::Spell);
 
     e.Block("malygos", Role::Any, Phase2Riding, Family::Charge);
 

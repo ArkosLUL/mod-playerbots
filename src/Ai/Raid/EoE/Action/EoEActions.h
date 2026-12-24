@@ -11,5 +11,6 @@
 #include "EoEActions_Drakes.h"
 #include "EoEActions_Shared.h"
 #include "EoEActions_Sparks.h"
+#include "EoEActions_SpeedKill.h"
 
 #endif

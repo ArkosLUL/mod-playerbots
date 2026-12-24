@@ -53,6 +53,8 @@ struct MalygosP1Layout
 
 MalygosP1Layout const& GetMalygosP1Layout(Player* bot);
 
+std::pair<float, float> MalygosP1Spot(float angle, float offset, float lateral = 0.0f);
+
 enum class MalygosP1Job : uint8
 {
     Tank,
@@ -63,6 +65,7 @@ enum class MalygosP1Job : uint8
     Hunter,
     Pool,
     Stack,
+    Forward,
 };
 
 struct MalygosP1Hold
@@ -83,6 +86,7 @@ void UpdateMalygosThreatBrake(Player* bot);
 bool MalygosThreatBraked(Player* bot);
 void ReleaseMalygosThreatBrake(Player* bot);
 
+bool IsLivePowerSpark(Unit* spark);
 void GetLivePowerSparks(Player* bot, std::vector<Unit*>& out);
 bool AnyLivePowerSpark(Player* bot);
 

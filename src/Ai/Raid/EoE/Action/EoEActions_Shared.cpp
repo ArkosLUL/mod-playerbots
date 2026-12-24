@@ -7,6 +7,7 @@
 #include "EoEActions_Shared.h"
 #include "EoEData.h"
 #include "EoEEncounter_Malygos.h"
+#include "EoEEncounter_SpeedKill.h"
 #include "Playerbots.h"
 #include "EncounterHelpers.h"
 #include "ServerFacade.h"
@@ -35,6 +36,9 @@ bool MalygosPositionAction::Execute(Event /*event*/)
 
     if (phase == MalygosPhase::P1 || intro)
     {
+        if (MalygosSpeedKillStandsStill(bot))
+            return false;
+
         MalygosP1Hold const hold = ResolveMalygosP1Hold(botAI, intro);
 
         if (bot->GetDistance2d(hold.x, hold.y) > hold.tolerance)
@@ -70,6 +74,27 @@ bool MalygosPositionAction::Execute(Event /*event*/)
     return false;
 }
 
+bool MalygosTargetAction::TakeSpeedKillTarget(Unit* boss)
+{
+    Unit* currentTarget = AI_VALUE(Unit*, "current target");
+    MalygosAggro const& aggro = GetMalygosAggro(botAI);
+    Unit* spark = !aggro.mainTank && !aggro.victim && PlayerbotAI::IsDps(bot)
+                      ? GetPowerSparkToKill(botAI, currentTarget)
+                      : nullptr;
+    if (!spark && MalygosSpeedKillHoldsFire(bot))
+    {
+        StopAttackingTarget(bot, boss);
+        return false;
+    }
+
+    Unit* target = spark ? spark : boss;
+    if (currentTarget != target)
+        return Attack(target);
+    if (bot->GetVictim() != target)
+        Attack(target);
+    return false;
+}
+
 bool MalygosTargetAction::Execute(Event /*event*/)
 {
     Unit* boss = GetMalygos(bot);
@@ -81,6 +106,8 @@ bool MalygosTargetAction::Execute(Event /*event*/)
             return false;
         if (!boss)
             return false;
+        if (MalygosSpeedKillRuns(bot))
+            return TakeSpeedKillTarget(boss);
 
         Unit* currentTarget = AI_VALUE(Unit*, "current target");
 
