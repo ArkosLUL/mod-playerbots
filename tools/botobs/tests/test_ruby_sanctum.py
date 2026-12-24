@@ -196,7 +196,6 @@ def halion_pull() -> list[dict]:
         hit(80000, MAGE, cutter, TWILIGHT),
         death(43300, ROGUE, cutter, TWILIGHT),
         death(75000, MAGE, 75879),
-        cheat(1000, TANK, "hal.tankaura", 4),
     ])
 
 
@@ -285,7 +284,7 @@ class Halion(unittest.TestCase):
 
     def test_a_bot_that_never_reached_its_side_is_named(self):
         self.assertEqual(halion.never_on_side(self.trace), [(PRIEST, "twilight")])
-        self.assertIn("phase-three split: physical 1, twilight 2", printed(halion.show_realms, self.trace))
+        self.assertIn("last split: physical 1, twilight 2", printed(halion.show_realms, self.trace))
 
     def test_steps_that_stop_mirroring_are_counted_past_the_lag(self):
         self.assertEqual(halion.step_seconds(self.trace, halion.PHYSICAL_STEP_KEY), {5: 17000, 6: 10000, 7: 18000})

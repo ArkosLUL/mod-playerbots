@@ -1,0 +1,232 @@
+"""Tests for the Halion reader on one synthetic 25-man heroic pull.
+
+    python -m unittest discover -s tools/botobs/tests
+
+The pull is made up, so it proves what each section reads and nothing about the fight.
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+
+BOTOBS = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BOTOBS))
+
+from bosses import halion  # noqa: E402
+from raidobs.trace import Trace  # noqa: E402
+
+HALION = (1 << 32) + 1
+TWILIGHT = (1 << 32) + 2
+INFERNO = (1 << 32) + 3
+EMBER = (1 << 32) + 4
+LATE_EMBER = (1 << 32) + 5
+TANK = 9101
+INNER = 9102
+ROGUE = 9103
+MAGE = 9104
+PRIEST = 9105
+PALADIN = 9106
+PLAYER = 9107
+MIDDLE = halion.ROOM
+
+
+def note(when: int, key: str, text, guid: int = 0) -> dict:
+    return {"t": when, "e": "note", "g": guid, "k": key, "txt": str(text)}
+
+
+def aura(when: int, guid: int, spell: int, removed: int = 0, stacks: int = 1) -> dict:
+    return {"t": when, "e": "aura", "d": guid, "s": HALION, "sp": spell, "r": removed, "st": stacks, "dur": -1, "p": 0}
+
+
+def hit(when: int, guid: int, spell: int, amount: int = 9000, source: int = HALION, absorbed: int = 0,
+        health: float = 60.0) -> dict:
+    return {"t": when, "e": "dmg", "s": source, "d": guid, "sp": spell, "a": amount, "ab": absorbed, "hp": health}
+
+
+def row(guid: int, x: float = MIDDLE[0], y: float = MIDDLE[1], health: float = 100.0, target: int = 0,
+        dealt: int = 0) -> list:
+    return [guid, x, y, 72.9, 0.0, health, 100, target, 0, 0, 0, dealt, 0, 0]
+
+
+def snaps() -> list[dict]:
+    rows = []
+    for step in range(0, 201):
+        when = step * 1000
+        outside = sum(100_000 if not 60_000 <= tick * 1000 < 70_000 else 20_000 for tick in range(1, step + 1))
+        carried = MIDDLE[0] + (40.0 if 21_000 <= when <= 26_000 else 0.0)
+        units = [row(TANK), row(ROGUE, dealt=outside), row(MAGE, x=carried, dealt=outside // 2),
+                 row(PLAYER, dealt=outside // 10), row(HALION, health=max(100.0 - step / 4, 1.0))]
+        if 30_000 <= when <= 50_000:
+            units.append(row(INFERNO, health=90.0, target=TANK if when > 33_000 else ROGUE))
+        if 34_000 <= when <= 66_000:
+            units.append(row(EMBER, health=50.0, target=TANK))
+        rows.append({"t": when, "e": "snap", "u": units, "hz": []})
+    return rows
+
+
+def pull() -> list[dict]:
+    combustion, consumption = 74562, 74792
+    return [
+        {"e": "hdr", "v": 20, "ts": 1792000000000, "map": 724, "inst": 9, "diff": 3, "boss": "halion",
+         "cfg": {"cheats": "", "iccbuffs": 0},
+         "roster": [{"g": TANK, "n": "Bulwark", "r": "tank", "c": 1, "h": 0},
+                    {"g": INNER, "n": "Aegis", "r": "tank", "c": 2, "h": 0},
+                    {"g": ROGUE, "n": "Shiv", "r": "melee", "c": 4, "h": 0},
+                    {"g": MAGE, "n": "Frost", "r": "ranged", "c": 8, "h": 0},
+                    {"g": PRIEST, "n": "Mend", "r": "heal", "c": 5, "h": 0},
+                    {"g": PALADIN, "n": "Lay", "r": "heal", "c": 2, "h": 0},
+                    {"g": PLAYER, "n": "Olaf", "r": "ranged", "c": 3, "h": 1}]},
+        {"t": 0, "e": "pull", "boss": "halion", "src": "bossstate"},
+        {"t": 0, "e": "unit", "g": HALION, "en": halion.HALION, "n": "Halion", "b": 1, "mhp": 76_000_000},
+        {"t": 0, "e": "unit", "g": TWILIGHT, "en": halion.TWILIGHT_HALION, "n": "Twilight Halion", "b": 1},
+        {"t": 30_000, "e": "unit", "g": INFERNO, "en": halion.LIVING_INFERNO, "n": "Living Inferno", "mhp": 1_078_480},
+        {"t": 34_000, "e": "unit", "g": EMBER, "en": halion.LIVING_EMBER, "n": "Living Ember", "mhp": 262_880},
+        {"t": 0, "e": "spell", "sp": 31821, "n": "Aura Mastery"},
+        *snaps(),
+        note(0, "hal.phase", 1), note(60_000, "hal.phase", 2), note(120_000, "hal.phase", 3),
+        *(note(0, "hal.realm", "physical", guid) for guid in (TANK, INNER, ROGUE, MAGE, PRIEST, PALADIN)),
+        note(62_000, "hal.realm", "twilight", INNER), note(65_000, "hal.realm", "twilight", ROGUE),
+        note(66_000, "hal.realm", "twilight", MAGE), note(128_000, "hal.realm", "physical", MAGE),
+        note(60_500, "hal.entry", 1), note(64_000, "hal.entry", 2),
+        note(60_000, "hal.side", 2, ROGUE), note(120_000, "hal.side", 1, MAGE), note(120_000, "hal.side", 2, PRIEST),
+        note(0, "hal.tank", TANK), note(60_000, "hal.tank", 0), note(121_500, "hal.tank", TANK),
+        note(62_500, "hal.twitank", INNER),
+        aura(64_000, PLAYER, halion.REALM_AURA),
+        note(23_500, "hal.meteor", 1), note(33_000, "hal.meteor", 0),
+        note(63_000, "hal.meteor", 2), note(72_000, "hal.meteor", 0),
+        note(0, "hal.embers", 0), note(34_000, "hal.embers", 1), note(66_500, "hal.embers", 0),
+        note(0, "hal.infernos", 0), note(30_000, "hal.infernos", 1), note(50_500, "hal.infernos", 0),
+        hit(30_000, MAGE, 75879, 80_000),
+        hit(35_000, ROGUE, 75952), hit(36_000, ROGUE, 75949),
+        hit(40_000, INFERNO, 48638, 400_000, ROGUE), hit(41_000, EMBER, 48638, 200_000, ROGUE),
+        *(hit(1000 + index * 1500, TANK, 0, 30_000 + index * 500, absorbed=1000, health=80.0 - index)
+          for index in range(10)),
+        hit(14_000, ROGUE, 74528),
+        note(12_000, "hal.defensive", "shield wall", TANK), note(20_000, "hal.defensive", "idle", TANK),
+        aura(20_000, MAGE, combustion), aura(20_000, MAGE, 74567), aura(22_000, MAGE, 74567, stacks=2),
+        note(24_500, "hal.dispel", MAGE, PRIEST), aura(25_000, MAGE, combustion, removed=1),
+        hit(25_100, ROGUE, 74607), hit(27_000, ROGUE, 75884),
+        aura(82_000, ROGUE, consumption),
+        note(83_000, "hal.cutter", 1), note(92_000, "hal.cutter", 0),
+        note(80_000, "hal.walk", "stand", ROGUE), note(84_000, "hal.walk", "beam", ROGUE),
+        hit(85_000, ROGUE, halion.CUTTER_HITS[3], source=TWILIGHT),
+        {"t": 86_000, "e": "death", "g": ROGUE, "killer": TWILIGHT, "blow": [TWILIGHT, 9000],
+         "rewind": [[86_000, TWILIGHT, halion.CUTTER_HITS[3], 48_000]]},
+        note(82_500, "hal.cover", 1, PALADIN),
+        {"t": 83_300, "e": "cast", "s": PALADIN, "sp": 31821, "tgt": 0},
+        note(130_000, "hal.lust", 1, PALADIN), {"t": 131_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0},
+        note(61_000, "hal.external", INNER, PRIEST), note(0, "hal.aura", 1, PALADIN),
+        note(0, "hal.hold", "opener", MAGE), note(6_000, "hal.hold", "none", MAGE),
+        note(120_000, "hal.corpphys", 5), note(120_000, "hal.corptwi", 5),
+        note(190_000, "hal.burn", 1),
+        {"t": 200_000, "e": "end", "out": "wipe"},
+    ]
+
+
+def load(records: list[dict]) -> Trace:
+    with tempfile.TemporaryDirectory() as folder:
+        path = pathlib.Path(folder) / "724_9_halion_1792000000.ndjson"
+        path.write_text("".join(json.dumps(rec) + "\n" for rec in records), encoding="utf-8")
+        return Trace(path)
+
+
+def printed(show, trace: Trace) -> str:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        show(trace)
+    return out.getvalue()
+
+
+class HalionReader(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(pull())
+
+    def test_the_clock_splits_damage_by_phase_and_realm(self):
+        first, second, third = halion.clock_rows(self.trace)
+        self.assertEqual((first["phase"], first["ms"]), ("1", 60_000))
+        self.assertEqual(first["split"][halion.TWILIGHT], 0)
+        self.assertEqual(first["adds"], 600_000)
+        self.assertGreater(second["split"][halion.TWILIGHT], second["split"][halion.PHYSICAL])
+        self.assertGreater(third["split"][halion.PHYSICAL], 0)
+        text = printed(halion.show_clock, self.trace)
+        self.assertIn("clock: 3:20.000 of 8:00.000, 50% left on the dragon", text)
+        self.assertIn("10,000 of it into adds", text)
+        self.assertIn("twilight ", text)
+
+    def test_a_change_of_phase_says_what_it_cost(self):
+        first, second = halion.change_rows(self.trace)
+        self.assertEqual((first["phase"], first["held"], first["back"]), ("2", 2500, 10_000))
+        self.assertAlmostEqual(first["lost"], 8.0, places=1)
+        self.assertEqual((second["phase"], second["held"], second["moved"]), ("3", 1500, [8000]))
+        self.assertIn("change at 75%: dragon held after 2.5 s", printed(halion.show_clock, self.trace))
+
+    def test_a_human_without_a_probe_is_placed_by_the_aura(self):
+        realms = halion.Realms(self.trace)
+        self.assertEqual((realms.at(PLAYER, 30_000), realms.at(PLAYER, 70_000)), (halion.PHYSICAL, halion.TWILIGHT))
+        self.assertEqual((realms.at(MAGE, 70_000), realms.at(MAGE, 130_000)), (halion.TWILIGHT, halion.PHYSICAL))
+
+    def test_swings_count_what_shields_took(self):
+        sizes = halion.swings(self.trace)["Halion", TANK]
+        self.assertEqual((len(sizes), min(sizes), max(sizes)), (10, 31_000, 35_500))
+        text = printed(halion.show_tanks, self.trace)
+        self.assertIn("Halion on Bulwark: 10 swings, middle 33,250, one in ten over 35,500, hardest 35,500", text)
+        self.assertIn("breath on others: Shiv x1", text)
+        self.assertIn("own cooldowns shield wall x1", text)
+
+    def test_a_meteor_names_its_target_and_its_victims(self):
+        first, second = halion.meteor_rows(self.trace)
+        self.assertEqual((first["on"], first["hit"], dict(first["burned"])), ("the ball", [MAGE], {ROGUE: 2}))
+        self.assertEqual((second["on"], second["embers"], second["infernos"]), ("the tank", "1", "0"))
+
+    def test_adds_left_at_the_next_meteor_and_ember_health(self):
+        text = printed(halion.show_adds, self.trace)
+        self.assertIn("Ember health 262,880 to 262,880", text)
+        self.assertIn("1:03.000  next meteor marked with 1 Ember(s) and 0 Inferno(s) still alive", text)
+        self.assertIn("1 Inferno, the last seen 20 s after the first, on Bulwark 17.0 s, Shiv 3.0 s", text)
+
+    def test_a_carrier_row_has_slot_stacks_dispeller_and_blast(self):
+        combustion, consumption = halion.carrier_rows(self.trace)
+        self.assertEqual((combustion["guid"], combustion["held"], combustion["stacks"], combustion["by"]),
+                         (MAGE, 5000, 2, PRIEST))
+        self.assertAlmostEqual(combustion["out"], 40.0, places=1)
+        self.assertEqual(combustion["caught"], [ROGUE])
+        self.assertTrue(consumption["died"])
+        self.assertIn("stood in a Combustion patch: Shiv x1", printed(halion.show_carriers, self.trace))
+
+    def test_a_cutter_says_what_its_victims_were_doing(self):
+        cut, = halion.cutter_rows(self.trace)
+        self.assertEqual((dict(cut["hit"]), cut["doing"]), ({ROGUE: 1}, {ROGUE: "beam"}))
+        self.assertIn("hit Shiv x1 (beam)", printed(halion.show_cutter, self.trace))
+
+    def test_covers_say_whether_they_were_cast(self):
+        text = printed(halion.show_covers, self.trace)
+        self.assertIn("heroism: 2:11.000 by Lay", text)
+        self.assertIn("Aura Mastery for Lay, cast 0.8 s later", text)
+        self.assertIn("externals on tanks: 1, Aegis x1", text)
+
+    def test_holds_and_walks_are_shares_of_bot_time(self):
+        text = printed(halion.show_holds, self.trace)
+        self.assertIn("everything on the dragon from 3:10.000", text)
+        self.assertIn("held back in phase 1: opener 10.0%", text)
+        self.assertIn("on the move in phase 2 (twilight):", text)
+
+    def test_the_portal_opens_for_the_tank_first(self):
+        text = printed(halion.show_realms, self.trace)
+        self.assertIn("1:00.500  portal open for the twilight tank", text)
+        self.assertIn("1:04.000  portal open for the raid", text)
+
+    def test_a_pull_that_never_left_phase_one_prints_every_section(self):
+        early = [rec for rec in pull() if rec.get("t", 0) < 20_000] + [{"t": 20_000, "e": "end", "out": "wipe"}]
+        trace = load(early)
+        for flag, _, show in halion.SECTIONS:
+            self.assertTrue(printed(show, trace), flag)
+
+
+if __name__ == "__main__":
+    unittest.main()
