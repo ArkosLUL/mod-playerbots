@@ -44,29 +44,6 @@ bool IsBeaconPaladin(Player* bot)
     return bot->getClass() == CLASS_PALADIN && IsLkDutyBot(bot) && IsLkHealer(bot);
 }
 
-Player* BeaconFeed(LkState const& st, Player* bot)
-{
-    Player* holder = PlayerOf(bot, st.holder);
-    if (!holder || !holder->HasAura(SPELL_BEACON_OF_LIGHT, bot->GetGUID()))
-        return nullptr;
-
-    Player* lowest = nullptr;
-    for (Player* member : LkMembersOnMap(bot))
-    {
-        if (member == holder || !member->IsAlive() || member->GetVehicle() || InFrostmourne(member) ||
-            (lowest && member->GetHealthPct() >= lowest->GetHealthPct()))
-            continue;
-
-        bool const wanted = member->GetGUID() == st.freeTank
-                                ? member->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth
-                                : IsLkInfested(member);
-        if (wanted && InHealReach(bot, member))
-            lowest = member;
-    }
-
-    return lowest;
-}
-
 bool IsGroupHealDue(PlayerbotAI* botAI)
 {
     Trigger* groupHeal = botAI->GetAiObjectContext()->GetTrigger(GROUP_HEAL_TRIGGER);
@@ -123,23 +100,6 @@ int8 TankHealRank(Player* member)
     }
 }
 
-std::vector<Player*> HealerOrder(std::vector<Player*> const& members)
-{
-    std::vector<Player*> healers;
-    for (Player* member : members)
-        if (IsLkDutyBot(member) && IsLkHealer(member) && member->IsAlive())
-            healers.push_back(member);
-
-    std::sort(healers.begin(), healers.end(),
-              [](Player* a, Player* b)
-              {
-                  int8 const left = TankHealRank(a);
-                  int8 const right = TankHealRank(b);
-                  return left != right ? left < right : a->GetGUID() < b->GetGUID();
-              });
-    return healers;
-}
-
 bool HasSoulstone(Unit* unit)
 {
     return std::any_of(std::begin(SOULSTONE_AURAS), std::end(SOULSTONE_AURAS),
@@ -163,7 +123,7 @@ Player* StoneSlot(Player* bot, std::vector<Player*> const& members)
     if (Player* tank = LkMainTank(bot, members))
         targets.push_back(tank);
 
-    std::vector<Player*> const healers = HealerOrder(members);
+    std::vector<Player*> const healers = LkHealerOrder(members);
     for (size_t i = 0; i < healers.size() && i < STONED_HEALERS; ++i)
         targets.push_back(healers[i]);
 
@@ -177,9 +137,54 @@ bool InHealReach(Player* bot, Player* member)
            (bot->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(member));
 }
 
+std::vector<Player*> LkHealerOrder(std::vector<Player*> const& members)
+{
+    std::vector<Player*> healers;
+    for (Player* member : members)
+        if (IsLkDutyBot(member) && IsLkHealer(member) && member->IsAlive())
+            healers.push_back(member);
+
+    std::sort(healers.begin(), healers.end(),
+              [](Player* a, Player* b)
+              {
+                  int8 const left = TankHealRank(a);
+                  int8 const right = TankHealRank(b);
+                  return left != right ? left < right : a->GetGUID() < b->GetGUID();
+              });
+    return healers;
+}
+
+bool HoldsLkBeacon(Player* healer, Player* member)
+{
+    return healer->getClass() == CLASS_PALADIN && member->HasAura(SPELL_BEACON_OF_LIGHT, healer->GetGUID());
+}
+
+Player* LkBeaconFeed(LkState const& st, Player* bot)
+{
+    Player* holder = PlayerOf(bot, st.holder);
+    if (!holder || !HoldsLkBeacon(bot, holder))
+        return nullptr;
+
+    Player* lowest = nullptr;
+    for (Player* member : LkMembersOnMap(bot))
+    {
+        if (member == holder || !member->IsAlive() || member->GetVehicle() || InFrostmourne(member) ||
+            (lowest && member->GetHealthPct() >= lowest->GetHealthPct()))
+            continue;
+
+        bool const wanted = member->GetGUID() == st.freeTank
+                                ? member->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth
+                                : IsLkInfested(member);
+        if (wanted && InHealReach(bot, member))
+            lowest = member;
+    }
+
+    return lowest;
+}
+
 void AssignHealers(LkState& st, std::vector<Player*> const& members)
 {
-    std::vector<Player*> const healers = HealerOrder(members);
+    std::vector<Player*> const healers = LkHealerOrder(members);
     size_t const count = healers.size();
     size_t const tanks = count >= 4 ? TANK_HEALERS : count >= 2 ? 1 : 0;
     size_t const free = count >= 5 ? 1 : 0;
@@ -207,7 +212,14 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
     st.tankHealerOf.clear();
     if (st.phase == IccLichKingPhaseId::One && tanks == TANK_HEALERS && st.freeTank && st.holder)
     {
-        st.tankHealerOf[healers[0]->GetGUID()] = st.freeTank;
+        auto const returned = std::find_if(members.begin(), members.end(),
+                                           [&st](Player* member)
+                                           {
+                                               return member->IsAlive() && member->GetGUID() == st.lostTank &&
+                                                      member->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth;
+                                           });
+        bool const heals = st.freeTank == st.holder && returned != members.end();
+        st.tankHealerOf[healers[0]->GetGUID()] = heals ? st.lostTank : st.freeTank;
         st.tankHealerOf[healers[1]->GetGUID()] = st.holder;
     }
 }
@@ -248,7 +260,7 @@ Player* GetLkSplitHealTarget(PlayerbotAI* botAI)
         }
 
         if (bot->getClass() == CLASS_PALADIN)
-            if (Player* feed = BeaconFeed(*st, bot))
+            if (Player* feed = LkBeaconFeed(*st, bot))
                 return feed;
     }
 

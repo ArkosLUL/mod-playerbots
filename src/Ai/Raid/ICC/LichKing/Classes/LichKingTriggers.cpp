@@ -15,8 +15,10 @@
 #include "LichKingInfest.h"
 #include "LichKingPets.h"
 #include "LichKingPlague.h"
+#include "LichKingPredict.h"
 #include "LichKingRedirects.h"
 #include "LichKingRound.h"
+#include "LichKingSaves.h"
 #include "LichKingTanks.h"
 #include "LichKingWalks.h"
 #include "Playerbots.h"
@@ -129,6 +131,19 @@ bool IccLichKingStandTrigger::IsActive()
 }
 
 bool IccLichKingSplitHealTrigger::IsActive() { return GetLkSplitHealTarget(botAI) != nullptr; }
+
+bool IccLichKingSpikeHealTrigger::IsActive()
+{
+    SpikeAnswer answer;
+    return GetLkSpikeHeal(botAI, answer) != nullptr;
+}
+
+bool IccLichKingHealAheadTrigger::IsActive()
+{
+    HealAhead plan;
+    bool hold = false;
+    return GetLkHealAhead(botAI, plan, hold) != nullptr;
+}
 
 bool IccLichKingBeaconTrigger::IsActive() { return GetLkBeaconTarget(botAI) != nullptr; }
 

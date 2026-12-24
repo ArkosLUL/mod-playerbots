@@ -1480,7 +1480,15 @@ class Guide(unittest.TestCase):
             "    409 floor     nobody dropped over floor  [0]  -\n"
             "    409 his dips  0 dip(s) of his under the floor, 0 with a dropped member as his victim"
             "  [0 on a dropped member]  PASS\n"
-            "    412 redirects no hunter  [60%]  -\n"))
+            "    412 redirects no hunter  [60%]  -\n"
+            "    413 holder    0 death(s) of his tank in phase one  [0]  PASS\n"
+            "    413 free tank 0 death(s) of the free tank in phase one  [0]  PASS\n"
+            "    413 ahead     no hit of 25k on his tank  [75%]  -\n"
+            "    413 wake      no tank died in phase one  [under 5]  -\n"
+            "    413 mana      no healing paladin alive at the winter  [25%]  -\n"
+            "    413 saves     no save on a tank in phase one  [0]  -\n"
+            "    413 winter    the winter reached  [reached]  PASS\n"
+            "    413 raid      0 death(s) off the tanks in phase one  [4 or fewer]  PASS\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -2111,6 +2119,11 @@ class GuideFloor(unittest.TestCase):
         self.assertIn("1 died under the floor (winter2 1: Shiv); 0 more", guide_line(records, "405 deaths"))
         self.assertIn("winter2 1 (no walk 1)", guide_line(records, "405 dips"))
 
+    def test_a_valkyr_still_up_as_the_second_winter_starts_carried_its_member(self):
+        records = floor_pull(GONE, heights(301000, (SHIV, 846.0)), heights(302000, (SHIV, 832.0)))
+        self.assertIn("winter2 1 (carried 1)", guide_line(records, "405 dips"))
+        self.assertTrue(guide_line(records, "405 dips").endswith("PASS"))
+
     def test_dips_count_by_phase_and_by_the_last_walk_or_leap(self):
         records = floor_pull({"t": 1, "e": "spell", "sp": 11578, "n": "Charge"},
                              heights(150000, (SHIV, 840.86), (ARCANE, 846.0), (BASTION, 840.86)),
@@ -2152,6 +2165,12 @@ class GuideFloor(unittest.TestCase):
                              heights(305500, (SHIV, 836.0), (ARCANE, 840.86)))
         self.assertIn("1 of 2 members got a walk while the floor was gone (icc lich king stand 1), 1 of them sank",
                       guide_line(records, "405 gap"))
+
+    def test_a_walk_as_the_floor_comes_back_counts_only_for_a_member_that_sank(self):
+        end = GONE["t"] + 4000
+        records = floor_pull(GONE, heights(303000, (SHIV, 840.86)), walk(end - 40, SHIV, "icc lich king stand"),
+                             heights(305500, (SHIV, 840.86)))
+        self.assertTrue(guide_line(records, "405 gap").endswith("PASS"))
 
     def test_a_member_sunk_without_a_walk_in_the_gap_fails(self):
         records = floor_pull(GONE, heights(303000, (SHIV, 840.86)), heights(304000, (SHIV, 836.0)))
@@ -2568,6 +2587,99 @@ class Aims(unittest.TestCase):
         out = printed(lk.show_aims, load(short_pull()))
         self.assertIn("  trap steps: no walk\n", out)
         self.assertNotIn("first winter", out)
+
+
+def struck(when: int, tank: int, size: int = 40000, source: int = LICH_KING) -> dict:
+    return {"t": when, "e": "dmg", "s": source, "d": tank, "sp": 0, "a": size, "hp": 90.0}
+
+
+def heal_cast(when: int, target: int, takes: int = 1000, spell: int = 48782) -> dict:
+    return {**cast(when, MEND, spell, target), "ct": takes}
+
+
+class Ahead(unittest.TestCase):
+    def test_a_hit_with_a_heal_under_way(self):
+        for heal, healed in ((heal_cast(19500, BULWARK), True), (heal_cast(18900, BULWARK), False),
+                             (heal_cast(19500, BASTION), False), (cast(19500, MEND, 48825, BULWARK), False)):
+            blows = lk.tank_blows(load(short_pull(heal, struck(20000, BULWARK))))
+            self.assertEqual([(row["duty"], row["healed"]) for row in blows], [("holder", healed)])
+
+    def test_a_beacon_on_the_tank_counts_a_heal_on_the_other(self):
+        light = {**aura(10000, BULWARK, 53563), "s": MEND}
+        records = short_pull(light, heal_cast(19500, BASTION), struck(20000, BULWARK))
+        self.assertTrue(lk.tank_blows(load(records))[0]["healed"])
+        ended = short_pull(light, {**aura(15000, BULWARK, 53563, 1), "s": MEND}, heal_cast(19500, BASTION),
+                           struck(20000, BULWARK))
+        self.assertFalse(lk.tank_blows(load(ended))[0]["healed"])
+
+    def test_a_cast_let_go_or_followed_by_another_stops_counting(self):
+        gone = note(19800, MEND, "lk.ahead", tag("let go", BULWARK))
+        self.assertFalse(lk.tank_blows(load(short_pull(heal_cast(19500, BULWARK), gone,
+                                                       struck(20000, BULWARK))))[0]["healed"])
+        other = heal_cast(19800, SHIV)
+        self.assertFalse(lk.tank_blows(load(short_pull(heal_cast(19500, BULWARK), other,
+                                                       struck(20000, BULWARK))))[0]["healed"])
+
+    def test_hits_too_small_too_early_or_on_nobody_with_a_tank_duty_are_left_out(self):
+        records = short_pull(struck(20000, BULWARK, 20000), struck(3000, BULWARK), struck(21000, SHIV),
+                             note(60000, BULWARK, "lk.phase", "winter1"), struck(61000, BULWARK))
+        self.assertEqual(lk.tank_blows(load(records)), [])
+
+    def ahead_pull(self) -> list[dict]:
+        def told(when: int, key: str, value: str, guid: int = MEND) -> dict:
+            return note(when, guid, key, value)
+
+        return with_class(short_pull(
+            told(19500, "lk.ahead", f"cast {BULWARK} by {counter(LICH_KING)} size 41000 left 22"),
+            heal_cast(19500, BULWARK), struck(20000, BULWARK), told(20500, "lk.ahead", f"through {BULWARK}"),
+            told(22500, "lk.ahead", f"cast {BULWARK} by {counter(LICH_KING)} size 41000 left 30"),
+            heal_cast(22500, BULWARK), told(23300, "lk.ahead", f"let go {BULWARK}"), struck(25000, BULWARK),
+            struck(26000, BASTION, source=SHAMBLING),
+            told(24000, "lk.spike", f"{BULWARK} with 48825 in 900 short 5000"),
+            told(24100, "lk.save", f"death 871 by {BULWARK}", BULWARK),
+            {"t": 1, "e": "spell", "sp": 48825, "n": "Holy Shock"},
+            aura(24200, BULWARK, 871), aura(26000, BULWARK, 33206), aura(30000, BULWARK, 871, 1),
+            aura(34000, BULWARK, 33206, 1),
+            {"t": 26500, "e": "snap", "u": [[MEND, 480.0, -2110.0, 840.86, 0.0, 100.0, 21.0, 0, 0, 0, 0, 0, 1, 0.0]]},
+            blow(27000, BULWARK, LICH_KING), blow(28000, SHIV, SHAMBLING),
+            note(60000, BULWARK, "lk.phase", "winter1")), MEND, 2)
+
+    def test_section(self):
+        self.assertEqual(printed(lk.show_ahead, load(self.ahead_pull())), (
+            "AHEAD\n"
+            "  heals ahead: 2 cast, 2.0 a minute; 1 through, 1 let go, 0 broken; the hit would have left a median 30%\n"
+            "  a cast heal under way at 50% of his 2 hits of 25k or more on his tank, 0% of 1 on the free tank\n"
+            "  spike answers: Holy Shock 1; the tank a median 5k short\n"
+            "  saves: death 1; 1 of 2 on top of another\n"
+            "  phase one deaths: his tank 1 in 1 of 1 pull(s), the free tank 0 in 0, others 1 (1 in pulls that reached"
+            " the winter); 0 Shockwave(s) killing 5 or more within 6 s of one, 0 dead\n"
+            "  the winter reached in 1 of 1; paladin mana at phase one's end 21% on average, 21% at the lowest\n"
+            "  casts ahead by healer: Mend 2\n"
+            "    0:27.000  Bulwark, holder: no heal under way; 1 spike answer(s) in 3 s, saves Shield Wall -2.8 s,"
+            " spell 33206 -1.0 s; a Shockwave then killed 0\n"))
+
+    def test_each_figure_has_its_guide_line(self):
+        told = {name: guide_line(self.ahead_pull(), name) for name in
+                ("413 holder", "413 free tank", "413 ahead", "413 wake", "413 mana", "413 saves", "413 winter", "413 raid")}
+        self.assertEqual({name: line.rsplit("  ", 1)[1] for name, line in told.items()},
+                         {"413 holder": "FAIL", "413 free tank": "PASS", "413 ahead": "FAIL", "413 wake": "PASS",
+                          "413 mana": "FAIL", "413 saves": "FAIL", "413 winter": "PASS", "413 raid": "PASS"})
+        self.assertIn("50% of his 2 hits", told["413 ahead"])
+
+    def test_a_shockwave_right_after_a_tanks_death_fails(self):
+        extra = [7810 + index for index in range(5)]
+        records = short_pull(blow(20000, BASTION, SHAMBLING), {**cast(22000, SHAMBLING, 73796, BULWARK), "ct": 1250},
+                             *({"t": 23300, "e": "dmg", "s": SHAMBLING, "d": guid, "sp": 73796, "a": 60000} for guid in extra),
+                             *(blow(23400, guid, SHAMBLING, 73796) for guid in extra))
+        records[0]["roster"] += [{"g": guid, "n": f"Extra{guid}", "r": "melee", "c": "rogue", "h": 0} for guid in extra]
+        self.assertIn("killed 5  [under 5]  FAIL", guide_line(records, "413 wake"))
+        late = [{**rec, "t": rec["t"] + 6000} if rec.get("t", 0) >= 22000 and rec["e"] != "end" else rec for rec in records]
+        self.assertTrue(guide_line(late, "413 wake").endswith("PASS"))
+
+    def test_a_pull_without_a_mark_reads_dashes(self):
+        line = guide_line(short_pull(), "413 ahead")
+        self.assertTrue(line.endswith("-"))
+        self.assertTrue(guide_line(short_pull(), "413 winter").endswith("FAIL"))
 
 
 class EveryView(unittest.TestCase):

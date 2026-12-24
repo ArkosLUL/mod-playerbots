@@ -72,6 +72,8 @@ constexpr float BACK_KEEP_DEG = 110.0f;
 constexpr uint32 HOLDER_WALK_MS = 8000;
 constexpr float HEAL_REACH_SLACK = 3.0f;
 constexpr float WAIT_STEP = 1.0f;
+constexpr float WAIT_ASIDE = 14.0f;
+constexpr int WAIT_BEARINGS = 16;
 
 constexpr float PILE_REACH = 8.0f;
 constexpr float PILE_PAST = 14.0f;
@@ -223,26 +225,64 @@ bool CircleOpen(LkState const& st, Player* bot)
     return !ShamblingFouls(st, bot, SeatAround(st, bot, StopSpot(RingLine::Middle, END_STOP)));
 }
 
-bool HealsHolder(LkState const& st, Player* bot)
+Position HealAim(LkState const& st, Player* bot)
 {
     auto const own = st.tankHealerOf.find(bot->GetGUID());
-    return IsLkHealer(bot) && (own == st.tankHealerOf.end() || own->second == st.holder);
+    if (own != st.tankHealerOf.end() && own->second == st.freeTank)
+        return AwayFrom(st, PlaceOf(st, RingLine::Inner).at, PILE_TANK);
+
+    Position const& place = PlaceOf(st, RingLine::Outer).at;
+    return Toward(st.outerFrom, place, st.outerFrom.GetExactDist2d(place) + HOLD_PULL);
 }
 
-Position HealWaitSpot(LkState const& st, Player* bot, Position const& from, Position const& to)
+bool HealWaitSpot(LkState const& st, LkBotState& bs, Player* bot, Position const& from, Position const& to,
+                  Position& out)
 {
-    Position const& place = PlaceOf(st, RingLine::Outer).at;
-    Position const walkEnd = Toward(st.outerFrom, place, st.outerFrom.GetExactDist2d(place) + HOLD_PULL);
+    Position const aim = HealAim(st, bot);
     float const reach = sPlayerbotAIConfig.HealDistance - HEAL_REACH_SLACK;
-    float const way = from.GetExactDist2d(to);
-    for (float walked = 0.0f; walked < way; walked += WAIT_STEP)
+    FloorContext const ctx = FloorContextOf(bot);
+    auto const holds = [&](Position const& spot)
     {
-        Position const spot = Toward(from, to, walked);
-        if (spot.GetExactDist2d(walkEnd) <= reach && InSight(bot, spot, walkEnd))
-            return spot;
-    }
+        return spot.GetExactDist2d(aim) <= reach && NearestTrap(st, spot) >= PLACE_FOUL_TIGHT &&
+               FloorAccepts(bot, spot.GetPositionX(), spot.GetPositionY(), ctx) && InSight(bot, spot, aim);
+    };
+    auto const take = [&](Position const& spot)
+    {
+        bs.healWaitFor = st.stepMs;
+        bs.healWaitSpot = spot;
+        out = spot;
+        return true;
+    };
 
-    return to;
+    if (bs.healWaitFor == st.stepMs && holds(bs.healWaitSpot))
+        return take(bs.healWaitSpot);
+
+    if (holds(from))
+        return take(from);
+
+    bool found = false;
+    float best = 0.0f;
+    Position pick;
+    auto const consider = [&](Position const& spot)
+    {
+        float const walked = from.GetExactDist2d(spot);
+        if ((found && walked >= best) || !holds(spot))
+            return;
+
+        found = true;
+        best = walked;
+        pick = spot;
+    };
+
+    float const way = from.GetExactDist2d(to);
+    for (float walked = WAIT_STEP; walked < way && !found; walked += WAIT_STEP)
+        consider(Toward(from, to, walked));
+
+    for (float r = WAIT_STEP; r <= WAIT_ASIDE && (!found || r < best); r += WAIT_STEP)
+        for (int i = 0; i < WAIT_BEARINGS; ++i)
+            consider(PointAt(from, i * 360.0f / WAIT_BEARINGS, r));
+
+    return found && take(pick);
 }
 
 bool StaysBehind(LkState const& st, LkBotState& bs, Player* bot, bool forCircle, Position& seat)
@@ -250,7 +290,7 @@ bool StaysBehind(LkState const& st, LkBotState& bs, Player* bot, bool forCircle,
     if (bs.waitLeftMs == st.stepMs)
         return false;
 
-    bool const heals = st.holderWalks && HealsHolder(st, bot);
+    bool const heals = st.holderWalks && IsLkHealer(bot);
     if (!heals && !forCircle)
     {
         bs.waitLeftMs = st.stepMs;
@@ -258,9 +298,8 @@ bool StaysBehind(LkState const& st, LkBotState& bs, Player* bot, bool forCircle,
     }
 
     Position const from = SeatAround(st, bot, st.middleFrom);
-    Position const spot = heals ? HealWaitSpot(st, bot, from, seat) : from;
-    Player* holder = heals ? PlayerOf(bot, st.holder) : nullptr;
-    if (NearestTrap(st, spot) < PLACE_FOUL_TIGHT || (heals && (!holder || !InHealReach(bot, holder))))
+    Position spot = from;
+    if (heals ? !HealWaitSpot(st, bs, bot, from, seat, spot) : NearestTrap(st, from) < PLACE_FOUL_TIGHT)
     {
         bs.waitLeftMs = st.stepMs;
         return false;
@@ -331,7 +370,7 @@ void UpdateRound(LkState& st, Player* bot, Creature* boss, std::vector<Player*> 
     st.himSettled = boss->IsInCombat() && gap <= (st.himSettled ? SETTLE_OUT : SETTLE_IN);
 
     Player* holder = PlayerOf(bot, st.holder);
-    st.holderWalks = st.holderWalks && !st.himSettled && holder && holder->IsAlive() &&
+    st.holderWalks = st.holderWalks && !st.himSettled && holder && holder->IsAlive() && st.freeTank != st.holder &&
                      getMSTimeDiff(st.stepMs, now) < HOLDER_WALK_MS;
 
     std::unordered_set<uint8> taken;
@@ -420,7 +459,8 @@ bool IsLkHolderBackward(PlayerbotAI* botAI, Position const& spot, bool backward)
     Creature* boss = nullptr;
     LkState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
-    return st && st->phase == IccLichKingPhaseId::One && st->holder == bot->GetGUID() && boss->GetVictim() == bot &&
+    return st && st->phase == IccLichKingPhaseId::One && st->holder == bot->GetGUID() &&
+           st->freeTank != st->holder && boss->GetVictim() == bot &&
            OffDeg(bot->GetPosition(), spot, boss->GetPosition()) > (backward ? BACK_KEEP_DEG : BACK_FROM_DEG);
 }
 

@@ -42,6 +42,7 @@ constexpr float FACE_STAND = 4.0f;
 constexpr float FACE_TURN_DEG = 15.0f;
 constexpr float FACE_SLACK = 2.0f;
 constexpr char const* FACE_NOTE = "addtank face";
+constexpr float BESIDE_RELATCH = 1.0f;
 constexpr char const* PICKUP_NOTE = "addtank pickup";
 constexpr float FETCH_FROM = 8.0f;
 constexpr float FETCH_NEAR = 5.0f;
@@ -54,6 +55,7 @@ constexpr float REACH_CONE_DEG = 60.0f;
 constexpr float REACH_CONE_REACH = 22.0f;
 constexpr float REACH_CONE_INSIDE = 3.5f;
 constexpr float REACH_CHASE_GAP = 3.0f;
+constexpr uint32 CAMP_IN_CONE = 3;
 constexpr int REACH_SAMPLES = 4;
 constexpr float SPREAD_RADIUS = 2.5f;
 
@@ -192,10 +194,14 @@ AddInfo const* ReachShambling(LkState const& st, Player* bot, Position const& fr
     return rising;
 }
 
+bool InCone(Position const& at, Position const& tank, Position const& member)
+{
+    return at.GetExactDist2d(member) <= REACH_CONE_REACH && OffDeg(at, member, tank) < REACH_CONE_DEG;
+}
+
 bool InHeldCone(Position const& at, Position const& tank, Position const& member)
 {
-    float const apart = at.GetExactDist2d(member);
-    return apart < REACH_CONE_INSIDE || (apart <= REACH_CONE_REACH && OffDeg(at, member, tank) < REACH_CONE_DEG);
+    return at.GetExactDist2d(member) < REACH_CONE_INSIDE || InCone(at, tank, member);
 }
 
 uint32 ReachHits(Position const& from, Position const& spot, std::vector<Position> const& held,
@@ -226,7 +232,19 @@ uint32 ReachHits(Position const& from, Position const& spot, std::vector<Positio
     return hits;
 }
 
-Position ReachSpot(LkState const& st, LkBotState& bs, Player* bot, AddInfo const& add, Position const& home)
+uint32 TurnHits(Player* bot, AddInfo const& add, Position const& from)
+{
+    uint32 hits = 0;
+    for (Player* member : LkMembersOnMap(bot))
+        if (member != bot && !IsLkTankPlayer(member) && !member->GetVehicle() &&
+            InCone(add.pos, from, member->GetPosition()))
+            ++hits;
+
+    return hits;
+}
+
+Position ReachSpot(LkState const& st, LkBotState& bs, Player* bot, AddInfo const& add, Position const& home,
+                   bool round)
 {
     Position const toward = Toward(add.pos, home, TAUNT_REACH);
     Position const straight(toward.GetPositionX(), toward.GetPositionY(), FLOOR_Z);
@@ -236,7 +254,7 @@ Position ReachSpot(LkState const& st, LkBotState& bs, Player* bot, AddInfo const
             other.guid != add.guid)
             held.push_back(other.pos);
 
-    if (held.empty())
+    if (held.empty() && !round)
     {
         bs.addReachFor.Clear();
         return straight;
@@ -249,7 +267,8 @@ Position ReachSpot(LkState const& st, LkBotState& bs, Player* bot, AddInfo const
 
     Position const from = bot->GetPosition();
     if (bs.addReachFor == add.guid && bs.addReachSpot.GetExactDist2d(add.pos) <= TAUNT_REACH + SPOT_MOVED &&
-        !ReachHits(from, bs.addReachSpot, held, members))
+        !ReachHits(from, bs.addReachSpot, held, members) &&
+        !(round && TauntTurnsOnCamp(st, bot, add, bs.addReachSpot)))
         return bs.addReachSpot;
 
     std::vector<Position> candidates{straight};
@@ -272,7 +291,7 @@ Position ReachSpot(LkState const& st, LkBotState& bs, Player* bot, AddInfo const
             NearestTrap(st, spot) < TRAP_CLEAR + PARK)
             continue;
 
-        uint32 const hits = ReachHits(from, spot, held, members);
+        uint32 const hits = ReachHits(from, spot, held, members) + (round ? TurnHits(bot, add, spot) : 0);
         bool const faces = std::all_of(held.begin(), held.end(), [&](Position const& at)
                                        { return FacesAway(st, at, spot, FACE_PICK_DEG); });
         float const walk = from.GetExactDist2d(spot);
@@ -297,7 +316,9 @@ bool AddTankReach(LkState const& st, LkBotState& bs, Player* bot, Position& out,
     AddInfo const* add = ReachShambling(st, bot, out);
     kept = add;
     float const gap = add ? out.GetExactDist2d(add->pos) : 0.0f;
-    if (gap <= TAUNT_REACH)
+    bool const round = add && st.taunts.count(bot->GetGUID()) &&
+                       (TauntTurnsOnCamp(st, bot, *add, out) || TauntTurnsOnCamp(st, bot, *add, bot->GetPosition()));
+    if (gap <= TAUNT_REACH && !round)
         return false;
 
     bool holding = false;
@@ -310,7 +331,7 @@ bool AddTankReach(LkState const& st, LkBotState& bs, Player* bot, Position& out,
         return false;
     }
 
-    out = ReachSpot(st, bs, bot, *add, out);
+    out = ReachSpot(st, bs, bot, *add, out, round);
     return true;
 }
 
@@ -402,7 +423,13 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
     IccLichKingPhaseId const phase = live ? st.phase : IccLichKingPhaseId::One;
     if (phase == IccLichKingPhaseId::One)
     {
-        if (bot->GetGUID() == st.holder)
+        if (live && bot->GetGUID() == st.lostTank)
+        {
+            kind = StandKind::Holder;
+            wanted = PlaceOf(st, RingLine::Outer).at;
+            note = "holder return";
+        }
+        else if (bot->GetGUID() == st.holder && st.freeTank != st.holder)
         {
             kind = live ? StandKind::Holder : StandKind::Opening;
             wanted = live ? HolderSpot(st, boss) : PolarSpot(OPENING_SPOT);
@@ -600,6 +627,13 @@ void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wante
 }
 }
 
+bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Position const& from)
+{
+    Player* victim = add.entry == NPC_LK_SHAMBLING_HORROR ? PlayerOf(bot, add.victim) : nullptr;
+    return st.phase == IccLichKingPhaseId::One && victim && victim != bot && IsLkTankPlayer(victim) &&
+           TurnHits(bot, add, from) >= CAMP_IN_CONE;
+}
+
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
 {
     if (!IsWinter(st.phase))
@@ -739,7 +773,8 @@ void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss,
 
     bool const turned = kind == StandKind::AddTank && faced && note == FACE_NOTE &&
                         !FacesAway(st, faced->pos, bot->GetPosition(), FACE_TURN_DEG);
-    float const relatch = turned ? SPOT_MOVED : RELATCH;
+    bool const beside = kind == StandKind::Spirit && !IsSpiritTank(st, bot->GetGUID());
+    float const relatch = turned ? SPOT_MOVED : beside ? BESIDE_RELATCH : RELATCH;
     if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > relatch))
     {
         bs.stand = kind;

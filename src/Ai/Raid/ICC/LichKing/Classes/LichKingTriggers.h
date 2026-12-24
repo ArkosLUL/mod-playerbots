@@ -244,6 +244,24 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingSpikeHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king spike heal";
+
+    IccLichKingSpikeHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLichKingHealAheadTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king heal ahead";
+
+    IccLichKingHealAheadTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingBeaconTrigger : public Trigger
 {
 public:

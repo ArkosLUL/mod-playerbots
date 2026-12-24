@@ -15,6 +15,7 @@
 #include "LichKingInfest.h"
 #include "LichKingMultipliers.h"
 #include "LichKingPets.h"
+#include "LichKingSaves.h"
 #include "ICCSeams.h"
 #include "LichKingSight.h"
 #include "LichKingState.h"
@@ -79,9 +80,11 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingSiphonTauntTrigger, IccLichKingSiphonTauntAction>(ACTION_RAID + 12);
     e.Node<IccLichKingPlagueCureTrigger, IccLichKingPlagueCureAction>(ACTION_RAID + 11);
     e.Node<IccLichKingInfestCoverTrigger, IccLichKingInfestCoverAction>(ACTION_RAID + 10.5f);
+    e.Node<IccLichKingSpikeHealTrigger, IccLichKingSpikeHealAction>(ACTION_RAID + 10.25f);
     e.Node<IccLichKingPlagueWalkTrigger, IccLichKingPlagueWalkAction>(ACTION_RAID + 10, EncounterRow::Mover);
     e.Node<IccLichKingInfestWardTrigger, IccLichKingInfestWardAction>(ACTION_RAID + 9.75f);
     e.Node<IccLichKingInfestShieldTrigger, IccLichKingInfestShieldAction>(ACTION_RAID + 9.5f);
+    e.Node<IccLichKingHealAheadTrigger, IccLichKingHealAheadAction>(ACTION_RAID + 9.4f);
     e.Node<IccLichKingSplashStopTrigger, IccLichKingSplashStopAction>(ACTION_RAID + 9.25f);
     e.Node<IccLichKingTranquilizeTrigger, IccLichKingTranquilizeAction>(ACTION_RAID + 9);
     e.Node<IccLichKingStunTrigger, IccLichKingStunAction>(ACTION_RAID + 8);
@@ -139,6 +142,9 @@ void DefineLichKing(EncounterBuilder& e)
     e.Block("icc lich king hymn hold", Role::Any, &IsLkHymnHeld, 0, {"hymn of hope", "divine hymn"});
     e.Block("icc lich king external hold", Role::Any, &IsLkExternalHeld, 0,
             {"pain suppression", "pain suppression on party", "guardian spirit on party"});
+    e.Block("icc lich king save hold", Role::Any, &IsLkSaveHeld, 0,
+            {"pain suppression", "pain suppression on party", "guardian spirit on party", "hand of sacrifice on party",
+             "lay on hands on party"});
     e.Block("icc lich king beacon hold", Role::Any, &IsLkBeaconHeld, 0,
             {"beacon of light on tank", "beacon of light on main tank"});
     e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)

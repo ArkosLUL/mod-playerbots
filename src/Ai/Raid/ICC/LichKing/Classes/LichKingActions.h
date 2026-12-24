@@ -278,6 +278,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLichKingSpikeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king spike heal";
+
+    IccLichKingSpikeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLichKingHealAheadAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king heal ahead";
+
+    IccLichKingHealAheadAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLichKingBeaconAction : public Action
 {
 public:
