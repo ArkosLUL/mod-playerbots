@@ -122,7 +122,8 @@ bool FindWalkToPlace(PlayerbotAI* botAI, std::vector<Hazard> const& hazards, boo
 {
     Player* bot = botAI->GetBot();
     Stand const* stand = HeldStand(botAI);
-    if (!stand || (stand->kind != StandKind::Inner && stand->kind != StandKind::Outer) || !GetRfStandWalk(botAI, spot))
+    if (!stand || (stand->kind != StandKind::Inner && stand->kind != StandKind::Outer) ||
+        !GetRfStandWalk(botAI, spot) || !IsRfDodgeSpotClear(botAI, spot))
         return false;
 
     return std::none_of(hazards.begin(), hazards.end(),
@@ -155,7 +156,7 @@ bool ClearOfSpray(RfState const& st, Creature* boss, float x, float y, float mar
     return off >= half + std::asin(std::min(1.0f, margin / distance));
 }
 
-std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
+std::vector<Hazard> HazardsFor(PlayerbotAI* botAI, RfState const& st)
 {
     thread_local HazardMemo memo;
     Player* bot = botAI->GetBot();

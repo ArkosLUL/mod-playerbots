@@ -31,7 +31,7 @@ struct Dodge
 };
 
 bool ClearOfSpray(RfState const& st, Creature* boss, float x, float y, float margin);
-std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st);
+std::vector<Hazard> HazardsFor(PlayerbotAI* botAI, RfState const& st);
 char const* GetRfHazardKind(PlayerbotAI* botAI);
 bool FindRfDodgeSpot(PlayerbotAI* botAI, Dodge& dodge);
 bool FindReachSpot(PlayerbotAI* botAI, RfState const& st, Creature* boss, Player* target, float reach, Position& spot);
