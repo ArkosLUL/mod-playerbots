@@ -2180,6 +2180,7 @@ bool YoggSaronAreaShoutAction::Execute(Event /*event*/)
     if (!name.starts_with("challenging"))
         return true;
 
+    YoggSaronEndAreaTauntBefore(bot);
     NoteYoggSaronAreaShout(bot);
     if (RaidObs::Active())
     {

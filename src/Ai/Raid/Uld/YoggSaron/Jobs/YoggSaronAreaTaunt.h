@@ -35,6 +35,7 @@ bool YoggSaronAreaTauntFormHeld(PlayerbotAI* botAI);
 bool YoggSaronAreaTauntStageOff(PlayerbotAI* botAI);
 Player* YoggSaronAreaCoverTarget(PlayerbotAI* botAI);
 char const* YoggSaronAreaShoutSpell(PlayerbotAI* botAI);
+void YoggSaronEndAreaTauntBefore(Player* taunter);
 }
 
 #endif

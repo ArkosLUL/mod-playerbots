@@ -423,7 +423,7 @@ PILE_SIDES = ("heavier", "tied", "lighter", "alone", "off a pile")
 PHASE_3_RANGED_STANDBY_SPOTS = (("-15", (2019.18, -29.08, 327.154)), ("+15", (2015.72, -9.16, 327.155)),
                                 ("-30", (2016.95, -39.03, 327.678)), ("+30", (2010.26, -0.55, 327.291)))
 PHASE_3_RANGED_CRUSHER_CLEARANCE = 18.0
-# ULDUAR_YOGG_SARON_PHASE_3_BESIDE_SPOTS, the ranged's places beside Yogg, and how close to one counts as on it.
+# keep equal to ULDUAR_YOGG_SARON_PHASE_3_BESIDE_SPOTS
 PHASE_3_BESIDE_SPOTS = ((1995.78, -25.587, 324.889), (1995.252, -21.575, 324.889), (1993.703, -17.837, 324.889))
 BESIDE_YD = 5.0
 COMBAT_REACH = {NPC_YOGG_SARON: 20.0, NPC_CRUSHER_TENTACLE: 8.0}

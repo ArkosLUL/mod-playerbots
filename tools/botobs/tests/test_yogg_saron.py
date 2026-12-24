@@ -75,7 +75,6 @@ class HealsAhead(unittest.TestCase):
         self.assertIsNone(self.read(yogg_pull(phase(0, 1), phase(30000, 2))))
 
 
-
 def note(when: int, guid: int, key: str, text: str) -> dict:
     return {"t": when, "e": "note", "g": guid, "k": key, "txt": text}
 

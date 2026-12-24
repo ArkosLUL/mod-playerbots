@@ -2303,18 +2303,21 @@ Guardians skip the immune raider and go back to the top of their threat, the tan
 - **When**: a tank under 25% with 500 pile weight (10 a Guardian, 18 more for each stack), or under 13% of Yogg 600
   with 4 s or less of a long button or save left. Guardians loose near the spot count as a pile. From 450 the pair
   is picked and the taunter walks to `…_AREA_TAUNT_SPOT`: 82% of the piles' weight stands within the shout's 14 yd
-  there, 65% from where the warriors were.
-- **Who**: a bot warrior or druid, no tank or healer, with the shout ready and free of Forbearance; a bot paladin
-  with the protection ready, in 30 yd and sight, a tank or healer last. It leaves
+  there, 65% from where the warriors were. Neither is cast while a beacon's mark is up or dragged: the shout would
+  take the mark off its dragger and heal the pile.
+- **Who**: a bot warrior or druid, no tank or healer, with the shout ready and free of Forbearance, the druid with
+  Enrage ready too; a bot paladin with the protection ready, in 30 yd and sight, a tank or healer last. It leaves
   [Squeeze](#squeeze-breaks-on-immunity) alone meanwhile. One 4 s late is passed over. Without a pair nothing
   changes; ready paladins at the first such moment were three in 9 of 50 pulls, two in 31, one in 9, none in 1.
-- **Order**: protection, never during Deafening Roar's cast, then the shout. A second pair's protection goes out 1.5 s
-  before the first shout ends. A bot's protection is dropped with its shout.
+- **Order**: protection once the taunter is within 15 yd of the spot, never during Deafening Roar's cast, then the
+  shout. A druid is a bear with 15 rage first: under the protection `CanCastSpell` refuses him bear form and Enrage.
+  A second pair's protection goes out 1.5 s before the first shout ends. A bot's protection is dropped with its shout.
 - **Meanwhile** bot tanks don't taunt or hit those Guardians and hold their area skills (`yogg-saron area taunt
   hold`), dealers' threat is measured against the tank they go back to, and the tank counts as covered for the saves
   above. The heals below read victims, so they expect no hit.
 - **Replay** (50 pulls): a first in 46, a second in 41, each keeping 19 hits and 133k off a tank; the first a median
-  21 s before the first tank death. Tanks walking 30-40 yd off meanwhile would add 3-5 s of walk-in; not built.
+  21 s before the first tank death. Waiting out the marks costs none of them. Tanks walking 30-40 yd off meanwhile
+  would add 3-5 s of walk-in; not built.
 
 `yogg.areaduty` (on the taunter: `stage` / `cover` and the paladin, `shout`, `run`, `none`), `yogg.areacover`,
 `yogg.areataunt` (`start` and the Guardians it took, `end`). `--survival`.

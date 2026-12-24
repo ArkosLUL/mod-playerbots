@@ -93,7 +93,7 @@ median +181 s in 33 pulls, under a pile no button covers.
    speed, ending on the target.
 3. `YoggSaronAreaTaunt.cpp`, `YoggSaronShoutTurn.h`: Hand of Protection on a warrior or druid, then his shout, on a tank
    under 25% with 500 pile weight or, under 13% of Yogg, 600 with 4 s of cover or less left. No tank button, save or heal
-   ahead goes to a tank meanwhile.
+   ahead goes to a tank meanwhile. Both casts wait while a beacon's mark is up or dragged; in replay that loses no shout.
 4. Ranged except hunters stand 15.5 yd from Yogg at 0, 15 and 30° north of east. In replay the place costs no damage:
    Guardians in reach 99% (97% before), Yogg always. A loose Guardian goes for one of them 5.5 times a pull, a median 0.3 s.
 

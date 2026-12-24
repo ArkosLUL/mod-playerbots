@@ -836,6 +836,9 @@ bool YoggSaronPhase3PositioningTrigger::IsActive()
     if (PlayerbotAI::IsTank(bot))
         return bot->GetDistance(YoggSaronPileSpot(bot)) > ULDUAR_YOGG_SARON_PHASE_3_TANK_LEASH;
 
+    if (YoggSaronAreaTauntElected(bot) || YoggSaronAreaTauntHolder(bot))
+        return false;
+
     Position const& spot = YoggSaronPhaseThreeSpot(bot);
 
     if (YoggSaronAtPhaseThreeSpot(bot, spot))

@@ -49,6 +49,7 @@ constexpr uint32 HAND_OF_PROTECTION_RANKS[] = {1022, 5599, 10278};
 constexpr uint32 SPELL_CHALLENGING_SHOUT = 1161;
 constexpr uint32 SPELL_CHALLENGING_ROAR = 5209;
 constexpr uint32 SPELL_FORBEARANCE = 25771;
+constexpr uint32 SPELL_DRUID_ENRAGE = 5229;
 constexpr uint32 SCAN_MS = 250;
 constexpr uint32 COVER_GIVE_UP_MS = 4000;
 constexpr uint32 COVER_EXPECTED_MS = 2000;
@@ -112,6 +113,11 @@ uint32 ShoutSpellId(Player* member)
     }
 }
 
+bool BearCanRoar(Player* druid)
+{
+    return YoggSaronInBearForm(druid) && druid->GetPower(POWER_RAGE) >= ROAR_RAGE;
+}
+
 bool CanShout(Player* member)
 {
     if (!IsYoggSaronBot(member) || PlayerbotAI::IsTank(member) || PlayerbotAI::IsHeal(member))
@@ -125,7 +131,11 @@ bool CanShout(Player* member)
     if (member->HasAura(SPELL_FORBEARANCE) && !ProtectedMs(member))
         return false;
 
-    return member->getClass() != CLASS_DRUID || YoggSaronBearReady(member);
+    if (member->getClass() != CLASS_DRUID || BearCanRoar(member))
+        return true;
+
+    return YoggSaronBearReady(member) && member->HasSpell(SPELL_DRUID_ENRAGE) &&
+           !member->GetSpellHistory()->HasCooldown(SPELL_DRUID_ENRAGE);
 }
 
 bool CanProtect(Player* member, Player* taunter)
@@ -151,6 +161,12 @@ bool InProtectReach(Player* paladin, Player* taunter)
 bool StageFar(Player* member)
 {
     return member->GetExactDist2d(ULDUAR_YOGG_SARON_AREA_TAUNT_SPOT) > STAGE_FAR_YD;
+}
+
+// the bot's cast check refuses bear form and Enrage under Hand of Protection, a druid needs both first
+bool ReadyForCover(Player* taunter)
+{
+    return !StageFar(taunter) && (taunter->getClass() != CLASS_DRUID || BearCanRoar(taunter));
 }
 
 Player* PickTaunter(std::vector<Player*> const& members, YoggSaronEncounterState::AreaTaunt const& area)
@@ -233,19 +249,6 @@ void Judge(Moment& moment, Pile const& pile)
     moment.deadly = moment.deadly || YoggSaronShoutTurn::Deadly(pile);
 }
 
-void EndRun(YoggSaronEncounterState::AreaTaunt& area, Player* holder)
-{
-    if (holder && IsYoggSaronBot(holder))
-        for (uint32 const rank : HAND_OF_PROTECTION_RANKS)
-            holder->RemoveAurasDueToSpell(rank);
-
-    if (holder && RaidObs::Active())
-        RaidObs::Note(holder, "yogg.areataunt", "end");
-
-    area.holder.Clear();
-    area.shoutMs = 0;
-}
-
 void NoteDuty(Player* taunter, Player* protector, Step step)
 {
     if (!RaidObs::Active())
@@ -254,6 +257,21 @@ void NoteDuty(Player* taunter, Player* protector, Step step)
     RaidObs::NoteDerived(taunter, "yogg.areaduty",
                          std::string(YoggSaronShoutTurn::NameOf(step)) + " " +
                              (protector ? RaidObs::DescribeAssignment(protector->GetGUID()) : "nobody"));
+}
+
+void EndRun(Player* holder)
+{
+    if (!holder)
+        return;
+
+    if (IsYoggSaronBot(holder))
+        for (uint32 const rank : HAND_OF_PROTECTION_RANKS)
+            holder->RemoveAurasDueToSpell(rank);
+
+    if (RaidObs::Active())
+        RaidObs::Note(holder, "yogg.areataunt", "end");
+
+    NoteDuty(holder, nullptr, Step::None);
 }
 
 YoggSaronEncounterState const* StateWithRun(Player* player)
@@ -293,7 +311,11 @@ void YoggSaronTickAreaTaunt(YoggSaronEncounterState& state, PlayerbotAI* botAI)
         Player* holder = ObjectAccessor::GetPlayer(*bot, area.holder);
         moment.runningMs = RunningMs(area, holder, now);
         if (!moment.runningMs)
-            EndRun(area, holder);
+        {
+            EndRun(holder);
+            area.holder.Clear();
+            area.shoutMs = 0;
+        }
     }
 
     std::vector<Player*> members;
@@ -311,7 +333,7 @@ void YoggSaronTickAreaTaunt(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     Judge(moment, {0.0f, piles.loose, 0, underLine});
 
     Player* const before = area.taunter ? ObjectAccessor::GetPlayer(*bot, area.taunter) : nullptr;
-    if (area.step == Step::Cover && before && !ProtectedMs(before) && !StageFar(before) &&
+    if (area.step == Step::Cover && before && !ProtectedMs(before) &&
         getMSTimeDiff(area.coverMs, now) >= COVER_GIVE_UP_MS)
     {
         state.areaCoverPassed[area.protector] = now;
@@ -326,13 +348,19 @@ void YoggSaronTickAreaTaunt(YoggSaronEncounterState& state, PlayerbotAI* botAI)
         taunter && !moment.protectedMs ? PickProtector(members, taunter, state, now) : nullptr;
 
     Step step = taunter && (protector || moment.protectedMs) ? StepOf(moment) : Step::None;
-    if (step == Step::Cover && !moment.protectedMs && YoggSaronRoarCasting(botAI))
+    if (step >= Step::Cover &&
+        (state.markWindow || (!moment.protectedMs && (YoggSaronRoarCasting(botAI) || StageFar(taunter) ||
+                                                      !InProtectReach(protector, taunter)))))
         step = Step::Stage;
 
-    if (step == Step::Cover && area.step != Step::Cover)
+    if (step == Step::Cover)
     {
-        area.coverMs = now;
-        YoggSaronCancelAbilityLock(taunter);
+        bool const begins = area.step != Step::Cover;
+        if (begins)
+            YoggSaronCancelAbilityLock(taunter);
+
+        if (begins || !ReadyForCover(taunter))
+            area.coverMs = now;
     }
 
     if (before && before != taunter)
@@ -403,8 +431,11 @@ bool YoggSaronAreaTauntStarting(Player* tank)
         return false;
 
     Player* taunter = ObjectAccessor::GetPlayer(*tank, state->areaTaunt.taunter);
-    return taunter &&
-           (ProtectedMs(taunter) || getMSTimeDiff(state->areaTaunt.coverMs, getMSTime()) < COVER_EXPECTED_MS);
+    if (!taunter)
+        return false;
+
+    return ProtectedMs(taunter) || (ReadyForCover(taunter) &&
+                                    getMSTimeDiff(state->areaTaunt.coverMs, getMSTime()) < COVER_EXPECTED_MS);
 }
 
 bool YoggSaronAreaTauntElected(Player* bot)
@@ -445,7 +476,7 @@ Player* YoggSaronAreaCoverTarget(PlayerbotAI* botAI)
         return nullptr;
 
     Player* taunter = ObjectAccessor::GetPlayer(*bot, state->areaTaunt.taunter);
-    if (!OnPlatform(taunter) || ProtectedMs(taunter) || StageFar(taunter) ||
+    if (!OnPlatform(taunter) || ProtectedMs(taunter) || !ReadyForCover(taunter) ||
         !botAI->CanCastSpell(HAND_OF_PROTECTION, taunter))
         return nullptr;
 
@@ -478,5 +509,12 @@ char const* YoggSaronAreaShoutSpell(PlayerbotAI* botAI)
             return spell;
 
     return nullptr;
+}
+
+void YoggSaronEndAreaTauntBefore(Player* taunter)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(taunter);
+    if (state && state->areaTaunt.holder)
+        EndRun(ObjectAccessor::GetPlayer(*taunter, state->areaTaunt.holder));
 }
 }
