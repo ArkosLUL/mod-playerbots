@@ -70,6 +70,7 @@ two minutes in.
 
 - Guardians at 50% health or more count, on every tank on the platform.
 - Two healers ahead (paladin, shaman, druid, priest), one with two or three healers; the rest answer spikes.
+- An Insane raider takes no place and gets no heal (review).
 - Floor 40%, only each Guardian's next swing: a second never comes within a heal's cast.
 - Replay: 35 of 38 deaths outlived (18 on spikes alone), 29 casts a minute, 16 of them off the raid; hits with a cast
   heal under way 54%.
