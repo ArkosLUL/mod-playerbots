@@ -47,6 +47,9 @@ constexpr float EDGE_KEEP = 2.0f;
 constexpr float EDGE_STEP = 0.5f;
 constexpr float SPLASH_TRIGGER = 12.0f;
 constexpr float SPLASH_CLEAR = 13.5f;
+constexpr float SPLASH_RADIUS = 10.0f;
+constexpr float LAST_SPLASH_TRIGGER = SPLASH_RADIUS + 1.0f;
+static_assert(SPLASH_TRIGGER >= LAST_SPLASH_TRIGGER + PARK, "a parked bot must stay out of its own dodge");
 constexpr float SPLASH_SWEEP = 25.0f;
 constexpr uint32 SPLASH_RETRY_MS = 1000;
 constexpr int32 SPLASH_LAND_MARGIN_MS = 500;
@@ -271,8 +274,10 @@ bool LastHide(SgState const& st, SgBotState const& bs, Player* bot, Creature* bo
     bool const melee = !dodge && !IsHealer(bot) && !PlayerbotAI::IsRanged(bot);
     Player* holder = tankSide ? PlayerOf(bot, st.holder) : nullptr;
     Position const here = bot->GetPosition();
-    if (!melee && here.GetExactDist2d(her) >= COLD_CLEAR && here.GetExactDist2d(tomb.pos) <= SHADOW_NEAR &&
-        !SeenByHer(bot, boss, here) && (!holder || ReachesHolder(bot, holder, here)))
+    bool const offCarrier = !st.stands.farValid || here.GetExactDist2d(st.stands.farShadow) > CARRIER_CROWD;
+    if (!melee && offCarrier && here.GetExactDist2d(her) >= COLD_CLEAR &&
+        here.GetExactDist2d(tomb.pos) <= SHADOW_NEAR && !SeenByHer(bot, boss, here) &&
+        (!holder || ReachesHolder(bot, holder, here)))
     {
         out = here;
         return true;
@@ -810,7 +815,9 @@ bool ThereBefore(Player* bot, Position const& spot, int32 landMs)
 void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& hazards, Position const* destination,
                   std::vector<HazardCircle> const& tail, int32 landMs)
 {
-    float const clear = landMs >= 0 ? SPLASH_TRIGGER : SPLASH_CLEAR;
+    bool const last = landMs >= 0;
+    float const trigger = last ? LAST_SPLASH_TRIGGER : SPLASH_TRIGGER;
+    float const clear = last ? LAST_SPLASH_TRIGGER : SPLASH_CLEAR;
     if (hazards.empty() || IsBeaconed(bot) || IsTombed(bot))
     {
         bs.splash = false;
@@ -819,7 +826,7 @@ void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& haza
     }
 
     float const nearest = NearestHazard(hazards, bot->GetPosition());
-    if (nearest >= (bs.splash ? clear : SPLASH_TRIGGER))
+    if (nearest >= (bs.splash ? clear : trigger))
     {
         bs.splash = false;
         NoteDerived(bot, "sg.splash", "none");
@@ -837,7 +844,7 @@ void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& haza
 
     if (destination && NearestHazard(hazards, *destination) >= clear && !inTail(*destination) &&
         (ThereBefore(bot, *destination, landMs) ||
-         SegmentClear(hazards, bot->GetPosition(), *destination, SPLASH_TRIGGER)))
+         SegmentClear(hazards, bot->GetPosition(), *destination, trigger)))
     {
         bs.splash = true;
         bs.splashSpot = *destination;
@@ -1520,7 +1527,9 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const live = boss->IsInCombat();
     std::vector<Position> const hazards =
         live ? BeaconHazards(st, bot, bs.buffetTomb ? HIDE_LEAVE_MS : 0) : std::vector<Position>();
-    if (NearestHazard(hazards, bs.buffetSpot) < SPLASH_TRIGGER)
+    int32 const landMs = live && st.phase == IccSindragosaPhaseId::Last ? BeaconMs(st, bot) : -1;
+    float const trigger = landMs >= 0 ? LAST_SPLASH_TRIGGER : SPLASH_TRIGGER;
+    if (NearestHazard(hazards, bs.buffetSpot) < trigger)
         bs.buffetTomb.Clear();
 
     StandKind const stand = StandFor(st, bs, bot, boss);
@@ -1543,7 +1552,6 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     if (TailSplashDue(st, boss, now))
         tail.emplace_back(TailSmashPoint(boss), TAIL_KEEP);
 
-    int32 const landMs = live && st.phase == IccSindragosaPhaseId::Last ? BeaconMs(st, bot) : -1;
     UpdateSplash(bs, bot, hazards, destination, tail, landMs);
 
     auto const beaconSpot = st.beaconSpots.find(bot->GetGUID());
@@ -1555,7 +1563,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool beaconYields = !hazards.empty() &&
                         (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
                          (!ThereBefore(bot, standSpot, landMs) &&
-                          !SegmentClear(hazards, bot->GetPosition(), standSpot, SPLASH_TRIGGER)));
+                          !SegmentClear(hazards, bot->GetPosition(), standSpot, trigger)));
     if (beaconYields && stand == StandKind::Stage && StageDetour(bot, hazards, standSpot, standTarget))
         beaconYields = false;
 

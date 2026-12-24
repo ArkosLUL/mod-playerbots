@@ -1018,7 +1018,8 @@ class LastAims(unittest.TestCase):
             "second; free 26%, 0.00 casts and 0.0k a second; walking out 2%, 0.00 casts and 0.0k a second [carrier "
             "20%, silent carriers 25% in all]\n"
             "    Backlash hits  1.0 a pull on the bot itself, 0.0 on another carrier, 1.0 on anyone else [6 on anyone "
-            "else]\n"
+            "else]: from spot far 1.0\n"
+            "    heal places  9 s a pull held by carriers, another carrier within 20 yd 0% of it [25%]\n"
             "    deaths  Frost Aura or Chilled 1, Backlash 0, carriers 1 of 1; of the first 6 Frost Aura or Chilled 1, "
             "Backlash 0, carriers 1 of 1\n"
             "    swaps  0 of 1 to a tank without a stack [75%]\n"
@@ -1027,6 +1028,27 @@ class LastAims(unittest.TestCase):
     def test_a_backlash_on_another_carrier_is_told_apart(self):
         row = sg.aims_of(load(self.pull(aura(213000, ARCANE, sg.UNCHAINED_MAGIC))))
         self.assertEqual([row.counts["Backlash", side] for side in ("own", "carrier", "others")], [1, 1, 0])
+
+    def test_a_backlash_names_what_its_carrier_did(self):
+        sources = {
+            "a beaconed one": note(213000, MEND, "sg.beacon", "7"),
+            "a Cold run": note(213000, MEND, "sg.cold", "unchained 1"),
+            "spot 3": note(213000, MEND, "sg.unchained", "spot 3 hold"),
+            "no place": note(213000, MEND, "sg.unchained", "carrier"),
+            "the phase's start": note(209000, BULWARK, "sg.phase", "last"),
+        }
+        for source, extra in sources.items():
+            records = self.pull(extra)
+            if source == "the phase's start":
+                records = [rec for rec in records if (rec.get("t"), rec.get("txt")) != (200000, "last")]
+            with self.subTest(source):
+                self.assertEqual(sg.aims_of(load(records)).counts["Backlash", f"from {source}"], 1)
+
+    def test_a_heal_place_with_another_carrier_beside_it_is_shared(self):
+        records = self.pull(note(209000, MEND, "sg.unchained", "spot 3"), aura(206000, ARCANE, sg.UNCHAINED_MAGIC),
+                            aura(210000, ARCANE, sg.UNCHAINED_MAGIC, removed=1))
+        counts = sg.aims_of(load(records)).counts
+        self.assertEqual((counts["place", "all"], counts["place", "shared"]), (9000, 4000))
 
     def test_the_sixth_death_ends_it(self):
         deaths = [{"t": 212000 + index, "e": "death", "g": guid, "killer": SINDRAGOSA}
@@ -1205,8 +1227,8 @@ class Guide(unittest.TestCase):
             "  backlash           PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
             "  368 places         n/a   no carrier place  [on heroic every carrier bot's place (sg.unchained spot N) "
             "is one of the balcony's six slots or the last-phase tomb's far shadow: healers 1, 2, 3, far (1 and 3 one "
-            "place), DPS 4, 5, 6, each role on its own first, or where it stood (spot park) while its Instability runs "
-            "out]\n"
+            "place before the last phase), DPS 4, 5, 6, each role on its own first, or where it stood (spot park) while "
+            "its Instability runs out]\n"
             "  383 carrier wait   n/a   no carrier picked again  [on heroic a carrier bot picked again within 6 s of "
             "its Unchained Magic running out on the ground stayed within 5 yd of its place in between]\n"
             "  unchained grip     n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before "

@@ -255,6 +255,7 @@ struct SgState
     std::unordered_map<ObjectGuid, Position> beaconSpots;
     std::vector<ObjectGuid> beaconed;
     std::vector<Position> nonCarriers;
+    std::vector<std::pair<ObjectGuid, Position>> carriers;
     std::vector<ObjectGuid> unstable;
 
     std::unordered_map<ObjectGuid, uint16> unchained;

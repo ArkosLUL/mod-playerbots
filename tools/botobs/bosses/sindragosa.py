@@ -99,8 +99,8 @@ What the generic views miss here:
   28 yd in the newest tomb's shadow, `escape N` a tank's run to one of the three far escapes,
   `unchained N` a carrier's own place, `beacon` a last-phase beaconed bot's own spot), `sg.unchained`
   (`spot N`, N a heroic carrier's slot on the balcony, healers 1-3, DPS 4-6, slots 1 and 3 one place, in the last
-  phase 1 a healer's place in reach of the holder, `far` the tomb's far shadow every other healer carrier
-  shares, 2 one of them in her sight while no floor lies there, 3 shut, or
+  phase 1 a healer's place in reach of the holder, `far` the tomb's far shadow, 3 a third one in her sight,
+  2 there instead of both while no floor lies in the far shadow, or
   `spot park` while it lets Instability run out where it stood, its fewest-hit choice,
   ` wait` while it holds Instability clear of everyone and its walk would pass near them, `stay N` once
   its Unchained Magic ran out, until the next cast), `sg.chilled`, `sg.splash`
@@ -228,7 +228,9 @@ HOLDER_REACH = 41.5
 HOLDER_FIRST_PCT = 60.0
 ABLE_BEFORE_MS = 4000
 CHARGED_STACKS = 4
-HEAL_PLACES = (["spot", "1"], ["spot", "2"], ["spot", "far"])
+HEAL_PLACES = (["spot", "1"], ["spot", "2"], ["spot", "3"], ["spot", "far"])
+BACKLASH_YD = 20.0
+START_BURST_MS = 5500
 COVER_LOW_PCT = 35.0
 COVER_REARM_PCT = 15.0
 LOW_COVER_MS = 2000
@@ -3589,8 +3591,21 @@ def splash_dodges(trace: Trace, stop: int) -> collections.Counter:
 
 def backlash_spread(trace: Trace, stop: int) -> collections.Counter:
     """The last phase's Backlash hits before `stop`: on the bot whose Instability ran out (`own`), on another carrier
-    of Unchained Magic (`carrier`), on anyone else (`others`)."""
+    of Unchained Magic (`carrier`), on anyone else (`others`), those also by what the burst's carrier did
+    (`from ...`)."""
     start = last_start(trace)
+    notes = {key: spans_of(trace, f"sg.{key}") for key in ("beacon", "cold", "unchained")}
+
+    def doing(guid: int, when: int) -> str:
+        if when - start < START_BURST_MS:
+            return "the phase's start"
+        if not off(span_value(notes["beacon"], guid, when)):
+            return "a beaconed one"
+        if not off(span_value(notes["cold"], guid, when)):
+            return "a Cold run"
+        words = span_value(notes["unchained"], guid, when).split()
+        return " ".join(words[:2]) if words[:1] == ["spot"] else "no place"
+
     roster = roster_guids(trace)
     carried = aura_windows(trace, (UNCHAINED_MAGIC,))
     drops = collections.defaultdict(list)
@@ -3602,7 +3617,12 @@ def backlash_spread(trace: Trace, stop: int) -> collections.Counter:
         guid, when = rec.get("d"), rec["t"]
         if rec.get("sp") in BACKLASH and guid in roster and start <= when < stop:
             own = any(abs(at - when) <= DROP_SLACK_MS for at in drops[guid])
-            out["own" if own else "carrier" if held_at(carried, guid, when) else "others"] += 1
+            side = "own" if own else "carrier" if held_at(carried, guid, when) else "others"
+            out[side] += 1
+            if side == "others":
+                near = min(((abs(at - when), who) for who, times in drops.items() for at in times), default=(0, None))
+                known = near[1] is not None and near[0] <= DROP_SLACK_MS
+                out["from " + (doing(near[1], when - IN_FLIGHT_MS) if known else "nobody seen")] += 1
     return out
 
 
@@ -3640,6 +3660,12 @@ def aims_of(trace: Trace) -> Aims | None:
                 counts["up", role] += PLAY_STEP_MS
                 counts["stacks", role] += PLAY_STEP_MS * level
                 counts["deep", role] += PLAY_STEP_MS * (level >= DEEP_STACKS)
+                if (role == "heal" and held_at(play.carried, guid, when)
+                        and play.note("unchained", guid, when).split()[:2] in HEAL_PLACES):
+                    counts["place", "all"] += PLAY_STEP_MS
+                    counts["place", "shared"] += PLAY_STEP_MS * any(
+                        who != guid and held_at(play.carried, who, when) and play.up(who, when)
+                        and apart(play.pos.at(guid, when), play.pos.at(who, when)) <= BACKLASH_YD for who in others)
     for rec in trace.of("cast"):
         guid, when = rec.get("s"), rec["t"]
         if (guid in others and start <= when < stop and not rec.get("tr") and play.up(guid, when)
@@ -3732,10 +3758,16 @@ def aims_text(rows: list[Aims]) -> list[str]:
         f"{job} {share(ms, up)}, {counts['casts', 'heal', job] * 1000 / ms:.2f} casts and "
         f"{counts['healed', job] / ms:.1f}k a second" for job, ms in jobs.most_common()) or "-")
         + " [carrier 20%, silent carriers 25% in all]")
+    sources = sorted(((count, key[1][5:]) for key, count in counts.items()
+                      if key[0] == "Backlash" and key[1].startswith("from ")), key=lambda row: (-row[0], row[1]))
+    bursts = "".join(f"{', ' if index else ': from '}{source} {count / pulls:.1f}"
+                     for index, (count, source) in enumerate(sources))
     lines += [
         f"Backlash hits  {counts['Backlash', 'own'] / pulls:.1f} a pull on the bot itself, "
         f"{counts['Backlash', 'carrier'] / pulls:.1f} on another carrier, "
-        f"{counts['Backlash', 'others'] / pulls:.1f} on anyone else [6 on anyone else]",
+        f"{counts['Backlash', 'others'] / pulls:.1f} on anyone else [6 on anyone else]" + bursts,
+        f"heal places  {counts['place', 'all'] / 1000 / pulls:.0f} s a pull held by carriers, another carrier within "
+        f"{BACKLASH_YD:g} yd {share(counts['place', 'shared'], counts['place', 'all'])} of it [25%]",
         f"deaths  {deaths('deaths')}; of the first {SIXTH} {deaths('first deaths')}",
         f"swaps  {counts['clean swaps']} of {counts['swaps']} to a tank without a stack [75%]",
         f"Guardian Spirits  {counts['stray spirits']} of {counts['spirits']} off the holder [0]",
@@ -3871,9 +3903,9 @@ def guide_hold(trace: Trace) -> GuideLine:
 def guide_places(trace: Trace) -> GuideLine:
     tactic = "368 places"
     rule = (f"on heroic every carrier bot's place (sg.unchained spot N) is one of the balcony's six slots or the "
-            f"last-phase tomb's far shadow: healers {', '.join(sorted(CARRIER_HEALER_SLOTS))} (1 and 3 one place), DPS "
-            f"{', '.join(sorted(CARRIER_DPS_SLOTS))}, each role on its own first, or where it stood (spot park) while "
-            f"its Instability runs out")
+            f"last-phase tomb's far shadow: healers {', '.join(sorted(CARRIER_HEALER_SLOTS))} (1 and 3 one place "
+            f"before the last phase), DPS {', '.join(sorted(CARRIER_DPS_SLOTS))}, each role on its own first, or where "
+            f"it stood (spot park) while its Instability runs out")
     if trace.header.get("diff") not in HEROIC:
         return GuideLine(tactic, "not heroic", NONE, rule)
     picks = {(guid, value.split()[1]) for guid, spans in spans_of(trace, "sg.unchained").items()
