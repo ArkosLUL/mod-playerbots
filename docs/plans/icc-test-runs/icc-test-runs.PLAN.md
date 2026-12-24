@@ -463,8 +463,11 @@ up to 2026-12-24 went into the database before it. The Malygos speed kill
 its own window.
 
 Window 215 (2026-12-24, `0a1cfda74`) ran and is done, both recordings are made; the loop
-stops here. Two builds go on: the Lich King r41 (410, then 412) with its own test and
-recording, and the speed kill. Against window 214, 30 pulls each:
+stops here. Two builds went on: the Lich King r41 (410, then 412, `ae5c77305`) and the
+speed kill (`d0bdaba21`), both in window 216 (25H, 25N, a recording; Malygos 25N and 10N
+with the setting on, through `compose.build.yml` in the core's
+`.agents/plans/worldserver-build/`). After it the Lich King r42 (413) and its test.
+Window 215 against window 214, 30 pulls each:
 - Sindragosa r33: 25H 10 kills, 6 clean (6 of 36, 4 clean), 25N 30, 29 clean. Needless
   dodges 19.8 a pull (29.6), Backlash on others 11.4 (12.1; aim 6). `384 frozen` 3 of 30.
   Kept; her four questions are open.
@@ -4032,6 +4035,74 @@ proposal of the study is agreed.
       onto the free tank, before any spirit.
     - Two hunters take turns (30 s cooldown, a spirit every 20 s). Rogues use
       Tricks within its 20 yd.
+413. **Predictive tank healing, and who takes what when a tank dies** (2026-12-24,
+    the user on the 14:29 recording: "the whole raid was wiped by a single
+    Shambling, why prot paladin decided to run?", then "I mostly agree with
+    analysis but [...] we need to optimize the healing and survivability of tank
+    holding LK. [...] I think the cause is from a healer angle" and "tanks receive
+    massive damage from LK and Shamblings when they enraged/frenzied in phase 1.
+    Can we try making healers predict such spikes and cast in anticipation?").
+    Builds in r42, phase one, every size.
+
+    Measured on window 215's 60 pulls (`0a1cfda74`):
+    - The main tank died in phase one in 7 of 30 25H pulls; 3 of those reached the
+      winter, the other 23 all did. Each time two hits about 1.9 s apart. 25H hits
+      are a median 41-47k, p90 56-63k; 559 of 951 left him under half.
+    - A cast heal for him was already under way at 37% of his hits, for the
+      off-tank at 13-17% of a Shambling's (25% of a frenzied one's, median 48k,
+      p90 60k, up to 100k). In the six deaths with every healer alive or nearly so,
+      none was casting on him when the first hit landed; the next heals came 0.3-1.3
+      s later, too late for the second, and 1,075 of 2,510 casts in the 1.5 s after
+      a hit that left him under half went to someone else (`pri0`, his own healer,
+      shielded two ranged with him at 42%, `631_112`).
+    - Walking matters less: 0.9% of hits with at most one healer moving were
+      followed by his death, 1.9% with three or more (7 and 4 deaths).
+    - `PlayerbotAI::UpdateAI` interrupts a single-target heal whose target is at
+      full health, so a heal cast ahead of a hit is thrown away.
+    - 14.3 tank saves a pull go on him, 3.3 of them in the first 10 s, often two or
+      three at once.
+    - 45 of the 82 phase one Shockwave deaths came within 6 s of a tank's death. In
+      the recording (`631_250_the-lich-king_1798115465`) the off-tank became holder
+      0.2 s after his death, taunted him and ran 35 yd to the holder's place; the
+      dead tank came back by Soulstone 0.3 s later, became the free tank and taunted
+      the Shambling 0.1 s into its Shockwave cast from the raid's side: 17 died.
+
+    Build:
+    - (a) **Heals ahead of the hit.** For each tank, predict the next hits: his and
+      each held Shambling's swing timer, sized by what that unit hits for in its
+      state now (Enrage, Frenzy, Plague Siphon stacks), counted as landing. A tank
+      healer starts its cast heal to land just after the next hit, at full health
+      too, whenever the hits before a later heal could land would take the tank
+      under a floor (lane may tune floor and lead). If the hit missed and the tank
+      stays full, it lets the cast go just before it lands, as players do, to save
+      mana. The paladin casts on the off-tank while its Beacon holds the main tank,
+      so one heal serves both.
+    - (b) **A spike is answered at once.** A tank a next hit could kill gets the
+      instants and fastest heals of every healer in reach before any other heal or
+      shield, 47's blanket included, each healer counted once so that they don't all
+      spend on one hit.
+    - (c) **Saves one at a time, ahead of the spike:** the tank's own button or one
+      external for a Frenzied Shambling on the off-tank, high Siphon stacks, or a
+      predicted death, never two at once, none spent at the pull unless he is
+      about to die.
+    - (d) **The healers keep casting while the main tank walks:** in a trap's reach
+      they step just out of it, wait and heal, and follow once he has arrived (390
+      sent them on for the whole step).
+    - (e) **The off-tank stays put when the main tank dies** with a Shambling on it: it
+      taunts him where it stands, its Shamblings still faced away, and he comes to it.
+    - (f) **A main tank that comes back takes him again** once healed (lane may tune);
+      the Shamblings never change hands for it.
+    - (g) **No tank taunts a Shambling during its Shockwave cast**, or from where the
+      turn would point it at a camp; it walks round first, unless the Shambling is
+      on a non-tank.
+
+    (a) needs the one shared change: `UpdateAI` spares a heal its strategy marked as
+    cast ahead; nobody else marks any, so every other fight is as before.
+    Judge, 25H: main tank deaths in phase one in 3 pulls or fewer (7), off-tank deaths
+    in 3 (7), a cast heal under way at 75% of his hits (37%), 29 of 30 at the winter
+    (26), no Shockwave killing 5 or more within 6 s of a tank's death (4 casts, 45
+    deaths). Back out (a) if paladin mana at the end of phase one falls under 25%
+    (49% now) or non-tank deaths in phase one rise.
 
 ## Facts
 
