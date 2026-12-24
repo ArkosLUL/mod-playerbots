@@ -477,7 +477,7 @@ void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)
     Player* bot = botAI->GetBot();
     if (IsLkTankPlayer(bot))
     {
-        if (bot->GetGUID() == st->holder && st->freeTank)
+        if (bot->GetGUID() == st->holder && st->freeTank && st->freeTank != st->holder)
             for (AddInfo const& add : st->adds)
                 if (HolderMayFlip(bot, add))
                     out.push_back(add.pos);

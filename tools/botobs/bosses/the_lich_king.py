@@ -23,6 +23,7 @@
     the_lich_king.py <file> --defile       each Defile: its target and the runs, puddle step-outs, crowds by duty, hits
     the_lich_king.py <file> --vile         Vile Spirits: soakers, Frost Traps, side flips, bursts taken
     the_lich_king.py <file> --frostmourne  Harvest Soul duties, heroic bomb rules and hits
+    the_lich_king.py <file> --ahead        phase one's heals cast ahead of a hit, spike answers and saves, each tank death, paladin mana
     the_lich_king.py <file> --targets      per bot: the resolver rules it was handed
     the_lich_king.py <file> --cheats       this encounter's cheat uses
     the_lich_king.py <file> --guide        one line per guide tactic: its measured value against a stated threshold
@@ -83,6 +84,15 @@ What the generic views miss here:
   one ranged were called onto, and those that left a living tank for a ranged bot; in the first winter
   the ranged without a unit in `lk.target` from 15 s in, each leftover Shambling's health at its end,
   and hunter and warlock pets (`lk.pet` `sent N` or `home`) from 8 s in; and Ice Burst deaths.
+- **`--ahead` is what decision 413 is judged by**, summed in `--aims` and `--window` too. `lk.ahead` is a tank healer's
+  cast started before a hit: `cast <tank> by <attacker> size N left P`, P the health percent that hit would leave
+  without it, then `through`, `let go` (nobody needed it 0.2 s before landing) or `broken`. `lk.spike` is a heal for a
+  tank a next hit could kill: `<tank> with <spell> in <ms> short N`, N the health missing when it was asked. `lk.save`,
+  on the tank, is the one save it gets: `death`, `frenzy` or `siphon`, the spell and who gives it. The shares, deaths,
+  mana and saves are read off records, so older builds give the before value: a cast heal is under way from its cast
+  row until its cast time is up, the healer's next cast or its note of a cast let go, on the tank or through a Beacon
+  of Light on it; hits count from 5 s in at 25k or more, the killing ones too; a save is a button's or external's aura
+  on a tank, on top of another with a second or more of that one left.
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
   `hold` waits with none. `step` leaves the trap the raid steps on for towards the bot's next place. `--traps` names, per fresh dodge (one after a value other than a dodge), the
   bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
@@ -235,7 +245,7 @@ What the generic views miss here:
   it; and his dips under the floor in phase two, with a member let go past the edge up to 20 s before as his
   victim or without. Not in `--summary`.
 - **`lk.drop` is what became of a carried bot**: `carried`, then `floor` or `fall` as she lets go, by the
-  floor's collision under it. A death within 16 s of `fall` is the drop's whatever landed the last blow: the
+  floor's collision under it, or `body` for one that died in her arms. A death within 16 s of `fall` is the drop's whatever landed the last blow: the
   window report names it so, and the Infest, Soul Shriek, spirit and winter counts leave it out. Without the
   note (a real player, builds before it) `--valkyrs` and `--guide` read a release off the snapshots: a living
   member within 1 yd of a Val'kyr, then not, past the edge from 58 yd of C, the farthest the broken floor
@@ -312,6 +322,9 @@ KEY_PHASES = {
     "lk.help": frozenset({"one"}),
     "lk.infeststop": frozenset({"one"}),
     "lk.pet": frozenset(WINTERS),
+    "lk.ahead": frozenset({"one"}),
+    "lk.spike": frozenset({"one"}),
+    "lk.save": frozenset({"one"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -513,6 +526,7 @@ SECOND_WINTER = (72259, 74273, 74274, 74275)
 GAP_FROM_MS = 2500
 GAP_MS = 1500
 GAP_LATE_MS = 400
+GAP_EARLY_MS = 100
 PLATFORM_YD = 120.0
 UNDER_Z = 839.0
 FM_CENTRE = (495.71, -2523.76)
@@ -558,6 +572,20 @@ TAKER_TAUNT_LEAD_MS = 1000
 TAKER_BUTTON_TAIL_MS = 3000
 TAKER_HEAL_LEAD_MS = 5000
 TAKER_DEATH_MS = 15000
+AHEAD = "lk.ahead"
+SPIKE = "lk.spike"
+SAVE = "lk.save"
+AHEAD_FROM_MS = 5000
+BIG_HIT = 25000
+UNDER_WAY_SHARE = 0.75
+TANK_DEATH_WAKE_MS = 6000
+SHOCKWAVE_WIPE = 5
+PALADIN_MANA_PCT = 25.0
+SAVE_AURAS = frozenset({871, 498, 22812, 22842, 61336, 12976, 55233, 48792, 33206, 6940, 47788})
+SAVE_OVERLAP_MS = 1000
+SAVE_RECENT_MS = 10000
+SPIKE_LOOK_MS = 3000
+RAID_DEATHS = 4
 
 
 def mine(trace: Trace) -> bool:
@@ -3663,14 +3691,20 @@ def accepted_walks(trace: Trace) -> dict[int, list[tuple[int, str]]]:
     return out
 
 
-def carried_before(phase: str, rows: list[tuple[int, list]], when: int, back: int) -> bool:
-    """Above the floor up to `back` ms before, in phase two alone: an Ice Burst throws members as high in a winter."""
-    return phase == "two" and any(when - back <= stamp <= when and row[3] > CARRIED_Z for stamp, row in rows)
+def valkyrs_carry(phase: str, gap: tuple[int, int] | None, when: int) -> bool:
+    """Phase two, and the second winter until its cast lands: his 40% leaves the Val'kyrs up."""
+    return phase == "two" or (phase == "winter2" and gap is not None and when < gap[0])
+
+
+def carried_before(rows: list[tuple[int, list]], when: int, back: int) -> bool:
+    """Above the floor up to `back` ms before; ask only while `valkyrs_carry`, since an Ice Burst throws members as
+    high in a winter."""
+    return any(when - back <= stamp <= when and row[3] > CARRIED_Z for stamp, row in rows)
 
 
 def gap_rows(trace: Trace) -> list[dict]:
-    """Per member alive on the floor as it goes: whether it sank, and the first walk it got before the floor was back,
-    for a sunk one up to 0.4 s later, since the server's timer runs late."""
+    """Per member alive on the floor as it goes: whether it sank, and the first walk it got before the floor was back.
+    The server's timer strays: a walk in the last 0.1 s counts only for a sunk one, and for that one up to 0.4 s after."""
     gap = floor_gap(trace)
     if gap is None:
         return []
@@ -3681,7 +3715,7 @@ def gap_rows(trace: Trace) -> list[dict]:
         if not before or before[-1][SNAP_HEALTH] <= 0 or under_floor(before[-1]):
             continue
         sunk = any(gap[0] <= when < gap[1] + GAP_MS and row[SNAP_HEALTH] > 0 and under_floor(row) for when, row in rows)
-        end = gap[1] + GAP_LATE_MS if sunk else gap[1]
+        end = gap[1] + GAP_LATE_MS if sunk else gap[1] - GAP_EARLY_MS
         out.append({"g": guid, "sunk": sunk,
                     "by": next((by for when, by in walks.get(guid, []) if gap[0] <= when < end), None)})
     return out
@@ -3710,7 +3744,8 @@ def floor_dips(trace: Trace) -> list[dict]:
                 phase = ("frostmourne" if in_frostmourne(row) else
                          "gap" if gap and gap[0] <= when < gap[1] + GAP_MS else phase_at(steps, when))
                 out.append({"t": when, "g": guid, "phase": phase,
-                            "by": "carried" if carried_before(phase, rows, when, CARRIED_DIP_MS)
+                            "by": "carried" if valkyrs_carry(phase, gap, when)
+                            and carried_before(rows, when, CARRIED_DIP_MS)
                             else mine_first[last - 1][1] if last else "no walk"})
             under = low
     return sorted(out, key=lambda dip: dip["t"])
@@ -3720,6 +3755,7 @@ def floor_deaths(trace: Trace) -> list[dict]:
     """Deaths under the floor, `carried` for a member a Val'kyr held up to 10 s before or one falling from its
     drop."""
     steps = icc.phase_steps(trace)
+    gap = floor_gap(trace)
     rows = floor_rows(trace)
     dropped = falls(trace)
     out = []
@@ -3731,7 +3767,7 @@ def floor_deaths(trace: Trace) -> list[dict]:
         phase = "frostmourne" if in_frostmourne(before[-1]) else phase_at(steps, rec["t"])
         out.append({"g": rec["g"], "phase": phase,
                     "carried": (rec["g"], rec["t"]) in dropped
-                    or carried_before(phase, mine_rows, rec["t"], CARRIED_DEATH_MS)})
+                    or valkyrs_carry(phase, gap, rec["t"]) and carried_before(mine_rows, rec["t"], CARRIED_DEATH_MS)})
     return out
 
 
@@ -4383,6 +4419,293 @@ def ice_burst_deaths(trace: Trace) -> int:
     return sum(trace.entries.get(death.get("killer")) == ICE_SPHERE for death in combat_deaths(trace))
 
 
+def heals_under_way(trace: Trace) -> list[tuple[int, int, int, int]]:
+    """`(start, stop, healer, target)` per cast heal: until its cast time is up, the healer's next cast or its
+    `lk.ahead` note of the cast let go or broken."""
+    healers = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal"}
+    members = roster_guids(trace)
+    cut: dict[int, list[int]] = {}
+    for rec in notes(trace, AHEAD):
+        if str(rec.get("txt", "")).startswith(("let go", "broken")):
+            cut.setdefault(rec.get("g"), []).append(rec["t"])
+    casts = [rec for rec in trace.of("cast") if rec.get("s") in healers and not rec.get("tr")]
+    for rec in casts:
+        cut.setdefault(rec["s"], []).append(rec["t"])
+    for stamps in cut.values():
+        stamps.sort()
+    out = []
+    for rec in casts:
+        if not rec.get("ct") or rec.get("tgt") not in members:
+            continue
+        stamps = cut[rec["s"]]
+        index = bisect.bisect_right(stamps, rec["t"])
+        stop = rec["t"] + rec["ct"]
+        out.append((rec["t"], min(stop, stamps[index]) if index < len(stamps) else stop, rec["s"], rec["tgt"]))
+    return out
+
+
+def beacons(trace: Trace) -> dict[tuple[int, int], list[tuple[int, int]]]:
+    """Per `(paladin, target)`: when its Beacon of Light held."""
+    out: dict[tuple[int, int], list[tuple[int, int]]] = {}
+    began: dict[tuple[int, int], int] = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") not in BEACON_OF_LIGHT:
+            continue
+        key = (rec.get("s"), rec.get("d"))
+        if not rec.get("r"):
+            began.setdefault(key, rec["t"])
+        elif key in began:
+            out.setdefault(key, []).append((began.pop(key), rec["t"]))
+    for key, start in began.items():
+        out.setdefault(key, []).append((start, icc.pull_end(trace)))
+    return out
+
+
+def tank_blows(trace: Trace) -> list[dict]:
+    """Every melee hit of BIG_HIT or more on an `lk.tank` tank in phase one: `t`, `tank`, its `duty`, and `healed`,
+    whether a cast heal for it was under way, a Beacon of Light on it counted."""
+    steps = icc.phase_steps(trace)
+    roles = spans_of(trace, "lk.tank")
+    held = beacons(trace)
+    heals = heals_under_way(trace)
+    longest = max((stop - start for start, stop, _, _ in heals), default=0)
+    starts = [start for start, _, _, _ in heals]
+    out = []
+    for rec in trace.of("dmg"):
+        if rec.get("sp") or rec.get("a", 0) < BIG_HIT or rec["t"] < AHEAD_FROM_MS or phase_at(steps, rec["t"]) != "one":
+            continue
+        if trace.entries.get(rec.get("s")) not in (THE_LICH_KING, SHAMBLING_HORROR):
+            continue
+        duty = role_at(roles, rec.get("d"), rec["t"] - 1)
+        if duty not in ("holder", "free"):
+            continue
+        low, high = bisect.bisect_left(starts, rec["t"] - longest), bisect.bisect_right(starts, rec["t"])
+        healed = any(stop > rec["t"] and (target == rec["d"] or any(
+            begin <= rec["t"] < end for begin, end in held.get((healer, rec["d"]), [])))
+            for _, stop, healer, target in heals[low:high])
+        out.append({"t": rec["t"], "tank": rec["d"], "duty": duty, "healed": healed,
+                    "his": trace.entries.get(rec.get("s")) == THE_LICH_KING})
+    return out
+
+
+def save_spans(trace: Trace) -> dict[int, list[tuple[int, int, int]]]:
+    """Per tank: `(start, stop, spell)` of each button or external on it, in order."""
+    tanks = tank_guids(trace)
+    began: dict[tuple[int, int], int] = {}
+    out: dict[int, list[tuple[int, int, int]]] = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") not in SAVE_AURAS or rec.get("d") not in tanks:
+            continue
+        key = (rec["d"], rec["sp"])
+        if not rec.get("r"):
+            began.setdefault(key, rec["t"])
+        elif key in began:
+            out.setdefault(rec["d"], []).append((began.pop(key), rec["t"], rec["sp"]))
+    for (tank, spell), start in began.items():
+        out.setdefault(tank, []).append((start, icc.pull_end(trace), spell))
+    return {tank: sorted(spans) for tank, spans in out.items()}
+
+
+def doubled_saves(trace: Trace) -> tuple[int, int]:
+    """Phase one's saves on a tank, and those begun with another still on it for SAVE_OVERLAP_MS more."""
+    steps = icc.phase_steps(trace)
+    total = doubled = 0
+    for spans in save_spans(trace).values():
+        for index, (start, _, _) in enumerate(spans):
+            if phase_at(steps, start) != "one":
+                continue
+            total += 1
+            doubled += any(stop > start + SAVE_OVERLAP_MS for _, stop, _ in spans[:index])
+    return total, doubled
+
+
+def phase_one_deaths(trace: Trace) -> tuple[list[dict], int]:
+    """Phase one's tank deaths, each with its `duty` at the blow, `healed`, whether its last big hit had a heal under
+    way, and `wake`, the most members one Shockwave killed within TANK_DEATH_WAKE_MS; and every other member's deaths."""
+    steps = icc.phase_steps(trace)
+    roles = spans_of(trace, "lk.tank")
+    blows = tank_blows(trace)
+    waves = shockwave_rows(trace)
+    rows = []
+    others = 0
+    for rec in combat_deaths(trace):
+        if phase_at(steps, rec["t"]) != "one":
+            continue
+        duty = role_at(roles, rec.get("g"), rec["t"] - 50)
+        if duty not in ("holder", "free"):
+            others += 1
+            continue
+        last = [blow for blow in blows if blow["tank"] == rec["g"] and blow["t"] <= rec["t"]]
+        rows.append({"t": rec["t"], "tank": rec["g"], "duty": duty, "healed": last[-1]["healed"] if last else None,
+                     "wake": max((wave["died"] for wave in waves if 0 <= wave["cast"] - rec["t"] <= TANK_DEATH_WAKE_MS),
+                                 default=0)})
+    return rows, others
+
+
+def paladin_mana(trace: Trace) -> float | None:
+    """The living healing paladins' lowest mana in phase one's last snapshot of them."""
+    first = first_winter(trace)
+    stop = first if first is not None else icc.pull_end(trace)
+    paladins = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal" and class_of(trace, guid) == "paladin"}
+    mana: dict[int, float] = {}
+    for rec in trace.of("snap"):
+        if rec["t"] > stop:
+            break
+        for row in rec.get("u", []):
+            if row[0] in paladins and len(row) > SNAP_MANA:
+                if row[SNAP_HEALTH] > 0:
+                    mana[row[0]] = row[SNAP_MANA]
+                else:
+                    mana.pop(row[0], None)
+    return min(mana.values(), default=None)
+
+
+def spell_name(trace: Trace, spell: int) -> str:
+    return trace.spells.get(spell, f"spell {spell}")
+
+
+def ahead_row(trace: Trace) -> dict:
+    """What decision 413 is judged by, one pull."""
+    steps = icc.phase_steps(trace)
+    ends: collections.Counter = collections.Counter()
+    healers: collections.Counter = collections.Counter()
+    left = []
+    for rec in notes(trace, AHEAD):
+        words = str(rec.get("txt", "")).split()
+        what = "let go" if words[:2] == ["let", "go"] else words[0] if words else "?"
+        ends[what] += 1
+        if what == "cast":
+            healers[rec.get("g")] += 1
+            left.append(int(words[words.index("left") + 1]))
+    blows = tank_blows(trace)
+    his = [blow for blow in blows if blow["his"] and blow["duty"] == "holder"]
+    free = [blow for blow in blows if blow["duty"] == "free"]
+    deaths, others = phase_one_deaths(trace)
+    answers = [str(rec.get("txt", "")).split() for rec in notes(trace, SPIKE)]
+    return {"one": sum(stop - start for value, start, stop in steps if value == "one"), "ends": ends, "healers": healers,
+            "left": left, "his": (sum(blow["healed"] for blow in his), len(his)),
+            "free": (sum(blow["healed"] for blow in free), len(free)), "deaths": deaths, "others": others,
+            "spikes": collections.Counter(spell_name(trace, int(words[2])) for words in answers),
+            "short": [int(words[words.index("short") + 1]) for words in answers],
+            "saves": collections.Counter(str(rec.get("txt", "")).split()[0] for rec in notes(trace, SAVE)),
+            "doubled": doubled_saves(trace), "mana": paladin_mana(trace), "winter": first_winter(trace) is not None}
+
+
+def ahead_text(rows: list[dict]) -> list[str]:
+    """Decision 413's figures over `rows`' pulls."""
+    ends = sum((row["ends"] for row in rows), collections.Counter())
+    spikes = sum((row["spikes"] for row in rows), collections.Counter())
+    saves = sum((row["saves"] for row in rows), collections.Counter())
+    left = [pct for row in rows for pct in row["left"]]
+    short = [amount for row in rows for amount in row["short"]]
+    minutes = max(sum(row["one"] for row in rows) / 60000, 1 / 60)
+    mana = [row["mana"] for row in rows if row["mana"] is not None]
+    under = {key: (sum(row[key][0] for row in rows), sum(row[key][1] for row in rows)) for key in ("his", "free")}
+    lost = {duty: [death for row in rows for death in row["deaths"] if death["duty"] == duty]
+            for duty in ("holder", "free")}
+    pulls = {duty: sum(any(death["duty"] == duty for death in row["deaths"]) for row in rows) for duty in lost}
+    wakes = [death["wake"] for deaths in lost.values() for death in deaths if death["wake"] >= SHOCKWAVE_WIPE]
+    return [
+        f"heals ahead: {ends['cast']} cast, {ends['cast'] / minutes:.1f} a minute; {ends['through']} through,"
+        f" {ends['let go']} let go, {ends['broken']} broken; the hit would have left a median"
+        f" {f'{median(left)}%' if left else '-'}",
+        f"a cast heal under way at {share(*under['his'])} of his {under['his'][1]} hits of {BIG_HIT // 1000}k or more on"
+        f" his tank, {share(*under['free'])} of {under['free'][1]} on the free tank",
+        f"spike answers: {counted(spikes)}" + (f"; the tank a median {median(short) / 1000:.0f}k short" if short else ""),
+        f"saves: {counted(saves)}; {sum(row['doubled'][1] for row in rows)} of {sum(row['doubled'][0] for row in rows)}"
+        f" on top of another",
+        f"phase one deaths: his tank {len(lost['holder'])} in {pulls['holder']} of {len(rows)} pull(s), the free tank"
+        f" {len(lost['free'])} in {pulls['free']}, others {sum(row['others'] for row in rows)}"
+        f" ({sum(row['others'] for row in rows if row['winter'])} in pulls that reached the winter);"
+        f" {len(wakes)} Shockwave(s) killing {SHOCKWAVE_WIPE} or more within {TANK_DEATH_WAKE_MS // 1000} s of one,"
+        f" {sum(wakes)} dead",
+        f"the winter reached in {sum(row['winter'] for row in rows)} of {len(rows)}; paladin mana at phase one's end"
+        f" {f'{sum(mana) / len(mana):.0f}% on average, {min(mana):.0f}% at the lowest' if mana else '-'}",
+    ]
+
+
+def show_ahead(trace: Trace) -> None:
+    if refuse(trace, "AHEAD"):
+        return
+    row = ahead_row(trace)
+    for line in ahead_text([row]):
+        print(f"  {line}")
+    if row["healers"]:
+        print("  casts ahead by healer: " + ", ".join(f"{trace.name(guid)} {count}"
+                                                      for guid, count in row["healers"].most_common()))
+    saves = save_spans(trace)
+    for death in row["deaths"]:
+        near = ", ".join(f"{spell_name(trace, spell)} {(start - death['t']) / 1000:+.1f} s" for start, _, spell
+                         in saves.get(death["tank"], []) if death["t"] - SAVE_RECENT_MS <= start <= death["t"])
+        answers = sum(death["t"] - SPIKE_LOOK_MS <= rec["t"] <= death["t"] for rec in notes(trace, SPIKE))
+        healed = {None: "no big hit before it", True: "a heal under way", False: "no heal under way"}[death["healed"]]
+        print(f"    {clock(death['t'])}  {trace.name(death['tank'])}, {death['duty']}: {healed}; {answers} spike"
+              f" answer(s) in {SPIKE_LOOK_MS // 1000} s, saves {near or 'none'}; a Shockwave then killed {death['wake']}")
+
+
+def phase_one_seen(trace: Trace) -> bool:
+    return any(value == "one" for value, _, _ in icc.phase_steps(trace))
+
+
+def tank_lives(trace: Trace, duty: str, what: str) -> tuple[str, bool | None]:
+    if not phase_one_seen(trace):
+        return "phase one not reached", None
+    lost = [death for death in phase_one_deaths(trace)[0] if death["duty"] == duty]
+    return f"{len(lost)} death(s) of {what} in phase one", not lost
+
+
+def guide_holder_lives(trace: Trace) -> tuple[str, bool | None]:
+    return tank_lives(trace, "holder", "his tank")
+
+
+def guide_free_lives(trace: Trace) -> tuple[str, bool | None]:
+    return tank_lives(trace, "free", "the free tank")
+
+
+def guide_heals_ahead(trace: Trace) -> tuple[str, bool | None]:
+    his = [blow["healed"] for blow in tank_blows(trace) if blow["his"] and blow["duty"] == "holder"]
+    if not his:
+        return f"no hit of {BIG_HIT // 1000}k on his tank", None
+    return f"a cast heal under way at {share(sum(his), len(his))} of his {len(his)} hits", sum(his) >= UNDER_WAY_SHARE * len(his)
+
+
+def guide_death_wake(trace: Trace) -> tuple[str, bool | None]:
+    deaths = phase_one_deaths(trace)[0]
+    if not deaths:
+        return "no tank died in phase one", None
+    worst = max(death["wake"] for death in deaths)
+    return (f"the worst Shockwave within {TANK_DEATH_WAKE_MS // 1000} s of a tank's death killed {worst}",
+            worst < SHOCKWAVE_WIPE)
+
+
+def guide_paladin_mana(trace: Trace) -> tuple[str, bool | None]:
+    mana = paladin_mana(trace) if first_winter(trace) is not None else None
+    if mana is None:
+        return "no healing paladin alive at the winter", None
+    return f"{mana:.0f}% left at phase one's end", mana >= PALADIN_MANA_PCT
+
+
+def guide_single_saves(trace: Trace) -> tuple[str, bool | None]:
+    total, doubled = doubled_saves(trace)
+    if not total:
+        return "no save on a tank in phase one", None
+    return f"{doubled} of {total} saves on top of another", not doubled
+
+
+def guide_winter_reached(trace: Trace) -> tuple[str, bool | None]:
+    if not phase_one_seen(trace):
+        return "phase one not reached", None
+    seen = first_winter(trace) is not None
+    return "the winter reached" if seen else "the pull ended in phase one", seen
+
+
+def guide_raid_lives(trace: Trace) -> tuple[str, bool | None]:
+    if not phase_one_seen(trace):
+        return "phase one not reached", None
+    others = phase_one_deaths(trace)[1]
+    return f"{others} death(s) off the tanks in phase one", others <= RAID_DEATHS
+
+
 def aims_row(trace: Trace) -> dict:
     """What decisions 402, 403 and 410 are judged by, one pull."""
     first = first_winter(trace)
@@ -4393,7 +4716,7 @@ def aims_row(trace: Trace) -> dict:
             "help": sum(until - start for value, start, until in latch_spans(trace, "lk.help", end) if not off(value)),
             "up": shamblings_up(trace), "seventy": first, "born": len(born), "pulled": ranged_pulls(trace),
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
-            "pets": winter_pets(trace), "tolls": winter_tolls(trace)}
+            "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -4440,6 +4763,7 @@ def aims_text(rows: list[dict]) -> list[str]:
         if tolls:
             lines.append(f"{phase}, {len(tolls)} pull(s): {toll_text(tolls)}")
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
+    lines += ahead_text([row["ahead"] for row in rows])
     return lines
 
 
@@ -4547,6 +4871,14 @@ GUIDE = (
     ("409 floor", "0", guide_drops_over_floor),
     ("409 his dips", "0 on a dropped member", guide_his_dips),
     ("412 redirects", f"{REDIRECT_SHARE:.0%}", guide_winter_redirects),
+    ("413 holder", "0", guide_holder_lives),
+    ("413 free tank", "0", guide_free_lives),
+    ("413 ahead", f"{UNDER_WAY_SHARE:.0%}", guide_heals_ahead),
+    ("413 wake", f"under {SHOCKWAVE_WIPE}", guide_death_wake),
+    ("413 mana", f"{PALADIN_MANA_PCT:.0f}%", guide_paladin_mana),
+    ("413 saves", "0", guide_single_saves),
+    ("413 winter", "reached", guide_winter_reached),
+    ("413 raid", f"{RAID_DEATHS} or fewer", guide_raid_lives),
 )
 
 
@@ -4599,6 +4931,8 @@ SECTIONS = (
     ("frostmourne", "Harvest Soul duties, heroic bomb rules and hits", show_frostmourne),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("ahead", "phase one's heals cast ahead of a hit, spike answers and saves, each tank death, paladin mana",
+     show_ahead),
     ("aims", "trap steps, shard freezes, phase one Infest deaths, Shamblings up, when he crosses 70, ranged and pets in"
      " the first winter, each winter's tolls, Ice Burst deaths", show_aims),
     ("guide", "one line per guide tactic: its measured value against a stated threshold", show_guide),

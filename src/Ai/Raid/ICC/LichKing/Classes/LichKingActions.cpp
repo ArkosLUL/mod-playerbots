@@ -19,8 +19,10 @@
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingPets.h"
+#include "LichKingPredict.h"
 #include "LichKingRedirects.h"
 #include "LichKingRound.h"
+#include "LichKingSaves.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
 #include "LichKingWalks.h"
@@ -343,6 +345,41 @@ bool IccLichKingSplitHealAction::Execute(Event /*event*/)
     }
 
     return CastRaidThroughputHeal(botAI, target);
+}
+
+bool IccLichKingSpikeHealAction::Execute(Event /*event*/)
+{
+    SpikeAnswer answer;
+    Player* tank = GetLkSpikeHeal(botAI, answer);
+    if (!tank)
+        return false;
+
+    bool const cast = botAI->CanCastSpell(answer.spell, tank) && botAI->CastSpell(answer.spell, tank);
+    if (!cast && !CastRaidThroughputHeal(botAI, tank))
+        return false;
+
+    botAI->MarkHealAhead();
+    NoteLkSpikeHeal(botAI, answer);
+    return true;
+}
+
+bool IccLichKingHealAheadAction::Execute(Event /*event*/)
+{
+    HealAhead plan;
+    bool hold = false;
+    Player* target = GetLkHealAhead(botAI, plan, hold);
+    if (!target)
+        return false;
+
+    if (hold)
+        return true;
+
+    if (!botAI->CanCastSpell(plan.spell, target) || !botAI->CastSpell(plan.spell, target))
+        return false;
+
+    botAI->MarkHealAhead();
+    NoteLkHealAhead(botAI, plan);
+    return true;
 }
 
 bool IccLichKingBeaconAction::Execute(Event /*event*/)

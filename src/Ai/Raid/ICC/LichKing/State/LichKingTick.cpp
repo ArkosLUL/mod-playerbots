@@ -24,8 +24,10 @@
 #include "LichKingHelp.h"
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
+#include "LichKingPredict.h"
 #include "LichKingRedirects.h"
 #include "LichKingRound.h"
+#include "LichKingSaves.h"
 #include "LichKingSight.h"
 #include "LichKingSpirits.h"
 #include "LichKingStack.h"
@@ -565,6 +567,7 @@ void TickLkEncounter(PlayerbotAI* botAI)
 
     Scan(st, boss, now);
     RefreshDuties(st, bot, boss, now);
+    UpdatePrediction(st, bot, boss, now);
     if (live)
         IccLichKingPhase(bot, boss);
 

@@ -548,6 +548,7 @@ public:
     void SpellInterrupted(uint32 spellid);
     int32 CalculateGlobalCooldown(uint32 spellid);
     void RequestSpellInterrupt();
+    void MarkHealAhead();
     void RemoveAura(std::string const name);
     void RemoveShapeshift();
     void WaitForSpellCast(Spell* spell);
@@ -741,6 +742,9 @@ protected:
     Position jumpDestination = Position();
     uint32 nextTransportCheck = 0;
     bool spellInterruptRequested = false;
+    Spell const* healAhead = nullptr;
+    uint32 healAheadMs = 0;
+    uint32 healAheadForMs = 0;
 };
 
 #endif

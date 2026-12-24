@@ -352,6 +352,9 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
     if (!currentSpell)
         currentSpell = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
 
+    if (healAhead && (healAhead != currentSpell || getMSTimeDiff(healAheadMs, getMSTime()) > healAheadForMs))
+        healAhead = nullptr;
+
     if (currentSpell)
     {
         if (currentSpell->getState() == SPELL_STATE_PREPARING)
@@ -412,7 +415,7 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
 
                 // Interrupt if target ally has full health (heal by other member). A heal absorb keeps
                 // its target reading full, and the heal is what eats the absorb.
-                if (isHeal && isSingleTarget && spellTarget && spellTarget->IsFullHealth() &&
+                if (isHeal && isSingleTarget && spellTarget && spellTarget->IsFullHealth() && !healAhead &&
                     !spellTarget->HasAuraType(SPELL_AURA_SCHOOL_HEAL_ABSORB))
                 {
                     bot->InterruptSpell(currentSpell->GetCurrentContainer());
@@ -4535,6 +4538,14 @@ void PlayerbotAI::RequestSpellInterrupt()
 
     if (bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
         spellInterruptRequested = true;
+}
+
+void PlayerbotAI::MarkHealAhead()
+{
+    Spell* currentSpell = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    healAhead = currentSpell && currentSpell->getState() == SPELL_STATE_PREPARING ? currentSpell : nullptr;
+    healAheadMs = getMSTime();
+    healAheadForMs = healAhead ? static_cast<uint32>(std::max(0, currentSpell->GetCastTimeRemaining())) : 0;
 }
 
 bool PlayerbotAI::IsInterruptableSpellCasting(Unit* target, std::string const spell)

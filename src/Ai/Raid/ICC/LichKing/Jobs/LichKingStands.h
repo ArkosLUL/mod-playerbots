@@ -13,6 +13,7 @@
 
 namespace IccLichKing
 {
+bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Position const& from);
 void AssignWinterSlots(LkState& st, std::vector<Player*> const& members);
 bool IsSphereGuard(LkState const& st, Player* bot);
 void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now);
