@@ -195,9 +195,9 @@ state. A job keeps the code that writes its slice as a function taking `State&` 
 pblint enforces the shape: `boss-namespace` (also a function defined twice in a folder's namespace:
 pb-check never links), `boss-shape` (no `mutable`, no `const_cast`) and `boss-layout` (each file
 where the layout puts it, no include with a path) in a boss folder,
-`state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in those four
-raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default `HEAD`;
-`merge-lane.sh` passes the merge-base) fails. Setter call sites are reviewed by hand.
+`state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in the raids
+`SHAPE_RAIDS` lists: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default
+`HEAD`; `merge-lane.sh` passes the merge-base) fails. Setter call sites are reviewed by hand.
 
 ## Priority conventions
 
@@ -508,8 +508,9 @@ entry a reset just erased.
 - **Testing:** `tools/nativetest/run.sh` builds `tools/nativetest/*_test.cpp` in the build image under
   ThreadSanitizer, without the core, so the header must stay std-only.
 
-Not migrated, on purpose: Naxx (upstream still edits `NaxxBossHelper.h`). **Known gap:** BT, SSC, SWP, Hyjal, Mag, Kara, TK and ZA
-share unlocked `extern` maps across instances, a data race once two raids run at once. Move them here when touched.
+Not migrated, on purpose: Naxx (upstream still edits `NaxxBossHelper.h`). **Known gap:** BT, SSC,
+SWP, Hyjal, Mag, Kara, TK and ZA share unlocked `extern` maps across instances, a data race once two
+raids run at once. Move them here when touched.
 
 ## Raid cheats are on by default
 

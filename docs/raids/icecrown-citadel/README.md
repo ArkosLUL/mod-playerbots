@@ -51,8 +51,7 @@ Raid-wide parts:
   Prince trash hook and the RaidObs name table, registered by `AddSC_IcecrownBotScripts` from
   `src/Script/Playerbots.cpp`; it also calls each stem's own `AddSC_Icc<Stem>BotScripts` (Blood-Queen,
   Festergut, Gunship, Putricide), which registers that stem's hooks and lists.
-- Umbrellas `ICCActions.h`, `ICCTriggers.h`, `ICCMultipliers.h` include
-  every stem; `RS/RSMultipliers.cpp` includes `ICCActions.h`.
+- Umbrellas `ICCActions.h`, `ICCTriggers.h`, `ICCMultipliers.h` include every stem.
 
 **Gates.** An encounter's definition carries its slug from the table below as trace name. A boss
 definition takes `BossStateGate` with its `IccEncounterId` (Svalna 9): open and live while that boss

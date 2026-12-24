@@ -76,7 +76,9 @@ Every per-encounter ToC trigger name leads with one, so a new ToC encounter pref
 swing`, `icc opener redirect` and `icc resistance aura` lead with none and never fold. Each other ICC
 node sits behind its encounter's `BossStateGate` or `UnitGate`; the gauntlet and the Blood Prince
 trash own no trigger, so their pulls fold every one. `OS_PREFIXES` holds the Obsidian Sanctum's four
-slugs, each its own prefix; the raid-wide `os opener …` nodes lead with none.
+slugs, each its own prefix; the raid-wide `os opener …` nodes lead with none. `RS_PREFIXES` holds the
+Ruby Sanctum's: `rs baltharus`, `rs saviana`, `rs zarithrian`, `rs halion`. `rs trash …` leads with
+none and reads NEVER on a boss pull, its gate being shut then.
 
 **The fight supplies the point, `geometry.py` the rest.** `--from` names a `const Position`, in any
 initialiser form, declared anywhere under `src/Ai/Raid/`, and `--band` a `constexpr float` radius
@@ -123,7 +125,8 @@ A key's boss comes from its prefix. `NOTE_PREFIXES` decides alone where it has a
 the table is also what keeps `anub` off Naxx's `anub-rekhan`. Every ICC contract prefix has a row,
 built from `ICC_KEY_PREFIXES` so none claims another raid's slug by initials: `sg` covers Sindragosa
 and her gauntlet, `bpc` the council and its trash, and `icc` every ICC slug; `os` matches all four
-Obsidian Sanctum slugs. Any other prefix
+Obsidian Sanctum slugs. `bal`, `sav`, `zar` and `hal` name the Ruby Sanctum's bosses, and `rs`
+matches all four. Any other prefix
 matches as the slug spelled out (`thorim`), its initials (`fl`) or its first word (`yogg`). The
 declared set is parsed from `src/`, call sites wrapped across lines included; a hand-kept key list
 goes wrong in both directions within a week, so never keep one beside the parse.
@@ -671,8 +674,8 @@ it for something that happens once and is in no other stream.
 
 Everything above this section is raid-agnostic and already covers every instance map — only the `note`
 stream needs per-raid wiring, because only the encounter code knows what an assignment is. Converted:
-Ulduar, Trial of the Crusader, Black Temple, Obsidian Sanctum, Onyxia. Still bare: Hyjal, Tempest
-Keep and SSC (upstream's rewrites replaced the converted code), ICC's `IccInstanceState`
+Ulduar, Trial of the Crusader, Black Temple, Obsidian Sanctum, Ruby Sanctum, Onyxia. Still bare:
+Hyjal, Tempest Keep and SSC (upstream's rewrites replaced the converted code), ICC's `IccInstanceState`
 (`std::map`, needs an ordered container variant), SWP's instance-keyed nested maps (the inner map
 must be default-constructible, which a kind-carrying container is not), and Naxx's function-local
 statics. Timestamps, thresholds and caches are left bare on purpose.

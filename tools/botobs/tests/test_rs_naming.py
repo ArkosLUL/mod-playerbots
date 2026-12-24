@@ -30,11 +30,13 @@ CLASS_OPEN = re.compile(r"^class (\w+)\b")
 NAME_CONSTANT = re.compile(r'static constexpr char const\* Name = "([^"]+)"')
 ROW_TRIGGER_CLASS = re.compile(r"\bNode<\s*(\w+)\s*(?:,|>)")
 KEY = re.compile(r'"((?:bal|sav|zar|hal|rs)\.[a-z]+)"')
+READER_KEY = re.compile(r'^\w+_KEY = "((?:bal|sav|zar|hal)\.[a-z]+)"', re.M)
 BOSS_STATE_SLUG = re.compile(r'\{RS_BOSS_\w+, "([a-z-]+)"\}')
 
 KEY_OWNERS = {
     "bal": "baltharus-the-warborn", "sav": "saviana-ragefire", "zar": "general-zarithrian", "hal": "halion",
 }
+READERS = [BOTOBS / "bosses" / f"{slug.replace('-', '_')}.py" for slug in KEY_OWNERS.values()]
 FOLDER_PREFIXES = {"Baltharus": "bal", "Saviana": "sav", "Zarithrian": "zar", "Halion": "hal", "Trash": "rs"}
 
 
@@ -112,6 +114,14 @@ class Keys(unittest.TestCase):
         declared = declared_keys()
         for prefix in KEY_OWNERS:
             self.assertIn(f"{prefix}.phase", declared)
+
+    def test_every_key_a_reader_reads_is_declared(self):
+        declared = declared_keys()
+        for path in READERS:
+            keys = READER_KEY.findall(text_of(path))
+            self.assertTrue(keys, path.name)
+            for key in keys:
+                self.assertIn(key, declared, path.name)
 
 
 if __name__ == "__main__":

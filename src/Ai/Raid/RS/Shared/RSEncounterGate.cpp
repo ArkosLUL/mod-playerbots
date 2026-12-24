@@ -12,7 +12,7 @@
 
 bool RsTrashGateOpen(PlayerbotAI* botAI, uint32 /*encounterId*/)
 {
-    Player* bot = botAI->GetBot();
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
     InstanceScript* instance = bot ? bot->GetInstanceScript() : nullptr;
     return !instance || !instance->IsEncounterInProgress();
 }

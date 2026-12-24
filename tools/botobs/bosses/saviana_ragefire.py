@@ -13,8 +13,8 @@
 What the generic views miss here:
 
 - **`sav.phase` is her react state**, passive from takeoff to landing. The bots go by `IsLevitating`
-  instead, `sav.levitating` here, and she can hover on the ground: a gap between the two is time the
-  bots spent in the wrong phase.
+  instead, `sav.levitating` here, which the core also rewrites from her height as she moves: a gap
+  between the two is time the bots spent in the wrong phase.
 - **A blast is 74456 landing on a player when the beacon ends.** Everyone it lands on burns those
   around him, so a bystander caught is one more source and not one more hit.
 - **`sav.beacon` and `sav.airslot` are slots counted from 1**, `0` a slot given up. Two carriers on
