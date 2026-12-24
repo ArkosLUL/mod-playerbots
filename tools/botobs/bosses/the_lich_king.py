@@ -141,7 +141,8 @@ What the generic views miss here:
   goes to the target of its last Misdirection cast, a Tricks of the Trade window opens with the buff on its
   recipient. Windows count by recipient, `holder` for the tank `lk.tank` held at `1`. A turn is him, a
   Shambling or a Raging Spirit leaving one member for a window's recipient from 0.5 s before it opens to
-  1.5 s after it closes.
+  1.5 s after it closes. `412 redirects` counts the winter spirits and Shamblings a hunter shot under its own
+  window: its `lk.target` reads `redirect N` while the window is open.
 - **`--spirits` reads victims off the snapshots**: per Raging Spirit how long until a tank first held it,
   how long until `lk.target` first handed it to a DPS bot and to how many, each time it left a live tank
   for another member (by that member's role; a tank alive reads off its snapshot health), and its last
@@ -483,6 +484,7 @@ TRAP_PLACE_YD = 10.5
 PLACE_YD = 5.0
 PILE_YD = 10.0
 PLACE_SHARE = 0.75
+REDIRECT_SHARE = 0.6
 PLACE_OPEN_MS = 15000
 PLACE_WALK_MS = 8000
 WAVE_MS = 60000
@@ -3157,6 +3159,40 @@ def guide_spirit_redirects(trace: Trace) -> tuple[str, bool | None]:
     return f"{onto} onto a spirit's tank, in {covered} of {len(judged)} winter(s)", covered == len(judged)
 
 
+def winter_redirects(trace: Trace) -> dict[int, int]:
+    """Per winter spirit or Shambling a hunter's Misdirection window was spent on: when the first one opened."""
+    windows = [window for window in redirect_rows(trace) if window["spell"] == "Misdirection"
+               and trace.role(window["recipient"]) == "tank"]
+    out: dict[int, int] = {}
+    for guid, spans in spans_of(trace, "lk.target").items():
+        for value, start, stop in spans:
+            unit = unit_of(trace, value.partition(" ")[2]) if rule_of(value) == "redirect" else None
+            opened = [window["start"] for window in windows if window["caster"] == guid
+                      and window["start"] < stop and start < window["stop"]]
+            if unit is not None and opened:
+                out[unit] = min([out.get(unit, opened[0]), *opened])
+    return out
+
+
+def guide_winter_redirects(trace: Trace) -> tuple[str, bool | None]:
+    hunters = {guid for guid in roster_guids(trace) if class_of(trace, guid) == "hunter"}
+    if not hunters:
+        return "no hunter", None
+    alive = alive_check(trace, hunters)
+    winters = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value in WINTERS]
+    seen = {unit: samples[0][0] for unit, samples in spirit_samples(trace).items()
+            if any(start <= samples[0][0] < stop for start, stop in winters)
+            and any(alive(guid, samples[0][0]) for guid in hunters)}
+    shot = winter_redirects(trace)
+    adds = sum(trace.entries.get(unit) == SHAMBLING_HORROR for unit in shot)
+    if not seen:
+        return f"no winter spirit with a hunter alive; {adds} Shambling(s)", None
+    after = [(shot[unit] - when) / 1000 for unit, when in seen.items() if unit in shot]
+    late = f", a median {median(after):.1f} s after it appeared" if after else ""
+    return (f"{len(after)} of {len(seen)} winter spirits shot under a hunter's Misdirection{late};"
+            f" {adds} Shambling(s)"), len(after) >= REDIRECT_SHARE * len(seen)
+
+
 def ring_spots(trace: Trace) -> dict[str, list[tuple[tuple[float, float], int, int]]]:
     """Per camp line, every place it held in order: `((x, y), from, until)`."""
     end = icc.pull_end(trace)
@@ -4510,6 +4546,7 @@ GUIDE = (
     ("409 drops", "every one, 0 acted, 0 back up", guide_drops),
     ("409 floor", "0", guide_drops_over_floor),
     ("409 his dips", "0 on a dropped member", guide_his_dips),
+    ("412 redirects", f"{REDIRECT_SHARE:.0%}", guide_winter_redirects),
 )
 
 

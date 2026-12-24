@@ -24,6 +24,7 @@
 #include "LichKingHelp.h"
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
+#include "LichKingRedirects.h"
 #include "LichKingRound.h"
 #include "LichKingSight.h"
 #include "LichKingSpirits.h"
@@ -273,6 +274,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignStuns(st, bot, members, now);
     AssignSilence(st, members);
     AssignWinterSlots(st, members);
+    AssignRedirects(st, bot, members, now);
     ApplyHeroicBuffs(st, bot, boss, members);
 }
 

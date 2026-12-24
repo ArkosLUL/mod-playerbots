@@ -250,6 +250,9 @@ reader now leaves it out.
 6. *Reader and sheet*: 410's figures per winter in `--winters` and summed in
    `--aims`; `fightmodel.py static` prints a CONE_LINE spell as a strip.
 
+7. *Hunters* (412, `LichKingRedirects`, added after the review): one hunter's
+   Misdirection on each fresh Shambling, then each spirit, rooted ones too.
+
 Gone: the clusters, seats and spirit spots, the 28 yd spirit walk.
 
 **Fixed in review**, none of it met by a bot raid with both tanks up:
@@ -280,7 +283,8 @@ outward; one fetched among the groups is the open risk.
 | to the strip | 14; 1 | 29; 1 | 14 or fewer at 25h |
 | second winter 25n: spirits, Ice Burst | 66, 8 in 14 | 32, 2 in 8 | no more a pull |
 
-And `409 drops` and `409 his dips` 0 with a dropped member.
+And `409 drops` and `409 his dips` 0 with a dropped member, `412 redirects` 60% or
+more (0 of 5 in two pulls of `0a1cfda74`).
 
 **Back out:**
 
@@ -288,6 +292,8 @@ And `409 drops` and `409 his dips` 0 with a dropped member.
   fourth one, asked first.
 - *4* (18 yd): leftover Shamblings alive into phase two up from 4 of 22 at 25h
   with Ice Burst deaths not down: guards only again.
+- *7*: spheres bursting on a group up while `lk.target` shows hunters on `redirect`:
+  Shamblings only, spirits left to the taunt.
 - *5*: a dropped member read under the platform and alive 16 s later: end the
   slide at the first ground.
 

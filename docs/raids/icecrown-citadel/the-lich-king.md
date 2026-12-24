@@ -375,8 +375,16 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   Splash (`lk.addbrake`), and in any phase on a Raging Spirit a tank holds (`lk.spiritbrake`). A DPS bot is
   also braked on a spirit until it settles, a tank player its victim in its melee reach (then within
   8 yd) for 3 s, a new victim restarting the count, while a bot tank can take it: in a winter either
-  spirit tank, else the free tank (`lk.spiritwait`). Outside winters a braked bot's pets and
+  spirit tank, else the free tank (`lk.spiritwait`). A hunter's open Misdirection window lifts the
+  brake on the unit it is for (Winter Misdirection). Outside winters a braked bot's pets and
   guardians leave a unit it is braked on, cast dropped, for its pick, else follow it.
+- **Winter Misdirection** (`LichKingRedirects`): each emerged Shambling its tank hasn't held 3 s, then
+  each spirit its spirit tank hasn't settled, rooted ones included (threat built during the root picks
+  its first victim), gets one hunter: Misdirection ready, unit in sight, within 30 yd and past melee
+  range; no sphere guard if another can, then the nearest to the tank. It casts on that tank and shoots
+  the unit (`lk.target` `redirect`) until 1 s before the 4 s window closes, its pet staying off. A unit
+  gets no second window for 15 s. Rogues use Tricks of the Trade within 20 yd once the tank holds their
+  spirit or Shambling.
 - **Tank buttons** (`lk.defensive`, `lk.humancall`): the holder at 15 Plague Siphon stacks and each
   Soul Reaper, the free tank on an Enrage on it no hunter, stun or called stun answers, heroic: any
   tank with an unstunned Frenzied Shambling on it, the holder under 70%, any other tank under 40%,
@@ -464,7 +472,8 @@ bucket, siphoner, Vile Spirit, warden, Wicked Spirit), and inside Frostmourne no
 on a vehicle or under Harvest Soul's stun. Winters: the free tank (Spirit tanks) a loose Shambling
 (`loose`; its own first until that one is in melee reach), one emerging (`emerge`), its own lowest
 (`leftover`), then, like the other spirit tank, its spirit, last a ghoul; DPS him in reach while he
-walks to C, before the Quake and his cast (`walkback`); sphere guards, and in the second winter
+walks to C, before the Quake and his cast (`walkback`); a hunter the unit its Misdirection window is
+for (`redirect`); sphere guards, and in the second winter
 every ranged DPS, the sphere in sight within 30 yd nearest its target, then a spirit, Shambling or
 ghoul in that reach; the first winter's other ranged a sphere within 18 yd of its target, a
 Shambling, a spirit, a ghoul, then any sphere; melee DPS the held spirit or leftover, then any;
@@ -667,7 +676,8 @@ Source, then the choice:
   killed 47; 25H: him onto a melee 23 times, in 18 of 30 pulls before 0:20): redirects go only onto
   the holder, while the caster's pick is him. AG (plan decision 228; 25N on `50b75b0cb`: a spirit's
   first DPS hit came a median 12.6 s after it appeared): in a winter also onto a Raging Spirit's tank,
-  from the hunter or rogue attacking that spirit, so the tank leads before the brake bites.
+  so the tank leads before the brake bites. The user (plan decision 412; `0a1cfda74`: hunters waited
+  until the tank held the spirit, and never helped with a winter Shambling): Winter Misdirection.
 - The user (plan decision 47), WH (a Power Word: Shield blanket before each Infest), `--infest` on
   `f89dd28f9` (25H: Infest killed 354 in phase one, 5-12 a cast at the third and fourth, 0.6-3.2
   members shielded at each hit): priest bots shield before each phase one Infest at every
@@ -907,7 +917,7 @@ Record-only, `EnableICCBuffs`, heroic: `lk.heroicbuff` (every member), `lk.empow
   (`--tanks`).
 - An Ice Sphere's target in the middle group or on a spur has no step to take, so a sphere not
   killed in time bursts on a whole group (`--winters`).
-- 10-man has no hunter or rogue in any design, so no spirit redirect there.
+- 10-man has no hunter or rogue in any design, so no winter redirect there.
 - One tank player: Shamblings run loose on whomever they pick, every Raging Spirit lands on the lone
   bot tank, and nobody swaps on Soul Reaper (see Decisions).
 - Gnaw through the ghoul and Intimidation's pet stun are untested (`--adds`).
@@ -1234,7 +1244,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag, split and drops, Soul Reap
 | `lk.vile` | per bot | `soak`, `trap`, `sacrifice`, `none` |
 | `lk.harvest` | per victim, normal | `warden`, `kick`, `heal`, `dispel`, `none` |
 | `lk.bombdodge` | per bot, heroic Frostmourne | the leader's `safe`, `dodge`, `stuck`; `none` |
-| `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `siphon`, `vile`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
+| `lk.target` | per bot | rule and unit: `skull`, `outro`, `valkyr`, `siphon`, `vile`, `warden`, `wicked`, `frostmourne`, `held`, `brake`, `winter`, `sphere`, `spirit`, `spiritbrake`, `leftover`, `walkback`, `redirect`, `boss`, `infeststop`, `emerge`, `loose`, `add`, `frenzy`, `help`, `none` |
 | `lk.defensive`, `lk.humancall` | per tank | the button, `idle`; the call to a human tank |
 
 Change-only per bot; units are guid counters. Traces before plan decision 323 also carry `lk.focus`
@@ -1342,7 +1352,8 @@ samples or less; it also gives the share with her past 41 yd from C), then decis
 drop, none up again before the outro's mass resurrection, a priest's Spirit of Redemption left
 out), `409 floor` (none let go over floor dead
 under it) and `409 his dips` (him never under the floor in phase two within 20 s of a drop with the
-dropped member as his victim). Without `lk.drop` (a real player, builds before it) a release is read
+dropped member as his victim), then `412 redirects` (60% of the winter spirits seen with a hunter alive
+shot under its own Misdirection window; it also counts the Shamblings). Without `lk.drop` (a real player, builds before it) a release is read
 off the snapshots, past the edge from 58 yd of C. A death within 16 s of `fall` is named "dropped past the edge by a Val'kyr" in the window
 report (`death_mechanics`) and left out of the Infest, Soul Shriek, spirit, reaper taker and `232 spurs`
 counts; `--valkyrs` lists each member let go. Besides the probes it counts

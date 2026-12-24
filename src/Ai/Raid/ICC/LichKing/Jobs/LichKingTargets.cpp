@@ -14,6 +14,7 @@
 
 #include "Creature.h"
 #include "LichKingHelp.h"
+#include "LichKingRedirects.h"
 #include "LichKingSight.h"
 #include "LichKingSpirits.h"
 #include "LichKingStands.h"
@@ -165,6 +166,12 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
     {
         rule = "walkback";
         return boss;
+    }
+
+    if (Unit* unit = RedirectPick(st, bot))
+    {
+        rule = "redirect";
+        return unit;
     }
 
     LkBotState const* bs = BotOf(st, bot);

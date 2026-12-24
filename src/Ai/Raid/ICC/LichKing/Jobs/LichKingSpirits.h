@@ -32,8 +32,6 @@ AddInfo const* HeldLeftover(LkState const& st, Player* bot);
 void AssignSpirits(LkState& st, Player* bot);
 Position GapStand(LkState const& st, LkBotState& bs, Player* bot, std::string& note);
 bool MeleeSpiritStand(LkState const& st, Player* bot, Position& out);
-Player* GetLkSpiritRedirectTank(PlayerbotAI* botAI);
-bool IsLkSpiritRedirectDue(PlayerbotAI* botAI);
 }
 
 #endif

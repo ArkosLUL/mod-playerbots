@@ -12,6 +12,7 @@
 #include "CharmInfo.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "LichKingRedirects.h"
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
@@ -68,7 +69,8 @@ bool MayAttack(LkState const& st, Player* bot, Creature* minion, Unit* unit)
 {
     LkBotState const* bs = BotOf(st, bot);
     Creature* foe = unit ? unit->ToCreature() : nullptr;
-    if (!foe || !foe->IsAlive() || (bs && bs->brakedAdds.count(foe->GetGUID())) || !bot->IsValidAttackTarget(foe))
+    if (!foe || !foe->IsAlive() || (bs && bs->brakedAdds.count(foe->GetGUID())) ||
+        OpenRedirectOn(st, bot) == foe->GetGUID() || !bot->IsValidAttackTarget(foe))
         return false;
 
     switch (foe->GetEntry())

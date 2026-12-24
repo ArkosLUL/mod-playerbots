@@ -111,6 +111,12 @@ struct TrapInfo
     uint32 seenMs = 0;
 };
 
+struct RedirectDuty
+{
+    ObjectGuid unit;
+    ObjectGuid tank;
+};
+
 struct TauntDuty
 {
     char const* rule = nullptr;
@@ -279,6 +285,8 @@ struct LkState
     std::vector<ObjectGuid> spiritTanks;
     std::unordered_map<ObjectGuid, ObjectGuid> spiritTank;
     std::unordered_map<ObjectGuid, uint8> winterGap;
+    std::unordered_map<ObjectGuid, RedirectDuty> redirects;
+    std::unordered_map<ObjectGuid, uint32> redirected;
 
     std::unordered_set<ObjectGuid> carriers;
     std::unordered_map<ObjectGuid, CureDuty> cures;

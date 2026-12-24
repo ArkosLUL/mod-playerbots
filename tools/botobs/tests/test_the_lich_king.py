@@ -1479,7 +1479,8 @@ class Guide(unittest.TestCase):
             "  -\n"
             "    409 floor     nobody dropped over floor  [0]  -\n"
             "    409 his dips  0 dip(s) of his under the floor, 0 with a dropped member as his victim"
-            "  [0 on a dropped member]  PASS\n"))
+            "  [0 on a dropped member]  PASS\n"
+            "    412 redirects no hunter  [60%]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1879,6 +1880,22 @@ class GuideDecisions(unittest.TestCase):
             tricks(65000, SHIV, BULWARK), tricks(305000, SHIV, BASTION)]
         self.assertEqual(guide_line(records, "228 redirects"),
                          "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
+
+    def test_a_winter_spirit_shot_under_a_hunters_misdirection_passes(self):
+        records = with_class(guide_pull(), SHIV, 3) + spirits_on(BULWARK, BASTION) + [
+            cast(65500, SHIV, 34477, BULWARK), note(65600, SHIV, "lk.target", tag("redirect", RAGING)),
+            proc(67000, SHIV, 35079, SHIV), note(70200, SHIV, "lk.target", "spiritbrake")]
+        self.assertEqual(guide_line(records, "412 redirects"),
+                         "    412 redirects 1 of 1 winter spirits shot under a hunter's Misdirection, a median 2.0 s"
+                         " after it appeared; 0 Shambling(s)  [60%]  PASS")
+
+    def test_a_misdirection_spent_on_another_target_does_not_count(self):
+        records = with_class(guide_pull(), SHIV, 3) + spirits_on(BULWARK, BASTION) + [
+            cast(65500, SHIV, 34477, BULWARK), note(65600, SHIV, "lk.target", tag("spirit", RAGING)),
+            proc(67000, SHIV, 35079, SHIV)]
+        self.assertEqual(guide_line(records, "412 redirects"),
+                         "    412 redirects 0 of 1 winter spirits shot under a hunter's Misdirection; 0 Shambling(s)"
+                         "  [60%]  FAIL")
 
     def test_ghouls_on_the_free_tank(self):
         records = guide_pull() + [unit_row(31000, GHOUL, 495.0, -2120.0, victim=SHIV),

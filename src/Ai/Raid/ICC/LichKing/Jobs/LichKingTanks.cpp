@@ -19,6 +19,7 @@
 #include "ICCSharedHelpers.h"
 #include "LichKingClock.h"
 #include "LichKingControl.h"
+#include "LichKingRedirects.h"
 #include "LichKingSpirits.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -809,6 +810,7 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
     bool waiting = false;
     if (IsRaidDpsBot(bot))
     {
+        ObjectGuid const redirected = OpenRedirectOn(st, bot);
         auto const over = [&](ObjectGuid const& guid)
         {
             Creature* unit = CreatureOf(bot, guid);
@@ -823,7 +825,7 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
         };
 
         for (AddInfo const& add : st.adds)
-            if (KillableShambling(add) && over(add.guid))
+            if (add.guid != redirected && KillableShambling(add) && over(add.guid))
             {
                 braked.insert(add.guid);
                 shambling = true;
@@ -832,7 +834,7 @@ void UpdateBrake(LkState& st, LkBotState& bs, Player* bot, Creature* boss)
         bool const taker = IsWinter(st.phase) ? !st.spiritTanks.empty() : static_cast<bool>(st.freeTank);
         for (SpiritInfo const& info : st.spirits)
         {
-            if (!info.inCombat)
+            if (!info.inCombat || info.guid == redirected)
                 continue;
 
             if (over(info.guid))

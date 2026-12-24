@@ -354,36 +354,4 @@ bool MeleeSpiritStand(LkState const& st, Player* bot, Position& out)
     out = AtRadius(inner, std::max(LK_CENTER.GetExactDist2d(inner), RING_INNER + 0.5f));
     return true;
 }
-
-Player* GetLkSpiritRedirectTank(PlayerbotAI* botAI)
-{
-    LkState const* st = LiveStateOf(botAI);
-    Player* bot = botAI->GetBot();
-    uint8 const cls = bot->getClass();
-    if (!st || !IsWinter(st->phase) || (cls != CLASS_HUNTER && cls != CLASS_ROGUE) || !IsLkDutyBot(bot) ||
-        UnableToAct(bot))
-        return nullptr;
-
-    Unit* pick = GetLkTarget(botAI);
-    if (!pick || pick->GetEntry() != NPC_LK_RAGING_SPIRIT)
-        return nullptr;
-
-    auto const itr = st->spiritTank.find(pick->GetGUID());
-    Unit* victim = pick->GetVictim();
-    if (itr == st->spiritTank.end() || !victim || victim->GetGUID() != itr->second)
-        return nullptr;
-
-    Player* tank = victim->ToPlayer();
-    if (!tank || tank == bot || (cls == CLASS_ROGUE && !bot->IsWithinDistInMap(tank, TRICKS_RANGE)))
-        return nullptr;
-
-    return tank;
-}
-
-bool IsLkSpiritRedirectDue(PlayerbotAI* botAI)
-{
-    Player* tank = GetLkSpiritRedirectTank(botAI);
-    char const* spell = botAI->GetBot()->getClass() == CLASS_ROGUE ? "tricks of the trade" : "misdirection";
-    return tank && botAI->CanCastSpell(spell, tank);
-}
 }

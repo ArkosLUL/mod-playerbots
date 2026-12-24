@@ -19,8 +19,8 @@
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingPets.h"
+#include "LichKingRedirects.h"
 #include "LichKingRound.h"
-#include "LichKingSpirits.h"
 #include "LichKingTanks.h"
 #include "LichKingTraps.h"
 #include "LichKingWalks.h"
@@ -215,11 +215,7 @@ Player* IccLichKingShamblingRedirectAction::GetRedirectTank() { return GetLkSham
 
 Unit* IccLichKingShamblingRedirectAction::GetThreatDumpTarget() { return GetLkShamblingDumpTarget(botAI); }
 
-Unit* IccLichKingSpiritRedirectAction::GetThreatDumpTarget()
-{
-    Unit* pick = GetLkSpiritRedirectTank(botAI) ? GetLkTarget(botAI) : nullptr;
-    return pick && pick->GetEntry() == NPC_LK_RAGING_SPIRIT ? pick : nullptr;
-}
+Unit* IccLichKingSpiritRedirectAction::GetThreatDumpTarget() { return nullptr; }
 
 bool IccLichKingInfestShieldAction::Execute(Event /*event*/)
 {
