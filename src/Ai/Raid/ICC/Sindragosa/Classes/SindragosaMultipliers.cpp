@@ -206,7 +206,7 @@ float IccSindragosaTombMultiplier::GetValue(Action* action)
                 return 0.0f;
 
     if (kind.flags & KIND_SPLASH)
-        return SgSplashesHeldTomb(_held,
+        return SgSplashesHeldTomb(_held, kind.shape.info,
                                   kind.shape.atCaster || !target ? bot->GetPosition() : target->GetPosition(),
                                   kind.shape.radius)
                    ? 0.0f

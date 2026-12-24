@@ -348,6 +348,8 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     AssignHealers(st, members, boss);
     UpdateNewestTomb(st);
     UpdateTombBreak(st, bot, members, now);
+    UpdateTombHands(st, bot, members, now);
+    UpdateCleaveStand(st, bot, boss);
     UpdateBuffetTick(st, members, boss, now);
     CutLateCasts(st, members, boss, now);
     UpdateMeleeTombs(st, boss);

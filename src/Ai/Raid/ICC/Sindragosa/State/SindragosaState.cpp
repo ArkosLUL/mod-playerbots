@@ -84,7 +84,10 @@ Position const& HealerStand(SgState const& st)
 
 Position const& MeleeStand(SgState const& st)
 {
-    return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastMelee : st.stands.melee;
+    if (st.phase != IccSindragosaPhaseId::Last)
+        return st.stands.melee;
+
+    return st.stands.cleaveOpen ? st.stands.lastCleave : st.stands.lastMelee;
 }
 
 Position const& HolderHealerStand(SgState const& st)

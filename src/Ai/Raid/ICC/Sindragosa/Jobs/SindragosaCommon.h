@@ -88,7 +88,8 @@ constexpr Polar STAND_RANGED{0.0f, 30.0f};
 constexpr Polar STAND_HEALER{348.31f, 29.61f};
 constexpr Polar STAND_HOLDER_HEALER{324.46f, 34.41f};
 constexpr Polar COLD_ESCAPES[] = {{0.0f, 30.0f}, {20.0f, 30.0f}, {40.0f, 31.0f}};
-constexpr Polar LAST_TOMB{333.0f, 20.0f};
+constexpr Polar LAST_TOMB{338.0f, 19.0f};
+constexpr Polar LAST_CLEAVE{3.0f, 19.0f};
 constexpr Polar TAIL_SMASH{90.0f, 20.0f};
 constexpr float TAIL_KEEP = 23.0f;
 constexpr float COLD_RANGE = 29.5f;
@@ -101,8 +102,8 @@ struct TombHide
 };
 
 constexpr TombHide MELEE_HIDE{3.0f, 4.0f};
-constexpr TombHide RANGED_HIDE{3.0f, 8.0f};
-constexpr TombHide HOLDER_HEALER_HIDE{-3.0f, 8.0f};
+constexpr TombHide RANGED_HIDE{3.0f, 9.0f};
+constexpr TombHide HOLDER_HEALER_HIDE{-3.0f, 9.0f};
 
 struct TargetMemo
 {
