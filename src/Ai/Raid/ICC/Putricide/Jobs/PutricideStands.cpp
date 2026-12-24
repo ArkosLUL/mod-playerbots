@@ -271,7 +271,9 @@ Position HoldIdeal(PpState const& st)
 
 bool HoldFouled(PpState const& st, Position const& at, float reach, float extra)
 {
-    if (!OnPpFloor(at) || InPuddle(st, at, HOLD_GAP_MIN + extra))
+    PpFloor const floor = PpFloorAt(st, at);
+    if (!OnPpFloor(at) || floor == PpFloor::Closing || (extra > 0.0f && floor == PpFloor::Shut) ||
+        InPuddle(st, at, HOLD_GAP_MIN + extra))
         return true;
 
     if (std::any_of(st.bombs.begin(), st.bombs.end(),
@@ -634,6 +636,9 @@ char const* PlaceBroken(PpState const& st, Player* bot, Position const& at, Plac
     if (!OnPpFloor(at, picking ? PLACE_ROOM_SLACK : 0.0f))
         return "room";
 
+    if (PpFloorAt(st, at) == PpFloor::Closing)
+        return "closing";
+
     if (aim.settled || picking)
     {
         float const distance = aim.at.GetExactDist2d(at);
@@ -678,6 +683,10 @@ char const* PlaceBroken(PpState const& st, Player* bot, Position const& at, Plac
 bool PickPlace(PpState const& st, Player* bot, PlaceAim const& aim, uint32 now, Position& out)
 {
     Position const here(bot->GetPositionX(), bot->GetPositionY(), ICC_PP_CENTER.GetPositionZ());
+    bool const shut = IsPpShutIn(st, here);
+    Position across;
+    float acrossRing = -1.0f;
+    float acrossBest = 0.0f;
     float detour = 0.0f;
     for (float radius = 0.0f; radius <= PLACE_RING_MAX; radius += PLACE_RING_STEP)
     {
@@ -697,7 +706,16 @@ bool PickPlace(PpState const& st, Player* bot, PlaceAim const& aim, uint32 now, 
                 continue;
 
             float const toAim = aim.at.GetExactDist2d(at);
-            if (PpWalkBlocked(st, here, at))
+            if (shut != (PpFloorAt(st, at) == PpFloor::Shut))
+            {
+                if (shut && (acrossRing < 0.0f || (radius == acrossRing && toAim < acrossBest)))
+                {
+                    across = at;
+                    acrossRing = radius;
+                    acrossBest = toAim;
+                }
+            }
+            else if (PpWalkBlocked(st, here, at))
             {
                 if (!roundFound || toAim < roundBest)
                 {
@@ -722,6 +740,12 @@ bool PickPlace(PpState const& st, Player* bot, PlaceAim const& aim, uint32 now, 
             out = round;
             detour = radius + PLACE_DETOUR;
         }
+    }
+
+    if (detour <= 0.0f && acrossRing >= 0.0f)
+    {
+        out = across;
+        return true;
     }
 
     return detour > 0.0f;

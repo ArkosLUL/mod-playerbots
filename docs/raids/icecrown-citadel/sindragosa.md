@@ -122,13 +122,14 @@ once she drifts (M2 34 yd off; S2 35 at L, 41 with her 6 yd east). Where no floo
 shadow (with her about 13 yd east of L), 2 stands again, in her sight, for one healer, 3 is shut and
 5 keeps its own place. Each role takes its own slots first, in that order (a damage dealer's over 50
 yd off her last, on the ground fouled ones after all others), so a third healer joins the first,
-then the other role's. As a carrier's Instability starts it picks once, whatever slot it held: a
-slot or where it stands (`park`), whichever leaves the fewest members (a placed one counted at its
-place) within 21.25 yd of where it will be as Instability drops, a raid spot there counting as one
-more; its role's slots before the other's on the ground, then the nearest, staying put unless one
-lies within 2 yd. Once steady it keeps that slot while free and, on the ground, its role's and not
-fouled, else takes one anew; a damage dealer gives a healers' place up as the last phase starts. In
-an air phase it holds a place only while Instability lasts.
+then the other role's; in the last phase a damage dealer without Instability takes none and stays with
+the ranged until she is under 7%, then takes one to cast freely there under 5%. As a carrier's
+Instability starts it picks once, whatever slot it held: a slot or where it stands (`park`),
+whichever leaves the fewest members (a placed one counted at its place) within 21.25 yd of where it
+will be as Instability drops, a raid spot there counting as one more; its role's slots before the
+other's on the ground, then the nearest, staying put unless one lies within 2 yd. Once steady it keeps
+that slot while free and, on the ground, its role's and not fouled, else takes one anew. In an air
+phase it holds a place only while Instability lasts.
 
 Air phase, absolute, z 203.38: everyone not beaconed stages on the balcony at (4453.0, 2484.57);
 beacons take the free spot nearest them, the nearest bot and spot paired first. Three pairs, the
@@ -265,12 +266,13 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   due, 29-42 s after the last (`stay N`), so one picked again never walks. One may let Instability
   run out beside the way to HT, so the holder's healers wait (`sg.stand` `wait`) while their walk
   there would pass within 21.5 yd of it. Carriers hold while any living non-carrier is within 21.5
-  yd (20.5 at a last-phase heal place), through air phases, and on the ground from 6.5 s before her
-  earliest Icy Grip (33.5 s after the pull, 32 s after she touches down) until the Cold's cast ends
-  (`sg.gripstop`). A carrier's cast in progress as heroic's last phase, grip stop, air phase or a
-  non-carrier that near holds it, or normal's last-phase cap, is cut (`RequestSpellInterrupt` from
-  the duty pass: a bot mid-cast runs no tick), a healer's on a last-phase heal place as it holds, so
-  a cast begun before Unchained Magic landed stacks no Instability for the walk out.
+  yd (20.5 at a last-phase heal place, 20.1 in the far shadow), through air phases, on the ground
+  from 6.5 s before her earliest Icy Grip (33.5 s after the pull, 32 s after she touches down) until
+  the Cold's cast ends (`sg.gripstop`), and there from 37% of her health, so Instability is gone as
+  the last phase starts. A carrier's cast in progress as one of these or heroic's last phase holds
+  it, or normal's last-phase cap, is cut (`RequestSpellInterrupt` from the duty pass, in the last
+  phase every 50 ms: a bot mid-cast runs no tick), a healer's on a last-phase heal place as it holds,
+  so a cast begun before Unchained Magic landed stacks no Instability.
 - **Chilled to the Bone** (`sg.chilled`): a non-holder at 6 stacks drops her, auto attack and auto
   shot until the aura is gone; at 1 on the ground from 38%, so none is left at 35%, and at 4 in the
   last phase. A rogue at its stop or one over it casts Cloak of Shadows when ready and keeps
@@ -311,8 +313,10 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   where it will freeze, the spot or as far along its walk as its time, speed and Nitro Boosts take
   it, never off where it is now. A dodge there starts and clears at 11 yd, the splash's 10 plus one,
   so every last-phase stand and wait keeps 12 yd or more: the dodge's 11 plus the yard a bot may park
-  short. One that ends 0.5 s before the landing may cross the splash, as a stand walk may. The
-  holder's healers, those dealt `sg.healer` `1` once this phase and an only healer, keep HT and their
+  short. A walk to a stand, a carrier's place or the free tank's beacon wait that would end in the
+  splash, or cross it and not be out 0.5 s before the landing, waits where it is (`sg.stand` `wait`),
+  as does a Buffet hide's for the crossing alone; a dodge may cross on the same terms. The holder's
+  healers, those dealt `sg.healer` `1` once this phase and an only healer, keep HT and their
   own hide to its end. Two tombs may share the spot: each gets the prisoner nearest it, the older
   tomb the longer tombed.
 - **Mystic Buffet hides** (`sg.hide` `buffet`): each cast of hers is timed 6.0 s after the last,
@@ -365,6 +369,21 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   to its stand, neither unchained-held nor beaconed, stops while a tank in 38 yd and sight is under
   50% (`sg.stand` `heal`) and heals the lowest such tank, whatever its side; one already at its
   stand keeps its side, and every other walk still goes first.
+- **Healing ahead of her hits** (`Jobs/SindragosaPredict.cpp`, over the shared
+  [predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh)), on the
+  ground and in the last phase, for untombed tanks: her swings, those after the next at 60%, and the
+  Frost Breath she is casting on each tank in its cone, 75° on 10N (`sg.breathhit`).
+  - Ahead (`sg.ahead`, `ACTION_RAID` + 4.5): one healer, in the last phase only: the first paladin,
+    shaman, druid, then priest dealt the tanks, untombed, standing, unbeaconed, free of Unchained
+    Magic and its hold, the holder in reach and sight. With none, nobody. He stops as one of these
+    ends, for a missing Beacon of Light while the holder is at 60% or more, and before a cast that
+    would run past his Buffet step. With his Beacon of Light on the holder he heals the lowest other
+    hurt member instead; a non-tank under critical health gets one such heal while the holder is at
+    60% or more.
+  - Spikes (`sg.spike`, + 6.5): every healer bot neither tombed nor unchained-held, instants only on
+    its stand walk, none on another walk, whose row takes every tick.
+  - Every walk but the stand walk, the holder cover, tank buttons and the taunt go before both, beacon
+    heals before the heal ahead.
 - **Hand of Freedom**: the nearest paladin within 30 yd with it ready, one per tank, on each tank
   carrying Frost Breath in the first 6 s of an air phase and on the holder at 3 breath stacks.
 - **Tank buttons** (`sg.defensive`, `sg.humancall`): the holder on each breath cast at 3 Buffet stacks
@@ -394,11 +413,12 @@ first, then danger first, the most health per bot already on it, prisoner tank, 
 no tomb to take, an unbraked, unchilled ranged DPS bot takes her while she is within 30 yd after
 both combat reaches and in sight (`flying`). On the ground, ranged break air leftovers spread the
 same way, then any tomb but the last phase's newest while held (`break`), then wear that one to its
-floor (`tomb`); in the last phase a melee DPS bot chilled or hiding behind the newest tomb wears and
-breaks that one, in sight while hiding, and drops its M stand while on it (`wear`); melee DPS bots
-not hiding, braked or chilled ones too, break air tombs 40° or more off her line to her victim (else
-her facing) and over 10 yd from that victim, their last hide's tomb first, and drop their M stand
-while on one (`melee`); else her, but nothing for a restrained or hiding bot. Tombs go danger first,
+floor (`tomb`); in the last phase a melee DPS bot hiding behind the newest tomb, or chilled while nobody
+is beaconed, wears and breaks that one, in sight while hiding, and drops its M stand while on it
+(`wear`); melee DPS bots not hiding, braked or chilled ones too, break air tombs 40° or more off her
+line to her victim (else her facing) and over 10 yd from that victim, their last hide's tomb first, and
+drop their M stand while on one (`melee`); else her, but nothing for a restrained or hiding bot. Tombs
+go danger first,
 then prisoner tank, healer, other, lowest first (`melee` nearest first); one the bot can't attack
 yields the next.
 
@@ -597,15 +617,39 @@ Source, then the choice:
   place 2 45% at 6.4k. Hence a third place, 2's old one, which was damage dealers' 5. The dealers
   its healers hit were on no place of theirs: they hid or walked through the tomb's shadow 12-19 yd
   off the far one, so a bot hidden that near it now walks on to the shadow's raid side.
+- The user (414, heroic carriers): damage dealers without Instability stay with the ranged in the last
+  phase, since they cast nothing there and hurt nobody, yet walked 40 yd out and back across the tomb
+  spot. They go out again from 7%, as under 5% they cast freely and would burst among the ranged: the
+  44 yd take 6 s, longer than Instability lasts, and from 7 to 5% she took 8-20 s in the 16 of 30 25H
+  pulls of 0a1cfda74 that got there, for a median 26 s under 5%. The stop at 37%: healers brought
+  Instability from the ground's place past T and F into the phase's first 5.5 s, 3.1 Backlash hits on
+  others a 25H pull on f43c5bc90, 1.8 on 0a1cfda74. The far shadow's 20.1 yd: bots hiding at the
+  raid's edge of the tomb's shadow stand 20.0-20.3 off it at 47 yd, outside Backlash's 20, and
+  silenced its carrier 39 s a pull.
+- Last-phase casts are cut every 50 ms: on 0a1cfda74 22 of 276 damage dealer windows there began with
+  Instability from a cast that ended up to 0.5 s after Unchained Magic landed, half of them later than
+  0.15 s, and damage dealers' bursts, nearly all from these, were 4.8 of the 11.4 Backlash hits on others
+  a 25H pull.
 - A last-phase dodge starts at 11 yd rather than the places moving out. 70157's splash is 10 yd from
   centre to centre, target size aside: over 700 pulls it hit one standing bot beyond 10.1 yd (13.1),
   missed thousands at 11-15, and 378 of 380 beaconed bots froze on the spot itself. From 12 yd bots
   parked on S2, M2 or a hide's edge (12.3, 12.2, 11.2-11.8 off it) dodged where they stood; those
   places a yard farther out make each hide's walk longer.
+- The user (414): every last-phase walk keeps out of that splash as a stand walk does. Carriers' walks,
+  the free tank's beacon wait and melee on the old tomb there stepped in, dodged 0.2 s out and walked
+  back in, up to 24 times a beacon: about 20 of 25H's 30 needless dodges a pull on f43c5bc90, 12 of
+  25N's 32.
 - Sheet (3 healers on the tanks, 2 on the raid): a pick in this strategy, not the shared heal
   engine; the holy paladin and discipline priest lead the tank side. The holder first (399): with it
   under 60%, its healers put 39% of their 25H casts on others, generic party heals ranking above the
   pick, and a lone able healer, dealt no duty, lost it 12 times in 268 s.
+- The user (415), over heals cast once a tank is low: on 0a1cfda74 16 tanks in 12 of 30 25H pulls went
+  from 60% or more to dead within 4 s with the raid up, 14 in the last phase, 9 with a breath among the
+  hits, 2 with a cast heal under way at the first. Replayed on those and f43c5bc90's 18, spikes alone save
+  25 of 34, with one healer ahead 30, with two no more; so one, and none on the ground, where 4 of the 34
+  fell, to save the mana for the last phase. The breath's size holds on 834 real ones: never over its top
+  roll through the stacks and the tank's own cut, never under 10% resisted, on one player each time,
+  0.07 s after the cast.
 - WT, WH 5-8: Chilled to the Bone stop at 6. Video (fewer in the last phase, reset near 35%): 4 there,
   and 1 from 38% so the 8 s aura runs out before it.
 - The user, over the sheet's two columns of three and WT's three rows of two: WH's pairs, a
@@ -817,17 +861,12 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   19 yd from place 4; no place gives way to either.
 - S2 and M2 lie 1.2-1.3 yd outside a dodge from the tomb spot, so a beacon freezing farther short of
   the spot on their side has either step out.
-- Bots on a walk of their own cross the last phase's tomb spot: heroic damage dealer carriers to
-  places 4-6, the free tank to its beacon wait, melee wearing the old tomb there. Each steps into the
-  splash, dodges 0.2 s out and walks back in, up to 24 times a beacon, where a stand walk waits
-  outside or crosses in time: on f43c5bc90 about 20 of 25H's 30 needless dodges a pull, 12 of 25N's 32.
-- Heroic: Backlash on players without Unchained Magic comes less from the heal places than from
-  carriers on the move, on f43c5bc90 7.6 of 12.1 hits a pull: 3.1 as the last phase begins, healers
-  running from the ground's place past T and F with Instability on them, 2.3 from beaconed ones, 2.2
-  from Cold runs, both in few pulls with up to 19 hit at once.
-- Heroic: bots at the raid's edge of the tomb's shadow stand 20.0-20.3 yd off the far shadow at 47 yd,
-  outside Backlash's 20 but inside the 20.5 that silences the carrier there, 39 s a 25H pull on
-  f43c5bc90.
+- Heroic: a carrier beaconed with Instability on it, or on a Cold run, drops it among the raid, up to 19
+  hit at once in few pulls: 2.7 of the 11.4 Backlash hits on others a 25H pull on 0a1cfda74.
+- Heroic: a damage dealer whose cast ended just as Unchained Magic landed has 5 s to leave the ranged;
+  with a beacon up its walk may wait at the tomb spot's splash and burst among them.
+- The paladin's Beacon of Light sits on the tank she is not on for 42% of the ground and 50% of the
+  last phase at 25H on 0a1cfda74, so its heals reach the holder only when aimed at him.
 - Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`), on a4720a670 mostly
   with no tank alive and untombed or within 6 s of a holder death.
 - Heroic healer carriers in the far shadow or on place 3 reach only the raid (Layout); with her
@@ -1167,7 +1206,15 @@ every heroic carrier, `382 leap way`, `383 ranged ground`, `384 moving`.
 (86), her health lost by then 26% (20), stacks 1.1 (1.5), hidden at a covered cast ranged 74, healers
 68, melee 53, free tank 59% (32, 61, 30, 44), healers silent 36% of the time (46). Two aims missed: 30
 needless splash dodges a pull (28; 25N 32) and Backlash on others 12 (3). The later dodge and one
-healer a place (409, Decisions) answer about a third of each; the rest is under Known gaps.
+healer a place (409, Decisions) answer about a third of each.
+
+**The later dodge and one healer a place (409)** on 0a1cfda74, 30 pulls a difficulty: 25N 30 kills, 29
+clean; 25H 10 (A 5, B 2, C 3), 6 clean, four wipes under 1%. 25H to the sixth last-phase death, f43c5bc90
+in brackets: 98 s in (100), her health lost 27% (26), stacks 1.2 (1.1), needless splash dodges 19.8 a pull
+(29.6), 8.9 s of them (18.3); 25N 18.1 (32.1), 11.5 s (60.6); heal places with another carrier within 20
+yd 44% of their time (68), healers silent 34% (36), Backlash on another carrier 7.8 (11.6), on others 11.4
+(12.1; aim 6), a tank first dead 80 s in (93). Deaths over the 30 pulls: Frost Aura 268, her melee 140,
+Cleave 91, Frost Breath 71, Backlash 45, Chilled 39.
 
 ## What a trace answers
 
@@ -1182,7 +1229,7 @@ healer a place (409, Decisions) answer about a third of each; the rest is under 
 | `sg.beacon` | traced map, beaconed bot | air spot 1-6 (pairs 1-2, 3-4, 5-6), `7` the last phase's tomb spot (up to 533cbd94e `7` and `8`, two in turn), `0` once it ends |
 | `sg.swap` | per tank bot | `walk`, `taunt`, `missed`, `none` |
 | `sg.cover` | per healer bot | the external it owes the holder, `none`; on one under 35% from a held carrier too |
-| `sg.stand` | per bot | `T`, `M`, `F` (the free tank between swaps), `S` (ranged DPS), `H` (healers), in the last phase `M2`, `S2` (ranged DPS, raid healers) and `HT` (the holder's healers), `stage`, `wait` (a beacon's splash, or heroic a Backlash on a stage, HT or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `dodge` (it steps out of that Tail Smash), `none` |
+| `sg.stand` | per bot | `T`, `M`, `F` (the free tank between swaps), `S` (ranged DPS), `H` (healers), in the last phase `M2`, `S2` (ranged DPS, raid healers) and `HT` (the holder's healers), `stage`, `wait` (a beacon's splash on any of her walks, or heroic a Backlash on a stage, HT or Instability walk), `hold` (the holder waits for her chase), `heal` (a healer stopped for a tank under 50%), `tail` (its walk would cross her next Tail Smash), `dodge` (it steps out of that Tail Smash), `none` |
 | `sg.cold` | per bot | `tout`, `free out` (a free tank over 4.5 yd off her), `unchained N`, `circle` (a warlock's Demonic Circle), `tomb` (behind the newest last-phase tomb), `heal` (H or S2), `holder side` (HT), `step` (melee), `own` (ranged, S or S2), `escape N` (tanks), `beacon` (a last-phase beacon's own spot), `none` |
 | `sg.leap` | per bot | the spell id of a gripped hunter's Disengage or mage's Blink |
 | `sg.unchained` | per bot | `carrier` or `spot N` (carrier slot 1-6, Layout; `spot far` heroic's last-phase far shadow; `spot park` where it stood as Instability started), either with ` wait` (its Instability walk would splash) and ` hold`; `stay N` (Unchained Magic gone, waiting there for the next cast); `none` |
@@ -1201,6 +1248,9 @@ healer a place (409, Decisions) answer about a third of each; the rest is under 
 | `sg.gripstop` | traced value | `1` on the ground from 6.5 s before her earliest Icy Grip until the Cold ends; heroic carriers hold |
 | `sg.boost` | per bot | `cold`, `beacon`, `bomb` while that walk would arrive late, `none` |
 | `sg.healer` | traced map, healer bot | `1` tanks, `2` raid |
+| `sg.ahead` | per healer bot | `cast <tank> by <her> size N left P` as a heal ahead starts (the hit it follows and the health in % that would leave), then `through`, `broken` or `let go` |
+| `sg.spike` | per healer bot | `<tank> with <spell> in <ms> short <health>`: a heal against a hit that would kill him |
+| `sg.breathhit` | per tank | the most the Frost Breath she casts can take off him, `none` between casts or off its cone |
 
 Change-only per bot. Blistering Cold has no hazard circle: her 5 s `cast` row times it. Every
 roster and pet hit on an Ice Tomb is a `dmg` row from the first air phase on.
@@ -1244,10 +1294,12 @@ ranged walks over 10 yd to the stand, ranged and melee time by what they do with
 healer time the same way with casts and healing a second, Backlash hits by victim, those on anyone
 else by what the burst's carrier did, the time carriers hold a heal place and the share of it with
 another within 20 yd, deaths to Frost Aura or Chilled, to Backlash and of carriers, swaps to a clean
-tank, Guardian Spirits off the holder), `--targets`, `--drakes`, `--cheats`, `--guide`; `--window
-<report>...` pools `--aims` and the `--guide` fails over every pull of a window report, by
-composition. A `sindragosa` trace is a drakes pull (`sg.drake.*`) or a boss pull (`sg.phase`); the
-banner names only the silent keys of its kind, never `sg.gauntlet.*` or the unused
+tank, Guardian Spirits off the holder), `--ahead` (tanks dead within 4 s from 60% or more, her swings
+and breaths with a cast heal under way by phase, breaths against `sg.breathhit`, healer mana, deaths
+before the first tank's, the heals ahead and spikes, each with its value before them, aim and
+back-out), `--targets`, `--drakes`, `--cheats`, `--guide`; `--window <report>...` pools `--aims`,
+`--ahead` and the `--guide` fails over every pull of a window report, by composition. A `sindragosa`
+trace is a drakes pull (`sg.drake.*`) or a boss pull (`sg.phase`); the banner names only the silent keys of its kind, never `sg.gauntlet.*` or the unused
 `IccInstanceState` keys `sg.group`, `sg.tomb`, `sg.freedfallback`, `sg.flaredblue`.
 
 `--guide` grades a boss pull against the video guide, one line per tactic with its threshold, `n/a`

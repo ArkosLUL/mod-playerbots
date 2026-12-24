@@ -159,6 +159,22 @@ float QueuedSwingFactor(Creature* unit)
     return 1.0f;
 }
 
+bool RestartsSwing(Spell* cast)
+{
+    return cast->getState() == SPELL_STATE_PREPARING && cast->IsAutoActionResetSpell() &&
+           !cast->GetSpellInfo()->HasAttribute(SPELL_ATTR2_DO_NOT_RESET_COMBAT_TIMERS);
+}
+
+uint32 NextSwingMs(Creature* unit, uint32 period)
+{
+    uint32 inMs = static_cast<uint32>(std::max(0, static_cast<int32>(unit->getAttackTimer(BASE_ATTACK))));
+    for (CurrentSpellTypes const slot : {CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL})
+        if (Spell* cast = unit->GetCurrentSpell(slot))
+            inMs = std::max(inMs, CastLeftMs(cast) + (RestartsSwing(cast) ? period : 0));
+
+    return inMs;
+}
+
 void AddSwings(TankForecast& forecast, Attacker const& attacker, Player* tank)
 {
     Creature* unit = attacker.unit;
@@ -166,18 +182,14 @@ void AddSwings(TankForecast& forecast, Attacker const& attacker, Player* tank)
         unit->HasUnitState(UNIT_STATE_STUNNED) || !unit->IsWithinMeleeRange(tank, HIT_REACH))
         return;
 
-    uint32 inMs = static_cast<uint32>(std::max(0, static_cast<int32>(unit->getAttackTimer(BASE_ATTACK))));
-    for (CurrentSpellTypes const slot : {CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL})
-        if (Spell* cast = unit->GetCurrentSpell(slot))
-            inMs = std::max(inMs, CastLeftMs(cast));
-
+    uint32 const period = static_cast<uint32>(unit->GetFloatValue(UNIT_FIELD_BASEATTACKTIME));
+    uint32 const inMs = NextSwingMs(unit, period);
     if (inMs > FORECAST_MS)
         return;
 
     uint32 const size = SwingSize(unit, tank);
     forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * QueuedSwingFactor(unit)), false});
 
-    uint32 const period = static_cast<uint32>(unit->GetFloatValue(UNIT_FIELD_BASEATTACKTIME));
     uint32 const share = static_cast<uint32>(size * attacker.laterShare);
     if (!period || !share)
         return;

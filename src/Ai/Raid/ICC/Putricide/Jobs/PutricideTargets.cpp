@@ -38,6 +38,7 @@ constexpr float GATE_OPEN_PCT = 83.0f;
 constexpr uint32 BOSS_LOSS_MIN_MS = 5000;
 constexpr float TRANSITION_PHASE1_PCT = 80.0f;
 constexpr float TRANSITION_PHASE2_PCT = 35.0f;
+constexpr float GATE_HOLD_MIN_PCT = 1.0f;
 constexpr uint32 GATE_CAP_MS = 45000;
 constexpr uint32 GATE_DRIVER_ENERGY = 90;
 constexpr uint32 EXPERIMENT_LANDS_MS = 8500;
@@ -89,14 +90,18 @@ float BossLossPerMs(PpState const& st)
                                              : 0.0f;
 }
 
+float PctToCrossing(PpState const& st)
+{
+    return std::max(0.0f, st.healthPct - (st.phase == 1 ? TRANSITION_PHASE1_PCT : TRANSITION_PHASE2_PCT));
+}
+
 int32 PushLeadMs(PpState const& st)
 {
     float const rate = BossLossPerMs(st);
     if (rate <= 0.0f || !st.bossMaxHealth)
         return EXPERIMENT_LEAD_MS;
 
-    float const crossing = st.phase == 1 ? TRANSITION_PHASE1_PCT : TRANSITION_PHASE2_PCT;
-    float const left = std::max(0.0f, st.healthPct - crossing) / 100.0f * static_cast<float>(st.bossMaxHealth);
+    float const left = PctToCrossing(st) / 100.0f * static_cast<float>(st.bossMaxHealth);
     return static_cast<int32>(std::min(left / rate + PUSH_SLACK_MS, PUSH_LEAD_CAP_MS));
 }
 
@@ -234,7 +239,7 @@ void UpdateGateState(PpState& st, bool heroic, uint32 now)
     int32 const untilDue = static_cast<int32>(NextExperimentMs(st) - now);
     if (!capped && (!st.oozes.empty() || !st.clouds.empty()))
         st.gate = PpGate::HoldAdd;
-    else if (landing || (!castSinceCap && untilDue < PushLeadMs(st)))
+    else if (PctToCrossing(st) > GATE_HOLD_MIN_PCT && (landing || (!castSinceCap && untilDue < PushLeadMs(st))))
         st.gate = PpGate::HoldExperiment;
     else if (!capped && DriverSaving(st, heroic))
         st.gate = PpGate::HoldEnergy;

@@ -19,6 +19,7 @@ struct KiteRoute;
 struct PpState;
 
 bool IsPpKiter(PlayerbotAI* botAI);
+bool IsPpSpreeHeld(PlayerbotAI* botAI);
 char const* GetPpKiteBoost(PlayerbotAI* botAI);
 bool UsePpKiteBoost(PlayerbotAI* botAI);
 bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch, KiteRoute& route);

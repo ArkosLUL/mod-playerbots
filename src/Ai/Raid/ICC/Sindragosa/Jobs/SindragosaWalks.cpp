@@ -1560,10 +1560,11 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     std::vector<Position> const unstable =
         live && keepsOffBacklash ? BacklashHazards(st, bot) : std::vector<Position>();
     Position standTarget = standSpot;
-    bool beaconYields = !hazards.empty() &&
-                        (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
-                         (!ThereBefore(bot, standSpot, landMs) &&
-                          !SegmentClear(hazards, bot->GetPosition(), standSpot, trigger)));
+    auto const crossesSplash = [&](Position const& spot)
+    { return !ThereBefore(bot, spot, landMs) && !SegmentClear(hazards, bot->GetPosition(), spot, trigger); };
+    auto const splashYields = [&](Position const& spot)
+    { return !hazards.empty() && (NearestHazard(hazards, spot) < SPLASH_TRIGGER || crossesSplash(spot)); };
+    bool beaconYields = splashYields(standSpot);
     if (beaconYields && stand == StandKind::Stage && StageDetour(bot, hazards, standSpot, standTarget))
         beaconYields = false;
 
@@ -1575,6 +1576,7 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const dodge = live && TailDodgeDue(st, bot, boss, hazards, now, dodgeSpot);
 
     bool const waited = bs.unchainedWait;
+    bool walkYields = false;
     bs.unchainedWait = false;
     bs.hideWait = false;
     bs.tailWait = false;
@@ -1603,19 +1605,23 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     }
     else if (bs.buffetTomb)
     {
-        bs.tailWait = TailWaitDue(st, bot, boss, bs.buffetSpot, now);
-        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.buffetSpot);
+        walkYields = crossesSplash(bs.buffetSpot);
+        bs.tailWait = !walkYields && TailWaitDue(st, bot, boss, bs.buffetSpot, now);
+        SetWalk(bs, bot, walkYields || bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.buffetSpot);
     }
     else if (bs.freeWait)
     {
-        bs.tailWait = TailWaitDue(st, bot, boss, bs.freeWaitSpot, now);
-        SetWalk(bs, bot, bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.freeWaitSpot);
+        walkYields = splashYields(bs.freeWaitSpot);
+        bs.tailWait = !walkYields && TailWaitDue(st, bot, boss, bs.freeWaitSpot, now);
+        SetWalk(bs, bot, walkYields || bs.tailWait ? WalkKind::None : WalkKind::BuffetHide, bs.freeWaitSpot);
     }
     else if (unchainedWalk)
     {
         bs.unchainedWait = UnchainedWalkSplashes(st, bot, bs.unchainedSpot, waited);
-        bs.tailWait = !bs.unchainedWait && TailWaitDue(st, bot, boss, bs.unchainedSpot, now);
-        SetWalk(bs, bot, bs.unchainedWait || bs.tailWait ? WalkKind::None : WalkKind::Unchained, bs.unchainedSpot);
+        walkYields = !bs.unchainedWait && landMs >= 0 && splashYields(bs.unchainedSpot);
+        bs.tailWait = !bs.unchainedWait && !walkYields && TailWaitDue(st, bot, boss, bs.unchainedSpot, now);
+        SetWalk(bs, bot, bs.unchainedWait || walkYields || bs.tailWait ? WalkKind::None : WalkKind::Unchained,
+                bs.unchainedSpot);
     }
     else if (stand != StandKind::None && !standYields && !waits)
     {
@@ -1634,10 +1640,10 @@ void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
                          !IsTombed(bot);
     bool const holds = bs.walk == WalkKind::None && waits;
     bool const healStop = bs.walk == WalkKind::None && bs.tankHeal;
-    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold || holds || bs.unchainedWait ||
-               healStop || bs.tailWait || bs.hideWait;
+    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || walkYields || airHold || holds ||
+               bs.unchainedWait || healStop || bs.tailWait || bs.hideWait;
     bs.halt = bs.walk == WalkKind::None &&
-              (standYields || holds || bs.unchainedWait || healStop || bs.tailWait || bs.hideWait);
+              (standYields || walkYields || holds || bs.unchainedWait || healStop || bs.tailWait || bs.hideWait);
     bs.nitro = live ? NitroDue(st, bs, bot, boss, now) : WalkKind::None;
     UpdateCircle(st, bs, bot, boss, stand);
     UpdateColdLeap(st, bs, bot, boss, hazards);
