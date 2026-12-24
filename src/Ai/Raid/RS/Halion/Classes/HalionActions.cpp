@@ -121,7 +121,11 @@ bool RsHalionPortalAction::Execute(Event /*event*/)
 {
     GameObject* portal = GetHalionPortal(botAI);
     if (!portal)
-        return WalkFor(&GetHalionWalk<HalionStep::Portal>, MovementPriority::MOVEMENT_FORCED, true, true);
+    {
+        uint32 const form = GetHalionShift(botAI);
+        return (form && RetakeForm(botAI, form)) ||
+               WalkFor(&GetHalionWalk<HalionStep::Portal>, MovementPriority::MOVEMENT_FORCED, true, true);
+    }
 
     CancelAbilityLocks(bot);
     WorldPacket data(CMSG_GAMEOBJ_USE);

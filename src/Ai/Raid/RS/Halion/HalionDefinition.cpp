@@ -39,7 +39,6 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionEscapeTrigger, RsHalionEscapeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<RsHalionCarryTrigger, RsHalionCarryAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<RsHalionCrossTrigger, RsHalionCrossAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
-    e.Node<RsHalionShiftTrigger, RsHalionShiftAction>(ACTION_EMERGENCY + 3.5f);
     e.Node<RsHalionPortalTrigger, RsHalionPortalAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
     e.Node<RsHalionLustTrigger, RsHalionLustAction>(ACTION_RAID + 12);
     e.Node<RsHalionExternalTrigger, RsHalionExternalAction>(ACTION_RAID + 11);
@@ -48,6 +47,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionGripTrigger, RsHalionGripAction>(ACTION_RAID + 9.5f);
     e.Node<RsHalionTauntTrigger, RsHalionTauntAction>(ACTION_RAID + 9);
     e.Node<RsHalionDispelTrigger, RsHalionDispelAction>(ACTION_RAID + 8);
+    e.Node<RsHalionShiftTrigger, RsHalionShiftAction>(ACTION_RAID + 7.8f);
     e.Node<RsHalionFreedomTrigger, RsHalionFreedomAction>(ACTION_RAID + 7.5f);
     e.Node<RsHalionRedirectTrigger, RsHalionRedirectAction>(ACTION_RAID + 7);
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
