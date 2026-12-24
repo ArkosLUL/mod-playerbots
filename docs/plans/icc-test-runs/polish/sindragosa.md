@@ -56,9 +56,9 @@ phase, one healer a place: 1 (4430.49, 2445.16) for the tanks, the far shadow, 3
 (4473.51, 2486.33) in her sight; from 3 Buffet stacks off 1 and 3 to the far
 shadow; shared only when none is free. 4 Instability alone, 2 with a carrier
 within 20.5 yd. 5 stands with 6 (4463.73, 2505.48); damage dealers silent, with
-the ranged unless Instability is on them. No casts from 37% to the phase's start.
-No floor in the far shadow (her 13 yd east): 1 and 2 only. Normal skips the
-places.
+the ranged unless Instability is on them or she is under 7%. No casts from 37%
+to the phase's start. No floor in the far shadow (her 13 yd east): 1 and 2 only.
+Normal skips the places.
 
 **Clocks.** `sg.tick` counts her Buffet casts (407, r32;
 `Jobs/SindragosaBuffet`). The tomb model holds air tombs to 0.4 s after the 4th
@@ -209,7 +209,8 @@ casting.
   to hide), before a cast that would run past the healer's Buffet step, while a
   paladin's Beacon of Light is missing, and as the holder dies.
 - *Spikes*, the fast heals against a hit that would kill: every healer bot
-  neither tombed nor unchained-held, ground and last phase, instants on a walk.
+  neither tombed nor unchained-held, ground and last phase; instants only on a
+  stand walk, none on another (review).
 - *Why one, and not on the ground:* replayed on this window's and the last one's
   34 deaths, spikes alone save 25, with one healer ahead too 30, with two still
   30; 4 of the 34 fell on the ground, and the mana is needed later.
@@ -233,7 +234,8 @@ ahead change with it: they land after the real swing following Infest or Defile.
 - *(h)* carriers', the free tank's and hiding bots' walks wait outside the next
   tomb's splash, or cross it when out 0.5 s before it lands; chilled melee stay
   at M2 while anyone is beaconed, not on the old tomb.
-- *(i)* heroic damage dealers without Instability take no last-phase place.
+- *(i)* heroic damage dealers without Instability take no last-phase place until
+  she is under 7% (review).
 - *(j)* heroic carriers stop from 37% until the last phase.
 - *(k)* the far shadow's carrier stops for bots within 20.1 yd.
 
@@ -241,6 +243,14 @@ ahead change with it: they land after the real swing following Infest or Defile.
 hits on others a pull. In 22 of 276 last-phase windows a cast ended up to 0.5 s
 after Unchained Magic landed and gave them Instability in the ranged group. Casts
 were cut every 250 ms, now every 50 in the last phase: about half of the 22.
+
+**Review fixes:** spikes counted instants of healers on a dodge, hide or carrier
+walk, whose row takes every tick, about 20% of their last-phase time at 25H, so
+nobody else was asked. Damage dealers left with the ranged would burst there
+under 5%, where every carrier casts freely (388): 16 of 30 25H pulls got there,
+for a median 26 s; now out from 7%, 8-20 s before. The breath's cone is 75° on
+10N. A paladin's missing Beacon no longer stops its heals ahead with the holder
+under 60%, where that Beacon can't be cast.
 
 **Next window must show** (`--window`; 25H, 25N in brackets):
 
@@ -261,7 +271,8 @@ were cut every 250 ms, now every 50 in the last phase: about half of the 22.
   before the first tank's over 2.2 a minute (1.63; 25N 0.6, was 0.33); or tanks
   still dying so in over 8 of 30 pulls.
 - (h): first tank death before 70 s (80), or `384 frozen` over 8 of 30 (3).
-- (i): Backlash on others from `spot park` over 4 a pull (2.7).
+- (i): Backlash on others from `spot park` over 4 a pull (2.7); its 7%: Backlash
+  on others from 7% down over 6 a pull that gets there (3.9 in 16 pulls).
 - (j): 25H kills under 6 or the sixth death before 93 s (98).
 - (k): Backlash from the far shadow over 2 a pull (1.1).
 

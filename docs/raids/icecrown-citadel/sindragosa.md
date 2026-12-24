@@ -123,11 +123,13 @@ shadow (with her about 13 yd east of L), 2 stands again, in her sight, for one h
 5 keeps its own place. Each role takes its own slots first, in that order (a damage dealer's over 50
 yd off her last, on the ground fouled ones after all others), so a third healer joins the first,
 then the other role's; in the last phase a damage dealer without Instability takes none and stays with
-the ranged. As a carrier's Instability starts it picks once, whatever slot it held: a slot or where it
-stands (`park`), whichever leaves the fewest members (a placed one counted at its place) within 21.25 yd of where it will be as Instability drops, a raid spot there counting as one
-more; its role's slots before the other's on the ground, then the nearest, staying put unless one
-lies within 2 yd. Once steady it keeps that slot while free and, on the ground, its role's and not
-fouled, else takes one anew. In an air phase it holds a place only while Instability lasts.
+the ranged until she is under 7%, then takes one to cast freely there under 5%. As a carrier's
+Instability starts it picks once, whatever slot it held: a slot or where it stands (`park`),
+whichever leaves the fewest members (a placed one counted at its place) within 21.25 yd of where it
+will be as Instability drops, a raid spot there counting as one more; its role's slots before the
+other's on the ground, then the nearest, staying put unless one lies within 2 yd. Once steady it keeps
+that slot while free and, on the ground, its role's and not fouled, else takes one anew. In an air
+phase it holds a place only while Instability lasts.
 
 Air phase, absolute, z 203.38: everyone not beaconed stages on the balcony at (4453.0, 2484.57);
 beacons take the free spot nearest them, the nearest bot and spot paired first. Three pairs, the
@@ -370,17 +372,18 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
 - **Healing ahead of her hits** (`Jobs/SindragosaPredict.cpp`, over the shared
   [predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh)), on the
   ground and in the last phase, for untombed tanks: her swings, those after the next at 60%, and the
-  Frost Breath she is casting on each tank in its cone (`sg.breathhit`).
+  Frost Breath she is casting on each tank in its cone, 75° on 10N (`sg.breathhit`).
   - Ahead (`sg.ahead`, `ACTION_RAID` + 4.5): one healer, in the last phase only: the first paladin,
     shaman, druid, then priest dealt the tanks, untombed, standing, unbeaconed, free of Unchained
     Magic and its hold, the holder in reach and sight. With none, nobody. He stops as one of these
-    ends, for a missing Beacon of Light, and before a cast that would run past his Buffet step. With
-    his Beacon of Light on the holder he heals the lowest other hurt member instead; a non-tank under
-    critical health gets one such heal while the holder is at 60% or more.
-  - Spikes (`sg.spike`, + 6.5): every healer bot neither tombed nor unchained-held, a walking one
-    instants only.
-  - Every walk, the holder cover, tank buttons and the taunt go before both, beacon heals before the
-    heal ahead.
+    ends, for a missing Beacon of Light while the holder is at 60% or more, and before a cast that
+    would run past his Buffet step. With his Beacon of Light on the holder he heals the lowest other
+    hurt member instead; a non-tank under critical health gets one such heal while the holder is at
+    60% or more.
+  - Spikes (`sg.spike`, + 6.5): every healer bot neither tombed nor unchained-held, instants only on
+    its stand walk, none on another walk, whose row takes every tick.
+  - Every walk but the stand walk, the holder cover, tank buttons and the taunt go before both, beacon
+    heals before the heal ahead.
 - **Hand of Freedom**: the nearest paladin within 30 yd with it ready, one per tank, on each tank
   carrying Frost Breath in the first 6 s of an air phase and on the holder at 3 breath stacks.
 - **Tank buttons** (`sg.defensive`, `sg.humancall`): the holder on each breath cast at 3 Buffet stacks
@@ -616,10 +619,13 @@ Source, then the choice:
   off the far one, so a bot hidden that near it now walks on to the shadow's raid side.
 - The user (414, heroic carriers): damage dealers without Instability stay with the ranged in the last
   phase, since they cast nothing there and hurt nobody, yet walked 40 yd out and back across the tomb
-  spot. The stop at 37%: healers brought Instability from the ground's place past T and F into the
-  phase's first 5.5 s, 3.1 Backlash hits on others a 25H pull on f43c5bc90, 1.8 on 0a1cfda74. The far
-  shadow's 20.1 yd: bots hiding at the raid's edge of the tomb's shadow stand 20.0-20.3 off it at 47 yd,
-  outside Backlash's 20, and silenced its carrier 39 s a pull.
+  spot. They go out again from 7%, as under 5% they cast freely and would burst among the ranged: the
+  44 yd take 6 s, longer than Instability lasts, and from 7 to 5% she took 8-20 s in the 16 of 30 25H
+  pulls of 0a1cfda74 that got there, for a median 26 s under 5%. The stop at 37%: healers brought
+  Instability from the ground's place past T and F into the phase's first 5.5 s, 3.1 Backlash hits on
+  others a 25H pull on f43c5bc90, 1.8 on 0a1cfda74. The far shadow's 20.1 yd: bots hiding at the
+  raid's edge of the tomb's shadow stand 20.0-20.3 off it at 47 yd, outside Backlash's 20, and
+  silenced its carrier 39 s a pull.
 - Last-phase casts are cut every 50 ms: on 0a1cfda74 22 of 276 damage dealer windows there began with
   Instability from a cast that ended up to 0.5 s after Unchained Magic landed, half of them later than
   0.15 s, and damage dealers' bursts, nearly all from these, were 4.8 of the 11.4 Backlash hits on others

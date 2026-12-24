@@ -31,7 +31,7 @@ namespace IccSindragosa
 namespace
 {
 constexpr float LATER_SWING_SHARE = 0.6f;
-constexpr float BREATH_ARC = 24.0f * static_cast<float>(M_PI) / 180.0f;
+constexpr float BREATH_CONE_DEG = 24.0f;
 constexpr float RESIST_SPREAD = 0.2f;
 constexpr float RESIST_STEPS = 10.0f;
 constexpr char const* BEACON_TRIGGER = "beacon of light on tank";
@@ -63,6 +63,11 @@ bool Walks(SgState const& st, Player* healer)
 {
     SgBotState const* bs = BotOf(st, healer);
     return bs && bs->walk != WalkKind::None && !bs->walkParked;
+}
+
+bool WalksOnly(SgState const& st, Player* healer)
+{
+    return Walks(st, healer) && BotOf(st, healer)->walk != WalkKind::Stand;
 }
 
 bool HealsAhead(SgState const& st, Player* healer, Player* holder)
@@ -97,6 +102,12 @@ std::vector<PredictiveHealing::Healer> PredictedHealers(SgState const& st, std::
     return healers;
 }
 
+float BreathArc(SpellInfo const* breath)
+{
+    SpellCone const* cone = sSpellMgr->GetSpellCone(breath->Id);
+    return (cone ? static_cast<float>(cone->cone_degrees) : BREATH_CONE_DEG) * static_cast<float>(M_PI) / 180.0f;
+}
+
 uint32 MostBreath(Creature* boss, Player* tank, SpellInfo const* breath)
 {
     for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
@@ -120,10 +131,11 @@ uint32 MostBreath(Creature* boss, Player* tank, SpellInfo const* breath)
 void AddBreath(PredictiveHealing::Fight& fight, Creature* boss)
 {
     Spell* cast = BreathCast(boss);
+    float const arc = cast ? BreathArc(cast->GetSpellInfo()) : 0.0f;
     bool const noted = RaidObs::Active();
     for (Player* tank : fight.tanks)
     {
-        uint32 const size = cast && boss->HasInArc(BREATH_ARC, tank) ? MostBreath(boss, tank, cast->GetSpellInfo()) : 0;
+        uint32 const size = cast && boss->HasInArc(arc, tank) ? MostBreath(boss, tank, cast->GetSpellInfo()) : 0;
         if (size)
             fight.casts.push_back(
                 {tank->GetGUID(),
@@ -160,7 +172,7 @@ bool IsDying(Player* member)
 
 bool BeaconFirst(PlayerbotAI* botAI)
 {
-    if (botAI->GetBot()->getClass() != CLASS_PALADIN)
+    if (botAI->GetBot()->getClass() != CLASS_PALADIN || GetSgLowHolder(botAI))
         return false;
 
     Trigger* beacon = botAI->GetAiObjectContext()->GetTrigger(BEACON_TRIGGER);
@@ -193,7 +205,7 @@ void UpdatePrediction(SgState& st, Player* bot, Creature* boss, uint32 now)
     fight.attackers.push_back({boss, LATER_SWING_SHARE});
     AddBreath(fight, boss);
     fight.healers = PredictedHealers(st, fight.members, held);
-    fight.busy = [&st](Player* healer) { return UnableToHeal(st, healer); };
+    fight.busy = [&st](Player* healer) { return UnableToHeal(st, healer) || WalksOnly(st, healer); };
     fight.instantsOnly = [&st](Player* healer) { return Walks(st, healer); };
     fight.spellHeld = [](Player* healer, uint32 spellId) { return TooLate(GET_PLAYERBOT_AI(healer), spellId); };
     fight.beaconFeed = [&fight, held](Player* healer) { return LowestHurt(fight.members, healer, held); };

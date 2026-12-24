@@ -528,7 +528,7 @@ To turn it on:
 | `casts` | hits that are no swing, read by the boss: tank, caster, ms to landing, size. Example: `AddBreath` in `SindragosaPredict.cpp`, her live Frost Breath cast at its top roll through the tank's auras and resistance |
 | `healers` | the healer bots in order, `ahead` or spikes only |
 | `floorPct` | the health hits may leave: above it a heal ahead waits |
-| `busy`, `instantsOnly`, `spellHeld` | a healer with another job; one that may not stand still (clear its `ahead` too); a spell whose mana it keeps. `CastSpike` takes the last two again |
+| `busy`, `instantsOnly`, `spellHeld` | a healer with another job, a walk whose row stands above the spike's included: it takes every tick, so his instant would be counted and never cast; one that may not stand still (clear its `ahead` too); a spell whose mana it keeps. `CastSpike` takes the last two again |
 | `beaconFeed` | whom a paladin with its Beacon on the tank heals instead; without one the lowest other tank |
 | `dying`, `tankHealDue` | members worth one healer's heal ahead each, when no cast heal is on them and no tank is about to die; a healer that stays on its tank even so |
 | `afterSpikes` | run before the heals ahead are planned: `killMs`, `killSize` and `shortBy` name the deaths no heal stops, for the boss's own saves |

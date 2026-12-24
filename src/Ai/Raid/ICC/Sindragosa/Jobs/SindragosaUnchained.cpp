@@ -36,6 +36,8 @@ constexpr uint32 UNCHAINED_LAST_STACKS = 2;
 constexpr uint32 UNCHAINED_LAST_HEALER_STACKS = 4;
 constexpr uint32 UNCHAINED_LAST_SHARED_STACKS = 2;
 constexpr float UNCHAINED_FREE_PCT = 5.0f;
+constexpr float UNCHAINED_OUT_PCT = 7.0f;
+static_assert(UNCHAINED_OUT_PCT > UNCHAINED_FREE_PCT, "a damage dealer has to be out before it casts freely");
 constexpr float UNCHAINED_STOP_PCT = 37.0f;
 constexpr float UNCHAINED_CAST_REACH = 50.0f;
 constexpr uint32 CHILLED_STOP_STACKS = 6;
@@ -364,15 +366,16 @@ int PickCarrierSlot(SgState const& st, bool healer)
     for (auto const& entry : st.unchained)
         taken.insert(entry.second);
 
+    bool const ground = st.phase == IccSindragosaPhaseId::Ground;
     std::vector<std::pair<uint8, uint16>> ranked;
     for (uint16 slot = 1; slot <= CARRIER_SLOTS; ++slot)
     {
-        if (taken.count(slot))
+        if (taken.count(slot) || ShutSlot(st, slot, healer))
             continue;
 
         bool const reaches =
             healer || st.carrierSpots.spots[slot - 1].GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH;
-        uint8 const pass = static_cast<uint8>((st.carrierSpots.fouled[slot - 1] ? 4 : 0) +
+        uint8 const pass = static_cast<uint8>((ground && st.carrierSpots.fouled[slot - 1] ? 4 : 0) +
                                               (CARRIER_PLACES[slot - 1].healer == healer ? 0 : 2) + (reaches ? 0 : 1));
         ranked.emplace_back(pass, slot);
     }
@@ -600,6 +603,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
 
     bool const air = st.phase == IccSindragosaPhaseId::Air;
     bool const last = st.phase == IccSindragosaPhaseId::Last;
+    bool const dealersStay = last && boss->GetHealthPct() >= UNCHAINED_OUT_PCT;
     std::vector<Position> const raid = UnchainedRaidSpots(st);
     UpdateCarrierSpots(st, bot, raid);
 
@@ -618,7 +622,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         auto const relay = relaying.find(guid);
         bool const shaky = unstable.count(guid) != 0;
         bool const settled = !shaky && st.unchainedNear.erase(guid) != 0;
-        bool const idle = last && relay == relaying.end();
+        bool const idle = relay == relaying.end() && (dealersStay || ShutSlot(st, itr->second, false));
         bool const waits =
             !air && !idle && relay == relaying.end() && itr->second != CARRIER_PARK && waiting.count(guid) != 0;
         bool const keeps = relay != relaying.end()
@@ -669,13 +673,13 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     };
 
     if (last)
-    {
         RelayHealers(st, healers, boss, now);
-        return;
-    }
+    else
+        for (Player* member : healers)
+            assign(member, true);
 
-    for (Player* member : healers)
-        assign(member, true);
+    if (dealersStay)
+        return;
 
     for (Player* member : others)
         assign(member, false);
