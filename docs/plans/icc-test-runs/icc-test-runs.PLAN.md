@@ -451,8 +451,12 @@ on. Two changes from outside the loop ride along, so read a shift in kill times
 against them too: raid cooldowns wait until the tank holds the boss
 (`262fc32ad`), and healthstones no longer stop a walk (`3cb310398`).
 
-Window 214 (2026-12-23, `f43c5bc90`) ran and is done, both recordings are made, and
-**the loop is stopped again**: no lane or window before the user's next order. Against
+**One more round ordered** (2026-12-24): 409, as Thorim r72 (one lane, with Auriaya
+r5, Algalon r51 and Assembly of Iron r12), Sindragosa r33 and the Lich King r40.
+Then window 215 on those six bosses, Sindragosa and the Lich King at 25H and 25N,
+the 25H recordings of those two (408), one report, and stop.
+
+Window 214 (2026-12-23, `f43c5bc90`) ran and is done, both recordings are made. Against
 windows 212 and 213; per boss figures are in the polish logs.
 - Assembly of Iron r11: 59 of 60, all kills clean, median 4:09-4:14 (4:32). Kept.
   The last rune is taken in 17 of 60 (aim 22 of 50).
@@ -470,7 +474,7 @@ windows 212 and 213; per boss figures are in the polish logs.
 - **The cooldown change** (`9481747bb`, `262fc32ad`) also holds Bladestorm, Starfall,
   Cold Blood, Kill Command, Feral Spirit and Empower Rune Weapon now: none on Thorim's
   giants, half as many on Auriaya's Sentries.
-- Waiting for the user: the questions of that report, then the Lich King feedback.
+- Its questions are answered (409); the Lich King feedback is still to come.
 - From here on 408: a 25H recording of the Lich King, Putricide and Sindragosa with
   each test of theirs.
 
@@ -3900,6 +3904,48 @@ proposal of the study is agreed.
     build, no order needed. Angles: the Lich King `--at 511,-2114.5,840.9,0
     --height 95`, Putricide and Sindragosa their defaults. The first two were
     ordered on `f43c5bc90`, window 214's build.
+409. **Window 214's questions** (2026-12-24, the user: yes to 1-5 and 7, with two
+    changes of its own). One build, one test window on the bosses below, then stop.
+    - **(a) Cooldowns on adds** ("make no changes to the shared code, only in
+      boss strategies themselves"): Bladestorm, Starfall, Cold Blood, Kill
+      Command, Feral Spirit and Empower Rune Weapon are used again on Thorim's
+      Runic Colossus and Ancient Rune Giant and on Auriaya's Sanctum Sentries.
+      Only these six: the ones always saved for the boss stay saved. No rule of a
+      boss can lift the shared holds (`ulduar burst window` on Thorim, `raid tank
+      hold` on the Sentries, which rank as bosses), since vetoes multiply. So each
+      boss gets a row of its own that casts them, as Icehowl's daze does
+      (`IcehowlDazeBurstAction`): `DoSpecificAction` runs an action past every
+      multiplier, so the row must keep the boss's own blocks itself.
+    - **(b) Thorim's giants** are still dragged. The Ancient Rune Giant stops up
+      to 5 yd short of today's door spot (2142.0, -425.5, 438.247), down the ramp
+      (lane may tune), so melee keep reaching him. One more test: no gain with the
+      cooldowns back, and the drag goes.
+    - **(c) Algalon's later hide** goes: `684b578a7` out, everyone leaves 3 s
+      early again.
+    - **(d) Sindragosa's carriers** (amends 407d's "all healer carriers but one
+      share it"): one healer carrier a place where there are places enough; one
+      with another carrier inside its 20 yd stops at 1-2 Instability (lane may
+      tune), the lone one keeps 4. Damage dealer place 5 moves out of the far
+      shadow place's 20 yd. With it our own bug: last-phase places lie closer to
+      the tomb than the dodge distance plus the parking tolerance.
+    - **(e) Assembly of Iron:** the last rune is taken with 10 s left or more, not
+      15 (lane may tune). Back to 15 if a taken rune at 10-15 s leaves
+      Steelbreaker alone longer than a refused one (about 92 s).
+    - **(f) Auriaya's floor** ("Can we make bots do not fall in the first place?"):
+      yes. Of 39,000 reach walks in window 214's 58 pulls two aimed under the
+      floor, both in one tick of `603_312`: their Sentry ran up the slope in the
+      room's middle and its server height was over 2 yd under the floor there, so
+      the floor lookup at its spot found the terrain 440 yd below, and a walk that
+      long teleports a bot still out of combat. Her strategy holds reach walks
+      while the lookup at the target's own spot lands under the room (z 410); a
+      Sentry is past it a tick later. The off-tank's taunt walk, two of 778 rows
+      aimed there, refuses such an end too. The rescue also stops asking for her
+      in 3D range, for whatever still falls (pets fell in 2 pulls).
+    - **(g) The Lich King's Val'kyr drops:** a bot dropped past the edge dies as a
+      real player's fall kills it. A bot has no game client to make the fall, so
+      the strategy does it. Nobody walks to or resurrects the body.
+    - The user's Lich King feedback is still to come, for its own build unless it
+      arrives before the merge.
 
 ## Facts
 
