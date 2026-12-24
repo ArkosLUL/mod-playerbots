@@ -110,7 +110,8 @@ Shift PlanShift(HalionState const& state, Player* druid, uint32 now)
     if (!form)
         return {0, "no form"};
 
-    if (druid->GetSpellHistory()->HasGlobalCooldown(form) || druid->IsNonMeleeSpellCast(false))
+    if (druid->HasUnitState(UNIT_STATE_LOST_CONTROL) || druid->GetSpellHistory()->HasGlobalCooldown(form) ||
+        druid->IsNonMeleeSpellCast(false))
         return {0, "busy"};
 
     if (static_cast<int32>(druid->GetPower(POWER_MANA)) < form->CalcPowerCost(druid, form->GetSchoolMask()))
