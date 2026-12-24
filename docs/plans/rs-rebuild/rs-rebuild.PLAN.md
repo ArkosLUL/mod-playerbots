@@ -23,7 +23,7 @@ The orchestrator alone edits this table.
 | 3 | `b-halion`: rebuild to the answers, cheats out | merged | `24171ceaa`; never pulled. `Shared/RSCheats.*` is gone: no encounter cheats. The review fixed beams called up to 2 s late, adds and fires forgotten in a lag spike, a druid tank leaving bear form, externals skipped while the helper was mid-cast, and cooldowns counted twice by the reader. pb-check passed on the merged code, native tests included, and every function it calls is defined. Choices, gaps and closeout items in `b-halion.PLAN.md` |
 | 3 | `b-halion-r2`: decision 15 | merged | `e1422c816`; not in any server build yet, never pulled. The review fixed druids staying slowed on portal walks, a stunned druid losing his form, two tanks taunting one gripped Ember, and Hysteria spent on a leaver. pb-check, the native tests and the link check passed |
 | 4 | `t-tests`: test rows for bosses and trash, heroic comps, gear source, runner | merged | here `aa213e39a`, DC `452e44e`; steps and commands in `rs-tests.PLAN.md`, templates for all 60 pools in `build-toc-wt/_rs-pool-templates/` (outside git). All DC files pass a syntax check, and the scenario row tests pass outside the core (70 of 70) |
-| 4 | server rebuild, roster pools, test pulls, polish rounds | pending, on the user's go | the ICC loop's rebuild of 2026-12-24 23:30 linked `321f47478` and `24171ceaa`, so the live server runs them; no Ruby Sanctum pull yet. Next: a rebuild that takes in `b-halion-r2`, step 3 in `rs-tests.PLAN.md` |
+| 4 | server rebuild, roster pools, test pulls, polish rounds | in the polish loop (decision 16) | the ICC loop's rebuild of 2026-12-24 23:30 linked `321f47478` and `24171ceaa`, so the live server runs them; no Ruby Sanctum pull yet. Next: a rebuild that takes in `b-halion-r2`, step 3 in `rs-tests.PLAN.md` |
 | 5 | closeout | pending | |
 
 ## What is there now
@@ -87,6 +87,9 @@ From the tactic interview (2026-12-24):
     agent, merged into that repo's Custom without asking. No push. Pools, server rebuild and pulls wait for the user's go.
 15. **Halion, three of the lane's omissions go in:** Death Grip on stray Embers, druids shifting out of Consumption's
     snare, and damage cooldowns and potions held just before 75% and 50%.
+16. **Ruby Sanctum joins the polish loop** (2026-12-25), the user's answer when asked for the rebuild, the six rosters
+    and the first pulls: "Just make this raid join the polish loop". The loop's session ([icc-test-runs](../icc-test-runs/icc-test-runs.PLAN.md))
+    owns windows, builds and rounds; the logs are its `polish/<slug>.md` for the four bosses and `rs-trash`.
 
 ## Naming contract
 

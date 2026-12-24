@@ -6,8 +6,8 @@ pools, windows and the done rule work in general is in [raid-test-runs.md](../..
 Ruby Sanctum adds is here.
 
 **Status 2026-12-24:** steps 1 and 2 under [Steps](#steps) are done: everything is merged, here and in DC. No server has run
-it, so what only a build or a pull can show is listed under [Not settled](#not-settled). Next is step 3, on the user's go;
-the templates of step 4 are written, all 60, in `build-toc-wt/_rs-pool-templates/`, to copy to `env/dist/logs/dc/`.
+it, so what only a build or a pull can show is listed under [Not settled](#not-settled). Next, in the polish loop (decision
+16): a build that has `e1422c816` (step 3), then step 5. The templates of step 4 are in place, all 60.
 
 **In short:** one parent row, four boss rows and four trash rows, two kinds of pools (`rsn`, `rsh`, 30 each), one server
 restart.
@@ -166,7 +166,7 @@ Bash from `modules/mod-playerbots`; `soap` stands for `python tools/raidtest/soa
 | 1 | Done. Container compile check of `rs/dc-tests`, and navprobe the trash drops: floor, direct path and clear sight to its pack for each | throwaway containers | no | no |
 | 2 | Done. Merge `b-minibosses`, `b-halion`, `rs/t-tests` and DC's `rs/dc-tests` | code | no | **yes:** nothing may merge during a build, and a `prebuilt` window refuses a moved tree |
 | 3 | Build and restart under the server lock. Check that CMake picked up the new Ruby Sanctum files | server | **yes** | **yes:** ends every running pull, so only between windows |
-| 4 | Write 3 + 3 templates (`rsn1-3`, `rsh1-3`), below | files | no | no |
+| 4 | Done for all 60. Write the templates, below | files | no | no |
 | 5 | Create the pools, one at a time, below | live characters and login databases | no | **yes:** load on the world thread, so between windows |
 | 6 | `python tools/raidtest/gear_audit.py`, `python tools/raidtest/gear_group_audit.py`; no `rsh` member wears 54556-54567 or 54576-54591, no `rsn` member any Halion item | read only | no | no |
 | 7 | Window 1, then the later ones under First runs | server | as `window.sh` does | **yes:** same lock |
@@ -193,7 +193,7 @@ soap ".dc test roster list rsn1"
 
 | Window | Jobs | Raids | Purpose |
 |---|---|---|---|
-| 1 | the four boss rows and four trash rows, 25n, on `rsn1`-`rsn3`, `cap` 2 | 24 | do the rows work, does each strategy run |
+| 1 | the four boss rows and four trash rows, 25n, on `rsn1`-`rsn3`, `cap` 2: [first-window.jobs.json](first-window.jobs.json). A pool runs one raid at a time, so three at once | 24 | do the rows work, does each strategy run |
 | 2 | the same rows, 10n, on `rsn1`-`rsn3`; Halion 25h and 10h on `rsh1`-`rsh3` | 30 | sizes, heroic comps, heroic mechanics |
 | 3 | after step 8: the minibosses, trash and Halion 25n on `rsn`, Halion 25h on `rsh`, 30 pools each | 270 | the done rule |
 | 4 | 10-man check: the same rows at 10n, Halion 10h, 30 pools each | 270 | the done rule |
