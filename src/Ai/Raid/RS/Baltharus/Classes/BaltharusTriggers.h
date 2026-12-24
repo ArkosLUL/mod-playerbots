@@ -7,42 +7,76 @@
 #ifndef PLAYERBOTS_RSBALTHARUSTRIGGERS_H
 #define PLAYERBOTS_RSBALTHARUSTRIGGERS_H
 
-#include "Trigger.h"
+#include "BaltharusDefensives.h"
+#include "BaltharusPlaces.h"
+#include "BaltharusTanks.h"
+#include "BaltharusTargets.h"
+#include "RSMinibossRows.h"
 
-class RsBaltharusBrandTrigger : public Trigger
+class RsBaltharusTauntTrigger : public RsTauntTrigger
 {
 public:
-    static constexpr char const* Name = "rs baltharus brand";
+    static constexpr char const* Name = "rs baltharus taunt";
 
-    RsBaltharusBrandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
-    bool IsActive() override;
+    RsBaltharusTauntTrigger(PlayerbotAI* botAI) : RsTauntTrigger(botAI, Name, &RsBaltharus::GetBaltharusTaunt) {}
 };
 
-class RsBaltharusTankPositionTrigger : public Trigger
+class RsBaltharusDefensiveTrigger : public RsCastTrigger
 {
 public:
-    static constexpr char const* Name = "rs baltharus tank position";
+    static constexpr char const* Name = "rs baltharus tank defensive";
 
-    RsBaltharusTankPositionTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
-    bool IsActive() override;
+    RsBaltharusDefensiveTrigger(PlayerbotAI* botAI)
+        : RsCastTrigger(botAI, Name, &RsBaltharus::GetBaltharusDefensive) {}
 };
 
-class RsBaltharusAvoidFrontTrigger : public Trigger
+class RsBaltharusRunTrigger : public RsWalkTrigger
 {
 public:
-    static constexpr char const* Name = "rs baltharus avoid front";
+    static constexpr char const* Name = "rs baltharus brand run";
 
-    RsBaltharusAvoidFrontTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
-    bool IsActive() override;
+    RsBaltharusRunTrigger(PlayerbotAI* botAI) : RsWalkTrigger(botAI, Name, &RsBaltharus::GetBaltharusRun) {}
 };
 
-class RsBaltharusHealerPositionTrigger : public Trigger
+class RsBaltharusStandTrigger : public RsWalkTrigger
 {
 public:
-    static constexpr char const* Name = "rs baltharus healer position";
+    static constexpr char const* Name = "rs baltharus stand";
 
-    RsBaltharusHealerPositionTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
-    bool IsActive() override;
+    RsBaltharusStandTrigger(PlayerbotAI* botAI) : RsWalkTrigger(botAI, Name, &RsBaltharus::GetBaltharusStand) {}
+};
+
+class RsBaltharusYieldTrigger : public RsYieldTrigger
+{
+public:
+    static constexpr char const* Name = "rs baltharus yield";
+
+    RsBaltharusYieldTrigger(PlayerbotAI* botAI) : RsYieldTrigger(botAI, Name, &RsBaltharus::GetBaltharusYield) {}
+};
+
+class RsBaltharusTankHotTrigger : public RsCastTrigger
+{
+public:
+    static constexpr char const* Name = "rs baltharus tank hot";
+
+    RsBaltharusTankHotTrigger(PlayerbotAI* botAI) : RsCastTrigger(botAI, Name, &RsBaltharus::GetBaltharusTankHot) {}
+};
+
+class RsBaltharusTargetTrigger : public RsTargetTrigger
+{
+public:
+    static constexpr char const* Name = "rs baltharus target";
+
+    RsBaltharusTargetTrigger(PlayerbotAI* botAI) : RsTargetTrigger(botAI, Name, &RsBaltharus::GetBaltharusTarget) {}
+};
+
+class RsBaltharusMeleeFlankTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs baltharus melee flank";
+
+    RsBaltharusMeleeFlankTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override { return RsBaltharus::IsBaltharusFrontMelee(botAI); }
 };
 
 #endif

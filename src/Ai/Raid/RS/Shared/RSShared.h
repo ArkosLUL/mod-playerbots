@@ -39,12 +39,7 @@ Unit* RsFindTarget(PlayerbotAI* botAI, Pred pred)
     return nullptr;
 }
 
-bool RsReleaseIfFollowing(Player* bot);
-bool RsIsDesignatedMarker(Player* bot);
-void RsUpdateSkullMarker(Player* bot, Unit* priorityAdd);
 float RsAngleDiff(float a, float b);
-bool RsSpotInFrontArc(Unit* caster, float x, float y, float range);
-bool RsCastClassTaunt(PlayerbotAI* botAI, Player* bot, Unit* target, char const* threatKey, char const* tauntKey);
 bool RsIsAoeDamageAction(Action* action);
 
 #endif

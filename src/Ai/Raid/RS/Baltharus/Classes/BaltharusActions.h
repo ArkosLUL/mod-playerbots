@@ -7,50 +7,66 @@
 #ifndef PLAYERBOTS_RSBALTHARUSACTIONS_H
 #define PLAYERBOTS_RSBALTHARUSACTIONS_H
 
-#include "AttackAction.h"
-#include "BaltharusCommon.h"
-#include "MovementActions.h"
-#include "RSData.h"
+#include "BaltharusDefensives.h"
+#include "BaltharusPlaces.h"
+#include "BaltharusTanks.h"
+#include "BaltharusTargets.h"
+#include "RSMinibossRows.h"
 
-class RsBaltharusBrandAction : public MoveAwayFromPlayerWithDebuffAction
+class RsBaltharusTauntAction : public RsTauntAction
 {
 public:
-    static constexpr char const* Name = "rs baltharus brand";
+    static constexpr char const* Name = "rs baltharus taunt";
 
-    RsBaltharusBrandAction(PlayerbotAI* botAI)
-        : MoveAwayFromPlayerWithDebuffAction(botAI, Name, SPELL_ENERVATING_BRAND,
-                                             RsBaltharus::RS_BALTHARUS_BRAND_RANGE) {}
-    bool Execute(Event event) override;
+    RsBaltharusTauntAction(PlayerbotAI* botAI) : RsTauntAction(botAI, Name, &RsBaltharus::GetBaltharusTaunt) {}
 };
 
-class RsBaltharusTankPositionAction : public AttackAction
+class RsBaltharusDefensiveAction : public RsCastAction
 {
 public:
-    static constexpr char const* Name = "rs baltharus tank position";
+    static constexpr char const* Name = "rs baltharus tank defensive";
 
-    RsBaltharusTankPositionAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
-
-private:
-    bool HoldAt(Position const& spot, Unit* faceAwayFrom);
+    RsBaltharusDefensiveAction(PlayerbotAI* botAI) : RsCastAction(botAI, Name, &RsBaltharus::GetBaltharusDefensive) {}
 };
 
-class RsBaltharusAvoidFrontAction : public AttackAction
+class RsBaltharusRunAction : public RsWalkAction
 {
 public:
-    static constexpr char const* Name = "rs baltharus avoid front";
+    static constexpr char const* Name = "rs baltharus brand run";
 
-    RsBaltharusAvoidFrontAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsBaltharusRunAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsBaltharus::GetBaltharusRun) {}
 };
 
-class RsBaltharusHealerPositionAction : public AttackAction
+class RsBaltharusStandAction : public RsWalkAction
 {
 public:
-    static constexpr char const* Name = "rs baltharus healer position";
+    static constexpr char const* Name = "rs baltharus stand";
 
-    RsBaltharusHealerPositionAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsBaltharusStandAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsBaltharus::GetBaltharusStand) {}
+};
+
+class RsBaltharusYieldAction : public RsYieldAction
+{
+public:
+    static constexpr char const* Name = "rs baltharus yield";
+
+    RsBaltharusYieldAction(PlayerbotAI* botAI) : RsYieldAction(botAI, Name, &RsBaltharus::GetBaltharusYield) {}
+};
+
+class RsBaltharusTankHotAction : public RsCastAction
+{
+public:
+    static constexpr char const* Name = "rs baltharus tank hot";
+
+    RsBaltharusTankHotAction(PlayerbotAI* botAI) : RsCastAction(botAI, Name, &RsBaltharus::GetBaltharusTankHot) {}
+};
+
+class RsBaltharusTargetAction : public RsTargetAction
+{
+public:
+    static constexpr char const* Name = "rs baltharus target";
+
+    RsBaltharusTargetAction(PlayerbotAI* botAI) : RsTargetAction(botAI, Name, &RsBaltharus::GetBaltharusTarget) {}
 };
 
 #endif

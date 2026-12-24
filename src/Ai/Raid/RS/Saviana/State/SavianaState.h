@@ -7,7 +7,14 @@
 #ifndef PLAYERBOTS_RSSAVIANASTATE_H
 #define PLAYERBOTS_RSSAVIANASTATE_H
 
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "EncounterHelpers.h"
 #include "ObjectGuid.h"
+#include "Position.h"
+#include "RSMiniboss.h"
 #include "RaidObs.h"
 
 class Player;
@@ -18,22 +25,30 @@ namespace RsSaviana
 struct SavianaState
 {
     uint32 refreshedMs = 0;
-    uint32 probedMs = 0;
-    RaidObs::ObsGuidMap<uint32> beaconSlots{"sav.beacon"};
-    RaidObs::ObsGuidMap<uint32> meleeSlots{"sav.airslot"};
+    uint32 searchMs = 0;
+    uint32 scanMs = 0;
+    uint32 markMs = 0;
+    uint32 enrageMs = 0;
+    ObjectGuid boss;
+    ObjectGuid stray;
+    RsMiniboss::TankSeat seat;
+    std::unordered_map<ObjectGuid, uint32> markedSinceMs;
+    std::unordered_set<ObjectGuid> markedThisFlight;
+    std::vector<EncounterHelpers::HazardCircle> hazards;
+    std::unordered_map<ObjectGuid, Position> steps;
+    std::unordered_map<ObjectGuid, RsMiniboss::Stand> stands;
     RaidObs::ObsValue<uint32> phase{"sav.phase"};
-    RaidObs::ObsValue<bool> levitating{"sav.levitating"};
     RaidObs::ObsValue<ObjectGuid> holder{"sav.holder"};
+    RaidObs::ObsValue<uint32> enrage{"sav.enrage"};
+    RaidObs::ObsGuidMap<uint32> duty{"sav.duty"};
+    RaidObs::ObsGuidMap<uint32> place{"sav.place"};
+    RaidObs::ObsGuidMap<uint32> run{"sav.run"};
+    RaidObs::ObsGuidSet marks{"sav.mark"};
+    RaidObs::ObsGuidSet caught{"sav.caught"};
+    RaidObs::ObsGuidSet yields{"sav.yield"};
 };
 
 SavianaState const* StateOf(Player* bot);
-int BeaconSlotOf(Player* member);
-int MeleeSlotOf(Player* member);
-
-void ClaimBeaconSlot(Player* self, int slot);
-void ReleaseBeaconSlot(Player* self);
-void ClaimMeleeSlot(Player* self, int slot);
-void ReleaseMeleeSlot(Player* self);
 
 void TickSaviana(PlayerbotAI* botAI);
 void ResetSaviana(PlayerbotAI* botAI);

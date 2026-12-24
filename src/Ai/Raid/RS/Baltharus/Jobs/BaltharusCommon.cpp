@@ -6,35 +6,32 @@
 
 #include "BaltharusCommon.h"
 
-#include "Playerbots.h"
+#include "Creature.h"
+#include "InstanceScript.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
 #include "RSData.h"
-#include "RSShared.h"
+#include "RSEncounterGate.h"
+#include "RSMiniboss.h"
 
 namespace RsBaltharus
 {
-namespace
+Creature* GetBaltharus(PlayerbotAI* botAI)
 {
-constexpr float RS_BALTHARUS_FRONT_RANGE = 16.0f;
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !bot->IsInWorld() || bot->GetMapId() != MAP_THE_RUBY_SANCTUM || !bot->GetInstanceId())
+        return nullptr;
+
+    InstanceScript* instance = bot->GetInstanceScript();
+    Creature* boss = instance ? instance->GetCreature(RS_BOSS_BALTHARUS_THE_WARBORN) : nullptr;
+    return boss && boss->IsAlive() && boss->IsInCombat() ? boss : nullptr;
 }
 
-std::vector<Unit*> RsBaltharusCasters(PlayerbotAI* botAI)
+bool IsBaltharusLive(PlayerbotAI* botAI) { return GetBaltharus(botAI) != nullptr; }
+
+bool IsBaltharusUnit(Unit* unit)
 {
-    std::vector<Unit*> casters;
-
-    if (Unit* boss = botAI->GetAiObjectContext()->GetValue<Unit*>("find target", "baltharus the warborn")->Get())
-        casters.push_back(boss);
-
-    RsCollectTargets(botAI, casters,
-                     [](Unit* unit) { return unit->GetEntry() == NPC_BALTHARUS_THE_WARBORN_CLONE; });
-
-    return casters;
-}
-
-bool RsBaltharusSpotInFrontOfAny(std::vector<Unit*> const& casters, float x, float y)
-{
-    for (Unit* caster : casters)
-        if (RsSpotInFrontArc(caster, x, y, RS_BALTHARUS_FRONT_RANGE))
-            return true;
-    return false;
+    return unit && (unit->GetEntry() == NPC_BALTHARUS_THE_WARBORN ||
+                    unit->GetEntry() == NPC_BALTHARUS_THE_WARBORN_CLONE || RsMiniboss::IsCharscale(unit));
 }
 }

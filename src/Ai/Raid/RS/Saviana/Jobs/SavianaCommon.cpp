@@ -6,36 +6,32 @@
 
 #include "SavianaCommon.h"
 
-#include <cmath>
+#include "Creature.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RSData.h"
+#include "SavianaState.h"
 
 namespace RsSaviana
 {
-namespace
+Creature* GetSaviana(PlayerbotAI* botAI)
 {
-constexpr float RS_SAVIANA_MELEE_INNER_RING = 12.0f;
-constexpr float RS_SAVIANA_MELEE_OUTER_RING = 20.0f;
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    SavianaState const* state = StateOf(bot);
+    Creature* boss = state ? RsMiniboss::CreatureOf(bot, state->boss) : nullptr;
+    return boss && boss->IsInCombat() ? boss : nullptr;
 }
 
-Position RsSavianaBeaconSlotPos(int slot)
+bool IsSavianaLive(PlayerbotAI* botAI) { return GetSaviana(botAI) != nullptr; }
+
+bool IsSavianaAirborne(PlayerbotAI* botAI)
 {
-    float const angle = slot * (2.0f * static_cast<float>(M_PI) / RS_SAVIANA_BEACON_SLOTS);
-    return Position(RS_SAVIANA_TANK_POSITION.GetPositionX() + std::cos(angle) * RS_SAVIANA_BEACON_RING,
-                    RS_SAVIANA_TANK_POSITION.GetPositionY() + std::sin(angle) * RS_SAVIANA_BEACON_RING,
-                    RS_SAVIANA_TANK_POSITION.GetPositionZ());
+    SavianaState const* state = StateOf(botAI->GetBot());
+    return state && state->phase.Get() == SAV_PHASE_AIR;
 }
 
-Position RsSavianaMeleeSlotPos(int slot)
+bool IsSavianaUnit(Unit* unit)
 {
-    bool const inner = slot < RS_SAVIANA_MELEE_INNER;
-    int const count = inner ? RS_SAVIANA_MELEE_INNER : RS_SAVIANA_MELEE_OUTER;
-    int const index = inner ? slot : slot - RS_SAVIANA_MELEE_INNER;
-    float const ring = inner ? RS_SAVIANA_MELEE_INNER_RING : RS_SAVIANA_MELEE_OUTER_RING;
-
-    float const offset = inner ? 0.0f : (static_cast<float>(M_PI) / count);
-    float const angle = index * (2.0f * static_cast<float>(M_PI) / count) + offset;
-
-    return Position(RS_SAVIANA_TANK_POSITION.GetPositionX() + std::cos(angle) * ring,
-                    RS_SAVIANA_TANK_POSITION.GetPositionY() + std::sin(angle) * ring,
-                    RS_SAVIANA_TANK_POSITION.GetPositionZ());
+    return unit && (unit->GetEntry() == NPC_SAVIANA_RAGEFIRE || RsMiniboss::IsCharscale(unit));
 }
 }

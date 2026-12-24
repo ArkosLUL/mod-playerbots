@@ -1,8 +1,8 @@
-"""Tests for the Ruby Sanctum readers: Baltharus, Saviana, Zarithrian and Halion.
+"""Tests for the Ruby Sanctum readers: Baltharus, Saviana, Zarithrian, Halion and the trash.
 
     python -m unittest discover -s tools/botobs/tests
 
-No trace of map 724 exists yet, so one synthetic pull per boss pins what each section reads off the
+No trace of map 724 exists yet, so one synthetic pull per encounter pins what each section reads off the
 probes, and the shared fixture shows every reader refuses another boss's trace rather than raising.
 """
 from __future__ import annotations
@@ -20,12 +20,12 @@ sys.path.insert(0, str(BOTOBS))
 
 from bosses import baltharus_the_warborn as baltharus  # noqa: E402
 from bosses import general_zarithrian as zarithrian  # noqa: E402
-from bosses import halion, ruby_sanctum  # noqa: E402
+from bosses import halion, rs_trash, ruby_sanctum  # noqa: E402
 from bosses import saviana_ragefire as saviana  # noqa: E402
 from raidobs.trace import Trace  # noqa: E402
 
 FULL = BOTOBS / "fixtures" / "full-v14.ndjson"
-READERS = (baltharus, saviana, zarithrian, halion)
+READERS = (baltharus, saviana, zarithrian, halion, rs_trash)
 
 BOSS = 4294968700
 TWILIGHT = 4294968701
@@ -35,6 +35,11 @@ ROGUE = 8103
 MAGE = 8104
 PRIEST = 8105
 PLAYER = 8106
+CLONE = 4294968702
+ADDS = (4294968710, 4294968711)
+INVOKER = 4294968720
+COMMANDER = 4294968721
+SLEEPER = 4294968722
 
 
 def note(when: int, key: str, text, guid: int = 0) -> dict:
@@ -56,6 +61,21 @@ def death(when: int, guid: int, spell: int, source: int = BOSS) -> dict:
 
 def cheat(when: int, guid: int, key: str, uses: int = 1) -> dict:
     return {"t": when, "e": "cheat", "g": guid, "k": key, "n": uses}
+
+
+def cast(when: int, source: int, spell: int) -> dict:
+    return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": 0}
+
+
+def unit(guid: int, entry: int, name: str, maxhp: int = 0) -> dict:
+    return {"t": 0, "e": "unit", "g": guid, "en": entry, "n": name, "mhp": maxhp}
+
+
+def snap(when: int, *rows: tuple) -> dict:
+    """Rows of (guid, x, y, health, target, spell being cast), the last three with defaults."""
+    full = [(*row, *(100.0, 0, 0)[len(row) - 3:]) for row in rows]
+    return {"t": when, "e": "snap", "hz": [], "u": [
+        [guid, x, y, 80.0, 0.0, health, 0, target, 0, 0, spell, 0, 0, 0] for guid, x, y, health, target, spell in full]}
 
 
 def pull(boss: str, name: str, extra: list[dict], out: str = "wipe") -> list[dict]:
@@ -96,9 +116,39 @@ def baltharus_pull() -> list[dict]:
     return pull("baltharus-the-warborn", "Baltharus the Warborn", [
         note(0, "bal.phase", 1),
         note(50000, "bal.phase", 2),
+        unit(BOSS, baltharus.NPC_BALTHARUS, "Baltharus the Warborn"),
+        unit(CLONE, baltharus.NPC_CLONE, "Baltharus the Warborn"),
         note(0, "bal.holder", TANK),
         note(60000, "bal.holder", ROGUE),
         note(62000, "bal.holder", TANK),
+        note(0, "bal.duty", 1, TANK),
+        note(0, "bal.duty", 3, OFFTANK),
+        note(52000, "bal.duty", 2, OFFTANK),
+        note(0, "bal.siphon", 0),
+        note(15000, "bal.siphon", 5),
+        note(25000, "bal.siphon", 0),
+        note(13200, "bal.run", 4, MAGE),
+        note(23000, "bal.run", 0, MAGE),
+        note(39100, "bal.run", 255, PRIEST),
+        note(0, "bal.stand", "walk", MAGE),
+        note(4000, "bal.stand", "held", MAGE),
+        note(80000, "bal.stand", "none", MAGE),
+        note(0, "bal.stand", "walk", PRIEST),
+        note(0, "bal.target", "boss", MAGE),
+        note(0, "bal.target", "boss", TANK),
+        note(0, "bal.defensive", "idle", TANK),
+        note(14900, "bal.defensive", "shield wall", TANK),
+        note(20000, "bal.defensive", "idle", TANK),
+        note(47000, "bal.hot", "Aegis", PRIEST),
+        note(30000, "bal.humancall", "Shield Wall"),
+        cast(15000, BOSS, baltharus.SPELL_BLADE_TEMPEST),
+        hit(15500, TANK, baltharus.SPELL_BLADE_TEMPEST_HIT),
+        hit(16000, TANK, baltharus.SPELL_BLADE_TEMPEST_HIT),
+        hit(16000, ROGUE, baltharus.SPELL_BLADE_TEMPEST_HIT),
+        cast(70000, CLONE, baltharus.SPELL_BLADE_TEMPEST),
+        snap(19000, (BOSS, 0, 0, 80, TANK), (MAGE, 0, 40), (PRIEST, 0, 26), (ROGUE, 10, 0), (TANK, 14, 0, 0)),
+        *(snap(at, (BOSS, 0, 0, 40, TANK), (CLONE, 0, 30 if at > 60000 else 12, 40, OFFTANK), (TANK, 14, 0))
+          for at in range(52000, 72001, 500)),
         aura(13000, ROGUE, brand),
         aura(13100, MAGE, brand),
         aura(15000, PRIEST, debuff, caster=ROGUE),
@@ -109,9 +159,6 @@ def baltharus_pull() -> list[dict]:
         aura(23000, MAGE, brand, removed=1),
         aura(39000, PRIEST, brand),
         death(61000, ROGUE, 75126),
-        cheat(100, TANK, "bal.threat", 3),
-        cheat(100, TANK, "icc.threat", 2),
-        cheat(200, OFFTANK, "rs.trashthreat"),
     ])
 
 
@@ -121,13 +168,27 @@ def saviana_pull() -> list[dict]:
         note(0, "sav.phase", 1),
         note(30000, "sav.phase", 2),
         note(46000, "sav.phase", 1),
-        note(0, "sav.levitating", 0),
-        note(33000, "sav.levitating", 1),
-        note(48000, "sav.levitating", 0),
         note(0, "sav.holder", TANK),
-        note(37000, "sav.beacon", 2, MAGE),
-        note(37000, "sav.beacon", 2, PLAYER),
-        note(42500, "sav.beacon", 0, MAGE),
+        note(0, "sav.duty", 1, TANK),
+        note(0, "sav.duty", 2, OFFTANK),
+        note(37000, "sav.run", 2, MAGE),
+        note(47000, "sav.run", 0, MAGE),
+        note(0, "sav.step", 0, PRIEST),
+        note(39000, "sav.step", "stuck", PRIEST),
+        note(39000, "sav.step", 1, ROGUE),
+        note(42500, "sav.step", 0, ROGUE),
+        note(0, "sav.enrage", 0),
+        note(15000, "sav.enrage", 1),
+        note(18500, "sav.enrage", 0),
+        note(0, "sav.tranq", "none", MAGE),
+        note(16500, "sav.tranq", "reserve", MAGE),
+        note(0, "sav.defensive", "idle", TANK),
+        note(10200, "sav.defensive", "icebound fortitude", TANK),
+        note(0, "sav.target", "boss", ROGUE),
+        cast(10000, BOSS, 74404),
+        hit(12000, TANK, 74404),
+        hit(12000, PRIEST, 74404),
+        snap(41500, (MAGE, 0, 18), (PRIEST, 0, 0), (ROGUE, 0, 9), (PLAYER, 5, 0), (TANK, 40, 0)),
         aura(36800, MAGE, beacon),
         aura(36800, PLAYER, beacon),
         aura(36800, TANK, beacon),
@@ -146,8 +207,35 @@ def saviana_pull() -> list[dict]:
 
 
 def zarithrian_pull() -> list[dict]:
-    armor = zarithrian.SPELL_CLEAVE_ARMOR
+    armor, roar = zarithrian.SPELL_CLEAVE_ARMOR, zarithrian.SPELL_ROAR
+    first, second = ADDS
     return pull("general-zarithrian", "General Zarithrian", [
+        unit(first, zarithrian.NPC_FLAMECALLER, "Onyx Flamecaller"),
+        unit(second, zarithrian.NPC_FLAMECALLER, "Onyx Flamecaller"),
+        snap(-200, (TANK, 3010, 531), (ROGUE, 3030, 528), (MAGE, 3010, 505), (PRIEST, 3080, 528)),
+        *(snap(at, (first, 3003, 501, 50, PRIEST if at < 30000 else OFFTANK)) for at in range(18000, 41001, 500)),
+        *(snap(at, (second, 3003, 501, 90, OFFTANK)) for at in range(58000, 90001, 500)),
+        note(0, "zar.adds", 0),
+        note(28500, "zar.adds", 1),
+        note(41000, "zar.adds", 0),
+        note(68500, "zar.adds", 1),
+        cast(85000, second, 74393),
+        hit(87500, TANK, 74393, second),
+        hit(87500, ROGUE, 74393, second),
+        note(0, "zar.armor", 0),
+        note(9000, "zar.armor", 1),
+        note(24000, "zar.armor", 2),
+        note(39000, "zar.armor", 3),
+        note(40500, "zar.armor", 0),
+        note(0, "zar.duty", 1, TANK),
+        note(24000, "zar.duty", 2, TANK),
+        note(6500, "zar.fear", "ward", PRIEST),
+        cast(14000, BOSS, roar),
+        cast(38000, BOSS, roar),
+        aura(39500, TANK, roar),
+        aura(39500, MAGE, roar),
+        note(0, "zar.shield", "taunt", OFFTANK),
+        note(0, "zar.target", "add", ROGUE),
         note(0, "zar.phase", 1),
         note(18500, "zar.phase", 2),
         note(41000, "zar.phase", 1),
@@ -163,6 +251,43 @@ def zarithrian_pull() -> list[dict]:
         death(80000, TANK, 0),
         death(81000, OFFTANK, 0),
     ])
+
+
+def trash_pull(out: str = "mapgone", gone: int = 40000, commander_gone: int = 60000) -> list[dict]:
+    """A Commander and one Invoker with an Invoker of another pack asleep beside them, from 0 to 70 s."""
+    return pull("rs-trash", "Charscale Commander", [
+        unit(COMMANDER, 40423, "Charscale Commander", 3000),
+        unit(INVOKER, 40417, "Charscale Invoker", 1000),
+        unit(SLEEPER, 40417, "Charscale Invoker", 1000),
+        *(snap(at, *([(COMMANDER, 0, 30, 60.0, OFFTANK)] if at < commander_gone else []),
+               *([(INVOKER, 0, 0, 20.0, TANK, rs_trash.SPELL_FLAME_WAVE if at in (9000, 9500) else 0)]
+                 if at < gone else []),
+               (SLEEPER, 60, 0)) for at in range(0, 70001, 500)),
+        note(0, "rs.pack", "?"),
+        note(0, "rs.pack", "B"),
+        note(0, "rs.phase", 1),
+        note(3000, "rs.phase", 2),
+        note(40000, "rs.phase", 3),
+        note(0, "rs.near", 1),
+        note(5000, "rs.near", 0),
+        note(0, "rs.rally", 0),
+        note(56000, "rs.rally", 1),
+        note(0, "rs.duty", 1, TANK),
+        note(0, "rs.duty", 2, OFFTANK),
+        note(0, "rs.stand", "held", TANK),
+        note(0, "rs.target", "focus", ROGUE),
+        note(9200, "rs.kick", "wave", PRIEST),
+        note(9700, "rs.kick", "none", PRIEST),
+        note(14000, "rs.kick", "scorch", ROGUE),
+        note(9300, "rs.step", "wave", ROGUE),
+        cast(6000, COMMANDER, rs_trash.SPELL_RALLYING_SHOUT),
+        cast(56000, COMMANDER, rs_trash.SPELL_RALLYING_SHOUT),
+        cast(9000, INVOKER, rs_trash.SPELL_FLAME_WAVE),
+        cast(14000, INVOKER, 75419),
+        cast(20000, INVOKER, 75419),
+        hit(21500, TANK, 75419, INVOKER),
+        death(50000, ROGUE, 13737, COMMANDER),
+    ], out=out)
 
 
 def halion_pull() -> list[dict]:
@@ -212,6 +337,37 @@ class Baltharus(unittest.TestCase):
         self.assertEqual((second["carriers"], second["worst"]), ([PRIEST], 0))
         self.assertIn("worst debuff 3 stack(s), -6%, on Mend (heal)", printed(baltharus.show_brands, self.trace))
 
+    def test_a_carrier_reads_its_run_and_who_was_beside_it(self):
+        first, second = baltharus.brand_waves(self.trace)
+        self.assertEqual(first["runs"], {ROGUE: "stays", MAGE: "run 4"})
+        self.assertEqual(first["beside"][MAGE], (PRIEST, 14.0))
+        self.assertEqual((first["siphon"], second["siphon"]), (5, 0))
+        self.assertEqual(second["runs"], {PRIEST: "no free place"})
+        self.assertIn("Frost (ranged): run 4, Mend 14 yd from him 6 s in", printed(baltharus.show_brands, self.trace))
+
+    def test_a_tempest_names_its_victims_and_the_button(self):
+        text = printed(baltharus.show_tempests, self.trace)
+        self.assertIn("Baltharus: hit Bulwark (tank) x2, Shiv (melee) x1; tank button Bulwark shield wall", text)
+        self.assertIn("a clone: hit nobody; tank button none", text)
+
+    def test_a_clone_reads_its_tank_and_its_gap_after_the_pull_away(self):
+        row, = baltharus.clones(self.trace)
+        self.assertEqual((row["first"], row["last"], row["near"]), (52000, 72000, 30.0))
+        self.assertIn("on Aegis (tank) 20 s; never nearer to Baltharus than 30 yd",
+                      printed(baltharus.show_clones, self.trace))
+
+    def test_duties_places_and_defensives(self):
+        self.assertIn("Aegis (tank): waits for a clone 0:00.000-0:52.000, clone 0:52.000-1:30.000",
+                      printed(baltharus.show_tanks, self.trace))
+        text = printed(baltharus.show_places, self.trace)
+        self.assertIn("places: 2 bot(s) had one, on it 45% of that time", text)
+        self.assertIn("Mend (heal) on it 0% of 90 s", text)
+        self.assertNotIn("Frost", text)
+        text = printed(baltharus.show_defensives, self.trace)
+        self.assertIn("tank buttons: 1", text)
+        self.assertIn("0:30.000  Shield Wall", text)
+        self.assertIn("HoTs before a split: 1", text)
+
     def test_a_holder_who_is_no_tank_is_named_with_its_time(self):
         text = printed(baltharus.show_tanks, self.trace)
         self.assertIn("Bulwark (tank) 88.0 s", text)
@@ -221,31 +377,34 @@ class Baltharus(unittest.TestCase):
         text = printed(baltharus.show_deaths, self.trace)
         self.assertIn("deaths: 1, the first at 1:01.000 in phase 2 (one clone) to spell 75126 from Baltharus", text)
 
-    def test_cheats_are_this_fights_and_the_raids_own(self):
-        text = printed(baltharus.show_cheats, self.trace)
-        self.assertIn("2 kind(s), 4 use(s)", text)
-        self.assertIn("bal.threat  3 use(s)", text)
-        self.assertNotIn("icc.threat", text)
-
 
 class Saviana(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.trace = load(saviana_pull())
 
-    def test_the_air_test_is_compared_with_her_react_state(self):
-        self.assertEqual(saviana.air_test_gap(self.trace), (3000, 2000))
-
     def test_a_bystander_in_the_blast_is_caught_and_a_carrier_is_not(self):
         wave, = saviana.beacon_waves(self.trace)
-        self.assertEqual(wave["carriers"], {TANK: "-", MAGE: "2", PLAYER: "2"})
+        self.assertEqual(wave["carriers"], {TANK: "tank on duty, stays", MAGE: "run 2", PLAYER: "real player"})
         self.assertEqual(wave["caught"], [PRIEST])
+        self.assertEqual(wave["beside"][MAGE], (ROGUE, 9.0))
         text = printed(saviana.show_beacons, self.trace)
         self.assertIn("caught Mend", text)
-        self.assertIn("slot 2 taken 2 times", text)
+        self.assertIn("Olaf (ranged) human: real player, Mend 5 yd from him at the blast", text)
+        self.assertIn("1 stuck", text)
+        self.assertIn("1 stepped aside", text)
 
-    def test_a_removed_enrage_shows_fewer_novas(self):
-        self.assertEqual(saviana.enrages(self.trace), [(15000, 2), (60000, 0)])
+    def test_a_removed_enrage_is_short_and_shows_fewer_novas(self):
+        first, second = saviana.enrages(self.trace)
+        self.assertEqual((first["t"], first["up"], first["novas"], first["shots"]),
+                         (15000, 3500, 2, [(MAGE, "reserve")]))
+        self.assertEqual((second["t"], second["up"], second["novas"], second["shots"]), (60000, None, 0, []))
+        self.assertIn("up 3.5 s, 2 of 5 Fire Nova(s); shot at by Frost (reserve)",
+                      printed(saviana.show_enrages, self.trace))
+
+    def test_a_breath_names_whom_it_hit_and_the_button(self):
+        self.assertIn("hit Bulwark (tank), Mend (heal); tank button Bulwark icebound fortitude",
+                      printed(saviana.show_breaths, self.trace))
 
     def test_the_death_falls_in_the_air_phase(self):
         text = printed(saviana.show_deaths, self.trace)
@@ -262,15 +421,77 @@ class Zarithrian(unittest.TestCase):
                          [{"t": 40500, "old": TANK, "new": OFFTANK, "old_stacks": 2, "new_stacks": 0}])
         self.assertEqual(zarithrian.armor_at(self.trace, TANK, 60000), 0)
         self.assertEqual(zarithrian.worst_armor(self.trace), (2, 24000, TANK))
+        text = printed(zarithrian.show_armor, self.trace)
+        self.assertIn("1.5 s on a tank with more than 2", text)
+        self.assertIn("a lone paladin's shield: 1", text)
 
-    def test_each_stretch_of_adds_is_timed(self):
+    def test_a_wave_is_timed_from_its_landing(self):
         text = printed(zarithrian.show_adds, self.trace)
-        self.assertIn("0:18.500  for 22.5 s\n", text)
-        self.assertIn("0:58.500  for 31.5 s  still up at the end", text)
+        self.assertIn("0:28.500  1 add(s), all dead 12.5 s from landing, no Blast Nova; "
+                      "on Mend (heal) 12 s, Aegis (tank) 12 s", text)
+        self.assertIn("1:08.500  1 add(s), 1 alive at the end, 1 Blast Nova(s), 2 hit(s)", text)
+
+    def test_the_pull_names_who_stood_too_near_and_who_was_outside(self):
+        seen = zarithrian.opening(self.trace)
+        self.assertEqual((seen["first"], seen["near"], seen["out"]), (TANK, [(20, ROGUE)], [PRIEST]))
+        self.assertIn("off the platform as the walls shut: Mend (heal)", printed(zarithrian.show_pull, self.trace))
+
+    def test_a_roar_reads_its_answer_and_who_was_feared(self):
+        first, second = zarithrian.roars(self.trace)
+        self.assertEqual((first["answers"], first["feared"]), ([(PRIEST, "ward")], set()))
+        self.assertEqual((second["holder"], second["feared"], second["turned"]), (TANK, {TANK, MAGE}, []))
+        self.assertIn("on Bulwark (tank), feared; 2 feared; answers: none; turned on nobody else",
+                      printed(zarithrian.show_roars, self.trace))
 
     def test_melee_is_named_as_the_blow(self):
         text = printed(zarithrian.show_deaths, self.trace)
         self.assertIn("by blow: melee from General Zarithrian x2", text)
+
+
+class TrashPulls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trace = load(trash_pull())
+
+    def test_a_sleeping_mob_is_no_part_of_the_pack(self):
+        self.assertEqual(set(rs_trash.pack_mobs(self.trace)), {COMMANDER, INVOKER})
+        text = printed(rs_trash.show_pack, self.trace)
+        self.assertIn("pack: B\n", text)
+        self.assertIn("1 Commander(s), 1 Invoker(s), fought for 59.5 s", text.replace("1 Invoker(s), 1 Commander(s)",
+                                                                                     "1 Commander(s), 1 Invoker(s)"))
+        self.assertIn("Commander dead at 0:59.500, on Aegis (tank) 60 s", text)
+
+    def test_a_dead_pack_is_a_kill_whatever_the_end_says(self):
+        for recorded in ("mapgone", "idle", "wipe"):
+            self.assertEqual(rs_trash.pull_outcome(load(trash_pull(recorded))), ("kill", recorded))
+        self.assertIn("judged: kill (the end record says mapgone)", printed(rs_trash.show_banner, self.trace))
+        self.assertEqual(rs_trash.pull_progress(self.trace), (0.0, "0% of the pack, 0 of 2 mob(s) alive"))
+
+    def test_a_living_commander_is_no_kill(self):
+        records = trash_pull(commander_gone=99999)
+        self.assertEqual(rs_trash.pull_outcome(load(records)), ("mapgone", None))
+        self.assertEqual(rs_trash.pull_progress(load(records)), (45.0, "45% of the pack, 1 of 2 mob(s) alive"))
+
+    def test_half_the_roster_dead_is_a_wipe(self):
+        fallen = [death(65000, guid, 0, COMMANDER) for guid in (TANK, OFFTANK, MAGE)]
+        records = trash_pull(commander_gone=99999)
+        self.assertEqual(rs_trash.pull_outcome(load(records[:-1] + fallen + records[-1:])), ("wipe", "mapgone"))
+        self.assertEqual(rs_trash.pull_outcome(load(records[:-1] + fallen[:2] + records[-1:])), ("mapgone", None))
+
+    def test_a_trace_without_a_fight_keeps_its_end(self):
+        trace = load(pull("rs-trash", "Charscale Elite", [], out="idle"))
+        self.assertEqual(rs_trash.pull_outcome(trace), ("idle", None))
+        self.assertIsNone(rs_trash.pull_progress(trace))
+
+    def test_a_shout_counts_the_mobs_in_reach_and_under_it(self):
+        self.assertEqual(rs_trash.shouts(self.trace),
+                         [{"t": 6000, "near": 0, "under": 0}, {"t": 56000, "near": 0, "under": 1}])
+        self.assertIn("0 pack mob(s) in reach, nobody under it", printed(rs_trash.show_shouts, self.trace))
+
+    def test_a_cut_flame_wave_and_the_scorches(self):
+        text = printed(rs_trash.show_waves, self.trace)
+        self.assertIn("cut after 0.5 s by Mend; hit nobody; 1 bot(s) stepped out", text)
+        self.assertIn("Scorches: 2 cast, 1 landed; kicked by Shiv 1", text)
 
 
 class Halion(unittest.TestCase):
@@ -308,7 +529,8 @@ class Halion(unittest.TestCase):
 
 class EveryView(unittest.TestCase):
     def test_every_section_prints_on_its_own_pull(self):
-        for reader, records in zip(READERS, (baltharus_pull(), saviana_pull(), zarithrian_pull(), halion_pull())):
+        pulls = (baltharus_pull(), saviana_pull(), zarithrian_pull(), halion_pull(), trash_pull())
+        for reader, records in zip(READERS, pulls):
             trace = load(records)
             self.assertNotIn("not a", printed(reader.show_banner, trace).splitlines()[1])
             for flag, _, show in reader.SECTIONS:

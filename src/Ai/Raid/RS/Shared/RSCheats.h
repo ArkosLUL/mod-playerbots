@@ -19,9 +19,7 @@ class Unit;
 void RsCheatForceThreat(PlayerbotAI* botAI, char const* key, Unit* target);
 void RsCheatAddThreat(PlayerbotAI* botAI, char const* key, Unit* target);
 void RsCheatFixate(PlayerbotAI* botAI, char const* key, Unit* target);
-void RsCheatResetTaunt(PlayerbotAI* botAI, char const* key, uint32 tauntId);
 
-void RsCheatFacing(Player* bot, char const* key, Unit* target, float orientation);
 void RsCheatKeepAura(Player* bot, char const* key, uint32 spellId);
 void RsCheatBarrierFor(PlayerbotAI* botAI, char const* key, uint32 durationMs);
 void RsCheatExpireAuras(Player* player, char const* key, std::initializer_list<uint32> spellIds);

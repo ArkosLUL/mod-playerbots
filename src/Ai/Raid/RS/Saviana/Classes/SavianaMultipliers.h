@@ -7,20 +7,14 @@
 #ifndef PLAYERBOTS_RSSAVIANAMULTIPLIERS_H
 #define PLAYERBOTS_RSSAVIANAMULTIPLIERS_H
 
-#include "Multiplier.h"
+#include "RSMinibossRows.h"
+#include "SavianaTanks.h"
 
-class RsSavianaBeaconMultiplier : public Multiplier
+class RsSavianaYieldMultiplier : public RsYieldMultiplier
 {
 public:
-    RsSavianaBeaconMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs saviana beacon") {}
-    float GetValue(Action* action) override;
-};
-
-class RsSavianaMeleeSpreadMultiplier : public Multiplier
-{
-public:
-    RsSavianaMeleeSpreadMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs saviana melee spread") {}
-    float GetValue(Action* action) override;
+    RsSavianaYieldMultiplier(PlayerbotAI* botAI)
+        : RsYieldMultiplier(botAI, "rs saviana yield", &RsSaviana::GetSavianaYield) {}
 };
 
 #endif

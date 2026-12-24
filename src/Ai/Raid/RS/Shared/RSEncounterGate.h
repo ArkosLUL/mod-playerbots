@@ -25,8 +25,7 @@ enum RsEncounterId : uint32
     RS_BOSS_NONE = 255
 };
 
-bool RsTrashGateOpen(PlayerbotAI* botAI, uint32 encounterId);
-inline bool RsTrashGateLive(PlayerbotAI* /*botAI*/, uint32 /*encounterId*/) { return false; }
-inline constexpr EncounterGate RsTrashGate{&RsTrashGateOpen, &RsTrashGateLive, nullptr};
+bool RsTrashGateLive(PlayerbotAI* botAI, uint32 encounterId);
+inline constexpr EncounterGate RsTrashGate{&RsTrashGateLive, &RsTrashGateLive, nullptr};
 
 #endif
