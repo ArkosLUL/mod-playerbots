@@ -181,8 +181,8 @@ every other search is 3D. Only while she is in combat: Vezax's room lies right b
 
 **Six offensive cooldowns are used on the Sentries by a row of their own** (the user's call): Bladestorm,
 Starfall, Cold Blood, Kill Command, Feral Spirit and Empower Rune Weapon. Sentries rank as bosses, so the
-shared `raid tank hold` keeps these off them until a tank has held one, which cost half the casts, and
-vetoes multiply, so no rule here can lift it. `auriaya sentry cooldown action` casts them through
+shared `raid tank hold` keeps these off them until a tank has held one, which cost two thirds of the casts,
+and vetoes multiply, so no rule here can lift it. `auriaya sentry cooldown action` casts them through
 `DoSpecificAction`, past every multiplier (probe `auriaya.burst`): on a Sentry that is the bot's target,
 in reach and in combat, under the raid's own go (`IsAuriayaSetDpsPriorityDue`), with no wait for a tank and
 with the class rotation's own condition (moonkin form, Envenom, no rune left). Every other cooldown keeps waiting.
@@ -224,8 +224,8 @@ navmesh, on `f43c5bc90`: 58 of 58, all clean, no off-tank under the floor.
 - Sentry melee killed 34 in 58 pulls on `f43c5bc90` (6 in 30 on `9c5770c57`),
   every pull a clean kill. Sentries stood on non-tanks as long as before (5.3 s a
   pull) but lived 0.6-1.4 s longer, 21.2 s from first hit to last death, with
-  half the casts of the six cooldowns above held. Those are back since; whether
-  they were the whole cause is unproven.
+  two thirds of the casts of the six cooldowns above held. Those are back since;
+  whether they were the whole cause is unproven.
 - Before that Sentry melee killed 16 in 9 of 30 pulls. Half the turns onto
   them came from AoE and splash (Shadowfury, Death and Decay, Cleave, Whirlwind,
   Blade Flurry), which nothing holds; holding DPS AoE while the off-tank holds

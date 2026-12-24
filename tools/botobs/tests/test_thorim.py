@@ -1616,9 +1616,10 @@ class Doors(unittest.TestCase):
                       "  1.5 s without a target in it, each damage dealer; was 0.6, aim 2 at most\n"
                       "  - % of the tank's steps on him facing him; was 86.9, aim 90 at least\n"
                       "  72.7 % of the melee's time in it within 11 yd of him; was 84.4, aim 75 at least\n"
+                      "  72.7 % of the ranged's time in it standing with a target; was 93.6, aim 85 at least\n"
                       "  5.0 s last ramp add dead to the tank within 19 yd of the Giant's doors; was -, aim 14 at most\n",
                       text)
-        self.assertIn("  2.00 cooldowns cast on both giants a pull; was 3.9, aim 3 at least\n", text)
+        self.assertIn("  2.00 cooldowns cast on both giants a pull; was 2.8, aim 3 at least\n", text)
         self.assertIn("  `thorim.burst`: starfall 1, bladestorm 1\n", text)
         self.assertIn("  `thorim.giantclimb` in 1 of 1 pull(s), 0.5 s after the last ramp add's death; hard mode kept "
                       "in 1 of 1\n", text)

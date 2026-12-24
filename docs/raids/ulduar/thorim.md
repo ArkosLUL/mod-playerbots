@@ -1860,8 +1860,9 @@ player was on the instance left the corridor standing while he stayed in the are
   438.25), 15 yd from the doors on the tank's own track up the ramp, backwards by the Colossus's rule; at 10 yd
   from them melee kept losing him. It lies outside the ramp box, so `ThorimUnreachableStepAllowed` lets that
   step within 12 yd of it too. **Ranged damage dealers climb behind him** (`ThorimClimbTrailStep`), since over
-  the ramp's crest they lose sight of him: past 32 yd or blind to him they walk to 14 yd short of him, and once he is 14 yd past
-  `ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT` (2168.0, −438.0, 438.1), to that spot, 24 yd from the door spot.
+  the ramp's crest they lose sight of him: past 32 yd or blind to him they walk to 14 yd short of him, and once
+  he is 14 yd past `ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT` (2168.0, −438.0, 438.1), to that spot, 24 yd from the
+  door spot. Every ranged bot below x ~2172 is blind once he passes x ~2160, whatever the trail distance.
   Melee follow by reach, healers by their trail, which follows his tank meanwhile (`ThorimGauntletTrailed`):
   a real player leading from the ramp's foot would keep them 60 yd off it. The balcony walk opens only at his
   death, up there too.
@@ -2080,13 +2081,17 @@ Colossus dead to the tank at the jump: 74.2 s (69.2-81.1).
 hard kills 20 (7/6/7 of 10). They die 11.2 and 15.3 yd from the doors but live
 23.9 and 30.2 s, so the jump comes only 3 s sooner, at 70.9 s:
 
-- The Giant's melee stand within 11 yd of him 69% of his life (84% before). Up to
-  there they deal full damage; past 13 yd about a third of it, ~12 melee-seconds
-  a pull, in the drag and at his doors alike.
+- The Giant's ranged stand with a target 67% of his life (94% before): the climb
+  costs them ~32 dealer-seconds a pull after the last ramp add, half on the walk,
+  half blind below the crest. Replayed on those pulls, a trail distance of 20-30
+  yd or a clearance of 11-12 trades one for the other.
+- His melee stand within 11 yd of him 69% of it (84%). Up to there they deal full
+  damage; past 13 yd about a third of it, ~12 melee-seconds a pull, in the drag
+  and at his doors alike.
 - `ulduar burst window` is shut in the gauntlet, and since `9481747bb` it held
-  Bladestorm, Starfall, Cold Blood and Kill Command too: 3.9 uses a pull on the
-  two giants before, none there. The Colossus loses no melee, so his 4 s are
-  mostly that.
+  Bladestorm, Cold Blood and Kill Command too: 2.3 uses a pull on the Colossus
+  before, 0.5 on the Giant, none there. The Colossus loses no melee, so his 4 s
+  are mostly that, the Giant's 6 s mostly the climb.
 
 **Since then** the six cooldowns are back on both giants and the Giant's spot is
 4.9 yd further down. It is the drag's last test (user, 2026-12-24): each giant's
@@ -2307,11 +2312,12 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
 - `--doors`: what backing both giants up to their doors is judged by, each line with its value on
   `d7cf9fb65` and its aim: where each died (yards from his doors), how long he lived (the Giant's after the
   last ramp add too), the seconds a gauntlet damage dealer had no target in it, the share of the tank's
-  steps on him with him in its front half, the melee's time within 11 yd of the Giant; the cooldowns their
-  row cast on both, by name; last ramp add dead to the tank within 19 yd of the Giant's doors; the walks
-  after each death (Colossus to the Giant's aggro, Giant to the jump) and the whole clock; corridor Runic Smash hits, Colossus Smash and Charge hits, Stomp hits on ranged and healers, squad deaths
-  before phase 2, `thorim.giantclimb` after the last add, hard mode kept. `--doors --window <report.md>...`
-  reads every Thorim pull a window report lists as medians and by roster design.
+  steps on him with him in its front half, the melee's time within 11 yd of the Giant, the ranged's standing
+  with a target; the cooldowns their row cast on both, by name; last ramp add dead to the tank within 19 yd of
+  the Giant's doors; the walks after each death (Colossus to the Giant's aggro, Giant to the jump) and the whole
+  clock; corridor Runic Smash hits, Colossus Smash and Charge hits, Stomp hits on ranged and healers, squad
+  deaths before phase 2, `thorim.giantclimb` after the last add, hard mode kept. `--doors --window
+  <report.md>...` reads every Thorim pull a window report lists as medians and by roster design.
 - `--highvictim`: from phase 2's start, each stretch of 1 s or more his victim stood above the floor line
   while he was below it: who, seconds, his farthest from the tank spot, the victim's
   `thorim.openingreleased`; then totals and the longest.

@@ -102,6 +102,8 @@ hard kills 20. Below 8 of 10 in every design.
   s after the last Honor Guard's drew summons.
 - Holding the Giant at his doors from the start: the squad would walk 7-8 s
   without a target, as much as the tank's run would shorten.
+- The ranged's trail behind the climbing Giant at 20-30 yd (32) or 11-12 yd short
+  of him (14), R71's own retune: replayed on `f43c5bc90`, they shoot no longer.
 - A whole-ring rotation off the cone; the tank anchor east; a 10-20 yd Blizzard
   lookahead; a body-clearance pass for the camp cone step: each cost more than
   it saved.
@@ -163,9 +165,15 @@ verdict: State.
 
 **Why the giants live longer:**
 
-1. **Cooldowns.** Bladestorm 1.0, Starfall 0.7, Cold Blood 0.8 and Kill Command
-   1.5 uses a pull on the two giants on `d7cf9fb65`, none on `f43c5bc90`.
-2. **Melee off the Giant.** Up to 11 yd they deal 5-7k a second, past 13 yd 1.7k
+1. **Cooldowns.** On `d7cf9fb65` the squad used 2.8 a pull on the giants, none on
+   `f43c5bc90`: on the Colossus Bladestorm 0.9, Cold Blood 0.8 and Kill Command
+   0.6, on the Giant only Kill Command 0.5. Starfall 0.7 went on the ramp's guards
+   between them. So this is the Colossus's 4 s, hardly the Giant's 6.
+2. **Ranged behind the climbing Giant** (review). After the last ramp add they
+   stand with a target 66 dealer-seconds a pull (85), walk 17 (3) and are blind 20
+   (2): he passes the crest, they are below it. The largest loss, and neither fix
+   touches it; a shorter trail doesn't either (State, rejected).
+3. **Melee off the Giant.** Up to 11 yd they deal 5-7k a second, past 13 yd 1.7k
    in the drag and 2.1k at the doors. The figure of 9 yd in the last verdict was
    too tight: at 9-11 yd they still hit in full. Lost: 7.2 melee-seconds a pull in
    the drag, 5.3 at the doors. Within 11 yd 68.7% of his life (84.4%).
@@ -185,8 +193,9 @@ stand ~18 yd from the Giant, outside Stomp's 10; the camp there is taken at the
 same point of the climb; the unreachable step's 12 yd move along; the walk to
 `BALCONY_1` is 3 yd longer (20.7).
 
-**Reader:** `--doors` has the melee's share within 11 yd of the Giant and the
-cooldowns on both giants, and counts the tank at the doors within 19 yd (14).
+**Reader:** `--doors` has the melee's share within 11 yd of the Giant, the ranged's
+standing with a target and the cooldowns on both giants, and counts the tank at the
+doors within 19 yd (14).
 
 **New coordinate** (for navprobe): (2146.2, −428.0, 438.247). Walks: (2187.79,
 −432.78, 426.39) to it, and it to (2141, −408), `BALCONY_1`.
@@ -201,10 +210,13 @@ cooldowns on both giants, and counts the tank at the doors within 19 yd (14).
 | Gauntlet deaths before phase 2 a pull | 0.08 | 0.17 | ≤ 0.1 | > 0.25, both |
 | Hard mode kept, % | 98 | 100 | ≥ 95 | < 90, both |
 | Melee within 11 yd of the Giant, % | 84.4 | 68.7 | ≥ 75 | |
-| Cooldowns on both giants a pull | 3.9 | 0 | ≥ 3 | |
+| Ranged standing with a target on the Giant, % | 93.6 | 67.4 | ≥ 85 | |
+| Cooldowns on both giants a pull | 2.8 | 0 | ≥ 3 | |
 | Hard-mode kills of 30 | 21 | 20 | ≥ 24 | |
 
-- The drag out: revert the review's commit, then its own. Giant `4ea374c8d`,
+- The Giant's two aims may well be missed: his ranged lose as long on the climb as
+  before. Then his drag goes and the Colossus's is judged by its own row.
+- The drag out: revert R71's review commit, then its own. Giant `4ea374c8d`,
   `41c3196d6`, tried on this round: one conflict in `ThorimCommon.cpp`, drop both
   spot lines. Colossus `50680f647`, `ef642c116`: clean.
 - The cooldown row out: hard kills under 17 of 30 with the clock at 70 s or
