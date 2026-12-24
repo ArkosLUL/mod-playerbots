@@ -90,13 +90,18 @@ real player in raid chat. Ideas for a burn that falls short go to the user.
 of 30, 1 health in 3, a spark reached him in 22 of the 24 that burned. Three
 Death Knights or two, always three warlocks. 10 plays the normal Phase 1.
 
-**Open failures** on `d0bdaba21`, all three answered in Round 3, untested:
+**Open failures** on `d0bdaba21`, the first three answered in Round 3, untested:
 
 1. 92 of 175 sparks reached him: 75 of 93 from the tank's side, 17 of 82 from
    the pool's.
 2. 6 of 30 fell back at about 5:02 for want of sparks, 4 of them wiped.
 3. Two or three pools at the burn leave him 16-25%, and the kill 1:30-2:10
    later than four do.
+4. In 10 of the 24 burns no melee reached him before 50%: he stood 11-18 yd
+   toward the tank, melee a median 24-30 yd off him (reach 22.8). 8 of the 10
+   were released within 1.5 s of a Vortex landing, when he runs to the tank.
+   Not answered: a 4 yd slide from a pool spot at −20 reaches him only while he
+   stands within 7 yd of the centre.
 
 **Done when** 8 of 10 pulls per design are clean kills with four pools or more
 at the burn (three with two warlocks), no spark reached him before 50%, and

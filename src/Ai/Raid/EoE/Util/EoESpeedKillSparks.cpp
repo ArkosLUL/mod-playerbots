@@ -435,6 +435,14 @@ Player* PickKnight(Plan const& plan, uint32 at, ObjectGuid const& preferred)
     return best;
 }
 
+Player* KnightSentTo(Plan const& plan, LiveSpark const& spark)
+{
+    auto const sent = plan.state.orders.find(spark.track->gripper);
+    if (sent == plan.state.orders.end() || sent->second.job != Job::Grip || sent->second.spark != spark.guid)
+        return nullptr;
+    return ActingMember(plan.bot, spark.track->gripper);
+}
+
 bool OwnsAnother(State const& state, ObjectGuid const& warlock, ObjectGuid const& spark)
 {
     for (auto const& [guid, track] : state.sparks)
@@ -873,7 +881,10 @@ void PlanHeld(Plan& plan, LiveSpark const& spark)
     bool const nearEnd = left < static_cast<int32>(SPEED_KILL_RUNE_LEAD_MS);
     if (fetch && nearEnd)
     {
-        if (Player* knight = PickKnight(plan, track.endsAt, track.gripper))
+        Player* knight = KnightSentTo(plan, spark);
+        if (!knight)
+            knight = PickKnight(plan, track.endsAt, track.gripper);
+        if (knight)
         {
             GiveFetch(plan, knight, spark, track.endsAt, *fetch);
             Give(plan, warlock, Job::Ready, spark, track.endsAt);
