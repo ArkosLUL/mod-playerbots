@@ -3952,6 +3952,53 @@ proposal of the study is agreed.
       the strategy does it. Nobody walks to or resurrects the body.
     - The user's Lich King feedback is still to come, for its own build unless it
       arrives before the merge.
+410. **Lich King feedback: three winter groups, and the lost Shambling**
+    (2026-12-24, the user on `the-lich-king-25h-20261224-1145-overhead`, pull 1,
+    trace `631_1_the-lich-king_1798105630`). For r41. Figures: window 214's 30
+    pulls a size (`f43c5bc90`), 30 first winters at 25N, 26 at 25H.
+    - **The shadow damage is a strip, not a 104° cone.** `spell_custom_attr` 4
+      (CONE_LINE) on all four Pain and Suffering ids makes the core test
+      `HasInLine` with his combat reach (5.5) plus the target's (1.5): 7 yd each
+      side of the line from him through his target, `spell_cone` unread. Over
+      2,093 casts a median 5 victims within 7° (90% within 13°), while 9-11 more
+      stood inside 52° unhit. Soul Shriek and Shockwave carry no such flag and
+      stay 104° (60° and 90° on 10N). So the 60° between today's two clusters
+      (386) buys nothing.
+    - **Three tight groups** ("let's try 3 tight groups just far enough from each
+      other that LK has to target them separately, both tanks need to position in
+      such a way as to be able to quickly catch raging spirits from each group"),
+      both winters, every size. From C: groups on r 54 at 215, 240.5 and 266 in
+      the first winter, at -25.5, 0 and 25.5 in the second, each within 3 yd of
+      its centre; the spirit tanks in the two gaps on r 62 at 227.75 and 253.25,
+      then -12.75 and 12.75, spirits inward and facing out. Groups lie 24 yd
+      apart, a tank's pile 12 yd from both neighbours, the strip reaching 7: one
+      cast takes one pile. Every spot on the floor with the platform placed
+      (display 9276). While the ring is down the same bearings on r 46.
+      The free tank takes the 227.75 gap, beside the walk's last inner place
+      (230, 50) where its Shamblings end up; the holder the other. Healers and
+      ranged split evenly, a sphere guard or more a group; melee stand in the
+      middle group while no spirit or leftover is held, else at one. Replaces the
+      winter clusters, seats and spirit spots of 386 and 402. Lane may tune the
+      radii and bearings within 5 yd, the split and the guards.
+      Kept: a sphere dies before it arrives, now more than ever; its target has
+      no spot 11 yd off everyone between the groups.
+    - **Why the Shambling got loose:** a spirit tank's target is its Raging
+      Spirit first, then a Shambling already held and settled, then the weakest
+      add, a ghoul. In the pull one rose at 3:21, inside the winter: the free tank
+      taunted it, hit ghouls, then the first spirit, 12 yd off at its fixed spot;
+      each taunt ran out and the Shambling went back to the ranged. First winter
+      deaths to Shamblings: 120 of 235 at 25N (20 of 30 pulls), 22 of 167 at 25H
+      (3 pulls). Every one of those Shamblings had been on the free tank; in 106
+      of the 142 it was alive and hitting a spirit, in 29 dead.
+      Build: while the free tank has a living Shambling, held, loose or rising,
+      it hits and taunts that before ghouls and spirits, walks to it until it
+      holds it, then leads it to its gap. A spirit goes to the tank with less to
+      hold, a Shambling counting as two, on a tie to the nearer one. Nobody else
+      hits a Shambling its tank doesn't hold yet.
+    - Judge: Shambling deaths in the first winter at most 20 in 30 pulls at 25N
+      and 5 at 25H; spirit deaths (100 and 87) halved; Ice Burst deaths (7 and
+      33) not up; a median of 7 or fewer hit by a strip (5). Over 7, or 25H deaths
+      to the strip above 14: groups further apart or a fourth one, asked first.
 
 ## Facts
 
