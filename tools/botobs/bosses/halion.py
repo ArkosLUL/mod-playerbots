@@ -559,16 +559,21 @@ def show_cutter(trace: Trace) -> None:
         print(f"  {clock(row['start'])}  for {(row['stop'] - row['start']) / 1000:.1f} s, hit {hit}")
 
 
+def assignments(trace: Trace, key: str) -> list[dict]:
+    """The jobs handed out under a key, without the `0` rows that end them."""
+    return [rec for rec in notes(trace, key) if str(rec.get("txt")) != rs.NOBODY]
+
+
 def show_covers(trace: Trace) -> None:
     if not live(trace):
         return
     casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") in LUSTS]
     print("heroism: " + (", ".join(f"{clock(when)} by {trace.name(guid)}" for when, guid in casts) or "never cast"))
-    for rec in notes(trace, LUST_KEY):
+    for rec in assignments(trace, LUST_KEY):
         side = SIDES.get(str(rec.get("txt")), rec.get("txt"))
         print(f"  {clock(rec['t'])}  {trace.name(rec.get('g'))} told to cast it in the {side} realm")
     cast = [(rec["t"], rec.get("s"), trace.spell(rec.get("sp"))) for rec in trace.of("cast")]
-    dealt = notes(trace, COVER_KEY)
+    dealt = assignments(trace, COVER_KEY)
     print(f"raid covers: {len(dealt)}")
     for rec in dealt:
         name = COVERS.get(str(rec.get("txt")), rec.get("txt"))
@@ -577,7 +582,7 @@ def show_covers(trace: Trace) -> None:
         landed = f"cast {(went - rec['t']) / 1000:.1f} s later" if went is not None else "never cast"
         print(f"  {clock(rec['t'])}  {name} for {trace.name(rec.get('g'))}, {landed}")
     for key, label in ((EXTERNAL_KEY, "externals on tanks"), (FREEDOM_KEY, "Hand of Freedom")):
-        rows = notes(trace, key)
+        rows = assignments(trace, key)
         given = collections.Counter(trace.name(int(rec["txt"])) if str(rec.get("txt", "")).isdigit() else rec.get("txt")
                                     for rec in rows)
         print(f"{label}: {len(rows)}" + (", " + ", ".join(f"{name} x{count}" for name, count in given.most_common())

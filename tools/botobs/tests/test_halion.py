@@ -117,10 +117,12 @@ def pull() -> list[dict]:
         hit(85_000, ROGUE, halion.CUTTER_HITS[3], source=TWILIGHT),
         {"t": 86_000, "e": "death", "g": ROGUE, "killer": TWILIGHT, "blow": [TWILIGHT, 9000],
          "rewind": [[86_000, TWILIGHT, halion.CUTTER_HITS[3], 48_000]]},
-        note(82_500, "hal.cover", 1, PALADIN),
+        note(82_500, "hal.cover", 1, PALADIN), note(96_500, "hal.cover", 0, PALADIN),
         {"t": 83_300, "e": "cast", "s": PALADIN, "sp": 31821, "tgt": 0},
-        note(130_000, "hal.lust", 1, PALADIN), {"t": 131_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0},
-        note(61_000, "hal.external", INNER, PRIEST), note(0, "hal.aura", 1, PALADIN),
+        note(130_000, "hal.lust", 1, PALADIN), note(140_000, "hal.lust", 0, PALADIN),
+        {"t": 131_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0},
+        note(61_000, "hal.external", INNER, PRIEST), note(63_000, "hal.external", 0, PRIEST),
+        note(0, "hal.aura", 1, PALADIN),
         note(0, "hal.hold", "opener", MAGE), note(6_000, "hal.hold", "none", MAGE),
         note(120_000, "hal.corpphys", 5), note(120_000, "hal.corptwi", 5),
         note(190_000, "hal.burn", 1),
@@ -209,6 +211,12 @@ class HalionReader(unittest.TestCase):
         self.assertIn("heroism: 2:11.000 by Lay", text)
         self.assertIn("Aura Mastery for Lay, cast 0.8 s later", text)
         self.assertIn("externals on tanks: 1, Aegis x1", text)
+
+    def test_a_job_that_ends_is_no_second_job(self):
+        text = printed(halion.show_covers, self.trace)
+        self.assertIn("raid covers: 1\n", text)
+        self.assertEqual(text.count("told to cast it"), 1)
+        self.assertEqual(text.count("never cast"), 0)
 
     def test_holds_and_walks_are_shares_of_bot_time(self):
         text = printed(halion.show_holds, self.trace)
