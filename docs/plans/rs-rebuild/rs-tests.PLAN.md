@@ -56,8 +56,11 @@ One row serves every size and difficulty; the job's `diff=` picks them. Map 724,
   controller writes states 3, 4 and 5 and makes him visible (`boss_halion.cpp:~643-676`), so don't put 3-5 into
   `preDone`. DC waits at least 30 s after the refresh (`kSettleMs`); `firstPullAfterS` is only a guard.
 - **After a wipe** the core undoes everything found so far, so rows need no reset code:
-  - Halion is invisible and passive for 30 s, then back (`boss_halion.cpp:222-233, 356-359`); revive, refresh and settle
-    take longer. His reset takes the realm aura and debuffs off, removes the Twilight Halion and the adds, resets corporeality.
+  - Halion despawns when he evades and respawns after 20 s (`CREATURE_FLAG_EXTRA_HARD_RESET`, `CreatureAI.cpp:271-276`), then
+    stays invisible and passive for 30 s more (`boss_halion.cpp:222-233, 356-359`). That is 50 to 55 s, and a quick revive,
+    refresh and settle is done sooner, so his start also waits until he is visible (`SampleFocus` in
+    `DC/TestRun/DcTestRunRepull.cpp`). His reset takes the realm aura and debuffs off, removes the Twilight Halion and the
+    adds, resets corporeality.
   - The twilight portals 202794, 202795, 202796 remove themselves within about a second whenever state 6 isn't IN_PROGRESS:
     `smart_scripts` (source type 1, event 60, action 41) with a `conditions` row (type 22, group 2). This answers the open
     note "the phase two portal may outlive a wipe" in `rs-rebuild.PLAN.md`: it doesn't.
