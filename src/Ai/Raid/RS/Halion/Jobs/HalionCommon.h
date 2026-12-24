@@ -24,6 +24,7 @@ class WorldObject;
 namespace RsHalion
 {
 inline constexpr float HALION_FLOOR = 72.9f;
+inline constexpr Point HALION_HOME{3156.0f, 533.811f};
 
 bool IsDutyBot(Player* player);
 bool IsTankPlayer(Player* player);
@@ -49,6 +50,7 @@ HalionDragon const& DragonIn(HalionState const& state, HalionRealm realm);
 Creature* DragonUnit(HalionState const& state, Player* bot);
 Duty DutyOf(HalionState const& state, Player const* player);
 Player* HolderOf(HalionState const& state, Player* bot, Duty job);
+void DealPlaces(HalionPlaces& places, std::vector<ObjectGuid> const& crew);
 
 Cutter CutterNow(HalionState const& state, uint32 now);
 RsHalionPlan::Volley VolleyOf(HalionState const& state, uint32 now);

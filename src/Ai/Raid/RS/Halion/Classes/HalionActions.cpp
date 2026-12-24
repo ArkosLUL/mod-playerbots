@@ -15,6 +15,7 @@
 #include "HalionAdds.h"
 #include "HalionAuras.h"
 #include "HalionCarriers.h"
+#include "HalionCovers.h"
 #include "HalionHeals.h"
 #include "HalionPortals.h"
 #include "HalionState.h"
@@ -132,6 +133,11 @@ bool RsHalionCrossAction::Execute(Event /*event*/)
     return WalkFor(&GetHalionWalk<HalionStep::Cross>, MovementPriority::MOVEMENT_FORCED, true);
 }
 
+bool RsHalionBeamAction::Execute(Event /*event*/)
+{
+    return WalkFor(&GetHalionWalk<HalionStep::Beam>, MovementPriority::MOVEMENT_FORCED, true);
+}
+
 bool RsHalionStandAction::Execute(Event /*event*/)
 {
     return WalkFor(&GetHalionWalk<HalionStep::Stand>, MovementPriority::MOVEMENT_COMBAT, false);
@@ -185,6 +191,32 @@ bool RsHalionPreHealAction::Execute(Event /*event*/)
     std::string spell;
     Player* tank = GetHalionPreHealTarget(botAI, spell);
     return tank && botAI->CastSpell(spell, tank);
+}
+
+bool RsHalionRaidCoverAction::Execute(Event /*event*/)
+{
+    RaidCover const cover = GetHalionRaidCover(botAI);
+    uint32 const spellId = RaidCoverSpellId(botAI, cover);
+    if (!spellId)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (IsRaidCoverChannel(cover) && bot->isMoving())
+        bot->StopMoving();
+
+    if (!botAI->CastSpell(spellId, bot))
+        return false;
+
+    FinishRaidCover(botAI, cover);
+    return true;
+}
+
+bool RsHalionFreedomAction::Execute(Event /*event*/)
+{
+    Player* snared = GetHalionFreedomTarget(botAI);
+    return snared && botAI->CastSpell("hand of freedom", snared);
 }
 
 bool RsHalionAuraAction::Execute(Event /*event*/)

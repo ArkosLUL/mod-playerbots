@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_RSHALIONWALKS_H
 #define PLAYERBOTS_RSHALIONWALKS_H
 
+#include <vector>
+
 #include "HalionState.h"
 #include "Position.h"
 
@@ -16,6 +18,7 @@ class PlayerbotAI;
 namespace RsHalion
 {
 void PlanWalk(HalionState& state, Player* bot, uint32 now);
+void HurryCasters(HalionState& state, std::vector<Player*> const& members, uint32 now);
 
 bool IsHalionMovementOwned(PlayerbotAI* botAI);
 bool GetHalionStep(PlayerbotAI* botAI, HalionStep step, Position& spot);

@@ -12,6 +12,7 @@
 #include "HalionAdds.h"
 #include "HalionAuras.h"
 #include "HalionCarriers.h"
+#include "HalionCovers.h"
 #include "HalionHeals.h"
 #include "HalionTanks.h"
 #include "HalionTargets.h"
@@ -46,6 +47,12 @@ bool RsHalionCrossTrigger::IsActive()
     return GetHalionStep(botAI, HalionStep::Cross, spot);
 }
 
+bool RsHalionBeamTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Beam, spot);
+}
+
 bool RsHalionStandTrigger::IsActive()
 {
     Position spot;
@@ -77,6 +84,10 @@ bool RsHalionPreHealTrigger::IsActive()
     std::string spell;
     return GetHalionPreHealTarget(botAI, spell) != nullptr;
 }
+
+bool RsHalionRaidCoverTrigger::IsActive() { return GetHalionRaidCover(botAI) != RaidCover::None; }
+
+bool RsHalionFreedomTrigger::IsActive() { return GetHalionFreedomTarget(botAI) != nullptr; }
 
 bool RsHalionAuraTrigger::IsActive() { return GetHalionAura(botAI) != nullptr; }
 

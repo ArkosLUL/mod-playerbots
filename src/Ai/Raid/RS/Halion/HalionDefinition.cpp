@@ -8,6 +8,7 @@
 
 #include "HalionActions.h"
 #include "HalionAuras.h"
+#include "HalionCovers.h"
 #include "HalionMultipliers.h"
 #include "HalionState.h"
 #include "HalionTanks.h"
@@ -15,6 +16,7 @@
 #include "HalionTriggers.h"
 #include "HalionWalks.h"
 #include "RSEncounterGate.h"
+#include "RaidDefensive.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
 
@@ -27,14 +29,17 @@ namespace
 {
 void DefineHalion(EncounterBuilder& e)
 {
+    e.Node<RsHalionBeamTrigger, RsHalionBeamAction>(ACTION_EMERGENCY + 7, EncounterRow::Mover);
     e.Node<RsHalionEscapeTrigger, RsHalionEscapeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<RsHalionCarryTrigger, RsHalionCarryAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<RsHalionCrossTrigger, RsHalionCrossAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<RsHalionPortalTrigger, RsHalionPortalAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
     e.Node<RsHalionExternalTrigger, RsHalionExternalAction>(ACTION_RAID + 11);
+    e.Node<RsHalionRaidCoverTrigger, RsHalionRaidCoverAction>(ACTION_RAID + 10.5f);
     e.Node<RsHalionTankDefensiveTrigger, RsHalionTankDefensiveAction>(ACTION_RAID + 10);
     e.Node<RsHalionTauntTrigger, RsHalionTauntAction>(ACTION_RAID + 9);
     e.Node<RsHalionDispelTrigger, RsHalionDispelAction>(ACTION_RAID + 8);
+    e.Node<RsHalionFreedomTrigger, RsHalionFreedomAction>(ACTION_RAID + 7.5f);
     e.Node<RsHalionRedirectTrigger, RsHalionRedirectAction>(ACTION_RAID + 7);
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);
     e.Node<RsHalionAuraTrigger, RsHalionAuraAction>(ACTION_RAID + 5);
@@ -56,6 +61,7 @@ void DefineHalion(EncounterBuilder& e)
             {"misdirection on main tank", "tricks of the trade on main tank"});
     e.Block("rs halion aura hold", Role::Any, &IsHalionAuraHolder, 0,
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
+    e.Block("rs halion cover hold", Role::Any, &IsHalionCoverHeld, 0, RaidCoverClassNodes());
     e.Block("rs halion tank defensive hold", Role::Tank, &IsHalionTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.Tick(&TickHalion);

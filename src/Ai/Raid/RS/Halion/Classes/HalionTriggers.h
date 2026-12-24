@@ -45,6 +45,15 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionBeamTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion beam";
+
+    RsHalionBeamTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionStandTrigger : public Trigger
 {
 public:
@@ -114,6 +123,24 @@ public:
     static constexpr char const* Name = "rs halion pre heal";
 
     RsHalionPreHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionRaidCoverTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion raid cover";
+
+    RsHalionRaidCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class RsHalionFreedomTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion freedom";
+
+    RsHalionFreedomTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

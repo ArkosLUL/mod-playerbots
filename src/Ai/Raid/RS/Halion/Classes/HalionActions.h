@@ -70,6 +70,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class RsHalionBeamAction : public RsHalionWalkAction
+{
+public:
+    static constexpr char const* Name = "rs halion beam";
+
+    RsHalionBeamAction(PlayerbotAI* botAI) : RsHalionWalkAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class RsHalionStandAction : public RsHalionWalkAction
 {
 public:
@@ -142,6 +151,24 @@ public:
     static constexpr char const* Name = "rs halion pre heal";
 
     RsHalionPreHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionRaidCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion raid cover";
+
+    RsHalionRaidCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionFreedomAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion freedom";
+
+    RsHalionFreedomAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

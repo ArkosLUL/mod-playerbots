@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <unordered_map>
+#include <vector>
 
 #include "Define.h"
 #include "HalionPlan.h"
@@ -70,7 +71,8 @@ enum class HalionStep : uint8
     Cross,
     Carry,
     Escape,
-    Portal
+    Portal,
+    Beam
 };
 
 enum class HalionHold : uint8
@@ -135,6 +137,19 @@ struct HalionPlaces
 {
     std::unordered_map<ObjectGuid, uint32> index;
     uint32 capacity = 0;
+};
+
+struct HalionClump
+{
+    bool known = false;
+    Point dragon;
+    float facing = RsHalionPlan::PI;
+    float bearing = 0.0f;
+    float tankBearing = RsHalionPlan::PI;
+    std::vector<Circle> hazards;
+    HalionPlaces melee;
+    HalionPlaces ranged;
+    HalionPlaces shooters;
 };
 
 struct HalionCarrier
@@ -204,9 +219,16 @@ struct HalionState
     uint32 ballOffMs = 0;
     HalionPlaces ballPlaces;
 
+    HalionClump clump;
+    RaidObs::ObsValue<uint32> clumpFlank{"hal.clump"};
+    RaidObs::ObsGuidMap<uint32> cover{"hal.cover"};
+    uint32 coverMs = 0;
+    bool coverLow = false;
+
     std::unordered_map<ObjectGuid, HalionCarrier> carriers;
     RaidObs::ObsGuidMap<Position> slot{"hal.slot"};
     RaidObs::ObsGuidMap<ObjectGuid> dispel{"hal.dispel"};
+    RaidObs::ObsGuidMap<ObjectGuid> freedom{"hal.freedom"};
     RaidObs::ObsGuidMap<ObjectGuid> external{"hal.external"};
     RaidObs::ObsGuidMap<uint32> aura{"hal.aura"};
     uint32 humanCallMs = 0;

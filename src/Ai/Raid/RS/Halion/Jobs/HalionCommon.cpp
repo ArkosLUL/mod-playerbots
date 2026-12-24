@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <unordered_set>
 
 #include "Creature.h"
 #include "Group.h"
@@ -30,6 +31,8 @@ constexpr uint32 VOLLEY_EVERY_MS = 29000;
 constexpr float VOLLEY_LASTS = 9.0f;
 constexpr float NO_VOLLEY = 60.0f;
 constexpr uint32 VICTIM_GONE_MS = 2000;
+constexpr uint32 PLACES_LEAST = 8;
+constexpr uint32 PLACES_STEP = 4;
 
 bool InSameInstance(Player* bot, Player* member)
 {
@@ -148,6 +151,41 @@ Player* HolderOf(HalionState const& state, Player* bot, Duty job)
                 return player;
 
     return nullptr;
+}
+
+void DealPlaces(HalionPlaces& places, std::vector<ObjectGuid> const& crew)
+{
+    std::unordered_set<ObjectGuid> const here(crew.begin(), crew.end());
+    std::unordered_set<uint32> taken;
+    for (auto itr = places.index.begin(); itr != places.index.end();)
+    {
+        if (!here.count(itr->first))
+        {
+            itr = places.index.erase(itr);
+            continue;
+        }
+
+        taken.insert(itr->second);
+        ++itr;
+    }
+
+    uint32 last = 0;
+    uint32 next = 0;
+    for (ObjectGuid const& guid : crew)
+    {
+        if (!places.index.count(guid))
+        {
+            while (taken.count(next))
+                ++next;
+
+            taken.insert(next);
+            places.index[guid] = next;
+        }
+
+        last = std::max(last, places.index[guid]);
+    }
+
+    places.capacity = std::max(PLACES_LEAST, (last / PLACES_STEP + 1) * PLACES_STEP);
 }
 
 Cutter CutterNow(HalionState const& state, uint32 now)

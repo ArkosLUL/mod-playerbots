@@ -92,6 +92,8 @@ void UpdateAuras(HalionState& state, Player* bot, std::vector<Player*> const& me
     DealAura(state, bot, members, HalionRealm::Twilight);
 }
 
+bool RunsHalionAura(Player* paladin, HalionRealm realm) { return RunsAura(paladin, SchoolOf(realm)); }
+
 char const* GetHalionAura(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);

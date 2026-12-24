@@ -29,6 +29,8 @@ using RsHalionPlan::Clear;
 using RsHalionPlan::DEG;
 using RsHalionPlan::Distance;
 using RsHalionPlan::Polar;
+using RsHalionPlan::RimRules;
+using RsHalionPlan::Volley;
 
 constexpr Point MIDDLE{3156.04f, 533.27f};
 constexpr float SLOT_OUT = 40.0f;
@@ -41,6 +43,8 @@ constexpr float HUMAN_OUT = 30.0f;
 constexpr uint32 LATE_MS = 8000;
 constexpr uint32 LAST_MS = 12500;
 constexpr float DISPEL_RANGE = 39.0f;
+constexpr float FREEDOM_RANGE = 29.0f;
+constexpr uint32 SPELL_HAND_OF_FREEDOM = 1044;
 constexpr std::array<Point, 4> GATES = {Point{3191.04f, 533.27f}, Point{3121.04f, 533.27f}, Point{3156.04f, 568.27f},
                                         Point{3156.04f, 498.27f}};
 
@@ -64,6 +68,40 @@ std::vector<Circle> SlotHazards(HalionState const& state, Player* player, uint32
             hazards.push_back({gate, SLOT_APART});
 
     return hazards;
+}
+
+void AimInside(HalionState& state, HalionCarrier& carrier, Player* player, std::vector<Player*> const& members,
+               uint32 now, bool fresh)
+{
+    std::vector<Point> others;
+    for (Player* member : LivingIn(members, HalionRealm::Twilight))
+        if (member != player)
+        {
+            auto const itr = state.carriers.find(member->GetGUID());
+            others.push_back(itr != state.carriers.end() ? itr->second.slot : At(member));
+        }
+
+    std::vector<Circle> hazards = FiresIn(state, HalionRealm::Twilight, now);
+    for (Circle& hazard : hazards)
+        hazard.radius += PATCH_APART;
+
+    if (state.stage == HalionStage::Both)
+        for (Point const& gate : GATES)
+            hazards.push_back({gate, SLOT_APART});
+
+    Point const from = At(player);
+    RimRules rules;
+    rules.centre = MIDDLE;
+    rules.flank = state.clump.known ? state.clump.bearing : RsHalionPlan::Bearing(MIDDLE, from);
+
+    Cutter const cutter = CutterNow(state, now);
+    Volley const volley = VolleyOf(state, now);
+    float const speed = RunSpeed(player);
+    if (!fresh && RsHalionPlan::RimPointServes(cutter, volley, from, carrier.slot, speed, rules, hazards, others))
+        return;
+
+    carrier.slot = RsHalionPlan::RimPoint(cutter, volley, from, speed, rules, hazards, others);
+    state.slot.Set(player->GetGUID(), Spot(carrier.slot));
 }
 
 Point RimSlot(HalionState const& state, Player* player, uint32 now)
@@ -180,10 +218,18 @@ bool IsReady(HalionCarrier const& carrier, Player* player, std::vector<Player*> 
         return true;
 
     bool const alone = Alone(player, members);
-    if (!IsDutyBot(player))
+    if (!IsDutyBot(player) || carrier.realm == HalionRealm::Twilight)
         return alone && (since >= LATE_MS || Distance(At(player), MIDDLE) >= HUMAN_OUT);
 
     return Distance(At(player), carrier.slot) <= SLOT_REACHED || (alone && since >= LATE_MS);
+}
+
+bool CanFree(Player* player, Player* carrier)
+{
+    return IsDutyBot(player) && player != carrier && player->getClass() == CLASS_PALADIN &&
+           player->HasSpell(SPELL_HAND_OF_FREEDOM) && !player->GetSpellHistory()->HasCooldown(SPELL_HAND_OF_FREEDOM) &&
+           player->InSamePhase(carrier) && player->GetExactDist(carrier) <= FREEDOM_RANGE &&
+           player->IsWithinLOSInMap(carrier);
 }
 }
 
@@ -193,13 +239,17 @@ void UpdateCarriers(HalionState& state, Player* bot, std::vector<Player*> const&
     for (Player* member : members)
     {
         HalionRealm const realm = RealmOf(member);
-        if (realm != HalionRealm::Physical || !Carries(member, realm) || state.carriers.count(member->GetGUID()))
+        if (!Carries(member, realm) || state.carriers.count(member->GetGUID()))
             continue;
 
         HalionCarrier carrier;
         carrier.realm = realm;
         carrier.sinceMs = now;
-        carrier.slot = RimSlot(state, member, now);
+        if (realm == HalionRealm::Twilight)
+            AimInside(state, carrier, member, members, now, true);
+        else
+            carrier.slot = RimSlot(state, member, now);
+
         state.carriers[member->GetGUID()] = carrier;
         state.slot.Set(member->GetGUID(), Spot(carrier.slot));
     }
@@ -210,7 +260,9 @@ void UpdateCarriers(HalionState& state, Player* bot, std::vector<Player*> const&
         if (!player)
             continue;
 
-        if (!carrier.ready && !Clear(carrier.slot, FiresIn(state, carrier.realm, now)))
+        if (carrier.realm == HalionRealm::Twilight)
+            AimInside(state, carrier, player, members, now, false);
+        else if (!carrier.ready && !Clear(carrier.slot, FiresIn(state, carrier.realm, now)))
         {
             carrier.slot = RimSlot(state, player, now);
             state.slot.Set(guid, Spot(carrier.slot));
@@ -240,9 +292,65 @@ HalionCarrier const* CarrierOf(HalionState const& state, Player const* player)
     return itr != state.carriers.end() ? &itr->second : nullptr;
 }
 
+bool IsOverdueCarrier(HalionCarrier const& carrier, uint32 now)
+{
+    return getMSTimeDiff(carrier.sinceMs, now) >= LATE_MS;
+}
+
 bool IsLateCarrier(HalionCarrier const& carrier, uint32 now)
 {
-    return !carrier.ready && getMSTimeDiff(carrier.sinceMs, now) >= LATE_MS;
+    return !carrier.ready && IsOverdueCarrier(carrier, now);
+}
+
+void UpdateFreedom(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now)
+{
+    std::vector<ObjectGuid> done;
+    for (auto const& [helper, snared] : state.freedom)
+    {
+        Player* paladin = PlayerOf(bot, helper);
+        Player* carrier = PlayerOf(bot, snared);
+        bool const wanted = carrier && !carrier->HasAura(SPELL_HAND_OF_FREEDOM) &&
+                            (state.carriers.count(snared) ||
+                             !Clear(At(carrier), FiresIn(state, HalionRealm::Twilight, now)));
+        if (!wanted || !paladin || !CanFree(paladin, carrier))
+            done.push_back(helper);
+    }
+
+    for (ObjectGuid const& guid : done)
+        state.freedom.erase(guid);
+
+    if (!IsHeroicRaid(bot))
+        return;
+
+    for (auto const& [guid, carrier] : state.carriers)
+    {
+        Player* snared = carrier.realm == HalionRealm::Twilight && carrier.ready ? PlayerOf(bot, guid) : nullptr;
+        bool const dealt = std::any_of(state.freedom.begin(), state.freedom.end(),
+                                       [&guid = guid](auto const& entry) { return entry.second == guid; });
+        if (!snared || dealt || snared->HasAura(SPELL_HAND_OF_FREEDOM))
+            continue;
+
+        Player* best = nullptr;
+        for (Player* member : members)
+            if (CanFree(member, snared) && !state.freedom.count(member->GetGUID()) &&
+                (!best || member->GetExactDist(snared) < best->GetExactDist(snared)))
+                best = member;
+
+        if (best)
+            state.freedom.Set(best->GetGUID(), guid);
+    }
+}
+
+Player* GetHalionFreedomTarget(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state)
+        return nullptr;
+
+    auto const itr = state->freedom.find(bot->GetGUID());
+    Player* snared = itr != state->freedom.end() ? PlayerOf(bot, itr->second) : nullptr;
+    return snared && CanFree(bot, snared) ? snared : nullptr;
 }
 
 Player* GetHalionDispelTarget(PlayerbotAI* botAI)

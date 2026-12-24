@@ -19,6 +19,7 @@ bool IsShooter(Player* player);
 std::vector<Circle> FiresIn(HalionState const& state, HalionRealm realm, uint32 now);
 Point BallCentre(HalionState const& state);
 bool MeteorPending(HalionState const& state, uint32 now);
+float MeteorLandsIn(HalionState const& state, uint32 now);
 
 void UpdateMeteor(HalionState& state, Player* bot, uint32 now);
 void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now);

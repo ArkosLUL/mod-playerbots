@@ -18,6 +18,7 @@ namespace RsHalion
 {
 void UpdateAuras(HalionState& state, Player* bot, std::vector<Player*> const& members);
 
+bool RunsHalionAura(Player* paladin, HalionRealm realm);
 char const* GetHalionAura(PlayerbotAI* botAI);
 bool IsHalionAuraHolder(PlayerbotAI* botAI);
 }

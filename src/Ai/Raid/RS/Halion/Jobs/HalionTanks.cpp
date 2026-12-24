@@ -62,6 +62,7 @@ constexpr float PRE_HEAL_VOLLEY = 5.0f;
 constexpr float PRE_HEAL_WAKE_PCT = 52.5f;
 constexpr uint32 PRE_HEAL_WAKE_MS = 10000;
 constexpr float HEAL_REACH = 39.0f;
+constexpr float CARRIER_FROM_PCT = 95.0f;
 constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
@@ -221,6 +222,30 @@ std::vector<char const*> PreHeals(Player* healer)
     }
 }
 
+Player* SnaredCarrier(HalionState const& state, Player* healer)
+{
+    if (RealmOf(healer) != HalionRealm::Twilight || !IsHeroicRaid(healer))
+        return nullptr;
+
+    for (auto const& [guid, carrier] : state.carriers)
+    {
+        Player* player = carrier.realm == HalionRealm::Twilight ? PlayerOf(healer, guid) : nullptr;
+        if (!player || player == healer || player->GetHealthPct() >= CARRIER_FROM_PCT)
+            continue;
+
+        Player* nearest = nullptr;
+        for (Player* member : LivingIn(MembersOf(healer), HalionRealm::Twilight))
+            if (member != player && IsDutyBot(member) && IsHealer(member) &&
+                (!nearest || member->GetExactDist(player) < nearest->GetExactDist(player)))
+                nearest = member;
+
+        if (nearest == healer)
+            return player;
+    }
+
+    return nullptr;
+}
+
 bool LacksPreHeal(PlayerbotAI* botAI, Player* tank, std::string const& name)
 {
     if (name == "power word: shield")
@@ -332,18 +357,25 @@ Player* GetHalionPreHealTarget(PlayerbotAI* botAI, std::string& spell)
         return nullptr;
 
     uint32 const now = getMSTime();
+    std::vector<Player*> wanted;
     for (Duty const duty : {Duty::TwilightTank, Duty::PhysicalTank})
+        if (Player* tank = HolderOf(*state, bot, duty))
+            if (WantsPreHeal(*state, tank, now))
+                wanted.push_back(tank);
+
+    if (Player* carrier = SnaredCarrier(*state, bot))
+        wanted.push_back(carrier);
+
+    for (Player* player : wanted)
     {
-        Player* tank = HolderOf(*state, bot, duty);
-        if (!tank || !tank->InSamePhase(bot) || !WantsPreHeal(*state, tank, now) ||
-            bot->GetExactDist(tank) > HEAL_REACH || !bot->IsWithinLOSInMap(tank))
+        if (!player->InSamePhase(bot) || bot->GetExactDist(player) > HEAL_REACH || !bot->IsWithinLOSInMap(player))
             continue;
 
         for (char const* name : PreHeals(bot))
-            if (LacksPreHeal(botAI, tank, name) && botAI->CanCastSpell(name, tank))
+            if (LacksPreHeal(botAI, player, name) && botAI->CanCastSpell(name, player))
             {
                 spell = name;
-                return tank;
+                return player;
             }
     }
 

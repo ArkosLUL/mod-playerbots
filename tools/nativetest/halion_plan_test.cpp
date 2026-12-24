@@ -174,6 +174,285 @@ void TheTankIsNeverHit()
             CHECK(WorstTankGap(arms, static_cast<float>(step) * 5.0f * DEG, 6.0f) > 4.0f);
 }
 
+struct ClumpRun
+{
+    float worstGap = 100.0f;
+    float nearestFace = PI;
+    float farthestFace = 0.0f;
+    float walking = 0.0f;
+    float broken = 0.0f;
+};
+
+struct Clumper
+{
+    ClumpPlace place;
+    Point at;
+    Point to;
+    bool caster = false;
+    bool parked = true;
+    float castLeft = 0.0f;
+};
+
+ClumpRun RunVolleyWithTheClump(uint32_t arms, float bearing, float start, float rate, int lag)
+{
+    constexpr float STEP = 0.1f;
+    constexpr float SPEED = 7.0f;
+    constexpr float TANK_OUT = 16.0f;
+    constexpr float EARLY = 4.0f;
+    constexpr float CAST = 2.0f;
+    constexpr float KEEP = 4.0f;
+    constexpr float AHEAD = 1.0f;
+    Volley volley{start, start + 9.0f};
+    Cutter cutter = Beams(bearing, arms);
+    cutter.rate = rate;
+    ClumpRules const rules;
+    Point tank = Polar(DRAGON, PI, TANK_OUT);
+    float clump = Signed(PI + rules.flank);
+
+    std::vector<Clumper> crew;
+    auto const join = [&](ClumpRow row, uint32_t count)
+    {
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            Clumper member;
+            member.place = PlaceInClump(row, i);
+            member.at = Polar(DRAGON, clump + member.place.off, member.place.out);
+            member.to = member.at;
+            member.caster = row != ClumpRow::Melee;
+            member.castLeft = member.caster ? 0.3f * static_cast<float>(i) : 0.0f;
+            crew.push_back(member);
+        }
+    };
+    join(ClumpRow::Melee, 5);
+    join(ClumpRow::Ranged, 10);
+    join(ClumpRow::Shooter, 3);
+
+    auto const go = [](Point from, Point to)
+    {
+        float const left = Distance(from, to);
+        return left <= SPEED * STEP ? to : Polar(from, Bearing(from, to), SPEED * STEP);
+    };
+
+    ClumpRun run;
+    float walked = 0.0f;
+    float firedFor = 0.0f;
+    for (int tick = 0; volley.endsIn > 0.0f; ++tick)
+    {
+        TankWalk const walk = FollowGap(cutter, volley, DRAGON, tank, TANK_OUT, EARLY, AHEAD);
+        if (walk.moves)
+            tank = go(tank, Polar(DRAGON, walk.bearing, TANK_OUT));
+
+        float const facing = Bearing(DRAGON, tank);
+        float const wanted = TankBearingAtStart(cutter, volley, DRAGON, tank, EARLY);
+        clump = ClumpBearing(cutter, volley, DRAGON, wanted, clump, rules);
+        bool const firing = Fires(volley, 0.0f);
+        for (std::size_t i = 0; i < crew.size(); ++i)
+        {
+            Clumper& member = crew[i];
+            bool const turn = (tick + static_cast<int>(i)) % lag == 0;
+            if (member.castLeft > 0.0f && turn &&
+                GapLasts(cutter, volley, member.at, KEEP, AHEAD) < std::min(member.castLeft, AHEAD))
+            {
+                member.castLeft = 0.0f;
+                run.broken += 1.0f / static_cast<float>(crew.size());
+            }
+
+            member.castLeft -= STEP;
+            if (member.castLeft <= 0.0f && turn)
+                member.to = ClumpStep(cutter, volley, member.at,
+                                      Polar(DRAGON, clump + member.place.off, member.place.out), SPEED);
+
+            member.parked = Distance(member.at, member.to) <= (member.parked ? 1.0f : 0.5f);
+            if (member.castLeft <= 0.0f && !member.parked)
+                member.at = go(member.at, member.to);
+            else if (member.castLeft <= 0.0f && member.caster && turn)
+                member.castLeft = CAST;
+
+            if (!firing)
+                continue;
+
+            float const off = OffAngle(Bearing(DRAGON, member.at), facing);
+            run.worstGap = std::min(run.worstGap, BeamGap(cutter, member.at, 0.0f));
+            run.nearestFace = std::min(run.nearestFace, off);
+            run.farthestFace = std::max(run.farthestFace, off);
+            walked += member.castLeft <= 0.0f && !member.parked ? 1.0f : 0.0f;
+            firedFor += 1.0f;
+        }
+
+        cutter.bearing += rate * STEP;
+        volley.startsIn -= STEP;
+        volley.endsIn -= STEP;
+    }
+
+    run.walking = walked / std::max(firedFor, 1.0f);
+    return run;
+}
+
+void TheClumpStaysBetweenTheBeams()
+{
+    for (uint32_t const arms : {2u, 4u})
+        for (float const rate : {-0.13f, -0.158f})
+            for (int const lag : {1, 5})
+            {
+                ClumpRun total;
+                for (int step = 0; step < 36; ++step)
+                {
+                    ClumpRun const run =
+                        RunVolleyWithTheClump(arms, static_cast<float>(step) * 10.0f * DEG, 8.0f, rate, lag);
+                    total.worstGap = std::min(total.worstGap, run.worstGap);
+                    total.nearestFace = std::min(total.nearestFace, run.nearestFace);
+                    total.farthestFace = std::max(total.farthestFace, run.farthestFace);
+                    total.walking += run.walking / 36.0f;
+                    total.broken += run.broken / 36.0f;
+                }
+
+                CHECK(total.worstGap > 3.2f);
+                CHECK(total.nearestFace > 50.0f * DEG);
+                CHECK(total.farthestFace < 137.0f * DEG);
+                CHECK(total.walking < 0.5f);
+                CHECK(total.broken < 0.5f);
+            }
+}
+
+void TheClumpLeavesAPatch()
+{
+    ClumpRules const rules;
+    CHECK(std::fabs(ClumpFlank(DRAGON, PI, rules, {}) - rules.flank) < 0.01f);
+
+    std::vector<Circle> const patch{{Polar(DRAGON, PI + rules.flank, 24.0f), 7.0f}};
+    float const flank = ClumpFlank(DRAGON, PI, rules, patch);
+    CHECK(std::fabs(flank - rules.flank) > 10.0f * DEG);
+    for (uint32_t index = 0; index < 10; ++index)
+    {
+        ClumpPlace const place = PlaceInClump(ClumpRow::Ranged, index);
+        Point const shifted = ClumpShift(DRAGON, PI, Polar(DRAGON, PI + flank + place.off, place.out), patch);
+        float const off = OffAngle(Bearing(DRAGON, shifted), PI);
+        CHECK(Clear(shifted, patch));
+        CHECK(off > 44.0f * DEG && off < 131.0f * DEG);
+        CHECK(Distance(shifted, DRAGON) <= 28.1f);
+    }
+}
+
+struct CarrierRun
+{
+    float worstGap = 100.0f;
+    float alone = 100.0f;
+};
+
+CarrierRun RunACarrier(uint32_t arms, float bearing, float start, uint32_t index)
+{
+    constexpr float STEP = 0.1f;
+    constexpr float SPEED = 7.0f;
+    constexpr float TANK_OUT = 16.0f;
+    constexpr float ALONE = 13.0f;
+    constexpr float FAR_OUT = 30.0f;
+    Volley volley{start, start + 9.0f};
+    Cutter cutter = Beams(bearing, arms);
+    ClumpRules const rules;
+    Point tank = Polar(DRAGON, PI, TANK_OUT);
+    float clump = Signed(PI + rules.flank);
+    for (float t = 8.0f; t > start; t -= STEP)
+    {
+        Volley const before{t, t + 9.0f};
+        Cutter early = cutter;
+        early.bearing -= RATE * (t - start);
+        TankWalk const walk = FollowGap(early, before, DRAGON, tank, TANK_OUT, 4.0f, 1.0f);
+        if (walk.moves)
+            tank = Polar(DRAGON, walk.bearing, TANK_OUT);
+
+        clump = ClumpBearing(early, before, DRAGON, TankBearingAtStart(early, before, DRAGON, tank, 4.0f), clump, rules);
+    }
+
+    std::vector<ClumpPlace> crew;
+    for (uint32_t i = 0; i < 5; ++i)
+        crew.push_back(PlaceInClump(ClumpRow::Melee, i));
+    for (uint32_t i = 0; i < 10; ++i)
+        crew.push_back(PlaceInClump(ClumpRow::Ranged, i));
+
+    Point at = Polar(DRAGON, clump + crew[index].off, crew[index].out);
+    Point slot = at;
+    bool chosen = false;
+    CarrierRun run;
+    for (float t = 0.0f; t < 15.0f; t += STEP)
+    {
+        TankWalk const walk = FollowGap(cutter, volley, DRAGON, tank, TANK_OUT, 4.0f, 1.0f);
+        if (walk.moves)
+            tank = Polar(DRAGON, walk.bearing, TANK_OUT);
+
+        clump = ClumpBearing(cutter, volley, DRAGON, TankBearingAtStart(cutter, volley, DRAGON, tank, 4.0f), clump,
+                             rules);
+        std::vector<Point> others;
+        for (std::size_t i = 0; i < crew.size(); ++i)
+            if (i != index)
+                others.push_back(Polar(DRAGON, clump + crew[i].off, crew[i].out));
+
+        RimRules rim;
+        rim.centre = PIVOT;
+        rim.flank = clump;
+        if (!chosen || !RimPointServes(cutter, volley, at, slot, SPEED, rim, {}, others))
+            slot = RimPoint(cutter, volley, at, SPEED, rim, {}, others);
+
+        chosen = true;
+        float const left = Distance(at, slot);
+        at = left <= SPEED * STEP ? slot : Polar(at, Bearing(at, slot), SPEED * STEP);
+        if (Fires(volley, 0.0f))
+            run.worstGap = std::min(run.worstGap, BeamGap(cutter, at, 0.0f));
+
+        bool const lonely = std::none_of(others.begin(), others.end(),
+                                         [&](Point const& other) { return Distance(other, at) < ALONE; });
+        if (lonely && Distance(at, PIVOT) >= FAR_OUT)
+            run.alone = std::min(run.alone, t);
+
+        cutter.bearing += RATE * STEP;
+        volley.startsIn -= STEP;
+        volley.endsIn -= STEP;
+    }
+
+    return run;
+}
+
+void ACarrierGetsAloneInTime()
+{
+    for (uint32_t const arms : {2u, 4u})
+        for (float const start : {12.0f, 1.0f, -1.0f, -4.0f})
+        {
+            CarrierRun worst;
+            worst.alone = 0.0f;
+            for (int step = 0; step < 36; ++step)
+                for (uint32_t const index : {0u, 7u, 13u})
+                {
+                    CarrierRun const run = RunACarrier(arms, static_cast<float>(step) * 10.0f * DEG, start, index);
+                    worst.worstGap = std::min(worst.worstGap, run.worstGap);
+                    worst.alone = std::max(worst.alone, run.alone);
+                }
+
+            CHECK(worst.worstGap > 3.2f);
+            CHECK(worst.alone < 8.0f);
+        }
+}
+
+void ACarrierKeepsClearInsideTheRing()
+{
+    std::vector<Circle> const patches{{Polar(PIVOT, -QUARTER, 40.0f), 12.0f}};
+    RimRules rules;
+    rules.centre = PIVOT;
+    rules.flank = -QUARTER;
+    for (uint32_t const arms : {2u, 4u})
+        for (int step = 0; step < 72; ++step)
+            for (Volley const& volley : {Volley{1.0f, 10.0f}, Volley{-4.0f, 5.0f}, Volley{15.0f, 24.0f}})
+            {
+                Cutter const cutter = Beams(static_cast<float>(step) * 5.0f * DEG, arms);
+                Point const from = Polar(PIVOT, -QUARTER, 20.0f);
+                if (Fires(volley, 0.0f) && BeamGap(cutter, from, 0.0f) < 6.0f)
+                    continue;
+
+                Point const slot = RimPoint(cutter, volley, from, 7.0f, rules, patches, {});
+                CHECK(Clear(slot, patches));
+                CHECK(!WalkMeetsBeam(cutter, volley, from, slot, 7.0f, 2.9f, 0.5f));
+                CHECK(Distance(slot, PIVOT) >= 19.0f && Distance(slot, PIVOT) <= 40.6f);
+            }
+}
+
 void TheMeteorStepsAreTheTables()
 {
     Point const tank{3141.05f, 532.55f};
@@ -250,6 +529,10 @@ int main()
     TheGapsMeasureYardsToTheLine();
     AStandingRaidIsCaughtAndAWaitingOneIsNot();
     TheTankIsNeverHit();
+    TheClumpStaysBetweenTheBeams();
+    TheClumpLeavesAPatch();
+    ACarrierGetsAloneInTime();
+    ACarrierKeepsClearInsideTheRing();
     TheMeteorStepsAreTheTables();
     TheBallKeepsOffTheArms();
     ShootersStayInRangeAndOutOfTheFire();

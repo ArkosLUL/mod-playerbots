@@ -7,7 +7,6 @@
 #include "HalionBall.h"
 
 #include <algorithm>
-#include <unordered_set>
 
 #include "HalionCarriers.h"
 #include "HalionCommon.h"
@@ -45,7 +44,6 @@ constexpr uint32 ARRIVAL_MS = 8000;
 constexpr uint32 METEOR_FALLS_MS = 6500;
 constexpr uint32 ARMS_SPREAD_MS = 9000;
 constexpr float LATE_CARRIER_WITHIN = 18.0f;
-constexpr Point HOME{3156.0f, 533.811f};
 constexpr Point TANK_PLACE{3141.05f, 532.55f};
 constexpr float HOME_PLAY = 3.0f;
 constexpr float PULL_BACK_OUT = 20.0f;
@@ -56,8 +54,6 @@ constexpr float PATCH_GROWS = 0.1f;
 constexpr float PATCH_KEEP = 1.0f;
 constexpr float TANK_FAR_STEP = 14.0f;
 constexpr float TANK_NEAR_STEP = 7.0f;
-constexpr uint32 PLACES_LEAST = 8;
-constexpr uint32 PLACES_STEP = 4;
 
 uint32 PhaseBit(HalionRealm realm) { return realm == HalionRealm::Twilight ? 32 : 1; }
 
@@ -73,41 +69,6 @@ Arms const* ArmsAhead(HalionState const& state, uint32 now)
 {
     HalionMeteor const& meteor = state.meteor;
     return meteor.guid && getMSTimeDiff(meteor.seenMs, now) < ARMS_SPREAD_MS ? &meteor.arms : nullptr;
-}
-
-void DealPlaces(HalionPlaces& places, std::vector<ObjectGuid> const& crew)
-{
-    std::unordered_set<ObjectGuid> const here(crew.begin(), crew.end());
-    std::unordered_set<uint32> taken;
-    for (auto itr = places.index.begin(); itr != places.index.end();)
-    {
-        if (!here.count(itr->first))
-        {
-            itr = places.index.erase(itr);
-            continue;
-        }
-
-        taken.insert(itr->second);
-        ++itr;
-    }
-
-    uint32 last = 0;
-    uint32 next = 0;
-    for (ObjectGuid const& guid : crew)
-    {
-        if (!places.index.count(guid))
-        {
-            while (taken.count(next))
-                ++next;
-
-            taken.insert(next);
-            places.index[guid] = next;
-        }
-
-        last = std::max(last, places.index[guid]);
-    }
-
-    places.capacity = std::max(PLACES_LEAST, (last / PLACES_STEP + 1) * PLACES_STEP);
 }
 
 void Restamp(HalionState& state) { ++state.ballStamp; }
@@ -230,6 +191,12 @@ bool MeteorPending(HalionState const& state, uint32 now)
     return state.meteor.guid && getMSTimeDiff(state.meteor.seenMs, now) < METEOR_FALLS_MS;
 }
 
+float MeteorLandsIn(HalionState const& state, uint32 now)
+{
+    uint32 const since = getMSTimeDiff(state.meteor.seenMs, now);
+    return MeteorPending(state, now) ? static_cast<float>(METEOR_FALLS_MS - since) / 1000.0f : 0.0f;
+}
+
 void UpdateMeteor(HalionState& state, Player* bot, uint32 now)
 {
     ObjectGuid newest;
@@ -339,9 +306,10 @@ Point TankStandOf(HalionState const& state, uint32 now)
     if (meteor.onTank)
         return MeteorPending(state, now) ? meteor.tankFar : meteor.tankNear;
 
-    bool const strayed = state.physical.active && Distance(state.physical.at, HOME) > HOME_PLAY;
-    Point const stand = strayed ? Polar(HOME, Bearing(state.physical.at, HOME), PULL_BACK_OUT) : TANK_PLACE;
-    return RsHalionPlan::ShiftStand(HOME, stand, FiresIn(state, HalionRealm::Physical, now), ArmsAhead(state, now),
+    bool const strayed = state.physical.active && Distance(state.physical.at, HALION_HOME) > HOME_PLAY;
+    Point const stand =
+        strayed ? Polar(HALION_HOME, Bearing(state.physical.at, HALION_HOME), PULL_BACK_OUT) : TANK_PLACE;
+    return RsHalionPlan::ShiftStand(HALION_HOME, stand, FiresIn(state, HalionRealm::Physical, now), ArmsAhead(state, now),
                                     ARM_KEEP);
 }
 }
