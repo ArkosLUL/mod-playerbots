@@ -749,6 +749,22 @@ zeroes its party heals and any heal or reach-to-heal on anyone but the pair and 
 the class Beacon, Sacred Shield, Earth Shield and Divine Hymn nodes for it: the encounter places these on the
 pair, and the class nodes would move them to the main tank.
 
+**One healer times its heals to his swings, and every healer answers one that would kill** (the shared
+[predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh), fed by
+`Jobs/AlgalonPredict.cpp`; `algalon spike heal action` and `algalon heal ahead action` at `ACTION_RAID + 9.6`
+and `+ 9.5`, over the critical row, under every survival node). It covers the swap pair and whoever else he
+hits, phases 1 and 2, never from Big Bang's cast to 3 s after it.
+
+- **Who heals ahead**: a tank healer, whose casts are the tanks' anyway: paladin, druid, shaman, priest
+  (`AheadRank`); any healer when none is in the room, none with a single healer alive. In a replay of the
+  60 pulls below 22 of 23 deaths were outlived with one, 17 on spikes alone. A second saved none more and took
+  14 casts a minute off the raid instead of 6, where star explosions need them.
+- **Both hands count**, each swinging every ~1.2 s, a maximum of 24-26k and half that after armor on 49-58k
+  of health: without the off hand the replay outlived 20.
+- **The floor is 25%**: Quantum Strike (~10k, instant, every 3-4.5 s) shows on no timer, and a fifth of a
+  tank is what it takes. At 40% it outlived 20 and took 8.5 casts a minute off the raid.
+- **Swings after the next count 0.6**, the share of his that land.
+
 Not `"focus heal targets"`: it is a combat strategy saved to the DB, so a bot leaving mid-fight keeps a stale
 filter and heals nobody afterwards, and it overwrites a human's setting.
 
@@ -936,7 +952,16 @@ the void walk and no floor under the hide (`d7cf9fb65`) they cost 6.5, 7.0 and
 9.4 s, a kill came 4 s sooner, and 7/6/8 of 10 were won: the walk is out.
 With the floor alone (`f43c5bc90`) they cost 7.7, 8.2 and 9.5 s and 8/7/8 of 10
 were won, but 17 bots still died to stars in the casts (the limit is 14): the
-later hide is out too, and everyone leaves 3 s early again.
+later hide is out too, and everyone leaves 3 s early again: on `0a1cfda74` 11
+died so, the casts cost 9.6, 9.1 and 10.0 s, and 10/7/9 of 10 were won.
+
+**Tanks dead within 4 s** (`--ahead --window`, the 60 pulls of `f43c5bc90` and
+`0a1cfda74`): in 14 of them he took a tank from 60% health or more to dead
+before Berserk with 70% of the raid up. 22 deaths, a median 5 hits in 2.6 s for
+80k. A cast heal for the tank was under way at 47% of his hits. Healers had 61%
+mana at +120 s and 43% at +240 s; before the first tank death the raid lost 0.59
+a minute, and 26 pulls still fought at Berserk. The heals timed to his swings
+answer this and are judged against it.
 
 **What still wipes it**, ranked over 15 wipes (window 95; rounds 46-47 went
 in after it):
@@ -1040,7 +1065,8 @@ broke for a personal button, once per star); `algalon.handover` (`nodef` on a ho
 handing him over for want of a defensive); `algalon.pull` (`inreach=N victim=GUID`) at the tick the
 intro ends; `algalon.call` (`swap`/`loose`/`bigbang`/`hide`/`berserk`/`unreach`) per raid warning, sent only when a
 human is in the raid; `algalon.berserktaunt` (`<spell name> <ms granted>` on the holding paladin, 0 a miss);
-`algalon.rebirthform` (`moonkin`, on a druid that dropped it to cast Rebirth).
+`algalon.rebirthform` (`moonkin`, on a druid that dropped it to cast Rebirth); `algalon.ahead` and `algalon.spike`
+(a heal cast ahead of his swing and how it ended, an instant or fast heal on a tank his next swings would kill).
 Each meteor is a `haz` circle (62311 / 64596, the impact point, 6 yd): the sweep keeps
 the 40 units nearest its anchor and on 25-man drops some markers.
 
@@ -1116,6 +1142,11 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--tankheal`: per phase 1 `algalon.tankhealslots` stretch, the swap tanks his melee killed; the first phase 1
   healer death and the swap tank deaths after it; phase 1 time, deaths and swap tank deaths per count of healers
   alive.
+- `--ahead`: the heals timed to his swings, to 5 s before Berserk: cast a minute, through, let go or broken, by
+  healer, the health the hit would have left; the spike answers by spell; each tank dead to him within 4 s from
+  60% health or more with 70% of the raid up; and to the first tank death the share of his hits of 8k or more
+  with a cast heal under way, healer mana at +120 and +240 s and the raid's deaths. `--ahead --window <window
+  reports or traces>` sets a set of pulls beside their values before these heals and their aims.
 - `--healerblast`: phase 1 star explosions that hit a healer, each healer at or under the line, whether it
   died and how long the healer-first window had been open; the windows, their time and how many such
   explosions they led, and the healers' healing and shields on healers inside and outside them; the healers

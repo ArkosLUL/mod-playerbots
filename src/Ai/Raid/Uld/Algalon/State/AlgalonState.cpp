@@ -145,4 +145,16 @@ void RefuseAlgalonKiteHole(Player* bot, ObjectGuid const& hole)
     state->kiteRefusedHoles.insert(hole);
     DropKite(*state, bot->GetGUID());
 }
+
+void AlgalonNoteHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan)
+{
+    if (AlgalonEncounterState* state = WritableState(healer))
+        PredictiveHealing::NoteAheadCast(state->prediction, healer, plan);
+}
+
+void AlgalonNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (AlgalonEncounterState* state = WritableState(healer))
+        PredictiveHealing::NoteSpikeCast(state->prediction, healer, answer);
+}
 }

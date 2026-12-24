@@ -2,10 +2,10 @@
 
 Trace slug `algalon` (pulls file under `algalon-the-observer`), raid `uld`, DC scenario `uld-algalon`, pools `uld1`-
 `uld30` (design A/B/C by (n-1) mod 3), item level 226. Reader `tools/botobs/bosses/algalon.py` (`--verdict` first, then
-`--deaths`, `--bangcost`; `--help` for the rest; `--verdict` takes ~90 s a pull, so run pulls in parallel), tests in
+`--deaths`, `--bangcost`, `--ahead`; `--help` for the rest; `--verdict` takes ~90 s a pull, so run pulls in parallel), tests in
 `tools/botobs/tests/test_algalon.py`. Mechanics and decisions: `docs/raids/ulduar/algalon.md`. Rounds up to 47: `git show
 0d6a8c262^:docs/plans/raid-test-runs/polish/algalon.md` and `.../polish/history/algalon.md`; round 48 was stopped
-without a commit; rounds 49 and 50: [history](history/algalon.md).
+without a commit; rounds 49 to 51: [history](history/algalon.md).
 
 ## State
 
@@ -22,19 +22,21 @@ crowded one: a meteor, wave 3, a second meteor, wave 2's leftover, the pair star
 costs 8-10 s, each Big Bang ~9 s. From Berserk on the raid still takes 2-4% off him. A break starts in Big Bang 2 or
 with a healer dying; then swap tanks, Barrage and paced stars.
 
-**Status on `f43c5bc90`** (30 pulls, round 51 not in it): 23 kills, A 8, B 7, C 8 of 10; 16 clean (5 deaths or fewer);
-median 6:16. The build before round 49, `9aed8c1b4`, whose hide round 51 brings back: 23 kills, A 9, B 6, C 8; 15 clean.
-Its deaths before Berserk, 189 by nearest cause: star explosions 85, Algalon on the tank 28, Barrage 26, Algalon loose
-21, Cosmic Smash 18, Black Hole 6, Big Bang 4, void Dark Matters 3.
+**Status on `0a1cfda74`** (30 pulls, round 51 in it, 52 not): 26 kills, A 10, B 7, C 9 of 10; 19 clean (5 deaths or
+fewer); median 6:19, 240 deaths. By killing blow: Algalon's melee 116 (in 12 pulls, median 5:52), Barrage 44, star
+explosions 24, Cosmic Smash 22, Big Bang 10, Quantum Strike 8, Hand of Sacrifice 6, Black Hole 4. The build before,
+`f43c5bc90`, with the later hide: 23 kills, A 8, B 7, C 8; 16 clean; 6:16.
 
 **Open failures, ranked**
 
 1. Berserk with 6-18% left: 5 of 7 wipes on `9aed8c1b4`. Each had lost 6 bots or more by then, mostly to stars, so it
    is a damage problem. Rounds 49 and 50 bought ~2 s a Big Bang and paid for them in deaths; proposal 22 (two tanks,
    below) is next.
-2. Star explosions: 85 dead, 14 of them inside a Big Bang's cast (12 at Big Bang 2).
+2. Star explosions: 85 dead, 14 of them inside a Big Bang's cast (12 at Big Bang 2); 11 in the casts on `0a1cfda74`.
 3. Raid gone before Berserk: 2 of 7.
-4. Swap tank deaths and Barrage: no bug found (r40).
+4. Swap tanks dead from 60% or more within 4 s: 22 deaths before Berserk in 14 of 60 pulls (`--ahead --window`). Round
+   52 answers them.
+5. Barrage: no bug found (r40).
 
 Leads, not picked: the no-clear fallback opens a `deadline` kill the keep test drops next tick; a star within 7 yd of a
 hunter finisher stops its shots; battle-rezzed bots lack raid buffs; Big Bang 2 is overbooked (its stars need ~60 s of
@@ -71,6 +73,8 @@ the five members' 44); core `ChaseMovementGenerator` keeps the cannot-reach flag
 | 46 | The paladin hold at Berserk (Q16): 7 pulls, 5.3-7.1 s each, 2-3% taken off him after it. Two kills from 4.2 and 4.6%, five wipes from 5.0% and up |
 | 47 | Finish helpers (Q17): 2 of 17 late Big Bang 2 finishes above their band, 1 dead (was 16 of 105). Step-out: he regenerated in no pull but uld1, 3 s before its end. Rebirth form: 9 of 10 druids of design B rezzed, the tenth never had a corpse in reach |
 | 49, 50 | Melee walk back in the void: out (r50). Hide without the flat 3 s, then with a 1.5 s floor: out (r51) |
+| 51 | Everyone leaves 3 s early again: held, star deaths in the casts 11 (17), Cosmic Smash 3 (9) |
+| 52 | Heals timed to his swings: not yet played |
 
 **Tried and rejected**
 
@@ -87,8 +91,13 @@ the five members' 44); core `ChaseMovementGenerator` keeps the cannot-reach flag
   of 8.6-9.7, but star deaths in the casts went 14 → 17 and Cosmic Smash 2 → 9 in 30 pulls, with and without the floor.
 - Phased melee walking back to him (`b86971650`): void Dark Matter deaths 2 → 5.
 
+- In replays (60 pulls, r52), of heals ahead: a second healer (14 casts a minute off the raid against 6, no tank more),
+  a 40% floor (20 of 23 against 22, 8.5 casts a minute), reading his main hand only (20 of 23).
+
 **User answers in force**
 
+- Decisions 414 and 415 (2026-12-24): heal his tank before the hits land, his melee on the tank holding him, not while
+  the raid is in the holes nor on the bot staying for Big Bang.
 - Decision 409 c (2026-12-24): the later hide goes, everyone leaves 3 s early again. With it both halves of the Ulduar
   speedrun study's proposal 14 are out. The study's melee opener and meteor distance are not agreed.
 - Proposal 22 (2026-12-23), as a try: two tanks and 19 damage dealers. It was to wait for round 49's hide to pass a
@@ -105,23 +114,39 @@ only.
 
 **Open questions.** None.
 
-## Round 51 (HEAD 3cb359172, judged on `f43c5bc90`, changed)
+## Round 52 (HEAD `cd62b75f9`, judged on `f43c5bc90` and `0a1cfda74`, changed)
 
-**Task.** Decision 409 c, the user's: take the later hide out; everyone leaves 3 s early again.
+**Task.** `g-predict.PLAN.md` part 2: the shared predictive tank healing at Algalon. Shared code changed on its own: the
+forecast reads the off hand too. He holds a weapon in each hand; Thorim, the Lich King and the other bosses planned for
+it hold none there, so nothing changes for them.
 
-**Read.** Round 50's verdict (window 214, in [history](history/algalon.md)): both back-outs of round 49 met, the 1.5 s
-floor changed neither.
+**Read.** The 60 pulls of windows 214 and 215 (`--ahead --window`), `--bangcost` on window 215's 30, and a replay of heals
+ahead and instants on all 60.
 
-**The fix.** `684b578a7` taken out by hand in `AlgalonCommon.h`, `AlgalonHide.cpp` and `AlgalonUnder.cpp`; all three equal
-its parent, round 50's floor included. `git revert` conflicts in the boss doc. Back with it: the flat 3 s
-(`ULDUAR_ALGALON_UNDER_HIDE_EXTRA_MS`), a chased bot setting off by the hiders' margin, and covers counting a bot as
-caught outside from 1.5 s.
+**The failure.** 47 times a tank went from 60% or more to dead in 4 s: 17 after Berserk, 6 to Big Bang, 1 in the holes, 23
+to his melee before Berserk (22 in the reader, which wants half the damage his). His main hand takes up to 24-26k, his
+off hand half, each every ~1.2 s, 55-65% land; Quantum Strike adds ~10k every 3-4.5 s with no timer. Tanks have 49-58k,
+so two pairs of swings kill. A cast heal was under way at 47% of his hits, and at the first hit of 5 of the 22 deaths.
 
-**Next window should show** (30 pulls, `--bangcost`; the build before round 49 / `f43c5bc90`)
+**The fix.** `Jobs/AlgalonPredict.cpp`, rows at `ACTION_RAID + 9.6` (spike) and `+ 9.5` (ahead).
 
-- Star deaths in the casts 14 or fewer (14 / 17), Cosmic Smash near 2 (2 / 9), void Dark Matters near 2 (2 / 3).
-- Raid damage lost at each Big Bang back at ~9 s (9.5, 8.6, 9.7 / 7.7, 8.2, 9.5): the price, not a failure.
-- Kills 23 or more of 30 (23 / 23), each design 8 of 10 (A and C met it, B 7).
+- One healer ahead, a tank healer: paladin, druid, shaman, priest. All others answer spikes.
+- Floor 25%, swings after the next at 0.6, nothing from Big Bang's cast to 3 s after it.
+- Replay: 22 of 23 deaths outlived (17 on spikes alone), 17.7 casts a minute, 6.4 of them off the raid.
 
-Cosmic Smash still at 9 clears the hide: then it came with something else in `d7cf9fb65`. Nothing to back out: the
-round is itself a back-out.
+**Next window should show** (30 pulls, `algalon.py --ahead --window <report>`)
+
+| | Was (60 pulls) | Aim | Back out |
+|---|---|---|---|
+| Pulls with a tank dead in 4 s to him before Berserk | 14 (11 of 30, then 3) | 3 of 30 at most | 7 or more |
+| Kills | 49 (23, 26) | 26 of 30 at least | under 23 |
+| His hits of 8k or more with a cast heal under way | 47% | 55% at least | - |
+| Healer mana at +120 / +240 s | 61 / 43% | the same | under 50 / 33% |
+| Raid deaths a minute to the first tank death | 0.59 | the same | over 0.80 |
+| Pulls still fighting at Berserk | 26 | 13 of 30 or fewer | over 18 |
+
+The last three say the heals cost the raid or the kill's pace: then the healer goes back to the raid and the spikes stay.
+Star deaths in the casts (`--bangcost`) stay at 14 or fewer.
+
+**Verdict on round 51** (window 215, `0a1cfda74`): every line met but B's 8 kills (7). It is in the
+[history](history/algalon.md).

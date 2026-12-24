@@ -80,3 +80,28 @@ damage lost under 9 s. More than 14 star deaths: revert `684b578a7` too.
 **Verdict** (window 214, `f43c5bc90`, 30 pulls): 23 kills (21), A 8, B 7, C 8 of 10, 16 clean (16), median 6:16. Lost at
 Big Bang 1-3 7.7, 8.2, 9.5 s. In the casts star deaths 17, Cosmic Smash 9, void Dark Matters 3 (5): the floor changed
 neither. **Back-out met:** revert `684b578a7`, in the next build on the user's order.
+
+## Round 51 (HEAD 3cb359172, judged on `f43c5bc90`, changed)
+
+**Task.** Decision 409 c, the user's: take the later hide out; everyone leaves 3 s early again.
+
+**Read.** Round 50's verdict (window 214, in [history](history/algalon.md)): both back-outs of round 49 met, the 1.5 s
+floor changed neither.
+
+**The fix.** `684b578a7` taken out by hand in `AlgalonCommon.h`, `AlgalonHide.cpp` and `AlgalonUnder.cpp`; all three equal
+its parent, round 50's floor included. `git revert` conflicts in the boss doc. Back with it: the flat 3 s
+(`ULDUAR_ALGALON_UNDER_HIDE_EXTRA_MS`), a chased bot setting off by the hiders' margin, and covers counting a bot as
+caught outside from 1.5 s.
+
+**Next window should show** (30 pulls, `--bangcost`; the build before round 49 / `f43c5bc90`)
+
+- Star deaths in the casts 14 or fewer (14 / 17), Cosmic Smash near 2 (2 / 9), void Dark Matters near 2 (2 / 3).
+- Raid damage lost at each Big Bang back at ~9 s (9.5, 8.6, 9.7 / 7.7, 8.2, 9.5): the price, not a failure.
+- Kills 23 or more of 30 (23 / 23), each design 8 of 10 (A and C met it, B 7).
+
+Cosmic Smash still at 9 clears the hide: then it came with something else in `d7cf9fb65`. Nothing to back out: the
+round is itself a back-out.
+
+**Verdict** (window 215, `0a1cfda74`, 30 pulls): 26 kills (23), A 10, B 7, C 9 of 10, 19 clean (16), median 6:19, 240
+deaths. In the casts star deaths 11 (17; Big Bang 1-3: 3, 7, 1), Cosmic Smash 3 (9), void Dark Matters 1 (3). Raid damage
+lost at Big Bang 1-3 9.6, 9.1, 10.0 s. The hide was what cost the bots; it stays 3 s early.

@@ -491,7 +491,7 @@ fights" hides the fallback. The call carries any spell id, so it can ask a human
 ## Predictive tank healing (`RaidPredictiveHealing.h`)
 
 For a tank that dies between two heals, not for one ground down. Off until a boss runs it: the Lich King's
-phase one (`LichKingPredict.cpp`), Thorim's phase 2 (`ThorimPredict.cpp`).
+phase one (`LichKingPredict.cpp`), Thorim's phase 2 (`ThorimPredict.cpp`), Algalon (`AlgalonPredict.cpp`).
 
 What the shared part does, every 50 ms:
 
