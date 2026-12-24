@@ -3663,3 +3663,112 @@ every pull with a drop, as it should.
 `PartyMemberToResurrect.cpp` ask `IsLkFallBody`, beside the ToC and Yogg-Saron
 checks and false on every other map. `tools/raidtest/pulls.py`: a new reader
 hook, `death_mechanics(trace)`; every other reader keeps its report.
+
+## Round 41 (build `0a1cfda74`'s results, decision 410)
+
+**Read:** `w215-the-lich-king-25h-job3.md` and `w215-the-lich-king-25n-job4.md`
+(30 pulls each), all 60 traces and window 214's 60, `boss_the_lich_king.cpp`,
+`Spell.cpp` (`SelectImplicitConeTargets`) and `HasInLine`.
+
+**Stop rules:** waived, the scope is the user's: 410 whole.
+
+**Verdict on r40 (409g):** the fall works. Of 261 falls every one let go from 54
+yd out dropped into the void and died a median 4-8 s later. One flaw: 12 let go
+49.5-53.7 yd out came down on the platform's steep rim wall at Z 818-838, counted
+as landed, and 9 of them (25n) walked back up and fought; those gave his dips too.
+
+| Line | `f43c5bc90` (25h; 25n) | `0a1cfda74`, Spirit of Redemption left out |
+|---|---|---|
+| `409 drops` missed | 20 of 21; 21 of 22 | 1 of 14; 10 of 26, all on the rim |
+| `409 his dips` | 9 of 26; 4 of 29 | 1 of 23; 2 of 30, all on the rim |
+| `409 floor` | not measured | 0 of 2; 0 of 21 |
+
+A holy priest's Spirit of Redemption after such a death read as "back up": the
+reader now leaves it out.
+
+**Built:**
+
+1. *Groups* (`LichKingStands`): 410's bearings at r 54, each a 0.8 yd spiral, so
+   14 bots fit in 3 yd. Healers and ranged split evenly, melee in the middle, a
+   guard a group and a fourth in the middle. On the spurs the same at r 46.
+2. *Gaps* (`LichKingSpirits`): each spirit tank in one gap a winter, its pile at r
+   57. It leads the pile in from beyond, then stands on its outer side: at the old
+   spots piles faced a median 57-65° off outward, the tank 5 yd to one side.
+3. *The Shambling first*: target, taunt and walk (`gap fetch`) of the free tank,
+   or of the last bot tank with it dead; a spirit goes to the tank with less to
+   hold. Nobody else, pets and area damage included, hits one not yet held 3 s.
+4. *Spheres:* any ranged shoots one within 18 yd of its target first. Guards alone
+   don't do it: those killed at 25h died a median 14 yd off, 26-27% burst with all
+   four alive, first shot 8 s in, under one bot on each.
+5. *The rim* (`LichKingFall`): a fall that touches ground above Z 801 slides 2 yd
+   outward and goes on.
+6. *Reader and sheet*: 410's figures per winter in `--winters` and summed in
+   `--aims`; `fightmodel.py static` prints a CONE_LINE spell as a strip.
+
+7. *Hunters* (412, `LichKingRedirects`, added after the review): one hunter's
+   Misdirection on each fresh Shambling, then each spirit, rooted ones too.
+
+Gone: the clusters, seats and spirit spots, the 28 yd spirit walk.
+
+**Fixed in review**, none of it met by a bot raid with both tanks up:
+
+- A lone tank holding a Shambling never walked into taunt reach of a spirit at the
+  third group (39 yd off, 27 needed), so nobody took it: it goes now, Shambling along,
+  its cone near the middle group for some 3 s. Back out: Shockwave deaths in the
+  middle group during a `gap reach`.
+- With a human tank: the bot tank taunted the Shambling off it, led and reached for
+  its spirits, and melee stood idle in the middle group beside what it held.
+- Two loose Shamblings within 10 yd got one taunt, no Challenging Shout or Roar.
+
+**Checked:** a spirit is taunted from the gap for the two groups beside it (15 yd),
+for the third after a walk of up to 14 yd inside its 3 s root. On its way it can't
+shriek: the first comes 12-15 s after it appears. A Shambling can Shockwave on its
+way in: from I10 (230, 50) to the 227.75 gap its cone points at the tank past it,
+outward; one fetched among the groups is the open risk.
+
+**Next window must show** (deaths in the first winter; 30 pulls a size):
+
+| Line | `f43c5bc90` 25h; 25n | `0a1cfda74` 25h; 25n | Aim 25h; 25n |
+|---|---|---|---|
+| to Shamblings | 22; 120 | 57; 58 | 5; 20 or fewer |
+| to Raging Spirits | 89; 100 | 96; 64 | 44; 50 or fewer |
+| to Ice Burst | 33; 7 | 79; 8 | 33; 7 or fewer |
+| spheres burst | 60 of 208; 27 of 238 | 65 of 205; 26 of 240 | fewer |
+| members a strip hit, median | 5; 5 | 5; 5 | 7 or fewer |
+| to the strip | 14; 1 | 29; 1 | 14 or fewer at 25h |
+| second winter 25n: spirits, Ice Burst | 66, 8 in 14 | 32, 2 in 8 | no more a pull |
+
+And `409 drops` and `409 his dips` 0 with a dropped member, `412 redirects` 60% or
+more (0 of 5 in two pulls of `0a1cfda74`).
+
+**Back out:**
+
+- Strip median over 7, or over 14 strip deaths at 25h: groups further apart or a
+  fourth one, asked first.
+- *4* (18 yd): leftover Shamblings alive into phase two up from 4 of 22 at 25h
+  with Ice Burst deaths not down: guards only again.
+- *7*: spheres bursting on a group up while `lk.target` shows hunters on `redirect`:
+  Shamblings only, spirits left to the taunt.
+- *5*: a dropped member read under the platform and alive 16 s later: end the
+  slide at the first ground.
+
+**What would point to another cause:** Shambling deaths with `lk.target` on it and
+`gap fetch` noted: the taunt was down or resisted, not the order. Spirit deaths on
+a member whose tank held a Shambling: two loads on one tank, so split by hand.
+
+**Navprobe** (display 9257, ring down): group seats at r 46 on -25.5, 0 and 25.5
+±3.5°, the tanks on ±12.75. Display 9276: a tank up to 6.5 yd to either side of
+its gap's bearing at r 50-62.
+
+**Missed, not coded:** State's open failures 1 and 3-7.
+
+**Question:**
+
+1. In phase two leftover Shamblings killed 72 at 25n on `0a1cfda74` (30 on
+   `f43c5bc90`): the free tank goes to its spirit and ignores them. Should it keep
+   410's order there too, the Shambling first, held on the leftover spot beside
+   him? (a) Yes; (b) no, let r41 kill them in the winter and look again.
+   Recommend (a): the same loss, the same cure.
+
+**Shared code:** none in C++. `tools/botobs/gamedata/gamedata.py` and `sheet.py`
+(the strip), with a test; every other cone prints as before.
