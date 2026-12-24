@@ -175,10 +175,13 @@ void ReadStage(HalionState& state, uint32 now)
     state.stage = stage;
 }
 
-void ForgetGone(HalionState& state, uint32 now)
+void ForgetGone(HalionState& state, Player* bot, uint32 now)
 {
     for (auto itr = state.sightings.begin(); itr != state.sightings.end();)
-        itr = getMSTimeDiff(itr->second.lastMs, now) > SIGHTING_GONE_MS ? state.sightings.erase(itr) : std::next(itr);
+    {
+        bool const gone = getMSTimeDiff(itr->second.lastMs, now) > SIGHTING_GONE_MS && !UnitOf(bot, itr->first);
+        itr = gone ? state.sightings.erase(itr) : std::next(itr);
+    }
 }
 
 void ReadFight(HalionState& state, InstanceScript* instance, Player* bot, Creature* halion, uint32 now)
@@ -189,7 +192,7 @@ void ReadFight(HalionState& state, InstanceScript* instance, Player* bot, Creatu
     ReadDragon(state.twilight, twilight, twilightUp, now);
     ReadCutter(state.cutter, instance->GetCreature(RS_DATA_ORB_CARRIER), IsHeroicRaid(bot), now);
     ReadStage(state, now);
-    ForgetGone(state, now);
+    ForgetGone(state, bot, now);
 
     state.physicalHolder = state.physical.victim;
     state.twilightHolder = state.twilight.victim;
