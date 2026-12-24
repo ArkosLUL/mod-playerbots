@@ -8,10 +8,7 @@
 #define PLAYERBOTS_RSACTIONS_H
 
 #include "BaltharusActions.h"
-#include "HalionAddsActions.h"
-#include "HalionPhaseThreeActions.h"
-#include "HalionPhysicalActions.h"
-#include "HalionTwilightActions.h"
+#include "HalionActions.h"
 #include "SavianaActions.h"
 #include "TrashActions.h"
 #include "ZarithrianActions.h"

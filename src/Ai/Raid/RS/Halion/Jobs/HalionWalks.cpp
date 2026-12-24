@@ -1,0 +1,167 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "HalionWalks.h"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+
+#include "HalionBall.h"
+#include "HalionCarriers.h"
+#include "HalionClump.h"
+#include "HalionCommon.h"
+#include "HalionPortals.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "Spell.h"
+
+namespace RsHalion
+{
+namespace
+{
+using RsHalionPlan::Clear;
+using RsHalionPlan::Distance;
+
+constexpr float START_OFF = 2.0f;
+constexpr float BEAM_START_OFF = 1.0f;
+constexpr float STOP_OFF = 0.7f;
+constexpr float CROSS_FROM = 6.0f;
+constexpr float ESCAPE_FROM = 1.0f;
+constexpr float HURRY_NOW = 0.3f;
+constexpr float HURRY_PORTAL = 1.0f;
+constexpr float CROSS_SPARE = 1.0f;
+constexpr float NO_HURRY = 60.0f;
+constexpr std::array<char const*, 7> STEP_NAMES = {"none", "stand", "cross", "carry", "escape", "portal", "beam"};
+
+struct Walk
+{
+    HalionStep step = HalionStep::None;
+    Point to;
+};
+
+bool Settled(HalionMine& mine, Point from, Point to, float play = START_OFF)
+{
+    float const off = Distance(from, to);
+    mine.parked = off <= (mine.parked ? play : STOP_OFF);
+    return mine.parked;
+}
+
+Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
+{
+    HalionMine& mine = state.mine[bot->GetGUID()];
+    Point const from = At(bot);
+    if (HalionCarrier const* carrier = CarrierOf(state, bot))
+        return {Settled(mine, from, carrier->slot) ? HalionStep::None : HalionStep::Carry, carrier->slot};
+
+    Point portal;
+    if (GetPortalWalk(state, bot, now, portal))
+        return {HalionStep::Portal, portal};
+
+    bool const tank = DutyOf(state, bot) == Duty::PhysicalTank;
+    Point const to = tank ? TankStandOf(state, now) : BallSlotOf(state, bot, now);
+    bool const settled = Settled(mine, from, to);
+    if (tank && state.meteor.onTank)
+        return {settled ? HalionStep::None : HalionStep::Cross, to};
+
+    float const off = Distance(from, to);
+    if (!tank && state.meteorOn == HalionMark::Ball && MeteorPending(state, now) && off > CROSS_FROM)
+        return {HalionStep::Cross, to};
+
+    if (off > ESCAPE_FROM && !Clear(from, FiresIn(state, HalionRealm::Physical, now)))
+        return {HalionStep::Escape, to};
+
+    return {settled ? HalionStep::None : HalionStep::Stand, to};
+}
+
+Walk PlanInside(HalionState& state, Player* bot, uint32 now)
+{
+    HalionMine& mine = state.mine[bot->GetGUID()];
+    Point const from = At(bot);
+    if (HalionCarrier const* carrier = CarrierOf(state, bot))
+        return {Settled(mine, from, carrier->slot, BEAM_START_OFF) ? HalionStep::None : HalionStep::Carry,
+                carrier->slot};
+
+    Point portal;
+    if (GetPortalWalk(state, bot, now, portal))
+        return {HalionStep::Portal, portal};
+
+    if (!state.clump.known)
+        return {};
+
+    bool urgent = false;
+    Point const to = DutyOf(state, bot) == Duty::TwilightTank ? TwilightTankPlaceOf(state, bot, now, urgent)
+                                                              : ClumpPlaceOf(state, bot, now, urgent);
+    if (Settled(mine, from, to, VolleyRuns(state, now) ? BEAM_START_OFF : START_OFF))
+        return {HalionStep::None, to};
+
+    if (urgent)
+        return {HalionStep::Beam, to};
+
+    bool const burns = Distance(from, to) > ESCAPE_FROM && !Clear(from, FiresIn(state, HalionRealm::Twilight, now));
+    return {burns ? HalionStep::Escape : HalionStep::Stand, to};
+}
+
+float SecondsToSpare(HalionState const& state, Player* bot, HalionMine const& mine, uint32 now)
+{
+    Point const from = At(bot);
+    switch (mine.step)
+    {
+        case HalionStep::Escape:
+        case HalionStep::Carry:
+            return HURRY_NOW;
+        case HalionStep::Portal:
+            return HURRY_PORTAL;
+        case HalionStep::Beam:
+            return std::max(BeamHoldsOff(state, from, now), HURRY_NOW);
+        case HalionStep::Cross:
+            return MeteorLandsIn(state, now) - Distance(from, mine.to) / RunSpeed(bot) - CROSS_SPARE;
+        default:
+            return NO_HURRY;
+    }
+}
+}
+
+void PlanWalk(HalionState& state, Player* bot, uint32 now)
+{
+    Walk walk;
+    if (IsDutyBot(bot) && bot->IsAlive())
+        walk = RealmOf(bot) == HalionRealm::Twilight ? PlanInside(state, bot, now) : PlanOutside(state, bot, now);
+
+    HalionMine& mine = state.mine[bot->GetGUID()];
+    mine.step = walk.step;
+    mine.to = walk.to;
+    NoteDerived(bot, "hal.walk", STEP_NAMES[static_cast<std::size_t>(walk.step)]);
+}
+
+void HurryCasters(HalionState& state, std::vector<Player*> const& members, uint32 now)
+{
+    for (Player* member : members)
+    {
+        Spell* cast = IsDutyBot(member) ? member->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+        if (!cast || cast->getState() != SPELL_STATE_PREPARING)
+            continue;
+
+        PlanWalk(state, member, now);
+        float const left = static_cast<float>(cast->GetCastTimeRemaining()) / 1000.0f;
+        if (left > SecondsToSpare(state, member, state.mine[member->GetGUID()], now))
+            GET_PLAYERBOT_AI(member)->RequestSpellInterrupt();
+    }
+}
+
+bool IsHalionMovementOwned(PlayerbotAI* botAI) { return LiveState(botAI) && IsDutyBot(botAI->GetBot()); }
+
+bool GetHalionStep(PlayerbotAI* botAI, HalionStep step, Position& spot)
+{
+    HalionMine const* mine = LiveState(botAI) ? MineOf(botAI->GetBot()) : nullptr;
+    if (!mine || mine->step != step)
+        return false;
+
+    spot = Spot(mine->to);
+    return true;
+}
+}

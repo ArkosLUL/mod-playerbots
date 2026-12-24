@@ -10,6 +10,7 @@
 #include "HalionStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RSData.h"
 #include "Timer.h"
 
 namespace RsHalion
@@ -27,54 +28,68 @@ HalionState* FindState(Player* bot)
 
     return halionStates.Find(bot->GetInstanceId());
 }
-}
-
-HalionState const* StateOf(Player* bot)
-{
-    HalionState const* state = FindState(bot);
-    return state && getMSTimeDiff(state->refreshedMs, getMSTime()) <= STATE_FRESH_MS ? state : nullptr;
-}
 
 HalionMine* Mine(Player* self)
 {
     HalionState* state = FindState(self);
     return state ? &state->mine[self->GetGUID()] : nullptr;
 }
-
-bool ShowPortalCountdown(Player* self, uint32 shown)
-{
-    HalionState* state = FindState(self);
-    if (!state || state->portalCountdownShown == shown)
-        return false;
-
-    state->portalCountdownShown = shown;
-    return true;
 }
 
-void OnMeteorMark(Creature* mark, MeteorTarget target)
+HalionState const* StateOf(Player* bot)
 {
-    HalionState* state = halionStates.Find(mark->GetInstanceId());
-    if (!state || !state->meteors.seenMarks.insert(mark->GetGUID()).second)
-        return;
+    HalionState const* state = FindState(bot);
+    bool const fresh =
+        state && state->startedMs && getMSTimeDiff(state->refreshedMs, getMSTime()) <= STATE_FRESH_MS;
+    return fresh ? state : nullptr;
+}
 
-    switch (target)
+HalionMine const* MineOf(Player* self)
+{
+    HalionState const* state = FindState(self);
+    if (!state)
+        return nullptr;
+
+    auto const itr = state->mine.find(self->GetGUID());
+    return itr != state->mine.end() ? &itr->second : nullptr;
+}
+
+void SetWalkBooked(Player* self, Point spot)
+{
+    if (HalionMine* mine = Mine(self))
     {
-        case MeteorTarget::TankHome:
-            state->meteors.tankMeteorTime = getMSTime();
-            break;
-        case MeteorTarget::TankEscape:
-            state->meteors.tankReturnTime = getMSTime();
-            break;
-        case MeteorTarget::Raid:
-            ++state->meteors.count;
-            break;
+        mine->booked = spot;
+        mine->walkBooked = true;
     }
 }
 
-void OnAddAlive(Creature* add)
+void SetPortalUsed(Player* self, uint32 now)
 {
-    if (HalionState* state = halionStates.Find(add->GetInstanceId()))
-        state->portalAddGate.lastAddAliveTime = getMSTime();
+    if (HalionMine* mine = Mine(self))
+        mine->portalUseMs = now;
+}
+
+void OnHalionSighting(Creature* creature)
+{
+    HalionState* state = halionStates.Find(creature->GetInstanceId());
+    if (!state || !state->startedMs)
+        return;
+
+    uint32 const now = getMSTime();
+    HalionSighting& sighting = state->sightings[creature->GetGUID()];
+    if (!sighting.entry)
+    {
+        sighting.entry = creature->GetEntry();
+        sighting.firstMs = now;
+    }
+
+    sighting.lastMs = now;
+    sighting.phaseMask = creature->GetPhaseMask();
+    sighting.at = {creature->GetPositionX(), creature->GetPositionY()};
+    sighting.facing = creature->GetOrientation();
+    sighting.victim = creature->GetVictim() ? creature->GetVictim()->GetGUID() : ObjectGuid::Empty;
+    sighting.stacks = static_cast<uint8>(
+        creature->GetAuraCount(sighting.entry == NPC_LIVING_EMBER ? SPELL_AWAKEN_FLAMES : SPELL_HALION_SCALE));
 }
 
 void ResetHalion(PlayerbotAI* botAI) { halionStates.Reset(botAI->GetBot()->GetInstanceId()); }

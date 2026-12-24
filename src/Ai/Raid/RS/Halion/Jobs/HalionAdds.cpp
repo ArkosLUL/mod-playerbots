@@ -6,58 +6,283 @@
 
 #include "HalionAdds.h"
 
-#include "Group.h"
+#include <algorithm>
+#include <tuple>
+
+#include "Creature.h"
 #include "HalionCommon.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RSData.h"
-#include "RSShared.h"
+#include "RaidObs.h"
+#include "Timer.h"
 
 namespace RsHalion
 {
 namespace
 {
-bool RsHalionIsAdd(Unit* unit)
+using RsHalionPlan::Distance;
+
+constexpr uint32 INFERNO_WAKES_MS = 3000;
+constexpr uint32 TANK_HIT_FIRST_MS = 2000;
+constexpr uint32 INFERNO_FREE_MS = 14000;
+constexpr uint32 INFERNO_COMES_MS = 10000;
+constexpr float INFERNO_AT_TANK = 15.0f;
+constexpr float INFERNO_BRAKE = 0.9f;
+constexpr uint32 EMBER_WAKES_MS = 4000;
+constexpr float MELEE_EMBER_REACH = 8.0f;
+constexpr float RANGED_EMBER_REACH = 34.0f;
+constexpr float COLLECT_REACH = 30.0f;
+constexpr float AREA_TAUNT_REACH = 9.0f;
+constexpr uint32 AREA_TAUNT_FROM = 3;
+constexpr float LEAD_TO_LEAVE = 0.7f;
+
+bool IsAwake(HalionSighting const& add, uint32 wakesMs, uint32 now)
 {
-    return unit->GetEntry() == NPC_LIVING_INFERNO || unit->GetEntry() == NPC_LIVING_EMBER;
+    return getMSTimeDiff(add.firstMs, now) >= wakesMs;
 }
 
-Player* RsHalionAddTank(PlayerbotAI* botAI)
+template <class Visit>
+void EachAdd(HalionState const& state, uint32 entry, Visit&& visit)
 {
-    Group* group = botAI->GetBot()->GetGroup();
-    if (!group)
+    for (auto const& [guid, sighting] : state.sightings)
+        if (sighting.entry == entry)
+            visit(guid, sighting);
+}
+
+ObjectGuid TankOf(HalionState const& state, Duty job)
+{
+    for (auto const& [guid, duty] : state.duty)
+        if (duty == job)
+            return guid;
+
+    return ObjectGuid::Empty;
+}
+
+bool HeldByCollector(HalionState const& state, ObjectGuid victim)
+{
+    auto const itr = state.duty.find(victim);
+    return itr != state.duty.end() &&
+           (itr->second == Duty::EmberTank ||
+            (itr->second == Duty::TwilightTank && state.stage == HalionStage::Physical));
+}
+
+bool InfernoOpen(HalionState const& state, HalionSighting const& inferno, Player* bot, uint32 now)
+{
+    if (bot->getClass() == CLASS_HUNTER || DutyOf(state, bot) == Duty::PhysicalTank)
+        return true;
+
+    return (inferno.tankedMs && getMSTimeDiff(inferno.tankedMs, now) >= TANK_HIT_FIRST_MS) ||
+           IsAwake(inferno, INFERNO_FREE_MS, now);
+}
+
+bool WouldPullInferno(Creature* inferno, Player* bot)
+{
+    Unit* holder = inferno->GetVictim();
+    if (!holder || holder == bot)
+        return false;
+
+    float const top = inferno->GetThreatMgr().GetThreat(holder);
+    return top > 0.0f && inferno->GetThreatMgr().GetThreat(bot) >= INFERNO_BRAKE * top;
+}
+
+Creature* PickInferno(HalionState const& state, Player* bot, uint32 now)
+{
+    Creature* best = nullptr;
+    float bestPct = 0.0f;
+    EachAdd(state, NPC_LIVING_INFERNO,
+            [&](ObjectGuid guid, HalionSighting const& inferno)
+            {
+                Creature* unit = InfernoOpen(state, inferno, bot, now) ? UnitOf(bot, guid) : nullptr;
+                bool const tank = DutyOf(state, bot) == Duty::PhysicalTank;
+                if (!unit || !bot->IsValidAttackTarget(unit) || (!tank && WouldPullInferno(unit, bot)) ||
+                    (best && unit->GetHealthPct() >= bestPct))
+                    return;
+
+                best = unit;
+                bestPct = unit->GetHealthPct();
+            });
+    return best;
+}
+
+Creature* PickEmber(HalionState const& state, Player* bot, float reach, uint32 now)
+{
+    Creature* best = nullptr;
+    std::tuple<int32, bool, float> bestKey;
+    ObjectGuid const current = bot->GetTarget();
+    EachAdd(state, NPC_LIVING_EMBER,
+            [&](ObjectGuid guid, HalionSighting const& ember)
+            {
+                float const out = Distance(At(bot), ember.at);
+                Creature* unit = out <= reach && IsAwake(ember, EMBER_WAKES_MS, now) ? UnitOf(bot, guid) : nullptr;
+                if (!unit || !bot->IsValidAttackTarget(unit))
+                    return;
+
+                std::tuple<int32, bool, float> const key(-static_cast<int32>(ember.stacks), guid != current,
+                                                         unit->GetHealthPct());
+                if (!best || key < bestKey)
+                {
+                    best = unit;
+                    bestKey = key;
+                }
+            });
+    return best;
+}
+
+bool LeadsTheDragon(HalionState const& state, Player* tank)
+{
+    Creature* dragon = state.physical.active ? UnitOf(tank, state.physical.guid) : nullptr;
+    if (!dragon)
+        return true;
+
+    float const own = dragon->GetThreatMgr().GetThreat(tank);
+    float next = 0.0f;
+    for (ThreatReference const* ref : dragon->GetThreatMgr().GetUnsortedThreatList())
+        if (ref->GetVictim() != tank)
+            next = std::max(next, ref->GetThreat());
+
+    return dragon->GetVictim() == tank && next < LEAD_TO_LEAVE * own;
+}
+}
+
+void UpdateAdds(HalionState& state, Player* bot, uint32 now)
+{
+    uint32 embers = 0;
+    uint32 infernos = 0;
+    ObjectGuid const tank = TankOf(state, Duty::PhysicalTank);
+    for (auto& [guid, sighting] : state.sightings)
+    {
+        embers += sighting.entry == NPC_LIVING_EMBER ? 1 : 0;
+        if (sighting.entry != NPC_LIVING_INFERNO)
+            continue;
+
+        ++infernos;
+        if (!tank || sighting.victim != tank)
+            sighting.tankedMs = 0;
+        else if (!sighting.tankedMs)
+            sighting.tankedMs = now;
+    }
+
+    state.embers = embers;
+    state.infernos = infernos;
+    if (embers + infernos == 0)
+        return;
+
+    RaidObs::LogHitsOn(bot, NPC_LIVING_INFERNO);
+    RaidObs::LogHitsOn(bot, NPC_LIVING_EMBER);
+}
+
+bool CollectsEmbers(HalionState const& state, Player const* player)
+{
+    Duty const duty = DutyOf(state, player);
+    return duty == Duty::EmberTank || (duty == Duty::TwilightTank && state.stage == HalionStage::Physical);
+}
+
+bool InfernoComes(HalionState const& state, Player const* tank, uint32 now)
+{
+    bool comes = false;
+    EachAdd(state, NPC_LIVING_INFERNO,
+            [&](ObjectGuid /*guid*/, HalionSighting const& inferno)
+            {
+                comes = comes || (inferno.victim == tank->GetGUID() && inferno.tankedMs &&
+                                  getMSTimeDiff(inferno.tankedMs, now) < INFERNO_COMES_MS &&
+                                  Distance(inferno.at, At(tank)) <= INFERNO_AT_TANK);
+            });
+    return comes;
+}
+
+Creature* LooseInferno(HalionState const& state, Player* bot, uint32 now)
+{
+    Creature* loose = nullptr;
+    ObjectGuid const tank = TankOf(state, Duty::PhysicalTank);
+    EachAdd(state, NPC_LIVING_INFERNO,
+            [&](ObjectGuid guid, HalionSighting const& inferno)
+            {
+                bool const held = tank && inferno.victim == tank;
+                if (!held || !IsAwake(inferno, INFERNO_WAKES_MS + TANK_HIT_FIRST_MS, now))
+                    loose = loose ? loose : UnitOf(bot, guid);
+            });
+    return loose;
+}
+
+Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
+{
+    if (state.embers + state.infernos == 0)
         return nullptr;
 
-    return RsHalionPickTank(group, [](Player* member) { return !RsHalionInTwilight(member); });
-}
+    if (DutyOf(state, bot) == Duty::PhysicalTank)
+    {
+        Creature* inferno = LeadsTheDragon(state, bot) ? PickInferno(state, bot, now) : nullptr;
+        if (inferno && bot->IsWithinMeleeRange(inferno))
+            return inferno;
+
+        return state.physical.active ? nullptr : PickEmber(state, bot, MELEE_EMBER_REACH, now);
+    }
+
+    if (CollectsEmbers(state, bot))
+    {
+        Creature* stray = PickStrayEmber(state, bot);
+        return stray ? stray : PickEmber(state, bot, MELEE_EMBER_REACH, now);
+    }
+
+    if (state.burn)
+        return nullptr;
+
+    if (!PlayerbotAI::IsRanged(bot))
+        return PickEmber(state, bot, MELEE_EMBER_REACH, now);
+
+    if (Creature* inferno = PickInferno(state, bot, now))
+        return inferno;
+
+    return PickEmber(state, bot, RANGED_EMBER_REACH, now);
 }
 
-void RsHalionCollectAdds(PlayerbotAI* botAI, std::vector<Unit*>& adds)
+Creature* PickStrayEmber(HalionState const& state, Player* bot)
 {
-    RsCollectTargets(botAI, adds, RsHalionIsAdd);
+    bool const nearest = DutyOf(state, bot) == Duty::EmberTank;
+    Creature* best = nullptr;
+    float bestOut = 0.0f;
+    EachAdd(state, NPC_LIVING_EMBER,
+            [&](ObjectGuid guid, HalionSighting const& ember)
+            {
+                float const out = Distance(At(bot), ember.at);
+                if (!ember.victim || HeldByCollector(state, ember.victim) || out > COLLECT_REACH ||
+                    (best && (out < bestOut) != nearest))
+                    return;
+
+                Creature* unit = UnitOf(bot, guid);
+                if (!unit || !bot->IsValidAttackTarget(unit))
+                    return;
+
+                best = unit;
+                bestOut = out;
+            });
+    return best;
 }
 
-bool RsHalionAnyAddAlive(PlayerbotAI* botAI)
+char const* GetHalionAreaTaunt(PlayerbotAI* botAI)
 {
-    return RsFindTarget(botAI, RsHalionIsAdd) != nullptr;
-}
-
-bool RsHalionTanksAdds(PlayerbotAI* botAI, Player* bot)
-{
-    return RsHalionAnyAddAlive(botAI) && RsHalionAddTank(botAI) == bot;
-}
-
-bool RsHalionAssistTankAsMelee(PlayerbotAI* botAI)
-{
+    HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!PlayerbotAI::IsTank(bot))
-        return false;
+    if (!state || !IsDutyBot(bot) || !CollectsEmbers(*state, bot))
+        return nullptr;
 
-    if (!RsHalionAnyPhysicalBoss(botAI))
-        return false;
+    char const* name = bot->getClass() == CLASS_WARRIOR ? "challenging shout"
+                       : bot->getClass() == CLASS_DRUID ? "challenging roar"
+                                                        : nullptr;
+    if (!name)
+        return nullptr;
 
-    if (RsHalionBossTank(botAI) == bot)
-        return false;
-
-    return !RsHalionTanksAdds(botAI, bot);
+    uint32 strays = 0;
+    EachAdd(*state, NPC_LIVING_EMBER,
+            [&](ObjectGuid /*guid*/, HalionSighting const& ember)
+            {
+                strays += ember.victim && !HeldByCollector(*state, ember.victim) &&
+                                  Distance(At(bot), ember.at) <= AREA_TAUNT_REACH
+                              ? 1
+                              : 0;
+            });
+    return strays >= AREA_TAUNT_FROM && botAI->CanCastSpell(name, bot) ? name : nullptr;
 }
 }

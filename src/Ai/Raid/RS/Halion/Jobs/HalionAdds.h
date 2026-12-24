@@ -7,18 +7,23 @@
 #ifndef PLAYERBOTS_RSHALIONADDS_H
 #define PLAYERBOTS_RSHALIONADDS_H
 
-#include <vector>
+#include "HalionState.h"
 
+class Creature;
 class Player;
 class PlayerbotAI;
-class Unit;
 
 namespace RsHalion
 {
-void RsHalionCollectAdds(PlayerbotAI* botAI, std::vector<Unit*>& adds);
-bool RsHalionAnyAddAlive(PlayerbotAI* botAI);
-bool RsHalionTanksAdds(PlayerbotAI* botAI, Player* bot);
-bool RsHalionAssistTankAsMelee(PlayerbotAI* botAI);
+void UpdateAdds(HalionState& state, Player* bot, uint32 now);
+
+bool CollectsEmbers(HalionState const& state, Player const* player);
+bool InfernoComes(HalionState const& state, Player const* tank, uint32 now);
+Creature* LooseInferno(HalionState const& state, Player* bot, uint32 now);
+
+Creature* PickAdd(HalionState const& state, Player* bot, uint32 now);
+Creature* PickStrayEmber(HalionState const& state, Player* bot);
+char const* GetHalionAreaTaunt(PlayerbotAI* botAI);
 }
 
 #endif
