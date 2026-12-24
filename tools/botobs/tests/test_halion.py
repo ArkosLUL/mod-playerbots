@@ -136,6 +136,12 @@ def pull() -> list[dict]:
         note(61_000, "hal.external", INNER, PRIEST), note(63_000, "hal.external", 0, PRIEST),
         note(0, "hal.aura", 1, PALADIN),
         note(0, "hal.hold", "opener", MAGE), note(6_000, "hal.hold", "none", MAGE),
+        *(note(0, "hal.burst", "open", guid) for guid in (MAGE, ROGUE)),
+        note(50_000, "hal.burst", "before", MAGE), note(60_000, "hal.burst", "crossing", MAGE),
+        note(66_000, "hal.burst", "open", MAGE), note(52_000, "hal.burst", "before", ROGUE),
+        note(60_000, "hal.burst", "crossing", ROGUE), note(65_000, "hal.burst", "open", ROGUE),
+        {"t": 53_000, "e": "veto", "g": MAGE, "m": halion.BURST_HOLD, "a": "icy veins"},
+        note(54_000, "hal.burstlet", "use trinket", ROGUE),
         note(120_000, "hal.corpphys", 5), note(120_000, "hal.corptwi", 5),
         note(190_000, "hal.burn", 1),
         {"t": 200_000, "e": "end", "out": "wipe"},
@@ -252,6 +258,17 @@ class HalionReader(unittest.TestCase):
         self.assertIn("everything on the dragon from 3:10.000", text)
         self.assertIn("held back in phase 1: opener 10.0%", text)
         self.assertIn("on the move in phase 2 (twilight):", text)
+
+    def test_cooldowns_say_how_long_they_waited_at_a_change(self):
+        first, second = halion.burst_rows(self.trace)
+        self.assertEqual((first["before"], first["crossing"]),
+                         ({MAGE: 10_000, ROGUE: 8000}, {MAGE: 6000, ROGUE: 5000}))
+        self.assertEqual((second["before"], second["crossing"]), ({}, {}))
+        text = printed(halion.show_holds, self.trace)
+        self.assertIn("cooldowns at 75%: 2 held 9.0 s before it (longest 10.0 s), 2 held 5.5 s on the way over", text)
+        self.assertIn("  waited: icy veins x1", text)
+        self.assertIn("Shiv (melee) was let go with use trinket, waiting would have cost a use", text)
+        self.assertIn("cooldowns at 50%: nobody held any", text)
 
     def test_the_portal_opens_for_the_tank_first(self):
         text = printed(halion.show_realms, self.trace)

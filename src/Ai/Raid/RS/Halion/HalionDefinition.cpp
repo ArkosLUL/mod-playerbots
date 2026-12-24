@@ -33,6 +33,7 @@ namespace
 void DefineHalion(EncounterBuilder& e)
 {
     e.LiveMultiplier<RaidTankHoldMultiplier>(Family::AnyAction);
+    e.LiveMultiplier<RsHalionBurstMultiplier>(Family::AnyAction);
 
     e.Node<RsHalionBeamTrigger, RsHalionBeamAction>(ACTION_EMERGENCY + 7, EncounterRow::Mover);
     e.Node<RsHalionEscapeTrigger, RsHalionEscapeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);

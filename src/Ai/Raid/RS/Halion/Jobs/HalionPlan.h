@@ -701,6 +701,28 @@ inline Point ClumpStep(Cutter const& cutter, Volley const& volley, Point from, P
                : place;
 }
 
+struct Lull
+{
+    float startsIn = 0.0f;
+    float lasts = 0.0f;
+};
+
+inline bool BurstWasted(Lull const& lull, bool holding)
+{
+    constexpr float BURST_LASTS = 15.0f;
+    constexpr float BEGIN = 3.0f;
+    constexpr float KEEP = 1.0f;
+    return std::min(BURST_LASTS - lull.startsIn, lull.lasts) >= (holding ? KEEP : BEGIN);
+}
+
+inline bool DelayCostsUse(float delay, float left, float cooldown)
+{
+    if (delay >= left)
+        return true;
+
+    return cooldown > 0.0f && std::floor((left - delay) / cooldown) < std::floor(left / cooldown);
+}
+
 struct RimRules
 {
     Point centre;

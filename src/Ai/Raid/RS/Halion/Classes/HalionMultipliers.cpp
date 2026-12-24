@@ -54,6 +54,12 @@ float RsHalionHoldMultiplier::GetValue(Action* action)
     return atDragon ? EncounterHelpers::GetDpsHoldValue(bot, action) : 1.0f;
 }
 
+float RsHalionBurstMultiplier::GetValue(Action* action)
+{
+    float const value = RaidBurstWindowMultiplier::GetValue(action);
+    return value == 0.0f && HalionHoldCostsUse(botAI, action->getName()) ? 1.0f : value;
+}
+
 float RsHalionHelpMultiplier::GetValue(Action* action)
 {
     if (!action)

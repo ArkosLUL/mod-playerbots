@@ -11,7 +11,7 @@
     halion.py <file> --realms        who crossed and when, and who never stood in the realm it was given
     halion.py <file> --cutter        each Twilight Cutter: whom it hit and what they were doing
     halion.py <file> --covers        Heroism, raid covers, externals, auras, Hand of Freedom
-    halion.py <file> --holds         damage held back, and how the living bots spent their steps
+    halion.py <file> --holds         damage and cooldowns held back, and how the living bots spent their steps
     halion.py <file> --corporeality  the step in both realms: time at each, every change
     halion.py <file> --deaths        what killed the raid and when, by phase and realm
     halion.py <file> --cheats        the cheat keys that fired, none is expected
@@ -73,6 +73,9 @@ SHIFT_KEY = "hal.shift"
 LUST_KEY = "hal.lust"
 BURN_KEY = "hal.burn"
 HOLD_KEY = "hal.hold"
+BURST_KEY = "hal.burst"
+BURST_LET_KEY = "hal.burstlet"
+BURST_HOLD = "rs halion burst"
 WALK_KEY = "hal.walk"
 PROBE_KEYS = (PHASE_KEY, REALM_KEY, PHYSICAL_HOLDER_KEY, CUTTER_KEY, DUTY_KEY, WALK_KEY, HOLD_KEY)
 
@@ -81,6 +84,7 @@ TWILIGHT = "twilight"
 PHASES = {"1": "phase 1", "2": "phase 2 (twilight)", "3": "phase 3 (both realms)"}
 SIDES = {"1": PHYSICAL, "2": TWILIGHT}
 EMBER_TANK = "2"
+CHANGES = {"2": "75%", "3": "50%"}
 MARKS = {"1": "the ball", "2": "the tank", "3": "elsewhere"}
 COVERS = {"1": "Aura Mastery", "2": "Divine Sacrifice", "4": "Divine Hymn", "5": "Tranquility"}
 
@@ -115,6 +119,7 @@ METEOR_FALLS_MS = 6500
 FLAMES_BURN_MS = 32_000
 BLAST_MS = 700
 GRIP_CAST_MS = 2500
+CHANGE_NEAR_MS = 45_000
 GRIP_FLIES_MS = 2000
 ROOM = (3156.04, 533.27)
 
@@ -230,7 +235,7 @@ def change_rows(trace: Trace) -> list[dict]:
     crossed = crossings(trace)
     rows = []
     for index, (value, start, stop) in enumerate(phases):
-        if value not in ("2", "3") or index == 0:
+        if value not in CHANGES or index == 0:
             continue
         buckets = speed_buckets(trace, start, stop)
         settled = [speed for when, speed in buckets if when >= start + SETTLED_MS]
@@ -441,6 +446,27 @@ def state_share(trace: Trace, key: str) -> dict[str, collections.Counter]:
     return share
 
 
+def burst_rows(trace: Trace) -> list[dict]:
+    """How long each damage dealer kept his cooldowns around a change, which ones asked, which were let go."""
+    held = rs.values_by_bot(trace, BURST_KEY)
+    rows = []
+    for index, (value, start, _) in enumerate(rs.steps(trace, PHASE_KEY)):
+        if value not in CHANGES or index == 0:
+            continue
+        near = (start - CHANGE_NEAR_MS, start + CHANGE_NEAR_MS)
+        kept: dict[str, dict[int, int]] = {"before": {}, "crossing": {}}
+        for guid, spans in held.items():
+            for why, begin, end in spans:
+                ms = rs.overlap((begin, end), near)
+                if why in kept and ms:
+                    kept[why][guid] = kept[why].get(guid, 0) + ms
+        rows.append({"phase": value, "start": start, **kept,
+                     "asked": collections.Counter(rec.get("a") for rec in trace.of("veto")
+                                                  if rec.get("m") == BURST_HOLD and near[0] <= rec["t"] <= near[1]),
+                     "let": [rec for rec in notes(trace, BURST_LET_KEY) if near[0] <= rec["t"] <= start]})
+    return rows
+
+
 def people(trace: Trace, guids) -> str:
     return ", ".join(trace.name(guid) for guid in guids) or "nobody"
 
@@ -472,7 +498,7 @@ def show_clock(trace: Trace) -> None:
             line += f", {row['adds'] / seconds:,.0f} of it into adds"
         print(line)
     for row in change_rows(trace):
-        name = "75%" if row["phase"] == "2" else "50%"
+        name = CHANGES[row["phase"]]
         held = f"{row['held'] / 1000:.1f} s" if row["held"] is not None else "never"
         moved = row["moved"]
         through = f"{len(moved)} crossed in {moved[0] / 1000:.1f}-{moved[-1] / 1000:.1f} s" if moved else "nobody crossed"
@@ -684,6 +710,22 @@ def show_covers(trace: Trace) -> None:
     print("resistance auras: " + (", ".join(sorted(holders)) or "nobody"))
 
 
+def show_bursts(trace: Trace) -> None:
+    for row in burst_rows(trace):
+        parts = []
+        for why, label in (("before", "before it"), ("crossing", "on the way over")):
+            spans = sorted(row[why].values())
+            if spans:
+                parts.append(f"{len(spans)} held {statistics.median(spans) / 1000:.1f} s {label} "
+                             f"(longest {spans[-1] / 1000:.1f} s)")
+        print(f"cooldowns at {CHANGES[row['phase']]}: " + (", ".join(parts) or "nobody held any"))
+        if row["asked"]:
+            print("  waited: " + ", ".join(f"{name} x{count}" for name, count in row["asked"].most_common()))
+        for rec in row["let"]:
+            print(f"  {clock(rec['t'])}  {rs.who(trace, rec.get('g'))} was let go with {rec.get('txt')}, "
+                  "waiting would have cost a use")
+
+
 def show_holds(trace: Trace) -> None:
     if not live(trace):
         return
@@ -699,6 +741,7 @@ def show_holds(trace: Trace) -> None:
             busy = [(value, ms) for value, ms in spans.most_common() if value != quiet and ms]
             text = ", ".join(f"{value} {100 * ms / whole:.1f}%" for value, ms in busy) or "never"
             print(f"{label} in {PHASES.get(phase, phase)}: {text}")
+    show_bursts(trace)
 
 
 def show_deaths(trace: Trace) -> None:
@@ -726,7 +769,7 @@ SECTIONS = (
     ("realms", "who crossed and when, and who never stood in the realm it was given", show_realms),
     ("cutter", "each Twilight Cutter: whom it hit and what they were doing", show_cutter),
     ("covers", "Heroism, raid covers, externals, auras, Hand of Freedom", show_covers),
-    ("holds", "damage held back, and how the living bots spent their steps", show_holds),
+    ("holds", "damage and cooldowns held back, and how the living bots spent their steps", show_holds),
     ("corporeality", "the step in both realms: time at each, every change", show_corporeality),
     ("deaths", "what killed the raid and when, by phase and realm", show_deaths),
     ("cheats", "the cheat keys that fired, none is expected", show_cheats),

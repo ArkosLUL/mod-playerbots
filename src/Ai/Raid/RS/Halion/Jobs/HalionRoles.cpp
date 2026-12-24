@@ -138,17 +138,26 @@ std::size_t CountDuty(HalionState const& state, std::vector<Player*> const& memb
                                                   { return DutyOf(state, member) == duty; }));
 }
 
-void DealDuties(HalionState& state, Player* bot, std::vector<Player*> const& members)
+std::vector<Player*> InOrder(std::vector<Player*> members)
 {
-    bool const both = state.stage == HalionStage::Both;
-    std::vector<Player*> order = members;
-    std::sort(order.begin(), order.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
+    std::sort(members.begin(), members.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
+    return members;
+}
 
+std::vector<Duty> SplitOf(HalionState const& state, Player* bot, std::vector<Player*> const& order, bool both)
+{
     std::vector<Member> sheet;
     for (Player* player : order)
         sheet.push_back(Describe(state, player, both));
 
-    std::vector<Duty> const dealt = RsHalionPlan::Split(sheet, SizeOf(bot));
+    return RsHalionPlan::Split(sheet, SizeOf(bot));
+}
+
+void DealDuties(HalionState& state, Player* bot, std::vector<Player*> const& members)
+{
+    bool const both = state.stage == HalionStage::Both;
+    std::vector<Player*> const order = InOrder(members);
+    std::vector<Duty> const dealt = SplitOf(state, bot, order, both);
     for (std::size_t i = 0; i < order.size(); ++i)
         state.duty.Set(order[i]->GetGUID(), dealt[i]);
 
@@ -283,10 +292,10 @@ void PlaceReturned(HalionState& state, Player* bot, std::vector<Player*> const& 
             state.duty.Set(member->GetGUID(), DutyForReturned(state, bot, members, member));
 }
 
-bool BelongsInside(HalionState const& state, Player const* player)
+bool BelongsInside(HalionState const& state, HalionStage stage, Player const* player)
 {
     Duty const duty = DutyOf(state, player);
-    switch (state.stage.Get())
+    switch (stage)
     {
         case HalionStage::Twilight:
             return duty != Duty::PhysicalTank && duty != Duty::EmberTank && player->GetGUID() != state.stayHealer;
@@ -296,6 +305,24 @@ bool BelongsInside(HalionState const& state, Player const* player)
             return false;
     }
 }
+}
+
+void ForecastLeavers(HalionState& state, Player* bot, std::vector<Player*> const& members)
+{
+    std::vector<Player*> const order = InOrder(members);
+    std::vector<Duty> const dealt = SplitOf(state, bot, order, true);
+    state.leavers.clear();
+    for (std::size_t i = 0; i < order.size(); ++i)
+        if (RealmOf(order[i]) == HalionRealm::Twilight && !IsInsideDuty(dealt[i]))
+            state.leavers.insert(order[i]->GetGUID());
+}
+
+bool ChangesRealm(HalionState const& state, Player const* player)
+{
+    if (state.stage == HalionStage::Physical)
+        return BelongsInside(state, HalionStage::Twilight, player);
+
+    return state.stage == HalionStage::Twilight && state.leavers.count(player->GetGUID());
 }
 
 bool PassTwilightJob(HalionState& state, Player* bot, std::vector<Player*> const& members)
@@ -338,6 +365,6 @@ void UpdateRoles(HalionState& state, Player* bot, std::vector<Player*> const& me
 
     for (Player* member : members)
         state.side.Set(member->GetGUID(),
-                       BelongsInside(state, member) ? HalionRealm::Twilight : HalionRealm::Physical);
+                       BelongsInside(state, state.stage, member) ? HalionRealm::Twilight : HalionRealm::Physical);
 }
 }

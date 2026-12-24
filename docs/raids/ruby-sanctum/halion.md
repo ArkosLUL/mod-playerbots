@@ -129,6 +129,12 @@ gets it, a human inside counts for the inside.
 - `hal.hold`: `opener` until a tank has held the dragon for 2 s (5 s after its first victim, 8 s at
   most), `threat` from 90% of the tank's threat until 80%, `balance` for corporeality. Misdirection and
   Tricks run through the opener.
+- `hal.burst`: a damage cooldown or potion waits when a change would cost 3 s or more of its usual 15.
+  How soon comes from the dragon's health loss over the last 10 s, how long the bot is then without a
+  dragon from the walks, the portal's order and the adds. So before 75% all who go in wait about 12 s,
+  before 50% only those the coming split sends out with a walk that long; in phase three nobody. The
+  hold runs on until he is over, then the usual 5 s of tank contact count. A cooldown that would lose a
+  use before the berserk or the kill by waiting goes at once (`hal.burstlet`). Heroism is exempt.
 - A tank's own cooldowns come one at a time: under 40% health, during a breath when under 70% (normal
   50%), within 3 s of a volley, and in the windows above. An external follows when none is ready, or
   under 30%. Human tanks are called.
@@ -166,8 +172,7 @@ No cheat is left, not even a gated one.
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
   threat only.
-- Without a shaman there is no Heroism. Damage cooldowns and potions
-  wait for a tank on the dragon, but aren't saved from the two changes.
+- Without a shaman there is no Heroism.
 
 ## What a trace answers
 
@@ -183,7 +188,7 @@ No cheat is left, not even a gated one.
 | Who crossed when, who never reached his realm | `--realms` | `hal.side`, `hal.entry` |
 | Whom each volley hit, and what he was doing | `--cutter` | `hal.cutter`, `hal.walk` |
 | Heroism, covers, externals, Freedom, auras: told and cast | `--covers` | `hal.lust`, `hal.cover`, `hal.external`, `hal.freedom`, `hal.aura` |
-| Damage held back, share of time on the move | `--holds` | `hal.hold`, `hal.walk`, `hal.burn` |
+| Damage held back, how long cooldowns waited at each change, share of time on the move | `--holds` | `hal.hold`, `hal.burst`, `hal.burstlet`, `hal.walk`, `hal.burn` |
 | Corporeality steps, 5 balanced | `--corporeality` | `hal.corpphys`, `hal.corptwi` |
 | Killing blows by phase and realm | `--deaths` | |
 

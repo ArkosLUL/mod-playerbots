@@ -20,6 +20,7 @@ the tactic table.
 | `HalionAdds`, `HalionGrips`, `HalionTargets` | 10-12, 31 |
 | `HalionClump` (raid and tank inside), `HalionCovers`, `HalionAuras` | 16-18, 20 |
 | `HalionLust`, `HalionBalance` | 29-31 |
+| `HalionBurst` (cooldowns before 75% and 50%) | none, asked for later |
 | `HalionWalks` (one walk per bot, interrupting casts), `HalionHeals`, `HalionScripts` (creature sightings) | all |
 
 `Jobs/HalionPlan.h` holds the split and all geometry without game headers;
@@ -49,8 +50,7 @@ the tactic table.
 - Raising the dead (row 27) is the class strategies' Rebirth. A druid in the other realm is refused by the
   core (`SpellInfo::CheckTarget` asks `CanSeeOrDetect`), so only one on the body's side can do it.
 - Nothing places the raid before the pull; the ball forms once the fight is on. The flame ring closes after 5 s.
-- An Inferno on a damage dealer isn't walked to the tank. No cooldown or potion window: only `RaidTankHoldMultiplier`,
-  so one can still be spent seconds before 75% or 50%.
+- An Inferno on a damage dealer isn't walked to the tank.
 
 ## Unproven until a pull
 

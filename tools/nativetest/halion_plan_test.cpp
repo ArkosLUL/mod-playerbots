@@ -613,6 +613,28 @@ void ShootersStayInRangeAndOutOfTheFire()
     }
 }
 
+void ABurstWaitsOnlyWhenTheChangeWouldEatIt()
+{
+    CHECK(!BurstWasted({14.0f, 12.0f}, false));
+    CHECK(BurstWasted({11.0f, 12.0f}, false));
+    CHECK(BurstWasted({0.0f, 4.0f}, false));
+    CHECK(!BurstWasted({5.0f, 0.0f}, false));
+    CHECK(!BurstWasted({5.0f, 2.0f}, false));
+    CHECK(BurstWasted({13.5f, 12.0f}, true));
+    CHECK(!BurstWasted({14.5f, 12.0f}, true));
+    CHECK(!BurstWasted({5.0f, 0.0f}, true));
+}
+
+void AHoldNeverCostsAUse()
+{
+    CHECK(DelayCostsUse(20.0f, 130.0f, 120.0f));
+    CHECK(!DelayCostsUse(20.0f, 145.0f, 120.0f));
+    CHECK(!DelayCostsUse(20.0f, 115.0f, 120.0f));
+    CHECK(DelayCostsUse(20.0f, 250.0f, 60.0f));
+    CHECK(DelayCostsUse(20.0f, 18.0f, 0.0f));
+    CHECK(!DelayCostsUse(20.0f, 300.0f, 0.0f));
+}
+
 void AGripNeverFeedsTheInferno()
 {
     Point const inferno{3141.0f, 532.0f};
@@ -660,6 +682,8 @@ int main()
     ShootersStayInRangeAndOutOfTheFire();
     TheTankStepsOffAFlame();
     AGripNeverFeedsTheInferno();
+    ABurstWaitsOnlyWhenTheChangeWouldEatIt();
+    AHoldNeverCostsAUse();
     std::puts("halion plan: ok");
     return 0;
 }
