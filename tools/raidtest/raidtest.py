@@ -13,11 +13,12 @@ every pool has --pulls valid pulls built after HEAD or ran --cap pulls. Each rou
 pool still short, all at once, and waits for all of them. A pool's pulls are only counted for, and
 compared with, that pool, and only from runs of the scenario (a report's from every scenario's runs
 unless it names one). --pools defaults to every pool of the raid (pools.POOLS_PER_RAID) and --diff to
-25h for toc and icch, 25n for iccn, for os and eoe, which have no heroic, and for uld, whose hard modes come from
-the server's toggles. ICC has a raid per difficulty because its normal and heroic pools wear different
-gear. A report without --pools counts, like a window job without pools, only POOLS_PER_DESIGN pools
-of each roster design once the raid has more, those with the most (up to --pulls), then the newest,
-valid pulls; --per-design sets that number. The markdown report goes to stdout, progress to stderr.
+25h for toc, icch and rsh, 25n for iccn and rsn, for os and eoe, which have no heroic, and for uld, whose
+hard modes come from the server's toggles. ICC and the Ruby Sanctum have a raid per difficulty because
+their normal and heroic pools wear different gear. A report without --pools counts, like a window job
+without pools, only POOLS_PER_DESIGN pools of each roster design once the raid has more, those with the
+most (up to --pulls), then the newest, valid pulls; --per-design sets that number. The markdown report
+goes to stdout, progress to stderr.
 Reports are digests (pulls, the done rule per composition, deaths by mechanic, the trend over recent
 builds, each boss reader's --summary); --full prints every pool's sections and readers in full.
 
@@ -655,7 +656,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         sub.add_argument("--raid", required=True, choices=dc.RAIDS, help="the raid whose roster pools to use")
         sub.add_argument("--pools", type=pool_list, help="roster pools (default every pool of the raid)")
         sub.add_argument("--diff", choices=sorted(DIFF_IDS),
-                         help="default 25h for toc and icch, 25n for uld, os, eoe and iccn")
+                         help="default 25h for toc, icch and rsh, 25n for uld, os, eoe, iccn and rsn")
         sub.add_argument("--pulls", type=int, default=1, help="valid pulls wanted per pool (default 1)")
         sources(sub, "commit-ish the build must be newer than")
 

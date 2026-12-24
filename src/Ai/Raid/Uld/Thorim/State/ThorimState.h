@@ -15,6 +15,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 #include "ThorimCommon.h"
 
 class Player;
@@ -151,6 +152,8 @@ struct ThorimEncounterState
     uint32 unbalancingStrikeMs = 0;
     uint32 strikeScanMs = 0;
 
+    PredictiveHealing::Prediction prediction{"thorim.ahead", "thorim.spike"};
+
     ObjectGuid holdTank;
     uint32 holdSerial = 0;
     uint32 holdSinceMs = 0;
@@ -241,6 +244,8 @@ void ThorimNoteSlowDispel(Player* healer, Player* walker);
 void ThorimNoteLateHoldOpened(Player* tank);
 void ThorimNoteLateHoldExternal(Player* healer);
 void ThorimNoteHandGiven(Player* paladin);
+void ThorimNoteHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan);
+void ThorimNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
 
 bool ThorimFollowMasterStripped(Player const* bot);
 bool ThorimFollowMasterRestoreDue(Player* bot);

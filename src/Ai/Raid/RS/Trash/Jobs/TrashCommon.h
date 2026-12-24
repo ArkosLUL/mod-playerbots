@@ -7,31 +7,50 @@
 #ifndef PLAYERBOTS_RSTRASHCOMMON_H
 #define PLAYERBOTS_RSTRASHCOMMON_H
 
-#include <vector>
+#include <string>
 
 #include "Define.h"
 
-class Player;
+class Creature;
 class PlayerbotAI;
-class Unit;
 
 namespace RsTrash
 {
-inline constexpr float RS_TRASH_TANK_SPREAD = 20.0f;
-inline constexpr float RS_TRASH_RANGED_DIST = 25.0f;
-inline constexpr float RS_TRASH_RANGED_TOL = 10.0f;
-inline constexpr float RS_TRASH_RANGED_STEP = 7.0f;
-inline constexpr float RS_TRASH_TANK_SPACE_TOL = 5.0f;
-inline constexpr float RS_TRASH_DETECT_RANGE = 40.0f;
-inline constexpr float RS_TRASH_TANK_GRAB_RANGE = 100.0f;
+constexpr uint32 SPELL_TR_SCORCH_10 = 75412;
+constexpr uint32 SPELL_TR_SCORCH_25 = 75419;
+constexpr uint32 SPELL_TR_FLAME_WAVE = 75413;
+constexpr uint32 SPELL_TR_RALLYING_SHOUT = 75414;
 
-bool RsTrashIsCommander(uint32 entry);
-bool RsTrashIsInvoker(uint32 entry);
-bool RsTrashIsCharscale(uint32 entry);
-bool RsTrashIsTrashEntry(uint32 entry);
-int RsTrashPriorityRank(uint32 entry);
-void RsTrashCollect(PlayerbotAI* botAI, std::vector<Unit*>& out);
-bool RsTrashActive(PlayerbotAI* botAI, Player* bot);
+constexpr uint32 TRASH_PHASE_PICKUP = 1;
+constexpr uint32 TRASH_PHASE_PACK = 2;
+constexpr uint32 TRASH_PHASE_COMMANDER = 3;
+
+constexpr uint32 TRASH_DUTY_PACK = 1;
+constexpr uint32 TRASH_DUTY_SECOND = 2;
+constexpr uint32 TRASH_DUTY_FREE = 3;
+
+enum class Pack : uint8
+{
+    None,
+    A,
+    B,
+    C,
+    D,
+    E,
+    F,
+    G,
+    H
+};
+
+std::string DescribeAssignment(Pack pack);
+
+Pack PackOf(Creature* mob);
+bool IsCommander(Creature* mob);
+bool IsInvoker(Creature* mob);
+bool IsAssaulter(Creature* mob);
+bool IsElite(Creature* mob);
+
+bool IsTrashLive(PlayerbotAI* botAI);
 }
 
 #endif

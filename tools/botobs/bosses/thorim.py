@@ -194,6 +194,14 @@
                                  giants were walked back and its aim; when `thorim.giantclimb` went up
     thorim.py --doors --window <report.md>... the same over every pull the window reports list (their medians), and
                                  the clock by composition
+    thorim.py <file> --ahead     phase 2's heals timed before his swings (`thorim.ahead`, `thorim.spike`): how many, how
+                                 they ended, who cast them, the instants on a tank his next swing would kill; the share
+                                 of his melee and Unbalancing Strikes on a tank that landed with a cast heal for it under
+                                 way; each tank who went from 60% or more to dead within 4 s with 70% of the raid up; the
+                                 living healers' mana at +120 and +160 s and the raid's deaths, both up to the first tank
+                                 death
+    thorim.py --ahead --window <report.md>... the same over every pull the window reports list, each figure beside its
+                                 value before those heals and its aim, and the kills by composition
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
                                  full, whom it was on (a pet or the role) and how far off, the living bots within
@@ -222,6 +230,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
+from raidobs.healing import UnderWay, ahead_line, burst_deaths, prediction_row, spike_line  # noqa: E402
 from raidobs.paths import LOG_ROOT, raid_source_defining_or_missing  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
 
@@ -356,6 +365,11 @@ CONE_STEP_EDGE = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_CONE_STEP_MARGIN
 CAMP_CONE_HALF = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_LIGHTNING_CHARGE_RANGED_MARGIN"))
 CONE_WALK_SAMPLE = radius("ULDUAR_THORIM_RING_CONE_WALK_SAMPLE")
 HEALER_MARKS_S = (0, 60, 120, 180)
+AHEAD = "thorim.ahead"
+SPIKE = "thorim.spike"
+AHEAD_MANA_S = (120, 160)
+AHEAD_WAS = {"bursts": "33 of 60 pulls, 58 deaths, 13 with one under way", "under": "33%", "kills": "42 of 60",
+             "mana": "48% and 36%", "lost": "2.70 and 0.89"}
 REACH_MOVER = "reach melee"
 DRIFT_DEG = (20.0, 30.0)
 SWING_MS = 1500
@@ -4397,13 +4411,114 @@ def show_doors(trace: Trace) -> None:
         print(f"  {line}")
 
 
-def window_row(path: pathlib.Path) -> dict:
-    return doors_row(Trace(path))
+def ahead_row(trace: Trace) -> dict | None:
+    """What the heals timed before his swings are judged by, one pull; None before phase 2."""
+    start = phase2_start(trace)
+    if start is None:
+        return None
+    ends = trace.of("end")
+    stop = ends[-1]["t"] if ends else trace.records[-1].get("t", start)
+    first = first_tank_death(trace, start)
+    held = first if first is not None else stop
+    boss = thorim_guid(trace)
+    tanks = tanks_of(trace)
+    healed = UnderWay(trace, AHEAD, stop)
+    swings = [(rec["t"], healed(rec["d"], rec["t"])) for rec in trace.of("dmg")
+              if rec.get("s") == boss and rec.get("d") in tanks and rec["t"] >= start
+              and rec.get("sp", 0) in (0, UNBALANCING_STRIKE)]
+    healers = {guid for guid, role in trace.roles.items() if role == "heal"}
+    mana = {}
+    for mark in AHEAD_MANA_S:
+        when = start + mark * 1000
+        snap = next((snap for snap in frames(trace) if snap["t"] >= when), None) if when < held else None
+        power = [row[6] for row in snap.get("u", []) if row[0] in healers and len(row) > 6 and row[5] > 0] if snap else []
+        mana[mark] = sum(power) / len(power) if power else None
+    return {**prediction_row(trace, AHEAD, SPIKE), "start": start, "ms": stop - start, "held": held - start,
+            "under": (sum(under for _, under in swings), len(swings)),
+            "bursts": [{**death, "under": healed(death["tank"], death["first"]),
+                        "his": sum(rec["a"] for rec in death["hits"] if rec.get("s") == boss)}
+                       for death in burst_deaths(trace) if death["t"] >= start],
+            "mana": mana, "lost": sum(start <= death["t"] < held for death in combat_deaths(trace)),
+            "hard": hard_mode(trace), "kill": bool(ends) and ends[-1].get("out") == "kill"}
+
+
+def show_ahead(trace: Trace) -> None:
+    print("HEALS AHEAD")
+    row = ahead_row(trace) if mine(trace) else None
+    if row is None:
+        return
+    print(f"  {ahead_line([row], max(row['ms'] / 60000, 1 / 60))}")
+    if row["healers"]:
+        print("  casts ahead by healer: " + ", ".join(f"{trace.name(guid)} {count}"
+                                                      for guid, count in row["healers"].most_common()))
+    print(f"  {spike_line([row])}")
+    print(f"  a cast heal under way at {share(*row['under'])} of his {row['under'][1]} hits on a tank")
+    mana = "/".join("-" if row["mana"][mark] is None else f"{row['mana'][mark]:.0f}" for mark in AHEAD_MANA_S)
+    print(f"  to the first tank death, +{row['held'] / 1000:.0f} s: healer mana at +120/+160 s {mana}%, "
+          f"{row['lost']} raid death(s)")
+    print(f"  tanks dead within 4 s from 60% or more, the raid up: {len(row['bursts'])}")
+    for death in row["bursts"]:
+        print(f"    +{(death['t'] - row['start']) / 1000:.1f} s {trace.name(death['tank'])}: {len(death['hits'])} hits "
+              f"in {(death['t'] - death['first']) / 1000:.1f} s for {death['damage'] // 1000}k, "
+              f"{death['his'] // 1000}k his; {'a' if death['under'] else 'no'} cast heal under way at the first")
+
+
+def ahead_text(rows: list[dict]) -> list[str]:
+    """`ahead_row` over a window's pulls, each figure beside its value before those heals and its aim."""
+    bursts = [death for row in rows for death in row["bursts"]]
+    under = [sum(row["under"][index] for row in rows) for index in (0, 1)]
+    down = sum(bool(row["bursts"]) for row in rows)
+    minutes = max(sum(row["ms"] for row in rows) / 60000, 1 / 60)
+    held = max(sum(row["held"] for row in rows) / 60000, 1 / 60)
+    lost = sum(row["lost"] for row in rows)
+    mana = []
+    for mark in AHEAD_MANA_S:
+        values = [row["mana"][mark] for row in rows if row["mana"][mark] is not None]
+        mana.append(f"{statistics.mean(values):.0f}% (n {len(values)})" if values else "-")
+    spread = "" if not bursts else (
+        f"; median {statistics.median_high(len(death['hits']) for death in bursts)} hits in "
+        f"{statistics.median((death['t'] - death['first']) / 1000 for death in bursts):.1f} s for "
+        f"{statistics.median(death['damage'] for death in bursts) / 1000:.0f}k, a cast heal under way at the first in "
+        f"{sum(death['under'] for death in bursts)}")
+    return [
+        f"a tank dead within 4 s from 60% or more, the raid up: {down} of {len(rows)} pulls, {len(bursts)} "
+        f"deaths{spread}; was {AHEAD_WAS['bursts']}, aim 8 of 30 at most",
+        f"a cast heal under way at {share(*under)} of his {under[1]} hits on a tank; was {AHEAD_WAS['under']}, aim 60% "
+        f"at least",
+        f"hard mode kills {sum(row['kill'] and row['hard'] for row in rows)} of {len(rows)}; was {AHEAD_WAS['kills']}, "
+        f"aim 24 of 30 at least",
+        f"healer mana to the first tank death at +120 s {mana[0]}, at +160 s {mana[1]}; was {AHEAD_WAS['mana']}",
+        f"raid deaths before the first tank death {lost / max(len(rows), 1):.2f} a pull, {lost / held:.2f} a minute; was "
+        f"{AHEAD_WAS['lost']}",
+        ahead_line(rows, minutes),
+        spike_line(rows),
+    ]
+
+
+def doors_window(rows: list[dict]) -> str:
+    clocks = [row["clock"] for row in rows if row["clock"] is not None]
+    return (f"Colossus dead to the tank at the jump {f'{statistics.median(clocks):.1f}' if clocks else '-'} s, hard mode "
+            f"kept in {sum(row['hard'] for row in rows)}, squad deaths before phase 2 {sum(row['deaths'] for row in rows)}")
+
+
+def ahead_window(rows: list[dict]) -> str:
+    return (f"{sum(bool(row['bursts']) for row in rows)} with such a death, {sum(row['kill'] for row in rows)} kills, "
+            f"{sum(row['kill'] and row['hard'] for row in rows)} in hard mode")
+
+
+WINDOWS = {"doors": ("DOORS", doors_row, doors_text, doors_window),
+           "ahead": ("HEALS AHEAD", ahead_row, ahead_text, ahead_window)}
+
+
+def window_row(section: str, path: pathlib.Path) -> dict | None:
+    return WINDOWS[section][1](Trace(path))
 
 
 def show_window(arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="--doors medians over the pulls of one or more window reports")
-    parser.add_argument("--doors", action="store_true", required=True)
+    parser = argparse.ArgumentParser(description="--doors or --ahead over the pulls of one or more window reports")
+    which = parser.add_mutually_exclusive_group(required=True)
+    for section in WINDOWS:
+        which.add_argument(f"--{section}", dest="section", action="store_const", const=section)
     parser.add_argument("--window", action="store_true", required=True)
     parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
     parser.add_argument("reports", type=pathlib.Path, nargs="+")
@@ -4412,16 +4527,15 @@ def show_window(arguments: list[str]) -> int:
              for found in WINDOW_PULL.finditer(report.read_text(encoding="utf-8"))}
     names = sorted(name for name in comps if (args.traces / name).is_file())
     with ProcessPoolExecutor() as pool:
-        pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
-    print(f"DOORS over {len(pulls)} of {len(comps)} pulls")
-    for line in doors_text(list(pulls.values())):
+        read = pool.map(functools.partial(window_row, args.section), [args.traces / name for name in names])
+        pulls = {name: row for name, row in zip(names, read) if row is not None}
+    title, _, text, by_comp = WINDOWS[args.section]
+    print(f"{title} over {len(pulls)} of {len(comps)} pulls")
+    for line in text(list(pulls.values())):
         print(f"  {line}")
     for comp in sorted(set(comps.values())):
-        rows = [pulls[name] for name in names if comps[name] == comp]
-        clocks = [row["clock"] for row in rows if row["clock"] is not None]
-        print(f"  {comp}: {len(rows)} pulls, Colossus dead to the tank at the jump "
-              f"{f'{statistics.median(clocks):.1f}' if clocks else '-'} s, hard mode kept in "
-              f"{sum(row['hard'] for row in rows)}, squad deaths before phase 2 {sum(row['deaths'] for row in rows)}")
+        rows = [row for name, row in pulls.items() if comps[name] == comp]
+        print(f"  {comp}: {len(rows)} pulls, {by_comp(rows)}")
     return 0
 
 
@@ -4791,6 +4905,9 @@ SECTIONS = (
     ("doors", "both giants against the doors their deaths open: how far off each died, how long he lived, the damage "
      "dealers' time without a target, the tank's steps facing him, its walk after each, and the Smash, Stomp and "
      "deaths on the squad, each beside its value before the walk back and its aim", show_doors),
+    ("ahead", "phase 2's heals timed before his swings: how many, who cast them and how they ended, the instants on a "
+     "tank his next swing would kill, the share of his hits on a tank with a cast heal under way, the tanks dead within "
+     "4 s from 60%% or more, and the healers' mana and the raid's deaths to the first tank death", show_ahead),
     ("evade", "each phase 1 mob back at full health on a victim after taking damage (a cannot-reach evade): how "
      "long, whom it was on, the bots near it without a target, and the pet recalls for it", show_evade),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "

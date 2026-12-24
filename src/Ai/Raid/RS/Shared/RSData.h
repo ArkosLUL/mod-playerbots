@@ -18,13 +18,9 @@ enum CreatureIdsRS
     NPC_ONYX_FLAMECALLER                = 39814,
 
     NPC_CHARSCALE_INVOKER               = 40417,
-    NPC_CHARSCALE_INVOKER_H             = 40418,
     NPC_CHARSCALE_ASSAULTER             = 40419,
-    NPC_CHARSCALE_ASSAULTER_H           = 40420,
     NPC_CHARSCALE_ELITE                 = 40421,
-    NPC_CHARSCALE_ELITE_H               = 40422,
     NPC_CHARSCALE_COMMANDER             = 40423,
-    NPC_CHARSCALE_COMMANDER_H           = 40424,
 
     NPC_HALION                          = 39863,
     NPC_TWILIGHT_HALION                 = 40142,
@@ -49,14 +45,7 @@ enum SpellIdsRS
 {
     SPELL_ENERVATING_BRAND              = 74502,
 
-    SPELL_CONFLAGRATION                 = 74452,
     SPELL_FLAME_BEACON                  = 74453,
-
-    RS_SPELL_TAUNT_WARRIOR              = 355,
-    RS_SPELL_TAUNT_PALADIN              = 62124,
-    RS_SPELL_TAUNT_DK                   = 56222,
-    RS_SPELL_TAUNT_DRUID                = 6795,
-    RS_SPELL_PAIN_SUPPRESION            = 69910,
 
     SPELL_FLAME_BREATH                  = 74525,
 

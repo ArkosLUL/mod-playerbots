@@ -14,6 +14,7 @@
 #include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimPets.h"
+#include "ThorimPredict.h"
 #include "ThorimStartPack.h"
 #include "ThorimState.h"
 #include "ThorimStands.h"
@@ -95,6 +96,19 @@ bool ThorimResetEncounterStateTrigger::IsActive()
 }
 
 bool ThorimUnbalancingStrikeSwapTrigger::IsActive() { return IsThorimStrikeSwapDue(botAI, bot); }
+
+bool ThorimSpikeHealTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return ThorimSpikeHealTarget(botAI, bot, answer) != nullptr;
+}
+
+bool ThorimHealAheadTrigger::IsActive()
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return ThorimHealAheadTarget(botAI, bot, plan, hold) != nullptr;
+}
 
 bool ThorimStrikeHealTrigger::IsActive()
 {

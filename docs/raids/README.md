@@ -488,6 +488,54 @@ fights" hides the fallback. The call carries any spell id, so it can ask a human
   per other pair's spot. Accept only spots in sight of the boss, budget the walk under the plague's
   lead time, fall back to the in-place pair, and check both members are bots.
 
+## Predictive tank healing (`RaidPredictiveHealing.h`)
+
+For a tank that dies between two heals, not for one ground down. Off until a boss runs it: the Lich King's
+phase one (`LichKingPredict.cpp`), Thorim's phase 2 (`ThorimPredict.cpp`).
+
+What the shared part does, every 50 ms:
+
+- **Forecast** per tank: the next swing of each attacker on it, off its swing timer (a cast under way
+  delays it), at its maximum after armor and auras, counted as landing; a queued next-swing strike at
+  its weapon percent; absorbs; every cast heal under way, Beacon copies too, a player's included.
+- **Heals ahead**: a healer named for them starts its cast heal to land 0.3 s after the next hit, at full
+  health too, whenever the hits before a later heal could land would leave the tank under `floorPct`
+  (40). Healers in order, each counting the ones before it, a tank whose hit no heal follows yet first.
+  It lets go 0.2 s before landing with target and tank at 90% or more and no hit due sooner.
+  `PlayerbotAI::MarkHealAhead` spares that one cast the full-health interrupt.
+- **Spikes**: a tank a hit within 2.5 s would kill gets the instants, then the fastest heals, of every
+  healer in reach until it lives, each healer once; if those fall short, healers drop casts on others,
+  a resurrection excepted.
+
+To turn it on:
+
+1. A `PredictiveHealing::Prediction prediction{"<boss>.ahead", "<boss>.spike"};` in the boss's per-instance
+   state, the two note keys its own; `Stop` it in the reset.
+2. In the tick `BeginRun`, and only when it returns true the rest: `Stop` outside the phase, else fill a
+   `Fight` and `Run` it.
+3. Two rows, spike above ahead, over the class heals and under the walks. The boss's query keeps its own
+   gates (live, able to act, not moving for a heal ahead, own duties first) and copies `DueSpike` or
+   `DueAhead` out of the state; the action casts with `CastSpike` or `CastAhead`, returning true on
+   `hold` (a heal ahead due within 0.4 s), then calls a setter in `State.cpp` around `NoteSpikeCast` or
+   `NoteAheadCast`.
+
+| `Fight` | The boss says |
+|---|---|
+| `members`, `tanks` | who is healed and heals; the tanks to keep, the first winning a tie. One he isn't on has no hits, so counts from his turn to it |
+| `attackers` | the units whose swings count, each with `laterShare`: what every swing after the next counts for in a heal ahead (never in a spike). 0 when no second swing fits into a heal's cast, else the share of his swings that land |
+| `casts` | hits that are no swing, read by the boss: tank, caster, ms to landing, size |
+| `healers` | the healer bots in order, `ahead` or spikes only |
+| `floorPct` | the health hits may leave: above it a heal ahead waits |
+| `busy`, `instantsOnly`, `spellHeld` | a healer with another job; one that may not stand still (clear its `ahead` too); a spell whose mana it keeps. `CastSpike` takes the last two again |
+| `beaconFeed` | whom a paladin with its Beacon on the tank heals instead; without one the lowest other tank |
+| `dying`, `tankHealDue` | members worth one healer's heal ahead each, when no cast heal is on them and no tank is about to die; a healer that stays on its tank even so |
+| `afterSpikes` | run before the heals ahead are planned: `killMs`, `killSize` and `shortBy` name the deaths no heal stops, for the boss's own saves |
+
+Its reader part is `tools/botobs/raidobs/healing.py`, for a boss reader's own section: `UnderWay` (was a cast
+heal for this tank under way at this hit), `prediction_row` with `ahead_line` and `spike_line` (the two note
+keys), `burst_deaths` (tanks dead within 4 s from 60% or more, the raid up). Take the share of his hits with a
+heal under way and those deaths off the old pulls first: they are what the heals are judged by.
+
 ## Per-instance state
 
 Cross-bot state an encounter latches per instance (slots, clocks, held choices) lives in a

@@ -24,6 +24,7 @@ namespace
 bool Phase1(PlayerbotAI* botAI) { return GetMalygosPhase(botAI->GetBot()) == MalygosPhase::P1; }
 bool Phase2(PlayerbotAI* botAI) { return GetMalygosPhase(botAI->GetBot()) == MalygosPhase::P2; }
 bool Phase3(PlayerbotAI* botAI) { return GetMalygosPhase(botAI->GetBot()) == MalygosPhase::P3; }
+bool SummonsHeld(PlayerbotAI* botAI) { return MalygosHoldsSummons(botAI->GetBot()); }
 bool PhaseTransition(PlayerbotAI* botAI) { return GetMalygosPhase(botAI->GetBot()) == MalygosPhase::Transition; }
 
 bool Phase1TankedAndNotMainTank(PlayerbotAI* botAI)
@@ -75,6 +76,8 @@ void DefineMalygos(EncounterBuilder& e)
 
     e.Node<MalygosSpeedKillBurstTrigger, MalygosSpeedKillBurstAction>(ACTION_EMERGENCY + 3);
 
+    e.Node<MalygosSummonTrigger, MalygosSummonAction>(ACTION_RAID + 3);
+
     e.Node<MalygosBubbleTrigger, MalygosSeekBubbleAction>(ACTION_EMERGENCY + 2);
     e.Node<SurgeOfPowerTrigger, AvoidSurgeOfPowerAction>(ACTION_EMERGENCY);
 
@@ -101,6 +104,8 @@ void DefineMalygos(EncounterBuilder& e)
     e.Block("malygos", Role::Any, Phase1NotMainTank, Family::Charge);
 
     e.Block("malygos", Role::Any, Phase1NotMainTank, Family::TankAssist);
+
+    e.Block("malygos", Role::Any, SummonsHeld, 0, {"force of nature", "army of the dead", "shadowfiend"});
 
     e.LiveMultiplier<MalygosThreatBrakeMultiplier>(Family::Spell | Family::Melee);
     e.Multiplier<MalygosTricksMultiplier>(Family::Spell);

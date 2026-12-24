@@ -20,6 +20,7 @@
 #include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
+#include "ThorimPredict.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
 #include "ThorimStartPack.h"
@@ -92,6 +93,7 @@ void TickThorim(PlayerbotAI* botAI)
     ThorimTickUnbalancingStrike(state, botAI);
     ThorimTickFrostAuraPaladin(state, botAI);
     ThorimTickChainLightning(state, botAI);
+    ThorimTickPrediction(state, botAI);
     ThorimTickCampCastBreaks(state, botAI);
     ThorimTickFrostNovaCastBreaks(state, botAI);
     ThorimTickRunicSmashCastBreaks(state, botAI);

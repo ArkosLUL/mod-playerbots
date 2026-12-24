@@ -28,6 +28,8 @@
 
 namespace IccLichKing
 {
+using PredictiveHealing::TankForecast;
+
 namespace
 {
 constexpr uint32 SIPHON_DEFENSIVE_STACKS = 15;
@@ -136,9 +138,9 @@ bool SacrificeOnly(LkState const& st, Player* victim, Creature* boss)
 
 TankForecast const* ForecastOf(LkState const& st, Player* tank)
 {
-    auto const itr = std::find_if(st.forecast.begin(), st.forecast.end(),
+    auto const itr = std::find_if(st.prediction.forecast.begin(), st.prediction.forecast.end(),
                                   [&](TankForecast const& forecast) { return forecast.tank == tank->GetGUID(); });
-    return itr != st.forecast.end() ? &*itr : nullptr;
+    return itr != st.prediction.forecast.end() ? &*itr : nullptr;
 }
 
 char const* SaveReason(LkState const& st, Player* tank, Creature* boss, uint32 now)
@@ -286,7 +288,7 @@ void AssignSaves(LkState& st, Player* bot, std::vector<Player*> const& members, 
             ++itr;
     }
 
-    for (TankForecast const& forecast : st.forecast)
+    for (TankForecast const& forecast : st.prediction.forecast)
     {
         Player* tank = PlayerOf(bot, forecast.tank);
         auto const last = st.savedMs.find(forecast.tank);

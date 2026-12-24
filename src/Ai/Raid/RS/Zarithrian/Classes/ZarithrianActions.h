@@ -7,36 +7,95 @@
 #ifndef PLAYERBOTS_RSZARITHRIANACTIONS_H
 #define PLAYERBOTS_RSZARITHRIANACTIONS_H
 
-#include <vector>
+#include "RSMinibossRows.h"
+#include "ZarithrianApproach.h"
+#include "ZarithrianDefensives.h"
+#include "ZarithrianPlaces.h"
+#include "ZarithrianTanks.h"
+#include "ZarithrianTargets.h"
 
-#include "AttackAction.h"
-
-class RsZarithrianAddsAction : public AttackAction
+class RsZarithrianPullAction : public RsCastAction
 {
 public:
-    static constexpr char const* Name = "rs zarithrian adds";
+    static constexpr char const* Name = "rs zarithrian pull";
 
-    RsZarithrianAddsAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
-
-private:
-    Unit* FindPriorityAdd();
+    RsZarithrianPullAction(PlayerbotAI* botAI) : RsCastAction(botAI, Name, &RsZarithrian::GetZarithrianPull) {}
 };
 
-class RsZarithrianTankAction : public AttackAction
+class RsZarithrianTauntAction : public RsTauntAction
 {
 public:
-    static constexpr char const* Name = "rs zarithrian tank";
+    static constexpr char const* Name = "rs zarithrian taunt";
 
-    RsZarithrianTankAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
-    bool Execute(Event event) override;
+    RsZarithrianTauntAction(PlayerbotAI* botAI) : RsTauntAction(botAI, Name, &RsZarithrian::GetZarithrianTaunt) {}
+};
 
-private:
-    uint32 GetCleaveStacks(Unit* unit);
-    Unit* FindBoss();
-    void CollectAdds(std::vector<Unit*>& adds);
-    bool HoldBoss(Unit* boss);
-    bool RunAddsToBoss(Unit* boss, std::vector<Unit*> const& adds);
+class RsZarithrianFearAnswerAction : public RsCastAction
+{
+public:
+    static constexpr char const* Name = "rs zarithrian fear answer";
+
+    RsZarithrianFearAnswerAction(PlayerbotAI* botAI)
+        : RsCastAction(botAI, Name, &RsZarithrian::GetZarithrianFearAnswer) {}
+};
+
+class RsZarithrianDefensiveAction : public RsCastAction
+{
+public:
+    static constexpr char const* Name = "rs zarithrian tank defensive";
+
+    RsZarithrianDefensiveAction(PlayerbotAI* botAI)
+        : RsCastAction(botAI, Name, &RsZarithrian::GetZarithrianDefensive) {}
+};
+
+class RsZarithrianRedirectAction : public RsRedirectAction
+{
+public:
+    static constexpr char const* Name = "rs zarithrian redirect";
+
+    RsZarithrianRedirectAction(PlayerbotAI* botAI)
+        : RsRedirectAction(botAI, Name, &RsZarithrian::GetZarithrianRedirect) {}
+};
+
+class RsZarithrianApproachAction : public RsWalkAction
+{
+public:
+    static constexpr char const* Name = "rs zarithrian approach";
+
+    RsZarithrianApproachAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsZarithrian::GetZarithrianApproach) {}
+};
+
+class RsZarithrianStandAction : public RsWalkAction
+{
+public:
+    static constexpr char const* Name = "rs zarithrian stand";
+
+    RsZarithrianStandAction(PlayerbotAI* botAI) : RsWalkAction(botAI, Name, &RsZarithrian::GetZarithrianStand) {}
+};
+
+class RsZarithrianYieldAction : public RsYieldAction
+{
+public:
+    static constexpr char const* Name = "rs zarithrian yield";
+
+    RsZarithrianYieldAction(PlayerbotAI* botAI) : RsYieldAction(botAI, Name, &RsZarithrian::GetZarithrianYield) {}
+};
+
+class RsZarithrianTargetAction : public RsTargetAction
+{
+public:
+    static constexpr char const* Name = "rs zarithrian target";
+
+    RsZarithrianTargetAction(PlayerbotAI* botAI) : RsTargetAction(botAI, Name, &RsZarithrian::GetZarithrianTarget) {}
+};
+
+class RsZarithrianShieldAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs zarithrian shield";
+
+    RsZarithrianShieldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event /*event*/) override { return RsZarithrian::WorkZarithrianShield(botAI); }
 };
 
 #endif

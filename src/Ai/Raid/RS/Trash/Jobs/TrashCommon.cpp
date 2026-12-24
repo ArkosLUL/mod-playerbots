@@ -6,82 +6,44 @@
 
 #include "TrashCommon.h"
 
-#include <limits>
+#include <unordered_map>
 
-#include "Playerbots.h"
+#include "Creature.h"
+#include "PlayerbotAI.h"
 #include "RSData.h"
-#include "RSShared.h"
+#include "TrashState.h"
 
 namespace RsTrash
 {
-bool RsTrashIsCommander(uint32 entry)
+std::string DescribeAssignment(Pack pack)
 {
-    return entry == NPC_CHARSCALE_COMMANDER || entry == NPC_CHARSCALE_COMMANDER_H;
+    return pack == Pack::None ? "?" : std::string(1, static_cast<char>('A' + static_cast<uint8>(pack) - 1));
 }
 
-bool RsTrashIsInvoker(uint32 entry)
+Pack PackOf(Creature* mob)
 {
-    return entry == NPC_CHARSCALE_INVOKER || entry == NPC_CHARSCALE_INVOKER_H;
+    static std::unordered_map<ObjectGuid::LowType, Pack> const packs = {
+        {202823, Pack::A}, {202799, Pack::A}, {202800, Pack::A}, {202810, Pack::A}, {202811, Pack::A},
+        {202824, Pack::B}, {202801, Pack::B}, {202802, Pack::B}, {202812, Pack::B}, {202813, Pack::B},
+        {202814, Pack::C}, {202803, Pack::C}, {202804, Pack::C},
+        {202815, Pack::D}, {202805, Pack::D}, {202806, Pack::D},
+        {202816, Pack::E}, {202807, Pack::E}, {202808, Pack::E},
+        {202817, Pack::F}, {202818, Pack::F}, {202809, Pack::F},
+        {202819, Pack::G}, {202820, Pack::G},
+        {202821, Pack::H}, {202822, Pack::H},
+    };
+
+    auto const pack = packs.find(mob->GetSpawnId());
+    return pack == packs.end() ? Pack::None : pack->second;
 }
 
-bool RsTrashIsCharscale(uint32 entry)
-{
-    switch (entry)
-    {
-        case NPC_CHARSCALE_INVOKER:
-        case NPC_CHARSCALE_INVOKER_H:
-        case NPC_CHARSCALE_ASSAULTER:
-        case NPC_CHARSCALE_ASSAULTER_H:
-        case NPC_CHARSCALE_ELITE:
-        case NPC_CHARSCALE_ELITE_H:
-        case NPC_CHARSCALE_COMMANDER:
-        case NPC_CHARSCALE_COMMANDER_H:
-            return true;
-        default:
-            return false;
-    }
-}
+bool IsCommander(Creature* mob) { return mob->GetEntry() == NPC_CHARSCALE_COMMANDER; }
 
-bool RsTrashIsTrashEntry(uint32 entry)
-{
-    return RsTrashIsCharscale(entry) || entry == NPC_ONYX_FLAMECALLER;
-}
+bool IsInvoker(Creature* mob) { return mob->GetEntry() == NPC_CHARSCALE_INVOKER; }
 
-int RsTrashPriorityRank(uint32 entry)
-{
-    switch (entry)
-    {
-        case NPC_CHARSCALE_COMMANDER:
-        case NPC_CHARSCALE_COMMANDER_H:
-            return 0;
-        case NPC_CHARSCALE_INVOKER:
-        case NPC_CHARSCALE_INVOKER_H:
-            return 1;
-        case NPC_ONYX_FLAMECALLER:
-            return 2;
-        case NPC_CHARSCALE_ASSAULTER:
-        case NPC_CHARSCALE_ASSAULTER_H:
-        case NPC_CHARSCALE_ELITE:
-        case NPC_CHARSCALE_ELITE_H:
-            return 3;
-        default:
-            return std::numeric_limits<int>::max();
-    }
-}
+bool IsAssaulter(Creature* mob) { return mob->GetEntry() == NPC_CHARSCALE_ASSAULTER; }
 
-void RsTrashCollect(PlayerbotAI* botAI, std::vector<Unit*>& out)
-{
-    RsCollectTargets(botAI, out, [](Unit* unit) { return RsTrashIsTrashEntry(unit->GetEntry()); });
-}
+bool IsElite(Creature* mob) { return mob->GetEntry() == NPC_CHARSCALE_ELITE; }
 
-bool RsTrashActive(PlayerbotAI* botAI, Player* bot)
-{
-    if (!bot || !bot->IsInCombat())
-        return false;
-
-    return RsFindTarget(botAI, [bot](Unit* unit)
-    {
-        return RsTrashIsCharscale(unit->GetEntry()) && bot->GetExactDist2d(unit) <= RS_TRASH_DETECT_RANGE;
-    }) != nullptr;
-}
+bool IsTrashLive(PlayerbotAI* botAI) { return StateOf(botAI->GetBot()) != nullptr; }
 }

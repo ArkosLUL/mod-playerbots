@@ -14,6 +14,7 @@ class PlayerbotAI;
 
 namespace IccPutricide
 {
+enum class PpFloor : uint8;
 struct PpState;
 
 struct PpRound
@@ -22,10 +23,16 @@ struct PpRound
     Position next;
     uint32 ms = 0;
     bool set = false;
+    bool closed = false;
+    bool wading = false;
+    bool waiting = false;
 };
 
+void UpdatePpFloor(PpState& st, uint32 now);
+PpFloor PpFloorAt(PpState const& st, Position const& at);
+bool IsPpShutIn(PpState const& st, Position const& at);
 bool PpWalkBlocked(PpState const& st, Position const& from, Position const& to);
-Position PpRoundPoint(PlayerbotAI* botAI, Position const& to, PpRound& round);
+Position PpRoundPoint(PlayerbotAI* botAI, Position const& to, PpRound& round, bool waits);
 }
 
 #endif

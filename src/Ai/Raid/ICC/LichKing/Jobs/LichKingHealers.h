@@ -21,10 +21,10 @@ enum class LkHealerRole : uint8
     Raid = 3
 };
 
+using PredictiveHealing::InHealReach;
+
 void AssignHealers(LkState& st, std::vector<Player*> const& members);
-bool InHealReach(Player* bot, Player* member);
 std::vector<Player*> LkHealerOrder(std::vector<Player*> const& members);
-bool HoldsLkBeacon(Player* healer, Player* member);
 Player* LkBeaconFeed(LkState const& st, Player* bot);
 
 Player* GetLkSplitHealTarget(PlayerbotAI* botAI);

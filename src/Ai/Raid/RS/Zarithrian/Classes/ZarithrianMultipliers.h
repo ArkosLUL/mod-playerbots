@@ -7,20 +7,26 @@
 #ifndef PLAYERBOTS_RSZARITHRIANMULTIPLIERS_H
 #define PLAYERBOTS_RSZARITHRIANMULTIPLIERS_H
 
-#include "Multiplier.h"
+#include "RSMinibossRows.h"
+#include "RaidAntiFear.h"
+#include "ZarithrianDefensives.h"
+#include "ZarithrianTanks.h"
 
-class RsZarithrianAddsMultiplier : public Multiplier
+class RsZarithrianYieldMultiplier : public RsYieldMultiplier
 {
 public:
-    RsZarithrianAddsMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs zarithrian adds") {}
-    float GetValue(Action* action) override;
+    RsZarithrianYieldMultiplier(PlayerbotAI* botAI)
+        : RsYieldMultiplier(botAI, "rs zarithrian yield", &RsZarithrian::GetZarithrianYield) {}
 };
 
-class RsZarithrianTankSwapMultiplier : public Multiplier
+class RsZarithrianTotemGuardMultiplier : public RaidAntiFearTotemGuardMultiplier
 {
 public:
-    RsZarithrianTankSwapMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs zarithrian tank swap") {}
-    float GetValue(Action* action) override;
+    RsZarithrianTotemGuardMultiplier(PlayerbotAI* botAI)
+        : RaidAntiFearTotemGuardMultiplier(botAI, "rs zarithrian totem guard") {}
+
+protected:
+    bool FearWindowActive() override { return RsZarithrian::KeepsZarithrianTotem(botAI); }
 };
 
 #endif

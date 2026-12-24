@@ -7,24 +7,34 @@
 #ifndef PLAYERBOTS_RSSAVIANACOMMON_H
 #define PLAYERBOTS_RSSAVIANACOMMON_H
 
+#include "Define.h"
 #include "Position.h"
+
+class Creature;
+class PlayerbotAI;
+class Unit;
 
 namespace RsSaviana
 {
-inline const Position RS_SAVIANA_TANK_POSITION = Position(3152.36f, 619.4369f, 78.645874f);
+constexpr uint32 SPELL_SAV_FLAME_BREATH_10 = 74403;
+constexpr uint32 SPELL_SAV_FLAME_BREATH_25 = 74404;
+constexpr uint32 SPELL_SAV_BLAST = 74456;
+constexpr uint32 SPELL_SAV_ENRAGE = 78722;
 
-inline constexpr int RS_SAVIANA_BEACON_SLOTS = 8;
-inline constexpr float RS_SAVIANA_BEACON_RING = 18.0f;
-inline constexpr float RS_SAVIANA_BEACON_REACH = 3.0f;
-inline constexpr int RS_SAVIANA_MELEE_INNER = 8;
-inline constexpr int RS_SAVIANA_MELEE_OUTER = 12;
-inline constexpr int RS_SAVIANA_MELEE_SLOTS = RS_SAVIANA_MELEE_INNER + RS_SAVIANA_MELEE_OUTER;
-inline constexpr float RS_SAVIANA_MELEE_REACH = 3.0f;
-inline constexpr float RS_SAVIANA_BEACON_DANGER = 12.0f;
-inline constexpr float RS_SAVIANA_FRONT_RANGE = 30.0f;
+constexpr uint32 SAV_PHASE_GROUND = 1;
+constexpr uint32 SAV_PHASE_AIR = 2;
 
-Position RsSavianaBeaconSlotPos(int slot);
-Position RsSavianaMeleeSlotPos(int slot);
+constexpr uint32 SAV_DUTY_BOSS = 1;
+constexpr uint32 SAV_DUTY_SECOND = 2;
+
+constexpr float SAV_MELEE_REACH = 10.0f;
+
+inline Position const SAV_LANDING = Position(3151.07f, 636.44f, 78.7f);
+
+Creature* GetSaviana(PlayerbotAI* botAI);
+bool IsSavianaLive(PlayerbotAI* botAI);
+bool IsSavianaAirborne(PlayerbotAI* botAI);
+bool IsSavianaUnit(Unit* unit);
 }
 
 #endif

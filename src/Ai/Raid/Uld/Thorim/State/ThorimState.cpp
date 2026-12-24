@@ -199,6 +199,18 @@ void ThorimNoteHandGiven(Player* paladin)
         state->handDone = state->holdSerial;
 }
 
+void ThorimNoteHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan)
+{
+    if (ThorimEncounterState* state = healer ? thorimStates.Find(healer->GetInstanceId()) : nullptr)
+        PredictiveHealing::NoteAheadCast(state->prediction, healer, plan);
+}
+
+void ThorimNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (ThorimEncounterState* state = healer ? thorimStates.Find(healer->GetInstanceId()) : nullptr)
+        PredictiveHealing::NoteSpikeCast(state->prediction, healer, answer);
+}
+
 bool ThorimFollowMasterStripped(Player const* bot)
 {
     ThorimEncounterState const* state = bot && bot->GetInstanceId() ? thorimStates.Find(bot->GetInstanceId()) : nullptr;
@@ -322,6 +334,7 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.gauntletUnreachableSinceMs.clear();
     state.unbalancingStrikeMs = 0;
     state.strikeScanMs = 0;
+    PredictiveHealing::Stop(state.prediction);
     state.holdTank.Clear();
     state.holdSerial = 0;
     state.holdSinceMs = 0;

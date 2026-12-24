@@ -1,0 +1,694 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "RaidPredictiveHealing.h"
+
+#include <algorithm>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
+
+#include "AiObjectContext.h"
+#include "Creature.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
+#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
+#include "RaidObs.h"
+#include "Spell.h"
+#include "SpellAuraEffects.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "Timer.h"
+
+namespace PredictiveHealing
+{
+namespace
+{
+constexpr uint32 PREDICT_MS = 50;
+constexpr uint32 FORECAST_MS = 3500;
+constexpr float HIT_REACH = 3.0f;
+
+constexpr uint32 AHEAD_LAND_MS = 300;
+constexpr uint32 AHEAD_LATER_MS = 200;
+constexpr uint32 AHEAD_HOLD_MS = 400;
+constexpr uint32 AHEAD_EARLY_MS = 100;
+constexpr float AHEAD_ROOM = 0.7f;
+constexpr uint32 LET_GO_MS = 200;
+constexpr float LET_GO_PCT = 90.0f;
+constexpr uint32 LANDED_SLACK_MS = 60;
+
+constexpr uint32 SPIKE_MS = 2500;
+constexpr uint32 REACT_MS = 150;
+constexpr uint32 BREAK_FROM_MS = 300;
+constexpr float UNREAD_HEAL_PCT = 15.0f;
+
+constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
+constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
+constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
+constexpr uint32 SWIFTMEND_HOTS = 0x50;
+
+constexpr char const* AHEAD_HEALS[] = {"holy light", "greater heal", "healing wave", "nourish"};
+constexpr char const* SHIELD = "power word: shield";
+constexpr char const* SWIFTMEND = "swiftmend";
+constexpr char const* PENANCE = "penance";
+constexpr char const* SPIKE_HEALS[] = {"holy shock",   SWIFTMEND,       "riptide",      PENANCE,
+                                       SHIELD,         "holy light",    "greater heal", "healing wave",
+                                       "nourish",      "flash heal",    "lesser healing wave", "flash of light"};
+
+struct Fall
+{
+    bool found = false;
+    TankHit hit;
+    int64 left = 0;
+};
+
+struct SpikeOption
+{
+    uint32 spell = 0;
+    uint32 landMs = 0;
+    uint32 amount = 0;
+    bool instant = false;
+    bool breaks = false;
+};
+
+std::string Counter(ObjectGuid const& guid) { return std::to_string(guid.GetCounter()); }
+
+Player* LivePlayer(Player* bot, ObjectGuid const& guid)
+{
+    Player* player = guid ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
+    return player && player->IsAlive() ? player : nullptr;
+}
+
+Spell* Preparing(Player* member)
+{
+    Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    return spell && spell->getState() == SPELL_STATE_PREPARING ? spell : nullptr;
+}
+
+uint32 CastLeftMs(Spell* spell) { return static_cast<uint32>(std::max(0, spell->GetCastTimeRemaining())); }
+
+Player* HealTarget(Spell* cast)
+{
+    Unit* target =
+        cast && cast->m_spellInfo->HasEffect(SPELL_EFFECT_HEAL) ? cast->m_targets.GetUnitTarget() : nullptr;
+    return target ? target->ToPlayer() : nullptr;
+}
+
+bool Resurrects(Spell* cast)
+{
+    return cast->m_spellInfo->HasEffect(SPELL_EFFECT_RESURRECT) ||
+           cast->m_spellInfo->HasEffect(SPELL_EFFECT_RESURRECT_NEW);
+}
+
+bool CanHeal(Fight const& fight, Player* healer)
+{
+    return healer->IsAlive() && !healer->GetVehicle() && !healer->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
+           !healer->HasUnitFlag(UNIT_FLAG_SILENCED) && !(fight.busy && fight.busy(healer));
+}
+
+SpellInfo const* ReadyHeal(Fight const& fight, Player* healer, char const* name)
+{
+    PlayerbotAI* ai = GET_PLAYERBOT_AI(healer);
+    uint32 const id = ai ? ai->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get() : 0;
+    SpellInfo const* info = id ? sSpellMgr->GetSpellInfo(id) : nullptr;
+    if (!info || !healer->HasSpell(id) || healer->GetSpellHistory()->HasCooldown(id) ||
+        info->CheckShapeshift(healer->GetShapeshiftForm()) != SPELL_CAST_OK ||
+        (info->PowerType < static_cast<uint32>(MAX_POWERS) &&
+         static_cast<int32>(healer->GetPower(Powers(info->PowerType))) <
+             info->CalcPowerCost(healer, info->GetSchoolMask())) ||
+        (fight.spellHeld && fight.spellHeld(healer, id)))
+        return nullptr;
+
+    return info;
+}
+
+uint32 PhysicalAbsorb(Player* tank)
+{
+    int64 sum = 0;
+    for (AuraEffect const* shield : tank->GetAuraEffectsByType(SPELL_AURA_SCHOOL_ABSORB))
+        if (shield->GetMiscValue() & SPELL_SCHOOL_MASK_NORMAL)
+            sum += std::max(0, shield->GetAmount());
+
+    return static_cast<uint32>(std::min<int64>(sum, tank->GetMaxHealth()));
+}
+
+uint32 SwingSize(Creature* unit, Player* tank)
+{
+    uint32 const armored = Unit::CalcArmorReducedDamage(
+        unit, tank, static_cast<uint32>(unit->GetFloatValue(UNIT_FIELD_MAXDAMAGE)), nullptr, 0, BASE_ATTACK);
+    return static_cast<uint32>(armored * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
+                                                                                SPELL_SCHOOL_MASK_NORMAL));
+}
+
+float QueuedSwingFactor(Creature* unit)
+{
+    Spell* queued = unit->GetCurrentSpell(CURRENT_MELEE_SPELL);
+    if (queued)
+        for (SpellEffectInfo const& effect : queued->m_spellInfo->Effects)
+            if (effect.Effect == SPELL_EFFECT_WEAPON_PERCENT_DAMAGE)
+                return effect.CalcValue(unit) / 100.0f;
+
+    return 1.0f;
+}
+
+void AddSwings(TankForecast& forecast, Attacker const& attacker, Player* tank)
+{
+    Creature* unit = attacker.unit;
+    if (!unit || !unit->IsAlive() || unit->GetVictim() != tank || unit->HasReactState(REACT_PASSIVE) ||
+        unit->HasUnitState(UNIT_STATE_STUNNED) || !unit->IsWithinMeleeRange(tank, HIT_REACH))
+        return;
+
+    uint32 inMs = static_cast<uint32>(std::max(0, static_cast<int32>(unit->getAttackTimer(BASE_ATTACK))));
+    for (CurrentSpellTypes const slot : {CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL})
+        if (Spell* cast = unit->GetCurrentSpell(slot))
+            inMs = std::max(inMs, CastLeftMs(cast));
+
+    if (inMs > FORECAST_MS)
+        return;
+
+    uint32 const size = SwingSize(unit, tank);
+    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * QueuedSwingFactor(unit)), false});
+
+    uint32 const period = static_cast<uint32>(unit->GetFloatValue(UNIT_FIELD_BASEATTACKTIME));
+    uint32 const share = static_cast<uint32>(size * attacker.laterShare);
+    if (!period || !share)
+        return;
+
+    for (uint32 at = inMs + period; at <= FORECAST_MS; at += period)
+        forecast.hits.push_back({unit->GetGUID(), at, share, true});
+}
+
+uint32 HealAmount(Player* healer, SpellInfo const* info, Player* target)
+{
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+    {
+        if (info->Effects[i].Effect != SPELL_EFFECT_HEAL)
+            continue;
+
+        int32 const base = info->Effects[i].CalcValue(healer);
+        if (base <= 1)
+            break;
+
+        uint32 const done = healer->SpellHealingBonusDone(target, info, static_cast<uint32>(base), HEAL, i);
+        return target->SpellHealingBonusTaken(healer, info, done, HEAL);
+    }
+
+    return static_cast<uint32>(target->GetMaxHealth() * UNREAD_HEAL_PCT / 100.0f);
+}
+
+bool Helps(Player* healer, Player* target, Player* tank) { return target == tank || HoldsBeacon(healer, tank); }
+
+void AddGain(Prediction& prediction, Player* healer, Player* target, uint32 inMs, uint32 amount)
+{
+    for (TankForecast& forecast : prediction.forecast)
+        if (Player* tank = LivePlayer(healer, forecast.tank); tank && Helps(healer, target, tank))
+            forecast.gains.push_back({inMs, amount});
+}
+
+void BuildForecast(Prediction& prediction, Fight const& fight)
+{
+    prediction.forecast.clear();
+    for (Player* tank : fight.tanks)
+    {
+        TankForecast forecast;
+        forecast.tank = tank->GetGUID();
+        forecast.health = tank->GetHealth();
+        forecast.maxHealth = std::max<uint32>(tank->GetMaxHealth(), 1);
+        forecast.absorb = PhysicalAbsorb(tank);
+        for (Attacker const& attacker : fight.attackers)
+            AddSwings(forecast, attacker, tank);
+
+        for (CastHit const& cast : fight.casts)
+            if (cast.tank == forecast.tank && cast.hit.inMs <= FORECAST_MS)
+                forecast.hits.push_back(cast.hit);
+
+        std::sort(forecast.hits.begin(), forecast.hits.end(),
+                  [](TankHit const& a, TankHit const& b) { return a.inMs < b.inMs; });
+        prediction.forecast.push_back(std::move(forecast));
+    }
+
+    for (Player* member : fight.members)
+    {
+        Spell* spell = Preparing(member);
+        if (Player* healed = HealTarget(spell))
+            AddGain(prediction, member, healed, CastLeftMs(spell), HealAmount(member, spell->m_spellInfo, healed));
+    }
+}
+
+Fall FirstUnder(TankForecast const& forecast, uint32 untilMs, int64 limit, bool laterToo = false)
+{
+    std::vector<HealGain> gains = forecast.gains;
+    std::sort(gains.begin(), gains.end(), [](HealGain const& a, HealGain const& b) { return a.inMs < b.inMs; });
+    int64 health = forecast.health;
+    int64 absorb = forecast.absorb;
+    auto gain = gains.begin();
+    for (TankHit const& hit : forecast.hits)
+    {
+        if (hit.inMs > untilMs)
+            break;
+
+        if (hit.later && !laterToo)
+            continue;
+
+        for (; gain != gains.end() && gain->inMs <= hit.inMs; ++gain)
+            health = std::min<int64>(forecast.maxHealth, health + gain->amount);
+
+        int64 const soaked = std::min<int64>(absorb, hit.size);
+        absorb -= soaked;
+        health -= hit.size - soaked;
+        if (health <= limit)
+            return {true, hit, health};
+    }
+
+    return {};
+}
+
+bool HealsTank(Prediction const& prediction, Player* healer, Spell* cast)
+{
+    Player* healed = HealTarget(cast);
+    return healed && std::any_of(prediction.forecast.begin(), prediction.forecast.end(),
+                                 [&](TankForecast const& forecast)
+                                 {
+                                     Player* tank = LivePlayer(healer, forecast.tank);
+                                     return tank && Helps(healer, healed, tank);
+                                 });
+}
+
+bool CanAnswer(Fight const& fight, Player* healer, std::string_view name, SpellInfo const* info, Player* tank)
+{
+    if (name == SHIELD)
+        return !tank->HasAura(SPELL_WEAKENED_SOUL);
+
+    if (name == SWIFTMEND)
+        return tank->GetAuraEffect(SPELL_AURA_PERIODIC_HEAL, SPELLFAMILY_DRUID, SWIFTMEND_HOTS, 0, 0) != nullptr;
+
+    bool const still = name == PENANCE || info->CalcCastTime(healer) > 0;
+    return !still || (!healer->isMoving() && !(fight.instantsOnly && fight.instantsOnly(healer)));
+}
+
+bool Prolongs(TankForecast const& forecast, Fall const& fall, SpikeOption const& option)
+{
+    TankForecast healed = forecast;
+    healed.gains.push_back({option.landMs, option.amount});
+    Fall const next = FirstUnder(healed, SPIKE_MS, 0);
+    return !next.found || next.hit.inMs > fall.hit.inMs || next.left > fall.left;
+}
+
+bool OptionFor(Prediction const& prediction, Fight const& fight, Player* healer, Player* tank,
+               TankForecast const& forecast, Fall const& fall, bool breaks, SpikeOption& best)
+{
+    if (!CanHeal(fight, healer) || !InHealReach(healer, tank))
+        return false;
+
+    uint32 busyMs = 0;
+    Spell* cast = Preparing(healer);
+    if (cast)
+        busyMs = CastLeftMs(cast);
+    else if (Spell* channel = healer->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+        busyMs = CastLeftMs(channel);
+
+    if (breaks && (!cast || busyMs < BREAK_FROM_MS || HealsTank(prediction, healer, cast) || Resurrects(cast)))
+        return false;
+
+    best = {};
+    for (char const* name : SPIKE_HEALS)
+    {
+        SpellInfo const* info = ReadyHeal(fight, healer, name);
+        if (!info || !CanAnswer(fight, healer, name, info, tank))
+            continue;
+
+        uint32 const castMs = info->IsChanneled() ? 0 : info->CalcCastTime(healer);
+        uint32 const lockMs = breaks ? 0 : std::max(busyMs, healer->GetSpellHistory()->GetRemainingGlobalCooldown(info));
+        SpikeOption option{info->Id, lockMs + REACT_MS + castMs, HealAmount(healer, info, tank), !castMs, breaks};
+        if (option.landMs >= fall.hit.inMs || (best.spell && best.instant && !option.instant) ||
+            (best.spell && best.instant == option.instant && best.amount >= option.amount) ||
+            !Prolongs(forecast, fall, option))
+            continue;
+
+        best = option;
+    }
+
+    return best.spell != 0;
+}
+
+void AnswerSpike(Prediction& prediction, Fight const& fight, Player* bot, TankForecast& forecast,
+                 std::unordered_map<ObjectGuid, SpikeAnswer>& answers)
+{
+    Player* tank = LivePlayer(bot, forecast.tank);
+    if (!tank || tank->HasAura(SPELL_GUARDIAN_SPIRIT))
+        return;
+
+    Fall fall = FirstUnder(forecast, SPIKE_MS, 0);
+    if (!fall.found)
+        return;
+
+    forecast.killMs = std::max<uint32>(fall.hit.inMs, 1);
+    forecast.killSize = fall.hit.size;
+    for (bool const breaks : {false, true})
+        while (fall.found)
+        {
+            Player* pick = nullptr;
+            SpikeOption picked;
+            auto const rank = [&](Player* healer, SpikeOption const& option)
+            {
+                auto const itr = prediction.spikes.find(healer->GetGUID());
+                return std::make_tuple(itr == prediction.spikes.end() || itr->second.tank != forecast.tank,
+                                       !option.instant, option.landMs, healer->GetGUID());
+            };
+            for (Healer const& healer : fight.healers)
+            {
+                SpikeOption option;
+                if (answers.count(healer.player->GetGUID()) ||
+                    !OptionFor(prediction, fight, healer.player, tank, forecast, fall, breaks, option) ||
+                    (pick && rank(pick, picked) < rank(healer.player, option)))
+                    continue;
+
+                pick = healer.player;
+                picked = option;
+            }
+
+            if (!pick)
+                break;
+
+            if (picked.breaks)
+                pick->InterruptSpell(CURRENT_GENERIC_SPELL);
+
+            answers[pick->GetGUID()] = {forecast.tank, picked.spell, fall.hit.inMs, static_cast<uint32>(1 - fall.left)};
+            AddGain(prediction, pick, tank, picked.landMs, picked.amount);
+            fall = FirstUnder(forecast, SPIKE_MS, 0);
+        }
+
+    if (fall.found)
+        forecast.shortBy = static_cast<uint32>(1 - fall.left);
+}
+
+void AssignSpikes(Prediction& prediction, Fight const& fight, Player* bot)
+{
+    std::unordered_map<ObjectGuid, SpikeAnswer> answers;
+    std::vector<std::pair<uint32, size_t>> order;
+    for (size_t i = 0; i < prediction.forecast.size(); ++i)
+    {
+        Fall const fall = FirstUnder(prediction.forecast[i], SPIKE_MS, 0);
+        if (fall.found)
+            order.emplace_back(fall.hit.inMs, i);
+    }
+
+    std::sort(order.begin(), order.end());
+    for (auto const& entry : order)
+        AnswerSpike(prediction, fight, bot, prediction.forecast[entry.second], answers);
+
+    prediction.spikes.swap(answers);
+}
+
+SpellInfo const* AheadHeal(Fight const& fight, Player* healer)
+{
+    for (char const* name : AHEAD_HEALS)
+        if (SpellInfo const* info = ReadyHeal(fight, healer, name))
+            return info;
+
+    return nullptr;
+}
+
+Player* AheadTarget(Prediction const& prediction, Fight const& fight, Player* healer, Player* tank)
+{
+    if (!HoldsBeacon(healer, tank))
+        return InHealReach(healer, tank) ? tank : nullptr;
+
+    if (Player* feed = fight.beaconFeed ? fight.beaconFeed(healer) : nullptr)
+        return feed;
+
+    Player* lowest = nullptr;
+    for (TankForecast const& forecast : prediction.forecast)
+        if (Player* other = LivePlayer(healer, forecast.tank);
+            other && other != tank && (!lowest || other->GetHealthPct() < lowest->GetHealthPct()) &&
+            InHealReach(healer, other))
+            lowest = other;
+
+    return lowest ? lowest : InHealReach(healer, tank) ? tank : nullptr;
+}
+
+std::vector<Player*> DyingMembers(Fight const& fight)
+{
+    std::vector<Player*> dying;
+    for (Player* member : fight.members)
+        if (fight.dying && fight.dying(member) &&
+            std::none_of(fight.members.begin(), fight.members.end(),
+                         [member](Player* healer) { return HealTarget(Preparing(healer)) == member; }))
+            dying.push_back(member);
+
+    return dying;
+}
+
+bool YieldsToDying(Prediction const& prediction, Fight const& fight, Player* healer, std::vector<Player*>& dying)
+{
+    auto const itr = std::find_if(dying.begin(), dying.end(),
+                                  [healer](Player* member) { return InHealReach(healer, member); });
+    if (itr == dying.end() || (fight.tankHealDue && fight.tankHealDue(healer)) ||
+        std::any_of(prediction.forecast.begin(), prediction.forecast.end(), [](TankForecast const& forecast)
+                    { return FirstUnder(forecast, FORECAST_MS, 0).found; }))
+        return false;
+
+    dying.erase(itr);
+    return true;
+}
+
+void PlanAhead(Prediction& prediction, Fight const& fight, Player* healer, std::vector<Player*>& dying, uint32 now)
+{
+    SpellInfo const* info = CanHeal(fight, healer) && !healer->isMoving() &&
+                                    !healer->GetCurrentSpell(CURRENT_GENERIC_SPELL) &&
+                                    !healer->GetCurrentSpell(CURRENT_CHANNELED_SPELL)
+                                ? AheadHeal(fight, healer)
+                                : nullptr;
+    if (!info || YieldsToDying(prediction, fight, healer, dying))
+        return;
+
+    uint32 const castMs = info->CalcCastTime(healer);
+    HealAhead plan;
+    bool planFollowed = false;
+    uint32 startIn = 0;
+    uint32 amount = 0;
+    for (TankForecast const& forecast : prediction.forecast)
+    {
+        Player* tank = LivePlayer(healer, forecast.tank);
+        Player* target = tank && !forecast.hits.empty() ? AheadTarget(prediction, fight, healer, tank) : nullptr;
+        if (!target)
+            continue;
+
+        int64 const floor = static_cast<int64>(forecast.maxHealth * fight.floorPct / 100.0f);
+        Fall const fall = FirstUnder(forecast, forecast.hits.front().inMs + castMs + AHEAD_LATER_MS, floor, true);
+        int32 const leftPct = static_cast<int32>(fall.left * 100 / forecast.maxHealth);
+        bool const followed = std::any_of(forecast.gains.begin(), forecast.gains.end(),
+                                          [&](HealGain const& gain) { return gain.inMs > fall.hit.inMs; });
+        if (!fall.found ||
+            (plan.spell && std::make_tuple(followed, leftPct) >= std::make_tuple(planFollowed, plan.leftPct)))
+            continue;
+
+        planFollowed = followed;
+        amount = HealAmount(healer, info, target);
+        bool const room = forecast.health + amount * AHEAD_ROOM <= forecast.maxHealth;
+        startIn = room || fall.hit.inMs + AHEAD_LAND_MS <= castMs ? 0 : fall.hit.inMs + AHEAD_LAND_MS - castMs;
+        plan.tank = forecast.tank;
+        plan.target = target->GetGUID();
+        plan.by = fall.hit.by;
+        plan.spell = info->Id;
+        plan.startMs = now + startIn;
+        plan.size = fall.hit.size;
+        plan.leftPct = leftPct;
+    }
+
+    if (!plan.spell)
+        return;
+
+    prediction.aheads[healer->GetGUID()] = plan;
+    if (Player* target = LivePlayer(healer, plan.target))
+        AddGain(prediction, healer, target, startIn + castMs, amount);
+}
+
+void NoteAhead(Prediction const& prediction, Player* healer, char const* what, HealAhead const& cast)
+{
+    if (RaidObs::Active())
+        RaidObs::Note(healer, prediction.aheadKey, std::string(what) + " " + Counter(cast.tank));
+}
+
+void EndAhead(Prediction const& prediction, Player* healer, HealAhead const& cast, uint32 now)
+{
+    NoteAhead(prediction, healer,
+              cast.leftMs <= getMSTimeDiff(cast.seenMs, now) + LANDED_SLACK_MS ? "through" : "broken", cast);
+}
+
+bool SpareAhead(Prediction const& prediction, Player* healer, Player* target, uint32 leftMs)
+{
+    if (!target || target->GetHealthPct() < LET_GO_PCT)
+        return false;
+
+    return std::none_of(prediction.forecast.begin(), prediction.forecast.end(),
+                        [&](TankForecast const& forecast)
+                        {
+                            Player* tank = LivePlayer(healer, forecast.tank);
+                            return tank && Helps(healer, target, tank) &&
+                                   (tank->GetHealthPct() < LET_GO_PCT ||
+                                    (!forecast.hits.empty() && forecast.hits.front().inMs <= leftMs));
+                        });
+}
+
+void FollowAheads(Prediction& prediction, Player* bot, uint32 now)
+{
+    for (auto itr = prediction.aheadCasts.begin(); itr != prediction.aheadCasts.end();)
+    {
+        HealAhead& cast = itr->second;
+        Player* healer = LivePlayer(bot, itr->first);
+        Spell* spell = healer ? Preparing(healer) : nullptr;
+        if (!healer)
+        {
+            itr = prediction.aheadCasts.erase(itr);
+            continue;
+        }
+
+        if (!spell || spell->m_spellInfo->Id != cast.spell)
+        {
+            EndAhead(prediction, healer, cast, now);
+            itr = prediction.aheadCasts.erase(itr);
+            continue;
+        }
+
+        cast.seenMs = now;
+        cast.leftMs = CastLeftMs(spell);
+        Unit* target = spell->m_targets.GetUnitTarget();
+        if (cast.leftMs > LET_GO_MS ||
+            !SpareAhead(prediction, healer, target ? target->ToPlayer() : nullptr, cast.leftMs))
+        {
+            ++itr;
+            continue;
+        }
+
+        healer->InterruptSpell(CURRENT_GENERIC_SPELL);
+        NoteAhead(prediction, healer, "let go", cast);
+        itr = prediction.aheadCasts.erase(itr);
+    }
+}
+}
+
+bool InHealReach(Player* healer, Player* member)
+{
+    return member == healer || (healer->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance &&
+                                healer->IsWithinLOSInMap(member));
+}
+
+bool HoldsBeacon(Player* healer, Player* member)
+{
+    return healer->getClass() == CLASS_PALADIN && member->HasAura(SPELL_BEACON_OF_LIGHT, healer->GetGUID());
+}
+
+bool BeginRun(Prediction& prediction, uint32 now)
+{
+    if (prediction.ran && getMSTimeDiff(prediction.ranMs, now) < PREDICT_MS)
+        return false;
+
+    prediction.ran = true;
+    prediction.ranMs = now;
+    return true;
+}
+
+void Run(Prediction& prediction, Player* bot, Fight const& fight, uint32 now)
+{
+    BuildForecast(prediction, fight);
+    FollowAheads(prediction, bot, now);
+    AssignSpikes(prediction, fight, bot);
+    if (fight.afterSpikes)
+        fight.afterSpikes();
+
+    prediction.aheads.clear();
+    std::vector<Player*> dying = DyingMembers(fight);
+    for (Healer const& healer : fight.healers)
+        if (healer.ahead && !prediction.spikes.count(healer.player->GetGUID()))
+            PlanAhead(prediction, fight, healer.player, dying, now);
+}
+
+void Stop(Prediction& prediction)
+{
+    prediction.forecast.clear();
+    prediction.aheads.clear();
+    prediction.aheadCasts.clear();
+    prediction.spikes.clear();
+}
+
+HealAhead const* DueAhead(Prediction const& prediction, Player* healer, bool& hold)
+{
+    auto const itr = prediction.aheads.find(healer->GetGUID());
+    if (itr == prediction.aheads.end())
+        return nullptr;
+
+    int32 const leftMs = static_cast<int32>(itr->second.startMs - getMSTime());
+    hold = leftMs > static_cast<int32>(AHEAD_EARLY_MS);
+    return leftMs > static_cast<int32>(AHEAD_HOLD_MS) ? nullptr : &itr->second;
+}
+
+bool CastAhead(PlayerbotAI* botAI, HealAhead const& plan, Player* target)
+{
+    if (!botAI->CanCastSpell(plan.spell, target) || !botAI->CastSpell(plan.spell, target))
+        return false;
+
+    botAI->MarkHealAhead();
+    return true;
+}
+
+void NoteAheadCast(Prediction& prediction, Player* healer, HealAhead const& plan)
+{
+    Spell* spell = Preparing(healer);
+    if (!spell)
+        return;
+
+    HealAhead cast = plan;
+    cast.seenMs = getMSTime();
+    cast.leftMs = CastLeftMs(spell);
+    prediction.aheads.erase(healer->GetGUID());
+    auto const [itr, fresh] = prediction.aheadCasts.try_emplace(healer->GetGUID(), cast);
+    if (!fresh)
+    {
+        EndAhead(prediction, healer, itr->second, cast.seenMs);
+        itr->second = cast;
+    }
+
+    if (RaidObs::Active())
+        RaidObs::Note(healer, prediction.aheadKey,
+                      "cast " + Counter(cast.tank) + " by " + Counter(cast.by) + " size " + std::to_string(cast.size) +
+                          " left " + std::to_string(cast.leftPct));
+}
+
+SpikeAnswer const* DueSpike(Prediction const& prediction, Player* healer)
+{
+    auto const itr = prediction.spikes.find(healer->GetGUID());
+    return itr != prediction.spikes.end() ? &itr->second : nullptr;
+}
+
+bool CastSpike(PlayerbotAI* botAI, SpikeAnswer const& answer, Player* tank, bool instantsOnly,
+               std::function<bool(uint32)> const& spellHeld)
+{
+    auto const skipped = [botAI, &spellHeld](std::string const& heal)
+    { return spellHeld && spellHeld(botAI->GetAiObjectContext()->GetValue<uint32>("spell id", heal)->Get()); };
+    bool const cast = botAI->CanCastSpell(answer.spell, tank) && botAI->CastSpell(answer.spell, tank);
+    if (!cast && (instantsOnly || !CastRaidThroughputHeal(botAI, tank, skipped)))
+        return false;
+
+    botAI->MarkHealAhead();
+    return true;
+}
+
+void NoteSpikeCast(Prediction& prediction, Player* healer, SpikeAnswer const& answer)
+{
+    if (RaidObs::Active())
+        RaidObs::Note(healer, prediction.spikeKey,
+                      Counter(answer.tank) + " with " + std::to_string(answer.spell) + " in " +
+                          std::to_string(answer.killMs) + " short " + std::to_string(answer.shortBy));
+
+    prediction.spikes.erase(healer->GetGUID());
+}
+}

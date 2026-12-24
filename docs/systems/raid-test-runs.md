@@ -41,14 +41,14 @@ Sanctum (OS) to done. Each boss's done call and baseline sit in its doc's
 ## DC: mod-dungeon-clear
 
 The clone is `modules/mod-dungeon-clear` (`jrad7/mod-dungeon-clear`) on the
-local branch `local/wrath-raid-tests`, about 60 commits ahead of upstream.
+local branch `Custom`, about 60 commits ahead of upstream.
 Rebase them on an upstream pull, never drop them. DC's README section
 "Automated test runs" documents the commands
 (`.dc test start|plan|status|stop`,
 `roster create|gear|list|respec|professions`, `roster=`, `diff=`) and the
 roster template lines; DC's `CLAUDE.md` governs work there (worktrees are
 allowed on our branch). A DC lane works in `build-toc-wt/rt-dc-<lane>` on
-`rt/dc-<lane>` from `local/wrath-raid-tests`, one lane at a time; the capped
+`rt/dc-<lane>` from `Custom`, one lane at a time; the capped
 rebuild after its merge is its compile check. Merge DC branches by hand
 (`git merge-tree`, then `git merge --no-ff -F`) after reading the added
 comment lines: `merge-lane.sh` refuses DC's own comment style.
@@ -85,9 +85,9 @@ GM security: master of every bot, not in the group. Fork code it needs:
 | Start | `9d5e1b2`, `0498f87`, `7c55fb5`, `1709ee3`, `5443dbc`, `330a81b` | `preDone` sets NOT_STARTED first (`TO_BE_DECIDED` → `DONE` reads as loading, so ToC never ran its next stage); `EngageAfterGossip`; object starts retried; a blessing wait; the record says when the boss engaged before the start step; pre-steps wait for the first full map update; `enterAt` |
 | Logins | `7c36d1e` | a 25-man run's logins all at once made every run in a burst wait for the whole burst |
 | Rosters | `2e80368`, `ea39b4f`, `4c6866f`, `d25d9ec`, `bdb43d8`, `3083130`, `0b2488a`, `71de602`, `eb37ec9` | pools; levelled, tiered, guildless; no member left naked on a gear restore; parties of five in listed order; DK talents (Ebon Hold gives partial points); professions (`InitTradeSkills` skips non-random bots); forms off before the role is read; respec; a save guard |
-| Gear rules | `f112ff1`, `1fb23d5`, `31100a0` | template `exclude` and `reputation` lines; one Ashen Verdict ring |
+| Gear rules | `f112ff1`, `1fb23d5`, `31100a0`, `6653fe6` | template `exclude` and `reputation` lines; one Ashen Verdict ring |
 | Comps | `4d3978b`, `4d71175`, `962eb10`, `518a87e`, `d8859c6`, `e97abe2` | warlocks soulstone the tanks (bots default to `ss self`); fallback main tanks; per-boss healer and DPS counts |
-| Rows | `88b1e68`, `a0a97bc`, `8ef511f`, `7495350`, `f731ac1`, `3380889`, `2f98dd3`, `ab1bab7`, `5c68bd4`, `ba08cea`, `45779a3`, `b0288de`, `7ebbc3d`, `b157c02` | the Ulduar, ToC, OS, EoE and ICC scenarios and their features |
+| Rows | `88b1e68`, `a0a97bc`, `8ef511f`, `7495350`, `f731ac1`, `3380889`, `2f98dd3`, `ab1bab7`, `5c68bd4`, `ba08cea`, `45779a3`, `b0288de`, `7ebbc3d`, `b157c02`, `cca2a3b` | the Ulduar, ToC, OS, EoE, ICC and Ruby Sanctum scenarios and their features |
 | Trash | `2b846f6`, `65be7ab`, `2ce3824`, `e8c3b0c`, `66174c7`, `022a1e1`, `9609f86` | trash despawned before a pull and drops put on the navprobed floor |
 
 Not merged: `rt/dc-ac` (boss kept passive until each start) would hide the
@@ -97,11 +97,12 @@ declined by the user as a one-off.
 ### Scenario rows
 
 Rows live in `src/TestRun/DcTestDungeonRegistry.cpp`, one per boss (`uld-*`,
-`totc-*`, `os-*`, `eoe-malygos`, `icc-*`). A row names a drop point (navprobe
-it, or on navmesh-less map 616 take the entrance's landing point; it is also
-the wipe revive point), its `focusEntries`, comps per size (tanks, healers,
-only the classes the strategy needs, optional `mainTank` with fallbacks), a
-start step and pre-steps:
+`totc-*`, `os-*`, `eoe-malygos`, `icc-*`, `rs-*`) and one per kind of Ruby
+Sanctum trash pack (`rs-trash-*`). A row names a drop point (navprobe it, or
+on navmesh-less map 616 take the entrance's landing point; it is also the
+wipe revive point), its `focusEntries`, comps per size, heroic's own where it
+differs (tanks, healers, only the classes the strategy needs, optional
+`mainTank` with fallbacks), a start step and pre-steps:
 
 - **Start:** aggro (`EngageWithTarget` on the main tank, or on a separate
   engage entry), gossip on an NPC (`clickerAchievements` gives the clicker an
@@ -112,8 +113,13 @@ start step and pre-steps:
   `preDespawn` removes trash; `useObjects` uses a GameObject once per run,
   with a lent key; an "attackable focus" check waits for readiness;
   `enterAt` lands the raid elsewhere and moves it to the drop after them.
-- **Success** is `BossStateEquals(id, DONE)`, the only predicate that
-  re-pulls.
+- **Success** is `BossStateEquals(id, DONE)` or a trash row's
+  `FocusSpawnsDead`; only these re-pull.
+- **Trash rows** name their pack's spawn ids in `focusSpawns` instead of
+  `focusEntries`: `preDespawn` spares those, a wipe respawns the dead ones,
+  and no roster anchor is needed. The strategy opens the trace
+  (`RaidObs::MarkPull`), all packs under the slug `rs-trash`. It ends `idle`
+  or `mapgone` even on a kill, so the reader's `pull_outcome` must judge it.
 - A spell-credited or summoned boss needs a roster anchor
   (`Data/Events/*Events.cpp`, e.g. `RegisterUlduarRoster`): DC's roster holds
   only kill-credit bosses with a static spawn, and `ValidateScenario` refuses
@@ -169,7 +175,8 @@ The runs depend on:
 
 30 pools per raid, 27 members each: `uld` (ilvl 226, tier 14), `toc` (245,
 15), `eoe` and `os` (213, tier 13, Naxxramas gear), `iccn` (~256, ICC 25
-normal) and `icch` (~265, 25 heroic), tier 16. Pool n is design A, B or C by
+normal) and `icch` (~265, 25 heroic), tier 16, `rsn` (270) and `rsh` (283),
+Ruby Sanctum normal and heroic, tier 17. Pool n is design A, B or C by
 (n-1) mod 3. Pool 31 records [POV videos](#pov-recordings). Templates and
 records are `env/dist/logs/dc/dc_roster_<pool>.{conf,json}`.
 mod-individual-progression stomps bot-account level-80 characters to tier 13
@@ -191,9 +198,9 @@ every raid-wide buff and debuff:
 - The first 6 DPS give a 10-man its interrupts.
 - DPS death knights are created before a DK tank: creation order (GUID) is
   duty order, so the tank never draws Freya's Army of the Dead duty.
-- Comps: 4 healers at 25 (5 in ICC) and 2 at 10 by default, at most 5 and
-  3; a third 10-man tank only on Anub'arak. The same members are picked every
-  run.
+- Comps: 4 healers at 25 (5 in ICC and Ruby Sanctum) and 2 at 10 by default,
+  at most 5 and 3; a third 10-man tank only on Anub'arak. The same members
+  are picked every run.
 - Every member has all eleven primary professions at 450 with their perks
   and enchants.
 
@@ -218,7 +225,9 @@ heroic or Ruby Sanctum gear, a member wears at most one Ashen Verdict ring,
 and the normal pools wear ToC heroic and older only (template `exclude` and `reputation` lines); the quill 49686
 and the wand 50204 have no source and sit in
 `AC_PLAYERBOTS_UNOBTAINABLE_ITEMS`. Both ICC raids miss their 264 and 270
-targets under these rules and keep the best average the gear gives.
+targets under these rules and keep the best average the gear gives. Ruby
+Sanctum: `rsn` wears what `icch` may, `rsh` everything but heroic Ruby Sanctum
+loot, at 10-man too.
 `gear_audit.py` flags members whose role and defensive item count disagree
 (it found tank gear on damage-dealer death knights); `gear_group_audit.py`
 flags members whose stats stray from their class, spec and raid median.
@@ -280,9 +289,9 @@ scheduling.
   (`tools/botobs/bosses/<boss>.py`), never a scratch script; its `SUMMARY`
   lists only sections that say what killed the raid and when. Parsed traces
   are cached under `%TEMP%/raidtest/facts` for 14 days.
-- **Defaults:** `uld`, `os`, `eoe`, `iccn` pull 25n (Ulduar hard mode from the
-  toggles), `toc`, `icch` 25h. The 10-man check pulls the same difficulty
-  at 10.
+- **Defaults:** `uld`, `os`, `eoe`, `iccn`, `rsn` pull 25n (Ulduar hard mode
+  from the toggles), `toc`, `icch`, `rsh` 25h. The 10-man check pulls the same
+  difficulty at 10.
 
 ### The done rule
 
@@ -552,17 +561,30 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
     boss's spawn (a council), set `OVERHEAD` or `--at`.
   - `index.json` keeps the camera as `overhead`; `pov.py subs --camera
     <char>` works it out for an index without one.
-- **iPad:** `pov.py serve` (port 8770, read-only, that folder only, Range
+- **iPad:** `povserve.py` (port 8770, read-only, that folder only, Range
   answers for seeking) serves the pages of `povpage.py`, with VLC links
   (`vlc-x-callback://`), the only way to play a pull that has just an MKV:
   - `/`: the bosses, plus each camera's live stream (`/?live=<camera>`);
   - `/?boss=<slug>`: its recordings, newest first, with a chart of deaths;
   - `/?watch=<folder>&pull=<n>`: the MP4, each death a link to 5 s before it.
 
-  `pov.py startup` adds a Startup-folder shortcut that runs it at every login;
-  a running server keeps its code until restarted.
+  It runs in the `raid-pov` container, a Linux one, so it can import nothing
+  from the recorder. Start it, or load changed code, with `docker compose -f
+  tools/raidtest/compose.povserve.yml up -d --force-recreate`.
   The user's firewall rule opens 8770 to `LocalSubnet`; VLC's
   stream-or-download question gets "Always stream".
+
+  Away from home, the user's own devices reach it through Tailscale, at the
+  address `tailscale serve status` prints; `tailscale serve --bg --http=80
+  127.0.0.1:8770` set that up.
+  - Never forward 8770 on the router or turn on Tailscale's Funnel: the pages
+    have no password.
+  - Keep Tailscale the Windows app: Docker's network changes the outside UDP
+    port per destination, which hinders direct connections.
+  - On mobile data the pages open but full-size MP4s stall: the phone gets
+    only IPv6 there and the home line has only IPv4, so Tailscale relays the
+    video, at about 6 Mbit/s against the 7-18 it needs. The user accepts this
+    and declined 720p copies and an IPv6 tunnel.
 - **Lock:** a recording holds `locks/recording-<camera>` and
   `locks/recording-<pool>` beside the server lock and refuses to start during
   a rebuild or restart; `window.sh` waits for all of them before rebuilding

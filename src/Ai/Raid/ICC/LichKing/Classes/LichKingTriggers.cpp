@@ -134,13 +134,13 @@ bool IccLichKingSplitHealTrigger::IsActive() { return GetLkSplitHealTarget(botAI
 
 bool IccLichKingSpikeHealTrigger::IsActive()
 {
-    SpikeAnswer answer;
+    PredictiveHealing::SpikeAnswer answer;
     return GetLkSpikeHeal(botAI, answer) != nullptr;
 }
 
 bool IccLichKingHealAheadTrigger::IsActive()
 {
-    HealAhead plan;
+    PredictiveHealing::HealAhead plan;
     bool hold = false;
     return GetLkHealAhead(botAI, plan, hold) != nullptr;
 }

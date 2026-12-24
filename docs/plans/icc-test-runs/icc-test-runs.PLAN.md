@@ -467,8 +467,27 @@ stops here. Two builds went on: the Lich King r41 (410, then 412, `ae5c77305`) a
 speed kill (`d0bdaba21`), both in window 216 (25H, 25N, a recording; Malygos 25N and 10N
 with the setting on, through `compose.build.yml` in the core's
 `.agents/plans/worldserver-build/`). The Lich King r42 (413) is merged as
-`9bf26f496`; window 217 runs on it (25H, 25N, a recording, and Malygos 25N with the speed
-kill off), one report, then stop. Twelve questions sent after window 216 are open.
+`9bf26f496`; window 217 ran on it (25H, 25N, a recording, and Malygos 25N with the speed
+kill off) and is done. **One more round ordered** (2026-12-24): 414 and 415, as Malygos r3,
+Putricide r38, one lane that moves the prediction into shared code with Thorim r73 on it
+([g-predict.PLAN.md](g-predict.PLAN.md)), then the Lich King r43 (with 416), Sindragosa
+r34 and one lane for Algalon r52, Yogg-Saron r1 and Anub'arak r44 on top of it. Then window
+218 on all eight, the 25H recordings of the Lich King, Putricide and Sindragosa (408), one
+report, and stop.
+**Window 217** (`9bf26f496`, 2026-12-24), against window 216. World ticks of 2-5 s from
+18:47 to 18:54 spoiled the first round, so every pool was pulled again (28 of 30 valid at
+25H, 30 at 25N, 30 Malygos). Not the build: 85 raids ran without one afterwards.
+- The Lich King r42, 25H: 0 kills, best 55% (52%), median 65% (67%). **No main tank death in
+  phase one** in 58 valid pulls (6 of 32 at 25H before) and one free tank death. All 28 reach
+  phase two (31 of 32). Deaths a pull: phase one 0.3 (2.1), first winter 3.0 (4.0). A cast heal
+  is under way at 70% of his hits (43%; aim 75%), no save on top of another (110 of 403),
+  paladin mana 47% at its end, lowest 12% (3 of 58 under 25%). No back-out met.
+- 25N: 0 kills, best 32% (29%), median 44% (41%), 8 reach phase three (13), within the spread.
+- **Phase two is the wall now.** At 25H he loses 5% in its median 180 s, 2.3% in the first
+  minute with 14-17 damage dealers alive and a Val'kyr up in nearly every sample. The tank
+  is dead within 5 s of his first swing in 7 of 28 (10 of 31).
+- Malygos 25N, speed kill off: 29 of 30, all kills clean, median 6:24 (28, 6:46). Kept.
+
 **Window 216** (`d0bdaba21`, 2026-12-24) is done, 30 pulls each, against window 215:
 - The Lich King r41, 25H: 0 kills, best 52% (61%), median 67% left (69%), 26 of 30 reach
   the first winter and 23 phase two. Deaths in phase one 68 (151), in the first winter 123
@@ -4120,6 +4139,81 @@ proposal of the study is agreed.
     (26), no Shockwave killing 5 or more within 6 s of a tank's death (4 casts, 45
     deaths). Back out (a) if paladin mana at the end of phase one falls under 25%
     (49% now) or non-tank deaths in phase one rise.
+414. **Window 216's and 217's questions** (2026-12-24, the user: 1 "Generally agree but is
+    there a reason to spend defensive on a first swing specifically?", yes to 3, 4, 7, 12
+    and 13, then "Yes to questions" on the rest). One round per boss, then one window.
+    - (a) **The Lich King, phase two:** 413's rule runs there too, heals ahead of his hits
+      and a save only when the next hits could kill; none kept for a first swing.
+    - (b) **The off-tank takes a leftover Shambling first in phase two**, before any Raging
+      Spirit, and holds it as in the winter. 11 outlived the first winter in windows 216
+      and 217, 8 of them risen in its last 14 s before; two pulls of 58 in window 217,
+      24 deaths.
+    - (c) **Ice Spheres at 25H:** ranged shoot one from 28 yd off its target, not 18 (47 of
+      232 burst); lane may tune.
+    - (d) **Malygos speed kill, sparks:** banished much farther from him (now frozen a
+      median 13 yd off, 14 of 64 kept), and the missed grips fixed.
+    - (e) **After 5 minutes without enough sparks it burns with the pools it has**, two
+      included, instead of going back to the normal Phase 1.
+    - (f) **Treants, Army of the Dead and Shadowfiend wait in Phase 1**, both strategies,
+      and go on the Nexus Lords; with Feral Spirit and Fire Elemental they stay out of the
+      burn too. They stand on his centre, where his breath hits anything within ~2 yd from
+      any side and explodes: 10 of 60 pulls had one, ~20 players each.
+    - (g) 10 players stay on the normal Phase 1 (no 10-player roster has a warlock).
+    - (h) **Sindragosa, last phase:** Unchained Magic carriers, the waiting tank and melee
+      wait outside the next tomb's freeze area from the start, every walk in it held to the
+      stand walk's rule (r33's question 1).
+    - (i) Heroic: damage dealer carriers with no Instability yet stay with the ranged
+      (question 2).
+    - (j) Heroic: carriers stop casting from 37% until the last phase starts (question 3;
+      lane may tune).
+    - (k) The far shadow's carrier stops only for bots within 20.1 yd, not 20.5 (question
+      4); back out if Backlash hits from its spot rise.
+    - (l) **Putricide:** the player the Gas Cloud chases stays 15 yd from the group on the
+      Volatile Ooze and never turns back toward the cloud. In the 2026-12-24 12:05 recording
+      an eruption threw one into it, and one ran back to it; 22 died at once.
+    - (m) **Thorim's Rune Giant drag stays:** kill time plus the run to the jump is 52.2 s
+      with it (window 215) and 51.8 s without (213).
+415. **Predictive tank healing on other bosses** (2026-12-24, the user: "The predictive
+    healing worked for Lich King so I think we can use it for Thorim as well, should be a
+    great fit there at high stacks. Maybe other bosses where we can do this? Anubarak last
+    Phase comes to mind as well", then yes to moving it into shared code, "we still need to
+    protect main tank because borrowers hit too fast", and for Yogg-Saron "maybe only for
+    those Immortal Guardian hits that are on full HP"). This lifts 409's "no changes to the
+    shared code" for this alone. A boss's own strategy turns it on, per phase; nothing else
+    changes. Order: Thorim, then Algalon, Yogg-Saron and Anub'arak, and Sindragosa in her
+    round.
+
+    Tanks from 60% or more to dead within 4 s, 70% of the raid alive, newest 60 pulls:
+    - Thorim 33 pulls, 58 deaths, 53 to his melee (median 4 hits in 2.8 s, at 6:19), a cast
+      heal under way at the first hit in 6; 18 of the 33 killed, 25 of the other 27.
+    - Yogg-Saron 29 pulls, 39 deaths, all but one to Immortal Guardians; 18 of 29 killed, 28
+      of 31. Their hits follow their health: a median 17.8k at 90% and up, 15.3k at 75-90%,
+      11.4k at 50-75%, 6.5k at 25-50%, 1.2k under 10%. Of all 65 such deaths, wipes'
+      included, one at 90% or more was hitting in 54 and one at 50% or more in every one.
+      So it counts only Guardians at 50% or more (lane may tune).
+    - Algalon 26 pulls, 47 deaths, 36 to his melee; 19 of 26 killed, 30 of 34.
+    - Anub'arak 25H, last phase: a main tank died in 16 of 58 pulls (17 of 26 deaths more
+      than 6 s before the end), a side tank in 18 (34 of 53). Side tanks burst, at 9 stacks
+      of Expose Weakness; the main tank is mostly ground down from under 60%. **Both are
+      protected**, and no heal ahead goes to the raid, whose health feeds him.
+    - Sindragosa 25H 12 of 30 pulls, 16 deaths, 9 to Frost Breath, 6 to melee: the breath
+      is a cast, so the heal lands just after it.
+416. **One Val'kyr at a time** (2026-12-24, the user: "Yes"; measured for their yes to "find
+    out where the raid's damage goes in heroic phase two"). For r43, every size. Windows 216
+    and 217, 59 pulls at 25H, 60 at 25N:
+    - 63% of what the raid takes off anything in phase two at 25H comes off Val'kyrs, 29% off
+      him (39% and 57% at 25N). Dealers aim at them 61% of their time.
+    - One has 4.31M health and lets go at 50%, so a wave needs 6.5M in the 22.6 s a carry
+      lasts, 286k a second. The raid does 190k with 17 dealers alive and puts 2.7M a wave
+      on them, split over three: 33 of 142 let go in time in the first wave, 34 of 59 first
+      waves free nobody, and 8.0 players a pull go over the edge (121 of 472 healers).
+    - At 25N one has 1.00M and dies in 19.5 s: 145 of 163 in the first wave.
+    - Build: every damage dealer on one Val'kyr until she lets go, then the next, one
+      carrying a healer first; replaces melee on one and ranged on another. Damage cooldowns
+      in phase two are saved for the waves (lane may tune when in a wave they go).
+    - Judge at 25H: one freed in 90% of first waves (25 of 59), two in half of them (7),
+      5 players a pull or fewer over the edge (8.0). Back out at 25N if fewer than 145 of 163
+      are freed in the first wave.
 
 ## Facts
 

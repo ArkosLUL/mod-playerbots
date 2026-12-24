@@ -1,0 +1,23 @@
+name: raid-pov
+
+services:
+  povserve:
+    container_name: raid-pov
+    image: python:3.14-alpine
+    command: ["python", "-u", "/app/povserve.py", "--out", "/videos"]
+    restart: unless-stopped
+    init: true
+    user: nobody
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1
+    environment:
+      TZ: Europe/Kiev
+    ports:
+      - "8770:8770"
+    volumes:
+      - ./povserve.py:/app/povserve.py:ro
+      - ./povpage.py:/app/povpage.py:ro
+      - D:/OBSRecordings/raid-pov:/videos:ro

@@ -28,6 +28,8 @@ the lead's walks and a smash dodge between them its approach line, dropped while
 the end; an Opening cast on the lever half a second after the last start-pack mob, with one damage dealer at the gate
 when it opened and one 2.5 s late, pins its lever
 lines; a ranged bot on the balcony holding Thorim 6 s before its opening hold's release pins the high victim section;
+two casts of `thorim.ahead`, one through and one let go, a spike answer, a swing and a strike either side of them and a
+tank dead in three hits from 80% pin the heals ahead section;
 Polymorphs either side of phase 2, a triggered root and a mob's Fear pin the crowd control section; a gauntlet melee
 left 3 s without a target
 where set behind walked it beside the Giant, then stepped out, with a ranged bot's one-snapshot gap and a set-behind
@@ -1655,6 +1657,90 @@ class Doors(unittest.TestCase):
                       "27.8, aim 12 at most\n", text)
         self.assertIn("  B: 1 pulls, Colossus dead to the tank at the jump 32.0 s, hard mode kept in 1, squad deaths "
                       "before phase 2 1\n", text)
+
+
+def ahead_pull() -> list[dict]:
+    def told(when: int, key: str, text: str) -> dict:
+        return {"t": when, "e": "note", "g": HEALER, "k": key, "txt": text}
+
+    def heal(when: int, target: int, takes: int = 1000) -> dict:
+        return {"t": when, "e": "cast", "s": HEALER, "sp": 48782, "tgt": target, "ct": takes}
+
+    def hit(when: int, tank: int, size: int, spell: int = 0) -> dict:
+        return {"t": when, "e": "dmg", "s": THORIM, "d": tank, "sp": spell, "a": size, "ok": 0, "hp": 50.0}
+
+    health = {TANK_A: 80.0, TANK_B: 100.0, MELEE: 100.0, RANGED: 100.0, HEALER: 100.0}
+    rows = [{"t": when, "e": "snap", "u": [[THORIM, *BOSS, 419.5, FACING, 60.0, 0, TANK_A],
+                                           *([guid, *TANK_SPOT, 419.44, 0, pct, 40.0 - when / 10000, 0]
+                                             for guid, pct in health.items())]}
+            for when in (1000, 100000, 121000, 161000, 170000)]
+    records = [*(rec for rec in pull()[:4]), {"t": 0, "e": "spell", "sp": 48782, "n": "Holy Light"},
+               {"t": 0, "e": "spell", "sp": 48825, "n": "Holy Shock"},
+               {"t": 0, "e": "pull", "boss": "thorim", "src": "step"},
+               {"t": 1000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 1000},
+               {"t": 2000, "e": "note", "g": RANGED, "k": "thorim.sifjoined", "txt": 1},
+               told(10000, "thorim.ahead", f"cast {TANK_A} by 1 size 20000 left 24"), heal(10000, TANK_A),
+               hit(10800, TANK_A, 20000), told(11000, "thorim.ahead", f"through {TANK_A}"), hit(12500, TANK_A, 20000),
+               told(20000, "thorim.ahead", f"cast {TANK_A} by 1 size 20000 left 30"), heal(20000, TANK_A),
+               told(20500, "thorim.ahead", f"let go {TANK_A}"), hit(20800, TANK_A, 30000, 62130),
+               told(21000, "thorim.spike", f"{TANK_A} with 48825 in 900 short 4000"),
+               {"t": 90000, "e": "death", "g": MELEE, "killer": THORIM, "x": 0, "y": 0, "z": 0,
+                "blow": [THORIM, 9000], "rewind": []},
+               hit(172500, TANK_A, 20000), hit(173500, TANK_A, 20000), hit(174500, TANK_A, 15000),
+               {"t": 174500, "e": "death", "g": TANK_A, "killer": THORIM, "x": 0, "y": 0, "z": 0,
+                "blow": [THORIM, 15000], "rewind": []},
+               {"t": 181000, "e": "end", "out": "kill"}, *rows]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class CommandLine(unittest.TestCase):
+    def test_it_opens(self):
+        with mock.patch.object(sys, "argv", ["thorim.py", "--help"]), \
+                contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit) as left:
+            thorim.main()
+        self.assertEqual(left.exception.code, 0)
+        self.assertIn("--ahead", out.getvalue())
+
+
+class HealsAhead(unittest.TestCase):
+    def test_section(self):
+        self.assertEqual(printed(thorim.show_ahead, load(ahead_pull())), (
+            "HEALS AHEAD\n"
+            "  heals ahead: 2 cast, 0.7 a minute; 1 through, 1 let go, 0 broken; the hit would have left a median 30%\n"
+            "  casts ahead by healer: Mender 2\n"
+            "  spike answers: Holy Shock 1; the tank a median 4k short\n"
+            "  a cast heal under way at 16.7% of his 6 hits on a tank\n"
+            "  to the first tank death, +174 s: healer mana at +120/+160 s 28/24%, 1 raid death(s)\n"
+            "  tanks dead within 4 s from 60% or more, the raid up: 1\n"
+            "    +173.5 s Anvil: 3 hits in 2.0 s for 55k, 55k his; no cast heal under way at the first\n"))
+
+    def test_a_tank_dead_from_low_health_or_with_the_raid_down_is_left_out(self):
+        low = [{**rec, "u": [[*row[:5], 50.0, *row[6:]] if row[0] == TANK_A else row for row in rec["u"]]}
+               if rec.get("e") == "snap" else rec for rec in ahead_pull()]
+        self.assertIn("the raid up: 0\n", printed(thorim.show_ahead, load(low)))
+        down = ahead_pull() + [{"t": 90001, "e": "death", "g": RANGED, "killer": THORIM, "x": 0, "y": 0, "z": 0,
+                                "blow": [THORIM, 9000], "rewind": []}]
+        self.assertIn("the raid up: 0\n", printed(thorim.show_ahead, load(sorted(down, key=lambda rec: rec.get("t", -1)))))
+
+    def test_a_pull_without_phase_2_reads_empty(self):
+        records = [rec for rec in ahead_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertEqual(printed(thorim.show_ahead, load(records)), "HEALS AHEAD\n")
+
+    def test_a_window(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "603_1_thorim_1789800000.ndjson").write_text(
+                "".join(json.dumps(rec) + "\n" for rec in ahead_pull()), encoding="utf-8")
+            report = root / "report.md"
+            report.write_text("| 1 | uld1 (A) | run | kill | 603_1_thorim_1789800000.ndjson |\n", encoding="utf-8")
+            with mock.patch.object(thorim, "ProcessPoolExecutor", ThreadPoolExecutor):
+                text = printed(thorim.show_window, ["--ahead", "--window", str(report), "--traces", str(root)])
+        self.assertIn("HEALS AHEAD over 1 of 1 pulls\n  a tank dead within 4 s from 60% or more, the raid up: 1 of 1 "
+                      "pulls, 1 deaths; median 3 hits in 2.0 s for 55k, a cast heal under way at the first in 0; was ",
+                      text)
+        self.assertIn("  a cast heal under way at 16.7% of his 6 hits on a tank; was 33%, aim 60% at least\n", text)
+        self.assertIn("at +120 s 28% (n 1), at +160 s 24% (n 1); was ", text)
+        self.assertIn("  A: 1 pulls, 1 with such a death, 1 kills, 1 in hard mode\n", text)
 
 
 FELGUARD = (2 << 32) | 7

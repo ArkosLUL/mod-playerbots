@@ -7,25 +7,30 @@
 #ifndef PLAYERBOTS_RSBALTHARUSCOMMON_H
 #define PLAYERBOTS_RSBALTHARUSCOMMON_H
 
-#include <vector>
-
 #include "Define.h"
 #include "Position.h"
 
+class Creature;
 class PlayerbotAI;
 class Unit;
 
 namespace RsBaltharus
 {
-inline const Position RS_BALTHARUS_TANK_POSITION = Position(3138.6873f, 381.2857f, 87.57249f);
-inline const Position RS_BALTHARUS_HEALER_POSITION = Position(3133.5005f, 414.67023f, 85.509735f);
+constexpr uint32 SPELL_BAL_BLADE_TEMPEST = 75125;
+constexpr uint32 SPELL_BAL_SIPHONED_MIGHT = 74507;
 
-inline constexpr float RS_BALTHARUS_TANK_FACING = 0.0f;
-inline constexpr float RS_BALTHARUS_HEALER_REACH = 5.0f;
-inline constexpr float RS_BALTHARUS_BRAND_RANGE = 14.0f;
+constexpr uint32 BAL_DUTY_BOSS = 1;
+constexpr uint32 BAL_DUTY_CLONE = 2;
+constexpr uint32 BAL_DUTY_WAIT = 3;
+constexpr uint32 BAL_DUTY_FREE = 4;
 
-std::vector<Unit*> RsBaltharusCasters(PlayerbotAI* botAI);
-bool RsBaltharusSpotInFrontOfAny(std::vector<Unit*> const& casters, float x, float y);
+constexpr float BAL_MELEE_REACH = 16.0f;
+
+inline Position const BAL_SPAWN = Position(3153.06f, 389.49f, 86.26f);
+
+Creature* GetBaltharus(PlayerbotAI* botAI);
+bool IsBaltharusLive(PlayerbotAI* botAI);
+bool IsBaltharusUnit(Unit* unit);
 }
 
 #endif

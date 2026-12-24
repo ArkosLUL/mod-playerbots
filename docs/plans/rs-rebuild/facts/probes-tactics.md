@@ -135,7 +135,15 @@ Per heading from his spawn: the last yard, from 8 out, up to which every yard ha
 - Path from his spawn to tank17 (3138.3, 381.0): 17 yd, PATHFIND_NORMAL.
 - Path from his spawn to tank16.5 (3138.7, 381.3): 17 yd, PATHFIND_NORMAL.
 
+- **The places the code uses** (`BaltharusPlaces.cpp`): all 21 group places (28 yd, three groups of seven at 125°, 75°
+  and 28°, 7.2° apart) and all 17 run places lie on the mesh. Every group place sees his spawn; the seven at 125°, the
+  healers', also see the tank spot and both clone spots. The way from the nearest group place to each run place is
+  direct, 8 to 18 yd.
+
 ## Saviana
+
+- **The run places the code uses** (`SavianaAirPhase.cpp`, 18 yd round the stack at 0, 45, 135, 180, 225, 270 and
+  315°): on the mesh, direct way from the stack, clear sight to the stack and to the tank spot from all seven.
 
 Floor, path length from the landing point against the straight line, sight from the tank spot (3150, 645).
 
@@ -204,6 +212,7 @@ Sight from the tank spot: sland clear, smelee clear, srange-s clear, srange-n cl
 | 28 yd, +75° | 3021.2, 557.0 | 89.4 | clear | clear | clear | clear |
 
 - **Lanes with the walls shut:** east (3045.7, 456.8) > (3025.9, 478.1) > (3003.8, 501.3) blocked on both legs; west (3059.2, 610.7) > (3034.5, 583.2) blocked, > (3015.0, 561.8) clear. With the walls open all four legs are clear, and the walks to (3010, 505) and (3010, 557) are direct, 61 and 73 yd.
+- **Side places for priests and shamans:** (3018.5, 509.0) floor 89.8 and (3018.5, 551.0) floor 89.3, both on the mesh. Paths to (3014, 530) are direct, 21.9 and 21.5 yd. From each, sight is clear to (3014, 530), (3000, 531), (3003.8, 501.3) and (3015.0, 561.8).
 
 ## Halion
 

@@ -8,8 +8,10 @@
 #define PLAYERBOTS_RSBALTHARUSSTATE_H
 
 #include <unordered_map>
+#include <vector>
 
 #include "ObjectGuid.h"
+#include "RSMiniboss.h"
 #include "RaidObs.h"
 
 class Player;
@@ -17,30 +19,27 @@ class PlayerbotAI;
 
 namespace RsBaltharus
 {
-struct MarkInfo
-{
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-    bool hasDest = false;
-    bool reached = false;
-};
-
 struct BaltharusState
 {
     uint32 refreshedMs = 0;
-    std::unordered_map<ObjectGuid, MarkInfo> marks;
+    uint32 scanMs = 0;
+    uint32 runMs = 0;
+    std::vector<ObjectGuid> clones;
+    ObjectGuid stray;
+    ObjectGuid waitingTank;
+    RsMiniboss::TankSeat bossSeat;
+    std::unordered_map<ObjectGuid, RsMiniboss::TankSeat> cloneSeats;
+    std::unordered_map<ObjectGuid, RsMiniboss::Stand> stands;
     RaidObs::ObsValue<uint32> phase{"bal.phase"};
     RaidObs::ObsValue<ObjectGuid> holder{"bal.holder"};
+    RaidObs::ObsValue<uint32> siphon{"bal.siphon"};
+    RaidObs::ObsGuidMap<uint32> duty{"bal.duty"};
+    RaidObs::ObsGuidMap<uint32> place{"bal.place"};
+    RaidObs::ObsGuidMap<uint32> run{"bal.run"};
+    RaidObs::ObsGuidSet yields{"bal.yield"};
 };
 
 BaltharusState const* StateOf(Player* bot);
-std::unordered_map<ObjectGuid, MarkInfo> const& BrandMarks(Player* bot);
-MarkInfo const* BrandMarkOf(Player* bot, ObjectGuid guid);
-
-void OpenBrandMark(Player* self);
-void SetBrandDest(Player* self, float x, float y, float z);
-void BrandDestReached(Player* self);
 
 void TickBaltharus(PlayerbotAI* botAI);
 void ResetBaltharus(PlayerbotAI* botAI);

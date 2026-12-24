@@ -7,13 +7,14 @@
 #ifndef PLAYERBOTS_RSBALTHARUSMULTIPLIERS_H
 #define PLAYERBOTS_RSBALTHARUSMULTIPLIERS_H
 
-#include "Multiplier.h"
+#include "BaltharusTanks.h"
+#include "RSMinibossRows.h"
 
-class RsBaltharusBrandSafeMultiplier : public Multiplier
+class RsBaltharusYieldMultiplier : public RsYieldMultiplier
 {
 public:
-    RsBaltharusBrandSafeMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "rs baltharus brand safe") {}
-    float GetValue(Action* action) override;
+    RsBaltharusYieldMultiplier(PlayerbotAI* botAI)
+        : RsYieldMultiplier(botAI, "rs baltharus yield", &RsBaltharus::GetBaltharusYield) {}
 };
 
 #endif

@@ -29,6 +29,7 @@
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
 #include "ThorimPets.h"
+#include "ThorimPredict.h"
 #include "ThorimCamp.h"
 #include "ThorimRing.h"
 #include "ThorimStands.h"
@@ -666,6 +667,33 @@ bool ThorimTakeBossAction::Execute(Event event)
         return botAI->DoSpecificAction("taunt spell", event, true);
 
     return false;
+}
+
+bool ThorimSpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = ThorimSpikeHealTarget(botAI, bot, answer);
+    auto const spellHeld = [this](uint32 spellId) { return ThorimOverdrawsExternal(botAI, spellId); };
+    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, ThorimHealHeldForChain(botAI, bot), spellHeld))
+        return false;
+
+    ThorimNoteSpikeHeal(bot, answer);
+    return true;
+}
+
+bool ThorimHealAheadAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* target = ThorimHealAheadTarget(botAI, bot, plan, hold);
+    if (!target || hold)
+        return target != nullptr;
+
+    if (!PredictiveHealing::CastAhead(botAI, plan, target))
+        return false;
+
+    ThorimNoteHealAhead(bot, plan);
+    return true;
 }
 
 bool ThorimStrikeHealAction::Execute(Event /*event*/)

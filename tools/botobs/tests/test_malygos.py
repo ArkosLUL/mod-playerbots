@@ -5,7 +5,7 @@
 A synthetic 25-man phase one on the +46.51 degree landing: an off-tank on the flank spot, a healer who
 holds him and walks out, a breath whose caster carrier blows up on the flank, a gripped spark corpse
 behind the stack buffing both damage dealers. Each variant breaks one settled tactic. The speed kill
-pull banishes four sparks, releases them at 53% and passes 50% in the burn. The shared v14 fixture shows
+pull tanks him at the centre, grips a spark from the pool side, releases at 53% and passes 50% in the burn. The shared v14 fixture shows
 every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -36,6 +36,7 @@ HUNTER = 8806
 BOSS = (1 << 32) | 1
 SPARK = (1 << 32) | 2
 TREANT = (1 << 32) | 3
+LORD = (1 << 32) | 4
 
 ANGLE = 0.8117
 UX, UY = math.cos(ANGLE), math.sin(ANGLE)
@@ -125,9 +126,20 @@ def speed_spot(offset: float, lateral: float = 0.0) -> tuple[float, float]:
     return (mg.CENTRE[0] + ux * offset - uy * lateral, mg.CENTRE[1] + uy * offset + ux * lateral)
 
 
+def place(records: list[dict], spots: dict[int, tuple[float, float]]) -> list[dict]:
+    for rec in records:
+        for unit in rec.get("u", []) if rec["e"] == "snap" else []:
+            if unit[0] in spots:
+                unit[1:3] = spots[unit[0]]
+    return records
+
+
 def speed_pull(late: int = 200, pools: int = 4, warlocks: int = 3, health: int = 1, burning: int = 1,
-               lust_at: int = 23000, extra: tuple = (), back: tuple | None = None) -> list[dict]:
-    header, *rest = pull(offtank_at=speed_spot(0.0, mg.SPEED_FLANK))
+               lust_at: int = 23000, extra: tuple = (), back: tuple | None = None, after: int = 20000,
+               him: tuple[float, float] | None = None, spark: tuple[float, float] | None = None) -> list[dict]:
+    header, *rest = place(pull(offtank_at=speed_spot(0.0, mg.SPEED_FLANK)), {
+        BOSS: him or speed_spot(3.0), MT: speed_spot(mg.SPEED_TANK), MELEE: speed_spot(-21.0),
+        SPARK: spark or speed_spot(-32.0, 32.0)})
     header["cfg"]["hardmode"] = {"malygos-speed-kill": 1}
     records = [header] + [rec for rec in rest if not (rec["e"] == "cast" and rec.get("sp") == mg.DEATH_GRIP)]
     steps = [(0, "landing hp=100.00"), (2000, "collect hp=99.00"), (20000, "hold hp=55.00"),
@@ -143,7 +155,8 @@ def speed_pull(late: int = 200, pools: int = 4, warlocks: int = 3, health: int =
             (12000 + late, CASTER, "hold", f"spark={SPARK} ms=30000 at=spot dist=17.8 late={late}"),
             (18000, MT, "free", f"spark={SPARK} left=24000 why=vortex dist=17.8"),
             (19500, CASTER, "hold", f"spark={SPARK} ms=30000 at=spot dist=17.0 late=1500"),
-            (22000, MT, "release", f"hp=53.10 held=3 away=0 loose=1 pools=0 warlocks={warlocks} vortex=33000"),
+            (22000, MT, "release", f"hp=53.10 held=3 away=0 loose=1 pools=0 warlocks={warlocks} vortex=33000 "
+                                  f"kept=0 after={after}"),
             (24000, MT, "kill", f"spark={SPARK} pool=2.0 dist=17.0"),
             (23000, CASTER, "cd", "arcane power"),
             (25000, MT, "burn", f"hp=53.00 pools={pools} after=3000"),
@@ -178,7 +191,16 @@ class Guide(unittest.TestCase):
     def test_a_clean_phase_one_passes_every_check(self):
         self.assertEqual(verdicts(load(pull())), {
             "pool shift": "pass", "off-tank on the flank": "pass", "DPS threat cap": "pass",
-            "Tricks on the main tank": "pass", "breath carriers out": "pass", "aggro holders to the flank": "pass"})
+            "Tricks on the main tank": "pass", "breath carriers out": "pass", "aggro holders to the flank": "pass",
+            "summons for the Lords": "n/a"})
+
+    def test_a_summon_before_the_lords_fails(self):
+        def summoned(at: int) -> str:
+            records = pull() + [{"t": 0, "e": "unit", "g": LORD, "en": 30245, "n": "Nexus Lord"},
+                                {"t": 32000, "e": "snap", "u": [row(LORD, STACK)]},
+                                {"t": at, "e": "cast", "s": CASTER, "sp": 33831, "tgt": BOSS}]
+            return verdicts(load(sorted(records, key=lambda rec: rec.get("t", -1))))["summons for the Lords"]
+        self.assertEqual((summoned(20000), summoned(35000)), ("FAIL", "pass"))
 
     def test_a_carrier_blowing_up_in_the_stack_fails(self):
         trace = load(pull(carrier_walks=False))
@@ -233,6 +255,23 @@ class SpeedKill(unittest.TestCase):
         found = verdicts(load(speed_pull()))
         self.assertEqual((found["off-tank on the flank"], found["pool shift"]), ("pass", "n/a"))
 
+    def test_the_places_follow_the_main_tank_not_where_he_landed(self):
+        for him in (speed_spot(0.0, 9.0), speed_spot(0.0, -9.0), speed_spot(-9.0)):
+            self.assertEqual(verdicts(load(speed_pull(him=him)))["off-tank on the flank"], "pass")
+
+    def test_a_grip_across_him_fails(self):
+        trace = load(speed_pull(spark=speed_spot(22.0, 22.0)))
+        self.assertEqual(verdicts(trace)["grips clear of him"], "FAIL")
+        self.assertIn("spark 1 (tank side)", printed(mg.show_speed, trace))
+
+    def test_a_regrip_that_moves_away_is_clear(self):
+        self.assertEqual(self.failed(speed_pull(spark=speed_spot(-8.0, 3.0))), set())
+
+    def test_the_five_minute_release_is_named(self):
+        trace = load(speed_pull(pools=2, after=300050))
+        self.assertEqual(verdicts(trace)["pools at the burn"], "FAIL")
+        self.assertIn("with any pools after five minutes", printed(mg.show_speed, trace))
+
     def test_a_spark_that_reaches_him_fails_only_before_half(self):
         leak = "spark=77 hp=60.00 half={} dist=12.0"
         self.assertEqual(self.failed(speed_pull(extra=((15000, MT, "leak", leak.format(0)),))),
@@ -279,8 +318,9 @@ class SpeedKill(unittest.TestCase):
 
     def test_the_section_follows_each_spark(self):
         out = printed(mg.show_speed, load(speed_pull()))
-        self.assertIn("spark 1: 0:03.000 gripped by Shiv from 31.0 yd; 0:04.500 banished by Frostbolt", out)
-        self.assertIn("release 0:22.000 at 53.10%: 3 banished on the spot, 0 elsewhere, 1 loose", out)
+        self.assertIn("spark 1 (pool side): 0:03.000 gripped by Shiv from 31.0 yd, 24 yd clear of him; "
+                      "0:04.500 banished by Frostbolt", out)
+        self.assertIn("release 0:22.000 at 53.10%: 3 banished on the spot, 0 elsewhere, 1 loose, 0 left banished", out)
         self.assertIn("burn cooldowns: arcane power x1", out)
 
 

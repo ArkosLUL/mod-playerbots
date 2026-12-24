@@ -30,11 +30,14 @@ CLASS_OPEN = re.compile(r"^class (\w+)\b")
 NAME_CONSTANT = re.compile(r'static constexpr char const\* Name = "([^"]+)"')
 ROW_TRIGGER_CLASS = re.compile(r"\bNode<\s*(\w+)\s*(?:,|>)")
 KEY = re.compile(r'"((?:bal|sav|zar|hal|rs)\.[a-z]+)"')
-READER_KEY = re.compile(r'^\w+_KEY = "((?:bal|sav|zar|hal)\.[a-z]+)"', re.M)
+READER_KEY = re.compile(r'^\w+_KEY = "((?:bal|sav|zar|hal|rs)\.[a-z]+)"', re.M)
+MARKED_SLUG = re.compile(r'MarkPull\([^;]*"([a-z-]+)"\)')
 BOSS_STATE_SLUG = re.compile(r'\{RS_BOSS_\w+, "([a-z-]+)"\}')
 
+TRASH = "rs-trash"
 KEY_OWNERS = {
     "bal": "baltharus-the-warborn", "sav": "saviana-ragefire", "zar": "general-zarithrian", "hal": "halion",
+    "rs": TRASH,
 }
 READERS = [BOTOBS / "bosses" / f"{slug.replace('-', '_')}.py" for slug in KEY_OWNERS.values()]
 FOLDER_PREFIXES = {"Baltharus": "bal", "Saviana": "sav", "Zarithrian": "zar", "Halion": "hal", "Trash": "rs"}
@@ -59,14 +62,12 @@ def registered_triggers() -> set[str]:
 
 
 class NodeOwners(unittest.TestCase):
-    def test_every_boss_trigger_has_an_owner_and_trash_has_none(self):
+    def test_every_trigger_has_an_owner(self):
         keys = registered_triggers()
         self.assertTrue(keys, f"no definition rows in {RS_ROOT}")
         for key in sorted(keys):
-            if key.startswith("rs trash"):
-                self.assertIsNone(node_encounter(key), key)
-            else:
-                self.assertIn(node_encounter(key), KEY_OWNERS.values(), key)
+            self.assertIn(node_encounter(key), KEY_OWNERS.values(), key)
+            self.assertEqual(node_encounter(key) == TRASH, key.startswith("rs trash"), key)
 
     def test_every_prefix_leads_a_registered_trigger(self):
         keys = registered_triggers()
@@ -88,8 +89,10 @@ class Slugs(unittest.TestCase):
             self.assertNotIn(slug, MAP_SLUGS.values())
 
     def test_the_recorder_names_the_same_slugs(self):
-        named = {slug for path in RS_ROOT.rglob("*.cpp") for slug in BOSS_STATE_SLUG.findall(text_of(path))}
-        self.assertEqual(named, set(KEY_OWNERS.values()))
+        sources = [text_of(path) for path in RS_ROOT.rglob("*.cpp")]
+        self.assertEqual({slug for text in sources for slug in BOSS_STATE_SLUG.findall(text)},
+                         set(KEY_OWNERS.values()) - {TRASH})
+        self.assertEqual({slug for text in sources for slug in MARKED_SLUG.findall(text)}, {TRASH})
 
 
 class Keys(unittest.TestCase):
@@ -100,9 +103,6 @@ class Keys(unittest.TestCase):
             claimed = {slug for slug in others | set(KEY_OWNERS.values()) if prefix_matches_boss(prefix, slug)}
             self.assertEqual(claimed, {owner}, prefix)
 
-    def test_the_raid_wide_prefix_claims_all_four(self):
-        for slug in KEY_OWNERS.values():
-            self.assertTrue(prefix_matches_boss("rs", slug), slug)
 
     def test_a_folder_writes_its_own_prefix(self):
         for folder, prefix in FOLDER_PREFIXES.items():
@@ -110,7 +110,7 @@ class Keys(unittest.TestCase):
             self.assertTrue(keys, folder)
             self.assertEqual({key.split(".")[0] for key in keys}, {prefix}, folder)
 
-    def test_every_boss_probes_its_phase(self):
+    def test_every_encounter_probes_its_phase(self):
         declared = declared_keys()
         for prefix in KEY_OWNERS:
             self.assertIn(f"{prefix}.phase", declared)

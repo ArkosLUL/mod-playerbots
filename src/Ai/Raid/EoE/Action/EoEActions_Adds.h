@@ -30,6 +30,19 @@ private:
     ObjectGuid _lordGuid;
 };
 
+class MalygosSummonAction : public Action
+{
+public:
+    static constexpr char const* Name = "malygos summon";
+
+    MalygosSummonAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+
+private:
+    uint32 _triedMs = 0;
+};
+
 class MalygosSeekBubbleAction : public MovementAction
 {
 public:

@@ -14,6 +14,24 @@ public:
     bool IsActive() override;
 };
 
+class ThorimSpikeHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim spike heal trigger";
+
+    ThorimSpikeHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class ThorimHealAheadTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim heal ahead trigger";
+
+    ThorimHealAheadTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimStrikeHealTrigger : public Trigger
 {
 public:
