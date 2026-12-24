@@ -20,7 +20,7 @@ RingPlace const& PlaceOf(LkState const& st, RingLine line);
 Position AwayFrom(LkState const& st, Position const& pos, float distance);
 bool FacesAway(LkState const& st, Position const& add, Position const& tank, float arcDeg);
 bool AtPile(LkState const& st, Position const& pos, float slack);
-float WinterDeg(LkState const& st, float deg);
+Position SpiralSpot(Position const& centre, uint8 seat, float spacing);
 
 bool IsEngaging(LkState const& st, Creature* boss);
 bool StandsInCamp(Player* member);

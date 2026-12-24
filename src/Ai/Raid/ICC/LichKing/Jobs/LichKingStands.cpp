@@ -67,23 +67,18 @@ constexpr float COVER_CONE_REACH = 22.0f;
 constexpr float COVER_CONE_DEG = 70.0f;
 constexpr float COVER_BOUNDARY = 3.5f;
 
-constexpr float WINTER_INNER = 51.0f;
-constexpr float WINTER_OUTER = 57.0f;
-constexpr float WINTER_SPACING = 6.0f;
-constexpr float RANGED_CLUSTER_10N = 20.5f;
-constexpr float RANGED_CLUSTER = 60.0f;
-constexpr float RANGED_MIN_DEG = 206.0f;
+constexpr size_t WINTER_GROUPS = 3;
+constexpr float GROUP_DEG[][WINTER_GROUPS] = {{240.5f, 215.0f, 266.0f}, {0.0f, 25.5f, -25.5f}};
+constexpr uint8 MIDDLE_GROUP = 0;
+constexpr float GROUP_RADIUS = 54.0f;
+constexpr float GROUP_SPACING = 0.8f;
 constexpr size_t SPHERE_GUARDS = 4;
-constexpr size_t EAST_GUARDS_FROM = 4;
-constexpr float SEAT_FIRST = 33.0f;
-constexpr uint8 SHOOTER_SEATS = 6;
-constexpr uint8 GUARD_SEATS = 2;
 constexpr float SPHERE_NEAR = 10.0f;
 constexpr float SPHERE_CLEAR = 11.0f;
 constexpr float SPHERE_RING_MIN = 50.0f;
 constexpr float SPHERE_RING_MAX = 61.0f;
 constexpr float SPHERE_STEP_DEG = 3.0f;
-constexpr float SPHERE_SWEEP_DEG = 40.0f;
+constexpr float SPHERE_SWEEP_DEG = 20.0f;
 
 Position Spread(Position const& centre, size_t index, size_t count)
 {
@@ -95,32 +90,11 @@ Position Spread(Position const& centre, size_t index, size_t count)
                     centre.GetPositionY() + SPREAD_RADIUS * std::sin(angle), FLOOR_Z);
 }
 
-bool TakesSeat(LkState const& st, WinterSlot const& slot)
-{
-    return st.phase == IccLichKingPhaseId::Winter1 && st.winterSeatsOpen && slot.seat != NO_WINTER_SEAT;
-}
-
 Position WinterSlotSpot(LkState const& st, WinterSlot const& slot)
 {
-    if (TakesSeat(st, slot))
-    {
-        float const r = slot.seat % 2 ? WINTER_OUTER : WINTER_INNER;
-        float const step = WINTER_SPACING / r * 180.0f / static_cast<float>(M_PI);
-        return PolarSpot({WinterDeg(st, SEAT_FIRST + slot.seat / 2 * step), st.ringStandable ? r : SPUR_HOLD});
-    }
-
-    int column = slot.index / 2;
-    float const r = slot.index % 2 ? WINTER_OUTER : WINTER_INNER;
-    float const step = WINTER_SPACING / r * 180.0f / static_cast<float>(M_PI);
-    float const base = slot.ranged ? (st.tenNormal ? RANGED_CLUSTER_10N : RANGED_CLUSTER) : 0.0f;
-    if (slot.ranged && st.phase == IccLichKingPhaseId::Winter1)
-    {
-        int const last = static_cast<int>((WinterDeg(st, base) - RANGED_MIN_DEG) / step);
-        column = column <= last ? column : last - column;
-    }
-
-    float const deg = slot.ranged ? base + column * step : base - column * step;
-    return PolarSpot({WinterDeg(st, deg), st.ringStandable ? r : SPUR_HOLD});
+    float const deg = GROUP_DEG[st.phase == IccLichKingPhaseId::Winter1 ? 0 : 1][slot.group];
+    Position const spot = SpiralSpot(PolarSpot({deg, GROUP_RADIUS}), slot.seat, GROUP_SPACING);
+    return st.ringStandable ? spot : AtRadius(spot, SPUR_HOLD);
 }
 
 bool AddTankStand(LkState const& st, Player* bot, bool facing, Position& out)
@@ -497,6 +471,13 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         return;
     }
 
+    if (IsSpiritTank(st, bot->GetGUID()))
+    {
+        kind = StandKind::Spirit;
+        wanted = GapStand(st, bs, bot, note);
+        return;
+    }
+
     if (SphereStep(st, bs, bot, wanted))
     {
         kind = StandKind::Winter;
@@ -504,16 +485,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         return;
     }
 
-    int const index = SpiritTankIndex(st, bot->GetGUID());
-    if (index >= 0)
-    {
-        kind = StandKind::Spirit;
-        wanted = SpiritTankStand(st, bot, static_cast<size_t>(index));
-        note = "spirit";
-        return;
-    }
-
-    if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot) && st.ringStandable && MeleeSpiritStand(st, wanted))
+    if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot) && st.ringStandable && MeleeSpiritStand(st, bot, wanted))
     {
         kind = StandKind::Spirit;
         note = "spirit";
@@ -526,10 +498,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
 
     kind = StandKind::Winter;
     wanted = WinterSlotSpot(st, itr->second);
-    WinterSlot const& slot = itr->second;
-    bool const seated = TakesSeat(st, slot);
-    char const* cluster = slot.guard ? "guard " : seated ? "seat " : slot.ranged ? "ranged " : "tank ";
-    note = std::string("winter ") + cluster + std::to_string((seated ? slot.seat : slot.index) + 1);
+    note = std::string(itr->second.guard ? "winter guard " : "winter group ") + std::to_string(itr->second.group + 1);
 }
 
 bool InShamblingCone(Player* bot, AddInfo const& add, Position const& spot)
@@ -644,94 +613,98 @@ void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
     {
         st.winterOf = st.phase;
         st.winterSlots.clear();
-        st.winterNext[0] = 0;
-        st.winterNext[1] = 0;
-        st.winterSeats = 0;
-        st.winterSeatsOpen = false;
     }
 
-    AddInfo const* leftover = HeldLeftover(st);
-    st.winterSeatsOpen = st.winterSeatsOpen || (leftover && leftover->entry == NPC_LK_SHAMBLING_HORROR) ||
-                         std::none_of(st.adds.begin(), st.adds.end(),
-                                      [](AddInfo const& add) { return add.entry == NPC_LK_SHAMBLING_HORROR; });
-
-    std::vector<Player*> tanks;
     std::vector<Player*> melee;
     std::vector<Player*> healers;
     std::vector<Player*> ranged;
     for (Player* member : members)
     {
-        if (!IsLkDutyBot(member) || SpiritTankIndex(st, member->GetGUID()) >= 0)
+        if (!IsLkDutyBot(member) || IsSpiritTank(st, member->GetGUID()))
             continue;
 
-        if (IsLkTankPlayer(member))
-            tanks.push_back(member);
-        else if (IsLkHealer(member))
+        if (IsLkHealer(member))
             healers.push_back(member);
-        else if (PlayerbotAI::IsMelee(member))
+        else if (IsLkTankPlayer(member) || PlayerbotAI::IsMelee(member))
             melee.push_back(member);
         else
             ranged.push_back(member);
     }
 
-    for (auto* list : {&tanks, &melee, &healers, &ranged})
+    for (auto* list : {&melee, &healers, &ranged})
         std::sort(list->begin(), list->end(), IccGuidLess());
 
+    auto const role = [&](Player* healer)
+    {
+        auto const itr = st.healer.find(healer->GetGUID());
+        return itr != st.healer.end() ? itr->second : UINT8_MAX;
+    };
+    std::stable_sort(healers.begin(), healers.end(), [&](Player* a, Player* b) { return role(a) < role(b); });
     std::stable_sort(ranged.begin(), ranged.end(), [](Player* a, Player* b)
                      { return a->getClass() == CLASS_HUNTER && b->getClass() != CLASS_HUNTER; });
-    size_t const guardCount = std::min(SPHERE_GUARDS, (ranged.size() + 1) / 2);
-    std::vector<Player*> const guards(ranged.begin(), ranged.begin() + guardCount);
-    std::vector<Player*> east;
-    std::vector<Player*> west(guards);
-    ranged.erase(ranged.begin(), ranged.begin() + guardCount);
-    if (!st.tenNormal)
+
+    auto const seated = [&](std::vector<Player*> const& list, uint8 group)
     {
-        west.clear();
-        for (size_t i = 0; i < guards.size(); ++i)
-            (i % 2 ? west : east).push_back(guards[i]);
-    }
-
-    size_t const tankHealers = st.tenNormal ? healers.size() : (healers.size() + 1) / 2;
-    std::vector<Player*> rest(tanks);
-    rest.insert(rest.end(), melee.begin(), melee.end());
-
-    std::vector<Player*> cluster;
-    auto filler = rest.begin();
-    for (size_t i = 0; i < tankHealers; ++i)
+        return static_cast<size_t>(std::count_if(list.begin(), list.end(),
+                                                 [&](Player* member)
+                                                 {
+                                                     auto const itr = st.winterSlots.find(member->GetGUID());
+                                                     return itr != st.winterSlots.end() && itr->second.group == group;
+                                                 }));
+    };
+    auto const place = [&](Player* member, uint8 group)
     {
-        cluster.push_back(healers[i]);
-        if (filler != rest.end())
-            cluster.push_back(*filler++);
-    }
-    cluster.insert(cluster.end(), filler, rest.end());
-    cluster.insert(cluster.begin() + std::min(EAST_GUARDS_FROM, cluster.size()), east.begin(), east.end());
-
-    auto const place = [&](Player* member, bool rangedCluster, uint8 seat = NO_WINTER_SEAT)
+        size_t const taken = std::count_if(st.winterSlots.begin(), st.winterSlots.end(),
+                                           [&](auto const& entry) { return entry.second.group == group; });
+        st.winterSlots[member->GetGUID()] = {group, static_cast<uint8>(taken), false};
+    };
+    auto const fewest = [&](std::vector<Player*> const& list)
     {
-        if (st.winterSlots.count(member->GetGUID()))
-            return;
+        uint8 best = 0;
+        for (uint8 group = 1; group < WINTER_GROUPS; ++group)
+            if (seated(list, group) < seated(list, best))
+                best = group;
 
-        uint8& next = st.winterNext[rangedCluster ? 1 : 0];
-        st.winterSlots[member->GetGUID()] = {rangedCluster, next, false, seat};
-        ++next;
+        return best;
     };
 
-    for (Player* member : cluster)
-        place(member, false);
-    for (size_t i = tankHealers; i < healers.size(); ++i)
-        place(healers[i], true);
-    for (size_t i = 0; i < west.size(); ++i)
-        place(west[i], true, !st.tenNormal && i < GUARD_SEATS ? static_cast<uint8>(SHOOTER_SEATS + i) : NO_WINTER_SEAT);
-    for (Player* member : ranged)
+    for (Player* member : healers)
     {
-        bool const fresh = !st.winterSlots.count(member->GetGUID());
-        bool const seat = !st.tenNormal && fresh && st.winterSeats < SHOOTER_SEATS;
-        place(member, true, seat ? st.winterSeats : NO_WINTER_SEAT);
-        st.winterSeats += seat ? 1 : 0;
+        if (st.winterSlots.count(member->GetGUID()))
+            continue;
+
+        uint8 group = 0;
+        while (group < WINTER_GROUPS &&
+               seated(healers, group) >= (healers.size() + WINTER_GROUPS - 1 - group) / WINTER_GROUPS)
+            ++group;
+
+        place(member, group < WINTER_GROUPS ? group : fewest(healers));
     }
 
-    for (Player* member : guards)
-        st.winterSlots[member->GetGUID()].guard = true;
+    for (Player* member : ranged)
+        if (!st.winterSlots.count(member->GetGUID()))
+            place(member, fewest(ranged));
+
+    for (Player* member : melee)
+        if (!st.winterSlots.count(member->GetGUID()))
+            place(member, MIDDLE_GROUP);
+
+    std::vector<WinterSlot*> pools[WINTER_GROUPS];
+    for (Player* member : ranged)
+    {
+        WinterSlot& slot = st.winterSlots[member->GetGUID()];
+        slot.guard = false;
+        pools[slot.group].push_back(&slot);
+    }
+
+    size_t left = std::min(ranged.size(), std::max(WINTER_GROUPS, std::min(SPHERE_GUARDS, (ranged.size() + 1) / 2)));
+    for (size_t i = 0; left && i < ranged.size(); ++i)
+        for (std::vector<WinterSlot*> const& pool : pools)
+            if (left && i < pool.size())
+            {
+                pool[i]->guard = true;
+                --left;
+            }
 }
 
 bool IsSphereGuard(LkState const& st, Player* bot)

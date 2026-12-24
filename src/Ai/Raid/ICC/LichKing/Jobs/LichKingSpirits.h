@@ -7,18 +7,31 @@
 #ifndef PLAYERBOTS_ICCLICHKINGSPIRITS_H
 #define PLAYERBOTS_ICCLICHKINGSPIRITS_H
 
+#include <string>
+
 #include "LichKingState.h"
 
 namespace IccLichKing
 {
-int SpiritTankIndex(LkState const& st, ObjectGuid const& guid);
-SpiritInfo const* HeldSpirit(LkState const& st);
-AddInfo const* HeldLeftover(LkState const& st);
+struct ShamblingWork
+{
+    AddInfo const* loose = nullptr;
+    AddInfo const* rising = nullptr;
+    AddInfo const* own = nullptr;
+    AddInfo const* coming = nullptr;
+    size_t alive = 0;
+    bool held = false;
+};
+
+bool HumanTankHolds(Player* bot, ObjectGuid const& victim);
+bool IsSpiritTank(LkState const& st, ObjectGuid const& guid);
+ObjectGuid ShamblingTank(LkState const& st);
+ShamblingWork ShamblingsFor(LkState const& st, Player* tank);
+SpiritInfo const* HeldSpirit(LkState const& st, Player* bot);
+AddInfo const* HeldLeftover(LkState const& st, Player* bot);
 void AssignSpirits(LkState& st, Player* bot);
-Position SpiritTankStand(LkState const& st, Player* bot, size_t index);
-bool MeleeSpiritStand(LkState const& st, Position& out);
-Player* GetLkSpiritRedirectTank(PlayerbotAI* botAI);
-bool IsLkSpiritRedirectDue(PlayerbotAI* botAI);
+Position GapStand(LkState const& st, LkBotState& bs, Player* bot, std::string& note);
+bool MeleeSpiritStand(LkState const& st, Player* bot, Position& out);
 }
 
 #endif

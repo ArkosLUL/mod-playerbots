@@ -214,7 +214,7 @@ def build_fixture(root: pathlib.Path) -> None:
     write_table(root, "creature_template_spell", ["CreatureID", "Index", "Spell"], [])
     write_table(root, "creature_template_addon", ["entry", "auras"], [[ADD, str(ADD_AURA)]])
     write_table(root, "spell_cone", ["ID", "ConeDegrees"], [[BLAST, 90]])
-    write_table(root, "spell_custom_attr", ["spell_id", "attributes"], [[ADD_SPELL, 0x8]])
+    write_table(root, "spell_custom_attr", ["spell_id", "attributes"], [[ADD_SPELL, 0x8], [BLAST_10H, 0x4]])
     write_table(root, "conditions", ["SourceTypeOrReferenceId", "SourceGroup", "SourceEntry", "SourceId", "ElseGroup",
                                      "ConditionTypeOrReference", "ConditionTarget", "ConditionValue1", "ConditionValue2",
                                      "ConditionValue3", "NegativeCondition", "ErrorType", "ErrorTextId", "ScriptName",
@@ -295,7 +295,8 @@ class StaticSheetTest(unittest.TestCase):
         block = self.block(BLAST)
         self.assertIn(f"Ids: 10N {BLAST}, 25N {BLAST_25}, 10H {BLAST_10H}, 25H {BLAST_25}", block)
         self.assertIn("value 10N 1000..1100 / 25N 2000 / 10H 2999 / 25H 2000", block)
-        self.assertIn("cone 90° (spell_cone) in 10N, cone 104° in 25N/10H/25H", block)
+        self.assertIn("cone 90° (spell_cone) in 10N, cone 104° in 25N/25H, "
+                      "strip, the caster's plus the target's combat reach each side in 10H", block)
         self.assertIn("r 10 yd in 10N/10H", block)
         self.assertIn("r 12 yd in 25N/25H", block)
         self.assertIn("misc 10N 175 / 25N 225 / 10H 175 / 25H 225", block)

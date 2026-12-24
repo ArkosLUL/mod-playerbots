@@ -24,6 +24,7 @@
 #include "LichKingHelp.h"
 #include "LichKingInfest.h"
 #include "LichKingPlague.h"
+#include "LichKingRedirects.h"
 #include "LichKingRound.h"
 #include "LichKingSight.h"
 #include "LichKingSpirits.h"
@@ -41,7 +42,6 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
-#include "RaidDifficulty.h"
 #include "RaidObs.h"
 #include "Spell.h"
 #include "SpellAuras.h"
@@ -243,9 +243,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     st.dutiesRan = true;
     st.dutyMs = now;
     std::vector<Player*> const members = LkMembersOnMap(bot);
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
     st.heroic = IsHeroic(bot);
-    st.tenNormal = difficulty == RAID_DIFFICULTY_10MAN_NORMAL;
     IccLichKingPhaseId const was = st.phase;
     st.phase = RaidPhaseOf(boss, members, st.reachedThree, st.winters);
     if (was == IccLichKingPhaseId::Frostmourne && st.phase != IccLichKingPhaseId::Frostmourne)
@@ -276,6 +274,7 @@ void RefreshDuties(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignStuns(st, bot, members, now);
     AssignSilence(st, members);
     AssignWinterSlots(st, members);
+    AssignRedirects(st, bot, members, now);
     ApplyHeroicBuffs(st, bot, boss, members);
 }
 

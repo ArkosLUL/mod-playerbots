@@ -15,6 +15,7 @@ SUMMON_EFFECTS = {28: "creature", 76: "gameobject", 50: "gameobject"}
 DEFAULT_CONE = 60
 CONE_BACK_VISUAL = 3879
 CONE_BACK_ATTR = 0x2
+CONE_LINE_ATTR = 0x4
 TARGET_CONES = re.compile(r"CONE_ENEMY_(24|54|104)$")
 CONDITION_SOURCES = {13: "implicit target", 17: "cast"}
 SMART_CAST_ACTIONS = {11, 75, 85, 86, 134, 218}
@@ -198,19 +199,22 @@ def describe(data: GameData, spell_id: int) -> dict | None:
     }
 
 
-def _cone(data: GameData, spell_id: int, target_names: list[str]) -> tuple[int, str, bool] | None:
+def _cone(data: GameData, spell_id: int, target_names: list[str]) -> tuple[int, str, str] | None:
     if not any("CONE" in name for name in target_names):
         return None
     row = data.spells.get(spell_id)
-    back = bool(row and (row[C["SpellVisualID_1"]] == CONE_BACK_VISUAL
-                         or data.custom_attrs.get(spell_id, 0) & CONE_BACK_ATTR))
+    custom = data.custom_attrs.get(spell_id, 0)
+    back = custom & CONE_BACK_ATTR or row and row[C["SpellVisualID_1"]] == CONE_BACK_VISUAL
+    if custom & CONE_LINE_ATTR and not back:
+        return 0, "", "strip"
+    shape = "rear cone" if back else "cone"
     if spell_id in data.cones:
-        return data.cones[spell_id], "spell_cone", back
+        return data.cones[spell_id], "spell_cone", shape
     for name in target_names:
         fixed = TARGET_CONES.search(name)
         if fixed:
-            return int(fixed.group(1)), "", back
-    return DEFAULT_CONE, "", back
+            return int(fixed.group(1)), "", shape
+    return DEFAULT_CONE, "", shape
 
 
 def children(data: GameData, spell_id: int) -> list[tuple[int, str, str]]:

@@ -205,22 +205,22 @@ def heroic_one() -> list[dict]:
 def winter_one() -> list[dict]:
     return [
         note(60000, BULWARK, "lk.phase", "winter1"),
-        note(60500, BULWARK, "lk.stand", "winter tank 1"),
-        note(60500, BASTION, "lk.stand", "winter tank 4"),
-        note(60500, MEND, "lk.stand", "winter tank 2"),
-        note(60500, SHIV, "lk.stand", "winter tank 3"),
-        note(60500, ARCANE, "lk.stand", "winter guard 5"),
+        note(60500, BULWARK, "lk.stand", "gap"),
+        note(60500, BASTION, "lk.stand", "gap"),
+        note(60500, MEND, "lk.stand", "winter group 1"),
+        note(60500, SHIV, "lk.stand", "winter group 1"),
+        note(60500, ARCANE, "lk.stand", "winter guard 2"),
         note(61200, ARCANE, "lk.plague", "isolate"),
         note(64000, MEND, "lk.cure", f"isolated {ARCANE}"),
         note(64500, MEND, "lk.cure", "none"),
         note(64500, ARCANE, "lk.plague", "none"),
         # Both tanks take a spirit; Arcane shoots spheres, Shiv the spirits, Mend dispels two silences.
         note(64000, BULWARK, "lk.taunt", tag("spirit", RAGING)),
-        note(64000, BULWARK, "lk.stand", "spirit"),
+        note(64000, BULWARK, "lk.stand", "gap lead"),
         note(64000, BULWARK, "lk.target", tag("spirit", RAGING)),
         note(65000, BULWARK, "lk.taunt", "none"),
         note(65000, SHIV, "lk.target", tag("spirit", RAGING)),
-        note(66000, BASTION, "lk.stand", "spirit"),
+        note(66000, BASTION, "lk.stand", "gap reach"),
         note(69000, ARCANE, "lk.target", tag("sphere", SPHERE)),
         note(70000, MEND, "lk.silence", str(ARCANE)),
         note(70500, MEND, "lk.silence", "none"),
@@ -314,7 +314,7 @@ def winter_two_and_three() -> list[dict]:
     return [
         note(300000, BULWARK, "lk.phase", "winter2"),
         *(note(300000, guid, "lk.stack", "none") for guid in (ARCANE, MEND, SHIV)),
-        note(300500, ARCANE, "lk.stand", "winter guard 5"),
+        note(300500, ARCANE, "lk.stand", "winter guard 2"),
         note(305000, ARCANE, "lk.target", tag("sphere", SPHERE)),
         note(310000, BASTION, "lk.silence", str(MEND)),
         note(310500, BASTION, "lk.silence", "none"),
@@ -569,11 +569,11 @@ class Stands(unittest.TestCase):
         self.assertEqual(printed(lk.show_stands, load(pull())), (
             "STANDS\n"
             "  lk.stand per bot: the phase one and winter stands held in order (moves between two)\n"
-            "    Arcane  opening/middle 1 circle/winter guard 5/quake (moved 4)\n"
-            "    Bastion  opening/addtank/winter tank 4/spirit (moved 3)\n"
-            "    Bulwark  opening/holder/winter tank 1/spirit/quake (moved 4)\n"
-            "    Mend  opening/middle 1/winter tank 2 (moved 2)\n"
-            "    Shiv  winter tank 3/quake (moved 1)\n"
+            "    Arcane  opening/middle 1 circle/winter guard 2/quake (moved 4)\n"
+            "    Bastion  opening/addtank/gap/gap reach (moved 3)\n"
+            "    Bulwark  opening/holder/gap/gap lead/quake (moved 4)\n"
+            "    Mend  opening/middle 1/winter group 1 (moved 2)\n"
+            "    Shiv  winter group 1/quake (moved 1)\n"
             "  lk.stack per bot: the phase two, three and Frostmourne stacks held in order (moves between two)\n"
             "    Arcane  p2 1/p3 1 1/p3 2 1/fm (moved 3)\n"
             "    Mend  p2 2/p3 1 2/fm (moved 1)\n"
@@ -1007,8 +1007,8 @@ def walk(when: int, guid: int, by: str) -> dict:
             "by": by, "pr": 0}
 
 
-def blow(when: int, guid: int, source: int) -> dict:
-    return {"t": when, "e": "death", "g": guid, "killer": source, "rewind": [[when, source, 0, 30000]]}
+def blow(when: int, guid: int, source: int, spell: int = 0) -> dict:
+    return {"t": when, "e": "death", "g": guid, "killer": source, "rewind": [[when, source, spell, 30000]]}
 
 
 def spirit_pull() -> list[dict]:
@@ -1122,6 +1122,10 @@ class Traps(unittest.TestCase):
         self.assertEqual(printed(lk.show_traps, load(pull(diff=1))), "TRAPS\n  Shadow Traps are heroic only\n")
 
 
+NO_TOLL = ("his strip hit a median 0 over 0 cast(s), killed 0; Shamblings killed 0, spirits 0, Ice Burst 0;"
+           " 0 of 0 sphere(s) burst")
+
+
 class Winters(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(lk.show_winters, load(pull())), (
@@ -1135,13 +1139,53 @@ class Winters(unittest.TestCase):
             "    spirit picks  Shiv 2, Bulwark 1\n"
             "    silence dispels  Mend on Arcane, Shiv\n"
             "    Quake hold  Bulwark 1:58.000, Shiv 1:58.000, Arcane 1:58.200\n"
+            f"    tolls  {NO_TOLL}\n"
             "\n"
             "  winter2  5:00.000  held 1:05.000\n"
             "    sphere guards  Arcane\n"
             "    sphere picks  Arcane 1\n"
             "    spirit picks  none\n"
             "    silence dispels  Bastion on Mend\n"
-            "    Quake hold  Arcane 5:58.000\n"))
+            "    Quake hold  Arcane 5:58.000\n"
+            f"    tolls  {NO_TOLL}\n"))
+
+
+class WinterTolls(unittest.TestCase):
+    def toll(self, *records: dict) -> dict:
+        return lk.winter_tolls(load(winter_pull(*records)))[0]
+
+    def test_a_strip_counts_its_direct_hits_and_leaves_the_ticks_out(self):
+        toll = self.toll(dmg(62000, MEND, 73790), dmg(62090, SHIV, 73790), dmg(62090, MEND, 73790),
+                         {**dmg(63000, MEND, 73790), "a": 900, "rs": 300}, dmg(65000, ARCANE, 73790),
+                         dmg(20000, ARCANE, 73790))
+        self.assertEqual(toll["strips"], [2, 1])
+
+    def test_a_shambling_death_names_what_the_free_tank_was_on(self):
+        up = frame(61000, ((BASTION, spot(227.75, 62), 0, 100.0),))
+        for value, told in ((tag("spirit", RAGING), "a spirit"), (tag("leftover", SHAMBLING), "a Shambling"),
+                            (tag("leftover", GHOUL), "a ghoul"), ("winter", "nothing")):
+            toll = self.toll(up, note(62000, BASTION, "lk.target", value), blow(63000, MEND, SHAMBLING))
+            self.assertEqual(dict(toll["shambling"]), {told: 1})
+        dead = frame(62500, ((BASTION, spot(227.75, 62), 0, 0.0),))
+        self.assertEqual(dict(self.toll(up, dead, blow(63000, MEND, SHAMBLING))["shambling"]), {"dead": 1})
+
+    def test_the_other_deaths_split_by_what_dealt_them(self):
+        toll = self.toll(blow(62000, MEND, RAGING), blow(63000, SHIV, SPHERE), blow(64000, ARCANE, LICH_KING, 73790),
+                         blow(65000, ARKOS, LICH_KING, 1))
+        self.assertEqual((toll["spirit"], toll["burst"], toll["strip"], sum(toll["shambling"].values())), (1, 1, 1, 0))
+
+    def test_a_sphere_burst_or_killed_and_how_far_off_its_target(self):
+        chased = [frame(when, ((SPHERE, spot(240, r), MEND, 100.0), (MEND, spot(240, 54), 0, 100.0)))
+                  for when, r in ((62000, 20), (64000, 38))]
+        self.assertEqual([round(gap) for gap in self.toll(*chased)["killed"]], [16])
+        toll = self.toll(*chased, dmg(64500, SHIV, 73775, SPHERE))
+        self.assertEqual((toll["killed"], toll["burst_spheres"]), ([], 1))
+        self.assertIn("1 of 1 sphere(s) burst", lk.toll_text([toll]))
+
+    def test_aims_sums_them(self):
+        lines = lk.aims_text([lk.aims_row(load(winter_pull(dmg(62000, MEND, 73790), blow(62500, MEND, RAGING))))] * 2)
+        self.assertIn("winter1, 2 pull(s): his strip hit a median 1 over 2 cast(s), killed 0; Shamblings killed 0,"
+                      " spirits 2, Ice Burst 0; 0 of 0 sphere(s) burst", lines)
 
 
 class Valkyrs(unittest.TestCase):
@@ -1435,7 +1479,8 @@ class Guide(unittest.TestCase):
             "  -\n"
             "    409 floor     nobody dropped over floor  [0]  -\n"
             "    409 his dips  0 dip(s) of his under the floor, 0 with a dropped member as his victim"
-            "  [0 on a dropped member]  PASS\n"))
+            "  [0 on a dropped member]  PASS\n"
+            "    412 redirects no hunter  [60%]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -1836,6 +1881,22 @@ class GuideDecisions(unittest.TestCase):
         self.assertEqual(guide_line(records, "228 redirects"),
                          "    228 redirects 1 onto a spirit's tank, in 1 of 2 winter(s)  [every winter]  FAIL")
 
+    def test_a_winter_spirit_shot_under_a_hunters_misdirection_passes(self):
+        records = with_class(guide_pull(), SHIV, 3) + spirits_on(BULWARK, BASTION) + [
+            cast(65500, SHIV, 34477, BULWARK), note(65600, SHIV, "lk.target", tag("redirect", RAGING)),
+            proc(67000, SHIV, 35079, SHIV), note(70200, SHIV, "lk.target", "spiritbrake")]
+        self.assertEqual(guide_line(records, "412 redirects"),
+                         "    412 redirects 1 of 1 winter spirits shot under a hunter's Misdirection, a median 2.0 s"
+                         " after it appeared; 0 Shambling(s)  [60%]  PASS")
+
+    def test_a_misdirection_spent_on_another_target_does_not_count(self):
+        records = with_class(guide_pull(), SHIV, 3) + spirits_on(BULWARK, BASTION) + [
+            cast(65500, SHIV, 34477, BULWARK), note(65600, SHIV, "lk.target", tag("spirit", RAGING)),
+            proc(67000, SHIV, 35079, SHIV)]
+        self.assertEqual(guide_line(records, "412 redirects"),
+                         "    412 redirects 0 of 1 winter spirits shot under a hunter's Misdirection; 0 Shambling(s)"
+                         "  [60%]  FAIL")
+
     def test_ghouls_on_the_free_tank(self):
         records = guide_pull() + [unit_row(31000, GHOUL, 495.0, -2120.0, victim=SHIV),
                                   unit_row(33000, GHOUL, 495.0, -2120.0, victim=BASTION),
@@ -2186,6 +2247,10 @@ class GuideDrops(unittest.TestCase):
         records = floor_pull(*carry(ARCANE), note(150000, ARCANE, "lk.drop", "fall"))
         records[-1] = {"t": 153000, "e": "end", "out": "wipe"}
         self.assertTrue(guide_line(records, "409 drops").endswith("-"))
+
+    def test_a_spirit_of_redemption_is_not_back_up(self):
+        records = floor_pull(*FALLEN, aura(156100, ARCANE, 27827), heights(158000, (ARCANE, 480.0)))
+        self.assertTrue(guide_line(records, "409 drops").endswith("PASS"))
 
     def test_a_drop_over_floor_has_to_live_on_it(self):
         over = [*carry(MEND, 45.0), note(150000, MEND, "lk.drop", "floor")]

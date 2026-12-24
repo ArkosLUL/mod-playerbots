@@ -3580,3 +3580,86 @@ Shared code: `IccRaidCheat` left `Shared/ICCSharedHelpers`; no other caller.
 Left: 155 of the 230 bots in the gap were still walking as the floor went, 142
 of them inside 45 yd, so a walk under way must now hold 1.5 s. The traces show
 only its first 0.3 s; `405 gap` settles it.
+
+## Round 40 (build `f43c5bc90`'s results, decision 409g)
+
+**Read:** `w214-the-lich-king-25h-job3.md` and `w214-the-lich-king-25n-job4.md`
+(30 pulls each), all 60 traces, and in the core `Player::HandleFall`,
+`EnvironmentalDamage`, `MotionMaster::MoveFall` and `boss_the_lich_king.cpp`.
+
+**Stop rules:** waived, the scope is the user's: 409g and nothing else.
+
+**Verdict on r39:** in State, "Fixes in place".
+
+**How a real player's drop ends:** by the script, not by fall damage. Every 5 s it
+kills any player under Z 700 (`Unit::Kill`, which asks for no immunity). A client
+falls from Z 846 to 700 in about 4.0 s, so the player dies 4-9 s after the drop,
+Divine Shield or not. Only when he no longer runs his script (a wipe) does the fall
+go on to the flat Z 0 the map reads there, about 15.6 s, where `HandleFall` deals
+its damage and immunities count. That kill works on bots: 48 sunk ones on older
+builds died with `cause: script`.
+
+**Why bots lived** (`f43c5bc90`, 25h; 25n): nothing on the server moves a bot down.
+
+1. 140; 122 living members let go past the edge, in 21; 22 pulls. 46; 20 of them
+   died within 16 s, none to the fall: Infest 22; 10, his melee 22; 5, a Raging
+   Spirit 1; 4, Soul Reaper 1; 1. The rest walked back in 4-9 s.
+2. He turns to a dropped bot 0.0-0.7 s after the drop and his path to it leads
+   straight down: under the floor to Z 798-835 in 9; 4 pulls. That is 13 of 60;
+   the "10 of 60" of round 39 was `d7cf9fb65`'s.
+
+**Built:**
+
+1. *The fall* (`Jobs/LichKingFall`). Any bot's tick, every 200 ms, notes who a
+   Val'kyr carries, and once she lets go whether floor reads under it (`lk.drop`:
+   `carried`, then `floor` or `fall`). On `fall` it stops casting, attacking and
+   walking, loses its threat and drops at real gravity (`MoveFall`). The script
+   does the killing; a fall that reaches the ground lands through `HandleFall`.
+   The ring that fell at a Quake counts as no floor, and so does a release by the
+   second winter's despawn.
+2. *Nothing else until it dies*: a multiplier zeroes its every action, its ticks
+   end early, and no duty, external, cure or election counts it.
+3. *The body*: no resurrect target for anyone, and no Soulstone or Reincarnation
+   of its own, until it lives again after the wipe.
+4. *Reader*: the mechanic "dropped past the edge by a Val'kyr" in the window
+   report; `409 drops`, `409 floor`, `409 his dips` in `--guide`; `--valkyrs`
+   lists each member let go. Infest, Soul Shriek, spirit, reaper taker and `232
+   spurs` counts leave these deaths out.
+
+Real players are never touched: only bots are noted as carried.
+
+**Next window must show**, `f43c5bc90` in brackets (25h; 25n). No back-out: the
+user ordered it, a miss means a cause is left.
+
+| Line | Aim |
+|---|---|
+| `409 drops` | every one dead, 0 acted, 0 back up (missed in 20 of 21; 21 of 22 pulls) |
+| `409 his dips` | 0 with a dropped bot as his victim (9 of 26; 4 of 29) |
+| `409 floor` | 0 dropped over floor dead under it (not measured before) |
+| `405 deaths` | 0 beside the drops (0; 0) |
+
+Deaths in phase two will rise: 94 and 102 dropped members lived on before. So
+compare pulls by phase reached, not by deaths. `valkyr drops` (11; 3) will fail in
+every pull with a drop, as it should.
+
+**What would point to another cause:**
+
+- `409 drops` with members alive and no `lk.drop` in the trace: the 200 ms scan
+  missed the ride.
+- `lk.drop` `floor` for one let go 50 yd or more out in phase two, or `fall` for
+  one inside 46: the collision read of the broken ring is wrong at that spot. It
+  is the one part no trace could prove before the pulls.
+- Deaths later than 9 s after `fall`: the script wasn't running, or the drop
+  stopped on the way.
+- `409 his dips` over 0: his victim kept despite the threat reset.
+
+**Navprobe:** nothing, no new coordinates.
+
+**Missed, not coded:** State's open failures. No new cause found.
+
+**Question:** none.
+
+**Shared code:** `GenericTriggers.cpp` (`SelfResurrectTrigger`) and
+`PartyMemberToResurrect.cpp` ask `IsLkFallBody`, beside the ToC and Yogg-Saron
+checks and false on every other map. `tools/raidtest/pulls.py`: a new reader
+hook, `death_mechanics(trace)`; every other reader keeps its report.

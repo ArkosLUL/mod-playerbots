@@ -471,7 +471,7 @@ void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)
 {
     out.clear();
     LkState const* st = LiveStateOf(botAI);
-    if (!st || st->phase != IccLichKingPhaseId::One)
+    if (!st || (st->phase != IccLichKingPhaseId::One && !IsWinter(st->phase)))
         return;
 
     Player* bot = botAI->GetBot();

@@ -877,6 +877,8 @@ encounters.
   any other 60° (`Spell.cpp` 1304-1322). A cone is the full arc centred on the facing, and a front cone
   also hits anyone inside the caster's boundary radius. Spell visual 3879 makes it a rear cone of that
   arc centred on the back (`SPELL_ATTR0_CU_CONE_BACK`): Spinestalker's Tail Sweep is 278° on 10-man.
+  A `spell_custom_attr` with 0x4 (CONE_LINE) reads no angle: `HasInLine` takes a strip forward, the
+  caster's plus the target's combat reach to each side (the Lich King's Pain and Suffering, 7 yd).
 - **A triggered instant publishes nothing.** `DoCastAOE` leaves `m_targets.GetUnitTargetGUID()`
   empty, and `m_Events.AddEventAtOffset(…, 3s)` has no cast to observe at all. Where the boss AI
   stores victims in its own guid slots, read those — they are filled at the *warning*, which is the

@@ -12,6 +12,7 @@
 #include "CharmInfo.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "LichKingRedirects.h"
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
@@ -58,16 +59,27 @@ bool WayClear(Position const& from, Position const& to)
     return true;
 }
 
-bool MayAttack(LkBotState const* bs, Player* bot, Creature* minion, Unit* unit)
+bool ShamblingUnheld(LkState const& st, ObjectGuid const& guid)
 {
+    return std::none_of(st.adds.begin(), st.adds.end(),
+                        [&](AddInfo const& add) { return add.guid == guid && KillableShambling(add); });
+}
+
+bool MayAttack(LkState const& st, Player* bot, Creature* minion, Unit* unit)
+{
+    LkBotState const* bs = BotOf(st, bot);
     Creature* foe = unit ? unit->ToCreature() : nullptr;
-    if (!foe || !foe->IsAlive() || (bs && bs->brakedAdds.count(foe->GetGUID())) || !bot->IsValidAttackTarget(foe))
+    if (!foe || !foe->IsAlive() || (bs && bs->brakedAdds.count(foe->GetGUID())) ||
+        OpenRedirectOn(st, bot) == foe->GetGUID() || !bot->IsValidAttackTarget(foe))
         return false;
 
     switch (foe->GetEntry())
     {
-        case NPC_LK_RAGING_SPIRIT:
         case NPC_LK_SHAMBLING_HORROR:
+            if (ShamblingUnheld(st, foe->GetGUID()))
+                return false;
+            break;
+        case NPC_LK_RAGING_SPIRIT:
         case NPC_LK_DRUDGE_GHOUL:
             break;
         default:
@@ -87,12 +99,11 @@ bool MayAttack(LkBotState const* bs, Player* bot, Creature* minion, Unit* unit)
 Unit* TargetFor(PlayerbotAI* botAI, LkState const& st, Creature* minion)
 {
     Player* bot = botAI->GetBot();
-    LkBotState const* bs = BotOf(st, bot);
     Unit* pick = GetLkTarget(botAI);
-    if (MayAttack(bs, bot, minion, pick))
+    if (MayAttack(st, bot, minion, pick))
         return pick;
 
-    if (MayAttack(bs, bot, minion, minion->GetVictim()))
+    if (MayAttack(st, bot, minion, minion->GetVictim()))
         return minion->GetVictim();
 
     Unit* best = nullptr;
@@ -101,7 +112,7 @@ Unit* TargetFor(PlayerbotAI* botAI, LkState const& st, Creature* minion)
     {
         float const distance = minion->GetExactDist2d(pos);
         Unit* unit = !best || distance < bestDistance ? FoeOf(bot, guid) : nullptr;
-        if (!unit || !MayAttack(bs, bot, minion, unit))
+        if (!unit || !MayAttack(st, bot, minion, unit))
             return;
 
         best = unit;

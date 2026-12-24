@@ -111,6 +111,12 @@ struct TrapInfo
     uint32 seenMs = 0;
 };
 
+struct RedirectDuty
+{
+    ObjectGuid unit;
+    ObjectGuid tank;
+};
+
 struct TauntDuty
 {
     char const* rule = nullptr;
@@ -150,14 +156,11 @@ struct RingPlace
     bool slid = false;
 };
 
-constexpr uint8 NO_WINTER_SEAT = 255;
-
 struct WinterSlot
 {
-    bool ranged = false;
-    uint8 index = 0;
+    uint8 group = 0;
+    uint8 seat = 0;
     bool guard = false;
-    uint8 seat = NO_WINTER_SEAT;
 };
 
 struct LkBotState
@@ -230,6 +233,7 @@ struct LkBotState
 
     ObjectGuid sphereFor;
     Position sphereSpot;
+    bool pileHome = false;
 
     std::unordered_set<ObjectGuid> brakedAdds;
 };
@@ -261,7 +265,6 @@ struct LkState
     bool reachedThree = false;
     uint8 winters = 0;
     bool heroic = false;
-    bool tenNormal = false;
     bool ringStandable = true;
     bool quake = false;
     uint32 quakeMs = 0;
@@ -281,6 +284,9 @@ struct LkState
     std::unordered_map<ObjectGuid, PickupDuty> pickups;
     std::vector<ObjectGuid> spiritTanks;
     std::unordered_map<ObjectGuid, ObjectGuid> spiritTank;
+    std::unordered_map<ObjectGuid, uint8> winterGap;
+    std::unordered_map<ObjectGuid, RedirectDuty> redirects;
+    std::unordered_map<ObjectGuid, uint32> redirected;
 
     std::unordered_set<ObjectGuid> carriers;
     std::unordered_map<ObjectGuid, CureDuty> cures;
@@ -308,9 +314,6 @@ struct LkState
     std::unordered_map<ObjectGuid, uint8> campSeat;
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
     std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
-    uint8 winterNext[2] = {0, 0};
-    uint8 winterSeats = 0;
-    bool winterSeatsOpen = false;
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;

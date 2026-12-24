@@ -14,6 +14,7 @@
 
 #include "Creature.h"
 #include "LichKingHelp.h"
+#include "LichKingRedirects.h"
 #include "LichKingSight.h"
 #include "LichKingSpirits.h"
 #include "LichKingStands.h"
@@ -37,6 +38,8 @@ namespace
 constexpr float VILE_SHOOT_RANGE = 20.0f;
 constexpr float WALKBACK_MIN = 2.0f;
 constexpr float GHOUL_BY_HIM = 15.0f;
+constexpr float SPHERE_DUE = 18.0f;
+constexpr float SPHERE_ANY = 1000.0f;
 
 struct TargetMemo
 {
@@ -91,15 +94,41 @@ Info const* Lowest(std::vector<Info> const& list, std::function<bool(Info const&
     return best;
 }
 
+Unit* OwedShambling(Player* bot, LkState const& st, char const*& rule)
+{
+    ShamblingWork const work = ShamblingsFor(st, bot);
+    AddInfo const* rising = RisingShambling(st, bot, getMSTime());
+    Unit* loose = work.loose ? FoeOf(bot, work.loose->guid) : nullptr;
+    if (loose && (!work.own || bot->IsWithinMeleeRange(loose)))
+    {
+        rule = "loose";
+        return loose;
+    }
+
+    if (Unit* unit = rising ? FoeOf(bot, rising->guid) : nullptr)
+    {
+        rule = "emerge";
+        return unit;
+    }
+
+    Unit* own = work.own ? FoeOf(bot, work.own->guid) : nullptr;
+    rule = own ? "leftover" : rule;
+    return own;
+}
+
 Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& rule)
 {
     rule = "winter";
     bool const ranged = IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot);
     auto const inReach = [&](Position const& pos) { return !ranged || bot->GetExactDist2d(pos) <= RANGED_REACH; };
 
-    if (SpiritTankIndex(st, bot->GetGUID()) >= 0)
+    if (IsSpiritTank(st, bot->GetGUID()))
     {
         ObjectGuid const own = bot->GetGUID();
+        bool const shamblings = own == ShamblingTank(st);
+        if (Unit* unit = shamblings ? OwedShambling(bot, st, rule) : nullptr)
+            return unit;
+
         auto const mine = [&](SpiritInfo const& spirit)
         {
             auto const itr = st.spiritTank.find(spirit.guid);
@@ -116,17 +145,14 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
                 return unit;
             }
 
-        if (own == st.freeTank)
+        AddInfo const* ghoul =
+            shamblings ? Lowest<AddInfo>(st.adds, [](AddInfo const& a)
+                                         { return a.entry == NPC_LK_DRUDGE_GHOUL && a.inCombat; })
+                       : nullptr;
+        if (Unit* unit = ghoul ? FoeOf(bot, ghoul->guid) : nullptr)
         {
-            AddInfo const* add = Lowest<AddInfo>(st.adds, [](AddInfo const& a) { return KillableShambling(a); });
-            if (!add)
-                add = Lowest<AddInfo>(st.adds, [](AddInfo const& a) { return a.inCombat; });
-
-            if (Unit* unit = add ? FoeOf(bot, add->guid) : nullptr)
-            {
-                rule = "leftover";
-                return unit;
-            }
+            rule = "leftover";
+            return unit;
         }
 
         return nullptr;
@@ -142,6 +168,12 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
         return boss;
     }
 
+    if (Unit* unit = RedirectPick(st, bot))
+    {
+        rule = "redirect";
+        return unit;
+    }
+
     LkBotState const* bs = BotOf(st, bot);
     auto const braked = [&](ObjectGuid const& guid) { return bs && bs->brakedAdds.count(guid); };
     auto const take = [&](ObjectGuid const& guid, char const* as) -> Unit*
@@ -150,12 +182,12 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
         rule = unit ? as : rule;
         return unit;
     };
-    auto const sphere = [&]() -> Unit*
+    auto const sphere = [&](float within) -> Unit*
     {
         SphereInfo const* nearest = nullptr;
         for (SphereInfo const& info : st.spheres)
-            if (info.inCombat && inReach(info.pos) && (!nearest || info.toVictim < nearest->toVictim) &&
-                InSight(bot, bot->GetPosition(), info.pos))
+            if (info.inCombat && info.toVictim <= within && inReach(info.pos) &&
+                (!nearest || info.toVictim < nearest->toVictim) && InSight(bot, bot->GetPosition(), info.pos))
                 nearest = &info;
 
         return nearest ? take(nearest->guid, "sphere") : nullptr;
@@ -172,17 +204,17 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
             st.spirits, [&](SpiritInfo const& s) { return s.inCombat && inReach(s.pos) && !braked(s.guid); });
         return info ? take(info->guid, "spirit") : nullptr;
     };
-    auto const leftover = [&]() -> Unit*
+    auto const ghoul = [&]() -> Unit*
     {
-        AddInfo const* add = Lowest<AddInfo>(
-            st.adds, [&](AddInfo const& a) { return a.inCombat && inReach(a.pos) && !braked(a.guid); });
+        AddInfo const* add = Lowest<AddInfo>(st.adds, [&](AddInfo const& a)
+                                             { return a.entry == NPC_LK_DRUDGE_GHOUL && a.inCombat && inReach(a.pos); });
         return add ? take(add->guid, "leftover") : nullptr;
     };
 
     if (!ranged)
     {
-        SpiritInfo const* heldSpirit = HeldSpirit(st);
-        AddInfo const* heldAdd = HeldLeftover(st);
+        SpiritInfo const* heldSpirit = HeldSpirit(st, bot);
+        AddInfo const* heldAdd = HeldLeftover(st, bot);
         for (auto const& held : {std::make_pair(heldSpirit ? heldSpirit->guid : ObjectGuid::Empty, "spirit"),
                                  std::make_pair(heldAdd ? heldAdd->guid : ObjectGuid::Empty, "leftover")})
         {
@@ -198,8 +230,8 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
     }
 
     bool const shamblingFirst = ranged && st.phase == IccLichKingPhaseId::Winter1 && !IsSphereGuard(st, bot);
-    if (ranged && !shamblingFirst)
-        if (Unit* unit = sphere())
+    if (ranged)
+        if (Unit* unit = sphere(shamblingFirst ? SPHERE_DUE : SPHERE_ANY))
             return unit;
 
     if (shamblingFirst)
@@ -212,11 +244,11 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
     if (Unit* unit = shambling())
         return unit;
 
-    if (Unit* unit = leftover())
+    if (Unit* unit = ghoul())
         return unit;
 
     if (shamblingFirst)
-        if (Unit* unit = sphere())
+        if (Unit* unit = sphere(SPHERE_ANY))
             return unit;
 
     if (bs && !bs->brakedAdds.empty())

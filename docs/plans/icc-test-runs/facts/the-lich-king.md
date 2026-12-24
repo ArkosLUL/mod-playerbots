@@ -282,7 +282,7 @@ First: where it is first scheduled and when. Repeat: re-scheduled from its own c
 
 ### Spells
 
-Script spells first, then the spells they trigger, link or force. Radii are DBC values: the real grab runs wider by both units' object size. Cones are the full arc, centred on the caster's facing (a rear cone on its back), `spell_cone` overrides apply to that exact id only, and a front cone also hits anyone inside the caster's boundary radius. `core` lines are every mention of the id under src/server/game (corrections, special cases).
+Script spells first, then the spells they trigger, link or force. Radii are DBC values: the real grab runs wider by both units' object size. Cones are the full arc, centred on the caster's facing (a rear cone on its back), `spell_cone` overrides apply to that exact id only, and a front cone also hits anyone inside the caster's boundary radius. A strip (CONE_LINE in `spell_custom_attr`) runs straight ahead of the caster and reads no angle. `core` lines are every mention of the id under src/server/game (corrections, special cases).
 
 #### BERSERK2 47008 Berserk
 - school physical, cast 0 ms, duration 1800 s
@@ -606,8 +606,8 @@ Ids: 10N 72133, 25N 73788, 10H 73789, 25H 73790
 - school shadow, cast 500 ms, duration 3 s, range 100 yd, stacks 5
 - attributes 0:DO_NOT_SHEATH, 1:NO_REDIRECTION, 1:NO_REFLECTION, 2:IGNORE_LINE_OF_SIGHT, 5:NOT_ON_PLAYER_CONTROLLED_NPC, 6:AI_PRIMARY_RANGED_ATTACK
   - e1 DUMMY, tgt UNIT_TARGET_ENEMY
-  - e2 SCHOOL_DAMAGE, value 10N 2828..3172 / 25N 4713..5287 / 10H 4713..5287 / 25H 7540..8460, tgt UNIT_CONE_ENEMY_104, r 100 yd, cone 25° (spell_cone) in 10N, cone 104° in 25N/10H/25H
-  - e3 APPLY_AURA, PERIODIC_DAMAGE, value 10N 500 / 25N 800 / 10H 800 / 25H 1200, tgt UNIT_CONE_ENEMY_104, r 100 yd, cone 25° (spell_cone) in 10N, cone 104° in 25N/10H/25H, every 1 s
+  - e2 SCHOOL_DAMAGE, value 10N 2828..3172 / 25N 4713..5287 / 10H 4713..5287 / 25H 7540..8460, tgt UNIT_CONE_ENEMY_104, r 100 yd, strip, the caster's plus the target's combat reach each side
+  - e3 APPLY_AURA, PERIODIC_DAMAGE, value 10N 500 / 25N 800 / 10H 800 / 25H 1200, tgt UNIT_CONE_ENEMY_104, r 100 yd, strip, the caster's plus the target's combat reach each side, every 1 s
 - spell_custom_attr CONE_LINE
 
 #### PLAGUE_AVOIDANCE 72846 Plague Avoidance

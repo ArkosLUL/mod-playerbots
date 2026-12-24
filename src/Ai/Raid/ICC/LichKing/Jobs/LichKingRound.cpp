@@ -88,8 +88,6 @@ constexpr float CIRCLE_NEAR = 8.0f;
 constexpr float CIRCLE_REACH = 40.0f;
 constexpr float CIRCLE_GAIN = 12.0f;
 
-constexpr float WINTER_ONE_DEG = 287.0f;
-
 Position StopSpot(RingLine line, uint8 stop)
 {
     size_t const index = stop - 1;
@@ -206,8 +204,7 @@ void UpdatePlaces(LkState& st, Player* bot)
 Position SeatAround(LkState const& st, Player* bot, Position const& centre)
 {
     auto const itr = st.campSeat.find(bot->GetGUID());
-    float const seat = itr != st.campSeat.end() ? static_cast<float>(itr->second) : 0.0f;
-    return PointAt(centre, seat * SEAT_TURN_DEG, SEAT_SPACING * std::sqrt(seat + 0.5f));
+    return SpiralSpot(centre, itr != st.campSeat.end() ? itr->second : 0, SEAT_SPACING);
 }
 
 GameObject* EndCircle(Player* bot)
@@ -299,9 +296,10 @@ bool AtPile(LkState const& st, Position const& pos, float slack)
     return past <= PILE_PAST + slack && std::fabs(dy * std::cos(st.away) - dx * std::sin(st.away)) <= PILE_REACH + slack;
 }
 
-float WinterDeg(LkState const& st, float deg)
+Position SpiralSpot(Position const& centre, uint8 seat, float spacing)
 {
-    return st.phase == IccLichKingPhaseId::Winter1 ? WINTER_ONE_DEG - deg : deg;
+    float const index = static_cast<float>(seat);
+    return PointAt(centre, index * SEAT_TURN_DEG, spacing * std::sqrt(index + 0.5f));
 }
 
 void UpdateRound(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members, uint32 now)
