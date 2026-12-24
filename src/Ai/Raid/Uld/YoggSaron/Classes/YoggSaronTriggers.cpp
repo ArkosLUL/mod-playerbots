@@ -25,6 +25,7 @@
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronPhase3.h"
+#include "YoggSaronPredict.h"
 #include "YoggSaronWalk.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
@@ -1057,6 +1058,19 @@ bool YoggSaronShadowAuraTrigger::IsActive()
     return IsYoggSaronShadowAuraPaladin(bot) &&
            !botAI->HasAura("shadow resistance aura", bot, false, true) &&
            botAI->CanCastSpell("shadow resistance aura", bot);
+}
+
+bool YoggSaronSpikeHealTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return YoggSaronSpikeHealTarget(botAI, bot, answer) != nullptr;
+}
+
+bool YoggSaronHealAheadTrigger::IsActive()
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return YoggSaronHealAheadTarget(botAI, bot, plan, hold) != nullptr;
 }
 
 bool YoggSaronNovaRaidCooldownTrigger::IsActive()

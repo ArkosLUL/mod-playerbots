@@ -17,6 +17,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 #include "YoggSaronCommon.h"
 
 class Player;
@@ -216,6 +217,8 @@ struct YoggSaronEncounterState
     std::unordered_map<ObjectGuid, uint32> obsScanMs;
 
     uint32 tickMs = 0;
+
+    PredictiveHealing::Prediction prediction{"yogg.ahead", "yogg.spike"};
 };
 
 YoggSaronEncounterState const* YoggSaronStateOf(WorldObject const* object);
@@ -235,6 +238,8 @@ void ClaimYoggSaronInterrupt(Player* bot, Unit* caster);
 bool ClaimYoggSaronNovaExternal(PlayerbotAI* botAI);
 bool ClaimYoggSaronNovaWindow(Player* bot);
 bool ClaimYoggSaronSqueezeRescue(PlayerbotAI* botAI, Player* victim);
+void NoteYoggSaronHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan);
+void NoteYoggSaronSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
 
 void YoggSaronTick(PlayerbotAI* botAI);
 }

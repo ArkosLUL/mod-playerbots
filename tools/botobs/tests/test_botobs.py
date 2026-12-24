@@ -696,7 +696,8 @@ class Declarations(unittest.TestCase):
         self.assertIn("yogg.deathray", declared_keys())
 
     def test_both_keys_of_a_prediction_are_events(self):
-        for key in ("lk.ahead", "lk.spike", "thorim.ahead", "thorim.spike", "algalon.ahead", "algalon.spike"):
+        for key in ("lk.ahead", "lk.spike", "thorim.ahead", "thorim.spike", "algalon.ahead", "algalon.spike", "yogg.ahead",
+                    "yogg.spike"):
             self.assertEqual(declared_keys().get(key, ("",))[0], EVENT, key)
 
     def test_a_key_nothing_declares_is_absent(self):

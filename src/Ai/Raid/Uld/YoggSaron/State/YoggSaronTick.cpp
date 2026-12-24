@@ -68,6 +68,7 @@
 #include "YoggSaronRoar.h"
 #include "YoggSaronPortals.h"
 #include "YoggSaronPhase3.h"
+#include "YoggSaronPredict.h"
 #include "YoggSaronBrainLink.h"
 #include "YoggSaronStateWrite.h"
 
@@ -405,6 +406,7 @@ void YoggSaronTick(PlayerbotAI* botAI)
     YoggSaronTickRoar(state, botAI);
     YoggSaronTickBeacon(state, botAI);
     YoggSaronTickTankSaves(state, botAI);
+    YoggSaronTickPrediction(state, botAI);
     YoggSaronNudgeDrainLifeKicker(state, botAI);
     TickYoggSaronObs(state, botAI);
 

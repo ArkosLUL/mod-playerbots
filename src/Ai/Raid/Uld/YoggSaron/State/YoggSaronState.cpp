@@ -243,4 +243,14 @@ bool ClaimYoggSaronSqueezeRescue(PlayerbotAI* botAI, Player* victim)
 
     return true;
 }
+
+void NoteYoggSaronHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan)
+{
+    PredictiveHealing::NoteAheadCast(yoggSaronStates.For(healer->GetInstanceId()).prediction, healer, plan);
+}
+
+void NoteYoggSaronSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer)
+{
+    PredictiveHealing::NoteSpikeCast(yoggSaronStates.For(healer->GetInstanceId()).prediction, healer, answer);
+}
 }
