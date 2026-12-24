@@ -84,20 +84,24 @@ void NoteDrops(FallState& st, Player* bot)
 {
     for (auto itr = st.carried.begin(); itr != st.carried.end();)
     {
-        Player* member = PlayerOf(bot, *itr);
-        if (member && OnValkyr(member))
+        Player* member = ObjectAccessor::GetPlayer(*bot, *itr);
+        bool const here = IccSameInstance(bot, member);
+        if (here && OnValkyr(member))
         {
             ++itr;
             continue;
         }
 
-        if (member && OnPlatform(member))
+        if (here && OnPlatform(member))
         {
             bool const floor = IsLkFloorUnder(member);
-            NoteDerived(member, "lk.drop", floor ? "floor" : "fall");
+            bool const body = !member->IsAlive();
+            NoteDerived(member, "lk.drop", body ? "body" : floor ? "floor" : "fall");
             if (!floor)
+                st.falls[member->GetGUID()] = {member->GetPositionZ(), body};
+
+            if (!floor && !body)
             {
-                st.falls[member->GetGUID()] = {member->GetPositionZ(), false};
                 member->InterruptNonMeleeSpells(true);
                 member->AttackStop();
                 member->GetMotionMaster()->Clear();
