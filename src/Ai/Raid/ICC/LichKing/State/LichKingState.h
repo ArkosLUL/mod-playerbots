@@ -16,6 +16,7 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 
 namespace IccLichKing
 {
@@ -138,53 +139,6 @@ struct PickupDuty
     Position spot;
     bool ground = false;
     bool walk = false;
-};
-
-struct TankHit
-{
-    ObjectGuid by;
-    uint32 inMs = 0;
-    uint32 size = 0;
-};
-
-struct HealGain
-{
-    uint32 inMs = 0;
-    uint32 amount = 0;
-};
-
-struct TankForecast
-{
-    ObjectGuid tank;
-    uint32 health = 0;
-    uint32 maxHealth = 0;
-    uint32 absorb = 0;
-    std::vector<TankHit> hits;
-    std::vector<HealGain> gains;
-    uint32 killSize = 0;
-    uint32 killMs = 0;
-    uint32 shortBy = 0;
-};
-
-struct HealAhead
-{
-    ObjectGuid tank;
-    ObjectGuid target;
-    ObjectGuid by;
-    uint32 spell = 0;
-    uint32 startMs = 0;
-    uint32 size = 0;
-    int32 leftPct = 0;
-    uint32 seenMs = 0;
-    uint32 leftMs = 0;
-};
-
-struct SpikeAnswer
-{
-    ObjectGuid tank;
-    uint32 spell = 0;
-    uint32 killMs = 0;
-    uint32 shortBy = 0;
 };
 
 struct TankSave
@@ -372,12 +326,7 @@ struct LkState
     IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
     std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
 
-    uint32 predictMs = 0;
-    bool predicted = false;
-    std::vector<TankForecast> forecast;
-    std::unordered_map<ObjectGuid, HealAhead> aheads;
-    std::unordered_map<ObjectGuid, HealAhead> aheadCasts;
-    std::unordered_map<ObjectGuid, SpikeAnswer> spikes;
+    PredictiveHealing::Prediction prediction{"lk.ahead", "lk.spike"};
     std::unordered_map<ObjectGuid, TankSave> saves;
     std::unordered_map<ObjectGuid, uint32> savedMs;
     std::unordered_map<ObjectGuid, uint32> saveMissedMs;
@@ -599,8 +548,8 @@ LateState const* LateStateOf(PlayerbotAI* botAI);
 LateState const* LiveLateStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 LateBot const* BotOf(LateState const& st, Player* bot);
 
-bool NoteLkAheadCast(PlayerbotAI* botAI, HealAhead const& cast, HealAhead& last);
-void NoteLkSpikeAnswered(PlayerbotAI* botAI);
+void NoteLkAheadCast(PlayerbotAI* botAI, PredictiveHealing::HealAhead const& plan);
+void NoteLkSpikeCast(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer const& answer);
 void NoteLkTrapDropped(PlayerbotAI* botAI);
 void NoteLkSacrificed(PlayerbotAI* botAI);
 void NoteLkEdgeCast(PlayerbotAI* botAI);

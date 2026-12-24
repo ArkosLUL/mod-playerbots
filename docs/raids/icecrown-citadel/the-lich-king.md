@@ -140,22 +140,15 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   Generic taunts are blocked. A spirit on a human tank stays there. From the intro, bot tanks take
   Defensive Stance, else Dire Bear or Bear Form, above the class stance node, which the raid rows
   outrank.
-- **Predicted hits**, phase one only (`PredictsHits`; plan decision 413): every 50 ms
-  `LichKingPredict` reads, for every tank, a player too, the next swing of him and of each held
-  Shambling off its swing timer, at its maximum after armor and auras, counted as landing.
-  - *Heals ahead* (`lk.ahead`): a tank healer starts its cast heal to land 0.3 s after the next hit,
-    at full health too, whenever the hits before a later heal could land would leave the tank under
-    40% (counting absorbs and every heal under way); it lets go 0.2 s before landing with target and
-    tank at 90% or more and no hit due sooner. By `lk.healer` rank, each counting the ones before
-    it, a tank whose hit no heal follows yet first. A paladin with its Beacon on the tank casts on
-    an Infested member or the lowest other tank. Beacon refreshes and Infest shields go first; so
-    does a non-tank at critical health (low if Infested) without a cast heal under way, one healer
-    each, while the healer's own tank is healed and no tank is about to die.
-    `PlayerbotAI::MarkHealAhead` spares that one cast the full-health interrupt.
-  - *Spikes* (`lk.spike`): a tank a hit within 2.5 s would kill gets the instants, then the fastest
-    heals, of every healer in reach until it lives, each healer once, above the shield blanket; if
-    those fall short, healers drop casts on others, a resurrection excepted. A plague carrier gives
-    only instants, so its walk goes on.
+- **Predicted hits**, phase one only (`PredictsHits`; plan decision 413): `LichKingPredict` runs the
+  shared [predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh) for every
+  tank, a player too, holder and free tank first, on the next swing of him and of each held Shambling.
+  - *Heals ahead* (`lk.ahead`): the tank healers, by `lk.healer` rank. A paladin with its Beacon on the
+    tank casts on an Infested member or the lowest other tank. Beacon refreshes and Infest shields go
+    first; so does a non-tank at critical health (low if Infested), while the healer's own tank is
+    healed.
+  - *Spikes* (`lk.spike`): every healer, above the shield blanket. A plague carrier gives only
+    instants, so its walk goes on.
   - *Saves* (`lk.save`): one at a time on a tank, 1.5 s apart, for a death the heals don't stop, a
     Frenzied Shambling on it, or 15 Plague Siphon stacks on the holder; only for a death in the
     first 10 s. Its weakest own button that covers the shortfall, else Pain Suppression, Hand of

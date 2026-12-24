@@ -131,12 +131,6 @@ Player* StoneSlot(Player* bot, std::vector<Player*> const& members)
 }
 }
 
-bool InHealReach(Player* bot, Player* member)
-{
-    return member == bot ||
-           (bot->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(member));
-}
-
 std::vector<Player*> LkHealerOrder(std::vector<Player*> const& members)
 {
     std::vector<Player*> healers;
@@ -154,15 +148,10 @@ std::vector<Player*> LkHealerOrder(std::vector<Player*> const& members)
     return healers;
 }
 
-bool HoldsLkBeacon(Player* healer, Player* member)
-{
-    return healer->getClass() == CLASS_PALADIN && member->HasAura(SPELL_BEACON_OF_LIGHT, healer->GetGUID());
-}
-
 Player* LkBeaconFeed(LkState const& st, Player* bot)
 {
     Player* holder = PlayerOf(bot, st.holder);
-    if (!holder || !HoldsLkBeacon(bot, holder))
+    if (!holder || !PredictiveHealing::HoldsBeacon(bot, holder))
         return nullptr;
 
     Player* lowest = nullptr;
