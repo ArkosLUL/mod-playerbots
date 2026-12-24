@@ -511,7 +511,16 @@ run no compile check while raids fight.
   43% (45%); leftover Shamblings kill 18 (16). **Back-outs met:** Infest 7.4 deaths a pull
   (over 5.9), paladin mana 14% at phase two's end (under 20%), first wave at 25N 77% (under
   89%). 25N: 0 kills, best 39% (32%), median 47% (44%).
-- Sindragosa, Putricide and Thorim: not read yet; their traces start 2026-12-24 23:36.
+- Sindragosa r34 (against window 215), 25H, 10 valid: 5 kills (10 of 30). A tank dead in one
+  burst in 2 pulls (12 of 30; aim 5), heal under way at 38% of swings and 58% of breaths (30,
+  23; aim 60), needless dodges 3.2 a pull (19.8; aim 5-8), Backlash on others 9.3 (11.4; aim 7-8).
+  No back-out met. 25N, 24 valid: 23 kills, one wipe at 62% not looked into.
+- Putricide r38, 25H, 23 valid: 9 kills (10 of 30), the closest wipe at 0.2%. 25N, 5 valid: 4 kills.
+  His lines in the polish log are not read yet.
+- Thorim r73, repeated from 00:41 with 30 raids, no freeze, 30 valid: 21 hard kills (42 of 60;
+  aim 24), a tank dead in one burst in 16 (33 of 60; aim 8), heal under way at 43% (33; aim
+  60). No back-out met: mana 50 and 33%, raid deaths 0.77 a minute. The heals ahead land
+  but do not stop the bursts: 4 hits in 3.0 s for 77k.
 
 **Window 217** (`9bf26f496`, 2026-12-24), against window 216. World ticks of 2-5 s from
 18:47 to 18:54 spoiled the first round, so every pool was pulled again (28 of 30 valid at
