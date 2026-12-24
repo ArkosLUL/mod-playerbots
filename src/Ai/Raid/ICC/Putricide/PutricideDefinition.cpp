@@ -142,6 +142,7 @@ void DefinePutricide(EncounterBuilder& e)
     e.Block("icc putricide raid cover hold", Role::Any, &IsPpLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("icc putricide hand of protection reserve", Role::Any, &IsPpLive, 0, {"hand of protection on party"});
     e.Block("icc putricide kiter ice block", Role::Any, &IsPpKiter, 0, {"ice block"});
+    e.Block("icc putricide killing spree hold", Role::Dps, &IsPpSpreeHeld, 0, {"killing spree"});
     e.Block("icc putricide speed boost hold", Role::Any, &IsPpLive, 0, {"sprint", "dash"});
     e.Block("icc putricide tank form", Role::Tank, &IsPpLive, 0, {"caster form"});
     e.Block("icc putricide tank defensive hold", Role::Tank, &IsPpTankDefensiveHeld, 0, HeldTankDefensiveNames());

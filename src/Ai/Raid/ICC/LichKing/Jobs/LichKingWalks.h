@@ -28,6 +28,7 @@ bool IsLkStandUrgent(PlayerbotAI* botAI);
 
 bool IsLkLateMovementOwned(PlayerbotAI* botAI);
 bool IsLkLateReachHeld(PlayerbotAI* botAI);
+bool IsLkLateWalkDue(PlayerbotAI* botAI);
 
 bool GetLkDefileWalk(PlayerbotAI* botAI, Position& spot);
 bool GetLkVileWalk(PlayerbotAI* botAI, Position& spot);

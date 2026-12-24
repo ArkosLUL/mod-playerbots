@@ -142,7 +142,7 @@ bool IccLichKingHealAheadTrigger::IsActive()
 {
     PredictiveHealing::HealAhead plan;
     bool hold = false;
-    return GetLkHealAhead(botAI, plan, hold) != nullptr;
+    return GetLkHealAhead(botAI, plan, hold) || (bot->isMoving() && IsLkStackHeldToHeal(botAI));
 }
 
 bool IccLichKingBeaconTrigger::IsActive() { return GetLkBeaconTarget(botAI) != nullptr; }

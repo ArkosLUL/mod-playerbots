@@ -8,7 +8,6 @@
 
 #include "Creature.h"
 #include "Halion.h"
-#include "RSCheats.h"
 #include "RSEncounterGate.h"
 #include "RaidObs.h"
 #include "ScriptMgr.h"
@@ -26,7 +25,6 @@ public:
             return;
 
         RsHalion::OnHalionCreatureUpdate(creature);
-        RsCheatOnCreatureUpdate(creature);
     }
 };
 }

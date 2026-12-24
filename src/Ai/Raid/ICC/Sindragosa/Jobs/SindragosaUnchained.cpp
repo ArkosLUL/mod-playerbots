@@ -36,6 +36,9 @@ constexpr uint32 UNCHAINED_LAST_STACKS = 2;
 constexpr uint32 UNCHAINED_LAST_HEALER_STACKS = 4;
 constexpr uint32 UNCHAINED_LAST_SHARED_STACKS = 2;
 constexpr float UNCHAINED_FREE_PCT = 5.0f;
+constexpr float UNCHAINED_OUT_PCT = 7.0f;
+static_assert(UNCHAINED_OUT_PCT > UNCHAINED_FREE_PCT, "a damage dealer has to be out before it casts freely");
+constexpr float UNCHAINED_STOP_PCT = 37.0f;
 constexpr float UNCHAINED_CAST_REACH = 50.0f;
 constexpr uint32 CHILLED_STOP_STACKS = 6;
 constexpr uint32 CHILLED_STOP_LAST = 4;
@@ -88,6 +91,11 @@ bool FreeCasting(Unit const* boss)
     return PhaseOf(boss) == IccSindragosaPhaseId::Last && boss->GetHealthPct() < UNCHAINED_FREE_PCT;
 }
 
+bool LastPhaseNear(SgState const& st, Unit const* boss)
+{
+    return st.phase == IccSindragosaPhaseId::Ground && boss->GetHealthPct() <= UNCHAINED_STOP_PCT;
+}
+
 bool SpellReady(Player* bot, uint32 spellId)
 {
     return bot->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId);
@@ -129,9 +137,21 @@ void UpdatePurge(SgBotState& bs, Player* bot, Unit* boss, bool cloak)
     bs.purge = cloak ? SPELL_SG_CLOAK_OF_SHADOWS : LastPhasePurge(bs, bot, boss);
 }
 
+bool FarShadowStands(SgState const& st) { return st.phase == IccSindragosaPhaseId::Last && st.stands.farValid; }
+bool InFarShadow(SgState const& st, uint16 slot) { return slot == LAST_RAID_SLOT && FarShadowStands(st); }
+bool FarHides(SgState const& st, uint16 slot) { return InFarShadow(st, slot) && !st.stands.farSeen; }
+
+float CrowdReach(SgState const& st, Player* bot)
+{
+    if (!HealsFromPlace(st, bot))
+        return BACKLASH_KEEP;
+
+    return InFarShadow(st, st.unchained.at(bot->GetGUID())) ? FAR_CROWD : CARRIER_CROWD;
+}
+
 bool Crowded(SgState const& st, Player* bot)
 {
-    float const keep = HealsFromPlace(st, bot) ? CARRIER_CROWD : BACKLASH_KEEP;
+    float const keep = CrowdReach(st, bot);
     return std::any_of(st.nonCarriers.begin(), st.nonCarriers.end(),
                        [&](Position const& pos) { return bot->GetExactDist2d(pos) <= keep; });
 }
@@ -145,10 +165,6 @@ bool NearCarrier(SgState const& st, Player* bot)
                                   bot->GetExactDist2d(carrier.second) <= CARRIER_CROWD;
                        });
 }
-
-bool FarShadowStands(SgState const& st) { return st.phase == IccSindragosaPhaseId::Last && st.stands.farValid; }
-bool InFarShadow(SgState const& st, uint16 slot) { return slot == LAST_RAID_SLOT && FarShadowStands(st); }
-bool FarHides(SgState const& st, uint16 slot) { return InFarShadow(st, slot) && !st.stands.farSeen; }
 
 bool CarrierSpotOf(SgState const& st, ObjectGuid const& guid, uint16 slot, Position& out)
 {
@@ -586,6 +602,8 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
     }
 
     bool const air = st.phase == IccSindragosaPhaseId::Air;
+    bool const last = st.phase == IccSindragosaPhaseId::Last;
+    bool const dealersStay = last && boss->GetHealthPct() >= UNCHAINED_OUT_PCT;
     std::vector<Position> const raid = UnchainedRaidSpots(st);
     UpdateCarrierSpots(st, bot, raid);
 
@@ -604,12 +622,12 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         auto const relay = relaying.find(guid);
         bool const shaky = unstable.count(guid) != 0;
         bool const settled = !shaky && st.unchainedNear.erase(guid) != 0;
-        bool const shut = relay == relaying.end() && ShutSlot(st, itr->second, false);
+        bool const idle = relay == relaying.end() && (dealersStay || ShutSlot(st, itr->second, false));
         bool const waits =
-            !air && !shut && relay == relaying.end() && itr->second != CARRIER_PARK && waiting.count(guid) != 0;
+            !air && !idle && relay == relaying.end() && itr->second != CARRIER_PARK && waiting.count(guid) != 0;
         bool const keeps = relay != relaying.end()
                                ? !shaky && KeepsHealPlace(st, relay->second, itr->second, boss)
-                               : !shut && (!settled || KeepsSlot(st, guid, itr->second, healing.count(guid) != 0));
+                               : !idle && (!settled || KeepsSlot(st, guid, itr->second, healing.count(guid) != 0));
         bool const carries = !air && roster.count(guid) && keeps;
         if (shaky || waits || carries)
         {
@@ -654,12 +672,14 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
             st.unchained[member->GetGUID()] = static_cast<uint16>(slot);
     };
 
-    if (st.phase == IccSindragosaPhaseId::Last)
+    if (last)
         RelayHealers(st, healers, boss, now);
-
-    for (Player* member : healers)
-        if (!Relays(st, member))
+    else
+        for (Player* member : healers)
             assign(member, true);
+
+    if (dealersStay)
+        return;
 
     for (Player* member : others)
         assign(member, false);
@@ -678,8 +698,9 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
         bool const waits = bs && bs->unchainedWait;
         bool const latched = (bs && bs->unchainedLatch) || AtMostInstability(st, member, last);
         bool const silent = Relays(st, member) ? latched || RelayStops(st, member, boss, now) : last;
-        bool const stops = IsHeroic(member) ? silent || st.gripStop || air || waits || Crowded(st, member)
-                                            : last && latched;
+        bool const stops = IsHeroic(member)
+                               ? silent || st.gripStop || air || waits || LastPhaseNear(st, boss) || Crowded(st, member)
+                               : last && latched;
         if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) || !stops)
             continue;
 
@@ -705,7 +726,7 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const crowded = heroic && (carrier || instability) && Crowded(st, bot);
     bool const relays = Relays(st, bot);
     bool const stop = heroic && ((last && !relays) || st.gripStop || st.phase == IccSindragosaPhaseId::Air ||
-                                 (relays && carrier && RelayStops(st, bot, boss, now)));
+                                 LastPhaseNear(st, boss) || (relays && carrier && RelayStops(st, bot, boss, now)));
     bs.unchainedHeld = live && !FreeCasting(boss) &&
                        (bs.unchainedLatch || crowded || bs.unchainedWait || (stop && (carrier || instability)));
 

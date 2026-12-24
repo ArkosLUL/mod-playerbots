@@ -160,14 +160,28 @@ float QueuedSwingFactor(Creature* unit)
     return 1.0f;
 }
 
-void AddHandSwings(TankForecast& forecast, Attacker const& attacker, Player* tank, WeaponAttackType hand)
+bool RestartsSwing(Spell* cast)
 {
-    Creature* unit = attacker.unit;
+    return cast->getState() == SPELL_STATE_PREPARING && cast->IsAutoActionResetSpell() &&
+           !cast->GetSpellInfo()->HasAttribute(SPELL_ATTR2_DO_NOT_RESET_COMBAT_TIMERS);
+}
+
+uint32 NextSwingMs(Creature* unit, uint32 period, WeaponAttackType hand)
+{
     uint32 inMs = static_cast<uint32>(std::max(0, static_cast<int32>(unit->getAttackTimer(hand))));
     for (CurrentSpellTypes const slot : {CURRENT_GENERIC_SPELL, CURRENT_CHANNELED_SPELL})
         if (Spell* cast = unit->GetCurrentSpell(slot))
-            inMs = std::max(inMs, CastLeftMs(cast));
+            inMs = std::max(inMs, CastLeftMs(cast) + (RestartsSwing(cast) ? period : 0));
 
+    return inMs;
+}
+
+void AddHandSwings(TankForecast& forecast, Attacker const& attacker, Player* tank, WeaponAttackType hand)
+{
+    Creature* unit = attacker.unit;
+    uint32 const period =
+        static_cast<uint32>(unit->GetFloatValue(static_cast<uint16>(UNIT_FIELD_BASEATTACKTIME) + hand));
+    uint32 const inMs = NextSwingMs(unit, period, hand);
     if (inMs > FORECAST_MS)
         return;
 
@@ -175,8 +189,6 @@ void AddHandSwings(TankForecast& forecast, Attacker const& attacker, Player* tan
     float const queued = hand == BASE_ATTACK ? QueuedSwingFactor(unit) : 1.0f;
     forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * queued), false});
 
-    uint32 const period =
-        static_cast<uint32>(unit->GetFloatValue(static_cast<uint16>(UNIT_FIELD_BASEATTACKTIME) + hand));
     uint32 const share = static_cast<uint32>(size * attacker.laterShare);
     if (!period || !share)
         return;

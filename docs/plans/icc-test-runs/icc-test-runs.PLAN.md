@@ -471,9 +471,10 @@ with the setting on, through `compose.build.yml` in the core's
 kill off) and is done. **One more round ordered** (2026-12-24): 414 and 415, as Malygos r3,
 Putricide r38, one lane that moves the prediction into shared code with Thorim r73 on it
 ([g-predict.PLAN.md](g-predict.PLAN.md)), then the Lich King r43 (with 416), Sindragosa
-r34 and one lane for Algalon r52, Yogg-Saron r1 and Anub'arak r44 on top of it. Then window
-218 on all eight, the 25H recordings of the Lich King, Putricide and Sindragosa (408), one
-report, and stop.
+r34 and one lane for Algalon r52, Yogg-Saron r1 and Anub'arak r44 on top of it. **Joined
+the same evening** by Blood-Queen r22 (417), Rotface r15 (418) and Yogg-Saron r2 (419).
+Then window 218 on all ten, the 25H recordings of the Lich King, Putricide and Sindragosa
+(408), window 219 on Yogg-Saron with no Keeper, one report, and stop.
 **Window 217** (`9bf26f496`, 2026-12-24), against window 216. World ticks of 2-5 s from
 18:47 to 18:54 spoiled the first round, so every pool was pulled again (28 of 30 valid at
 25H, 30 at 25N, 30 Malygos). Not the build: 85 raids ran without one afterwards.
@@ -4214,6 +4215,40 @@ proposal of the study is agreed.
     - Judge at 25H: one freed in 90% of first waves (25 of 59), two in half of them (7),
       5 players a pull or fewer over the edge (8.0). Back out at 25N if fewer than 145 of 163
       are freed in the first wave.
+
+417. **Blood-Queen: a shorter way to the bite and the Pact** (2026-12-24, the user: "The bot
+    that will be kissed should walk towards the kisser so this happens faster" and "Wouldn't
+    it be better if they calculate the place where they can all meet in shortest time?",
+    then "Yes"). For r22, every size, measured on her 61 newest pulls:
+    - (a) **The bite's target walks to the biter** just before the biter's frenzy is due (60 s
+      after its last bite at 25, 75 s at 10), so the biter deals damage until then and bites
+      almost at once. Today it waits, and the biter walks 22 yd, 3.1 s from the frenzy to the
+      bite. How early it leaves: lane may tune. A real player picked as target is walked to,
+      as today.
+    - (b) **Pact members meet where the longest of their walks is shortest**, among places that
+      hit no more raid members than today's fixed one, 6 yd south of the room's centre, and
+      clear of Swarming Shadows. Replay of 270 heroic Pacts: 3.1 s and 23 hits on others
+      today; the shortest walk alone 1.8 s and 19; with the limit on hits 1.9 s and 17.
+418. **Rotface: half the walking** (2026-12-24, the user: "Can you investigate unnecessary
+    dodges/walking? My gut feeling tells me there is a lot we can optimize", then "Yes" to
+    all five). For r15, every size; reopens him (191). At 25H ranged walk 29% of the fight
+    and healers 27%, only 5-8% of it a dodge; aim about 15% (estimate).
+    - (a) After a dodge a bot stays at its new place while that is dry, in range and far
+      enough from others, instead of walking 11 yd back, 145 times a pull. The 8 yd spacing
+      is for Vile Gas, which exists only on heroic.
+    - (b) No more changes between a normal and a spare place (about 105 a pull).
+    - (c) Out of a flood toward the quarter that just dried: a third of the walks now end in
+      the one that floods next.
+    - (d) At the pull, the first free place in range, not a fixed one 42 yd away.
+    - (e) The 25N fault: 6-8 ranged change places about 5 times a second for long stretches.
+    - His tank stays where he is: of melee white hits he parries 0.4% and dodges 0.2%.
+419. **Yogg-Saron with no Keeper** (2026-12-24, the user: "work on our current Yogg-Saron
+    strategy with the goal of beating him without any keepers", then "Yes to 3 questions but
+    also include other suggestions from 0 light research"). Proposals 1 to 4 of
+    [yogg-zero-light](../yogg-zero-light/yogg-zero-light.PLAN.md) go into r2, for every
+    Keeper count; 5, Army of the Dead kept for the end, only if 3 isn't enough, as it says
+    there. The user's own remark, "bots don't move sideways in illusion room", is proposal 2.
+    Window 218 pulls him with Freya, the one after it with no Keeper, in a DC row of its own.
 
 ## Facts
 

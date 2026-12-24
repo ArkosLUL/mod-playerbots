@@ -67,7 +67,6 @@ constexpr float FM_ROOM = 40.0f;
 constexpr float DEFILE_RADIUS_PER_SCALE = 10.0f;
 constexpr float SIPHON_Z = 850.0f;
 constexpr float SIPHON_RANGE = 20.0f;
-constexpr float HEROIC_DROP_PCT = 50.0f;
 constexpr float HELD_SLACK = 8.0f;
 constexpr uint32 SPIRIT_SETTLE_MS = 3000;
 constexpr uint32 SHAMBLING_SETTLE_MS = 3000;

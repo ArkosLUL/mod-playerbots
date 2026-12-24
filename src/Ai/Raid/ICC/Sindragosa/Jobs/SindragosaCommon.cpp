@@ -148,10 +148,12 @@ uint32 BuffetStacks(Player* member, Unit* boss)
     return member->GetAuraCount(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_MYSTIC_BUFFET, boss));
 }
 
-bool CastingBreath(Unit* boss)
+Spell* BreathCast(Unit* boss)
 {
-    return boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_FROST_BREATH, boss)) ||
-           boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_FROST_BREATH_LAST, boss));
+    Spell* ground = boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_FROST_BREATH, boss));
+    return ground ? ground
+                  : boss->FindCurrentSpellBySpellId(
+                        sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_FROST_BREATH_LAST, boss));
 }
 
 Spell* ColdCast(Unit* boss)

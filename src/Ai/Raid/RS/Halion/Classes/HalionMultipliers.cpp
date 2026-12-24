@@ -1,0 +1,67 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "HalionMultipliers.h"
+
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "HalionCarriers.h"
+#include "HalionTanks.h"
+#include "HalionThreat.h"
+#include "PaladinActions.h"
+#include "Playerbots.h"
+#include "PriestActions.h"
+#include "RaidCombatHelpers.h"
+#include "RaidRedirectThreat.h"
+
+using namespace RsHalion;
+
+namespace
+{
+constexpr float DRAGON_SPLASH_REACH = 30.0f;
+
+bool CastsExternal(Action* action)
+{
+    return dynamic_cast<CastPainSuppressionOnPartyAction*>(action) ||
+           dynamic_cast<CastGuardianSpiritOnPartyAction*>(action) ||
+           dynamic_cast<CastHandOfSacrificeOnPartyAction*>(action);
+}
+
+bool Cures(Action* action)
+{
+    return dynamic_cast<CurePartyMemberAction*>(action) || dynamic_cast<CastCureSpellAction*>(action);
+}
+}
+
+float RsHalionHoldMultiplier::GetValue(Action* action)
+{
+    if (!action || dynamic_cast<RaidRedirectThreatAction*>(action))
+        return 1.0f;
+
+    Creature* dragon = GetHalionHeldDragon(botAI);
+    if (!dragon || !EncounterHelpers::IsDpsHoldCandidate(bot, action))
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    if (!target)
+        target = AI_VALUE(Unit*, "current target");
+
+    bool const atDragon = !target || target == dragon ||
+                          (IsRaidAreaDamage(botAI, action, _splash) && target->GetExactDist2d(dragon) <= DRAGON_SPLASH_REACH);
+    return atDragon ? EncounterHelpers::GetDpsHoldValue(bot, action) : 1.0f;
+}
+
+float RsHalionHelpMultiplier::GetValue(Action* action)
+{
+    if (!action)
+        return 1.0f;
+
+    if (Cures(action))
+        return IsHalionCureEarly(botAI, action->GetTarget()) ? 0.0f : 1.0f;
+
+    Unit* target = CastsExternal(action) ? action->GetTarget() : nullptr;
+    return target && target->ToPlayer() && HasExternal(target->ToPlayer()) ? 0.0f : 1.0f;
+}

@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ICCACTIONS_LICHKINGLATE_H
 #define PLAYERBOTS_ICCACTIONS_LICHKINGLATE_H
 
+#include <unordered_map>
+
 #include "Action.h"
 #include "LichKingActions.h"
 
@@ -80,6 +82,18 @@ public:
 
     IccLichKingEdgeCastAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
+};
+
+class IccLichKingValkyrBurstAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lich king valkyr burst";
+
+    IccLichKingValkyrBurstAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+
+private:
+    std::unordered_map<char const*, uint32> _usedMs;
 };
 
 class IccLichKingVileSacrificeAction : public Action

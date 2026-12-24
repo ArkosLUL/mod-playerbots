@@ -141,6 +141,18 @@ void NoteSgLeapFailed(PlayerbotAI* botAI)
         bs->coldLeapFailed = true;
 }
 
+void NoteSgHealAhead(PlayerbotAI* botAI, PredictiveHealing::HealAhead const& plan)
+{
+    if (SgState* st = sgStates.Find(botAI->GetBot()->GetInstanceId()))
+        PredictiveHealing::NoteAheadCast(st->prediction, botAI->GetBot(), plan);
+}
+
+void NoteSgSpikeHeal(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (SgState* st = sgStates.Find(botAI->GetBot()->GetInstanceId()))
+        PredictiveHealing::NoteSpikeCast(st->prediction, botAI->GetBot(), answer);
+}
+
 void SetSgWalkBooked(PlayerbotAI* botAI, Position const& spot)
 {
     if (SgBotState* bs = MutableBotOf(botAI))

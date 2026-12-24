@@ -104,6 +104,7 @@ void DefineLichKing(EncounterBuilder& e)
                    });
     e.Node<IccLichKingBeaconTrigger, IccLichKingBeaconAction>(ACTION_RAID + 1.75f);
     e.Node<IccLichKingSplitHealTrigger, IccLichKingSplitHealAction>(ACTION_RAID + 1.5f);
+    e.Node<IccLichKingValkyrBurstTrigger, IccLichKingValkyrBurstAction>(ACTION_RAID + 1.25f);
     e.Node<IccLichKingBrakeTrigger, IccLichKingBrakeStopAction>(ACTION_RAID + 1);
     e.BetweenPulls(&OnFrozenThrone,
                    [](EncounterBuilder& s)

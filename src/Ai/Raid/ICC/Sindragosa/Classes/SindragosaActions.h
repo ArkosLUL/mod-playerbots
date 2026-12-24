@@ -197,6 +197,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccSindragosaSpikeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa spike heal";
+
+    IccSindragosaSpikeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccSindragosaHealAheadAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc sindragosa heal ahead";
+
+    IccSindragosaHealAheadAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccSindragosaHealAction : public Action
 {
 public:

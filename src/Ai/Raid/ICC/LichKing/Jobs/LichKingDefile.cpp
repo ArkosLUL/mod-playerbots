@@ -49,6 +49,8 @@ constexpr uint32 VALKYR_FIRST_MS = 20000;
 constexpr uint32 VALKYR_EVERY_MS = 45000;
 constexpr int32 VALKYR_PUSHED_MS = 5000;
 constexpr int32 VALKYR_TOO_CLOSE_MS = 3500;
+constexpr int32 GRAB_LEAD_MS = 5000;
+constexpr int32 GRAB_TAIL_MS = 6000;
 constexpr int32 DEFILE_AFTER_VALKYR_25_MS = 5000;
 constexpr int32 DEFILE_AFTER_VALKYR_10_MS = 4000;
 constexpr int32 PRESPREAD_LEAD_MS = 3000;
@@ -145,12 +147,6 @@ bool FindClearSpot(LateState const& st, Player* bot, Player* target, Position co
     Accept const accept = [&](Position const& p)
     { return SegmentClear(st.puddles, from, p, &from) && PlatformAccepts(bot, p); };
     return Sweep(from, circles, DEFILE_CLEAR_SWEEP, SWEEP_STEP, accept, prefer, FloorZ(), out);
-}
-
-Creature* BucketCarrier(LateState const& st, Player* bot)
-{
-    auto const bucket = st.bucket.find(bot->GetGUID());
-    return bucket == st.bucket.end() ? nullptr : CarrierOf(st, bot, bucket->second);
 }
 
 bool SpreadSpot(LateState const& st, Player* bot, Creature* carrier, Position const* landing, Position& out)
@@ -354,6 +350,15 @@ void DetectDefileCast(LateState& st, Player* bot, uint32 now)
     st.defileActive = st.defileTarget && getMSTimeDiff(st.defileCastMs, now) <= window;
 }
 
+bool ValkyrGrabDue(LateState const& st, uint32 now)
+{
+    if (!st.valkyrDueMs)
+        return false;
+
+    int32 const left = Ahead(now, st.valkyrDueMs);
+    return left <= GRAB_LEAD_MS || left >= static_cast<int32>(VALKYR_EVERY_MS) - GRAB_TAIL_MS;
+}
+
 void UpdateDefileDue(LateState& st, Player* bot, IccLichKingPhaseId phase, uint32 now)
 {
     if (phase == IccLichKingPhaseId::Frostmourne)
@@ -434,7 +439,7 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
             }
 
             Position const landing = st.defileRunValid ? st.defileRunSpot : target->GetPosition();
-            Creature* carrier = BucketCarrier(st, bot);
+            Creature* carrier = FocusFor(st, bot);
             if (bs.defileFor != st.defileCastMs && Spreads(st, bs, bot, carrier) &&
                 SpreadSpot(st, bot, carrier, &landing, bs.defileSpot))
             {
@@ -470,7 +475,7 @@ bool DefileWalk(LateState& st, LateBot& bs, Player* bot, Position const* prefer,
     }
     else if (st.preSpread)
     {
-        Creature* carrier = BucketCarrier(st, bot);
+        Creature* carrier = FocusFor(st, bot);
         if (Spreads(st, bs, bot, carrier) && SpreadSpot(st, bot, carrier, nullptr, bs.preSpreadSpot))
         {
             kind = LateWalkKind::DefileSpread;

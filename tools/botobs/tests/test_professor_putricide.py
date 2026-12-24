@@ -739,7 +739,20 @@ class Steps(unittest.TestCase):
             "       3  melee   dodge / reach melee\n"
             "\n"
             "  streaks of 3+: 1, 1 bot-seconds\n"
-            "     0:10.600  Shiv           3 in 1.2 s\n"))
+            "     0:10.600  Shiv           3 in 1.2 s\n"
+            "\n"
+            "  slimes waded in one go with no dry way round: 0 by 0 bot(s); places left as the slimes closed round "
+            "them: 0\n"))
+
+    def test_section_counts_wades_and_closing_places(self):
+        records = paced(*self.STREAK) + [note(12000, SHIV, "pp.wade", "1"), note(15000, SHIV, "pp.wade", "0"),
+                                         note(15000, MEND, "pp.place", "closing 9 #2")]
+        self.assertIn("waded in one go with no dry way round: 1 by 1 bot(s); places left as the slimes closed round "
+                      "them: 1\n", printed(pp.show_steps, load(records)))
+
+    def test_turns_without_the_dodge_are_no_slime_turns(self):
+        swapped = [(when, x, "icc putricide stand" if by == "icc putricide dodge" else by) for when, x, by in self.STREAK]
+        self.assertFalse(pp.step_rows(load(paced(*swapped)))["flips"])
 
     def test_guide_sums_the_streaks(self):
         self.assertEqual(pp.guide_steps(load(paced(*self.STREAK))),
@@ -1119,11 +1132,12 @@ class Guide(unittest.TestCase):
             "    374 raid stacked on the wall  FAIL  [every living bot but his target and the driver within 2 yd of W "
             "at the pull and in 90%+ of snapshots until the first slime lands, no Disengage or Blink] 0 of 2 on W at "
             "the pull, 0% of their snapshots to it; no slime landed; 0 Disengage(s) or Blink(s)\n"
-            "    374 first slimes on the wall  n/a   [both within 8 yd of W] no slime landed\n"
+            "    374 first slimes on the wall  n/a   [both within 8 yd of W, one drawn by a tank or the driver aside] "
+            "no slime landed\n"
             "    364 first damage              n/a   [damage dealer bots' first damage a median 4.5 s or less into the "
             "pull] no damage dealer bot hit anything in the pull's first 30 s\n"
-            "    tank first at the pull        n/a   [his first target in the pull a tank, not a pet] no target of his "
-            "seen in the pull's first 30 s\n"
+            "    tank first at the pull        n/a   [his first target in the pull a tank, or one within 3 s before he "
+            "hits anyone, never a pet] no target of his seen in the pull's first 30 s\n"
             "    242 slash while eating        n/a   [80%+ of eats with its target in reach (5.5 yd for an add, 8 for "
             "him) slash within 1 s] no Eat Ooze cast\n"
             "    303 no heroic ooze spit       pass  [on heroic, no Regurgitated Ooze on a green ooze in phase 1, his "
@@ -1131,8 +1145,9 @@ class Guide(unittest.TestCase):
             "at 80%\n"
             "    377 places kept at 35%        n/a   [at the heroic 35% transition's first ooze pick, the ranged and "
             "healers a median 20+ yd from his table] no ooze pick seen after 35%\n"
-            "    237 cloud kited through       n/a   [each heroic transition's first kiter within 10 yd of the ooze's "
-            "target before it erupts] 80% no bloat, 35% no bloat\n"
+            "    414 kiter off the ooze group  pass  [no kiter over 1 s within 15 yd of another's ooze target from 3 s "
+            "in, none walking at its cloud from under 30 yd or hit by an eruption] 0 of 2 chase(s) over 1 s within 15 yd "
+            "of an ooze's target, 0 s in all; 0 with a walk at the cloud; 0 eruption hit(s) on a kiter\n"
             "    237 melee off a picking cloud n/a   [no melee hit 2.5-3 s into a heroic pick; every melee bot within "
             "15 yd of a transition's new cloud hits it in its first 1.5 s] no Gaseous Bloat cast\n"
             "    ooze stack on the table side  pass  [median under 45 deg off the table side] median 0 deg off the "
@@ -1141,8 +1156,8 @@ class Guide(unittest.TestCase):
             "missed 2 living healer bots\n"
             "    stack out of blasts and goo   n/a   [no Choking Gas Explosion or Malleable Goo on a bot stacked on an "
             "ooze's victim] no Choking Gas Explosion or Malleable Goo hit a player\n"
-            "    239 phase 3 by his table      n/a   [his first swing 10+ s after 35% within 10 yd of his table, then "
-            "50%+ within 30 yd until a puddle comes within 11 yd of it] no swing of his from 10 s after 35%\n"
+            "    239 phase 3 by his table      n/a   [on heroic his first swing 10+ s after 35% within 10 yd of his "
+            "table, then 50%+ within 30 yd until a puddle comes within 11 yd of it] no swing of his from 10 s after 35%\n"
             "    239 Pain Suppression share    n/a   [no share taunt bare while a discipline priest bot had Pain "
             "Suppression free] no share taunt\n"
             "    380 phase 3 without a stack   n/a   [on heroic, no Unbound Plague death from 35%] no swing of his from "
@@ -1158,7 +1173,7 @@ class Guide(unittest.TestCase):
             "    plague holders healed         pass  [no Mutated Plague holding ends in a death] 0 of 3 holding(s) "
             "ended in a death; 0 healer(s) put a holder first\n"
             "    pets share the eruption       n/a   [pets sent on 50%+ of erupting oozes] no hunter or warlock bot\n"
-            "    343 boosts on a near cloud    n/a   [every Nitro Boosts, Sprint or Dash on a kiter with its cloud 16 yd "
+            "    343 boosts on a near cloud    n/a   [every Nitro Boosts, Sprint or Dash on a kiter with its cloud 20 yd "
             "or less off] no Nitro Boosts, Sprint or Dash used\n"
             "    Hand of Protection on shares  n/a   [no share taunt bare while a paladin bot's hand was free] no "
             "share taunt\n"
@@ -1483,6 +1498,9 @@ class Guide(unittest.TestCase):
                          ("pass", "2 of 2 on W at the pull, 100% of their snapshots to it; the first slime at 11.0 s; "
                                   "0 Disengage(s) or Blink(s)"))
         self.assertEqual(pp.guide_first_slimes(load(bare + pair + held)), ("FAIL", "2 slime(s) 1 and 19 yd off W"))
+        tanked = [snap(9000, (BULWARK, 4381.0, 3230.0))]
+        self.assertEqual(pp.guide_first_slimes(load(bare + pair + held + tanked)),
+                         ("pass", "2 slime(s) 1 and 19 (a tank's or the driver's) yd off W"))
         jumped = [cast(9000, ARCANE, 781), cast(12000, ARCANE, 781)]
         self.assertEqual(pp.wall_rows(load(bare + pair + held + jumped))["jumps"], 1)
         self.assertEqual(pp.guide_wall_stack(load(bare + pair + held + jumped))[0], "FAIL")
@@ -1524,19 +1542,39 @@ class Guide(unittest.TestCase):
                          ("pass", "Bulwark (tank) at 0.5 s"))
         self.assertEqual(pp.guide_first_target(load(bare + [aimed(500, felguard), aimed(2500, BULWARK)])),
                          ("FAIL", "Felguard (Arcane) (pet) at 0.5 s"))
+        drawn = bare + [aimed(300, MEND), aimed(1200, BULWARK)]
+        self.assertEqual(pp.guide_first_target(load(drawn)),
+                         ("pass", "Mend (heal) at 0.3 s, a tank from 1.2 s, 0 hit(s) on others before"))
+        self.assertEqual(pp.guide_first_target(load(drawn + [hit(900, MEND, 0, PUTRICIDE, 6000)]))[0], "FAIL")
+        self.assertEqual(pp.guide_first_target(load(bare + [aimed(300, MEND), aimed(4000, BULWARK)]))[0], "FAIL")
         self.assertEqual(pp.guide_first_target(load(bare + [aimed(-500, BULWARK)])),
                          ("n/a", "no target of his seen in the pull's first 30 s"))
 
-    def test_transition_kiter_passes_the_ooze_stack(self):
-        def kited(kiter_y: float) -> list[dict]:
-            return pull() + [aura(92000, SHIV, 72455, CLOUD, stacks=10), aura(110000, SHIV, 72455, CLOUD, removed=1),
-                             aura(94000, MEND, 72836, OOZE), aura(100000, MEND, 72836, OOZE, removed=1),
-                             hit(100000, MEND, 72625, OOZE, 9000), snap(95000, (SHIV, 4356.0, kiter_y),
-                                                                        (MEND, 4356.0, 3232.0))]
-        self.assertEqual(pp.guide_kite_through(load(kited(3240.0))),
-                         ("pass", "80% Shiv came 8 yd from the ooze's target, 35% no bloat"))
-        self.assertEqual(pp.guide_kite_through(load(kited(3260.0))),
-                         ("FAIL", "80% Shiv came 28 yd from the ooze's target, 35% no bloat"))
+    def test_kiter_keeps_off_the_ooze_group_and_never_turns_at_the_cloud(self):
+        def kited(kiter_y: float, *extra: dict, diff: int = 3) -> list[dict]:
+            records = [rec for rec in pull(diff=diff) if rec.get("sp") != 72455 and rec["e"] not in ("snap", "move")]
+            steps = [snap(96000 + 400 * step, (SHIV, 4356.0, kiter_y), (MEND, 4356.0, 3232.0), (CLOUD, 4376.0, kiter_y))
+                     for step in range(5)]
+            return records + [aura(92000, SHIV, 72455, CLOUD, stacks=10),
+                              aura(110000, SHIV, 72455, CLOUD, removed=1),
+                              aura(94000, MEND, 72836, OOZE), aura(100000, MEND, 72836, OOZE, removed=1),
+                              *steps, *extra]
+
+        def leg(x: float) -> dict:
+            return {**walk(97700, SHIV, "icc putricide kite"), "x": x, "y": 3250.0}
+
+        far = ("pass", "0 of 1 chase(s) over 1 s within 15 yd of an ooze's target, 0 s in all; 0 with a walk at the "
+                       "cloud; 0 eruption hit(s) on a kiter")
+        self.assertEqual(pp.guide_kite_clear(load(kited(3250.0, leg(4348.0)))), far)
+        self.assertEqual(pp.guide_kite_clear(load(kited(3250.0, leg(4348.0), diff=1))), far)
+        self.assertEqual(pp.guide_kite_clear(load(kited(3240.0))),
+                         ("FAIL", "1 of 1 chase(s) over 1 s within 15 yd of an ooze's target, 2 s in all; 0 with a walk "
+                                  "at the cloud; 0 eruption hit(s) on a kiter"))
+        self.assertEqual(pp.guide_kite_clear(load(kited(3250.0, leg(4364.0))))[1].split("; ")[1],
+                         "1 with a walk at the cloud")
+        self.assertEqual(pp.guide_kite_clear(load(kited(3250.0, hit(100000, SHIV, 72625, OOZE, 9000))))[1]
+                         .split("; ")[2], "1 eruption hit(s) on a kiter")
+        self.assertEqual(pp.guide_kite_clear(load(kited(3250.0, hit(94500, SHIV, 72625, OOZE, 9000)))), far)
 
     def test_melee_leave_a_picking_cloud_after_its_first_second_and_a_half(self):
         records = pull() + [cast(120000, CLOUD, 72455), hit(121000, CLOUD, 0, SHIV, 3000)]
@@ -1610,6 +1648,13 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_p3_table(load(far)),
                          ("FAIL", "first phase 3 swing 15.0 s after 35%, 88 yd from his table; 0% of the 45.0 s from "
                                   "it to the pull's end within 30 yd"))
+
+    def test_normal_phase_three_may_open_off_his_table(self):
+        off = pull(diff=1) + [snap(214000, (PUTRICIDE, 4356.6, 3240.0)), snap(220000, (PUTRICIDE, 4356.6, 3245.0)),
+                              hit(215000, BULWARK, 0, PUTRICIDE, 6000)]
+        self.assertEqual(pp.guide_p3_table(load(off))[0], "pass")
+        self.assertEqual(pp.guide_p3_table(load([{**rec, "diff": 3} if rec["e"] == "hdr" else rec for rec in off]))[0],
+                         "FAIL")
 
     def test_phase_three_skips_the_swing_crossing_35(self):
         crossing = [snap(199900, (PUTRICIDE, 4356.6, 3240.0)), hit(200000, BULWARK, 0, PUTRICIDE, 6000)]

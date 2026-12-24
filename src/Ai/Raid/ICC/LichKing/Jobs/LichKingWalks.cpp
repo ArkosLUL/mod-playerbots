@@ -19,6 +19,7 @@
 #include "LichKingFrostmourne.h"
 #include "LichKingHealers.h"
 #include "LichKingPlague.h"
+#include "LichKingPredict.h"
 #include "LichKingRound.h"
 #include "LichKingSight.h"
 #include "LichKingStack.h"
@@ -479,7 +480,21 @@ Unit* MeleeSpiritPick(PlayerbotAI* botAI, LateState const& st)
         return nullptr;
 
     Unit* pick = GetLkTarget(botAI);
-    return pick && pick->GetEntry() == NPC_LK_RAGING_SPIRIT ? pick : nullptr;
+    return pick && (pick->GetEntry() == NPC_LK_RAGING_SPIRIT || pick->GetEntry() == NPC_LK_SHAMBLING_HORROR) ? pick
+                                                                                                           : nullptr;
+}
+
+bool HeldToHeal(LateState const& st, LateBot const& bs, PlayerbotAI* botAI, uint32 now)
+{
+    Player* bot = botAI->GetBot();
+    LkState const* lk = LkStateOf(bot);
+    if (!lk || StackOnEdge(st))
+        return false;
+
+    if (PredictiveHealing::DueSpike(lk->prediction, bot))
+        return true;
+
+    return !ValkyrGrabDue(st, now) && (IsLkTankHealDue(botAI) || StandsToHeal(*lk, bot, bs.healHeld));
 }
 
 bool BehindSpirit(LateState const& st, Player* bot, Unit* spirit, Position& out)
@@ -751,7 +766,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
                     stackNote += " cone";
 
                 Position step;
-                if (phase == IccLichKingPhaseId::Two && !StackOnEdge(st) && IsLkTankHealDue(botAI))
+                if (phase == IccLichKingPhaseId::Two && HeldToHeal(st, bs, botAI, now))
                 {
                     stackNote += " heal";
                     hold = true;
@@ -765,6 +780,8 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
                 else
                     hold = true;
             }
+            else if (bs.chase && PlayerbotAI::IsRanged(bot))
+                hold = true;
         }
         else
         {
@@ -842,6 +859,13 @@ bool IsLkLateReachHeld(PlayerbotAI* botAI)
     LateState const* st = LateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->reachHeld;
+}
+
+bool IsLkLateWalkDue(PlayerbotAI* botAI)
+{
+    LateState const* st = LateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->walk != LateWalkKind::None && !bs->walkParked;
 }
 
 bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot)

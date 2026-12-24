@@ -2675,3 +2675,110 @@ hide`, `328 tomb arrival`); `244`, `298`, `368`, `tank heal` follow the places.
 **Code:** Sindragosa's `Beacons`, `Buffet` (new), `Support`, `Targets`,
 `Unchained`, `Walks`, `Actions`, `Multipliers`, `Definition`, `State`, `Tick`.
 **Shared code:** none.
+
+## Round 33 (409d, the needless dodges; w214 on f43c5bc90)
+
+**Read:** decisions 407 and 409d, the two window 214 reports, every counted 25H
+pull's last phase (28 of 30) through scripts and `--window`, 700 traces for the
+splash's reach. The verdict on r32 stands in State, both causes with it.
+
+**The dodge: the trigger comes in, no place moves.** 70157's splash is 10 yd
+centre to centre in the DBC and the core's check; over 700 pulls it hit one
+standing bot beyond 10.1 yd (13.1) and missed thousands at 11-15; 378 of 380
+beaconed bots froze on the spot. So `LAST_SPLASH_TRIGGER` 11 starts and ends a
+last-phase dodge and gives up a hide (`c8654e120`). Every hide spot stays where
+it was, 11.2 yd off or more, hidden as before.
+
+*The same sum elsewhere:* a place's floor stays `SPLASH_TRIGGER` 12, now 11 plus
+`PARK` 1, held by a `static_assert`. S2 12.3, M2 12.2, the free tank's beacon
+wait 13, tail dodge exits, Cold spots, a dodging bot's shadow and leap landings
+all hold; the air's 12 and 13.5 keep places 15 yd off (the stage), its detour
+points at 12 are walked through, not parked on.
+
+**What it does not reach** (question 1). Of 29.6 a pull only about 8 start at
+S2, M2 or a hide's edge. About 13 are damage dealer carriers on the way to
+places 4-6, 3 the free tank on the way to its wait, 4 melee wearing the old
+tomb: their walk goes through the splash, the dodge pushes out for 0.2 s, up to
+24 times a beacon. 25N: 12 of 32, but 54 of its 61 s of dodging were bots parked
+at 11-12.5 yd. Expect 15-20 a pull at 25H and about 12 at 25N, not 5.
+
+**The carriers** (`9541f4b76`, heroic's last phase):
+
+- *A third heal place.* Three healers carry at once 47% of the time and had two
+  places. Slot 3 opens on place 2's old spot while the far shadow has a floor;
+  the order is 1, far, 3. Those sharing a place move to a free one once their
+  Instability is gone (22 of 30 doubles on place 1 began with the phase: on the
+  ground 1 and 3 are one place).
+- *The cap.* 2 Instability with another living, untombed carrier within 20.5 yd,
+  else 4. A carrier that already holds 2 or more when a neighbour arrives stops
+  at once: its cast is cut, it keeps its place and casts nothing until
+  Instability runs out (5 s at most) and bursts, then goes to 2, or to 4 once
+  the neighbour is gone.
+- *Damage dealer place 5* was not in the far place's 20 yd: it lay 21.5 off, and
+  is now slot 3's. The dealers hit in its name were hiding in or walking through
+  the tomb's shadow 12-19 yd off the far place, so a hide there no longer counts
+  as reached within 20.5 yd of it and they walk on to the raid's side. 5 stands
+  with 6, 38 yd off the far place, 1 yd off 6's old spot to clear slot 3.
+- *Review:* the cap's cut read a latch a casting bot never updates, now its
+  stacks; a damage dealer with a healer slot from the ground gives it up (2 of
+  28 pulls, one in the far shadow for 48 s).
+
+**Coordinates to navprobe**, z 203.4, her at L:
+
+| Place | x | y | Off |
+|---|---|---|---|
+| healer 3 (was dealer 5's, probed in r32) | 4473.51 | 2486.33 | far 21.5, M2 34, S2 35 |
+| dealers 5 and 6 | 4463.73 | 2505.48 | healer 3 21.5, her 49.2 |
+
+With the far place at 50 to 47: (4473.64, 2486.42) to (4473.97, 2486.38) and
+(4463.71, 2505.49) to (4463.79, 2505.31). With her 6 yd east both are the old
+places 2 (4472.94, 2484.57) and 6 (4464.19, 2504.57); healer 3 then reaches
+melee, S2 lies 37-41 yd off. The bots check each floor live, else keep the old
+spot.
+
+**Next window must show** (`--window`, 25H, to the sixth death):
+
+| | f43c5bc90 | Aim | Expected |
+|---|---|---|---|
+| needless dodges a pull (25N) | 29.6 (32.1) | 5 | 15-20 (12) |
+| their seconds (25N) | 18 (61) | - | 9 (10) |
+| Backlash on others | 12.1 | 6 | 9-10 |
+| of it from heal places 1, 2, far, 3 and 5 | 4.1 | 1.5 | 1.5 |
+| Backlash on another carrier | 11.6 | - | 5 |
+| heal places with a carrier within 20 yd | 68% | 25% | 25% |
+| silent healer time | 36% | 36% | 33-36% |
+
+**Back-outs**
+
+- Dodge: `384 frozen` over 8 of 30 pulls (25H 3 of 34, 25N 0 of 30), or a
+  standing bot hit by a tomb from over 10 yd: 12 again, S2 and M2 at 13.
+- Third place: `spot 3` carriers heal under 3.1k a second (the shared far
+  shadow's), or 25H's silent healer time over 40%: back to the shared far
+  shadow, cap kept.
+- Cap: silent healer time over 36% with places shared over 25%: 3 when shared.
+- 25H under 4 of 30 kills (6) or the sixth death before 95 s (100): all of 409d.
+
+**Questions**
+
+1. *Bots whose own walk crosses the place where a beaconed player will freeze.*
+   They step into the splash and jump out again, many times in a row. A bot
+   walking to its raid spot already waits outside, or crosses when it is out 0.5
+   s before the tomb lands. May the walks of carriers and of the free tank do
+   the same, and melee on the old tomb wait at their own spot? Yes: about 5
+   needless dodges a pull are left instead of 15-20.
+2. *Heroic damage dealers with Unchained Magic in the last phase.* They cast
+   nothing there, so they gain no Instability and cannot hurt anyone, but still
+   walk about 40 yd to their own places. May those without Instability stay with
+   the ranged and hide with them? Yes: it saves both walks, and removes 13 of
+   the 20 in question 1.
+3. *Instability brought into the last phase.* In its first 5.5 s healers run
+   from their ground place past the tanks, and Backlash hits 3.1 players a pull.
+   May heroic carriers stop casting from 37% of her health until the phase
+   starts? Yes: it costs each about 7 s of casting once a pull.
+4. *Bots hiding behind the tomb stand 20.0-20.3 yd from the healer in the far
+   shadow.* Backlash reaches 20, but that healer stops while anyone is within
+   20.5, 39 s a pull. May it be 20.1? Yes; back to 20.5 if hits from there rise.
+
+**Reader:** `--aims` says what each Backlash burst's carrier did and how long
+heal places are shared; `spot 3` is a heal place. **Code:** Sindragosa's
+`Walks`, `Unchained`, `Common`, `State`. **Shared code:** none.

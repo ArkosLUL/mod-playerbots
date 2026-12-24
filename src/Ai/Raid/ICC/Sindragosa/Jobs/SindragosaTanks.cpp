@@ -215,7 +215,7 @@ void CallHumanTank(SgState& st, Player* sender, Creature* boss, uint32 now)
     if (!boss->IsInCombat())
         return;
 
-    bool const breath = CastingBreath(boss);
+    bool const breath = BreathCast(boss);
     for (Player* member : MembersOnMap(sender))
     {
         if (IsDutyBot(member) || !IsTankPlayer(member))
@@ -297,7 +297,7 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return 0;
 
     bool const low = bot->GetHealthPct() < TANK_LOW_PCT;
-    bool const window = st->holder == bot->GetGUID() && CastingBreath(boss) &&
+    bool const window = st->holder == bot->GetGUID() && BreathCast(boss) &&
                         ((st->phase == IccSindragosaPhaseId::Last &&
                           BuffetStacks(bot, boss) >= DEFENSIVE_BUFFET_STACKS) ||
                          bot->GetHealthPct() < HOLDER_LOW_PCT);

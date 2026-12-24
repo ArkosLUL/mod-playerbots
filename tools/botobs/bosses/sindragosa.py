@@ -17,8 +17,9 @@
     sindragosa.py <file> --lastheal   the last phase's healing: able healers, carriers' healing, externals, their deaths
     sindragosa.py <file> --aims       the last phase to the 6th death against its aims: Buffet casts hidden from,
                                       stacks, dodges, walks, time on her and healing by what a bot does, Backlash
-    sindragosa.py --window <report>...  --aims and the --guide fails over every pull a window report lists, by
-                                      composition (--traces <dir> for another log dir)
+    sindragosa.py <file> --ahead      the heals timed before her hits, how her breath's read size fits, burst deaths
+    sindragosa.py --window <report>...  --aims, --ahead and the --guide fails over every pull a window report lists,
+                                      by composition (--traces <dir> for another log dir)
     sindragosa.py <file> --targets    per bot: the resolver rules it was handed
     sindragosa.py <file> --drakes     Rimefang and Spinestalker: tanks, flights, brake, dodges, buttons
     sindragosa.py <file> --cheats     this encounter's cheat uses
@@ -63,6 +64,10 @@ What the generic views miss here:
   chilled or hiding behind it. `sg.aoe` is the spell id of a ground area spell a bot cast at a point
   among the air tombs. `sg.leap` is the spell id of a gripped hunter bot's Disengage or mage bot's
   Blink toward its Blistering Cold spot.
+- **`sg.ahead` is a last-phase heal timed to land just after her next hit**: `cast <tank> by <her> size N left P`
+  as it starts, then `through`, `broken` or `let go`. `sg.spike` is any healer's answer to a hit that would kill a
+  tank within 2.5 s, `<tank> with <spell> in <ms> short <health>`. `sg.breathhit` is the most her Frost Breath can take
+  off a tank in its cone, from its cast's start to its end, `none` otherwise.
 - **`sg.boost` is the walk a bot may boost**, `cold`, `beacon` or `bomb` while it would arrive late,
   `none` otherwise. `sg.healer` is a healer's duty, `1` the tanks, `2` the raid. `sg.spare` counts the
   last phase's spare Aura Mastery deals, one at most. `sg.bombs` counts an air phase's Frost Bomb
@@ -137,9 +142,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
+from raidobs.geometry import frames  # noqa: E402
+from raidobs.healing import UnderWay, ahead_line, burst_deaths, prediction_row, spike_line  # noqa: E402
 from raidobs.paths import LOG_ROOT, SRC_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, death_records, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, death_records, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "sindragosa"
 TITLE = "Sindragosa"
@@ -410,6 +417,19 @@ SPLASH_YD = 10.5
 STAND_WALK = WALK_PREFIX + "stand"
 LONG_WALK_YD = 10.0
 FROST_FALLS = frozenset({"Frost Aura", "Chilled to the Bone"})
+AHEAD = "sg.ahead"
+SPIKE = "sg.spike"
+BREATH_READ = "sg.breathhit"
+BREATH_READ_MS = 2500
+BREATH_OVER = 1.02
+AHEAD_MARKS = {
+    "25H": {"bursts": "was 12 of 30 pulls, 16 deaths; aim 5, back out over 8", "last": "was 30%, 23%; aim 60% of both",
+            "ground": "was 37%, 29%", "mana": "was 78% and 53%, then 62% and 23%; back out under 50% and 10% at the end",
+            "lost": "was 1.63; back out over 2.2"},
+    "25N": {"bursts": "was 0 of 30 pulls", "last": "was 34%, 35%; aim 60% of both", "ground": "was 39%, 35%",
+            "mana": "was 85% and 71%, then 61% and 44%; back out under 45% and 20% at the end",
+            "lost": "was 0.33; back out over 0.6"},
+}
 REPORT_PULL = re.compile(r"\((\w)\) \|.*?(631_\d+_sindragosa_\d+\.ndjson)")
 
 
@@ -3787,13 +3807,110 @@ def show_aims(trace: Trace) -> None:
         print(f"    {line}")
 
 
-def window_row(path: pathlib.Path) -> tuple[list[tuple[str, str]], Aims | None]:
+def healer_mana(trace: Trace, when: int) -> tuple[float, float] | None:
+    """The living healers' mean mana and the lowest one's, percent, at the last snapshot by `when`."""
+    healers = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "heal"}
+    snaps = [snap for snap in frames(trace) if snap["t"] <= when]
+    power = [row[6] for row in snaps[-1].get("u", [])
+             if row[0] in healers and len(row) > 6 and row[5] > 0] if snaps else []
+    return (statistics.mean(power), min(power)) if power else None
+
+
+def ahead_row(trace: Trace) -> dict:
+    """What the heals timed before her hits are judged by, one pull to the last phase's SIXTHth death: her swings and
+    breaths on a tank with a cast heal under way by phase, tanks dead from health, each breath against its read size,
+    healer mana as the last phase starts and stops, and its deaths before the first tank's."""
+    start, boss = last_start(trace), boss_guid(trace)
+    stop = last_stop(trace, last_falls(trace)) if start is not None else icc.pull_end(trace)
+    tanks = {guid for guid in roster_guids(trace) if trace.roles.get(guid) == "tank"}
+    healed = UnderWay(trace, AHEAD, icc.pull_end(trace))
+    phase = lambda when: "last" if start is not None and when >= start else "ground"
+    read = spans_of(trace, BREATH_READ)
+    under: collections.Counter = collections.Counter()
+    fits = []
+    for rec in trace.of("dmg"):
+        guid, when, spell = rec.get("d"), rec["t"], rec.get("sp", 0)
+        if boss is None or rec.get("s") != boss or guid not in tanks or not 0 <= when < stop:
+            continue
+        what = "breaths" if spell in FROST_BREATH else "swings" if spell in (0, CLEAVE) else None
+        if what is None:
+            continue
+        under[phase(when), what] += 1
+        under[phase(when), what, "healed"] += healed(guid, when - 1)
+        said = [int(value) for value, at, until in read.get(guid, [])
+                if value.isdigit() and at <= when <= until + BREATH_READ_MS]
+        if what == "breaths" and said:
+            fits.append((rec.get("a", 0) + rec.get("ab", 0)) / said[-1])
+    fell = [death["t"] for death in combat_deaths(trace) if start is not None and start <= death["t"] < stop]
+    tank = min((death["t"] for death in combat_deaths(trace) if death["g"] in tanks and death["t"] in fell),
+               default=stop)
+    return {**prediction_row(trace, AHEAD, SPIKE), "size": icc.difficulty(trace), "under": under, "fits": fits,
+            "bursts": [{**death, "phase": phase(death["t"]), "under": healed(death["tank"], death["first"] - 1),
+                        "breath": any(rec.get("sp") in FROST_BREATH for rec in death["hits"])}
+                       for death in burst_deaths(trace)],
+            "mana": tuple(healer_mana(trace, when) for when in (start, stop)) if start is not None else (None, None),
+            "last ms": stop - start if start is not None else 0,
+            "held ms": tank - start if start is not None else 0, "lost": sum(when < tank for when in fell)}
+
+
+def ahead_text(rows: list[dict]) -> list[str]:
+    """`ahead_row` over pulls of one difficulty, each figure beside its value before those heals, its aim and its
+    back-out."""
+    marks = AHEAD_MARKS.get(rows[0]["size"], {})
+    mark = lambda key: f" [{marks[key]}]" if key in marks else ""
+    bursts = [death for row in rows for death in row["bursts"]]
+    under = sum((row["under"] for row in rows), collections.Counter())
+    part = lambda phase, what: (f"{under[phase, what, 'healed'] / under[phase, what]:.0%} of {under[phase, what]} {what}"
+                                if under[phase, what] else f"- of 0 {what}")
+    fits = sorted(fit for row in rows for fit in row["fits"])
+    mana = []
+    for index in (0, 1):
+        seen = [row["mana"][index] for row in rows if row["mana"][index] is not None]
+        mana.append(f"{statistics.mean(mean for mean, _ in seen):.0f}% and the lowest healer's median "
+                    f"{statistics.median(low for _, low in seen):.0f}%" if seen else "-")
+    held = max(sum(row["held ms"] for row in rows) / 60000, 1 / 60)
+    return [
+        f"a tank dead within 4 s from 60% or more, the raid up  {sum(bool(row['bursts']) for row in rows)} of "
+        f"{len(rows)} pulls, {len(bursts)} deaths, {sum(death['phase'] == 'last' for death in bursts)} in the last "
+        f"phase, a breath in {sum(death['breath'] for death in bursts)}, a cast heal under way at the first hit in "
+        f"{sum(death['under'] for death in bursts)}" + mark("bursts"),
+        f"a cast heal under way, last phase  {part('last', 'swings')}, {part('last', 'breaths')}"
+        + mark("last"),
+        f"the same on the ground, spikes alone  {part('ground', 'swings')}, {part('ground', 'breaths')}" + mark("ground"),
+        "her breath against the size read as it began  " + (
+            f"{len(fits)} landed at a median {statistics.median(fits):.0%} of it, "
+            f"{sum(fit > BREATH_OVER for fit in fits)} over it" if fits else "none read") + " [none over]",
+        f"healer mana  {mana[0]} as the last phase starts, {mana[1]} at its {SIXTH}th death or the end" + mark("mana"),
+        f"deaths before the first tank's in the last phase  {sum(row['lost'] for row in rows) / held:.2f} a minute"
+        + mark("lost"),
+        ahead_line(rows, max(sum(row["last ms"] for row in rows) / 60000, 1 / 60)),
+        spike_line(rows),
+    ]
+
+
+def show_ahead(trace: Trace) -> None:
+    if refuse(trace, "HEALS AHEAD"):
+        return
+    row = ahead_row(trace)
+    for line in ahead_text([row]):
+        print(f"    {line}")
+    if row["healers"]:
+        print("    cast ahead by  " + ", ".join(f"{trace.name(guid)} {count}"
+                                                for guid, count in row["healers"].most_common()))
+    for death in row["bursts"]:
+        print(f"    {clock(death['t'])} {trace.name(death['tank'])}: {len(death['hits'])} hits in "
+              f"{(death['t'] - death['first']) / 1000:.1f} s for {death['damage'] // 1000}k"
+              f"{', a breath in them' if death['breath'] else ''}; {'a' if death['under'] else 'no'} cast heal under way "
+              f"at the first")
+
+
+def window_row(path: pathlib.Path) -> tuple[list[tuple[str, str]], Aims | None, dict]:
     trace = Trace(path)
-    return [(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace)
+    return [(line.tactic, line.verdict) for line in guide_lines(trace)], aims_of(trace), ahead_row(trace)
 
 
 def show_window(arguments: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="--aims and the --guide fails over a window report's pulls")
+    parser = argparse.ArgumentParser(description="--aims, --ahead and the --guide fails over a window report's pulls")
     parser.add_argument("--window", action="store_true", required=True)
     parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
     parser.add_argument("reports", type=pathlib.Path, nargs="+")
@@ -3805,12 +3922,15 @@ def show_window(arguments: list[str]) -> int:
             pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
         print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
         for comp in ("all", *sorted(set(comps.values()))):
-            rows = [aims for name, (_, aims) in pulls.items() if aims and comp in ("all", comps[name])]
+            rows = [aims for name, (_, aims, _) in pulls.items() if aims and comp in ("all", comps[name])]
             if rows:
                 print(f"  {comp}: {len(rows)} last phase(s)")
                 print("\n".join(f"    {line}" for line in aims_text(rows)))
+        if pulls:
+            print(f"  heals ahead: {len(pulls)} pull(s)")
+            print("\n".join(f"    {line}" for line in ahead_text([ahead for _, _, ahead in pulls.values()])))
         fails, graded = collections.Counter(), collections.Counter()
-        for lines, _ in pulls.values():
+        for lines, _, _ in pulls.values():
             for tactic, outcome in lines:
                 fails[tactic] += outcome == FAIL
                 graded[tactic] += outcome != NONE
@@ -4476,6 +4596,8 @@ SECTIONS = (
      show_last_healing),
     ("aims", "the last phase to the 6th death against its aims: Buffet ticks hidden from, stacks, dodges, walks, time "
      "on her and healing by what a bot does, Backlash, swaps, deaths", show_aims),
+    ("ahead", "the heals timed before her hits: heals under way at them, her breath against its read size, tanks dead "
+     "from health, mana", show_ahead),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("drakes", "Rimefang and Spinestalker: tanks, flights, brake, dodges, stands, targets, buttons", show_drakes),
     ("cheats", "this encounter's cheat uses", show_cheats),

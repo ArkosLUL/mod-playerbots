@@ -155,6 +155,8 @@ First cast 10-15 s (breath), 8-10 s (cleave), 10 s (tail); repeat 10-12 s, 8-10 
   (L1078) with his health. Every point of damage to either dragon is copied to the other (L452-456).
 - Any player may use a portal, any number at once. Use range is 5.5 + 0.39 x scale + 1.5: 8.9 yd here, 7.8 yd
   for the phase three portals (`SpellHandler.cpp:438`, `Object.cpp:1259`).
+- No portal outlives a wipe: 202794, 202795 and 202796 despawn about a second after boss state 6 stops being
+  IN_PROGRESS (`smart_scripts` source type 1, id 1, event 60, action 41, with `conditions` type 22, group 2).
 - **Threat.** On spawning he puts everyone in range on his list at zero (L460-466). His timers only run while
   he has a victim he can see (L521-524). So **the first player in becomes his victim at once, and every
   timer counts from that moment**: breath 10-15 s, first beam 21 s.

@@ -1,6 +1,7 @@
 # Halion: tactics
 
-For the interview and the boss lane. Server facts and the audit are in `../facts/halion.md`, floor and sight in
+The settled play, built by lane `b-halion`; where the code departs from it, `../b-halion.PLAN.md` says why. The user's
+answers are decisions 3, 4 and 10 in `../rs-rebuild.PLAN.md`. Server facts and the audit are in `../facts/halion.md`, floor and sight in
 `../facts/probes-halion.md`, guide tags in `../rs-rebuild.SOURCES.md`. Video keys: lower case (`bdk, add, hunter, rogue, healer`,
 `10H`, `25N`, wipe 1 and 2) are explained in `../facts/video-halion-physical.md`, capitals (`TT, IH, OH, HU, RO, MT`) in
 `../facts/video-halion-twilight.md`. All but `25N`/`MT` and `10H` are 25-man heroic. "Outside" is the physical realm, "inside" the
@@ -20,7 +21,7 @@ One code path. Only the number of players per job changes.
 
 | | 10N | 10H | 25N | 25H |
 |---|---|---|---|---|
-| Tanks, healers, damage dealers | 2, 2, 6 | 2, 3, 5 (**Question 2**) | 2, 5, 18 | 3, 5, 17 (**Question 2**) |
+| Tanks, healers, damage dealers | 2, 2, 6 | 2, 3, 5 | 2, 5, 18 | 3, 5, 17 |
 | Outside in phase two | physical tank | physical tank | physical tank, 1 healer | physical tank, Ember tank, 1 healer |
 | Outside in phase three | tank, 1 healer, 3 | tank, 1 healer, 3 | tank, 2 healers, 9 | 2 tanks, 2 healers, 11 |
 | Inside in phase three | tank, 1 healer, 3 | tank, 2 healers, 2 | tank, 3 healers, 9 | tank, 3 healers, 6 |
@@ -35,7 +36,7 @@ One code path. Only the number of players per job changes.
 
 ### Phase one, physical realm
 
-| # | Mechanic | Guides and videos | What the bots do now | What our server does | Proposed play |
+| # | Mechanic | Guides and videos | What the bots did before | What our server does | Play |
 |---|---|---|---|---|---|
 | 1 | Where he is tanked | In the middle, never moved or turned: 9 of 9 kills and the heroic guides. Seven guides tank him at the edge | Main tank 15 yd south (`HalionPhysicalActions.cpp`). `hal.root` roots Halion | A tank within 20.8 yd never makes him move. Snares and roots don't hold him | Tank at (3141.05, 532.55), 15 yd south (-x), alone in front, standing still. If the dragon has left the middle, his tank walks him back. **`hal.root` goes** |
 | 2 | Pull and threat | One tank; `healer`, `hunter` misdirect to him | `hal.threat`: a million threat if he isn't on the tank | Takes taunts, with diminishing returns. The flame ring shuts 5 s after the pull | Everybody within 45 yd of C before the pull. Misdirection and Tricks on the tank (`RaidRedirectThreat`), damage held by `RaidOpener`, a taunt when he leaves the tank. **`hal.threat` goes** |
@@ -47,12 +48,12 @@ One code path. Only the number of players per job changes.
 | 8 | Fiery Combustion, the run | Straight out to the fire wall on the raid's own flank, back at once (9 of 9). Patches at 40-44 yd | Runs 47 yd to one of two corners with `hal.nitro` and takes the debuff off itself, `hal.combustionoff` | 15-18 s, then every 25 s, never on his current target. 4,000 per 2 s, one stack more each time. The blast hits all within 12 yd and throws them about 36 yd. The patch lasts 60 s; on heroic it leaves a stacking burn | To the nearest free slot at 40 yd on his own flank: east (3140.7, 496.3), (3171.3, 496.3), (3184.3, 505.0); west (3140.7, 570.2), (3171.3, 570.2), (3184.3, 561.6). Free means no live patch within 12 yd. 25-31 yd, 3.6-4.5 s, 3 stacks. Out of the patch and back to the ball at once. **`hal.nitro` goes**; engineers use their own boots (`UseNitroBoosts`). The Ember tank runs too; his helper (row 11) holds the Embers meanwhile, as wipe 2 began with him 8 s away |
 | 9 | Fiery Combustion, the dispel | On arrival, 4-7 s after the debuff; one named dispeller; some clear themselves (`aestu`) | Every cure of the whole raid is vetoed until the carrier stands on its corner. `hal.humancombustion` clears humans | Every friendly dispel reaches 40 yd. Magic and curse removal both work | A veto for **that carrier only** until he is within 3 yd of his slot. Then he clears himself if his class can, else one named dispeller within 40 yd does. If he hasn't got there after 8 s, bots within 12 yd of him step away and he is dispelled where he stands. **`hal.combustionoff`, `hal.humancombustion` go** |
 | 10 | Adds, who holds them (25H) | Living Inferno on Halion's own tank by Misdirection, 0-3 s after the impact, 7 of 7. Embers on a second tank inside the ball, 26-28 yd away | Both add actions return false (`HalionAddsActions.cpp`). `hal.addthreat`: a million threat | Inferno: immune to taunt, passive for 3 s, 24-32k raw every 2 s. Every 2 s it strengthens each Ember within 15 yd by 30% of health and damage. Embers can be taunted, 12 at most per wave | Each hunter's Misdirection goes to the **physical tank** right after the impact, and the hunters open on the Inferno. Rogues' Tricks go to the **Ember tank**, who stands in the ball and collects with area threat and taunts. The physical tank takes a strong cooldown as the Inferno reaches him. Stray Embers are taunted or gripped away from the Inferno. No Misdirection ready: the ranged wait until he has hit it for 2 s. **`hal.addthreat` goes** |
-| 11 | Adds, killing them (25H) | Ranged on the Inferno (dead in 20-27 s), melee area damage on Embers and Halion together (25-47 s). Both wipes: old Embers alive at the next meteor | Only by raid icon. `hal.addbuff`: Empowered Blood, +100% damage and haste for everybody outside while an add lives | One wave is 1.08M + 12 x 263k = 4.2M, or 106k a second until the next | Ranged: Inferno first, then Embers. Melee: area damage in the ball, where Embers and Halion are both in reach. An Ember with Awaken Flames dies first. In phase one the twilight tank and in phase three one more melee help the Ember tank. The old wave dead before the next meteor is the goal, and `halion.py` reports it. **`hal.addbuff` goes: Question 1** |
+| 11 | Adds, killing them (25H) | Ranged on the Inferno (dead in 20-27 s), melee area damage on Embers and Halion together (25-47 s). Both wipes: old Embers alive at the next meteor | Only by raid icon. `hal.addbuff`: Empowered Blood, +100% damage and haste for everybody outside while an add lives | One wave is 1.08M + 12 x 263k = 4.2M, or 106k a second until the next | Ranged: Inferno first, then Embers. Melee: area damage in the ball, where Embers and Halion are both in reach. An Ember with Awaken Flames dies first. In phase one the twilight tank and in phase three one more melee help the Ember tank. The old wave dead before the next meteor is the goal, and `halion.py` reports it. **`hal.addbuff` goes** |
 | 12 | The push to 75% | Nobody holds damage; 6 of 7 go in with Embers alive. Two guides stop at 77% to clear | Nothing | Changes at 75%, whatever lives | No stop. Row 13 handles the rest |
 
 ### The change at 75%
 
-| # | Mechanic | Guides and videos | What the bots do now | What our server does | Proposed play |
+| # | Mechanic | Guides and videos | What the bots did before | What our server does | Play |
 |---|---|---|---|---|---|
 | 13 | Leftover adds (25H) | The two tanks and a healer finish them while the raid goes in | The raid waits until all adds are dead, plus 5 s, with no upper limit (`HalionPhaseThree.cpp`) | The empty twilight realm waits: no timer runs, nothing heals. Only the berserk clock costs. An Inferno alone would keep two tanks busy for over a minute (estimate) | The whole raid kills on until the Inferno is dead and at most 3 Embers live, 20 s at the most. Then everybody but the outside team goes in |
 | 14 | Who stays out | Two tanks and one paladin healer (4 of 5); `IH` no healer; `10H` only the second tank | The main tank | Nothing happens outside once the adds are dead | See "Who does what". 10-man sends both or all three healers in, where they are needed. The outside team buffs up and stands ready from 52% |
@@ -60,7 +61,7 @@ One code path. Only the number of players per job changes.
 
 ### Phase two, twilight realm
 
-| # | Mechanic | Guides and videos | What the bots do now | What our server does | Proposed play |
+| # | Mechanic | Guides and videos | What the bots did before | What our server does | Play |
 |---|---|---|---|---|---|
 | 16 | Holding the dragon | In the middle, facing his tank, who stands 16-18 yd out | 15 yd out. `hal.twiroot` roots him, `hal.teleport` puts him home from 3 yd on, `hal.twithreat` and `hal.twifixate` bind him | He appears at (3156, 533.8) with an empty threat list. Within 20.8 yd he doesn't follow | Tank 16 yd out, starting south (-x), always between 14 and 19 yd. Real threat, Misdirection and Tricks on him, a taunt if needed. **`hal.twiroot`, `hal.teleport`, `hal.twithreat`, `hal.twifixate` go** |
 | 17 | Raid's place | One clump on one flank, melee, ranged and healers together, 12-27 yd out. Left flank 6 videos and nearly all guides, right flank 4 kills | A slot 95° off the tank, melee 18 yd, ranged 25 yd. Spare tanks stand **on** the tank, in breath and cleave | The same cones as outside, breath in shadow. Shroud reaches 40 yd | One clump on his **left** flank, 90° from the tank, centre 20 yd out, melee in its inner half, ranged and healers in the outer. The place is measured from his facing, so it turns with him. Everybody but the tank belongs to it |
@@ -72,14 +73,14 @@ One code path. Only the number of players per job changes.
 
 ### The change at 50%
 
-| # | Mechanic | Guides and videos | What the bots do now | What our server does | Proposed play |
+| # | Mechanic | Guides and videos | What the bots did before | What our server does | Play |
 |---|---|---|---|---|---|
 | 23 | Picking Halion up outside | He wakes right in front of the waiting tank, who hits him first. One tank fell to 24k health in the first seconds (`bdk`). Misdirection in `10H` | `hal.rescue`: heroic tanks outside immune from 51% to 46% | He wakes with an empty threat list and goes for the first who hits him. If one realm deals nothing in the first 7 s, or in any 10 s after, both dragons heal 2% | From 52% the physical tank stands at (3141.05, 532.55), full, with HoTs, and hits him at once. One strong cooldown in the first 3 s. He deals the damage that stops the heal, alone if he has to. Arriving damage dealers go through `RaidOpener` (at most 5 s). On 10-man he is without a healer for about 8 s: he takes his two strongest cooldowns one after the other. **`hal.rescue` goes** |
 | 24 | Leaving | Together in the pause after a beam, 3-9 s after it ends, 13-16 players within 3 s (25H) | With 1.2 s to spare before a beam, else `hal.portalbarrier`. `hal.realmexit` takes the realm aura off | Leave portals only exist from 50% on, west (3156.04, 568.27) and east (3156.04, 498.27), 35 yd out. The enter portals stand north and south. Leaving takes Consumption off and drops the patch at the portal | The leavers go to the nearer of the two if they get there 1.2 s before the next beam, else they walk the volley with the clump first. A Consumption carrier stays until he is clean. Portal by the client's packet; if he is still inside after 1 s, again. Outside they form the ball on the flank they come out on. **`hal.realmexit`, `hal.portalbarrier` go** |
 
 ### Phase three
 
-| # | Mechanic | Guides and videos | What the bots do now | What our server does | Proposed play |
+| # | Mechanic | Guides and videos | What the bots did before | What our server does | Play |
 |---|---|---|---|---|---|
 | 25 | Outside | Phase one again, with 14-17 players on 25H. First meteor 28-30 s after the change | As phase one | Meteor and Combustion go on. With 5 players outside a meteor is on the tank 1 time in 5 | Rows 1-11 as they are. On 10-man a carrier runs from the ball as before; the healer dispels him |
 | 26 | Inside | Phase two again. 25H: 8-10 players, melee and three healers. 10-man: two healers in (`totemz, medpri, wowth`); `10H` had one in and two out | As phase two | Beams every 29 s, Consumption every 20 s, Shroud on everybody | Rows 16-22 as they are. On 10H two healers inside, as the Shroud hits all five there and only the tank is hit steadily outside |
@@ -98,7 +99,7 @@ None stays, not even behind the `raid` cheat setting.
 | `hal.threat`, `hal.twithreat`, `hal.twifixate`, `hal.addthreat` | A million threat, a fixate | Tank hits first, taunts, Misdirection, Tricks, a short opener (2, 10, 16, 23) |
 | `hal.tankaura` | Pain Suppression on all tanks, all fight | Own cooldowns in turn, externals, resistance auras (3, 21) |
 | `hal.rescue` | Immune tanks at the 50% change and at half health | The tank is ready before the change and starts it with a cooldown (21, 23) |
-| `hal.addbuff` | +100% damage and haste while adds live | Removed. The adds are held apart and cleaved (10, 11), **Question 1** for the clock |
+| `hal.addbuff` | +100% damage and haste while adds live | Removed. The adds are held apart and cleaved (10, 11), decision 3 for the clock |
 | `hal.nitro` | Free speed for carriers and the tank | Removed. The longest run is 31 yd in 4.5 s (7, 8, 19). Own boots of engineers stay |
 | `hal.combustionoff`, `hal.consumptionoff` | The bot clears itself without a spell | A real dispel on arrival (9, 19) |
 | `hal.humancombustion`, `hal.humanconsumption` | The server clears humans | Bots dispel humans by the same rule (9, 19) |
@@ -112,7 +113,7 @@ None stays, not even behind the `raid` cheat setting.
 
 | Filmed | Here | So |
 |---|---|---|
-| Phase one in 1:31-1:38 with two meteors; kills at 6:52-7:51 | 1.3 times the health: *computed* three or four meteors at 200-230k a second, and the filmed pace ends after the berserk | **Question 1**. Adds have to die in phase one too, they can't be outrun |
+| Phase one in 1:31-1:38 with two meteors; kills at 6:52-7:51 | 1.3 times the health: *computed* three or four meteors at 200-230k a second, and the filmed pace ends after the berserk | Adds have to die in phase one too, they can't be outrun |
 | Going into the realm with Embers alive | More waves, less gear, Embers of 263k | Kill first, 20 s at the most (13) |
 | Halion's tank also holds the Inferno, hit for 26-28k | A swing is about 35k on 25H, *estimated* | Same tactic, a strong cooldown for each wave. The first trace decides: if he dies there with cooldowns used, the twilight tank takes the Inferno in phase one, 15 yd from the ball. Phase three would need a new answer |
 | First beam about 30 s after the entry | 21 s, and the first Consumption 1 s before it | The tank must stand and the clump must be formed within 15 s |
@@ -122,43 +123,14 @@ None stays, not even behind the `raid` cheat setting.
 | A raised player stays inside (`TT`) | He is raised outside | He uses the enter portal (27) |
 | The Inferno taunted (`subtle`) | Immune to taunt | Misdirection (10) |
 
-## Questions
+## Answers
 
-### Q1. Heroic: how do our raids beat the 8 minute limit?
-
-Eight minutes after the pull Halion goes berserk and kills the raid. Two things make that limit hard on heroic. Bosses here have 30% more health
-than in the original game. And on 25-man heroic every meteor brings adds with 4.2 million health together. Today a cheat doubles the damage of the
-bots outside while those adds live. That cheat goes.
-
-A 25-man heroic raid needs about 230,000 damage a second for the whole 8 minutes. The raids on video did about 170,000 in this fight. Our heroic
-test raids did 230,000 to 239,000 on Festergut, with the 30% buff of Icecrown and without having to walk. A 10-man heroic raid needs
-about 42,000. Ours did 59,000 or more on Festergut with the buff, so roughly 45,000 without it. Normal is no problem on either size.
-
-The 30% buff exists only in Icecrown. In Ruby Sanctum your own raids don't have it.
-
-- **A (recommended): heroic test raids get the same 30% buff here.** You decided the same for Icecrown heroic, and your live settings
-  stay as they are. 10-man heroic comes within reach. 25-man heroic stays tight and may still run out of time. If clean pulls show that, B is the next
-  step. The weak side: a kill in a test doesn't prove that your own raid can do it without the buff.
-- **B: Halion loses the extra 30% health on heroic,** as Flame Leviathan already does. 25-man heroic then needs about 180,000 a second, 10-man
-  32,000. It helps your own raids too. But it changes a setting of the live server, and without the buff 25-man is still tight.
-- **C: both.** The surest way to see heroic kills, and the furthest from what a normal player would face here.
-- **D: neither.** The bots learn to play heroic cleanly, and we accept that 25-man heroic ends at the 8 minute limit and 10-man heroic often does.
-
-### Q2. Heroic: a third tank on 25-man and a third healer on 10-man?
-
-For Icecrown you chose two tanks for nearly every boss and two healers on 10-man. Halion on heroic doesn't fit that well.
-
-On 25-man heroic three things need a tank at the same time: Halion outside, his twin inside, and up to 12 small adds outside. All seven kills on
-video and nearly all guides for this size use three tanks. On 10-man heroic the last phase splits the raid into two groups of five, and
-everybody inside takes damage all the time. Nearly every guide takes three healers there, and so does the one kill on video.
-
-- **A (recommended): three tanks on 25-man heroic, three healers on 10-man heroic.** Normal stays as in Icecrown. It costs one of 18 damage dealers on
-  25-man and one of six on 10-man. So 10-man heroic has to reach its 42,000 a second with five, which works with the buff of question 1 and
-  hardly without it.
-- **B: three tanks on 25-man heroic, but still two healers on 10-man.** 10-man keeps six damage dealers. Each group then has one single healer, and when he has to
-  run out with a debuff or dies, his group has nobody.
-- **C: change nothing.** On 25-man a damage dealer in plate has to hold the small adds. No raid on video does that, and both filmed
-  wipes began with small adds left alive.
+- **The 8 minute limit on heroic** (decision 3): no zone buff, his health unchanged. Ruby Sanctum gets its own test
+  gear: normal runs that of the ICC heroic pools, heroic runs up to and including normal Ruby Sanctum loot. 25H needs
+  about 230,000 damage a second with the adds, 10H about 42,000. If clean pulls run out of time, the user gets
+  the numbers (`halion.py --clock`).
+- **The raid** (decision 4): three tanks on 25H, three healers on 10H, two tanks and two healers on 10N, five healers on 25.
+- **All assumptions below are kept** (decision 10).
 
 ## Assumptions
 
@@ -186,8 +158,7 @@ everybody inside takes damage all the time. Nearly every guide takes three heale
     him and dispel him after 8 s. No tactic waits for a human longer than 15 s.
 13. **Bots read things a player can't see:** the marker's facing and the exact angle of the orbs. Players see the first arms and the orbs themselves, so
     this replaces eyes, not skill.
-14. **Heroic test raids wear Icecrown heroic items,** as the filmed raids do. The Icecrown pools may not wear them, so Ruby Sanctum needs its own
-    pools. The figures in question 1 come from the weaker gear.
+14. **Test raids wear the gear of decision 3,** from Ruby Sanctum's own pools.
 15. **Not enough hunters or shamans.** Without a Misdirection the physical tank meets the Inferno with area threat and the ranged wait.
     Without a shaman there is no Heroism.
 
