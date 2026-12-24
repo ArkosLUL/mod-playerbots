@@ -19,6 +19,7 @@
 #include "SindragosaBeacons.h"
 #include "SindragosaBuffet.h"
 #include "SindragosaHeals.h"
+#include "SindragosaPredict.h"
 #include "SindragosaStateWrite.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
@@ -233,7 +234,7 @@ void UpdatePhase(SgState& st, Creature* boss, uint32 now)
 
 void UpdateBreath(SgState& st, Creature* boss, uint32 now)
 {
-    bool const casting = boss->IsInCombat() && CastingBreath(boss);
+    bool const casting = boss->IsInCombat() && BreathCast(boss);
     if (casting && !st.breathCasting)
     {
         st.breath = st.breath.Get() + 1;
@@ -388,6 +389,7 @@ void TickSgEncounter(PlayerbotAI* botAI)
     UpdateTail(st, unit, now);
     Scan(st, bot, now);
     RefreshDuties(st, bot, unit, now);
+    UpdatePrediction(st, bot, unit, now);
     if (IsDutyBot(bot))
         CallHumanTank(st, bot, unit, now);
 

@@ -1087,6 +1087,82 @@ class LastAims(unittest.TestCase):
         self.assertIn("  B: 1 last phase(s)\n", out)
         self.assertNotIn("  C:", out)
         self.assertIn("407 ticks 2/2", out)
+        self.assertIn("  heals ahead: 2 pull(s)\n    a tank dead within 4 s from 60% or more, the raid up  0 of 2 pulls",
+                      out)
+
+
+class HealsAhead(unittest.TestCase):
+    """The last phase from 3:20: Mend's timed Holy Light is under way at a swing on Bulwark at 3:21.8, the breath read
+    at 30000 lands for 27000 at 3:25.6 and two swings with it kill Bulwark at 3:28 from 90%."""
+
+    @staticmethod
+    def pull(breath: int = 24000) -> list[dict]:
+        def hit(when: int, size: int, spell: int = 0, absorbed: int = 0) -> dict:
+            return {**dmg(when, BULWARK, spell), "a": size, "ab": absorbed}
+
+        def health(when: int, mana: int) -> dict:
+            mend = row(MEND, spot(340, 22))
+            mend[6] = mana
+            return snap(when, row(SINDRAGOSA, LAND, EAST, hp=30), row(BULWARK, spot(270, 18), hp=90), mend)
+
+        return sorted([
+            *opening(3, "bossstate"),
+            {"t": 1, "e": "unit", "g": SINDRAGOSA, "en": 36853, "n": "Sindragosa", "lvl": 83, "b": 1},
+            {"t": 1, "e": "spell", "sp": 48782, "n": "Holy Light"},
+            {"t": 1, "e": "spell", "sp": 48825, "n": "Holy Shock"},
+            note(100, BULWARK, "sg.phase", "ground"),
+            hit(100000, 15000),
+            health(199500, 80),
+            note(200000, BULWARK, "sg.phase", "last"),
+            cast(201000, MEND, 48782, 1000, BULWARK),
+            note(201000, MEND, "sg.ahead", f"cast {BULWARK} by 950 size 15000 left 24"),
+            hit(201800, 15000),
+            note(202000, MEND, "sg.ahead", f"through {BULWARK}"),
+            health(203000, 60),
+            note(204000, BULWARK, "sg.breathhit", "30000"),
+            note(205500, BULWARK, "sg.breathhit", "none"),
+            hit(205570, breath, 73064, 3000),
+            note(206000, MEND, "sg.spike", f"{BULWARK} with 48825 in 900 short 4000"),
+            hit(207000, 15000),
+            hit(208000, 9000),
+            {"t": 208000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA},
+            health(220000, 40),
+            {"t": 222000, "e": "end", "out": "wipe"},
+        ], key=lambda rec: rec.get("t", 0))
+
+    def test_section(self):
+        marks = sg.AHEAD_MARKS["25H"]
+        self.assertEqual(printed(sg.show_ahead, load(self.pull())), (
+            "HEALS AHEAD\n"
+            "    a tank dead within 4 s from 60% or more, the raid up  1 of 1 pulls, 1 deaths, 1 in the last phase, a "
+            f"breath in 1, a cast heal under way at the first hit in 0 [{marks['bursts']}]\n"
+            f"    a cast heal under way, last phase  33% of 3 swings, 0% of 1 breaths [{marks['last']}]\n"
+            f"    the same on the ground, spikes alone  0% of 1 swings, - of 0 breaths [{marks['ground']}]\n"
+            "    her breath against the size read as it began  1 landed at a median 90% of it, 0 over it [none over]\n"
+            "    healer mana  80% and the lowest healer's median 80% as the last phase starts, 40% and the lowest "
+            f"healer's median 40% at its 6th death or the end [{marks['mana']}]\n"
+            f"    deaths before the first tank's in the last phase  0.00 a minute [{marks['lost']}]\n"
+            "    heals ahead: 1 cast, 2.7 a minute; 1 through, 0 let go, 0 broken; the hit would have left a median "
+            "24%\n"
+            "    spike answers: Holy Shock 1; the tank a median 4k short\n"
+            "    cast ahead by  Mend 1\n"
+            "    3:28.000 Bulwark: 3 hits in 2.4 s for 48k, a breath in them; no cast heal under way at the first\n"))
+
+    def test_a_breath_past_its_read_size_is_counted(self):
+        self.assertIn("1 landed at a median 110% of it, 1 over it", printed(sg.show_ahead, load(self.pull(30000))))
+
+    def test_a_pull_without_a_last_phase_reads_its_ground(self):
+        records = [rec for rec in self.pull() if rec.get("txt") != "last"]
+        text = printed(sg.show_ahead, load(records))
+        self.assertIn("the same on the ground, spikes alone  25% of 4 swings, 0% of 1 breaths", text)
+        self.assertIn("healer mana  - as the last phase starts, - at its 6th death or the end", text)
+
+    def test_normal_has_its_own_marks_and_10_man_none(self):
+        for diff, size in ((1, "25N"), (0, "10N")):
+            records = [{**rec, "diff": diff} if rec.get("e") == "hdr" else rec for rec in self.pull()]
+            text = printed(sg.show_ahead, load(records))
+            with self.subTest(size):
+                self.assertEqual(sg.AHEAD_MARKS.get(size, {}).get("lost", "[was") in text, size == "25N")
 
 
 class Targets(unittest.TestCase):

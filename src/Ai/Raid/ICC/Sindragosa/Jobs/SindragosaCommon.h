@@ -131,7 +131,7 @@ bool IsTombed(Player* member);
 bool IsBeaconed(Player* member);
 bool CarriesUnchained(Player* member);
 uint32 BuffetStacks(Player* member, Unit* boss);
-bool CastingBreath(Unit* boss);
+Spell* BreathCast(Unit* boss);
 Spell* ColdCast(Unit* boss);
 using IcecrownHelpers::PlayerOf;
 
