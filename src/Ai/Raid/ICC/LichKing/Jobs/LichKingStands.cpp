@@ -485,7 +485,7 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
         return;
     }
 
-    if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot) && st.ringStandable && MeleeSpiritStand(st, wanted))
+    if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot) && st.ringStandable && MeleeSpiritStand(st, bot, wanted))
     {
         kind = StandKind::Spirit;
         note = "spirit";

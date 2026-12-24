@@ -206,8 +206,8 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
 
     if (!ranged)
     {
-        SpiritInfo const* heldSpirit = HeldSpirit(st);
-        AddInfo const* heldAdd = HeldLeftover(st);
+        SpiritInfo const* heldSpirit = HeldSpirit(st, bot);
+        AddInfo const* heldAdd = HeldLeftover(st, bot);
         for (auto const& held : {std::make_pair(heldSpirit ? heldSpirit->guid : ObjectGuid::Empty, "spirit"),
                                  std::make_pair(heldAdd ? heldAdd->guid : ObjectGuid::Empty, "leftover")})
         {

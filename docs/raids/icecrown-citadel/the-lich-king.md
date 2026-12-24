@@ -341,13 +341,15 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   carrier, whose plague Cleanse takes too (`lk.silence`).
 - **Spirit tanks** (plan decision 410), in their gaps: each Raging Spirit goes to the one with less
   to hold, a Shambling counting two, a tie to the nearer, and is taunted once unrooted and off its
-  tank, which first walks to 27 yd of it (`gap reach`). The free tank, or with it dead the last bot
-  tank, puts Shamblings no human tank holds before spirits: it taunts a loose one and one in its
-  emerge's last 1.5 s, keeps the taunt while one is loose, coming or emerging, walks to 3 yd of one
-  until it has held one 3 s (`gap fetch`), and taunts ghouls only with none alive. A pile not yet
-  within 2 yd of its place (once there, 5) is led in from 6.5 yd past it (`gap lead`). A hunter or
-  rogue bot whose pick is a Raging Spirit on its spirit tank casts Misdirection or Tricks of the
-  Trade (rogue: within 20 yd) on that tank. Later phases leave every spirit to the free tank.
+  tank, which first walks to 27 yd of it (`gap reach`), with a Shambling on it too: a lone tank
+  can't reach the third group from its gap. The free tank, or with it dead the last bot tank, puts
+  Shamblings before spirits: it taunts a loose one and one in its emerge's last 1.5 s, keeps the
+  taunt while one is loose, coming or emerging, walks to 3 yd of one until it holds one
+  (`gap fetch`), and taunts ghouls only with none alive. What a human tank holds counts for no bot
+  tank and is never taunted off it; melee DPS join it there. A pile not yet within 2 yd of its place
+  (once there, 5) is led in from 6.5 yd past it (`gap lead`). A hunter or rogue bot whose pick is a
+  Raging Spirit on its spirit tank casts Misdirection or Tricks of the Trade (rogue: within 20 yd)
+  on that tank. Later phases leave every spirit to the free tank.
 - **Floor gap** (plan decision 405): while the platform is `DESTROYED`, no bot on it gets a new walk,
   charge, Blink or Disengage from anything (`floor gap`, `floor gap spells`). A walk ordered then is
   laid on whatever lies below, so it sinks its bot from the first step (25N on `d7cf9fb65`: 174 of 218

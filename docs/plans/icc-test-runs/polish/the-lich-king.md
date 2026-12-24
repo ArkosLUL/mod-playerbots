@@ -252,6 +252,16 @@ reader now leaves it out.
 
 Gone: the clusters, seats and spirit spots, the 28 yd spirit walk.
 
+**Fixed in review**, none of it met by a bot raid with both tanks up:
+
+- A lone tank holding a Shambling never walked into taunt reach of a spirit at the
+  third group (39 yd off, 27 needed), so nobody took it: it goes now, Shambling along,
+  its cone near the middle group for some 3 s. Back out: Shockwave deaths in the
+  middle group during a `gap reach`.
+- With a human tank: the bot tank taunted the Shambling off it, led and reached for
+  its spirits, and melee stood idle in the middle group beside what it held.
+- Two loose Shamblings within 10 yd got one taunt, no Challenging Shout or Roar.
+
 **Checked:** a spirit is taunted from the gap for the two groups beside it (15 yd),
 for the third after a walk of up to 14 yd inside its 3 s root. On its way it can't
 shriek: the first comes 12-15 s after it appears. A Shambling can Shockwave on its

@@ -527,8 +527,21 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
     Player* winterTank = IsWinter(st.phase) ? PlayerOf(bot, ShamblingTank(st)) : nullptr;
     ShamblingWork const work = winterTank ? ShamblingsFor(st, winterTank) : ShamblingWork();
     bool const owed = work.loose || work.coming || work.rising;
+    auto const loose = [&](Player* tank, AddInfo const& add)
+    {
+        return add.emerged && add.inCombat && add.victim != tank->GetGUID() &&
+               !(st.ghoulTank && add.entry == NPC_LK_DRUDGE_GHOUL) &&
+               !(winterTank && HumanTankHolds(bot, add.victim));
+    };
+    auto const crowded = [&](Player* tank)
+    {
+        size_t const close =
+            std::count_if(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
+                          { return loose(tank, add) && tank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS; });
+        return close >= AOE_TAUNT_MIN && AoeTauntSpell(tank, boss);
+    };
     if (work.loose)
-        elect(winterTank, "add", work.loose->guid, false);
+        elect(winterTank, "add", work.loose->guid, crowded(winterTank));
     else if (AddInfo const* rising = work.rising ? RisingShambling(st, winterTank, now) : nullptr)
         elect(winterTank, "emerge", rising->guid, false);
 
@@ -537,10 +550,6 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         auto const itr = st.spiritTank.find(spirit.guid);
         if (spirit.rooted || spirit.passive || itr == st.spiritTank.end() || spirit.victim == itr->second ||
             (owed && itr->second == winterTank->GetGUID()))
-            continue;
-
-        Player* held = PlayerOf(bot, spirit.victim);
-        if (held && IsLkTankPlayer(held) && !IsLkDutyBot(held))
             continue;
 
         Player* taker = PlayerOf(bot, itr->second);
@@ -567,19 +576,14 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         AddInfo const* shambling = nullptr;
         AddInfo const* rising = RisingShambling(st, addTank, now);
         bool saveTaunt = ShamblingDue(st, now);
-        size_t close = 0;
         auto const nearer = [&](AddInfo const& add, AddInfo const* than)
         { return !than || addTank->GetExactDist2d(add.pos) < addTank->GetExactDist2d(than->pos); };
 
         for (AddInfo const& add : st.adds)
         {
             saveTaunt = saveTaunt || (add.entry == NPC_LK_SHAMBLING_HORROR && !add.emerged);
-            if (!add.emerged || !add.inCombat || add.victim == addTank->GetGUID() ||
-                (st.ghoulTank && add.entry == NPC_LK_DRUDGE_GHOUL))
+            if (!loose(addTank, add))
                 continue;
-
-            if (addTank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS)
-                ++close;
 
             if (nearer(add, nearest))
                 nearest = &add;
@@ -591,7 +595,7 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
         if (!shambling && rising)
             elect(addTank, "emerge", rising->guid, false);
         else if (AddInfo const* pick = shambling ? shambling : saveTaunt ? nullptr : nearest)
-            elect(addTank, "add", pick->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(addTank, boss));
+            elect(addTank, "add", pick->guid, crowded(addTank));
     }
 }
 

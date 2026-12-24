@@ -23,14 +23,15 @@ struct ShamblingWork
     bool held = false;
 };
 
+bool HumanTankHolds(Player* bot, ObjectGuid const& victim);
 bool IsSpiritTank(LkState const& st, ObjectGuid const& guid);
 ObjectGuid ShamblingTank(LkState const& st);
 ShamblingWork ShamblingsFor(LkState const& st, Player* tank);
-SpiritInfo const* HeldSpirit(LkState const& st);
-AddInfo const* HeldLeftover(LkState const& st);
+SpiritInfo const* HeldSpirit(LkState const& st, Player* bot);
+AddInfo const* HeldLeftover(LkState const& st, Player* bot);
 void AssignSpirits(LkState& st, Player* bot);
 Position GapStand(LkState const& st, LkBotState& bs, Player* bot, std::string& note);
-bool MeleeSpiritStand(LkState const& st, Position& out);
+bool MeleeSpiritStand(LkState const& st, Player* bot, Position& out);
 Player* GetLkSpiritRedirectTank(PlayerbotAI* botAI);
 bool IsLkSpiritRedirectDue(PlayerbotAI* botAI);
 }
