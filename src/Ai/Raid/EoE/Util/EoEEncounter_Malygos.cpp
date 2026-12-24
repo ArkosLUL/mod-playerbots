@@ -221,6 +221,12 @@ char const* MalygosP1JobName(MalygosP1Job job)
     }
     return "stack";
 }
+
+bool IsGroundedNexusLord(Unit* unit)
+{
+    return unit && unit->IsAlive() && unit->GetEntry() == NPC_NEXUS_LORD &&
+           unit->GetPositionZ() <= MALYGOS_PLATFORM_Z + NEXUS_LORD_GROUNDED_HEIGHT;
+}
 }
 
 std::pair<float, float> MalygosP1Spot(float angle, float offset, float lateral)
@@ -532,6 +538,34 @@ void ReleaseMalygosThreatBrake(Player* bot)
     std::vector<ObjectGuid> const held(state->threatBrake.begin(), state->threatBrake.end());
     for (ObjectGuid const& guid : held)
         state->threatBrake.erase(guid);
+}
+
+bool MalygosHoldsSummons(Player* bot)
+{
+    MalygosPhase const phase = GetMalygosPhase(bot);
+    if (phase != MalygosPhase::P2)
+        return phase == MalygosPhase::P1 || phase == MalygosPhase::Transition;
+
+    std::vector<ObjectGuid> const& lords = GetEoECreatureGuids(bot, NPC_NEXUS_LORD);
+    return std::none_of(lords.begin(), lords.end(), [bot](ObjectGuid const& guid)
+    { return IsGroundedNexusLord(ObjectAccessor::GetUnit(*bot, guid)); });
+}
+
+char const* GetMalygosSummon(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->GetVehicle() || !PlayerbotAI::IsDps(bot) || GetMalygosPhase(bot) != MalygosPhase::P2)
+        return nullptr;
+
+    char const* summon = bot->IsClass(CLASS_DRUID)          ? "force of nature"
+                         : bot->IsClass(CLASS_DEATH_KNIGHT) ? "army of the dead"
+                         : bot->IsClass(CLASS_PRIEST)       ? "shadowfiend"
+                                                            : nullptr;
+    Unit* lord = summon ? botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() : nullptr;
+    if (!IsGroundedNexusLord(lord) || !bot->IsWithinCombatRange(lord, sPlayerbotAIConfig.SpellDistance))
+        return nullptr;
+
+    return botAI->CanCastSpell(summon, bot->IsClass(CLASS_DEATH_KNIGHT) ? bot : lord) ? summon : nullptr;
 }
 
 void GetLivePowerSparks(Player* bot, std::vector<Unit*>& out)

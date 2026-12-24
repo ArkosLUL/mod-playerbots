@@ -27,6 +27,8 @@ bool MalygosSpeedKillBurstTrigger::IsActive()
     return MalygosSpeedKillBurstOpen(botAI) || GetMalygosSpeedKillLust(botAI);
 }
 
+bool MalygosSummonTrigger::IsActive() { return GetMalygosSummon(botAI) != nullptr; }
+
 bool MalygosBubbleTrigger::IsActive()
 {
     if (GetMalygosPhase(bot) != MalygosPhase::P2)

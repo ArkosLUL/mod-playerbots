@@ -61,3 +61,71 @@ Breath deaths in the stack; clean kills at least as many as A 8, B 9, C 7.
 - A healer sent to the flank as a stray victim (41.6 yd from the tank spot,
   past `HealDistance`) costs a main tank death: ask about keeping healers on
   the stack.
+
+## Round 2
+
+**Read:** `w202-malygos.md` and its 30 traces (`616_61`-`616_90`), the core's
+`boss_malygos.cpp`, `spell_warl_banish`, `spell_dk_death_grip`, and the plan.
+
+**Round 1's verdict** (`d8e1b007f` against `9aed8c1b4`): A 10 (8), B 7 (9), C 10
+(7) clean; 28 kills (24). Deaths by mechanic: Arcane Storm 50 (15 pulls), Arcane
+Breath explosion 39 (2 pulls), Arcane Barrage 6, Arcane Breath 4, Vortex 3,
+melee 2. Its back-out conditions did not trigger.
+
+**Found on the way:** the explosion that wiped eoe8 (0:33) and eoe23 (0:18) was
+a druid's Treant's, the main tank being 34 and 22.6 yd from the stack
+(`616_67`, `616_82`). `--breath` and `breath carriers out` now count summons.
+
+**Built:** the speed kill, whole (user order, no failure picked). New
+`Util/EoEEncounter_SpeedKill`, `Util/EoESpeedKillSparks.cpp`,
+`Util/EoESpeedKillState.h`, `Action/EoEActions_SpeedKill`; one gate,
+`MalygosSpeedKillRuns`; three live multipliers; `e.Tick` now also between pulls
+for the raid chat line. Shared: the setting in `PlayerbotAIConfig` and the conf
+file, the header key in `RaidObsConfig.cpp`, texts 30015-30022 in
+`2026_12_24_99_ai_playerbot_eoe_texts.sql`. With it off only the brake changes.
+
+**Fixed in review** (read from the code, no pull): a warlock cast Banish again
+the moment his own landed, on an order up to 50 ms old, and so ended it 1.5 s
+later, in a loop; a fetch lost its grip once the next warlock was casting;
+ranged spent cooldowns on the freed sparks before the burn. Smaller: the release
+waited for real players on the pool spot; a breath carrier kept his duty; taunts
+were held with the damage; bots shot banished sparks after a fall back; the
+gripper could spend his GCD while the spark flew.
+
+**For the user:** Shadowfiend, Army of the Dead, Force of Nature, Feral Spirit
+and Fire Elemental stay banned in the burn, though the order was "we need
+everything". They cannot reach him in the air, and one that takes the breath
+blows up on the raid.
+
+**Planner checked against a model, not the game** (scratch Python: spark
+timers, walk speed 4.8-6.0 yd/s, 5% resists, cooldowns, runes; 100 pulls a
+setup). 25 with two Death Knights: 88 burned with four pools, 11 with three,
+median 2:37, 0.1 sparks a pull reaching him; three Death Knights better; two
+warlocks 91 with three pools at 2:03; 10 with one Death Knight 78 with three or
+more, 0.6 sparks a pull reaching him. Expect worse in the game.
+
+**New spots** (r from centre, all on the flat 266.10 tier; navprobe cannot
+answer map 616), for the four bearings in State's order:
+
+| | tank r 23 | pool r 18 | hunters r 28 | flank r 25 |
+|---|---|---|---|---|
+| −135.95° | (754.78, 1324.27) | (754.09, 1283.27) | (753.93, 1273.27) | (779.39, 1300.85) |
+| +46.51° | (755.00, 1278.28) | (753.92, 1319.26) | (753.66, 1329.26) | (729.40, 1300.61) |
+| +134.45° | (777.39, 1301.05) | (736.40, 1301.44) | (726.40, 1301.54) | (754.16, 1276.27) |
+| −44.60° | (731.40, 1301.11) | (772.39, 1301.40) | (782.39, 1301.47) | (754.22, 1326.27) |
+
+**Next window must show**, setting on and the server's Banish fix live, 25N and
+10N: `speed kill ran` everywhere but 10N B and C, which note `malygos.sk.back
+why=knight`; no `why=early` and refreshes within 600 ms; Banishes at the pool
+spot holding `at=spot`, none cut short in a grip's flight; four pools at the
+burn; 1 health at the adds. Setting off: the threat brake silent below 50% and
+nothing else different.
+
+**Back out or retune if:**
+
+- `why=early` shows, or refreshes land over 600 ms late:
+  `SPEED_KILL_REFRESH_LAG_MS` 200 to 350 for the first, to 100 for the second.
+- Sparks reach him at the release: `SPEED_KILL_RELEASE_GAP_MS` 1500 to 2500.
+- Sparks reach him while collecting: pool spot −18 to −20, knights with it.
+- He passes 50% before the burn: `SPEED_KILL_STOP_HEALTH_PCT` 55 to 57.
+- `back why=banish`: the server's fix is missing, no bot change.

@@ -78,8 +78,7 @@ float MalygosSpeedKillCooldownMultiplier::GetValue(Action* action)
 
     static constexpr std::array<std::string_view, 4> others = {
         "power infusion", "dancing rune weapon", "unbreakable armor", "shattering throw"};
-    static constexpr std::array<std::string_view, 5> summons = {
-        "shadowfiend", "army of the dead", "force of nature", "feral spirit", "fire elemental totem"};
+    static constexpr std::array<std::string_view, 2> summons = {"feral spirit", "fire elemental totem"};
     Facts const& facts = _facts.Get(action, [this, action]
     {
         Facts result;

@@ -12,9 +12,10 @@ every spot comes from the floor tiers in the boss doc, never navprobe.
 
 ## State
 
-Two Phase 1s: the normal one, and the speed kill behind
+Two Phase 1s: the normal one, and at 25 the speed kill behind
 `Playerbots.MalygosSpeedKill` (default 0, header key `malygos-speed-kill`).
-Pulls of the two never share a window or a verdict.
+Pulls of the two never share a window or a verdict. Both now hold Treants, Army
+of the Dead and Shadowfiend for the Nexus Lords.
 
 ### Normal Phase 1
 
@@ -28,27 +29,28 @@ corpses carry 55852 for 60 s, pulsing 55849 (+50% damage) within 8 yd. P2 and
 P3 deaths are Arcane Storm (61694), unavoidable, and Vortex. Floor: 266.10
 out to r 29, 267.25 from 30.5 to 47.5, 268.25 to the 55.5 edge.
 
-**Compositions on `d8e1b007f`** (30 pulls, one per pool): 28 kills, clean A
-10, B 7, C 10, so B is not done (eoe8 wipe 29 deaths, eoe17 kill with 8, eoe23
-wipe 30). Median 6:35, one death. The 10-man check is still to come.
+**Compositions, 30 pulls each:**
 
-**Open failures**, by pulls missed on `d8e1b007f`:
+- 25 on `9bf26f496`: 29 kills, clean A 10, B 10, C 9 (eoe18 to the enrage),
+  median 6:25, no death. By the count it passes the done rule; by `--guide`
+  not, see below.
+- 10 on `d0bdaba21`: 26 kills, clean A 10, B 8, C 8, median 8:04.
 
-1. **A summon takes the breath and blows up on the raid** (5 of 30, both
-   wipes): Treant in eoe8, eoe23 and eoe25, Army of the Dead ghoul in eoe3,
-   Shadowfiend in eoe12, 21 of the raid hit each time between 0:18 and 0:37.
-   Nothing holds those summons back in P1. Not fixed in round 2, which may
-   not change the normal Phase 1. Recommended: hold Force of Nature, Army of
-   the Dead and Shadowfiend while he can breathe, and keep them for the
-   Nexus Lords.
-2. DPS threat cap 19/30, mostly a moment in the first 10 s after landing.
-3. Pool shift 3/27, off-tank on the flank 2/30.
+**Open failures**, by pulls missed on `9bf26f496`:
 
-**Fixes in place:** round 1 (worked: 24 to 28 kills, Tricks 22/22, aggro
-holders 6/6, off-tank on the flank 28/30): flank spot for the off-tank,
-breath carriers and stray victims; DPS threat brake 90/80% (`malygos.brake`);
-Tricks only onto the main tank; damage dealers into Power Spark pools; tanks
-off grip duty. Round 2, untested: the brake ends at 50%.
+1. A summon takes the breath and blows up on the raid: 7 of 30, 20-21 hit in
+   five of them. Answered by 414 f, built in Round 3, untested.
+2. DPS threat cap 15/30 (10 players 21/26 traces), nearly all moments in the
+   first 20 s after he lands; one melee died to his breath right after one
+   (eoe18, 0:15). Round 1's back-out, `MALYGOS_THREAT_CAP` 0.90 to 0.85, is
+   due once the normal Phase 1 may change again.
+3. Pool shift 1/28 (10 players 7/20), off-tank on the flank 1/30.
+
+**Fixes in place:** round 1 (worked): flank spot for the off-tank, breath
+carriers and stray victims; DPS threat brake 90/80% (`malygos.brake`); Tricks
+only onto the main tank; damage dealers into Power Spark pools; tanks off grip
+duty. Round 2 (worked): the brake ends at 50%. Round 3, untested: the held
+summons.
 
 **Rejected:** the flank on his right (clockwise): a breath there would have
 caught a stack member in 4.7% of P1 samples against 4.1% on the left. Victim
@@ -63,7 +65,7 @@ off-tank stands on a flank spot about 24 yd from the stack. (c) In P1 DPS
 threat stops at 90% of the main tank's (lane may tune). (d) Tricks of the
 Trade only onto the main tank. (e) Anyone but the main tank who takes the
 breath or holds his aggro goes to the flank spot until the explosion is over.
-2026-12-24: the threat brake ends at 50%.
+2026-12-24: the threat brake ends at 50%; 414 f, the held summons.
 
 **Done rule:** the general one (8 of each design's 10 pulls clean, then the
 10-man check), with every `--guide` check passing in every pull it applies
@@ -71,93 +73,126 @@ to.
 
 ### Speed kill
 
-Built in round 2, never pulled. How it runs: the boss doc's "P1 — the speed
-kill"; why and against what: `docs/plans/malygos-speed-kill/`.
+How it runs: the boss doc's "P1 — the speed kill"; why and against what:
+`docs/plans/malygos-speed-kill/`.
 
 **The user's, not to retune:** 1 health before Phase 2; three pools or more
-before the burn; Bloodlust and every damage cooldown, melee included, in the
-burn; cooldowns of 90 s or less from the pull; sparks collected from the
-start; without a Death Knight or two warlocks the normal Phase 1, said to a
-real player in raid chat. Built from the plan without its ideas for a burn that
-falls short: those go to the user first.
+before the burn, but from five minutes on whatever there is (414 e);
+Bloodlust and every damage cooldown, melee included, in the burn; cooldowns of
+90 s or less from the pull; sparks collected from the start and banished far
+from him (414 d); Treants, Army of the Dead, Shadowfiend, Feral Spirit and Fire
+Elemental never in Phase 1 or the burn (414 f); without a Death Knight or two
+warlocks, and always at 10 (414 g), the normal Phase 1, the first said to a
+real player in raid chat. Ideas for a burn that falls short go to the user.
 
-**Compositions:** at 25 every design has two or three Death Knights and three
-warlocks; at 10 none has a warlock, so all three play the normal Phase 1.
+**Compositions** on `d0bdaba21`, 25, 30 pulls: 26 kills, clean A 10, B 9, C 7
+(eoe3, eoe6, eoe12), B's wipe eoe20. Not done: four pools at the burn in 5
+of 30, 1 health in 3, a spark reached him in 22 of the 24 that burned. Three
+Death Knights or two, always three warlocks. 10 plays the normal Phase 1.
+
+**Open failures** on `d0bdaba21`, all three answered in Round 3, untested:
+
+1. 92 of 175 sparks reached him: 75 of 93 from the tank's side, 17 of 82 from
+   the pool's.
+2. 6 of 30 fell back at about 5:02 for want of sparks, 4 of them wiped.
+3. Two or three pools at the burn leave him 16-25%, and the kill 1:30-2:10
+   later than four do.
 
 **Done when** 8 of 10 pulls per design are clean kills with four pools or more
-at the burn (three with two warlocks), no spark reached him before 50%, and at
-25 he enters Phase 2 at 1 health in most pulls.
+at the burn (three with two warlocks), no spark reached him before 50%, and
+he enters Phase 2 at 1 health in most pulls.
 
-**Rejected** (in the planner model, Round 2): the pool spot at 16 yd (sparks
-freed there reach his 12 yd in a second); freeing all sparks in one second;
-gripping again from 16-17 yd (spends the grip the next spark needs).
+**Rejected** (in the planner model): the pool spot at 16 yd (sparks freed there
+reach his 12 yd in a second); freeing all sparks in one second; no side place
+(2.6 sparks a pull still reach him against 0.2); a Death Knight stepping up to
+chain a spark, or a warlock waiting for a second grip before he banishes at the
+side place (no gain).
 
 **Open questions:** none blocking.
 
-## Round 2
+## Round 3
 
-**Read:** `w202-malygos.md` and its 30 traces (`616_61`-`616_90`), the core's
-`boss_malygos.cpp`, `spell_warl_banish`, `spell_dk_death_grip`, and the plan.
+**Read:** `w216-malygos-25n-job3.md` with its 30 traces (`616_64`-`616_93`,
+`17981193*`), `w216-malygos-10n-job4.md`, `w217-malygos.md` (56 traces, 30
+valid), `boss_malygos.cpp`, `Spell::EffectPullTowards`.
 
-**Round 1's verdict** (`d8e1b007f` against `9aed8c1b4`): A 10 (8), B 7 (9), C 10
-(7) clean; 28 kills (24). Deaths by mechanic: Arcane Storm 50 (15 pulls), Arcane
-Breath explosion 39 (2 pulls), Arcane Barrage 6, Arcane Breath 4, Vortex 3,
-melee 2. Its back-out conditions did not trigger.
+**Round 2's verdict:** the brake ending at 50% did what it should, and the
+normal Phase 1 lost nothing (29 kills against 28). The speed kill ran in all 30
+and kills whenever it burns (24 of 24); it burns too seldom with four pools.
+Its Banish refreshes were on time, its back-out for sparks reaching him while
+collecting (pool −18 to −20) triggered.
 
-**Found on the way:** the explosion that wiped eoe8 (0:33) and eoe23 (0:18) was
-a druid's Treant's, the main tank being 34 and 22.6 yd from the stack
-(`616_67`, `616_82`). `--breath` and `breath carriers out` now count summons.
+**Deaths by mechanic**, 25 speed kill: Arcane Storm 94 (5 pulls), Arcane Breath
+14, Arcane Barrage 10, the explosion 7.
 
-**Built:** the speed kill, whole (user order, no failure picked). New
-`Util/EoEEncounter_SpeedKill`, `Util/EoESpeedKillSparks.cpp`,
-`Util/EoESpeedKillState.h`, `Action/EoEActions_SpeedKill`; one gate,
-`MalygosSpeedKillRuns`; three live multipliers; `e.Tick` now also between pulls
-for the raid chat line. Shared: the setting in `PlayerbotAIConfig` and the conf
-file, the header key in `RaidObsConfig.cpp`, texts 30015-30022 in
-`2026_12_24_99_ai_playerbot_eoe_texts.sql`. With it off only the brake changes.
+**Why sparks reached him** (`--speed`, positions at each grip):
 
-**Fixed in review** (read from the code, no pull): a warlock cast Banish again
-the moment his own landed, on an order up to 50 ms old, and so ended it 1.5 s
-later, in a loop; a fetch lost its grip once the next warlock was casting;
-ranged spent cooldowns on the freed sparks before the burn. Smaller: the release
-waited for real players on the pool spot; a breath carrier kept his duty; taunts
-were held with the damage; bots shot banished sparks after a fall back; the
-gripper could spend his GCD while the spark flew.
+- **Grips flew past him.** Death Grip pulls in a straight line at about 30
+  yd/s; from ±45° to the pool spot that passes about 6 yd from him, and he takes
+  the buff within 12. Of 46 grips passing within 8 yd, 21 fed him inside 1.5 s
+  and 12 were noted as missed; of 105 that stayed 12 yd clear, none did. All
+  the bad ones came from the tank's side.
+- **Banish where they walk aimed too near**: `PlanWalking` clamped to 15.5-22 yd
+  and the Banish landed at a median 13. 50 of the 62 on the tank's side were
+  lost.
+- **A loose spark does not stand still in a Vortex** (the plan said so): 9 of 9
+  walked all 16 s, one from 103 yd to 11. Nobody banished those beyond 27 yd.
+- **He lands on held sparks.** Every Vortex ends on the centre, but the regrip
+  measured from where he had parked, up to 12 yd toward the tank. 12 sparks
+  held at the pool spot lay 10-13 yd from the centre when he landed. A renewal
+  with no Chains and no second warlock lets one drift 4-7 yd.
 
-**For the user:** Shadowfiend, Army of the Dead, Force of Nature, Feral Spirit
-and Fire Elemental stay banned in the burn, though the order was "we need
-everything". They cannot reach him in the air, and one that takes the breath
-blows up on the raid.
+**Built** (user order 414 d-g):
 
-**Planner checked against a model, not the game** (scratch Python: spark
-timers, walk speed 4.8-6.0 yd/s, 5% resists, cooldowns, runes; 100 pulls a
-setup). 25 with two Death Knights: 88 burned with four pools, 11 with three,
-median 2:37, 0.1 sparks a pull reaching him; three Death Knights better; two
-warlocks 91 with three pools at 2:03; 10 with one Death Knight 78 with three or
-more, 0.6 sparks a pull reaching him. Expect worse in the game.
+- d: no grip whose flight passes within 14 yd of him unless it only moves away;
+  a side place for sparks from the tank's side; Banish at 22-30 yd; before a
+  Vortex every loose spark banished; regrip under 16 yd from him or the centre;
+  a rune kept for Chains; at the release, sparks no ready grip can bring stay
+  banished.
+- e: `why=sparks` is gone; from 5:00 after the landing the release needs no
+  number of pools.
+- f: `MalygosHoldsSummons` and `malygos summon`, both strategies.
+- g: 25 players only, conf text with it.
 
-**New spots** (r from centre, all on the flat 266.10 tier; navprobe cannot
-answer map 616), for the four bearings in State's order:
+Reader: `--speed` and `sparks kept from him` name each spark's side, new checks
+`grips clear of him` and `summons for the Lords`. Fixed: it took the speed
+kill's bearing from where he was at his first lost health, 90° off in about ten
+pulls, and failed `off-tank on the flank` for it (16 of 30; now 6, all of them
+pulls that fell back).
 
-| | tank r 23 | pool r 18 | hunters r 28 | flank r 25 |
-|---|---|---|---|---|
-| −135.95° | (754.78, 1324.27) | (754.09, 1283.27) | (753.93, 1273.27) | (779.39, 1300.85) |
-| +46.51° | (755.00, 1278.28) | (753.92, 1319.26) | (753.66, 1329.26) | (729.40, 1300.61) |
-| +134.45° | (777.39, 1301.05) | (736.40, 1301.44) | (726.40, 1301.54) | (754.16, 1276.27) |
-| −44.60° | (731.40, 1301.11) | (772.39, 1301.40) | (782.39, 1301.47) | (754.22, 1326.27) |
+**Planner model** (scratch Python, 160-300 pulls a setup; the old rules in it
+lose 3.7-3.9 of 6.5 sparks a pull, the window 3.1 of 5.8). New rules, three
+Death Knights: 96% with four pools, 0.2 sparks a pull reaching him, burn at
+2:37. Two: 61% with four and the rest three but for a few, 0.7, 3:16. Expect
+worse in the game.
 
-**Next window must show**, setting on and the server's Banish fix live, 25N and
-10N: `speed kill ran` everywhere but 10N B and C, which note `malygos.sk.back
-why=knight`; no `why=early` and refreshes within 600 ms; Banishes at the pool
-spot holding `at=spot`, none cut short in a grip's flight; four pools at the
-burn; 1 health at the adds. Setting off: the threat brake silent below 50% and
-nothing else different.
+**New spots** for the four bearings in State's order, all on the 266.10 tier.
+navprobe cannot answer map 616; bots stood at r 20-25 all round in the traces of
+both windows. The side places are for him on the centre and move with him,
+within r 28; forward stands are capped at r 40, where every 30° sector has
+samples.
+
+| | pool r 20 | knights r 21 | side places r 23.5 |
+|---|---|---|---|
+| −135.95° | (754.06, 1281.27) | (754.04, 1280.27) | (733.85, 1289.86), (774.55, 1289.18) |
+| +46.51° | (753.87, 1321.26) | (753.84, 1322.26) | (774.43, 1313.55), (733.74, 1312.48) |
+| +134.45° | (734.40, 1301.46) | (733.40, 1301.47) | (742.84, 1321.73), (742.45, 1281.03) |
+| −44.60° | (774.39, 1301.41) | (775.39, 1301.42) | (766.29, 1281.00), (766.00, 1321.70) |
+
+**Next window must show**, setting on, 25: no `back why=sparks`; `grips clear of
+him` passing everywhere; `to=side` grips followed by a `hold` within 3 s; far
+fewer sparks reaching him than 92 of 175, the tank's side no worse than the
+pool's; four pools at most burns. Either setting: `summons for the Lords`
+passing, no explosion by a summon, `malygos summon` casting in P2.
 
 **Back out or retune if:**
 
-- `why=early` shows, or refreshes land over 600 ms late:
-  `SPEED_KILL_REFRESH_LAG_MS` 200 to 350 for the first, to 100 for the second.
-- Sparks reach him at the release: `SPEED_KILL_RELEASE_GAP_MS` 1500 to 2500.
-- Sparks reach him while collecting: pool spot −18 to −20, knights with it.
-- He passes 50% before the burn: `SPEED_KILL_STOP_HEALTH_PCT` 55 to 57.
-- `back why=banish`: the server's fix is missing, no bot change.
+- Sparks gripped to a side place still reach him: `SPEED_KILL_SIDE_DISTANCE`
+  23.5 to 26.
+- Death Knights reach the side place too late (`grip` under 24 yd from him):
+  `SPEED_KILL_FORWARD_FROM` 70 to 85.
+- A Banish where they walk is late or out of reach: `SPEED_KILL_WALK_BANISH_NEAR`
+  and `FAR` 22/30 to 20/26.
+- Melee lose damage before 55%: pool spot −20 back to −18, knights to −19,
+  `SPEED_KILL_MELEE_SLIDE` 7 to 5.
+- Burns from 5:00 leave him over 30%: a question for the user, not a retune.

@@ -11,7 +11,6 @@ VALUES
     (30018, 'eoe_speed_kill_need_knight', 'a living Death Knight bot that isn''t the main tank', 0, 0, '메인 탱커가 아닌 살아 있는 죽음의 기사 봇', 'un bot chevalier de la mort en vie qui n''est pas le tank principal', 'ein lebender Todesritter-Bot, der nicht der Haupttank ist', '一个活着且不是主坦的死亡骑士机器人', '一個活著且不是主坦的死亡騎士機器人', 'un bot caballero de la Muerte vivo que no sea el tanque principal', 'un bot caballero de la Muerte vivo que no sea el tanque principal', 'живой бот-рыцарь смерти, который не главный танк'),
     (30019, 'eoe_speed_kill_need_warlock', 'one more living Warlock bot', 0, 0, '살아 있는 흑마법사 봇 1명 더', 'un bot démoniste en vie de plus', 'noch ein lebender Hexenmeister-Bot', '再来一个活着的术士机器人', '再來一個活著的術士機器人', 'un bot brujo vivo más', 'un bot brujo vivo más', 'ещё один живой бот-чернокнижник'),
     (30020, 'eoe_speed_kill_need_warlocks', 'two living Warlock bots', 0, 0, '살아 있는 흑마법사 봇 2명', 'deux bots démonistes en vie', 'zwei lebende Hexenmeister-Bots', '两个活着的术士机器人', '兩個活著的術士機器人', 'dos bots brujos vivos', 'dos bots brujos vivos', 'два живых бота-чернокнижника'),
-    (30021, 'eoe_speed_kill_need_sparks', 'enough Power Sparks held in time', 0, 0, '제때 붙잡아 둔 마력의 불꽃', 'assez d''étincelles de puissance retenues à temps', 'genug rechtzeitig festgehaltene Energiefunken', '及时控制住的足够能量火花', '及時控制住的足夠力量火花', 'suficientes Chispazos retenidos a tiempo', 'suficientes Chispazos retenidos a tiempo', 'достаточно вовремя удержанных искр мощи'),
     (30022, 'eoe_speed_kill_need_banish', 'a server where Banish works on Power Sparks', 0, 0, '마력의 불꽃에 추방이 통하는 서버', 'un serveur où Bannir marche sur les étincelles de puissance', 'ein Server, auf dem Verbannen bei Energiefunken wirkt', '放逐术对能量火花有效的服务器', '放逐術對力量火花有效的伺服器', 'un servidor donde Desterrar funcione con los Chispazos', 'un servidor donde Desterrar funcione con los Chispazos', 'сервер, где Изгнание действует на искры мощи');
 
 INSERT INTO ai_playerbot_texts_chance (name, probability) VALUES
@@ -21,5 +20,4 @@ INSERT INTO ai_playerbot_texts_chance (name, probability) VALUES
     ('eoe_speed_kill_need_knight', 100),
     ('eoe_speed_kill_need_warlock', 100),
     ('eoe_speed_kill_need_warlocks', 100),
-    ('eoe_speed_kill_need_sparks', 100),
     ('eoe_speed_kill_need_banish', 100);
