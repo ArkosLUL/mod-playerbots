@@ -102,6 +102,14 @@ enum class PpGate : uint8
     Open
 };
 
+enum class PpFloor : uint8
+{
+    Wet,
+    Open,
+    Closing,
+    Shut
+};
+
 struct HealthLoss
 {
     uint32 ms = 0;
@@ -133,6 +141,8 @@ struct PpState
     std::vector<Add> clouds;
     std::unordered_set<ObjectGuid> pickedClouds;
     std::vector<Puddle> puddles;
+    std::vector<PpFloor> floor;
+    uint32 floorMs = 0;
     std::unordered_map<ObjectGuid, uint32> puddleBornMs;
     uint32 pairLandedMs = 0;
     uint32 firstPairMs = 0;
@@ -199,6 +209,7 @@ struct PpState
     RaidObs::ObsGuidSet slotHealers{"pp.slotheal"};
     RaidObs::ObsValue<ObjectGuid> rejuver{"pp.rejuv"};
     std::unordered_map<ObjectGuid, KiteRoute> kiteRoutes;
+    std::unordered_map<ObjectGuid, uint32> wadeMs;
     std::unordered_map<ObjectGuid, uint32> spitLandsMs;
 };
 
@@ -218,6 +229,8 @@ struct PpOpening
 PpState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
 PpOpening const* OpeningState(PlayerbotAI* botAI);
 void CommitPpKiteRoute(PlayerbotAI* botAI, KiteRoute const& route);
+void NotePpWade(PlayerbotAI* botAI, bool wading);
+bool IsPpWading(PpState const& st, Player* bot);
 void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit);
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds);
 Creature* KillPick(Player* bot, std::vector<Add> const& adds);

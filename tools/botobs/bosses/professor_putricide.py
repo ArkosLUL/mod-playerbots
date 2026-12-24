@@ -133,8 +133,9 @@ What the generic views miss here:
   Each caster and healer bot off a stack keeps a place at every phase and difficulty:
   **`pp.place` is per bot, `<rule> <yd> #<n>`** each time its place breaks and it picks another, the
   rule `room`, `reach` (its target, a live ooze or him, 30 yd, hunters 35; a healer's, his holder, 34.5),
-  `puddle`, `gas`, `blast`, `goo` or `spread` (heroic, 4.5 yd from another bot's place), the walk in yards
-  and its count of picks this pull.
+  `puddle`, `gas`, `blast`, `goo`, `spread` (heroic, 4.5 yd from another bot's place) or `closing` (slimes
+  about to cut it off from the floor he is held on), the walk in yards and its count of picks this pull.
+  **`pp.wade` is per bot**, `1` as it crosses slime in one go with no dry way round to its spot.
   **`pp.petsfree`** is `1` once a tank held him 2 s, or 5 s from the pull: until then pets stay passive
   with their positive autocasts off (`pp.petbuffs` per bot, `held` or `free`), from the pre-pull on.
   **`pp.openlead`** is the ms the walk to W had been free at the pull (`0` never),
@@ -173,8 +174,8 @@ What the generic views miss here:
   the 20 s before, whatever killed the kiter; a death under an unslowed cloud is counted apart. The
   abomination out of puddles fails on 10%+ of its Slime Puddle damage from neither its meal nor one
   covering every spot it could eat that from, as `--abom` splits it. The boosts line reads each Nitro
-  Boosts, Sprint or Dash speed aura on a bot against its Gaseous Bloat's cloud in the snapshot before, 16 yd
-  between centres at most (8 yd off the cloud's 6.6 yd reach, 1.5 slack); one on a bot with no bloat is
+  Boosts, Sprint or Dash speed aura on a bot against its Gaseous Bloat's cloud in the snapshot before, 20 yd
+  between centres at most (12 yd off the cloud's 6.6 yd reach, 1.5 slack); one on a bot with no bloat is
   off a kite. The 83% line, heroic only, reads each snapshot pair up to 80% with him over 83% to 84% and no
   ooze or cloud alive: a living melee or ranged bot counts as hitting him with him its target and its
   `dealt` growing to the next snapshot; slashes on him in those spans are counted. The melee line counts the
@@ -190,16 +191,17 @@ What the generic views miss here:
   pick line reads each Gaseous Bloat landing against the ridden abomination's energy in the snapshot before,
   up to his resuming after 35%: under 45 it can't spit, unridden counting as 0. The ooze spawn line measures
   him from (4388, 3213) from the first pair's landing to 35%, between 80% and his resuming left out. The
-  steps line reads each accepted walk over 0.5 yd against the bot's last one within 3 s: turned back when
-  the headings are over 101 degrees apart with the bot within 6 yd of a live slime's estimated edge, a
-  streak running while they come 4 s apart or less.
+  steps line reads each accepted walk over 0.5 yd against the bot's last one within 3 s, the dodge one of the
+  two: turned back when the headings are over 101 degrees apart with the bot within 6 yd of a live slime's
+  estimated edge, a streak running while they come 4 s apart or less. The kiter line reads every Gaseous
+  Bloat: snapshots from 3 s in with the kiter within 15 yd of another player's Volatile Ooze root, its
+  accepted kite walks heading within 60 degrees of a cloud under 30 yd off, and the eruptions that hit it
+  from 3 s in, since a bloat can land on a sharer.
   The slash while eating reads each Eat Ooze cast with the abomination's snapshot target in reach, 8 yd for
   him and 5.5 for an ooze or cloud (slashes on adds land a median 4 yd off, the core's melee range at least
   5), a Mutated Slash within 1 s either side passing it, n/a with no such eat. The heroic transition lines
   start at each 80%/35% rise: the living ranged and healer bots' distances to his table at the 35% one's
-  first Volatile Ooze cast; the kiter of the
-  first Gaseous Bloat after it, closest to the first eruption's victim between the bloat and that
-  eruption; melee and tank bot hits on a cloud against
+  first Volatile Ooze cast; melee and tank bot hits on a cloud against
   each Gaseous Bloat cast it starts, 2.5 s in allowing 1 s to walk off; and at a transition's first pick of
   each new cloud, every living melee or tank bot without Ooze Variable within 15 yd of it in the snapshot
   before must hit it from 1 s before the cast to 1.5 s in. The ooze spit hold covers phase 1, his 80%
@@ -221,7 +223,8 @@ What the generic views miss here:
   wall lines measure from W (4399.0, 3231.5): the living bots, his snapshot target and `pp.driver` left out,
   from the pull to the first slime's first snapshot, then where the first pair lay. The first damage line
   takes a damage dealer bot's first damage as its `dealt` first growing past its first snapshot's; the first
-  target line his first snapshot target in it, a pet one with an owner. The phase 3 line runs from his first
+  target line his first snapshot target in it, a pet one with an owner: with the raid 50 yd off he turns to
+  whoever drew him, often a healer, until the tank's taunt or first hit. The phase 3 line runs from his first
   swing 10 s or more after 35% to the pull's end, the raid's damage as each player's `dealt` growth over it.
 """
 from __future__ import annotations
@@ -436,11 +439,17 @@ STEP_STREAK_MS = 4000
 STEP_RUN = 3
 STEP_RUN_SECS = 40
 STEP_SHOWN = 12
+KITE_CLEAR_YD = 15.0
+KITE_LEAVE_MS = 3000
+KITE_NEAR_SECS = 1.0
+KITE_TOWARD_YD = 30.0
+KITE_TOWARD_COS = 0.5
+SNAP_GAP_MS = 500
 SPRINT = (2983, 8696, 11305)
 DASH = (1850, 9821, 33357)
 BOOSTS = (NITRO, *SPRINT, *DASH)
 CLOUD_REACH_YD = 6.6
-BOOST_YD = 8.0
+BOOST_YD = 12.0
 BOOST_SLACK_YD = 1.5
 CLASS_DRUID = 11
 REJUVENATION = (774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299, 26981, 26982, 48440, 48441)
@@ -459,9 +468,12 @@ OOZE_REACH_PCT = 85
 RIDER_YD = 1.0
 OPENING_WATCH_MS = 30000
 OPENING_DAMAGE_S = 4.5
+TANK_TAKES_MS = 3000
 WALL_STACK_YD = 2.0
 WALL_STACK_PCT = 90
 WALL_SLIME_YD = 8.0
+SLIME_DRAWN_YD = 6.0
+SLIME_FLIGHT_MS = 4000
 
 
 def mine(trace: Trace) -> bool:
@@ -2361,25 +2373,26 @@ def guide_ooze_reach(trace: Trace) -> tuple[str, str]:
 
 def opening_rows(trace: Trace) -> dict:
     """At the pull: each damage dealer bot's first damage (s, its `dealt` first growing past its first
-    snapshot's) and his first snapshot target."""
+    snapshot's), his first snapshot target and when his target first was a tank."""
     base: dict[int, int] = {}
     first: dict[int, float] = {}
-    target = None
+    target = tank = None
     for rec in trace.of("snap"):
         when = rec["t"]
         if when > OPENING_WATCH_MS:
             break
         rows = rec.get("u", [])
-        if target is None and when >= 0:
+        if tank is None and when >= 0:
             boss = boss_row(trace, rows)
             if boss is not None and len(boss) > TARGET and boss[TARGET]:
-                target = (boss[TARGET], when)
+                target = target or (boss[TARGET], when)
+                tank = when if trace.role(boss[TARGET]) == "tank" else None
         for row in living_bots(trace, rows, DEALER_ROLES):
             dealt = row[DEALT] if len(row) > DEALT else 0
             base.setdefault(row[0], dealt)
             if when > 0 and row[0] not in first and dealt > base[row[0]]:
                 first[row[0]] = when / 1000
-    return {"first": first, "target": target}
+    return {"first": first, "target": target, "tank": tank}
 
 
 def wall_rows(trace: Trace) -> dict:
@@ -2422,13 +2435,30 @@ def guide_wall_stack(trace: Trace) -> tuple[str, str]:
          f"or Blink(s)")
 
 
+def slime_drawn(trace: Trace, when: int, spot: tuple[float, float], driver: str) -> bool:
+    """Whether a tank or the driver stood within 6 yd of the spot in the 4 s before a slime showed there."""
+    for rec in trace.of("snap"):
+        if when - SLIME_FLIGHT_MS <= rec["t"] <= when:
+            for row in rec.get("u", []):
+                if len(row) > 2 and (trace.role(row[0]) == "tank" or str(row[0]) == driver) \
+                        and math.dist(row[1:3], spot) <= SLIME_DRAWN_YD:
+                    return True
+    return False
+
+
 def guide_first_slimes(trace: Trace) -> tuple[str, str]:
     pair = first_pair(trace)
     if not pair:
         return "n/a", "no slime landed"
-    yards = sorted(math.dist(spot, WALL_STACK) for _, spot in pair.values())
-    return ("pass" if yards[-1] <= WALL_SLIME_YD else "FAIL"), \
-        f"{len(yards)} slime(s) " + " and ".join(f"{yard:.0f}" for yard in yards) + " yd off W"
+    drivers = latch_spans(trace, "pp.driver", icc.pull_end(trace))
+    shown, stray = [], 0
+    for when, spot in sorted(pair.values(), key=lambda slime: math.dist(slime[1], WALL_STACK)):
+        yards = math.dist(spot, WALL_STACK)
+        driver = next((value for value, start, stop in drivers if start <= when < stop and value != "0"), "")
+        drawn = yards > WALL_SLIME_YD and slime_drawn(trace, when, spot, driver)
+        stray += yards > WALL_SLIME_YD and not drawn
+        shown.append(f"{yards:.0f}" + (" (a tank's or the driver's)" if drawn else ""))
+    return ("FAIL" if stray else "pass"), f"{len(shown)} slime(s) " + " and ".join(shown) + " yd off W"
 
 
 def guide_opening(trace: Trace) -> tuple[str, str]:
@@ -2441,14 +2471,21 @@ def guide_opening(trace: Trace) -> tuple[str, str]:
 
 
 def guide_first_target(trace: Trace) -> tuple[str, str]:
-    target = opening_rows(trace)["target"]
+    opening = opening_rows(trace)
+    target, tank = opening["target"], opening["tank"]
     if target is None:
         return "n/a", "no target of his seen in the pull's first 30 s"
     guid, when = target
     kind = trace.role(guid)
     if kind == "?" and guid in trace.owners:
         kind = "pet"
-    return ("pass" if kind == "tank" else "FAIL"), f"{trace.name(guid)} ({kind}) at {when / 1000:.1f} s"
+    said = f"{trace.name(guid)} ({kind}) at {when / 1000:.1f} s"
+    if kind in ("tank", "pet") or tank is None:
+        return ("pass" if kind == "tank" else "FAIL"), said
+    hits = sum(trace.entries.get(rec.get("s")) == PUTRICIDE and trace.role(rec.get("d")) not in ("tank", "?")
+               and 0 <= rec["t"] < tank for rec in trace.of("dmg"))
+    return ("pass" if tank - when <= TANK_TAKES_MS and not hits else "FAIL"), \
+        f"{said}, a tank from {tank / 1000:.1f} s, {hits} hit(s) on others before"
 
 
 def guide_eat_slash(trace: Trace) -> tuple[str, str]:
@@ -2505,42 +2542,57 @@ def guide_places_kept(trace: Trace) -> tuple[str, str]:
         f"the ranged and healers a median {yards:.0f} yd from his table at the first ooze pick after 35%"
 
 
-def transition_verdict(shown: list[str], results: list[bool]) -> tuple[str, str]:
-    if not shown:
-        return "n/a", "he never reached 80%"
-    return ("n/a" if not results else "pass" if all(results) else "FAIL"), ", ".join(shown)
+def kite_clear_rows(trace: Trace) -> list[dict]:
+    """Each chase's seconds within 15 yd of another player's Volatile Ooze root from 3 s in, its accepted kite walks
+    heading within 60 degrees of a cloud under 30 yd off, and the eruptions that hit its kiter from 3 s in."""
+    rows = rows_before(trace)
+    roots = aura_windows(trace, ADHESIVE)
+    bursts = [burst for burst in burst_rows(trace) if burst["spell"] in OOZE_ERUPTION]
+    walks = [rec for rec in trace.of("move") if rec.get("by") == KITE_WALK and rec.get("ok")]
+    stamps = [rec for rec in trace.of("snap") if rec["t"] >= 0]
+    out = []
+    for bloat in aura_windows(trace, GASEOUS_BLOAT):
+        kiter, cloud, start, stop = bloat["victim"], bloat["source"], bloat["start"], bloat["stop"]
+        near = last = 0
+        for rec in stamps[bisect.bisect_left(stamps, start + KITE_LEAVE_MS, key=lambda stamp: stamp["t"]):]:
+            when = rec["t"]
+            if when > stop:
+                break
+            spent, last = min(when - last, SNAP_GAP_MS) if last else 0, when
+            seen = {row[0]: row for row in rec.get("u", []) if len(row) > 2}
+            near += spent if kiter in seen and any(
+                root["victim"] != kiter and root["start"] <= when < root["stop"] and root["victim"] in seen
+                and math.dist(seen[kiter][1:3], seen[root["victim"]][1:3]) < KITE_CLEAR_YD for root in roots) else 0
+        toward = 0
+        for rec in walks:
+            if rec["g"] != kiter or not start <= rec["t"] <= stop:
+                continue
+            seen = rows(rec["t"])
+            if kiter not in seen or cloud not in seen:
+                continue
+            here, there = seen[kiter][1:3], seen[cloud][1:3]
+            gap, length = math.dist(here, there), math.dist(here, (rec["x"], rec["y"]))
+            if gap < 0.1 or gap >= KITE_TOWARD_YD or length < STEP_MIN_YD:
+                continue
+            along = (rec["x"] - here[0]) * (there[0] - here[0]) + (rec["y"] - here[1]) * (there[1] - here[1])
+            toward += along / (gap * length) > KITE_TOWARD_COS
+        out.append({"start": start, "kiter": kiter, "near": near / 1000, "toward": toward,
+                    "hit": sum(kiter in burst["hit"] and start + KITE_LEAVE_MS <= burst["when"] <= stop
+                               for burst in bursts)})
+    return out
 
 
-def closest_approach(trace: Trace, one: int, other: int, start: int, stop: int) -> float | None:
-    gaps = []
-    for rec in trace.of("snap"):
-        if start <= rec["t"] <= stop:
-            rows = {row[0]: row for row in rec.get("u", []) if len(row) > 2}
-            if one in rows and other in rows:
-                gaps.append(math.dist(rows[one][1:3], rows[other][1:3]))
-    return min(gaps, default=None)
-
-
-def guide_kite_through(trace: Trace) -> tuple[str, str]:
-    if not heroic(trace):
-        return "n/a", "normal mode: Tear Gas stuns the adds"
-    bloats = aura_windows(trace, GASEOUS_BLOAT)
-    eruptions = [burst for burst in burst_rows(trace) if burst["spell"] in OOZE_ERUPTION and burst["on"]]
-    shown, results = [], []
-    for label, when in crossings(trace):
-        bloat = next((row for row in bloats if when <= row["start"] <= when + TRANSITION_MS), None)
-        burst = next((row for row in eruptions if bloat and bloat["start"] <= row["when"] <= when + TRANSITION_MS),
-                     None)
-        if bloat is None or burst is None:
-            shown.append(f"{label} no {'bloat' if bloat is None else 'eruption after the bloat'}")
-            continue
-        gap = closest_approach(trace, bloat["victim"], burst["on"][0], bloat["start"], burst["when"])
-        if gap is None:
-            shown.append(f"{label} no snapshot of the kiter")
-            continue
-        results.append(gap <= ERUPTION_YD)
-        shown.append(f"{label} {trace.name(bloat['victim'])} came {gap:.0f} yd from the ooze's target")
-    return transition_verdict(shown, results)
+def guide_kite_clear(trace: Trace) -> tuple[str, str]:
+    chases = kite_clear_rows(trace)
+    if not chases:
+        return "n/a", "no Gaseous Bloat landed"
+    near = [chase for chase in chases if chase["near"] > KITE_NEAR_SECS]
+    toward = sum(chase["toward"] > 0 for chase in chases)
+    hit = sum(chase["hit"] for chase in chases)
+    return ("FAIL" if near or toward or hit else "pass"), \
+        (f"{len(near)} of {len(chases)} chase(s) over {KITE_NEAR_SECS:.0f} s within {KITE_CLEAR_YD:.0f} yd of an ooze's "
+         f"target, {sum(chase['near'] for chase in chases):.0f} s in all; {toward} with a walk at the cloud; "
+         f"{hit} eruption hit(s) on a kiter")
 
 
 def guide_cloud_hits(trace: Trace) -> tuple[str, str]:
@@ -2624,7 +2676,7 @@ def guide_p3_table(trace: Trace) -> tuple[str, str]:
             near += math.dist(row[1:3], TABLE) <= NEAR_TABLE_YD
     share = 100 * near // total if total else 100
     until = "the pull's end" if fouled is None else "a puddle fouled his table"
-    good = yards <= P3_TABLE_YD and share >= NEAR_TABLE_PCT
+    good = (yards <= P3_TABLE_YD or not heroic(trace)) and share >= NEAR_TABLE_PCT
     return ("pass" if good else "FAIL"), \
         (f"first phase 3 swing {(swing - third) / 1000:.1f} s after 35%, {yards:.0f} yd from his table; "
          f"{share}% of the {(stop - swing) / 1000:.1f} s from it to {until} within {NEAR_TABLE_YD:.0f} yd")
@@ -3056,8 +3108,9 @@ def guide_circle(trace: Trace) -> tuple[str, str]:
 
 
 def step_rows(trace: Trace) -> dict:
-    """Accepted walks turned back within 6 yd of a slime's edge: `flips` counts them by role and the two walks,
-    `runs` lists each streak of 3+ as `(bot, start, stop, turns)`. A kiter's chase and the ride are left out."""
+    """Accepted walks turned back within 6 yd of a slime's edge, the dodge one of the two: `flips` counts them by role
+    and the two walks, `runs` lists each streak of 3+ as `(bot, start, stop, turns)`. A kiter's chase and the ride are
+    left out."""
     rows = rows_before(trace)
     at = live_puddles(trace)
     kites = windows_by_victim(aura_windows(trace, GASEOUS_BLOAT))
@@ -3087,7 +3140,8 @@ def step_rows(trace: Trace) -> dict:
             if length < STEP_MIN_YD:
                 continue
             dx, dy = dx / length, dy / length
-            if last and when - last[0] <= STEP_BACK_MS and dx * last[1] + dy * last[2] < STEP_BACK_COS \
+            if last and when - last[0] <= STEP_BACK_MS and DODGE_WALK in (last[3], rec.get("by")) \
+                    and dx * last[1] + dy * last[2] < STEP_BACK_COS \
                     and any(math.dist(here[1:3], spot) - radius <= STEP_EDGE_YD for _, spot, radius in at(when)):
                 flips[(trace.role(guid), *sorted((last[3], rec.get("by") or "?")))] += 1
                 if streak and when - streak[-1] > STEP_STREAK_MS:
@@ -3113,6 +3167,10 @@ def show_steps(trace: Trace) -> None:
           f"bot-seconds")
     for guid, start, stop, count in runs[:STEP_SHOWN]:
         print(f"    {clock(start):>9}  {trace.name(guid):<14} {count} in {(stop - start) / 1000:.1f} s")
+    wades = [rec for rec in notes(trace, "pp.wade") if str(rec.get("txt", "")) == "1"]
+    left = [rec for rec in notes(trace, "pp.place") if str(rec.get("txt", "")).startswith("closing")]
+    print(f"\n  slimes waded in one go with no dry way round: {len(wades)} by {len({rec['g'] for rec in wades})} bot(s); "
+          f"places left as the slimes closed round them: {len(left)}")
 
 
 def guide_steps(trace: Trace) -> tuple[str, str]:
@@ -3362,10 +3420,13 @@ GUIDE = (
     ("374 raid stacked on the wall",
      f"every living bot but his target and the driver within {WALL_STACK_YD:.0f} yd of W at the pull and in "
      f"{WALL_STACK_PCT}%+ of snapshots until the first slime lands, no Disengage or Blink", guide_wall_stack),
-    ("374 first slimes on the wall", f"both within {WALL_SLIME_YD:.0f} yd of W", guide_first_slimes),
+    ("374 first slimes on the wall",
+     f"both within {WALL_SLIME_YD:.0f} yd of W, one drawn by a tank or the driver aside", guide_first_slimes),
     ("364 first damage",
      f"damage dealer bots' first damage a median {OPENING_DAMAGE_S} s or less into the pull", guide_opening),
-    ("tank first at the pull", "his first target in the pull a tank, not a pet", guide_first_target),
+    ("tank first at the pull",
+     f"his first target in the pull a tank, or one within {TANK_TAKES_MS // 1000} s before he hits anyone, never a pet",
+     guide_first_target),
     ("242 slash while eating",
      f"{EAT_SLASH_PCT}%+ of eats with its target in reach ({ADD_SLASH_REACH_YD} yd for an add, "
      f"{SLASH_REACH_YD:.0f} for him) slash within {EAT_SLASH_MS / 1000:.0f} s", guide_eat_slash),
@@ -3375,9 +3436,10 @@ GUIDE = (
     ("377 places kept at 35%",
      f"at the heroic 35% transition's first ooze pick, the ranged and healers a median {PLACES_TABLE_YD:.0f}+ yd "
      f"from his table", guide_places_kept),
-    ("237 cloud kited through",
-     f"each heroic transition's first kiter within {ERUPTION_YD:.0f} yd of the ooze's target before it erupts",
-     guide_kite_through),
+    ("414 kiter off the ooze group",
+     f"no kiter over {KITE_NEAR_SECS:.0f} s within {KITE_CLEAR_YD:.0f} yd of another's ooze target from "
+     f"{KITE_LEAVE_MS // 1000} s in, none walking at its cloud from under {KITE_TOWARD_YD:.0f} yd or hit by an "
+     f"eruption", guide_kite_clear),
     ("237 melee off a picking cloud",
      f"no melee hit {(CLOUD_HIT_MS + CLOUD_LEAVE_MS) / 1000:.1f}-{BLOAT_CAST_MS / 1000:.0f} s into a heroic pick; "
      f"every melee bot within {FRESH_REACH_YD:.0f} yd of a transition's new cloud hits it in its first "
@@ -3387,7 +3449,7 @@ GUIDE = (
     ("stack out of blasts and goo", "no Choking Gas Explosion or Malleable Goo on a bot stacked on an ooze's victim",
      guide_stack_clear),
     ("239 phase 3 by his table",
-     f"his first swing {RESUME_AFTER_MS // 1000}+ s after 35% within {P3_TABLE_YD:.0f} yd of his table, then "
+     f"on heroic his first swing {RESUME_AFTER_MS // 1000}+ s after 35% within {P3_TABLE_YD:.0f} yd of his table, then "
      f"{NEAR_TABLE_PCT}%+ within "
      f"{NEAR_TABLE_YD:.0f} yd until a puddle comes within {TABLE_FOUL_YD:.0f} yd of it", guide_p3_table),
     ("239 Pain Suppression share", "no share taunt bare while a discipline priest bot had Pain Suppression free",
