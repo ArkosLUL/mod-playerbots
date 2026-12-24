@@ -443,7 +443,7 @@ CLEAVE_MARKS = {
             "ranged": "was 33%, 14%, 25%; aim 39% on her; back out under 33%",
             "dealt": "was 78.2k, 11.8k, 66.7k, 15.8k; aim 155k on her together; back out under 145k",
             "tombs": "was 16.2 s, 6.5 s, 3.9 s, 28 of 130; back out over a third under 3 s",
-            "frozen": "was 7 in 3 of 30; aim no more; back out over 7"},
+            "frozen": "was 7 in 3 of 30; aim 5 or fewer; back out over 7"},
     "25N": {"melee": "was 56%, 7%, 12%, 33%; aim 26% or less on neither; back out over 33%, or under 50% on her",
             "ranged": "was 41%, 17%, 23%; aim 47% on her; back out under 41%",
             "dealt": "was 55.6k, 10.3k, 53.5k, 17.5k; aim 116k on her together; back out under 109k",

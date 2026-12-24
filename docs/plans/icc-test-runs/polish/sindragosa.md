@@ -218,6 +218,10 @@ every one of them wore each new tomb.
 - *(c)* A chilled melee dealer hits the tomb from there, and no longer waits at
   M2 while anyone is beaconed (414 h kept it off the old tomb for the splash:
   the 3 s cover that).
+- *(b), from the review:* no Killing Spree while anyone is beaconed. From MT the tomb is always in its
+  10 yd, and on 0a1cfda74 it left 2 of the 7 frozen on the old tomb. A walk begun during one stood
+  still up to 4.7 s (28 times, 60 pulls), as each refused retry restarted the wait of the stall
+  release (`IccSindragosaBossWalkAction::WalkTo`); now 0.5 s.
 - *(d)* Ranged stay on her. Only those hiding, chilled or without sight of her
   wear the new tomb, plus as many `hands` as it needs to be gone 4 s before the
   next lands: its health over the time left, less 3000 a second per melee dealer
@@ -256,7 +260,7 @@ beside the turned line lost place 3.
 | ranged on her | 33% (41) | 39 (47) | under 33 (41) |
 | damage a second on her | 145k (109k) | 155k (116k) | under 145k (109k) |
 | tombs gone under 3 s before the next | 28 of 130 (14 of 164) | no more | over a third (a fifth) |
-| frozen without a beacon | 7 in 3 pulls (0) | no more | over 7 (3) |
+| frozen without a beacon | 7 in 3 pulls (0) | 5 or fewer (0) | over 7 (3) |
 
 Back out what fired: melee time or frozen players, MT; ranged time or damage,
 the hands; late tombs, 5000 a hand down to 3500 first, then the hands.
@@ -283,5 +287,5 @@ tank that holds her, as for the Lich King, moved at each swap (one instant cast)
 Yes: his heals on hurt players then heal that tank too.
 
 **Reader:** `--cleave`, also in `--window`; `sg.tombhands`. **Code:** Sindragosa's
-`Common`, `Targets`, `Walks`, `Unchained`, `Multipliers`, `State`, `Tick`.
+`Common`, `Targets`, `Walks`, `Unchained`, `Multipliers`, `Actions`, `Definition`, `State`, `Tick`.
 **Shared code:** none.

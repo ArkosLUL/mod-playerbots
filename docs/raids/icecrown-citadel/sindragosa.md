@@ -314,12 +314,13 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   where it will freeze, the spot or as far along its walk as its time, speed and Nitro Boosts take
   it, never off where it is now. A dodge there starts and clears at 11 yd, the splash's 10 plus one,
   so every last-phase stand and wait keeps 12 yd or more: the dodge's 11 plus the yard a bot may park
-  short; MT alone lies inside, left 3 s before the landing. A walk to a stand, a carrier's place or
-  the free tank's beacon wait that would end in the splash, or cross it and not be out 0.5 s before
-  the landing, waits where it is (`sg.stand` `wait`), as does a Buffet hide's for the crossing alone;
-  a dodge may cross on the same terms. The holder's healers, those dealt `sg.healer` `1` once this phase and an only healer, keep HT and their
-  own hide to its end. Two tombs may share the spot: each gets the prisoner nearest it, the older
-  tomb the longer tombed.
+  short; MT alone lies inside, left 3 s before the landing. No Killing Spree while anyone is
+  beaconed: it jumps the rogue onto a tomb within its 10 yd for 2 s. A walk to a stand, a
+  carrier's place or the free tank's beacon wait that would end in the splash, or cross it and not
+  be out 0.5 s before the landing, waits where it is (`sg.stand` `wait`), as does a Buffet hide's
+  for the crossing alone; a dodge may cross on the same terms. The holder's healers, those dealt
+  `sg.healer` `1` once this phase and an only healer, keep HT and their own hide to its end. Two
+  tombs may share the spot: each gets the prisoner nearest it, the older tomb the longer tombed.
 - **Mystic Buffet hides** (`sg.hide` `buffet`): each cast of hers is timed 6.0 s after the last,
   read off the time left on the stacks of anyone it hit, else counted on (`sg.tick`). It is covered
   while the newest tomb will still stand: until 3.5 s before the next landing (the beacon's time
@@ -420,8 +421,8 @@ MT is open or nobody is beaconed, wears and breaks that one, in sight while hidi
 else dropping its M stand (`wear`); melee DPS bots not hiding, braked or chilled ones too, break air
 tombs 40° or more off her line to her victim (else her facing) and over 10 yd from that victim, their
 last hide's tomb first, and drop their M stand while on one (`melee`); else her, but nothing for a
-restrained or hiding bot. Tombs go danger first, then prisoner tank, healer, other, lowest first (`melee` nearest first); one the bot can't attack
-yields the next.
+restrained or hiding bot. Tombs go danger first, then prisoner tank, healer, other, lowest first
+(`melee` nearest first); one the bot can't attack yields the next.
 
 Held tombs are every air tomb until the release and the last phase's newest until it is let go: its
 prisoner asphyxiating or under 40% health, or `sg.tombbreak`, latched once the next landing (the
@@ -442,11 +443,11 @@ wear line (the floor plus 25 points) mostly periodic casts (more damage from tic
 base values); a damaging area spell (`SpellSplashes` with a damage or periodic effect, or
 `SummonSplashes`) whose radius (8 yd where it has none) plus a tomb's 6 yd combat reach, from where
 it lands (its target, else the bot), reaches it, one with a duration from the wear line, one that
-hits at once from the floor plus 10; and any other `MULTI_TARGET_ACTIONS` action (Cleave, Multi-Shot, Chain Lightning) on a tomb with it floored within
-5 yd. The hold node stops auto attack and calls the pet off it at the floor, and stops a hiding
-bot's off a tomb, but clears no healer's target: the shared `dps assist` sets it back at once, and
-the two would take every tick a hiding healer could heal in. A bot mid-cast runs no triggers, so the
-duty pass interrupts a duty bot's cast or channel on it at its floor, or a damaging ground-targeted
+hits at once from the floor plus 10; and any other `MULTI_TARGET_ACTIONS` action (Cleave,
+Multi-Shot, Chain Lightning) on a tomb with it floored within 5 yd. The hold node stops auto attack
+and calls the pet off it at the floor, and stops a hiding bot's off a tomb, but clears no healer's
+target: the shared `dps assist` sets it back at once, and the two would take every tick a hiding
+healer could heal in. A bot mid-cast runs no triggers, so the duty pass interrupts a duty bot's cast or channel on it at its floor, or a damaging ground-targeted
 one reaching it at those lines (`CutFlooredTombCasts`).
 
 Air tombs follow the tomb model (`SindragosaTombModel`, `sg.tombmodel`), rebuilt each duty pass
@@ -478,9 +479,9 @@ over its spare
 
 Rules: `OwnTargeting`; while the resolver holds a tank or DPS bot, a `Block` of the pickers, follow,
 random moves and the pet picker; spells blocked while unchained-held; `OwnMovement` over every Mover
-row, Attack kept; spell movers blocked; `AvoidAoe` (it flees a few yards at most, against the forced
-runs) and tanks' taunts blocked while live, tanks' caster
-form through her fly-in too; the tank defensive hold; the raid cover holds.
+row, Attack kept; spell movers blocked, Killing Spree while a last-phase beacon is out; `AvoidAoe`
+(it flees a few yards at most, against the forced runs) and tanks' taunts blocked while live, tanks'
+caster form through her fly-in too; the tank defensive hold; the raid cover holds.
 
 ## Decisions
 
@@ -752,6 +753,10 @@ Source, then the choice:
   What held those spells, on her too, was the wear line, 5 s after a landing: hence the later line for
   one that hits at once. The far shadow stays where it was, 0.5 yd beside the line instead of 5: 5
   beside the turned line costs carrier place 3.
+- Killing Spree waits for the landing: on 0a1cfda74 it left 2 of the 7 frozen without a beacon on
+  the old tomb, and MT puts the tomb in its reach every time. All 28 walks that stood still for a
+  second or more (up to 4.7) followed one, a walk begun during it never issued again
+  ([pitfalls](../../engine/pitfalls.md)).
 - The user (385): the last-phase Cold dodged behind the tomb, 28 yd off her. The block doesn't stop
   the Cold (70123 ignores line of sight), but one walk dodges it and sheds Mystic Buffet, and Icy Grip
   skips whoever is out of her sight there. A tomb stood at 69 of 75 last-phase grips and lasted until
@@ -1326,8 +1331,9 @@ and breaths with a cast heal under way by phase, breaths against `sg.breathhit`,
 before the first tank's, the heals ahead and spikes, each with its value before them, aim and
 back-out), `--targets`, `--drakes`, `--cheats`, `--guide`; `--window <report>...` pools `--aims`,
 `--cleave`, `--ahead` and the `--guide` fails over every pull of a window report, by composition. A
-`sindragosa` trace is a drakes pull (`sg.drake.*`) or a boss pull (`sg.phase`); the banner names only the silent keys of its kind, never `sg.gauntlet.*` or the unused
-`IccInstanceState` keys `sg.group`, `sg.tomb`, `sg.freedfallback`, `sg.flaredblue`.
+`sindragosa` trace is a drakes pull (`sg.drake.*`) or a boss pull (`sg.phase`); the banner names
+only the silent keys of its kind, never `sg.gauntlet.*` or the unused `IccInstanceState` keys
+`sg.group`, `sg.tomb`, `sg.freedfallback`, `sg.flaredblue`.
 
 `--guide` grades a boss pull against the video guide, one line per tactic with its threshold, `n/a`
 when the pull never met the condition; bots only unless a line says player. A line led by a number

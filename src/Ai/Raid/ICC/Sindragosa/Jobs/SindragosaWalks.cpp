@@ -1742,4 +1742,10 @@ bool IsSgNitroDue(PlayerbotAI* botAI)
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->nitro != WalkKind::None && bs->nitro == bs->walk;
 }
+
+bool IsSgSpreeHeld(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    return st && st->phase == IccSindragosaPhaseId::Last && !st->beaconed.empty();
+}
 }
