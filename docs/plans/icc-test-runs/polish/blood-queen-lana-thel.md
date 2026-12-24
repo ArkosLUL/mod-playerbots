@@ -204,17 +204,18 @@ none.
   2.3 s: mid-cast they run no trigger.
 
 **Fix** (the same at 10/25, normal/heroic; a human target or Pact member is
-walked to as before; Blood-Queen files only, no shared code):
+walked to as before, a human biter's target walks to him; Blood-Queen files
+only, no shared code):
 
 - `BloodQueenBites.cpp`: targets handed from 8 s before the Essence ends
   (`BitesSoon`); biters trade uncalled targets for 2 yd or more
   (`SwapFarTargets`: 14 yd in the replay, 16 by the Frenzy); `CallTargets`
-  calls a target at its run plus 1 s before the Frenzy and breaks its cast at
-  the run plus 0.5 s; `GetBqlBiteMeet` gives its goal. Target dead, linked by
-  the Pact, feared or a carrier: boss doc, Duties.
-- `icc bql bite meet` (emergency +2.5, under the Pact, over Tremor), its hold
-  passing the dodge, the Pact and the keeper's walk; the stand waits. A
-  shadow across every way stops it, so no stand-and-dodge loop.
+  calls a target at its run plus 1 s before the Frenzy, `BreakMeetCasts` breaks
+  its cast at the run plus 0.5 s if it can walk; `GetBqlBiteMeet` gives its
+  goal. Target dead, linked by the Pact, feared or a carrier: boss doc, Duties.
+- `icc bql bite meet` (emergency +1, under the Pact and Tremor), its hold
+  passing the dodge, the lane, the Pact and the keeper's walk; the stand waits.
+  A shadow across every way stops it, so no stand-and-dodge loop.
 - `BloodQueenPact.cpp`: `PickPactPlace`, once per Pact; `BreakPactCasts`.
 - `BloodQueenActions.cpp`: the four copies of the leg walk folded into
   `WalkLeg` and `StopWalk`; `IsWalkOpen` shared from `BloodQueenState`.

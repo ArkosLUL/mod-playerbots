@@ -12,6 +12,8 @@
 #include <unordered_set>
 #include <vector>
 
+#include "BloodQueenPact.h"
+#include "BloodQueenShadows.h"
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
@@ -179,7 +181,7 @@ bool BiteCandidate(BqlState const& st, Player* member, Unit* victim)
 bool BitesSoon(Player* member)
 {
     int32 const wait = FrenzyInMs(member);
-    return IsDutyBot(member) && wait >= 0 && wait <= BITE_SETTLE_MS;
+    return wait >= 0 && wait <= BITE_SETTLE_MS;
 }
 
 Player* TargetOf(BqlState const& st, Player* biter)
@@ -226,6 +228,11 @@ bool WalksToBiter(BqlState const& st, Player* target)
     return IsDutyBot(target) && role != TankRole::Main && role != TankRole::Mirror;
 }
 
+int32 MeetSpareMs(Player* biter, Player* target)
+{
+    return FrenzyInMs(biter) - std::max(WalkMs(target, target->GetExactDist2d(biter)), 0);
+}
+
 void CallTargets(BqlState& st, std::vector<Player*> const& biters)
 {
     std::unordered_set<ObjectGuid> called;
@@ -235,17 +242,8 @@ void CallTargets(BqlState& st, std::vector<Player*> const& biters)
         if (!target || !WalksToBiter(st, target) || IsCarrier(biter) || st.biteHold.count(biter->GetGUID()))
             continue;
 
-        float const distance = target->GetExactDist2d(biter);
-        int32 const spare = FrenzyInMs(biter) - std::max(WalkMs(target, distance), 0);
-        if (!st.biteCall.count(target->GetGUID()) && spare > BITE_CALL_MS)
-            continue;
-
-        called.insert(target->GetGUID());
-        if (spare > BITE_CUT_MS || distance <= BITE_MEET || !target->IsMovementPreventedByCasting())
-            continue;
-
-        if (PlayerbotAI* targetAI = GET_PLAYERBOT_AI(target))
-            targetAI->RequestSpellInterrupt();
+        if (st.biteCall.count(target->GetGUID()) || MeetSpareMs(biter, target) <= BITE_CALL_MS)
+            called.insert(target->GetGUID());
     }
 
     std::vector<ObjectGuid> released;
@@ -258,6 +256,27 @@ void CallTargets(BqlState& st, std::vector<Player*> const& biters)
 
     for (ObjectGuid const& guid : called)
         st.biteCall.insert(guid);
+}
+
+void BreakMeetCasts(BqlState const& st, std::vector<Player*> const& biters)
+{
+    for (Player* biter : biters)
+    {
+        Player* target = TargetOf(st, biter);
+        if (!target || !IsBiteCalled(st, target) || !target->IsMovementPreventedByCasting() ||
+            MeetSpareMs(biter, target) > BITE_CUT_MS)
+            continue;
+
+        PlayerbotAI* targetAI = GET_PLAYERBOT_AI(target);
+        Position spot;
+        if (!targetAI || !GetBqlBiteMeet(targetAI, spot))
+            continue;
+
+        bool blocked = false;
+        GetBqlWalkVia(targetAI, spot, nullptr, &blocked);
+        if (!blocked)
+            targetAI->RequestSpellInterrupt();
+    }
 }
 
 Player* BiterOf(BqlState const& st, Player* target)
@@ -356,12 +375,14 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
     for (ObjectGuid const& guid : released)
         st.biteHold.erase(guid);
 
+    SwapFarTargets(st, biters);
+
     uint32 const now = getMSTime();
     for (Player* biter : biters)
         UpdateBiteHold(st, bot, biter, queen, now);
 
-    SwapFarTargets(st, biters);
     CallTargets(st, biters);
+    BreakMeetCasts(st, biters);
 }
 
 bool IsBiteCalled(BqlState const& st, Player* target) { return st.biteCall.count(target->GetGUID()); }
@@ -393,11 +414,11 @@ bool GetBqlBiteMeet(PlayerbotAI* botAI, Position& spot)
     Creature* queen = nullptr;
     BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
-    Player* biter = st && IsBiteCalled(*st, bot) ? BiterOf(*st, bot) : nullptr;
+    Player* biter = st && IsBiteCalled(*st, bot) && !IsPactWalker(bot) ? BiterOf(*st, bot) : nullptr;
     if (!biter || bot->GetExactDist2d(biter) <= BITE_MEET)
         return false;
 
-    spot = st->pactPlaced && IsPactWalker(biter) ? st->pactPlace : BesideOffVictim(biter, queen);
+    spot = st->pactPlaced && IsPactWalker(biter) ? PactMeeting(*st, bot) : BesideOffVictim(biter, queen);
     return bot->GetExactDist2d(spot) > BITE_MEET;
 }
 

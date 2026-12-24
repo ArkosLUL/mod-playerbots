@@ -14,6 +14,7 @@
 namespace IccBloodQueen
 {
 void UpdatePactPlace(BqlState& st, std::vector<Player*> const& members, Creature* queen, uint32 now);
+Position PactMeeting(BqlState const& st, Player* bot);
 void BreakPactCasts(BqlState const& st, std::vector<Player*> const& members);
 void NotePact(BqlState const& st, Player* bot);
 bool IsBqlPactMember(PlayerbotAI* botAI);

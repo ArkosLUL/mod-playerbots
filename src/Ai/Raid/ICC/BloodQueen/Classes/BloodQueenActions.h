@@ -44,6 +44,7 @@ private:
     bool walking = false;
     Position detour;
     bool detouring = false;
+    uint32 legMs = 0;
 };
 
 class IccBqlDodgeAction : public IccBqlWalkAction

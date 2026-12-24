@@ -71,23 +71,23 @@ What the generic views miss here:
   as 70821; `--mirror` lists each carrier with its `bql.tank` role and the mirrored damage. **`bql.hold`**
   is `1` while a bot that is no main or mirror tank is held where it stands at the pull, until the mirror
   carries the link or 5.5 s pass, so the mirror is the nearest player to the main tank.
-- **`bql.bite` is the player a bot was handed to bite**, from 8 s before its Frenzy on, `0` once the
+- **`bql.bite` is the player a vampire was handed to bite**, from 8 s before its Frenzy on, `0` once the
   Frenzy ends; two biters may trade picks until one is called. **`bql.bitecall`** is `1` on a pick called
   to walk to its biter, 1 s plus its walk before the Frenzy, until bitten or let go; a human pick, the
   mirror tank, and a pick whose biter carries Swarming Shadows or holds its bite are not called. `--meets`
   sums what both walked, off snapshots: the biter from its Frenzy, the pick from its call. Frenzied
-  Bloodthirst is row 2083 (70877, 71474 on 25-man). A window ends `bit` on an Essence of the Blood
-  Queen (row 2087) within 1 s, `frenzy` on Uncontrollable Frenzy 70923, the mind control for a bite
-  never made. `--bites` ranks a handed damage dealer by the snapshot's cumulative damage done (pets
-  folded in) among the roster melee and ranged alive then, no vampire (rows 2082, 2083, 2087), not
-  the biter: `#1 of 12` is the top one. **`bql.bitehold`** is `1` while a bot, from 8 s before its
-  Frenzy on, holds its bite until the air spread ends, `0` once it may bite; older traces also hold `2`, a hold on the ground so
-  the pair's next Frenzy started late enough to wait the next spread out. `--vampires` sums Essence (rows 2082, 2087:
-  +100% damage) and Frenzy seconds over the roster to each minute, the clearest read of what a bite
-  delay costs, as each one shifts every later wave; a wave is the Frenzies starting within 15 s of its
-  first. **`bql.bitewait`** is `1` while a called pick, or one handed to a frenzied bot that is not held,
-  pauses its stand walk, the latter from over 3 yd off until bitten or handed on, so the biter catches
-  it; `--bites` sums the pause per window.
+  Bloodthirst is row 2083 (70877, 71474 on 25-man). A window ends `bit` on an Essence of the Blood Queen
+  (row 2087) within 1 s, `frenzy` on Uncontrollable Frenzy 70923, the mind control for a bite never made.
+  `--bites` ranks a handed damage dealer by the snapshot's cumulative damage done (pets folded in) among
+  the roster melee and ranged alive then, no vampire (rows 2082, 2083, 2087), not the biter: `#1 of 12` is
+  the top one. **`bql.bitehold`** is `1` while a biter, from 8 s before its Frenzy on, holds its bite
+  until the air spread ends (a human bites when he likes), `0` once it may bite; older traces also hold
+  `2`, a hold on the ground so the pair's next Frenzy started late enough to wait the next spread out.
+  `--vampires` sums Essence (rows 2082, 2087: +100% damage) and Frenzy seconds over the roster to each
+  minute, the clearest read of what a bite delay costs, as each one shifts every later wave; a wave is the
+  Frenzies starting within 15 s of its first. **`bql.bitewait`** is `1` while a called pick, or one handed
+  to a frenzied biter that is not held, pauses its stand walk, the latter from over 3 yd off until bitten
+  or handed on, so the biter catches it; `--bites` sums the pause per window.
 - **`bql.healskip` is the player a bot healer heals instead** of the one the shared heal pick chose,
   whom another healer's direct heal was still being cast on; `0` otherwise. `--collisions` counts
   direct heals with a cast time (by name) started while another healer's was on the same target,

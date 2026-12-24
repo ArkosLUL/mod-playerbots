@@ -34,6 +34,7 @@ namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
+constexpr uint32 DETOUR_KEEP_MS = 2000;
 constexpr float PLAYER_REAIM = 1.5f;
 constexpr float WALK_REAIM = 3.0f;
 constexpr float BITE_REACH = 3.0f;
@@ -119,7 +120,10 @@ bool IccBqlWalkAction::StopWalk()
 
 Position IccBqlWalkAction::NextLeg(Position const& goal, bool* blocked)
 {
-    Position const next = GetBqlWalkVia(botAI, goal, detouring ? &detour : nullptr, blocked);
+    uint32 const now = getMSTime();
+    bool const held = detouring && getMSTimeDiff(legMs, now) <= DETOUR_KEEP_MS;
+    legMs = now;
+    Position const next = GetBqlWalkVia(botAI, goal, held ? &detour : nullptr, blocked);
     detouring = next.GetExactDist2d(goal) > WALK_SPOT_TOLERANCE;
     if (detouring)
         detour = next;

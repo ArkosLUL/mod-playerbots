@@ -40,8 +40,8 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Node<IccBqlShadowsTrigger, IccBqlShadowsAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<IccBqlKeeperWardTrigger, IccBqlKeeperWardAction>(ACTION_EMERGENCY + 3.5f, EncounterRow::Mover);
     e.Node<IccBqlPactTrigger, IccBqlPactAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
-    e.Node<IccBqlBiteMeetTrigger, IccBqlBiteMeetAction>(ACTION_EMERGENCY + 2.5f, EncounterRow::Mover);
     e.Node<IccBqlTremorTrigger, IccBqlTremorAction>(ACTION_EMERGENCY + 2);
+    e.Node<IccBqlBiteMeetTrigger, IccBqlBiteMeetAction>(ACTION_EMERGENCY + 1, EncounterRow::Mover);
     e.Node<IccBqlTankStanceTrigger, IccBqlTankStanceAction>(ACTION_RAID + 13);
     e.Node<IccBqlMassDispelTrigger, IccBqlMassDispelAction>(ACTION_RAID + 12);
     e.Node<IccBqlWhirlDefensiveTrigger, IccBqlCastWhirlDefensiveAction>(ACTION_RAID + 11);
@@ -75,8 +75,8 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Exclusive("icc bql shadows hold", Role::Any, &IsBqlShadowCarrier, 0, {IccBqlShadowsAction::Name});
     e.OwnMovement("icc bql pact hold", Role::Any, &IsBqlPactMember, Family::Attack, {IccBqlPactAction::Name});
     e.OwnMovement("icc bql bite meet hold", Role::Any, &IsBqlBiteCalled, Family::Attack,
-                  {IccBqlBiteMeetAction::Name, IccBqlDodgeAction::Name, IccBqlPactAction::Name,
-                   IccBqlKeeperWardAction::Name});
+                  {IccBqlBiteMeetAction::Name, IccBqlDodgeAction::Name, IccBqlShadowsAction::Name,
+                   IccBqlPactAction::Name, IccBqlKeeperWardAction::Name});
     e.OwnMovement("icc bql stand hold", Role::Any, &IsBqlHoldingStand, Family::Attack,
                   {IccBqlStandAction::Name, IccBqlDodgeAction::Name, IccBqlKeeperWardAction::Name,
                    IccBqlBiteMeetAction::Name, "reach party member to resurrect"});

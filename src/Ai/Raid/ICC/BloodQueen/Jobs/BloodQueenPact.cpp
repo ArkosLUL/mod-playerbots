@@ -14,7 +14,6 @@
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
-#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -168,14 +167,8 @@ bool PactGoal(BqlState const& st, Player* bot, Position& goal)
     if (!st.pactPlaced || !IsPactWalker(bot))
         return false;
 
-    if (Player* human = st.pactHuman ? ObjectAccessor::GetPlayer(*bot, st.pactHuman) : nullptr)
-    {
-        goal = human->GetPosition();
-        return human->IsAlive() && IccSameInstance(bot, human) && bot->GetExactDist2d(human) > PACT_HUMAN_PARK;
-    }
-
-    goal = st.pactPlace;
-    return bot->GetExactDist2d(goal) > PACT_PARK;
+    goal = PactMeeting(st, bot);
+    return bot->GetExactDist2d(goal) > (st.pactHuman ? PACT_HUMAN_PARK : PACT_PARK);
 }
 }
 
@@ -216,6 +209,12 @@ void UpdatePactPlace(BqlState& st, std::vector<Player*> const& members, Creature
             member->GetExactDist2d(st.pactPlace) > PACT_HUMAN_AWAY &&
             (!st.pactHuman || member->GetGUID() < st.pactHuman))
             st.pactHuman = member->GetGUID();
+}
+
+Position PactMeeting(BqlState const& st, Player* bot)
+{
+    Player* human = IcecrownHelpers::PlayerOf(bot, st.pactHuman);
+    return human ? human->GetPosition() : st.pactPlace;
 }
 
 void BreakPactCasts(BqlState const& st, std::vector<Player*> const& members)
