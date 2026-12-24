@@ -91,12 +91,15 @@ def listing(script: corescript.Script, data, kind: str, title: str, skip_timed: 
     return out
 
 
+STRIP = "strip, the caster's plus the target's combat reach each side"
+
+
 def _cone_label(cones: list) -> list[str]:
     distinct = [cone for cone in dict.fromkeys(cones) if cone]
     parts = []
     for cone in distinct:
-        degrees, source, back = cone
-        label = f"rear cone {degrees % 360}°" if back else f"cone {degrees}°"
+        degrees, source, shape = cone
+        label = STRIP if shape == "strip" else f"{shape} {degrees % 360 if shape == 'rear cone' else degrees}°"
         label += f" ({source})" if source else ""
         if len(set(cones)) > 1:
             label += " in " + "/".join(d for d, c in zip(DIFFICULTIES, cones) if c == cone)
@@ -255,7 +258,8 @@ def spell_section(script: corescript.Script, data, extra_spells=(), extra_entrie
            "Script spells first, then the spells they trigger, link or force. Radii are DBC values: "
            "the real grab runs wider by both units' object size. Cones are the full arc, centred on the "
            "caster's facing (a rear cone on its back), `spell_cone` overrides apply to that exact id only, "
-           "and a front cone also hits anyone inside the caster's boundary radius. `core` lines are every "
+           "and a front cone also hits anyone inside the caster's boundary radius. A strip (CONE_LINE in "
+           "`spell_custom_attr`) runs straight ahead of the caster and reads no angle. `core` lines are every "
            "mention of the id under src/server/game (corrections, special cases).", ""]
     for sid, name, origin in order:
         out += spell_block(data, sid, name.removeprefix("SPELL_"), origin, mentions)
