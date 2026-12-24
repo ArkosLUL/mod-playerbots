@@ -30,6 +30,8 @@ namespace
 {
 constexpr uint32 CARRY_SCAN_MS = 200;
 constexpr float LANDED_YD = 1.0f;
+constexpr float RIM_BOTTOM_Z = FLOOR_Z - 40.0f;
+constexpr float RIM_SLIDE_YD = 2.0f;
 
 struct Fall
 {
@@ -116,6 +118,12 @@ void Land(Player* member, float fromZ)
     member->SetFallInformation(0, member->GetPositionZ());
 }
 
+void SlideOffRim(Player* member)
+{
+    Position const off = AtRadius(member->GetPosition(), member->GetExactDist2d(LK_CENTER) + RIM_SLIDE_YD);
+    member->UpdatePosition(off.GetPositionX(), off.GetPositionY(), member->GetPositionZ(), member->GetOrientation());
+}
+
 bool KeepFalling(Player* member, Fall const& fall)
 {
     Movement::MoveSpline const& spline = *member->movespline;
@@ -130,6 +138,12 @@ bool KeepFalling(Player* member, Fall const& fall)
 
     if (z - ground <= LANDED_YD)
     {
+        if (z > RIM_BOTTOM_Z)
+        {
+            SlideOffRim(member);
+            return true;
+        }
+
         Land(member, fall.fromZ);
         return !member->IsAlive();
     }
