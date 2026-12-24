@@ -17,6 +17,7 @@
 #include "HalionAuras.h"
 #include "HalionCarriers.h"
 #include "HalionCovers.h"
+#include "HalionGrips.h"
 #include "HalionHeals.h"
 #include "HalionLust.h"
 #include "HalionPortals.h"
@@ -177,6 +178,12 @@ bool RsHalionTauntAction::Execute(Event /*event*/)
 
     AttackDirect(target);
     return true;
+}
+
+bool RsHalionGripAction::Execute(Event /*event*/)
+{
+    Creature* ember = GetHalionGripTarget(botAI);
+    return ember && botAI->CastSpell("death grip", ember);
 }
 
 Player* RsHalionRedirectAction::GetRedirectTank() { return GetHalionRedirectTank(botAI); }

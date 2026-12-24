@@ -216,6 +216,9 @@ struct HalionState
     RaidObs::ObsValue<HalionMark> meteorOn{"hal.meteor"};
     RaidObs::ObsValue<uint32> embers{"hal.embers"};
     RaidObs::ObsValue<uint32> infernos{"hal.infernos"};
+    RaidObs::ObsGuidMap<ObjectGuid> grip{"hal.grip"};
+    uint32 gripMs = 0;
+    uint32 gripRestMs = 0;
 
     RaidObs::ObsValue<HalionFlank> flank{"hal.ball"};
     Point ballDragon;

@@ -75,6 +75,10 @@ gets it, a human inside counts for the inside.
   keeps his last one for it. Other ranged wait until he has held it for 2 s, or 14 s.
 - The **Ember tank** stands in the ball and collects with area threat and taunts; in phase one the
   twilight tank helps. Rogues outside keep Tricks for it.
+- **Death Grip** (`hal.grip`), one at a time, on an Ember within 16 yd of the Inferno or out of the Ember
+  tank's taunt. The tank grips himself if he can, else a death knight in the ball whose Ember the tank's
+  ready taunt takes over. It lands 17 yd or more from every Inferno, never nearer to one than it was.
+  `rs halion taunts` keeps every class node off Grip.
 - Ranged kill the Inferno, then Embers. Melee kill Embers within 8 yd, the most Awaken Flames first, else
   hit Halion.
 - At 75% the raid stays out until the Inferno is dead and three Embers live, 20 s at most.
@@ -170,7 +174,7 @@ No cheat is left, not even a gated one.
 | Where the 8 min went: damage per phase and realm, share into adds, seconds lost at 75% and 50% | `--clock` | `hal.phase`, `hal.realm` |
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
-| Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k | `--adds` | `hal.embers`, `hal.infernos` |
+| Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
 | Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch | `--carriers` | `hal.dispel` |
 | Who crossed when, who never reached his realm | `--realms` | `hal.side`, `hal.entry` |
 | Whom each volley hit, and what he was doing | `--cutter` | `hal.cutter`, `hal.walk` |

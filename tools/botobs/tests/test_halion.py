@@ -64,7 +64,8 @@ def snaps() -> list[dict]:
         if 30_000 <= when <= 50_000:
             units.append(row(INFERNO, health=90.0, target=TANK if when > 33_000 else ROGUE))
         if 34_000 <= when <= 66_000:
-            units.append(row(EMBER, health=50.0, target=TANK))
+            units.append(row(EMBER, x=MIDDLE[0] + (26.0 if when > 45_000 else 8.0), health=50.0,
+                             target=INNER if when > 46_000 else ROGUE))
         rows.append({"t": when, "e": "snap", "u": units, "hz": []})
     return rows
 
@@ -101,6 +102,10 @@ def pull() -> list[dict]:
         note(63_000, "hal.meteor", 2), note(72_000, "hal.meteor", 0),
         note(0, "hal.embers", 0), note(34_000, "hal.embers", 1), note(66_500, "hal.embers", 0),
         note(0, "hal.infernos", 0), note(30_000, "hal.infernos", 1), note(50_500, "hal.infernos", 0),
+        note(0, "hal.duty", 1, TANK), note(0, "hal.duty", 2, INNER),
+        note(44_500, "hal.grip", EMBER, ROGUE), note(47_000, "hal.grip", 0, ROGUE),
+        {"t": 45_000, "e": "cast", "s": ROGUE, "sp": halion.DEATH_GRIP, "tgt": EMBER},
+        note(55_000, "hal.grip", EMBER, MAGE), note(57_000, "hal.grip", 0, MAGE),
         hit(30_000, MAGE, 75879, 80_000),
         hit(35_000, ROGUE, 75952), hit(36_000, ROGUE, 75949),
         hit(40_000, INFERNO, 48638, 400_000, ROGUE), hit(41_000, EMBER, 48638, 200_000, ROGUE),
@@ -191,6 +196,14 @@ class HalionReader(unittest.TestCase):
         self.assertIn("Ember health 262,880 to 262,880", text)
         self.assertIn("1:03.000  next meteor marked with 1 Ember(s) and 0 Inferno(s) still alive", text)
         self.assertIn("1 Inferno, the last seen 20 s after the first, on Bulwark 17.0 s, Shiv 3.0 s", text)
+
+    def test_a_grip_says_how_far_and_whether_the_tank_got_it(self):
+        cast, idle = halion.grip_rows(self.trace)
+        self.assertEqual((cast["by"], cast["from"], cast["to"], cast["tank"]), (ROGUE, 8.0, 26.0, 2000))
+        self.assertEqual((idle["by"], idle["cast"], idle["tank"]), (MAGE, None, None))
+        text = printed(halion.show_adds, self.trace)
+        self.assertIn("from 8 yd off the Inferno to 26 yd, the Ember tank had it after 2.0 s", text)
+        self.assertIn("Frost (ranged): never cast", text)
 
     def test_a_carrier_row_has_slot_stacks_dispeller_and_blast(self):
         combustion, consumption = halion.carrier_rows(self.trace)

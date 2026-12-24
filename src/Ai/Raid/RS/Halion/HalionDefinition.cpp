@@ -43,6 +43,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionExternalTrigger, RsHalionExternalAction>(ACTION_RAID + 11);
     e.Node<RsHalionRaidCoverTrigger, RsHalionRaidCoverAction>(ACTION_RAID + 10.5f);
     e.Node<RsHalionTankDefensiveTrigger, RsHalionTankDefensiveAction>(ACTION_RAID + 10);
+    e.Node<RsHalionGripTrigger, RsHalionGripAction>(ACTION_RAID + 9.5f);
     e.Node<RsHalionTauntTrigger, RsHalionTauntAction>(ACTION_RAID + 9);
     e.Node<RsHalionDispelTrigger, RsHalionDispelAction>(ACTION_RAID + 8);
     e.Node<RsHalionFreedomTrigger, RsHalionFreedomAction>(ACTION_RAID + 7.5f);

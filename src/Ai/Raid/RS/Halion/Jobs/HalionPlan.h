@@ -253,6 +253,29 @@ inline float ArmCost(Arms const* arms, Point p, float keep)
     return arms ? 10.0f * std::max(0.0f, keep - ArmOffset(*arms, p)) : 0.0f;
 }
 
+inline float PathGap(Point from, Point to, Point p)
+{
+    float const x = to.x - from.x;
+    float const y = to.y - from.y;
+    float const length = x * x + y * y;
+    float const along =
+        length > 0.0f ? std::clamp(((p.x - from.x) * x + (p.y - from.y) * y) / length, 0.0f, 1.0f) : 0.0f;
+    return Distance({from.x + along * x, from.y + along * y}, p);
+}
+
+inline bool GripLeadsAway(Point ember, Point landing, std::vector<Point> const& infernos)
+{
+    constexpr float KEEP = 17.0f;
+    constexpr float PLAY = 0.1f;
+    return std::none_of(infernos.begin(), infernos.end(),
+                        [&](Point const& inferno)
+                        {
+                            float const now = Distance(ember, inferno);
+                            return Distance(landing, inferno) < std::max(KEEP, now) ||
+                                   PathGap(ember, landing, inferno) < std::min(KEEP, now) - PLAY;
+                        });
+}
+
 struct BallPlace
 {
     Point centre;

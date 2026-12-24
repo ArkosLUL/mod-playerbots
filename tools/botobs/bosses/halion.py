@@ -6,7 +6,7 @@
     halion.py <file> --phases        physical realm, twilight realm, both at once
     halion.py <file> --tanks         who held each dragon, swing sizes, lowest health, cooldowns
     halion.py <file> --meteors       each marker: on whom, whom it hit, whom the flames burned
-    halion.py <file> --adds          adds left at each meteor, how long each wave lived, Ember health
+    halion.py <file> --adds          adds left at each meteor, how long each wave lived, Ember health, Death Grips
     halion.py <file> --carriers      each Combustion and Consumption: slot, stacks, dispel, who was near
     halion.py <file> --realms        who crossed and when, and who never stood in the realm it was given
     halion.py <file> --cutter        each Twilight Cutter: whom it hit and what they were doing
@@ -62,6 +62,7 @@ CUTTER_KEY = "hal.cutter"
 METEOR_KEY = "hal.meteor"
 EMBERS_KEY = "hal.embers"
 INFERNOS_KEY = "hal.infernos"
+GRIP_KEY = "hal.grip"
 DISPEL_KEY = "hal.dispel"
 EXTERNAL_KEY = "hal.external"
 DEFENSIVE = "hal.defensive"
@@ -78,6 +79,7 @@ PHYSICAL = "physical"
 TWILIGHT = "twilight"
 PHASES = {"1": "phase 1", "2": "phase 2 (twilight)", "3": "phase 3 (both realms)"}
 SIDES = {"1": PHYSICAL, "2": TWILIGHT}
+EMBER_TANK = "2"
 MARKS = {"1": "the ball", "2": "the tank", "3": "elsewhere"}
 COVERS = {"1": "Aura Mastery", "2": "Divine Sacrifice", "4": "Divine Hymn", "5": "Tranquility"}
 
@@ -89,6 +91,7 @@ ADDS = (LIVING_INFERNO, LIVING_EMBER)
 
 REALM_AURA = 74807
 LUSTS = (2825, 32182)
+DEATH_GRIP = 49576
 CUTTER_HITS = (74769, 77844, 77845, 77846)
 METEOR_HITS = (74648, 75877, 75878, 75879)
 FLAME_HITS = (74712, 75947, 75948, 75949, 74717, 75950, 75951, 75952)
@@ -108,6 +111,8 @@ BACK_TO_SPEED = 0.7
 METEOR_FALLS_MS = 6500
 FLAMES_BURN_MS = 32_000
 BLAST_MS = 700
+GRIP_CAST_MS = 2500
+GRIP_FLIES_MS = 2000
 ROOM = (3156.04, 533.27)
 
 
@@ -275,6 +280,41 @@ def add_lives(trace: Trace) -> dict[int, dict]:
             life["last"] = snap["t"]
             life["hp"] = row[5]
     return lives
+
+
+def inferno_gap(trace: Trace, ember: int, when: int) -> float | None:
+    rows = rs.alive_at(trace, when)
+    gaps = [rs.gap(rows, ember, guid) for guid in rows if trace.entries.get(guid) == LIVING_INFERNO]
+    return min(gaps) if gaps and ember in rows else None
+
+
+def ember_tank_after(trace: Trace, ember: int, since: int) -> int | None:
+    duties = rs.values_by_bot(trace, DUTY_KEY)
+    for snap in trace.of("snap"):
+        if snap["t"] < since:
+            continue
+        row = next((row for row in snap.get("u", []) if row[0] == ember), None)
+        if row is None or row[rs.SNAP_HEALTH] <= 0:
+            return None
+        if rs.value_at(duties.get(row[rs.SNAP_TARGET], []), snap["t"]) == EMBER_TANK:
+            return snap["t"] - since
+    return None
+
+
+def grip_rows(trace: Trace) -> list[dict]:
+    """Each stray Ember given to a death knight: cast or not, its way from the Inferno, the tank's take-over."""
+    casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") == DEATH_GRIP]
+    rows = []
+    for rec in assignments(trace, GRIP_KEY):
+        when, knight, ember = rec["t"], rec.get("g"), int(rec["txt"])
+        cast = next((at for at, guid in casts if guid == knight and when <= at <= when + GRIP_CAST_MS), None)
+        row = {"t": when, "by": knight, "cast": cast, "from": None, "to": None, "tank": None}
+        if cast is not None:
+            row["from"] = inferno_gap(trace, ember, cast)
+            row["to"] = inferno_gap(trace, ember, cast + GRIP_FLIES_MS)
+            row["tank"] = ember_tank_after(trace, ember, cast)
+        rows.append(row)
+    return rows
 
 
 def meteor_marks(trace: Trace) -> list[tuple[str, int, int]]:
@@ -458,6 +498,21 @@ def show_meteors(trace: Trace) -> None:
               f"flames {counted(trace, row['burned'])}")
 
 
+def show_grips(trace: Trace) -> None:
+    rows = grip_rows(trace)
+    print(f"  Death Grips on stray Embers: {len(rows) or 'none'}")
+    for row in rows:
+        line = f"    {clock(row['t'])}  {rs.who(trace, row['by'])}: "
+        if row["cast"] is None:
+            print(line + "never cast")
+            continue
+        if row["from"] is not None:
+            line += f"from {row['from']:.0f} yd off the Inferno"
+            line += f" to {row['to']:.0f} yd, " if row["to"] is not None else ", "
+        print(line + (f"the Ember tank had it after {row['tank'] / 1000:.1f} s" if row["tank"] is not None
+                      else "the Ember tank never had it"))
+
+
 def show_adds(trace: Trace) -> None:
     if not live(trace):
         return
@@ -492,6 +547,7 @@ def show_adds(trace: Trace) -> None:
                 held = {trace.name(guid): ms for guid, ms in on.items() if guid}
                 line += f", on {span_text(held)}" if held else ""
             print(line)
+    show_grips(trace)
 
 
 def show_carriers(trace: Trace) -> None:
@@ -628,7 +684,7 @@ SECTIONS = (
     ("phases", "physical realm, twilight realm, both at once", show_phases),
     ("tanks", "who held each dragon, swing sizes, lowest health, cooldowns", show_tanks),
     ("meteors", "each marker: on whom, whom it hit, whom the flames burned", show_meteors),
-    ("adds", "adds left at each meteor, how long each wave lived, Ember health", show_adds),
+    ("adds", "adds left at each meteor, how long each wave lived, Ember health, Death Grips", show_adds),
     ("carriers", "each Combustion and Consumption: slot, stacks, dispel, who was near", show_carriers),
     ("realms", "who crossed and when, and who never stood in the realm it was given", show_realms),
     ("cutter", "each Twilight Cutter: whom it hit and what they were doing", show_cutter),

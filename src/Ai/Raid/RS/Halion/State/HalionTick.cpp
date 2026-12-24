@@ -20,6 +20,7 @@
 #include "HalionClump.h"
 #include "HalionCommon.h"
 #include "HalionCovers.h"
+#include "HalionGrips.h"
 #include "HalionLust.h"
 #include "HalionPortals.h"
 #include "HalionRoles.h"
@@ -232,6 +233,7 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateCarriers(state, bot, members, now);
     UpdateFreedom(state, bot, members, now);
     UpdateBall(state, bot, members, now);
+    UpdateGrips(state, bot, members, now);
     UpdateClump(state, bot, members, now);
     UpdateExternals(state, bot, members, now);
     UpdateAuras(state, bot, members);

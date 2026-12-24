@@ -613,6 +613,19 @@ void ShootersStayInRangeAndOutOfTheFire()
     }
 }
 
+void AGripNeverFeedsTheInferno()
+{
+    Point const inferno{3141.0f, 532.0f};
+    Point const landing = Polar(inferno, 0.0f, 25.0f);
+    CHECK(GripLeadsAway(Polar(inferno, 0.0f, 8.0f), landing, {inferno}));
+    CHECK(GripLeadsAway(Polar(inferno, 40.0f * DEG, 14.0f), landing, {inferno}));
+    CHECK(!GripLeadsAway(Polar(inferno, 0.0f, 30.0f), landing, {inferno}));
+    CHECK(!GripLeadsAway(Polar(inferno, PI, 8.0f), landing, {inferno}));
+    CHECK(!GripLeadsAway(Polar(inferno, 0.0f, 8.0f), Polar(inferno, 0.0f, 16.0f), {inferno}));
+    CHECK(!GripLeadsAway(Polar(inferno, 0.0f, 8.0f), landing, {inferno, Polar(landing, 0.0f, 10.0f)}));
+    CHECK(GripLeadsAway(Polar(inferno, PI, 8.0f), landing, {}));
+}
+
 void TheTankStepsOffAFlame()
 {
     Point const stand{3141.05f, 532.55f};
@@ -646,6 +659,7 @@ int main()
     TheBallKeepsOffTheArms();
     ShootersStayInRangeAndOutOfTheFire();
     TheTankStepsOffAFlame();
+    AGripNeverFeedsTheInferno();
     std::puts("halion plan: ok");
     return 0;
 }

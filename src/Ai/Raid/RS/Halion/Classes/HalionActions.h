@@ -106,6 +106,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class RsHalionGripAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion grip";
+
+    RsHalionGripAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class RsHalionRedirectAction : public RaidRedirectThreatAction
 {
 public:

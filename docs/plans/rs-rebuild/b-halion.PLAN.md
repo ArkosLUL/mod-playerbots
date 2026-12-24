@@ -17,7 +17,7 @@ the tactic table.
 | `HalionBall` (ball, meteor, tank outside) | 1, 4-7 |
 | `HalionCarriers` (slots, dispel, Freedom) | 8, 9, 19, 28 |
 | `HalionThreat` (opener, brake, taunts, redirects), `HalionTanks` (cooldowns, externals, HoTs) | 2, 3, 16, 21, 23 |
-| `HalionAdds`, `HalionTargets` | 10-12, 31 |
+| `HalionAdds`, `HalionGrips`, `HalionTargets` | 10-12, 31 |
 | `HalionClump` (raid and tank inside), `HalionCovers`, `HalionAuras` | 16-18, 20 |
 | `HalionLust`, `HalionBalance` | 29-31 |
 | `HalionWalks` (one walk per bot, interrupting casts), `HalionHeals`, `HalionScripts` (creature sightings) | all |
@@ -37,6 +37,7 @@ the tactic table.
 | Halion's own check of marks, flames, patches and beams replaces the generic ground avoidance | the generic one walks out of the ball and across beams | row 6 wanted no blanket veto |
 | The outside tank turns to the Inferno only in melee reach and while nobody has 70% of his threat on Halion | a Halion who turns puts breath and cleave through the ball | row 10 doesn't say how he shares his time |
 | Opener hold is Halion's own: 2 s of tank contact, 5 s after the first victim, 8 s at the latest | `RaidOpener` knows one boss, not one per realm | rows 2, 15, 23 name it |
+| An Ember already farther from the Inferno than the death knight is left to taunts; the twilight tank never grips | "gripped away from the Inferno", and only the Ember tank may end up with it | row 10 doesn't say who grips |
 | Channelled covers start as a volley ends, or under 50% health | a channel can't walk with the gap | row 20 deals one per volley |
 | Dead twilight tank in phase two: Ember tank first, then the outside tank | the Ember tank is idle there once the adds are dead | row 22 names the outside tank |
 | Heroism waits for 80% of the realm's people, 15 s at most | it doesn't reach the other realm, and leavers need 3-9 s | row 30 doesn't say |
@@ -44,7 +45,6 @@ the tactic table.
 
 ## Left out
 
-- Death Grip on stray Embers (row 10): taunts and area taunts only.
 - Druids shifting out of the snare (row 19), Shadow Protection as a stand-in for the aura (row 20): left to
   the class strategies.
 - Raising the dead (row 27) is the class strategies' Rebirth. A druid in the other realm is refused by the
