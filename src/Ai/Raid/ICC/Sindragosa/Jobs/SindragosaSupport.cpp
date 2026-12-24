@@ -277,7 +277,7 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
 
     bool const swapDue = st.swapper && !st.swapMissed;
     bool const window =
-        CastingBreath(boss) || (st.lastBreathMs && getMSTimeDiff(st.lastBreathMs, now) >= COVER_FROM_MS);
+        BreathCast(boss) || (st.lastBreathMs && getMSTimeDiff(st.lastBreathMs, now) >= COVER_FROM_MS);
     bool const last = st.phase == IccSindragosaPhaseId::Last && !swapDue && window &&
                       BuffetStacks(holder, boss) >= CoverStacks(holder);
     st.coverLow = st.phase == IccSindragosaPhaseId::Last && holder->GetHealthPct() < COVER_LOW_PCT;

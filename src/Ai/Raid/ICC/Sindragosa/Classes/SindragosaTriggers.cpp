@@ -9,6 +9,7 @@
 #include <string>
 
 #include "SindragosaHeals.h"
+#include "SindragosaPredict.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
 #include "SindragosaUnchained.h"
@@ -103,6 +104,19 @@ bool IccSindragosaColdLeapTrigger::IsActive()
 {
     float facing = 0.0f;
     return GetSgColdLeap(botAI, facing) != 0;
+}
+
+bool IccSindragosaSpikeHealTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return GetSgSpikeHeal(botAI, answer) != nullptr;
+}
+
+bool IccSindragosaHealAheadTrigger::IsActive()
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return GetSgHealAhead(botAI, plan, hold) != nullptr;
 }
 
 bool IccSindragosaHealTrigger::IsActive() { return GetSgHealTarget(botAI) != nullptr; }

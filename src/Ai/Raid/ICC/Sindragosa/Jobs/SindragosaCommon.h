@@ -67,6 +67,7 @@ constexpr float BUFFET_HIDE_BEHIND = 4.0f;
 constexpr float HEAL_REACH = 38.0f;
 constexpr float BACKLASH_KEEP = 21.5f;
 constexpr float CARRIER_CROWD = 20.5f;
+constexpr float FAR_CROWD = 20.1f;
 constexpr float BODY_KEEP = 4.5f;
 constexpr float FLOOR_TOLERANCE = 1.5f;
 constexpr float FLOOR_LEVEL_SLACK = 1.5f;
@@ -131,7 +132,7 @@ bool IsTombed(Player* member);
 bool IsBeaconed(Player* member);
 bool CarriesUnchained(Player* member);
 uint32 BuffetStacks(Player* member, Unit* boss);
-bool CastingBreath(Unit* boss);
+Spell* BreathCast(Unit* boss);
 Spell* ColdCast(Unit* boss);
 using IcecrownHelpers::PlayerOf;
 

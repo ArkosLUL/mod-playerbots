@@ -173,6 +173,24 @@ public:
     bool IsActive() override;
 };
 
+class IccSindragosaSpikeHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa spike heal";
+
+    IccSindragosaSpikeHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccSindragosaHealAheadTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc sindragosa heal ahead";
+
+    IccSindragosaHealAheadTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccSindragosaHealTrigger : public Trigger
 {
 public:
