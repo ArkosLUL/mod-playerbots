@@ -55,36 +55,38 @@ splashes about twice another's, melee on their spots. Force of Nature's
 treants appear within 5 yd of the druid's target; the floor ends 38.4-39.3
 yd from the centre on the dais (37-39 round the room but the entrance), and
 one fell to the Crimson Hall floor with her 38 yd out. The movement gate
-refuses an equal-priority move until the last one's time runs out.
+refuses only a lower-priority move while a bot moves (since `9f98a5838`); a
+bot mid-cast runs no trigger, so a walk due then waits for the cast unless
+another bot's tick breaks it. A Pact ticks every 0.5 s: at 0.5 s and each
+second after it hits everybody outside it within 10 yd of a member (0.6k at
+25N, 0.9k at 25H), then ends if all members are within 5 yd.
 
 **Why 25N meets Berserk.** Median 25N kill 5:17-5:32 from `041dcf02a`, 5:19
 on `50b75b0cb`: five healers for four (decision 61), about 5%; the ground
 bite hold, about 2% (dropped r15); core fixes (decision 136), 1-2%.
 
-**Compositions on `50b75b0cb`** (r20 code): 25N clean A 9, B 10, C 10, 29
-kills of 30; the miss iccn4 A a wipe at Berserk with her at 1.6% and 25
-alive. Her 25N 5:00 health (means) A 11.4%, B 11.5, C 10.3 (14.0, 12.6, 11.5
-on `490b0daf0`). 25H 30 clean kills of 30. Every `--guide` line passed in
-all 60. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of 30 on
-`6e62e1cd2` (no buff).
+**Compositions on `9aed8c1b4`** (r21 code): A, B and C 10 of 10 clean at
+25N (median kill 5:20) and at 25H (4:49). Her 25N 5:00 health (means) A
+11.8%, B 11.6, C 10.8 (11.4, 11.5, 10.3 on `50b75b0cb`). No 10-man jobs: 10N
+passed on `42a171ef9`; 10H 0 of 30 on `6e62e1cd2` (no buff).
 
-**Open failures, ranked** by pulls missed (deaths on `50b75b0cb`, 25N /
-25H; 10H on `6e62e1cd2`):
+**Open failures, ranked** by pulls missed (61 pulls of `9aed8c1b4`; 10H on
+`6e62e1cd2`):
 
-1. Frenzy dispels: 9-28 on frenzied players in every pull, 808 of 1314
-   dispels (`--dispels`). Fixed r21 (decision 265).
-2. Aura Mastery dealt at a Whirl in every pull, where it does nothing.
-   Fixed r21 (decision 261).
-3. Whirl estimate: bolts raised by Presence and resisted as shadow. Fixed
-   r21 (decision 265).
-4. Swarming Shadows at the second fear: 4 pulls (iccn22 A, icch1 A, icch19
-   A, icch14 B), 1 / 1 and 25H Shroud 2 after it. Picked r2, r4, r5, r12.
-   Stuck.
-5. Damage: iccn4 A's wipe at Berserk; Shroud 21 / 0 (10H 130) after it.
-   Picked r1, r6, r8, r10-r13, r15. Stuck.
-6. Treants: none fell in 78 casts (her 23.9-30.9 yd out); one fell on
-   `490b0daf0`. Hold r21 (decision 259).
-7. Landing volley splash (facts): every landing, no death. Not picked.
+1. Every bite late: 945 bot bites 2.7 s (25N) and 3.1 s (25H) after the
+   Frenzy, the biter pacified and walking 19-20 yd. Fixed r22 (417a).
+2. Every Pact long: 560 lasting 3.3 s with 19 hits on others each, the
+   farthest member 28 yd off. Fixed r22 (417b).
+3. `pact cover`, 4 pulls: no Divine Sacrifice at the 3:59 Whirl with a second
+   holder's ready (Divine Hymn or Tranquility dealt, or nothing); no death.
+   Whirl deal, not picked.
+4. Landing link, 1 pull (iccn25 A, its one death): a mage dealt dais node 28
+   stood 11.7 yd from the main tank with the mirror 16.5 yd off, held Blood
+   Mirror 2.3 s and died to Delirious Slash at 4:16. New cause; not picked.
+5. `first vampire`, 1 pull (Misdirection on Ichrax, she bit the planned
+   Ichrak), and `walk back`, 1. Not picked.
+6. Swarming Shadows at the second fear and damage at Berserk: no death on
+   this build. Picked r1, r2, r4-r6, r8, r10-r13, r15. Stuck.
 
 **Fixes in place:**
 
@@ -116,9 +118,10 @@ all 60. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of 30 on
 - r21: Aura Mastery off the Whirl cover (single-school `ResistAuraOf`); the
   Whirl hit as bolts at base plus Shroud times her damage done; Frenzy
   pacify on `dispel_whitelist`; `icc bql treant hold` past 32 yd; reader
-  `--dispels`, `--treants`, `pact cover` failing on Aura Mastery at a Whirl
-  and wanting Divine Sacrifice at the last one only in a pull casting any.
-  Pending.
+  `--dispels`, `--treants`. Works.
+- r22, decision 417: the bite's target walks to its biter just before the
+  Frenzy; the Pact meets where its longest walk is shortest; casts broken for
+  both; Pact boots from 10 yd; reader `--meets`. Pending.
 
 **Tried and rejected:**
 
@@ -129,8 +132,8 @@ all 60. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of 30 on
 - Both tanks together over the air phase (each takes the other's splash); a
   Beacon of Light per tank (no design has two holy paladins).
 - The video sheet's spread rings, Pact marker, class bite order and
-  clock-timed cover stagger: held by the lattice, Pact spot, damage ranking
-  and predicted hit.
+  clock-timed cover stagger: held by the lattice, the picked Pact place,
+  damage ranking and predicted hit.
 - Lane entries barred when their trail passes her (58-67 yd walks across the
   centre), or weighed without the cost for trailing past her (79 walks
   within 8 yd of her, from 56; r14 replays).
@@ -145,6 +148,8 @@ all 60. No 10-man jobs: 10N passed on `42a171ef9`; 10H 0 of 30 on
   reach are urgent heals on the mirror that land.
 - Melee held off the first volley after a landing (r21): no death from it,
   and the hold costs about 5 s of melee damage a landing.
+- A Pact place among the stand nodes only (0.1-0.2 s longer) or on a 3 yd
+  lattice (0.06 s shorter; r22 replays).
 
 **User answers in force** (`icc-test-runs.PLAN.md`): zone buff off; 7, two
 tanks; 61, five healers at 25, two at 10; 8, druids Innervate healers; 21,
@@ -167,89 +172,80 @@ the done rule, the first-vampire question closed; 259, druids hold Force of
 Nature while she stands past the probed dais edge; 260, decisions 155, 189,
 156, 224, 114, 35 and 40 lane may tune; 261, Aura Mastery covers the Pacts
 only, the Whirls keep their other raid cooldowns; 265, fix the Whirl
-estimate and the Frenzy dispels; every mechanic polished until bots do it in
-every pull. Done call: 25N 8 of 10 clean per design (met on 11 builds from
-`98994c87b`, last `50b75b0cb`; missed on 6, last `490b0daf0`), 25H 8 kills
-of 10 per design (met on `72e8bfe59`, `490b0daf0` and `50b75b0cb`), then the
-10N (passed on `42a171ef9`) and 10H checks.
+estimate and the Frenzy dispels; 417, the bite's target walks to its biter
+(when it leaves: lane may tune), a Pact meets where the longest walk is
+shortest with no more hits than the fixed spot; every mechanic polished until
+bots do it in every pull. Done call: 25N 8 of 10 clean per design (met on 12
+builds from `98994c87b`, last `9aed8c1b4`; missed on 6, last `490b0daf0`),
+25H 8 kills of 10 per design (met on the last four builds, `72e8bfe59` to
+`9aed8c1b4`), then the 10N (passed on `42a171ef9`) and 10H checks.
 
 **Open questions:** none.
 
-## Round 21 (build `50b75b0cb`)
+## Round 22 (build `9aed8c1b4`)
 
-Read: window reports `w156-blood-queen-lana-thel-25n-job17.md` and
-`w156-blood-queen-lana-thel-25h-job18.md`; facts file Gaps 1-6; all 60
-traces through `--guide`, `--loops`, `--firstbite`, `--landings`, `--pace`,
-`--covers`, `--dispels` and `--treants`; the first volley after each landing
-in 8 pulls; the orchestrator's dais probe.
+Read: both window reports; all 61 traces (60 of the build, one later 25H
+pull) through `--guide`, `--loops`, `--treants`, `--dispels`, `--landings`
+and the new `--meets`; replays of 920 Frenzies and 560 Pacts from the
+snapshots; iccn25's landing row by row. Order: decision 417, both points.
 
-**Deaths by mechanic.** 25N: iccn4 A 31 at Berserk (Shroud 21 from 5:31,
-her melee 5, Twilight Bloodbolt 2, Blood Mirror, Vampiric Bite and a
-vampire's melee 1 each); iccn22 A healer Icnwba Swarming Shadows 3:54. 25H:
-icch1 A Ichbas Shroud 3:56 (feared into shadows), icch19 A Ichtaq Shroud
-3:58, icch14 B Ichoau Swarming Shadows 3:56.
-
-**Picked:** Frenzy dispels, Aura Mastery at a Whirl, the Whirl estimate
-(all 60 pulls), the treant hold (decision 259). Not fixed: second-fear
-shadows and Shroud at Berserk (stuck), the landing volley (cost).
+**Deaths by mechanic.** 25N: iccn25 A mage Icnzak, Delirious Slash 4:16. 25H:
+none.
 
 **Root causes:**
 
-- Dispels: 72649/72650 is MOD_PACIFY_SILENCE, dispel magic, harmful, and
-  `PlayerbotAI::dispel_whitelist` (`PlayerbotAI.cpp`:83) lacked it. 25N 415
-  of 653 dispels on a frenzied player, 403 lifting the pacify, 232 by
-  healers; 25H 393 of 661, 378, 241; Cleanse 420, Dispel Magic 388.
-- Aura Mastery: `ResistAuraOf` (`RaidDefensive.cpp`:173) took any shadow
-  bit, and `GetBqlWhirlHit` (`BloodQueenDefensives.cpp`:328) marked the hit
-  shadow, so the deal handed Aura Mastery to every Whirl (`--covers`: 1-2
-  Whirls a pull, `bql.coversave` holding it at the first); the bolts are
-  shadow|arcane and `Unit::GetResistance(mask)` takes the lowest.
-- Estimate: `GetBqlWhirlHit` raised bolt and Shroud by 5% a Presence stack;
-  the bolts carry IGNORE_CASTER_MODIFIERS, Shroud takes Presence and
-  Berserk. Second Whirl per player: 25H about 31k to 29.4k, 25N 21.1k to
-  22.9k (resisted on arcane).
-- Treant: `PlayerbotAI.cpp`:3892 aims Force of Nature at the target's
-  position; the core summons each treant within 5 yd of it. On `490b0daf0`
-  the fall had her 38.0 yd out; on `50b75b0cb` 78 casts had her 23.9-30.9
-  yd out, none fell.
-- Landing volley (facts Gap 6): 4.9-5.8 s after touchdown, her on the ramp
-  spot 25.9 yd out, splashing melee on `own` spots or walking in at 9-12 yd;
-  no death in the 8 pulls; a hold costs about 5 s of melee a landing.
+- Bite: a target was handed only at the Frenzy and stood still, by damage
+  done and so 20.7 / 22.0 yd off (25N / 25H, mean). In reach, a bite took 0.3
+  s: the rest is the walk. Within 6 s before 460 Frenzies a mode the target
+  was in a Pact 21-30 times, feared 12-19, in shadows 2; the biter in a Pact
+  24-27.
+- Pact: the fixed spot lay 28 yd (median) from the farthest member, their own
+  best place 15. A quarter of the ranged members started 1 s or later, up to
+  2.3 s: mid-cast they run no trigger.
 
-**Fix** (the same at 10/25, normal/heroic, with or without a player):
+**Fix** (the same at 10/25, normal/heroic; a human target or Pact member is
+walked to as before; Blood-Queen files only, no shared code):
 
-- `BloodQueenDefensives.cpp`: the Whirl hit is bolts at base plus Shroud
-  times `GetTotalAuraMultiplierByMiscMask(MOD_DAMAGE_PERCENT_DONE)`, in the
-  bolt's school mask; `KeepsWhirlCover` passes Aura Mastery and counts every
-  Divine Guardian paladin for Divine Sacrifice; `AnotherReady`'s Aura
-  Mastery branch and `SPELL_BQL_PRESENCE` dropped.
-- `BloodQueenCommon.cpp`, `BloodQueenDefinition.cpp`: `icc bql treant hold`
-  blocks `force of nature` while she or the bot's target stands over 32 yd
-  from the room centre (37 yd rim less the 5 yd spread).
-- Shared: `RaidDefensive.cpp` `ResistAuraOf` matches a single fire, frost or
-  shadow mask only (every other `GetRaidCover` caller passes one school:
-  only this Whirl changes); `PlayerbotAI.cpp` `dispel_whitelist` gains
-  `frenzied bloodthirst` (only 70877, 71474, 72151, 72648, 72649 and 72650
-  carry the name).
-- Reader: `--dispels`, `--treants`; `pact cover` fails on Aura Mastery at a
-  Whirl, and wants Divine Sacrifice at the last Whirl before Berserk only in
-  a pull casting any (review: of the newest 40 10H pulls, 20 cast none, 13
-  of them passing the last Whirl on Aura Mastery alone); tests.
+- `BloodQueenBites.cpp`: targets handed from 8 s before the Essence ends
+  (`BitesSoon`); biters trade uncalled targets for 2 yd or more
+  (`SwapFarTargets`: 14 yd in the replay, 16 by the Frenzy); `CallTargets`
+  calls a target at its run plus 1 s before the Frenzy and breaks its cast at
+  the run plus 0.5 s; `GetBqlBiteMeet` gives its goal. Target dead, linked by
+  the Pact, feared or a carrier: boss doc, Duties.
+- `icc bql bite meet` (emergency +2.5, under the Pact, over Tremor), its hold
+  passing the dodge, the Pact and the keeper's walk; the stand waits. A
+  shadow across every way stops it, so no stand-and-dodge loop.
+- `BloodQueenPact.cpp`: `PickPactPlace`, once per Pact; `BreakPactCasts`.
+- `BloodQueenActions.cpp`: the four copies of the leg walk folded into
+  `WalkLeg` and `StopWalk`; `IsWalkOpen` shared from `BloodQueenState`.
+- Reader: `--meets`, `bql.bitecall`, picks held from before the Frenzy,
+  `bql.pact` as coordinates; `--guide` unchanged on all 61; tests.
 
-Retune: the 32 yd treant hold; lower it to 30 if a treant lands under z 395,
-look again if it holds Force of Nature in over 20% of casts.
+**Retunes:** call lead 1 s (0 if targets wait beside their biter over 1.5 s;
+2 if bites come over 1 s after the Frenzy); cast broken at 0.5 s; hand-out 8
+s; trade gain 2 yd; Pact boots 20 to 10 yd (back to 20 if fewer than half the
+walks over 20 yd get them); Pact lattice 4 yd within 28 yd (back to
+`FixedPactSpot` if a member stands still on its way or hits on others rise
+over 19).
 
-**Next window should show:** `--dispels` none on a frenzied player (808
-here); `--covers` no Aura Mastery at a Whirl, each holder's on about 3 Pacts
-a pull, the other Whirl cooldowns as here; `--guide` `pact cover` PASS;
-`--treants` no `FELL`, holds only past 32 yd; `--loops`, `--firstbite`,
-`--landings` still clean; second-Whirl deaths not up (25H 3 here); 25N 8 of
-10 clean per design, 25H 8 kills.
+**To navprobe:** the lattice (4595.709 + 4i, 2769.419 + 4j), i and j -7 to 7,
+within 28 yd of (4595.709, 2769.419): 149 points, z by `GetMapHeight` within
+2.5 yd of 400.14.
 
-**Previous verdict** (r20, per composition): stand walks stopping and
-shadow-clear nodes: no `--loops` run in A, B, C (51 of 60 pulls before):
-works. Killing Spree held: no burst before the bite in A, B, C, the planned
-player bitten 60 of 60: works. Brake at 85/80: 25N 60 s health A 85.25%, B
-85.0, C 84.98 (85.67, 85.16, 85.10), 5:00 A 11.4, B 11.5, C 10.3 (14.0,
-12.6, 11.5): no cost. Scaled victim ring: no link off the mirror in 121
-landings in A, B, C: works.
+**Next window should show** (`--meets`, old figures beside it): Frenzy to
+bite p50 near 0.5 s at 25N (2.7) and 25H (3.1), p90 under 2.5 (5.4, 5.5);
+the biter walking under 5 yd (19.0, 20.1), the target 1.5-2.5 s (0); most
+targets called; Pacts 2.3 s mean (3.3, 3.3), hits on others at most 19 a Pact
+(19.5, 19.3). No mind control, no link off the mirror by a meet walk, no
+`--loops` run, 25N 5:00 health lower. At 25N the fifth Frenzy wave comes about
+5 s earlier (5:20 here) with 8-9 players left for 16 vampires: a wipe or mind
+controls after 5:15 mean the hand-out has to spare that wave.
+
+**Previous verdict** (r21, per composition; dispels on a frenzied player, of
+all): 25N A 0 of 95, B 0 of 73, C 0 of 77; 25H A 0 of 101, B 0 of 84, C 0 of 85
+(808 of 1314 before): works. Aura Mastery at a Whirl 0 in A, B, C at both;
+with Divine Sacrifice it covered 134 of 291 Pacts at 25N, 126 of 270 at 25H:
+works. Second-Whirl
+deaths 0 (25H 3 before): the estimate works. Treants: 40 casts at 25N, 42 at
+25H (A and B; C has no such druid), none fell, 8 vetoed, all 25H A: works, under
+the 20% back-out.
