@@ -35,6 +35,7 @@
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
 #include "YoggSaronTankSaves.h"
+#include "YoggSaronPhase3.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
@@ -179,7 +180,7 @@ float YoggSaronMovementGuardMultiplier::FleeGuard()
     if (!PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot))
         return 1.0f;
 
-    return YoggSaronInPhase1(botAI) ? 0.0f : 1.0f;
+    return YoggSaronInPhase1(botAI) || YoggSaronBesideDealer(botAI) ? 0.0f : 1.0f;
 }
 
 bool YoggSaronMovementGuardMultiplier::ReachIsWrong(Action* action)

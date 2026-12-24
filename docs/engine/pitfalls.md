@@ -1095,7 +1095,11 @@ tank acts facing away ([Lunatic Gaze](../raids/ulduar/yogg-saron.md#64163-lunati
 `CastVehicleSpell` uses the same 120°, so it never turns a vehicle for a narrower cone: turn it
 yourself ([Flame Leviathan](../raids/ulduar/flame-leviathan.md#boss-mechanics)). Never turn a moving
 bot: a moving spline overrides `SetFacingTo`, and `Unit::SetFacingTo` lays a spline of its own that
-ends a point walk ([Yogg-Saron's skulls](../raids/ulduar/yogg-saron.md#the-brain-room)).
+ends a point walk. **To walk one way and face another**, issue the `MovePoint`, stop, `SetOrientation`, and
+launch the spline's own path again with `SetOrientationFixed(true)` and a `SetFacing` for the end: it keeps
+run speed. On a speed change `PointMovementGenerator::DoUpdate` cuts its stored path at the running spline's
+index, so a relaunched rest of an older walk sends the bot back to its start
+([Yogg-Saron's skulls](../raids/ulduar/yogg-saron.md#the-brain-room)).
 
 **An aura's removal conditions are not all in the DBC.** `spell_linked_spell` can strip one on hit: a
 negative `spell_effect` at `type 1` (`SPELL_LINK_HIT`) becomes `RemoveAurasDueToSpell` in

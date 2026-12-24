@@ -75,5 +75,81 @@ class HealsAhead(unittest.TestCase):
         self.assertIsNone(self.read(yogg_pull(phase(0, 1), phase(30000, 2))))
 
 
+def note(when: int, guid: int, key: str, text: str) -> dict:
+    return {"t": when, "e": "note", "g": guid, "k": key, "txt": text}
+
+
+def survival_pull() -> list[dict]:
+    """A tank dead at 80 s, after a shout at 70 s took his Guardian for 6 s."""
+    taunter, turner, walker = REST[:3]
+    records = yogg_pull(phase(0, 1), phase(30000, 2), phase(PHASE_3, 3)) + [
+        note(25000, HEALER, "yogg.wave", "1"), note(35000, HEALER, "yogg.wave", "2"),
+        note(40000, walker, "yogg.skullwalk", "6 1"),
+        {"t": 40000, "e": "dmg", "s": 9, "d": walker, "sp": ys.SPELL_LUNATIC_GAZE_SKULL, "a": 500, "ok": 0},
+        {"t": 45000, "e": "aura", "sp": ys.SPELL_SANITY, "d": walker, "s": walker, "st": 12},
+        {"t": 50000, "e": "aura", "sp": ys.SPELL_INSANE, "d": walker, "s": walker},
+        note(62000, turner, "yogg.earlyturn", "angled"), note(64000, turner, "yogg.earlyturn", "off"),
+        {"t": 65000, "e": "cast", "s": YOGG, "sp": ys.SPELL_LUNATIC_GAZE_YOGG, "ct": 0},
+        {"t": 66000, "e": "dmg", "s": YOGG, "d": taunter, "sp": ys.SPELL_LUNATIC_GAZE_HIT, "a": 500, "ok": 0},
+        note(68000, taunter, "yogg.areaduty", f"cover {HEALER}"),
+        note(68500, HEALER, "yogg.areacover", str(taunter)), note(70000, taunter, "yogg.areataunt", "start 2"),
+        note(76000, taunter, "yogg.areataunt", "end")]
+    for rec in records:
+        if rec["e"] == "snap":
+            victim = taunter if 70000 <= rec["t"] < 76000 else TANK
+            rec["u"] = [*([*row, 0] for row in rec["u"]), [GUARDIAN, 0.0, 0.0, 0.0, 0.0, 95.0, 0.0, victim, 0]]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Survival(unittest.TestCase):
+    def read(self, records: list[dict]) -> dict:
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "603_7_yogg-saron_1789800000.ndjson"
+            path.write_text("".join(json.dumps(rec) + "\n" for rec in records), encoding="utf-8")
+            return ys.survival_row(Trace(path))
+
+    def test_a_pull_with_no_keeper_and_two_waves(self):
+        row = self.read(survival_pull())
+        self.assertEqual((row["kill"], row["waves"], row["keepers"]), (True, 2, []))
+        self.assertEqual(row["charms"], [(50000, REST[2], 2, False)])
+        self.assertEqual((row["walking"], row["standing"], row["walks"], row["low"]), (0, 1, [(6, 1)], 12))
+        late = row["phase3"]
+        self.assertEqual((late["gazes"], late["looks"]["ranged"], late["hits"]["ranged"]), (1, len(REST), 1))
+        self.assertEqual(late["turns"], [(REST[1], "angled", 2000)])
+        self.assertEqual(late["first_tank"], 20.0)
+
+    def test_an_area_taunt_and_the_hits_it_kept_off(self):
+        late = self.read(survival_pull())["phase3"]
+        run, = late["runs"]
+        self.assertEqual((run["taunter"], run["protector"], run["lead"], run["taunted"]), (REST[0], HEALER, 1500, 2))
+        self.assertAlmostEqual(run["avoided"], 6 * 3 / 14)
+        self.assertEqual((run["landed"], run["left"], late["asked"]), (1, 10.0, 1))
+        self.assertEqual((run["back"], run["lost"]), ((0, 0), 0))
+
+    def test_the_guardians_a_taunt_hands_back(self):
+        def own(*victims: int) -> list[list]:
+            return [[when, GUARDIAN, 0.0, 0.0, 0.0, 0.0, 95.0, 0.0, victim, 0]
+                    for when, victim in zip(range(75000, 79000, 500), victims)]
+
+        rows = {1: own(7, 7, 7, 7, 5, 5, 5, 5), 2: own(7, 7, 7, 7, 9, 9, 9, 9), 3: own(5, 5, 5, 5, 5, 5, 5, 5)}
+        self.assertEqual(ys.went_back(rows, 7, {5}, 76500), (1, 2))
+
+    def test_a_pull_short_of_phase_three(self):
+        row = self.read(yogg_pull(phase(0, 1), phase(30000, 2)))
+        self.assertIsNone(row["phase3"])
+        self.assertIn("Keepers: no Keeper 1", ys.survival_lines([row])[0])
+
+    def test_a_turn_ends_with_the_raider(self):
+        spans = {1: [("angled", 1000, 3000), ("away", 3000, 4000), ("off", 4000, 9000)], 2: [("away", 5000, 9000)]}
+        self.assertEqual(ys.early_turns(spans, {2: 6000}, 9000), [(1, "angled", 3000), (2, "away", 1000)])
+
+    def test_the_pulls_a_report_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = pathlib.Path(folder) / "w9-yogg-saron.md"
+            report.write_text("| uld1 (A) | kill | 603_7_yogg-saron_1789800000.ndjson |\n", encoding="utf-8")
+            self.assertEqual(ys.window_pulls([report], pathlib.Path(folder)),
+                             {pathlib.Path(folder) / "603_7_yogg-saron_1789800000.ndjson": "A"})
+
+
 if __name__ == "__main__":
     unittest.main()

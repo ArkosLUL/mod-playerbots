@@ -21,6 +21,8 @@ struct YoggSaronEncounterState;
 
 void YoggSaronTickTankSaves(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
+unsigned YoggSaronTankCoverMs(Player* tank);
+
 bool YoggSaronSavesOwned(PlayerbotAI* botAI);
 bool YoggSaronDraggerSaveOpen(Player* member);
 bool YoggSaronTankButtonsHeld(PlayerbotAI* botAI);

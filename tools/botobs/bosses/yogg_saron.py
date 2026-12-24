@@ -6,12 +6,15 @@ Most of it is in `note` rows: Sara, the knockback, Crush's cone and portal creat
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
 import math
 import pathlib
+import re
 import statistics
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -21,6 +24,7 @@ from raidobs.cooldowns import BURST_SPELLS  # noqa: E402
 from raidobs.geometry import at, first_seen, guids_of_entry  # noqa: E402
 from raidobs.geometry import track as tracks  # noqa: E402
 from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
+from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.space import show_share, threat_share  # noqa: E402
 from raidobs.stuck import IDLE_MS, idle_windows, veto_counts  # noqa: E402
@@ -419,6 +423,9 @@ PILE_SIDES = ("heavier", "tied", "lighter", "alone", "off a pile")
 PHASE_3_RANGED_STANDBY_SPOTS = (("-15", (2019.18, -29.08, 327.154)), ("+15", (2015.72, -9.16, 327.155)),
                                 ("-30", (2016.95, -39.03, 327.678)), ("+30", (2010.26, -0.55, 327.291)))
 PHASE_3_RANGED_CRUSHER_CLEARANCE = 18.0
+# keep equal to ULDUAR_YOGG_SARON_PHASE_3_BESIDE_SPOTS
+PHASE_3_BESIDE_SPOTS = ((1995.78, -25.587, 324.889), (1995.252, -21.575, 324.889), (1993.703, -17.837, 324.889))
+BESIDE_YD = 5.0
 COMBAT_REACH = {NPC_YOGG_SARON: 20.0, NPC_CRUSHER_TENTACLE: 8.0}
 SPELL_LUSTS = {32182: "Heroism", 2825: "Bloodlust"}
 LUST_AURA_LAG_MS = 1000
@@ -5966,6 +5973,8 @@ def show_phase3_arrival(trace: Trace, start: int, rows: dict[int, list[list]], r
             continue
         role = trace.role(guid)
         arrived = station_arrival(own, ranged_spots if role == "ranged" else [PHASE_3_MELEE_SPOT], start)
+        beside = station_arrival(own, PHASE_3_BESIDE_SPOTS, start, BESIDE_YD) if role == "ranged" else None
+        arrived = min((when for when in (arrived, beside) if when is not None), default=None)
         # Change-only notes, so a released stretch runs to the next note or the arrival.
         cap = start + (arrived if arrived is not None else STATION_NITRO_WATCH_MS)
         stamps = by_bot.get(guid, [])
@@ -8495,6 +8504,309 @@ def show_ahead(trace: Trace) -> None:
     show_judged(trace, AHEAD)
 
 
+SPELL_LUNATIC_GAZE_HIT = 64164
+GAZE_GROUPS = ("melee", "ranged", "hunter", "tank", "heal")
+AREA_TAUNT_MS = 6000
+AREA_COVER_LOOK_MS = 15000
+AREA_AFTER_MS = 2000
+
+
+def gaze_group(trace: Trace, guid: int) -> str:
+    role = trace.role(guid)
+    return "hunter" if role == "ranged" and trace.classes.get(guid) == CLASS_HUNTER else role
+
+
+def sanity_at(rows: list[dict], when: int) -> dict[int, int]:
+    """Each raider's last known Sanity stacks at `when`, from its aura rows; a removal carries no count."""
+    held: dict[int, int] = {}
+    for rec in rows:
+        if rec["t"] > when:
+            break
+        if not rec.get("r"):
+            held[rec.get("d", 0)] = rec.get("st", 0)
+    return held
+
+
+def early_turns(spans: dict[int, list[tuple[str, int, int]]], deaths: dict[int, int],
+                stop: int) -> list[tuple[int, str, int]]:
+    """(guid, way, ms) of each early turn, `yogg.earlyturn` off its "off", cut at the raider's death and the pull's
+    end."""
+    turns = []
+    for guid, own in spans.items():
+        until = min(stop, deaths.get(guid, stop))
+        begun: tuple[str, int, int] | None = None
+        for way, first, last in [*own, ("off", until, until)]:
+            last = min(last, until)
+            if way != "off" and first < until:
+                begun = (way, first, last) if begun is None else (begun[0], begun[1], last)
+            elif begun is not None:
+                turns.append((guid, begun[0], begun[2] - begun[1]))
+                begun = None
+    return turns
+
+
+def area_runs(starts: list[tuple[int, int, str]], covers: list[tuple[int, int, int]]) -> list[dict]:
+    """Each area taunt from its `yogg.areataunt` start as (t, taunter, "start <Guardians>"), with the paladin whose
+    `yogg.areacover`, as (t, paladin, taunter), came last before it."""
+    runs = []
+    for when, taunter, text in starts:
+        cast = max(((t, paladin) for t, paladin, target in covers
+                    if target == taunter and 0 <= when - t <= AREA_COVER_LOOK_MS), default=None)
+        runs.append({"t": when, "taunter": taunter, "protector": cast[1] if cast else None,
+                     "lead": when - cast[0] if cast else None, "taunted": int(text.split()[1])})
+    return runs
+
+
+def guardian_seconds(rows: dict[int, list[list]], holders: set[int], start: int, stop: int) -> float:
+    """Guardian-seconds spent on `holders` between the two times: the attackers a second, summed."""
+    total = 0
+    for own in rows.values():
+        for row, after in zip(own, own[1:]):
+            if start <= row[0] < stop and row[6] > GUARDIAN_WEAKENED_PCT and row[8] in holders:
+                total += min(after[0] - row[0], 1000)
+    return total / 1000
+
+
+def went_back(rows: dict[int, list[list]], taunter: int, holders: set[int], until: int) -> tuple[int, int]:
+    """Of the Guardians on `taunter` at `until`, how many hit one of `holders` AREA_AFTER_MS later, and of how many."""
+    back = [after[8] in holders for own in rows.values()
+            if (row := row_before(own, until)) and row[8] == taunter and until - row[0] <= 1000
+            and (after := row_before(own, until + AREA_AFTER_MS)) and after[0] > until]
+    return sum(back), len(back)
+
+
+def survival_row(trace: Trace) -> dict:
+    """What a pull's fight for Sanity and for the tanks came to, whichever Keepers helped and however far it got."""
+    roster = roster_guids(trace)
+    end = trace.records[-1].get("t", 0) if trace.records else 0
+    spans = phase_spans(trace)
+    span = next(((start, stop) for phase, start, stop in spans if phase == 3), None)
+    ends = trace.of("end")
+    kill = bool(ends) and ends[-1].get("out") == "kill"
+    charmed, _, caught, _ = madness_split(trace)
+    teleported = {row[1] for row in caught}
+    ticks = [(rec["t"], rec.get("d", 0)) for rec in trace.of("dmg")
+             if rec.get("sp") == SPELL_LUNATIC_GAZE_SKULL and rec.get("d") in roster]
+    states = skull_tick_states(ticks, snapshot_rows(trace, {victim for _, victim in ticks}))
+    walks = [tuple(int(part) for part in str(rec["txt"]).split()) for rec in notes(trace, "yogg.skullwalk")]
+    sanity = [rec for rec in trace.of("aura") if rec.get("sp") == SPELL_SANITY]
+    row = {"kill": kill, "waves": max((int(rec.get("txt", 0)) for rec in notes(trace, "yogg.wave")), default=0),
+           "keepers": keepers_from_auras(rec.get("sp") for rec in trace.of("aura") if rec.get("sp") in KEEPER_PASSIVES),
+           "charms": [(when, guid, next((phase for phase, start, stop in spans if start <= when <= stop), 0),
+                       guid in teleported) for guid, when in sorted(charmed.items(), key=lambda item: item[1])],
+           "walking": states["walking"], "standing": states["still with a target"] + states["still without"],
+           "walks": walks, "phase3": None,
+           "low": min((rec.get("st", 0) for rec in sanity if not rec.get("r")), default=None)}
+    if span is None:
+        return row
+
+    start = span[0]
+    stop = min(span[1], ends[-1]["t"]) if ends else min(span[1], end)
+    tanks = {guid for guid in roster if trace.role(guid) == "tank"}
+    guardians = guids_of_entry(trace, NPC_IMMORTAL_GUARDIAN) | guids_of_entry(trace, NPC_MARKED_IMMORTAL_GUARDIAN)
+    yogg = next(iter(guids_of_entry(trace, NPC_YOGG_SARON)), None)
+    rows = snapshot_rows(trace, roster | guardians | ({yogg} if yogg else set()))
+    died: dict[int, int] = {}
+    for death in combat_deaths(trace):
+        if start <= death["t"] <= stop:
+            died.setdefault(death["g"], death["t"])
+    held = min((when for guid, when in died.items() if guid in tanks), default=stop)
+    series = [(own[0], own[6]) for own in rows.get(yogg, []) if start <= own[0] <= stop]
+    crossed = burn_crossing(series)
+
+    alive = {guid: [own for own in rows.get(guid, []) if start <= own[0] <= stop and own[6] > 0] for guid in roster}
+    gazes = [rec["t"] for rec in trace.of("cast")
+             if rec.get("sp") == SPELL_LUNATIC_GAZE_YOGG and start <= rec["t"] <= stop]
+    looks: collections.Counter = collections.Counter()
+    for guid, own in alive.items():
+        first, last = (own[0][0], own[-1][0]) if own else (stop, start)
+        looks[gaze_group(trace, guid)] += sum(first <= when <= last for when in gazes)
+    hits = collections.Counter(gaze_group(trace, rec["d"]) for rec in trace.of("dmg")
+                               if rec.get("sp") == SPELL_LUNATIC_GAZE_HIT and rec.get("d") in roster)
+
+    turns = early_turns(holder_spans(trace, "yogg.earlyturn", stop), died, stop)
+    dealers = sum((own[-1][0] - own[0][0]) / 1000 for guid, own in alive.items()
+                  if own and trace.role(guid) in ("melee", "ranged"))
+    beside = [min(math.dist(own[2:4], spot[:2]) for spot in PHASE_3_BESIDE_SPOTS) <= BESIDE_YD
+              for guid, track in alive.items() if gaze_group(trace, guid) == "ranged" and guid not in trace.humans
+              for own in track if own[0] >= start + MELEE_SPOT_SETTLE_MS]
+
+    blows = [rec for rec in trace.of("dmg") if rec.get("s") in guardians and not rec.get("sp")
+             and rec.get("d") in tanks and start <= rec["t"] <= stop]
+    pile = {guid: rows[guid] for guid in guardians if guid in rows}
+    on_tanks = guardian_seconds(pile, tanks, start, held)
+    early = [rec for rec in blows if rec["t"] < held]
+    rate = len(early) / on_tanks if on_tanks else 0.0
+    size = statistics.mean(rec.get("a", 0) + rec.get("ab", 0) for rec in early) if early else 0.0
+    runs = area_runs([(rec["t"], rec["g"], str(rec.get("txt", ""))) for rec in notes(trace, "yogg.areataunt")
+                      if str(rec.get("txt", "")).startswith("start")],
+                     [(rec["t"], rec["g"], int(rec.get("txt", 0))) for rec in notes(trace, "yogg.areacover")])
+    for run in runs:
+        until = min(run["t"] + AREA_TAUNT_MS, died.get(run["taunter"], stop), stop)
+        run["avoided"] = guardian_seconds(pile, {run["taunter"]}, run["t"], until) * rate
+        run["landed"] = sum(run["t"] <= rec["t"] < until for rec in blows)
+        run["back"] = went_back(pile, run["taunter"], tanks | {other["taunter"] for other in runs} - {run["taunter"]}, until)
+        run["lost"] = sum(until <= death["t"] <= until + AREA_TAUNT_MS and death["g"] not in tanks
+                          and death.get("killer") in guardians for death in combat_deaths(trace))
+        run["yogg"] = next((hp for when, hp in reversed(series) if when <= run["t"]), None)
+        run["left"] = (held - run["t"]) / 1000 if tanks & died.keys() else None
+    asked = [(guid, first) for guid, own in holder_spans(trace, "yogg.areaduty", stop).items()
+             for way, first, _ in own if way.startswith("cover")]
+    up = {guid for guid, own in alive.items() if own and own[0][0] <= start + 2000}
+    row["phase3"] = {
+        "start": start, "s": (stop - start) / 1000, "first_tank": (held - start) / 1000 if tanks & died.keys() else None,
+        "yogg_then": next((hp for when, hp in reversed(series) if when <= held), None),
+        "burn": (stop - crossed) / 1000 if crossed is not None and kill else None,
+        "to_burn": (crossed - start) / 1000 if crossed is not None else None,
+        "sanity": sorted(stacks for guid, stacks in sanity_at(sanity, start).items() if guid in up),
+        "gazes": len(gazes), "looks": looks, "hits": hits, "turns": turns, "dealers": dealers,
+        "beside": (sum(beside), len(beside)),
+        "beside_deaths": sum(gaze_group(trace, guid) == "ranged" and when < held for guid, when in died.items()),
+        "runs": runs, "asked": len(asked), "size": size}
+    return row
+
+
+SURVIVAL_WAS = {"kills": "was 46 of 60, Freya in all, three waves in 55",
+                "charms": "was 0.03 and 0 with Freya's wells, 4.4 drained replayed without them",
+                "low": "was 32",
+                "skulls": "was 142 and 41",
+                "sanity": "was 418 s, 88 and 40",
+                "gaze": "was melee 0.87, ranged 1.18, hunter 0.99, tank 0.75, heal 0.12",
+                "beside": "was 0% and 0.50",
+                "tank": "was 181 s in 33 of 60",
+                "burn": "was 148 s and 44 s"}
+
+
+def survival_lines(rows: list[dict]) -> list[str]:
+    """`survival_row` over a set of pulls, a pull's mean unless it says otherwise, beside `SURVIVAL_WAS`."""
+    pulls = max(len(rows), 1)
+    late = [row["phase3"] for row in rows if row["phase3"]]
+    reached = max(len(late), 1)
+
+    def was(key: str) -> str:
+        return f"; {SURVIVAL_WAS[key]}" if key in SURVIVAL_WAS else ""
+
+    def middle(values: list[float], unit: str = " s") -> str:
+        return f"{statistics.median(values):.0f}{unit} (n {len(values)})" if values else "-"
+
+    keepers = collections.Counter(", ".join(row["keepers"]) or "no Keeper" for row in rows)
+    waves = collections.Counter(row["waves"] for row in rows)
+    insane = [one for row in rows for one in row["charms"]]
+    where = collections.Counter(f"phase {phase}" for _, _, phase, teleported in insane if not teleported)
+    walks = [walk for row in rows for walk in row["walks"]]
+    lines = [
+        f"kills {sum(row['kill'] for row in rows)} of {len(rows)}, phase 3 in {len(late)};"
+        f" Keepers: {', '.join(f'{name} {count}' for name, count in keepers.most_common())};"
+        f" portal waves: {', '.join(f'{wave} in {count}' for wave, count in sorted(waves.items()))}{was('kills')}",
+        f"insane: {sum(not one[3] for one in insane) / pulls:.2f} drained"
+        f" ({', '.join(f'{name} {count}' for name, count in sorted(where.items())) or 'none'}),"
+        f" {sum(one[3] for one in insane) / pulls:.2f} by Induce Madness{was('charms')}",
+        f"lowest Sanity of a pull: median {middle([row['low'] for row in rows if row['low'] is not None], '')}{was('low')}",
+        f"skull hits: {sum(row['walking'] for row in rows) / pulls:.0f} walking,"
+        f" {sum(row['standing'] for row in rows) / pulls:.0f} standing{was('skulls')}",
+        f"sideways walks: {len(walks) / pulls:.0f}, skull seconds in front of them"
+        f" {sum(walk[0] for walk in walks) / pulls:.0f} before the turn, {sum(walk[1] for walk in walks) / pulls:.0f} after",
+    ]
+    if not late:
+        return lines
+    ticks = []
+    for group in GAZE_GROUPS:
+        looks = sum(row["looks"][group] for row in late)
+        if looks:
+            ticks.append(f"{group} {sum(row['hits'][group] for row in late) / looks:.2f}")
+    turns = [turn for row in late for turn in row["turns"]]
+    spent = sum(ms for _, _, ms in turns) / 1000
+    runs = [run for row in late for run in row["runs"]]
+    sanity = [stacks for row in late for stacks in row["sanity"]]
+    beside = [sum(row["beside"][index] for row in late) for index in (0, 1)]
+    lines += [
+        f"phase 3 opens at {middle([row['start'] / 1000 for row in late])}, with a median Sanity of"
+        f" {middle(sanity, '')}, a pull's lowest"
+        f" {middle([row['sanity'][0] for row in late if row['sanity']], '')}{was('sanity')}",
+        f"gaze hits a raider and gaze: {', '.join(ticks) or 'none'};"
+        f" {sum(row['gazes'] for row in late) / reached:.0f} gazes{was('gaze')}",
+        f"early turns: {len(turns) / reached:.1f}, {spent / reached:.0f} s,"
+        f" {100 * spent / max(sum(row['dealers'] for row in late), 1):.1f}% of the dealers' time"
+        f" ({', '.join(f'{way} {count}' for way, count in collections.Counter(turn[1] for turn in turns).most_common()) or 'none'})",
+        f"ranged bots within {BESIDE_YD:.0f} yd of a place beside Yogg, hunters aside:"
+        f" {100 * beside[0] / max(beside[1], 1):.0f}% of samples from +{MELEE_SPOT_SETTLE_MS // 1000} s;"
+        f" {sum(row['beside_deaths'] for row in late) / reached:.2f} of them dead before the first tank{was('beside')}",
+        f"area taunts: {len(runs) / reached:.2f} of {sum(row['asked'] for row in late) / reached:.2f} asked for,"
+        f" in {sum(bool(row['runs']) for row in late)} of {len(late)} pulls"
+        + (f"; each {statistics.mean(run['taunted'] for run in runs):.1f} Guardians,"
+           f" {statistics.mean(run['avoided'] for run in runs):.0f} hits avoided,"
+           f" {statistics.mean(run['landed'] for run in runs):.0f} landed on a tank;"
+           f" {100 * sum(run['back'][0] for run in runs) / max(sum(run['back'][1] for run in runs), 1):.0f}% of them back on"
+           f" a tank {AREA_AFTER_MS // 1000} s after, {sum(run['lost'] for run in runs)} raiders killed by a Guardian in the"
+           f" {AREA_TAUNT_MS // 1000} s after" if runs else ""),
+        f"first tank death: {middle([row['first_tank'] for row in late if row['first_tank'] is not None])},"
+        f" none in {sum(row['first_tank'] is None for row in late)}{was('tank')}",
+        f"phase 3 to {BURN_PCT:.0f}%: {middle([row['to_burn'] for row in late if row['to_burn'] is not None])};"
+        f" from there to the kill: {middle([row['burn'] for row in late if row['burn'] is not None])}{was('burn')}",
+    ]
+    return lines
+
+
+def show_survival(trace: Trace) -> None:
+    print("SURVIVAL")
+    row = survival_row(trace)
+    for line in survival_lines([row]):
+        print(f"  {line}")
+    if row["charms"]:
+        print("  insane: " + ", ".join(f"{trace.name(guid)} {clock(when)} {'taken by Induce Madness' if teleported else 'drained'}"
+                                       for when, guid, _, teleported in row["charms"]))
+    if not row["phase3"]:
+        return
+    for run in row["phase3"]["runs"]:
+        by = f"{trace.name(run['protector'])}'s protection {run['lead'] / 1000:.1f} s before" if run["protector"] else "no protection seen"
+        hp = f"{run['yogg']:.1f}%" if run["yogg"] is not None else "?"
+        left = f", {run['left']:+.1f} s to the first tank death" if run["left"] is not None else ""
+        print(f"    area taunt +{(run['t'] - row['phase3']['start']) / 1000:.1f} s, Yogg {hp}: {trace.name(run['taunter'])},"
+              f" {by}: {run['taunted']} Guardians, {run['avoided']:.0f} hits avoided"
+              f" (~{run['avoided'] * row['phase3']['size'] / 1000:.0f}k), {run['landed']} on a tank,"
+              f" {run['back'][0]} of {run['back'][1]} back on one after{left}")
+
+
+def survival_read(path: pathlib.Path) -> dict:
+    return survival_row(Trace(path))
+
+
+def survival_window(arguments: list[str]) -> int:
+    """`--survival` over the pulls named in window reports, or over traces given themselves, in all and by
+    composition."""
+    parser = argparse.ArgumentParser(description="--survival over the pulls of window reports, or over traces")
+    parser.add_argument("--survival", action="store_true", required=True)
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("paths", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    comps = window_pulls(args.paths, args.traces)
+    paths = sorted(path for path in comps if path.is_file())
+    with ProcessPoolExecutor() as pool:
+        read = dict(zip(paths, pool.map(survival_read, paths)))
+    print(f"SURVIVAL over {len(read)} of {len(comps)} pulls")
+    for line in survival_lines(list(read.values())):
+        print(f"  {line}")
+    for comp in sorted(set(comps.values()) - {"-"}):
+        rows = [row for path, row in read.items() if comps[path] == comp]
+        print(f"  {comp}:")
+        for line in survival_lines(rows):
+            print(f"    {line}")
+    return 0
+
+
+def window_pulls(paths: list[pathlib.Path], traces: pathlib.Path) -> dict[pathlib.Path, str]:
+    """Trace -> composition of each pull a window report names, "-" for a trace given itself."""
+    named = re.compile(rf"\((\w)\) \|.*?({AHEAD.pulls})")
+    comps: dict[pathlib.Path, str] = {}
+    for path in paths:
+        if path.suffix == ".ndjson":
+            comps[path] = "-"
+        else:
+            comps.update({traces / found[2]: found[1] for found in named.finditer(path.read_text(encoding="utf-8"))})
+    return comps
+
+
 SECTIONS = (
     ("phases", "phase timeline, the Keepers freed, the pre-pull window, Guardian deaths in the back line's"
      " reach and tank pulls, leftover Guardian deaths after the handover", show_phases),
@@ -8533,6 +8845,10 @@ SECTIONS = (
      " instants on a tank the next swings would kill, the tanks dead within 4 s from 60%% or more, and to the first tank"
      " death the share of the Guardians' hits with a cast heal under way, the healers' mana and the raid's deaths; with"
      " --window <reports or traces> the same over a set of pulls", show_ahead),
+    ("survival", "whichever Keepers helped: the insane, skull hits taken walking and standing, sideways walks, Sanity"
+     " when phase 3 opens, gaze hits by role, early turns, the ranged beside Yogg, area taunts and the hits they"
+     " avoided, portal waves, the first tank death, 12%% to the kill; with --window <reports or traces> the same over a"
+     " set of pulls", show_survival),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"
      " they landed from each side, pile turns and gaze branches", show_facing),
     ("pets", "each proper pet in phase 3 to 12 percent: when it was summoned, its own casts a minute on enemies"
@@ -8548,6 +8864,8 @@ SUMMARY = ("phases", "burn")
 
 def main() -> int:
     if "--window" in sys.argv:
+        if "--survival" in sys.argv:
+            return survival_window(sys.argv[1:])
         return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 

@@ -436,14 +436,17 @@ public:
     YoggSaronLaughingSkullAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
 
     bool Execute(Event event) override;
+
+private:
+    bool WalkSideways();
 };
 
-class YoggSaronLunaticGazeAction : public MovementAction
+class YoggSaronLunaticGazeAction : public AttackAction
 {
 public:
     static constexpr char const* Name = "yogg-saron lunatic gaze action";
 
-    YoggSaronLunaticGazeAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    YoggSaronLunaticGazeAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
 
     bool Execute(Event event) override;
 };
@@ -525,18 +528,38 @@ public:
 private:
     bool ControlPhaseOne();
     bool ControlPhaseThree();
-    bool LeaveDraggedMark(Unit* mark);
+    bool LeaveGuardian(Unit* left, char const* why);
     bool Taunt(Unit* guardian);
     bool Defend(Unit* guardian);
     bool TakeFrom(Player* holder);
 };
 
-class YoggSaronSanityConservationAction : public MovementAction
+class YoggSaronAreaTauntStageAction : public MovementAction
 {
 public:
-    static constexpr char const* Name = "yogg-saron sanity conservation action";
+    static constexpr char const* Name = "yogg-saron area taunt stage action";
 
-    YoggSaronSanityConservationAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    YoggSaronAreaTauntStageAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
+class YoggSaronAreaCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "yogg-saron area cover action";
+
+    YoggSaronAreaCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
+class YoggSaronAreaShoutAction : public Action
+{
+public:
+    static constexpr char const* Name = "yogg-saron area shout action";
+
+    YoggSaronAreaShoutAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
 
     bool Execute(Event event) override;
 };

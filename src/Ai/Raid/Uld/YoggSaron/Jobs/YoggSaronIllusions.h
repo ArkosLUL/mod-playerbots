@@ -39,7 +39,8 @@ bool YoggSaronBrainRoomApproachable(PlayerbotAI* botAI);
 
 std::vector<Unit*> GetYoggSaronSkullsInArc(PlayerbotAI* botAI);
 
-std::vector<Position> GetYoggSaronSkullsInRange(PlayerbotAI* botAI);
+std::vector<Position> GetYoggSaronSkullsInRange(PlayerbotAI* botAI,
+                                                float range = ULDUAR_YOGG_SARON_LAUGHING_SKULL_RADIUS);
 
 uint32 YoggSaronSkullsAhead(std::vector<Position> const& skulls, float x, float y, float heading);
 

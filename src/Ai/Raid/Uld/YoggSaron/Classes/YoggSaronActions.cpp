@@ -19,6 +19,9 @@
 #include "GameObject.h"
 #include "Group.h"
 #include "LastMovementValue.h"
+#include "MotionMaster.h"
+#include "MoveSpline.h"
+#include "MoveSplineInit.h"
 #include "ObjectGuid.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -36,6 +39,8 @@
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
 #include "YoggSaronTankSaves.h"
+#include "YoggSaronAreaTaunt.h"
+#include "YoggSaronSkullWalk.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronPhase3.h"
@@ -1312,10 +1317,83 @@ bool YoggSaronMoveToExitPortalAction::Execute(Event /*event*/)
     return false;
 }
 
+bool YoggSaronLaughingSkullAction::WalkSideways()
+{
+    if (bot->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE ||
+        bot->HasUnitState(UNIT_STATE_CHARGING | UNIT_STATE_NOT_MOVE) || bot->IsNonMeleeSpellCast(false, false, true))
+        return false;
+
+    auto const pathOf = [this]()
+    {
+        std::vector<YoggSaronSkullWalk::Point> path = {{bot->GetPositionX(), bot->GetPositionY()}};
+        Movement::MoveSpline const& spline = *bot->movespline;
+        if (!spline.Finalized())
+            for (int32 i = spline._currentSplineIdx() + 1; i <= spline._Spline().last(); ++i)
+                path.push_back({spline._Spline().getPoint(i).x, spline._Spline().getPoint(i).y});
+
+        return path;
+    };
+
+    std::vector<YoggSaronSkullWalk::Point> const ahead = pathOf();
+    if (ahead.size() < 2)
+        return false;
+
+    std::vector<Position> skulls =
+        GetYoggSaronSkullsInRange(botAI, YoggSaronSkullWalk::GAZE_RANGE + YoggSaronSkullWalk::LOOK_AHEAD_YD);
+    std::vector<YoggSaronSkullWalk::Point> points;
+    for (Position const& skull : skulls)
+        points.push_back({skull.GetPositionX(), skull.GetPositionY()});
+
+    Unit* target = AI_VALUE(Unit*, "current target");
+    bool const aimed = target && target->IsAlive();
+    std::optional<YoggSaronSkullWalk::Plan> const plan =
+        YoggSaronSkullWalk::Best(points, ahead, bot->GetOrientation(),
+                                 aimed ? std::optional<float>(bot->GetAngle(target)) : std::nullopt);
+    if (!plan)
+        return false;
+
+    G3D::Vector3 const end = bot->movespline->FinalDestination();
+    bot->GetMotionMaster()->Clear();
+    bot->GetMotionMaster()->MovePoint(0, end.x, end.y, end.z, FORCED_MOVEMENT_NONE, 0.0f, 0.0f, true, false);
+    if (bot->movespline->Finalized())
+        return false;
+
+    Movement::MoveSpline::MySpline const& spline = bot->movespline->_Spline();
+    Movement::PointsArray path;
+    for (int32 i = spline.first(); i <= spline.last(); ++i)
+        path.push_back(spline.getPoint(i));
+
+    bot->StopMoving();
+    bot->SetOrientation(plan->heading);
+    bot->SendMovementFlagUpdate();
+
+    Movement::MoveSplineInit walk(bot);
+    walk.MovebyPath(path);
+    walk.SetOrientationFixed(true);
+    if (aimed)
+    {
+        std::erase_if(skulls, [&end](Position const& skull)
+                      { return skull.GetExactDist2d(end.x, end.y) > ULDUAR_YOGG_SARON_LAUGHING_SKULL_RADIUS; });
+        float facing = plan->heading;
+        YoggSaronAngledSkullHeading(skulls, end.x, end.y,
+                                    std::atan2(target->GetPositionY() - end.y, target->GetPositionX() - end.x), facing);
+        walk.SetFacing(facing);
+    }
+
+    walk.Launch();
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "yogg.skullwalk", std::to_string(plan->before) + " " + std::to_string(plan->seen));
+
+    return true;
+}
+
 bool YoggSaronLaughingSkullAction::Execute(Event /*event*/)
 {
     if (bot->isMoving())
+    {
+        WalkSideways();
         return false;
+    }
 
     std::vector<Position> const skulls = GetYoggSaronSkullsInRange(botAI);
     if (skulls.empty())
@@ -1390,6 +1468,30 @@ bool YoggSaronLunaticGazeAction::Execute(Event /*event*/)
     }
 
     Unit* target = AI_VALUE(Unit*, "current target");
+    bool const early = YoggSaronTurnsEarly(botAI);
+    bool const threatened = early || YoggSaronGazeActive(botAI);
+    bool switched = false;
+    if (threatened && !PlayerbotAI::IsTank(bot) && !bot->isMoving() &&
+        !(target && target->IsAlive() && YoggSaronOutsideGaze(bot, boss, target)))
+    {
+        Unit* side = YoggSaronGazeSideTarget(botAI);
+        if (side && Attack(side))
+        {
+            target = side;
+            switched = true;
+        }
+    }
+
+    auto const noteTurn = [this, early, threatened](char const* turn)
+    {
+        if (!RaidObs::Active() || !threatened)
+            return;
+
+        RaidObs::NoteDerived(bot, "yogg.gaze", turn);
+        if (early)
+            RaidObs::NoteDerived(bot, "yogg.earlyturn", turn);
+    };
+
     float facePile = away;
     if (PlayerbotAI::IsTank(bot) && !bot->isMoving() && !YoggSaronBeaconDragging(bot))
     {
@@ -1425,16 +1527,21 @@ bool YoggSaronLunaticGazeAction::Execute(Event /*event*/)
         {
             float const turn = std::max(0.0f, (0.75f * pi - separation) / 2.0f);
             float const heading = Position::NormalizeOrientation(towardTarget + (offset > pi ? -turn : turn));
+            float const facing = bot->GetOrientation();
+            bool const clear = !threatened &&
+                               YoggSaronHeadingGap(facing, towardYogg) >= ULDUAR_YOGG_SARON_GAZE_CLEAR_ARC &&
+                               YoggSaronHeadingGap(facing, towardTarget) <= pi / 4.0f;
 
-            if (RaidObs::Active())
-                RaidObs::NoteDerived(bot, "yogg.gaze", "angled");
-
-            if (YoggSaronHeadingGap(bot->GetOrientation(), heading) > ULDUAR_YOGG_SARON_FACING_TOLERANCE)
+            noteTurn("angled");
+            if (!clear && YoggSaronHeadingGap(facing, heading) > ULDUAR_YOGG_SARON_FACING_TOLERANCE)
                 bot->SetFacingTo(heading);
 
-            return false;
+            return switched;
         }
     }
+
+    if (!threatened && !PlayerbotAI::IsTank(bot))
+        return false;
 
     bool const dragging = YoggSaronBeaconDragging(bot);
     if (dragging || YoggSaronBeaconStageWalking(bot))
@@ -1460,9 +1567,7 @@ bool YoggSaronLunaticGazeAction::Execute(Event /*event*/)
         return false;
     }
 
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.gaze", "away");
-
+    noteTurn("away");
     bot->SetFacingTo(facePile);
 
     return true;
@@ -1747,7 +1852,10 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
 {
     Unit* const aimed = AI_VALUE(Unit*, "current target");
     if (YoggSaronTankLeavesDraggedMark(bot, aimed))
-        return LeaveDraggedMark(aimed);
+        return LeaveGuardian(aimed, "leave mark");
+
+    if (YoggSaronTankLeavesAreaTaunt(bot, aimed))
+        return LeaveGuardian(aimed, "leave shout");
 
     Position const& spot = YoggSaronPileSpot(bot);
 
@@ -1962,11 +2070,11 @@ bool YoggSaronGuardianControlAction::ControlPhaseOne()
     return Attack(hold);
 }
 
-bool YoggSaronGuardianControlAction::LeaveDraggedMark(Unit* mark)
+bool YoggSaronGuardianControlAction::LeaveGuardian(Unit* left, char const* why)
 {
     Unit* next = nullptr;
     for (Unit* attacker : bot->getAttackers())
-        if (attacker != mark && attacker->GetVictim() == bot && IsYoggSaronHoldableGuardian(attacker) &&
+        if (attacker != left && attacker->GetVictim() == bot && IsYoggSaronHoldableGuardian(attacker) &&
             (!next || bot->GetExactDist2d(attacker) < bot->GetExactDist2d(next)))
             next = attacker;
 
@@ -1979,7 +2087,7 @@ bool YoggSaronGuardianControlAction::LeaveDraggedMark(Unit* mark)
 
     bool const attacked = next && Attack(next);
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.tankhold", attacked ? "leave mark" : "leave mark idle");
+        RaidObs::NoteDerived(bot, "yogg.tankhold", std::string(why) + (attacked ? "" : " idle"));
 
     if (attacked)
         return true;
@@ -2000,7 +2108,7 @@ bool YoggSaronGuardianControlAction::Defend(Unit* guardian)
         return false;
 
     Player* victim = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
-    if (!victim || victim == bot || !victim->IsAlive())
+    if (!victim || victim == bot || !victim->IsAlive() || YoggSaronAreaTauntHolder(victim))
         return false;
 
     return botAI->CastSpell("righteous defense", victim);
@@ -2032,34 +2140,52 @@ bool YoggSaronGuardianControlAction::TakeFrom(Player* holder)
     return true;
 }
 
-bool YoggSaronSanityConservationAction::Execute(Event /*event*/)
+bool YoggSaronAreaTauntStageAction::Execute(Event /*event*/)
 {
-    Unit* yogg = AI_VALUE2(Unit*, "find target", "yogg-saron");
-    if (!yogg || !yogg->IsAlive())
+    Position const& spot = ULDUAR_YOGG_SARON_AREA_TAUNT_SPOT;
+    if (!YoggSaronWalkMakingProgress(botAI, "areataunt", spot))
         return false;
 
-    constexpr float behindDistance = 15.0f;
-    constexpr float arriveRadius = 5.0f;
-    float behindAngle = Position::NormalizeOrientation(yogg->GetOrientation() + M_PI);
-    float behindX = yogg->GetPositionX() + behindDistance * cos(behindAngle);
-    float behindY = yogg->GetPositionY() + behindDistance * sin(behindAngle);
-    float behindZ = yogg->GetPositionZ();
+    Position const destination = YoggSaronBodyRoute(bot, spot);
+    return MoveTo(bot->GetMapId(), destination.GetPositionX(), destination.GetPositionY(),
+                  destination.GetPositionZ(), false, false, false, true, MovementPriority::MOVEMENT_FORCED, true,
+                  false);
+}
 
-    if (bot->GetDistance2d(behindX, behindY) > arriveRadius)
-        return MoveTo(bot->GetMapId(), behindX, behindY, behindZ, false, false, false, true,
-                      MovementPriority::MOVEMENT_FORCED, true, false);
+bool YoggSaronAreaCoverAction::Execute(Event /*event*/)
+{
+    Player* taunter = YoggSaronAreaCoverTarget(botAI);
+    if (!taunter || !botAI->CastSpell("hand of protection", taunter))
+        return false;
 
-    float awayAngle = Position::NormalizeOrientation(bot->GetAngle(yogg) + M_PI);
-    bot->SetFacingTo(awayAngle);
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "yogg.areacover", RaidObs::DescribeAssignment(taunter->GetGUID()));
 
-    Unit* target = AI_VALUE(Unit*, "current target");
-    if (target && target->IsAlive())
+    return true;
+}
+
+bool YoggSaronAreaShoutAction::Execute(Event /*event*/)
+{
+    char const* spell = YoggSaronAreaShoutSpell(botAI);
+    if (!spell)
+        return false;
+
+    std::string const name = spell;
+    if (name.ends_with("bear form") && bot->GetShapeshiftForm() != FORM_NONE)
+        botAI->RemoveShapeshift();
+
+    if (!botAI->CastSpell(name, bot))
+        return false;
+
+    if (!name.starts_with("challenging"))
+        return true;
+
+    YoggSaronEndAreaTauntBefore(bot);
+    NoteYoggSaronAreaShout(bot);
+    if (RaidObs::Active())
     {
-        float diff = Position::NormalizeOrientation(bot->GetAngle(target) - awayAngle);
-        if (diff > M_PI)
-            diff = 2 * M_PI - diff;
-        if (diff <= M_PI / 2)
-            return false;
+        RaidObs::Note(bot, "yogg.areataunt", "start " + std::to_string(YoggSaronAreaTauntedCount(bot)));
+        RaidObs::NoteDerived(bot, "yogg.areaduty", "run");
     }
 
     return true;

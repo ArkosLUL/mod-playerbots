@@ -189,16 +189,16 @@ std::vector<Unit*> GetYoggSaronSkullsInArc(PlayerbotAI* botAI)
     return inArc;
 }
 
-std::vector<Position> GetYoggSaronSkullsInRange(PlayerbotAI* botAI)
+std::vector<Position> GetYoggSaronSkullsInRange(PlayerbotAI* botAI, float range)
 {
     Player* bot = botAI->GetBot();
 
     std::list<Creature*> skulls;
-    bot->GetCreatureListWithEntryInGrid(skulls, NPC_LAUGHING_SKULL, ULDUAR_YOGG_SARON_LAUGHING_SKULL_RADIUS);
+    bot->GetCreatureListWithEntryInGrid(skulls, NPC_LAUGHING_SKULL, range);
 
     std::vector<Position> found;
     for (Creature* skull : skulls)
-        if (skull->IsAlive() && bot->GetExactDist2d(skull) <= ULDUAR_YOGG_SARON_LAUGHING_SKULL_RADIUS)
+        if (skull->IsAlive() && bot->GetExactDist2d(skull) <= range)
             found.push_back(skull->GetPosition());
 
     return found;

@@ -429,12 +429,30 @@ public:
     bool IsActive() override;
 };
 
-class YoggSaronSanityConservationTrigger : public YoggSaronTrigger
+class YoggSaronAreaTauntStageTrigger : public YoggSaronTrigger
 {
 public:
-    static constexpr char const* Name = "yogg-saron sanity conservation trigger";
+    static constexpr char const* Name = "yogg-saron area taunt stage trigger";
 
-    YoggSaronSanityConservationTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    YoggSaronAreaTauntStageTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class YoggSaronAreaCoverTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron area cover trigger";
+
+    YoggSaronAreaCoverTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class YoggSaronAreaShoutTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron area shout trigger";
+
+    YoggSaronAreaShoutTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
     bool IsActive() override;
 };
 
