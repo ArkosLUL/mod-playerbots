@@ -255,6 +255,16 @@ Beastcaller 37/26, Deadeye 23/21, Lavaburst 14/14. The arena half was never affe
 adds `"boost"` but not `"burst"`, so there the Ulduar window is the only gate on a non-boss target and
 this blind spot was the whole defect. Check it first against any burst report from such a build.
 
+**Six cooldowns are used on the Runic Colossus and the Ancient Rune Giant by a row of their own** (the
+user's call): Bladestorm, Starfall, Cold Blood, Kill Command, Feral Spirit and Empower Rune Weapon. The Ulduar
+window vetoes them up here, and vetoes multiply, so no rule of this fight can lift it.
+`thorim giant cooldown action` casts them through `DoSpecificAction`, past every multiplier (probe
+`thorim.burst`), so `GetThorimGiantCooldown` keeps this fight's own holds itself: gauntlet squad in phase 1,
+past the portcullis, no balcony wait, no Runic Barrier bail on the Colossus, no Runic Smash dodge due; and the
+class rotation's own condition (moonkin form, Envenom, no rune left). It ranks under every mover. Every other
+cooldown still waits for him. The price: phase 2 starts 20-95 s after such a cast, so Empower Rune Weapon (5
+min), Feral Spirit and Cold Blood (3 min) are missing from its opening, the first for most of a kill.
+
 Two exemptions fire in the corridor by design: priest Shadowfiend, a mana return, and `use trinket`
 for non-dps, since survival and mana trinkets have to stay available. The two healer trinkets at
 ~150 yd are those.
@@ -1846,12 +1856,12 @@ player was on the instance left the corridor standing while he stayed in the are
   ~19 s past it and died 54 yd from them (GO 194558), and the leader then ran 27 s to the jump.
   `thorim.giantclimb` latches once a tank, a real player too, holds him and no Iron Honor Guard or Acolyte
   but the corridor's lives within 100 yd (`LatchThorimGiantClimb`), until he dies or leaves combat: a later
-  summon doesn't turn them round. The hold then moves to `ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT` (2142.0, −425.5,
-  438.25), 10 yd from the doors on the bots' line to the balcony, backwards by the Colossus's rule. It lies
-  outside the ramp box, so `ThorimUnreachableStepAllowed` lets that step within 12 yd of it too. **Ranged
-  damage dealers climb behind him** (`ThorimClimbTrailStep`), since over the ramp's crest they lose sight of
-  him: past 32 yd or blind to him they walk to 14 yd short of him, and once he is 14 yd past
-  `ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT` (2168.0, −438.0, 438.1), to that spot, 29 yd from the door spot.
+  summon doesn't turn them round. The hold then moves to `ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT` (2146.2, −428.0,
+  438.25), 15 yd from the doors on the tank's own track up the ramp, backwards by the Colossus's rule; at 10 yd
+  from them melee kept losing him. It lies outside the ramp box, so `ThorimUnreachableStepAllowed` lets that
+  step within 12 yd of it too. **Ranged damage dealers climb behind him** (`ThorimClimbTrailStep`), since over
+  the ramp's crest they lose sight of him: past 32 yd or blind to him they walk to 14 yd short of him, and once he is 14 yd past
+  `ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT` (2168.0, −438.0, 438.1), to that spot, 24 yd from the door spot.
   Melee follow by reach, healers by their trail, which follows his tank meanwhile (`ThorimGauntletTrailed`):
   a real player leading from the ramp's foot would keep them 60 yd off it. The balcony walk opens only at his
   death, up there too.
@@ -2070,12 +2080,22 @@ Colossus dead to the tank at the jump: 74.2 s (69.2-81.1).
 hard kills 20 (7/6/7 of 10). They die 11.2 and 15.3 yd from the doors but live
 23.9 and 30.2 s, so the jump comes only 3 s sooner, at 70.9 s:
 
-- Only 30-60% of the melee stay within 9 yd of the Giant in the drag (70-90%
-  before).
-- `ulduar burst window` is shut in the gauntlet, and since `9481747bb` it holds
+- The Giant's melee stand within 11 yd of him 69% of his life (84% before). Up to
+  there they deal full damage; past 13 yd about a third of it, ~12 melee-seconds
+  a pull, in the drag and at his doors alike.
+- `ulduar burst window` is shut in the gauntlet, and since `9481747bb` it held
   Bladestorm, Starfall, Cold Blood and Kill Command too: 3.9 uses a pull on the
-  two giants before, none now. The Colossus loses no melee, so his 4 s are
+  two giants before, none there. The Colossus loses no melee, so his 4 s are
   mostly that.
+
+**Since then** the six cooldowns are back on both giants and the Giant's spot is
+4.9 yd further down. It is the drag's last test (user, 2026-12-24): each giant's
+drag goes unless its seconds come back (`--doors --window`, p50).
+
+- **Both** go at over 70 s from the Colossus's death to the jump, at over 0.25
+  squad deaths a pull before phase 2, or with hard mode kept in under 90%.
+- **The Giant's** goes if he still lives over 27 s, **the Colossus's** if he
+  lives over 22 s.
 
 **What still wipes it** (window 97: 27 of 63 hard-mode pulls, B 17):
 
@@ -2124,7 +2144,8 @@ guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recal
 traces carry `thorim.giantunreach`, whom the Rune Giant's names), `thorim.smashbreak` (a corridor cast
 broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought),
 `thorim.balconyrelease` (why the [balcony wait](#the-corridor-traps-nothing-can-see) ended),
-`thorim.giantclimb` (the Rune Giant backed up to his doors),
+`thorim.giantclimb` (the Rune Giant backed up to his doors), `thorim.burst` (a cooldown the
+[giants' own row](#offensive-cooldowns-in-the-gauntlet) cast),
 `thorim.leverpulled` (the lever latch) and `thorim.openingreleased` (a bot let off its opening wait). A cone is Thorim's 62466 cast
 row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
 
@@ -2286,9 +2307,9 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
 - `--doors`: what backing both giants up to their doors is judged by, each line with its value on
   `d7cf9fb65` and its aim: where each died (yards from his doors), how long he lived (the Giant's after the
   last ramp add too), the seconds a gauntlet damage dealer had no target in it, the share of the tank's
-  steps on him with him in its front half; last ramp add dead to the tank within 14 yd of the Giant's
-  doors; the walks after each death (Colossus to the Giant's aggro, Giant to the jump) and the whole clock;
-  corridor Runic Smash hits, Colossus Smash and Charge hits, Stomp hits on ranged and healers, squad deaths
+  steps on him with him in its front half, the melee's time within 11 yd of the Giant; the cooldowns their
+  row cast on both, by name; last ramp add dead to the tank within 19 yd of the Giant's doors; the walks
+  after each death (Colossus to the Giant's aggro, Giant to the jump) and the whole clock; corridor Runic Smash hits, Colossus Smash and Charge hits, Stomp hits on ranged and healers, squad deaths
   before phase 2, `thorim.giantclimb` after the last add, hard mode kept. `--doors --window <report.md>...`
   reads every Thorim pull a window report lists as medians and by roster design.
 - `--highvictim`: from phase 2's start, each stretch of 1 s or more his victim stood above the floor line

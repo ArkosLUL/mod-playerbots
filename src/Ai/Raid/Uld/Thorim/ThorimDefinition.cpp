@@ -43,6 +43,8 @@ constexpr RaidEncounterRules::FamilyMask PICKERS = Family::DpsAssist | Family::D
                                                    Family::AggressiveTarget | Family::AttackAnything |
                                                    Family::AttackLeastHp;
 
+constexpr float GIANT_COOLDOWN_PRIORITY = ACTION_MOVE - 1.0f;
+
 constexpr RaidEncounterRules::FamilyMask DPS_PICKERS =
     Family::DpsAssist | Family::DpsAoe | Family::AggressiveTarget | Family::AttackAnything | Family::AttackLeastHp;
 
@@ -177,6 +179,8 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimGauntletLeadTrigger, ThorimGauntletLeadAction>(ACTION_RAID + 1);
     e.Node<ThorimGiantSightTrigger, ThorimGiantSightStepAction>(ACTION_RAID + 1);
     e.Node<ThorimPackSeekTrigger, ThorimPackSeekAction>(ACTION_RAID + 1);
+
+    e.Node<ThorimGiantCooldownTrigger, ThorimGiantCooldownAction>(GIANT_COOLDOWN_PRIORITY);
 
     e.Node<ThorimBalconyAdvanceTrigger, ThorimBalconyAdvanceAction>(ACTION_RAID + 2);
 

@@ -6,6 +6,7 @@
 #include "ThorimArena.h"
 #include "ThorimBalcony.h"
 #include "ThorimColossus.h"
+#include "ThorimCooldowns.h"
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
 #include "ThorimHealing.h"
@@ -119,6 +120,8 @@ bool ThorimWaitingTankSwingTrigger::IsActive()
     Unit* victim = bot->GetVictim();
     return victim && victim == GetThorim(botAI);
 }
+
+bool ThorimGiantCooldownTrigger::IsActive() { return GetThorimGiantCooldown(botAI, bot) != nullptr; }
 
 bool ThorimPersonalDefensiveTrigger::IsActive()
 {

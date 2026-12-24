@@ -1562,7 +1562,9 @@ def doors_pull() -> list[dict]:
                 {"t": 8000, "e": "dmg", "s": THORIM, "d": MELEE, "sp": 62465, "a": 9000, "ok": 0, "hp": 70.0},
                 {"t": 14000, "e": "dmg", "s": COLOSSUS, "d": TANK_A, "sp": 62339, "a": 40000, "ok": 0, "hp": 30.0},
                 {"t": 16000, "e": "dmg", "s": COLOSSUS, "d": RANGED, "sp": 62614, "a": 6000, "ok": 0, "hp": 80.0},
+                {"t": 15000, "e": "note", "g": RANGED, "k": "thorim.burst", "txt": "starfall"},
                 {"t": 23500, "e": "note", "g": TANK_A, "k": "thorim.giantclimb", "txt": 1},
+                {"t": 29000, "e": "note", "g": MELEE, "k": "thorim.burst", "txt": "bladestorm"},
                 {"t": 40000, "e": "death", "g": MELEE, "killer": THORIM, "x": 2151.0, "y": -365.0, "z": 438.7},
                 {"t": 52000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 52000},
                 {"t": 52500, "e": "note", "g": RANGED, "k": "thorim.sifjoined", "txt": 1}]
@@ -1579,7 +1581,8 @@ def doors_pull() -> list[dict]:
         else:
             tank, fought = [2137.1, -291.2, 438.2, 0], 0
         units = [[TANK_A, *tank, 100, 0, fought, 1 if 12000 <= t <= 15000 else 0],
-                 [MELEE, 2227.0, -398.0, 412.1, 0, 100, 0, 0 if t in (12000, 13000) else fought, 0],
+                 [MELEE, *((2150.0, -430.0, 438.2) if 26000 <= t < 34000 else (2227.0, -398.0, 412.1)), 0, 100, 0,
+                  0 if t in (12000, 13000) else fought, 0],
                  [RANGED, 2210.0, -430.0, 414.0, 0, 100, 80, 0 if 30000 <= t <= 32000 else fought, 0]]
         if t <= 18000:
             y = -396.2 if t < 12000 else -403.3
@@ -1612,8 +1615,11 @@ class Doors(unittest.TestCase):
                       "  11.0 s of that after the last ramp add's death; was 19.2, aim 20 at most\n"
                       "  1.5 s without a target in it, each damage dealer; was 0.6, aim 2 at most\n"
                       "  - % of the tank's steps on him facing him; was 86.9, aim 90 at least\n"
-                      "  5.0 s last ramp add dead to the tank within 14 yd of the Giant's doors; was -, aim 14 at most\n",
+                      "  72.7 % of the melee's time in it within 11 yd of him; was 84.4, aim 75 at least\n"
+                      "  5.0 s last ramp add dead to the tank within 19 yd of the Giant's doors; was -, aim 14 at most\n",
                       text)
+        self.assertIn("  2.00 cooldowns cast on both giants a pull; was 3.9, aim 3 at least\n", text)
+        self.assertIn("  `thorim.burst`: starfall 1, bladestorm 1\n", text)
         self.assertIn("  `thorim.giantclimb` in 1 of 1 pull(s), 0.5 s after the last ramp add's death; hard mode kept "
                       "in 1 of 1\n", text)
 
