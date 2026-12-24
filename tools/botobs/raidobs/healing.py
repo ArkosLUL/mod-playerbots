@@ -77,20 +77,24 @@ class UnderWay:
             for _, stop, healer, target in self.heals[low:high])
 
 
-def prediction_row(trace: Trace, ahead: str, spike: str) -> dict:
+def prediction_row(trace: Trace, ahead: str, spike: str, spans: list[tuple[int, int]] | None = None) -> dict:
     """One pull's heals ahead (`ends` by outcome, `healers`, the health `left` each hit would have left) and spike
-    answers (`spikes` by spell, how `short` the tank was)."""
+    answers (`spikes` by spell, how `short` the tank was), of its `(start, stop)` `spans` alone when it gets them."""
+    def told(key: str) -> list[dict]:
+        return [rec for rec in notes(trace, key)
+                if spans is None or any(start <= rec["t"] < stop for start, stop in spans)]
+
     ends: collections.Counter = collections.Counter()
     healers: collections.Counter = collections.Counter()
     left = []
-    for rec in notes(trace, ahead):
+    for rec in told(ahead):
         words = str(rec.get("txt", "")).split()
         what = "let go" if words[:2] == ["let", "go"] else words[0] if words else "?"
         ends[what] += 1
         if what == "cast":
             healers[rec.get("g")] += 1
             left.append(int(words[words.index("left") + 1]))
-    answers = [str(rec.get("txt", "")).split() for rec in notes(trace, spike)]
+    answers = [str(rec.get("txt", "")).split() for rec in told(spike)]
     return {"ends": ends, "healers": healers, "left": left,
             "spikes": collections.Counter(trace.spells.get(int(words[2]), f"spell {words[2]}") for words in answers),
             "short": [int(words[words.index("short") + 1]) for words in answers]}
