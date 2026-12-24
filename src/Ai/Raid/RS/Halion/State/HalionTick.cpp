@@ -16,10 +16,12 @@
 #include "HalionAuras.h"
 #include "HalionBalance.h"
 #include "HalionBall.h"
+#include "HalionBurst.h"
 #include "HalionCarriers.h"
 #include "HalionClump.h"
 #include "HalionCommon.h"
 #include "HalionCovers.h"
+#include "HalionGrips.h"
 #include "HalionLust.h"
 #include "HalionPortals.h"
 #include "HalionRoles.h"
@@ -227,11 +229,13 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateEntry(state, bot, members, now);
     UpdateRelease(state, bot, now);
     UpdateBalance(state, members, now);
+    UpdatePace(state, bot, members, now);
     UpdateAdds(state, bot, now);
     UpdateMeteor(state, bot, now);
     UpdateCarriers(state, bot, members, now);
     UpdateFreedom(state, bot, members, now);
     UpdateBall(state, bot, members, now);
+    UpdateGrips(state, bot, members, now);
     UpdateClump(state, bot, members, now);
     UpdateExternals(state, bot, members, now);
     UpdateAuras(state, bot, members);
@@ -264,6 +268,7 @@ void TickHalion(PlayerbotAI* botAI)
 
     PlanWalk(state, bot, now);
     UpdateHold(state, bot);
+    UpdateBurst(state, bot, now);
     RaidRestoreLegacyRti(botAI, MAP_THE_RUBY_SANCTUM);
     NoteDerived(bot, "hal.realm", RealmOf(bot) == HalionRealm::Twilight ? "twilight" : "physical");
 }

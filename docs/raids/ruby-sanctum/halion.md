@@ -75,6 +75,10 @@ gets it, a human inside counts for the inside.
   keeps his last one for it. Other ranged wait until he has held it for 2 s, or 14 s.
 - The **Ember tank** stands in the ball and collects with area threat and taunts; in phase one the
   twilight tank helps. Rogues outside keep Tricks for it.
+- **Death Grip** (`hal.grip`), one at a time, on an Ember within 16 yd of the Inferno or out of the Ember
+  tank's taunt. The tank grips himself if he can, else a death knight in the ball whose Ember the tank's
+  ready taunt takes over; the twilight tank leaves that one alone. It lands 17 yd or more from every
+  Inferno, never nearer to one than it was. `rs halion taunts` keeps every class node off Grip.
 - Ranged kill the Inferno, then Embers. Melee kill Embers within 8 yd, the most Awaken Flames first, else
   hit Halion.
 - At 75% the raid stays out until the Inferno is dead and three Embers live, 20 s at most.
@@ -98,6 +102,10 @@ gets it, a human inside counts for the inside.
 - **Consumption**: to 32-40 yd in its own gap, 35 at most under beams, alone within 4 s on average and
   6.8 s at worst (simulated). Dispelled once nobody is within 13 yd. Heroic: Hand of Freedom from an
   inside paladin, a HoT or shield from the nearest healer.
+- **Snare**: a walking druid shifts out of a heroic Consumption patch (`hal.shift`), a tank only while
+  nothing is on him. Taking any form removes the snare. The core lets a tree or moonkin recast his own;
+  a cat or bear leaves his and takes it back in the same tick. The patch snares anew every second, so a
+  shift that would buy under 0.4 s waits for the next pulse.
 - **Raid cover** (`hal.cover`), one a volley: Aura Mastery, Divine Sacrifice, Divine Hymn, Tranquility.
   The channels start as the volley ends. On 10-man only while a Consumption is out; at any time when the
   inside is under half health.
@@ -121,6 +129,13 @@ gets it, a human inside counts for the inside.
 - `hal.hold`: `opener` until a tank has held the dragon for 2 s (5 s after its first victim, 8 s at
   most), `threat` from 90% of the tank's threat until 80%, `balance` for corporeality. Misdirection and
   Tricks run through the opener.
+- `hal.burst`: a damage cooldown or potion waits when a change would cost 3 s or more of its usual 15.
+  How soon comes from the dragon's health loss over the last 10 s, how long the bot is then without a
+  dragon from the walks, the portal's order and the adds. So before 75% all who go in wait about 12 s,
+  before 50% only those the coming split sends out with a walk that long; in phase three nobody. The
+  hold runs on until he is over, then the usual 5 s of tank contact count. A cooldown that would lose a
+  use before the berserk or the kill by waiting goes at once (`hal.burstlet`). Hysteria waits for the one
+  it is cast on. Heroism is exempt.
 - A tank's own cooldowns come one at a time: under 40% health, during a breath when under 70% (normal
   50%), within 3 s of a volley, and in the windows above. An external follows when none is ready, or
   under 30%. Human tanks are called.
@@ -158,8 +173,7 @@ No cheat is left, not even a gated one.
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
   threat only.
-- Without a shaman there is no Heroism. A snared druid doesn't shift out. Damage cooldowns and potions
-  wait for a tank on the dragon, but aren't saved from the two changes.
+- Without a shaman there is no Heroism.
 
 ## What a trace answers
 
@@ -170,12 +184,12 @@ No cheat is left, not even a gated one.
 | Where the 8 min went: damage per phase and realm, share into adds, seconds lost at 75% and 50% | `--clock` | `hal.phase`, `hal.realm` |
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
-| Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k | `--adds` | `hal.embers`, `hal.infernos` |
-| Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch | `--carriers` | `hal.dispel` |
+| Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
+| Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch, how long druids and others stayed slowed | `--carriers` | `hal.dispel`, `hal.shift` |
 | Who crossed when, who never reached his realm | `--realms` | `hal.side`, `hal.entry` |
 | Whom each volley hit, and what he was doing | `--cutter` | `hal.cutter`, `hal.walk` |
 | Heroism, covers, externals, Freedom, auras: told and cast | `--covers` | `hal.lust`, `hal.cover`, `hal.external`, `hal.freedom`, `hal.aura` |
-| Damage held back, share of time on the move | `--holds` | `hal.hold`, `hal.walk`, `hal.burn` |
+| Damage held back, how long cooldowns waited at each change, share of time on the move | `--holds` | `hal.hold`, `hal.burst`, `hal.burstlet`, `hal.walk`, `hal.burn` |
 | Corporeality steps, 5 balanced | `--corporeality` | `hal.corpphys`, `hal.corptwi` |
 | Killing blows by phase and realm | `--deaths` | |
 

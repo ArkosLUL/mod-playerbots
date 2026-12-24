@@ -14,6 +14,7 @@
 #include "HalionAdds.h"
 #include "HalionBalance.h"
 #include "HalionCommon.h"
+#include "HalionGrips.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidRedirectThreat.h"
@@ -177,7 +178,13 @@ Unit* GetHalionTauntTarget(PlayerbotAI* botAI)
         return nullptr;
 
     if (RealmOf(bot) == HalionRealm::Physical && CollectsEmbers(*state, bot))
-        return EncounterHelpers::ClassTauntReady(botAI) ? PickStrayEmber(*state, bot) : nullptr;
+    {
+        if (!EncounterHelpers::ClassTauntReady(botAI))
+            return nullptr;
+
+        bool const waits = !state->grip.empty() && DutyOf(*state, bot) == Duty::EmberTank;
+        return waits ? GrippedEmber(*state, bot) : PickStrayEmber(*state, bot);
+    }
 
     if (!OwnsDragon(*state, bot))
         return nullptr;

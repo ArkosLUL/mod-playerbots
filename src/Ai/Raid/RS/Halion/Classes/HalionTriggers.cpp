@@ -13,8 +13,10 @@
 #include "HalionAuras.h"
 #include "HalionCarriers.h"
 #include "HalionCovers.h"
+#include "HalionGrips.h"
 #include "HalionHeals.h"
 #include "HalionLust.h"
+#include "HalionSnare.h"
 #include "HalionTanks.h"
 #include "HalionTargets.h"
 #include "HalionThreat.h"
@@ -68,6 +70,8 @@ bool RsHalionTargetTrigger::IsActive()
 
 bool RsHalionTauntTrigger::IsActive() { return GetHalionAreaTaunt(botAI) || GetHalionTauntTarget(botAI); }
 
+bool RsHalionGripTrigger::IsActive() { return GetHalionGripTarget(botAI) != nullptr; }
+
 bool RsHalionRedirectTrigger::IsActive() { return GetHalionRedirectTank(botAI) != nullptr; }
 
 bool RsHalionDispelTrigger::IsActive() { return GetHalionDispelTarget(botAI) != nullptr; }
@@ -91,6 +95,8 @@ bool RsHalionPreHealTrigger::IsActive()
 bool RsHalionRaidCoverTrigger::IsActive() { return GetHalionRaidCover(botAI) != RaidCover::None; }
 
 bool RsHalionFreedomTrigger::IsActive() { return GetHalionFreedomTarget(botAI) != nullptr; }
+
+bool RsHalionShiftTrigger::IsActive() { return GetHalionShift(botAI) != 0; }
 
 bool RsHalionAuraTrigger::IsActive() { return GetHalionAura(botAI) != nullptr; }
 

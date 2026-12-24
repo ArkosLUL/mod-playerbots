@@ -36,6 +36,8 @@ constexpr float PORTAL_SEARCH = 15.0f;
 constexpr float PORTAL_STAND = 6.0f;
 constexpr float ENTER_CALM = 4.0f;
 constexpr float LEAVE_CALM = 1.2f;
+constexpr float MELEE_REACH = 20.0f;
+constexpr float RANGED_REACH = 45.0f;
 
 constexpr Point NORTH{3191.04f, 533.27f};
 constexpr Point SOUTH{3121.04f, 533.27f};
@@ -48,11 +50,8 @@ struct PortalRun
     Point at;
 };
 
-bool AddsKeepRaidOut(HalionState const& state, uint32 now)
+bool AddsLeft(HalionState const& state)
 {
-    if (getMSTimeDiff(state.stageMs, now) >= ADDS_FIRST_MS)
-        return false;
-
     uint32 embers = 0;
     for (auto const& [guid, sighting] : state.sightings)
     {
@@ -63,6 +62,16 @@ bool AddsKeepRaidOut(HalionState const& state, uint32 now)
     }
 
     return embers > EMBERS_LEFT;
+}
+
+bool AddsKeepRaidOut(HalionState const& state, uint32 now)
+{
+    return getMSTimeDiff(state.stageMs, now) < ADDS_FIRST_MS && AddsLeft(state);
+}
+
+float WalkSeconds(Player* player, Point gate)
+{
+    return std::max(Distance(At(player), gate) - PORTAL_STAND, 0.0f) / RunSpeed(player);
 }
 
 Point Nearer(Point from, Point a, Point b) { return Distance(from, a) <= Distance(from, b) ? a : b; }
@@ -82,14 +91,12 @@ bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, Port
     if (state.stage == HalionStage::Physical || HasCombustion(bot) || !MayEnter(state, bot))
         return false;
 
-    Point const from = At(bot);
     if (state.stage == HalionStage::Both)
-        run = {GO_HALION_PORTAL_ENTER, Nearer(from, NORTH, SOUTH)};
+        run = {GO_HALION_PORTAL_ENTER, Nearer(At(bot), NORTH, SOUTH)};
     else
         run = {GO_HALION_PORTAL_MIDDLE, state.physical.at};
 
-    float const walk = std::max(Distance(from, run.at) - PORTAL_STAND, 0.0f) / RunSpeed(bot);
-    return Calm(volley, walk + ENTER_CALM);
+    return Calm(volley, WalkSeconds(bot, run.at) + ENTER_CALM);
 }
 
 bool PlanLeave(HalionState const& state, Player* bot, Volley const& volley, PortalRun& run)
@@ -97,10 +104,8 @@ bool PlanLeave(HalionState const& state, Player* bot, Volley const& volley, Port
     if (state.stage != HalionStage::Both || HasConsumption(bot))
         return false;
 
-    Point const from = At(bot);
-    run = {GO_HALION_PORTAL_LEAVE, Nearer(from, WEST, EAST)};
-    float const walk = std::max(Distance(from, run.at) - PORTAL_STAND, 0.0f) / RunSpeed(bot);
-    return Calm(volley, walk + LEAVE_CALM);
+    run = {GO_HALION_PORTAL_LEAVE, Nearer(At(bot), WEST, EAST)};
+    return Calm(volley, WalkSeconds(bot, run.at) + LEAVE_CALM);
 }
 
 bool PlanRun(HalionState const& state, Player* bot, uint32 now, PortalRun& run)
@@ -161,6 +166,24 @@ bool GetPortalWalk(HalionState const& state, Player* bot, uint32 now, Point& spo
     float const out = std::min(Distance(run.at, from), PORTAL_STAND);
     spot = Polar(run.at, Bearing(run.at, from), out);
     return true;
+}
+
+float SecondsAway(HalionState const& state, Player* bot)
+{
+    if (state.stage == HalionStage::Physical)
+    {
+        Player* tank = HolderOf(state, bot, Duty::TwilightTank);
+        float const adds = AddsLeft(state) ? static_cast<float>(ADDS_FIRST_MS) / 1000.0f : 0.0f;
+        float const lead = tank && tank != bot ? WalkSeconds(tank, state.physical.at) +
+                                                     static_cast<float>(RAID_AFTER_TANK_MS) / 1000.0f
+                                               : 0.0f;
+        return adds + lead + WalkSeconds(bot, state.physical.at);
+    }
+
+    Point const gate = Nearer(At(bot), WEST, EAST);
+    float const reach = PlayerbotAI::IsRanged(bot) ? RANGED_REACH : MELEE_REACH;
+    float const back = std::max(Distance(gate, state.physical.at) - reach, 0.0f) / RunSpeed(bot);
+    return WalkSeconds(bot, gate) + back;
 }
 
 GameObject* GetHalionPortal(PlayerbotAI* botAI)

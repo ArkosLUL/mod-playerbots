@@ -15,11 +15,12 @@ the tactic table.
 | `HalionRoles` (split, replacements, human tanks) | 14, 22, 27 |
 | `HalionPortals` | 13, 15, 24 |
 | `HalionBall` (ball, meteor, tank outside) | 1, 4-7 |
-| `HalionCarriers` (slots, dispel, Freedom) | 8, 9, 19, 28 |
+| `HalionCarriers` (slots, dispel, Freedom), `HalionSnare` (druids) | 8, 9, 19, 28 |
 | `HalionThreat` (opener, brake, taunts, redirects), `HalionTanks` (cooldowns, externals, HoTs) | 2, 3, 16, 21, 23 |
-| `HalionAdds`, `HalionTargets` | 10-12, 31 |
+| `HalionAdds`, `HalionGrips`, `HalionTargets` | 10-12, 31 |
 | `HalionClump` (raid and tank inside), `HalionCovers`, `HalionAuras` | 16-18, 20 |
 | `HalionLust`, `HalionBalance` | 29-31 |
+| `HalionBurst` (cooldowns before 75% and 50%) | none, asked for later |
 | `HalionWalks` (one walk per bot, interrupting casts), `HalionHeals`, `HalionScripts` (creature sightings) | all |
 
 `Jobs/HalionPlan.h` holds the split and all geometry without game headers;
@@ -37,6 +38,7 @@ the tactic table.
 | Halion's own check of marks, flames, patches and beams replaces the generic ground avoidance | the generic one walks out of the ball and across beams | row 6 wanted no blanket veto |
 | The outside tank turns to the Inferno only in melee reach and while nobody has 70% of his threat on Halion | a Halion who turns puts breath and cleave through the ball | row 10 doesn't say how he shares his time |
 | Opener hold is Halion's own: 2 s of tank contact, 5 s after the first victim, 8 s at the latest | `RaidOpener` knows one boss, not one per realm | rows 2, 15, 23 name it |
+| An Ember already farther from the Inferno than the death knight is left to taunts; the twilight tank never grips | "gripped away from the Inferno", and only the Ember tank may end up with it | row 10 doesn't say who grips |
 | Channelled covers start as a volley ends, or under 50% health | a channel can't walk with the gap | row 20 deals one per volley |
 | Dead twilight tank in phase two: Ember tank first, then the outside tank | the Ember tank is idle there once the adds are dead | row 22 names the outside tank |
 | Heroism waits for 80% of the realm's people, 15 s at most | it doesn't reach the other realm, and leavers need 3-9 s | row 30 doesn't say |
@@ -44,14 +46,11 @@ the tactic table.
 
 ## Left out
 
-- Death Grip on stray Embers (row 10): taunts and area taunts only.
-- Druids shifting out of the snare (row 19), Shadow Protection as a stand-in for the aura (row 20): left to
-  the class strategies.
+- Shadow Protection as a stand-in for the aura (row 20): left to the class strategies.
 - Raising the dead (row 27) is the class strategies' Rebirth. A druid in the other realm is refused by the
   core (`SpellInfo::CheckTarget` asks `CanSeeOrDetect`), so only one on the body's side can do it.
 - Nothing places the raid before the pull; the ball forms once the fight is on. The flame ring closes after 5 s.
-- An Inferno on a damage dealer isn't walked to the tank. No cooldown or potion window: only `RaidTankHoldMultiplier`,
-  so one can still be spent seconds before 75% or 50%.
+- An Inferno on a damage dealer isn't walked to the tank.
 
 ## Unproven until a pull
 

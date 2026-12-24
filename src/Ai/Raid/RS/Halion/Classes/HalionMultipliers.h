@@ -7,7 +7,9 @@
 #ifndef PLAYERBOTS_RSHALIONMULTIPLIERS_H
 #define PLAYERBOTS_RSHALIONMULTIPLIERS_H
 
+#include "HalionBurst.h"
 #include "Multiplier.h"
+#include "RaidBurstWindow.h"
 #include "RaidSplash.h"
 
 class RsHalionHoldMultiplier : public Multiplier
@@ -18,6 +20,14 @@ public:
 
 private:
     RaidSplashCache _splash;
+};
+
+class RsHalionBurstMultiplier : public RaidBurstWindowMultiplier
+{
+public:
+    RsHalionBurstMultiplier(PlayerbotAI* botAI)
+        : RaidBurstWindowMultiplier(botAI, "rs halion burst", &RsHalion::HalionBurstWindow) {}
+    float GetValue(Action* action) override;
 };
 
 class RsHalionHelpMultiplier : public Multiplier

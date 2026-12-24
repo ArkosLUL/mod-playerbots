@@ -106,6 +106,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class RsHalionGripAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion grip";
+
+    RsHalionGripAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class RsHalionRedirectAction : public RaidRedirectThreatAction
 {
 public:
@@ -178,6 +187,15 @@ public:
     static constexpr char const* Name = "rs halion freedom";
 
     RsHalionFreedomAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionShiftAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion shift";
+
+    RsHalionShiftAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

@@ -33,6 +33,7 @@ namespace
 void DefineHalion(EncounterBuilder& e)
 {
     e.LiveMultiplier<RaidTankHoldMultiplier>(Family::AnyAction);
+    e.LiveMultiplier<RsHalionBurstMultiplier>(Family::AnyAction);
 
     e.Node<RsHalionBeamTrigger, RsHalionBeamAction>(ACTION_EMERGENCY + 7, EncounterRow::Mover);
     e.Node<RsHalionEscapeTrigger, RsHalionEscapeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
@@ -43,8 +44,10 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionExternalTrigger, RsHalionExternalAction>(ACTION_RAID + 11);
     e.Node<RsHalionRaidCoverTrigger, RsHalionRaidCoverAction>(ACTION_RAID + 10.5f);
     e.Node<RsHalionTankDefensiveTrigger, RsHalionTankDefensiveAction>(ACTION_RAID + 10);
+    e.Node<RsHalionGripTrigger, RsHalionGripAction>(ACTION_RAID + 9.5f);
     e.Node<RsHalionTauntTrigger, RsHalionTauntAction>(ACTION_RAID + 9);
     e.Node<RsHalionDispelTrigger, RsHalionDispelAction>(ACTION_RAID + 8);
+    e.Node<RsHalionShiftTrigger, RsHalionShiftAction>(ACTION_RAID + 7.8f);
     e.Node<RsHalionFreedomTrigger, RsHalionFreedomAction>(ACTION_RAID + 7.5f);
     e.Node<RsHalionRedirectTrigger, RsHalionRedirectAction>(ACTION_RAID + 7);
     e.Node<RsHalionPreHealTrigger, RsHalionPreHealAction>(ACTION_RAID + 6);

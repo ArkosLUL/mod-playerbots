@@ -16,6 +16,8 @@ class Player;
 namespace RsHalion
 {
 void UpdateRoles(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now);
+void ForecastLeavers(HalionState& state, Player* bot, std::vector<Player*> const& members);
+bool ChangesRealm(HalionState const& state, Player const* player);
 bool PassTwilightJob(HalionState& state, Player* bot, std::vector<Player*> const& members);
 }
 

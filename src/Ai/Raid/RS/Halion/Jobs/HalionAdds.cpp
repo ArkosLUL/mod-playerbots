@@ -179,6 +179,11 @@ bool CollectsEmbers(HalionState const& state, Player const* player)
     return duty == Duty::EmberTank || (duty == Duty::TwilightTank && state.stage == HalionStage::Physical);
 }
 
+bool IsStrayEmber(HalionState const& state, HalionSighting const& ember)
+{
+    return ember.victim && !HeldByCollector(state, ember.victim);
+}
+
 bool InfernoComes(HalionState const& state, Player const* tank, uint32 now)
 {
     bool comes = false;
@@ -241,13 +246,14 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
 Creature* PickStrayEmber(HalionState const& state, Player* bot)
 {
     bool const nearest = DutyOf(state, bot) == Duty::EmberTank;
+    ObjectGuid const gripped = nearest || state.grip.empty() ? ObjectGuid::Empty : state.grip.begin()->second;
     Creature* best = nullptr;
     float bestOut = 0.0f;
     EachAdd(state, NPC_LIVING_EMBER,
             [&](ObjectGuid guid, HalionSighting const& ember)
             {
                 float const out = Distance(At(bot), ember.at);
-                if (!ember.victim || HeldByCollector(state, ember.victim) || out > COLLECT_REACH ||
+                if (guid == gripped || !IsStrayEmber(state, ember) || out > COLLECT_REACH ||
                     (best && (out < bestOut) != nearest))
                     return;
 
@@ -278,10 +284,7 @@ char const* GetHalionAreaTaunt(PlayerbotAI* botAI)
     EachAdd(*state, NPC_LIVING_EMBER,
             [&](ObjectGuid /*guid*/, HalionSighting const& ember)
             {
-                strays += ember.victim && !HeldByCollector(*state, ember.victim) &&
-                                  Distance(At(bot), ember.at) <= AREA_TAUNT_REACH
-                              ? 1
-                              : 0;
+                strays += IsStrayEmber(*state, ember) && Distance(At(bot), ember.at) <= AREA_TAUNT_REACH ? 1 : 0;
             });
     return strays >= AREA_TAUNT_FROM && botAI->CanCastSpell(name, bot) ? name : nullptr;
 }

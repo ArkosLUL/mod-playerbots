@@ -9,6 +9,8 @@
 
 #include <cstddef>
 #include <unordered_map>
+#include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "Define.h"
@@ -81,6 +83,13 @@ enum class HalionHold : uint8
     Opener,
     Threat,
     Balance
+};
+
+enum class HalionBurst : uint8
+{
+    Open,
+    Before,
+    Crossing
 };
 
 struct HalionDragon
@@ -167,12 +176,25 @@ struct HalionCarrier
     ObjectGuid dispeller;
 };
 
+struct HalionPace
+{
+    HalionStage stage = HalionStage::None;
+    std::vector<std::pair<uint32, float>> seen;
+    bool known = false;
+    bool changes = false;
+    float perSecond = 0.0f;
+    float changeIn = 0.0f;
+    float left = 0.0f;
+};
+
 struct HalionMine
 {
     HalionStep step = HalionStep::None;
     Point to;
     bool parked = false;
     HalionHold hold = HalionHold::None;
+    HalionBurst burst = HalionBurst::Open;
+    float burstDelay = 0.0f;
 
     Point slot;
     uint32 slotKey = 0;
@@ -216,6 +238,9 @@ struct HalionState
     RaidObs::ObsValue<HalionMark> meteorOn{"hal.meteor"};
     RaidObs::ObsValue<uint32> embers{"hal.embers"};
     RaidObs::ObsValue<uint32> infernos{"hal.infernos"};
+    RaidObs::ObsGuidMap<ObjectGuid> grip{"hal.grip"};
+    uint32 gripMs = 0;
+    uint32 gripRestMs = 0;
 
     RaidObs::ObsValue<HalionFlank> flank{"hal.ball"};
     Point ballDragon;
@@ -244,6 +269,9 @@ struct HalionState
     RaidObs::ObsValue<bool> burn{"hal.burn"};
     std::vector<ObjectGuid> easedOutside;
     std::vector<ObjectGuid> easedInside;
+    HalionPace pace;
+    std::unordered_set<ObjectGuid> leavers;
+    uint32 leaversMs = 0;
 
     std::unordered_map<ObjectGuid, HalionMine> mine;
 };

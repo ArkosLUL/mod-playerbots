@@ -32,6 +32,7 @@ MAGE = 9104
 PRIEST = 9105
 PALADIN = 9106
 PLAYER = 9107
+DRUID = 9108
 MIDDLE = halion.ROOM
 
 
@@ -64,7 +65,8 @@ def snaps() -> list[dict]:
         if 30_000 <= when <= 50_000:
             units.append(row(INFERNO, health=90.0, target=TANK if when > 33_000 else ROGUE))
         if 34_000 <= when <= 66_000:
-            units.append(row(EMBER, health=50.0, target=TANK))
+            units.append(row(EMBER, x=MIDDLE[0] + (26.0 if when > 45_000 else 8.0), health=50.0,
+                             target=INNER if when > 46_000 else ROGUE))
         rows.append({"t": when, "e": "snap", "u": units, "hz": []})
     return rows
 
@@ -80,6 +82,7 @@ def pull() -> list[dict]:
                     {"g": MAGE, "n": "Frost", "r": "ranged", "c": 8, "h": 0},
                     {"g": PRIEST, "n": "Mend", "r": "heal", "c": 5, "h": 0},
                     {"g": PALADIN, "n": "Lay", "r": "heal", "c": 2, "h": 0},
+                    {"g": DRUID, "n": "Moss", "r": "heal", "c": 11, "h": 0},
                     {"g": PLAYER, "n": "Olaf", "r": "ranged", "c": 3, "h": 1}]},
         {"t": 0, "e": "pull", "boss": "halion", "src": "bossstate"},
         {"t": 0, "e": "unit", "g": HALION, "en": halion.HALION, "n": "Halion", "b": 1, "mhp": 76_000_000},
@@ -101,6 +104,10 @@ def pull() -> list[dict]:
         note(63_000, "hal.meteor", 2), note(72_000, "hal.meteor", 0),
         note(0, "hal.embers", 0), note(34_000, "hal.embers", 1), note(66_500, "hal.embers", 0),
         note(0, "hal.infernos", 0), note(30_000, "hal.infernos", 1), note(50_500, "hal.infernos", 0),
+        note(0, "hal.duty", 1, TANK), note(0, "hal.duty", 2, INNER),
+        note(44_500, "hal.grip", EMBER, ROGUE), note(47_000, "hal.grip", 0, ROGUE),
+        {"t": 45_000, "e": "cast", "s": ROGUE, "sp": halion.DEATH_GRIP, "tgt": EMBER},
+        note(55_000, "hal.grip", EMBER, MAGE), note(57_000, "hal.grip", 0, MAGE),
         hit(30_000, MAGE, 75879, 80_000),
         hit(35_000, ROGUE, 75952), hit(36_000, ROGUE, 75949),
         hit(40_000, INFERNO, 48638, 400_000, ROGUE), hit(41_000, EMBER, 48638, 200_000, ROGUE),
@@ -112,6 +119,11 @@ def pull() -> list[dict]:
         note(24_500, "hal.dispel", MAGE, PRIEST), aura(25_000, MAGE, combustion, removed=1),
         hit(25_100, ROGUE, 74607), hit(27_000, ROGUE, 75884),
         aura(82_000, ROGUE, consumption),
+        aura(97_000, MAGE, halion.SNARES[1]), aura(98_000, MAGE, halion.SNARES[1]),
+        aura(100_000, MAGE, halion.SNARES[1], removed=1),
+        note(0, "hal.shift", "free", DRUID), aura(97_000, DRUID, halion.SNARES[1]),
+        note(97_100, "hal.shift", "busy", DRUID), note(97_600, "hal.shift", "shift", DRUID),
+        aura(97_600, DRUID, halion.SNARES[1], removed=1), note(97_700, "hal.shift", "free", DRUID),
         note(83_000, "hal.cutter", 1), note(92_000, "hal.cutter", 0),
         note(80_000, "hal.walk", "stand", ROGUE), note(84_000, "hal.walk", "beam", ROGUE),
         hit(85_000, ROGUE, halion.CUTTER_HITS[3], source=TWILIGHT),
@@ -124,6 +136,13 @@ def pull() -> list[dict]:
         note(61_000, "hal.external", INNER, PRIEST), note(63_000, "hal.external", 0, PRIEST),
         note(0, "hal.aura", 1, PALADIN),
         note(0, "hal.hold", "opener", MAGE), note(6_000, "hal.hold", "none", MAGE),
+        *(note(0, "hal.burst", "open", guid) for guid in (MAGE, ROGUE)),
+        note(50_000, "hal.burst", "before", MAGE), note(60_000, "hal.burst", "crossing", MAGE),
+        note(66_000, "hal.burst", "open", MAGE), note(52_000, "hal.burst", "before", ROGUE),
+        note(60_000, "hal.burst", "crossing", ROGUE), note(65_000, "hal.burst", "open", ROGUE),
+        {"t": 53_000, "e": "veto", "g": MAGE, "m": halion.BURST_HOLD, "a": "icy veins"},
+        note(54_000, "hal.burstlet", "use trinket", ROGUE), note(54_000, "hal.burstlet", "use tinker", ROGUE),
+        note(54_500, "hal.burstlet", "use trinket", ROGUE), note(60_000, "hal.burstlet", "", ROGUE),
         note(120_000, "hal.corpphys", 5), note(120_000, "hal.corptwi", 5),
         note(190_000, "hal.burn", 1),
         {"t": 200_000, "e": "end", "out": "wipe"},
@@ -192,6 +211,14 @@ class HalionReader(unittest.TestCase):
         self.assertIn("1:03.000  next meteor marked with 1 Ember(s) and 0 Inferno(s) still alive", text)
         self.assertIn("1 Inferno, the last seen 20 s after the first, on Bulwark 17.0 s, Shiv 3.0 s", text)
 
+    def test_a_grip_says_how_far_and_whether_the_tank_got_it(self):
+        cast, idle = halion.grip_rows(self.trace)
+        self.assertEqual((cast["by"], cast["from"], cast["to"], cast["tank"]), (ROGUE, 8.0, 26.0, 2000))
+        self.assertEqual((idle["by"], idle["cast"], idle["tank"]), (MAGE, None, None))
+        text = printed(halion.show_adds, self.trace)
+        self.assertIn("from 8 yd off the Inferno to 26 yd, the Ember tank had it after 2.0 s", text)
+        self.assertIn("Frost (ranged): never cast", text)
+
     def test_a_carrier_row_has_slot_stacks_dispeller_and_blast(self):
         combustion, consumption = halion.carrier_rows(self.trace)
         self.assertEqual((combustion["guid"], combustion["held"], combustion["stacks"], combustion["by"]),
@@ -200,6 +227,15 @@ class HalionReader(unittest.TestCase):
         self.assertEqual(combustion["caught"], [ROGUE])
         self.assertTrue(consumption["died"])
         self.assertIn("stood in a Combustion patch: Shiv x1", printed(halion.show_carriers, self.trace))
+
+    def test_a_druid_who_shifts_is_free_before_the_rest(self):
+        mage, druid = halion.snare_rows(self.trace)
+        self.assertEqual((mage["guid"], mage["times"], mage["ms"], mage["shifts"]), (MAGE, 1, 3000, 0))
+        self.assertEqual((druid["guid"], druid["ms"], druid["shifts"], dict(druid["why"])),
+                         (DRUID, 600, 1, {"busy": 500}))
+        text = printed(halion.show_carriers, self.trace)
+        self.assertIn("Moss (heal), druid, slowed 1x for 0.6 s, longest 0.6 s, shifted 1x, waited: busy 0.5 s", text)
+        self.assertIn("everybody else slowed 1x, 3.0 s each", text)
 
     def test_a_cutter_says_what_its_victims_were_doing(self):
         cut, = halion.cutter_rows(self.trace)
@@ -223,6 +259,18 @@ class HalionReader(unittest.TestCase):
         self.assertIn("everything on the dragon from 3:10.000", text)
         self.assertIn("held back in phase 1: opener 10.0%", text)
         self.assertIn("on the move in phase 2 (twilight):", text)
+
+    def test_cooldowns_say_how_long_they_waited_at_a_change(self):
+        first, second = halion.burst_rows(self.trace)
+        self.assertEqual((first["before"], first["crossing"]),
+                         ({MAGE: 10_000, ROGUE: 8000}, {MAGE: 6000, ROGUE: 5000}))
+        self.assertEqual((second["before"], second["crossing"]), ({}, {}))
+        text = printed(halion.show_holds, self.trace)
+        self.assertIn("cooldowns at 75%: 2 held 9.0 s before it (longest 10.0 s), 2 held 5.5 s on the way over", text)
+        self.assertIn("  waited: icy veins x1", text)
+        self.assertIn("Shiv (melee) was let go with use trinket, waiting would have cost a use", text)
+        self.assertEqual([rec["txt"] for rec in first["let"]], ["use trinket", "use tinker"])
+        self.assertIn("cooldowns at 50%: nobody held any", text)
 
     def test_the_portal_opens_for_the_tank_first(self):
         text = printed(halion.show_realms, self.trace)

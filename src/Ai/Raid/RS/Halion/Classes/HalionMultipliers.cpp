@@ -7,6 +7,7 @@
 #include "HalionMultipliers.h"
 
 #include "Creature.h"
+#include "DKActions.h"
 #include "EncounterHelpers.h"
 #include "HalionCarriers.h"
 #include "HalionTanks.h"
@@ -52,6 +53,18 @@ float RsHalionHoldMultiplier::GetValue(Action* action)
     bool const atDragon = !target || target == dragon ||
                           (IsRaidAreaDamage(botAI, action, _splash) && target->GetExactDist2d(dragon) <= DRAGON_SPLASH_REACH);
     return atDragon ? EncounterHelpers::GetDpsHoldValue(bot, action) : 1.0f;
+}
+
+float RsHalionBurstMultiplier::GetValue(Action* action)
+{
+    Player* held = RaidBurstWindowMultiplier::GetValue(action) == 0.0f ? bot : nullptr;
+    if (!held && dynamic_cast<CastHysteriaAction*>(action))
+    {
+        Unit* taker = action->GetTarget();
+        held = taker && taker->ToPlayer() && IsHalionBurstHeld(taker->ToPlayer()) ? taker->ToPlayer() : nullptr;
+    }
+
+    return !held || HalionHoldCostsUse(botAI, held, action->getName()) ? 1.0f : 0.0f;
 }
 
 float RsHalionHelpMultiplier::GetValue(Action* action)

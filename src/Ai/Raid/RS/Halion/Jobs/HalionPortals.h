@@ -21,6 +21,7 @@ void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& me
 
 bool GetPortalWalk(HalionState const& state, Player* bot, uint32 now, Point& spot);
 GameObject* GetHalionPortal(PlayerbotAI* botAI);
+float SecondsAway(HalionState const& state, Player* bot);
 }
 
 #endif

@@ -6,12 +6,12 @@
     halion.py <file> --phases        physical realm, twilight realm, both at once
     halion.py <file> --tanks         who held each dragon, swing sizes, lowest health, cooldowns
     halion.py <file> --meteors       each marker: on whom, whom it hit, whom the flames burned
-    halion.py <file> --adds          adds left at each meteor, how long each wave lived, Ember health
-    halion.py <file> --carriers      each Combustion and Consumption: slot, stacks, dispel, who was near
+    halion.py <file> --adds          adds left at each meteor, how long each wave lived, Ember health, Death Grips
+    halion.py <file> --carriers      each Combustion and Consumption: slot, stacks, dispel, who was near, who was slowed
     halion.py <file> --realms        who crossed and when, and who never stood in the realm it was given
     halion.py <file> --cutter        each Twilight Cutter: whom it hit and what they were doing
     halion.py <file> --covers        Heroism, raid covers, externals, auras, Hand of Freedom
-    halion.py <file> --holds         damage held back, and how the living bots spent their steps
+    halion.py <file> --holds         damage and cooldowns held back, and how the living bots spent their steps
     halion.py <file> --corporeality  the step in both realms: time at each, every change
     halion.py <file> --deaths        what killed the raid and when, by phase and realm
     halion.py <file> --cheats        the cheat keys that fired, none is expected
@@ -62,15 +62,20 @@ CUTTER_KEY = "hal.cutter"
 METEOR_KEY = "hal.meteor"
 EMBERS_KEY = "hal.embers"
 INFERNOS_KEY = "hal.infernos"
+GRIP_KEY = "hal.grip"
 DISPEL_KEY = "hal.dispel"
 EXTERNAL_KEY = "hal.external"
 DEFENSIVE = "hal.defensive"
 AURA_KEY = "hal.aura"
 COVER_KEY = "hal.cover"
 FREEDOM_KEY = "hal.freedom"
+SHIFT_KEY = "hal.shift"
 LUST_KEY = "hal.lust"
 BURN_KEY = "hal.burn"
 HOLD_KEY = "hal.hold"
+BURST_KEY = "hal.burst"
+BURST_LET_KEY = "hal.burstlet"
+BURST_HOLD = "rs halion burst"
 WALK_KEY = "hal.walk"
 PROBE_KEYS = (PHASE_KEY, REALM_KEY, PHYSICAL_HOLDER_KEY, CUTTER_KEY, DUTY_KEY, WALK_KEY, HOLD_KEY)
 
@@ -78,6 +83,8 @@ PHYSICAL = "physical"
 TWILIGHT = "twilight"
 PHASES = {"1": "phase 1", "2": "phase 2 (twilight)", "3": "phase 3 (both realms)"}
 SIDES = {"1": PHYSICAL, "2": TWILIGHT}
+EMBER_TANK = "2"
+CHANGES = {"2": "75%", "3": "50%"}
 MARKS = {"1": "the ball", "2": "the tank", "3": "elsewhere"}
 COVERS = {"1": "Aura Mastery", "2": "Divine Sacrifice", "4": "Divine Hymn", "5": "Tranquility"}
 
@@ -89,6 +96,9 @@ ADDS = (LIVING_INFERNO, LIVING_EMBER)
 
 REALM_AURA = 74807
 LUSTS = (2825, 32182)
+DEATH_GRIP = 49576
+SNARES = (75875, 75876)
+DRUID = 11
 CUTTER_HITS = (74769, 77844, 77845, 77846)
 METEOR_HITS = (74648, 75877, 75878, 75879)
 FLAME_HITS = (74712, 75947, 75948, 75949, 74717, 75950, 75951, 75952)
@@ -108,6 +118,9 @@ BACK_TO_SPEED = 0.7
 METEOR_FALLS_MS = 6500
 FLAMES_BURN_MS = 32_000
 BLAST_MS = 700
+GRIP_CAST_MS = 2500
+CHANGE_NEAR_MS = 45_000
+GRIP_FLIES_MS = 2000
 ROOM = (3156.04, 533.27)
 
 
@@ -222,7 +235,7 @@ def change_rows(trace: Trace) -> list[dict]:
     crossed = crossings(trace)
     rows = []
     for index, (value, start, stop) in enumerate(phases):
-        if value not in ("2", "3") or index == 0:
+        if value not in CHANGES or index == 0:
             continue
         buckets = speed_buckets(trace, start, stop)
         settled = [speed for when, speed in buckets if when >= start + SETTLED_MS]
@@ -275,6 +288,41 @@ def add_lives(trace: Trace) -> dict[int, dict]:
             life["last"] = snap["t"]
             life["hp"] = row[5]
     return lives
+
+
+def inferno_gap(trace: Trace, ember: int, when: int) -> float | None:
+    rows = rs.alive_at(trace, when)
+    gaps = [rs.gap(rows, ember, guid) for guid in rows if trace.entries.get(guid) == LIVING_INFERNO]
+    return min(gaps) if gaps and ember in rows else None
+
+
+def ember_tank_after(trace: Trace, ember: int, since: int) -> int | None:
+    duties = rs.values_by_bot(trace, DUTY_KEY)
+    for snap in trace.of("snap"):
+        if snap["t"] < since:
+            continue
+        row = next((row for row in snap.get("u", []) if row[0] == ember), None)
+        if row is None or row[rs.SNAP_HEALTH] <= 0:
+            return None
+        if rs.value_at(duties.get(row[rs.SNAP_TARGET], []), snap["t"]) == EMBER_TANK:
+            return snap["t"] - since
+    return None
+
+
+def grip_rows(trace: Trace) -> list[dict]:
+    """Each stray Ember given to a death knight: cast or not, its way from the Inferno, the tank's take-over."""
+    casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") == DEATH_GRIP]
+    rows = []
+    for rec in assignments(trace, GRIP_KEY):
+        when, knight, ember = rec["t"], rec.get("g"), int(rec["txt"])
+        cast = next((at for at, guid in casts if guid == knight and when <= at <= when + GRIP_CAST_MS), None)
+        row = {"t": when, "by": knight, "cast": cast, "from": None, "to": None, "tank": None}
+        if cast is not None:
+            row["from"] = inferno_gap(trace, ember, cast)
+            row["to"] = inferno_gap(trace, ember, cast + GRIP_FLIES_MS)
+            row["tank"] = ember_tank_after(trace, ember, cast)
+        rows.append(row)
+    return rows
 
 
 def meteor_marks(trace: Trace) -> list[tuple[str, int, int]]:
@@ -344,6 +392,27 @@ def carrier_rows(trace: Trace) -> list[dict]:
     return sorted(rows, key=lambda row: row["t"])
 
 
+def snare_rows(trace: Trace) -> list[dict]:
+    """How long each player was slowed by a Consumption patch, and what a druid did about it."""
+    slowed: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for spell in SNARES:
+        for guid, spans in rs.aura_spans(trace, spell).items():
+            slowed[guid].extend(spans)
+    planned = rs.values_by_bot(trace, SHIFT_KEY)
+    rows = []
+    for guid, spans in slowed.items():
+        why: collections.Counter = collections.Counter()
+        for value, start, stop in planned.get(guid, []):
+            if value not in ("free", "shift"):
+                why[value] += sum(rs.overlap((start, stop), span) for span in spans)
+        rows.append({"guid": guid, "druid": trace.classes.get(guid) == DRUID, "times": len(spans),
+                     "ms": sum(stop - start for start, stop in spans),
+                     "longest": max(stop - start for start, stop in spans),
+                     "shifts": sum(value == "shift" for value, _, _ in planned.get(guid, [])),
+                     "why": +why})
+    return sorted(rows, key=lambda row: -row["ms"])
+
+
 def patch_ticks(trace: Trace) -> dict[str, collections.Counter]:
     ticks = {}
     for facts in DEBUFFS.values():
@@ -377,6 +446,31 @@ def state_share(trace: Trace, key: str) -> dict[str, collections.Counter]:
     return share
 
 
+def burst_rows(trace: Trace) -> list[dict]:
+    """How long each damage dealer kept his cooldowns around a change, which ones asked, which were let go."""
+    held = rs.values_by_bot(trace, BURST_KEY)
+    rows = []
+    for index, (value, start, _) in enumerate(rs.steps(trace, PHASE_KEY)):
+        if value not in CHANGES or index == 0:
+            continue
+        near = (start - CHANGE_NEAR_MS, start + CHANGE_NEAR_MS)
+        kept: dict[str, dict[int, int]] = {"before": {}, "crossing": {}}
+        for guid, spans in held.items():
+            for why, begin, end in spans:
+                ms = rs.overlap((begin, end), near)
+                if why in kept and ms:
+                    kept[why][guid] = kept[why].get(guid, 0) + ms
+        let: dict[tuple, dict] = {}
+        for rec in notes(trace, BURST_LET_KEY):
+            if rec.get("txt") and near[0] <= rec["t"] <= start:
+                let.setdefault((rec.get("g"), rec["txt"]), rec)
+        rows.append({"phase": value, "start": start, **kept,
+                     "asked": collections.Counter(rec.get("a") for rec in trace.of("veto")
+                                                  if rec.get("m") == BURST_HOLD and near[0] <= rec["t"] <= near[1]),
+                     "let": list(let.values())})
+    return rows
+
+
 def people(trace: Trace, guids) -> str:
     return ", ".join(trace.name(guid) for guid in guids) or "nobody"
 
@@ -408,7 +502,7 @@ def show_clock(trace: Trace) -> None:
             line += f", {row['adds'] / seconds:,.0f} of it into adds"
         print(line)
     for row in change_rows(trace):
-        name = "75%" if row["phase"] == "2" else "50%"
+        name = CHANGES[row["phase"]]
         held = f"{row['held'] / 1000:.1f} s" if row["held"] is not None else "never"
         moved = row["moved"]
         through = f"{len(moved)} crossed in {moved[0] / 1000:.1f}-{moved[-1] / 1000:.1f} s" if moved else "nobody crossed"
@@ -458,6 +552,21 @@ def show_meteors(trace: Trace) -> None:
               f"flames {counted(trace, row['burned'])}")
 
 
+def show_grips(trace: Trace) -> None:
+    rows = grip_rows(trace)
+    print(f"  Death Grips on stray Embers: {len(rows) or 'none'}")
+    for row in rows:
+        line = f"    {clock(row['t'])}  {rs.who(trace, row['by'])}: "
+        if row["cast"] is None:
+            print(line + "never cast")
+            continue
+        if row["from"] is not None:
+            line += f"from {row['from']:.0f} yd off the Inferno"
+            line += f" to {row['to']:.0f} yd, " if row["to"] is not None else ", "
+        print(line + (f"the Ember tank had it after {row['tank'] / 1000:.1f} s" if row["tank"] is not None
+                      else "the Ember tank never had it"))
+
+
 def show_adds(trace: Trace) -> None:
     if not live(trace):
         return
@@ -492,6 +601,19 @@ def show_adds(trace: Trace) -> None:
                 held = {trace.name(guid): ms for guid, ms in on.items() if guid}
                 line += f", on {span_text(held)}" if held else ""
             print(line)
+    show_grips(trace)
+
+
+def show_snares(trace: Trace) -> None:
+    rows = snare_rows(trace)
+    for row in (row for row in rows if row["druid"]):
+        waited = f", waited: {span_text(row['why'])}" if row["why"] else ""
+        print(f"  {rs.who(trace, row['guid'])}, druid, slowed {row['times']}x for {row['ms'] / 1000:.1f} s, "
+              f"longest {row['longest'] / 1000:.1f} s, shifted {row['shifts']}x{waited}")
+    others = [row for row in rows if not row["druid"]]
+    if others:
+        times = sum(row["times"] for row in others)
+        print(f"  everybody else slowed {times}x, {sum(row['ms'] for row in others) / times / 1000:.1f} s each")
 
 
 def show_carriers(trace: Trace) -> None:
@@ -508,6 +630,7 @@ def show_carriers(trace: Trace) -> None:
     for name, ticks in patch_ticks(trace).items():
         if ticks:
             print(f"  stood in a {name} patch: {counted(trace, ticks)}")
+    show_snares(trace)
 
 
 def show_realms(trace: Trace) -> None:
@@ -591,6 +714,22 @@ def show_covers(trace: Trace) -> None:
     print("resistance auras: " + (", ".join(sorted(holders)) or "nobody"))
 
 
+def show_bursts(trace: Trace) -> None:
+    for row in burst_rows(trace):
+        parts = []
+        for why, label in (("before", "before it"), ("crossing", "on the way over")):
+            spans = sorted(row[why].values())
+            if spans:
+                parts.append(f"{len(spans)} held {statistics.median(spans) / 1000:.1f} s {label} "
+                             f"(longest {spans[-1] / 1000:.1f} s)")
+        print(f"cooldowns at {CHANGES[row['phase']]}: " + (", ".join(parts) or "nobody held any"))
+        if row["asked"]:
+            print("  waited: " + ", ".join(f"{name} x{count}" for name, count in row["asked"].most_common()))
+        for rec in row["let"]:
+            print(f"  {clock(rec['t'])}  {rs.who(trace, rec.get('g'))} was let go with {rec.get('txt')}, "
+                  "waiting would have cost a use")
+
+
 def show_holds(trace: Trace) -> None:
     if not live(trace):
         return
@@ -606,6 +745,7 @@ def show_holds(trace: Trace) -> None:
             busy = [(value, ms) for value, ms in spans.most_common() if value != quiet and ms]
             text = ", ".join(f"{value} {100 * ms / whole:.1f}%" for value, ms in busy) or "never"
             print(f"{label} in {PHASES.get(phase, phase)}: {text}")
+    show_bursts(trace)
 
 
 def show_deaths(trace: Trace) -> None:
@@ -628,12 +768,12 @@ SECTIONS = (
     ("phases", "physical realm, twilight realm, both at once", show_phases),
     ("tanks", "who held each dragon, swing sizes, lowest health, cooldowns", show_tanks),
     ("meteors", "each marker: on whom, whom it hit, whom the flames burned", show_meteors),
-    ("adds", "adds left at each meteor, how long each wave lived, Ember health", show_adds),
-    ("carriers", "each Combustion and Consumption: slot, stacks, dispel, who was near", show_carriers),
+    ("adds", "adds left at each meteor, how long each wave lived, Ember health, Death Grips", show_adds),
+    ("carriers", "each Combustion and Consumption: slot, stacks, dispel, who was near, who was slowed", show_carriers),
     ("realms", "who crossed and when, and who never stood in the realm it was given", show_realms),
     ("cutter", "each Twilight Cutter: whom it hit and what they were doing", show_cutter),
     ("covers", "Heroism, raid covers, externals, auras, Hand of Freedom", show_covers),
-    ("holds", "damage held back, and how the living bots spent their steps", show_holds),
+    ("holds", "damage and cooldowns held back, and how the living bots spent their steps", show_holds),
     ("corporeality", "the step in both realms: time at each, every change", show_corporeality),
     ("deaths", "what killed the raid and when, by phase and realm", show_deaths),
     ("cheats", "the cheat keys that fired, none is expected", show_cheats),
