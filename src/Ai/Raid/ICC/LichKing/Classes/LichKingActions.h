@@ -269,12 +269,21 @@ public:
     bool Execute(Event event) override;
 };
 
-class IccLichKingSplitHealAction : public Action
+class IccLkHealAction : public Action
+{
+public:
+    using Action::Action;
+
+protected:
+    bool StopToHeal();
+};
+
+class IccLichKingSplitHealAction : public IccLkHealAction
 {
 public:
     static constexpr char const* Name = "icc lich king split heal";
 
-    IccLichKingSplitHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    IccLichKingSplitHealAction(PlayerbotAI* botAI) : IccLkHealAction(botAI, Name) {}
     bool Execute(Event event) override;
 };
 
@@ -287,12 +296,12 @@ public:
     bool Execute(Event event) override;
 };
 
-class IccLichKingHealAheadAction : public Action
+class IccLichKingHealAheadAction : public IccLkHealAction
 {
 public:
     static constexpr char const* Name = "icc lich king heal ahead";
 
-    IccLichKingHealAheadAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    IccLichKingHealAheadAction(PlayerbotAI* botAI) : IccLkHealAction(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

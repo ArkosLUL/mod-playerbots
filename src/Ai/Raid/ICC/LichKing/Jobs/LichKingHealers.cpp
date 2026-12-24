@@ -154,6 +154,9 @@ Player* LkBeaconFeed(LkState const& st, Player* bot)
     if (!holder || !PredictiveHealing::HoldsBeacon(bot, holder))
         return nullptr;
 
+    if (Player* taker = ReaperTaker(st, bot))
+        return taker;
+
     Player* lowest = nullptr;
     for (Player* member : LkMembersOnMap(bot))
     {

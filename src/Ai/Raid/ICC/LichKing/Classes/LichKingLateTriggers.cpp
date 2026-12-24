@@ -8,6 +8,7 @@
 
 #include <string>
 
+#include "LichKingCooldowns.h"
 #include "LichKingFrostmourne.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
@@ -63,5 +64,7 @@ bool IccLichKingEdgeCastTrigger::IsActive()
     Position home;
     return GetLkEdgeCast(botAI, home) != 0;
 }
+
+bool IccLichKingValkyrBurstTrigger::IsActive() { return IsLkValkyrBurstOpen(botAI); }
 
 bool IccLichKingVileSacrificeTrigger::IsActive() { return GetLkVileSacrifice(botAI) != 0; }

@@ -12,6 +12,7 @@
 namespace IccLichKing
 {
 bool PredictsHits(IccLichKingPhaseId phase);
+bool StandsToHeal(LkState const& st, Player* healer, bool stood);
 void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now);
 
 Player* GetLkHealAhead(PlayerbotAI* botAI, PredictiveHealing::HealAhead& plan, bool& hold);

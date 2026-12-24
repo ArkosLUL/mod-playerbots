@@ -15,6 +15,7 @@
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "LichKingDefile.h"
+#include "LichKingValkyrs.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 
@@ -50,13 +51,16 @@ constexpr int32 EDGE_TO_PCT = 40;
 constexpr uint8 FRAME_DRAG = 4;
 constexpr uint8 FRAME_EDGE = 5;
 
+struct Leftover
+{
+    Position pos;
+    ObjectGuid victim;
+};
+
 ValkyrInfo const* DragValkyr(LateState const& st)
 {
-    if (st.carriers.empty())
-        return nullptr;
-
     for (ValkyrInfo const& info : st.valkyrs)
-        if (info.guid == st.carriers.front() && info.carrier)
+        if (info.guid == st.focus.Get() && info.carrier)
             return &info;
 
     return nullptr;
@@ -78,18 +82,29 @@ bool PointFouled(LateState const& st, Player* bot, Position const& p)
     return !PlatformAccepts(bot, p) || PuddleFouls(st, p);
 }
 
-bool SpiritAlive(Player* bot)
+std::vector<Leftover> LeftoversOf(Player* bot)
 {
+    std::vector<Leftover> list;
     LkState const* lk = LkStateOf(bot);
-    return lk && std::any_of(lk->spirits.begin(), lk->spirits.end(),
-                             [](SpiritInfo const& spirit) { return spirit.inCombat; });
+    if (!lk)
+        return list;
+
+    for (SpiritInfo const& spirit : lk->spirits)
+        if (spirit.inCombat)
+            list.push_back({spirit.pos, spirit.victim});
+
+    for (AddInfo const& add : lk->adds)
+        if (add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.inCombat)
+            list.push_back({add.pos, add.victim});
+
+    return list;
 }
 
-bool SpiritOn(Player* bot)
+bool LeftoverOn(Player* bot)
 {
-    LkState const* lk = LkStateOf(bot);
-    return lk && std::any_of(lk->spirits.begin(), lk->spirits.end(), [bot](SpiritInfo const& spirit)
-                             { return spirit.inCombat && spirit.victim == bot->GetGUID(); });
+    std::vector<Leftover> const list = LeftoversOf(bot);
+    return std::any_of(list.begin(), list.end(),
+                       [bot](Leftover const& leftover) { return leftover.victim == bot->GetGUID(); });
 }
 
 bool SpareTankAble(LateState const& st, Player* bot)
@@ -110,14 +125,13 @@ Position LeftoverFace(LateState const& st, Player* bot, Position const& beside)
     std::vector<Position> held;
     float sumX = 0.0f;
     float sumY = 0.0f;
-    if (LkState const* lk = LkStateOf(bot))
-        for (SpiritInfo const& spirit : lk->spirits)
-            if (spirit.inCombat && spirit.pos.GetExactDist2d(beside) <= LEFTOVER_HELD && ahead(spirit.pos) >= 0.0f)
-            {
-                held.push_back(spirit.pos);
-                sumX += spirit.pos.GetPositionX();
-                sumY += spirit.pos.GetPositionY();
-            }
+    for (Leftover const& leftover : LeftoversOf(bot))
+        if (leftover.pos.GetExactDist2d(beside) <= LEFTOVER_HELD && ahead(leftover.pos) >= 0.0f)
+        {
+            held.push_back(leftover.pos);
+            sumX += leftover.pos.GetPositionX();
+            sumY += leftover.pos.GetPositionY();
+        }
 
     Position centroid = beside;
     if (!held.empty())
@@ -231,7 +245,7 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     st.holderSpot = PointAt(st.anchor, frame + HOLDER_OFFSET.deg, HOLDER_OFFSET.r);
     st.freeSpot = PointAt(st.anchor, frame + FREE_OFFSET.deg, FREE_OFFSET.r);
     st.stackCentre = PointAt(st.anchor, frame + STACK_OFFSET.deg, STACK_OFFSET.r);
-    st.leftover = two && SpiritAlive(bot) && LeftoverSpot(st, bot, frame, st.leftoverSpot);
+    st.leftover = two && !LeftoversOf(bot).empty() && LeftoverSpot(st, bot, frame, st.leftoverSpot);
     st.stackValid = true;
 
     std::vector<std::pair<float, Position>> nodes;
@@ -286,7 +300,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     std::string tag;
     if (bot->GetGUID() == st.holder)
     {
-        bool const keep = phase == IccLichKingPhaseId::Two && st.leftover && SpiritOn(bot) && SpareTankAble(st, bot);
+        bool const keep = phase == IccLichKingPhaseId::Two && st.leftover && LeftoverOn(bot) && SpareTankAble(st, bot);
         want = keep ? st.leftoverSpot : st.holderSpot;
         tag = keep ? "holder leftover" : "holder";
     }

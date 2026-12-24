@@ -23,7 +23,7 @@
     the_lich_king.py <file> --defile       each Defile: its target and the runs, puddle step-outs, crowds by duty, hits
     the_lich_king.py <file> --vile         Vile Spirits: soakers, Frost Traps, side flips, bursts taken
     the_lich_king.py <file> --frostmourne  Harvest Soul duties, heroic bomb rules and hits
-    the_lich_king.py <file> --ahead        phase one's heals cast ahead of a hit, spike answers and saves, each tank death, paladin mana
+    the_lich_king.py <file> --ahead        phases one's and two's heals cast ahead of a hit, spike answers and saves, tank deaths, paladin mana
     the_lich_king.py <file> --targets      per bot: the resolver rules it was handed
     the_lich_king.py <file> --cheats       this encounter's cheat uses
     the_lich_king.py <file> --guide        one line per guide tactic: its measured value against a stated threshold
@@ -53,8 +53,8 @@ What the generic views miss here:
   winter starts: only phase one summons them, so it came with the 70% crossing. Each one's first-winter
   snapshots split by its victim, a `lk.tank` 1 or 2 tank or anyone else, and it is alive into phase two
   with a living snapshot in phase two, the second winter or phase three. Traces before the plague kill
-  (plan decision 323) carry `lk.focus` and `focus` picks and stands, which only `--shamblings` still
-  reads.
+  (plan decision 323) carry `focus` picks and stands, which only `--shamblings` still reads, and name a
+  Shambling in `lk.focus`; since decision 416 that is the one Val'kyr every damage dealer is on.
   `lk.side` is the raid's phase three side, `1` east, `2` west. `lk.healer` is a
   role per healer bot: `1` on the tanks, `2` free, `3` on the raid.
 - **Phase one's walk is raid-wide**: `lk.step` counts the steps taken round the ring, `0` to `9`, and
@@ -89,7 +89,10 @@ What the generic views miss here:
   without it, then `through`, `let go` (nobody needed it 0.2 s before landing) or `broken`. `lk.spike` is a heal for a
   tank a next hit could kill: `<tank> with <spell> in <ms> short N`, N the health missing when it was asked. `lk.save`,
   on the tank, is the one save it gets: `death`, `frenzy` or `siphon`, the spell and who gives it. The shares, deaths,
-  mana and saves are read off records, so older builds give the before value: a cast heal is under way from its cast
+  mana and saves are read off records, so older builds give the before value. Decision 414 runs the same in phase two,
+  told in lines of its own: his hits there with his Soul Reaper's apart, tank deaths while two thirds of the raid had
+  not died, those within 10 s of a Soul Reaper (his haste lasts that long, whoever has him), and the Shamblings alive in
+  phase two, their time on the free tank from 5 s in and whom they killed. A cast heal is under way from its cast
   row until its cast time is up, the healer's next cast or its note of a cast let go, on the tank or through a Beacon
   of Light on it; hits count from 5 s in at 25k or more, the killing ones too; a save is a button's or external's aura
   on a tank, on top of another with a second or more of that one left.
@@ -108,12 +111,17 @@ What the generic views miss here:
   passes a plague on within its 15 s before one that never does. Lives run to the first Remorseless Winter
   cast. `--window` gives the same line as medians over a report's pulls.
   `lk.valkyr` `round` is a melee chaser walking round a puddle, still in the bucket, and `edge` a warlock
-  or hunter shooting its bucket's Val'kyr from 36 yd out, and `ledge` a chaser walking to the floor's edge
-  for one already past it.
+  or hunter shooting its bucket's Val'kyr from 36 yd out, `ledge` a chaser walking to the floor's edge
+  for one already past it, and `follow` a ranged bot walking with the stack after one over 27 yd off, until 15.
 - **`lk.stand` `cover N` is a hunter bot covering Shambling N** in phase one, inside Tranquilizing Shot's
   reach on its C side. `--adds` gives each hunter's distance to it each second of the cover (share within
   30 yd), and per open Enrage each hunter's distance at the cast, counting those with every living hunter
   past the shot's 35 yd.
+- **Decision 416's waves are read off the grips** (spell 68985, cast by the passenger on the Val'kyr, its aura on the
+  passenger): per Val'kyr its first passenger, her health and place as the aura goes. `freed` is a let-go at half her
+  health wherever she is, so on normal it holds some carried to the drop; `lived` tells those apart. Waves split at first
+  sightings 20 s apart. `--aims` and `--window` add the damage dealers' targets and walking while one is carried and the
+  damage cooldowns cast then and in the rest of phase two.
 - **Phase two's `lk.stack` reads `p2 drag N`** while the stack follows a carrying Val'kyr and `p2 edge N`
   from 43% to 40%. `lk.target` `walkback` is him walking back to C before a winter.
 - **`lk.defile` is the Defile listener's**, one note per cast on its target; `lk.defilerun` is what
@@ -180,22 +188,20 @@ What the generic views miss here:
   still alive), else Tranquilized or stunned while it lasts, gone, or open;
   each Soul Reaper on a member with another tank alive and holding `lk.tank` 1 or 2 at it followed
   within 3 s by his target on another `lk.tank` tank (leaving out one whose 3 s reach a phase step: his
-  walk to C makes the swap moot), and an external (Pain Suppression, Hand of
-  Sacrifice, Guardian Spirit) on its victim from 1 s before to its hit; each phase
+  walk to C makes the swap moot); tank deaths within 10 s of a Soul Reaper while two thirds of the raid had not
+  died; each phase
   one or two Infest with a raid cooldown cast within 1.5 s of its landing, each heroic return from
   Frostmourne with one from 1 s before to 2.5 s after; Heroism or Bloodlust in phase one, and in phase
   three once Sated, the phase's start and every Raging Spirit seen by then are past; the first holder's
-  class; per Val'kyr wave (`lk.valkyr` calls 20 s apart start a new one) whether the melee and the
-  ranged each shared one Val'kyr at every moment held 1 s, and not the same one while a bucket, stun
-  or slow call named another; deaths in phase two whose last snapshot
+  class; deaths in phase two whose last snapshot
   sat under Z 835 or past 60 yd from C; how many DPS kept a Val'kyr bucket 0.5 s past his first
   snapshot at 41% in phase two; and his median distance from C in phase three. Then the healing
   `lk.healer`'s tank healers put on `lk.tank` tanks and its raid healers on everyone else; soulstones
   seen (an aura row or a death's auras) off the tanks and healers; Drudge Ghouls gone 1 s before the
   end; deaths within 1 s of a Shockwave hit past its victim; his median distance in phase two to the
-  nearest living Val'kyr; Val'kyr waves (first sightings 20 s apart) with a Demonic Circle: Teleport
-  or Disengage by 3 s past their last snapshot, judged only for waves ending 3 s before the pull's end
-  with a warlock or hunter alive; his distance from C at his first snapshot at 40%;
+  Val'kyr `lk.focus` names, else the nearest; Val'kyr waves (first sightings 20 s apart) with a Demonic Circle:
+  Teleport or Disengage by 3 s past their last snapshot, judged only for waves ending 3 s before the pull's end
+  with a warlock or hunter alive and an `edge` call in them; his distance from C at his first snapshot at 40%;
   at each Defile landing the median living member's distance to its nearest neighbour on the
   platform, the median over landings; phase three Vile Spirits
   waves with a Divine Sacrifice before the next; and Nitro Boosts used outside a winter, a Necrotic
@@ -243,7 +249,9 @@ What the generic views miss here:
   how many lived again before the outro, where Terenas raises everyone (a priest's Spirit of Redemption is no
   life); those let go over floor that died under
   it; and his dips under the floor in phase two, with a member let go past the edge up to 20 s before as his
-  victim or without. Not in `--summary`.
+  victim or without. Then decisions 414 and 416 as `--ahead` and `--aims` read them: phase two's tank deaths, the heals
+  under way at his hits and members killed by a leftover Shambling; the damage dealers on one Val'kyr, the first wave's
+  let go in time and those carried over the edge. Not in `--summary`.
 - **`lk.drop` is what became of a carried bot**: `carried`, then `floor` or `fall` as she lets go, by the
   floor's collision under it, or `body` for one that died in her arms. A death within 16 s of `fall` is the drop's whatever landed the last blow: the
   window report names it so, and the Infest, Soul Shriek, spirit and winter counts leave it out. Without the
@@ -268,6 +276,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
+from raidobs.cooldowns import BURST_SPELLS  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, anchor, at, dist2, track  # noqa: E402
 from raidobs.healing import (  # noqa: E402
@@ -324,9 +333,11 @@ KEY_PHASES = {
     "lk.help": frozenset({"one"}),
     "lk.infeststop": frozenset({"one"}),
     "lk.pet": frozenset(WINTERS),
-    "lk.ahead": frozenset({"one"}),
-    "lk.spike": frozenset({"one"}),
-    "lk.save": frozenset({"one"}),
+    "lk.focus": frozenset({"two"}),
+    "lk.burst": frozenset({"two"}),
+    "lk.ahead": frozenset({"one", "two"}),
+    "lk.spike": frozenset({"one", "two"}),
+    "lk.save": frozenset({"one", "two"}),
 }
 OFF = ("none", "0")
 LIST_LIMIT = 8
@@ -375,6 +386,7 @@ SNAP_HEALTH = 5
 SNAP_MOVING = 8
 ADD_CAST_LIMIT = 4
 SHAMBLING_GONE_MS = 1000
+LEFTOVER_FROM_MS = 5000
 SHOCKWAVE = (72149, 73794, 73795, 73796)
 SHOCKWAVE_CAST_MS = 1250
 SHOCKWAVE_HIT_MS = 1000
@@ -440,7 +452,7 @@ REAPER_HIT_MS = 5000
 REAPER_SWAP_MS = 3000
 EXTERNAL_LEAD_MS = 1000
 REAPER_EXTERNALS = {33206: "Pain Suppression", 6940: "Hand of Sacrifice", 47788: "Guardian Spirit"}
-EXTERNAL_SHARE = (2, 3)
+REAPER_DEATH_MS = 10000
 COVER_NAMES = frozenset({"Aura Mastery", "Divine Sacrifice", "Anti-Magic Zone", "Divine Hymn", "Tranquility"})
 COVER_LEAD_MS = 1500
 COVER_LATE_MS = 1500
@@ -449,8 +461,7 @@ RETURN_LATE_MS = 2500
 LUST_NAMES = frozenset({"Heroism", "Bloodlust"})
 SATED_MS = 600000
 VALKYR_WAVE_MS = 20000
-VALKYR_SETTLE_MS = 1000
-VALKYR_BUCKET_RULES = ("dps", "round", "edge", "ledge")
+VALKYR_BUCKET_RULES = ("dps", "round", "edge", "ledge", "follow")
 VALKYR_CONTROL_RULES = ("stun", "slow")
 FLOOR_Z = 835.0
 DROP_REACH_YD = 60.0
@@ -465,6 +476,14 @@ DEFILE_CAST = (72762,)
 DEFILE_SPREAD_YD = 5.0
 VALKYR_SHADOWGUARD = 36609
 DRAG_YD = 10.0
+CARRY = 68985
+FREED_PCT = 51.0
+OVER_EDGE_YD = 38.0
+OVER_EDGE_PCT = 50.0
+OVER_EDGE = 5
+RIDER_LEAD_MS = 1000
+RIDER_DEATH_MS = 20000
+FOCUS_SHARE = 0.8
 EDGE_RETURNS = (48020, 781)
 EDGE_BACK_MS = 3000
 EDGE_WALK_PCT = 40
@@ -587,6 +606,8 @@ SAVE_OVERLAP_MS = 1000
 SAVE_RECENT_MS = 10000
 SPIKE_LOOK_MS = 3000
 RAID_DEATHS = 4
+RAID_UP = (2, 3)
+UNDER_WAY_TWO = 0.6
 
 
 def mine(trace: Trace) -> bool:
@@ -2556,15 +2577,28 @@ def guide_reaper_swap(trace: Trace) -> tuple[str, bool | None]:
     return f"swapped on {swapped} of {len(rows)} Soul Reapers within {REAPER_SWAP_MS // 1000} s", swapped == len(rows)
 
 
-def guide_reaper_external(trace: Trace) -> tuple[str, bool | None]:
+def raid_up(trace: Trace):
+    """Whether RAID_UP of the raid had not died yet at a time, a battle resurrection left out."""
+    first: dict[int, int] = {}
+    for rec in combat_deaths(trace):
+        first.setdefault(rec["g"], rec["t"])
+    roster = roster_guids(trace)
+    stamps = sorted(when for guid, when in first.items() if guid in roster)
+    part, whole = RAID_UP
+    return lambda when: (len(roster) - bisect.bisect_left(stamps, when)) * whole >= len(roster) * part
+
+
+def guide_reaper_deaths(trace: Trace) -> tuple[str, bool | None]:
     rows = reaper_rows(trace)
     if not rows:
         return "no Soul Reaper", None
+    up = raid_up(trace)
+    tanks = tank_guids(trace)
+    deaths = [rec["t"] for rec in combat_deaths(trace) if rec["g"] in tanks and up(rec["t"])]
+    lost = sum(any(0 <= when - row["t"] <= REAPER_DEATH_MS for when in deaths) for row in rows)
     used = collections.Counter(row["external"] for row in rows if row["external"])
-    covered = sum(used.values())
-    called = sum(rec.get("txt") != "0" for rec in notes(trace, "lk.external"))
-    return (f"{covered} of {len(rows)} Soul Reapers with an external ({counted(used)}); {called} lk.external note(s)",
-            covered * EXTERNAL_SHARE[1] >= len(rows) * EXTERNAL_SHARE[0])
+    return (f"a tank dead within {REAPER_DEATH_MS // 1000} s of {lost} of {len(rows)} Soul Reapers with the raid up;"
+            f" externals {counted(used)}", not lost)
 
 
 def cover_rows(trace: Trace) -> list[dict]:
@@ -2660,31 +2694,125 @@ def valkyr_waves(trace: Trace) -> list[list[tuple[int, int, str, int, object]]]:
     return waves
 
 
-def wave_split(trace: Trace, wave: list) -> bool:
-    """Whether, at every settled moment of the wave, the melee bots shared one Val'kyr and the ranged
-    bots one, and not the same one while any call named another."""
-    stamps = sorted({stamp for start, stop, rule, *_ in wave if rule in VALKYR_BUCKET_RULES
-                     for stamp in (start, stop)})
-    for low, high in zip(stamps, stamps[1:]):
-        if high - low < VALKYR_SETTLE_MS:
+def carry_rows(trace: Trace) -> list[dict]:
+    """Per Val'kyr with a passenger, first seen first: `wave`, from first sightings VALKYR_WAVE_MS apart, its first
+    passenger `g`, the carry's `t` and `stop`, her health `hp` and yards `r` from C at the let-go, `freed`, let go at
+    half her health, `over`, past OVER_EDGE_YD with more, and `lived`, no death of the passenger's round the let-go."""
+    seen: dict[int, list[tuple[int, list]]] = {}
+    for when, row in samples_of(trace, VALKYR_SHADOWGUARD):
+        if len(row) > SNAP_HEALTH:
+            seen.setdefault(row[0], []).append((when, row))
+    began: dict[int, tuple[int, int]] = {}
+    for rec in trace.of("cast"):
+        if rec.get("sp") == CARRY:
+            began.setdefault(rec.get("tgt"), (rec["t"], rec.get("s")))
+    ended: dict[int, list[int]] = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") == CARRY and rec.get("r"):
+            ended.setdefault(rec.get("d"), []).append(rec["t"])
+    deaths = [(rec["t"], rec.get("g")) for rec in trace.of("death")]
+    out = []
+    wave, born = 0, -math.inf
+    for valkyr, rows in sorted(seen.items(), key=lambda item: item[1][0][0]):
+        if rows[0][0] - born > VALKYR_WAVE_MS:
+            wave, born = wave + 1, rows[0][0]
+        if valkyr not in began:
             continue
-        middle = (low + high) // 2
-        held = [(rule, trace.role(bot), valkyr) for start, stop, rule, bot, valkyr in wave if start <= middle < stop]
-        melee, ranged = ({valkyr for rule, kind, valkyr in held if rule in VALKYR_BUCKET_RULES and kind == role}
-                         for role in ("melee", "ranged"))
-        if len(melee) > 1 or len(ranged) > 1:
-            return False
-        if melee and melee == ranged and any(valkyr not in melee for _, _, valkyr in held):
-            return False
-    return True
+        start, guid = began[valkyr]
+        stop = next((when for when in ended.get(guid, []) if when > start), rows[-1][0])
+        row = next((row for when, row in reversed(rows) if when <= stop), rows[0][1])
+        far, health = dist2((row[1], row[2]), LK_CENTRE), row[SNAP_HEALTH]
+        out.append({"valkyr": valkyr, "wave": wave, "g": guid, "role": trace.role(guid), "t": start, "stop": stop,
+                    "hp": health, "r": far, "freed": health < FREED_PCT,
+                    "over": far > OVER_EDGE_YD and health >= OVER_EDGE_PCT,
+                    "lived": not any(who == guid and stop - RIDER_LEAD_MS <= when <= stop + RIDER_DEATH_MS
+                                     for when, who in deaths)})
+    return out
 
 
-def guide_valkyr_split(trace: Trace) -> tuple[str, bool | None]:
-    waves = [wave for wave in valkyr_waves(trace) if any(span[2] in VALKYR_BUCKET_RULES for span in wave)]
-    if not waves:
-        return "lk.valkyr dealt no bucket", None
-    split = sum(wave_split(trace, wave) for wave in waves)
-    return f"{split} of {len(waves)} waves with melee on one Val'kyr and ranged on one", split == len(waves)
+def carry_aims(trace: Trace, carries: list[dict]) -> collections.Counter:
+    """The living damage dealers on foot, in snapshots while somebody is carried: `all`, on a `valkyr`, on the `one` the
+    most of them are on, on `him`, and per role `melee` and `ranged` with those `melee walk` and `ranged walk`."""
+    out: collections.Counter = collections.Counter()
+    dealers = {guid: trace.role(guid) for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")}
+    for rec in trace.of("snap"):
+        aboard = {row["g"] for row in carries if row["t"] <= rec["t"] < row["stop"]}
+        if not aboard:
+            continue
+        on: collections.Counter = collections.Counter()
+        for row in rec.get("u", []):
+            if row[0] not in dealers or row[0] in aboard or len(row) <= SNAP_MOVING or row[SNAP_HEALTH] <= 0:
+                continue
+            role, target = dealers[row[0]], trace.entries.get(row[SNAP_VICTIM])
+            out.update(["all", role] + ([f"{role} walk"] if row[SNAP_MOVING] else []))
+            out["him"] += target == THE_LICH_KING
+            if target == VALKYR_SHADOWGUARD:
+                on[row[SNAP_VICTIM]] += 1
+        out["valkyr"] += sum(on.values())
+        out["one"] += max(on.values(), default=0)
+    return out
+
+
+def carry_row(trace: Trace) -> dict | None:
+    """What decision 416 is judged by, one pull that reached phase two."""
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    if not twos:
+        return None
+    carries = carry_rows(trace)
+    roster = roster_guids(trace)
+    bursts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in BURST_SPELLS and rec.get("s") in roster
+              and any(start <= rec["t"] < stop for start, stop in twos)]
+    held = sum(any(row["t"] <= when < row["stop"] for row in carries) for when in bursts)
+    return {"carries": carries, "aims": carry_aims(trace, carries), "bursts": (held, len(bursts) - held)}
+
+
+def carry_text(rows: list[dict]) -> list[str]:
+    """Decision 416's figures over `rows`' pulls."""
+    carries = [carry for row in rows for carry in row["carries"]]
+    if not carries:
+        return ["Val'kyrs: nobody carried"]
+    waves = [[carry["freed"] for carry in row["carries"] if carry["wave"] == 1] for row in rows]
+    first = [freed for wave in waves for freed in wave]
+    by_pull = collections.Counter(sum(wave) for wave in waves if wave)
+    over = [carry for carry in carries if carry["over"]]
+    aims = sum((row["aims"] for row in rows), collections.Counter())
+    inside, outside = (sum(row["bursts"][index] for row in rows) for index in (0, 1))
+    walking = ", ".join(f"{role} {share(aims[f'{role} walk'], aims[role])}" for role in ("melee", "ranged"))
+    return [
+        f"Val'kyrs, first wave: {sum(first)} of {len(first)} let go at half her health; by pull "
+        + ", ".join(f"{freed} in {pulls}" for freed, pulls in sorted(by_pull.items())),
+        f"Val'kyrs, every wave: {len(over) / len(rows):.1f} a pull over the edge"
+        f" ({counted(collections.Counter(carry['role'] for carry in over))}), {sum(carry['lived'] for carry in carries)}"
+        f" of {len(carries)} passengers lived; a median {median([(row['stop'] - row['t']) / 1000 for row in carries]):.1f}"
+        f" s carried, she at a median {median([carry['hp'] for carry in carries]):.0f}% as she lets go",
+        f"damage dealers while one is carried: {share(aims['valkyr'], aims['all'])} on a Val'kyr,"
+        f" {share(aims['one'], aims['valkyr'])} of them on the same one, {share(aims['him'], aims['all'])} on him;"
+        f" walking {walking}; damage cooldowns {inside / len(rows):.1f} a pull then, {outside / len(rows):.1f} else in"
+        f" phase two",
+    ]
+
+
+def guide_focus(trace: Trace) -> tuple[str, bool | None]:
+    aims = carry_aims(trace, carry_rows(trace))
+    if not aims["valkyr"]:
+        return "nobody on a Val'kyr with a passenger", None
+    return (f"{share(aims['one'], aims['valkyr'])} of the damage dealers on a Val'kyr on the same one",
+            aims["one"] >= FOCUS_SHARE * aims["valkyr"])
+
+
+def guide_freed(trace: Trace) -> tuple[str, bool | None]:
+    first = [row for row in carry_rows(trace) if row["wave"] == 1]
+    if not first:
+        return "nobody carried", None
+    freed = sum(row["freed"] for row in first)
+    return f"{freed} of the first wave's {len(first)} let go at half her health", freed >= (1 if heroic(trace) else len(first))
+
+
+def guide_over_edge(trace: Trace) -> tuple[str, bool | None]:
+    rows = carry_rows(trace)
+    if not rows:
+        return "nobody carried", None
+    return f"{sum(row['over'] for row in rows)} of {len(rows)} carried over the edge", sum(row["over"] for row in rows) <= OVER_EDGE
 
 
 def guide_valkyr_drops(trace: Trace) -> tuple[str, bool | None]:
@@ -2835,12 +2963,19 @@ def valkyr_sightings(trace: Trace) -> dict[int, list]:
 def guide_drag(trace: Trace) -> tuple[str, bool | None]:
     twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
     sightings = valkyr_sightings(trace)
-    yards = [min(math.hypot(row[1] - other[1], row[2] - other[2]) for other in sightings[when])
-             for when, row in samples_of(trace, THE_LICH_KING)
-             if when in sightings and any(start <= when < stop for start, stop in twos)]
+    called = [(unit_of(trace, value), start, stop) for value, start, stop
+              in latch_spans(trace, "lk.focus", icc.pull_end(trace)) if not off(value)]
+    yards = []
+    for when, row in samples_of(trace, THE_LICH_KING):
+        if when not in sightings or not any(start <= when < stop for start, stop in twos):
+            continue
+        focus = next((unit for unit, start, stop in called if start <= when < stop), None)
+        hers = [other for other in sightings[when] if other[0] == focus] or sightings[when]
+        yards.append(min(dist2(row[1:3], other[1:3]) for other in hers))
     if not yards:
         return "no Val'kyr seen beside him in phase two", None
-    return f"him a median {median(yards):.1f} yd from the nearest Val'kyr in phase two", median(yards) <= DRAG_YD
+    return (f"him a median {median(yards):.1f} yd from the Val'kyr called, else the nearest, in phase two",
+            median(yards) <= DRAG_YD)
 
 
 def guide_edge_casters(trace: Trace) -> tuple[str, bool | None]:
@@ -2862,10 +2997,13 @@ def guide_edge_casters(trace: Trace) -> tuple[str, bool | None]:
         return "no Val'kyr seen", None
     end = icc.pull_end(trace)
     alive = alive_check(trace, casters)
+    walks = [start for spans in spans_of(trace, "lk.valkyr").values() for value, start, _ in spans
+             if rule_of(value) == "edge"]
     judged = [(start, stop) for start, stop in waves
-              if stop + EDGE_BACK_MS <= end and any(alive(guid, stop) for guid in casters)]
+              if stop + EDGE_BACK_MS <= end and any(alive(guid, stop) for guid in casters)
+              and any(start <= when <= stop for when in walks)]
     skipped = len(waves) - len(judged)
-    tail = f" ({skipped} cut off by the wipe or with no warlock or hunter left)" if skipped else ""
+    tail = f" ({skipped} cut off by the wipe, without a walk out or with no warlock or hunter left)" if skipped else ""
     if not judged:
         return f"no Val'kyr wave to judge{tail}", None
     backs = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in EDGE_RETURNS and rec.get("s") in roster]
@@ -4420,23 +4558,25 @@ def ice_burst_deaths(trace: Trace) -> int:
     return sum(trace.entries.get(death.get("killer")) == ICE_SPHERE for death in combat_deaths(trace))
 
 
-def tank_blows(trace: Trace) -> list[dict]:
-    """Every melee hit of BIG_HIT or more on an `lk.tank` tank in phase one: `t`, `tank`, its `duty`, and `healed`,
-    whether a cast heal for it was under way, a Beacon of Light on it counted."""
+def tank_blows(trace: Trace, phase: str = "one") -> list[dict]:
+    """Every melee hit of BIG_HIT or more on an `lk.tank` tank in `phase`, his Soul Reaper's too: `t`, `tank`, its
+    `duty`, `reaper`, `his`, and `healed`, whether a cast heal for it was under way, a Beacon of Light on it counted."""
     steps = icc.phase_steps(trace)
     roles = spans_of(trace, "lk.tank")
     healed = UnderWay(trace, AHEAD, icc.pull_end(trace))
     out = []
     for rec in trace.of("dmg"):
-        if rec.get("sp") or rec.get("a", 0) < BIG_HIT or rec["t"] < AHEAD_FROM_MS or phase_at(steps, rec["t"]) != "one":
+        reaper = rec.get("sp") in SOUL_REAPER
+        if (rec.get("sp") and not reaper or rec.get("a", 0) < BIG_HIT or rec["t"] < AHEAD_FROM_MS
+                or phase_at(steps, rec["t"]) != phase):
             continue
-        if trace.entries.get(rec.get("s")) not in (THE_LICH_KING, SHAMBLING_HORROR):
+        if trace.entries.get(rec.get("s")) not in (THE_LICH_KING, SHAMBLING_HORROR, RAGING_SPIRIT):
             continue
         duty = role_at(roles, rec.get("d"), rec["t"] - 1)
         if duty not in ("holder", "free"):
             continue
         out.append({"t": rec["t"], "tank": rec["d"], "duty": duty, "healed": healed(rec["d"], rec["t"]),
-                    "his": trace.entries.get(rec.get("s")) == THE_LICH_KING})
+                    "his": trace.entries.get(rec.get("s")) == THE_LICH_KING, "reaper": reaper})
     return out
 
 
@@ -4458,30 +4598,32 @@ def save_spans(trace: Trace) -> dict[int, list[tuple[int, int, int]]]:
     return {tank: sorted(spans) for tank, spans in out.items()}
 
 
-def doubled_saves(trace: Trace) -> tuple[int, int]:
-    """Phase one's saves on a tank, and those begun with another still on it for SAVE_OVERLAP_MS more."""
+def doubled_saves(trace: Trace, phase: str = "one") -> tuple[int, int]:
+    """A phase's saves on a tank, and those begun with another still on it for SAVE_OVERLAP_MS more."""
     steps = icc.phase_steps(trace)
     total = doubled = 0
     for spans in save_spans(trace).values():
         for index, (start, _, _) in enumerate(spans):
-            if phase_at(steps, start) != "one":
+            if phase_at(steps, start) != phase:
                 continue
             total += 1
             doubled += any(stop > start + SAVE_OVERLAP_MS for _, stop, _ in spans[:index])
     return total, doubled
 
 
-def phase_one_deaths(trace: Trace) -> tuple[list[dict], int]:
-    """Phase one's tank deaths, each with its `duty` at the blow, `healed`, whether its last big hit had a heal under
-    way, and `wake`, the most members one Shockwave killed within TANK_DEATH_WAKE_MS; and every other member's deaths."""
+def tank_deaths(trace: Trace, phase: str = "one") -> tuple[list[dict], int]:
+    """A phase's tank deaths, each with its `duty` at the blow, `healed`, whether its last big hit had a heal under
+    way, `up`, whether RAID_UP of the raid had not died yet, and `wake`, the most members one Shockwave killed within
+    TANK_DEATH_WAKE_MS; and every other member's deaths."""
     steps = icc.phase_steps(trace)
     roles = spans_of(trace, "lk.tank")
-    blows = tank_blows(trace)
+    blows = tank_blows(trace, phase)
+    up = raid_up(trace)
     waves = shockwave_rows(trace)
     rows = []
     others = 0
     for rec in combat_deaths(trace):
-        if phase_at(steps, rec["t"]) != "one":
+        if phase_at(steps, rec["t"]) != phase:
             continue
         duty = role_at(roles, rec.get("g"), rec["t"] - 50)
         if duty not in ("holder", "free"):
@@ -4489,15 +4631,15 @@ def phase_one_deaths(trace: Trace) -> tuple[list[dict], int]:
             continue
         last = [blow for blow in blows if blow["tank"] == rec["g"] and blow["t"] <= rec["t"]]
         rows.append({"t": rec["t"], "tank": rec["g"], "duty": duty, "healed": last[-1]["healed"] if last else None,
+                     "up": up(rec["t"]),
                      "wake": max((wave["died"] for wave in waves if 0 <= wave["cast"] - rec["t"] <= TANK_DEATH_WAKE_MS),
                                  default=0)})
     return rows, others
 
 
-def paladin_mana(trace: Trace) -> float | None:
-    """The living healing paladins' lowest mana in phase one's last snapshot of them."""
-    first = first_winter(trace)
-    stop = first if first is not None else icc.pull_end(trace)
+def paladin_mana(trace: Trace, phase: str = "one") -> float | None:
+    """The living healing paladins' lowest mana in the last snapshot of them before `phase` ends."""
+    stop = next((until for value, _, until in icc.phase_steps(trace) if value == phase), icc.pull_end(trace))
     paladins = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal" and class_of(trace, guid) == "paladin"}
     mana: dict[int, float] = {}
     for rec in trace.of("snap"):
@@ -4516,19 +4658,25 @@ def spell_name(trace: Trace, spell: int) -> str:
     return trace.spells.get(spell, f"spell {spell}")
 
 
+def save_reasons(trace: Trace, phase: str) -> collections.Counter:
+    steps = icc.phase_steps(trace)
+    return collections.Counter(str(rec.get("txt", "")).split()[0] for rec in notes(trace, SAVE)
+                               if phase_at(steps, rec["t"]) == phase)
+
+
 def ahead_row(trace: Trace) -> dict:
     """What decision 413 is judged by, one pull."""
     steps = icc.phase_steps(trace)
     blows = tank_blows(trace)
     his = [blow for blow in blows if blow["his"] and blow["duty"] == "holder"]
     free = [blow for blow in blows if blow["duty"] == "free"]
-    deaths, others = phase_one_deaths(trace)
-    return {**prediction_row(trace, AHEAD, SPIKE),
-            "one": sum(stop - start for value, start, stop in steps if value == "one"),
+    deaths, others = tank_deaths(trace)
+    ones = [(start, stop) for value, start, stop in steps if value == "one"]
+    return {**prediction_row(trace, AHEAD, SPIKE, ones), "one": sum(stop - start for start, stop in ones),
             "his": (sum(blow["healed"] for blow in his), len(his)),
             "free": (sum(blow["healed"] for blow in free), len(free)), "deaths": deaths, "others": others,
-            "saves": collections.Counter(str(rec.get("txt", "")).split()[0] for rec in notes(trace, SAVE)),
-            "doubled": doubled_saves(trace), "mana": paladin_mana(trace), "winter": first_winter(trace) is not None}
+            "saves": save_reasons(trace, "one"), "doubled": doubled_saves(trace), "mana": paladin_mana(trace),
+            "winter": first_winter(trace) is not None}
 
 
 def ahead_text(rows: list[dict]) -> list[str]:
@@ -4558,12 +4706,80 @@ def ahead_text(rows: list[dict]) -> list[str]:
     ]
 
 
+def leftovers_two(trace: Trace) -> dict:
+    """The Shamblings alive in phase two: `units`, their living snapshots `on` the free tank and `all` from
+    LEFTOVER_FROM_MS in, and the members they `killed`."""
+    steps = icc.phase_steps(trace)
+    start = next(begin for value, begin, _ in steps if value == "two")
+    roles = spans_of(trace, "lk.tank")
+    units: set[int] = set()
+    on = seen = 0
+    for when, row in samples_of(trace, SHAMBLING_HORROR):
+        if len(row) <= SNAP_VICTIM or row[SNAP_HEALTH] <= 0 or phase_at(steps, when) != "two":
+            continue
+        units.add(row[0])
+        if when >= start + LEFTOVER_FROM_MS:
+            seen += 1
+            on += role_at(roles, row[SNAP_VICTIM], when) == "free"
+    killed = sum(rec.get("killer") in units and phase_at(steps, rec["t"]) == "two" for rec in combat_deaths(trace))
+    return {"units": len(units), "on": on, "all": seen, "killed": killed}
+
+
+def two_row(trace: Trace) -> dict | None:
+    """What decisions 414 a and b are judged by, one pull that reached phase two."""
+    twos = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "two"]
+    if not twos:
+        return None
+    blows = tank_blows(trace, "two")
+    under = {"his": [blow["healed"] for blow in blows if blow["duty"] == "holder" and blow["his"] and not blow["reaper"]],
+             "reaper": [blow["healed"] for blow in blows if blow["reaper"]],
+             "free": [blow["healed"] for blow in blows if blow["duty"] == "free" and not blow["reaper"]]}
+    reapers = [row["t"] for row in reaper_rows(trace)]
+    deaths = [{**death, "reaper": any(0 <= death["t"] - when <= REAPER_DEATH_MS for when in reapers)}
+              for death in tank_deaths(trace, "two")[0] if death["up"]]
+    return {**prediction_row(trace, AHEAD, SPIKE, twos), "ms": sum(stop - start for start, stop in twos),
+            "under": {key: (sum(healed), len(healed)) for key, healed in under.items()}, "deaths": deaths,
+            "saves": save_reasons(trace, "two"), "doubled": doubled_saves(trace, "two"),
+            "mana": paladin_mana(trace, "two"), "loose": leftovers_two(trace)}
+
+
+def two_text(rows: list[dict]) -> list[str]:
+    """Decisions 414 a's and b's figures over `rows`' pulls."""
+    under = {key: [sum(row["under"][key][index] for row in rows) for index in (0, 1)] for key in ("his", "reaper", "free")}
+    lost = {duty: [death for row in rows for death in row["deaths"] if death["duty"] == duty]
+            for duty in ("holder", "free")}
+    pulls = {duty: sum(any(death["duty"] == duty for death in row["deaths"]) for row in rows) for duty in lost}
+    mana = [row["mana"] for row in rows if row["mana"] is not None]
+    left = [row["loose"] for row in rows if row["loose"]["units"]]
+    minutes = max(sum(row["ms"] for row in rows) / 60000, 1 / 60)
+    return [
+        ahead_line(rows, minutes),
+        f"a cast heal under way at {share(*under['his'])} of his {under['his'][1]} hits of {BIG_HIT // 1000}k or more on"
+        f" his tank, {share(*under['reaper'])} of {under['reaper'][1]} Soul Reapers, {share(*under['free'])} of"
+        f" {under['free'][1]} on the free tank",
+        spike_line(rows),
+        f"saves: {counted(sum((row['saves'] for row in rows), collections.Counter()))};"
+        f" {sum(row['doubled'][1] for row in rows)} of {sum(row['doubled'][0] for row in rows)} on top of another",
+        f"tank deaths with the raid up: his {len(lost['holder'])} in {pulls['holder']} of {len(rows)} pull(s),"
+        f" {sum(death['reaper'] for death in lost['holder'])} within {REAPER_DEATH_MS // 1000} s of a Soul Reaper, the"
+        f" free one {len(lost['free'])} in {pulls['free']}; paladin mana at its end"
+        f" {f'{sum(mana) / len(mana):.0f}% on average, {min(mana):.0f}% at the lowest' if mana else '-'}",
+        f"leftover Shamblings: {sum(row['units'] for row in left)} in {len(left)} pull(s), on the free tank"
+        f" {share(sum(row['on'] for row in left), sum(row['all'] for row in left))} of the time,"
+        f" {sum(row['killed'] for row in left)} killed by one",
+    ]
+
+
 def show_ahead(trace: Trace) -> None:
     if refuse(trace, "AHEAD"):
         return
     row = ahead_row(trace)
     for line in ahead_text([row]):
         print(f"  {line}")
+    later = two_row(trace)
+    if later:
+        for line in two_text([later]):
+            print(f"  phase two, {line}")
     if row["healers"]:
         print("  casts ahead by healer: " + ", ".join(f"{trace.name(guid)} {count}"
                                                       for guid, count in row["healers"].most_common()))
@@ -4584,7 +4800,7 @@ def phase_one_seen(trace: Trace) -> bool:
 def tank_lives(trace: Trace, duty: str, what: str) -> tuple[str, bool | None]:
     if not phase_one_seen(trace):
         return "phase one not reached", None
-    lost = [death for death in phase_one_deaths(trace)[0] if death["duty"] == duty]
+    lost = [death for death in tank_deaths(trace)[0] if death["duty"] == duty]
     return f"{len(lost)} death(s) of {what} in phase one", not lost
 
 
@@ -4604,7 +4820,7 @@ def guide_heals_ahead(trace: Trace) -> tuple[str, bool | None]:
 
 
 def guide_death_wake(trace: Trace) -> tuple[str, bool | None]:
-    deaths = phase_one_deaths(trace)[0]
+    deaths = tank_deaths(trace)[0]
     if not deaths:
         return "no tank died in phase one", None
     worst = max(death["wake"] for death in deaths)
@@ -4636,12 +4852,36 @@ def guide_winter_reached(trace: Trace) -> tuple[str, bool | None]:
 def guide_raid_lives(trace: Trace) -> tuple[str, bool | None]:
     if not phase_one_seen(trace):
         return "phase one not reached", None
-    others = phase_one_deaths(trace)[1]
+    others = tank_deaths(trace)[1]
     return f"{others} death(s) off the tanks in phase one", others <= RAID_DEATHS
 
 
+def guide_two_lives(trace: Trace) -> tuple[str, bool | None]:
+    row = two_row(trace)
+    if row is None:
+        return "phase two not reached", None
+    lost = collections.Counter(death["duty"] for death in row["deaths"])
+    return f"his tank {lost['holder']}, the free tank {lost['free']} dead in phase two with the raid up", not lost
+
+
+def guide_two_ahead(trace: Trace) -> tuple[str, bool | None]:
+    his = [blow["healed"] for blow in tank_blows(trace, "two") if blow["his"]]
+    if not his:
+        return f"no hit of his of {BIG_HIT // 1000}k in phase two", None
+    return (f"a cast heal under way at {share(sum(his), len(his))} of his {len(his)} phase two hits",
+            sum(his) >= UNDER_WAY_TWO * len(his))
+
+
+def guide_leftover_two(trace: Trace) -> tuple[str, bool | None]:
+    left = leftovers_two(trace) if "two" in reached(trace) else None
+    if not left or not left["units"]:
+        return "no Shambling alive in phase two", None
+    return (f"{left['units']} Shambling(s) alive in phase two, on the free tank {share(left['on'], left['all'])} of the"
+            f" time, {left['killed']} killed by one"), not left["killed"]
+
+
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403 and 410 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414 and 416 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -4650,7 +4890,8 @@ def aims_row(trace: Trace) -> dict:
             "help": sum(until - start for value, start, until in latch_spans(trace, "lk.help", end) if not off(value)),
             "up": shamblings_up(trace), "seventy": first, "born": len(born), "pulled": ranged_pulls(trace),
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
-            "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace)}
+            "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
+            "two": two_row(trace), "carry": carry_row(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -4698,6 +4939,10 @@ def aims_text(rows: list[dict]) -> list[str]:
             lines.append(f"{phase}, {len(tolls)} pull(s): {toll_text(tolls)}")
     lines.append(f"Ice Burst deaths {sum(row['burst'] for row in rows)}")
     lines += ahead_text([row["ahead"] for row in rows])
+    twos = [row["two"] for row in rows if row["two"]]
+    if twos:
+        lines += [f"phase two, {line}" for line in two_text(twos)]
+        lines += carry_text([row["carry"] for row in rows if row["carry"]])
     return lines
 
 
@@ -4750,7 +4995,7 @@ def show_window(arguments: list[str]) -> int:
 GUIDE = (
     ("enrage", "open 0", guide_enrage),
     ("reaper swap", "every one", guide_reaper_swap),
-    ("reaper cover", "two thirds", guide_reaper_external),
+    ("reaper deaths", "0", guide_reaper_deaths),
     ("infest cover", "half", guide_infest_cover),
     ("return cover", "every one", guide_return_cover),
     ("lust", "phase one, phase three once due", guide_lust),
@@ -4761,7 +5006,6 @@ GUIDE = (
     ("add tank", "0", guide_add_tank),
     ("holder adds", "0", guide_holder_adds),
     ("winter adds", "on a tank, none into phase two", guide_winter_adds),
-    ("valkyr split", "every wave", guide_valkyr_split),
     ("valkyr drops", "0", guide_valkyr_drops),
     ("valkyr drag", f"{DRAG_YD:.0f} yd or less", guide_drag),
     ("edge casters", "every wave", guide_edge_casters),
@@ -4813,6 +5057,12 @@ GUIDE = (
     ("413 saves", "0", guide_single_saves),
     ("413 winter", "reached", guide_winter_reached),
     ("413 raid", f"{RAID_DEATHS} or fewer", guide_raid_lives),
+    ("414 tanks", "0", guide_two_lives),
+    ("414 ahead", f"{UNDER_WAY_TWO:.0%}", guide_two_ahead),
+    ("414 leftover", "0 killed", guide_leftover_two),
+    ("416 focus", f"{FOCUS_SHARE:.0%}", guide_focus),
+    ("416 freed", "one, every one on normal", guide_freed),
+    ("416 edge", f"{OVER_EDGE} or fewer", guide_over_edge),
 )
 
 
@@ -4865,10 +5115,10 @@ SECTIONS = (
     ("frostmourne", "Harvest Soul duties, heroic bomb rules and hits", show_frostmourne),
     ("targets", "per bot: the resolver rules it was handed", show_targets),
     ("cheats", "this encounter's cheat uses", show_cheats),
-    ("ahead", "phase one's heals cast ahead of a hit, spike answers and saves, each tank death, paladin mana",
+    ("ahead", "phases one's and two's heals cast ahead of a hit, spike answers and saves, tank deaths, paladin mana",
      show_ahead),
     ("aims", "trap steps, shard freezes, phase one Infest deaths, Shamblings up, when he crosses 70, ranged and pets in"
-     " the first winter, each winter's tolls, Ice Burst deaths", show_aims),
+     " the first winter, each winter's tolls, Ice Burst deaths, phase two's tanks, the Val'kyr waves", show_aims),
     ("guide", "one line per guide tactic: its measured value against a stated threshold", show_guide),
 )
 SUMMARY = ("shamblings", "shockwave", "spirits", "shriek", "infest")
