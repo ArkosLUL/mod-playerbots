@@ -76,6 +76,7 @@ struct BqlState
     RaidObs::ObsGuidMap<uint8> group{"bql.group"};
     RaidObs::ObsGuidMap<ObjectGuid> bite{"bql.bite"};
     RaidObs::ObsGuidMap<uint8> biteHold{"bql.bitehold"};
+    RaidObs::ObsGuidSet biteCall{"bql.bitecall"};
     std::unordered_map<ObjectGuid, uint64> damage;
     RaidObs::ObsGuidMap<ObjectGuid> cc{"bql.cc"};
     std::unordered_map<ObjectGuid, uint32> looseSince;
@@ -112,7 +113,8 @@ struct BqlState
     bool whirlDone = false;
     uint32 nextWhirlMs = 0;
 
-    uint8 pactSpot = 0;
+    Position pactPlace;
+    bool pactPlaced = false;
     uint32 pactSinceMs = 0;
     ObjectGuid pactHuman;
     RaidObs::ObsGuidMap<RaidCover> pactCover{"bql.pactcover"};
@@ -131,6 +133,7 @@ struct BqlState
 };
 
 bool InShadow(BqlState const& st, Position const& pos, float reach);
+bool IsWalkOpen(BqlState const& st, Position const& from, Position const& to);
 bool IsAirSpread(BqlState const& st);
 bool IsWhirlAhead(BqlState const& st);
 bool IsBiteHeld(Player* member);
