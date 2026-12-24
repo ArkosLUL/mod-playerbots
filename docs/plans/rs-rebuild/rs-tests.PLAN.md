@@ -223,17 +223,20 @@ The other bosses are `baltharus-the-warborn`, `saviana-ragefire` and `general-za
 
 - At least two of three pools give a valid pull: no trace warning (`batch.py --strict`), started by DC's own start step and not before it, the
   right boss slug, the comp from the table.
-- `--cheats` lists none of the cheats the boss lanes removed.
+- On Halion, `halion.py --cheats` lists none of the cheats his lane removed. The other readers have no such flag: their
+  code has no cheat left.
 - After a wipe, the next pull on the same run is valid too; on trash, DC's log says the dead mobs were respawned and
   the next pull holds the whole pack.
 
-And per boss, from its reader in `tools/botobs/bosses/`:
+And per boss, from its reader in `tools/botobs/bosses/`. For the minibosses and trash, the last lines of
+`docs/raids/ruby-sanctum/<slug>.md` (`trash.md` for trash) list the flags and what a first pull must show.
 
 | Reader | Must show |
 |---|---|
-| `baltharus_the_warborn.py` | `--phases`: every split. `--tanks`: only tanks hold him and the clones. `--brands`: marked ranged and healers run out |
-| `saviana_ragefire.py` | `--phases`: ground and air. `--beacons`: carriers away from the stack. `--enrages`: removed by the hunter |
-| `general_zarithrian.py` | `--armor`: swaps at 2 stacks. `--adds`: each wave dead before its first explosion |
+| `baltharus_the_warborn.py` | `--tanks`: only tanks hold him and the clones. `--tempests`: none hits a non-tank. `--brands`: marked ranged and healers run out |
+| `saviana_ragefire.py` | `--beacons`: carriers away from the stack. `--enrages`: removed by the hunter |
+| `general_zarithrian.py` | `--armor`: swaps at 2 stacks. `--adds`: each wave dead before its first explosion. `--pull`: nobody locked out |
+| `rs_trash.py` | `--shouts`: the Commander away from his pack at the first shout. `--waves`: nobody hit by a Flame Wave. `--pack`: he dies last |
 | `halion.py` | `--phases`: all three reached by at least one pull. `--realms`: everybody in the realm he was given. `--tanks`: a tank on each dragon |
 
 **Before window 3:** the same for heroic. In addition, 25h fields three tanks and five healers, 10h two and three, `--cutter` shows no

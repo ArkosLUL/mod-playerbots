@@ -135,7 +135,15 @@ Per heading from his spawn: the last yard, from 8 out, up to which every yard ha
 - Path from his spawn to tank17 (3138.3, 381.0): 17 yd, PATHFIND_NORMAL.
 - Path from his spawn to tank16.5 (3138.7, 381.3): 17 yd, PATHFIND_NORMAL.
 
+- **The places the code uses** (`BaltharusPlaces.cpp`): all 21 group places (28 yd, three groups of seven at 125°, 75°
+  and 28°, 7.2° apart) and all 17 run places lie on the mesh. Every group place sees his spawn; the seven at 125°, the
+  healers', also see the tank spot and both clone spots. The way from the nearest group place to each run place is
+  direct, 8 to 18 yd.
+
 ## Saviana
+
+- **The run places the code uses** (`SavianaAirPhase.cpp`, 18 yd round the stack at 0, 45, 135, 180, 225, 270 and
+  315°): on the mesh, direct way from the stack, clear sight to the stack and to the tank spot from all seven.
 
 Floor, path length from the landing point against the straight line, sight from the tank spot (3150, 645).
 
