@@ -198,3 +198,70 @@ ramp if melee lose him.
    seen yet, watch his health there.
 4. Lightning Shock from a Charge Orb by the trigger hits a waiting bot for ~2.2k
    a tick. A shorter tank run makes that wait shorter.
+
+## Round 72 (decision 409 a and b, on `3cb359172`, judged on `f43c5bc90`)
+
+**Read:** `w214-thorim.md` (30 valid pulls) and all its traces, against the 62
+of `d7cf9fb65`, by `--doors --window` and scripts of the tank's track, the
+melee's distance and damage by distance, and the cooldowns cast. Round 71's
+verdict: State.
+
+**Why the giants live longer:**
+
+1. **Cooldowns.** On `d7cf9fb65` the squad used 2.8 a pull on the giants, none on
+   `f43c5bc90`: on the Colossus Bladestorm 0.9, Cold Blood 0.8 and Kill Command
+   0.6, on the Giant only Kill Command 0.5. Starfall 0.7 went on the ramp's guards
+   between them. So this is the Colossus's 4 s, hardly the Giant's 6.
+2. **Ranged behind the climbing Giant** (review). After the last ramp add they
+   stand with a target 66 dealer-seconds a pull (85), walk 17 (3) and are blind 20
+   (2): he passes the crest, they are below it. The largest loss, and neither fix
+   touches it; a shorter trail doesn't either (State, rejected).
+3. **Melee off the Giant.** Up to 11 yd they deal 5-7k a second, past 13 yd 1.7k
+   in the drag and 2.1k at the doors. The figure of 9 yd in the last verdict was
+   too tight: at 9-11 yd they still hit in full. Lost: 7.2 melee-seconds a pull in
+   the drag, 5.3 at the doors. Within 11 yd 68.7% of his life (84.4%).
+
+**Fix a, the cooldowns.** `thorim giant cooldown trigger` / `action`
+(`Jobs/ThorimCooldowns.cpp`) at `ACTION_MOVE - 1`, under every mover and safety
+row: a living damage dealer of the gauntlet squad whose target is the Colossus or
+the Giant, in combat and in reach, casts its class's one of the six through
+`DoSpecificAction`. That passes every multiplier, so the row keeps the fight's own
+blocks: phase 1 only, past the portcullis, no balcony wait, no Runic Barrier bail,
+no Runic Smash dodge due. Note `thorim.burst`.
+
+**Fix b, the Giant's door spot:** (2142.0, −425.5, 438.247) to **(2146.2, −428.0,
+438.247)**, 4.9 yd down the ramp, 15 yd from the doors. In all 30 pulls the tank
+walked over it. What hangs on it: the ranged's spot is 24 yd from it (29), so they
+stand ~18 yd from the Giant, outside Stomp's 10; the camp there is taken at the
+same point of the climb; the unreachable step's 12 yd move along; the walk to
+`BALCONY_1` is 3 yd longer (20.7).
+
+**Reader:** `--doors` has the melee's share within 11 yd of the Giant, the ranged's
+standing with a target and the cooldowns on both giants, and counts the tank at the
+doors within 19 yd (14).
+
+**New coordinate** (for navprobe): (2146.2, −428.0, 438.247). Walks: (2187.79,
+−432.78, 426.39) to it, and it to (2141, −408), `BALCONY_1`.
+
+**Next window must show** (30 pulls, `--doors --window`, p50 unless it says a pull):
+
+| | No drag | Drag, no cooldowns | Aim | The drag goes |
+|---|---|---|---|---|
+| Colossus dead to the tank at the jump, s | 74.2 | 70.9 | ≤ 66 | > 70, both |
+| Colossus alive, s | 19.7 | 23.9 | ≤ 20 | > 22, his |
+| Giant alive, s | 24.6 | 30.2 | ≤ 25 | > 27, his |
+| Gauntlet deaths before phase 2 a pull | 0.08 | 0.17 | ≤ 0.1 | > 0.25, both |
+| Hard mode kept, % | 98 | 100 | ≥ 95 | < 90, both |
+| Melee within 11 yd of the Giant, % | 84.4 | 68.7 | ≥ 75 | |
+| Ranged standing with a target on the Giant, % | 93.6 | 67.4 | ≥ 85 | |
+| Cooldowns on both giants a pull | 2.8 | 0 | ≥ 3 | |
+| Hard-mode kills of 30 | 21 | 20 | ≥ 24 | |
+
+- The Giant's two aims may well be missed: his ranged lose as long on the climb as
+  before. Then his drag goes and the Colossus's is judged by its own row.
+- The drag out: revert R71's review commit, then its own. Giant `4ea374c8d`,
+  `41c3196d6`, tried on this round: one conflict in `ThorimCommon.cpp`, drop both
+  spot lines. Colossus `50680f647`, `ef642c116`: clean.
+- The cooldown row out: hard kills under 17 of 30 with the clock at 70 s or
+  better. Phase 2 starts 20-95 s after such a cast, so Empower Rune Weapon (5
+  min), Feral Spirit and Cold Blood (3 min) are missing from its opening.

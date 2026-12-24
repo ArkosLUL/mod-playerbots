@@ -1045,6 +1045,28 @@ healer above critical health, the holder a tank under 95% in heal range and sigh
 Shield, then the first `CastRaidThroughputHeal` heal landing before the strike, then any; during a chain
 wait (camp or ring) only instants.
 
+**Two healers time their heals to his swings, and every healer answers a swing that would kill** (the
+shared [predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh), fed by
+`Jobs/ThorimPredict.cpp`; `thorim spike heal action` and `thorim heal ahead action` at
+`ACTION_CRITICAL_HEAL + 14` and `+ 13`, over the strike heal, under every walk):
+
+- **Who heals ahead**: the paladin, then the shaman (`AheadRank`). Holy Light (13k) and Healing Wave (19k)
+  take 1.3 s, against 9k for Nourish and 1.8 s for Greater Heal, and at +160-180 s these two still have
+  25-48% mana, the priests 14-40%. He is on one tank at a time, so two do: replayed on the hard-mode pulls of
+  `f43c5bc90` and `0a1cfda74`, they outlive 77 of 121 tank deaths, for ~15 casts a minute off the raid; a
+  druid as the third saves 3 of A's and costs C 5. The second place goes to a paladin or shaman or stays
+  empty, the first to a druid or priest if need be. With two or three healer bots (10-man) only the first
+  heals ahead, with one none.
+- **The others** keep the raid and answer spikes only.
+- **The size of a swing** is its maximum. A queued Unbalancing Strike is read off his melee slot and counts
+  double, so it needs no timer.
+- **Swings after the next count 0.4** for a heal ahead: one or two fall into its cast, and 38-47% of those
+  his timer allows land. For a spike they count nothing: at 0.4 one would be called 77% of the time at 10
+  stacks.
+- **What goes first**: a missing Beacon of Light; the wait for Chain Lightning, instants only; the mana a
+  late hold's external needs (`ThorimOverdrawsExternal`); a non-tank at critical health while no swing is
+  about to kill a tank. With its Beacon on the holder a paladin casts on the lowest hurt member.
+
 **Bot healers hold their magic dispels through phase 2** (`thorim healer dispel hold`: `cleanse`, `cleanse
 magic on party`, `dispel magic`, `dispel magic on party` for the Heal role). Those nodes (Cleanse 51-52,
 Dispel Magic 40-41) outrank every non-emergency class heal, Cleanse the strike heal (42) too, and Sif feeds
@@ -1703,9 +1725,10 @@ back after a bot starts a new one, and when a strike due on him misses.
 
 **So the tanks die to a spike, not a drain.** Over 83 ilvl 226 hard-mode pulls, the 73 first tank deaths
 took p50 59-63k in their last 3 s against 46-47k health (his melee 72-77%, the strike 9-12%), while intake
-and healing ran level until then; the [late holds](#late-holds) answer it. The bear dies first in 41 of 51
-bear pulls, the DK in 20 of 22 paladin-and-DK pulls. From +166 s the strike that ends a hold kills too: 25
-tanks in 66 pulls (window 91), p50 at 48% health, for up to 52k.
+and healing ran level until then; the [late holds](#late-holds) and the
+[heals timed to his swings](#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it) answer it. The bear
+dies first in 41 of 51 bear pulls, the DK in 20 of 22 paladin-and-DK pulls. From +166 s the strike that ends
+a hold kills too: 25 tanks in 66 pulls (window 91), p50 at 48% health, for up to 52k.
 
 **A healer dead before +106 s loses the pull**: 3 kills in 26 such pulls against 56 in 95 (windows 90-91),
 to Chain Lightning (10 of 39, five of them the ~+27 s cast), Lightning Charge (9, five at +46 s, as Frost
@@ -2093,14 +2116,22 @@ hard kills 20 (7/6/7 of 10). They die 11.2 and 15.3 yd from the doors but live
   before, 0.5 on the Giant, none there. The Colossus loses no melee, so his 4 s
   are mostly that, the Giant's 6 s mostly the climb.
 
-**Since then** the six cooldowns are back on both giants and the Giant's spot is
-4.9 yd further down. It is the drag's last test (user, 2026-12-24): each giant's
-drag goes unless its seconds come back (`--doors --window`, p50).
+**With the six cooldowns back on both giants** and the Giant's spot 4.9 yd further
+down, on `0a1cfda74` (30 pulls): hard mode kept in 29, hard kills 22 (9/6/7 of
+10). The Colossus lives 19.4 s again; the Giant still 30.6, his melee within 11
+yd 70% of it, his ranged with a target 69%. The jump comes 72.2 s after the
+Colossus's death. The Giant's fight and the tank's run to the jump together take
+52.2 s with his drag and 51.8 without it, and it stays (user, 2026-12-24). The
+Colossus's stays too: he dies as soon as without it, 18 yd nearer his doors.
 
-- **Both** go at over 70 s from the Colossus's death to the jump, at over 0.25
-  squad deaths a pull before phase 2, or with hard mode kept in under 90%.
-- **The Giant's** goes if he still lives over 27 s, **the Colossus's** if he
-  lives over 22 s.
+**Tanks dead within 4 s** (`--ahead --window`, the 60 pulls of `f43c5bc90` and
+`0a1cfda74`): in 33 of them a tank went from 60% health or more to dead with 70%
+of the raid up. 58 deaths, 53 to his melee, a median 4 hits in 2.8 s for 74k, B
+in 16 of its 20 pulls. A cast heal for the tank was under way at 33% of his hits.
+Healers had 48% mana at +120 s and 36% at +160 s; before the first tank death
+the raid lost 0.89 a minute. The heals timed to his swings answer this and are
+judged against it. They go if healers run dry sooner or the raid dies faster
+before the first tank death.
 
 **What still wipes it** (window 97: 27 of 63 hard-mode pulls, B 17):
 
@@ -2140,9 +2171,10 @@ back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.rin
 held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
 `thorim.tankhold` (a tank waiting while he hits another), `thorim.strikeheal` (a healer putting the holder
 first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it freed),
-`thorim.swaphold` (a strike swap held for the taker's health), `thorim.holdcd` (a late taker's opening
-pick), `thorim.external` (the healer elected for a late hold's external), `thorim.holdextended` (a late
-hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand of Sacrifice on top),
+`thorim.ahead` and `thorim.spike` (a heal cast ahead of a swing and how it ended, an instant or fast heal
+on a tank the next swing would kill), `thorim.swaphold` (a strike swap held for the taker's health),
+`thorim.holdcd` (a late taker's opening pick), `thorim.external` (the healer elected for a late hold's
+external), `thorim.holdextended` (a late hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand of Sacrifice on top),
 `thorim.handreserve` and `thorim.handreserve2` (those kept off Avenging Wrath for it), `raid.guardiantaunt` (a
 guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
 `thorim.gauntletunreach` (per bot, the gauntlet mob whose cannot-reach flag on him is held; older
@@ -2260,6 +2292,13 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
   the snapshot before it), by that tank's health (under 50%, 50-95%, 95%+): on him, dispels (Cleanse,
   Dispel Magic), wand, on others with their health p50, on enemies, untargeted, then per healer; and the
   `thorim healer dispel hold` veto rows in phase 2.
+- `--ahead`: phase 2's heals timed to his swings: cast a minute, through, let go or broken, by healer, the
+  health the swing would have left; the spike answers by spell; the share of his swings and Unbalancing
+  Strikes on a tank with a cast heal for it under way (a Beacon's copy counts); healer mana at +120 and +160
+  s and the raid's deaths, both to the first tank death; each tank dead within 4 s from 60% health or more
+  with 70% of the raid up. `--ahead --window <report.md>...` sets the same over every Thorim pull of the
+  reports beside its value before these heals and its aim, with the kills by design. Old traces read all but
+  the notes.
 - `--takes`: each bot tank taunt in phase 2, Righteous Defense included: strike swap, pickup (that action's
   row up to 1 s before) or class taunt, the taker's health and time since its own death, the holder and his
   Unbalancing Strike's age, how long the taker lived; then swaps, pickups and class taunts under 50% with

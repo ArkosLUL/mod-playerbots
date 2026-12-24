@@ -166,6 +166,8 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimTankPickupTrigger, ThorimTankPickupAction>(ACTION_RAID + 2);
     e.Node<ThorimWaitingTankSwingTrigger, ThorimWaitingTankStopSwingAction>(ACTION_RAID + 1);
     e.Node<ThorimDpsPriorityTrigger, ThorimDpsPriorityAction>(ACTION_RAID);
+    e.Node<ThorimSpikeHealTrigger, ThorimSpikeHealAction>(ACTION_CRITICAL_HEAL + 14);
+    e.Node<ThorimHealAheadTrigger, ThorimHealAheadAction>(ACTION_CRITICAL_HEAL + 13);
     e.Node<ThorimStrikeHealTrigger, ThorimStrikeHealAction>(ACTION_CRITICAL_HEAL + 12);
     e.Node<ThorimSlowDispelTrigger, ThorimSlowDispelAction>(ACTION_CRITICAL_HEAL + 11);
     e.Node<ThorimInnervateTrigger, ThorimInnervateAction>(ACTION_HIGH + 9);

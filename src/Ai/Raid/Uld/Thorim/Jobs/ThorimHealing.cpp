@@ -58,6 +58,11 @@ bool ThorimStrikeMissedSince(ThorimEncounterState const& state, uint32 sinceMs)
     return periods && static_cast<int32>(state.unbalancingStrikeMs + periods * period - sinceMs) > 0;
 }
 
+bool ThorimHealHeldForChain(PlayerbotAI* botAI, Player* bot)
+{
+    return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot);
+}
+
 namespace
 {
 constexpr uint32 SPELL_INNERVATE = 29166;
@@ -70,11 +75,6 @@ bool ThorimStrikeDueWithin(ThorimEncounterState const& state, uint32& untilMs)
 
     untilMs = ahead > 0 ? static_cast<uint32>(ahead) : 0;
     return true;
-}
-
-bool ThorimHealHeldForChain(PlayerbotAI* botAI, Player* bot)
-{
-    return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot);
 }
 
 char const* ThorimMagicDispel(Player* bot)
