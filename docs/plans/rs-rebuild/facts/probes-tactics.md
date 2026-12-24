@@ -204,6 +204,7 @@ Sight from the tank spot: sland clear, smelee clear, srange-s clear, srange-n cl
 | 28 yd, +75° | 3021.2, 557.0 | 89.4 | clear | clear | clear | clear |
 
 - **Lanes with the walls shut:** east (3045.7, 456.8) > (3025.9, 478.1) > (3003.8, 501.3) blocked on both legs; west (3059.2, 610.7) > (3034.5, 583.2) blocked, > (3015.0, 561.8) clear. With the walls open all four legs are clear, and the walks to (3010, 505) and (3010, 557) are direct, 61 and 73 yd.
+- **Side places for priests and shamans:** (3018.5, 509.0) floor 89.8 and (3018.5, 551.0) floor 89.3, both on the mesh. Paths to (3014, 530) are direct, 21.9 and 21.5 yd. From each, sight is clear to (3014, 530), (3000, 531), (3003.8, 501.3) and (3015.0, 561.8).
 
 ## Halion
 
