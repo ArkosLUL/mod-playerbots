@@ -130,7 +130,8 @@ bool CastAhead(PlayerbotAI* botAI, HealAhead const& plan, Player* target);
 void NoteAheadCast(Prediction& prediction, Player* healer, HealAhead const& plan);
 
 SpikeAnswer const* DueSpike(Prediction const& prediction, Player* healer);
-bool CastSpike(PlayerbotAI* botAI, SpikeAnswer const& answer, Player* tank, bool instantsOnly);
+bool CastSpike(PlayerbotAI* botAI, SpikeAnswer const& answer, Player* tank, bool instantsOnly,
+               std::function<bool(uint32)> const& spellHeld = {});
 void NoteSpikeCast(Prediction& prediction, Player* healer, SpikeAnswer const& answer);
 }
 

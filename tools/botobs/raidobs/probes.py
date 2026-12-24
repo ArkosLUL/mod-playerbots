@@ -10,6 +10,7 @@ from the other shapes, because the emitters mean different things:
     ObsGuidMap / ObsGuidSet  one value per guid, deduped per guid
     NoteDerived              one value per bot, deduped per bot
     RaidObs::Note            no dedup at all: an event, not a state
+    Prediction               the two event keys of a boss's predictive healing
 
 Shape is read out of the C++ declaration rather than guessed from the rows. Guessing looked possible
 and is not: a latch written by twenty different bots and a per-bot key written by twenty bots produce
@@ -50,6 +51,8 @@ DECLARATIONS: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r'ObsGuidSet\s+\w+\s*[{(]\s*"([a-z0-9._]+)"'), HOLDER),
     (re.compile(r'NoteDerived\s*\([^,]*,\s*"([a-z0-9._]+)"'), HOLDER),
     (re.compile(r'(?:RaidObs::)?\bNote\s*\([^,]*,\s*"([a-z0-9._]+)"'), EVENT),
+    (re.compile(r'\bPrediction\s+\w+\s*[{(]\s*"([a-z0-9._]+)"'), EVENT),
+    (re.compile(r'\bPrediction\s+\w+\s*[{(]\s*"[a-z0-9._]+"\s*,\s*"([a-z0-9._]+)"'), EVENT),
 )
 
 

@@ -673,7 +673,8 @@ bool ThorimSpikeHealAction::Execute(Event /*event*/)
 {
     PredictiveHealing::SpikeAnswer answer;
     Player* tank = ThorimSpikeHealTarget(botAI, bot, answer);
-    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, ThorimHealHeldForChain(botAI, bot)))
+    auto const spellHeld = [this](uint32 spellId) { return ThorimOverdrawsExternal(botAI, spellId); };
+    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, ThorimHealHeldForChain(botAI, bot), spellHeld))
         return false;
 
     ThorimNoteSpikeHeal(bot, answer);

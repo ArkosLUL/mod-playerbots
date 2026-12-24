@@ -4907,7 +4907,7 @@ SECTIONS = (
      "deaths on the squad, each beside its value before the walk back and its aim", show_doors),
     ("ahead", "phase 2's heals timed before his swings: how many, who cast them and how they ended, the instants on a "
      "tank his next swing would kill, the share of his hits on a tank with a cast heal under way, the tanks dead within "
-     "4 s from 60% or more, and the healers' mana and the raid's deaths to the first tank death", show_ahead),
+     "4 s from 60%% or more, and the healers' mana and the raid's deaths to the first tank death", show_ahead),
     ("evade", "each phase 1 mob back at full health on a victim after taking damage (a cannot-reach evade): how "
      "long, whom it was on, the bots near it without a target, and the pet recalls for it", show_evade),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "

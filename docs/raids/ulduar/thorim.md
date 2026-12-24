@@ -1055,8 +1055,8 @@ shared [predictive tank healing](../README.md#predictive-tank-healing-raidpredic
   25-48% mana, the priests 14-40%. He is on one tank at a time, so two do: replayed on the hard-mode pulls of
   `f43c5bc90` and `0a1cfda74`, they outlive 77 of 121 tank deaths, for ~15 casts a minute off the raid; a
   druid as the third saves 3 of A's and costs C 5. The second place goes to a paladin or shaman or stays
-  empty, the first to a druid or priest if need be. With two or three healer bots (10-man) only the first
-  heals ahead, with one none.
+  empty, the first to a druid or priest if need be. With two or three healers (10-man) only the first heals
+  ahead, with one none; a player healer counts, but the places go to bots.
 - **The others** keep the raid and answer spikes only.
 - **The size of a swing** is its maximum. A queued Unbalancing Strike is read off his melee slot and counts
   double, so it needs no timer.
@@ -2174,9 +2174,10 @@ first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it
 `thorim.ahead` and `thorim.spike` (a heal cast ahead of a swing and how it ended, an instant or fast heal
 on a tank the next swing would kill), `thorim.swaphold` (a strike swap held for the taker's health),
 `thorim.holdcd` (a late taker's opening pick), `thorim.external` (the healer elected for a late hold's
-external), `thorim.holdextended` (a late hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand of Sacrifice on top),
-`thorim.handreserve` and `thorim.handreserve2` (those kept off Avenging Wrath for it), `raid.guardiantaunt` (a
-guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
+external), `thorim.holdextended` (a late hold begun by a missed strike), `thorim.hand` (the paladin elected
+for the Hand of Sacrifice on top), `thorim.handreserve` and `thorim.handreserve2` (those kept off Avenging
+Wrath for it), `raid.guardiantaunt` (a guardian's taunt autocast toggled), `thorim.petunreach` (the mob a
+pet was recalled off),
 `thorim.gauntletunreach` (per bot, the gauntlet mob whose cannot-reach flag on him is held; older
 traces carry `thorim.giantunreach`, whom the Rune Giant's names), `thorim.smashbreak` (a corridor cast
 broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought),

@@ -1693,6 +1693,15 @@ def ahead_pull() -> list[dict]:
     return sorted(records, key=lambda rec: rec.get("t", -1))
 
 
+class CommandLine(unittest.TestCase):
+    def test_it_opens(self):
+        with mock.patch.object(sys, "argv", ["thorim.py", "--help"]), \
+                contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaises(SystemExit) as left:
+            thorim.main()
+        self.assertEqual(left.exception.code, 0)
+        self.assertIn("--ahead", out.getvalue())
+
+
 class HealsAhead(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(thorim.show_ahead, load(ahead_pull())), (

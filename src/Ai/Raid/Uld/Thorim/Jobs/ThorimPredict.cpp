@@ -53,16 +53,22 @@ uint8 AheadRank(Player* healer)
 std::vector<PredictiveHealing::Healer> PredictedHealers(std::vector<Player*> const& members)
 {
     std::vector<Player*> bots;
+    size_t count = 0;
     for (Player* member : members)
-        if (IsBotPlayer(member) && GET_PLAYERBOT_AI(member) && PlayerbotAI::IsHeal(member) &&
-            !PlayerbotAI::IsTank(member))
+    {
+        if (!PlayerbotAI::IsHeal(member) || PlayerbotAI::IsTank(member))
+            continue;
+
+        ++count;
+        if (IsBotPlayer(member) && GET_PLAYERBOT_AI(member))
             bots.push_back(member);
+    }
 
     std::sort(bots.begin(), bots.end(),
               [](Player* a, Player* b)
               { return std::make_tuple(AheadRank(a), a->GetGUID()) < std::make_tuple(AheadRank(b), b->GetGUID()); });
 
-    size_t const places = bots.size() >= HEALERS_FOR_TWO_AHEAD ? 2 : bots.size() >= HEALERS_FOR_ONE_AHEAD ? 1 : 0;
+    size_t const places = count >= HEALERS_FOR_TWO_AHEAD ? 2 : count >= HEALERS_FOR_ONE_AHEAD ? 1 : 0;
     std::vector<PredictiveHealing::Healer> healers;
     for (size_t i = 0; i < bots.size(); ++i)
     {

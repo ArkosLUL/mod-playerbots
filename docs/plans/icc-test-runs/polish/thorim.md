@@ -237,5 +237,8 @@ The replay only has the added heals, no spike answers, and takes 17.6 / 17.1 /
   (`HEALERS_FOR_TWO_AHEAD` over 4), as his Chain Heals are the raid's.
 - **Way out:** delete the two `Node` lines in `ThorimDefinition.cpp` and the
   `ThorimTickPrediction` call; the shared code stays for the others.
+- Review: the two places were counted off bot healers only, so a player healer
+  could take one away. A spike answer that fell back to another heal ignored the
+  mana kept for a late hold's external.
 - Look at: `broken` over 10% of the casts (a lit orb's cast break beats the heal
   ahead); a paladin's casts on the raid through his Beacon.

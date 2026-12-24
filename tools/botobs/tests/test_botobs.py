@@ -39,7 +39,7 @@ from raidobs.coverage import bucket, coverage_metrics  # noqa: E402
 from raidobs.encounter import boss_key, canonical_boss, prefix_matches_boss, recover_boss  # noqa: E402
 from raidobs.metrics import Side, compare  # noqa: E402
 from raidobs.probes import (  # noqa: E402
-    HOLDER, LATCH, Series, declared_keys, holder_spans, latch_spans, latch_windows, resolve_guids,
+    EVENT, HOLDER, LATCH, Series, declared_keys, holder_spans, latch_spans, latch_windows, resolve_guids,
 )
 from raidobs.stuck import idle_windows  # noqa: E402
 from raidobs.trace import Trace, combat_deaths, death_records, own_blow, own_blow_spell  # noqa: E402
@@ -694,6 +694,10 @@ class Prefixes(unittest.TestCase):
 class Declarations(unittest.TestCase):
     def test_a_key_on_the_line_after_its_call_is_still_declared(self):
         self.assertIn("yogg.deathray", declared_keys())
+
+    def test_both_keys_of_a_prediction_are_events(self):
+        for key in ("lk.ahead", "lk.spike", "thorim.ahead", "thorim.spike"):
+            self.assertEqual(declared_keys().get(key, ("",))[0], EVENT, key)
 
     def test_a_key_nothing_declares_is_absent(self):
         self.assertNotIn("yogg.nothing", declared_keys())

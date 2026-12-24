@@ -669,10 +669,13 @@ SpikeAnswer const* DueSpike(Prediction const& prediction, Player* healer)
     return itr != prediction.spikes.end() ? &itr->second : nullptr;
 }
 
-bool CastSpike(PlayerbotAI* botAI, SpikeAnswer const& answer, Player* tank, bool instantsOnly)
+bool CastSpike(PlayerbotAI* botAI, SpikeAnswer const& answer, Player* tank, bool instantsOnly,
+               std::function<bool(uint32)> const& spellHeld)
 {
+    auto const skipped = [botAI, &spellHeld](std::string const& heal)
+    { return spellHeld && spellHeld(botAI->GetAiObjectContext()->GetValue<uint32>("spell id", heal)->Get()); };
     bool const cast = botAI->CanCastSpell(answer.spell, tank) && botAI->CastSpell(answer.spell, tank);
-    if (!cast && (instantsOnly || !CastRaidThroughputHeal(botAI, tank)))
+    if (!cast && (instantsOnly || !CastRaidThroughputHeal(botAI, tank, skipped)))
         return false;
 
     botAI->MarkHealAhead();
