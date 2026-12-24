@@ -1,0 +1,77 @@
+{
+  "raid": "rs",
+  "name": "The Ruby Sanctum",
+  "slugs": {
+    "ruby-sanctum": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-25-raid-guide/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-10-raid-guide/"},
+        {"tag": "tth", "url": "https://www.tentonhammer.com/guides/ruby-sanctum-guide"},
+        {"tag": "wiwar", "url": "https://www.engadget.com/2010-07-09-the-care-and-feeding-of-warriors-kill-halion-take-his-stuff.html"},
+        {"tag": "wispr", "url": "https://www.engadget.com/2010-07-04-spiritual-guidance-healing-halion-and-the-ruby-sanctum.html"},
+        {"tag": "witot", "url": "https://www.engadget.com/2010/07/06/totem-talk-revitalizing-the-ruby-sanctum/"},
+        {"tag": "wirx", "url": "https://www.engadget.com/2010-07-08-raid-rx-healing-halion-in-ruby-sanctum.html"},
+        {"tag": "wowth", "url": "https://wowthoughts.wordpress.com/2010/07/09/ruby-sanctum-10-man-normal-strategy/"},
+        {"tag": "honor", "url": "https://honorscode.blogspot.com/2010/07/ruby-sanctum.html"},
+        {"tag": "bf", "url": "https://www.breakflip.com/guides/30877.html"},
+        {"tag": "kurn", "url": "https://kurn.info/blog/kurns-guide-to-ruby-sanctum/"},
+        {"tag": "typeh", "url": "https://typehforheals.com/raid-strategies/wrath-of-the-lich-king/ruby-sanctum/halion-the-twilight-destroyer-and-lieutenants/"},
+        {"tag": "medpri", "url": "https://mediocrepriest.wordpress.com/2010/07/01/ruby-sanctum-impressions/"},
+        {"tag": "ith", "url": "https://ithilyn.github.io/wrath/ruby-sanctum"},
+        {"tag": "frosty", "url": "https://frostyboost.com/blog/the-ruby-sanctum-raid-guide-and-tactics-in-wow-wotlk-classic"},
+        {"tag": "esq", "url": "https://esqueciarotacao.blogspot.com/2017/03/guia-ruby-sanctum.html"}
+      ],
+      "wowhead": "https://www.wowhead.com/wotlk/guide/raids/ruby-sanctum/overview",
+      "wowhead_title": "ruby sanctum"
+    },
+    "baltharus-the-warborn": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-25-raid-guide/", "sections": ["Baltharus the Warborn"]},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-10-raid-guide/", "sections": ["Baltharus the Warborn"]},
+        {"tag": "tth", "url": "https://www.tentonhammer.com/guides/ruby-sanctum-guide", "sections": ["Baltharus the Warborn"]},
+        {"tag": "kurn", "url": "https://kurn.info/blog/kurns-guide-to-ruby-sanctum/", "sections": ["Baltharus the Warborn"]},
+        {"tag": "typeh", "url": "https://typehforheals.com/raid-strategies/wrath-of-the-lich-king/ruby-sanctum/halion-the-twilight-destroyer-and-lieutenants/", "sections": ["Baltharus the Warborn"]}
+      ]
+    },
+    "saviana-ragefire": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-25-raid-guide/", "sections": ["Saviana Ragefire"]},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-10-raid-guide/", "sections": ["Saviana Ragefire"]},
+        {"tag": "tth", "url": "https://www.tentonhammer.com/guides/ruby-sanctum-guide", "sections": ["Saviana Ragefire"]},
+        {"tag": "kurn", "url": "https://kurn.info/blog/kurns-guide-to-ruby-sanctum/", "sections": ["Saviana Ragefire"]},
+        {"tag": "typeh", "url": "https://typehforheals.com/raid-strategies/wrath-of-the-lich-king/ruby-sanctum/halion-the-twilight-destroyer-and-lieutenants/", "sections": ["Saviana Ragefire"]}
+      ]
+    },
+    "general-zarithrian": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-25-raid-guide/", "sections": ["General Zarithrian"]},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-10-raid-guide/", "sections": ["General Zarithrian"]},
+        {"tag": "tth", "url": "https://www.tentonhammer.com/guides/ruby-sanctum-guide", "sections": ["General Zarithrian"]},
+        {"tag": "kurn", "url": "https://kurn.info/blog/kurns-guide-to-ruby-sanctum/", "sections": ["General Zarithrian"]},
+        {"tag": "typeh", "url": "https://typehforheals.com/raid-strategies/wrath-of-the-lich-king/ruby-sanctum/halion-the-twilight-destroyer-and-lieutenants/", "sections": ["General Zarithrian"]}
+      ]
+    },
+    "halion": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-25-raid-guide/", "sections": ["Halion (npc", "Raid Composition", "The Fight"]},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/ruby-sanctum-10-raid-guide/", "sections": ["Halion (npc", "Raid Composition", "The Fight"]},
+        {"tag": "tth", "url": "https://www.tentonhammer.com/guides/ruby-sanctum-guide", "sections": ["Halion", "Abilities"]},
+        {"tag": "mt", "url": "https://www.mythictrap.com/ruby-sanctum/halion"},
+        {"tag": "wihal", "url": "https://www.engadget.com/2010/06/03/wow-coms-guide-to-halion/"},
+        {"tag": "wibal", "url": "https://www.engadget.com/2010-07-16-shifting-perspectives-balance-ruby-sanctum-guide.html"},
+        {"tag": "wipal", "url": "https://www.engadget.com/2010/07/11/the-light-and-how-to-swing-it-healing-through-halion-and-friend/"},
+        {"tag": "aestu", "url": "http://aestu-thought.blogspot.com/2010/09/guide-heroic-halion-25.html"},
+        {"tag": "bear", "url": "http://wowbearchat.blogspot.com/2010/07/heroic-halion-25m-quick-tips.html"},
+        {"tag": "feral", "url": "http://feraltree.blogspot.com/2010/07/beware-shadow.html"},
+        {"tag": "totemz", "url": "https://totemz.wordpress.com/category/boss-guides/ruby-sanctum/halion-the-twilight-destroyer-normal-and-heroic/"},
+        {"tag": "wotlkt", "url": "https://wotlktactics.blogspot.com/2010/09/ruby-sanctum-halion.html"},
+        {"tag": "wracnel", "url": "https://wracnel.wordpress.com/3-3-5-ruby-sanctum/halion/"},
+        {"tag": "underct", "url": "https://underct.wordpress.com/2010/07/"},
+        {"tag": "kurn", "url": "https://kurn.info/blog/kurns-guide-to-ruby-sanctum/", "sections": ["Halion"]},
+        {"tag": "typeh", "url": "https://typehforheals.com/raid-strategies/wrath-of-the-lich-king/ruby-sanctum/halion-the-twilight-destroyer-and-lieutenants/", "sections": ["Halion the Twilight Destroyer"]},
+        {"tag": "mill", "url": "https://www.millenium.org/guide/13347.html"}
+      ],
+      "wowhead": "https://www.wowhead.com/wotlk/guide/raids/ruby-sanctum/halion-strategy"
+    }
+  }
+}
