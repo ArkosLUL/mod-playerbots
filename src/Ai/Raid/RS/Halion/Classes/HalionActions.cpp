@@ -8,6 +8,7 @@
 
 #include <cmath>
 #include <string>
+#include <vector>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -26,6 +27,7 @@
 #include "HalionWalks.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "SpellAuraEffects.h"
 #include "Timer.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -42,6 +44,20 @@ bool Near(Position const& a, float x, float y)
 {
     return std::fabs(a.GetPositionX() - x) <= WALK_SPOT_TOLERANCE &&
            std::fabs(a.GetPositionY() - y) <= WALK_SPOT_TOLERANCE;
+}
+
+void CancelAbilityLocks(Player* bot)
+{
+    std::vector<uint32> locks;
+    for (AuraEffect const* effect : bot->GetAuraEffectsByType(SPELL_AURA_ALLOW_ONLY_ABILITY))
+        locks.push_back(effect->GetId());
+
+    for (uint32 const spellId : locks)
+    {
+        WorldPacket data(CMSG_CANCEL_AURA);
+        data << spellId;
+        bot->GetSession()->HandleCancelAuraOpcode(data);
+    }
 }
 }
 
@@ -105,7 +121,7 @@ bool RsHalionPortalAction::Execute(Event /*event*/)
     if (!portal)
         return WalkFor(&GetHalionWalk<HalionStep::Portal>, MovementPriority::MOVEMENT_FORCED, true, true);
 
-    bot->RemoveAurasByType(SPELL_AURA_ALLOW_ONLY_ABILITY);
+    CancelAbilityLocks(bot);
     WorldPacket data(CMSG_GAMEOBJ_USE);
     data << portal->GetGUID();
     bot->GetSession()->HandleGameObjectUseOpcode(data);
