@@ -1055,3 +1055,75 @@ freed (7 of 26) and fewer Big Ooze swings on wading kiters; `first cure`
 passing every pull, no first carrier trading steps with the spray; merge
 misses at a flood's edge falling, with `rf.carrier` `wade` rows; Ooze Flood
 deaths no higher (25H 3); 25H B clean 8 or more.
+
+## Round 14 (build `347e9b710`)
+
+`347e9b710` runs round 13's Rotface code. Read: `w151-rotface-25n-job15.md`,
+`w151-rotface-25h-job16.md`; the 60 traces through `--guide` before and after
+this round's reader changes; scratch scans: carrier and stand re-aims held by
+the move lock, kiter flood slows with the ooze's swings, merge misses by cause,
+infected defensive and freedom rows, casts round each failure.
+
+Deaths by mechanic: 25H Big Ooze melee 41 (23 pulls), Vile Gas 17 (73174 13,
+73020 4), his melee 15 (10), explosion 4, Radiating Ooze 4, Mutated Infection
+3, Weak Radiating Ooze 2; A 35, B 25, C 26; not clean icch28 (A) 8, icch4 (A)
+7, icch9 (C) 7. 25N: Big Ooze melee 22 (17 pulls), his melee 8 (at 0:01),
+explosion 1; A 11, B 10, C 10; all clean.
+
+**Stop rules:** not polished (`--guide` fails below); the done rule is met at
+both sizes. `merge` and `carrier freedom` stuck (State), nothing changed for
+them. `first cure` goes on under decision 177: r13's cause, the spray
+back-and-forth, is gone.
+
+**Verdict on r13:**
+
+- First cure: pulls failing A/B/C 25N 0/0/1 to 0/0/0 (98 of 98 cured away),
+  25H 0/0/2 to 1/1/0 (97 of 100 to 106 of 108). Holds for its cause.
+- Kiter freedom (decision 178): 25H 7 of 26 slows freed to 4 of 4; Big Ooze
+  swings on kiters under a flood slow 22 to 5 (25N 6 to 0); slow spans under
+  3.5 yd/s 58 to 32 on the old count; median Hand 5.1 to 1.8 s. Holds.
+- Merge (decision 164): misses 25H 59 of 498 to 25 of 476, 25N 23 of 355 to 8
+  of 354; `rf.carrier` `wade` rows in nearly every pull; Ooze Flood deaths 25H
+  3 to 0. Holds.
+
+**Failures and causes:**
+
+1. First cure, icch14 (B) Ichoak: its latched point changed at 2:00.378 (the
+   spray) and 2:01.458, but each new walk waited behind its own 4.3 s walk
+   (`move` `wait`, held by combat 3.5 s), so it walked on to the dropped point
+   (4411.11, 3127.95), turned at 2:03.939, kept walking after its cure duty
+   opened at 2:04.296, flipped points at 2:05.944 and lapsed 2:11.465. Over
+   25H, 885 carrier re-aims waited a median 3.1 s (stands: 4213, 1.8 s). Fix
+   (`RotfaceActions.cpp`, `RotfaceCarriers.cpp`, `RotfaceTriggers.cpp`): a
+   walk to a ring point lowers its own booking a step to supersede it
+   (`WalkTo` `supersede`, `IsRfCarrierSpotBound`); once its cure duty stands
+   it stops where it is (`IsRfCarrierCureHeld`, `StopWalk`), the trigger live
+   while it holds.
+2. First cure, icch22 (A) Ichxat: ranged Ichxap's `out` mark dodge at 2:01.912
+   landed 7.5 yd from the latched point (4433.43, 3103.53), since `out` tried
+   without the spacing before `in` and `tight` tried with it; the point was
+   re-searched to (4411.99, 3125.13), a 4 s walk; it arrived with Ichxaj 8 yd
+   off, and at 22% its Cloak of Shadows stripped the infection at 2:09.171.
+   Fix (`RotfaceHazards.cpp`): `FindRfDodgeSpot` runs every try whose walk
+   crosses no hazard with the spacing before any without; `cross` only in
+   the second pass.
+3. Kiter freedom, icch9 (C) 4:21.491, reader: the kiter stood on `hold` (its
+   own infection, merging) 4:19.103-4:21.865, then the ooze burst. The line
+   now judges only `kite` and `wade` duty.
+4. Infected defensive, iccn10 (A) Icnkai, reader: infected 4:17.908, removed
+   4:18.571 by the kill. The line now leaves those out; `kill_cut` takes only
+   removals 0-0.5 s before the end record.
+5. Carrier freedom (stuck, unchanged): icch14 (B) Ichoav, a gnome warlock, freed
+   itself by Escape Artist at 2:33.642, re-slowed at 2:34.439; Ichoan was named
+   and released within 200 ms, likely past 30 yd; merged 2:35.6. icch24 (C)
+   Ichzaw, a retribution paladin carrier, spent its Hand on carrier Ichzap at
+   3:20.178, was flood-slowed at 3:21.015, fell under 50% and stopped wading;
+   its generic Divine Shield at 35.76% stripped the infection 11 yd from the
+   ooze.
+6. Merge (stuck, unchanged): icch28 (A) 12 of 16, its 4 misses low cures.
+
+**Next window** should show: `first cure` passing every pull, no first
+carrier walking on to a dropped point or off its point once its cure duty
+stands, no mark dodge parked within 12 yd of a latched point; `kiter freedom`
+and `merge` holding (25H 4 of 4, 95%); 25H A clean 8 or more; Big Ooze melee
+deaths no higher (25H 41).

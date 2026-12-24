@@ -19,10 +19,10 @@ centre.
 | Little Ooze 36897 | 500k threat on its player, taunt-immune, 8 yd/s. Weak Radiating Ooze 10 yd every 2 s; Sticky Ooze on its victim 5 s in, then every 15 s. Merges with another Little Ooze within 8 yd (every 0.5 s) into a Big Ooze | Move it out of the raid | Carrier walk; area damage held near it; all but carriers and the kiter keep 10 yd off |
 | Big Ooze 36899 (25: 38123) | 4 yd/s. Opens on the nearest player, then threat only. A physically immune player's threat is suppressed (`ThreatReference::ShouldBeSuppressed`), so the ooze, like a Little Ooze off its immune victim, turns to the top unsuppressed threat. Swings average 31k (10) and 54k (25) before armor (DamageModifier 88.2 and 152.5, level 82). Radiating Ooze 10 yd every 2 s; absorbs a Little Ooze (+1) or a Big Ooze (stacks added) within 8 yd: Unstable Ooze 69558, +20% a stack. Taunt diminishing returns (0x80000); immune to snares, stuns, roots (-361) | The ooze tank taunts each and kites it at once, back and forth on the outer ring, never hit; a second Big Ooze goes to the first (Wowhead) | The kiter (`rf.kiter`, `rf.bigooze`); the two players whose oozes merge into a new one shield first (`rf.shield`) |
 | Unstable Ooze Explosion 69839 | At 5 stacks, 4 s cast. At its end a stalker 38107 marks where every player and pet stands, and a missile flies there from the ooze at 5 yd/s: 9.8-10.3k (10N), 11.7-12.3k (25N, 10H), 14.6-15.4k (25H) within 6 yd. The ooze turns invisible 2 s later and lingers so for a minute; the bots' scan skips it | Plant through the cast, move off your spot when it explodes; Divine Sacrifice on it, paladins in turn | Everyone, kiter and carriers included, keeps 12.5 yd off it through the cast; then a dodge clear of every mark until it lands. Divine Sacrifice in the cast's last 2.5 s (`rf.sacrifice`) |
-| Sticky Ooze 37006 | A 30 s puddle: 2.9-3.1k (10), 3.9-4.1k (25) a second within 6 yd, -50% speed with no mechanic, so no freedom clears it | Avoid | Dodge; slots and kite legs keep clear |
+| Sticky Ooze 37006 | A 30 s puddle: 2.9-3.1k (10), 3.9-4.1k (25) a second within 6 yd, -50% speed with no mechanic, so no freedom clears it | Avoid | Dodge; places and kite legs keep clear |
 | Slime Spray 69508 | From 20 s, every 20 s, at a random non-tank: a stalker 37986 at the target, 1.5 s cast, 5 s channel. He casts on himself and faces the stalker, so it is the cone's axis. Each second 69507/71213/73189/73190 hits a 25° cone (10N, `spell_cone`) or 24° (others) at any range, and anyone within 2 yd of him | Step left or right of him | Dodge out of the cone |
-| Ooze Flood | From 8 s, every 25 s, one quadrant: random first, then counter-clockwise. Its two ground stalkers 37013 carry 69783/69797/69799/69802 for 5 s, then 69788 for 20 s, each casting 69789/71215/71587/71588 every second within 25 yd: 4.4-4.6k (10N), 5.4-5.6k (25N, 10H), 6.3-6.7k (25H), a snare of -25% (normal) or -10% a stack to 10 (heroic). Never within 13.9 yd of his spawn. A high stalker channels each warning onto its nearest ground stalker, and the ticks name the high one; the north-west one at 152 degrees warns but never floods (no tick in 164 north-west floods at 25N and 25H on `5d8570dba`) | Step left or right of it or into melee; the kiter crosses it, freed by Hand of Freedom or Anti-Magic Shell (Wowhead). Warcraft Tavern's "no slow on normal" is wrong: 69789 and 71215 slow | Slots there swap at the warning; dodge; kite legs stay dry and wade only with no dry leg left; the freedom duties (`rf.freedom`, `rf.carrierfreedom`); `rf.flood` |
-| Vile Gas, heroic | Putricide casts 69240 (73019/73020) from 15-20 s, every 15-20 s, triggered, at a random player more than 14.5 yd from him (5 yd past both combat reaches) when 3 (10) or 8 (25) stand there, else anyone. 8 yd round the victim at cast; 6 s: damage, -50% speed and confusion (69248), and every carrier hits allies in 8 yd every 2 s. A confused tank loses his hold (`ThreatReference::ShouldBeSuppressed`), so he swings at the next on threat, 46-51k at 25H | Ranged spread so it doesn't chain; healers keep out of a carrier's splash | Spread slots; on heroic healers and ranged return to their own ring once it has room, an outer-ring one with no outer slot takes an overflow spot past his pick range, outer-slot and overflow holders keep out of that range, melee and his tank dodge inside it; others step out of 8 yd round a carrier; a gassed kiter with its ooze within 20 yd spends a defensive |
+| Ooze Flood | From 8 s, every 25 s, one quadrant: random first, then counter-clockwise. Its two ground stalkers 37013 carry 69783/69797/69799/69802 for 5 s, then 69788 for 20 s, each casting 69789/71215/71587/71588 every second within 25 yd: 4.4-4.6k (10N), 5.4-5.6k (25N, 10H), 6.3-6.7k (25H), a snare of -25% (normal) or -10% a stack to 10 (heroic). Never within 13.9 yd of his spawn. A high stalker channels each warning onto its nearest ground stalker, and the ticks name the high one; the north-west one at 152 degrees warns but never floods (no tick in 164 north-west floods at 25N and 25H on `5d8570dba`) | Step left or right of it or into melee; the kiter crosses it, freed by Hand of Freedom or Anti-Magic Shell (Wowhead). Warcraft Tavern's "no slow on normal" is wrong: 69789 and 71215 slow | Places there change at the warning; dodge; kite legs stay dry and wade only with no dry leg left; the freedom duties (`rf.freedom`, `rf.carrierfreedom`); `rf.flood` |
+| Vile Gas, heroic | Putricide casts 69240 (73019/73020) from 15-20 s, every 15-20 s, triggered, at a random player more than 14.5 yd from him (5 yd past both combat reaches) when 3 (10) or 8 (25) stand there, else anyone. 8 yd round the victim at cast; 6 s: damage, -50% speed and confusion (69248), and every carrier hits allies in 8 yd every 2 s. A confused tank loses his hold (`ThreatReference::ShouldBeSuppressed`), so he swings at the next on threat, 46-51k at 25H | Ranged spread so it doesn't chain; healers keep out of a carrier's splash | Places 8.75 yd apart; on heroic outer places and their holders' dodges and walks keep out of his pick range, melee and his tank dodge inside it; others step out of 8 yd round a carrier; a gassed kiter with its ooze within 20 yd spends a defensive |
 
 Sticky Ooze's and the flood's slows are shadow-nature, so Anti-Magic Shell keeps both off. He has 8 yd
 combat reach, so his melee reaches 10.8 yd and a hunter's minimum range against him 15.8 yd. He follows only a
@@ -115,25 +115,21 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   The carrier's lands first and holds its cure; the partner's goes out once the carrier is covered, with the
   cure. A carrier's own Divine Shield or Ice Block is its cure, so it goes out with the partner's. No new
   shield 2 s after the pair first stood there. Generic party Hand of Protection is blocked.
-- **Spread** (`rf.slot`): healers on the outer ring (21.5 yd, 13 slots) with three or more healers in the
-  raid, else the inner (12 yd, 6), ranged on the outer, each on the other ring when theirs is full (only
-  until its own has a usable slot free), hunters outer only, the rest the stack 8 yd behind him. Healers
-  are placed first: one with no free usable slot on its own ring takes one a ranged holds there, a
-  caster's before a hunter's, before the other ring. A
-  healer's first slot on its own ring leaves the widest gap to the other healers, so with two or more one
-  always reaches the kiter (inner slots 90 degrees off it are 38 yd away; three healers spread on the outer
-  ring leave one within 32 yd, two up to 44, hence the three). A lone bot healer takes the inner slot
-  nearest the kiter, again once its own is 30 yd from it. Every slot
-  is 9.5 yd or more from every other. A slot within 1.75 yd of a flood or puddle or 11.75 of a Big Ooze
-  changes for the nearest usable one. Reach, heal reach and spell movers are held while a stand holds. On
-  heroic an outer-slot or overflow holder beyond his Vile Gas pick range walks to a new stand round the
-  outer ring by 15-degree points whose legs stay out of that range, else straight.
-- **Overflow** (`rf.slot` 21, heroic): a healer or ranged whose own ring is the outer, with no usable outer
-  slot, takes a spot 17.25 yd from him (one of 36 round him), within 21.5 yd of his spawn, at least 16.5
-  from him and usable like a slot; the widest gap to held slots and overflow spots wins, gaps past 9.75 yd
-  alike, then the nearest. It keeps the spot while that stays so, and leaves it for a usable outer slot.
-  Not the lone healer; hunters too. With no such spot: an inner slot until one clears, else the stack
-  (hunters none).
+- **Places** (`rf.place`): every healer and ranged bot but the kiter, carriers, cure and freer walkers holds
+  one place, healers placed first: 16.5 yd or more from him (from his spawn while he is over 5.5 yd off it)
+  and within 22 yd of his spawn, or, for healers with fewer than three in the raid, on the 12 yd inner ring.
+  - It keeps it until a flood or its warning, a puddle (either within 1.25 yd) or the range (3 yd slack
+    toward him, 0.5 for a hunter) takes it. Then, as at the pull or after a duty, it takes the cheapest
+    free spot, where it stands included: the yards of walk; 3 a yard short of 8.75 yd (5 on normal) to
+    each other place; 15 where the next flood lands; for a healer 3 a yard by which the kite ring point
+    farthest from any healer's place lies past 38. Spots lie on rings of 16.75, 18.5, 20.25 and 21.5
+    yd (12 inside), 1.75 yd clear of floods and puddles and 11.75 of a Big Ooze.
+  - A bot standing still off its place keeps the spot it stands on if that costs no more; a crowded place
+    is changed only for one more than 10 cheaper.
+  - A lone bot healer's place stays within 30 yd of the kiter and costs 2 a yard from it.
+  - Reach, heal reach and spell movers are held while a stand holds. On heroic an outer holder beyond his
+    Vile Gas pick range walks to a new place round the outer ring by 15-degree points whose legs stay out
+    of that range, else straight.
 - **Dodge** (`rf.dodge`, emergency, forced): within half a yard of a hazard (Slime Spray cone, a mark not
   yet landed but for a walking carrier whose straight walk leaves it before it is 2.5 s from landing, a
   puddle, a flood or its warning but for a towing kiter or wading carrier, a Vile Gas carrier for others,
@@ -142,11 +138,13 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   2.5 yd, 0.75 when nothing is, its walk across none (else across any), the cone cleared by 2 yd; but for
   the kiter, every try with its walk across none first also 12 yd plus its margin off another first
   carrier (its point if a bot), all before any without; melee but carriers, and
-  the main tank, within 9 yd of him first; on heroic an outer-slot or overflow holder beyond his Vile
+  the main tank, within 9 yd of him first; on heroic an outer holder beyond his Vile
   Gas pick range to a spot 2 yd past it (or no nearer than it stands) first, its walk outside it, unless
   a flood ticks or is 1.5 s from ticking on it (`out`); on heroic those melee and the main tank next to
   a spot 1 yd inside it, clear by 2.5 then 0.75 yd, their walk free to cross a mark more than 2.5 s from
-  landing (`in`). A cast is cut for the spray, a bursting ooze, a mark landing
+  landing (`in`). Before all of these a bot with a place walks to it if that walk is clear (`place`; out of a
+  flood it may cross that flood's other circle), else, unless flooded, to the nearest clear spot within 12 yd
+  that it can keep as its place (`stay`). A cast is cut for the spray, a bursting ooze, a mark landing
   within 2.5 s, a puddle, a gas carrier, a flood or its last 1.5 s of warning. A stand walks back only
   once no hazard covers its spot; generic movers are held while a mark flies or he sprays.
 - **Targets** (`rf.target`): the kiter's Big Ooze, then a player's skull on him or an ooze for all but the
@@ -174,21 +172,20 @@ open and live from his combat: every node, rule, multiplier and the tick start a
   paladin at 10 and 25 (holy and protection specs take both talents, retribution neither); C at 10 only
   its main tank.
 
-Every stand but an overflow spot (round him) is computed round his spawn, bearings counter-clockwise
-from east: slot n of 1-6 at 30 + 60(n-1) degrees on the inner ring, of 7-19 at 13.85 + 27.69(n-7) on the
-outer, the stack at 180, the tank spot at 0, the ooze spots at 45 + 90q on the kite ring, the damage
-dealer kiter's wait at 75 + 90q, kite points every 10 degrees. The floor is navprobe-clean (`--nav 0x09`,
+Every stand is computed round his spawn, bearings counter-clockwise from east: places every 5 degrees,
+the tank spot at 0, the ooze spots at 45 + 90q on the kite ring, the damage dealer kiter's wait at
+75 + 90q, kite points every 10 degrees. The floor is navprobe-clean (`--nav 0x09`,
 settled z 360.385, in sight of his spawn) on rings 3 yd or less apart from 2 to 41 yd at 72 headings, as
 are paths from the outer ring to the kite ring and across the room, and 2211 chords between ring points
 are clear: every computed spot (cure walks, pick-up stand-offs, dodges, all inside 41 yd) is covered.
 His ooze valve and door (shut all fight) lie past 45 yd and, placed, change none of it. A flood takes
-4-5 outer slots; inner slot 3 sits 1.96 yd outside the north-west flood.
+about a third of the outer places.
 
 ## Decisions
 
 | Choice | Source | Alternative |
 |---|---|---|
-| Spread on two rings, 9.5 yd apart, on every difficulty | Warcraft Tavern: everyone 8 yd apart; Vile Gas 8 yd plus park tolerance; the video guide: ranged spread so the gas doesn't chain | Wowhead normal: stack behind him; the sheet's four spots S1-S4 of 3-4, one per diagonal quarter (each such quarter is one flood's, and a group there chains the gas) |
+| Places 8.75 yd apart on heroic, 5 on normal | Warcraft Tavern: everyone 8 yd apart; Vile Gas's 8 yd, heroic only, plus park tolerance; the video guide: ranged spread so the gas doesn't chain | 9.5 yd on every difficulty (old); Wowhead normal: stack behind him; the sheet's four spots S1-S4 of 3-4, one per diagonal quarter (each such quarter is one flood's, and a group there chains the gas) |
 | Healers outside 14.5 yd with ranged at three or more healers in the raid, every difficulty; with fewer inside | The sheet puts healers with ranged; on heroic too few stood outside and Vile Gas hit the melee pile. Costs gassed healers and a farther kiter; two outer-ring healers can both be 44 yd from it, so a 10-man's two stay inside | Healers inside on normal (old); one ring |
 | Kite ring 36 yd, counter-clockwise first | 14.5 yd past the outer ring; a flood moves counter-clockwise, so a kiter behind it is never flooded onto | Kite ring 24-34 yd; fixed points |
 | Wade a flood only with no dry leg either way | Both guides: cross it freed; a held 3-stack ooze hits a tank ~25k a second, a flood 4.4-6.7k | Hold and tank it at the edge; reverse past it (drags the aura onto the outer ring) |
@@ -196,7 +193,7 @@ His ooze valve and door (shut all fight) lie past 45 yd and, placed, change none
 | Freedom: the kiter's own first, then the nearest paladin bot; a wading Death Knight's Anti-Magic Shell | Wowhead; 1044 clears snares and roots in 30 yd; 48707 makes it immune to magic auras | Generic paladin self-freedom only |
 | Kite the Big Ooze from the pickup | The video guide: taunt it and start kiting, never be hit; on `6e62e1cd2` the hold under 3 stacks drew 446 swings on the kiter past the openings, kiting 215 | Hold it at the ooze spot under 3 stacks (old, Wowhead) |
 | Ooze spot opposite the latest flood | It never floods while it is the spot; one held into its own warning leaves the way out through the raid | Hold it until it floods, then jump across the room |
-| Healers' first slots spread round the inner ring; a lone one follows the kiter | Kiter in heal reach at any bearing; an inner slot within 30 degrees of a kite ring point is 26.3 yd from it | Nearest slot; fixed slot |
+| Healers placed first, their places covering the kite ring; a lone one follows the kiter | Kiter in heal reach at any bearing | Nearest place; fixed slot |
 | Taunt only off the kiter, never at the immune level | 0x80000 on the ooze | Taunt every ooze each cooldown |
 | No threat redirect onto the kiter | The pickup taunt recovers it; Misdirection's shots on him would hand the kiter his threat | Misdirection on each pickup |
 | Cure the first once no one but the kiter is within 12 yd, a bot 30 yd or more from his spawn, the rest at the merge, any under 35% | The video guide: the first carrier moves away, then is cured; held, it lapsed or was cured among others (0 of 7 first infections in four `6e62e1cd2` pulls cured away, `--guide`), on -50/75% healing for 12 s. A human picks his own spot. Held for the ooze spot itself (to `f094c7a60`), carriers kept 6-10 yd off it by marks or the spray lapsed. At 11 yd, 4 cures on `f6aff54e5` landed with a walker 9.1-9.7 yd off | The first not cured (old, Wowhead); cure at once; cure only on the ooze spot |
@@ -225,12 +222,11 @@ His ooze valve and door (shut all fight) lie past 45 yd and, placed, change none
 | Nitro Boosts only for an infected carrier whose walk outlasts its infection and a kiter its ooze can swing at | The user's call: only where the run decides a death; a 3 min cooldown | Every long walk; none (old) |
 | Slime Spray: step out of the cone | The script's cone and 2 yd boundary; the old stack onto his centre was inside it | Run through him |
 | Vile Gas: spread, others step away; a gassed kiter spends a defensive | Its carrier is confused for 6 s, in which the ooze closes 24 yd | Carrier runs 40 yd out |
-| Heroic: outer-slot and overflow holders keep out of his Vile Gas pick range in dodges and walks | With too few beyond it the gas lands on the melee pile or a tank, and he kills the raid off a confused one; a flood's warning stepped outer ranged 8-10 yd inward, slot walks cut across | The nearest clear spot, the straight walk |
+| Heroic: outer holders keep out of his Vile Gas pick range in dodges and walks | With too few beyond it the gas lands on the melee pile or a tank, and he kills the raid off a confused one; a flood's warning stepped outer ranged 8-10 yd inward, walks to a new place cut across | The nearest clear spot, the straight walk |
 | Heroic: melee and his tank dodge inside his pick range before anywhere else | An explosion's marks sent the melee pile 15-19 yd out for 6-12 s, where a cast picked it and hit 8-14 | The nearest clear spot |
 | A melee carrier dodges like ranged, not back to him | Its job is the Big Ooze on the kite ring: on `42a171ef9` 61 of 323 melee carrier dodges at 25H ran 15+ yd back to within 12 yd of him, ranged none (`--dodges`) | Melee keep within 9 yd of him, then inside his pick range |
-| A healer or ranged on the other ring goes home once its own ring has a usable free slot, every difficulty | A swapped slot stuck long after the flood moved on (25H ranged on inner slots a fifth of their time on `fbd076c73`), leaving fewer than 8 beyond his pick range; at 25N healers swapped in by the first flood stayed inside all fight (bot healers outside 59% of the time on `f094c7a60`) | Keep any held slot still usable (normal, to `f094c7a60`) |
-| Healers placed before ranged, taking a ranged's slot on their ring (a caster's first) before the other ring | Ranged kept the dry outer slots, so a healer a flood moved inside found none to go home to and swapped inner slots every few hundred ms (25N `healers out` failing 9 of 30 pulls on `f6aff54e5`); on heroic the ranged it displaces take overflow spots, still beyond Vile Gas's pick range | Ranged keep their slots (old) |
-| Heroic: an outer-ring healer or ranged with no outer slot takes an overflow spot just past his pick range, in the widest gap | The user's call: 14 share 13 outer slots and a flood or Big Ooze takes 5-9, so casts with fewer than 8 beyond picked the melee pile or the stack (22 deaths in 4 casts on `98994c87b`, about 21 in 5 on `6e1e78f04`); a gas there catches one neighbour, not 10 | An inner slot or the stack (old); a fixed third ring at 16.5 yd, never 9.5 yd from the outer slots |
+| A bot keeps its place, one a dodge ends on included, until a flood, puddle or the range takes it | The user's call: at 25H on `9aed8c1b4` ranged walked 29% of the fight and healers 27%, only 5-8% of it a dodge: 145 walks back after a dodge a pull, 11 yd each, and 105 swaps between the outer ring and its overflow. At 25N every ranged on an inner slot was placed anew each 200 ms refresh, 1500 changes a pull | Fixed slots, walked back to after each dodge (old) |
+| A place where the next flood lands costs 15 yd more | Floods move counter-clockwise, so the quarter that just dried stays dry 75 s; 45% of 25H walks out of a flood on `9aed8c1b4` ended in the one flooding next | The nearest dry place (old) |
 | The kiter kites a Big Ooze on it within 15 yd before walking to a loose one, and its dodges clear that ooze | The pickup walk and a dodge ignoring the towed ooze let it catch the kiter: a pull's first tank kiter death came from the ooze it was kiting in 5 of 6 such pulls on `6e1e78f04`, 3 of 3 on `98994c87b`, 7 of 10 on `0f8518b8e` | Pick up whatever the towed ooze does |
 | Main tank drags him back past 4.5 yd | His 10.8 yd reach keeps him where the pull left him | No drag |
 | The main tank hands the kite duty back once the other tank is free, unless a Big Ooze is on it | A flick onto the assist tank at the pull made the main tank the kiter for the whole fight: a kiter's generic taunts are blocked, so the flagged main tank never took him back | Keep any tank kiter |
@@ -253,7 +249,7 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
   multiplier). The taunt hits the immune level after four taunts inside 15 s of each other. `--grabs`
   gives the share on the kiter and who took the rest.
 - Sticky Ooze's slow has no mechanic, so only a Death Knight's Anti-Magic Shell keeps it off a kiter. A
-  paladin walking to free the kiter leaves its slot, a healer its heal reach, and with no clear point 25
+  paladin walking to free the kiter leaves its place, a healer its heal reach, and with no clear point 25
   or 28 yd from the kiter stays put. The shell a wading Death Knight spends isn't there for a
   4-stack ooze. A wade can find no leg at all (every point a puddle or past the ooze); the kiter then stands
   in the flood, which its dodge no longer sees. A damage dealer kiter's pick-up walk ignores floods its
@@ -265,11 +261,8 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
 - A carrier's walk still crosses the raid; those within 10 yd step off its Little Ooze after the first tick.
 - Call of the Elements can drop a Cleansing Totem again; it pulses until the next tick replaces it (only
   with the opt-in `cleansing` water totem strategy).
-- On normal, and on heroic with no overflow spot clear, overflow ranged and healers stand in the stack and
-  overflow hunters get no stand: a third ring would sit in the kite ring's aura, and 19 slots hold 6
-  healers and 13 ranged.
-- An overflow spot keeps 9.75 yd off other stands only while the gaps allow, so a gas on it can catch an
-  outer neighbour.
+- At 25H a flood and a Big Ooze near the ring leave too little room for 8.75 yd each, so a gas can
+  catch a neighbour or two.
 - A loose Big Ooze past taunt range stays on its victim while a Big Ooze on the kiter is within 15 yd of
   the kiter.
 - On heroic the kiter, 36 yd out, is a Vile Gas target, and its ooze still catches it in the 6 s of
@@ -287,11 +280,8 @@ None: `rf.nitro`, `rf.spitefulfury` and the skull icon write are gone.
   infection, its Little Ooze then spawning where it fell.
 - An explosion can leave no spot inside his pick range clear of every mark (about a fifth of melee dodges
   replayed on `fbd076c73`'s marks); those melee still step out of it, where a gas can pick them.
-- On heroic at 25, 14 healers and ranged share 13 outer slots; a flood and a Big Ooze near the ring
-  leave 6-9 usable. Overflow spots take the rest, but a flood or Big Ooze covering that side too sends
-  them inside his pick range, where a cast with fewer than 8 beyond it can land on the melee pile.
-- A flood can tick from a ground stalker the scan saw warned but never flooding, so slots, dodges and
-  kite legs treat it as dry: in 4 of 30 25H pulls on `5d8570dba` a ranged held an outer slot 18.5-24 yd
+- A flood can tick from a ground stalker the scan saw warned but never flooding, so places, dodges and
+  kite legs treat it as dry: in 4 of 30 25H pulls on `5d8570dba` a ranged stood 18.5-24 yd
   from it, and icch21's kiter waded in under 10 stacks. Cause unknown; traces carry no stalker auras.
 - With no ring point in the first carrier's reach clear of hazards and the spray, the fallback at its
   bearing can still sit in a flood or across the spray.
@@ -311,38 +301,43 @@ Scenario `icc-rotface` ([raid test runs](../../systems/raid-test-runs.md)): the 
 **Done** when, on one build, every pool of roster designs A, B and C has a valid pull and 8 of 10 per design
 are clean: a kill with at most 5 deaths. 25N passes on `e01f91cf8` (clean A 9, B 10, C 10), `fbd076c73`
 and `0f8518b8e` (A 10, B 9, C 10 on both), `98994c87b`, `6e1e78f04`, `42a171ef9`, `6e62e1cd2`,
-`f1cd37a61`, `f094c7a60`, `f6aff54e5`, `2ecfc013c`, `5d8570dba` and `347e9b710` (A 10, B 10, C 10 on
-all ten) and `852104884` (A 10, B 10, C 9); 25H on `f6aff54e5` (A 9, B 9, C 9), `5d8570dba` (A 9, B 8,
-C 10) and `347e9b710` (A 8, B 10, C 9), not before (`6e62e1cd2`: A 7, B 6, C 9; `f1cd37a61`: A 4, B 2,
-C 9; `f094c7a60`: A 5, B 9, C 4) nor on `f12edcb70` (A 9, B 7, C 9) and `852104884` (A 8, B 7, C 9).
+`f1cd37a61`, `f094c7a60`, `f6aff54e5`, `2ecfc013c`, `5d8570dba`, `347e9b710` and `9aed8c1b4` (A 10, B 10,
+C 10 on all eleven) and `852104884` (A 10, B 10, C 9); 25H on `f6aff54e5` (A 9, B 9, C 9), `5d8570dba`
+(A 9, B 8, C 10), `347e9b710` (A 8, B 10, C 9) and `9aed8c1b4` (A 10, B 10, C 9), not before
+(`6e62e1cd2`: A 7, B 6, C 9; `f1cd37a61`: A 4, B 2, C 9; `f094c7a60`: A 5, B 9, C 4) nor on `f12edcb70`
+(A 9, B 7, C 9) and `852104884` (A 8, B 7, C 9).
 
-**Baseline** `347e9b710`, 30 pulls each, all kills. 25N: 31 deaths (A 11, B 10, C 10), 22 to Big Ooze
-melee (17 pulls), 8 to his melee in the first second, 1 to an explosion. 25H: 86 deaths (A 35, B 25,
-C 26); by cause Big Ooze melee 41 (23 pulls), Vile Gas 17, his melee 15 (10 pulls), explosion 4,
-Radiating Ooze 4, Mutated Infection 3, Weak Radiating Ooze 2. `--guide`, pulls passing of 30 at 25H /
-25N: lust, healers out, kite, sacrifice, infected defensive, kiter freedom and nitro 30 / 30; first cure
-28 / 30 (98% / 100% of first infections); merge 29 / 30 (95% / 98% of infections); carrier freedom 28 /
-30 (4 of 6 / 2 of 2 slowed carriers freed); kiter freedom 4 of 4 25H slows freed.
+**Baseline** `9aed8c1b4`, 30 pulls each, all kills, median 4:15 at 25N, 3:56 at 25H. 25N: 22 deaths (A 6,
+B 8, C 8), 17 to Big Ooze melee (14 pulls), 5 to his. 25H: 33 deaths (A 11, B 3, C 19, 10 of them
+icch24's): Big Ooze melee 14 (11 pulls), Vile Gas 7, his melee 6 (3 pulls), explosion 4, flood 1,
+Radiating Ooze 1. `--guide`, pulls passing of 30 at 25H / 25N: lust, healers out, kite, kiter freedom,
+merge (97% / 99% of infections) and nitro 30 / 30; first cure 30 / 27 (77 of 77, 86 of 89 first
+infections); infected defensive, sacrifice and carrier freedom 29 / 30. `--walks`, share of the living
+time spent walking at 25H / 25N: ranged 28.7% / 27.8%, healers 27.2% / 22.3%, melee 12.2% / 11.5%, tanks
+40.0% / 39.7%; place changes a pull 151 / 1496; walks out of a flood ending where it floods next 45% /
+25%; kiter with no healer in 40 yd 3.2% / 3.1%.
 
 **Open**, ranked:
 
-1. A new Big Ooze's opening swing, from cures beside the live Big Ooze and from births in the raid after
-   lapses (Known gaps); `--guide` `merge` and `--births` judge them. Merge misses on `347e9b710`: 25H 25
-   of 476 infections ending while a Big Ooze lived, 25N 8 of 354; of 25H's, 15 low cures under 35%, 8
-   lapses, one Divine Shield purge, one cure. Carrier re-aims at a moving ooze wait out the move lock (median
-   3.1 s at 25H).
-2. His melee: in the first seconds on melee or a healer (DC engages from 27 yd), on confused tanks, and
+1. Walking: the kept places should halve it. Replayed on the baseline's traces they give ranged 13% and
+   healers 12% at 25H, 11% and 10% at 25N, before the 1.5-2% spent carrying an ooze.
+2. A new Big Ooze's opening swing, from cures beside the live Big Ooze and from births in the raid after
+   lapses (Known gaps); `--guide` `merge` and `--births` judge them. Carrier re-aims at a moving ooze wait
+   out the move lock (median 3.1 s at 25H on `347e9b710`).
+3. Vile Gas at 25H, casts hitting two or more (Known gaps).
+4. His melee: in the first seconds on melee or a healer (DC engages from 27 yd), on confused tanks, and
    on the raid once both tanks are dead (`--tanks`).
-3. The kiter caught by the ooze it kites: a heroic flood's stacks while it wades, Sticky Ooze's slow, a
+5. The kiter caught by the ooze it kites: a heroic flood's stacks while it wades, Sticky Ooze's slow, a
    flood the scan never saw (Known gaps), and after a tank kiter's death the damage dealer kiters
    (`--kiterdeaths`).
-4. Vile Gas at 25H, 17 deaths on `347e9b710`, casts hitting two or more beside the overflow spots (Known
-   gaps).
-5. A flood-slowed carrier left unfreed: a paladin carrier's Hand spent on another carrier (Known gaps).
+6. First cure at 25N; a flood-slowed carrier left unfreed: a paladin carrier's Hand spent on another
+   carrier (Known gaps).
 
-**Next pulls should show:** `first cure` passing every pull, no first carrier walking on to a dropped
-point or off its point once its cure duty stands, and no mark dodge parked within 12 yd of its point;
-`kiter freedom` and `merge` holding (25H 4 of 4, 95%); 25H A clean 8 or more.
+**Next pulls should show** (`--walks`, `--vilegas`, `--guide`): ranged and healers walking about 15% at 25H
+and 13% at 25N; about 80 place changes a pull at either size, no bot trading two places; at most 20% of
+walks out of a flood ending where it floods next; at most 2.45 players hit a gas cast; the kiter without a
+healer in 40 yd no more than 3% of the time; `healers out`, `first cure` and `merge` holding; median kills
+near 3:47 at 25H and 4:04 at 25N, since a ranged deals about half its damage while walking.
 
 ## What a trace answers
 
@@ -359,10 +354,10 @@ point or off its point once its cure duty stands, and no mark dodge parked withi
 | `rf.shield` | player → bot | The shield duty before a merge that makes a new Big Ooze, the player itself for its own button; `0` released |
 | `rf.curewalk` | per bot | The carrier a curer walks to, `none` |
 | `rf.carrierfreedom` | carrier → bot | The bot due to free a slowed carrier, the carrier itself for its own button; `0` released |
-| `rf.slot` | per bot | 1-6 inner, 7-19 outer, 20 the stack, 21 an overflow spot; `0` released |
+| `rf.place` | per bot | `<why> <bearing> <yards>` from his spawn: `start`, `back` (after a duty), `flood`, `sticky`, `range` (what took the last one), `crowd`, or kept without a walk, `dodge` (where one ended) and `here` (where it stood); `none` released. Builds to `9aed8c1b4` wrote `rf.slot` |
 | `rf.flood` | raid | The flooding quadrant counter-clockwise from east, 1-4; `0` none |
 | `rf.oozespot` | raid | The ooze spot's quadrant, 1-4; `0` no merge pending |
-| `rf.dodge` | per bot | `<hazard> <branch> <yards>`, hazard `spray`, `mark`, `sticky`, `flood`, `gas`, `burst`, `ooze`, `little`, `stray`, branch `move`, `out`, `in`, `tight` or `cross`; `hold`, `<hazard> none`, `<hazard> locked`, `pinned` |
+| `rf.dodge` | per bot | `<hazard> <branch> <yards>`, hazard `spray`, `mark`, `sticky`, `flood`, `gas`, `burst`, `ooze`, `little`, `stray`, branch `place`, `stay`, `move`, `out`, `in`, `tight` or `cross`; `hold`, `<hazard> none`, `<hazard> locked`, `pinned` |
 | `rf.defensive` | per tank or kiter | The ladder's pick, `idle` outside a window |
 | `rf.humancall` | per sender | The button a human tank was told to press |
 | `rf.vilegas` | event | Heroic: the victim of each cast, `txt` the spell id |
@@ -377,8 +372,9 @@ target by role, the kiter, its duty, its freedom),
 opening swing with its new holder's casts on it in the 8 s before; casts on Big Oozes but the kiter's),
 `--carriers` (merge walks, cure, shield and carrier freedom duties, cure walks), `--dodges` (dodges by
 hazard and branch, per bot; carriers' of 15+ yd by role and those ending within 12 yd of him),
-`--spread` (floods, ooze spot, slots, time on the other ring and on overflow spots, the healers' own ring
-outer with three or more healers), `--vilegas` (each cast's victim, players beyond his
+`--spread` (floods, ooze spot, each bot's places), `--walks` (per role the share of its living time spent
+walking, by what the walk was for; place changes by reason; walks out of a flood, those ending where it
+floods next; the kiter's time with no healer in 40 yd), `--vilegas` (each cast's victim, players beyond his
 pick range, players hit, `short` under 3 / 8, `marks` while explosion marks fly, `died` up to the next
 cast; gas deaths, deaths to his melee while a tank was confused), `--bursts` (each explosion: melee beyond
 his pick range 2 and 6 s after the marks, their mark dodges by branch), `--tanks` (his time by target, the

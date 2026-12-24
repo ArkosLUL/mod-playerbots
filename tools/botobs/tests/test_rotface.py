@@ -107,10 +107,10 @@ def pull(boss: str = "rotface", diff: int = 3) -> list[dict]:
         note(13000, ARCANE, "rf.dispel", str(MEND)),
         note(13500, ARCANE, "rf.dispel", "0"),
         note(100, MEND, "rf.carrier", "none"),
-        # The flood moves on, Arcane's outer slot floods and it takes another.
-        note(100, ARCANE, "rf.slot", "7"),
-        note(100, MEND, "rf.slot", "1"),
-        note(9000, ARCANE, "rf.slot", "12"),
+        # The flood moves on, Arcane's place floods and it takes another.
+        note(100, ARCANE, "rf.place", "start 14 21"),
+        note(100, MEND, "rf.place", "start 30 12"),
+        note(9000, ARCANE, "rf.place", "flood 300 19"),
         note(8000, 0, "rf.flood", "1"),
         note(33000, 0, "rf.flood", "2"),
         note(4000, 0, "rf.oozespot", "3"),
@@ -294,48 +294,74 @@ class Spread(unittest.TestCase):
             "SPREAD\n"
             "  flood: NE@0:08.000, NW@0:33.000\n"
             "  ooze spot: SW@0:04.000, none@0:40.000\n"
-            "  on the other ring: ranged on inner slots 0.0 s, healers on outer slots 0.0 s; "
-            "on overflow spots 0.0 s\n"
             "\n"
-            "  rf.slot per bot, each slot it held\n"
-            "    Arcane          outer 7@0:00.100, outer 12@0:09.000\n"
-            "    Mend            inner 1@0:00.100\n"))
+            "  the places each bot was given: why, bearing, yards from his spawn\n"
+            "    Arcane          start 14 21@0:00.100, flood 300 19@0:09.000\n"
+            "    Mend            start 30 12@0:00.100\n"))
 
-    def test_time_on_the_other_ring(self):
-        records = pull() + [note(5000, ARCANE, "rf.slot", "2"), note(30000, MEND, "rf.slot", "8")]
-        self.assertEqual(rf.other_ring_ms(load(records)), (4000, 30000))
-
-    def test_three_bot_healers_count_the_inner_ring_as_the_other(self):
-        records = pull() + [note(5000, ARCANE, "rf.slot", "2"), note(30000, MEND, "rf.slot", "8")]
-        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
-                                 {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 0}]
-        trace = load(records)
-        self.assertTrue(rf.healers_out(trace))
-        self.assertEqual(rf.other_ring_ms(trace), (4000, 29900))
-        self.assertIn("healers on inner slots 29.9 s", printed(rf.show_spread, trace))
-
-    def test_a_human_healer_counts_and_normal_mode_puts_them_out_too(self):
-        records = pull()
-        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
-                                 {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 1}]
-        self.assertTrue(rf.healers_out(load(records)))
-        records = pull()
-        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0}]
-        self.assertFalse(rf.healers_out(load(records)))
-        records = pull(diff=1)
-        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
-                                 {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 0}]
-        self.assertTrue(rf.healers_out(load(records)))
-
-    def test_slot_names(self):
+    def test_older_builds_name_their_slots(self):
+        records = [rec for rec in pull() if rec.get("k") != "rf.place"] + [
+            note(100, ARCANE, "rf.slot", "7"), note(9000, ARCANE, "rf.slot", "21"), note(9500, ARCANE, "rf.slot", "0")]
+        self.assertEqual(rf.place_rows(load(records)), {ARCANE: [(100, "slot", "outer 7"), (9000, "slot", "overflow")]})
         self.assertEqual([rf.slot_name(value) for value in ("0", "6", "19", "20", "21")],
                          ["released", "inner 6", "outer 19", "stack", "overflow"])
 
-    def test_time_on_overflow_spots(self):
-        records = pull() + [note(5000, ARCANE, "rf.slot", "21"), note(30000, MEND, "rf.slot", "21")]
-        trace = load(records)
-        self.assertEqual(rf.overflow_ms(trace), 4000 + 30000)
-        self.assertIn("; on overflow spots 34.0 s\n", printed(rf.show_spread, trace))
+    def test_changes_skip_the_first_place_and_a_repeat(self):
+        rows = {ARCANE: [(100, "start", "14 21"), (9000, "flood", "300 19"), (12000, "back", "300 19"),
+                         (15000, "dodge", "290 19")]}
+        self.assertEqual(rf.place_changes(rows), {"flood": 1, "dodge": 1})
+
+    def test_healers_out_counts_humans_on_every_difficulty(self):
+        records = pull()
+        records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0}]
+        self.assertFalse(rf.healers_out(load(records)))
+        for diff in (1, 3):
+            records = pull(diff=diff)
+            records[0]["roster"] += [{"g": 7307, "n": "Hymn", "r": "heal", "c": "priest", "h": 0},
+                                     {"g": 7308, "n": "Psalm", "r": "heal", "c": "priest", "h": 1}]
+            self.assertTrue(rf.healers_out(load(records)))
+
+
+def walk_pull() -> list[dict]:
+    def order(when: int, mover: str, x: float, y: float) -> dict:
+        return {"t": when, "e": "move", "g": ARCANE, "k": "point", "x": x, "y": y, "ok": 1, "by": mover}
+
+    def where(when: int, x: float, y: float) -> dict:
+        shot = snap(when, AEGIS)
+        for row in shot["u"]:
+            if row[0] == ARCANE:
+                row[1], row[2] = x, y
+        return shot
+
+    return [rec for rec in pull() if rec["e"] != "snap" and rec.get("k") != "rf.dodge"] + [
+        where(8000, 20.0, 0.0),
+        order(8100, "icc rotface dodge", 0.0, 20.0), note(8100, ARCANE, "rf.dodge", "flood move 9"),
+        where(8500, 18.0, 3.0), where(9000, 0.0, 20.0),
+        order(9100, "icc rotface stand", 10.0, -17.0),
+        where(9500, 2.0, 10.0),
+        order(9600, "icc rotface dodge", 4.0, 5.0), note(9600, ARCANE, "rf.dodge", "gas move 5"),
+        where(10000, 4.0, 5.0),
+        order(10100, "icc rotface stand", 10.0, -17.0),
+        where(10500, 6.0, 0.0), where(11000, 6.0, 0.0)]
+
+
+class Walks(unittest.TestCase):
+    def test_each_step_counts_for_its_order(self):
+        rows = rf.walk_rows(load(walk_pull()))
+        self.assertEqual(rows["alive"]["ranged"], 6000)
+        self.assertEqual(rows["walk"], {("ranged", "dodge flood"): 1000, ("ranged", "new place: flood"): 500,
+                                        ("ranged", "dodge gas"): 500, ("ranged", "back after a dodge"): 500})
+        self.assertEqual(rows["changes"], {"flood": 1})
+        self.assertEqual(rows["flood"], (1, 1))
+
+    def test_section(self):
+        text = printed(rf.show_walks, load(walk_pull()))
+        self.assertIn("  ranged walking 41.7% of its living time: dodge flood 16.7, new place: flood 8.3, "
+                      "dodge gas 8.3, back after a dodge 8.3\n", text)
+        self.assertIn("  tank   walking 0.0% of its living time: never\n", text)
+        self.assertIn("  place changes: 1 (flood 1); stayed where a dodge or a wait ended: 0\n"
+                      "  walks out of a flood: 1, 1 ending where it floods next\n"
+                      "  kiter with a Big Ooze on it and no healer within 40 yd: 0.0% of 3 s\n", text)
 
 
 class Births(unittest.TestCase):
@@ -857,7 +883,7 @@ class Banner(unittest.TestCase):
 
     def test_every_probe_the_pull_writes_counts(self):
         gone = rf.missing_probes(load(pull()))
-        for key in ("rf.target", "rf.kiter", "rf.bigooze", "rf.carrier", "rf.dispel", "rf.slot", "rf.flood",
+        for key in ("rf.target", "rf.kiter", "rf.bigooze", "rf.carrier", "rf.dispel", "rf.place", "rf.flood",
                     "rf.oozespot", "rf.dodge", "rf.vilegas", "rf.freedom", "rf.curewalk"):
             self.assertNotIn(key, gone)
 

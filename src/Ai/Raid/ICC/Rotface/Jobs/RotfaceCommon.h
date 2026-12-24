@@ -57,13 +57,7 @@ constexpr float RF_BOSS_SETTLED = 2.5f;
 constexpr float RF_DRAG_DISTANCE = 9.0f;
 
 constexpr float RF_INNER_RADIUS = 12.0f;
-constexpr uint8 RF_INNER_SLOTS = 6;
-constexpr float RF_INNER_OFFSET_DEG = 30.0f;
-constexpr float RF_OUTER_RADIUS = 21.5f;
-constexpr uint8 RF_OUTER_SLOTS = 13;
-constexpr float RF_OUTER_OFFSET_DEG = 180.0f / RF_OUTER_SLOTS;
-constexpr uint8 RF_SLOT_COUNT = RF_INNER_SLOTS + RF_OUTER_SLOTS;
-constexpr float RF_STACK_DISTANCE = 8.0f;
+constexpr float RF_PLACE_OUT = 21.5f;
 
 constexpr float RF_KITE_RADIUS = 36.0f;
 constexpr uint8 RF_KITE_POINTS = 36;
