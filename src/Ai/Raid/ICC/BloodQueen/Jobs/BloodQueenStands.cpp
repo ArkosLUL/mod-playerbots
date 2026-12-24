@@ -17,7 +17,6 @@
 #include "BloodQueenFear.h"
 #include "BloodQueenMindControl.h"
 #include "Creature.h"
-#include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
@@ -81,15 +80,7 @@ bool GroundNodeUsable(BqlState const& st, uint8 id)
 
 bool WalkOpen(BqlState const& st, Player* member, uint8 id)
 {
-    Position const from = member->GetPosition();
-    Position const& to = NodeSpot(id);
-    return std::none_of(st.shadows.begin(), st.shadows.end(),
-                        [&](Position const& shadow)
-                        {
-                            return shadow.GetExactDist2d(from) >= SHADOW_TRIGGER &&
-                                   shadow.GetExactDist2d(to) >= SHADOW_TRIGGER &&
-                                   EncounterHelpers::SegmentCrossesCircle(from, to, {shadow, SHADOW_TRIGGER});
-                        });
+    return IsWalkOpen(st, member->GetPosition(), NodeSpot(id));
 }
 
 uint8 Held(RaidObs::ObsGuidMap<uint8> const& map, ObjectGuid guid)
@@ -708,7 +699,7 @@ void UpdateStand(BqlState& st, Player* bot, Creature* queen)
     if (kind != StandKind::None && !shadowChecked && InShadow(st, spot, SHADOW_CLEAR))
         kind = StandKind::None;
 
-    stand.waits = kind != StandKind::None && IsBiteTargetWaiting(st, bot, stand.waits);
+    stand.waits = kind != StandKind::None && (IsBiteCalled(st, bot) || IsBiteTargetWaiting(st, bot, stand.waits));
     if (IsDutyBot(bot))
     {
         NoteDerived(bot, "bql.bitewait", stand.waits ? "1" : "0");
@@ -781,6 +772,7 @@ bool IsBqlMovementOwned(PlayerbotAI* botAI)
     if (!st)
         return false;
 
-    return HeldStand(botAI) || OnSideDuty(bot) || InShadow(*st, bot->GetPosition(), SHADOW_TRIGGER);
+    return HeldStand(botAI) || OnSideDuty(bot) || IsBiteCalled(*st, bot) ||
+           InShadow(*st, bot->GetPosition(), SHADOW_TRIGGER);
 }
 }

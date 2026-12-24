@@ -44,7 +44,6 @@ inline Position const ICC_BQL_TANK_SPOT(4630.709f, 2769.419f, 401.748f);
 constexpr float BQL_MIRROR_OFFSET = 1.5f;
 inline Position const ICC_BQL_PACT_SPOTS[] = {
     {4589.709f, 2769.419f, 400.137f}, {4589.709f, 2777.419f, 400.136f}, {4589.709f, 2761.419f, 400.137f}};
-constexpr uint8 BQL_PACT_SPOT_COUNT = sizeof(ICC_BQL_PACT_SPOTS) / sizeof(ICC_BQL_PACT_SPOTS[0]);
 
 inline Position const ICC_BQL_NODES[] = {
     {4608.709f, 2777.664f, 400.138f}, {4604.959f, 2771.169f, 400.136f}, {4612.459f, 2784.159f, 400.139f},

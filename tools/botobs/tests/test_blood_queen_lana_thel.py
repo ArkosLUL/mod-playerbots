@@ -121,12 +121,12 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(95000, MEND, "bql.kill", "1"),
         aura(100000, MEND, 70923, 1),
         note(100100, MEND, "bql.kill", "0"),
-        # One Pact: both bots walk to the first spot, then to the human, who carries none of the probes.
+        # One Pact: both bots walk to the meeting place, then to the human, who carries none of the probes.
         aura(20000, ARCANE, 71340),
         aura(20000, SHIV, 71340),
         aura(20000, ARKOS, 71340),
-        note(20100, ARCANE, "bql.pact", "spot 1"),
-        note(20100, SHIV, "bql.pact", "spot 1"),
+        note(20100, ARCANE, "bql.pact", "4603.7 2761.4"),
+        note(20100, SHIV, "bql.pact", "4603.7 2761.4"),
         note(23000, ARCANE, "bql.pact", "human"),
         note(23000, SHIV, "bql.pact", "human"),
         aura(24000, ARCANE, 71340, 1),
@@ -181,6 +181,7 @@ def pull(boss: str = "blood-queen-lana-thel") -> list[dict]:
         note(50, MEND, "bql.healskip", "0"),
         note(50, MEND, "bql.mirrorhealer", "1"),
         note(50, ARCANE, "bql.bitewait", "0"),
+        note(50, ARCANE, "bql.bitecall", "0"),
         note(50, MEND, "bql.groupspot", "none"),
         note(50, BULWARK, "bql.tankstand", "spot"),
         {"t": 160000, "e": "end", "out": "kill"},
@@ -344,6 +345,12 @@ class Bites(unittest.TestCase):
             (SHIV, 15000, 18000, [f"{MEND}", f"{ARCANE}"], "bit"),
             (MEND, 75000, 90000, [f"{AEGIS}"], "frenzy"),
         ])
+
+    def test_a_pick_handed_before_the_frenzy_counts_only_if_still_held_then(self):
+        records = [rec for rec in pull() if rec.get("k") != "bql.bite"] + [
+            note(8000, SHIV, "bql.bite", f"{ARKOS}"), note(9000, SHIV, "bql.bite", f"{ARCANE}"),
+            note(18100, SHIV, "bql.bite", "0")]
+        self.assertEqual([row["picks"] for row in bql.bite_rows(load(records))], [[f"{ARCANE}"], []])
 
     def test_a_damage_dealer_is_ranked_among_those_a_bite_could_take(self):
         records = pull() + [dealt(15400, (ARCANE, 300000), (ARKOS, 500000), (SHIV, 900000), (MEND, 1000))]
@@ -645,11 +652,66 @@ class Pact(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(bql.show_pact, load(pull())), (
             "PACT\n"
-            "  3 Pact member window(s): each member and the spots bql.pact noted for it\n"
+            "  3 Pact member window(s): each member and the places bql.pact noted for it\n"
             "\n"
-            "     0:20.000   0:04.000  Arcane  spot 1 -> human\n"
-            "     0:20.000   0:04.000  Shiv  spot 1 -> human\n"
+            "     0:20.000   0:04.000  Arcane  4603.7 2761.4 -> human\n"
+            "     0:20.000   0:04.000  Shiv  4603.7 2761.4 -> human\n"
             "     0:20.000   0:04.000  Arkos human  -\n"))
+
+
+def meets() -> list[dict]:
+    return pull() + [
+        note(13500, ARCANE, "bql.bitecall", "1"),
+        note(18100, ARCANE, "bql.bitecall", "0"),
+        place(13400, (SHIV, 4600.0, 2750.0), (ARCANE, 4600.0, 2770.0)),
+        place(14400, (SHIV, 4600.0, 2750.0), (ARCANE, 4600.0, 2763.0)),
+        place(15000, (SHIV, 4600.0, 2750.0), (ARCANE, 4600.0, 2760.0)),
+        place(16000, (SHIV, 4600.0, 2757.0), (ARCANE, 4600.0, 2760.0)),
+        place(18000, (SHIV, 4600.0, 2757.0), (ARCANE, 4600.0, 2760.0)),
+        place(22000, (SHIV, 4600.0, 2763.0), (ARCANE, 4600.0, 2760.0), (ARKOS, 4600.0, 2761.0)),
+        {"t": 20500, "e": "dmg", "s": ARCANE, "d": MEND, "sp": 71341, "a": 5000},
+        {"t": 20500, "e": "dmg", "s": ARCANE, "d": SHIV, "sp": 71341, "a": 5000},
+        {"t": 21500, "e": "dmg", "s": SHIV, "d": MEND, "sp": 71341, "a": 5000},
+        {"t": 26500, "e": "dmg", "s": SHIV, "d": MEND, "sp": 71341, "a": 5000},
+    ]
+
+
+class Meets(unittest.TestCase):
+    def test_a_bite_reads_both_walks_the_target_from_its_call(self):
+        self.assertEqual(bql.meet_bites(load(meets())), [
+            {"biter": SHIV, "target": ARCANE, "start": 15000, "delay": 3000, "gap": 10.0, "yards": 7.0,
+             "lead": 1500, "target_yards": 10.0, "target_ms": 1600}])
+
+    def test_an_uncalled_target_is_read_from_the_frenzy(self):
+        records = [rec for rec in meets() if rec.get("k") != "bql.bitecall"]
+        row = bql.meet_bites(load(records))[0]
+        self.assertEqual((row["lead"], row["target_yards"], row["target_ms"]), (None, 0.0, 0))
+
+    def test_a_pact_counts_its_hits_on_players_outside_it(self):
+        self.assertEqual(bql.meet_pacts(load(meets())), [
+            {"start": 20000, "stop": 24000, "members": [ARCANE, SHIV, ARKOS], "hits": 2,
+             "places": ["4603.7 2761.4", "human"], "yards": 6.0}])
+
+    def test_a_pact_a_member_died_in_is_left_out(self):
+        records = meets() + [{"t": 21000, "e": "death", "g": SHIV, "killer": QUEEN}]
+        self.assertEqual(bql.meet_pacts(load(records)), [])
+
+    def test_section(self):
+        self.assertEqual(printed(bql.show_meets, load(meets())), (
+            "MEETS\n"
+            "  1 bot bite(s), 1 with the target called before it; 1 Pact(s); before: all of this mode's pulls when"
+            " no target walked and every Pact met 6 yd south of the centre\n"
+            "\n"
+            "    Frenzy to bite       p50 3.0 s, p90 3.0 s        before: p50 2.7 s, p90 5.4 s\n"
+            "    biter walked         7.0 yd a bite               before: 19.0 yd a bite\n"
+            "    target walked        1.6 s, 10.0 yd a bite       before: 0.0 s, 0.3 yd a bite\n"
+            "    Pact length          mean 4.0 s, p90 4.0 s       before: mean 3.3 s, p90 4.5 s\n"
+            "    Pact hits on others  2.0 a Pact                  before: 19.5 a Pact\n"
+            "\n"
+            "     0:15.000  Shiv bit Arcane after 3.0 s, 10.0 yd apart at the Frenzy, walked 7.0 yd; target called"
+            " 1.5 s before it, walked 1.6 s and 10.0 yd\n"
+            "     0:20.000  Pact of 3 for 4.0 s: 2 hit(s) on others, longest walk 6.0 yd, met at"
+            " 4603.7 2761.4 -> human\n"))
 
 
 def lane_walk(when: int, x: float, y: float, ok: int = 1, by: str = bql.SHADOWS_WALK) -> dict:

@@ -18,7 +18,9 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "SpellAuras.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -28,6 +30,12 @@ namespace
 {
 constexpr uint32 BITE_SAFE_HEALTH = 15000;
 constexpr float BITE_REACH = 3.0f;
+constexpr float BITE_MEET = 2.5f;
+static_assert(BITE_MEET < BITE_REACH, "a target beside its biter has to stand in its bite's reach");
+constexpr float BITE_SWAP_GAIN = 2.0f;
+constexpr int32 BITE_SETTLE_MS = 8000;
+constexpr int32 BITE_CALL_MS = 1000;
+constexpr int32 BITE_CUT_MS = 500;
 constexpr float BITE_AIM_NEAR = 5.0f;
 constexpr float BITE_AIM_STEP = 2.0f;
 constexpr float BITE_AIM_RISE = 2.5f;
@@ -77,22 +85,37 @@ uint8 BiteTier(BqlState const& st, Player* candidate)
     return tier;
 }
 
-int32 FrenzyLeftMs(Player* biter)
+int32 EssenceLeftMs(Player* member)
 {
-    Aura const* frenzy =
-        biter->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BQL_FRENZIED_BLOODTHIRST, biter));
-    return frenzy ? frenzy->GetDuration() : -1;
+    for (uint32 essence : {SPELL_BQL_ESSENCE, SPELL_BQL_ESSENCE_BITTEN})
+        if (Aura const* aura = member->GetAura(sSpellMgr->GetSpellIdForDifficulty(essence, member)))
+            return aura->GetDuration();
+
+    return -1;
 }
 
-int32 WalkMs(Player* biter, float distance)
+int32 FrenzyInMs(Player* member) { return IsFrenzied(member) ? 0 : EssenceLeftMs(member); }
+
+int32 BiteLeftMs(Player* biter)
 {
-    float const speed = biter->GetSpeed(MOVE_RUN);
+    uint32 const spellId = sSpellMgr->GetSpellIdForDifficulty(SPELL_BQL_FRENZIED_BLOODTHIRST, biter);
+    if (Aura const* frenzy = biter->GetAura(spellId))
+        return frenzy->GetDuration();
+
+    int32 const essence = EssenceLeftMs(biter);
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    return essence >= 0 && info ? essence + info->GetMaxDuration() : -1;
+}
+
+int32 WalkMs(Player* walker, float distance)
+{
+    float const speed = walker->GetSpeed(MOVE_RUN);
     return speed > 0.0f ? static_cast<int32>(std::max(0.0f, distance - BITE_REACH) / speed * IN_MILLISECONDS) : -1;
 }
 
 bool ReachesInFrenzy(Player* biter, float distance, int32 slackMs)
 {
-    int32 const left = FrenzyLeftMs(biter);
+    int32 const left = BiteLeftMs(biter);
     int32 const walk = WalkMs(biter, distance);
     return left >= 0 && walk >= 0 && left >= walk + slackMs;
 }
@@ -113,7 +136,7 @@ BiteHold HoldFor(BqlState const& st, Player* biter, Player* target, Creature* qu
     if (IsCarrier(biter) || biter->HasAura(SPELL_BQL_PACT))
         return BiteHold::None;
 
-    int32 const left = FrenzyLeftMs(biter);
+    int32 const left = BiteLeftMs(biter);
     int32 const walk = WalkMs(biter, biter->GetExactDist2d(target));
     int32 const room = left - walk - BITE_WALK_SLACK_MS - BITE_HOLD_MARGIN_MS;
     if (left < 0 || walk < 0 || room <= 0 || !IsAirSpread(st))
@@ -152,6 +175,118 @@ bool BiteCandidate(BqlState const& st, Player* member, Unit* victim)
     return member->IsAlive() && member != victim && member->GetGUID() != st.mainTank && !IsVampire(member) &&
            !IsMindControlled(member) && !IsCarrier(member) && !member->IsImmunedToDamage(SPELL_SCHOOL_MASK_NORMAL);
 }
+
+bool BitesSoon(Player* member)
+{
+    int32 const wait = FrenzyInMs(member);
+    return IsDutyBot(member) && wait >= 0 && wait <= BITE_SETTLE_MS;
+}
+
+Player* TargetOf(BqlState const& st, Player* biter)
+{
+    auto const itr = st.bite.find(biter->GetGUID());
+    return itr != st.bite.end() ? ObjectAccessor::GetPlayer(*biter, itr->second) : nullptr;
+}
+
+void SwapFarTargets(BqlState& st, std::vector<Player*> const& biters)
+{
+    std::vector<Player*> open;
+    std::vector<Player*> targets;
+    for (Player* biter : biters)
+        if (Player* target = IsFrenzied(biter) ? nullptr : TargetOf(st, biter))
+            if (!st.biteCall.count(target->GetGUID()))
+            {
+                open.push_back(biter);
+                targets.push_back(target);
+            }
+
+    for (bool swapped = true; swapped;)
+    {
+        swapped = false;
+        for (size_t i = 0; i < open.size(); ++i)
+            for (size_t j = i + 1; j < open.size(); ++j)
+            {
+                float const held = open[i]->GetExactDist2d(targets[i]) + open[j]->GetExactDist2d(targets[j]);
+                float const crossed = open[i]->GetExactDist2d(targets[j]) + open[j]->GetExactDist2d(targets[i]);
+                if (crossed + BITE_SWAP_GAIN > held)
+                    continue;
+
+                std::swap(targets[i], targets[j]);
+                swapped = true;
+            }
+    }
+
+    for (size_t i = 0; i < open.size(); ++i)
+        st.bite[open[i]->GetGUID()] = targets[i]->GetGUID();
+}
+
+bool WalksToBiter(BqlState const& st, Player* target)
+{
+    TankRole const role = RoleOf(st, target);
+    return IsDutyBot(target) && role != TankRole::Main && role != TankRole::Mirror;
+}
+
+void CallTargets(BqlState& st, std::vector<Player*> const& biters)
+{
+    std::unordered_set<ObjectGuid> called;
+    for (Player* biter : biters)
+    {
+        Player* target = TargetOf(st, biter);
+        if (!target || !WalksToBiter(st, target) || IsCarrier(biter) || st.biteHold.count(biter->GetGUID()))
+            continue;
+
+        float const distance = target->GetExactDist2d(biter);
+        int32 const spare = FrenzyInMs(biter) - std::max(WalkMs(target, distance), 0);
+        if (!st.biteCall.count(target->GetGUID()) && spare > BITE_CALL_MS)
+            continue;
+
+        called.insert(target->GetGUID());
+        if (spare > BITE_CUT_MS || distance <= BITE_MEET || !target->IsMovementPreventedByCasting())
+            continue;
+
+        if (PlayerbotAI* targetAI = GET_PLAYERBOT_AI(target))
+            targetAI->RequestSpellInterrupt();
+    }
+
+    std::vector<ObjectGuid> released;
+    for (ObjectGuid const& guid : st.biteCall)
+        if (!called.count(guid))
+            released.push_back(guid);
+
+    for (ObjectGuid const& guid : released)
+        st.biteCall.erase(guid);
+
+    for (ObjectGuid const& guid : called)
+        st.biteCall.insert(guid);
+}
+
+Player* BiterOf(BqlState const& st, Player* target)
+{
+    for (auto const& [biterGuid, held] : st.bite)
+        if (held == target->GetGUID())
+        {
+            Player* biter = ObjectAccessor::GetPlayer(*target, biterGuid);
+            return biter && biter->IsAlive() && IccSameInstance(target, biter) ? biter : nullptr;
+        }
+
+    return nullptr;
+}
+
+Position BesideOffVictim(Player* other, Creature* queen)
+{
+    Unit* victim = queen ? queen->GetVictim() : nullptr;
+    if (!victim || victim == other || other->GetExactDist2d(victim) > BITE_AIM_NEAR)
+        return other->GetPosition();
+
+    float const away = victim->GetAngle(other);
+    float const x = other->GetPositionX() + BITE_AIM_STEP * std::cos(away);
+    float const y = other->GetPositionY() + BITE_AIM_STEP * std::sin(away);
+    float const z = other->GetMapHeight(x, y, other->GetPositionZ() + 2.0f);
+    if (z <= INVALID_HEIGHT || std::fabs(z - other->GetPositionZ()) >= BITE_AIM_RISE)
+        return other->GetPosition();
+
+    return Position(x, y, z);
+}
 }
 
 void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members, Creature* queen)
@@ -160,7 +295,7 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
     std::vector<Player*> biters;
     std::unordered_map<ObjectGuid, Player*> biterByGuid;
     for (Player* member : members)
-        if (IsDutyBot(member) && IsFrenzied(member))
+        if (BitesSoon(member))
         {
             biters.push_back(member);
             biterByGuid[member->GetGUID()] = member;
@@ -224,7 +359,12 @@ void AssignBites(BqlState& st, Player* bot, std::vector<Player*> const& members,
     uint32 const now = getMSTime();
     for (Player* biter : biters)
         UpdateBiteHold(st, bot, biter, queen, now);
+
+    SwapFarTargets(st, biters);
+    CallTargets(st, biters);
 }
+
+bool IsBiteCalled(BqlState const& st, Player* target) { return st.biteCall.count(target->GetGUID()); }
 
 bool IsBiteTargetWaiting(BqlState const& st, Player* target, bool waiting)
 {
@@ -240,6 +380,25 @@ bool IsBiteTargetWaiting(BqlState const& st, Player* target, bool waiting)
     }
 
     return false;
+}
+
+bool IsBqlBiteCalled(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    return st && IsBiteCalled(*st, botAI->GetBot());
+}
+
+bool GetBqlBiteMeet(PlayerbotAI* botAI, Position& spot)
+{
+    Creature* queen = nullptr;
+    BqlState const* st = LiveState(botAI, &queen);
+    Player* bot = botAI->GetBot();
+    Player* biter = st && IsBiteCalled(*st, bot) ? BiterOf(*st, bot) : nullptr;
+    if (!biter || bot->GetExactDist2d(biter) <= BITE_MEET)
+        return false;
+
+    spot = st->pactPlaced && IsPactWalker(biter) ? st->pactPlace : BesideOffVictim(biter, queen);
+    return bot->GetExactDist2d(spot) > BITE_MEET;
 }
 
 bool IsBqlBiting(PlayerbotAI* botAI) { return IsBqlLive(botAI) && IsBiteDue(botAI->GetBot()); }
@@ -259,24 +418,13 @@ Player* GetBqlBiteTarget(PlayerbotAI* botAI)
 
 bool IsBqlBiteRush(Player* biter, Player* target)
 {
-    return FrenzyLeftMs(biter) >= 0 && !ReachesInFrenzy(biter, biter->GetExactDist2d(target), BITE_RUSH_SLACK_MS);
+    return BiteLeftMs(biter) >= 0 && !ReachesInFrenzy(biter, biter->GetExactDist2d(target), BITE_RUSH_SLACK_MS);
 }
 
 Position GetBqlBiteAim(PlayerbotAI* botAI, Player* target)
 {
     Creature* queen = nullptr;
     LiveState(botAI, &queen);
-    Unit* victim = queen ? queen->GetVictim() : nullptr;
-    if (!victim || victim == target || target->GetExactDist2d(victim) > BITE_AIM_NEAR)
-        return target->GetPosition();
-
-    float const away = victim->GetAngle(target);
-    float const x = target->GetPositionX() + BITE_AIM_STEP * std::cos(away);
-    float const y = target->GetPositionY() + BITE_AIM_STEP * std::sin(away);
-    float const z = target->GetMapHeight(x, y, target->GetPositionZ() + 2.0f);
-    if (z <= INVALID_HEIGHT || std::fabs(z - target->GetPositionZ()) >= BITE_AIM_RISE)
-        return target->GetPosition();
-
-    return Position(x, y, z);
+    return BesideOffVictim(target, queen);
 }
 }

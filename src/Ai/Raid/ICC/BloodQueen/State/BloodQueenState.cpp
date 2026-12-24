@@ -10,6 +10,7 @@
 
 #include "BloodQueenStateWrite.h"
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -29,6 +30,17 @@ bool InShadow(BqlState const& st, Position const& pos, float reach)
 {
     return std::any_of(st.shadows.begin(), st.shadows.end(),
                        [&](Position const& shadow) { return shadow.GetExactDist2d(pos) < reach; });
+}
+
+bool IsWalkOpen(BqlState const& st, Position const& from, Position const& to)
+{
+    return std::none_of(st.shadows.begin(), st.shadows.end(),
+                        [&](Position const& shadow)
+                        {
+                            return shadow.GetExactDist2d(from) >= SHADOW_TRIGGER &&
+                                   shadow.GetExactDist2d(to) >= SHADOW_TRIGGER &&
+                                   EncounterHelpers::SegmentCrossesCircle(from, to, {shadow, SHADOW_TRIGGER});
+                        });
 }
 
 bool IsAirSpread(BqlState const& st) { return st.phase != IccBqlPhase::Ground && !st.whirlDone; }

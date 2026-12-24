@@ -2,9 +2,9 @@
 
 Boss id 8, slug `blood-queen-lana-thel`, prefix `bql.` ([README](README.md)). Code: stem `BloodQueen`
 (`src/Ai/Raid/ICC/BloodQueen/`); nodes `icc bql` dodge, vampiric bite, carrier fear guard, swarming
-shadows, keeper ward, pact of darkfallen, tremor totem, tank stance, mass dispel, whirl defensive, whirl
-cover, tank defensive, anti fear, frenzy cc, taunt, brake, target, innervate, stand, redirect, heal
-spread; multipliers `icc bql brake`, `icc bql splash`, `icc bql anti fear totem guard`; damage hook
+shadows, keeper ward, pact of darkfallen, bite meet, tremor totem, tank stance, mass dispel, whirl
+defensive, whirl cover, tank defensive, anti fear, frenzy cc, taunt, brake, target, innervate, stand,
+redirect, heal spread; multipliers `icc bql brake`, `icc bql splash`, `icc bql anti fear totem guard`; damage hook
 `IccBqlDamageScript`. Core: `boss_blood_queen_lana_thel.cpp`.
 
 ## Mechanics
@@ -21,10 +21,10 @@ on players: centre to centre.
 | Blood Mirror 70821 | From 2.5 s, every 2.5 s: links her victim to the nearest other alive player within 39 yd, vampires included; the victim carries 70821, the linked player 70838 and takes each hit the victim took again in its school, only its own immunity counting (`SPELL_AURA_SHARE_DAMAGE_PCT`) | The off-tank stays next to the main tank, in stamina gear | Mirror tank stands on the main tank, everyone else held at the pull until it carries the link; with one tank player in the raid, a damage dealer is the mirror |
 | Delirious Slash 71623 (row 2091) | 10-12 s, then every 20-24 s: 50% weapon damage (heroic 75%) plus a 15 s bleed on the linked player within 10 yd plus both reaches, else her victim | Off-tank in stamina gear | Tank buttons under 40% |
 | Vampiric Bite 71726, hers | Once, at 15 s, on the highest-threat player who is no vampire and not her victim, the linked off-tank included: Essence of the Blood Queen 70867 (row 2082). It charges her to that player (effect 96); out of her victim's reach there, she walks back to stop 9.2 yd short of it | Bitten third on threat | Tanks but the main one, and a damage-dealer mirror, don't attack her until the first vampire exists; the planned first vampire stands behind her toward the centre, Misdirected onto (`bql.firstvampire`) |
-| Essence of the Blood Queen 70867, 70879 after a bite (rows 2082, 2087) | 75 s (25-man 60 s): +100% damage, heals 10% of damage done; 70871 sets threat ×0. It ends in Frenzied Bloodthirst 70877 (row 2083: 71474 on 25-man), 15 s (25-man 10 s), with pacify and silence (72649, 25-man 72650), a magic debuff a dispel takes off | Bite another player inside the window, never a healer: by damage done and distance, the first vampire as late as it can so the next Frenzy misses the Whirl | Each frenzied bot is handed a target (`bql.bite`) and bites by id, held so the pair's next Frenzy misses the air spread (`bql.bitehold`); Frenzy's pacify never dispelled (`dispel_whitelist`) |
+| Essence of the Blood Queen 70867, 70879 after a bite (rows 2082, 2087) | 75 s (25-man 60 s): +100% damage, heals 10% of damage done; 70871 sets threat ×0. It ends in Frenzied Bloodthirst 70877 (row 2083: 71474 on 25-man), 15 s (25-man 10 s), with pacify and silence (72649, 25-man 72650), a magic debuff a dispel takes off | Bite another player inside the window, never a healer: by damage done and distance, the first vampire as late as it can so the next Frenzy misses the Whirl | Each bot is handed a target 8 s before its Frenzy (`bql.bite`), who walks to it just before (`bql.bitecall`); it bites by id, held over an air spread (`bql.bitehold`); Frenzy's pacify never dispelled (`dispel_whitelist`) |
 | Vampiric Bite 70946, the vampire's (row 2084) | Melee range, not a vampire, physical: renews the biter's Essence, gives the target one; a target immune to it gets none and the biter stays frenzied. An override spell, never in the spellbook | As above | Cast by id: a name resolves to nothing; never at a player immune to physical damage |
 | Uncontrollable Frenzy 70923 | A Frenzy that runs out: a permanent charm with +100% damage; 70924 (25-man 73015, linked) adds immunity to fear and grips, +300% health (25-man +900%) and +1000% healing done; she kills them all if she evades | Mind controlled until killed (Wowhead) | One CC bot per victim (`bql.cc`), area damage held round it; one no bot can control for 2 s is killed (`bql.kill`) |
-| Pact of the Darkfallen 71340 | 20 s, then every 30 s (5 s after landing), on 2 players (25-man 3), never her victim, the linked off-tank or a frenzy victim, for 28 s. Every second 71341 hits the carrier and every unlinked ally within 10 yd of it, +10% each 5 s, +20% on heroic; it ends once every member stands within 5 yd of every other | Gather at a spot picked in advance, in the middle | Members walk to the latched Pact spot (`bql.pact`), or to a human member who doesn't come; stands keep 12 yd off it; a paladin's Aura Mastery, or Divine Sacrifice where the Whirls spare it (`bql.pactcover`) |
+| Pact of the Darkfallen 71340 | 20 s, then every 30 s (5 s after landing), on 2 players (25-man 3), never her victim, the linked off-tank or a frenzy victim, for 28 s. Every second 71341 hits the carrier and every unlinked ally within 10 yd of it, +10% each 5 s, +20% on heroic; it ends once every member stands within 5 yd of every other | Gather at a spot picked in advance, in the middle | Members meet where their longest walk is shortest (`bql.pact`), or at a human member who doesn't come; a paladin's Aura Mastery, or Divine Sacrifice where the Whirls spare it (`bql.pactcover`) |
 | Swarming Shadows 71264 → 71265 | 30 s, then every 30 s (20 s after landing), on a random player not her victim, the off-tank, a Pact member or a frenzy victim: a 2 s warning, then a Swarming Shadows 38163 at its feet every 0.5 s for 6 s, each living 90 s (80 s on 25-man) and hitting 71268 (row 2213) within 4 yd every second; the carrier takes 71277 (row 2214). On 25-man the one 20 s after landing opens about 1.5 s before the next Incite Terror, so every later fear lands on its carrier as the trail starts | Run to the edge of the room, never near the Pact spot; back once the trail ends | The carrier walks a wall lane (`bql.curve`); everyone else dodges, nodes near a shadow are re-dealt (`bql.dodge`), bite, Pact and stand walks detour (`bql.detour`) |
 | Twilight Bloodbolt 71818 (row 2109) | 15-25 s, then every 10-15 s, retried every 5 s while she flies, so the first after a landing comes 4-5 s after touchdown, on 2 players (25-man 4) not her victim, the off-tank, Pact or frenzy; 15 yd/s missile, then Bloodbolt Splash 71447 (row 2086) within 6 yd | 6 yd spread, melee in 2-3 small stacks | 7.5 yd lattice, melee in up to 5 groups |
 | Air phase | 124 s (25-man 127 s): passive, she runs to (4595.71, 2769.42), casts Incite Terror 73070 there (instant, a 4 s magic fear within 99 yd, no difficulty row), takes off 2.5 s later to 22 yd up at 4.5 yd/s, then Bloodbolt Whirl. The next comes 120 s (25-man 100 s) after she reaches the centre | Priests Fear Ward themselves, then Mass Dispel; Tremor Totem; tanks stay put | Priests ward themselves from 8 s before the walk, but for a keeper (`bql.wardkeeper`); each shaman drops Tremor Totem where its party stands, pulsing just after the fear (`bql.tremor`); a shadows carrier whose trail outlasts her walk spends its own fear guard, else takes the keeper's ward; free priests Mass Dispel the feared, a carrier first (`bql.massdispel`); the main tank holds the tank spot |
@@ -53,12 +53,13 @@ either side of north.
   25 yd of the centre, so a shadow on the inner lane misses it, plus
   three of its points on the dais edge 33-35 yd north, outside the lanes' ends and 8.3 yd or more off
   them: (4627.46, 2758.18) on the dais, (4627.46, 2784.16) on its slope, (4623.71, 2751.68) on the bowl,
-  each with a straight bot path from the centre. The 30 ground nodes keep 12 yd off the first Pact spot:
+  each with a straight bot path from the centre. The 30 ground nodes keep 12 yd off the first fixed Pact spot:
   20 are in caster reach of her ramp spot, 14 in heal reach of the tank spot too. The rest are air nodes.
   A ground node within 7.5 yd of a live group spot is given up: her latch moves the spots onto nodes 1,
   3, 28 and 29.
-- **Pact spots**: 6 yd south of the centre, then 8 yd either side when a shadow fouls it. Not on the
-  medallion: still in the middle, and the lattice keeps three more caster and four more healer nodes.
+- **Pact places**: a 4 yd lattice within 28 yd of the centre (149 points, `PickPactPlace`), a point
+  taken only on floor within 2.5 yd of 400.14. The three fixed spots, 6 yd south of the centre and 8 yd
+  either side of that, set the limit on hits and stand in when no point passes.
 - **Lanes**: arcs of 35.5 and 30.5 yd round the centre, 40 degrees either side of north round the south
   end, a point every 5 yd: a horseshoe, so three live trails fit.
 - **Melee groups**: 7.5 yd from her latched spot, behind her, then 60 and 120 degrees either side in that
@@ -138,23 +139,37 @@ either side of north.
   passes the group spots' floor test, kept while she stands off her latch until she latches again or
   the plan changes, and holds Mirror Image, Army of the Dead, Feign Death, Fade,
   Invisibility, Vanish, Feint, Soulshatter and Cower.
-- **Bites** (`bql.bite`): each frenzied bot is handed the damage dealer with the most damage done on
-  her this pull (pets and charms counted, `IccBqlDamageScript`), nearest on a tie, then the nearest tank
-  she isn't on or damage-dealer mirror, then the nearest healer, who gains nothing from it, never her
-  victim or the main tank, nobody another biter holds, no vampire, mind control, shadows carrier or
-  player immune to physical damage; anyone under 15k health (a bite hits up to 11.8k) after those, and
-  last, nearest first in the same order, anyone it can't reach within 3 yd at run speed with 1.5 s of
-  its Frenzy to spare. A held target it can no longer reach in the Frenzy left is handed again by that
-  order. It cancels Ice Block, walks within 3 yd and bites by id, aiming 2 yd past a target within 5
-  yd of her victim, away from the victim: aimed at the mirror tank itself, a biter overran it, stood
-  nearer the main tank and took Blood Mirror (icch16 on `eb505e4c1`). A bot handed to a frenzied
-  bot that holds no bite (`bql.bitehold` `0`) and stands over 3 yd from it pauses its stand walk,
-  stopping one under way, until bitten or handed on (`bql.bitewait`); dodges, the Pact and its own
-  trail still move it.
+- **Bites** (`bql.bite`): from 8 s before its Essence runs out each bot is handed the damage dealer with
+  the most damage done on her this pull (pets and charms counted, `IccBqlDamageScript`), nearest on a
+  tie, then the nearest tank she isn't on or damage-dealer mirror, then the nearest healer, who gains
+  nothing from it, never her victim or the main tank, nobody another biter holds, no vampire, mind
+  control, shadows carrier or player immune to physical damage; anyone under 15k health (a bite hits up
+  to 11.8k) after those, and last, nearest first in the same order, anyone it can't reach within 3 yd at
+  run speed with 1.5 s of its Frenzy to spare. A held target it can no longer reach in the Frenzy left
+  is handed again by that order. Two biters not yet frenzied trade targets not yet called whenever that
+  shortens the two walks by 2 yd or more together: the same players get bitten. It cancels Ice Block,
+  walks within 3 yd and bites by id, aiming 2 yd past a target within 5 yd of her victim, away from the
+  victim: aimed at the mirror tank itself, a biter overran it, stood nearer the main tank and took Blood
+  Mirror (icch16 on `eb505e4c1`).
+- **Meeting the biter** (`bql.bitecall`, `icc bql bite meet`): a bot target is called once the biter's
+  Frenzy is no further off than the target's run to 3 yd plus 1 s, fights on until then, and has a cast
+  still running broken at the run plus 0.5 s. It walks within 2.5 yd of the biter, by the same aim off
+  her victim, and stays there attacking or healing until bitten; one already that near doesn't walk.
+  Meanwhile the biter fights on, and walks too once frenzied. Not called, so walked to: a human, the
+  mirror tank, and the target of a biter that carries shadows or holds its bite.
+  - Target dead, a carrier, immune, a vampire or mind controlled: the biter is handed the next one, who
+    is called at once.
+  - Target feared: the pair holds; it walks on once free, the biter comes once frenzied.
+  - Target in a Pact: it meets the Pact first, the biter coming once frenzied. Biter in one: the target
+    walks to the Pact's place.
+  - A shadow across every way: the target stops where it is and the biter comes.
+- **Waiting for the biter** (`bql.bitewait`): a target handed to a frenzied bot that holds no bite
+  (`bql.bitehold` `0`) and stands over 3 yd from it, called or not, pauses its stand walk, stopping one
+  under way, until bitten or handed on; dodges, the Pact and its own trail still move it.
 - **Bite timing** (`bql.bitehold`): in an air spread (her walk until the Whirl's air nodes let go: the
-  Whirl's time left plus 3 s, before it 20 s from her walk) a frenzied bot carrying no shadows or Pact
-  holds its bite (`1`), keeping its stand, dodges and attacks, while its Frenzy outlasts the spread
-  plus the walk to its target and 2.5 s.
+  Whirl's time left plus 3 s, before it 20 s from her walk) a biter carrying no shadows or Pact holds
+  its bite (`1`), its target staying uncalled, keeping its stand, dodges and attacks, while its Frenzy
+  outlasts the spread plus the walk to its target and 2.5 s.
 - **Mind control** (`bql.cc`, `bql.kill`): each Uncontrollable Frenzy victim gets the nearest bot that
   can land a CC now (Polymorph, Cyclone, Hex, Repentance or Hammer of Justice, Blind, Death Coil, Scatter
   Shot: known, off cooldown, in its form, short of DR immunity, not immune, in range); it recasts
@@ -163,10 +178,15 @@ either side of north.
   15 yd of the bot or its target (`icc bql splash`). One left uncontrolled 2 s, by bots and players,
   with no bot able to land a CC is marked for the kill until it dies or the charm ends: damage dealers
   other than vampires, CC holders and the mirror take the nearest and drop their stands.
-- **Pact**: members walk to the latched spot (`bql.pact`) at forced priority and stop within 1 yd. A
-  human member still over 4 yd off it 3 s after the Pact landed is walked to instead (he holds no duty,
-  and the Pact ends only on a meeting), the lowest guid of several, the bots stopping within 2 yd of
-  him.
+- **Pact**: one place per Pact, picked as it lands from where the members stand, held until it ends, or
+  a shadow comes within 6 yd of it: the lattice point where the longest of their walks is shortest, a
+  walk across a shadow counting 8 yd more. It must hit no more raid members than the fixed spot would
+  (`PactHits`: the members' run from 0.4 s, those within 10 yd of each at 0.5 s and every second after,
+  until all are within 5 yd), lie 13.5 yd or more off her, so off the melee spots, in her back half, and
+  clear of shadows by 6 yd. Every member walks there (`bql.pact`) at forced priority, its cast broken
+  every duty refresh, and stops within 1 yd. A human member still over 4 yd off it 3 s after the Pact
+  landed is walked to instead (he holds no duty, and the Pact ends only on a meeting), the lowest guid
+  of several, the bots stopping within 2 yd of him.
 - **Pact cover** (`bql.pactcover`, `icc bql pact cover`): on the ground, at each Pact no Aura Mastery
   (31821) or Divine Guardian (70940) already runs on, one paladin bot on no side duty, not mind
   controlled, casts Aura Mastery (holding its own Shadow Resistance Aura), else Divine Sacrifice
@@ -175,45 +195,44 @@ either side of north.
   Berserk covered by it: each Divine Guardian paladin's cooldown matched against the Whirls ahead, 10 s
   after her predicted walk, then 103 s apart at 25 and 123 s at 10 (`KeepsWhirlCover`). The class Aura
   Mastery and Divine Sacrifice nodes are blocked all fight.
-- **Nitro Boosts**, cast once the walk is issued: a Pact member's walk from over 20 yd off its meeting
-  point, a frenzied bot's bite walk once its Frenzy would not
-  outlast the run-speed walk by 2.5 s, the ward keeper's walk once the run to 28 yd plus 1 s would miss
-  the fear, the mirror's walk back to its stand from over 15 yd off it and the main tank once Blood
-  Mirror has first linked to it. Nowhere else.
-- **Detours** (`bql.detour`): a bite, Pact or stand walk whose straight line crosses a shadow's 4.5 yd,
-  or the ring round her victim (a player; not for the mirror), goes through the nearest point within
-  16 yd clear of shadows by 5.75 yd and of the ring whose two legs miss them, at most 8 yd longer
-  (about the second a crossing costs in shadow ticks), kept while its legs stay clear. A shadow the
-  bot or its goal stands within doesn't count. Blood Mirror takes the player nearest her victim, so
-  the ring is the mirror tank's distance from her victim plus 1 yd, at least 3 yd, kept 0.5 yd inside
-  the walk's nearer end, none with that end within 3.5 yd: a melee's stand walk across the main tank
-  took the link off the mirror 2.6 s (icch6 on `72e8bfe59`), and at a landing a caster's node walk
-  passing 3.3 yd from the main tank, with the returning mirror 7-19 yd off, took it twice, one death
-  (iccn19 on `490b0daf0`). With no such point a bite or Pact walk goes straight, and so does a stand
-  walk the ring alone blocks; any other stand walk but a tank's stops where it is. Walking on, it
-  stepped into the trail, the dodge stepped it out, and the two took turns until the node changed or
-  the trail ended: in 51 of 60 pulls on `490b0daf0`, a mean 74 bot-seconds a 25N pull and 50 a 25H,
-  81% of them with the walk blocked (`--loops`), each turn cutting a cast. A walk to a player
-  re-aims once the player moves 1.5 yd, a stand walk once its stand moves 3 yd, lowering its own
-  booking past the movement gate: on `2ecfc013c` the mirror walked on 2 s to the main tank's old spot
-  and lost Blood Mirror to a melee.
+- **Nitro Boosts**, cast once the walk is issued: a Pact member's walk from over 10 yd off its meeting
+  point, a frenzied bot's bite walk once its Frenzy would not outlast the run-speed walk by 2.5 s, the
+  ward keeper's walk once the run to 28 yd plus 1 s would miss the fear, the mirror's walk back to its
+  stand from over 15 yd off it and the main tank once Blood Mirror has first linked to it. Nowhere else.
+- **Detours** (`bql.detour`): a bite, meet, Pact or stand walk whose straight line crosses a shadow's
+  4.5 yd, or the ring round her victim (a player; not for the mirror), goes through the nearest point
+  within 16 yd clear of shadows by 5.75 yd and of the ring whose two legs miss them, at most 8 yd longer
+  (about the second a crossing costs in shadow ticks), kept while its legs stay clear. A shadow the bot
+  or its goal stands within doesn't count. Blood Mirror takes the player nearest her victim, so the ring
+  is the mirror tank's distance from her victim plus 1 yd, at least 3 yd, kept 0.5 yd inside the walk's
+  nearer end, none with that end within 3.5 yd: a melee's stand walk across the main tank took the link
+  off the mirror 2.6 s (icch6 on `72e8bfe59`), and at a landing a caster's node walk passing 3.3 yd from
+  the main tank, with the returning mirror 7-19 yd off, took it twice, one death (iccn19 on
+  `490b0daf0`). With no such point a bite or Pact walk goes straight, and so does a meet or stand walk
+  the ring alone blocks; any other meet walk, and any other stand walk but a tank's, stops where it is.
+  Walking on, it stepped into the trail, the dodge stepped it out, and the two took turns until the node
+  changed or the trail ended: in 51 of 60 pulls on `490b0daf0`, a mean 74 bot-seconds a 25N pull and 50
+  a 25H, 81% of them with the walk blocked (`--loops`), each turn cutting a cast. A walk to a player
+  re-aims once the player moves 1.5 yd, a stand walk once its stand moves 3 yd, lowering its own booking
+  past the movement gate: on `2ecfc013c` the mirror walked on 2 s to the main tank's old spot and lost
+  Blood Mirror to a melee.
 - **Swarming Shadows** (`bql.curve`): the carrier weighs every lane point clear of shadows by 5.5 yd,
   each direction, as an entry: the walk to it, 6 yd more on the inner lane, 40 yd more if the part of
   that walk under its trail (past the warning's time left at its run speed) passes within 8 yd of her,
   and twice the clear run it lacks against the trail it will lay there (the trail's time left, 6 s while
   only warned, at its run speed, less the walk past the warning). Its cast is broken every duty refresh
   from the warning on (`BreakCarrierCasts`). It takes the lowest, walks it point to point at forced
-  priority, cutting a cast since a shadow drops at its feet every 0.5 s, and re-plans at a lane end
-  or a foreign shadow ahead (its own newest lie a step behind it, close enough to read the next point
-  as fouled). Its trail over or its Frenzy on, the lane walk's forced booking is cleared: the movement
-  gate refuses an equal-priority dodge until a walk's time runs out, and on `f6aff54e5` ended carriers
-  walked on into old shadows 1.2-4.5 s that way. Everyone else within 4.5 yd of a shadow steps 5.75 yd
-  clear, cutting a cast (`bql.dodge`); on the ground the mirror keeps within 5 yd
+  priority, cutting a cast since a shadow drops at its feet every 0.5 s, and re-plans at a lane end or a
+  foreign shadow ahead (its own newest lie a step behind it, close enough to read the next point as
+  fouled). Its trail over or its Frenzy on, the lane walk's forced booking is cleared: on `f6aff54e5`
+  the movement gate refused an equal-priority dodge until a walk's time ran out (only a lower one since
+  `9f98a5838`), and ended carriers walked on into old shadows 1.2-4.5 s. Everyone else within 4.5 yd of
+  a shadow steps 5.75 yd clear, cutting a cast (`bql.dodge`); on the ground the mirror keeps within 5 yd
   of the main tank and other melee their target within 3 yd of its edge. In the air a melee keep drew
   the mirror toward her above the centre, late back on the main tank (`98994c87b`).
-- **Precedence**: the bite, then a shadows trail, then the Pact, when the script stacks them on one bot:
-  an Uncontrollable Frenzy waits behind a missed bite, and a trail dropped on the way to the Pact spot
-  would land there.
+- **Precedence**: the bite, then a shadows trail, then the Pact, then meeting its biter, when they stack
+  on one bot: an Uncontrollable Frenzy waits behind a missed bite, and a trail dropped on the way to the
+  Pact spot would land there.
 - **Spread** (`bql.slot`, `bql.airslot`, `bql.group`): healers keep a ground node in 36 yd (held to
   38) of the main tank's held stand (else the main tank) and her; ranged one in 35.5 yd of her
   (hunters 40, held to 37.5 and 42), a 30 yd spell reaching 38.7 yd (hunters 43.7) past her 7.2
@@ -274,19 +293,20 @@ either side of north.
   that window too (`icc bql lust hold`): the shared burst multiplier passes a bot out of combat, as a
   shaman is after Reincarnation (a 25H Heroism at 2:32 on `f6aff54e5`).
 
-Rules: targeting owned for the whole fight; a braked bot's pickers held; a frenzied bot not holding
-its bite moves and attacks only for it, a shadows carrier only on its lane; Pact members and stand
-holders keep attacks and resurrect reach only, stand holders the keeper's walk too (every healer node
-covers the tank spot and her), the main tank and mirror on their stands, any role, attacks only; held
-at the opening, attacks and shadow dodges only, Charge and Blink blocked; Charge while she is off the
-ground (a bite target's Feral Charge took it up to her, out of its biter's reach), Force of Nature
-while she or the bot's target stands over 32 yd from the room centre (`icc bql treant hold`: the core
-puts each treant within 5 yd of the target, and the floor ends 37-39 yd out but at the south end; on
-`490b0daf0` one fell to the council room and pulled its trash, her 38 yd out), spell movers,
-avoid aoe (it flees a shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), generic
-redirects, Death Grip (it shares her taunt DR and drags her off the tank spot), tank caster form,
-the class Innervates (self or any healer), the mirror healer's class Beacon of Light, the class Fear
-Ward on the main tank and its Divine Shield (on the ground and once her Whirl starts) blocked.
+Rules: targeting owned for the whole fight; a braked bot's pickers held; a frenzied bot not holding its
+bite moves and attacks only for it, a shadows carrier only on its lane; a called target keeps attacks
+and moves only to its biter, a Pact, off shadows or to ward a carrier; Pact members and stand holders
+keep attacks and resurrect reach only, stand holders the keeper's walk too (every healer node covers the
+tank spot and her), the main tank and mirror on their stands, any role, attacks only; held at the
+opening, attacks and shadow dodges only, Charge and Blink blocked; Charge while she is off the ground (a
+bite target's Feral Charge took it up to her, out of its biter's reach), Force of Nature while she or
+the bot's target stands over 32 yd from the room centre (`icc bql treant hold`: the core puts each
+treant within 5 yd of the target, and the floor ends 37-39 yd out but at the south end; on `490b0daf0`
+one fell to the council room and pulled its trash, her 38 yd out), spell movers, avoid aoe (it flees a
+shadow 5 yd), generic taunts (a mirror tank's would move Blood Mirror), generic redirects, Death Grip
+(it shares her taunt DR and drags her off the tank spot), tank caster form, the class Innervates (self
+or any healer), the mirror healer's class Beacon of Light, the class Fear Ward on the main tank and its
+Divine Shield (on the ground and once her Whirl starts) blocked.
 
 ## Decisions
 
@@ -391,8 +411,8 @@ Ward on the main tank and its Divine Shield (on the ground and once her Whirl st
   later.
 - A shadows carrier spends its fear guard, Divine Shield included: feared mid-trail, it lays its pools
   wherever the fear walks it, among a feared raid.
-- Three dais-edge nodes for the 25-man shortage rather than overflow onto the air nodes by the Pact spot,
-  which every Pact walk-in reaches.
+- Three dais-edge nodes for the 25-man shortage rather than overflow onto the air nodes by the fixed
+  Pact spot, in the middle of the room.
 - No opening positions: her aggro radius is 23 yd.
 - Innervate only on healers (the ICC answers): Shroud outlasts their mana, and the class nodes spend it
   on the druid itself at medium mana, damage dealers included.
@@ -410,12 +430,13 @@ Ward on the main tank and its Divine Shield (on the ground and once her Whirl st
   class nodes' after the last Whirl.
 - No dispel takes Frenzy's pacify (plan decision 265): a freed vampire casts little but its bite, and
   on `50b75b0cb` 808 of 1314 dispels went on a frenzied player, about 13 casts a pull.
-- Nitro Boosts on walks that decide a death (the ICC answers) and on Pact walks, since a fast stack
-  ends the Pact's damage (the user's call; 16-22 a pull on `f1cd37a61`). At 25H a vampire chased a walking target 10 s into a mind control, keepers stood
-  30-47 yd off 1.7-2.6 s before the fear in 6 of the 8 unwarded second-fear carriers, and mirrors 33-42
-  yd off at a landing handed Blood Mirror on, once with a death. None for a mirror at the main tank's
-  side: on the opening walk to the tank spot boots would run it ahead, and Blood Mirror goes to whoever
-  is nearest him.
+- Nitro Boosts on walks that decide a death (the ICC answers) and on Pact walks, since a fast stack ends
+  the Pact's damage (the user's call), from 10 yd since the place is picked per Pact: from 20 yd they
+  ran on 801 of 1680 walks on `9aed8c1b4`, and the walks are shorter now. At 25H a vampire chased a
+  walking target 10 s into a mind control, keepers stood 30-47 yd off 1.7-2.6 s before the fear in 6 of
+  the 8 unwarded second-fear carriers, and mirrors 33-42 yd off at a landing handed Blood Mirror on,
+  once with a death. None for a mirror at the main tank's side: on the opening walk to the tank spot
+  boots would run it ahead, and Blood Mirror goes to whoever is nearest him.
 - Bites wait out an air spread (video guide): on `6e62e1cd2` the second-wave pairs frenzied at
   2:15-2:22, inside the first spread, and walked across it to bite. No hold on the ground for the
   pair's next Frenzy, at every difficulty (plan decision 160): the guide's ground hold bit the 1:15
@@ -426,8 +447,19 @@ Ward on the main tank and its Divine Shield (on the ground and once her Whirl st
   5:00 a median 11.1% (25N) and 19.8% (25H), from 13.7% and 21.6% on `852104884`; the 1:15 pair
   frenzied in the first spread with too little Frenzy to wait it out in 53 of 60 pulls, first-Whirl
   splash hits 98 and 103 (60 and 80).
-- A bite target pauses its stand walk at every difficulty (plan decision 156): its stand moves on
-  without it, and a biter a step behind never closes. On `f6aff54e5` a 25N biter chased 6.8 s, the
+- The bite's target walks, the biter fights on (plan decision 417, the user's call): on `9aed8c1b4` 945
+  bot bites came 2.7 s (25N) and 3.1 s (25H) after the Frenzy (medians), the biter pacified and walking
+  19-20 yd, the target 0.1-0.3. Called 1 s ahead, as the target's yards are cheaper than a vampire's
+  (+100% damage) and a bite in reach still took 0.3 s. Handed 8 s ahead so the walk fits; the trades cut
+  the pairs' mean distance from 20.7-22.0 yd to about 14 in a replay of 920 Frenzies.
+- A Pact meets where its members' longest walk is shortest, hitting no more players than the fixed spot
+  would (plan decision 417, the user's call): there the farthest member stood 28 yd off (median) and 560
+  Pacts on `9aed8c1b4` lasted 3.3 s (mean), hitting others 19 times each; replayed on the lattice, the
+  longest walk is 20 yd (mean), the Pact 2.25 s, the hits as many. A 3 yd lattice saves 0.06 s more, the
+  stand nodes alone as places cost 0.1-0.2 s. A quarter of the ranged members started 1 s or later, held
+  by a cast, so casts are broken.
+- An uncalled bite target pauses its stand walk at every difficulty (plan decision 156): its stand moves
+  on without it, and a biter a step behind never closes. On `f6aff54e5` a 25N biter chased 6.8 s, the
   Frenzy ending 3.7 yd short; on `5d8570dba` a 25H target given a new node walked 2.6 s ahead of its
   biter, 3-4 yd off, into a mind control.
 - A shadows carrier's lane entry weighs every clear point and the trail it will lay, and pays for
@@ -453,8 +485,8 @@ Ward on the main tank and its Divine Shield (on the ground and once her Whirl st
 - Lust waits for the last Whirl before Berserk (the video's sheet, about 4:30): at 25 the peak came
   after it anyway (4:27-4:40 on `6e62e1cd2`), at 10 the peak of 8 can fall on the second Whirl.
 - The sheet's spread rings, Pact marker 10 yd north of the centre, class bite order and clock-timed
-  cover stagger stay out: the lattice and Pact spot hold the same spread and meeting, damage done ranks
-  what the class list guesses, and here the first Whirl's bolts land from about 2:18, after the
+  cover stagger stay out: the lattice holds the same spread, a picked place meets sooner, damage done
+  ranks what the class list guesses, and here the first Whirl's bolts land from about 2:18, after the
   sheet's 2:10 Divine Sacrifice (6 s) would end, so covers go by the predicted hit.
 
 ## Cheats
@@ -488,7 +520,10 @@ not cheats.
   only Delirious Slash and direct hits, and `--defensives` against its deaths says whether to pick
   health buttons.
 - Pact members walking in hurt bots within 10 yd of their path: a 7.5 yd spread has no 10 yd corridor,
-  and the guides' walk to a picked spot pays the same.
+  and the guides' walk to one fixed spot pays more.
+- At 25N the fifth wave of Frenzies came at 5:20-5:22 on `9aed8c1b4` with 8-9 players left to bite for
+  16 vampires; each earlier bite pulls it forward, about 5 s in all, and a vampire with no target is
+  mind controlled 10 s later. The Essence gained should end the kill first (estimate).
 - Three live trails can fill both lanes; the carrier then takes the best partial run (`--shadows`).
 - With no clear point inside 16 yd and 8 yd extra (`bql.detour` `blocked`), a bite or Pact walk
   crosses straight, and a melee's or Tremor shaman's stand walk across a shadow waits where it stands
@@ -498,6 +533,9 @@ not cheats.
 - On 25-man the ground nodes run short with more than 20 casters and healers; the rest hold no stand.
 - A bite target still dodges, meets a Pact or walks its own trail while its biter chases it, and a
   held biter's target walks on until the hold lets go.
+- A ranged bot dealt a dais-edge node at a landing can pass nearer the main tank than the mirror walking
+  back: on `9aed8c1b4` a mage 11.7 yd off took Blood Mirror for 2.3 s with the mirror 16.5 yd off, and
+  Delirious Slash killed it (1 of 122 landings).
 - A carrier whose trail ends under the first Incite Terror (2:09) stands feared in it, dodging nothing
   (`bql.dodge` `blocked`): the 2:01 trail ends 0.1-1.9 s before the fear in nearly every 25-man pull,
   too late for the keeper's ward, and her fear runs a victim 28-43 yd off her a random 9-18 yd, often
@@ -544,9 +582,9 @@ tank, so Aura Mastery and a non-tank's Divine Shield do too, and no design has a
 vampire gets no Misdirection.
 
 **Done** by the rule: 8 of 10 clean per roster design at 25N, 8 kills of 10 per design at 25H (deaths
-not counted, the ICC answers), then the 10N and 10H checks. Not yet: 25N met on `72e8bfe59` and
-`50b75b0cb` (A 7 of 10 on `490b0daf0`), 25H on `72e8bfe59`, `490b0daf0` and `50b75b0cb`, 10N on
-`42a171ef9`, 10H open; every `--guide` line passed every pull first on `50b75b0cb`. Polishing goes
+not counted, the ICC answers), then the 10N and 10H checks. Met at 25N on `72e8bfe59`, `50b75b0cb` and
+`9aed8c1b4` (A 7 of 10 on `490b0daf0`), at 25H on those and `490b0daf0`, at 10N on
+`42a171ef9`; 10H open; every `--guide` line passed every pull first on `50b75b0cb`. Polishing goes
 on past the rule (plan decision 255). Baseline (`e01f91cf8`, 10 pulls
 per design): 25N clean A 10, B 6, C 9 (B three wipes and a 24-death kill); 25H none clean, every pull
 a wipe (30-33 deaths). Deaths at 25N: Shroud of Sorrow 84, Blood Mirror 47, Bloodbolt Splash 19, her melee 13, Twilight Bloodbolt 11; at 25H: Shroud 286, Blood
@@ -641,7 +679,14 @@ Spree held to the bite and the victim ring scaled to the mirror: 25N clean A 9, 
 a wipe at Berserk with her at 1.6%), her health at 5:00 a mean A 11.4%, B 11.5%, C 10.3% (14.0%,
 12.6%, 11.5%), at 60 s as before; 25H 30 clean kills of 30. There no stand and dodge turns ran, she
 bit the planned player in all 60 pulls with no burst before it, no landing moved Blood Mirror, every
-`--guide` line passed in every pull, and 808 of 1314 friendly dispels went on a frenzied player.
+`--guide` line passed in every pull, and 808 of 1314 friendly dispels went on a frenzied player. On
+`9aed8c1b4`, the Frenzy off the dispel list, Aura Mastery off the Whirl and the treant hold: 30 clean
+kills of 30 at 25N, median 5:20, one death in all (the landing link, Known gaps), her health at 5:00 a
+mean A 11.8%, B 11.6%, C 10.8%; 30 of 30 at 25H, no death, median 4:49. There none of 515 friendly
+dispels went on a frenzied player, no Aura Mastery at a Whirl, and no treant fell in 82 casts (the hold
+vetoed 8, one each in 8 pulls); every `--guide` line passed but `first vampire` (60 of 61: the Misdirection
+on another player than planned), `walk back` (60) and `pact cover` (57: no Divine Sacrifice at the last
+Whirl, a second holder keeping it to the next Pact).
 
 The 25N kill crept onto Berserk: median 5:17 on `041dcf02a`, 5:24 on `f1cd37a61`, 5:30 on
 `f094c7a60`, 5:32 on `2ecfc013c`, her health at 5:00 9.9% to 16.6% (17-20% in the 25N wipes on
@@ -649,28 +694,31 @@ The 25N kill crept onto Berserk: median 5:17 on `041dcf02a`, 5:24 on `f1cd37a61`
 (`98d455c39`) about 2% (Decisions), the upstream core fixes (`f094c7a60`) 1-2%; the enchant fix gave
 B and C about 1% back, none to A.
 
-**Open**, ranked (deaths on `50b75b0cb`, 25N / 25H; 10H on `6e62e1cd2`):
+**Open**, ranked (deaths on `50b75b0cb` and `9aed8c1b4`, 25N / 25H; 10H on `6e62e1cd2`):
 
-1. Damage: one 25N wipe at Berserk 1.6% short (iccn4 A), so Shroud of Sorrow (21 / 2, 10H 130) kills
-   only after it; 25H kills since the zone buff. `--pace` and `--vampires` judge it.
-2. Swarming Shadows at the second fear (1 / 1, and 25H's two Shroud deaths at 3:56-3:58 after it; 10H
-   32): feared players fleeing from air nodes into the second-fear carrier's lane; at 10H the first
+1. Damage: one 25N wipe at Berserk 1.6% short (iccn4 A on `50b75b0cb`), so Shroud of Sorrow (21 / 2,
+   10H 130) kills only after it; 25H kills since the zone buff. `--pace` and `--vampires` judge it.
+2. Swarming Shadows at the second fear (1 / 1, and 25H's two Shroud deaths at 3:56-3:58 after it, none
+   on `9aed8c1b4`; 10H 32): feared players fleeing from air nodes into the second-fear carrier's lane; at 10H the first
    fear catches a carrier with no guard, and the lone priest keeps no ward.
 3. A pet pulling Crimson Hall trash (2 of 60 pulls on `fbd076c73`, 1 on `98994c87b`, 2 of 30 25H on
    `6e1e78f04`, 1 on `f1cd37a61`, 1 25N on `2ecfc013c`, the 25H wipe on `490b0daf0`, none on
    `50b75b0cb`): an enhancement shaman's Feral Spirit, a feared hunter pet off the bowl, pets pathing
    out of the bowl from 14 s; the Force of Nature treant held since (on `50b75b0cb` 78 casts with her
    23.9-30.9 yd from the centre, none fell).
-4. Blood Mirror (1 / 0) and her melee (5 / 0), all in the Berserk wipe. 10H 57 and 41.
+4. Blood Mirror (1 / 0) and her melee (5 / 0), all in the Berserk wipe; Delirious Slash (1 / 0) after a
+   landing link. 10H 57 and 41.
 5. The first volley after a landing, 4.9-5.8 s on with her still on the ramp spot, splashes 3.0
    players against about 1.4 for another still volley (`50b75b0cb`): melee on their group spots or
    walking in. No death; holding melee off it would cost about 5 s of their damage a landing.
 
-**Next pulls should show:** `--dispels` no dispel on a frenzied player (808 of 1314 on `50b75b0cb`);
-`--covers` no Aura Mastery at a Whirl, the other raid cooldowns there as on `50b75b0cb`; `--guide`
-`pact cover` PASS with no Aura Mastery at a Whirl; `--treants` no treant under z 395, holds only with
-her or the druid's target over 32 yd from the centre; second-Whirl deaths no higher (25H 3 on
-`50b75b0cb`). Still: `--loops` no run (51 of 60 pulls on `490b0daf0`, none on `50b75b0cb`);
+**Next pulls should show:** `--meets` beside its old figures: Frenzy to bite near 0.5 s (medians 2.7 s
+at 25N, 3.1 at 25H), the biter walking under 5 yd (19-20), its target 1.5-2.5 s, most targets called;
+Pacts about 2.3 s (3.3), their hits on others no more (19); `--bites` no mind control; `--vampires`
+Essence seconds up at each minute, her 25N health at 5:00 lower; at 25N no wipe or mind control after
+5:15; `--mirror` no link off the mirror from a meet walk; `--loops` no run. Still: `--dispels` no dispel
+on a frenzied player; `--covers` no Aura Mastery at a Whirl; `--treants` no treant under z 395; `--guide`
+`pact cover` PASS (57 of 61 on `9aed8c1b4`); `--loops` no run (51 of 60 pulls on `490b0daf0`, none on `50b75b0cb`);
 `--firstbite` no Bladestorm or Killing Spree before the bite, the Misdirecting hunter braked from its
 transfer's end to the bite; `--targets` `brake` on damage dealers from 8 s, her 25N health at 15 s and
 60 s no higher; `--mirror` no link off the mirror tank while she holds the main tank; `--mirrorheal`
@@ -694,7 +742,7 @@ pulse at +0.2 to +1.0 s freeing most of its feared party; `--whirl` no splash or
 release, nobody hit twice; `--mirror` only the mirror carrying the link while it lives, no death in the
 first 10 s; `--mana` Innervates only on healers; `--bites` every window `bit`; `--tanks` one main and
 one mirror all fight (with one tank, a plate damage-dealer mirror); `--targets` `brake` on the mirror
-until 15 s and rarely after; `--pact` every bot member on `spot 1`, Pacts under 6 s; `--shadows` every
+until 15 s and rarely after; `--pact` every bot member on the same place, Pacts under 6 s; `--shadows` every
 trail on a lane, no `--spread` node lost to a shadow; `--spread` every caster and healer on a ground
 node; `--fear` freeing most of each Incite Terror early, a guarded carrier `not feared`; `--cc` a kill
 only once CC runs out.
@@ -708,21 +756,22 @@ only once CC runs out.
 | `bql.brake` | per bot | `1` braked, `0` free |
 | `bql.tank` | per tank, or a damage-dealer mirror | `1` main, `2` mirror, `3` spare, `0` off the roster |
 | `bql.hold` | per bot | `1` held at the opening, `0` free |
-| `bql.bite` | per biter | the player handed, `0` once its Frenzy ends |
+| `bql.bite` | per biter | the player handed, from 8 s before its Frenzy, `0` once that ends |
+| `bql.bitecall` | per bite target | `1` called to walk to its biter, `0` bitten or let go |
 | `bql.bitehold` | per biter | `1` holds its bite over an air spread, `0` may bite; `2` in older traces, a ground hold for the pair's next Frenzy |
-| `bql.bitewait` | per bot | `1` pauses its stand walk for a biter holding no bite, from over 3 yd off until bitten or handed on, `0` otherwise |
+| `bql.bitewait` | per bot | `1` pauses its stand walk: called, or for a frenzied biter holding no bite, from over 3 yd off until bitten or handed on; `0` otherwise |
 | `bql.cc` | per CC bot | the mind-controlled vampire, `0` released |
 | `bql.kill` | per vampire | `1` marked for the kill, `0` dead or released |
 | `bql.massdispel` | per priest | the feared player its Mass Dispel centres on, `0` none |
 | `bql.wardkeeper` | per priest | `1` keeps its Fear Ward for a later carrier, `0` released |
 | `bql.tremor` | per shaman | the node 1-45 it drops Tremor Totem on, `0` none |
 | `bql.tremorparty` | per covered party member | the shaman whose totem covers it, `0` none |
-| `bql.pact` | per bot | `spot N` while in a Pact, `human` walking to a human member, `none` |
+| `bql.pact` | per bot | the meeting place's `x y` while in a Pact (`spot N` in older traces), `human` walking to a human member, `none` |
 | `bql.curve` | per carrier | lane `1` outer rising, `2` outer falling, `3` inner rising, `4` inner falling, `0` trail over |
 | `bql.slot`, `bql.airslot`, `bql.group` | per bot | ground node 1-30, node 1-45, melee group 1-5; `0` given up |
 | `bql.groupspot` | per melee group bot | `own` its group's spot, `shared` the nearest group's, `none` off a group spot |
 | `bql.dodge` | per bot | `melee`, `mirror`, `clear`, `blocked`, `none` |
-| `bql.detour` | per bite, Pact or stand walker | `via`, `blocked`, `none` |
+| `bql.detour` | per bite, meet, Pact or stand walker | `via`, `blocked`, `none` |
 | `bql.defensive`, `bql.humancall` | per tank or mirror | the button spent, `idle`; the call to a human tank |
 | `bql.coversave` | per bot | `1` holds its dealt raid cooldown (`icc.cover`) for a later Whirl, `0` otherwise |
 | `bql.pactcover` | per paladin bot | `1` Aura Mastery, `2` Divine Sacrifice to cast for the Pact (`RaidCover` order), `0` cast, a cover running or the Pact over |
@@ -753,7 +802,10 @@ the bite, Bladestorm and Killing Spree casts before it, the player she bit), `--
 mark), `--fear` (per Incite Terror: feared, freed early, each priest's centres and casts; each shaman's
 last Tremor drop, its first pulse at or after the fear, its `bql.tremorparty` members feared and freed
 by that pulse; a shadows carrier mid-trail: feared or not, the fear guard it cast, a Fear Ward from
-another player, a death within 12 s; the ward keeper and each Fear Ward it cast), `--pact`, `--shadows`
+another player, a death within 12 s; the ward keeper and each Fear Ward it cast), `--pact`, `--meets`
+(per bot bite: Frenzy to bite, the pair's distance at the Frenzy, the yards the biter walked, how long
+before the Frenzy the target was called, its walk; per Pact: its length, its 71341 hits on others, the
+longest walk, the place; medians and means beside those of 25N and 25H on `9aed8c1b4`), `--shadows`
 (per carrier its lanes, its first lane walk's delay after the warning, late from 0.5 s, and each lane
 walk of 20 yd or more whose stretch after its trail lands, at 7 yd/s, passes within 5 yd of her),
 `--spread` (with detours), `--loops` (each run of a bot's stand and dodge walks taking turns, 5 turns
