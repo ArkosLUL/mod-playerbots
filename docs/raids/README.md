@@ -496,8 +496,9 @@ phase one (`LichKingPredict.cpp`), Thorim's phase 2 (`ThorimPredict.cpp`).
 What the shared part does, every 50 ms:
 
 - **Forecast** per tank: the next swing of each attacker on it, off its swing timer (a cast under way
-  delays it), at its maximum after armor and auras, counted as landing; a queued next-swing strike at
-  its weapon percent; absorbs; every cast heal under way, Beacon copies too, a player's included.
+  delays it to the cast's end, one that resets the timer by a full swing more), at its maximum after armor
+  and auras, counted as landing; a queued next-swing strike at its weapon percent; absorbs; every cast heal
+  under way, Beacon copies too, a player's included.
 - **Heals ahead**: a healer named for them starts its cast heal to land 0.3 s after the next hit, at full
   health too, whenever the hits before a later heal could land would leave the tank under `floorPct`
   (40). Healers in order, each counting the ones before it, a tank whose hit no heal follows yet first.
