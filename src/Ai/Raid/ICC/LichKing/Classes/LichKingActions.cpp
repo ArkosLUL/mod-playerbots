@@ -355,7 +355,7 @@ bool IccLichKingSpikeHealAction::Execute(Event /*event*/)
         return false;
 
     bool const cast = botAI->CanCastSpell(answer.spell, tank) && botAI->CastSpell(answer.spell, tank);
-    if (!cast && !CastRaidThroughputHeal(botAI, tank))
+    if (!cast && (HasPlague(bot) || !CastRaidThroughputHeal(botAI, tank)))
         return false;
 
     botAI->MarkHealAhead();

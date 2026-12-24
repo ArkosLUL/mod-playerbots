@@ -259,6 +259,13 @@ bots on it 3 s before (question 2).
   tank takes him back at 70%. *(g)* no taunt during a Shockwave, or where the turn
   points it at three or more of a camp (a non-tank's Shambling excepted).
 
+Review fixed: heals ahead, spikes and saves cover a player off-tank; the second tank
+healer takes the tank no heal follows yet; heals ahead yield to a dying raid member; a
+plague carrier answers a spike with instants only; a spike drops no resurrection; a
+stronger own button before an external; the first tank dead stays the returning one when
+both die in turn, and gets a tank healer; melee within 3.5 yd of a Shambling count
+against a taunt only in its cone; no Righteous Defense on a Shockwaving Shambling's victim.
+
 Checked by replaying `0a1cfda74`: the 40% floor asks for a heal at the first hit of
 each of the seven two-hit deaths, 35% misses one; it asks at 86% of his swings, ten
 heals landing a minute, a paladin casting 44% of its time.

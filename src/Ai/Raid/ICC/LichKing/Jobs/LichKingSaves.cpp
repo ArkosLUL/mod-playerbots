@@ -212,6 +212,11 @@ SavePick PickSave(LkState const& st, std::vector<Player*> const& members, Player
     if (button && ButtonCovers(forecast, button))
         return {tank, button, 0};
 
+    if (button)
+        for (ButtonWorth const& other : BUTTONS)
+            if (KnownReady(tank, other.spell) && Covers(forecast, other.cutPct, other.healthPct))
+                return {tank, other.spell, 0};
+
     SavePick const external = PickExternal(st, members, tank, forecast, now);
     if (external.by || !button)
         return external;

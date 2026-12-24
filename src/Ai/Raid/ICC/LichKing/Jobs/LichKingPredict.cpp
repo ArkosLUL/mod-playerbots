@@ -21,6 +21,7 @@
 #include "LichKingSaves.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "Spell.h"
@@ -88,6 +89,19 @@ Spell* Preparing(Player* member)
 }
 
 uint32 CastLeftMs(Spell* spell) { return static_cast<uint32>(std::max(0, spell->GetCastTimeRemaining())); }
+
+Player* HealTarget(Spell* cast)
+{
+    Unit* target =
+        cast && cast->m_spellInfo->HasEffect(SPELL_EFFECT_HEAL) ? cast->m_targets.GetUnitTarget() : nullptr;
+    return target ? target->ToPlayer() : nullptr;
+}
+
+bool Resurrects(Spell* cast)
+{
+    return cast->m_spellInfo->HasEffect(SPELL_EFFECT_RESURRECT) ||
+           cast->m_spellInfo->HasEffect(SPELL_EFFECT_RESURRECT_NEW);
+}
 
 bool CanHeal(Player* healer)
 {
@@ -161,16 +175,18 @@ void AddGain(LkState& st, Player* healer, Player* target, uint32 inMs, uint32 am
 void BuildForecast(LkState& st, Player* bot, Creature* boss, std::vector<Player*> const& members)
 {
     st.forecast.clear();
-    for (ObjectGuid const& guid : {st.holder, st.freeTank})
-    {
-        Player* tank = PlayerOf(bot, guid);
-        if (!tank || !tank->IsAlive() || tank->GetVehicle() || InFrostmourne(tank) ||
-            std::any_of(st.forecast.begin(), st.forecast.end(),
-                        [&](TankForecast const& other) { return other.tank == guid; }))
-            continue;
+    std::vector<Player*> tanks;
+    for (Player* member : members)
+        if (IsLkTankPlayer(member) && !member->GetVehicle() && !InFrostmourne(member))
+            tanks.push_back(member);
 
+    auto const rank = [&st](Player* tank)
+    { return std::make_tuple(tank->GetGUID() != st.holder, tank->GetGUID() != st.freeTank, tank->GetGUID()); };
+    std::sort(tanks.begin(), tanks.end(), [&rank](Player* a, Player* b) { return rank(a) < rank(b); });
+    for (Player* tank : tanks)
+    {
         TankForecast forecast;
-        forecast.tank = guid;
+        forecast.tank = tank->GetGUID();
         forecast.health = tank->GetHealth();
         forecast.maxHealth = std::max<uint32>(tank->GetMaxHealth(), 1);
         forecast.absorb = PhysicalAbsorb(tank);
@@ -187,9 +203,7 @@ void BuildForecast(LkState& st, Player* bot, Creature* boss, std::vector<Player*
     for (Player* member : members)
     {
         Spell* spell = Preparing(member);
-        Unit* target = spell && spell->m_spellInfo->HasEffect(SPELL_EFFECT_HEAL) ? spell->m_targets.GetUnitTarget()
-                                                                               : nullptr;
-        if (Player* healed = target ? target->ToPlayer() : nullptr)
+        if (Player* healed = HealTarget(spell))
             AddGain(st, member, healed, CastLeftMs(spell), HealAmount(member, spell->m_spellInfo, healed));
     }
 }
@@ -221,8 +235,7 @@ Fall FirstUnder(TankForecast const& forecast, uint32 untilMs, int64 limit)
 
 bool HealsTank(LkState const& st, Player* healer, Spell* cast)
 {
-    Unit* target = cast->m_spellInfo->HasEffect(SPELL_EFFECT_HEAL) ? cast->m_targets.GetUnitTarget() : nullptr;
-    Player* healed = target ? target->ToPlayer() : nullptr;
+    Player* healed = HealTarget(cast);
     return healed && std::any_of(st.forecast.begin(), st.forecast.end(),
                                  [&](TankForecast const& forecast)
                                  {
@@ -240,7 +253,7 @@ bool CanAnswer(Player* healer, std::string_view name, SpellInfo const* info, Pla
         return tank->GetAuraEffect(SPELL_AURA_PERIODIC_HEAL, SPELLFAMILY_DRUID, SWIFTMEND_HOTS, 0, 0) != nullptr;
 
     bool const still = name == PENANCE || info->CalcCastTime(healer) > 0;
-    return !still || !healer->isMoving();
+    return !still || (!healer->isMoving() && !HasPlague(healer));
 }
 
 bool Prolongs(TankForecast const& forecast, Fall const& fall, SpikeOption const& option)
@@ -265,7 +278,7 @@ bool OptionFor(LkState const& st, Player* healer, Player* tank, TankForecast con
     else if (Spell* channel = healer->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
         busyMs = CastLeftMs(channel);
 
-    if (breaks && (!cast || busyMs < BREAK_FROM_MS || HealsTank(st, healer, cast)))
+    if (breaks && (!cast || busyMs < BREAK_FROM_MS || HealsTank(st, healer, cast) || Resurrects(cast)))
         return false;
 
     best = {};
@@ -376,25 +389,57 @@ Player* AheadTarget(LkState const& st, Player* healer, Player* tank)
     if (Player* feed = LkBeaconFeed(st, healer))
         return feed;
 
-    Player* other = PlayerOf(healer, st.freeTank);
-    if (other && other != tank && other->IsAlive() && InHealReach(healer, other))
-        return other;
+    Player* lowest = nullptr;
+    for (TankForecast const& forecast : st.forecast)
+        if (Player* other = PlayerOf(healer, forecast.tank);
+            other && other != tank && (!lowest || other->GetHealthPct() < lowest->GetHealthPct()) &&
+            InHealReach(healer, other))
+            lowest = other;
 
-    return InHealReach(healer, tank) ? tank : nullptr;
+    return lowest ? lowest : InHealReach(healer, tank) ? tank : nullptr;
 }
 
-void PlanAhead(LkState& st, Player* healer, uint32 now)
+std::vector<Player*> DyingMembers(std::vector<Player*> const& members)
+{
+    std::vector<Player*> dying;
+    for (Player* member : members)
+    {
+        uint32 const under = IsLkInfested(member) ? sPlayerbotAIConfig.LowHealth : sPlayerbotAIConfig.CriticalHealth;
+        if (member->GetHealthPct() < under && !member->GetVehicle() && !IsLkTankPlayer(member) &&
+            std::none_of(members.begin(), members.end(),
+                         [member](Player* healer) { return HealTarget(Preparing(healer)) == member; }))
+            dying.push_back(member);
+    }
+
+    return dying;
+}
+
+bool YieldsToDying(LkState const& st, Player* healer, std::vector<Player*>& dying)
+{
+    auto const itr = std::find_if(dying.begin(), dying.end(),
+                                  [healer](Player* member) { return InHealReach(healer, member); });
+    if (itr == dying.end() || IsLkTankHealDue(GET_PLAYERBOT_AI(healer)) ||
+        std::any_of(st.forecast.begin(), st.forecast.end(), [](TankForecast const& forecast)
+                    { return FirstUnder(forecast, FORECAST_MS, 0).found; }))
+        return false;
+
+    dying.erase(itr);
+    return true;
+}
+
+void PlanAhead(LkState& st, Player* healer, std::vector<Player*>& dying, uint32 now)
 {
     SpellInfo const* info = CanHeal(healer) && !healer->isMoving() && !st.cover.count(healer->GetGUID()) &&
                                     !healer->GetCurrentSpell(CURRENT_GENERIC_SPELL) &&
                                     !healer->GetCurrentSpell(CURRENT_CHANNELED_SPELL)
                                 ? AheadHeal(healer)
                                 : nullptr;
-    if (!info)
+    if (!info || YieldsToDying(st, healer, dying))
         return;
 
     uint32 const castMs = info->CalcCastTime(healer);
     HealAhead plan;
+    bool planFollowed = false;
     uint32 startIn = 0;
     uint32 amount = 0;
     for (TankForecast const& forecast : st.forecast)
@@ -407,9 +452,13 @@ void PlanAhead(LkState& st, Player* healer, uint32 now)
         int64 const floor = static_cast<int64>(forecast.maxHealth * AHEAD_FLOOR_PCT / 100.0f);
         Fall const fall = FirstUnder(forecast, forecast.hits.front().inMs + castMs + AHEAD_LATER_MS, floor);
         int32 const leftPct = static_cast<int32>(fall.left * 100 / forecast.maxHealth);
-        if (!fall.found || (plan.spell && leftPct >= plan.leftPct))
+        bool const followed = std::any_of(forecast.gains.begin(), forecast.gains.end(),
+                                          [&](HealGain const& gain) { return gain.inMs > fall.hit.inMs; });
+        if (!fall.found ||
+            (plan.spell && std::make_tuple(followed, leftPct) >= std::make_tuple(planFollowed, plan.leftPct)))
             continue;
 
+        planFollowed = followed;
         amount = HealAmount(healer, info, target);
         bool const room = forecast.health + amount * AHEAD_ROOM <= forecast.maxHealth;
         startIn = room || fall.hit.inMs + AHEAD_LAND_MS <= castMs ? 0 : fall.hit.inMs + AHEAD_LAND_MS - castMs;
@@ -518,12 +567,13 @@ void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
     AssignSaves(st, bot, members, boss, now);
 
     st.aheads.clear();
+    std::vector<Player*> dying = DyingMembers(members);
     for (Player* healer : healers)
     {
         auto const role = st.healer.find(healer->GetGUID());
         if (role != st.healer.end() && static_cast<LkHealerRole>(role->second) == LkHealerRole::Tanks &&
             !st.spikes.count(healer->GetGUID()))
-            PlanAhead(st, healer, now);
+            PlanAhead(st, healer, dying, now);
     }
 }
 

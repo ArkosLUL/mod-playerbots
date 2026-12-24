@@ -743,8 +743,6 @@ protected:
     uint32 nextTransportCheck = 0;
     bool spellInterruptRequested = false;
     Spell const* healAhead = nullptr;
-    uint32 healAheadMs = 0;
-    uint32 healAheadForMs = 0;
 };
 
 #endif

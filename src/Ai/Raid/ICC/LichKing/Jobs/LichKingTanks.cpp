@@ -332,7 +332,7 @@ void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, 
     bool const one = st.phase == IccLichKingPhaseId::One;
     ObjectGuid const wasFree = st.freeTank;
     bool const wasBoth = wasFree && wasFree == st.holder;
-    if (one && st.holder && !wasBoth && !roster.count(st.holder))
+    if (one && st.holder && !st.lostTank && !wasBoth && !roster.count(st.holder))
         st.lostTank = st.holder;
 
     Unit* victim = boss->IsInCombat() ? boss->GetVictim() : nullptr;
@@ -954,7 +954,12 @@ bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target)
         return botAI->CanCastSpell(duty.spell, at.GetPositionX(), at.GetPositionY(), at.GetPositionZ());
 
     target = duty.unit.IsEmpty() ? bot : ObjectAccessor::GetUnit(*bot, duty.unit);
-    return target && target->IsAlive() && botAI->CanCastSpell(duty.spell, target);
+    if (!target || !target->IsAlive() ||
+        (target != bot && std::any_of(st->adds.begin(), st->adds.end(), [&](AddInfo const& add)
+                                      { return add.victim == duty.unit && ShamblingTauntHeld(*st, bot, add); })))
+        return false;
+
+    return botAI->CanCastSpell(duty.spell, target);
 }
 
 bool IsLkPickupSpellHeld(PlayerbotAI* botAI)

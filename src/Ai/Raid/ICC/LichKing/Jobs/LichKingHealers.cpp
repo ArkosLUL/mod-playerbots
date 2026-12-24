@@ -212,7 +212,14 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
     st.tankHealerOf.clear();
     if (st.phase == IccLichKingPhaseId::One && tanks == TANK_HEALERS && st.freeTank && st.holder)
     {
-        st.tankHealerOf[healers[0]->GetGUID()] = st.freeTank;
+        auto const returned = std::find_if(members.begin(), members.end(),
+                                           [&st](Player* member)
+                                           {
+                                               return member->IsAlive() && member->GetGUID() == st.lostTank &&
+                                                      member->GetHealthPct() < sPlayerbotAIConfig.AlmostFullHealth;
+                                           });
+        bool const heals = st.freeTank == st.holder && returned != members.end();
+        st.tankHealerOf[healers[0]->GetGUID()] = heals ? st.lostTank : st.freeTank;
         st.tankHealerOf[healers[1]->GetGUID()] = st.holder;
     }
 }

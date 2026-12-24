@@ -352,7 +352,7 @@ void PlayerbotAI::UpdateAI(uint32 elapsed, bool minimal)
     if (!currentSpell)
         currentSpell = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
 
-    if (healAhead && (healAhead != currentSpell || getMSTimeDiff(healAheadMs, getMSTime()) > healAheadForMs))
+    if (healAhead != currentSpell)
         healAhead = nullptr;
 
     if (currentSpell)
@@ -3827,6 +3827,7 @@ bool PlayerbotAI::CastSpell(uint32 spellId, Unit* target, Item* itemTarget)
         return false;
     }
 
+    healAhead = nullptr;
     Spell* spell = new Spell(bot, spellInfo, TRIGGERED_NONE);
 
     bool const isOpeningSpell =
@@ -4544,8 +4545,6 @@ void PlayerbotAI::MarkHealAhead()
 {
     Spell* currentSpell = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
     healAhead = currentSpell && currentSpell->getState() == SPELL_STATE_PREPARING ? currentSpell : nullptr;
-    healAheadMs = getMSTime();
-    healAheadForMs = healAhead ? static_cast<uint32>(std::max(0, currentSpell->GetCastTimeRemaining())) : 0;
 }
 
 bool PlayerbotAI::IsInterruptableSpellCasting(Unit* target, std::string const spell)

@@ -125,8 +125,9 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 - **Tanks** (`lk.tank`): the holder is his victim when a group tank, else the last holder alive,
   else a tank that isn't a paladin, the group's main tank first, then by guid; the free tank is the
   next bot tank by guid. In phase one a free tank left with a Shambling as the holder dies takes him
-  where it stands and holds both duties; the dead one, up again, stands at the outer place (`holder
-  return`), takes him back (`return`) from 70% health, and the Shamblings stay. No tank taunts a
+  where it stands and holds both duties; the first one dead, up again, stands at the outer place
+  (`holder return`), healed by the first tank healer, takes him back (`return`) from 70% health, and
+  the Shamblings stay. No tank taunts a
   Shambling casting Shockwave, nor one on another tank from where its turn would put three non-tanks
   in the cone: it walks round first (`addtank reach`). Elected taunts (`lk.taunt`), reaper before
   back before spirit before add, his taunt DR read first: the holder takes him back off a non-tank;
@@ -140,21 +141,24 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
   Defensive Stance, else Dire Bear or Bear Form, above the class stance node, which the raid rows
   outrank.
 - **Predicted hits**, phase one only (`PredictsHits`; plan decision 413): every 50 ms
-  `LichKingPredict` reads the next swing of him and of each held Shambling off its swing timer, at
-  its maximum after armor and auras, counted as landing.
+  `LichKingPredict` reads, for every tank, a player too, the next swing of him and of each held
+  Shambling off its swing timer, at its maximum after armor and auras, counted as landing.
   - *Heals ahead* (`lk.ahead`): a tank healer starts its cast heal to land 0.3 s after the next hit,
     at full health too, whenever the hits before a later heal could land would leave the tank under
     40% (counting absorbs and every heal under way); it lets go 0.2 s before landing with target and
     tank at 90% or more and no hit due sooner. By `lk.healer` rank, each counting the ones before
-    it. A paladin with its Beacon on the tank casts on an Infested member or the free tank. Beacon
-    refreshes and Infest shields go first. `PlayerbotAI::MarkHealAhead` spares that one cast the
-    full-health interrupt.
+    it, a tank whose hit no heal follows yet first. A paladin with its Beacon on the tank casts on
+    an Infested member or the lowest other tank. Beacon refreshes and Infest shields go first; so
+    does a non-tank at critical health (low if Infested) without a cast heal under way, one healer
+    each, while the healer's own tank is healed and no tank is about to die.
+    `PlayerbotAI::MarkHealAhead` spares that one cast the full-health interrupt.
   - *Spikes* (`lk.spike`): a tank a hit within 2.5 s would kill gets the instants, then the fastest
     heals, of every healer in reach until it lives, each healer once, above the shield blanket; if
-    those fall short, healers drop casts on others.
+    those fall short, healers drop casts on others, a resurrection excepted. A plague carrier gives
+    only instants, so its walk goes on.
   - *Saves* (`lk.save`): one at a time on a tank, 1.5 s apart, for a death the heals don't stop, a
     Frenzied Shambling on it, or 15 Plague Siphon stacks on the holder; only for a death in the
-    first 10 s. Its own button if that covers the shortfall, else Pain Suppression, Hand of
+    first 10 s. Its weakest own button that covers the shortfall, else Pain Suppression, Hand of
     Sacrifice, Guardian Spirit, Divine Sacrifice (`lk.external`), and for a death Lay on Hands.
     Nothing else presses one of them (`save hold`) but the last resort under 25% with no save on.
 - **Externals** (`lk.external`), from the first winter on: one bot per Soul Reaper victim, else per

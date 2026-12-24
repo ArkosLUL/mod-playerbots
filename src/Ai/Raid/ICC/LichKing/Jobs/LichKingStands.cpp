@@ -194,10 +194,14 @@ AddInfo const* ReachShambling(LkState const& st, Player* bot, Position const& fr
     return rising;
 }
 
+bool InCone(Position const& at, Position const& tank, Position const& member)
+{
+    return at.GetExactDist2d(member) <= REACH_CONE_REACH && OffDeg(at, member, tank) < REACH_CONE_DEG;
+}
+
 bool InHeldCone(Position const& at, Position const& tank, Position const& member)
 {
-    float const apart = at.GetExactDist2d(member);
-    return apart < REACH_CONE_INSIDE || (apart <= REACH_CONE_REACH && OffDeg(at, member, tank) < REACH_CONE_DEG);
+    return at.GetExactDist2d(member) < REACH_CONE_INSIDE || InCone(at, tank, member);
 }
 
 uint32 ReachHits(Position const& from, Position const& spot, std::vector<Position> const& held,
@@ -233,7 +237,7 @@ uint32 TurnHits(Player* bot, AddInfo const& add, Position const& from)
     uint32 hits = 0;
     for (Player* member : LkMembersOnMap(bot))
         if (member != bot && !IsLkTankPlayer(member) && !member->GetVehicle() &&
-            InHeldCone(add.pos, from, member->GetPosition()))
+            InCone(add.pos, from, member->GetPosition()))
             ++hits;
 
     return hits;
