@@ -44,6 +44,7 @@ namespace
 constexpr float SCAN_RANGE = 150.0f;
 constexpr uint32 SCAN_MS = 200;
 constexpr uint32 DUTY_MS = 250;
+constexpr uint32 LAST_CUT_MS = 50;
 constexpr float STATIONS_RADIUS = 50.0f;
 constexpr float ANCHOR_DRIFT = 2.0f;
 constexpr float PRISONER_MATCH = 3.0f;
@@ -351,6 +352,15 @@ void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
     CutLateCasts(st, members, boss, now);
     UpdateMeleeTombs(st, boss);
 }
+
+void CutLastPhaseCasts(SgState& st, Player* bot, Creature* boss, uint32 now)
+{
+    if (st.phase != IccSindragosaPhaseId::Last || getMSTimeDiff(st.lastCutMs, now) < LAST_CUT_MS)
+        return;
+
+    st.lastCutMs = now;
+    CutStoppedCasts(st, MembersOnMap(bot), boss, now);
+}
 }
 
 void TickSgEncounter(PlayerbotAI* botAI)
@@ -389,6 +399,7 @@ void TickSgEncounter(PlayerbotAI* botAI)
     UpdateTail(st, unit, now);
     Scan(st, bot, now);
     RefreshDuties(st, bot, unit, now);
+    CutLastPhaseCasts(st, bot, unit, now);
     UpdatePrediction(st, bot, unit, now);
     if (IsDutyBot(bot))
         CallHumanTank(st, bot, unit, now);

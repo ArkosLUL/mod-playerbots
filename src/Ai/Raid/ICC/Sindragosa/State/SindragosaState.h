@@ -207,6 +207,7 @@ struct SgState
 
     uint32 dutyMs = 0;
     bool dutiesRan = false;
+    uint32 lastCutMs = 0;
     IccSindragosaPhaseId phase = IccSindragosaPhaseId::Ground;
     Position anchor = ICC_SG_LAND;
     SgStands stands;
