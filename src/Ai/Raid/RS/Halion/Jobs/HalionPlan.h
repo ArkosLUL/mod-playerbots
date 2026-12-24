@@ -718,9 +718,7 @@ inline Point RimPoint(Cutter const& cutter, Volley const& volley, Point from, fl
             Point const p = Polar(rules.centre, static_cast<float>(step) * 7.5f * DEG, out);
             float const walk = Distance(from, p) / std::max(speed, 0.1f);
             bool const underBeams = volley.startsIn < walk + rules.stay && volley.endsIn > walk;
-            if ((underBeams && out > rules.beamOut + 0.1f) || !Clear(p, hazards) ||
-                !RimPointHolds(cutter, volley, p, walk, rules.stay, rules.beamKeep) ||
-                WalkMeetsBeam(cutter, volley, from, p, speed, WALK_KEEP, 0.0f))
+            if ((underBeams && out > rules.beamOut + 0.1f) || !Clear(p, hazards))
                 continue;
 
             float crowd = 0.0f;
@@ -730,7 +728,8 @@ inline Point RimPoint(Cutter const& cutter, Volley const& volley, Point from, fl
             float const off = OffAngle(Bearing(rules.centre, p), rules.flank);
             float const cost = Distance(from, p) + 5.0f * crowd + 20.0f * std::max(0.0f, off - FLANK_PLAY) +
                                (rules.farthest - out) * 0.5f;
-            if (cost < bestCost)
+            if (cost < bestCost && RimPointHolds(cutter, volley, p, walk, rules.stay, rules.beamKeep) &&
+                !WalkMeetsBeam(cutter, volley, from, p, speed, WALK_KEEP, 0.0f))
             {
                 best = p;
                 bestCost = cost;
