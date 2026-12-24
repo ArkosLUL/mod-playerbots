@@ -50,7 +50,8 @@ the tactic table.
 - Raising the dead (row 27) is the class strategies' Rebirth. A druid in the other realm is refused by the
   core (`SpellInfo::CheckTarget` asks `CanSeeOrDetect`), so only one on the body's side can do it.
 - Nothing places the raid before the pull; the ball forms once the fight is on. The flame ring closes after 5 s.
-- An Inferno on a damage dealer isn't walked to the tank. No potion timing.
+- An Inferno on a damage dealer isn't walked to the tank. No cooldown or potion window: only `RaidTankHoldMultiplier`,
+  so one can still be spent seconds before 75% or 50%.
 
 ## Unproven until a pull
 
@@ -64,8 +65,12 @@ handover at 50% on 10-man, where the tank has no healer for about 8 s; the clien
 - **Shared bug, not fixed here:** `PartyMemberToHeal::Check` (`src/Ai/Base/Value/PartyMemberToHeal.cpp`) lacks
   `bot->InSamePhase(player)`, so a healer can pick somebody in the other realm. `rs halion realm heal`
   covers it for Halion; Obsidian Sanctum's portals have the same case. With the shared fix that row goes.
-- `NPC_CHARSCALE_*_H` and `RS_SPELL_PAIN_SUPPRESION` in `RSData.h` are used by trash and Baltharus code, so
-  they are `b-minibosses`' to remove.
+- **Merging with `b-minibosses`** (in Custom since `321f47478`) conflicts in three files. `Shared/RSCheats.h` and
+  `.cpp`: with both lanes in, nothing uses them, so delete both, and `RS_SPELL_PAIN_SUPPRESION` from
+  `RSData.h`. `docs/raids/ruby-sanctum/README.md`: keep each lane's own rows; "Cheats" shrinks to one line, since no
+  encounter has any, and the `Shared/` sentence loses `RSCheats`.
+- Every Ruby Sanctum boss now declares `RaidTankHoldMultiplier` itself, so it can move to `RSStrategy.cpp`, first in
+  the list; `docs/systems/consumables-and-burst.md` ("The tank wait") names the raids that have it, without this one.
 - `RaidResistAura`, `RaidOpener` and the shared cover rota know one realm. If a second raid needs two,
   `HalionAuras` and `HalionCovers` are the parts to lift.
 - When this directory goes, `facts/halion.md` holds more than the boss doc on purpose: burn chances around a
