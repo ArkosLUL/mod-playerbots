@@ -28,7 +28,7 @@ r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
 (332), and 405 has none: the floor cheat stays out. The newest results are
 `f43c5bc90`'s (round 39's build, window 214).
 
-**Fight model** (builds `71cd04ca2` to `d7cf9fb65`):
+**Fight model** (builds `71cd04ca2` to `f43c5bc90`):
 
 - His intro ends at E (465.07, -2123.47), 2 yd from the middle line's first
   stop; at the engage he swings at his first victim (top threat) at once.
@@ -91,34 +91,35 @@ r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
   second winter's cast lands after 2.5 s and takes the whole floor for 1.5 s;
   bots wait on the spurs at 46 yd. The script kills under Z 700.
 - A carrying Val'kyr flies at Z 845-846, a median 57 yd out: ranged reach her
-  from 39.5 yd (3D), melee from the edge until she is about 51 yd out. A bot she
-  drops past the edge stands in the air and walks back; he sinks up to 20 yd
-  while that bot is his victim.
+  from 39.5 yd (3D), melee from the edge until she is about 51 yd out. At the edge
+  she lets go 64-68 yd out; the script's Z 700 kill ends a player's fall 4-9 s
+  later, immune or not. He turns to a dropped bot in under a second (r40 resets
+  its threat).
 - A bot walk's booked move refuses a re-aim at the same priority until its
   lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
-**Compositions on `d7cf9fb65`** (10 pulls each, all wipes, 0 clean; the median
-of each pull's lowest point): 25n A 69%, B 40%, C 69%, 29 of 30 reaching the
-first winter and phase two, 11 the second winter, 6 phase three, best 39%; 25h
-A, B, C 69-70%, 24 the first winter, 19 phase two, best 58%.
+**Compositions on `f43c5bc90`** (10 pulls each, all wipes, 0 clean; the median
+wipe health): 25n A 69%, B 52%, C 52%, 29 of 30 reaching phase two, 14 the second
+winter, 13 phase three, best 38%; 25h A 69%, B 68%, C 66%, 26 the first winter
+and phase two, none the second winter, best 48%.
 
-**Open failures**, ranked by pulls missed on `d7cf9fb65` (25n + 25h):
+**Open failures**, ranked by pulls missed on `f43c5bc90` (25n + 25h):
 
-1. The Shamblings: `386 ghouls` 58 (29, 29), `386 front` 38 (19, 19), `add
-   tank` 36 (19, 17), `386 two dead` 30 (26, 4), `323 dps` 26 (8, 18), `308
-   plague` 20 (8, 12).
-2. `233b burst` 44 (24, 20), `winter adds` 22 (15, 7), Raging Spirit melee (279
-   deaths); phase two's `233c shriek` 38 (22, 16).
-3. 25h `233a frenzy` 28 of 29, `enrage` 14 (6, 8).
-4. The floor: `405 dips` 28 (19, 9), `405 deaths` 14 (11, 3), `405 gap` 11 of 11
-   at 25n. r39.
-5. Phase two: `valkyr split` 21 of 41, `reaper cover` 17 of 32, `valkyr drag` 16
-   (11, 5), `valkyr drops` 15 (8, 7), `405 valkyr` 15 of 40, `227 p2 shield` 13
-   (5, 8), `defile spread` 9 of 33. Its Infests kill 2.1 each at 25h.
-6. The walk's end: `386 end` 16 (9, 7), `386 places` 14 (2, 12), `infest cover`
-   10 (8, 2).
-7. Late, 25n: `232 spurs` 9 of 11, `edge walk` 8 of 11, `side` 5 of 6, `push` 5
-   of 11, `edge casters` 6 of 18.
+1. The Shamblings: `386 ghouls` 58 (29, 29), `386 front` 34 (21, 13), `add
+   tank` 28 (20, 8), `386 two dead` 28 (27, 1), `323 dps` 25 (8, 17), `308
+   plague` 18 (6, 12).
+2. `233b burst` 43 of 45 (18, 25), `winter adds` 19 (15, 4), Raging Spirit melee
+   (345 deaths, 255 at 25n); phase two's `233c shriek` 42 (23, 19).
+3. Val'kyrs: 262 members dropped past the edge (122, 140) in 43 pulls; `405
+   valkyr` 21 of 47, `valkyr split` 20 of 47 (7, 13), `valkyr drag` 10 (9, 1),
+   `edge casters` 14 of 20 at 25n.
+4. 25h `233a frenzy` 28 of 30, `enrage` 15 (7, 8).
+5. Phase two's tanks and healing: `reaper cover` 19 of 42 (11, 8), `defile
+   spread` 12 of 44, `227 p2 shield` 10 (5, 5); 25h's Infests kill 205, his melee
+   272.
+6. The walk's end: `386 end` 12 (9, 3), `386 places` 9 (1, 8).
+7. Late, 25n: `side` 8 of 13, `edge walk` 5 of 14, `232 spurs` 3 of 14; `lust` 9,
+   `healer split` 6 of 30.
 
 **Fixes in place:**
 
@@ -142,10 +143,12 @@ A, B, C 69-70%, 24 the first winter, 19 phase two, best 58%.
 - r39 (405): nobody walks in the second winter's gap, every walk ends on the
   floor once the ring is down, no floor cheat. On `f43c5bc90` (window 214): 0 of
   30 at both; 25h best 48% (58), five at 60% or less (one), 25n 14 pulls to 40% (11).
-  `405 deaths` 0 and 0 (5; 62), `405 dips` 1 pull (a leap or walk at 25h, unread),
+  `405 deaths` 0 and 0 (5; 62), `405 dips` 1 pull (one bot on a stack walk, 25h),
   `405 gap` 1 of 14 pulls at 25n, `386 traps` and `steps` clean. `405 valkyr`
   missed in 10 of 21 and 11 of 26 pulls. Top deaths: his melee 272, Infest 205,
   Shockwave 93 at 25h; Raging Spirit 255, his melee 198, Soul Shriek 193 at 25n.
+- r40 (409g): a bot a Val'kyr drops with no floor under it falls to its death. No
+  result yet.
 
 **Ideas tried and rejected:**
 
@@ -197,115 +200,92 @@ Divine Hymn round a phase one Infest; the stop at 71% (lane may tune) for
 Infest, 10 s at most and never past the next summon. 403: ranged help on a
 Shambling at 50% from 20 s before the third or while three are up (lane may
 tune), no pet on him or a sphere in a winter. 405: no cheats, the floor is
-handled as a real raid does. The 90% threat brake stays. Every mechanic is
+handled as a real raid does. 409g: a dropped bot dies as a real player does,
+nobody walks to or resurrects it. The 90% threat brake stays. Every mechanic is
 polished until bots do it in every pull. The user's detailed feedback on this
 fight is due, for a build of its own.
 
-**Open questions:** round 39's.
+**Open questions:** none.
 
-## Round 39 (build `d7cf9fb65`'s results, decision 405)
+## Round 40 (build `f43c5bc90`'s results, decision 409g)
 
-**Read:** `w213-the-lich-king-25h-job1.md` and `w213-the-lich-king-25n-job2.md`
-(30 pulls each), all 60 traces, and every Lich King trace on disk (2,419) for
-Frostmourne.
+**Read:** `w214-the-lich-king-25h-job3.md` and `w214-the-lich-king-25n-job4.md`
+(30 pulls each), all 60 traces, and in the core `Player::HandleFall`,
+`EnvironmentalDamage`, `MotionMaster::MoveFall` and `boss_the_lich_king.cpp`.
 
-**Stop rules:** waived, the scope is the user's: the floor cheat goes and its
-causes are fixed, nothing else.
+**Stop rules:** waived, the scope is the user's: 409g and nothing else.
 
-**Verdict on r38:** held, point by point in the last section of
-`history/the-lich-king.md`.
+**Verdict on r39:** in State, "Fixes in place".
 
-**Deaths**, 25h: his melee 167, Shambling melee 145, Infest 132, Shockwave 130,
-Soul Shriek 114, Raging Spirit melee 111. 25n: Raging Spirit melee 168, his melee
-162, Shockwave 154, Soul Shriek 145, Infest 69, Shambling melee 57, killed by the
-script under the floor 54.
+**How a real player's drop ends:** by the script, not by fall damage. Every 5 s it
+kills any player under Z 700 (`Unit::Kill`, which asks for no immunity). A client
+falls from Z 846 to 700 in about 4.0 s, so the player dies 4-9 s after the drop,
+Divine Shield or not. Only when he no longer runs his script (a wipe) does the fall
+go on to the flat Z 0 the map reads there, about 15.6 s, where `HandleFall` deals
+its damage and immunities count. That kill works on bots: 48 sunk ones on older
+builds died with `cause: script`.
 
-**Why they sink** (25h; 25n, with the cheat on):
+**Why bots lived** (`f43c5bc90`, 25h; 25n): nothing on the server moves a bot down.
 
-1. *Second winter's gap* (25n, 11 pulls): `RingStandable` called every state but
-   `DAMAGED` a whole ring, so `DESTROYED` sent all to their ring places at once:
-   `icc lich king stand`, 230 bots; 205 sank and 55 died (218 and 174 by
-   decision 405's narrower count). 163 bots still waiting for
-   theirs: none sank.
-2. *Phase two*: 681; 1,644 dips. 493; 1,093 follow `reach melee`, 168; 472
-   `reach spell`: the target, a Val'kyr or a bot she dropped, was past 44 yd in
-   2,219 of the 2,225 with a known target, under the floor in the other 6. The
-   rest: resurrect walks to a body on the fallen ring, plague walks to a spot
-   chosen before the Quake, the stack. 42 fell 15 yd or more, most came back; 5; 7
-   died there without her help.
-3. *Disengage off the edge*: 38 of the 98 our edge casters did at 25n leapt
-   outward. `SetFacingTo` turns a bot on its next update, so the leap took the
-   old facing.
-4. *Frostmourne*: no sink and no rescue in any trace. Five 25n pulls had one
-   member inside, 2-40 s, height steady at 1051, no walk given; no heroic pull
-   got there. Nothing to fix; walks there stay unproven.
+1. 140; 122 living members let go past the edge, in 21; 22 pulls. 46; 20 of them
+   died within 16 s, none to the fall: Infest 22; 10, his melee 22; 5, a Raging
+   Spirit 1; 4, Soul Reaper 1; 1. The rest walked back in 4-9 s.
+2. He turns to a dropped bot 0.0-0.7 s after the drop and his path to it leads
+   straight down: under the floor to Z 798-835 in 9; 4 pulls. That is 13 of 60;
+   the "10 of 60" of round 39 was `d7cf9fb65`'s.
 
-**Built**, each its own commit, in order:
+**Built:**
 
-1. The gap. `DESTROYED` counts as no ring; while it lasts one movement hold
-   (`floor gap`) refuses every new walk of any strategy, and `floor gap spells`
-   Charge, Blink, Disengage, Killing Spree and the two Intercepts. A walk under
-   way goes on. The core turns the state and the collision back in one call.
-2. The broken ring. `floor guard` holds reach walks, tank facing, set-behind and
-   charges to a unit past 44 yd or under the floor, and a Blink or Disengage
-   landing there. A chaser of a carrier past the edge walks toward her to 43 yd
-   out at most (`lk.valkyr` `ledge`): ranged shoot her all the way, melee until
-   about 51 yd, then he is their target. A plague spot is chosen anew once its
-   floor is gone. The edge Disengage turns first, then leaps.
-3. Reader: `405 deaths`, `405 dips`, `405 gap`, `405 valkyr` in `--guide`.
-4. `lk.floorsnap` and `IccRaidCheat` removed, both floors.
+1. *The fall* (`Jobs/LichKingFall`). Any bot's tick, every 200 ms, notes who a
+   Val'kyr carries, and once she lets go whether floor reads under it (`lk.drop`:
+   `carried`, then `floor` or `fall`). On `fall` it stops casting, attacking and
+   walking, loses its threat and drops at real gravity (`MoveFall`). The script
+   does the killing; a fall that reaches the ground lands through `HandleFall`.
+   The ring that fell at a Quake counts as no floor, and so does a release by the
+   second winter's despawn.
+2. *Nothing else until it dies*: a multiplier zeroes its every action, its ticks
+   end early, and no duty, external, cure or election counts it.
+3. *The body*: no resurrect target for anyone, and no Soulstone or Reincarnation
+   of its own, until it lives again after the wipe.
+4. *Reader*: the mechanic "dropped past the edge by a Val'kyr" in the window
+   report; `409 drops`, `409 floor`, `409 his dips` in `--guide`; `--valkyrs`
+   lists each member let go. Infest, Soul Shriek, spirit, reaper taker and `232
+   spurs` counts leave these deaths out.
 
-**Next window must show**, `d7cf9fb65` in brackets (25h; 25n), the Val'kyr's own
-drops left out. No back-out: a miss means a cause is left.
+Real players are never touched: only bots are noted as carried.
+
+**Next window must show**, `f43c5bc90` in brackets (25h; 25n). No back-out: the
+user ordered it, a miss means a cause is left.
 
 | Line | Aim |
 |---|---|
-| `405 gap` | 0 walks, 0 sunk (none got there; 230 and 205 of 230 members) |
-| `405 dips` | 0 (667; 1,848) |
-| `405 deaths` | 0 (5; 62) |
-| `405 valkyr` | 10% or less (9.7%; 11.8%), and with her past the ring under 24%; 34% |
-| `valkyr drops` | no more than 7; 8 pulls |
-| `232 spurs` | no more than 9 of 11: all stand 1.5 s longer on the spurs, 1 yd past the aura |
+| `409 drops` | every one dead, 0 acted, 0 back up (missed in 20 of 21; 21 of 22 pulls) |
+| `409 his dips` | 0 with a dropped bot as his victim (9 of 26; 4 of 29) |
+| `409 floor` | 0 dropped over floor dead under it (not measured before) |
+| `405 deaths` | 0 beside the drops (0; 0) |
 
-**What would point to a third cause:**
+Deaths in phase two will rise: 94 and 102 dropped members lived on before. So
+compare pulls by phase reached, not by deaths. `valkyr drops` (11; 3) will fail in
+every pull with a drop, as it should.
 
-- `405 gap` with members sunk without a walk: a walk under way is laid anew when a
-  bot's speed changes or a stun ends (`PointMovementGenerator`), seen in no trace.
-- `405 dips` naming a walk of ours (`stand`, `stack`, `defile`) or, in phase two,
-  `reach` with a target inside 44 yd: the walk ended on the floor and still sank.
-- `405 dips` naming `Charge`, `Disengage` or `Blink`: a leap past the guard.
-- `frostmourne` in either line: that floor fails as well.
+**What would point to another cause:**
 
-**Navprobe:** nothing, no new coordinates. The ledge is computed live on the
-standing floor, 43 yd out at most.
+- `409 drops` with members alive and no `lk.drop` in the trace: the 200 ms scan
+  missed the ride.
+- `lk.drop` `floor` for one let go 50 yd or more out in phase two, or `fall` for
+  one inside 46: the collision read of the broken ring is wrong at that spot. It
+  is the one part no trace could prove before the pulls.
+- Deaths later than 9 s after `fall`: the script wasn't running, or the drop
+  stopped on the way.
+- `409 his dips` over 0: his victim kept despite the threat reset.
 
-**Missed, not coded** (ranked, for the fight's own build): State's open failures
-1-3 and 5-7, then
+**Navprobe:** nothing, no new coordinates.
 
-- a bot a Val'kyr drops stands in the air and walks back (question 1);
-- he sinks up to 20 yd under the floor for 2-12 s in 10 of 60 pulls (5; 5), each
-  time with such a bot as his victim, so melee can't reach him.
+**Missed, not coded:** State's open failures. No new cause found.
 
-**Question:**
+**Question:** none.
 
-1. A Val'kyr that reaches the edge drops her player to his death. A dropped bot
-   only hangs in the air and walks back, since a fall is made by a real player's
-   game client and bots have none. Should a dropped bot die too? (a) Yes: every
-   drop costs a member, as in a real raid, and he no longer sinks after a bot
-   standing in the air; (b) no, leave it. Recommend (a): coming back is a free
-   pass like the cheat was.
-
-Shared code: `IccRaidCheat` left `Shared/ICCSharedHelpers`; no other caller.
-
-**Review:** causes 1-3 borne out on the 60 traces. Fixed:
-
-- A chaser whose way to its `ledge` spot a puddle closed stood idle with reach
-  held; it now goes back to him. One dropped past the edge walks in before it
-  shoots.
-- `floor guard intervene`: Intervene could run at a dropped bot past the edge.
-- The plague spot's floor check runs only on the broken ring: it could move spots
-  in phase one and the first winter too.
-
-Left: 155 of the 230 bots in the gap were still walking as the floor went, 142
-of them inside 45 yd, so a walk under way must now hold 1.5 s. The traces show
-only its first 0.3 s; `405 gap` settles it.
+**Shared code:** `GenericTriggers.cpp` (`SelfResurrectTrigger`) and
+`PartyMemberToResurrect.cpp` ask `IsLkFallBody`, beside the ToC and Yogg-Saron
+checks and false on every other map. `tools/raidtest/pulls.py`: a new reader
+hook, `death_mechanics(trace)`; every other reader keeps its report.
