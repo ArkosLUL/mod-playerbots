@@ -14,6 +14,7 @@ vehicles, movement stability, reach and per-raid cost are in
 | [naxxramas.md](naxxramas.md) | Naxxramas |
 | [obsidian-sanctum/](obsidian-sanctum/README.md) | Obsidian Sanctum, Sartharion and the drakes alone |
 | [onyxias-lair.md](onyxias-lair.md) | Onyxia's Lair |
+| [ruby-sanctum/](ruby-sanctum/README.md) | Ruby Sanctum |
 | [sunwell.md](sunwell.md) | Sunwell Plateau |
 | [tempest-keep.md](tempest-keep.md) | Tempest Keep — The Eye |
 | [vault-of-archavon.md](vault-of-archavon.md) | Vault of Archavon |
@@ -26,7 +27,7 @@ vehicles, movement stability, reach and per-raid cost are in
 A raid is a folder under `src/Ai/Raid/<Raid>/` mirroring `src/Ai/Raid/Gruul/`, the reference
 implementation: `<X>Strategy`, `<X>Triggers` + `<X>TriggerContext.h`, `<X>Actions` +
 `<X>ActionContext.h`, `<X>Multipliers`, `<X>Helpers`, and `<X>ValueContext.h` for cached lookups.
-Ulduar, ToC, ICC and OS give each boss a folder ([shape](#boss-folder-shape)), put what no encounter
+Ulduar, ToC, ICC, OS and RS give each boss a folder ([shape](#boss-folder-shape)), put what no encounter
 owns in `Shared/` and the raid-wide stems in `RaidWide/`, and keep thin umbrella headers
 (`UldActions.h`) at the raid root that include the parts, so contexts and registration maps need no
 edits. There is
@@ -43,7 +44,7 @@ Naming: strategy keys are bare lowercase (`"blacktemple"`); triggers and actions
 space-separated and boss-prefixed; multipliers are `{BossName}{Purpose}Multiplier`.
 
 **Encounter definitions** (`Raid/RaidEncounter.{h,cpp}`) replace that wiring for Ulduar, ToC, ICC,
-EoE, OS, Onyxia and Naxx. One file per boss, `<Boss>Definition.cpp` in its boss folder or
+EoE, OS, RS, Onyxia and Naxx. One file per boss, `<Boss>Definition.cpp` in its boss folder or
 `<Raid>Definition_<Boss>.cpp` in `<Raid>/Definition/`, declares:
 
 - **rows**: trigger class, action class, priority, `EncounterRow::Mover`. Each name is typed once, as
@@ -194,9 +195,9 @@ state. A job keeps the code that writes its slice as a function taking `State&` 
 pblint enforces the shape: `boss-namespace` (also a function defined twice in a folder's namespace:
 pb-check never links), `boss-shape` (no `mutable`, no `const_cast`) and `boss-layout` (each file
 where the layout puts it, no include with a path) in a boss folder,
-`state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in those four
-raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default `HEAD`;
-`merge-lane.sh` passes the merge-base) fails. Setter call sites are reviewed by hand.
+`state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in the raids
+`SHAPE_RAIDS` lists: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default
+`HEAD`; `merge-lane.sh` passes the merge-base) fails. Setter call sites are reviewed by hand.
 
 ## Priority conventions
 
@@ -507,9 +508,9 @@ entry a reset just erased.
 - **Testing:** `tools/nativetest/run.sh` builds `tools/nativetest/*_test.cpp` in the build image under
   ThreadSanitizer, without the core, so the header must stay std-only.
 
-Not migrated, on purpose: Naxx (upstream still edits `NaxxBossHelper.h`). **Known gap:** BT, SSC, SWP, Hyjal, Mag, Kara, TK, ZA and RS (`RSActions_SAV.cpp`,
-`RSActions_BAL.cpp`) share unlocked `extern` maps across instances, a data race once two raids run at
-once. Move them here when touched.
+Not migrated, on purpose: Naxx (upstream still edits `NaxxBossHelper.h`). **Known gap:** BT, SSC,
+SWP, Hyjal, Mag, Kara, TK and ZA share unlocked `extern` maps across instances, a data race once two
+raids run at once. Move them here when touched.
 
 ## Raid cheats are on by default
 
