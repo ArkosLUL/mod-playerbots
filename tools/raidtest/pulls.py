@@ -7,6 +7,8 @@ reader judges it with pull_outcome(trace), as Freya's does when her kill chest o
 A pull's progress is how far the boss's health got toward the kill, as (percent left, text): the lowest
 health of the boss-flagged units named after the encounter (several units: their mean), unless its boss
 reader reads it with pull_progress(trace), as Valithria's does with her peak.
+A death's mechanic is its last blow, unless its boss reader names it in death_mechanics(trace), keyed by the
+death's (guid, t), as the Lich King's does for a member a Val'kyr drops off the platform.
 Which pool a trace belongs to is pools.py's business, and so is a pull DC started without its pre-pull
 refresh, since only DC's record says so.
 """
@@ -165,7 +167,7 @@ def boss_reader(boss: str) -> pathlib.Path | None:
     return None
 
 
-READER_HOOKS = ("pull_outcome", "pull_progress")
+READER_HOOKS = ("pull_outcome", "pull_progress", "death_mechanics")
 
 
 @functools.lru_cache(maxsize=None)
@@ -230,11 +232,15 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
     ends = trace.of("end")
     last_t = ends[-1]["t"] if ends else (trace.records[-1].get("t", 0) if trace.records else 0)
     fought = combat_deaths(trace)
+    name_deaths = reader_hook(facts["encounter"], "death_mechanics")
+    named = name_deaths(trace) if name_deaths else {}
     deaths = [
-        f"{trace.name(d['g'])} ({trace.role(d['g'])}) at {clock(d['t'])}: {death_cause(trace, d)}"
+        f"{trace.name(d['g'])} ({trace.role(d['g'])}) at {clock(d['t'])}:"
+        f" {named.get((d['g'], d['t'])) or death_cause(trace, d)}"
         for d in fought
     ]
-    death_rows = [DeathRow(int(d["t"]), trace.name(d["g"]), trace.role(d["g"]), death_mechanic(trace, d))
+    death_rows = [DeathRow(int(d["t"]), trace.name(d["g"]), trace.role(d["g"]),
+                           named.get((d["g"], d["t"])) or death_mechanic(trace, d))
                   for d in fought]
     vetoes = [
         Veto(int(start) + int(rec.get("t", 0)), trace.name(rec.get("g")), rec.get("m", ""), rec.get("a", ""))

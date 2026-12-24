@@ -283,6 +283,18 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual((facts.progress, facts.progress_text), (36.0, "peak 64%"))
         self.assertEqual(facts.outcome, "wipe")
 
+    def test_a_reader_that_names_a_death_wins(self):
+        reader = mock.Mock(spec=["death_mechanics"],
+                           death_mechanics=mock.Mock(return_value={(TANK, 2000): "dropped"}))
+        blow = {"e": "death", "killer": self.XT, "blow": [self.XT, 500]}
+        with mock.patch.object(pulls, "hook_reader", return_value=reader):
+            facts = self.facts("xt-002-deconstructor", [
+                boss_unit(self.XT, "XT-002 Deconstructor"), {**blow, "t": 2000, "g": TANK},
+                {**blow, "t": 3000, "g": HEALER}])
+        self.assertEqual([row.mechanic for row in facts.death_rows],
+                         ["dropped", "killed by XT-002 Deconstructor"])
+        self.assertEqual(facts.deaths[0], "Tanky (tank) at 0:02.000: dropped")
+
     def test_percent_keeps_a_decimal_near_both_ends(self):
         self.assertEqual([pulls.percent(value) for value in (0.0, 4.26, 37.4, 99.54, 100.0)],
                          ["0%", "4.3%", "37%", "99.5%", "100%"])
