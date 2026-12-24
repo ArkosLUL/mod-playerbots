@@ -7,6 +7,7 @@
 #include "HalionMultipliers.h"
 
 #include "Creature.h"
+#include "DKActions.h"
 #include "EncounterHelpers.h"
 #include "HalionCarriers.h"
 #include "HalionTanks.h"
@@ -56,8 +57,14 @@ float RsHalionHoldMultiplier::GetValue(Action* action)
 
 float RsHalionBurstMultiplier::GetValue(Action* action)
 {
-    float const value = RaidBurstWindowMultiplier::GetValue(action);
-    return value == 0.0f && HalionHoldCostsUse(botAI, action->getName()) ? 1.0f : value;
+    Player* held = RaidBurstWindowMultiplier::GetValue(action) == 0.0f ? bot : nullptr;
+    if (!held && dynamic_cast<CastHysteriaAction*>(action))
+    {
+        Unit* taker = action->GetTarget();
+        held = taker && taker->ToPlayer() && IsHalionBurstHeld(taker->ToPlayer()) ? taker->ToPlayer() : nullptr;
+    }
+
+    return !held || HalionHoldCostsUse(botAI, held, action->getName()) ? 1.0f : 0.0f;
 }
 
 float RsHalionHelpMultiplier::GetValue(Action* action)

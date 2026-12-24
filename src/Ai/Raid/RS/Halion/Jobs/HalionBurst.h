@@ -22,7 +22,8 @@ void UpdatePace(HalionState& state, Player* bot, std::vector<Player*> const& mem
 void UpdateBurst(HalionState& state, Player* bot, uint32 now);
 
 RaidBurstWindow HalionBurstWindow(PlayerbotAI* botAI);
-bool HalionHoldCostsUse(PlayerbotAI* botAI, std::string const& name);
+bool IsHalionBurstHeld(Player* player);
+bool HalionHoldCostsUse(PlayerbotAI* botAI, Player* held, std::string const& name);
 }
 
 #endif

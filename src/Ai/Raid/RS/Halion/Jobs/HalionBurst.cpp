@@ -145,10 +145,16 @@ RaidBurstWindow HalionBurstWindow(PlayerbotAI* botAI)
     return window;
 }
 
-bool HalionHoldCostsUse(PlayerbotAI* botAI, std::string const& name)
+bool IsHalionBurstHeld(Player* player)
+{
+    HalionMine const* mine = MineOf(player);
+    return mine && mine->burst != HalionBurst::Open;
+}
+
+bool HalionHoldCostsUse(PlayerbotAI* botAI, Player* held, std::string const& name)
 {
     HalionState const* state = LiveState(botAI);
-    HalionMine const* mine = state ? MineOf(botAI->GetBot()) : nullptr;
+    HalionMine const* mine = state ? MineOf(held) : nullptr;
     if (!mine || mine->burst != HalionBurst::Before ||
         botAI->GetBot()->GetSpellHistory()->HasCooldown(SpellOf(botAI, name)) ||
         !RsHalionPlan::DelayCostsUse(mine->burstDelay, state->pace.left, CooldownOf(botAI, name)))

@@ -134,7 +134,8 @@ gets it, a human inside counts for the inside.
   dragon from the walks, the portal's order and the adds. So before 75% all who go in wait about 12 s,
   before 50% only those the coming split sends out with a walk that long; in phase three nobody. The
   hold runs on until he is over, then the usual 5 s of tank contact count. A cooldown that would lose a
-  use before the berserk or the kill by waiting goes at once (`hal.burstlet`). Heroism is exempt.
+  use before the berserk or the kill by waiting goes at once (`hal.burstlet`). Hysteria waits for the one
+  it is cast on. Heroism is exempt.
 - A tank's own cooldowns come one at a time: under 40% health, during a breath when under 70% (normal
   50%), within 3 s of a volley, and in the windows above. An external follows when none is ready, or
   under 30%. Human tanks are called.
