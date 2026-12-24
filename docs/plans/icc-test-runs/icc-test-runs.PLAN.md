@@ -470,7 +470,7 @@ with the setting on, through `compose.build.yml` in the core's
 `9bf26f496`; window 217 ran on it (25H, 25N, a recording, and Malygos 25N with the speed
 kill off) and is done. **One more round ordered** (2026-12-24): 414 and 415, as Malygos r3,
 Putricide r38, one lane that moves the prediction into shared code with Thorim r73 on it
-([g-predict.PLAN.md](g-predict.PLAN.md)), then the Lich King r43 (416 if agreed), Sindragosa
+([g-predict.PLAN.md](g-predict.PLAN.md)), then the Lich King r43 (with 416), Sindragosa
 r34 and one lane for Algalon r52, Yogg-Saron r1 and Anub'arak r44 on top of it. Then window
 218 on all eight, the 25H recordings of the Lich King, Putricide and Sindragosa (408), one
 report, and stop.
@@ -4198,9 +4198,9 @@ proposal of the study is agreed.
       protected**, and no heal ahead goes to the raid, whose health feeds him.
     - Sindragosa 25H 12 of 30 pulls, 16 deaths, 9 to Frost Breath, 6 to melee: the breath
       is a cast, so the heal lands just after it.
-416. **Heroic Val'kyrs** (measured 2026-12-24 for the user's yes to "find out where the
-    raid's damage goes in heroic phase two"; the proposal is open). Windows 216 and 217, 59
-    pulls at 25H, 60 at 25N:
+416. **One Val'kyr at a time** (2026-12-24, the user: "Yes"; measured for their yes to "find
+    out where the raid's damage goes in heroic phase two"). For r43, every size. Windows 216
+    and 217, 59 pulls at 25H, 60 at 25N:
     - 63% of what the raid takes off anything in phase two at 25H comes off Val'kyrs, 29% off
       him (39% and 57% at 25N). Dealers aim at them 61% of their time.
     - One has 4.31M health and lets go at 50%, so a wave needs 6.5M in the 22.6 s a carry
@@ -4208,8 +4208,12 @@ proposal of the study is agreed.
       on them, split over three: 33 of 142 let go in time in the first wave, 34 of 59 first
       waves free nobody, and 8.0 players a pull go over the edge (121 of 472 healers).
     - At 25N one has 1.00M and dies in 19.5 s: 145 of 163 in the first wave.
-    - Proposed: every dealer on one until she lets go, then the next, one with a healer
-      first; damage cooldowns in phase two saved for the waves.
+    - Build: every damage dealer on one Val'kyr until she lets go, then the next, one
+      carrying a healer first; replaces melee on one and ranged on another. Damage cooldowns
+      in phase two are saved for the waves (lane may tune when in a wave they go).
+    - Judge at 25H: one freed in 90% of first waves (25 of 59), two in half of them (7),
+      5 players a pull or fewer over the edge (8.0). Back out at 25N if fewer than 145 of 163
+      are freed in the first wave.
 
 ## Facts
 
