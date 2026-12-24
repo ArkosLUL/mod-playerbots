@@ -147,6 +147,17 @@ Player* GetHalionRedirectTank(PlayerbotAI* botAI)
     return tank && tank != bot && tank->InSamePhase(bot) ? tank : nullptr;
 }
 
+bool IsHalionTricksSaved(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!state || bot->getClass() != CLASS_ROGUE || RealmOf(bot) != HalionRealm::Physical)
+        return false;
+
+    RsHalionPlan::RaidSize const size = SizeOf(bot);
+    return size.big && size.heroic && HolderOf(*state, bot, Duty::EmberTank);
+}
+
 Unit* GetHalionRedirectDump(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);

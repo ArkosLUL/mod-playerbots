@@ -14,9 +14,11 @@
 #include "HalionState.h"
 #include "HalionTanks.h"
 #include "HalionTargets.h"
+#include "HalionThreat.h"
 #include "HalionTriggers.h"
 #include "HalionWalks.h"
 #include "RSEncounterGate.h"
+#include "RaidBurstWindow.h"
 #include "RaidDefensive.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
@@ -30,6 +32,8 @@ namespace
 {
 void DefineHalion(EncounterBuilder& e)
 {
+    e.LiveMultiplier<RaidTankHoldMultiplier>(Family::AnyAction);
+
     e.Node<RsHalionBeamTrigger, RsHalionBeamAction>(ACTION_EMERGENCY + 7, EncounterRow::Mover);
     e.Node<RsHalionEscapeTrigger, RsHalionEscapeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<RsHalionCarryTrigger, RsHalionCarryAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
@@ -61,6 +65,7 @@ void DefineHalion(EncounterBuilder& e)
             Family::Charge | Family::Blink | Family::Disengage);
     e.Block("rs halion taunts", Role::Any, &IsHalionTargetOwned, Family::Taunt,
             {"misdirection on main tank", "tricks of the trade on main tank"});
+    e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksSaved, 0, {"tricks of the trade"});
     e.Block("rs halion aura hold", Role::Any, &IsHalionAuraHolder, 0,
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
     e.Block("rs halion lust hold", Role::Any, &IsHalionLustHeld, 0, {"heroism", "bloodlust"});

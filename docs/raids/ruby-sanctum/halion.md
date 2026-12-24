@@ -74,7 +74,7 @@ gets it, a human inside counts for the inside.
 - Hunters misdirect the Inferno to **Halion's tank**, who spends a strong cooldown on its first 10 s and
   keeps his last one for it. Other ranged wait until he has held it for 2 s, or 14 s.
 - The **Ember tank** stands in the ball and collects with area threat and taunts; in phase one the
-  twilight tank helps. Rogues' Tricks go to it.
+  twilight tank helps. Rogues outside keep Tricks for it.
 - Ranged kill the Inferno, then Embers. Melee kill Embers within 8 yd, the most Awaken Flames first, else
   hit Halion.
 - At 75% the raid stays out until the Inferno is dead and three Embers live, 20 s at most.
@@ -154,7 +154,8 @@ No cheat is left, not even a gated one.
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
   threat only.
-- Without a shaman there is no Heroism. Potions aren't timed. A snared druid doesn't shift out.
+- Without a shaman there is no Heroism. A snared druid doesn't shift out. Damage cooldowns and potions
+  wait for a tank on the dragon, but aren't saved from the two changes.
 
 ## What a trace answers
 

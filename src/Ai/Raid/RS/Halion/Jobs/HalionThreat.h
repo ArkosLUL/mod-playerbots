@@ -23,6 +23,7 @@ bool OwnsDragon(HalionState const& state, Player const* player);
 Creature* GetHalionHeldDragon(PlayerbotAI* botAI);
 
 Player* GetHalionRedirectTank(PlayerbotAI* botAI);
+bool IsHalionTricksSaved(PlayerbotAI* botAI);
 Unit* GetHalionRedirectDump(PlayerbotAI* botAI);
 
 Unit* GetHalionTauntTarget(PlayerbotAI* botAI);
