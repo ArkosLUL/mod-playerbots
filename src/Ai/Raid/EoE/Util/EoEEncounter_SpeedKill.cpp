@@ -13,6 +13,7 @@
 #include "PlayerbotTextMgr.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidDifficulty.h"
 #include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "SpellInfo.h"
@@ -63,7 +64,6 @@ std::string MissingKeys(uint8 missing)
     add(MISSING_KNIGHT, "knight");
     add(MISSING_ONE_WARLOCK, "one-warlock");
     add(MISSING_TWO_WARLOCKS, "two-warlocks");
-    add(MISSING_SPARKS, "sparks");
     add(MISSING_BANISH, "banish");
     return keys;
 }
@@ -139,9 +139,6 @@ bool HasRaid(Player* bot, State& state, uint32 now)
 
     if (state.banishRefused)
         missing |= MISSING_BANISH;
-    else if (!missing && state.landedAt && !state.vortex &&
-             getMSTimeDiff(state.landedAt, now) >= SPEED_KILL_GIVE_UP_MS)
-        missing = MISSING_SPARKS;
 
     if (missing)
         FallBack(bot, state, missing, now);
@@ -253,6 +250,12 @@ void Refresh(Player* bot, State& state, uint32 now)
         state.step = step;
         Note(bot, "malygos.sk.step", Acore::StringFormat("{} hp={:.2f}", step, boss->GetHealthPct()));
     }
+}
+
+bool SpeedKillChosen(Player* bot)
+{
+    return sPlayerbotAIConfig.MalygosSpeedKill && bot->GetMapId() == EOE_MAP_ID && bot->GetInstanceId() &&
+           IsRaid25Man(bot);
 }
 
 State* RunningState(Player* bot) { return MalygosSpeedKillRuns(bot) ? &StateOf(bot) : nullptr; }
@@ -400,7 +403,6 @@ std::string DescribeMissing(uint8 missing)
     add(MISSING_KNIGHT, "eoe_speed_kill_need_knight", "a living Death Knight bot that isn't the main tank");
     add(MISSING_ONE_WARLOCK, "eoe_speed_kill_need_warlock", "one more living Warlock bot");
     add(MISSING_TWO_WARLOCKS, "eoe_speed_kill_need_warlocks", "two living Warlock bots");
-    add(MISSING_SPARKS, "eoe_speed_kill_need_sparks", "enough Power Sparks held in time");
     add(MISSING_BANISH, "eoe_speed_kill_need_banish", "a server where Banish works on Power Sparks");
     return list;
 }
@@ -408,8 +410,7 @@ std::string DescribeMissing(uint8 missing)
 void TellRealPlayers(PlayerbotAI* botAI, uint32 now)
 {
     Player* bot = botAI->GetBot();
-    if (!sPlayerbotAIConfig.MalygosSpeedKill || !EncounterHelpers::IsMechanicTrackerBot(bot, EOE_MAP_ID) ||
-        !GetMalygos(bot))
+    if (!EncounterHelpers::IsMechanicTrackerBot(bot, EOE_MAP_ID) || !GetMalygos(bot))
         return;
 
     State const& state = StateOf(bot);
@@ -522,7 +523,7 @@ using namespace EoESpeedKill;
 
 bool MalygosSpeedKillRuns(Player* bot)
 {
-    if (!sPlayerbotAIConfig.MalygosSpeedKill || bot->GetMapId() != EOE_MAP_ID || !bot->GetInstanceId())
+    if (!SpeedKillChosen(bot))
         return false;
 
     State& state = StateOf(bot);
@@ -549,7 +550,7 @@ bool IsLeftBanishedByMalygosSpeedKill(Unit* spark)
 bool MalygosSpeedKillNoticeOpen(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    return sPlayerbotAIConfig.MalygosSpeedKill && bot->GetMapId() == EOE_MAP_ID && bot->GetInstanceId() &&
+    return SpeedKillChosen(bot) &&
            bot->GetExactDist2d(MALYGOS_CENTER_POSITION.first, MALYGOS_CENTER_POSITION.second) <=
                SPEED_KILL_NOTICE_RADIUS;
 }
@@ -557,7 +558,7 @@ bool MalygosSpeedKillNoticeOpen(PlayerbotAI* botAI)
 void TickMalygosSpeedKill(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!sPlayerbotAIConfig.MalygosSpeedKill || bot->GetMapId() != EOE_MAP_ID || !bot->GetInstanceId())
+    if (!SpeedKillChosen(bot))
         return;
 
     uint32 const now = getMSTime();
@@ -634,9 +635,11 @@ MalygosP1Hold ResolveMalygosSpeedKillHold(PlayerbotAI* botAI, bool intro)
     else
     {
         float const bossDist = boss ? boss->GetExactDist2d(pool.first, pool.second) : 0.0f;
-        if (!intro && !burning && bossDist > SPEED_KILL_MELEE_DISTANCE && !PlayerbotAI::IsRanged(bot))
+        bool const swings = !intro && !PlayerbotAI::IsRanged(bot) && (burning ? !state.halfAt : !state.holdAt);
+        if (swings && bossDist > SPEED_KILL_MELEE_DISTANCE)
         {
-            float const slide = std::min(bossDist - SPEED_KILL_MELEE_DISTANCE, SPEED_KILL_MELEE_SLIDE) / bossDist;
+            float const furthest = burning ? SPEED_KILL_MELEE_BURN_SLIDE : SPEED_KILL_MELEE_SLIDE;
+            float const slide = std::min(bossDist - SPEED_KILL_MELEE_DISTANCE, furthest) / bossDist;
             pool.first += (boss->GetPositionX() - pool.first) * slide;
             pool.second += (boss->GetPositionY() - pool.second) * slide;
         }
@@ -736,16 +739,17 @@ bool MalygosSpeedKillKeepsForDuty(Player* bot, SpellInfo const* info)
         return false;
 
     auto const found = state->orders.find(bot->GetGUID());
-    if (found == state->orders.end())
-        return false;
-
-    int32 const left = std::max(0, Until(found->second.at, getMSTime()));
+    bool const ordered = found != state->orders.end();
+    int32 const left = ordered ? std::max(0, Until(found->second.at, getMSTime())) : 0;
     uint32 const busyMs = std::max(info->CalcCastTime(bot), info->StartRecoveryTime);
-    if (busyMs && left < static_cast<int32>(busyMs + SPEED_KILL_CAST_MARGIN_MS))
+    if (ordered && busyMs && left < static_cast<int32>(busyMs + SPEED_KILL_CAST_MARGIN_MS))
         return true;
 
-    if (!bot->IsClass(CLASS_DEATH_KNIGHT) || info->PowerType != POWER_RUNE || !info->RuneCostID ||
-        left >= static_cast<int32>(SPEED_KILL_RUNE_LEAD_MS))
+    if (!bot->IsClass(CLASS_DEATH_KNIGHT) || info->PowerType != POWER_RUNE || !info->RuneCostID)
+        return false;
+
+    bool const collects = state->landedAt && !state->releasedAt && IsListed(state->knights, bot);
+    if (!collects && (!ordered || left >= static_cast<int32>(SPEED_KILL_RUNE_LEAD_MS)))
         return false;
 
     SpellRuneCostEntry const* cost = sSpellRuneCostStore.LookupEntry(info->RuneCostID);

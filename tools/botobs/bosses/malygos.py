@@ -17,9 +17,12 @@ What the generic views miss here:
 - **A spark corpse is a +50% damage pool.** 55852 on the corpse pulses 55849 within 8 yd for 60 s;
   `--sparks` says where each corpse came to rest and how many damage dealers it buffed.
 - **The speed kill is another phase one.** With `cfg.hardmode["malygos-speed-kill"]` on, `--speed`
-  follows each spark through its grips and Banishes and names the release, the burn and his health when
-  the adds come; `--guide` adds its rules and reads the flank from its own places. A pull that fell back
-  to the normal phase one says why and is read by the normal rules.
+  follows each spark, by the side of the main tank it came from, through its grips (how clear of him each
+  flew) and Banishes and names the release, the burn and his health when the adds come; `--guide` adds its
+  rules and reads the flank from its own places. A pull that fell back to the normal phase one says why
+  and is read by the normal rules.
+- **Treants, Army of the Dead and Shadowfiend wait for the Nexus Lords.** One that stands in his breath
+  blows up on the raid, so `--guide` fails any cast before the Lords are there.
 - Phase one runs from his first lost health point to 50%. Samples above Z 270 are the Vortex.
 """
 from __future__ import annotations
@@ -60,6 +63,7 @@ TRICKS = 57934
 MISDIRECTION = 34477
 DEATH_GRIP = 49576
 LUST = (2825, 32182)
+SUMMONS = {33831: "Treants", 42650: "Army of the Dead", 34433: "Shadowfiend"}
 HUNTER = 3
 DEATH_KNIGHT = 6
 
@@ -86,6 +90,8 @@ LUST_MS = 3000
 FULL_WARLOCKS = 3
 FULL_POOLS = 4
 NEVER_RAN_MS = 2000
+SPARK_BUFF = 12.0
+TANK_SETTLED_MS = 8000
 
 
 def constant(name: str, fallback: float) -> float:
@@ -102,9 +108,10 @@ POOL_STACK_REACH = constant("POWER_SPARK_POOL_STACK_REACH", 25.0)
 POOL_CLEARANCE = constant("POWER_SPARK_POOL_CLEARANCE", 15.0)
 MAINTANK_OFFSET = constant("MALYGOS_MAINTANK_OFFSET", 46.0)
 SPEED_TANK = constant("SPEED_KILL_TANK_OFFSET", 23.0)
-SPEED_POOL = constant("SPEED_KILL_POOL_OFFSET", -18.0)
+SPEED_POOL = constant("SPEED_KILL_POOL_OFFSET", -20.0)
 SPEED_FLANK = constant("SPEED_KILL_FLANK_LATERAL", -25.0)
 SPEED_STOP = constant("SPEED_KILL_STOP_HEALTH_PCT", 55.0)
+SPEED_ANY_POOLS_MS = 5 * 60 * 1000
 
 
 def dist(a, b) -> float:
@@ -243,6 +250,22 @@ def stack_centre(trace: Trace, when: int):
     return statistics.median(x for x, _ in spots), statistics.median(y for _, y in spots)
 
 
+def speed_bearing(trace: Trace) -> float | None:
+    def build():
+        window = phase_one(trace)
+        tank = main_tank(trace)
+        if not window or tank is None:
+            return None
+        spots = [rows[tank] for t, rows in positions(trace) if window[0] + TANK_SETTLED_MS <= t < window[1]
+                 and tank in rows and rows[tank][2] < VORTEX_Z and rows[tank][3] > 0]
+        if not spots:
+            return None
+        bearing = math.atan2(statistics.median(spot[1] for spot in spots) - CENTRE[1],
+                             statistics.median(spot[0] for spot in spots) - CENTRE[0])
+        return min((angle + math.pi * 1.25 for angle in LANDING_ANGLES), key=lambda side: abs(wrap(bearing - side)))
+    return cached(trace, "speed_bearing", build)
+
+
 def layout(trace: Trace):
     def build():
         window = phase_one(trace)
@@ -256,7 +279,9 @@ def layout(trace: Trace):
         def spot(offset: float, lateral: float = 0.0):
             return CENTRE[0] + ux * offset - uy * lateral, CENTRE[1] + uy * offset + ux * lateral
         if speed_kill_ran(trace):
-            bearing = angle + math.pi * 1.25
+            bearing = speed_bearing(trace)
+            if bearing is None:
+                return None
             ux, uy = math.cos(bearing), math.sin(bearing)
             return {"tank": spot(SPEED_TANK), "stack": spot(SPEED_POOL), "flank": spot(0.0, SPEED_FLANK)}
         return {"tank": spot(MAINTANK_OFFSET), "stack": spot(STACK_OFFSET), "flank": spot(STACK_OFFSET, FLANK_LATERAL)}
@@ -550,11 +575,42 @@ def spark_story(trace: Trace) -> list[dict]:
     return cached(trace, "story", build)
 
 
+def spark_track(trace: Trace, row: dict) -> list[tuple]:
+    tracks = cached(trace, "spark_tracks", lambda: track(trace, guids_of_entry(trace, NPC_POWER_SPARK), ("t", "x", "y")))
+    return tracks.get(int(row["spark"]), []) if str(row.get("spark", "")).isdigit() else []
+
+
+def spark_side(trace: Trace, spark: dict) -> str | None:
+    rows = spark_track(trace, spark["events"][0][2])
+    bearing = speed_bearing(trace)
+    if not rows or bearing is None:
+        return None
+    came = math.atan2(rows[0][2] - CENTRE[1], rows[0][1] - CENTRE[0])
+    return "tank" if abs(wrap(came - bearing)) < math.pi / 2 else "pool"
+
+
+def grip_flight(trace: Trace, event: tuple) -> tuple[float, float] | None:
+    when, _, row = event
+    rows = [spot for spot in spark_track(trace, row) if spot[0] <= when]
+    boss, knight = boss_at(trace, when), frame_at(trace, when).get(row["g"])
+    if not rows or not boss or not knight:
+        return None
+    start, him = rows[-1][1:3], boss[1:3]
+    dx, dy = knight[0] - start[0], knight[1] - start[1]
+    length = dx * dx + dy * dy
+    part = ((him[0] - start[0]) * dx + (him[1] - start[1]) * dy) / length if length else 0.0
+    part = max(0.0, min(1.0, part))
+    return dist((start[0] + dx * part, start[1] + dy * part), him), dist(start, him)
+
+
 def spark_event(trace: Trace, event: tuple) -> str:
     when, key, row = event
     where = f"{row.get('dist', '?')} yd"
     if key == "grip":
-        text = f"gripped by {trace.name(row['g'])} from {row.get('from', '?')} yd"
+        flight = grip_flight(trace, event)
+        text = f"gripped by {trace.name(row['g'])} from {row.get('from', '?')} yd" \
+            + (" to the side place" if row.get("to") == "side" else "") \
+            + (f", {flight[0]:.0f} yd clear of him" if flight else "")
     elif key == "hold":
         late = f", {row['late']} ms after the last" if "late" in row else ""
         text = f"banished by {trace.name(row['g'])} at {where} ({row.get('at', '?')}{late})"
@@ -575,6 +631,10 @@ def speed_health(row: dict) -> str:
     return f"{clock(row['t'])} at {row.get('hp', '?')}%"
 
 
+def released_with_any(row: dict) -> bool:
+    return int(row.get("after", 0)) >= SPEED_ANY_POOLS_MS
+
+
 def show_speed(trace: Trace) -> None:
     print("SPEED KILL  its steps, each Power Spark's way to the pool, the release, the burn")
     if not mine(trace):
@@ -592,11 +652,14 @@ def show_speed(trace: Trace) -> None:
         return
     print("  steps: " + ", ".join(f"{row['txt'].split()[0]} {speed_health(row)}" for row in steps))
     for index, spark in enumerate(spark_story(trace), 1):
-        print(f"  spark {index}: " + "; ".join(spark_event(trace, event) for event in spark["events"]))
+        side = spark_side(trace, spark)
+        print(f"  spark {index}{f' ({side} side)' if side else ''}: "
+              + "; ".join(spark_event(trace, event) for event in spark["events"]))
     for row in speed_notes(trace, "release"):
         print(f"  release {speed_health(row)}: {row.get('held')} banished on the spot, {row.get('away')} elsewhere, "
-              f"{row.get('loose')} loose, {row.get('pools')} pool(s) up, {row.get('warlocks')} warlocks, "
-              f"next Vortex in {row.get('vortex')} ms")
+              f"{row.get('loose')} loose, {row.get('kept', 0)} left banished, {row.get('pools')} pool(s) up, "
+              f"{row.get('warlocks')} warlocks, next Vortex in {row.get('vortex')} ms"
+              + (", with any pools after five minutes" if released_with_any(row) else ""))
     for row in speed_notes(trace, "spent"):
         print(f"    {trace.name(row['g'])}: {row.get('cd', '?')} not ready for another {row.get('left', '?')} ms")
     for row in speed_notes(trace, "burn"):
@@ -721,6 +784,17 @@ def guide_aggro(trace: Trace) -> tuple[str, str]:
                                           f"by {FLANK_REACH_MS // 1000} s")
 
 
+def guide_summons(trace: Trace) -> tuple[str, str]:
+    lords = guids_of_entry(trace, NPC_NEXUS_LORD)
+    there = next((snap["t"] for snap in frames(trace) if any(row[0] in lords for row in snap.get("u", []))), None)
+    casts = [rec for rec in trace.of("cast") if rec.get("sp") in SUMMONS and is_player(rec.get("s"))]
+    if not casts:
+        return "n/a", "none cast"
+    early = [rec for rec in casts if there is None or rec["t"] < there]
+    names = ", ".join(f"{trace.name(rec['s'])} {SUMMONS[rec['sp']]} {clock(rec['t'])}" for rec in early[:4])
+    return ("FAIL" if early else "pass"), f"{len(early)} of {len(casts)} before the Lords" + (f": {names}" if names else "")
+
+
 def speed_ran(trace: Trace) -> tuple[str, str]:
     back = speed_notes(trace, "back")
     if back:
@@ -734,7 +808,24 @@ def speed_leaks(trace: Trace) -> tuple[str, str]:
     story = spark_story(trace)
     held = sum(1 for spark in story if any(key == "hold" for _, key, _ in spark["events"]))
     detail = f"{len(story)} spark(s), {held} banished, {len(leaks)} reached him"
+    lost = collections.Counter(spark_side(trace, spark) for spark in story
+                               if any(key == "leak" and row.get("half") != "1" for _, key, row in spark["events"]))
+    came = collections.Counter(spark_side(trace, spark) for spark in story)
+    if lost:
+        detail += " (" + ", ".join(f"{lost[side]} of {came[side]} from the {side or 'unknown'} side"
+                                   for side in sorted(lost, key=str)) + ")"
     return ("FAIL" if leaks else "pass"), detail + (": " + ", ".join(clock(row["t"]) for row in leaks) if leaks else "")
+
+
+def speed_grips(trace: Trace) -> tuple[str, str]:
+    flights = [(event[0], flight) for spark in spark_story(trace) for event in spark["events"] if event[1] == "grip"
+               for flight in [grip_flight(trace, event)] if flight]
+    if not flights:
+        return "n/a", "no spark gripped"
+    across = [(when, nearest) for when, (nearest, start) in flights if nearest < min(SPARK_BUFF, start - 1.0)]
+    detail = f"{len(flights)} grip(s), {len(across)} past him within {SPARK_BUFF:.0f} yd"
+    return ("FAIL" if across else "pass"), \
+        detail + (": " + ", ".join(f"{clock(when)} at {nearest:.0f} yd" for when, nearest in across[:4]) if across else "")
 
 
 def speed_refreshes(trace: Trace) -> tuple[str, str]:
@@ -776,7 +867,8 @@ def speed_pools(trace: Trace) -> tuple[str, str]:
     pools = int(burn[0].get("pools", 0))
     warlocks = int(release[0].get("warlocks", FULL_WARLOCKS)) if release else FULL_WARLOCKS
     need = FULL_POOLS if warlocks >= FULL_WARLOCKS else FULL_POOLS - 1
-    return ("pass" if pools >= need else "FAIL"), f"{pools} pool(s), {need} wanted with {warlocks} warlocks"
+    return ("pass" if pools >= need else "FAIL"), f"{pools} pool(s), {need} wanted with {warlocks} warlocks" \
+        + (", released after five minutes" if release and released_with_any(release[0]) else "")
 
 
 def speed_cooldowns(trace: Trace) -> tuple[str, str]:
@@ -813,6 +905,7 @@ def speed_line(trace: Trace) -> str:
 SPEED_GUIDE = (
     ("speed kill ran", "no fall back to the normal phase one once he landed", speed_ran),
     ("sparks kept from him", "none reaches him before 50%", speed_leaks),
+    ("grips clear of him", f"no grip pulls a spark within {SPARK_BUFF:.0f} yd of him", speed_grips),
     ("Banish refreshed in time", f"{100 * REFRESH_SHARE:.0f}% within {REFRESH_MS} ms of the last one's end, none "
                                  "ended early", speed_refreshes),
     ("release before 50%", f"released at {SPEED_STOP:.0f}% or less, burning when he passes 50%", speed_release),
@@ -833,6 +926,7 @@ GUIDE = (
      guide_carriers),
     ("aggro holders to the flank", f"each holder of {AGGRO_MIN_MS // 1000} s or more within {FLANK_NEAR:.0f} yd "
                                    f"of it by {FLANK_REACH_MS // 1000} s", guide_aggro),
+    ("summons for the Lords", "no Treants, Army of the Dead or Shadowfiend before a Nexus Lord is there", guide_summons),
 )
 
 

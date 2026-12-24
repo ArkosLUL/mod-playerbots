@@ -86,6 +86,9 @@ void UpdateMalygosThreatBrake(Player* bot);
 bool MalygosThreatBraked(Player* bot);
 void ReleaseMalygosThreatBrake(Player* bot);
 
+bool MalygosHoldsSummons(Player* bot);
+char const* GetMalygosSummon(PlayerbotAI* botAI);
+
 bool IsLivePowerSpark(Unit* spark);
 void GetLivePowerSparks(Player* bot, std::vector<Unit*>& out);
 bool AnyLivePowerSpark(Player* bot);

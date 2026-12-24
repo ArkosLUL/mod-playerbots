@@ -2,15 +2,17 @@
 
 The user (2026-12-22) is happy with the current Malygos strategy and wants a setting that swaps in
 another Phase 1 for a fast kill. **Goal** (the user, 2026-12-24): burn him to 1 health before Phase 2.
-**Status:** built in polish round 2 (merged `d0bdaba21`), first pulled in window 216 (Test pulls, below). How it
-runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed kill" and "What a trace
-answers". Next: a round on the sparks that reach him, on the user's order. Only Malygos reads the setting, so
-its pulls can share a window with other bosses, but pulls with the setting on and off cannot share one.
+**Status:** built in polish round 2 (merged `d0bdaba21`), first pulled in window 216 (Test pulls, below).
+Decisions 6 to 9, on the sparks that reached him, were built in polish round 3 and wait for a window with the
+setting on, 25 only. How it runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed
+kill" and "What a trace answers". Only Malygos reads the setting, so its pulls can share a window with other
+bosses, but pulls with the setting on and off cannot share one.
 
-**Built differently from Design**, each a retune: the pool spot is 18 yd behind him (Death Knights 19), not 16,
-since each Banish renewal costs a spark up to 1 yd; the sparks are freed 1.5 s apart, not in the same second,
-since two Death Knights cannot chain four at once; ranged spend their cooldowns when the burn starts, 4-10 s
-after the release, melee and Bloodlust at the release.
+**Built differently from Design:** the pool spot is 20 yd behind him (Death Knights 21), not 16, since each
+Banish renewal costs a spark up to 1 yd and a Vortex sets him down on the centre; sparks from the tank's side
+are gripped to a side place first, then to the pool spot, since a straight grip would fly them past him; the
+sparks are freed 1.5 s apart, not in the same second, since two Death Knights cannot chain four at once; ranged
+spend their cooldowns when the burn starts, 4-10 s after the release, melee and Bloodlust at the release.
 
 The user's idea: tank him at the centre, as far as possible from every Power Spark spawn. Hold damage
 cooldowns and Bloodlust until he is at 53% with at least three spark pools on one spot. Until then keep
@@ -46,7 +48,9 @@ Mechanics, layout and code names: [eye-of-eternity.md](../../raids/eye-of-eterni
 - **Sparks**: the first 10-15 s after he lands, then every 20-30 s, from one of four corners 94-107 yd out,
   6 yd/s straight at him, +50% damage and haste to him at 12 yd. A held spark lives until it is killed.
 - **Vortex**: 30 s after he lands, then 60 s after each Vortex landing. It lasts 14.5 s, delays the next
-  spark by 25 s, and 50% cannot trigger while it runs. No Vortex comes once he has passed 50%.
+  spark by 25 s, and 50% cannot trigger while it runs. No Vortex comes once he has passed 50%. A loose spark
+  walks all through it, 5.5-8 yd/s for 16 s (one from 103 yd to 11); the raid is lifted 2.2-2.8 s after it
+  starts and is down again after 15-17 s.
 
 ## What our pulls show
 
@@ -86,7 +90,7 @@ all, against 6:30. Better gear shortens the burn, not the rest.
 
 **Setting**: `Playerbots.MalygosSpeedKill`, default 0, beside the Ulduar hard-mode options in
 `conf/playerbots.conf.dist` and `PlayerbotAIConfig`, and in the trace header's `hardmode` block. Off, not
-one bot behaves differently. It runs at 10 and 25. Phase 2 and 3 stay as they are.
+one bot behaves differently. It runs at 25 only (decision 9). Phase 2 and 3 stay as they are.
 
 **Places**, as offsets from the centre, the main tank's bearing being 0°. Every one lies on the flat inner
 floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners, which lie at ±45° and ±135°.
@@ -110,8 +114,8 @@ floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners, which lie
    in reach for only 6 yd before his 12 yd (1 s of walking), and a grip has 35 s cooldown: when the grip isn't
    ready or would come too late, a warlock banishes the spark where it walks, and the grip follows when that
    Banish ends.
-3. **Through a Vortex:** a spark stands still while it lasts, but walks within 2 s of its end, with 4 yd to his
-   12. So every Banish is renewed before a Vortex if it would end during it or up to 3 s after.
+3. **Through a Vortex** a loose spark walks on while nobody can act. So every Banish is renewed before a Vortex
+   if it would end during it or up to 3 s after, and every loose spark is banished before the raid is lifted.
 4. **Damage stops at 55%** for everyone but the main tank until step 5.
 5. **Release** at 55% or less with three sparks held and the fourth on its grip: the warlocks end their
    Banishes in the same second and everyone kills the sparks where they stand. Bloodlust, every damage
@@ -128,9 +132,8 @@ for that Vortex, the raid holds through it and burns after the landing with ever
 paced so he never passes 50% early.
 
 **When it cannot work:** the normal Phase 1 runs even with the setting on when the raid has no living Death
-Knight or fewer than two warlocks. At 25 every test group has two or three Death Knights and three warlocks.
-At 10 no test group has a warlock, so all three play the normal Phase 1. With two
-warlocks two sparks are held and the third on its grip starts the release.
+Knight or fewer than two warlocks, and always at 10. At 25 every test group has two or three Death Knights
+and three warlocks. With two warlocks two sparks are held and the third on its grip starts the release.
 
 **The bots say so to a real player:** when a real player is in the raid, one bot writes in raid chat that the
 speed kill is on but can't be done, and what is missing (a Death Knight, or warlocks and how many), so the
@@ -164,16 +167,30 @@ apart at 13 yd from him, so the pools would not overlap.
 5. Without a Death Knight or with fewer than two warlocks the normal Phase 1 runs, and the bots "clearly indicate
    this to a real player".
 
+After window 216, decision 414 d to g of the [test loop's plan](../icc-test-runs/icc-test-runs.PLAN.md), all
+built in polish round 3:
+
+6. **Sparks are banished much farther from him, and the missed grips fixed.** Banish where they walk now lands 22
+   to 30 yd from him (it aimed for 15.5 to 22 and landed at a median 13). The missed grips and most that ended on
+   him were pulled past him: no grip flies within 14 yd of him now, and tank-side sparks go by a side place,
+   23.5 yd from him. Before a Vortex every loose spark is banished, however far out.
+7. **After five minutes it burns with the pools it has,** two included. The fall back for want of sparks is gone.
+   The burn still waits for 55%, 12 s to the next Vortex and the damage dealers on the pool spot. It takes any
+   number of pools, none included, since waiting costs the enrage.
+8. **Treants, Army of the Dead and Shadowfiend wait in Phase 1, in the normal strategy too,** and go on the Nexus
+   Lords once one is on the ground. With Feral Spirit and Fire Elemental they stay out of the burn.
+9. **10 players stay on the normal Phase 1,** whoever is in the raid.
+
 **If the burn falls short of 1 health**, ideas to put to the user, not to build: wait for a fifth spark; hold
 him 25-30 yd off the centre, since he walks back for about 2.5 s after 50% while everyone can still hit him;
 start the burn on a Vortex landing, since 50% can't trigger until he has landed.
 
 ## Testing
 
-Reader checks in `tools/botobs/bosses/malygos.py`: sparks held and lost, pools stacked at the burn, health
-at the burn and when the adds come, cooldowns used early, sparks that reached him. Then one window with the
-setting on, 25 and 10, against the table above, then one with it off to show nothing changed. The setting
-is server-wide, so the two cannot share a window.
+Reader checks in `tools/botobs/bosses/malygos.py`: sparks held and lost by the side they came from, grips past
+him, pools stacked at the burn, health at the burn and when the adds come, cooldowns used early, summons before
+the Lords. Then one window with the setting on, 25 only, against the table above, then one with it off for the
+held summons. The setting is server-wide, so the two cannot share a window.
 
 ### Test pulls
 
@@ -187,7 +204,8 @@ Window 216 (`d0bdaba21`, 2026-12-24), setting on, 30 pulls each:
 - **Sparks:** 92 of 175 reached him. Gripped first: 69 of 97 kept. Banished first where they walk: 14 of 64
   kept, frozen at a median 13 yd from him, inside a second of his 12 yd once free. The rest of the losses:
   grips that missed (11) or ended on him within half a second (15), sparks nobody touched (14), and 13 lost
-  while banished, last renewed at a median 17 yd from him. Banish renewals were on time (224-264 ms).
+  while banished, last renewed at a median 17 yd from him. Banish renewals were on time (224-264 ms). By side:
+  75 of 93 from the tank's side reached him, 17 of 82 from the pool's.
 - **10: 26 kills of 30**, all in the normal Phase 1 with the brake ending at 50% (A 10, B 8, C 8), median 8:04.
 
 **Done when** 8 of 10 pulls per test group are clean kills with four or more pools at the burn (three with two

@@ -245,6 +245,13 @@ main-tank branch like its fallback; ungated, the cast was built and thrown away 
 fallback, the hardest-hitting melee, handed him to that melee, so `malygos tricks on main tank`
 zeroes any Tricks not aimed at the main tank in P1 and the transitions: from the stack none lands.
 
+**Treants, Army of the Dead and Shadowfiend wait for the Nexus Lords**, in both P1s and the transitions.
+They stand on his centre, where his breath reaches them, and one that carries it blows up on the raid
+(20-21 hit each time, both wipes on `d8e1b007f`). `MalygosHoldsSummons` blocks the three for every role
+until a Lord is on the ground (`NEXUS_LORD_GROUNDED_HEIGHT`; they land about 8 s after they appear, dead
+by 23-36 s). `malygos summon` then casts a damage dealer's own on the Lord it fights, since
+`BurstOnBossOnly` keeps the first two off anything but a boss.
+
 **A threat brake keeps damage dealers under the main tank in P1.** Each bot's tick
 (`RaidEoEStrategy::OnTick` forwards to the definition) latches `malygos.brake` from 90% of the main
 tank's threat on him (`MALYGOS_THREAT_CAP`) until under 80% (`MALYGOS_THREAT_RELEASE`); held,
@@ -254,28 +261,30 @@ he is only pacified and still takes damage for about 25 s; the fight's end relea
 
 ## P1 — the speed kill
 
-`Playerbots.MalygosSpeedKill` (default 0) swaps in another P1 at 10 and 25. **Goal: 1 health before
-P2.** `SetInvincibility(true)` floors him there until P3 starts, so the burn saves P3, never the adds.
-P2 and P3 stay the same. Not one bot behaves differently with it off.
+`Playerbots.MalygosSpeedKill` (default 0) swaps in another P1 at 25; 10 players always play the normal
+one. **Goal: 1 health before P2.** `SetInvincibility(true)` floors him there until P3 starts, so the burn
+saves P3, never the adds. P2 and P3 stay the same. Not one bot behaves differently with it off.
 
-`MalygosSpeedKillRuns` is the single gate, and every normal path yields to it: setting on, a living
-Death Knight bot that isn't the main tank (a tank one only when there is no other), two living warlock
+`MalygosSpeedKillRuns` is the single gate, and every normal path yields to it: setting on, 25 players, a
+living Death Knight bot that isn't the main tank (a tank one only when there is no other), two living warlock
 bots. Real players never count, since only a bot can be given a duty. The server needs its Banish fix
 (core `cf27b0149`, upstream PR 29158, with the SQL); without it a free spark is immune to 18647 and the
 raid falls back. `Util/EoEEncounter_SpeedKill.cpp` holds the gate, clock, places, cooldowns and raid
 chat, `Util/EoESpeedKillSparks.cpp` who grips, chains and banishes which spark when.
 
 **Places**, offsets from centre with the tank at 0°, 45° off the line opposite his landing corner, so
-the four spark lines lie at ±45° and ±135° and none crosses the tank. All sit on the flat floor (r ≤ 29).
+the four spark lines lie at ±45° (the tank's side) and ±135° (the pool's) and none crosses the tank. All
+sit on the flat floor (r ≤ 29).
 
 | Who | Offset | |
 |---|---|---|
-| main tank | +23 | he parks on the centre, exactly there once the first Vortex is over; before it about 11 yd off, away from the flank, so melee slide up to 5 yd his way |
-| pool spot: melee, warlocks, ranged but hunters | −18 | 6 yd outside his 12, in melee reach (22.8) |
-| Death Knights on duty | −19 | all four lines come within Death Grip's 31.5 |
+| main tank | +23 | every Vortex sets him down on the centre, and he then parks 1 to 12 yd from it toward the tank, so melee slide up to 7 yd his way until 55%, 4 in the burn |
+| pool spot: melee, warlocks, ranged but hunters | −20 | 8 yd outside his 12 when he stands on the centre, in melee reach (22.8) |
+| Death Knights on duty | −21 | |
+| side places, one per side | 23.5 from him at ±120° | where sparks from the tank's side are gripped first |
 | healers | −8 | |
 | hunters | −28 | the pool spot from 50%, their minimum range gone once he hovers |
-| off-tank, breath carriers, stray victims | 0, 25 to his side | off the pool spot by 31 |
+| off-tank, breath carriers, stray victims | 0, 25 to his side | off the pool spot by 32 |
 
 **Duties run on 50 ms pulses, not bot ticks** (`AddTimedEvent`): a spark walks 3 yd in one bot tick, half
 its margin. The engine's own Death Grip, Chains of Ice, Banish, Frost Nova and Hammer of Justice are
@@ -284,9 +293,16 @@ duty until he has blown up.
 
 **Holding sparks.** One warlock, one spark, Banish rank 2 (30 s, 1.5 s cast, 30 yd):
 
-- A spark whose line stays in the grip's reach for 8 yd before his 12 is gripped to the pool spot and
-  banished there. On the tank's side that is only a few yards: there, or with no grip ready, a warlock
-  steps forward and banishes it where it walks, 15.5 to 22 yd from him, and a grip fetches it later.
+- **No grip flies past him.** Death Grip pulls in a straight line, and a spark within 12 yd of him hands
+  its buff over: from the tank's side to the pool spot that line passes about 6 yd from him, and on
+  `d0bdaba21` half such grips fed him within 1.5 s, none that stayed 12 yd clear. So a grip needs
+  `SPEED_KILL_FLIGHT_CLEARANCE` (14 yd), or a flight that only moves away from him; planning asks for it
+  (`FliesClear`) and the cast checks it again.
+- A spark from the pool's side is gripped to the pool spot and banished there. One from the tank's side
+  goes **by its side place**: the Death Knight walks there, grips it about 27 yd from him and it is
+  banished there; a second grip, at once when another Death Knight is ready, brings it to the pool spot.
+- With no grip ready a warlock steps forward and banishes the spark where it walks, 22 to 30 yd from him,
+  and a grip fetches it later.
 - A refresh lands 200 ms after the old Banish ends, Chains of Ice (else Frost Nova or Hammer of
   Justice) holding the spark for the gap. Landing before the end removes the hold instead: a second
   Banish by the holder meets an immune target and `spell_warl_banish` ends the first. Orders are up to
@@ -295,25 +311,29 @@ duty until he has blown up.
 - That is also how a spark is **freed on demand**: for a fetch, at the release, and 3.5 to 12.3 s before
   a Vortex that would outlast its Banish. A warlock with no spark of his own takes it over in the same
   moment.
-- A loose spark near him is banished before a Vortex: it walks on for the first 2.5 s and again the
-  moment he lands, when nobody is in place.
-- One under 15 yd from him is gripped again when a grip is ready.
+- **A loose spark walks all through a Vortex** (16 s, up to 90 yd), while the raid is in the air from
+  about 2.5 s in to 15-17 s. So from 10 s before one, every spark that can't be gripped and banished in
+  time is banished where it is, however far out; warlocks step up to 40 yd from the centre for it.
+- One under 16 yd from him, or from the centre a Vortex sets him down on, is gripped again when a grip is
+  ready: each renewal lets it drift about 1 yd, 4-7 with neither Chains nor a second warlock.
+- While they collect, Death Knights keep one frost or death rune for Chains.
 - A spark no living warlock is free for is killed, on the pool spot if it got there.
 
 **From 55% everyone but the main tank stops**, pets called back; he stops at 52%. Taunts stay open. The
 **release** waits for four sparks held or on their grip, three with two warlocks or after sitting
-through a Vortex; for 12 s or more to the next Vortex, since 50% cannot trigger in one; and for 70% of
-the damage dealing bots on the pool spot, never for a real player. Sparks are then freed 1.5 s apart,
-nearest him first, because two Death Knights cannot chain them all at once. The **burn** starts when the
+through a Vortex, and from five minutes after the landing (`SPEED_KILL_ANY_POOLS_MS`) for none: it burns
+with the pools it has. It always waits for 12 s or more to the next Vortex, since 50% cannot trigger in
+one, and for 70% of the damage dealing bots on the pool spot, never for a real player. Sparks are then
+freed 1.5 s apart, nearest him first, because two Death Knights cannot chain them all at once; one that
+no ready grip can bring stays banished. The **burn** starts when the
 last is dead, 10 s after the release at the latest. The brake is off from the release.
 
 **Cooldowns.** Those of 90 s or less run until 1:00, longer ones, potions and Bloodlust wait for the
-release; melee and Bloodlust go with it, ranged on the burn. Shadowfiend, Army of the Dead, Force of
-Nature, Feral Spirit and Fire Elemental stay unused until P2: they cannot reach him in the air, and one
-that takes his breath blows up on the raid (Test runs).
+release; melee and Bloodlust go with it, ranged on the burn. Feral Spirit and Fire Elemental stay unused
+until P2 like the three summons of the normal P1: they cannot reach him in the air either.
 
-**It falls back to the normal P1 for the rest of the pull** when a death leaves the raid short for 1 s,
-the sparks refuse Banish, or five minutes pass without a release. Sparks still banished then are no
+**It falls back to the normal P1 for the rest of the pull** when a death leaves the raid short for 1 s or
+the sparks refuse Banish. Sparks still banished then are no
 target for the normal P1 until free. In a raid with a real player one bot says so in raid chat and names
 what is missing: on the platform before the pull, again when the make-up changes the answer, and on a
 fall back.
@@ -636,16 +656,21 @@ healers at 25, two and three at 10.
 **Done** by [the done rule](../systems/raid-test-runs.md#the-done-rule), with every `malygos.py
 --guide` check passing in every pull it applies to.
 
-**Normal P1**, 25N on `d8e1b007f`, 30 pulls: 28 kills at a median 6:35 with one death; clean A 10, B 7,
-C 10 (`9aed8c1b4`, before the flank spot, threat brake, Tricks gate and pools: 24 kills, A 8, B 9, C 7).
-Both wipes lost 19-20 bots at 0:18 and 0:33 to one Arcane Breath explosion (61079) carried by a Treant.
-`--guide` fails the threat cap in 19 of 30, mostly for moments right after he lands, breath carriers in
-5 of 5 (a summon's explosion each time, below), the pool shift in 3 of 27, the off-tank on the flank in
-2 of 30, nothing else.
+**Normal P1**, 30 pulls each:
 
-**Speed kill:** never pulled. The setting is server-wide, so its pulls and normal ones cannot share a
-window. Done when 8 of 10 pulls per design are clean kills with four pools or more at the burn (three
-with two warlocks), no spark reached him before 50%, and at 25 most pulls enter P2 at 1 health.
+- 25N on `9bf26f496`: 29 kills at a median 6:25, no death at the median; clean A 10, B 10, C 9 (one enrage
+  wipe). `--guide` fails the threat cap in 15 of 30, for moments in the first 20 s after he lands, breath
+  carriers in 7 of 10 (a summon's explosion each time, before they were held), the pool shift in 1 of 28,
+  the off-tank on the flank in 1 of 30, nothing else. Before that `d8e1b007f` 28 kills, `9aed8c1b4` 24.
+- 10N on `d0bdaba21`: 26 kills at a median 8:04, clean A 10, B 8, C 8.
+
+**Speed kill**, 25N on `d0bdaba21`, 30 pulls: 26 kills, clean A 10, B 9, C 7. 24 burned, all of them kills:
+four pools (5) left him at 0-3% before P2 with a median kill at 5:44, three (15) 16% and 7:17, two (4) 25%
+and 7:56; the other 6 fell back at about 5:02 for want of sparks, 4 of them wipes. 92 of 175 sparks reached
+him, 75 of the 93 from the tank's side and 17 of the 82 from the pool's; that build had no side place and
+gripped them past him. The setting is server-wide, so its pulls and normal ones cannot share a window.
+Done when 8 of 10 pulls per design are clean kills with four pools or more at the burn (three with two
+warlocks), no spark reached him before 50%, and most pulls enter P2 at 1 health.
 
 **Open:**
 
@@ -653,10 +678,8 @@ with two warlocks), no spark reached him before 50%, and at 25 most pulls enter 
   away from the stack, and the taunt rule hands him back.
 - Every carrier of one breath walks to the one flank spot, so a breath across several bots stacks
   their explosions on the off-tank.
-- **A summon that takes the breath blows up on the raid.** In 5 of the 30 pulls on `d8e1b007f` a Treant
-  (3), an Army of the Dead ghoul or a Shadowfiend did so in P1, 21 of the raid hit each time and both
-  wipes among them. Nothing in the normal P1 holds those summons back.
-- No 10-man pull on any build yet. At 10 only design A has a Death Knight, its off-tank.
+- The summons' hold, the side places, the flight clearance and the five-minute burn have no pull yet.
+- At 10 only design A has a Death Knight, its off-tank, and none has a warlock.
 
 ## What a trace answers
 
@@ -665,8 +688,8 @@ Each pull writes `<LogsDir>/botobs/616_<inst>_malygos_<epoch>.ndjson`. Reader:
 carriers, how far each blew up from the stack, bystanders hit), `--aggro` (each P1 stretch someone
 else held him, Tricks of the Trade just before it, when the holder reached the flank), `--sparks`
 (each P1 corpse: where it came to rest, whether gripped, the damage dealers it buffed), `--brake`
-(the threat brake's latches, each bot's spot jobs), `--speed` (the speed kill's steps, each spark's grips
-and Banishes, release, burn, health left), `--tricks` (casts before P2 by target), `--deaths` (by
+(the threat brake's latches, each bot's spot jobs), `--speed` (the speed kill's steps, each spark's side,
+grips with how clear of him they flew, and Banishes, release, burn, health left), `--tricks` (casts before P2 by target), `--deaths` (by
 mechanic) and `--guide`; `--summary` is the banner, `--breath` and `--aggro`. Phase one runs from his
 first lost health point to 50%; samples above Z 270 are the Vortex.
 
@@ -680,14 +703,16 @@ first lost health point to 50%; samples above Z 270 are the Vortex.
 | Tricks on the main tank | every cast before P2 |
 | breath carriers out | none blows up within 10 yd of the stack, no bystander hit |
 | aggro holders to the flank | each holder of 2 s or more within 6 yd of the flank by 5 s |
+| summons for the Lords | no Treants, Army of the Dead or Shadowfiend before a Nexus Lord is there |
 
-With `cfg.hardmode["malygos-speed-kill"]` on in the header, the flank is the speed kill's, the pool shift
-does not apply, and these join (n/a when the raid could never run it):
+With `cfg.hardmode["malygos-speed-kill"]` on in the header, the flank is the speed kill's, off the main
+tank's own bearing, the pool shift does not apply, and these join (n/a when the raid could never run it):
 
 | Check | Pass |
 |---|---|
 | speed kill ran | no fall back after the landing |
 | sparks kept from him | none reaches him before 50% |
+| grips clear of him | no grip pulls a spark within 12 yd of him |
 | Banish refreshed in time | 90% land within 0.6 s of the old one's end, none removes the hold early |
 | release before 50% | released at 55% or less, burning when he passes 50% |
 | pools at the burn | 4, or 3 with two warlocks |
@@ -701,10 +726,10 @@ Keys: `malygos.brake`, the bots the threat brake holds, and `malygos.spot`, each
 | Key | Says |
 |---|---|
 | `step` | landing, collect, vortex, hold, release, burn, hover, with his health |
-| `grip`, `miss` | a Death Grip, on its caster; one that did not bring the spark |
+| `grip`, `miss` | a Death Grip, on its caster, `to` spot or side; one that did not bring the spark |
 | `hold` | a Banish, on its warlock: `ms` it lasts, `at` spot or walk, `late` ms since the last one ended |
 | `free` | a Banish over: `why` end, vortex, fetch, release, or early, which nobody meant |
 | `kill`, `leak`, `lost` | the spark's end: a pool, his buff (`half=1` once past 50%), gone unseen |
-| `release`, `burn`, `half`, `adds` | his health and the pools up at each; `adds` is when he turns untouchable |
+| `release`, `burn`, `half`, `adds` | his health and the pools up at each; `adds` is when he turns untouchable. `release` also has `kept`, sparks left banished, and `after`, ms since he landed |
 | `spent`, `cd` | a long cooldown not ready at the release; one used in the burn |
 | `back`, `told` | the fall back and its reason; the raid chat line |

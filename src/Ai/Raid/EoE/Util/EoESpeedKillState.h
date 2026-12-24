@@ -41,6 +41,7 @@ struct Order
     uint32 at = 0;
     bool endsHold = false;
     bool forward = false;
+    bool aside = false;
     Spot stand;
 };
 
@@ -58,7 +59,10 @@ struct SparkTrack
     uint32 turnAt = 0;
     float bossDist = 0.0f;
     float spotDist = 0.0f;
+    Spot landing;
+    bool aside = false;
     bool held = false;
+    bool kept = false;
     bool doomed = false;
     bool stray = false;
     bool dead = false;
@@ -71,8 +75,7 @@ enum Missing : uint8
     MISSING_KNIGHT = 1 << 0,
     MISSING_ONE_WARLOCK = 1 << 1,
     MISSING_TWO_WARLOCKS = 1 << 2,
-    MISSING_SPARKS = 1 << 3,
-    MISSING_BANISH = 1 << 4,
+    MISSING_BANISH = 1 << 3,
 };
 
 struct State

@@ -9,6 +9,7 @@
 #include "EoEEncounter_Malygos.h"
 #include "MotionMaster.h"
 #include "Playerbots.h"
+#include "Timer.h"
 #include "Vehicle.h"
 #include "WorldSession.h"
 
@@ -63,6 +64,20 @@ bool MalygosSpellstealAction::Execute(Event /*event*/)
 {
     Unit* lord = botAI->GetUnit(_lordGuid);
     return lord && botAI->CastSpell("spellsteal", lord);
+}
+
+bool MalygosSummonAction::Execute(Event /*event*/)
+{
+    uint32 const now = getMSTime();
+    if (_triedMs && getMSTimeDiff(_triedMs, now) < MALYGOS_SUMMON_RETRY_MS)
+        return false;
+
+    char const* summon = GetMalygosSummon(botAI);
+    if (!summon)
+        return false;
+
+    _triedMs = now;
+    return botAI->DoSpecificAction(summon, Event(), true);
 }
 
 bool MalygosSeekBubbleAction::isUseful() { return !bot->GetVehicle() && !IsSafelySheltered(bot); }
