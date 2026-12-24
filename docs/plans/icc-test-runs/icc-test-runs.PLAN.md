@@ -466,7 +466,9 @@ Window 215 (2026-12-24, `0a1cfda74`) ran and is done, both recordings are made; 
 stops here. Two builds went on: the Lich King r41 (410, then 412, `ae5c77305`) and the
 speed kill (`d0bdaba21`), both in window 216 (25H, 25N, a recording; Malygos 25N and 10N
 with the setting on, through `compose.build.yml` in the core's
-`.agents/plans/worldserver-build/`). After it the Lich King r42 (413) and its test.
+`.agents/plans/worldserver-build/`). The Lich King r42 (413) is merged as
+`9bf26f496`; window 217 runs on it (25H, 25N, a recording, and Malygos 25N with the speed
+kill off), one report, then stop. Twelve questions sent after window 216 are open.
 **Window 216** (`d0bdaba21`, 2026-12-24) is done, 30 pulls each, against window 215:
 - The Lich King r41, 25H: 0 kills, best 52% (61%), median 67% left (69%), 26 of 30 reach
   the first winter and 23 phase two. Deaths in phase one 68 (151), in the first winter 123
