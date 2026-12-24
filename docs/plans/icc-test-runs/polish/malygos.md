@@ -82,8 +82,7 @@ real player in raid chat. Built from the plan without its ideas for a burn that
 falls short: those go to the user first.
 
 **Compositions:** at 25 every design has two or three Death Knights and three
-warlocks; at 10 all have three warlocks but only A a Death Knight, its
-off-tank, so B and C play the normal Phase 1.
+warlocks; at 10 none has a warlock, so all three play the normal Phase 1.
 
 **Done when** 8 of 10 pulls per design are clean kills with four pools or more
 at the burn (three with two warlocks), no spark reached him before 50%, and at

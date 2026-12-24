@@ -467,6 +467,21 @@ stops here. Two builds went on: the Lich King r41 (410, then 412, `ae5c77305`) a
 speed kill (`d0bdaba21`), both in window 216 (25H, 25N, a recording; Malygos 25N and 10N
 with the setting on, through `compose.build.yml` in the core's
 `.agents/plans/worldserver-build/`). After it the Lich King r42 (413) and its test.
+**Window 216** (`d0bdaba21`, 2026-12-24) is done, 30 pulls each, against window 215:
+- The Lich King r41, 25H: 0 kills, best 52% (61%), median 67% left (69%), 26 of 30 reach
+  the first winter and 23 phase two. Deaths in phase one 68 (151), in the first winter 123
+  (283). Main tank lost in phase one in 6 of the 32 pulls with the recording's two (r42's
+  aim: 3 of 30). r41's aims: Shockwave and Pain and Suffering deaths there 7 (58);
+  spirits 56 (aim 44) and Ice Burst 53 (aim 33) missed.
+- 25N: 0 kills, best 29% (38%), median 41% (53%), 13 reach phase three (8). First winter
+  deaths 67 (141), spirits 38 (aim 50).
+- `412 redirects` passes 27 of 31 at 25H and 27 of 30 at 25N.
+- **Phase two opens on the main tank** (25H, 31 pulls): his swings come 1.6 s apart, 40-88k
+  each, and in 10 pulls the tank is dead within 5 s of the first one, 7 of them inside two
+  swings. Only 3 of the 10 had used a save in the 12 s before. 413 covers phase one only:
+  whether it runs here too, with a save on the first swing, is the user's question.
+- Malygos: [the speed kill's plan](../malygos-speed-kill/malygos-speed-kill.PLAN.md).
+
 Window 215 against window 214, 30 pulls each:
 - Sindragosa r33: 25H 10 kills, 6 clean (6 of 36, 4 clean), 25N 30, 29 clean. Needless
   dodges 19.8 a pull (29.6), Backlash on others 11.4 (12.1; aim 6). `384 frozen` 3 of 30.

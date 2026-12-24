@@ -2,10 +2,10 @@
 
 The user (2026-12-22) is happy with the current Malygos strategy and wants a setting that swaps in
 another Phase 1 for a fast kill. **Goal** (the user, 2026-12-24): burn him to 1 health before Phase 2.
-**Status:** built in polish round 2 (branch `rt/polish-malygos-r2`), never pulled. How it runs, its trace keys
-and its `--guide` checks are in the boss doc's "P1 — the speed kill" and "What a trace answers". Next: the
-test pulls (Testing, below), which need the server's Banish fix. Only Malygos reads the setting, so they can
-share a window with other bosses, but pulls with the setting on and off cannot share one.
+**Status:** built in polish round 2 (merged `d0bdaba21`), first pulled in window 216 (Test pulls, below). How it
+runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed kill" and "What a trace
+answers". Next: a round on the sparks that reach him, on the user's order. Only Malygos reads the setting, so
+its pulls can share a window with other bosses, but pulls with the setting on and off cannot share one.
 
 **Built differently from Design**, each a retune: the pool spot is 18 yd behind him (Death Knights 19), not 16,
 since each Banish renewal costs a spark up to 1 yd; the sparks are freed 1.5 s apart, not in the same second,
@@ -129,7 +129,7 @@ paced so he never passes 50% early.
 
 **When it cannot work:** the normal Phase 1 runs even with the setting on when the raid has no living Death
 Knight or fewer than two warlocks. At 25 every test group has two or three Death Knights and three warlocks.
-At 10 all have three warlocks, but only group A a Death Knight, its off-tank, who then does the grips. With two
+At 10 no test group has a warlock, so all three play the normal Phase 1. With two
 warlocks two sparks are held and the third on its grip starts the release.
 
 **The bots say so to a real player:** when a real player is in the raid, one bot writes in raid chat that the
@@ -174,6 +174,21 @@ Reader checks in `tools/botobs/bosses/malygos.py`: sparks held and lost, pools s
 at the burn and when the adds come, cooldowns used early, sparks that reached him. Then one window with the
 setting on, 25 and 10, against the table above, then one with it off to show nothing changed. The setting
 is server-wide, so the two cannot share a window.
+
+### Test pulls
+
+Window 216 (`d0bdaba21`, 2026-12-24), setting on, 30 pulls each:
+
+- **25: 26 kills, all clean** (A 10, B 9, C 7). It ran to the burn in 24 pulls and all 24 killed him. The other
+  6 gave up at about 5:02 without enough sparks (`back why=sparks`): 2 kills at 9:25 and 9:35, 4 wipes, three
+  of them to the enrage.
+- **The pools decide it:** 4 at the burn (5 pulls) left him at 0-3%, 3 of them at 1 health, median kill 5:44;
+  3 pools (15) left 16%, 7:17; 2 pools (4) left 25%, 7:56. The normal strategy's median is 6:46 (window 202).
+- **Sparks:** 92 of 175 reached him. Gripped first: 69 of 97 kept. Banished first where they walk: 14 of 64
+  kept, frozen at a median 13 yd from him, inside a second of his 12 yd once free. The rest of the losses:
+  grips that missed (11) or ended on him within half a second (15), sparks nobody touched (14), and 13 lost
+  while banished, last renewed at a median 17 yd from him. Banish renewals were on time (224-264 ms).
+- **10: 26 kills of 30**, all in the normal Phase 1 with the brake ending at 50% (A 10, B 8, C 8), median 8:04.
 
 **Done when** 8 of 10 pulls per test group are clean kills with four or more pools at the burn (three with two
 warlocks), no spark reached him before 50%, and at 25 he enters Phase 2 at 1 health in most pulls.
