@@ -455,6 +455,12 @@ against them too: raid cooldowns wait until the tank holds the boss
 r5, Algalon r51 and Assembly of Iron r12), Sindragosa r33 and the Lich King r40.
 Then window 215 on those six bosses, Sindragosa and the Lich King at 25H and 25N,
 the 25H recordings of those two (408), one report, and stop.
+All three lanes are merged: the Lich King `85a34802b`, Thorim's lane `effcd9f40`,
+Sindragosa `0a1cfda74` (new places navprobed). Window 215 runs on the last one, which
+also carries a fix for Yogg-Saron's poison rule (`40719a8c2`, not pulled). World updates
+up to 2026-12-24 went into the database before it. The Malygos speed kill
+([plan](../malygos-speed-kill/malygos-speed-kill.PLAN.md)) is built beside it and gets
+its own window.
 
 Window 214 (2026-12-23, `f43c5bc90`) ran and is done, both recordings are made. Against
 windows 212 and 213; per boss figures are in the polish logs.
