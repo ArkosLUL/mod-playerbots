@@ -552,17 +552,30 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
     boss's spawn (a council), set `OVERHEAD` or `--at`.
   - `index.json` keeps the camera as `overhead`; `pov.py subs --camera
     <char>` works it out for an index without one.
-- **iPad:** `pov.py serve` (port 8770, read-only, that folder only, Range
+- **iPad:** `povserve.py` (port 8770, read-only, that folder only, Range
   answers for seeking) serves the pages of `povpage.py`, with VLC links
   (`vlc-x-callback://`), the only way to play a pull that has just an MKV:
   - `/`: the bosses, plus each camera's live stream (`/?live=<camera>`);
   - `/?boss=<slug>`: its recordings, newest first, with a chart of deaths;
   - `/?watch=<folder>&pull=<n>`: the MP4, each death a link to 5 s before it.
 
-  `pov.py startup` adds a Startup-folder shortcut that runs it at every login;
-  a running server keeps its code until restarted.
+  It runs in the `raid-pov` container, a Linux one, so it can import nothing
+  from the recorder. Start it, or load changed code, with `docker compose -f
+  tools/raidtest/compose.povserve.yml up -d --force-recreate`.
   The user's firewall rule opens 8770 to `LocalSubnet`; VLC's
   stream-or-download question gets "Always stream".
+
+  Away from home, the user's own devices reach it through Tailscale, at the
+  address `tailscale serve status` prints; `tailscale serve --bg --http=80
+  127.0.0.1:8770` set that up.
+  - Never forward 8770 on the router or turn on Tailscale's Funnel: the pages
+    have no password.
+  - Keep Tailscale the Windows app: Docker's network changes the outside UDP
+    port per destination, which hinders direct connections.
+  - On mobile data the pages open but full-size MP4s stall: the phone gets
+    only IPv6 there and the home line has only IPv4, so Tailscale relays the
+    video, at about 6 Mbit/s against the 7-18 it needs. The user accepts this
+    and declined 720p copies and an IPv6 tunnel.
 - **Lock:** a recording holds `locks/recording-<camera>` and
   `locks/recording-<pool>` beside the server lock and refuses to start during
   a rebuild or restart; `window.sh` waits for all of them before rebuilding

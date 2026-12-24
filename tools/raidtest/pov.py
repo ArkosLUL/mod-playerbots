@@ -4,28 +4,24 @@ from __future__ import annotations
 import argparse
 import ctypes
 import datetime
-import http.server
 import itertools
 import json
 import math
-import os
 import pathlib
 import re
 import shutil
-import socketserver
 import subprocess
 import sys
 import time
-import urllib.parse
 from dataclasses import asdict, dataclass, field
 from typing import Callable
 
 import dc
-import povpage
 import server
 import soap
 import wowclient
 from pools import DEFAULT_DIFF, rows_for_run
+from povserve import LIVE_DIR, LIVE_TITLE, OUT_ROOT
 from pulls import Corpus
 from raidobs import geometry, overhead, subtitles
 from raidobs.trace import Trace
@@ -34,12 +30,8 @@ from wowclient import ClientError
 
 LOCKS = server.LOCK_DIR.parent
 RECORDING = "recording-"
-OUT_ROOT = pathlib.Path("D:/OBSRecordings/raid-pov")
-LIVE_DIR = "_live"
-LIVE_TITLE = "title.txt"
 FFMPEG = pathlib.Path("A:/Whisper/ffmpeg/bin/ffmpeg.exe")
 WOW_CLIENT = pathlib.Path("A:/WOW/world of warcraft 3.3.5a hd")
-PORT = 8770
 ROLE_VIEWS = ("tank", "heal", "ranged", "melee")
 RECORDING_POOL = 31
 WATCH_WINDOW_S = 600.0
@@ -663,179 +655,6 @@ def resub(args) -> int:
     return 0
 
 
-def parse_range(header: str, size: int) -> tuple[int, int] | None:
-    found = re.fullmatch(r"\s*bytes=(\d*)-(\d*)\s*", header)
-    if not found or not (found.group(1) or found.group(2)):
-        raise ValueError(header)
-    if found.group(1):
-        start = int(found.group(1))
-        end = int(found.group(2)) if found.group(2) else size - 1
-    else:
-        tail = int(found.group(2))
-        if tail == 0:
-            return None
-        start, end = max(0, size - tail), size - 1
-    end = min(end, size - 1)
-    if start >= size or start > end:
-        return None
-    return start, end
-
-
-def recordings(root: pathlib.Path) -> list[tuple[pathlib.Path, dict]]:
-    folders = [f for f in root.iterdir() if f.is_dir() and not f.name.startswith("_")] if root.is_dir() else []
-    found = []
-    for folder in folders:
-        try:
-            info = json.loads((folder / "index.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if isinstance(info, dict):
-            found.append((folder, info))
-    return sorted(found, key=lambda item: (str(item[1].get("date") or ""), item[0].name), reverse=True)
-
-
-def live_title(live: pathlib.Path) -> str:
-    try:
-        return (live / LIVE_TITLE).read_text(encoding="utf-8").strip()
-    except OSError:
-        return live.name
-
-
-def page(root: pathlib.Path, base: str, query: str = "") -> str:
-    streams = [povpage.Stream(stream.parent.name, live_title(stream.parent),
-                              f"/{LIVE_DIR}/{urllib.parse.quote(stream.parent.name)}/{stream.name}")
-               for stream in sorted((root / LIVE_DIR).glob("*/index.m3u8"))]
-    return povpage.page([(folder.name, info) for folder, info in recordings(root)], streams, base, query)
-
-
-class Handler(http.server.SimpleHTTPRequestHandler):
-    root = OUT_ROOT
-
-    def __init__(self, *args, **kwargs):
-        self.remaining: int | None = None
-        super().__init__(*args, directory=str(self.root), **kwargs)
-
-    def log_message(self, format, *args):
-        pass
-
-    def do_POST(self):
-        self.send_error(405)
-
-    do_PUT = do_DELETE = do_POST
-
-    def translate_path(self, path: str) -> str:
-        resolved = pathlib.Path(super().translate_path(path)).resolve()
-        root = pathlib.Path(self.root).resolve()
-        if resolved != root and root not in resolved.parents:
-            return str(root / "__refused__")
-        return str(resolved)
-
-    def end_headers(self):
-        self.send_header("Accept-Ranges", "bytes")
-        super().end_headers()
-
-    def send_head(self):
-        self.remaining = None
-        parts = urllib.parse.urlsplit(self.path)
-        if parts.path in ("", "/", "/index.html"):
-            body = page(pathlib.Path(self.root), f"http://{self.headers.get('Host', f'localhost:{PORT}')}",
-                        parts.query).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            return _Bytes(body)
-
-        path = self.translate_path(self.path)
-        header = self.headers.get("Range")
-        if not header or os.path.isdir(path):
-            return super().send_head()
-        try:
-            handle = open(path, "rb")
-        except OSError:
-            self.send_error(404)
-            return None
-        size = os.fstat(handle.fileno()).st_size
-        try:
-            span = parse_range(header, size)
-        except ValueError:
-            handle.close()
-            return super().send_head()
-        if span is None:
-            handle.close()
-            self.send_response(416)
-            self.send_header("Content-Range", f"bytes */{size}")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return None
-        start, end = span
-        self.send_response(206)
-        self.send_header("Content-Type", self.guess_type(path))
-        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-        self.send_header("Content-Length", str(end - start + 1))
-        self.end_headers()
-        handle.seek(start)
-        self.remaining = end - start + 1
-        return handle
-
-    def copyfile(self, source, outputfile):
-        if self.remaining is None:
-            return super().copyfile(source, outputfile)
-        while self.remaining > 0:
-            chunk = source.read(min(1 << 16, self.remaining))
-            if not chunk:
-                break
-            outputfile.write(chunk)
-            self.remaining -= len(chunk)
-
-
-class _Bytes:
-    def __init__(self, data: bytes):
-        self.data = data
-
-    def read(self, size: int = -1) -> bytes:
-        data, self.data = (self.data, b"") if size < 0 else (self.data[:size], self.data[size:])
-        return data
-
-    def close(self) -> None:
-        pass
-
-
-class Server(http.server.ThreadingHTTPServer):
-    daemon_threads = True
-
-    def handle_error(self, request, client_address):
-        if sys.exc_info()[0] in (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
-            return
-        if sys.stderr:
-            super().handle_error(request, client_address)
-
-
-def make_server(root: pathlib.Path, port: int, host: str = "") -> socketserver.TCPServer:
-    handler = type("RootHandler", (Handler,), {"root": root})
-    return Server((host, port), handler)
-
-
-def serve(args) -> int:
-    args.out.mkdir(parents=True, exist_ok=True)
-    with make_server(args.out, args.port) as httpd:
-        httpd.serve_forever()
-    return 0
-
-
-def startup(args) -> int:
-    pythonw = pathlib.Path(sys.executable).with_name("pythonw.exe")
-    script = pathlib.Path(__file__).resolve()
-    link = pathlib.Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/raid-pov server.lnk"
-    command = (f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut('{link}'); "
-               f"$s.TargetPath = '{pythonw}'; $s.Arguments = '\"{script}\" serve'; "
-               f"$s.WorkingDirectory = '{script.parent}'; $s.WindowStyle = 7; $s.Save()")
-    subprocess.run(["powershell", "-NoProfile", "-Command", command], check=True)
-    print(f"created {link}")
-    return 0
-
-
 def views_arg(text: str) -> list[str]:
     views = [view.strip() for view in text.split(",") if view.strip()]
     bad = [view for view in views if not view_ok(view)]
@@ -847,7 +666,7 @@ def views_arg(text: str) -> list[str]:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Film raid pulls from a bot's view or from above, with trace "
-                                                 "subtitles, and serve the videos to VLC on the iPad.")
+                                                 "subtitles.")
     commands = parser.add_subparsers(dest="command", required=True)
 
     rec = commands.add_parser("record", help="one DC run per view on the raid's recording pool, cut per pull")
@@ -869,15 +688,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     sub.add_argument("--camera", help="the camera character, for an overhead recording whose index names none")
     sub.add_argument("--wow", type=pathlib.Path, default=WOW_CLIENT, help="the 3.3.5a client's folder")
 
-    srv = commands.add_parser("serve", help="read-only web server for the iPad")
-    srv.add_argument("--port", type=int, default=PORT)
-
-    commands.add_parser("startup", help="start `serve` at every login, through the Startup folder")
-
     cam = commands.add_parser("camera-setup", help="store the camera account's password once, then try a login")
     cam.add_argument("--camera", required=True)
 
-    for each in (rec, sub, srv):
+    for each in (rec, sub):
         each.add_argument("--out", type=pathlib.Path, default=OUT_ROOT)
         each.add_argument("--ffmpeg", type=pathlib.Path, default=FFMPEG)
     for each in (rec, cam):
@@ -897,7 +711,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
-    commands = {"record": record, "subs": resub, "serve": serve, "startup": startup, "camera-setup": camera_setup}
+    commands = {"record": record, "subs": resub, "camera-setup": camera_setup}
     try:
         return commands[args.command](args)
     except (PovError, ClientError) as exc:
