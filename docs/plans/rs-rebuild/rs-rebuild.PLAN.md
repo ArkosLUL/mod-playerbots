@@ -17,10 +17,11 @@ The orchestrator alone edits this table.
 | 1b | `v-minibosses`, `v-halion-physical`, `v-halion-twilight`: analyse the footage into `facts/video-*.md` | done | `facts/video-halion-physical.md`: Halion never moved, raid in one ball crossing under him at each meteor, his tank also holds the Inferno (Misdirection), a second tank the Embers, 14-17 outside in phase three; both wipes started with old Embers alive at the next meteor. `facts/video-minibosses.md`: nobody on 25 leaves with the Brand, no tank swap at Zarithrian (a paladin clears four stacks), his adds held aside and left alive, tank north (+x) of him; trash mostly skipped. `facts/video-halion-twilight.md`: raid flank right or left (both kill), Heroism in phase three (7 of 7 kills, against the guides), one or no healer outside in phase two, nobody swaps realms for corporeality |
 | 1 | `f-minibosses`: server facts and audit, Baltharus, Saviana, Zarithrian, trash | done | `facts/baltharus-the-warborn.md`, `saviana-ragefire.md`, `general-zarithrian.md`, `trash.md`; probed in `facts/probes-minibosses.md`. The running server has boss health x1.3 on both modes (`AC_DUNGEON_SCALE_STAT_MODIFIER_RAID_*BOSS_HEALTH`). Zarithrian's platform ends about 10 yd south (-x) of (3010, 531); his doors, once shut, block all sight outside; Baltharus's assist spot can't see the tank spot |
 | 1 | `f-halion`: server facts and audit, Halion | done | `facts/halion.md`; probed in `facts/probes-halion.md`: flat, direct paths and clear sight everywhere out to 50 yd, game objects not placed. Open until a pull: tank damage without the free Pain Suppression, killing the 25H adds without Empowered Blood |
-| 1 | `r1-foundation`: boss folders, gates, naming contract, RaidObs, raid doc | merged | `166b22a86`; never linked or pulled yet, needs a CMake re-run and a worldserver rebuild. Old bugs left for the boss lanes: both Halion add actions always return false; Saviana's beacon slots are never released; a raid icon on a Baltharus tank stops it holding its spot; the assist tank turns a boss the main tank holds; the phase two portal may outlive a wipe (`boss_halion.cpp:1270` is the only deletion found) |
+| 1 | `r1-foundation`: boss folders, gates, naming contract, RaidObs, raid doc | merged | `166b22a86`; never linked or pulled yet, needs a CMake re-run and a worldserver rebuild. Old bugs left for the boss lanes: both Halion add actions always return false; Saviana's beacon slots are never released; a raid icon on a Baltharus tank stops it holding its spot; the assist tank turns a boss the main tank holds; (the phase two portal does not outlive a wipe: its `smart_scripts` row removes it) |
 | 2 | tactic tables (the two `f-` lanes, once `g-guides` is in), then one interview with the user | done: decisions 3-10 | `tactics/<slug>.md`. Compass: +x is north, +y is west |
 | 3 | `b-minibosses`, `b-halion`: rebuild to the answers, cheats out | building | led by the `f-` lanes' agents, who hold the facts; a fresh reviewer each |
-| 4 | test rows in mod-dungeon-clear, roster pools, pulls, polish rounds | pending, on the user's go | |
+| 4 | `t-tests`: test rows for bosses and trash, heroic comps, gear source, runner | merged | here `aa213e39a`, DC `452e44e`; steps and commands in `rs-tests.PLAN.md`, templates for all 60 pools in `build-toc-wt/_rs-pool-templates/` (outside git). All DC files pass a syntax check, and the scenario row tests pass outside the core (70 of 70) |
+| 4 | server rebuild, roster pools, test pulls, polish rounds | pending: after both boss lanes merge, on the user's go | |
 | 5 | closeout | pending | |
 
 ## What is there now
@@ -77,6 +78,11 @@ From the tactic interview (2026-12-24):
 10. **Assumptions kept**, among them: Heroism at Baltharus's pull, none on Saviana or Zarithrian, then in Halion's
     phase three, one per realm; a bot shut out at Zarithrian walks in through the closed walls. The rest stand in
     `tactics/*.md`.
+11. **Heroic gear cap:** everything except heroic Ruby Sanctum loot, Icecrown heroic items included.
+12. **One heroic pool for both sizes:** 10H raids may wear 25-man normal loot.
+13. **Trash packs are test-pulled too,** unlike Icecrown's.
+14. **Test code** (mod-dungeon-clear and the runner here): built now, each repo on a lane branch, reviewed by a second
+    agent, merged into that repo's Custom without asking. No push. Pools, server rebuild and pulls wait for the user's go.
 
 ## Naming contract
 
@@ -88,7 +94,7 @@ C++ emits and the Python readers accept exactly these.
 | General Zarithrian | 1 | `general-zarithrian` | `rs zarithrian` | `zar` | `Zarithrian/` |
 | Saviana Ragefire | 2 | `saviana-ragefire` | `rs saviana` | `sav` | `Saviana/` |
 | Halion | 6 | `halion` | `rs halion` | `hal` | `Halion/` |
-| Trash | none | none | `rs trash` | `rs` | `Trash/` |
+| Trash | none | `rs-trash`, pack letter in `rs.pack` | `rs trash` | `rs` | `Trash/` |
 
 ## Conventions
 
