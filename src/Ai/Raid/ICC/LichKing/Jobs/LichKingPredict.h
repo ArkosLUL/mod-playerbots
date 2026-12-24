@@ -7,8 +7,6 @@
 #ifndef PLAYERBOTS_ICCLICHKINGPREDICT_H
 #define PLAYERBOTS_ICCLICHKINGPREDICT_H
 
-#include <vector>
-
 #include "LichKingState.h"
 
 namespace IccLichKing
@@ -16,10 +14,8 @@ namespace IccLichKing
 bool PredictsHits(IccLichKingPhaseId phase);
 void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now);
 
-Player* GetLkHealAhead(PlayerbotAI* botAI, HealAhead& plan, bool& hold);
-void NoteLkHealAhead(PlayerbotAI* botAI, HealAhead const& plan);
-Player* GetLkSpikeHeal(PlayerbotAI* botAI, SpikeAnswer& answer);
-void NoteLkSpikeHeal(PlayerbotAI* botAI, SpikeAnswer const& answer);
+Player* GetLkHealAhead(PlayerbotAI* botAI, PredictiveHealing::HealAhead& plan, bool& hold);
+Player* GetLkSpikeHeal(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer& answer);
 }
 
 #endif

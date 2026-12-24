@@ -110,28 +110,18 @@ LateBot const* BotOf(LateState const& st, Player* bot)
     return itr != st.bots.end() ? &itr->second : nullptr;
 }
 
-bool NoteLkAheadCast(PlayerbotAI* botAI, HealAhead const& cast, HealAhead& last)
-{
-    Player* bot = botAI->GetBot();
-    LkState* st = lkStates.Find(bot->GetInstanceId());
-    if (!st)
-        return false;
-
-    st->aheads.erase(bot->GetGUID());
-    auto const [itr, fresh] = st->aheadCasts.try_emplace(bot->GetGUID(), cast);
-    if (fresh)
-        return false;
-
-    last = itr->second;
-    itr->second = cast;
-    return true;
-}
-
-void NoteLkSpikeAnswered(PlayerbotAI* botAI)
+void NoteLkAheadCast(PlayerbotAI* botAI, PredictiveHealing::HealAhead const& plan)
 {
     Player* bot = botAI->GetBot();
     if (LkState* st = lkStates.Find(bot->GetInstanceId()))
-        st->spikes.erase(bot->GetGUID());
+        PredictiveHealing::NoteAheadCast(st->prediction, bot, plan);
+}
+
+void NoteLkSpikeCast(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer const& answer)
+{
+    Player* bot = botAI->GetBot();
+    if (LkState* st = lkStates.Find(bot->GetInstanceId()))
+        PredictiveHealing::NoteSpikeCast(st->prediction, bot, answer);
 }
 
 void NoteLkTrapDropped(PlayerbotAI* botAI)

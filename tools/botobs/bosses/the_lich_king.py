@@ -270,6 +270,8 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, anchor, at, dist2, track  # noqa: E402
+from raidobs.healing import (  # noqa: E402
+    BEACON_OF_LIGHT, UnderWay, ahead_line, prediction_row, spike_line)
 from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
@@ -390,7 +392,6 @@ INFEST_LAND_MS = 1500
 INFEST_CAST_MS = 2000
 POWER_WORD_SHIELD = (17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901, 25217, 25218, 48065, 48066)
 INFEST_WARDS = (48707, 6229, 11739, 11740, 28610, 47890, 47891)
-BEACON_OF_LIGHT = (53563,)
 SHIELD_HIT_MS = 100
 ICE_SPHERE = 36633
 RAGING_SPIRIT = 36701
@@ -953,7 +954,7 @@ def beacon_time(trace: Trace) -> collections.Counter:
     held: dict[tuple[int, int], int] = {}
     spans = []
     for rec in trace.of("aura"):
-        if rec.get("sp") not in BEACON_OF_LIGHT or rec.get("d") not in roster:
+        if rec.get("sp") != BEACON_OF_LIGHT or rec.get("d") not in roster:
             continue
         key = (rec.get("s"), rec["d"])
         if not rec.get("r"):
@@ -4419,57 +4420,12 @@ def ice_burst_deaths(trace: Trace) -> int:
     return sum(trace.entries.get(death.get("killer")) == ICE_SPHERE for death in combat_deaths(trace))
 
 
-def heals_under_way(trace: Trace) -> list[tuple[int, int, int, int]]:
-    """`(start, stop, healer, target)` per cast heal: until its cast time is up, the healer's next cast or its
-    `lk.ahead` note of the cast let go or broken."""
-    healers = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal"}
-    members = roster_guids(trace)
-    cut: dict[int, list[int]] = {}
-    for rec in notes(trace, AHEAD):
-        if str(rec.get("txt", "")).startswith(("let go", "broken")):
-            cut.setdefault(rec.get("g"), []).append(rec["t"])
-    casts = [rec for rec in trace.of("cast") if rec.get("s") in healers and not rec.get("tr")]
-    for rec in casts:
-        cut.setdefault(rec["s"], []).append(rec["t"])
-    for stamps in cut.values():
-        stamps.sort()
-    out = []
-    for rec in casts:
-        if not rec.get("ct") or rec.get("tgt") not in members:
-            continue
-        stamps = cut[rec["s"]]
-        index = bisect.bisect_right(stamps, rec["t"])
-        stop = rec["t"] + rec["ct"]
-        out.append((rec["t"], min(stop, stamps[index]) if index < len(stamps) else stop, rec["s"], rec["tgt"]))
-    return out
-
-
-def beacons(trace: Trace) -> dict[tuple[int, int], list[tuple[int, int]]]:
-    """Per `(paladin, target)`: when its Beacon of Light held."""
-    out: dict[tuple[int, int], list[tuple[int, int]]] = {}
-    began: dict[tuple[int, int], int] = {}
-    for rec in trace.of("aura"):
-        if rec.get("sp") not in BEACON_OF_LIGHT:
-            continue
-        key = (rec.get("s"), rec.get("d"))
-        if not rec.get("r"):
-            began.setdefault(key, rec["t"])
-        elif key in began:
-            out.setdefault(key, []).append((began.pop(key), rec["t"]))
-    for key, start in began.items():
-        out.setdefault(key, []).append((start, icc.pull_end(trace)))
-    return out
-
-
 def tank_blows(trace: Trace) -> list[dict]:
     """Every melee hit of BIG_HIT or more on an `lk.tank` tank in phase one: `t`, `tank`, its `duty`, and `healed`,
     whether a cast heal for it was under way, a Beacon of Light on it counted."""
     steps = icc.phase_steps(trace)
     roles = spans_of(trace, "lk.tank")
-    held = beacons(trace)
-    heals = heals_under_way(trace)
-    longest = max((stop - start for start, stop, _, _ in heals), default=0)
-    starts = [start for start, _, _, _ in heals]
+    healed = UnderWay(trace, AHEAD, icc.pull_end(trace))
     out = []
     for rec in trace.of("dmg"):
         if rec.get("sp") or rec.get("a", 0) < BIG_HIT or rec["t"] < AHEAD_FROM_MS or phase_at(steps, rec["t"]) != "one":
@@ -4479,11 +4435,7 @@ def tank_blows(trace: Trace) -> list[dict]:
         duty = role_at(roles, rec.get("d"), rec["t"] - 1)
         if duty not in ("holder", "free"):
             continue
-        low, high = bisect.bisect_left(starts, rec["t"] - longest), bisect.bisect_right(starts, rec["t"])
-        healed = any(stop > rec["t"] and (target == rec["d"] or any(
-            begin <= rec["t"] < end for begin, end in held.get((healer, rec["d"]), [])))
-            for _, stop, healer, target in heals[low:high])
-        out.append({"t": rec["t"], "tank": rec["d"], "duty": duty, "healed": healed,
+        out.append({"t": rec["t"], "tank": rec["d"], "duty": duty, "healed": healed(rec["d"], rec["t"]),
                     "his": trace.entries.get(rec.get("s")) == THE_LICH_KING})
     return out
 
@@ -4567,37 +4519,21 @@ def spell_name(trace: Trace, spell: int) -> str:
 def ahead_row(trace: Trace) -> dict:
     """What decision 413 is judged by, one pull."""
     steps = icc.phase_steps(trace)
-    ends: collections.Counter = collections.Counter()
-    healers: collections.Counter = collections.Counter()
-    left = []
-    for rec in notes(trace, AHEAD):
-        words = str(rec.get("txt", "")).split()
-        what = "let go" if words[:2] == ["let", "go"] else words[0] if words else "?"
-        ends[what] += 1
-        if what == "cast":
-            healers[rec.get("g")] += 1
-            left.append(int(words[words.index("left") + 1]))
     blows = tank_blows(trace)
     his = [blow for blow in blows if blow["his"] and blow["duty"] == "holder"]
     free = [blow for blow in blows if blow["duty"] == "free"]
     deaths, others = phase_one_deaths(trace)
-    answers = [str(rec.get("txt", "")).split() for rec in notes(trace, SPIKE)]
-    return {"one": sum(stop - start for value, start, stop in steps if value == "one"), "ends": ends, "healers": healers,
-            "left": left, "his": (sum(blow["healed"] for blow in his), len(his)),
+    return {**prediction_row(trace, AHEAD, SPIKE),
+            "one": sum(stop - start for value, start, stop in steps if value == "one"),
+            "his": (sum(blow["healed"] for blow in his), len(his)),
             "free": (sum(blow["healed"] for blow in free), len(free)), "deaths": deaths, "others": others,
-            "spikes": collections.Counter(spell_name(trace, int(words[2])) for words in answers),
-            "short": [int(words[words.index("short") + 1]) for words in answers],
             "saves": collections.Counter(str(rec.get("txt", "")).split()[0] for rec in notes(trace, SAVE)),
             "doubled": doubled_saves(trace), "mana": paladin_mana(trace), "winter": first_winter(trace) is not None}
 
 
 def ahead_text(rows: list[dict]) -> list[str]:
     """Decision 413's figures over `rows`' pulls."""
-    ends = sum((row["ends"] for row in rows), collections.Counter())
-    spikes = sum((row["spikes"] for row in rows), collections.Counter())
     saves = sum((row["saves"] for row in rows), collections.Counter())
-    left = [pct for row in rows for pct in row["left"]]
-    short = [amount for row in rows for amount in row["short"]]
     minutes = max(sum(row["one"] for row in rows) / 60000, 1 / 60)
     mana = [row["mana"] for row in rows if row["mana"] is not None]
     under = {key: (sum(row[key][0] for row in rows), sum(row[key][1] for row in rows)) for key in ("his", "free")}
@@ -4606,12 +4542,10 @@ def ahead_text(rows: list[dict]) -> list[str]:
     pulls = {duty: sum(any(death["duty"] == duty for death in row["deaths"]) for row in rows) for duty in lost}
     wakes = [death["wake"] for deaths in lost.values() for death in deaths if death["wake"] >= SHOCKWAVE_WIPE]
     return [
-        f"heals ahead: {ends['cast']} cast, {ends['cast'] / minutes:.1f} a minute; {ends['through']} through,"
-        f" {ends['let go']} let go, {ends['broken']} broken; the hit would have left a median"
-        f" {f'{median(left)}%' if left else '-'}",
+        ahead_line(rows, minutes),
         f"a cast heal under way at {share(*under['his'])} of his {under['his'][1]} hits of {BIG_HIT // 1000}k or more on"
         f" his tank, {share(*under['free'])} of {under['free'][1]} on the free tank",
-        f"spike answers: {counted(spikes)}" + (f"; the tank a median {median(short) / 1000:.0f}k short" if short else ""),
+        spike_line(rows),
         f"saves: {counted(saves)}; {sum(row['doubled'][1] for row in rows)} of {sum(row['doubled'][0] for row in rows)}"
         f" on top of another",
         f"phase one deaths: his tank {len(lost['holder'])} in {pulls['holder']} of {len(rows)} pull(s), the free tank"
