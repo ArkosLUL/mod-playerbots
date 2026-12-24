@@ -274,8 +274,10 @@ bool LastHide(SgState const& st, SgBotState const& bs, Player* bot, Creature* bo
     bool const melee = !dodge && !IsHealer(bot) && !PlayerbotAI::IsRanged(bot);
     Player* holder = tankSide ? PlayerOf(bot, st.holder) : nullptr;
     Position const here = bot->GetPosition();
-    if (!melee && here.GetExactDist2d(her) >= COLD_CLEAR && here.GetExactDist2d(tomb.pos) <= SHADOW_NEAR &&
-        !SeenByHer(bot, boss, here) && (!holder || ReachesHolder(bot, holder, here)))
+    bool const offCarrier = !st.stands.farValid || here.GetExactDist2d(st.stands.farShadow) > CARRIER_CROWD;
+    if (!melee && offCarrier && here.GetExactDist2d(her) >= COLD_CLEAR &&
+        here.GetExactDist2d(tomb.pos) <= SHADOW_NEAR && !SeenByHer(bot, boss, here) &&
+        (!holder || ReachesHolder(bot, holder, here)))
     {
         out = here;
         return true;

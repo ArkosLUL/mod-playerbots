@@ -66,6 +66,7 @@ constexpr uint32 BOMB_GAP_MS = 6000;
 constexpr float BUFFET_HIDE_BEHIND = 4.0f;
 constexpr float HEAL_REACH = 38.0f;
 constexpr float BACKLASH_KEEP = 21.5f;
+constexpr float CARRIER_CROWD = 20.5f;
 constexpr float BODY_KEEP = 4.5f;
 constexpr float FLOOR_TOLERANCE = 1.5f;
 constexpr float FLOOR_LEVEL_SLACK = 1.5f;
