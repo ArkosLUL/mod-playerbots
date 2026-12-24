@@ -246,13 +246,15 @@ Creature* PickAdd(HalionState const& state, Player* bot, uint32 now)
 Creature* PickStrayEmber(HalionState const& state, Player* bot)
 {
     bool const nearest = DutyOf(state, bot) == Duty::EmberTank;
+    ObjectGuid const gripped = nearest || state.grip.empty() ? ObjectGuid::Empty : state.grip.begin()->second;
     Creature* best = nullptr;
     float bestOut = 0.0f;
     EachAdd(state, NPC_LIVING_EMBER,
             [&](ObjectGuid guid, HalionSighting const& ember)
             {
                 float const out = Distance(At(bot), ember.at);
-                if (!IsStrayEmber(state, ember) || out > COLLECT_REACH || (best && (out < bestOut) != nearest))
+                if (guid == gripped || !IsStrayEmber(state, ember) || out > COLLECT_REACH ||
+                    (best && (out < bestOut) != nearest))
                     return;
 
                 Creature* unit = UnitOf(bot, guid);

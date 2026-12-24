@@ -77,8 +77,8 @@ gets it, a human inside counts for the inside.
   twilight tank helps. Rogues outside keep Tricks for it.
 - **Death Grip** (`hal.grip`), one at a time, on an Ember within 16 yd of the Inferno or out of the Ember
   tank's taunt. The tank grips himself if he can, else a death knight in the ball whose Ember the tank's
-  ready taunt takes over. It lands 17 yd or more from every Inferno, never nearer to one than it was.
-  `rs halion taunts` keeps every class node off Grip.
+  ready taunt takes over; the twilight tank leaves that one alone. It lands 17 yd or more from every
+  Inferno, never nearer to one than it was. `rs halion taunts` keeps every class node off Grip.
 - Ranged kill the Inferno, then Embers. Melee kill Embers within 8 yd, the most Awaken Flames first, else
   hit Halion.
 - At 75% the raid stays out until the Inferno is dead and three Embers live, 20 s at most.
