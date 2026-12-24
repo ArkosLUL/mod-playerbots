@@ -230,6 +230,9 @@ at 11-12.5 yd. Expect 15-20 a pull at 25H and about 12 at 25N, not 5.
   the tomb's shadow 12-19 yd off the far place, so a hide there no longer counts
   as reached within 20.5 yd of it and they walk on to the raid's side. 5 stands
   with 6, 38 yd off the far place, 1 yd off 6's old spot to clear slot 3.
+- *Review:* the cap's cut read a latch a casting bot never updates, now its
+  stacks; a damage dealer with a healer slot from the ground gives it up (2 of
+  28 pulls, one in the far shadow for 48 s).
 
 **Coordinates to navprobe**, z 203.4, her at L:
 

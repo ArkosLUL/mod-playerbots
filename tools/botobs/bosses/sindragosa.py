@@ -3903,9 +3903,9 @@ def guide_hold(trace: Trace) -> GuideLine:
 def guide_places(trace: Trace) -> GuideLine:
     tactic = "368 places"
     rule = (f"on heroic every carrier bot's place (sg.unchained spot N) is one of the balcony's six slots or the "
-            f"last-phase tomb's far shadow: healers {', '.join(sorted(CARRIER_HEALER_SLOTS))} (1 and 3 one place), DPS "
-            f"{', '.join(sorted(CARRIER_DPS_SLOTS))}, each role on its own first, or where it stood (spot park) while "
-            f"its Instability runs out")
+            f"last-phase tomb's far shadow: healers {', '.join(sorted(CARRIER_HEALER_SLOTS))} (1 and 3 one place "
+            f"before the last phase), DPS {', '.join(sorted(CARRIER_DPS_SLOTS))}, each role on its own first, or where "
+            f"it stood (spot park) while its Instability runs out")
     if trace.header.get("diff") not in HEROIC:
         return GuideLine(tactic, "not heroic", NONE, rule)
     picks = {(guid, value.split()[1]) for guid, spans in spans_of(trace, "sg.unchained").items()

@@ -511,6 +511,24 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
             st.unchained[guid] = slot;
     }
 }
+
+uint32 MostInstability(SgState const& st, Player* member, bool last)
+{
+    if (!last)
+        return UNCHAINED_HOLD_STACKS;
+
+    if (!IsHealer(member))
+        return UNCHAINED_LAST_STACKS;
+
+    return IsHeroic(member) && NearCarrier(st, member) ? UNCHAINED_LAST_SHARED_STACKS : UNCHAINED_LAST_HEALER_STACKS;
+}
+
+bool AtMostInstability(SgState const& st, Player* member, bool last)
+{
+    Aura const* instability = member->GetAura(SPELL_SG_INSTABILITY);
+    return instability && member->HasAura(SPELL_SG_UNCHAINED_MAGIC) &&
+           instability->GetStackAmount() >= MostInstability(st, member, last);
+}
 }
 
 void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now)
@@ -586,11 +604,12 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
         auto const relay = relaying.find(guid);
         bool const shaky = unstable.count(guid) != 0;
         bool const settled = !shaky && st.unchainedNear.erase(guid) != 0;
+        bool const shut = relay == relaying.end() && ShutSlot(st, itr->second, false);
         bool const waits =
-            !air && relay == relaying.end() && itr->second != CARRIER_PARK && waiting.count(guid) != 0;
+            !air && !shut && relay == relaying.end() && itr->second != CARRIER_PARK && waiting.count(guid) != 0;
         bool const keeps = relay != relaying.end()
                                ? !shaky && KeepsHealPlace(st, relay->second, itr->second, boss)
-                               : !settled || KeepsSlot(st, guid, itr->second, healing.count(guid) != 0);
+                               : !shut && (!settled || KeepsSlot(st, guid, itr->second, healing.count(guid) != 0));
         bool const carries = !air && roster.count(guid) && keeps;
         if (shaky || waits || carries)
         {
@@ -657,7 +676,7 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
     {
         SgBotState const* bs = BotOf(st, member);
         bool const waits = bs && bs->unchainedWait;
-        bool const latched = bs && bs->unchainedLatch;
+        bool const latched = (bs && bs->unchainedLatch) || AtMostInstability(st, member, last);
         bool const silent = Relays(st, member) ? latched || RelayStops(st, member, boss, now) : last;
         bool const stops = IsHeroic(member) ? silent || st.gripStop || air || waits || Crowded(st, member)
                                             : last && latched;
@@ -671,17 +690,6 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
     }
 }
 
-uint32 MostInstability(SgState const& st, Player* bot, bool last)
-{
-    if (!last)
-        return UNCHAINED_HOLD_STACKS;
-
-    if (!IsHealer(bot))
-        return UNCHAINED_LAST_STACKS;
-
-    return IsHeroic(bot) && NearCarrier(st, bot) ? UNCHAINED_LAST_SHARED_STACKS : UNCHAINED_LAST_HEALER_STACKS;
-}
-
 void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now)
 {
     bool const live = boss->IsInCombat();
@@ -691,7 +699,7 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     Aura const* instability = bot->GetAura(SPELL_SG_INSTABILITY);
     if (!instability)
         bs.unchainedLatch = false;
-    else if (carrier && instability->GetStackAmount() >= MostInstability(st, bot, last))
+    else if (AtMostInstability(st, bot, last))
         bs.unchainedLatch = true;
 
     bool const crowded = heroic && (carrier || instability) && Crowded(st, bot);
