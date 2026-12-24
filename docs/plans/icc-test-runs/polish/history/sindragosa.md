@@ -2563,3 +2563,115 @@ probes them live from T and shuts the place if none stands. Place 2 (4472.94,
 
 **Code:** Sindragosa's `State`, `Tick`, `Unchained`, `Walks`, `Heals`,
 `Support`, `Tanks`, `Multipliers`, `Definition`. **Shared code:** none.
+
+## Round 32 (404's Guardian Spirits, 407; w212 on 9c5770c57)
+
+**Read:** decisions 399, 404, 407, the facts sheet, the scripts behind 407
+re-run, w212's 60 pulls (25H and 25N, 30 last phases each) through `--guide`,
+`--lastheal` and the new `--aims`.
+
+**Deaths (30 pulls):** 25H Frost Aura 429, melee 191, Chilled 69, Cleave 59,
+Frost Breath 58, Backlash 17, Ice Tomb 12, Blistering Cold 11, others 10. 25N,
+last phase: Frost Aura or Chilled 42, own Backlash 27 of 109.
+
+**Verdict on r31** (25H, `--lastheal`; table in the boss doc): met: first tank
+death 82 s (over 80), holder first 19 of 30 (under 70%), carriers 0.13 casts and
+2.2k, time at 4+ Buffet 7%, casts on the low holder 91%. Nearly: external ready
+at the holder's death 7 of 19 (a third), deaths at 6+ stacks 2 of 19 (10%).
+Missed: two healers or fewer able 64% (55), healers' Backlash on others 164
+(100), `399 low cover` 16 of 67 dips (70%), charged deaths 11 (kept, 404). 25N:
+29 kills, 23 clean, no back-out.
+
+**Causes:** decision 407's, held on the same pulls: the hide starts at 3 stacks
+and lasts till clean, so a cast a tomb covers (295 of 431) finds 32% of ranged
+and 30% of melee hidden; S lies 18 yd from the hide; a late arrival's walk was a
+hazard along its whole length; carriers have two places, a relay and 2 stacks.
+
+**Built,** a commit each, last phase only, every difficulty and size but (d):
+
+1. *407a* `a02501403`: the hazard is where the beacon will freeze (`FreezeSpot`).
+2. *404* `4e0e41a99`: no class Guardian Spirit but on the holder.
+3. *407b* `0f6cc5276` with `9cf70b507` (take both out together): S2 for ranged
+   and raid healers, their Cold run and the circles; M2; a dodge there clears 12
+   yd, else S2 itself fouls.
+4. *407c* `ddeea6660`: `Jobs/SindragosaBuffet`, one clock (`sg.tick`) every
+   role reads; hides at every covered cast, melee at 2 stacks.
+5. *407d* `e94e584f1`, heroic: far shadow, healers to 4 Instability on normal too.
+6. *Review:* a far shadow the tomb leaves in her sight (6% of covered casts on
+   w212's tombs) sheds at 3 stacks; the 3-stack cut reaches channels, heals
+   aside; the holder's healers time their step from HT.
+
+**Off the decision's letter:** S2 lies 5 yd beside the line, not 4: there one or
+two block rotations of four hide a point, so its sight would change from tomb to
+tomb. Far shadow at 51 yd where the floor allows, else 50 to 47, S2 and HT
+turned off it. HT follows her latch like S2. The holder's healers stay behind
+the tomb between casts; chilled bots hide at every covered one. The free tank's
+beacon wait keeps 21.5 yd off the far shadow. **No floor place** (her about 13
+yd east): old place 2, in her sight, one healer at a time; the rest silent,
+hiding for the casts.
+
+**Lane numbers:** behind the tomb 0.5 s before the cast (0.3-1); 4 Instability
+(3-5); covered until 3.5 s before the next landing.
+
+**Next window must show** (`sindragosa.py --window <report>`, to the sixth death):
+
+| | 25H now (25N) | Aim |
+|---|---|---|
+| (a) dodges from a beacon freezing over 10.5 yd off, a pull | 28 (54) | 5 |
+| (b) ranged walks to the stand over 10 yd, a pull | 29 (62) | 8 |
+| (b) ranged time on her; casts on her a second | 30%, 0.22 (33%, 0.24) | 40%, up |
+| (c) out of sight at a covered cast: ranged, healers, melee, free tank | 32, 61, 30, 44% (32, 88, 31, 42) | 75, 70, 40, 75% |
+| (c) stacks off the tanks; melee at 3+ | 1.5, 28% (1.5, 34%) | 0.8, 10% |
+| (c) a hide: ranged, melee, healers | 7.7, 8.0, 11.7 s | 3.5, 5 s, - |
+| (c) swaps to a clean tank | 68 of 133 (84 of 241) | 75% |
+| (d) healer time: carrier casting, silent | 5, 46% (9, 28%) | 20, 25% |
+| (d) healing a second: free, hidden, carrier, silent | 13.8, 13.2, 9.9, 1.5k | - |
+| (d) Backlash hits off carriers, a pull | 3.3 (0) | 6 or fewer |
+| Guardian Spirits off the holder | 11 of 23 (16 of 29) | 0 |
+| first tank death | 82 s (130) | 75 s or later |
+| sixth death; her health lost by then | 86 s, 20% (146 s in 6 pulls) | 110 s, 27% |
+
+**Back-outs**
+
+- (a) `384 frozen` over 8 pulls of 30 (25N 5, 25H 3): the walk a hazard again.
+- 404: fewer than 12 Guardian Spirits on the holder in 30 25H pulls (12): the
+  block holds them back.
+- (b) `cold hits` over 14 of 30 at 25H (9; 25N 12), or ranged on her under 30%:
+  S again, hides as built.
+- (c) Her health lost a second under 0.20% (0.23) with the sixth death before
+  100 s: melee go at 3 stacks, ranged too if their time on her is under 30%.
+  First tank death before 75 s: the free tank from 1 stack again.
+- (d) = (e), 25H, among the first six deaths of 30 last phases: Backlash and
+  carriers' (3 and 56 of 180) up by more than Frost Aura and Chilled (129) fall,
+  with the sixth death no later than 86 s. Whole phases, a phase: 0.27 and 6.3
+  against 16.5. 25N, where only the cap changed: 0.9 and 0.77 against 1.4; own
+  Backlash deaths over 36 in 30 pulls (25): 2 again.
+- 25N under 26 kills of 30 (29) or 20 clean (23): (c) first, then (b).
+
+**Navprobe**, z 203.4, y with her at L; 6 and 13 yd east take y -6 and -13, the
+tomb (4437.01, 2475.49) too.
+
+| Place | x | y | Her sight |
+|---|---|---|---|
+| S2 | 4444.75 | 2465.93 | in sight |
+| M2 | 4439.49 | 2487.44 | in sight |
+| HT normal; heroic | 4447.19; 4445.15 | 2464.57; 2464.43 | any |
+| far 51, 50, 49 | 4466.90, 4466.01, 4465.12 | 2465.87, 2466.33, 2466.78 | hidden |
+| far 48, 47 | 4464.23, 4463.34 | 2467.23, 2467.69 | hidden |
+| S2 for far 50, 49, 48, 47 | 4444.07, 4443.35, 4442.59, 4441.82 | 2465.41, 2464.95, 2464.53, 2464.17 | in sight |
+| HT for far 50, 49, 48, 47 | 4444.30, 4443.48, 4442.69, 4441.93 | 2464.30, 2464.11, 2463.86, 2463.55 | any |
+| hides: melee, tank | 4441.12, 4440.57 | 2474.81, 2473.67 | hidden |
+| hides: ranged at most, holder healers | 4444.14, 4443.44 | 2471.86, 2470.57 | hidden |
+| place 1 | 4430.49 | 2445.16 | in sight |
+
+Place 5: (4473.51, 2486.33) at L, (4472.94, 2484.57) at both others. The bots
+probe S2, HT and the far places live. By the grid the far places have no floor
+at 13 yd. At L with far 51: S2 25.2 and HT 24.2 off place 1, HT 13.7 off the
+tomb, T 47.7 off the far shadow. 10-man: the same places, fewer people on them;
+its one healer carrier takes place 1, from 3 Buffet stacks the far shadow.
+
+**Reader:** `--aims`, `--window`, `407 ticks` (for `healer hide`, `326 free
+hide`, `328 tomb arrival`); `244`, `298`, `368`, `tank heal` follow the places.
+**Code:** Sindragosa's `Beacons`, `Buffet` (new), `Support`, `Targets`,
+`Unchained`, `Walks`, `Actions`, `Multipliers`, `Definition`, `State`, `Tick`.
+**Shared code:** none.
