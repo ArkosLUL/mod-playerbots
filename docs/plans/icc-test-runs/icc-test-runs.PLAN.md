@@ -462,6 +462,23 @@ up to 2026-12-24 went into the database before it. The Malygos speed kill
 ([plan](../malygos-speed-kill/malygos-speed-kill.PLAN.md)) is built beside it and gets
 its own window.
 
+Window 215 (2026-12-24, `0a1cfda74`) ran and is done, both recordings are made; the loop
+stops here. Two builds go on: the Lich King r41 (410, then 412) with its own test and
+recording, and the speed kill. Against window 214, 30 pulls each:
+- Sindragosa r33: 25H 10 kills, 6 clean (6 of 36, 4 clean), 25N 30, 29 clean. Needless
+  dodges 19.8 a pull (29.6), Backlash on others 11.4 (12.1; aim 6). `384 frozen` 3 of 30.
+  Kept; her four questions are open.
+- The Lich King r40: 0 of 30 at both, best 61% and 38%. Dropped bots die, 71 at 25H and
+  180 at 25N, but 12 let go at 49.5-53.7 yd landed on the rim and 9 fought on: r41 fixes it.
+- Thorim r72: 23 hard kills, 19 clean (20, 11). Colossus dead 72.2 s after the start of
+  the jump (aim 66, back-out 70), Rune Giant alive 30.6 s (back-out 27): out goes the
+  drag to the door, once the user agrees.
+- Auriaya r5: 30, all clean. Sentry melee deaths 16 (aim 10, back-out 17), Sentries dead
+  at 30 s, nobody under the floor, 35 reach walks held.
+- Algalon r51: 26 kills, 19 clean (23, 16). Star deaths 11 (aim 14), Cosmic Smash 3, void 1.
+- Assembly of Iron r12: 30, all clean, median 4:14. Last rune taken in 12 (aim 9), `late` 7
+  (aim 5), the three short takes 88 s alone (back-out 92). Kept.
+
 Window 214 (2026-12-23, `f43c5bc90`) ran and is done, both recordings are made. Against
 windows 212 and 213; per boss figures are in the polish logs.
 - Assembly of Iron r11: 59 of 60, all kills clean, median 4:09-4:14 (4:32). Kept.
@@ -3907,8 +3924,8 @@ proposal of the study is agreed.
     development is around LK/Putricide/Sindragosa right now so I want you to make
     heroic recordings of them each time a new test runs for them"). Each window
     that pulls one of the three ends with its 25H overhead recording on the same
-    build, no order needed. Angles: the Lich King `--at 511,-2114.5,840.9,0
-    --height 95`, Putricide and Sindragosa their defaults. The first two were
+    build, no order needed. Angles: the Lich King `--at 503,-2122.5,840.9,0
+    --height 95` (411), Putricide and Sindragosa their defaults. The first two were
     ordered on `f43c5bc90`, window 214's build.
 409. **Window 214's questions** (2026-12-24, the user: yes to 1-5 and 7, with two
     changes of its own). One build, one test window on the bosses below, then stop.
@@ -3999,6 +4016,22 @@ proposal of the study is agreed.
       and 5 at 25H; spirit deaths (100 and 87) halved; Ice Burst deaths (7 and
       33) not up; a median of 7 or fewer hit by a strip (5). Over 7, or 25H deaths
       to the strip above 14: groups further apart or a fourth one, asked first.
+411. **The Lich King's camera 8 yd right and 8 yd down** (2026-12-24, the user:
+    "I want camera moved a bit to the right and bottom to better see bots during
+    the end of Phase 1, move a little bit"): `--at 503,-2122.5,840.9,0 --height
+    95`, from the next recording on. On 15 of window 215's pulls every living bot is
+    in the picture in the last 45 s before 70% (99.1% before), 99.7% later on.
+412. **Misdirection and Tricks in the winters** (2026-12-24, the user: "Can hunters
+    misdirect Shambling and raging spirit during winter?", then "Yes, regarding
+    hunters"). Built on r41's branch after its lane, both winters, every size.
+    Today's rule waits until the spirit's tank holds it: ~8 s after it appears, on
+    ~7 of 10 spirits; a Shambling gets one only while rising in phase one.
+    - A hunter casts it on the tank a spirit is given to while the spirit is still
+      rooted (3 s), and shoots the spirit as it breaks free.
+    - The same for a Shambling that rises in a winter or isn't on its tank there:
+      onto the free tank, before any spirit.
+    - Two hunters take turns (30 s cooldown, a spirit every 20 s). Rogues use
+      Tricks within its 20 yd.
 
 ## Facts
 
