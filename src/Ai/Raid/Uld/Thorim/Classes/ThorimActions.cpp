@@ -20,6 +20,7 @@
 #include "ThorimArena.h"
 #include "ThorimBalcony.h"
 #include "ThorimColossus.h"
+#include "ThorimCooldowns.h"
 #include "ThorimFrostNova.h"
 #include "ThorimGauntlet.h"
 #include "ThorimHealing.h"
@@ -101,6 +102,18 @@ bool ThorimArenaPositioningAction::Execute(Event /*event*/)
 
     return MoveTo(bot->GetMapId(), anchor.GetPositionX(), anchor.GetPositionY(), anchor.GetPositionZ(), false, false,
                   false, true, MovementPriority::MOVEMENT_COMBAT, true);
+}
+
+bool ThorimGiantCooldownAction::Execute(Event /*event*/)
+{
+    char const* cooldown = GetThorimGiantCooldown(botAI, bot);
+    if (!cooldown || !botAI->DoSpecificAction(cooldown, Event(), true))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "thorim.burst", cooldown);
+
+    return true;
 }
 
 bool ThorimCastPersonalDefensiveAction::isUseful()

@@ -210,7 +210,7 @@ bool CaughtOutside(AlgalonEncounterState const& state, Player* member, int32 dea
     bool clear = true;
     float const route = HideRoute(state, member, hole->position, std::max(0, slack), next, clear);
     int32 const walkMs = HideWalkMs(state, member, std::max(0.0f, route - ULDUAR_ALGALON_SHELTER_IN_RADIUS));
-    return std::max(0, slack) + walkMs + ULDUAR_ALGALON_FIELD_PULSE_MS > deathMs;
+    return std::max(0, slack) + walkMs + ULDUAR_ALGALON_LAST_IN_MARGIN_MS > deathMs;
 }
 
 namespace
@@ -409,20 +409,26 @@ int32 AlgalonHideSlackMs(Player* bot)
     if (tank && remaining < straightMs + ULDUAR_ALGALON_LAST_IN_MARGIN_MS)
         return std::numeric_limits<int32>::max();
 
+    int32 const underExtra = UnderHideExtraMs(*state, remaining, now);
     int32 const starDeath = CastStarDeathMs(*state, remaining, now);
-    int32 margin = ULDUAR_ALGALON_HIDE_MARGIN_MS + UnderHideExtraMs(*state, remaining, now);
+    int32 margin = ULDUAR_ALGALON_HIDE_MARGIN_MS + underExtra;
     uint32 const explosion =
         bot->GetMap()->Is25ManRaid() ? ULDUAR_ALGALON_STAR_EXPLOSION_MAX_25 : ULDUAR_ALGALON_STAR_EXPLOSION_MAX_10;
     bool last = false;
     bool starBound = false;
     if (AlgalonHoldsConstellation(bot))
     {
-        starBound = starDeath != std::numeric_limits<int32>::max() && !(tank && bot->GetHealth() > explosion);
+        int32 lastMargin = ULDUAR_ALGALON_LAST_IN_MARGIN_MS + ULDUAR_ALGALON_HOLD_LEAVE_LEAD_MS;
+        starBound = underExtra && !(tank && bot->GetHealth() > explosion);
+        if (starBound)
+            lastMargin = starDeath == std::numeric_limits<int32>::max()
+                             ? margin
+                             : lastMargin + std::max(0, remaining - starDeath);
+
         auto const out = state->hidersOut.find(shelter->guid);
-        last = out != state->hidersOut.end() && out->second;
+        last = out != state->hidersOut.end() && out->second && lastMargin < margin;
         if (last)
-            margin = starBound ? margin - ULDUAR_ALGALON_HOLD_LEAVE_LEAD_MS
-                               : ULDUAR_ALGALON_LAST_IN_MARGIN_MS + ULDUAR_ALGALON_HOLD_LEAVE_LEAD_MS;
+            margin = lastMargin;
     }
 
     int32 const slack = remaining - straightMs - margin;

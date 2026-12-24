@@ -124,6 +124,7 @@ AT_RUNE_YD = 14.0
 HUNTER_SHOT_YD = 14.0
 AT_RUNE_PASS = 0.5
 BACK_PASS = 0.8
+LAST_RUNE_SHORT_MS = 15000
 
 
 def mine(trace: Trace) -> bool:
@@ -889,8 +890,8 @@ def ranged_casts(trace: Trace, start: int) -> list[int]:
 def last_rune(trace: Trace, samples: Samples, alone: int) -> dict | None:
     """The Rune of Power left at Molgeim's death. `why` is the strategy's word on it, `take` or the refusal, and
     None on a build that never wrote one. Times in ms: `left` on the rune, `at` with Steelbreaker beside it, `back`
-    of that with his back to it. `raid` is the damage dealers on it on average, `shoot` the share of the hunters'
-    time out of his minimum range."""
+    of that with his back to it, `picked` on the rune when the strategy took it. `raid` is the damage dealers on it
+    on average, `shoot` the share of the hunters' time out of his minimum range."""
     said = [rec for rec in notes(trace, "ironassembly.lastrune") if rec["t"] <= alone]
     why, _, about = str(said[-1].get("txt", "")).partition(" ") if said else ("", "", "")
     live = [(laid, spot) for laid, spot, _ in power_runes(trace) if laid <= alone < laid + RUNE_LIFETIME_MS]
@@ -905,7 +906,15 @@ def last_rune(trace: Trace, samples: Samples, alone: int) -> dict | None:
     roster = trace.header.get("roster", [])
     dealers = [member["g"] for member in roster if member.get("r") in ("ranged", "melee")]
     hunters = [member["g"] for member in roster if member.get("c") == CLASS_HUNTER]
-    out = {"why": why or None, "left": end - alone, "at": 0, "back": 0, "raid": 0.0}
+    taken = None
+    for rec in said:
+        word, _, rest = str(rec.get("txt", "")).partition(" ")
+        if word != "take":
+            taken = None
+        elif taken is None or taken[1] != rest.split(" ")[0]:
+            taken = rec["t"], rest.split(" ")[0]
+    out = {"why": why or None, "left": end - alone, "picked": end - taken[0] if taken else None, "at": 0, "back": 0,
+           "raid": 0.0}
     inside = shots = hunted = 0
     for (t, row), after in zip(steel, [t for t, _ in steel[1:]] + [end]):
         if t < alone or t >= end:
@@ -1104,6 +1113,11 @@ def window_text(pulls: list[dict]) -> list[str]:
                          f"{middle(rune['raid'] for rune in some):.1f} damage dealers on it, hunters in range to shoot "
                          f"{100 * middle(shoot):.0f}%, he lived {middle(rune['alone'] for rune in some) / 1000:.0f} s "
                          "alone")
+    short = [rune for rune in runes if rune["why"] == "take" and rune["picked"] < LAST_RUNE_SHORT_MS]
+    if short:
+        lines.append(f"  taken with under {LAST_RUNE_SHORT_MS // 1000} s left: {len(short)}, "
+                     f"{middle(rune['left'] for rune in short) / 1000:.0f} s of it after Molgeim, he lived "
+                     f"{middle(rune['alone'] for rune in short) / 1000:.0f} s alone")
     casts = [pull["casts"] for pull in pulls if pull["casts"]]
     if casts:
         lines.append("ranged casts per 10 s after Molgeim: "

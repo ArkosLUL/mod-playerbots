@@ -262,6 +262,15 @@ public:
     bool isUseful() override;
 };
 
+class ThorimGiantCooldownAction : public Action
+{
+public:
+    static constexpr char const* Name = "thorim giant cooldown action";
+
+    ThorimGiantCooldownAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class ThorimCastPersonalDefensiveAction : public Action
 {
 public:

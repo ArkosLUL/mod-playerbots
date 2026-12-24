@@ -402,6 +402,18 @@ class Guide(unittest.TestCase):
         self.assertIn("Molgeim's last rune         -   ", text)
         self.assertIn("death, 27.0 s left", text)
 
+    def test_a_rune_taken_with_little_time_left_is_told_apart(self):
+        records = self.records()
+        for rec in records:
+            if rec.get("t") in (189000, 190000):
+                rec["t"] -= 18000
+        records = records[:1] + sorted(records[1:], key=lambda rec: rec["t"])
+        rune = ia.guide_figures(load(records))["rune"]
+        self.assertEqual((rune["left"], rune["picked"]), (9000, 14000))
+        self.assertIn("  taken with under 15 s left: 1, 9 s of it after Molgeim, he lived 80 s alone",
+                      ia.window_text([ia.guide_figures(load(records))]))
+        self.assertNotIn("under 15 s", "".join(ia.window_text([ia.guide_figures(load(self.records()))])))
+
     def test_a_pull_that_never_left_the_first_phase(self):
         records = pull()
         text = printed(ia.show_guide, load([rec for rec in records if rec.get("k") != "ironassembly.alive"]))

@@ -6,8 +6,16 @@
 
 #include "AuriayaMultipliers.h"
 
+#include "Action.h"
 #include "AuriayaCommon.h"
+#include "AuriayaPositions.h"
 
 using namespace UldAuriaya;
 
 bool AuriayaAntiFearTotemGuardMultiplier::FearWindowActive() { return AuriayaFearWindowActive(botAI); }
+
+float AuriayaFloorReachHoldMultiplier::GetValue(Action* action)
+{
+    Unit* target = action->GetTarget();
+    return target && AuriayaFloorMissedAt(bot, target) ? 0.0f : 1.0f;
+}

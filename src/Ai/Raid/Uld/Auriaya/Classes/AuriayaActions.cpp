@@ -25,6 +25,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidObs.h"
 #include "AuriayaCommon.h"
+#include "AuriayaCooldowns.h"
 #include "AuriayaPools.h"
 #include "AuriayaPositions.h"
 #include "AuriayaTanks.h"
@@ -197,6 +198,18 @@ bool AuriayaMainTankSentryAction::Execute(Event /*event*/)
             taunted = CastClassTaunt(botAI, sentry);
 
     return AttackDirect(boss) || taunted;
+}
+
+bool AuriayaSentryCooldownAction::Execute(Event /*event*/)
+{
+    char const* cooldown = GetAuriayaSentryCooldown(botAI, bot);
+    if (!cooldown || !botAI->DoSpecificAction(cooldown, Event(), true))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "auriaya.burst", cooldown);
+
+    return true;
 }
 
 bool AuriayaRaidPositionAction::isUseful()

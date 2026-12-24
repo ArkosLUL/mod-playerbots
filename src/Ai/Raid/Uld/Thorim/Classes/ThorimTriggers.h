@@ -230,6 +230,15 @@ public:
     bool IsActive() override;
 };
 
+class ThorimGiantCooldownTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim giant cooldown trigger";
+
+    ThorimGiantCooldownTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimPersonalDefensiveTrigger : public Trigger
 {
 public:

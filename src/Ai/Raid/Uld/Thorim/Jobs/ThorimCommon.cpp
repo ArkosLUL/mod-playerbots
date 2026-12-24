@@ -69,7 +69,7 @@ const Position ULDUAR_THORIM_PHASE2_MELEE2_SPOT = Position(2110.75f, -244.65f, 4
 const Position ULDUAR_THORIM_PHASE2_MELEE3_SPOT = Position(2110.75f, -260.65f, 419.485f);
 const Position ULDUAR_THORIM_PHASE2_OFFTANK_SPOT = Position(2107.25f, -252.65f, 419.371f);
 const Position ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT = Position(2187.79f, -432.78f, 426.39f);
-const Position ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT = Position(2142.0f, -425.5f, 438.247f);
+const Position ULDUAR_THORIM_RUNE_GIANT_DOOR_SPOT = Position(2146.2f, -428.0f, 438.247f);
 const Position ULDUAR_THORIM_RUNE_GIANT_RANGED_SPOT = Position(2168.0f, -438.0f, 438.1f);
 
 namespace

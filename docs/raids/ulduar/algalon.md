@@ -300,14 +300,13 @@ ranged join the star team for it (below).
   in 28 pulls (one ticked 5.2% off an under-star the team had left: `early`, 4 dead). Explosive Shot (2 s of
   ticks, a survival hunter's main shot) isn't held.
 - **Hide**: with any star draining to death by the hit + 0.6 s (one released `nosoak` 7 s before
-  Big Bang 2 went off in its cast on 12 bots, 6 dead), every margin (handler and tanks included) grows, by 1.5
-  (`ULDUAR_ALGALON_UNDER_HIDE_FLOOR_MS`) to 4 s, until all are in 1.5 s before the earliest such death. The drain
-  forecast holds (read 2.5 s into the cast, 6 of 197 such deaths came over 0.5 s early), but hiders are phased
-  0.6-1.3 s behind plan: with no floor those stars killed 17 in 30 pulls (`d7cf9fb65`), with a 3 s one 14, the
-  raid off him ~1.9 s longer each time. A bot due in on time isn't caught outside: covers and personal buttons count one only when it
-  can't reach its hole a field pulse (1 s) before the star. An under-star above its band goes off after the strip
-  and adds nothing: counted, it put the raid under 62169 3 s longer, then caught it low (20 casts of 546,
-  windows 90-92).
+  Big Bang 2 went off in its cast on 12 bots, 6 dead), every margin (handler and tanks included) gains 3 s
+  (`ULDUAR_ALGALON_UNDER_HIDE_EXTRA_MS`), stretched so all are in 1.5 s before the earliest such death, capped at
+  4 s; the handler no longer waits on stragglers. The 3 s stay although the drain forecast holds (read 2.5 s into
+  the cast, 6 of 197 such deaths came over 0.5 s early) and they keep the raid off him ~1.9 s longer each time:
+  hiders are phased 0.6-1.3 s behind plan, and those stars killed 14 in 30 pulls with them, 17 with no lead
+  (`d7cf9fb65`), 17 with 1.5 s (`f43c5bc90`). An under-star above its band goes off after the strip and adds
+  nothing: counted, it put the raid under 62169 3 s longer, then caught it low (20 casts of 546, windows 90-92).
 - Phased bots keep 8 yd off an under-star in its last 3 s (exit and leave trigger): its hole lands under them at
   the strip.
 
@@ -485,8 +484,9 @@ hole, nobody else's, while that is reachable 1.5 s before the hit, else a hole o
 (kite holes 58-60 yd off left two handlers out beside a hole 10-28 yd away, both dead, window 65), and waits
 there (`hold`) until every
 hider bound for that hole is in (bots by shelter, humans by the nearest hole, kite hole included), or until its
-walk plus 2 s is left before the hit; with a star dying in the cast, any but a tank above the explosion's top roll
-sets off at the latest 0.5 s behind the hiders' margin. Going straight in instead, chased healers and melee
+walk plus 2 s is left before the hit; with a star under, any but a tank above the explosion's top roll waits
+only until its walk plus 2 s before the earliest under-star death (the hit, if later), and not at all when no
+death is known or that would send it in before the hiders. Going straight in instead, chased healers and melee
 closed 5 holes in window 65 on bots still bound for them (12 hit, 10 dead), and a handler closed the only hole
 on the other tank. A tank
 is caught out under its walk plus 1.5 s, and with the same threshold a 250 ms tick read that first. From 10 s
@@ -825,7 +825,7 @@ without cover). Both covers and the personal buttons act only on
 a star still alive: the scan lags a death by up to 250 ms, the explosion drops a bot under its line, and 11 of 21
 presses and an Aura Mastery went on stars already dead, two bots then dying at the next with theirs cooling.
 In the cast both act only for those a star catches outside a field (no hole, or the walk, after a bot's
-planned wait, plus 1 s, or 1.5 s for a human, ends past its death; not the soaker, in Dispersion), the cover
+planned wait, plus 1.5 s ends past its death; not the soaker, in Dispersion), the cover
 counting only them for its 2-under gate, the personal node never pressing an immunity (it keeps the phase off;
 the run strips it): a hole lost in the cast left 14 with neither (7 dead). The hide run outranks both nodes, so
 it presses them itself; an instant doesn't stop the walk. The paladin due to cover takes
@@ -935,8 +935,8 @@ the hit, and 6-10% of the melee were in his reach 1 s after the phase. With
 the void walk and no floor under the hide (`d7cf9fb65`) they cost 6.5, 7.0 and
 9.4 s, a kill came 4 s sooner, and 7/6/8 of 10 were won: the walk is out.
 With the floor alone (`f43c5bc90`) they cost 7.7, 8.2 and 9.5 s and 8/7/8 of 10
-were won, but 17 bots still died to stars in the casts (the limit is 14), so the
-later hide (`684b578a7`) is due out.
+were won, but 17 bots still died to stars in the casts (the limit is 14): the
+later hide is out too, and everyone leaves 3 s early again.
 
 **What still wipes it**, ranked over 15 wipes (window 95; rounds 46-47 went
 in after it):

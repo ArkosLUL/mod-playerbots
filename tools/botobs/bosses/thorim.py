@@ -186,7 +186,9 @@
     thorim.py <file> --doors     the Runic Colossus and the Rune Giant against the doors their deaths open: how far
                                  off each died, how long he lived (the Giant from the last ramp add's death too),
                                  how long each damage dealer had no target meanwhile, the share of his tank's steps
-                                 taken facing him, when that tank stood at the Giant's doors, its walk after each,
+                                 taken facing him, the melee's time near the Giant and the ranged's on their feet
+                                 with a target, the cooldowns spent on both
+                                 (`thorim.burst`), when that tank stood at the Giant's doors, its walk after each,
                                  the corridor Runic Smash, Colossus Smash, his Charge and the Stomp on ranged and
                                  healers, and the squad's deaths before phase 2, each beside its value before the
                                  giants were walked back and its aim; when `thorim.giantclimb` went up
@@ -415,7 +417,10 @@ GIANT_SUMMON_NEAR = 10.0
 FORTIFICATION_RADIUS = 50.0
 GIANT_DOORS = {"colossus": (NPC_RUNIC_COLOSSUS, (2227.7, -413.3)), "giant": (NPC_RUNE_GIANT, (2135.08, -417.905))}
 GIANT_CLIMB = "thorim.giantclimb"
-AT_DOORS = 14.0
+GIANT_BURST = "thorim.burst"
+AT_DOORS = 19.0
+GIANT_REACH = 11.0
+GIANT_STILL = 0.3
 STOMP = (62411, 62413)
 CHARGE = (62613, 62614)
 DOOR_AIMS = (
@@ -428,7 +433,9 @@ DOOR_AIMS = (
     ("giant after adds", "s", "of that after the last ramp add's death", 19.2, "20 at most"),
     ("giant idle", "s", "without a target in it, each damage dealer", 0.6, "2 at most"),
     ("giant faced", "%", "of the tank's steps on him facing him", 86.9, "90 at least"),
-    ("at doors", "s", "last ramp add dead to the tank within 14 yd of the Giant's doors", None, "14 at most"),
+    ("giant reached", "%", "of the melee's time in it within 11 yd of him", 84.4, "75 at least"),
+    ("giant shot", "%", "of the ranged's time in it standing with a target", 93.6, "85 at least"),
+    ("at doors", "s", "last ramp add dead to the tank within 19 yd of the Giant's doors", None, "14 at most"),
     ("walk to giant", "s", "Colossus dead to the Giant on the tank", 16.5, "13.5 at most"),
     ("walk to jump", "s", "Giant dead to the tank at the jump", 27.0, "21.5 at most"),
     ("clock", "s", "Colossus dead to the tank at the jump", 74.2, "66 at most"),
@@ -439,6 +446,7 @@ DOOR_COUNTS = (
     ("charges", "Colossus Charge hits", 0.21, "no more"),
     ("stomps", "Stomp hits on ranged and healers", 3.89, "no more"),
     ("deaths", "squad deaths before phase 2", 0.08, "no more"),
+    ("bursts", "cooldowns cast on both giants", 2.8, "3 at least"),
 )
 WINDOW_PULL = re.compile(r"\((\w)\) \|.*?(603_\d+_thorim_\d+\.ndjson)")
 ACOLYTE_STANDOFF = 6.5
@@ -4278,16 +4286,19 @@ def gap_s(first, second) -> float | None:
 
 def door_fight(trace: Trace, key: str, start, end) -> dict:
     """One giant's fight against his doors: `door` yd between them at his death, `lived`, `idle` seconds a living
-    gauntlet damage dealer spent without a target, `faced` percent of his tank's steps with him in its front half."""
+    gauntlet damage dealer spent without a target, `faced` percent of his tank's steps with him in its front half,
+    `reached` percent of the living melee's time within `GIANT_REACH` yd of him, `shot` percent of the living
+    ranged's time standing with a target."""
     entry, doors = GIANT_DOORS[key]
     giant = next((guid for guid, known in trace.entries.items() if known == entry), None)
-    out = dict.fromkeys((f"{key} door", f"{key} lived", f"{key} idle", f"{key} faced"))
+    out = dict.fromkeys((f"{key} door", f"{key} lived", f"{key} idle", f"{key} faced", f"{key} reached", f"{key} shot"))
     if giant is None or start is None or end is None:
         return out
     dps = gauntlet_dps(trace)
     tanks = {guid for guid in gauntlet_squad(trace) if trace.role(guid) == "tank"}
-    idle = walked = faced = 0
+    idle = walked = faced = fought = reached = ranged = shot = 0
     before = None
+    last: dict = {}
     for snap in frames(trace):
         if not start <= snap["t"] <= end:
             continue
@@ -4299,6 +4310,17 @@ def door_fight(trace: Trace, key: str, start, end) -> dict:
         if him is None:
             continue
         out[f"{key} door"] = dist2(him[1:3], doors)
+        for guid in dps:
+            row = rows.get(guid)
+            if row is None or row[5] <= 0:
+                continue
+            if trace.role(guid) == "melee":
+                fought += gap
+                reached += gap if dist2(row[1:3], him[1:3]) <= GIANT_REACH else 0
+            elif guid in last:
+                ranged += gap
+                shot += gap if row[7] and dist2(row[1:3], last[guid][1:3]) <= GIANT_STILL else 0
+        last = rows
         tank = rows.get(him[7]) if him[7] in tanks else None
         if tank is not None and tank[8]:
             walked += gap
@@ -4306,6 +4328,8 @@ def door_fight(trace: Trace, key: str, start, end) -> dict:
     out[f"{key} lived"] = gap_s(start, end)
     out[f"{key} idle"] = idle / 1000.0 / len(dps) if dps else None
     out[f"{key} faced"] = 100.0 * faced / walked if walked else None
+    out[f"{key} reached"] = 100.0 * reached / fought if fought else None
+    out[f"{key} shot"] = 100.0 * shot / ranged if ranged else None
     return out
 
 
@@ -4334,6 +4358,8 @@ def doors_row(trace: Trace) -> dict:
                 and dist2((x, y), GIANT_DOORS["giant"][1]) <= AT_DOORS]
         row["at doors"] = gap_s(adds_dead, min(near, default=None))
     hits = [(rec.get("sp"), trace.role(rec.get("d"))) for rec in trace.of("dmg") if rec.get("d") in squad]
+    row["cast"] = collections.Counter(str(note.get("txt")) for note in notes(trace, GIANT_BURST))
+    row["bursts"] = sum(row["cast"].values())
     row["smash hits"] = sum(len(landing["victims"]) for landing in smash_landings(trace))
     row["cone hits"] = sum(1 for spell, _ in hits if spell == COLOSSUS_SMASH)
     row["charges"] = sum(1 for spell, _ in hits if spell in CHARGE)
@@ -4353,6 +4379,9 @@ def doors_text(rows: list[dict]) -> list[str]:
         lines.append(f"{middle} {unit} {text}{spread}; was {'-' if was is None else was}, aim {aim}")
     for key, text, was, aim in DOOR_COUNTS:
         lines.append(f"{sum(row[key] for row in rows) / max(len(rows), 1):.2f} {text} a pull; was {was}, aim {aim}")
+    cast = sum((row["cast"] for row in rows), collections.Counter())
+    if cast:
+        lines.append(f"`{GIANT_BURST}`: " + ", ".join(f"{name} {count}" for name, count in cast.most_common()))
     climbs = [row["climb"] for row in rows if row["climb"] is not None]
     lines.append(f"`{GIANT_CLIMB}` in {len(climbs)} of {len(rows)} pull(s)"
                  + (f", {statistics.median(climbs):.1f} s after the last ramp add's death" if climbs else "")

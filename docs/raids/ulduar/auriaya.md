@@ -104,9 +104,18 @@ line crosses a spot in the room's middle no bot can stand on ((1951-1956,
 returns the raw terrain, z −27.7. A path that long makes `DispatchMovement`
 teleport a low-activity bot, as one still out of combat is, and the tank stood
 down there all fight. A Sentry that is itself under the floor gives a player a
-straight line marked as a normal path (`PATHFIND_NOT_USING_PATH`); no walk then.
+straight line marked as a normal path (`PATHFIND_NOT_USING_PATH`); no walk then,
+nor to any end under z 410 (nobody stands below 411 in the room).
 Inside taunt reach but out of sight, as from that slope, it walks on to the
 Sentry instead of stopping at 20 yd.
+
+**Generic reach walks have the same trap at the target's own spot.** A Sentry
+running up that slope keeps a server height over 2 yd under it for a tick
+(415.6 at (1968.9, 47.4)), the lookup there returns z −27.7, and two dealers
+still out of combat were teleported down for the whole fight. `auriaya floor
+reach hold` drops `Family::Reach | ReachHeal` while the lookup at the action's
+target lands under z 410 (`AuriayaFloorMissedAt`); a running Sentry is past it a
+tick later, and nobody walks after one that sank.
 
 **The DPS kill the off-tank's target** (its `GetVictim()`, so a human counts), where its threat is
 highest, or between Sentries a bot off-tank's next pick, which it takes a few ticks later; the nearest
@@ -162,9 +171,21 @@ The pool dodge, anti-fear and fall from floor run on presence in her fight; fall
 between pulls within 263 yd of her first main-tank spot (`NearAuriaya`). Relevance ranks urgency: bear
 form `ACTION_RAID + 5`, fall from floor and the off-tank's defensive +4, sentry
 taunt +3 (a loose Sentry buffs her and pounces anything 8-25 yd off), pool dodge
-and anti-fear +2, targeting +1, position last. The fall-from-floor teleport goes
-to the tank's station or a soak spot raycast from her (the bot is under the floor), and to the master
-only without one, since the master may be out in the corridor.
+and anti-fear +2, targeting +1, then position, the Sentry cooldowns under every mover. The
+fall-from-floor teleport goes to the tank's station or a soak spot raycast from her (the bot is under the
+floor), and to the raid leader only without one, since the leader may be out in the corridor.
+
+**A bot under z 410 finds her without the height** (`FindAuriayaAbove`), since she is ~440 yd above it and
+every other search is 3D. Only while she is in combat: Vezax's room lies right below hers (z 342), inside
+`NearAuriaya`'s reach, and its raid would be teleported up.
+
+**Six offensive cooldowns are used on the Sentries by a row of their own** (the user's call): Bladestorm,
+Starfall, Cold Blood, Kill Command, Feral Spirit and Empower Rune Weapon. Sentries rank as bosses, so the
+shared `raid tank hold` keeps these off them until a tank has held one, which cost two thirds of the casts,
+and vetoes multiply, so no rule here can lift it. `auriaya sentry cooldown action` casts them through
+`DoSpecificAction`, past every multiplier (probe `auriaya.burst`): on a Sentry that is the bot's target,
+in reach and in combat, under the raid's own go (`IsAuriayaSetDpsPriorityDue`), with no wait for a tank and
+with the class rotation's own condition (moonkin form, Envenom, no rune left). Every other cooldown keeps waiting.
 
 **No burst cooldown fired here, for a reason nothing in this room explains.** Sara (33134), the idle
 Yogg-Saron phase-1 NPC, is a static spawn 114 yd away, and `Map::OnCreateMap` loads every grid of an
@@ -195,27 +216,26 @@ kills at both raid sizes. Baseline on `9aed8c1b4` (25-man, item level 226, 30
 pulls): 29 kills, one wipe (design C), median 3:08. No off-tank had a defensive
 up when the Sentries reached him, none of the 20 bears was in form at the pull,
 and two died at 0:14. With both, on `9c5770c57`: 30 kills, 7 deaths (45), the
-slowest 3:30 (5:11), no off-tank dead in the opening.
+slowest 3:30 (5:11), no off-tank dead in the opening. With the off-tank on the
+navmesh, on `f43c5bc90`: 58 of 58, all clean, no off-tank under the floor.
 
 **Open:**
 
-- Sentry melee kills 34 in 58 pulls on `f43c5bc90` (6 in 30 on `9c5770c57`),
-  every pull a clean kill. Sentries stand on non-tanks as long as before (5 s a
-  pull) but live 0.6-1.4 s longer: they rank as bosses, so since `262fc32ad`
-  Bladestorm, Starfall, Feral Spirit, Kill Command and Empower Rune Weapon wait
-  until a tank has held one, and half of those casts are gone. Unproven as the
-  whole cause.
+- Sentry melee killed 34 in 58 pulls on `f43c5bc90` (6 in 30 on `9c5770c57`),
+  every pull a clean kill. Sentries stood on non-tanks as long as before (5.3 s a
+  pull) but lived 0.6-1.4 s longer, 21.2 s from first hit to last death, with
+  two thirds of the casts of the six cooldowns above held. Those are back since;
+  whether they were the whole cause is unproven.
 - Before that Sentry melee killed 16 in 9 of 30 pulls. Half the turns onto
   them came from AoE and splash (Shadowfury, Death and Decay, Cleave, Whirlwind,
   Blade Flurry), which nothing holds; holding DPS AoE while the off-tank holds
   more than one Sentry is untried.
-- The off-tank no longer falls under the floor: on the navmesh 2 walk rows in 58
-  pulls aimed down there (24% before), 0 falls.
-- Fall from floor can't fetch a bot that did fall: `GetAuriaya` searches within
-  `SightDistance` in 3D and she is ~440 yd above him, so the trigger reads "not
-  in her fight". Generic reach walks still aim under the floor now and then, and
-  drop bots: `reach melee` and `reach spell` put two dealers there from 0:13 to
-  the end in one of those 58 pulls.
+- The floor hold and the search without the height are unproven: walks aimed
+  under the floor were 2 taunt and 2 reach rows of ~40,000 in those 58 pulls,
+  and dropped two dealers in one.
+- A bot fetched from under the floor without a station or soak spot of its own
+  (melee, the off-tank) goes to the raid leader: nowhere when it is the leader,
+  nor when the leader fell too. Pets that fall are not fetched (2 of 58 pulls).
 - A Sentry that loses its target after the off-tank's death sinks through the
   floor, out of every bot's reach, and holds every damage dealer while an
   off-tank lives until it climbs back: 154 s in one kill, 241 s in the wipe. A
@@ -226,9 +246,9 @@ slowest 3:30 (5:11), no off-tank dead in the opening.
 `tools/botobs/bosses/auriaya.py <trace>`: `--opening` when the Sentries reach
 the off-tank, his form at the pull and then, the defensive up, his first hits,
 Nature's Grasp, a fall under the floor and his death; `--sentries` when each
-died and the longest a living one stood on nobody (0 s in a healthy pull);
-`--floor` bots and Sentries under the floor, for how long, and the walks to a
-Sentry aimed there (a teleport drops the walk row that caused it); `--deaths`
-deaths by mechanic. `--summary` is all four. Probes:
-`auriaya.station`, `auriaya.soak`, `auriaya.sentry`, `auriaya.focus`,
-`auriaya.brace`.
+died, the longest a living one stood on nobody (0 s in a healthy pull) and the
+cooldowns cast on them by their row; `--floor` bots and Sentries under the floor,
+for how long, every walk aimed there by action (a teleport drops the walk row
+that caused it) and the reach walks held; `--deaths` deaths by mechanic.
+`--summary` is all four. Probes: `auriaya.station`, `auriaya.soak`,
+`auriaya.sentry`, `auriaya.focus`, `auriaya.brace`, `auriaya.burst`.

@@ -25,6 +25,7 @@ namespace
 {
 constexpr float ULDUAR_AURIAYA_NEAR_RADIUS = 263.0f;
 constexpr float PRE_PULL_FORM_PRIORITY = ACTION_NORMAL - 1.0f;
+constexpr float SENTRY_COOLDOWN_PRIORITY = ACTION_MOVE - 1.0f;
 
 bool NearAuriaya(PlayerbotAI* botAI)
 {
@@ -50,6 +51,7 @@ void DefineAuriaya(EncounterBuilder& e)
     e.Node<AuriayaSetDpsPriorityTrigger, AuriayaSetDpsPriorityAction>(ACTION_RAID + 1);
     e.Node<AuriayaOffTankTargetTrigger, AuriayaOffTankTargetAction>(ACTION_RAID + 1);
     e.Node<AuriayaRaidPositionTrigger, AuriayaRaidPositionAction>(ACTION_RAID, EncounterRow::Mover);
+    e.Node<AuriayaSentryCooldownTrigger, AuriayaSentryCooldownAction>(SENTRY_COOLDOWN_PRIORITY);
 
     e.OwnTargeting("auriaya movement guard multiplier", Role::NonTank, IsAuriayaEngaged, Family::DpsAssist);
 
@@ -65,6 +67,7 @@ void DefineAuriaya(EncounterBuilder& e)
     e.Block("auriaya natures grasp hold", Role::Tank, AuriayaTankOutOfForm, 0, {"nature's grasp"});
 
     e.Multiplier<AuriayaAntiFearTotemGuardMultiplier>(Family::Spell);
+    e.Multiplier<AuriayaFloorReachHoldMultiplier>(Family::Reach | Family::ReachHeal);
 }
 }
 

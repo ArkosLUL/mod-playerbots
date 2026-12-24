@@ -95,6 +95,15 @@ private:
     bool IsAllowedPriorityTarget(Unit* boss, Unit* candidate);
 };
 
+class AuriayaSentryCooldownAction : public Action
+{
+public:
+    static constexpr char const* Name = "auriaya sentry cooldown action";
+
+    AuriayaSentryCooldownAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class AuriayaAntiFearAction : public RaidAntiFearAction
 {
 public:

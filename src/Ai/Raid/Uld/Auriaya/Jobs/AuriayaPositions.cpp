@@ -88,4 +88,11 @@ bool IsAuriayaRaidPositionDue(PlayerbotAI* botAI, Player* bot)
 
     return bot->GetExactDist2d(&anchor) > tolerance;
 }
+
+bool AuriayaFloorMissedAt(Player* bot, Unit* target)
+{
+    float z = target->GetPositionZ();
+    bot->UpdateAllowedPositionZ(target->GetPositionX(), target->GetPositionY(), z);
+    return z < ULDUAR_AURIAYA_AXIS_Z_PATHING_ISSUE_DETECT;
+}
 }

@@ -3,7 +3,7 @@
 Trace slug `thorim`, traces `603_*_thorim_*`, raid `uld`: 25-man normal on
 pools `uld1`-`uld30` (ilvl 226, design A/B/C by (n-1) mod 3), hard mode (Sif
 joins phase 2), DC scenario `uld-thorim`. Reader `tools/botobs/bosses/thorim.py`
-(`--doors --window <report.md>...` judges this round), tests in
+(`--doors --window <report.md>...` judges rounds 71 and 72), tests in
 `tools/botobs/tests/test_thorim.py`. Mechanics and decisions:
 `docs/raids/ulduar/thorim.md`. Older rounds: [history](history/thorim.md).
 
@@ -36,27 +36,32 @@ bear; the gauntlet tank is A's death knight, B's and C's bear. Healers: A holy
 paladin, disc, resto shaman, resto druid; B holy paladin, disc, resto shaman,
 holy priest; C disc, resto shaman, holy priest, resto druid.
 
-**Status on `d7cf9fb65`** (62 pulls): hard mode kept in 61, hard kills 43.
+**Status on `f43c5bc90`** (30 pulls, round 72 not in it): hard mode kept in 30,
+hard kills 20. Below 8 of 10 in every design.
 
-| Design | Pulls | Hard mode kept | Hard kills | Hard wipes |
-|---|---|---|---|---|
-| A | 22 | 22 | 19 | 3 |
-| B | 20 | 20 | 9 | 11 |
-| C | 20 | 19 | 15 | 4 |
+| Design | Hard kills, `f43c5bc90` | `d7cf9fb65` (62 pulls) |
+|---|---|---|
+| A | 7 of 10 | 19 of 22 |
+| B | 6 of 10 | 9 of 20 |
+| C | 7 of 10 | 15 of 20 |
 
 10-man never ran.
 
 **Open failures, ranked** (counts of 2 and 5 from `9aed8c1b4`):
 
-1. B's race: 11 of its 20 pulls wipe, its healers dry by ~+160 s with no paladin
-   damage dealer's second Hand to spare.
+1. B's race: 11 of its 20 pulls on `d7cf9fb65` wipe, its healers dry by ~+160 s
+   with no paladin damage dealer's second Hand to spare.
 2. The bare tail of a late hold: Unbalancing Strike is the killing blow in 9 of
    37 first tank deaths, 40-54k, every cover spent.
 3. The end after the last tank: he dies or not at 0-6%.
-4. The gauntlet's walks: 74.2 s from the Colossus's death to the tank at the
-   jump, 27 of them the last run. R71 works on it.
+4. The gauntlet's clock: 70.9 s from the Colossus's death to the tank at the
+   jump (74.2 without the drag). R72 works on it.
 5. Before the first tank death: Chain Lightning 60, Volley 17, Lightning Charge
    16, Blizzard 10 deaths in 61 pulls.
+6. Seen in the gauntlet: healers stand 7-10 yd from the Giant, inside Stomp (26k
+   a pull), since their trail stops 15 yd short of the tank with him between. A
+   lane change on the walk to a pack costs up to ~3 s. Runic Barrier halves the
+   damage on the Colossus for 20 s, and the cooldown row doesn't wait it out.
 
 **Fixes in place** (round: fix, verdict):
 
@@ -83,15 +88,12 @@ holy priest; C disc, resto shaman, holy priest, resto druid.
   (150.9 with the hold), hard mode 76% (57%).
 - R70: the balcony wait with boots, and the faster corridor. Held: hard mode
   kept 98% (76%), hard kills 69% (52%), no stun on the run, no two packs up.
-- R71: both giants backed up to their doors. On `f43c5bc90` (window 214, 30
-  pulls): hard mode kept in 30, hard kills 20 (A 7, B 6, C 7 of 10). They die 11
-  and 15 yd off their doors (28, 54), but live 23.9 s (19.7) and 30.2 s (24.6),
-  over both back-outs; the Colossus's death to the jump 70.9 s (74.2; aim 66).
-  Two causes. Melee within 9 yd of the Giant 30-60% of the drag (70-90%). And
-  `9481747bb` put Bladestorm, Starfall, Cold Blood and Kill Command on the Ulduar
-  burst window, shut in the gauntlet: 1.0, 0.7, 0.8 and 1.5 uses a pull on the two
-  giants before, none now; the Colossus's melee reach him as before, so his 4 s
-  are mostly that. Keep, retune or back out: asked.
+- R71: both giants backed up to their doors. On trial: on `f43c5bc90` they die
+  11 and 15 yd off their doors (28, 54), but live 23.9 s (19.7) and 30.2 s (24.6),
+  over both back-outs, and the clock is only 3 s shorter. `9481747bb` had taken the
+  cooldowns off them at the same time, so the user gave it one more test.
+- R72: six cooldowns on the giants, the Giant's door spot 4.9 yd down the ramp.
+  Not judged yet.
 
 **Tried and rejected:**
 
@@ -100,6 +102,8 @@ holy priest; C disc, resto shaman, holy priest, resto druid.
   s after the last Honor Guard's drew summons.
 - Holding the Giant at his doors from the start: the squad would walk 7-8 s
   without a target, as much as the tank's run would shorten.
+- The ranged's trail behind the climbing Giant at 20-30 yd (32) or 11-12 yd short
+  of him (14), R71's own retune: replayed on `f43c5bc90`, they shoot no longer.
 - A whole-ring rotation off the cone; the tank anchor east; a 10-20 yd Blizzard
   lookahead; a body-clearance pass for the camp cone step: each cost more than
   it saved.
@@ -124,8 +128,8 @@ holy priest; C disc, resto shaman, holy priest, resto druid.
   whatever the deaths; the waiting tank holds only its auto-attack.
 - 2026-11-29/30: the holder is healed first ~3 s before each strike from +88 s;
   the bear stays on Thorim; slow dispels off camp bots in a lit cone; the
-  gauntlet squad keeps its burst for phase 2; the late-hold cooldown rules of
-  R57-R63.
+  gauntlet squad keeps its burst for phase 2 (but the six of 409 a); the
+  late-hold cooldown rules of R57-R63.
 - 2026-12-01: the lever is a real cast and the off-tank's job under a player's
   lead too; no Polymorph in phase 2; no balcony bot drawing him up.
 - 2026-12-23: boots on the run to him, but whoever arrives first waits for the
@@ -136,6 +140,10 @@ holy priest; C disc, resto shaman, holy priest, resto druid.
 - 2026-12-23 (plan decision 405): no Nitro Boosts on the gauntlet tanks. The
   tank backs the Colossus up to his doors, and the Giant, pulled down to the
   hold spot first, from the last add's death. R71's order waived the stop rules.
+- 2026-12-24 (plan decision 409 a, b): Bladestorm, Starfall, Cold Blood, Kill
+  Command, Feral Spirit and Empower Rune Weapon, only these six, are used on the
+  two giants by a row in Thorim's code. The giants are still dragged, the Giant's
+  stop up to 5 yd down the ramp: one more test, and with no gain the drag goes.
 
 **Done** on 2026-11-30 (R63, `44b8df78f`) and again on 2026-12-05
 (`5291dd8a0`); reopened for the speedrun study's proposals only.
@@ -145,96 +153,72 @@ paladin's Divine Shield, to hold him after the last tank; the holder stepping
 1-4 yd out of the Lightning Charge cone after that orb's chain.
 
 **Open question:** none. The bear running the hallway in Cat Form with Dash
-(~5 s) stays unasked while R71 is judged: he could land beside Thorim out of
-bear form.
+(~5 s) stays unasked while the drag is judged: he could land beside Thorim out
+of bear form.
 
-## Round 71 (the two Thorim points of plan decision 405)
+## Round 72 (decision 409 a and b, on `3cb359172`, judged on `f43c5bc90`)
 
-**Read:** window reports `w213-thorim-25n-job3.md` and `-job8.md` (62 valid
-pulls, `d7cf9fb65`), all 62 traces through the new `--doors`; 355 traces for the
-floor and the sight lines on the ramp.
+**Read:** `w214-thorim.md` (30 valid pulls) and all its traces, against the 62
+of `d7cf9fb65`, by `--doors --window` and scripts of the tank's track, the
+melee's distance and damage by distance, and the cooldowns cast. Round 71's
+verdict: State.
 
-**Deaths** (62 pulls): Thorim's melee 478, Chain Lightning 98, Lightning Charge
-68, Volley 31, Unbalancing Strike 30, Blizzard 19, Frostbolt 17. Five in the
-gauntlet squad before phase 2.
+**Why the giants live longer:**
 
-**Verdict on R70:** held in all three designs (State).
+1. **Cooldowns.** On `d7cf9fb65` the squad used 2.8 a pull on the giants, none on
+   `f43c5bc90`: on the Colossus Bladestorm 0.9, Cold Blood 0.8 and Kill Command
+   0.6, on the Giant only Kill Command 0.5. Starfall 0.7 went on the ramp's guards
+   between them. So this is the Colossus's 4 s, hardly the Giant's 6.
+2. **Ranged behind the climbing Giant** (review). After the last ramp add they
+   stand with a target 66 dealer-seconds a pull (85), walk 17 (3) and are blind 20
+   (2): he passes the crest, they are below it. The largest loss, and neither fix
+   touches it; a shorter trail doesn't either (State, rejected).
+3. **Melee off the Giant.** Up to 11 yd they deal 5-7k a second, past 13 yd 1.7k
+   in the drag and 2.1k at the doors. The figure of 9 yd in the last verdict was
+   too tight: at 9-11 yd they still hit in full. Lost: 7.2 melee-seconds a pull in
+   the drag, 5.3 at the doors. Within 11 yd 68.7% of his life (84.4%).
 
-**Fix, the Colossus** (`ef642c116`). Once he hits the bot leader, the leader
-walks to 5 yd off his doors: forward past him, then backwards facing him.
+**Fix a, the cooldowns.** `thorim giant cooldown trigger` / `action`
+(`Jobs/ThorimCooldowns.cpp`) at `ACTION_MOVE - 1`, under every mover and safety
+row: a living damage dealer of the gauntlet squad whose target is the Colossus or
+the Giant, in combat and in reach, casts its class's one of the six through
+`DoSpecificAction`. That passes every multiplier, so the row keeps the fight's own
+blocks: phase 1 only, past the portcullis, no balcony wait, no Runic Barrier bail,
+no Runic Smash dodge due. Note `thorim.burst`.
 
-- The corridor smash is off from his engage, so lanes and dodge are done with.
-- His Smash cone points at the leader (cast in 27 of 64 pulls). Healers stop 15
-  yd short of the leader, ~10 yd behind the giant, as before.
-- The side doors summon nobody in this core. The ramp's guards idle behind shut
-  doors, 28 yd or more from the spot.
+**Fix b, the Giant's door spot:** (2142.0, −425.5, 438.247) to **(2146.2, −428.0,
+438.247)**, 4.9 yd down the ramp, 15 yd from the doors. In all 30 pulls the tank
+walked over it. What hangs on it: the ranged's spot is 24 yd from it (29), so they
+stand ~18 yd from the Giant, outside Stomp's 10; the camp there is taken at the
+same point of the climb; the unreachable step's 12 yd move along; the walk to
+`BALCONY_1` is 3 yd longer (20.7).
 
-**Fix, the Giant** (`41c3196d6`). He's pulled down as today. With the last ramp
-add dead the leader backs him up ~48 yd, 11-12 s at 4.5 yd/s of the ~19 s he
-still lives, to 10 yd off his doors.
+**Reader:** `--doors` has the melee's share within 11 yd of the Giant, the ranged's
+standing with a target and the cooldowns on both giants, and counts the tank at the
+doors within 19 yd (14).
 
-- Casters on the ramp often lose sight of him over its crest, so ranged climb
-  behind him, 14 yd short, to a spot 29 yd from the tank's, outside Stomp's 10
-  yd. Melee follow by reach.
-- The balcony walk opens only at his death, though the squad then stands on its
-  side already.
+**New coordinate** (for navprobe): (2146.2, −428.0, 438.247). Walks: (2187.79,
+−432.78, 426.39) to it, and it to (2141, −408), `BALCONY_1`.
 
-**Under a real player's lead** (review) the gauntlet's bot tank walks both too:
-the holds are keyed on it, the ranged's climb on any tank holding the Giant, and
-healers trail that tank meanwhile. The Colossus stays put while a corridor pack
-still fights (a player's early pull; 0 of 355 bot pulls). A raid of bots alone
-plays as before the review.
+**Next window must show** (30 pulls, `--doors --window`, p50 unless it says a pull):
 
-To back out one giant, revert its review commit and then its own, tried without a
-conflict: Colossus `50680f647`, `ef642c116`; Giant `4ea374c8d`, `41c3196d6`. Both
-need `5012a58c0`, the backpedal, which does nothing by itself. Nothing has run on
-a server yet.
+| | No drag | Drag, no cooldowns | Aim | The drag goes |
+|---|---|---|---|---|
+| Colossus dead to the tank at the jump, s | 74.2 | 70.9 | ≤ 66 | > 70, both |
+| Colossus alive, s | 19.7 | 23.9 | ≤ 20 | > 22, his |
+| Giant alive, s | 24.6 | 30.2 | ≤ 25 | > 27, his |
+| Gauntlet deaths before phase 2 a pull | 0.08 | 0.17 | ≤ 0.1 | > 0.25, both |
+| Hard mode kept, % | 98 | 100 | ≥ 95 | < 90, both |
+| Melee within 11 yd of the Giant, % | 84.4 | 68.7 | ≥ 75 | |
+| Ranged standing with a target on the Giant, % | 93.6 | 67.4 | ≥ 85 | |
+| Cooldowns on both giants a pull | 2.8 | 0 | ≥ 3 | |
+| Hard-mode kills of 30 | 21 | 20 | ≥ 24 | |
 
-**New coordinates** (for navprobe):
-
-- Colossus's door spot (2227.7, −408.0, 412.1348): bots stood there in 60 pulls.
-- Giant's door spot (2142.0, −425.5, 438.247): on the bots' line to the balcony.
-- Ranged's spot (2168.0, −438.0, 438.1): bots stood there in 96 pulls.
-- Walks: (2227.7, −389) to the Colossus's spot; (2187.79, −432.78, 426.39) to
-  the Giant's; the ramp's foot (2207, −430) to the ranged's; the Giant's spot to
-  (2141, −408), `BALCONY_1`.
-
-**Next window must show** (`--doors --window`, p50 unless it says a pull):
-
-| | Now | Aim | Back out |
-|---|---|---|---|
-| Colossus dead, yd from his doors | 27.8 | ≤ 12 | |
-| Colossus alive, s | 19.7 | ≤ 20 | > 22 |
-| No target in it, s a damage dealer | 0.0 | ≤ 1 | |
-| His death to the Giant on the tank, s | 16.5 | ≤ 13.5 | > 15.5 |
-| Colossus Smash hits a pull | 0.40 | no more | > 0.8 |
-| Corridor Runic Smash hits a pull | 1.69 | no more | |
-| Giant dead, yd from his doors | 53.7 | ≤ 22 | |
-| Giant alive, s | 24.6 | ≤ 25 | > 27 |
-| No target in it, s a damage dealer | 0.6 | ≤ 2 | > 4 |
-| Last add dead to the tank at his doors, s | - | ≤ 14 | |
-| His death to the tank at the jump, s | 27.0 | ≤ 21.5 | > 25 |
-| Stomp hits on ranged and healers a pull | 3.89 | no more | > 6 |
-| Colossus dead to the tank at the jump, s | 74.2 | ≤ 66 | |
-| Tank's steps facing Colossus / Giant, % | 85 / 87 | ≥ 90 | |
-| Gauntlet deaths before phase 2 a pull | 0.08 | no more | > 0.25 |
-| Hard mode kept, % (61 of 62) | 98 | ≥ 95 | < 90 |
-| Hard-mode kills, % (43 of 62, window report) | 69 | no fewer | < 55 |
-
-A giant's own row takes out that giant's commit. The last three rows take out
-the giant the deaths or the lost seconds came from, both if that can't be told.
-
-**Retune first:** `ULDUAR_THORIM_RUNE_GIANT_TRAIL_RANGE` 32 down to 28 if ranged
-stand without a target on the climb; the Giant's door spot up to 5 yd down the
-ramp if melee lose him.
-
-**Seen, not fixed here,** ranked:
-
-1. Healers stand 7-10 yd from the Giant, inside Stomp (26k a pull): their trail
-   stops 15 yd short of the tank, and he's between them.
-2. A lane change on the walk to a pack costs up to ~3 s: the smash dodge goes to
-   the waypoint the leader stands at, his walk to the next.
-3. Healers may lose sight of the tank for ~2 s as he backs over the crest. Not
-   seen yet, watch his health there.
-4. Lightning Shock from a Charge Orb by the trigger hits a waiting bot for ~2.2k
-   a tick. A shorter tank run makes that wait shorter.
+- The Giant's two aims may well be missed: his ranged lose as long on the climb as
+  before. Then his drag goes and the Colossus's is judged by its own row.
+- The drag out: revert R71's review commit, then its own. Giant `4ea374c8d`,
+  `41c3196d6`, tried on this round: one conflict in `ThorimCommon.cpp`, drop both
+  spot lines. Colossus `50680f647`, `ef642c116`: clean.
+- The cooldown row out: hard kills under 17 of 30 with the clock at 70 s or
+  better. Phase 2 starts 20-95 s after such a cast, so Empower Rune Weapon (5
+  min), Feral Spirit and Cold Blood (3 min) are missing from its opening.

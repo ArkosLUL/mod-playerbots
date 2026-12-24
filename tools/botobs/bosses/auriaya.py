@@ -13,7 +13,8 @@ What the generic views miss here:
 - **A Sentry can stand idle in the room.** One without a target holds every damage dealer while an
   off-tank lives, so the longest stretch with a living Sentry on nobody is the raid's own wait.
 - **A bot or a Sentry can fall under the floor** (z -27.7) and stay there; nothing reaches it or is held
-  by it. The walk that throws a bot down has a goal at that same height, whether or not he falls.
+  by it. The walk that throws a bot down has a goal at that same height, whether or not he falls. `auriaya
+  floor reach hold` refuses such a `reach melee`, `reach spell` or heal walk, a `veto` row a stretch.
 """
 from __future__ import annotations
 
@@ -49,6 +50,8 @@ FLOOR_Z = 400.0
 OPENING_MS = 40000
 FIRST_HITS = 3
 SENTRY_WALK = "auriaya sentry taunt action"
+FLOOR_HOLD = "auriaya floor reach hold"
+SENTRY_BURST = "auriaya.burst"
 
 
 def mine(trace: Trace) -> bool:
@@ -226,6 +229,8 @@ def show_sentries(trace: Trace) -> None:
     length, start = longest_idle(trace)
     if length:
         print(f"  longest with a living one on nobody: {length / 1000:.0f}s from {clock(start)}")
+    cast = collections.Counter(str(note.get("txt")) for note in notes(trace, SENTRY_BURST))
+    print("  cooldowns on them: " + (", ".join(f"{name} {count}" for name, count in cast.most_common()) or "none"))
 
 
 def under_floor(trace: Trace, guids) -> dict[int, tuple[int, int, float]]:
@@ -251,10 +256,12 @@ def show_floor(trace: Trace) -> None:
         print(f"  {trace.name(guid)} ({trace.role(guid)}) {clock(first)} .. {clock(last)}, {seconds:.0f}s")
     for guid, (first, last, seconds) in sorted(under_floor(trace, guids_of_entry(trace, NPC_SENTRY)).items()):
         print(f"  a Sentry {clock(first)} .. {clock(last)}, {seconds:.0f}s")
-    walks = [rec for rec in trace.of("move") if rec.get("by") == SENTRY_WALK and rec.get("z") is not None]
-    low = sum(1 for rec in walks if rec["z"] < FLOOR_Z)
+    walks = [rec for rec in trace.of("move") if rec.get("k") == "point" and rec.get("z") is not None]
+    low = collections.Counter(rec.get("by") for rec in walks if rec["z"] < FLOOR_Z)
+    by = "".join(f", {name} {count}" for name, count in low.most_common())
+    held = sum(1 for rec in trace.of("veto") if rec.get("m") == FLOOR_HOLD)
     print(f"  bots {len(fallen)}, {sum(seconds for *_, seconds in fallen.values()):.0f}s together; "
-          f"walks to a Sentry aimed there {low} of {len(walks)}")
+          f"walks aimed there {sum(low.values())} of {len(walks)}{by}; reach walks held {held}")
 
 
 def mechanic(trace: Trace, death: dict) -> str:
@@ -285,8 +292,10 @@ def show_deaths(trace: Trace) -> None:
 SECTIONS = (
     ("opening", "when the Sentries reach the off-tank, his form, the defensive up, his first hits and death",
      show_opening),
-    ("sentries", "when each Sentry died and the longest any stood on nobody", show_sentries),
-    ("floor", "bots and Sentries under the floor and for how long, walks to a Sentry aimed there", show_floor),
+    ("sentries", "when each Sentry died, the longest any stood on nobody, the cooldowns spent on them",
+     show_sentries),
+    ("floor", "bots and Sentries under the floor and for how long, walks aimed there and reach walks held",
+     show_floor),
     ("deaths", "deaths by mechanic", show_deaths),
 )
 

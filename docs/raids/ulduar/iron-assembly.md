@@ -458,7 +458,7 @@ cut the ranged to 85 casts in the first 10 s, against 139 in the next. From Molg
   ≥ 17 yd, pull, boss and tank spot ≥ 18.5 from each Rune of Death that will outlive Molgeim (0.7 s a
   percent of his health); the three on the floor, the tank spot ≤ 26 yd from the anchor, 48 of the
   ring's 64 bearings round it on the floor, and a Meltdown point. Else the fight runs as without a rune
-  (`death` / `wall` / `floor` / `ring` / `meltdown`, `late` under 15 s left, `none`).
+  (`death` / `wall` / `floor` / `ring` / `meltdown`, `late` under 10 s left, `none`).
 - **When the rune ends he stays**: ring, Meltdown point, step out and swap partner go by the held tank
   spot. The Meltdown point lies across the anchor from it, 30–42 yd out, ≥ 39 from the spot (17 outside
   the ring) and on the floor, which for the designed spot is the usual one.
@@ -635,8 +635,12 @@ and tanks holding their boss first, on `f43c5bc90`: 59 of 60, all clean, median
 Molgeim's phase 78-83 s, hunters 59-74 s on his runes (4). The rune is taken in
 17 pulls and cuts Steelbreaker alone from ~92 to ~68 s.
 
-**Open:** the last rune refused in the other 43, half for a Rune of Death on it,
-half for under 15 s left; and the **Known-open** items above.
+**Open:** the last rune was refused in the other 43, 21 for a Rune of Death on
+it, 20 for under 15 s left, then the limit. It is 10 s since: 12 of the 20 had
+11-14 s left, about half of them clear to the end. Runes taken there with 10-15 s
+left (4) left him ~83 s alone, against ~92 refused; back to 15 once such takes
+(`--window` has a line for them) are no shorter than a refusal. And the
+**Known-open** items above.
 
 ## What it costs
 

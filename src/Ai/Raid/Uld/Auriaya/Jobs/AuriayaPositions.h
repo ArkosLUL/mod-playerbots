@@ -17,6 +17,8 @@ bool GetAuriayaAnchor(PlayerbotAI* botAI, Player* bot, Unit* boss, std::vector<U
                       Position& out, float& tolerance);
 
 bool IsAuriayaRaidPositionDue(PlayerbotAI* botAI, Player* bot);
+
+bool AuriayaFloorMissedAt(Player* bot, Unit* target);
 }
 
 #endif

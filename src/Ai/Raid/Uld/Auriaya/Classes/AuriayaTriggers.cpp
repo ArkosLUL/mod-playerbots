@@ -5,6 +5,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "AuriayaCommon.h"
+#include "AuriayaCooldowns.h"
 #include "AuriayaPositions.h"
 #include "AuriayaTanks.h"
 #include "AuriayaTargets.h"
@@ -46,3 +47,5 @@ bool AuriayaBearFormTrigger::IsActive() { return IsAuriayaBearFormDue(bot); }
 bool AuriayaPrePullBearFormTrigger::IsActive() { return IsAuriayaPrePullBearFormDue(bot); }
 
 bool AuriayaOffTankBraceTrigger::IsActive() { return IsAuriayaOffTankBraceDue(botAI, bot); }
+
+bool AuriayaSentryCooldownTrigger::IsActive() { return GetAuriayaSentryCooldown(botAI, bot) != nullptr; }
