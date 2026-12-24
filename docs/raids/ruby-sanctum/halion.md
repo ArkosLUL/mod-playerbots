@@ -102,6 +102,10 @@ gets it, a human inside counts for the inside.
 - **Consumption**: to 32-40 yd in its own gap, 35 at most under beams, alone within 4 s on average and
   6.8 s at worst (simulated). Dispelled once nobody is within 13 yd. Heroic: Hand of Freedom from an
   inside paladin, a HoT or shield from the nearest healer.
+- **Snare**: a walking druid shifts out of a heroic Consumption patch (`hal.shift`), a tank only while
+  nothing is on him. Taking any form removes the snare. The core lets a tree or moonkin recast his own;
+  a cat or bear leaves his and takes it back in the same tick. The patch snares anew every second, so a
+  shift that would buy under 0.4 s waits for the next pulse.
 - **Raid cover** (`hal.cover`), one a volley: Aura Mastery, Divine Sacrifice, Divine Hymn, Tranquility.
   The channels start as the volley ends. On 10-man only while a Consumption is out; at any time when the
   inside is under half health.
@@ -162,7 +166,7 @@ No cheat is left, not even a gated one.
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
   threat only.
-- Without a shaman there is no Heroism. A snared druid doesn't shift out. Damage cooldowns and potions
+- Without a shaman there is no Heroism. Damage cooldowns and potions
   wait for a tank on the dragon, but aren't saved from the two changes.
 
 ## What a trace answers
@@ -175,7 +179,7 @@ No cheat is left, not even a gated one.
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
 | Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
-| Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch | `--carriers` | `hal.dispel` |
+| Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch, how long druids and others stayed slowed | `--carriers` | `hal.dispel`, `hal.shift` |
 | Who crossed when, who never reached his realm | `--realms` | `hal.side`, `hal.entry` |
 | Whom each volley hit, and what he was doing | `--cutter` | `hal.cutter`, `hal.walk` |
 | Heroism, covers, externals, Freedom, auras: told and cast | `--covers` | `hal.lust`, `hal.cover`, `hal.external`, `hal.freedom`, `hal.aura` |

@@ -21,6 +21,7 @@
 #include "HalionHeals.h"
 #include "HalionLust.h"
 #include "HalionPortals.h"
+#include "HalionSnare.h"
 #include "HalionState.h"
 #include "HalionTanks.h"
 #include "HalionTargets.h"
@@ -247,6 +248,12 @@ bool RsHalionFreedomAction::Execute(Event /*event*/)
 {
     Player* snared = GetHalionFreedomTarget(botAI);
     return snared && botAI->CastSpell("hand of freedom", snared);
+}
+
+bool RsHalionShiftAction::Execute(Event /*event*/)
+{
+    uint32 const spellId = GetHalionShift(botAI);
+    return spellId && RetakeForm(botAI, spellId);
 }
 
 bool RsHalionAuraAction::Execute(Event /*event*/)

@@ -162,6 +162,15 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionShiftTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion shift";
+
+    RsHalionShiftTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionAuraTrigger : public Trigger
 {
 public:

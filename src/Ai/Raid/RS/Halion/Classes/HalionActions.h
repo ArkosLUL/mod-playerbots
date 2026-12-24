@@ -190,6 +190,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class RsHalionShiftAction : public Action
+{
+public:
+    static constexpr char const* Name = "rs halion shift";
+
+    RsHalionShiftAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class RsHalionAuraAction : public Action
 {
 public:

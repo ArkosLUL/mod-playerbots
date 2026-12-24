@@ -7,7 +7,7 @@
     halion.py <file> --tanks         who held each dragon, swing sizes, lowest health, cooldowns
     halion.py <file> --meteors       each marker: on whom, whom it hit, whom the flames burned
     halion.py <file> --adds          adds left at each meteor, how long each wave lived, Ember health, Death Grips
-    halion.py <file> --carriers      each Combustion and Consumption: slot, stacks, dispel, who was near
+    halion.py <file> --carriers      each Combustion and Consumption: slot, stacks, dispel, who was near, who was slowed
     halion.py <file> --realms        who crossed and when, and who never stood in the realm it was given
     halion.py <file> --cutter        each Twilight Cutter: whom it hit and what they were doing
     halion.py <file> --covers        Heroism, raid covers, externals, auras, Hand of Freedom
@@ -69,6 +69,7 @@ DEFENSIVE = "hal.defensive"
 AURA_KEY = "hal.aura"
 COVER_KEY = "hal.cover"
 FREEDOM_KEY = "hal.freedom"
+SHIFT_KEY = "hal.shift"
 LUST_KEY = "hal.lust"
 BURN_KEY = "hal.burn"
 HOLD_KEY = "hal.hold"
@@ -92,6 +93,8 @@ ADDS = (LIVING_INFERNO, LIVING_EMBER)
 REALM_AURA = 74807
 LUSTS = (2825, 32182)
 DEATH_GRIP = 49576
+SNARES = (75875, 75876)
+DRUID = 11
 CUTTER_HITS = (74769, 77844, 77845, 77846)
 METEOR_HITS = (74648, 75877, 75878, 75879)
 FLAME_HITS = (74712, 75947, 75948, 75949, 74717, 75950, 75951, 75952)
@@ -384,6 +387,27 @@ def carrier_rows(trace: Trace) -> list[dict]:
     return sorted(rows, key=lambda row: row["t"])
 
 
+def snare_rows(trace: Trace) -> list[dict]:
+    """How long each player was slowed by a Consumption patch, and what a druid did about it."""
+    slowed: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for spell in SNARES:
+        for guid, spans in rs.aura_spans(trace, spell).items():
+            slowed[guid].extend(spans)
+    planned = rs.values_by_bot(trace, SHIFT_KEY)
+    rows = []
+    for guid, spans in slowed.items():
+        why: collections.Counter = collections.Counter()
+        for value, start, stop in planned.get(guid, []):
+            if value not in ("free", "shift"):
+                why[value] += sum(rs.overlap((start, stop), span) for span in spans)
+        rows.append({"guid": guid, "druid": trace.classes.get(guid) == DRUID, "times": len(spans),
+                     "ms": sum(stop - start for start, stop in spans),
+                     "longest": max(stop - start for start, stop in spans),
+                     "shifts": sum(value == "shift" for value, _, _ in planned.get(guid, [])),
+                     "why": +why})
+    return sorted(rows, key=lambda row: -row["ms"])
+
+
 def patch_ticks(trace: Trace) -> dict[str, collections.Counter]:
     ticks = {}
     for facts in DEBUFFS.values():
@@ -550,6 +574,18 @@ def show_adds(trace: Trace) -> None:
     show_grips(trace)
 
 
+def show_snares(trace: Trace) -> None:
+    rows = snare_rows(trace)
+    for row in (row for row in rows if row["druid"]):
+        waited = f", waited: {span_text(row['why'])}" if row["why"] else ""
+        print(f"  {rs.who(trace, row['guid'])}, druid, slowed {row['times']}x for {row['ms'] / 1000:.1f} s, "
+              f"longest {row['longest'] / 1000:.1f} s, shifted {row['shifts']}x{waited}")
+    others = [row for row in rows if not row["druid"]]
+    if others:
+        times = sum(row["times"] for row in others)
+        print(f"  everybody else slowed {times}x, {sum(row['ms'] for row in others) / times / 1000:.1f} s each")
+
+
 def show_carriers(trace: Trace) -> None:
     if not live(trace):
         return
@@ -564,6 +600,7 @@ def show_carriers(trace: Trace) -> None:
     for name, ticks in patch_ticks(trace).items():
         if ticks:
             print(f"  stood in a {name} patch: {counted(trace, ticks)}")
+    show_snares(trace)
 
 
 def show_realms(trace: Trace) -> None:
@@ -685,7 +722,7 @@ SECTIONS = (
     ("tanks", "who held each dragon, swing sizes, lowest health, cooldowns", show_tanks),
     ("meteors", "each marker: on whom, whom it hit, whom the flames burned", show_meteors),
     ("adds", "adds left at each meteor, how long each wave lived, Ember health, Death Grips", show_adds),
-    ("carriers", "each Combustion and Consumption: slot, stacks, dispel, who was near", show_carriers),
+    ("carriers", "each Combustion and Consumption: slot, stacks, dispel, who was near, who was slowed", show_carriers),
     ("realms", "who crossed and when, and who never stood in the realm it was given", show_realms),
     ("cutter", "each Twilight Cutter: whom it hit and what they were doing", show_cutter),
     ("covers", "Heroism, raid covers, externals, auras, Hand of Freedom", show_covers),

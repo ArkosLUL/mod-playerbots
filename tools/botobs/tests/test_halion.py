@@ -32,6 +32,7 @@ MAGE = 9104
 PRIEST = 9105
 PALADIN = 9106
 PLAYER = 9107
+DRUID = 9108
 MIDDLE = halion.ROOM
 
 
@@ -81,6 +82,7 @@ def pull() -> list[dict]:
                     {"g": MAGE, "n": "Frost", "r": "ranged", "c": 8, "h": 0},
                     {"g": PRIEST, "n": "Mend", "r": "heal", "c": 5, "h": 0},
                     {"g": PALADIN, "n": "Lay", "r": "heal", "c": 2, "h": 0},
+                    {"g": DRUID, "n": "Moss", "r": "heal", "c": 11, "h": 0},
                     {"g": PLAYER, "n": "Olaf", "r": "ranged", "c": 3, "h": 1}]},
         {"t": 0, "e": "pull", "boss": "halion", "src": "bossstate"},
         {"t": 0, "e": "unit", "g": HALION, "en": halion.HALION, "n": "Halion", "b": 1, "mhp": 76_000_000},
@@ -117,6 +119,11 @@ def pull() -> list[dict]:
         note(24_500, "hal.dispel", MAGE, PRIEST), aura(25_000, MAGE, combustion, removed=1),
         hit(25_100, ROGUE, 74607), hit(27_000, ROGUE, 75884),
         aura(82_000, ROGUE, consumption),
+        aura(97_000, MAGE, halion.SNARES[1]), aura(98_000, MAGE, halion.SNARES[1]),
+        aura(100_000, MAGE, halion.SNARES[1], removed=1),
+        note(0, "hal.shift", "free", DRUID), aura(97_000, DRUID, halion.SNARES[1]),
+        note(97_100, "hal.shift", "busy", DRUID), note(97_600, "hal.shift", "shift", DRUID),
+        aura(97_600, DRUID, halion.SNARES[1], removed=1), note(97_700, "hal.shift", "free", DRUID),
         note(83_000, "hal.cutter", 1), note(92_000, "hal.cutter", 0),
         note(80_000, "hal.walk", "stand", ROGUE), note(84_000, "hal.walk", "beam", ROGUE),
         hit(85_000, ROGUE, halion.CUTTER_HITS[3], source=TWILIGHT),
@@ -213,6 +220,15 @@ class HalionReader(unittest.TestCase):
         self.assertEqual(combustion["caught"], [ROGUE])
         self.assertTrue(consumption["died"])
         self.assertIn("stood in a Combustion patch: Shiv x1", printed(halion.show_carriers, self.trace))
+
+    def test_a_druid_who_shifts_is_free_before_the_rest(self):
+        mage, druid = halion.snare_rows(self.trace)
+        self.assertEqual((mage["guid"], mage["times"], mage["ms"], mage["shifts"]), (MAGE, 1, 3000, 0))
+        self.assertEqual((druid["guid"], druid["ms"], druid["shifts"], dict(druid["why"])),
+                         (DRUID, 600, 1, {"busy": 500}))
+        text = printed(halion.show_carriers, self.trace)
+        self.assertIn("Moss (heal), druid, slowed 1x for 0.6 s, longest 0.6 s, shifted 1x, waited: busy 0.5 s", text)
+        self.assertIn("everybody else slowed 1x, 3.0 s each", text)
 
     def test_a_cutter_says_what_its_victims_were_doing(self):
         cut, = halion.cutter_rows(self.trace)

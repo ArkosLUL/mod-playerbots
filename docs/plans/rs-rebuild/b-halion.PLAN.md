@@ -15,7 +15,7 @@ the tactic table.
 | `HalionRoles` (split, replacements, human tanks) | 14, 22, 27 |
 | `HalionPortals` | 13, 15, 24 |
 | `HalionBall` (ball, meteor, tank outside) | 1, 4-7 |
-| `HalionCarriers` (slots, dispel, Freedom) | 8, 9, 19, 28 |
+| `HalionCarriers` (slots, dispel, Freedom), `HalionSnare` (druids) | 8, 9, 19, 28 |
 | `HalionThreat` (opener, brake, taunts, redirects), `HalionTanks` (cooldowns, externals, HoTs) | 2, 3, 16, 21, 23 |
 | `HalionAdds`, `HalionGrips`, `HalionTargets` | 10-12, 31 |
 | `HalionClump` (raid and tank inside), `HalionCovers`, `HalionAuras` | 16-18, 20 |
@@ -45,8 +45,7 @@ the tactic table.
 
 ## Left out
 
-- Druids shifting out of the snare (row 19), Shadow Protection as a stand-in for the aura (row 20): left to
-  the class strategies.
+- Shadow Protection as a stand-in for the aura (row 20): left to the class strategies.
 - Raising the dead (row 27) is the class strategies' Rebirth. A druid in the other realm is refused by the
   core (`SpellInfo::CheckTarget` asks `CanSeeOrDetect`), so only one on the body's side can do it.
 - Nothing places the raid before the pull; the ball forms once the fight is on. The flame ring closes after 5 s.
