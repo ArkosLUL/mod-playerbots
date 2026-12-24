@@ -149,6 +149,21 @@ class Serve(unittest.TestCase):
         self.assertNotIn("pull1", body)
         self.assertNotIn("Live now", body)
 
+    def test_the_front_page_groups_the_bosses_by_raid_newest_first(self):
+        for name, scenario in (("lord-marrowgar-25n-20261220-2110-overhead", "icc-marrowgar"),
+                               ("lord-marrowgar-25n-20261220-2100-heal", "icc-marrowgar"),
+                               ("sartharion-25n-20261219-1200-overhead", "os-sartharion")):
+            path = self.root / name / "index.json"
+            path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), "scenario": scenario}),
+                            encoding="utf-8")
+        self.recording("rotface-25h-20261218-1200-overhead", "rotface", "overhead", "20261218-1200", "pull1.mp4", [])
+        body = self.body("/")
+        order = [body.index(words) for words in ("<h2>Icecrown Citadel</h2>", "<b>Lord Marrowgar</b>",
+                                                 "<h2>Obsidian Sanctum</h2>", "<b>Sartharion</b>",
+                                                 "<h2>Other raids</h2>", "<b>Rotface</b>")]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(body.count("<h2>"), 3)
+
     def test_an_empty_folder_says_so(self):
         self.assertIn("No recordings yet", povpage.page([], [], self.base))
 

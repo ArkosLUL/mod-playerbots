@@ -582,7 +582,8 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
 - **iPad:** `povserve.py` (port 8770, read-only, that folder only, Range
   answers for seeking) serves the pages of `povpage.py`, with VLC links
   (`vlc-x-callback://`), the only way to play a pull that has just an MKV:
-  - `/`: the bosses, plus each camera's live stream (`/?live=<camera>`);
+  - `/`: the bosses by raid (the scenario's prefix, `RAIDS` in `povpage.py`),
+    plus each camera's live stream (`/?live=<camera>`);
   - `/?boss=<slug>`: its recordings, newest first, with a chart of deaths;
   - `/?watch=<folder>&pull=<n>`: the MP4, each death a link to 5 s before it.
 

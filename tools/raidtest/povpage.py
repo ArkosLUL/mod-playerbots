@@ -15,6 +15,9 @@ ROLE_WORDS = {"heal": "healer"}
 ROLE_CLASSES = {"tank": "tank", "heal": "heal"}
 STACK_ORDER = ("tank", "heal", "dps")
 SMALL_WORDS = ("of", "the")
+RAIDS = {"icc": "Icecrown Citadel", "rs": "Ruby Sanctum", "totc": "Trial of the Crusader", "uld": "Ulduar",
+         "eoe": "Eye of Eternity", "os": "Obsidian Sanctum"}
+OTHER_RAID = "Other raids"
 
 STYLE = """
 :root{color-scheme:dark;--bg:#121417;--panel:#1b1e23;--press:#262a31;--line:#2b2f37;--ink:#eef0f2;--dim:#a3aab4;
@@ -58,7 +61,10 @@ background:var(--panel)}
 .on{color:var(--live);font-weight:600}
 .on::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;
 background:currentColor;vertical-align:1px}
-.bosses{margin-top:12px}
+.raid{margin-top:32px}
+.streams+.raid,.top+.raid{margin-top:16px}
+.raid h2{font-size:22px;font-weight:700}
+.bosses{margin-top:8px}
 .bosses li{border-top:1px solid var(--line)}
 .bosses a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 9px;gap:0 20px;align-items:center;
 min-height:76px;padding:12px 8px;margin:0 -8px;border-radius:8px}
@@ -328,6 +334,7 @@ class Recording:
     run: str
     problems: list[str]
     pulls: list[Pull]
+    raid: str
 
     @classmethod
     def read(cls, folder: str, info: dict) -> Recording:
@@ -335,7 +342,8 @@ class Recording:
                    text(info.get("title")), text(info.get("date")), text(info.get("run")),
                    [text(problem) for problem in items(info.get("problems"))],
                    [Pull.read(place, entry) for place, entry in enumerate(items(info.get("pulls")), 1)
-                    if isinstance(entry, dict)])
+                    if isinstance(entry, dict)],
+                   RAIDS.get(text(info.get("scenario")).partition("-")[0], OTHER_RAID))
 
     @property
     def heading(self) -> str:
@@ -478,6 +486,16 @@ def legend(span: int) -> str:
             '<span class="key heal">Healer</span><span class="key">Damage dealer</span></p>')
 
 
+def boss_row(slug: str, group: list[Recording]) -> str:
+    newest = group[0]
+    last = newest.pulls[-1] if newest.pulls else None
+    kill = " kill" if last and last.killed else ""
+    return (f'<li><a href="{link(boss=slug)}"><span><b>{esc(boss_name(slug))}</b>'
+            f'<span class="dim">{plural(len(group), "recording")}</span></span>'
+            f'<span><span class="last{kill}">{esc(last.result[0]) if last else "No video"}</span>'
+            f'<span class="dim">{listed(newest.heading, when(newest.date))}</span></span>{NEXT}</a></li>')
+
+
 def front_page(found: list[Recording], streams: list[Stream]) -> str:
     out = [f'<div class="top"><h1>{NAME}</h1></div>']
     if streams:
@@ -487,22 +505,16 @@ def front_page(found: list[Recording], streams: list[Stream]) -> str:
             out.append(f'<a class="stream" href="{link(live=stream.camera)}"><span class="go">{PLAY}</span>'
                        f'<b>{esc(name)}</b><span class="dim"><span class="on">Live now</span> {esc(detail)}</span></a>')
         out.append("</section>")
-    bosses: dict[str, list[Recording]] = {}
+    raids: dict[str, dict[str, list[Recording]]] = {}
     for recording in found:
-        bosses.setdefault(recording.boss, []).append(recording)
-    if not bosses:
+        raids.setdefault(recording.raid, {}).setdefault(recording.boss, []).append(recording)
+    if not raids:
         out.append('<p class="empty">No recordings yet. They show up here once a filmed raid is over.</p>')
         return document(NAME, "".join(out), FRONT_SCRIPT)
-    out.append('<ul class="bosses">')
-    for slug, group in bosses.items():
-        newest = group[0]
-        last = newest.pulls[-1] if newest.pulls else None
-        kill = " kill" if last and last.killed else ""
-        out.append(f'<li><a href="{link(boss=slug)}"><span><b>{esc(boss_name(slug))}</b>'
-                   f'<span class="dim">{plural(len(group), "recording")}</span></span>'
-                   f'<span><span class="last{kill}">{esc(last.result[0]) if last else "No video"}</span>'
-                   f'<span class="dim">{listed(newest.heading, when(newest.date))}</span></span>{NEXT}</a></li>')
-    return document(NAME, "".join(out) + "</ul>", FRONT_SCRIPT)
+    for raid, bosses in raids.items():
+        rows = "".join(boss_row(slug, group) for slug, group in bosses.items())
+        out.append(f'<section class="raid"><h2>{esc(raid)}</h2><ul class="bosses">{rows}</ul></section>')
+    return document(NAME, "".join(out), FRONT_SCRIPT)
 
 
 def pull_row(recording: Recording, pull: Pull, base: str, span: int, tallest: int) -> str:
