@@ -250,7 +250,8 @@ which he and his adds never use in phase one.
 
 - *414 a:* `PredictsHits` in phase two, spirits and Soul Reaper's delayed hit included, a
   save only for a predicted death. The two tank healers heal ahead and feed the coming
-  Soul Reaper taker; the free and raid healers only answer spikes, Infest first.
+  Soul Reaper taker; the free and raid healers only answer spikes, Infest first. The
+  review capped Anti-Magic Shell at half the tank's health, as the core does.
 - *414 b:* the free tank takes loose and rising Shamblings before spirits, held on the
   leftover spot; its healers stand for it from phase two's first second.
 - *414 c:* spheres from 28 yd at 25h.

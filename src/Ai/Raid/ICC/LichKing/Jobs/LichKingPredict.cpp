@@ -28,7 +28,6 @@ namespace IccLichKing
 namespace
 {
 constexpr float HASTED_LAND_SHARE = 0.55f;
-constexpr float SHELL_LEFT = 0.25f;
 constexpr float POST_SPARE = 8.0f;
 
 std::vector<Player*> PredictedTanks(LkState const& st, std::vector<Player*> const& members)
@@ -79,11 +78,12 @@ void AddReaperTick(PredictiveHealing::Fight& fight, Player* tank, Creature* boss
             size = tick->GetAmount() * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
                                                                              SPELL_SCHOOL_MASK_SHADOW);
 
-    if (ShellLasts(tank, inMs))
-        size *= SHELL_LEFT;
+    if (size <= 0.0f)
+        return;
 
-    if (size > 0.0f)
-        fight.casts.push_back({tank->GetGUID(), {boss->GetGUID(), inMs, static_cast<uint32>(size), false}});
+    uint32 const hit = static_cast<uint32>(size);
+    uint32 const absorbed = ShellLasts(tank, inMs) ? ShellAbsorb(hit, tank->GetMaxHealth()) : 0;
+    fight.casts.push_back({tank->GetGUID(), {boss->GetGUID(), inMs, hit - absorbed, false}});
 }
 
 bool IsDying(Player* member)

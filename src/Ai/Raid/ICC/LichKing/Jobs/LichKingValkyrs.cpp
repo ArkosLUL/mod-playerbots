@@ -333,8 +333,7 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
     std::sort(duty.begin(), duty.end(), IccGuidLess());
 
     if (!st.push)
-        st.focus = PickFocus(st, bot, members, carriers,
-                             std::count_if(duty.begin(), duty.end(), [](Player* member) { return IsRaidDpsBot(member); }));
+        st.focus = PickFocus(st, bot, members, carriers, std::count_if(duty.begin(), duty.end(), &IsRaidDpsBot));
 
     std::sort(carriers.begin(), carriers.end(),
               [&st](ValkyrInfo const* a, ValkyrInfo const* b)
@@ -429,7 +428,8 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
     Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
     float const dx = valkyr ? valkyr->GetPositionX() - centre.GetPositionX() : 0.0f;
     float const dy = valkyr ? valkyr->GetPositionY() - centre.GetPositionY() : 0.0f;
-    bool const leaving = valkyr && ((bs.edge && bs.edgeFor == valkyr->GetGUID()) || bot->GetExactDist(valkyr) > EDGE_FROM);
+    bool const leaving =
+        valkyr && ((bs.edge && bs.edgeFor == valkyr->GetGUID()) || bot->GetExactDist(valkyr) > EDGE_FROM);
     if (leaving && dx * dx + dy * dy >= EDGE_BEARING_MIN * EDGE_BEARING_MIN)
     {
         float const deg = Position::NormalizeOrientation(std::atan2(dy, dx)) * 180.0f / static_cast<float>(M_PI);

@@ -4674,7 +4674,8 @@ def ahead_row(trace: Trace) -> dict:
     return {**prediction_row(trace, AHEAD, SPIKE, ones), "one": sum(stop - start for start, stop in ones),
             "his": (sum(blow["healed"] for blow in his), len(his)),
             "free": (sum(blow["healed"] for blow in free), len(free)), "deaths": deaths, "others": others,
-            "saves": save_reasons(trace, "one"), "doubled": doubled_saves(trace), "mana": paladin_mana(trace), "winter": first_winter(trace) is not None}
+            "saves": save_reasons(trace, "one"), "doubled": doubled_saves(trace), "mana": paladin_mana(trace),
+            "winter": first_winter(trace) is not None}
 
 
 def ahead_text(rows: list[dict]) -> list[str]:

@@ -16,7 +16,8 @@ namespace IccLichKing
 Aura* ReaperOn(Player* member, Creature* boss);
 bool HasReaper(Player* member, Creature* boss);
 bool ShellLasts(Player* tank, uint32 forMs);
-bool ReaperKills(LkState const& st, Player* tank, Creature* boss);
+uint32 ShellAbsorb(uint32 size, uint32 maxHealth);
+bool ReaperKills(LkState const& st, Player* tank, Creature* boss, uint32 staleMs = 0);
 bool FrenzyOn(LkState const& st, Player* tank);
 bool SiphonHigh(LkState const& st, Player* tank, Creature* boss);
 bool IsSaved(Player* tank);

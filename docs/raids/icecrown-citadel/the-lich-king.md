@@ -155,10 +155,10 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
     Suppression, Hand of Sacrifice, Guardian Spirit, Divine Sacrifice (`lk.external`), and for a death
     Lay on Hands. Nothing else presses one of them (`save hold`) but the last resort under 25% with no
     save on.
-  - *Phase two* adds each Raging Spirit fighting and Soul Reaper's delayed hit, sized off its aura (a
-    quarter under an Anti-Magic Shell that lasts till then, the one button pressed only for that hit),
-    and counts his swings after the next at 55% while his haste runs. Free and raid healers answer
-    spikes but heal nobody ahead: Infest comes first for them.
+  - *Phase two* adds each Raging Spirit fighting and Soul Reaper's delayed hit, sized off its aura
+    (less 75%, at most half the tank's health, under an Anti-Magic Shell that lasts till then, the one
+    button pressed only for that hit), and counts his swings after the next at 55% while his haste
+    runs. Free and raid healers answer spikes but heal nobody ahead: Infest comes first for them.
 - **Externals** (`lk.external`), in the winters and phase three: one bot per Soul Reaper victim, else per
   holder under 60%, kept while able, casts Pain Suppression, else Hand of Sacrifice, else Guardian
   Spirit on it, else Divine Sacrifice from a paladin in its party within 30 yd; the best spell

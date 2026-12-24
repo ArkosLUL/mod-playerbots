@@ -44,6 +44,7 @@ namespace IccLichKing
 namespace
 {
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
+constexpr uint32 FORECAST_STALE_MS = 100;
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr float HOLDER_SPLASH_LEAD = 40000.0f;
@@ -784,7 +785,7 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
         if (PredictsHits(st.phase))
         {
             char const* need = HumanSaveCall(st, member, boss, now);
-            bool const physical = !ReaperKills(st, member, boss);
+            bool const physical = !ReaperKills(st, member, boss, FORECAST_STALE_MS);
             if (uint32 const spellId = need ? ReadyTankDefensiveSpell(member, physical, 0, 0) : 0)
                 CallHumanTankDefensive(sender, member, spellId, 0, SaveCallText(need), "lk.humancall");
 

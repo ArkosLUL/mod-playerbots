@@ -53,6 +53,8 @@ constexpr uint32 SAVE_GAP_MS = 1500;
 constexpr uint32 SAVE_MISSED_MS = 3000;
 constexpr int32 SAVE_REACT_MS = 150;
 constexpr uint8 EXTERNAL_CUT[] = {40, 30, 100, 30};
+constexpr uint8 SHELL_CUT_PCT = 75;
+constexpr uint8 SHELL_CAP_PCT = 50;
 
 struct ButtonWorth
 {
@@ -62,8 +64,8 @@ struct ButtonWorth
 };
 
 constexpr ButtonWorth BUTTONS[] = {
-    {12975, 0, 30}, {871, 60, 0},   {498, 50, 0},   {22812, 20, 0},                   {22842, 0, 10},
-    {61336, 0, 30}, {55233, 0, 15}, {48792, 30, 0}, {SPELL_ANTI_MAGIC_SHELL, 75, 0}};
+    {12975, 0, 30}, {871, 60, 0},   {498, 50, 0},   {22812, 20, 0},                              {22842, 0, 10},
+    {61336, 0, 30}, {55233, 0, 15}, {48792, 30, 0}, {SPELL_ANTI_MAGIC_SHELL, SHELL_CUT_PCT, 0}};
 
 struct SavePick
 {
@@ -164,11 +166,20 @@ bool Covers(TankForecast const* forecast, uint32 cutPct, uint32 healthPct)
                static_cast<uint64>(forecast->shortBy) * 100;
 }
 
+bool ButtonCovers(TankForecast const* forecast, ButtonWorth const& button)
+{
+    if (button.spell == SPELL_ANTI_MAGIC_SHELL && forecast &&
+        forecast->shortBy > ShellAbsorb(forecast->killSize, forecast->maxHealth))
+        return false;
+
+    return Covers(forecast, button.cutPct, button.healthPct);
+}
+
 bool ButtonCovers(TankForecast const* forecast, uint32 spellId)
 {
     auto const itr = std::find_if(std::begin(BUTTONS), std::end(BUTTONS),
                                   [spellId](ButtonWorth const& button) { return button.spell == spellId; });
-    return itr != std::end(BUTTONS) && Covers(forecast, itr->cutPct, itr->healthPct);
+    return itr != std::end(BUTTONS) && ButtonCovers(forecast, *itr);
 }
 
 SavePick PickExternal(LkState const& st, std::vector<Player*> const& members, Player* tank,
@@ -220,7 +231,7 @@ SavePick PickSave(LkState const& st, std::vector<Player*> const& members, Player
     if (button)
         for (ButtonWorth const& other : BUTTONS)
             if (!(physical && IsMagicOnlyTankDefensive(other.spell)) && KnownReady(tank, other.spell) &&
-                Covers(forecast, other.cutPct, other.healthPct))
+                ButtonCovers(forecast, other))
                 return {tank, other.spell, 0};
 
     SavePick const external = PickExternal(st, members, tank, forecast, now);
@@ -262,11 +273,17 @@ bool ShellLasts(Player* tank, uint32 forMs)
     return shell && shell->GetDuration() >= static_cast<int32>(forMs);
 }
 
-bool ReaperKills(LkState const& st, Player* tank, Creature* boss)
+uint32 ShellAbsorb(uint32 size, uint32 maxHealth)
+{
+    return std::min(CalculatePct(size, SHELL_CUT_PCT), CalculatePct(maxHealth, SHELL_CAP_PCT));
+}
+
+bool ReaperKills(LkState const& st, Player* tank, Creature* boss, uint32 staleMs)
 {
     TankForecast const* forecast = ForecastOf(st, tank);
     Aura const* reaper = forecast && forecast->shortBy ? ReaperOn(tank, boss) : nullptr;
-    return reaper && forecast->killMs == static_cast<uint32>(std::max(1, reaper->GetDuration()));
+    uint32 const inMs = reaper ? static_cast<uint32>(std::max(1, reaper->GetDuration())) : 0;
+    return reaper && forecast->killMs >= inMs && forecast->killMs - inMs <= staleMs;
 }
 
 bool FrenzyOn(LkState const& st, Player* tank)
