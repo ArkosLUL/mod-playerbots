@@ -47,7 +47,10 @@ class PoolNamesTest(unittest.TestCase):
         self.assertEqual(pool_names("eoe"), [f"eoe{number}" for number in range(1, 31)])
         self.assertEqual(pool_names("iccn"), [f"iccn{number}" for number in range(1, 31)])
         self.assertEqual(pool_names("icch"), [f"icch{number}" for number in range(1, 31)])
-        self.assertTrue(all(dc.valid_pool(pool) for pool in pool_names("iccn") + pool_names("icch")))
+        self.assertEqual(pool_names("rsn"), [f"rsn{number}" for number in range(1, 31)])
+        self.assertEqual(pool_names("rsh"), [f"rsh{number}" for number in range(1, 31)])
+        self.assertTrue(all(dc.valid_pool(pool) for raid in ("iccn", "icch", "rsn", "rsh")
+                            for pool in pool_names(raid)))
         self.assertEqual(pool_names("uld", 2), ["uld1", "uld2"])
 
     def test_pool_n_copies_design_n_minus_one_mod_three(self):
@@ -55,6 +58,7 @@ class PoolNamesTest(unittest.TestCase):
         self.assertEqual([composition(pool) for pool in pool_names("toc")], list("ABC" * 10))
         self.assertEqual([composition(pool) for pool in pool_names("os")], list("ABC" * 10))
         self.assertEqual([composition(pool) for pool in pool_names("icch")], list("ABC" * 10))
+        self.assertEqual([composition(pool) for pool in pool_names("rsh")], list("ABC" * 10))
         self.assertEqual((composition("uld0"), composition("lab"), composition("x9")), ("", "", "C"))
 
 
@@ -241,6 +245,20 @@ class LedgerTest(TraceDir):
         ledger.load(records)
         self.assertEqual([f.path for f in ledger.counted("uld1", HEAD)], [own])
         self.assertEqual([f.path for f in self.ledger(records, ["uld1"]).counted("uld1", HEAD)], [own, stray])
+
+    def test_trash_packs_share_a_slug_and_count_by_scenario(self):
+        elites = self.trace(31, 7, map_id=724, boss="rs-trash", out="mapgone")
+        commander = self.trace(41, 8, map_id=724, boss="rs-trash", out="mapgone")
+        records = [record("tr-1", "rsn1", 7, 30, 33, [(31, 32, "kill")], map_id=724) | {"scenario": "rs-trash-g"},
+                   record("tr-2", "rsn1", 8, 40, 43, [(41, 42, "kill")], map_id=724) | {"scenario": "rs-trash-b"}]
+        self.corpus = Corpus("rs-trash", [self.dir])
+        judge = {"pull_outcome": lambda trace: ("kill", "mapgone")}
+        with mock.patch.object(pulls, "reader_hook", side_effect=lambda boss, hook: judge.get(hook)):
+            ledger = Ledger(self.corpus, ["rsn1"], "25n", "rs-trash-b")
+            ledger.load(records)
+            self.assertEqual([f.path for f in ledger.counted("rsn1", HEAD)], [commander])
+            self.assertEqual([f.path for f in self.ledger(records, ["rsn1"]).counted("rsn1", HEAD)],
+                             [commander, elites])
 
     def test_since_reads_only_the_traces_that_can_count(self):
         self.trace(-100, 7, built=-400)
