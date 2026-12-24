@@ -141,7 +141,8 @@ def pull() -> list[dict]:
         note(66_000, "hal.burst", "open", MAGE), note(52_000, "hal.burst", "before", ROGUE),
         note(60_000, "hal.burst", "crossing", ROGUE), note(65_000, "hal.burst", "open", ROGUE),
         {"t": 53_000, "e": "veto", "g": MAGE, "m": halion.BURST_HOLD, "a": "icy veins"},
-        note(54_000, "hal.burstlet", "use trinket", ROGUE),
+        note(54_000, "hal.burstlet", "use trinket", ROGUE), note(54_000, "hal.burstlet", "use tinker", ROGUE),
+        note(54_500, "hal.burstlet", "use trinket", ROGUE), note(60_000, "hal.burstlet", "", ROGUE),
         note(120_000, "hal.corpphys", 5), note(120_000, "hal.corptwi", 5),
         note(190_000, "hal.burn", 1),
         {"t": 200_000, "e": "end", "out": "wipe"},
@@ -268,6 +269,7 @@ class HalionReader(unittest.TestCase):
         self.assertIn("cooldowns at 75%: 2 held 9.0 s before it (longest 10.0 s), 2 held 5.5 s on the way over", text)
         self.assertIn("  waited: icy veins x1", text)
         self.assertIn("Shiv (melee) was let go with use trinket, waiting would have cost a use", text)
+        self.assertEqual([rec["txt"] for rec in first["let"]], ["use trinket", "use tinker"])
         self.assertIn("cooldowns at 50%: nobody held any", text)
 
     def test_the_portal_opens_for_the_tank_first(self):

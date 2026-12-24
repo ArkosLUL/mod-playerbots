@@ -460,10 +460,14 @@ def burst_rows(trace: Trace) -> list[dict]:
                 ms = rs.overlap((begin, end), near)
                 if why in kept and ms:
                     kept[why][guid] = kept[why].get(guid, 0) + ms
+        let: dict[tuple, dict] = {}
+        for rec in notes(trace, BURST_LET_KEY):
+            if rec.get("txt") and near[0] <= rec["t"] <= start:
+                let.setdefault((rec.get("g"), rec["txt"]), rec)
         rows.append({"phase": value, "start": start, **kept,
                      "asked": collections.Counter(rec.get("a") for rec in trace.of("veto")
                                                   if rec.get("m") == BURST_HOLD and near[0] <= rec["t"] <= near[1]),
-                     "let": [rec for rec in notes(trace, BURST_LET_KEY) if near[0] <= rec["t"] <= start]})
+                     "let": list(let.values())})
     return rows
 
 

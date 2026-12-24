@@ -133,6 +133,8 @@ void UpdateBurst(HalionState& state, Player* bot, uint32 now)
     mine.burst = BurstFor(state, bot, mine, now);
     if (PlayerbotAI::IsDps(bot))
         NoteDerived(bot, "hal.burst", BURST_NAMES[static_cast<std::size_t>(mine.burst)]);
+    if (mine.burst != HalionBurst::Before)
+        NoteDerived(bot, "hal.burstlet", "");
 }
 
 RaidBurstWindow HalionBurstWindow(PlayerbotAI* botAI)
