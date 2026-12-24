@@ -1,9 +1,10 @@
 # Malygos speed kill: an optional Phase 1
 
 The user (2026-12-22) is happy with the current Malygos strategy and wants a setting that swaps in
-another Phase 1 for a fast kill. **Status:** the user ordered the build on 2026-12-24, after Banish on the
-sparks went into AzerothCore. Nothing is built; the build starts with the answers to the questions below. Its
-test window runs after the raid polish round of decision 409, never beside another boss's window.
+another Phase 1 for a fast kill. **Goal** (the user, 2026-12-24): burn him to 1 health before Phase 2.
+**Status:** build ordered and all questions answered on 2026-12-24, after Banish on the sparks went into
+AzerothCore. Only Malygos reads the setting, so its test pulls can share a window with other bosses, but
+pulls with the setting on and off cannot share one.
 
 The user's idea: tank him at the centre, as far as possible from every Power Spark spawn. Hold damage
 cooldowns and Bloodlust until he is at 53% with at least three spark pools on one spot. Until then keep
@@ -62,9 +63,18 @@ Mechanics, layout and code names: [eye-of-eternity.md](../../raids/eye-of-eterni
   nobody. Where it held ranged under 10% of 0:04-0:24 after 50% (7 pulls) he lost 9.0% before the adds
   and they kept 98% of their casts; where it held them half of it or more (12 of 28) 5.2% and 44%.
 
-**Expected** (a calculation, untested): with three pools, Bloodlust, cooldowns and no brake he enters Phase
-2 at about 15-20% instead of 42%, so Phase 3 falls to about 1:00-1:15 and the kill to about 5:00-5:50 on
-these characters. Phase 3 damage does not grow with gear and the burn does, so better gear gains more.
+**What 1 health takes** (a calculation from the same pulls, the burn itself untested). While he hovers, ten
+ranged with no pool and no brake take about 0.28% a second off him. Bloodlust counted as 1.3 times and
+cooldowns as 1.25 times that, over 22.5 s:
+
+| Pools | Off him after 50% | Left |
+|---|---|---|
+| 3 | 35% | 15% |
+| 4 | 52% | 1 health, nothing to spare |
+| 5 | 78% | 1 health |
+
+So the burn waits for the fourth spark. From 1 health the first hit of Phase 3 kills him: about 4:50 in
+all, against 6:30. Better gear shortens the burn, not the rest.
 
 ## Design
 
@@ -85,8 +95,9 @@ floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners, which lie
 
 **Steps**
 
-1. **From the pull:** no Bloodlust, no damage cooldowns (question 1).
-2. **Collect** (question 4): each spark is gripped to the pool spot as soon as it is in reach, chained by the
+1. **From the pull:** no Bloodlust and no damage cooldown longer than 90 s. Shorter ones are used at the pull
+   and held again from 1:00, so all are ready for the burn.
+2. **Collect:** each spark is gripped to the pool spot as soon as it is in reach, chained by the
    same Death Knight, and banished there by a warlock whose cast starts with the grip. One warlock keeps one
    spark: it starts the next Banish with about 1.3 s left on the old one, so that it lands right after the end,
    Chains of Ice or Frost Nova holding the spark meanwhile. A spark from the two corners on the tank's side is
@@ -96,21 +107,33 @@ floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners, which lie
 3. **Through a Vortex:** a spark stands still while it lasts, but walks within 2 s of its end, with 4 yd to his
    12. So every Banish is renewed before a Vortex if it would end during it or up to 3 s after.
 4. **Damage stops at 55%** for everyone but the main tank until step 5.
-5. **Release:** at 55% or less with three sparks held, or two and a third on its grip, the warlocks end their
-   Banishes in the same second and everyone kills the sparks where they stand.
-6. **Burn** at 53% or less with three pools: Bloodlust, cooldowns, potions, no threat brake.
+5. **Release** at 55% or less with three sparks held and the fourth on its grip: the warlocks end their
+   Banishes in the same second and everyone kills the sparks where they stand. Bloodlust, every damage
+   cooldown and potion, melee included, go with the release: with four pools 53% to 50% lasts about a second.
+6. **Burn** once the pools are down: everyone on him, no threat brake.
 7. **After 50%:** ranged, hunters now included, stay in the pools and on him until he turns
-   non-attackable. Then Phase 2 as today, with 20-30 s of the pools left for the adds.
+   non-attackable. Melee stay on him until he is out of reach, then use what they can cast that far. Then
+   Phase 2 as today, with 20-30 s of the pools left for the adds.
 
 **Vortex rule:** the release waits unless 50% can be reached before the next Vortex. Sparks come at about 0:12,
-1:01 and 1:26, the second Vortex at 1:48. Without cooldowns at the pull these characters are probably not at 53%
-by then, so the usual burn starts right after it, at about 2:05, with three or four sparks held and 60 s to the
-next. Damage is paced so he never passes 50% early.
+1:01 and 1:26, the second Vortex at 1:48, the fourth spark at about 2:15, in reach at about 2:25. The third
+Vortex comes at about 3:03. So the usual burn starts at about 2:30. When the fourth spark would come too late
+for that Vortex, the raid holds through it and burns after the landing with every spark held by then. Damage is
+paced so he never passes 50% early.
 
 **When it cannot work:** the normal Phase 1 runs even with the setting on when the raid has no living Death
-Knight or fewer than two warlocks (question 5). At 25 every test group has two or three Death Knights and three
-warlocks. At 10 all have three warlocks, but only group A a Death Knight, its off-tank, who then does the grips.
-If three sparks are not held one minute after the second Vortex lands, the burn starts with what is there.
+Knight or fewer than two warlocks. At 25 every test group has two or three Death Knights and three warlocks.
+At 10 all have three warlocks, but only group A a Death Knight, its off-tank, who then does the grips. With two
+warlocks two sparks are held and the third on its grip starts the release.
+
+**The bots say so to a real player:** when a real player is in the raid, one bot writes in raid chat that the
+speed kill is on but can't be done, and what is missing (a Death Knight, or warlocks and how many), so the
+player can fix it: once when the raid stands on the platform before the pull, again when the raid's make-up
+changes the answer, and in the fight when a death sends the raid back to the normal Phase 1. Precedent for the
+text: `SayToRaid` with `GetBotTextOrDefault` in `ToC/Anubarak/Jobs/AnubarakSends.cpp`.
+
+**In the normal strategy too:** the threat brake ends at 50% instead of when he turns non-attackable (the user,
+2026-12-24). Nothing else changes with the setting off.
 
 **Reuse:** `RaidBurstWindowMultiplier` (as OS, ToC and ICC do) for steps 1 and 6,
 `ResolveMalygosP1Hold` for the places, `PullPowerSparkAction` for grip and chains, `FindPowerSparkPool`,
@@ -125,18 +148,19 @@ Roots near the pool spot, and each held spark would need its own grip at the bur
 so the first pool had to be spent early). Holding sparks on their own lines without a grip: the lines are 18 yd
 apart at 13 yd from him, so the pools would not overlap.
 
-## Questions for the user
+## Decisions (the user, 2026-12-24)
 
-1. **Short cooldowns at the pull?** Damage cooldowns of 90 s or less would be ready again for the burn at
-   about 1:40. Recommended: use them at the pull, hold the rest and Bloodlust.
-2. **Melee cooldowns:** melee can hit him only 1-2 s after 50%. Recommended: keep theirs for the first
-   Nexus Lords, with the pools still up.
-3. **Release the threat brake at 50% in the normal strategy too?** Recommended: yes. It adds up to about 4%
-   before Phase 2 in the pulls it holds, about 15 s of Phase 3.
-4. **Collect the sparks early?** Grip each to the pool spot as it comes and banish it there, instead of holding
-   it far out and gripping at the end. Recommended: yes. Any number of sparks stacks with one Death Knight.
-5. **Raids without a Death Knight or with fewer than two warlocks:** normal Phase 1 even with the setting on.
-   Recommended: yes.
+1. Damage cooldowns of 90 s or less are used at the pull; longer ones and Bloodlust wait for the burn.
+2. Melee spend their cooldowns in the burn as well, not on the Nexus Lords: "the goal is to burn Malygos to 1 hp
+   during this window so we need everything".
+3. The threat brake ends at 50% in the normal strategy too.
+4. Sparks are collected from the start, each gripped to the pool spot and banished there.
+5. Without a Death Knight or with fewer than two warlocks the normal Phase 1 runs, and the bots "clearly indicate
+   this to a real player".
+
+**If the burn falls short of 1 health**, ideas to put to the user, not to build: wait for a fifth spark; hold
+him 25-30 yd off the centre, since he walks back for about 2.5 s after 50% while everyone can still hit him;
+start the burn on a Vortex landing, since 50% can't trigger until he has landed.
 
 ## Testing
 
@@ -145,5 +169,5 @@ at the burn and when the adds come, cooldowns used early, sparks that reached hi
 setting on, 25 and 10, against the table above, then one with it off to show nothing changed. The setting
 is server-wide, so the two cannot share a window.
 
-**Done when** 8 of 10 pulls per test group are clean kills with three or more pools at the burn, no spark
-reached him before 50%, and the median kill is under 5:50 at 25.
+**Done when** 8 of 10 pulls per test group are clean kills with four or more pools at the burn (three with two
+warlocks), no spark reached him before 50%, and at 25 he enters Phase 2 at 1 health in most pulls.
