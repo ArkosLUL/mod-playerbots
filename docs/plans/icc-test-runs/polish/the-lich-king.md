@@ -251,7 +251,8 @@ which he and his adds never use in phase one.
 - *414 a:* `PredictsHits` in phase two, spirits and Soul Reaper's delayed hit included, a
   save only for a predicted death. The two tank healers heal ahead and feed the coming
   Soul Reaper taker; the free and raid healers only answer spikes, Infest first. The
-  review capped Anti-Magic Shell at half the tank's health, as the core does.
+  review capped Anti-Magic Shell at half the tank's health, as the core does. A healer on
+  a trap or Defile run no longer counts for a spike (phase one too): the run outranks it.
 - *414 b:* the free tank takes loose and rising Shamblings before spirits, held on the
   leftover spot; its healers stand for it from phase two's first second.
 - *414 c:* spheres from 28 yd at 25h.
@@ -260,7 +261,9 @@ which he and his adds never use in phase one.
   walk out only once she is 25 yd off; damage cooldowns in phase two only while one
   carries; no healer holds the stack walk for a tank from 5 s before a wave to 6 s after.
 - *Cooldowns:* no clash with the holds before it. Lust, Army, Mirror Image and the summons
-  are held in phase one and the winters only; in phase two 416's rule alone decides.
+  are held in phase one and the winters only; in phase two 416's rule alone decides. The
+  shared burst gate saves its names for bosses, so a row of his own casts them on her
+  (`lk.burst`): the user wants no shared code changed for cooldowns on adds (409 a).
 - *Reader:* `reaper cover` and `valkyr split` judged the old rules, replaced by `reaper
   deaths` and the 414 and 416 lines; `--ahead` and `--aims` cover phase two and the waves.
 
@@ -309,6 +312,5 @@ of a hasted pair, not the timing.
    them for the wave? (a) Yes, if the next window misses the first wave's aim; (b) no.
    Recommend (a).
 
-**Shared code:** `BurstWindowStrategy.cpp` lists the Val'kyr among the adds personal damage
-cooldowns may go on; `raidobs/healing.py`'s `prediction_row` takes a phase's spans.
+**Shared code:** `raidobs/healing.py`'s `prediction_row` takes a phase's spans.
 `RaidPredictiveHealing` is unchanged, no bug found.

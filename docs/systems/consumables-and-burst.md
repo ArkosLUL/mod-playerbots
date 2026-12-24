@@ -71,8 +71,8 @@ before the portal until its branch held them off anything but the Brain.
   potion instead). The gate's hold is seconds, so Shadowfiend waits out its dwell there.
 - **Racials check no race**: `mod-racial-trait-swap` gives them to other races.
 - **A boss that wants one on an add anyway** casts it by a row of its own through `DoSpecificAction`
-  (Icehowl's daze, Thorim's giants, Auriaya's Sentries): vetoes multiply, so no rule lifts this one. That
-  call passes every multiplier, so the row checks the boss's own holds itself.
+  (Icehowl's daze, Thorim's giants, Auriaya's Sentries, the Lich King's Val'kyrs): vetoes multiply, so no
+  rule lifts this one. That call passes every multiplier, so the row checks the boss's own holds itself.
 
 Tinkers and offensive potions are Custom's addition to upstream's function, so the AQ40 and TBC raids
 using it hold them too.

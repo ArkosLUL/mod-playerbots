@@ -147,8 +147,8 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
     tank casts on an Infested member or the lowest other tank. Beacon refreshes and Infest shields go
     first; so does a non-tank at critical health (low if Infested), while the healer's own tank is
     healed.
-  - *Spikes* (`lk.spike`): every healer, above the shield blanket. A plague carrier gives only
-    instants, so its walk goes on.
+  - *Spikes* (`lk.spike`): every healer, above the shield blanket, but one on a Shadow Trap or Defile
+    run, which outranks the heal every tick. A plague carrier gives only instants, so its walk goes on.
   - *Saves* (`lk.save`): one at a time on a tank, 1.5 s apart, for a death the heals don't stop, a
     Frenzied Shambling on it, or 15 Plague Siphon stacks on the holder; only for a death in the
     first 10 s, and in phase two. Its weakest own button that covers the shortfall, else Pain
@@ -493,9 +493,11 @@ reads either state as missing 1 s after its last scan (`LateState`: platform or 
 - **Housekeeping** in the tick: the heroic buffs, a saved `rti` of cross or star reset to skull once
   per instance.
 - **Hooks**: lust in phase one, and in phase three once no Raging Spirit lives; damage cooldowns in
-  phase two only while a carrier is called, so none between waves or from 41% (`BurstWindowStrategy`
-  lists Val'kyrs as its adds, or their tank gate holds them on one); opener boss 36597,
+  phase two only while a carrier is called, so none between waves or from 41%; opener boss 36597,
   shadow and frost resistance.
+- **Cooldowns on a Val'kyr** (`lk.burst`): the shared burst gate saves its names for bosses, which she
+  isn't, so a row of their own casts them (`LichKingCooldowns.cpp`) by a DPS bot in reach of the Val'kyr
+  in `lk.focus`, Killing Spree only over floor.
 - **Skipped without the class**: no warlock bot, no soulstones or Circle return; no hunter bot, no
   Disengage; neither, no edge casters; no paladin bot with Divine Sacrifice ready, no Vile
   sacrifice.
@@ -1315,6 +1317,7 @@ raid), Raging Spirit melee at both, the Val'kyr drag and drops.
 | `lk.focus` | traced value, phase two | the Val'kyr every DPS bot is on, `0`; before plan decision 323 a Shambling |
 | `lk.ahead` | per tank healer, phases one and two | `cast <tank> by <attacker> size <hit> left <health % it would leave>`, then `through`, `let go` or `broken <tank>` |
 | `lk.spike` | per healer, phases one and two | `<tank> with <spell> in <ms to the killing hit> short <health it lacks>` |
+| `lk.burst` | per DPS bot | the cooldown its Val'kyr row cast |
 | `lk.save` | per tank, phases one and two | `death`, `frenzy` or `siphon` (phase two: only `death`), then `<spell> by <giver>` |
 | `lk.side` | traced value | `1` east, `2` west, `0` before phase three |
 | `lk.stand` | per bot | `opening`, `circle` (a warlock at the end place before the pull), `melee opening`, `holder <n>` (its outer stop, `slid` off a trap), `holder return` (up again, at the outer place), `addtank`, `addtank face` (past its Shamblings along `away`), `addtank reach` (to taunt range, forced), `addtank fetch` (to its far Shambling), `addtank pickup` (into its pickup spell's reach of the ghouls), `middle <n>` (its middle stop; `engage` at M2 while he engages, `circle` a warlock at M9 already, `wait` behind a step, `slid` off a trap), `cover <shambling>`, `winter group <n>`, `winter guard <n>`, `winter sphere`, `gap` (a spirit tank facing its pile out), `gap lead` (leading it in), `gap fetch` (to a Shambling it doesn't hold), `gap reach` (to taunt range), `spirit` (melee by a held spirit or leftover), `quake`, `none` |

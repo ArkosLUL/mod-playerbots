@@ -334,6 +334,7 @@ KEY_PHASES = {
     "lk.infeststop": frozenset({"one"}),
     "lk.pet": frozenset(WINTERS),
     "lk.focus": frozenset({"two"}),
+    "lk.burst": frozenset({"two"}),
     "lk.ahead": frozenset({"one", "two"}),
     "lk.spike": frozenset({"one", "two"}),
     "lk.save": frozenset({"one", "two"}),

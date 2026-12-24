@@ -86,6 +86,13 @@ void AddReaperTick(PredictiveHealing::Fight& fight, Player* tank, Creature* boss
     fight.casts.push_back({tank->GetGUID(), {boss->GetGUID(), inMs, hit - absorbed, false}});
 }
 
+bool RunsOnly(Player* healer)
+{
+    Position spot;
+    PlayerbotAI* healerAI = GET_PLAYERBOT_AI(healer);
+    return GetLkTrapWalk(healerAI, spot) || GetLkDefileWalk(healerAI, spot);
+}
+
 bool IsDying(Player* member)
 {
     uint32 const under = IsLkInfested(member) ? sPlayerbotAIConfig.LowHealth : sPlayerbotAIConfig.CriticalHealth;
@@ -136,7 +143,8 @@ void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
     for (Player* healer : LkHealerOrder(fight.members))
         fight.healers.push_back({healer, HealsTanks(st, healer) && !IsLkLateWalkDue(GET_PLAYERBOT_AI(healer))});
 
-    fight.busy = [&st](Player* healer) { return UnableToAct(healer) || st.cover.count(healer->GetGUID()); };
+    fight.busy = [&st](Player* healer)
+    { return UnableToAct(healer) || st.cover.count(healer->GetGUID()) || RunsOnly(healer); };
     fight.instantsOnly = [](Player* healer) { return HasPlague(healer); };
     fight.beaconFeed = [&st](Player* healer) { return LkBeaconFeed(st, healer); };
     fight.dying = &IsDying;

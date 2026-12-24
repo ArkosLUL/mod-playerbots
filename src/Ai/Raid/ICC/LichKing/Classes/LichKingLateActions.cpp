@@ -11,6 +11,7 @@
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "LichKingControl.h"
+#include "LichKingCooldowns.h"
 #include "LichKingFrostmourne.h"
 #include "LichKingState.h"
 #include "LichKingValkyrs.h"
@@ -19,8 +20,15 @@
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDefensive.h"
+#include "RaidObs.h"
+#include "Timer.h"
 
 using namespace IccLichKing;
+
+namespace
+{
+constexpr uint32 BURST_RETRY_MS = 15000;
+}
 
 bool IccLichKingDefileAction::Execute(Event /*event*/)
 {
@@ -108,6 +116,31 @@ bool IccLichKingEdgeCastAction::Execute(Event /*event*/)
 
     NoteLkEdgeCast(botAI);
     return true;
+}
+
+bool IccLichKingValkyrBurstAction::Execute(Event /*event*/)
+{
+    if (!IsLkValkyrBurstOpen(botAI))
+        return false;
+
+    uint32 const now = getMSTime();
+    for (char const* cooldown : LkValkyrCooldowns(bot))
+    {
+        auto const used = _usedMs.find(cooldown);
+        if (used != _usedMs.end() && getMSTimeDiff(used->second, now) < BURST_RETRY_MS)
+            continue;
+
+        if (IsLkValkyrCooldownHeld(botAI, cooldown) || !botAI->DoSpecificAction(cooldown, Event(), true))
+            continue;
+
+        _usedMs[cooldown] = now;
+        if (RaidObs::Active())
+            RaidObs::Note(bot, "lk.burst", cooldown);
+
+        return true;
+    }
+
+    return false;
 }
 
 bool IccLichKingVileSacrificeAction::Execute(Event /*event*/)
