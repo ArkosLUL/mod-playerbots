@@ -1,8 +1,9 @@
 # Malygos speed kill: an optional Phase 1
 
 The user (2026-12-22) is happy with the current Malygos strategy and wants a setting that swaps in
-another Phase 1 for a fast kill. **Status: plan only. Nothing is built; three questions below are open,
-and building and testing each need the user's go.**
+another Phase 1 for a fast kill. **Status:** the user ordered the build on 2026-12-24, after Banish on the
+sparks went into AzerothCore. Nothing is built; the build starts with the answers to the questions below. Its
+test window runs after the raid polish round of decision 409, never beside another boss's window.
 
 The user's idea: tank him at the centre, as far as possible from every Power Spark spawn. Hold damage
 cooldowns and Bloodlust until he is at 53% with at least three spark pools on one spot. Until then keep
@@ -23,13 +24,18 @@ Mechanics, layout and code names: [eye-of-eternity.md](../../raids/eye-of-eterni
 - **Pools multiply.** Each corpse casts its own 55849 (+50%, 8 yd, 60 s), and `SpellInfoCorrections.cpp`
   gives it `SPELL_ATTR3_DOT_STACKING_RULE`, so pools of different corpses run side by side (seen in 14 of
   30 pulls). Two make 2.25 times the damage, three 3.4, four 5.1.
-- **Banish does not work on a spark**, nor do Cyclone, Polymorph, Hex, Fear or any knockback
-  (`creature_immunities` -335 at 10, -336 at 25). Roots, snares, stuns, Freezing Trap and Death Grip do.
-  Cast in game on 2026-12-22, on GM Island, three times each on 30084 and 32187: Banish rank 2 and Fear
-  refused as immune, Entangling Roots and Hammer of Justice held the spark still, Death Grip pulled it,
-  Chains of Ice only slowed it. Freezing Trap was not cast.
-- **Entangling Roots** (53308): 27 s, 30 yd, 1.5 s cast, one target per druid, no diminishing returns on
-  creatures. It breaks after 2,652 damage in total, its own ticks included, so recast by about 18 s.
+- **Banish works on a spark** once the server has its fix (core `cf27b0149`, upstream PR 29158), which needs
+  the SQL imported (`ac-db-import`) and a restart; until then sparks refuse it. Rank 2 (18647): 1.5 s cast,
+  30 yd, 30 s, one target per warlock, no diminishing returns. A banished spark stands still and is immune to
+  everything, so area damage can't kill it and Death Grip can't pull it; at the end it walks on at once. A
+  second Banish by the same warlock ends the first one (`spell_warl_banish`), so a refresh must land after the
+  old one runs out, and a release on demand is one more cast. It still hands over its buff if he comes within
+  12 yd.
+- Roots, snares, stuns, Freezing Trap and Death Grip work too; Polymorph, Hex, Fear and knockbacks don't.
+  Entangling Roots (27 s) breaks after 2,652 damage, so not beside the raid.
+- **Death Grip and Chains of Ice by the same Death Knight land a median 0.5 s apart** (65 of 84 grips, window
+  202). The chained spark then drifts about 1 yd in 2 s, long enough for a Banish cast. A spark has 54,385
+  health at 25 and dies in 2-3 s.
 - **Sparks**: the first 10-15 s after he lands, then every 20-30 s, from one of four corners 94-107 yd out,
   6 yd/s straight at him, +50% damage and haste to him at 12 yd. A held spark lives until it is killed.
 - **Vortex**: 30 s after he lands, then 60 s after each Vortex landing. It lasts 14.5 s, delays the next
@@ -67,49 +73,57 @@ these characters. Phase 3 damage does not grow with gear and the burn does, so b
 one bot behaves differently. It runs at 10 and 25. Phase 2 and 3 stay as they are.
 
 **Places**, as offsets from the centre, the main tank's bearing being 0°. Every one lies on the flat inner
-floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners.
+floor (r 29 or less). `MALYGOS_LANDING_ANGLES` gives the four corners, which lie at ±45° and ±135°.
 
 | Who | Where | Why |
 |---|---|---|
 | Main tank | 23 yd, 45° off the line opposite his landing corner | he parks on the centre, exactly there after the first Vortex; no spark walks through the tank |
-| Melee, ranged but hunters | the pool spot, 16 yd, on one of the two rear corners (±135°) | behind him, out of the breath, 36 yd from the tank |
+| Pool spot: Death Knights, melee, warlocks, ranged but hunters | 180°, 16 yd | behind him, out of the breath, 4 yd outside his 12 yd; all four spark lines come within Death Grip's 31.5 yd of it |
 | Healers | on the tank's side of the pool spot | both in reach |
 | Hunters | 28 yd behind him until 50%, then the pool spot | their minimum range is gone once he hovers |
-| Off-tank, breath carriers, stray victims | the other rear corner, 25 yd | explosions clear of the raid |
-| Druid holding a spark | up to 6 yd behind the centre | Roots reach every bearing out to 30 yd |
+| Off-tank, breath carriers, stray victims | 90°, 25 yd | 29 yd off the pool spot, explosions clear of the raid |
 
 **Steps**
 
-1. **From the pull:** no Bloodlust, no damage cooldowns (question 1). Nobody attacks a held spark, pets and
-   area damage included.
-2. **Hold:** a druid roots each spark about 30 yd out, recasts by 18 s and always within 5 s before a
-   Vortex. Order: balance, restoration, an idle bear off-tank, feral. A second spark needs a second druid;
-   without one, Chains of Ice, then Freezing Trap or Frost Nova slow it.
-3. **First pool early.** A Death Knight grips once every 35 s and a pool lasts 60 s, so two of them can
-   stack three sparks only if the first dies about 35 s before the burn: when the second spark appears
-   (about 1:01), the first is released, gripped and killed on the pool spot. The second is held.
+1. **From the pull:** no Bloodlust, no damage cooldowns (question 1).
+2. **Collect** (question 4): each spark is gripped to the pool spot as soon as it is in reach, chained by the
+   same Death Knight, and banished there by a warlock whose cast starts with the grip. One warlock keeps one
+   spark: it starts the next Banish with about 1.3 s left on the old one, so that it lands right after the end,
+   Chains of Ice or Frost Nova holding the spark meanwhile. A spark from the two corners on the tank's side is
+   in reach for only 6 yd before his 12 yd (1 s of walking), and a grip has 35 s cooldown: when the grip isn't
+   ready or would come too late, a warlock banishes the spark where it walks, and the grip follows when that
+   Banish ends.
+3. **Through a Vortex:** a spark stands still while it lasts, but walks within 2 s of its end, with 4 yd to his
+   12. So every Banish is renewed before a Vortex if it would end during it or up to 3 s after.
 4. **Damage stops at 55%** for everyone but the main tank until step 5.
-5. **Release** the second and third spark when both are on the platform: one grip each, Chains of Ice and a
-   stun at once, everyone kills them on the pool spot. A spark must die more than 12 yd from him.
+5. **Release:** at 55% or less with three sparks held, or two and a third on its grip, the warlocks end their
+   Banishes in the same second and everyone kills the sparks where they stand.
 6. **Burn** at 53% or less with three pools: Bloodlust, cooldowns, potions, no threat brake.
 7. **After 50%:** ranged, hunters now included, stay in the pools and on him until he turns
    non-attackable. Then Phase 2 as today, with 20-30 s of the pools left for the adds.
 
-**Vortex rule:** the burn starts only if 50% can be reached before the next Vortex. These characters get to
-53% around 1:35-1:45, right before the second one at 1:48. Missing it, they hold the sparks through it,
-and burn with the fourth spark's pool, about 45 s later. Damage is paced so he never passes 50% early.
+**Vortex rule:** the release waits unless 50% can be reached before the next Vortex. Sparks come at about 0:12,
+1:01 and 1:26, the second Vortex at 1:48. Without cooldowns at the pull these characters are probably not at 53%
+by then, so the usual burn starts right after it, at about 2:05, with three or four sparks held and 60 s to the
+next. Damage is paced so he never passes 50% early.
 
-**When it cannot work:** without a Death Knight the normal Phase 1 runs even with the setting on. With one,
-or with no druid, the burn starts with two pools. If three are not down one minute after the second Vortex
-lands, it starts with what is there.
+**When it cannot work:** the normal Phase 1 runs even with the setting on when the raid has no living Death
+Knight or fewer than two warlocks (question 5). At 25 every test group has two or three Death Knights and three
+warlocks. At 10 all have three warlocks, but only group A a Death Knight, its off-tank, who then does the grips.
+If three sparks are not held one minute after the second Vortex lands, the burn starts with what is there.
 
 **Reuse:** `RaidBurstWindowMultiplier` (as OS, ToC and ICC do) for steps 1 and 6,
 `ResolveMalygosP1Hold` for the places, `PullPowerSparkAction` for grip and chains, `FindPowerSparkPool`,
 the threat brake's latch pattern for step 4.
 
-**Check before building:** whether Death Grip moves a rooted spark (else release first); how many druids and
-Death Knights the 10-man test groups have; how far a spark still walks at each end of a Vortex (about 5 s
-of the 14.5 looks free).
+**Prove early**, in the first pulls with the setting on: that a Banish started with the grip lands on the spark
+at the pool spot and not in its flight, that a renewed one lands after the old one's end and not on it, and how
+far a spark walks at each end of a Vortex.
+
+**Ruled out:** rooting sparks 30 yd out with druids (the plan before Banish worked: the raid's area damage breaks
+Roots near the pool spot, and each held spark would need its own grip at the burn, 35 s apart per Death Knight,
+so the first pool had to be spent early). Holding sparks on their own lines without a grip: the lines are 18 yd
+apart at 13 yd from him, so the pools would not overlap.
 
 ## Questions for the user
 
@@ -119,6 +133,10 @@ of the 14.5 looks free).
    Nexus Lords, with the pools still up.
 3. **Release the threat brake at 50% in the normal strategy too?** Recommended: yes. It adds up to about 4%
    before Phase 2 in the pulls it holds, about 15 s of Phase 3.
+4. **Collect the sparks early?** Grip each to the pool spot as it comes and banish it there, instead of holding
+   it far out and gripping at the end. Recommended: yes. Any number of sparks stacks with one Death Knight.
+5. **Raids without a Death Knight or with fewer than two warlocks:** normal Phase 1 even with the setting on.
+   Recommended: yes.
 
 ## Testing
 
