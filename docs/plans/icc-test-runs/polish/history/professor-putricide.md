@@ -3002,3 +3002,104 @@ raid (z 389.40), 26-35 yd south of him: hunters (4356.64, 3224.78),
 at run time within 42 yd of the centre.
 
 **Shared code:** none. **Questions:** State 1-2.
+
+## Round 37 (build `910f38ce5`, round 36's code; user-ordered)
+
+**Read:** `w204-professor-putricide-25h-job1.md`, `-25n-job2.md` (30 + 30
+pulls), `--guide`, `--catches`, `--steps` over every trace; decisions
+374-380; the core script.
+
+**Deaths:** 25H Expunged Gas 301 (18 pulls), his melee 129, Eruption 101,
+Mutated Plague 47, Transformation 39, Bloat 31, Unbound Plague 19, Slime
+Puddle 9; 25N his melee 68, Mutated Slime 27, Mutated Plague 26, Expunged
+Gas 14.
+
+**Verdict on round 36** (`0da797d16` in brackets):
+- 365: the 80% transition's first 50 s killed 186 (259): holds.
+- Pet hold: first target no tank in 10 pulls (51): holds; players taking
+  him over 3 pulls fired its back-out, the margin 3 to 5 yd (now 374's).
+- 361: moving 18% (25N) and 29% (25H), 90 and 138 yd a minute (30, 38; 135,
+  172); 362 reach 83% and 84.5% (57, 62): moved, not done.
+- 360: no add at a transition 25N 6 (13), 25H 17 (19).
+- 364: failed. First damage 5.6 s as before; the readiness waited for
+  blessings, so the raid stood at the entrance in 29 of 60. No other
+  back-out fired (Mutated Slime 27, bomb and goo deaths 18).
+- Clean: 25N A 9, B 7, C 9; 25H A 2, B 2, C 4.
+
+**From the core script:** nothing hits the raid as a whole in the first
+10 s (State). Two slimes at 6 yd: the stand ends within 200 ms of the first
+one's landing and 6 yd take 1-1.3 s, so about one tick of each (25H 14k,
+25N 11k), fanning over the open half to places 10.75 yd off, 13.75 off the
+saved one.
+
+**Built, all seven, at every difficulty:**
+1. **374** `UpdateOpeningReady` (`PutricideTick.cpp:317`): no blessing wait.
+   `UpdateOpeningStand` (`PutricideStands.cpp:1133`): W for all, 0.3 yd.
+   `UpdateSpot` (:889): `pp.wall` to the first slime, 16 s at most.
+2. **375** `UpdateReserve` (`PutricideAbomination.cpp:266`), `Edible` (:65).
+   On normal the last eats start at the 37% gate: Tear Gas stuns the rider.
+   The driver keeps the ride through the heroic 35% transition.
+3. **376** `UpdateHold` (`PutricideStands.cpp:339`).
+4. **377** `AtPpTable` (`PutricideState.cpp:156`): to his table once he
+   drinks or fights again; the pre-stack is gone.
+5. **378** `PutricideKite.cpp`: `PlanRoute` (:326), `HoldsHere` (:439),
+   for a slowed cloud only: an unslowed one's kiter has its casts cut. In a
+   slowed catch the old code held from a 49 yd gap to 19, then `locked`.
+6. **379** `PutricideRound.cpp`, `RoundHold` (`PutricideStands.cpp:465`),
+   `LeavesStraight` (`PutricideDodge.cpp:79`).
+7. **380** `PlagueBounces`, the group and its slots are gone; the pass line
+   runs in P3 (the decision's assumption).
+8. **345**: the third warlock is always the Affliction one, channelling Ritual
+   of Souls: the duty asked `CanCastSpell`, false while it channels or walks
+   (`GetPpCirclePrepull`, `PutricideStands.cpp:1049`). Not the pet hold.
+
+**`--guide`, `910f38ce5` value (25H; 25N) and aim:**
+
+| Line | Was | Aim |
+|---|---|---|
+| 374 on W at the pull, then to the first slime | 0 of 23; 0 of 24, 0% | all, 90%+ |
+| 374 Disengage, Blink before it | 0; 0 (nobody near him) | 0 |
+| 374 first slimes off W | 43.5, 50; 43, 46 yd | 8 at most |
+| 364 first damage | 5.6; 5.65 s | 4.5 |
+| Tank first (fails) | 4; 6 | 0 |
+| 375 wall slime alive to 35% | 0 of 30; 0 of 30 | all |
+| 375 picks under 45 energy, a pull | 2 of 8; 0 of 4 | 0 |
+| 376 within 12 yd of (4388, 3213) | 0%, 39 yd off; 0%, 38 | 50%+ |
+| 342 melee in a slime | 4%; 8% | 5% at most |
+| 377 raid from his table at 35% | 12 yd | 20+ |
+| 378 catches, their dead | 28, 302 (15 unslowed); 2, 17 | 0 |
+| 378 chases with no turn back | 78%; 86% | 80%+ a pull |
+| 379 turns; bot-seconds in streaks | 244, 121; 326, 159 | 40 s a pull |
+| 380 P3 length; raid damage a second | 91 s, 117k; 102 s, 178k | shorter |
+| 380 Unbound Plague deaths | 19, 3 pulls in P3 | 0 in P3 |
+| 345 circle (fails) | 20; 27 | 0 |
+
+**Next window should show** the aims above, 25H Ooze Eruption at most 101,
+Expunged Gas under 150, 25H clean 12+, 25N 25+.
+
+**Retunes and back-outs** (lane numbers):
+- Saved slime bitten from 7.5 to 5 yd: bite to 9 if the energy line fails
+  over 10 25H pulls with it alive; cap 20 to 15 if Slime Puddle passes 30
+  (25H 9) or 25N Mutated Slime 50 (27).
+- Hold gap 3.5 yd off its edge: to 6 if 342 fails over 15 pulls.
+- 376: 25H Eruption over 150 with the ooze's first eruption under 10 s: hold
+  him 10 yd toward the centre.
+- Opening margin 5 yd: 7 if a player but a tank is first in over 3 pulls,
+  with 345's circle spot 2 yd farther off: it lies 30 yd from him, and 23 of
+  aggro plus 7 would pin warlocks there.
+- Kite hold from 24 yd, kept to 16: both up 4 if slowed catches pass 10.
+- 380: Unbound Plague deaths in P3 over 10: receivers from the 6th second.
+- Kite planner cost: 12 legs, 24 routes; halve the beam if the map update
+  slows.
+
+**Navprobe before merge** (z 389.40; W done): the green spawn (4388, 3213)
+with stands 9.1 yd round it; hold points on the line from W, (4394.7, 3224.2)
+by a 5 yd slime, (4392.1, 3219.9) by a 10 yd one; tank and melee there
+(4402.5, 3219.5), (4386.9, 3228.9); places by W, (4390, 3225), (4404, 3222),
+(4390, 3240). All others derive at run time on `OnPpFloor`
+(`PutricideCommon.cpp:48`): 42 yd of the centre, or 20 of W half a yard
+inside its wall line.
+
+**Not changed:** `RedirectRunning` (shared `RaidOpener.cpp`) frees a rogue
+from the opener hold for Tricks on anyone, 33 of 60 pulls. **Shared code:**
+none; the ICC README's key list. **Questions:** none.

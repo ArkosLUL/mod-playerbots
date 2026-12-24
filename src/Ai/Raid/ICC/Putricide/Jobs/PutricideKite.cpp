@@ -19,9 +19,9 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
-#include "PutricideStack.h"
 #include "PutricideState.h"
 #include "Spell.h"
+#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -32,7 +32,8 @@ namespace IccPutricide
 {
 namespace
 {
-constexpr float KITE_BOOST_YD = 8.0f;
+constexpr float KITE_BOOST_YD = 12.0f;
+constexpr int32 KITE_BOOST_PCT = 40;
 constexpr float KITE_SAFE_GAP = 16.0f;
 constexpr float KITE_THIN_GAP = 12.0f;
 constexpr float KITE_WIDE_GAP = 24.0f;
@@ -58,6 +59,7 @@ constexpr float ROUTE_INWARD = 5.0f;
 constexpr float ROUTE_COVER_SECS = 5.0f;
 constexpr float ROUTE_COST_SLACK = 1.0f;
 constexpr float ROUTE_GAP_SLACK = 2.0f;
+constexpr float ROUTE_LATER_SECS = 1.0f;
 constexpr uint32 ROUTE_REPLAN_MS = 400;
 constexpr float FOREVER = std::numeric_limits<float>::max();
 
@@ -67,17 +69,19 @@ constexpr float BURST_MARGIN = 1.5f;
 constexpr uint32 BOMB_BURST_MS = 10000;
 constexpr float SLIME_COST = 2.0f;
 constexpr float GAS_COST = 3.0f;
-constexpr float ERUPTION_COST = 1.0f;
+constexpr float ERUPTION_COST = 4.0f;
 constexpr float BLAST_COST = 6.0f;
 constexpr float GOO_COST = 3.0f;
 constexpr float THIN_COST = 6.0f;
 constexpr float CAUGHT_COST = 12.0f;
 constexpr float THIN_YARD_COST = 0.5f;
-constexpr float CAUGHT_YARD_COST = 2.0f;
+constexpr float CAUGHT_SECOND_COST = 2.0f;
+constexpr float TOWARD_COST = 6.0f;
+constexpr float TOWARD_COS = 0.5f;
+constexpr float TOWARD_GAP = 30.0f;
 constexpr float WIDE_YARD_GAIN = 0.3f;
 constexpr float TURN_COST = 0.25f;
 constexpr float HEALER_YARD_COST = 0.01f;
-constexpr float STACK_YARD_COST = 0.1f;
 constexpr float REACH_YARDS_MAX = 20.0f;
 
 struct CloudPace
@@ -104,9 +108,10 @@ struct Chase
     std::vector<Danger> dangers;
     std::vector<Position> reach;
     float reachYd = 0.0f;
-    float reachCost = HEALER_YARD_COST;
     bool reachTwo = false;
     float speed = 0.0f;
+    float boosted = 0.0f;
+    float boostSecs = 0.0f;
     float horizon = 0.0f;
 };
 
@@ -116,6 +121,7 @@ struct Run
     Position cloud;
     float secs = 0.0f;
     float minGap = FOREVER;
+    float caughtSecs = FOREVER;
     float cost = 0.0f;
     float soft = 0.0f;
     float score = 0.0f;
@@ -195,14 +201,22 @@ std::vector<Danger> DangersFor(PpState const& st, Player* bot)
             dangers.push_back({goo.at, PP_GOO_RADIUS + BURST_MARGIN, 0.0f, leftMs / 1000.0f, FOREVER, GOO_COST});
     }
 
-    if (!InHeroicTransition(st))
-        for (Add const& ooze : st.oozes)
-            if (ooze.victim != bot->GetGUID())
-                if (Player* victim = MemberOf(bot, ooze.victim))
-                    dangers.push_back(
-                        {victim->GetPosition(), KITE_ERUPTION_CLEAR, 0.0f, -1.0f, FOREVER, ERUPTION_COST});
+    for (Add const& ooze : st.oozes)
+        if (ooze.victim != bot->GetGUID())
+            if (Player* victim = MemberOf(bot, ooze.victim))
+                dangers.push_back({victim->GetPosition(), KITE_ERUPTION_CLEAR, 0.0f, -1.0f, FOREVER, ERUPTION_COST});
 
     return dangers;
+}
+
+float BoostSecs(Player* bot)
+{
+    int32 leftMs = 0;
+    for (AuraEffect const* effect : bot->GetAuraEffectsByType(SPELL_AURA_MOD_INCREASE_SPEED))
+        if (effect->GetAmount() >= KITE_BOOST_PCT)
+            leftMs = std::max(leftMs, effect->GetBase()->GetDuration());
+
+    return leftMs / 1000.0f;
 }
 
 Chase ChaseFor(PpState const& st, Player* bot, Creature* cloud)
@@ -210,18 +224,11 @@ Chase ChaseFor(PpState const& st, Player* bot, Creature* cloud)
     Chase chase;
     chase.pace = PaceOf(st, cloud);
     chase.dangers = DangersFor(st, bot);
-    chase.speed = std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN));
+    chase.boosted = std::max(KITE_MIN_SPEED, bot->GetSpeed(MOVE_RUN));
+    chase.boostSecs = BoostSecs(bot);
+    chase.speed = chase.boostSecs > 0.0f ? std::min(chase.boosted, baseMoveSpeed[MOVE_RUN]) : chase.boosted;
     Add const* add = CloudAdd(st, cloud);
     chase.horizon = std::max<uint8>(add ? add->stacks : 1, 1) * CLOUD_BLOAT_STACK_SECS;
-    Player* stacked = InHeroicTransition(st) ? StackVictim(st, bot) : nullptr;
-    if (stacked && stacked != bot)
-    {
-        chase.reach.push_back(stacked->GetPosition());
-        chase.reachYd = ERUPTION_RADIUS;
-        chase.reachCost = STACK_YARD_COST;
-        return chase;
-    }
-
     chase.reachYd = sPlayerbotAIConfig.HealDistance - KITE_HEAL_MARGIN;
     for (Player* member : MembersOnMap(bot))
         if (member != bot && member->IsAlive() && IcecrownHelpers::IsHealer(member))
@@ -262,6 +269,9 @@ void Step(Chase const& chase, Run& run, Position const& to, float secs)
     run.cloud.Relocate(run.cloud.GetPositionX() + (to.GetPositionX() - run.cloud.GetPositionX()) * share,
                        run.cloud.GetPositionY() + (to.GetPositionY() - run.cloud.GetPositionY()) * share);
     run.minGap = std::min(run.minGap, gap - gap * share);
+    if (run.minGap < KITE_THIN_GAP)
+        run.caughtSecs = std::min(run.caughtSecs, after);
+
     for (Danger const& danger : chase.dangers)
     {
         float const distance = danger.at.GetExactDist2d(to);
@@ -285,26 +295,35 @@ void RunLeg(Chase const& chase, Run& run, Position const& to)
     if (length < 0.1f)
         return;
 
+    float const dx = (to.GetPositionX() - from.GetPositionX()) / length;
+    float const dy = (to.GetPositionY() - from.GetPositionY()) / length;
+    float const gap = run.cloud.GetExactDist2d(from);
+    if (gap > 0.1f && gap < TOWARD_GAP)
+    {
+        float const cloudCos = (dx * (run.cloud.GetPositionX() - from.GetPositionX()) +
+                                dy * (run.cloud.GetPositionY() - from.GetPositionY())) /
+                               gap;
+        run.cost += TOWARD_COST * std::max(0.0f, cloudCos - TOWARD_COS) / (1.0f - TOWARD_COS);
+    }
+
     for (uint8 sample = 1; sample <= ROUTE_SAMPLES; ++sample)
     {
         float const share = static_cast<float>(sample) / ROUTE_SAMPLES;
         Step(chase, run,
              Position(from.GetPositionX() + (to.GetPositionX() - from.GetPositionX()) * share,
                       from.GetPositionY() + (to.GetPositionY() - from.GetPositionY()) * share, to.GetPositionZ()),
-             length / chase.speed / ROUTE_SAMPLES);
+             length / (run.secs < chase.boostSecs ? chase.boosted : chase.speed) / ROUTE_SAMPLES);
     }
 
-    float const dx = (to.GetPositionX() - from.GetPositionX()) / length;
-    float const dy = (to.GetPositionY() - from.GetPositionY()) / length;
     if (run.dx != 0.0f || run.dy != 0.0f)
         run.soft += TURN_COST * std::acos(std::clamp(dx * run.dx + dy * run.dy, -1.0f, 1.0f));
 
-    run.soft += chase.reachCost * ReachExcess(chase, to);
+    run.soft += HEALER_YARD_COST * ReachExcess(chase, to);
     run.dx = dx;
     run.dy = dy;
 }
 
-float Score(Run const& run)
+float Score(Chase const& chase, Run const& run)
 {
     float score = run.cost + run.soft;
     if (run.minGap >= KITE_SAFE_GAP)
@@ -312,7 +331,7 @@ float Score(Run const& run)
     else if (run.minGap >= KITE_THIN_GAP)
         score += THIN_COST + THIN_YARD_COST * (KITE_SAFE_GAP - run.minGap);
     else
-        score += CAUGHT_COST + CAUGHT_YARD_COST * (KITE_THIN_GAP - run.minGap);
+        score += CAUGHT_COST + CAUGHT_SECOND_COST * std::max(0.0f, chase.horizon - run.caughtSecs);
 
     return score;
 }
@@ -344,7 +363,7 @@ bool PlanRoute(Chase const& chase, Run const& start, KiteRoute& route, Run& best
                 Run run = runs[index];
                 run.before = index;
                 RunLeg(chase, run, to);
-                run.score = Score(run);
+                run.score = Score(chase, run);
                 next.push_back(run);
             }
 
@@ -400,6 +419,22 @@ bool RouteKept(Chase const& chase, Run const& start, KiteRoute const& route)
     Run const run = Follow(chase, start, route.legs);
     return run.secs >= std::min(chase.horizon, ROUTE_COVER_SECS) && run.cost <= route.cost + ROUTE_COST_SLACK &&
            (run.minGap >= KITE_SAFE_GAP || run.minGap >= route.minGap - ROUTE_GAP_SLACK);
+}
+
+bool ReplanDue(KiteRoute const& route)
+{
+    return !route.plannedMs || getMSTimeDiff(route.plannedMs, getMSTime()) >= ROUTE_REPLAN_MS;
+}
+
+bool Safer(Run const& run, Run const& than)
+{
+    if (run.minGap >= KITE_SAFE_GAP)
+        return than.minGap < KITE_SAFE_GAP;
+
+    if (run.minGap >= KITE_THIN_GAP)
+        return run.minGap >= than.minGap + ROUTE_GAP_SLACK;
+
+    return run.caughtSecs > than.caughtSecs + ROUTE_LATER_SECS;
 }
 
 bool Clean(Run const& run, float gap) { return run.minGap >= gap && run.cost <= 0.0f; }
@@ -459,7 +494,7 @@ bool HoldsHere(Chase const& chase, Player* bot, Run const& start, KiteRoute& rou
     if (!route.legs.empty() && Clean(Follow(chase, idle, route.legs), KITE_SAFE_GAP) && RouteKept(chase, idle, route))
         return excess <= 0.0f || ReachExcess(chase, route.legs.front()) >= excess;
 
-    if (route.plannedMs && getMSTimeDiff(route.plannedMs, getMSTime()) < ROUTE_REPLAN_MS)
+    if (!ReplanDue(route))
         return false;
 
     KiteRoute planned;
@@ -483,6 +518,13 @@ bool IsPpKiter(PlayerbotAI* botAI)
 {
     PpState const* st = LiveState(botAI);
     return st && KiteCloud(*st, botAI->GetBot()) != nullptr;
+}
+
+bool IsPpSpreeHeld(PlayerbotAI* botAI)
+{
+    PpState const* st = LiveState(botAI);
+    return st && (KiteCloud(*st, botAI->GetBot()) ||
+                  std::any_of(st->clouds.begin(), st->clouds.end(), &CloudRepicking));
 }
 
 char const* GetPpKiteBoost(PlayerbotAI* botAI)
@@ -537,16 +579,31 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch, KiteR
         return true;
     }
 
-    Run best;
-    if (!RouteKept(chase, start, route) && !PlanRoute(chase, start, route, best))
+    Run ahead = Follow(chase, start, route.legs);
+    if (!RouteKept(chase, start, route))
     {
-        branch = "none";
-        return false;
+        if (!PlanRoute(chase, start, route, ahead))
+        {
+            branch = "none";
+            return false;
+        }
+    }
+    else if (ahead.minGap < KITE_SAFE_GAP && ReplanDue(route))
+    {
+        KiteRoute planned;
+        planned.cloud = route.cloud;
+        Run best;
+        route.plannedMs = getMSTime();
+        if (PlanRoute(chase, start, planned, best) && Safer(best, ahead))
+        {
+            route = planned;
+            ahead = best;
+        }
     }
 
     route.holding = false;
     spot = route.legs.front();
-    branch = route.minGap >= KITE_SAFE_GAP ? "route" : "thin";
+    branch = ahead.minGap >= KITE_SAFE_GAP ? "route" : "thin";
     return true;
 }
 
@@ -559,8 +616,13 @@ bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot)
         return false;
 
     KiteRoute const route = StoredRoute(*st, bot, cloud);
-    return !route.legs.empty() && route.legs.front().GetExactDist2d(spot) < 0.5f &&
-           RouteKept(ChaseFor(*st, bot, cloud), StartRun(bot, cloud, route), route);
+    if (route.legs.empty() || route.legs.front().GetExactDist2d(spot) >= 0.5f)
+        return false;
+
+    Chase const chase = ChaseFor(*st, bot, cloud);
+    Run const start = StartRun(bot, cloud, route);
+    return RouteKept(chase, start, route) &&
+           (!ReplanDue(route) || Follow(chase, start, route.legs).minGap >= KITE_SAFE_GAP);
 }
 
 int32 PpKiterCastSlackMs(PpState const& st, Player* kiter)

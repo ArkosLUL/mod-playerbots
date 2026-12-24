@@ -93,10 +93,11 @@ bool IccPutricideWalkAction::WalkTo(Position const& spot, MovementPriority prior
 
     walkSpot = spot;
     walking = true;
-    walkIssuedMs = now;
     bool const moved = MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false,
                               false, false, false, priority, false, backwards);
-    if (!moved && lowered)
+    if (moved)
+        walkIssuedMs = now;
+    else if (lowered)
         last.priority = booked;
 
     return moved;
@@ -294,12 +295,12 @@ bool IccPutricidePlagueAction::Execute(Event /*event*/)
         return false;
     }
 
-    spot = PpRoundPoint(botAI, spot, round);
-    if (Position const* inFlight = WalkInFlight())
-        if (inFlight->GetExactDist2d(spot) <= FOLLOW_REAIM)
-            return true;
-
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
+    spot = PpRoundPoint(botAI, spot, round, false);
+    Position const* inFlight = WalkInFlight();
+    bool const walks = (inFlight && inFlight->GetExactDist2d(spot) <= FOLLOW_REAIM) ||
+                       WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, true);
+    NotePpWade(botAI, walks && round.wading);
+    return walks;
 }
 
 bool IccPutricideStackAction::Execute(Event /*event*/)
@@ -507,12 +508,21 @@ bool IccPutricideStandAction::Execute(Event /*event*/)
         return false;
     }
 
-    spot = PpRoundPoint(botAI, spot, round);
-    if (Position const* inFlight = WalkInFlight())
-        if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
-            return true;
+    spot = PpRoundPoint(botAI, spot, round, true);
+    if (round.waiting)
+    {
+        if (WalkInFlight())
+            bot->StopMoving();
 
-    return WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, false, IsPpDragBackwards(botAI, spot));
+        DropWalk();
+        return false;
+    }
+
+    Position const* inFlight = WalkInFlight();
+    bool const walks = (inFlight && inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE) ||
+                       WalkTo(spot, MovementPriority::MOVEMENT_COMBAT, false, IsPpDragBackwards(botAI, spot));
+    NotePpWade(botAI, walks && round.wading);
+    return walks;
 }
 
 bool IccPutricideKiteBoostAction::Execute(Event /*event*/) { return UsePpKiteBoost(botAI); }

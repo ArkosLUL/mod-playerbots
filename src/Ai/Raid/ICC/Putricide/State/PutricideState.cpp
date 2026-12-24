@@ -28,6 +28,7 @@ constexpr uint8 CLOUD_BLOAT_STACKS = 10;
 constexpr int32 CLOUD_BLOAT_TICK_MS = 2000;
 constexpr uint32 STATE_STALE_MS = 1000;
 constexpr uint32 PHASE3_CROSS_MS = 3000;
+constexpr uint32 WADE_HELD_MS = 1500;
 
 PpState* LiveFind(PlayerbotAI* botAI)
 {
@@ -57,6 +58,25 @@ void CommitPpKiteRoute(PlayerbotAI* botAI, KiteRoute const& route)
 {
     if (PpState* st = LiveFind(botAI))
         st->kiteRoutes[botAI->GetBot()->GetGUID()] = route;
+}
+
+void NotePpWade(PlayerbotAI* botAI, bool wading)
+{
+    Player* bot = botAI->GetBot();
+    PpState* st = LiveFind(botAI);
+    if (!st || (!wading && !st->wadeMs.erase(bot->GetGUID())))
+        return;
+
+    if (wading)
+        st->wadeMs[bot->GetGUID()] = getMSTime();
+
+    NoteDerived(bot, "pp.wade", wading ? "1" : "0");
+}
+
+bool IsPpWading(PpState const& st, Player* bot)
+{
+    auto const since = st.wadeMs.find(bot->GetGUID());
+    return since != st.wadeMs.end() && getMSTimeDiff(since->second, getMSTime()) < WADE_HELD_MS;
 }
 
 void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit)
