@@ -124,6 +124,7 @@ gets it, a human inside counts for the inside.
 - One paladin a realm holds the resistance aura, fire outside and shadow inside (`hal.aura`). The shared
   `RaidResistAura`, opener and cover helpers know one realm only, so Halion deals his own.
 - Each bot has one planned walk (`hal.walk`), written by the tick. **A bot in a cast gets no tick**, so
+- Druid tanks keep bear form: between two targets their class strategy would shift them out.
   any other bot's tick plans for it and interrupts the cast when it would run past the time the walk can
   wait (`HurryCasters`).
 - `PartyMemberToHeal` offers members of the other realm. `rs halion realm heal` finds the healer a target

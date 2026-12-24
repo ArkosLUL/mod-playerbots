@@ -70,6 +70,7 @@ void DefineHalion(EncounterBuilder& e)
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "frost resistance aura"});
     e.Block("rs halion lust hold", Role::Any, &IsHalionLustHeld, 0, {"heroism", "bloodlust"});
     e.Block("rs halion cover hold", Role::Any, &IsHalionCoverHeld, 0, RaidCoverClassNodes());
+    e.Block("rs halion tank form", Role::Tank, &IsHalionMovementOwned, 0, {"caster form"});
     e.Block("rs halion tank defensive hold", Role::Tank, &IsHalionTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.Tick(&TickHalion);

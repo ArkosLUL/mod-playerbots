@@ -158,7 +158,8 @@ char const* ExternalSpell(Player* helper, Player* tank)
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
         if (info && !helper->GetSpellHistory()->HasCooldown(spellId) &&
             helper->IsWithinCombatRange(tank, helper->GetSpellMaxRangeForTarget(tank, info)) &&
-            helper->IsWithinLOSInMap(tank) && ai->CanCastSpell(spellId, tank))
+            static_cast<int32>(helper->GetPower(POWER_MANA)) >= info->CalcPowerCost(helper, info->GetSchoolMask()) &&
+            helper->IsWithinLOSInMap(tank))
             return name;
     }
 

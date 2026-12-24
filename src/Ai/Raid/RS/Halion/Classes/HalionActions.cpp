@@ -206,7 +206,7 @@ bool RsHalionExternalAction::Execute(Event /*event*/)
 {
     std::string spell;
     Player* tank = GetHalionExternalTarget(botAI, spell);
-    return tank && botAI->CastSpell(spell, tank);
+    return tank && botAI->CanCastSpell(spell, tank) && botAI->CastSpell(spell, tank);
 }
 
 bool RsHalionPreHealAction::Execute(Event /*event*/)
