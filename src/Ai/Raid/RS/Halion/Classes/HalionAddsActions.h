@@ -1,0 +1,30 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_RSHALIONADDSACTIONS_H
+#define PLAYERBOTS_RSHALIONADDSACTIONS_H
+
+#include "AttackAction.h"
+
+class RsHalionAddsAction : public AttackAction
+{
+public:
+    static constexpr char const* Name = "rs halion adds";
+
+    RsHalionAddsAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class RsHalionAddTankAction : public AttackAction
+{
+public:
+    static constexpr char const* Name = "rs halion add tank";
+
+    RsHalionAddTankAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+#endif
