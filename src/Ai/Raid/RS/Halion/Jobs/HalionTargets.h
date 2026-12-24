@@ -4,14 +4,16 @@
  * or (at your option) any later version.
  */
 
-#include "HalionAddsActions.h"
+#ifndef PLAYERBOTS_RSHALIONTARGETS_H
+#define PLAYERBOTS_RSHALIONTARGETS_H
 
-bool RsHalionAddsAction::Execute(Event /*event*/)
+class PlayerbotAI;
+class Unit;
+
+namespace RsHalion
 {
-    return false;
+Unit* GetHalionTarget(PlayerbotAI* botAI);
+bool IsHalionTargetOwned(PlayerbotAI* botAI);
 }
 
-bool RsHalionAddTankAction::Execute(Event /*event*/)
-{
-    return false;
-}
+#endif

@@ -7,25 +7,11 @@
 #include "Halion.h"
 
 #include "Creature.h"
-#include "HalionPhysical.h"
 #include "HalionState.h"
 #include "RSData.h"
 
 namespace RsHalion
 {
-namespace
-{
-MeteorTarget MeteorTargetOf(Creature* mark)
-{
-    if (mark->GetExactDist2d(RS_HALION_TANK_POSITION.GetPositionX(), RS_HALION_TANK_POSITION.GetPositionY()) <= 10.0f)
-        return MeteorTarget::TankHome;
-    if (mark->GetExactDist2d(RS_HALION_TANK_METEOR_SPOT.GetPositionX(), RS_HALION_TANK_METEOR_SPOT.GetPositionY()) <=
-        10.0f)
-        return MeteorTarget::TankEscape;
-    return MeteorTarget::Raid;
-}
-}
-
 void OnHalionCreatureUpdate(Creature* creature)
 {
     if (!creature->IsAlive())
@@ -34,13 +20,16 @@ void OnHalionCreatureUpdate(Creature* creature)
     switch (creature->GetEntry())
     {
         case NPC_METEOR_STRIKE_MARK:
-            OnMeteorMark(creature, MeteorTargetOf(creature));
-            break;
+        case NPC_METEOR_STRIKE_FLAME:
+        case NPC_COMBUSTION:
+        case NPC_CONSUMPTION:
         case NPC_LIVING_INFERNO:
         case NPC_LIVING_EMBER:
-            OnAddAlive(creature);
+            OnHalionSighting(creature);
             break;
         default:
+            if (creature->GetEntry() >= NPC_METEOR_STRIKE_ARM_FIRST && creature->GetEntry() <= NPC_METEOR_STRIKE_ARM_LAST)
+                OnHalionSighting(creature);
             break;
     }
 }

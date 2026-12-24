@@ -7,22 +7,53 @@
 #ifndef PLAYERBOTS_RSHALIONCOMMON_H
 #define PLAYERBOTS_RSHALIONCOMMON_H
 
-class Group;
+#include <string>
+#include <vector>
+
+#include "HalionPlan.h"
+#include "HalionState.h"
+#include "ObjectGuid.h"
+#include "Position.h"
+
+class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
+class WorldObject;
 
 namespace RsHalion
 {
-bool RsHalionEngaged(PlayerbotAI* botAI);
-bool RsHalionInTwilight(Player* bot);
-Unit* RsHalionTwilightBoss(PlayerbotAI* botAI);
-Unit* RsHalionAnyPhysicalBoss(PlayerbotAI* botAI);
-bool RsHalionIsPhase3(PlayerbotAI* botAI);
+inline constexpr float HALION_FLOOR = 72.9f;
 
-Player* RsHalionPickTank(Group* group, bool (*filter)(Player* member));
-Player* RsHalionTwilightTank(PlayerbotAI* botAI);
-Player* RsHalionBossTank(PlayerbotAI* botAI);
+bool IsDutyBot(Player* player);
+bool IsTankPlayer(Player* player);
+bool IsHealer(Player* player);
+bool IsHeroicRaid(Player* bot);
+RsHalionPlan::RaidSize SizeOf(Player* bot);
+
+Point At(WorldObject const* object);
+Position Spot(Point point);
+float RunSpeed(Player* player);
+
+HalionRealm RealmOf(Unit const* unit);
+bool HasCombustion(Unit const* unit);
+bool HasConsumption(Unit const* unit);
+
+std::vector<Player*> MembersOf(Player* bot);
+std::vector<Player*> LivingIn(std::vector<Player*> const& members, HalionRealm realm);
+Player* PlayerOf(Player* bot, ObjectGuid guid);
+Creature* UnitOf(Player* bot, ObjectGuid guid);
+
+HalionState const* LiveState(PlayerbotAI* botAI);
+HalionDragon const& DragonIn(HalionState const& state, HalionRealm realm);
+Creature* DragonUnit(HalionState const& state, Player* bot);
+Duty DutyOf(HalionState const& state, Player const* player);
+Player* HolderOf(HalionState const& state, Player* bot, Duty job);
+
+Cutter CutterNow(HalionState const& state, uint32 now);
+RsHalionPlan::Volley VolleyOf(HalionState const& state, uint32 now);
+
+void NoteDerived(Player* bot, char const* key, std::string const& value);
 }
 
 #endif

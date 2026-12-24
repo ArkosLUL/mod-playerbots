@@ -6,183 +6,180 @@
 
 #include "HalionCommon.h"
 
+#include <algorithm>
+#include <iterator>
+
+#include "Creature.h"
 #include "Group.h"
-#include "HalionState.h"
+#include "Map.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RSData.h"
-#include "RSShared.h"
+#include "RaidDifficulty.h"
+#include "RaidObs.h"
 #include "Timer.h"
 
 namespace RsHalion
 {
 namespace
 {
-Unit* RsHalionFindBoss(PlayerbotAI* botAI, std::string const& name, uint32 entry)
-{
-    Unit* boss = botAI->GetAiObjectContext()->GetValue<Unit*>("find target", name)->Get();
-    if (boss && boss->IsAlive() && boss->GetEntry() == entry)
-        return boss;
+constexpr uint32 FIRST_VOLLEY_MS = 21000;
+constexpr uint32 VOLLEY_EVERY_MS = 29000;
+constexpr float VOLLEY_LASTS = 9.0f;
+constexpr float NO_VOLLEY = 60.0f;
+constexpr uint32 VICTIM_GONE_MS = 2000;
 
-    return RsFindTarget(botAI, [entry](Unit* unit) { return unit->GetEntry() == entry; });
+bool InSameInstance(Player* bot, Player* member)
+{
+    return member && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
+           member->GetInstanceId() == bot->GetInstanceId();
+}
 }
 
-struct TankMemo
+bool IsDutyBot(Player* player) { return player && GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
+
+bool IsTankPlayer(Player* player)
 {
-    uint32 instanceId = 0;
-    ObjectGuid group;
-    uint32 ms = 0;
-    ObjectGuid tank;
-};
-
-Player* MemoTank(PlayerbotAI* botAI, TankMemo& memo, Player* (*find)(PlayerbotAI* botAI))
-{
-    Player* self = botAI->GetBot();
-    Group* group = self->GetGroup();
-    if (!group)
-        return find(botAI);
-
-    uint32 const now = getMSTime();
-    if (memo.ms == now && memo.instanceId == self->GetInstanceId() && memo.group == group->GetGUID())
-    {
-        if (memo.tank.IsEmpty())
-            return nullptr;
-        if (Player* cached = botAI->GetPlayer(memo.tank); cached && cached->IsAlive())
-            return cached;
-    }
-
-    Player* result = find(botAI);
-    memo = {self->GetInstanceId(), group->GetGUID(), now, result ? result->GetGUID() : ObjectGuid::Empty};
-    return result;
+    return player && (PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true));
 }
 
-Player* RsHalionTwilightTankUncached(PlayerbotAI* botAI)
-{
-    Group* group = botAI->GetBot()->GetGroup();
-    if (!group)
-    {
-        Player* bot = botAI->GetBot();
-        return (PlayerbotAI::IsTank(bot) && bot->IsAlive() && RsHalionInTwilight(bot)) ? bot : nullptr;
-    }
+bool IsHealer(Player* player) { return player && PlayerbotAI::IsHeal(player) && !IsTankPlayer(player); }
 
-    return RsHalionPickTank(group, [](Player* member) { return RsHalionInTwilight(member); });
+bool IsHeroicRaid(Player* bot)
+{
+    Difficulty const difficulty = GetRaidMapDifficulty(bot);
+    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
 }
 
-Player* RsHalionLiveMainTank(PlayerbotAI* botAI)
+RsHalionPlan::RaidSize SizeOf(Player* bot) { return {IsRaid25Man(bot), IsHeroicRaid(bot)}; }
+
+Point At(WorldObject const* object) { return {object->GetPositionX(), object->GetPositionY()}; }
+
+Position Spot(Point point) { return Position(point.x, point.y, HALION_FLOOR); }
+
+float RunSpeed(Player* player) { return std::max(player->GetSpeed(MOVE_RUN), 1.0f); }
+
+HalionRealm RealmOf(Unit const* unit)
 {
-    Group* group = botAI->GetBot()->GetGroup();
+    return unit->HasAura(SPELL_TWILIGHT_REALM) ? HalionRealm::Twilight : HalionRealm::Physical;
+}
+
+bool HasCombustion(Unit const* unit)
+{
+    return unit->HasAura(SPELL_FIERY_COMBUSTION) || unit->HasAura(SPELL_MARK_OF_COMBUSTION);
+}
+
+bool HasConsumption(Unit const* unit)
+{
+    return unit->HasAura(SPELL_SOUL_CONSUMPTION) || unit->HasAura(SPELL_MARK_OF_CONSUMPTION);
+}
+
+std::vector<Player*> MembersOf(Player* bot)
+{
+    std::vector<Player*> members;
+    Group* group = bot->GetGroup();
     if (!group)
     {
-        Player* bot = botAI->GetBot();
-        return (PlayerbotAI::IsMainTank(bot) && bot->IsAlive()) ? bot : nullptr;
+        if (bot->IsAlive())
+            members.push_back(bot);
+        return members;
     }
 
-    for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
-        Player* member = itr->GetSource();
-        if (member && member->IsAlive() && PlayerbotAI::IsMainTank(member))
-            return member;
+        Player* member = ref->GetSource();
+        if (InSameInstance(bot, member) && member->IsAlive())
+            members.push_back(member);
     }
+
+    return members;
+}
+
+std::vector<Player*> LivingIn(std::vector<Player*> const& members, HalionRealm realm)
+{
+    std::vector<Player*> there;
+    std::copy_if(members.begin(), members.end(), std::back_inserter(there),
+                 [realm](Player* member) { return member->IsAlive() && RealmOf(member) == realm; });
+    return there;
+}
+
+Player* PlayerOf(Player* bot, ObjectGuid guid)
+{
+    Player* player = guid ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
+    return player && player->IsAlive() && InSameInstance(bot, player) ? player : nullptr;
+}
+
+Creature* UnitOf(Player* bot, ObjectGuid guid)
+{
+    Creature* unit = guid ? bot->GetMap()->GetCreature(guid) : nullptr;
+    return unit && unit->IsAlive() ? unit : nullptr;
+}
+
+HalionState const* LiveState(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    return bot && bot->IsAlive() ? StateOf(bot) : nullptr;
+}
+
+HalionDragon const& DragonIn(HalionState const& state, HalionRealm realm)
+{
+    return realm == HalionRealm::Twilight ? state.twilight : state.physical;
+}
+
+Creature* DragonUnit(HalionState const& state, Player* bot)
+{
+    HalionDragon const& dragon = DragonIn(state, RealmOf(bot));
+    return dragon.active ? UnitOf(bot, dragon.guid) : nullptr;
+}
+
+Duty DutyOf(HalionState const& state, Player const* player)
+{
+    auto const itr = state.duty.find(player->GetGUID());
+    return itr != state.duty.end() ? itr->second : Duty::None;
+}
+
+Player* HolderOf(HalionState const& state, Player* bot, Duty job)
+{
+    for (auto const& [guid, duty] : state.duty)
+        if (duty == job)
+            if (Player* player = PlayerOf(bot, guid))
+                return player;
 
     return nullptr;
 }
 
-Player* RsHalionBossTankUncached(PlayerbotAI* botAI)
+Cutter CutterNow(HalionState const& state, uint32 now)
 {
-    if (Player* mt = RsHalionLiveMainTank(botAI))
-        return mt;
+    Cutter beams = state.cutter.beams;
+    beams.bearing += beams.rate * static_cast<float>(getMSTimeDiff(state.cutter.readMs, now)) / 1000.0f;
+    return beams;
+}
 
-    Group* group = botAI->GetBot()->GetGroup();
-    if (!group)
-        return nullptr;
-
-    Player* anyTank = nullptr;
-    for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
+RsHalionPlan::Volley VolleyOf(HalionState const& state, uint32 now)
+{
+    HalionCutter const& cutter = state.cutter;
+    if (cutter.firing)
     {
-        Player* member = itr->GetSource();
-        if (!member || !member->IsAlive() || !PlayerbotAI::IsTank(member))
-            continue;
-
-        if (!anyTank || member->GetGUID() < anyTank->GetGUID())
-            anyTank = member;
+        float const since = static_cast<float>(getMSTimeDiff(cutter.shotMs, now)) / 1000.0f;
+        return {-since, std::max(VOLLEY_LASTS - since, 0.1f)};
     }
 
-    return anyTank;
-}
+    HalionDragon const& dragon = state.twilight;
+    bool const watched = dragon.active && dragon.firstVictimMs && cutter.known &&
+                         getMSTimeDiff(dragon.victimSeenMs, now) <= VICTIM_GONE_MS;
+    if (!watched)
+        return {NO_VOLLEY, NO_VOLLEY + VOLLEY_LASTS};
+
+    uint32 const due = cutter.shotMs ? cutter.shotMs + VOLLEY_EVERY_MS : dragon.firstVictimMs + FIRST_VOLLEY_MS;
+    float const startsIn = std::max(static_cast<float>(static_cast<int32>(due - now)) / 1000.0f, 0.0f);
+    return {startsIn, startsIn + VOLLEY_LASTS};
 }
 
-bool RsHalionEngaged(PlayerbotAI* botAI)
+void NoteDerived(Player* bot, char const* key, std::string const& value)
 {
-    Unit* boss = botAI->GetAiObjectContext()->GetValue<Unit*>("find target", "halion")->Get();
-    return boss && boss->IsAlive() && boss->IsInCombat() &&
-           (boss->GetEntry() == NPC_HALION || boss->GetEntry() == NPC_TWILIGHT_HALION);
-}
-
-bool RsHalionInTwilight(Player* bot)
-{
-    return bot && bot->HasAura(SPELL_TWILIGHT_REALM);
-}
-
-Unit* RsHalionTwilightBoss(PlayerbotAI* botAI)
-{
-    HalionState const* state = StateOf(botAI->GetBot());
-    ObjectGuid const guid = state ? state->cutterTiming.bossGuid : ObjectGuid::Empty;
-
-    if (!guid.IsEmpty())
-        if (Unit* boss = botAI->GetUnit(guid); boss && boss->IsAlive() && boss->GetEntry() == NPC_TWILIGHT_HALION)
-            return boss;
-
-    return RsHalionFindBoss(botAI, "twilight halion", NPC_TWILIGHT_HALION);
-}
-
-Unit* RsHalionAnyPhysicalBoss(PlayerbotAI* botAI)
-{
-    HalionState const* state = StateOf(botAI->GetBot());
-    ObjectGuid const guid = state ? state->corporeality.physicalGuid : ObjectGuid::Empty;
-
-    if (!guid.IsEmpty())
-        if (Unit* boss = botAI->GetUnit(guid); boss && boss->IsAlive() && boss->GetEntry() == NPC_HALION)
-            return boss;
-
-    return RsHalionFindBoss(botAI, "halion", NPC_HALION);
-}
-
-bool RsHalionIsPhase3(PlayerbotAI* botAI)
-{
-    Unit* physical = RsHalionAnyPhysicalBoss(botAI);
-    if (!physical || physical->HealthAbovePct(50))
-        return false;
-    return RsHalionTwilightBoss(botAI) != nullptr;
-}
-
-Player* RsHalionPickTank(Group* group, bool (*filter)(Player* member))
-{
-    Player* assist = nullptr;
-    Player* anyTank = nullptr;
-    for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
-    {
-        Player* member = itr->GetSource();
-        if (!member || !member->IsAlive() || !PlayerbotAI::IsTank(member) || !filter(member))
-            continue;
-
-        if (!anyTank || member->GetGUID() < anyTank->GetGUID())
-            anyTank = member;
-
-        if (PlayerbotAI::IsAssistTank(member) && (!assist || member->GetGUID() < assist->GetGUID()))
-            assist = member;
-    }
-
-    return assist ? assist : anyTank;
-}
-
-Player* RsHalionTwilightTank(PlayerbotAI* botAI)
-{
-    thread_local TankMemo memo;
-    return MemoTank(botAI, memo, &RsHalionTwilightTankUncached);
-}
-
-Player* RsHalionBossTank(PlayerbotAI* botAI)
-{
-    thread_local TankMemo memo;
-    return MemoTank(botAI, memo, &RsHalionBossTankUncached);
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, key, value);
 }
 }

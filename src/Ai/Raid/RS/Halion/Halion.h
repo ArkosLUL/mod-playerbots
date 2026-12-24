@@ -7,10 +7,6 @@
 #ifndef PLAYERBOTS_RSHALION_H
 #define PLAYERBOTS_RSHALION_H
 
-#include "HalionCommon.h"
-#include "HalionPhysical.h"
-#include "HalionTwilight.h"
-
 class Creature;
 
 namespace RsHalion
