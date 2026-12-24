@@ -2782,3 +2782,102 @@ spot.
 **Reader:** `--aims` says what each Backlash burst's carrier did and how long
 heal places are shared; `spot 3` is a heal place. **Code:** Sindragosa's
 `Walks`, `Unchained`, `Common`, `State`. **Shared code:** none.
+
+## Round 34 (414 h-k and 415; window 215 on 0a1cfda74)
+
+**Read:** decisions 414 h-k and 415, the window 214 and 215 reports, all 126
+counted pulls through `--window` and scripts, the shared healing's code and
+README. The verdict on r33 stands in State. It answers r33's four questions.
+
+**415, heals timed before the hits.** At 25H 16 tanks in 12 of 30 pulls went from
+60% or more to dead within 4 s with the raid up; 14 in the last phase, 9 with a
+breath among the hits, 2 with a cast heal under way at the first one.
+`Jobs/SindragosaPredict` feeds the shared part her swings and the breath she is
+casting.
+
+- *Who heals ahead:* one healer, in the last phase only: the first paladin,
+  shaman, druid, then priest dealt the tanks who is untombed, standing, not
+  beaconed, without Unchained Magic or its hold, with the holder in reach and
+  sight. Nobody when none is.
+- *When it stops:* as one of these ends (an ice block, Instability's hold, a walk
+  to hide), before a cast that would run past the healer's Buffet step, while a
+  paladin's Beacon of Light is missing, and as the holder dies.
+- *Spikes*, the fast heals against a hit that would kill: every healer bot
+  neither tombed nor unchained-held, ground and last phase; instants only on a
+  stand walk, none on another (review).
+- *Why one, and not on the ground:* replayed on this window's and the last one's
+  34 deaths, spikes alone save 25, with one healer ahead too 30, with two still
+  30; 4 of the 34 fell on the ground, and the mana is needed later.
+
+**The breath, first user of `casts`,** checked on 862 real ones of this window:
+834 hit one player, a median 71 ms after the cast's end (p95 108). None went over
+its top roll times the tank's own cut (0.80 a paladin, warrior or death knight,
+0.845 a bear) and the Buffet stacks; the least resisted was 10%, as the formula
+says. The trace now has the size read (`sg.breathhit`), so the reader checks
+each.
+
+**Shared code, a bug fixed in its own commit:** the forecast put a boss's next
+swing right at the end of a cast under way. The core restarts the swing timer
+there: after her breath the next swing came a median 1.79 s later (p10 1.4, her
+swing is 1.5 s), after the Lich King's Infest 1.86 s (n 271), after Defile 1.93 s
+(n 85). It now counts a full swing from the cast's end. The Lich King's heals
+ahead change with it: they land after the real swing following Infest or Defile.
+
+**414**
+
+- *(h)* carriers', the free tank's and hiding bots' walks wait outside the next
+  tomb's splash, or cross it when out 0.5 s before it lands; chilled melee stay
+  at M2 while anyone is beaconed, not on the old tomb.
+- *(i)* heroic damage dealers without Instability take no last-phase place until
+  she is under 7% (review).
+- *(j)* heroic carriers stop from 37% until the last phase.
+- *(k)* the far shadow's carrier stops for bots within 20.1 yd.
+
+**Found on the way, fixed for (i):** damage dealers' Backlash is 4.8 of the 11.4
+hits on others a pull. In 22 of 276 last-phase windows a cast ended up to 0.5 s
+after Unchained Magic landed and gave them Instability in the ranged group. Casts
+were cut every 250 ms, now every 50 in the last phase: about half of the 22.
+
+**Review fixes:** spikes counted instants of healers on a dodge, hide or carrier
+walk, whose row takes every tick, about 20% of their last-phase time at 25H, so
+nobody else was asked. Damage dealers left with the ranged would burst there
+under 5%, where every carrier casts freely (388): 16 of 30 25H pulls got there,
+for a median 26 s; now out from 7%, 8-20 s before. The breath's cone is 75° on
+10N. A paladin's missing Beacon no longer stops its heals ahead with the holder
+under 60%, where that Beacon can't be cast.
+
+**Next window must show** (`--window`; 25H, 25N in brackets):
+
+| | 0a1cfda74 | Expected |
+|---|---|---|
+| pulls with a tank dead from 60% in 4 s | 12 of 30, 16 deaths (0) | 5 or fewer (0) |
+| cast heal under way, last phase: swings, breaths | 30%, 23% (34, 35) | 60% of both |
+| breaths over the size read | - | none |
+| needless dodges a pull | 19.8 (18.1) | 5-8 (5-8) |
+| Backlash on others | 11.4 | 7-8 |
+| of it damage dealers'; the phase's start | 4.8; 1.8 | 2.5; under 0.5 |
+| kills | 10 (30) | 12 or more (30) |
+
+**Back-outs**
+
+- Heals ahead, spikes kept: healer mana at the sixth death under 50% or the
+  lowest healer's median under 10% (62, 23; 25N 45 and 20, was 61, 44); deaths
+  before the first tank's over 2.2 a minute (1.63; 25N 0.6, was 0.33); or tanks
+  still dying so in over 8 of 30 pulls.
+- (h): first tank death before 70 s (80), or `384 frozen` over 8 of 30 (3).
+- (i): Backlash on others from `spot park` over 4 a pull (2.7); its 7%: Backlash
+  on others from 7% down over 6 a pull that gets there (3.9 in 16 pulls).
+- (j): 25H kills under 6 or the sixth death before 93 s (98).
+- (k): Backlash from the far shadow over 2 a pull (1.1).
+
+**Question 1.** *The holy paladin's Beacon of Light copies its heals to one
+tank.* Half of the time it sits on the tank she is not hitting, so heals on the
+raid do not reach the one who needs them. May the paladin keep it on the tank
+that holds her, as for the Lich King, moved at each swap (one instant cast)?
+Yes: his heals on hurt players then heal the holder too.
+
+**Reader:** `--ahead`, also in `--window`: each figure on heals with its old
+value, aim and back-out. **Code:** Sindragosa's `Predict` (new), `Common`, `Unchained`,
+`Walks`, `Targets`, `Actions`, `Triggers`, `Definition`, `State`, `Tick`.
+**Shared code:** `RaidPredictiveHealing.cpp` (the swing after a cast). No new
+coordinates.

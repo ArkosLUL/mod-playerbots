@@ -7,9 +7,9 @@ off L, which flies her in; the tank walks to T and her landing about 4 s later
 pulls. Comps: 25 2 tanks, 5 healers; 10 2 tanks, 2 healers. Reader
 `tools/botobs/bosses/sindragosa.py` (`--guide` for the guide's and the plan's
 tactics, `--aims`, `--air`, `--model`, `--cold`, `--last`, `--unchained`,
-`--collapse`, `--lastheal`, `--ahead`, `--tanks`, `--stands`, `--hits`, `--tail`;
-`--window <report>` pools the guide's fails, the aims and the heals ahead),
-tests in `tools/botobs/tests/test_sindragosa.py`. Mechanics, layout and decisions:
+`--collapse`, `--lastheal`, `--ahead`, `--cleave`, `--tanks`, `--stands`,
+`--hits`, `--tail`; `--window <report>` pools the guide's fails, the aims, the
+heals ahead and the time on her and the tomb), tests in `tools/botobs/tests/test_sindragosa.py`. Mechanics, layout and decisions:
 `docs/raids/icecrown-citadel/sindragosa.md`. Older rounds:
 [history](history/sindragosa.md).
 
@@ -35,16 +35,18 @@ phase is lost to healing: Unchained Magic silences 2.7 of the 5 healers for 30
 of every 32.6 s (80 on the real server, the user: no report now), and Frost Aura
 on Buffet stacks takes the raid first.
 
-**Layout** (334-340 r24, F r25, S, H, HT, one tomb spot r28; boss doc). Held at
-L (4419.19, 2484.57) facing east, her side to the balcony; the holder waits at T
-before every landing. The Cold run drifts her about 6 yd east a Cold. Polar from
-her latched spot (+x north, +y west): T 270°/18, M 13°/17, F 320°/14, Tout
-270°/27, free out 300°/27, last-phase tomb 333°/20, Tail Smash point 90°/20.
+**Layout** (334-340 r24, F r25, S, H, HT r28, tomb spot, MT r35; boss doc). Held
+at L (4419.19, 2484.57) facing east, her side to the balcony; the holder waits
+at T before every landing. The Cold run drifts her about 6 yd east a Cold. Polar
+from her latched spot (+x north, +y west): T 270°/18, M 13°/17, F 320°/14, Tout
+270°/27, free out 300°/27, last-phase tomb 338°/19, Tail Smash point 90°/20.
 Ground stands: S (4449.19, 2484.57) ranged, H (4448.19, 2478.57) healers. Last
-phase, off her latch: S2 (4444.75, 2465.93) ranged, raid healers, circles; M2
-(4439.49, 2487.44) melee; both 12.2-12.3 off the tomb, dodges there start at 11
-(r33), every walk waits outside it or crosses in time (r34); HT (4445.15,
-2464.43) on heroic; far shadow (4466.90, 2465.87).
+phase, off her latch: tomb (4436.81, 2477.45); S2 (4444.71, 2468.03), normal
+(4445.35, 2468.60), ranged, raid healers, circles; M2 (4439.10, 2489.43) melee
+as it lands, both 12.2-12.3 off it, dodges there start at 11 (r33), every walk
+waits outside or crosses in time (r34); MT (4438.16, 2485.56) melee while it
+stands, 8.2 off it, 19 off her; HT (4444.92, 2464.41) on heroic; far shadow
+(4466.66, 2465.93).
 
 **Heroic carriers** (368 r27, 383 r28, r29, 407 r32, 409d r33, 414 r34). Six
 slots on five places: healers 1 and 3 (4444.19, 2454.57), 2 (4472.94, 2484.57); DPS 4
@@ -53,9 +55,9 @@ own first. Each gives way up to 5 yd to the raid's spots, else stays, fouled. A
 carrier waits there 29-42 s after the last cast (`stay N`); as Instability
 starts it picks once, a slot or `park`, for the fewest players in reach. Last
 phase, one healer a place: 1 (4430.49, 2445.16) for the tanks, the far shadow, 3
-(4473.51, 2486.33) in her sight; from 3 Buffet stacks off 1 and 3 to the far
+(4473.52, 2486.30) in her sight; from 3 Buffet stacks off 1 and 3 to the far
 shadow; shared only when none is free. 4 Instability alone, 2 with a carrier
-within 20.5 yd. 5 stands with 6 (4463.73, 2505.48); damage dealers silent, with
+within 20.5 yd. 5 stands with 6 (4463.74, 2505.45); damage dealers silent, with
 the ranged unless Instability is on them or she is under 7%. No casts from 37%
 to the phase's start. No floor in the far shadow (her 13 yd east): 1 and 2 only.
 Normal skips the places.
@@ -68,7 +70,7 @@ blast, floor 10%, 10-man 15% (359; `--model`).
 met; 25H 10 of 30 (A 5, B 2, C 3), 6 clean, closest wipes 0.2, 0.2, 0.9, 0.9%,
 sixth last-phase death 98 s in with 27% of her health gone. Deaths at 25H: Frost
 Aura 268, melee 140, Cleave 91, Frost Breath 71, Backlash 45, Chilled 39. 10-man
-not pulled. Round 34 is built on `cd62b75f9`, not pulled yet.
+not pulled. Rounds 34 and 35 are built, neither pulled yet.
 
 **Open failures**, `--guide` fails of 30 pulls each (25H, 25N):
 
@@ -91,7 +93,7 @@ not pulled. Round 34 is built on `cd62b75f9`, not pulled yet.
   (expected 15-20), their time halved; Backlash on another carrier 11.6 to 7.8,
   on others 12.1 to 11.4 (expected 9-10, missed: 8.8 of it not from heal
   places); places shared 68 to 44%, silent healers 36 to 34%.
-- r34, 414 h-k and 415: not pulled.
+- r34, 414 h-k and 415, and r35, 420: not pulled.
 
 **Causes found on 0a1cfda74, not fixed**
 
@@ -176,7 +178,10 @@ a leap always toward the dodge spot (382); ranged DPS fixed on S, healers on H,
 nobody walks after a Cold, heroic carriers wait at their place (383); one
 last-phase tomb spot 20 yd off her (lane may tune 2 yd and 5°), hides by role
 (384, replacing 245), kept though its back-out fired: the old tomb broken about
-4 s before the next lands (lane may tune 3-5), the last phase's floor 40% (388);
+4 s before the next lands (lane may tune 3-5), the last phase's floor 40%
+(388), moved toward melee, who slide to a place that reaches it and her once it
+stands, chilled ones hitting it from there, ranged back on her (how many the
+tomb keeps: lane may tune; 420);
 the last-phase Cold dodged behind the tomb (385); no tank place or tank run
 changes; a 25H recording with every test (408); last-phase carriers, the free
 tank and melee keep out of the next tomb's splash by the stand walk's rule,
@@ -185,105 +190,98 @@ from 37% to the phase's start (lane may tune), the far shadow's carrier stopped
 only within 20.1 yd (414 h-k); heals timed before the hits on the tank that holds
 her (415). Done call: not done; baseline f6aff54e5, 28 clean of 60 on 51896ce62.
 
-**Open question** (details in Round 34):
+**Open question** (details in Round 35):
 
 1. May the paladin keep Beacon of Light on the tank that holds her? Yes.
 
-## Round 34 (414 h-k and 415; window 215 on 0a1cfda74)
+## Round 35 (420, the user's order; nothing pulled since round 34)
 
-**Read:** decisions 414 h-k and 415, the window 214 and 215 reports, all 126
-counted pulls through `--window` and scripts, the shared healing's code and
-README. The verdict on r33 stands in State. It answers r33's four questions.
+**Read:** decisions 420 and 388, both window 215 reports (60 last phases on
+0a1cfda74, the build before r34), the core's area target search. No verdict on
+r34: its aims and back-outs stay (below).
 
-**415, heals timed before the hits.** At 25H 16 tanks in 12 of 30 pulls went from
-60% or more to dead within 4 s with the raid up; 14 in the last phase, 9 with a
-breath among the hits, 2 with a cast heal under way at the first one.
-`Jobs/SindragosaPredict` feeds the shared part her swings and the breath she is
-casting.
+**What the traces say of 0a1cfda74.** Melee at 25H could hit her for 55% of the
+last phase, a tomb for 9%, neither for 35%: 11 hidden, 7 chilled before the
+first tomb, 5 chilled beside one, 4 between two, 4 walking, 3 in the Cold. The
+order's 19% counted chilled time only. Before the first tomb, between two and in
+the Cold no place helps, so the aim is 28%, not 8%. Ranged were on her for 33%:
+every one of them wore each new tomb.
 
-- *Who heals ahead:* one healer, in the last phase only: the first paladin,
-  shaman, druid, then priest dealt the tanks who is untombed, standing, not
-  beaconed, without Unchained Magic or its hold, with the holder in reach and
-  sight. Nobody when none is.
-- *When it stops:* as one of these ends (an ice block, Instability's hold, a walk
-  to hide), before a cast that would run past the healer's Buffet step, while a
-  paladin's Beacon of Light is missing, and as the holder dies.
-- *Spikes*, the fast heals against a hit that would kill: every healer bot
-  neither tombed nor unchained-held, ground and last phase; instants only on a
-  stand walk, none on another (review).
-- *Why one, and not on the ground:* replayed on this window's and the last one's
-  34 deaths, spikes alone save 25, with one healer ahead too 30, with two still
-  30; 4 of the 34 fell on the ground, and the mana is needed later.
+**Built**
 
-**The breath, first user of `casts`,** checked on 862 real ones of this window:
-834 hit one player, a median 71 ms after the cast's end (p95 108). None went over
-its top roll times the tank's own cut (0.80 a paladin, warrior or death knight,
-0.845 a bear) and the Buffet stacks; the least resisted was 10%, as the formula
-says. The trace now has the size read (`sg.breathhit`), so the reader checks
-each.
+- *(a)* The tomb spot 5° and 1 yd nearer melee, 338°/19: both of 384's margins
+  are used up.
+- *(b)* `MT`, 4 yd along her flank from M2: 19.0 yd off her, 8.2 off the tomb,
+  93° off her facing. Open once a tomb stands, shut 3 s before the next lands
+  and while she stands over 21 yd off it. Both places and the way between them
+  reach her.
+- *(c)* A chilled melee dealer hits the tomb from there, and no longer waits at
+  M2 while anyone is beaconed (414 h kept it off the old tomb for the splash:
+  the 3 s cover that).
+- *(d)* Ranged stay on her. Only those hiding, chilled or without sight of her
+  wear the new tomb, plus as many `hands` as it needs to be gone 4 s before the
+  next lands: its health over the time left, less 3000 a second per melee dealer
+  and 1500 per ranged one, one hand per 5000. The break call counts with the
+  same rates, so it comes earlier.
 
-**Shared code, a bug fixed in its own commit:** the forecast put a boss's next
-swing right at the end of a cast under way. The core restarts the swing timer
-there: after her breath the next swing came a median 1.79 s later (p10 1.4, her
-swing is 1.5 s), after the Lich King's Infest 1.86 s (n 271), after Defile 1.93 s
-(n 85). It now counts a full swing from the cast's end. The Lich King's heals
-ahead change with it: they land after the real swing following Infest or Defile.
+**Cleave.** Area attacks reached the tomb from M2 already: the core adds the
+tomb's 6 yd to the spell's radius. Melee's splash took about 2k a second off it,
+so the slide gives time on target, not cleave. What cost cleave was the hold: from
+65% of the tomb's health, about 5 s after a landing, no area attack near it ran,
+on her neither. One that hits at once now runs to 50%, one that lasts still
+stops at 65%. A tomb should reach 40% about 8 s after landing (7), be let go
+about 11 s after it (14), mostly to melee and hiders, and go 4 s before the next
+as now.
 
-**414**
+**Checked on paper** (all sizes, her drift from 4 yd west to 14 east): the
+holder's healers reach T at 26 yd and Tout at 30 from their hide, their line 6.4
+yd or more past the tomb; every stand but MT and F is 12 yd or more off a
+landing; every hide but melee's 28 off her; no carrier place lost that was not
+already. The far shadow kept its place, 0.5 yd beside the line instead of 5: 5
+beside the turned line lost place 3.
 
-- *(h)* carriers', the free tank's and hiding bots' walks wait outside the next
-  tomb's splash, or cross it when out 0.5 s before it lands; chilled melee stay
-  at M2 while anyone is beaconed, not on the old tomb.
-- *(i)* heroic damage dealers without Instability take no last-phase place until
-  she is under 7% (review).
-- *(j)* heroic carriers stop from 37% until the last phase.
-- *(k)* the far shadow's carrier stops for bots within 20.1 yd.
+**Unprobed, at L:** tomb (4436.81, 2477.45); MT (4438.16, 2485.56); M2 (4439.10,
+2489.43); S2 (4444.71, 2468.03), normal (4445.35, 2468.60); HT heroic (4444.92,
+2464.41); far shadow (4466.66, 2465.93); hides: melee (4440.94, 2477.08), ranged
+(4445.15, 2474.08), Cold (4445.66, 2475.45), holder's healers (4444.57,
+2472.74); places 3 (4473.52, 2486.30), 4 (4443.13, 2510.55), 5 and 6 (4463.74,
+2505.45).
 
-**Found on the way, fixed for (i):** damage dealers' Backlash is 4.8 of the 11.4
-hits on others a pull. In 22 of 276 last-phase windows a cast ended up to 0.5 s
-after Unchained Magic landed and gave them Instability in the ranged group. Casts
-were cut every 250 ms, now every 50 in the last phase: about half of the 22.
+**Next window must show** (`--window`, its `cleave` block; 25H, 25N in brackets):
 
-**Review fixes:** spikes counted instants of healers on a dodge, hide or carrier
-walk, whose row takes every tick, about 20% of their last-phase time at 25H, so
-nobody else was asked. Damage dealers left with the ranged would burst there
-under 5%, where every carrier casts freely (388): 16 of 30 25H pulls got there,
-for a median 26 s; now out from 7%, 8-20 s before. The breath's cone is 75° on
-10N. A paladin's missing Beacon no longer stops its heals ahead with the holder
-under 60%, where that Beacon can't be cast.
+| | 0a1cfda74 | Expected | Back out |
+|---|---|---|---|
+| melee on neither | 35% (33) | 28 (26) or less | over 35 (33) |
+| melee on her | 55% (56) | more | under 50 |
+| ranged on her | 33% (41) | 39 (47) | under 33 (41) |
+| damage a second on her | 145k (109k) | 155k (116k) | under 145k (109k) |
+| tombs gone under 3 s before the next | 28 of 130 (14 of 164) | no more | over a third (a fifth) |
+| frozen without a beacon | 7 in 3 pulls (0) | no more | over 7 (3) |
 
-**Next window must show** (`--window`; 25H, 25N in brackets):
+Back out what fired: melee time or frozen players, MT; ranged time or damage,
+the hands; late tombs, 5000 a hand down to 3500 first, then the hands.
 
-| | 0a1cfda74 | Expected |
-|---|---|---|
-| pulls with a tank dead from 60% in 4 s | 12 of 30, 16 deaths (0) | 5 or fewer (0) |
-| cast heal under way, last phase: swings, breaths | 30%, 23% (34, 35) | 60% of both |
-| breaths over the size read | - | none |
-| needless dodges a pull | 19.8 (18.1) | 5-8 (5-8) |
-| Backlash on others | 11.4 | 7-8 |
-| of it damage dealers'; the phase's start | 4.8; 1.8 | 2.5; under 0.5 |
-| kills | 10 (30) | 12 or more (30) |
-
-**Back-outs**
+**From round 34, still to judge** (`--ahead`, `--aims`; its text is in the
+history). Expected at 25H: 5 pulls or fewer of 30 with a tank dead from 60% in 4
+s (12), a cast heal under way at 60% of last-phase swings and breaths (30, 23),
+needless dodges 5-8 a pull (19.8; 25N 18.1), Backlash on others 7-8 (11.4), 12
+kills or more (10; 25N 30). Back-outs:
 
 - Heals ahead, spikes kept: healer mana at the sixth death under 50% or the
-  lowest healer's median under 10% (62, 23; 25N 45 and 20, was 61, 44); deaths
-  before the first tank's over 2.2 a minute (1.63; 25N 0.6, was 0.33); or tanks
-  still dying so in over 8 of 30 pulls.
+  lowest healer's median under 10% (62, 23; 25N 45, 20); deaths before the first
+  tank's over 2.2 a minute (1.63; 25N 0.6); or tanks still dying so in over 8.
 - (h): first tank death before 70 s (80), or `384 frozen` over 8 of 30 (3).
-- (i): Backlash on others from `spot park` over 4 a pull (2.7); its 7%: Backlash
-  on others from 7% down over 6 a pull that gets there (3.9 in 16 pulls).
+- (i): Backlash on others from `spot park` over 4 a pull (2.7), or from her 7%
+  down over 6 a pull that gets there (3.9).
 - (j): 25H kills under 6 or the sixth death before 93 s (98).
 - (k): Backlash from the far shadow over 2 a pull (1.1).
 
-**Question 1.** *The holy paladin's Beacon of Light copies its heals to one
-tank.* Half of the time it sits on the tank she is not hitting, so heals on the
-raid do not reach the one who needs them. May the paladin keep it on the tank
-that holds her, as for the Lich King, moved at each swap (one instant cast)?
-Yes: his heals on hurt players then heal the holder too.
+**Question 1** (from round 34). *The holy paladin's Beacon of Light copies his
+heals to one tank.* Half of the time it sits on the tank she is not hitting, so
+his heals on the raid do not reach the one who needs them. May he keep it on the
+tank that holds her, as for the Lich King, moved at each swap (one instant cast)?
+Yes: his heals on hurt players then heal that tank too.
 
-**Reader:** `--ahead`, also in `--window`: each figure on heals with its old
-value, aim and back-out. **Code:** Sindragosa's `Predict` (new), `Common`, `Unchained`,
-`Walks`, `Targets`, `Actions`, `Triggers`, `Definition`, `State`, `Tick`.
-**Shared code:** `RaidPredictiveHealing.cpp` (the swing after a cast). No new
-coordinates.
+**Reader:** `--cleave`, also in `--window`; `sg.tombhands`. **Code:** Sindragosa's
+`Common`, `Targets`, `Walks`, `Unchained`, `Multipliers`, `State`, `Tick`.
+**Shared code:** none.
