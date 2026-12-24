@@ -14,16 +14,23 @@
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingSaves.h"
+#include "LichKingWalks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
-#include "Timer.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
 
 namespace IccLichKing
 {
 namespace
 {
+constexpr float HASTED_LAND_SHARE = 0.55f;
+constexpr float SHELL_LEFT = 0.25f;
+constexpr float POST_SPARE = 8.0f;
+
 std::vector<Player*> PredictedTanks(LkState const& st, std::vector<Player*> const& members)
 {
     std::vector<Player*> tanks;
@@ -43,6 +50,42 @@ bool HealsTanks(LkState const& st, Player* healer)
     return role != st.healer.end() && static_cast<LkHealerRole>(role->second) == LkHealerRole::Tanks;
 }
 
+std::vector<PredictiveHealing::Attacker> Attackers(LkState const& st, Player* bot, Creature* boss)
+{
+    bool const two = st.phase == IccLichKingPhaseId::Two;
+    std::vector<PredictiveHealing::Attacker> attackers;
+    attackers.push_back({boss, two && boss->HasAura(SPELL_LK_SOUL_REAPER_HASTE) ? HASTED_LAND_SHARE : 0.0f});
+    for (AddInfo const& add : st.adds)
+        if (add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged)
+            attackers.push_back({CreatureOf(bot, add.guid)});
+
+    for (SpiritInfo const& spirit : st.spirits)
+        if (two && spirit.inCombat && !spirit.passive)
+            attackers.push_back({CreatureOf(bot, spirit.guid)});
+
+    return attackers;
+}
+
+void AddReaperTick(PredictiveHealing::Fight& fight, Player* tank, Creature* boss)
+{
+    Aura const* reaper = ReaperOn(tank, boss);
+    if (!reaper || reaper->GetDuration() < 0)
+        return;
+
+    uint32 const inMs = static_cast<uint32>(reaper->GetDuration());
+    float size = 0.0f;
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+        if (AuraEffect const* tick = reaper->GetEffect(i); tick && tick->GetAuraType() == SPELL_AURA_PERIODIC_DAMAGE)
+            size = tick->GetAmount() * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
+                                                                             SPELL_SCHOOL_MASK_SHADOW);
+
+    if (ShellLasts(tank, inMs))
+        size *= SHELL_LEFT;
+
+    if (size > 0.0f)
+        fight.casts.push_back({tank->GetGUID(), {boss->GetGUID(), inMs, static_cast<uint32>(size), false}});
+}
+
 bool IsDying(Player* member)
 {
     uint32 const under = IsLkInfested(member) ? sPlayerbotAIConfig.LowHealth : sPlayerbotAIConfig.CriticalHealth;
@@ -50,7 +93,27 @@ bool IsDying(Player* member)
 }
 }
 
-bool PredictsHits(IccLichKingPhaseId phase) { return phase == IccLichKingPhaseId::One; }
+bool PredictsHits(IccLichKingPhaseId phase)
+{
+    return phase == IccLichKingPhaseId::One || phase == IccLichKingPhaseId::Two;
+}
+
+bool StandsToHeal(LkState const& st, Player* healer, bool stood)
+{
+    if (!PredictsHits(st.phase) || !HealsTanks(st, healer))
+        return false;
+
+    if (st.prediction.aheadCasts.count(healer->GetGUID()))
+        return true;
+
+    float const reach = sPlayerbotAIConfig.HealDistance - (stood ? 0.0f : POST_SPARE);
+    return std::any_of(st.prediction.forecast.begin(), st.prediction.forecast.end(),
+                       [&](PredictiveHealing::TankForecast const& forecast)
+                       {
+                           Player* tank = forecast.hits.empty() ? nullptr : PlayerOf(healer, forecast.tank);
+                           return tank && InHealReach(healer, tank) && healer->GetExactDist2d(tank) <= reach;
+                       });
+}
 
 void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
 {
@@ -66,13 +129,12 @@ void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
     PredictiveHealing::Fight fight;
     fight.members = LkMembersOnMap(bot);
     fight.tanks = PredictedTanks(st, fight.members);
-    fight.attackers.push_back({boss});
-    for (AddInfo const& add : st.adds)
-        if (add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged)
-            fight.attackers.push_back({CreatureOf(bot, add.guid)});
+    fight.attackers = Attackers(st, bot, boss);
+    for (Player* tank : fight.tanks)
+        AddReaperTick(fight, tank, boss);
 
     for (Player* healer : LkHealerOrder(fight.members))
-        fight.healers.push_back({healer, HealsTanks(st, healer)});
+        fight.healers.push_back({healer, HealsTanks(st, healer) && !IsLkLateWalkDue(GET_PLAYERBOT_AI(healer))});
 
     fight.busy = [&st](Player* healer) { return UnableToAct(healer) || st.cover.count(healer->GetGUID()); };
     fight.instantsOnly = [](Player* healer) { return HasPlague(healer); };

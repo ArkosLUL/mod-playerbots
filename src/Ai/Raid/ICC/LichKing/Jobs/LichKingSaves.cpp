@@ -39,6 +39,7 @@ constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr uint32 SPELL_DIVINE_SACRIFICE = 64205;
 constexpr uint32 SPELL_FORBEARANCE = 25771;
+constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
 constexpr char const* EXTERNALS[] = {"pain suppression", "hand of sacrifice", "guardian spirit", "divine sacrifice"};
 constexpr char const* LAY_ON_HANDS = "lay on hands";
 constexpr size_t SACRIFICE_RANK = 1;
@@ -60,8 +61,9 @@ struct ButtonWorth
     uint8 healthPct;
 };
 
-constexpr ButtonWorth BUTTONS[] = {{12975, 0, 30}, {871, 60, 0},   {498, 50, 0},   {22812, 20, 0},
-                                   {22842, 0, 10}, {61336, 0, 30}, {55233, 0, 15}, {48792, 30, 0}};
+constexpr ButtonWorth BUTTONS[] = {
+    {12975, 0, 30}, {871, 60, 0},   {498, 50, 0},   {22812, 20, 0},                   {22842, 0, 10},
+    {61336, 0, 30}, {55233, 0, 15}, {48792, 30, 0}, {SPELL_ANTI_MAGIC_SHELL, 75, 0}};
 
 struct SavePick
 {
@@ -149,7 +151,7 @@ char const* SaveReason(LkState const& st, Player* tank, Creature* boss, uint32 n
     if (forecast && forecast->shortBy)
         return "death";
 
-    if (!st.pullMs || getMSTimeDiff(st.pullMs, now) < OPENING_MS)
+    if (st.phase != IccLichKingPhaseId::One || !st.pullMs || getMSTimeDiff(st.pullMs, now) < OPENING_MS)
         return nullptr;
 
     return FrenzyOn(st, tank) ? "frenzy" : SiphonHigh(st, tank, boss) ? "siphon" : nullptr;
@@ -204,19 +206,21 @@ SavePick PickExternal(LkState const& st, std::vector<Player*> const& members, Pl
     return best;
 }
 
-SavePick PickSave(LkState const& st, std::vector<Player*> const& members, Player* tank, uint32 now)
+SavePick PickSave(LkState const& st, std::vector<Player*> const& members, Player* tank, Creature* boss, uint32 now)
 {
+    bool const physical = !ReaperKills(st, tank, boss);
     TankForecast const* forecast = ForecastOf(st, tank);
     auto const missed = st.saveMissedMs.find(tank->GetGUID());
     bool const presses = IsLkDutyBot(tank) && !UnableToAct(tank) &&
                          (missed == st.saveMissedMs.end() || getMSTimeDiff(missed->second, now) >= SAVE_MISSED_MS);
-    uint32 const button = presses ? ReadyTankDefensiveSpell(tank, true, 0, 0) : 0;
+    uint32 const button = presses ? ReadyTankDefensiveSpell(tank, physical, 0, 0) : 0;
     if (button && ButtonCovers(forecast, button))
         return {tank, button, 0};
 
     if (button)
         for (ButtonWorth const& other : BUTTONS)
-            if (KnownReady(tank, other.spell) && Covers(forecast, other.cutPct, other.healthPct))
+            if (!(physical && IsMagicOnlyTankDefensive(other.spell)) && KnownReady(tank, other.spell) &&
+                Covers(forecast, other.cutPct, other.healthPct))
                 return {tank, other.spell, 0};
 
     SavePick const external = PickExternal(st, members, tank, forecast, now);
@@ -245,9 +249,24 @@ void MirrorExternals(LkState& st)
 }
 }
 
-bool HasReaper(Player* member, Creature* boss)
+Aura* ReaperOn(Player* member, Creature* boss)
 {
-    return member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
+    return member->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
+}
+
+bool HasReaper(Player* member, Creature* boss) { return ReaperOn(member, boss) != nullptr; }
+
+bool ShellLasts(Player* tank, uint32 forMs)
+{
+    Aura const* shell = tank->GetAura(SPELL_ANTI_MAGIC_SHELL);
+    return shell && shell->GetDuration() >= static_cast<int32>(forMs);
+}
+
+bool ReaperKills(LkState const& st, Player* tank, Creature* boss)
+{
+    TankForecast const* forecast = ForecastOf(st, tank);
+    Aura const* reaper = forecast && forecast->shortBy ? ReaperOn(tank, boss) : nullptr;
+    return reaper && forecast->killMs == static_cast<uint32>(std::max(1, reaper->GetDuration()));
 }
 
 bool FrenzyOn(LkState const& st, Player* tank)
@@ -300,7 +319,7 @@ void AssignSaves(LkState& st, Player* bot, std::vector<Player*> const& members, 
         if (!why || (!IsLkDutyBot(tank) && !forecast.shortBy && ReadyTankDefensiveSpell(tank, true, 0, 0)))
             continue;
 
-        SavePick const pick = PickSave(st, members, tank, now);
+        SavePick const pick = PickSave(st, members, tank, boss, now);
         if (!pick.by)
             continue;
 

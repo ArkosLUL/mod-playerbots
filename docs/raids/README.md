@@ -491,7 +491,7 @@ fights" hides the fallback. The call carries any spell id, so it can ask a human
 ## Predictive tank healing (`RaidPredictiveHealing.h`)
 
 For a tank that dies between two heals, not for one ground down. Off until a boss runs it: the Lich King's
-phase one (`LichKingPredict.cpp`), Thorim's phase 2 (`ThorimPredict.cpp`).
+phases one and two (`LichKingPredict.cpp`), Thorim's phase 2 (`ThorimPredict.cpp`).
 
 What the shared part does, every 50 ms:
 
@@ -523,7 +523,7 @@ To turn it on:
 |---|---|
 | `members`, `tanks` | who is healed and heals; the tanks to keep, the first winning a tie. One he isn't on has no hits, so counts from his turn to it |
 | `attackers` | the units whose swings count, each with `laterShare`: what every swing after the next counts for in a heal ahead (never in a spike). 0 when no second swing fits into a heal's cast, else the share of his swings that land |
-| `casts` | hits that are no swing, read by the boss: tank, caster, ms to landing, size |
+| `casts` | hits that are no swing, read by the boss: tank, caster, ms to landing, size (a delayed hit sits on the tank as an aura: amount and time left, Soul Reaper's in `LichKingPredict.cpp`) |
 | `healers` | the healer bots in order, `ahead` or spikes only |
 | `floorPct` | the health hits may leave: above it a heal ahead waits |
 | `busy`, `instantsOnly`, `spellHeld` | a healer with another job; one that may not stand still (clear its `ahead` too); a spell whose mana it keeps. `CastSpike` takes the last two again |

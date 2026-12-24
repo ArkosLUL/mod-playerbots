@@ -155,11 +155,12 @@ bool Shockwaving(Unit* shambling)
 
 bool ShamblingTauntHeld(LkState const& st, Player* bot, AddInfo const& add)
 {
-    if (st.phase != IccLichKingPhaseId::One || add.entry != NPC_LK_SHAMBLING_HORROR)
+    bool const one = st.phase == IccLichKingPhaseId::One;
+    if ((!one && st.phase != IccLichKingPhaseId::Two) || add.entry != NPC_LK_SHAMBLING_HORROR)
         return false;
 
     Creature* unit = CreatureOf(bot, add.guid);
-    return unit && (Shockwaving(unit) || TauntTurnsOnCamp(st, bot, add, bot->GetPosition()));
+    return unit && (Shockwaving(unit) || (one && TauntTurnsOnCamp(st, bot, add, bot->GetPosition())));
 }
 
 bool AoeTauntHeld(LkState const& st, Player* bot)
@@ -461,14 +462,16 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
     if (aggressive && returning && !UnableToAct(returning) && returning->GetHealthPct() >= RETURN_PCT)
         elect(returning, "return", boss->GetGUID(), false);
 
-    Player* winterTank = IsWinter(st.phase) ? PlayerOf(bot, ShamblingTank(st)) : nullptr;
-    ShamblingWork const work = winterTank ? ShamblingsFor(st, winterTank) : ShamblingWork();
+    bool const two = st.phase == IccLichKingPhaseId::Two;
+    Player* leftoverTank = IsWinter(st.phase) ? PlayerOf(bot, ShamblingTank(st)) : two ? freeTank : nullptr;
+    ShamblingWork const work = leftoverTank ? ShamblingsFor(st, leftoverTank) : ShamblingWork();
+    bool const kept = two && ReaperKept(st, leftoverTank, now, REAPER_TAUNT_KEEP_MS);
     bool const owed = work.loose || work.coming || work.rising;
     auto const loose = [&](Player* tank, AddInfo const& add)
     {
         return add.emerged && add.inCombat && add.victim != tank->GetGUID() &&
                !(st.ghoulTank && add.entry == NPC_LK_DRUDGE_GHOUL) &&
-               !(winterTank && HumanTankHolds(bot, add.victim));
+               !(leftoverTank && HumanTankHolds(bot, add.victim));
     };
     auto const crowded = [&](Player* tank)
     {
@@ -477,16 +480,16 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
                           { return loose(tank, add) && tank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS; });
         return close >= AOE_TAUNT_MIN && AoeTauntSpell(tank, boss);
     };
-    if (work.loose)
-        elect(winterTank, "add", work.loose->guid, crowded(winterTank));
-    else if (AddInfo const* rising = work.rising ? RisingShambling(st, winterTank, now) : nullptr)
-        elect(winterTank, "emerge", rising->guid, false);
+    if (work.loose && !kept)
+        elect(leftoverTank, "add", work.loose->guid, crowded(leftoverTank));
+    else if (AddInfo const* rising = work.rising && !kept ? RisingShambling(st, leftoverTank, now) : nullptr)
+        elect(leftoverTank, "emerge", rising->guid, false);
 
     for (SpiritInfo const& spirit : st.spirits)
     {
         auto const itr = st.spiritTank.find(spirit.guid);
         if (spirit.rooted || spirit.passive || itr == st.spiritTank.end() || spirit.victim == itr->second ||
-            (owed && itr->second == winterTank->GetGUID()))
+            (owed && itr->second == leftoverTank->GetGUID()))
             continue;
 
         Player* taker = PlayerOf(bot, itr->second);
@@ -506,7 +509,7 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
             elect(ghoulTank, "add", nearest->guid, false);
     }
 
-    Player* addTank = st.phase == IccLichKingPhaseId::One ? freeTank : work.alive ? nullptr : winterTank;
+    Player* addTank = st.phase == IccLichKingPhaseId::One ? freeTank : two || work.alive ? nullptr : leftoverTank;
     if (addTank)
     {
         AddInfo const* nearest = nullptr;
@@ -781,7 +784,8 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
         if (PredictsHits(st.phase))
         {
             char const* need = HumanSaveCall(st, member, boss, now);
-            if (uint32 const spellId = need ? ReadyTankDefensiveSpell(member, true, 0, 0) : 0)
+            bool const physical = !ReaperKills(st, member, boss);
+            if (uint32 const spellId = need ? ReadyTankDefensiveSpell(member, physical, 0, 0) : 0)
                 CallHumanTankDefensive(sender, member, spellId, 0, SaveCallText(need), "lk.humancall");
 
             continue;

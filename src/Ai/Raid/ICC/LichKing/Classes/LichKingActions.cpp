@@ -332,18 +332,23 @@ bool IccLichKingBrakeStopAction::Execute(Event /*event*/)
     return stopped;
 }
 
+bool IccLkHealAction::StopToHeal()
+{
+    if (!bot->isMoving() || !IsLkStackHeldToHeal(botAI))
+        return false;
+
+    bot->StopMoving();
+    AI_VALUE(LastMovement&, "last movement").clear();
+    return true;
+}
+
 bool IccLichKingSplitHealAction::Execute(Event /*event*/)
 {
     Player* target = GetLkSplitHealTarget(botAI);
     if (!target)
         return false;
 
-    if (bot->isMoving() && IsLkStackHeldToHeal(botAI))
-    {
-        bot->StopMoving();
-        AI_VALUE(LastMovement&, "last movement").clear();
-    }
-
+    StopToHeal();
     return CastRaidThroughputHeal(botAI, target);
 }
 
@@ -360,6 +365,9 @@ bool IccLichKingSpikeHealAction::Execute(Event /*event*/)
 
 bool IccLichKingHealAheadAction::Execute(Event /*event*/)
 {
+    if (StopToHeal())
+        return true;
+
     PredictiveHealing::HealAhead plan;
     bool hold = false;
     Player* target = GetLkHealAhead(botAI, plan, hold);

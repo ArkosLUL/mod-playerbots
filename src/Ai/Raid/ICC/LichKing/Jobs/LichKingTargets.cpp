@@ -21,6 +21,7 @@
 #include "LichKingState.h"
 #include "LichKingTanks.h"
 #include "LichKingValkyrs.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -39,6 +40,7 @@ constexpr float VILE_SHOOT_RANGE = 20.0f;
 constexpr float WALKBACK_MIN = 2.0f;
 constexpr float GHOUL_BY_HIM = 15.0f;
 constexpr float SPHERE_DUE = 18.0f;
+constexpr float SPHERE_DUE_25H = 28.0f;
 constexpr float SPHERE_ANY = 1000.0f;
 
 struct TargetMemo
@@ -230,8 +232,9 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
     }
 
     bool const shamblingFirst = ranged && st.phase == IccLichKingPhaseId::Winter1 && !IsSphereGuard(st, bot);
+    float const sphereDue = st.heroic && boss->GetMap()->Is25ManRaid() ? SPHERE_DUE_25H : SPHERE_DUE;
     if (ranged)
-        if (Unit* unit = sphere(shamblingFirst ? SPHERE_DUE : SPHERE_ANY))
+        if (Unit* unit = sphere(shamblingFirst ? sphereDue : SPHERE_ANY))
             return unit;
 
     if (shamblingFirst)
@@ -348,6 +351,9 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
 
     if (own == st.freeTank)
     {
+        if (Unit* unit = st.phase == IccLichKingPhaseId::Two ? OwedShambling(bot, st, rule) : nullptr)
+            return unit;
+
         SpiritInfo const* loose = nullptr;
         for (SpiritInfo const& spirit : st.spirits)
             if (spirit.inCombat && !spirit.passive && spirit.victim != own &&
@@ -541,14 +547,12 @@ Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char cons
 
     if (bs->phase == IccLichKingPhaseId::Two)
     {
-        auto const bucket = st.bucket.find(bot->GetGUID());
-        if (bucket != st.bucket.end())
-            if (Unit* valkyr = Pickable(bot, CarrierOf(st, bot, bucket->second)))
-                if (bs->chase == valkyr->GetGUID() || InReach(bot, valkyr))
-                {
-                    rule = "valkyr";
-                    return valkyr;
-                }
+        if (Unit* valkyr = Pickable(bot, FocusFor(st, bot)))
+            if (bs->chase == valkyr->GetGUID() || InReach(bot, valkyr))
+            {
+                rule = "valkyr";
+                return valkyr;
+            }
 
         if (!dps || !ranged || !IsHeroic(bot) || st.push)
             return nullptr;

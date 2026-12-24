@@ -9,7 +9,9 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <tuple>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
@@ -39,6 +41,12 @@ namespace
 constexpr uint32 CONTROL_LEAD_MS = 500;
 constexpr uint32 CONTROL_FLIGHT_MS = 1000;
 constexpr int32 PUSH_PCT = 41;
+constexpr float RESCUE_R = 47.0f;
+constexpr float CARRY_SPEED = 3.0f;
+constexpr float DEALER_DPS = 10000.0f;
+constexpr float FOLLOW_FROM = 27.0f;
+constexpr float FOLLOW_UNTIL = 15.0f;
+constexpr float EDGE_FROM = 25.0f;
 constexpr float EDGE_CASTER_R = 36.0f;
 constexpr float EDGE_BEARING_MIN = 4.0f;
 constexpr float EDGE_RELATCH = 4.0f;
@@ -93,14 +101,45 @@ bool TauntedBy(Unit* unit, Player* bot)
     return false;
 }
 
-void DealBuckets(LateState& st, std::vector<Player*> const& pool, std::vector<ValkyrInfo const*> const& carriers)
+float SpareSeconds(Player* bot, ValkyrInfo const& info, size_t dealers)
 {
-    st.bucket.clear();
-    for (Player* member : pool)
+    Creature* valkyr = CreatureOf(bot, info.guid);
+    float const over = std::max(0.0f, info.healthPct - (IsHeroic(bot) ? HEROIC_DROP_PCT : 0.0f));
+    float const toDeal = valkyr ? static_cast<float>(valkyr->GetMaxHealth()) * over / 100.0f : 0.0f;
+    float const room = std::max(0.0f, RESCUE_R - info.pos.GetExactDist2d(LK_CENTER)) / CARRY_SPEED;
+    return room - toDeal / (static_cast<float>(std::max<size_t>(dealers, 1)) * DEALER_DPS);
+}
+
+ObjectGuid PickFocus(LateState const& st, Player* bot, std::vector<Player*> const& members,
+                     std::vector<ValkyrInfo const*> const& carriers, size_t dealers)
+{
+    auto const need = [&members](ValkyrInfo const* info)
     {
-        size_t const pick = carriers.size() > 1 && PlayerbotAI::IsRanged(member) ? 1 : 0;
-        st.bucket[member->GetGUID()] = carriers[pick]->guid;
+        bool const healer = std::any_of(members.begin(), members.end(),
+                                        [info](Player* member)
+                                        {
+                                            Unit const* ride = member->GetVehicleBase();
+                                            return ride && ride->GetGUID() == info->guid && IsLkHealer(member);
+                                        });
+        return std::make_pair(info->pos.GetExactDist2d(LK_CENTER) > RESCUE_R, !healer);
+    };
+    auto const rank = [&](ValkyrInfo const* info)
+    { return std::make_tuple(need(info), std::fabs(SpareSeconds(bot, *info, dealers)), info->guid); };
+
+    ValkyrInfo const* best = nullptr;
+    ValkyrInfo const* current = nullptr;
+    for (ValkyrInfo const* info : carriers)
+    {
+        if (info->guid == st.focus.Get())
+            current = info;
+        if (!best || rank(info) < rank(best))
+            best = info;
     }
+
+    if (current && need(current) == need(best))
+        best = current;
+
+    return best ? best->guid : ObjectGuid::Empty;
 }
 
 void Elect(LateState& st, bool stun, ObjectGuid const& guid, Creature* valkyr, std::vector<Player*> const& duty,
@@ -169,13 +208,12 @@ bool EdgeCaster(Player* member)
     return IsRaidDpsBot(member) && (cls == CLASS_WARLOCK || cls == CLASS_HUNTER);
 }
 
-float EdgeTurn(LateState const& st, Player* bot, ObjectGuid const& valkyr)
+float EdgeTurn(Player* bot)
 {
     std::vector<ObjectGuid> mates;
-    for (auto const& [member, carrier] : st.bucket)
-        if (carrier == valkyr)
-            if (Player* mate = PlayerOf(bot, member); mate && EdgeCaster(mate))
-                mates.push_back(member);
+    for (Player* member : LkMembersOnMap(bot))
+        if (IsLkDutyBot(member) && EdgeCaster(member) && OnPlatform(member))
+            mates.push_back(member->GetGUID());
 
     std::sort(mates.begin(), mates.end());
     auto const mine = std::find(mates.begin(), mates.end(), bot->GetGUID());
@@ -230,6 +268,7 @@ void UpdateLedge(LateState const& st, LateBot& bs, Player* bot, Creature* valkyr
     if (!kept && InReach(bot, valkyr) && !IsLkOffFloor(bot->GetPosition()))
     {
         bs.ledge = false;
+        bs.chase = valkyr->GetGUID();
         return;
     }
 
@@ -247,6 +286,11 @@ Creature* CarrierOf(LateState const& st, Player* bot, ObjectGuid const& guid)
     bool const carrier = std::any_of(st.valkyrs.begin(), st.valkyrs.end(), [&](ValkyrInfo const& valkyr)
                                      { return valkyr.guid == guid && valkyr.carrier; });
     return carrier ? CreatureOf(bot, guid) : nullptr;
+}
+
+Creature* FocusFor(LateState const& st, Player* bot)
+{
+    return IsRaidDpsBot(bot) ? CarrierOf(st, bot, st.focus.Get()) : nullptr;
 }
 
 void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
@@ -274,15 +318,9 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
             if (info.carrier)
                 carriers.push_back(&info);
 
-    std::sort(carriers.begin(), carriers.end(),
-              [](ValkyrInfo const* a, ValkyrInfo const* b) { return a->guid < b->guid; });
-
     st.push = phase == IccLichKingPhaseId::Two && !boss->HealthAbovePct(PUSH_PCT);
     if (carriers.empty() || st.push)
-    {
-        st.carriers.clear();
-        st.bucket.clear();
-    }
+        st.focus = ObjectGuid::Empty;
 
     if (carriers.empty())
         return;
@@ -294,20 +332,16 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
 
     std::sort(duty.begin(), duty.end(), IccGuidLess());
 
-    std::vector<ObjectGuid> set;
-    for (ValkyrInfo const* info : carriers)
-        set.push_back(info->guid);
+    if (!st.push)
+        st.focus = PickFocus(st, bot, members, carriers,
+                             std::count_if(duty.begin(), duty.end(), [](Player* member) { return IsRaidDpsBot(member); }));
 
-    if (!st.push && set != st.carriers)
-    {
-        st.carriers = set;
-        std::vector<Player*> pool;
-        for (Player* member : duty)
-            if (IsRaidDpsBot(member))
-                pool.push_back(member);
-
-        DealBuckets(st, pool, carriers);
-    }
+    std::sort(carriers.begin(), carriers.end(),
+              [&st](ValkyrInfo const* a, ValkyrInfo const* b)
+              {
+                  return std::make_pair(a->guid == st.focus.Get(), a->guid) <
+                         std::make_pair(b->guid == st.focus.Get(), b->guid);
+              });
 
     std::unordered_set<ObjectGuid> busy;
     for (bool const stun : {true, false})
@@ -336,11 +370,7 @@ void UpdateValkyrs(LateState& st, Player* bot, Creature* boss, std::vector<Playe
 
 void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseId phase)
 {
-    Creature* valkyr = nullptr;
-    auto const bucket = st.bucket.find(bot->GetGUID());
-    if (phase == IccLichKingPhaseId::Two && bucket != st.bucket.end())
-        valkyr = CarrierOf(st, bot, bucket->second);
-
+    Creature* valkyr = phase == IccLichKingPhaseId::Two ? FocusFor(st, bot) : nullptr;
     if (valkyr && IsLkRingDown(bot) && IsLkOffFloor(valkyr))
     {
         bs.roundValid = false;
@@ -349,27 +379,33 @@ void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhase
     }
 
     bs.ledge = false;
-    Position const from = bot->GetPosition();
-    if (!valkyr || PlayerbotAI::IsRanged(bot) || SegmentClear(st.puddles, from, valkyr->GetPosition()))
-        bs.roundValid = false;
-
     if (!valkyr)
     {
+        bs.follow = false;
+        bs.roundValid = false;
         bs.chase.Clear();
         return;
     }
 
-    if (SegmentClear(st.puddles, from, valkyr->GetPosition()))
+    if (PlayerbotAI::IsRanged(bot))
     {
-        if (bs.chase != valkyr->GetGUID() && !InReach(bot, valkyr))
-            bs.chase = valkyr->GetGUID();
+        bs.follow = bot->GetExactDist(valkyr) > (bs.follow ? FOLLOW_UNTIL : FOLLOW_FROM);
+        bs.roundValid = false;
+        bs.chase = bs.follow ? ObjectGuid::Empty : valkyr->GetGUID();
+        return;
+    }
 
+    Position const from = bot->GetPosition();
+    if (InReach(bot, valkyr) || SegmentClear(st.puddles, from, valkyr->GetPosition()))
+    {
+        bs.roundValid = false;
+        bs.chase = valkyr->GetGUID();
         return;
     }
 
     bool const kept = bs.roundValid && bot->GetExactDist2d(bs.roundStep) > PARK &&
                       SegmentClear(st.puddles, from, bs.roundStep) && !PuddleTrips(st, bs.roundStep);
-    if (!kept && !PlayerbotAI::IsRanged(bot))
+    if (!kept)
     {
         Position const dest(valkyr->GetPositionX(), valkyr->GetPositionY(), FloorZ());
         Position step;
@@ -389,20 +425,18 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
 {
     bs.edgeCast = 0;
     uint8 const cls = bot->getClass();
-    Creature* valkyr = nullptr;
-    auto const bucket = st.bucket.find(bot->GetGUID());
-    if (phase == IccLichKingPhaseId::Two && !st.push && EdgeCaster(bot) && bucket != st.bucket.end())
-        valkyr = CarrierOf(st, bot, bucket->second);
-
+    Creature* valkyr = phase == IccLichKingPhaseId::Two && EdgeCaster(bot) ? FocusFor(st, bot) : nullptr;
     Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
     float const dx = valkyr ? valkyr->GetPositionX() - centre.GetPositionX() : 0.0f;
     float const dy = valkyr ? valkyr->GetPositionY() - centre.GetPositionY() : 0.0f;
-    if (valkyr && dx * dx + dy * dy >= EDGE_BEARING_MIN * EDGE_BEARING_MIN)
+    bool const leaving = valkyr && ((bs.edge && bs.edgeFor == valkyr->GetGUID()) || bot->GetExactDist(valkyr) > EDGE_FROM);
+    if (leaving && dx * dx + dy * dy >= EDGE_BEARING_MIN * EDGE_BEARING_MIN)
     {
         float const deg = Position::NormalizeOrientation(std::atan2(dy, dx)) * 180.0f / static_cast<float>(M_PI);
-        Position const wanted = PointAt(centre, deg + EdgeTurn(st, bot, bucket->second), EDGE_CASTER_R);
+        Position const wanted = PointAt(centre, deg + EdgeTurn(bot), EDGE_CASTER_R);
         bool const moved = !bs.edgeValid || bs.edgeSpot.GetExactDist2d(wanted) > EDGE_RELATCH;
         bs.edge = true;
+        bs.edgeFor = valkyr->GetGUID();
         if (moved)
         {
             Accept const accept = [&](Position const& p) { return PlatformAccepts(bot, p) && !PuddleFouls(st, p); };
@@ -424,6 +458,12 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
         bs.edge = false;
         bs.edgeValid = false;
         bs.edgeBackMs = now;
+    }
+
+    if (valkyr)
+    {
+        bs.edgeBackMs = 0;
+        return;
     }
 
     if (!home || !bs.edgeBackMs || getMSTimeDiff(bs.edgeBackMs, now) > EDGE_BACK_MS)
@@ -507,10 +547,13 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
         return;
     }
 
-    auto const bucket = st.bucket.find(bot->GetGUID());
-    if (bucket != st.bucket.end())
-        note = std::string(bs.roundValid ? "round " : bs.ledge ? "ledge " : bs.edge ? "edge " : "dps ") +
-               Counter(bucket->second);
+    if (Creature* valkyr = FocusFor(st, bot))
+        note = std::string(bs.roundValid ? "round "
+                           : bs.ledge    ? "ledge "
+                           : bs.edge     ? "edge "
+                           : bs.follow   ? "follow "
+                                         : "dps ") +
+               Counter(valkyr->GetGUID());
 }
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)
