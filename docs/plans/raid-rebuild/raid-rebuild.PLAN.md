@@ -9,7 +9,8 @@ headers and includes not counted), and the new code killed Sartharion in 60 of 6
 
 ## Status
 
-The user gave the go for "What the go covers" on 2026-12-25, with four lanes at a time.
+The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts and worktrees: `build-toc-wt/raid-rebuild-lane.js`,
+`build-toc-wt/rr-<lane>`.
 
 | Step | State |
 |---|---|
@@ -17,8 +18,9 @@ The user gave the go for "What the go covers" on 2026-12-25, with four lanes at 
 | 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
 | 6 timing before | the first run is void: pmon made every map thread wait for one lock. It runs again, into `rebuild-before-2/`, on the first build with the pmon fix; no rewritten boss merges before |
 | Lane 1, Hodir and XT-002 | rewritten and reviewed on `rr/hodir-xt002`: 2,785 lines of code became 1,905 and 2,332 became 1,522. Merges after the timing run |
-| Lanes 2 to 5 | run now, on branches from `rr/hodir-xt002` |
-| Lanes 9 and 10 | free: `rt/area-taunts` is merged and pulled (reports in `build-toc-wt/perf/_pmon/rebuild-refs/`) |
+| Lanes 2 to 5 | run since 2026-12-25 19:25, on branches from `rr/hodir-xt002` |
+| Lanes 7, 9 and 10 | run since 20:25, on branches from `Custom` with `rr/hodir-xt002` merged in, so they merge after lane 1. References for Freya and Anub'arak: `build-toc-wt/perf/_pmon/rebuild-refs/` |
+| Lanes 6 and 8 | wait for `raid-pre-pull` |
 
 **The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
 windows (send it job rows and the commit) and says when a build and restart are done; until then nothing merges into
@@ -55,14 +57,18 @@ no lane is much smaller than the Obsidian Sanctum was (8,797 lines, one agent). 
 | 3 | General Vezax, Flame Leviathan | 9,134 | then |
 | 4 | Assembly of Iron | 6,624 | then |
 | 5 | Mimiron | 8,953 | then |
-| 6 | Lord Jaraxxus, Twin Val'kyr, ToC's `RaidWide` and `Shared` | 9,642 | then |
+| 6 | Lord Jaraxxus, Twin Val'kyr, ToC's `RaidWide` and `Shared` | 9,642 | `raid-pre-pull` merged (another session) |
 | 7 | Northrend Beasts | 9,526 | then |
-| 8 | Faction Champions | 11,129 | then |
+| 8 | Faction Champions | 11,129 | `raid-pre-pull` merged |
 | 9 | Freya | 6,709 | `rt/area-taunts` merged and pulled |
 | 10 | Anub'arak | 19,130 | `rt/area-taunts` merged and pulled |
 | later | Thorim, Algalon, Yogg-Saron | 42,330 | the progression loop closes them |
 
-**Four lanes at a time** (user).
+**Four lanes at a time**, seven since 2026-12-25 evening (user). While `build-toc-wt/rr-hold` exists, no lane starts a
+compile check: create it for a timing run, remove it after.
+
+Branch `raid-pre-pull` calls `GetBeastsTankRoster`, `GetAnubarakPrepullTanks`, `GetToCStagedArrival`,
+`GetToCStagingBoss` and the Twin Val'kyr target and tank getters: lanes 6, 7 and 10 keep those names.
 
 **A lane may stop.** It first maps the old code and estimates what can go. Under 15% of the code lines, it reports that and
 changes nothing: several Ulduar bosses already have one-line triggers, so they may hold less to remove.
@@ -89,7 +95,8 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
    session holds the server, so each window is agreed with it.
 9. **Verdict** per boss against its limits. Missed: read the traces, fix the cause. No cause found after one round: ask the
    user about a revert, which is one commit.
-10. **Timing after** the last lane, then the lasting facts move to the docs and this plan goes.
+10. **Timing after** the last lane, on a server without the `MALLOC_CONF` line of `configurationOverrides/ServerPerformance.env`,
+    like the run before: write to the sessions "Raid strategy simulation bottlenecks" and "Raid progression loop" first. Then the lasting facts move to the docs and this plan goes.
 
 ## Limits a boss must meet
 
