@@ -33,6 +33,8 @@ if [ -n "$CHANGED" ]; then
   if [ -n "$(git -C "$WT" status --porcelain -- src)" ]; then echo "refused: $WT has uncommitted changes under src/"; exit 1; fi
   BASE=$(git merge-base HEAD "$BRANCH")
   if ! LINT=$(cd "$WT" && python tools/pblint/pblint.py --base "$BASE" $CHANGED); then
+    printf '%s\n' "$LINT" | sed -n "s/^\(.*\):[0-9]*: \[\([a-z-]*\)\] .*/$(date +%Y-%m-%dT%H:%M)\t\2\t\1/p" \
+      >> "$HOME/.claude/pb-check-log.tsv"
     echo "refused: pblint fails on the lane:"; echo "$LINT" | tail -15; exit 1
   fi
 fi
