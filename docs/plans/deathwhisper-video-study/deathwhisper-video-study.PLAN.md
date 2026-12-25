@@ -4,8 +4,8 @@ The user's ask (2026-12-25): "Let's do the same research for Lady Deathwhisper",
 [Blood Prince Council](../council-video-study/council-video-study.PLAN.md) and [Putricide](../putricide-video-study/putricide-video-study.PLAN.md).
 Research only: no code changes, the user picks what gets built.
 
-**Status:** research finished 2026-12-25, all four sheets done. Waiting for the user's picks; then they go to the raid polish loop, which builds and tests them on the
-user's order there.
+**Status:** research finished 2026-12-25, all four sheets done. **Picked by the user the same day: 1 to 11, with 2a for the waves.** 12 was not picked. Sent to the raid
+polish loop, which builds and tests them on the user's order there; its plan and log hold what came of each.
 
 **Questions, in this order**
 1. Where does our time go? Which seconds of the first look below are needed, which rule costs the others, and what would a replay of our own pulls win?
@@ -47,7 +47,7 @@ Seconds are replay estimates on our own pulls (today's phase 2 replays as 292 s,
 | # | Now | Change | Why | Walking | Touches |
 |---|---|---|---|---|---|
 | **1** | Everybody clears 22.5 yd round a shade's victim from its spawn, while it is still rooted (`Jobs/DeathwhisperHazards.cpp:153`) | The circle for others appears once the shade is unrooted; the victim runs as today | -21 s. Price: about 25 more hits of 18k on bystanders and one death in 30 pulls (12 blasts, replayed 2 s later). No raid does it. **Victims must keep running from the spawn:** where they start late (P), 7 blasts in 103 s hit 2 to 12 players each and kill four | **-5,000 yd** | row "Heroic blast clearance stays at the shade within 10 yd" |
-| **2** | All dealers take every phase 2 wave (`DpsPick`, `Jobs/DeathwhisperTargets.cpp:126`), the add tank holds it at its door | **One of 2a, 2b, 2c below;** interrupts and stuns keep their duties, everybody helps if two fanatics are loose | with 1 and 3: phase 2 from 292 s to about 210 (2a, 2b) or 240 (2c) | 2a -3,500, 2b about -600, 2c -1,500 to -2,000 yd (Estimate) | row "the add tank waits at the door", decision 13, phase 2 part of "Kill order by school" |
+| **2** | All dealers take every phase 2 wave (`DpsPick`, `Jobs/DeathwhisperTargets.cpp:126`), the add tank holds it at its door | **2a, picked** (below, beside 2b and 2c); interrupts and stuns keep their duties, everybody helps if two fanatics are loose | with 1 and 3: phase 2 from 292 s to about 210 (2a, 2b) or 240 (2c) | 2a -3,500, 2b about -600, 2c -1,500 to -2,000 yd (Estimate) | row "the add tank waits at the door", decision 13, phase 2 part of "Kill order by school" |
 | **3** | Every dealer stops at 90% of her tank's threat, free under 80% (`Jobs/DeathwhisperBrake.cpp:65`), with Soulshatter ready in 93% of the warlocks' stopped time | **3a** ranged over 10.5 yd from her stop at 100%, free under 90%. **3b** a stopped warlock uses Soulshatter, hunter Feign Death, rogue Vanish; paladins' Hand of Salvation goes to who is nearest the stop | 3a: -11 s on top of 1, as much as 105% or 3b would bring; she turns to a bot out of her reach only at 130%. 3b: 27 to 32 s once a wave plan is in, about nothing before; without it 2c wins nothing over 1 and 3a | none | row "Damage dealers hold fire at 90%"; decision 214 allows 3b |
 | **4** | The push hold ends when the last add dies, or after 45 s (`State/DeathwhisperTick.cpp:144`) | It also ends when the next wave is due in the time her mana still needs (3 to 4 s) plus 1 s | -8 s and 0.2 deaths a pull; pulls that broke into a fresh wave took 61 s longer to 50% and hold 2 of 3 wipes | none | decision 291: stays, only its end moves |
 | **5** | After the break nobody may hit her until a tank has held her 3 s, not even a hunter whose Misdirection runs on that tank (`Classes/DeathwhisperMultipliers.cpp:157`): 16 of 34 are wasted | A hunter under Misdirection or a rogue under Tricks on her pickup tank may hit her at once | her swings on others in the first 10 s are 22 deaths in 30 pulls, the largest cause there; about a third less (Estimate) | none | row "hold fire on her while she is on no tank": stays for all others |
@@ -55,9 +55,9 @@ Seconds are replay estimates on our own pulls (today's phase 2 replays as 292 s,
 | **7** | The add tank has the second fanatic of a two-fanatic wave after 6.3 s | He stands ready before the spawn and takes both fanatics at once (with 2c all three adds), a hunter's Misdirection on the second fanatic; a death knight tank on her can Death Grip it to the pack, as P's does | 25 of 56 deaths in phase 2 of the kills are a fanatic on somebody else, 23 in those waves: up to 0.7 a kill (Estimate) | none | decision 61 stays |
 | **8** | A bot on her platform walks back from 2.5 yd off its spot (`Jobs/DeathwhisperPlatform.cpp:126`) | Only when its target, for healers a tank, is out of reach or sight | 714 of 1,030 yd changed nothing | -700 yd | row "Platform spots held" |
 | **9** | A non-tank leaves a fanatic's cleave cone whenever it is in it (`Jobs/DeathwhisperCleave.cpp`) | Only when the cleave can come within 2 s: from 12 s after the spawn, 7.5 s after the last one | no cleave came for 768 of 996 yd; about 2 s | up to -750 yd | row "step out of every fanatic's Shadow Cleave cone" |
-| **10**, later test | Ranged stand on her platform, 3 to 11 yd from her, when the barrier breaks: 23 of the 28 dead | At the push hold ranged walk out to the middle, where they go 20 s later anyway, and shoot the last adds from there | six Warmane raids stand on the floor 20 to 40 yd from her all through phase 1; K, on her steps, loses a mage within 3 s of the break | about none, only earlier | decision 212 for that part |
-| **11**, later test | In the push hold melee and casters both take fanatics first | Melee take adherents first there | about 2.5 s (Estimate) | none | decision 42 for the hold |
-| **12**, later test | Platform ring of 3.5 yd: a pool catches 11 to 12 bots | Grid of 4.6 by 5.4 yd: 5.9 bots | about -170 yd; `navprobe` still to do | -170 yd | decision 212 |
+| **10** | Ranged stand on her platform, 3 to 11 yd from her, when the barrier breaks: 23 of the 28 dead | At the push hold ranged walk out to the middle, where they go 20 s later anyway, and shoot the last adds from there | six Warmane raids stand on the floor 20 to 40 yd from her all through phase 1; K, on her steps, loses a mage within 3 s of the break | about none, only earlier | decision 212 for that part |
+| **11** | In the push hold melee and casters both take fanatics first | Melee take adherents first there | about 2.5 s (Estimate) | none | decision 42 for the hold |
+| **12**, not picked | Platform ring of 3.5 yd: a pool catches 11 to 12 bots | Grid of 4.6 by 5.4 yd: 5.9 bots | about -170 yd; `navprobe` still to do | -170 yd | decision 212 |
 
 **The three wave plans**
 
@@ -69,14 +69,14 @@ Seconds are replay estimates on our own pulls (today's phase 2 replays as 292 s,
 | Walking | least of all: nobody crosses the room, healers have no second stand to walk to | her tank and all melee 64 yd a wave, against 34 extra yards a melee bot today; ranged and healers stand still | melee stop, 6 ranged go on |
 | Risk | adherents don't come: they stop 35 yd from the middle whoever holds them (our 268), so they need the 3 ranged. Shadow Cleave (14 to 16k) near her melee, fanatics must face away | the same cleave risk, five dead melee in X; more walking | adds live 35 s, not 18; data past 30 s is thin |
 
-**Recommended: 2a.** It wins as much as 2b and walks least, which is what the user asked for since Putricide. 2b is the next try if the fanatics don't settle beside her, 2c the
+**Picked: 2a.** It wins as much as 2b and walks least, which is what the user asked for since Putricide. 2b is the next try if the fanatics don't settle beside her, 2c the
 safe way back. A wave group must be picked by who is nearest the threat stop: one fixed by name is slower than today (334 to 340 s).
 
 **What it adds up to.** Phase 1 about 15 s, phase 2 about 60 to 80 s: a median kill near 6:20 instead of 7:44 (Estimate), inside the four like-with-like raids' 5:29 to 6:35.
 Walking about 10,000 of 28,000 yd less (Estimate, parts overlap).
 
-**Order.** 1, 3a, 4 and 5 stand alone and can share the first window, 6, 8 and 9 with them or next. Then 2a with 3b and 7 in a window of its own. 10 only if 5 leaves more than
-14 deaths to her melee, 11 and 12 last.
+**Order (a proposal, the loop decides).** First window: 1, 3a, 4, 5, 6, 8, 9 and 11. Second window: 2a with 3b and 7, and 10. Ranged then already stand in the middle, where 2a
+wants them, and the two can be told apart: 10 shows in the first 10 s after the break, 2a from 30 s on.
 
 **Back-outs, over 30 pulls at 25H**
 
@@ -93,6 +93,8 @@ Walking about 10,000 of 28,000 yd less (Estimate, parts overlap).
 | 7 | not under 13 deaths in the kills to a fanatic on a non-tank (25) |
 | 8 | ranged damage on her in phase 1 over 3% down, or more healer walks than now |
 | 9 | over 13 cleave hits a pull on non-tanks (9.5); first check that the bots can see the last cleave |
+| 10 | deaths to her melee in the first 10 s not fewer than with 5 alone, or a push hold over 24 s at the median (21.5) |
+| 11 | a push hold over 24 s at the median (21.5) |
 
 **Looked at and not proposed**
 - **Only melee on the waves:** 382 s, worse than today; the ranged left on her stand at the threat stop half the time.
