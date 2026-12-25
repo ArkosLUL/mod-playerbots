@@ -642,9 +642,15 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - The area taunts of 437 go off now and are rarely due: 5 in 30 pulls on Freya, 2 on Anub'arak, 6 on Algalon.
     - A freeze at 18:34 as the raids loaded (3.7 s between snapshots) voided 12 Halion and 2 Lady Deathwhisper pulls; all repeated.
   - Timing window of the session "Raid strategy simplification" from 19:19 on the same build, alone on the server: 160 raids at
-    90 at once with pmon on, into `build-toc-wt/perf/_pmon/rebuild-before`. It is repeated after that session's last lane.
-  - Ruby Sanctum pools: `rsn1`-`rsn26` and `rsh1`-`rsh25` exist, geared and audited; the rest up to 30 only while no raid
-    runs. `eoe10`'s tank is re-geared.
+    90 at once with pmon on, into `build-toc-wt/perf/_pmon/rebuild-before`. Stopped at 19:44, its figures are worthless:
+    pmon's samples waited for one global lock, so map threads waited for each other. With pmon fixed the same rows run
+    into `rebuild-before-2` before window 226, and again after that session's last lane.
+  - Ruby Sanctum pools: `rsn1`-`rsn26` and `rsh1`-`rsh25` exist, geared and audited; the rest up to 30 are made in the gap
+    before 226's build. `eoe10`'s tank is re-geared.
+  - The next restart brings changes of the session "Raid strategy simulation bottlenecks": empty instances unload after 1
+    minute (the user's yes, so a run that returns to one empty for longer finds it reset), a database flush setting, weapon
+    visuals, a hunter's pet check without the database `d77625567`, a logout that keeps the account's other bots online
+    `f88549d52`. Its huge pages setting is out until the user says yes to it by name.
   - Freezes of 4.8, 2.1, 4.6 and 7.0 s at 16:46-16:48, no pull running: `rsn23` was being made and the window's empty
     raid instances were unloading, 1-2 s apart (their Chronicle logs close then). Inside 223 no gap passed 1.3 s.
   - **The raid progression loop is in** (`4f05c7836`, 2026-12-25, the user's "Yes"): new rounds run
@@ -654,11 +660,15 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     The class strategies cast the shout through `CanCastSpell` too, so tanks never shout outside these fights; not
     touched, it would change every raid and dungeon.
   - `cbb0e0175` (cast targets that already despawned) had its first window, 224: no crash and no stuck bots seen.
-  - Merged for 226: Lord Marrowgar r14 `3b8bff514` (435, all five; his seven places floor checked, two yards round too).
-  - Running: Yogg-Saron r4 (step `fix`, 436 and design B), the Lich King r47 (step `build`: 433's 4 to 7, the first swing and the
+  - Merged for 226: Lord Marrowgar r14 `3b8bff514` (435, all five; his seven places floor checked, two yards round too),
+    Yogg-Saron r4 `1d71d22a7` (436, and design B's tanks), the Lich King r47 `69106b947` (433's 4 to 7, the first swing and the
     Ice Bursts of r46).
-  - Next lanes as one gets free: Sindragosa r39 (B and C, then the Unchained Magic healers' walks), Halion r3 (25H), Algalon (B),
-    Malygos' speed kill r5, the Council r23, Thorim's bursts, Blood-Queen normal (damage).
+  - To ask after 226: may Yogg-Saron's raid saves run beside Last Stand and the druid's two health buttons (recommended); does
+    the Lich King's edge stand from 43% to 40% move 9 yd to 345° (recommended); (150, 12) as his first camp only if under 70% of
+    his waves fly on one line.
+  - Running: Sindragosa r39 (step `fix`: B and C, then the Unchained Magic healers' walks).
+  - Next lanes as one gets free: Halion r3 (25H), Algalon (B), the Lich King's 433 8 and 9 once 226 judged r47, Malygos' speed
+    kill r5, the Council r23, Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
