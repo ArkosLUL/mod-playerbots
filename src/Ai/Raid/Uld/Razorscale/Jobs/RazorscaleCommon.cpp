@@ -6,150 +6,73 @@
 
 #include "RazorscaleCommon.h"
 
-#include "AiObjectContext.h"
-#include "CellImpl.h"
-#include "GameObject.h"
-#include "GridNotifiers.h"
-#include "GridNotifiersImpl.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Timer.h"
-#include "Unit.h"
-
-#include <vector>
 
 namespace UldRazorscale
 {
-Unit* RazorscaleBossHelper::GetBoss() const
+namespace
 {
-    return _boss;
+std::vector<Unit*> ReadHostiles(Player* bot)
+{
+    PlayerbotAI* botAI = AiOf(bot);
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    std::vector<Unit*> hostiles;
+    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "nearest hostile npcs"))
+        if (guid.GetEntry() == UNIT_DEVOURING_FLAME || guid.GetEntry() == UNIT_DARK_RUNE_SENTINEL)
+            if (Unit* unit = botAI->GetUnit(guid); unit && unit->IsAlive())
+                hostiles.push_back(unit);
+
+    return hostiles;
+}
 }
 
 bool RazorscaleBossHelper::IsGroundPhaseFor(Unit* boss)
 {
-    return boss && boss->IsAlive() &&
-           (boss->GetPositionZ() <= RAZORSCALE_FLYING_Z_THRESHOLD) &&
-           (boss->GetHealthPct() < RAZORSCALE_PERMANENT_GROUND_HEALTH_PCT) &&
-           !boss->HasAura(SPELL_STUN_AURA);
+    return boss && boss->IsAlive() && !IsAirborne(boss) &&
+           boss->GetHealthPct() < RAZORSCALE_PERMANENT_GROUND_HEALTH_PCT && !boss->HasAura(SPELL_STUN_AURA);
 }
 
-bool RazorscaleBossHelper::IsFlyingPhaseFor(Unit* boss)
-{
-    return boss && (!IsGroundPhaseFor(boss) || boss->GetPositionZ() >= RAZORSCALE_FLYING_Z_THRESHOLD);
-}
+bool RazorscaleBossHelper::IsFlyingPhaseFor(Unit* boss) { return boss && !IsGroundPhaseFor(boss); }
 
-bool RazorscaleBossHelper::IsGroundPhase() const
-{
-    return IsGroundPhaseFor(_boss);
-}
-
-bool RazorscaleBossHelper::IsFlyingPhase() const
-{
-    return IsFlyingPhaseFor(_boss);
-}
-
-std::vector<RazorscaleBossHelper::HarpoonData> const& RazorscaleBossHelper::GetHarpoonData()
-{
-    static const std::vector<HarpoonData> harpoonData =
-    {
-        { GO_RAZORSCALE_HARPOON_1 },
-        { GO_RAZORSCALE_HARPOON_2 },
-        { GO_RAZORSCALE_HARPOON_3 },
-        { GO_RAZORSCALE_HARPOON_4 },
-    };
-    return harpoonData;
-}
-
-namespace
-{
-
-bool FreshThisTick(uint32& atMs)
+RazorscaleView& RazorscaleScan::View()
 {
     uint32 const now = getMSTime();
-    if (atMs && atMs == now)
-        return true;
-
-    atMs = now;
-    return false;
-}
-
-struct AnyRazorscaleHarpoonCheck
-{
-    bool operator()(GameObject* go) const
+    if (!_atMs || _atMs != now)
     {
-        for (RazorscaleBossHelper::HarpoonData const& harpoon : RazorscaleBossHelper::GetHarpoonData())
-            if (go->GetEntry() == harpoon.gameObjectEntry)
-                return true;
-
-        return false;
-    }
-};
-
-}
-
-Unit* RazorscaleScan::Boss()
-{
-    if (!FreshThisTick(bossAtMs))
-    {
-        Unit* found = botAI->GetAiObjectContext()->GetValue<Unit*>("find target", "razorscale")->Get();
-        boss = found ? found->GetGUID() : ObjectGuid::Empty;
+        AiObjectContext* context = _botAI->GetAiObjectContext();
+        Unit* boss = AI_VALUE2(Unit*, "find target", "razorscale");
+        _view = RazorscaleView();
+        _view.boss = boss && boss->IsAlive() ? boss : nullptr;
+        _atMs = now;
     }
 
-    return boss.IsEmpty() ? nullptr : botAI->GetUnit(boss);
+    return _view;
 }
 
-GuidVector const& RazorscaleScan::Hostiles()
+RazorscaleView& ViewOf(Player* bot)
 {
-    if (!FreshThisTick(hostilesAtMs))
-        hostiles = botAI->GetAiObjectContext()->GetValue<GuidVector>("nearest hostile npcs")->Get();
-
-    return hostiles;
+    AiObjectContext* context = AiOf(bot)->GetAiObjectContext();
+    return AI_VALUE(RazorscaleScan*, "razorscale scan")->View();
 }
 
-GuidVector const& RazorscaleScan::PossibleTargets()
-{
-    if (!FreshThisTick(targetsAtMs))
-        targets = botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get();
+bool IsAirborne(Unit* boss) { return boss->GetPositionZ() >= RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD; }
 
-    return targets;
+std::vector<Unit*> Hostiles(Player* bot, uint32 entry)
+{
+    std::vector<Unit*> found = Once(ViewOf(bot).hostiles, [bot] { return ReadHostiles(bot); });
+    std::erase_if(found, [entry](Unit* unit) { return unit->GetEntry() != entry; });
+    return found;
 }
 
-std::array<ObjectGuid, RazorscaleBossHelper::HARPOON_ENTRY_COUNT> const& RazorscaleScan::NearestHarpoons()
+std::vector<float> Fan(float middle, float step, int stepsPerSide)
 {
-    if (FreshThisTick(harpoonsAtMs))
-        return harpoons;
+    std::vector<float> bearings{middle};
+    // Whole steps on purpose: summing the step as a float overshoots and drops the two widest bearings.
+    for (int i = 1; i <= stepsPerSide; ++i)
+        for (float sign : {1.0f, -1.0f})
+            bearings.push_back(middle + sign * static_cast<float>(i) * step);
 
-    harpoons.fill(ObjectGuid::Empty);
-
-    Player* bot = botAI->GetBot();
-    if (!bot)
-        return harpoons;
-
-    AnyRazorscaleHarpoonCheck anyHarpoon;
-    std::vector<GameObject*> found;
-    Acore::GameObjectListSearcher<AnyRazorscaleHarpoonCheck> searcher(bot, found, anyHarpoon);
-    Cell::VisitObjects(bot, searcher, RazorscaleBossHelper::HARPOON_SEARCH_RANGE);
-
-    std::vector<RazorscaleBossHelper::HarpoonData> const& harpoonData = RazorscaleBossHelper::GetHarpoonData();
-    for (std::size_t i = 0; i < harpoonData.size() && i < harpoons.size(); ++i)
-    {
-        Acore::NearestGameObjectEntryInObjectRangeCheck nearest(*bot, harpoonData[i].gameObjectEntry,
-                                                                RazorscaleBossHelper::HARPOON_SEARCH_RANGE);
-        GameObject* pick = nullptr;
-        for (GameObject* go : found)
-            if (nearest(go))
-                pick = go;
-
-        if (pick)
-            harpoons[i] = pick->GetGUID();
-    }
-
-    return harpoons;
-}
-
-RazorscaleScan& GetRazorscaleScan(PlayerbotAI* botAI)
-{
-    return *botAI->GetAiObjectContext()->GetValue<RazorscaleScan*>("razorscale scan")->Get();
+    return bearings;
 }
 }
