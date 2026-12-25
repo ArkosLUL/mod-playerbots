@@ -101,6 +101,7 @@ constexpr float PLACE_FLOOR_SLACK = 1.0f;
 constexpr float PLACE_ROOM_SLACK = 1.0f;
 constexpr float PLACE_SPREAD = PP_CARRIER_CLEAR;
 constexpr float PLACE_SPREAD_SLACK = 0.5f;
+constexpr float PLACE_CARRIER_NEAR = 10.0f;
 constexpr float PLACE_RING_STEP = 1.5f;
 constexpr float PLACE_RING_MAX = 50.0f;
 constexpr float PLACE_DETOUR = 10.0f;
@@ -590,6 +591,7 @@ struct PlaceAim
     float floor = 0.0f;
     bool settled = true;
     bool home = false;
+    bool spaced = true;
 };
 
 bool Places(PpState const& st, Player* bot)
@@ -618,18 +620,20 @@ PlaceAim AimOf(PpState const& st, Player* bot, Creature* boss)
     bool const heals = PlayerbotAI::IsHeal(bot);
     Unit* victim = boss->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
-    bool const dragged = !st.passive && st.phase < 3 && holder && IsDutyBot(holder) && IsTankPlayer(holder);
-    aim.at = st.passive ? (AtPpTable(st) ? ICC_PP_TABLE : st.spotPos) : dragged ? st.spotPos : boss->GetPosition();
-    aim.settled = st.passive ? AtPpTable(st) && (heals || NoAdd(st)) : dragged || !boss->isMoving();
+    bool const dragged = !st.passive && holder && IsDutyBot(holder) && IsTankPlayer(holder);
+    if (st.passive)
+        aim.at = AtPpTable(st) ? ICC_PP_TABLE : st.spotPos;
+    else
+        aim.at = dragged && boss->isMoving() ? st.spotPos : boss->GetPosition();
+
+    aim.settled = st.passive ? AtPpTable(st) && (heals || NoAdd(st)) : !boss->isMoving();
     if (heals)
     {
         aim.reach = sPlayerbotAIConfig.HealDistance - STAY_HEAL_MARGIN;
-        if (dragged)
-            aim.at = st.tankStand;
-        else if (!st.passive && holder && holder != bot)
+        if (!st.passive && holder && holder != bot)
         {
-            aim.at = holder->GetPosition();
             aim.settled = !holder->isMoving();
+            aim.at = dragged && !aim.settled ? st.tankStand : holder->GetPosition();
         }
 
         return aim;
@@ -644,10 +648,20 @@ PlaceAim AimOf(PpState const& st, Player* bot, Creature* boss)
     if (ooze)
     {
         aim.at = ooze->GetPosition();
-        aim.settled = true;
+        aim.settled = !ooze->isMoving();
     }
 
     return aim;
+}
+
+bool CarrierNear(PpState const& st, Player* bot, Position const& at)
+{
+    return std::any_of(st.carriers.begin(), st.carriers.end(),
+                       [&](ObjectGuid guid)
+                       {
+                           Player* carrier = guid != bot->GetGUID() ? MemberOf(bot, guid) : nullptr;
+                           return carrier && carrier->GetExactDist2d(at) < PLACE_CARRIER_NEAR;
+                       });
 }
 
 char const* PlaceBroken(PpState const& st, Player* bot, Position const& at, PlaceAim const& aim, uint32 now,
@@ -689,6 +703,9 @@ char const* PlaceBroken(PpState const& st, Player* bot, Position const& at, Plac
     for (Goo const& goo : st.goo)
         if (static_cast<int32>(goo.landsMs - now) > 0 && goo.at.GetExactDist2d(at) < PP_GOO_RADIUS + margin)
             return "goo";
+
+    if (picking ? !aim.spaced : !CarrierNear(st, bot, at))
+        return nullptr;
 
     float const spread = PLACE_SPREAD + (picking ? PLACE_SPREAD_SLACK : -PLACE_SPREAD_SLACK);
     ObjectGuid const guid = bot->GetGUID();
@@ -795,31 +812,40 @@ void PlaceStand(PpState& st, Player* bot, Creature* boss, Stand& stand, Position
     if (!had)
         stand.placeTriedMs = 0;
 
-    spot = had ? stand.spot : here;
-    if (had && stand.parked && bot->GetExactDist2d(spot) > PP_STAND_UNPARK &&
-        !PlaceBroken(st, bot, here, aim, now, false))
-        spot = here;
+    stand.walks = had && stand.walks && !stand.parked && !bot->IsOnParabolicSpline();
+    spot = stand.walks ? stand.spot : here;
+    if (!stand.walks && bot->isMoving())
+        return;
 
     char const* broken = PlaceBroken(st, bot, spot, aim, now, false);
     if (!broken || (stand.placeTriedMs && getMSTimeDiff(stand.placeTriedMs, now) < PLACE_RETRY_MS))
         return;
 
     Position picked;
-    bool found = PickPlace(st, bot, aim, now, picked);
+    PlaceAim wider = aim;
+    bool found = PickPlace(st, bot, wider, now, picked);
     if (!found && aim.home)
     {
-        PlaceAim wider = aim;
         wider.inside = HOME_FULL_INSIDE;
         found = PickPlace(st, bot, wider, now, picked);
     }
 
     if (!found)
     {
+        wider.spaced = false;
+        found = PickPlace(st, bot, wider, now, picked);
+    }
+
+    if (!found || picked.GetExactDist2d(here) < PLACE_RING_STEP)
+    {
+        stand.walks = false;
+        spot = here;
         stand.placeTriedMs = now;
         return;
     }
 
     stand.placeTriedMs = 0;
+    stand.walks = true;
     ++stand.placePicks;
     NoteDerived(bot, "pp.place",
                 std::string(broken) + " " + std::to_string(std::lround(bot->GetExactDist2d(picked))) + " #" +

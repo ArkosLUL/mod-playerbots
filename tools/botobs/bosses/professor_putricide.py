@@ -137,12 +137,14 @@ What the generic views miss here:
   bearing lies over 90 degrees off its facing, as the core's melee roll reads it (no dodge, parry or
   block from behind); a holder backing away from him faces him. His melee rows on the holder fall in the
   snapshot before them. Its yards run spot to spot, not the walk.
-  Each caster and healer bot off a stack keeps a place at every phase and difficulty:
+  Each caster and healer bot off a stack keeps a place at every phase and difficulty, wherever its last dodge,
+  throw or stack left it; it walks only to a place it picked:
   **`pp.place` is per bot, `<rule> <yd> #<n>`** each time its place breaks and it picks another, the
   rule `room`, `home` (a heroic transition: 14 yd of (4364.6, 3225.6), picked within 9, until he is due back
   at his table), `reach` (its target, a live ooze or him, 30 yd, hunters 35; a healer's, his holder, 34.5),
-  `puddle`, `gas`, `blast`, `goo`, `spread` (heroic, 4.5 yd from another bot's place) or `closing` (slimes
-  about to cut it off from the floor he is held on), the walk in yards and its count of picks this pull.
+  `puddle`, `gas`, `blast`, `goo`, `spread` (heroic, 4.5 yd from another bot's place, only with an Unbound
+  Plague carrier within 10 yd) or `closing` (slimes about to cut it off from the floor he is held on), the walk
+  in yards and its count of picks this pull.
   **`pp.wade` is per bot**, `1` as it crosses slime in one go with no dry way round to its spot.
   **`pp.petsfree`** is `1` once a tank held him 2 s, or 5 s from the pull: until then pets stay passive
   with their positive autocasts off (`pp.petbuffs` per bot, `held` or `free`), from the pre-pull on.
@@ -497,6 +499,7 @@ WALL_SLIME_YD = 8.0
 SLIME_DRAWN_YD = 6.0
 SLIME_FLIGHT_MS = 4000
 THROWN_MS = 2000
+PLACE_PICKS_MIN = 3
 PARTS = ("P1", "80%", "P2", "35%", "P3")
 RAID_25 = (1, 3)
 FEW_SHARERS = (4, 9)
@@ -2432,6 +2435,35 @@ def share_good(counts: collections.Counter) -> bool:
     return 100 * few <= FEW_PCT * hits and 100 * counts["late"] <= LATE_PCT * counts["called"]
 
 
+def place_counts(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    spans = [(start, stop) for name, start, stop in pull_parts(trace) if name not in ("80%", "35%")]
+    for rec in notes(trace, "pp.place"):
+        if any(start <= rec["t"] < stop for start, stop in spans):
+            counts["picks"] += 1
+            counts["rule", str(rec.get("txt", "")).split()[0]] += 1
+    for gap in own_stretches(trace, STILL_ROLES):
+        if gap.part not in ("80%", "35%"):
+            counts["ms"] += gap.ms
+            counts["yards"] += gap.yards
+    if counts["ms"]:
+        counts["dead"] += sum(blow_spell(death) in UNBOUND_PLAGUE for death in combat_deaths(trace))
+        counts["pulls"] += 1
+    return counts
+
+
+def place_text(counts: collections.Counter) -> str:
+    rules = sorted(((count, name[1]) for name, count in counts.items() if isinstance(name, tuple)), reverse=True)
+    shown = f" ({', '.join(f'{rule} {count}' for count, rule in rules)})" if rules else ""
+    return (f"{counts['picks'] * 60000 / counts['ms']:.1f} new place(s) and {pace(counts['yards'], counts['ms'])} yd a "
+            f"bot-minute in the phases{shown}; {counts['dead']} death(s) to Unbound Plague in {counts['pulls']} "
+            f"pull(s)")
+
+
+def place_good(counts: collections.Counter) -> bool:
+    return counts["picks"] * 60000 <= PLACE_PICKS_MIN * counts["ms"]
+
+
 def guide_pick_energy(trace: Trace) -> tuple[str, str]:
     chases = chase_rows(trace)
     shown, low, total = [], 0, 0
@@ -3631,6 +3663,7 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
 GATE = Pool("422.1 no third add", gate_counts, gate_text)
 RAID_HOME = Pool("422.2 raid by its home point", home_counts, home_text)
 SHARED = Pool("422.3 ooze hits well shared", share_counts, share_text)
+PLACES = Pool("422.4 casters keep places", place_counts, place_text)
 SAVED_SLIME = Pool("422.7 saved slime kept small", slime_counts, slime_text)
 
 
@@ -3638,6 +3671,7 @@ POOLS: tuple[Pool, ...] = (
     GATE,
     RAID_HOME,
     SHARED,
+    PLACES,
     SAVED_SLIME,
 )
 
@@ -3748,6 +3782,8 @@ GUIDE = (
     (SHARED.name, f"{FEW_PCT}% or less of Ooze Eruptions on {FEW_SHARERS[1]} players or fewer ({FEW_SHARERS[0]} in a "
      f"10-player raid), {LATE_PCT}% or less of the called sharers not hit",
      functools.partial(guide_pool, SHARED, share_good, "no Ooze Eruption hit a player")),
+    (PLACES.name, f"{PLACE_PICKS_MIN} or fewer new places a minute per living ranged or healer bot in phases 1-3",
+     functools.partial(guide_pool, PLACES, place_good, "no living ranged or healer bot seen")),
     (SAVED_SLIME.name, f"in phase 2, {BITE_PCT}%+ of Eat Ooze casts within {EAT_BITE_YD:.0f} yd of a slime's middle "
      f"and the saved slime a median {SAVED_SLIME_YD} yd or less",
      functools.partial(guide_pool, SAVED_SLIME, slime_good, "no phase 2")),

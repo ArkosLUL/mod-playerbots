@@ -89,6 +89,7 @@ struct Stand
     bool held = false;
     bool parked = false;
     bool stacked = false;
+    bool walks = false;
     uint32 placeTriedMs = 0;
     uint32 placePicks = 0;
 };

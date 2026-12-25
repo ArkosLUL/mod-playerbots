@@ -1206,6 +1206,9 @@ class Guide(unittest.TestCase):
             "    422.3 ooze hits well shared   FAIL  [25% or less of Ooze Eruptions on 9 players or fewer (4 in a 10-player "
             "raid), 20% or less of the called sharers not hit] P1 1 of 1 eruption(s) on 9 players or fewer (4 in a "
             "10-player raid); 0 of 2 called sharer(s) not hit\n"
+            "    422.4 casters keep places     pass  [3 or fewer new places a minute per living ranged or healer bot in "
+            "phases 1-3] 0.0 new place(s) and 350 yd a bot-minute in the phases; 0 death(s) to Unbound Plague in 1 "
+            "pull(s)\n"
             "    422.7 saved slime kept small  n/a   [in phase 2, 90%+ of Eat Ooze casts within 16 yd of a slime's middle "
             "and the saved slime a median 9 yd or less] no phase 2\n"))
 
@@ -2041,6 +2044,19 @@ class Changes(unittest.TestCase):
                          "P1 1 of 1 eruption(s) on 9 players or fewer (4 in a 10-player raid); 1 of 2 called sharer(s) "
                          "not hit")
         self.assertFalse(pp.share_good(pp.share_counts(load(late))))
+
+    def test_new_places_a_minute_leave_the_transitions_out(self):
+        steps = [snap(when, (ARCANE, 4356.0, 3200.0)) for when in range(50000, 71000, 1000)]
+        picks = [note(51000, ARCANE, "pp.place", "reach 8 #1"), note(95000, ARCANE, "pp.place", "home 20 #2")]
+        plagued = {"t": 40000, "e": "death", "g": MEND, "killer": PUTRICIDE, "rewind": [[40000, PUTRICIDE, 72856, 9000]]}
+        records = [rec for rec in pull() if rec["e"] != "snap"] + steps + [*picks, plagued]
+        counts = pp.place_counts(load(records))
+        self.assertEqual(pp.place_text(counts), "3.0 new place(s) and 0 yd a bot-minute in the phases (reach 1); 1 "
+                                                "death(s) to Unbound Plague in 1 pull(s)")
+        self.assertTrue(pp.place_good(counts))
+        more = records + [note(60000, ARCANE, "pp.place", "spread 5 #3")]
+        self.assertFalse(pp.place_good(pp.place_counts(load(more))))
+        self.assertEqual(pp.place_counts(load(pull()[:6])), {})
 
     def test_the_saved_slime_is_kept_small_in_phase_two(self):
         def abom(when: int, x: float) -> dict:
