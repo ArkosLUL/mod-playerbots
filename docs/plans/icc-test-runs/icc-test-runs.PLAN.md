@@ -560,17 +560,25 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     - Sartharion r6: 20 of 20 clean (54 of 54), 4:10.
     - Sindragosa r37 25H: 5 of 13, 3 clean (25 of 60; 15 of 30 before), Frost Aura 631 deaths.
     - The Lich King r45 25N: 4 valid, no kill in 60, best 38%, over the edge by a Val'kyr 662 deaths.
-    After it: 10 Sartharion timing raids of the session "OS strategy simplification" on the same build, then its
-    `rt/os-rebuild` merges and 223 pulls Sartharion again.
-  - **223**, at most 90 raids at once and a third pull a pool, so fewer pulls are lost: Valithria r21 and Lady
+    After it: 10 Sartharion timing raids of the session "OS strategy simplification" on the same build (ten kills),
+    then its `rt/os-rebuild` merged (`494a75ef1`).
+  - **223**, from 16:01 on `3d49bc45e`, at most 90 raids at once and a third pull a pool, so fewer pulls are lost: Valithria r21 and Lady
     Deathwhisper r24 (25H, 25N), Sartharion on the rebuild, Malygos r4 with the speed kill off, Halion r1 (25N
     on `rsn1`-`rsn3`, 25H on `rsh1`-`rsh3`, five pulls each). Its build turns off mod-dungeon-scale's
     "summons take their summoner's level" (the user, 2026-12-25): level 80 adds of a level 83 boss have 9.7%
-    less health, level 82 ones 3.3%, so add fights do not compare with earlier windows one to one. Then the other 27
-    `rsn` and 27 `rsh` pools get created (rs-tests.PLAN.md step 8), between windows.
-  - Next lanes as one gets free: Yogg-Saron's Immortal Guardians with no Keeper and with Freya (on 222's
-    pulls), the Lich King r46 (433's 1 to 3 with 10), Halion r2 (432 c, on 223's), Lady Deathwhisper's second
-    half (2a with 3b and 7, 10), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
+    less health, level 82 ones 3.3%, so add fights do not compare with earlier windows one to one. After it
+    the server stays on this build, without a restart, for 100 Sartharion raids of the session "OS strategy
+    simplification" (the user's go to it); it says when it is done.
+  - Ruby Sanctum pools: 1 to 16 of `rsn` and `rsh` exist, 17 to 30 wait for a server without raids (75-90 s each).
+    `gear_audit.py`: 16 damage death knights of the new ones wear tank gear (rsn 6, 8, 9, 10, 12, 13, 15, 16; rsh
+    7, 8, 12, 13, 15), and `eoe10`'s death knight tank wears none. Re-gear those pools (`.dc test roster gear
+    <pool> <ilvl>`) and audit again before Halion pulls on them.
+  - **The loop changes over to the raid progression loop** (2026-12-25, the user's "Yes" to merging it and using it
+    from the next lane on): `rt/score`, lane script `build-toc-wt/raid-progression-lane.js`. Sindragosa r38 and
+    Yogg-Saron r3 finish the old way; the Lich King r46 is the first new round, step `build`, its plan written.
+  - Running: Sindragosa r38 (432 a and b), Yogg-Saron r3 (no Keeper and Freya, on 220's and 222's pulls).
+  - Next lanes as one gets free: the Lich King r46 (433's 1 to 3 with 10), Halion r2 (432 c, on 223's), Lady
+    Deathwhisper's second half (2a with 3b and 7, 10), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
     Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
