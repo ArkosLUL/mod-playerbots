@@ -16,6 +16,10 @@ namespace IccSindragosa
 void AssignHealers(SgState& st, std::vector<Player*> const& members, Creature* boss);
 Player* GetSgHealTarget(PlayerbotAI* botAI);
 Player* GetSgLowHolder(PlayerbotAI* botAI);
+
+Player* LightBeaconFeed(std::vector<Player*> const& members, Player* healer, Player* holder);
+Player* GetSgLightBeaconTarget(PlayerbotAI* botAI);
+bool IsSgLightBeaconHeld(PlayerbotAI* botAI);
 }
 
 #endif

@@ -15,6 +15,7 @@
 #include "SindragosaMultipliers.h"
 #include "ICCSeams.h"
 #include "SindragosaCommon.h"
+#include "SindragosaHeals.h"
 #include "SindragosaState.h"
 #include "SindragosaSupport.h"
 #include "SindragosaTanks.h"
@@ -96,6 +97,7 @@ void DefineSindragosa(EncounterBuilder& e)
     e.Node<IccSindragosaSpikeHealTrigger, IccSindragosaSpikeHealAction>(ACTION_RAID + 6.5f);
     e.Node<IccSindragosaFreedomTrigger, IccSindragosaFreedomAction>(ACTION_RAID + 6);
     e.Node<IccSindragosaBeaconHealTrigger, IccSindragosaBeaconHealAction>(ACTION_RAID + 5);
+    e.Node<IccSindragosaLightBeaconTrigger, IccSindragosaLightBeaconAction>(ACTION_RAID + 4.75f);
     e.Node<IccSindragosaHealAheadTrigger, IccSindragosaHealAheadAction>(ACTION_RAID + 4.5f);
     e.Node<IccSindragosaHoldTrigger, IccSindragosaHoldAction>(ACTION_RAID + 4);
     e.Node<IccSindragosaTargetTrigger, IccSindragosaTargetAction>(ACTION_RAID + 3);
@@ -127,6 +129,8 @@ void DefineSindragosa(EncounterBuilder& e)
              IccSindragosaRaidCoverAction::Name});
     e.Block("icc sindragosa raid cover hold", Role::Any, &IsSgLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("icc sindragosa hymn hold", Role::Any, &IsSgHymnSaved, 0, {"divine hymn"});
+    e.Block("icc sindragosa light beacon hold", Role::Any, &IsSgLightBeaconHeld, 0,
+            {"beacon of light on tank", "beacon of light on main tank"});
     e.Block("icc sindragosa held tomb summons", Role::Any, &IsSgOnHeldTomb, 0,
             {"army of the dead", "summon gargoyle", "mirror image", "force of nature", "fire elemental totem"});
     e.BetweenPulls(&OnSgPlatform,

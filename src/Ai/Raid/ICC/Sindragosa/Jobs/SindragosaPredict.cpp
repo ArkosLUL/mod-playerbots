@@ -12,7 +12,6 @@
 #include <tuple>
 #include <vector>
 
-#include "AiObjectContext.h"
 #include "Creature.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -24,7 +23,6 @@
 #include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include "Trigger.h"
 
 namespace IccSindragosa
 {
@@ -34,7 +32,6 @@ constexpr float LATER_SWING_SHARE = 0.6f;
 constexpr float BREATH_CONE_DEG = 24.0f;
 constexpr float RESIST_SPREAD = 0.2f;
 constexpr float RESIST_STEPS = 10.0f;
-constexpr char const* BEACON_TRIGGER = "beacon of light on tank";
 
 uint8 AheadRank(Player* healer)
 {
@@ -146,37 +143,10 @@ void AddBreath(PredictiveHealing::Fight& fight, Creature* boss)
     }
 }
 
-Player* LowestHurt(std::vector<Player*> const& members, Player* healer, Player* holder)
-{
-    Player* lowest = nullptr;
-    float below = sPlayerbotAIConfig.AlmostFullHealth;
-    for (Player* member : members)
-    {
-        float const health = member->GetHealthPct();
-        if (member == holder || !member->IsAlive() || IsTombed(member) || health >= below ||
-            !PredictiveHealing::InHealReach(healer, member))
-            continue;
-
-        lowest = member;
-        below = health;
-    }
-
-    return lowest;
-}
-
 bool IsDying(Player* member)
 {
     return member->IsAlive() && !IsTombed(member) && !IsTankPlayer(member) &&
            member->GetHealthPct() < sPlayerbotAIConfig.CriticalHealth;
-}
-
-bool BeaconFirst(PlayerbotAI* botAI)
-{
-    if (botAI->GetBot()->getClass() != CLASS_PALADIN || GetSgLowHolder(botAI))
-        return false;
-
-    Trigger* beacon = botAI->GetAiObjectContext()->GetTrigger(BEACON_TRIGGER);
-    return beacon && beacon->IsActive();
 }
 
 bool TooLate(PlayerbotAI* botAI, uint32 spellId) { return IsSgCastLate(botAI, sSpellMgr->GetSpellInfo(spellId)); }
@@ -208,7 +178,8 @@ void UpdatePrediction(SgState& st, Player* bot, Creature* boss, uint32 now)
     fight.busy = [&st](Player* healer) { return UnableToHeal(st, healer) || WalksOnly(st, healer); };
     fight.instantsOnly = [&st](Player* healer) { return Walks(st, healer); };
     fight.spellHeld = [](Player* healer, uint32 spellId) { return TooLate(GET_PLAYERBOT_AI(healer), spellId); };
-    fight.beaconFeed = [&fight, held](Player* healer) { return LowestHurt(fight.members, healer, held); };
+    fight.beaconFeed = [&fight, held](Player* healer)
+    { return held ? LightBeaconFeed(fight.members, healer, held) : nullptr; };
     fight.dying = &IsDying;
     fight.tankHealDue = [](Player* healer) { return GetSgLowHolder(GET_PLAYERBOT_AI(healer)) != nullptr; };
     PredictiveHealing::Run(st.prediction, bot, fight, now);
@@ -222,7 +193,7 @@ Player* GetSgHealAhead(PlayerbotAI* botAI, PredictiveHealing::HealAhead& plan, b
         return nullptr;
 
     PredictiveHealing::HealAhead const* due = PredictiveHealing::DueAhead(st->prediction, bot, hold);
-    if (!due || TooLate(botAI, due->spell) || BeaconFirst(botAI))
+    if (!due || TooLate(botAI, due->spell) || GetSgLightBeaconTarget(botAI))
         return nullptr;
 
     plan = *due;

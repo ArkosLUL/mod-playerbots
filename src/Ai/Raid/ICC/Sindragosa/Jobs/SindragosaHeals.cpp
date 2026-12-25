@@ -17,12 +17,17 @@
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "SindragosaUnchained.h"
+#include "SpellAuras.h"
 
 namespace IccSindragosa
 {
 namespace
 {
 constexpr float HOLDER_FIRST_PCT = 60.0f;
+constexpr uint32 SPELL_SG_BEACON_OF_LIGHT = 53563;
+constexpr uint32 SPELL_SG_LIGHTS_BEACON = 53651;
+constexpr float LIGHT_BEACON_RANGE = 60.0f;
+constexpr int32 LIGHT_BEACON_LOW_MS = 5000;
 
 uint8 HealerRank(Player* member)
 {
@@ -58,18 +63,33 @@ bool HealablePrisoner(Player* member)
            !member->HasAura(SPELL_SG_ICE_TOMB_UNTARGETABLE);
 }
 
-Player* LowHolder(SgState const& st, Player* bot)
+bool HealsFirst(SgState const& st, Player* bot, Player* holder)
 {
     auto const duty = st.healer.find(bot->GetGUID());
-    if (st.phase != IccSindragosaPhaseId::Last || duty == st.healer.end() ||
-        static_cast<HealDuty>(duty->second) != HealDuty::Tanks)
-        return nullptr;
+    return duty != st.healer.end() && static_cast<HealDuty>(duty->second) == HealDuty::Tanks &&
+           holder->GetHealthPct() < HOLDER_FIRST_PCT &&
+           bot->GetExactDist(holder) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(holder);
+}
 
-    Player* holder = PlayerOf(bot, st.holder);
-    bool const low = holder && holder->IsAlive() && !IsTombed(holder) && holder->GetHealthPct() < HOLDER_FIRST_PCT;
-    return low && bot->GetExactDist(holder) <= sPlayerbotAIConfig.HealDistance && bot->IsWithinLOSInMap(holder)
-               ? holder
-               : nullptr;
+Player* LowHolder(SgState const& st, Player* bot)
+{
+    Player* holder = st.phase == IccSindragosaPhaseId::Last ? PlayerOf(bot, st.holder) : nullptr;
+    return holder && holder->IsAlive() && !IsTombed(holder) && HealsFirst(st, bot, holder) ? holder : nullptr;
+}
+
+bool KeepsLightBeacon(Player* bot)
+{
+    return bot->getClass() == CLASS_PALADIN && IsDutyBot(bot) && IsHealer(bot);
+}
+
+Player* LightBeaconTank(SgState const& st, Player* bot)
+{
+    if (st.phase == IccSindragosaPhaseId::Air)
+        for (Player* member : MembersOnMap(bot))
+            if (IsTankPlayer(member) && member->IsAlive() && PredictiveHealing::HoldsBeacon(bot, member))
+                return member;
+
+    return PlayerOf(bot, st.holder);
 }
 }
 
@@ -141,7 +161,8 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
     float const below = tanks ? almostFull : static_cast<float>(sPlayerbotAIConfig.MediumHealth);
     Player* best = nullptr;
     std::pair<bool, float> bestKey;
-    for (Player* member : MembersOnMap(bot))
+    std::vector<Player*> const members = MembersOnMap(bot);
+    for (Player* member : members)
     {
         bool const tank = IsTankPlayer(member) || RoleOf(*st, member) != TankRole::None;
         bool const prisoner = HealablePrisoner(member);
@@ -158,6 +179,54 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
         bestKey = key;
     }
 
-    return best;
+    Player* holder = tanks && (!best || best->GetGUID() == st->holder) ? PlayerOf(bot, st->holder) : nullptr;
+    bool const hurt = holder && holder->IsAlive() && !IsTombed(holder) && holder->GetHealthPct() < below;
+    Player* feed = hurt ? LightBeaconFeed(members, bot, holder) : nullptr;
+    return feed ? feed : best;
 }
+
+Player* LightBeaconFeed(std::vector<Player*> const& members, Player* healer, Player* holder)
+{
+    if (!PredictiveHealing::HoldsBeacon(healer, holder) ||
+        !healer->IsWithinCombatRange(holder, LIGHT_BEACON_RANGE) || !healer->IsWithinLOSInMap(holder))
+        return nullptr;
+
+    Player* lowest = nullptr;
+    float below = sPlayerbotAIConfig.AlmostFullHealth;
+    for (Player* member : members)
+    {
+        float const health = member->GetHealthPct();
+        if (member == holder || !member->IsAlive() || IsTombed(member) || health >= below ||
+            !member->HasAura(SPELL_SG_LIGHTS_BEACON, holder->GetGUID()) ||
+            !PredictiveHealing::InHealReach(healer, member))
+            continue;
+
+        lowest = member;
+        below = health;
+    }
+
+    return lowest;
+}
+
+Player* GetSgLightBeaconTarget(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !KeepsLightBeacon(bot) || !CanHeal(*st, bot))
+        return nullptr;
+
+    Player* tank = LightBeaconTank(*st, bot);
+    if (!tank || !tank->IsAlive() || IsTombed(tank) || HealsFirst(*st, bot, tank))
+        return nullptr;
+
+    Aura const* held = tank->GetAura(SPELL_SG_BEACON_OF_LIGHT, bot->GetGUID());
+    if ((held && held->GetDuration() >= LIGHT_BEACON_LOW_MS) ||
+        !bot->IsWithinCombatRange(tank, LIGHT_BEACON_RANGE) ||
+        !botAI->CanCastSpell(SPELL_SG_BEACON_OF_LIGHT, tank))
+        return nullptr;
+
+    return tank;
+}
+
+bool IsSgLightBeaconHeld(PlayerbotAI* botAI) { return KeepsLightBeacon(botAI->GetBot()) && IsSgLive(botAI); }
 }

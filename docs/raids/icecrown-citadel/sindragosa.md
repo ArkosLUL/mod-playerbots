@@ -371,6 +371,13 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   to its stand, neither unchained-held nor beaconed, stops while a tank in 38 yd and sight is under
   50% (`sg.stand` `heal`) and heals the lowest such tank, whatever its side; one already at its
   stand keeps its side, and every other walk still goes first.
+- **Beacon of Light** (`ACTION_RAID` + 4.75, the class beacon nodes held while live): each holy
+  paladin bot keeps its own on the holder, two on the same tank, within 60 yd and sight; it moves as
+  the holder changes by swap or death and is cast again only when missing or under 5 s left. In the
+  air, where she hits nobody, it stays on the living tank that has it and moves at touchdown. Tombed
+  or unchained-held a paladin casts none; one on the tank side first heals a holder under 60% in reach.
+  While it sits on the hurt holder, a paladin on the tank side heals the lowest other hurt member
+  whose heal it copies instead of him.
 - **Healing ahead of her hits** (`Jobs/SindragosaPredict.cpp`, over the shared
   [predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh)), on the
   ground and in the last phase, for untombed tanks: her swings, those after the next at 60%, and the
@@ -378,10 +385,9 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   - Ahead (`sg.ahead`, `ACTION_RAID` + 4.5): one healer, in the last phase only: the first paladin,
     shaman, druid, then priest dealt the tanks, untombed, standing, unbeaconed, free of Unchained
     Magic and its hold, the holder in reach and sight. With none, nobody. He stops as one of these
-    ends, for a missing Beacon of Light while the holder is at 60% or more, and before a cast that
-    would run past his Buffet step. With his Beacon of Light on the holder he heals the lowest other
-    hurt member instead; a non-tank under critical health gets one such heal while the holder is at
-    60% or more.
+    ends, while his Beacon of Light is due, and before a cast that would run past his Buffet step.
+    With it on the holder he heals the same other member instead; a non-tank under critical health
+    gets one such heal while the holder is at 60% or more.
   - Spikes (`sg.spike`, + 6.5): every healer bot neither tombed nor unchained-held, instants only on
     its stand walk, none on another walk, whose row takes every tick.
   - Every walk but the stand walk, the holder cover, tank buttons and the taunt go before both, beacon
@@ -654,6 +660,10 @@ Source, then the choice:
   engine; the holy paladin and discipline priest lead the tank side. The holder first (399): with it
   under 60%, its healers put 39% of their 25H casts on others, generic party heals ranking above the
   pick, and a lone able healer, dealt no duty, lost it 12 times in 268 s.
+- The user (423), over the class's pick, which keeps one tank: Beacon of Light follows the holder, as
+  the Lich King's does. On 24171ceaa it sat on him for 65% of the ground and 48% of the last phase at
+  25H (25N 58, 56%), and 19% of the paladin's direct heals were copied to the tank she was not hitting
+  (24%). Replayed, following him takes 6.7 casts a pull for 7.0 (25N 11.0 for 9.1).
 - The user (415), over heals cast once a tank is low: on 0a1cfda74 16 tanks in 12 of 30 25H pulls went
   from 60% or more to dead within 4 s with the raid up, 14 in the last phase, 9 with a breath among the
   hits, 2 with a cast heal under way at the first. Replayed on those and f43c5bc90's 18, spikes alone save
@@ -891,8 +901,10 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   hit at once in few pulls: 2.7 of the 11.4 Backlash hits on others a 25H pull on 0a1cfda74.
 - Heroic: a damage dealer whose cast ended just as Unchained Magic landed has 5 s to leave the ranged;
   with a beacon up its walk may wait at the tomb spot's splash and burst among them.
-- The paladin's Beacon of Light sits on the tank she is not on for 42% of the ground and 50% of the
-  last phase at 25H on 0a1cfda74, so its heals reach the holder only when aimed at him.
+- A paladin tombed or unchained-held as the holder changes leaves its Beacon of Light on the old one:
+  replayed on ten 25H pulls of 24171ceaa it sits on the holder for 79% of the last phase (25N 93%).
+- The shared forecast counts every Beacon of Light copy as landing. On eight pulls of 24171ceaa about 5%
+  did not, mostly for an ice block between paladin and tank.
 - Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`), on a4720a670 mostly
   with no tank alive and untombed or within 6 s of a holder death.
 - Heroic healer carriers in the far shadow or on place 3 reach only the raid (Layout); with her
@@ -1242,6 +1254,12 @@ yd 44% of their time (68), healers silent 34% (36), Backlash on another carrier 
 (12.1; aim 6), a tank first dead 80 s in (93). Deaths over the 30 pulls: Frost Aura 268, her melee 140,
 Cleave 91, Frost Breath 71, Backlash 45, Chilled 39.
 
+**The heals ahead and the wider splash rule (415, 414)** on 24171ceaa, 10 25H and 24 25N pulls outside
+its window's server freezes: 25H 5 kills, 25N 23 and a wipe at 62%. 25H, 0a1cfda74 in brackets: a tank
+dead within 4 s from 60% or more in 2 pulls (12 of 30), a cast heal under way at 38% of last-phase
+swings (30) and 58% of breaths (23; aim 60 of both), needless splash dodges 3.2 a pull (19.8), Backlash
+on others 9.3 (11.4; aim 7-8).
+
 ## What a trace answers
 
 | Key | Shape | Says |
@@ -1326,11 +1344,15 @@ bots' time in reach of her with her as target, in her front half apart, of a tom
 (0.5 yd of slack on both reaches), and on neither by why; ranged time by what they do; damage a second
 on her and on tombs by role, pets with their owners; tombs' lives, time over their floor and lead on
 the next; tomb hands on average; players frozen without a beacon; each beside its value on 0a1cfda74,
-its aim and its back-out), `--ahead` (tanks dead within 4 s from 60% or more, her swings
+its aim and its back-out), `--light` (the holy paladin's Beacon of Light until the same death: its
+time on the holder by phase and what kept it off, the wait after a new holder, casts, where its direct
+heals and their copies land, its mana, each beside its value on 24171ceaa, its aim and its back-out),
+`--ahead` (tanks dead within 4 s from 60% or more, her swings
 and breaths with a cast heal under way by phase, breaths against `sg.breathhit`, healer mana, deaths
 before the first tank's, the heals ahead and spikes, each with its value before them, aim and
 back-out), `--targets`, `--drakes`, `--cheats`, `--guide`; `--window <report>...` pools `--aims`,
-`--cleave`, `--ahead` and the `--guide` fails over every pull of a window report, by composition. A
+`--cleave`, `--light`, `--ahead` and the `--guide` fails over every pull of a window report, by
+composition, `--jobs <n>` traces at once. A
 `sindragosa` trace is a drakes pull (`sg.drake.*`) or a boss pull (`sg.phase`); the banner names
 only the silent keys of its kind, never `sg.gauntlet.*` or the unused `IccInstanceState` keys
 `sg.group`, `sg.tomb`, `sg.freedfallback`, `sg.flaredblue`.
