@@ -24,14 +24,14 @@
 #include "Spell.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "UldActions.h"
+#include "IronAssemblyActions.h"
 #include "IronAssemblyCommon.h"
 #include "IronAssemblyMeltdown.h"
 #include "IronAssemblyState.h"
 #include "IronAssemblyTanks.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
-#include "UldTriggers.h"
+#include "IronAssemblyTriggers.h"
 #include "VehicleActions.h"
 
 #include <set>

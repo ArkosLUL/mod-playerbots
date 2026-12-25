@@ -7,12 +7,12 @@
 #ifndef PLAYERBOTS_ULDXT002CARRIER_H
 #define PLAYERBOTS_ULDXT002CARRIER_H
 
-#include "XT002Walk.h"
+#include "XT002Common.h"
 
 namespace UldXT002
 {
 bool CarriesDebuff(Player* bot);
-bool CarryDebuff(XT002WalkAction& walker, Player* bot);
+bool CarryDebuff(RaidWalkAction& walker, Player* bot);
 }
 
 #endif

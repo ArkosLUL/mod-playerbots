@@ -11,7 +11,7 @@
 #include "IronAssemblyLastRune.h"
 #include "IronAssemblyNature.h"
 #include "RaidResistAura.h"
-#include "UldTriggers.h"
+#include "IronAssemblyTriggers.h"
 
 class IronAssemblyResetEncounterStateAction : public Action
 {

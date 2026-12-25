@@ -25,7 +25,7 @@
 #include "Spell.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "UldActions.h"
+#include "FreyaActions.h"
 #include "UldData.h"
 #include "FreyaArmy.h"
 #include "FreyaCommon.h"
@@ -34,7 +34,7 @@
 #include "FreyaTremor.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
-#include "UldTriggers.h"
+#include "FreyaTriggers.h"
 #include "VehicleActions.h"
 
 #include <set>

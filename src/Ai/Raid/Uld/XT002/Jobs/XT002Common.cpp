@@ -66,15 +66,7 @@ XT002View Look(Player* bot)
 }
 }
 
-XT002View& ViewOf(Player* bot)
-{
-    if (bot->GetInstanceId())
-        return tickViews.Of(bot, &Look);
-
-    thread_local XT002View none;
-    none = XT002View();
-    return none;
-}
+XT002View& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
 
 void ForgetView(Player* bot) { tickViews.Forget(bot); }
 
@@ -128,7 +120,7 @@ std::vector<Player*> const& BombCarriers(Player* bot)
 std::vector<Point> Puddles(Player* bot, WorldObject const* from)
 {
     std::vector<Point> puddles;
-    for (Creature* puddle : yardCreatures.Near(bot, {PB_NPC_XT002_VOID_ZONE}, 2.0f * YARD_LIST_RADIUS))
+    for (Creature* puddle : yardCreatures.All(bot, {PB_NPC_XT002_VOID_ZONE}))
         if (from->IsWithinDist(puddle, ULDUAR_XT002_VOID_ZONE_SEARCH_RADIUS, false))
             puddles.push_back(At(puddle));
 

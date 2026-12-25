@@ -9,33 +9,12 @@
 #include <algorithm>
 
 #include "LastMovementValue.h"
-#include "Playerbots.h"
-#include "Timer.h"
 
 namespace UldHodir
 {
-bool HodirWalkAction::WalkTo(Position const& dest, MovementPriority priority)
+void ReleaseWalkElsewhere(RaidWalkAction& act, Position const& dest)
 {
-    return MoveTo(bot->GetMapId(), dest.GetPositionX(), dest.GetPositionY(), dest.GetPositionZ(), false, false, false,
-                  false, priority);
-}
-
-void HodirWalkAction::BreakPinningCast()
-{
-    if (bot->IsMovementPreventedByCasting())
-        botAI->RequestSpellInterrupt();
-}
-
-void HodirWalkAction::ReleaseStalledWalk()
-{
-    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
-    if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > ULDUAR_HODIR_STALL_MS)
-        last.clear();
-}
-
-void HodirWalkAction::ReleaseWalkElsewhere(Position const& dest)
-{
-    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    LastMovement& last = act.Booked();
     if (last.msTime && last.priority <= MovementPriority::MOVEMENT_COMBAT &&
         last.lastMoveShort.GetExactDist2d(&dest) > ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK)
         last.clear();

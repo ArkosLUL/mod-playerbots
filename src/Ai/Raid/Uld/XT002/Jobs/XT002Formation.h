@@ -7,14 +7,14 @@
 #ifndef PLAYERBOTS_ULDXT002FORMATION_H
 #define PLAYERBOTS_ULDXT002FORMATION_H
 
-#include "XT002Walk.h"
+#include "XT002Common.h"
 
 namespace UldXT002
 {
 std::vector<Point> OtherSlots(Player* bot);
 bool HomeWalkDue(Player* bot);
 bool StandWalkDue(Player* bot);
-bool WalkToStand(XT002WalkAction& walker, Player* bot);
+bool WalkToStand(RaidWalkAction& walker, Player* bot);
 }
 
 #endif

@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ULDXT002HAZARDS_H
 #define PLAYERBOTS_ULDXT002HAZARDS_H
 
-#include "XT002Walk.h"
+#include "XT002Common.h"
 
 namespace UldXT002
 {
@@ -15,8 +15,8 @@ using Berth = std::pair<Point, float>;
 
 bool HazardDodgeDue(Player* bot);
 bool InsideHazard(Player* bot);
-bool DodgeHazards(XT002WalkAction& walker, Player* bot);
-bool WalkClearOf(XT002WalkAction& walker, Player* bot, std::vector<Berth> const& berths);
+bool DodgeHazards(RaidWalkAction& walker, Player* bot);
+bool WalkClearOf(RaidWalkAction& walker, Player* bot, std::vector<Berth> const& berths);
 }
 
 #endif

@@ -42,12 +42,12 @@ bool InsideHazard(Player* bot)
                                { return Distance(berth.first, At(bot)) < berth.second; });
 }
 
-bool DodgeHazards(XT002WalkAction& walker, Player* bot)
+bool DodgeHazards(RaidWalkAction& walker, Player* bot)
 {
     return WalkClearOf(walker, bot, HazardBerths(bot, ULDUAR_XT002_VOID_ZONE_RADIUS + ULDUAR_XT002_BOMB_CELL_ARRIVED));
 }
 
-bool WalkClearOf(XT002WalkAction& walker, Player* bot, std::vector<Berth> const& berths)
+bool WalkClearOf(RaidWalkAction& walker, Player* bot, std::vector<Berth> const& berths)
 {
     if (berths.empty())
         return false;
@@ -73,6 +73,6 @@ bool WalkClearOf(XT002WalkAction& walker, Player* bot, std::vector<Berth> const&
                 options.push_back({{left, yards}, Position(spot.x, spot.y, bot->GetPositionZ())});
         }
 
-    return walker.Take(BestFirst(std::move(options)));
+    return walker.Take(BestFirst(std::move(options)), ULDUAR_XT002_MOVE_CANDIDATE_ATTEMPTS);
 }
 }

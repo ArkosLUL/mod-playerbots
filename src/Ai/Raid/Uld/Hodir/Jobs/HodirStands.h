@@ -14,7 +14,7 @@ namespace UldHodir
 std::optional<Position> DodgePreference(Player* bot);
 std::vector<HazardCircle> StandHazards(Player* bot, bool casters, float declump, IcicleBerth berth);
 bool StandWalkDue(Player* bot);
-bool WalkToStand(HodirWalkAction& act, Player* bot);
+bool WalkToStand(RaidWalkAction& act, Player* bot);
 }
 
 #endif

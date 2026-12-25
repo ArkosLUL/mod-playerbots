@@ -103,7 +103,7 @@ bool ShelterWalkDue(Player* bot)
                           ShelterPark(shelter) + (ULDUAR_HODIR_SAFE_AREA_RELEASE - ULDUAR_HODIR_SAFE_AREA_TOLERANCE);
 }
 
-bool RunToShelter(HodirWalkAction& act, Player* bot)
+bool RunToShelter(RaidWalkAction& act, Player* bot)
 {
     act.BreakPinningCast();
     CutShedHop(bot);
@@ -112,7 +112,7 @@ bool RunToShelter(HodirWalkAction& act, Player* bot)
     if (!shelter)
         return false;
 
-    act.ReleaseStalledWalk();
+    act.ReleaseStalledWalk(ULDUAR_HODIR_STALL_MS);
     return act.MoveInside(bot->GetMapId(), shelter->GetPositionX(), shelter->GetPositionY(), shelter->GetPositionZ(),
                           ShelterPark(shelter), MovementPriority::MOVEMENT_COMBAT);
 }
@@ -132,7 +132,7 @@ bool IcicleDodgeDue(Player* bot)
            !NearestCreature(bot, drift, NPC_SNOWPACKED_ICICLE, ULDUAR_HODIR_SAFE_AREA_RADIUS);
 }
 
-bool DodgeIcicle(HodirWalkAction& act, Player* bot)
+bool DodgeIcicle(RaidWalkAction& act, Player* bot)
 {
     act.BreakPinningCast();
     CutShedHop(bot);
@@ -152,7 +152,7 @@ bool DodgeIcicle(HodirWalkAction& act, Player* bot)
 
         if (KeepsLeg(bot, leg))
         {
-            act.ReleaseStalledWalk();
+            act.ReleaseStalledWalk(ULDUAR_HODIR_STALL_MS);
             return act.WalkTo(leg.dest, MovementPriority::MOVEMENT_FORCED);
         }
     }

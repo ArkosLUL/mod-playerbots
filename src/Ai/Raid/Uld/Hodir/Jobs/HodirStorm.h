@@ -15,11 +15,11 @@ void LatchStormReceivers(HodirState& state, Player* bot);
 void PushStormRallyOutOfReach(HodirState& state, Player* bot);
 
 bool StormCloudSpreadDue(Player* bot);
-bool CarryStormCloud(HodirWalkAction& act, Player* bot);
+bool CarryStormCloud(RaidWalkAction& act, Player* bot);
 
 std::optional<HodirStormGather> const& StormGatherOf(Player* bot);
 bool StormGatherDue(Player* bot);
-bool WalkToStormGather(HodirWalkAction& act, Player* bot);
+bool WalkToStormGather(RaidWalkAction& act, Player* bot);
 bool StormGatherHeld(Player* bot);
 bool VetoCastPastGather(Player* bot, Action* action, RaidSplashCache& splash);
 }

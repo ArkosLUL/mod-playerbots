@@ -12,29 +12,9 @@
 
 namespace UldHodir
 {
-class HodirWalkAction : public MovementAction
-{
-public:
-    using Walk = bool (*)(HodirWalkAction&, Player*);
-
-    HodirWalkAction(PlayerbotAI* botAI, std::string const& name, Walk walk) : MovementAction(botAI, name), _walk(walk) {}
-    bool Execute(Event /*event*/) override { return bot->GetInstanceId() && _walk(*this, bot); }
-
-    using MovementAction::JumpTo;
-    using MovementAction::MoveInside;
-    bool WalkTo(Position const& dest, MovementPriority priority = MovementPriority::MOVEMENT_COMBAT);
-    void BreakPinningCast();
-    void ReleaseStalledWalk();
-    void ReleaseWalkElsewhere(Position const& dest);
-
-private:
-    Walk _walk;
-};
-
-inline RowAction Walk(HodirWalkAction::Walk walk) { return MakeRow<HodirWalkAction>(walk); }
-
 HodirLeg LegTo(Player* bot, Position const& dest);
 bool KeepsLeg(Player* bot, HodirLeg& leg);
+void ReleaseWalkElsewhere(RaidWalkAction& act, Position const& dest);
 }
 
 #endif

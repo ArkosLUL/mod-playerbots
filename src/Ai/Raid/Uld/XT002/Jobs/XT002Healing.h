@@ -8,7 +8,7 @@
 #define PLAYERBOTS_ULDXT002HEALING_H
 
 #include "XT002State.h"
-#include "XT002Walk.h"
+#include "XT002Common.h"
 
 namespace UldXT002
 {
@@ -28,7 +28,7 @@ Player* BuffTankOf(Player* bot);
 void UpdateBombHeals(XT002BombHealState& state, Player* bot);
 bool SentToCarrier(Player* bot);
 Player* CarrierToReach(Player* bot);
-bool WalkToCarrier(XT002WalkAction& walker, Player* bot);
+bool WalkToCarrier(RaidWalkAction& walker, Player* bot);
 Player* CarrierToHeal(Player* bot);
 bool HealCarrier(Player* bot);
 }

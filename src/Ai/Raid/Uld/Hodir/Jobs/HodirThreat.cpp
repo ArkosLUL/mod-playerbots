@@ -89,7 +89,7 @@ void NoteThreatStepOut(Player* bot)
     RaidObs::NoteDerived(bot, "hodir.stepout", share);
 }
 
-bool StepOutOfThreat(HodirWalkAction& act, Player* bot)
+bool StepOutOfThreat(RaidWalkAction& act, Player* bot)
 {
     if (bot->IsMovementPreventedByCasting())
     {
@@ -113,8 +113,8 @@ bool StepOutOfThreat(HodirWalkAction& act, Player* bot)
     if (IsEmptyPosition(leg.dest))
         return false;
 
-    act.ReleaseStalledWalk();
-    act.ReleaseWalkElsewhere(leg.dest);
+    act.ReleaseStalledWalk(ULDUAR_HODIR_STALL_MS);
+    ReleaseWalkElsewhere(act, leg.dest);
     return act.WalkTo(leg.dest);
 }
 }

@@ -221,7 +221,7 @@ bool StandWalkDue(Player* bot)
                                });
 }
 
-bool WalkToStand(HodirWalkAction& act, Player* bot)
+bool WalkToStand(RaidWalkAction& act, Player* bot)
 {
     if (std::optional<HodirAnchor> const& anchor = AnchorOf(bot))
         return bot->GetExactDist2d(&anchor->at) > anchor->tolerance && act.WalkTo(anchor->at);
@@ -234,7 +234,7 @@ bool WalkToStand(HodirWalkAction& act, Player* bot)
     if (IsEmptyPosition(dest))
         return false;
 
-    act.ReleaseStalledWalk();
+    act.ReleaseStalledWalk(ULDUAR_HODIR_STALL_MS);
     return act.WalkTo(dest);
 }
 }

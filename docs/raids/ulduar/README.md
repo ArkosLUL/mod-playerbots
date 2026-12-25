@@ -3,9 +3,9 @@
 Strategy key `ulduar`, one strategy for all 14 encounters. Cross-raid conventions are in
 [../README.md](../README.md).
 
-Each boss has its folder `<Boss>/` ([shape](../README.md#boss-folder-shape)); `UldActions.h` and
-`UldTriggers.h` at the raid root are **thin umbrella headers** including every boss's parts, so
-`UldActionContext.h`, `UldTriggerContext.h` and the registration maps include one header each.
+Each boss has its folder `<Boss>/` ([shape](../README.md#boss-folder-shape)). The umbrella headers
+`UldActions.h`, `UldTriggers.h` and `UldMultipliers.h` at the raid root take no new boss: his files include
+what they use.
 
 Every boss is an [encounter definition](../README.md#file-layout-and-wiring) in
 `<Boss>/<Boss>Definition.cpp`, listed in `UldDefinitions.h`; the two contexts

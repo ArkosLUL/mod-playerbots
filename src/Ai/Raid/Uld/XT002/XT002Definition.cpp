@@ -38,22 +38,22 @@ constexpr HolderBuff RENEW{CLASS_PRIEST, "renew", true};
 void DefineXT002(EncounterBuilder& e)
 {
     RaidRowBuilder rows(e);
-    rows.Node("xt002 avoid hazard trigger", When(&HazardDodgeDue), "xt002 avoid hazard action", Walk(&DodgeHazards),
+    rows.Node("xt002 avoid hazard trigger", When(&HazardDodgeDue), "xt002 avoid hazard action", Walk(&DodgeHazards, true),
               ACTION_EMERGENCY);
-    rows.Node("xt002 debuff carrier trigger", When(&CarriesDebuff), "xt002 debuff carrier action", Walk(&CarryDebuff),
+    rows.Node("xt002 debuff carrier trigger", When(&CarriesDebuff), "xt002 debuff carrier action", Walk(&CarryDebuff, true),
               ACTION_EMERGENCY + 1);
     rows.Node("xt002 pummeller taunt trigger", When(&PummellerToTaunt), "xt002 pummeller taunt action",
               Do(&TauntPummeller), ACTION_RAID + 4);
     rows.Node("xt002 set dps priority trigger", When(&Engaged), "xt002 set dps priority action", Tank(&AttackKillOrder),
               ACTION_RAID + 3);
-    rows.Node("xt002 bomb heal trigger", When(&CarrierToReach), "xt002 bomb heal action", Walk(&WalkToCarrier),
+    rows.Node("xt002 bomb heal trigger", When(&CarrierToReach), "xt002 bomb heal action", Walk(&WalkToCarrier, true),
               ACTION_RAID + 2);
     rows.Node("xt002 bomb carrier heal trigger", When(&CarrierToHeal), "xt002 bomb carrier heal action",
               Do(&HealCarrier), ACTION_RAID + 1.5f);
     rows.Node("xt002 redirect threat trigger", When(&RedirectTank), "xt002 redirect threat action", Do(&RedirectThreat),
               ACTION_RAID + 1);
     rows.Node("xt002 raid position trigger", When(&StandWalkDue), "xt002 raid position action",
-              Walk(&WalkToStand, false), ACTION_RAID);
+              Walk(&WalkToStand), ACTION_RAID);
     rows.Node("xt002 holder beacon trigger", When(BEACON), "xt002 holder beacon action", Cast(BEACON.spell, BEACON),
               ACTION_CRITICAL_HEAL + 7);
     rows.Node("xt002 holder sacred shield trigger", When(SACRED_SHIELD), "xt002 holder sacred shield action",

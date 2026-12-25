@@ -187,7 +187,7 @@ void CutShedHop(Player* bot)
     NoteDerived(bot, "hodir.shuttle", "cut");
 }
 
-bool ShedBitingCold(HodirWalkAction& act, Player* bot)
+bool ShedBitingCold(RaidWalkAction& act, Player* bot)
 {
     HodirMine& mine = Mine(bot);
     Aura* cold = bot->GetAura(SPELL_BITING_COLD_PLAYER_AURA);
@@ -217,7 +217,7 @@ bool ShedBitingCold(HodirWalkAction& act, Player* bot)
     if (!IsEmptyPosition(hop))
     {
         mine.shedLeg = {};
-        act.ReleaseStalledWalk();
+        act.ReleaseStalledWalk(ULDUAR_HODIR_STALL_MS);
         float const speed = bot->GetExactDist(&hop) * IN_MILLISECONDS / HopFlightMs(cold);
         if (!act.JumpTo(bot->GetMapId(), hop.GetPositionX(), hop.GetPositionY(), hop.GetPositionZ(),
                         MovementPriority::MOVEMENT_COMBAT, speed, ULDUAR_HODIR_SHED_HOP_SPEED_Z))
@@ -232,7 +232,7 @@ bool ShedBitingCold(HodirWalkAction& act, Player* bot)
         ClearOf(mine.shedLeg.dest, IcicleHazards(bot, CLEAR_OF_ICICLES)))
     {
         NoteDerived(bot, "hodir.shuttle", "held");
-        act.ReleaseStalledWalk();
+        act.ReleaseStalledWalk(ULDUAR_HODIR_STALL_MS);
         return act.WalkTo(mine.shedLeg.dest);
     }
 

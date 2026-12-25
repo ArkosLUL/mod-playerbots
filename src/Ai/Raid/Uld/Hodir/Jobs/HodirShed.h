@@ -14,7 +14,7 @@ namespace UldHodir
 bool BitingColdUp(Player* bot);
 bool BitingColdShedArmed(Player* bot);
 void CutShedHop(Player* bot);
-bool ShedBitingCold(HodirWalkAction& act, Player* bot);
+bool ShedBitingCold(RaidWalkAction& act, Player* bot);
 }
 
 #endif

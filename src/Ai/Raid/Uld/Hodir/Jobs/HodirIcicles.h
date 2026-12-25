@@ -19,10 +19,10 @@ bool TargetBehindIcicle(Player* bot);
 Creature* ShelterOf(Player* bot);
 bool InLandedShelter(Player* bot);
 bool ShelterWalkDue(Player* bot);
-bool RunToShelter(HodirWalkAction& act, Player* bot);
+bool RunToShelter(RaidWalkAction& act, Player* bot);
 
 bool IcicleDodgeDue(Player* bot);
-bool DodgeIcicle(HodirWalkAction& act, Player* bot);
+bool DodgeIcicle(RaidWalkAction& act, Player* bot);
 }
 
 #endif

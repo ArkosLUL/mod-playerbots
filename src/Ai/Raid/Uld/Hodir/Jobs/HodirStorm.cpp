@@ -204,7 +204,7 @@ bool StormCloudSpreadDue(Player* bot)
     return view.hodir && !view.tank && StormCloudOn(bot);
 }
 
-bool CarryStormCloud(HodirWalkAction& act, Player* bot)
+bool CarryStormCloud(RaidWalkAction& act, Player* bot)
 {
     Position const* rally = StormRallyOf(bot);
     if (!rally)
@@ -243,14 +243,14 @@ bool StormGatherDue(Player* bot)
     return step == std::string_view("walk") && !WalkCrossesIcicle(bot, gather->rally, OUT_OF_ICICLES);
 }
 
-bool WalkToStormGather(HodirWalkAction& act, Player* bot)
+bool WalkToStormGather(RaidWalkAction& act, Player* bot)
 {
     std::optional<HodirStormGather> const& gather = StormGatherOf(bot);
     if (!gather || gather->dist <= ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK)
         return false;
 
     act.BreakPinningCast();
-    act.ReleaseWalkElsewhere(gather->rally);
+    ReleaseWalkElsewhere(act, gather->rally);
     BoostWalk(bot, gather->dist, "gather");
     return act.WalkTo(gather->rally);
 }

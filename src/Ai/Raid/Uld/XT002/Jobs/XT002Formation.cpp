@@ -200,24 +200,24 @@ bool StandWalkDue(Player* bot)
     return std::ranges::none_of(stands, [bot](Position const& stand) { return OnTankStand(bot, stand); });
 }
 
-bool WalkToStand(XT002WalkAction& walker, Player* bot)
+bool WalkToStand(RaidWalkAction& walker, Player* bot)
 {
     if (!ViewOf(bot).tank)
     {
         std::optional<Position> const& slot = SlotOf(bot);
-        return slot && bot->GetExactDist(*slot) > ULDUAR_XT002_RANGED_SPOT_TOLERANCE && walker.WalkTo(*slot);
+        return slot && bot->GetExactDist(*slot) > ULDUAR_XT002_RANGED_SPOT_TOLERANCE && walker.WalkTo(*slot, MovementPriority::MOVEMENT_COMBAT, true);
     }
 
     uint32 const now = getMSTime();
     uint32& refusedMs = MineOf(bot).homePullRefusedMs;
     if (HomeWalkDue(bot) && (!refusedMs || getMSTimeDiff(refusedMs, now) >= ULDUAR_XT002_HOME_PULL_RETRY_MS))
     {
-        MoveOutcome const outcome = walker.TakeFirst(HomePullPoints(bot));
+        MoveOutcome const outcome = walker.TakeFirst(HomePullPoints(bot), ULDUAR_XT002_MOVE_CANDIDATE_ATTEMPTS);
         refusedMs = outcome == MoveOutcome::NoPath ? now : 0;
         if (outcome != MoveOutcome::NoPath)
             return outcome == MoveOutcome::Issued;
     }
 
-    return !OnTankStand(bot, ULDUAR_XT002_MAINTANK_SPOT) && walker.WalkTo(ULDUAR_XT002_MAINTANK_SPOT);
+    return !OnTankStand(bot, ULDUAR_XT002_MAINTANK_SPOT) && walker.WalkTo(ULDUAR_XT002_MAINTANK_SPOT, MovementPriority::MOVEMENT_COMBAT, true);
 }
 }

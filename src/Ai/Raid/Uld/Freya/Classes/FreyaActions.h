@@ -10,7 +10,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "FreyaCommon.h"
-#include "UldTriggers.h"
+#include "FreyaTriggers.h"
 #include "Vehicle.h"
 
 class FreyaMoveAwayNatureBombAction : public MovementAction

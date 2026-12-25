@@ -14,7 +14,7 @@ namespace UldHodir
 bool ThreatKeptOut(Player* bot, Position const& spot);
 void NoteThreatStepOut(Player* bot);
 bool ThreatStepOutDue(Player* bot);
-bool StepOutOfThreat(HodirWalkAction& act, Player* bot);
+bool StepOutOfThreat(RaidWalkAction& act, Player* bot);
 }
 
 #endif

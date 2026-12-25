@@ -1,16 +1,7 @@
 #ifndef PLAYERBOTS_ULDTRIGGERS_H
 #define PLAYERBOTS_ULDTRIGGERS_H
 
-#include "FlameLeviathanTriggers.h"
-#include "RazorscaleTriggers.h"
-#include "IronAssemblyTriggers.h"
-#include "IgnisTriggers.h"
-#include "KologarnTriggers.h"
-#include "AuriayaTriggers.h"
-#include "FreyaTriggers.h"
 #include "ThorimTriggers.h"
-#include "MimironTriggers.h"
-#include "VezaxTriggers.h"
 #include "YoggSaronTriggers.h"
 #include "AlgalonTriggers.h"
 

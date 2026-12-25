@@ -89,16 +89,23 @@ GuidVector const& RaidCreatureList::Listed(Player* bot)
     return list->second;
 }
 
-std::vector<Creature*> RaidCreatureList::Near(Player* bot, std::vector<uint32> const& entries, float range)
+std::vector<Creature*> RaidCreatureList::All(Player* bot, std::vector<uint32> const& entries)
 {
     std::vector<Creature*> found;
     for (ObjectGuid const& guid : Listed(bot))
     {
         Creature* creature = bot->GetMap()->GetCreature(guid);
-        if (creature && creature->IsAlive() && bot->IsWithinDist(creature, range, false) &&
+        if (creature && creature->IsAlive() &&
             std::find(entries.begin(), entries.end(), creature->GetEntry()) != entries.end())
             found.push_back(creature);
     }
+    return found;
+}
+
+std::vector<Creature*> RaidCreatureList::Near(Player* bot, std::vector<uint32> const& entries, float range)
+{
+    std::vector<Creature*> found = All(bot, entries);
+    std::erase_if(found, [&](Creature* creature) { return !bot->IsWithinDist(creature, range, false); });
     return found;
 }
 }

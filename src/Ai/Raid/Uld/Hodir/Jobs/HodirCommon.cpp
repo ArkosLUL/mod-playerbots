@@ -46,15 +46,7 @@ HodirView Look(Player* bot)
 }
 }
 
-HodirView& ViewOf(Player* bot)
-{
-    if (bot->GetInstanceId())
-        return tickViews.Of(bot, &Look);
-
-    thread_local HodirView none;
-    none = HodirView();
-    return none;
-}
+HodirView& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
 
 void ForgetView(Player* bot) { tickViews.Forget(bot); }
 

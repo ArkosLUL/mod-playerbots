@@ -124,7 +124,7 @@ float BombReach(Player* bot)
     return bot->GetSpeed(MOVE_RUN) * std::max(0, leftMs) / IN_MILLISECONDS;
 }
 
-bool StopShortOf(XT002WalkAction& walker, Player* bot, Point cell, float reach, std::vector<Point> const& puddles)
+bool StopShortOf(RaidWalkAction& walker, Player* bot, Point cell, float reach, std::vector<Point> const& puddles)
 {
     float const run = Distance(At(bot), cell);
     if (run <= 0.0f || reach <= ULDUAR_XT002_BOMB_CELL_ARRIVED)
@@ -133,10 +133,10 @@ bool StopShortOf(XT002WalkAction& walker, Player* bot, Point cell, float reach, 
     Point const stop = Ahead(At(bot), Bearing(At(bot), cell), std::min(reach, run));
     return Room(puddles, stop) >= ULDUAR_XT002_VOID_ZONE_RADIUS &&
            Room(OtherRaiders(bot), stop) >= ULDUAR_XT002_GRAVITY_BOMB_PULL_RADIUS &&
-           walker.Take({Position(stop.x, stop.y, bot->GetPositionZ())});
+           walker.Take({Position(stop.x, stop.y, bot->GetPositionZ())}, 1);
 }
 
-std::optional<bool> ParkPuddle(XT002WalkAction& walker, Player* bot, std::vector<Point> const& puddles)
+std::optional<bool> ParkPuddle(RaidWalkAction& walker, Player* bot, std::vector<Point> const& puddles)
 {
     XT002Mine& mine = MineOf(bot);
     float const reach = BombReach(bot);
@@ -169,7 +169,7 @@ std::optional<bool> ParkPuddle(XT002WalkAction& walker, Player* bot, std::vector
         if (!cell.tooLate)
             stands.push_back(cell.at);
 
-    MoveOutcome const outcome = walker.TakeFirst(stands);
+    MoveOutcome const outcome = walker.TakeFirst(stands, ULDUAR_XT002_MOVE_CANDIDATE_ATTEMPTS);
     if (outcome == MoveOutcome::NotAllowed)
         return std::nullopt;
 
@@ -198,7 +198,7 @@ bool HoldsXT002OrPummeller(Player* bot)
                                { return unit->GetEntry() == PB_NPC_XT002_PUMMELLER && unit->GetVictim() == bot; });
 }
 
-bool RunToLightSpot(XT002WalkAction& walker, Player* bot)
+bool RunToLightSpot(RaidWalkAction& walker, Player* bot)
 {
     std::vector<Point> const puddles = HeartbreakPuddles(bot, bot);
     std::vector<Point> const slots = OtherSlots(bot);
@@ -224,13 +224,13 @@ bool RunToLightSpot(XT002WalkAction& walker, Player* bot)
             options.emplace_back(-Room(raiders, stand),
                                  Position(stand.x, stand.y, ULDUAR_XT002_SEARING_LIGHT_SPOT.GetPositionZ()));
 
-    return walker.Take(BestFirst(std::move(options)));
+    return walker.Take(BestFirst(std::move(options)), ULDUAR_XT002_MOVE_CANDIDATE_ATTEMPTS);
 }
 }
 
 bool CarriesDebuff(Player* bot) { return ViewOf(bot).Carrying() && ViewOf(bot).xt002; }
 
-bool CarryDebuff(XT002WalkAction& walker, Player* bot)
+bool CarryDebuff(RaidWalkAction& walker, Player* bot)
 {
     XT002View const& view = ViewOf(bot);
     XT002Mine& mine = MineOf(bot);

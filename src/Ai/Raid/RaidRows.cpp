@@ -12,8 +12,11 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "Timer.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
+
+#include <algorithm>
 
 namespace RaidRows
 {
@@ -51,6 +54,47 @@ bool RaidMoveAction::Execute(Event /*event*/)
 {
     std::optional<Stand> const stand = _where(bot);
     return stand && Go(*stand);
+}
+
+bool RaidWalkAction::WalkTo(Position const& dest, MovementPriority priority, bool lessDelay)
+{
+    return MoveTo(bot->GetMapId(), dest.GetPositionX(), dest.GetPositionY(), dest.GetPositionZ(), false, false, false,
+                  false, priority, lessDelay);
+}
+
+MoveOutcome RaidWalkAction::TakeFirst(std::vector<Position> const& stands, std::size_t attempts)
+{
+    for (std::size_t i = 0; i < std::min(attempts, stands.size()); ++i)
+    {
+        MoveOutcome const outcome =
+            TryMoveTo(bot->GetMapId(), stands[i].GetPositionX(), stands[i].GetPositionY(), stands[i].GetPositionZ(),
+                      false, false, true, false, MovementPriority::MOVEMENT_COMBAT, true);
+        if (outcome != MoveOutcome::NoPath)
+            return outcome;
+    }
+
+    return MoveOutcome::NoPath;
+}
+
+bool RaidWalkAction::Take(std::vector<Position> const& stands, std::size_t attempts)
+{
+    MoveOutcome const outcome = TakeFirst(stands, attempts);
+    return outcome != MoveOutcome::NoPath && outcome != MoveOutcome::NotAllowed;
+}
+
+void RaidWalkAction::BreakPinningCast()
+{
+    if (bot->IsMovementPreventedByCasting())
+        botAI->RequestSpellInterrupt();
+}
+
+LastMovement& RaidWalkAction::Booked() { return AI_VALUE(LastMovement&, "last movement"); }
+
+void RaidWalkAction::ReleaseStalledWalk(uint32 stallMs)
+{
+    LastMovement& last = Booked();
+    if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > stallMs)
+        last.clear();
 }
 
 bool RaidPortalAction::Execute(Event /*event*/)

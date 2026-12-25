@@ -201,7 +201,7 @@ Player* CarrierToReach(Player* bot)
     return latch.sent && latch.carrier && !InHealRange(bot, latch.carrier) ? latch.carrier : nullptr;
 }
 
-bool WalkToCarrier(XT002WalkAction& walker, Player* bot)
+bool WalkToCarrier(RaidWalkAction& walker, Player* bot)
 {
     Player* carrier = CarrierToReach(bot);
     if (!carrier)
@@ -223,7 +223,7 @@ bool WalkToCarrier(XT002WalkAction& walker, Player* bot)
             options.emplace_back(Distance(At(bot), stand), Position(stand.x, stand.y, bot->GetPositionZ()));
     }
 
-    return walker.Take(BestFirst(std::move(options)));
+    return walker.Take(BestFirst(std::move(options)), ULDUAR_XT002_MOVE_CANDIDATE_ATTEMPTS);
 }
 
 Player* CarrierToHeal(Player* bot)
