@@ -316,6 +316,7 @@ INFERNO_STACK = {0: 3520, 1: 3200, 2: 5280, 3: 4800}
 SPARKS = frozenset({71807, 72796, 72797, 72798})
 EXTERNAL_AURAS = frozenset({33206, 47788, 6940})
 LUSTS = frozenset({32182, 2825})
+LUST_PHASES = ("valanar", "taldaram")
 AURA_MASTERY = 31821
 DIVINE_GUARDIAN = 70940
 INFERNO_BALL, PLAIN_BALL = 38451, 38332
@@ -2260,13 +2261,18 @@ def guide_inferno_soak(trace: Trace):
             f" ({ratio:.1f}x)")
 
 
-def guide_heroism(trace: Trace):
+def first_lust(trace: Trace) -> int | None:
     roster = roster_guids(trace)
-    first = next((rec["t"] for rec in trace.of("cast") if rec.get("sp") in LUSTS and rec.get("s") in roster), None)
+    return next((rec["t"] for rec in trace.of("cast") if rec.get("sp") in LUSTS and rec.get("s") in roster), None)
+
+
+def guide_heroism(trace: Trace):
+    first = first_lust(trace)
     if first is None:
-        return None, "no Heroism or Bloodlust"
+        shaman = any(class_name(member.get("c")) == "shaman" for member in trace.header.get("roster", []))
+        return (False, "never cast") if shaman else (None, "no shaman in the raid")
     phase = phase_at(trace, first)[0]
-    return phase == "keleseth", f"first at {clock(first)} with {phase} empowered"
+    return phase in LUST_PHASES, f"first at {clock(first)} with {phase} empowered"
 
 
 def guide_prison(trace: Trace):
@@ -2471,7 +2477,7 @@ GUIDE = (
     ("inferno away", f">= {GUIDE_AWAY_SHARE:.0%} of movers", guide_inferno_away),
     ("aura mastery", "every phase with a stacked explosion", guide_aura_mastery),
     ("inferno soak", f"<= {GUIDE_SOAK_RATIO:.0f}x a plain ball", guide_inferno_soak),
-    ("heroism", "keleseth empowered", guide_heroism),
+    ("heroism", "cast, valanar or taldaram empowered", guide_heroism),
     ("shadow prison", "no death to it", guide_prison),
     ("idle princes", f"<= {GUIDE_IDLE_CASTS} a pull", guide_idle),
 )
@@ -2499,9 +2505,34 @@ def say_floor(rows: list) -> str:
             f" {sum(len(fell) for fell in rows)} fell")
 
 
+def valanar_kills(trace: Trace) -> list[str]:
+    first_phase = next((stop for value, _, stop in icc.phase_steps(trace) if value == "valanar"), 0)
+    valanar = guids_of_entry(trace, VALANAR)
+    return [death_mechanic(trace, death) for death in combat_deaths(trace)
+            if death["t"] <= first_phase and death.get("killer") in valanar
+            and trace.role(death["g"]) in ("melee", "ranged")]
+
+
+def read_lust(trace: Trace) -> dict:
+    first = first_lust(trace)
+    return {"t": first, "phase": phase_at(trace, first)[0] if first is not None else None,
+            "killed": valanar_kills(trace)}
+
+
+def say_lust(rows: list) -> str:
+    cast = [row for row in rows if row["t"] is not None]
+    when = (f" at a median {clock(median([row['t'] for row in cast]))}"
+            f" ({counted(collections.Counter(row['phase'] for row in cast))})") if cast else ""
+    killed = collections.Counter(how for row in rows for how in row["killed"])
+    return (f"cast in {share(len(cast), len(rows))} pulls{when}; dealers Valanar killed in his first phase"
+            f" {sum(killed.values())}" + (f" ({counted(killed)})" if killed else ""))
+
+
 CHANGES = (
     Change("nucleus floor", "was 4 of 30 pulls, 3 holders dead; aim none; back out at any",
            lambda trace: off_floor(trace, under=True), say_floor),
+    Change("bloodlust", "was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such dealer",
+           read_lust, say_lust),
 )
 
 

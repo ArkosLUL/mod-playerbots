@@ -154,7 +154,7 @@ RaidBurstWindow IccBloodPrincesBurstWindow(PlayerbotAI* botAI)
 {
     RaidBurstWindow window;
     Creature* empowered = IsBpcLive(botAI) ? EmpoweredPrince(botAI->GetBot()) : nullptr;
-    window.allowLust = empowered && empowered->GetEntry() == NPC_BPC_KELESETH;
+    window.allowLust = empowered && empowered->GetEntry() != NPC_BPC_KELESETH;
     return window;
 }
 

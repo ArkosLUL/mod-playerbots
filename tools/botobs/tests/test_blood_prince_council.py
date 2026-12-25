@@ -1172,7 +1172,8 @@ class Guide(unittest.TestCase):
             "  [every phase with a stacked explosion]\n"
             "    inferno soak     pass  16.0k per member hit against a plain ball's 10.0k (1.6x)"
             "  [<= 2x a plain ball]\n"
-            "    heroism          pass  first at 0:46.500 with keleseth empowered  [keleseth empowered]\n"
+            "    heroism          FAIL  first at 0:46.500 with keleseth empowered"
+            "  [cast, valanar or taldaram empowered]\n"
             "    shadow prison    FAIL  deaths 1, peak 4 stacks, bpc.prison buttons 1  [no death to it]\n"
             "    idle princes     pass  0 casts on an idle prince by non-owners  [<= 10 a pull]\n"))
 
@@ -1183,7 +1184,9 @@ class Guide(unittest.TestCase):
         out = printed(bpc.show_guide, load(bare))
         self.assertIn("vortex spread    n/a   no Empowered Shock Vortex landed", out)
         self.assertIn("aura mastery     n/a   no Ball of Inferno Flame went off", out)
-        self.assertIn("heroism          n/a   no Heroism or Bloodlust", out)
+        self.assertIn("heroism          n/a   no shaman in the raid", out)
+        bare[0] = {**bare[0], "roster": [{**member, "c": 7} for member in bare[0]["roster"]]}
+        self.assertIn("heroism          FAIL  never cast", printed(bpc.show_guide, load(bare)))
 
     def test_a_victim_walking_toward_the_ball_fails(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "snap" and rec["t"] == 94000)]
@@ -1547,6 +1550,21 @@ class Changes(unittest.TestCase):
         self.assertIn("nucleus floor    1 of 2 (50%) pulls with a member or pet under the floor, 1 fell", out)
         self.assertIn("  B: 1 pull(s)\n    nucleus floor    0 of 1 (0%)", out)
         self.assertIn("  --guide fails  ", out)
+
+    def test_bloodlust_reads_its_phase_and_the_dealers_valanar_killed_in_his_first(self):
+        def killed(when: int, guid: int) -> dict:
+            return {"t": when, "e": "death", "g": guid, "killer": VALANAR, "blow": [VALANAR, 60000],
+                    "rewind": [[when, VALANAR, 0, 60000]]}
+
+        trace = load(bare_pull(
+            note(100, BULWARK, "bpc.phase", "valanar"), note(45000, BULWARK, "bpc.phase", "keleseth"),
+            cast(6000, MEND, 2825, MEND), killed(9000, SHIV), killed(10000, BULWARK), killed(50000, ARCANE)))
+        self.assertEqual(change_line("bloodlust", trace), (
+            "cast in 1 of 1 (100%) pulls at a median 0:06.000 (valanar 1); dealers Valanar killed in his first phase 1"
+            " (melee from Prince Valanar 1)  [was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such"
+            " dealer]"))
+        self.assertIn("cast in 0 of 1 (0%) pulls; dealers Valanar killed in his first phase 0  [",
+                      change_line("bloodlust", load(bare_pull())))
 
 
 class InlinePool:
