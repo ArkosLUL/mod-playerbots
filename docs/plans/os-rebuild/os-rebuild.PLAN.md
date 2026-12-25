@@ -32,14 +32,25 @@ count. I report the real number, also if it is missed, and don't squeeze code to
 
 ## Status
 
-Steps 1 to 8 are done on `rt/os-rebuild`. The user said yes to step 9's 10 timing raids and to the merge
-(2026-12-25). Window 220 pulled no Sartharion; his 30 pulls on the old code (round 6) moved to window 222.
-So the order is: window 222, the 10 timing raids on that same build (`_pmon/os-jobs.json` into
-`_pmon/os-before`, the same ten pools again after the merge into `_pmon/os-after`), the merge with
-`tools/raidtest/merge-lane.sh`, then window 223 with Sartharion on the new code. The polish loop session
-knows. The new code is 5,807 lines in 46 files (old:
-8,797 in 81), so the 5,000 limit is missed. About 690 of those lines are licence headers, includes and
-guards, 960 are blank.
+Steps 1 to 10 are done: the user said yes to the 10 timing raids on the old code and to the merge into
+`Custom` (2026-12-25). Next is the polish loop's window 223, 25-man Sartharion on the new code. The 10 timing
+raids on the new code and the other test pulls (10-man, solo drakes) still need the user's go.
+
+Old code to compare with, both on build `9e5afc2f4`, 25-man, three drakes:
+
+- **Play:** window 222, 20 of 20 clean kills, median 4:10. The timing raids added 10 of 10 without a death,
+  median 3:53.
+- **Server time** (`build-toc-wt/perf/_pmon/os-before`): the OS rows took 6.15% of `updateAiTotalTime`: triggers
+  4.21 (`sartharion tick` 1.30, `sartharion tsunami corridor` 0.70), multipliers 1.36, actions 0.58. Read with
+  `pmon_top.py <dump> "^(sartharion|os |twilight|tenebron|shadron|vesperon|obsidian)|sartharion"`.
+
+For the timing raids on the new code: `raidtest.py` counts a roster's earlier pulls on the same build, so after
+window 223 the plain job starts nothing. `_pmon/pick_os_pools.py <head> os-jobs.json <out>` writes a job that
+does, with the same design mix (4 A, 3 B, 3 C); then `pmon_window.py` into `_pmon/os-after`. Window 223's build
+also stops summons from taking the boss's level in mod-dungeon-scale, so weaker adds can make its pulls easier.
+
+The new code is 5,807 lines in 46 files (old: 8,797 in 81), so the 5,000 limit is missed. About 690 of those
+lines are licence headers, includes and guards, 960 are blank.
 
 The script comparison (step 6) found every row, rule, multiplier, priority, order and note text equal.
 The reviewer (step 7) found no lost behaviour; the two small differences and the extra work per bot they
