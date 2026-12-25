@@ -124,11 +124,12 @@ What the generic views miss here:
   ring at 16 from 22.5, each in steps of 45, 18-33 the wall ring at 31 yd from 0 degrees in steps of 22.5,
   34 his table (phase 3 only, the tank at the drink stand), 35 the hold point, 36 the wall stack W. **`pp.wall`**
   is `1` while the raid holds W, from the pull to the first slime (16 s at most). **`pp.hold` is the hold
-  point** of phases 1-2 and the transitions: 3.5 yd off the saved slime's edge toward the green ooze's spawn,
-  or the spawn, moved to the nearest clear ground. Phase 3 opens on 34 once he drinks (heroic) or resumes: a
-  fouled spot moves to the clear spot nearest the table, and back nearer it once that one is clear by 2 yd
-  more, until a puddle fouls 34; from then to the clear spot nearest it, the one farther from every puddle
-  and bomb on a tie, and never back.
+  point** of phases 1-2 and the transitions: first and in a transition 3.5 yd off the saved slime's edge toward
+  where the green ooze appears, 10 yd from that at most; then he stays until a slime, a bomb or closing ground
+  fouls it, or no line of tank and melee stays clear there, and goes to the nearest clear point. Phase 3 opens
+  on 34 once he drinks (heroic) or resumes: he leaves a spot only with a slime within 2.5 yd, a bomb within 9 or
+  no clear line 2 yd ahead of the slimes, for the clear spot nearest it, the one farther from every puddle and
+  bomb on a tie, and never back.
   **`pp.stand` is per bot, the kind of stand it holds**: `wall`, `opening`, `tank`, `melee` (the nearest clear
   point behind him in reach; in a heroic transition with nothing to hit, 5 yd round where the ooze appears, on
   normal the hold point), `round` (its target behind or beside a slime: the nearest clear point in reach of it,
@@ -230,7 +231,7 @@ What the generic views miss here:
   Mutated Plague application after the first, judging only those with him and another living tank bot
   seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
   The phase 3 table line runs from his first phase 3 swing to the first snapshot where a live puddle's
-  estimated radius reaches within 11 yd of his table, as the bots' spot 34 fouls, n/a when that comes first.
+  estimated radius reaches within 11 yd of his table, n/a when that comes first.
   The stack-out line counts apart the hits on a victim, in the snapshot before, whose stack ring (1.5, 2.75
   and 4 yd round it at 16 bearings) lies wholly past the room's 42 yd, as by his table.
   The stillness line sums phases 1-2 snapshot gaps up to 2 s per living ranged or healer bot seen at both
@@ -500,6 +501,7 @@ WALL_SLIME_YD = 8.0
 SLIME_DRAWN_YD = 6.0
 SLIME_FLIGHT_MS = 4000
 THROWN_MS = 2000
+HIS_YD_MIN = 90
 MELEE_YD_MIN = 180
 MELEE_MEET_YD = 10.0
 MELEE_MET_PCT = 50
@@ -2505,6 +2507,43 @@ def melee_good(counts: collections.Counter) -> bool:
     return walked * 60000 <= MELEE_YD_MIN * spent and 100 * counts["met"] >= MELEE_MET_PCT * counts["melee"]
 
 
+def parked_counts(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    spans = [(name, start, stop) for name, start, stop in pull_parts(trace) if name in ("P2", "P3")]
+    for name, start, stop in spans:
+        last = None
+        for rec in trace.of("snap"):
+            row = boss_row(trace, rec.get("u", [])) if start <= rec["t"] < stop else None
+            if row is None:
+                continue
+            if last is not None and 0 < rec["t"] - last[0] <= STILL_GAP_MS:
+                counts[name, "ms"] += rec["t"] - last[0]
+                counts[name, "yards"] += math.dist(row[1:3], last[1])
+            last = (rec["t"], row[1:3])
+        counts[name, "moves"] += sum(start <= when < stop for when in point_moves(trace, name))
+        if name == "P3":
+            counts["dead"] += sum(start <= death["t"] < stop and trace.role(death["g"]) in ("tank", "melee")
+                                  and blow_spell(death) in SLIME_PUDDLE for death in combat_deaths(trace))
+    return counts if counts["P2", "ms"] or counts["P3", "ms"] else collections.Counter()
+
+
+def point_moves(trace: Trace, part: str) -> list[int]:
+    """When his hold point (phase 2) or his boss spot (phase 3) became another one."""
+    spans = latch_spans(trace, "pp.hold" if part == "P2" else "pp.spot", icc.pull_end(trace))
+    return [after[1] for before, after in zip(spans, spans[1:]) if before[0] != after[0]]
+
+
+def parked_text(counts: collections.Counter) -> str:
+    shown = [f"{part} {pace(counts[part, 'yards'], counts[part, 'ms'])} yd and "
+             f"{counts[part, 'moves'] * 60000 / counts[part, 'ms']:.1f} new spot(s) a minute" for part in ("P2", "P3")
+             if counts[part, "ms"]]
+    return ", ".join(shown) + f"; {counts['dead']} tank(s) or melee dead to a slime in phase 3"
+
+
+def parked_good(counts: collections.Counter) -> bool:
+    return all(counts[part, "yards"] * 60000 <= HIS_YD_MIN * counts[part, "ms"] for part in ("P2", "P3"))
+
+
 def guide_pick_energy(trace: Trace) -> tuple[str, str]:
     chases = chase_rows(trace)
     shown, low, total = [], 0, 0
@@ -3706,6 +3745,7 @@ RAID_HOME = Pool("422.2 raid by its home point", home_counts, home_text)
 SHARED = Pool("422.3 ooze hits well shared", share_counts, share_text)
 PLACES = Pool("422.4 casters keep places", place_counts, place_text)
 MELEE_WALKS = Pool("422.5 melee walk less", melee_counts, melee_text)
+PARKED = Pool("422.6 he stays until forced", parked_counts, parked_text)
 SAVED_SLIME = Pool("422.7 saved slime kept small", slime_counts, slime_text)
 
 
@@ -3715,6 +3755,7 @@ POOLS: tuple[Pool, ...] = (
     SHARED,
     PLACES,
     MELEE_WALKS,
+    PARKED,
     SAVED_SLIME,
 )
 
@@ -3830,6 +3871,8 @@ GUIDE = (
     (MELEE_WALKS.name, f"the living melee bots {MELEE_YD_MIN} yd a minute or less in phases 2-3 and, on heroic, "
      f"{MELEE_MET_PCT}%+ of them within {MELEE_MEET_YD:.0f} yd of the ooze as a transition's first appears",
      functools.partial(guide_pool, MELEE_WALKS, melee_good, "no living melee bot seen from phase 2 on")),
+    (PARKED.name, f"he walks {HIS_YD_MIN} yd a minute or less in phase 2 and in phase 3",
+     functools.partial(guide_pool, PARKED, parked_good, "he never came back from 80%")),
     (SAVED_SLIME.name, f"in phase 2, {BITE_PCT}%+ of Eat Ooze casts within {EAT_BITE_YD:.0f} yd of a slime's middle "
      f"and the saved slime a median {SAVED_SLIME_YD} yd or less",
      functools.partial(guide_pool, SAVED_SLIME, slime_good, "no phase 2")),

@@ -169,7 +169,6 @@ struct PpState
     uint32 dutyMs = 0;
     bool dutiesRan = false;
     RaidObs::ObsValue<uint8> spot{"pp.spot"};
-    bool tableLost = false;
     Position spotPos;
     Position tankStand;
     RaidObs::ObsValue<Position> hold{"pp.hold"};

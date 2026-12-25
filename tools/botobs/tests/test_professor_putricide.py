@@ -1212,6 +1212,8 @@ class Guide(unittest.TestCase):
             "    422.5 melee walk less         n/a   [the living melee bots 180 yd a minute or less in phases 2-3 and, on "
             "heroic, 50%+ of them within 10 yd of the ooze as a transition's first appears] no living melee bot seen from "
             "phase 2 on\n"
+            "    422.6 he stays until forced   n/a   [he walks 90 yd a minute or less in phase 2 and in phase 3] he never "
+            "came back from 80%\n"
             "    422.7 saved slime kept small  n/a   [in phase 2, 90%+ of Eat Ooze casts within 16 yd of a slime's middle "
             "and the saved slime a median 9 yd or less] no phase 2\n"))
 
@@ -2074,6 +2076,20 @@ class Changes(unittest.TestCase):
         self.assertTrue(pp.melee_good(counts))
         away = [rec if rec["t"] != 95000 else at(95000, 4360.0, (OOZE, 4380.4, 3206.6)) for rec in records[1:]]
         self.assertFalse(pp.melee_good(pp.melee_counts(load(records[:1] + away))))
+
+    def test_he_stays_until_forced(self):
+        drowned = {"t": 250000, "e": "death", "g": BULWARK, "killer": PUDDLE,
+                   "rewind": [[250000, PUDDLE, 72869, 9000]]}
+        records = [rec for rec in pull() if rec["e"] != "snap"] + [
+            hit(120000, BULWARK, 0, PUTRICIDE, 1), hit(240000, BULWARK, 0, PUTRICIDE, 1), drowned,
+            snap(130000, (PUTRICIDE, 4390.0, 3213.0)), snap(131000, (PUTRICIDE, 4391.0, 3213.0)),
+            note(130500, 0, "pp.hold", "4391.0,3213.0"),
+            snap(241000, (PUTRICIDE, 4356.0, 3262.0)), snap(242000, (PUTRICIDE, 4356.0, 3260.0))]
+        counts = pp.parked_counts(load(records))
+        self.assertEqual(pp.parked_text(counts), "P2 60 yd and 60.0 new spot(s) a minute, P3 120 yd and 0.0 new spot(s) a "
+                                                 "minute; 1 tank(s) or melee dead to a slime in phase 3")
+        self.assertFalse(pp.parked_good(counts))
+        self.assertTrue(pp.parked_good(pp.parked_counts(load([rec for rec in records if rec.get("t") != 242000]))))
 
     def test_the_saved_slime_is_kept_small_in_phase_two(self):
         def abom(when: int, x: float) -> dict:

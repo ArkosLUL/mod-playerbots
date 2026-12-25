@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -82,7 +83,7 @@ constexpr float WALL_UNPARK = 1.0f;
 
 constexpr float HOLD_GAP = 3.5f;
 constexpr float HOLD_GAP_MIN = 0.5f;
-constexpr float HOLD_NEAR = 15.0f;
+constexpr float HOLD_NEAR = 10.0f;
 constexpr float HOLD_BOMB_CLEAR = 9.0f;
 constexpr float HOLD_PICK_MARGIN = 2.0f;
 constexpr float HOLD_SLACK = 4.0f;
@@ -94,6 +95,8 @@ constexpr float HOLD_LEFT = 5.0f;
 constexpr float TANK_STEP = PI_F / 8.0f;
 constexpr uint8 TANK_STEPS = 8;
 constexpr float TANK_DRIFT = 2.0f;
+constexpr float LINE_TURNS[] = {0.0f, PI_F / 4.0f, -PI_F / 4.0f, 3.0f * PI_F / 8.0f, -3.0f * PI_F / 8.0f};
+constexpr float SPOT_LEAVE_AHEAD = 2.0f;
 
 constexpr float STAY_HEAL_MARGIN = 4.0f;
 
@@ -179,16 +182,11 @@ Position SpotPos(uint8 id)
     return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_FAR, 22.5f + 45.0f * (id - RING_FIRST));
 }
 
-bool PuddleFouled(PpState const& st, Position const& at, float extra)
-{
-    float const clear = PuddlesEaten(st) ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
-    return std::any_of(st.puddles.begin(), st.puddles.end(), [&](Puddle const& puddle)
-                       { return puddle.at.GetExactDist2d(at) < puddle.radius + clear + extra; });
-}
-
 bool SpotFouled(PpState const& st, Position const& at, float extra)
 {
-    if (PuddleFouled(st, at, extra))
+    float const clear = PuddlesEaten(st) ? SPOT_EATEN_CLEAR : SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN;
+    if (std::any_of(st.puddles.begin(), st.puddles.end(), [&](Puddle const& puddle)
+                    { return puddle.at.GetExactDist2d(at) < puddle.radius + clear + extra; }))
         return true;
 
     return std::any_of(st.bombs.begin(), st.bombs.end(),
@@ -256,10 +254,24 @@ bool StandFouled(PpState const& st, Position const& at, float clear)
                        { return bomb.at.GetExactDist2d(at) < PP_BLAST_RADIUS + STAND_BLAST_CLEAR; });
 }
 
-bool LineClear(PpState const& st, Position const& him, float reach, float bearing)
+bool LineClear(PpState const& st, Position const& him, float reach, float bearing, float ahead = 0.0f)
 {
-    return !StandFouled(st, AtAngle(him, reach, bearing), STAND_PUDDLE_CLEAR) &&
-           !StandFouled(st, AtAngle(him, reach, bearing + PI_F), MELEE_PUDDLE_CLEAR);
+    return !StandFouled(st, AtAngle(him, reach, bearing), STAND_PUDDLE_CLEAR + ahead) &&
+           std::any_of(std::begin(LINE_TURNS), std::end(LINE_TURNS),
+                       [&](float turn)
+                       {
+                           Position const at = AtAngle(him, reach, bearing + PI_F + turn);
+                           return !StandFouled(st, at, MELEE_PUDDLE_CLEAR + ahead);
+                       });
+}
+
+bool AnyLineClear(PpState const& st, Position const& him, float reach, float ahead)
+{
+    for (uint8 step = 0; step < TANK_STEPS * 2; ++step)
+        if (LineClear(st, him, reach, step * TANK_STEP, ahead))
+            return true;
+
+    return false;
 }
 
 Position HolderAt(PpState const& st, Creature* boss)
@@ -275,7 +287,8 @@ Position HoldIdeal(PpState const& st)
         return ICC_PP_OOZE_SPAWN;
 
     Position const at = AtAngle(reserve->at, reserve->radius + HOLD_GAP, AngleTo(reserve->at, ICC_PP_OOZE_SPAWN));
-    return at.GetExactDist2d(ICC_PP_OOZE_SPAWN) <= HOLD_NEAR ? at : ICC_PP_OOZE_SPAWN;
+    float const off = std::min(HOLD_NEAR, at.GetExactDist2d(ICC_PP_OOZE_SPAWN));
+    return AtAngle(ICC_PP_OOZE_SPAWN, off, AngleTo(ICC_PP_OOZE_SPAWN, at));
 }
 
 bool HoldFouled(PpState const& st, Position const& at, float reach, float extra)
@@ -289,11 +302,7 @@ bool HoldFouled(PpState const& st, Position const& at, float reach, float extra)
                     [&](Bomb const& bomb) { return bomb.at.GetExactDist2d(at) < HOLD_BOMB_CLEAR + extra; }))
         return true;
 
-    for (uint8 step = 0; step < TANK_STEPS * 2; ++step)
-        if (LineClear(st, at, reach, step * TANK_STEP))
-            return false;
-
-    return true;
+    return !AnyLineClear(st, at, reach, 0.0f);
 }
 
 bool PickHold(PpState const& st, Position const& ideal, float reach, Position& out)
@@ -350,8 +359,8 @@ void AimTankStand(PpState& st, Position const& him, Position const& holder, floa
 void UpdateHold(PpState& st, Creature* boss)
 {
     float const reach = MeleeRange(boss) - DRAG_SHORT;
-    Position const ideal = HoldIdeal(st);
     bool const held = st.spot.Get() == PP_SPOT_HOLD;
+    Position const ideal = held && !st.passive ? st.spotPos : HoldIdeal(st);
     bool const fouled = held && HoldFouled(st, st.spotPos, reach, 0.0f);
     float const off = held ? st.spotPos.GetExactDist2d(ideal) : 0.0f;
     if (!held || fouled || off > HOLD_SLACK)
@@ -954,31 +963,48 @@ uint8 NearestSpot(PpState const& st, Position const& from, float extra, bool cle
     return pick;
 }
 
+bool SpotForced(PpState const& st, uint8 id, Position const& at, float reach)
+{
+    if (InPuddle(st, at, HOLD_GAP_MIN + SPOT_LEAVE_AHEAD) ||
+        std::any_of(st.bombs.begin(), st.bombs.end(),
+                    [&at](Bomb const& bomb) { return bomb.at.GetExactDist2d(at) < SPOT_BOMB_CLEAR; }))
+        return true;
+
+    if (id != PP_SPOT_TABLE)
+        return !AnyLineClear(st, at, reach, SPOT_LEAVE_AHEAD);
+
+    float const back = AngleTo(ICC_PP_DRINK_STAND, at);
+    return InPuddle(st, ICC_PP_DRINK_STAND, PUDDLE_GROWTH + STAND_PUDDLE_CLEAR + SPOT_LEAVE_AHEAD) ||
+           std::all_of(std::begin(LINE_TURNS), std::end(LINE_TURNS),
+                       [&](float turn)
+                       {
+                           return InPuddle(st, AtAngle(at, reach, back + turn),
+                                           PUDDLE_GROWTH + MELEE_PUDDLE_CLEAR + SPOT_LEAVE_AHEAD);
+                       });
+}
+
 void UpdateTableSpot(PpState& st, Creature* boss)
 {
-    bool const eaten = st.passive && PuddlesEaten(st);
-    st.tableLost = st.tableLost || (!eaten && PuddleFouled(st, ICC_PP_TABLE, 0.0f));
+    float const reach = MeleeRange(boss) - DRAG_SHORT;
+    Position const him = boss->GetPosition();
     uint8 const id = st.spot.Get() <= PP_SPOT_TABLE ? st.spot.Get() : 0;
-    uint8 next = id;
-    if (!id || SpotFouled(st, SpotPos(id), 0.0f))
+    uint8 next = id && !st.passive ? id : PP_SPOT_TABLE;
+    Position const kept = SpotPos(next);
+    bool const there = !st.passive && him.GetExactDist2d(kept) <= HOLD_LEFT;
+    if (SpotForced(st, next, there ? him : kept, reach))
     {
-        bool const nearFouled = st.tableLost && id;
-        next = NearestSpot(st, nearFouled ? SpotPos(id) : ICC_PP_TABLE, SPOT_PICK_MARGIN, nearFouled);
+        next = NearestSpot(st, kept, SPOT_PICK_MARGIN, true);
         if (!next)
             next = WidestSpot(st, id);
-    }
-    else if (!st.tableLost)
-    {
-        uint8 const back = NearestSpot(st, ICC_PP_TABLE, SPOT_PICK_MARGIN + SPOT_SWITCH_MARGIN, false);
-        if (back && SpotPos(back).GetExactDist2d(ICC_PP_TABLE) < SpotPos(id).GetExactDist2d(ICC_PP_TABLE))
-            next = back;
     }
 
     Position const spot = SpotPos(next);
     if (next == PP_SPOT_TABLE)
         st.tankStand = ICC_PP_DRINK_STAND;
     else if (next != id || (!st.passive && boss->GetExactDist2d(spot) > SPOT_LEFT))
-        st.tankStand = TankStandFor(spot, boss->GetPosition(), boss);
+        st.tankStand = TankStandFor(spot, him, boss);
+    else if (there && StandFouled(st, st.tankStand, STAND_PUDDLE_CLEAR))
+        AimTankStand(st, him, HolderAt(st, boss), reach);
 
     st.spotPos = spot;
     st.spot = next;
