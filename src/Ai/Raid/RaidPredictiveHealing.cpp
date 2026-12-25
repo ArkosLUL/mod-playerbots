@@ -80,6 +80,7 @@ struct SpikeOption
     uint32 amount = 0;
     bool instant = false;
     bool breaks = false;
+    float brokenPct = 0.0f;
 };
 
 std::string Counter(ObjectGuid const& guid) { return std::to_string(guid.GetCounter()); }
@@ -358,6 +359,20 @@ bool HealsTank(Prediction const& prediction, Player* healer, Spell* cast)
                                  });
 }
 
+bool IsDying(Fight const& fight, Player* member)
+{
+    return fight.dying ? fight.dying(member) : member->GetHealthPct() < sPlayerbotAIConfig.CriticalHealth;
+}
+
+bool MayBreak(Prediction const& prediction, Fight const& fight, Player* healer, Spell* cast)
+{
+    if (!cast || CastLeftMs(cast) < BREAK_FROM_MS || HealsTank(prediction, healer, cast) || Resurrects(cast))
+        return false;
+
+    Player* healed = HealTarget(cast);
+    return !healed || !healed->IsAlive() || !IsDying(fight, healed);
+}
+
 bool CanAnswer(Fight const& fight, Player* healer, std::string_view name, SpellInfo const* info, Player* tank)
 {
     if (name == SHIELD)
@@ -391,9 +406,10 @@ bool OptionFor(Prediction const& prediction, Fight const& fight, Player* healer,
     else if (Spell* channel = healer->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
         busyMs = CastLeftMs(channel);
 
-    if (breaks && (!cast || busyMs < BREAK_FROM_MS || HealsTank(prediction, healer, cast) || Resurrects(cast)))
+    if (breaks && !MayBreak(prediction, fight, healer, cast))
         return false;
 
+    Player* const healed = breaks ? HealTarget(cast) : nullptr;
     best = {};
     for (char const* name : SPIKE_HEALS)
     {
@@ -411,6 +427,9 @@ bool OptionFor(Prediction const& prediction, Fight const& fight, Player* healer,
 
         best = option;
     }
+
+    if (breaks)
+        best.brokenPct = healed && healed->IsAlive() ? healed->GetHealthPct() : 100.0f;
 
     return best.spell != 0;
 }
@@ -436,7 +455,8 @@ void AnswerSpike(Prediction& prediction, Fight const& fight, Player* bot, TankFo
             auto const rank = [&](Player* healer, SpikeOption const& option)
             {
                 auto const itr = prediction.spikes.find(healer->GetGUID());
-                return std::make_tuple(itr == prediction.spikes.end() || itr->second.tank != forecast.tank,
+                return std::make_tuple(-option.brokenPct,
+                                       itr == prediction.spikes.end() || itr->second.tank != forecast.tank,
                                        !option.instant, option.landMs, healer->GetGUID());
             };
             for (Healer const& healer : fight.healers)
