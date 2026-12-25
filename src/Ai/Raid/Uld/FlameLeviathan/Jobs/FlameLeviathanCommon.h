@@ -7,40 +7,34 @@
 #ifndef PLAYERBOTS_ULDFLAMELEVIATHANCOMMON_H
 #define PLAYERBOTS_ULDFLAMELEVIATHANCOMMON_H
 
+#include <initializer_list>
 #include <optional>
 #include <vector>
 
 #include "ObjectGuid.h"
 #include "Position.h"
+#include "RaidFight.h"
+#include "RaidRows.h"
 #include "UldData.h"
-
-class Player;
-class PlayerbotAI;
-class Unit;
 
 namespace UldFlameLeviathan
 {
+using namespace RaidRows;
+
 enum UlduarFlameLeviathanIds
 {
     NPC_FL_THORIM_HAMMER_TARGET = 33364,
     NPC_FL_MIMIRONS_INFERNO_TARGET = 33369,
     NPC_FL_MIMIRONS_INFERNO = 33370,
     NPC_FL_HODIRS_FURY_TARGET = 33108,
-    NPC_FL_HODIRS_FURY = 33212,
 
     SPELL_FL_PURSUED = 62374,
-    SPELL_FL_GATHERING_SPEED = 62375,
-    SPELL_FL_BATTERING_RAM = 62376,
     SPELL_FL_FLAME_VENTS = 62396,
-    SPELL_FL_MISSILE_BARRAGE = 62400,
     NPC_FL_TURRET = 33139,
     NPC_FL_DEFENSE_TURRET = 33142,
-    NPC_FL_POOL_OF_TAR = 33090,
     NPC_FL_PYRITE_CONTAINER = 33189,
     NPC_FL_MECHANOLIFT = 33214,
 
-    NPC_FL_FREYA_WARD_TARGET = 33366,
-    NPC_FL_FREYA_WARD = 33367,
     NPC_FL_WRITHING_LASHER = 33387,
     NPC_FL_WARD_OF_LIFE = 34275,
     SPELL_FL_TOWER_OF_LIFE = 64482,
@@ -79,7 +73,7 @@ enum UlduarFlameLeviathanIds
     SPELL_FL_FIRST_AID_KIT = 64660,
 };
 
-enum class FlameLeviathanSeat : uint8
+enum class Seat : uint8
 {
     None = 0,
     SiegeDriver = 1,
@@ -106,8 +100,7 @@ enum FlameLeviathanTowerFlags
     FL_TOWER_STORM = 0x1,
     FL_TOWER_FLAMES = 0x2,
     FL_TOWER_FROST = 0x4,
-    FL_TOWER_LIFE = 0x8,
-    FL_TOWER_ALL = 0xF
+    FL_TOWER_ALL = 0x7
 };
 
 inline constexpr float ULDUAR_FL_TOWER_HAZARD_MARGIN = 8.0f;
@@ -266,48 +259,49 @@ inline constexpr float ULDUAR_FL_FIRST_AID_KIT_HEALTH_PCT = 80.0f;
 
 inline constexpr uint32 ULDUAR_FL_FIRE_CANNON_POOL = 100;
 
-Unit* FlameLeviathanBoss(PlayerbotAI* botAI);
-bool FlameLeviathanEngaged(PlayerbotAI* botAI);
-Unit* FlameLeviathanRiddenVehicle(Player* bot);
-bool FlameLeviathanIsDriver(Player* bot);
-bool FlameLeviathanIsPursued(Player* bot);
-bool FlameLeviathanIsVentChanneling(Unit* boss);
-bool FlameLeviathanInConeRange(Unit* caster, Unit* target, float radius);
-bool FlameLeviathanFaceForCone(Unit* vehicleBase, Unit* target, float halfAngle, float radius);
-bool FlameLeviathanInCone(Unit* vehicleBase, Unit* target, float halfAngle, float radius);
-bool FlameLeviathanCrewUsable(Player* member);
-bool FlameLeviathanCanRide(Player* member);
-Position FlameLeviathanCornerPostPoint(uint8 index);
-bool FlameLeviathanInArena(Position const& pos, float margin = 0.0f);
-float FlameLeviathanDemolisherStandDist(Unit* boss);
-Position FlameLeviathanArenaCentre();
-FlameLeviathanSeat FlameLeviathanSeatOf(Player* member);
-bool FlameLeviathanShutdown(Unit* boss);
-Player* FlameLeviathanSeatedPlayer(Unit* hull, int8 seat);
-Player* FlameLeviathanCatapultPassenger(Unit* demolisher);
-Player* FlameLeviathanChopperPassenger(Unit* chopper);
-bool FlameLeviathanGunnerless(Unit* demolisher);
+bool Has(std::vector<ObjectGuid> const& guids, ObjectGuid guid);
+GuidVector GuidsFrom(Player* bot, char const* value);
+GuidVector const& NearestNpcs(Player* bot);
+GuidVector const& PossibleTargets(Player* bot);
+void ForgetView(Player* bot);
+std::vector<Unit*> Listed(Player* bot, GuidVector const& guids, std::initializer_list<uint32> entries);
 
-class FlameLeviathanSight
-{
-public:
-    explicit FlameLeviathanSight(PlayerbotAI* botAI) : _botAI(botAI) {}
+Position SpotAt(Position const& from, float bearing, float yards);
+Position Toward(Position const& from, Position const& to, float yards);
+float TurnBetween(float bearing, float reference);
+Position ArenaCentre();
+Position CornerPostPoint(uint8 corner);
+bool InArena(Position const& pos, float margin = 0.0f);
+float DemolisherStandDist(Unit* boss);
 
-    PlayerbotAI* BotAI() const { return _botAI; }
-    GuidVector const& NearestNpcs();
-    GuidVector const& PossibleTargets();
-    // reads are reused until this runs, so call it before anything that can move or change a unit
-    void Invalidate()
-    {
-        _nearestNpcs.reset();
-        _possibleTargets.reset();
-    }
+Unit* Boss(Player* bot);
+bool Engaged(Player* bot);
+bool IsShutdown(Unit* boss);
+bool IsVentChanneling(Unit* boss);
 
-private:
-    PlayerbotAI* _botAI;
-    std::optional<GuidVector> _nearestNpcs;
-    std::optional<GuidVector> _possibleTargets;
-};
+Unit* PassengerOf(Unit* hull, int8 seat);
+Player* PlayerIn(Unit* hull, int8 seat);
+Unit* GunOf(Unit* demolisher);
+Player* CatapultPassenger(Unit* demolisher);
+Player* ChopperPassenger(Unit* chopper);
+bool IsGunnerless(Unit* demolisher);
+
+Seat SeatOf(Player* member);
+Unit* HullOf(Player* member);
+bool IsDriver(Player* member);
+Unit* DrivenHull(Player* member, uint32 entry);
+bool IsPursued(Player* member);
+bool IsCrewUsable(Player* member);
+bool CanRide(Player* member);
+bool LeaveVehicle(Player* bot);
+
+bool InConeRange(Unit* caster, Unit* target, float radius);
+bool InCone(Unit* vehicle, Unit* target, float halfAngle, float radius);
+bool FaceForCone(Unit* vehicle, Unit* target, float halfAngle, float radius);
+bool OnGlobalCooldown(Unit* vehicle, uint32 spellId);
+void StartCooldown(Unit* vehicle, uint32 spellId, uint32 cooldownMs);
+bool Shoot(Player* bot, uint32 spellId, Unit* target, uint32 cooldownMs = 1000);
+bool CastOnSelf(Player* bot, uint32 spellId, uint32 cost, uint32 cooldownMs);
 }
 
 #endif
