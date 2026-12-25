@@ -617,7 +617,7 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     is fixed; the same fault is in `FreyaTanks.cpp`, `AlgalonActions.cpp`, `AnubarakActions.cpp`, `HalionAdds.cpp` and
     `RSMiniboss.cpp`. Halion's goes in after r2; the others wait for the user, as three are done bosses.
   - For the user: Heroism in the third brain trip with no Keeper when the Brain is over 53% (`yogg-saron.md`, question 1).
-  - Next lanes as one gets free: the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
+  - Next lanes as one gets free: Lord Marrowgar (435, step `build` on the study's plan), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
     Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
@@ -4545,6 +4545,11 @@ proposal of the study is agreed.
     health modifier until 4 is tested, then the user decides.
 434. **The Assembly stays as it is** (2026-12-25, the user: "No, Iron Assembly is good"): no Pain Suppression or
     Hand of Sacrifice on a tank with no button left for a Fusion Punch, and no more rounds.
+435. **Five Lord Marrowgar changes from the video study, in one round** (2026-12-25, the user to the study's session:
+    "Pass all five to the loop and make them in one round"): 1 to 5 of
+    [the study](../marrowgar-video-study/marrowgar-video-study.PLAN.md) § Proposals, each with its own figure in the
+    table under them; if 1 comes out, 2 goes with it. Reopens him (191), changes the eight Coldflame baits to two
+    (62), keeps 28, 63 and 145. The user knows that no video shows three soaks at 20 yd: the test decides.
 
 ## Facts
 
