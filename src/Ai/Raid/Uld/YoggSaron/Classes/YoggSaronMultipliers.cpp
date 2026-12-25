@@ -44,6 +44,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <list>
 #include <set>
 #include <string>
@@ -265,6 +266,7 @@ float YoggSaronMovementGuardMultiplier::SetBehindGuard()
 
     bool intoRing = false;
     bool pastLeash = false;
+    float nearestWalk = std::numeric_limits<float>::max();
     for (float const side : {1.0f, -1.0f})
     {
         float const angle = Position::NormalizeOrientation(target->GetOrientation() + side * SET_BEHIND_SPOT_ANGLE);
@@ -273,7 +275,13 @@ float YoggSaronMovementGuardMultiplier::SetBehindGuard()
 
         intoRing = intoRing || middle.GetExactDist2d(x, y) < ULDUAR_YOGG_SARON_BODY_KNOCKBACK_CLEAR_RADIUS ||
                    !YoggSaronRouteClearOfBody(bot, x, y);
-        pastLeash = pastLeash || middle.GetExactDist2d(x, y) - bot->GetCombatReach() > ULDUAR_YOGG_SARON_P1_PILE_LEASH;
+
+        float const walk = bot->GetExactDist2d(x, y);
+        if (walk < nearestWalk)
+        {
+            nearestWalk = walk;
+            pastLeash = middle.GetExactDist2d(x, y) - bot->GetCombatReach() > ULDUAR_YOGG_SARON_P1_PILE_LEASH;
+        }
     }
 
     bool const leashed = pastLeash && !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot);

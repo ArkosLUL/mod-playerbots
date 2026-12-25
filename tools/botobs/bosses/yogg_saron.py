@@ -8973,8 +8973,9 @@ SECTIONS = (
      " --window <reports or traces> the same over a set of pulls", show_ahead),
     ("survival", "whichever Keepers helped: the insane, skull hits taken walking and standing, sideways walks, Sanity"
      " when phase 3 opens, gaze hits by role, early turns, the ranged beside Yogg, area taunts and the hits they"
-     " avoided, Guardians off a tank onto a raider and the threat there, Army of the Dead's ghouls, portal waves, Heroism in the third trip, the"
-     " first tank death, 12%% to the kill; with --window <reports or traces> the same over a set of pulls",
+     " avoided, Guardians off a tank onto a raider and the threat there, Army of the Dead's ghouls, portal waves,"
+     " Heroism in the third trip, the walks back in phase 1, the first tank death, 12%% to the kill; with"
+     " --window <reports or traces> the same over a set of pulls",
      show_survival),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"
      " they landed from each side, pile turns and gaze branches", show_facing),

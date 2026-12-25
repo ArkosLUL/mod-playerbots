@@ -150,9 +150,13 @@ unused in 2 and Last Stand in 3, but keeping them until 13% is the user's rule, 
 1. `YoggSaronPortals.cpp`, `YoggSaronPhase3.cpp`, `YoggSaronBrainPace.h`: `brainLust` is judged as each wave opens (trip 3,
    no Keeper, over 53%). The new trigger `yogg-saron brain lust` casts once the shaman stands in the brain room with the
    Brain as his target and 15 s are left before he has to walk out; else Heroism stays for 12%.
+   Trips are counted per pull (`pullWaves`): `waveOrdinal` runs on after a wipe in the same instance, which no test pull
+   shows, as each has its own.
 2. `YoggSaronTankSaves.cpp`: the area taunt (and the Army, which reads the same line) counts only what cuts damage or saves
    from death. The chain of saves itself is as it was; open question 1.
-3. `YoggSaronMultipliers.cpp`: no `set behind` for a melee dealer in phase 1 if its spot is past the pile's leash.
+3. `YoggSaronMultipliers.cpp`: no `set behind` for a melee dealer in phase 1 if the nearer of the two spots, the
+   one it takes, is past the pile's leash. Judging both would also stop 601 of the 1,539 walks that end inside it (15
+   pulls).
 4. Reader `--survival`: Heroism in the third trip, walks back in phase 1; its baselines are now this window's.
 
 No new places on map 603. Shared code: none.

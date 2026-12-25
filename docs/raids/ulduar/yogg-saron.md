@@ -215,8 +215,8 @@ is the only way a bot closes on anything:
 - inside the ring in phases 2 and 3, at exactly the radius the spacing trigger fires at: a wider band leaves a ring
   where neither moves anybody;
 - `set behind` whose spot or line touches the ring; a melee bot's reach onto a live, unstunned Crusher;
-- in phase 1 a melee dealer's `set behind` whose spot is past `…_P1_PILE_LEASH`: the leash walked it back, 234 times
-  a pull;
+- in phase 1 a melee dealer's `set behind` whose nearer spot, the one it takes, is past `…_P1_PILE_LEASH`: the leash
+  walked it back, 234 times a pull;
 - **nothing under z 300**, which is load-bearing: the brain room's middle is 2.3 yd from the platform's in 2D.
 
 **A reach veto needs a mover in its place** ([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)):
@@ -474,7 +474,7 @@ to stand on its spot before any portal exists, so never read them off live creat
   moves **and the body detour** from the first step to the click: the detour is reach by another name and had half the
   holders off their spot. Yogg's dodges still move the bot. A walk that gave up lifts both.
 - The out-of-phase-2 reset clears the clock and the plan's wave but not `waveOrdinal`: read `yogg.wave` as a session
-  counter.
+  counter. A rule that asks which trip of the pull it is reads `pullWaves`, which starts over with each phase 2.
 - **The plan is rebuilt once more on the tick the portals are first seen**, since the ordinal is the same before and
   after. A bot within the click radius of its spot keeps it, the rest trade as above. Re-picked greedily in team order,
   holders lost their spot and walked 11-40 yd.
