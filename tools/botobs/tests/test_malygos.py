@@ -328,6 +328,16 @@ class Sections(unittest.TestCase):
     def test_banner_names_phase_one(self):
         self.assertIn("phase one 0:02.000-0:40.000", printed(mg.show_banner, load(pull())))
 
+    def test_the_breath_on_the_tank_and_the_health_it_left(self):
+        breath = [{"t": 0, "e": "unit", "g": MT, "mhp": 40000},
+                  {"t": 16000, "e": "dmg", "s": BOSS, "d": MT, "sp": 60072, "a": 30000, "ok": 0, "hp": 90.0},
+                  {"t": 16000, "e": "dmg", "s": BOSS, "d": CASTER, "sp": 60072, "a": 15000, "ok": 0, "hp": 90.0}]
+        trace = load(sorted(pull() + breath, key=lambda rec: rec.get("t", -1)))
+        row = mg.ahead_row(trace)
+        self.assertEqual((row["under"], row["breath_left"], row["bursts"]), ((0, 1), [15.0], []))
+        self.assertIn("health an Arcane Breath left a tank: lowest tenth 15%, lowest 15%, under 25% 1 (n 1)",
+                      printed(mg.show_ahead, trace))
+
     def test_aggro_reads_the_walk_to_the_flank(self):
         self.assertIn("0:10.000 Mender (heal) 3.0 s, at the flank +2.0 s", printed(mg.show_aggro, load(pull())))
 

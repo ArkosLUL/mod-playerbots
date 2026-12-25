@@ -25,6 +25,14 @@ Verified against `boss_malygos.cpp`:
   `AuraEffect::HandleAuraControlVehicle` puts the aura on the **trigger**, pulling the caster in, so
   there is no player-side aura for Divine Shield to purge. Breaking it needs a core change. (The
   rogue tool would have been Cloak of Shadows, not Shadowstep.)
+- **Nobody heals ahead of Arcane Breath**, in either P1: [predictive tank
+  healing](README.md#predictive-tank-healing-raidpredictivehealingh) saved nobody, in lower gear either. P1 replayed
+  with the main tank scaled to item level 213, 200 and 183 ([as for
+  Sartharion](obsidian-sanctum/sartharion.md#the-raid-splits-across-two-corridors)), with heals ahead or without: he
+  died in 2, 3 and 5 of 60 normal pulls at 25, 0, 0 and 1 of 30 speed kills, none of 30 at 10. The cast takes 1 s,
+  less than any heal; he was at full health before 93-98% of the breaths; the explosion 5 s later leaves time for
+  ordinary heals. What killed him was a breath over his whole health, several carriers blowing up at once or an Arcane
+  Storm on top.
 - **The normal P1 suppresses no heal or buff cast.** Its rules block no `CastSpellAction` but the Blink,
   Disengage and Taunt families, Charge for everyone but the main tank, a braked damage dealer's
   damage on him and Tricks of the Trade off the main tank (P1 layout). "Disc priests never shield on
@@ -689,7 +697,9 @@ carriers, how far each blew up from the stack, bystanders hit), `--aggro` (each 
 else held him, Tricks of the Trade just before it, when the holder reached the flank), `--sparks`
 (each P1 corpse: where it came to rest, whether gripped, the damage dealers it buffed), `--brake`
 (the threat brake's latches, each bot's spot jobs), `--speed` (the speed kill's steps, each spark's side,
-grips with how clear of him they flew, and Banishes, release, burn, health left), `--tricks` (casts before P2 by target), `--deaths` (by
+grips with how clear of him they flew, and Banishes, release, burn, health left), `--ahead` (the breaths on the tank:
+how many had a cast heal under way, the health each left him, tank deaths to them; `--ahead --window <reports or
+traces>` the same over a set of pulls, beside older figures), `--tricks` (casts before P2 by target), `--deaths` (by
 mechanic) and `--guide`; `--summary` is the banner, `--breath` and `--aggro`. Phase one runs from his
 first lost health point to 50%; samples above Z 270 are the Vortex.
 

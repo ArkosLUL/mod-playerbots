@@ -129,3 +129,90 @@ nothing else different.
 - Sparks reach him while collecting: pool spot −18 to −20, knights with it.
 - He passes 50% before the burn: `SPEED_KILL_STOP_HEALTH_PCT` 55 to 57.
 - `back why=banish`: the server's fix is missing, no bot change.
+
+## Round 3
+
+**Read:** `w216-malygos-25n-job3.md` with its 30 traces (`616_64`-`616_93`,
+`17981193*`), `w216-malygos-10n-job4.md`, `w217-malygos.md` (56 traces, 30
+valid), `boss_malygos.cpp`, `Spell::EffectPullTowards`.
+
+**Round 2's verdict:** the brake ending at 50% did what it should, and the
+normal Phase 1 lost nothing (29 kills against 28). The speed kill ran in all 30
+and kills whenever it burns (24 of 24); it burns too seldom with four pools.
+Its Banish refreshes were on time, its back-out for sparks reaching him while
+collecting (pool −18 to −20) triggered.
+
+**Deaths by mechanic**, 25 speed kill: Arcane Storm 94 (5 pulls), Arcane Breath
+14, Arcane Barrage 10, the explosion 7.
+
+**Why sparks reached him** (`--speed`, positions at each grip):
+
+- **Grips flew past him.** Death Grip pulls in a straight line at about 30
+  yd/s; from ±45° to the pool spot that passes about 6 yd from him, and he takes
+  the buff within 12. Of 46 grips passing within 8 yd, 21 fed him inside 1.5 s
+  and 12 were noted as missed; of 105 that stayed 12 yd clear, none did. All
+  the bad ones came from the tank's side.
+- **Banish where they walk aimed too near**: `PlanWalking` clamped to 15.5-22 yd
+  and the Banish landed at a median 13. 50 of the 62 on the tank's side were
+  lost.
+- **A loose spark does not stand still in a Vortex** (the plan said so): 9 of 9
+  walked all 16 s, one from 103 yd to 11. Nobody banished those beyond 27 yd.
+- **He lands on held sparks.** Every Vortex ends on the centre, but the regrip
+  measured from where he had parked, up to 12 yd toward the tank. 12 sparks
+  held at the pool spot lay 10-13 yd from the centre when he landed. A renewal
+  with no Chains and no second warlock lets one drift 4-7 yd.
+
+**Built** (user order 414 d-g):
+
+- d: no grip whose flight passes within 14 yd of him unless it only moves away;
+  a side place for sparks from the tank's side; Banish at 22-30 yd; before a
+  Vortex every loose spark banished; regrip under 16 yd from him or the centre;
+  a rune kept for Chains; at the release, sparks no ready grip can bring stay
+  banished.
+- e: `why=sparks` is gone; from 5:00 after the landing the release needs no
+  number of pools.
+- f: `MalygosHoldsSummons` and `malygos summon`, both strategies.
+- g: 25 players only, conf text with it.
+
+Reader: `--speed` and `sparks kept from him` name each spark's side, new checks
+`grips clear of him` and `summons for the Lords`. Fixed: it took the speed
+kill's bearing from where he was at his first lost health, 90° off in about ten
+pulls, and failed `off-tank on the flank` for it (16 of 30; now 6, all of them
+pulls that fell back).
+
+**Planner model** (scratch Python, 160-300 pulls a setup; the old rules in it
+lose 3.7-3.9 of 6.5 sparks a pull, the window 3.1 of 5.8). New rules, three
+Death Knights: 96% with four pools, 0.2 sparks a pull reaching him, burn at
+2:37. Two: 61% with four and the rest three but for a few, 0.7, 3:16. Expect
+worse in the game.
+
+**New spots** for the four bearings in State's order, all on the 266.10 tier.
+navprobe cannot answer map 616; bots stood at r 20-25 all round in the traces of
+both windows. The side places are for him on the centre and move with him,
+within r 28; forward stands are capped at r 40, where every 30° sector has
+samples.
+
+| | pool r 20 | knights r 21 | side places r 23.5 |
+|---|---|---|---|
+| −135.95° | (754.06, 1281.27) | (754.04, 1280.27) | (733.85, 1289.86), (774.55, 1289.18) |
+| +46.51° | (753.87, 1321.26) | (753.84, 1322.26) | (774.43, 1313.55), (733.74, 1312.48) |
+| +134.45° | (734.40, 1301.46) | (733.40, 1301.47) | (742.84, 1321.73), (742.45, 1281.03) |
+| −44.60° | (774.39, 1301.41) | (775.39, 1301.42) | (766.29, 1281.00), (766.00, 1321.70) |
+
+**Next window must show**, setting on, 25: no `back why=sparks`; `grips clear of
+him` passing everywhere; `to=side` grips followed by a `hold` within 3 s; far
+fewer sparks reaching him than 92 of 175, the tank's side no worse than the
+pool's; four pools at most burns. Either setting: `summons for the Lords`
+passing, no explosion by a summon, `malygos summon` casting in P2.
+
+**Back out or retune if:**
+
+- Sparks gripped to a side place still reach him: `SPEED_KILL_SIDE_DISTANCE`
+  23.5 to 26.
+- Death Knights reach the side place too late (`grip` under 24 yd from him):
+  `SPEED_KILL_FORWARD_FROM` 70 to 85.
+- A Banish where they walk is late or out of reach: `SPEED_KILL_WALK_BANISH_NEAR`
+  and `FAR` 22/30 to 20/26.
+- Melee lose damage before 55%: pool spot −20 back to −18, knights to −19,
+  `SPEED_KILL_MELEE_SLIDE` 7 to 5.
+- Burns from 5:00 leave him over 30%: a question for the user, not a retune.
