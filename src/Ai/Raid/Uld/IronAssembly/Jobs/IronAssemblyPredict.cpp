@@ -37,7 +37,7 @@ uint32 ShellSoak(Player* tank, uint32 hit)
     if (!shell)
         return 0;
 
-    return std::min(CalculatePct(hit, shell->GetSpellInfo()->Effects[EFFECT_0].CalcValue()),
+    return std::min(CalculatePct(hit, shell->GetSpellInfo()->Effects[EFFECT_0].CalcValue(tank)),
                     static_cast<uint32>(std::max(shell->GetAmount(), 0)));
 }
 
