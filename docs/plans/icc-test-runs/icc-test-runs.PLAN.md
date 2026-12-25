@@ -573,9 +573,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     less health, level 82 ones 3.3%, so add fights do not compare with earlier windows one to one. Then the other 27
     `rsn` and 27 `rsh` pools get created (rs-tests.PLAN.md step 8), between windows.
   - Next lanes as one gets free: Yogg-Saron's Immortal Guardians with no Keeper and with Freya (on 222's
-    pulls), Halion r2 (432 c, on 223's), Lady Deathwhisper's second half (2a with 3b and 7, 10), the Lich King
-    once the user picked from [his study](../lich-king-video-study/lich-king-video-study.PLAN.md), Malygos' speed kill
-    r5, the Council r23, Algalon, Thorim's bursts, Blood-Queen normal (damage).
+    pulls), the Lich King r46 (433's 1 to 3 with 10), Halion r2 (432 c, on 223's), Lady Deathwhisper's second
+    half (2a with 3b and 7, 10), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
+    Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
@@ -4492,6 +4492,14 @@ proposal of the study is agreed.
       Cold has hit. Else they still cast freely there (244).
     - c) Halion: a player a dragon turns on after his tank died runs to the tank's place until another
       tank taunts him.
+433. **Sixteen Lich King changes from the video study** (2026-12-25, the user to the study's session: "Agree
+    with all recommendations"): 1 to 13 and 15 to 17 of
+    [the study](../lich-king-video-study/lich-king-video-study.PLAN.md) § Proposals, built in its order: 1 to 3
+    with 10, then 4 to 7, then 8 and 9, then 11 to 13 and 15, then 16 and 17. 14 waits for a replay, 18 for a
+    25H pull in phase three. Changes 86, 146 and 173 (5), 386 and 402 (11), 402's 90% threat stop (12), 416's
+    follow for ranged and healers (7), 414 (9), 227 (8), 232 and 410 (16). 2 only together with 1, and in 1 the
+    tank leaves at the cast itself. 25H is judged by how far it gets, 25N by kills. The Val'kyrs keep the 1.3
+    health modifier until 4 is tested, then the user decides.
 
 ## Facts
 
