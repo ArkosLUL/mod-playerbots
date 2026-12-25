@@ -512,9 +512,18 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
 - **Windows of 250-300 raids, back to back, with two lanes beside them** (426), job files in the
   scratchpad's `window219/` to `window222/`:
   - **219**, 2026-12-25 09:52-10:46 on `0cbe79887`. Freezes at 07:56 and 08:11-08:14 UTC voided pulls,
-    Yogg-Saron's with Freya all of them; the runner repeated the rest.
+    Yogg-Saron's with Freya all of them; the runner repeated the rest. Results: Anub'arak r44 25H
+    25 of 30 kills, A 9, B 8, C 8: **meets his done rule** (kills only; its report says C fails, written
+    before `c5227999c`). Algalon r52 26 (A 9, B 7, C 10), one kill short in B. Sindragosa r36 25H
+    15 kills, 10 clean (10 before), wipes mostly at 3-10%, Frost Aura 346 deaths. Putricide r39 25H 9
+    of 10 valid pulls (9 of 23). The Lich King r45 25N 10 valid, 0 kills, best 30%. Ruby Sanctum
+    25N: Halion 0 of 3 (26, 34, 49%; Cleave 100 deaths), the other three bosses 3 of 3 each, trash
+    12 of 12.
   - **220**, since 10:54 on `7a4835dc6`: Yogg-Saron r2 with Freya, then with no Keeper (`uld-yogg-alone`);
-    Putricide r40, the Council r22, Blood-Queen r22 and Rotface r15 at 25H and 25N.
+    Putricide r40, the Council r22, Blood-Queen r22 and Rotface r15 at 25H and 25N. So far:
+    Putricide r40 25H 25 of 30, all clean, A 9, B 8, C 8: **meets the done rule**, wipes from Expunged
+    Gas. Yogg-Saron with Freya 24 (A 7, B 8, C 9), one kill short in A; 279 deaths to Immortal
+    Guardians.
   - **221**: the comparison (424), 60 pulls each of the Lich King 25H and Thorim; Malygos' speed kill (r3),
     both settings on for this window alone; Festergut with `toc` and `uld` rosters (245, 226); XT-002 r15
     with `uld` and `os` (213).
@@ -4406,6 +4415,10 @@ proposal of the study is agreed.
     places, order and back-outs. 2 without a shared stack (not 2b), 4 with Bloodlust at the pull.
     2 replaces 77 and ends the node rules of 162 and 185; 4 replaces the sheet's lust in
     Keleseth's phase; 5 softens "bombs only when low". 79, 154, 161 and 163 stay.
+428. **Yogg-Saron needs kills, not clean kills, without a Keeper above all** (2026-12-25, the user:
+    "Yogg-Saron is a hard fight so I don't think we need kills to be clean condition for it,
+    especially 0 light"). Already his exception with Freya; the report now applies the exceptions
+    itself (`c5227999c`).
 
 ## Facts
 
