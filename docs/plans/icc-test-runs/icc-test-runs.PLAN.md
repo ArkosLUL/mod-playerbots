@@ -505,16 +505,24 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   that has no button left for a Fusion Punch (27 and 26 of 31 deaths from full health at 213
   in the replay); a main tank's cooldown on a Flame Breath over his whole health (4 to 2
   deaths at 200; the lane recommends no).
-- **Window 219** (being built 2026-12-25) on everything above but the last lane, and again on
-  what window 218 could not judge, with the 25H recordings (408) and Ruby Sanctum's first 8
-  jobs (423, [rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); `rsn1`-`rsn3`, `rsh1`-`rsh3`
-  made the same day). Its main part first, while the lane still works; the comparison (424)
-  last, once the lane is done, on the same build. Festergut and Putricide at 226 and 245
-  give the figures without the prediction; the lane's own build pulls them again. For the lower
-  gear the `uld`, `toc` and `os` rosters stand at tier 16, 16 and 14: put them back to 14, 15 and
-  13 after it (`tier` line of the template, then `.dc test roster create <pool>`). Malygos' speed kill has a window
-  of its own, and so does Yogg-Saron with no Keeper (`uld-yogg-alone`). One report each, then
-  stop.
+- Being built too: Blood Prince Council r22 (427, `rt/polish-blood-prince-council-r22` in
+  `rt-polish-icecrown-gunship-battle`), changes 1, 2, 3's first half, 4 and 6; 5 and the looser
+  threat brake are round 23.
+- **Windows of 250-300 raids, back to back, with two lanes beside them** (426), job files in the
+  scratchpad's `window219/`:
+  - **219**, running since 2026-12-25 09:52 on `0cbe79887` (code of `b8de7eba4`): Putricide r39 and
+    Sindragosa r36 at 25H and 25N, the Lich King r45 25N, Yogg-Saron r2 with Freya, Algalon r52,
+    Anub'arak r44, Ruby Sanctum's first 8 jobs (`rsn1`-`rsn3` and `rsh1`-`rsh3` made the same day).
+  - **220**: Blood-Queen r22 and Rotface r15 at 25H and 25N, XT-002 r15 and the Assembly r13 with
+    `uld` and with `os` rosters (213), Sartharion r6, Malygos r4.
+  - **221**, on a build with the lanes merged by then: the comparison (424), 60 pulls each of the
+    Lich King 25H and Thorim, with Festergut r15 and Putricide r40.
+  - Then the lower gear of 421 for those two, Malygos' speed kill and Yogg-Saron with no Keeper
+    (`uld-yogg-alone`), each window on the newest build.
+  - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
+- For the lower gear, probed 2026-12-25, the `uld` (not 7, 13 and 15, whose templates disagree with
+  their characters), `toc` and `os` rosters stand at tier 16, 16 and 14. Put them back to 14, 15
+  and 13 once 421 is judged (`tier` line of the template, then `.dc test roster create <pool>`).
 **Window 218** (`24171ceaa`, 2026-12-24 to 25), against window 217 for the Lich King. Freezes
 of 2-10 s spoiled most of it: 23:40-23:51 as 120 raids started beside three compile checks,
 then 00:07-00:22, largely while the orchestrator read finished traces (heavy reading under
@@ -4380,6 +4388,19 @@ proposal of the study is agreed.
 425. **Window 219 starts without the last lane** (2026-12-25, the user: "We should probably not
     wait for this lane, it will finish while the window runs"). Festergut r15, Putricide r40 and
     items 9 to 11 of g-predict part 4 go into the build after it.
+426. **Smaller windows, so raids and lanes both always run** (2026-12-25, the user: "The window 219
+    is massive, we need to manage the window size so that our machine is always doing something
+    and test runs are running", then "2 lanes can run at once"). A window takes 250-300 raids; as
+    it ends, the next starts on the newest build, and lanes fix the bosses of the one before.
+    The loop no longer stops after a window (told to the user, who didn't object); tactic changes
+    still go to them. The comparison (424) no longer needs the PC to itself: a test setting
+    turns the prediction on in every second raid of one window.
+427. **Six Blood Prince Council changes from the video study** (2026-12-25, the user to the study's
+    session: "Pass all six to the raid polish loop"):
+    [the study](../council-video-study/council-video-study.PLAN.md) § Results has what, why, code
+    places, order and back-outs. 2 without a shared stack (not 2b), 4 with Bloodlust at the pull.
+    2 replaces 77 and ends the node rules of 162 and 185; 4 replaces the sheet's lust in
+    Keleseth's phase; 5 softens "bombs only when low". 79, 154, 161 and 163 stay.
 
 ## Facts
 
