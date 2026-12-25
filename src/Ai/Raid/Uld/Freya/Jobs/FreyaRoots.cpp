@@ -77,7 +77,7 @@ bool BreakRoots(RaidTankAction& act, Player* bot)
         if (!cast)
             cast = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
 
-        if (!cast || cast->m_targets.GetUnitTarget() != root)
+        if (!cast || cast->m_targets.GetUnitTargetGUID() != root->GetGUID())
             bot->InterruptNonMeleeSpells(false);
     }
 
