@@ -140,7 +140,7 @@ definition alone:
   wanted on shadow, Putricide's opener
   (boss 36678),
   burst window (lust waits for phase 3) and resist schools (shadow and nature), the council's opener (Valanar
-  37970), burst window (lust in Keleseth's empowered phase) and resist schools (shadow and fire), the
+  37970), burst window (lust while Valanar or Taldaram is empowered) and resist schools (shadow and fire), the
   Blood-Queen's opener (boss 37955), burst window (lust at the vampire peak, 8 on 10-man and 16 on
   25-man, or at 280 s) and resist schools (shadow), Valithria's resist schools (fire, frost and nature;
   her lust is the `icc valithria lust` node, which the burst gate never sees),
@@ -354,7 +354,7 @@ traced containers, unordered, and no loop over one depends on its order. Saurfan
 `fg.farshift`, `fg.farshift2` and `fg.drag` (`ObsValue`), Rotface `rf.place`, `rf.dispel`, `rf.kiter`,
 `rf.flood`, `rf.oozespot`, `rf.sacrifice` and
 `rf.freedom` (`ObsValue`), Putricide `pp.spot`, `pp.wall`, `pp.hold`, `pp.gate`, `pp.reserve` (`ObsValue`), `pp.driver`,
-`pp.receiver` and `pp.brake`, the council `bpc.tank`, `bpc.slot`, `bpc.bomb`, `bpc.petbomb`,
+`pp.receiver` and `pp.brake`, the council `bpc.tank`, `bpc.slot`, `bpc.misdirect`, `bpc.bomb`, `bpc.petbomb`,
 `bpc.dispel` (`ObsGuidMap`), `bpc.soak` and `bpc.brake` (`ObsGuidSet`), the Blood-Queen `bql.tank`, `bql.slot`, `bql.airslot`,
 `bql.group`, `bql.bite`, `bql.cc`, `bql.curve`, `bql.brake`, `bql.kill` (`ObsGuidSet`) and
 `bql.massdispel`, Svalna `ss.spear` and `ss.tank`,
@@ -412,8 +412,8 @@ rotface` dodge, sacrifice, lust, shield, freedom, totem, infected defensive, tan
 taunt, kite, carrier, cure walk, freer walk, target
 and stand; Putricide's `icc putricide` dodge, swap, tank defensive, kite, plague, stack, abomination,
 brake, target and stand; the council's `icc bpc` dodge, tank defensive, ball, prince taunt, nucleus,
-soak, lance defensive, flame defensive, dispel, brake (action `icc bpc brake stop`), target and
-stand; the
+soak, lance defensive, flame defensive, dispel, brake (action `icc bpc brake stop`), misdirect, frost
+presence, holder buff, target and stand; the
 Blood-Queen's `icc bql` dodge, vampiric bite, swarming shadows, pact of darkfallen, tank stance, whirl
 defensive, whirl cover, tank defensive, anti fear, mass dispel, frenzy cc, taunt, brake, target,
 innervate, stand, redirect and heal spread;

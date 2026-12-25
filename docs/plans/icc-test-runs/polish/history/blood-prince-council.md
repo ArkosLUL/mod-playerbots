@@ -1678,3 +1678,93 @@ own ball walk flipped back so within 1.5 s (watch `bpc.ball` flips).
 Review fixes: `HymnReady` checks Hymn's mana (an OOM dealt priest kept the
 deal and had every heal broken for 4 s); `HymnChanneling` reads any
 member's channel, a player's Hymn included.
+
+## Round 21 (build `50b75b0cb`)
+
+Read: window reports `w156-blood-prince-council-25n-job3.md` and
+`-25h-job4.md` (60 pulls); every trace through `--guide`, `--hymns`,
+`--refused`, `--standins`, `--idle` (new); `--flicks` and `--infernos` on
+the wipes and lance pulls; scratch scans of each landing's bomb life
+against its deal, of Hymn cooldowns at landings, of casts on idle princes.
+
+**Deaths** (25N/25H, pulls): Flames 21 (1)/6 (2), Empowered Shadow Lance
+5 (2)/48 (14), Taldaram melee 4/2 (1), Valanar melee 2/0; 25H also Shadow
+Prison 7 (5), Empowered Shock Vortex 6 (6), Shadow Lance 1. iccn1 wipe:
+two Inferno balls (3:06.9, 3:21.9) with no soaker dealt, 23 stacks left,
+21 dead. 25H A not clean in icch4 (6), 16 (8), 19 (14), 22 (14), 28 (7).
+
+**Verdict on r20**, per composition: walk part held at both: `--refused`
+turned ball refusals 154/226 to 0/0, turned soak 3/62 to 0/0; Flames
+27 (3)/35 (8) to 21 (1)/6 (2). Hymn part partial at both: `hymn on
+landing` 17/16 to 19/16. A dealt priest casts (`bpc.hymncast` `due`), but
+only 15 of 71 and 15 of 81 landings hitting 3 or more got a deal.
+
+**Stuck check:** `hymn on landing` picked r20 and r21, a new cause each
+time; nothing three rounds running.
+
+**Picked: `hymn on landing` (19/16).** Bombs whose snapshots ran about
+5 s past the blast were dealt 9 of 9 (25H) and 7 of 10 (25N); bombs gone
+at the blast 5 of 68 and 3 of 39, those 5 from a neighbouring landing
+(icch4 1:08.75 vanished, no deal until the 1:13.5 bomb that lived). Cause:
+`Scan` (`State/BloodPrincesTick.cpp`) read a landing only off an alive
+bomb going `UNIT_FLAG_NOT_SELECTABLE`, 1 s after the blast; the blast
+strips the absorb, shots kill the bomb, and `collect` drops the dead.
+Second cause, not the lane's: Hymn on cooldown from the pool's Putricide
+pull at 20/16 of the no-deal landings (iccn29: both priests at Putricide
+2:12; Q r21).
+
+Change: `Scan` keeps each live bomb's height over its target
+(`BombRise`); one missing from the next scan, last seen under 6 yd, counts
+as landed. Also opens Nitro's `thrown` window at the blast.
+
+**Picked: Empowered Shadow Lance at 25H, stand-in far off (decision
+256).** `--flicks`: icch19 DK Ichtal 54-59 yd off Keleseth, 10 killed;
+icch16 Ichqal 44-58 yd, 6; icch22 paladin Ichxan, 4. `UpdateStand` gave
+the heroic stand-in no stand once he left it, and reach is blocked
+(`icc bpc stand-in stay`). Change: `KelesethRegain`
+(`Jobs/BloodPrincesStands.cpp`): 5 s after he leaves it, a Tank stand
+25 yd off him on its side until its taunt reaches him in sight (30 yd
+without one), once per loss, waiting while a vortex covers the point
+(`bpc.regain`). Heroic only, as 154 is. icch28 (stand-in 13-20 yd off,
+flicks onto braked ranged) is the r17 walk-in gap, not this.
+
+**Picked: `idle princes` (decision 265).** `--idle`: a median 113 casts a
+pull at both (54-304), Shoot by healers most, then pets (Claw, Shadow
+Bite, Fire Blast, Mirror Image Frostbolt), executes. Cause: `HandsOff`
+(`Jobs/BloodPrincesTargets.cpp`) covered bombs and nuclei only. Change:
+a prince without his Invocation is hands off to all but his owners, to
+every minion; an owner's pet pick is the empowered prince; a skull counts
+only on the empowered prince.
+
+**Built: decision 266.** `AssignMassDispel` (`Jobs/BloodPrincesDispels.cpp`):
+one priest, not on Hymn, soak, scatter, ball or bomb, covering 3 or more
+carriers within 15 yd of one it reaches, kept while it does; it stops its
+walk and casts; covered carriers get no single dispel.
+
+Every mode for all but the regain walk. Reader: `--idle` and `--guide`
+`idle princes` (at most 10 a pull, 1.5 s grace after a `bpc.phase` step),
+`--standins` regain walks, `--dispels` Mass Dispels; tests and the
+synthetic pull carry `bpc.regain` and `bpc.massdispel`.
+
+Retunes: none. New numbers: 25 yd regain point (5 yd inside a 30 yd
+taunt; back out to 22 yd if `--standins` shows under half its regain
+walks reaching taunt reach), 6 yd landing height (the reader's).
+
+Not root-caused: `vortex spread` (capacity), `kinetic bombs`, nucleus
+checks, `inferno away`, iccn1's unsoaked balls, `stair-top tanks`.
+
+**Next window should show:** `--hymns` a deal on nearly every landing
+hitting 3 or more with a priest's Hymn ready, `hymn on landing` far under
+19/16; `idle princes` passing nearly every pull; `--standins` `back in
+taunt reach` on 25H stand-ins, 25H Empowered Shadow Lance under 48 and A
+clean 8 or more; `--dispels` Mass Dispels cast, `sparks dispels` passing;
+`--refused` no turned refusal; no rise in kill time, Flames, Shadow
+Prison or prince melee deaths. 25N at the done rule.
+
+Shared code: none.
+
+**Review.** `Scan` skips a bomb gone 59 s after it was first seen: an
+unexploded bomb despawns at 60 s with no blast, under 6 yd in 7 of the 60
+pulls, which read as a landing. `--idle` and `idle princes` count Searing
+Totem attacks apart (the totem takes the nearest enemy itself; hands off
+leaves totems out): alone over 10 in 27 of the 60 pulls.
