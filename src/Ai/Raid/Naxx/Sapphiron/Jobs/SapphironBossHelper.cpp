@@ -22,7 +22,7 @@
 
 bool SapphironBossHelper::UpdateBossAI()
 {
-    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
+    _unit = botAI->GetUnit(_unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();

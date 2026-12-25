@@ -17,7 +17,6 @@
 #include "Group.h"
 #include "KelthuzadSpellIds.h"
 #include "NaxxSpellIds.h"
-#include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Player.h"
 #include "Spell.h"
@@ -56,7 +55,7 @@ bool KelthuzadBossHelper::IsAddActive(Unit* unit) const
 
 bool KelthuzadBossHelper::UpdateBossAI()
 {
-    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
+    _unit = botAI->GetUnit(_unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();

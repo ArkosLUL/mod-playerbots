@@ -12,14 +12,13 @@
 #include <vector>
 
 #include "FourHorsemenSpellIds.h"
-#include "ObjectAccessor.h"
 #include "Player.h"
 #include "RaidDifficulty.h"
 #include "Timer.h"
 
 bool FourhorsemanBossHelper::UpdateBossAI()
 {
-    _sir = ObjectAccessor::GetUnit(*bot, _sirGuid);
+    _sir = botAI->GetUnit(_sirGuid);
     if (!bot->IsInCombat())
     {
         Reset();

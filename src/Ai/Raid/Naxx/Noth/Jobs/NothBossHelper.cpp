@@ -16,7 +16,6 @@
 #include "Group.h"
 #include "NaxxSpellIds.h"
 #include "NothSpellIds.h"
-#include "ObjectAccessor.h"
 #include "Player.h"
 #include "Spell.h"
 #include "SpellAuras.h"
@@ -71,7 +70,7 @@ bool IsCurseDispeller(Player* member)
 
 bool NothBossHelper::UpdateBossAI()
 {
-    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
+    _unit = botAI->GetUnit(_unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();

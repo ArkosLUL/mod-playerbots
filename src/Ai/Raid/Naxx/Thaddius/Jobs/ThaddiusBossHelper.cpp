@@ -39,7 +39,7 @@ bool ThaddiusBossHelper::UpdateBossAI()
     // Phase-1 logic relies on stable pet pointers (Feugen/Stalagg).
     // Keep them updated even if the boss ("thaddius") is not yet a valid target.
 
-    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
+    _unit = botAI->GetUnit(_unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();

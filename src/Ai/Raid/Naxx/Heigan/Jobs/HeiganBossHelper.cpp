@@ -10,12 +10,11 @@
 #include <unordered_map>
 
 #include "HeiganSpellIds.h"
-#include "ObjectAccessor.h"
 #include "Timer.h"
 
 bool HeiganBossHelper::UpdateBossAI()
 {
-    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
+    _unit = botAI->GetUnit(_unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();
