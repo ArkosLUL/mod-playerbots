@@ -72,15 +72,15 @@ Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
 {
     HalionMine& mine = state.mine[bot->GetGUID()];
     Point const from = At(bot);
+    if (LuresDragon(state, bot))
+        return Lure(mine, from, TankStandOf(state, bot, now));
+
     if (HalionCarrier const* carrier = CarrierOf(state, bot))
         return {Settled(mine, from, carrier->slot) ? HalionStep::None : HalionStep::Carry, carrier->slot};
 
     Point portal;
     if (GetPortalWalk(state, bot, now, portal))
         return {HalionStep::Portal, portal};
-
-    if (LuresDragon(state, bot))
-        return Lure(mine, from, TankStandOf(state, bot, now));
 
     if (KeepsStill(state, bot, now))
         return Still(bot);
@@ -105,6 +105,9 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
 {
     HalionMine& mine = state.mine[bot->GetGUID()];
     Point const from = At(bot);
+    if (state.clump.known && LuresDragon(state, bot))
+        return Lure(mine, from, TwilightLurePlaceOf(state, bot, now));
+
     if (HalionCarrier const* carrier = CarrierOf(state, bot))
         return {Settled(mine, from, carrier->slot, BEAM_START_OFF) ? HalionStep::None : HalionStep::Carry,
                 carrier->slot};
@@ -115,9 +118,6 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
 
     if (!state.clump.known)
         return {};
-
-    if (LuresDragon(state, bot))
-        return Lure(mine, from, TwilightLurePlaceOf(state, bot, now));
 
     if (KeepsStill(state, bot, now))
         return Still(bot);

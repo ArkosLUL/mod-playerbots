@@ -238,8 +238,9 @@ Point TwilightTankPlaceOf(HalionState& state, Player* bot, uint32 now, bool& urg
 Point TwilightLurePlaceOf(HalionState const& state, Player* bot, uint32 now)
 {
     HalionClump const& clump = state.clump;
-    return RsHalionPlan::ClumpStep(CutterNow(state, now), VolleyOf(state, now), At(bot),
-                                   Polar(clump.dragon, clump.tankBearing, TANK_OUT), RunSpeed(bot));
+    Point const stand = RsHalionPlan::ShiftStand(
+        clump.dragon, Polar(clump.dragon, clump.tankBearing, TANK_OUT), clump.hazards, nullptr, 0.0f);
+    return RsHalionPlan::ClumpStep(CutterNow(state, now), VolleyOf(state, now), At(bot), stand, RunSpeed(bot));
 }
 
 bool IsHalionSpreeHeld(PlayerbotAI* botAI)

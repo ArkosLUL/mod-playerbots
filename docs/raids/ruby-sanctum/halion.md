@@ -74,8 +74,9 @@ back:
 **The dragon of a dead tank** turns on whoever has the most threat, who stands in the ball or the clump.
 That player runs to the tank's place (`rs halion lure`: 15 yd south of the dragon outside, 16 yd out on the
 tank's bearing inside, never through a beam) until a tank has him. Only after a tank held him and died or
-left the realm: at the pull and while a living tank taunts him back nobody runs. A Combustion or Consumption
-carrier brings that out first.
+left the realm: at the pull and while a living tank taunts him back nobody runs. This comes before
+carrying a Combustion or Consumption out and before a portal: a carrier would pull the dragon 40 yd away,
+and at the tank's place the blast reaches nobody else.
 
 ## Outside
 
@@ -98,7 +99,7 @@ carrier brings that out first.
 ## Adds (25H)
 
 - Hunters misdirect the Inferno to **Halion's tank**, who spends a strong cooldown on its first 10 s and
-  keeps his last one for it. Other ranged wait until he has held it for 2 s, or 14 s.
+  keeps his last one for it unless he is low. Other ranged wait until he has held it for 2 s, or 14 s.
 - The **Ember tank** stands in the ball and collects with area threat and taunts; in phase one the
   twilight tank helps. Rogues outside keep Tricks for it.
 - **Death Grip** (`hal.grip`), one at a time, on an Ember within 16 yd of the Inferno or out of the Ember
@@ -177,9 +178,10 @@ carrier brings that out first.
   it is cast on. Heroism is exempt.
 - A tank's own cooldowns come one at a time: under 40% health, during a breath when under 70% (normal
   50%), within 3 s of a volley, and in the windows above. An external follows when none is ready, or
-  under 30%. **Heroic, in the first 10 s and from phase two on:** under 65%, at every breath, and the
+  under 30%. **25H, in the first 10 s and from phase two on:** under 65%, at every breath, and the
   external on top under 45%, because two or three hits (swing, Cleave, breath, 25-42k each) kill a full
-  tank within 2-4 s; an external for a breath still only under 70%. Human tanks are called.
+  tank within 2-4 s; an external for a breath still only under 70%. "Low" spends the last cooldown too,
+  so the outside tank may miss it at an Inferno. Human tanks are called.
 - Paladin tanks never cast Avenging Wrath here: it locks Divine Protection for 30 s.
 - Druid tanks keep bear form: between two targets their class strategy would shift them out.
 - One paladin a realm holds the resistance aura, fire outside and shadow inside (`hal.aura`). The shared

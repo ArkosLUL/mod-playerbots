@@ -54,7 +54,7 @@ what the berserk asks for (about 230k). At the pace until the sixth death the ki
 | 1 | HoTs 6 s and external 2 s before 75%, healers in 1 s after the tank | works on 25N (13 of 13); on 25H missed in 3 of 5 |
 | 1 | carrier slot 13 yd from others and in a dispeller's reach | works: no carrier over 12.5 s |
 | 1 | Heroism waits until those leaving the realm have left | works: both realms 13 of 13 |
-| 2 | the lure, tank buttons on heroic, constant beam speed, shorter walks, no Killing Spree at volleys, walks inside go round patches, the survivor goes in | next build |
+| 2 | the lure, tank buttons on 25H, constant beam speed, shorter walks, no Killing Spree at volleys, walks inside go round patches, the survivor goes in | next build |
 
 **Tried and rejected** (native simulation, `halion_plan_test.cpp`)
 
@@ -98,10 +98,11 @@ the 14 hits came within 2.5 s of a Killing Spree, none from the tank's new waiti
    own or an external. So part of it is supply (question 1), but two causes were bugs or late numbers:
    - Paladin tanks pressed Avenging Wrath in the first 9 s and again later, and it locks Divine Protection for 30 s. The
      tank dead at 0:02.5 and the outside tank dead at 4:40 both had it locked. Blocked for tanks now.
-   - His own buttons came at 40%, but one hit takes 45-55% of him. On heroic now at 65% and at every breath, externals
-     on top at 45%; in phase one only for the first 10 s, or they would be gone at the entry.
+   - His own buttons came at 40%, but one hit takes 45-55% of him. On 25H now at 65% and at every breath, externals
+     on top at 45%; in phase one only for the first 10 s, or they would be gone at the entry. 10H keeps 40%: nobody has
+     measured his hits there, and the estimate is a quarter of 25H's.
 2. *432 c.* The dragon stayed on players in the clump for 0.2-4 s, or 9-12.5 s when the next tank had to come in from
-   outside. New step `rs halion lure` between escape and carry in the row order.
+   outside. New step `rs halion lure`, planned before every other walk, a carrier's and a portal's too.
 3. *Walking.* The beams' speed was measured each second and carried up to 16 s ahead, so the place for the next volley
    moved back and forth: 60-120° of turns for nothing between two volleys (each valid heroic pull's median). And the
    tank walked on in the gap's middle to the end of a volley, then 25° back. Now a constant speed, and tank and clump
@@ -126,7 +127,7 @@ lone shaman's Heroism from 53% is not early.
 
 | Change | Must show | Back if |
 |---|---|---|
-| Tank buttons on heroic (`LOW_HARD_PCT`, `DESPERATE_HARD_PCT`, `OPENING_MS`) | first tank inside lives past 4:00 in 3 of 5; none dead before 0:30 | the external at the entry is missing in more pulls than now (3 of 5), or he dies before 3:00 in 2 of 5 |
+| Tank buttons on 25H (`LOW_HARD_PCT`, `DESPERATE_HARD_PCT`, `OPENING_MS`) | first tank inside lives past 4:00 in 3 of 5; none dead before 0:30 | the external at the entry is missing in more pulls than now (3 of 5), he dies before 3:00 in 2 of 5, or the outside tank dies to an Inferno with every cooldown used in 2 of 5 |
 | Lure | at most 2 cone deaths a pull in `--falls` (0-13 now), `lured` for a bot in every fall that lasts over 1 s | cone deaths stay above 5 a pull, or a dragon rests over 6 yd off home after a lure |
 | Constant beam speed, short steps | wasted turns between volleys 20° or less (60-120 now), `rs halion stand` inside down by a third | beams hit the clump or a tank outside a Killing Spree in more than 1 volley in 10 |
 | No Killing Spree at volleys | no rogue hit by a beam in it | rogues lose over 3% damage at 25N |

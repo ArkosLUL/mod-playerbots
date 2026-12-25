@@ -82,7 +82,8 @@ bool Holds(HalionState const& state, Player* player)
 
 bool HitsHard(HalionState const& state, Player* tank, uint32 now)
 {
-    return IsHeroicRaid(tank) &&
+    RsHalionPlan::RaidSize const size = SizeOf(tank);
+    return size.big && size.heroic &&
            (state.stage != HalionStage::Physical || getMSTimeDiff(state.startedMs, now) < OPENING_MS);
 }
 
@@ -106,7 +107,7 @@ Need NeedOf(HalionState const& state, Player* tank, uint32 now)
     if (realm == HalionRealm::Physical && InfernoComes(state, tank, now))
         return Need::Inferno;
 
-    if (dragon.breathing && (hard || pct < (size.heroic ? BREATH_HEROIC_PCT : BREATH_NORMAL_PCT)))
+    if (dragon.breathing && pct < (size.heroic ? BREATH_HEROIC_PCT : BREATH_NORMAL_PCT))
         return Need::Breath;
 
     if ((realm == HalionRealm::Physical ? state.physicalStep : state.twilightStep) >= HARD_STEP)
@@ -119,7 +120,7 @@ Need NeedOf(HalionState const& state, Player* tank, uint32 now)
             return Need::Volley;
     }
 
-    return Need::None;
+    return dragon.breathing && hard ? Need::Breath : Need::None;
 }
 
 bool HelpsOnlyBySwing(Need need) { return need != Need::Breath; }
