@@ -71,7 +71,8 @@ Inherited from `GenericPaladinStrategy`: `hand of sacrifice on party` 93,
   `SWAP_MARGIN_PCT` is 75 percentage points, so in practice Beacon sticks to the first tank it picks
   until that tank leaves combat, range or LOS. Range is `HealDistance`, not
   Beacon's 60 yd, so a tank parked farther out gets neither. The user kept
-  this shared value as is; Vezax holds Beacon on its main tank itself.
+  this shared value as is; Vezax holds Beacon on its main tank itself, the Lich King and Sindragosa on
+  the tank being hit.
 - **`reach party member to heal` sits at 39.5**: at 93 an out-of-range target made the paladin run
   instead of using Lay on Hands (92) on a different dying player. Holy priest and Resto shaman use 40.
 - **Holy has no default actions**: they are pushed every tick ungated, bypassing the
@@ -141,7 +142,9 @@ ordered correctly. Hand of Freedom's self-preference and "already has a Hand" gu
 **Beacon of Light is single-rank 53563.** The ids **53652 / 53653 / 53654** that show up in Skada are
 the server-side beacon *copy heals* for Holy Light, Flash of Light and Holy Shock respectively
 (`spell_pal_light_s_beacon::HandleProc` in the core's `spell_paladin.cpp`). Three entries in the meter
-means the beacon is working, not that something is casting three spells.
+means the beacon is working, not that something is casting three spells. A copy needs the tank within
+60 yd and sight of the paladin and Light's Beacon 53651, the tank's 60 yd aura, on the healed member; a
+heal on the beaconed tank makes none. Two paladins' beacons stack on one tank.
 
 ## Protection — Holy Shield
 
