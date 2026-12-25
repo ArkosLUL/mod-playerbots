@@ -2132,7 +2132,8 @@ def grip_stops(trace: Trace) -> list[tuple[int, int]]:
 def guide_grip_stop(trace: Trace) -> GuideLine:
     tactic = "432 grip stop"
     rule = (f"on heroic no bot gains Instability from {(LAST_GRIP_LEAD_MS - IN_FLIGHT_MS) / 1000:g} s before a "
-            f"last-phase Icy Grip under {FREE_CAST_PCT:g}% of her health until its Blistering Cold lands")
+            f"last-phase Icy Grip under {FREE_CAST_PCT:g}% of her health until its Blistering Cold lands, a save on "
+            f"the holder aside")
     start = last_start(trace)
     boss = boss_guid(trace)
     if start is None or boss is None or trace.header.get("diff") not in HEROIC:
@@ -2143,9 +2144,12 @@ def guide_grip_stop(trace: Trace) -> GuideLine:
     if not grips:
         return GuideLine(tactic, f"no Icy Grip under {FREE_CAST_PCT:g}%", NONE, rule)
     roster = bots(trace, ("tank", "heal", "melee", "ranged"))
+    tanks = spans_of(trace, "sg.tank")
+    saves = [(at, who) for at, who, _, target in external_casts(trace) if target == holder_at(tanks, at)]
     casts = sum(1 for rec in trace.of("aura")
                 if rec.get("sp") == INSTABILITY and not rec.get("r") and rec.get("d") in roster
-                and any(grip - LAST_GRIP_LEAD_MS + IN_FLIGHT_MS <= rec["t"] <= land for grip, land in grips))
+                and any(grip - LAST_GRIP_LEAD_MS + IN_FLIGHT_MS <= rec["t"] <= land for grip, land in grips)
+                and not any(who == rec["d"] and abs(rec["t"] - at) <= IN_FLIGHT_MS for at, who in saves))
     return GuideLine(tactic, f"{casts} cast(s) over {len(grips)} grip(s)", verdict(not casts), rule)
 
 
@@ -5129,7 +5133,8 @@ GUIDE = (guide_opening, guide_first_swing, guide_fly_in, guide_flank, guide_free
          guide_last_cold, guide_ticks, guide_hide_hits, guide_hide_heals,
          guide_buffet_cover, guide_buffet_peak, guide_swap_stacks, guide_swap_rhythm, guide_swap_breath,
          guide_breath_buttons, guide_low_cover, guide_sacrifice, guide_last_beacons, guide_hold, guide_floor,
-         guide_air_damage, guide_air_tombs, guide_tomb_pairs, guide_heal_split, guide_tank_heal, guide_nitro, guide_spare_mastery)
+         guide_air_damage, guide_air_tombs, guide_tomb_pairs, guide_heal_split, guide_tank_heal, guide_nitro,
+         guide_spare_mastery)
 
 
 def guide_lines(trace: Trace) -> list[GuideLine]:

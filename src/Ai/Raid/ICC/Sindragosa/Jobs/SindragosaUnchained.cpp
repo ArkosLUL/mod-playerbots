@@ -218,10 +218,13 @@ bool ShedNear(SgState const& st, Player* member, Creature* boss)
            (landing >= 0 && landing <= LAST_SHED_LEAD_MS && BuffetStacks(member, boss) >= LAST_SHED_STACKS);
 }
 
-bool LastGripNear(SgState const& st, uint32 now)
+bool LastGripNear(SgState const& st, Creature* boss, uint32 now)
 {
     if (!st.lastMs)
         return false;
+
+    if (ColdCast(boss))
+        return true;
 
     bool const again =
         st.coldEndMs && static_cast<int32>(st.coldEndMs - st.lastMs) > static_cast<int32>(LAST_GRIP_FROM_MS);
@@ -232,12 +235,12 @@ bool LastGripNear(SgState const& st, uint32 now)
 
 bool CastsFreely(SgState const& st, Player* member, Creature* boss, uint32 now)
 {
-    return FreeCasting(boss) && !(IsHeroic(member) && LastGripNear(st, now));
+    return FreeCasting(boss) && !(IsHeroic(member) && LastGripNear(st, boss, now));
 }
 
 bool RelayStops(SgState const& st, Player* member, Creature* boss, uint32 now)
 {
-    return !HealsFromPlace(st, member) || IsBeaconed(member) || LastGripNear(st, now) ||
+    return !HealsFromPlace(st, member) || IsBeaconed(member) || LastGripNear(st, boss, now) ||
            (!FarHides(st, st.unchained.at(member->GetGUID())) && ShedNear(st, member, boss));
 }
 
@@ -512,7 +515,7 @@ void RelayHealers(SgState& st, std::vector<Player*> healers, Creature* boss, uin
                   return std::make_pair(BuffetStacks(a, boss), a->GetGUID()) <
                          std::make_pair(BuffetStacks(b, boss), b->GetGUID());
               });
-    bool const cold = LastGripNear(st, now) || ColdCast(boss);
+    bool const cold = LastGripNear(st, boss, now);
     for (Player* member : healers)
     {
         Aura const* magic = member->GetAura(SPELL_SG_UNCHAINED_MAGIC);

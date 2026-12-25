@@ -1533,7 +1533,8 @@ class Guide(unittest.TestCase):
             "last phase, each bot carrying Unchained Magic for 3 s or more gains Instability there: it casts "
             "freely, on heroic outside the stop for an Icy Grip]\n"
             "  432 grip stop      n/a   no Icy Grip under 5%  [on heroic no bot gains Instability from 5 s before a "
-            "last-phase Icy Grip under 5% of her health until its Blistering Cold lands]\n"
+            "last-phase Icy Grip under 5% of her health until its Blistering Cold lands, a save on the holder "
+            "aside]\n"
             "  backlash           PASS  0 hit(s)  [no Backlash on a player carrying nothing]\n"
             "  368 places         n/a   no carrier place  [on heroic every carrier bot's place (sg.unchained spot N) "
             "is one of the balcony's six slots or the last-phase tomb's far shadow: healers 1, 2, 3, far (1 and 3 one "
@@ -1964,6 +1965,12 @@ class Guide(unittest.TestCase):
         for at in (235500, 244000):
             self.assertEqual(self.guide_line(self.low_grip(aura(at, ARCANE, sg.INSTABILITY)), "432 grip stop"),
                              (sg.FAIL, "1 cast(s) over 1 grip(s)"))
+
+    def test_a_save_on_the_holder_passes_the_grip_stop(self):
+        unstable = aura(244000, MEND, sg.INSTABILITY)
+        for target, verdict in ((AEGIS, sg.PASS), (BULWARK, sg.FAIL)):
+            save = cast(244000, MEND, sg.PAIN_SUPPRESSION, target=target)
+            self.assertEqual(self.guide_line(self.low_grip(save, unstable), "432 grip stop")[0], verdict)
 
     def test_a_carrier_silent_for_an_icy_grip_is_not_asked_to_cast_freely(self):
         records = [rec for rec in self.low_grip() if not (rec.get("e") == "aura" and rec["t"] in (210000, 215000))]

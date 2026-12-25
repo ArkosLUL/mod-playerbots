@@ -256,9 +256,10 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
   into the raid, and Instability lasts 5 s. Also through air phases, and from 37% to the last phase's start (**user
   call**, 414), whose first 5.5 s otherwise saw 1.8-3.1 hits on others a pull.
 - **In the last phase healer carriers, and every heroic carrier under her 5%** (**user call**, 432, over 244's free
-  casting), **stop from 5.5 s before the earliest grip until its Cold lands**, 19 s after that time at most: a beacon
-  pushes a grip due within 8 s to 8 s on, and 21 of 166 Colds landed over 13 s past the earliest grip, all but one
-  within 18. Casting freely, 20 25H pulls with such a grip lost 15 players to Backlash before its Cold landed.
+  casting), **stop from 5.5 s before the earliest grip until its Cold lands**, waiting for its cast 19 s after that
+  time at most: a beacon pushes a grip due within 8 s to 8 s on, and 6 of 84 Colds landed over 13 s past the earliest
+  grip, all but one within 18. Casting freely, 16 25H pulls with such a grip lost 14 players to Backlash before its
+  Cold landed. A save on a holder under 35% still goes out.
 - **A carrier keeps its place at takeoff** until Instability drops (**user call**) rather than splash the stage, and
   **waits there for the next cast** once its Unchained Magic runs out (**user call**, 383): 240 of 520 were picked again
   within 6 s, after 34 yd of walking to S and back.
@@ -560,7 +561,7 @@ wipes in the last phase: the first tank falls a median 98 s in, the sixth player
 the bots hiding at a Buffet cast a tomb covers are hit (11% on `0cbe79887`), two thirds still walking.
 
 **Built since, not pulled**: the retribution paladins' Hand of Sacrifice, a silenced healer's external on the low holder
-(its hold had blocked 35 of 141), the carriers' stop under 5%, the hides' clock and re-pick.
+(its hold had blocked 9 of 32), the carriers' stop under 5%, the hides' clock and re-pick.
 
 **Open**, ranked by pulls missed on `0cbe79887` (25N/25H of 30; of those graded where fewer):
 

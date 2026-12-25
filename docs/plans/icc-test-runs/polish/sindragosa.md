@@ -224,7 +224,7 @@ healers 60 (back-outs 65, 55): not the 21 yd, see 1 and 2.
 1. *Bug, stale hides.* A bot picked its hide once per Buffet cast and kept it
    while hidden. After a Cold or a tank's death she stands about 6 yd off, so the
    ice block no longer covered it: of the parked hiders hit after a Cold she had
-   stood at her new place 1 s or more in 87 of 87 (0cbe79887) and 296 of 339.
+   stood at her new place 1 s or more in 87 of 87 (0cbe79887), 81 of 97 (the 13).
    Now a hide she sees is picked again once she has moved
    (`UpdateBuffetHide`, `FindTickSpot`, `Jobs/SindragosaWalks`).
 2. *Bug, the hides' clock.* The next cast was timed from the last one seen; the
@@ -233,16 +233,17 @@ healers 60 (back-outs 65, 55): not the 21 yd, see 1 and 2.
    phase 0.3 and 0.8%. Whole-raid late walks: 154 of the 13's 195 hits on bots
    still walking to a hide. Now read off her aura 70128 (`UpdateBuffetTick`).
 3. *Bug, the low holder's external.* 399 b lets a silenced carrier press it, but
-   the hold's own Block still vetoed the action: 35 of 141 turns in the 60, 17
-   of 68 on 0cbe79887. Dropped from the Block (`SindragosaDefinition`); the pick
+   the hold's own Block still vetoed the action: 9 of 32 turns in the 13, 17 of
+   68 on 0cbe79887. Dropped from the Block (`SindragosaDefinition`); the pick
    itself still refuses held healers above 35%.
 4. *432 a.* `AssignCover` takes a retribution paladin only under 35% and only
    when no healer can press one. Generic paladin casts already gave the holder
    3 of 3 of theirs, so no extra save rule.
 5. *432 b.* Heroic: under 5% `LastGripNear` stops carriers from 5.5 s before the
    earliest grip until the Cold lands. Its window ended 13 s after that time,
-   before 21 of 166 Colds landed (a beacon delays the grip): now 19 s, for the
-   healer carriers above 5% too. Normal keeps casting: no Backlash reaches others.
+   before 6 of 84 Colds landed (0cbe79887 and the 13; a beacon delays the grip):
+   now 19 s, and to the end of a Cold still cast then, for the healer carriers
+   above 5% too. Normal keeps casting: no Backlash reaches others.
 
 *Not a cause:* casts and channels at the step: 11 of 55 late walks on
 0cbe79887 (4 channels). Nothing cut.
@@ -256,14 +257,15 @@ healers 60 (back-outs 65, 55): not the 21 yd, see 1 and 2.
 | out of sight there, ranged, healers | 79, 60% | 67, 60 | 82, 66 | under 75, 55 |
 | `399 low cover` | 18 of 46 | 8 of 30 | half | - |
 | `432 sacrifice` | - | 2 of 35 | half | the paladin dead in 13 s after over half its Hands |
-| `432 grip stop`, casts there | 15 of 15 fail | 6 in 1 grip | 0 | over 7 of 30 wipes under 5% (5 on 0cbe79887) |
+| `432 grip stop`, casts there | 15 of 15 fail | 5 in 1 grip | 0 | over 7 of 30 wipes under 5% (5 on 0cbe79887) |
 | healer time silent (19 s window) | - | 28% | 30 | over 35% |
 | ranged time walking (re-pick at 0.5 and 2 yd) | - | 4% | 5 | over 8% |
 
 **Reader:** `432 sacrifice`, `432 grip stop`, `407 stale hides` and, in
-`--window`, hide hits by cause new; `244 free cast` leaves the grip stop out;
-`334 hold` graded her fly-in at 6 yd where it ends 4.9-9.5 off L (now 10, 13 of
-13 pass); swap waits end with the waiting tank's death; Hand of Sacrifice counts
-as ready only within 31.5 yd at 50% health. **Code:** Sindragosa's `Buffet`,
+`--window`, hide hits by cause new; `244 free cast` leaves the grip stop out,
+`432 grip stop` a save on the holder; `334 hold` graded her fly-in at 6 yd where
+it ends 4.9-9.5 off L (now 10, 13 of 13 pass); swap waits end with the waiting
+tank's death; Hand of Sacrifice counts as ready only within 31.5 yd at 50%
+health. **Code:** Sindragosa's `Buffet`,
 `Walks`, `Unchained`, `Support`, `Common`, `Definition`, `State`. No new
 absolute place, no tank place or run touched. **Shared code:** none.
