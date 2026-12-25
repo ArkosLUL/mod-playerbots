@@ -20,6 +20,7 @@ namespace
 constexpr int32 COLD_LANDING_LEAD_MS = 1500;
 constexpr uint32 COLD_LANDING_AFTER_MS = 4000;
 constexpr uint32 FIRST_LANDING_MS = 8000;
+constexpr float LATER_COLD_COVER_PCT = 50.0f;
 }
 
 RaidInstanceState<SgState> sgStates;
@@ -95,9 +96,10 @@ Position const& HolderHealerStand(SgState const& st)
     return st.phase == IccSindragosaPhaseId::Last ? st.stands.lastHolderHealer : st.stands.holderHealer;
 }
 
-bool ColdLanding(SgState const& st, Creature* boss, uint32 now)
+bool ColdCoverDue(SgState const& st, Player* holder, Creature* boss, uint32 now)
 {
-    if (!boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Ground)
+    if (!boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Ground ||
+        (st.landings && holder->GetHealthPct() >= LATER_COLD_COVER_PCT))
         return false;
 
     if (Spell* cold = ColdCast(boss))

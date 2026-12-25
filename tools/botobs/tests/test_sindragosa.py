@@ -927,6 +927,28 @@ class LastHealing(unittest.TestCase):
     def test_a_low_holder_left_bare_fails_the_low_cover(self):
         self.assertEqual(self.low_cover(), (sg.FAIL, "0 of 1"))
 
+    def test_a_low_holder_healed_at_once_owes_no_cover(self):
+        healed = snap(219000, row(BULWARK, spot(270, 18), hp=90))
+        self.assertEqual(self.low_cover(healed), (sg.NONE, "no such dip"))
+        self.assertEqual(self.low_cover(healed, cast(218700, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK)),
+                         (sg.PASS, "1 of 1"))
+
+    def tank_loss(self, *extra: dict) -> sg.TankLoss:
+        return sg.tank_loss(load(self.pull(snap(229900, row(SINDRAGOSA, LAND, EAST)), *extra)))
+
+    def test_a_tank_death_with_an_external_ready_and_her_run_after_it(self):
+        loss = self.tank_loss(snap(233000, row(SINDRAGOSA, (LAND[0] + 15, LAND[1]), EAST)))
+        self.assertEqual((loss.fell, loss.covered), (True, True))
+        self.assertTrue(all(loss.ready.values()))
+        self.assertAlmostEqual(loss.moved[0], 15, places=0)
+        self.assertIn("over 12 yd after 1 of 1", sg.tank_loss_text([], [loss])[-1])
+
+    def test_externals_spent_before_the_last_phase_are_not_ready_in_it(self):
+        loss = self.tank_loss(cast(150000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK),
+                              cast(150000, MEND, sg.PAIN_SUPPRESSION, target=BULWARK))
+        self.assertFalse(any(loss.ready.values()))
+        self.assertEqual((loss.fell, loss.covered), (True, False))
+
     def test_a_low_holder_with_every_external_cooling_down_is_not_graded(self):
         self.assertEqual(self.low_cover(cast(150000, GROVE, sg.HAND_OF_SACRIFICE, target=BULWARK),
                                         cast(150000, MEND, sg.PAIN_SUPPRESSION, target=BULWARK)),
@@ -1497,16 +1519,18 @@ class Guide(unittest.TestCase):
             "grip to 6 s after the Cold lands]\n"
             "  383 holder cold    PASS  0 death(s) over 2 cast(s)  [no holder dies from a Blistering Cold's cast to "
             "6 s after it lands]\n"
-            "  cold button        FAIL  0 of 1  [the bot holder casts a tank button from 1.5 s before each ground "
-            "Blistering Cold lands to 4 s after, or sg.defensive notes one still running there (covered); not graded "
-            "where its ladder noted none ready and offered no button]\n"
+            "  cold button        n/a   no such Cold on a bot holder  [the bot holder casts a tank button from 1.5 s "
+            "before each ground Blistering Cold before her first landing lands to 4 s after, or sg.defensive notes one "
+            "still running there (covered), and at a later one that finds him under 50%; not graded where his ladder "
+            "noted none ready and offered no button]\n"
             "  cold healers       n/a   no healer sample at a landing  [every living healer bot carrying no "
-            "Unchained Magic stands within 38 yd of the holder as each Blistering Cold lands]\n"
+            "Unchained Magic stands within 41.5 yd of the holder as each Blistering Cold lands]\n"
             "  cold aura          n/a   no Frost Resistance Aura  [the holder carries a Frost Resistance Aura as "
             "each Blistering Cold lands, once a bot raised one]\n"
-            "  cold cover         FAIL  0 of 2 window(s)  [Pain Suppression, Guardian Spirit or Hand of Sacrifice "
-            "goes on or holds on the holder from 1.5 s before each ground Blistering Cold lands to 4 s after, and "
-            "within 8 s of her first landing; not graded where every living healer bot free of Unchained Magic and "
+            "  cold cover         FAIL  0 of 1 window(s)  [Pain Suppression, Guardian Spirit or Hand of Sacrifice "
+            "goes on or holds on the holder from 1.5 s before each ground Blistering Cold before her first landing "
+            "lands to 4 s after, at a later one that finds him under 50%, and within 8 s of her first landing; not "
+            "graded where every living healer bot free of Unchained Magic and "
             "tombs had its own on cooldown]\n"
             "  grip hots          n/a   no Icy Grip on a holder  [the holder carries a HoT or shield (Lifebloom, "
             "Power Word: Shield, Rejuvenation, Renew, Riptide, Sacred Shield) as each Icy Grip before the last phase "
@@ -1623,13 +1647,13 @@ class Guide(unittest.TestCase):
             "(sg.defensive covered), or an external, due from 5 stacks or on a warrior or druid with no button "
             "ready; not graded where its ladder noted none ready and no external was due and ready]\n"
             "  399 low cover      n/a   no such dip  [in the last phase Pain Suppression, Guardian Spirit or Hand of "
-            "Sacrifice lands on the holder within 2 s of its health falling under 35%, from a carrier too; graded with "
-            "none running on it and one ready on a living, untombed healer within 41.5 yd, Hand of Sacrifice within "
-            "31.5 yd at 50% health or more]\n"
+            "Sacrifice lands on the holder within 2 s of its health falling under 35%, from a carrier too; graded "
+            "where heals had not lifted it within 0.75 s, with none running on it and one ready on a living, untombed "
+            "healer within 41.5 yd, Hand of Sacrifice within 31.5 yd at 50% health or more]\n"
             "  432 sacrifice      n/a   no such dip  [in the last phase Hand of Sacrifice or a healer's own save "
             "lands on the holder within 2 s of its health falling under 35% with none running and none ready on a "
-            "healer; graded with Hand of Sacrifice ready on a retribution paladin bot within 31.5 yd, at 50% health or "
-            "more]\n"
+            "healer; graded as 399 low cover, with Hand of Sacrifice ready on a retribution paladin bot within 31.5 yd, "
+            "at 50% health or more]\n"
             "  last beacons       FAIL  1 of 2  [every last-phase Frost Beacon on a bot sends it to the one tomb "
             "spot (sg.beacon 7)]\n"
             "  334 hold           FAIL  0 of 2  [from 5 to 15 s after the pull and after each landing she stands "
@@ -1696,21 +1720,36 @@ class Guide(unittest.TestCase):
         line = next(line for line in sg.guide_lines(load(records)) if line.tactic == tactic)
         return line.verdict, line.value
 
+    @staticmethod
+    def low_holder_pull() -> list[dict]:
+        """The guide pull with its one ground Cold, after her first landing, finding the holder at 40%."""
+        return guide_pull() + [snap(104000, row(BULWARK, spot(270, 18), hp=40))]
+
+    def test_a_later_cold_owes_a_healthy_holder_nothing(self):
+        self.assertEqual(self.guide_line(guide_pull(), "cold button"),
+                         (sg.NONE, "no such Cold on a bot holder"))
+        self.assertEqual(sg.covered_colds(load(guide_pull())), [])
+        self.assertEqual(sg.covered_colds(load(self.low_holder_pull())), [(105000, BULWARK)])
+
+    def test_a_cold_before_her_first_landing_owes_any_holder_cover(self):
+        records = [rec for rec in guide_pull() if rec.get("k") != "sg.phase" or rec["t"] not in (50000, 92000)]
+        self.assertEqual(sg.covered_colds(load(records)), [(105000, BULWARK)])
+
     def test_a_button_as_the_ground_cold_lands_passes(self):
-        records = guide_pull() + [cast(104000, BULWARK, 871)]
+        records = self.low_holder_pull() + [cast(104000, BULWARK, 871)]
         self.assertEqual(self.guide_line(records, "cold button"), (sg.PASS, "1 of 1"))
 
     def test_a_button_long_before_the_ground_cold_fails(self):
-        records = guide_pull() + [cast(101000, BULWARK, 871)]
+        records = self.low_holder_pull() + [cast(101000, BULWARK, 871)]
         self.assertEqual(self.guide_line(records, "cold button"), (sg.FAIL, "0 of 1"))
 
     def test_a_holder_whose_ladder_had_no_button_ready_is_not_graded(self):
-        records = guide_pull() + [note(103000, BULWARK, "sg.defensive", "none"),
-                                  note(109500, BULWARK, "sg.defensive", "idle")]
+        records = self.low_holder_pull() + [note(103000, BULWARK, "sg.defensive", "none"),
+                                            note(109500, BULWARK, "sg.defensive", "idle")]
         self.assertEqual(self.guide_line(records, "cold button"), (sg.NONE, "no button ready at 1 landing(s)"))
 
     def test_a_running_button_the_ladder_notes_covered_passes(self):
-        records = guide_pull() + [note(103000, BULWARK, "sg.defensive", "covered")]
+        records = self.low_holder_pull() + [note(103000, BULWARK, "sg.defensive", "covered")]
         self.assertEqual(self.guide_line(records, "cold button"), (sg.PASS, "1 of 1"))
 
     def test_cleave_and_breath_on_non_tank_bots_fail_front_hits(self):
@@ -1734,6 +1773,15 @@ class Guide(unittest.TestCase):
         records[0]["roster"].append({"g": 7710, "n": "Warden", "r": "tank", "c": CLASS_WARRIOR, "h": 1})
         self.assertEqual(self.guide_line(records, "front hits"), (sg.FAIL, "1 Cleave, 1 Frost Breath"))
 
+    def test_a_tricks_target_braked_and_struck_in_the_opening_is_counted(self):
+        on_shiv = snap(21000, row(SINDRAGOSA, LAND, FACING, victim=SHIV))
+        records = guide_pull() + [cast(15400, ARKOS, sg.TRICKS_THREAT, target=SHIV), on_shiv,
+                                  note(20000, SHIV, "sg.brake", "1")]
+        self.assertEqual(sg.opening_threat(load(records)), sg.OpeningThreat(1, 1, 1))
+        self.assertEqual(sg.opening_threat(load(guide_pull())), sg.OpeningThreat(0, 0, 0))
+        dead = guide_pull() + [{"t": 20000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA}, on_shiv]
+        self.assertEqual(sg.opening_threat(load(dead)).turned, 0)
+
     def test_a_healer_beside_the_holder_as_the_cold_lands_passes(self):
         records = guide_pull() + [snap(105000, row(BULWARK, spot(90, 27)), row(MEND, spot(40, 31)))]
         self.assertEqual(self.guide_line(records, "cold healers"), (sg.PASS, "1 of 1 over 2 cast(s)"))
@@ -1754,16 +1802,17 @@ class Guide(unittest.TestCase):
         self.assertEqual(self.guide_line(records, "cold aura"), (sg.PASS, "2 of 2"))
 
     def test_externals_on_the_holder_at_the_cold_and_the_landing_pass(self):
-        records = guide_pull() + [cast(93000, MEND, 6940, target=BULWARK), cast(104500, MEND, 33206, target=BULWARK)]
+        records = self.low_holder_pull() + [cast(93000, MEND, 6940, target=BULWARK),
+                                            cast(104500, MEND, 33206, target=BULWARK)]
         self.assertEqual(self.guide_line(records, "cold cover"), (sg.PASS, "2 of 2 window(s)"))
 
     def test_windows_while_every_healer_waits_on_its_external_are_not_graded(self):
-        records = guide_pull() + [cast(40000, MEND, 33206, target=MEND)]
+        records = self.low_holder_pull() + [cast(40000, MEND, 33206, target=MEND)]
         self.assertEqual(self.guide_line(records, "cold cover"), (sg.NONE, "no external ready at 2 window(s)"))
 
     def test_an_external_still_on_the_holder_covers_its_window(self):
-        records = guide_pull() + [cast(90000, MEND, 33206, target=BULWARK), aura(90000, BULWARK, 33206),
-                                  aura(99000, BULWARK, 33206, removed=1)]
+        records = self.low_holder_pull() + [cast(90000, MEND, 33206, target=BULWARK), aura(90000, BULWARK, 33206),
+                                            aura(99000, BULWARK, 33206, removed=1)]
         self.assertEqual(self.guide_line(records, "cold cover"),
                          (sg.PASS, "1 of 1 window(s), 1 with no external ready"))
 
