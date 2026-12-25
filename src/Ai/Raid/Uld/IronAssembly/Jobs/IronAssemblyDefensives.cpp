@@ -22,16 +22,22 @@
 
 namespace UldIronAssembly
 {
-static float IronAssemblyFusionPunchLanding(Unit* steelbreaker, Player* bot, SpellInfo const* punch)
+Spell* IronAssemblyFusionPunchCast(Unit* steelbreaker)
+{
+    Spell* cast = steelbreaker ? steelbreaker->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    uint32 const id = cast ? cast->GetSpellInfo()->Id : 0;
+    return id == SPELL_FUSION_PUNCH_10_MAN || id == SPELL_FUSION_PUNCH_25_MAN ? cast : nullptr;
+}
+
+float IronAssemblyFusionPunchLanding(Unit* steelbreaker, Player* tank, SpellInfo const* punch, float resisted)
 {
     SpellEffectInfo const& hit = punch->Effects[EFFECT_0];
     float const raw = static_cast<float>(hit.BasePoints + std::max(hit.DieSides, 1));
     float const done =
         steelbreaker->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, SPELL_SCHOOL_MASK_NATURE);
-    float const resist = Unit::GetEffectiveResistChance(steelbreaker, SPELL_SCHOOL_MASK_NATURE, bot, punch);
     float const taken =
-        bot->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, SPELL_SCHOOL_MASK_NATURE);
-    return raw * done * (1.0f - resist) * taken;
+        tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, SPELL_SCHOOL_MASK_NATURE);
+    return raw * done * (1.0f - resisted) * taken;
 }
 
 uint32 IronAssemblyFusionPunchIncomingMs(PlayerbotAI* botAI, Player* bot)
@@ -40,10 +46,8 @@ uint32 IronAssemblyFusionPunchIncomingMs(PlayerbotAI* botAI, Player* bot)
         return 0;
 
     Unit* steelbreaker = GetIronAssemblyMember(botAI, NPC_STEELBREAKER);
-    Spell* punch = steelbreaker ? steelbreaker->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
-    SpellInfo const* info = punch ? punch->GetSpellInfo() : nullptr;
-    if (!info || punch->m_targets.GetUnitTarget() != bot ||
-        (info->Id != SPELL_FUSION_PUNCH_10_MAN && info->Id != SPELL_FUSION_PUNCH_25_MAN))
+    Spell* punch = IronAssemblyFusionPunchCast(steelbreaker);
+    if (!punch || punch->m_targets.GetUnitTarget() != bot)
     {
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "ironassembly.punch", "idle");
@@ -55,7 +59,9 @@ uint32 IronAssemblyFusionPunchIncomingMs(PlayerbotAI* botAI, Player* bot)
     if (remainingMs > ULDUAR_IRON_ASSEMBLY_FUSION_PUNCH_DECIDE_MS)
         return 0;
 
-    float const expected = IronAssemblyFusionPunchLanding(steelbreaker, bot, info);
+    SpellInfo const* info = punch->GetSpellInfo();
+    float const resist = Unit::GetEffectiveResistChance(steelbreaker, SPELL_SCHOOL_MASK_NATURE, bot, info);
+    float const expected = IronAssemblyFusionPunchLanding(steelbreaker, bot, info, resist);
     float const floor = bot->GetMaxHealth() * RAID_DEFENSIVE_FLOOR_PCT / 100.0f;
     bool const under = static_cast<float>(bot->GetHealth()) - expected < floor;
 

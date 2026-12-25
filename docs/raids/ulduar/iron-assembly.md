@@ -74,6 +74,25 @@ without Divine Protection. `lay on hands on party` stays free and can pick the p
 at a rise), by the user's call: that cast lifted a tank stranded at the Meltdown point to full, and
 both punches its Forbearance left without Divine Protection landed safe.
 
+**Healers top that tank up before a punch that would kill it** (`IronAssemblyPredict.cpp`, spike answers of the
+[predictive healing](../README.md#predictive-tank-healing-raidpredictivehealingh) alone): the cast is the one hit
+in the forecast, at the top of its roll and the least resist, through the tank's auras and Anti-Magic Shell;
+skipped when Overwhelming Power takes that tank first. `iron assembly spike heal` sits at `ACTION_RAID + 1.5`,
+above the walk to a slot, which would drop the instant, and under the dispel. Measured by replaying 90 pulls at
+25 with the button rule judged anew on the smaller pool: item level 213 is a tank's pool x0.87, heals x0.95,
+melee x1.03 (measured on the same bots in both gears); 196 is x0.75, x0.88, x1.06 (carried on from there):
+
+| Item level | Tanks dead, without | With | Of those from full health |
+|---|---|---|---|
+| 226 | 9 | 8 | 8 |
+| 213 | 39 | 33 | 31 |
+| 196 | 112 | 98 | 89 |
+
+Left out, by the same replay: a heal timed to land after the punch (2 tanks more at 213 and at 196, for 8 more
+cast heals a pull), its ticks (1 more at 196; dispelled in a median 0.07 s, 16 landed off 1,257 punches, a raid
+with nobody to dispel them not measured) and his swings (1 more at 213, for twice the heals). A tank killed from
+full health needs a cut, not a heal: 40% off the punch would save 27 of the 31 at 213.
+
 **Everything here is nature**, both modes: High Voltage, Fusion Punch, Static Disruption, Meltdown,
 Brundir. One hunter holds Aspect of the Wild while the encounter is `IN_PROGRESS` (the boss state,
 so a bot running back from the graveyard cannot take the hunter off it), through the shared
@@ -549,6 +568,8 @@ potions, 69 tinkers and 14 Blood Furies** on the first two bosses.
 **Reading a pull:** `bosses/iron_assembly.py <file>` (`--phases`: each member's death with healer
 mana and mana returns; `--empowered`: Overwhelming Power carriers with whoever else each blast killed,
 Fusion Punches and Rebirths; `--punches`: every phase's Fusion Punches with verdict and button;
+`--ahead`: the heals before a lethal punch, the tanks one killed, from full health or only because they were
+hurt, the health left, and `--ahead --window <reports or traces>` the same over a set of pulls against the old ones;
 `--revived`: every tank that rose mid pull, when a healer first stood within 40 yd and its longest stand
 before that, the raid buffs put back inside the window, and what it still lacked at its next death or
 the end; `--defensives`: every tank defensive with the tank's health, the
@@ -581,7 +602,8 @@ stopped it), `meltdown` (a tank's swap role: `hold` / `nopartner` / `taunt` / `r
 `clear` outside the blast, `none`), `rez` (a druid's battle rez: `walk` / `cast` / `hold:meltdown` and
 the tank, or `none:` why not), `rezdruid` / `reztank` (the latched pair), `nitro` (an event per boots
 use: `spread` / `meltdown`), `aura` (a hunter's resistance duty), `totem` (the Nature Resistance shaman), `punch` (a punch's verdict:
-`under` / `safe` and the expected landing in k, `idle` between), `punchdef` (the defensive cast on it), `unheld` (a taunt-back, naming the member), `rebuff` (a
+`under` / `safe` and the expected landing in k, `idle` between), `punchdef` (the defensive cast on it),
+`spike` (a heal before a lethal one: tank, spell, ms to it, short by), `unheld` (a taunt-back, naming the member), `rebuff` (a
 buffer's duty for a risen tank: `cast` / `hold:cast` and the tank, or `none:` `window` / `covered` /
 `other` / `nobody`).
 Overload,
@@ -635,12 +657,13 @@ and tanks holding their boss first, on `f43c5bc90`: 59 of 60, all clean, median
 Molgeim's phase 78-83 s, hunters 59-74 s on his runes (4). The rune is taken in
 17 pulls and cuts Steelbreaker alone from ~92 to ~68 s.
 
-**Open:** the last rune was refused in the other 43, 21 for a Rune of Death on
-it, 20 for under 15 s left, then the limit. It is 10 s since: 12 of the 20 had
-11-14 s left, about half of them clear to the end. Runes taken there with 10-15 s
-left (4) left him ~83 s alone, against ~92 refused; back to 15 once such takes
-(`--window` has a line for them) are no shorter than a refusal. And the
-**Known-open** items above.
+With that rune taken from 10 s left on (15 before), on `0a1cfda74`: 30 of 30
+clean, median 4:14. Taken in 12, refused for too little time in 7 (20 of 60);
+the three takes under 15 s left him 88 s alone, against ~92 refused.
+
+**Open:** a Rune of Death on the last rune refuses it in a third of the pulls;
+Fusion Punch from full health on a tank with no button left; the **Known-open**
+items above.
 
 ## What it costs
 

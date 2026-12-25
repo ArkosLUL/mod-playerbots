@@ -168,6 +168,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class IronAssemblySpikeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "iron assembly spike heal action";
+
+    IronAssemblySpikeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IronAssemblyNatureAspectAction : public RaidRaiseResistAuraAction
 {
 public:

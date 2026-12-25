@@ -10,6 +10,7 @@
 #include "IronAssemblyCommon.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 
 #include <ctime>
 #include <unordered_map>
@@ -54,6 +55,8 @@ struct IronAssemblyEncounterState
     IronAssemblyLastRune lastRune;
     uint32 steelbreakerAloneAtMs = 0;
 
+    PredictiveHealing::Prediction prediction{"ironassembly.ahead", "ironassembly.spike"};
+
     uint32 refreshMs = 0;
 };
 
@@ -62,6 +65,8 @@ void TickIronAssembly(PlayerbotAI* botAI);
 void ResetIronAssemblyEncounter(PlayerbotAI* botAI);
 
 bool IronAssemblyOpenerBurstWindowOpen(PlayerbotAI* botAI);
+
+void IronAssemblyNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
 
 void ResetIronAssemblyEncounterState(Player* bot, bool clearInstance);
 bool IronAssemblyEncounterStateIsStale(PlayerbotAI* botAI);

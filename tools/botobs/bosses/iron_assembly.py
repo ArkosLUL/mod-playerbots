@@ -5,11 +5,13 @@ Steelbreaker's empowered phase, deaths by mechanic, each tactic taken from the r
     iron_assembly.py <file>            every section
     iron_assembly.py <file> --phases   each member's death, with every healer's mana at that moment
     iron_assembly.py <file> --punches  every Fusion Punch, every phase, with the verdict and the button
+    iron_assembly.py <file> --ahead    the heals before a lethal Fusion Punch, the tanks one killed
     iron_assembly.py <file> --revived  every tank that rose mid pull, its walk to a healer, the raid buffs put back
     iron_assembly.py <file> --defensives  every tank defensive, who was on the tank and which node cast it
     iron_assembly.py <file> --floor    every member that sank under the hall floor, and where it was walking
     iron_assembly.py <file> --runes    each Rune of Power after Brundir's death: who stood in it, why it was refused
     iron_assembly.py <file> --guide    the tanks' pick-up, ranged walks, stray dots, Molgeim's last rune, the burst
+    iron_assembly.py --ahead --window <report or trace>...  the same over a set of pulls, against the old ones
     iron_assembly.py --window <report>...  the guide figures over every pull a window report lists, per composition
 
 What the generic views miss here:
@@ -41,6 +43,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import at, dist2, frames  # noqa: E402
+from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
 from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, own_blow_spell  # noqa: E402
 
@@ -125,6 +128,10 @@ HUNTER_SHOT_YD = 14.0
 AT_RUNE_PASS = 0.5
 BACK_PASS = 0.8
 LAST_RUNE_SHORT_MS = 15000
+# Fusion Punch's own ticks follow it for 4 s
+PUNCH_DOT_MS = 4600
+PUNCH_KILL_MS = 200
+AHEAD_ALONE_MS = 60000
 
 
 def mine(trace: Trace) -> bool:
@@ -1152,11 +1159,106 @@ def show_window(arguments: list[str]) -> int:
     return 0
 
 
+def fusion_punches(trace: Trace) -> list[dict]:
+    """Each Fusion Punch that landed on a tank, the ticks of the one before left out: `t`, `g`, the health it met and
+    `left` in percent, whether it `killed` the tank, whether it would have at `full` health too, and `alone`."""
+    alone = empowered_at(trace)
+    deaths = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    out, last = [], {}
+    for rec in trace.of("dmg"):
+        tank, when = rec["d"], rec["t"]
+        if rec.get("sp") not in SPELL_FUSION_PUNCH or trace.role(tank) != "tank":
+            continue
+        if when - last.get(tank, -PUNCH_DOT_MS) < PUNCH_DOT_MS:
+            continue
+        last[tank] = when
+        size, pool = rec.get("a", 0), trace.maxhp_at(tank, when) or 0
+        out.append({"t": when, "g": tank, "met": rec.get("hp", 0.0),
+                    "left": max(0.0, rec.get("hp", 0.0) - 100 * size / pool) if pool else None,
+                    "killed": any(0 <= t - when <= PUNCH_KILL_MS for t in deaths[tank]), "full": pool <= size,
+                    "alone": alone is not None and when >= alone})
+    return out
+
+
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    rows, ends = alive_rows(trace), trace.of("end")
+    return (rows[0][0], ends[-1]["t"]) if rows and ends else None
+
+
+def his_punch(trace: Trace, rec: dict) -> bool:
+    return rec.get("sp") in SPELL_FUSION_PUNCH
+
+
+def punch_burst(trace: Trace, death: dict) -> bool:
+    return his_punch(trace, death["hits"][-1])
+
+
+def ahead_own(trace: Trace, row: dict) -> dict:
+    alone = empowered_at(trace)
+    late, mana = 0, None
+    if alone is not None:
+        team = set(healers(trace))
+        late = sum(death["t"] >= alone and trace.role(death["g"]) != "tank" and mechanic(trace, death) != "Meltdown"
+                   for death in combat_deaths(trace))
+        snap = next((snap for snap in frames(trace) if snap["t"] >= alone + AHEAD_ALONE_MS), None)
+        power = [unit[6] for unit in snap.get("u", []) if unit[0] in team and len(unit) > 6 and unit[5] > 0] if snap else []
+        mana = statistics.mean(power) if power else None
+    return {"punches": fusion_punches(trace), "late": late, "alone mana": mana}
+
+
+def ahead_own_lines(rows: list[dict]) -> list[str]:
+    punches = [punch for row in rows for punch in row["punches"]]
+    killed = [punch for punch in punches if punch["killed"]]
+    lines = [f"Fusion Punches on a tank: {len(punches)}, {len(killed)} killed it, {sum(punch['full'] for punch in killed)}"
+             f" of those from full health too, {sum(not punch['full'] for punch in killed)} only because it was hurt; "
+             f"{AHEAD_WAS['punches']}"]
+    left = []
+    for name, alone in (("with others up", False), ("Steelbreaker alone", True)):
+        some = sorted(punch["left"] for punch in punches if punch["alone"] is alone and punch["left"] is not None)
+        if some:
+            left.append(f"{name} a median {statistics.median(some):.0f}%, the lowest tenth {some[len(some) // 10]:.0f}%")
+    lines.append(f"health left after one: {'; '.join(left) or '-'}; {AHEAD_WAS['left']}")
+    mana = [row["alone mana"] for row in rows if row["alone mana"] is not None]
+    lines.append(f"Steelbreaker alone: healer mana {AHEAD_ALONE_MS // 1000} s in "
+                 + (f"{statistics.mean(mana):.0f}% (n {len(mana)})" if mana else "-")
+                 + f", {sum(row['late'] for row in rows) / max(len(rows), 1):.2f} deaths a pull besides tanks and "
+                   f"Meltdowns; {AHEAD_WAS['alone']}")
+    return lines
+
+
+AHEAD_WAS = {"bursts": "was 4 of 90 pulls at item level 226, all punched from full health",
+             "kills": "was 89 of 90 at 226, back out under 28 of 30 there",
+             "under": "was 15%, no aim",
+             "mana": "was 66% and 55% at 226, back out under 58% and 47% there",
+             "lost": "was 0.04 a pull at 226, back out over 0.2 there",
+             "punches": "was 4, 4 and 0 of 1,257 at 226, replayed at 213 37, 31 and 6 without these heals and 31, 31 "
+                        "and 0 with them, aim 1 only because it was hurt in 30 pulls",
+             "left": "was 54% and 42%, then 40% and 25% at 226, replayed at 213 47% and 34%, then 34% and 4%",
+             "alone": "was 41% and 0.30 at 226, back out under 33% or over 0.6 there"}
+AHEAD = Judge(slug="ironassembly", title="FUSION PUNCH HEALS", pulls=r"603_\d+_stormcaller-brundir_\d+\.ndjson",
+              blows="his Fusion Punches on a tank", span=ahead_span, blow=his_punch, burst=punch_burst, marks=(90, 165),
+              was=AHEAD_WAS, own=ahead_own, lines=ahead_own_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    show_judged(trace, AHEAD)
+
+
 SECTIONS = (
     ("phases", "each member's death, with every healer's mana at that moment", show_phases),
     ("empowered", "Overwhelming Power carriers, Fusion Punches and Rebirths once Steelbreaker is alone",
      show_empowered),
     ("punches", "every Fusion Punch in every phase, with the strategy's verdict and the button spent", show_punches),
+    ("ahead", "the heals that top his tank up before a Fusion Punch that would kill it: who cast what, the tanks a"
+              " punch killed and whether full health would have saved them, the health left after one, and to the"
+              " first tank death the healers' mana and the raid's deaths; with --window <reports or traces> the same"
+              " over a set of pulls", show_ahead),
     ("revived", "every tank that rose mid pull, how long it took to reach a healer and the raid buffs put back on it",
      show_revived),
     ("defensives", "every tank defensive with its health, who was on it and which node cast it", show_defensives),
@@ -1169,6 +1271,8 @@ SECTIONS = (
 
 
 def main() -> int:
+    if "--window" in sys.argv and "--ahead" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     if "--window" in sys.argv:
         return show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner)

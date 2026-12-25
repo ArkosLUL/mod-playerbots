@@ -41,6 +41,12 @@ bool IronAssemblyOpenerBurstWindowOpen(PlayerbotAI* botAI)
            GetMSTimeDiffToNow(state->engagedAtMs) < ULDUAR_IRON_ASSEMBLY_OPENER_BURST_WINDOW_MS;
 }
 
+void IronAssemblyNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (IronAssemblyEncounterState* state = healer ? ironAssemblyStates.Find(healer->GetInstanceId()) : nullptr)
+        PredictiveHealing::NoteSpikeCast(state->prediction, healer, answer);
+}
+
 bool IronAssemblyEncounterStateIsStale(PlayerbotAI* botAI)
 {
     IronAssemblyTargets targets;
