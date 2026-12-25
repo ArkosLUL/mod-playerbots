@@ -76,7 +76,7 @@ both punches its Forbearance left without Divine Protection landed safe.
 
 **Healers top that tank up before a punch that would kill it** (`IronAssemblyPredict.cpp`, spike answers of the
 [predictive healing](../README.md#predictive-tank-healing-raidpredictivehealingh) alone): the cast is the one hit
-in the forecast, at the top of its roll and the least resist, through the tank's auras and Anti-Magic Shell;
+in the forecast, at the top of its roll and the least resist, through the tank's auras and absorbs;
 skipped when Overwhelming Power takes that tank first. `iron assembly spike heal` sits at `ACTION_RAID + 1.5`,
 above the walk to a slot, which would drop the instant, and under the dispel. Measured by replaying 90 pulls at
 25 with the button rule judged anew on the smaller pool: item level 213 is a tank's pool x0.87, heals x0.95,
@@ -91,7 +91,9 @@ melee x1.03 (measured on the same bots in both gears); 196 is x0.75, x0.88, x1.0
 Left out, by the same replay: a heal timed to land after the punch (2 tanks more at 213 and at 196, for 8 more
 cast heals a pull), its ticks (1 more at 196; dispelled in a median 0.07 s, 16 landed off 1,257 punches, a raid
 with nobody to dispel them not measured) and his swings (1 more at 213, for twice the heals). A tank killed from
-full health needs a cut, not a heal: 40% off the punch would save 27 of the 31 at 213.
+full health needs a cut or an absorb, not a heal: 40% off the punch would save 27 of the 31 at 213. Power Word:
+Shield covers 14 of them, in 6 with a priest who shields in reach and no Weakened Soul on the tank; the table
+counts it as a heal, so those 6 come on top.
 
 **Everything here is nature**, both modes: High Voltage, Fusion Punch, Static Disruption, Meltdown,
 Brundir. One hunter holds Aspect of the Wild while the encounter is `IN_PROGRESS` (the boss state,

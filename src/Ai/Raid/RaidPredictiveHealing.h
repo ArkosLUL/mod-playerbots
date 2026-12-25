@@ -49,6 +49,7 @@ struct HealGain
 {
     uint32 inMs = 0;
     uint32 amount = 0;
+    uint32 absorbSchools = 0;
 };
 
 struct TankForecast

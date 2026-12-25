@@ -516,9 +516,10 @@ What the shared part does, every 50 ms:
   0.2 s before landing with target and tank at 90% or more and no hit due sooner.
   `PlayerbotAI::MarkHealAhead` spares that one cast the full-health interrupt.
 - **Spikes**: a tank a hit within 2.5 s would kill gets the instants, then the fastest heals, of every
-  healer in reach until it lives, each healer once; if those fall short, healers drop casts on others, the
-  healthiest target's first, never a resurrection or a heal on a dying member (`dying`, without one anybody
-  at critical health).
+  healer in reach until it lives, each healer once, with its spell that leaves the tank the most at that hit.
+  Power Word: Shield is the absorb it puts up: once, never under Weakened Soul or with one on its way, against
+  the schools it takes. If those fall short, healers drop casts on others, the healthiest target's first,
+  never a resurrection or a heal on a dying member (`dying`, without one anybody at critical health).
 
 `Playerbots.RaidPredictiveHealing = 0` (trace header `predictive-healing`) stops the heals ahead and the
 spike answers on every boss. The forecast runs on for the saves, which then count no answer and fire more.
