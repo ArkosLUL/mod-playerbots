@@ -8,326 +8,208 @@
 
 #include <algorithm>
 #include <cmath>
-#include <optional>
-#include <vector>
+#include <utility>
 
-#include "AiObjectContext.h"
-#include "EncounterHelpers.h"
-#include "Group.h"
-#include "MimironDodges.h"
 #include "MimironHazards.h"
 #include "MimironSpread.h"
 #include "MimironWedge.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
-#include "UldHardMode.h"
-#include "UldTargets.h"
-#include "Unit.h"
-
-using namespace EncounterHelpers;
 
 namespace UldMimiron
 {
 namespace
 {
-bool FindMimironApproachSpot(PlayerbotAI* botAI, Player* bot, Unit* target, float range, bool roundFire,
-                             Position& out)
+float StandInTurn(uint32 step)
 {
-    if (!botAI || !bot || !target)
-        return false;
+    float const turn = static_cast<float>((step + 1) / 2) * ULDUAR_MIMIRON_STAND_IN_BEARING_STEP;
+    return step % 2 ? turn : -turn;
+}
 
-    if (bot->IsWithinCombatRange(target, range))
-        return false;
+bool HoldsFireClear(Player* bot, Point at)
+{
+    MimironFloor const& floor = FloorOf(bot);
+    return Standable(bot, floor, at) &&
+           BarrageSafe(ViewOf(bot).vx001, BarrageOf(bot), at, TravelSeconds(bot, at));
+}
 
-    MimironFirefighterHazards const hazards = GetMimironFirefighterHazards(botAI);
-    if (roundFire && hazards.flames.empty())
-        return false;
+bool CanHold(Player* bot, Point at)
+{
+    return HoldsFireClear(bot, at) && !InSector(ViewOf(bot).vx001, BurstOf(bot), at);
+}
 
-    MimironMarkers const markers = GetMimironMarkers(botAI);
-    Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
-    MimironRapidBurstWindow const burst =
-        vx001 ? GetMimironRapidBurstWindow(botAI, bot, vx001) : MimironRapidBurstWindow();
-    auto const standable = [&](Position const& spot)
-    {
-        return IsMimironSpotStandable(bot, spot, markers, hazards) &&
-               IsMimironSpotRapidBurstSafe(vx001, burst, spot) &&
-               (roundFire || IsMimironLegMineSafe(bot->GetPosition(), markers.mines, spot));
-    };
+std::optional<Position> TargetApproach(Player* bot, Unit* target, bool roundFire)
+{
+    float const range = ViewOf(bot).ranged ? AiOf(bot)->GetRange("spell") : sPlayerbotAIConfig.MeleeDistance;
+    MimironFloor const& floor = FloorOf(bot);
+    if (bot->IsWithinCombatRange(target, range) || (roundFire && floor.flames.empty()))
+        return std::nullopt;
 
-    float const stop = range + bot->GetCombatReach() + target->GetCombatReach();
-    float const radius = std::max(1.0f, stop - ULDUAR_MIMIRON_APPROACH_INSET);
-
-    float const towardBot = target->GetAngle(bot->GetPositionX(), bot->GetPositionY());
+    float const radius = std::max(
+        1.0f, range + bot->GetCombatReach() + target->GetCombatReach() - ULDUAR_MIMIRON_APPROACH_INSET);
+    float const towardBot = Bearing(At(target), At(bot));
     for (uint32 step = 0; step < ULDUAR_MIMIRON_STAND_IN_BEARINGS; ++step)
     {
-        float const turn = static_cast<float>((step + 1) / 2) * ULDUAR_MIMIRON_STAND_IN_BEARING_STEP;
-        float const bearing = towardBot + (step % 2 ? turn : -turn);
-        Position const candidate(target->GetPositionX() + radius * std::cos(bearing),
-                                 target->GetPositionY() + radius * std::sin(bearing),
-                                 bot->GetPositionZ());
-        if (!standable(candidate))
+        Point const spot = Ahead(At(target), towardBot + StandInTurn(step), radius);
+        if (!Standable(bot, floor, spot) || InSector(ViewOf(bot).vx001, BurstOf(bot), spot) ||
+            (!roundFire && !LegMineSafe(At(bot), floor, spot)))
             continue;
 
-        if (roundFire && step == 0)
-            return false;
-
-        out = candidate;
-        return true;
+        return roundFire && step == 0 ? std::nullopt : std::optional(Level(bot, spot));
     }
 
-    return false;
-}
+    return std::nullopt;
 }
 
-float GetMimironApproachRange(PlayerbotAI* botAI, Player* bot)
+std::optional<Position> Substitute(Player* bot, Position const& slot)
 {
-    if (!botAI || !bot)
-        return 0.0f;
+    MimironView const& view = ViewOf(bot);
+    Unit* const ring = !view.ranged && view.Phase2() ? view.vx001 : nullptr;
+    std::optional<MimironSector> const group = ring ? OtherGroupSector(bot) : std::nullopt;
+    std::optional<MimironSector> const clump = ring ? OtherClumpSector(bot) : std::nullopt;
+    std::vector<Point> others;
+    if (!ring)
+        for (Player* member : LivingRaiders(bot))
+            if (member != bot)
+                others.push_back(At(member));
 
-    return PlayerbotAI::IsMelee(bot) ? sPlayerbotAIConfig.MeleeDistance : botAI->GetRange("spell");
-}
-
-bool GetMimironTargetApproach(PlayerbotAI* botAI, Player* bot, Unit* target, float range,
-                              Position& out)
-{
-    return FindMimironApproachSpot(botAI, bot, target, range, true, out);
-}
-
-bool GetMimironSightApproach(PlayerbotAI* botAI, Player* bot, Unit* target, float range,
-                             Position& out)
-{
-    return FindMimironApproachSpot(botAI, bot, target, range, false, out);
-}
-
-std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player* bot, Position const& slot,
-                                                      MimironFirefighterHazards const& hazards)
-{
-    std::vector<MimironApproach> approaches;
-    if (!botAI || !bot)
-        return approaches;
-
-    UldTargetReadScope const share(botAI);
-    MimironMarkers const markers = GetMimironMarkers(botAI);
-    Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
-    MimironRapidBurstWindow const burst =
-        vx001 ? GetMimironRapidBurstWindow(botAI, bot, vx001) : MimironRapidBurstWindow();
-    MimironBarrageWindow const barrage =
-        vx001 ? GetMimironBarrageWindow(bot, vx001) : MimironBarrageWindow();
-
-    float const speed = bot->GetSpeed(MOVE_RUN);
-    auto const coneClear = [&](Position const& spot)
+    float const towardBot = Bearing(PointOf(slot), At(bot));
+    auto const reachable = [&](Point at)
     {
-        float const travel = speed > 0.0f
-                                 ? bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) / speed
-                                 : 0.0f;
-        return IsMimironSpotBarrageSafe(vx001, barrage, spot, travel);
+        float const reach = Distance(At(ring), at);
+        return reach >= ULDUAR_MIMIRON_BARRAGE_MELEE_RING_MIN &&
+               reach <= ring->GetCombatReach() + ULDUAR_MIMIRON_PHASE2_MELEE_REACH_MARGIN &&
+               !InSector(ring, group, at) && !InSector(ring, clump, at);
     };
-
-    auto const standable = [&](Position const& spot)
+    for (float radius = ULDUAR_MIMIRON_STAND_IN_RING_STEP;
+         radius <= ULDUAR_MIMIRON_SLOT_SUBSTITUTE_RADIUS_WIDE + 0.01f; radius += ULDUAR_MIMIRON_STAND_IN_RING_STEP)
     {
-        return IsMimironSpotStandable(bot, spot, markers, hazards) &&
-               IsMimironSpotRapidBurstSafe(vx001, burst, spot) && coneClear(spot);
-    };
+        for (uint32 step = 0; step < ULDUAR_MIMIRON_STAND_IN_BEARINGS; ++step)
+        {
+            Position const spot = Out(slot, towardBot + StandInTurn(step), radius);
+            Point const at = PointOf(spot);
+            if (CanHold(bot, at) && (!ring || reachable(at)) && !AnyNear(others, at, ULDUAR_MIMIRON_DISPERSE_DISTANCE))
+                return spot;
+        }
+    }
 
-    Position goal = slot;
+    return std::nullopt;
+}
+
+std::vector<MimironApproach> FindApproaches(Player* bot)
+{
+    std::optional<MimironSlot> const& slot = SlotOf(bot);
+    if (!slot)
+        return {};
+
+    MimironView const& view = ViewOf(bot);
+    MimironFloor const& floor = FloorOf(bot);
+    Point const from = At(bot);
+    Position goal = slot->at;
     char const* how = "direct";
-    if (!IsMimironSpotStandable(bot, slot, markers, hazards) || !coneClear(slot))
+    if (!HoldsFireClear(bot, PointOf(goal)))
     {
-        if (bot->GetExactDist2d(slot.GetPositionX(), slot.GetPositionY()) <=
-                ULDUAR_MIMIRON_SLOT_SUBSTITUTE_RADIUS &&
-            IsMimironSpotStandable(bot, bot->GetPosition(), markers, hazards))
-            return approaches;
+        if (view.MkIIAlone() ||
+            (Distance(from, PointOf(goal)) <= ULDUAR_MIMIRON_SLOT_SUBSTITUTE_RADIUS && Standable(bot, floor, from)))
+            return {};
 
-        if (!vx001 && GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) &&
-            !GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT))
-            return approaches;
-
-        bool const meleeRing = vx001 && !PlayerbotAI::IsRanged(bot) && IsMimironPhase2(botAI);
-        MimironBurstSector const sector =
-            meleeRing ? GetMimironOtherGroupSector(botAI, bot, vx001) : MimironBurstSector();
-        MimironBurstSector const clump =
-            meleeRing ? GetMimironOtherClumpSector(botAI, bot, vx001) : MimironBurstSector();
-        float const meleeReach =
-            vx001 ? vx001->GetCombatReach() + ULDUAR_MIMIRON_PHASE2_MELEE_REACH_MARGIN : 0.0f;
-
-        std::vector<Position> others;
-        if (Group* group = meleeRing ? nullptr : bot->GetGroup())
+        std::optional<Position> const substitute = Substitute(bot, goal);
+        if (!substitute)
         {
-            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-            {
-                Player* member = ref->GetSource();
-                if (member && member != bot && member->IsAlive() && member->IsInMap(bot))
-                    others.push_back(member->GetPosition());
-            }
+            NoteDerived(bot, "mimiron.approach", "none");
+            return {};
         }
 
-        float const towardBot = slot.GetAngle(bot->GetPositionX(), bot->GetPositionY());
-        bool found = false;
-        for (float radius = ULDUAR_MIMIRON_STAND_IN_RING_STEP;
-             radius <= ULDUAR_MIMIRON_SLOT_SUBSTITUTE_RADIUS_WIDE + 0.01f && !found;
-             radius += ULDUAR_MIMIRON_STAND_IN_RING_STEP)
-        {
-            for (uint32 step = 0; step < ULDUAR_MIMIRON_STAND_IN_BEARINGS && !found; ++step)
-            {
-                float const turn = static_cast<float>((step + 1) / 2) * ULDUAR_MIMIRON_STAND_IN_BEARING_STEP;
-                float const bearing = towardBot + (step % 2 ? turn : -turn);
-                Position const candidate(slot.GetPositionX() + radius * std::cos(bearing),
-                                         slot.GetPositionY() + radius * std::sin(bearing),
-                                         slot.GetPositionZ());
-                if (!standable(candidate))
-                    continue;
-
-                if (meleeRing)
-                {
-                    float const reach = candidate.GetExactDist2d(vx001);
-                    if (reach < ULDUAR_MIMIRON_BARRAGE_MELEE_RING_MIN || reach > meleeReach ||
-                        IsMimironSpotInSector(vx001, sector, candidate) ||
-                        IsMimironSpotInSector(vx001, clump, candidate))
-                        continue;
-                }
-
-                bool crowded = false;
-                for (Position const& other : others)
-                {
-                    if (candidate.GetExactDist2d(other.GetPositionX(), other.GetPositionY()) <
-                        ULDUAR_MIMIRON_DISPERSE_DISTANCE)
-                    {
-                        crowded = true;
-                        break;
-                    }
-                }
-
-                if (!crowded)
-                {
-                    goal = candidate;
-                    found = true;
-                }
-            }
-        }
-
-        if (!found)
-        {
-            if (RaidObs::Active())
-                RaidObs::NoteDerived(bot, "mimiron.approach", "none");
-
-            return approaches;
-        }
-
+        goal = *substitute;
         how = "substitute";
     }
 
-    Position const from = bot->GetPosition();
-    bool const directFireSafe = IsMimironLegFireSafe(from, hazards, goal);
-    bool const directMineSafe = IsMimironLegMineSafe(from, markers.mines, goal);
-    bool const directBombSafe = IsMimironLegBombSafe(from, hazards, goal);
-    bool const directRocketSafe = IsMimironLegRocketSafe(from, markers.rockets, goal);
-    bool const directBlastSafe = directBombSafe && directRocketSafe;
-    if (directFireSafe && directMineSafe && directBlastSafe)
-    {
-        approaches.push_back({goal, how, 0.0f});
-        return approaches;
-    }
+    Point const to = PointOf(goal);
+    auto const blastSafe = [&](Point start, Point end)
+    { return LegBombSafe(start, floor, end) && LegRocketSafe(start, floor, end); };
+    bool const fireSafe = LegFireSafe(from, floor, to);
+    bool const mineSafe = LegMineSafe(from, floor, to);
+    bool const legBlastSafe = blastSafe(from, to);
+    if (fireSafe && mineSafe && legBlastSafe)
+        return {{goal, how}};
 
-    if (!directFireSafe && directMineSafe && directBlastSafe &&
-        bot->GetHealthPct() >= ULDUAR_MIMIRON_FLAMES_CROSS_HEALTH_PCT)
+    float const distance = Distance(from, to);
+    float const bearing = Bearing(from, to);
+    bool const healthy = bot->GetHealthPct() >= ULDUAR_MIMIRON_FLAMES_CROSS_HEALTH_PCT;
+    bool const canStrand = healthy && distance > ULDUAR_MIMIRON_SLOT_STRANDED_DISTANCE && !view.Phase1();
+    std::vector<MimironApproach> approaches;
+    std::vector<MimironApproach> stranded;
+    if (healthy && mineSafe && legBlastSafe)
     {
-        MimironLegBurn const burn = MeasureMimironLegBurn(from, hazards, goal);
+        MimironLegBurn const burn = LegBurn(from, floor, to);
         if (burn.overlap <= 1 && burn.yards <= ULDUAR_MIMIRON_FLAMES_CROSS_MAX)
             approaches.push_back({goal, "cross", 0.0f, burn.yards});
+
+        stranded.push_back({goal, "stranded", 0.0f, burn.yards});
     }
 
-    auto const legBlastSafe = [&](Position const& start, Position const& end)
+    for (float const degrees : ULDUAR_MIMIRON_DETOUR_TURNS_DEG)
     {
-        return IsMimironLegBombSafe(start, hazards, end) && IsMimironLegRocketSafe(start, markers.rockets, end);
-    };
-
-    auto const legSafe = [&](Position const& start, Position const& end)
-    {
-        return IsMimironLegFireSafe(start, hazards, end) && IsMimironLegMineSafe(start, markers.mines, end) &&
-               legBlastSafe(start, end);
-    };
-
-    float const distance = from.GetExactDist2d(goal.GetPositionX(), goal.GetPositionY());
-    float const bearing = from.GetAngle(goal.GetPositionX(), goal.GetPositionY());
-    std::vector<std::pair<Position, float>> waypoints;
-    for (float degrees : ULDUAR_MIMIRON_DETOUR_TURNS_DEG)
-    {
-        float const turn = degrees * static_cast<float>(M_PI) / 180.0f;
-        float const leg = 0.5f * distance / std::cos(turn);
-        for (float sign : {1.0f, -1.0f})
+        for (float const sign : {1.0f, -1.0f})
         {
-            Position const waypoint(from.GetPositionX() + leg * std::cos(bearing + sign * turn),
-                                    from.GetPositionY() + leg * std::sin(bearing + sign * turn),
-                                    from.GetPositionZ());
-            if (!standable(waypoint))
+            float const turn = sign * degrees * RAID_PI / 180.0f;
+            Point const at = Ahead(from, bearing + turn, 0.5f * distance / std::cos(turn));
+            if (!CanHold(bot, at) || !LegMineSafe(from, floor, at) || !LegMineSafe(at, floor, to) ||
+                !blastSafe(from, at) || !blastSafe(at, to))
                 continue;
 
-            waypoints.emplace_back(waypoint, sign * turn);
-            if (legSafe(from, waypoint) && legSafe(waypoint, goal))
-                approaches.push_back({waypoint, "detour", sign * turn});
+            if (LegFireSafe(from, floor, at) && LegFireSafe(at, floor, to))
+                approaches.push_back({Level(bot, at), "detour", turn});
+            else if (canStrand)
+                stranded.push_back({Level(bot, at), "stranded", turn,
+                                    LegBurn(from, floor, at).yards + LegBurn(at, floor, to).yards});
         }
     }
 
-    if (directFireSafe && directBlastSafe)
-    {
-        if (bot->GetHealthPct() >= ULDUAR_MIMIRON_MINE_CROSS_HEALTH_PCT &&
-            CountMimironLegHazards(from, markers.mines, ULDUAR_MIMIRON_MINE_LEG_CLEARANCE, goal) <= 1)
-            approaches.push_back({goal, how, 0.0f, 0.0f, true});
-        else if (approaches.empty() && RaidObs::Active())
-            RaidObs::NoteDerived(bot, "mimiron.approach", "none mines");
-    }
-    else if (!directBlastSafe && approaches.empty() && RaidObs::Active())
-        RaidObs::NoteDerived(bot, "mimiron.approach", directBombSafe ? "none rocket" : "none bomb");
+    if (fireSafe && legBlastSafe && bot->GetHealthPct() >= ULDUAR_MIMIRON_MINE_CROSS_HEALTH_PCT &&
+        LegHits(from, floor.mines, ULDUAR_MIMIRON_MINE_LEG_CLEARANCE, to) <= 1)
+        approaches.push_back({goal, how, 0.0f, 0.0f, true});
 
-    if (!approaches.empty() || distance <= ULDUAR_MIMIRON_SLOT_STRANDED_DISTANCE ||
-        bot->GetHealthPct() < ULDUAR_MIMIRON_FLAMES_CROSS_HEALTH_PCT || MimironPhase1Active(botAI))
+    if (!approaches.empty())
         return approaches;
 
-    std::optional<MimironApproach> leastBurn;
-    if (directMineSafe && directBlastSafe)
-        leastBurn = MimironApproach{goal, "stranded", 0.0f, MeasureMimironLegBurn(from, hazards, goal).yards};
+    if (fireSafe && legBlastSafe)
+        NoteDerived(bot, "mimiron.approach", "none mines");
+    else if (!legBlastSafe)
+        NoteDerived(bot, "mimiron.approach", LegBombSafe(from, floor, to) ? "none rocket" : "none bomb");
 
-    for (auto const& [waypoint, turn] : waypoints)
-    {
-        if (!IsMimironLegMineSafe(from, markers.mines, waypoint) ||
-            !IsMimironLegMineSafe(waypoint, markers.mines, goal) || !legBlastSafe(from, waypoint) ||
-            !legBlastSafe(waypoint, goal))
-            continue;
-
-        float const yards = MeasureMimironLegBurn(from, hazards, waypoint).yards +
-                            MeasureMimironLegBurn(waypoint, hazards, goal).yards;
-        if (!leastBurn || yards < leastBurn->burn)
-            leastBurn = MimironApproach{waypoint, "stranded", turn, yards};
-    }
-
-    if (leastBurn)
-        approaches.push_back(*leastBurn);
+    auto const least = std::ranges::min_element(stranded, {}, &MimironApproach::burn);
+    if (canStrand && least != stranded.end())
+        approaches.push_back(*least);
 
     return approaches;
 }
+}
 
-bool IsMimironTargetApproachDue(PlayerbotAI* botAI, Player* bot)
+std::vector<MimironApproach> const& ApproachesOf(Player* bot)
 {
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    if (!IsMimironHardModeActive(botAI) || !IsMimironEngaged(botAI))
+    return Once(ViewOf(bot).approaches, [bot] { return FindApproaches(bot); });
+}
+
+std::optional<Position> SightApproach(Player* bot, Unit* target) { return TargetApproach(bot, target, false); }
+
+bool ApproachDue(Player* bot)
+{
+    MimironView const& view = ViewOf(bot);
+    Unit* const target = CurrentTargetOf(bot);
+    return view.firefighter && view.Engaged() && !BarrageUp(view.vx001) && target && target->IsAlive() &&
+           !SlotOf(bot) && TargetApproach(bot, target, true);
+}
+
+bool ApproachTarget(MimironMover& mover, Player* bot)
+{
+    Unit* const target = CurrentTargetOf(bot);
+    std::optional<Position> const spot =
+        target && target->IsAlive() ? TargetApproach(bot, target, true) : std::nullopt;
+    if (!spot || mover.TryLeg(*spot) != MoveOutcome::Issued)
         return false;
 
-    if (IsMimironBarrageUp(botAI))
-        return false;
-
-    Unit* target = AI_VALUE(Unit*, "current target");
-    if (!target || !target->IsAlive())
-        return false;
-
-    Position slot;
-    if (GetMimironSpreadSlot(botAI, bot, slot))
-        return false;
-
-    Position approach;
-    return GetMimironTargetApproach(botAI, bot, target, GetMimironApproachRange(botAI, bot),
-                                    approach);
+    NoteDerived(bot, "mimiron.close", "round");
+    return true;
 }
 }

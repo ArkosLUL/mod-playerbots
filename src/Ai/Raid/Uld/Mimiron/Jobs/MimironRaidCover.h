@@ -7,15 +7,15 @@
 #ifndef PLAYERBOTS_ULDMIMIRONRAIDCOVER_H
 #define PLAYERBOTS_ULDMIMIRONRAIDCOVER_H
 
-#include "Define.h"
-
-class PlayerbotAI;
+#include "MimironState.h"
 
 namespace UldMimiron
 {
-uint8 GetMimironSacrificeDue(PlayerbotAI* botAI);
+uint8 SacrificeDue(Player* bot);
+bool CastSacrifice(Player* bot);
 
-bool IsMimironSacrificeKept(PlayerbotAI* botAI);
+bool RaidDropping(Player* bot);
+bool SacrificeHeld(Player* bot);
 }
 
 #endif
