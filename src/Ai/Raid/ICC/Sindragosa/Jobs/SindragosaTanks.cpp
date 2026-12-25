@@ -19,6 +19,7 @@
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "SindragosaBeacons.h"
+#include "Spell.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -39,7 +40,8 @@ constexpr uint32 SWAP_SHED_HOLDER_MAX = 4;
 constexpr int32 SWAP_SHED_LANDS_MS = 2000;
 constexpr float SWAP_HURT_PCT = 75.0f;
 constexpr uint32 SWAP_HURT_WAIT_MS = 8000;
-constexpr uint32 TRICKS_HOLD_MS = 15000;
+constexpr uint32 TRICKS_HOLD_MS = 45000;
+constexpr uint32 SPELL_SG_ANTI_MAGIC_SHELL = 48707;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 DEFENSIVE_BUFFET_STACKS = 3;
 constexpr float HOLDER_LOW_PCT = 50.0f;
@@ -48,7 +50,13 @@ constexpr float TANK_LAST_RESORT_PCT = 25.0f;
 
 bool FacesCold(SgState const& st, Player* tank, Creature* boss, uint32 now)
 {
-    return st.holder == tank->GetGUID() && ColdLanding(st, boss, now);
+    return st.holder == tank->GetGUID() && ColdCoverDue(st, tank, boss, now);
+}
+
+bool BreathKills(SgState const& st, Player* tank)
+{
+    auto const itr = st.breathHit.find(tank->GetGUID());
+    return st.phase == IccSindragosaPhaseId::Last && itr != st.breathHit.end() && itr->second >= tank->GetHealth();
 }
 
 bool BreathOver(SgState const& st)
@@ -72,6 +80,18 @@ bool TooHurt(SgState const& st, Player* tank, uint32 now)
     Player* holder = PlayerOf(tank, st.holder);
     return holder && tank->GetHealthPct() < SWAP_HURT_PCT && tank->GetHealthPct() < holder->GetHealthPct() &&
            getMSTimeDiff(st.breathEndMs, now) < SWAP_HURT_WAIT_MS;
+}
+
+void CutHolderHeal(SgState const& st, Player* bot)
+{
+    Player* holder = st.phase == IccSindragosaPhaseId::Last ? PlayerOf(bot, st.holder) : nullptr;
+    if (!holder || !IsDutyBot(holder) || holder->GetExactDist2d(st.stands.tank) <= SWAP_TAUNT_NEAR)
+        return;
+
+    Spell* spell = holder->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    PlayerbotAI* ai = GET_PLAYERBOT_AI(holder);
+    if (ai && spell && spell->getState() == SPELL_STATE_PREPARING)
+        ai->RequestSpellInterrupt();
 }
 }
 
@@ -141,6 +161,8 @@ void AssignTanks(SgState& st, Player* bot, std::vector<Player*> const& members, 
     for (Player* tank : tanks)
         st.tank[tank->GetGUID()] =
             static_cast<uint8>(tank->GetGUID() == st.holder ? TankRole::Holder : TankRole::Free);
+
+    CutHolderHeal(st, bot);
 }
 
 void UpdateSwap(SgState& st, Player* bot, std::vector<Player*> const& tanks, Creature* boss, uint32 now)
@@ -244,7 +266,7 @@ void CallHumanTank(SgState& st, Player* sender, Creature* boss, uint32 now)
         bool const window = member->GetGUID() == st.holder && breath &&
                             ((st.phase == IccSindragosaPhaseId::Last &&
                               BuffetStacks(member, boss) >= DEFENSIVE_BUFFET_STACKS) ||
-                             member->GetHealthPct() < HOLDER_LOW_PCT);
+                             member->GetHealthPct() < HOLDER_LOW_PCT || BreathKills(st, member));
         bool const cold = !low && !window && FacesCold(st, member, boss, now);
         if (!low && !window && !cold)
             continue;
@@ -316,10 +338,12 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return 0;
 
     bool const low = bot->GetHealthPct() < TANK_LOW_PCT;
-    bool const window = st->holder == bot->GetGUID() && BreathCast(boss) &&
-                        ((st->phase == IccSindragosaPhaseId::Last &&
-                          BuffetStacks(bot, boss) >= DEFENSIVE_BUFFET_STACKS) ||
-                         bot->GetHealthPct() < HOLDER_LOW_PCT);
+    bool const breath = st->holder == bot->GetGUID() && BreathCast(boss);
+    bool const kills = breath && BreathKills(*st, bot);
+    bool const window = breath && (kills ||
+                                   (st->phase == IccSindragosaPhaseId::Last &&
+                                    BuffetStacks(bot, boss) >= DEFENSIVE_BUFFET_STACKS) ||
+                                   bot->GetHealthPct() < HOLDER_LOW_PCT);
     bool const cold = !low && !window && FacesCold(*st, bot, boss, getMSTime());
     if (!low && !window && !cold)
     {
@@ -329,7 +353,11 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return 0;
     }
 
-    return NextTankDefensive(botAI, bot, noteKind, cold);
+    uint32 const spellId = NextTankDefensive(botAI, bot, noteKind, cold);
+    if (spellId || !kills || bot->HasAura(SPELL_SG_ANTI_MAGIC_SHELL))
+        return spellId;
+
+    return ReadyTankDefensiveSpell(bot, false, 0, 0);
 }
 
 bool IsSgTankDefensiveHeld(PlayerbotAI* botAI)

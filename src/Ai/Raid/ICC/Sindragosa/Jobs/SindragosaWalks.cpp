@@ -147,7 +147,9 @@ bool CanChase(SgState const& st, Creature* boss)
 
 bool WaitsForHer(SgState const& st, Player* bot, Creature* boss)
 {
+    // She does not stop at melee range while an ice block hides him, so he must not wait there.
     return st.holder == bot->GetGUID() && CanChase(st, boss) && boss->GetVictim() == bot &&
+           boss->IsWithinLOSInMap(bot) &&
            (boss->isMoving() || bot->GetExactDist2d(boss) > boss->GetMeleeRange(bot));
 }
 
