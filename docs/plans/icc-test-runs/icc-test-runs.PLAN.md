@@ -581,8 +581,23 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     solo drakes 60 of 60 clean at 25 and 10. Both 10N wipes began with a tank dead at 3:01-3:05, to Sartharion
     (`615_220_sartharion_1798210596`) and to Vesperon (`615_221_sartharion_1798210606`), why not read yet. Its pulls of
     the day (map 615) stay until it has compared them; send it 223b's Sartharion report.
-  - **223b**, from 17:10 on the same build, no restart: ten more pulls a design of the six above, and Halion 25N on
-    `rsn4` to `rsn21`.
+  - **223b**, 17:10-17:29 on the same build, no restart, 188 pulls, no slow server. Both batches together:
+
+    | Boss | Clean | Median kill by design | Next step by the scoreboard |
+    |---|---|---|---|
+    | Sartharion | 60 of 60 | 3:53, 3:55, 3:59 | `tactics`, walking 10-11% |
+    | Valithria 25H | 56 of 60, all kills | 4:58, 4:57, 4:59 | `positions`, walking 28-30% (up to 90 s) |
+    | Valithria 25N | 59 of 60, all kills | 5:27, 5:17, 5:19 | `positions`, walking 29-30% (up to 94 s) |
+    | Malygos, speed kill off | 57 of 60, all kills | 6:04, 6:15, 6:21 | `tactics`, raid stopped 13-16% (up to 34 s) |
+    | Lady Deathwhisper 25H | 60 of 60 | 6:32, 6:30, 6:43 (target 6:35) | `positions`, healers' walks |
+    | Lady Deathwhisper 25N | 60 of 60 | 4:13, 4:15, 4:13 | `done` |
+    | Halion 25N at 270 | 30 of 31 | 4:42-4:54 | over the first bar, 10 to 11 a design |
+
+    The first six hold 16 of 20 in every design: stable. That settles the two kept Malygos questions (where he is
+    released, his threat stop): no change.
+  - **224**, from 17:30 on `f31924e91`: the Lich King r46 25H and 25N, Yogg-Saron r3 with no Keeper and with Freya, Sindragosa
+    r38 25H, and the 25H recordings of the Lich King and Sindragosa. `toc` and `os` rosters go back to tier 15 and 13
+    before the restart; `uld` stays at 16 until Yogg-Saron's rounds can be compared, then back to 14.
   - Ruby Sanctum pools: 1 to 21 of `rsn` and `rsh`, `rsn22`, `rsn23` and `rsh22` exist, geared and audited; the rest up
     to 30 only while no raid runs. `eoe10`'s tank is re-geared.
   - Freezes of 4.8, 2.1, 4.6 and 7.0 s at 16:46-16:48, no pull running: `rsn23` was being made and the window's empty
