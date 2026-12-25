@@ -127,7 +127,7 @@ the walk against the flight left, as a bot off its slot strafed straight across 
   the way its own arc does, so it walked along with its marked bot, a median 29 leech ticks a mark. Now that bot dodges
   straight to its arc spot and its blockmates strafe the other way, each only if 11 yd off the impact and in time.
   Recorded at the cast, so nobody turns mid-flight.
-- **While the missile flies, no other walk goes toward it** (`VezaxWalkMeetsShadowCrash`, 11 yd): such walks were every
+- **While the missile flies, no other walk goes toward it** (`CrashOnWalkTo`, 11 yd): such walks were every
   death of three kills. A marked bot whose mark walk meets it stands, moved only by the dodge (`vezax mark walk wait`),
   or the next mover takes it back toward its group.
 - **Key the dodge off the cast, never the field**: keyed on 63277 it moved only once the damage had landed. The boss is
@@ -183,7 +183,7 @@ the animus, and the animus is right), and bring-back above the soak, or the Anim
   percentage that overflows](../../engine/pitfalls.md#detection-that-never-fires)).
 - **Tricks of the Trade goes only to a tank**: the generic pick sent both rogues' opener to a fury warrior, who held
   Vezax ~30 s a pull.
-- **`VezaxEncounterActive` requires him in combat**, not just alive: the instance lookup answers from anywhere on the
+- **`VezaxView::engaged` requires him in combat**, not just alive: the instance lookup answers from anywhere on the
   map, and the guard vetoed a whole Razorscale pull.
 
 **Positioning is gated on the room, not just on presence**, since he is visible from outside his hall and bots
@@ -194,8 +194,8 @@ camp when he settled 12.5 yd north.
 - **Once inside, a bot keeps the gate for the fight** (`vezax.joined`; the height band still applies): once 13 bots
   ended shut out 45.6 yd from him, with no slot and no dodge, and the next three crashes killed 12.
 
-`GetVezax` reads the instance object map, never `"find target"`, which loses the boss for a bot switched to the Animus
-or a vapor. It has no liveness filter and no range, so presence alone gates nothing.
+`VezaxView::vezax` is the living boss from the instance object map, never `"find target"`, which loses him for a bot
+switched to the Animus or a vapor. It has no range, so presence alone gates nothing.
 
 ## The trace
 
@@ -343,7 +343,10 @@ tank dead at +48 and +62 s.
 
 ## What it costs
 
-- **Camp slots**: each `VezaxTakesSlot` walks the group for the main tank. Hoisting that walk needs proof that every
+A bot reads the boss, its own role and whether the fight is on once a world tick, into `VezaxView` (dropped as its tick
+starts).
+
+- **Camp slots**: each `TakesSlot` walks the group for the main tank. Hoisting that walk needs proof that every
   member on the map answers `GetGroup()` with the bot's group: a battleground raider stays listed in his original group.
 - **Saronite Animus**: its trigger pays the shared target list read on every hard-mode pass. The core does not track the
   Animus, so no instance lookup can stand in, and reading only once `animusSummoned` is set would ignore one the summon
