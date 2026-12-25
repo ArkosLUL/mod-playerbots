@@ -137,7 +137,8 @@ What the generic views miss here:
   snapshot before them. Its yards run spot to spot, not the walk.
   Each caster and healer bot off a stack keeps a place at every phase and difficulty:
   **`pp.place` is per bot, `<rule> <yd> #<n>`** each time its place breaks and it picks another, the
-  rule `room`, `reach` (its target, a live ooze or him, 30 yd, hunters 35; a healer's, his holder, 34.5),
+  rule `room`, `home` (a heroic transition: 14 yd of (4364.6, 3225.6), picked within 9, until he is due back
+  at his table), `reach` (its target, a live ooze or him, 30 yd, hunters 35; a healer's, his holder, 34.5),
   `puddle`, `gas`, `blast`, `goo`, `spread` (heroic, 4.5 yd from another bot's place) or `closing` (slimes
   about to cut it off from the floor he is held on), the walk in yards and its count of picks this pull.
   **`pp.wade` is per bot**, `1` as it crosses slime in one go with no dry way round to its spot.
@@ -219,6 +220,7 @@ What the generic views miss here:
   The 422 lines pool: `--window` adds their counts up over the pulls. Their walks are each snapshot gap up to
   2 s of a living bot seen at both ends, straight between them, with no Gaseous Bloat on it, not riding and
   no eruption hit on it in the 2 s before; phases and transitions split at his crossings and his return.
+  422.2 reads the healers against his snapshot target, a tank, over his first 10 s back.
   The taunt range line reads each unit's own last snapshot row up to 5 s old, 1.5 s before each phase 3
   Mutated Plague application after the first, judging only those with him and another living tank bot
   seen: no swap comes before the first, and on normal it lands 0.1-1.5 s after Tear Gas lets the raid move.
@@ -493,6 +495,13 @@ WALL_SLIME_YD = 8.0
 SLIME_DRAWN_YD = 6.0
 SLIME_FLIGHT_MS = 4000
 THROWN_MS = 2000
+TRANSITIONS = ("80%", "35%")
+HOME = (4364.60, 3225.60)
+HOME_YD = 14.0
+HOME_PCT = 60
+HOME_WALK_MS = 5000
+HOME_BACK_MS = 10000
+HOME_HEAL_YD = 40.0
 BITE_PCT = 90
 SAVED_SLIME_YD = 9
 WINDOW_WORKERS = 3
@@ -2342,6 +2351,54 @@ def slime_good(counts: collections.Counter) -> bool:
     return 100 * counts["reached"] >= BITE_PCT * counts["bites"] and (middle_of(counts, "yards") or 0) <= SAVED_SLIME_YD
 
 
+def home_counts(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    if not heroic(trace):
+        return counts
+    starts = {name: start for name, start, _ in pull_parts(trace)}
+    for gap in own_stretches(trace, STILL_ROLES):
+        if gap.part not in TRANSITIONS:
+            continue
+        role = trace.role(gap.row[0])
+        counts[gap.part, role, "ms"] += gap.ms
+        counts[gap.part, role, "yards"] += gap.yards
+        if gap.when >= starts[gap.part] + HOME_WALK_MS:
+            counts[gap.part, "ms"] += gap.ms
+            counts[gap.part, "home"] += gap.ms if math.dist(gap.row[1:3], HOME) <= HOME_YD else 0
+    back = starts.get("P3")
+    for rec in trace.of("snap") if back is not None else ():
+        if not back <= rec["t"] <= back + HOME_BACK_MS:
+            continue
+        boss = boss_row(trace, rec.get("u", []))
+        tank = next((row for row in rec.get("u", []) if boss is not None and row[0] == boss[TARGET]), None)
+        if tank is None or trace.role(tank[0]) != "tank":
+            continue
+        healers = living_bots(trace, rec["u"], ("heal",))
+        counts["back"] += 1
+        counts["healers"] += len(healers)
+        counts["near"] += sum(math.dist(row[1:3], tank[1:3]) <= HOME_HEAL_YD for row in healers)
+    return counts
+
+
+def home_text(counts: collections.Counter) -> str:
+    shown = []
+    for part in TRANSITIONS:
+        if counts[part, "ms"]:
+            paces = " / ".join(pace(counts[part, role, "yards"], counts[part, role, "ms"]) for role in STILL_ROLES)
+            shown.append(f"{part} {share_of(counts[part, 'home'], counts[part, 'ms'])} of their time within "
+                         f"{HOME_YD:.0f} yd of it, ranged / healers {paces} yd a minute")
+    if counts["back"]:
+        near, healers = counts["near"] / counts["back"], counts["healers"] / counts["back"]
+        shown.append(f"{near:.1f} of {healers:.1f} healers within {HOME_HEAL_YD:.0f} yd of his tank in his first "
+                     f"{HOME_BACK_MS // 1000} s back at 35%")
+    return "; ".join(shown)
+
+
+def home_good(counts: collections.Counter) -> bool:
+    home, spent = (sum(counts[part, key] for part in TRANSITIONS) for key in ("home", "ms"))
+    return 100 * home >= HOME_PCT * spent
+
+
 def guide_pick_energy(trace: Trace) -> tuple[str, str]:
     chases = chase_rows(trace)
     shown, low, total = [], 0, 0
@@ -3539,11 +3596,13 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
 
 
 GATE = Pool("422.1 no third add", gate_counts, gate_text)
+RAID_HOME = Pool("422.2 raid by its home point", home_counts, home_text)
 SAVED_SLIME = Pool("422.7 saved slime kept small", slime_counts, slime_text)
 
 
 POOLS: tuple[Pool, ...] = (
     GATE,
+    RAID_HOME,
     SAVED_SLIME,
 )
 
@@ -3648,6 +3707,9 @@ GUIDE = (
      f"every warlock bot's first pp.circle within {CIRCLE_PULL_MS // 1000} s of the pull is 1", guide_circle),
     ("plague to the ranged", f"{RECEIVER_SHARE_PCT}%+ of receivers healers or ranged", guide_receivers),
     ("soulstoned plague", "no soulstoned Unbound Plague carrier passes it on", guide_soulstone),
+    (RAID_HOME.name, f"in the heroic transitions, from {HOME_WALK_MS // 1000} s in, the living ranged and healer bots "
+     f"{HOME_PCT}%+ of their time within {HOME_YD:.0f} yd of (4364.6, 3225.6)",
+     functools.partial(guide_pool, RAID_HOME, home_good, "no heroic transition")),
     (SAVED_SLIME.name, f"in phase 2, {BITE_PCT}%+ of Eat Ooze casts within {EAT_BITE_YD:.0f} yd of a slime's middle "
      f"and the saved slime a median {SAVED_SLIME_YD} yd or less",
      functools.partial(guide_pool, SAVED_SLIME, slime_good, "no phase 2")),

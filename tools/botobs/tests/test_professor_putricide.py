@@ -1201,6 +1201,8 @@ class Guide(unittest.TestCase):
             "of 1: heal 1\n"
             "    soulstoned plague             n/a   [no soulstoned Unbound Plague carrier passes it on] no warlock "
             "bot dealt a carrier's soulstone\n"
+            "    422.2 raid by its home point  n/a   [in the heroic transitions, from 5 s in, the living ranged and healer "
+            "bots 60%+ of their time within 14 yd of (4364.6, 3225.6)] no heroic transition\n"
             "    422.7 saved slime kept small  n/a   [in phase 2, 90%+ of Eat Ooze casts within 16 yd of a slime's middle "
             "and the saved slime a median 9 yd or less] no phase 2\n"))
 
@@ -2008,6 +2010,23 @@ class Changes(unittest.TestCase):
         self.assertEqual(pp.gate_text(counts), "80% 1 of 2, 35% 1 of 3 crossing(s) with an add up or an experiment "
                                                "landing; held 1 s and 0.0% of his health a pull")
         self.assertEqual(pp.gate_counts(load(pull()[:6])), {})
+
+    def test_the_raid_stands_by_its_home_point_in_a_heroic_transition(self):
+        def raid(when: int, x: float) -> dict:
+            return snap(when, (ARCANE, 4364.6, 3225.6), (MEND, x, 3225.6), (BULWARK, 4356.6, 3265.6))
+
+        swings = [hit(120000, BULWARK, 0, PUTRICIDE, 1), hit(240000, BULWARK, 0, PUTRICIDE, 1)]
+        back = snap(245000, (PUTRICIDE, 4356.2, 3262.9), (BULWARK, 4356.6, 3265.6), (MEND, 4356.6, 3225.7))
+        back["u"][0][pp.TARGET] = BULWARK
+        records = pull() + swings + [raid(94000, 4384.6), raid(95000, 4394.6), raid(96000, 4384.6), back]
+        counts = pp.home_counts(load(records))
+        self.assertEqual((counts["80%", "ms"], counts["80%", "home"]), (4000, 2000))
+        self.assertEqual(pp.home_text(counts),
+                         "80% 50% of their time within 14 yd of it, ranged / healers 0 / 600 yd a minute; 1.0 of 1.0 "
+                         "healers within 40 yd of his tank in his first 10 s back at 35%")
+        self.assertFalse(pp.home_good(counts))
+        self.assertTrue(pp.home_good(pp.home_counts(load(pull() + swings + [raid(94000, 4370.0), raid(96000, 4370.0)]))))
+        self.assertEqual(pp.home_counts(load(pull(diff=1) + swings + [raid(94000, 4384.6), raid(96000, 4384.6)])), {})
 
     def test_the_saved_slime_is_kept_small_in_phase_two(self):
         def abom(when: int, x: float) -> dict:

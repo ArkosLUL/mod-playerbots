@@ -106,6 +106,9 @@ constexpr float PLACE_RING_MAX = 50.0f;
 constexpr float PLACE_DETOUR = 10.0f;
 constexpr uint8 PLACE_BEARINGS = 24;
 constexpr uint32 PLACE_RETRY_MS = 1000;
+constexpr float HOME_KEEP = 14.0f;
+constexpr float HOME_PICK = 9.0f;
+constexpr float HOME_FULL_INSIDE = 1.0f;
 constexpr float HUNTER_DEAD_ZONE = 5.0f;
 constexpr float HUNTER_ADD_FLOOR = 8.0f;
 
@@ -583,8 +586,10 @@ struct PlaceAim
 {
     Position at;
     float reach = 0.0f;
+    float inside = PLACE_REACH_SLACK;
     float floor = 0.0f;
     bool settled = true;
+    bool home = false;
 };
 
 bool Places(PpState const& st, Player* bot)
@@ -593,15 +598,30 @@ bool Places(PpState const& st, Player* bot)
            !IsVictimOf(st.oozes, bot->GetGUID());
 }
 
+bool AtHome(PpState const& st, Player* bot)
+{
+    return InHeroicTransition(st) && !(AtPpTable(st) && (NoAdd(st) || PlayerbotAI::IsHeal(bot)));
+}
+
 PlaceAim AimOf(PpState const& st, Player* bot, Creature* boss)
 {
     PlaceAim aim;
+    if (AtHome(st, bot))
+    {
+        aim.at = ICC_PP_HOME;
+        aim.reach = HOME_KEEP;
+        aim.inside = HOME_KEEP - HOME_PICK;
+        aim.home = true;
+        return aim;
+    }
+
+    bool const heals = PlayerbotAI::IsHeal(bot);
     Unit* victim = boss->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
     bool const dragged = !st.passive && st.phase < 3 && holder && IsDutyBot(holder) && IsTankPlayer(holder);
     aim.at = st.passive ? (AtPpTable(st) ? ICC_PP_TABLE : st.spotPos) : dragged ? st.spotPos : boss->GetPosition();
-    aim.settled = st.passive ? AtPpTable(st) && NoAdd(st) : dragged || !boss->isMoving();
-    if (PlayerbotAI::IsHeal(bot))
+    aim.settled = st.passive ? AtPpTable(st) && (heals || NoAdd(st)) : dragged || !boss->isMoving();
+    if (heals)
     {
         aim.reach = sPlayerbotAIConfig.HealDistance - STAY_HEAL_MARGIN;
         if (dragged)
@@ -643,8 +663,8 @@ char const* PlaceBroken(PpState const& st, Player* bot, Position const& at, Plac
     {
         float const distance = aim.at.GetExactDist2d(at);
         float const floor = aim.floor > 0.0f && picking ? aim.floor + PLACE_FLOOR_SLACK : aim.floor;
-        if (distance > aim.reach - (picking ? PLACE_REACH_SLACK : 0.0f) || distance < floor)
-            return "reach";
+        if (distance > aim.reach - (picking ? aim.inside : 0.0f) || distance < floor)
+            return aim.home ? "home" : "reach";
     }
 
     float const margin = picking ? PLACE_PICK_MARGIN : PLACE_KEEP_MARGIN;
@@ -785,7 +805,15 @@ void PlaceStand(PpState& st, Player* bot, Creature* boss, Stand& stand, Position
         return;
 
     Position picked;
-    if (!PickPlace(st, bot, aim, now, picked))
+    bool found = PickPlace(st, bot, aim, now, picked);
+    if (!found && aim.home)
+    {
+        PlaceAim wider = aim;
+        wider.inside = HOME_FULL_INSIDE;
+        found = PickPlace(st, bot, wider, now, picked);
+    }
+
+    if (!found)
     {
         stand.placeTriedMs = now;
         return;
