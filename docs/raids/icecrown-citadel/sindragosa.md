@@ -375,7 +375,7 @@ go only on a Cold run, beacon walk or bomb hide that at the bot's run speed woul
   paladin bot keeps its own on the holder, two on the same tank, within 60 yd and sight; it moves as
   the holder changes by swap or death and is cast again only when missing or under 5 s left. In the
   air, where she hits nobody, it stays on the living tank that has it and moves at touchdown. Tombed
-  or unchained-held a paladin casts none, and a holder under 60% in its reach gets the heal first.
+  or unchained-held a paladin casts none; one on the tank side first heals a holder under 60% in reach.
   While it sits on the hurt holder, a paladin on the tank side heals the lowest other hurt member
   whose heal it copies instead of him.
 - **Healing ahead of her hits** (`Jobs/SindragosaPredict.cpp`, over the shared
@@ -903,6 +903,8 @@ Record-only, `EnableICCBuffs`: `sg.heroicbuff` and `sg.spitefulfury` on every me
   with a beacon up its walk may wait at the tomb spot's splash and burst among them.
 - A paladin tombed or unchained-held as the holder changes leaves its Beacon of Light on the old one:
   replayed on ten 25H pulls of 24171ceaa it sits on the holder for 79% of the last phase (25N 93%).
+- The shared forecast counts every Beacon of Light copy as landing. On eight pulls of 24171ceaa about 5%
+  did not, mostly for an ice block between paladin and tank.
 - Her Cleave and Frost Breath land on non-tank bots (`front hits`, `--hits`), on a4720a670 mostly
   with no tank alive and untombed or within 6 s of a holder death.
 - Heroic healer carriers in the far shadow or on place 3 reach only the raid (Layout); with her

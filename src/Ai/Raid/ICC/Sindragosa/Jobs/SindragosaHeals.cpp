@@ -25,6 +25,8 @@ namespace
 {
 constexpr float HOLDER_FIRST_PCT = 60.0f;
 constexpr uint32 SPELL_SG_BEACON_OF_LIGHT = 53563;
+constexpr uint32 SPELL_SG_LIGHTS_BEACON = 53651;
+constexpr float LIGHT_BEACON_RANGE = 60.0f;
 constexpr int32 LIGHT_BEACON_LOW_MS = 5000;
 
 uint8 HealerRank(Player* member)
@@ -159,7 +161,8 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
     float const below = tanks ? almostFull : static_cast<float>(sPlayerbotAIConfig.MediumHealth);
     Player* best = nullptr;
     std::pair<bool, float> bestKey;
-    for (Player* member : MembersOnMap(bot))
+    std::vector<Player*> const members = MembersOnMap(bot);
+    for (Player* member : members)
     {
         bool const tank = IsTankPlayer(member) || RoleOf(*st, member) != TankRole::None;
         bool const prisoner = HealablePrisoner(member);
@@ -178,13 +181,14 @@ Player* GetSgHealTarget(PlayerbotAI* botAI)
 
     Player* holder = tanks && (!best || best->GetGUID() == st->holder) ? PlayerOf(bot, st->holder) : nullptr;
     bool const hurt = holder && holder->IsAlive() && !IsTombed(holder) && holder->GetHealthPct() < below;
-    Player* feed = hurt ? LightBeaconFeed(MembersOnMap(bot), bot, holder) : nullptr;
+    Player* feed = hurt ? LightBeaconFeed(members, bot, holder) : nullptr;
     return feed ? feed : best;
 }
 
 Player* LightBeaconFeed(std::vector<Player*> const& members, Player* healer, Player* holder)
 {
-    if (!PredictiveHealing::HoldsBeacon(healer, holder))
+    if (!PredictiveHealing::HoldsBeacon(healer, holder) ||
+        !healer->IsWithinCombatRange(holder, LIGHT_BEACON_RANGE) || !healer->IsWithinLOSInMap(holder))
         return nullptr;
 
     Player* lowest = nullptr;
@@ -193,8 +197,8 @@ Player* LightBeaconFeed(std::vector<Player*> const& members, Player* healer, Pla
     {
         float const health = member->GetHealthPct();
         if (member == holder || !member->IsAlive() || IsTombed(member) || health >= below ||
-            !PredictiveHealing::InHealReach(healer, member) ||
-            !PredictiveHealing::BeaconCopies(healer, member, holder))
+            !member->HasAura(SPELL_SG_LIGHTS_BEACON, holder->GetGUID()) ||
+            !PredictiveHealing::InHealReach(healer, member))
             continue;
 
         lowest = member;
@@ -217,7 +221,7 @@ Player* GetSgLightBeaconTarget(PlayerbotAI* botAI)
 
     Aura const* held = tank->GetAura(SPELL_SG_BEACON_OF_LIGHT, bot->GetGUID());
     if ((held && held->GetDuration() >= LIGHT_BEACON_LOW_MS) ||
-        !bot->IsWithinCombatRange(tank, PredictiveHealing::BEACON_RANGE) ||
+        !bot->IsWithinCombatRange(tank, LIGHT_BEACON_RANGE) ||
         !botAI->CanCastSpell(SPELL_SG_BEACON_OF_LIGHT, tank))
         return nullptr;
 

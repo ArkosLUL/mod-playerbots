@@ -195,7 +195,8 @@ only within 20.1 yd (414 h-k); heals timed before the hits on the tank that hold
 her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
 (423). Done call: not done; baseline f6aff54e5, 28 clean of 60 on 51896ce62.
 
-**Open questions:** none.
+**Open question:** may the shared forecast count only Beacon copies that land
+(Round 36)? Yes, with its next change.
 
 ## Round 36 (423, the user's order; ten 25H and ten 25N pulls of 24171ceaa read)
 
@@ -238,8 +239,11 @@ reached her tank, 45% as a copy; 19% were copied to the other (25N 72, 44, 24).
 **Copies that do not land.** A copy needs the tank within 60 yd *and* in sight
 of the paladin, and the tank's 53651 on the healed member. Read on eight pulls:
 715 of about 755 landed, 13 of 14 misses looked into had an ice block between
-paladin and tank. The shared forecast counted all of them; now it asks
-`BeaconCopies`, and the heal on the other member is picked by the same test.
+paladin and tank. The heal on the other member is picked by that test. The
+shared forecast still counts every copy: the review took fa9432542's fix to it
+back out, as 423 is Sindragosa's alone and the Lich King, Thorim, Algalon,
+Yogg-Saron and Anub'arak, which use it too, would need new pulls. Worth making
+with the next change to `RaidPredictiveHealing`, which pulls them anyway.
 
 **Replayed** on the same pulls, 1.25 s to each cast: on her tank 99% of the
 ground and 79% of the last phase (25N 99, 93), 6.7 casts a pull (7.0; 25N 11.0
@@ -278,6 +282,4 @@ the hands; late tombs, 5000 a hand down to 3500 first, then the hands.
 
 **Reader:** `--light`, also in `--window`; `--window --jobs <n>`. **Code:** Sindragosa's
 `Heals`, `Predict`, `Actions`, `Triggers`, `Definition`. No tank place or run
-touched. **Shared code:** `RaidPredictiveHealing` (`BeaconCopies`; the forecast
-counts only copies that land), used by the Lich King, Thorim, Algalon,
-Yogg-Saron, Anub'arak and Sindragosa: pull them again.
+touched. **Shared code:** none.

@@ -501,9 +501,7 @@ What the shared part does, every 50 ms:
 - **Forecast** per tank: the next swing of each attacker on it, and of its off hand if it holds a weapon
   there, off that hand's timer (a cast under way delays it to the cast's end, one that resets the timers by a
   full swing more), at its maximum after armor and auras, counted as landing; a queued next-swing strike at
-  its weapon percent; absorbs; every cast heal under way, a player's included, and its Beacon copy where
-  one lands (`BeaconCopies`: the tank's Light's Beacon 53651 on the healed member, the tank within 60 yd
-  and sight of the paladin).
+  its weapon percent; absorbs; every cast heal under way, Beacon copies too, a player's included.
 - **Heals ahead**: a healer named for them starts its cast heal to land 0.3 s after the next hit, at full
   health too, whenever the hits before a later heal could land would leave the tank under `floorPct`
   (40). Healers in order, each counting the ones before it, a tank whose hit no heal follows yet first.
@@ -533,7 +531,7 @@ To turn it on:
 | `healers` | the healer bots in order, `ahead` or spikes only |
 | `floorPct` | the health hits may leave: above it a heal ahead waits |
 | `busy`, `instantsOnly`, `spellHeld` | a healer with another job, a walk whose row stands above the spike's included: it takes every tick, so his instant would be counted and never cast; one that may not stand still (clear its `ahead` too); a spell whose mana it keeps. `CastSpike` takes the last two again |
-| `beaconFeed` | whom a paladin with its Beacon on the tank heals instead, one `BeaconCopies` passes; without one the lowest other tank |
+| `beaconFeed` | whom a paladin with its Beacon on the tank heals instead; without one the lowest other tank |
 | `dying`, `tankHealDue` | members worth one healer's heal ahead each, when no cast heal is on them and no tank is about to die; a healer that stays on its tank even so |
 | `afterSpikes` | run before the heals ahead are planned: `killMs`, `killSize` and `shortBy` name the deaths no heal stops, for the boss's own saves |
 
