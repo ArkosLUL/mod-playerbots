@@ -10,6 +10,9 @@
 
 - **Never call a mechanic impossible from a partial check:** a stat comparison misses the unit's own spells (a siege engine "too slow" to escape carries Steam Rush), and a clean negative usually means the wrong table, since spell behaviour is spread across the DBC, `spell_linked_spell` and `EffectTriggerSpell` chains well below the spellbook entry. Check the unit's spellbook and all three first. See [docs/engine/pitfalls.md](docs/engine/pitfalls.md).
 
+- **Before you write a rule for agents into a doc**, see whether a check or a tested warning can hold it:
+  [docs/systems/agent-text.md](docs/systems/agent-text.md).
+
 - **Raid strategies are tested with unattended pulls** through `tools/raidtest/` on mod-dungeon-clear: see [docs/systems/raid-test-runs.md](docs/systems/raid-test-runs.md).
 
 - **Close a finished implementation cycle with `git add` + `git commit`**, no prompt needed. Stage only the files you changed: other sessions edit this tree at the same time.

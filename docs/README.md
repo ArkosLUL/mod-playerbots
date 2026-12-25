@@ -29,7 +29,8 @@ merged.
 Use `plans/<slug>/<slug>.PLAN.md`; prefix the ticket id if there is one. This tree, not upstream
 `AGENTS.md`'s gitignored `.agents/plans/` or `.agents/docs/`, holds this fork's plans and knowledge.
 
-When you write into a permanent doc, keep:
+A rule an agent must follow becomes a check or a tested warning first, see
+[systems/agent-text.md](systems/agent-text.md). When you write into a permanent doc, keep:
 
 - verified facts — spell, item and NPC ids, timers, thresholds, config names with their **shipped**
   defaults;
