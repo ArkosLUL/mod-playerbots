@@ -1,26 +1,11 @@
 # Raid strategies — shared conventions
 
-Per-raid encounter knowledge lives in the files below; this one holds what applies across all of
-them. Engine mechanics are in [../engine/action-selection.md](../engine/action-selection.md); the trap
-catalogue every boss strategy keeps rediscovering is [../engine/pitfalls.md](../engine/pitfalls.md);
+Per-raid encounter knowledge lives beside this file, one doc or folder per raid; this one holds what
+applies across all of them. Engine mechanics are in
+[../engine/action-selection.md](../engine/action-selection.md); the trap catalogue
+every boss strategy keeps rediscovering is [../engine/pitfalls.md](../engine/pitfalls.md);
 vehicles, movement stability, reach and per-raid cost are in
 [../engine/raid-mechanics-lessons.md](../engine/raid-mechanics-lessons.md).
-
-## Raid docs
-
-| Doc | Raid |
-|---|---|
-| [eye-of-eternity.md](eye-of-eternity.md) | Eye of Eternity — Malygos |
-| [naxxramas.md](naxxramas.md) | Naxxramas |
-| [obsidian-sanctum/](obsidian-sanctum/README.md) | Obsidian Sanctum, Sartharion and the drakes alone |
-| [onyxias-lair.md](onyxias-lair.md) | Onyxia's Lair |
-| [ruby-sanctum/](ruby-sanctum/README.md) | Ruby Sanctum |
-| [sunwell.md](sunwell.md) | Sunwell Plateau |
-| [tempest-keep.md](tempest-keep.md) | Tempest Keep — The Eye |
-| [vault-of-archavon.md](vault-of-archavon.md) | Vault of Archavon |
-| [ulduar/](ulduar/README.md) | Ulduar, a file per boss |
-| [trial-of-the-crusader/](trial-of-the-crusader/README.md) | Trial of the Crusader, a file per boss |
-| [icecrown-citadel/](icecrown-citadel/README.md) | Icecrown Citadel, a file per boss |
 
 ## File layout and wiring
 
@@ -96,11 +81,6 @@ gates.
 **ToC** has one definition per stem behind its own gate, `ToCGate`, which reads the
 `GetData(TOC_DATA_INSTANCE_PROGRESS)` stage
 ([trial-of-the-crusader/](trial-of-the-crusader/README.md#code-layout) says why not `BossStateGate`).
-
-Nothing enforces that the registration sites agree, so run `tools/pblint/pblint.py` over what a
-commit touches: it cross-checks all four, and every trigger and action name besides, definition rows
-included. It only proves the name resolves — `postmortem.py --coverage` says whether the node then
-did anything.
 
 ### Moving a boss onto a definition
 
@@ -192,12 +172,7 @@ reader outside the folder, the dead engine's included (it never ticks), works on
 state. A job keeps the code that writes its slice as a function taking `State&` (`ScanColdflame`,
 `UpdateStand`): only the tick holds a mutable state to call it with.
 
-pblint enforces the shape: `boss-namespace` (also a function defined twice in a folder's namespace:
-pb-check never links), `boss-shape` (no `mutable`, no `const_cast`) and `boss-layout` (each file
-where the layout puts it, no include with a path) in a boss folder,
-`state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in the raids
-`SHAPE_RAIDS` lists: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default
-`HEAD`; `merge-lane.sh` passes the merge-base) fails. Setter call sites are reviewed by hand.
+pblint holds the shape of a boss folder; setter call sites are reviewed by hand.
 
 ## Priority conventions
 
@@ -377,8 +352,7 @@ Dispel the feared (`icc bql mass dispel`).
    afterwards, leaking past the instance.
 2. **The earth totem slot is exclusive.** Anything that drops Tremor must also suppress the competing
    earth-totem casts for as long as the fear window is open, or the shaman's own strategy re-drops
-   Stoneskin on the next GCD. Hence the guard multiplier — the same shape as
-   `IllidanStormrageUseEarthbindTotemMultiplier`.
+   Stoneskin on the next GCD. Hence the guard multiplier.
 
 Cast directly and suppress the competition; no `ChangeStrategy`, no persistent state, self-reverting
 when the window closes.
@@ -411,9 +385,6 @@ counter applies, but a druid does Cyclone the charmed raider, see [naxxramas.md]
 Phase 1 WotLK content — Naxxramas, Obsidian Sanctum, Eye of Eternity, Vault of Archavon — has
 **zero** fear mechanics; all 15 Naxx boss spell enums were checked, and Gluth's vanilla Terrifying
 Roar (29685) does not exist in this build.
-
-`SPELL_FEAR_WARD = 6346` is defined here, but still duplicated in `KaraHelpers.h` and SSC's
-`Util/SSCHelpers.h` — deliberately left alone to keep the change contained.
 
 ## Calls to human tanks
 

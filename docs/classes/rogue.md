@@ -52,39 +52,7 @@ the spec strategies carry only their rotation, stealth openers and Combat's Vani
 
 ## Current ladders
 
-Shared (`GenericRogueStrategy`): kick 42, kick on enemy healer 41, `low health` → evasion 29 / feint
-28, `critical health` → cloak of shadows 27, tricks of the trade 26.5, main-hand poison 26 / off-hand
-poison 25.5, `enemy out of melee` → sprint 22. Defaults: `melee` 5.0 only.
-
-Combat (`CombatRogueStrategy`):
-
-| Rel | Trigger | Action |
-|---|---|---|
-| 29.5 / 29.4 | in stealth | garrote / ambush |
-| 25 | slice and dice | slice and dice |
-| 24.5 | riposte | riposte |
-| 24 | combat rupture | rupture |
-| 23.5 | slice and dice before rupture | slice and dice |
-| 23 / 22 | killing spree / blade flurry | killing spree / blade flurry |
-| 21 | expose armor | expose armor |
-| 20.5 / 20 | target with combo points almost dead, combat eviscerate | eviscerate |
-| 17 | medium threat | vanish |
-| 13 / 12 | combo points not full and medium energy / almost full energy available | sinister strike |
-
-Assassination:
-
-| Rel | Trigger | Action |
-|---|---|---|
-| 29.5 / 29.4 | in stealth | garrote / ambush |
-| 25 / 24 / 23 | slice and dice / assassination rupture / hunger for blood | slice and dice / rupture / hunger for blood |
-| 22 | expose armor | expose armor |
-| 21.5 / 21 | envenom | cold blood, envenom |
-| 20 | target with combo points almost dead | envenom |
-| 15 | medium aoe | fan of knives |
-| 13 | combo points not full and high energy | mutilate |
-
-`boost` adds adrenaline rush 22 and blade flurry 24; `aoe` adds blade flurry 24 on `light aoe` and
-fan of knives 15 on `medium aoe`.
+The ladders are `InitTriggers` and `getDefaultActions` in `src/Ai/Class/Rogue/Strategy/*.cpp`.
 
 Rupture sits below Slice and Dice because SnD comes first in the opener; Hunger for Blood sits below
 Rupture because it depends on it. Feint stays on `low health` beside Evasion — with Glyph of Feint it

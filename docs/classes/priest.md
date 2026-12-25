@@ -59,23 +59,7 @@ Inherited nodes the ladders must not collide with: `CombatStrategy` — `drop ta
 Guide priority: PW:S → Renew on tank → Penance → Prayer of Mending → Flash Heal **when the target has
 Weakened Soul** → Binding Heal when the priest is also hurt → Prayer of Healing with Borrowed Time.
 
-`DiscPriestStrategy` (defaults: `shoot` 5.0):
-
-| Rel | Trigger | Action |
-|---|---|---|
-| 91 / 90 | critical health / protect party member | pain suppression / on party |
-| 38 | party member to heal out of spell range | reach party member to heal |
-| 36.8 / 36.4 / 33.7 / 33.5 / 33 | medium group heal setting | divine hymn / power infusion / inner focus / prayer of healing on party / power word: shield on not full |
-| 36 / 35.5 / 35 | party member critical health | power word: shield on party / penance on party / prayer of mending on party |
-| 34 | binding heal | binding heal |
-| 32.5 / 32 | group heal setting | prayer of mending on party / power word: shield on not full |
-| 28 / 27.5 | critical health / low health | desperate prayer / power word: shield |
-| 27.4 / 27.35 | weakened soul on party member / flash heal on party member | penance on party / flash heal on party |
-| 26 / 25.5 / 25 | party member low health | power word: shield on party / penance on party / prayer of mending on party |
-| 24.5 / 24 | power word: shield on main tank / renew on main tank | same |
-| 23.5 / 23 / 22 | being attacked / shadowfiend / hymn of hope | power word: shield / shadowfiend / hymn of hope |
-| 19 / 18.5 / 18 | party member medium health | power word: shield on party / penance on party / prayer of mending on party |
-| 13 / 12 / 11 | party member almost full health | power word: shield on party / prayer of mending on party / renew on party |
+The ladder is `InitTriggers` in `DiscPriestStrategy.cpp`.
 
 - **Flash Heal only through `flash heal on party member`** @27.35: the heal target is below
   `lowHealth` (45), has Weakened Soul and Penance is on cooldown (no Penance id also counts, so an
@@ -120,21 +104,7 @@ Weakened Soul** → Binding Heal when the priest is also hurt → Prayer of Heal
 
 ## Holy
 
-`HolyHealPriestStrategy` (defaults: `shoot` 5.0):
-
-| Rel | Trigger | Action |
-|---|---|---|
-| 38 | party member to heal out of spell range | reach party member to heal |
-| 36.8 / 33.7 / 33.5 / 33 | medium group heal setting | divine hymn / inner focus / prayer of healing on party / circle of healing on party |
-| 36.2 / 36 / 35.5 / 35 / 34.5 / 34.2 | party member critical health | guardian spirit / power word: shield / circle of healing / prayer of mending / flash heal / greater heal (all on party) |
-| 34 | binding heal | binding heal |
-| 32.5 / 32 | group heal setting | prayer of mending on party / circle of healing on party |
-| 28 / 27.5 | critical health / low health | desperate prayer / power word: shield |
-| 26 / 25.5 / 25 / 24.5 | party member low health | circle of healing / prayer of mending / flash heal / greater heal (on party) |
-| 24 | renew on main tank | renew on main tank |
-| 23.5 / 23 / 22 | being attacked / shadowfiend / hymn of hope | power word: shield / shadowfiend / hymn of hope |
-| 19 / 18.5 / 18 / 17.5 | party member medium health | circle of healing / prayer of mending / greater heal / renew (on party) |
-| 13 / 12 | party member almost full health | prayer of mending on party / renew on party |
+The ladder is `InitTriggers` in `HolyPriestStrategy.cpp`.
 
 Binding Heal (both healing specs) fires when a party member is below `lowHealth` **and** the bot is
 below `mediumHealth`, the guide's condition; Holy needs it for Serendipity stacking.

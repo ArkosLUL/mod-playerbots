@@ -33,60 +33,28 @@ to a neighbour.
 
 ## Names fail silently at runtime
 
-Everything is wired by string. Nothing here is a compile error.
+Everything is wired by string, and a wrong name is no compile error: the trigger is skipped without a
+warning, the action logs `A:<name> - UNKNOWN`, and a spell name that is not the whole 3.3.5 DBC name,
+hyphens included, resolves to id 0, so it never casts and every test by that name is false (DK
+`anti magic shell`: go by id). `tools/pblint/pblint.py` catches these; run it on the paths a change
+touches. It misses:
 
-- A `TriggerNode` whose name has no `creators[...]` entry is skipped by `Engine::ProcessTriggers`
-  with `continue` and **no warning**.
-- An unregistered action logs `A:<name> - UNKNOWN`.
-- Spell names resolve through the `"spell id"` value (`SpellIdValue`), a case-insensitive match of
-  the whole 3.3.5 DBC name, hyphens included. A wrong name resolves to 0 and the action never casts,
-  unreported — and so does every `PlayerbotAI::CanCastSpell(name)` / `CastSpell(name)` test, so a
-  guard asking by name is dead too. DK `anti magic shell` and `anti magic zone` ("Anti-Magic …") are
-  dead this way, as is any pre-3.0 name (`blessing of protection` is Hand of Protection): no bot cast
-  Anti-Magic Shell in twelve Yogg-Saron pulls until the tank-defensive ladder tested its id
-  (`RaidTankDefensive.cpp`). Resolve a hyphenated or renamed spell by id.
-- A spell granted by `SPELL_AURA_OVERRIDE_SPELLS` (293) never enters the spellbook, so `"spell id"`
+- **A node whose condition is never true**, or whose name is registered only in a context this bot's own
+  stack does not include: `postmortem.py --coverage` says what each node did on a real pull.
+- **A spell granted by `SPELL_AURA_OVERRIDE_SPELLS` (293)** never enters the spellbook, so `"spell id"`
   resolves it to 0 and `CanCastSpell`'s has-spell check fails: cast it by id with `checkHasSpell`
   false (the Blood-Queen's player Vampiric Bite 70946).
-- `TwoTriggers`' creator key must exactly equal `getName()` = `"<name1> and <name2>"`.
-
-**`tools/pblint/pblint.py` is this sweep.** Point it at the paths a commit touches; it exits non-zero
-on a name no context can build. It checks both directions, and needs to: a creator nothing
-references is the only trace of a typo hidden in a string array no node scan sees. It reads
-[encounter definition](../raids/README.md#file-layout-and-wiring) rows through their `Name`
-constants. Also errors: a rule listing an unregistered action, and a `creators[]` entry duplicating a
-row, where registration order decides whether the bot gets the gated trigger. The constructor checks
-(`ctor-name`, `trigger-interval`) only match a parameter spelled `AI` or `botAI`, missing the `ai`
-that about half of Ulduar's and Naxx's constructors take.
-
-**Still open**, all base and class, none reported anywhere at runtime:
-
-| Node | Registered as |
-|---|---|
-| Paladin `blessing of might`, `master loot roll`, DK `mind freeze on enemy healer` | on the other side — an action referenced as a trigger, or the reverse |
-| `grounding totem`, `reset`, `tank aoe`, `stay line`, chat `naxx`/`bwl`, `team flagcarrier near`, `freezing trap on cc` | nothing at all: either delete the reference or write the creator |
-
-**The runtime half is `postmortem.py --coverage`**, and neither tool subsumes the other. pblint
-proves a name has a creator somewhere in the tree, statically. Coverage proves the node carried
-current on the pull you ran, and catches a name registered in a context this bot's own stack does
-not include. A creator nothing references has no runtime counterpart, and a correctly wired node
-whose condition is never true is invisible to pblint. The shapes, both dead from the day they were
-written: `UldTriggerContext.h` registered `"yogg-saron shadow resistance trigger**r**"`, so the node
-never resolved; `"thorim fall from floor action"` had a class and a trigger but no `creators[...]`
-entry, so the node fired and found nothing to run.
-
-Registration is not activation, and that fails just as quietly. `DpsAoeStrategy`
-(`DpsAssistStrategy.h`) has a creator (`StrategyContext.h`), but no `addStrategies*` call adds
-`"dps aoe"` — only the unrelated `"aoe"` — so it never runs. Check for both the `creators[...]`
-entry **and** an `addStrategies*` mention.
-
-**Adding a strategy removes its siblings.** In a `NamedObjectContext<Strategy>` built with
-`supportsSiblings` true (`RaidStrategyContext`, `DungeonStrategyContext`, the movement, assist and
-quest contexts, the class factories), `Engine::addStrategy` drops every other strategy of that
-context (`GetSiblings`). `raid healer engine` sat in `RaidStrategyContext`, so `ApplyInstanceStrategies`
-adding the raid's own strategy after it removed it on every raid that has one: its trigger was in
-no coverage of 94 traces. A strategy meant to stack goes in a context without siblings
-(`RaidHealerEngineStrategyContext`).
+- **A strategy no `addStrategies*` call names** never runs, whatever its `creators[...]` entry says
+  (`dps aoe`): only a warning, behind `--warnings`.
+- **A strategy that removes its siblings.** In a `NamedObjectContext<Strategy>` built with
+  `supportsSiblings` true (`RaidStrategyContext`, `DungeonStrategyContext`, the movement, assist and
+  quest contexts, the class factories), `Engine::addStrategy` drops every other strategy of that
+  context. pblint sees it inside one `addStrategies` call, not across two: `raid healer engine` sat in
+  `RaidStrategyContext`, and `ApplyInstanceStrategies` adding the raid's own strategy removed it on
+  every raid. A strategy meant to stack goes in a context without siblings
+  (`RaidHealerEngineStrategyContext`).
+- **A constructor parameter spelled `ai`**, as in about half of Ulduar's and Naxx's: the constructor
+  checks (`ctor-name`, `trigger-interval`) only match `AI` and `botAI`.
 
 ## A moving bot cannot cast
 
@@ -146,11 +114,6 @@ any friendly spell the core would land; cast without it (`algalon berserk hold`'
 
 `EncounterHelpers::UseNitroBoosts` refuses a bot mid-cast (`IsNonMeleeSpellCast`): a kite stops the
 cast before it uses the boots.
-
-**`IsNonMeleeSpellCast(false)` counts the autorepeat slot**, where a hunter's Auto Shot sits all fight
-(a wand's Shoot while it fires), so a "not mid-cast" gate built on it skips a hunter while Auto Shot is
-on: Faction Champions' snare duty got a hunter for 25 of 154 casts. Pass `skipAutorepeat`
-(`IsNonMeleeSpellCast(false, false, true)`).
 
 ## An ability lock makes a portal or spell click a silent no-op
 
@@ -397,10 +360,6 @@ portal this way.
 - **A pass-through gate is never live.** `EncounterGatedTrigger` reads `live` only to call
   `RaidObs::NamePull`, so an always-live placeholder lets any firing trigger, another boss's
   included, rename a trace still under the map name.
-- **The gate's boss ids are a copy of AC's.** `UldEncounterGate.h` ports `ulduar.h`, which AC
-  renumbers: #28079 moved Freya from 7 to 9. A stale id keys the gate to another boss's state, so
-  that boss's whole strategy stays off (every node NEVER, banner `strategy-off`) while whichever
-  strategy holds the live id in the stale copy opens instead. Re-check ported ids after each core merge.
 - **A registered POINT generator does not mean the unit is moving.**
   `PointMovementGenerator::DoInitialize` returns **without launching a spline** while the unit has
   `UNIT_STATE_NOT_MOVE` (`ROOT|STUNNED|DIED|DISTRACTED`), and `MoveTo` reports success as soon as it
@@ -626,14 +585,10 @@ The recurring fatal shape is **a mechanic wired to a cast the bots cannot observ
   waypoint for the whole 90 s phase.
 - **Noth**: the threat-reset protection keyed on catching `UNIT_STATE_CASTING` with Blink, which the
   core casts as `CastSpell(me, SPELL_BLINK, true)`, a triggered instant.
-- **The Lich King**: the spirit-flee guard read `FindCurrentSpellBySpellId` on Harvest Soul, a
-  non-triggered instant.
 
-**An instant (`CastingTimeIndex` 1), triggered or not, never shows as `UNIT_STATE_CASTING` or a
-current spell to a bot tick**: `Spell::prepare` casts it on the spot. Check `CastingTimeIndex` in
-`spell.reference.csv` before keying on a cast (Noth's Cripple 29212 is instant too). Read a cast with a
-cast time, the resulting aura (Harvest Soul's 6 s victim aura), or build a timer model anchored on a
-phase edge.
+An instant, triggered or not, never shows as `UNIT_STATE_CASTING` (Noth's Cripple 29212 is one too).
+Read a cast with a cast time, the resulting aura (Harvest Soul's 6 s victim aura), or build a timer
+model anchored on a phase edge.
 
 Related traps:
 
@@ -676,9 +631,6 @@ Related traps:
   `Aura::UpdateTargetMap`, `IsPaladinAuraDominant`), and `PlayerbotAI::HasAura(name, …)` walks
   effects, so it misses that copy. Read it by the application, `unit->HasAura(spellId, casterGuid)`:
   Yogg-Saron's roar paladin recast Concentration Aura five times and never pressed Aura Mastery.
-- **A debuff can sit below the cast.** It may be an `EffectTriggerSpell` or a `spell_linked_spell`
-  row, so keying on the cast id's aura leaves the node dead: ToC's Burning Bite/Spray carry no aura,
-  the debuff is Burning Bile 66869.
 - **A boss cast's slot is not always `CURRENT_GENERIC_SPELL`**: a channel sits in
   `CURRENT_CHANNELED_SPELL`, and so does a `SPELL_ATTR1_IS_SELF_CHANNELED` spell with a cast time
   (Ymirjar Warlord's Whirlwind 41056). Read a scripted cast with `FindCurrentSpellBySpellId`, which walks every
@@ -757,9 +709,9 @@ Related traps:
 - **`AttackStop()` drops the victim and the swing, nothing else.** Auto Shot or a wand keeps firing
   from `CURRENT_AUTOREPEAT_SPELL`: interrupt that slot too. The `"current target"` AI value survives
   it — and that value is what the class rotation casts at and what `ReachTargetAction` walks to.
-  Clear it explicitly: `context->GetValue<Unit*>("current target")->Set(nullptr)` (precedents
-  `IccLichKingWinterAction::ClearInvalidTarget`, `FelmystMeleeClearTargetAction`). Blocking
-  re-acquisition in a multiplier cannot undo a target the bot has already picked up.
+  Clear it explicitly: `context->GetValue<Unit*>("current target")->Set(nullptr)` (precedent
+  `FelmystMeleeClearTargetAction`). Blocking re-acquisition in a multiplier cannot undo a target the
+  bot has already picked up.
 - **Eating and drinking blind the bot.** `DrinkAction`/`EatAction::Execute` set the action duration
   for the time to refill (with the `food` cheat, 2 s per missing regen tick plus one, capped at
   20 s), so nothing runs, dodges included, until it expires. Wherever a hazard outlives combat, such
@@ -943,12 +895,7 @@ takes a guid set of who is done, never one flag. How a traced container shows ca
 
 **A latch cleared only in its action's closing branch never clears** when the trigger stops firing
 first: the action never sees the window close. Reset it on an idle gap, or where the close is
-observed (`IccRotfaceAvoidVileGasAction`'s safe spot).
-
-**Another unit's spell target pointer can dangle.** Only the caster's own update refreshes
-`m_targets.GetUnitTarget()`, so a target that despawned last tick is still in it when the next player
-updates, and reading it crashes the server. Resolve `GetUnitTargetGUID()` through
-`ObjectAccessor::GetUnit`.
+observed.
 
 ## A targeting mark never clears inside a pull
 
@@ -1009,7 +956,7 @@ block in `PlayerbotAI::DoNextAction` clears it.
 - **A dispel takes a random aura.** `Spell::EffectDispel` draws weighted by stacks, so a dispel aimed
   at CC may take a DoT. Class dispel nodes ignore dispel backlash (Unstable Affliction's silence and
   damage).
-- **A school lockout is a cooldown.** `Player::ProhibitSpellSchool` (Counterspell, Spell Lock, Earth
+- **A school lockout is a cooldown.** `SpellHistory::LockSpellSchool` (Counterspell, Spell Lock, Earth
   Shock) puts one on every known silence-type spell of that school, so a kicked mage's Counterspell
   reads as on cooldown, and a dispel or purge election must test the chosen rank's cooldown, or a
   kicked bot holds the duty through the lockout.

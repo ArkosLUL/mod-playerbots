@@ -162,7 +162,7 @@ def check_sibling_strategies(sources, world: World) -> list[Finding]:
             if len(both) > 1:
                 out.append(Finding("sibling-strategies", src.rel, line_of(text, match.start()),
                                    f"{group} strategies replace each other, so of {', '.join(both)} only the last "
-                                   f"stays"))
+                                   f"stays. One that must stack goes in a context without siblings"))
     return out
 
 

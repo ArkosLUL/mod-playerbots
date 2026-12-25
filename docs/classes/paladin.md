@@ -5,28 +5,7 @@ Engine and healer semantics (health bands, `HealerAutoSaveManaMultiplier`) are i
 
 ## Current Holy ladder
 
-`HealPaladinStrategy` (key `holy`), on top of `GenericPaladinStrategy`:
-
-| Rel | Trigger | Action |
-|---|---|---|
-| 39.5 | party member to heal out of spell range | reach party member to heal |
-| 37 / 36 | beacon of light on tank / party member critical health | beacon of light on tank / holy shock on party |
-| 35.5 / 35 | party member critical health / medium group heal setting | divine favor / divine sacrifice |
-| 34 | party member critical health | holy light on party |
-| 32 | sacred shield on tank | sacred shield on tank |
-| 31 / 30.5 / 30 | medium group heal setting | avenging wrath / divine illumination / aura mastery |
-| 27 / 26.5 | paladin judgement of light / infusion of light | judgement of light / **flash of light on party** |
-| 26 / 25 | party member low health | holy shock / holy light on party |
-| 23 / 22 | low mana | divine plea / divine illumination |
-| 20 | seal | seal of wisdom |
-| 19.5 / 19 | party member medium health | holy shock / holy light on party |
-| 14 | party member almost full health | holy light on party |
-| 12 | paladin divine plea | divine plea |
-
-Inherited from `GenericPaladinStrategy`: `hand of sacrifice on party` 93,
-`hand of protection on party` 92.8, `lay on hands on party` 92,
-`lay on hands` 91, `divine shield` 90, `flash of light` 89 / `holy light` 88 (inside the bubble),
-`hand of freedom on party` 24, three Hammer of Justice interrupts at 40.
+`InitTriggers` in `HealPaladinStrategy.cpp` (key `holy`), on top of `GenericPaladinStrategy.cpp`'s.
 
 ## Holy decisions
 

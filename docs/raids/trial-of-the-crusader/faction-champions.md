@@ -200,7 +200,7 @@ so a Balance druid casts them in Moonkin Form.
 Also Magic: Entangling Roots 65857 (Balance, random within 30 yd), Frost Nova 65792 (Mage below 50%,
 3+ within 10 yd), both roots; Psychic Horror 65545 (3 s). Counterspell 65790 (8 s), Spell Lock 67519
 (6 s) and Earth Shock (row 65973, 2 s) lock the school of the cast they interrupt, dispels included
-(`Player::ProhibitSpellSchool`).
+(`SpellHistory::LockSpellSchool`).
 
 **Melee champions on a kiter** run at 8.0 yd/s (`speed_run` 1.14286; 25H 2026-10-23 late, p90 7-8) against
 a player's 7, so running only holds a gap an escape, CC or snare opened. Still, a moving victim takes about half their damage, in contact

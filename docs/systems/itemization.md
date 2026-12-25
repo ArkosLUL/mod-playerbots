@@ -320,7 +320,7 @@ skills; `level * 5` stays for weapon and secondary skills. Accepted side effect:
 learn 401-450 recipes, which touches `GuildTaskMgr` and item-usage logic.
 
 The Eternal Belt Buckle has no skill requirement, so it goes to every bot clearing the level gate,
-not only Blacksmiths. Upstream's `TryApplyBeltBuckle` duplicates `ApplyPrismaticSocket` and is
+not only Blacksmiths. Upstream's own buckle helper duplicates `ApplyPrismaticSocket` and is
 deliberately not kept.
 
 ## Tank gemming and the defense cap
@@ -630,33 +630,9 @@ lists. Pinned gems follow the sim whatever the bot's caps; only unpinned sockets
 against them. A hand-written weight of 0 on a mirrored gem's stats reads as "past the caps" and
 silently drops that gem to the palette.
 
-## Config
+## Debugging
 
-Defaults below are the shipped values in `conf/playerbots.conf.dist`.
-
-| Key | Default | Meaning |
-|---|---|---|
-| `Playerbots.AutoEquipUpgradeLoot` | 1 | Auto-equip looted upgrades |
-| `Playerbots.EquipUpgradeThreshold` | 1.07 | Score ratio needed to swap |
-| `Playerbots.ItemSet.UseForUpgrades` | 1 | Master switch for set-bonus scoring on runtime paths |
-| `Playerbots.ItemSet.BonusWeight` | 0.15 | Boost per set bonus kept or gained, when it gives no plain stats |
-| `Playerbots.ItemSet.ProgressWeight` | 0.03 | Per-piece nudge toward the next threshold |
-| `Playerbots.Socket.ValueFactor` | 1.0 | Scales the gem-derived socket multiplier; 0 ⇒ fallback only |
-| `Playerbots.Socket.MaxMultiplier` | 1.3 | Clamp on the socket multiplier |
-| `Playerbots.Socket.WeightPerSocket` | 0.03 | Flat fallback when gem value is unusable |
-| `Playerbots.LimitEnchantExpansion` | 1 | Level-based expansion gate on enchants/gems |
-| `Playerbots.LimitGearExpansion` | 1 | Level-based expansion gate on items |
-| `Playerbots.ProfessionGearEnhancements` | 1 | Gates added sockets and profession-gated gems |
-| `Playerbots.FulfillMetaGemRequirements` | 1 | Steer colour gems to activate the meta |
-| `Playerbots.LimitProgressionTier` | 1 | IP tier gating; inert when IP is absent |
-| `Playerbots.ProgressionTierCap` | 18 | Fallback tier for ungrouped bots with no own tier |
-| `Playerbots.BisDataset.Enable` | 1 | Read `bistooltip_*` and prefer it per bot; no-op without the tables or with a placeholder export |
-| `Playerbots.BisDataset.Enhancements` | 1 | Dataset enchants, pinned gems, palette; 0 leaves gems and enchants to the normal picker |
-| `Playerbots.BisDataset.RankOrder` | 1 | Sim rank decides between two items the subject lists; see "Rank order" for what stays on scores |
-| `Playerbots.BisDataset.PollSeconds` | 300 | World-thread version check; 0 = startup and the command only |
-| `Playerbots.SimWeights.Enable` | 1 | Level-80 DPS weights from `playerbots_sim_weights`; no-op without the table |
-
-Debug: `<bot> calc [item]` prints a raw score (`TellCalculateItemAction`, registered as `calc`) plus
+`<bot> calc [item]` prints a raw score (`TellCalculateItemAction`, registered as `calc`) plus
 a BiS line naming the source (lists or dataset), subject, effective phase and rank (per hand for a
 weapon), a weights line: `weights: sim <class>/<tab>, ilvl <x> (P<a> -> P<b> at <pct>%)` or
 `hand-written (<reason>)`, and `decision: <usage> slot <n>, <new> vs <old × threshold> (<reason>) |

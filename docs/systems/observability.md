@@ -32,7 +32,7 @@ one it would shorten.
 Traces land in `<LogsDir>/botobs/<map>_<instance>_<boss>_<epoch>.ndjson`, named from the creature that
 engaged. `.playerbots debug obs` lists what is open. NDJSON is one record per line with no enclosing
 array, so `grep '"e":"death"'` beats parsing the file, but from v15 a line can leave out what an
-earlier one said ([schema](#schema-v-19)): read any field through `raidobs.trace.Trace`, which fills
+earlier one said ([schema](#schema)): read any field through `raidobs.trace.Trace`, which fills
 it back in.
 
 A fight with several bosses lands under whichever one engaged, so `BOSS_ALIASES` in
@@ -296,7 +296,9 @@ Guardians pre-pull that way; against `t=0` none of them was.
 `reset`. **Latched during combat**, never at the close — `IdleCloseSeconds` (30 s) has by then let
 everyone release and run back alive, which filed a 31-death Flame Leviathan attempt as `idle`.
 
-## Schema (`v: 20`)
+## Schema
+
+The `hdr` carries `SCHEMA_VERSION` 20 as `v`.
 
 `t` is milliseconds from the `hdr`. A guid is a type tag in the high 32 bits over
 `ObjectGuid::GetCounter()` in the low 32 — the counter alone is a separate numbering space per type, so

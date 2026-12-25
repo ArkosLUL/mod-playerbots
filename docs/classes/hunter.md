@@ -4,39 +4,7 @@ Engine semantics are in [../engine/action-selection.md](../engine/action-selecti
 
 ## Current ladders
 
-Shared (`GenericHunterStrategy`):
-
-| Rel | Trigger | Action |
-|---|---|---|
-| 61 | tranquilizing shot enrage / magic | tranquilizing shot |
-| 37 | enemy within melee | explosive trap *(see gap D2)* |
-| 35 | low health / medium threat / enemy too close | deterrence / feign death / disengage *(D4)* |
-| 34 | enemy too close for auto shot | flee |
-| 30 / 29.5 | no ammo / hunter's mark | equip upgrades / hunter's mark |
-| 29 | rapid fire off cooldown | rapid fire *(burst-gated)* |
-| 28 | aspect of the viper | aspect of the viper |
-| 27 | low tank threat / md on main tank and light aoe | misdirection on main tank |
-| 22 / 21 | pet medium / low health, enemy within melee | mend pet, mongoose bite / wing clip |
-| 20 | has aggro / concussive shot on snare target | concussive shot *(D1)* |
-| 17 | trap launcher: explosive trap no cd | trap launcher: explosive trap |
-| 16.5 | pet acid spit | pet acid spit |
-| 5.25 / 5.24 | no pet / hunters pet dead | call pet / revive pet |
-
-Per spec, on top:
-
-| Rel | Beast Mastery | Marksmanship | Survival |
-|---|---|---|---|
-| 40 | intimidation *(not on stun-immune)* | silencing shot *(interrupt)* | — |
-| 28.9 | — | readiness *(burst-gated)* | — |
-| 28.5 | bestial wrath *(burst-gated)* | — | — |
-| 28 / 27.9 | — | — | lock and load → explosive shot rank 4 / proc → rank 3 |
-| 18.5 / 18 | kill command / kill shot | kill command / kill shot (18.4: silencing shot on immune target) | kill command / kill shot |
-| 17.5 | low mana → viper sting | low mana → viper sting | explosive shot |
-| 17.1 / 17 / 16.9 | no stings → serpent sting (17) | no stings → serpent sting / chimera shot | — |
-| 16.5 | serpent sting on attacker | — | black arrow |
-| 16 | — | serpent sting on attacker | low mana → viper sting |
-| 15.5 / 15 | — | aimed shot | no stings → serpent sting, serpent sting on attacker |
-| 5.9 → 5.1 | *defaults* | *defaults* | *defaults* |
+The ladders are `InitTriggers` and `getDefaultActions` in `src/Ai/Class/Hunter/Strategy/*.cpp`.
 
 Survival's default list has no `arcane shot` (unreachable there). MM and Survival match the sim's
 order for Explosive Trap (shares Black Arrow's 30 s category, so Black Arrow is never cast in either).
@@ -100,9 +68,6 @@ order for Explosive Trap (shares Black Arrow's 30 s category, so Black Arrow is 
   rank 4 Explosive Shot at 28.
 - **Pet Acid Spit**: the pet pays the focus; the trigger reads the pet's own cooldown, which the core
   starts ([why](../engine/raid-mechanics-lessons.md#vehicles-and-flight)).
-- **Items in combat pass `skipAutorepeat`**: Auto Shot holds `CURRENT_AUTOREPEAT_SPELL` all fight, so
-  item, trinket and tinker use refusing on `IsNonMeleeSpellCast(...)` meant no Potion of Speed,
-  Hyperspeed, on-use trinket or healthstone.
 - **Pet taunts stay off in groups**
   ([rule](../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)): autocast Growl
   pulled the boss and burned focus (36-48 per 180 s; Bite fell to 94 against the sim's 116).
@@ -118,7 +83,6 @@ order for Explosive Trap (shares Black Arrow's 30 s category, so Black Arrow is 
 | D4 | **Disengage is raid-hostile.** Fixed-vector backwards leap at @35; on Thorim / Mimiron / Gunship-style encounters it lands bots in fire, off platforms, or out of healer range. Should be suppressed in raid instances in favour of the existing `flee` alternative. |
 | D5 | `trap launcher: explosive trap` @17 sits mid-rotation, between Survival's explosive shot (17.5) and black arrow (16.5). Left alone because Survival's trap usage is what the user wanted preserved. |
 | D6 | `ExplosiveShotTrigger` overrides `DebuffTrigger` to `BuffTrigger::IsActive()`, so it re-pushes on debuff-absence while the 6s cooldown still has the spell unavailable. Harmless — the action is IMPOSSIBLE — but it costs a queue iteration. |
-| D7 | `freezing trap on cc` has no action creator ([pitfalls](../engine/pitfalls.md#names-fail-silently-at-runtime)): hunter bots never trap a CC target. |
 | D8 | **Roar of Sacrifice comes only from the core's pet autocast**, which casts it only on a target under 30% (core `54dc2f34c`); no fork code casts it. Impact unchecked. |
 | D9 | **Nothing drops Aspect of the Viper for a burn phase.** Both hunters of one XT-002 pool stayed in it through the Heart window (mana 25-63%) and put 109-246k on the Heart against a ranged median of 510-563k. |
 

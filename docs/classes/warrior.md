@@ -4,48 +4,7 @@ Engine semantics are in [../engine/action-selection.md](../engine/action-selecti
 
 ## Current ladders
 
-Fury (`fury` + `aoe`):
-
-| Rel | Trigger | Action |
-|---|---|---|
-| 90 | critical health | enraged regeneration |
-| 40 | pummel / pummel on enemy healer / victory rush | interrupts |
-| 39 | enemy out of melee | charge |
-| 29 | berserker stance | berserker stance |
-| 28.5 / 28.4 | in battle stance | rend / overpower |
-| 28 | battle shout | battle shout |
-| 27 | instant slam (Bloodsurge) / medium aoe | slam / sweeping strikes |
-| 26.5 / 26 | medium aoe | whirlwind / bladestorm |
-| 26 / 25 | bloodthirst / whirlwind *(both always active)* | bloodthirst / whirlwind |
-| 24 | target critical health | execute |
-| 23 | battle stance dance | battle stance |
-| 22 / 21 | bloodrage / death wish, recklessness | *(off-GCD)* |
-| 20 | medium aoe | cleave *(off-GCD)* |
-| 19 | sunder armor stack | sunder armor |
-| 5.5 → 5.0 | *defaults* | bloodthirst, whirlwind, sunder armor, execute, melee |
-| 5.1 | high rage available | heroic strike *(off-GCD)* |
-
-Arms (`arms` + `aoe`):
-
-| Rel | Trigger | Action |
-|---|---|---|
-| 90 | critical health | enraged regeneration |
-| 41 / 40 | shattering throw / victory rush, enemy out of melee | shattering throw / victory rush, charge |
-| 30 / 29 | battle stance / battle shout | battle stance / battle shout |
-| 28 | rend refresh | rend |
-| 27 | medium aoe / taste for blood | sweeping strikes / overpower |
-| 26 | mortal strike available, medium aoe | mortal strike, bladestorm |
-| 25 | target critical health / sudden death | execute |
-| 24 | overpower | overpower |
-| 22 | bloodrage / death wish | *(off-GCD)* |
-| 21 | bladestorm available | bladestorm |
-| 20 | hamstring, medium aoe | piercing howl, cleave *(off-GCD)* |
-| 19 | sunder armor stack | sunder armor |
-| 18 | light rage available | slam |
-| 5.1 → 5.0 | *defaults* + high rage available | mortal strike, sunder armor, melee, heroic strike *(off-GCD)* |
-
-Both specs also run `GenericWarriorStrategy` (`fear sleep sap` → berserker rage 91, `enemy out of
-melee` → reach melee 21) and `WarriorAoeStrategy` (the `medium aoe` rows above).
+The ladders are `InitTriggers` and `getDefaultActions` in `src/Ai/Class/Warrior/Strategy/*.cpp`.
 
 ## Decisions
 

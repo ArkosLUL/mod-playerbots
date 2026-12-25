@@ -5,28 +5,15 @@ live. Engine semantics are in [../engine/action-selection.md](../engine/action-s
 
 ## Current ladders
 
-- **Fire** (`FireMageStrategy`): scorch on improved scorch 19.0, living bomb 18.5, pyroblast on hot
-  streak 18.25 — maintenance first, as the guide ranks it: Hot Streak lasts 10 s and survives 2-3 GCDs,
-  a dropped Living Bomb tick does not come back. Close range: dragon's breath 41.0 on
-  `enemy too close for spell`, blast wave 40.0 on `enemy is close`. Defaults fireball 5.3 / frostbolt
-  5.2 / fire blast 5.1 / shoot 5.0.
-- **Frostfire** (`FrostFireMageStrategy`) inherits Fire's triggers and changes only the defaults:
-  frostfire bolt 5.2 / fire blast 5.1 / shoot 5.0. Every Fire finding applies to it.
-- **Arcane** (`ArcaneMageStrategy`): evocation 29.8 on `arcane evocation`; arcane missiles 15.5
-  on `arcane blast conserve stack and medium mana`, 15.0 on
-  `arcane blast 4 stacks and missile barrage`; defaults arcane blast 5.6 / arcane missiles 5.5 /
-  arcane barrage 5.4 / fire blast 5.3 / frostbolt 5.2 / shoot 5.1.
-- **Shared** (`GenericMageStrategy`): ice block / wards / mana gem / evocation 90.0,
-  mana shield 85.0, frost nova 50.0, remove curse 41.0 / on party 40.0, spellsteal and
-  counterspell-on-healer 40.0, blink back 35.0, invisibility and polymorph 30.0.
-- **Boost**: arcane — presence of mind 29.5 / arcane power 29.0 / icy veins 28.5 / mirror image 28.0;
-  fire — combustion 18.0 / mirror image 17.5; frostfire — combustion 18.0 / icy veins 17.5 / mirror
-  image 17.0; frost — cold snap 28.0 / icy veins 27.5 / mirror image 26.0.
-- **AoE**: fire — firestarter → flamestrike 40.0, living bomb on attackers 39.5, dragon's breath 39.0 /
-  blast wave 38.0 (F6); every spec — flamestrike active → blizzard 24.0, flamestrike 23.0 / blizzard
-  22.0; frost — cone of cold 21.0 on `light aoe`. The Living Bomb spread stands down above 5 attackers
-  so big pulls fall to Flamestrike/Blizzard. Both Living Bomb triggers are `DebuffTrigger`s with a
-  12 s `needLifeTime` (the fuse), so it skips targets that die before the explosion.
+The ladders are `InitTriggers` and `getDefaultActions` in `src/Ai/Class/Mage/Strategy/*.cpp`.
+
+- **Fire** puts maintenance above Pyroblast, as the guide ranks it: Hot Streak lasts 10 s and survives
+  2-3 GCDs, a dropped Living Bomb tick does not come back.
+- **Frostfire** (`FrostFireMageStrategy`) inherits Fire's triggers and changes only the defaults, so
+  every Fire finding applies to it.
+- **AoE**: the Living Bomb spread stands down above 5 attackers so big pulls fall to
+  Flamestrike/Blizzard. Both Living Bomb triggers are `DebuffTrigger`s with a 12 s `needLifeTime` (the
+  fuse), so it skips targets that die before the explosion.
 
 Mage strategies mostly use bare floats; evocation, presence of mind, dragon's breath and blast wave
 use `ACTION_*` constants, so grep both forms.

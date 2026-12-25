@@ -834,7 +834,7 @@ Killing Elders never removes the empower or costs the achievement: the count is 
 
 **Ground Tremor is a raid-wide interrupt, not a knockback.** Alongside its 7599 physical it carries
 `Effect_2 = 68` `SPELL_EFFECT_INTERRUPT_CAST` (`EffectMechanic_2 = 26`) at radius index 28 = **50000 yd**,
-so nothing dodges it, and `DurationIndex 1` makes `ProhibitSpellSchool` a **10s school lockout** on
+so nothing dodges it, and `DurationIndex 1` makes `LockSpellSchool` a **10s school lockout** on
 whoever it cuts. Over 7 volleys, 31 of 37 casts in flight were `SPELL_PREVENTION_TYPE_SILENCE` and got
 cut, and **71% of those never landed a same-school cast in the next 10s**; healers pay it hardest.
 Hunters are exempt: Steady Shot is `PreventionType` PACIFY, which never reaches the lockout branch.
@@ -851,7 +851,7 @@ one compare serves both. A cast that still lands before the Tremor is finished, 
 would cut are dropped. Army of the Dead is exempt ([crowd control](#detonating-lasher-waves)).
 Unlike Ignis, **heals are gated too**: holding a Chain Heal under 2s beats losing Nature for 10, and
 blocked bots fall through to their instants. Stopping first dodges the lockout outright:
-`Spell::EffectInterruptCast` applies `ProhibitSpellSchool` **only if it finds a cast to cut**. Outside
+`Spell::EffectInterruptCast` applies `LockSpellSchool` **only if it finds a cast to cut**. Outside
 hard mode the window is 0 and the gate inert.
 
 **Iron Roots.** Root creatures 33088 / 33168 are selectable, so a trapped bot kills its own root, and the

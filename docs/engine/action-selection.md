@@ -90,19 +90,13 @@ replaces it for every bot in every fight. There is no per-instance override, and
 destination members are non-virtual, so encounter movement is its own node
 ([Mimiron](../raids/ulduar/mimiron.md#two-dodges-fought-over-the-fire)).
 
-**Names are resolved at runtime and fail silently** — see
-[pitfalls.md](pitfalls.md#names-fail-silently-at-runtime).
-
 **A node's prerequisites come from whichever action-node factory `Engine::Init` merges last**:
 strategies merge in name order, and within one a factory added later (a subclass's after its base's)
 wins. `BalanceDruidStrategy`'s `cyclone on cc` and `entangling roots on cc` need `moonkin form`, the
 generic druid nodes `caster form`: read the spec's own factory, and the trace's PREREQ rows, before
 building on a generic node's prerequisite.
 
-Per-raid wiring is four edits: `src/Ai/Raid/RaidStrategyContext.h` (key → strategy),
-`src/Bot/Engine/BuildSharedTriggerContexts.cpp`, `BuildSharedActionContexts.cpp`, and the map →
-key entry in `InstanceStrategyByMap()` (`PlayerbotAI.cpp`), from which `GetInstanceStrategies()`
-derives its list. `ApplyInstanceStrategies` strips every instance strategy, then adds the one
+`ApplyInstanceStrategies` strips every instance strategy, then adds the one
 matching the current map to both the combat and non-combat engines, so its nodes run out of combat
 too; the dead engine gets none. It runs on login (the `PlayerbotAI` constructor,
 `PlayerbotRepository::Load`), every teleport (`HandleTeleportAck`) and every strategy reset
@@ -242,9 +236,6 @@ off the pick.
   success, so a taunt or other cooldown cast not gated on `CanCastSpell` plus the DBC range re-faces
   the bot every tick and leaves it holding an aim it cannot reach
   ([Yogg-Saron](../raids/ulduar/yogg-saron.md#threat-the-redirects-are-fine-the-taunt-budget-does-not-stretch)).
-- `PlayerbotAI::HasSpell` reads the spell map, where a passive talent never lands
-  (`Player::_addTalentAurasAndSpells` only casts its aura): test those with `HasTalent`
-  ([warrior](../classes/warrior.md)'s Improved Slam).
 - There is no cast-while-moving model and no spell queue: any cast-time spell is refused outright
   while moving (see [pitfalls.md](pitfalls.md#a-moving-bot-cannot-cast)), and casts are never clipped
   — the AI yields while `SPELL_STATE_PREPARING`. Deliberate clipping needs an explicit

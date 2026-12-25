@@ -6,22 +6,7 @@ Greater Healing Wave does **not** exist for Shaman in WotLK 3.3.5.
 
 ## Restoration ladder
 
-| Trigger | Actions |
-|---|---|
-| `low health` (self) | stoneclaw totem 41 |
-| `party member to heal out of spell range` | reach party member to heal 40 |
-| `enemy too close for spell` | flee 39 |
-| `party member critical health` | nature's swiftness 58, riptide 36, lesser healing wave 34, healing wave 33, chain heal 32 |
-| `nature's swiftness active` | healing wave on party 56 |
-| `medium group heal setting` | tidal force 36.5, chain heal 35, riptide 34.5 |
-| `group heal setting` | chain heal 28, riptide 27 |
-| `medium mana` | mana tide totem 26.5 |
-| `earth shield on main tank` | earth shield 26 |
-| `party member low health` | riptide 25, chain heal 24.5, healing wave 23.5, lesser healing wave 22.5 |
-| `call of the elements` | 21 |
-| `party member medium health` | riptide 19, chain heal 18, lesser healing wave 17, healing wave 16 |
-| `party member almost full health` | riptide 13, chain heal 12 |
-| `water shield` | 10.5 |
+The ladder is `InitTriggers` in `RestoShamanStrategy.cpp`.
 
 Ordering rationale:
 

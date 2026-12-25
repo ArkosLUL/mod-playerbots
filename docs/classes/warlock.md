@@ -4,7 +4,8 @@ Audit against the wowtbc.gg WotLK guides. Numbered findings marked *Fixed* or *R
 decision; the rest are still live. Engine semantics are in
 [../engine/action-selection.md](../engine/action-selection.md).
 
-Warlock strategy files use bare floats, not `ACTION_*` constants.
+The ladders are `InitTriggers` and `getDefaultActions` in `src/Ai/Class/Warlock/Strategy/*.cpp`.
+They use bare floats, not `ACTION_*` constants.
 
 ## Corruption snapshot — how it actually works on this core
 
@@ -111,11 +112,7 @@ the seated-bot alternative put it on every pull
 
 ## Affliction
 
-Code order: corruption on attacker 19.5, UA on attacker 19.0, corruption 18.0, haunt 17.75, UA 17.5,
-corruption snapshot → corruption resnapshot 16.5, shadow trance → shadow bolt 16.0, drain soul
-execute → drain soul 15.5; life tap glyph 29.5, life tap 5.1, flee 39.0. Defaults: corruption 5.5,
-UA 5.4, haunt 5.3, shadow bolt 5.2, shoot 5.0. Curse of Agony comes from the separate
-`curse of agony` strategy (18.5 on-attacker / 17.0 single).
+Curse of Agony comes from the separate `curse of agony` strategy.
 
 | # | Finding |
 |---|---|
@@ -127,11 +124,6 @@ UA 5.4, haunt 5.3, shadow bolt 5.2, shoot 5.0. Curse of Agony comes from the sep
 
 ## Demonology
 
-Code order: life tap glyph 29.5, metamorphosis 28.5, demonic empowerment 28.0, corruption on attacker
-19.5, immolate on attacker 19.0, decimation → soul fire 18.5, corruption 18.0, immolate 17.5, molten
-core → incinerate 16.5, life tap 5.1, flee 39.0. Defaults: corruption 5.5, immolate 5.4, shadow bolt
-5.3, incinerate 5.2, shoot 5.0.
-
 | # | Finding |
 |---|---|
 | DM1 | *Fixed.* Decimation → Soul Fire sits at 18.5, above the DoT refreshes: its 10 s window spent on Corruption or Immolate dropped the strongest execute button. The trigger needs more than 3 s of Decimation left. |
@@ -142,11 +134,6 @@ core → incinerate 16.5, life tap 5.1, flee 39.0. Defaults: corruption 5.5, imm
 | DM7 | *Fixed* (Destruction too): Immolate recasts once it would run out before a new cast lands (`ImmolateNeedsRefresh`). A spell recast resets the tick timer on this core, so landing earlier loses the tick in progress; waiting for the drop cost 1-4 s per cycle. |
 
 ## Destruction
-
-Code order: flee 39.0, life tap glyph 29.5, immolate 20.0, conflagrate 19.5, chaos bolt 19.0, target
-critical health → shadowburn 18.0, incinerate 17.5, corruption on attacker 5.5, corruption 5.4, life
-tap 5.1. Defaults: immolate 5.9, conflagrate 5.8, chaos bolt 5.7, incinerate 5.6, corruption 5.3,
-shadow bolt 5.2, shoot 5.0.
 
 | # | Finding |
 |---|---|

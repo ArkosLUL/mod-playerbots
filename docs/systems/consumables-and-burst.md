@@ -16,27 +16,13 @@ their own ([below](#the-tank-wait)).
 
 - **This gate**, Custom only, matches the action name
   ([action-selection.md](../engine/action-selection.md#multiplier-semantics)) against
-  `burstCooldownNames`, private to `BurstWindowStrategy.cpp` (table below).
+  `burstCooldownNames`, private to `BurstWindowStrategy.cpp`.
 - **Every per-boss hold** matches the action class through upstream's
   `EncounterHelpers::IsDpsCooldownAction` ([below](#the-per-boss-list)). Never give raid code a list of
   its own, or the gate's.
 
-| Source | Names in the gate's list |
-|---|---|
-| raid-wide / racial / item | `bloodlust`, `heroism`, `berserking`, `blood fury`, `use trinket`, `use tinker`, `offensive potion` |
-| Warrior | `recklessness`, `death wish` |
-| Rogue | `adrenaline rush`, `blade flurry`, `killing spree` |
-| Mage | `arcane power`, `icy veins`, `combustion`, `mirror image`, `presence of mind` |
-| Warlock | `metamorphosis` |
-| Hunter | `rapid fire`, `bestial wrath`, `readiness` |
-| Priest | `shadowfiend`, `power infusion` |
-| Druid | `berserk`, `force of nature` |
-| Paladin | `avenging wrath` |
-| Death Knight | `killing machine`, `army of the dead`, `summon gargoyle`, `hysteria` |
-| Shaman | `fire elemental totem`, `elemental mastery` |
-
-Deliberately **excluded**: `unbreakable armor` and `dancing rune weapon` (tank mitigation) and
-`inner focus` (healer mana). Exemptions inside the multiplier: `use trinket` is the *generic* trinket
+Deliberately **excluded** from the gate's list: `unbreakable armor` and `dancing rune weapon` (tank
+mitigation) and `inner focus` (healer mana). Exemptions inside the multiplier: `use trinket` is the *generic* trinket
 action, so for a healer or off-tank it also covers survival and mana trinkets and is left alone for
 non-DPS; `avenging wrath` and `power infusion` pass untouched for a healer (`IsHeal`), whose window is
 the raid damage, not the pull; `shadowfiend` doubles as a mana return, so it stays available on trash.
@@ -398,12 +384,3 @@ Out-of-combat rezzes keep the unfiltered `"party member to resurrect"`, delibera
 nothing, and a human holding an unclicked soulstone would otherwise never get one. Rebirth has no
 reach prerequisite: `isUseful` already requires range, and the inherited reach follows the
 unfiltered target, so it could walk the druid to a soulstoned corpse.
-
-## Config
-
-| Key | Default | Meaning |
-|---|---|---|
-| `Playerbots.BurstOnBossOnly` | 1 | Grouped bots hold burst for dungeon/world bosses instead of trash |
-| `Playerbots.OffensivePotions` | 1 | Stock and use DPS offensive potions |
-| `Playerbots.LimitGearExpansion` | 1 | Also gates the potion ladder by expansion |
-| `Playerbots.BattleRezBossOnly` | 1 | Rebirth and Reincarnation self-res wait for a boss fight |
