@@ -274,7 +274,8 @@ Unit* AddTankTaunt(PlayerbotAI* botAI, Creature* boss, char const*& spell)
         case CLASS_DRUID:
         case CLASS_WARRIOR:
             spell = bot->getClass() == CLASS_DRUID ? "challenging roar" : "challenging shout";
-            return bot->GetExactDist2d(pick) <= LDW_AREA_TAUNT_REACH && botAI->CanCastSpell(spell, bot) ? bot : nullptr;
+            return bot->GetExactDist2d(pick) <= LDW_AREA_TAUNT_REACH && EncounterHelpers::ReadyAreaShout(bot) ? bot
+                                                                                                              : nullptr;
         default:
             return nullptr;
     }
