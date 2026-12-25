@@ -595,30 +595,46 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
 
     The first six hold 16 of 20 in every design: stable. That settles the two kept Malygos questions (where he is
     released, his threat stop): no change.
-  - **224**, from 17:30 on `f31924e91`: the Lich King r46 25H and 25N, Yogg-Saron r3 with no Keeper and with Freya, Sindragosa
-    r38 25H, and the 25H recordings of the Lich King and Sindragosa. `toc` and `os` rosters go back to tier 15 and 13
-    before the restart; `uld` stays at 16 until Yogg-Saron's rounds can be compared, then back to 14.
-  - Ruby Sanctum pools: 1 to 21 of `rsn` and `rsh`, `rsn22`, `rsn23` and `rsh22` exist, geared and audited; the rest up
-    to 30 only while no raid runs. `eoe10`'s tank is re-geared.
+  - **224**, 17:30 to 18:21 on `f31924e91`, 30 valid pulls each. The first 90 pulls were voided by a freeze of 2.0-2.1 s
+    at 17:39 (another session's compile check on 16 cores beside the raids) and repeated; the readers' figures count them.
+
+    | Boss | Kills | Before | Next step by the scoreboard |
+    |---|---|---|---|
+    | Yogg-Saron r3, no Keeper | 21 of 30 (A 7, B 4, C 10) | 13 of 30 | `fix`: B, Immortal Guardians' melee |
+    | Yogg-Saron r3, Freya | 29 of 30, median 9:44 | 24 of 30 | over the bar (428); `pull` |
+    | Sindragosa r38 25H | 22 of 30, 20 clean (A 9, B 4, C 7), 6:20 | 15, 10 clean | `fix`: B to Cleave, C; then `positions` |
+    | Lich King r46 25H | 0 of 30, median wipe 8:21, best 52% | 5:23-7:19 | `tactics`: the pace kills him at 17:34 |
+    | Lich King r46 25N | 0 of 30, median 10:05, sixth death at 39-43% | 9:55-10:15 | `fix`: Val'kyr drops, 3.0 a pull |
+
+    - Lich King r46 (25H; 25N): deaths on the way into phase two 1.1; 0.1 a pull (were 4.8; 0.3), Soul Shriek hits there
+      1.0; 0.4 (4.2; 3.6), cooldowns kept for the first wave cast on it 106 of 116; 107 of 111: met. Pulls with an Ice
+      Burst there 41 of 54; 17 of 59 (aim one in three): missed at 25H. Raiders killed by a Raging Spirit's first swing
+      14; 33 (aim under 5): missed. Over the edge 10.8; 3.3 a pull, the first wave's Val'kyrs freed 65 of 126; 142 of
+      146. His tank dead with the raid up in 19 of 54; 5 of 59 pulls. Infest killed 566 at 25H.
+    - Sindragosa r38: tank dead from over 60% health 6 deaths in 5 of 30 pulls (was 16 in 12). Out of her sight in the
+      last phase ranged 80%, healers 60%, melee 54% (aims 82, 66). Hand of Sacrifice missed in 14 of 18 pulls that asked
+      for it, `cold healers` 30 of 30, `backlash` 28 of 30, `melee flank` 26 of 30.
+    - Yogg-Saron r3 (no Keeper; Freya): ranged dead before the first tank 0.65; 0.28 a pull (were 2.03; 1.70). Area
+      taunts 1.70 of 2.28; 0.97 of 1.21 asked for. No tank died in 33 of 57;
+      29 of 29 pulls (was 8 of 30; 20 of 30). The Brain was at about 52% as the third trip opened, 436's line.
+  - **225**, from 18:32 on `5f85eeacb`: Halion r2 (25H at 283, 25N at 270), Lady Deathwhisper r25 (25H, 25N), 30 each on
+    Freya, Algalon and Anub'arak for 437, and the Obsidian Sanctum rewrite (Sartharion 25N and 10N, Shadron and
+    Vesperon 5 each) for the session "Raid strategy simplification" (its shared code `c74c460fd` is merged after this build). `uld` rosters are back at tier 14. Then, on the
+    same build and alone on the server, that session's timing window (160 raids, pmon on).
+  - Ruby Sanctum pools: `rsn1`-`rsn26` and `rsh1`-`rsh25` exist, geared and audited; the rest up to 30 only while no raid
+    runs. `eoe10`'s tank is re-geared.
   - Freezes of 4.8, 2.1, 4.6 and 7.0 s at 16:46-16:48, no pull running: `rsn23` was being made and the window's empty
     raid instances were unloading, 1-2 s apart (their Chronicle logs close then). Inside 223 no gap passed 1.3 s.
   - **The raid progression loop is in** (`4f05c7836`, 2026-12-25, the user's "Yes"): new rounds run
     `build-toc-wt/raid-progression-lane.js`. Its first lane, the Lich King r46, went through without a fault.
-  - Merged and in no build yet: Yogg-Saron r3 (no Keeper and Freya, `f31924e91`: the area taunts fire, tanks build
-    threat before the raid hits a Guardian, Army of the Dead under his 10%), the Lich King r46 (433's 1 to 3 with 10,
-    `c887d5b01`), Sindragosa r38 (432 a and b,
-    `e3194dce7`) and the session "Agent-facing docs audit"'s
-    fix for cast targets that already despawned (`cbb0e0175`: every raid's cast, wand and heal target checks). A new
-    crash, or bots that stop dodging or healing in window 224, goes to that session.
-  - Running: Halion r2 (step `fix`: 432 c, the 25H Twilight Realm, needless walks, the lone survivor that kept the
-    wipe from counting), Lady Deathwhisper r25 (step `build`: 431's 10, 3b and 7, and 2a only if its replay on 223's
-    pulls still wins 10 s; phase two is already 219 s, as long as the study promised with 2a).
-  - The refused area taunt (437): fixed on Freya, Algalon, Anub'arak and the three Ruby Sanctum minibosses in branch
-    `rt/area-taunts` (`EncounterHelpers::CastAreaShout`), with 30 pulls each on Freya, Algalon and Anub'arak in window
-    225. Halion's (`HalionAdds.cpp`) goes in after his r2. The class strategies cast the shout through `CanCastSpell`
-    too, so tanks never shout outside these fights; not touched, it would change every raid and dungeon.
-  - Next lanes as one gets free: Yogg-Saron r4 (436, on window 224's pulls), Lord Marrowgar (435, step `build` on the study's plan), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
-    Thorim's bursts, Blood-Queen normal (damage).
+  - Merged for 225: Halion r2 `acf3122c3`, Lady Deathwhisper r25 `5f85eeacb` (all ten places floor checked), the area
+    taunts of 437 `21817d9dd` (`EncounterHelpers::CastAreaShout`; Halion's and Deathwhisper's came with their merges).
+    The class strategies cast the shout through `CanCastSpell` too, so tanks never shout outside these fights; not
+    touched, it would change every raid and dungeon.
+  - `cbb0e0175` (cast targets that already despawned) had its first window, 224: no crash and no stuck bots seen.
+  - Running: Lord Marrowgar r14 (435, step `build`), Yogg-Saron r4 (step `fix`, 436 and design B).
+  - Next lanes as one gets free: the Lich King's next build (433's 4 to 7), Sindragosa r39 (B and C, then the Unchained
+    Magic healers' walks), Malygos' speed kill r5, the Council r23, Algalon, Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
