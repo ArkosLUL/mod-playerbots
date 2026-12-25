@@ -321,7 +321,7 @@ bool IccPutricideStackAction::Execute(Event /*event*/)
 
     if (spot.GetExactDist2d(bot) < STACK_HOLD_YD)
     {
-        if (WalkInFlight())
+        if (bot->isMoving() && !bot->IsOnParabolicSpline())
             bot->StopMoving();
 
         DropWalk();
@@ -397,6 +397,8 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
     Unit* swing = plan.duty == PpAbomDuty::Slash ? plan.target : plan.slash;
     if (swing && abo->GetVictim() != swing && abo->IsAIEnabled)
         abo->AI()->AttackStart(swing);
+    else if (!swing && IsPpAbomBarred(botAI, abo->GetVictim()))
+        abo->AttackStop();
 
     if (plan.walk)
     {

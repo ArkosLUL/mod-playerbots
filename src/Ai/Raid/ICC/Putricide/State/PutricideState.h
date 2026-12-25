@@ -65,6 +65,13 @@ struct Add
     ObjectGuid victim;
     uint8 stacks = 0;
     int32 hitLeftMs = 0;
+    uint32 bornMs = 0;
+};
+
+struct StackCall
+{
+    ObjectGuid victim;
+    std::unordered_set<ObjectGuid> called;
 };
 
 struct Hazard
@@ -81,6 +88,8 @@ struct Stand
     Position spot;
     bool held = false;
     bool parked = false;
+    bool stacked = false;
+    bool walks = false;
     uint32 placeTriedMs = 0;
     uint32 placePicks = 0;
 };
@@ -139,6 +148,7 @@ struct PpState
     uint64 bossLossHp = 0;
     std::vector<Add> oozes;
     std::vector<Add> clouds;
+    std::unordered_map<ObjectGuid, uint32> addBornMs;
     std::unordered_set<ObjectGuid> pickedClouds;
     std::vector<Puddle> puddles;
     std::vector<PpFloor> floor;
@@ -151,7 +161,6 @@ struct PpState
     std::vector<GooOrigin> gooOrigins;
     ObjectGuid abomination;
     uint32 abomEnergy = 0;
-    uint32 abomMaxEnergy = 0;
     std::vector<ObjectGuid> carriers;
     std::unordered_set<ObjectGuid> sick;
     std::unordered_map<ObjectGuid, uint8> mutated;
@@ -160,14 +169,10 @@ struct PpState
     uint32 dutyMs = 0;
     bool dutiesRan = false;
     RaidObs::ObsValue<uint8> spot{"pp.spot"};
-    bool tableLost = false;
     Position spotPos;
     Position tankStand;
     RaidObs::ObsValue<Position> hold{"pp.hold"};
     bool holdArrived = false;
-    Position meleeStand;
-    Position meleeFrom;
-    bool meleeStandSet = false;
     RaidObs::ObsValue<bool> wall{"pp.wall"};
     bool wallLeft = false;
     RaidObs::ObsValue<PpGate> gate{"pp.gate"};
@@ -206,6 +211,7 @@ struct PpState
     std::unordered_map<ObjectGuid, Stand> stands;
     std::vector<Spacer> spacers;
     RaidObs::ObsGuidMap<ObjectGuid> stay{"pp.stay"};
+    std::unordered_map<ObjectGuid, StackCall> calls;
     RaidObs::ObsGuidSet slotHealers{"pp.slotheal"};
     RaidObs::ObsValue<ObjectGuid> rejuver{"pp.rejuv"};
     std::unordered_map<ObjectGuid, KiteRoute> kiteRoutes;

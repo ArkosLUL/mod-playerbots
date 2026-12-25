@@ -14,6 +14,8 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
@@ -1044,10 +1046,21 @@ class Puddles(unittest.TestCase):
                          {PUDDLE: (10000, 70000, (4356.0, 3232.0)), CREATURE | 804: (10000, None, (4380.0, 3200.0)),
                           CREATURE | 805: (40000, None, (4330.0, 3200.0))})
 
-    def test_eats_go_to_the_nearest_live_puddle(self):
+    def test_eats_go_to_the_nearest_live_puddle_in_reach(self):
         trace = load(growing(*self.EATS))
-        self.assertEqual(pp.puddle_eats(trace, pp.puddle_lives(trace)),
-                         {PUDDLE: [41000, 42000, 43000], CREATURE | 804: [80000]})
+        self.assertEqual(pp.puddle_eats(trace, pp.puddle_lives(trace)), {PUDDLE: [41000, 42000, 43000]})
+        self.assertEqual(pp.bite_rows(trace, pp.puddle_lives(trace))[-1], (80000, None))
+
+    def test_a_big_meal_is_eaten_from_13_yards_of_its_middle(self):
+        def ate(yards: float) -> tuple[int, int, int]:
+            near = [rec for rec in growing() if rec["e"] != "snap"] + [
+                riding(10000, (PUDDLE, 4356.0, 3232.0), (CREATURE | 804, 4356.0 + yards, 3232.0)),
+                note(80000, AEGIS, "pp.abom", f"eat {PUDDLE}"),
+                hit(81000, ABOMINATION, 72869, CREATURE | 804, 1000)]
+            return pp.puddle_wear(load([rec for rec in near if rec.get("t") != 80000 or rec.get("txt") != "exit"]))
+
+        self.assertEqual(ate(14.0), (0, 1000, 0))
+        self.assertEqual(ate(15.0), (0, 0, 1000))
 
     def test_stacks_grow_to_fifty_less_the_eats(self):
         self.assertEqual(pp.puddle_stacks(10000, 40000, []), (27, 20, 0))
@@ -1071,7 +1084,8 @@ class Puddles(unittest.TestCase):
             "PUDDLES\n"
             "  estimated: 7 stacks at spawn, +1 every 1.5 s to 50 (none under Tear Gas), 3 off per Eat Ooze at "
             "the puddle nearest the abomination\n"
-            "  3 puddle(s), 1 gone before the pull's end; 129 stack(s) grown, 12 eaten by 4 Eat Ooze cast(s)\n"
+            "  3 puddle(s), 1 gone before the pull's end; 126 stack(s) grown, 9 eaten by 3 Eat Ooze cast(s), 1 more out "
+            "of reach of every puddle\n"
             "  abomination over 96 energy in 100% of its snapshots\n"
             "  live every 30 s, biggest radius:  0:30 2 (12 yd), 1:00 3 (22 yd), 1:30 2 (28 yd), 2:00 2 (28 yd), "
             "2:30 2 (28 yd), 3:00 2 (28 yd), 3:30 2 (28 yd), 4:00 2 (28 yd)\n"
@@ -1096,7 +1110,7 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
             "\n"
-            "    no add at a transition        pass  [no ooze, cloud or experiment cast in the 8.5 s before 35% and, "
+            "    422.1 no third add            pass  [no ooze, cloud or experiment cast in the 8.5 s before 35% and, "
             "on heroic, 80%] 80% clean, 35% clean; pp.gate not written\n"
             "    341 hit him to 83%            n/a   [on heroic, damage dealer bots hitting him in 50%+ of his time at "
             "83-84% with no add up] no snapshot of him at 83-84% with no add up\n"
@@ -1186,11 +1200,27 @@ class Guide(unittest.TestCase):
             "    plague to the ranged          pass  [80%+ of receivers healers or ranged] 100% healers or ranged "
             "of 1: heal 1\n"
             "    soulstoned plague             n/a   [no soulstoned Unbound Plague carrier passes it on] no warlock "
-            "bot dealt a carrier's soulstone\n"))
+            "bot dealt a carrier's soulstone\n"
+            "    422.2 raid by its home point  n/a   [in the heroic transitions, from 5 s in, the living ranged and healer "
+            "bots 60%+ of their time within 14 yd of (4364.6, 3225.6)] no heroic transition\n"
+            "    422.3 ooze hits well shared   FAIL  [25% or less of Ooze Eruptions on 9 players or fewer (4 in a 10-player "
+            "raid), 20% or less of the called sharers not hit] P1 1 of 1 eruption(s) on 9 players or fewer (4 in a "
+            "10-player raid); 0 of 2 called sharer(s) not hit\n"
+            "    422.4 casters keep places     pass  [3 or fewer new places a minute per living ranged or healer bot in "
+            "phases 1-3] 0.0 new place(s) and 350 yd a bot-minute in the phases; 0 death(s) to Unbound Plague in 1 "
+            "pull(s)\n"
+            "    422.5 melee walk less         n/a   [the living melee bots 180 yd a minute or less in phases 2-3 and, on "
+            "heroic, 50%+ of them within 10 yd of the ooze as a transition's first appears] no living melee bot seen from "
+            "phase 2 on\n"
+            "    422.6 he stays until forced   n/a   [he walks 90 yd a minute or less in phase 2 and in phase 3] he never "
+            "came back from 80%\n"
+            "    422.7 saved slime kept small  n/a   [in phase 2, 90%+ of Eat Ooze casts within 16 yd of a slime's middle "
+            "and the saved slime a median 9 yd or less] no phase 2\n"))
 
     def test_gate_names_what_was_up(self):
         self.assertEqual(pp.guide_gate(load(guided())),
-                         ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 3.0 s, he lost 0.0% in it"))
+                         ("FAIL", "80% cloud up, 35% experiment up 4 s after the last cast; pp.gate held 3.0 s, he lost "
+                                  "0.0% in it"))
 
     def test_gate_counts_what_he_lost_while_held(self):
         first = snap(85500, (PUTRICIDE, 4356.6, 3242.8))
@@ -1198,13 +1228,15 @@ class Guide(unittest.TestCase):
         last = snap(87500, (PUTRICIDE, 4356.6, 3242.8))
         last["u"][0][pp.HEALTH] = 81.1
         self.assertEqual(pp.guide_gate(load(guided() + [first, last])),
-                         ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 3.0 s, he lost 0.5% in it"))
+                         ("FAIL", "80% cloud up, 35% experiment up 4 s after the last cast; pp.gate held 3.0 s, he lost "
+                                  "0.5% in it"))
 
     def test_gate_counts_the_energy_hold(self):
         records = [rec for rec in guided() if not (rec.get("k") == "pp.gate" and rec.get("txt") == "3")]
         records += [note(88000, 0, "pp.gate", "4"), note(89500, 0, "pp.gate", "3")]
         self.assertEqual(pp.guide_gate(load(sorted(records, key=lambda rec: rec.get("t", float("-inf"))))),
-                         ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 4.5 s, he lost 0.0% in it"))
+                         ("FAIL", "80% cloud up, 35% experiment up 4 s after the last cast; pp.gate held 4.5 s, he lost "
+                                  "0.0% in it"))
 
     def test_gate_reads_only_35_on_normal(self):
         early = [snap(89500, (CLOUD, 4340.0, 3211.0)), snap(150000, (MEND, 4356.0, 3201.0))]
@@ -1216,7 +1248,8 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_gate(load(pull() + [experiment(89900, triggered=True)])),
                          ("pass", "80% clean, 35% clean; pp.gate not written"))
         self.assertEqual(pp.guide_gate(load(pull() + [experiment(89900)])),
-                         ("FAIL", "80% experiment up, 35% clean; pp.gate not written"))
+                         ("FAIL", "80% experiment up 0 s after the last cast, 35% clean 110 s after the last cast; "
+                                  "pp.gate not written"))
 
     def test_gate_skips_a_step_back_after_plague_heals_him(self):
         records = pull() + [note(210000, BULWARK, "pp.phase", "2"), note(215000, BULWARK, "pp.phase", "3"),
@@ -1325,13 +1358,13 @@ class Guide(unittest.TestCase):
             return snap(when, (PUTRICIDE, x, 3213.0), (ARCANE, x, 3223.0), (PUDDLE, 4399.0, 3231.5))
 
         bare = [rec for rec in pull() if rec["e"] != "snap"]
-        near = [held(9000, 4300.0), held(12000, 4390.0), held(20000, 4395.0)]
+        near = [held(9000, 4300.0), held(12000, 4390.0), held(20000, 4380.0)]
         self.assertEqual(pp.guide_ooze_spawn(load(bare + [snap(1000, (PUTRICIDE, 4300.0, 3213.0)), *near[1:]])),
-                         ("pass", "100% of his time within 12 yd of the ooze's spawn, a median 4 yd off, the ranged and "
+                         ("pass", "100% of his time within 12 yd of the ooze's spawn, a median 9 yd off, the ranged and "
                                   "healers a median 10 yd from him"))
         away = near[1:] + [held(30000, 4360.0), held(40000, 4360.0), held(95000, 4356.0)]
         self.assertEqual(pp.guide_ooze_spawn(load(bare + away + [hit(100000, BULWARK, 0, PUTRICIDE, 1)])),
-                         ("pass", "50% of his time within 12 yd of the ooze's spawn, a median 18 yd off, the ranged and "
+                         ("pass", "50% of his time within 12 yd of the ooze's spawn, a median 16 yd off, the ranged and "
                                   "healers a median 10 yd from him"))
         self.assertEqual(pp.guide_ooze_spawn(load(bare + [*away, held(50000, 4360.0)]))[0], "FAIL")
         self.assertEqual(pp.guide_ooze_spawn(load(pull())), ("n/a", "no slime landed"))
@@ -1965,6 +1998,137 @@ class Guide(unittest.TestCase):
 
     def test_guide_stays_out_of_the_summary(self):
         self.assertNotIn("guide", pp.SUMMARY)
+
+
+class Changes(unittest.TestCase):
+    """The lines numbered 422, each poolable over a window."""
+
+    def test_own_stretches_leave_out_a_kiter_a_rider_and_the_thrown(self):
+        steps = [snap(when, (MEND, 4356.0 + (when - 36000) / 100, 3201.0), (ARCANE, 4356.0, 3200.0))
+                 for when in (36500, 37500, 38500, 39500)]
+        rows = [(gap.part, gap.when, gap.ms, round(gap.yards, 1), gap.row[0])
+                for gap in pp.own_stretches(load(pull() + steps), ("heal",))]
+        self.assertEqual(rows, [("P1", 30500, 600, 7.0, MEND), ("P1", 38500, 1000, 10.0, MEND),
+                                ("P1", 39500, 1000, 10.0, MEND)])
+        bloated = pull() + [snap(71000, (SHIV, 4356.0, 3200.0)), snap(72000, (SHIV, 4366.0, 3200.0))]
+        self.assertEqual(pp.own_stretches(load(bloated), ("melee",)), [])
+        records = pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+                            riding(10000, (SHIV, 4356.0, 3230.0)), riding(11000, (SHIV, 4356.0, 3230.0))]
+        self.assertEqual(pp.own_stretches(load(records), ("melee",)), [])
+
+    def test_the_gate_pools_its_crossings(self):
+        counts = pp.gate_counts(load(guided())) + pp.gate_counts(load(pull())) + pp.gate_counts(load(pull(diff=1)))
+        self.assertEqual(pp.gate_text(counts), "80% 1 of 2, 35% 1 of 3 crossing(s) with an add up or an experiment "
+                                               "landing; held 1 s and 0.0% of his health a pull")
+        self.assertEqual(pp.gate_counts(load(pull()[:6])), {})
+
+    def test_the_raid_stands_by_its_home_point_in_a_heroic_transition(self):
+        def raid(when: int, x: float) -> dict:
+            return snap(when, (ARCANE, 4364.6, 3225.6), (MEND, x, 3225.6), (BULWARK, 4356.6, 3265.6))
+
+        swings = [hit(120000, BULWARK, 0, PUTRICIDE, 1), hit(240000, BULWARK, 0, PUTRICIDE, 1)]
+        back = snap(245000, (PUTRICIDE, 4356.2, 3262.9), (BULWARK, 4356.6, 3265.6), (MEND, 4356.6, 3225.7))
+        back["u"][0][pp.TARGET] = BULWARK
+        records = pull() + swings + [raid(94000, 4384.6), raid(95000, 4394.6), raid(96000, 4384.6), back]
+        counts = pp.home_counts(load(records))
+        self.assertEqual((counts["80%", "ms"], counts["80%", "home"]), (4000, 2000))
+        self.assertEqual(pp.home_text(counts),
+                         "80% 50% of their time within 14 yd of it, ranged / healers 0 / 600 yd a minute; 1.0 of 1.0 "
+                         "healers within 40 yd of his tank in his first 10 s back at 35%")
+        self.assertFalse(pp.home_good(counts))
+        self.assertTrue(pp.home_good(pp.home_counts(load(pull() + swings + [raid(94000, 4370.0), raid(96000, 4370.0)]))))
+        self.assertEqual(pp.home_counts(load(pull(diff=1) + swings + [raid(94000, 4384.6), raid(96000, 4384.6)])), {})
+
+    def test_eruptions_on_few_players_and_late_sharers_count_by_raid_size(self):
+        shared = pull(diff=2) + [hit(36003, SHIV, 72625, OOZE, 7000), hit(36004, BULWARK, 72625, OOZE, 7000)]
+        self.assertEqual(pp.share_counts(load(shared)), {"P1": 1, ("P1", "few"): 0, "called": 2, "late": 0})
+        self.assertTrue(pp.share_good(pp.share_counts(load(shared))))
+        self.assertEqual(pp.share_counts(load(pull(diff=2)))["P1", "few"], 1)
+        late = [rec for rec in shared if not (rec["e"] == "dmg" and rec["d"] == AEGIS)]
+        self.assertEqual(pp.share_text(pp.share_counts(load(late))),
+                         "P1 1 of 1 eruption(s) on 9 players or fewer (4 in a 10-player raid); 1 of 2 called sharer(s) "
+                         "not hit")
+        self.assertFalse(pp.share_good(pp.share_counts(load(late))))
+
+    def test_new_places_a_minute_leave_the_transitions_out(self):
+        steps = [snap(when, (ARCANE, 4356.0, 3200.0)) for when in range(50000, 71000, 1000)]
+        picks = [note(51000, ARCANE, "pp.place", "reach 8 #1"), note(95000, ARCANE, "pp.place", "home 20 #2")]
+        plagued = {"t": 40000, "e": "death", "g": MEND, "killer": PUTRICIDE, "rewind": [[40000, PUTRICIDE, 72856, 9000]]}
+        records = [rec for rec in pull() if rec["e"] != "snap"] + steps + [*picks, plagued]
+        counts = pp.place_counts(load(records))
+        self.assertEqual(pp.place_text(counts), "3.0 new place(s) and 0 yd a bot-minute in the phases (reach 1); 1 "
+                                                "death(s) to Unbound Plague in 1 pull(s)")
+        self.assertTrue(pp.place_good(counts))
+        more = records + [note(60000, ARCANE, "pp.place", "spread 5 #3")]
+        self.assertFalse(pp.place_good(pp.place_counts(load(more))))
+        self.assertEqual(pp.place_counts(load(pull()[:6])), {})
+        frozen = [rec for rec in pull() if rec["e"] != "snap"] + picks
+        self.assertEqual(pp.place_counts(load(frozen)), {})
+
+    def test_melee_walks_slime_time_and_the_wait_for_the_ooze(self):
+        def at(when: int, x: float, *others: tuple[int, float, float]) -> dict:
+            return snap(when, (SHIV, x, 3206.6), *others)
+
+        records = [rec for rec in pull() if rec["e"] != "snap"] + [
+            hit(120000, BULWARK, 0, PUTRICIDE, 1), at(94000, 4375.0), at(95000, 4375.0, (OOZE, 4380.4, 3206.6)),
+            at(130000, 4356.0), at(131000, 4358.0), at(132000, 4360.0, (PUDDLE, 4364.0, 3206.6))]
+        counts = pp.melee_counts(load(records))
+        self.assertEqual(pp.melee_text(counts), "P2 120 yd a minute, 30.0 s a minute in a slime, 1 of 1 within 10 yd of "
+                                                "the ooze as a transition's first appears")
+        self.assertTrue(pp.melee_good(counts))
+        away = [rec if rec["t"] != 95000 else at(95000, 4360.0, (OOZE, 4380.4, 3206.6)) for rec in records[1:]]
+        self.assertFalse(pp.melee_good(pp.melee_counts(load(records[:1] + away))))
+
+    def test_he_stays_until_forced(self):
+        drowned = {"t": 250000, "e": "death", "g": BULWARK, "killer": PUDDLE,
+                   "rewind": [[250000, PUDDLE, 72869, 9000]]}
+        records = [rec for rec in pull() if rec["e"] != "snap"] + [
+            hit(120000, BULWARK, 0, PUTRICIDE, 1), hit(240000, BULWARK, 0, PUTRICIDE, 1), drowned,
+            snap(130000, (PUTRICIDE, 4390.0, 3213.0)), snap(131000, (PUTRICIDE, 4391.0, 3213.0)),
+            note(130500, 0, "pp.hold", "4391.0,3213.0"),
+            snap(241000, (PUTRICIDE, 4356.0, 3262.0)), snap(242000, (PUTRICIDE, 4356.0, 3260.0))]
+        counts = pp.parked_counts(load(records))
+        self.assertEqual(pp.parked_text(counts), "P2 60 yd and 60.0 new spot(s) a minute, P3 120 yd and 0.0 new spot(s) a "
+                                                 "minute; 1 tank(s) or melee dead to a slime in phase 3")
+        self.assertFalse(pp.parked_good(counts))
+        self.assertTrue(pp.parked_good(pp.parked_counts(load([rec for rec in records if rec.get("t") != 242000]))))
+
+    def test_the_saved_slime_is_kept_small_in_phase_two(self):
+        def abom(when: int, x: float) -> dict:
+            row = snap(when, (ABOMINATION, x, 3230.0), (PUDDLE, 4356.0, 3232.0))
+            row["u"][0][12] = pp.ENERGY
+            return row
+
+        base = [rec for rec in pull() if rec["e"] != "snap"] + [
+            {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+            hit(120000, BULWARK, 0, PUTRICIDE, 1), note(116000, 0, "pp.reserve", str(PUDDLE)), abom(115000, 4356.0),
+            cast(119000, ABOMINATION, 72527)]
+        near = base + [cast(when, ABOMINATION, 72527) for when in (121000, 122000)] + [abom(123000, 4356.0)]
+        self.assertEqual(pp.slime_counts(load(near)), {"bites": 2, "reached": 2, ("yards", 4): 1})
+        line = next(row for row in pp.guide_rows(load(near)) if row[0] == pp.SAVED_SLIME.name)
+        self.assertEqual(line[2:], ("pass", "100% of 2 bite(s) in phase 2 reached a slime; the saved one a median 4 yd"))
+        far = base + [abom(120500, 4376.0), cast(121000, ABOMINATION, 72527), abom(180000, 4376.0)]
+        line = next(row for row in pp.guide_rows(load(far)) if row[0] == pp.SAVED_SLIME.name)
+        self.assertEqual(line[2:], ("FAIL", "0% of 1 bite(s) in phase 2 reached a slime; the saved one a median 6 yd"))
+
+    def test_a_window_pools_the_pulls_its_reports_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            names = [f"631_{index}_professor-putricide_{index}.ndjson" for index in (1, 2, 3)]
+            for name, diff in zip(names, (3, 3, 1)):
+                (root / name).write_text("".join(json.dumps(rec) + "\n" for rec in pull(diff=diff)), encoding="utf-8")
+            (root / names[2]).unlink()
+            report = root / "w1.md"
+            report.write_text("".join(f"| {index} | x ({comp}) | {name} |\n"
+                                      for index, (comp, name) in enumerate(zip("ABA", names))), encoding="utf-8")
+            with mock.patch.object(pp, "ProcessPoolExecutor", ThreadPoolExecutor):
+                out = printed(pp.show_window, ["--window", "--traces", folder, str(report)])
+        self.assertIn("2 of 3 pulls read\n\n  25H: 2 pull(s)\n    --guide fails  ", out)
+        self.assertIn("abomination rides 2/2", out)
+        self.assertIn("\n  25H A: 1 pull(s)\n", out)
+        self.assertIn("\n  25H B: 1 pull(s)\n", out)
+        for pool in pp.POOLS:
+            self.assertEqual(out.count(f"    {pool.name}  "), 3)
 
 
 class EveryView(unittest.TestCase):

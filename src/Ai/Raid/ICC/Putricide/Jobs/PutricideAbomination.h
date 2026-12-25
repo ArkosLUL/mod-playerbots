@@ -47,6 +47,7 @@ void UpdateEating(PpState& st);
 
 bool IsPpDriver(PlayerbotAI* botAI);
 bool IsPpDriving(PlayerbotAI* botAI);
+bool IsPpAbomBarred(PlayerbotAI* botAI, Unit* victim);
 bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan);
 char const* PpAbomDutyName(PpAbomDuty duty);
 }

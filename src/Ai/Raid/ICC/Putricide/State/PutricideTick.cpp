@@ -153,7 +153,6 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     st.sinceAppMs = -1;
     st.abomination.Clear();
     st.abomEnergy = 0;
-    st.abomMaxEnergy = 0;
 
     uint32 const adhesive = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_ADHESIVE, boss);
     uint32 const bloat = sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_GASEOUS_BLOAT, boss);
@@ -189,16 +188,23 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 
     std::vector<Creature*> const oozes = IccGetCreaturesByEntries(boss, {NPC_PP_VOLATILE_OOZE}, SCAN_RANGE);
     std::vector<Creature*> const clouds = IccGetCreaturesByEntries(boss, {NPC_PP_GAS_CLOUD}, SCAN_RANGE);
+    std::unordered_map<ObjectGuid, uint32> addBornMs;
+    auto const bornMs = [&](ObjectGuid guid)
+    {
+        auto const seen = st.addBornMs.find(guid);
+        return addBornMs[guid] = seen != st.addBornMs.end() ? seen->second : now;
+    };
     for (Creature* ooze : oozes)
     {
         auto const hit = victims.find(ooze->GetGUID());
-        st.oozes.push_back({ooze->GetGUID(), hit != victims.end() ? hit->second.first : ObjectGuid::Empty, 0});
+        ObjectGuid const victim = hit != victims.end() ? hit->second.first : ObjectGuid::Empty;
+        st.oozes.push_back({ooze->GetGUID(), victim, 0, 0, bornMs(ooze->GetGUID())});
     }
 
     for (Creature* cloud : clouds)
     {
         auto const hit = victims.find(cloud->GetGUID());
-        Add add{cloud->GetGUID(), ObjectGuid::Empty, 0};
+        Add add{cloud->GetGUID(), ObjectGuid::Empty, 0, 0, bornMs(cloud->GetGUID())};
         if (hit != victims.end())
         {
             add.victim = hit->second.first;
@@ -210,6 +216,7 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 
         st.clouds.push_back(add);
     }
+    st.addBornMs = std::move(addBornMs);
 
     for (auto route = st.kiteRoutes.begin(); route != st.kiteRoutes.end();)
         route = IsVictimOf(st.clouds, route->first) ? std::next(route) : st.kiteRoutes.erase(route);
@@ -226,16 +233,16 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     for (Creature* puddle : IccGetCreaturesByEntries(boss, {NPC_PP_PUDDLE}, SCAN_RANGE))
     {
         auto const seen = st.puddleBornMs.find(puddle->GetGUID());
-        uint32 const bornMs = seen != st.puddleBornMs.end() ? seen->second : now;
+        uint32 const landedMs = seen != st.puddleBornMs.end() ? seen->second : now;
         if (seen == st.puddleBornMs.end())
         {
             st.pairLandedMs = now;
             st.firstPairMs = st.firstPairMs ? st.firstPairMs : now;
         }
 
-        puddleBornMs[puddle->GetGUID()] = bornMs;
+        puddleBornMs[puddle->GetGUID()] = landedMs;
         st.puddles.push_back(
-            {puddle->GetGUID(), puddle->GetPosition(), PP_PUDDLE_SCALE_RADIUS * puddle->GetObjectScale(), bornMs});
+            {puddle->GetGUID(), puddle->GetPosition(), PP_PUDDLE_SCALE_RADIUS * puddle->GetObjectScale(), landedMs});
     }
     st.puddleBornMs = std::move(puddleBornMs);
 
@@ -277,7 +284,6 @@ void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
     {
         st.abomination = abo->GetGUID();
         st.abomEnergy = abo->GetPower(POWER_ENERGY);
-        st.abomMaxEnergy = abo->GetMaxPower(POWER_ENERGY);
     }
 }
 
@@ -403,6 +409,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdatePpFloor(st, now);
     UpdateSpot(st, boss, now);
     UpdateSlotHealers(st, members);
+    UpdateStackCalls(st, members);
     UpdateSpacers(st, members);
     UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);

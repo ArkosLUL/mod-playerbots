@@ -35,7 +35,7 @@ namespace
 constexpr float DRINK_REACH = 2.0f;
 constexpr float SPIT_RANGE = 45.0f;
 constexpr float EAT_INSIDE = 1.5f;
-constexpr uint32 EAT_ENERGY = 4;
+constexpr float EAT_REACH = 13.0f;
 constexpr uint32 PAIR_SPREAD_MS = 6000;
 constexpr uint32 RISE_WAIT_MS = 3000;
 constexpr float DRIVE_CLEAR = 1.0f;
@@ -48,7 +48,6 @@ constexpr float RESERVE_WALL = 8.0f;
 constexpr float RESERVE_TABLE_CLEAR = 20.0f;
 constexpr float RESERVE_LEFTOVER = 5.0f;
 constexpr float RESERVE_BITE = 7.5f;
-constexpr float RESERVE_MAX = 20.0f;
 constexpr float HALF_STACK = 0.25f;
 constexpr uint32 RESERVE_SETTLE_MS = 1500;
 
@@ -64,11 +63,7 @@ bool FinishingReserve(PpState const& st)
 
 bool Edible(PpState const& st, Puddle const& puddle)
 {
-    if (puddle.guid != st.reserve.Get() || FinishingReserve(st) || puddle.radius > RESERVE_MAX)
-        return true;
-
-    bool const overflows = !st.abomination.IsEmpty() && st.abomEnergy + EAT_ENERGY > st.abomMaxEnergy;
-    return st.reserveEating && !overflows;
+    return puddle.guid != st.reserve.Get() || FinishingReserve(st) || st.reserveEating;
 }
 
 bool ReserveFits(PpState const& st, Puddle const& puddle)
@@ -373,6 +368,13 @@ bool IsPpDriver(PlayerbotAI* botAI)
 
 bool IsPpDriving(PlayerbotAI* botAI) { return IsPpLive(botAI) && RiddenAbomination(botAI->GetBot()); }
 
+bool IsPpAbomBarred(PlayerbotAI* botAI, Unit* victim)
+{
+    Creature* boss = nullptr;
+    PpState const* st = LiveState(botAI, &boss);
+    return st && victim == boss && IsPpGateHolding(*st);
+}
+
 bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
 {
     Creature* boss = nullptr;
@@ -497,7 +499,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
             break;
 
         uint32 const eatId = context->GetValue<uint32>("vehicle spell id", "Eat Ooze")->Get();
-        float const inside = std::max(1.0f, puddle.radius - EAT_INSIDE);
+        float const inside = std::clamp(puddle.radius - EAT_INSIDE, 1.0f, EAT_REACH);
         Position const here = abo->GetPosition();
         float const reach = target ? std::max(1.0f, abo->GetMeleeRange(target) - SLASH_INSIDE) : 0.0f;
         Position byTarget;
@@ -528,7 +530,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     }
 
     if (!target)
-        return LeavePuddles(*st, abo, plan);
+        return LeavePuddles(*st, abo, plan) || IsPpAbomBarred(botAI, abo->GetVictim());
 
     Position const here = abo->GetPosition();
     bool const inReach = abo->IsWithinMeleeRange(target);

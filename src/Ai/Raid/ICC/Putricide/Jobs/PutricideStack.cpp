@@ -9,6 +9,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <tuple>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
@@ -50,6 +53,12 @@ constexpr float BLINK_OFFSETS[] = {0.0f,       PI_F / 8.0f,         -PI_F / 8.0f
                                    -PI_F / 4.0f, 3.0f * PI_F / 8.0f, -3.0f * PI_F / 8.0f, PI_F / 2.0f,
                                    -PI_F / 2.0f};
 constexpr float CIRCLE_GAIN = 10.0f;
+constexpr size_t SHARERS = 12;
+constexpr float SHARE_KEEP = 9.0f;
+constexpr float SHARE_STOP = 8.0f;
+constexpr float ERUPTION_GAP = 5.0f;
+constexpr float SEARCH_SECS = 1.0f;
+constexpr float CALL_DELAY_SECS = 0.3f;
 constexpr size_t SLOT_HEALERS = 2;
 constexpr uint32 SPELL_SPIRIT_OF_REDEMPTION = 27827;
 }
@@ -114,12 +123,102 @@ void UpdateSlotHealers(PpState& st, std::vector<Player*> const& members)
             st.slotHealers.insert(member->GetGUID());
 }
 
+namespace
+{
+bool Shares(PpState const& st, Player* victim, Creature* ooze, Position const& at, float within)
+{
+    float const gap = victim->GetExactDist2d(ooze);
+    float const lead = gap > 0.1f ? std::min(ERUPTION_GAP, gap) / gap : 0.0f;
+    Position const erupts(victim->GetPositionX() + (ooze->GetPositionX() - victim->GetPositionX()) * lead,
+                          victim->GetPositionY() + (ooze->GetPositionY() - victim->GetPositionY()) * lead,
+                          victim->GetPositionZ());
+    float const off = victim->GetExactDist2d(at);
+    return off <= within && erupts.GetExactDist2d(at) <= within && (off >= PP_CARRIER_CLEAR || !IsCarrier(st, victim));
+}
+
+bool SharesHere(PpState const& st, Player* bot, Player* victim)
+{
+    float const within = bot->isMoving() ? SHARE_STOP : SHARE_KEEP;
+    for (Add const& add : st.oozes)
+        if (add.victim == victim->GetGUID())
+            if (Creature* ooze = bot->GetMap()->GetCreature(add.guid))
+                if (Shares(st, victim, ooze, bot->GetPosition(), within))
+                    return true;
+
+    return false;
+}
+
+StackCall CallSharers(PpState const& st, std::vector<Player*> const& members, Player* victim, Creature* ooze,
+                      StackCall const* before)
+{
+    StackCall call{victim->GetGUID(), {}};
+    size_t sharers = 0;
+    std::vector<std::pair<float, Player*>> away;
+    float const secs = std::max(0.0f, victim->GetExactDist2d(ooze) - ERUPTION_GAP) /
+                           std::max(1.0f, ooze->GetSpeed(MOVE_RUN)) + SEARCH_SECS;
+    for (Player* member : members)
+    {
+        ObjectGuid const guid = member->GetGUID();
+        if (member == victim || !member->IsAlive() || RiddenAbomination(member) || IsVictimOf(st.clouds, guid))
+            continue;
+
+        bool const free = StackRole(st, member) && !IsVictimOf(st.oozes, guid);
+        bool const there = Shares(st, victim, ooze, member->GetPosition(), SHARE_KEEP);
+        if (there || (free && before && before->called.count(guid)))
+        {
+            ++sharers;
+            if (free)
+                call.called.insert(guid);
+
+            continue;
+        }
+
+        float const run = std::max(0.0f, member->GetExactDist2d(victim) - SHARE_STOP);
+        if (free && run / std::max(1.0f, member->GetSpeed(MOVE_RUN)) + CALL_DELAY_SECS <= secs)
+            away.emplace_back(run, member);
+    }
+
+    std::sort(away.begin(), away.end(), [](auto const& a, auto const& b)
+              { return std::make_tuple(a.first, a.second->GetGUID()) < std::make_tuple(b.first, b.second->GetGUID()); });
+    for (auto const& [run, member] : away)
+        if (sharers < SHARERS)
+        {
+            ++sharers;
+            call.called.insert(member->GetGUID());
+        }
+
+    return call;
+}
+}
+
+void UpdateStackCalls(PpState& st, std::vector<Player*> const& members)
+{
+    std::unordered_map<ObjectGuid, StackCall> calls;
+    for (Add const& add : st.oozes)
+    {
+        auto const victim = std::find_if(members.begin(), members.end(),
+                                         [&add](Player* member) { return member->GetGUID() == add.victim; });
+        if (add.victim.IsEmpty() || victim == members.end() || !(*victim)->IsAlive())
+            continue;
+
+        Creature* ooze = (*victim)->GetMap()->GetCreature(add.guid);
+        if (!ooze || !ooze->IsAlive())
+            continue;
+
+        auto const held = st.calls.find(add.guid);
+        bool const same = held != st.calls.end() && held->second.victim == add.victim;
+        calls[add.guid] = CallSharers(st, members, *victim, ooze, same ? &held->second : nullptr);
+    }
+
+    st.calls = std::move(calls);
+}
+
 Player* StackVictim(PpState const& st, Player* bot)
 {
     Player* pick = nullptr;
-    for (Add const& ooze : st.oozes)
+    for (auto const& [ooze, call] : st.calls)
     {
-        Player* victim = MemberOf(bot, ooze.victim);
+        Player* victim = call.called.count(bot->GetGUID()) ? MemberOf(bot, call.victim) : nullptr;
         if (victim && (!pick || victim->GetExactDist2d(bot) < pick->GetExactDist2d(bot)))
             pick = victim;
     }
@@ -137,7 +236,8 @@ void UpdateStay(PpState& st, Player* bot)
 {
     ObjectGuid const guid = bot->GetGUID();
     bool const role = StackRole(st, bot);
-    if (Player* victim = role ? StackVictim(st, bot) : nullptr)
+    Player* victim = !role ? nullptr : IsVictimOf(st.oozes, guid) ? bot : StackVictim(st, bot);
+    if (victim)
     {
         for (Add const& ooze : st.oozes)
             if (ooze.victim == victim->GetGUID())
@@ -293,7 +393,8 @@ Position OozeStackPoint(Player* bot, Player* victim, StackHazards const& hazards
     float const dy = toTable > 0.01f ? (ICC_PP_TABLE.GetPositionY() - victim->GetPositionY()) / toTable : 1.0f;
     Position const base(victim->GetPositionX() + dx * STACK_OFFSET, victim->GetPositionY() + dy * STACK_OFFSET,
                         victim->GetPositionZ());
-    if (!Covered(hazards.landing, base, STACK_CLEAR) && !Covered(hazards.ahead, base, STACK_CLEAR))
+    if (!Covered(hazards.landing, base, STACK_CLEAR) && !Covered(hazards.ahead, base, STACK_CLEAR) &&
+        !Covered(hazards.puddles, base, 0.0f))
         return base;
 
     std::vector<Position> ring;
@@ -354,6 +455,15 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
         return false;
 
     Player* victim = StackVictim(*st, bot);
+    StackHazards const hazards = StackHazardsNow(*st);
+    Position const here = bot->GetPosition();
+    bool const shares = SharesHere(*st, bot, victim) && !Covered(hazards.landing, here, 0.0f);
+    if (shares && !Covered(hazards.puddles, here, 0.0f))
+    {
+        spot = here;
+        return bot->isMoving();
+    }
+
     if (IsCarrier(*st, victim))
     {
         Creature* ooze = nullptr;
@@ -388,11 +498,10 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
         return true;
     }
 
-    StackHazards const hazards = StackHazardsNow(*st);
     Position const at = OozeStackPoint(bot, victim, hazards);
-    Position const here = bot->GetPosition();
     bool const stepsOut = Covered(hazards.landing, here, 0.0f) && !Covered(hazards.landing, at, 0.0f);
-    if (bot->GetExactDist2d(at) <= STACK_PARK && !stepsOut)
+    bool const wetToo = shares && (Covered(hazards.landing, at, 0.0f) || Covered(hazards.puddles, at, 0.0f));
+    if (wetToo || (bot->GetExactDist2d(at) <= STACK_PARK && !stepsOut))
         return false;
 
     spot = at;
