@@ -11,14 +11,17 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingControl.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingSaves.h"
+#include "LichKingStands.h"
 #include "LichKingWalks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
@@ -86,6 +89,26 @@ void AddReaperTick(PredictiveHealing::Fight& fight, Player* tank, Creature* boss
     fight.casts.push_back({tank->GetGUID(), {boss->GetGUID(), inMs, hit - absorbed, false}});
 }
 
+void AddShockwaves(PredictiveHealing::Fight& fight, LkState const& st, Player* bot)
+{
+    for (AddInfo const& add : st.adds)
+    {
+        Creature* unit = add.entry == NPC_LK_SHAMBLING_HORROR ? CreatureOf(bot, add.guid) : nullptr;
+        Unit* victim = unit && Shockwaving(unit) ? unit->GetVictim() : nullptr;
+        Spell* cast = victim ? LkStunnableCast(unit) : nullptr;
+        if (!cast)
+            continue;
+
+        uint32 const inMs = static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0));
+        for (Player* tank : fight.tanks)
+            if (tank == victim ||
+                InShockwave(unit->GetPosition(), victim->GetPosition(), tank->GetPosition()))
+                fight.casts.push_back(
+                    {tank->GetGUID(),
+                     {unit->GetGUID(), inMs, PredictiveHealing::CastHitSize(unit, tank, cast->GetSpellInfo())}});
+    }
+}
+
 bool RunsOnly(Player* healer)
 {
     Position spot;
@@ -140,6 +163,7 @@ void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
     for (Player* tank : fight.tanks)
         AddReaperTick(fight, tank, boss);
 
+    AddShockwaves(fight, st, bot);
     for (Player* healer : LkHealerOrder(fight.members))
         fight.healers.push_back({healer, HealsTanks(st, healer) && !IsLkLateWalkDue(GET_PLAYERBOT_AI(healer))});
 

@@ -30,8 +30,6 @@ namespace
 {
 constexpr float LATER_SWING_SHARE = 0.6f;
 constexpr float BREATH_CONE_DEG = 24.0f;
-constexpr float RESIST_SPREAD = 0.2f;
-constexpr float RESIST_STEPS = 10.0f;
 
 uint8 AheadRank(Player* healer)
 {
@@ -105,26 +103,6 @@ float BreathArc(SpellInfo const* breath)
     return (cone ? static_cast<float>(cone->cone_degrees) : BREATH_CONE_DEG) * static_cast<float>(M_PI) / 180.0f;
 }
 
-uint32 MostBreath(Creature* boss, Player* tank, SpellInfo const* breath)
-{
-    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
-    {
-        SpellEffectInfo const& effect = breath->Effects[i];
-        if (effect.Effect != SPELL_EFFECT_SCHOOL_DAMAGE)
-            continue;
-
-        uint32 const most = static_cast<uint32>(std::max(effect.BasePoints + effect.DieSides, 0));
-        uint32 const done = boss->SpellDamageBonusDone(tank, breath, most, SPELL_DIRECT_DAMAGE, i);
-        float const taken =
-            static_cast<float>(tank->SpellDamageBonusTaken(boss, breath, done, SPELL_DIRECT_DAMAGE));
-        float const resist = Unit::GetEffectiveResistChance(boss, breath->GetSchoolMask(), tank);
-        float const least = std::max(std::floor((resist - RESIST_SPREAD) * RESIST_STEPS) + 1.0f, 0.0f) / RESIST_STEPS;
-        return static_cast<uint32>(taken * (1.0f - least));
-    }
-
-    return 0;
-}
-
 void AddBreath(PredictiveHealing::Fight& fight, Creature* boss)
 {
     Spell* cast = BreathCast(boss);
@@ -132,7 +110,9 @@ void AddBreath(PredictiveHealing::Fight& fight, Creature* boss)
     bool const noted = RaidObs::Active();
     for (Player* tank : fight.tanks)
     {
-        uint32 const size = cast && boss->HasInArc(arc, tank) ? MostBreath(boss, tank, cast->GetSpellInfo()) : 0;
+        uint32 const size = cast && boss->HasInArc(arc, tank)
+                                ? PredictiveHealing::CastHitSize(boss, tank, cast->GetSpellInfo())
+                                : 0;
         if (size)
             fight.casts.push_back(
                 {tank->GetGUID(),

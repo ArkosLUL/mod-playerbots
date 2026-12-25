@@ -7,6 +7,7 @@
 #include "RaidPredictiveHealing.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -36,6 +37,8 @@ namespace
 constexpr uint32 PREDICT_MS = 50;
 constexpr uint32 FORECAST_MS = 3500;
 constexpr float HIT_REACH = 3.0f;
+constexpr float RESIST_SPREAD = 0.2f;
+constexpr float RESIST_STEPS = 10.0f;
 
 constexpr uint32 AHEAD_LAND_MS = 300;
 constexpr uint32 AHEAD_LATER_MS = 200;
@@ -719,6 +722,31 @@ bool BeaconCopies(Player* healer, Player* healed, Player* tank)
 {
     return HoldsBeacon(healer, tank) && healed->HasAura(SPELL_LIGHTS_BEACON, tank->GetGUID()) &&
            healer->IsWithinCombatRange(tank, BEACON_RANGE) && healer->IsWithinLOSInMap(tank);
+}
+
+uint32 CastHitSize(Creature* caster, Player* tank, SpellInfo const* info)
+{
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+    {
+        SpellEffectInfo const& effect = info->Effects[i];
+        if (effect.Effect == SPELL_EFFECT_WEAPON_PERCENT_DAMAGE)
+            return static_cast<uint32>(SwingSize(caster, tank, BASE_ATTACK) * effect.CalcValue(caster) / 100.0f);
+
+        if (effect.Effect != SPELL_EFFECT_SCHOOL_DAMAGE)
+            continue;
+
+        uint32 const most = static_cast<uint32>(std::max(effect.BasePoints + effect.DieSides, 0));
+        uint32 const done = caster->SpellDamageBonusDone(tank, info, most, SPELL_DIRECT_DAMAGE, i);
+        uint32 const taken = tank->SpellDamageBonusTaken(caster, info, done, SPELL_DIRECT_DAMAGE);
+        if (Unit::IsDamageReducedByArmor(info->GetSchoolMask(), info))
+            return Unit::CalcArmorReducedDamage(caster, tank, taken, info);
+
+        float const resist = Unit::GetEffectiveResistChance(caster, info->GetSchoolMask(), tank);
+        float const least = std::max(std::floor((resist - RESIST_SPREAD) * RESIST_STEPS) + 1.0f, 0.0f) / RESIST_STEPS;
+        return static_cast<uint32>(static_cast<float>(taken) * (1.0f - least));
+    }
+
+    return 0;
 }
 
 bool BeginRun(Prediction& prediction, uint32 now)
