@@ -1103,7 +1103,8 @@ are in [raid-mechanics-lessons.md](raid-mechanics-lessons.md#range-and-reach).
   `HealthModifier` gives, and the Guardians scaled with her — the difference between an eight- and a
   ten-kill phase. Anything that turns a boss's health into a count — adds to kill, casts to survive, a
   burn window — takes it from the trace's `unit` row (`mhp`), never from the DB, and never from a
-  figure another doc quotes without saying which it came from.
+  figure another doc quotes without saying which it came from. A boss's summons get its modifier too;
+  `DungeonScale.SummonsMatchSummonerLevel`, on by default in the module, also raises them to its level.
 - **It rescales mid-fight.** Any map-data change — the player count, or the rounded average creature
   level as summons spawn — re-runs mod-dungeon-scale's `ModifyCreatureAttributes` on every creature in
   the map: it sets the max to the aura-free base, scales current health against the old aura-inflated
