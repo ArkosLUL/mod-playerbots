@@ -22,7 +22,7 @@ count. I report the real number, also if it is missed, and don't squeeze code to
 | Other OS work | None planned by the user, so the old code stays as it is |
 | Branch | `rt/os-rebuild` in a worktree under `build-toc-wt/`, commits there |
 | Merge | Before the test pulls, after checks and review, on the user's go, as one merge commit that one revert undoes. `tools/raidtest/build.sh` builds the main checkout, so the server cannot run an unmerged branch |
-| Old results to compare with | The recorded ones and window 220 (25-man). No extra pulls of the old code for play |
+| Old results to compare with | The recorded ones and window 222 (25-man; planned for 220). No extra pulls of the old code for play |
 | Good enough | 25-man at least 27 of 30 kills and median kill at most 4:15; 10-man at least 14 of 30; every solo drake pull a kill. If missed: find the cause and fix it; no cause found, ask about a revert |
 | Server time | 10 raids with `pmon` on before the merge and 10 after, each on the user's go. The OS share must not rise |
 | Code that needs a real player | Checked by reading only |
@@ -32,7 +32,12 @@ count. I report the real number, also if it is missed, and don't squeeze code to
 
 ## Status
 
-Steps 1 to 8 are done on `rt/os-rebuild`; next is step 9. The new code is 5,807 lines in 46 files (old:
+Steps 1 to 8 are done on `rt/os-rebuild`. The user said yes to step 9's 10 timing raids and to the merge
+(2026-12-25). Window 220 pulled no Sartharion; his 30 pulls on the old code (round 6) moved to window 222.
+So the order is: window 222, the 10 timing raids on that same build (`_pmon/os-jobs.json` into
+`_pmon/os-before`, the same ten pools again after the merge into `_pmon/os-after`), the merge with
+`tools/raidtest/merge-lane.sh`, then window 223 with Sartharion on the new code. The polish loop session
+knows. The new code is 5,807 lines in 46 files (old:
 8,797 in 81), so the 5,000 limit is missed. About 690 of those lines are licence headers, includes and
 guards, 960 are blank.
 
@@ -172,7 +177,7 @@ The only extra agent is the reviewer in step 7.
 
 | Fight | Pulls | Old code |
 |---|---|---|
-| Sartharion, 3 drakes, 25-man | 30 | 27 to 30 kills of 30, median kill 4:00; window 220 adds round 6 |
+| Sartharion, 3 drakes, 25-man | 30 | 27 to 30 kills of 30, median kill 4:00; window 222 adds round 6 |
 | Sartharion, 3 drakes, 10-man | 30 | 14 to 18 kills of 30 in the last builds (2026-12-05), one earlier build 23 |
 | Each solo drake, 25-man and 10-man | 10 each | every pull a clean kill (2026-11-29) |
 
