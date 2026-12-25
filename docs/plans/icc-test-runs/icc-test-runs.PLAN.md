@@ -489,18 +489,11 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   lanes were each green on their own, their merges were not checked together.
 - Not started: the three lanes of 421 (Putricide r39 with Festergut r15, XT-002 r15 with
   Assembly of Iron r13, Sartharion r6 with Malygos r4), and Putricide's seven changes (422).
-  The lanes of 421 wait for fixes to the shared prediction (2026-12-25, the user: "we need to
-  make it properly", for an upstream PR). Measured over 103 pulls with it and 150 before:
-  it works, but (1) a second healer answers a hit another's heal lands just after
-  (`PlanAhead`: a gain later than the hit does not count), (2) `FollowAheads` takes a later
-  cast of the same spell for the early one (20 heals cancelled wrongly), (3) a spike answer
-  may break a heal on a dying raid member (`OptionFor`), (4) Thorim's Lightning Charge and
-  the Shamblings' Shockwave are not forecast, (5) the Lich King's discipline priest heals
-  ahead before paladins and druids and casts 24% fewer shields, (6) copies of Beacon of Light
-  that cannot land count (about 5%). 1-5 and a comparison with it on and off on one build
-  are proposed to the user, no answer yet.
-- Built after the four questions: Sindragosa r36 (423). Being built: the Lich King r44 (423)
-  and Putricide r39 (422).
+  Started 2026-12-25 beside the fixes to the shared prediction (424, `rt/predict-fix` in
+  `rt-polish-thorim`: Thorim r74, the Lich King r45): XT-002 with the Assembly, and Sartharion
+  with Malygos. Putricide's phase three and Festergut follow once r39 (422) is merged.
+- Merged 2026-12-25: Sindragosa r36 `4b4da1b6c` and the Lich King r44 `b3823b9de` (423). Being
+  built: Putricide r39 (422).
 - Then window 219 on everything above, some in lower gear (421), and again on what window
   218 could not judge, with the 25H recordings (408); Ruby Sanctum's first 8 jobs join it
   (423, [rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); its rosters are made first, by its
@@ -4360,6 +4353,15 @@ proposal of the study is agreed.
     - Sindragosa (r36, every size): the holy paladin keeps Beacon of Light on the tank she is
       hitting, moved at each swap, as for the Lich King.
     - Ruby Sanctum's first 8 jobs join window 219, and the raid gets rounds beyond it.
+424. **The shared prediction made ready for an upstream PR** (2026-12-25, the user: "I will make
+    a PR with this model in the future so we need to make it properly", then "Fix all five, run
+    comparison in the next window"), [g-predict.PLAN.md](g-predict.PLAN.md) part 4. Shared: one
+    healer a hit, the cast followed and not its spell, a dying raider's heal never broken for a
+    spike, Beacon of Light copies only where they land. Bosses: Thorim's Lightning Charge and
+    the Shamblings' Shockwave forecast, the Lich King's discipline priest heals ahead last.
+    The comparison: window 219's build, with `Playerbots.RaidPredictiveHealing` on and then off,
+    30 pulls each of Thorim's hard mode and the Lich King 25H, both halves at the same number
+    of raids and with nothing else running; the switch goes before the PR.
 
 ## Facts
 

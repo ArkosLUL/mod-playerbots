@@ -1,6 +1,6 @@
 # Lane: predictive tank healing for every raid boss
 
-Decisions 415 and 421 of [icc-test-runs.PLAN.md](icc-test-runs.PLAN.md) (read 413, 414a, 415 and 421 there, nothing else in it). The
+Decisions 415, 421 and 424 of [icc-test-runs.PLAN.md](icc-test-runs.PLAN.md) (read 413, 414a, 415, 421 and 424 there, nothing else in it). The
 prompt names your part, worktree, branch and reports. Rules of the loop that hold here too:
 [g-polish.PLAN.md](g-polish.PLAN.md) from its step 6 on (one code path at every size and difficulty and with or without a
 real player, readers, closing, boundaries).
@@ -95,3 +95,49 @@ Judge each on two things:
 
 If the replay saves nobody on a boss, or an existing rule of its strategy already does the job in lower gear, say so and
 leave the prediction out there: a number is a better result than a row that never fires.
+
+## Part 4: fixes to the shared part, the Lich King and Thorim (decision 424)
+
+The user will send this code upstream: "we need to make it properly". Measured on 103 pulls of `ab586142d` (the Lich King
+16 at 25H and 23 at 25N, Sindragosa 10 and 24, Thorim 30), figures below in the order Lich King 25H, 25N, Thorim. Script and
+tables: `tank_predict.py`, `meant.py` and `full.txt` in
+`C:/Users/boss2/AppData/Local/Temp/claude/4e3815b0e3fef148/fd2ca691-4a3e-4009-ba39-dc5273ee9f0c/scratchpad/ph2` (a cache of the pulls is beside
+them, so they run without the traces; `full.txt` counts a paladin's overheal on the target of his cast, `meant.py` on the
+tank the heal was for, which is the right one).
+
+Shared, `RaidPredictiveHealing.cpp`:
+
+1. **One healer a hit.** A heal ahead lands 0.3 s after its hit, and `PlanAhead` counts only gains that land before it, so
+   a second healer answers the same hit. 10, 9 and 12% of landed heals ahead come within 0.7 s of another's; the second
+   one's overheal is 43, 36 and 30% against 31, 28 and 14%. A hit whose heal is on its way is answered, unless that heal
+   leaves the tank under the floor as the next hit comes. Aim under 4%, and big hits with a direct heal under way no fewer
+   (59, 53, 58%; back out under 55, 49, 54).
+2. **Follow the cast, not its spell.** `FollowAheads` compares spell ids, so a healer's next cast of the same spell is taken
+   for the heal ahead: 168 of 5,924, of them 20 heals let go wrongly, one an answer to a spike. Aim none.
+3. **A spike answer leaves a dying raider's heal alone.** The second pass of `AnswerSpike` breaks any cast on somebody who
+   is not a tank: 66 in 16 pulls at 25H, 5 of the targets dead within 4 s. Never one on a member the boss calls dying (or
+   under a health share where a boss says nothing; lane may tune), and of the others the healthiest target's first.
+4. **Copies of Beacon of Light that cannot land don't count** (target in an ice block, out of its reach or sight): written in
+   `fa9432542` and taken out again by `447af5840`, which kept Sindragosa's round to her own files.
+
+In a boss's own files:
+
+5. **Forecast what is missing:** Thorim's Lightning Charge (20% of its big hits on a tank met a heal ahead, 67% met no
+   heal) and a Shambling's Shockwave on a tank in its cone (19 and 28%, 70 and 64%). Aim half of them answered.
+6. **The Lich King's discipline priest heals ahead last**, after paladins, druids and shamans, as Thorim's `AheadRank`
+   does; as many healers as now. It spends 26% of its time at 25H on heals ahead and casts 19.7 shields a minute (25.8
+   before). It still answers spikes. Aim 24 shields a minute.
+
+And for the comparison:
+
+7. **A switch**, in a commit of its own so it can be taken out before the upstream PR: `Playerbots.RaidPredictiveHealing`,
+   on by default, read the way the Malygos speed kill reads its setting and written into the trace's header as that one is
+   (`RaidObsConfig.cpp`), so the reader can tell the two halves of the window apart. Off, no healer heals ahead or answers a spike on
+   any boss; the forecast stays, since tanks' saves read it, and healers heal as the rest of the strategy has them.
+8. **The reader** (`tools/botobs/raidobs/healing.py`, with tests): per window, overheal of heals ahead on the tank they were
+   for, heals ahead landing within 0.7 s of another's, heals let go with the tank 20% down as they were due, casts broken
+   for a spike with their targets' health and deaths. Say in the report which line each aim above reads.
+
+Fold the lasting rules into `docs/raids/README.md`, "Predictive tank healing". Rounds: `polish/the-lich-king.md` and
+`polish/thorim.md` get a new round each with its aims and back-outs; keep the Lich King's rounds 43 and 44 as still to
+judge. The change holds for Sindragosa, Algalon, Yogg-Saron and Anub'arak too: name what it does there.
