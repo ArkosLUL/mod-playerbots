@@ -7,20 +7,17 @@
 #ifndef PLAYERBOTS_ULDVEZAXMARK_H
 #define PLAYERBOTS_ULDVEZAXMARK_H
 
-#include "Position.h"
-
-class Player;
-class PlayerbotAI;
-class Unit;
+#include "VezaxCommon.h"
 
 namespace UldVezax
 {
-bool TryGetVezaxMarkSpot(Player* bot, Position& position);
-Unit* GetVezaxMarkedAlly(Player* bot);
-bool TryGetVezaxMarkBreakSpot(Player* bot, Unit* marked, Position& spot);
+std::optional<Position> MarkSpot(Player* bot);
+std::optional<Position> OwnMarkSpot(Player* bot);
+bool MarkWalkDue(Player* bot);
+bool WalkToMarkSpot(RaidWalkAction& walker, Player* bot);
 
-bool IsVezaxMarkOfTheFacelessDue(PlayerbotAI* botAI, Player* bot);
-bool IsVezaxMarkBreakDue(PlayerbotAI* botAI, Player* bot);
+Player* MarkedAllyClose(Player* bot);
+bool LeaveMarkedAlly(RaidWalkAction& walker, Player* bot);
 }
 
 #endif

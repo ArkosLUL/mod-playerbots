@@ -10,220 +10,136 @@
 
 #include "Creature.h"
 #include "Map.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
-#include "Playerbots.h"
-#include "RaidObs.h"
-#include "Timer.h"
-#include "Unit.h"
 
 namespace UldFlameLeviathan
 {
 namespace
 {
-uint32 FlameLeviathanHazardTower(uint32 entry)
-{
-    switch (entry)
-    {
-        case NPC_FL_THORIM_HAMMER_TARGET:
-            return FL_TOWER_STORM;
-        case NPC_FL_MIMIRONS_INFERNO_TARGET:
-        case NPC_FL_MIMIRONS_INFERNO:
-            return FL_TOWER_FLAMES;
-        case NPC_FL_HODIRS_FURY_TARGET:
-            return FL_TOWER_FROST;
-        default:
-            return 0;
-    }
-}
-
-bool IsFlameLeviathanTowerHazard(uint32 entry, uint32 towerMask)
-{
-    return ((towerMask & FL_TOWER_STORM) && entry == NPC_FL_THORIM_HAMMER_TARGET) ||
-           ((towerMask & FL_TOWER_FLAMES) &&
-            (entry == NPC_FL_MIMIRONS_INFERNO_TARGET || entry == NPC_FL_MIMIRONS_INFERNO)) ||
-           ((towerMask & FL_TOWER_FROST) && entry == NPC_FL_HODIRS_FURY_TARGET);
-}
-
-template <typename Visit>
-void ForEachTowerHazard(FlameLeviathanSight& sight, uint32 towerMask, Visit visit)
-{
-    PlayerbotAI* botAI = sight.BotAI();
-    Player* bot = botAI->GetBot();
-    for (auto const& guid : sight.NearestNpcs())
-    {
-        if (!IsFlameLeviathanTowerHazard(guid.GetEntry(), towerMask))
-            continue;
-
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive() || !IsFlameLeviathanTowerHazard(unit->GetEntry(), towerMask))
-            continue;
-
-        if (unit->GetEntry() == NPC_FL_HODIRS_FURY_TARGET && !FlameLeviathanFuryArmed(bot, unit))
-            continue;
-
-        visit(unit);
-    }
-}
-}
-
-void TickHodirsFury(FlameLeviathanState& state, PlayerbotAI* botAI, Player* bot)
-{
-    if (!botAI)
-        return;
-
-    if (state.furyReticles.size() < 2)
-    {
-        for (auto const& guid : botAI->GetAiObjectContext()->GetValue<GuidVector>("nearest npcs")->Get())
-        {
-            Unit* unit = botAI->GetUnit(guid);
-            if (unit && unit->GetEntry() == NPC_FL_HODIRS_FURY_TARGET &&
-                std::find(state.furyReticles.begin(), state.furyReticles.end(), guid) == state.furyReticles.end())
-                state.furyReticles.push_back(guid);
-        }
-    }
-
-    Map* map = bot->GetMap();
-    uint32 const now = getMSTime();
-    for (ObjectGuid const& guid : state.furyReticles)
-    {
-        Creature* reticle = map ? map->GetCreature(guid) : nullptr;
-        if (!reticle || !reticle->IsAlive() || !reticle->HasUnitState(UNIT_STATE_STUNNED))
-        {
-            state.furyStunnedMs.erase(guid);
-            state.furyArmed.erase(guid);
-            continue;
-        }
-
-        auto const [it, fresh] = state.furyStunnedMs.try_emplace(guid, now);
-        if (!fresh && getMSTimeDiff(it->second, now) >= ULDUAR_FL_FURY_STUN_MS)
-            it->second = now;
-
-        if (getMSTimeDiff(it->second, now) >= ULDUAR_FL_FURY_ARMED_MS)
-        {
-            state.furyArmed.erase(guid);
-            continue;
-        }
-
-        if (state.furyArmed.count(guid))
-            continue;
-
-        state.furyArmed.insert(guid);
-        if (RaidObs::Active())
-            RaidObs::NoteHazardCircle(map, SPELL_FL_HODIRS_FURY_STUN, reticle->GetPosition(), ULDUAR_FL_FURY_RADIUS,
-                                      ULDUAR_FL_FURY_ARMED_MS);
-    }
-}
-
-bool LegClearOfHazards(Unit* vehicle, Position const& from, Position const& to, std::vector<Unit*> const& hazards,
-                       float margin)
-{
-    float const dx = to.GetPositionX() - from.GetPositionX();
-    float const dy = to.GetPositionY() - from.GetPositionY();
-    float const lengthSq = dx * dx + dy * dy;
-
-    for (Unit* hazard : hazards)
-    {
-        float const safe = FlameLeviathanHazardReach(hazard, vehicle) + margin;
-        float const start = hazard->GetExactDist2d(from.GetPositionX(), from.GetPositionY());
-        if (start < safe)
-        {
-            if (hazard->GetExactDist2d(to.GetPositionX(), to.GetPositionY()) <= start)
-                return false;
-            continue;
-        }
-
-        float along = 0.0f;
-        if (lengthSq > 0.0f)
-            along = std::clamp(((hazard->GetPositionX() - from.GetPositionX()) * dx +
-                                (hazard->GetPositionY() - from.GetPositionY()) * dy) / lengthSq,
-                               0.0f, 1.0f);
-
-        if (hazard->GetExactDist2d(from.GetPositionX() + along * dx, from.GetPositionY() + along * dy) < safe)
-            return false;
-    }
-
-    return true;
-}
-
-float FlameLeviathanHazardReach(Unit* hazard, Unit* vehicle)
+uint32 TowerOf(Unit* hazard)
 {
     switch (hazard->GetEntry())
     {
-        case NPC_FL_MIMIRONS_INFERNO:
-        case NPC_FL_MIMIRONS_INFERNO_TARGET:
-            return ULDUAR_FL_INFERNO_RADIUS + DEFAULT_WORLD_OBJECT_SIZE + (vehicle ? vehicle->GetObjectSize() : 0.0f);
+        case NPC_FL_THORIM_HAMMER_TARGET:
+            return FL_TOWER_STORM;
         case NPC_FL_HODIRS_FURY_TARGET:
+            return FL_TOWER_FROST;
+        default:
+            return FL_TOWER_FLAMES;
+    }
+}
+
+std::vector<Unit*> TowerHazards(Player* bot, uint32 towers)
+{
+    FlameLeviathanState const* state = StateOf(bot);
+    std::vector<Unit*> hazards = Listed(bot, NearestNpcs(bot),
+                                        {NPC_FL_THORIM_HAMMER_TARGET, NPC_FL_MIMIRONS_INFERNO_TARGET,
+                                         NPC_FL_MIMIRONS_INFERNO, NPC_FL_HODIRS_FURY_TARGET});
+    std::erase_if(hazards, [&](Unit* hazard)
+                  {
+                      uint32 const tower = TowerOf(hazard);
+                      return !hazard->IsAlive() || !(tower & towers) ||
+                             (tower == FL_TOWER_FROST && !(state && state->furyArmed.count(hazard->GetGUID())));
+                  });
+    return hazards;
+}
+}
+
+void TickHodirsFury(FlameLeviathanState& state, Player* bot)
+{
+    std::vector<ObjectGuid>& reticles = state.pull.furyReticles;
+    if (reticles.size() < 2)
+        for (Unit* reticle : Listed(bot, NearestNpcs(bot), {NPC_FL_HODIRS_FURY_TARGET}))
+            if (!Has(reticles, reticle->GetGUID()))
+                reticles.push_back(reticle->GetGUID());
+
+    uint32 const now = getMSTime();
+    for (ObjectGuid const& guid : reticles)
+    {
+        Creature* reticle = bot->GetMap()->GetCreature(guid);
+        if (!reticle || !reticle->IsAlive() || !reticle->HasUnitState(UNIT_STATE_STUNNED))
+        {
+            state.pull.furyStunnedMs.erase(guid);
+            state.furyArmed.erase(guid);
+            continue;
+        }
+
+        uint32& stunnedMs = state.pull.furyStunnedMs.try_emplace(guid, now).first->second;
+        if (getMSTimeDiff(stunnedMs, now) >= ULDUAR_FL_FURY_STUN_MS)
+            stunnedMs = now;
+
+        if (getMSTimeDiff(stunnedMs, now) >= ULDUAR_FL_FURY_ARMED_MS)
+            state.furyArmed.erase(guid);
+        else if (!state.furyArmed.count(guid))
+        {
+            state.furyArmed.insert(guid);
+            if (RaidObs::Active())
+                RaidObs::NoteHazardCircle(bot->GetMap(), SPELL_FL_HODIRS_FURY_STUN, reticle->GetPosition(),
+                                          ULDUAR_FL_FURY_RADIUS, ULDUAR_FL_FURY_ARMED_MS);
+        }
+    }
+}
+
+float HazardReach(Unit* hazard, Unit* hull)
+{
+    switch (TowerOf(hazard))
+    {
+        case FL_TOWER_FLAMES:
+            return ULDUAR_FL_INFERNO_RADIUS + DEFAULT_WORLD_OBJECT_SIZE + hull->GetObjectSize();
+        case FL_TOWER_FROST:
             return ULDUAR_FL_FURY_RADIUS;
         default:
             return ULDUAR_FL_HAMMER_RADIUS;
     }
 }
 
-bool FlameLeviathanFuryArmed(Player* bot, Unit* reticle)
+Unit* HazardAtHull(Player* bot, uint32 strictTowers)
 {
-    FlameLeviathanState const* state = bot ? FlameLeviathanStateOf(bot) : nullptr;
-    return state && reticle && state->furyArmed.count(reticle->GetGUID());
+    Unit* hull = bot->GetVehicleBase();
+    auto const gap = [hull](Unit* hazard) { return hull->GetExactDist2d(hazard) - HazardReach(hazard, hull); };
+    return Lowest(TowerHazards(bot, FL_TOWER_ALL),
+                  [&](Unit* hazard)
+                  { return gap(hazard) < (TowerOf(hazard) & strictTowers ? 0.0f : ULDUAR_FL_TOWER_HAZARD_MARGIN); },
+                  gap);
 }
 
-Unit* GetFlameLeviathanNearestTowerHazard(PlayerbotAI* botAI, Unit* from, uint32 towerMask, float margin,
-                                          uint32 strictMask)
+std::vector<Unit*> HazardsNear(Player* bot, uint32 towers, float radius)
 {
-    if (!botAI || !from)
-        return nullptr;
-
-    FlameLeviathanSight sight(botAI);
-    return GetFlameLeviathanNearestTowerHazard(sight, from, towerMask, margin, strictMask);
+    std::vector<Unit*> hazards = TowerHazards(bot, towers);
+    std::erase_if(hazards,
+                  [&](Unit* hazard) { return bot->GetVehicleBase()->GetExactDist2d(hazard) > radius; });
+    return hazards;
 }
 
-void GetFlameLeviathanTowerHazards(PlayerbotAI* botAI, Unit* from, uint32 towerMask, float radius,
-                                   std::vector<Unit*>& out)
+bool LegClear(Unit* hull, Position const& from, Position const& to, std::vector<Unit*> const& hazards, float margin)
 {
-    out.clear();
-    if (!botAI || !from)
-        return;
+    float const dx = to.GetPositionX() - from.GetPositionX();
+    float const dy = to.GetPositionY() - from.GetPositionY();
+    float const lengthSq = dx * dx + dy * dy;
+    return std::ranges::all_of(
+        hazards,
+        [&](Unit* hazard)
+        {
+            float const safe = HazardReach(hazard, hull) + margin;
+            float const start = hazard->GetExactDist2d(from);
+            if (start < safe)
+                return hazard->GetExactDist2d(to) > start;
 
-    FlameLeviathanSight sight(botAI);
-    GetFlameLeviathanTowerHazards(sight, from, towerMask, radius, out);
+            float const along = lengthSq > 0.0f ? ((hazard->GetPositionX() - from.GetPositionX()) * dx +
+                                                   (hazard->GetPositionY() - from.GetPositionY()) * dy) / lengthSq
+                                                : 0.0f;
+            float const at = std::clamp(along, 0.0f, 1.0f);
+            return hazard->GetExactDist2d(from.GetPositionX() + at * dx, from.GetPositionY() + at * dy) >= safe;
+        });
 }
 
-Unit* GetFlameLeviathanNearestTowerHazard(FlameLeviathanSight& sight, Unit* from, uint32 towerMask, float margin,
-                                          uint32 strictMask)
+bool AheadClear(Unit* hull, Position const& goal, float upTo, std::vector<Unit*> const& hazards, float margin)
 {
-    if (!from)
-        return nullptr;
-
-    Unit* nearest = nullptr;
-    float best = 0.0f;
-
-    ForEachTowerHazard(sight, towerMask,
-                       [&](Unit* hazard)
-                       {
-                           float const gap = from->GetExactDist2d(hazard) - FlameLeviathanHazardReach(hazard, from);
-                           float const pad =
-                               (strictMask & FlameLeviathanHazardTower(hazard->GetEntry())) ? 0.0f : margin;
-                           if (gap < pad && (!nearest || gap < best))
-                           {
-                               best = gap;
-                               nearest = hazard;
-                           }
-                       });
-
-    return nearest;
+    float const yards = std::min(hull->GetExactDist2d(goal), upTo);
+    return LegClear(hull, hull->GetPosition(), Toward(hull->GetPosition(), goal, yards), hazards, margin);
 }
 
-void GetFlameLeviathanTowerHazards(FlameLeviathanSight& sight, Unit* from, uint32 towerMask, float radius,
-                                   std::vector<Unit*>& out)
+bool SpotClear(Unit* hull, Position const& spot, std::vector<Unit*> const& hazards, float margin)
 {
-    out.clear();
-    if (!from)
-        return;
-
-    ForEachTowerHazard(sight, towerMask,
-                       [&](Unit* hazard)
-                       {
-                           if (from->GetExactDist2d(hazard) <= radius)
-                               out.push_back(hazard);
-                       });
+    return LegClear(hull, spot, spot, hazards, margin);
 }
 }

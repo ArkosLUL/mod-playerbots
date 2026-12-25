@@ -6,75 +6,49 @@
 
 #include "VezaxInterrupts.h"
 
-#include "Group.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
+#include <algorithm>
+
 #include "Playerbots.h"
-#include "RaidObs.h"
 #include "Spell.h"
 #include "SpellInfo.h"
-#include "Unit.h"
 #include "VezaxCommon.h"
 
 namespace UldVezax
 {
-char const* VezaxReadyInterrupt(Player* bot, Unit* target)
+namespace
 {
-    if (!bot || !target)
-        return nullptr;
-
+char const* ReadyInterrupt(Player* bot, Unit* target)
+{
+    static char const* const interrupts[] = {"kick",       "pummel",      "shield bash",    "counterspell",
+                                             "wind shear", "mind freeze", "silencing shot", "spell lock"};
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
-    if (!botAI)
-        return nullptr;
-
-    static char const* const interrupts[] = {"kick",        "pummel",         "shield bash",
-                                             "counterspell", "wind shear",    "mind freeze",
-                                             "silencing shot", "spell lock"};
-
     for (char const* interrupt : interrupts)
-        if (VezaxSpellInReach(botAI, bot, interrupt, target) && botAI->CanCastSpell(interrupt, target))
+        if (botAI && SpellInReach(bot, interrupt, target) && botAI->CanCastSpell(interrupt, target))
             return interrupt;
 
     return nullptr;
 }
+}
 
-bool VezaxIsSearingFlamesInterrupter(Player* bot, Unit* boss)
+bool SearingFlamesInterruptDue(Player* bot)
 {
-    if (!bot || !boss || !VezaxReadyInterrupt(bot, boss))
+    Unit* vezax = ViewOf(bot).vezax;
+    Spell* spell =
+        vezax && vezax->HasUnitState(UNIT_STATE_CASTING) ? vezax->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    if (!spell || spell->m_spellInfo->Id != SPELL_VEZAX_SEARING_FLAMES || !ReadyInterrupt(bot, vezax))
         return false;
 
-    Group* group = bot->GetGroup();
-    if (!group)
-        return true;
-
-    bool interrupter = true;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || member == bot || !member->IsAlive() || member->GetMapId() != ULDUAR_MAP_ID)
-            continue;
-
-        if (member->GetGUID() < bot->GetGUID() && VezaxReadyInterrupt(member, boss))
-        {
-            interrupter = false;
-            break;
-        }
-    }
-
-    RaidObs::NoteDerived(bot, "vezax.interrupter", interrupter ? "1" : "0");
+    bool const interrupter =
+        std::ranges::none_of(LivingRaiders(bot), [&](Player* member)
+                             { return member->GetGUID() < bot->GetGUID() && ReadyInterrupt(member, vezax); });
+    NoteDerived(bot, "vezax.interrupter", interrupter ? "1" : "0");
     return interrupter;
 }
 
-bool IsVezaxSearingFlamesInterruptDue(PlayerbotAI* botAI, Player* bot)
+bool InterruptSearingFlames(Player* bot)
 {
-    Unit* boss = GetVezax(botAI);
-    if (!boss || !boss->HasUnitState(UNIT_STATE_CASTING))
-        return false;
-
-    Spell* spell = boss->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    if (!spell || spell->m_spellInfo->Id != SPELL_VEZAX_SEARING_FLAMES)
-        return false;
-
-    return VezaxIsSearingFlamesInterrupter(bot, boss);
+    Unit* vezax = ViewOf(bot).vezax;
+    char const* interrupt = vezax ? ReadyInterrupt(bot, vezax) : nullptr;
+    return interrupt && AiOf(bot)->CastSpell(interrupt, vezax);
 }
 }

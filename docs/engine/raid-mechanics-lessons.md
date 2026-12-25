@@ -566,10 +566,9 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
     anything acts, casts or moves; never around `Execute`. An action that reads, acts, then reads
     again holds it in a `std::optional` and `reset()`s it before each act. A rule predicate's scope
     covers only itself: `Engine::DoNextAction` can cast between two actions' multiplier loops.
-  - A per-action holder that reads lazily (`FlameLeviathanSight`) drops the read at the top of
-    `Execute` and before any call that can move or change a unit; a member that changes the world
-    (`CastVehicle`) drops it itself. The old `PlayerbotAI*` helper becomes a wrapper building a
-    one-shot holder, so other callers keep their read count.
+  - A list kept for a bot's whole world tick (`RaidTickViews`, Flame Leviathan's `NearestNpcs`)
+    holds guids, dropped as the bot's tick starts. Each use looks the units up again, as actions
+    run in between.
   - A scope that caches the list, not the found unit, still walks the list on every lookup: only a
     per-entry memo removes the repeats. A scope inside an `EncounterGatedTrigger` check is dead
     weight next to the per-pass read, which wins first.

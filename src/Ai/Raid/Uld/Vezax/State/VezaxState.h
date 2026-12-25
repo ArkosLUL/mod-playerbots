@@ -7,11 +7,12 @@
 #ifndef PLAYERBOTS_ULDVEZAXSTATE_H
 #define PLAYERBOTS_ULDVEZAXSTATE_H
 
+#include <unordered_map>
+
 #include "EncounterHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidObs.h"
-#include "VezaxCommon.h"
 
 class Creature;
 class Player;
@@ -20,10 +21,16 @@ class Unit;
 
 namespace UldVezax
 {
-struct VezaxEncounterState
+struct VezaxMine
+{
+    bool inSlot = false;
+};
+
+struct VezaxState
 {
     RaidObs::ObsGuidMap<uint8> slotAssignments{"vezax.slot"};
     RaidObs::ObsGuidSet formationJoined{"vezax.joined"};
+    std::unordered_map<ObjectGuid, VezaxMine> mine;
 
     Position crashImpact;
     uint32 crashCastMs = 0;
@@ -42,20 +49,20 @@ struct VezaxEncounterState
     uint8 animusSurges = 0;
 };
 
-VezaxEncounterState const* VezaxStateOf(PlayerbotAI* botAI);
-
+VezaxState const& StateOf(Player* bot);
+VezaxMine& Mine(Player* bot);
 void TickVezax(PlayerbotAI* botAI);
+void ResetVezax(PlayerbotAI* botAI);
+
+void Hush(Creature* pet);
+void Unhush(Creature* pet);
+bool IsHushed(Creature* pet);
 
 void VezaxNoteShadowCrash(Unit* vezax, Position const& impact, uint32 flightMs);
-void VezaxHushPet(Creature* pet);
-void VezaxUnhushPet(Creature* pet);
-bool VezaxIsHushedPet(Creature* pet);
 void VezaxNoteVaporKilled(Unit* vapor);
 void VezaxNoteAnimusSummoned(Unit* vapor);
 void VezaxNoteVaporSummon(Unit* vezax);
 void VezaxNoteSurge(Unit* vezax);
-
-void ResetVezaxEncounter(PlayerbotAI* botAI);
 }
 
 #endif
