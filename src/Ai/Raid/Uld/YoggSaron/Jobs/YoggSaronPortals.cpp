@@ -55,6 +55,7 @@
 #include "Unit.h"
 #include "Vehicle.h"
 #include "WorldSession.h"
+#include "YoggSaronBrainPace.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronPortalRun.h"
 #include "YoggSaronState.h"
@@ -98,6 +99,8 @@ YoggSaronPortalWave AdvanceYoggSaronPortalWave(YoggSaronEncounterState& state, P
         state.nextWaveMs = 0;
         state.slotWave = 0;
         state.returnPlanWave = 0;
+        state.pullWaves = 0;
+        state.brainLust = false;
         return YoggSaronPortalWave();
     }
 
@@ -123,6 +126,14 @@ YoggSaronPortalWave AdvanceYoggSaronPortalWave(YoggSaronEncounterState& state, P
         state.nextWaveMs = now + ULDUAR_YOGG_SARON_PORTAL_WAVE_PERIOD_MS;
         ++state.waveOrdinal;
         state.wave = state.waveOrdinal;
+        // waveOrdinal runs on through a wipe in the same instance.
+        ++state.pullWaves;
+
+        Creature* brain = YoggSaronNearestCreature(botAI, NPC_BRAIN);
+        state.brainLust = brain && YoggSaronBrainPace::LustOnBrain(state.pullWaves, brain->GetHealthPct(),
+                                                                   YoggKeepersFreedCount(botAI));
+        if (RaidObs::Active())
+            RaidObs::Note(bot, "yogg.brainlust", state.brainLust ? "brain" : "burn");
     }
     // Signed on purpose: getMSTimeDiff reads a wave still ahead as a timer wrap, ~4.29e9 ms late.
     else if (!portalsUp && state.nextWaveMs &&

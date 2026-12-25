@@ -113,6 +113,7 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Node<YoggSaronBeaconStageTrigger, YoggSaronBeaconStageAction>(ACTION_RAID + 3.5f);
     e.Node<YoggSaronBeaconBearFormTrigger, YoggSaronBeaconBearFormAction>(ACTION_RAID + 4.5f);
     e.Node<YoggSaronPhase3LustTrigger, YoggSaronPhase3LustAction>(ACTION_RAID + 2);
+    e.Node<YoggSaronBrainLustTrigger>(YoggSaronPhase3LustAction::Name, ACTION_RAID + 2);
     e.Node<YoggSaronPhase3YoggDotTrigger, YoggSaronPhase3YoggDotAction>(ACTION_HIGH + 4.1f);
     e.Node<YoggSaronAreaTauntStageTrigger, YoggSaronAreaTauntStageAction>(ACTION_RAID + 0.5f);
     e.Node<YoggSaronAreaCoverTrigger, YoggSaronAreaCoverAction>(ACTION_EMERGENCY + 5.75f);

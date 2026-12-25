@@ -429,6 +429,8 @@ BESIDE_YD = 5.0
 COMBAT_REACH = {NPC_YOGG_SARON: 20.0, NPC_CRUSHER_TENTACLE: 8.0}
 SPELL_LUSTS = {32182: "Heroism", 2825: "Bloodlust"}
 LUST_AURA_LAG_MS = 1000
+BRAIN_LUST_TRIP = 3
+BRAIN_LUST_OVER_PCT = 53.0
 LUST_BURN_LEAD_MS = 2000
 # An Immortal Guardian's 5 s channel, 10 and 25. A kick that lands inside the first 1.5 s keeps most of
 # its 166,650 heal off.
@@ -8613,6 +8615,19 @@ def brain_losses(waves: list[int], brain: list[list], stop: int) -> list[float]:
     return [before - after for before, after in zip(left, left[1:])]
 
 
+def brain_lust(waves: list[int], brain: list[list], casts: list[int], stop: int) -> dict | None:
+    """The third trip's Brain as its portals open, whether Heroism went out in that trip and when, what the Brain lost
+    in it, and whether a fourth trip followed; None short of three waves."""
+    if len(waves) < BRAIN_LUST_TRIP or not brain:
+        return None
+    opens = waves[BRAIN_LUST_TRIP - 1]
+    until = waves[BRAIN_LUST_TRIP] if len(waves) > BRAIN_LUST_TRIP else stop
+    cast = next((when for when in casts if opens <= when < until), None)
+    return {"hp": (row_before(brain, opens) or brain[0])[6], "cast": None if cast is None else (cast - opens) / 1000,
+            "lost": brain_losses(waves[BRAIN_LUST_TRIP - 1:BRAIN_LUST_TRIP], brain, until)[0],
+            "fourth": len(waves) > BRAIN_LUST_TRIP}
+
+
 def survival_row(trace: Trace) -> dict:
     """What a pull's fight for Sanity and for the tanks came to, whichever Keepers helped and however far it got."""
     roster = roster_guids(trace)
@@ -8629,9 +8644,12 @@ def survival_row(trace: Trace) -> dict:
     walks = [tuple(int(part) for part in str(rec["txt"]).split()) for rec in notes(trace, "yogg.skullwalk")]
     sanity = [rec for rec in trace.of("aura") if rec.get("sp") == SPELL_SANITY]
     brain = next(iter(guids_of_entry(trace, NPC_BRAIN)), None)
-    row = {"kill": kill, "lost": brain_losses(sorted(rec["t"] for rec in notes(trace, "yogg.wave")),
-                                             snapshot_rows(trace, {brain}).get(brain, []) if brain else [],
-                                             span[0] if span else end),
+    waves = sorted(rec["t"] for rec in notes(trace, "yogg.wave"))
+    brain_rows = snapshot_rows(trace, {brain}).get(brain, []) if brain else []
+    opens = span[0] if span else end
+    row = {"kill": kill, "lost": brain_losses(waves, brain_rows, opens),
+           "lust": brain_lust(waves, brain_rows, [when for when, _, _ in phase3_lusts(trace, roster, 0, end)], opens),
+           "leashed": sum(rec.get("txt") == "returning" for rec in notes(trace, "yogg.p1leash")),
            "waves": max((int(rec.get("txt", 0)) for rec in notes(trace, "yogg.wave")), default=0),
            "keepers": keepers_from_auras(rec.get("sp") for rec in trace.of("aura") if rec.get("sp") in KEEPER_PASSIVES),
            "charms": [(when, guid, next((phase for phase, start, stop in spans if start <= when <= stop), 0),
@@ -8725,22 +8743,23 @@ def survival_row(trace: Trace) -> dict:
 
 
 SURVIVAL_WAS = {
-    "no Keeper": {"kills": "was 13 of 30, three waves in 13", "trips": "was 25, 23, 21 and 3%",
-                  "charms": "was 0.30 and 0", "low": "was 5",
-                  "skulls": "was 67 and 39", "sanity": "was 493 s, 73 and 34",
-                  "gaze": "was melee 0.84, ranged 0.43, hunter 0.87, tank 0.83, heal 0.11",
-                  "beside": "was 93% and 2.03", "area": "was 0 of 2.27", "tank": "was 201 s in 22 of 30",
-                  "burn": "was 158 s and 48 s",
-                  "flips": "was ranged 7.0 (1.23), hunter 3.0 (0.17), melee 10.8 (0.27), heal 1.3 (0.10)",
-                  "full": "was 20%"},
-    "Freya": {"kills": "was 24 of 30, three waves in 27", "trips": "was 26, 25, 19 and 3%",
-              "charms": "was 0", "low": "was 32",
-              "skulls": "was 63 and 40", "sanity": "was 423 s, 88 and 48",
-              "gaze": "was melee 0.97, ranged 0.59, hunter 1.02, tank 0.82, heal 0.14",
-              "beside": "was 98% and 1.70", "area": "was 0 of 1.93", "tank": "was 193 s in 10 of 30",
-              "burn": "was 143 s and 47 s",
-              "flips": "was ranged 7.3 (1.10), hunter 2.9 (0.13), melee 11.0 (0.30), heal 1.3 (0.10)",
-              "full": "was 19%"}}
+    "no Keeper": {"kills": "was 40 of 57, three waves in 32", "trips": "was 26, 22, 21 and 4%",
+                  "lust": "was 0 of 25, 23%, 20 a fourth", "leashed": "was 234",
+                  "charms": "was 0.40 and 0.07", "low": "was 8",
+                  "skulls": "was 64 and 35", "sanity": "was 431 s, 74 and 38",
+                  "gaze": "was melee 0.88, ranged 0.51, hunter 0.99, tank 0.82, heal 0.13",
+                  "beside": "was 93% and 0.65", "area": "was 1.70 of 2.28, 84% back", "tank": "was 177 s in 24 of 57",
+                  "burn": "was 147 s and 46 s",
+                  "flips": "was ranged 2.2 (0.18), hunter 1.8 (0.05), melee 8.7 (0.05), heal 1.8 (0.07)",
+                  "full": "was 23%"},
+    "Freya": {"kills": "was 29 of 30, three waves in 29", "trips": "was 30, 26 and 14%",
+              "lust": "was 0 of 1", "leashed": "was 214", "charms": "was 0.03 and 0", "low": "was 36",
+              "skulls": "was 51 and 35", "sanity": "was 410 s, 100 and 52",
+              "gaze": "was melee 0.97, ranged 0.67, hunter 1.00, tank 0.81, heal 0.13",
+              "beside": "was 99% and 0.28", "area": "was 0.97 of 1.21, 91% back", "tank": "was none in 30",
+              "burn": "was 130 s and 41 s",
+              "flips": "was ranged 1.9 (0.07), hunter 1.3 (0), melee 7.8 (0.10), heal 1.3 (0.07)",
+              "full": "was 25%"}}
 
 
 def survival_lines(rows: list[dict]) -> list[str]:
@@ -8762,6 +8781,9 @@ def survival_lines(rows: list[dict]) -> list[str]:
     waves = collections.Counter(row["waves"] for row in rows)
     trips = [middle([row["lost"][index] for row in rows if len(row["lost"]) > index], "%")
              for index in range(max((len(row["lost"]) for row in rows), default=0))]
+    trips3 = [row["lust"] for row in rows if row["lust"]]
+    behind = [one for one in trips3 if one["hp"] > BRAIN_LUST_OVER_PCT]
+    cast = [one for one in behind if one["cast"] is not None]
     insane = [one for row in rows for one in row["charms"]]
     where = collections.Counter(f"phase {phase}" for _, _, phase, teleported in insane if not teleported)
     walks = [walk for row in rows for walk in row["walks"]]
@@ -8770,6 +8792,13 @@ def survival_lines(rows: list[dict]) -> list[str]:
         f" Keepers: {', '.join(f'{name} {count}' for name, count in keepers.most_common())};"
         f" portal waves: {', '.join(f'{wave} in {count}' for wave, count in sorted(waves.items()))}{was('kills')}",
         f"the Brain's loss by wave: {', '.join(trips) or '-'}{was('trips')}",
+        f"Heroism in the third trip: {len(cast)} of the {len(behind)} pulls whose Brain was over"
+        f" {BRAIN_LUST_OVER_PCT:.0f}% as it opened, {sum(one['cast'] is not None for one in trips3) - len(cast)} of the other"
+        f" {len(trips3) - len(behind)}; behind, the trip took"
+        f" {middle([one['lost'] for one in cast], '%')} with it,"
+        f" {middle([one['lost'] for one in behind if one['cast'] is None], '%')} without, and"
+        f" {sum(one['fourth'] for one in behind)} needed a fourth{was('lust')}",
+        f"phase 1: {sum(row['leashed'] for row in rows) / pulls:.0f} walks back to Sara by melee and tanks{was('leashed')}",
         f"insane: {sum(not one[3] for one in insane) / pulls:.2f} drained"
         f" ({', '.join(f'{name} {count}' for name, count in sorted(where.items())) or 'none'}),"
         f" {sum(one[3] for one in insane) / pulls:.2f} by Induce Madness{was('charms')}",
@@ -8944,8 +8973,9 @@ SECTIONS = (
      " --window <reports or traces> the same over a set of pulls", show_ahead),
     ("survival", "whichever Keepers helped: the insane, skull hits taken walking and standing, sideways walks, Sanity"
      " when phase 3 opens, gaze hits by role, early turns, the ranged beside Yogg, area taunts and the hits they"
-     " avoided, Guardians off a tank onto a raider and the threat there, Army of the Dead's ghouls, portal waves, the"
-     " first tank death, 12%% to the kill; with --window <reports or traces> the same over a set of pulls",
+     " avoided, Guardians off a tank onto a raider and the threat there, Army of the Dead's ghouls, portal waves,"
+     " Heroism in the third trip, the walks back in phase 1, the first tank death, 12%% to the kill; with"
+     " --window <reports or traces> the same over a set of pulls",
      show_survival),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"
      " they landed from each side, pile turns and gaze branches", show_facing),

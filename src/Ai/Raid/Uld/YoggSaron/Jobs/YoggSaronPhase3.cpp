@@ -55,6 +55,8 @@
 #include "Unit.h"
 #include "Vehicle.h"
 #include "WorldSession.h"
+#include "YoggSaronBrain.h"
+#include "YoggSaronBrainPace.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronGazeTurn.h"
 #include "YoggSaronState.h"
@@ -465,15 +467,16 @@ bool YoggSaronOutsideGaze(Player* bot, Unit* yogg, Unit* target)
     return separation >= ULDUAR_YOGG_SARON_GAZE_SAFE_SEPARATION;
 }
 
-bool YoggSaronPhase3LustWanted(PlayerbotAI* botAI)
+namespace
+{
+bool YoggSaronLustFree(Player* bot)
+{
+    return bot->getClass() == CLASS_SHAMAN && !bot->HasAura(SPELL_SATED) && !bot->HasAura(SPELL_EXHAUSTION);
+}
+
+bool YoggSaronLustCastable(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (bot->getClass() != CLASS_SHAMAN || bot->HasAura(SPELL_SATED) || bot->HasAura(SPELL_EXHAUSTION))
-        return false;
-
-    if (!YoggSaronInPhase3(botAI))
-        return false;
-
     if (!botAI->CanCastSpell("heroism", bot) && !botAI->CanCastSpell("bloodlust", bot))
         return false;
 
@@ -489,6 +492,12 @@ bool YoggSaronPhase3LustWanted(PlayerbotAI* botAI)
 
     return true;
 }
+}
+
+bool YoggSaronPhase3LustWanted(PlayerbotAI* botAI)
+{
+    return YoggSaronLustFree(botAI->GetBot()) && YoggSaronInPhase3(botAI) && YoggSaronLustCastable(botAI);
+}
 
 bool YoggSaronPhase3LustReady(PlayerbotAI* botAI)
 {
@@ -497,6 +506,25 @@ bool YoggSaronPhase3LustReady(PlayerbotAI* botAI)
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(botAI->GetBot(), "yogg.lustready", "burn");
+
+    return true;
+}
+
+bool YoggSaronBrainLustReady(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    YoggSaronEncounterState const* state = YoggSaronLustFree(bot) ? YoggSaronStateOf(bot) : nullptr;
+    if (!state || !state->brainLust || YoggSaronRoomOf(bot) != YOGG_SARON_ROOM_BRAIN || !YoggSaronInPhase2(botAI))
+        return false;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    if (!target || target->GetEntry() != NPC_BRAIN || !bot->IsWithinDistInMap(target, sPlayerbotAIConfig.SpellDistance) ||
+        !YoggSaronBrainPace::LustWorth(YoggSaronInduceMadnessLeftMs(botAI), YoggSaronExitLeadMs(bot)) ||
+        !YoggSaronLustCastable(botAI))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.lustready", "brain");
 
     return true;
 }

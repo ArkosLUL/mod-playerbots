@@ -825,6 +825,8 @@ bool YoggSaronPhase3LustTrigger::IsActive()
     return YoggSaronPhase3LustWanted(botAI) && YoggSaronPhase3LustReady(botAI);
 }
 
+bool YoggSaronBrainLustTrigger::IsActive() { return YoggSaronBrainLustReady(botAI); }
+
 bool YoggSaronPhase3PositioningTrigger::IsActive()
 {
     if (!IsYoggSaronFight() || !IsPhase3())
