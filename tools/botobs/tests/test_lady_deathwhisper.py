@@ -17,7 +17,7 @@ the adds on every tank when it spawned; a ninth the stand walks kept past the st
 `ldw.release` notes; a tenth, 25H with a third tank, every `--guide` line; an eleventh the setup, kite,
 shade, Nitro, takeover, Divine Sacrifice and kick rotation lines, and the `--kite` swings and charges back
 in; a twelfth the Cult Fanatics' stunned share, the stun, side Misdirection and Salvation duties, the cap
-swaps and the fanatic shares; the shared v14 fixture shows every section reads empty on a trace that is not
+swaps and the fanatic shares; a thirteenth each number of `--backouts`; the shared v14 fixture shows every section reads empty on a trace that is not
 hers.
 """
 from __future__ import annotations
@@ -387,6 +387,14 @@ class Barrier(unittest.TestCase):
                           note(31500, BRAMBLE, ldw.PUSH_STOP, "self"), note(32000, BRAMBLE, ldw.PUSH_STOP, "pet")]
         self.assertIn("ldw.push held 1 time(s) for 5.0 s, 2.0 s of it on ldw.pushwave; ldw.pushstop: pet 1, self 1",
                       printed(ldw.show_barrier, load(records)))
+
+    def test_a_hold_let_go_for_the_next_wave_times_the_break(self):
+        records = barrier_pull()
+        records[-1:-1] = [note(31000, BULWARK, ldw.PUSH, "1"), note(36000, BULWARK, ldw.PUSH, "0"),
+                          note(36000, BULWARK, ldw.RUSH, "1"), note(40000, BULWARK, ldw.RUSH, "0")]
+        self.assertIn("ldw.rush: let go for the next wave at 0:36.000, 4.0 s before the break",
+                      printed(ldw.show_barrier, load(records)))
+        self.assertNotIn(ldw.RUSH, printed(ldw.show_barrier, load(barrier_pull())))
 
     def test_push_holds_on_a_trace_without_a_wave_lead_leave_it_out(self):
         records = barrier_pull()
@@ -1282,6 +1290,78 @@ class Control(unittest.TestCase):
         self.assertIn("Misdirections cast 1; Hands of Salvation 2, 1 on a dealer whose ldw.addcap read 1", text)
         self.assertIn("ldw.capswap: stop 1, swap 2", text)
         self.assertIn("ldw.share, loose fanatics first owned per tank: Aegis 1, Bulwark 1", text)
+
+
+def dealer_snap(when: int, target: int, dealt: int, rows: list[tuple] = ()) -> dict:
+    rec = snap(when, list(rows))
+    rec["u"].append([BRAMBLE, -641.0, 2211.0, 51.0, 0.0, 100.0, 0.0, target, 0, 0, 0, dealt])
+    return rec
+
+
+def melee_death(when: int, guid: int) -> dict:
+    return {"t": when, "e": "death", "g": guid, "killer": BOSS, "rewind": [[when - 100, BOSS, 0, 40000]]}
+
+
+def backout_pull() -> list[dict]:
+    fanatic = (FANATIC, -600.0, 2160.0, 100.0, BULWARK)
+    return pull()[:3] + [
+        {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": LATE, "en": 37890, "n": "Cult Fanatic"},
+        {"t": 0, "e": "unit", "g": SHADE_ONE, "en": ldw.SHADE, "n": "Vengeful Shade"},
+        note(10, BULWARK, ldw.PHASE, "1"),
+        dealer_snap(5000, BOSS, 1000, [fanatic]),
+        dealer_snap(6000, BOSS, 5000, [fanatic]),
+        dealer_snap(7000, FANATIC, 7000, [fanatic]),
+        dealer_snap(8000, FANATIC, 9000, [fanatic]),
+        note(15000, MEND, ldw.HEAL, "walk"),
+        note(16000, MEND, ldw.HEAL, "in"),
+        cleave(20000, BULWARK),
+        cleave(20000, MEND),
+        {"t": 30000, "e": "death", "g": AEGIS, "killer": FANATIC},
+        note(40000, BULWARK, ldw.PUSH, "1"),
+        note(49000, BULWARK, ldw.PUSH, "0"),
+        dealer_snap(50000, FANATIC, 9000, [fanatic, (LATE, -600.0, 2160.0, 100.0, BULWARK)]),
+        note(52000, BULWARK, ldw.PHASE, "2"),
+        {"t": 52000, "e": "note", "k": ldw.OPEN, "txt": "1"},
+        {"t": 53000, "e": "cast", "s": BRAMBLE, "sp": ldw.MISDIRECTION, "tgt": BULWARK},
+        {"t": 54000, "e": "cast", "s": BRAMBLE, "sp": 49052, "tgt": BOSS},
+        {"t": 54500, "e": "cast", "s": ARKOS, "sp": ldw.TRICKS_OF_THE_TRADE, "tgt": BULWARK},
+        melee_death(55000, MEND),
+        cleave(56000, ARKOS),
+        {"t": 57000, "e": "note", "k": ldw.OPEN, "txt": "0"},
+        note(60000, MEND, ldw.HEAL, "walk"),
+        dealer_snap(82000, BOSS, 9000),
+        note(84000, BRAMBLE, ldw.BRAKE, "1"),
+        dealer_snap(84000, BOSS, 9000, [(SHADE_ONE, -600.0, 2200.0, 100.0, ARKOS)]),
+        {"t": 85000, "e": "dmg", "s": SHADE_ONE, "d": ARKOS, "sp": 72012, "a": 23000, "ok": 0},
+        {"t": 85000, "e": "dmg", "s": SHADE_ONE, "d": BRAMBLE, "sp": 72012, "a": 23000, "ok": 4000},
+        note(86000, BRAMBLE, ldw.BRAKE, "0"),
+        dealer_snap(86000, BOSS, 9000),
+        dealer_snap(90000, BOSS, 9000),
+        melee_death(95000, ARKOS),
+        {"t": 100000, "e": "end", "out": "kill"},
+    ]
+
+
+class Backouts(unittest.TestCase):
+    def test_each_change_reads_its_own_number(self):
+        self.assertEqual(ldw.change_checks(load(backout_pull())), {
+            "blasts": 1, "bystanders": 1, "blast_dead": 1, "open_dead": 1, "late_dead": 1, "stopped": (2000, 8000),
+            "broke": 52000, "wave_age": 2000, "redirects": (2, 1), "at_spawns": [1], "tank_dead": 1,
+            "ranged_on_her": 6000, "heal_walks": 1, "cleaved": 1, "push_held": 9000})
+
+    def test_the_section_prints_a_line_per_change_with_its_limit(self):
+        text = printed(ldw.show_backouts, load(backout_pull()))
+        self.assertIn("1 shade blast(s), 1 bystander hit(s), 1 dead [over 24 blasts, 90 hits or 4 dead]", text)
+        self.assertIn("ranged stopped 25.0% of that time", text)
+        self.assertIn("broke at 0:52.000, 2.0 s after a spawn, into a fresh wave", text)
+        self.assertIn("2 redirect(s) in the hold, 1 used", text)
+        self.assertIn("push held 9.0 s [a median over 24 s]", text)
+
+    def test_a_pull_that_never_broke_leaves_phase_two_out(self):
+        report = ldw.change_checks(load(barrier_pull(False)))
+        self.assertEqual((report["broke"], report["wave_age"], report["stopped"]), (None, None, (0, 0)))
+        self.assertIn("never broke [", printed(ldw.show_backouts, load(barrier_pull(False))))
 
 
 class EveryView(unittest.TestCase):
