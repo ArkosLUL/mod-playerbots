@@ -149,6 +149,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
+from raidobs.damage import RATE_MIN_MS, steps_of  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import frames  # noqa: E402
 from raidobs.healing import (  # noqa: E402
@@ -1740,6 +1741,34 @@ def guide_flank(trace: Trace) -> GuideLine:
         return GuideLine("melee flank", "no melee sample near her", NONE, rule)
     return GuideLine("melee flank", f"{front / total:.0%} of {total} in front", verdict(front <= FRONT_SHARE * total),
                      rule)
+
+
+def check_costs(trace: Trace) -> dict[str, float]:
+    """Guide check -> damage lost to it. `melee flank`: what each melee bot standing on her in her front half would
+    have dealt more at its own rate behind her."""
+    boss = boss_guid(trace)
+    melee = bots(trace, ("melee",))
+    ends = trace.of("end")
+    if boss is None or not melee or not ends:
+        return {}
+    windows = phase_windows(trace, "ground", "last")
+    pos = Positions(trace, melee | {boss})
+    steps, _ = steps_of(trace, ends[-1]["t"])
+    lost = 0.0
+    for guid in melee:
+        sides = {True: [0, 0], False: [0, 0]}
+        for start, ms, dealt, target, moving, _ in steps.get(guid, []):
+            if target != boss or moving or not inside(windows, start):
+                continue
+            her, here = pos.at(boss, start), pos.at(guid, start)
+            if her and here and apart(her, here) <= MELEE_NEAR:
+                side = sides[in_front(her, here)]
+                side[0] += dealt
+                side[1] += ms
+        (front, front_ms), (behind, behind_ms) = sides[True], sides[False]
+        if behind_ms >= RATE_MIN_MS:
+            lost += max(0.0, front_ms * behind / behind_ms - front)
+    return {"melee flank": lost}
 
 
 def guide_free_flank(trace: Trace) -> GuideLine:

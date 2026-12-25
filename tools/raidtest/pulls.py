@@ -32,6 +32,7 @@ if str(BOTOBS) not in sys.path:
     sys.path.insert(0, str(BOTOBS))
 
 from raidobs.corpus import find_traces  # noqa: E402
+from raidobs.damage import damage_of, health_curve  # noqa: E402
 from raidobs.encounter import canonical_boss, slugify  # noqa: E402
 from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, death_records, own_blow, own_blow_spell  # noqa: E402
@@ -46,6 +47,8 @@ FREEZE_MS = 2000
 CACHE_ROOT = pathlib.Path(tempfile.gettempdir()) / "raidtest" / "facts"
 CACHE_KEEP_S = 14 * 86400
 SNAP_HEALTH = 5
+DONE_DEATHS = 5
+VEHICLE_FIGHTS = frozenset({"flame-leviathan", "icecrown-gunship-battle"})
 
 
 @dataclass
@@ -85,6 +88,8 @@ class TraceFacts:
     death_rows: list[DeathRow] = field(default_factory=list)
     progress: float | None = None
     progress_text: str = ""
+    damage: dict = field(default_factory=dict)
+    curve: list[float] = field(default_factory=list)
 
     @property
     def name(self) -> str:
@@ -207,14 +212,17 @@ def health_lows(trace: Trace, guids: set[int]) -> dict[int, float]:
     return lows
 
 
+def encounter_bosses(trace: Trace, encounter: str) -> set[int]:
+    slugs = {guid: slugify(trace.name(guid)) for guid in trace.bosses}
+    return ({guid for guid, slug in slugs.items() if slug == encounter}
+            or {guid for guid, slug in slugs.items() if canonical_boss(slug) == encounter})
+
+
 def progress_of(trace: Trace, encounter: str) -> tuple[float, str] | None:
     read = reader_hook(encounter, "pull_progress")
     if read:
         return read(trace)
-    slugs = {guid: slugify(trace.name(guid)) for guid in trace.bosses}
-    guids = ({guid for guid, slug in slugs.items() if slug == encounter}
-             or {guid for guid, slug in slugs.items() if canonical_boss(slug) == encounter})
-    lows = health_lows(trace, guids)
+    lows = health_lows(trace, encounter_bosses(trace, encounter))
     if not lows:
         return None
     mean = statistics.fmean(lows.values())
@@ -248,6 +256,11 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
         if rec.get("m") in DC_MULTIPLIERS and start is not None
     ]
     progress, progress_text = progress_of(trace, facts["encounter"]) or (None, "")
+    outcome = outcome_of(trace, facts["encounter"])
+    fell = sorted(death.t_ms for death in death_rows)
+    fought_ms = fell[DONE_DEATHS] if outcome != "kill" and len(fell) > DONE_DEATHS else int(last_t)
+    bosses = set() if reader_hook(facts["encounter"], "pull_progress") else \
+        encounter_bosses(trace, facts["encounter"])
     return TraceFacts(
         path=path,
         encounter=facts["encounter"],
@@ -257,7 +270,7 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
         hardmode=facts["hardmode"],
         start_ms=int(start) if start is not None else None,
         end_ms=int(start) + int(last_t) if start is not None else None,
-        outcome=outcome_of(trace, facts["encounter"]),
+        outcome=outcome,
         closed=bool(ends),
         deaths=deaths,
         wipe_commands=len(death_records(trace)) - len(combat_deaths(trace)),
@@ -268,6 +281,8 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
         death_rows=death_rows,
         progress=progress,
         progress_text=progress_text,
+        damage={} if facts["encounter"] in VEHICLE_FIGHTS else damage_of(trace, fought_ms),
+        curve=health_curve(trace, bosses, int(last_t)),
     )
 
 
@@ -285,7 +300,8 @@ def facts_to_json(facts: TraceFacts) -> dict:
         "vetoes": [[v.at_ms, v.bot, v.multiplier, v.action] for v in facts.vetoes],
         "map_id": facts.map_id, "instance": facts.instance, "snap_gaps": facts.snap_gaps,
         "death_rows": [[d.t_ms, d.name, d.role, d.mechanic] for d in facts.death_rows],
-        "progress": facts.progress, "progress_text": facts.progress_text,
+        "progress": facts.progress, "progress_text": facts.progress_text, "damage": facts.damage,
+        "curve": facts.curve,
     }
 
 
@@ -298,7 +314,8 @@ def facts_from_json(data: dict) -> TraceFacts:
         deaths=list(data["deaths"]), wipe_commands=data["wipe_commands"],
         vetoes=[Veto(*row) for row in data["vetoes"]], map_id=data["map_id"], instance=data["instance"],
         snap_gaps=list(data["snap_gaps"]), death_rows=[DeathRow(*row) for row in data["death_rows"]],
-        progress=data["progress"], progress_text=data["progress_text"],
+        progress=data["progress"], progress_text=data["progress_text"], damage=data["damage"],
+        curve=list(data["curve"]),
     )
 
 

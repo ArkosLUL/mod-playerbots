@@ -281,12 +281,14 @@ scheduling.
   a run's later pull took at most 792 s more.
 - **Report:** a digest per job, written to `<dir>/<label>-<boss>.md` as the
   job ends, two at a time (`REPORTS_AT_ONCE`: each holds DC's whole run log
-  in RAM): pulls with pool, design and boss health, the done rule per
-  design, a design's closest and median pull when it has no kill, deaths by
-  mechanic, first deaths, the trend over `TREND_BUILDS` (4), and the boss
-  reader's `--summary` of each design's pulls with the fewest and the most
-  deaths, and the [silent failures](observability.md#silent-failures) over
-  all counted pulls. Recurring analysis becomes a section of the boss reader
+  in RAM): the [scoreboard](#the-scoreboard), pulls with pool, design and
+  boss health, the done rule per design, a design's closest and median pull
+  when it has no kill, deaths by mechanic, first deaths, the trend over
+  `TREND_BUILDS` (4), the boss reader's `--summary` of each design's pulls
+  with the fewest and the most deaths, and the
+  [silent failures](observability.md#silent-failures) over all counted
+  pulls. The window's own table gives each job's score in one line.
+  Recurring analysis becomes a section of the boss reader
   (`tools/botobs/bosses/<boss>.py`), never a scratch script; its `SUMMARY`
   lists only sections that say what killed the raid and when. Parsed traces
   are cached under `%TEMP%/raidtest/facts` for 14 days.
@@ -309,9 +311,51 @@ granted:
 - Hodir: the Rare Cache is required at 25 and waived at 10.
 - A boss stuck short of the rule may be called "good enough" by the user.
 
+**Stable** is the second bar. Once every design holds 8 of 10, or one alone
+is at 7, the same build gets 10 more pulls a design, and each design needs
+16 of all 20. A design further short gets a fix, not more pulls: pulling
+until it passes rewards luck.
+
 The report's done rule applies the kill exceptions (`KILLS_ARE_ENOUGH` in
-`report.py`). Its hard-mode column shows only the server toggle: read hard
+`score.py`). Its hard-mode column shows only the server toggle: read hard
 mode from the boss reader.
+
+### The scoreboard
+
+`score.py` opens each report with it, from the newest build's counted
+pulls, designs never pooled:
+
+- the weakest design (fewest pulls meeting the done rule, then slowest
+  kills) and its main problem: too slow for the Berserk, or the mechanic
+  behind most of its failed pulls' first six deaths;
+- what the two bars ask for next;
+- per design: clears, median kill time, time left before the Berserk, gap
+  to the target kill time, largest loss of damage;
+- the race, for a design short of the rule: the boss's health at the sixth
+  death, and when it would have died at the pace since the pull and at that
+  of the last minute before that death.
+
+**Lost damage** (`tools/botobs/raidobs/damage.py`): the time a damage
+dealer was dead, walking, without a target, idle (3 s standing without
+damage or a cast) or in a raid that had stopped hitting, times its own rate
+while standing and hitting, less what it dealt then. It is an upper limit:
+mechanics force part of it. Traces credit a ridden vehicle's damage to
+nobody, so riding time is left out, and Flame Leviathan and Gunship have no
+figures.
+
+**`targets.json`**, seconds from the pull per boss and difficulty:
+`berserk_s` from the core script, absent where the timer starts later
+(Thorim, Algalon) or does nothing (Valithria); `kill_s` a real raid's kill
+in similar gear, scaled to our boss health, the slowest where a study found
+several.
+
+**What a failed check cost:** `checks.py <report.md>` ranks the reader's
+`--guide` checks the counted pulls failed, costliest first. It reads 7-22 s
+a pull, one at a time while raids run, so run it in the background after the
+window. A cost is measured where the reader has `check_costs(trace)`,
+damage lost per check (`sindragosa.py` has one); other checks only compare
+clear rate and kill time between the pulls that failed and held them, a lead
+and not a cost. Never call an unmeasured check harmless.
 
 ### Scripts
 

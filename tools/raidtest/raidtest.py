@@ -58,7 +58,7 @@ from pools import (DEFAULT_DIFF, POOLS_PER_DESIGN, Ledger, PullRow, design_quota
 from pulls import DIFF_IDS, Corpus
 from raidobs.paths import REPO
 from raidobs.validity import resolve_since
-from report import JobLine, State, WindowState, render, render_window_header, render_window_load
+from report import JobLine, State, WindowState, render, render_window_header, render_window_load, score_line
 from server import Stop
 
 CORE = REPO.parents[1]
@@ -597,7 +597,7 @@ def run_window(args, deps: Deps) -> int:
             summary.jobs.append(JobLine(job.number, job.label, job.state.boss, job.diff, job.head_sha, verdict,
                                         [(pool, job.valid(pool), job.pulled[pool]) for pool in listed],
                                         [(pool, job.skipped[pool]) for pool in job.pools if pool in job.skipped],
-                                        job.quota))
+                                        job.quota, score_line(job.state)))
             traces.update((row.trace.path, row.trace) for row in job.state.rows if row.trace)
         summary.traces = list(traces.values())
         render_window_header(summary, deps.out)
