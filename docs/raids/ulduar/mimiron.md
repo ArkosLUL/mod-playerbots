@@ -855,7 +855,7 @@ What the rows do not say outright:
 
 ## What it costs
 
-**Sweeps are the fight's cost.** One `"possible targets no los"` sweep per helper call came to about 47 a bot pass,
-nearly a fifth of bot update time here, so the helpers share one read ([shared](README.md#what-it-costs)) per trigger
-pass and in a `UldTargetReadScope`. No `Execute` opens one. Rule predicates and helpers call the checks triggers wrap,
-never construct the trigger.
+**Read the fight through `MimironCommon.h`, never by a search in a job.** One `"possible targets no los"` sweep per
+helper call came to about 47 a bot pass, nearly a fifth of bot update time here. So each bot looks once a world tick
+(`MimironView`, dropped as its tick starts, costly fields filled on first ask), and fires, mines, bombs and adds come
+from one list for the whole raid (`RoomUnits`). It holds only the living, so `CoreCorpse` keeps its own search.
