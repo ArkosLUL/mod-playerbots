@@ -402,6 +402,12 @@ One orchestrator session owns the server; lanes do the code.
   `build-toc-wt/rt-polish-<slug>` on `rt/polish-<slug>-r<n>`, branched from
   Custom each round. Each lane is a lead plus one fresh reviewer who is never
   shown the lead's report and fixes bugs and minors on the lane branch.
+  A `polish` lane first runs an `Analyze` phase: the `raidobs-analyst` agent
+  (`~/.claude/agents/raidobs-analyst.md`) reads the traces and its report
+  starts the lead, who returns the claims it found wrong as `analystErrors`;
+  the reviewer never sees either. The lane arg `analysis: "off"` skips the
+  phase, `analysis: "<questions>"` adds questions to it and turns it on for
+  the other kinds; without a report the lead reads the traces itself.
   Each lane writes its commit messages under its own file names in the
   shared scratchpad. A lane that appends to a polish log the orchestrator
   also changed conflicts at the file's end: merge Custom into the lane
@@ -666,7 +672,10 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
 - **Heavy I/O under `env/dist/logs` stalls map threads:** it is a Windows
   folder mounted over 9p, and RaidObs writes there from map threads.
   mod-chronicle reading its backlog back over the mount caused 2-12 s
-  whole-server freezes until `chronicle_logs` moved to the named volume.
+  whole-server freezes until `chronicle_logs` moved to the named volume. The
+  hook `~/.claude/hooks/raidobs-guard.py` warns on a command that reads traces
+  in bulk while `locks/server` is held; it never blocks, and misses a scratch
+  script that opens the traces itself.
 
 ## Open gaps
 
