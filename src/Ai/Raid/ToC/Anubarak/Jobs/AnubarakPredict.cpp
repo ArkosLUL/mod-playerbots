@@ -57,12 +57,11 @@ std::vector<PredictiveHealing::Healer> PredictedHealers(std::vector<Player*> con
             continue;
 
         ++count;
-        if (GET_PLAYERBOT_AI(member))
+        if (AiOf(member))
             bots.push_back(member);
     }
 
-    std::sort(bots.begin(), bots.end(),
-              [](Player* a, Player* b)
+    std::sort(bots.begin(), bots.end(), [](Player* a, Player* b)
               { return std::make_tuple(AheadRank(a), a->GetGUID()) < std::make_tuple(AheadRank(b), b->GetGUID()); });
 
     size_t const places = count >= HEALERS_FOR_ALL_AHEAD ? MOST_AHEAD : count >= HEALERS_FOR_ONE_AHEAD ? 1 : 0;
@@ -76,47 +75,61 @@ std::vector<PredictiveHealing::Healer> PredictedHealers(std::vector<Player*> con
     return healers;
 }
 
-bool GoesUnder(Creature* burrower)
-{
-    return burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
-           burrower->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE);
-}
-
 bool OwnHealFirst(AnubarakState const& state, Player* healer)
 {
-    return state.coldOf.count(healer->GetGUID()) || SwarmFloorHeal(GET_PLAYERBOT_AI(healer));
+    return state.coldOf.count(healer->GetGUID()) || SwarmFloorHeal(healer);
 }
 
-bool BeaconFirst(PlayerbotAI* botAI)
+bool BeaconFirst(Player* bot)
 {
-    if (botAI->GetBot()->getClass() != CLASS_PALADIN)
-        return false;
-
-    Trigger* beacon = botAI->GetAiObjectContext()->GetTrigger(BEACON_TRIGGER);
+    Trigger* beacon =
+        bot->getClass() == CLASS_PALADIN ? AiOf(bot)->GetAiObjectContext()->GetTrigger(BEACON_TRIGGER) : nullptr;
     return beacon && beacon->IsActive();
 }
 
-AnubarakState const* SwarmStateOf(PlayerbotAI* botAI)
+AnubarakState const* SwarmStateOf(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    AnubarakState const* state = bot->IsAlive() && PlayerbotAI::IsHeal(bot) ? StateOf(botAI) : nullptr;
+    AnubarakState const* state = bot->IsAlive() && PlayerbotAI::IsHeal(bot) ? StateOf(bot) : nullptr;
     return state && state->phaseValue == AnubarakPhase::Swarm && !OwnHealFirst(*state, bot) ? state : nullptr;
 }
 
 Player* LivingTank(Player* bot, ObjectGuid const& guid)
 {
-    Player* tank = ObjectAccessor::GetPlayer(*bot, guid);
-    return tank && tank->IsAlive() && IsAnubarakTankPlayer(tank) ? tank : nullptr;
+    Player* tank = LivingPlayer(bot, guid);
+    return IsAnubarakTankPlayer(tank) ? tank : nullptr;
+}
+
+Player* HealAheadTarget(Player* bot, PredictiveHealing::HealAhead& plan, bool& hold)
+{
+    AnubarakState const* state = !bot->isMoving() ? SwarmStateOf(bot) : nullptr;
+    PredictiveHealing::HealAhead const* due =
+        state ? PredictiveHealing::DueAhead(state->prediction, bot, hold) : nullptr;
+    if (!due || BeaconFirst(bot))
+        return nullptr;
+
+    plan = *due;
+    return LivingTank(bot, plan.target);
+}
+
+Player* SpikeHealTarget(Player* bot, PredictiveHealing::SpikeAnswer& answer)
+{
+    AnubarakState const* state = SwarmStateOf(bot);
+    PredictiveHealing::SpikeAnswer const* due = state ? PredictiveHealing::DueSpike(state->prediction, bot) : nullptr;
+    if (!due)
+        return nullptr;
+
+    answer = *due;
+    Player* tank = LivingTank(bot, answer.tank);
+    return tank && PredictiveHealing::InHealReach(bot, tank) ? tank : nullptr;
 }
 }
 
-void RefreshTankPrediction(PlayerbotAI* botAI, AnubarakState* state)
+void RefreshTankPrediction(Player* bot, AnubarakState* state)
 {
     uint32 const now = getMSTime();
     if (!state || !PredictiveHealing::BeginRun(state->prediction, now))
         return;
 
-    Player* bot = botAI->GetBot();
     Creature* boss = state->phaseValue == AnubarakPhase::Swarm ? GetAnubarak(bot) : nullptr;
     if (!boss)
     {
@@ -126,24 +139,21 @@ void RefreshTankPrediction(PlayerbotAI* botAI, AnubarakState* state)
 
     PredictiveHealing::Fight fight;
     fight.attackers.push_back({boss, 0.0f});
-    for (Creature* burrower : ResolveAlive(bot, state->burrowers))
-        if (!GoesUnder(burrower))
+    for (Creature* burrower : UpBurrowers(bot, *state))
+        if (!burrower->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE))
             fight.attackers.push_back({burrower, 0.0f});
 
-    ForEachGroupMember(bot, [&fight](Player* member)
+    for (Player* member : MembersOf(bot))
     {
         if (!member->IsAlive())
-            return false;
+            continue;
 
         fight.members.push_back(member);
-        if (IsAnubarakTankPlayer(member) &&
-            std::any_of(fight.attackers.begin(), fight.attackers.end(),
-                        [member](PredictiveHealing::Attacker const& attacker)
-                        { return attacker.unit->GetVictim() == member; }))
+        if (IsAnubarakTankPlayer(member) && std::any_of(fight.attackers.begin(), fight.attackers.end(),
+                                                        [member](PredictiveHealing::Attacker const& attacker)
+                                                        { return attacker.unit->GetVictim() == member; }))
             fight.tanks.push_back(member);
-
-        return false;
-    });
+    }
 
     fight.healers = PredictedHealers(fight.members);
     fight.floorPct = AHEAD_FLOOR_PCT;
@@ -151,29 +161,44 @@ void RefreshTankPrediction(PlayerbotAI* botAI, AnubarakState* state)
     PredictiveHealing::Run(state->prediction, bot, fight, now);
 }
 
-Player* GetAnubarakHealAheadTarget(PlayerbotAI* botAI, PredictiveHealing::HealAhead& plan, bool& hold)
+bool AnubarakHealAheadDue(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    AnubarakState const* state = !bot->isMoving() ? SwarmStateOf(botAI) : nullptr;
-    PredictiveHealing::HealAhead const* due =
-        state ? PredictiveHealing::DueAhead(state->prediction, bot, hold) : nullptr;
-    if (!due || BeaconFirst(botAI))
-        return nullptr;
-
-    plan = *due;
-    return LivingTank(bot, plan.target);
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return HealAheadTarget(bot, plan, hold) != nullptr;
 }
 
-Player* GetAnubarakSpikeHealTarget(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer& answer)
+bool CastAnubarakHealAhead(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-    AnubarakState const* state = SwarmStateOf(botAI);
-    PredictiveHealing::SpikeAnswer const* due = state ? PredictiveHealing::DueSpike(state->prediction, bot) : nullptr;
-    if (!due)
-        return nullptr;
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* tank = HealAheadTarget(bot, plan, hold);
+    if (!tank || hold)
+        return tank != nullptr;
 
-    answer = *due;
-    Player* tank = LivingTank(bot, answer.tank);
-    return tank && PredictiveHealing::InHealReach(bot, tank) ? tank : nullptr;
+    if (!PredictiveHealing::CastAhead(AiOf(bot), plan, tank))
+        return false;
+
+    NoteAnubarakHealAhead(bot, plan);
+    return true;
+}
+
+bool AnubarakSpikeHealDue(Player* bot)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return SpikeHealTarget(bot, answer) != nullptr;
+}
+
+bool CastAnubarakSpikeHeal(Player* bot)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = SpikeHealTarget(bot, answer);
+    uint32 const wildGrowth = SpellIdOf(bot, "wild growth");
+    auto const held = [wildGrowth](uint32 spellId) { return spellId && spellId == wildGrowth; };
+    if (!tank || !PredictiveHealing::CastSpike(AiOf(bot), answer, tank, false, held))
+        return false;
+
+    NoteAnubarakSpikeHeal(bot, answer);
+    return true;
 }
 }

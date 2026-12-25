@@ -7,18 +7,17 @@
 #ifndef PLAYERBOTS_TOCANUBARAKPREDICT_H
 #define PLAYERBOTS_TOCANUBARAKPREDICT_H
 
-#include "RaidPredictiveHealing.h"
-
 class Player;
-class PlayerbotAI;
 
 namespace ToCAnubarak
 {
 struct AnubarakState;
 
-void RefreshTankPrediction(PlayerbotAI* botAI, AnubarakState* state);
-Player* GetAnubarakHealAheadTarget(PlayerbotAI* botAI, PredictiveHealing::HealAhead& plan, bool& hold);
-Player* GetAnubarakSpikeHealTarget(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer& answer);
+void RefreshTankPrediction(Player* bot, AnubarakState* state);
+bool AnubarakHealAheadDue(Player* bot);
+bool CastAnubarakHealAhead(Player* bot);
+bool AnubarakSpikeHealDue(Player* bot);
+bool CastAnubarakSpikeHeal(Player* bot);
 }
 
 #endif
