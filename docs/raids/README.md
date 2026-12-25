@@ -496,7 +496,8 @@ without topping it. A cast shorter than any heal gains nothing
 Off until a boss runs it: the Lich King's phases one and two (`LichKingPredict.cpp`),
 Sindragosa on the ground and in her last phase (`SindragosaPredict.cpp`), Thorim's phase 2
 (`ThorimPredict.cpp`), Algalon (`AlgalonPredict.cpp`), Yogg-Saron's phase 3 (`YoggSaronPredict.cpp`),
-Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionPredict.cpp`).
+Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionPredict.cpp`), the Assembly of Iron's
+Fusion Punch, spikes only (`IronAssemblyPredict.cpp`).
 
 What the shared part does, every 50 ms:
 

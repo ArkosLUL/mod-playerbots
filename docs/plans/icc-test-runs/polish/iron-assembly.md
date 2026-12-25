@@ -5,7 +5,7 @@ Trace slug `iron-assembly` (files `603_*_stormcaller-brundir_*`), raid `uld`, DC
 last. Reader `tools/botobs/bosses/iron_assembly.py` (`--help`; `--guide` for one pull, `--window <report>` for a whole
 window), tests in `tools/botobs/tests/test_iron_assembly.py`. Mechanics and decisions:
 `docs/raids/ulduar/iron-assembly.md`. Rounds 1-9: `git show 0d6a8c262^:docs/plans/raid-test-runs/polish/iron-assembly.md`;
-rounds 10 and 11: [history](history/iron-assembly.md).
+rounds 10 to 12: [history](history/iron-assembly.md).
 
 ## State
 
@@ -16,16 +16,18 @@ one outlives him by 7-36 s; the first Rune of Death comes 35 s after Brundir's d
 wide. Overwhelming Power kills its tank 35 s after it lands, 8 s into the last phase and every ~36 s on: the 1-2 deaths of
 a clean kill.
 
-**What kills raids.** Almost nothing: 1 wipe in the last 110 pulls. Before that High Voltage in the last phase, once a tank
+**What kills raids.** Almost nothing: 1 wipe in the last 140 pulls. Before that High Voltage in the last phase, once a tank
 fell to Fusion Punch or the healers ran dry: both wipes of 30 on `9aed8c1b4`.
 
-**Status on `f43c5bc90`** (window 214, 60 pulls): 59 kills, all clean; A 20, B 20, C 19 of 20; median 4:09 and 4:14 in the
-two jobs (4:32 on `9c5770c57`). Done rule met. The wipe is uld27, him at 1%, the rune refused. Round 12 is not in it.
+**Status on `0a1cfda74`** (30 pulls, round 12 in it): 30 kills, all clean, median 4:14. `f43c5bc90` (window 214, 60
+pulls): 59 kills, all clean; the wipe is uld27, him at 1%, the rune refused. Done rule met. Round 13 is not judged. All of
+it at item level 226 and 25.
 
-**Open failures, ranked.** Seen, not worked on: rounds 11 and 12 build the user's points only.
+**Open failures, ranked.** Seen, not worked on.
 
 1. The last rune refused for a Rune of Death on it: 21 of 60. Molgeim's death would have to be timed; not asked for.
-2. Fusion Punch on tanks with no button left at 2+ charges: 4 deaths in 50.
+2. Fusion Punch on a tank at full health with no button left: 4 deaths in 90 at item level 226, 31 at 213 and 89 at 196
+   by round 13's replay. No heal saves those, only damage reduction from others (round 13).
 3. High Voltage in the last phase: 10 deaths in 50.
 4. Runes that land on the exact stack point catch every caster at 0 yd; the late start of the walk out (0.2-2.2 s) is
    unexplained.
@@ -38,7 +40,9 @@ judged in the cast's last 1.5 s; r5, r6 class defensives held above 25% health, 
 r5 buffs put back on a risen tank; r7 a stopped tank walk sent again; r8 the spread ring kept off holes in the floor;
 r9 the shared `PickDefensive` checks cost and cover time; r10 runes from 17 yd off a Rune of Death and Brundir's rune
 used, Molgeim dragged to it.
-r12: the last rune taken from 10 s left on; not judged yet.
+r12: the last rune taken from 10 s left on. Holds on `0a1cfda74`: taken in 12 of 30 (aim 9), `late` 7 (aim under 5); the
+three takes under 15 s left him 88 s alone (92 refused, the back-out line). Three takes prove little; kept.
+r13: heals top his tank up before a punch that would kill it; not judged.
 r11: Steelbreaker fought on Molgeim's last rune, ranged off Brundir at the pull, no dots off the kill target, tanks hold
 first. Holds on `f43c5bc90`, point by point:
 
@@ -54,35 +58,64 @@ out, r4's defensive hold and rebuff, r8's `PickDefensive`, r10's rune rules (202
 (2026-12-23): tanks hold first; casters stand where they are clear, Molgeim held in their reach; no extra dots before
 Steelbreaker is alone, splash stays; Steelbreaker on Molgeim's last rune, his back to it, hunters across it or off it,
 healers to the ring one by one; 409 e (2026-12-24): the rune with 10 s left or more, back to 15 if that leaves
-Steelbreaker alone longer than a refusal. 406 overrules "never in the spread phase". No: Innervate from balance and restoration
+Steelbreaker alone longer than a refusal; 415 and 421 (2026-12-25): heals ahead for raids in lower gear, no rule on our
+gear's numbers. 406 overrules "never in the spread phase". No: Innervate from balance and restoration
 druids to priests; a stack heading that favours Steelbreaker's tank ("not critical", 2026-11-22). Ranged stay stacked in
 Molgeim's phase.
 
-**Open questions.** None. Round 10's (a spot clear of the Rune of Death for Molgeim's tank) was answered yes by 406.
+**Open questions.** Shall others cut the punch for a tank with no button left, with Pain Suppression or Hand of Sacrifice?
+Round 13 has the numbers.
 
-## Round 12 (HEAD 3cb359172, judged on `f43c5bc90`, changed)
+## Round 13 (lower gear, HEAD `bc34a77db`, changed)
 
-**Task.** Decision 409 e: take the last rune with 10 s left or more, not 15. Round 11's verdict: State, window 214.
+**Task.** `g-predict.PLAN.md` part 3: heals ahead of Fusion Punch and of the damage it leaves, for a raid in lower gear.
+Round 12's verdict: State.
 
-**Read.** Both jobs' reports, the `ironassembly.lastrune` rows of all 60 pulls.
+**Read.** 90 pulls at 25 (60 of `f43c5bc90`, 30 of `0a1cfda74`), 1,257 punches. No 10-man trace.
 
-**How many it is about.** Taken 17, `death` 21, `late` 20. Of the 20, 12 had 11.2-14.0 s left when first refused; the
-other 8 were a Rune of Death first and went `late` at 11.7-14.7 s. Six of the 12 got a Rune of Death on them before Molgeim
-died, so expect ~6 more takes in 60 (17 → ~23), not 20.
+**Lower gear, how scaled.** The same bots in both gears, 60 pulls each: item level 213 against 226 is x0.87 for a tank's
+buffed health, x0.95 for heals, x1.03 for melee through its armor. 196 is carried on from there: x0.75, x0.88, x1.06.
+Fusion Punch is nature and keeps its size. Each pull is replayed as a whole, the button rule judged anew on the smaller
+pool and its cooldowns kept.
 
-**Does the walk still pay?** Yes, by little. The dealers are no cost: 13-17 of them stand on a taken rune before Molgeim is
-dead. What is left once Steelbreaker is alone is 2-8 s of +50%. The four runes taken at 9.7-14.8 s left: 75.7, 89.6, 75.9
-and 123.6 s alone, median 83, against 92.6 refused and ~68 with 20 s or more. Four pulls prove nothing; the next window has
-to.
+| Tanks dead in 90 pulls | 226 | 213 | 196 |
+|---|---|---|---|
+| as played | 9 | 39 | 112 |
+| **heals before the punch (built)** | 8 | 33 | 98 |
+| + its ticks | 8 | 33 | 97 |
+| + ticks and his swings | 8 | 32 | 98 |
+| + a heal timed to land after it, 1 healer | 8 | 31 | 96 |
+| the same, 2 healers | 8 | 31 | 96 |
+| dead from full health, no heal can help | 8 | 31 | 89 |
+| cast heals spent: built / after it, 1 healer | 93 / 532 | 204 / 909 | 384 / 1285 |
 
-**The fix.** `ULDUAR_IRON_ASSEMBLY_LAST_RUNE_MIN_LEFT_S` 15 → 10. Nothing else reads it.
+The pulls themselves had 4 such deaths at 226, all from full health; the replay is harsher. Pulls with one: 33 → 28 at 213,
+69 → 62 at 196. The ticks hardly count, since the punch is dispelled in a median 0.07 s.
 
-**Reader.** `--window` prints the takes with under 15 s left on their own: number, seconds left after Molgeim, his time
-alone.
+**The fix.** `Jobs/IronAssemblyPredict.cpp` feeds the shared prediction one hit while he casts it, at the top of its roll
+and the least resist, through the tank's auras and Anti-Magic Shell; spike answers only, nobody heals ahead. Not when
+Overwhelming Power takes that tank first. Row `iron assembly spike heal` at `ACTION_RAID + 1.5`, notes
+`ironassembly.spike`. Shared code is untouched.
 
-**Next window should show** (30 pulls): takes 9 or more (17 of 60), `late` under 5 (20 of 60), the short takes under 92 s
-alone at the median; 29 kills, 8 of 10 clean each, median ≤ 4:14.
+**Two things heals do not solve.**
 
-**Back out** to 15 if the short takes leave him alone for 92 s or more, or a tank dies on the walk to one.
+- **Dead from full health.** 26 of the 31 at 213 had no button left. 40% off the punch (Pain Suppression) covers 27 of
+  them, 30% (Hand of Sacrifice) 26. Of the 95 that still die at once at 196 it covers 89 and 84. Not built: a tactic for
+  the user to pick.
+- **A hook the shared part misses.** It counts Power Word: Shield as a heal capped at full health, so it never shields a
+  full tank. Counted as an absorb it covers 14 of the 31 at 213, 6 of them with a priest who shields in reach and no
+  Weakened Soul; 44 and 16 of the 95 at 196.
 
-**Places for navprobe:** none new; the tank spots come off the same rule as round 11's.
+**Reader.** `--ahead` and `--ahead --window <report>`: tanks a punch killed, from full health or only because they were hurt,
+health left, healer mana and deaths, with the old figures beside them. Tests in `HealsAhead`. `--window` alone still gives
+round 11's figures.
+
+**The next window should show** (30 pulls, item level 213): at most 1 tank dead to a punch only because it was hurt (~2
+without the fix, 0 with it by the replay), and ~10 dead from full health, which is not this change's failure; health left
+with others up 47% at the median, 34% in the lowest tenth. ~50 punches answered; none answered means the row never fires.
+
+**Back out if**, at 226: kills under 28 of 30 (89 of 90), healer mana under 58% at +90 s or 47% at +165 s (66 and 55%), raid
+deaths before the first tank death over 0.2 a pull (0.04), Steelbreaker alone with healer mana under 33% after 60 s (41%) or
+over 0.6 deaths a pull besides tanks and Meltdowns (0.30).
+
+**Places for navprobe:** none.

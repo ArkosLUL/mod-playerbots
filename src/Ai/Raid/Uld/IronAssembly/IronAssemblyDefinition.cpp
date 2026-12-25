@@ -132,6 +132,7 @@ void DefineIronAssembly(EncounterBuilder& e)
     e.Node<IronAssemblyNatureTotemTrigger, IronAssemblyNatureTotemAction>(ACTION_RAID + 2);
     e.Node<IronAssemblyTankRebuffTrigger, IronAssemblyTankRebuffAction>(ACTION_RAID + 2);
     e.Node<IronAssemblyRedirectThreatTrigger, IronAssemblyRedirectThreatAction>(ACTION_RAID + 2);
+    e.Node<IronAssemblySpikeHealTrigger, IronAssemblySpikeHealAction>(ACTION_RAID + 1.5f);
     e.Node<IronAssemblyRuneOfPowerMeleeTrigger, IronAssemblyRuneOfPowerMeleeAction>(ACTION_RAID + 1,
                                                                                    EncounterRow::Mover);
     e.Node<IronAssemblySetDpsPriorityTrigger, IronAssemblySetDpsPriorityAction>(ACTION_RAID + 1);

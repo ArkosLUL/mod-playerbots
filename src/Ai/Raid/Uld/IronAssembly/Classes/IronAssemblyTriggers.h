@@ -146,6 +146,15 @@ public:
     bool IsActive() override;
 };
 
+class IronAssemblySpikeHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "iron assembly spike heal trigger";
+
+    IronAssemblySpikeHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IronAssemblyNatureAspectTrigger : public RaidResistAuraTrigger
 {
 public:

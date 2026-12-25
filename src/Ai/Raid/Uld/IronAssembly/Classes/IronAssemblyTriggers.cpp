@@ -20,6 +20,7 @@
 #include "IronAssemblyInterrupts.h"
 #include "IronAssemblyMeltdown.h"
 #include "IronAssemblyNature.h"
+#include "IronAssemblyPredict.h"
 #include "IronAssemblyRebuff.h"
 #include "IronAssemblyStands.h"
 #include "IronAssemblyState.h"
@@ -111,6 +112,12 @@ bool IronAssemblyTankRebuffTrigger::IsActive()
 bool IronAssemblyFusionPunchDefensiveTrigger::IsActive()
 {
     return IsIronAssemblyFusionPunchDefensiveDue(botAI, bot);
+}
+
+bool IronAssemblySpikeHealTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return IronAssemblySpikeHealTarget(bot, answer) != nullptr;
 }
 
 bool IronAssemblyNatureTotemTrigger::IsActive()

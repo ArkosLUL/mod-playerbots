@@ -5,7 +5,8 @@
 A synthetic hard mode pull pins the kill order verdict, healer mana at each member's death, an
 Overwhelming Power carrier's Meltdown, a Fusion Punch kill with the strategy's verdict on it, a punch
 before Steelbreaker is alone, the tank defensives by node, a member sinking under the floor, the Runes of
-Power after Brundir's death, the guide figures of one pull and of a window, and the deaths per phase. The
+Power after Brundir's death, the guide figures of one pull and of a window, the punches the heals ahead are
+judged on, and the deaths per phase. The
 shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -25,6 +26,7 @@ BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
 
 from bosses import iron_assembly as ia  # noqa: E402
+from raidobs.healing import judged_lines  # noqa: E402
 from raidobs.trace import Trace  # noqa: E402
 
 FULL_V14 = BOTOBS / "fixtures" / "full-v14.ndjson"
@@ -451,6 +453,45 @@ class Guide(unittest.TestCase):
         self.assertNotIn("C:", text)
 
 
+class HealsAhead(unittest.TestCase):
+    def pull(self, *more: dict) -> Trace:
+        records = pull(out="kill")
+        records[1:1] = [{"t": 0, "e": "unit", "g": guid, "n": name, "r": "tank", "mhp": 45000}
+                        for guid, name in ((TANK, "Bulwark"), (PARTNER, "Rampart"))]
+        records[-1:-1] = more
+        return load(records)
+
+    def punch(self, t: int, met: float, size: int, tank: int = PARTNER) -> dict:
+        return {"t": t, "e": "dmg", "s": STEEL, "d": tank, "sp": 63493, "a": size, "hp": met}
+
+    def test_a_punch_is_told_from_its_ticks_and_a_hurt_tank_from_a_full_one(self):
+        trace = self.pull(self.punch(150000, 100.0, 27000), self.punch(151000, 40.0, 9000),
+                          self.punch(230000, 95.0, 46000, TANK), {"t": 230010, "e": "death", "g": TANK, "killer": STEEL})
+        self.assertEqual([(round(punch["left"]), punch["killed"], punch["full"], punch["alone"])
+                          for punch in ia.fusion_punches(trace)],
+                         [(40, False, False, False), (0, True, True, True), (0, True, False, True)])
+
+    def test_the_raid_once_he_is_alone(self):
+        row = ia.ahead_row(self.pull())
+        self.assertEqual((row["start"], row["late"], row["alone mana"]), (10, 1, None))
+        row = ia.ahead_row(self.pull(snap(262000, 20.0)))
+        self.assertEqual(row["alone mana"], 20.0)
+
+    def test_the_lines_over_a_set_of_pulls(self):
+        trace = self.pull(self.punch(150000, 100.0, 27000), {"t": 258000, "e": "note", "g": PRIEST, "k": "ironassembly.spike",
+                                                               "txt": f"{PARTNER} with 48071 in 1900 short 2600"})
+        text = "\n".join(judged_lines([ia.ahead_row(trace)], ia.AHEAD))
+        self.assertIn("Fusion Punches on a tank: 2, 1 killed it, 0 of those from full health too, 1 only because it was "
+                      "hurt;", text)
+        self.assertIn("health left after one: with others up a median 40%, the lowest tenth 40%; Steelbreaker alone a "
+                      "median 0%, the lowest tenth 0%;", text)
+        self.assertIn("spike answers: spell 48071 1; the tank a median 3k short", text)
+
+    def test_the_flag_reads_a_window_of_traces(self):
+        with mock.patch.object(sys, "argv", ["iron_assembly.py", "--ahead", "--window", "gone.ndjson"]):
+            self.assertIn("FUSION PUNCH HEALS over 0 of 1 pulls", printed(ia.main))
+
+
 class Deaths(unittest.TestCase):
     def test_by_mechanic_and_the_first_one_that_was_not_a_meltdown(self):
         text = printed(ia.show_deaths, load(pull()))
@@ -474,7 +515,7 @@ class OtherFights(unittest.TestCase):
         trace = Trace(FULL_V14)
         self.assertIn("not an Assembly of Iron pull", printed(ia.show_banner, trace))
         for show in (ia.show_phases, ia.show_empowered, ia.show_punches, ia.show_revived, ia.show_defensives,
-                     ia.show_floor, ia.show_runes, ia.show_guide, ia.show_deaths):
+                     ia.show_floor, ia.show_runes, ia.show_guide, ia.show_deaths, ia.show_ahead):
             self.assertEqual(len(printed(show, trace).splitlines()), 1)
 
 

@@ -16,6 +16,7 @@
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "SpellAuraEffects.h"
 #include "Timer.h"
 #include "XT002State.h"
 #include "XT002Tanks.h"
@@ -49,7 +50,26 @@ bool CanGoToXT002BombCarrier(Player* healer)
            !healer->HasAura(GetXT002SearingLightSpellId(healer));
 }
 
-bool HealsItselfUnderXT002Bomb(Player* carrier) { return GET_PLAYERBOT_AI(carrier) && PlayerbotAI::IsHeal(carrier); }
+bool XT002BombKills(Player* carrier)
+{
+    AuraEffect const* blast = carrier->GetAuraEffect(GetXT002GravityBombSpellId(carrier), EFFECT_2);
+    if (!blast)
+        return false;
+
+    int64 left = carrier->GetHealth();
+    for (AuraEffect const* shield : carrier->GetAuraEffectsByType(SPELL_AURA_SCHOOL_ABSORB))
+        if (shield->GetMiscValue() & SPELL_SCHOOL_MASK_SHADOW)
+            left += std::max(0, shield->GetAmount());
+
+    return blast->GetAmount() * carrier->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
+                                                                          SPELL_SCHOOL_MASK_SHADOW) >=
+           static_cast<float>(left);
+}
+
+bool HealsItselfUnderXT002Bomb(Player* carrier)
+{
+    return GET_PLAYERBOT_AI(carrier) && PlayerbotAI::IsHeal(carrier) && !XT002BombKills(carrier);
+}
 
 Player* NearestFreeXT002BombHealer(XT002BombHealState const& state, std::vector<Player*> const& healers,
                                    Player* carrier, float maxDistance)
@@ -188,8 +208,9 @@ void UpdateXT002BombHeals(XT002BombHealState& state, Player* bot)
     float const healRange = sPlayerbotAIConfig.HealDistance;
     auto const covered = [&healers, healRange](Player* carrier)
     {
-        return std::any_of(healers.begin(), healers.end(), [carrier, healRange](Player* healer)
-                           { return healer->GetExactDist2d(carrier) <= healRange; });
+        return HealsItselfUnderXT002Bomb(carrier) ||
+               std::any_of(healers.begin(), healers.end(), [carrier, healRange](Player* healer)
+                           { return healer != carrier && healer->GetExactDist2d(carrier) <= healRange; });
     };
 
     std::vector<ObjectGuid> released;

@@ -29,6 +29,7 @@
 #include "IronAssemblyLastRune.h"
 #include "IronAssemblyMeltdown.h"
 #include "IronAssemblyNature.h"
+#include "IronAssemblyPredict.h"
 #include "IronAssemblyRebuff.h"
 #include "IronAssemblyStands.h"
 #include "IronAssemblyState.h"
@@ -388,6 +389,17 @@ bool IronAssemblyFusionPunchDefensiveAction::Execute(Event /*event*/)
 
     uint32 const defensive = NextMagicDefensive(botAI, bot, "ironassembly.punchdef", needMs);
     return defensive && botAI->CastSpell(defensive, bot);
+}
+
+bool IronAssemblySpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = IronAssemblySpikeHealTarget(bot, answer);
+    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, false))
+        return false;
+
+    IronAssemblyNoteSpikeHeal(bot, answer);
+    return true;
 }
 
 bool IronAssemblyNatureTotemAction::Execute(Event /*event*/)

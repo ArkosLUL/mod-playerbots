@@ -152,3 +152,30 @@ assembly add dot hold` rule. Each of 1, 2 and 4 was reverted alone in a clone an
   30: (1580.1, 99.0), furthest (1626.7, 115.1), (1626.5, 114.9).
 - Molgeim's tank, same sweep, a third over 30: (1573.4, 96.9), (1575.9, 95.7), furthest (1562.0, 91.0), (1551.7, 104.8),
   (1567.9, 87.3).
+
+## Round 12 (HEAD 3cb359172, judged on `f43c5bc90`, changed)
+
+**Task.** Decision 409 e: take the last rune with 10 s left or more, not 15. Round 11's verdict: State, window 214.
+
+**Read.** Both jobs' reports, the `ironassembly.lastrune` rows of all 60 pulls.
+
+**How many it is about.** Taken 17, `death` 21, `late` 20. Of the 20, 12 had 11.2-14.0 s left when first refused; the
+other 8 were a Rune of Death first and went `late` at 11.7-14.7 s. Six of the 12 got a Rune of Death on them before Molgeim
+died, so expect ~6 more takes in 60 (17 → ~23), not 20.
+
+**Does the walk still pay?** Yes, by little. The dealers are no cost: 13-17 of them stand on a taken rune before Molgeim is
+dead. What is left once Steelbreaker is alone is 2-8 s of +50%. The four runes taken at 9.7-14.8 s left: 75.7, 89.6, 75.9
+and 123.6 s alone, median 83, against 92.6 refused and ~68 with 20 s or more. Four pulls prove nothing; the next window has
+to.
+
+**The fix.** `ULDUAR_IRON_ASSEMBLY_LAST_RUNE_MIN_LEFT_S` 15 → 10. Nothing else reads it.
+
+**Reader.** `--window` prints the takes with under 15 s left on their own: number, seconds left after Molgeim, his time
+alone.
+
+**Next window should show** (30 pulls): takes 9 or more (17 of 60), `late` under 5 (20 of 60), the short takes under 92 s
+alone at the median; 29 kills, 8 of 10 clean each, median ≤ 4:14.
+
+**Back out** to 15 if the short takes leave him alone for 92 s or more, or a tank dies on the walk to one.
+
+**Places for navprobe:** none new; the tank spots come off the same rule as round 11's.

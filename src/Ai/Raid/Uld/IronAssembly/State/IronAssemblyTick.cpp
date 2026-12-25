@@ -11,6 +11,7 @@
 #include "IronAssemblyLastRune.h"
 #include "IronAssemblyMeltdown.h"
 #include "IronAssemblyNature.h"
+#include "IronAssemblyPredict.h"
 #include "IronAssemblyRebuff.h"
 #include "IronAssemblyStands.h"
 #include "IronAssemblyStateWrite.h"
@@ -122,6 +123,7 @@ void TickIronAssembly(PlayerbotAI* botAI)
 
     TickIronAssemblyObs(state, bot, targets);
     UpdateIronAssemblyLastRune(state, botAI, bot, targets);
+    IronAssemblyTickPrediction(state, botAI, targets.steelbreaker);
 
     if (bot->getClass() == CLASS_SHAMAN)
         ElectIronAssemblyNatureTotem(state, bot);
@@ -155,5 +157,6 @@ void ResetIronAssemblyEncounter(PlayerbotAI* botAI)
     state->tankUpAtMs.clear();
     state->lastRune = IronAssemblyLastRune();
     state->steelbreakerAloneAtMs = 0;
+    PredictiveHealing::Stop(state->prediction);
 }
 }
