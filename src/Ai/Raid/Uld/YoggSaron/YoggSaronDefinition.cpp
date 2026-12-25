@@ -25,6 +25,7 @@
 #include "YoggSaronTanks.h"
 #include "YoggSaronTankSaves.h"
 #include "YoggSaronAreaTaunt.h"
+#include "YoggSaronArmy.h"
 #include "YoggSaronPhase3.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronMultipliers.h"
@@ -116,6 +117,7 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Node<YoggSaronAreaTauntStageTrigger, YoggSaronAreaTauntStageAction>(ACTION_RAID + 0.5f);
     e.Node<YoggSaronAreaCoverTrigger, YoggSaronAreaCoverAction>(ACTION_EMERGENCY + 5.75f);
     e.Node<YoggSaronAreaShoutTrigger, YoggSaronAreaShoutAction>(ACTION_EMERGENCY + 5.75f);
+    e.Node<YoggSaronArmyTrigger, YoggSaronArmyAction>(ACTION_EMERGENCY + 5.5f);
     e.Node<YoggSaronSqueezeEscapeTrigger, YoggSaronSqueezeEscapeAction>(ACTION_RAID + 1);
     e.Node<YoggSaronSqueezeRescueTrigger, YoggSaronSqueezeRescueAction>(ACTION_RAID + 6);
 
@@ -200,6 +202,7 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Multiplier<YoggSaronCrusherAreaHoldMultiplier>(Family::Spell);
     e.Multiplier<YoggSaronSaveManaHoldMultiplier>(Family::Spell);
     e.Multiplier<YoggSaronRaidSaveHoldMultiplier>(Family::Spell);
+    e.Multiplier<YoggSaronArmyRuneHoldMultiplier>(Family::Spell);
     e.Block("yogg-saron exit poison hold", Role::NonTank, YoggSaronExitPoisonHeld, 0,
             {"best main hand poison", "best off hand poison"});
 
@@ -257,7 +260,8 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Block("yogg-saron phase 3 control hold", Role::Ranged, YoggSaronBesideDealer, 0,
             {"frost nova", "psychic scream", "war stomp"});
 
-    e.Block("yogg-saron phase 3 army hold", Role::Any, YoggSaronInPhase3, 0, {"army of the dead"});
+    e.Block("yogg-saron army hold", Role::Any, YoggSaronEncounterActive, 0, {"army of the dead"});
+    e.Block("yogg-saron army rune weapon hold", Role::NonTank, YoggSaronArmyAhead, 0, {"empower rune weapon"});
 
     e.Block("yogg-saron tank wrath hold", Role::Tank, YoggSaronTankWrathHeld, 0, {"avenging wrath"});
     e.Block("yogg-saron dragger wrath hold", Role::NonTank, YoggSaronDraggerWrathHeld, 0, {"avenging wrath"});

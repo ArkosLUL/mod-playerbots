@@ -720,6 +720,11 @@ Unit* YoggSaronBeaconReturning(Player* bot)
     return nullptr;
 }
 
+bool YoggSaronBeaconBusy(Player* bot)
+{
+    return YoggSaronBeaconStageSpot(bot) || YoggSaronBeaconDragging(bot) || YoggSaronBeaconReturning(bot);
+}
+
 uint8 YoggSaronLooseGuardianTier(Player* bot, Unit* guardian)
 {
     Player* victim = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;

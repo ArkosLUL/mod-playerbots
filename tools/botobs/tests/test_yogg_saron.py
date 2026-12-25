@@ -116,7 +116,7 @@ class Survival(unittest.TestCase):
         late = row["phase3"]
         self.assertEqual((late["gazes"], late["looks"]["ranged"], late["hits"]["ranged"]), (1, len(REST), 1))
         self.assertEqual(late["turns"], [(REST[1], "angled", 2000)])
-        self.assertEqual(late["first_tank"], 20.0)
+        self.assertEqual((late["first_tank"], late["full"]), (20.0, 100.0))
 
     def test_an_area_taunt_and_the_hits_it_kept_off(self):
         late = self.read(survival_pull())["phase3"]
@@ -133,6 +133,41 @@ class Survival(unittest.TestCase):
 
         rows = {1: own(7, 7, 7, 7, 5, 5, 5, 5), 2: own(7, 7, 7, 7, 9, 9, 9, 9), 3: own(5, 5, 5, 5, 5, 5, 5, 5)}
         self.assertEqual(ys.went_back(rows, 7, {5}, 76500), (1, 2))
+
+    def test_what_each_portal_wave_took_off_the_brain(self):
+        rows = [[when, 1, 0.0, 0.0, 0.0, 0.0, hp, 0.0, 0, 0] for when, hp in ((10, 100.0), (20, 76.0), (30, 55.0), (40, 30.5))]
+        self.assertEqual(ys.brain_losses([5, 25, 35], rows, 45), [24.0, 21.0, 24.5])
+        self.assertEqual(ys.brain_losses([5, 25], [], 45), [])
+
+    def test_guardians_that_turn_from_a_tank_onto_a_raider(self):
+        def own(*victims: int) -> list[list]:
+            return [[when, GUARDIAN, 0.0, 0.0, 0.0, 0.0, 95.0, 0.0, victim, 0]
+                    for when, victim in zip(range(75000, 79000, 500), victims)]
+
+        rows = {1: own(5, 5, 7, 7, 5, 8), 2: own(7, 0, 5, 0, 7), 3: own(5, 6, 5)}
+        self.assertEqual(ys.tank_flips(rows, {5, 6}, {7, 8}, 0, 90000), [(76000, 1, 7), (77000, 2, 7), (77500, 1, 8)])
+        self.assertEqual(ys.tank_flips(rows, {5, 6}, {7, 8}, 0, 77000), [(76000, 1, 7)])
+
+    def test_the_threat_at_a_turn_leaves_out_an_area_taunt(self):
+        taunter, turner = REST[:2]
+        records = survival_pull() + [note(70100, taunter, "yogg.flip", f"{GUARDIAN} 90000 90000 5000"),
+                                     note(78000, turner, "yogg.flip", f"{GUARDIAN} 15000 17000 3000")]
+        row = self.read(sorted(records, key=lambda rec: rec.get("t", -1)))
+        self.assertEqual((row["phase3"]["flips"], row["phase3"]["threats"]), ([], [(15000, 17000, 3000)]))
+        lines = "\n".join(ys.survival_lines([row]))
+        self.assertIn("a median 15k against 17k, under 19k in 100% of 1", lines)
+        self.assertIn(ys.SURVIVAL_WAS["no Keeper"]["flips"], lines)
+
+    def test_an_army_and_the_guardians_on_its_ghouls(self):
+        ghoul, knight = (1 << 32) | 9, REST[3]
+        records = survival_pull() + [
+            {"t": 77000, "e": "unit", "g": ghoul, "en": ys.NPC_ARMY_GHOUL, "n": "Army of the Dead Ghoul"},
+            {"t": 77000, "e": "cast", "s": knight, "sp": ys.SPELL_ARMY_OF_THE_DEAD, "ct": 0}]
+        for rec in records:
+            if rec["e"] == "snap" and 82000 <= rec["t"] < 87000:
+                rec["u"][-1][8 - 1] = ghoul
+        army, = self.read(sorted(records, key=lambda rec: rec.get("t", -1)))["phase3"]["armies"]
+        self.assertEqual((army["t"], army["knight"], army["peak"], army["held"]), (77000, knight, 1, 5.0))
 
     def test_a_pull_short_of_phase_three(self):
         row = self.read(yogg_pull(phase(0, 1), phase(30000, 2)))

@@ -59,6 +59,7 @@ enum UlduarYoggSaronIds
     NPC_CORRUPTOR_TENTACLE = 33985,
     NPC_IMMORTAL_GUARDIAN = 33988,
     NPC_LAUGHING_SKULL = 33990,
+    NPC_ARMY_OF_THE_DEAD_GHOUL = 24207,
     NPC_SANITY_WELL = 33991,
     NPC_DESCEND_INTO_MADNESS = 34072,
     NPC_MARKED_IMMORTAL_GUARDIAN = 36064,
@@ -112,6 +113,7 @@ enum UlduarYoggSaronIds
     SPELL_SATED = 57724,
     SPELL_EXHAUSTION = 57723,
     SPELL_CLOAK_OF_SHADOWS = 31224,
+    SPELL_ARMY_OF_THE_DEAD = 42650,
     ITEM_VALANYR = 46017,
     GO_FLEE_TO_THE_SURFACE_PORTAL = 194625,
     GO_CHAMBER_ILLUSION_DOORS = 194635,
@@ -349,9 +351,6 @@ inline constexpr float ULDUAR_YOGG_SARON_GUARDIAN_SPAWN_MIN_RANGE = 38.0f;
 inline constexpr float ULDUAR_YOGG_SARON_GUARDIAN_COMBAT_REACH = 4.0f;
 inline constexpr int32 ULDUAR_YOGG_SARON_PHASE_3_DOT_REFRESH_MS = 1000;
 inline constexpr float ULDUAR_YOGG_SARON_COMBAT_REACH = 30.0f;
-
-inline constexpr float ULDUAR_YOGG_SARON_GUARDIAN_THREAT_START_SHARE = 0.8f;
-inline constexpr float ULDUAR_YOGG_SARON_GUARDIAN_THREAT_KEEP_SHARE = 0.95f;
 
 inline constexpr float ULDUAR_YOGG_SARON_TANK_THREAT_SWITCH_LEAD = 1.5f;
 inline constexpr int32 ULDUAR_YOGG_SARON_TAUNT_CHAIN_LEAD_MS = 1000;
@@ -625,6 +624,8 @@ bool YoggSaronPlatformIdle(PlayerbotAI* botAI);
 bool YoggSaronFearWindowActive(PlayerbotAI* botAI);
 
 bool IsYoggSaronBot(Player* player);
+
+bool YoggSaronHelpless(Player* member);
 }
 
 #endif
