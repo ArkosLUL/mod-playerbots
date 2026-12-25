@@ -2823,6 +2823,76 @@ def fronted(when: int, beside: int, casting: int = 0) -> dict:
         [beside, 508.0, -2120.0, 840.86, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 1, 0.0]]}
 
 
+def entrance_pull(*records: dict) -> list[dict]:
+    """A first winter from 60 s, the Quake's phase two at 90 s, the pull's end at 130 s, a snapshot every second."""
+    base = [rec for rec in winter_pull() if rec["e"] != "end"]
+    beat = [frame(when, ((BASTION, spot(180, 38), 0, 100.0),)) for when in range(60000, 130000, 1000)]
+    return base + [note(90000, BULWARK, "lk.phase", "two"), *beat, *records, {"t": 130000, "e": "end", "out": "wipe"}]
+
+
+class Entrance(unittest.TestCase):
+    HITS = (dmg(84000, SHIV, 73800, RAGING), dmg(84000, BASTION, 73800, RAGING), dmg(95000, MEND, 73800, RAGING),
+            dmg(96000, MEND, 73775, SPHERE), dmg(96000, SHIV, 73775, SPHERE))
+
+    def row(self, *records: dict) -> dict:
+        return lk.entrance_row(load(entrance_pull(*records)))
+
+    def test_it_counts_what_the_walk_into_phase_two_took(self):
+        outside = (dmg(82000, SHIV, 73800, RAGING), dmg(111000, SHIV, 73775, VILE), blow(82500, ARKOS, RAGING))
+        self.assertEqual(self.row(*self.HITS, *outside, blow(100000, SHIV, RAGING)),
+                         {"deaths": 1, "shrieks": 2, "bursts": 1, "tank": False, "frozen": False})
+
+    def test_a_death_of_the_free_tank_shows(self):
+        self.assertTrue(self.row(blow(100000, BASTION, RAGING))["tank"])
+        self.assertFalse(self.row(blow(100000, BULWARK, LICH_KING))["tank"])
+
+    def test_a_pull_with_a_gap_in_the_stretch_is_left_out_of_the_sums(self):
+        gone = [rec for rec in entrance_pull(*self.HITS) if not (rec["e"] == "snap" and 95000 < rec["t"] < 100000)]
+        self.assertTrue(lk.entrance_row(load(gone))["frozen"])
+        told = lk.aims_text([lk.aims_row(load(gone)), lk.aims_row(load(entrance_pull(*self.HITS)))])
+        self.assertIn("into phase two, 1 pull(s), 1 more with a freeze left out: a pull 0.0 deaths, 2.0 Soul Shriek hits on"
+                      " non-tanks, 1.00 Ice Bursts (in 1); the free tank died in 0", told)
+
+    def test_a_pull_without_phase_two_has_none(self):
+        self.assertIsNone(lk.entrance_row(load(winter_pull())))
+
+
+class FirstSwings(unittest.TestCase):
+    SEEN = snap(64000, RAGING, 0)
+
+    def rows(self, *records: dict) -> list[dict]:
+        return lk.first_swings(load(entrance_pull(self.SEEN, *records)))
+
+    def test_a_first_swing_that_kills_a_raider(self):
+        rows = self.rows(dmg(67500, ARCANE, 0, RAGING), dmg(69000, SHIV, 0, RAGING), blow(67600, ARCANE, RAGING))
+        self.assertEqual(rows, [{"t": 67500, "raider": True, "died": True, "early": False, "frozen": False}])
+
+    def test_an_early_taunt_holds_or_is_lost(self):
+        for victim, lost in ((BASTION, False), (ARCANE, True)):
+            row, = self.rows(cast(66300, BASTION, 355, RAGING), dmg(67500, victim, 0, RAGING))
+            self.assertEqual((row["early"], row["raider"], row["died"]), (True, lost, False))
+        row, = self.rows(cast(67300, BASTION, 355, RAGING), dmg(67500, BASTION, 0, RAGING))
+        self.assertFalse(row["early"])
+
+    def test_the_line_sums_them(self):
+        told = lk.aims_text([lk.aims_row(load(entrance_pull(
+            self.SEEN, cast(66300, BASTION, 355, RAGING), dmg(67500, ARCANE, 0, RAGING))))])
+        self.assertIn("Raging Spirits' first swing: at a raider 1 of 1, 0 killed; taunted inside the root 1, 1 of them"
+                      " lost", told)
+
+
+class Unhealed(unittest.TestCase):
+    def test_no_healer_in_reach_and_how_far_off_its_place(self):
+        place = spot(230, 60)
+        records = [note(100, BULWARK, "lk.inner", f"{place[0]:.2f},{place[1]:.2f}")]
+        for when in range(20000, 26000, 1000):
+            healer = spot(230, 60 - (30 if when < 23000 else 50))
+            records.append(frame(when, ((LICH_KING, CENTRE, BULWARK, 100.0), (BASTION, spot(230, 64), 0, 100.0),
+                                        (MEND, healer, 0, 100.0))))
+        row = lk.unhealed_row(load(short_pull(*records)))
+        self.assertEqual((row["alone"], [round(gap) for gap in row["off"]], row["shockwave"]), (2000, [4] * 5, 0))
+
+
 class MoveShockwaves(unittest.TestCase):
     STUN = ({"t": 1, "e": "spell", "sp": 853, "n": "Hammer of Justice"}, cast(62600, BASTION, 853, SHAMBLING))
 

@@ -70,7 +70,10 @@ What the generic views miss here:
   whatever the rule is called. `lk.stand` names the winter group: `winter group N` or, for a sphere guard,
   `winter guard N`, `1` the middle one, `2` the one past the free tank's gap, `3` the one past the holder's. A
   spirit tank reads `gap` facing its pile out, `gap lead` bringing one to its gap, `gap fetch` walking to a
-  Shambling it doesn't hold, `gap reach` walking into taunt reach; `quake` is the Quake hold.
+  Shambling it doesn't hold, `gap reach` walking into taunt reach. From the Quake's cast it reads `quake`
+  standing still, `quake aside` the free tank taking the spirits off to their waiting place, `quake in` the walk to the
+  phase two stack and `quake sphere` a stop on it to shoot an Ice Sphere; the second winter's hold is `quake` throughout.
+  In phase two `lk.stack` goes on with `p2 aside` and a ` sphere` at the end of the stack's value.
 - **A winter's tolls are what decision 410 is judged by**, per winter in `--winters` and summed in `--aims` and
   `--window`: the members each Pain and Suffering hit (his strip; hits of one spell within 0.12 s are one cast,
   its ticks left out by their size) and its deaths; the deaths to Shamblings, each by the unit `lk.target` had the
@@ -83,7 +86,11 @@ What the generic views miss here:
   dealers left him alone at 71%; phase one time with two and three Shamblings alive, `lk.help` the weak
   one ranged were called onto, and those that left a living tank for a ranged bot; in the first winter
   the ranged without a unit in `lk.target` from 15 s in, each leftover Shambling's health at its end,
-  and hunter and warlock pets (`lk.pet` `sent N` or `home`) from 8 s in; and Ice Burst deaths.
+  and hunter and warlock pets (`lk.pet` `sent N` or `home`) from 8 s in; and Ice Burst deaths. Decision 433's lines: from
+  7 s before phase two to 20 s after, the deaths, Soul Shriek hits on non-tanks, spheres that burst and pulls the free
+  tank died in, pulls with a snapshot gap over 2 s in it left out; whom each Raging Spirit's first swing hit, and those a
+  tank taunted within 3 s of its first snapshot, `lost` when that swing still hit a raider; and in phase one the time the
+  free tank had no healer within 40 yd, its distance to `lk.inner` and the members Shockwave killed past its victim.
 - **`--ahead` is what decision 413 is judged by**, summed in `--aims` and `--window` too. `lk.ahead` is a tank healer's
   cast started before a hit: `cast <tank> by <attacker> size N left P`, P the health percent that hit would leave
   without it, then `through`, `let go` (nobody needed it 0.2 s before landing) or `broken`. `lk.spike` is a heal for a
@@ -648,6 +655,11 @@ AHEAD_QUALITY = {"pairs": "was 10.4% and 43% at 25H, 9.3% and 36% at 25N; aim un
                  "Shockwave": "was 19% and 30%, 27% and 35%; aim half with any cast heal"}
 SHIELDS_WAS = "was 19.7 at 25H, 19.2 at 25N, before them 25.8 and 21.6; aim 24 at 25H"
 DISCIPLINE = ("priest", 0)
+ENTRANCE_LEAD_MS = 7000
+ENTRANCE_TAIL_MS = 20000
+SPIRIT_ROOT_MS = 3000
+TAUNTS = frozenset({355, 6795, 56222, 62124})
+HEAL_REACH_YD = 40.0
 SNAP_GAP_MS = 2000
 
 
@@ -4713,6 +4725,117 @@ def winter_pets(trace: Trace) -> collections.Counter:
     return out
 
 
+def frozen_inside(trace: Trace, start: int, stop: int) -> bool:
+    """Whether two snapshots in a row stand more than SNAP_GAP_MS apart between `start` and `stop`."""
+    stamps = [rec["t"] for rec in trace.of("snap") if start - SNAP_GAP_MS <= rec["t"] <= stop + SNAP_GAP_MS]
+    return any(after - before > SNAP_GAP_MS and before < stop and after > start
+               for before, after in zip(stamps, stamps[1:]))
+
+
+def entrance_row(trace: Trace) -> dict | None:
+    """What the walk into phase two took, from ENTRANCE_LEAD_MS before it to ENTRANCE_TAIL_MS after: `deaths`,
+    `shrieks` (Soul Shriek hits on anyone but a tank), `bursts` (Ice Spheres), `tank` (a death of the free tank) and
+    `frozen`. None without a phase two, or when the pull ends inside the stretch with less than half the raid dead."""
+    two = next((start for value, start, _ in icc.phase_steps(trace) if value == "two"), None)
+    if two is None:
+        return None
+    start, stop = two - ENTRANCE_LEAD_MS, two + ENTRANCE_TAIL_MS
+    roster = roster_guids(trace)
+    roles = spans_of(trace, "lk.tank")
+    dropped = falls(trace)
+    deaths = [death for death in combat_deaths(trace)
+              if start <= death["t"] <= stop and (death.get("g"), death["t"]) not in dropped]
+    lost = {death.get("g") for death in combat_deaths(trace) if death["t"] <= stop}
+    if icc.pull_end(trace) < stop and len(lost) * 2 < len(roster):
+        return None
+    hits = [rec for rec in trace.of("dmg") if start <= rec["t"] <= stop and rec.get("d") in roster]
+    return {"deaths": len(deaths),
+            "shrieks": sum(rec.get("sp") in SOUL_SHRIEK and trace.role(rec["d"]) != "tank" for rec in hits),
+            "bursts": len({rec.get("s") for rec in hits if rec.get("sp") in ICE_BURST}),
+            "tank": any(role_at(roles, death.get("g"), death["t"] - 1) == "free" for death in deaths),
+            "frozen": frozen_inside(trace, start, stop)}
+
+
+def first_swings(trace: Trace) -> list[dict]:
+    """Per Raging Spirit that swung: `t`, `raider` (its first swing hit no tank), `died` (and killed within
+    DEATH_AFTER_HIT_MS), `early` (a tank's taunt landed inside its root), `frozen` (from its call to that swing)."""
+    roster = roster_guids(trace)
+    tanks = {guid for guid in roster if trace.role(guid) == "tank"} | tank_guids(trace)
+    swings: dict[int, dict] = {}
+    for rec in trace.of("dmg"):
+        if not rec.get("sp") and rec.get("d") in roster and trace.entries.get(rec.get("s")) == RAGING_SPIRIT:
+            swings.setdefault(rec["s"], rec)
+    deaths: dict[int, list[int]] = {}
+    for rec in trace.of("death"):
+        deaths.setdefault(rec.get("g"), []).append(rec["t"])
+    taunts = [rec for rec in trace.of("cast") if rec.get("sp") in TAUNTS and rec.get("s") in tanks]
+    rows = []
+    for unit, samples in spirit_samples(trace).items():
+        swing = swings.get(unit)
+        if swing is None:
+            continue
+        born, when, raider = samples[0][0], swing["t"], swing["d"] not in tanks
+        rows.append({"t": when, "raider": raider,
+                     "died": raider and any(0 <= died - when <= DEATH_AFTER_HIT_MS for died in deaths.get(swing["d"], [])),
+                     "early": any(rec.get("tgt") == unit and born <= rec["t"] <= min(born + SPIRIT_ROOT_MS, when)
+                                  for rec in taunts),
+                     "frozen": frozen_inside(trace, born, when)})
+    return rows
+
+
+def unhealed_row(trace: Trace) -> dict:
+    """The free tank in phase one from his first victim: `alone`, the ms no living healer stood within HEAL_REACH_YD,
+    `off`, its yards from its place, PLACE_WALK_MS after each change of it, and `shockwave`, the members other than
+    the victim a Shambling's Shockwave killed."""
+    steps = icc.phase_steps(trace)
+    roles = spans_of(trace, "lk.tank")
+    spots = ring_spots(trace)["inner"]
+    healers = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal"}
+    first = next((when for when, row in samples_of(trace, THE_LICH_KING)
+                  if len(row) > SNAP_VICTIM and row[SNAP_VICTIM]), None)
+    out = {"alone": 0, "off": [], "shockwave": sum(row["died"] for row in shockwave_rows(trace)
+                                                   if phase_at(steps, row["cast"]) == "one")}
+    snaps = [rec for rec in trace.of("snap") if first is not None and rec["t"] >= first
+             and phase_at(steps, rec["t"]) == "one"]
+    for rec, after in zip(snaps, snaps[1:]):
+        rows = [row for row in rec.get("u", []) if len(row) > SNAP_HEALTH and row[SNAP_HEALTH] > 0]
+        tank = next((row for row in rows if role_at(roles, row[0], rec["t"]) == "free"), None)
+        near = [dist2(tank[1:3], row[1:3]) for row in rows if row[0] in healers] if tank else []
+        if near and min(near) > HEAL_REACH_YD:
+            out["alone"] += min(after["t"] - rec["t"], SNAP_GAP_MS)
+        held = next(((spot, since) for spot, since, until in spots if since <= rec["t"] < until), None)
+        if tank and held and rec["t"] >= held[1] + PLACE_WALK_MS:
+            out["off"].append(dist2(tank[1:3], held[0]))
+    return out
+
+
+def entrance_text(rows: list[dict]) -> list[str]:
+    """What decision 433's first build is judged by."""
+    lines = []
+    told = [row["entrance"] for row in rows if row["entrance"]]
+    clean = [row for row in told if not row["frozen"]]
+    if told:
+        count = max(len(clean), 1)
+        lines.append(f"into phase two, {len(clean)} pull(s), {len(told) - len(clean)} more with a freeze left out: a pull"
+                     f" {sum(row['deaths'] for row in clean) / count:.1f} deaths,"
+                     f" {sum(row['shrieks'] for row in clean) / count:.1f} Soul Shriek hits on non-tanks,"
+                     f" {sum(row['bursts'] for row in clean) / count:.2f} Ice Bursts (in"
+                     f" {sum(row['bursts'] > 0 for row in clean)}); the free tank died in"
+                     f" {sum(row['tank'] for row in clean)}")
+    swings = [swing for row in rows for swing in row["swings"] if not swing["frozen"]]
+    if swings:
+        early = [swing for swing in swings if swing["early"]]
+        lines.append(f"Raging Spirits' first swing: at a raider {sum(swing['raider'] for swing in swings)} of"
+                     f" {len(swings)}, {sum(swing['died'] for swing in swings)} killed; taunted inside the root"
+                     f" {len(early)}, {sum(swing['raider'] for swing in early)} of them lost")
+    off = sorted(gap for row in rows for gap in row["unhealed"]["off"])
+    lines.append(f"free tank in phase one: no healer within {HEAL_REACH_YD:.0f} yd"
+                 f" {sum(row['unhealed']['alone'] for row in rows) / 1000 / max(len(rows), 1):.1f} s a pull"
+                 + (f", {off[len(off) // 2]:.1f} yd off its place, 95% within {off[len(off) * 19 // 20]:.1f}" if off else "")
+                 + f"; Shockwave killed {sum(row['unhealed']['shockwave'] for row in rows)} past its victim")
+    return lines
+
+
 def ice_burst_deaths(trace: Trace) -> int:
     return sum(trace.entries.get(death.get("killer")) == ICE_SPHERE for death in combat_deaths(trace))
 
@@ -5074,7 +5197,7 @@ def guide_leftover_two(trace: Trace) -> tuple[str, bool | None]:
 
 
 def aims_row(trace: Trace) -> dict:
-    """What decisions 402, 403, 410, 413, 414, 416 and 423 are judged by, one pull."""
+    """What decisions 402, 403, 410, 413, 414, 416, 423 and 433 are judged by, one pull."""
     first = first_winter(trace)
     end = icc.pull_end(trace)
     born = [row for row in life_rows(trace) if first is None or row["born"] <= first]
@@ -5085,7 +5208,8 @@ def aims_row(trace: Trace) -> dict:
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "carry": carry_row(trace), "moves": move_shockwaves(trace),
-            "cooldowns": cooldown_row(trace), "spent": spent_row(trace)}
+            "cooldowns": cooldown_row(trace), "spent": spent_row(trace), "entrance": entrance_row(trace),
+            "swings": first_swings(trace), "unhealed": unhealed_row(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -5135,6 +5259,7 @@ def aims_text(rows: list[dict]) -> list[str]:
     lines.append(move_text([move for row in rows for move in row["moves"]]))
     if winters:
         lines.append(cooldown_text([row["cooldowns"] for row in winters]))
+    lines += entrance_text(rows)
     lines += ahead_text([row["ahead"] for row in rows])
     twos = [row["two"] for row in rows if row["two"]]
     if twos:
