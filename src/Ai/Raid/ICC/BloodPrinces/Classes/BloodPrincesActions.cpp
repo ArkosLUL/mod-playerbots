@@ -14,6 +14,7 @@
 #include "BloodPrincesDispels.h"
 #include "BloodPrincesFlames.h"
 #include "BloodPrincesNuclei.h"
+#include "BloodPrincesPlaces.h"
 #include "BloodPrincesStands.h"
 #include "BloodPrincesTanks.h"
 #include "BloodPrincesTargets.h"
@@ -70,7 +71,7 @@ bool IccBpcWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
                   false, priority);
 }
 
-bool IccBpcWalkAction::HoldForVortex()
+bool IccBpcWalkAction::StopWalk()
 {
     if (!WalkInFlight())
     {
@@ -323,7 +324,7 @@ bool IccBpcNucleusAction::Execute(Event /*event*/)
     Position waypoint;
     BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, true);
     if (detour == BpcDetour::Wait)
-        return HoldForVortex();
+        return StopWalk();
 
     if (detour == BpcDetour::Via)
         spot = waypoint;
@@ -357,15 +358,18 @@ bool IccBpcStandAction::Execute(Event /*event*/)
     Position spot;
     if (!GetBpcStandWalk(botAI, spot))
     {
+        if (IsBpcPlaceWalkOver(botAI))
+            return StopWalk();
+
         DropWalk();
         return false;
     }
 
-    bool const scattering = IsBpcScattering(botAI);
+    bool const urgent = IsBpcUrgentWalk(botAI);
     Position waypoint;
-    BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, !scattering);
+    BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, !urgent);
     if (detour == BpcDetour::Wait)
-        return HoldForVortex();
+        return StopWalk();
 
     if (detour == BpcDetour::Via)
         spot = waypoint;
@@ -374,8 +378,7 @@ bool IccBpcStandAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
 
-    return WalkTo(spot, scattering ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT,
-                  scattering);
+    return WalkTo(spot, urgent ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT, urgent);
 }
 
 bool IccBpcNitroAction::Execute(Event /*event*/)
@@ -394,4 +397,19 @@ bool IccBpcKelesethHealAction::Execute(Event /*event*/)
 {
     Player* owner = GetBpcKelesethHeal(botAI);
     return owner && CastRaidThroughputHeal(botAI, owner);
+}
+
+bool IccBpcFrostPresenceAction::Execute(Event /*event*/) { return botAI->CastSpell("frost presence", bot); }
+
+bool IccBpcMisdirectAction::Execute(Event /*event*/)
+{
+    Player* holder = GetBpcMisdirectTarget(botAI);
+    return holder && botAI->CastSpell("misdirection", holder);
+}
+
+bool IccBpcHolderBuffAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Player* holder = GetBpcHolderBuff(botAI, spell);
+    return holder && botAI->CastSpell(spell, holder);
 }

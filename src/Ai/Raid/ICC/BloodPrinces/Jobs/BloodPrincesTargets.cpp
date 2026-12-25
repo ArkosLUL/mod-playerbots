@@ -60,17 +60,6 @@ bool IsEmpoweredPrinceUnit(Unit* unit)
     }
 }
 
-Player* OwnerOf(BpcState const& st, Player* bot, uint8 bit)
-{
-    for (auto const& [guid, mask] : st.tank)
-        if (mask & bit)
-            if (Player* owner = ObjectAccessor::FindPlayer(guid))
-                if (owner->IsAlive() && IccSameInstance(bot, owner))
-                    return owner;
-
-    return nullptr;
-}
-
 Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
 {
     Player* bot = botAI->GetBot();
@@ -99,6 +88,12 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
     {
         NoteDerived(bot, "bpc.target", "bomb");
         return bomb;
+    }
+
+    if (Creature* keleseth = MisdirectPick(st, bot))
+    {
+        NoteDerived(bot, "bpc.target", "misdirect");
+        return keleseth;
     }
 
     Creature* empowered = EmpoweredPrince(bot);
@@ -133,7 +128,7 @@ bool HandsOff(BpcState const& st, Player* bot, Unit* unit)
         case NPC_BPC_VALANAR:
         case NPC_BPC_KELESETH:
         case NPC_BPC_TALDARAM:
-            return !(OwnedBy(st, bot) & PrinceBit(unit)) && IdlePrince(unit);
+            return !(OwnedBy(st, bot) & PrinceBit(unit)) && IdlePrince(unit) && MisdirectPick(st, bot) != unit;
         default:
             return false;
     }

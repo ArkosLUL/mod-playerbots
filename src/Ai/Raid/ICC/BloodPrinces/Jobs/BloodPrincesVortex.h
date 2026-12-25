@@ -25,7 +25,7 @@ enum class BpcDetour : uint8
     Wait
 };
 
-bool InVortexWithoutNode(BpcState const& st, Player* bot);
+bool InVortexWithoutPlace(BpcState const& st, Player* bot);
 BpcDodge GetBpcDodge(PlayerbotAI* botAI);
 bool FindBpcDodgeSpot(PlayerbotAI* botAI, BpcDodge dodge, Position& spot);
 bool IsBpcMeleeNearVortex(PlayerbotAI* botAI);

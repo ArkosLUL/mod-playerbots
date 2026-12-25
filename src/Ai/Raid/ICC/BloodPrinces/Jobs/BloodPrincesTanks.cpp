@@ -16,12 +16,16 @@
 #include "EncounterHelpers.h"
 #include "Map.h"
 #include "MoveSpline.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidObs.h"
+#include "RaidRedirectThreat.h"
 #include "SpellHistory.h"
 #include "ThreatManager.h"
+#include "Timer.h"
 
 using namespace EncounterHelpers;
 
@@ -33,6 +37,8 @@ constexpr float LEAD_FLOOR = 1.5f;
 constexpr float LEAD_KEEP = 2.0f;
 constexpr float LEAD_EMPOWERED = 1.1f;
 constexpr float TAUNT_WAIT = 5.0f;
+constexpr uint32 MISDIRECT_CAST_MS = 8000;
+constexpr uint32 MISDIRECT_END_MS = 15000;
 
 bool TauntDiminished(Creature* prince) { return prince->GetDiminishing(DIMINISHING_TAUNT) >= DIMINISHING_LEVEL_3; }
 
@@ -96,6 +102,28 @@ Player* PickStandIn(BpcState const& st, std::vector<Player*> const& members)
 
     return best;
 }
+
+bool MisdirectRunning(Player* hunter)
+{
+    return hunter->HasAura(SPELL_BPC_MISDIRECTION) || hunter->HasAura(SPELL_MISDIRECTION_PROC);
+}
+
+bool CanMisdirect(BpcState const& st, Player* member)
+{
+    return IsDutyBot(member) && member->getClass() == CLASS_HUNTER && !OwnedBy(st, member) &&
+           member->HasSpell(SPELL_BPC_MISDIRECTION) && !member->GetSpellHistory()->HasCooldown(SPELL_BPC_MISDIRECTION);
+}
+}
+
+Player* OwnerOf(BpcState const& st, Player* bot, uint8 bit)
+{
+    for (auto const& [guid, mask] : st.tank)
+        if (mask & bit)
+            if (Player* owner = ObjectAccessor::FindPlayer(guid))
+                if (owner->IsAlive() && IccSameInstance(bot, owner))
+                    return owner;
+
+    return nullptr;
 }
 
 bool SplitsPrincePair(Player* bot) { return IcecrownHelpers::IsHeroic(bot) && bot->GetMap()->Is25ManRaid(); }
@@ -302,5 +330,97 @@ Player* GetBpcDefenseTarget(PlayerbotAI* botAI)
         }
 
     return nullptr;
+}
+
+bool IsBpcFrostHolder(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    BpcState const* st = bot->getClass() == CLASS_DEATH_KNIGHT ? StandState(botAI) : nullptr;
+    return st && IsDutyBot(bot) && !IsTankPlayer(bot) && (OwnedBy(*st, bot) & BPC_PRINCE_KELESETH);
+}
+
+bool IsBpcFrostPresenceDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_DEATH_KNIGHT)
+        return false;
+
+    bool const holder = IsBpcFrostHolder(botAI);
+    bool const worn = bot->HasAura(SPELL_BPC_FROST_PRESENCE);
+    NoteDerived(bot, "bpc.presence", !holder ? "none" : worn ? "frost" : "due");
+    return holder && !worn && botAI->CanCastSpell("frost presence", bot);
+}
+
+void AssignMisdirect(BpcState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
+{
+    bool const early = getMSTimeDiff(st.pullMs, now) < MISDIRECT_CAST_MS;
+    Player* holder = OwnerOf(st, bot, BPC_PRINCE_KELESETH);
+    if (holder && IsTankPlayer(holder))
+        holder = nullptr;
+
+    if (st.misdirect.begin() != st.misdirect.end())
+    {
+        auto const [guid, target] = *st.misdirect.begin();
+        Player* hunter = ObjectAccessor::FindPlayer(guid);
+        bool const running = hunter && hunter->IsAlive() && MisdirectRunning(hunter);
+        st.misdirected = st.misdirected || running;
+        if (running || (early && !st.misdirected && hunter && hunter->IsAlive() && holder &&
+                        holder->GetGUID() == target))
+            return;
+
+        st.misdirect.erase(guid);
+    }
+
+    Creature* keleseth = early && !st.misdirected && holder ? LivePrince(bot, BPC_PRINCE_KELESETH) : nullptr;
+    if (!keleseth)
+        return;
+
+    Player* nearest = nullptr;
+    for (Player* member : members)
+        if (member->IsAlive() && CanMisdirect(st, member) &&
+            (!nearest || member->GetExactDist2d(keleseth) < nearest->GetExactDist2d(keleseth)))
+            nearest = member;
+
+    if (nearest)
+        st.misdirect[nearest->GetGUID()] = holder->GetGUID();
+}
+
+void EndMisdirect(BpcState const& st, Player* bot, uint32 now)
+{
+    auto const deal = st.misdirect.find(bot->GetGUID());
+    if (deal == st.misdirect.end() || !bot->HasAura(SPELL_BPC_MISDIRECTION))
+        return;
+
+    Player* holder = OwnerOf(st, bot, BPC_PRINCE_KELESETH);
+    if (getMSTimeDiff(st.pullMs, now) >= MISDIRECT_END_MS || !holder || holder->GetGUID() != deal->second)
+        bot->RemoveAurasDueToSpell(SPELL_BPC_MISDIRECTION);
+}
+
+Creature* MisdirectPick(BpcState const& st, Player* bot)
+{
+    return st.misdirect.count(bot->GetGUID()) && MisdirectRunning(bot) ? LivePrince(bot, BPC_PRINCE_KELESETH) : nullptr;
+}
+
+Player* GetBpcMisdirectTarget(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return nullptr;
+
+    auto const deal = st->misdirect.find(bot->GetGUID());
+    Creature* keleseth =
+        deal != st->misdirect.end() && !MisdirectRunning(bot) ? LivePrince(bot, BPC_PRINCE_KELESETH) : nullptr;
+    if (!keleseth || bot->GetExactDist2d(keleseth) > RangedReach(bot, true) || !bot->IsWithinLOSInMap(keleseth))
+        return nullptr;
+
+    Player* holder = ObjectAccessor::FindPlayer(deal->second);
+    return holder && botAI->CanCastSpell("misdirection", holder) ? holder : nullptr;
+}
+
+bool IsBpcMisdirector(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    return st && st->misdirect.count(botAI->GetBot()->GetGUID());
 }
 }

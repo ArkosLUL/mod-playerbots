@@ -18,8 +18,9 @@ void AssignPetBombs(BpcState& st, Player* bot, std::vector<Player*> const& membe
 void AssignBombs(BpcState& st, Player* bot, std::vector<Player*> const& members);
 Creature* ShotFor(BpcState const& st, Player* bot);
 Creature* PetShotFor(BpcState const& st, Player* bot);
-bool BombApproach(BpcState const& st, Player* bot, Position& spot);
-bool NodeReachesBomb(BpcState const& st, Player* bot);
+bool ShotReaches(Player* bot, Creature* bomb);
+bool BombPlace(BpcState const& st, Player* bot, bool walking, Position& spot);
+bool ReachesDutyBomb(BpcState const& st, Player* bot, Position const& pos);
 bool BombWalkFar(BpcState const& st, Player* bot);
 Unit* GetBpcPetTarget(PlayerbotAI* botAI);
 }

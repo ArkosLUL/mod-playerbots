@@ -39,6 +39,12 @@ BpcState const* OpeningState(PlayerbotAI* botAI)
     return GetBpcIdleValanar(botAI) ? bpcStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
 }
 
+BpcState const* StandState(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    return st ? st : OpeningState(botAI);
+}
+
 uint8 OwnedBy(BpcState const& st, Player* bot)
 {
     auto const itr = st.tank.find(bot->GetGUID());

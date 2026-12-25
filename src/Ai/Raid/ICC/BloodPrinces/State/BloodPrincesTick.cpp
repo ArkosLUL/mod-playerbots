@@ -16,6 +16,7 @@
 #include "BloodPrincesDefensives.h"
 #include "BloodPrincesDispels.h"
 #include "BloodPrincesFlames.h"
+#include "BloodPrincesPlaces.h"
 #include "BloodPrincesStands.h"
 #include "BloodPrincesStateWrite.h"
 #include "BloodPrincesTanks.h"
@@ -49,6 +50,9 @@ void Scan(BpcState& st, Player* bot, uint32 now)
 {
     if (st.scanned && getMSTimeDiff(st.scanMs, now) < SCAN_MS)
         return;
+
+    if (!st.scanned)
+        st.pullMs = now;
 
     st.scanned = true;
     st.scanMs = now;
@@ -108,13 +112,13 @@ void RefreshDuties(BpcState& st, Player* bot, Creature* valanar, uint32 now)
     st.dutyMs = now;
     std::vector<Player*> const members = MembersOnMap(bot);
     AssignTanks(st, members, SplitsPrincePair(bot));
-    UpdateScatter(st, members, valanar, now);
-
-    Creature* empowered = EmpoweredPrince(bot);
-    AssignSlots(st, members, empowered ? empowered->GetPosition() : valanar->GetPosition(), PrinceBit(empowered));
+    AssignMisdirect(st, bot, members, now);
+    DropOpeningNodes(st);
     AssignBombs(st, bot, members);
     AssignPetBombs(st, bot, members);
     AssignSoak(st, bot, members);
+    UpdateScatter(st, members, valanar, now);
+    UpdatePlaces(st, members, EmpoweredPrince(bot), now);
     AssignHymn(st, members);
     UpdateDispel(st, bot, members);
 
@@ -132,11 +136,11 @@ void NoteDuties(BpcState const& st, Player* bot)
 
     if (st.bomb.count(bot->GetGUID()))
     {
-        Position approach;
-        char const* juggle = ShotFor(st, bot) ? "shoot" : BombApproach(st, bot, approach) ? "walk" : "wait";
-        NoteDerived(bot, "bpc.juggle", juggle);
+        bool const walking = PlaceWalkOf(st, bot) == PlaceWalk::Bomb;
+        NoteDerived(bot, "bpc.juggle", ShotFor(st, bot) ? "shoot" : walking ? "walk" : "wait");
     }
 
+    NotePlace(st, bot);
     auto const hits = st.scatterHits.find(bot->GetGUID());
     NoteDerived(bot, "bpc.hits", hits != st.scatterHits.end() ? std::to_string(hits->second) : "none");
 }
@@ -177,7 +181,7 @@ void TickBpcOpening(PlayerbotAI* botAI, Player* bot)
         st.dutyMs = now;
         std::vector<Player*> const members = MembersOnMap(bot);
         AssignTanks(st, members, SplitsPrincePair(bot));
-        AssignSlots(st, members, ICC_BPC_VALANAR_SPOT, BPC_PRINCE_VALANAR);
+        AssignOpeningNodes(st, members);
         st.openingReady = st.openingReady || OpeningReady(bot);
     }
 
@@ -202,6 +206,7 @@ void TickBpcEncounter(PlayerbotAI* botAI)
     uint32 const now = getMSTime();
     Scan(st, bot, now);
     RefreshDuties(st, bot, boss, now);
+    EndMisdirect(st, bot, now);
     UpdateBrake(st, bot);
     HoldPetSplash(st, bot);
     CallHumanTank(st, bot, now);

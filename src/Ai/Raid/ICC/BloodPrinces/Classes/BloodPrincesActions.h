@@ -22,7 +22,7 @@ public:
 protected:
     Position const* WalkInFlight();
     bool WalkTo(Position const& spot, MovementPriority priority, bool interrupt = false);
-    bool HoldForVortex();
+    bool StopWalk();
     void ClaimWalk(Position const& spot);
     void DropWalk() { walking = false; }
 
@@ -202,6 +202,33 @@ public:
     static constexpr char const* Name = "icc bpc keleseth heal";
 
     IccBpcKelesethHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBpcFrostPresenceAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc frost presence";
+
+    IccBpcFrostPresenceAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBpcMisdirectAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc misdirect";
+
+    IccBpcMisdirectAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccBpcHolderBuffAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc bpc holder buff";
+
+    IccBpcHolderBuffAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

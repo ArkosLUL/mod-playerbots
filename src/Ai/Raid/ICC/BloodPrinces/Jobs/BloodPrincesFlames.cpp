@@ -97,11 +97,9 @@ SoakPlace PlaceOnPath(Creature* ball, Unit* chased, Player* member, Position& sp
         Position const point(from.GetPositionX() + dx * along, from.GetPositionY() + dy * along,
                              member->GetPositionZ());
         float const walk = member->GetExactDist2d(point);
-        if (walk <= SOAK_MAX_WALK && walk / BOT_SPEED <= along / BALL_SPEED)
-        {
-            spot = point;
+        if (walk <= SOAK_MAX_WALK && walk / BOT_SPEED <= along / BALL_SPEED &&
+            OnRoomFloor(member, point.GetPositionX(), point.GetPositionY(), spot))
             return SoakPlace::Walk;
-        }
     }
 
     return SoakPlace::None;
@@ -221,7 +219,12 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
     Creature* ball = st ? BallChasing(*st, bot) : nullptr;
     Unit* chased = ball ? ball->GetVictim() : nullptr;
     if (!chased)
+    {
+        if (st && RaidObs::Active())
+            NoteDerived(bot, "bpc.ball", "none");
+
         return false;
+    }
 
     std::string const kind = std::string(ball->GetEntry() == NPC_BPC_BALL_OF_INFERNO_FLAME ? "inferno" : "plain") +
                              (chased != bot ? " minion" : "");

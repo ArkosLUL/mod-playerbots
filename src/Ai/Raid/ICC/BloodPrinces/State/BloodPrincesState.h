@@ -38,6 +38,24 @@ struct Stand
     bool regained = false;
 };
 
+enum class PlaceWalk : uint8
+{
+    None,
+    Vortex,
+    Bomb,
+    Reach,
+    Scatter
+};
+
+struct Place
+{
+    PlaceWalk walk = PlaceWalk::None;
+    Position goal;
+    uint32 walkMs = 0;
+    uint32 outMs = 0;
+    bool stuck = false;
+};
+
 struct BombSeen
 {
     float rise = 0.0f;
@@ -46,6 +64,7 @@ struct BombSeen
 
 struct BpcState
 {
+    uint32 pullMs = 0;
     uint32 scanMs = 0;
     bool scanned = false;
     std::vector<ObjectGuid> bombs;
@@ -60,6 +79,8 @@ struct BpcState
     uint32 dutyMs = 0;
     bool dutiesRan = false;
     RaidObs::ObsGuidMap<uint8> tank{"bpc.tank"};
+    RaidObs::ObsGuidMap<ObjectGuid> misdirect{"bpc.misdirect"};
+    bool misdirected = false;
     RaidObs::ObsGuidMap<uint8> slot{"bpc.slot"};
     RaidObs::ObsGuidMap<ObjectGuid> bomb{"bpc.bomb"};
     RaidObs::ObsGuidMap<ObjectGuid> petBomb{"bpc.petbomb"};
@@ -70,12 +91,10 @@ struct BpcState
     RaidObs::ObsGuidMap<ObjectGuid> dispel{"bpc.dispel"};
     RaidObs::ObsGuidMap<ObjectGuid> massDispel{"bpc.massdispel"};
     RaidObs::ObsGuidSet brake{"bpc.brake"};
-    std::unordered_set<ObjectGuid> scatter;
-    std::unordered_set<ObjectGuid> scatterShared;
+    std::unordered_map<ObjectGuid, Place> places;
     std::unordered_map<ObjectGuid, uint8> scatterHits;
     uint32 scatterUntilMs = 0;
     bool kelesethParked = false;
-    bool pairTankSettled = false;
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
@@ -88,6 +107,7 @@ struct BpcState
 bool InVortex(BpcState const& st, Position const& pos, float reach);
 BpcState const* LiveState(PlayerbotAI* botAI);
 BpcState const* OpeningState(PlayerbotAI* botAI);
+BpcState const* StandState(PlayerbotAI* botAI);
 uint8 OwnedBy(BpcState const& st, Player* bot);
 void TickBpcEncounter(PlayerbotAI* botAI);
 void ResetBpcEncounter(PlayerbotAI* botAI);

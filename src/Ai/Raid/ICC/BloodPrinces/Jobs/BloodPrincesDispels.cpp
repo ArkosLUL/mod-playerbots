@@ -12,6 +12,7 @@
 
 #include "BloodPrincesBombs.h"
 #include "BloodPrincesFlames.h"
+#include "BloodPrincesPlaces.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -61,7 +62,7 @@ bool MassDispelFree(BpcState const& st, Player* member)
 {
     ObjectGuid const guid = member->GetGUID();
     return member->getClass() == CLASS_PRIEST && !st.hymn.count(guid) && !st.soak.count(guid) &&
-           !st.scatter.count(guid) && !BallChasing(st, member) && !ShotFor(st, member) &&
+           PlaceWalkOf(st, member) != PlaceWalk::Scatter && !BallChasing(st, member) && !ShotFor(st, member) &&
            SpellReady(member, MASS_DISPEL);
 }
 

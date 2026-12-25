@@ -189,7 +189,9 @@ portal this way.
   `false`, `TryMoveTo` `NoPath`). Raw ring geometry (`center + r·cos θ`) is exactly the shape that
   produces off-mesh points. `FleePosition` picks reachable ground: prefer it where 5 yd of travel is
   enough (below), or pass the platform or boss floor Z rather than `bot->GetPositionZ()` and, with
-  `normal_only`, shrink the radius until the path succeeds.
+  `normal_only`, shrink the radius until the path succeeds. The bot's own Z under a raised floor drops
+  it through: of 117 nucleus walks ending over 2 yd under the Blood Prince Council's dais 12 sank, up
+  to 270 yd ([council](../raids/icecrown-citadel/blood-prince-council.md#layout)).
 
   **`exact_waypoint = true` skips the probe, and a routed move without `normal_only` beelines, so
   neither can log `nopath`** — its absence is not evidence the destination was reachable. Instead
