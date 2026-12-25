@@ -72,7 +72,7 @@ constexpr int32 LAST_OUT_LEAST_MS = 8000;
 constexpr uint32 LAST_GRIP_FROM_MS = 36000;
 constexpr uint32 LAST_GRIP_AGAIN_MS = 60000;
 constexpr uint32 LAST_GRIP_LEAD_MS = 5500;
-constexpr uint32 LAST_GRIP_SPREAD_MS = 13000;
+constexpr uint32 LAST_GRIP_SPREAD_MS = 19000;
 
 struct CarrierPlace
 {
@@ -228,6 +228,11 @@ bool LastGripNear(SgState const& st, uint32 now)
     uint32 const due = again ? st.coldEndMs + LAST_GRIP_AGAIN_MS : st.lastMs + LAST_GRIP_FROM_MS;
     int32 const past = static_cast<int32>(now - due);
     return past >= -static_cast<int32>(LAST_GRIP_LEAD_MS) && past <= static_cast<int32>(LAST_GRIP_SPREAD_MS);
+}
+
+bool CastsFreely(SgState const& st, Player* member, Creature* boss, uint32 now)
+{
+    return FreeCasting(boss) && !(IsHeroic(member) && LastGripNear(st, now));
 }
 
 bool RelayStops(SgState const& st, Player* member, Creature* boss, uint32 now)
@@ -691,7 +696,7 @@ void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& membe
 
 void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Creature* boss, uint32 now)
 {
-    if (!boss->IsInCombat() || FreeCasting(boss))
+    if (!boss->IsInCombat())
         return;
 
     bool const last = PhaseOf(boss) == IccSindragosaPhaseId::Last;
@@ -705,7 +710,8 @@ void CutStoppedCasts(SgState const& st, std::vector<Player*> const& members, Cre
         bool const stops = IsHeroic(member)
                                ? silent || st.gripStop || air || waits || LastPhaseNear(st, boss) || Crowded(st, member)
                                : last && latched;
-        if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) || !stops)
+        if (!IsDutyBot(member) || !member->HasAura(SPELL_SG_UNCHAINED_MAGIC) || !stops ||
+            CastsFreely(st, member, boss, now))
             continue;
 
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
@@ -731,7 +737,7 @@ void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint3
     bool const relays = Relays(st, bot);
     bool const stop = heroic && ((last && !relays) || st.gripStop || st.phase == IccSindragosaPhaseId::Air ||
                                  LastPhaseNear(st, boss) || (relays && carrier && RelayStops(st, bot, boss, now)));
-    bs.unchainedHeld = live && !FreeCasting(boss) &&
+    bs.unchainedHeld = live && !CastsFreely(st, bot, boss, now) &&
                        (bs.unchainedLatch || crowded || bs.unchainedWait || (stop && (carrier || instability)));
 
     uint32 stopAt = CHILLED_STOP_STACKS;
