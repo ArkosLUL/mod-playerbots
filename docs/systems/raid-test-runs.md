@@ -383,7 +383,8 @@ with their places. Before trusting a boss's figures:
 - **Areas:** the script knows only swept dynamic objects and the reader's
   `walk_areas(trace)` (`the_lich_king.py` has one). Without that function a
   dodge reads as not needed, and the report says so. Build the areas from the
-  boss's facts sheet, then hand-check a sample with `--rule`.
+  boss's facts sheet, a trap's from the reach that sets it off and not its
+  blast, then hand-check a sample with `--rule`.
 - **Targets are taken as given:** running to a badly chosen one counts as
   needed.
 - **A needed walk can still be too long or avoidable:** a stacked camp needs

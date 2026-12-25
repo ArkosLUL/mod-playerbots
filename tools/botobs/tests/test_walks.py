@@ -185,8 +185,9 @@ class LichKingAreasTest(unittest.TestCase):
         fight.more += [{"e": "dmg", "t": 5000, "s": DEFILE, "d": MAGE, "sp": 73710, "a": 1} for _ in range(4)]
         areas = {area.name: area for area in the_lich_king.walk_areas(fight.trace())}
         self.assertEqual(set(areas), {"Shadow Trap", "Defile"})
-        self.assertTrue(areas["Shadow Trap"].covers((49.0, 0.0), 1000))
-        self.assertFalse(areas["Shadow Trap"].covers((51.0, 0.0), 1000))
+        self.assertEqual(areas["Shadow Trap"].start, 5000)
+        self.assertTrue(areas["Shadow Trap"].covers((42.0, 0.0), 6000))
+        self.assertFalse(areas["Shadow Trap"].covers((44.0, 0.0), 6000))
         self.assertFalse(areas["Defile"].covers((11.0, 40.0), 1000))
         self.assertTrue(areas["Defile"].covers((11.0, 40.0), 6000))
 

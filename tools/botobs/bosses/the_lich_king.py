@@ -562,7 +562,8 @@ HELD_FACING_SHARE = 0.05
 DEFILE_UNIT = 38757
 DEFILE_YD = 10.0
 DEFILE_GROWS = {0: 0.10, 1: 0.05, 2: 0.10, 3: 0.05}
-TRAP_YD = 10.0
+TRAP_YD = 3.0
+TRAP_ARMS_MS = 5000
 SHRIEK_CONE_YD = 16.5
 SHRIEK_CONE_DEG = 104.0
 ICE_BURST = (69108, 73773, 73774, 73775)
@@ -5288,8 +5289,9 @@ WALK_JOBS = {"icc lich king plague walk": "carries the plague", "icc lich king f
 
 
 def walk_areas(trace: Trace) -> list[Area]:
-    """What hits a bot for where it stands: Remorseless Winter, the edge the Quake drops, Shadow Traps, Defiles as
-    they grow, Shockwave, Soul Shriek, and the bursts of Ice Spheres and Vile Spirits."""
+    """What hits a bot for where it stands: Remorseless Winter, the edge the Quake drops, armed Shadow Traps within
+    the reach that sets one off, Defiles as they grow, Shockwave, Soul Shriek, and the bursts of Ice Spheres and Vile
+    Spirits."""
     end = icc.pull_end(trace)
     out = []
     casts = trace.of("cast")
@@ -5311,7 +5313,7 @@ def walk_areas(trace: Trace) -> list[Area]:
     step = DEFILE_GROWS.get(trace.header.get("diff"), DEFILE_GROWS[3])
     for guid, (start, stop, spot) in lives.items():
         if trace.entries.get(guid) == SHADOW_TRAP_UNIT:
-            out.append(circle("Shadow Trap", start, stop, spot, TRAP_YD))
+            out.append(circle("Shadow Trap", start + TRAP_ARMS_MS, stop, spot, TRAP_YD))
             continue
         out.append(Area("Defile", start, stop, lambda point, when, spot=spot, hit=tuple(sorted(grown.get(guid, ()))):
                         dist2(point, spot) <= DEFILE_YD * (1 + step * bisect.bisect_right(hit, when))))
