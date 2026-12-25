@@ -14,6 +14,7 @@
 #include "EncounterHelpers.h"
 #include "RaidCombatHelpers.h"
 #include "RaidObs.h"
+#include "RaidRedirectThreat.h"
 #include "ThreatManager.h"
 #include "Timer.h"
 
@@ -107,8 +108,17 @@ bool LdwOpenHeld(PlayerbotAI* botAI)
 bool LdwRedirectsOntoHerTank(Player* bot, LdwState const& state)
 {
     auto const redirect = state.redirectTank.find(bot->GetGUID());
-    return redirect != state.redirectTank.end() && bot->GetThreatMgr().HasRedirects() &&
-           (redirect->second == state.herTank || redirect->second == state.pickup.Get());
+    if (redirect == state.redirectTank.end() ||
+        (redirect->second != state.herTank && redirect->second != state.pickup.Get()))
+        return false;
+
+    return bot->HasAura(SPELL_LDW_MISDIRECTION) || bot->HasAura(SPELL_MISDIRECTION_PROC) ||
+           bot->HasAura(SPELL_LDW_TRICKS_OF_THE_TRADE) || bot->HasAura(SPELL_LDW_TRICKS_PROC);
+}
+
+bool LdwPetHeld(PlayerbotAI* botAI, Unit* pick)
+{
+    return pick && (LdwPushHeld(botAI) || LdwOpenHeld(botAI)) && pick == LdwBoss(botAI);
 }
 
 bool LdwPushStopDue(PlayerbotAI* botAI)

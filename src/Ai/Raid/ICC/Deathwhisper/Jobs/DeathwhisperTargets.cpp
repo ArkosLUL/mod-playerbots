@@ -142,8 +142,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
     bool const push = state.push.Get();
     bool const rush = state.rush.Get();
     bool const onBarrier = !melee && barrier && !push && (IsHeroic(bot) || rush);
-    bool const fanaticsFirst = melee && barrier && !push && !rush;
-    bool const waitsForAdds = melee && barrier && !push;
+    bool const meleeOnWaves = melee && barrier && !push;
     bool const fromPlatform = barrier && !push && LdwOnPlatformDuty(bot);
     bool const redirects = state.open.Get() && LdwRedirectsOntoHerTank(bot, state);
     if (redirects && Usable(bot, boss) && (!melee || bot->IsWithinMeleeRange(boss)))
@@ -162,10 +161,10 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
         if (!Usable(bot, add))
             continue;
 
-        int const tier = fanaticsFirst ? MeleeBarrierTier(add) : AddTier(add, physical);
+        int const tier = meleeOnWaves ? MeleeBarrierTier(add) : AddTier(add, physical);
         if (tier < 0 || (onBarrier && !OnlyRangedCanTake(add, physical)) ||
             (fromPlatform && !LdwPlatformReaches(bot, add)) || (melee && LdwIsDeformed(add)) ||
-            (waitsForAdds && add != current && StillWalkingIn(state, boss, add)))
+            (meleeOnWaves && add != current && StillWalkingIn(state, boss, add)))
             continue;
 
         if (LdwCappedOnAdd(bot, add, add == current))

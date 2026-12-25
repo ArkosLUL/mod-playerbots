@@ -137,9 +137,7 @@ float IccLadyDeathwhisperBrakeMultiplier::GetValue(Action* action)
         return 1.0f;
 
     if (dynamic_cast<PetAttackAction*>(action))
-        return (LdwPushHeld(botAI) || LdwOpenHeld(botAI)) && AI_VALUE(Unit*, "current target") == LdwBoss(botAI)
-                   ? 0.0f
-                   : 1.0f;
+        return LdwPetHeld(botAI, AI_VALUE(Unit*, "current target")) ? 0.0f : 1.0f;
 
     Unit* target = action->GetTarget();
     Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");

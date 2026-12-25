@@ -54,7 +54,7 @@ on the school that can hurt it.
 
 - **While the barrier holds, melee take fanatics before adherents** (user call), a Reanimated Adherent first: a
   fanatic pile killed a 25H tank in phase 1 in all 30 pulls on `42a171ef9`, melee spending 64-68% of the phase
-  on adherents. Under the push hold and the rush they take adherents first, like hunters (431).
+  on adherents. Under the push hold only, while casters take the fanatics, they take adherents first (431).
 - **Melee stay on her until an add arrives** (431): it is within 12 yd of a front stand or of her, or 12 s have
   passed since its first sighting, as 3-33% of a spawn point's adds stop 14-29 yd off. Running out at the spawn
   cost 8 deaths out in the room in 30 pulls. Interrupt and shroud duties still go at once.
@@ -92,7 +92,8 @@ on the school that can hurt it.
   bots hold fire on her up to 5 s, and for her first 3 s on a tank: her melee killed 28 within 15 s of the break in
   17 of 30 pulls. Held 10 s and released as she landed (`ba5375e96`), 6 pulls met her berserk. A hunter or rogue
   whose Misdirection or Tricks of the Trade runs onto her tank or the pickup tank hits her through it, its pet
-  still held (431): 41 of 102 such redirects were used within 3 s before (`9aed8c1b4`).
+  still held (431): 41 of 102 such redirects were used within 3 s before (`9aed8c1b4`). The redirect counts by its
+  aura, as Vigilance on a dealer keeps `HasRedirects` true for good.
 - **The brake** (`ldw.brake`): fire held at 90% of the top tank's threat until under 80%, at every size. Ranged over
   10.5 yd from her hold at 100% until under 90% (431), as the core turns her to them only at 130%: at 90% they stood
   stopped 13-14% of phase 2. The fanatic cap keeps the 90% and 80%. The "threat" value wraps past 255%, so the
@@ -252,7 +253,7 @@ is healed, and Touch costs threat, not health. Class buttons are held all fight,
   first tank death. The stand lets go once its bot is moved off it onto clear ground, and a Dominate Mind duty takes
   none: the walk back outranks reach heal, battle res and the duty's walk.
 - **Only a cone due to cleave moves a bot** (431): from 12 s after the fanatic's first sighting, 7.5 s after its last
-  cleave, and while one is queued, as it lands with the fanatic's next swing, a median 0.5 s and up to 11 s after the
+  cleave, and while one is queued, as it lands with the fanatic's next swing, a median 1.1 s and up to 11 s after the
   cast. The cast is heard in `Jobs/DeathwhisperScripts.cpp`. Stepping out of every cone, no cleave came for 768 of
   996 yd a pull. The spot walked to still clears every cone.
 

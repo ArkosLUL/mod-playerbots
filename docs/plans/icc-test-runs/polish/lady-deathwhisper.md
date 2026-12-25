@@ -42,7 +42,7 @@ both move, tauntable; a kiting tank builds no threat on it. Reanimated adds
 carry twice the 25N health at 25H and swing for about a tenth. Every fanatic
 kind casts Shadow Cleave on its victim (104 degree cone, 60 on 10N), first
 13.9 s or more after its first sighting, then 9.5 s or more apart; it lands with
-the next swing, a median 0.5 s and up to 11 s after the cast. Adherents
+the next swing, a median 1.1 s and up to 11 s after the cast. Adherents
 cast Deathchill Bolt (2 s, kickable), an Empowered one Deathchill Blast every
 9-13 s; Shroud of the Occult (any adherent, from 32-39 s, then every 27-32 s)
 reflects spells, so only a physical kick (Kick, Pummel, Shield Bash) lands on a
@@ -231,7 +231,8 @@ apart. Judge both again next window by the same limits.
    against 7.2. In the rush ranged take her first on normal too.
 4. 5: a redirect onto her tank or the pickup tank frees its hunter or rogue from
    the open hold (`LdwRedirectsOntoHerTank`), her before adds when in reach; its
-   pet stays held. The tank is taken from the cast, as the core keeps it private.
+   pet stays held. The tank is taken from the cast, as the core keeps it private,
+   and the redirect from its aura, as Vigilance keeps `HasRedirects` true.
 5. 6: melee skip an add not yet within 12 yd of a front stand or her, up to 12 s
    after its first sighting (`StillWalkingIn`).
 6. 8: on the platform a bot walks back only with its target, for a healer a
@@ -240,7 +241,8 @@ apart. Judge both again next window by the same limits.
    creature, and 850 cleaves in 30 pulls came 13.9 s or more after the first
    sighting and 9.5 s or more apart. Only a due cone moves a bot (`CleaveDue`); a
    queued cleave counts as due, as it lands up to 11 s after its cast.
-8. 11: melee take adherents first in the push hold and the rush.
+8. 11: melee take adherents first in the push hold only; in the rush ranged are
+   back on her, so 42's fanatics first holds.
 9. Reader: `--backouts`, `ldw.rush` in `--barrier`; tested.
 
 Shared code touched: `Shared/ICCScripts.cpp` registers the new listener
