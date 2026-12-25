@@ -11,7 +11,9 @@ fight length and the deaths that remain, not "why do we wipe".
 
 ## Results (2026-12-25): fifteen kills and eighteen guides against our 30 pulls
 
-**Status: shown to the user, nothing picked yet.** Picks go to the raid polish loop, which builds and tests them on the user's order there.
+**Status: all six picked** (2026-12-25, the user: "Pass all six to the raid polish loop"), 2 as the version without a stack (not 2b) and 4 with Bloodlust at the
+pull, as asked in the question they answered. The loop builds and tests them on the user's order there; its plan and log hold what came of each. The order
+below was recommended to the user with the proposals.
 
 **The answer.** Only one of the fifteen raids does more damage than ours (185k a second against 171k), so damage is no lack. What separates us is walking and
 Keleseth's phase. Real raids take one place and keep it all fight; ours goes to a shared node at every change of prince, off it for each floor vortex, and
