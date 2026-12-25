@@ -1327,6 +1327,12 @@ class HealsAhead(unittest.TestCase):
             "    heals ahead: 1 cast, 2.7 a minute; 1 through, 0 let go, 0 broken; the hit would have left a median "
             "24%\n"
             "    spike answers: Holy Shock 1; the tank a median 4k short\n"
+            "    heals ahead landed on the tank they were for: 0, - overheal; - within 0.7 s of another healer's, - "
+            "overheal\n"
+            "    heals ahead let go: 0, 0 with the tank 20% or more down as they were due\n"
+            "    heals ahead followed onto a later cast: 0 of 1, 0 of those let go\n"
+            "    casts broken for a spike: 0\n"
+            "    hits of 30% of a tank's health or more, the raid up: a cast heal under way at - of 0\n"
             "    cast ahead by  Mend 1\n"
             "    3:28.000 Bulwark: 3 hits in 2.4 s for 48k, a breath in them; no cast heal under way at the first\n"))
 

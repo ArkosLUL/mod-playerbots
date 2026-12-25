@@ -2665,9 +2665,23 @@ class Ahead(unittest.TestCase):
             "  phase one deaths: his tank 1 in 1 of 1 pull(s), the free tank 0 in 0, others 1 (1 in pulls that reached"
             " the winter); 0 Shockwave(s) killing 5 or more within 6 s of one, 0 dead\n"
             "  the winter reached in 1 of 1; paladin mana at phase one's end 21% on average, 21% at the lowest\n"
+            + "".join(f"  {line}\n" for line in lk.spent_text([lk.spent_row(load(self.ahead_pull()))])) +
             "  casts ahead by healer: Mend 2\n"
             "    0:27.000  Bulwark, holder: no heal under way; 1 spike answer(s) in 3 s, saves Shield Wall -2.8 s,"
             " spell 33206 -1.0 s; a Shockwave then killed 0\n"))
+
+    def test_the_discipline_priests_shields_and_part(self):
+        records = with_class(self.ahead_pull(), MEND, 5)
+        for member in records[0]["roster"]:
+            if member["g"] == MEND:
+                member["s"] = 0
+        up = [{"t": when, "e": "snap", "u": [[MEND, 480.0, -2110.0, 840.86, 0.0, 100.0, 21.0, 0, 0, 0, 0, 0, 1, 0.0]]}
+              for when in range(28000, 34001, 1000)]
+        shields = [cast(when, MEND, 48066, BULWARK) for when in (29000, 30000, 61000)]
+        row = lk.spent_row(load(sorted([*records, *up, *shields], key=lambda rec: rec.get("t", -1))))
+        self.assertEqual((row["shields"], row["theirs"]), (2, (2, 2)))
+        self.assertEqual(row["alive"], 7500)
+        self.assertIn("16.0 Power Word: Shield a minute alive", lk.spent_text([row])[-1])
 
     def test_each_figure_has_its_guide_line(self):
         told = {name: guide_line(self.ahead_pull(), name) for name in
