@@ -62,7 +62,7 @@ std::vector<PredictiveHealing::Healer> PredictedHealers(PpState const& st, std::
     size_t count = 0;
     for (Player* member : members)
     {
-        if (!IcecrownHelpers::IsHealer(member) || IsTankPlayer(member))
+        if (!IcecrownHelpers::IsHealer(member))
             continue;
 
         ++count;

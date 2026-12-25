@@ -1839,21 +1839,17 @@ def his_hit(trace: Trace, rec: dict) -> bool:
 
 
 def ahead_own(trace: Trace, row: dict) -> dict:
-    """The health each Pungent Blight hit left the member it was on, 0 for one it killed, by blight."""
+    """The health each Pungent Blight hit left the member it was on, 0 for one it killed."""
     members = roster_guids(trace)
-    left: dict[int, list[float]] = collections.defaultdict(list)
-    for rec in trace.of("dmg"):
-        if rec.get("sp") in PUNGENT_BLIGHT and rec.get("d") in members and rec["t"] <= row["start"] + row["ms"]:
-            health = health_left(trace, rec)
-            if health is not None:
-                left[max((when for when in pungent_casts(trace) if when <= rec["t"]), default=0)].append(health)
-    return {"blights": list(left.values())}
+    left = [health for rec in trace.of("dmg")
+            if rec.get("sp") in PUNGENT_BLIGHT and rec.get("d") in members and rec["t"] <= row["start"] + row["ms"]
+            and (health := health_left(trace, rec)) is not None]
+    return {"blight left": left}
 
 
 def ahead_own_lines(rows: list[dict]) -> list[str]:
-    blights = [blight for row in rows for blight in row["blights"]]
-    left = [health for blight in blights for health in blight]
-    killed = [sum(health == 0 for blight in row["blights"] for health in blight) for row in rows]
+    left = [health for row in rows for health in row["blight left"]]
+    killed = [sum(health == 0 for health in row["blight left"]) for row in rows]
     return [f"members Pungent Blight killed: {sum(killed)} of {len(left)} it hit, in {sum(map(bool, killed))} of "
             f"{len(rows)} pulls; {AHEAD_WAS['killed']}",
             f"health it left a member: {left_text(left)}; {AHEAD_WAS['left']}"]
