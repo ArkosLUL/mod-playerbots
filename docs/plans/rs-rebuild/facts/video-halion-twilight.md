@@ -44,7 +44,7 @@ health and damage).
 
 | | Videos | Ours | Effect on a copied tactic |
 |---|---|---|---|
-| First beam | ~30 s after the tank enters (TT, IH, OH, HU); 34-40 s after phase two starts elsewhere | 21 s after the first victim | About 9 s less to settle and take threat |
+| First beam | ~30 s after the tank enters (TT, IH, OH, HU); 34-40 s after phase two starts elsewhere | 21-23 s after 75%, whoever is inside | At least 9 s less to settle and take threat |
 | Beam cycle, length | 30 s, 10 s | 29 s, 9 s | None |
 | Turning speed | ~10 deg/s, 90-100 deg per volley | 7.5-9, mean 8.2 deg/s, 74 deg per volley | Our walk is a fifth slower: 2.6 yd/s at 18 yd |
 | Corporeality change | every 15 s | every 10 s | "Slow" and "go" calls have a third less time |

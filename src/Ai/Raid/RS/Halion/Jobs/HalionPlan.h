@@ -904,6 +904,18 @@ inline Point RimPoint(Cutter const& cutter, Volley const& volley, Point from, fl
 
     return best;
 }
+
+inline Point RimPointOffGates(Cutter const& cutter, Volley const& volley, Point from, float speed,
+                              RimRules const& rules, std::vector<Circle> const& hazards,
+                              std::vector<Circle> const& gates, std::vector<Point> const& others)
+{
+    std::vector<Circle> all = hazards;
+    all.insert(all.end(), gates.begin(), gates.end());
+    Point const off = RimPoint(cutter, volley, from, speed, rules, all, others);
+    return RimPointServes(cutter, volley, from, off, speed, rules, all, others)
+               ? off
+               : RimPoint(cutter, volley, from, speed, rules, hazards, others);
+}
 }  // namespace RsHalionPlan
 
 #endif

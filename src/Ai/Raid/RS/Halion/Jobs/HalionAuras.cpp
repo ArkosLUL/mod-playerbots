@@ -98,7 +98,7 @@ char const* GetHalionAura(PlayerbotAI* botAI)
 {
     HalionState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    if (!state)
+    if (!state || (state->stage == HalionStage::Physical && !state->physical.released))
         return nullptr;
 
     auto const itr = state->aura.find(bot->GetGUID());

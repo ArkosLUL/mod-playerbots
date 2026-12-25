@@ -11,6 +11,7 @@
 #include "GameObject.h"
 #include "HalionCommon.h"
 #include "HalionRoles.h"
+#include "HalionTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -37,6 +38,11 @@ constexpr float PORTAL_SEARCH = 15.0f;
 constexpr float PORTAL_STAND = 6.0f;
 constexpr float ENTER_CALM = 4.0f;
 constexpr float LEAVE_CALM = 1.2f;
+constexpr float ALL_ENTER_CALM = 8.5f;
+constexpr uint32 ENTRY_LATEST_MS = 35000;
+constexpr uint32 RAID_LATEST_MS = 4500;
+constexpr float DRAGON_AT_HOME = 5.0f;
+constexpr uint32 EXTERNAL_WAIT_MS = 1500;
 constexpr float MELEE_REACH = 20.0f;
 constexpr float RANGED_REACH = 45.0f;
 
@@ -88,8 +94,39 @@ bool MayEnter(HalionState const& state, Player* bot, uint32 now)
         return false;
 
     Duty const duty = DutyOf(state, bot);
-    return duty == Duty::TwilightTank || (duty == Duty::InsideHealer && state.tankInsideMs &&
-                                          getMSTimeDiff(state.tankInsideMs, now) >= HEALERS_AFTER_TANK_MS);
+    if (duty != Duty::InsideHealer)
+        return duty == Duty::TwilightTank;
+
+    return state.tankInsideMs && !state.twilight.breathing &&
+           getMSTimeDiff(state.tankInsideMs, now) >= HEALERS_AFTER_TANK_MS;
+}
+
+bool AllFitBeforeTheVolley(HalionState const& state, Player* bot, uint32 now)
+{
+    Player* tank = HolderOf(state, bot, Duty::TwilightTank);
+    float const walk = tank ? WalkSeconds(tank, state.physical.at) : 0.0f;
+    return Calm(VolleyOf(state, now), walk + ALL_ENTER_CALM) || getMSTimeDiff(state.stageMs, now) >= ENTRY_LATEST_MS;
+}
+
+bool RaidMayFollow(HalionState const& state, Player* tank, uint32 now)
+{
+    uint32 const inside = getMSTimeDiff(state.tankInsideMs, now);
+    HalionDragon const& dragon = state.twilight;
+    if (inside < RAID_AFTER_TANK_MS || dragon.breathing)
+        return false;
+
+    bool const turns = dragon.homing.leads || Distance(dragon.at, HALION_HOME) > DRAGON_AT_HOME;
+    return !IsDutyBot(tank) || !turns || inside >= RAID_LATEST_MS;
+}
+
+bool AwaitsExternal(HalionState const& state, Player* bot, uint32 now)
+{
+    if (state.stage != HalionStage::Twilight || DutyOf(state, bot) != Duty::TwilightTank || HasExternal(bot) ||
+        getMSTimeDiff(state.entryMs, now) >= EXTERNAL_WAIT_MS)
+        return false;
+
+    return std::any_of(state.external.begin(), state.external.end(),
+                       [bot](auto const& dealt) { return dealt.second == bot->GetGUID(); });
 }
 
 bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, uint32 now, PortalRun& run)
@@ -135,7 +172,7 @@ void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& me
         return;
     }
 
-    if (state.entry == HalionEntry::Closed && !AddsKeepRaidOut(state, now))
+    if (state.entry == HalionEntry::Closed && !AddsKeepRaidOut(state, now) && AllFitBeforeTheVolley(state, bot, now))
     {
         state.entry = HalionEntry::Tank;
         state.entryMs = now;
@@ -150,7 +187,7 @@ void UpdateEntry(HalionState& state, Player* bot, std::vector<Player*> const& me
         if (!state.tankInsideMs)
             state.tankInsideMs = now;
 
-        if (getMSTimeDiff(state.tankInsideMs, now) >= RAID_AFTER_TANK_MS)
+        if (RaidMayFollow(state, tank, now))
             state.entry = HalionEntry::Raid;
         return;
     }
@@ -199,7 +236,7 @@ GameObject* GetHalionPortal(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
     PortalRun run;
-    if (!state || !PlanRun(*state, bot, now, run))
+    if (!state || !PlanRun(*state, bot, now, run) || AwaitsExternal(*state, bot, now))
         return nullptr;
 
     HalionMine const* mine = MineOf(bot);

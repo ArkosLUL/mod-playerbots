@@ -703,7 +703,7 @@ struct CarrierRun
     float alone = 100.0f;
 };
 
-CarrierRun RunACarrier(uint32_t arms, float bearing, float start, uint32_t index)
+CarrierRun RunACarrier(uint32_t arms, float bearing, float start, uint32_t index, std::vector<Circle> const& gates)
 {
     constexpr float STEP = 0.1f;
     constexpr float SPEED = 7.0f;
@@ -754,7 +754,7 @@ CarrierRun RunACarrier(uint32_t arms, float bearing, float start, uint32_t index
         rim.centre = PIVOT;
         rim.flank = clump;
         if (!chosen || !RimPointServes(cutter, volley, at, slot, SPEED, rim, {}, others))
-            slot = RimPoint(cutter, volley, at, SPEED, rim, {}, others);
+            slot = RimPointOffGates(cutter, volley, at, SPEED, rim, {}, gates, others);
 
         chosen = true;
         float const left = Distance(at, slot);
@@ -777,22 +777,25 @@ CarrierRun RunACarrier(uint32_t arms, float bearing, float start, uint32_t index
 
 void ACarrierGetsAloneInTime()
 {
+    std::vector<Circle> const exits{{{3156.04f, 568.27f}, 12.0f}, {{3156.04f, 498.27f}, 12.0f}};
     for (uint32_t const arms : {2u, 4u})
         for (float const start : {12.0f, 1.0f, -1.0f, -4.0f})
-        {
-            CarrierRun worst;
-            worst.alone = 0.0f;
-            for (int step = 0; step < 36; ++step)
-                for (uint32_t const index : {0u, 7u, 13u})
-                {
-                    CarrierRun const run = RunACarrier(arms, static_cast<float>(step) * 10.0f * DEG, start, index);
-                    worst.worstGap = std::min(worst.worstGap, run.worstGap);
-                    worst.alone = std::max(worst.alone, run.alone);
-                }
+            for (std::vector<Circle> const& gates : {std::vector<Circle>{}, exits})
+            {
+                CarrierRun worst;
+                worst.alone = 0.0f;
+                for (int step = 0; step < 36; ++step)
+                    for (uint32_t const index : {0u, 7u, 13u})
+                    {
+                        CarrierRun const run =
+                            RunACarrier(arms, static_cast<float>(step) * 10.0f * DEG, start, index, gates);
+                        worst.worstGap = std::min(worst.worstGap, run.worstGap);
+                        worst.alone = std::max(worst.alone, run.alone);
+                    }
 
-            CHECK(worst.worstGap > 3.2f);
-            CHECK(worst.alone < 8.0f);
-        }
+                CHECK(worst.worstGap > 3.2f);
+                CHECK(worst.alone < 8.0f);
+            }
 }
 
 void ACarrierKeepsClearInsideTheRing()

@@ -21,6 +21,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Spell.h"
+#include "Timer.h"
 
 namespace RsHalion
 {
@@ -39,6 +40,9 @@ constexpr float HURRY_PORTAL = 1.0f;
 constexpr float CROSS_SPARE = 1.0f;
 constexpr float NO_HURRY = 60.0f;
 constexpr float DETOUR_BEFORE = 6.0f;
+constexpr uint32 FIRST_LEAD_MS = 9000;
+constexpr uint32 FIRST_LEAD_STARTS_MS = 3000;
+constexpr float FIRST_LEAD_ENDS = 5.0f;
 constexpr std::array<char const*, 9> STEP_NAMES = {"none",   "stand", "cross", "carry", "escape",
                                                    "portal", "beam",  "halt",  "lure"};
 
@@ -61,6 +65,18 @@ bool KeepsStill(HalionState const& state, Player* bot, uint32 now)
     return StandsForDragon(DragonIn(state, realm), bot) && Clear(At(bot), FiresIn(state, realm, now));
 }
 
+bool WaitsForTheFirstLead(HalionState const& state, Player* bot, uint32 now)
+{
+    if (state.stage != HalionStage::Physical || getMSTimeDiff(state.startedMs, now) >= FIRST_LEAD_MS ||
+        !PlayerbotAI::IsMelee(bot) || IsHealer(bot) || DutyOf(state, bot) == Duty::PhysicalTank ||
+        !IsDutyBot(HolderOf(state, bot, Duty::PhysicalTank)))
+        return false;
+
+    HalionDragon const& dragon = state.physical;
+    bool const held = dragon.heldMs && getMSTimeDiff(dragon.heldMs, now) >= FIRST_LEAD_STARTS_MS;
+    return !held || dragon.homing.leads || Distance(dragon.at, HALION_HOME) > FIRST_LEAD_ENDS;
+}
+
 Walk Still(Player* bot) { return {bot->isMoving() ? HalionStep::Halt : HalionStep::None, At(bot)}; }
 
 Walk Lure(HalionMine& mine, Point from, Point to)
@@ -80,9 +96,10 @@ Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
 
     Point portal;
     if (GetPortalWalk(state, bot, now, portal))
-        return {HalionStep::Portal, portal};
+        return {HalionStep::Portal,
+                RsHalionPlan::AroundFires(from, portal, FiresIn(state, HalionRealm::Physical, now))};
 
-    if (KeepsStill(state, bot, now))
+    if (KeepsStill(state, bot, now) || WaitsForTheFirstLead(state, bot, now))
         return Still(bot);
 
     bool const tank = DutyOf(state, bot) == Duty::PhysicalTank;
@@ -114,7 +131,11 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
 
     Point portal;
     if (GetPortalWalk(state, bot, now, portal))
-        return {HalionStep::Portal, portal};
+    {
+        bool const calm = VolleyOf(state, now).startsIn > DETOUR_BEFORE;
+        return {HalionStep::Portal,
+                calm ? RsHalionPlan::AroundFires(from, portal, FiresIn(state, HalionRealm::Twilight, now)) : portal};
+    }
 
     if (!state.clump.known)
         return {};
