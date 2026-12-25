@@ -4089,3 +4089,96 @@ of 517, all 10 that hit past their victim among them; then narrow it.
 
 **Navprobe:** no new coordinate. **Missed, not coded:** State's open failures. **Questions:**
 none. **Shared code:** none changed.
+
+## Round 45 (decision 424: the shared heals ahead, his priest, the Shockwave)
+
+**Read:** `early/q-the-lich-king-3.md` (16 pulls at 25h) and `-1.md` (23 at 25n) of
+`24171ceaa`, `--window`; `g-predict.PLAN.md` part 4, measured on the same pulls. Freezes
+spoiled them, so they say what the heals do, never who dies.
+
+**Stop rules:** waived, the scope is the decision's.
+
+**Rounds 43 and 44: no verdict, still to judge** in the next window with this one:
+
+| Line (r43, r44) | `9bf26f496` 25h; 25n | Aim |
+|---|---|---|
+| first waves freeing one, two | 13, 3 of 28; 30, 29 of 30 | 90%, half at 25h |
+| first wave freed at 25n | 74 of 81 (with the window before 145 of 163) | 89% or more |
+| over the edge a pull | 8.8; 5.4 | 5 or fewer at 25h |
+| dealers on a Val'kyr on the same one | 68%; 70% | 90% |
+| ranged, melee walking while one carries | 38, 39%; 41, 41% | 20%, no more |
+| phase two pulls losing his tank with the raid up; the free one | 12, 5; 12, 0 | 5, 2; 5, 0 |
+| cast heal under way at his hits there | 43%; 45% | 60% |
+| killed by a leftover Shambling there | 24; 0 | 5; 0 |
+| spheres burst | 40 of 224; 13 of 240 | 22 at 25h |
+| Shockwaves into the raid on a move, stopped | 0 of 4; 1 of 6 | 3 in 4 |
+| dead to them | 18; 10 | 4; 3 |
+| Enrages left open | 5 of 301; 4 of 319 | no more |
+| 2-3 min cooldowns in the first winter | 55; 59 | 3 or fewer |
+| held ones cast on the first wave | none held | 75% |
+
+Their back-outs (reasons in the history's rounds 43 and 44):
+
+- *416:* under 89% of the first wave freed at 25n: the old split there. *Cooldowns in waves:*
+  under 6 on a wave a pull at 25h: open from phase two's start.
+- *Standing till 27 yd:* Infest deaths over 5.9 a pull at 25h, or `405 valkyr` missed in over
+  12 and 18 pulls: follow from 20 yd. *Heal hold round a grab:* his tank dead inside
+  those 11 s in 3 pulls: 2 s before.
+- *414 a:* paladin mana at phase two's end under 20% on average, or Infest as above: heals
+  ahead off there, saves and spikes stay.
+- *28 yd:* leftover Shamblings into phase two in over 2 pulls of 28, or first winter spirit
+  deaths over 34 at 25h: 23 yd.
+- *423 a:* over 1 Enrage in 30 open, or the free tank dying to an enraged Shambling in 2
+  pulls more (0; 1): the kept stun answers every Enrage while no walk is under way.
+- *423 b:* spirit deaths over 34 at 25h once 28 yd is out: Feral Spirit is free. Under half
+  the held ones cast on the wave: they join `lk.burst`.
+
+**What was wrong** (25h; 25n):
+
+- Two healers for one hit: 10.4; 9.3% of the landed heals ahead within 0.7 s of another's.
+- A later cast taken for the heal ahead, by spell id: 33 of 1,591; 111 of 2,684, 3; 11 let go.
+- Casts broken for a spike: 67 in 16 pulls, 6 of their targets dead within 4 s; 35 and none.
+- Shockwave was not in the forecast: 30; 35% of its big hits on a tank met a cast heal,
+  of all big hits 59; 53%.
+- The discipline priest, second in the tank healers' rank, did 38; 33% of the heals ahead and
+  19.7; 19.2 shields a minute (25.8; 21.6 on `0a1cfda74`, before there were any).
+
+**Built.** Shared: one healer a hit, the cast followed and not its spell, no spike breaking a
+dying member's heal (here `IsDying`, low if Infested), Beacon of Light copies only where they
+land. His own:
+
+- *Shockwave* (`AddShockwaves`, `LichKingPredict.cpp`): every one being cast, for its victim
+  and any tank in its cone. One a stun will stop (r44) counts until its cast ends. 85 of 184
+  hit nobody at 25h, so about half of what it adds never lands.
+- *The priest* (`AssignAhead`, `LichKingHealers.cpp`): `lk.healsahead` names as many healers
+  as heal the tanks, discipline priests last. `lk.healer`, the stones and the taker's heals
+  are as before, so he still heals and shields the tanks and answers spikes.
+
+**Replayed** (the freed healers do nothing in it): pairs 10.4 to 4.2; 9.3 to 3.7%, the ones
+left tanks under the floor even with the first heal; heals ahead landed 988 to 814; 1,826 to
+1,533; big hits with a direct heal 59.1 to 57.0; 53.3 to 52.3%. The rule against breaking a dying
+member's heal spares every one of the dead.
+
+**Next window must show** (30 pulls a size, `--window`, the lines after `--aims`):
+
+| Line | `24171ceaa` 25h; 25n | Aim | Out |
+|---|---|---|---|
+| heals ahead within 0.7 s of another's | 10.4; 9.3% | under 4% | |
+| big hits with a cast heal under way | 59; 53% | no fewer | under 55; 49% |
+| heals followed onto a later cast | 33; 111 | none | |
+| broken for a spike on a target under 25% | 4; 1 | none | |
+| Shockwave's big hits with a cast heal under way | 30; 35% | 50% | 30; 35% or less |
+| shields a minute alive | 19.8; 19.2 | 24 at 25h | under 21 |
+
+- **Then the comparison** at 25h: the same build with `Playerbots.RaidPredictiveHealing` off,
+  30 pulls, the same number of raids; the reader splits a window by it. Off, the saves see the
+  whole shortfall and go sooner, so read `413 saves` and his tank's deaths together.
+- **Way out:** big hits under the line: one healer a hit (`363a6dacc`). Shockwave no better:
+  delete `AddShockwaves` and its call. Shields under 21 a minute: the heals ahead were not what
+  held the priest up, so he goes back to his rank (`3730c93bf`). The same if Infest deaths rise at
+  25h while his shields do too: the druid or shaman named instead is missed on the raid.
+- **Pointing elsewhere:** a Shockwave met by a heal and the tank dead: the hit with a
+  Shambling's swing beside it is the size of the tank, a save's job.
+
+**Navprobe:** no new coordinate. **Missed, not coded:** State's open failures. **Questions:**
+none. **Shared code:** `RaidPredictiveHealing`, `healing.py`, the switch.

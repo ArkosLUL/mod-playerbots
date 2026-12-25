@@ -11,7 +11,7 @@ Reader `tools/botobs/bosses/the_lich_king.py` (sections in its docstring;
 `--summary` prints `--shamblings`, `--shockwave`, `--spirits`, `--shriek`
 and `--infest`; `--guide` judges the guides' tactics and the user's by plan
 decision number; `--ahead` lists 413's and 414's casts, spikes and saves; `--aims`
-measures 402, 403, 410, 413, 414, 416 and 423, then what the heals ahead cost (424); `--window
+measures 402, 403, 410, 413, 414, 416, 423 and 433, then what the heals ahead cost (424); `--window
 <report>` sums both over a window),
 tests in `tools/botobs/tests/test_the_lich_king.py`.
 Mechanics and decisions: `docs/raids/icecrown-citadel/the-lich-king.md`.
@@ -28,12 +28,11 @@ and at 25h on one build, then the 10n and 10h checks. No done call yet.
 r30, r35, r36) and `add tank` (192; r13-r15, r17, r19, r20, r24, r27-r32);
 `enrage` (r18) stays waived; 323's per-difficulty back-out is waived too
 (332), and 405 and 409g have none: no floor cheat, a drop kills. The newest
-results are `9bf26f496`'s (round 42's build, window 217); round 43's (`24171ceaa`, window
-218) were spoiled by server freezes and are repeated, with rounds 44's and 45's.
+results to judge by are `9bf26f496`'s (round 42). Freezes spoiled every build since, so rounds
+43 to 45 are judged only for what bots do (round 46); who dies is open for all four.
 
 **Fight model** (builds `71cd04ca2` to `9bf26f496`):
 
-- At the engage he swings at his first victim (top threat) at once.
 - He chases once his victim is past 8.3 yd and stops 7.5 yd from it, at about
   12 yd/s; nearer, he stays.
 - His swings land 0.21 a second on a tank facing him, 0.36 on one with its back
@@ -47,8 +46,6 @@ results are `9bf26f496`'s (round 42's build, window 217); round 43's (`24171ceaa
   in the doc's Layout). Shamblings spawn in a 15 yd disc 15 yd in front of him,
   summoned at about 0:16, 1:16, 2:16, 3:16, out 5 s later; heal threat sends an
   untaunted one to a healer.
-- Ice shards, shut until the first winter: a bot without sight of its target
-  stands idle, healers can't see it.
 - 25h draws a median 9 Shadow Traps before the first winter, at 3:05; 25n has
   none and gets there at 2:19.
 - His 70% phase change waits while he casts (the 1 s Shambling summon, the
@@ -89,6 +86,9 @@ results are `9bf26f496`'s (round 42's build, window 217); round 43's (`24171ceaa
   apart, each hanging 3-7 s, then about 3 yd/s slowed: a carry lasts 22.6 s at 25h, 19.5 at
   25n. One has 4.31M and 1.00M; 17 dealers do 190k a second at 25h. The first grab comes
   86-93 s after his 70%, 23.8-26.7 s after the Quake cast.
+- The first Quake is cast 62.5 s after he takes C for the winter; the ring breaks 6.6 s after the
+  cast, phase two starts at 7 s, Infest comes at 14 s. The winter's spirits come 4, 24 and 44 s
+  into it, so some are due to shriek on the walk in.
 - A bot walk's booked move refuses a re-aim at the same priority until its
   lock runs out (up to 5 s): the `wait` refusals in trace `move` records.
 
@@ -107,8 +107,8 @@ three, best 32%; 25h A 64%, B 65%, C 65%, 28 of 28 phase two, none the second wi
 3. Shamblings and ghouls: `386 ghouls` 58, `386 two dead` 32 (4, 28), `323 dps` 28 (19, 9),
    `308 plague` 22 (11, 11), `386 front` 15 (9, 6), `add tank` 9 (6, 3).
 4. `413 ahead` 41 (14, 27), 75% being judged at 25h only; `413 mana` 3 at 25h, all B.
-5. Raging Spirits: `233c shriek` 39 of 55 (22, 17), their melee 151 deaths (57, 94); `233b
-   burst` 36 of 37 (23, 13).
+5. Raging Spirits (r46): `233c shriek` 39 of 55 (22, 17), their melee 151 deaths (57, 94);
+   `233b burst` 36 of 37 (23, 13). The change to phase two takes 4.8; 0.3 a pull.
 6. 25h `233a frenzy` 28 of 28; `enrage` 9 (5, 4).
 7. `defile spread` 17 of 57 (6, 11), `infest cover` 14 (5, 9), `227 p2 shield` 14 (8, 6),
    `healer split` 5 at 25n.
@@ -117,32 +117,22 @@ three, best 32%; 25h A 64%, B 65%, C 65%, 28 of 28 phase two, none the second wi
 
 **Fixes in place:**
 
-- r1-r11: no non-tank on-attacker DoTs or healer target pickers; the emerge
-  taunt; a per-Shambling brake; Misdirection and Tricks on the holder, Infest
-  shields, AoE taunts never with him in reach. Work.
-- r12-r28 (146-233, 279, 289): Defile pre-spread, instant stuns, externals held
-  for Soul Reaper, held cures, plague nitro, the stand walk re-aim. Work; the
-  phase two heal hold partial.
-- r30-r34 (307-324, 347-351): Shambling, plague and reaper duties, the engage
-  seat, the leftover spirit beside him, melee opening out of his reach, no
-  phase one channels. Work; loose adds partial.
-- r35-r37 (371-373, 386, 390): the 3 yd trap trigger, the ring walk, held facing, the
-  plague's goals, the holder backing up. Work; ghouls on the death knight partial.
-- r38 (402, 403): steps from 85%, traps left towards the next place, the 71% stop for
-  Infest, ranged help on a Shambling, pets home. Works.
-- r39 (405): nobody walks in the second winter's gap, no floor cheat. Works; `405
-  valkyr` partial.
-- r40 (409g): a bot a Val'kyr drops with no floor under it falls to its death. Works.
+- r1-r40 (to 409g; the boss doc's Duties say what each does): work. Partial: the phase two
+  heal hold (r12-r28), loose adds (r30-r34), ghouls on the death knight (r35-r37), `405
+  valkyr` (r39).
 - r41 (410, 412): three winter groups, the spirit tanks between them, the Shambling
   before the spirits, Misdirection on both. Works; the 25h spheres partial.
 - r42 (413): heals ahead of the hits, saves one at a time. Works at both sizes, no
   tank of his lost in phase one.
 - r43 (414, 416): the same in phase two, its leftover Shamblings first, one Val'kyr at a
-  time. No result yet.
+  time. Bots do it; deaths and Val'kyrs freed still to judge.
 - r44 (423): one melee stun kept for a Shockwave into the raid, 2-3 min damage cooldowns of
-  the first winter kept for the first wave. No result yet.
-- r45 (424): one healer a hit, Shockwaves in the forecast, the discipline priest heals ahead
-  last. No result yet.
+  the first winter kept for the first wave. Works; since r46 the stun is kept only while the raid
+  walks, and Cold Blood and Feral Spirit are in the wave's row.
+- r45 (424): Shockwaves in the forecast, no spike breaking a dying member's heal, the
+  discipline priest heals ahead last. Work; one healer a hit changed nothing (9.3; 9.4%).
+- r46 (433): the free tank takes the spirits aside at the Quake, the raid walks straight in, spirits
+  taunted before their root ends, the free tank within 5 yd of its place. No result yet.
 
 **Ideas tried and rejected:**
 
@@ -151,29 +141,24 @@ three, best 32%; 25h A 64%, B 65%, C 65%, 28 of 28 phase two, none the second wi
 - A threat brake alone against spirit flips (r5): spells in flight, procs
   and DoTs carry a braked DPS past 130% by the taunt aura's end.
 - Dragging him out at 70% (r10): more walk-back damage than melee chase saved.
-- Focus and the 72% hold (253, 277, 288, 310; r21-r32): a 25h Shambling took
-  60-86 s against 60 s summons (323).
-- The leftover spirit 16 yd north of the free tank (33, r7-r32): replaced by
-  the spot beside him (324).
 - A cure slack past jump reach (r27): the core's player reach is exactly 10
   yd 3D; the 9.7-10 yd misses it chased jumped to nobody.
 - The heal hold in phase three (r28, reasoned): its stack walk is the side
   flip away from Vile Spirits.
-- Shamblings faced outward from C (r12-r31) or into the nearest ice shard (321,
-  r32-r35): a member stood in a held one's cone in 26% of 25h samples.
-- Every stand 11 yd off traps (r12-r34): four live traps leave nowhere to
-  stand; 371 keys on the 3 yd trigger instead.
 - Trap squares (229, 308, 371; r23-r35): melee crossed traps (386).
 - The free tank picking up every ghoul wave with a DPS death knight alive (372,
   r35): the plague sat on a ghoul for a third of each Shambling's life.
-- A hunter's Distracting Shot on each new Shambling (386, r36): 47 of 96
-  casters dead within 12 s (390).
-- Two winter clusters 60° apart (to r40): built for a 104° cone that is a strip
-  (410). Guards alone on the spheres: under one bot on each.
+- Guards alone on the spheres (to r40): under one bot on each.
+- The boss doc's Duties hold the rest: the 72% hold, the leftover 16 yd north, 11 yd off traps,
+  Distracting Shot, two winter clusters.
 - Melee on one Val'kyr, ranged on the next (VG, to r42): 33 of 142 freed in the first
   wave at 25h (416).
 - An external and a button on every Soul Reaper in phase two (174, 190, to r42): spent on
   hits that could not kill (414).
+- The Quake hold at 38 yd in the first winter (to r45): the spirits came in through the raid (433).
+- The stun kept between walks too (r44): 1 Enrage in 11 open at 25h.
+- Only ranged stopping for a sphere on the walk in (replayed, r46): 9; 20 bursts against 1; 4.
+- The free tank's spot clamped to 5 yd (replayed, r46): the cone on a camp member twice as often.
 - The floor rescue (`lk.floorsnap`, to r38), widened, or the wait moved inside its
   44 yd: it hid our own walks through the floor (405).
 
@@ -205,101 +190,91 @@ a leftover Shambling before any spirit there; spheres from 28 yd at 25h (lane ma
 cooldowns kept for the waves (when in one lane may tune). 423: one melee keeps a stun for a
 Shockwave while the raid runs past, no detour; the first winter's 2-3 min damage cooldowns
 wait for the first wave. 424: the shared prediction fixed for an upstream PR, the
-discipline priest heals ahead last; then 30 pulls at 25h each with it on and off. The 90%
-threat brake stays.
+discipline priest heals ahead last; then 30 pulls at 25h each with it on and off. 433: the
+study's picks 1 to 13 and 15 to 17, of which 1, 2, 3 and 10 are r46's and the rest later rounds';
+25h judged by how far it gets, 25n by kills. The 90% threat brake stays.
 Every mechanic is polished until bots do it in every pull.
 
-**Open questions:** none. Round 43's two are answered (423).
+**Open questions:** none.
 
-## Round 45 (decision 424: the shared heals ahead, his priest, the Shockwave)
+## Round 46 (decision 433: the walk into phase two, the free tank's spot)
 
-**Read:** `early/q-the-lich-king-3.md` (16 pulls at 25h) and `-1.md` (23 at 25n) of
-`24171ceaa`, `--window`; `g-predict.PLAN.md` part 4, measured on the same pulls. Freezes
-spoiled them, so they say what the heals do, never who dies.
+**Read:** the plan `plans/the-lich-king-r46-build.md`, the study's replays, `--window` over 90
+pulls at 25H (`7a4835dc6`, half with the heals ahead off) and 60 at 25N (`9e5afc2f4`), and over the 28
+and 30 valid ones of `9bf26f496`. All but 8 of the 150 had a freeze over 2 s.
 
-**Stop rules:** waived, the scope is the decision's.
+**Rounds 43 to 45**, for what bots do; who dies waits for the next pulls:
 
-**Rounds 43 and 44: no verdict, still to judge** in the next window with this one:
-
-| Line (r43, r44) | `9bf26f496` 25h; 25n | Aim |
-|---|---|---|
-| first waves freeing one, two | 13, 3 of 28; 30, 29 of 30 | 90%, half at 25h |
-| first wave freed at 25n | 74 of 81 (with the window before 145 of 163) | 89% or more |
-| over the edge a pull | 8.8; 5.4 | 5 or fewer at 25h |
-| dealers on a Val'kyr on the same one | 68%; 70% | 90% |
-| ranged, melee walking while one carries | 38, 39%; 41, 41% | 20%, no more |
-| phase two pulls losing his tank with the raid up; the free one | 12, 5; 12, 0 | 5, 2; 5, 0 |
-| cast heal under way at his hits there | 43%; 45% | 60% |
-| killed by a leftover Shambling there | 24; 0 | 5; 0 |
-| spheres burst | 40 of 224; 13 of 240 | 22 at 25h |
-| Shockwaves into the raid on a move, stopped | 0 of 4; 1 of 6 | 3 in 4 |
-| dead to them | 18; 10 | 4; 3 |
-| Enrages left open | 5 of 301; 4 of 319 | no more |
-| 2-3 min cooldowns in the first winter | 55; 59 | 3 or fewer |
-| held ones cast on the first wave | none held | 75% |
-
-Their back-outs (reasons in the history's rounds 43 and 44):
-
-- *416:* under 89% of the first wave freed at 25n: the old split there. *Cooldowns in waves:*
-  under 6 on a wave a pull at 25h: open from phase two's start.
-- *Standing till 27 yd:* Infest deaths over 5.9 a pull at 25h, or `405 valkyr` missed in over
-  12 and 18 pulls: follow from 20 yd. *Heal hold round a grab:* his tank dead inside
-  those 11 s in 3 pulls: 2 s before.
-- *414 a:* paladin mana at phase two's end under 20% on average, or Infest as above: heals
-  ahead off there, saves and spikes stay.
-- *28 yd:* leftover Shamblings into phase two in over 2 pulls of 28, or first winter spirit
-  deaths over 34 at 25h: 23 yd.
-- *423 a:* over 1 Enrage in 30 open, or the free tank dying to an enraged Shambling in 2
-  pulls more (0; 1): the kept stun answers every Enrage while no walk is under way.
-- *423 b:* spirit deaths over 34 at 25h once 28 yd is out: Feral Spirit is free. Under half
-  the held ones cast on the wave: they join `lk.burst`.
-
-**What was wrong** (25h; 25n):
-
-- Two healers for one hit: 10.4; 9.3% of the landed heals ahead within 0.7 s of another's.
-- A later cast taken for the heal ahead, by spell id: 33 of 1,591; 111 of 2,684, 3; 11 let go.
-- Casts broken for a spike: 67 in 16 pulls, 6 of their targets dead within 4 s; 35 and none.
-- Shockwave was not in the forecast: 30; 35% of its big hits on a tank met a cast heal,
-  of all big hits 59; 53%.
-- The discipline priest, second in the tank healers' rank, did 38; 33% of the heals ahead and
-  19.7; 19.2 shields a minute (25.8; 21.6 on `0a1cfda74`, before there were any).
-
-**Built.** Shared: one healer a hit, the cast followed and not its spell, no spike breaking a
-dying member's heal (here `IsDying`, low if Infested), Beacon of Light copies only where they
-land. His own:
-
-- *Shockwave* (`AddShockwaves`, `LichKingPredict.cpp`): every one being cast, for its victim
-  and any tank in its cone. One a stun will stop (r44) counts until its cast ends. 85 of 184
-  hit nobody at 25h, so about half of what it adds never lands.
-- *The priest* (`AssignAhead`, `LichKingHealers.cpp`): `lk.healsahead` names as many healers
-  as heal the tanks, discipline priests last. `lk.healer`, the stones and the taker's heals
-  are as before, so he still heals and shields the tanks and answers spikes.
-
-**Replayed** (the freed healers do nothing in it): pairs 10.4 to 4.2; 9.3 to 3.7%, the ones
-left tanks under the floor even with the first heal; heals ahead landed 988 to 814; 1,826 to
-1,533; big hits with a direct heal 59.1 to 57.0; 53.3 to 52.3%. The rule against breaking a dying
-member's heal spares every one of the dead.
-
-**Next window must show** (30 pulls a size, `--window`, the lines after `--aims`):
-
-| Line | `24171ceaa` 25h; 25n | Aim | Out |
+| Line | Was 25h; 25n | Now | Verdict |
 |---|---|---|---|
-| heals ahead within 0.7 s of another's | 10.4; 9.3% | under 4% | |
-| big hits with a cast heal under way | 59; 53% | no fewer | under 55; 49% |
-| heals followed onto a later cast | 33; 111 | none | |
-| broken for a spike on a target under 25% | 4; 1 | none | |
-| Shockwave's big hits with a cast heal under way | 30; 35% | 50% | 30; 35% or less |
-| shields a minute alive | 19.8; 19.2 | 24 at 25h | under 21 |
+| r43 dealers on the same Val'kyr | 68; 70% | 96-97; 100% | works |
+| r43 ranged, melee walking in a carry | 38, 39; 41, 41% | 27, 41; 29, 39% | aim 20%, better |
+| r43 first wave freed | 17 of 67; 74 of 81 | 12 of 113; 126 of 153 | open, see below |
+| r43 cast heal at his phase two hits | 43; 45% | 56; 51% (off 38%) | aim 60%, better |
+| r44 Shockwaves into the raid stopped | 0 of 4; 1 of 6 | 48 of 76; 25 of 30 | 63; 83%, aim 3 in 4 |
+| r44 Enrages open, 5 s clear of a gap | 5 of 301; 4 of 319 | 20 of 225; 9 of 342 | **out** at 25h |
+| r44 2-3 min cooldowns in the winter | 55; 59 | 0; 0 | works |
+| r44 held ones cast on the wave | - | 14 of 62; 54 of 110 | **out**, under half |
+| r45 broken on a target under 25% | 4; 1 | 0; 1 | works |
+| r45 cast heal at big hits | 59; 53% | 55; 51% | at the line, stays |
+| r45 cast heal at Shockwave | 30; 35% | 56; 46% | works |
+| r45 shields a minute | 19.8; 19.2 | 24.5; 20.3 | works |
+| r45 heals within 0.7 s of another's | 10.4; 9.3% | 9.3; 9.4% | no effect, aim 4% |
+| r45 followed onto a later cast | 33; 111 | 69; 157, none let go | not gone, harmless |
 
-- **Then the comparison** at 25h: the same build with `Playerbots.RaidPredictiveHealing` off,
-  30 pulls, the same number of raids; the reader splits a window by it. Off, the saves see the
-  whole shortfall and go sooner, so read `413 saves` and his tank's deaths together.
-- **Way out:** big hits under the line: one healer a hit (`363a6dacc`). Shockwave no better:
-  delete `AddShockwaves` and its call. Shields under 21 a minute: the heals ahead were not what
-  held the priest up, so he goes back to his rank (`3730c93bf`). The same if Infest deaths rise at
-  25h while his shields do too: the druid or shaman named instead is missed on the raid.
-- **Pointing elsewhere:** a Shockwave met by a heal and the tank dead: the hit with a
-  Shambling's swing beside it is the size of the tank, a save's job.
+- Heals ahead on against off at 25h, 45 pulls each: his tank lost in phase one in 18; 25, the free
+  one in 17; 28.
+- 416's back-out (under 89% freed at 25n, now 82%) isn't taken: the raid arrives with 1.7 dead
+  and not 0.3, half the held cooldowns came late, and her health drops 9.7%. Judge it next.
+- Leftovers into phase two (21 of 52 pulls that got there at 25h, line 2 in 28) come with a 70% at
+  3:29 and not 3:03, so the fourth Shambling is out in 44 of 59. 28 yd stays until pulls without freezes.
 
-**Navprobe:** no new coordinate. **Missed, not coded:** State's open failures. **Questions:**
-none. **Shared code:** `RaidPredictiveHealing`, `healing.py`, the switch.
+**Backed out, as r44 wrote it:**
+
+- *The kept stun* answers every Enrage while no step (8 s), way out (12 s) or Quake (14 s) is on
+  (`RaidWalks`, `LichKingControl.cpp`). Of 28 open ones at 25h with 21 or more up the keeper stood
+  within 8 yd in 24, in 13 with its stun never used that pull.
+- *Cold Blood and Feral Spirit* join the wave's row (`ClassCooldowns`). Cold Blood went on it for 18 of
+  67 rogues alive and not carried, Feral Spirit for 46 of 60 shamans.
+
+**Built**, the plan's order:
+
+1. *Aside.* From the Quake's cast every spirit is the free tank's, those on his next tank too: by
+   taunt, the second one 8 s later as the cooldown allows. It walks to (180, 38) at the cast, waits
+   there until each has shrieked since the cast (read off the silence it leaves), 15.5 s at most, with a
+   button, and then takes 324's place. A walking Shambling counts for it no longer as a reason to leave
+   the spirits. Melee leave its adds alone meanwhile.
+2. *Straight in.* Everybody else stands 3 s and walks to its own phase two spot. Spheres come first
+   for ranged; one within 25 yd stops a ranged dealer, within 12 yd melee and healers. Nitro only for a
+   bot the ring would drop.
+3. *Early taunt*, 2 s after a spirit is first seen, if somebody but its tank or a player tank leads its
+   threat.
+4. *Leash.* The free tank's spot lies within 5 yd of its place. Clamped there, a cone caught a camp
+   member in 4.8; 5.3% of samples (2.7; 3.0% today); by the spot that catches fewest, 2.9; 3.2%.
+
+**Replay of 1 and 2** (round 45's 15 pulls; `9bf26f496`'s 28): Soul Shriek hits 158 to 37; 168 to 19,
+bursts 13 to 1; 38 to 4.
+
+**Next pulls must show** (30 a size, no freezes, `--window`; before is `9bf26f496`'s valid pulls):
+
+| Line | Was 25h; 25n | Aim | Out |
+|---|---|---|---|
+| deaths into phase two a pull | 4.8; 0.3 | under 3; no more | |
+| Soul Shriek hits on non-tanks there | 4.2; 3.6 | under 3 | |
+| pulls with an Ice Burst there | 23 of 28; 11 of 30 | 1 in 3 | |
+| the free tank dead there | 4 of 28; 0 of 30 | none | over 1 in 5: 1 and 2 |
+| raiders killed by a first swing | 17; 29 | under 5 | |
+| early taunts lost | - | none | over 1 in 5: 3 |
+| no healer in the free tank's reach | 0.9; 0.1 s | 0 | |
+| phase one deaths to Shockwave | 2; 7 | no more | more: 4 |
+| Enrages open | 5 of 301; 4 of 319 | no more | |
+| held cooldowns cast on the wave | 14 of 62; 54 of 110 | 75% | |
+
+**If it fails:** taunts lost with somebody on the list: the call to first sight took over 1 s, so taunt
+later. Bursts up: melee and healers stop from 25 yd too. The free tank dead aside with two spirits: its
+healers walked in at 3 s and left its reach.
+
+**Places** (the platform is a gameobject, so by recorded pulls): `aside` (465.63, -2124.66, 840.86),
+stood on in 25 pulls in phase two and 48 in phase one, all at 840.86; 28 to 40 yd out on that side the same.
+
+**Questions:** none. **Shared code:** none.
