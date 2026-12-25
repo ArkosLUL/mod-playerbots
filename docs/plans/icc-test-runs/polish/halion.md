@@ -124,6 +124,7 @@ it. The rest is in the table above.
 2. *Alone inside.* In `rsh1`, `rsh6`, `rsh7` and `rsh22` adds held the tank until 13-16 s after 75%. The volley came at
    21 s, healers and raid could only come out 15-17 s after him, and he was dead 7-13 s after going in. The plan
    believed the clock started with him. Now he goes only when everybody fits before the volley, else after it.
+   A human tank who goes in earlier is followed without that wait.
 3. *External at the door.* Dealt, then dropped 0.1-0.4 s later because he had stepped through (`rsh9`, `rsh12`,
    `rsh22`). He waits for it, 1.5 s at most.
 4. *Into the mouth at the portal.* `rsh19`: a pet had dragged the dragon 10-17 yd, the raid came out beside the led tank

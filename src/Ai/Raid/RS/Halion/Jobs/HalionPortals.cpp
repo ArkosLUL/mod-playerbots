@@ -38,7 +38,7 @@ constexpr float PORTAL_SEARCH = 15.0f;
 constexpr float PORTAL_STAND = 6.0f;
 constexpr float ENTER_CALM = 4.0f;
 constexpr float LEAVE_CALM = 1.2f;
-constexpr float ALL_ENTER_CALM = 8.5f;
+constexpr float ALL_ENTER_CALM = 9.5f;
 constexpr uint32 ENTRY_LATEST_MS = 35000;
 constexpr uint32 RAID_LATEST_MS = 4500;
 constexpr float DRAGON_AT_HOME = 5.0f;
@@ -104,6 +104,9 @@ bool MayEnter(HalionState const& state, Player* bot, uint32 now)
 bool AllFitBeforeTheVolley(HalionState const& state, Player* bot, uint32 now)
 {
     Player* tank = HolderOf(state, bot, Duty::TwilightTank);
+    if (tank && RealmOf(tank) == HalionRealm::Twilight)
+        return true;
+
     float const walk = tank ? WalkSeconds(tank, state.physical.at) : 0.0f;
     return Calm(VolleyOf(state, now), walk + ALL_ENTER_CALM) || getMSTimeDiff(state.stageMs, now) >= ENTRY_LATEST_MS;
 }

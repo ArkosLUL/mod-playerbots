@@ -122,9 +122,10 @@ and at the tank's place the blast reaches nobody else.
   raid 2 s. Without adds he enters within 0.4 s of 75%, so the HoTs start 6 s and the external 2 s before
   it (with adds: no Inferno and three Embers at most, else at the portal). An external dealt to him but
   not up yet holds him at the portal, 1.5 s at most. If he isn't in after 15 s, the next tank goes.
-  - **All or nobody before a volley**: he goes only when his walk and 8.5 s more fit before it, else after
-    it, 35 s after 75% at the latest. A tank who went in 5-8 s before one was alone for 15 s, because
-    healers and raid can't come out under the beams, and died.
+  - **All or nobody before a volley**: he goes only when his walk and 9.5 s more fit before it (the raid's
+    longest wait, its own 4 s, 1 s to walk), else after it, 35 s after 75% at the latest. A tank who went
+    in 5-8 s before one was alone for 15 s, because healers and raid can't come out under the beams, and
+    died. A human tank who goes in earlier is followed without that wait.
   - Healers and raid never step in during a breath. The raid also waits until the dragon rests within
     5 yd of home, 4.5 s after the tank at most: they come out in the middle, beside a dragon being led.
 - **Tank** 16 yd out (14 to 19). From 4 s before a volley, once an orb gap has him in its middle, he
