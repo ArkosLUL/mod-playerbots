@@ -75,7 +75,8 @@ enum class HalionStep : uint8
     Escape,
     Portal,
     Beam,
-    Halt
+    Halt,
+    Lure
 };
 
 enum class HalionHold : uint8
@@ -97,6 +98,7 @@ struct HalionDragon
 {
     ObjectGuid guid;
     ObjectGuid victim;
+    ObjectGuid lastTank;
     Point at;
     float facing = 0.0f;
     float healthPct = 100.0f;
@@ -125,8 +127,6 @@ struct HalionCutter
     uint32 readMs = 0;
     uint32 shotMs = 0;
     uint32 dueMs = 0;
-    uint32 sampleMs = 0;
-    float sampleBearing = 0.0f;
 };
 
 struct HalionSighting

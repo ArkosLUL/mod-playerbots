@@ -363,8 +363,12 @@ void UpdateRoles(HalionState& state, Player* bot, std::vector<Player*> const& me
     FollowHumanTank(state, bot, state.physical, Duty::PhysicalTank, now);
     FollowHumanTank(state, bot, state.twilight, Duty::TwilightTank, now);
 
+    bool const nobodyInside = state.stage == HalionStage::Twilight &&
+                              std::none_of(members.begin(), members.end(), [&](Player* member)
+                                           { return BelongsInside(state, state.stage, member); });
     for (Player* member : members)
-        state.side.Set(member->GetGUID(),
-                       BelongsInside(state, state.stage, member) ? HalionRealm::Twilight : HalionRealm::Physical);
+        state.side.Set(member->GetGUID(), nobodyInside || BelongsInside(state, state.stage, member)
+                                              ? HalionRealm::Twilight
+                                              : HalionRealm::Physical);
 }
 }

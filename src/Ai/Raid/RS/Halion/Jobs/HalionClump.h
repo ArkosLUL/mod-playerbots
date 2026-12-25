@@ -12,6 +12,7 @@
 #include "HalionState.h"
 
 class Player;
+class PlayerbotAI;
 
 namespace RsHalion
 {
@@ -22,6 +23,9 @@ bool VolleyRuns(HalionState const& state, uint32 now);
 
 Point ClumpPlaceOf(HalionState const& state, Player* bot, uint32 now, bool& urgent);
 Point TwilightTankPlaceOf(HalionState& state, Player* bot, uint32 now, bool& urgent);
+Point TwilightLurePlaceOf(HalionState const& state, Player* bot, uint32 now);
+
+bool IsHalionSpreeHeld(PlayerbotAI* botAI);
 }
 
 #endif

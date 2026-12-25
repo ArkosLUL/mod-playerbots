@@ -38,6 +38,12 @@ bool RsHalionEscapeTrigger::IsActive()
     return GetHalionStep(botAI, HalionStep::Escape, spot);
 }
 
+bool RsHalionLureTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Lure, spot);
+}
+
 bool RsHalionCarryTrigger::IsActive()
 {
     Position spot;
@@ -74,7 +80,7 @@ bool RsHalionTargetTrigger::IsActive()
     return target && (AI_VALUE(Unit*, "current target") != target || RaidPetOffPick(botAI, target));
 }
 
-bool RsHalionTauntTrigger::IsActive() { return GetHalionAreaTaunt(botAI) || GetHalionTauntTarget(botAI); }
+bool RsHalionTauntTrigger::IsActive() { return HalionAreaTauntDue(botAI) || GetHalionTauntTarget(botAI); }
 
 bool RsHalionGripTrigger::IsActive() { return GetHalionGripTarget(botAI) != nullptr; }
 

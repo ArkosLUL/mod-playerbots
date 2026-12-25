@@ -7,7 +7,6 @@
 #include "HalionState.h"
 
 #include <array>
-#include <cmath>
 #include <iterator>
 #include <vector>
 
@@ -46,10 +45,7 @@ namespace
 {
 constexpr uint32 REFRESH_MS = 100;
 constexpr uint32 SIGHTING_GONE_MS = 600;
-constexpr uint32 RATE_SAMPLE_MS = 1000;
-constexpr float RATE_MEAN = -0.143f;
-constexpr float RATE_SLOWEST = 0.05f;
-constexpr float RATE_FASTEST = 0.30f;
+constexpr float ORB_RATE = -0.1435f;
 constexpr int8 ORB_SEATS = 4;
 constexpr uint32 STEP_NEUTRAL = 5;
 constexpr float MOVED_LEAST = 0.3f;
@@ -133,23 +129,6 @@ void ReadDragon(HalionDragon& dragon, Creature* unit, bool active, uint32 now)
         dragon.firstVictimMs = now;
 }
 
-void ReadRate(HalionCutter& cutter, float bearing, uint32 now)
-{
-    uint32 const since = getMSTimeDiff(cutter.sampleMs, now);
-    if (cutter.sampleMs && since < RATE_SAMPLE_MS)
-        return;
-
-    if (cutter.sampleMs)
-    {
-        float const rate = RsHalionPlan::Signed(bearing - cutter.sampleBearing) / (static_cast<float>(since) / 1000.0f);
-        if (std::fabs(rate) >= RATE_SLOWEST && std::fabs(rate) <= RATE_FASTEST)
-            cutter.beams.rate = (cutter.beams.rate + rate) / 2.0f;
-    }
-
-    cutter.sampleMs = now;
-    cutter.sampleBearing = bearing;
-}
-
 void ReadCutter(HalionState& state, Creature* carrier, bool heroic, uint32 now)
 {
     HalionCutter& cutter = state.cutter;
@@ -167,17 +146,13 @@ void ReadCutter(HalionState& state, Creature* carrier, bool heroic, uint32 now)
     {
         cutter.known = false;
         cutter.firing = false;
-        cutter.sampleMs = 0;
         return;
     }
 
-    if (!cutter.known)
-        cutter.beams.rate = RATE_MEAN;
-
+    cutter.beams.rate = ORB_RATE;
     cutter.beams.pivot = At(carrier);
     cutter.beams.bearing = RsHalionPlan::Bearing(cutter.beams.pivot, At(orb));
     cutter.beams.arms = heroic ? 4 : 2;
-    ReadRate(cutter, cutter.beams.bearing, now);
     cutter.known = true;
     cutter.readMs = now;
     if (firing && !cutter.firing)

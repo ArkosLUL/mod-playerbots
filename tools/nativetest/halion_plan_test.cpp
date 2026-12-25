@@ -537,6 +537,122 @@ void AHeldVolleyStillMissesTheClump()
                       3.2f);
 }
 
+float OrbBearing(float seconds)
+{
+    constexpr float SPEED = 5.5f;
+    constexpr Point WAY[15] = {{3117.59f, 547.795f}, {3127.46f, 558.74f},  {3138.04f, 567.951f}, {3154.09f, 574.964f},
+                               {3172.56f, 567.493f}, {3181.98f, 555.889f}, {3189.92f, 533.354f}, {3182.31f, 513.42f},
+                               {3177.17f, 504.38f},  {3167.88f, 496.837f}, {3152.24f, 490.47f},  {3138.17f, 499.306f},
+                               {3126.83f, 506.08f},  {3120.68f, 515.352f}, {3113.71f, 533.538f}};
+    float left = seconds * SPEED;
+    for (int leg = 0;; leg = (leg + 1) % 15)
+    {
+        Point const from = WAY[leg];
+        Point const to = WAY[(leg + 1) % 15];
+        float const length = Distance(from, to);
+        if (left <= length)
+            return Bearing(PIVOT, Polar(from, Bearing(from, to), left));
+
+        left -= length;
+    }
+}
+
+void NobodyWalksBackAfterAVolley()
+{
+    constexpr float STEP = 0.1f;
+    constexpr float SPEED = 7.0f;
+    constexpr float OUT = 16.0f;
+    constexpr float EARLY = 4.0f;
+    constexpr float EVERY = 29.0f;
+    constexpr int VOLLEYS = 8;
+    ClumpRules const rules;
+    for (uint32_t const arms : {2u, 4u})
+        for (int phase = 0; phase < 44; ++phase)
+        {
+            Volley volley{21.0f, 30.0f};
+            Cutter cutter{PIVOT, OrbBearing(static_cast<float>(phase)), -0.1435f, arms};
+            float bearing = PI;
+            float clump = Signed(PI + rules.flank);
+            Point tank = Polar(DRAGON, bearing, OUT);
+            float walked = 0.0f;
+            float back = 0.0f;
+            float turnedBack = 0.0f;
+            float worst = 100.0f;
+            int fired = 0;
+            for (int tick = 1; fired < VOLLEYS; ++tick)
+            {
+                bool const waits = volley.startsIn > EARLY;
+                Point to = tank;
+                if (waits)
+                {
+                    bearing = TankWaitBearing(cutter, volley, DRAGON, bearing, OUT, EARLY);
+                    to = Polar(DRAGON, bearing, OUT);
+                }
+                else
+                {
+                    TankWalk const walk = FollowGap(cutter, volley, DRAGON, tank, OUT, EARLY, 1.0f);
+                    bearing = walk.bearing;
+                    to = walk.moves ? Polar(DRAGON, walk.bearing, OUT) : tank;
+                }
+
+                float const far = Distance(tank, to);
+                Point const next = far <= SPEED * STEP ? to : Polar(tank, Bearing(tank, to), SPEED * STEP);
+                float const facing =
+                    TankBearingAtStart(cutter, volley, DRAGON, waits ? Polar(DRAGON, bearing, OUT) : next, EARLY);
+                float const before = clump;
+                clump = ClumpBearing(cutter, volley, DRAGON, facing, clump, rules);
+                if (fired)
+                {
+                    walked += Distance(tank, next);
+                    back += waits ? Distance(tank, next) : 0.0f;
+                    turnedBack += waits ? OffAngle(before, clump) : 0.0f;
+                }
+
+                tank = next;
+                cutter.bearing = OrbBearing(static_cast<float>(phase) + static_cast<float>(tick) * STEP);
+                volley.startsIn -= STEP;
+                volley.endsIn -= STEP;
+                worst = Fires(volley, 0.0f) ? std::min(worst, BeamGap(cutter, tank, 0.0f)) : worst;
+                if (volley.endsIn > 0.0f)
+                    continue;
+
+                ++fired;
+                volley.startsIn += EVERY;
+                volley.endsIn += EVERY;
+            }
+
+            CHECK(worst > 6.0f);
+            CHECK(walked / static_cast<float>(VOLLEYS - 1) < 20.0f);
+            CHECK(back / static_cast<float>(VOLLEYS - 1) < 1.0f);
+            CHECK(turnedBack / static_cast<float>(VOLLEYS - 1) < 8.0f * DEG);
+        }
+}
+
+void NobodyWalksThroughAFire()
+{
+    constexpr float STRIDE = 0.7f;
+    std::vector<Circle> const fire = {{{16.0f, 0.0f}, 8.0f}};
+    for (float side = -7.5f; side <= 7.5f; side += 1.5f)
+    {
+        Point at{0.0f, side};
+        Point const to{32.0f, 0.0f};
+        float walked = 0.0f;
+        while (Distance(at, to) > STRIDE && walked < 60.0f)
+        {
+            at = Polar(at, Bearing(at, AroundFires(at, to, fire)), STRIDE);
+            walked += STRIDE;
+            CHECK(Clear(at, fire));
+        }
+
+        CHECK(walked < 42.0f);
+    }
+
+    Point const past{32.0f, 20.0f};
+    CHECK(Distance(AroundFires({0.0f, 20.0f}, past, fire), past) < 0.01f);
+    Point const inside{16.0f, 2.0f};
+    CHECK(Distance(AroundFires({0.0f, 0.0f}, inside, fire), inside) < 0.01f);
+}
+
 void ABotInTheWrongGapStaysInIt()
 {
     constexpr float STEP = 0.1f;
@@ -820,6 +936,8 @@ int main()
     TheClumpStaysBetweenTheBeams();
     TheClumpHoldsWithTheDragonOffHome();
     AHeldVolleyStillMissesTheClump();
+    NobodyWalksBackAfterAVolley();
+    NobodyWalksThroughAFire();
     ABotInTheWrongGapStaysInIt();
     TheClumpLeavesAPatch();
     ACarrierGetsAloneInTime();

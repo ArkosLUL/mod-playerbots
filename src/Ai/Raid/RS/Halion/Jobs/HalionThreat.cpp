@@ -69,6 +69,13 @@ void ReleaseDragon(HalionDragon& dragon, Player* bot, uint32 now)
                       getMSTimeDiff(dragon.activeMs, now) >= RELEASE_LATEST_MS;
 }
 
+void NoteTank(HalionState const& state, HalionDragon& dragon, Player* bot)
+{
+    Player* holder = dragon.active ? PlayerOf(bot, dragon.victim) : nullptr;
+    if (holder && (IsTankPlayer(holder) || OwnsDragon(state, holder)))
+        dragon.lastTank = dragon.victim;
+}
+
 bool NearsTheTank(HalionState const& state, Player* bot, HalionDragon const& dragon, bool braked)
 {
     Player* holder = PlayerOf(bot, dragon.victim);
@@ -103,6 +110,8 @@ Player* DragonTank(HalionState const& state, Player* bot)
 
 void UpdateRelease(HalionState& state, Player* bot, uint32 now)
 {
+    NoteTank(state, state.physical, bot);
+    NoteTank(state, state.twilight, bot);
     ReleaseDragon(state.physical, bot, now);
     ReleaseDragon(state.twilight, bot, now);
 }
@@ -118,6 +127,18 @@ bool OwnsDragon(HalionState const& state, Player const* player)
 {
     Duty const duty = DutyOf(state, player);
     return RealmOf(player) == HalionRealm::Twilight ? duty == Duty::TwilightTank : duty == Duty::PhysicalTank;
+}
+
+bool LuresDragon(HalionState const& state, Player* player)
+{
+    HalionRealm const realm = RealmOf(player);
+    HalionDragon const& dragon = DragonIn(state, realm);
+    if (!dragon.active || !dragon.lastTank || dragon.victim != player->GetGUID() || IsTankPlayer(player) ||
+        OwnsDragon(state, player))
+        return false;
+
+    Player* tank = PlayerOf(player, dragon.lastTank);
+    return !tank || RealmOf(tank) != realm;
 }
 
 Creature* GetHalionHeldDragon(PlayerbotAI* botAI)

@@ -16,6 +16,7 @@
 #include "HalionCommon.h"
 #include "HalionHoming.h"
 #include "HalionPortals.h"
+#include "HalionThreat.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -37,8 +38,9 @@ constexpr float HURRY_NOW = 0.3f;
 constexpr float HURRY_PORTAL = 1.0f;
 constexpr float CROSS_SPARE = 1.0f;
 constexpr float NO_HURRY = 60.0f;
-constexpr std::array<char const*, 8> STEP_NAMES = {"none",   "stand",  "cross", "carry",
-                                                   "escape", "portal", "beam",  "halt"};
+constexpr float DETOUR_BEFORE = 6.0f;
+constexpr std::array<char const*, 9> STEP_NAMES = {"none",   "stand", "cross", "carry", "escape",
+                                                   "portal", "beam",  "halt",  "lure"};
 
 struct Walk
 {
@@ -61,10 +63,18 @@ bool KeepsStill(HalionState const& state, Player* bot, uint32 now)
 
 Walk Still(Player* bot) { return {bot->isMoving() ? HalionStep::Halt : HalionStep::None, At(bot)}; }
 
+Walk Lure(HalionMine& mine, Point from, Point to)
+{
+    return {Settled(mine, from, to, BEAM_START_OFF) ? HalionStep::None : HalionStep::Lure, to};
+}
+
 Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
 {
     HalionMine& mine = state.mine[bot->GetGUID()];
     Point const from = At(bot);
+    if (LuresDragon(state, bot))
+        return Lure(mine, from, TankStandOf(state, bot, now));
+
     if (HalionCarrier const* carrier = CarrierOf(state, bot))
         return {Settled(mine, from, carrier->slot) ? HalionStep::None : HalionStep::Carry, carrier->slot};
 
@@ -95,6 +105,9 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
 {
     HalionMine& mine = state.mine[bot->GetGUID()];
     Point const from = At(bot);
+    if (state.clump.known && LuresDragon(state, bot))
+        return Lure(mine, from, TwilightLurePlaceOf(state, bot, now));
+
     if (HalionCarrier const* carrier = CarrierOf(state, bot))
         return {Settled(mine, from, carrier->slot, BEAM_START_OFF) ? HalionStep::None : HalionStep::Carry,
                 carrier->slot};
@@ -118,8 +131,12 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
     if (urgent)
         return {HalionStep::Beam, to};
 
-    bool const burns = Distance(from, to) > ESCAPE_FROM && !Clear(from, FiresIn(state, HalionRealm::Twilight, now));
-    return {burns ? HalionStep::Escape : HalionStep::Stand, to};
+    std::vector<Circle> const fires = FiresIn(state, HalionRealm::Twilight, now);
+    if (Distance(from, to) > ESCAPE_FROM && !Clear(from, fires))
+        return {HalionStep::Escape, to};
+
+    bool const calm = VolleyOf(state, now).startsIn > DETOUR_BEFORE;
+    return {HalionStep::Stand, calm ? RsHalionPlan::AroundFires(from, to, fires) : to};
 }
 
 float SecondsToSpare(HalionState const& state, Player* bot, HalionMine const& mine, uint32 now)
@@ -129,6 +146,7 @@ float SecondsToSpare(HalionState const& state, Player* bot, HalionMine const& mi
     {
         case HalionStep::Escape:
         case HalionStep::Carry:
+        case HalionStep::Lure:
             return HURRY_NOW;
         case HalionStep::Portal:
             return HURRY_PORTAL;

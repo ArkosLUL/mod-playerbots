@@ -6,18 +6,19 @@
     halion.py <file> --phases        physical realm, twilight realm, both at once
     halion.py <file> --tanks         who held each dragon, swing sizes, lowest health, cooldowns
     halion.py <file> --cones         Cleaves and breaths on others: who held him; how far each dragon left home
+    halion.py <file> --falls         each tank who fell with a dragon on him: last hits, cooldowns left, whom it took next
     halion.py <file> --meteors       each marker: on whom, whom it hit, whom the flames burned
     halion.py <file> --adds          adds left at each meteor, how long each wave lived, Ember health, Death Grips
     halion.py <file> --carriers      each Combustion and Consumption: slot, stacks, dispel, who was near, who was slowed
     halion.py <file> --realms        who crossed and when, and who never stood in the realm it was given
-    halion.py <file> --cutter        each Twilight Cutter: whom it hit and what they were doing
+    halion.py <file> --cutter        each Twilight Cutter: whom it hit, what they did, turns for nothing
     halion.py <file> --covers        Heroism, raid covers, externals, auras, Hand of Freedom
     halion.py <file> --holds         damage and cooldowns held back, and how the living bots spent their steps
     halion.py <file> --corporeality  the step in both realms: time at each, every change
     halion.py <file> --deaths        what killed the raid and when, by phase and realm
     halion.py <file> --guide         the settled tactics, each pass or FAIL, until half the raid is dead
     halion.py <file> --cheats        the cheat keys that fired, none is expected
-    halion.py <file> --summary       the banner, clock, cones, adds and deaths
+    halion.py <file> --summary       the banner, clock, cones, falls, adds and deaths
 
 What the generic views miss here:
 
@@ -47,6 +48,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import ruby_sanctum as rs  # noqa: E402
+from raidobs.areas import Area, circle  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, is_player, notes, roster_guids  # noqa: E402
 
@@ -80,6 +82,7 @@ BURST_KEY = "hal.burst"
 BURST_LET_KEY = "hal.burstlet"
 BURST_HOLD = "rs halion burst"
 WALK_KEY = "hal.walk"
+FACE_KEY = "hal.face"
 PROBE_KEYS = (PHASE_KEY, REALM_KEY, PHYSICAL_HOLDER_KEY, CUTTER_KEY, DUTY_KEY, WALK_KEY, HOLD_KEY)
 
 PHYSICAL = "physical"
@@ -96,6 +99,7 @@ TWILIGHT_HALION = 40142
 LIVING_INFERNO = 40681
 LIVING_EMBER = 40683
 ADDS = (LIVING_INFERNO, LIVING_EMBER)
+METEOR_MARKER = 40029
 
 REALM_AURA = 74807
 LUSTS = (2825, 32182)
@@ -142,6 +146,19 @@ HOME_SHARE = 0.9
 LOOSE_MS = 3000
 CARRY_MS = 12_500
 ENTRY_COVER_MS = 8000
+IMPACT_MS = (5500, 6800)
+IMPACT_YD = 13.0
+LAST_HITS_MS = 4000
+HARD_HIT = 5000
+TURNS_MS = 20_000
+WALKS_BEFORE_MS = 4500
+LONE_LUST_PCT = 53.0
+TANK_COOLDOWNS = {
+    1: {871: 300, 12975: 180},
+    2: {498: 180},
+    6: {48707: 45, 48792: 120, 55233: 60},
+    11: {22812: 60, 22842: 180, 61336: 180},
+}
 LUST_LEAD_MS = 30_000
 EXTERNAL_CAST_MS = 3000
 
@@ -362,6 +379,74 @@ def stray_rows(trace: Trace) -> list[dict]:
                      "farthest": max(off for _, off in offs),
                      "led": sum(1 for value, _, _ in led if value in DRAGON_PHASES[realm])})
     return rows
+
+
+def fall_rows(trace: Trace) -> list[dict]:
+    """Each tank who died with a dragon on him: his last hits, the cooldowns he had left, and the dragon's next targets
+    until a tank had it again."""
+    tracks, cones = dragon_tracks(trace), cone_rows(trace)
+    walks = rs.values_by_bot(trace, WALK_KEY)
+    rows = []
+    for death in combat_deaths(trace):
+        guid, when = death.get("g"), death["t"]
+        if trace.role(guid) != "tank":
+            continue
+        for realm, track in tracks.items():
+            index = bisect.bisect_right([stamp for stamp, _ in track], when) - 1
+            if index < 0 or when - track[index][0] > 2 * rs.SNAP_GAP_MS or track[index][1][rs.SNAP_TARGET] != guid:
+                continue
+            taken: list[int] = []
+            again = None
+            for stamp, row in track[index + 1:]:
+                target = row[rs.SNAP_TARGET]
+                if stamp > when + TURNS_MS:
+                    break
+                if target and target != guid and trace.role(target) == "tank":
+                    again = stamp
+                    break
+                if target and target != guid and is_player(target) and target not in taken:
+                    taken.append(target)
+            until = again or when + TURNS_MS
+            used = [rec for rec in trace.of("cast") if rec.get("s") == guid and rec["t"] <= when]
+            left = [spell for spell, seconds in TANK_COOLDOWNS.get(trace.classes.get(guid), {}).items()
+                    if not any(rec.get("sp") == spell and when - rec["t"] < seconds * 1000 for rec in used)]
+            rows.append({
+                "t": when, "guid": guid, "realm": realm, "left": left, "taken": taken,
+                "loose": again - when if again else None,
+                "hits": [(rec["t"] - when, rec.get("sp"), rec.get("a", 0)) for rec in trace.of("dmg")
+                         if rec["d"] == guid and when - LAST_HITS_MS <= rec["t"] <= when
+                         and rec.get("a", 0) >= HARD_HIT],
+                "lured": [who for who in taken if any(value == "lure" and start < until and stop > when
+                                                      for value, start, stop in walks.get(who, []))],
+                "killed": sum(cone["died"] for cone in cones if cone["realm"] == realm and when < cone["t"] <= until
+                              and trace.role(cone["on"]) != "tank"),
+            })
+    return rows
+
+
+def turn_rows(trace: Trace) -> list[dict]:
+    """How far the planned facing turned between two volleys, all turns added up, and how much of that it needed."""
+    faces = [(start, int(value)) for value, start, _ in rs.steps(trace, FACE_KEY) if value.isdigit()]
+    volleys = [(start, stop) for value, start, stop in rs.steps(trace, CUTTER_KEY) if value == "1"]
+    rows = []
+    for (_, before), (after, _) in zip(volleys, volleys[1:]):
+        seen = [face for when, face in faces if when <= before][-1:]
+        seen += [face for when, face in faces if before < when <= after - WALKS_BEFORE_MS]
+        if seen and after - before > WALKS_BEFORE_MS:
+            turns = [(new - old + 180) % 360 - 180 for old, new in zip(seen, seen[1:])]
+            rows.append({"t": before, "turned": sum(map(abs, turns)), "net": abs(sum(turns))})
+    return rows
+
+
+def walk_areas(trace: Trace) -> list[Area]:
+    """Where each meteor lands, which the shared grounds do not know."""
+    marks: dict[int, tuple[int, tuple[float, float]]] = {}
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if trace.entries.get(row[0]) == METEOR_MARKER:
+                marks.setdefault(row[0], (snap["t"], (row[1], row[2])))
+    return [circle("Meteor Strike", when + IMPACT_MS[0], when + IMPACT_MS[1], spot, IMPACT_YD)
+            for when, spot in marks.values()]
 
 
 def external_rows(trace: Trace) -> list[dict]:
@@ -664,6 +749,22 @@ def show_cones(trace: Trace) -> None:
               f"{row['of'] / 1000:.0f} s, farthest {row['farthest']:.0f} yd, {settled}, led home {row['led']}x")
 
 
+def show_falls(trace: Trace) -> None:
+    if not live(trace):
+        return
+    rows = fall_rows(trace)
+    print(f"tanks who fell with a dragon on them: {len(rows)}")
+    for row in rows:
+        hits = ", ".join(f"{trace.spell(spell) if spell else 'swing'} {amount:,} at {when / 1000:.1f} s"
+                         for when, spell, amount in row["hits"])
+        left = ", ".join(trace.spell(spell) for spell in row["left"]) or "none"
+        print(f"  {clock(row['t'])}  {rs.who(trace, row['guid'])}, {row['realm']}: {hits or 'no hard hit'}; "
+              f"own cooldowns left: {left}")
+        back = f"a tank had it after {row['loose'] / 1000:.1f} s" if row["loose"] is not None else "no tank took it"
+        print(f"      then on {people(trace, row['taken']) if row['taken'] else 'nobody'}, "
+              f"{len(row['lured'])} ran to the tank's place, cones killed {row['killed']}, {back}")
+
+
 def show_meteors(trace: Trace) -> None:
     if not live(trace):
         return
@@ -802,6 +903,10 @@ def show_cutter(trace: Trace) -> None:
         hit = ", ".join(f"{trace.name(guid)} x{count} ({row['doing'].get(guid, '-')})"
                         for guid, count in row["hit"].most_common()) or "nobody"
         print(f"  {clock(row['start'])}  for {(row['stop'] - row['start']) / 1000:.1f} s, hit {hit}")
+    turns = turn_rows(trace)
+    if turns:
+        print(f"  between volleys the plan turned {statistics.median(row['turned'] for row in turns):.0f} deg in the middle, "
+              f"{statistics.median(row['turned'] - row['net'] for row in turns):.0f} of it for nothing")
 
 
 def assignments(trace: Trace, key: str) -> list[dict]:
@@ -941,7 +1046,7 @@ def guide_loose(trace: Trace):
     until = standing_until(trace)
     loose = [(min(stop, until) - start, start) for key in (PHYSICAL_HOLDER_KEY, TWILIGHT_HOLDER_KEY)
              for value, start, stop in rs.steps(trace, key)
-             if value != rs.NOBODY and trace.role(int(value)) != "tank" and start < until]
+             if value != rs.NOBODY and is_player(int(value)) and trace.role(int(value)) != "tank" and start < until]
     if not loose:
         return True, "never"
     longest, start = max(loose)
@@ -985,8 +1090,11 @@ def guide_entry(trace: Trace):
 def guide_heroism(trace: Trace):
     third = next((start for value, start, _ in rs.steps(trace, PHASE_KEY) if value == "3"), None)
     casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast") if rec.get("sp") in LUSTS]
-    if any(when < (third or rs.pull_end(trace)) - LUST_LEAD_MS for when, _ in casts):
-        return False, f"cast early at {clock(casts[0][0])}"
+    inside = dragon_tracks(trace)[TWILIGHT]
+    low = next((when for when, row in inside if row[rs.SNAP_HEALTH] <= LONE_LUST_PCT), rs.pull_end(trace))
+    early = [when for when, _ in casts if when < min(low, (third or rs.pull_end(trace)) - LUST_LEAD_MS)]
+    if early:
+        return False, f"cast early at {clock(early[0])}"
     if third is None or third > standing_until(trace):
         return None, "no phase three"
     realms = Realms(trace)
@@ -1040,11 +1148,12 @@ SECTIONS = (
     ("phases", "physical realm, twilight realm, both at once", show_phases),
     ("tanks", "who held each dragon, swing sizes, lowest health, cooldowns", show_tanks),
     ("cones", "Cleaves and breaths on others: who held him; how far each dragon left home", show_cones),
+    ("falls", "each tank who fell with a dragon on him: last hits, cooldowns left, whom it took next", show_falls),
     ("meteors", "each marker: on whom, whom it hit, whom the flames burned", show_meteors),
     ("adds", "adds left at each meteor, how long each wave lived, Ember health, Death Grips", show_adds),
     ("carriers", "each Combustion and Consumption: slot, stacks, dispel, who was near, who was slowed", show_carriers),
     ("realms", "who crossed and when, and who never stood in the realm it was given", show_realms),
-    ("cutter", "each Twilight Cutter: whom it hit and what they were doing", show_cutter),
+    ("cutter", "each Twilight Cutter: whom it hit, what they did, turns for nothing", show_cutter),
     ("covers", "Heroism, raid covers, externals, auras, Hand of Freedom", show_covers),
     ("holds", "damage and cooldowns held back, and how the living bots spent their steps", show_holds),
     ("corporeality", "the step in both realms: time at each, every change", show_corporeality),
@@ -1053,7 +1162,7 @@ SECTIONS = (
     ("cheats", "the cheat keys that fired, none is expected", show_cheats),
 )
 
-SUMMARY = ("clock", "cones", "adds", "deaths")
+SUMMARY = ("clock", "cones", "falls", "adds", "deaths")
 
 
 def main() -> int:

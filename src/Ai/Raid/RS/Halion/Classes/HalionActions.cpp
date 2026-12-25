@@ -140,6 +140,11 @@ bool RsHalionEscapeAction::Execute(Event /*event*/)
     return WalkFor(&GetHalionWalk<HalionStep::Escape>, MovementPriority::MOVEMENT_FORCED, true);
 }
 
+bool RsHalionLureAction::Execute(Event /*event*/)
+{
+    return WalkFor(&GetHalionWalk<HalionStep::Lure>, MovementPriority::MOVEMENT_FORCED, true);
+}
+
 bool RsHalionCarryAction::Execute(Event /*event*/)
 {
     Position slot;
@@ -181,8 +186,8 @@ bool RsHalionTargetAction::Execute(Event /*event*/)
 
 bool RsHalionTauntAction::Execute(Event /*event*/)
 {
-    if (char const* area = GetHalionAreaTaunt(botAI))
-        return botAI->CastSpell(area, bot);
+    if (HalionAreaTauntDue(botAI))
+        return EncounterHelpers::CastAreaShout(botAI);
 
     Unit* target = GetHalionTauntTarget(botAI);
     if (!target || !EncounterHelpers::CastClassTaunt(botAI, target))

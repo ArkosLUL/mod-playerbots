@@ -24,7 +24,7 @@ Creature* LooseInferno(HalionState const& state, Player* bot, uint32 now);
 
 Creature* PickAdd(HalionState const& state, Player* bot, uint32 now);
 Creature* PickStrayEmber(HalionState const& state, Player* bot);
-char const* GetHalionAreaTaunt(PlayerbotAI* botAI);
+bool HalionAreaTauntDue(PlayerbotAI* botAI);
 }
 
 #endif
