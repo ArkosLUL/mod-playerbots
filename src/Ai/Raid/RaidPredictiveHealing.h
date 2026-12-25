@@ -26,6 +26,7 @@ struct TankHit
     uint32 inMs = 0;
     uint32 size = 0;
     bool later = false;
+    uint32 everyMs = 0;
 };
 
 struct HealGain
@@ -58,6 +59,7 @@ struct HealAhead
     int32 leftPct = 0;
     uint32 seenMs = 0;
     uint32 leftMs = 0;
+    uint32 dueMs = 0;
 };
 
 struct SpikeAnswer

@@ -7,6 +7,7 @@
 #include "RaidPredictiveHealing.h"
 
 #include <algorithm>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -41,6 +42,7 @@ constexpr uint32 AHEAD_LATER_MS = 200;
 constexpr uint32 AHEAD_HOLD_MS = 400;
 constexpr uint32 AHEAD_EARLY_MS = 100;
 constexpr float AHEAD_ROOM = 0.7f;
+constexpr uint32 AHEAD_STALL_MS = 500;
 constexpr uint32 LET_GO_MS = 200;
 constexpr float LET_GO_PCT = 90.0f;
 constexpr uint32 LANDED_SLACK_MS = 60;
@@ -187,7 +189,7 @@ void AddHandSwings(TankForecast& forecast, Attacker const& attacker, Player* tan
 
     uint32 const size = SwingSize(unit, tank, hand);
     float const queued = hand == BASE_ATTACK ? QueuedSwingFactor(unit) : 1.0f;
-    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * queued), false});
+    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * queued), false, period});
 
     uint32 const share = static_cast<uint32>(size * attacker.laterShare);
     if (!period || !share)
@@ -266,13 +268,19 @@ void BuildForecast(Prediction& prediction, Fight const& fight)
     }
 }
 
-Fall FirstUnder(TankForecast const& forecast, uint32 untilMs, int64 limit, bool laterToo = false)
+template <typename Stops>
+int64 PlayForecast(TankForecast const& forecast, uint32 untilMs, bool laterToo, Stops const& stops)
 {
     std::vector<HealGain> gains = forecast.gains;
     std::sort(gains.begin(), gains.end(), [](HealGain const& a, HealGain const& b) { return a.inMs < b.inMs; });
     int64 health = forecast.health;
     int64 absorb = forecast.absorb;
     auto gain = gains.begin();
+    auto const healUntil = [&](uint32 atMs)
+    {
+        for (; gain != gains.end() && gain->inMs <= atMs; ++gain)
+            health = std::min<int64>(forecast.maxHealth, health + gain->amount);
+    };
     for (TankHit const& hit : forecast.hits)
     {
         if (hit.inMs > untilMs)
@@ -281,17 +289,61 @@ Fall FirstUnder(TankForecast const& forecast, uint32 untilMs, int64 limit, bool 
         if (hit.later && !laterToo)
             continue;
 
-        for (; gain != gains.end() && gain->inMs <= hit.inMs; ++gain)
-            health = std::min<int64>(forecast.maxHealth, health + gain->amount);
-
+        healUntil(hit.inMs);
         int64 const soaked = std::min<int64>(absorb, hit.size);
         absorb -= soaked;
         health -= hit.size - soaked;
-        if (health <= limit)
-            return {true, hit, health};
+        if (stops(hit, health))
+            return health;
     }
 
-    return {};
+    healUntil(untilMs);
+    return health;
+}
+
+Fall FirstUnder(TankForecast const& forecast, uint32 untilMs, int64 limit, bool laterToo = false, int64 afterMs = -1)
+{
+    Fall fall;
+    PlayForecast(forecast, untilMs, laterToo,
+                 [&](TankHit const& hit, int64 health)
+                 {
+                     if (health > limit || static_cast<int64>(hit.inMs) <= afterMs)
+                         return false;
+
+                     fall = {true, hit, health};
+                     return true;
+                 });
+    return fall;
+}
+
+uint32 NextHitMs(TankForecast const& forecast, uint32 afterMs)
+{
+    uint32 next = std::numeric_limits<uint32>::max();
+    for (TankHit const& hit : forecast.hits)
+    {
+        if (hit.inMs > afterMs)
+            next = std::min(next, hit.inMs);
+        else if (hit.everyMs)
+            next = std::min(next, hit.inMs + ((afterMs - hit.inMs) / hit.everyMs + 1) * hit.everyMs);
+    }
+
+    return next;
+}
+
+bool Answered(TankForecast const& forecast, Fall const& fall, uint32 readyMs, int64 floor)
+{
+    uint32 const nextMs = NextHitMs(forecast, std::max(readyMs, fall.hit.inMs + AHEAD_LAND_MS));
+    return PlayForecast(forecast, nextMs - 1, true, [](TankHit const&, int64 health) { return health <= 0; }) > floor;
+}
+
+Fall FallToAnswer(TankForecast const& forecast, uint32 readyMs, int64 floor)
+{
+    uint32 const untilMs = forecast.hits.front().inMs + readyMs + AHEAD_LATER_MS;
+    Fall fall = FirstUnder(forecast, untilMs, floor, true);
+    while (fall.found && Answered(forecast, fall, readyMs, floor))
+        fall = FirstUnder(forecast, untilMs, floor, true, fall.hit.inMs);
+
+    return fall;
 }
 
 bool HealsTank(Prediction const& prediction, Player* healer, Spell* cast)
@@ -483,7 +535,18 @@ bool YieldsToDying(Prediction const& prediction, Fight const& fight, Player* hea
     return true;
 }
 
-void PlanAhead(Prediction& prediction, Fight const& fight, Player* healer, std::vector<Player*>& dying, uint32 now)
+uint32 GainsBy(TankForecast const& forecast, uint32 atMs)
+{
+    uint32 sum = 0;
+    for (HealGain const& gain : forecast.gains)
+        if (gain.inMs <= atMs)
+            sum += gain.amount;
+
+    return sum;
+}
+
+void PlanAhead(Prediction& prediction, Fight const& fight, Player* healer,
+               std::unordered_map<ObjectGuid, HealAhead> const& before, std::vector<Player*>& dying, uint32 now)
 {
     SpellInfo const* info = CanHeal(fight, healer) && !healer->isMoving() &&
                                     !healer->GetCurrentSpell(CURRENT_GENERIC_SPELL) &&
@@ -494,6 +557,8 @@ void PlanAhead(Prediction& prediction, Fight const& fight, Player* healer, std::
         return;
 
     uint32 const castMs = info->CalcCastTime(healer);
+    uint32 const lockMs = healer->GetSpellHistory()->GetRemainingGlobalCooldown(info);
+    uint32 const readyMs = lockMs + castMs;
     HealAhead plan;
     bool planFollowed = false;
     uint32 startIn = 0;
@@ -506,7 +571,7 @@ void PlanAhead(Prediction& prediction, Fight const& fight, Player* healer, std::
             continue;
 
         int64 const floor = static_cast<int64>(forecast.maxHealth * fight.floorPct / 100.0f);
-        Fall const fall = FirstUnder(forecast, forecast.hits.front().inMs + castMs + AHEAD_LATER_MS, floor, true);
+        Fall const fall = FallToAnswer(forecast, readyMs, floor);
         int32 const leftPct = static_cast<int32>(fall.left * 100 / forecast.maxHealth);
         bool const followed = std::any_of(forecast.gains.begin(), forecast.gains.end(),
                                           [&](HealGain const& gain) { return gain.inMs > fall.hit.inMs; });
@@ -516,7 +581,8 @@ void PlanAhead(Prediction& prediction, Fight const& fight, Player* healer, std::
 
         planFollowed = followed;
         amount = HealAmount(healer, info, target);
-        bool const room = forecast.health + amount * AHEAD_ROOM <= forecast.maxHealth;
+        bool const room =
+            forecast.health + GainsBy(forecast, readyMs) + amount * AHEAD_ROOM <= forecast.maxHealth;
         startIn = room || fall.hit.inMs + AHEAD_LAND_MS <= castMs ? 0 : fall.hit.inMs + AHEAD_LAND_MS - castMs;
         plan.tank = forecast.tank;
         plan.target = target->GetGUID();
@@ -530,9 +596,16 @@ void PlanAhead(Prediction& prediction, Fight const& fight, Player* healer, std::
     if (!plan.spell)
         return;
 
+    if (!lockMs && startIn <= AHEAD_EARLY_MS)
+    {
+        auto const last = before.find(healer->GetGUID());
+        plan.dueMs = last != before.end() && last->second.dueMs ? last->second.dueMs : now;
+    }
+
     prediction.aheads[healer->GetGUID()] = plan;
-    if (Player* target = LivePlayer(healer, plan.target))
-        AddGain(prediction, healer, target, startIn + castMs, amount);
+    bool const stalled = plan.dueMs && getMSTimeDiff(plan.dueMs, now) > AHEAD_STALL_MS;
+    if (Player* target = stalled ? nullptr : LivePlayer(healer, plan.target))
+        AddGain(prediction, healer, target, std::max(startIn, lockMs) + castMs, amount);
 }
 
 void NoteAhead(Prediction const& prediction, Player* healer, char const* what, HealAhead const& cast)
@@ -628,11 +701,12 @@ void Run(Prediction& prediction, Player* bot, Fight const& fight, uint32 now)
     if (fight.afterSpikes)
         fight.afterSpikes();
 
-    prediction.aheads.clear();
+    std::unordered_map<ObjectGuid, HealAhead> before;
+    before.swap(prediction.aheads);
     std::vector<Player*> dying = DyingMembers(fight);
     for (Healer const& healer : fight.healers)
         if (healer.ahead && !prediction.spikes.count(healer.player->GetGUID()))
-            PlanAhead(prediction, fight, healer.player, dying, now);
+            PlanAhead(prediction, fight, healer.player, before, dying, now);
 }
 
 void Stop(Prediction& prediction)
