@@ -191,6 +191,8 @@ For each: **where** tanks, melee, ranged and healers are (how sure), **who moves
 
 ## Files
 
+- **Replays to judge a build against:** `D:/OBSRecordings/deathwhisper-study/replay/`, a working copy of the scripts and the parsed pulls; its `README.md` says which
+  script gives which figure. The scratch folder below may be gone.
 - Scratch: `C:/Users/boss2/AppData/Local/Temp/claude/s/442140456418/scratchpad/`. Walk judges and replays of the earlier studies to adapt: `vd-walks/` (`lib.py`,
   `judge.py`, `sim.py`, `v5.py`), `bpc-walks/`.
 - **Our pulls:** 25H, window 199, `631_1166` to `631_1196` without 1178, 27 kills and three wipes (1172, 1176, 1185), same Deathwhisper code as today. The recorded
