@@ -6,89 +6,82 @@
 
 #include "RazorscaleTargets.h"
 
+#include <algorithm>
+#include <utility>
+
 #include "EncounterHelpers.h"
 #include "Group.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "RazorscaleCommon.h"
 #include "RtiTargetValue.h"
 
 using namespace EncounterHelpers;
 
 namespace UldRazorscale
 {
-Unit* GetRazorscaleAddKillTarget(PlayerbotAI* botAI)
+namespace
 {
-    Unit* sentinel = nullptr;
-    Unit* watcher = nullptr;
-    Unit* guardian = nullptr;
+constexpr uint32 ADD_KILL_ORDER[] = {UNIT_DARK_RUNE_SENTINEL, UNIT_DARK_RUNE_WATCHER, UNIT_DARK_RUNE_GUARDIAN};
 
-    for (ObjectGuid const& guid : GetRazorscaleScan(botAI).PossibleTargets())
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive())
-            continue;
+auto AddRank(Unit* add) { return std::ranges::find(ADD_KILL_ORDER, add->GetEntry()) - ADD_KILL_ORDER; }
 
-        switch (unit->GetEntry())
+Unit* PickAdd(Player* bot)
+{
+    PlayerbotAI* botAI = AiOf(bot);
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    std::vector<Unit*> adds;
+    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "possible targets no los"))
+        adds.push_back(botAI->GetUnit(guid));
+
+    return Lowest(
+        adds, [](Unit* add) { return add && add->IsAlive() && AddRank(add) < std::ssize(ADD_KILL_ORDER); },
+        [](Unit* add)
         {
-            case RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL:
-                if (!sentinel || unit->GetHealth() < sentinel->GetHealth())
-                    sentinel = unit;
-                break;
-            case RazorscaleBossHelper::UNIT_DARK_RUNE_WATCHER:
-                if (!watcher)
-                    watcher = unit;
-                break;
-            case RazorscaleBossHelper::UNIT_DARK_RUNE_GUARDIAN:
-                if (!guardian)
-                    guardian = unit;
-                break;
-            default:
-                break;
-        }
-    }
-
-    if (sentinel)
-        return sentinel;
-
-    return watcher ? watcher : guardian;
+            bool const isSentinel = add->GetEntry() == UNIT_DARK_RUNE_SENTINEL;
+            return std::make_pair(AddRank(add), isSentinel ? add->GetHealth() : 0);
+        });
 }
 
-Unit* GetRazorscaleKillTarget(PlayerbotAI* botAI)
+Unit* AddToKill(Player* bot)
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss || !boss->IsAlive())
+    return Once(ViewOf(bot).add, [bot] { return PickAdd(bot); });
+}
+}
+
+Unit* TargetToMark(Player* bot)
+{
+    Unit* boss = IsMechanicTrackerBot(bot, ULDUAR_MAP_ID) ? ViewOf(bot).boss : nullptr;
+    if (!boss)
         return nullptr;
 
-    if (boss->GetPositionZ() <= RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD)
-        return boss;
-
-    return GetRazorscaleAddKillTarget(botAI);
+    Unit* target = IsAirborne(boss) ? AddToKill(bot) : boss;
+    Group* group = bot->GetGroup();
+    bool const marked = target && group && group->GetTargetIcon(RtiTargetValue::skullIndex) == target->GetGUID();
+    return marked ? nullptr : target;
 }
 
-bool IsRazorscaleKillTargetDue(PlayerbotAI* botAI, Player* bot)
+bool MarkKillTarget(Player* bot)
 {
-    if (!IsMechanicTrackerBot(bot, ULDUAR_MAP_ID))
-        return false;
-
-    Unit* target = GetRazorscaleKillTarget(botAI);
+    Unit* target = TargetToMark(bot);
     if (!target)
         return false;
 
-    Group* group = bot->GetGroup();
-    if (group && group->GetTargetIcon(RtiTargetValue::skullIndex) == target->GetGUID())
-        return false;
-
+    SetSkull(bot, target);
     return true;
 }
 
-bool IsRazorscalePetControlDue(PlayerbotAI* botAI, Player* bot)
+bool HasPetToSend(Player* bot) { return ViewOf(bot).boss && bot->GetGuardianPet(); }
+
+bool SendPet(Player* bot)
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss || !boss->IsAlive())
+    Unit* boss = ViewOf(bot).boss;
+    if (!boss)
         return false;
 
-    return bot->GetGuardianPet() != nullptr;
+    if (Unit* target = IsAirborne(boss) ? AddToKill(bot) : boss)
+        CommandPetAttack(AiOf(bot), target);
+    else
+        StopPet(AiOf(bot));
+
+    return false;
 }
 }

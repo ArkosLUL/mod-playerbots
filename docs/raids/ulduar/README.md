@@ -118,9 +118,8 @@ shaman-only.
 keeps lust from being held forever if the aura read ever misses, and Hodir's 30 s covers a pull with no
 fire. Every other window is on the mandatory path to the kill.
 
-**Never call `RazorscaleBossHelper::UpdateBossAI()` from a multiplier**: it side-effects into
-`AssignRolesBasedOnHealth()`, which reassigns the raid's main tank. Read Z straight off the target
-sweep instead. Yogg is resolved by entry (`YoggSaronNearestCreature`), not `"find target"`, because he
+**Never call Razorscale's `PickMainTank` from a multiplier**: it reassigns the raid's main tank. Read Z
+straight off the target sweep instead. Yogg is resolved by entry (`YoggSaronNearestCreature`), not `"find target"`, because he
 is not reliably on a bot's threat list. **Sara is the worst case of that rule:** friendly all of P1 and
 damaged only by Guardian Shadow Nova, so no bot ever holds threat on her, and the `"find target"`
 lookup gating every Yogg trigger left all 21 of them dead through two wipes. See
@@ -174,7 +173,7 @@ class-generic nodes (`ACTION_HIGH + 7`) and spends the cooldown on whoever tanks
 they only fire with no kill target up.
 
 **Razorscale's phase comes from the static `IsFlyingPhaseFor(Unit*)`**, which takes the unit the
-multiplier already holds, so `UpdateBossAI()` (which reassigns the main tank) never runs. It holds
+multiplier already holds, so `PickMainTank` never runs. It holds
 outside `IsGroundPhaseFor` (Z ≤ 440, under 50%, no stun aura), harpoon knockdowns included.
 
 A pull-window redirect uses BT's stateless `boss->GetHealthPct() > 95.0f`, not a combat clock: it
@@ -198,7 +197,7 @@ Sev-1 fails **even with the raid cheat on**:
 Yogg Crusher/Constrictor tentacles, illusion-room adds and P2 movement (cheat instakill / teleport).
 Ominous Clouds are off this list: `yogg-saron phase 1 spacing` dodges them without the cheat.
 
-**No boss reuses `RazorscaleBossHelper`'s role-swap machinery for a real tank swap**: each rolls its
+**No boss reuses Razorscale's `PickMainTank` for a real tank swap**: each rolls its
 own detector (Thorim on the Unbalancing Strike debuff, Kologarn on Crunch Armor stacks, Hodir on
 Frozen Blows). There is no enrage-timer awareness anywhere, which blocks every hard-mode kill-timer
 requirement.

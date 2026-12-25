@@ -11,14 +11,16 @@
 
 namespace UldAuriaya
 {
-int GetAuriayaStationIndex(std::vector<Unit*> const& roomPools);
+bool NearHerRoom(Player* bot);
 
-bool GetAuriayaAnchor(PlayerbotAI* botAI, Player* bot, Unit* boss, std::vector<Unit*> const& roomPools,
-                      Position& out, float& tolerance);
+bool BelowFloor(Player* bot);
+bool ReturnToFloor(Player* bot);
+bool VetoReachBelowFloor(Player* bot, Action* action, RaidSplashCache& splash);
 
-bool IsAuriayaRaidPositionDue(PlayerbotAI* botAI, Player* bot);
+bool InPool(Player* bot);
+std::optional<Stand> PoolEscape(Player* bot);
 
-bool AuriayaFloorMissedAt(Player* bot, Unit* target);
+std::optional<Stand> AnchorWalk(Player* bot);
 }
 
 #endif
