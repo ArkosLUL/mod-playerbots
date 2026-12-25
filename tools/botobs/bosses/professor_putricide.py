@@ -56,8 +56,10 @@ What the generic views miss here:
   snapshot before, whose 4 energy overflows 100.
 - **`pp.reserve` is the saved slime**, `0` none: of the first pair the one farther from the room's centre,
   if it lies within 8 yd of the wall stack W, else a later pair's, 20+ yd off his table; settled 1.5 s after
-  the pair. Bitten from 7.5 yd down to about 5 while the abomination has room for the energy, left to grow
-  to 20 yd at full energy, eaten whole from 35% (on normal from the 37% hold, since Tear Gas stuns the rider).
+  the pair. Bitten from 7.5 yd down to about 5, at full energy too, by an abomination 1.5 yd inside its edge
+  but 13 yd from its middle at most; eaten whole from 35% (on normal from the 37% hold, since Tear Gas stuns
+  the rider). The 422.7 line pools phase 2: the Eat Ooze casts within 16 yd of a live slime's middle and the
+  saved one's estimated radius per snapshot.
 - **`--puddles` estimates stacks**, which no row carries: 7 at a puddle's first snapshot, +1 every 1.5 s to
   50 but none while Tear Gas stuns the raid (the players' auras merged, each 20 s at most), 3 off per Eat
   Ooze cast put on the live puddle nearest the abomination's snapshot before it, none if its middle is over
@@ -491,6 +493,8 @@ WALL_SLIME_YD = 8.0
 SLIME_DRAWN_YD = 6.0
 SLIME_FLIGHT_MS = 4000
 THROWN_MS = 2000
+BITE_PCT = 90
+SAVED_SLIME_YD = 9
 WINDOW_WORKERS = 3
 REPORT_PULL = re.compile(r"\((\w)\) \|.*?(631_\d+_professor-putricide_\d+\.ndjson)")
 
@@ -2295,6 +2299,49 @@ def guide_pool(pool: Pool, good: Callable[[collections.Counter], bool], none: st
     return ("pass" if good(counts) else "FAIL"), pool.text(counts)
 
 
+def middle_of(counts: collections.Counter, key: str) -> int | None:
+    """The median of the values counted under `(key, value)`."""
+    held = sorted((name[1], count) for name, count in counts.items() if isinstance(name, tuple) and name[0] == key)
+    left = sum(count for _, count in held) / 2
+    for value, count in held:
+        left -= count
+        if left <= 0:
+            return value
+    return None
+
+
+def slime_counts(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    span = next(((start, stop) for name, start, stop in pull_parts(trace) if name == "P2"), None)
+    if span is None:
+        return counts
+    for when, guid in bite_rows(trace, puddle_lives(trace)):
+        if span[0] <= when < span[1]:
+            counts["bites"] += 1
+            counts["reached"] += guid is not None
+    at = live_puddles(trace)
+    marks = reserve_marks(trace)
+    for rec in trace.of("snap"):
+        kept = next((guid for guid, start, stop in marks if start <= rec["t"] < stop), None)
+        if kept is None or not span[0] <= rec["t"] < span[1]:
+            continue
+        for guid, _, radius in at(rec["t"]):
+            if guid == kept:
+                counts["yards", round(radius)] += 1
+    return counts
+
+
+def slime_text(counts: collections.Counter) -> str:
+    size = middle_of(counts, "yards")
+    kept = f"the saved one a median {size} yd" if size is not None else "none saved"
+    return (f"{share_of(counts['reached'], counts['bites'])} of {counts['bites']} bite(s) in phase 2 reached a slime; "
+            f"{kept}")
+
+
+def slime_good(counts: collections.Counter) -> bool:
+    return 100 * counts["reached"] >= BITE_PCT * counts["bites"] and (middle_of(counts, "yards") or 0) <= SAVED_SLIME_YD
+
+
 def guide_pick_energy(trace: Trace) -> tuple[str, str]:
     chases = chase_rows(trace)
     shown, low, total = [], 0, 0
@@ -3492,10 +3539,12 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
 
 
 GATE = Pool("422.1 no third add", gate_counts, gate_text)
+SAVED_SLIME = Pool("422.7 saved slime kept small", slime_counts, slime_text)
 
 
 POOLS: tuple[Pool, ...] = (
     GATE,
+    SAVED_SLIME,
 )
 
 
@@ -3599,6 +3648,9 @@ GUIDE = (
      f"every warlock bot's first pp.circle within {CIRCLE_PULL_MS // 1000} s of the pull is 1", guide_circle),
     ("plague to the ranged", f"{RECEIVER_SHARE_PCT}%+ of receivers healers or ranged", guide_receivers),
     ("soulstoned plague", "no soulstoned Unbound Plague carrier passes it on", guide_soulstone),
+    (SAVED_SLIME.name, f"in phase 2, {BITE_PCT}%+ of Eat Ooze casts within {EAT_BITE_YD:.0f} yd of a slime's middle "
+     f"and the saved slime a median {SAVED_SLIME_YD} yd or less",
+     functools.partial(guide_pool, SAVED_SLIME, slime_good, "no phase 2")),
 )
 
 

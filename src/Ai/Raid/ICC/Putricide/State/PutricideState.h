@@ -153,7 +153,6 @@ struct PpState
     std::vector<GooOrigin> gooOrigins;
     ObjectGuid abomination;
     uint32 abomEnergy = 0;
-    uint32 abomMaxEnergy = 0;
     std::vector<ObjectGuid> carriers;
     std::unordered_set<ObjectGuid> sick;
     std::unordered_map<ObjectGuid, uint8> mutated;

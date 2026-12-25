@@ -1200,7 +1200,9 @@ class Guide(unittest.TestCase):
             "    plague to the ranged          pass  [80%+ of receivers healers or ranged] 100% healers or ranged "
             "of 1: heal 1\n"
             "    soulstoned plague             n/a   [no soulstoned Unbound Plague carrier passes it on] no warlock "
-            "bot dealt a carrier's soulstone\n"))
+            "bot dealt a carrier's soulstone\n"
+            "    422.7 saved slime kept small  n/a   [in phase 2, 90%+ of Eat Ooze casts within 16 yd of a slime's middle "
+            "and the saved slime a median 9 yd or less] no phase 2\n"))
 
     def test_gate_names_what_was_up(self):
         self.assertEqual(pp.guide_gate(load(guided())),
@@ -2006,6 +2008,24 @@ class Changes(unittest.TestCase):
         self.assertEqual(pp.gate_text(counts), "80% 1 of 2, 35% 1 of 3 crossing(s) with an add up or an experiment "
                                                "landing; held 1 s and 0.0% of his health a pull")
         self.assertEqual(pp.gate_counts(load(pull()[:6])), {})
+
+    def test_the_saved_slime_is_kept_small_in_phase_two(self):
+        def abom(when: int, x: float) -> dict:
+            row = snap(when, (ABOMINATION, x, 3230.0), (PUDDLE, 4356.0, 3232.0))
+            row["u"][0][12] = pp.ENERGY
+            return row
+
+        base = [rec for rec in pull() if rec["e"] != "snap"] + [
+            {"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
+            hit(120000, BULWARK, 0, PUTRICIDE, 1), note(116000, 0, "pp.reserve", str(PUDDLE)), abom(115000, 4356.0),
+            cast(119000, ABOMINATION, 72527)]
+        near = base + [cast(when, ABOMINATION, 72527) for when in (121000, 122000)] + [abom(123000, 4356.0)]
+        self.assertEqual(pp.slime_counts(load(near)), {"bites": 2, "reached": 2, ("yards", 4): 1})
+        line = next(row for row in pp.guide_rows(load(near)) if row[0] == pp.SAVED_SLIME.name)
+        self.assertEqual(line[2:], ("pass", "100% of 2 bite(s) in phase 2 reached a slime; the saved one a median 4 yd"))
+        far = base + [abom(120500, 4376.0), cast(121000, ABOMINATION, 72527), abom(180000, 4376.0)]
+        line = next(row for row in pp.guide_rows(load(far)) if row[0] == pp.SAVED_SLIME.name)
+        self.assertEqual(line[2:], ("FAIL", "0% of 1 bite(s) in phase 2 reached a slime; the saved one a median 6 yd"))
 
     def test_a_window_pools_the_pulls_its_reports_list(self):
         with tempfile.TemporaryDirectory() as folder:
