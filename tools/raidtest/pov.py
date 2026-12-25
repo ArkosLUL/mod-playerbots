@@ -138,7 +138,7 @@ def server_busy(locks: pathlib.Path) -> str:
         owner = ""
     if not owner:
         return "the server lock has no owner yet"
-    return owner if "rebuild" in owner or "restart" in owner else ""
+    return owner if "rebuild for" in owner or "restart for" in owner else ""
 
 
 def windows_locked() -> bool:

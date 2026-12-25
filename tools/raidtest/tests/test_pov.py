@@ -270,7 +270,9 @@ class ServerBusy(unittest.TestCase):
         self.assertEqual(self.owner(None), "")
 
     def test_a_running_window_doesnt_block_a_recording(self):
-        self.assertEqual(self.owner("raid polish loop orchestrator: w197"), "")
+        for text in ("raid polish loop orchestrator: w197", "raidtest window: job 5 (raid rebuild hodir 25n): w227"):
+            with self.subTest(text=text):
+                self.assertEqual(self.owner(text), "")
 
     def test_a_rebuild_or_restart_blocks_it(self):
         for text in ("raid polish loop orchestrator: rebuild for w197", "raid polish loop orchestrator: restart for w1"):
