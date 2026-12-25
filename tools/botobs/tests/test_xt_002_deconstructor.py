@@ -14,11 +14,13 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
 
 from bosses import xt_002_deconstructor as xt  # noqa: E402
+from raidobs.healing import judged_lines  # noqa: E402
 from raidobs.trace import Trace  # noqa: E402
 
 FULL_V14 = BOTOBS / "fixtures" / "full-v14.ndjson"
@@ -473,6 +475,38 @@ class Bombs(unittest.TestCase):
         text = printed(xt.show_bombs, load(records))
         self.assertIn("nearest healer 34 yd at expiry, carrier 50% at expiry\n", text)
         self.assertIn("  sent healers: 1 carriers, no bomb hit read\n", text)
+
+
+class HealsAhead(unittest.TestCase):
+    def read(self, records: list[dict], role: str, dead: int | None) -> dict:
+        records = [rec for rec in records if rec.get("e") != "death"]
+        records[0]["roster"][-1]["r"] = role
+        records[1:1] = [{"t": 0, "e": "unit", "g": Bombs.CARRIER, "n": "Cleaver", "mhp": 20000}]
+        if dead is not None:
+            records.insert(-1, {"t": 209000 + dead, "e": "death", "g": Bombs.CARRIER, "killer": XT})
+        return xt.ahead_row(load(records))
+
+    def test_a_bomb_on_a_healer_with_another_healer_on_it(self):
+        row = self.read(Bombs().bomb_pull(sent=True), "heal", None)
+        self.assertEqual([(bomb["healer"], bomb["other"], round(bomb["left"]), bomb["once"], bomb["soon"])
+                          for bomb in row["bombs"]], [(True, True, 42, False, False)])
+
+    def test_who_died_to_it_and_when(self):
+        for dead, once, soon in ((0, True, False), (2000, False, True), (6000, False, False)):
+            bomb = self.read(Bombs().bomb_pull(sent=True), "melee", dead)["bombs"][0]
+            self.assertEqual((bomb["healer"], bomb["once"], bomb["soon"]), (False, once, soon))
+
+    def test_the_lines_over_a_set_of_pulls(self):
+        rows = [self.read(Bombs().bomb_pull(sent=True), role, 0) for role in ("heal", "melee")]
+        text = "\n".join(judged_lines(rows, xt.AHEAD))
+        self.assertIn("bombs on their carriers: 2, 2 killed at once and 0 within 4 s after, 1 of them healers;", text)
+        self.assertIn("health left after it: a healer a median 42%, the lowest tenth 42%; anyone else a median 42%, the "
+                      "lowest tenth 42%;", text)
+        self.assertIn("healer carriers that got another healer: 1 of 1;", text)
+
+    def test_the_flag_reads_a_window_of_traces(self):
+        with mock.patch.object(sys, "argv", ["xt_002_deconstructor.py", "--ahead", "--window", "gone.ndjson"]):
+            self.assertIn("GRAVITY BOMB CARRIERS over 0 of 1 pulls", printed(xt.main))
 
 
 class EveryView(unittest.TestCase):

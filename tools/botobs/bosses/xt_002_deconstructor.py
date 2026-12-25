@@ -3,6 +3,7 @@
 
     xt_002_deconstructor.py <file>            every section
     xt_002_deconstructor.py <file> --heart    each Heart window and whether Heartbreak landed
+    xt_002_deconstructor.py --ahead --window <report or trace>...  the Gravity Bomb carriers of a set of pulls
 
 What the generic views miss here:
 
@@ -36,11 +37,11 @@ What the generic views miss here:
   near the holder's threat. The tanks view sums the time XT spent on non-tanks and the `xt002.brake` holds.
 - **A Gravity Bomb carrier walks out past every healer's reach**, and the bomb's 14.5k (25-man) with the tantrum
   after it killed carriers at 36-85%. The nearest bot healer gets sent out to it (`xt002.bombheal`); a carrier at
-  90% or under still in someone's reach gets the nearest bot healer in reach (`xt002.bombnear` too), and a healer
-  carrier heals itself. Each heals its carrier first until it's above 90%. The bombs view lists each carrier that
-  went out of range, dropped to 90% or under, or died, with its healer, how close that healer got, when it was in
-  range, its heals and shields on the carrier, the carrier's hp when the bomb hit (off the hit itself) and when a
-  sent healer was back on its slot.
+  90% or under still in someone's reach gets the nearest bot healer in reach (`xt002.bombnear` too). A healer
+  carrier heals itself, and gets another healer only while the bomb would kill it. Each heals its carrier first until
+  it's above 90%. The bombs view lists each carrier that went out of range, dropped to 90% or under, or died, with its
+  healer, how close that healer got, when it was in range, its heals and shields on the carrier, the carrier's hp when
+  the bomb hit (off the hit itself) and when a sent healer was back on its slot.
 - **A melee carrier's bomb lands among the melee** when it parks in the lot's near rows, 10-12 yd from bots on
   XT's south side: the bombs view counts the other raiders each bomb hit after Heartbreak.
 """
@@ -59,6 +60,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import anchor, dist2, frames, nearest, radius  # noqa: E402
+from raidobs.healing import BURST_MS, Judge, judged_row, judged_window, show_judged  # noqa: E402
 from raidobs.probes import holder_spans, latch_spans, resolve_guids  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes  # noqa: E402
 
@@ -87,6 +89,7 @@ HEAL_RANGE = 38.5
 BOMB_DEATH_MS = 5000
 # the bomb's own hit on its carrier shares a tick with the aura's removal (0-1 ms apart in the 25-man traces)
 BOMB_HIT_MS = 1000
+BOMB_ONCE_MS = 200
 # the splash on everyone else near the carrier, 0-500 ms after the aura's removal
 BOMB_SPLASH = (63025, 64233)
 # tanks are melee to `PlayerbotAI::IsMelee`, so their bombs go to the melee lot too
@@ -953,6 +956,78 @@ def show_deaths(trace: Trace) -> None:
         print(f"  {n:3d}  {name}")
 
 
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    pulled, ends = trace.of("pull"), trace.of("end")
+    return (pulled[0]["t"], ends[-1]["t"]) if mine(trace) and pulled and ends else None
+
+
+def his_swing(trace: Trace, rec: dict) -> bool:
+    return entry(trace, rec.get("s")) == NPC_XT002 and not rec.get("sp")
+
+
+def bomb_carriers(trace: Trace) -> list[dict]:
+    """Each bomb that hit its carrier: whether that is a `healer`, one healed by `other` hands too, the health `left`
+    after the hit in percent, dead `once` or `soon` after it."""
+    latches = bomb_latches(trace)
+    deaths = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    out = []
+    for bomb in gravity_bombs(trace):
+        carrier, hit = bomb["g"], bomb_hit(trace, bomb["g"], bomb["until"])
+        pool = trace.maxhp_at(carrier, bomb["until"])
+        if hit is None or not pool:
+            continue
+        after = [t - hit["t"] for t in deaths[carrier] if t >= hit["t"]]
+        out.append({"healer": trace.role(carrier) == "heal",
+                    "other": any(healer != carrier for _, healer in
+                                 latch_picks(latches.get(carrier, []), bomb["t"], bomb["until"])[0]),
+                    "left": max(0.0, hit["hp"] - 100 * hit.get("a", 0) / pool),
+                    "once": any(ms <= BOMB_ONCE_MS for ms in after),
+                    "soon": any(BOMB_ONCE_MS < ms <= BURST_MS for ms in after)})
+    return out
+
+
+def ahead_own_lines(rows: list[dict]) -> list[str]:
+    bombs = [bomb for row in rows for bomb in row["bombs"]]
+    dead = [bomb for bomb in bombs if bomb["once"] or bomb["soon"]]
+    lines = [f"bombs on their carriers: {len(bombs)}, {sum(bomb['once'] for bomb in bombs)} killed at once and "
+             f"{sum(bomb['soon'] for bomb in bombs)} within {BURST_MS // 1000} s after, {sum(bomb['healer'] for bomb in dead)}"
+             f" of them healers; {AHEAD_WAS['bombs']}"]
+    left = []
+    for name, healer in (("a healer", True), ("anyone else", False)):
+        some = sorted(bomb["left"] for bomb in bombs if bomb["healer"] is healer)
+        if some:
+            left.append(f"{name} a median {statistics.median(some):.0f}%, the lowest tenth {some[len(some) // 10]:.0f}%")
+    lines.append(f"health left after it: {'; '.join(left) or '-'}; {AHEAD_WAS['left']}")
+    healers = [bomb for bomb in bombs if bomb["healer"]]
+    lines.append(f"healer carriers that got another healer: {sum(bomb['other'] for bomb in healers)} of {len(healers)}; "
+                 f"{AHEAD_WAS['other']}")
+    return lines
+
+
+AHEAD_WAS = {"bursts": "was 0 of 40 pulls at item level 226",
+             "kills": "was 40 of 40 at 226, back out under 29 of 30 there",
+             "under": "was 19% at 226, back out under 14% there",
+             "mana": "was 82% and 56% at 226, back out under 74% and 48% there",
+             "lost": "was 0.70 a pull at 226, back out over 1.2 there",
+             "bombs": "was 3 of 779 at once at 226, 2 of them healers, replayed at 213 3, all healers, and none once "
+                      "they get another healer, aim 1 in 30 pulls",
+             "left": "was 39% and 28%, then 48% and 33% at 226, replayed at 213 35% and 25%, then 44% and 29%",
+             "other": "was none, about 1 in 11 at 213 by the replay"}
+AHEAD = Judge(slug="xt002", title="GRAVITY BOMB CARRIERS", pulls=r"603_\d+_xt-002-deconstructor_\d+\.ndjson",
+              blows="his swings of 8k or more on a tank", span=ahead_span, blow=his_swing, marks=(120, 300), was=AHEAD_WAS,
+              own=lambda trace, row: {"bombs": bomb_carriers(trace)}, lines=ahead_own_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    show_judged(trace, AHEAD)
+
+
 SECTIONS = (
     ("heart", "each Heart window and whether Heartbreak landed", show_heart),
     ("adds", "adds per toy pile", show_adds),
@@ -960,11 +1035,16 @@ SECTIONS = (
     ("sparks", "Life Sparks that lived long, their carrier and evade notes", show_sparks),
     ("tanks", "who XT was on and how far off the tank spot, tank duty notes, taunts at him", show_tanks),
     ("bombs", "Gravity Bomb carriers out of heal range or hurt, the healer latched to them and its heals", show_bombs),
+    ("ahead", "the carriers their own bomb killed, the health left after it and the healer carriers that got another"
+              " healer, the healers' mana and the raid's deaths; with --window <reports or traces> the same over a set"
+              " of pulls", show_ahead),
     ("deaths", "deaths by mechanic", show_deaths),
 )
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner)
 
 
