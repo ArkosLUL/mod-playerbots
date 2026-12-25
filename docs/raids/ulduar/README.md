@@ -62,7 +62,7 @@ coupling to server internals, and triggers stay thin.
 
 Still dynamic, because they are *phase* or target selection rather than hard-mode detection:
 `IsSteelbreakerEmpowered` (must not arm before phase 3), `GetIronAssemblyNextKillTarget`,
-`GetFlameLeviathanNearestTowerHazard`. `YoggActiveKeeperMask` and the file-static
+Flame Leviathan's `HazardAtHull`. `YoggActiveKeeperMask` and the file-static
 `GetBotInstanceScript` were deleted; **`YoggThorimKeeperActive` survives**, still reading
 `PERSISTENT_DATA_WATCHERS_MASK` through `InstanceScript` because Keepers are freed in-instance and
 config can't say which are up, so that dependency is not fully gone.
