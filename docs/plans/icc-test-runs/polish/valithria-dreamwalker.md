@@ -220,6 +220,11 @@ one round (429), so the failures picked are the study's.
   freeing. A spray dodge rings its target only if that is in reach. Healers' reach to adds is blocked.
 - **7, old worms.** `WatchWorms` times a worm on tanks; after 10 s it ranks behind suppressers.
 - **8, portal skip.** `LatchPortalSkip` drops the claims as a wave opens with her at 97% or more.
+- **Review.** `ChasingZombie` returned the first zombie in the list, so one 40 yd off hid one in
+  melee once kites start at 20 yd: now the nearest. The healer hold blocks `reach spell` and `reach
+  melee` by name, since the family also held a druid's walk to a Rebirth. A tank waits until his
+  abomination is 43 yd from her, not 50: at 50 on the door line it is 34 yd from his stand, past his
+  taunt, so he ran out. The reader took a hunter's reach as 37 yd, the code 32.
 
 **Back-outs** (`--window <report>...`, pooled over 30 pulls; deaths and channelling per kill):
 
@@ -247,8 +252,8 @@ kill under 6:00 once pet heals land (estimate); 25N clean 8+ in each design, 25H
 tank fidgeting at the pillar: 32.0 and 30.8 yd are the fallback.
 
 **Retunes** (numbers chosen here, each its change's back-out): pick range 12 yd round the tank's stand,
-dealers from 8 yd, kite 20/22 yd, stay from 60% health (tank at the pillar 50%), 3 yd more reach for the
-current pick.
+his wait until his abomination is 43 yd from her, dealers from 8 yd, kite 20/22 yd, stay from 60%
+health (tank at the pillar 50%), 3 yd more reach for the current pick.
 
 **To navprobe before the merge** (map 631): pillar stands (4203.65, 2516.19, 364.87) and (4203.65,
 2452.59, 364.87), both probed by the study; their side steps (4209.15, 2514.89) and (4198.15, 2514.89)

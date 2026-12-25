@@ -91,7 +91,7 @@ void DefineValithria(EncounterBuilder& e)
     e.Block("icc valithria taunts", Role::Tank, &IsVdLive, Family::Taunt);
     e.Block("icc valithria tank face", Role::Tank, &IsVdLive, Family::TankFace);
     e.Block("icc valithria tank reach hold", Role::Tank, &IsVdTankAnchored, Family::Reach | Family::Charge);
-    e.Block("icc valithria healer reach hold", Role::Heal, &IsVdLive, Family::Reach);
+    e.Block("icc valithria healer reach hold", Role::Heal, &IsVdLive, 0, {"reach spell", "reach melee"});
     e.Block("icc valithria follow", Role::Any, &IsVdLive, Family::Follow);
     e.Block("icc valithria tank defensive hold", Role::Tank, &IsVdTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc valithria beacon hold", Role::Heal, &IsVdBeaconOnHer, 0,

@@ -149,7 +149,7 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   to Twisted Nightmares are counted up to it; a stack lapse counts only on a bot then on portal duty, or
   with no split noted. `stacks per dream` counts on heroic only the dreams left under `STACK_CAP`
   stacks; `stack cap` scores those entered at it on their own. `kill order` takes melee's own half before
-  the kind, and for ranged what is in reach (32 yd, hunters 37, 3 more for the add they are on) before the
+  the kind, and for ranged what is in reach (32 yd, 3 more for the add they are on) before the
   kind, skeletons always first; a worm on tanks for over 10 s stands behind suppressers, zombies stand before
   archmages for heroic ranged, and an abomination counts once within 8 yd of the tank it is on.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
@@ -203,7 +203,6 @@ HEROIC_RANGED_RANK = {**KILL_RANK, "zombie": 3, "archmage": 4}
 OLD_WORM_RANK = 2
 OLD_WORM_MS = 10000
 RANGED_REACH_YD = 32.0
-HUNTER_REACH_YD = 37.0
 REACH_KEEP_YD = 3.0
 ENGAGED_YD = 8.0
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
@@ -1732,7 +1731,6 @@ def picks(trace: Trace) -> dict:
     archmages (`HEROIC_RANGED_RANK`)."""
     dps = {guid for guid, role in trace.roles.items() if role in ("melee", "ranged")} - trace.humans
     tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
-    classes = roster_classes(trace)
     heroic = icc.difficulty(trace).endswith("H")
     sides = bot_sides(trace)
     add_half = add_sides(trace)
@@ -1765,7 +1763,6 @@ def picks(trace: Trace) -> dict:
             if target not in adds:
                 continue
             ranking = HEROIC_RANGED_RANK if heroic and not melee else KILL_RANK
-            reach = HUNTER_REACH_YD if classes.get(guid) == CLASS_HUNTER else RANGED_REACH_YD
             ranks = {}
             for add, kind in adds.items():
                 if add != target and ((melee and kind == "zombie") or (kind == "abomination" and add not in engaged)):
@@ -1773,7 +1770,7 @@ def picks(trace: Trace) -> dict:
                 old = kind == "worm" and when - bitten[add] > OLD_WORM_MS
                 keep = REACH_KEEP_YD if add == target else 0.0
                 first = bool(mine) and add_half.get(add) != mine if melee else \
-                    kind != "skeleton" and apart(row, rows[add]) > reach + keep
+                    kind != "skeleton" and apart(row, rows[add]) > RANGED_REACH_YD + keep
                 ranks[add] = (first, OLD_WORM_RANK if old else ranking[kind])
             order[0] += ranks[target] == min(ranks.values())
             order[1] += 1

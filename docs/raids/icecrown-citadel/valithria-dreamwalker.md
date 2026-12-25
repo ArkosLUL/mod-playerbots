@@ -171,8 +171,8 @@ settles at 364.873. Exceptions:
 - **Tanks** (`vd.tank`): each abomination to a free bot tank of its half, else the nearest free one. A
   tank taunts its own back, else a worm off a non-tank, a healer's first, then the nearest; generic
   taunts, which would pull a zombie, are blocked. Unless dreaming or kiting he walks (`vd.stand`) to
-  his waiting stand with no pick (`idle`, once 6 yd off), while his abomination is over 50 yd from her
-  or within 30 yd of the stand with his taunt ready (`wait`), and while it runs at him (`hold`, both 2
+  his waiting stand with no pick (`idle`, once 6 yd off), while his abomination is over 43 yd from her
+  or within 28 yd of the stand with his taunt ready (`wait`), and while it runs at him (`hold`, both 2
   yd). Else he goes and gets it. Once it is on him, within 8 yd, and the way from it to the pillar
   stand leads within 35° of straight outward, he walks out through it to the pillar stand (`pillar`, 1
   yd) and stays until it dies or is off him and over 12 yd away, so it turns and looks at the pillar. A
@@ -194,7 +194,7 @@ settles at 364.873. Exceptions:
   channel (Volley) to cast. `CanCastSpell` refuses during both, which kept channelling hunters out
   of the election. The taunt lasts 6 s against an 8 s cooldown, and threat then sends the zombie
   back to the top damage dealer, so the other hunter chains it.
-- **Kite**: a bot whose zombie is within 20 yd, until it is 22 off, unless it is a tank with an
+- **Kite**: a bot whose nearest zombie is within 20 yd, until it is 22 off, unless it is a tank with an
   abomination assigned, on it yet or not; one chased from up to 45 yd is only kept off the nova and
   door walks, and freed. Once the zombie is within its running reach plus 5.5 yd (about 13) and runs at
   90% of the kiter's speed or more, it drops its cast and uses Nitro Boosts. It walks forced along the
@@ -586,7 +586,7 @@ and `--summary` adds the first four sections:
   at, plus worms on tanks for over 10 s and how long they lived on;
 - `--guide`: one line per guide tactic, its measured value and `PASS`, `FAIL` or `n/a` (untested)
   against the threshold in brackets: damage dealers' add samples on the first rank left in the kill
-  order as melee and ranged each read it (Targets; spell reach taken as 32 yd, hunters 37) (75%+) and,
+  order as melee and ranged each read it (Targets; spell reach taken as 32 yd) (75%+) and,
   with a choice, on their own half (80%+), the adds within the resolver's reach (50 yd of her, 80 for
   the bot's own-half suppressers); skeleton median life (20 s or less); suppressers channelling on her,
   mean up to the first tank death, after which the adds cascade through the raid (0.5 or less); halves

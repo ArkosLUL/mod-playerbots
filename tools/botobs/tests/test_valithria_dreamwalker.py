@@ -1079,18 +1079,18 @@ class Guide(unittest.TestCase):
         return records
 
     def test_pet_heals_count_holy_lights_while_parked(self):
-        self.assertEqual(vd.pet_heals(load(self.pet_pull(100.0))), 
+        self.assertEqual(vd.pet_heals(load(self.pet_pull(100.0))),
                          {"parked": True, "lights": 4, "pet": 0.5, "timed": 0, "landed": 0})
 
     def test_holy_lights_after_the_parked_pet_died_are_left_out(self):
-        self.assertEqual(vd.pet_heals(load(self.pet_pull(0.0))), 
+        self.assertEqual(vd.pet_heals(load(self.pet_pull(0.0))),
                          {"parked": True, "lights": 1, "pet": 0.0, "timed": 0, "landed": 0})
 
     def test_another_pet_alive_keeps_no_light_on_a_dead_parked_pet(self):
         records = [dict(rec, u=rec["u"] + [row(PET2, 3, 0)]) if rec.get("e") == "snap" and rec["t"] in (10000, 11000)
                    else rec for rec in self.pet_pull(0.0)]
         records[-1:-1] = [unit(PET2, 6, "Wolf"), note(20000, SHIV, "vd.pet", f"park {PET2}")]
-        self.assertEqual(vd.pet_heals(load(records)), 
+        self.assertEqual(vd.pet_heals(load(records)),
                          {"parked": True, "lights": 1, "pet": 0.0, "timed": 0, "landed": 0})
 
     def test_damage_dealers_meet_their_half_suppressers_from_80_yd(self):
@@ -1124,10 +1124,10 @@ class Guide(unittest.TestCase):
         kept = [rec for rec in pull() if rec.get("e") != "snap"]
         far = [unit(ARCHMAGE, 37868, "Risen Archmage"), unit(SUPPRESSER1, 37863, "Suppresser")]
         archmage = kept[:-1] + far + [
-            snap(10000, row(SUPPRESSER1, 0, 45), row(ARCHMAGE, 0, -30), row(ARCANE, 0, -5, target=ARCHMAGE)), kept[-1]]
+            snap(10000, row(SUPPRESSER1, 0, 30), row(ARCHMAGE, 0, -30), row(ARCANE, 0, -5, target=ARCHMAGE)), kept[-1]]
         self.assertEqual(vd.picks(load(archmage))["order"], 1.0)
         near = kept[:-1] + far + [
-            snap(10000, row(SUPPRESSER1, 0, 30), row(ARCHMAGE, 0, -30), row(ARCANE, 0, -5, target=ARCHMAGE)), kept[-1]]
+            snap(10000, row(SUPPRESSER1, 0, 26), row(ARCHMAGE, 0, -30), row(ARCANE, 0, -5, target=ARCHMAGE)), kept[-1]]
         self.assertEqual(vd.picks(load(near))["order"], 0.0)
         skeleton = kept[:-1] + far + [
             snap(10000, row(SKELETON, 0, 45), row(ARCHMAGE, 0, -30), row(ARCANE, 0, -5, target=ARCHMAGE)), kept[-1]]

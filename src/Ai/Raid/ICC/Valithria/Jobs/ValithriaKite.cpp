@@ -90,12 +90,14 @@ int8 KiteDirection(Creature* valithria, Player* bot, Creature* zombie)
 
 Creature* ChasingZombie(VdState const& st, Player* bot)
 {
+    Creature* nearest = nullptr;
     for (Creature* zombie : Resolve(bot, st.zombies))
         if (zombie->GetVictim() == bot && !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-            bot->GetExactDist2d(zombie) <= CHASE_RANGE)
-            return zombie;
+            bot->GetExactDist2d(zombie) <= CHASE_RANGE &&
+            (!nearest || bot->GetExactDist2d(zombie) < bot->GetExactDist2d(nearest)))
+            nearest = zombie;
 
-    return nullptr;
+    return nearest;
 }
 
 bool ReachesPortal(VdState const& st, Player* bot, Creature* zombie, Creature* portal)
