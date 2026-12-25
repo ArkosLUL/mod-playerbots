@@ -327,8 +327,9 @@ All under `tools/raidtest/`, run by the orchestrator only.
   loaded server for seconds, so the window stops it, cleans up while the
   server is down, and starts it again unless the next window already runs.
 - `build.sh <out> <label>` builds ahead while a window runs and writes the
-  three trees' commits to `<out>/build-<label>.head`. Commit only `docs/` and
-  `tools/` until it returns.
+  three trees' commits to `<out>/build-<label>.head`, this repo's being the
+  last one outside `docs/`, `tools/` and Markdown. Commit only those until it
+  returns.
 - `merge-lane.sh <branch> "<subject>" [repo]` merges `--no-ff` as
   `Merge <branch>: <subject>` (pass only the subject). It refuses during a
   rebuild or a build, and on no commits, a conflict, `src/` comment lines the
@@ -347,10 +348,8 @@ All under `tools/raidtest/`, run by the orchestrator only.
   then `up -d --force-recreate` with the same files.
 
 **Stale build.** A pull counts only if its binary was built after the head's
-commit time, so `--head` is never newer than the running binary's build. A
-rebuild after a commit that changed no built source keeps the cached binary
-and its old build time: pass the head from `build-<label>.head`, never the
-newer docs commit.
+commit time, and a rebuild that changed no source keeps the old build time:
+pass the head from `build-<label>.head`, never a newer docs commit.
 
 ### Load
 
