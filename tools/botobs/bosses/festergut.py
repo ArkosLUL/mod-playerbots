@@ -32,6 +32,9 @@
     festergut.py <file> --redirects   each hunter's and rogue's Misdirection or Tricks of the Trade, by target
     festergut.py <file> --guide       one line per video guide tactic: pass or FAIL against its rule, the value
     festergut.py <file> --cheats      this encounter's cheat uses
+    festergut.py <file> --ahead       the members Pungent Blight killed and the health it left the rest, and tank
+                                      deaths and healing as on a boss the raid heals ahead (nobody does here)
+    festergut.py --ahead --window <report or trace>...  the same over a set of pulls, against the old ones
 
 What the generic views miss here:
 
@@ -170,6 +173,8 @@ from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NUMBER, anchor, at, dist2, frames, guids_of_entry, radius, track  # noqa: E402
+from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
+from raidobs.hits import health_left, left_text  # noqa: E402
 from raidobs.paths import raid_source_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -1825,6 +1830,59 @@ def show_cheats(trace: Trace) -> None:
         print(f"  {others} use(s) under other encounters' keys: icecrown_citadel.py --cheats")
 
 
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    return (0, icc.pull_end(trace)) if mine(trace) else None
+
+
+def his_hit(trace: Trace, rec: dict) -> bool:
+    return trace.entries.get(rec.get("s")) == NPC_FESTERGUT
+
+
+def ahead_own(trace: Trace, row: dict) -> dict:
+    """The health each Pungent Blight hit left the member it was on, 0 for one it killed, by blight."""
+    members = roster_guids(trace)
+    left: dict[int, list[float]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in PUNGENT_BLIGHT and rec.get("d") in members and rec["t"] <= row["start"] + row["ms"]:
+            health = health_left(trace, rec)
+            if health is not None:
+                left[max((when for when in pungent_casts(trace) if when <= rec["t"]), default=0)].append(health)
+    return {"blights": list(left.values())}
+
+
+def ahead_own_lines(rows: list[dict]) -> list[str]:
+    blights = [blight for row in rows for blight in row["blights"]]
+    left = [health for blight in blights for health in blight]
+    killed = [sum(health == 0 for blight in row["blights"] for health in blight) for row in rows]
+    return [f"members Pungent Blight killed: {sum(killed)} of {len(left)} it hit, in {sum(map(bool, killed))} of "
+            f"{len(rows)} pulls; {AHEAD_WAS['killed']}",
+            f"health it left a member: {left_text(left)}; {AHEAD_WAS['left']}"]
+
+
+AHEAD_WAS = {"bursts": "was none in 60 at 25N and in 60 at 25H",
+             "kills": "was 60 of 60 at both sizes",
+             "killed": "was none of 1550 at 25N and of 1500 at 25H, replayed none at item level 245 and 226 either; "
+                       "over 2 in 30 pulls there it needs heals before it lands",
+             "left": "was lowest 44% at 25N, replayed 42% at 245 and 37% at 226; 30% at 25H, replayed 27% and 20%",
+             "under": "was 35% at 25N, 31% at 25H",
+             "mana": "was 78% and 72% at 25N, 69% and 65% at 25H",
+             "lost": "was none at both sizes"}
+AHEAD = Judge(slug="fg", title="PUNGENT BLIGHT ON THE RAID (nobody heals ahead here)",
+              pulls=r"631_\d+_festergut_\d+\.ndjson", blows="his hits of 8k or more on a tank", span=ahead_span,
+              blow=his_hit, marks=(120, 220), was=AHEAD_WAS, own=ahead_own, lines=ahead_own_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    if mine(trace):
+        show_judged(trace, AHEAD)
+    else:
+        refuse(trace, "HEALS AHEAD")
+
+
 SECTIONS = (
     ("phases", "fg.phase, the spore cycle", show_phases),
     ("stands", "each bot's roster stand and how long it held each kind", show_stands),
@@ -1850,11 +1908,15 @@ SECTIONS = (
     ("redirects", "each hunter's and rogue's Misdirection or Tricks of the Trade, by target", show_redirects),
     ("guide", "one line per video guide tactic, pass or fail against its rule", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("ahead", "the members Pungent Blight killed and the health it left the rest, tank deaths and healing beside them; "
+              "with --window <reports or traces> the same over a set of pulls", show_ahead),
 )
 SUMMARY = ("race", "vilegas", "bursts")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

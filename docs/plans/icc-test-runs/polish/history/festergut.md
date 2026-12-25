@@ -1164,3 +1164,92 @@ drop; Vile Gas spread passing but on a carrier or between tanks, with
 `fg.gashold` `hold` notes 5.5-11.5 s after bursts; tank buttons and Nitro
 passing; `fg.holderheal` `due` only after bursts, `--bursts` holder share
 up, `--healers` walking no longer; 25H A and B at 8 clean.
+
+## Round 14 (build `eb505e4c1`, round 13's fixes)
+
+**Read:** `w153-festergut-25n-job19.md` and `w153-festergut-25h-job20.md`;
+60 traces, all valid: `--guide`, `--opening`, `--pins`, `--flips` and
+`--bursts` on all; scratch scans of each pull's first victims and their
+walks, the holder heal against `ab30657c7`, the cover deals and Hand of
+Sacrifice transfers before each Pungent Blight.
+
+**Deaths:** 25N none. 25H: Gaseous Blight 70140 230 in 11 pulls, 70137 44
+in 2, his melee 20 in 12, Gastric Bloat 7, Blighted Spores 5; all at the
+berserk but a healer at 0:01 (icch20). Not clean: A icch1, 19, 22, 28 wiped
+0.4-2.7% short, icch4, 16 killed with 26-27 dead after the berserk; B icch8,
+20, 23 wiped, icch26 killed with 24 dead; C icch27 killed with 25 dead.
+
+**r13 verdict**, the same in every comp: the Vile Gas hold and the victim's
+cast spot worked (spread 2 pulls to 0; 105 `hold` and 191 `gassed` notes at
+25H). `pet acid spit` held: no pet first on him (was 1). `fg.openwait`
+reached every trace. Decision 58's holder heal fired (136 `due` notes, 64
+casts at 25H) but moved nothing: the holder's share of bot healing in the
+8 s after a burst 26.0% to 26.9% at 2 stacks, 31.7% to 34.4% at 3; the
+holder under 50% after 41 bursts at 2 stacks (36), under 25% after 8 (5).
+
+**Failures:**
+
+1. Opening (2). icch20 (B): resto shaman Ichvae, slot 6, walking in from
+   the drop with Nitro Boosts, was his first victim at about 0.25 s and
+   kept walking, 40.8 to 15.7 yd from him by 1.27 s; his swing hit 49.6k at
+   1.396 s and killed it at 0:01 with no tank taunt yet (the tanks' ticks
+   ran 100-370 ms late: their stand walk at 0.648 s, 0.275 in icch26). In
+   15 of 60 pulls the first victim was such a walking healer, 17-25 yd off
+   when a tank took him at 0.95-1.24 s. Cause: `DesiredStand`
+   (`FestergutStands.cpp`) gives a non-tank victim no stand, so its slot
+   walk in flight runs on; its threat source isn't in the trace (Nitro
+   Boosts has none, its heals start from 1.2 s). iccn14 (B): 4 of 10 off
+   their slots, the ranged setting out 3.66 s before the engage against
+   23.7 s and more elsewhere; `fg.openwait` 0 at the engage, so the gate
+   went ready late for a reason no pre-pull note shows.
+2. Tank buttons (2), stuck. icch7 and icch22 (A), paladin holders: at 1:21
+   a 33.5k swing at 97% and Gastric Bloat 9.5k left 24%, under
+   `FG_TANK_LAST_RESORT_PCT`, so class nodes spent Divine Protection; the
+   stretch at 3 then had Pain Suppression and two cut Hands of Sacrifice:
+   68% and 69%. Picked r2, r8, r13: no change; question 1.
+3. Pungent Blight covers (1). icch11 (B) 4:23: holy paladin Ichlac (Divine
+   Guardian) put Hand of Sacrifice on the holder at 4:17.5; a transfer of
+   15.3k left it at 46.7% at 4:23.37, 0.12 s before the cast. The deal at
+   4:23.49 gave Aura Mastery and Divine Hymn and skipped it under
+   `SACRIFICE_MIN_PCT` (50%); healed to full by 4:23.89, it was never
+   re-dealt: `Deal` (`RaidDefensive.cpp`) ran once per hit. In several pulls
+   the holy paladin's Hand ended within 12 s of the cast at 68-72%.
+
+Minor, not picked: `--pins` 6 late walks after Evocation, Hymn of Hope or a
+cast; `--flips` 3 changes leaving a member out of the spores, Inoculated
+passing everywhere.
+
+**Fix:**
+
+- `DesiredStand`: a non-tank duty bot he is on before `fg.petsfree` gets
+  stand `victim`, latched where it stood; `IsFgVictimHalt` has the stand
+  action stop it while it moves (`StopMoving`, last movement cleared), and
+  it walks back only past `FG_STAND_UNPARK`. Nitro already skips his
+  victim. Once a tank takes him its slot comes back.
+- `UpdateOpeningReady` keeps the time the gate went ready and its last
+  wait; each fight tick writes `fg.openlead` (ms ready before the engage)
+  and `fg.openheld`.
+- Shared `RaidDefensive.cpp`: `GetRaidCover` calls `Deal` again, every
+  250 ms, while a cover slot is open and the hit hasn't landed; `Deal` fills
+  only the open slots with bots holding none, the floor count only on its
+  first pass. Blood-Queen Lana'thel, Deathwhisper and Jaraxxus deal through
+  it too: a cover nobody could take at the first read (cooldown, mana, form,
+  health, aura) can now be dealt before the landing. Stinky and Precious
+  deal through it as well, but their Decimate hit starts at the stun
+  (`DogsDefensives.cpp`), never ahead, so it never refills there.
+
+**10-man check:** not run; 25H isn't passing.
+
+**Reader:** the guide's opening line adds the gate's lead and last wait;
+`--opening` marks a victim that stopped; `victim` stands don't count as
+walks for `--pins`. Tested.
+
+**Shared code:** `src/Ai/Raid/RaidDefensive.cpp` (`Deal`, `GetRaidCover`).
+
+**Next window should show:** `--guide` opening passing in every pull, a
+non-tank first victim noting stand `victim` and `--opening` marking it
+`(stopped)`, no healer hit at 0:01; where a raid walks out late, the line
+naming the gate's lead and wait; Pungent Blight covers passing with a
+Divine Sacrifice after a Hand at under 50%; tank buttons still failing
+where a paladin holder drops under 25% at 2 stacks (question 1); Vile Gas
+spread and the rest passing as on `eb505e4c1`.

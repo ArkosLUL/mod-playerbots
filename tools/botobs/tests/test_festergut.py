@@ -21,6 +21,8 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
@@ -1071,6 +1073,50 @@ class Banner(unittest.TestCase):
     def test_another_icc_boss_is_refused(self):
         self.assertIn("  not a Festergut pull, every section below reads empty",
                       printed(fg.show_banner, load(pull(boss="rotface"))))
+
+
+def blight_pull(killed: bool = False) -> list[dict]:
+    """A Pungent Blight cast at 128 s and landed at 131 s, on Mend at 44% left or dead, on Shiv at 70% left."""
+    def struck(when: int, guid: int, spell: int, size: int, health: float, over: int = 0) -> dict:
+        return {"t": when, "e": "dmg", "s": FESTERGUT, "d": guid, "sp": spell, "a": size, "ok": over, "hp": health}
+
+    return [*pull()[:3],
+            *({"t": 1, "e": "unit", "g": guid, "n": name, "mhp": 40000} for guid, name, _ in ROSTER),
+            {"t": 0, "e": "spell", "sp": 71219, "n": "Pungent Blight"},
+            struck(20000, BULWARK, 0, 20000, 100.0),
+            {"t": 128000, "e": "cast", "s": FESTERGUT, "sp": 71219, "ct": 3000},
+            struck(131000, MEND, 71219, 22400, 100.0, over=int(killed)), struck(131000, SHIV, 71219, 12000, 100.0),
+            {"t": 250000, "e": "end", "out": "kill"}]
+
+
+class HealsAhead(unittest.TestCase):
+    def test_section(self):
+        out = printed(fg.show_ahead, load(blight_pull()))
+        self.assertIn("members Pungent Blight killed: 0 of 2 it hit, in 0 of 1 pulls; was ", out)
+        self.assertIn("health it left a member: lowest tenth 44%, lowest 44%, under 25% 0 (n 2); was ", out)
+        self.assertIn("a cast heal under way at 0% of his hits of 8k or more on a tank (n 1)", out)
+
+    def test_a_member_it_killed(self):
+        out = printed(fg.show_ahead, load(blight_pull(killed=True)))
+        self.assertIn("members Pungent Blight killed: 1 of 2 it hit, in 1 of 1 pulls; was ", out)
+        self.assertIn("lowest tenth 0%, lowest 0%, under 25% 1 (n 2); was ", out)
+
+    def test_a_window(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            names = [f"631_{index}_festergut_{index}.ndjson" for index in (1, 2)]
+            for name, killed in zip(names, (False, True)):
+                (root / name).write_text("".join(json.dumps(rec) + "\n" for rec in blight_pull(killed)), encoding="utf-8")
+            report = root / "w1.md"
+            report.write_text("".join(f"| {index} | x (A) | {name} |\n" for index, name in enumerate(names)),
+                              encoding="utf-8")
+            arguments = ["festergut.py", "--ahead", "--window", "--traces", folder, str(report)]
+            with mock.patch("raidobs.healing.ProcessPoolExecutor", ThreadPoolExecutor), \
+                    mock.patch.object(sys, "argv", arguments):
+                out = printed(fg.main)
+        self.assertIn("PUNGENT BLIGHT ON THE RAID (nobody heals ahead here) over 2 of 2 pulls\n", out)
+        self.assertIn(f"  members Pungent Blight killed: 1 of 4 it hit, in 1 of 2 pulls; {fg.AHEAD_WAS['killed']}\n", out)
+        self.assertIn("  A: 2 pulls, 0 with such a death, 2 kills\n", out)
 
 
 class EveryView(unittest.TestCase):

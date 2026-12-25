@@ -81,40 +81,29 @@ What kills 25H raids: the berserk. With a fifth healer for a damage dealer at
 
 **Status** (30 pulls each unless said):
 
-- 25N on `eb505e4c1`: 30 kills, clean A 10, B 10, C 10, no death.
-- 25H on `eb505e4c1`: every pull valid; clean A 4, B 6, C 9, kills A 6, B 7,
-  C 10. On `ab30657c7` clean A 3, B 7, C 8; older builds in the boss doc.
+- 25N and 25H on `7f46b4b07` and on `9aed8c1b4` (round 14's code and the
+  shared changes since): 30 of 30 kills each time, no death; median end 4:15
+  and 3:50 on `9aed8c1b4`.
+- 25H on `eb505e4c1`: clean A 4, B 6, C 9; older builds in the boss doc.
 - 10N on `f89dd28f9`: clean A 10, B 10, C 10, no death (as on `42a171ef9`).
 - 10H on `f89dd28f9`: clean A 10, B 9, C 10 (A 7, B 8, C 8 on `42a171ef9`).
 
-Not polished: no build passed all four. `98994c87b` passed 25N and 25H, but
-10H failed on `42a171ef9`, whose Festergut code is the same.
+Done by the user's decision 216. Lower gear is still unpulled.
 
-**Open failures.** `--guide` mechanics by pulls missed on `eb505e4c1` (60
-pulls, r13 reader):
+**Open failures.** `--guide` mechanics by pulls missed on `9aed8c1b4` (30 at
+25N, 30 at 25H), none of them a death:
 
-1. Opening spots 2 (25H B, 25N B), fixed r14: a healer he turned to at 0.2
-   s walked on into him with Nitro Boosts, dead at 0:01 (decision 204 keeps
-   polishing it); a 25N raid walked out 3.7 s before the engage, its gate
-   ready but the reason not in the trace, which `fg.openlead` and
-   `fg.openheld` now give.
-2. Tank buttons at 3 Inhaled 2 (25H A, A): one swing plus Gastric Bloat at
-   2 stacks took a paladin holder under 25%, where its class nodes spent
-   Divine Protection (decision 71); 68-69% covered. Stuck (r2, r8, r13):
-   question 1.
-3. Pungent Blight covers 1 (25H B), fixed r14 in shared code: the Divine
-   Guardian paladin was under 50% from its own Hand of Sacrifice at the
-   deal, back to full 0.4 s later, never re-dealt.
+1. Opening spots 6 (25N): a paladin's blessing held the walk out to 0.5-6.3
+   s before the engage, or past it, in 4-10 of 10 bots.
+2. Pungent Blight covers 5 (4 at 25N, 1 at 25H): Aura Mastery cast by a
+   paladin with no aura up (`none` in the line).
+3. Tank buttons at 3 Inhaled 2, stack points planted 2 (off by 1.2-1.3 s a
+   window), Hand of Sacrifice 1 (25H); Nitro Boosts 1 (25N, one 5 yd walk).
 
-Vile Gas spread, raid heal, lust, stack points, swap, externals, Hand of
-Sacrifice, Nitro and Inoculated pass in every pull; no pull engaged before
-DC's start step.
-
-Then deaths: 25H at the berserk (Gaseous Blight 274 in 13 pulls, his melee
-20 in 12, Gastric Bloat 7, Blighted Spores 5); 10H tanks at 3 Inhaled
-Blight; a paladin holder keeping Divine Protection for 3 can fall under 25%,
-where its class nodes cast Lay on Hands or Divine Shield and the bubble
-hands him on.
+Vile Gas spread, raid heal, lust, swap, externals and Inoculated pass in
+every pull. At 10H (`f89dd28f9`) tanks still die at 3 Inhaled Blight; a
+paladin holder keeping Divine Protection for 3 can fall under 25%, where its
+class nodes cast Lay on Hands or Divine Shield and the bubble hands him on.
 
 **Fixes in place**
 
@@ -149,7 +138,8 @@ hands him on.
   of bot healing flat.
 - r14: a non-tank he is on before the pets go loose stops where it stands
   (stand `victim`); `fg.openlead`, `fg.openheld`; shared `RaidDefensive.cpp`
-  deals a cover left open on a later read before the hit lands. Untested.
+  deals a cover left open on a later read before the hit lands. Worked: no
+  healer dead at the opening, no cover missing for a paladin under 50%.
 
 **Ideas rejected**
 
@@ -189,6 +179,9 @@ hands him on.
 - No Hand of Sacrifice from the Divine Guardian paladin late in a stretch
   (r14): it takes an external off the holder; an assignment change.
 
+- Heals ahead of Pungent Blight (r15, decision 421): it kills nobody, in our
+  gear or replayed at item level 245 and 226.
+
 **User answers in force** (`icc-test-runs.PLAN.md` Decisions): two tanks (7),
 five healers at 25 (61), the loop runs without asking (12); 25N and 25H first,
 the 10-man checks once 25H passes too (4); every difficulty and size unless the
@@ -204,105 +197,53 @@ too, 131); `opening` and `vile gas` keep polishing past the stuck rule while
 each round's fix holds for its own cause (204, in 177's form). No done call
 yet.
 
-**Open questions:**
+**Open questions:** none (216 accepted about 70% cover by the tank buttons at 3
+Inhaled Blight).
 
-Answered: plan decision 216, Festergut is done; question 1 closes with it.
+## Round 15 (build `9aed8c1b4`, round 14's code; user-ordered: 421)
 
-1. Tank buttons at 3 Inhaled Blight are stuck. Recommendation: accept about
-   70% cover in these pulls and stop work on it. In 2 of 30 25H pulls one
-   hit at 2 stacks (his swing plus Gastric Bloat) took the paladin tank
-   under 25%, so it used Divine Protection then, as decision 71 says. At 3
-   stacks it had only other players' cooldowns (Pain Suppression, Hand of
-   Sacrifice): 68-69% of the stretch against the 75% the check wants. No
-   tank died before the berserk on the last two builds. The other choice,
-   keeping Divine Protection for 3 stacks even under 25%, risks the tank
-   dying at 2 stacks. Accept it, or keep the button?
+**Read:** 60 pulls at 25N and 60 at 25H, 30 each on `7f46b4b07` and
+`9aed8c1b4`, with `--ahead --window`; `--guide` over the 60 of `9aed8c1b4`.
 
-## Round 14 (build `eb505e4c1`, round 13's fixes)
+**Deaths:** none in 120 pulls, all kills.
 
-**Read:** `w153-festergut-25n-job19.md` and `w153-festergut-25h-job20.md`;
-60 traces, all valid: `--guide`, `--opening`, `--pins`, `--flips` and
-`--bursts` on all; scratch scans of each pull's first victims and their
-walks, the holder heal against `ab30657c7`, the cover deals and Hand of
-Sacrifice transfers before each Pungent Blight.
+**Round 14's verdict:** the walk-in stop and the re-dealt cover hold (State).
 
-**Deaths:** 25N none. 25H: Gaseous Blight 70140 230 in 11 pulls, 70137 44
-in 2, his melee 20 in 12, Gastric Bloat 7, Blighted Spores 5; all at the
-berserk but a healer at 0:01 (icch20). Not clean: A icch1, 19, 22, 28 wiped
-0.4-2.7% short, icch4, 16 killed with 26-27 dead after the berserk; B icch8,
-20, 23 wiped, icch26 killed with 24 dead; C icch27 killed with 25 dead.
+**The question:** would heals and shields before Pungent Blight's cast ends
+save anybody, in our gear or lower? **No, so nothing was built.** Its hits, the
+members it killed and the lowest it left:
 
-**r13 verdict**, the same in every comp: the Vile Gas hold and the victim's
-cast spot worked (spread 2 pulls to 0; 105 `hold` and 191 `gassed` notes at
-25H). `pet acid spit` held: no pet first on him (was 1). `fg.openwait`
-reached every trace. Decision 58's holder heal fired (136 `due` notes, 64
-casts at 25H) but moved nothing: the holder's share of bot healing in the
-8 s after a burst 26.0% to 26.9% at 2 stacks, 31.7% to 34.4% at 3; the
-holder under 50% after 41 bursts at 2 stacks (36), under 25% after 8 (5).
+| | hits | our gear | item level 245 | 226 |
+|---|---|---|---|---|
+| 25N | 1550 | 0, 44% | 0, 42% | 0, 37% |
+| 25H | 1500 | 0, 30% | 0, 27% | 0, 20% |
 
-**Failures:**
+Scaled how: the hit as recorded after resistance and cuts, plus the part of
+its absorb that lower gear loses; health x0.96 and x0.88 for damage dealers,
+x0.975 and x0.89 for healers, x0.93 and x0.83 for tanks; every heal and shield
+since the pull x0.91 and x0.82 (medians of our own item level 245 and 226
+raids against the 25N ICC one). Armor plays no part, it is shadow damage.
 
-1. Opening (2). icch20 (B): resto shaman Ichvae, slot 6, walking in from
-   the drop with Nitro Boosts, was his first victim at about 0.25 s and
-   kept walking, 40.8 to 15.7 yd from him by 1.27 s; his swing hit 49.6k at
-   1.396 s and killed it at 0:01 with no tank taunt yet (the tanks' ticks
-   ran 100-370 ms late: their stand walk at 0.648 s, 0.275 in icch26). In
-   15 of 60 pulls the first victim was such a walking healer, 17-25 yd off
-   when a tank took him at 0.95-1.24 s. Cause: `DesiredStand`
-   (`FestergutStands.cpp`) gives a non-tank victim no stand, so its slot
-   walk in flight runs on; its threat source isn't in the trace (Nitro
-   Boosts has none, its heals start from 1.2 s). iccn14 (B): 4 of 10 off
-   their slots, the ranged setting out 3.66 s before the engage against
-   23.7 s and more elsewhere; `fg.openwait` 0 at the engage, so the gate
-   went ready late for a reason no pre-pull note shows.
-2. Tank buttons (2), stuck. icch7 and icch22 (A), paladin holders: at 1:21
-   a 33.5k swing at 97% and Gastric Bloat 9.5k left 24%, under
-   `FG_TANK_LAST_RESORT_PCT`, so class nodes spent Divine Protection; the
-   stretch at 3 then had Pain Suppression and two cut Hands of Sacrifice:
-   68% and 69%. Picked r2, r8, r13: no change; question 1.
-3. Pungent Blight covers (1). icch11 (B) 4:23: holy paladin Ichlac (Divine
-   Guardian) put Hand of Sacrifice on the holder at 4:17.5; a transfer of
-   15.3k left it at 46.7% at 4:23.37, 0.12 s before the cast. The deal at
-   4:23.49 gave Aura Mastery and Divine Hymn and skipped it under
-   `SACRIFICE_MIN_PCT` (50%); healed to full by 4:23.89, it was never
-   re-dealt: `Deal` (`RaidDefensive.cpp`) ran once per hit. In several pulls
-   the holy paladin's Hand ended within 12 s of the cast at 68-72%.
+**Why it is safe already:** 3007 of 3050 hits landed on three Inoculated (75%
+less), the other 43 on two, and those are the lowest figures; 99 in 100 stood
+at 94% health or more before it, his Gaseous Blight being gone at 3 Inhaled
+Blight; the covers and personal buttons do the rest. One stack fewer than
+those 43 costs half as much again: dead at 25H, under 20% left at 25N, in our
+gear too. That is the spore stacks' job (`--flips`, the Inoculated line).
 
-Minor, not picked: `--pins` 6 late walks after Evocation, Hymn of Hope or a
-cast; `--flips` 3 changes leaving a member out of the spores, Inoculated
-passing everywhere.
+**Not covered:** the replay keeps the old heals, scaled, so it can say nothing
+about healers changing what they cast. At 226 it lost 6 tanks in 60 pulls at 25N to his
+melee, none at 245 or at 25H.
 
-**Fix:**
+**Reader:** `--ahead` (`Judge`): members Pungent Blight killed and the health
+it left the rest, tanks dead within 4 s from 60% or more, kills, healer mana 2:00
+and 3:40 in, raid deaths; `--ahead --window <reports>` pools them beside the
+old figures. Tested.
 
-- `DesiredStand`: a non-tank duty bot he is on before `fg.petsfree` gets
-  stand `victim`, latched where it stood; `IsFgVictimHalt` has the stand
-  action stop it while it moves (`StopMoving`, last movement cleared), and
-  it walks back only past `FG_STAND_UNPARK`. Nitro already skips his
-  victim. Once a tank takes him its slot comes back.
-- `UpdateOpeningReady` keeps the time the gate went ready and its last
-  wait; each fight tick writes `fg.openlead` (ms ready before the engage)
-  and `fg.openheld`.
-- Shared `RaidDefensive.cpp`: `GetRaidCover` calls `Deal` again, every
-  250 ms, while a cover slot is open and the hit hasn't landed; `Deal` fills
-  only the open slots with bots holding none, the floor count only on its
-  first pass. Blood-Queen Lana'thel, Deathwhisper and Jaraxxus deal through
-  it too: a cover nobody could take at the first read (cooldown, mana, form,
-  health, aura) can now be dealt before the landing. Stinky and Precious
-  deal through it as well, but their Decimate hit starts at the stun
-  (`DogsDefensives.cpp`), never ahead, so it never refills there.
+**Next window should show** (25N at item level 226 and 245): none killed by
+Pungent Blight, the lowest left near 37 and 42%. Over 2 killed in 30 pulls
+there, heals before it are worth building after all. A tank dead from 60% or
+more there is his melee: the shared prediction on his swings would be next.
 
-**10-man check:** not run; 25H isn't passing.
-
-**Reader:** the guide's opening line adds the gate's lead and last wait;
-`--opening` marks a victim that stopped; `victim` stands don't count as
-walks for `--pins`. Tested.
-
-**Shared code:** `src/Ai/Raid/RaidDefensive.cpp` (`Deal`, `GetRaidCover`).
-
-**Next window should show:** `--guide` opening passing in every pull, a
-non-tank first victim noting stand `victim` and `--opening` marking it
-`(stopped)`, no healer hit at 0:01; where a raid walks out late, the line
-naming the gate's lead and wait; Pungent Blight covers passing with a
-Divine Sacrifice after a Hand at under 50%; tank buttons still failing
-where a paladin holder drops under 25% at 2 stacks (question 1); Vile Gas
-spread and the rest passing as on `eb505e4c1`.
+**Back-out:** none, no bot plays differently. **Shared code:** none of its own.
+**Navprobe:** no new place. **Questions:** none.
