@@ -100,11 +100,12 @@ the damage taken (school mask 36); this one is shadow only.
 
 ## Code
 
-`src/Ai/Raid/OS/Drakes/`, namespace `OsDrakes`: one definition per drake in its own subfolder
-(`Tenebron/`, `Shadron/`, `Vesperon/`), each on `BossStateGate` with its boss id and slug, sharing
-the `Drakes` classes, jobs and state. Its classes are built under each drake's own node names from
-explicit rows. The state is one `RaidInstanceState` per instance (fight clock, both squads), written
-by the drake's tick while its boss state is `IN_PROGRESS` and erased at fight end.
+`src/Ai/Raid/OS/Drakes/`, namespace `OsDrakes`: `DrakesDefinition.cpp` holds one definition per drake,
+each on `BossStateGate` with its boss id and slug, its rows spelled out under the drake's own names.
+What differs between the drakes (ids, disciple, squad, note keys) is one `SoloDrake` row in
+`DrakesState.h`; every job function takes that row (`For<&Fn, DRAKE>` binds it). The state is one
+`RaidInstanceState` per instance (both squads), written by the drake's tick while its boss state is
+`IN_PROGRESS` and erased at fight end.
 
 | Trigger | Action | Priority |
 |---|---|---|

@@ -100,7 +100,7 @@ creators and the hand gating the definition replaces.
   lookup after the throttle check (Flame Leviathan, Mimiron, Algalon, Yogg-Saron, Thorim).
 - An old multiplier's cache becomes a per-bot, per-tick `thread_local` cache in the predicate
   (Razorscale, `GetMalygosAggro`), or in the boss's `Util` when hand-written guards share it
-  (`SartharionSnapshotFor`).
+  (Sartharion's `ViewOf`).
 - An old name list matches `getName()`, not the registered name: `taunt on snare target` is named
   `taunt`, so every list caught it and the Taunt family missed it until it was added.
 - A class named otherwise than its registration takes the registered name, unless its base reads the
@@ -467,7 +467,7 @@ without topping it. A cast shorter than any heal gains nothing
 Off until a boss runs it: the Lich King's phases one and two (`LichKingPredict.cpp`),
 Sindragosa on the ground and in her last phase (`SindragosaPredict.cpp`), Thorim's phase 2
 (`ThorimPredict.cpp`), Algalon (`AlgalonPredict.cpp`), Yogg-Saron's phase 3 (`YoggSaronPredict.cpp`),
-Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionPredict.cpp`), Putricide's phase 3
+Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionHealing.cpp`), Putricide's phase 3
 (`PutricidePredict.cpp`), the Assembly of Iron's Fusion Punch, spikes only (`IronAssemblyPredict.cpp`).
 
 What the shared part does, every 50 ms:

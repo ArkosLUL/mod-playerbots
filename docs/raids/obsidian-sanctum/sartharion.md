@@ -38,9 +38,8 @@ The 15-minute berserk never fires ([Pyrobuffet](#pyrobuffet--the-raid-is-only-ev
 ## Geometry
 
 Sartharion home `(3246.57, 551.263, 58.62)`. The raid enters from the **south**, teleporting in at
-`(3228.58, 385.86)` (`areatrigger_teleport` 5243) and walking north onto the platform. That X is
-`RAID_ENTRY_ANCHOR_X`, the anchor every slot in the line is measured east of; the main tank drags
-Sartharion south onto it. Safe to drag: `Creature::_IsTargetAcceptable` returns early on
+`(3228.58, 385.86)` (`areatrigger_teleport` 5243) and walking north onto the platform. Every slot in
+the line is measured east of that X; the main tank drags Sartharion south onto it. Safe to drag: `Creature::_IsTargetAcceptable` returns early on
 `GetMap()->IsDungeon()` before any home-distance check and Sartharion sets no boundary, so there is
 no leash.
 
@@ -55,7 +54,7 @@ floor **X 3219.5–3274.5, Y 486–574**, z 58.0–59.6 over a magma surface at 
 ([../../engine/pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops)).
 
 Two boxes, different jobs. **Destinations** clamp to the floor first, then inside a Range Marker
-(`ClampDestination`). The floor clamp is **banded**, because one rectangle either admits lava or
+(`Clamped`). The floor clamp is **banded**, because one rectangle either admits lava or
 gives away the east end; each band was swept at 0.5 yd and is 100% ground:
 
 | Y | X |
@@ -90,7 +89,7 @@ The 15-minute despawn that would remove the triggers is scheduled into `extraEve
 the `events` switch, so it is silently swallowed and the circles persist. The same swallow kills the
 15-minute berserk — **there is no hard enrage to race**, which is what makes holding cooldowns safe.
 
-`ClampToRangeMarker` pulls along **X only**, onto the chord the circle cuts at the current Y, to
+The marker clamp pulls along **X only**, onto the chord the circle cuts at the current Y, to
 `RANGE_MARKER_SAFE_RADIUS` (36 yd) of the marker whose chord is wider there (on the corridor holds
 always the northern one). Y is the axis a tsunami kills on and must survive the clamp. Radial
 fallback only when no X on that line is covered.
@@ -111,7 +110,7 @@ per wave, and dodging is Y-only: a band sweeps the whole X range at up to 15 yd/
 
 The raid holds **two** corridors (see below). The tank pair carries its own X as well as a Y:
 
-| `CorridorGroup` | Left wave | Right wave |
+| Group | Left wave | Right wave |
 |---|---|---|
 | **Tank** | **`(3221.3743, 513.0)`** (gap 500.5–515.5, on the southern Safe Area trigger) | **`(3220.0706, 490.0)`** (gap 480–491.5) |
 | **Melee** | tank's, 513.0 | **raid's, 535.5** — they give this one up, see below |
@@ -223,12 +222,12 @@ came in.
 **A drake that ends up in Sartharion's front goes back** (`sartharion.haul`): one on the off-tank within 41°
 of his resting facing sends the off-tank to Shadron's pickup spot (3259, 551.5) until it is past 49°. Shadron
 in his place stands about 48° off, 42° at the least. Meanwhile melee never follow a drake in there
-(`sartharion drake front hold`, `DrakeFrontExit`): no reach or charge at one whose near side is within 43° of
+(`sartharion drake front hold`, `DrakeRear`): no reach or charge at one whose near side is within 43° of
 his facing, and whoever stands there walks out.
 
 ## The encounter clock starts with his boss state
 
-`GetSartharion` resolves him from zone-in, since the entrance sits 166 yd from his spawn, inside its
+`OsBossNear` resolves him from zone-in, since the entrance sits 166 yd from his spawn, inside its
 200 yd reach ([../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)).
 A clock stamped on first sight started then: the drag always timed out, the redirect pull window was
 already expired, and the portal squad was picked over whoever was on the map. So the state is written
@@ -241,10 +240,10 @@ outside that window or once no tick has refreshed it for 1 s.
 Effective config: **`HealDistance` 38.5, `SpellDistance` 28.5** (`playerbots.conf.dist`, no `AC_`
 override).
 
-`CorridorGroupFor` returns **three** groups:
+`FindCorridor` knows **three** groups:
 
 - healers and ranged → `Raid`, always. Walking to Sartharion is a 41 yd trip that ends in his Flame
-  Breath, cast every 10 s — so they never do it, and `SartharionBossReachMultiplier` zeroes every
+  Breath, cast every 10 s — so they never do it, and `VetoBossReach` zeroes every
   generic mover whose target is the boss for them and the off-tank (the pull leaves the boss as his
   current target before the strategy is live).
 - everyone shifted → `Raid`: the other splits are about his cones, and none exist in phase 16.
@@ -270,7 +269,7 @@ the range it buys.
 splits him from the raid (46.7 yd left, 53.7 yd right); his deaths cluster there, and the raid dies
 once he does.
 
-**Under a left wave two healers take his gap instead** (`TankGapFor`, corridor note `gap`): bot
+**Under a left wave two healers take his gap instead** (`TankGapStand`, corridor note `gap`): bot
 healers on the platform, those outside the portal squad first, then by guid, always leaving one
 healer with the raid and the off-tank. A player's healer counts as that one, or fills a slot while
 standing in the gap. Each takes the first of X 3245 / 3240 / 3250 by Y 508 / 512 / 504 outside
@@ -292,7 +291,7 @@ Phase 16 hides his heals from its holder, so he [stays out of the realm](#twilig
 
 **The other healer bots put their HoTs on him before each wave** (`sartharion wave hot`). A right wave
 takes him out of their 40 yd from 1.8 s after its summon to 10.9 s, and the summon is the first sign of
-its side, so they start before every wave, on the tick's clock (`UpdateTsunamiClock`: 20 s after the
+its side, so they start before every wave, on the tick's clock (`UpdateWaveClock`: 20 s after the
 pull, then 25 s after the last summon seen). Each HoT goes up as late as still carries it through:
 Regrowth 7 s ahead, Rejuvenation and Earth Shield 6, Renew and Riptide 4, Lifebloom 1.5, Prayer of
 Mending 1 (the next hit spends it), Wild Growth only under a right wave. A right summon keeps the window
@@ -302,7 +301,7 @@ open while he is in reach, a left one shuts it. A healer recasts its own HoT onl
 under those.
 
 **One healer heals the main tank ahead, and every healer answers a hit that would kill a tank**
-([predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh), `SartharionPredict.cpp`), for
+([predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh), `SartharionHealing.cpp`), for
 raids in lower gear. Counted are his swings and, from its cast's start, a Flame Breath at its top roll through the
 tank's auras and resistance. Ahead goes the beacon's paladin, on the lowest raider in his reach, else the first shaman,
 druid or priest who reaches the tank, a dodging one skipped; nobody with one healer on the platform. The floor is 25%:
@@ -336,10 +335,10 @@ Accepted degradation: a Lava Blaze spawning on a player in the far corridor is o
 
 Every landed drake breathes a 60°, 15 yd frontal cone at its victim every 17.5 s
 ([README.md](README.md#drake-mechanics)). A corridor is 15 yd wide with 4 yd margins, so each group is effectively collinear along X and
-ordering is the only tool. **West to east, offsets from `RAID_ENTRY_ANCHOR_X` 3228.58: Sartharion +
+ordering is the only tool. **West to east, offsets from X 3228.58: Sartharion +
 main tank (+0, the boss +7) → ranged/healers (+20)**, with the off-tank on each drake's own spot
 ([Drakes](#drakes)). The boss faces the main tank, so his cones point west into the empty strip.
-Ranged and healers hold an 8 yd band along X (`RAID_LINE_TOLERANCE_X`), not a point, so a dozen
+Ranged and healers hold an 8 yd band along X (`RAID_LINE_TOLERANCE`), not a point, so a dozen
 bots don't pile onto one coordinate and fight the collision mover; Y keeps the tight corridor
 tolerance. Two rules enforce "only the off-tank eats it":
 
@@ -363,7 +362,7 @@ corridor swap turns him ~99°, and tracking that every tick would walk melee a l
 **Against a drake, melee take its rear outright** — gate 140°, draw ±30°. A drake has a frontal cone
 and nothing off its tail, so the shared `RearFlankAction` 90°–120° *side* wedge is the wrong tool:
 right for a mob with a tail attack, wrong for one without. `RearFlankAction` is therefore zeroed for
-the boss **and** the drakes (`SartharionRearFlankMultiplier`) rather than out-prioritised, because
+the boss **and** the drakes (`VetoRearFlank`) rather than out-prioritised, because
 the actions replacing it release the tick once the bot is in position. The draw's mirror is the
 fallback: Vesperon is held 2 yd from the east rim, so one side of his tail can clamp back out of the
 arc. `set behind` is zeroed on a drake too.
@@ -402,10 +401,10 @@ anchor never gets him there.
 | **Tail Lash 56910** | **rear** | 82° | 30 yd | 18 s |
 | Cleave 56909 | his victim, then the 9 nearest to it | front 180° | 10 yd of the victim | 7 s |
 
-Arcs come from `spell_cone` and are **full** angles, matching `HasInArc`. 56910 is rear-facing
+Arcs come from `spell_cone` and are **full** angles, matching `InArc`. 56910 is rear-facing
 because its `SpellVisual` is 3879, which `SpellMgr` turns into `SPELL_ATTR0_CU_CONE_BACK`. That
-leaves two 98° side wedges; `InSartharionCone` tests a point against both through the engine's own
-`HasInArc` / `isInBack`, so it cannot drift from the mechanic, with each cone widened by 8° a side
+leaves two 98° side wedges; `InSartharionCone` tests a point against both with the engine's own
+formula (`OSGeometry.h`, held by `tools/nativetest/os_geometry_test.cpp`), each cone widened by 8° a side
 (`SARTHARION_CONE_MARGIN_DEGREES` 16) before anyone is called unsafe.
 
 **One-time south drag.** At the pull the tank walks to `(3220.9905, 485.262)`, waits **5 s**, then
@@ -413,7 +412,7 @@ resumes his normal flow; Sartharion follows and settles at ≈`(3228.5, 504.7)`,
 both tank holds, so he never walks again. No waves come in the first 20 s, so nothing interrupts the
 dwell. Latched one-way.
 
-The drag destination **deliberately bypasses `ClampDestination`**: it is a hand-measured point south
+The drag destination **deliberately bypasses `Clamped`**: it is a hand-measured point south
 of the platform minimum and already inside a Range Marker, so both clamps could only damage it. The
 corner is `NAV_MAGMA`, which bots path onto
 ([../../engine/pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops)). If the tank takes
@@ -422,7 +421,7 @@ trigger, inside its 40 yd Range Marker, and 1.3 yd off the left-wave line at 484
 the first wave is summoned at 20 s and the whole drag is done inside 10.
 
 The drag ends when the tank has dwelt with the boss **stopped** in melee range, or
-`MAIN_TANK_DRAG_TIMEOUT_MS` 45000 elapses — **measured from the drag, not from the pull**. Melee range
+`DRAG_TIMEOUT_MS` 45000 elapses — **measured from the drag, not from the pull**. Melee range
 is 20.8 yd and his chase stops at 20: a tank leaving as he crosses that last yard keeps the chase
 running, and he can end at (3222, 497) facing 93°, up the raid line. That was 6 of 22 latches struck
 while he moved, 0 of 179 struck after he stopped, and the 0:18 breath killed 11-14.
@@ -447,10 +446,10 @@ raid line, 10 dead to the first.
 the pull until that drake dies: Power of Shadron 58105 +100% fire taken, Vesperon's 61251 −25% health,
 Tenebron's 61248 double shadow. The first two are what kill the main tank. The class nodes' bare
 health trigger spends a 5-minute Shield Wall on the first Flame Breath, so a rule blocks them for him
-and the node casts `NextTankDefensive` only inside `MainTankCooldownWindow`: a wave that can still
-reach him (`ClassifyTsunamiWave`, either side) while Gift of Twilight is on Sartharion (+50% fire,
+and the node casts `NextTankDefensive` only inside a window (`DueWindow`): a wave that can still
+reach him (either side) while Gift of Twilight is on Sartharion (+50% fire,
 the ~1:35 wave) or Twilight Torment on him (+75% fire and shadow taken, the ~2:50 wave), or him
-below 25% (`MAIN_TANK_COOLDOWN_PANIC_PCT`). Nothing latches: each window buys a button as it opens,
+below 25% (`MAIN_TANK_PANIC_PCT`). Nothing latches: each window buys a button as it opens,
 the next only once that one runs out. Buttons spent on every split from 0:20 left none for those two
 waves, where his deaths cluster; a wave with neither aura, after the last drake included, gets none.
 The node outranks every hold, so one that keeps returning true can't starve it, and sits under
@@ -483,11 +482,11 @@ button called instead, through `CallHumanTankDefensive` from the tracker bot's t
 windows.
 
 Two tanks trading aggro spin the boss through the raid, so the off-tank is locked off him for the
-**whole** encounter, not merely off the taunts: `SartharionOffTankBossMultiplier` zeroes the
+**whole** encounter, not merely off the taunts: `VetoOffTankTaunts` zeroes the
 TankAssist, AggressiveTarget, AttackAnything and Taunt families whenever an assist tank's target is
 the boss. Never the `Attack` family — the shared `AttackAction` base also catches
-`SartharionOffTankHoldAction`, whose `GetTarget()` reports the bot's *current* target, and would strand the
-off-tank on the boss with nothing left able to switch it away. `SartharionMainTankTargetMultiplier`
+`OsTankAction`, whose `GetTarget()` reports the bot's *current* target, and would strand the
+off-tank on the boss with nothing left able to switch it away. `VetoMainTankTarget`
 keeps the main tank's taunts and tank assist on Sartharion alone.
 
 **An area taunt never names him, so the same multiplier tests its reach.** Challenging Shout 1161
@@ -502,8 +501,8 @@ turned him north mid-breath and killed 13 on the raid line.
 at 130% of the tank's threat, a melee one at 110%, and Flame Breath faces whoever he holds when its
 2 s cast lands: a hunter's Chimera Shot crossing 130% at 0:17.8 turned the 0:16.1 breath onto the
 raid line for 15 deaths, though he swung back 0.3 s later. Each bot's tick holds it
-(`sartharion.brake`) from 90% of the main tank's threat on him (`SARTHARION_THREAT_CAP`) until under
-80% (`SARTHARION_THREAT_RELEASE`); held, `sartharion threat brake` zeroes its spells and melee aimed
+(`sartharion.brake`) from 90% of the main tank's threat on him (`THREAT_CAP`) until under
+80% (`THREAT_RELEASE`); held, `sartharion threat brake` zeroes its spells and melee aimed
 at him and its area damage within 30 yd of him, and the tick interrupts its Auto Shot or wand on him.
 Auto-attack, pets and running DoTs go on. With Auto Shot running on, hunters braked from 0:08.5 still
 crossed 130% about 1.7 s later in 4 of 30 pulls on `9aed8c1b4`: he left the main tank for 3-5 s at
@@ -524,9 +523,9 @@ the main tank:
 - Off him, the main tank taunts at once. With no taunt ready, from 3 s in he drops the drag and stands in taunt
   reach, or walks into it (`MainTankMustRegain`, before `MainTankAwaitsBoss`). On him, the taunt is kept.
 - Damage dealers without a redirect running stop spells, shots and swings on him (`sartharion.pullhold`), redirects
-  spent or not, until the main tank has him and 20,000 threat (`PULL_THREAT_FLOOR`). Redirects put that much damage
+  spent or not, until the main tank has him and 20,000 threat (`pullThreatFloor`). Redirects put that much damage
   on him by 2.5-5.3 s in 27 kills on `f77e72c6e`; his own is 0-1k at 8 s and 5-17k at 16 s, so a taunt alone lost
-  him again after 3 s. With one off-tank 10,000 (`LONE_PULL_THREAT_FLOOR`): one hunter and one rogue redirect there,
+  him again after 3 s. With one off-tank 10,000: one hunter and one rogue redirect there,
   not two of each, and he was never off the main tank for 2 s in 30 pulls on `4bb675a19`.
 - From 5 s on whoever stands in a 98° front leaves it (`sartharion pull front`), main tank and victim aside: the
   front he has and, off the main tank, the one he gets by turning to him. The raid hold waits while its stand is
@@ -543,18 +542,18 @@ Lava Blaze anywhere on the raid's home hold is inside his 30 yd taunt. The landi
 parks him there before the pull: the encounter gate is shut until then, and the spot is 12.6 yd from
 Sartharion's home.
 
-**`OffTankTauntTarget` runs first in his hold**: a landed drake not on him, inside taunt range. He
+**`TauntForOffTank` runs first in his hold**: a landed drake not on him, inside taunt range. He
 attacks only the newest drake, so the tick one is in range is the tick he sets off: a handover walks
 him 35.5 yd, and by the time the old drake peels it is outside the 30 yd taunt. The taunt is his class
 taunt, skipped once the drake's taunt diminishing return reaches level 3.
 
 **In a raid without a second off-tank his taunt also takes adds off healers**, then off [the damage
-dealer kept out of the realm](#a-raid-with-one-off-tank-10) (`OffTankAddTauntTarget`): a Lava Blaze or
+dealer kept out of the realm](#a-raid-with-one-off-tank-10) (`AddBesideDrakes`): a Lava Blaze or
 whelp on one in taunt range, while every landed drake is on him and none is inbound (its 9 s flight is
 the taunt's cooldown). His class node cannot: the hold swaps him back to the drake before it casts, 1.6
 taunts on an add per 10-man pull, one on a healer 40 of 121 s.
 
-**A taunt on a drake already on him, or immune to taunts, is zeroed** (`DrakeTauntWasted`). His class
+**A taunt on a drake already on him, or immune to taunts, is zeroed** (`TauntWasted`). His class
 node fires for a Lava Blaze he lacks aggro on, and the hold swaps his target back to the drake before
 it casts. Four in five of his taunts on a drake were such, and each spends diminishing return: the
 fifth inside 15 s lands on an immune drake. A warrior off-tank, whose Vigilance resets Taunt, met one
@@ -572,18 +571,18 @@ landed drake off him for 1 s (`LOOSE_DRAKE_MS`) until it has been back on him fo
 drake, so it turns away from the raid; already in reach, he stays put. The stand keeps the wave's
 corridor Y and the platform clamp, and one in Sartharion's cones falls back to the spot. So does one
 while another landed drake is on him, which it would turn onto the raid line (Tenebron, 17 hit, 7
-dead), and it waits out a landing: within 3 s of one (`LandingDrake`) the anchor is the inbound
+dead), and it waits out a landing: within 3 s of one (`LANDING_WALK_SECONDS`) the anchor is the inbound
 drake's spot, or a chase of the old drake walks him back off it. Without it
 each walk off Tenebron's spot and back for a right wave (0:45) took his hits off the drake; it went
 for the ranged, his taunts diminished, and he stood on the spot 25 yd away for 8-12 s: 8 of B's 13
 such pulls, 20 dead.
 
-**Targeting is direct.** `GetSartharionTarget` is the resolver: a player's skull on a unit of his fight
+**Targeting is direct.** `SartharionTarget` is the resolver: a player's skull on a unit of his fight
 first, else `PriorityTarget` (drakes, Lava Blazes, him, until [no drake lives](#once-no-drake-lives)), for
 damage-dealer bots only. `sartharion target` fires while the bot or
 its pet is off the pick, and `sartharion targeting` holds `dps assist` while the resolver picks.
 No bot writes a raid icon. Accepted consequence: two bots can pick different units inside one
-priority tier, since `FindUnitByEntries` is nearest-first per bot.
+priority tier, since `NearestTarget` is nearest-first per bot.
 
 **Attack gates read `bot->GetVictim()`, never the `current target` AI value.** That value can never
 hold a friendly — `AttackAction::Attack` bails on `IsFriendlyTo` long before it writes it — but every
@@ -626,7 +625,7 @@ target: Misdirection is three shots, and the off-tank pulling a whelp off a heal
 
 ## Once no drake lives
 
-From the last drake's death (`EveryDrakeGone`, struck by the tick, `sartharion.drakesgone`; from the pull
+From the last drake's death (struck by the tick, `sartharion.drakesgone`; from the pull
 with none called, never while one circles) **every damage dealer stays on Sartharion, under 10% too; a ranged
 takes only the nearest Lava Blaze in its spell range that has been on a healer or a ranged for 2 s** (user's
 choice; `LooseBlazeFor`, `LOOSE_BLAZE_MS`, stamped by the tracker bot's `UpdateLooseBlazes`), at both sizes. He
@@ -661,9 +660,9 @@ is at 70% then at 25.
   offtank hold` under the off-tank movement rule: it stands on the melee flank bearing 1 yd past the melee's
   stand (`OffTankPileStand`, `OFFTANK_PILE_BACK`), 19.8 yd from his centre, inside his 20.83 yd melee range
   (user's choice), so turning him takes 110% of the main tank's threat, under the threat brake. A wave's
-  corridor Y (the melee's, `CorridorGroup::Melee`) that would bring it closer pushes it east along the corridor
+  corridor Y (the melee's) that would bring it closer pushes it east along the corridor
   (left wave (3247.7, 513)). It picks and class-taunts (below taunt immunity) the nearest blaze or whelp
-  within 30 yd not on the other off-tank, loose ones first (`PileAddFor`), and its tank target leaves out the
+  within 30 yd not on the other off-tank, loose ones first (`PileAdd`), and its tank target leaves out the
   other off-tank's adds. Before this the off-tank idled a median 47 yd from the pile and the second off-tank
   chased its blazes 26 yd from it; the blazes spent 30% of their time on ranged. The off-tanks are within 8 yd
   of the pile a median 96% of the time, 55% at 4.5 yd past, and he never turned on one; a blaze has 3 or more
@@ -679,14 +678,14 @@ cannot resolve Sartharion or the drakes**, so in-realm logic must not depend on 
 The walk to the portal is not clamped: it sits 17 yd from the southern Safe Area trigger, well inside
 its Range Marker. It also sits 2.2 yd off the left wave line at 532, so entering and leaving both wait
 while a wave can still reach its Y, 7-9 s a left wave ([at 10 a bot leaves under one it outruns](#a-raid-with-one-off-tank-10)). A
-shifted bot can't see the tsunamis (phase 1), so `ClassifyTsunamiWave` reads them through `PlatformEyes`: the main tank or the first off-tank, the two
+shifted bot can't see the tsunamis (phase 1), so `WavesFor` reads them through `PlatformEyes`: the main tank or the first off-tank, the two
 bots never in the realm, else anyone still outside. The reach test still runs against the shifted
 bot's own X.
 
 **Both portal walks end on the portal itself.** A walk to its use range stopped on the edge of its
 use box ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)): squad bots stood
 shifted at the exit for up to 83 s, or never got in. **The use waits for the server's range**
-(`InOsPortalUseRange`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
+(`PortalInReach`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
 the entry and, turned 83°, roughly east and west of the exit: melee that killed the acolyte 10 yd
 west of the exit called it, never walked, and died shifted. A shifted bot takes Twilight Shift 57874's 1018
 shadow a second, doubled while Tenebron lives, and deals 25% less, none of it to the platform.
@@ -755,7 +754,7 @@ landing drake.
 The add nearest death (`NearestDeathInRealm`), of Vesperon's acolyte (31219/31543) and disciples
 (30858/31546) and, [at 10](#a-raid-with-one-off-tank-10), Shadron's (31218/31541, 30688/31544).
 
-**Twilight Eggs (30882/31539) are excluded outright** — from `TwilightAddsAlive` and from
+**Twilight Eggs (30882/31539) are excluded outright** — from `RealmAddsAlive` and from
 `PriorityTarget`. They carry their own 25 s fuse and hatch into **phase-1** whelps the off-tank
 already picks up, mid-platform around `(3247, 528)`. Trading a raid-wide debuff for a few seconds of
 off-tank threat is a bad deal every time.
@@ -779,7 +778,7 @@ went in.
 ## Other mechanics
 
 - **Twilight Fissure**: 5.5 yd, 5.1 s fuse, never selectable
-  ([README.md](README.md#drake-mechanics)), hence `FindUnitByEntries(..., requireSelectable = false)`
+  ([README.md](README.md#drake-mechanics)), hence no `Targetable` test
   here and nowhere else.
 - **The main tank dodges a fissure differently from everyone else**: along **Y** between waves, and
   **not at all** while a wave is up. A 10 yd step on X swings his 60 yd frontal cone from 138° to 66° —
@@ -805,12 +804,12 @@ went in.
 - **A fissure stops counting once spent** (at most 4.5 s of its 10 left; it blasts at 5.1), and never
   counts for a squad bot whose run to the portal ends 1.5 s before the blast. At 10 one on the portal was
   in 163 of 287 late entries, 12-19 s each, while the rest of the squad spent its health inside; counted
-  whole at 25, a stacked line stepping east off each one drifted past `RAID_LINE_TOLERANCE_X` and out of
+  whole at 25, a stacked line stepping east off each one drifted past `RAID_LINE_TOLERANCE` and out of
   the main tank's range between waves.
 - **Hold actions refuse a fissure-covered destination** (`FissureBlocks`), `sartharion raid hold`'s walk
   back to its corridor Y included, or it fights a Y step: the dodge steps `FISSURE_CLEAR_RADIUS` 8 +
-  `FISSURE_STEP_MARGIN` 2 = 10 yd (the margin keeps it off the trigger
-  boundary, where the dodge would fire again), past `RAID_LINE_TOLERANCE_X` 8
+  2 = 10 yd (the 2 keep it off the trigger
+  boundary, where the dodge would fire again), past `RAID_LINE_TOLERANCE` 8
   ([../../engine/raid-mechanics-lessons.md](../../engine/raid-mechanics-lessons.md#movement-that-oscillates)).
   Deliberately **unguarded**: the tsunami dodge (a wave beats a fissure), the fissure dodge itself,
   and the drake landing.
@@ -846,7 +845,8 @@ the south drag and leaves the drag's dwell alone. A shifted bot skips it ([READM
 
 ## A raid with one off-tank (10)
 
-`LoneOffTankRaid` (no second assist tank at the pull, `sartharion.loneofftank`) gates what follows, so
+`loneOffTank` (no second assist tank at the pull, `sartharion.loneofftank`) gates what follows, numbers
+through `SartharionTacticsOf`, so
 25 keeps its own play, which changes only on the user's order; the [inbound-drake read](#drakes), the
 [melee wave stand](#shadow-breath-is-what-fixes-the-layout) and [spent fissures](#other-mechanics) are later
 changes made for both. The [add taunts](#only-the-main-tank-ever-touches-sartharion) are gated alike.
@@ -893,7 +893,7 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
   his death picks no other. While an acolyte the squad enters for is up he takes the adds within 30 yd, Lava
   Blazes before whelps and the lowest health first, then the drake: they are a quarter of what kills the
   off-tank then, a twentieth with the squad out, when blazes cost him 0.1k a second whoever is on them.
-- **Ranged damage dealers hold their area damage near a loose whelp** (`WhelpSplashHeld`, 12 yd, on nobody
+- **Ranged damage dealers hold their area damage near a loose whelp** (`VetoWhelpSplash`, 12 yd, on nobody
   or no tank) while Tenebron lives or an acolyte is up: three in four of the mage's casts at 1:15-1:55 were
   Blizzard and Flamestrike, which took all six whelps off the off-tank and the ghouls; it was dead by 2:10 in
   30 of 76 pulls, and Shadron at 60% instead of 47% at 2:43.
@@ -917,17 +917,17 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
   2 in 7.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
   included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held
-  but a paladin's below. **A warrior's is Shield Wall, and nothing while it runs** (`NextMainTankButton`, a
+  but a paladin's below. **A warrior's is Shield Wall, and nothing while it runs** (`MainTankButton`, a
   human called alike): the shared order offers Last Stand first, which cuts nothing, and it blocks the next
   while it runs; under it B's warrior died to the second or third breath (32-41k through) in 15 of 31 pulls,
   Shield Wall unused. No healer's external covers him there: Pain Suppression is in the realm, Hand of
   Sacrifice out of reach.
 - **The main tank keeps Sartharion targeted under Gift** (`MainTankKeepsTarget` blocks `drop target`): the
   invalid-target drop left him idle, and Sartharion's swings landed 0.17-0.21 times a second, 0.13-0.14 off Gift.
-- **Healers deal no damage under Torment** (`SartharionHealerTormentMultiplier`): each damaging hit cost them
+- **Healers deal no damage under Torment** (`VetoTormentedHealer`): each damaging hit cost them
   about 2.5k, most of it a disc priest's wand.
 - **Gift alone gets no button while Vesperon lives, and a button goes up in the last 1.3 s of a Flame
-  Breath's cast** (`FlameBreathLanding`; at once under 25%). With Shadron up an unbuttoned breath killed him 3%
+  Breath's cast** (`FlameBreathLeftMs`; at once under 25%). With Shadron up an unbuttoned breath killed him 3%
   of the time under Gift, 11% under Torment, 56% under both, a buttoned one 1%; a warrior's Last Stand went
   at the first Gift wave of every pull and was missing at the 3:40 overlap. Breaths land 10.2-11.1 s apart and
   the press trails the window by up to 0.3 s, so a 12 s button covers two only if it goes up close to the first:
@@ -1076,7 +1076,7 @@ lock silently refused the tsunami dodge here, is in
 - Both portal actions pass `MOVEMENT_COMBAT` explicitly: the `MoveTo(WorldObject*, distance,
   priority)` overload defaults to `MOVEMENT_NORMAL`, below every hold, which left the walk to the
   portal perpetually preempted.
-- All four `MoveToClamped` sites pass `lessDelay = true`, subtracting the react delay from the
+- Every stand moves with `lessDelay = true` (`OsWalker`), subtracting the react delay from the
   stamped lock.
 - A `FORCED` move interrupts the bot's cast first (`InterruptNonMeleeSpells(true)` when
   `IsMovementPreventedByCasting`): a bot mid-cast cannot move at all
@@ -1085,10 +1085,10 @@ lock silently refused the tsunami dodge here, is in
   **off-platform > tsunami > fissure** — off the platform is unrecoverable, a tsunami is lethal, a
   Void Blast is survivable. Each is an `Exclusive` passing its own action (the fissure's the
   [attacks](#other-mechanics) too) while its mechanic is live and nothing above it is. The rules read the
-  same three predicates as the triggers (`LiveMechanic`, kept for the bot's tick): a rule claiming a
+  same three predicates as the triggers (`MechanicOf`, kept for the bot's tick): a rule claiming a
   mechanic its trigger won't fire on leaves the bot with every mover off and nothing to replace them.
 
-**Destination Z is derived at runtime, never surveyed.** `IssueMove` resolves the destination's own
+**Destination Z is derived at runtime, never surveyed.** `ResolveStand` resolves the destination's own
 ground level with an `INVALID_HEIGHT` fallback to the bot's Z, then validates with
 `CheckCollisionAndGetValidCoords` — rejecting on failure for the dodges, where a blocked path means
 try elsewhere, and accepting the clamped coordinates for routine holds, which just walk. The floor
@@ -1103,14 +1103,11 @@ used: it cannot reject a point, and the dodges must.
   never built: corridor Y 2.0/3.5 (stays well inside the 8.5 yd tsunami kill half-width), tank hold
   1.0/2.0 (the spots are tight and both are measured points), raid line X 8.0/12.0 (X is not a lethal
   axis, so a wide release is free).
-- **Unit searches stay per bot**, memoised per bot and millisecond, not one tick-time scan: grid
-  searches carry the searcher's phase, so one bot's scan cannot serve both the platform and the
-  realm. Sartharion and the drakes are read by guid instead.
 - **The off-tank's cooldowns key on his health only.** Shadow Breath is instant and the drake's
   17.5 s cadence is not modelled, so nothing spends a button ahead of a breath.
 - **The raid's south-west corner clears Tail Lash by 1.24 yd** while the tank is on his right hold —
   roughly 7 s of every right wave, at most one cast at its 18 s cadence. Moving the raid south makes it
-  worse. The mitigation, if it bites: `RAID_CORRIDOR_RIGHT_Y` 535.5 → 537.
+  worse. The mitigation, if it bites: `RAID_RIGHT_Y` 535.5 → 537.
 - **Newest-drake-wins leaves the older drake trailing the off-tank.** He stays top of its threat
   table, so it follows him onto the newer drake's spot. Not unsafe — both stay off the raid line with
   their cones pointed away — but the measured spots only ever described a drake held alone. The fix,
@@ -1321,9 +1318,8 @@ Read as designed, not defects:
 - `--drakes` counts a dead Tenebron's stale last row as loose.
 - A test run's second pull of a pool opens with Heroism and the long cooldowns spent.
 
-**Waves reach the trace only as `haz` rows**, written once each by `NoteTsunamiHazards` from the
-definition's tick, on one mechanic-tracker bot per instance, since `ClassifyTsunamiWave` already
-costs a grid search per bot per tick (memoised per bot and millisecond). Nothing else records them: a wave never enters combat so
+**Waves reach the trace only as `haz` rows**, written once each by `NoteWaveHazards` from the
+definition's tick, on one mechanic-tracker bot per instance. Nothing else records them: a wave never enters combat so
 the watch list skips it, its damage is an aura on the creature rather than a dynamic object so there
 is no swept-hazard row, and the 40-slot snapshot sweep is spent on Onyx Sanctum trash and 52 cosmetic
 Twilight Eggs before it reaches one.

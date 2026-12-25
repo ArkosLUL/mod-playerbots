@@ -7,10 +7,10 @@
 #ifndef _PLAYERBOT_SARTHARIONSTATE_H
 #define _PLAYERBOT_SARTHARIONSTATE_H
 
+#include "OSGeometry.h"
 #include "ObjectGuid.h"
 #include "RaidObs.h"
 #include "RaidPredictiveHealing.h"
-#include "SartharionCommon.h"
 
 #include <unordered_map>
 #include <unordered_set>
@@ -65,7 +65,7 @@ struct SartharionEncounterState
     RaidObs::ObsValue<bool> offTankHaul{"sartharion.haul"};
 
     uint32 waveSummonedMs = 0;
-    TsunamiWave waveSide = TsunamiWave::None;
+    ObsidianSanctum::Wave waveSide = ObsidianSanctum::Wave::None;
 
     bool offTankWarned = false;
     std::unordered_set<ObjectGuid> tsunamiTraced;
@@ -76,25 +76,29 @@ struct SartharionEncounterState
     PredictiveHealing::Prediction prediction{"sartharion.ahead", "sartharion.spike"};
 };
 
-SartharionEncounterState const* SartharionStateOf(Player* bot);
-bool LoneOffTankRaid(Player* bot);
-bool LeftRealmRecently(Player* bot);
-bool DrakesGone(Player* bot);
-bool SquadWaitsForTenebron(Player* bot);
-bool ShadronTripDone(Player* bot);
-bool SquadShort(Player* bot);
-bool SquadFinishesShadron(Player* bot);
-bool SquadFinishesVesperon(Player* bot);
+struct SartharionTactics
+{
+    ObsidianSanctum::Point shadronTankSpot;
+    float healerLineX;
+    float healerLineTolerance;
+    float pullThreatFloor;
+    float twoDrakesCooldownPct;
+    float realmEnterPct;
+    float realmEnterHealerPct;
+};
+
+SartharionEncounterState const& SartharionStateOf(Player* bot);
+SartharionTactics const& SartharionTacticsOf(SartharionEncounterState const& state);
+uint32 EncounterElapsedMs(Player* bot);
+void Mark(RaidObs::ObsGuidSet& marked, Player* player, bool wanted);
 
 void TickSartharion(PlayerbotAI* botAI);
+void ResetSartharionEncounter(PlayerbotAI* botAI);
 
-void SartharionNoteDragStarted(Player* bot, uint32 startedMs);
-void SartharionNoteDragArrived(Player* bot, uint32 arrivedMs);
+void SartharionNoteDrag(Player* bot, uint32 startedMs, uint32 arrivedMs);
 void SartharionNoteDragDone(Player* bot);
 void SartharionNoteHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan);
 void SartharionNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
-
-void ResetSartharionEncounter(PlayerbotAI* botAI);
 }
 
 #endif

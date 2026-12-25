@@ -494,7 +494,7 @@ portal this way.
 - **A phased bot's grid search empties a memo shared across bots.** `RaidOpener` rebuilds its boss
   list from whichever bot reads it: a Twilight-shifted bot found no Sartharion, dropped him, and the
   next platform read took him for a fresh pull and held the raid's damage 2 s more, 467 flips in one
-  pull. Keep a bot that cannot see the boss out of such a read (`OsOpenerHoldMultiplier`).
+  pull. Keep a bot that cannot see the boss out of such a read (`OpenerHoldMultiplier` in `OSRaidWideDefinition.cpp`).
 - **`"find target"` walks only the bot's own threat list** (`FindTargetValue`, via
   `GetThreatenedByMeList()`) and requires an **exact-length, case-insensitive match** against
   `creature_template.name`. A melee bot parked on Thane never resolves Zeliek, and every Auriaya
