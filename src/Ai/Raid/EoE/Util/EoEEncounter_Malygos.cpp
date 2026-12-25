@@ -512,7 +512,9 @@ void UpdateMalygosThreatBrake(Player* bot)
         {
             float const top = boss->GetThreatMgr().GetThreat(tank);
             float const own = boss->GetThreatMgr().GetThreat(bot);
-            float const share = held ? MALYGOS_THREAT_RELEASE : MALYGOS_THREAT_CAP;
+            float const share = MalygosSpeedKillOpens(bot)
+                                    ? (held ? SPEED_KILL_OPENING_THREAT_RELEASE : SPEED_KILL_OPENING_THREAT_CAP)
+                                    : (held ? MALYGOS_THREAT_RELEASE : MALYGOS_THREAT_CAP);
             braked = top > 0.0f && own > 0.0f && own >= share * top;
         }
     }

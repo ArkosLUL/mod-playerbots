@@ -180,8 +180,7 @@ void UpdateClock(Player* bot, State& state, Unit* boss, uint32 now)
     {
         state.vortex = true;
         state.nextVortexAt = now;
-        if (state.holdAt && getMSTimeDiff(state.holdAt, now) >= SPEED_KILL_WAITED_VORTEX_MS)
-            state.waitedVortex = true;
+        state.waitedVortex = state.holdAt != 0;
     }
 
     if (!state.holdAt && health <= SPEED_KILL_STOP_HEALTH_PCT)
@@ -540,6 +539,12 @@ bool MalygosSpeedKillReleased(Player* bot)
 {
     State const* state = RunningState(bot);
     return state && state->releasedAt;
+}
+
+bool MalygosSpeedKillOpens(Player* bot)
+{
+    State const* state = RunningState(bot);
+    return state && state->landedAt && getMSTimeDiff(state->landedAt, getMSTime()) < SPEED_KILL_OPENING_MS;
 }
 
 bool IsLeftBanishedByMalygosSpeedKill(Unit* spark)
