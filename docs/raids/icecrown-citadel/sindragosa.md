@@ -185,6 +185,9 @@ buffet or splash walk.
   druid with no button ready (**user call**); and under 35% health (**user call**, 399), then from a silenced carrier
   too. An external lay ready at 43 of 53 25H holder deaths, mostly on a silenced healer. Replayed, one pressed at 35%
   still ran at 17 of 55 deaths, at 40% 13, at 50% 6.
+- **Under 35% with no healer able to press one, a retribution paladin's Hand of Sacrifice** (**user call**, 432), the
+  paladin at 50% health or more: it takes 30% of the holder's damage for 12 s. In 13 25H pulls 35 of 65 dips under 35%
+  found only its Hand ready.
 - **Last-phase Guardian Spirits are the holder's alone** (**user call**): class actions put 11 of 23 25H ones on damage
   dealers and healers.
 - **Tank buttons from 3 Buffet stacks** (animated, over the video's 5-6): breaths at 3-4 stacks killed their tank 7 of
@@ -238,9 +241,9 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
 ### Unchained Magic
 
 - **Instability a carrier may stack before it holds every spell until it drops**: 3 on the ground; in the last phase
-  healers 4, normal damage dealers 2, heroic ones none; free under her 5%. The sheet's 3 stacks and five healers won
-  over the video's silence and seven healers; **user calls**: 2 on normal, silence for heroic dealers, five healers stay
-  at 25H.
+  healers 4, normal damage dealers 2, heroic ones none; free under her 5%, on heroic but for Icy Grips. The sheet's 3
+  stacks and five healers won over the video's silence and seven healers; **user calls**: 2 on normal, silence for
+  heroic dealers, five healers stay at 25H.
 - **Normal needs no places**: its Backlash hits only the carrier (0 of 5218 casts hit anyone else).
 - **Heroic carriers stand on places 21.5 yd apart** (**user call**, 368), off every raid spot; no five fit at 23. Tried:
   rim nodes 7-11 yd apart, where each Backlash hit 1-3 carriers; grid nodes picked live, which put damage dealers on the
@@ -252,6 +255,10 @@ before it: 22 of 51 hits followed such a dodge. **User call**: 25H hits are a bo
 - **Everything stops 6.5 s before her earliest Icy Grip until the Cold ends** (**user call**): the grip pulls carriers
   into the raid, and Instability lasts 5 s. Also through air phases, and from 37% to the last phase's start (**user
   call**, 414), whose first 5.5 s otherwise saw 1.8-3.1 hits on others a pull.
+- **In the last phase healer carriers, and every heroic carrier under her 5%** (**user call**, 432, over 244's free
+  casting), **stop from 5.5 s before the earliest grip until its Cold lands**, 19 s after that time at most: a beacon
+  pushes a grip due within 8 s to 8 s on, and 21 of 166 Colds landed over 13 s past the earliest grip, all but one
+  within 18. Casting freely, 20 25H pulls with such a grip lost 15 players to Backlash before its Cold landed.
 - **A carrier keeps its place at takeoff** until Instability drops (**user call**) rather than splash the stage, and
   **waits there for the next cast** once its Unchained Magic runs out (**user call**, 383): 240 of 520 were picked again
   within 6 s, after 34 yd of walking to S and back.
@@ -372,6 +379,12 @@ s a trip and still left 68% of ranged seen at a covered cast.
 - Ranged, healers, the free tank and chilled bots step behind the tomb 0.5 s before every cast it covers. **Melee from 2
   stacks**, as one missed cast clears them all and their trip is the longest; from 3 is the way back if she dies too
   slowly.
+- **The clock is her own aura's timer** (70128), never the last cast seen: a slow world update makes one cast late, not
+  the next, so off the last cast 7-13% of casts came 0.3 s or more before the bots' time, at some with the whole raid
+  still walking; off the timer under 1%.
+- **A hide she sees is picked again once she has moved** 0.5 yd, 2 while still moving. A Cold or a holder's death moves
+  her about 6 yd, and bots kept the place picked for where she had stood. The bots' sight check is Buffet's own (her
+  script's filter: 0.7 of her reach, the ice blocks alone), so a parked bot hit means a stale place.
 - No spell is started that would run past the step, and from 3 stacks a running one is cut for it, heal channels aside.
 - Ranged stand beside the tomb, S2, 5-6 yd off its line and always in her sight, since 4 yd off depends on the block's
   rotation; the walk back to S was 18 yd, 29 times a pull.
@@ -453,8 +466,6 @@ Tanks:
   while the free tank carries 3 stacks with no tomb to shed at.
 - The first last-phase tank death follows the holder's class, not the swap: a druid took 8.0k a second, a warrior 7.0k,
   a paladin or death knight 6.0-6.4k, and breaths at 3 stacks or more killed 7 of 48, 4 of 21 and 1 of 69.
-- The cover asks healers alone: at 11 of 16 first last-phase tank deaths at 25H a retribution paladin in reach had Hand
-  of Sacrifice ready.
 - Externals spent on a low holder are missing at the breath: replayed, hard last-phase breaths with none left rise from
   29 to 50 of 130 at 25H and from 111 to 156 of 341 at 25N. Class actions still spend Pain Suppressions off the holder,
   mostly a dying discipline priest's own.
@@ -527,7 +538,8 @@ at 10; 25H runs under the 30% zone buff.
 **Done** by the rule: 8 of 10 clean per roster design at 25N and at 25H, then the 10N and 10H checks. 25N meets it on
 `0a1cfda74` and `0cbe79887`.
 
-Kills of 30 pulls a size, but `24171ceaa`; none on the builds before these:
+Kills of 30 pulls a size, but `24171ceaa` and `9e5afc2f4` (its other 47 ran on a lagging server); none on the builds
+before these:
 
 | Build | What it brought | 25N | 25H |
 |---|---|---|---|
@@ -539,22 +551,25 @@ Kills of 30 pulls a size, but `24171ceaa`; none on the builds before these:
 | `0a1cfda74` | the later dodge, one healer a place (409) | 30 | 10 |
 | `24171ceaa` | heals timed ahead of her hits, the wider splash rule (415, 414) | 23 of 24 | 5 of 10 |
 | `0cbe79887` | the cleaved tomb, Beacon of Light on the holder (420, 423) | 30 | 15 |
+| `9e5afc2f4` | the prisoners' ice shield kept, no Tricks onto melee at the pull | - | 5 of 13 |
 
-**Now** on `0cbe79887`: 25N all clean, 10 deaths in all; 25H 10 clean (kills A 8, B 3, C 4), closest wipes 0, 3.5 and
-3.7%. 25H deaths: Frost Aura 346, her melee 90, Cleave 71, Frost Breath 69, Chilled 52, Backlash 46, Frost Bomb 39,
-Asphyxiation 30, Ice Tomb 24, Blistering Cold 14. 25H wipes in the last phase: its first tank falls a median 88 s in,
-the sixth player at 101 s. In 8 of 30 pulls a tank went from 60% or more to dead within 4 s, a cast heal under way at
-only 37% of her swings and 53% of her breaths (aim 60 of both). Backlash hit others 19.2 times a pull (11.4 on
-`0a1cfda74`, aim 7-8), 10.0 of them above 5% of her health.
+**Now**: 25N all clean on `0cbe79887`, 10 deaths in all. 25H on `9e5afc2f4`: 3 of 13 clean (A 2 of 2, B 1 of 6, C 0 of
+5), closest wipes 3.5, 3.7 and 5%; deaths Frost Aura 138, Cleave 44, her melee 44, Frost Breath 29, Backlash 8. It
+wipes in the last phase: the first tank falls a median 98 s in, the sixth player at 103 s. A cast heal is under way at
+39% of her swings and 41% of her breaths (aim 60 of both), Backlash hits others 18.3 times a pull (aim 7-8), and 23% of
+the bots hiding at a Buffet cast a tomb covers are hit (11% on `0cbe79887`), two thirds still walking.
+
+**Built since, not pulled**: the retribution paladins' Hand of Sacrifice, a silenced healer's external on the low holder
+(its hold had blocked 35 of 141), the carriers' stop under 5%, the hides' clock and re-pick.
 
 **Open**, ranked by pulls missed on `0cbe79887` (25N/25H of 30; of those graded where fewer):
 
 1. The last phase: `buffet cover` 30/26, `407 ticks` 26/25, `buffet peak` 13/28, `swap rhythm` 20/24, `swap stacks`
    18/23, `357 swap` 12/14, `399 low cover` 6 of 10/17 of 22, `384 tomb spot` 3/10, `384 moving` 0/9.
-2. `ice guard` 29/27 (no attack order from a tombed bot since), `backlash` 1/29.
+2. `backlash` 1/29; `ice guard` 29/27, none of 233 prisoners on `9e5afc2f4`.
 3. Air tombs: `asphyxiation` 29/23, `359 hold` 28/14, `356 break` 26/12.
 4. `melee flank` 29/25, `338 circle` 29/24, `cold healers` 21/26, `383 healer ground` 21/15, `front hits` 0/10,
-   `334 hold` 4/13, `244 purge` 3/9, `367 leap` 1/8, `249 cloak` 8/7, `cold hits` 5/7.
+   `244 purge` 3/9, `367 leap` 1/8, `249 cloak` 8/7, `cold hits` 5/7.
 
 Before S stood still, `338 circle` misses mostly read `sg.circle` `0`, the circle 12-24 yd off her, too near. `--aims`,
 `--cleave`, `--light` and `--ahead` print each measure's aim and its back-out beside it.
@@ -571,7 +586,7 @@ Before S stood still, `338 circle` misses mostly read `sg.circle` `0`, the circl
 | `sg.brake` | `1` braked |
 | `sg.beacon` | air spot 1-6 (pairs 1-2, 3-4, 5-6), `7` the last phase's tomb spot, `0` ended |
 | `sg.swap` | `walk`, `taunt`, `missed`, `hurt` (waits for healing) |
-| `sg.cover` | the external a healer owes the holder |
+| `sg.cover` | the external a healer or retribution paladin owes the holder |
 | `sg.stand` | the Layout stand, `stage`; `wait` (a splash or Backlash on its way), `hold` (the holder lets her chase end), `heal` (stopped for a tank under 50%), `tail` (waits out a Tail Smash), `dodge` (steps out of one) |
 | `sg.cold` | `tout`, `free out`, `unchained N`, `circle`, `tomb`, `heal` (H or S2), `holder side` (HT), `step`, `own` (S or S2), `escape N`, `beacon` |
 | `sg.leap`, `sg.aoe` | the spell id of a gripped leap; of a ground spell among the air tombs |
