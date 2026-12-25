@@ -19,6 +19,7 @@ from typing import TextIO
 from pools import COMPOSITIONS, composition
 from pulls import DONE_DEATHS, TraceFacts
 from raidobs.damage import CURVE_STEP_MS, LOSSES
+from raidobs.walks import NEEDLESS, rule_rows, share
 
 DONE_SHARE = 0.8
 KILLS_ARE_ENOUGH = frozenset({"algalon", "anub-arak", "mimiron", "thorim", "yogg-saron"})
@@ -27,6 +28,8 @@ STABLE_PULLS = 20
 RACE_MIN_MS = 60_000
 LAST_PACE_MS = 60_000
 PACE_LIMIT_MS = 3_600_000
+WALKERS = ("melee", "ranged", "heal")
+RULES_SHOWN = 5
 TARGETS = pathlib.Path(__file__).with_name("targets.json")
 
 Pulls = list[tuple[str, TraceFacts]]
@@ -267,6 +270,38 @@ def loss_table(designs: list[Design], out: TextIO) -> None:
     print("\n".join(table(["design", *kinds], rows)), file=out)
 
 
+def walk_lines(pulls: list[TraceFacts]) -> list[str]:
+    """How much each role walks, how much of it neither a hit nor reach asked for, and the rules that cost the most."""
+    read = [facts.walking for facts in pulls if facts.walking]
+    if not read:
+        return []
+    lines = [f"\nWalking, over {len(read)} pull{'' if len(read) == 1 else 's'}. A walk is not needed when the bot, "
+             "standing still, would not have been hit nor out of reach within seconds. Casting time lost is what those "
+             "walks cost against standing.\n"]
+    if not all(pull["areas"] for pull in read):
+        lines.append("This boss's reader names no areas (`walk_areas`), so a walk out of one counts as not needed "
+                     "here.\n")
+    rows = []
+    for role in WALKERS:
+        mine = [pull["roles"][role] for pull in read if role in pull["roles"]]
+        if mine:
+            total = {name: sum(part[name] for part in mine) for name in ("n", "alive", "walking", "needless", "lost")}
+            rows.append([{"heal": "healers"}.get(role, role), f"{share(total['walking'], total['alive']):.0%}",
+                         f"{share(total['needless'], total['walking']):.0%}",
+                         " / ".join(f"{middle(part['busy'][index] for part in mine):.0%}" for index in (0, 1)),
+                         f"{total['lost'] / total['n'] / 1000:.0f} s"])
+    lines += table(["role", "time walking", "of it not needed", "casting while standing / walking",
+                    "casting time lost, a bot a pull"], rows)
+    costly = [row for row in rule_rows(read) if row["lost"]][:RULES_SHOWN]
+    if costly:
+        lines += ["\nThe rules whose walks cost the most casting time:\n",
+                  *table(["rule", "role", "walks a pull", "not needed", "casting time lost, all bots a pull"],
+                         [[cell(row["rule"]), row["role"], f"{row['walks'] / len(read):.0f}",
+                           f"{share(sum(row['verdicts'][verdict] for verdict in NEEDLESS), row['verdicts'].total()):.0%}",
+                           f"{row['lost'] / len(read) / 1000:.0f} s"] for row in costly])]
+    return lines
+
+
 def race_lines(designs: list[Design], boss: str, diff: str) -> list[str]:
     berserk = target_ms("berserk_s", boss, diff)
     lines = []
@@ -303,6 +338,7 @@ def render_scoreboard(boss: str, diff: str, pulls: Pulls, out: TextIO) -> None:
         print("\nThe race, medians of the failed pulls:\n", file=out)
         print("\n".join(race), file=out)
     loss_table(designs, out)
+    print("\n".join(walk_lines([facts for _, facts in pulls])), file=out)
 
 
 def headline_of(boss: str, pulls: Pulls) -> str:

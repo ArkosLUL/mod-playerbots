@@ -37,6 +37,7 @@ from raidobs.encounter import canonical_boss, slugify  # noqa: E402
 from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, death_records, own_blow, own_blow_spell  # noqa: E402
 from raidobs.validity import inspect  # noqa: E402
+from raidobs.walks import walking_of  # noqa: E402
 
 # RaidObs `hdr.diff`, the core's raid difficulty ids
 DIFF_IDS = {"10n": 0, "25n": 1, "10h": 2, "25h": 3}
@@ -90,6 +91,7 @@ class TraceFacts:
     progress_text: str = ""
     damage: dict = field(default_factory=dict)
     curve: list[float] = field(default_factory=list)
+    walking: dict = field(default_factory=dict)
 
     @property
     def name(self) -> str:
@@ -172,7 +174,7 @@ def boss_reader(boss: str) -> pathlib.Path | None:
     return None
 
 
-READER_HOOKS = ("pull_outcome", "pull_progress", "death_mechanics")
+READER_HOOKS = ("pull_outcome", "pull_progress", "death_mechanics", "walk_areas")
 
 
 @functools.lru_cache(maxsize=None)
@@ -232,6 +234,12 @@ def progress_of(trace: Trace, encounter: str) -> tuple[float, str] | None:
     return mean, f"{percent(mean)} ({each})"
 
 
+def fought_until(outcome: str, death_rows: list[DeathRow], last_ms: int) -> int:
+    """A kill's end, or a failed pull's sixth death: after it the raid only falls apart."""
+    fell = sorted(death.t_ms for death in death_rows)
+    return fell[DONE_DEATHS] if outcome != "kill" and len(fell) > DONE_DEATHS else last_ms
+
+
 def read_facts(path: pathlib.Path) -> TraceFacts:
     trace = Trace(path)
     facts, warnings = inspect(trace, None)
@@ -257,8 +265,7 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
     ]
     progress, progress_text = progress_of(trace, facts["encounter"]) or (None, "")
     outcome = outcome_of(trace, facts["encounter"])
-    fell = sorted(death.t_ms for death in death_rows)
-    fought_ms = fell[DONE_DEATHS] if outcome != "kill" and len(fell) > DONE_DEATHS else int(last_t)
+    fought_ms = fought_until(outcome, death_rows, int(last_t))
     bosses = set() if reader_hook(facts["encounter"], "pull_progress") else \
         encounter_bosses(trace, facts["encounter"])
     return TraceFacts(
@@ -283,6 +290,8 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
         progress_text=progress_text,
         damage={} if facts["encounter"] in VEHICLE_FIGHTS else damage_of(trace, fought_ms),
         curve=health_curve(trace, bosses, int(last_t)),
+        walking={} if facts["encounter"] in VEHICLE_FIGHTS else
+        walking_of(hook_reader(facts["encounter"]), trace, fought_ms),
     )
 
 
@@ -301,7 +310,7 @@ def facts_to_json(facts: TraceFacts) -> dict:
         "map_id": facts.map_id, "instance": facts.instance, "snap_gaps": facts.snap_gaps,
         "death_rows": [[d.t_ms, d.name, d.role, d.mechanic] for d in facts.death_rows],
         "progress": facts.progress, "progress_text": facts.progress_text, "damage": facts.damage,
-        "curve": facts.curve,
+        "curve": facts.curve, "walking": facts.walking,
     }
 
 
@@ -315,7 +324,7 @@ def facts_from_json(data: dict) -> TraceFacts:
         vetoes=[Veto(*row) for row in data["vetoes"]], map_id=data["map_id"], instance=data["instance"],
         snap_gaps=list(data["snap_gaps"]), death_rows=[DeathRow(*row) for row in data["death_rows"]],
         progress=data["progress"], progress_text=data["progress_text"], damage=data["damage"],
-        curve=list(data["curve"]),
+        curve=list(data["curve"]), walking=data["walking"],
     )
 
 

@@ -333,7 +333,10 @@ pulls, designs never pooled:
   to the target kill time, largest loss of damage;
 - the race, for a design short of the rule: the boss's health at the sixth
   death, and when it would have died at the pace since the pull and at that
-  of the last minute before that death.
+  of the last minute before that death;
+- [walking](#walks): per role, healers too, the time spent walking, the
+  share not needed and the casting time that cost, and the rules costing
+  most.
 
 **Lost damage** (`tools/botobs/raidobs/damage.py`): the time a damage
 dealer was dead, walking, without a target, idle (3 s standing without
@@ -356,6 +359,34 @@ window. A cost is measured where the reader has `check_costs(trace)`,
 damage lost per check (`sindragosa.py` has one); other checks only compare
 clear rate and kill time between the pulls that failed and held them, a lead
 and not a cost. Never call an unmeasured check harmless.
+
+### Walks
+
+A walking bot neither casts nor heals, so every walk needs a reason: a new
+or changed strategy stands still by default. `raidobs/walks.py` judges each
+walk, one movement rule's run of steps, by standing still where it began:
+
+- `hit`: an area would have hit the bot within 8 s, and spares the walk's
+  end;
+- `reach`: what it then had to hit, or most of what it healed, would have
+  been out of reach within 3 s;
+- `job`: the rule is in the reader's `WALK_JOBS`, `{rule: job}`;
+- `early`: hit or out of reach only later; `not`: neither. Both count as not
+  needed.
+
+`tools/raidtest/walks.py <trace or report> ...` tables every rule of one
+boss with its reasons; `--rule "<rule>"` lists that rule's walks in one trace
+with their places. Before trusting a boss's figures:
+
+- **Areas:** the script knows only swept dynamic objects and the reader's
+  `walk_areas(trace)` (`the_lich_king.py` has one). Without that function a
+  dodge reads as not needed, and the report says so. Build the areas from the
+  boss's facts sheet, then hand-check a sample with `--rule`.
+- **Targets are taken as given:** running to a badly chosen one counts as
+  needed.
+- **A needed walk can still be too long or avoidable:** a stacked camp needs
+  every walk out of a trap thrown at one of its members.
+- Tanks are not judged: where one stands moves the boss.
 
 ### Scripts
 
