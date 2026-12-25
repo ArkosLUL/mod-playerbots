@@ -46,6 +46,7 @@ constexpr uint32 AHEAD_STALL_MS = 500;
 constexpr uint32 LET_GO_MS = 200;
 constexpr float LET_GO_PCT = 90.0f;
 constexpr uint32 LANDED_SLACK_MS = 60;
+constexpr uint32 PUSHBACK_MS = 500;
 
 constexpr uint32 SPIKE_MS = 2500;
 constexpr uint32 REACT_MS = 150;
@@ -620,6 +621,12 @@ void EndAhead(Prediction const& prediction, Player* healer, HealAhead const& cas
               cast.leftMs <= getMSTimeDiff(cast.seenMs, now) + LANDED_SLACK_MS ? "through" : "broken", cast);
 }
 
+bool IsSameCast(HealAhead const& ahead, Spell* spell)
+{
+    return spell && spell == ahead.cast && spell->m_spellInfo->Id == ahead.spell &&
+           CastLeftMs(spell) <= ahead.leftMs + PUSHBACK_MS;
+}
+
 bool SpareAhead(Prediction const& prediction, Player* healer, Player* target, uint32 leftMs)
 {
     if (!target || target->GetHealthPct() < LET_GO_PCT)
@@ -648,7 +655,7 @@ void FollowAheads(Prediction& prediction, Player* bot, uint32 now)
             continue;
         }
 
-        if (!spell || spell->m_spellInfo->Id != cast.spell)
+        if (!IsSameCast(cast, spell))
         {
             EndAhead(prediction, healer, cast, now);
             itr = prediction.aheadCasts.erase(itr);
@@ -746,6 +753,7 @@ void NoteAheadCast(Prediction& prediction, Player* healer, HealAhead const& plan
     HealAhead cast = plan;
     cast.seenMs = getMSTime();
     cast.leftMs = CastLeftMs(spell);
+    cast.cast = spell;
     prediction.aheads.erase(healer->GetGUID());
     auto const [itr, fresh] = prediction.aheadCasts.try_emplace(healer->GetGUID(), cast);
     if (!fresh)
@@ -787,5 +795,11 @@ void NoteSpikeCast(Prediction& prediction, Player* healer, SpikeAnswer const& an
                           std::to_string(answer.killMs) + " short " + std::to_string(answer.shortBy));
 
     prediction.spikes.erase(healer->GetGUID());
+    auto const watched = prediction.aheadCasts.find(healer->GetGUID());
+    if (watched == prediction.aheadCasts.end())
+        return;
+
+    EndAhead(prediction, healer, watched->second, getMSTime());
+    prediction.aheadCasts.erase(watched);
 }
 }

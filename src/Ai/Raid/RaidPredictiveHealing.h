@@ -17,6 +17,7 @@
 class Creature;
 class Player;
 class PlayerbotAI;
+class Spell;
 
 namespace PredictiveHealing
 {
@@ -60,6 +61,7 @@ struct HealAhead
     uint32 seenMs = 0;
     uint32 leftMs = 0;
     uint32 dueMs = 0;
+    Spell const* cast = nullptr;
 };
 
 struct SpikeAnswer
