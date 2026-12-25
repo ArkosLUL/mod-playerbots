@@ -152,7 +152,8 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import frames  # noqa: E402
 from raidobs.healing import (  # noqa: E402
-    BEACON_OF_LIGHT, UnderWay, ahead_line, beacons, burst_deaths, prediction_row, spike_line)
+    BEACON_OF_LIGHT, UnderWay, ahead_line, beacons, burst_deaths, prediction_row, quality_lines, quality_row,
+    spike_line)
 from raidobs.paths import LOG_ROOT, SRC_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, death_records, notes, roster_guids  # noqa: E402
@@ -3890,7 +3891,8 @@ def ahead_row(trace: Trace) -> dict:
                        for death in burst_deaths(trace)],
             "mana": tuple(healer_mana(trace, when) for when in (start, stop)) if start is not None else (None, None),
             "last ms": stop - start if start is not None else 0,
-            "held ms": tank - start if start is not None else 0, "lost": sum(when < tank for when in fell)}
+            "held ms": tank - start if start is not None else 0, "lost": sum(when < tank for when in fell),
+            "quality": quality_row(trace, AHEAD, SPIKE, [(0, stop)])}
 
 
 def ahead_text(rows: list[dict]) -> list[str]:
@@ -3925,6 +3927,7 @@ def ahead_text(rows: list[dict]) -> list[str]:
         + mark("lost"),
         ahead_line(rows, max(sum(row["last ms"] for row in rows) / 60000, 1 / 60)),
         spike_line(rows),
+        *quality_lines([row["quality"] for row in rows], marks),
     ]
 
 

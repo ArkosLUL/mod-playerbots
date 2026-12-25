@@ -1712,7 +1712,14 @@ class HealsAhead(unittest.TestCase):
             "  a cast heal under way at 16.7% of his 6 hits on a tank\n"
             "  to the first tank death, +174 s: healer mana at +120/+160 s 28/24%, 1 raid death(s)\n"
             "  tanks dead within 4 s from 60% or more, the raid up: 1\n"
-            "    +173.5 s Anvil: 3 hits in 2.0 s for 55k, 55k his; no cast heal under way at the first\n"))
+            "    +173.5 s Anvil: 3 hits in 2.0 s for 55k, 55k his; no cast heal under way at the first\n"
+            "  heals ahead landed on the tank they were for: 0, - overheal; - within 0.7 s of another healer's, - "
+            "overheal\n"
+            "  heals ahead let go: 1, 1 with the tank 20% or more down as they were due\n"
+            "  heals ahead followed onto a later cast: 0 of 2, 0 of those let go\n"
+            "  casts broken for a spike: 0\n"
+            "  hits of 30% of a tank's health or more, the raid up: a cast heal under way at - of 0\n"
+            "  Lightning Charge hits of that size: a heal ahead under way at - of 0, any cast heal at -\n"))
 
     def test_a_tank_dead_from_low_health_or_with_the_raid_down_is_left_out(self):
         low = [{**rec, "u": [[*row[:5], 50.0, *row[6:]] if row[0] == TANK_A else row for row in rec["u"]]}
@@ -1741,6 +1748,24 @@ class HealsAhead(unittest.TestCase):
         self.assertIn("  a cast heal under way at 16.7% of his 6 hits on a tank; was 33%, aim 60% at least\n", text)
         self.assertIn("at +120 s 28% (n 1), at +160 s 24% (n 1); was ", text)
         self.assertIn("  A: 1 pulls, 1 with such a death, 1 kills, 1 in hard mode\n", text)
+        self.assertIn(f"any cast heal at -; {thorim.AHEAD_QUALITY['Lightning Charge']}\n", text)
+
+    def test_a_window_with_the_setting_on_and_off(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for inst, setting in ((1, 1), (2, 0)):
+                records = ahead_pull()
+                records[0] = {**records[0], "cfg": {"predictive-healing": setting}}
+                (root / f"603_{inst}_thorim_1789800000.ndjson").write_text(
+                    "".join(json.dumps(rec) + "\n" for rec in records), encoding="utf-8")
+            report = root / "report.md"
+            report.write_text("| 1 | uld1 (A) | run | kill | 603_1_thorim_1789800000.ndjson |\n"
+                              "| 2 | uld2 (B) | run | kill | 603_2_thorim_1789800000.ndjson |\n", encoding="utf-8")
+            with mock.patch.object(thorim, "ProcessPoolExecutor", ThreadPoolExecutor):
+                text = printed(thorim.show_window, ["--ahead", "--window", str(report), "--traces", str(root)])
+        self.assertIn("  with predictive-healing on: 1 pulls\n", text)
+        self.assertIn("  A: 1 pulls, 1 with such a death, 1 kills, 1 in hard mode\n"
+                      "  with predictive-healing off: 1 pulls\n", text)
 
 
 FELGUARD = (2 << 32) | 7

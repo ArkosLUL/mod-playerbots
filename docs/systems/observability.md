@@ -186,9 +186,10 @@ The build's timestamp is not proof the code ran. Where a change's effect must be
 from the records: a node the change added appears at least once, and an action a new multiplier
 zeroes carries that multiplier's label in a `veto` row instead of its own relevance.
 
-`cfg` also carries `cheats`, `mapthreads` and, from v14, `iccbuffs` (`Playerbots.EnableICCBuffs`, 0
-or 1), and is a fixed short list on purpose: a full dump would grow with every option and bury the
-few that decide whether a pull counts. Two banner lines never disqualify: `iccbuffs` on an ICC pull,
+`cfg` also carries `cheats`, `mapthreads`, from v14 `iccbuffs` (`Playerbots.EnableICCBuffs`, 0 or 1) and
+`predictive-healing` (`Playerbots.RaidPredictiveHealing`; no key on older builds, always on there), and is a
+fixed short list on purpose: a full dump would grow with every option and bury the few that decide whether a
+pull counts. Two banner lines never disqualify: `iccbuffs` on an ICC pull,
 flagged when on in heroic, since every `EnableICCBuffs` site tests 10H/25H; and `cheated`, the cheat
 kinds fired and their total uses, `none recorded` only on a v14 ICC pull, where every site records.
 

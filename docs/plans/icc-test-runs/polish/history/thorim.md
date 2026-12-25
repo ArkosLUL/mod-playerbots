@@ -265,3 +265,86 @@ doors within 19 yd (14).
 - The cooldown row out: hard kills under 17 of 30 with the clock at 70 s or
   better. Phase 2 starts 20-95 s after such a cast, so Empower Rune Weapon (5
   min), Feral Spirit and Cold Blood (3 min) are missing from its opening.
+
+## Round 73 (predictive tank healing, on `d9b1a7f9f`)
+
+**Read:** `w215-thorim.md` (30 pulls, `0a1cfda74`, the first with round 72),
+`w214-thorim.md` (30, `f43c5bc90`), `w213-thorim-25n-job3.md` (30, `d7cf9fb65`),
+all their traces. The baseline is `w214` and `w215`: the brief's 60 pulls are
+these two, not `w213`.
+
+**Verdict on R72** (`--doors --window`, p50, against its own table):
+
+| | Was | Aim | `0a1cfda74` |
+|---|---|---|---|
+| Colossus dead to the tank at the jump, s | 70.9 | ≤ 66, out > 70 | 72.2 |
+| Colossus alive, s | 23.9 | ≤ 20 | 19.4 |
+| Giant alive, s | 30.2 | ≤ 25, out > 27 | 30.6 |
+| Gauntlet deaths before phase 2 a pull | 0.17 | ≤ 0.1 | 0.03 |
+| Hard mode kept, % | 100 | ≥ 95 | 97 |
+| Melee within 11 yd of the Giant, % | 68.7 | ≥ 75 | 70.0 |
+| Ranged standing with a target on him, % | 67.4 | ≥ 85 | 68.5 |
+| Cooldowns on both giants a pull | 0 | ≥ 3 | 5.3 |
+| Hard-mode kills of 30 | 20 | ≥ 24 | 22 |
+
+The cooldowns gave the Colossus his 4 s back. The Giant's spot gave nothing, as
+round 72's review expected. By its row his drag would go, the user keeps it.
+
+**Failure.** A tank from 60% health or more to dead within 4 s, 70% of the raid
+up: 33 of 60 pulls, 58 deaths, 53 to his melee, median 4 hits in 2.8 s for 74k,
+p50 +187-190 s into phase 2. A 16 of 20 hard kills with 6 such pulls, B 12 with
+16, C 14 with 11. A cast heal for the tank was under way at 33.3% of his 5,924
+hits on one, and at the first hit of such a death in 13 of 58.
+
+**Root cause.** A swing takes 15-17k at p50 and 25-28k at most at 10 stacks, one
+every ~0.6 s of his timer with 38-47% landing. Healers cast once they see the
+damage, 1.3-1.8 s late.
+
+**Fix.** The Lich King's prediction moved to `RaidPredictiveHealing.{h,cpp}`
+(its own commit, him on it unchanged; its reader half to `raidobs/healing.py`),
+and Thorim on it: `Jobs/ThorimPredict.cpp`, two rows over the strike heal.
+
+- Who: the paladin, then the shaman, by the replay below. Rule: `thorim.md`.
+- Shared code Thorim added: a later swing counts by `laterShare` in heals ahead;
+  a queued next-swing strike by its weapon percent.
+
+Replayed on the hard pulls of the 60 (tank deaths outlived of A 23, B 60, C 38;
+casts a minute per design):
+
+| Who, which swings | A / B / C | Casts |
+|---|---|---|
+| Paladin and shaman, next only | 13 / 37 / 19 | 15 / 16 / 9 |
+| **Both, later ones at 0.4** | **14 / 39 / 24** | 25 / 27 / 14 |
+| Paladin alone | 12 / 28 / 0 | |
+| Shaman alone | 12 / 31 / 24 | |
+| Both and the druid | 17 / 39 / 19 | |
+| Both, floor 30% | 15 / 34 / 22 | 18 / 20 / 11 |
+| Both, floor 50% | 14 / 36 / 22 | |
+
+The replay only has the added heals, no spike answers, and takes 17.6 / 17.1 /
+9.4 casts a minute off the raid. That is the risk to watch.
+
+**Next window must show** (30 pulls, `--ahead --window`):
+
+| | `f43c5bc90` + `0a1cfda74` | Aim | Out |
+|---|---|---|---|
+| Pulls with such a death | 33 of 60 | ≤ 8 of 30 | |
+| Cast heal under way at his hits, % | 33 | ≥ 60 | |
+| Hard kills | 42 of 60 | ≥ 24 of 30 | |
+| Healer mana at +120 / +160 s, % | 48 / 36 | no less | < 40 / < 28 |
+| Raid deaths before the first tank death a minute | 0.89 | no more | > 1.2 |
+
+- Each pull's mana counts only while no tank has died. Deaths go by the minute:
+  tanks who live longer leave more time to die in (2.70 a pull before). The two
+  windows apart read 48/35 and 47/37%, 1.10 and 0.69 a minute, so the out lines
+  sit past that spread.
+- **Retune before the way out:** mana low: the floor from 40 to 30 (replay:
+  18-20 casts a minute, B 34). Raid deaths up in A and B: their shaman spikes only
+  (`HEALERS_FOR_TWO_AHEAD` over 4), as his Chain Heals are the raid's.
+- **Way out:** delete the two `Node` lines in `ThorimDefinition.cpp` and the
+  `ThorimTickPrediction` call; the shared code stays for the others.
+- Review: the two places were counted off bot healers only, so a player healer
+  could take one away. A spike answer that fell back to another heal ignored the
+  mana kept for a late hold's external.
+- Look at: `broken` over 10% of the casts (a lit orb's cast break beats the heal
+  ahead); a paladin's casts on the raid through his Beacon.

@@ -3,8 +3,8 @@
 Trace slug `thorim`, traces `603_*_thorim_*`, raid `uld`: 25-man normal on
 pools `uld1`-`uld30` (ilvl 226, design A/B/C by (n-1) mod 3), hard mode (Sif
 joins phase 2), DC scenario `uld-thorim`. Reader `tools/botobs/bosses/thorim.py`
-(`--ahead --window <report.md>...` judges round 73, `--doors --window` the
-giants), tests in `tools/botobs/tests/test_thorim.py`. Mechanics and decisions:
+(`--ahead --window <report.md>...` judges rounds 73 and 74, `--doors --window`
+the giants), tests in `tools/botobs/tests/test_thorim.py`. Mechanics and decisions:
 `docs/raids/ulduar/thorim.md`. Older rounds: [history](history/thorim.md).
 
 ## State
@@ -36,21 +36,21 @@ bear; the gauntlet tank is A's death knight, B's and C's bear. Healers: A holy
 paladin, disc, resto shaman, resto druid; B holy paladin, disc, resto shaman,
 holy priest; C disc, resto shaman, holy priest, resto druid.
 
-**Status on `0a1cfda74`** (30 pulls, round 73 not in it): hard mode kept in 29,
-hard kills 22. Only A is at 8 of 10.
+**Status on `24171ceaa`** (30 pulls, round 73's first): hard mode kept in 30,
+hard kills 21. Only A is at 8 of 10.
 
-| Design | Hard kills, `0a1cfda74` | `f43c5bc90` (30) | `d7cf9fb65` (62) |
-|---|---|---|---|
-| A | 9 of 10 | 7 of 10 | 19 of 22 |
-| B | 6 of 10 | 6 of 10 | 9 of 20 |
-| C | 7 of 10 | 7 of 10 | 15 of 20 |
+| Design | Hard kills, `24171ceaa` | `0a1cfda74` (30) | `f43c5bc90` (30) | `d7cf9fb65` (62) |
+|---|---|---|---|---|
+| A | 10 of 10 | 9 of 10 | 7 of 10 | 19 of 22 |
+| B | 4 of 10 | 6 of 10 | 6 of 10 | 9 of 20 |
+| C | 7 of 10 | 7 of 10 | 7 of 10 | 15 of 20 |
 
 10-man never ran.
 
 **Open failures, ranked** (counts of 3 and 5 from `9aed8c1b4`):
 
-1. A tank dead within 4 s from 60% or more with the raid up: 33 of the last 60
-   pulls, B 16 of 20. R73 works on it.
+1. A tank dead within 4 s from 60% or more with the raid up: 16 of 30 pulls on
+   `24171ceaa` (B 7 of 10), 33 of the 60 before R73. R74 works on it.
 2. B's race: its healers dry by ~+160 s with no paladin damage dealer's second
    Hand to spare.
 3. The bare tail of a late hold: Unbalancing Strike is the killing blow in 9 of
@@ -94,7 +94,9 @@ hard kills 22. Only A is at 8 of 10.
   longer for it, but his fight and the run to the jump come out even.
 - R72: six cooldowns on the giants, the Giant's door spot 4.9 yd down the ramp.
   Half held: the Colossus lives 19.4 s (23.9), the Giant still 30.6.
-- R73: heals timed to his swings. Not judged yet.
+- R73: heals timed to his swings. Half held: 16 of 30 pulls with a tank burst
+  (33 of 60), a heal under way at 43% of his hits (33, aim 60).
+- R74: one healer a hit, Lightning Charge in the forecast. Not judged yet.
 
 **Tried and rejected:**
 
@@ -149,6 +151,8 @@ hard kills 22. Only A is at 8 of 10.
   to the jump take 52.2 s with it, 51.8 without.
 - 2026-12-24: the Lich King's predictive healing for every boss whose tank dies
   in a burst, Thorim first.
+- 2026-12-25 (plan decision 424): its shared part fixed for an upstream PR, then
+  30 pulls each with it on and off on one build.
 
 **Done** on 2026-11-30 (R63, `44b8df78f`) and again on 2026-12-05
 (`5291dd8a0`); reopened for the speedrun study's proposals only.
@@ -160,85 +164,79 @@ paladin's Divine Shield, to hold him after the last tank; the holder stepping
 **Open question:** none. The bear running the hallway in Cat Form with Dash
 (~5 s) stays unasked: he could land beside Thorim out of bear form.
 
-## Round 73 (predictive tank healing, on `d9b1a7f9f`)
+## Round 74 (decision 424: the shared heals ahead, Lightning Charge)
 
-**Read:** `w215-thorim.md` (30 pulls, `0a1cfda74`, the first with round 72),
-`w214-thorim.md` (30, `f43c5bc90`), `w213-thorim-25n-job3.md` (30, `d7cf9fb65`),
-all their traces. The baseline is `w214` and `w215`: the brief's 60 pulls are
-these two, not `w213`.
+**Read:** `q-thorim-1.md` (30 pulls, `24171ceaa`, round 73's first, no server
+freeze), all its traces, by `--ahead --window`; part 4 of `g-predict.PLAN.md`,
+measured on the same pulls.
 
-**Verdict on R72** (`--doors --window`, p50, against its own table):
+**Verdict on R73.** It helps, no back-out met, two aims missed:
 
-| | Was | Aim | `0a1cfda74` |
+| | Before | Aim, out | `24171ceaa` |
 |---|---|---|---|
-| Colossus dead to the tank at the jump, s | 70.9 | ≤ 66, out > 70 | 72.2 |
-| Colossus alive, s | 23.9 | ≤ 20 | 19.4 |
-| Giant alive, s | 30.2 | ≤ 25, out > 27 | 30.6 |
-| Gauntlet deaths before phase 2 a pull | 0.17 | ≤ 0.1 | 0.03 |
-| Hard mode kept, % | 100 | ≥ 95 | 97 |
-| Melee within 11 yd of the Giant, % | 68.7 | ≥ 75 | 70.0 |
-| Ranged standing with a target on him, % | 67.4 | ≥ 85 | 68.5 |
-| Cooldowns on both giants a pull | 0 | ≥ 3 | 5.3 |
-| Hard-mode kills of 30 | 20 | ≥ 24 | 22 |
+| Pulls with a tank dead within 4 s | 33 of 60 | ≤ 8 of 30 | 16 of 30 (A 3, B 7, C 6) |
+| Cast heal under way at his hits, % | 33 | ≥ 60 | 43 |
+| Hard kills | 42 of 60 | ≥ 24 of 30 | 21 (A 10, B 4, C 7) |
+| Healer mana at +120 / +160 s, % | 48 / 36 | out < 40 / < 28 | 50 / 33 |
+| Raid deaths before the first tank death a minute | 0.89 | out > 1.2 | 0.77 |
 
-The cooldowns gave the Colossus his 4 s back. The Giant's spot gave nothing, as
-round 72's review expected. By its row his drag would go, the user keeps it.
+27 such deaths, a median 4 hits in 3.0 s for 77k; at the first hit of 11 a heal
+was under way. The heals land, and the bursts are still bigger than one heal.
 
-**Failure.** A tank from 60% health or more to dead within 4 s, 70% of the raid
-up: 33 of 60 pulls, 58 deaths, 53 to his melee, median 4 hits in 2.8 s for 74k,
-p50 +187-190 s into phase 2. A 16 of 20 hard kills with 6 such pulls, B 12 with
-16, C 14 with 11. A cast heal for the tank was under way at 33.3% of his 5,924
-hits on one, and at the first hit of such a death in 13 of 58.
+**Root causes** (the brief's, each replayed on the 30 pulls):
 
-**Root cause.** A swing takes 15-17k at p50 and 25-28k at most at 10 stacks, one
-every ~0.6 s of his timer with 38-47% landing. Healers cast once they see the
-damage, 1.3-1.8 s late.
+- *Two healers for one hit.* `PlanAhead` counted only gains landing before the
+  hit, and a heal ahead lands 0.3 s after it: 11.9% of the landed ones came
+  within 0.7 s of another healer's, 30% overheal on the second (14%).
+- *A later cast taken for the heal ahead*, by spell id: 16 of 1,230, 6 of them
+  let go though they were none.
+- *Lightning Charge was not in the forecast*: a median 34% of a tank's health,
+  the tank at 97% as it lands. Of its 77 big hits 35% met a cast heal, of all
+  763 big hits 59%.
+- Casts broken for a spike: 13, none on anybody under 25% or dead after it.
 
-**Fix.** The Lich King's prediction moved to `RaidPredictiveHealing.{h,cpp}`
-(its own commit, him on it unchanged; its reader half to `raidobs/healing.py`),
-and Thorim on it: `Jobs/ThorimPredict.cpp`, two rows over the strike heal.
+**Built.** Shared (`RaidPredictiveHealing`, items 1-4 of the brief): a hit whose
+heal is on its way is answered, unless that heal leaves the tank under the floor
+as the next hit comes; a healer's cast is followed, not its spell; a spike
+breaks no heal on a dying member, else the healthiest target's first; Beacon of
+Light copies count where they land. His own: `AddLightningCharge`
+(`ThorimPredict.cpp`), the hit due as the lit orb's timer runs out, for each tank
+in the 40° half cone. That cone named 137 of 141 tank hits a second before, 9 falsely.
 
-- Who: the paladin, then the shaman, by the replay below. Rule: `thorim.md`.
-- Shared code Thorim added: a later swing counts by `laterShare` in heals ahead;
-  a queued next-swing strike by its weapon percent.
+**Replayed** (one healer a hit; nobody freed does anything else, so a floor):
 
-Replayed on the hard pulls of the 60 (tank deaths outlived of A 23, B 60, C 38;
-casts a minute per design):
-
-| Who, which swings | A / B / C | Casts |
+| | Before | After |
 |---|---|---|
-| Paladin and shaman, next only | 13 / 37 / 19 | 15 / 16 / 9 |
-| **Both, later ones at 0.4** | **14 / 39 / 24** | 25 / 27 / 14 |
-| Paladin alone | 12 / 28 / 0 | |
-| Shaman alone | 12 / 31 / 24 | |
-| Both and the druid | 17 / 39 / 19 | |
-| Both, floor 30% | 15 / 34 / 22 | 18 / 20 / 11 |
-| Both, floor 50% | 14 / 36 / 22 | |
+| Heals ahead landed | 958 | 839 |
+| Within 0.7 s of another's, % | 11.9 | 4.9 |
+| Overheal, all / the second, % | 16 / 29 | 14 / 22 |
+| Big hits with a direct heal under way, % | 57.7 | 57.3 |
 
-The replay only has the added heals, no spike answers, and takes 17.6 / 17.1 /
-9.4 casts a minute off the raid. That is the risk to watch.
+What is left are tanks under the floor even with the first heal, which take two on
+purpose. Lightning Charge: 77 of 83 big ones would leave the tank under 40% with
+a swing beside them, and 26 of those without a heal had a healer free as the orb lit.
 
-**Next window must show** (30 pulls, `--ahead --window`):
+**Next window must show** (30 pulls, `--ahead --window`; the lines from "heals
+ahead landed" down, each beside its value here):
 
-| | `f43c5bc90` + `0a1cfda74` | Aim | Out |
+| | `24171ceaa` | Aim | Out |
 |---|---|---|---|
-| Pulls with such a death | 33 of 60 | ≤ 8 of 30 | |
-| Cast heal under way at his hits, % | 33 | ≥ 60 | |
-| Hard kills | 42 of 60 | ≥ 24 of 30 | |
-| Healer mana at +120 / +160 s, % | 48 / 36 | no less | < 40 / < 28 |
-| Raid deaths before the first tank death a minute | 0.89 | no more | > 1.2 |
+| Heals ahead within 0.7 s of another's, % | 11.9 | < 4 | |
+| Big hits with a cast heal under way, % | 59 | no fewer | < 54 |
+| Heals followed onto a later cast | 16 | 0 | |
+| Broken for a spike on a target under 25% | 0 | 0 | |
+| Lightning Charge's big hits with a cast heal under way, % | 35 | ≥ 50 | ≤ 35 |
+| Pulls with a tank dead within 4 s | 16 | ≤ 8 | |
 
-- Each pull's mana counts only while no tank has died. Deaths go by the minute:
-  tanks who live longer leave more time to die in (2.70 a pull before). The two
-  windows apart read 48/35 and 47/37%, 1.10 and 0.69 a minute, so the out lines
-  sit past that spread.
-- **Retune before the way out:** mana low: the floor from 40 to 30 (replay:
-  18-20 casts a minute, B 34). Raid deaths up in A and B: their shaman spikes only
-  (`HEALERS_FOR_TWO_AHEAD` over 4), as his Chain Heals are the raid's.
-- **Way out:** delete the two `Node` lines in `ThorimDefinition.cpp` and the
-  `ThorimTickPrediction` call; the shared code stays for the others.
-- Review: the two places were counted off bot healers only, so a player healer
-  could take one away. A spike answer that fell back to another heal ignored the
-  mana kept for a late hold's external.
-- Look at: `broken` over 10% of the casts (a lit orb's cast break beats the heal
-  ahead); a paladin's casts on the raid through his Beacon.
+R73's mana and raid death lines keep judging the whole.
+
+- **Then the comparison**: the same build with `Playerbots.RaidPredictiveHealing`
+  off, 30 pulls, the same number of raids. The reader splits a window by it. No
+  fewer such deaths or no more hard kills with it on: the heals go (R73's way out).
+- **Way out:** big hits under 54%: one healer a hit (`363a6dacc`). Lightning
+  Charge at 35% or less: delete `AddLightningCharge` and its call.
+- **Pointing elsewhere:** big hits met as aimed and the bursts still there: 77k in
+  3 s is more than the two heals ahead bring, so the holder's saves are next.
+
+**Shared code:** the four items, the switch and the reader, all in the brief.
+**Navprobe:** no new coordinate. **Questions:** none.

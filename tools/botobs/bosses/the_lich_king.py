@@ -95,7 +95,10 @@ What the generic views miss here:
   phase two, their time on the free tank from 5 s in and whom they killed. A cast heal is under way from its cast
   row until its cast time is up, the healer's next cast or its note of a cast let go, on the tank or through a Beacon
   of Light on it; hits count from 5 s in at 25k or more, the killing ones too; a save is a button's or external's aura
-  on a tank, on top of another with a second or more of that one left.
+  on a tank, on top of another with a second or more of that one left. `--ahead`, `--aims` and `--window` end with how
+  well both phases' heals ahead were spent (`quality_lines`, `raidobs/healing.py`) and the discipline priests' Power
+  Word: Shield casts a minute alive with their part of the heals ahead. A window that ran with
+  `Playerbots.RaidPredictiveHealing` on and off gets each half apart.
 - **`lk.trap` also carries melee reach** round a trap: `reach` walks to a clear spot by the pick,
   `hold` waits with none. `step` leaves the trap the raid steps on for towards the bot's next place. `--traps` names, per fresh dodge (one after a value other than a dodge), the
   bot's last accepted walk in the 1.5 s before it, the dodge walk left out: the walk that led it back in.
@@ -287,7 +290,8 @@ from raidobs.cooldowns import BURST_SPELLS  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, anchor, at, dist2, track  # noqa: E402
 from raidobs.healing import (  # noqa: E402
-    BEACON_OF_LIGHT, UnderWay, ahead_line, prediction_row, spike_line)
+    BEACON_OF_LIGHT, UnderWay, ahead_line, by_switch, prediction_row, quality_lines, quality_row, spike_line,
+    switch_of)
 from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
@@ -622,6 +626,14 @@ SPIKE_LOOK_MS = 3000
 RAID_DEATHS = 4
 RAID_UP = (2, 3)
 UNDER_WAY_TWO = 0.6
+AHEAD_QUALITY = {"pairs": "was 10.4% and 43% at 25H, 9.3% and 36% at 25N; aim under 4%",
+                 "let go": "was 3 of 558, 10 of 791", "strays": "was 33 of 1591, 111 of 2684, 14 let go; aim none",
+                 "broken": "was 67 in 16 pulls and 6 dead, 35 in 23 and none; aim none under 25%",
+                 "big": "was 59%, 53%; back out under 55%, 49%",
+                 "Shockwave": "was 19% and 30%, 27% and 35%; aim half with any cast heal"}
+SHIELDS_WAS = "was 19.7 at 25H, 19.2 at 25N, before them 25.8 and 21.6; aim 24 at 25H"
+DISCIPLINE = ("priest", 0)
+SNAP_GAP_MS = 2000
 
 
 def mine(trace: Trace) -> bool:
@@ -4838,6 +4850,38 @@ def ahead_text(rows: list[dict]) -> list[str]:
     ]
 
 
+def spent_row(trace: Trace) -> dict:
+    """How well one pull's heals ahead were spent in phases one and two, and what its discipline priests did there:
+    `shields` cast over `alive` ms, and `theirs` of the heals ahead."""
+    spans = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value in ("one", "two")]
+    inside = lambda when: any(start <= when < stop for start, stop in spans)
+    priests = {member["g"] for member in trace.header.get("roster", [])
+               if (class_of(trace, member["g"]), member.get("s")) == DISCIPLINE and trace.role(member["g"]) == "heal"}
+    seen: dict[int, tuple[int, bool]] = {}
+    alive = 0
+    for rec in trace.of("snap"):
+        for row in rec.get("u", []):
+            if row[0] not in priests:
+                continue
+            last, up = seen.get(row[0], (rec["t"], False))
+            alive += min(rec["t"] - last, SNAP_GAP_MS) if up else 0
+            seen[row[0]] = (rec["t"], row[SNAP_HEALTH] > 0 and inside(rec["t"]))
+    shields = sum(rec.get("s") in priests and rec.get("sp") in POWER_WORD_SHIELD and inside(rec["t"])
+                  for rec in trace.of("cast"))
+    theirs = [rec.get("g") in priests for rec in notes(trace, AHEAD) if str(rec.get("txt")).startswith("cast ")]
+    return {**quality_row(trace, AHEAD, SPIKE, spans, {"Shockwave": SHOCKWAVE}), "alive": alive, "shields": shields,
+            "theirs": (sum(theirs), len(theirs))}
+
+
+def spent_text(rows: list[dict]) -> list[str]:
+    alive = sum(row["alive"] for row in rows)
+    theirs = [sum(row["theirs"][index] for row in rows) for index in (0, 1)]
+    rate = f"{sum(row['shields'] for row in rows) * 60000 / alive:.1f}" if alive else "-"
+    return [*quality_lines(rows, AHEAD_QUALITY),
+            f"discipline priests: {rate} Power Word: Shield a minute alive; {SHIELDS_WAS}; {share(*theirs)} of the"
+            f" {theirs[1]} heals ahead"]
+
+
 def leftovers_two(trace: Trace) -> dict:
     """The Shamblings alive in phase two: `units`, their living snapshots `on` the free tank and `all` from
     LEFTOVER_FROM_MS in, and the members they `killed`."""
@@ -4912,6 +4956,8 @@ def show_ahead(trace: Trace) -> None:
     if later:
         for line in two_text([later]):
             print(f"  phase two, {line}")
+    for line in spent_text([spent_row(trace)]):
+        print(f"  {line}")
     if row["healers"]:
         print("  casts ahead by healer: " + ", ".join(f"{trace.name(guid)} {count}"
                                                       for guid, count in row["healers"].most_common()))
@@ -5024,7 +5070,7 @@ def aims_row(trace: Trace) -> dict:
             "ranged": winter_targets(trace), "leftover": leftover_ends(trace), "burst": ice_burst_deaths(trace),
             "pets": winter_pets(trace), "tolls": winter_tolls(trace), "ahead": ahead_row(trace),
             "two": two_row(trace), "carry": carry_row(trace), "moves": move_shockwaves(trace),
-            "cooldowns": cooldown_row(trace)}
+            "cooldowns": cooldown_row(trace), "spent": spent_row(trace)}
 
 
 def share(part: int, whole: int) -> str:
@@ -5079,7 +5125,7 @@ def aims_text(rows: list[dict]) -> list[str]:
     if twos:
         lines += [f"phase two, {line}" for line in two_text(twos)]
         lines += carry_text([row["carry"] for row in rows if row["carry"]])
-    return lines
+    return lines + spent_text([row["spent"] for row in rows])
 
 
 def show_aims(trace: Trace) -> None:
@@ -5092,7 +5138,30 @@ def show_aims(trace: Trace) -> None:
 def window_row(path: pathlib.Path) -> dict:
     trace = Trace(path)
     return {"guide": [(name, measure(trace)[1]) for name, _, measure in GUIDE], "life": life_rows(trace),
-            "hops": plague_hops(trace), "waits": dispel_waits(trace), "aims": aims_row(trace)}
+            "hops": plague_hops(trace), "waits": dispel_waits(trace), "aims": aims_row(trace),
+            "switch": switch_of(trace)}
+
+
+def show_pulls(pulls: dict[str, dict], comps: dict[str, str]) -> None:
+    names = sorted(pulls)
+    print("  --guide misses of the pulls it applied to, by composition")
+    for index, (name, _, _) in enumerate(GUIDE):
+        told = {comp: [pulls[pull]["guide"][index][1] for pull in names if comps[pull] == comp]
+                for comp in sorted(set(comps.values()))}
+        judged = {comp: [ok for ok in oks if ok is not None] for comp, oks in told.items()}
+        print(f"    {name:<13} {sum(oks.count(False) for oks in judged.values())} of"
+              f" {sum(map(len, judged.values()))}  "
+              + "  ".join(f"{comp} {oks.count(False)}/{len(oks)}" for comp, oks in judged.items()))
+    print("  phase one Shamblings by wave, medians over the pulls")
+    rows = [row for pull in pulls.values() for row in pull["life"]]
+    for wave in sorted({row["wave"] for row in rows}):
+        print(f"    wave {wave}: {life_text([row for row in rows if row['wave'] == wave])}")
+    print("  the plague's way")
+    show_hops(sum((pull["hops"] for pull in pulls.values()), collections.Counter()),
+              [wait for pull in pulls.values() for wait in pull["waits"]])
+    print("  --aims over the pulls")
+    for line in aims_text([pull["aims"] for pull in pulls.values()]):
+        print(f"    {line}")
 
 
 def show_window(arguments: list[str]) -> int:
@@ -5107,24 +5176,10 @@ def show_window(arguments: list[str]) -> int:
         with ProcessPoolExecutor() as pool:
             pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
         print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
-        print("  --guide misses of the pulls it applied to, by composition")
-        for index, (name, _, _) in enumerate(GUIDE):
-            told = {comp: [pulls[pull]["guide"][index][1] for pull in names if comps[pull] == comp]
-                    for comp in sorted(set(comps.values()))}
-            judged = {comp: [ok for ok in oks if ok is not None] for comp, oks in told.items()}
-            print(f"    {name:<13} {sum(oks.count(False) for oks in judged.values())} of"
-                  f" {sum(map(len, judged.values()))}  "
-                  + "  ".join(f"{comp} {oks.count(False)}/{len(oks)}" for comp, oks in judged.items()))
-        print("  phase one Shamblings by wave, medians over the pulls")
-        rows = [row for pull in pulls.values() for row in pull["life"]]
-        for wave in sorted({row["wave"] for row in rows}):
-            print(f"    wave {wave}: {life_text([row for row in rows if row['wave'] == wave])}")
-        print("  the plague's way")
-        show_hops(sum((pull["hops"] for pull in pulls.values()), collections.Counter()),
-                  [wait for pull in pulls.values() for wait in pull["waits"]])
-        print("  --aims over the pulls")
-        for line in aims_text([pull["aims"] for pull in pulls.values()]):
-            print(f"    {line}")
+        for label, half in by_switch(list(pulls.items()), lambda pull: pull[1]["switch"]):
+            if label:
+                print(f"  {label}: {len(half)} pulls")
+            show_pulls(dict(half), comps)
     return 0
 
 

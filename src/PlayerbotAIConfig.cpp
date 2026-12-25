@@ -787,6 +787,7 @@ bool PlayerbotAIConfig::Initialize()
     UlduarMimironHardMode = sConfigMgr->GetOption<bool>("Playerbots.UlduarMimironHardMode", false);
     UlduarXT002HardMode = sConfigMgr->GetOption<bool>("Playerbots.UlduarXT002HardMode", false);
     MalygosSpeedKill = sConfigMgr->GetOption<bool>("Playerbots.MalygosSpeedKill", false);
+    RaidPredictiveHealing = sConfigMgr->GetOption<bool>("Playerbots.RaidPredictiveHealing", true);
     AutoPickReward = sConfigMgr->GetOption<std::string>("Playerbots.AutoPickReward", "yes");
     AutoEquipUpgradeLoot = sConfigMgr->GetOption<bool>("Playerbots.AutoEquipUpgradeLoot", true);
     EquipUpgradeThreshold = sConfigMgr->GetOption<float>("Playerbots.EquipUpgradeThreshold", 1.07f);

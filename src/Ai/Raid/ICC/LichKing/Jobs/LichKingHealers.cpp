@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <iterator>
 #include <unordered_map>
+#include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "AiFactory.h"
@@ -83,6 +85,11 @@ Player* ReaperTaker(LkState const& st, Player* bot)
                : nullptr;
 }
 
+bool IsDiscipline(Player* member)
+{
+    return member->getClass() == CLASS_PRIEST && AiFactory::GetPlayerSpecTab(member) == PRIEST_TAB_DISCIPLINE;
+}
+
 int8 TankHealRank(Player* member)
 {
     switch (member->getClass())
@@ -90,7 +97,7 @@ int8 TankHealRank(Player* member)
         case CLASS_PALADIN:
             return 0;
         case CLASS_PRIEST:
-            return AiFactory::GetPlayerSpecTab(member) == PRIEST_TAB_DISCIPLINE ? 1 : 4;
+            return IsDiscipline(member) ? 1 : 4;
         case CLASS_DRUID:
             return 2;
         case CLASS_SHAMAN:
@@ -98,6 +105,22 @@ int8 TankHealRank(Player* member)
         default:
             return 5;
     }
+}
+
+void AssignAhead(LkState& st, std::vector<Player*> healers, size_t places)
+{
+    std::stable_partition(healers.begin(), healers.end(), [](Player* healer) { return !IsDiscipline(healer); });
+    std::unordered_set<ObjectGuid> named;
+    for (size_t i = 0; i < places; ++i)
+        named.insert(healers[i]->GetGUID());
+
+    std::vector<ObjectGuid> const before(st.healsAhead.begin(), st.healsAhead.end());
+    for (ObjectGuid const& guid : before)
+        if (!named.count(guid))
+            st.healsAhead.erase(guid);
+
+    for (ObjectGuid const& guid : named)
+        st.healsAhead.insert(guid);
 }
 
 bool HasSoulstone(Unit* unit)
@@ -201,6 +224,7 @@ void AssignHealers(LkState& st, std::vector<Player*> const& members)
     for (auto const& entry : roles)
         st.healer.Set(entry.first, entry.second);
 
+    AssignAhead(st, healers, tanks);
     st.tankHealerOf.clear();
     if (st.phase == IccLichKingPhaseId::One && tanks == TANK_HEALERS && st.freeTank && st.holder)
     {

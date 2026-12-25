@@ -11,14 +11,17 @@
 #include <vector>
 
 #include "Creature.h"
+#include "LichKingControl.h"
 #include "LichKingHealers.h"
 #include "LichKingInfest.h"
 #include "LichKingSaves.h"
+#include "LichKingStands.h"
 #include "LichKingWalks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
@@ -41,12 +44,6 @@ std::vector<Player*> PredictedTanks(LkState const& st, std::vector<Player*> cons
     { return std::make_tuple(tank->GetGUID() != st.holder, tank->GetGUID() != st.freeTank, tank->GetGUID()); };
     std::sort(tanks.begin(), tanks.end(), [&rank](Player* a, Player* b) { return rank(a) < rank(b); });
     return tanks;
-}
-
-bool HealsTanks(LkState const& st, Player* healer)
-{
-    auto const role = st.healer.find(healer->GetGUID());
-    return role != st.healer.end() && static_cast<LkHealerRole>(role->second) == LkHealerRole::Tanks;
 }
 
 std::vector<PredictiveHealing::Attacker> Attackers(LkState const& st, Player* bot, Creature* boss)
@@ -86,6 +83,26 @@ void AddReaperTick(PredictiveHealing::Fight& fight, Player* tank, Creature* boss
     fight.casts.push_back({tank->GetGUID(), {boss->GetGUID(), inMs, hit - absorbed, false}});
 }
 
+void AddShockwaves(PredictiveHealing::Fight& fight, LkState const& st, Player* bot)
+{
+    for (AddInfo const& add : st.adds)
+    {
+        Creature* unit = add.entry == NPC_LK_SHAMBLING_HORROR ? CreatureOf(bot, add.guid) : nullptr;
+        Unit* victim = unit && Shockwaving(unit) ? unit->GetVictim() : nullptr;
+        Spell* cast = victim ? LkStunnableCast(unit) : nullptr;
+        if (!cast)
+            continue;
+
+        uint32 const inMs = static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0));
+        for (Player* tank : fight.tanks)
+            if (tank == victim ||
+                InShockwave(unit->GetPosition(), victim->GetPosition(), tank->GetPosition()))
+                fight.casts.push_back(
+                    {tank->GetGUID(),
+                     {unit->GetGUID(), inMs, PredictiveHealing::CastHitSize(unit, tank, cast->GetSpellInfo())}});
+    }
+}
+
 bool RunsOnly(Player* healer)
 {
     Position spot;
@@ -107,7 +124,10 @@ bool PredictsHits(IccLichKingPhaseId phase)
 
 bool StandsToHeal(LkState const& st, Player* healer, bool stood)
 {
-    if (!PredictsHits(st.phase) || !HealsTanks(st, healer))
+    if (!sPlayerbotAIConfig.RaidPredictiveHealing)
+        return false;
+
+    if (!PredictsHits(st.phase) || !st.healsAhead.count(healer->GetGUID()))
         return false;
 
     if (st.prediction.aheadCasts.count(healer->GetGUID()))
@@ -140,8 +160,10 @@ void UpdatePrediction(LkState& st, Player* bot, Creature* boss, uint32 now)
     for (Player* tank : fight.tanks)
         AddReaperTick(fight, tank, boss);
 
+    AddShockwaves(fight, st, bot);
     for (Player* healer : LkHealerOrder(fight.members))
-        fight.healers.push_back({healer, HealsTanks(st, healer) && !IsLkLateWalkDue(GET_PLAYERBOT_AI(healer))});
+        fight.healers.push_back(
+            {healer, st.healsAhead.count(healer->GetGUID()) && !IsLkLateWalkDue(GET_PLAYERBOT_AI(healer))});
 
     fight.busy = [&st](Player* healer)
     { return UnableToAct(healer) || st.cover.count(healer->GetGUID()) || RunsOnly(healer); };

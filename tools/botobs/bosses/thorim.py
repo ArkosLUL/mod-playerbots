@@ -199,9 +199,10 @@
                                  of his melee and Unbalancing Strikes on a tank that landed with a cast heal for it under
                                  way; each tank who went from 60% or more to dead within 4 s with 70% of the raid up; the
                                  living healers' mana at +120 and +160 s and the raid's deaths, both up to the first tank
-                                 death
+                                 death; then how well those heals were spent (`quality_lines`, `raidobs/healing.py`)
     thorim.py --ahead --window <report.md>... the same over every pull the window reports list, each figure beside its
-                                 value before those heals and its aim, and the kills by composition
+                                 value before those heals and its aim, and the kills by composition; a window that ran
+                                 with `Playerbots.RaidPredictiveHealing` on and off gets each half apart
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
                                  full, whom it was on (a pet or the role) and how far off, the living bots within
@@ -230,7 +231,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
-from raidobs.healing import UnderWay, ahead_line, burst_deaths, prediction_row, spike_line  # noqa: E402
+from raidobs.healing import (  # noqa: E402
+    UnderWay, ahead_line, burst_deaths, by_switch, prediction_row, quality_lines, quality_row, spike_line)
 from raidobs.paths import LOG_ROOT, raid_source_defining_or_missing  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
 
@@ -370,6 +372,10 @@ SPIKE = "thorim.spike"
 AHEAD_MANA_S = (120, 160)
 AHEAD_WAS = {"bursts": "33 of 60 pulls, 58 deaths, 13 with one under way", "under": "33%", "kills": "42 of 60",
              "mana": "48% and 36%", "lost": "2.70 and 0.89"}
+AHEAD_QUALITY = {"pairs": "was 11.9% and 30%; aim under 4%", "let go": "was 5 of 219",
+                 "strays": "was 16 of 1230, 6 let go; aim none", "broken": "was 13 in 30 pulls; aim none under 25%",
+                 "big": "was 59%; back out under 54%",
+                 "Lightning Charge": "was 22% and 35%; aim half with any cast heal"}
 REACH_MOVER = "reach melee"
 DRIFT_DEG = (20.0, 30.0)
 SWING_MS = 1500
@@ -4439,7 +4445,8 @@ def ahead_row(trace: Trace) -> dict | None:
                         "his": sum(rec["a"] for rec in death["hits"] if rec.get("s") == boss)}
                        for death in burst_deaths(trace) if death["t"] >= start],
             "mana": mana, "lost": sum(start <= death["t"] < held for death in combat_deaths(trace)),
-            "hard": hard_mode(trace), "kill": bool(ends) and ends[-1].get("out") == "kill"}
+            "hard": hard_mode(trace), "kill": bool(ends) and ends[-1].get("out") == "kill",
+            "quality": quality_row(trace, AHEAD, SPIKE, [(start, stop)], {"Lightning Charge": (LIGHTNING_CHARGE,)})}
 
 
 def show_ahead(trace: Trace) -> None:
@@ -4461,6 +4468,8 @@ def show_ahead(trace: Trace) -> None:
         print(f"    +{(death['t'] - row['start']) / 1000:.1f} s {trace.name(death['tank'])}: {len(death['hits'])} hits "
               f"in {(death['t'] - death['first']) / 1000:.1f} s for {death['damage'] // 1000}k, "
               f"{death['his'] // 1000}k his; {'a' if death['under'] else 'no'} cast heal under way at the first")
+    for line in quality_lines([row["quality"]]):
+        print(f"  {line}")
 
 
 def ahead_text(rows: list[dict]) -> list[str]:
@@ -4492,6 +4501,7 @@ def ahead_text(rows: list[dict]) -> list[str]:
         f"{AHEAD_WAS['lost']}",
         ahead_line(rows, minutes),
         spike_line(rows),
+        *quality_lines([row["quality"] for row in rows], AHEAD_QUALITY),
     ]
 
 
@@ -4531,11 +4541,14 @@ def show_window(arguments: list[str]) -> int:
         pulls = {name: row for name, row in zip(names, read) if row is not None}
     title, _, text, by_comp = WINDOWS[args.section]
     print(f"{title} over {len(pulls)} of {len(comps)} pulls")
-    for line in text(list(pulls.values())):
-        print(f"  {line}")
-    for comp in sorted(set(comps.values())):
-        rows = [row for name, row in pulls.items() if comps[name] == comp]
-        print(f"  {comp}: {len(rows)} pulls, {by_comp(rows)}")
+    for label, half in by_switch(list(pulls.items()), lambda pull: pull[1].get("quality", {}).get("switch")):
+        if label:
+            print(f"  {label}: {len(half)} pulls")
+        for line in text([row for _, row in half]):
+            print(f"  {line}")
+        for comp in sorted({comps[name] for name, _ in half}):
+            rows = [row for name, row in half if comps[name] == comp]
+            print(f"  {comp}: {len(rows)} pulls, {by_comp(rows)}")
     return 0
 
 

@@ -18,8 +18,11 @@
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "SpellAuraEffects.h"
+#include "SpellMgr.h"
 #include "ThorimHealing.h"
 #include "ThorimLateHolds.h"
+#include "ThorimLightning.h"
 #include "ThorimState.h"
 #include "Timer.h"
 #include "Trigger.h"
@@ -77,6 +80,23 @@ std::vector<PredictiveHealing::Healer> PredictedHealers(std::vector<Player*> con
     }
 
     return healers;
+}
+
+void AddLightningCharge(PredictiveHealing::Fight& fight, PlayerbotAI* botAI, Creature* boss)
+{
+    Unit* orb = ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
+    AuraEffect const* lit = orb ? orb->GetAuraEffect(SPELL_THORIM_LIGHTNING_ORB_VISUAL, EFFECT_0) : nullptr;
+    SpellInfo const* charge = lit ? sSpellMgr->GetSpellInfo(SPELL_THORIM_LIGHTNING_CHARGE) : nullptr;
+    if (!charge)
+        return;
+
+    uint32 const inMs = static_cast<uint32>(std::max(lit->GetPeriodicTimer(), 0));
+    float const coneBearing = BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY());
+    for (Player* tank : fight.tanks)
+        if (InLightningChargeConeRanged(BearingFromBoss(boss, tank->GetPositionX(), tank->GetPositionY()),
+                                        coneBearing))
+            fight.casts.push_back(
+                {tank->GetGUID(), {boss->GetGUID(), inMs, PredictiveHealing::CastHitSize(boss, tank, charge)}});
 }
 
 Player* LowestHurt(std::vector<Player*> const& members, Player* healer, Unit* holder)
@@ -139,6 +159,7 @@ void ThorimTickPrediction(ThorimEncounterState& state, PlayerbotAI* botAI)
     Unit* holder = boss->GetVictim();
     std::stable_partition(fight.tanks.begin(), fight.tanks.end(), [holder](Player* tank) { return tank == holder; });
     fight.attackers.push_back({boss, LATER_SWING_SHARE});
+    AddLightningCharge(fight, botAI, boss);
     fight.healers = PredictedHealers(fight.members);
     fight.instantsOnly = [](Player* healer) { return ThorimHealHeldForChain(GET_PLAYERBOT_AI(healer), healer); };
     fight.spellHeld = [](Player* healer, uint32 spellId)

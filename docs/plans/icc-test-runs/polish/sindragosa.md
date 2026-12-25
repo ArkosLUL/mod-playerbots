@@ -195,8 +195,8 @@ only within 20.1 yd (414 h-k); heals timed before the hits on the tank that hold
 her (415); the holy paladin's Beacon of Light on that tank, moved at each swap
 (423). Done call: not done; baseline f6aff54e5, 28 clean of 60 on 51896ce62.
 
-**Open question:** may the shared forecast count only Beacon copies that land
-(Round 36)? Yes, with its next change.
+**Open question:** none. Round 36's is done: the shared forecast counts only
+Beacon copies that land (plan decision 424).
 
 ## Round 36 (423, the user's order; ten 25H and ten 25N pulls of 24171ceaa read)
 

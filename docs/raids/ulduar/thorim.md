@@ -1060,6 +1060,9 @@ shared [predictive tank healing](../README.md#predictive-tank-healing-raidpredic
 - **The others** keep the raid and answer spikes only.
 - **The size of a swing** is its maximum. A queued Unbalancing Strike is read off his melee slot and counts
   double, so it needs no timer.
+- **Lightning Charge counts for each tank in its cone** (`AddLightningCharge`, the 40° half angle the camps
+  use): it lands as the lit orb's periodic timer runs out, ~4.7 s after it lit. A second before, that cone
+  named 137 of the 141 tank hits on `24171ceaa`, and 9 that never came.
 - **Swings after the next count 0.4** for a heal ahead: one or two fall into its cast, and 38-47% of those
   his timer allows land. For a spike they count nothing: at 0.4 one would be called 77% of the time at 10
   stacks.
@@ -2133,6 +2136,15 @@ the raid lost 0.89 a minute. The heals timed to his swings answer this and are
 judged against it. They go if healers run dry sooner or the raid dies faster
 before the first tank death.
 
+**The first heals timed to his swings**, on `24171ceaa` (30 pulls): hard mode
+kept in 30, hard kills 21 (10/4/7 of 10), such a death in 16 (3/7/6), a heal
+under way at 43% of his hits, mana 50 and 33%, 0.77 raid deaths a minute. Of
+the hits of 30% of a tank's health or more 59% met a cast heal, but of Lightning
+Charge's 35%, and 12% of the heals ahead landed within 0.7 s of another's.
+**Open:** whether one healer a hit and Lightning Charge in the forecast bring
+such deaths down, and what the heals ahead are worth at all, by
+`Playerbots.RaidPredictiveHealing` on against off on one build.
+
 **What still wipes it** (window 97: 27 of 63 hard-mode pulls, B 17):
 
 1. A late gauntlet: a fortified Honor Guard, Runic Barrier on the Colossus, a
@@ -2297,7 +2309,9 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
   health the swing would have left; the spike answers by spell; the share of his swings and Unbalancing
   Strikes on a tank with a cast heal for it under way (a Beacon's copy counts); healer mana at +120 and +160
   s and the raid's deaths, both to the first tank death; each tank dead within 4 s from 60% health or more
-  with 70% of the raid up. `--ahead --window <report.md>...` sets the same over every Thorim pull of the
+  with 70% of the raid up; then what the heals cost
+  ([shared part](../README.md#predictive-tank-healing-raidpredictivehealingh)), Lightning Charge apart.
+  `--ahead --window <report.md>...` sets the same over every Thorim pull of the
   reports beside its value before these heals and its aim, with the kills by design. Old traces read all but
   the notes.
 - `--takes`: each bot tank taunt in phase 2, Righteous Defense included: strike swap, pickup (that action's
