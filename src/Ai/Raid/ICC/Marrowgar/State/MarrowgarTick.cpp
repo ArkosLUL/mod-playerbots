@@ -25,6 +25,7 @@
 #include "RaidDifficulty.h"
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
+#include "Spell.h"
 #include "SpellAuras.h"
 #include "Timer.h"
 
@@ -36,8 +37,6 @@ constexpr float BOSS_SEARCH_RADIUS = 200.0f;
 constexpr uint32 BOSS_RESCAN_MS = 1000;
 constexpr uint32 ROSTER_REFRESH_MS = 1000;
 constexpr float BOSS_SETTLE_DRIFT = 0.5f;
-constexpr uint32 BAITS_10 = 3;
-constexpr uint32 BAITS_25 = 8;
 
 bool IsLmTank(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
 
@@ -62,27 +61,23 @@ uint8 BaitRank(Player* player)
     }
 }
 
-std::vector<size_t> BaitSlotOrder(size_t count)
+std::vector<Player*> KeepBaitPlaces(std::vector<Player*> const& baits, std::vector<ObjectGuid> const& before)
 {
-    std::vector<size_t> order;
-    auto const taken = [&order](size_t slot) { return std::find(order.begin(), order.end(), slot) != order.end(); };
-    for (Position const* anchor : {&ICC_LM_STORM_ANCHOR_60, &ICC_LM_STORM_ANCHOR_300})
+    std::vector<Player*> placed(std::max<size_t>(baits.size(), LM_BAITS), nullptr);
+    std::vector<Player*> moving;
+    for (Player* bait : baits)
     {
-        size_t best = count;
-        for (size_t slot = 0; slot < count; ++slot)
-            if (!taken(slot) && (best == count || BaitSlot(ICC_LM_BOSS_SPOT, slot).GetExactDist2d(anchor) <
-                                                      BaitSlot(ICC_LM_BOSS_SPOT, best).GetExactDist2d(anchor)))
-                best = slot;
-
-        if (best < count)
-            order.push_back(best);
+        int32 const slot = IndexOf(before, bait->GetGUID());
+        if (slot >= 0 && static_cast<size_t>(slot) < placed.size())
+            placed[slot] = bait;
+        else
+            moving.push_back(bait);
     }
 
-    for (size_t slot = 0; slot < count; ++slot)
-        if (!taken(slot))
-            order.push_back(slot);
+    for (Player* bait : moving)
+        *std::find(placed.begin(), placed.end(), nullptr) = bait;
 
-    return order;
+    return placed;
 }
 
 void ScanBoss(LmState& state, Player* bot, uint32 now)
@@ -146,19 +141,14 @@ void RefreshRoster(LmState& state, Player* bot, uint32 now)
     std::stable_sort(ranged.begin(), ranged.end(),
                      [](Player* a, Player* b) { return BaitRank(a) < BaitRank(b); });
 
-    uint32 const wanted = IsRaid25Man(bot) ? BAITS_25 : BAITS_10;
     std::vector<Player*> baits;
     for (Player* member : ranged)
-        if ((member->getClass() == CLASS_HUNTER || baits.size() < wanted) && baits.size() < LM_BAIT_SLOTS)
+        if ((member->getClass() == CLASS_HUNTER || baits.size() < LM_BAITS) &&
+            baits.size() < LM_BAIT_BEARINGS_DEG.size())
             baits.push_back(member);
     if (baits.empty() && !healers.empty())
         baits.push_back(healers.front());
-
-    std::vector<size_t> const slotOrder = BaitSlotOrder(baits.size());
-    std::vector<Player*> slotted(baits.size());
-    for (size_t i = 0; i < baits.size(); ++i)
-        slotted[slotOrder[i]] = baits[i];
-    baits = std::move(slotted);
+    baits = KeepBaitPlaces(baits, state.baits);
 
     auto const isBait = [&baits](Player* member)
     { return std::find(baits.begin(), baits.end(), member) != baits.end(); };
@@ -169,36 +159,20 @@ void RefreshRoster(LmState& state, Player* bot, uint32 now)
     for (Player* tank : tanks)
         slots[tank->GetGUID()] = 1;
 
-    bool const tanksAnchor = !slots.empty();
-    auto const anchorNearestBait = [&baits, &slots](Position const& anchor, uint8 slot)
-    {
-        Player* nearest = nullptr;
-        float nearestDistance = 0.0f;
-        for (size_t i = 0; i < baits.size(); ++i)
-        {
-            if (slots.count(baits[i]->GetGUID()))
-                continue;
-
-            float const distance = BaitSlot(ICC_LM_BOSS_SPOT, i).GetExactDist2d(anchor);
-            if (!nearest || distance < nearestDistance)
+    if (slots.empty())
+        for (Player* member : ranged)
+            if (!isBait(member))
             {
-                nearest = baits[i];
-                nearestDistance = distance;
+                slots[member->GetGUID()] = 1;
+                break;
             }
-        }
-
-        if (nearest)
-            slots[nearest->GetGUID()] = slot;
-    };
-    anchorNearestBait(ICC_LM_STORM_ANCHOR_60, 2);
-    anchorNearestBait(ICC_LM_STORM_ANCHOR_300, 3);
-    if (!tanksAnchor)
-        anchorNearestBait(ICC_LM_STORM_ANCHOR_180, 1);
+    for (size_t i = 0; i < LM_BAITS; ++i)
+        if (baits[i])
+            slots[baits[i]->GetGUID()] = static_cast<uint8>(i + 2);
 
     state.offTanks.clear();
     state.inner.clear();
     state.baits.clear();
-    state.stack.clear();
 
     std::unordered_map<ObjectGuid, uint8> duties;
     for (Player* member : bots)
@@ -217,12 +191,9 @@ void RefreshRoster(LmState& state, Player* bot, uint32 now)
             state.offTanks.push_back(guid);
         else if (duty == IccLmDuty::Inner)
             state.inner.push_back(guid);
-
-        if (!slots.count(guid))
-            state.stack.push_back(guid);
     }
     for (Player* member : baits)
-        state.baits.push_back(member->GetGUID());
+        state.baits.push_back(member ? member->GetGUID() : ObjectGuid::Empty);
 
     std::vector<ObjectGuid> departed;
     for (auto const& [guid, value] : state.duty.Raw())
@@ -260,6 +231,9 @@ void ArmWindows(LmState& state, Player* bot, Creature* boss, IccLmPhase phase, u
         state.sliceOpenMs = now + LM_SLICE_DELAY_MS;
         ++state.sliceWindow;
     }
+
+    if (Spell* cast = phase == IccLmPhase::StormCast ? boss->FindCurrentSpellBySpellId(SPELL_LM_BONE_STORM) : nullptr)
+        state.stormLandMs = now + static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0));
 
     Aura const* storm = phase == IccLmPhase::Storm ? boss->GetAura(SPELL_LM_BONE_STORM) : nullptr;
     if (!storm)
@@ -351,7 +325,7 @@ void TickLmEncounter(PlayerbotAI* botAI)
     }
 
     ArmWindows(state, bot, boss, phase, now);
-    DealLmStormCover(state, bot, now);
+    DealLmStormCover(state, bot, phase, now);
     RefreshRoster(state, bot, now);
     CallHumanTank(state, bot, boss, now);
     UpdateStand(state, botAI, boss, phase, now);

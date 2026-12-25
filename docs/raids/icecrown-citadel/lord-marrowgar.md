@@ -13,10 +13,10 @@ and world DB checked). His combat reach is 20.25. Timers run from the engage.
 | Ability | Core | Guide | Bots |
 |---|---|---|---|
 | Bone Slice 69055 / 70814 / 69055 / 70814 | Every swing from 10 s in and 10 s after each storm. 5 yd round his victim (SpellInfoCorrections, not the guides' 8), at most 2 (10) or 3 (25) random targets, damage split. Hit players can't be spiked. | 2-3 tanks stacked, everyone else 8 yd off the main tank | Off-tanks 2 yd beside the main tank, everyone else 10+ yd off; every tank spends a defensive as it resumes ([Defensives](#defensives)) |
-| Coldflame 69140, patch 69146 / 70823 / 70824 / 70825 | Every 5 s outside storms, at a random player over 22.75 yd (3D) from his centre who is not his last victim or Impaled, else at anyone. A head (36672) appears 10.1 yd out on that bearing, lays a patch where it stands every 450 ms and steps 5 yd, for 12 s or until a wall. Patch: 3 yd (SpellInfoCorrections) plus the player's 1.5, 3 s (heroic 8 s), 1 s ticks of 6k / 8k / 9k / 11k, partly resistible; Impaled players are skipped (`spell_marrowgar_coldflame_damage`). | 6-8 (25) or 3 (10) out of melee, everyone else under him; Frost Resistance Aura | Baits on a ring 31 yd out, everyone else within 3 yd of his centre, where no line reaches; a dodge; Frost Resistance Aura ([Heroism and aura](#heroism-and-aura)) |
+| Coldflame 69140, patch 69146 / 70823 / 70824 / 70825 | Every 5 s outside storms, at a random player over 22.75 yd (3D) from his centre who is not his last victim or Impaled, else at anyone. A head (36672) appears 10.1 yd out on that bearing, lays a patch where it stands every 450 ms and steps 5 yd, for 12 s or until a wall. Patch: 3 yd (SpellInfoCorrections) plus the player's 1.5, 3 s (heroic 8 s), 1 s ticks of 6k / 8k / 9k / 11k, partly resistible; Impaled players are skipped (`spell_marrowgar_coldflame_damage`). | 6-8 (25) or 3 (10) out of melee, everyone else under him; Frost Resistance Aura | Two baits 31 yd out (user's call), everyone else within 3 yd of his centre, where no line reaches; a dodge; Frost Resistance Aura ([Heroism and aura](#heroism-and-aura)) |
 | Bone Spike Graveyard 69057 / 70826 / 72088 / 72089 | 3 s cast at 10-15 s, then every 15-20 s; normal skips storms and re-arms 15-20 s after. 1 (10) or 3 (25) spikes (36619, 38712, 38711; 39k / 63k / 113k / 113k health) on random players within 150 yd but his victim and the last Bone Slice targets. Impaled 69065: 10% max HP a second, physical. | Melee cleave spikes near them, ranged take far ones; Hand of Protection stops Impaled's ticks | Direct targeting, below. No Hand of Protection: Impaled carries `SPELL_ATTR0_NO_IMMUNITIES`, so the physical immunity doesn't stop its ticks on this core |
-| Bone Storm 69076, hit 69075 / 70834 / 70835 / 70836 | 3 s cast at 45-50 s, then every 90-95 s. 20 s (10) or 30 s (25). Every 2 s 6k / 6k / 12k / 14k to all, divided by √(d − 9) past 10 yd. Drops his target (so tanks count), then every 5 s charges at 25 yd/s at the farthest player (25: one of the two farthest) under x −337 and drops 72705: four heads 2.5 yd out on the world diagonals. No swings, Bone Slice or plain Coldflame meanwhile. After: back to top threat. Its hits can be parried from the front. | Raid stacked mid-room; two soaks of a tank and a hunter on opposite sides (older guides: tanks and a hunter or warlock in a triangle 30-40 yd out); whoever he reaches steps off the cross; hunters Deterrence; raid cooldowns one after another so one always runs, Divine Guardian early; healers' big cooldowns (Avenging Wrath); personal saves | Storm stack and three anchors, hunters on 60 and 300 with Deterrence, below; a raid cooldown per 6 s of ticks, healer paladins' Avenging Wrath and personal saves ([Defensives](#defensives)) |
-| Heroic | Bone Spike Graveyard goes on through storms, as an instant | Spikes go on through the storm | Same targeting; in a storm a bot takes only a spike it reaches from its stand |
+| Bone Storm 69076, hit 69075 / 70834 / 70835 / 70836 | 3 s cast at 45-50 s, then every 90-95 s. 20 s (10) or 30 s (25). Every 2 s 6k / 6k / 12k / 14k to all, divided by √(d − 9) past 10 yd. Drops his target (so tanks count), then every 5 s charges at 25 yd/s at the farthest player (25: one of the two farthest) under x −337 and drops 72705: four heads 2.5 yd out on the world diagonals. No swings, Bone Slice or plain Coldflame meanwhile. After: back to top threat. Its hits can be parried from the front. | Raid stacked mid-room; two soaks of a tank and a hunter on opposite sides (older guides: tanks and a hunter or warlock in a triangle 30-40 yd out); whoever he reaches steps off the cross; hunters Deterrence; raid cooldowns one after another so one always runs, Divine Guardian early; healers' big cooldowns (Avenging Wrath); personal saves | The raid stays inside, three soaks 20 yd round his spot, hunters on 70 and 290 with Deterrence, below; Divine Sacrifice as it lands, then a raid cooldown per 6 s of ticks, healer paladins' Avenging Wrath and personal saves ([Defensives](#defensives)) |
+| Heroic | Bone Spike Graveyard goes on through storms, as an instant | Spikes go on through the storm | Same targeting; in a storm a bot takes only a spike it reaches from its place |
 | Berserk 26662 | 10 min | Very lenient | No pacing; `--phases` prints the margin |
 
 **Room.** He evades if he leaves a circle of r 95 round (−428, 2211) inside x −430..−330, checked every
@@ -75,27 +75,36 @@ Bots hold one latched stand each (park 1 yd, back past 2.5): `lm.stand`.
   round his back (the bearing from the tank spot to him), out of his parry arc and far from Bone
   Slice. A line starts 10.1 yd out with 4.5 yd reach, so nothing reaches 5.6 yd from him (Wowhead puts
   non-baits in melee for the spikes). Healers stay here too, not in the video's ranged spread: a
-  healer on the bait ring stands 45 yd from the main tank and in the lines.
-- **Baits**: 3 (10) or 8 (25), every hunter first (he is inside their dead zone otherwise), then the
-  casters least hurt by moving: warlock, priest, druid, shaman, mage; a healer only with no ranged dps.
-  31 yd from him, 20° apart from the bearing away from the tank spot, at most 10 slots: the next heading
-  either side falls behind a wall with him 6 yd west of his spot. One bait outside is all the core
-  needs; the count follows the guides. The first two baits take the slots nearest the 60 and 300
-  anchors (`BaitSlotOrder`), so the hunters hold them.
-- **Bone Storm**, from the cast: three anchors at `ICC_LM_STORM_ANCHOR_180/60/300`, 34 yd round
-  `ICC_LM_STORM_STACK`, and everyone else on a 1.5 yd ring there. Every tank takes 180, 2.6 yd from
-  the tank spot; 60 and 300 (and 180 without a bot tank) the bait with the nearest ring slot, 14 yd
-  away in 25, 19 in 10: a hunter, as the guides ask, while the raid has one alive. His first charge,
-  3.05 s into the cast, takes the farthest (25: one of two):
-  from his spot, 60 or 300 (45 yd), so all three are held by then. Not 0/120/240 with tanks on
-  120/240: their 32.6 yd walk (4.7 s) lets a 25-man first charge land on one mid-walk, or on the
-  stack, and cross the stack. Not the video's two opposite soaks either: his path between them runs
-  through the stack. From any anchor the other two are farthest, so his paths run 17 yd off
-  the stack, and his cross misses it by 8.8 yd from 60 and 300, 24 from 180. 34 keeps the anchors in
-  a healer's 38.5 yd from the stack. Nobody chases him: the storm hold blocks reach melee and spell.
+  healer on the bait ring stands 45 yd from the main tank and in the lines. After a storm, until he is
+  back within 8 yd of his spot or Bone Slice resumes, the places lie round his fixed spot: he starts on a
+  soak and nobody runs to him and back. Ranged keep their place while their spike is within 28 yd; without
+  one, casters fled the spike and walked back. `set behind` is held for inside bots: the places are behind
+  him already, and it moved melee 98 times a pull at 25H.
+- **Baits**: two at every size (user's call; 13 Warmane raids of 13 have one or two), hunters first, then
+  the casters least hurt by moving: warlock, priest, druid, shaman, mage; a healer only with no ranged dps.
+  A third hunter baits too: inside him it can't shoot. Bearings 70 and 290 round his fixed spot (0 the
+  entrance, 180 the tanks), the bearings of their soaks, then 50, 310, 30, 330, 10, 350; 31 yd out, slid out
+  along the bearing up to 37 to stay 31 yd from him while he stands settled within 8 yd of his spot: he
+  settles a median 4.3 yd off it, and a hunter under 28.1 yd from his centre can't shoot. Round his live
+  position they fell off the floor after a storm: 28 falls in 18 of 30 25H pulls on `9aed8c1b4`, 5 or 6 of
+  the 14 deaths. A bait keeps its place when another dies (`KeepBaitPlaces`).
+- **Bone Storm**, from the cast: the raid stays on its inside places and three soaks stand 20 yd round his
+  fixed spot, `ICC_LM_STORM_ANCHOR_180/70/290`: every tank on 180, 6 yd from the tank spot, the first two
+  baits on 70 and 290, 11 yd in from their places. Without a bot tank the next ranged takes 180. His melee
+  reach is 23.08 yd, so from a soak melee still hit him; from the 34 yd anchors before, with the raid on a
+  stack 17 yd off his spot, they reached him 32% of a storm at 25H, 23% at 25N. Melee go to the places
+  round his fixed spot (he stands a median 4.3 yd off it at the cast); ranged and healers within 5 yd of
+  it stay put and cast.
+  - He charges one of the two farthest (10: the farthest). From a soak the others are 32.8 and 37.6 yd
+    off, 26.6 once a dodge moved one, so nobody else may stand over 11 yd from his spot.
+  - His cross passes the raid at 7 yd or more; under 65 degrees it falls under dodge reach. His path
+    between 70 and 290 passes 6.8 yd from the spot: at 10 he runs mostly that one.
+  - The model (hits measured within 4%): 5.0k a hit on the raid at 25H against 2.9k before, 5.5k at 10H.
+- Nobody chases him: the storm hold blocks reach melee and spell.
 
-Stands round him use his settled position (still 500 ms) and hold while he stays within 3 yd of where
-they latched; otherwise reach follows him. Tank stands (`tank`, `pull`, `round`, `offtank`) keep
+Inside places use his settled position (still 500 ms) and hold while he stays within 3 yd of where
+they latched; otherwise reach follows him. A place whose ground is over 3 yd off its height is refused:
+the bot holds no stand. Tank stands (`tank`, `pull`, `round`, `offtank`) keep
 attacks only (`icc lm tank stand hold`): reach melee walked tanks toward him, off the stack and off a
 pull. They
 also walk through Coldflame: with a patch within 6 yd of the stand, a tank walks to the clear point
@@ -106,8 +115,9 @@ at the raid run along the pull walk. A tank's walk to its stand breaks a cast pi
 Souls channel carried into the engage held an off-tank at the door for 13 s. A bot on a spike holds
 no stand, an anchor excepted, nor does anyone while he evades home after a wipe.
 
-Navprobed `--nav 0x09` (settled Z 41.4-42.4): every named spot, the stack ring, the bait ring and inner
-slots for him up to 6 yd off his spot, 10 yd round each anchor, and the pull points from each anchor.
+Navprobed `--nav 0x09` (settled Z 41.4-42.4): the boss and tank spot, rings of 18, 20, 21 and 22 yd round
+his spot on 24 headings with sight to it, the 31 yd ring but for 140 to 240 degrees, and the inner slots
+for him up to 6 yd off his spot.
 The floor ends near x −427.5, inside his boundary: rings round the tank spot (8-18 yd, 72 headings)
 settle on it out to 12 yd, while from 13 yd at 160-200° (wider farther out) the ground settles at
 z −138 to −151 under a navmesh poly reaching up to 4 yd past the edge. Derived spots also run
@@ -115,11 +125,9 @@ z −138 to −151 under a navmesh poly reaching up to 4 yd past the edge. Deriv
 off the floor.
 
 **Line of sight**, navprobe `los` with him on his spot and 3, 6 and 8 yd off it in 16 directions: clear
-for tank spot to him, every inner slot (1 to 20 bots) to him and the tank spot, every bait slot to him,
-the tank spot and the inner arc, the stack ring and stack centre to each anchor, and each anchor to the
-tank spot and the other anchors. All ten bait slots are also on the floor (settled Z 41-43) with him
-anywhere on a 2 yd grid out to 10.5 yd; the walled headings past them sit −100° and +120° from the
-bearing away from the tank spot. Gameobject collision isn't modelled.
+for tank spot to him and every inner slot (1 to 20 bots) to him and the tank spot. 31 yd from any point
+of a 2 yd grid out to 10.5 yd round his spot, bearings −80° to 100° in steps of 20° are on the floor
+(settled Z 41-43), which takes in the baits' 31 to 37 yd. Gameobject collision isn't modelled.
 
 ## Targeting
 
@@ -129,8 +137,8 @@ spike up, one holding a healer (by spec for a human) goes first, as a healer on 
 take the nearest within 10 yd unless it is within 8 yd of the main tank, a healer's before any other;
 ranged split by guid over the healers' spikes, else over those no melee reaches, else over all.
 Otherwise him. In a storm (cast included) only
-spikes within 10 yd (melee) or 28 yd (ranged) of the bot count: a heroic spike on an anchor is 32+ yd
-from the stack and nobody walks his lanes for it (it waits for healers or the storm's end). Spikes come
+spikes within 10 yd (melee, and within 11 yd of his spot) or 28 yd (ranged) of the bot count, so ranged
+shoot a soak's spike from inside. Spikes come
 from Impaled members' vehicle, no sweep. `icc lm targeting` holds the generic pickers while it picks. Once per
 instance a bot's saved rti of cross or star goes back to skull for the icon-led fights after him; only
 once, so a player's later order sticks.
@@ -173,7 +181,14 @@ pull had him chase the main tank 22 yd off his spot as Bone Slice resumed (iccn2
 A walk stood still 500 ms after `MoveTo` took it is cleared, so
 the next skips the 5 s duplicate-move refusal; counting refused retries as issued kept a teleported
 rogue `locked` on a patch for 5 s. A raid stand never walks into or across one; a tank stand crosses
-them ([Layout](#layout)). The anchor a charge aims at leaves before he lands.
+them ([Layout](#layout)). The soak a charge aims at leaves before he lands.
+
+**In a storm** (`GetLmStormRing`) a soak dodges to a spot 18.5 to 22.5 yd from his fixed spot, the 5.5 yd
+clearance tried first, else farther out, never inward: about 8 yd west from 70 and 290, north or south from
+180. A charge follows it there, and 93 of 121 charges beside an anchor on `9aed8c1b4` followed such a dodge,
+up to 11 yd nearer the raid. East of 70 or 290 his next cross would run through the raid, and the band
+leaves it out. Anyone else dodges to within 11 yd of the spot.
+
 `avoid aoe` is blocked while live.
 
 ## Defensives
@@ -194,8 +209,9 @@ victim on every swing.
   Shield Block and Taunt were unusable. Bear tanks shift within 1.5 s on their own, and forcing it
   would undo a druid tank's caster form for Rebirth.
 - **Raid cover**: Bone Storm (ticks in [Mechanics](#mechanics)) is physical and unreduced by armor,
-  and the guides keep one raid cooldown running through it. `DealLmStormCover` (the tick) splits the
-  storm from its second tick into 6 s windows of three ticks (25: five, 10: three) and deals each, 1.5 s
+  and the guides keep one raid cooldown running through it. **Its first tick lands with the aura**, 12.2k at
+  25H on everybody inside him, so a Divine Sacrifice is dealt in the cast, 1.5 s before (`DealLanding`), and
+  takes the first window below. `DealLmStormCover` (the tick) splits the storm from its second tick into 6 s windows of three ticks (25: five, 10: three) and deals each, 1.5 s
   before it, to one holder in this order: Divine Sacrifice (a paladin with Divine Guardian at 50%+
   health), Divine Hymn, Tranquility, Aura Mastery (a paladin holding its own Frost Resistance Aura, for
   the Coldflame crossing the storm). Each is dealt once a storm, and only one of Divine Hymn and
@@ -204,7 +220,9 @@ victim on every swing.
   windows go bare, since the raid's health falls as the storm runs. The holder casts within 4 s of its
   window's start (`icc lm storm cover`); the class cover nodes are held while he is out of `normal`.
   Anti-Magic Zone is never dealt: it absorbs spells only. Cooldowns: Divine Sacrifice and Aura Mastery
-  2 min, Divine Hymn and Tranquility 8 min, storms 90-95 s apart.
+  2 min, Divine Hymn and Tranquility 8 min, storms 90-95 s apart, so every storm needs its own paladin with
+  Divine Guardian: A and C have two (tank and healer), **B one, so its second storm lands bare**. Healers
+  need no order for the cast: 4 of 1,371 non-tanks were under 80% as a storm landed, all on spikes.
 - **Avenging Wrath**: a healer paladin bot casts it once the storm aura lands (`icc lm storm wrath`),
   so its 20 s cover the windows the rotation leaves bare. The class strategy never cast it in a storm
   on its own.
@@ -238,10 +256,8 @@ None.
 ## Known gaps
 
 - Humans hold no duty and count toward nothing: a human far out draws his charges.
-- A heroic spike on an anchor holder is 34 yd from the stack, past a stack bot's reach, so nobody
-  shoots it in the storm: that player lives on the healers until it ends.
-- The first Bone Storm tick lands as the aura does (69076 has `SPELL_ATTR5_EXTRA_INITIAL_PERIOD`),
-  ahead of every cover window, which starts at the second tick.
+- The first Bone Storm tick lands as the aura does (69076 has `SPELL_ATTR5_EXTRA_INITIAL_PERIOD`); no
+  personal save counts it, and in B's second storm no cover does.
 - The personal save counts only his current charge, not the next: `--guide`'s personal line and the
   deaths in a storm say whether it fires too early or too late.
 - Each cover kind goes out once a storm, so the sheet's second Divine Sacrifice or Aura Mastery from
@@ -254,7 +270,7 @@ None.
 
 25N: no Bone Slice on a non-tank; no Coldflame tick inside him; baits dodge (`--dodges` mostly `move`,
 few `tight`, `cross` or `none`); every storm's anchors on their stands (`--storms`), charges ending on
-them and the first on 60 or 300; spikes dying before the second tick; a tank button in every Bone Slice
+them; spikes dying before the second tick; a tank button in every Bone Slice
 window (`--defensives`); `--guide` PASS on every line it can grade. 25H: the same with spikes through
 storms.
 
@@ -287,7 +303,7 @@ four builds before).
 
 **Open**, 10H ranked on `42a171ef9`, then 25H on `6e1e78f04`:
 
-1. 10H Bone Spikes: 113k health against six damage dealers, and all three 10-man ranged are baits, so
+1. 10H Bone Spikes: 113k health against six damage dealers, and all three 10-man ranged baited then, so
    a bait's spike gets only the other two while melee stay on him ([Targeting](#targeting)). Bait
    spikes lasted a median 11.0 s (96 of 117 over 8 s; 10N 5.0 s, 25H 6.1 s), inner ones 5.4 s (25H
    2.6 s); pinned bots die to Impaled, or to Bone Storm they can't leave. Who takes a
@@ -333,13 +349,16 @@ tank dead to shared swings at 1:37), Coldflame 3 in 2, Bone Storm 2 in 2. On `34
 and 9, 8, 10): 25N Bone Slice 1; 25H Bone Slice 63, 55 in the icch20 and icch8 B wipes (items 4 and
 8), Bone Storm 8, Impaled 5, Coldflame 3.
 
-**Next pulls should show** every `--guide` line passing in every pull it applies to; `--recentre`
-with no engage phase `off` over a few seconds; no main tank `wait` while the off-tank is `held` (5
-of the 12 non-tank hits outside the wipes on `347e9b710`, all icch7's). Failed there, of 60: back
-on spot 9 (item 8; icch20 and icch26 engages), personal saves 8 (storms that
-offered none), stack inside 8 (bots walking in to him after a storm, or flung by a charge, 1-4 ticks
-each), slice clear 6, slice shared 2 (the wipes), Deterrence 1. 10H, if run: `--brake` with no swing at
-a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
+On `9aed8c1b4` 59 of 60 pulls were clean (25H 30 of 30, median 3:12, 14 deaths; 25N 29 and one reset, 3:08,
+4 deaths). An engage still leaves him over 8 yd off his spot as Bone Slice opens in 32 of 60 pulls (B 18 of
+20), but for 5.0 s at most; after a storm in 3 of 108 phases.
+
+**Next pulls should show** (`--pace`, against `9aed8c1b4`, 25H / 25N): melee in his reach 80% of a storm (32%
+/ 23%), the median kill 6 s shorter, at most 0.2 deaths a storm (0); a Divine Sacrifice up as each storm
+lands but B's second, few bots under 35% then; no bot under the floor (28 falls / 12); two outside (8) and
+less walking between storms (2,698 / 2,193 yd) with Coldflame ticks on tanks at 4.9 / 1.5 a pull or fewer;
+no `set behind` on inside bots (98 / 64). 10H, if run: `--brake` with no swing at a non-tank while every
+tank lives (39 on `42a171ef9`, 8 killed).
 
 ## What a trace answers
 
@@ -347,8 +366,8 @@ a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 |---|---|---|
 | `lm.phase` | per bot | `normal`, `stormcast`, `bonestorm` |
 | `lm.duty` | roster | 1 main tank, 2 off-tank, 3 inside, 4 bait, 0 lost |
-| `lm.anchor` | roster | 1 at 180 (every tank), 2 at 60, 3 at 300 |
-| `lm.stand` | per bot | `tank`, `pull`, `round` (the main tank walking round him), `offtank`, `inner`, `bait`, `anchor`, `stack`, `none` |
+| `lm.anchor` | roster | 1 at 180 (every tank), 2 at 70, 3 at 290; 60 and 300 in a trace with a `stack` stand |
+| `lm.stand` | per bot | `tank`, `pull`, `round` (the main tank walking round him), `offtank`, `inner` (in a storm too), `bait`, `anchor`, `none`; older traces `stack` |
 | `lm.spike` | per bot | `skull`, `healer`, `melee`, `far`, `spread`, `boss`, `brake` (nothing: the brake holds it off him) |
 | `lm.brake` | per damage dealer bot | `1` held off him by the threat brake, `0` free |
 | `lm.dodge` | per bot | `move N`, `tight`, `cross`, `hold`, `none`, `locked`, `stunned`, `clear` |
@@ -363,6 +382,10 @@ a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 
 - `--phases` (ends with the Berserk margin), `--duties`, `--storms`, `--spikes`, `--dodges`, `--cheats`.
 - `--impaled`: Impaled spans, healers apart.
+- `--pace`: per storm, melee's time within his reach off a spike, bots without an anchor over 11 yd from his
+  spot, the cover up and the lowest health as it lands; bots under the floor (height under 40.5), bots
+  outside at 0:30, yards walked between storms, in them and in the 10 s after, `set behind` moves of
+  inside bots.
 - `--defensives`: a window opens 10 s into every `normal` phase; the casts are the `cast` rows.
 - `--covers`: deals from `lm.cover` or `icc.cover`, and casts.
 - `--slices` (also `--summary`): swings at a tank with the other tank past 5 yd, the victim's
@@ -382,7 +405,7 @@ a non-tank while every tank lives (39 on `42a171ef9`, 8 killed).
 - `--guide`: one line per video guide tactic, the measured value, PASS, FAIL or `n/a`, and the rule;
   kept out of `--summary`. Heroism takes the main tank's sample nearer its spot either side of the
   cast; Deterrence counts only a soak he came within 10 yd of with it off cooldown and the hunter off
-  a spike; storm covers skip a storm with none that the pull ended in, or with every cover cast in the
+  a spike; storm covers name the one up as the storm lands and grade the gaps after it, and skip a storm with none that the pull ended in, or with every cover cast in the
   pull on cooldown (Divine Sacrifice, Aura Mastery 2 min, Divine Hymn, Tranquility 8 min), unless the
   pull cast none; a personal save counts the offered pick cast, or any save of the bot's own on itself
   (`unoffered`: a class save or healthstone) from 3 s before the storm to 2 s after it fell low (user's

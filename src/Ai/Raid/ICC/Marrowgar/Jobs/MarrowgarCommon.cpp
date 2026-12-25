@@ -37,12 +37,15 @@ Position Offset(Position const& origin, float angle, float distance)
                     origin.GetPositionY() + distance * std::sin(angle), origin.GetPositionZ());
 }
 
-Position BaitSlot(Position const& from, size_t index)
+Position BaitSlot(Position const& him, size_t index)
 {
-    int32 const rank = static_cast<int32>(index);
-    int32 const steps = (rank % 2 ? 1 : -1) * ((rank + 1) / 2);
-    float const bearing = ICC_LM_TANK_SPOT.GetAngle(&ICC_LM_BOSS_SPOT) + steps * LM_BAIT_SPACING_DEG * DEG;
-    return Offset(from, bearing, LM_BAIT_RADIUS);
+    float const bearing = LM_BAIT_BEARINGS_DEG[index % LM_BAIT_BEARINGS_DEG.size()] * DEG;
+    float const dx = him.GetPositionX() - ICC_LM_BOSS_SPOT.GetPositionX();
+    float const dy = him.GetPositionY() - ICC_LM_BOSS_SPOT.GetPositionY();
+    float const along = dx * std::cos(bearing) + dy * std::sin(bearing);
+    float const across = dy * std::cos(bearing) - dx * std::sin(bearing);
+    float const reach = std::sqrt(std::max(LM_BAIT_RADIUS * LM_BAIT_RADIUS - across * across, 0.0f));
+    return Offset(ICC_LM_BOSS_SPOT, bearing, std::clamp(along + reach, LM_BAIT_RADIUS, LM_BAIT_FARTHEST));
 }
 
 int32 IndexOf(std::vector<ObjectGuid> const& guids, ObjectGuid guid)

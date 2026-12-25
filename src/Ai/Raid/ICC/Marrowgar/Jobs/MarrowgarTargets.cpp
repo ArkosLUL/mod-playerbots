@@ -226,7 +226,7 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
 
     Map* map = bot->GetMap();
     bool const storm = !state->spikes.empty() && ReadPhase(boss) != IccLmPhase::Normal;
-    float const stormReach = PlayerbotAI::IsRanged(bot) ? LM_STORM_RANGED_REACH : LM_MELEE_SPIKE_REACH;
+    float const stormReach = PlayerbotAI::IsRanged(bot) ? LM_RANGED_SPIKE_REACH : LM_MELEE_SPIKE_REACH;
     std::vector<Creature*> spikes;
     std::vector<Creature*> farSpikes;
     std::vector<Creature*> healerSpikes;
@@ -254,6 +254,7 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
         for (Creature* spike : spikes)
         {
             if (bot->GetExactDist2d(spike) > LM_MELEE_SPIKE_REACH ||
+                (storm && spike->GetExactDist2d(ICC_LM_BOSS_SPOT) > LM_STORM_INSIDE) ||
                 (mainTank && spike->GetExactDist2d(mainTank) <= LM_SLICE_KEEPOUT))
                 continue;
 

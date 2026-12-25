@@ -4,7 +4,9 @@
     lord_marrowgar.py <file>            every section
     lord_marrowgar.py <file> --phases   lm.phase: each Bone Storm cast and storm, from the first bot to note it
     lord_marrowgar.py <file> --duties   who tanked, stacked, stood inside him and baited Coldflame
-    lord_marrowgar.py <file> --storms   each storm's anchors, and who stood on an anchor or the stack
+    lord_marrowgar.py <file> --storms   each storm's anchors, and who stood on an anchor or inside
+    lord_marrowgar.py <file> --pace     melee time in his reach and the raid's health as each storm lands,
+                                        bots under the floor, bots outside, yards walked, set behind moves
     lord_marrowgar.py <file> --spikes   the spike rule each bot followed
     lord_marrowgar.py <file> --impaled  how long healers and everyone else stayed on a spike
     lord_marrowgar.py <file> --dodges   the Coldflame dodge branches each bot took
@@ -28,8 +30,12 @@ What the generic views miss here:
 
 - **`lm.duty` and `lm.anchor` are the roster, rebuilt once a second while he is in progress.** A value
   is the duty number (1 main tank, 2 off-tank, 3 inside him, 4 Coldflame bait) or the anchor slot (1 for
-  180 degrees round the storm stack, every tank's, 2 and 3 for 60 and 300); `0` is a bot that lost it,
-  dead or gone.
+  180 degrees round his spot, every tank's, 2 and 3 for 70 and 290, 60 and 300 in a trace
+  with a `stack` stand); `0` is a bot that lost it, dead or gone.
+- **`--pace` counts a melee bot inside as in his reach within 23.08 yd of his centre**, his combat reach
+  plus a player's, off a spike. "Off the inside" are samples of a bot without an anchor over 11 yd from
+  his spot from 3 s into a storm on, where he may charge it. The lowest health as a storm lands is each
+  bot's lowest sample in its first 1.5 s. Under the floor is a height under 40.5: the room lies at 42.
 - **`lm.stand` is the stand a bot holds, `none` while it holds none.** A melee or caster on a spike
   holds none, so reach can walk it; so does everyone while he walks between stands.
 - **`lm.spike` is the rule that picked, not what was hit.** `skull` a player's mark, `healer` a spike
@@ -48,7 +54,8 @@ What the generic views miss here:
   a main tank or off-tank was offered then: a cast name, `covered` once one runs, `none` with nothing
   ready, `idle` outside a window. The casts themselves are the `cast` rows.
 - **`lm.cover` is the deal, not the cast**: one holder for one 6 s window of three Bone Storm ticks,
-  written 1.5 s before it and erased (`0`) when the next window is dealt or the storm ends. Each of
+  written 1.5 s before it and erased (`0`) when the next window is dealt or the storm ends. The first
+  deal, a Divine Sacrifice, is made in the storm's cast for the tick that lands with it. Each of
   Divine Sacrifice, Divine Hymn, Tranquility and Aura Mastery is dealt at most once a storm, the late
   windows first when there are fewer ready than windows. Traces before it carry `icc.cover`, the
   shared threshold deal; `--covers` reads both.
@@ -58,7 +65,8 @@ What the generic views miss here:
 - **`--guide` grades the pull against the video guide**, one line per tactic, `n/a` when the pull
   never met the tactic's condition. A Bone Storm tick a hunter deflects under Deterrence leaves no
   `dmg` row, so its line counts the ticks that still landed, and only for a soak he came within
-  10 yd of with Deterrence off cooldown and the hunter off a spike. Storm covers skip a storm with
+  10 yd of with Deterrence off cooldown and the hunter off a spike. Storm covers name the cover up as
+  the storm lands and grade the gaps from the next one on. They skip a storm with
   none that the pull ended in, or with every cover cast in the pull on cooldown, unless the pull cast
   none. Heroism reads the main tank from the samples either side of the cast, as it walks in.
   A personal save counts once the bot casts what `icc.personal` offered it, or casts one of its own on
@@ -168,10 +176,9 @@ DEATH_LEAD_MS = 4000
 PHASE_DEATH_SPAN_MS = 25000
 DUTIES = {"1": "main tank", "2": "off-tank", "3": "inside", "4": "bait"}
 DUTY_BAIT = "4"
-ANCHOR_SLOTS = {"1": "180", "2": "60", "3": "300"}
-STORM_STANDS = ("anchor", "stack")
+ANCHOR_SLOTS = {"1": "180", "2": "70", "3": "290"}
+STORM_STANDS = ("anchor", "inner", "stack")
 DIFFICULTIES = {0: "10N", 1: "25N", 2: "10H", 3: "25H"}
-RAID_25 = frozenset({1, 3})
 PASS, FAIL, NONE = "PASS", "FAIL", "n/a"
 LUSTS = frozenset({"Heroism", "Bloodlust"})
 LUST_EARLIEST_MS = 5000
@@ -208,7 +215,17 @@ SLICE_SHARED = 0.9
 STACK_REACH = 8.0
 RECENTRE_LIMIT = 8.0
 SPIKE_MEDIAN_MS = 8000
-BAIT_COUNTS = {True: (6, 8), False: (3, 3)}
+BAITS = 2
+MELEE_REACH = 23.08
+STORM_SETTLE_MS = 3000
+LANDING_MS = 1500
+LANDING_LOW_PCT = 35.0
+FLOOR_Z = 40.5
+FLOOR_GAP_MS = 2000
+AFTER_STORM_MS = 10000
+OUTSIDE_AT_MS = 30000
+SET_BEHIND = "set behind"
+SACRIFICES = frozenset({"Divine Sacrifice", "Divine Guardian"})
 
 
 def pull_end(trace: Trace) -> int:
@@ -616,7 +633,121 @@ def show_storms(trace: Trace) -> None:
         stood = storm_stands(trace, start, stop)
         print(f"  {index}  {clock(start)} for {clock(stop - start)}  anchors {drawn}")
         for stand in STORM_STANDS:
-            print(f"       on the {stand}: {names(trace, stood.get(stand, ()))}")
+            if stand in stood:
+                print(f"       on the {stand}: {names(trace, stood[stand])}")
+
+
+class StormPace(NamedTuple):
+    start: int
+    seen: int
+    reached: int
+    outside: set[int]
+    covers: list[tuple[int, str]]
+    low: dict[int, float]
+
+
+class Pace(NamedTuple):
+    storms: list[StormPace]
+    falls: list[tuple[int, int, int]]
+    baits: set[int]
+    walked: dict[str, float]
+    behind: int
+
+
+def falls(living: dict[int, list[tuple]]) -> list[tuple[int, int, int]]:
+    """`(guid, first, last)` per time a living bot was under the floor, episodes under 2 s apart merged."""
+    out: list[tuple[int, int, int]] = []
+    for guid, rows in living.items():
+        last = None
+        for when, _, _, z, _ in rows:
+            if when <= 0 or z >= FLOOR_Z:
+                continue
+            if last is not None and when - last <= FLOOR_GAP_MS:
+                out[-1] = (guid, out[-1][1], when)
+            else:
+                out.append((guid, when, when))
+            last = when
+    return sorted(out, key=lambda row: row[1])
+
+
+def pace(trace: Trace) -> Pace | None:
+    boss = boss_of(trace)
+    if boss is None:
+        return None
+    roster = roster_guids(trace) - trace.humans
+    him = Samples(trace, {boss})
+    rows = track(trace, roster, cols=("t", "x", "y", "z", "hp"))
+    living = {guid: [row for row in mine_rows if row[4] > 0] for guid, mine_rows in rows.items()}
+    duty = holder_spans(trace, DUTY, pull_end(trace))
+    spiked = impaled(trace)
+    casts = casts_named(trace, RAID_COVERS)
+
+    out = []
+    for start, stop in storms(trace):
+        anchored = holders_at(trace, ANCHOR, start).keys()
+        seen = reached = 0
+        outside = set()
+        low = {}
+        for guid, mine_rows in living.items():
+            for when, x, y, _, hp in mine_rows:
+                if not start <= when < stop:
+                    continue
+                if when <= start + LANDING_MS and hp < low.get(guid, 101.0):
+                    low[guid] = hp
+                if guid in anchored or holds(spiked, guid, when):
+                    continue
+                if when >= start + STORM_SETTLE_MS and dist2((x, y), BOSS_SPOT) > radius("LM_STORM_INSIDE"):
+                    outside.add(guid)
+                at = him.at(boss, when)
+                if at and trace.role(guid) == "melee":
+                    seen += 1
+                    reached += dist2((x, y), at[1:3]) <= MELEE_REACH
+        up = [(when, name) for when, _, name in casts
+              if when <= start and start < when + COVER_RUNS_MS.get(name, 0)]
+        out.append(StormPace(start, seen, reached, outside, up, low))
+
+    walked = collections.Counter()
+    for value, start, stop in phase_steps(trace):
+        after = start > OUTSIDE_AT_MS
+        for mine_rows in living.values():
+            for here, there in zip(mine_rows, mine_rows[1:]):
+                if not start <= here[0] < stop or there[0] - here[0] > STILL_GAP_MS * 2:
+                    continue
+                kind = "storm" if value != NORMAL else \
+                    "after" if after and here[0] < start + AFTER_STORM_MS else "between"
+                walked[kind] += dist2(here[1:3], there[1:3])
+    behind = sum(1 for rec in trace.of("move") if rec.get("by") == SET_BEHIND and rec.get("ok", 1)
+                 and value_at(duty.get(rec.get("g"), []), rec["t"]) == "3")
+    baits = {guid for guid, value in holders_at(trace, DUTY, OUTSIDE_AT_MS).items() if value == DUTY_BAIT}
+    return Pace(out, falls(living), baits, dict(walked), behind)
+
+
+def show_pace(trace: Trace) -> None:
+    print("PACE")
+    if not mine(trace):
+        return
+    row = pace(trace)
+    if row is None:
+        print("  no boss in this pull")
+        return
+    for index, storm in enumerate(row.storms, 1):
+        share = f"{storm.reached / storm.seen:.0%}" if storm.seen else "?"
+        print(f"  storm {index} {clock(storm.start)}  melee in his reach {share} of it; off the inside: "
+              f"{names(trace, storm.outside)}")
+        covers = ", ".join(f"{name} {(when - storm.start) / 1000:+.1f}s" for when, name in storm.covers) or "none"
+        under = [guid for guid, hp in storm.low.items() if hp < LANDING_LOW_PCT]
+        lowest = min(storm.low.values(), default=None)
+        print(f"    as it lands  up: {covers}; lowest bot {'?' if lowest is None else f'{lowest:.0f}%'}, "
+              f"{len(under)} under {LANDING_LOW_PCT:g}%")
+    spent = sum(last - first for _, first, last in row.falls)
+    print(f"  under the floor {len(row.falls)} time(s), {seconds(spent)}" + (": " + ", ".join(
+        f"{trace.name(guid)} {clock(first)}" for guid, first, _ in row.falls[:AWAY_LIMIT]) if row.falls else ""))
+    walked = {kind: row.walked.get(kind, 0.0) for kind in ("between", "storm", "after")}
+    print(f"  outside {len(row.baits)}: {names(trace, row.baits)}")
+    print(f"  walked {sum(walked.values()):.0f} yd by all: {walked['between']:.0f} between storms, "
+          f"{walked['storm']:.0f} in them and their casts, {walked['after']:.0f} in the "
+          f"{AFTER_STORM_MS // 1000} s after")
+    print(f"  set behind moved inside bots {row.behind} time(s)")
 
 
 def show_spikes(trace: Trace) -> None:
@@ -986,10 +1117,10 @@ def guide_stack(trace: Trace) -> GuideLine:
 
 
 def guide_baits(trace: Trace) -> GuideLine:
-    low, high = BAIT_COUNTS[trace.header.get("diff") in RAID_25]
-    rule = f"{low}-{high} baits at range" if low != high else f"{low} baits at range"
+    rule = f"{BAITS} baits at range (user's call), more only for further hunters"
     count = sum(1 for value in holders_at(trace, DUTY, LUST_EARLIEST_MS).values() if value == DUTY_BAIT)
-    return GuideLine("baits at range", str(count), verdict(low <= count <= high), rule)
+    hunters = sum(1 for guid in holders_at(trace, DUTY, LUST_EARLIEST_MS) if roster_classes(trace).get(guid) == HUNTER)
+    return GuideLine("baits at range", str(count), verdict(count == max(BAITS, hunters)), rule)
 
 
 def guide_frost(trace: Trace) -> GuideLine:
@@ -1027,7 +1158,7 @@ def guide_healer_spikes(trace: Trace) -> GuideLine:
 
 
 def guide_soaks(trace: Trace) -> GuideLine:
-    rule = "the 60 and 300 anchors go to hunters, as many as the raid has alive, up to two"
+    rule = "the 70 and 290 anchors go to hunters, as many as the raid has alive, up to two"
     spans = storms(trace)
     if not spans:
         return GuideLine("hunter soaks", "no Bone Storm", NONE, rule)
@@ -1104,8 +1235,8 @@ def cover_ready(trace: Trace, casts: list[tuple[int, int, str]], start: int, sto
 
 
 def guide_covers(trace: Trace) -> GuideLine:
-    rule = (f"each storm casts a raid cooldown and keeps one running from the first to its end, no gap over "
-            f"{seconds(COVER_GAP_MS)}; a storm with none is skipped when the pull ended in it or every cover cast "
+    rule = (f"each storm casts a raid cooldown and keeps one running from the first after its landing to its end, "
+            f"no gap over {seconds(COVER_GAP_MS)}; a storm with none is skipped when the pull ended in it or every cover cast "
             f"in the pull was still on cooldown, unless none was cast at all")
     spans = storms(trace)
     if not spans:
@@ -1116,18 +1247,22 @@ def guide_covers(trace: Trace) -> GuideLine:
     ok = True
     graded = 0
     for index, (start, stop) in enumerate(spans, 1):
+        landing = any(start - COVER_LEAD_MS <= when <= start and name in SACRIFICES for when, _, name in casts)
+        first = "up as it lands, " if landing else ""
         runs = sorted((max(when, start), min(when + COVER_RUNS_MS.get(name, 0), stop)) for when, _, name in casts
-                      if start - COVER_LEAD_MS <= when <= stop)
+                      if (start if landing else start - COVER_LEAD_MS) < when <= stop)
         runs = [(low, high) for low, high in runs if high > low]
+        later = [cast for cast in casts if not landing or cast[2] not in SACRIFICES]
+        graded += landing
         if not runs and casts and stop >= end:
-            parts.append(f"{index}: none, the pull ended in it")
+            parts.append(f"{index}: {first}none, the pull ended in it")
             continue
-        if not runs and casts and not cover_ready(trace, casts, start, stop):
-            parts.append(f"{index}: none, nothing ready")
+        if not runs and casts and not cover_ready(trace, later, start, stop):
+            parts.append(f"{index}: {first}none, nothing ready")
             continue
-        graded += 1
+        graded += not landing
         if not runs:
-            parts.append(f"{index}: none")
+            parts.append(f"{index}: {first}none")
             ok = False
             continue
         covered = gap = 0
@@ -1138,7 +1273,7 @@ def guide_covers(trace: Trace) -> GuideLine:
             reach = max(reach, high)
         gap = max(gap, stop - reach)
         ok = ok and gap <= COVER_GAP_MS
-        parts.append(f"{index}: {len(runs)} cast, {seconds(covered)} of {seconds(stop - start)} from "
+        parts.append(f"{index}: {first}{len(runs)} cast, {seconds(covered)} of {seconds(stop - start)} from "
                      f"+{seconds(runs[0][0] - start)}")
     return GuideLine("storm covers", "; ".join(parts), verdict(ok) if graded else NONE, rule)
 
@@ -1266,7 +1401,9 @@ def show_cheats(trace: Trace) -> None:
 SECTIONS = (
     ("phases", "lm.phase: each Bone Storm cast and storm, from the first bot to note it", show_phases),
     ("duties", "who tanked, stacked, stood inside him and baited Coldflame", show_duties),
-    ("storms", "each storm's anchors, and who stood on an anchor or the stack", show_storms),
+    ("storms", "each storm's anchors, and who stood on an anchor or inside", show_storms),
+    ("pace", "melee time in his reach and the raid's health as each storm lands, bots under the floor, bots "
+             "outside, yards walked, set behind moves", show_pace),
     ("spikes", "the spike rule each bot followed", show_spikes),
     ("impaled", "how long healers and everyone else stayed on a spike", show_impaled),
     ("dodges", "the Coldflame dodge branches each bot took", show_dodges),

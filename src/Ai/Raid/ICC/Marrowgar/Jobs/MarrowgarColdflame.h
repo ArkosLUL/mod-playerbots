@@ -13,11 +13,19 @@
 
 namespace IccMarrowgar
 {
+struct DodgeRing
+{
+    float nearest = 0.0f;
+    float farthest = 0.0f;
+    bool soak = false;
+};
+
 void ScanColdflame(LmState& state, Creature* boss, uint32 now);
 void GetLmColdflame(PlayerbotAI* botAI, std::vector<Position>& circles);
 bool IsLmInColdflame(PlayerbotAI* botAI);
 char const* FindLmDodgeSpot(Player* bot, std::vector<Position> const& circles, Position const* preferNear,
-                            Position const* leash, Position& spot);
+                            Position const* leash, DodgeRing const* ring, Position& spot);
+bool GetLmStormRing(PlayerbotAI* botAI, DodgeRing& ring);
 }
 
 #endif
