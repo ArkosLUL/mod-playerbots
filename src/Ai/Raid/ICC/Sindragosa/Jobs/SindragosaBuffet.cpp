@@ -14,6 +14,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Spell.h"
+#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -23,8 +24,7 @@ namespace IccSindragosa
 {
 namespace
 {
-constexpr int32 TICK_SAME_MS = 1000;
-constexpr int32 TICK_UNSEEN_MS = 600;
+constexpr int32 TICK_SAME_MS = BUFFET_TICK_MS / 2;
 constexpr uint32 LATE_CUT_STACKS = 3;
 constexpr int32 LATE_CUT_LEAST_MS = 300;
 
@@ -52,28 +52,26 @@ bool StepDue(SgBotState const& bs, uint32 now)
 }
 }
 
-void UpdateBuffetTick(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now)
+void UpdateBuffetTick(SgState& st, Creature* boss, uint32 now)
 {
-    if (st.phase != IccSindragosaPhaseId::Last || !boss->IsInCombat())
+    bool const last = st.phase == IccSindragosaPhaseId::Last && boss->IsInCombat();
+    Aura const* buffet = last ? boss->GetAura(SPELL_SG_MYSTIC_BUFFET_PULSE) : nullptr;
+    AuraEffect const* pulse = buffet ? buffet->GetEffect(EFFECT_0) : nullptr;
+    if (!pulse)
     {
         st.tickMs = 0;
         return;
     }
 
-    uint32 seen = 0;
-    for (Player* member : members)
-        if (Aura const* buffet = BuffetOf(member, boss))
-            if (uint32 const hit = HitMs(buffet, now); !seen || static_cast<int32>(hit - seen) > 0)
-                seen = hit;
-
-    if (seen && (!st.tickMs || static_cast<int32>(seen - st.tickMs) > TICK_SAME_MS))
-        st.tickMs = seen;
-    else if (st.tickMs && static_cast<int32>(now - st.tickMs) > BUFFET_TICK_MS + TICK_UNSEEN_MS)
-        st.tickMs += BUFFET_TICK_MS;
-    else
+    uint32 const tickMs = now + static_cast<uint32>(pulse->GetPeriodicTimer()) - BUFFET_TICK_MS;
+    int32 const later = static_cast<int32>(tickMs - st.tickMs);
+    if (st.tickMs && later >= 0 && later <= TICK_SAME_MS)
         return;
 
-    st.tick = st.tick.Get() + 1;
+    if (st.tickMs && later > 0)
+        st.tick = st.tick.Get() + 1;
+
+    st.tickMs = tickMs;
 }
 
 int32 NextTickMs(SgState const& st, uint32 now) { return static_cast<int32>(st.tickMs - now) + BUFFET_TICK_MS; }

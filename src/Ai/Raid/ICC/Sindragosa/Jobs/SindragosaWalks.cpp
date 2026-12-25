@@ -107,6 +107,8 @@ constexpr float LEAP_TOMB_KEEP = 5.0f;
 constexpr float BOMB_HIDE_MARGIN_MS = 1000.0f;
 constexpr float BOMB_HIDE_KEEP = 0.75f;
 constexpr int32 HIDE_WALK_LEAD_MS = 2000;
+constexpr float HIDE_REPICK = 0.5f;
+constexpr float HIDE_REPICK_MOVING = 2.0f;
 constexpr float HIDE_STEP_IN = 1.0f;
 constexpr uint8 HIDE_STEPS_IN = 2;
 constexpr float BLOCK_KEEP = 2.5f;
@@ -1052,13 +1054,19 @@ Position const& LastHome(SgState const& st, SgBotState const& bs, Player* bot)
     return PlayerbotAI::IsRanged(bot) ? RangedStand(st) : MeleeStand(st);
 }
 
+bool MovedFrom(Creature* boss, Position const& her)
+{
+    return boss->GetExactDist2d(her) > (boss->isMoving() ? HIDE_REPICK_MOVING : HIDE_REPICK);
+}
+
 bool FindTickSpot(SgState const& st, SgBotState& bs, Player* bot, Creature* boss, TombInfo const& tomb)
 {
-    if (bs.tickTomb == tomb.guid && bs.tickSpotMs == st.tickMs)
+    if (bs.tickTomb == tomb.guid && bs.tickSpotFor == st.tick.Get() && !MovedFrom(boss, bs.tickHer))
         return bs.tickSpotValid;
 
     bs.tickTomb = tomb.guid;
-    bs.tickSpotMs = st.tickMs;
+    bs.tickSpotFor = st.tick.Get();
+    bs.tickHer = boss->GetPosition();
     bs.tickSpotValid = LastHide(st, bs, bot, boss, tomb, false, bs.tickSpot);
     if (IsHealer(bot) && bs.holderSide)
     {
@@ -1097,6 +1105,13 @@ void UpdateBuffetHide(SgState const& st, SgBotState& bs, Player* bot, Creature* 
 
     if (!can)
         return;
+
+    if (bs.buffetTomb && tomb && MovedFrom(boss, bs.buffetHer))
+    {
+        bs.buffetHer = boss->GetPosition();
+        if (SeenByHer(bot, boss, bs.buffetSpot) && FindTickSpot(st, bs, bot, boss, *tomb))
+            bs.buffetSpot = bs.tickSpot;
+    }
 
     bool const passed = bs.buffetTomb && TickPassed(st, bs.hideTickMs);
     if (bs.buffetTomb && !passed)
@@ -1138,6 +1153,9 @@ void UpdateBuffetHide(SgState const& st, SgBotState& bs, Player* bot, Creature* 
         bs.stepMs = now + wait;
         return;
     }
+
+    if (!passed)
+        bs.buffetHer = bs.tickHer;
 
     bs.buffetTomb = tomb->guid;
     bs.buffetSpot = spot;
