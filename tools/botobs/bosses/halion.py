@@ -358,10 +358,9 @@ def stray_rows(trace: Trace) -> list[dict]:
             elif when - away_since >= SETTLED_FOR_MS:
                 settled = away_since - offs[0][0]
                 break
-        mine = {PHYSICAL: ("1", "3"), TWILIGHT: ("2", "3")}[realm]
         rows.append({"realm": realm, "away": away, "of": offs[-1][0] - offs[0][0], "settled": settled,
                      "farthest": max(off for _, off in offs),
-                     "led": sum(1 for value, _, _ in led if value in mine)})
+                     "led": sum(1 for value, _, _ in led if value in DRAGON_PHASES[realm])})
     return rows
 
 
@@ -992,10 +991,11 @@ def guide_heroism(trace: Trace):
         return None, "no phase three"
     realms = Realms(trace)
     sides = sorted({realms.at(guid, when) for when, guid in casts})
-    shamans = [guid for guid in roster_guids(trace) if trace.classes.get(guid) == SHAMAN]
+    fallen = {death.get("g") for death in combat_deaths(trace) if death["t"] <= third}
+    shamans = [guid for guid in roster_guids(trace) if trace.classes.get(guid) == SHAMAN and guid not in fallen]
     if not shamans:
-        return None, "no shaman"
-    return len(sides) >= min(len(shamans), 2), f"{len(shamans)} shaman(s), cast in: {', '.join(sides) or 'no realm'}"
+        return None, "no living shaman"
+    return len(sides) >= min(len(shamans), 2), f"{len(shamans)} living shaman(s), cast in: {', '.join(sides) or 'no realm'}"
 
 
 def guide_adds(trace: Trace):

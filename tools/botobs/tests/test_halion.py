@@ -314,6 +314,10 @@ class HalionReader(unittest.TestCase):
         self.assertRegex(text, r"carriers +FAIL +2 carriers, 1 late, blasts caught 1")
         self.assertRegex(text, r"adds +FAIL")
 
+    def test_heroism_is_asked_of_living_shamans_only(self):
+        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}):
+            self.assertEqual(halion.guide_heroism(self.trace), (True, "1 living shaman(s), cast in: physical"))
+
     def test_a_job_that_ends_is_no_second_job(self):
         text = printed(halion.show_covers, self.trace)
         self.assertIn("raid covers: 1\n", text)

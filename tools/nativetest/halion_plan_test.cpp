@@ -352,7 +352,7 @@ struct ClumpRun
     float walking = 0.0f;
     float broken = 0.0f;
     float cleaved = 0.0f;
-    float idleWalk = 0.0f;
+    float tankGap = 100.0f;
 };
 
 struct Clumper
@@ -436,6 +436,7 @@ ClumpRun RunVolleyWithTheClump(uint32_t arms, float bearing, float start, float 
         float const wanted = TankBearingAtStart(cutter, volley, dragon, from, EARLY);
         clump = ClumpBearing(cutter, volley, dragon, wanted, clump, rules);
         bool const firing = Fires(beams, 0.0f);
+        run.tankGap = std::min(run.tankGap, firing ? BeamGap(cutter, tank, 0.0f) : run.tankGap);
         for (std::size_t i = 0; i < crew.size(); ++i)
         {
             Clumper& member = crew[i];
@@ -462,11 +463,7 @@ ClumpRun RunVolleyWithTheClump(uint32_t arms, float bearing, float start, float 
             bool const cleaved = off <= QUARTER && Distance(member.at, tank) <= CLEAVE;
             run.cleaved += cleaved ? STEP / static_cast<float>(crew.size()) : 0.0f;
             if (!firing)
-            {
-                run.idleWalk +=
-                    member.castLeft <= 0.0f && !member.parked ? STEP / static_cast<float>(crew.size()) : 0.0f;
                 continue;
-            }
 
             run.worstGap = std::min(run.worstGap, BeamGap(cutter, member.at, 0.0f));
             run.nearestFace = std::min(run.nearestFace, off);
@@ -502,6 +499,7 @@ void TheClumpStaysBetweenTheBeams()
                         total.walking += run.walking / 36.0f;
                         total.broken += run.broken / 36.0f;
                         total.cleaved += run.cleaved;
+                        total.tankGap = std::min(total.tankGap, run.tankGap);
                     }
 
                     CHECK(total.worstGap > 3.2f);
@@ -510,6 +508,7 @@ void TheClumpStaysBetweenTheBeams()
                     CHECK(total.walking < 0.5f);
                     CHECK(total.broken < 0.5f);
                     CHECK(total.cleaved == 0.0f);
+                    CHECK(total.tankGap > 4.0f);
                 }
 }
 
@@ -525,6 +524,7 @@ void TheClumpHoldsWithTheDragonOffHome()
                                                                RATE, lag, 0.0f, dragon);
                     CHECK(run.worstGap > 2.5f);
                     CHECK(run.cleaved == 0.0f);
+                    CHECK(run.tankGap > 4.0f);
                 }
 }
 

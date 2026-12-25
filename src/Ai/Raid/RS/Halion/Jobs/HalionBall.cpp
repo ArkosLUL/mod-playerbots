@@ -115,7 +115,8 @@ void FollowDragon(HalionState& state, Player* bot, uint32 now)
         Restamp(state);
     }
 
-    if (dragon.homing.leads && Distance(dragon.homing.to, BallCentre(state)) < LEAD_APART)
+    if (dragon.homing.leads && !MeteorPending(state, now) &&
+        Distance(dragon.homing.to, BallCentre(state)) < LEAD_APART)
         FlipFlank(state);
 
     Player* victim = PlayerOf(bot, dragon.victim);

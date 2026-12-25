@@ -65,8 +65,8 @@ back:
 - **Only with time for it**: inside, a lead must end before the tank's walk for the next volley. Without
   the time, or off home by less, the tank stands still, so that he rests where he is.
 - **The raid stands for the dragon at home** during a lead, else for the place he last rested, never for
-  one on the run. The ball changes flank when the lead spot is within 14 yd of it, and turns after his
-  facing only when his victim has stood still for 5 s.
+  one on the run. The ball changes flank when the lead spot is within 14 yd of it, never while a meteor
+  falls, and turns after his facing only when his victim has stood still for 5 s.
 - A bot tank only: a human tank's dragon is followed, not steered.
 
 ## Outside
@@ -109,13 +109,13 @@ back:
   tank goes. No beam comes for 21 s.
 - **Tank** 16 yd out (14 to 19). From 4 s before a volley, once an orb gap has him in its middle, he
   walks with it until the beams end. **Right after a volley he goes to where that next walk will start**
-  (`TankWaitBearing`), the nearer way: leaving it to the last 4 s turns the dragon 30° and more just
-  before the volley, his mouth across the clump.
+  (`TankWaitBearing`), the nearer way: the clump stands for that place already, so until he is there it
+  stands in the dragon's mouth. For a human tank the clump follows where he stands until 4 s before.
 - **Clump** on the dragon's left flank, 90° from the tank's bearing: melee 14.5 to 19.5 yd out, ranged
   and healers 19.5 to 24.5, hunters 27.5. It stands and casts while its gap holds, and moves on in short
   steps. On heroic it stands in the gap beside the tank's. Its gap is chosen from where the tank **will**
   stand when the beams start; chosen from where he stands now, members end up in the wrong gap. In
-  simulation it stays 2.5 yd or more off every beam with the dragon up to 5 yd from home, and nobody
+  simulation it stays 2.5 yd or more off every beam with the dragon up to 4 yd from home, and nobody
   stands in the Cleave between volleys.
 - **A volley is never called late.** A breath can hold one back 2 s, and the next then follows in 27, so
   it is timed from when that one was due (`NextShot`). In simulation beams 2 s after the call miss the
@@ -203,7 +203,7 @@ No cheat is left, not even a gated one.
 
 ## What a trace answers
 
-`tools/botobs/bosses/halion.py`; `--summary` prints clock, phases, cones, adds and deaths, `--guide` grades
+`tools/botobs/bosses/halion.py`; `--summary` prints clock, cones, adds and deaths, `--guide` grades
 the settled tactics until half the raid is dead.
 
 | Question | Section | Keys |
@@ -244,5 +244,6 @@ Baseline (25N, `0cbe79887`, one pull per design, three more spoiled by a server 
 wipes with 31-33 deaths; closest 34% (A), 26% (B), 49% (C); phase two after 1:18-1:42, phase three after
 2:38-3:30. Deaths over all six: Cleave 100, his swings 44, Dark Breath 22, Dusk Shroud 12, Consumption
 patches 4, a beam 1. Between volleys 26 twilight Cleaves reached the clump although a tank held him (59
-deaths), 25 of them after his facing had turned 30° or more. He was dragged up to 21 yd off home outside
-and 39 inside.
+deaths): the clump already stood for the next volley, 14-52° off his mouth where 90° is planned, and the
+tank still had 30° or more to walk in all but one. He was dragged up to 21 yd off home outside and 39
+inside.

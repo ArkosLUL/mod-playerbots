@@ -95,9 +95,12 @@ void PlaceTank(HalionState& state, Player* bot, uint32 now)
     Player* tank = PlayerOf(bot, dragon.victim);
     if (dragon.homing.leads)
         clump.tankBearing = Bearing(HALION_HOME, dragon.homing.to);
-    else if (IsTankPlayer(tank) && !HoldsByPlan(state, tank) && Distance(At(tank), clump.dragon) >= TANK_IN_FRONT)
-        clump.tankBearing = Bearing(clump.dragon, At(tank));
-    else
+    else if (IsTankPlayer(tank) && !HoldsByPlan(state, tank))
+    {
+        if (Distance(At(tank), clump.dragon) >= TANK_IN_FRONT)
+            clump.tankBearing = Bearing(clump.dragon, At(tank));
+    }
+    else if (!holder || IsDutyBot(holder))
         clump.tankBearing = RsHalionPlan::TankWaitBearing(CutterNow(state, now), volley, clump.dragon,
                                                           clump.tankBearing, TANK_OUT, TANK_EARLY);
 }

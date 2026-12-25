@@ -87,16 +87,19 @@ B (33): Cleave at 0:09, twilight tank 3:30, breath killed 9 at 3:35, the outside
 
 **Causes and fixes**
 
-1. *The twilight tank walks round the dragon in the last 4 s before a volley.* He stood where the last volley had left
-   him, then walked up to 90° to the next gap, so the mouth swept over the clump, which is placed for the end of the walk.
-   Over the six traces 26 twilight Cleaves hit others between volleys with a tank on him, 25 with the facing 30° or more
-   off, 59 deaths. Now he goes there right after a volley, the nearer way (`TankWaitBearing`), and the clump is placed
-   for that. In simulation members spent up to 6.7 s in the Cleave with the old timing, none with the new.
+1. *The clump moves for the next volley up to 16 s before the twilight tank does.* It is placed for where he will stand
+   when the beams start, but he stayed where the last volley had left him until 4 s before the next. Meanwhile it stood
+   14-52° off the dragon's mouth, 90° planned. Over the six traces 26 twilight Cleaves hit others between volleys with a
+   tank on him, 59 deaths; in 25 he still had 30° or more to walk. The dragon himself had hardly turned: under 25° in the
+   6 s before in all but two. Now the tank goes there right after a volley, the nearer way (`TankWaitBearing`), and the
+   clump is placed for that. In simulation members spent up to 6.7 s in the Cleave with the old timing, none with the
+   new.
 2. *The dragon off home.* The pull from 35 yd east left Halion moving for 11, 11 and 22 s while the ball followed him: Cleaves
    at 0:09, 0:10 and 0:28. Inside, the same pull-back dragged Twilight Halion up to 39 yd away (A, 1:24-1:57). The old
    rule sent the tank 20 yd past home from 3 yd off, just far enough for the dragon to run after him. Now one lead with
    a stop as he passes home (`SteerHome`, `HalionHoming.cpp`, node `rs halion halt`), ball and clump placed for home
-   meanwhile. In simulation at rest within 4 yd after 4.8-7.2 s from the pull's 35 yd.
+   meanwhile. In simulation at rest within 4 yd after 4.8-7.2 s from the pull's 35 yd. A lead moves the ball to the
+   other flank only while no meteor falls, or it would undo the dodge.
 3. *No external at the entry.* The portal opens and the tank is in 0.4 s later (A 1:19.2, 1:19.6), the external
    was only allowed in between. Now 2 s before 75%, HoTs 6 s, his healers 1 s after him.
 4. *Carriers.* A held it 24.8 and 30 s, B 22.2 s: hunters, who can't cure themselves, on a slot out of every
