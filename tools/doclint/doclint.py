@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks what the docs say against the tree they describe.
 
-    doclint.py [path ...]       default: CLAUDE.md, docs/ without docs/plans, and upstream's agent docs
+    doclint.py [path ...]       default: CLAUDE.md, .claude/rules, docs/ without docs/plans, upstream's agent docs
     doclint.py --warnings       also print findings the base revision already had
     doclint.py --base REV       revision a change is compared with (default: HEAD)
     doclint.py --message FILE   check a commit message instead
@@ -29,6 +29,8 @@ from cpptext import Finding, strip_comments  # noqa: E402
 REPO = pathlib.Path(__file__).resolve().parents[2]
 UPSTREAM = ("AGENTS.md", ".agents/", ".github/", "apps/", "README.md")
 SKIPPED = ("docs/plans/",)
+RULES = ".claude/rules/"
+RULE_LIMIT = 8000
 CODE_DIRS = ("src", "tools", "conf", "data/sql/playerbots", "apps")
 CODE_SUFFIXES = {".h", ".hpp", ".cpp", ".py", ".sh", ".dist", ".sql", ".yml", ".lua", ".toc", ".json"}
 OUTSIDE_SUFFIXES = (".h", ".cpp", ".lua", ".py", ".dist", "CMakeLists.txt")
@@ -36,6 +38,7 @@ OUTSIDE_SUFFIXES = (".h", ".cpp", ".lua", ".py", ".dist", "CMakeLists.txt")
 FOREIGN = {"MouselookStart", "MouselookStop", "MoveViewRightStart", "MoveViewRightStop", "LocalSubnet",
            "OWNER_THREAD_ID", "PULL_REQUEST_TEMPLATE"}
 
+RE_SCOPE = re.compile(r"\A---\n(?:.*\n)*?paths:.*\n(?:.*\n)*?---\n")
 RE_FENCE = re.compile(r"^\s*(```|~~~)")
 RE_LINK = re.compile(r"(?<!!)\[(?:[^\]\[]|\[[^\]]*\])*\]\(([^()\s]+(?:\([^()]*\))?)\)")
 RE_HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*$")
@@ -183,7 +186,7 @@ def code_names(doc: Doc):
         if any(RE_GONE.search(lines.get(near, "")) for near in (number - 1, number, number + 1)):
             continue
         for span in RE_CODE.findall(line):
-            if RE_CHAIN.match(span) and not RE_OPTION.match(span):
+            if RE_CHAIN.match(span) and not RE_OPTION.match(span) and not span.endswith(".env"):
                 for name in RE_NAME.findall(span):
                     if RE_CODE_NAME.fullmatch(name):
                         yield number, name
@@ -259,10 +262,22 @@ def check_constants(doc: Doc) -> list[Finding]:
     return out
 
 
+def check_rule(doc: Doc) -> list[Finding]:
+    if not doc.rel.startswith(RULES):
+        return []
+    out = []
+    if not RE_SCOPE.match(doc.text):
+        out.append(Finding("rule-scope", doc.rel, 1, "no `paths:` header, so it loads into every session"))
+    if len(doc.text) > RULE_LIMIT:
+        out.append(Finding("rule-size", doc.rel, 1, f"longer than {RULE_LIMIT} characters, about 2,000 tokens, "
+                                                        "and it loads with every file under its paths"))
+    return out
+
+
 def run(docs: list[Doc]) -> list[Finding]:
     out = check_names(docs)
     for doc in docs:
-        out += check_links(doc) + check_options(doc) + check_constants(doc)
+        out += check_links(doc) + check_options(doc) + check_constants(doc) + check_rule(doc)
     return out
 
 
@@ -286,7 +301,7 @@ def tracked(paths: list[pathlib.Path]) -> list[str]:
     if paths:
         rels = [path.resolve().relative_to(REPO).as_posix() for path in paths]
     else:
-        rels = ["CLAUDE.md", "docs", *UPSTREAM]
+        rels = ["CLAUDE.md", "docs", RULES, *UPSTREAM]
     listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z", "--cached", "--others", "--exclude-standard",
                              "--", *rels], capture_output=True, text=True, encoding="utf-8").stdout.split("\0")
     return sorted({rel for rel in listed if rel.endswith(".md") and not rel.startswith(SKIPPED)

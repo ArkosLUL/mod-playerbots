@@ -102,7 +102,7 @@ class Names(Tree):
         self.assertEqual(self.checks("`IceTombMultiplier` was\ndeleted: it never ran."), [])
 
     def test_patterns_and_commands_are_no_names(self):
-        self.assertEqual(self.checks("`SPELL_ICE_*` `python IceThing.py --all` `<IceName>`"), [])
+        self.assertEqual(self.checks("`SPELL_ICE_*` `python IceThing.py --all` `<IceName>` `IceSettings.env`"), [])
 
     def test_core_and_sibling_names(self):
         core = self.root / "src" / "server" / "Unit.h"
@@ -175,6 +175,20 @@ class NewOnly(Tree):
         code, out = self.lint("--warnings")
         self.assertEqual(code, 0)
         self.assertIn("GoneThing", out)
+
+
+class Rules(Tree):
+    HEAD = '---\npaths:\n  - "src/Ai/Raid/**"\n---\n'
+
+    def test_rule_without_paths(self):
+        self.assertEqual(self.checks("# Raid\n\npaths: none\n", ".claude/rules/raid.md"), ["rule-scope"])
+
+    def test_rule_too_long(self):
+        self.assertEqual(self.checks(self.HEAD + "word " * 1700, ".claude/rules/raid.md"), ["rule-size"])
+
+    def test_good_rule_and_long_doc(self):
+        self.assertEqual(self.checks(self.HEAD + "word " * 1500, ".claude/rules/raid.md"), [])
+        self.assertEqual(self.checks("word " * 1700, "docs/a.md"), [])
 
 
 class Message(unittest.TestCase):
