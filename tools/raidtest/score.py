@@ -29,6 +29,11 @@ RACE_MIN_MS = 60_000
 LAST_PACE_MS = 60_000
 PACE_LIMIT_MS = 3_600_000
 WALKERS = ("melee", "ranged", "heal")
+WALK_COSTLY = 0.05
+GAIN_SHARE = 0.05
+GAIN_LEFT = 3.0
+GAIN_SPEED = 0.03
+ROUNDS_WITHOUT_GAIN = 2
 RULES_SHOWN = 5
 TARGETS = pathlib.Path(__file__).with_name("targets.json")
 
@@ -306,6 +311,116 @@ def walk_lines(pulls: list[TraceFacts]) -> list[str]:
     return lines
 
 
+@dataclass(frozen=True)
+class Step:
+    """What a boss needs next: `pull` more, `fix` what the bots do not do, work out `positions` or new `tactics`, or
+    `done`."""
+    name: str
+    why: str
+
+
+def builds_of(pulls: Pulls) -> list[Pulls]:
+    """The pulls by build, newest first, without the builds that had too few to compare."""
+    builds: dict[datetime.datetime, Pulls] = collections.defaultdict(list)
+    for pool, facts in pulls:
+        if facts.built:
+            builds[facts.built].append((pool, facts))
+    return [builds[built] for built in sorted(builds, reverse=True) if len(builds[built]) >= FIRST_PULLS]
+
+
+def left_at_the_end(boss: str, pulls: Pulls) -> float:
+    """The boss's median health in percent where the pulls that failed collapsed; 0 when none did."""
+    return middle(race.left for _, facts in pulls if not meets_done_rule(boss, facts) and (race := race_of(facts))) or 0.0
+
+
+def without_gain(boss: str, pulls: Pulls, better) -> bool:
+    """Whether each of the last ROUNDS_WITHOUT_GAIN builds did no better than the one before it."""
+    builds = builds_of(pulls)[:ROUNDS_WITHOUT_GAIN + 1]
+    return len(builds) > ROUNDS_WITHOUT_GAIN and not any(
+        better(boss, new, old) for new, old in zip(builds, builds[1:], strict=False))
+
+
+def clears_better(boss: str, new: Pulls, old: Pulls) -> bool:
+    share_of = [sum(meets_done_rule(boss, facts) for _, facts in pulls) / len(pulls) for pulls in (new, old)]
+    return (share_of[0] >= share_of[1] + GAIN_SHARE or
+            share_of[0] >= share_of[1] and left_at_the_end(boss, new) <= left_at_the_end(boss, old) - GAIN_LEFT)
+
+
+def kills_faster(boss: str, new: Pulls, old: Pulls) -> bool:
+    kill = [middle(facts.duration_ms for _, facts in pulls if facts.outcome == "kill") for pulls in (new, old)]
+    return None not in kill and kill[0] <= kill[1] * (1 - GAIN_SPEED)
+
+
+def too_slow(design: Design, boss: str, diff: str) -> str | None:
+    """Why the design's failed pulls could not have won before the Berserk, at the better of its two paces."""
+    berserk = target_ms("berserk_s", boss, diff)
+    races = [race for facts in design.pulls if not meets_done_rule(boss, facts) and (race := race_of(facts))]
+    paces = [middle(race.whole_pace_ms for race in races), middle(race.last_pace_ms for race in races)]
+    known = [pace for pace in paces if pace is not None]
+    if not berserk or not known or min(known) <= berserk:
+        return None
+    return f"{design.name}'s kill would come at {minutes(min(known))} at best, past the Berserk at {minutes(berserk)}"
+
+
+def walk_step(pulls: Pulls) -> Step | None:
+    """A layout to work out, where walks nobody needed cost a role enough of its casting time."""
+    read = [facts.walking for _, facts in pulls if facts.walking and facts.walking["areas"]]
+    lost = {}
+    for role in WALKERS:
+        mine = [pull["roles"][role] for pull in read if role in pull["roles"]]
+        lost[role] = share(sum(part["lost"] for part in mine), sum(part["alive"] for part in mine))
+    role = max(lost, key=lost.get)
+    if lost[role] < WALK_COSTLY:
+        return None
+    rule = next(row["rule"] for row in rule_rows(read) if row["role"] == role)
+    return Step("positions", f"walks nobody needed cost the {'healers' if role == 'heal' else role} {lost[role]:.0%} of "
+                             f"their time, most of it in `{cell(rule)}`")
+
+
+def next_steps(designs: list[Design], boss: str, diff: str, pulls: Pulls, earlier: Pulls = ()) -> list[Step]:
+    """What to do next and, after it, what else is worth doing."""
+    if {design.name for design in designs} != set(COMPOSITIONS) or \
+            any(len(design.pulls) < FIRST_PULLS for design in designs):
+        return [Step("pull", f"fewer than {FIRST_PULLS} valid pulls in a design")]
+    short = [design for design in designs if design.passed < clean_needed(len(design.pulls))]
+    settled = all(len(design.pulls) >= STABLE_PULLS for design in designs)
+    one_off = len(short) == 1 and short[0].passed == clean_needed(len(short[0].pulls)) - 1
+    if not settled and (not short or one_off):
+        return [Step("pull", f"{FIRST_PULLS} more a design on this build")]
+    walks = walk_step(pulls)
+    history = [*pulls, *earlier]
+    if short:
+        worst = weakest(designs)
+        slow = too_slow(worst, boss, diff)
+        fix = Step("fix", f"{worst.name}: {main_problem(worst, designs, boss, diff)}")
+        if slow:
+            steps = [Step("tactics", slow), walks, fix]
+        elif without_gain(boss, history, clears_better):
+            steps = [Step("tactics", f"{ROUNDS_WITHOUT_GAIN} rounds in a row without a gain in clears or in the boss's "
+                                     "health at the collapse"), walks, fix]
+        else:
+            steps = [fix, walks]
+        return [step for step in steps if step]
+    aim = target_ms("kill_s", boss, diff)
+    slowest = max(designs, key=lambda design: design.kill_ms or 0)
+    if aim and (slowest.kill_ms or 0) <= aim:
+        return [Step("done", f"every design is stable and the slowest, {slowest.name}, kills in "
+                             f"{minutes(slowest.kill_ms)}, target {minutes(aim)}")]
+    if not aim and without_gain(boss, history, kills_faster):
+        return [Step("done", f"stable, and {ROUNDS_WITHOUT_GAIN} rounds in a row saved under {GAIN_SPEED:.0%}")]
+    loss = slowest.largest_loss
+    faster = Step("tactics", f"kill faster: {slowest.name} needs {minutes(slowest.kill_ms)}"
+                             + (f", target {minutes(aim)}" if aim else "")
+                             + (f"; its largest loss of damage is {loss_text(slowest, loss)}" if loss else ""))
+    return [walks, faster] if walks and loss == "walking" else [step for step in (faster, walks) if step]
+
+
+def step_text(steps: list[Step]) -> str:
+    first, *others = steps
+    text = f"**Next step: `{first.name}`** ({first.why})."
+    return text + "".join(f" Then `{step.name}` ({step.why})." for step in others)
+
+
 def race_lines(designs: list[Design], boss: str, diff: str) -> list[str]:
     berserk = target_ms("berserk_s", boss, diff)
     lines = []
@@ -326,7 +441,7 @@ def race_lines(designs: list[Design], boss: str, diff: str) -> list[str]:
     return lines
 
 
-def render_scoreboard(boss: str, diff: str, pulls: Pulls, out: TextIO) -> None:
+def render_scoreboard(boss: str, diff: str, pulls: Pulls, out: TextIO, earlier: Pulls | None = None) -> None:
     print("\n## Scoreboard\n", file=out)
     designs = designs_of(boss, pulls)
     if not designs:
@@ -336,6 +451,8 @@ def render_scoreboard(boss: str, diff: str, pulls: Pulls, out: TextIO) -> None:
     print(f"**Weakest design: {worst.name}, {worst.passed} of {len(worst.pulls)}.** Main problem: "
           f"{main_problem(worst, designs, boss, diff)}.\n", file=out)
     print(f"{stage(designs)}\n", file=out)
+    if earlier is not None:
+        print(f"{step_text(next_steps(designs, boss, diff, pulls, earlier))}\n", file=out)
     design_table(designs, boss, diff, out)
     race = race_lines(designs, boss, diff)
     if race:

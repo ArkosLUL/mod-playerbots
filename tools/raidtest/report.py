@@ -320,7 +320,10 @@ def score_line(state: State) -> str:
 
 
 def section_scoreboard(state: State, out: TextIO) -> None:
-    render_scoreboard(state.boss, state.diff, newest_build_pulls(state), out)
+    pulls = newest_build_pulls(state)
+    counted = {facts.path for _, facts in pulls}
+    render_scoreboard(state.boss, state.diff, pulls, out,
+                      [(pool, facts) for pool, facts in state.history if facts.path not in counted])
     reader = boss_reader(state.boss)
     if reader and "\ndef show_guide(" in reader.read_text(encoding="utf-8"):
         print("\nWhat each failed guide check cost: `python tools/raidtest/checks.py <this report>`, once the "

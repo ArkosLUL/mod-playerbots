@@ -328,7 +328,7 @@ pulls, designs never pooled:
 - the weakest design (fewest pulls meeting the done rule, then slowest
   kills) and its main problem: too slow for the Berserk, or the mechanic
   behind most of its failed pulls' first six deaths;
-- what the two bars ask for next;
+- what the two bars ask for next, and the [next step](#the-next-step);
 - per design: clears, median kill time, time left before the Berserk, gap
   to the target kill time, largest loss of damage;
 - the race, for a design short of the rule: the boss's health at the sixth
@@ -359,6 +359,22 @@ window. A cost is measured where the reader has `check_costs(trace)`,
 damage lost per check (`sindragosa.py` has one); other checks only compare
 clear rate and kill time between the pulls that failed and held them, a lead
 and not a cost. Never call an unmeasured check harmless.
+
+### The next step
+
+`score.py` names it from the newest builds, with its reason, and what else is
+worth doing after it. The orchestrator does the first one:
+
+| Step | When | Who |
+|---|---|---|
+| `pull` | under 10 valid pulls in a design; every design at 8 of 10, or one alone at 7 | the runner: 10 more a design, same build |
+| `fix` | a design further short | a lane: analyst, builder, reviewer |
+| `positions` | walks nobody needed cost a role 5% of its time | a lane: `raid-positions` plans, then builder, reviewer |
+| `tactics` | short, and the failed pulls' kill would come after the Berserk at the better of their two paces, or two builds in a row gained neither 5 points of clears nor 3% of boss health; or stable but over the target kill time | a lane: `raid-strategist` plans, then builder, reviewer |
+| `done` | stable, and the slowest design meets the target; without a target, two builds in a row saved under 3% | nobody until the next upstream merge |
+
+It cannot see a cause. When the reason does not explain the failed pulls, ask
+`raidobs-analyst` before starting a lane.
 
 ### Walks
 
@@ -409,9 +425,12 @@ function of his code with its line numbers. Pass it in the prompt instead of
 "read the raid doc": whole source files and docs are most of what fills a
 lane's context. `--boss <slug>` prints the map without pulls.
 
-Positions are the `raid-positions` agent's job (`~/.claude/agents/`): it plans
-them from the page and replays them on recorded pulls before a lane builds
-them.
+**The agents** (`~/.claude/agents/`) load no `CLAUDE.md` or rules, so their own
+file holds every rule they need; a new rule for lanes goes there too.
+`raid-positions` works out where each role stands, `raid-strategist` finds
+tactics in guides, kill videos, the core script and our pulls; both replay
+their plan on recorded pulls and write no code. `raid-builder` builds a round,
+`raid-reviewer` reads it cold.
 
 ### Scripts
 
@@ -499,31 +518,35 @@ One orchestrator session owns the server; lanes do the code.
   done bosses that lack a pull on every pool, extra pulls; longest runs
   first, so a window ends on short fights. The first window after an
   upstream merge runs every done boss; a shared-code change alone never does.
-- **Lanes** run through the Workflow tool with
-  `build-toc-wt/raid-polish-lane.js` (outside the repo; kinds `polish`, `dc`,
-  `strategy`, `research`, `runner`; `agentType: "raid-lane"`, defined in
-  `~/.claude/agents/raid-lane.md`). A polish lane works in
-  `build-toc-wt/rt-polish-<slug>` on `rt/polish-<slug>-r<n>`, branched from
-  Custom each round. Each lane is a lead plus one fresh reviewer who is never
-  shown the lead's report and fixes bugs and minors on the lane branch.
-  A `polish` lane first runs an `Analyze` phase: the `raidobs-analyst` agent
-  (`~/.claude/agents/raidobs-analyst.md`) reads the traces and its report
-  starts the lead, who returns the claims it found wrong as `analystErrors`;
-  the reviewer never sees either. The lane arg `analysis: "off"` skips the
-  phase, `analysis: "<questions>"` adds questions to it and turns it on for
-  the other kinds; without a report the lead reads the traces itself.
-  Each lane writes its commit messages under its own file names in the
-  shared scratchpad. A lane that appends to a polish log the orchestrator
-  also changed conflicts at the file's end: merge Custom into the lane
-  branch and keep both.
+- **A boss's round** runs through the Workflow tool with
+  `build-toc-wt/raid-progression-lane.js` (outside the repo; its head lists
+  the args), in `build-toc-wt/rt-polish-<slug>` on `rt/polish-<slug>-r<n>`,
+  branched from Custom each round. `step` and `why` are the scoreboard's,
+  `page` is `pack.py`'s. The reviewer never sees the analyst's or the
+  builder's report; `analysis: "<questions>"` adds to the analyst's, `"off"`
+  skips it.
+- **A plan is not built** when it found no clear gain, names places without a
+  floor check or meets a ruling: the lane returns it. Run navprobe on the
+  places, put a ruling's cost to the user, then start again with
+  `step: "build"` and `plan: "<path>"`, or drop it. `only: "plan"` always
+  stops there. Tactics the user picked start as a plan file too.
+- **Other lanes** (`dc`, `strategy`, `research`, `runner`) use
+  `build-toc-wt/raid-polish-lane.js` with `agentType: "raid-lane"`: a lead and
+  a fresh reviewer, plus an analyst with `analysis: "<questions>"`. Each lane
+  writes its commit messages under its own file names in the shared
+  scratchpad.
+- **A polish log changed on both sides** conflicts at the file's end: merge
+  Custom into the lane branch and keep both.
 - **Reviews on the user's platform credits:** launch with
-  `review: "platform"`, then, while `build-toc-wt/_reviews/heartbeat` is
+  `review: "platform"` (a boss's round: `review: "off"`, and `kind: "polish"`
+  in the queued args), then, while `build-toc-wt/_reviews/heartbeat` is
   under 30 s old and `outOfCredits` is false, write the lane's args to
   `_reviews/queue/<tag>.json` and wait for `_reviews/done/<tag>.json`;
-  otherwise rerun with `review: "only"`. `build-toc-wt/raid-review-runner.mjs`
-  is started by the user in their own terminal, never from a session (the
-  credits exclude `claude -p` runs an IDE extension started); its key file is
-  never read. A review cost a median $3.37 (p90 $5.14).
+  otherwise rerun with `review: "only"` (a boss's round: `only: "review"`).
+  `build-toc-wt/raid-review-runner.mjs` is started by the user in their own
+  terminal, never from a session (the credits exclude `claude -p` runs an IDE
+  extension started); its key file is never read. A review cost a median
+  $3.37 (p90 $5.14).
 - **Polish log** per boss: a `## State` section (at most 12 KB, rewritten
   each round: fight model, each design's status, open failures ranked, fixes
   with verdicts, rejected ideas, the user's answers, open questions), then
@@ -536,7 +559,9 @@ One orchestrator session owns the server; lanes do the code.
   tunable only when its decision says `(lane may tune)`. Anything else goes
   to the user as a question with a recommendation: a new tactic, a different
   tank, kill or target order, a role or job assignment, a stand moved over
-  5 yd, a change to the raid cooldown or Heroism plan.
+  5 yd, a change to the raid cooldown or Heroism plan. Exception: a plan by
+  `raid-strategist` or `raid-positions` that breaks no ruling is built and
+  tested first, and the user decides on its result whether it stays.
 - **Reports** go to the user in chat, one message per window (results,
   merges, retunes, questions); a boss and difficulty without a kill gives
   its closest pull's boss health. Questions as one numbered batch per full

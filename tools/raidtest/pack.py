@@ -30,6 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 RAIDS = ROOT / "src" / "Ai" / "Raid"
 DOCS = (("raid doc", "docs/raids"), ("polish log", "docs/plans/icc-test-runs/polish"),
         ("facts from the server's data", "docs/plans/icc-test-runs/facts"))
+STEP = re.compile(r"^\*\*Next step: .+$", re.MULTILINE)
 HEADING = re.compile(r"^(#{1,2}) (.+)$")
 DEFINED = re.compile(r"^(?!return\b|namespace\b|using\b|static_assert\b|else\b)[A-Za-z_][\w:<>,*& ]*?[\s*&]((?:\w+::)?\w+)\([^;]*$")
 NODE_METHODS = frozenset({"Execute", "IsActive", "GetValue"})
@@ -107,10 +108,12 @@ def code_of(boss: str, rules: list[str]) -> list[str]:
     return out
 
 
-def page(boss: str, diff: str, pulls: list[tuple], out) -> None:
+def page(boss: str, diff: str, pulls: list[tuple], out, steps: list[str] = ()) -> None:
     print(f"# {boss} {diff}".rstrip(), file=out)
     walking = [facts.walking for _, facts in pulls if facts.walking]
     if pulls:
+        for step in steps:
+            print(f"\n{step}", file=out)
         render_scoreboard(boss, diff, pulls, out)
         print(f"\n{len(pulls)} pulls: {', '.join(facts.path.name for _, facts in pulls)}", file=out)
     if walking:
@@ -142,19 +145,20 @@ def main(argv: list[str]) -> int:
     if args.boss:
         page(canonical_boss(args.boss), "", [], sys.stdout)
         return 0
-    titles, wanted = set(), {}
+    titles, wanted, steps = set(), {}, []
     for report in args.reports:
         text = report.read_text(encoding="utf-8")
         title = TITLE.search(text)
         titles.add(title.groups() if title else None)
         wanted |= {trace: pool for pool, trace in pulls_in(text)}
+        steps += STEP.findall(text)
     if len(titles) != 1 or None in titles:
         print("the reports must be of one boss and difficulty", file=sys.stderr)
         return 2
     with ProcessPoolExecutor(max(1, args.jobs), initializer=low_priority) as pool:
         facts = list(pool.map(read_facts, [args.traces / trace for trace in wanted]))
     out = io.StringIO()
-    page(*titles.pop(), newest_build(list(zip(wanted.values(), facts, strict=True))), out)
+    page(*titles.pop(), newest_build(list(zip(wanted.values(), facts, strict=True))), out, steps)
     print(out.getvalue(), end="")
     return 0
 

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import datetime
 import io
 import json
@@ -17,6 +18,7 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import checks  # noqa: E402
+import pack  # noqa: E402
 import score  # noqa: E402
 import walks  # noqa: E402
 from pools import PullRow  # noqa: E402
@@ -201,6 +203,74 @@ class Walking(unittest.TestCase):
     def test_the_command_lists_every_rule_with_its_reasons(self):
         self.assertIn("| stand | heal | 20 | 10.0 | 100 | 40% | 0% | 0% | 10% | 50% | 0% | 30 | Shadow Trap 40% |",
                       walks.rule_table([walking(30_000)]))
+
+
+class NextStep(unittest.TestCase):
+    def steps(self, pulls: score.Pulls, earlier: score.Pulls = (), boss: str = "sindragosa") -> list[score.Step]:
+        return score.next_steps(score.designs_of(boss, pulls), boss, "25h", pulls, earlier)
+
+    def names(self, *args, **kwargs) -> list[str]:
+        return [step.name for step in self.steps(*args, **kwargs)]
+
+    @staticmethod
+    def older(pulls: score.Pulls, builds: int) -> score.Pulls:
+        return [(pool, dataclasses.replace(facts, built=BUILT - datetime.timedelta(hours=builds)))
+                for pool, facts in pulls]
+
+    @staticmethod
+    def walked(pulls: score.Pulls, lost: int, areas: tuple = ("Defile",)) -> score.Pulls:
+        return [(pool, dataclasses.replace(facts, walking=walking(lost, areas))) for pool, facts in pulls]
+
+    def test_more_pulls_until_they_settle_it(self):
+        self.assertEqual(self.names(tens(10, 9, 10)[:25]), ["pull"])
+        self.assertEqual(self.names(tens(8, 9, 10)), ["pull"])
+        self.assertEqual(self.names(tens(8, 7, 9)), ["pull"])
+
+    def test_a_design_clearly_short_is_fixed_by_its_own_problem(self):
+        steps = self.steps(tens(9, 5, 9))
+        self.assertEqual([step.name for step in steps], ["fix"])
+        self.assertTrue(steps[0].why.startswith("B: deaths, most of all to Frost Breath 73061"))
+
+    def test_a_race_that_cannot_be_won_asks_for_tactics_first(self):
+        slow = [100.0 - step for step in range(31)]
+        lost = [pull("wipe", 300, fell(300), curve=slow) for _ in range(10)]
+        steps = self.steps(raid(lost, lost, lost))
+        self.assertEqual([step.name for step in steps], ["tactics", "fix"])
+        self.assertEqual(steps[0].why, "A's kill would come at 16:40 at best, past the Berserk at 10:00")
+
+    def test_two_rounds_without_a_gain_ask_for_tactics_and_one_does_not(self):
+        now, same = tens(9, 5, 9), tens(9, 5, 9)
+        self.assertEqual(self.names(now, self.older(same, 1)), ["fix"])
+        self.assertEqual(self.names(now, self.older(same, 1) + self.older(same, 2)), ["tactics", "fix"])
+        self.assertEqual(self.names(now, self.older(same, 1) + self.older(tens(3, 3, 3), 2)), ["fix"])
+
+    def test_costly_walks_ask_for_positions_only_where_the_areas_are_known(self):
+        self.assertEqual(self.names(self.walked(tens(9, 5, 9), 60_000)), ["fix", "positions"])
+        self.assertEqual(self.names(self.walked(tens(9, 5, 9), 10_000)), ["fix"])
+        self.assertEqual(self.names(self.walked(tens(9, 5, 9), 60_000, ())), ["fix"])
+
+    def test_a_stable_boss_gets_faster_until_the_target_or_two_small_gains(self):
+        stable = tens(20, 20, 20, pulls=20)
+        self.assertEqual(self.names(stable), ["tactics"])
+        self.assertEqual(self.names(stable, self.older(stable, 1) + self.older(stable, 2)), ["done"])
+        quick = raid(*([pull(seconds=190) for _ in range(20)] for _ in range(3)))
+        self.assertEqual(self.names(quick, boss="val-kyr-twins"), ["done"])
+        self.assertIn("target 3:16", self.steps(stable, boss="val-kyr-twins")[0].why)
+
+    def test_walks_come_first_where_walking_is_the_largest_loss_of_damage(self):
+        stable = self.walked(raid(*([pull(damage=damage(walking=250)) for _ in range(20)] for _ in range(3))), 60_000)
+        self.assertEqual(self.names(stable), ["positions", "tactics"])
+
+    def test_the_scoreboard_prints_it(self):
+        out = io.StringIO()
+        score.render_scoreboard("sindragosa", "25h", tens(9, 5, 9), out, [])
+        self.assertIn("\n**Next step: `fix`** (B: deaths", out.getvalue())
+        self.assertEqual(len(pack.STEP.findall(out.getvalue())), 1)
+
+    def test_a_page_without_the_older_builds_names_no_step(self):
+        out = io.StringIO()
+        score.render_scoreboard("sindragosa", "25h", tens(9, 5, 9), out)
+        self.assertNotIn("Next step", out.getvalue())
 
 
 def read(outcome: str, seconds: int = 300, cost: float | None = None, **verdicts: str) -> checks.Read:
