@@ -17,7 +17,7 @@ namespace IccSindragosa
 {
 constexpr int32 BUFFET_TICK_MS = 6000;
 
-void UpdateBuffetTick(SgState& st, std::vector<Player*> const& members, Creature* boss, uint32 now);
+void UpdateBuffetTick(SgState& st, Creature* boss, uint32 now);
 int32 NextTickMs(SgState const& st, uint32 now);
 bool TickPassed(SgState const& st, uint32 tickMs);
 bool TickCovered(SgState const& st, int32 inMs, uint32 now);

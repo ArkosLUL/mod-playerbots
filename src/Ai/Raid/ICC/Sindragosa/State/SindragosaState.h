@@ -128,11 +128,13 @@ struct SgBotState
 
     ObjectGuid buffetTomb;
     Position buffetSpot;
+    Position buffetHer;
     uint32 hideTickMs = 0;
     uint32 stepMs = 0;
     ObjectGuid tickTomb;
     Position tickSpot;
-    uint32 tickSpotMs = 0;
+    Position tickHer;
+    uint32 tickSpotFor = 0;
     bool tickSpotValid = false;
     bool holderSide = false;
 

@@ -3063,3 +3063,81 @@ the hands; late tombs, 5000 a hand down to 3500 first, then the hands.
 **Reader:** `--light`, also in `--window`; `--window --jobs <n>`. **Code:** Sindragosa's
 `Heals`, `Predict`, `Actions`, `Triggers`, `Definition`. No tank place or run
 touched. **Shared code:** none.
+
+## Round 37 (window 219 on 0cbe79887: rounds 34-36 judged)
+
+**Verdicts**, 25H, 25N in brackets where measured:
+
+- *r36, 423 (Beacon of Light):* on her tank 100% of the ground and 86% of the
+  last phase (100, 95; aim 90, 75), a new holder gets it after 0.6 s, 7.5 casts,
+  98% of his direct heals reach her tank (96). Holds.
+- *r35, 420 (cleaved tomb):* melee on neither 27% (22; aim 28, 26), on her 57%
+  (59), ranged on her 46% (51; aim 39, 47), damage on her 166k (125k; aim 155k,
+  116k), 3 of 105 tombs gone under 3 s before the next (13 of 151), 1 frozen
+  without a beacon (3). Holds.
+- *r34, 414-415:* first tank dead at a median 88 s (back-out 70), sixth player
+  101 s (93), 15 kills (6), healer mana 61%, the lowest 30% at the end (50, 10),
+  a tank dead in one burst in 8 pulls (none; back-out over 8). Holds. Two
+  back-outs fired by the letter:
+  - (i) Backlash on others from her 7% down 18 a pull that gets there (6): free casting under
+    her 5%, the user's 244. Kept, question 2.
+  - (k) from the far shadow 3.6 a pull (2): not its 20.1 yd stop. Of 173 hits
+    above 5%, 1 was on a bot 20.1-20.5 yd off at the last cast; 84 on bots that
+    stepped into hides 19.4-20.0 yd off it, 39 with the carrier on a beacon or
+    Cold run. The hides moved instead.
+
+**Causes and fixes**
+
+- *Bug, the ice block's shield.* 69700 (-99% Frost) went off 92 of 505 25H and
+  101 of 630 25N prisoners, all healers, 0.4-7 s after the tomb formed: a stunned
+  healer's shared `dps assist` runs `Unit::Attack`, which strips the attacker's
+  auras that forbid attacking it. 6 of the 8 prisoners dead to a last-phase Cold
+  were healers without it. No tombed bot gives an attack order now.
+- *Bug, Tricks at the pull.* The holder stands 27 yd from the melee, so both
+  rogues gave Tricks of the Trade to a melee; in the 14 pulls where it was the
+  same one, she turned on the raid at 0:09 in 2 (the two opening wipes). Held off
+  non-tanks for 15 s.
+- *Retune, the swap (357's 8-10 s).* Of 160 swaps 25 picked a tank under 75%
+  with the holder healthier, 15 of them resurrected earlier; 13 died in 15 s (15 of the
+  other 135). It waits up
+  to 8 s after the breath while the free tank is under 75% and the holder is
+  healthier (`sg.swap` `hurt`).
+- *Retune, the tomb break (lane may tune 3-5 s).* Broken a median 6.1-6.3 s
+  before the next: the clock before a beacon is out assumed 20 s between tombs,
+  they come 18-22 s apart. Now 21 s: the breaks replay to 5.4 s, 5 of 88 under 3.
+- *Retune, heroic hides* 21 yd off the far shadow, drawn in along their line, 5 yd
+  behind the tomb at least; not the Cold's. New places, map 631, z 203.38, with her
+  at (4419.19, 2478.31): ranged (4443.30, 2468.57) at the farthest, the holder's
+  healers (4442.75, 2467.32). No tank place or run moved.
+
+**Next window must show** (`--window`, `--guide`; 25H, 25N in brackets):
+
+| | 0cbe79887 | Expected | Back out |
+|---|---|---|---|
+| prisoners that lose 69700 (`ice guard`) | 92 of 505 (101 of 630) | 0 | - |
+| wipes in the first 30 s | 2 | 0 | - |
+| swaps onto a tank picked under 75%, the holder healthier, dead in 15 s | 25 of 160, 13 (0 of 192) | under 12, 6 | holders dead in a wait over 4, or first tank death before 80 s |
+| tomb gone before the next | 5.9 s, 3 of 105 under 3 s (5.7, 13 of 151) | 5.4 s (5) | over a third (a fifth) under 3 s |
+| Backlash on others from the far shadow | 3.6 a pull | 1.8 | no fall, or out of sight at covered casts ranged under 65%, healers 55% (79, 60) |
+
+**Two questions for the user**
+
+1. *May the retribution paladins put Hand of Sacrifice on the tank she is hitting
+   when he drops under 35% health?* Yes, I'd do it. Today only healers are
+   asked for such a spell. In 25H a tank died in 16 of 28 last phases. In 11 of
+   those 16, a retribution paladin stood in range with Hand of Sacrifice ready.
+   The healers' spells would still go first. The cost: the paladin takes 30% of
+   the tank's damage for 12 s.
+2. *Under 5% of her health, may bots with Unchained Magic stop casting shortly
+   before an Icy Grip can come, until the Blistering Cold has landed?* Yes, I'd do
+   it. Today they cast freely under 5% (your decision 244). Icy Grip then pulls
+   the whole raid onto her, and the Backlash of those casts hits everyone there.
+   In 25H this killed 24 players in 5 of 28 last phases, and one of those raids
+   wiped with 3.7% of her health left. The cost: six players cast nothing for
+   10 to 16 s.
+
+**Reader:** `ice guard` new; `383 carrier wait` graded walk-backs a Cold caused
+(29 fails, now 2), `357 swap` missed the breath before the phase (27, now 14); swap
+health in `--last` and `--window`. **Code:** Sindragosa's `Targets`, `Tanks`, `Walks`,
+`Beacons`, `Definition`, `State`. **Shared code:** none; `pitfalls.md` has the
+`Unit::Attack` trap.

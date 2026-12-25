@@ -125,8 +125,7 @@ void DefineSindragosa(EncounterBuilder& e)
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
                 Family::MoveRandom | Family::PetAttack);
     e.Block("icc sindragosa unchained hold", Role::Any, &IsSgUnchainedHeld, Family::Spell,
-            {IccSindragosaFreedomAction::Name, IccSindragosaCoverAction::Name, IccSindragosaBeaconHealAction::Name,
-             IccSindragosaRaidCoverAction::Name});
+            {IccSindragosaFreedomAction::Name, IccSindragosaBeaconHealAction::Name, IccSindragosaRaidCoverAction::Name});
     e.Block("icc sindragosa raid cover hold", Role::Any, &IsSgLive, 0, {"aura mastery", "divine sacrifice"});
     e.Block("icc sindragosa hymn hold", Role::Any, &IsSgHymnSaved, 0, {"divine hymn"});
     e.Block("icc sindragosa light beacon hold", Role::Any, &IsSgLightBeaconHeld, 0,

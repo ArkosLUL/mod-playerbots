@@ -166,6 +166,11 @@ float RaidHealthPct(std::vector<Player*> const& members)
     return count ? sum / static_cast<float>(count) : 100.0f;
 }
 
+bool CoversLowHolder(Player* member)
+{
+    return member->getClass() == CLASS_PALADIN && !IsHealer(member) && !IsTankPlayer(member);
+}
+
 bool Covered(Player* holder)
 {
     return holder->HasAura(SPELL_SG_PAIN_SUPPRESSION) || holder->HasAura(SPELL_SG_GUARDIAN_SPIRIT) ||
@@ -285,17 +290,19 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
         return;
 
     Player* best = nullptr;
-    std::tuple<bool, bool, bool, float> bestKey;
+    std::tuple<bool, bool, bool, bool, float> bestKey;
     for (Player* member : members)
     {
         auto const bs = st.bots.find(member->GetGUID());
         bool const held = bs != st.bots.end() && bs->second.unchainedHeld;
-        if (!IsDutyBot(member) || !IsHealer(member) || IsTombed(member) || (held && !st.coverLow))
+        bool const healer = IsHealer(member);
+        if (!IsDutyBot(member) || (!healer && !(st.coverLow && CoversLowHolder(member))) || IsTombed(member) ||
+            (held && !st.coverLow))
             continue;
 
         float const distance = member->GetExactDist(holder);
-        std::tuple<bool, bool, bool, float> const key(
-            held, st.coverLow && member->IsNonMeleeSpellCast(false),
+        std::tuple<bool, bool, bool, bool, float> const key(
+            !healer, held, st.coverLow && member->IsNonMeleeSpellCast(false),
             st.coverLow && member->getClass() == CLASS_PALADIN, distance);
         if (distance > COVER_RANGE || (best && key >= bestKey) || !member->IsWithinLOSInMap(holder) ||
             !CoverSpell(member, holder))
@@ -418,7 +425,7 @@ Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)
     Creature* boss = nullptr;
     SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
-    if (!st || !IsHealer(bot) || !IsDutyBot(bot))
+    if (!st || (!IsHealer(bot) && !CoversLowHolder(bot)) || !IsDutyBot(bot))
         return nullptr;
 
     SgBotState const* bs = BotOf(*st, bot);
