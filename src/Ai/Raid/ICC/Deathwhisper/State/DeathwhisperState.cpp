@@ -28,4 +28,16 @@ LdwState const* LiveState(PlayerbotAI* botAI)
 }
 
 void LdwNoteIceBlock(Player* bot) { sLdwState.For(bot->GetInstanceId()).iceBlocked.insert(bot->GetGUID()); }
+
+void LdwNoteShadowCleave(Creature* fanatic)
+{
+    if (LdwState* state = sLdwState.Find(fanatic->GetInstanceId()))
+        state->cleaveMs[fanatic->GetGUID()] = getMSTime();
+}
+
+void LdwNoteRedirect(Player* caster, Unit* tank)
+{
+    if (LdwState* state = sLdwState.Find(caster->GetInstanceId()))
+        state->redirectTank[caster->GetGUID()] = tank->GetGUID();
+}
 }

@@ -161,7 +161,8 @@ std::vector<LdwHazard> BuildHazards(PlayerbotAI* botAI)
 
         if (victim == bot)
             hazards.push_back({shade->GetPosition(), LDW_SHADE_TRIGGER, LDW_SHADE_CLEAR, LdwHazardKind::Shade});
-        else if (heroic && victim->IsPlayer() && shade->GetExactDist2d(victim) < LDW_BLAST_IMMINENT)
+        else if (heroic && victim->IsPlayer() && !shade->HasUnitState(UNIT_STATE_ROOT) &&
+                 shade->GetExactDist2d(victim) < LDW_BLAST_IMMINENT)
             hazards.push_back({victim->GetPosition(), blast, blast + LDW_DODGE_MARGIN, LdwHazardKind::Blast});
     }
 

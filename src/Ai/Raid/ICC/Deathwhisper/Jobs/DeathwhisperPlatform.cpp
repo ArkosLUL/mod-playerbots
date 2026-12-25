@@ -32,6 +32,9 @@ constexpr float LDW_PLATFORM_REACH = 30.0f;
 constexpr float LDW_PLATFORM_SHOT_REACH = 35.0f;
 constexpr float LDW_PLATFORM_HEAL_REACH = 35.0f;
 constexpr float LDW_PLATFORM_EYE = 2.0f;
+constexpr float LDW_PLATFORM_FRONT_X = -630.0f;
+constexpr float LDW_PLATFORM_HALF_WIDTH = 13.5f;
+constexpr float LDW_PLATFORM_SHOT_GAP = 5.5f;
 
 using IcecrownHelpers::IsHealer;
 
@@ -84,6 +87,39 @@ bool InReachOfTanks(Player* bot, Position const& spot)
                         });
 }
 
+bool OnPlatform(Player* bot)
+{
+    return bot->GetPositionX() <= LDW_PLATFORM_FRONT_X &&
+           std::fabs(bot->GetPositionY() - LDW_PLATFORM_STAND.GetPositionY()) <= LDW_PLATFORM_HALF_WIDTH;
+}
+
+bool SeesTanks(Player* bot)
+{
+    std::vector<Player*> const members = MembersOnMap(bot);
+    return std::none_of(members.begin(), members.end(), [bot](Player* member)
+                        { return IsTankPlayer(member) && !IsDominated(member) && !bot->IsWithinLOSInMap(member); });
+}
+
+bool WorksFromHere(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (IsHealer(bot))
+        return OnPlatform(bot) && InReachOfTanks(bot, bot->GetPosition()) && SeesTanks(bot);
+
+    LdwState const* state = LiveState(botAI);
+    if (!OnPlatform(bot) && (!state || !state->rush.Get()))
+        return false;
+
+    Unit* target = CurrentTarget(botAI);
+    if (!target)
+        return OnPlatform(bot);
+
+    float const distance = bot->GetExactDist2d(target);
+    bool const tooClose =
+        bot->getClass() == CLASS_HUNTER && distance < bot->GetMeleeRange(target) + LDW_PLATFORM_SHOT_GAP;
+    return !tooClose && distance <= PlatformReach(bot) && bot->IsWithinLOSInMap(target);
+}
+
 bool OwnsPlatform(PlayerbotAI* botAI, Position& spot)
 {
     Player* bot = botAI->GetBot();
@@ -126,7 +162,7 @@ bool LdwHoldsPlatform(PlayerbotAI* botAI)
 bool LdwPlatformWalk(PlayerbotAI* botAI, Position& spot)
 {
     return OwnsPlatform(botAI, spot) && botAI->GetBot()->GetExactDist2d(spot) > LDW_PLATFORM_LEAVE &&
-           PathClear(botAI, spot);
+           !WorksFromHere(botAI) && PathClear(botAI, spot);
 }
 
 Player* LdwFrostTrapHunter(PlayerbotAI* botAI)

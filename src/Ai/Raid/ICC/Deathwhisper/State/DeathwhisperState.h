@@ -88,6 +88,7 @@ struct LdwState
     bool tankUp = false;
     bool addTankUp = false;
     RaidObs::ObsValue<bool> open{"ldw.open"};
+    std::unordered_map<ObjectGuid, ObjectGuid> redirectTank;
 
     RaidObs::ObsGuidMap<ObjectGuid> purgeDuty{"ldw.purge"};
     std::unordered_map<ObjectGuid, uint32> purgeSince;
@@ -104,11 +105,14 @@ struct LdwState
     std::unordered_map<ObjectGuid, uint32> addsSeen;
     std::unordered_set<ObjectGuid> addsHeld;
     uint32 pushSince = 0;
+    float pushDrain = 0.0f;
     bool pushDone = false;
     RaidObs::ObsValue<bool> push{"ldw.push"};
+    RaidObs::ObsValue<bool> rush{"ldw.rush"};
 
     std::unordered_map<ObjectGuid, LdwCleaveStand> cleaveStands;
     std::unordered_map<ObjectGuid, uint32> cleaveSearchMs;
+    std::unordered_map<ObjectGuid, uint32> cleaveMs;
 
     std::unordered_map<ObjectGuid, LdwHealerStand> healerStands;
     std::unordered_map<ObjectGuid, uint32> healerSearchMs;
@@ -123,6 +127,8 @@ struct LdwState
 
 LdwState const* LiveState(PlayerbotAI* botAI);
 void LdwNoteIceBlock(Player* bot);
+void LdwNoteShadowCleave(Creature* fanatic);
+void LdwNoteRedirect(Player* caster, Unit* tank);
 void LdwTick(PlayerbotAI* botAI);
 void LdwReset(PlayerbotAI* botAI);
 }
