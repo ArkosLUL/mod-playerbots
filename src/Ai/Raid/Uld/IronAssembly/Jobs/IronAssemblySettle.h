@@ -11,11 +11,9 @@
 
 namespace UldIronAssembly
 {
-bool IronAssemblyOpensOnStack(PlayerbotAI* botAI, Player* bot, Position const& stack);
-
-IronAssemblyStandState SettleIronAssemblyCaster(PlayerbotAI* botAI, Player* bot, Position& goal);
-
-IronAssemblyStandState SettleIronAssemblyMolgeimTank(PlayerbotAI* botAI, Player* bot, Unit* molgeim, Position& goal);
+bool OpensOnStack(Player* bot, Position const& stack);
+IronAssemblyStand const& SettleCaster(Player* bot);
+IronAssemblyStand const& SettleMolgeimTank(Player* bot, Unit* molgeim);
 }
 
 #endif
