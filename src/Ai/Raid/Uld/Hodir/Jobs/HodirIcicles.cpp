@@ -145,13 +145,16 @@ bool DodgeIcicle(HodirWalkAction& act, Player* bot)
         return false;
     }
 
-    if (ClearOf(leg.dest, hazards) && KeepsLeg(bot, leg))
+    if (ClearOf(leg.dest, hazards))
     {
         if (bot->GetExactDist2d(&leg.dest) <= ULDUAR_HODIR_DODGE_ARRIVE)
             return false;
 
-        act.ReleaseStalledWalk();
-        return act.WalkTo(leg.dest, MovementPriority::MOVEMENT_FORCED);
+        if (KeepsLeg(bot, leg))
+        {
+            act.ReleaseStalledWalk();
+            return act.WalkTo(leg.dest, MovementPriority::MOVEMENT_FORCED);
+        }
     }
 
     std::optional<Position> const preference = DodgePreference(bot);
