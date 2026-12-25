@@ -4,8 +4,9 @@ The user's ask (2026-12-25): "Do the same research on heroic 25 Lich King", the 
 [Valithria](../valithria-video-study/valithria-video-study.PLAN.md), [Blood Prince Council](../council-video-study/council-video-study.PLAN.md) and
 [Putricide](../putricide-video-study/putricide-video-study.PLAN.md). Research only: no code changes, the user picks what gets built.
 
-**Status:** research finished 2026-12-25, all five sheets done. The proposals wait for the user's picks; then they go to the raid polish loop, which builds and tests them on
-the user's order there.
+**Status:** research finished 2026-12-25, all five sheets done. **Picked by the user the same day ("Agree with all recommendations"): 1 to 13 and 15 to 17.** 14 waits for a
+replay, 18 until 25H reaches phase three, and the Val'kyrs keep their 1.3 until 4 is tested. Sent to the raid polish loop, which builds and tests them on the user's order there; its
+plan and log hold what came of each.
 
 **Our bots have never killed him.** 25H: best 48%, median about 65%, every pull ends in phase two. 25N reaches phase three in a quarter of the pulls, best 29%. So this study asks first
 what a raid like ours needs to live, then where it wastes time and steps.
@@ -99,8 +100,8 @@ risks, in the sheet named last.
 | **17** | An immune dealer waits 10 yd ahead of the stack and takes Vile Spirits within 8 yd; the tanks swap at every Soul Reaper | The free tank stands 20 to 25 yd ahead and walks to each landing spirit, with a 12 s button and a healer or two; the other tank keeps him for that Reaper with a strong save; shields on all from the cast. Without a soaker: 6 yd apart | one burst took 9 to 10 of a tight stack three times at 25N. Seven raids do this | that tank about 40 yd a wave | none | `kills-phase3` 1, 2, 5 |
 | **18** | Second Bloodlust once every Vile Spirit is dead | At the second return from Frostmourne; one raid cooldown 2 s after each return, one as the spirits land | six of ten raids; only worth it once 25H gets there | 0 | none | `kills-phase3` 6, 7 |
 
-**What I would pick:** 1 to 13 and 15, then 16 and 17 for 25N (12 is what 431 already allows on Lady Deathwhisper). 14 only after a replay: it could bring back
-what 372 ran into. 18 when 25H reaches phase three.
+**Picked:** 1 to 13 and 15 to 17. So 5 replaces 86, 146 and 173, 11 changes the ring walk of 386 and 402 (the three lines no longer step together), 12 replaces the
+90% threat stop of 402 with 431's rules. 14 only after a replay: it could bring back what 372 ran into. 18 when 25H reaches phase three.
 
 **Order for the builds.** 1 to 3 with 10 first: they decide how many enter phase two, and one living member more is worth 226k damage on a wave. Then 4 to 7 in
 one build (they all keep the raid in one place, and 8 only works on such a raid), then 8 and 9, then 11 to 13 and 15, then 16 and 17.
@@ -110,12 +111,28 @@ one build (they all keep the raid in one place, and 8 only works on such a raid)
 | # | Good when | Back out when |
 |---|---|---|
 | 1 to 3 | under 3 deaths from 7 s before to 20 s after phase two starts (5.7); under 3 Shriek hits on non-tanks there | the spirits' tank dies there in more than 1 of 5 pulls |
-| 4 | one line in 70% of full waves (25%); 1.3 freed a wave (0.87, about 1.0 with the lower health) | fewer freed than now |
-| 5 | walks down, damage up; others caught a Defile no more than 0.8 | more than 1.0 others caught, or a wipe by a puddle in the camp in 2 of 30 |
+| 4 | one line in 70% of full waves (13 to 25%); 1.3 freed a wave (0.52 in window 217, 0.87 with 416, about 1.0 with the lower health) | fewer freed than now |
+| 5 | walks down, damage up; others hit as it lands no more than now (0.6 a Defile) | more than 1.0 others hit as it lands, or a wipe by a puddle in the camp in 2 of 30 |
 | 6 | 60k a second on him (40k) | Infest deaths rise with more than 6 siphoners up |
 | 7, 8 | Infests 2, 4, 6 kill as few as 3 and 5 | more tanks dead a minute than now |
 | 9 | no holder dead in those 5 s with a strong save | no strong save left for 1 in 3 windows |
 | 11 | camp under 80 yd a pull | more phase one deaths to Shockwave than in window 217 |
+
+### Checked on window 217
+
+The replays and counts of round 45 once more on the 29 clean 25H pulls of window 217 (round 42, `9bf26f496`, before 414 and 416):
+
+| # | Round 45 | Window 217 | So |
+|---|---|---|---|
+| 1 | Shriek hits on the raid 158 to 19 | 168 to 30 | holds |
+| 2 | bursts 12 to 3, slow setting 21 to 13 | 38 to 4, slow setting 48 to 27 | holds. A tank that leaves 3.8 s after the cast is still past 46 yd at the shatter: it must leave at the cast |
+| 4 | one line in 5 of 20 full waves | 6 of 48; each yard between carriers costs 14k damage on them (17k) | the split is worse than thought. Freed a wave: one line 0.50, two 0.64, three 0.12, so without the area spells only "never three" pays |
+| 5 | 0.4 to 0.8 others caught without the spread, 0.65 with it | 0.3 to 1.3 without, 0.57 with it | less sure: 1.3 when the target runs as far as today, 0.3 when it runs 12 yd. They need 1 to 6 yd and have 3 s |
+| 8 | Infests in a carry kill 1.3 to 1.8, the others 0.5 | numbers 2, 4, 6, 8: 2.3, 1.1, 1.8, 3.4; numbers 1, 3, 5, 7: 0.1, 0.3, 0.6, 0.3 | holds, stronger |
+| 11 | camp 142 to 65 yd, him 138 to 21, Shamblings 97 to 20 | 140 to 62, 142 to 24, 97 to 22 | holds |
+| 12 | 70% 11 to 15 s sooner | 6 to 8 s | smaller where 70% already comes at 3:03: build it after 11 |
+
+Not repeated there: 3, 6, 7, 9, 10, 13, 15. The logs of 217 already back 3 (`ours-early` section 5).
 
 ### Left out
 
@@ -129,8 +146,6 @@ one build (they all keep the raid in one place, and 8 only works on such a raid)
 
 ### Not settled
 
-- **Window 217's traces are not read yet** (raids fight back to back; `lk/waitcopy.sh` copies them in the first quiet minute). Its deaths and damage come from
-  combat logs; walks, healers in reach and the threat stops are round 45's only. Then: `lk/valid.py`, `lk/extract.py`, `lk-early/*.py 42`.
 - How much an area spell lands on three carriers in one line here: about 16k a cast second against 8.7k (**Estimate**). Only a test window can show it.
 - How many Vile Spirits one tank bot catches, and whether he lives.
 - All videos are kills; how often those raids wipe is unknown.
@@ -212,7 +227,7 @@ For each: **where** tanks, melee, ranged and healers are (how sure), **who moves
 - **Our pulls**, parsed into `lk/pk/*.pkl` by `lk/extract.py`, one line of facts each in `lk/facts.tsv` (name, build, difficulty 3 = 25H and 1 = 25N, snapshots, longest gap in ms,
   length, his lowest health, his full health, phases reached, end). A pull is clean when its longest gap is 2000 or less; `gaps` in the cache holds every gap over 1 s with its time.
   - Round 45, today's code: 19 clean at 25H, 10 at 25N (build stamps `1798188773000`, `1798185021000`), and 119 with freezes (use only stretches away from a gap).
-  - Round 42, window 217, `9bf26f496`: about 28 clean at 25H and 30 at 25N, copied in once the test raids pause. What came after it: 414 and 416 (phase two), 423, 424.
+  - Round 42, window 217, `9bf26f496` (build stamp `1798130635000`): 29 clean at 25H and 30 at 25N. What came after it: 414 and 416 (phase two), 423, 424.
 - Fields: snapshots about every 250 ms as `P[k,i]` = x y z o hp mana moving gen casting dealt per bot (`dealt` is cumulative), `T` targets, `mobs[kind][guid]` rows t x y z o hp mana target
   moving gen casting dealt (kinds `lk ghoul shambling spirit sphere valkyr vile wicked trap defile warden terenas fm`), moves with the ordering action, casts, dmg, heal, auras, notes
   (`lk.*`, meanings in the boss doc's "What a trace answers"), deaths. First look: `lk/first.py`, `lk/show2.py`.
