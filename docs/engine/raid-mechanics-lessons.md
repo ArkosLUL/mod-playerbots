@@ -816,9 +816,8 @@ fights and sub-µs multiplier rows, at the timer's floor, read as slower.
 - `RaidInstanceState` lock cache: crash risk, and Docker Desktop has no TSan to prove it.
 - Raids other than Ulduar and ToC have had no measured perf pass.
 - Neutral, unbuilt: a per-entry memo of `FindAliveByEntry` inside a read scope and a pass
-  (`UldTargets.cpp`; 13 calls a pass at Kologarn); a range getter on `NearestUnitsValue` for XT-002's
-  searcher; Base code: `GetPlayerSpecTab`'s global mutex, `GET_PLAYERBOT_AI`'s hash plus
-  `dynamic_cast`.
+  (`UldTargets.cpp`); a range getter on `NearestUnitsValue` for XT-002's searcher; Base code:
+  `GetPlayerSpecTab`'s global mutex, `GET_PLAYERBOT_AI`'s hash plus `dynamic_cast`.
 - Behaviour changes, each needing its own go: widened per-ms memos; one refresh per world tick
   (`GameTime::GetGameTimeMS()`); the ToC gate by guid slot alone (the slots in the header make it a
   one-liner); arena-centred ~95 yd sweeps; lazy FC Defence `Update*`; Icehowl's guid slot
