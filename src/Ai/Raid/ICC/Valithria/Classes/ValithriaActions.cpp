@@ -133,8 +133,12 @@ bool CastHeals(PlayerbotAI* botAI, Unit* target, bool dreamer, Creature* pet, in
             continue;
 
         Unit* on = heal->viaPet && pet ? pet : target;
-        if (botAI->CanCastSpell(heal->spell, on) && botAI->CastSpell(heal->spell, on))
-            return true;
+        if (!botAI->CanCastSpell(heal->spell, on) || !botAI->CastSpell(heal->spell, on))
+            continue;
+
+        if (on == pet)
+            botAI->MarkHealAhead();
+        return true;
     }
 
     return false;

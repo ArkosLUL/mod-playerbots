@@ -22,6 +22,7 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ValithriaKite.h"
+#include "ValithriaSides.h"
 
 using namespace EncounterHelpers;
 
@@ -30,6 +31,11 @@ namespace IccValithria
 namespace
 {
 constexpr int32 BURST_HEALTH_PCT = 15;
+constexpr float BURST_STAY_PCT = 60.0f;
+constexpr float BURST_PILLAR_PCT = 50.0f;
+constexpr float PILLAR_STEP_ASIDE = 5.5f;
+constexpr float PILLAR_STEP_WEST = 31.0f;
+constexpr float PILLAR_STEP_EAST = 29.8f;
 constexpr float DODGE_SWEEP = 20.0f;
 
 constexpr float Degrees(float degrees) { return degrees * static_cast<float>(M_PI) / 180.0f; }
@@ -39,6 +45,7 @@ constexpr float SPRAY_ARC = Degrees(104.0f);
 constexpr float SPRAY_WIDEN_DANGER = Degrees(16.0f);
 constexpr float SPRAY_WIDEN_CLEAR = Degrees(36.0f);
 constexpr float SPRAY_CORE_CLEAR_PAD = 1.25f;
+constexpr uint32 SPRAY_QUIET_MS = 8500;
 constexpr float FRONT_ARC = Degrees(200.0f);
 constexpr float REACH_SLACK = 0.25f;
 constexpr float SPRAY_RINGS[] = {2.0f, 4.0f, 6.0f, 8.0f, 10.0f, 12.0f};
@@ -56,6 +63,21 @@ float SprayArc(Creature* abomination)
     return cone ? Degrees(static_cast<float>(cone->cone_degrees)) : SPRAY_ARC;
 }
 
+bool CastsBurst(Creature* zombie)
+{
+    return zombie->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_ACID_BURST, zombie));
+}
+
+bool BurstEndangers(VdState const& st, Player* bot, Creature* zombie)
+{
+    if (!BurstThreat(zombie))
+        return false;
+
+    bool const covered = st.burstCovered.count(zombie->GetGUID()) != 0;
+    return st.atPillar.count(bot->GetGUID()) ? !covered && bot->GetHealthPct() < BURST_PILLAR_PCT
+                                             : !covered || bot->GetHealthPct() < BURST_STAY_PCT;
+}
+
 std::vector<HazardCircle> Hazards(VdState const& st, Player* bot, bool voids)
 {
     std::vector<HazardCircle> hazards;
@@ -65,7 +87,7 @@ std::vector<HazardCircle> Hazards(VdState const& st, Player* bot, bool voids)
             hazards.emplace_back(column.pos, COLUMN_RADIUS + CLEAR_PAD);
 
     for (Creature* zombie : Resolve(bot, st.zombies))
-        if (ZombieDying(zombie))
+        if (BurstEndangers(st, bot, zombie))
             hazards.emplace_back(zombie->GetPosition(), BURST_RADIUS + CLEAR_PAD);
 
     if (voids)
@@ -111,6 +133,37 @@ bool ClearSpot(Player* bot, Creature* valithria, std::vector<HazardCircle> const
     return true;
 }
 
+bool PillarStep(VdState const& st, Player* bot, Creature* valithria, std::vector<HazardCircle> const& hazards,
+                Position& spot)
+{
+    int8 const side = SideOf(st, bot->GetGUID());
+    if (!side || !st.atPillar.count(bot->GetGUID()))
+        return false;
+
+    float const y = valithria->GetPositionY() + (side == VD_WEST ? PILLAR_STEP_WEST : -PILLAR_STEP_EAST);
+    bool found = false;
+    for (Position const& at : {PillarStand(valithria, side),
+                               Position(valithria->GetPositionX() + PILLAR_STEP_ASIDE, y, valithria->GetPositionZ()),
+                               Position(valithria->GetPositionX() - PILLAR_STEP_ASIDE, y, valithria->GetPositionZ())})
+    {
+        if (std::any_of(hazards.begin(), hazards.end(), [&at](HazardCircle const& hazard)
+                        { return hazard.first.GetExactDist2d(at) < hazard.second; }) ||
+            (found && bot->GetExactDist2d(at) >= bot->GetExactDist2d(spot)))
+            continue;
+
+        spot = at;
+        found = true;
+    }
+
+    return found;
+}
+
+bool PushSpot(VdState const& st, Player* bot, Creature* valithria, bool voids, Position& spot)
+{
+    std::vector<HazardCircle> const hazards = Hazards(st, bot, voids);
+    return PillarStep(st, bot, valithria, hazards, spot) || ClearSpot(bot, valithria, hazards, spot);
+}
+
 bool InArc(Position const& from, float facing, float arc, Position const& at)
 {
     float const off = Position::NormalizeOrientation(from.GetAbsoluteAngle(at) - facing);
@@ -133,20 +186,38 @@ bool InSpray(Creature* abomination, Player* bot, Position const& at, float coreP
            (victim && InArc(from, from.GetAbsoluteAngle(victim), arc, at));
 }
 
+bool SprayDue(VdState const& st, Creature* abomination, uint32 now)
+{
+    auto const watch = st.watch.find(abomination->GetGUID());
+    return watch == st.watch.end() || getMSTimeDiff(watch->second.sprayMs, now) >= SPRAY_QUIET_MS;
+}
+
 bool Sprayed(VdState const& st, Player* bot)
 {
     if (IsTankPlayer(bot) || st.claimSpot.count(bot->GetGUID()))
         return false;
 
+    uint32 const now = getMSTime();
     for (Creature* abomination : Resolve(bot, st.abominations))
     {
         Unit* victim = abomination->GetVictim();
-        if (victim && victim != bot &&
+        if (victim && victim != bot && SprayDue(st, abomination, now) &&
             InSpray(abomination, bot, bot->GetPosition(), DANGER_PAD, DANGER_PAD, SPRAY_WIDEN_DANGER))
             return true;
     }
 
     return false;
+}
+
+Unit* TargetInReach(PlayerbotAI* botAI, Player* bot)
+{
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    if (!target)
+        return nullptr;
+
+    bool const inReach = PlayerbotAI::IsRanged(bot) ? bot->IsWithinCombatRange(target, botAI->GetRange("spell"))
+                                                    : bot->IsWithinMeleeRange(target);
+    return inReach ? target : nullptr;
 }
 
 float ReachOf(PlayerbotAI* botAI, Player* bot, Unit* target, bool melee)
@@ -162,7 +233,7 @@ bool SpraySpot(VdState const& st, Player* bot, Creature* valithria, Position& sp
         return false;
 
     bool const healer = IsHealer(bot);
-    Unit* target = healer ? nullptr : botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    Unit* target = healer ? nullptr : TargetInReach(botAI, bot);
     bool const melee = target && !PlayerbotAI::IsRanged(bot);
     bool const keepBehind = melee && target->GetVictim() != bot;
     float const reach = target ? ReachOf(botAI, bot, target, melee) : 0.0f;
@@ -248,11 +319,13 @@ bool ColumnLive(Column const& column, uint32 now) { return getMSTimeDiff(column.
 
 bool ZombieDying(Creature* zombie)
 {
-    if (zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
-        return false;
+    return !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+           (zombie->HealthBelowPct(BURST_HEALTH_PCT) || CastsBurst(zombie));
+}
 
-    uint32 const acidBurst = sSpellMgr->GetSpellIdForDifficulty(SPELL_ACID_BURST, zombie);
-    return zombie->HealthBelowPct(BURST_HEALTH_PCT) || zombie->FindCurrentSpellBySpellId(acidBurst);
+bool BurstThreat(Creature* zombie)
+{
+    return ZombieDying(zombie) && (zombie->GetHealth() > 1 || CastsBurst(zombie));
 }
 
 char const* Danger(VdState const& st, Player* bot)
@@ -266,7 +339,7 @@ char const* Danger(VdState const& st, Player* bot)
             return "column";
 
     for (Creature* zombie : Resolve(bot, st.zombies))
-        if (zombie->GetVictim() != bot && ZombieDying(zombie) &&
+        if (zombie->GetVictim() != bot && BurstEndangers(st, bot, zombie) &&
             bot->GetExactDist2d(zombie) < BURST_RADIUS + DANGER_PAD)
             return "burst";
 
@@ -333,7 +406,7 @@ bool FindVdDodgeSpot(PlayerbotAI* botAI, Position& spot)
 
     bool const found = danger == SPRAY
                            ? SpraySpot(*st, bot, valithria, spot)
-                           : ClearSpot(bot, valithria, Hazards(*st, bot, bot->getPowerType() == POWER_MANA), spot);
+                           : PushSpot(*st, bot, valithria, bot->getPowerType() == POWER_MANA, spot);
     if (!found)
     {
         NoteDerived(bot, "vd.dodge", "blocked");
@@ -358,7 +431,7 @@ bool GetVdVoidStep(PlayerbotAI* botAI, Position& spot)
         return false;
     }
 
-    if (!ClearSpot(bot, valithria, Hazards(*st, bot, true), spot))
+    if (!PushSpot(*st, bot, valithria, true, spot))
     {
         NoteDerived(bot, "vd.void", "blocked");
         return false;

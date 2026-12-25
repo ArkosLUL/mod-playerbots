@@ -33,9 +33,9 @@ bool VdLandingPending(PlayerbotAI* botAI) { return LandingPending(botAI->GetBot(
 
 void DefineValithria(EncounterBuilder& e)
 {
+    e.Node<IccValithriaBurstKickTrigger, IccValithriaBurstKickAction>(ACTION_EMERGENCY + 6.5f);
     e.Node<IccValithriaDodgeTrigger, IccValithriaDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccValithriaFreedomTrigger, IccValithriaFreedomAction>(ACTION_EMERGENCY + 5.5f);
-    e.Node<IccValithriaBurstKickTrigger, IccValithriaBurstKickAction>(ACTION_EMERGENCY + 5.3f);
     e.Node<IccValithriaKiteSlowTrigger, IccValithriaKiteSlowAction>(ACTION_EMERGENCY + 5.2f);
     e.Node<IccValithriaKiteTrigger, IccValithriaKiteAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<IccValithriaInterruptTrigger, IccValithriaInterruptAction>(ACTION_RAID + 15);
@@ -89,6 +89,9 @@ void DefineValithria(EncounterBuilder& e)
             Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc valithria avoid aoe", Role::Any, &IsVdLive, Family::AvoidAoe);
     e.Block("icc valithria taunts", Role::Tank, &IsVdLive, Family::Taunt);
+    e.Block("icc valithria tank face", Role::Tank, &IsVdLive, Family::TankFace);
+    e.Block("icc valithria tank reach hold", Role::Tank, &IsVdTankAnchored, Family::Reach | Family::Charge);
+    e.Block("icc valithria healer reach hold", Role::Heal, &IsVdLive, Family::Reach);
     e.Block("icc valithria follow", Role::Any, &IsVdLive, Family::Follow);
     e.Block("icc valithria tank defensive hold", Role::Tank, &IsVdTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc valithria beacon hold", Role::Heal, &IsVdBeaconOnHer, 0,

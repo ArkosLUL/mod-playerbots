@@ -30,6 +30,12 @@ struct Column
     uint32 seenMs = 0;
 };
 
+struct AbominationWatch
+{
+    uint32 sprayMs = 0;
+    bool engaged = false;
+};
+
 struct TrapDuty
 {
     ObjectGuid lead;
@@ -58,7 +64,13 @@ struct VdState
     RaidObs::ObsGuidMap<uint8> healer{"vd.healer"};
     RaidObs::ObsGuidMap<ObjectGuid> portalClaim{"vd.portalclaim"};
     std::unordered_map<ObjectGuid, Position> claimSpot;
+    RaidObs::ObsValue<uint8> portalSkip{"vd.portalskip"};
+    bool portalsOpen = false;
     RaidObs::ObsGuidMap<ObjectGuid> tank{"vd.tank"};
+    std::unordered_map<ObjectGuid, AbominationWatch> watch;
+    std::unordered_set<ObjectGuid> atPillar;
+    std::unordered_map<ObjectGuid, uint32> wormBites;
+    std::unordered_set<ObjectGuid> burstCovered;
     RaidObs::ObsGuidMap<uint8> side{"vd.side"};
     std::unordered_map<ObjectGuid, ObjectGuid> distract;
     std::unordered_map<ObjectGuid, uint32> distractedMs;

@@ -27,6 +27,7 @@ namespace IccValithria
 {
 constexpr uint32 VD_DATA_VALITHRIA_GUID = 10;
 constexpr uint32 VD_DATA_COMBAT_TRIGGER_GUID = 35;
+constexpr uint32 VD_DATA_LICH_KING_GUID = 36;
 
 constexpr float VD_HOME_X = 4203.65f;
 constexpr float VD_HOME_Y = 2483.89f;
@@ -45,6 +46,7 @@ constexpr uint32 SPELL_VD_GUT_SPRAY = 70633;
 constexpr uint32 SPELL_VD_CRUSADER_AURA = 32223;
 constexpr uint32 SPELL_VD_TWISTED_NIGHTMARES = 71940;
 constexpr uint32 SPELL_VD_MANA_VOID_BURN = 71085;
+constexpr uint32 SPELL_VD_TIMER_SUPPRESSER = 70912;
 
 constexpr int32 VD_DESCENT_MS = 3500;
 constexpr int32 VD_VIGOR_CARRY_MS = 33000;
@@ -66,6 +68,9 @@ static_assert(VD_STAND_PARK < VD_STAND_UNPARK, "a walk has to end inside its own
 constexpr int8 VD_WEST = 1;
 constexpr int8 VD_EAST = -1;
 constexpr float VD_SIDE_STAND = 18.0f;
+// the floor ends at 32.38 west and 31.36 east, any farther out is off the mesh
+constexpr float VD_PILLAR_WEST = 32.3f;
+constexpr float VD_PILLAR_EAST = 31.3f;
 constexpr float VD_RAID_STAND = 5.0f;
 
 constexpr float SCAN_RANGE = 100.0f;
@@ -99,6 +104,7 @@ bool VigorCarries(Player* bot, Aura const* dream);
 bool LandingPending(Player* bot);
 int8 SideOfY(Creature* valithria, float y);
 Position SideStand(Creature* valithria, int8 side);
+Position PillarStand(Creature* valithria, int8 side);
 Position RaidStand(Creature* valithria);
 }
 

@@ -14,7 +14,7 @@
     valithria_dreamwalker.py <file> --heal     which healers heal the raid and which take portals
     valithria_dreamwalker.py <file> --mana     each healer's casts on her, when it ran dry, and the Innervates
     valithria_dreamwalker.py <file> --adds     resolver tiers per bot, damage dealers' time on each, abominations' tanks
-    valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it
+    valithria_dreamwalker.py <file> --abominations  each abomination melee death and the tank holding it; where each settled
     valithria_dreamwalker.py <file> --spray    Gut Spray hits on its target and bystanders, its kills, spray dodges
     valithria_dreamwalker.py <file> --suppressers  per minute, suppressers alive and channelling on her; their meets and first casts
     valithria_dreamwalker.py <file> --lives    per add kind, its life, melee kills, the killers' age, targeting, adds ahead
@@ -27,6 +27,9 @@
     valithria_dreamwalker.py <file> --defensives  tank buttons and calls to a human tank
     valithria_dreamwalker.py <file> --cheats   cheat uses in this pull
     valithria_dreamwalker.py <file> --guide    each guide tactic: its measured value, pass or fail
+    valithria_dreamwalker.py <file> --backouts the figures the round 21 changes are judged by, each with its limit
+    valithria_dreamwalker.py --window [--traces <folder>] [--jobs <n>] <report>...  the same figures pooled over the
+                                               pulls of each window report, pass or fail, and the --guide fails
 
 Valithria has no boss phase, so the portal waves stand in for one. What the generic views miss here:
 
@@ -96,17 +99,28 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   abomination), the kind (`skeleton`, `suppresser`, `archmage`, `zombie`, `abomination`, `worm`) or
   `none`. `vd.tank` is the abomination each bot tank holds, `0` once it lapses. `--abominations`
   reads it against each player an abomination's melee killed: its own tank, one a tank held while
-  it was off that tank (and whether that tank was kiting a zombie), or one nobody held.
+  it was off that tank (and whether that tank was kiting a zombie), or one nobody held. Then per abomination
+  sampled: its first sample on a tank, and where it settled, the first on a tank after 2 s within 0.5 yd,
+  against its place 4.6 yd inside the pillar stand of its half.
 - **`vd.side` is each bot tank's and damage dealer's half of the room**: `1` west (+y of her), `2`
-  east. An add's half is where it was first sampled. `vd.stand` is a bot tank's walk to its half's
-  stand, 18 yd from her: `hold` (holding its abomination), `idle` (no pick), `none`; and a ranged
-  damage dealer's but a hunter's to its door stand while no suppresser lives on its half: `door`,
-  `none`. `--guide`
+  east. An add's half is where it was first sampled. `vd.stand` is a bot tank's walk: `pillar` (to the foot of its
+  half's room pillar, 32.3 yd west or 31.3 east of her, once its abomination is on it and within 8 yd),
+  and to its half's stand 18 yd from her `hold` (its abomination on it but not that close), `wait` (it
+  is coming in or in taunt range), `idle` (no pick), else `none`; and a ranged damage dealer's but a
+  hunter's to its door stand in the 10 s before a suppresser wave: `door`, `none`. `--guide`
   scores an abomination's half only when a bot tank of that half was alive and free as it was first
   held. `vd.distract` is `zombie` while a bot hunter is elected to Distracting Shot a zombie off
   someone else, else `none`. No cooldown reaches a trace, so `--guide` takes a hunter's Distracting
   Shot as ready 8 s after its last cast, and scores a zombie sample off a hunter only once a ready,
   unchased bot hunter has stood within 35 yd of it for 1 s.
+- **`vd.portalskip` is her health as a portal wave opened at 97% or more**, a raid-wide latch, `0` once
+  the wave is gone: the portal healers drop their claims and keep healing her. `--guide` leaves out stack
+  lapses between a skip and the bot's next dream.
+- **`--backouts` reads the round 21 changes**, each against the limit it is taken back at. Yards are steps of
+  0.25 to 15 yd between snapshots at most 600 ms apart, outside Dream State. A Holy Light on the parked pet
+  finished when the casting column stayed set through 85% of its cast time and its caster cast nothing else.
+  A worm counts as old after 10 s on tanks. Counts of deaths and channelling take kills only: a wipe piles
+  them up at its end.
 - **She is never sampled, so `--tanks` measures from her spawn**, (4203.65, 2483.89). Per tank's death it
   names the raid-duty healer alive then (`vd.healer` `1`, its first value standing from the pull's
   start, no death since the duty began, so a revived one counts), else `none`: dead, or the last
@@ -134,8 +148,10 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
   are averaged up to the first tank death, after which the adds cascade through the raid, and bot deaths
   to Twisted Nightmares are counted up to it; a stack lapse counts only on a bot then on portal duty, or
   with no split noted. `stacks per dream` counts on heroic only the dreams left under `STACK_CAP`
-  stacks; `stack cap` scores those entered at it on their own. `kill order` ranks zombies before
-  archmages for heroic ranged.
+  stacks; `stack cap` scores those entered at it on their own. `kill order` takes melee's own half before
+  the kind, and for ranged what is in reach (32 yd, hunters 37, 3 more for the add they are on) before the
+  kind, skeletons always first; a worm on tanks for over 10 s stands behind suppressers, zombies stand before
+  archmages for heroic ranged, and an abomination counts once within 8 yd of the tank it is on.
 - **Zombies**: `vd.kite` (`ring ccw`, `ring cw`, `reverse`, `blocked`, `none`) per kiter, `vd.snare`
   (the spell, or `none`) per elected snarer, `vd.interrupt` (`volley` while elected to kick an
   archmage's Frostbolt Volley, `none`), `vd.freedom` (`hand` or `dispel` while elected to free a kiter
@@ -152,11 +168,16 @@ Valithria has no boss phase, so the portal waves stand in for one. What the gene
 """
 from __future__ import annotations
 
+import argparse
 import bisect
 import collections
+import dataclasses
 import math
 import pathlib
+import re
 import sys
+from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 
 # Run as a script from bosses/, so the raidobs package one level up is not on the path yet.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -164,10 +185,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
+from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, first_deaths, notes  # noqa: E402
 
 ENCOUNTER = "valithria-dreamwalker"
+REPORT_PULL = re.compile(r"\((\w)\) \|.*?(631_\d+_valithria-dreamwalker_\d+\.ndjson)")
 TITLE = "Valithria Dreamwalker"
 DREAM_STATE = 70766
 NO_CLAIM = "0"
@@ -175,8 +198,14 @@ HEALER_DUTIES = {"1": "raid", "2": "portal", "0": "released"}
 FLIGHTS = ("refresh", "gather", "cloud", "human", "hover", "wait", "clear", "approach", "carry", "join", "descend",
            "land", "none")
 TIERS = ("skull", "owned", "skeleton", "suppresser", "archmage", "zombie", "abomination", "worm", "none")
-KILL_RANK = {"skeleton": 0, "suppresser": 1, "archmage": 2, "zombie": 3, "abomination": 4, "worm": 4}
-HEROIC_RANGED_RANK = {**KILL_RANK, "zombie": 2, "archmage": 3}
+KILL_RANK = {"skeleton": 0, "suppresser": 1, "archmage": 3, "zombie": 4, "abomination": 5, "worm": 5}
+HEROIC_RANGED_RANK = {**KILL_RANK, "zombie": 3, "archmage": 4}
+OLD_WORM_RANK = 2
+OLD_WORM_MS = 10000
+RANGED_REACH_YD = 32.0
+HUNTER_REACH_YD = 37.0
+REACH_KEEP_YD = 3.0
+ENGAGED_YD = 8.0
 ZOMBIE_KEYS = ("vd.kite", "vd.snare", "vd.interrupt", "vd.freedom", "vd.dodge", "vd.void")
 PUSH_CASTS = {2825: "Bloodlust", 32182: "Heroism", 47788: "Guardian Spirit", 53563: "Beacon of Light"}
 DEFENSIVE = "vd.defensive"
@@ -209,7 +238,16 @@ SUMMARY = ("health", "chase", "tanks", "nightmares")
 WEST = 1
 EAST = -1
 TRACED_SIDES = {"1": WEST, "2": EAST}
-SIDE_STAND_YD = 18.0
+PILLAR_YD = {WEST: 32.3, EAST: 31.3}
+ABOMINATION_GAP_YD = 4.6
+SETTLE_MS = 2000
+SETTLE_YD = 0.5
+SETTLE_NEAR_YD = 8.0
+PORTAL_SKIP = "vd.portalskip"
+SKIP_FULL_MS = 30000
+PET_CAST_SHARE = 0.85
+STEP_YD = (0.25, 15.0)
+SLOW_ADD_MS = 15000
 RAID_STAND = (HER_AT[0] + 5.0, HER_AT[1])
 HEAL_REACH = 40.0
 VIGOR = {70873, 71941}
@@ -1001,6 +1039,32 @@ def abomination_deaths(trace: Trace) -> dict:
     return {"rows": rows, "kited_ms": kited}
 
 
+def abomination_holds(trace: Trace) -> list[dict]:
+    """Per abomination sampled alive: `guid`, `seen`, `tanked` (its first sample on a tank), `settled` (its first
+    one on a tank after `SETTLE_MS` within `SETTLE_YD`), the `tank` then, its offset from her (`dx`, `dy`) and
+    `yards` from its place at its half's pillar; None where that never came."""
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    paths: dict[int, list[tuple[int, list]]] = collections.defaultdict(list)
+    for when, rows in live_snaps(trace):
+        for guid, row in rows.items():
+            if trace.entries.get(guid) == ABOMINATION and alive(row):
+                paths[guid].append((when, row))
+    holds = []
+    for guid, path in sorted(paths.items(), key=lambda item: item[1][0][0]):
+        stamps = [when for when, _ in path]
+        hold = {"guid": guid, "seen": stamps[0], "tanked": next((when for when, row in path if row[7] in tanks), None),
+                "settled": None, "tank": None, "dx": None, "dy": None, "yards": None}
+        for when, row in path:
+            back = bisect.bisect_right(stamps, when - SETTLE_MS) - 1
+            if row[7] in tanks and back >= 0 and apart(row, path[back][1]) < SETTLE_YD:
+                place = pillar_stand(side_of_y(row[2]), ABOMINATION_GAP_YD)
+                hold.update(settled=when, tank=row[7], dx=row[1] - HER_AT[0], dy=row[2] - HER_AT[1],
+                            yards=her_dist(row, place))
+                break
+        holds.append(hold)
+    return holds
+
+
 def show_abominations(trace: Trace) -> None:
     if refuse(trace, "ABOMINATIONS"):
         return
@@ -1012,12 +1076,23 @@ def show_abominations(trace: Trace) -> None:
     print(f"  {len(rows)} death(s) to abomination melee: {own} its own tank, {len(other)} held by another tank "
           f"({sum(row['kite'] is not None for row in other)} while that tank kited a zombie), {loose} held by none; "
           f"tanks kited {clock(found['kited_ms'])} while holding one")
-    if not rows:
-        return
-    print(f"\n    {'when':>9}  {'victim':<14}  {'role':<6}  {'held by':<14}  tank kiting")
+    if rows:
+        print(f"\n    {'when':>9}  {'victim':<14}  {'role':<6}  {'held by':<14}  tank kiting")
     for row in rows:
         print(f"    {clock(row['when']):>9}  {trace.name(row['victim']):<14}  {trace.role(row['victim']):<6}  "
               f"{trace.name(row['holder']) if row['holder'] else '-':<14}  {row['kite'] or '-'}")
+    holds = abomination_holds(trace)
+    if holds:
+        print("\n  per abomination: first sampled, first on a tank, settled, by which tank, there from her and from "
+              f"its place\n\n    {'seen':>9}  {'on tank':>9}  {'settled':>9}  {'tank':<14}  {'from her':>10}  off")
+    for hold in holds:
+        tanked = clock(hold["tanked"]) if hold["tanked"] is not None else "-"
+        if hold["settled"] is None:
+            print(f"    {clock(hold['seen']):>9}  {tanked:>9}  {'-':>9}")
+            continue
+        spot = f"{hold['dx']:+.0f} {hold['dy']:+.0f}"
+        print(f"    {clock(hold['seen']):>9}  {tanked:>9}  {clock(hold['settled']):>9}  "
+              f"{trace.name(hold['tank']):<14}  {spot:>10}  {hold['yards']:.1f}")
 
 
 def duty_at(spans: list[tuple[str, int, int]], when: int) -> str | None:
@@ -1581,6 +1656,11 @@ def roster_classes(trace: Trace) -> dict[int, int]:
     return {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
 
 
+def last_hit(death: dict) -> list | None:
+    rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
+    return rewind[-1] if rewind else None
+
+
 def alive(row: list) -> bool:
     return row[5] > 0
 
@@ -1589,12 +1669,16 @@ def her_dist(row: list, spot: tuple[float, float] = HER_AT) -> float:
     return math.hypot(row[1] - spot[0], row[2] - spot[1])
 
 
+def apart(one: list, other: list) -> float:
+    return math.hypot(one[1] - other[1], one[2] - other[2])
+
+
 def side_of_y(y: float) -> int:
     return WEST if y >= HER_AT[1] else EAST
 
 
-def side_stand(side: int) -> tuple[float, float]:
-    return HER_AT[0], HER_AT[1] + side * SIDE_STAND_YD
+def pillar_stand(side: int, inward: float = 0.0) -> tuple[float, float]:
+    return HER_AT[0], HER_AT[1] + side * (PILLAR_YD[side] - inward)
 
 
 def bot_sides(trace: Trace) -> dict[int, list[tuple[int, int, int]]]:
@@ -1640,20 +1724,35 @@ def verdict(value: float | None, passes) -> str:
 
 
 def picks(trace: Trace) -> dict:
-    """Damage dealers' add samples: `order` (on the first kind left in the kill order, of all), and
-    `side` (on their own half, of those where an add of the same rank stood on it). An add counts within
-    50 yd of her, a suppresser of the bot's own half within 80. On heroic, ranged rank zombies before
+    """Damage dealers' add samples: `order` (on an add of the best rank left, of all) and `side` (on their
+    own half, of those with a choice). Melee rank their own half before the kind and choose a half at every
+    sample with an add on their own; ranged rank what is in reach before the kind and choose between adds of
+    one rank. An add counts within 50 yd of her, a suppresser of the bot's own half within 80, an
+    abomination once within `ENGAGED_YD` of the tank it is on. On heroic, ranged rank zombies before
     archmages (`HEROIC_RANGED_RANK`)."""
     dps = {guid for guid, role in trace.roles.items() if role in ("melee", "ranged")} - trace.humans
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    classes = roster_classes(trace)
     heroic = icc.difficulty(trace).endswith("H")
     sides = bot_sides(trace)
     add_half = add_sides(trace)
     windows = dream_windows(trace)
+    bitten: dict[int, int] = {}
+    engaged: set[int] = set()
     order = [0, 0]
     own = [0, 0]
     for when, rows in live_snaps(trace):
         near = {guid: (ADD_KINDS[trace.entries[guid]], her_dist(row)) for guid, row in rows.items()
                 if trace.entries.get(guid) in ADD_KINDS and alive(row) and her_dist(row) <= SUPPRESSER_REACH}
+        for guid, (kind, _) in near.items():
+            victim = rows[guid][7]
+            tanked = victim in tanks
+            if kind == "worm":
+                bitten[guid] = bitten.get(guid, when) if tanked else when
+            elif kind == "abomination" and not tanked:
+                engaged.discard(guid)
+            elif kind == "abomination" and victim in rows and apart(rows[guid], rows[victim]) <= ENGAGED_YD:
+                engaged.add(guid)
         for guid in dps & rows.keys():
             row = rows[guid]
             if not alive(row) or dreaming(windows, guid, when):
@@ -1662,15 +1761,25 @@ def picks(trace: Trace) -> dict:
             mine = side_at(sides.get(guid, []), when)
             adds = {add: kind for add, (kind, yards) in near.items()
                     if yards <= ADD_REACH or (mine and kind == "suppresser" and add_half.get(add) == mine)}
-            if row[7] not in adds:
+            target = row[7]
+            if target not in adds:
                 continue
             ranking = HEROIC_RANGED_RANK if heroic and not melee else KILL_RANK
-            ranks = [ranking[kind] for kind in adds.values() if not (melee and kind == "zombie")]
-            rank = ranking[adds[row[7]]]
-            order[0] += rank == min(ranks, default=rank)
+            reach = HUNTER_REACH_YD if classes.get(guid) == CLASS_HUNTER else RANGED_REACH_YD
+            ranks = {}
+            for add, kind in adds.items():
+                if add != target and ((melee and kind == "zombie") or (kind == "abomination" and add not in engaged)):
+                    continue
+                old = kind == "worm" and when - bitten[add] > OLD_WORM_MS
+                keep = REACH_KEEP_YD if add == target else 0.0
+                first = bool(mine) and add_half.get(add) != mine if melee else \
+                    kind != "skeleton" and apart(row, rows[add]) > reach + keep
+                ranks[add] = (first, OLD_WORM_RANK if old else ranking[kind])
+            order[0] += ranks[target] == min(ranks.values())
             order[1] += 1
-            if mine and any(ranking[kind] == rank and add_half.get(add) == mine for add, kind in adds.items()):
-                own[0] += add_half.get(row[7]) == mine
+            rivals = [add for add, rank in ranks.items() if melee or rank == ranks[target]]
+            if mine and any(add_half.get(add) == mine for add in rivals):
+                own[0] += add_half.get(target) == mine
                 own[1] += 1
     return {"order": share(*order), "order_n": order[1], "side": share(*own), "side_n": own[1]}
 
@@ -1685,7 +1794,7 @@ def halves(trace: Trace) -> dict[int, collections.Counter]:
 
 
 def tank_stands(trace: Trace) -> dict:
-    """Bot tanks' yards from their half's stand while an abomination's target, and the abominations
+    """Bot tanks' yards from their half's pillar stand while an abomination's target, and the abominations
     first held by a tank of their own half, of those first held while a bot tank of their half was alive
     and held no other."""
     sides = bot_sides(trace)
@@ -1696,7 +1805,7 @@ def tank_stands(trace: Trace) -> dict:
         for guid in tanks & victims & rows.keys():
             side = side_at(sides.get(guid, []), when)
             if side and alive(rows[guid]):
-                yards.append(her_dist(rows[guid], side_stand(side)))
+                yards.append(her_dist(rows[guid], pillar_stand(side)))
     add_half = add_sides(trace)
     held = held_spans(trace)
     dead = first_deaths(trace)
@@ -1747,10 +1856,26 @@ def raid_healer_spec(trace: Trace) -> dict:
     return {"raid": raid, "disc": all(guid in casters for guid in raid) if casters and raid else None}
 
 
+def portal_skips(trace: Trace) -> list[dict]:
+    """Per portal wave the healers skipped: `when` it opened, her `health` then, and `full`, the ms until she
+    was at 100% or the pull ended in a kill (None when neither came)."""
+    end = icc.pull_end(trace)
+    filled = [start for value, start, _ in latch_spans(trace, HEALTH, end) if value == "100"]
+    if killed(trace):
+        filled.append(end)
+    return [{"when": when, "health": int(value), "full": min((at - when for at in filled if at >= when), default=None)}
+            for value, when, _ in latch_spans(trace, PORTAL_SKIP, end) if value.isdigit() and value != "0"]
+
+
+def killed(trace: Trace) -> bool:
+    ends = trace.of("end")
+    return bool(ends) and ends[-1].get("out") == "kill"
+
+
 def vigor(trace: Trace) -> dict:
     """Emerald Vigor (Twisted Nightmares on heroic) removals on bots inside the pull, those within
-    2 s of the bot's death or on a bot then holding a duty other than portals aside, and the peak stack
-    count."""
+    2 s of the bot's death, on a bot then holding a duty other than portals or between a skipped portal wave
+    and the bot's next dream aside, and the peak stack count."""
     end = icc.pull_end(trace)
     deaths = collections.defaultdict(list)
     for rec in combat_deaths(trace):
@@ -1758,7 +1883,14 @@ def vigor(trace: Trace) -> dict:
     duties = holder_spans(trace, "vd.healer", end)
     rows = [rec for rec in trace.of("aura")
             if rec.get("sp") in VIGOR and rec.get("d") in trace.roles and rec.get("d") not in trace.humans]
-    lapses = [rec for rec in rows if rec.get("r") and 0 <= rec["t"] <= end and
+    skips = [skip["when"] for skip in portal_skips(trace)]
+    dreams = [(window["bot"], window["start"]) for window in dream_windows(trace)] if skips else []
+
+    def skipped(bot: int, when: int) -> bool:
+        return any(skip <= when and not any(dreamer == bot and skip < start <= when for dreamer, start in dreams)
+                   for skip in skips)
+
+    lapses = [rec for rec in rows if rec.get("r") and 0 <= rec["t"] <= end and not skipped(rec["d"], rec["t"]) and
               not any(abs(rec["t"] - died) <= DEATH_SLACK_MS for died in deaths.get(rec["d"], [])) and
               duty_at(duties.get(rec["d"], []), rec["t"]) in (None, "2")]
     return {"lapses": lapses, "peak": max((rec.get("st") or 1 for rec in rows), default=None)}
@@ -2144,7 +2276,9 @@ def nitro_close(trace: Trace) -> dict:
 
 def pet_heals(trace: Trace) -> dict:
     """While a `vd.pet` hunter parks its pet and the last snapshot before holds that pet alive: bot
-    paladins' Holy Lights on her or the pet, and the share on the pet."""
+    paladins' Holy Lights on her or the pet (`lights`), the share on the pet (`pet`), those with a cast time
+    (`timed`) and how many of them finished (`landed`): the casting column stayed set through
+    `PET_CAST_SHARE` of the cast and the paladin cast nothing else meanwhile."""
     spans = []
     for holder in holder_spans(trace, "vd.pet", icc.pull_end(trace)).values():
         for value, start, stop in holder:
@@ -2164,8 +2298,22 @@ def pet_heals(trace: Trace) -> dict:
     classes = roster_classes(trace)
     lights = [rec for rec in bot_casts(trace, HOLY_LIGHT) if classes.get(rec["s"]) == CLASS_PALADIN
               and rec.get("tgt") in pets | {her} and parked(rec["t"])]
+    by_paladin: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if not rec.get("tr") and classes.get(rec.get("s")) == CLASS_PALADIN:
+            by_paladin[rec["s"]].append(rec["t"])
+
+    def finished(rec: dict) -> bool:
+        stop = rec["t"] + rec["ct"] * PET_CAST_SHARE
+        during = snaps[bisect.bisect_left(times, rec["t"]):bisect.bisect_left(times, stop)]
+        bars = [rows.get(rec["s"]) for _, rows in during]
+        return (bool(bars) and all(bar and len(bar) > 10 and bar[10] for bar in bars)
+                and not any(rec["t"] < when < stop for when in by_paladin[rec["s"]]))
+
+    timed = [rec for rec in lights if rec.get("tgt") in pets and rec.get("ct")]
     return {"parked": bool(spans), "lights": len(lights),
-            "pet": share(sum(rec.get("tgt") in pets for rec in lights), len(lights))}
+            "pet": share(sum(rec.get("tgt") in pets for rec in lights), len(lights)),
+            "timed": len(timed), "landed": sum(finished(rec) for rec in timed)}
 
 
 def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
@@ -2173,7 +2321,7 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
     lines = []
     chosen = picks(trace)
     lines.append(("kill order", verdict(chosen["order"], lambda v: v >= 0.75),
-                  f"{pct(chosen['order'])} of {chosen['order_n']} damage dealer add samples on the first kind left",
+                  f"{pct(chosen['order'])} of {chosen['order_n']} damage dealer add samples on the first rank left",
                   ">= 75%"))
     skeleton = next((row for row in add_lives(trace) if row["kind"] == "skeleton"), None)
     life = median(skeleton["lives"]) / 1000 if skeleton and skeleton["lives"] else None
@@ -2192,11 +2340,11 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
                             for name, side in (("west", WEST), ("east", EAST))) if held else "vd.side never written",
                   "tanks, melee and ranged each within 1"))
     lines.append(("own half", verdict(chosen["side"], lambda v: v >= 0.8),
-                  f"{pct(chosen['side'])} of {chosen['side_n']} samples with that rank on the bot's half", ">= 80%"))
+                  f"{pct(chosen['side'])} of {chosen['side_n']} samples with a choice on the bot's half", ">= 80%"))
     stands = tank_stands(trace)
-    lines.append(("tank stand", verdict(stands["yards"], lambda v: v <= 8),
-                  f"median {stands['yards']:.1f} yd over {stands['samples']} held samples"
-                  if stands["yards"] is not None else "no abomination on a bot tank with a half", "<= 8 yd"))
+    lines.append(("tank stand", verdict(stands["yards"], lambda v: v <= 5),
+                  f"median {stands['yards']:.1f} yd from the pillar stand over {stands['samples']} held samples"
+                  if stands["yards"] is not None else "no abomination on a bot tank with a half", "<= 5 yd"))
     lines.append(("abomination half", verdict(stands["own"], lambda v: v >= 0.75),
                   f"{pct(stands['own'])} of {stands['held']} first held by their half's tank, of those it was "
                   "free for", ">= 75%"))
@@ -2271,9 +2419,11 @@ def guide_lines(trace: Trace) -> list[tuple[str, str, str, str]]:
                   else f"none of {bursts['casts']} Acid Burst(s) with a ready bot mage or shaman in reach"
                   if bursts["casts"] else "no Acid Burst cast", ">= 75%"))
     pet = pet_heals(trace)
-    lines.append(("pet beacon", verdict(pet["pet"], lambda v: v >= 0.75),
-                  f"{pct(pet['pet'])} of {pet['lights']} paladin Holy Light(s) on the parked pet"
-                  if pet["parked"] else "no pet parked", ">= 75% while parked"))
+    landed = share(pet["landed"], pet["timed"])
+    lines.append(("pet beacon", verdict(pet["pet"], lambda v: v >= 0.75 and (landed or 0.0) >= 0.8),
+                  f"{pct(pet['pet'])} of {pet['lights']} paladin Holy Light(s) on the parked pet, {pct(landed)} of "
+                  f"{pet['timed']} finished" if pet["parked"] else "no pet parked",
+                  ">= 75% while parked, 80% finished"))
     return lines
 
 
@@ -2283,6 +2433,206 @@ def show_guide(trace: Trace) -> None:
     print("  per guide tactic: PASS or FAIL against the threshold in brackets, n/a when the pull never tested it\n")
     for tactic, outcome, measured, threshold in guide_lines(trace):
         print(f"    {tactic:<20}  {outcome:<4}  {measured}  [{threshold}]")
+
+
+def walked(trace: Trace) -> tuple[collections.Counter, collections.Counter]:
+    """Bots' yards and minutes per role outside Dream State, in steps of `STEP_YD` between snapshots at most
+    `SAMPLE_GAP_MS` apart."""
+    windows = dream_windows(trace)
+    yards: collections.Counter = collections.Counter()
+    minutes: collections.Counter = collections.Counter()
+    snaps = live_snaps(trace)
+    for (before, old), (when, rows) in zip(snaps, snaps[1:]):
+        if not 0 < when - before <= SAMPLE_GAP_MS:
+            continue
+        for guid in rows.keys() & old.keys() & trace.roles.keys() - trace.humans:
+            if (not alive(rows[guid]) or not alive(old[guid]) or dreaming(windows, guid, when)
+                    or dreaming(windows, guid, before)):
+                continue
+            step = apart(rows[guid], old[guid])
+            minutes[trace.role(guid)] += (when - before) / 60000
+            yards[trace.role(guid)] += step if STEP_YD[0] < step < STEP_YD[1] else 0.0
+    return yards, minutes
+
+
+def channelled(trace: Trace) -> float:
+    """Seconds suppressers spent channelling on her, summed over them."""
+    total = 0
+    before = None
+    for when, rows in live_snaps(trace):
+        gap = min(when - before, SAMPLE_GAP_MS) if before is not None else 0
+        total += gap * sum(trace.entries.get(guid) == SUPPRESSER and alive(row) and len(row) > 10
+                           and row[10] == SUPPRESSION for guid, row in rows.items())
+        before = when
+    return total / 1000
+
+
+def old_worms(trace: Trace) -> list[int]:
+    """Per worm on tanks for over `OLD_WORM_MS` without a break: the ms it lived on past that."""
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    since: dict[int, int] = {}
+    old: dict[int, int] = {}
+    last: dict[int, int] = {}
+    for when, rows in live_snaps(trace):
+        for guid, row in rows.items():
+            if ADD_KINDS.get(trace.entries.get(guid)) != "worm" or not alive(row):
+                continue
+            last[guid] = when
+            if row[7] not in tanks:
+                since.pop(guid, None)
+            elif when - since.setdefault(guid, when) > OLD_WORM_MS:
+                old.setdefault(guid, when)
+    return [last[guid] - when for guid, when in old.items()]
+
+
+def backout_figures(trace: Trace) -> dict:
+    """What `BACKOUTS` judges, for one pull."""
+    lives = {row["kind"]: row["lives"] for row in add_lives(trace)}
+    yards, minutes = walked(trace)
+    channel = suppressers(trace, first_tank_death(trace))["channelling"]
+    pet = pet_heals(trace)
+    settled = [hold["yards"] for hold in abomination_holds(trace) if hold["yards"] is not None]
+    hits = [last_hit(death) for death in combat_deaths(trace)]
+    return {"kill": killed(trace), "ms": icc.pull_end(trace), "pet": pet["timed"], "landed": pet["landed"],
+            "sprayed": sum(hit["aimed"] is False for hit in spray_hits(trace)["hits"]),
+            "settled": len(settled), "off": sum(away > SETTLE_NEAR_YD for away in settled),
+            "mauled": len(abomination_deaths(trace)["rows"]),
+            "yards": dict(yards), "minutes": dict(minutes),
+            "on_her": channel is not None and channel > 0.5, "channel": channelled(trace),
+            "skeletons": lives.get("skeleton", []), "archmages": lives.get("archmage", []),
+            "worms": old_worms(trace),
+            "burst": sum(len(row["hit"]) for row in acid_bursts(trace)),
+            "zombied": sum(bool(hit) and not hit[2] and trace.entries.get(hit[1]) == ZOMBIE for hit in hits),
+            "skips": [skip["full"] for skip in portal_skips(trace)]}
+
+
+def pace(rows: list[dict], role: str) -> float | None:
+    minutes = sum(row["minutes"].get(role, 0.0) for row in rows)
+    return sum(row["yards"].get(role, 0.0) for row in rows) / minutes if minutes else None
+
+
+def a_kill(rows: list[dict], key: str) -> float | None:
+    kills = [row[key] for row in rows if row["kill"]]
+    return sum(kills) / len(kills) if kills else None
+
+
+def pooled(rows: list[dict], key: str) -> list:
+    return [value for row in rows for value in row[key]]
+
+
+def slow_share(rows: list[dict]) -> float | None:
+    lives = pooled(rows, "skeletons")
+    return share(sum(life > SLOW_ADD_MS for life in lives), len(lives))
+
+
+@dataclasses.dataclass(frozen=True)
+class Backout:
+    change: str
+    name: str
+    limit: str
+    measure: Callable[[list[dict]], float | None]
+    holds: Callable[[float], bool]
+    form: Callable[[float], str]
+
+
+def one_place(value: float) -> str:
+    return f"{value:.1f}"
+
+
+def whole(value: float) -> str:
+    return f"{value:.0f}"
+
+
+def seconds(value: float) -> str:
+    return f"{value / 1000:.1f} s"
+
+
+BACKOUTS = (
+    Backout("1", "pet heals finished", ">= 80%",
+            lambda rows: share(sum(row["landed"] for row in rows), sum(row["pet"] for row in rows)),
+            lambda v: v >= 0.8, pct),
+    Backout("2", "sprays on others a kill", "<= 5", lambda rows: a_kill(rows, "sprayed"), lambda v: v <= 5, one_place),
+    Backout("2", "abominations off their place", "<= 25% over 8 yd",
+            lambda rows: share(sum(row["off"] for row in rows), sum(row["settled"] for row in rows)),
+            lambda v: v <= 0.25, pct),
+    Backout("3", "abomination melee deaths, 30 kills", "<= 12",
+            lambda rows: 30 * found if (found := a_kill(rows, "mauled")) is not None else None,
+            lambda v: v <= 12, whole),
+    Backout("4b", "melee yd a minute", "<= 270", lambda rows: pace(rows, "melee"), lambda v: v <= 270, whole),
+    Backout("5", "ranged yd a minute", "<= 135", lambda rows: pace(rows, "ranged"), lambda v: v <= 135, whole),
+    Backout("4b, 5", "suppressers on her failed", "<= 3 of 30 pulls",
+            lambda rows: share(sum(row["on_her"] for row in rows), len(rows)), lambda v: v <= 0.1, pct),
+    Backout("4b, 5", "suppresser seconds on her a kill", "<= 125", lambda rows: a_kill(rows, "channel"),
+            lambda v: v <= 125, whole),
+    Backout("4b, 5, 7", "skeletons over 15 s", "<= 15%", slow_share, lambda v: v <= 0.15, pct),
+    Backout("4b, 5", "archmage median life", "<= 15 s", lambda rows: median(pooled(rows, "archmages")),
+            lambda v: v <= 15000, seconds),
+    Backout("4b, 5", "median kill", "<= 6:30", lambda rows: median([row["ms"] for row in rows if row["kill"]]),
+            lambda v: v <= 390000, clock),
+    Backout("6", "burst hits a pull", "<= 6", lambda rows: share(sum(row["burst"] for row in rows), len(rows)),
+            lambda v: v <= 6, one_place),
+    Backout("6", "zombie melee deaths, 30 kills", "<= 28",
+            lambda rows: 30 * found if (found := a_kill(rows, "zombied")) is not None else None,
+            lambda v: v <= 28, whole),
+    Backout("8", "skipped portals full within 30 s", ">= 80%",
+            lambda rows: share(sum(full is not None and full <= SKIP_FULL_MS for full in pooled(rows, "skips")),
+                               len(pooled(rows, "skips"))),
+            lambda v: v >= 0.8, pct),
+)
+
+
+def print_backouts(rows: list[dict]) -> None:
+    for backout in BACKOUTS:
+        value = backout.measure(rows)
+        print(f"    {backout.change:<8}  {backout.name:<34}  {verdict(value, backout.holds):<4}  "
+              f"{backout.form(value) if value is not None else '-':>8}  [{backout.limit}]")
+    kills = sum(row["kill"] for row in rows)
+    worms = pooled(rows, "worms")
+    print(f"    {len(rows)} pull(s), {kills} kill(s); in all pulls {sum(row['mauled'] for row in rows)} abomination and "
+          f"{sum(row['zombied'] for row in rows)} zombie melee deaths, {sum(row['settled'] for row in rows)} "
+          f"abominations settled, {sum(row['pet'] for row in rows)} pet heals, {len(pooled(rows, 'skips'))} portal "
+          f"wave(s) skipped, {len(worms)} worm(s) over 10 s on tanks"
+          + (f", dead a median {seconds(median(worms))} later" if worms else ""))
+
+
+def show_backouts(trace: Trace) -> None:
+    if refuse(trace, "BACKOUTS"):
+        return
+    print("  per round 21 change: this pull's figure and the limit over 30 pulls it is taken back at; one pull "
+          "decides nothing, pool them with --window\n")
+    print_backouts([backout_figures(trace)])
+
+
+def window_row(path: pathlib.Path) -> tuple[dict, list[tuple[str, str]]]:
+    trace = Trace(path)
+    return backout_figures(trace), [(tactic, outcome) for tactic, outcome, _, _ in guide_lines(trace)]
+
+
+def show_window(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="--backouts and the --guide fails over a window report's pulls")
+    parser.add_argument("--window", action="store_true", required=True)
+    parser.add_argument("--traces", type=pathlib.Path, default=LOG_ROOT)
+    parser.add_argument("--jobs", type=int, default=1, help="traces read at once")
+    parser.add_argument("reports", type=pathlib.Path, nargs="+")
+    args = parser.parse_args(arguments)
+    for report in args.reports:
+        comps = {found[2]: found[1] for found in REPORT_PULL.finditer(report.read_text(encoding="utf-8"))}
+        names = sorted(name for name in comps if (args.traces / name).is_file())
+        with ProcessPoolExecutor(args.jobs) as pool:
+            pulls = dict(zip(names, pool.map(window_row, [args.traces / name for name in names])))
+        print(f"{report.stem}: {len(pulls)} of {len(comps)} pulls read")
+        kinds = sorted(set(comps.values()))
+        for comp in ("all", *(kinds if len(kinds) > 1 else ())):
+            rows = [figures for name, (figures, _) in pulls.items() if comp in ("all", comps[name])]
+            if rows:
+                print(f"  {comp}")
+                print_backouts(rows)
+        verdicts = [row for _, guide in pulls.values() for row in guide]
+        fails = collections.Counter(tactic for tactic, outcome in verdicts if outcome == "FAIL")
+        graded = collections.Counter(tactic for tactic, outcome in verdicts if outcome != "n/a")
+        print("  --guide fails  " + (", ".join(f"{tactic} {n}/{graded[tactic]}" for tactic, n in fails.most_common())
+                                     or "none"))
+    return 0
 
 
 SECTIONS = (
@@ -2302,7 +2652,8 @@ SECTIONS = (
     ("heal", "which healers heal the raid and which take portals", show_heal),
     ("mana", "each healer's casts on her, when it ran dry, and the Innervates", show_mana),
     ("adds", "resolver tiers per bot, damage dealers' time on each, abominations' tanks", show_adds),
-    ("abominations", "each abomination melee death and the tank holding it", show_abominations),
+    ("abominations", "each abomination melee death and the tank holding it; where each abomination settled",
+     show_abominations),
     ("spray", "Gut Spray hits on its target and bystanders, its kills, spray dodges", show_spray),
     ("suppressers", "per minute, suppressers alive and channelling on her; their median life, when their half's "
      "damage dealers met them and their health once channelling", show_suppressers),
@@ -2321,10 +2672,13 @@ SECTIONS = (
     ("defensives", "tank buttons and calls to a human tank", show_defensives),
     ("cheats", "cheat uses in this pull", show_cheats),
     ("guide", "each guide tactic: its measured value, pass or fail", show_guide),
+    ("backouts", "the figures the round 21 changes are judged by, each with its limit", show_backouts),
 )
 
 
 def main() -> int:
+    if "--window" in sys.argv[1:]:
+        return show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

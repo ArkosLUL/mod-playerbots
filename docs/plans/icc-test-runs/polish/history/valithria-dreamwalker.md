@@ -1424,3 +1424,69 @@ half-waves; 25N `suppressers on her` failing 4 or fewer and clean 8+ in each des
 **Questions:** none.
 
 **Shared code:** none.
+
+## Round 20 (traces on `50b75b0cb`)
+
+**Read:** window reports `w156-valithria-dreamwalker-25n-job9.md` and `-25h-job10.md`; all 60
+traces through `--guide`, `--stacks`, `--vigor`, `--traps` and `--lapses`; by scripts over all 60,
+Acid Burst casts with their kicks and ready kickers, hovers per heroic dream, and the four heroic
+dreamers' deaths.
+
+**Deaths by mechanic** (25N/25H): as in State; no wipe.
+
+**Verdict on round 19** (`72e8bfe59` → `50b75b0cb`), each fix by its mechanic:
+
+- Frost Trap duty (221): worked; `frost trap` passes 58 of 60, 409 of 573 half-waves slicked (71%),
+  none before; `hunters on zombies` still 60/60.
+- Kite slows and heroic ranged on zombies first (207): zombie melee deaths 1.3/3.7 → 0.5/1.1 a pull.
+- Worms off anyone, no warlock DoTs on loose worms: worm deaths 1.7/1.7 → 0.6/0.8 a pull.
+- Held carry cloud and cap 30 (208): no capped lapse from clouds run out; 25H `stacks kept` fails
+  7 → 2, `stack cap` passes 30/30; at 30-39 stacks 3 Twisted Nightmares deaths in 9,756 s.
+- Second-pack nova (222): `suppressers novaed` fails 0/1 → 1/0 (iccn12, 44%); `suppressers on her`
+  6/3 → 1/0.
+- Portal healers heal her only: 25N clean 8/9/7 → 10/10/10.
+
+**Acid Burst kicks** (decision 267). No bot kicked one on purpose: 29 of 360 bursts at 25N and 14
+of 358 at 25H met a kick by chance; in a sampled pull each burst had 2-5 ready bot mages or shamans
+in reach. Acid Burst killed 1/2, among them a 32-stack heroic dreamer (icch12, 18.7k). Fix:
+`AssignBurstKicks` (`ValithriaControl.cpp`), in the 200 ms scan, elects per bursting zombie every
+bot mage and shaman alive, in control, out of the dream and not in Evocation, with Counterspell or
+Wind Shear ready, paid for, in reach and sight, one zombie each, and breaks its cast or channel
+(`RequestSpellInterrupt`); `GetVdBurstKick` and node `icc valithria burst kick`
+(`ACTION_EMERGENCY + 5.3`, above kite slow and kite, under freedom and dodge) cast it. Everyone in
+reach kicks, since the cast lasts 0.75 s. Review: 27 of 718 bursts came within 750 ms of another
+zombie's, so a kicker takes the reachable one with the fewest kickers so far, not the first listed.
+
+**Voids past their burn** (265, facts gap 2). The scan kept a void live for the creature's 36 s
+against its 30 s burn aura 71085. Fix: `ValithriaTick.cpp` adds a void only while it carries 71085
+(`SPELL_VD_MANA_VOID_BURN`), so the step, the hazard spots and the portal wait end with the burn.
+
+**10N Gut Spray** (265, facts gap 3). The dodge used 104° at every size; 10N's cone is 15°
+(`spell_cone` 70633). Fix: `SprayArc` (`ValithriaHazards.cpp`) reads the difficulty id's cone, else
+104°, widened by 16° to trigger and 36° to clear: 120° and 140° on 104° as before, 31° and 51° at
+10N. Untested until the 10N check.
+
+**Stacks kept, clouds run out** (icch22 Ichxba, uncapped at 29 stacks). Once every unburst cloud
+was held for capped dreamers' carries the shared cloud went empty; it hovered 7.6 s, its last cloud
+came 9.2 s into the dream, and its stacks lapsed. 12 heroic dreams held a hover of 3 s or more. Fix:
+flight `wait` (`GetVdFlight`, `ValithriaDream.cpp`): with no shared cloud, an uncapped bot whose
+Vigor won't carry waits 9 yd off the nearest held cloud, outside its 5 yd trigger and inside the
+10 yd Vigor burst, so the holder's carry refreshes it too.
+
+**Not picked:** dreamers alive (4 composite deaths, the kick answering one); stacks per dream (3,
+heroic group pace; `wait` may add a cloud); lapses after a late next entry (icch18, iccn16); frost
+trap (2), suppressers on her (iccn29) and novaed (iccn12), one or two pulls each.
+
+**Reader:** `--bursts` and the `acid burst kicked` guide line (75%+ of bursts met by a kick or a
+ready kicker in reach); `wait` among the flights; `vd.burstkick` in the banner. Tests for each.
+
+**Next window should show:** `vd.burstkick` notes and `acid burst kicked` passing in most pulls,
+Acid Burst deaths (1/2) and hits down; no `vd.void` step 30 s or more after its void's first sample;
+`wait` flights in 25H dreams, fewer than 12 hovers of 3 s or more and no uncapped lapse from clouds
+run out; `stacks per dream` failing under 3; 25N clean 8+ in each design, 25H B back to 8+.
+
+**Retunes:** none.
+
+**Questions:** none.
+
+**Shared code:** none.

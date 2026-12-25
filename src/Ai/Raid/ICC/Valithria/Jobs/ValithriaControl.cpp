@@ -247,6 +247,56 @@ bool Evocating(Player* member)
     return channel && evocation && channel->GetSpellInfo() && channel->GetSpellInfo()->Id == evocation;
 }
 
+std::vector<std::pair<Player*, Creature*>> ElectBurstKickers(std::vector<Creature*> const& zombies,
+                                                              std::vector<Player*> const& members)
+{
+    std::vector<std::pair<Player*, std::vector<Creature*>>> kickers;
+    for (Player* member : members)
+    {
+        uint8 const cls = member->getClass();
+        if ((cls != CLASS_MAGE && cls != CLASS_SHAMAN) || !IsDutyBot(member) || !member->IsAlive() ||
+            Dreaming(member) || Evocating(member))
+            continue;
+
+        std::vector<Creature*> reach;
+        for (Creature* zombie : zombies)
+            if (ReadyBurstKick(member, zombie))
+                reach.push_back(zombie);
+
+        if (!reach.empty())
+            kickers.emplace_back(member, std::move(reach));
+    }
+
+    std::sort(kickers.begin(), kickers.end(),
+              [](auto const& a, auto const& b)
+              {
+                  return std::make_tuple(a.second.size(), a.first->GetGUID()) <
+                         std::make_tuple(b.second.size(), b.first->GetGUID());
+              });
+
+    std::unordered_map<ObjectGuid, uint32> taken;
+    auto const load = [&taken](Creature* zombie)
+    {
+        auto const itr = taken.find(zombie->GetGUID());
+        return itr != taken.end() ? itr->second : 0u;
+    };
+
+    std::vector<std::pair<Player*, Creature*>> elected;
+    for (auto const& [member, reach] : kickers)
+    {
+        Creature* pick = nullptr;
+        for (Creature* zombie : reach)
+            if (!pick || std::make_tuple(load(zombie), member->GetExactDist(zombie), zombie->GetGUID()) <
+                             std::make_tuple(load(pick), member->GetExactDist(pick), pick->GetGUID()))
+                pick = zombie;
+
+        ++taken[pick->GetGUID()];
+        elected.emplace_back(member, pick);
+    }
+
+    return elected;
+}
+
 bool Slowed(Player* kiter)
 {
     return kiter->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_VD_FROSTBOLT_VOLLEY, kiter));
@@ -541,6 +591,21 @@ void AssignKicks(VdState& st, Player* bot, std::vector<Player*> const& members)
     }
 }
 
+void CoverBursts(VdState& st, Player* bot, std::vector<Player*> const& members)
+{
+    st.burstCovered.clear();
+    std::vector<Creature*> dying;
+    for (Creature* zombie : Resolve(bot, st.zombies))
+        if (zombie->IsAlive() && BurstThreat(zombie))
+            dying.push_back(zombie);
+
+    if (dying.empty())
+        return;
+
+    for (auto const& [member, zombie] : ElectBurstKickers(dying, members))
+        st.burstCovered.insert(zombie->GetGUID());
+}
+
 void AssignBurstKicks(VdState& st, Player* bot, std::vector<Player*> const& members)
 {
     st.burstKicks.clear();
@@ -552,47 +617,9 @@ void AssignBurstKicks(VdState& st, Player* bot, std::vector<Player*> const& memb
     if (bursting.empty())
         return;
 
-    std::vector<std::pair<Player*, std::vector<Creature*>>> kickers;
-    for (Player* member : members)
+    for (auto const& [member, zombie] : ElectBurstKickers(bursting, members))
     {
-        uint8 const cls = member->getClass();
-        if ((cls != CLASS_MAGE && cls != CLASS_SHAMAN) || !IsDutyBot(member) || !member->IsAlive() ||
-            Dreaming(member) || Evocating(member))
-            continue;
-
-        std::vector<Creature*> reach;
-        for (Creature* zombie : bursting)
-            if (ReadyBurstKick(member, zombie))
-                reach.push_back(zombie);
-
-        if (!reach.empty())
-            kickers.emplace_back(member, std::move(reach));
-    }
-
-    std::sort(kickers.begin(), kickers.end(),
-              [](auto const& a, auto const& b)
-              {
-                  return std::make_tuple(a.second.size(), a.first->GetGUID()) <
-                         std::make_tuple(b.second.size(), b.first->GetGUID());
-              });
-
-    std::unordered_map<ObjectGuid, uint32> taken;
-    auto const load = [&taken](Creature* zombie)
-    {
-        auto const itr = taken.find(zombie->GetGUID());
-        return itr != taken.end() ? itr->second : 0u;
-    };
-
-    for (auto const& [member, reach] : kickers)
-    {
-        Creature* pick = nullptr;
-        for (Creature* zombie : reach)
-            if (!pick || std::make_tuple(load(zombie), member->GetExactDist(zombie), zombie->GetGUID()) <
-                             std::make_tuple(load(pick), member->GetExactDist(pick), pick->GetGUID()))
-                pick = zombie;
-
-        ++taken[pick->GetGUID()];
-        st.burstKicks[member->GetGUID()] = pick->GetGUID();
+        st.burstKicks[member->GetGUID()] = zombie->GetGUID();
         if (PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member))
             memberAI->RequestSpellInterrupt();
     }
@@ -603,7 +630,7 @@ void AssignFreedom(VdState& st, std::vector<Player*> const& members)
     st.freers.clear();
     for (Player* kiter : members)
     {
-        if (!Kiting(st, kiter) || !Slowed(kiter))
+        if (!Chased(st, kiter) || !Slowed(kiter))
             continue;
 
         if (IsDutyBot(kiter) && ReadyFreedom(kiter, kiter))
@@ -691,7 +718,7 @@ void AssignNovas(VdState& st, Player* bot, Creature* valithria, std::vector<Play
         Player* mage = nullptr;
         for (Player* member : members)
             if (member->getClass() == CLASS_MAGE && IsDutyBot(member) && SideOf(st, member->GetGUID()) == side &&
-                !Dreaming(member) && !Kiting(st, member) && NovaReady(member) && !st.novas.count(member->GetGUID()) &&
+                !Dreaming(member) && !Chased(st, member) && NovaReady(member) && !st.novas.count(member->GetGUID()) &&
                 (!mage || member->GetGUID() < mage->GetGUID()))
                 mage = member;
 

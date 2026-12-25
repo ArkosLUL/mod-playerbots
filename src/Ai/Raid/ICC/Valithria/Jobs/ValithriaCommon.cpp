@@ -60,6 +60,13 @@ Position SideStand(Creature* valithria, int8 side)
                     valithria->GetPositionZ());
 }
 
+Position PillarStand(Creature* valithria, int8 side)
+{
+    return Position(valithria->GetPositionX(),
+                    valithria->GetPositionY() + (side == VD_WEST ? VD_PILLAR_WEST : -VD_PILLAR_EAST),
+                    valithria->GetPositionZ());
+}
+
 Position RaidStand(Creature* valithria)
 {
     return Position(valithria->GetPositionX() + VD_RAID_STAND, valithria->GetPositionY(), valithria->GetPositionZ());

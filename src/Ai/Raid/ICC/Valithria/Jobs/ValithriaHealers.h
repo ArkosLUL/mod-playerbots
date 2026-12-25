@@ -27,6 +27,7 @@ enum class VdDreamHeal
 
 Creature* ClaimedOpenPortal(VdState const& st, Player* bot);
 void AssignHealers(VdState& st, std::vector<Player*> const& members);
+void LatchPortalSkip(VdState& st, Creature* valithria);
 void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members);
 void UpdateStand(VdState& st, Player* bot);
 void NoteWave(VdState const& st, Player* bot);

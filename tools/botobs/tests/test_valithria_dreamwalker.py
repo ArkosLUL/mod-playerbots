@@ -217,6 +217,7 @@ def pull(boss: str = "valithria-dreamwalker", diff: int = 3) -> list[dict]:
         healer_at(21000, LUMEN, 90.0, 3.0),
         healer_at(21500, LUMEN, 90.0, 10.0),
         healer_at(22000, LUMEN, 0.0, 2.0),
+        note(280000, MEND, "vd.portalskip", "97"),
         {"t": 130000, "e": "cheat", "g": BULWARK, "k": "lk.hoj", "n": 2, "tgt": SKELETON},
         {"t": 300000, "e": "end", "out": "kill"},
     ]
@@ -894,6 +895,7 @@ class Cheats(unittest.TestCase):
 
 
 TOWER = 7407
+WORM = CREATURE | 916
 
 
 def row(guid: int, dx: float, dy: float, hp: float = 100.0, target: int = 0, casting: int = 0) -> list:
@@ -948,7 +950,7 @@ def guide_pull() -> list[dict]:
 
 class Guide(unittest.TestCase):
     def test_picks_score_the_kill_order_and_the_own_half(self):
-        self.assertEqual(vd.picks(load(guide_pull())), {"order": 0.8, "order_n": 5, "side": 0.8, "side_n": 5})
+        self.assertEqual(vd.picks(load(guide_pull())), {"order": 0.6, "order_n": 5, "side": 0.8, "side_n": 5})
 
     def test_halves_count_each_role_by_its_last_side(self):
         sides = vd.halves(load(guide_pull()))
@@ -986,13 +988,13 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  per guide tactic: PASS or FAIL against the threshold in brackets, n/a when the pull never tested it\n"
             "\n"
-            "    kill order            PASS  80% of 5 damage dealer add samples on the first kind left  [>= 75%]\n"
+            "    kill order            FAIL  60% of 5 damage dealer add samples on the first rank left  [>= 75%]\n"
             "    skeleton life         PASS  median 5.0s  [<= 20 s]\n"
             "    suppressers on her    PASS  mean 0.33 channelling  [<= 0.5]\n"
             "    halves                PASS  west tank 1, melee 1, ranged 1; east tank 1, ranged 1  "
             "[tanks, melee and ranged each within 1]\n"
-            "    own half              PASS  80% of 5 samples with that rank on the bot's half  [>= 80%]\n"
-            "    tank stand            PASS  median 3.0 yd over 1 held samples  [<= 8 yd]\n"
+            "    own half              PASS  80% of 5 samples with a choice on the bot's half  [>= 80%]\n"
+            "    tank stand            FAIL  median 11.3 yd from the pillar stand over 1 held samples  [<= 5 yd]\n"
             "    abomination half      PASS  100% of 1 first held by their half's tank, of those it was free for  "
             "[>= 75%]\n"
             "    raid healer stand     PASS  median 2.0 yd over 1 samples  [<= 6 yd]\n"
@@ -1015,7 +1017,7 @@ class Guide(unittest.TestCase):
             "Frost Trap(s)  [>= 50%]\n"
             "    nitro close           n/a   - of 0 bot use(s) with the zombie within 14 yd  [>= 75%]\n"
             "    acid burst kicked     n/a   no Acid Burst cast  [>= 75%]\n"
-            "    pet beacon            n/a   no pet parked  [>= 75% while parked]\n"))
+            "    pet beacon            n/a   no pet parked  [>= 75% while parked, 80% finished]\n"))
 
     def test_a_frost_nova_reaches_the_suppressers_near_its_caster(self):
         found = vd.suppressers_novaed(load(guide_pull()))
@@ -1077,16 +1079,19 @@ class Guide(unittest.TestCase):
         return records
 
     def test_pet_heals_count_holy_lights_while_parked(self):
-        self.assertEqual(vd.pet_heals(load(self.pet_pull(100.0))), {"parked": True, "lights": 4, "pet": 0.5})
+        self.assertEqual(vd.pet_heals(load(self.pet_pull(100.0))), 
+                         {"parked": True, "lights": 4, "pet": 0.5, "timed": 0, "landed": 0})
 
     def test_holy_lights_after_the_parked_pet_died_are_left_out(self):
-        self.assertEqual(vd.pet_heals(load(self.pet_pull(0.0))), {"parked": True, "lights": 1, "pet": 0.0})
+        self.assertEqual(vd.pet_heals(load(self.pet_pull(0.0))), 
+                         {"parked": True, "lights": 1, "pet": 0.0, "timed": 0, "landed": 0})
 
     def test_another_pet_alive_keeps_no_light_on_a_dead_parked_pet(self):
         records = [dict(rec, u=rec["u"] + [row(PET2, 3, 0)]) if rec.get("e") == "snap" and rec["t"] in (10000, 11000)
                    else rec for rec in self.pet_pull(0.0)]
         records[-1:-1] = [unit(PET2, 6, "Wolf"), note(20000, SHIV, "vd.pet", f"park {PET2}")]
-        self.assertEqual(vd.pet_heals(load(records)), {"parked": True, "lights": 1, "pet": 0.0})
+        self.assertEqual(vd.pet_heals(load(records)), 
+                         {"parked": True, "lights": 1, "pet": 0.0, "timed": 0, "landed": 0})
 
     def test_damage_dealers_meet_their_half_suppressers_from_80_yd(self):
         kept = [rec for rec in pull() if rec.get("e") != "snap"]
@@ -1114,6 +1119,46 @@ class Guide(unittest.TestCase):
         self.assertEqual(vd.picks(load(records))["order"], 1.0)
         normal = [dict(rec, diff=1) if rec.get("e") == "hdr" else rec for rec in records]
         self.assertEqual(vd.picks(load(normal))["order"], 0.5)
+
+    def test_ranged_take_what_is_in_reach_first_and_a_skeleton_always(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        far = [unit(ARCHMAGE, 37868, "Risen Archmage"), unit(SUPPRESSER1, 37863, "Suppresser")]
+        archmage = kept[:-1] + far + [
+            snap(10000, row(SUPPRESSER1, 0, 45), row(ARCHMAGE, 0, -30), row(ARCANE, 0, -5, target=ARCHMAGE)), kept[-1]]
+        self.assertEqual(vd.picks(load(archmage))["order"], 1.0)
+        near = kept[:-1] + far + [
+            snap(10000, row(SUPPRESSER1, 0, 30), row(ARCHMAGE, 0, -30), row(ARCANE, 0, -5, target=ARCHMAGE)), kept[-1]]
+        self.assertEqual(vd.picks(load(near))["order"], 0.0)
+        skeleton = kept[:-1] + far + [
+            snap(10000, row(SKELETON, 0, 45), row(ARCHMAGE, 0, -30), row(ARCANE, 0, -5, target=ARCHMAGE)), kept[-1]]
+        self.assertEqual(vd.picks(load(skeleton))["order"], 0.0)
+
+    def test_melee_take_any_add_of_their_half_before_the_other_half(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+
+        def order(target: int) -> float:
+            return vd.picks(load(kept[:-1] + [
+                snap(10000, row(SKELETON, 0, -20), row(ABOMINATION, 0, 26, target=BULWARK), row(BULWARK, 0, 31),
+                     row(SHIV, 0, 20, target=target)), kept[-1]]))["order"]
+
+        self.assertEqual((order(ABOMINATION), order(SKELETON)), (1.0, 0.0))
+
+    def test_a_worm_on_a_tank_for_over_10_s_moves_up(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        records = kept[:-1] + [unit(ARCHMAGE, 37868, "Risen Archmage"), unit(WORM, 37907, "Rot Worm")] + [
+            snap(when, row(WORM, 0, 30, target=BULWARK), row(BULWARK, 0, 31), row(ARCHMAGE, 0, 20),
+                 row(SHIV, 0, 20, target=ARCHMAGE)) for when in range(10000, 21000, 500)] + [kept[-1]]
+        self.assertEqual(vd.picks(load(records))["order"], 21 / 22)
+        self.assertEqual(vd.old_worms(load(records)), [0])
+
+    def test_a_pet_heal_counts_as_finished_through_its_cast(self):
+        kept = [rec for rec in pull() if rec.get("e") != "snap"]
+        records = kept[:-1] + [unit(PET, 6, "Worm"), note(1500, ARCANE, "vd.pet", f"park {PET}")] + [
+            snap(when, row(PET, 2, 0), row(MEND, 0, 5, casting=0 if 14500 <= when < 16000 else 48782))
+            for when in range(10000, 20000, 250)] + [
+            dict(cast(when, MEND, 48782, PET), ct=1500) for when in (12500, 14100, 17000, 18000)] + [kept[-1]]
+        found = vd.pet_heals(load(records))
+        self.assertEqual((found["timed"], found["landed"]), (4, 2))
 
     def test_an_untested_pull_reads_na(self):
         records = [rec for rec in pull() if rec.get("e") != "snap" and rec.get("k") != "vd.side"]
@@ -1429,6 +1474,96 @@ class Stacks(unittest.TestCase):
     def test_none_without_a_split(self):
         records = [rec for rec in pull() if rec.get("k") != "vd.healer"]
         self.assertEqual(printed(vd.show_stacks, load(records)), "STACKS\n  no portal-duty bot noted\n")
+
+
+def hold_pull() -> list[dict]:
+    """Bulwark takes the west abomination at 12 s and drags it to its place at the pillar, where it settles;
+    Shiv beside it walks 10 yd in 1 s. The portal wave at 4:40 is skipped, the kill at 5:00."""
+    kept = [rec for rec in pull() if rec.get("e") != "snap"]
+    path = [(10000, 40.0, 0), (12000, 22.6, BULWARK), (13000, 25.0, BULWARK), (14000, 27.7, BULWARK),
+            (15000, 27.7, BULWARK), (16000, 27.7, BULWARK), (17000, 27.7, BULWARK)]
+    return kept[:-1] + [
+        snap(when, row(ABOMINATION, 0, dy, target=target), row(BULWARK, 0, dy + 4.6)) for when, dy, target in path] + [
+        snap(when, row(SHIV, (when - 20000) / 100, 10)) for when in (20000, 20500, 21000)] + [kept[-1]]
+
+
+class Backouts(unittest.TestCase):
+    def test_an_abomination_settles_after_two_still_seconds(self):
+        holds = vd.abomination_holds(load(hold_pull()))
+        self.assertEqual([(hold["seen"], hold["tanked"], hold["settled"], hold["tank"]) for hold in holds],
+                         [(10000, 12000, 16000, BULWARK)])
+        self.assertAlmostEqual(holds[0]["yards"], 0.0, places=6)
+        self.assertEqual(printed(vd.show_abominations, load(hold_pull())).splitlines()[-1],
+                         "     0:10.000   0:12.000   0:16.000  Bulwark             +0 +28  0.0")
+
+    def test_an_abomination_that_never_stood_still(self):
+        records = [rec for rec in hold_pull() if not (rec.get("e") == "snap" and rec["t"] in (15000, 16000, 17000))]
+        self.assertIsNone(vd.abomination_holds(load(records))[0]["settled"])
+
+    def test_yards_count_steps_outside_dream_state(self):
+        yards, minutes = vd.walked(load(hold_pull()))
+        self.assertAlmostEqual(yards["melee"], 10.0, places=6)
+        self.assertAlmostEqual(minutes["melee"], 1 / 60, places=6)
+        records = hold_pull()
+        records[-1:-1] = [dream(19000, SHIV), dream(39000, SHIV, 1)]
+        self.assertEqual(vd.walked(load(records))[0]["melee"], 0.0)
+
+    def test_a_skipped_portal_reads_her_full_at_the_kill(self):
+        self.assertEqual(vd.portal_skips(load(pull())), [{"when": 280000, "health": 97, "full": 20000}])
+        wiped = [dict(rec, out="wipe") if rec.get("e") == "end" else rec for rec in pull()]
+        self.assertIsNone(vd.portal_skips(load(wiped))[0]["full"])
+        wiped[-1:-1] = [note(290000, MEND, "vd.health", "100")]
+        self.assertEqual(vd.portal_skips(load(wiped))[0]["full"], 10000)
+
+    def test_a_stack_lost_after_a_skip_is_no_lapse(self):
+        def lapses(*extra: dict) -> int:
+            records = pull()
+            records[-1:-1] = [vigor(279000, MEND, 5), *extra, vigor(295000, MEND, 5, removed=1)]
+            return len(vd.vigor(load(records))["lapses"])
+
+        self.assertEqual(lapses(), 0)
+        self.assertEqual(lapses(dream(285000, MEND), dream(290000, MEND, 1)), 1)
+
+    def test_section(self):
+        self.assertEqual(printed(vd.show_backouts, load(hold_pull())), (
+            "BACKOUTS\n"
+            "  per round 21 change: this pull's figure and the limit over 30 pulls it is taken back at; one pull "
+            "decides nothing, pool them with --window\n"
+            "\n"
+            "    1         pet heals finished                  n/a          -  [>= 80%]\n"
+            "    2         sprays on others a kill             PASS       0.0  [<= 5]\n"
+            "    2         abominations off their place        PASS        0%  [<= 25% over 8 yd]\n"
+            "    3         abomination melee deaths, 30 kills  PASS         0  [<= 12]\n"
+            "    4b        melee yd a minute                   FAIL       600  [<= 270]\n"
+            "    5         ranged yd a minute                  n/a          -  [<= 135]\n"
+            "    4b, 5     suppressers on her failed           PASS        0%  [<= 3 of 30 pulls]\n"
+            "    4b, 5     suppresser seconds on her a kill    PASS         0  [<= 125]\n"
+            "    4b, 5, 7  skeletons over 15 s                 n/a          -  [<= 15%]\n"
+            "    4b, 5     archmage median life                n/a          -  [<= 15 s]\n"
+            "    4b, 5     median kill                         PASS  5:00.000  [<= 6:30]\n"
+            "    6         burst hits a pull                   PASS       0.0  [<= 6]\n"
+            "    6         zombie melee deaths, 30 kills       PASS         0  [<= 28]\n"
+            "    8         skipped portals full within 30 s    PASS      100%  [>= 80%]\n"
+            "    1 pull(s), 1 kill(s); in all pulls 0 abomination and 0 zombie melee deaths, 1 abominations settled, "
+            "0 pet heals, 1 portal wave(s) skipped, 0 worm(s) over 10 s on tanks\n"))
+
+    def test_a_window_pools_the_pulls_its_reports_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            names = [f"631_{index}_valithria-dreamwalker_1789800000.ndjson" for index in (1, 2)]
+            wipe = [dict(rec, out="wipe") if rec.get("e") == "end" else rec for rec in hold_pull()]
+            for name, records in zip(names, (hold_pull(), wipe)):
+                (pathlib.Path(folder) / name).write_text("".join(json.dumps(rec) + "\n" for rec in records),
+                                                         encoding="utf-8")
+            report = pathlib.Path(folder) / "w1.md"
+            report.write_text("".join(f"| 1 | icch{index} ({comp}) | kill | {name} |\n" for index, comp, name in
+                                      zip((1, 2, 3), "ABA", (*names, "631_9_valithria-dreamwalker_1.ndjson"))),
+                              encoding="utf-8")
+            out = printed(vd.show_window, ["--window", "--traces", folder, str(report)])
+        self.assertIn("w1: 2 of 3 pulls read\n  all\n", out)
+        self.assertIn("skipped portals full within 30 s    FAIL       50%", out)
+        self.assertIn("    2 pull(s), 1 kill(s);", out)
+        self.assertIn("  A\n", out)
+        self.assertIn("  --guide fails  ", out)
 
 
 class Banner(unittest.TestCase):
