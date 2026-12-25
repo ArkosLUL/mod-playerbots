@@ -574,8 +574,13 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       One bot left alive in the physical realm keeps the wipe from counting, so each run idled ten minutes until
       Dungeon Clear gave up; the last two were stopped. Traces `724_129_halion_1798207820`,
       `724_125_halion_1798207814`, `724_195_halion_1798208850`. At their pace he would die at 7:51-8:46, berserk 8:00.
-    After it the server stays on this build, without a restart, for 100 Sartharion raids of the session "OS strategy
-    simplification" (the user's go to it); it says when it is done.
+    - Deathwhisper r24's back-outs at 25H: only 3a's is met (10 deaths to her melee from 30 s after the break, over 8;
+      ranged stopped 10.1% of that time, over 8%), for the next lane to weigh against 30 clean pulls. 8: ranged dealt
+      6% less on her in phase one, which is 5 s shorter. 25N: none met.
+    Then 100 raids of the session "OS strategy simplification" on the same build: Sartharion 10N 28 of 30 kills, the
+    solo drakes 60 of 60 clean at 25 and 10. Its pulls of the day (map 615) stay until it has compared them.
+  - **223b**, from 17:10 on the same build, no restart: ten more pulls a design of the six above, and Halion 25N on
+    `rsn4` to `rsn21`.
   - Ruby Sanctum pools: 1 to 21 of `rsn` and `rsh`, `rsn22`, `rsn23` and `rsh22` exist, geared and audited; the rest up
     to 30 only while no raid runs. `eoe10`'s tank is re-geared.
   - Freezes of 4.8, 2.1, 4.6 and 7.0 s at 16:46-16:48, no pull running: `rsn23` was being made and the window's empty
