@@ -578,7 +578,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       ranged stopped 10.1% of that time, over 8%), for the next lane to weigh against 30 clean pulls. 8: ranged dealt
       6% less on her in phase one, which is 5 s shorter. 25N: none met.
     Then 100 raids of the session "OS strategy simplification" on the same build: Sartharion 10N 28 of 30 kills, the
-    solo drakes 60 of 60 clean at 25 and 10. Its pulls of the day (map 615) stay until it has compared them.
+    solo drakes 60 of 60 clean at 25 and 10. Both 10N wipes began with a tank dead at 3:01-3:05, to Sartharion
+    (`615_220_sartharion_1798210596`) and to Vesperon (`615_221_sartharion_1798210606`), why not read yet. Its pulls of
+    the day (map 615) stay until it has compared them; send it 223b's Sartharion report.
   - **223b**, from 17:10 on the same build, no restart: ten more pulls a design of the six above, and Halion 25N on
     `rsn4` to `rsn21`.
   - Ruby Sanctum pools: 1 to 21 of `rsn` and `rsh`, `rsn22`, `rsn23` and `rsh22` exist, geared and audited; the rest up
