@@ -30,6 +30,7 @@
 #include "PutricideHeals.h"
 #include "PutricideKite.h"
 #include "PutricidePlague.h"
+#include "PutricidePredict.h"
 #include "PutricideRound.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
@@ -466,6 +467,7 @@ void TickPpEncounter(PlayerbotAI* botAI)
     Scan(st, bot, boss, now);
     NoteOpening(st, bot);
     RefreshDuties(st, bot, boss, now);
+    UpdatePpPrediction(st, bot, boss, now);
     UpdateBrake(st, bot, boss);
     UpdateStay(st, bot);
     UpdateStand(st, bot, boss);

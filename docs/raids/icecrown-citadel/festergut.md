@@ -206,6 +206,7 @@ stacks kept within 40 yd, need no probe of their own. His gas valve and door (sh
 | Misdirection and Tricks on cooldown on the holder, or the tank taking him over, never a damage dealer | the user: redirected threat keeps damage dealers under the brake as raid damage grows; the generic picks follow the main tank and a rogue's top melee, so on `fbd076c73` 55% of Misdirections and 41% of Tricks reached the holder, 27% of Tricks a damage dealer | Generic picks; Tricks' 15% on a melee |
 | Goo 5 yd, run at 6.5, stand at 7.5, live 8.5 s from the throw | DBC 72297 row 2197; the farthest stand's flight | Each impact's own flight |
 | Pungent Blight's cover on the raw hit, every cast; a personal button on the bot's own Inoculated | the video guide: Aura Mastery and Divine Sacrifice on every cast, a player short of three stacks on his own button; `ExpectedDamage` ignores aura 229. Cut by the lowest stack on the map, the cover drew both on 2 of 6 casts in the four newest 25-man pulls of `f89dd28f9` | The hit cut by the lowest stack on the map |
+| Nobody heals ahead of Pungent Blight | the shared [prediction](../README.md#predictive-tank-healing-raidpredictivehealingh) (decision 421) saves nobody: on `7f46b4b07` and `9aed8c1b4` it killed none of the 3050 it hit in 60 pulls each at 25N and 25H, 99 in 100 of them at 94% health or more before it and 3007 at three Inoculated, the lowest left with 44% and 30%. Replayed with health and heals scaled to item level 245 and 226 it still kills none, the lowest at 42 and 37% (25H 27 and 20%) | Heals and shields before its cast ends on those it would kill |
 | Raid cover class nodes held all fight | Aura Mastery's 2 min cooldown fits both Pungent Blights, 2:16 apart, only if spent nowhere else | Held over the hit's lead-in |
 | A global cooldown cover's holder casts nothing else from the deal | the cover goes out from 1.5 s before the landing (`RAID_COVER_WINDOW_LEAD_MS`), a global cooldown long, and Pungent Blight's hit ends as it lands: on `2ecfc013c` each of 6 Divine Sacrifices missed came from a paladin pressing a spell within 0.25 s before the window, its retry at the cooldown's end at or past the landing | The shared window led further, for every raid |
 | The Vile Gas victim takes no spore stand from the cast, a spore carrier excepted; a ranged or healer one holds its cast spot | its area is picked at the cast, but 69248's disorient and the 2 s pulses go round where it stands at the landing: on `2ecfc013c` 6 casts 0.3-1.8 s before the seventh wave took 4-6 players each as their victims walked into their stacks; once landed it can't walk anyway, and its gas ends 7.5 s into the 12 s wave. On `ab30657c7` a victim cast on alone at a goo wait's spot walked home to slot 5, and the neighbour stepping off the cast spot took two pulses | The stack steps off its victim; its slot |
@@ -366,6 +367,9 @@ health is 17.77M, about 59k a second for the berserk. Deaths: his melee 13, no G
 on `42a171ef9`). Each bot healer walked 16 s a pull without healing, both at once 6 s (26 and 11). The
 tank taking him at the swap (about 2:30) holds the whole second cycle.
 
+**Regression checks** `7f46b4b07` and `9aed8c1b4`: 60 of 60 kills at 25N and at 25H, no death. In lower gear
+(item level 245, 226) over 2 killed by Pungent Blight in 30 pulls (`--ahead --window`) calls for heals before it.
+
 **Open**, ranked:
 
 1. 25H A and B at the berserk: short of his health by 0.4-2.7% on `eb505e4c1`, A 4 and B 6 clean.
@@ -469,6 +473,8 @@ other healers' HoTs on its paladin and the paladin alive, a stretch without one 
 last `fg.handwhy`; Pungent Blight's covers and raid heal (a cast the pull's end cut off before it landed
 skipped), Vile Gas spread; Nitro Boosts used, each reaching 12.5 yd or more from where it fired within 5
 s, a walk cut by the pull's end or a death or turned by the bot's own goo dodge skipped, none by the
-tank he is on (a non-tank he flickered to doesn't count); not in `--summary`), `--cheats`. Its banner
+tank he is on (a non-tank he flickered to doesn't count); not in `--summary`), `--cheats`, `--ahead` (members
+Pungent Blight killed, the health it left the rest, and the shared part's figures on tank deaths and healing;
+with `--window <reports or traces>` over a set of pulls, against the old ones). Its banner
 names declared keys the pull never wrote, sparing `fg.goo` on normal, `fg.sporespot2` and `fg.farshift2`
 on 10-man, and `fg.bloatclear` without a paladin tank.

@@ -56,11 +56,16 @@ constexpr uint32 SPIKE_MS = 2500;
 constexpr uint32 REACT_MS = 150;
 constexpr uint32 BREAK_FROM_MS = 300;
 constexpr float UNREAD_HEAL_PCT = 15.0f;
+constexpr float SHIELD_COEFFICIENT = 0.8068f;
+constexpr uint32 ICON_BORROWED_TIME = 2899;
+constexpr uint32 TWIN_DISCIPLINES_FLAG = 0x400000;
 
 constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
 constexpr uint32 SPELL_LIGHTS_BEACON = 53651;
 constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
+constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
+constexpr uint32 SPELL_ANTI_MAGIC_ZONE = 50461;
 constexpr uint32 SWIFTMEND_HOTS = 0x50;
 
 constexpr char const* AHEAD_HEALS[] = {"holy light", "greater heal", "healing wave", "nourish"};
@@ -81,8 +86,8 @@ struct Fall
 struct SpikeOption
 {
     uint32 spell = 0;
-    uint32 landMs = 0;
-    uint32 amount = 0;
+    HealGain gain;
+    int64 left = 0;
     bool instant = false;
     bool breaks = false;
     float brokenPct = 0.0f;
@@ -139,23 +144,80 @@ SpellInfo const* ReadyHeal(Fight const& fight, Player* healer, char const* name)
     return info;
 }
 
-uint32 PhysicalAbsorb(Player* tank)
+std::vector<TankAbsorb> AbsorbsOn(Player* tank)
 {
-    int64 sum = 0;
+    std::vector<TankAbsorb> absorbs;
     for (AuraEffect const* shield : tank->GetAuraEffectsByType(SPELL_AURA_SCHOOL_ABSORB))
-        if (shield->GetMiscValue() & SPELL_SCHOOL_MASK_NORMAL)
-            sum += std::max(0, shield->GetAmount());
+    {
+        if (shield->GetAmount() <= 0)
+            continue;
 
-    return static_cast<uint32>(std::min<int64>(sum, tank->GetMaxHealth()));
+        TankAbsorb absorb{static_cast<uint32>(shield->GetMiscValue()), static_cast<uint32>(shield->GetAmount())};
+        if (shield->GetId() == SPELL_ANTI_MAGIC_SHELL || shield->GetId() == SPELL_ANTI_MAGIC_ZONE)
+            absorb.pctOfHit = std::clamp(shield->GetSpellInfo()->Effects[EFFECT_0].CalcValue(shield->GetCaster()), 0, 100);
+
+        if (int32 const leftMs = shield->GetBase()->GetDuration(); leftMs >= 0)
+            absorb.lastsMs = static_cast<uint32>(leftMs);
+
+        absorbs.push_back(absorb);
+    }
+
+    return absorbs;
 }
 
-uint32 SwingSize(Creature* unit, Player* tank, WeaponAttackType hand)
+uint32 SoakHit(std::vector<TankAbsorb>& absorbs, TankHit& hit)
+{
+    uint32 left = hit.size;
+    for (TankAbsorb& absorb : absorbs)
+    {
+        if (!(absorb.schools & hit.schools) || absorb.lastsMs < hit.inMs)
+            continue;
+
+        uint32 const soaked = std::min(absorb.amount, CalculatePct(left, absorb.pctOfHit));
+        absorb.amount -= soaked;
+        left -= soaked;
+        if (absorb.pctOfHit < 100)
+            hit.size -= soaked;
+    }
+
+    return left;
+}
+
+uint32 SwingSize(Unit* unit, Player* tank, WeaponAttackType hand)
 {
     uint16 const field = hand == OFF_ATTACK ? UNIT_FIELD_MAXOFFHANDDAMAGE : UNIT_FIELD_MAXDAMAGE;
-    uint32 const armored = Unit::CalcArmorReducedDamage(
-        unit, tank, static_cast<uint32>(unit->GetFloatValue(field)), nullptr, 0, hand);
-    return static_cast<uint32>(armored * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
-                                                                                SPELL_SCHOOL_MASK_NORMAL));
+    uint32 const most = static_cast<uint32>(unit->GetFloatValue(field));
+    SpellSchoolMask const schools = unit->GetMeleeDamageSchoolMask(hand);
+    uint32 const armored = Unit::IsDamageReducedByArmor(schools)
+                               ? Unit::CalcArmorReducedDamage(unit, tank, most, nullptr, 0, hand)
+                               : most;
+    return static_cast<uint32>(
+        armored * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, schools));
+}
+
+uint32 CastSize(Unit* caster, Player* tank, SpellInfo const* info)
+{
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+    {
+        SpellEffectInfo const& effect = info->Effects[i];
+        if (effect.Effect == SPELL_EFFECT_WEAPON_PERCENT_DAMAGE)
+            return static_cast<uint32>(SwingSize(caster, tank, BASE_ATTACK) * effect.CalcValue(caster) / 100.0f);
+
+        if (effect.Effect != SPELL_EFFECT_SCHOOL_DAMAGE)
+            continue;
+
+        uint32 const most = static_cast<uint32>(std::max(effect.BasePoints + effect.DieSides, 0));
+        uint32 const done = caster->SpellDamageBonusDone(tank, info, most, SPELL_DIRECT_DAMAGE, i);
+        uint32 const taken = tank->SpellDamageBonusTaken(caster, info, done, SPELL_DIRECT_DAMAGE);
+        if (Unit::IsDamageReducedByArmor(info->GetSchoolMask(), info))
+            return Unit::CalcArmorReducedDamage(caster, tank, taken, info);
+
+        float const resist = Unit::GetEffectiveResistChance(caster, info->GetSchoolMask(), tank);
+        float const least = std::max(std::floor((resist - RESIST_SPREAD) * RESIST_STEPS) + 1.0f, 0.0f) / RESIST_STEPS;
+        return static_cast<uint32>(static_cast<float>(taken) * (1.0f - least));
+    }
+
+    return 0;
 }
 
 float QueuedSwingFactor(Creature* unit)
@@ -195,15 +257,16 @@ void AddHandSwings(TankForecast& forecast, Attacker const& attacker, Player* tan
         return;
 
     uint32 const size = SwingSize(unit, tank, hand);
+    uint32 const schools = unit->GetMeleeDamageSchoolMask(hand);
     float const queued = hand == BASE_ATTACK ? QueuedSwingFactor(unit) : 1.0f;
-    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * queued), false, period});
+    forecast.hits.push_back({unit->GetGUID(), inMs, static_cast<uint32>(size * queued), schools, false, period});
 
     uint32 const share = static_cast<uint32>(size * attacker.laterShare);
     if (!period || !share)
         return;
 
     for (uint32 at = inMs + period; at <= FORECAST_MS; at += period)
-        forecast.hits.push_back({unit->GetGUID(), at, share, true});
+        forecast.hits.push_back({unit->GetGUID(), at, share, schools, true});
 }
 
 void AddSwings(TankForecast& forecast, Attacker const& attacker, Player* tank)
@@ -236,16 +299,42 @@ uint32 HealAmount(Player* healer, SpellInfo const* info, Player* target)
     return static_cast<uint32>(target->GetMaxHealth() * UNREAD_HEAL_PCT / 100.0f);
 }
 
+uint32 ShieldAmount(Player* healer, SpellInfo const* info, uint8 effect)
+{
+    float coefficient = SHIELD_COEFFICIENT;
+    if (AuraEffect const* borrowed = healer->GetDummyAuraEffect(SPELLFAMILY_PRIEST, ICON_BORROWED_TIME, EFFECT_1))
+        coefficient += borrowed->GetAmount() / 100.0f;
+
+    float const bonus = coefficient * healer->SpellBaseHealingBonusDone(info->GetSchoolMask());
+    float amount = info->Effects[effect].CalcValue(healer) +
+                   healer->ApplyEffectModifiers(info, effect, bonus) * healer->CalculateLevelPenalty(info);
+    if (AuraEffect const* twin = healer->GetAuraEffect(SPELL_AURA_ADD_PCT_MODIFIER, SPELLFAMILY_PRIEST,
+                                                       TWIN_DISCIPLINES_FLAG, 0, 0, healer->GetGUID()))
+        AddPct(amount, twin->GetAmount());
+
+    AddPct(amount, healer->GetMaxPositiveAuraModifier(SPELL_AURA_MOD_HEALING_DONE_PERCENT));
+    return static_cast<uint32>(std::max(amount, 0.0f));
+}
+
+HealGain GainFrom(Player* healer, SpellInfo const* info, Player* target, uint32 inMs)
+{
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+        if (info->Effects[i].ApplyAuraName == SPELL_AURA_SCHOOL_ABSORB)
+            return {inMs, ShieldAmount(healer, info, i), static_cast<uint32>(info->Effects[i].MiscValue)};
+
+    return {inMs, HealAmount(healer, info, target)};
+}
+
 bool Helps(Player* healer, Player* target, Player* tank)
 {
     return target == tank || BeaconCopies(healer, target, tank);
 }
 
-void AddGain(Prediction& prediction, Player* healer, Player* target, uint32 inMs, uint32 amount)
+void AddGain(Prediction& prediction, Player* healer, Player* target, HealGain const& gain)
 {
     for (TankForecast& forecast : prediction.forecast)
         if (Player* tank = LivePlayer(healer, forecast.tank); tank && Helps(healer, target, tank))
-            forecast.gains.push_back({inMs, amount});
+            forecast.gains.push_back(gain);
 }
 
 void BuildForecast(Prediction& prediction, Fight const& fight)
@@ -257,7 +346,7 @@ void BuildForecast(Prediction& prediction, Fight const& fight)
         forecast.tank = tank->GetGUID();
         forecast.health = tank->GetHealth();
         forecast.maxHealth = std::max<uint32>(tank->GetMaxHealth(), 1);
-        forecast.absorb = PhysicalAbsorb(tank);
+        forecast.absorbs = AbsorbsOn(tank);
         for (Attacker const& attacker : fight.attackers)
             AddSwings(forecast, attacker, tank);
 
@@ -274,7 +363,7 @@ void BuildForecast(Prediction& prediction, Fight const& fight)
     {
         Spell* spell = Preparing(member);
         if (Player* healed = HealTarget(spell))
-            AddGain(prediction, member, healed, CastLeftMs(spell), HealAmount(member, spell->m_spellInfo, healed));
+            AddGain(prediction, member, healed, GainFrom(member, spell->m_spellInfo, healed, CastLeftMs(spell)));
     }
 }
 
@@ -283,15 +372,20 @@ int64 PlayForecast(TankForecast const& forecast, uint32 untilMs, bool laterToo, 
 {
     std::vector<HealGain> gains = forecast.gains;
     std::sort(gains.begin(), gains.end(), [](HealGain const& a, HealGain const& b) { return a.inMs < b.inMs; });
+    std::vector<TankAbsorb> absorbs = forecast.absorbs;
     int64 health = forecast.health;
-    int64 absorb = forecast.absorb;
     auto gain = gains.begin();
     auto const healUntil = [&](uint32 atMs)
     {
         for (; gain != gains.end() && gain->inMs <= atMs; ++gain)
-            health = std::min<int64>(forecast.maxHealth, health + gain->amount);
+        {
+            if (gain->absorbSchools)
+                absorbs.push_back({gain->absorbSchools, gain->amount});
+            else
+                health = std::min<int64>(forecast.maxHealth, health + gain->amount);
+        }
     };
-    for (TankHit const& hit : forecast.hits)
+    for (TankHit hit : forecast.hits)
     {
         if (hit.inMs > untilMs)
             break;
@@ -300,9 +394,7 @@ int64 PlayForecast(TankForecast const& forecast, uint32 untilMs, bool laterToo, 
             continue;
 
         healUntil(hit.inMs);
-        int64 const soaked = std::min<int64>(absorb, hit.size);
-        absorb -= soaked;
-        health -= hit.size - soaked;
+        health -= SoakHit(absorbs, hit);
         if (stops(hit, health))
             return health;
     }
@@ -381,10 +473,13 @@ bool MayBreak(Prediction const& prediction, Fight const& fight, Player* healer, 
     return !healed || !healed->IsAlive() || !IsDying(fight, healed);
 }
 
-bool CanAnswer(Fight const& fight, Player* healer, std::string_view name, SpellInfo const* info, Player* tank)
+bool CanAnswer(Fight const& fight, Player* healer, std::string_view name, SpellInfo const* info, Player* tank,
+               TankForecast const& forecast)
 {
     if (name == SHIELD)
-        return !tank->HasAura(SPELL_WEAKENED_SOUL);
+        return !tank->HasAura(SPELL_WEAKENED_SOUL) &&
+               std::none_of(forecast.gains.begin(), forecast.gains.end(),
+                            [](HealGain const& gain) { return gain.absorbSchools != 0; });
 
     if (name == SWIFTMEND)
         return tank->GetAuraEffect(SPELL_AURA_PERIODIC_HEAL, SPELLFAMILY_DRUID, SWIFTMEND_HOTS, 0, 0) != nullptr;
@@ -393,12 +488,9 @@ bool CanAnswer(Fight const& fight, Player* healer, std::string_view name, SpellI
     return !still || (!healer->isMoving() && !(fight.instantsOnly && fight.instantsOnly(healer)));
 }
 
-bool Prolongs(TankForecast const& forecast, Fall const& fall, SpikeOption const& option)
+int64 LeftAfter(TankForecast const& forecast, uint32 atMs)
 {
-    TankForecast healed = forecast;
-    healed.gains.push_back({option.landMs, option.amount});
-    Fall const next = FirstUnder(healed, SPIKE_MS, 0);
-    return !next.found || next.hit.inMs > fall.hit.inMs || next.left > fall.left;
+    return PlayForecast(forecast, atMs, false, [](TankHit const&, int64) { return false; });
 }
 
 bool OptionFor(Prediction const& prediction, Fight const& fight, Player* healer, Player* tank,
@@ -418,19 +510,25 @@ bool OptionFor(Prediction const& prediction, Fight const& fight, Player* healer,
         return false;
 
     Player* const healed = breaks ? HealTarget(cast) : nullptr;
+    int64 const bare = LeftAfter(forecast, fall.hit.inMs);
+    TankForecast answered = forecast;
+    answered.gains.emplace_back();
     best = {};
     for (char const* name : SPIKE_HEALS)
     {
         SpellInfo const* info = ReadyHeal(fight, healer, name);
-        if (!info || !CanAnswer(fight, healer, name, info, tank))
+        if (!info || !CanAnswer(fight, healer, name, info, tank, forecast))
             continue;
 
         uint32 const castMs = info->IsChanneled() ? 0 : info->CalcCastTime(healer);
         uint32 const lockMs = breaks ? 0 : std::max(busyMs, healer->GetSpellHistory()->GetRemainingGlobalCooldown(info));
-        SpikeOption option{info->Id, lockMs + REACT_MS + castMs, HealAmount(healer, info, tank), !castMs, breaks};
-        if (option.landMs >= fall.hit.inMs || (best.spell && best.instant && !option.instant) ||
-            (best.spell && best.instant == option.instant && best.amount >= option.amount) ||
-            !Prolongs(forecast, fall, option))
+        uint32 const landMs = lockMs + REACT_MS + castMs;
+        if (landMs >= fall.hit.inMs || (best.spell && best.instant && castMs))
+            continue;
+
+        answered.gains.back() = GainFrom(healer, info, tank, landMs);
+        SpikeOption const option{info->Id, answered.gains.back(), LeftAfter(answered, fall.hit.inMs), !castMs, breaks};
+        if (option.left <= bare || (best.spell && best.instant == option.instant && best.left >= option.left))
             continue;
 
         best = option;
@@ -465,7 +563,7 @@ void AnswerSpike(Prediction& prediction, Fight const& fight, Player* bot, TankFo
                 auto const itr = prediction.spikes.find(healer->GetGUID());
                 return std::make_tuple(-option.brokenPct,
                                        itr == prediction.spikes.end() || itr->second.tank != forecast.tank,
-                                       !option.instant, option.landMs, healer->GetGUID());
+                                       !option.instant, option.gain.inMs, healer->GetGUID());
             };
             for (Healer const& healer : fight.healers)
             {
@@ -486,7 +584,7 @@ void AnswerSpike(Prediction& prediction, Fight const& fight, Player* bot, TankFo
                 pick->InterruptSpell(CURRENT_GENERIC_SPELL);
 
             answers[pick->GetGUID()] = {forecast.tank, picked.spell, fall.hit.inMs, static_cast<uint32>(1 - fall.left)};
-            AddGain(prediction, pick, tank, picked.landMs, picked.amount);
+            AddGain(prediction, pick, tank, picked.gain);
             fall = FirstUnder(forecast, SPIKE_MS, 0);
         }
 
@@ -569,7 +667,7 @@ uint32 GainsBy(TankForecast const& forecast, uint32 atMs)
 {
     uint32 sum = 0;
     for (HealGain const& gain : forecast.gains)
-        if (gain.inMs <= atMs)
+        if (gain.inMs <= atMs && !gain.absorbSchools)
             sum += gain.amount;
 
     return sum;
@@ -635,7 +733,7 @@ void PlanAhead(Prediction& prediction, Fight const& fight, Player* healer,
     prediction.aheads[healer->GetGUID()] = plan;
     bool const stalled = plan.dueMs && getMSTimeDiff(plan.dueMs, now) > AHEAD_STALL_MS;
     if (Player* target = stalled ? nullptr : LivePlayer(healer, plan.target))
-        AddGain(prediction, healer, target, std::max(startIn, lockMs) + castMs, amount);
+        AddGain(prediction, healer, target, {std::max(startIn, lockMs) + castMs, amount});
 }
 
 void NoteAhead(Prediction const& prediction, Player* healer, char const* what, HealAhead const& cast)
@@ -732,29 +830,13 @@ bool BeaconCopies(Player* healer, Player* healed, Player* tank)
            healer->IsWithinCombatRange(tank, BEACON_RANGE) && healer->IsWithinLOSInMap(tank);
 }
 
-uint32 CastHitSize(Creature* caster, Player* tank, SpellInfo const* info)
+uint32 AddCast(Fight& fight, Unit* caster, Player* tank, SpellInfo const* info, uint32 inMs)
 {
-    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
-    {
-        SpellEffectInfo const& effect = info->Effects[i];
-        if (effect.Effect == SPELL_EFFECT_WEAPON_PERCENT_DAMAGE)
-            return static_cast<uint32>(SwingSize(caster, tank, BASE_ATTACK) * effect.CalcValue(caster) / 100.0f);
+    uint32 const size = CastSize(caster, tank, info);
+    if (size)
+        fight.casts.push_back({tank->GetGUID(), {caster->GetGUID(), inMs, size, info->GetSchoolMask()}});
 
-        if (effect.Effect != SPELL_EFFECT_SCHOOL_DAMAGE)
-            continue;
-
-        uint32 const most = static_cast<uint32>(std::max(effect.BasePoints + effect.DieSides, 0));
-        uint32 const done = caster->SpellDamageBonusDone(tank, info, most, SPELL_DIRECT_DAMAGE, i);
-        uint32 const taken = tank->SpellDamageBonusTaken(caster, info, done, SPELL_DIRECT_DAMAGE);
-        if (Unit::IsDamageReducedByArmor(info->GetSchoolMask(), info))
-            return Unit::CalcArmorReducedDamage(caster, tank, taken, info);
-
-        float const resist = Unit::GetEffectiveResistChance(caster, info->GetSchoolMask(), tank);
-        float const least = std::max(std::floor((resist - RESIST_SPREAD) * RESIST_STEPS) + 1.0f, 0.0f) / RESIST_STEPS;
-        return static_cast<uint32>(static_cast<float>(taken) * (1.0f - least));
-    }
-
-    return 0;
+    return size;
 }
 
 bool BeginRun(Prediction& prediction, uint32 now)

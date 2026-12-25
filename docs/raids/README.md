@@ -496,16 +496,18 @@ without topping it. A cast shorter than any heal gains nothing
 Off until a boss runs it: the Lich King's phases one and two (`LichKingPredict.cpp`),
 Sindragosa on the ground and in her last phase (`SindragosaPredict.cpp`), Thorim's phase 2
 (`ThorimPredict.cpp`), Algalon (`AlgalonPredict.cpp`), Yogg-Saron's phase 3 (`YoggSaronPredict.cpp`),
-Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionPredict.cpp`), the Assembly of Iron's
-Fusion Punch, spikes only (`IronAssemblyPredict.cpp`).
+Anub'arak's phase 3 (`AnubarakPredict.cpp`), Sartharion (`SartharionPredict.cpp`), Putricide's phase 3
+(`PutricidePredict.cpp`), the Assembly of Iron's Fusion Punch, spikes only (`IronAssemblyPredict.cpp`).
 
 What the shared part does, every 50 ms:
 
 - **Forecast** per tank: the next swing of each attacker on it, and of its off hand if it holds a weapon
   there, off that hand's timer (a cast under way delays it to the cast's end, one that resets the timers by a
   full swing more), at its maximum after armor and auras, counted as landing; a queued next-swing strike at
-  its weapon percent; absorbs; every cast heal under way, a player's included, and its Beacon of Light copy
-  where one lands (`BeaconCopies`: Light's Beacon on the healed member, the tank in reach and sight).
+  its weapon percent; the tank's absorbs, each against its own damage schools until it runs out,
+  Anti-Magic Shell and Zone for their percent of a hit; every cast heal under way, a player's included, and
+  its Beacon of Light copy where one lands (`BeaconCopies`: Light's Beacon on the healed member, the tank in
+  reach and sight).
 - **Heals ahead**: a healer named for them starts its cast heal to land 0.3 s after the next hit, at full
   health too, whenever the hits before a later heal could land would leave the tank under `floorPct`
   (40). Healers in order, each counting the ones before it, a tank whose hit no heal follows yet first.
@@ -514,9 +516,10 @@ What the shared part does, every 50 ms:
   0.2 s before landing with target and tank at 90% or more and no hit due sooner.
   `PlayerbotAI::MarkHealAhead` spares that one cast the full-health interrupt.
 - **Spikes**: a tank a hit within 2.5 s would kill gets the instants, then the fastest heals, of every
-  healer in reach until it lives, each healer once; if those fall short, healers drop casts on others, the
-  healthiest target's first, never a resurrection or a heal on a dying member (`dying`, without one anybody
-  at critical health).
+  healer in reach until it lives, each healer once, with its spell that leaves the tank the most at that hit.
+  Power Word: Shield is the absorb it puts up: once, never under Weakened Soul or with one on its way, against
+  the schools it takes. If those fall short, healers drop casts on others, the healthiest target's first,
+  never a resurrection or a heal on a dying member (`dying`, without one anybody at critical health).
 
 `Playerbots.RaidPredictiveHealing = 0` (trace header `predictive-healing`) stops the heals ahead and the
 spike answers on every boss. The forecast runs on for the saves, which then count no answer and fire more.
@@ -537,7 +540,7 @@ To turn it on:
 |---|---|
 | `members`, `tanks` | who is healed and heals; the tanks to keep, the first winning a tie. One he isn't on has no hits, so counts from his turn to it |
 | `attackers` | the units whose swings count, each with `laterShare`: what every swing after the next counts for in a heal ahead (never in a spike). 0 when no second swing fits into a heal's cast, else the share of his swings that land |
-| `casts` | hits that are no swing, read by the boss: tank, caster, ms to landing, size. `CastHitSize` sizes a direct hit, its top roll or weapon percent through the tank's auras, armor or resistance. A live cast: `AddBreath` in `SindragosaPredict.cpp`, `AddShockwaves` in `LichKingPredict.cpp`. An instant due off an aura's timer: `AddLightningCharge` in `ThorimPredict.cpp`. A delayed hit sits on the tank as an aura, amount and time left: `AddReaperTick` in `LichKingPredict.cpp` |
+| `casts` | hits that are no swing, read by the boss: tank, caster, ms to landing, size, schools. `AddCast` adds a direct hit sized at its top roll or weapon percent through the tank's auras, armor or resistance, and returns the size. A live cast: `AddBreath` in `SindragosaPredict.cpp`, `AddShockwaves` in `LichKingPredict.cpp`. An instant due off an aura's timer: `AddLightningCharge` in `ThorimPredict.cpp`. A delayed hit sits on the tank as an aura, amount and time left: `AddReaperTick` in `LichKingPredict.cpp` |
 | `healers` | the healer bots in order, `ahead` or spikes only |
 | `floorPct` | the health hits may leave: above it a heal ahead waits |
 | `busy`, `instantsOnly`, `spellHeld` | a healer with another job, a walk whose row stands above the spike's included: it takes every tick, so his instant would be counted and never cast; one that may not stand still (clear its `ahead` too); a spell whose mana it keeps. `CastSpike` takes the last two again |

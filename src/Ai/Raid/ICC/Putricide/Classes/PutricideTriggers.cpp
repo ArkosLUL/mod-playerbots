@@ -17,6 +17,7 @@
 #include "PutricideHeals.h"
 #include "PutricideKite.h"
 #include "PutricidePlague.h"
+#include "PutricidePredict.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
 #include "PutricideTanks.h"
@@ -96,6 +97,19 @@ bool IccPutricideTargetTrigger::IsActive()
 bool IccPutricideCoverTrigger::IsActive() { return GetPpCover(botAI) != RaidCover::None; }
 
 bool IccPutricideHolderHealTrigger::IsActive() { return GetPpHealFirst(botAI) != nullptr; }
+
+bool IccPutricideSpikeHealTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return GetPpSpikeHeal(botAI, answer) != nullptr;
+}
+
+bool IccPutricideHealAheadTrigger::IsActive()
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return GetPpHealAhead(botAI, plan, hold) != nullptr;
+}
 
 bool IccPutricideSoulstoneTrigger::IsActive() { return GetPpSoulstoneTarget(botAI) != nullptr; }
 

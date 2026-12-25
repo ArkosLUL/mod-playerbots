@@ -107,17 +107,13 @@ void AddBreath(PredictiveHealing::Fight& fight, Creature* boss)
 {
     Spell* cast = BreathCast(boss);
     float const arc = cast ? BreathArc(cast->GetSpellInfo()) : 0.0f;
+    uint32 const inMs = cast ? static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0)) : 0;
     bool const noted = RaidObs::Active();
     for (Player* tank : fight.tanks)
     {
         uint32 const size = cast && boss->HasInArc(arc, tank)
-                                ? PredictiveHealing::CastHitSize(boss, tank, cast->GetSpellInfo())
+                                ? PredictiveHealing::AddCast(fight, boss, tank, cast->GetSpellInfo(), inMs)
                                 : 0;
-        if (size)
-            fight.casts.push_back(
-                {tank->GetGUID(),
-                 {boss->GetGUID(), static_cast<uint32>(std::max(cast->GetCastTimeRemaining(), 0)), size, false}});
-
         if (noted)
             NoteDerived(tank, "sg.breathhit", size ? std::to_string(size) : std::string("none"));
     }

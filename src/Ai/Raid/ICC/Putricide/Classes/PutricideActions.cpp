@@ -25,6 +25,7 @@
 #include "PutricideHeals.h"
 #include "PutricideKite.h"
 #include "PutricidePlague.h"
+#include "PutricidePredict.h"
 #include "PutricideRound.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
@@ -495,6 +496,32 @@ bool IccPutricideHolderHealAction::Execute(Event /*event*/)
 {
     Player* target = GetPpHealFirst(botAI);
     return target && CastRaidThroughputHeal(botAI, target);
+}
+
+bool IccPutricideSpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = GetPpSpikeHeal(botAI, answer);
+    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, false))
+        return false;
+
+    NotePpSpikeCast(botAI, answer);
+    return true;
+}
+
+bool IccPutricideHealAheadAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* target = GetPpHealAhead(botAI, plan, hold);
+    if (!target || hold)
+        return target != nullptr;
+
+    if (!PredictiveHealing::CastAhead(botAI, plan, target))
+        return false;
+
+    NotePpAheadCast(botAI, plan);
+    return true;
 }
 
 bool IccPutricideSoulstoneAction::Execute(Event /*event*/)

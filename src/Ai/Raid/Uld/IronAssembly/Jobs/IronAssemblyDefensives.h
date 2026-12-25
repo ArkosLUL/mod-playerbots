@@ -12,13 +12,11 @@
 class Player;
 class PlayerbotAI;
 class Spell;
-class SpellInfo;
 class Unit;
 
 namespace UldIronAssembly
 {
 Spell* IronAssemblyFusionPunchCast(Unit* steelbreaker);
-float IronAssemblyFusionPunchLanding(Unit* steelbreaker, Player* tank, SpellInfo const* punch, float resisted);
 
 uint32 IronAssemblyFusionPunchIncomingMs(PlayerbotAI* botAI, Player* bot);
 

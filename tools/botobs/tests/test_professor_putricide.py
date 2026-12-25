@@ -2131,6 +2131,78 @@ class Changes(unittest.TestCase):
             self.assertEqual(out.count(f"    {pool.name}  "), 3)
 
 
+def ahead_pull(fallen: int = 0) -> list[dict]:
+    """Phase 3 from 200 s: his swing at 210.8 s with a heal ahead under way and one at 212 s with none, then Bulwark
+    dead to him from 80% in two swings; `fallen` more bots die to an ooze before those."""
+    def swing(when: int, size: int, health: float, over: int = 0) -> dict:
+        return {**hit(when, BULWARK, 0, PUTRICIDE, size, hp=health), "ok": over}
+
+    def death(when: int, guid: int, killer: int) -> dict:
+        return {"t": when, "e": "death", "g": guid, "killer": killer, "x": 0, "y": 0, "z": 0, "blow": [killer, 9000],
+                "rewind": []}
+
+    others = (ARKOS, ARCANE, SHIV)
+    snaps = [{"t": when, "e": "snap", "u": [[guid, 0.0, 0.0, 389.4, 0.0, 80.0, 300.0 - when / 1000, 0]
+                                            for guid in (BULWARK, AEGIS, MEND, *others)]}
+             for when in range(1000, 262000, 1000)]
+    records = [*pull()[:3],
+               *({"t": 1, "e": "unit", "g": guid, "n": name, "mhp": 40000} for guid, name, _, _ in ROSTER),
+               {"t": 1, "e": "unit", "g": OOZE, "en": 37697, "n": "Volatile Ooze"},
+               {"t": 1, "e": "spell", "sp": 48782, "n": "Holy Light"},
+               {"t": 1, "e": "spell", "sp": 48825, "n": "Holy Shock"},
+               note(100, BULWARK, "pp.phase", "1"), swing(150000, 20000, 60.0),
+               note(200000, BULWARK, "pp.phase", "3"),
+               note(210000, MEND, "pp.ahead", f"cast {BULWARK} by 1 size 20000 left 24"),
+               {"t": 210000, "e": "cast", "s": MEND, "sp": 48782, "tgt": BULWARK, "ct": 1000},
+               swing(210800, 20000, 100.0), note(211000, MEND, "pp.ahead", f"through {BULWARK}"),
+               swing(212000, 12000, 50.0), hit(213000, BULWARK, 0, OOZE, 20000, hp=60.0),
+               note(214000, MEND, "pp.spike", f"{BULWARK} with 48825 in 900 short 4000"),
+               *(death(215000 + index, guid, OOZE) for index, guid in enumerate(others[:fallen])),
+               swing(251000, 20000, 80.0), swing(252500, 12000, 30.0, over=1),
+               death(252500, BULWARK, PUTRICIDE),
+               {"t": 260000, "e": "end", "out": "kill"}, *snaps]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class HealsAhead(unittest.TestCase):
+    def test_section(self):
+        out = printed(pp.show_ahead, load(ahead_pull()))
+        self.assertIn("heals ahead: 1 cast, 1.0 a minute; 1 through, 0 let go, 0 broken", out)
+        self.assertIn("spike answers: Holy Shock 1; the tank a median 4k short", out)
+        self.assertIn("to the first tank death, +52 s: a cast heal under way at 33% of his swings of 8k or more on a "
+                      "tank (n 3), healer mana at +45/90 s 55/-%, 0 raid death(s)", out)
+        self.assertIn("tanks dead within 4 s from 60% or more, the raid up: 1\n    +52.5 s Bulwark: 2 hits in 1.5 s", out)
+        self.assertIn("tanks his swings killed, the raid up: 1 in 1 of 1 pulls; was ", out)
+        self.assertIn("health a swing left a tank: lowest tenth 0%, lowest 0%, under 25% 2 (n 4); was ", out)
+
+    def test_swings_with_a_third_of_the_raid_dead_are_left_out(self):
+        out = printed(pp.show_ahead, load(ahead_pull(fallen=3)))
+        self.assertIn("tanks dead within 4 s from 60% or more, the raid up: 0\n", out)
+        self.assertIn("tanks his swings killed, the raid up: 0 in 0 of 1 pulls; was ", out)
+        self.assertIn("(n 2); was ", out)
+
+    def test_a_pull_without_phase_3_reads_empty(self):
+        records = [rec for rec in ahead_pull() if (rec.get("k"), rec.get("txt")) != ("pp.phase", "3")]
+        self.assertEqual(printed(pp.show_ahead, load(records)), "HEALS AHEAD\n")
+
+    def test_a_window(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            name = "631_1_professor-putricide_1.ndjson"
+            (root / name).write_text("".join(json.dumps(rec) + "\n" for rec in ahead_pull()), encoding="utf-8")
+            report = root / "w1.md"
+            report.write_text(f"| 1 | x (A) | {name} |\n", encoding="utf-8")
+            arguments = ["professor_putricide.py", "--ahead", "--window", "--traces", folder, str(report)]
+            with mock.patch("raidobs.healing.ProcessPoolExecutor", ThreadPoolExecutor), \
+                    mock.patch.object(sys, "argv", arguments):
+                out = printed(pp.main)
+        self.assertIn("PHASE 3 HEALS AHEAD over 1 of 1 pulls\n  a tank dead within 4 s from 60% or more, the raid up: "
+                      "1 of 1 pulls, 1 deaths; ", out)
+        self.assertIn(f"  kills 1 of 1; {pp.AHEAD_WAS['kills']}\n", out)
+        self.assertIn(f"  tanks his swings killed, the raid up: 1 in 1 of 1 pulls; {pp.AHEAD_WAS['killed']}\n", out)
+        self.assertIn("  A: 1 pulls, 1 with such a death, 1 kills\n", out)
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_raid(self):
         trace = Trace(FULL_V14)

@@ -8,17 +8,20 @@
 #define PLAYERBOTS_RAIDPREDICTIVEHEALING_H
 
 #include <functional>
+#include <limits>
 #include <unordered_map>
 #include <vector>
 
 #include "Define.h"
 #include "ObjectGuid.h"
+#include "SharedDefines.h"
 
 class Creature;
 class Player;
 class PlayerbotAI;
 class Spell;
 class SpellInfo;
+class Unit;
 
 namespace PredictiveHealing
 {
@@ -29,14 +32,24 @@ struct TankHit
     ObjectGuid by;
     uint32 inMs = 0;
     uint32 size = 0;
+    uint32 schools = SPELL_SCHOOL_MASK_NORMAL;
     bool later = false;
     uint32 everyMs = 0;
+};
+
+struct TankAbsorb
+{
+    uint32 schools = SPELL_SCHOOL_MASK_ALL;
+    uint32 amount = 0;
+    uint32 pctOfHit = 100;
+    uint32 lastsMs = std::numeric_limits<uint32>::max();
 };
 
 struct HealGain
 {
     uint32 inMs = 0;
     uint32 amount = 0;
+    uint32 absorbSchools = 0;
 };
 
 struct TankForecast
@@ -44,7 +57,7 @@ struct TankForecast
     ObjectGuid tank;
     uint32 health = 0;
     uint32 maxHealth = 0;
-    uint32 absorb = 0;
+    std::vector<TankAbsorb> absorbs;
     std::vector<TankHit> hits;
     std::vector<HealGain> gains;
     uint32 killSize = 0;
@@ -129,7 +142,7 @@ bool IsOn(uint32 instanceId);
 bool InHealReach(Player* healer, Player* member);
 bool HoldsBeacon(Player* healer, Player* member);
 bool BeaconCopies(Player* healer, Player* healed, Player* tank);
-uint32 CastHitSize(Creature* caster, Player* tank, SpellInfo const* info);
+uint32 AddCast(Fight& fight, Unit* caster, Player* tank, SpellInfo const* info, uint32 inMs);
 
 bool BeginRun(Prediction& prediction, uint32 now);
 void Run(Prediction& prediction, Player* bot, Fight const& fight, uint32 now);

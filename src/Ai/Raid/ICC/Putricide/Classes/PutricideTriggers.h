@@ -146,6 +146,24 @@ public:
     bool IsActive() override;
 };
 
+class IccPutricideSpikeHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide spike heal";
+
+    IccPutricideSpikeHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccPutricideHealAheadTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc putricide heal ahead";
+
+    IccPutricideHealAheadTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccPutricideSoulstoneTrigger : public Trigger
 {
 public:

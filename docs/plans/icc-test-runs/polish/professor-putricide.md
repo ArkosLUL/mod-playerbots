@@ -84,10 +84,26 @@ Few valid pulls, most lost to server freezes; the lists name no design.
 Per design on `18506d3c4` (clean of 10): 25N A 8, B 8, C 9; 25H A 2, B 3,
 C 3. 10-man unchecked.
 
+### Still to judge: round 39 (422)
+
+A commit a change; each back-out reverts its own.
+
+| Change | Aim | Back out |
+|---|---|---|
+| 1 `82bb470c9` no crossing with an add | a third add at 2 of 60 at most | over 2 of 60 |
+| 2 `6586f6f39` transition place | 60%+ of the time there; 82/86, 95/89 yd a minute | with 3: hits on 9 or fewer over 34 / 43% at 80 / 35% |
+| 3 `16fd02325` 12 to an eruption | those hits 24, 36%; under 20% of the called missing | as 2 |
+| 4 `59fe8dd1f` place where a dodge ends | 3 new places a minute | over 23 Unbound Plague deaths in 53 pulls |
+| 5 `4d8dd5c04` melee nearest behind him | 180 yd a minute; 50%+ near the ooze | melee slime time over 1.3 s a minute, 1.4 at 25N |
+| 6 `562447986` he moves when forced | 90 yd a minute | over 4 tank or melee slime deaths in P3 in 23 pulls |
+| 7 `126ef98bf` bites within 13 yd | 90%+ reach, slime 9 yd | none, a bug |
+
+Also 3.4 healers within 40 yd of his tank as he returns, 25H clean 14+ of 30.
+
 ### Open failures, ranked
 
 Pulls missed by `--guide` on `24171ceaa` with round 39's reader (25N of 5,
-25H of 23). The 422 lines read changes built after it (Round 39).
+25H of 23).
 
 1. **Walks**: 361 still 26 (3, 23), 25H 25% moving, 120 yd a minute: changes
    2 to 5. 376 22 (3, 19), now to the ooze's true place: change 6.
@@ -96,7 +112,8 @@ Pulls missed by `--guide` on `24171ceaa` with round 39's reader (25N of 5,
 3. **422.1** 11 (2, 9): change 1.
 4. 344 9, 240 Blink 9 of 19, plague holders healed 9 (2, 7), 379 8 (1, 7,
    its streaks all in P3), 341 7 (25H).
-5. **P3 race** (no line): two 25H wipes at 0.2% and 1.2%.
+5. **P3 race**: two 25H wipes at 0.2% and 1.2%; 25N lost a tank to his
+   swings in 8 of 35 P3s (`--ahead`, Round 40).
 6. 237 and 380 5 each, 364 4, 375 energy, stack clear, Divine Sacrifice 3,
    303, 239, off-tank reach, 242 slash (25N) 2; the rest 0-1.
 
@@ -111,7 +128,8 @@ Pulls missed by `--guide` on `24171ceaa` with round 39's reader (25N of 5,
 | 36 | 360, 361, 362 (c), 364, 365; the pet hold | hold but 361 |
 | 37 | 374-380; the pre-pull circle | 374, 375, 377, 380, 342, 362, the circle hold; 376, 377 and 361 rebuilt (39) |
 | 38 | 414 (l), the kite planner, slimes closing round a bot, the walk stall, Killing Spree, the gate's last percent | hold but the gate's 1%, replaced (Round 39) |
-| 39 | 422: all seven changes of the video study | pending |
+| 39 | 422: all seven changes of the video study | pending, above |
+| 40 | 421: heals timed before his P3 swings | pending |
 
 ### Rejected
 
@@ -137,6 +155,8 @@ Pulls missed by `--guide` on `24171ceaa` with round 39's reader (25N of 5,
 - Him tanked on the disc (362 (b)); waiting for every blessing before the
   opening (36).
 - Pushing whatever is due within 1% of a crossing (38).
+- Heals ahead at a 30% floor (saved fewer at 226), at 50% (overheal alone),
+  from one or three healers (no gain) (40).
 - From the study: crossing during a cast, slowing the ooze too, walking him
   to each add, his table all fight, clockwise in P3, a home in P1-P2.
 
@@ -147,8 +167,9 @@ Pulls missed by `--guide` on `24171ceaa` with round 39's reader (25N of 5,
   two at 10 (7, 61). The loop runs without asking (12).
 - 422: "I still want to cut the unnecessary walks, I think currently bots
   move too much"; all seven changes in one round. They amend 38, 306, 341,
-  342, 360, 361, 365, 375, 376 and 377 below. 421's predictive healing: a
-  later round.
+  342, 360, 361, 365, 375, 376 and 377 below.
+- 421: predictive healing in P3, "so that even lower gear raids can beat
+  these bosses"; judged at item level 226 and 245 too.
 - Pull (374): the raid waits stacked tight on W by the green tank, he is
   brought there, all stay until the first pair lands; no Disengage or Blink
   off W.
@@ -194,94 +215,69 @@ Pulls missed by `--guide` on `24171ceaa` with round 39's reader (25N of 5,
 
 None.
 
-## Round 39 (build `24171ceaa`, round 38's code; user-ordered: 422)
+## Round 40 (build `24171ceaa`, round 38's code; user-ordered: 421)
 
-**Read:** `window218/early/q-professor-putricide-3.md` (23 valid pulls 25H)
-and `-1.md` (5 of 25N): `--guide`, `--window`, `--catches`, `--gate`,
-`--steps` over all 28 traces; the video study's `facts/ours.md`, `walks.md`.
+**Read:** `--ahead --window` over 35 pulls at 25N and 53 at 25H on `18506d3c4`
+and `24171ceaa`; a replay of all their phase 3s and those of `910f38ce5` at 25N
+(64 and 47).
 
-**Deaths:** 25H Expunged Gas 95, Mutated Plague 95, his melee 95, Eruption
-87, Transformation 20, Slime Puddle 19, goo 18, Unbound Plague 9, Bloat 6;
-25N melee 31, goo 3, blast 1.
+**The failure:** in P3 his swings land 25-28k, and at 25N 7 of 35 pulls lost a
+tank from 60% health or more within 4 s, at 25H 5 of 47, no heal under way at
+the first swing of any. A heal was under way at 35% of his swings.
 
-**Verdict on round 38** (aim; found):
-- Slowed transition catches 3 at most; 3, two of them killing 22 and 23
-  (13 before). All catches above 2 stacks 10 of 205 chases, 0 of 22 at 25N.
-- Expunged Gas under 100; 95 in 23 pulls (256 in 30). No Killing Spree on a
-  kiter. Holds.
-- 414 fails 0; 14 of 23 and 0 of 5, all 25 s or less: 22 s near the stack, 6
-  walks at the cloud, 4 kiters hit by an eruption. Better, not done.
-- 379 streaks 40 s at most; 16 of 23 and 4 of 5 pulls, worst 87 s (403).
-- Experiment's add up at 8 of 60 crossings at most; 8 of 44 at 25H alone.
-  **Its back-out fired**, change 1 replaces the rule.
-- Clean 25H 14+ of 30, 25N 25+; 7 of 23, 4 of 5. The boost, eruption and wade
-  back-outs did not fire.
+**Fix:** the shared predictive healing on his P3 swings (`PutricidePredict.cpp`,
+boss doc's Duties): two healers time their cast heal to land 0.3 s after a
+swing that would leave the tank under 40%, one where the raid has 2 or 3; every
+healer's instants go on a tank the next swing would kill. The tank taking him
+over counts from the moment he turns to it. A healer with a kite, a plague, an
+ooze walk or a dodge does neither, so round 39's changes keep their bots. One
+path at every size and difficulty, with a real player or without; players'
+heals count as under way.
 
-**25H wipes, first cause:** an add up at a crossing 7, a caught cloud 2, his
-tank dead as he returned 2, P3 too slow 2, an ooze living 60 s at 35% 1.
+**Replay**, tanks killed in P3, without and with it (pulls in brackets):
 
-**The seven changes**, a commit each, at every size and difficulty but 2.
-"Was" is 25H on `24171ceaa`, 25N in brackets.
-
-| # | Now | Was | Should show |
+| | our gear | item level 245 | 226 |
 |---|---|---|---|
-| 1 `82bb470c9` | No crossing while an ooze or cloud lives, for 8.5 s from a cast, or with the next cast due before he would cross at his measured rate | a third add at 11 of 44 (2 of 5 at 35%) | 2 of 60 at most |
-| 2 `6586f6f39` | Heroic transitions: ranged and healers fight within 14 yd of (4364.6, 3225.6), going back to 9 | 28, 18% of the time there; 199/125, 195/123 yd a minute | 60%+; about 82/86, 95/89 |
-| 3 `16fd02325` | 12 share an eruption: who stands there, then the nearest free ones who arrive in time | 9 or fewer at 34, 46%; 39% of the called not hit | 24, 36%; under 20% |
-| 4 `59fe8dd1f` | A place is wherever a dodge, throw or stack left the bot; 4.5 yd only near a plague carrier | 4.7 new places a minute (3.7) | 3 at most |
-| 5 `4d8dd5c04` | Melee take the nearest clear point behind him; as he crosses on heroic, straight to where the ooze appears | 229 yd a minute P2, 222 P3 (228, 200); 10% near the ooze | 180 at most; 50%+ |
-| 6 `562447986` | He stays until a slime, bomb, closing floor or lost line forces a move | 121 yd a minute P2, 139 P3 (106, 156) | 90 at most |
-| 7 `126ef98bf` | Bites from within 13 yd of the slime's middle, at any energy | 47% of bites reach, slime median 16 yd (48%, 17) | 90%+, 9 yd at most |
+| 25N, 64 P3s | 12 (10), 5 (4) | 21 (17), 10 (8) | 49 (37), 27 (20) |
+| 25H, 47 P3s | 3 (3), 0 | 9 (8), 2 (2) | 23 (20), 12 (11) |
 
-**While change 1 holds:** the raid kills the add, the holder keeps him, the
-abomination stops swinging at him. Bloodlust comes in P3 only, so it is never
-due in a hold; his strategy has no potion rule, so potions follow the bots'
-own. The abomination still slows clouds, spits on no ooze (303) and refills
-from slimes. An add that cannot be killed stops counting at 60 s, an
-experiment 10 s overdue too; the energy hold still ends at 45 s. Within 0.6%
-only a live add or a cast stops him. With a cast every 35-40 s holds chain, so
-from 120 s after the gate began only a cast under 8.5 s old holds him (added
-in review; Estimate: from 84% a median 86 s, over two or three casts). A hold
-leaks 1.0-1.3% in 10 s, so a long one can still drift over: that is what the
-back-out counts.
+Scaled how: tank health x0.93 and x0.83, his swings through armor x0.97 and
+x0.92 (25,000 assumed), heals and shields x0.91 and x0.82. Swings with a heal
+under way go from 34 to 54% in our gear at 25N, 41 to 64, 44 to 81%. The cost:
+12-28 heals ahead a minute, a quarter of it overheal, 3-8 heals on the raid a
+minute not cast. The replay cannot heal the raid less and see it die: hence the
+raid death back-out.
 
-**Changes 2 and 3 meet:** nobody waits for a victim. Bots fight from the
-place; when the ooze picks a victim elsewhere, those who can be there before
-the hit go: up to 28 yd off with the victim 25 yd from the ooze, 17 yd at 10.
-After the hit those past 14 yd walk back to 9. For a far victim fewer than 12
-come; the replay's 24 and 36% count that. The normal transition gets no
-place and no waiting spot: Tear Gas stuns the raid.
+**Next window should show** (`--ahead --window`; was, 25N of 35 P3s, 25H of 21
+on `24171ceaa`):
 
-**Reader:** a line per change, `422.1` to `422.7`; `--window` prints all
-seven over report files; 375 and 342 count only bites that reach, 376
-measures to where the ooze appears.
+| Line | Was | Aim | Back out |
+|---|---|---|---|
+| tank dead within 4 s from 60%+ | 7 pulls, 3 | 3 of 30 at 25N | - |
+| tanks his swings killed | 17 in 8, 6 in 4 | 8 in 30 pulls | in 12 of 30 pulls |
+| heal under way at a swing | 35%, 35% | 50% | - |
+| health a swing left, lowest tenth | 39%, 34% | 45% | - |
+| kills of the pulls that reached P3 | 30 of 35, 9 of 21 | 27 of 30 | under 23, 6 of 30 |
+| healer mana 45, 90 s into P3 | 77, 77%; 51, 58% | same | under 65%; 45% at 90 s |
+| raid deaths to the first tank death | 1.23, 8.33 a pull | same | over 2, 13 |
 
-**Next window should also show:** about 3.4 healers within 40 yd of his tank
-in the first 10 s back after 35% (2.8), 25H clean 14+ of 30.
+At item level 245 and 226 the replay loses tanks in 8 and 20 of 64 P3s with
+it, 17 and 37 without. Pulls of round 39's code without this round's, read with
+`--ahead --window`, make a better Was.
 
-**Back-outs** (each reverts its commit; 53 pulls of `18506d3c4` and
-`24171ceaa`, then `24171ceaa` alone):
-- 1: over 2 of 60 crossings with a third add (of an experiment
-  just cast: 14 of 100, 8 of 44; any add: 11 of 44).
-- 2 and 3, together: hits on 9 or fewer in transitions over 34 / 43% at 80 /
-  35% (34 / 43; 34 / 46).
-- 4: over 23 Unbound Plague deaths in 53 pulls (23; 9 in 23).
-- 5: melee slime time over 1.3 s a minute, 1.4 at 25N (1.3, 1.4 on
-  `24171ceaa`).
-- 6: over 4 tank or melee slime deaths in P3 in 23 pulls (4, and 0 in
-  5 at 25N, on `24171ceaa`).
-- 7: none, a bug under 375.
+**Apart from round 39's back-outs:** all of these read P3 alone, and 39's P3
+ones (5, 6 and Unbound Plague) count slimes and the plague by name. If the raid
+death line fires, take those out first. In doubt, half a window with
+`Playerbots.RaidPredictiveHealing = 0`: `--ahead --window` prints both halves.
+Backing out is a revert of this round's commit.
 
-**Lane numbers:** place 14 and 9 yd, sharers 9 and 8 yd from the victim,
-melee arc 75 and 85 degrees, carrier 10 yd, hold point 10 yd from the ooze
-(15), push 2 s of slack, 1.5 once begun, the whole hold 120 s.
+**Shared code**, a commit each before this one: a cast's top roll read in one
+place (`bd210f754`); an absorb soaks only its own damage types, Anti-Magic
+Shell and Zone by their percent (`cb627a433`); Power Word: Shield counted as an
+absorb, not a heal, one at a time (`437a187bc`). The last two move every boss
+with the prediction: replayed on the Lich King, Sindragosa and Thorim the share
+of big hits with a heal under way fell by at most 1.1 points (Sindragosa 25H
+2.5), inside the back-outs.
 
-**Risks taken:** from the place's far side a cloud at its spawn (35 yd) is out
-of reach until it moves; 376's 12 yd may still miss, since he stays where he
-was forced.
-
-**Navprobe:** (4364.6, 3225.6, 389.4) and eight points 9 yd round it are on
-floor (the plan's probe). New: `ICC_PP_OOZE_SPAWN` corrected to (4380.4,
-3206.6, 389.4), read from traces, between probed rings; it only aims melee and
-the hold point, whose points derive on `OnPpFloor`. **Shared code:** none.
+**Reader:** `--ahead` and its window. Tested. **Navprobe:** no new place.
 **Questions:** none.

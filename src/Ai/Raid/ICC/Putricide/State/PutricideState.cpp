@@ -85,6 +85,18 @@ void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit)
         st->spitLandsMs[cloud->GetGUID()] = getMSTime() + PpSpitFlightMs(abo, cloud, spit);
 }
 
+void NotePpAheadCast(PlayerbotAI* botAI, PredictiveHealing::HealAhead const& plan)
+{
+    if (PpState* st = LiveFind(botAI))
+        PredictiveHealing::NoteAheadCast(st->prediction, botAI->GetBot(), plan);
+}
+
+void NotePpSpikeCast(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (PpState* st = LiveFind(botAI))
+        PredictiveHealing::NoteSpikeCast(st->prediction, botAI->GetBot(), answer);
+}
+
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds)
 {
     std::vector<Creature*> out;

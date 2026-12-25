@@ -281,6 +281,13 @@ only for charge, leap back and jumps (:6460, :6863, :6876), and 48020 moves in i
   clouds carrying Regurgitated Ooze below full health (a heal on a full target is cut while it casts)
   within heal distance and in sight, while fewer than 2 other direct heals are being cast on it; on a
   kiter, fewer than half the living healers but the kiter (rounded down, at most 2).
+- **Heals ahead** (`pp.ahead`, `pp.spike`; `PutricidePredict.cpp`, rows above heal first and the stand walk,
+  decision 421): in P3, him not passive, the shared [predictive tank
+  healing](../README.md#predictive-tank-healing-raidpredictivehealingh) on his swings, each after the next
+  counted at half (lane may tune), at a 40% floor. From 4 healers up two heal ahead, from 2 one: paladins, then
+  shamans, any class only as the first, a paladin renewing its Beacon on the tank first. Every healer bot
+  answers a swing that would kill. Neither from one kiting, holding or receiving the plague, walking to an
+  ooze or in a hazard.
 - **Rejuvenation** (`pp.rejuv`, `icc putricide rejuvenation` above the class heals, decision 344): in
   P1-P2 the restoration druid bot with the lowest guid that is not riding, driving, kiting or an ooze
   victim keeps its Rejuvenation on the ridden abomination within 40 yd and in sight while it has under
@@ -421,6 +428,7 @@ point where the green ooze appears (4380.40, 3206.60, 389.40), the other wall ri
 | Sharers stay Death Knights and Retribution paladins | Taunt needs Defensive Stance, Growl Bear Form, and encounter code changes neither | Wowhead's and both video guides' fury warriors and ferals, the animated guide's feral |
 | Hand of Protection on a DPS sharer before its taunt | Video guide: the Shield Wall warrior gets one to survive his stack; taunts are usable under its pacify (prevention type silence) | The sharer's own button only (through `6e62e1cd2`) |
 | Pain Suppression on a sharer with no hand on or coming, its cut counted in the share model until 1.2 s before the application | Decision 239, the animated guide's discipline priest | Hand of Protection or the sharer's own button only (through `50b75b0cb`) |
+| In P3 heals timed before his swings | Decision 421. On `18506d3c4` and `24171ceaa` 7 of 35 pulls at 25N and 5 of 47 at 25H lost a tank from 60% or more within 4 s, no heal under way at the first swing. Replayed over P3s from `910f38ce5` on (64 at 25N, 47 at 25H), tanks his swings killed go from 12 to 5 (25H 3 to 0) in our gear, 21 to 10 (9 to 2) at item level 245, 49 to 27 (23 to 12) at 226, for 12-28 heals ahead a minute. A 30% floor saved fewer at 226, 50% only added overheal; later swings at 0.4 to 0.7 or 1 or 3 healers ahead came out the same | The class heals and heal first alone (through `24171ceaa`) |
 | Normal lust once he resumes from the 35% transition, else 30 s into P3; heroic at P3's start | Decision 242: Tear Gas stuns the raid; on `50b75b0cb` a 25N lust came 1.1 s after 35%, the gas ending 22.9 s after it | At P3's start (through `50b75b0cb`) |
 | An anchored carrier's receiver walks to it; stackers keep 6 yd off a plagued ooze victim | Jump 3 yd plus reach; eruption 10 yd round the ooze, which erupts within 5 yd of its victim | The carrier waits or drags him |
 | Goo timed from his position when the impact first showed, kept 16 s | A scan follows the cast within 200 ms; impacts live until the next cast | From where he stands now, dropped at 9 s |
@@ -468,6 +476,8 @@ Record-only, `EnableICCBuffs`: `pp.heroicbuff` and `pp.spitefulfury` on every me
   threat.
 - Covers need a paladin bot with Divine Guardian (eruptions) or Aura Mastery and its own Shadow Resistance
   Aura; a design without one skips them. The eruption's 3 s lead assumes the ooze keeps its speed.
+- A heal ahead waits until he is on the tank: 21 of 259 tank changes at 25N (`910f38ce5` to `24171ceaa`) ended
+  with the taker dead within 5 s, though 95 in 100 took him at 97% health or more.
 - Healers keep healing a soulstoned carrier, which then may outlive the plague instead of dying.
 - The imp shares no eruption; nor does a passive pet.
 - An Unbound Plague carrier puts its place neighbours (4.5 yd) inside the dodge's 5 yd trigger,
@@ -816,7 +826,12 @@ lines read changes built after it:
 3. 25H: 237 melee off a picking cloud and 380 Unbound Plague deaths in phase 3 5 each, 364 first damage 4, 375
    energy at cloud picks, stack out of blasts and goo and Divine Sacrifice 3 each, 303, 239 by his table and
    off-tank in taunt range 2 each; 25N: 242 slash 2, 374 on the wall 1; the rest 0-1.
-4. No line reads the phase 3 race: his tanks die, or the raid runs out of dry floor from about 65 s in.
+4. Phase 3 race: his tanks die (`--ahead`), or the raid runs out of dry floor from about 65 s in (no line).
+
+**Next pulls should show** (`--ahead --window`, 25N in our gear): a tank dead from 60% or more in 3 of 30 pulls at
+most, a heal under way at half his swings of 8k or more; back out under 23 kills of 30 (25H under 6), under 65%
+healer mana 45 and 90 s into P3 (25H 45% at 90 s) or over 2 raid deaths a pull before the first tank's (25H 13). At
+item level 245 and 226 the replay loses tanks to his swings in 8 and 20 of 64 P3s, 17 and 37 without it.
 
 ## What a trace answers
 
@@ -851,6 +866,8 @@ lines read changes built after it:
 | `pp.stoner` | carrier → bot | Heroic, under the setting: the warlock due to soulstone it; `0` released |
 | `pp.cover` | paladin | The cover dealt: `1` Aura Mastery, `2` Divine Sacrifice; `0` released |
 | `pp.healfirst` | healer | The plague holder or slowed cloud's kiter it heals first, `0` none |
+| `pp.ahead` | healer | P3: `cast <tank> by <him> size N left P` as a heal ahead starts, then `through`, `let go` or `broken` |
+| `pp.spike` | healer | P3: `<tank> with <spell> in <ms> short <health>`: a heal against a swing that would kill |
 | `pp.rejuv` | raid | The druid keeping Rejuvenation on the abomination, `0` none |
 | `pp.circle` | warlock | `1` while its Demonic Circle stands, `0` none |
 | `pp.pet` | hunter, warlock | The chasing ooze its pet is sent on, `0` none |
@@ -965,5 +982,7 @@ players or fewer (4 at 10) by phase and the called sharers they missed, 422.4 ne
 the phases and Unbound Plague deaths, 422.5 melee yards a minute in P2 and P3, their slime time and how many
 wait where a transition's first ooze appears, 422.6 his yards and new spots a minute in P2 and P3 and the
 tanks and melee slimes kill in P3, 422.7 the P2 bites that reached a slime and the saved one's median radius),
-`--cheats`. `--window <report>...` pools the `--guide` fails and the 422 figures over a window report's pulls,
-3 traces at a time.
+`--cheats`, `--ahead` (P3: the shared [heals ahead](../README.md#predictive-tank-healing-raidpredictivehealingh)
+figures, tanks his swings killed and the health they left with the raid up; with `--window <reports or traces>`
+over a set of pulls, against the old ones). `--window <report>...` pools the `--guide` fails and the 422 figures
+over a window report's pulls, 3 traces at a time.
