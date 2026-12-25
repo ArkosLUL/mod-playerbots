@@ -4,7 +4,7 @@ set -u
 BRANCH=$1 SUBJECT=$2
 REPO=${3:-/g/DevStuff/GitHub/azerothcore-wotlk-pb/modules/mod-playerbots}
 LOCKS=${RT_LOCKS:-G:/DevStuff/GitHub/.wave-loop/locks}
-if [ -f "$LOCKS/server/owner" ] && grep -q "rebuild" "$LOCKS/server/owner"; then
+if [ -f "$LOCKS/server/owner" ] && grep -v "^raidtest window: " "$LOCKS/server/owner" | grep -q "rebuild"; then
   echo "refused: a rebuild reads the source tree: $(cat "$LOCKS/server/owner")"; exit 1
 fi
 if [ -d "$LOCKS/build" ]; then
