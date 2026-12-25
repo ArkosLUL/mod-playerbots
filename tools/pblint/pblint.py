@@ -10,14 +10,16 @@ is docs/engine/pitfalls.md.
     pblint.py [path ...]         default: the whole src tree
     pblint.py --warnings         also print the advisory findings
     pblint.py --only CHECK       run one check by name
+    pblint.py --base REV         revision a change is compared with (default: HEAD)
     pblint.py --spell-difficulty also sweep raid spell ids against the world DB plus the client
                                  SpellDifficulty CSV in mod-spell-tweaks (needs the DB)
 
 Exit status is 1 if any error-level finding is reported; warnings alone exit 0.
 
-**The whole tree is not clean.** It reports 31 errors today, every one of them a real dead node or
-a documented trap, so this gates a commit only when pointed at the paths that commit touches - which
-is what a path argument is for. `src/Ai/Raid/Uld` is clean.
+**The whole tree is not clean.** Dead nodes older than the checks that find them still count as errors,
+so this gates a commit only when pointed at the paths that commit touches - which is what a path
+argument is for. The checks in silent.py go further: they fail only on what --base did not have, and
+print the rest as warnings.
 
 Parsing is over comment-stripped source, in the style of apps/codestyle/codestyle-cpp.py. That is
 enough because every pattern here is a literal in a registration table, but it does mean a name built
@@ -35,8 +37,13 @@ import re
 import shlex
 import subprocess
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import NamedTuple
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import silent  # noqa: E402
+import spelldata  # noqa: E402
+from cpptext import RE_STRING, Finding, call_arguments, literal, strip_comments  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SRC = REPO / "src"
@@ -69,51 +76,15 @@ RE_ROW_TEMPLATE = re.compile(r"\bNode\s*<\s*(\w+)\s*,\s*(\w+)\s*>\s*\(")
 RE_ROW_SHARED = re.compile(r"\bNode\s*<\s*(\w+)\s*>\s*\(")
 RE_ROW_EXPLICIT = re.compile(r"\.Node\s*\(")
 RE_RULE_CALL = re.compile(r"\.(?:OwnMovement|Block|Exclusive)\s*\(")
-RE_STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
-
-
-def strip_comments(text: str) -> list[str]:
-    """Blank out comments while keeping line numbers, so a finding still points at the right line."""
-    out: list[str] = []
-    in_block = False
-    for line in text.splitlines():
-        result = []
-        i = 0
-        while i < len(line):
-            two = line[i:i + 2]
-            if in_block:
-                if two == "*/":
-                    in_block = False
-                    i += 2
-                    continue
-                i += 1
-                continue
-            if two == "//":
-                break
-            if two == "/*":
-                in_block = True
-                i += 2
-                continue
-            result.append(line[i])
-            i += 1
-        out.append("".join(result))
-    return out
 
 
 class Source:
-    def __init__(self, path: pathlib.Path):
+    def __init__(self, path: pathlib.Path, raw: str | None = None):
         self.path = path
         self.rel = path.relative_to(REPO).as_posix()
-        self.raw = path.read_text(encoding="utf-8", errors="replace")
+        self.raw = path.read_text(encoding="utf-8", errors="replace") if raw is None else raw
         self.lines = strip_comments(self.raw)
-
-
-class Finding:
-    def __init__(self, check: str, rel: str, line: int, message: str, error: bool = True):
-        self.check, self.rel, self.line, self.message, self.error = check, rel, line, message, error
-
-    def __str__(self) -> str:
-        return f"{self.rel}:{self.line}: [{self.check}] {self.message}"
+        self.text = "\n".join(self.lines)
 
 
 def collect(paths: list[pathlib.Path]) -> list[Source]:
@@ -146,36 +117,6 @@ def creators_by_kind(sources: list[Source]) -> dict[str, dict[str, tuple[str, in
                 if kind:
                     found[kind].setdefault(key, (src.rel, number))
     return found
-
-
-def call_arguments(text: str, open_paren: int) -> list[str]:
-    """The top-level arguments of the call whose `(` sits at open_paren, so a lambda's own commas and
-    strings stay inside the argument that holds them."""
-    args: list[str] = []
-    depth, start, i = 0, open_paren + 1, open_paren
-    while i < len(text):
-        string = RE_STRING.match(text, i)
-        if string:
-            i = string.end()
-            continue
-        char = text[i]
-        if char in "([{":
-            depth += 1
-        elif char in ")]}":
-            depth -= 1
-            if depth == 0:
-                args.append(text[start:i].strip())
-                return args
-        elif char == "," and depth == 1:
-            args.append(text[start:i].strip())
-            start = i + 1
-        i += 1
-    return args
-
-
-def literal(arg: str) -> str | None:
-    match = RE_STRING.fullmatch(arg)
-    return match.group(1) if match else None
 
 
 class Row(NamedTuple):
@@ -1064,6 +1005,7 @@ class NamespaceFunction(NamedTuple):
     internal: bool
 
 
+@functools.lru_cache(maxsize=None)
 def namespace_functions(src: Source) -> list[NamespaceFunction]:
     text = scope_text(src)
     starts = [0] + [i + 1 for i, ch in enumerate(text) if ch == "\n"]
@@ -1186,32 +1128,123 @@ CHECKS = {
 }
 
 
+CONFIG_DIST = "conf/playerbots.conf.dist"
+
+NEW_ONLY = {
+    "instant-cast-read": silent.check_instant_cast_read,
+    "aura-without-effect": silent.check_aura_without_effect,
+    "has-spell-talent": silent.check_has_spell_talent,
+    "autorepeat-cast-gate": silent.check_autorepeat_cast_gate,
+    "cast-target-pointer": silent.check_cast_target_pointer,
+    "sibling-strategies": silent.check_sibling_strategies,
+    "script-registration": silent.check_script_registration,
+    "spell-name": silent.check_spell_name,
+    "spell-const": silent.check_spell_const,
+    "config-option": silent.check_config,
+    "bot-text": silent.check_bot_text,
+}
+NEEDS_SPELLS = {"instant-cast-read", "aura-without-effect", "has-spell-talent", "spell-name", "spell-const"}
+
+
+def base_blobs(paths: list[str]) -> dict[str, str]:
+    """Each path's text at BASE_REV, in one git call; a path missing there is left out."""
+    asked = "".join(f"{BASE_REV}:{path}\n" for path in paths).encode()
+    got = subprocess.run(["git", "-C", str(REPO), "cat-file", "--batch"], input=asked, capture_output=True).stdout
+    out, at = {}, 0
+    for path in paths:
+        end = got.find(b"\n", at)
+        if end < 0:
+            break
+        head = got[at:end].split()
+        at = end + 1
+        if len(head) == 3 and head[1] == b"blob":
+            size = int(head[2])
+            out[path] = got[at:at + size].decode("utf-8", "replace")
+            at += size + 1
+    return out
+
+
+def moved_from(rels: set[str]) -> dict[str, str]:
+    renamed = subprocess.run(["git", "-C", str(REPO), "diff", "-M", "--name-status", "--diff-filter=R", BASE_REV, "--",
+                              "src"], capture_output=True, text=True).stdout
+    rows = [line.split("\t") for line in renamed.splitlines()]
+    return {new: old for _, old, new in rows if new in rels}
+
+
+def check_new_only(world, scope, only: str | None = None) -> list[Finding]:
+    """Findings that BASE_REV already had come back as warnings, so old code never blocks a change to its file."""
+    core = REPO.parents[1]
+    names = [name for name in NEW_ONLY if only in (None, name)]
+    try:
+        spells = spelldata.load(core) if NEEDS_SPELLS & set(names) else None
+    except OSError as err:
+        print(f"spell checks skipped, no spell data: {err}", file=sys.stderr)
+        spells, names = None, [name for name in names if name not in NEEDS_SPELLS]
+    facts = silent.World(world, spells, core)
+    dist_path = REPO / CONFIG_DIST
+    dist = dist_path.read_text(encoding="utf-8", errors="replace") if dist_path.is_file() else ""
+    sql_dir = REPO / "data" / "sql" / "playerbots"
+    sql = "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in sorted(sql_dir.rglob("*.sql"))
+                    if "text" in path.name) if "bot-text" in names else ""
+    extra = {"config-option": (dist,), "bot-text": (sql,)}
+
+    def run(name, sources, more=()):
+        return NEW_ONLY[name](sources, facts, *(more or extra.get(name, ())))
+
+    whole = scope is None or CONFIG_DIST in scope
+    mine = world if scope is None else [src for src in world if src.rel in scope]
+    found = {name: run(name, world if whole and name == "config-option" else mine) for name in names}
+    rels = {finding.rel for findings in found.values() for finding in findings}
+    if not rels:
+        return []
+
+    was_at = moved_from(rels)
+    texts = base_blobs([CONFIG_DIST, *sorted(was_at.get(rel, rel) for rel in rels)])
+    old_dist = texts.pop(CONFIG_DIST, dist)
+    old = {rel: Source(REPO / rel, texts[was_at.get(rel, rel)]) for rel in rels if was_at.get(rel, rel) in texts}
+    out = []
+    for name, findings in found.items():
+        before = Counter()
+        if findings:
+            sources = [old[rel] for rel in sorted({finding.rel for finding in findings}) if rel in old]
+            before.update((finding.rel, finding.message) for finding in
+                          run(name, sources, (old_dist,) if name == "config-option" else ()))
+        for finding in findings:
+            key = (finding.rel, finding.message)
+            finding.error = before[key] <= 0
+            before[key] -= 1
+            out.append(finding)
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("paths", nargs="*", type=pathlib.Path,
                         help="files or directories to check (default: the whole src tree)")
     parser.add_argument("--warnings", action="store_true", help="also print advisory findings")
-    parser.add_argument("--only", metavar="CHECK", help=f"one of: {', '.join(sorted(CHECKS))}")
+    known = sorted([*CHECKS, *NEW_ONLY, "core-id"])
+    parser.add_argument("--only", metavar="CHECK", help=f"one of: {', '.join(known)}")
     parser.add_argument("--spell-difficulty", action="store_true",
                         help="also sweep raid spell ids against spelldifficulty_dbc merged over "
                              "the client SpellDifficulty CSV (needs the DB; override the mysql "
                              "command with PB_MYSQL, the CSV path with PB_SPELL_DIFFICULTY_CSV)")
     parser.add_argument("--base", default="HEAD", metavar="REV",
-                        help="revision file-size compares a file's growth against (default: HEAD)")
+                        help="revision a change is compared with: a file over the size limit may not have grown since, "
+                             "and the checks for silent mistakes fail only on what it did not have (default: HEAD)")
     args = parser.parse_args()
 
     global BASE_REV
     BASE_REV = args.base
 
-    if args.only and args.only not in CHECKS:
-        print(f"unknown check {args.only}; known: {', '.join(sorted(CHECKS))}", file=sys.stderr)
+    if args.only and args.only not in known:
+        print(f"unknown check {args.only}; known: {', '.join(known)}", file=sys.stderr)
         return 2
 
     # The name checks need every context in the module, not only the paths under review: a raid node
     # resolves against creators registered in Ai/Base. Narrowing happens when findings are reported.
     world = collect([SRC])
     scope = {src.rel for src in collect(args.paths)} if args.paths else None
-    reg = registry(world)
+    reg = registry(world) if not args.only or args.only in CHECKS else None
 
     findings: list[Finding] = []
     for name, (func, needs_creators) in CHECKS.items():
@@ -1228,6 +1261,11 @@ def main() -> int:
 
     if scope is not None:
         findings = [f for f in findings if f.rel in scope]
+    if not args.only or args.only in NEW_ONLY:
+        findings += check_new_only(world, scope, args.only)
+    if not args.only or args.only == "core-id":
+        findings += silent.check_core_ids(world if scope is None else [src for src in world if src.rel in scope],
+                                          silent.World([], None, REPO.parents[1]))
 
     errors = [f for f in findings if f.error]
     warnings = [f for f in findings if not f.error]

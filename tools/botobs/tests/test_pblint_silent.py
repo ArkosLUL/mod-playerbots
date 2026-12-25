@@ -1,0 +1,304 @@
+"""Tests for pblint's checks on code that compiles and can never do what it says.
+
+    python -m unittest discover -s tools/botobs/tests
+
+No game data: the spells are listed here and the core is a temp tree.
+"""
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from unittest import mock
+
+REPO = pathlib.Path(__file__).resolve().parents[3]
+_spec = importlib.util.spec_from_file_location("pblint", REPO / "tools" / "pblint" / "pblint.py")
+pblint = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pblint)
+
+import silent  # noqa: E402
+import spelldata  # noqa: E402
+
+Spell = spelldata.Spell
+
+
+def spell(name: str, **facts) -> Spell:
+    return Spell(name, **{"passive": False, "channeled": False, "instant": False, "missile": False, "aura": False,
+                          **facts})
+
+
+SPELLS = spelldata.SpellData({
+    63293: spell("P3Wx2 Laser Barrage", instant=True),
+    63414: spell("P3Wx2 Laser Barrage", channeled=True, instant=True),
+    64623: spell("Frost Bomb", instant=True, missile=True),
+    61869: spell("Overload", aura=True),
+    63485: spell("Lightning Tendrils"),
+    12330: spell("Improved Slam", passive=True),
+    12862: spell("Improved Slam", passive=True),
+    54197: spell("Cold Weather Flying", passive=True),
+    48707: spell("Anti-Magic Shell", aura=True, instant=True),
+    70946: spell("Vampiric Bite"),
+    47520: spell("Cat Form", aura=True),
+}, server_only=frozenset({62388}), class_spells=frozenset({12330, 12862, 54197, 48707, 47520}),
+    untrained=frozenset({12330, 12862, 48707, 47520}))
+
+
+class Tree(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name).resolve()
+        self.repo = self.root / "modules" / "mod-playerbots"
+        for name, value in (("REPO", self.repo), ("SRC", self.repo / "src"), ("BASE_REV", "HEAD")):
+            patch = mock.patch.object(pblint, name, value, create=True)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(textwrap.dedent(text).lstrip("\n"), encoding="utf-8")
+
+    def check(self, func, text: str, *more, rel: str = "src/Ai/Raid/X/XJobs.cpp") -> list[str]:
+        self.write(rel, text)
+        sources = pblint.collect([self.repo / "src"])
+        return [str(finding) for finding in func(sources, silent.World(sources, SPELLS, self.root), *more)]
+
+
+class SpellReadTest(Tree):
+    def test_reading_an_instant_as_a_cast(self):
+        found = self.check(silent.check_instant_cast_read, """
+            enum { SPELL_BARRAGE = 63293 };
+            bool A(Unit* u) { return u->FindCurrentSpellBySpellId(SPELL_BARRAGE); }
+        """)
+        self.assertEqual(len(found), 1)
+        self.assertIn("XJobs.cpp:2: [instant-cast-read]", found[0])
+
+    def test_a_channel_a_missile_and_an_unknown_id_are_left_alone(self):
+        self.assertEqual(self.check(silent.check_instant_cast_read, """
+            enum { SPELL_CHANNEL = 63414, SPELL_BOMB = 64623, SPELL_NONE = 99999 };
+            bool A(Unit* u) { return u->FindCurrentSpellBySpellId(SPELL_CHANNEL); }
+            bool B(Unit* u) { return u->FindCurrentSpellBySpellId(SPELL_BOMB); }
+            bool C(Unit* u) { return u->FindCurrentSpellBySpellId(SPELL_NONE); }
+        """), [])
+
+    def test_an_aura_the_spell_never_applies(self):
+        found = self.check(silent.check_aura_without_effect, """
+            enum { SPELL_OVERLOAD = 61869, SPELL_OVERLOAD_2 = 63485 };
+            bool A(Unit* u) { return u->HasAura(SPELL_OVERLOAD); }
+            bool B(Unit* u) { return u->HasAura(SPELL_OVERLOAD_2); }
+        """)
+        self.assertEqual(len(found), 1)
+        self.assertIn("HasAura(SPELL_OVERLOAD_2) is never true: 63485 Lightning Tendrils", found[0])
+
+    def test_has_spell_on_a_passive_talent_through_a_loop(self):
+        found = self.check(silent.check_has_spell_talent, """
+            constexpr uint32 SLAM_RANKS[] = {12330, 12862};
+            constexpr uint32 SPELL_FLYING = 54197;
+            bool A(Player* bot)
+            {
+                for (uint32 spellId : SLAM_RANKS)
+                    if (bot->HasSpell(spellId))
+                        return true;
+                return bot->HasSpell(SPELL_FLYING);
+            }
+        """)
+        self.assertEqual(len(found), 1)
+        self.assertIn("12330 Improved Slam, 12862 Improved Slam", found[0])
+
+
+class CastTest(Tree):
+    def test_a_cast_gate_that_counts_auto_shot(self):
+        found = self.check(silent.check_autorepeat_cast_gate, """
+            bool A(Player* bot) { return bot->IsNonMeleeSpellCast(true); }
+            bool B(Player* healer) { return healer->IsNonMeleeSpellCast(false, true); }
+            bool C(Player* bot) { return bot->IsNonMeleeSpellCast(true, false, true); }
+            bool D(Creature* boss) { return boss->IsNonMeleeSpellCast(false); }
+        """)
+        self.assertEqual([line.split(":")[1] for line in found], ["1", "2"])
+
+    def test_a_cast_target_read_through_its_pointer(self):
+        text = """
+            void A(Spell* spell) { Unit* target = spell->m_targets.GetUnitTarget(); }
+            bool B(Spell* spell, Unit* boss) { return spell->m_targets.GetUnitTarget() == boss; }
+            void C(Spell* spell) { ObjectGuid guid = spell->m_targets.GetUnitTargetGUID(); }
+        """
+        found = self.check(silent.check_cast_target_pointer, text)
+        self.assertEqual([line.split(":")[1] for line in found], ["1"])
+
+    def test_a_spell_hook_reads_its_own_spell(self):
+        self.assertEqual(self.check(silent.check_cast_target_pointer, """
+            void OnSpellCast(Spell* spell) { Unit* target = spell->m_targets.GetUnitTarget(); }
+        """, rel="src/Ai/Raid/X/XScripts.cpp"), [])
+
+
+class NameTest(Tree):
+    def test_two_strategies_of_one_group(self):
+        found = self.check(silent.check_sibling_strategies, """
+            class CurseFactory : public NamedObjectContext<Strategy>
+            {
+            public:
+                CurseFactory() : NamedObjectContext<Strategy>(false, true)
+                {
+                    creators["curse of doom"] = &doom;
+                    creators["curse of agony"] = &agony;
+                }
+            };
+            class OpenFactory : public NamedObjectContext<Strategy>
+            {
+            public:
+                OpenFactory() { creators["aoe"] = &aoe; creators["cc"] = &cc; }
+            };
+            void A(Engine* e) { e->addStrategiesNoInit("demo", "curse of doom", "curse of agony", nullptr); }
+            void B(Engine* e) { e->addStrategiesNoInit("curse of doom", "aoe", "cc", nullptr); }
+        """)
+        self.assertEqual(len(found), 1)
+        self.assertIn("curse of doom, curse of agony", found[0])
+
+    def test_a_script_registration_without_a_definition(self):
+        found = self.check(silent.check_script_registration, """
+            void AddSC_Old();
+            void AddSC_New();
+            void AddSC_New() { new Script(); }
+        """)
+        self.assertEqual(len(found), 1)
+        self.assertIn("AddSC_Old", found[0])
+
+    def test_spell_names(self):
+        found = self.check(silent.check_spell_name, """
+            void A(PlayerbotAI* ai) { ai->CastSpell("Vampiric Bite", nullptr); ai->CastSpell("cat form", nullptr); }
+            BEGIN_MELEE_SPELL_ACTION(CastShell, "anti magic shell")
+            struct B : CastSpellAction { B(PlayerbotAI* ai) : CastSpellAction(ai, "my own node name") {} };
+            bool C(PlayerbotAI* ai, Unit* u) { return ai->HasAura("vampiric bite", u) || ai->HasAura("no such", u); }
+        """)
+        self.assertEqual([line.split(":")[1] for line in found], ["1", "2", "4"])
+        self.assertIn('is written "anti-magic shell"', found[1])
+
+    def test_a_constant_that_names_another_spell(self):
+        found = self.check(silent.check_spell_const, """
+            enum
+            {
+                SPELL_OVERLOAD_1 = 61869,
+                SPELL_OVERLOAD_2 = 63485,
+                SPELL_NOWHERE = 11111,
+                SPELL_SERVER_SIDE = 62388,
+                SPELL_ANTIMAGIC = 48707,
+                VEHICLE_SPELL_RECOVERY_MS = 1000
+            };
+        """)
+        self.assertEqual([line.split(":")[1] for line in found], ["4", "5"])
+
+
+class OutsideTest(Tree):
+    HEADER = "src/Ai/Raid/Uld/Shared/UldEncounterGate.h"
+
+    def core(self, text: str) -> None:
+        path = self.root / "src" / "server" / "scripts" / "Northrend" / "Ulduar" / "ulduar.h"
+        path.parent.mkdir(parents=True)
+        path.write_text(textwrap.dedent(text), encoding="utf-8")
+
+    def test_a_boss_id_the_core_renumbered(self):
+        self.core("""
+            enum Ids { BOSS_KOLOGARN = 5, BOSS_AURIAYA, BOSS_HODIR /* moved */, BOSS_THORIM };
+        """)
+        found = self.check(silent.check_core_ids, """
+            enum Gate { ULD_BOSS_AURIAYA = 6, ULD_BOSS_HODIR = 8, ULD_BOSS_OURS = 1 };
+        """, rel=self.HEADER)
+        self.assertEqual(len(found), 1)
+        self.assertIn("ULD_BOSS_HODIR = 8, but BOSS_HODIR is 7 in the core's ulduar.h", found[0])
+
+    def test_without_the_core_nothing_is_said(self):
+        self.assertEqual(self.check(silent.check_core_ids, "enum Gate { ULD_BOSS_HODIR = 8 };", rel=self.HEADER), [])
+
+    def test_config_options(self):
+        dist = 'Playerbots.A = 1\nPlayerbots.B = 0.50\nPlayerbots.C = "x"\nPlayerbots.D = 3\n'
+        found = self.check(silent.check_config, """
+            void Load()
+            {
+                a = sConfigMgr->GetOption<bool>("Playerbots.A", true);
+                b = sConfigMgr->GetOption<float>("Playerbots.B", 0.5f);
+                c = sConfigMgr->GetOption<std::string>("Playerbots.C", "y");
+                d = sConfigMgr->GetOption<int32>("Playerbots.D", DEFAULT_D);
+                e = sConfigMgr->GetOption<int32>("Playerbots.E", 1);
+                f = sConfigMgr->GetOption<int32>("SomeCoreOption", 1);
+            }
+        """, dist)
+        self.assertEqual([line.split(":")[1] for line in found], ["5", "7"])
+
+    def test_a_bot_text_without_a_row(self):
+        found = self.check(silent.check_bot_text, """
+            auto a = GetBotTextOrDefault("known_text", "Hi", {});
+            auto b = GetBotTextOrDefault("lost_text", "Hi", {});
+            auto c = GetBotText("it's here");
+        """, "INSERT INTO t VALUES (1, 'known_text', 'Hi'), (2, 'it''s here', 'x');")
+        self.assertEqual(len(found), 1)
+        self.assertIn("lost_text", found[0])
+
+
+class NewOnlyTest(Tree):
+    REL = "src/Ai/Base/Gate.cpp"
+    OLD = "bool A(Player* bot) { return bot->IsNonMeleeSpellCast(true); }\n"
+    NEW = "bool B(Player* healer) { return healer->IsNonMeleeSpellCast(false); }\n"
+
+    def git(self, *args: str) -> None:
+        env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(self.repo.parent)}
+        subprocess.run(["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c",
+                        "core.autocrlf=false", *args], check=True, capture_output=True, env=env)
+
+    def setUp(self):
+        super().setUp()
+        self.write(self.REL, self.OLD)
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "base")
+
+    def lint(self, *args: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["pblint", *args]), contextlib.redirect_stdout(out), \
+                mock.patch.object(spelldata, "load", return_value=SPELLS):
+            code = pblint.main()
+        return code, out.getvalue()
+
+    def test_old_findings_warn_and_new_ones_fail(self):
+        code, out = self.lint("--only", "autorepeat-cast-gate", "--warnings")
+        self.assertEqual(code, 0)
+        self.assertIn("0 error(s), 1 warning(s)", out)
+        self.write(self.REL, self.OLD + self.NEW)
+        code, out = self.lint("--only", "autorepeat-cast-gate")
+        self.assertEqual(code, 1)
+        self.assertIn("Gate.cpp:2: [autorepeat-cast-gate] healer->", out)
+        self.assertNotIn("Gate.cpp:1:", out)
+
+    def test_a_second_copy_of_an_old_finding_is_new(self):
+        self.write(self.REL, self.OLD + self.OLD.replace("A(", "C("))
+        code, out = self.lint("--only", "autorepeat-cast-gate")
+        self.assertEqual((code, out.count("[autorepeat-cast-gate]")), (1, 1))
+
+    def test_a_moved_file_keeps_its_old_findings(self):
+        self.write("src/Ai/Base/Deeper/Gate.cpp", self.OLD)
+        (self.repo / self.REL).unlink()
+        self.git("add", "-A")
+        code, _ = self.lint("--only", "autorepeat-cast-gate")
+        self.assertEqual(code, 0)
+
+    def test_only_the_named_files_are_judged(self):
+        self.write("src/Ai/Base/Other.cpp", self.NEW)
+        code, _ = self.lint("--only", "autorepeat-cast-gate", str(self.repo / self.REL))
+        self.assertEqual(code, 0)
+
+
+class StripTest(unittest.TestCase):
+    def test_a_comment_mark_inside_a_string_is_text(self):
+        self.assertEqual(pblint.strip_comments('Tell("s gray/*/vendor");\nreturn; // done\n/* a\nb */ x = 1;'),
+                         ['Tell("s gray/*/vendor");', "return; ", "", " x = 1;"])
+
+
+if __name__ == "__main__":
+    unittest.main()
