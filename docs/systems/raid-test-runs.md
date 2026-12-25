@@ -484,6 +484,9 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   `clients/<camera>.pid` there) is used and left open.
   - All clients share one `Config.wtf`, read at start and rewritten at exit,
     so starts and exits take turns (`config_turn`).
+  - `record` turns `MultiBot` and `CleanBot` off for the camera: mod-multibot-bridge
+    walks every online bot on each of their messages, and one database query per
+    bot there froze 120 raids for 1-6 s at a time, 3.5 minutes long.
   - A minimized window renders nothing, so the recorder restores it without
     activating it. It is resized to the video's 2560×1440 physical pixels, the
     user's own restored afterwards: of a window covering the whole monitor,

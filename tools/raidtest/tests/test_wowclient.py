@@ -57,6 +57,29 @@ class ConfigText(unittest.TestCase):
         self.assertEqual(new, 'SET accountNameX "x"\nSET accountName "ADMIN"\n')
 
 
+class BotAddons(unittest.TestCase):
+    def test_a_listed_addon_is_turned_off_and_an_unlisted_one_added(self):
+        new = wowclient.without_addons("ElvUI: enabled\r\nMultiBot: enabled\r\n", ("MultiBot", "CleanBot"))
+        self.assertEqual(new, "ElvUI: enabled\r\nMultiBot: disabled\r\nCleanBot: disabled\r\n")
+
+    def test_doing_it_twice_changes_nothing(self):
+        once = wowclient.without_addons("MultiBotX: enabled\n", ("MultiBot",))
+        self.assertEqual(once, "MultiBotX: enabled\nMultiBot: disabled\n")
+        self.assertEqual(wowclient.without_addons(once, ("MultiBot",)), once)
+
+    def test_only_the_camera_character_loses_them(self):
+        with tempfile.TemporaryDirectory() as folder:
+            client = pathlib.Path(folder)
+            realm = client / "WTF" / "Account" / "ADMIN" / "AzerothCore"
+            for name in ("Filmer", "Player"):
+                (realm / name).mkdir(parents=True)
+                (realm / name / "AddOns.txt").write_bytes(b"ElvUI: enabled\r\n")
+            wowclient.turn_off_addons(client, "admin", "Filmer", ("MultiBot",))
+            self.assertEqual((realm / "Filmer" / "AddOns.txt").read_bytes(),
+                             b"ElvUI: enabled\r\nMultiBot: disabled\r\n")
+            self.assertEqual((realm / "Player" / "AddOns.txt").read_bytes(), b"ElvUI: enabled\r\n")
+
+
 class SavedView(unittest.TestCase):
     def test_a_saved_view_is_read_from_the_account_cache(self):
         with tempfile.TemporaryDirectory() as folder:
