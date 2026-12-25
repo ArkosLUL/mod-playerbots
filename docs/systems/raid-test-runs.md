@@ -339,7 +339,9 @@ All under `tools/raidtest/`, run by the orchestrator only.
   report under Monitor; exit 0 at count or the window's end, 1 on a
   traceback or refusal.
 - `freezewatch.py --out <dir>` runs in the background across restarts: a SOAP
-  ping each second, thread states, and on a ping 2.5 s late two
+  ping each second, thread states, the call stack of a world thread that
+  computes 2.5 s without a wait (`world.log`; `worldstack.pl` reads it
+  without stopping the server), and on a ping 2.5 s late two
   `freezestacks.sh` samples, the database's running queries and the log.
   `freeze_survey.py <botobs dir> <since> <until>` finds whole-server freezes
   in past traces.

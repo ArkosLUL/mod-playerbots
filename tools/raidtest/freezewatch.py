@@ -15,6 +15,7 @@ import soap  # noqa: E402
 CONTAINER = "ac-worldserver"
 LOCK_OWNER = pathlib.Path("G:/DevStuff/GitHub/.wave-loop/locks/server/owner")
 STACKS = pathlib.Path(__file__).resolve().with_name("freezestacks.sh")
+WORLD_STACK = pathlib.Path(__file__).resolve().with_name("worldstack.pl")
 STARTUP_S = 90
 IDLE_WCHANS = ("futex_wait_queue", "ep_poll", "do_epoll_wait", "hrtimer_nanosleep", "do_nanosleep",
                "do_sys_poll", "do_select", "pipe_read", "0")
@@ -75,8 +76,9 @@ def run(cmd: list[str], timeout: float) -> str:
 
 
 class Watch:
-    def __init__(self, out: pathlib.Path, trigger_ms: int, max_stacks: int):
+    def __init__(self, out: pathlib.Path, trigger_ms: int, max_stacks: int, hours: float):
         self.out = out
+        self.hours = hours
         self.trigger_ms = trigger_ms
         self.max_stacks = max_stacks
         self.stack_runs = 0
@@ -105,6 +107,21 @@ class Watch:
                     fh.flush()
             proc.wait()
             self.pid = None
+            time.sleep(5)
+
+    def world_stacks(self) -> None:
+        while True:
+            with open(WORLD_STACK, "rb") as script:
+                proc = subprocess.Popen(["docker", "exec", "-i", "-u", "root", CONTAINER, "perl", "-",
+                                         str(self.trigger_ms / 1000), str(self.hours)],
+                                        stdin=script, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            for line in proc.stdout:
+                if line.startswith("SHOT "):
+                    _, at, _, busy, _ = line.split()
+                    line = f"{utc(float(at))} world thread busy for {busy} s\n"
+                if line not in ("ALIVE\n", "END\n"):
+                    self.log("world.log", line)
+            proc.wait()
             time.sleep(5)
 
     def pinger(self) -> None:
@@ -181,8 +198,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--hours", type=float, default=24.0)
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    watch = Watch(args.out, args.trigger_ms, args.max_stacks)
-    for target in (watch.sampler, watch.pinger, watch.watchdog):
+    watch = Watch(args.out, args.trigger_ms, args.max_stacks, args.hours)
+    for target in (watch.sampler, watch.world_stacks, watch.pinger, watch.watchdog):
         threading.Thread(target=target, daemon=True).start()
     time.sleep(args.hours * 3600)
     return 0
