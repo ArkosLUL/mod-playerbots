@@ -523,12 +523,21 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     Putricide r40, the Council r22, Blood-Queen r22 and Rotface r15 at 25H and 25N. So far:
     Putricide r40 25H 25 of 30, all clean, A 9, B 8, C 8: **meets the done rule**, wipes from Expunged
     Gas. Yogg-Saron with Freya 24 (A 7, B 8, C 9), one kill short in A; 279 deaths to Immortal
-    Guardians.
-  - **221**: the comparison (424), 60 pulls each of the Lich King 25H and Thorim; Malygos' speed kill (r3),
-    both settings on for this window alone; Festergut with `toc` and `uld` rosters (245, 226); XT-002 r15
-    with `uld` and `os` (213).
+    Guardians. The memory cleanup (430) voided most of the rest: Yogg-Saron with no Keeper 0 of 30
+    valid, but one of 60 pulls killed him (12:19, 6 deaths) and most wipes ended under 10%, by
+    Immortal Guardians; the Council 25H 13 valid, all kills, 12 clean, median 3:19 (4:10), 25N 10
+    valid, all kills, 8 clean (30 clean before); Blood-Queen 25H 6 valid, all clean (all 60 pulls
+    kills), 25N 13 valid, all clean, but 33 of the frozen pulls ran into her berserk at 5:30 with
+    0.3-8% left: 15 s to spare on normal is too little. Putricide's slower kills (25N 7:31, 7:06
+    before) come from load: 40% more pulls at once, the loss mostly before phase three.
+  - **221**, since 11:58 on `52cc1efc3` (same code as 220): the comparison (424), 60 pulls each of the
+    Lich King 25H and Thorim; Malygos' speed kill (r3), both settings on for this window alone; XT-002
+    r15 with `uld` and `os` (213); the missing pulls of the Council, Blood-Queen and Rotface.
   - **222**: the Lich King r45 25N, the Assembly r13 with `uld` and `os`, Sartharion r6, Malygos r4,
-    Putricide r40 with `toc` and `uld` rosters.
+    Putricide r40 with `toc` and `uld` rosters, Festergut with the same (245, 226), Yogg-Saron with no
+    Keeper again.
+  - Next lanes as one gets free: Valithria (429), Blood-Queen normal (damage), Yogg-Saron's Immortal
+    Guardians with Freya and with no Keeper, Algalon, the Lich King after 221.
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - For the lower gear, probed 2026-12-25, the `uld` (not 7, 13 and 15, whose templates disagree with
   their characters), `toc` and `os` rosters stand at tier 16, 16 and 14. Put them back to 14, 15
@@ -4419,6 +4428,14 @@ proposal of the study is agreed.
     "Yogg-Saron is a hard fight so I don't think we need kills to be clean condition for it,
     especially 0 light"). Already his exception with Freya; the report now applies the exceptions
     itself (`c5227999c`).
+429. **Eight Valithria changes from the video study** (2026-12-25, the user to the study's session):
+    [the study](../valithria-video-study/valithria-video-study.PLAN.md) § Results has what, why, code
+    places, order and back-outs. 2 at the spot in front of the columns ("With tanks back touching
+    the column"), 4 as the mild 4b ("Let's try mild version first"), 5 with the door stand only in
+    the 10 s before a wave. 9 and 10 are later tests. 5 replaces 201 and 207.
+430. **No memory cleanup while raids run** (2026-12-25, the user: "Yes"): `window.sh` stops the
+    `ac-mem-compact` container and cleans up at the restart instead. Its hourly run froze window 220
+    for up to 4 s from 11:24 to 11:26.
 
 ## Facts
 
