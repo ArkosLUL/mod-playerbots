@@ -444,7 +444,7 @@ void ApplyRetention();
 // The `bin` and `cfg` half of the header: which build recorded this, and the settings that decide
 // whether a pull is the pull it was meant to be. Returned as a leading-comma fragment, because the
 // header is hand-concatenated.
-std::string EnvFieldsJson();
+std::string EnvFieldsJson(uint32 instanceId);
 
 // --- combat (RaidObsCombat.cpp) ---
 

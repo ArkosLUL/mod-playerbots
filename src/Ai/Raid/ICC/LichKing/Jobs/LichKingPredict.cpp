@@ -124,7 +124,7 @@ bool PredictsHits(IccLichKingPhaseId phase)
 
 bool StandsToHeal(LkState const& st, Player* healer, bool stood)
 {
-    if (!sPlayerbotAIConfig.RaidPredictiveHealing)
+    if (!PredictiveHealing::IsOn(healer->GetInstanceId()))
         return false;
 
     if (!PredictsHits(st.phase) || !st.healsAhead.count(healer->GetGUID()))

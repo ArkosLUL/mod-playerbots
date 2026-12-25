@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "AiObjectContext.h"
+#include "Config.h"
 #include "Creature.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -707,6 +708,13 @@ void FollowAheads(Prediction& prediction, Player* bot, uint32 now)
 }
 }
 
+bool IsOn(uint32 instanceId)
+{
+    static bool const everyOther =
+        sConfigMgr->GetOption<bool>("Playerbots.RaidPredictiveHealingAlternate", false, false);
+    return sPlayerbotAIConfig.RaidPredictiveHealing && (!everyOther || instanceId % 2 == 0);
+}
+
 bool InHealReach(Player* healer, Player* member)
 {
     return member == healer || (healer->GetExactDist2d(member) <= sPlayerbotAIConfig.HealDistance &&
@@ -761,7 +769,7 @@ bool BeginRun(Prediction& prediction, uint32 now)
 
 void Run(Prediction& prediction, Player* bot, Fight const& fight, uint32 now)
 {
-    if (!sPlayerbotAIConfig.RaidPredictiveHealing && !fight.healers.empty())
+    if (!fight.healers.empty() && !IsOn(bot->GetInstanceId()))
     {
         Fight forecastOnly = fight;
         forecastOnly.healers.clear();
