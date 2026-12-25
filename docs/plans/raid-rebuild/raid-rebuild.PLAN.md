@@ -9,7 +9,19 @@ headers and includes not counted), and the new code killed Sartharion in 60 of 6
 
 ## Status
 
-Planned. Nothing has started: waiting for the user's go on "What the go covers".
+The user gave the go for "What the go covers" on 2026-12-25, with four lanes at a time.
+
+| Step | State |
+|---|---|
+| 1 Obsidian Sanctum | merged (`edda3c60f`); its pulls run in window 225 of the progression loop |
+| 2 to 4 shared parts, contract check, brief | on `rr/shared` |
+| Lanes | none started |
+
+**The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
+windows (send it job rows and the commit) and says when a build and restart are done; until then nothing merges into
+`Custom`. Compile checks beside a window use at most `PB_JOBS=4`, a lane's 3. It keeps two lanes of its own running and
+puts the limit at one lane of this plan beside a window, two if both keep 3 jobs: more needs the user's word on which
+loop goes first.
 
 ## Settled
 
@@ -36,8 +48,8 @@ no lane is much smaller than the Obsidian Sanctum was (8,797 lines, one agent). 
 
 | Lane | Bosses | Lines | Starts |
 |---|---|---|---|
-| 1, the trial | Hodir, XT-002 | 7,308 | first, alone |
-| 2 | Auriaya, Razorscale, Ignis, Kologarn | 7,082 | after lane 1's pulls |
+| 1, the trial | Hodir, XT-002 | 7,308 | first, alone until its review is done |
+| 2 | Auriaya, Razorscale, Ignis, Kologarn | 7,082 | after lane 1's review |
 | 3 | General Vezax, Flame Leviathan | 9,134 | then |
 | 4 | Assembly of Iron | 6,624 | then |
 | 5 | Mimiron | 8,953 | then |
@@ -48,8 +60,7 @@ no lane is much smaller than the Obsidian Sanctum was (8,797 lines, one agent). 
 | 10 | Anub'arak | 19,130 | `rt/area-taunts` merged and pulled |
 | later | Thorim, Algalon, Yogg-Saron | 42,330 | the progression loop closes them |
 
-**At most two lanes at a time**, one while the progression loop runs two of its own beside a test window: compile checks
-of more lanes could freeze the server during pulls.
+**Four lanes at a time** (user), as far as the processor allows beside the raids (Status).
 
 **A lane may stop.** It first maps the old code and estimates what can go. Under 15% of the code lines, it reports that and
 changes nothing: several Ulduar bosses already have one-line triggers, so they may hold less to remove.
@@ -61,14 +72,11 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
 2. **Shared parts**, by the orchestrator, branch `rr/shared`: `OSRows`, `Stand`, `Point`, the per-tick view with `Once` and the
    nearest and lowest pickers move to `src/Ai/Raid/`, with nothing raid-specific in them. Obsidian Sanctum uses them from
    there, with no change in play.
-3. **The contract check** becomes a tool in the repo (from the Obsidian Sanctum's script): it compares two git revisions of a
-   boss folder and lists every difference in row, trigger, action and rule names, priorities, rule order, note keys and
-   numbers. It must read the older form of a row (`e.Node<Trigger, Action>`) and the new one.
-4. **Lane brief and script**: `g-rebuild.PLAN.md` in this folder, `build-toc-wt/raid-rebuild-lane.js` on agent type `raid-lane`.
-   The brief holds the pattern (one job function drives trigger and action, one view of the fight per bot and tick, the
-   tick as the only writer of state, tables instead of copies) and the traps found in the Obsidian Sanctum.
-5. **References**: before a lane starts, the orchestrator records per boss and difficulty the kills, clean kills per roster
-   design, median kill time, build and item level of its newest full window.
+3. **The contract check**, `tools/pblint/contract.py` ([row helpers](../../raids/README.md#row-helpers)).
+4. **Lane brief and script**: [g-rebuild.PLAN.md](g-rebuild.PLAN.md), and `build-toc-wt/raid-rebuild-lane.js` on agent type
+   `raid-lane`, with args `{lane, bosses: [{name, folder, doc}], wt, branch, scratch, note, reviewNote, review}`.
+5. **References**: the newest results under "Test runs" in each boss doc. Item level and coverage come from that window's
+   report and traces when the boss is judged.
 6. **Timing before**: one window of 10 raids a boss with `pmon` on, before lane 1 merges.
 7. **Each lane**: worktree `build-toc-wt/rr-<lane>`, branch `rr/<lane>`; map, rewrite, contract check, `pb-check`, native tests,
    docs, commit; review; the orchestrator reads the result, checks again on current `Custom` and merges.

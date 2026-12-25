@@ -487,7 +487,7 @@ Two tanks trading aggro spin the boss through the raid, so the off-tank is locke
 **whole** encounter, not merely off the taunts: `VetoOffTankTaunts` zeroes the
 TankAssist, AggressiveTarget, AttackAnything and Taunt families whenever an assist tank's target is
 the boss. Never the `Attack` family — the shared `AttackAction` base also catches
-`OsTankAction`, whose `GetTarget()` reports the bot's *current* target, and would strand the
+`RaidTankAction`, whose `GetTarget()` reports the bot's *current* target, and would strand the
 off-tank on the boss with nothing left able to switch it away. `VetoMainTankTarget`
 keeps the main tank's taunts and tank assist on Sartharion alone.
 
@@ -687,7 +687,7 @@ bot's own X.
 **Both portal walks end on the portal itself.** A walk to its use range stopped on the edge of its
 use box ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)): squad bots stood
 shifted at the exit for up to 83 s, or never got in. **The use waits for the server's range**
-(`OsPortalAction`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
+(`RaidPortalAction`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
 the entry and, turned 83°, roughly east and west of the exit: melee that killed the acolyte 10 yd
 west of the exit called it, never walked, and died shifted. A shifted bot takes Twilight Shift 57874's 1018
 shadow a second, doubled while Tenebron lives, and deals 25% less, none of it to the platform.
@@ -1082,7 +1082,7 @@ lock silently refused the tsunami dodge here, is in
 - Both portal actions pass `MOVEMENT_COMBAT` explicitly: the `MoveTo(WorldObject*, distance,
   priority)` overload defaults to `MOVEMENT_NORMAL`, below every hold, which left the walk to the
   portal perpetually preempted.
-- Every stand moves with `lessDelay = true` (`OsWalker`), subtracting the react delay from the
+- Every stand moves with `lessDelay = true` (`RaidWalker`), subtracting the react delay from the
   stamped lock.
 - A `FORCED` move interrupts the bot's cast first (`InterruptNonMeleeSpells(true)` when
   `IsMovementPreventedByCasting`): a bot mid-cast cannot move at all

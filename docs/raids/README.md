@@ -174,6 +174,34 @@ state. A job keeps the code that writes its slice as a function taking `State&` 
 
 pblint holds the shape of a boss folder; setter call sites are reviewed by hand.
 
+## Row helpers
+
+The short form of a boss, `SartharionDefinition.cpp` the worked example: a **job function** takes the bot
+and returns a stand, a target, a button or nothing, and its row uses it twice, so there is no class per
+row and no trigger fires for an action with nothing to do:
+
+```cpp
+rows.Node("sartharion drake rear", When(&DrakeRearStand), "sartharion drake rear", MoveTo(&DrakeRearStand),
+          ACTION_MOVE + 6, EncounterRow::Mover);
+```
+
+All in `src/Ai/Raid/`, namespace `RaidRows`:
+
+- `RaidRows.h`: the triggers `When(&Fn, checkInterval)`, `WhenOffPick` (bot or pet is on another target) and
+  `WhenReady` (a button); the actions `MoveTo`, `Cast`, `Press`, `Do`, `AttackPick`, `Tank`, `Redirect` and
+  `UsePortal`, each on the base class the [rules](#encounter-rules) sort it by; `Rule<&Fn>` for a rule's
+  predicate and `RaidVeto` for a hand-written multiplier.
+- `RaidFight.h`: `RaidTickViews<View>`, what a bot reads built once per bot and world tick, a costly field
+  through `Once(view.field, find)`; `RaidCreatureList`, one creature search per instance and phase;
+  raider lists, pickers and `NoteDerived`.
+- `RaidGeometry.h`: points, arcs and the cheapest allowed stand, std-only for `tools/nativetest`.
+
+**A rewrite that must play the same** passes `python tools/pblint/contract.py src/Ai/Raid/<Raid>/<Boss>`.
+It compares the folder with the commit the branch left `Custom` at (`--base <rev>` for another) and fails
+on a difference in rows (names, priority, mover flag, check interval, action base), rules and multipliers
+in order, or note keys; changed strings, numbers and constants it lists as hints. A changed condition
+it cannot see.
+
 ## Priority conventions
 
 | Band | Use |

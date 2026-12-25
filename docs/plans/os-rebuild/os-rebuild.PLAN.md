@@ -33,9 +33,10 @@ count. I report the real number, also if it is missed, and don't squeeze code to
 ## Status
 
 Steps 1 to 11 are done: merged into `Custom` as `494a75ef1` on 2026-12-25 and tested the same day, every limit
-met. Step 12, on `rt/os-rebuild`, not merged and not pulled: the four old mistakes are fixed, one commit each, and
-the "fewer small steps" change is in. The user decides on the merge and its pulls: Sartharion at both sizes against the
-table below, and the solo drakes for the portal fix. Watch in them: back-and-forth walks of the melee (6.2 a pull between
+met. Step 12 is merged (`edda3c60f`): the four old mistakes are fixed, one commit each, and the "fewer small steps"
+change is in. Its pulls run in window 225: Sartharion 30 at each size against the table below, Shadron and Vesperon 5 at
+each size for the portal fix. The row helpers moved to `src/Ai/Raid/` since ([raid-rebuild](../raid-rebuild/raid-rebuild.PLAN.md)).
+Watch in the pulls: back-and-forth walks of the melee (6.2 a pull between
 `reach melee` and the flank, 5.0 with the landing, 3.2 with the drake rear), about 9 small healer walks a pull, and
 whether melee now leave a living drake too early for the next landing.
 
