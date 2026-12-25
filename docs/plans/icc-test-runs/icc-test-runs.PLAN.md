@@ -695,20 +695,55 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     (recommended); does Heroism stay in the third Brain trip; does the Lich King's edge stand from 43% to 40% move 9 yd to
     345° (recommended); do the Val'kyrs keep their 1.3 health modifier now that 433's 4 is tested; may an external go on
     Sindragosa's last tank when the breath being cast would kill him, at any Buffet stacks (r39's builder yes, its reviewer
-    no, which is 246 today).
-  - Merged for 227: Halion r3 `d7d266eda`, Sindragosa r39 `f1275fc03`. Merged by other sessions, not yet pulled: the rewrites
-    of Assembly of Iron, Auriaya, Razorscale, Ignis, Kologarn, Mimiron and Freya (`rr/*`), Naxxramas (`nx/*`).
+    no, which is 246 today); Malygos' speed kill, both built in r5: may a held spark be spent early to hold the fourth, and
+    may the burn wait up to 45 s after the third Vortex for four. After r5's pulls: may design A's off-tank Death Knight grip
+    sparks.
+  - **227**, 22:35 to 23:04 on `f1275fc03`, 90 raids at once, no freeze, no pull lost; ended early for the night:
+
+    | Boss | Kills (clean) | Median | Before | Next step |
+    |---|---|---|---|---|
+    | Sindragosa r39 25H | 19 (11: A 4, B 4, C 3) | 6:23 | 22 (20) | `fix`: tanks dying in the last phase |
+    | Sindragosa r39 25N | 30 (30) | 7:29 | - | `pull` |
+    | Halion r3 25H | 0 of 30; sixth death 4:02 to 5:13, him at 49 to 37% | - | 0 of 22 | r4 is merged |
+    | Halion r3 25N | 30 (30) | 4:40 | 23 of 23, 4:36 | `pull` |
+    | Hodir rewrite | 30 (30) | 2:43, limit 2:55 | 2:50 | passed |
+    | XT-002 rewrite | 29 (29) | 7:06, limit 7:35 | 7:22 | passed |
+    | Blood-Queen 25N, before round 23 | 30 (30) | 5:12, Berserk 5:30 | 5:14 | - |
+    | Council 25N, before round 23 | 2 of 2 | - | - | 28 pulls open |
+    | Thorim, before round 75 | not started | - | - | 30 pulls open |
+
+    - Sindragosa r39 at 25H: change 1 holds (she turned to a non-tank in 1 of 30 pulls, was 8; no Tricks target braked).
+      Change 2 misses: Pain Suppression ready at the last phase in 12, Guardian Spirit in 13 of 30 (aim 20; was 7 and 4 of 29),
+      and a tank died before the sixth death in 12 pulls (was 7 of 29, aim half of it), none of the 12 with an external ready;
+      the first tank died at a median 96 s into the phase. Still to read: its back-out, a tank dead within 6 s of a later
+      ground Cold in over 2 of 30 pulls. Change 3: she ran over 12 yd after 3 of 15 holders' deaths (4 of 11). r40 starts there.
+    - Halion r3 at 25H, all changes stay: no first tank inside died within 15 s of the entry (was 6 of 19), 21 of 30 pulls
+      reached phase three. In all 29 pulls that got inside that tank died, 23 s to 6 min after 75%, in 24 without a button of
+      his own left. The kill would come at 7:52 to 8:34 at their pace, Berserk at 8:00. Two cone deaths between 0:30 and
+      1:00, both after a tank's death at 0:46.
+    - Recorded: `D:/OBSRecordings/raid-pov/sindragosa-25h-20261225-2239-overhead` (a kill).
+  - Merged for 227: Halion r3 `d7d266eda`, Sindragosa r39 `f1275fc03`.
+  - **Merged for 228, not yet pulled:** Malygos' speed kill r5 `dda78e56e` (a swap for the fourth spark, new Chains of Ice
+    before a Vortex, a tighter threat brake for 20 s), Halion r4 `79cf53b7c` (all five of 439), both with their aims in the
+    polish logs, `pb-check` over both green. Halion r4 also lets **every** warrior tank keep Demoralizing Shout on a boss
+    (439's 3), held back on Anub'arak only: watch adds pulled off other tanks. By other sessions: the rewrites of Assembly
+    of Iron, Auriaya, Razorscale, Ignis, Kologarn, Mimiron, Freya, Northrend Beasts, General Vezax and Flame Leviathan
+    (`rr/*`), Naxxramas (`nx/*`), compile checked on `79cf53b7c` and `89444f7a6`. Anub'arak's rewrite waits for the user.
+  - Halion r3 was judged after r4 was built: r4's log says its round 3 values are missing. `halion.py --ahead --window
+    <w227-halion-25h-job2.md>` gives them.
   - The server ran 54 to 60 update rounds a second with 90 raids in 227, 2 to 8 in 226. 227 has large memory pages on
     (`MALLOC_CONF`), but the PC was also quieter and the bosses others, so the cause is not separated.
+  - **228 runs 120 raids at once** (2026-12-25, the user in the session "Raid strategy simulation bottlenecks"), large pages on,
+    pmon off, no build beside it; tell that session when it starts. Back to 90 if the server slows down and pulls are lost.
   - `pb-check` now limits itself (the user's yes in another session): beside a test window two checks at once with 4 cores
     each, else four with 8; one more waits 5 minutes, then reports busy (exit 4).
   - **Stopped for the night at 23:20 on the user's word** ("Let's do 40 minutes"); 426 goes on once the user says so.
-  - 228, only after the compile check of the merged `Custom` passed: `build-toc-wt/perf/_pmon/rebuild-pulls-2.json`
+  - 228: `build-toc-wt/perf/_pmon/rebuild-pulls-2.json`
     (Razorscale, Assembly of Iron, Auriaya, Kologarn), `docs/plans/naxx-rebuild/first-window.jobs.json` (30 jobs of 3 pulls on
     `os1`-`os30`, no other `os` job beside it), Halion r4, Malygos' speed kill r5 (needs `AC_PLAYERBOTS_MALYGOS_SPEED_KILL:
-    "1"` in the compose file for that window only), what 227 left undone, Lord Marrowgar's 10 more a design. 229: Ignis,
-    General Vezax, Flame Leviathan, Freya, Mimiron.
-  - Next lanes, two at once: the Lich King r48, Sindragosa after r39's pulls, the Council r23, Blood-Queen normal (damage),
+    "1"` in the compose file for that window only), Council 25N and Thorim, Lord Marrowgar's 10 more a design. 229:
+    `rebuild-pulls-3.json` (Ignis, Mimiron) and `rebuild-pulls-4.json` (Vezax, Flame Leviathan, Freya, Northrend Beasts).
+  - Next lanes, two at once: the Lich King r48, Sindragosa r40, the Council r23, Blood-Queen normal (damage),
     Thorim's bursts, Algalon (B; mind his rewrite), Yogg-Saron (C), Mimiron's 438 after his test pulls.
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
