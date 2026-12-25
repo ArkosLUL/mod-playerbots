@@ -45,7 +45,7 @@ void AddRing(std::vector<Point>& stands, Point around, float yards, int32 bearin
 {
     for (int32 i = 0; i < bearings; ++i)
     {
-        Point const stand = Ahead(around, 2.0f * OS_PI * i / bearings, yards);
+        Point const stand = Ahead(around, 2.0f * RAID_PI * i / bearings, yards);
         if (StandsOnPlatform(stand))
             stands.push_back(Clamped(stand));
     }
@@ -80,7 +80,7 @@ std::optional<Point> FlankStand(Player* bot, Unit* boss, float back)
 {
     Point const center = At(boss);
     float const facing = TurnedByRightWave(bot) ? AtRest(boss).facing : boss->GetOrientation();
-    Point const left = Ahead(center, facing + OS_PI / 2.0f, MeleeStandReach(bot, boss) + back);
+    Point const left = Ahead(center, facing + RAID_PI / 2.0f, MeleeStandReach(bot, boss) + back);
     Point const right = {2.0f * center.x - left.x, 2.0f * center.y - left.y};
     std::array<Point, 2> stands = {Settled(bot, left), Settled(bot, right)};
     if (right.y > left.y)
@@ -148,7 +148,7 @@ WaveStand MeleeWaveStand(Player* bot)
         found = {held ? WaveStand::Held : WaveStand::Walk, *stand};
     }
 
-    OsNote(bot, "sartharion.wavestand",
+    NoteDerived(bot, "sartharion.wavestand",
            found.kind == WaveStand::None ? "none" : found.kind == WaveStand::Held ? "held" : "walk");
     return found;
 }
@@ -204,7 +204,7 @@ std::optional<Stand> DrakeRear(Player* bot)
         return std::nullopt;
 
     float const reach = MeleeStandReach(bot, drake);
-    float const rear = stance.facing + OS_PI;
+    float const rear = stance.facing + RAID_PI;
     float const spread =
         Once(ViewOf(bot).rearSpread, [] { return Radians(frand(0.0f, DRAKE_REAR_DRAW_DEGREES)); });
     auto const standAt = [&](float bearing) { return Settled(bot, Ahead(stance.at, bearing, reach)); };

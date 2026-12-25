@@ -668,10 +668,11 @@ Assembly legitimately spans three bosses under one slug. A prefix the slug does 
 in `NOTE_PREFIXES`, or `--probes` never ties the key to its boss. Code that serves every encounter
 prefixes `raid.` (`raid.healerengine`, `raid.guardiantaunt`).
 
-`probes.py`'s `declared_keys()` finds only literal keys at `ObsGuidMap`, `ObsGuidSet`, `ObsValue` and
-`NoteDerived` sites, so a raid-wide helper taking its key from a caller's config
-(`RaidDefensiveScope`, `RaidOpenerConfig`, `RaidResistAuraConfig`) hides that key from `--probes`. Such
-a helper's trigger checks first that the current encounter takes part; otherwise it notes a constant
+`probes.py`'s `declared_keys()` finds only literal keys where its `DECLARATIONS` match (`ObsGuidMap`,
+`ObsGuidSet`, `ObsValue`, `NoteDerived`, `Press`, a table's `.someKey = "…"`). A wrapper under another
+name, or a raid-wide helper taking its key from a caller's config (`RaidDefensiveScope`,
+`RaidOpenerConfig`, `RaidResistAuraConfig`), hides its keys from `--probes`. Such a config
+helper's trigger checks first that the current encounter takes part; otherwise it notes a constant
 (`free`, `none`) every pass in raids that never use it.
 
 A pull no instance script reports — a gauntlet, trash, a mid-phase re-engage — needs `MarkPull(map,

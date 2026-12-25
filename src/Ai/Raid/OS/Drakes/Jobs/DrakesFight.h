@@ -8,7 +8,7 @@
 #define _PLAYERBOT_DRAKESFIGHT_H
 
 #include "DrakesState.h"
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "RaidBurstWindow.h"
 
 namespace OsDrakes
@@ -18,7 +18,7 @@ bool OnFissure(Player* bot, SoloDrake const& drake);
 std::optional<Stand> FissureEscape(Player* bot, SoloDrake const& drake);
 
 bool TankOffDrake(Player* bot, SoloDrake const& drake);
-bool TankDrake(OsTankAction& act, Player* bot, SoloDrake const& drake);
+bool TankDrake(RaidTankAction& act, Player* bot, SoloDrake const& drake);
 uint32 DrakeTankButton(Player* bot, char const* note, SoloDrake const& drake);
 void CallHumanDrakeTanks(Player* sender, SoloDrake const& drake);
 bool VetoDrakeTank(Player* bot, Action* action, SoloDrake const& drake);

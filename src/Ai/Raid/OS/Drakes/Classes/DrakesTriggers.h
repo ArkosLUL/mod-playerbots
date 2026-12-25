@@ -8,13 +8,13 @@
 #define _PLAYERBOT_DRAKESTRIGGERS_H
 
 #include "DrakesFight.h"
-#include "OSRows.h"
+#include "RaidRows.h"
 
-class DrakeMeleeBreathTrigger : public ObsidianSanctum::OsRowTrigger
+class DrakeMeleeBreathTrigger : public ObsidianSanctum::RaidRowTrigger
 {
 public:
     DrakeMeleeBreathTrigger(PlayerbotAI* botAI, char const* name, OsDrakes::SoloDrake const& drake)
-        : OsRowTrigger(botAI, name, [&drake](Player* bot) { return OsDrakes::InDrakesFront(bot, drake); }) {}
+        : RaidRowTrigger(botAI, name, [&drake](Player* bot) { return OsDrakes::InDrakesFront(bot, drake); }) {}
 };
 
 class TenebronMeleeBreathTrigger : public DrakeMeleeBreathTrigger

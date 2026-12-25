@@ -8,7 +8,7 @@
 
 #include "DrakesFight.h"
 #include "DrakesTriggers.h"
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
 
@@ -35,7 +35,7 @@ uint32 TankButton(Player* bot, char const* note)
 }
 
 template <SoloDrake const& Drake>
-bool HoldDrake(OsTankAction& act, Player* bot)
+bool HoldDrake(RaidTankAction& act, Player* bot)
 {
     return TankDrake(act, bot, Drake);
 }
@@ -54,7 +54,7 @@ void Tick(PlayerbotAI* botAI)
 
 void DefineTenebron(EncounterBuilder& e)
 {
-    OsRows rows(e);
+    RaidRowBuilder rows(e);
     rows.Node("tenebron fissure", When(&For<&OnFissure, TENEBRON>), "tenebron avoid fissure",
               MoveTo(&For<&FissureEscape, TENEBRON>), ACTION_EMERGENCY + 1, EncounterRow::Mover);
     rows.Node("tenebron tank cooldown", WhenReady(&TankButton<TENEBRON>), "tenebron tank cooldown",
@@ -66,7 +66,7 @@ void DefineTenebron(EncounterBuilder& e)
     e.Node<TenebronMeleeBreathTrigger>("rear flank", ACTION_MOVE + 4);
 
     e.OwnTargeting("tenebron targeting", Role::Dps, Rule<&For<&HasDrakeTarget, TENEBRON>>, Family::DpsAssist);
-    e.LiveMultiplier<OsVeto>(TANK_LOCKED, "tenebron tank lock", &TankLock<TENEBRON>);
+    e.LiveMultiplier<RaidVeto>(TANK_LOCKED, "tenebron tank lock", &TankLock<TENEBRON>);
     e.Block("tenebron main tank defensives hold", Role::MainTank, Rule<&For<&DrakeLive, TENEBRON>>, 0,
             HeldTankDefensiveNames());
     e.Block("tenebron mount hold", Role::Any, Rule<&For<&DrakeLive, TENEBRON>>, 0, {"check mount state"});
@@ -77,7 +77,7 @@ void DefineTenebron(EncounterBuilder& e)
 
 void DefineShadron(EncounterBuilder& e)
 {
-    OsRows rows(e);
+    RaidRowBuilder rows(e);
     rows.Node("shadron fissure", When(&For<&OnFissure, SHADRON>), "shadron avoid fissure",
               MoveTo(&For<&FissureEscape, SHADRON>), ACTION_EMERGENCY + 1, EncounterRow::Mover);
     rows.Node("shadron tank cooldown", WhenReady(&TankButton<SHADRON>), "shadron tank cooldown",
@@ -93,7 +93,7 @@ void DefineShadron(EncounterBuilder& e)
     e.Node<ShadronMeleeBreathTrigger>("rear flank", ACTION_MOVE + 4);
 
     e.OwnTargeting("shadron targeting", Role::Dps, Rule<&For<&HasDrakeTarget, SHADRON>>, Family::DpsAssist);
-    e.LiveMultiplier<OsVeto>(TANK_LOCKED, "shadron tank lock", &TankLock<SHADRON>);
+    e.LiveMultiplier<RaidVeto>(TANK_LOCKED, "shadron tank lock", &TankLock<SHADRON>);
     e.Block("shadron main tank defensives hold", Role::MainTank, Rule<&For<&DrakeLive, SHADRON>>, 0,
             HeldTankDefensiveNames());
     e.Block("shadron mount hold", Role::Any, Rule<&For<&DrakeLive, SHADRON>>, 0, {"check mount state"});
@@ -104,7 +104,7 @@ void DefineShadron(EncounterBuilder& e)
 
 void DefineVesperon(EncounterBuilder& e)
 {
-    OsRows rows(e);
+    RaidRowBuilder rows(e);
     rows.Node("vesperon fissure", When(&For<&OnFissure, VESPERON>), "vesperon avoid fissure",
               MoveTo(&For<&FissureEscape, VESPERON>), ACTION_EMERGENCY + 1, EncounterRow::Mover);
     rows.Node("vesperon tank cooldown", WhenReady(&TankButton<VESPERON>), "vesperon tank cooldown",
@@ -120,7 +120,7 @@ void DefineVesperon(EncounterBuilder& e)
     e.Node<VesperonMeleeBreathTrigger>("rear flank", ACTION_MOVE + 4);
 
     e.OwnTargeting("vesperon targeting", Role::Dps, Rule<&For<&HasDrakeTarget, VESPERON>>, Family::DpsAssist);
-    e.LiveMultiplier<OsVeto>(TANK_LOCKED, "vesperon tank lock", &TankLock<VESPERON>);
+    e.LiveMultiplier<RaidVeto>(TANK_LOCKED, "vesperon tank lock", &TankLock<VESPERON>);
     e.Block("vesperon main tank defensives hold", Role::MainTank, Rule<&For<&DrakeLive, VESPERON>>, 0,
             HeldTankDefensiveNames());
     e.Block("vesperon mount hold", Role::Any, Rule<&For<&DrakeLive, VESPERON>>, 0, {"check mount state"});

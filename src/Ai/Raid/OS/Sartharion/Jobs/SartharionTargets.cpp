@@ -115,7 +115,7 @@ Unit* PriorityTarget(Player* bot)
                             pick = pick ? pick : PlatformDealerAdd(bot);
                             return pick ? pick : PlatformTarget(bot);
                         });
-    OsNoteUnit(bot, "sartharion.target", "", target);
+    NoteDerivedUnit(bot, "sartharion.target", "", target);
     return target;
 }
 
@@ -128,7 +128,7 @@ Player* BlazeTankFor(Player* bot)
     auto const takes = [bot](Player* member)
     { return member != bot && PlayerbotAI::IsAssistTank(member) && OnThePlatform(member); };
     Player* holder = HeldBy(shot);
-    return holder && takes(holder) ? holder : NearestTo(shot, OsLivingRaiders(bot), takes);
+    return holder && takes(holder) ? holder : NearestTo(shot, LivingRaiders(bot), takes);
 }
 
 Player* HunterRedirectTank(Player* bot)
@@ -215,7 +215,7 @@ Unit* SartharionTarget(Player* bot)
     if (!skull)
         return PriorityTarget(bot);
 
-    OsNoteUnit(bot, "sartharion.target", "skull ", skull);
+    NoteDerivedUnit(bot, "sartharion.target", "skull ", skull);
     return skull;
 }
 
@@ -247,8 +247,8 @@ Unit* TranquilizeTarget(Player* bot)
     if (bot->getClass() != CLASS_HUNTER || !Fighting(bot))
         return nullptr;
 
-    std::vector<Player*> hunters = OsLivingRaiders(bot);
-    std::erase_if(hunters, [](Player* member) { return member->getClass() != CLASS_HUNTER || !IsOsDutyBot(member); });
+    std::vector<Player*> hunters = LivingRaiders(bot);
+    std::erase_if(hunters, [](Player* member) { return member->getClass() != CLASS_HUNTER || !IsDutyBot(member); });
     auto const own = std::find(hunters.begin(), hunters.end(), bot);
 
     std::vector<Creature*> enraged = TargetsNear(bot, {NpcId::LavaBlaze}, TRANQUILIZING_SHOT_RANGE);

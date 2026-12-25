@@ -54,13 +54,13 @@ bool MainTankMustRegain(Player* bot)
            !HumanTankOn(boss);
 }
 
-bool RegainBoss(OsTankAction& act, Player* bot, Unit* boss)
+bool RegainBoss(RaidTankAction& act, Player* bot, Unit* boss)
 {
     float const reach = BOSS_TAUNT_RANGE + bot->GetCombatReach() + boss->GetCombatReach() - REGAIN_WALK_SLACK;
     return act.Go(Walk(Ahead(At(boss), Bearing(At(boss), At(bot)), reach), 0.0f));
 }
 
-bool DragBossToCorner(OsTankAction& act, Player* bot, Unit* boss)
+bool DragBossToCorner(RaidTankAction& act, Player* bot, Unit* boss)
 {
     SartharionEncounterState const& state = SartharionStateOf(bot);
     uint32 const now = getMSTime();
@@ -74,7 +74,7 @@ bool DragBossToCorner(OsTankAction& act, Player* bot, Unit* boss)
     bool const settled = arrivedMs && getMSTimeDiff(arrivedMs, now) >= DRAG_DWELL_MS && !boss->isMoving() &&
                          boss->GetExactDist2d(bot) <= bot->GetMeleeRange(boss);
     bool const timedOut = getMSTimeDiff(startedMs, now) > DRAG_TIMEOUT_MS;
-    OsNote(bot, "sartharion.drag",
+    NoteDerived(bot, "sartharion.drag",
            settled ? "settled" : timedOut ? "timeout" : onPoint ? "onpoint" : "walking");
 
     if (!settled && !timedOut)
@@ -195,7 +195,7 @@ bool MainTankKeepsTarget(Player* bot)
 
 bool MainTankHolds(Player* bot) { return PlayerbotAI::IsMainTank(bot) && Fighting(bot); }
 
-bool HoldMainTank(OsTankAction& act, Player* bot)
+bool HoldMainTank(RaidTankAction& act, Player* bot)
 {
     Unit* boss = ViewOf(bot).boss;
     if (!boss)
@@ -301,7 +301,7 @@ Point OffTankAnchor(Player* bot)
     if (OffTankAtPile(bot))
     {
         std::optional<Point> const pile = OffTankPileStand(bot);
-        OsNote(bot, "sartharion.offtank", pile ? "pile" : "pile hold");
+        NoteDerived(bot, "sartharion.offtank", pile ? "pile" : "pile hold");
         return pile.value_or(At(bot));
     }
 
@@ -314,13 +314,13 @@ Point OffTankAnchor(Player* bot)
     else if (std::optional<Point> const chase = drake ? ChaseStand(bot, drake, spot.at) : std::nullopt)
         spot = {*chase, " chase"};
 
-    OsNote(bot, "sartharion.offtank", std::string(drake ? drake->GetName() : "none") + spot.job);
+    NoteDerived(bot, "sartharion.offtank", std::string(drake ? drake->GetName() : "none") + spot.job);
     return spot.at;
 }
 
 bool OffTankHolds(Player* bot) { return (IsOffTank(bot) || OffTankAtPile(bot)) && Fighting(bot) && OffTankOf(bot); }
 
-bool HoldOffTank(OsTankAction& act, Player* bot)
+bool HoldOffTank(RaidTankAction& act, Player* bot)
 {
     if (TauntForOffTank(bot))
         return true;
@@ -356,7 +356,7 @@ void AppendSartharionTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, T
 
 bool RaidHasSecondOffTank(Player* bot)
 {
-    std::vector<Player*> const raiders = OsRaiders(bot);
+    std::vector<Player*> const raiders = Raiders(bot);
     return std::any_of(raiders.begin(), raiders.end(),
                        [](Player* member) { return PlayerbotAI::IsAssistTankOfIndex(member, 1); });
 }

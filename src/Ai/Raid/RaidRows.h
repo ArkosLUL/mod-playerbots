@@ -4,17 +4,17 @@
  * or (at your option) any later version.
  */
 
-#ifndef _PLAYERBOT_OSROWS_H
-#define _PLAYERBOT_OSROWS_H
+#ifndef PLAYERBOTS_RAIDROWS_H
+#define PLAYERBOTS_RAIDROWS_H
 
 #include "AttackAction.h"
 #include "MovementActions.h"
 #include "Multiplier.h"
-#include "OSGeometry.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidDirectTargeting.h"
 #include "RaidEncounter.h"
+#include "RaidGeometry.h"
 #include "RaidRedirectThreat.h"
 #include "RaidSplash.h"
 #include "Trigger.h"
@@ -26,12 +26,14 @@
 
 class GameObject;
 
-namespace ObsidianSanctum
+namespace RaidRows
 {
+inline constexpr float STAND_TOLERANCE = 2.0f;
+
 struct Stand
 {
     Point at;
-    float tolerance = CORRIDOR_ARRIVAL_TOLERANCE;
+    float tolerance = STAND_TOLERANCE;
     bool forced = false;
     std::optional<float> z;
 };
@@ -39,10 +41,10 @@ struct Stand
 using RowTrigger = std::function<Trigger*(PlayerbotAI*, std::string const&)>;
 using RowAction = std::function<Action*(PlayerbotAI*, std::string const&)>;
 
-class OsRows
+class RaidRowBuilder
 {
 public:
-    explicit OsRows(EncounterBuilder& builder) : _builder(builder) {}
+    explicit RaidRowBuilder(EncounterBuilder& builder) : _builder(builder) {}
 
     void Node(std::string const& trigger, RowTrigger makeTrigger, std::string const& action, RowAction makeAction,
               float priority, EncounterRow flag = EncounterRow::Plain)
@@ -66,12 +68,12 @@ bool ResolveStand(Player* bot, Stand const& stand, float& x, float& y, float& z)
 PlayerbotAI* AiOf(Player* bot);
 Unit* CurrentTargetOf(Player* bot);
 
-class OsVeto : public Multiplier
+class RaidVeto : public Multiplier
 {
 public:
     using Vetoes = bool (*)(Player*, Action*, RaidSplashCache&);
 
-    OsVeto(PlayerbotAI* botAI, char const* name, Vetoes vetoes) : Multiplier(botAI, name), _vetoes(vetoes) {}
+    RaidVeto(PlayerbotAI* botAI, char const* name, Vetoes vetoes) : Multiplier(botAI, name), _vetoes(vetoes) {}
     float GetValue(Action* action) override { return _vetoes(bot, action, _splash) ? 0.0f : 1.0f; }
 
 private:
@@ -79,24 +81,25 @@ private:
     RaidSplashCache _splash;
 };
 
-class OsRowTrigger : public Trigger
+class RaidRowTrigger : public Trigger
 {
 public:
     using Due = std::function<bool(Player*)>;
 
-    OsRowTrigger(PlayerbotAI* botAI, std::string const& name, Due due) : Trigger(botAI, name), _due(std::move(due)) {}
+    RaidRowTrigger(PlayerbotAI* botAI, std::string const& name, Due due, int32 checkInterval = 1)
+        : Trigger(botAI, name, checkInterval), _due(std::move(due)) {}
     bool IsActive() override { return _due(bot); }
 
 private:
     Due _due;
 };
 
-class OsPickTrigger : public Trigger
+class RaidPickTrigger : public Trigger
 {
 public:
     using Pick = std::function<Unit*(Player*)>;
 
-    OsPickTrigger(PlayerbotAI* botAI, std::string const& name, Pick pick) : Trigger(botAI, name), _pick(std::move(pick))
+    RaidPickTrigger(PlayerbotAI* botAI, std::string const& name, Pick pick) : Trigger(botAI, name), _pick(std::move(pick))
     {
     }
     bool IsActive() override;
@@ -105,12 +108,12 @@ private:
     Pick _pick;
 };
 
-class OsDoAction : public Action
+class RaidDoAction : public Action
 {
 public:
     using Act = std::function<bool(Player*)>;
 
-    OsDoAction(PlayerbotAI* botAI, std::string const& name, Act act) : Action(botAI, name), _act(std::move(act)) {}
+    RaidDoAction(PlayerbotAI* botAI, std::string const& name, Act act) : Action(botAI, name), _act(std::move(act)) {}
     bool Execute(Event /*event*/) override { return _act(bot); }
 
 private:
@@ -118,7 +121,7 @@ private:
 };
 
 template <class Base>
-class OsWalker : public Base
+class RaidWalker : public Base
 {
 public:
     using Base::Base;
@@ -140,25 +143,25 @@ public:
     }
 };
 
-class OsMoveAction : public OsWalker<MovementAction>
+class RaidMoveAction : public RaidWalker<MovementAction>
 {
 public:
     using Where = std::function<std::optional<Stand>(Player*)>;
 
-    OsMoveAction(PlayerbotAI* botAI, std::string const& name, Where where)
-        : OsWalker(botAI, name), _where(std::move(where)) {}
+    RaidMoveAction(PlayerbotAI* botAI, std::string const& name, Where where)
+        : RaidWalker(botAI, name), _where(std::move(where)) {}
     bool Execute(Event event) override;
 
 private:
     Where _where;
 };
 
-class OsPortalAction : public MovementAction
+class RaidPortalAction : public MovementAction
 {
 public:
     using Portal = std::function<GameObject*(Player*)>;
 
-    OsPortalAction(PlayerbotAI* botAI, std::string const& name, Portal portal)
+    RaidPortalAction(PlayerbotAI* botAI, std::string const& name, Portal portal)
         : MovementAction(botAI, name), _portal(std::move(portal)) {}
     bool Execute(Event event) override;
 
@@ -166,13 +169,13 @@ private:
     Portal _portal;
 };
 
-class OsTankAction : public OsWalker<AttackAction>
+class RaidTankAction : public RaidWalker<AttackAction>
 {
 public:
-    using Hold = std::function<bool(OsTankAction&, Player*)>;
+    using Hold = std::function<bool(RaidTankAction&, Player*)>;
 
-    OsTankAction(PlayerbotAI* botAI, std::string const& name, Hold hold)
-        : OsWalker(botAI, name), _hold(std::move(hold)) {}
+    RaidTankAction(PlayerbotAI* botAI, std::string const& name, Hold hold)
+        : RaidWalker(botAI, name), _hold(std::move(hold)) {}
     bool Execute(Event /*event*/) override { return _hold(*this, bot); }
 
     using AttackAction::Attack;
@@ -184,13 +187,13 @@ private:
     Hold _hold;
 };
 
-class OsPickAction : public RaidDirectAttackAction
+class RaidPickAction : public RaidDirectAttackAction
 {
 public:
-    using Pick = OsPickTrigger::Pick;
+    using Pick = RaidPickTrigger::Pick;
     using After = void (*)(Player*, Unit*);
 
-    OsPickAction(PlayerbotAI* botAI, std::string const& name, Pick pick, After after)
+    RaidPickAction(PlayerbotAI* botAI, std::string const& name, Pick pick, After after)
         : RaidDirectAttackAction(botAI, name), _pick(std::move(pick)), _after(after) {}
     bool Execute(Event event) override;
 
@@ -199,13 +202,13 @@ private:
     After _after;
 };
 
-class OsRedirectAction : public RaidRedirectThreatAction
+class RaidRedirectAction : public RaidRedirectThreatAction
 {
 public:
     using Tank = Player* (*)(Player*);
     using Dump = Unit* (*)(Player*);
 
-    OsRedirectAction(PlayerbotAI* botAI, std::string const& name, Tank tank, Dump dump)
+    RaidRedirectAction(PlayerbotAI* botAI, std::string const& name, Tank tank, Dump dump)
         : RaidRedirectThreatAction(botAI, name), _tank(tank), _dump(dump) {}
 
 protected:
@@ -218,15 +221,18 @@ private:
 };
 
 template <class Decide>
-RowTrigger When(Decide decide)
+RowTrigger When(Decide decide, int32 checkInterval = 1)
 {
-    return [decide](PlayerbotAI* botAI, std::string const& name)
-    { return new OsRowTrigger(botAI, name, [decide](Player* bot) { return static_cast<bool>(decide(bot)); }); };
+    return [=](PlayerbotAI* botAI, std::string const& name)
+    {
+        return new RaidRowTrigger(
+            botAI, name, [decide](Player* bot) { return static_cast<bool>(decide(bot)); }, checkInterval);
+    };
 }
 
-inline RowTrigger WhenOffPick(OsPickTrigger::Pick pick)
+inline RowTrigger WhenOffPick(RaidPickTrigger::Pick pick)
 {
-    return [pick](PlayerbotAI* botAI, std::string const& name) { return new OsPickTrigger(botAI, name, pick); };
+    return [pick](PlayerbotAI* botAI, std::string const& name) { return new RaidPickTrigger(botAI, name, pick); };
 }
 
 template <class Made, class... Args>
@@ -242,7 +248,7 @@ inline RowTrigger WhenReady(Button button)
     return When([button](Player* bot) { return button(bot, nullptr) != 0; });
 }
 
-inline RowAction Do(OsDoAction::Act act) { return MakeRow<OsDoAction>(act); }
+inline RowAction Do(RaidDoAction::Act act) { return MakeRow<RaidDoAction>(act); }
 inline RowAction Press(Button button, char const* note)
 {
     return Do(
@@ -263,17 +269,17 @@ RowAction Cast(Spell spell, Target target)
         });
 }
 inline Unit* Self(Player* bot) { return bot; }
-inline RowAction MoveTo(OsMoveAction::Where where) { return MakeRow<OsMoveAction>(where); }
-inline RowAction Tank(OsTankAction::Hold hold) { return MakeRow<OsTankAction>(hold); }
-inline RowAction Redirect(OsRedirectAction::Tank tank, OsRedirectAction::Dump dump)
+inline RowAction MoveTo(RaidMoveAction::Where where) { return MakeRow<RaidMoveAction>(where); }
+inline RowAction Tank(RaidTankAction::Hold hold) { return MakeRow<RaidTankAction>(hold); }
+inline RowAction Redirect(RaidRedirectAction::Tank tank, RaidRedirectAction::Dump dump)
 {
-    return MakeRow<OsRedirectAction>(tank, dump);
+    return MakeRow<RaidRedirectAction>(tank, dump);
 }
-inline RowAction AttackPick(OsPickAction::Pick pick, OsPickAction::After after = nullptr)
+inline RowAction AttackPick(RaidPickAction::Pick pick, RaidPickAction::After after = nullptr)
 {
-    return MakeRow<OsPickAction>(pick, after);
+    return MakeRow<RaidPickAction>(pick, after);
 }
-inline RowAction UsePortal(OsPortalAction::Portal portal) { return MakeRow<OsPortalAction>(portal); }
+inline RowAction UsePortal(RaidPortalAction::Portal portal) { return MakeRow<RaidPortalAction>(portal); }
 }
 
 #endif

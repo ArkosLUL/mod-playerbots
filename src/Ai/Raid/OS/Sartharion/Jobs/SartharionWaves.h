@@ -7,7 +7,7 @@
 #ifndef _PLAYERBOT_SARTHARIONWAVES_H
 #define _PLAYERBOT_SARTHARIONWAVES_H
 
-#include "OSRows.h"
+#include "RaidRows.h"
 #include "SartharionFight.h"
 
 #include <limits>

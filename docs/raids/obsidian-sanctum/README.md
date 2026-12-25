@@ -80,8 +80,8 @@ purely geometric checker. Coordinates are shared across phases.
 The [boss folder shape](../README.md#boss-folder-shape): `Sartharion/` holds his definition, classes,
 jobs and state; `Drakes/` the three solo drake fights ([drakes.md](drakes.md#code)). `Shared/` holds
 the raid-wide ids (`OSData.h`), the platform and cone geometry without game types (`OSGeometry.h`),
-the row helpers (`OSRows.h`), what both folders run (creature lists, duty-bot and shift tests, taunt,
-the portal squad pick) and the seams (`OSSeams.cpp`): one hooks row per encounter with its burst window
+what both folders run (the creature list, shift test, taunt, the portal squad pick) and the seams
+(`OSSeams.cpp`): one hooks row per encounter with its burst window
 and opener bosses, read for the live encounter. `RaidWide/` is an always-open definition with the rule
 that [keeps redirects for the pull](sartharion.md#only-the-main-tank-ever-touches-sartharion) and the
 opener (`os opener …`), which a shifted bot never reads: its phase-filtered sweep finds no boss
@@ -91,12 +91,7 @@ and empties the opener's shared list, re-arming the boss for every platform DPS
 `OsEncounterDefinitions()`; the last multiplier is `os burst window`. No node runs outside a
 definition.
 
-**One decision per behaviour.** A job function takes the bot and returns a stand, a target or a button,
-or nothing. Its row uses that function twice (`OSRows.h`): `When(&Fn)` fires while it returns something,
-`MoveTo(&Fn)`, `Cast`, `Press`, `Do` or `AttackPick` act on it. So a trigger never fires for an action
-with nothing to do. A rule takes the same functions through `Rule<&Fn>`, a hand-written veto through
-`OsVeto`.
-
+Every row is built from one job function by the shared [row helpers](../README.md#row-helpers).
 **What a bot reads is built once per world tick**: `ViewOf(bot)` (the boss, the wave that can still reach
 the bot, landed and inbound drakes) and one creature list per instance and phase (`OsCreaturesNear`),
 since a grid search carries the searcher's phase. Numbers that differ with one off-tank are the two

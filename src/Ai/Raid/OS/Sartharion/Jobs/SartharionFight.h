@@ -63,15 +63,6 @@ struct FightView
 FightView& ViewOf(Player* bot);
 void ForgetView(Player* bot);
 
-template <class Known, class Find>
-Known const& Once(std::optional<Known>& known, Find const& find)
-{
-    if (!known)
-        known = find();
-
-    return *known;
-}
-
 bool OnThePlatform(Player* player);
 bool Fighting(Player* bot);
 bool InsideRoom(WorldObject const* object);

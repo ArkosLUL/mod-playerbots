@@ -45,7 +45,7 @@ bool EntersForShadron(Player* bot)
 
 bool LastPlatformHealer(Player* bot)
 {
-    std::vector<Player*> const raiders = OsRaiders(bot);
+    std::vector<Player*> const raiders = Raiders(bot);
     return PlatformHealer(bot) && !raiders.empty() &&
            std::none_of(raiders.begin(), raiders.end(),
                         [bot](Player* member) { return member != bot && PlatformHealer(member); });
@@ -123,15 +123,15 @@ bool LeavesRealmEarly(SartharionEncounterState const& state, Player* bot)
     if (focus && focus->GetHealthPct() <= (hurt ? REALM_FINISH_PCT : REALM_GIVE_UP_PCT))
         return false;
 
-    OsNote(bot, "sartharion.realm", hurt ? "retreat" : "giveup");
+    NoteDerived(bot, "sartharion.realm", hurt ? "retreat" : "giveup");
     return true;
 }
 
 ObjectGuid PlatformDealerOf(Player* bot)
 {
     auto const deals = [](Player* member)
-    { return IsOsDutyBot(member) && IsRaidDpsBot(member) && PlayerbotAI::IsCaster(member); };
-    Player* dealer = Lowest(OsLivingRaiders(bot), deals, [](Player* member)
+    { return IsDutyBot(member) && IsRaidDpsBot(member) && PlayerbotAI::IsCaster(member); };
+    Player* dealer = Lowest(LivingRaiders(bot), deals, [](Player* member)
                             { return std::make_pair(member->getClass() != CLASS_MAGE, member->GetGUID()); });
     return dealer ? dealer->GetGUID() : ObjectGuid::Empty;
 }
@@ -180,7 +180,7 @@ GameObject* TwilightPortalFor(Player* bot)
 
     char const* call = StaysOut(bot);
     GameObject* portal = call ? nullptr : bot->FindNearestGameObject(GoId::TwilightPortal, PORTAL_SEARCH_RANGE);
-    OsNote(bot, "sartharion.realm", call ? call : portal ? "enter" : "noportal");
+    NoteDerived(bot, "sartharion.realm", call ? call : portal ? "enter" : "noportal");
     return portal;
 }
 
@@ -230,7 +230,7 @@ void UpdateTenebronWait(SartharionEncounterState& state, Player* bot)
         return;
 
     uint32 const now = getMSTime();
-    std::vector<Player*> const raiders = OsRaiders(bot);
+    std::vector<Player*> const raiders = Raiders(bot);
     bool const timedOut = state.tenebronWait && getMSTimeDiff(state.tenebronWaitStartMs, now) >= TENEBRON_WAIT_MS;
     if (timedOut || DrakeGone(bot, OS_DATA_TENEBRON) ||
         std::any_of(raiders.begin(), raiders.end(),

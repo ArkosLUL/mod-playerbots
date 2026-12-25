@@ -11,11 +11,9 @@
 #include "MoveSpline.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
-#include "RaidInstanceState.h"
 
 #include <algorithm>
 #include <array>
-#include <unordered_map>
 
 namespace OsSartharion
 {
@@ -42,20 +40,14 @@ std::array<Landing, 3> const LANDINGS_NEWEST_FIRST = {{
     {OS_DATA_TENEBRON, {3249.750f, 566.952f, 59.4240f, 0.0f}},
 }};
 
-struct TickViews
-{
-    uint32 tick = 0;
-    std::unordered_map<ObjectGuid, FightView> views;
-};
-
-RaidInstanceState<TickViews> tickViews;
+RaidTickViews<FightView> tickViews;
 
 Player* PlatformEyes(Player* bot)
 {
     if (!HasTwilightShift(bot))
         return bot;
 
-    std::vector<Player*> const raiders = OsLivingRaiders(bot);
+    std::vector<Player*> const raiders = LivingRaiders(bot);
     auto const sees = [](Player* member) { return OnThePlatform(member) && InsideRoom(member); };
     return Lowest(raiders, sees, [](Player* member) { return !PlayerbotAI::IsMainTank(member) && !IsOffTank(member); });
 }
@@ -92,7 +84,7 @@ FightView Look(Player* bot)
     view.boss = boss && Targetable(boss) ? boss : nullptr;
     view.active = view.boss && view.boss->IsInCombat();
     view.wave = WaveAhead(bot);
-    OsNote(bot, "sartharion.wave", view.wave == Wave::None ? "none" : view.wave == Wave::Left ? "left" : "right");
+    NoteDerived(bot, "sartharion.wave", view.wave == Wave::None ? "none" : view.wave == Wave::Left ? "left" : "right");
 
     for (Landing const& landing : LANDINGS_NEWEST_FIRST)
     {
@@ -123,21 +115,10 @@ FightView& ViewOf(Player* bot)
         return none;
     }
 
-    TickViews& known = tickViews.For(bot->GetInstanceId());
-    if (known.tick != OsWorldTick())
-    {
-        known.tick = OsWorldTick();
-        known.views.clear();
-    }
-
-    auto const [view, missing] = known.views.try_emplace(bot->GetGUID());
-    if (missing)
-        view->second = Look(bot);
-
-    return view->second;
+    return tickViews.Of(bot, &Look);
 }
 
-void ForgetView(Player* bot) { tickViews.For(bot->GetInstanceId()).views.erase(bot->GetGUID()); }
+void ForgetView(Player* bot) { tickViews.Forget(bot); }
 
 bool OnThePlatform(Player* player) { return player->GetMapId() == OS_MAP_ID && !HasTwilightShift(player); }
 
@@ -178,7 +159,7 @@ bool IsOffTank(Player* player) { return PlayerbotAI::IsAssistTankOfIndex(player,
 Player* HumanTankOn(Unit* unit)
 {
     Player* holder = HeldBy(unit);
-    return holder && PlayerbotAI::IsTank(holder) && !IsOsDutyBot(holder) ? holder : nullptr;
+    return holder && PlayerbotAI::IsTank(holder) && !IsDutyBot(holder) ? holder : nullptr;
 }
 
 bool IsFreeMelee(Player* bot)
