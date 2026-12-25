@@ -99,9 +99,9 @@ void DefineSartharion(EncounterBuilder& e)
     rows.Node("sartharion raid hold", When(&RaidHold), "sartharion raid hold", MoveTo(&RaidHold), ACTION_RAID + 1,
               EncounterRow::Mover);
     rows.Node("sartharion portal enter", When(&TwilightPortalFor), "sartharion enter twilight portal",
-              UsePortal(&DryEntryPortal, &PortalInReach), ACTION_RAID + 1, EncounterRow::Mover);
+              UsePortal(&DryEntryPortal), ACTION_RAID + 1, EncounterRow::Mover);
     rows.Node("sartharion realm exit", When(&LeavesRealm), "sartharion exit twilight portal",
-              UsePortal(&DryExitPortal, &PortalInReach), ACTION_RAID + 1, EncounterRow::Mover);
+              UsePortal(&DryExitPortal), ACTION_RAID + 1, EncounterRow::Mover);
     rows.Node("sartharion spike heal", When(&SpikeHealDue), "sartharion spike heal", Do(&CastSpikeHeal),
               ACTION_RAID + 0.6f);
     rows.Node("sartharion heal ahead", When(&HealAheadDue), "sartharion heal ahead", Do(&CastHealAhead),

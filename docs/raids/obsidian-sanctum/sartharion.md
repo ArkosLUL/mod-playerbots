@@ -685,7 +685,7 @@ bot's own X.
 **Both portal walks end on the portal itself.** A walk to its use range stopped on the edge of its
 use box ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)): squad bots stood
 shifted at the exit for up to 83 s, or never got in. **The use waits for the server's range**
-(`PortalInReach`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
+(`OsPortalAction`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
 the entry and, turned 83°, roughly east and west of the exit: melee that killed the acolyte 10 yd
 west of the exit called it, never walked, and died shifted. A shifted bot takes Twilight Shift 57874's 1018
 shadow a second, doubled while Tenebron lives, and deals 25% less, none of it to the platform.

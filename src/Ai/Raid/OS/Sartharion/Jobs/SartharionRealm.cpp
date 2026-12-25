@@ -198,11 +198,6 @@ GameObject* DryExitPortal(Player* bot)
     return dry ? portal : nullptr;
 }
 
-bool PortalInReach(Player* bot, GameObject* portal)
-{
-    return portal->IsWithinDistInMap(bot, portal->GetInteractionDistance());
-}
-
 float PortalUseReach(Player* bot, GameObject* portal)
 {
     return portal->GetInteractionDistance() + portal->GetObjectSize() + bot->GetObjectSize();
