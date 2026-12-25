@@ -431,9 +431,9 @@ Playerbots.UlduarMimironHardMode = 0
 Playerbots.MalygosSpeedKill = 0
 
 # Let healer bots act before a hit lands on the tank, on the raid bosses that can kill a tank with a few
-# big hits in a row. Bots work out the next hits on each tank. When on, a few healers start a slow heal early
-# so that it lands right after the hit, and if the next hits would kill the tank, the healers in range heal
-# it at once. When off, healers only heal damage the tank has already taken.
+# big hits in a row. Bots work out the next hits on each tank. When on, one or two healers start a slow heal
+# early so that it lands right after the hit, and if the next hits would kill the tank, the healers in range
+# heal it at once. When off, healers only heal damage the tank has already taken.
 # Default: 1 (enabled)
 Playerbots.RaidPredictiveHealing = 1
 
