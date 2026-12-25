@@ -140,6 +140,11 @@ bool RsHalionEscapeAction::Execute(Event /*event*/)
     return WalkFor(&GetHalionWalk<HalionStep::Escape>, MovementPriority::MOVEMENT_FORCED, true);
 }
 
+bool RsHalionLureAction::Execute(Event /*event*/)
+{
+    return WalkFor(&GetHalionWalk<HalionStep::Lure>, MovementPriority::MOVEMENT_FORCED, true);
+}
+
 bool RsHalionCarryAction::Execute(Event /*event*/)
 {
     Position slot;

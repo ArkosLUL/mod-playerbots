@@ -263,6 +263,28 @@ inline float PathGap(Point from, Point to, Point p)
     return Distance({from.x + along * x, from.y + along * y}, p);
 }
 
+inline Point AroundFires(Point from, Point to, std::vector<Circle> const& fires)
+{
+    constexpr float KEEP = 1.0f;
+    constexpr float STRIDE = 20.0f * DEG;
+    if (!Clear(from, fires) || !Clear(to, fires))
+        return to;
+
+    Circle const* first = nullptr;
+    for (Circle const& fire : fires)
+        if (PathGap(from, to, fire.at) < fire.radius &&
+            (!first || Distance(from, fire.at) < Distance(from, first->at)))
+            first = &fire;
+
+    if (!first)
+        return to;
+
+    float const here = Bearing(first->at, from);
+    float const turn = std::clamp(Signed(Bearing(first->at, to) - here), -STRIDE, STRIDE);
+    Point const past = Polar(first->at, here + turn, first->radius + KEEP);
+    return Clear(past, fires) ? past : to;
+}
+
 inline bool GripLeadsAway(Point ember, Point landing, std::vector<Point> const& infernos)
 {
     constexpr float KEEP = 17.0f;
@@ -505,6 +527,7 @@ struct TankWalk
 };
 
 constexpr float GAP_MIDDLE = PI / 4.0f;
+constexpr float TANK_REST_LEAD = 30.0f * DEG;
 constexpr float VOLLEY_KNOWN = 40.0f;
 
 inline float TankBearingAtStart(Cutter const& cutter, Volley const& volley, Point dragon, Point tank, float early)
@@ -522,16 +545,18 @@ inline float TankBearingAtStart(Cutter const& cutter, Volley const& volley, Poin
 inline TankWalk FollowGap(Cutter const& cutter, Volley const& volley, Point dragon, Point tank, float out, float early,
                           float ahead)
 {
+    constexpr float STRIDE = 2.0f * DEG;
     TankWalk walk;
     walk.bearing = Bearing(dragon, tank);
     if (volley.startsIn > early || volley.endsIn <= 0.0f)
         return walk;
 
     float const lead = Lead(cutter, QUARTER, tank, 0.0f);
-    if (lead > GAP_MIDDLE)
+    float const lasts = TANK_REST_LEAD + std::fabs(cutter.rate) * volley.endsIn;
+    if (lead > std::min(GAP_MIDDLE, lasts))
         return walk;
 
-    float const goal = GAP_MIDDLE + std::min(std::fabs(cutter.rate) * ahead, 10.0f * DEG);
+    float const goal = std::min(GAP_MIDDLE + std::min(std::fabs(cutter.rate) * ahead, 10.0f * DEG), lasts + STRIDE);
     float const bearing = Bearing(cutter.pivot, tank) + cutter.Way() * (goal - lead);
     walk.moves = true;
     walk.bearing = Bearing(dragon, Polar(cutter.pivot, bearing, out));
@@ -630,7 +655,7 @@ struct ClumpRules
     float flank = QUARTER;
     float idlePlay = 15.0f * DEG;
     float facePlay = 25.0f * DEG;
-    float tailPlay = 14.0f * DEG;
+    float tailPlay = 11.0f * DEG;
     float behindKeep = 6.0f;
     float aheadKeep = 3.5f;
     float spare = 3.0f * DEG;
@@ -659,6 +684,8 @@ inline float ClumpBearing(Cutter const& cutter, Volley const& volley, Point drag
     if (off >= -rules.facePlay && off <= rules.tailPlay && now >= least && now <= most)
         return current;
 
+    float const lasts = least + rules.spare + std::fabs(cutter.rate) * (volley.endsIn - at);
+    float const aim = std::min(lasts, most - rules.spare);
     float best = wanted;
     float bestCost = std::numeric_limits<float>::max();
     for (int step = 0; step <= STEPS; ++step)
@@ -667,7 +694,7 @@ inline float ClumpBearing(Cutter const& cutter, Volley const& volley, Point drag
         float const bearing = wanted - rules.facePlay + (rules.facePlay + rules.tailPlay) * share;
         float const there = lead(bearing);
         float const missed = std::max({least - there, there - most, 0.0f});
-        float const cost = missed > 0.0f ? 10.0f + missed : std::fabs(most - rules.spare - there);
+        float const cost = missed > 0.0f ? 10.0f + missed : std::fabs(aim - there);
         if (cost < bestCost)
         {
             best = bearing;

@@ -15,6 +15,7 @@
 #include "HalionHoming.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Timer.h"
 
 namespace RsHalion
 {
@@ -41,6 +42,7 @@ constexpr float FACE_STEP = 10.0f;
 constexpr float BEAM_KEEP = 4.0f;
 constexpr float BEAM_AHEAD = 1.0f;
 constexpr float CARRIER_APART = 13.0f;
+constexpr float SPREE_BEFORE = 6.0f;
 
 ClumpRow RowOf(Player* player)
 {
@@ -231,5 +233,22 @@ Point TwilightTankPlaceOf(HalionState& state, Player* bot, uint32 now, bool& urg
 
     return RsHalionPlan::ShiftStand(clump.dragon, Polar(clump.dragon, clump.tankBearing, TANK_OUT), clump.hazards,
                                     nullptr, 0.0f);
+}
+
+Point TwilightLurePlaceOf(HalionState const& state, Player* bot, uint32 now)
+{
+    HalionClump const& clump = state.clump;
+    return RsHalionPlan::ClumpStep(CutterNow(state, now), VolleyOf(state, now), At(bot),
+                                   Polar(clump.dragon, clump.tankBearing, TANK_OUT), RunSpeed(bot));
+}
+
+bool IsHalionSpreeHeld(PlayerbotAI* botAI)
+{
+    HalionState const* state = LiveState(botAI);
+    if (!state || RealmOf(botAI->GetBot()) != HalionRealm::Twilight)
+        return false;
+
+    Volley const volley = VolleyOf(*state, getMSTime());
+    return volley.startsIn <= SPREE_BEFORE && volley.endsIn > 0.0f;
 }
 }

@@ -300,6 +300,41 @@ class HalionReader(unittest.TestCase):
         self.assertEqual((dict(cut["hit"]), cut["doing"]), ({ROGUE: 1}, {ROGUE: "beam"}))
         self.assertIn("hit Shiv x1 (beam)", printed(halion.show_cutter, self.trace))
 
+    def test_turns_that_come_back_are_for_nothing(self):
+        trace = load([
+            *(rec for rec in pull() if rec.get("k") not in ("hal.cutter", "hal.face")),
+            note(80_000, "hal.cutter", 1), note(90_000, "hal.cutter", 0),
+            note(110_000, "hal.cutter", 1), note(120_000, "hal.cutter", 0),
+            note(70_000, "hal.face", 350), note(92_000, "hal.face", 30), note(95_000, "hal.face", 10),
+            note(108_000, "hal.face", 90)])
+        self.assertEqual(halion.turn_rows(trace), [{"t": 90_000, "turned": 60, "net": 20}])
+        self.assertIn("the plan turned 60 deg in the middle, 40 of it for nothing", printed(halion.show_cutter, trace))
+
+    def test_a_fallen_tank_says_what_he_had_left_and_whom_the_dragon_took(self):
+        trace = load(sorted([
+            *(rec for rec in pull() if rec["e"] == "hdr" or rec["e"] != "end"),
+            {"t": 95_000, "e": "cast", "s": INNER, "sp": 498, "tgt": INNER},
+            hit(98_000, INNER, 0, 40_000, source=TWILIGHT), hit(99_400, INNER, 74806, 30_000, source=TWILIGHT),
+            {"t": 99_500, "e": "death", "g": INNER, "killer": TWILIGHT, "blow": [TWILIGHT, 30_000], "rewind": []},
+            note(100_200, "hal.walk", "lure", PALADIN)], key=lambda rec: rec.get("t", -1)))
+        fall, = halion.fall_rows(trace)
+        self.assertEqual((fall["guid"], fall["realm"], fall["left"]), (INNER, halion.TWILIGHT, []))
+        self.assertEqual([amount for _, _, amount in fall["hits"]], [40_000, 30_000])
+        self.assertEqual((fall["taken"], fall["lured"], fall["killed"], fall["loose"]), ([PALADIN], [PALADIN], 1, None))
+        text = printed(halion.show_falls, trace)
+        self.assertIn("then on Lay", text)
+        self.assertIn("1 ran to the tank's place, cones killed 1, no tank took it", text)
+
+    def test_a_meteor_is_ground_only_as_it_lands(self):
+        marker = (1 << 32) + 9
+        trace = load([*(rec for rec in pull() if rec["e"] != "end"),
+                      {"t": 200_000, "e": "unit", "g": marker, "en": halion.METEOR_MARKER, "n": "Meteor Strike"},
+                      {"t": 200_000, "e": "snap", "u": [row(marker)], "hz": []}])
+        area, = halion.walk_areas(trace)
+        self.assertEqual((area.start, area.stop), (205_500, 206_800))
+        self.assertTrue(area.covers((MIDDLE[0] + 12.0, MIDDLE[1]), 206_000))
+        self.assertFalse(area.covers((MIDDLE[0] + 14.0, MIDDLE[1]), 206_000))
+
     def test_covers_say_whether_they_were_cast(self):
         text = printed(halion.show_covers, self.trace)
         self.assertIn("heroism: 2:11.000 by Lay", text)
@@ -317,6 +352,19 @@ class HalionReader(unittest.TestCase):
     def test_heroism_is_asked_of_living_shamans_only(self):
         with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}):
             self.assertEqual(halion.guide_heroism(self.trace), (True, "1 living shaman(s), cast in: physical"))
+
+    def test_a_lone_shaman_may_cast_just_before_phase_three(self):
+        cast = {"t": 80_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0}
+        trace = load([*pull()[:-1], cast, pull()[-1]])
+        with mock.patch.dict(trace.classes, {PALADIN: halion.SHAMAN}):
+            self.assertEqual(halion.guide_heroism(trace), (False, "cast early at 1:20.000"))
+            with mock.patch.object(halion, "LONE_LUST_PCT", 100.0):
+                self.assertTrue(halion.guide_heroism(trace)[0])
+
+    def test_a_pet_with_the_dragon_is_no_loose_dragon(self):
+        self.assertEqual(halion.guide_loose(self.trace), (True, "never"))
+        pets = [*pull()[:-1], note(150_000, "hal.tank", (1 << 32) + 77), note(160_000, "hal.tank", TANK), pull()[-1]]
+        self.assertEqual(halion.guide_loose(load(pets)), (True, "never"))
 
     def test_a_job_that_ends_is_no_second_job(self):
         text = printed(halion.show_covers, self.trace)

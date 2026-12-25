@@ -38,6 +38,12 @@ bool RsHalionEscapeTrigger::IsActive()
     return GetHalionStep(botAI, HalionStep::Escape, spot);
 }
 
+bool RsHalionLureTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Lure, spot);
+}
+
 bool RsHalionCarryTrigger::IsActive()
 {
     Position spot;

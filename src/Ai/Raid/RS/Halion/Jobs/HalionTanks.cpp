@@ -46,10 +46,13 @@ constexpr std::array<char const*, 7> NEED_TEXTS = {"",
                                                    "the Living Inferno is on you"};
 
 constexpr float LOW_PCT = 40.0f;
+constexpr float LOW_HARD_PCT = 65.0f;
 constexpr float BREATH_HEROIC_PCT = 70.0f;
 constexpr float BREATH_NORMAL_PCT = 50.0f;
 constexpr float LAST_RESORT_PCT = 25.0f;
 constexpr float DESPERATE_PCT = 30.0f;
+constexpr float DESPERATE_HARD_PCT = 45.0f;
+constexpr uint32 OPENING_MS = 10000;
 constexpr uint32 HANDOVER_BIG_MS = 3000;
 constexpr uint32 HANDOVER_SMALL_MS = 16000;
 constexpr float VOLLEY_AHEAD = 3.0f;
@@ -77,6 +80,12 @@ bool Holds(HalionState const& state, Player* player)
     return dragon.active && dragon.victim == player->GetGUID() && IsTankPlayer(player);
 }
 
+bool HitsHard(HalionState const& state, Player* tank, uint32 now)
+{
+    return IsHeroicRaid(tank) &&
+           (state.stage != HalionStage::Physical || getMSTimeDiff(state.startedMs, now) < OPENING_MS);
+}
+
 Need NeedOf(HalionState const& state, Player* tank, uint32 now)
 {
     if (!Holds(state, tank))
@@ -85,7 +94,8 @@ Need NeedOf(HalionState const& state, Player* tank, uint32 now)
     HalionRealm const realm = RealmOf(tank);
     HalionDragon const& dragon = DragonIn(state, realm);
     float const pct = tank->GetHealthPct();
-    if (pct < LOW_PCT)
+    bool const hard = HitsHard(state, tank, now);
+    if (pct < (hard ? LOW_HARD_PCT : LOW_PCT))
         return Need::Low;
 
     RsHalionPlan::RaidSize const size = SizeOf(tank);
@@ -96,7 +106,7 @@ Need NeedOf(HalionState const& state, Player* tank, uint32 now)
     if (realm == HalionRealm::Physical && InfernoComes(state, tank, now))
         return Need::Inferno;
 
-    if (dragon.breathing && pct < (size.heroic ? BREATH_HEROIC_PCT : BREATH_NORMAL_PCT))
+    if (dragon.breathing && (hard || pct < (size.heroic ? BREATH_HEROIC_PCT : BREATH_NORMAL_PCT)))
         return Need::Breath;
 
     if ((realm == HalionRealm::Physical ? state.physicalStep : state.twilightStep) >= HARD_STEP)
@@ -147,13 +157,14 @@ bool WantsExternal(HalionState const& state, Player* tank, uint32 now)
         return true;
 
     Need const need = NeedOf(state, tank, now);
-    if (need == Need::None)
+    if (need == Need::None || (need == Need::Breath && tank->GetHealthPct() >= BREATH_HEROIC_PCT))
         return false;
 
     bool const bySwing = HelpsOnlyBySwing(need);
     bool const own = (!SavesForAdds(tank, need) && ReadyTankDefensiveSpell(tank, bySwing, 0, 0)) ||
                      RunningTankDefensive(tank, bySwing, 0);
-    return !own || (need == Need::Low && tank->GetHealthPct() < DESPERATE_PCT);
+    return !own || (need == Need::Low &&
+                    tank->GetHealthPct() < (HitsHard(state, tank, now) ? DESPERATE_HARD_PCT : DESPERATE_PCT));
 }
 
 char const* ExternalSpell(Player* helper, Player* tank)

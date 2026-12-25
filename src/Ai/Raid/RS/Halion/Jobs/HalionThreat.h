@@ -20,6 +20,7 @@ void UpdateRelease(HalionState& state, Player* bot, uint32 now);
 void UpdateHold(HalionState& state, Player* bot);
 
 bool OwnsDragon(HalionState const& state, Player const* player);
+bool LuresDragon(HalionState const& state, Player* player);
 Creature* GetHalionHeldDragon(PlayerbotAI* botAI);
 
 Player* GetHalionRedirectTank(PlayerbotAI* botAI);

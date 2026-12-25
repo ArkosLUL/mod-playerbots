@@ -15,16 +15,16 @@ Phase one is outside down to 75%, phase two inside down to 50%, phase three both
 
 | Ability (ids) | Script |
 |---|---|
-| Both dragons | Health 11.2M / 40.4M / 15.3M / 58.6M, times the server's raid boss modifier. Reach 18: **a tank within 20.8 yd never moves him.** Past that he runs at about 10 yd/s, right into a walking tank, and rests within 0.4 s of the tank standing still in reach. Swing 1.5 s, about 7k (*est.*) / 14-22k, one in ten over 25-36k / 9k / 35k (*est.*) on a geared tank. Tauntable with diminishing returns; immune to control, roots and knockback. Berserk 8 min after the pull, in both realms |
+| Both dragons | Health 11.2M / 40.4M / 15.3M / 58.6M, times the server's raid boss modifier. Reach 18: **a tank within 20.8 yd never moves him.** Past that he runs at about 10 yd/s, right into a walking tank, and rests within 0.4 s of the tank standing still in reach. Swing 1.5 s, about 7k (*est.*) / 14-22k, one in ten over 25-36k / 9k (*est.*) / 34-36k, one in ten over 40-48k, on a geared tank. Tauntable with diminishing returns; immune to control, roots and knockback. Berserk 8 min after the pull, in both realms |
 | Breath 74525 fire, 74806 shadow | First after 10-15 s, then every 10-12 s, 2 s cast, no turning meanwhile: 17-22k / 26-34k / 26-34k / 39-51k in a 24° cone, 60° on 10N |
 | Cleave 74524 | Every 8-10 s, 75% of a swing on the tank and 9 more within 10 yd of him, front half only |
 | Tail Lash 74531 | Every 10 s, 82° behind him, 30 yd, 2 s stun. **95-130° off his facing nothing directional hits** |
 | Meteor Strike 74638, outside | After 20-25 s, then every 40 s, on any player outside, tank included. Marker 40029 at once, impact 6.5 s later: 12 yd, 19-21k normal, 75-85k heroic. Then four arms of flames 8 yd apart, 46-48 yd long within 2.5 s, 25 s, 5k / 5k / 8.5k / 12k a second. The arms leave at 0/90/180/270° from the **marker's own facing**, readable through the whole warning; one flame in five turns 45° |
-| Adds, 25H only | Each impact brings a Living Inferno 40681 (1.08M, 24-32k a swing, immune to taunt, passive 3 s) and up to 12 Living Embers 40683 (202k, 263k with the modifier: *est.*; tauntable, passive 4 s). Every 2 s the Inferno burns everyone within 15 yd and gives each Ember there Awaken Flames, +30% damage and health a stack |
-| Fiery Combustion 74562, outside; Soul Consumption 74792, inside | First after 15-18 s, then every 25 s; first 20 s, then every 20 s. Never on the dragon's victim. 4k every 2 s, a Mark (74567, 74795) that gains a stack a tick. **Any end of it, a magic or a curse dispel, leaving the realm or (by the code) death,** hits everyone within 12 yd (Combustion throws them about 36 yd) and leaves a 60 s patch of 6 yd, +10% a stack. Heroic patches lie in both realms and burn on (Combustion) or snare by half (Consumption) |
+| Adds, 25H only | Each impact brings a Living Inferno 40681 (1.08M, 24-32k a swing, immune to taunt, passive 3 s) and up to 12 Living Embers 40683 (202k, 263k with the modifier; tauntable, passive 4 s). Every 2 s the Inferno burns everyone within 15 yd and gives each Ember there Awaken Flames, +30% damage and health a stack |
+| Fiery Combustion 74562, outside; Soul Consumption 74792, inside | First after 15-18 s, then every 25 s; first 20 s, then every 20 s. Never on the dragon's victim. 4k every 2 s, a Mark (74567, 74795) that gains a stack a tick. **Any end of it, a magic or a curse dispel, leaving the realm or death,** hits everyone within 12 yd (Combustion throws them about 36 yd) and leaves a 60 s patch of 6 yd, +10% a stack. Heroic patches lie in both realms and burn on (Combustion) or snare by half (Consumption) |
 | 75% | Halion is stunned and unselectable, portal 202794 opens under him, Twilight Halion 40142 appears at home with an empty threat list. **His timers run only while he has a victim in his realm, from the first one on**: an empty realm waits, only the berserk clock runs |
 | Dusk Shroud 75476, inside | 1.5k / 1.5k / 2k / 3k a second on everyone within 40 yd |
-| Twilight Cutter 74768, inside | 21 s after his first victim, then every 29 s, for 9 s: one beam through the middle on normal, two at right angles on heroic, turning clockwise at 7.5-9° a second. 14-16k normal, **42-48k heroic** every 0.3 s within 2.5 yd; a firing orb (46 yd out) 27-33k within 10 yd. The orbs show the angle all the time; one with aura 78861 fires |
+| Twilight Cutter 74768, inside | 21 s after his first victim, then every 29 s, for 9 s: one beam through the middle on normal, two at right angles on heroic, turning clockwise, 8.2° a second on average. The orbs walk a 15-point path at a steady 5.5 yd/s, 43.8 s a turn, so seen from the middle the beams turn at 6.7-9.3°. 14-16k normal, **42-48k heroic** every 0.3 s within 2.5 yd; a firing orb (46 yd out) 27-33k within 10 yd. The orbs show the angle all the time; one with aura 78861 fires |
 | 50% | Halion wakes with an empty threat list and goes for whoever hits him first. Portals 202795 in, 35 yd north and south; 202796 out, 35 yd west and east |
 | Corporeality 74826-74836 | [README](README.md#instance-script). It corrects itself: damage split within 1.4 : 1 stays at 40-60% with nobody stopping. **A realm that deals nothing in a 10 s window heals both dragons 2%** |
 
@@ -51,6 +51,8 @@ gets it, a human inside counts for the inside.
 - A dead tank's job goes to a spare tank, then the Ember tank, in phase two the outside tank, then a
   plate damage dealer. A raised player goes back in when the inside lacks a healer or has fewer than two
   damage dealers.
+- When nobody alive belongs inside in phase two, everybody left goes in: the core ends the pull only once
+  nobody lives in either realm, so one healer outside would hold it open for minutes.
 
 ## Keeping him home
 
@@ -68,6 +70,12 @@ back:
   one on the run. The ball changes flank when the lead spot is within 14 yd of it, never while a meteor
   falls, and turns after his facing only when his victim has stood still for 5 s.
 - A bot tank only: a human tank's dragon is followed, not steered.
+
+**The dragon of a dead tank** turns on whoever has the most threat, who stands in the ball or the clump.
+That player runs to the tank's place (`rs halion lure`: 15 yd south of the dragon outside, 16 yd out on the
+tank's bearing inside, never through a beam) until a tank has him. Only after a tank held him and died or
+left the realm: at the pull and while a living tank taunts him back nobody runs. A Combustion or Consumption
+carrier brings that out first.
 
 ## Outside
 
@@ -108,20 +116,27 @@ back:
   adds: no Inferno and three Embers at most, else at the portal). If he isn't in after 15 s, the next
   tank goes. No beam comes for 21 s.
 - **Tank** 16 yd out (14 to 19). From 4 s before a volley, once an orb gap has him in its middle, he
-  walks with it until the beams end. **Right after a volley he goes to where that next walk will start**
-  (`TankWaitBearing`), the nearer way: the clump stands for that place already, so until he is there it
-  stands in the dragon's mouth. For a human tank the clump follows where he stands until 4 s before.
+  walks with it, only until the beam behind him will still be 30° (`TANK_REST_LEAD`) away when the volley
+  ends. There the next walk starts too, so he stands still between volleys; walking on in the gap's
+  middle he had to come 25° back. Anywhere else he goes to that start right after a volley
+  (`TankWaitBearing`), the nearer way: the clump stands for it already, so until he is there it stands
+  in the dragon's mouth. For a human tank the clump follows where he stands until 4 s before.
 - **Clump** on the dragon's left flank, 90° from the tank's bearing: melee 14.5 to 19.5 yd out, ranged
-  and healers 19.5 to 24.5, hunters 27.5. It stands and casts while its gap holds, and moves on in short
-  steps. On heroic it stands in the gap beside the tank's. Its gap is chosen from where the tank **will**
-  stand when the beams start; chosen from where he stands now, members end up in the wrong gap. In
-  simulation it stays 2.5 yd or more off every beam with the dragon up to 4 yd from home, and nobody
-  stands in the Cleave between volleys.
+  and healers 19.5 to 24.5, hunters 27.5. It stands and casts while its gap holds, and moves on in
+  short steps, no farther than the rest of the volley asks. On heroic it stands in the gap beside the
+  tank's. Its gap is chosen from where the tank **will** stand when the beams start; chosen from where
+  he stands now, members end up in the wrong gap. In simulation it stays 2.5 yd or more off every beam
+  with the dragon up to 4 yd from home, and nobody stands in the Cleave between volleys.
+- **The beams' speed is a constant** (`ORB_RATE`). Measured over a second and carried 16 s ahead it was
+  up to 18° wrong, the planned places went back and forth between volleys, and all inside with them.
+- **No Killing Spree** from 6 s before a volley to its end: it throws the rogue through the beams.
 - **A volley is never called late.** A breath can hold one back 2 s, and the next then follows in 27, so
   it is timed from when that one was due (`NextShot`). In simulation beams 2 s after the call miss the
   clump; 1 s before it they hit it on heroic.
 - **No path crosses a firing beam**: every walk inside is tested against the beams' coming places, and a
   bot that can't reach its place holds its own gap.
+- **No path crosses a patch** (`AroundFires`), except from 6 s before a volley: a carrier who dies near
+  the ball leaves one where the clump will stand.
 - **Consumption**: to 32-40 yd in its own gap, 35 at most under beams, alone within 4 s on average and
   6.8 s at worst (simulated). Dispelled once nobody is within 13 yd. Heroic: Hand of Freedom from an
   inside paladin, a HoT or shield from the nearest healer.
@@ -162,7 +177,10 @@ back:
   it is cast on. Heroism is exempt.
 - A tank's own cooldowns come one at a time: under 40% health, during a breath when under 70% (normal
   50%), within 3 s of a volley, and in the windows above. An external follows when none is ready, or
-  under 30%. Human tanks are called.
+  under 30%. **Heroic, in the first 10 s and from phase two on:** under 65%, at every breath, and the
+  external on top under 45%, because two or three hits (swing, Cleave, breath, 25-42k each) kill a full
+  tank within 2-4 s; an external for a breath still only under 70%. Human tanks are called.
+- Paladin tanks never cast Avenging Wrath here: it locks Divine Protection for 30 s.
 - Druid tanks keep bear form: between two targets their class strategy would shift them out.
 - One paladin a realm holds the resistance aura, fire outside and shadow inside (`hal.aura`). The shared
   `RaidResistAura`, opener and cover helpers know one realm only, so Halion deals his own.
@@ -182,6 +200,7 @@ back:
 | Ranged on the Inferno, melee on the Embers | the kills; guides disagree | |
 | Up to 20 s of adds at 75% | the empty realm waits; both filmed wipes had old Embers at the next meteor | In at once, as filmed: here two tanks would need over a minute for an Inferno |
 | Left flank inside | both flanks kill; a bot that lags drifts to the tail, which stuns, not to the mouth | Right |
+| A dead tank's dragon is run to the tank's place | the user | Standing still: one breath killed nine |
 | Heroism in phase three | every filmed kill where it shows | Phase two, as most guides say; it needs none |
 | No damage stop for corporeality | the script balances itself, a full stop heals him | Stopping at 40% |
 | Three tanks on 25H, three healers on 10H | the user | Two and two |
@@ -192,9 +211,9 @@ No cheat is left, not even a gated one.
 
 ## Known gaps
 
-- **A dragon whose tank just died** turns on somebody in the clump or the ball and holds his mouth over it
-  until the next tank has him: one breath killed nine. Nobody carries him off the raid.
-- Heroic and 10-man have never been pulled.
+- 25H is not killed yet, 10-man has never been pulled.
+- **A heroic tank dies faster than a healer reacts**: when his cooldowns and all externals are used,
+  HoTs alone don't carry him through two hits. The shared predictive tank healing isn't turned on here.
 - The Inferno and Halion on one tank: if he dies there with cooldowns used, the twilight tank takes the
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
@@ -203,7 +222,7 @@ No cheat is left, not even a gated one.
 
 ## What a trace answers
 
-`tools/botobs/bosses/halion.py`; `--summary` prints clock, cones, adds and deaths, `--guide` grades
+`tools/botobs/bosses/halion.py`; `--summary` prints clock, cones, falls, adds and deaths, `--guide` grades
 the settled tactics until half the raid is dead.
 
 | Question | Section | Keys |
@@ -211,22 +230,21 @@ the settled tactics until half the raid is dead.
 | Where the 8 min went: damage per phase and realm, share into adds, seconds lost at 75% and 50% | `--clock` | `hal.phase`, `hal.realm` |
 | Each Cleave or breath on others, who held him then, how far he was from home and how long, how often he was led back | `--cones` | `hal.tank`, `hal.twitank`, `hal.lead` (1 outside, 2 inside, 3 both) |
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
+| Each tank who fell with a dragon on him: his last hits, the cooldowns he had left (a Divine Protection locked by Avenging Wrath counts as left), whom the dragon took, who ran, whom his cones then killed | `--falls` | `hal.walk` (`lure`) |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
 | Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
 | Each carrier: seconds, stacks, distance, dispeller, whom the blast caught, who stood in a patch, how long druids and others stayed slowed | `--carriers` | `hal.dispel`, `hal.shift` |
 | Who crossed when, who never reached his realm | `--realms` | `hal.side`, `hal.entry` |
-| Whom each volley hit, and what he was doing | `--cutter` | `hal.cutter`, `hal.walk` |
+| Whom each volley hit, what he was doing, how far the planned facing turned back and forth between volleys | `--cutter` | `hal.cutter`, `hal.walk`, `hal.face` (the facing the clump is planned for, in steps of 10°) |
 | Heroism, covers, externals, Freedom, auras: told and cast | `--covers` | `hal.lust`, `hal.cover`, `hal.external`, `hal.freedom`, `hal.aura` |
 | Damage held back, how long cooldowns waited at each change, share of time on the move | `--holds` | `hal.hold`, `hal.burst`, `hal.burstlet`, `hal.walk`, `hal.burn` |
 | Corporeality steps, 5 balanced | `--corporeality` | `hal.corpphys`, `hal.corptwi` |
 | Killing blows by phase and realm | `--deaths` | |
 
-No section reads `hal.duty` (the job dealt), `hal.ball` and `hal.clump` (the flank), `hal.face` (the
-facing the clump is planned for, in steps of 10°), `hal.slot` (a carrier's spot) or `hal.humancall`.
+No section reads `hal.duty` (the job dealt), `hal.ball` and `hal.clump` (the flank), `hal.slot` (a
+carrier's spot) or `hal.humancall`. `walk_areas` gives the shared walking table a meteor's impact.
 
-The first heroic pull settles the swing (35k) and Embers (263k); still open on normal: the marker's
-facing against its arms, the beams' speed, whether a carrier's death leaves a patch, how far Combustion
-throws.
+Still open: the marker's facing against its arms, how far Combustion throws.
 
 ## Test runs
 
@@ -247,3 +265,8 @@ patches 4, a beam 1. Between volleys 26 twilight Cleaves reached the clump altho
 deaths): the clump already stood for the next volley, 14-52° off his mouth where 90° is planned, and the
 tank still had 30° or more to walk in all but one. He was dragged up to 21 yd off home outside and 39
 inside.
+
+`3d49bc45e` (either dragon led home and held there, the tank waiting for the next volley, external and
+HoTs before the entry): **25N 12 of 13 clean** (A 4 of 4, B 4 of 4, C 4 of 5). **25H no kill in 5 valid
+pulls**, at 50-73% left. Phase one goes at 220-233k a second, what the berserk asks; the raid is lost
+once the first tank inside is dead (2:59-4:00). Three pulls with one survivor outside ran on to 14-15 min.

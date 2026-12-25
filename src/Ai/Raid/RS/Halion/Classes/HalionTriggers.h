@@ -27,6 +27,15 @@ public:
     bool IsActive() override;
 };
 
+class RsHalionLureTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "rs halion lure";
+
+    RsHalionLureTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class RsHalionCarryTrigger : public Trigger
 {
 public:

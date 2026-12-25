@@ -8,6 +8,7 @@
 
 #include "HalionActions.h"
 #include "HalionAuras.h"
+#include "HalionClump.h"
 #include "HalionCovers.h"
 #include "HalionLust.h"
 #include "HalionMultipliers.h"
@@ -37,6 +38,7 @@ void DefineHalion(EncounterBuilder& e)
 
     e.Node<RsHalionBeamTrigger, RsHalionBeamAction>(ACTION_EMERGENCY + 7, EncounterRow::Mover);
     e.Node<RsHalionEscapeTrigger, RsHalionEscapeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
+    e.Node<RsHalionLureTrigger, RsHalionLureAction>(ACTION_EMERGENCY + 5.5f, EncounterRow::Mover);
     e.Node<RsHalionCarryTrigger, RsHalionCarryAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<RsHalionCrossTrigger, RsHalionCrossAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<RsHalionPortalTrigger, RsHalionPortalAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
@@ -67,6 +69,7 @@ void DefineHalion(EncounterBuilder& e)
     e.OwnMovement("rs halion movement", Role::Any, &IsHalionMovementOwned, Family::Attack);
     e.Block("rs halion spell movers", Role::Any, &IsHalionMovementOwned,
             Family::Charge | Family::Blink | Family::Disengage);
+    e.Block("rs halion spree hold", Role::Any, &IsHalionSpreeHeld, 0, {"killing spree"});
     e.Block("rs halion taunts", Role::Any, &IsHalionTargetOwned, Family::Taunt,
             {"misdirection on main tank", "tricks of the trade on main tank"});
     e.Block("rs halion tricks hold", Role::Any, &IsHalionTricksSaved, 0, {"tricks of the trade"});
@@ -75,6 +78,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Block("rs halion lust hold", Role::Any, &IsHalionLustHeld, 0, {"heroism", "bloodlust"});
     e.Block("rs halion cover hold", Role::Any, &IsHalionCoverHeld, 0, RaidCoverClassNodes());
     e.Block("rs halion tank form", Role::Tank, &IsHalionMovementOwned, 0, {"caster form"});
+    e.Block("rs halion tank wrath hold", Role::Tank, &IsHalionMovementOwned, 0, {"avenging wrath"});
     e.Block("rs halion tank defensive hold", Role::Tank, &IsHalionTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.Tick(&TickHalion);
