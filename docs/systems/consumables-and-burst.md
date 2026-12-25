@@ -332,6 +332,19 @@ must outlast the cached cast decision (8 s vs 5 s), or a stale yes recasts.
 interrupts it on that tick (`PlayerbotAI::UpdateAI`); else a click from before the pull channels
 into the fight and blocks its walks.
 
+**Nothing else may.** The soulwell needs the warlock and both helpers channelling together for about
+5 s. The cast and the click `Clear()` the motion master: `melee` and `queue` formation leave a follow
+generator that walks a channelling bot off. `RitualOfSoulsMultiplier` zeroes eating, drinking, the walk
+back to a `stay` or `guard` spot and the walk to loot during the channel; never all of
+`MovementAction`, since player orders (`follow`, `attack`, `summon`) are ones too. It also holds
+`follow` off during a walk to the portal or soulwell. Not covered: a bot leading its own group, whose RPG
+movement goes on.
+
+**The soulwell hands out nothing beyond about 8 yd from its warlock**, players included: `go_soulwell`
+casts the stone spell from its owner. That is for a core fix, not a workaround here. A bot refused there
+keeps trying until the soulwell is gone or its master is over 40 yd from it. That distance counts only
+for a master in the bot's group: test-run bots have the driver outside it, and would never get a stone.
+
 **No walk wakes a mob.** The portal join and the soulwell walk are refused (`isUseful`) while the
 straight line from the bot to the object passes, in 2D (a mob a floor away counts too), within an
 idle hostile's `Creature::GetAggroRange` to the bot + 5 yd (a trailing pet, a bending path):
@@ -359,7 +372,8 @@ provable by reading.
 
 Reusable patterns this established:
 
-- **Move-to-GO then click**: `MoveTo` if not at interact distance, else
+- **Move-to-GO then click**: `MoveTo` unless `go->IsWithinDistInMap(bot, go->GetInteractionDistance())`,
+  the handler's own check (`IsAtInteractDistance` reaches farther, and that click is dropped), else
   `WorldPacket(CMSG_GAMEOBJ_USE) << go->GetGUID()` → `HandleGameObjectUseOpcode`
   (inline in each `RitualOfSoulsActions.cpp` action: a shared base class breaks SonarCloud's
   depth-5 limit; `EnterTwilightPortalAction` in `OSActions.cpp` does the same). A
@@ -370,9 +384,9 @@ Reusable patterns this established:
 
 **UX gotchas:** the `ritual of souls` chat command (trigger in `ChatTriggerContext`; other classes
 lack the action, so the engine skips it) invokes the cast action directly, bypassing the caster
-pick, but helpers only respond with *their* strategy on. Bots with a saved `nc` string (logged out while
-grouped with a real player) reload that list, so they lack the default until sent
-`nc +ritualofsouls` once.
+pick, but helpers only respond with *their* strategy on. It is lost while the warlock sits or moves.
+Bots with a saved `nc` string (logged out while grouped with a real player) reload that list, so they
+lack the default until sent `nc +ritualofsouls` once.
 
 Ids (DBC-verified): Ritual of Souls 29893 R1 / 58887 R2 (Soul Shard reagent, 300 s category
 cooldown, cooldown-on-event); portals 181622 / 193168; soulwells 181621 / 193169. The participant

@@ -13,9 +13,11 @@
 #include "GridNotifiersImpl.h"
 #include "Group.h"
 #include "Playerbots.h"
+#include "Spell.h"
 #include "Timer.h"
 
 #include <algorithm>
+#include <list>
 #include <mutex>
 #include <unordered_map>
 
@@ -30,15 +32,10 @@ namespace
 
     void StampPortalSeen(ObjectGuid groupGuid)
     {
-        uint32 now = getMSTime();
         std::lock_guard<std::mutex> lock(lastPortalSeenMutex);
-        for (auto it = lastPortalSeen.begin(); it != lastPortalSeen.end();)
-        {
-            if (getMSTimeDiff(it->second, now) >= SOULWELL_SEARCH_WINDOW_MS)
-                it = lastPortalSeen.erase(it);
-            else
-                ++it;
-        }
+        uint32 const now = getMSTime();
+        std::erase_if(lastPortalSeen, [now](auto const& entry)
+                      { return getMSTimeDiff(entry.second, now) >= SOULWELL_SEARCH_WINDOW_MS; });
         lastPortalSeen[groupGuid] = now;
     }
 
@@ -79,6 +76,16 @@ namespace
         return point.GetExactDist2d(from.GetPositionX() + along * dx, from.GetPositionY() + along * dy);
     }
 }  // namespace
+
+bool IsChannelingRitualOfSouls(Player* bot)
+{
+    Spell* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    if (!channel)
+        return false;
+
+    uint32 const spellId = channel->GetSpellInfo()->Id;
+    return spellId == SPELL_RITUAL_OF_SOULS_R1 || spellId == SPELL_RITUAL_OF_SOULS_R2;
+}
 
 std::vector<Creature*> FindIdleHostiles(WorldObject const* centre, float reach)
 {
@@ -140,12 +147,12 @@ ObjectGuid RitualOfSoulsSoulwellValue::Calculate()
     if (!group || !PortalSeenRecently(group->GetGUID()))
         return ObjectGuid::Empty;
 
-    for (uint32 entry : {GO_SOULWELL_R1, GO_SOULWELL_R2})
-    {
-        GameObject* soulwell = bot->FindNearestGameObject(entry, RITUAL_OF_SOULS_GO_RANGE);
-        if (soulwell && group->IsMember(soulwell->GetOwnerGUID()))
+    static std::vector<uint32> const entries = {GO_SOULWELL_R1, GO_SOULWELL_R2};
+    std::list<GameObject*> soulwells;
+    bot->GetGameObjectListWithEntryInGrid(soulwells, entries, RITUAL_OF_SOULS_GO_RANGE);
+    for (GameObject* soulwell : soulwells)
+        if (group->IsMember(soulwell->GetOwnerGUID()))
             return soulwell->GetGUID();
-    }
 
     return ObjectGuid::Empty;
 }
@@ -153,7 +160,7 @@ ObjectGuid RitualOfSoulsSoulwellValue::Calculate()
 bool RitualWalkWakesHostileValue::Calculate()
 {
     GameObject* go = botAI->GetGameObject(AI_VALUE(ObjectGuid, qualifier));
-    if (!go || go->IsAtInteractDistance(bot))
+    if (!go || go->IsWithinDistInMap(bot, go->GetInteractionDistance()))
         return false;
 
     return WalkWakesIdleHostile(FindIdleHostiles(bot, bot->GetExactDist2d(go)), bot, go->GetPosition());

@@ -8,6 +8,7 @@
 #include "Event.h"
 #include "Group.h"
 #include "Item.h"
+#include "MotionMaster.h"
 #include "ObjectGuid.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -25,20 +26,17 @@ const int ITEM_SOUL_SHARD = 6265;
 // Outlasts the cached "should cast ritual of souls" value, so a stale yes can't recast
 static constexpr uint32 RITUAL_CAST_RESERVATION_MS = 8000;
 
-// Group GUID to expiry. The first warlock to cast holds the group so others back off.
+// Group GUID to cast time. The first warlock to cast holds the group so others back off.
 static std::unordered_map<ObjectGuid, uint32> ritualCastReservations;
 static std::mutex ritualCastReservationsMutex;
 
-// caller holds ritualCastReservationsMutex
-static void CleanupRitualCastReservations(uint32 now)
+static bool IsRitualCastReserved(ObjectGuid groupGuid)
 {
-    for (auto it = ritualCastReservations.begin(); it != ritualCastReservations.end();)
-    {
-        if (it->second <= now)
-            it = ritualCastReservations.erase(it);
-        else
-            ++it;
-    }
+    std::lock_guard<std::mutex> lock(ritualCastReservationsMutex);
+    uint32 const now = getMSTime();
+    std::erase_if(ritualCastReservations, [now](auto const& entry)
+                  { return getMSTimeDiff(entry.second, now) >= RITUAL_CAST_RESERVATION_MS; });
+    return ritualCastReservations.contains(groupGuid);
 }
 
 bool CastRitualOfSoulsAction::isUseful()
@@ -47,13 +45,7 @@ bool CastRitualOfSoulsAction::isUseful()
         return false;
 
     Group* group = bot->GetGroup();
-    if (!group)
-        return false;
-
-    // read only, isUseful can run several times per decision. Execute claims the group.
-    std::lock_guard<std::mutex> lock(ritualCastReservationsMutex);
-    CleanupRitualCastReservations(getMSTime());
-    return ritualCastReservations.find(group->GetGUID()) == ritualCastReservations.end();
+    return group && !IsRitualCastReserved(group->GetGUID());
 }
 
 bool CastRitualOfSoulsAction::Execute(Event event)
@@ -62,20 +54,16 @@ bool CastRitualOfSoulsAction::Execute(Event event)
     if (!group)
         return false;
 
-    ObjectGuid groupGuid = group->GetGUID();
-
-    {
-        std::lock_guard<std::mutex> lock(ritualCastReservationsMutex);
-        CleanupRitualCastReservations(getMSTime());
-        if (ritualCastReservations.count(groupGuid))
-            return false;
-    }
+    // The "melee" and "queue" formations keep following the master, which would break the channel
+    bot->GetMotionMaster()->Clear();
+    if (bot->isMoving())
+        bot->StopMoving();
 
     if (!CastBuffSpellAction::Execute(event))
         return false;
 
     std::lock_guard<std::mutex> lock(ritualCastReservationsMutex);
-    ritualCastReservations[groupGuid] = getMSTime() + RITUAL_CAST_RESERVATION_MS;
+    ritualCastReservations[group->GetGUID()] = getMSTime();
     return true;
 }
 

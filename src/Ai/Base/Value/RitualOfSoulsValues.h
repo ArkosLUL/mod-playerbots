@@ -26,6 +26,8 @@ constexpr uint32 GO_SOULWELL_R2 = 193169;
 constexpr float RITUAL_OF_SOULS_GO_RANGE = 40.0f;
 constexpr float RITUAL_WALK_AGGRO_MARGIN = 5.0f;
 
+bool IsChannelingRitualOfSouls(Player* bot);
+
 std::vector<Creature*> FindIdleHostiles(WorldObject const* centre, float reach);
 bool WalkWakesIdleHostile(std::vector<Creature*> const& idle, Player* walker, Position const& to);
 
