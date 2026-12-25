@@ -20,6 +20,9 @@
 #include "RSData.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
+#include "Spell.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace RsHalion
@@ -134,6 +137,19 @@ Creature* DragonUnit(HalionState const& state, Player* bot)
 {
     HalionDragon const& dragon = DragonIn(state, RealmOf(bot));
     return dragon.active ? UnitOf(bot, dragon.guid) : nullptr;
+}
+
+Spell* BreathCast(Creature* dragon)
+{
+    Spell* cast = dragon->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!cast)
+        return nullptr;
+
+    for (uint32 const breath : {SPELL_FLAME_BREATH, SPELL_DARK_BREATH})
+        if (cast->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(breath, dragon))
+            return cast;
+
+    return nullptr;
 }
 
 Duty DutyOf(HalionState const& state, Player const* player)

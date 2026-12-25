@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import math
 import pathlib
 import sys
 import tempfile
@@ -433,6 +434,49 @@ class HalionReader(unittest.TestCase):
         trace = load(early)
         for flag, _, show in halion.SECTIONS:
             self.assertTrue(printed(show, trace), flag)
+
+    def test_the_figures_a_heroic_round_is_judged_by(self):
+        shout, shield, beacon = 47437, 49284, 53563
+        names = {shout: "Demoralizing Shout", shield: "Earth Shield", beacon: "Beacon of Light"}
+        extra = [*({"t": 0, "e": "spell", "sp": spell, "n": name} for spell, name in names.items()),
+                 {"t": 10_000, "e": "cast", "s": TANK, "sp": shout}, {"t": 70_000, "e": "cast", "s": INNER, "sp": shout},
+                 {"t": 70_000, "e": "cast", "s": PALADIN, "sp": 48782, "tgt": MAGE},
+                 {"t": 71_000, "e": "cast", "s": PALADIN, "sp": 48782, "tgt": MAGE, "tr": 1},
+                 aura(60_000, INNER, beacon), aura(80_000, INNER, shield),
+                 hit(90_000, INNER, 0, source=TWILIGHT, health=100.0),
+                 hit(150_000, ROGUE, halion.TAIL_LASH, source=TWILIGHT)]
+        row = halion.figure_row(load(sorted([*pull(), *extra], key=lambda rec: rec.get("t", -1))))
+        self.assertTrue(row["entered"] and row["third"])
+        self.assertEqual(row["low"], {"2": [2, 3], "3": [0, 0]})
+        self.assertFalse(row["early"] or row["handover"])
+        self.assertEqual(row["casts"][0], 2)
+        self.assertEqual(row["beacon"], [40, 40])
+        self.assertEqual(row["shield"], [20, 40])
+        self.assertEqual(row["weakof"]["1", "physical", "warrior"], 60)
+        self.assertEqual(row["weak"]["1", "physical", "warrior"], 30)
+        self.assertEqual(row["weak"]["2", "twilight", "paladin"], 30)
+        self.assertEqual((row["beams"], row["tails"], row["others"]), (1, 1, 1))
+        lines = "\n".join(halion.figure_lines([row]))
+        self.assertIn("under 80%: phase 2 67% (n 3)", lines)
+        self.assertIn("physical dragon weakened in phase 1, by his tank: warrior 50% (n 60)", lines)
+
+    def test_melee_before_his_mouth_are_counted(self):
+        def scene(when: int, bearing: float) -> dict:
+            spot = (MIDDLE[0] + 15 * math.cos(bearing), MIDDLE[1] + 15 * math.sin(bearing))
+            return {"t": when, "e": "snap", "u": [row(TWILIGHT, target=INNER), row(ROGUE, *spot, target=TWILIGHT)], "hz": []}
+        frames = [scene(70_000, math.radians(80)), scene(71_000, math.radians(100)), scene(72_000, math.radians(-85)),
+                  scene(73_000, math.pi)]
+        trace = load([rec for rec in pull() if rec["e"] != "snap" and rec.get("t", 0) < 70_000]
+                     + frames + [{"t": 200_000, "e": "end", "out": "wipe"}])
+        self.assertEqual(halion.front_half(trace, 200_000)["2"], [2, 4])
+
+    def test_a_tank_who_dies_inside_before_the_way_out_opens_is_early(self):
+        blow = {"t": 100_000, "e": "death", "g": INNER, "killer": TWILIGHT, "blow": [TWILIGHT, 40_000],
+                "rewind": [[100_000, TWILIGHT, 0, 40_000]]}
+        trace = load(sorted([*pull(), blow], key=lambda rec: rec.get("t", -1)))
+        row = halion.figure_row(trace)
+        self.assertTrue(row["early"])
+        self.assertTrue(halion.by_the_mouth(trace, blow))
 
 
 if __name__ == "__main__":

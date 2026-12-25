@@ -122,7 +122,7 @@ float FacingAhead(HalionState const& state, Player* bot, uint32 now)
         return clump.tankBearing;
 
     Point const from = waits ? Polar(clump.dragon, clump.tankBearing, TANK_OUT) : At(tank);
-    return RsHalionPlan::TankBearingAtStart(CutterNow(state, now), volley, clump.dragon, from, TANK_EARLY);
+    return RsHalionPlan::TankBearingAtStart(CutterNow(state, now), volley, clump.dragon, from);
 }
 
 uint32 InSteps(float bearing)

@@ -93,9 +93,11 @@ bool MayEnter(HalionState const& state, Player* bot, uint32 now)
     if (state.entry != HalionEntry::Tank)
         return false;
 
-    Duty const duty = DutyOf(state, bot);
-    if (duty != Duty::InsideHealer)
-        return duty == Duty::TwilightTank;
+    if (DutyOf(state, bot) == Duty::TwilightTank)
+        return true;
+
+    if (!IsHealer(bot) || (DutyOf(state, bot) == Duty::OutsideHealer && AddsLeft(state)))
+        return false;
 
     return state.tankInsideMs && !state.twilight.breathing &&
            getMSTimeDiff(state.tankInsideMs, now) >= HEALERS_AFTER_TANK_MS;

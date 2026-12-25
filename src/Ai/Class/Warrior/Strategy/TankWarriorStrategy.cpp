@@ -175,6 +175,14 @@ void TankWarriorStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
     );
     triggers.push_back(
         new TriggerNode(
+            "demoralizing shout",
+            {
+                NextAction("demoralizing shout", ACTION_HIGH + 3)
+            }
+        )
+    );
+    triggers.push_back(
+        new TriggerNode(
             "sunder armor",
             {
                 NextAction("devastate", ACTION_HIGH + 2)

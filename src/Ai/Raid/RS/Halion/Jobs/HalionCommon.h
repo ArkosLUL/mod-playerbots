@@ -18,6 +18,7 @@
 class Creature;
 class Player;
 class PlayerbotAI;
+class Spell;
 class Unit;
 class WorldObject;
 
@@ -48,6 +49,7 @@ Creature* UnitOf(Player* bot, ObjectGuid guid);
 HalionState const* LiveState(PlayerbotAI* botAI);
 HalionDragon const& DragonIn(HalionState const& state, HalionRealm realm);
 Creature* DragonUnit(HalionState const& state, Player* bot);
+Spell* BreathCast(Creature* dragon);
 Duty DutyOf(HalionState const& state, Player const* player);
 Player* HolderOf(HalionState const& state, Player* bot, Duty job);
 void DealPlaces(HalionPlaces& places, std::vector<ObjectGuid> const& crew);

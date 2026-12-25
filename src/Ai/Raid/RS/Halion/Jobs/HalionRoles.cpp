@@ -50,9 +50,9 @@ uint32 HealerRank(Player* player)
     switch (player->getClass())
     {
         case CLASS_PALADIN:
-            return 0;
+            return RsHalionPlan::BEACON_HEALER;
         case CLASS_PRIEST:
-            return AiFactory::GetPlayerSpecTab(player) == PRIEST_TAB_DISCIPLINE ? 1 : 2;
+            return AiFactory::GetPlayerSpecTab(player) == PRIEST_TAB_DISCIPLINE ? RsHalionPlan::SHIELD_HEALER : 2;
         case CLASS_SHAMAN:
             return 3;
         default:
@@ -164,19 +164,21 @@ void DealDuties(HalionState& state, Player* bot, std::vector<Player*> const& mem
     state.splitFor = state.stage;
     state.healersPlanned = CountDuty(state, members, Duty::InsideHealer);
     state.damagePlanned = CountDuty(state, members, Duty::InsideDamage);
-    if (both)
-        return;
+}
 
-    state.stayHealer.Clear();
-    if (!SizeOf(bot).big)
-        return;
-
-    Player* best = nullptr;
+void PickStayHealer(HalionState& state, Player* bot, std::vector<Player*> const& members)
+{
+    std::vector<Player*> const order = InOrder(members);
+    std::vector<Member> sheet;
+    std::vector<Duty> duty;
     for (Player* player : order)
-        if (DutyOf(state, player) == Duty::OutsideHealer && (!best || HealerRank(player) < HealerRank(best)))
-            best = player;
+    {
+        sheet.push_back(Describe(state, player, false));
+        duty.push_back(DutyOf(state, player));
+    }
 
-    state.stayHealer = best ? best->GetGUID() : ObjectGuid::Empty;
+    std::size_t const pick = SizeOf(bot).big ? RsHalionPlan::StaysOut(sheet, duty) : order.size();
+    state.stayHealer = pick < order.size() ? order[pick]->GetGUID() : ObjectGuid::Empty;
 }
 
 void ForgetFallen(HalionState& state, Player* bot)
@@ -362,6 +364,8 @@ void UpdateRoles(HalionState& state, Player* bot, std::vector<Player*> const& me
     TendTanks(state, bot, members);
     FollowHumanTank(state, bot, state.physical, Duty::PhysicalTank, now);
     FollowHumanTank(state, bot, state.twilight, Duty::TwilightTank, now);
+    if (due || state.stage == HalionStage::Physical)
+        PickStayHealer(state, bot, members);
 
     bool const nobodyInside = state.stage == HalionStage::Twilight &&
                               std::none_of(members.begin(), members.end(), [&](Player* member)

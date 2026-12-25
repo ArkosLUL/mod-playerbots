@@ -15,12 +15,14 @@
 #include "GameObject.h"
 #include "HalionAdds.h"
 #include "HalionAuras.h"
+#include "HalionBuffs.h"
 #include "HalionCarriers.h"
 #include "HalionCovers.h"
 #include "HalionGrips.h"
 #include "HalionHeals.h"
 #include "HalionLust.h"
 #include "HalionPortals.h"
+#include "HalionPredict.h"
 #include "HalionSnare.h"
 #include "HalionState.h"
 #include "HalionTanks.h"
@@ -289,6 +291,39 @@ bool RsHalionHoldAction::Execute(Event /*event*/)
         return stopped;
 
     context->GetValue<Unit*>("current target")->Set(nullptr);
+    return true;
+}
+
+bool RsHalionSpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = GetHalionSpikeHeal(botAI, answer);
+    if (!tank || !CastHalionSpikeHeal(botAI, answer, tank))
+        return false;
+
+    NoteHalionSpikeHeal(bot, answer);
+    return true;
+}
+
+bool RsHalionTankBuffAction::Execute(Event /*event*/)
+{
+    std::string spell;
+    Player* tank = GetHalionTankBuff(botAI, spell);
+    return tank && botAI->CastSpell(spell, tank);
+}
+
+bool RsHalionHealAheadAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* target = GetHalionHealAhead(botAI, plan, hold);
+    if (!target || hold)
+        return target != nullptr;
+
+    if (!PredictiveHealing::CastAhead(botAI, plan, target))
+        return false;
+
+    NoteHalionHealAhead(bot, plan);
     return true;
 }
 

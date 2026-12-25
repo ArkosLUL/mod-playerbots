@@ -7,6 +7,7 @@
 #include "HalionState.h"
 
 #include "Creature.h"
+#include "HalionCommon.h"
 #include "HalionStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -33,6 +34,15 @@ HalionMine* Mine(Player* self)
 {
     HalionState* state = FindState(self);
     return state ? &state->mine[self->GetGUID()] : nullptr;
+}
+
+PredictiveHealing::Prediction* PredictionOf(Player* self)
+{
+    HalionState* state = FindState(self);
+    if (!state)
+        return nullptr;
+
+    return RealmOf(self) == HalionRealm::Twilight ? &state->hitsInside : &state->hitsOutside;
 }
 }
 
@@ -67,6 +77,28 @@ void SetPortalUsed(Player* self, uint32 now)
 {
     if (HalionMine* mine = Mine(self))
         mine->portalUseMs = now;
+}
+
+void NoteHalionHealAhead(Player* self, PredictiveHealing::HealAhead const& plan)
+{
+    if (PredictiveHealing::Prediction* prediction = PredictionOf(self))
+        PredictiveHealing::NoteAheadCast(*prediction, self, plan);
+}
+
+void NoteHalionSpikeHeal(Player* self, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (PredictiveHealing::Prediction* prediction = PredictionOf(self))
+        PredictiveHealing::NoteSpikeCast(*prediction, self, answer);
+}
+
+void OnHalionCleave(Creature* dragon)
+{
+    HalionState* state = halionStates.Find(dragon->GetInstanceId());
+    if (!state || !state->startedMs)
+        return;
+
+    bool const inside = dragon->GetEntry() == NPC_TWILIGHT_HALION;
+    (inside ? state->twilight : state->physical).cleaveMs = getMSTime();
 }
 
 void OnHalionSighting(Creature* creature)
