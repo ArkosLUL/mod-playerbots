@@ -12,6 +12,9 @@
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
 #include "RaidObs.h"
+#include "Spell.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 namespace IccDeathwhisper
@@ -35,6 +38,8 @@ constexpr float CLEAVE_RISE = 2.0f;
 constexpr int CLEAVE_SPOKES = 24;
 constexpr size_t CLEAVE_FLOOR_TRIES = 6;
 constexpr uint32 CLEAVE_RETRY_MS = 500;
+constexpr uint32 CLEAVE_FIRST_MS = 12000;
+constexpr uint32 CLEAVE_AGAIN_MS = 7500;
 static_assert(CLEAVE_PARK < CLEAVE_UNPARK, "a walk has to end inside its own trigger");
 static_assert(CLEAVE_DANGER_MARGIN < CLEAVE_CLEAR_MARGIN, "a stand has to clear the margin that sends a bot to it");
 
@@ -43,6 +48,7 @@ struct CleaveZone
     Position from;
     float facing;
     float radius;
+    bool due;
 };
 
 bool IsFanatic(Creature* add)
@@ -51,9 +57,24 @@ bool IsFanatic(Creature* add)
     return entry == NPC_LDW_CULT_FANATIC || entry == NPC_LDW_DEFORMED_FANATIC || entry == NPC_LDW_REANIMATED_FANATIC;
 }
 
+bool CleaveDue(Creature* fanatic, LdwState const& state, uint32 now)
+{
+    Spell const* queued = fanatic->GetCurrentSpell(CURRENT_MELEE_SPELL);
+    if (queued && queued->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(SPELL_LDW_SHADOW_CLEAVE, fanatic))
+        return true;
+
+    auto const last = state.cleaveMs.find(fanatic->GetGUID());
+    if (last != state.cleaveMs.end())
+        return getMSTimeDiff(last->second, now) >= CLEAVE_AGAIN_MS;
+
+    auto const seen = state.addsSeen.find(fanatic->GetGUID());
+    return seen == state.addsSeen.end() || getMSTimeDiff(seen->second, now) >= CLEAVE_FIRST_MS;
+}
+
 std::vector<CleaveZone> CleaveZones(Player* bot, LdwState const& state)
 {
     std::vector<CleaveZone> zones;
+    uint32 const now = getMSTime();
     float const radius = CLEAVE_RADIUS + bot->GetCombatReach();
     for (ObjectGuid const& guid : state.adds)
     {
@@ -63,7 +84,7 @@ std::vector<CleaveZone> CleaveZones(Player* bot, LdwState const& state)
 
         Unit* victim = add->GetVictim();
         if (victim && victim != bot)
-            zones.push_back({add->GetPosition(), add->GetAngle(victim), radius});
+            zones.push_back({add->GetPosition(), add->GetAngle(victim), radius, CleaveDue(add, state, now)});
     }
 
     return zones;
@@ -91,6 +112,13 @@ bool InAnyZone(std::vector<CleaveZone> const& zones, float x, float y, float mar
 {
     return std::any_of(zones.begin(), zones.end(),
                        [x, y, margin](CleaveZone const& zone) { return InZone(zone, x, y, margin); });
+}
+
+bool InDueZone(std::vector<CleaveZone> const& zones, Player* bot, float margin)
+{
+    return std::any_of(zones.begin(), zones.end(),
+                       [bot, margin](CleaveZone const& zone)
+                       { return zone.due && InZone(zone, bot->GetPositionX(), bot->GetPositionY(), margin); });
 }
 
 bool NearAnyZone(std::vector<CleaveZone> const& zones, Position const& pos)
@@ -218,7 +246,7 @@ void LdwUpdateCleaveStand(PlayerbotAI* botAI, LdwState& state)
 
     std::vector<CleaveZone> const zones = CleaveZones(bot, state);
     std::vector<LdwHazard> const hazards = LdwHazardsFor(botAI);
-    bool const inCone = InAnyZone(zones, bot->GetPositionX(), bot->GetPositionY(), CLEAVE_DANGER_MARGIN);
+    bool const inCone = InDueZone(zones, bot, CLEAVE_DANGER_MARGIN);
 
     auto const held = state.cleaveStands.find(guid);
     if (held != state.cleaveStands.end())
@@ -229,7 +257,7 @@ void LdwUpdateCleaveStand(PlayerbotAI* botAI, LdwState& state)
             float const distance = bot->GetExactDist2d(stand.spot);
             stand.parked = stand.parked ? distance <= CLEAVE_UNPARK : distance <= CLEAVE_PARK;
             stand.reached = stand.reached || stand.parked;
-            if (stand.parked || !stand.reached || inCone)
+            if (stand.parked || inCone || (!stand.reached && InDueZone(zones, bot, CLEAVE_CLEAR_MARGIN)))
             {
                 RaidObs::NoteDerived(bot, "ldw.cleave", stand.parked ? "parked" : "walk");
                 return;

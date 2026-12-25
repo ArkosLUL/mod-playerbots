@@ -125,7 +125,7 @@ bool IccLadyDeathwhisperTargetTrigger::IsActive()
 {
     Unit* pick = LdwTarget(botAI);
     return pick && (AI_VALUE(Unit*, "current target") != pick ||
-                    (RaidPetOffPick(botAI, pick) && !LdwPetIntimidating(bot)));
+                    (RaidPetOffPick(botAI, pick) && !LdwPetIntimidating(bot) && !LdwPetHeld(botAI, pick)));
 }
 
 bool IccLadyDeathwhisperPushStopTrigger::IsActive() { return LdwPushStopDue(botAI); }

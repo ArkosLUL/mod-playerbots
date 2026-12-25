@@ -123,14 +123,33 @@ bool OnlyRangedCanTake(Unit* add, bool physical)
     }
 }
 
+bool StillWalkingIn(LdwState const& state, Creature* boss, Unit* add)
+{
+    auto const seen = state.addsSeen.find(add->GetGUID());
+    if (seen == state.addsSeen.end() || getMSTimeDiff(seen->second, getMSTime()) >= LDW_ADD_ARRIVE_MS)
+        return false;
+
+    return add->GetExactDist2d(boss) > LDW_ADD_ARRIVED && add->GetExactDist2d(LDW_FROST_TRAP_SPOT) > LDW_ADD_ARRIVED &&
+           std::all_of(std::begin(LDW_FRONT_SIDE_STANDS), std::end(LDW_FRONT_SIDE_STANDS),
+                       [add](Position const& stand) { return add->GetExactDist2d(stand) > LDW_ADD_ARRIVED; });
+}
+
 Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current, char const*& why)
 {
     bool const melee = PlayerbotAI::IsMelee(bot);
     bool const physical = melee || bot->getClass() == CLASS_HUNTER;
     bool const barrier = boss->HasAura(SPELL_LDW_MANA_BARRIER);
-    bool const onBarrier = !melee && IsHeroic(bot) && barrier && !state.push.Get();
-    bool const fanaticsFirst = melee && barrier;
-    bool const fromPlatform = barrier && !state.push.Get() && LdwOnPlatformDuty(bot);
+    bool const push = state.push.Get();
+    bool const rush = state.rush.Get();
+    bool const onBarrier = !melee && barrier && !push && (IsHeroic(bot) || rush);
+    bool const meleeOnWaves = melee && barrier && !push;
+    bool const fromPlatform = barrier && !push && LdwOnPlatformDuty(bot);
+    bool const redirects = state.open.Get() && LdwRedirectsOntoHerTank(bot, state);
+    if (redirects && Usable(bot, boss) && (!melee || bot->IsWithinMeleeRange(boss)))
+    {
+        why = "boss";
+        return boss;
+    }
 
     Unit* best = nullptr;
     int bestTier = 0;
@@ -142,9 +161,10 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
         if (!Usable(bot, add))
             continue;
 
-        int const tier = fanaticsFirst ? MeleeBarrierTier(add) : AddTier(add, physical);
+        int const tier = meleeOnWaves ? MeleeBarrierTier(add) : AddTier(add, physical);
         if (tier < 0 || (onBarrier && !OnlyRangedCanTake(add, physical)) ||
-            (fromPlatform && !LdwPlatformReaches(bot, add)) || (melee && LdwIsDeformed(add)))
+            (fromPlatform && !LdwPlatformReaches(bot, add)) || (melee && LdwIsDeformed(add)) ||
+            (meleeOnWaves && add != current && StillWalkingIn(state, boss, add)))
             continue;
 
         if (LdwCappedOnAdd(bot, add, add == current))
@@ -179,13 +199,13 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
         return best;
     }
 
-    if (state.push.Get())
+    if (push)
     {
         why = "push";
         return nullptr;
     }
 
-    if (state.open.Get() && IsDutyBot(bot))
+    if (state.open.Get() && !redirects && IsDutyBot(bot))
     {
         why = "open";
         return nullptr;

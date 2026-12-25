@@ -19,6 +19,7 @@
     lady_deathwhisper.py <file> --healers    healers within 40 yd of each tank holding adds or her, ldw.heal walks
     lady_deathwhisper.py <file> --platform   phase 1: ranged and healers on her platform, what took them off
     lady_deathwhisper.py <file> --guide      one line per video guide tactic: pass or FAIL against its rule, the value
+    lady_deathwhisper.py <file> --backouts   one line per change of the video study: the number it is backed out on
     lady_deathwhisper.py <file> --cheats     this encounter's cheat uses
 
 What the generic views miss here:
@@ -139,9 +140,10 @@ What the generic views miss here:
   on it from its Dark Transformation cast.
 - **`--cleave` names a Shadow Cleave's victim from the fanatic's own victim column**, so every other
   player hit is a bystander. `ldw.cleave` is each non-tank bot's stand: `walk` to a spot clear of every
-  fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` out of
-  every cone, `duty` on a Dominate Mind duty, which takes no stand. A hit on a bot reading `clear` or
-  `parked` means the cone model missed it.
+  fanatic's cone, `parked` on it, `blocked` with no clear spot in reach of its target, `clear` in no cone
+  a cleave is due from (through `9aed8c1b4` out of every cone), `duty` on a Dominate Mind duty, which takes
+  no stand. A cleave is due from 12 s after its fanatic showed, 7.5 s after its last one and while one waits
+  for the fanatic's swing. A hit on a bot reading `clear` or `parked` means the cone or the timer model missed it.
 - **`--healers` reads positions, not heals**: a tank counts while a live add (her too from the break) has it
   as victim, and a healer is in reach within 40 yd in 2D. `ldw.heal` is each bot healer's stand: `in` within
   38 yd of every live tank, `walk` to a spot nearer them, `blocked` with no clear spot in reach of more tanks
@@ -154,7 +156,16 @@ What the generic views miss here:
   the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares. It
   totals the `ldw.push` holds, on a `7f46b4b07` trace the part `ldw.pushwave` read `1` (her next wave
   due before a push at 0.5%/s plus 2 s could finish, or up to 3 s late), and the `ldw.pushstop` notes: a
-  bot's own attack (`self`), its pet's (`pet`) or both (`both`) stopped on her during a hold.
+  bot's own attack (`self`), its pet's (`pet`) or both (`both`) stopped on her during a hold. `ldw.rush` is `1`
+  from a hold ended because her next wave comes about when her last mana can be gone, until the break.
+- **`--backouts` gives one pull's share of each number a change of the video study is judged on**, the limit in
+  its brackets a sum or a median over 30 pulls at 25H, so add the pulls up first. Bystander hits are a blast's
+  hits on anyone but the shade's victim. The ranged stop share leaves the open holds and the first 30 s of phase 2
+  out. A spawn counts the older adds alive in the first snapshot of each phase 1 wave but the first. Ranged damage
+  on her is each ranged bot's dealt column over snapshot pairs with her targeted, dots left on her while it
+  shoots an add missing. Its cleave hits run the whole phase, past a tank death where `--cleave` stops.
+  A redirect is a Misdirection or Tricks of the Trade on a tank inside an open hold, `used` once its caster
+  attacks her within 3 s.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets, from positions,
   casts and auras, so an old trace reads too; only the Dominate Mind hold needs `ldw.dmdue` (`1` from 1 s
   before her next Dominate Mind is due to 2.5 s after). The tank share reads her time on the tank whose
@@ -345,6 +356,7 @@ FREE = "ldw.free"
 ESCAPE = "ldw.escape"
 SNARE = "ldw.snare"
 PUSH_WAVE = "ldw.pushwave"
+RUSH = "ldw.rush"
 PUSH_STOP = "ldw.pushstop"
 SPLASH_STOP = "ldw.splashstop"
 OPEN = "ldw.open"
@@ -356,6 +368,11 @@ SHADE_ROW_SLACK_MS = 500
 VOLLEY_SLOW_MS = 4000
 FREE_NAMES = {"Hand of Freedom", "Cleanse", "Dispel Magic"}
 SNARE_NAMES = {"Concussive Shot", "Frost Shock", "Curse of Exhaustion", "Frostbolt", "Mind Flay"}
+TRICKS_OF_THE_TRADE = 57934
+REDIRECT_USED_MS = 3000
+OPEN_DEATHS_MS = 10000
+SETTLED_MS = 30000
+FRESH_WAVE_MS = 10000
 
 
 def pull_end(trace: Trace) -> int:
@@ -710,7 +727,9 @@ def push_holds(trace: Trace) -> dict:
     waves = latch_spans(trace, PUSH_WAVE, end)
     wave = sum(stop - start for value, start, stop in waves if value == "1") if waves else None
     stops = collections.Counter(str(rec.get("txt")) for rec in trace.of("note") if rec.get("k") == PUSH_STOP)
-    return {"spans": spans, "held": sum(stop - start for start, stop in spans), "wave": wave, "stops": stops}
+    rush = next((start for value, start, _ in latch_spans(trace, RUSH, end) if value == "1"), None)
+    return {"spans": spans, "held": sum(stop - start for start, stop in spans), "wave": wave, "stops": stops,
+            "rush": rush}
 
 
 def open_holds(trace: Trace) -> dict:
@@ -1170,6 +1189,9 @@ def show_barrier(trace: Trace) -> None:
     wave = f", {holds['wave'] / 1000:.1f} s of it on {PUSH_WAVE}" if holds["wave"] is not None else ""
     print(f"  {PUSH} held {len(holds['spans'])} time(s) for {holds['held'] / 1000:.1f} s{wave};"
           f" {PUSH_STOP}: {stops or 'none'}")
+    if holds["rush"] is not None:
+        took = f", {(report['broke'] - holds['rush']) / 1000:.1f} s before the break" if report["broke"] else ""
+        print(f"  {RUSH}: let go for the next wave at {clock(holds['rush'])}{took}")
     for role in ("ranged", "melee"):
         picks = report[role]
         total = sum(picks.values())
@@ -2412,6 +2434,141 @@ def guide_frostbolt_rota(trace: Trace) -> tuple[str, str]:
             f"{kicked}/{len(casts)} kicked, {by_rota} by the {ROTA} rotation")
 
 
+def dealt_on_her(trace: Trace, stop: int) -> int:
+    bosses = boss_guids(trace)
+    ranged = {guid for guid in roster_guids(trace) if trace.role(guid) == "ranged"}
+    total = 0
+    before: dict[int, list] = {}
+    for rec in trace.of("snap"):
+        if rec["t"] < 0:
+            continue
+        rows = {guid: row for guid, row in snap_rows(rec).items() if guid in ranged and len(row) > 11}
+        for guid, row in rows.items():
+            if guid in before and before[guid][7] in bosses:
+                total += max(0, row[11] - before[guid][11])
+        before = rows
+        if rec["t"] >= stop:
+            break
+    return total
+
+
+def ranged_stopped(trace: Trace, broke: int, opens: list[tuple[int, int]]) -> tuple[int, int]:
+    end = pull_end(trace)
+    braked = holder_spans(trace, BRAKE, end)
+    ranged = [guid for guid in roster_guids(trace) if trace.role(guid) == "ranged"]
+    snaps = [rec for rec in trace.of("snap") if broke + SETTLED_MS <= rec["t"] <= end]
+    held = total = 0
+    for rec, after in zip(snaps, snaps[1:]):
+        when, gap = rec["t"], after["t"] - rec["t"]
+        if any(start <= when < stop for start, stop in opens):
+            continue
+        rows = snap_rows(rec)
+        for guid in ranged:
+            if guid in rows and rows[guid][5] > 0:
+                total += gap
+                held += gap * (role_at(braked.get(guid, []), when) == "1")
+    return held, total
+
+
+def adds_at_spawns(trace: Trace, stop: int) -> list[int]:
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
+    born: dict[int, int] = {}
+    wave = None
+    out = []
+    for rec in trace.of("snap"):
+        when = rec["t"]
+        if not 0 <= when < stop:
+            continue
+        live = [guid for guid, row in snap_rows(rec).items() if guid in adds and row[5] > 0]
+        fresh = [guid for guid in live if guid not in born]
+        if fresh and (wave is None or when - wave > WAVE_GAP_MS):
+            if wave is not None:
+                out.append(len(live) - len(fresh))
+            wave = when
+        born.update(dict.fromkeys(fresh, when))
+    return out
+
+
+def open_redirects(trace: Trace, opens: list[tuple[int, int]]) -> tuple[int, int]:
+    bosses = boss_guids(trace)
+    casts = trace.of("cast")
+    redirects = [rec for rec in casts if rec.get("sp") in (MISDIRECTION, TRICKS_OF_THE_TRADE)
+                 and trace.role(rec.get("tgt")) == "tank" and any(start <= rec["t"] < stop for start, stop in opens)]
+    used = sum(1 for cast in redirects
+               if any(rec.get("s") == cast.get("s") and rec.get("tgt") in bosses
+                      and cast["t"] <= rec["t"] <= cast["t"] + REDIRECT_USED_MS for rec in casts))
+    return len(redirects), used
+
+
+def change_checks(trace: Trace) -> dict:
+    broke = break_ms(trace)
+    stop = phase_one_end(trace)
+    bosses = boss_guids(trace)
+    opens = open_holds(trace)["spans"]
+    blasts = shade_blasts(trace)["blasts"]
+    fanatics = {guid for guid, entry in trace.entries.items() if ADDS.get(entry) in FANATICS}
+    deaths = combat_deaths(trace)
+    hers = [death["t"] - broke for death in deaths
+            if broke is not None and death["t"] >= broke and trace.role(death.get("g")) != "tank"
+            and her_melee_kill(death, bosses)]
+    waves = [when for when, *_ in add_handling(trace)["waves"] if broke is not None and when <= broke]
+    walks = sum(1 for spans in holder_spans(trace, HEAL, pull_end(trace)).values()
+                for value, start, _ in spans if value == "walk" and start < stop)
+    return {
+        "blasts": len(blasts),
+        "bystanders": sum(max(0, hits - 1) for _, _, hits, _, _ in blasts),
+        "blast_dead": sum(dead for _, _, _, dead, _ in blasts),
+        "open_dead": sum(1 for after in hers if after < OPEN_DEATHS_MS),
+        "late_dead": sum(1 for after in hers if after >= SETTLED_MS),
+        "stopped": ranged_stopped(trace, broke, opens) if broke is not None else (0, 0),
+        "broke": broke,
+        "wave_age": broke - waves[-1] if waves else None,
+        "redirects": open_redirects(trace, opens),
+        "at_spawns": adds_at_spawns(trace, stop),
+        "tank_dead": sum(1 for death in deaths if death["t"] < stop and trace.role(death.get("g")) == "tank"
+                         and death.get("killer") in fanatics),
+        "ranged_on_her": dealt_on_her(trace, stop),
+        "heal_walks": walks,
+        "cleaved": sum(1 for rec in trace.of("dmg") if rec.get("sp") in SHADOW_CLEAVE and rec["t"] < stop
+                       and trace.role(rec.get("d")) in NON_TANK),
+        "push_held": push_holds(trace)["held"],
+    }
+
+
+def show_backouts(trace: Trace) -> None:
+    print("BACK-OUTS")
+    if not mine(trace):
+        return
+    report = change_checks(trace)
+    held, total = report["stopped"]
+    redirects, used = report["redirects"]
+    spawns = report["at_spawns"]
+    broke = f"broke at {clock(report['broke'])}" if report["broke"] is not None else "never broke"
+    age = report["wave_age"]
+    fresh = ", into a fresh wave" if age is not None and age < FRESH_WAVE_MS else ""
+    wave = f", {age / 1000:.1f} s after a spawn{fresh}" if age is not None else ""
+    print("  this pull's share of each change's number [backed out when 30 pulls at 25H pass this]")
+    for change, value, limit in (
+            ("1 bystanders wait for the unroot", f"{report['blasts']} shade blast(s), {report['bystanders']} bystander"
+             f" hit(s), {report['blast_dead']} dead", "over 24 blasts, 90 hits or 4 dead"),
+            ("3a ranged stop at 100%", f"{report['late_dead']} non-tank death(s) to her melee from"
+             f" {SETTLED_MS // 1000} s after the break; ranged stopped"
+             f" {held * 100 / total if total else 0:.1f}% of that time", "over 8 deaths in the kills, or over 8%"),
+            ("4 push hold ends for the wave", broke + wave, "over 5 breaks under 10 s, or a median past 3:10"),
+            ("5 redirects free of the open hold", f"{report['open_dead']} non-tank death(s) to her melee within"
+             f" {OPEN_DEATHS_MS // 1000} s of the break; {redirects} redirect(s) in the hold, {used} used",
+             "18 deaths or more"),
+            ("6 melee wait for the adds", f"{', '.join(map(str, spawns)) or 'no'} add(s) left at the next phase 1"
+             f" spawns; {report['tank_dead']} tank death(s) to a fanatic there",
+             "a mean over 1.2, or deaths in over 2 pulls"),
+            ("8 platform walks only for reach", f"ranged dealt {report['ranged_on_her'] / 1e6:.2f}M on her in phase 1;"
+             f" {report['heal_walks']} healer walk(s)", "a median over 3% down, or more walks"),
+            ("9 cones left only when due", f"{report['cleaved']} cleave hit(s) on non-tanks in phase 1",
+             "a mean over 13"),
+            ("11 adherents first in the hold", f"push held {report['push_held'] / 1000:.1f} s", "a median over 24 s")):
+        print(f"    {change:<35} {value} [{limit}]")
+
+
 GUIDE = (
     ("phase 2 pickup", f"her on a tank within {GUIDE_PICKUP_MS // 1000} s of the break", guide_pickup),
     ("two tanks share her",
@@ -2483,6 +2640,7 @@ SECTIONS = (
     ("platform", "phase 1: ranged and healers on her platform, the mover that took them off, tanks out of reach",
      show_platform),
     ("guide", "one line per video guide tactic: pass or FAIL against its rule, the value", show_guide),
+    ("backouts", "one line per change of the video study: the number it is backed out on", show_backouts),
     ("cheats", "this encounter's cheat uses", show_cheats),
 )
 SUMMARY = ("barrier", "pickup", "adds", "shades")

@@ -422,10 +422,10 @@ bool IccLadyDeathwhisperShadeEscapeAction::Execute(Event /*event*/)
 
 bool IccLadyDeathwhisperTargetAction::Execute(Event event)
 {
-    if (!LdwPetIntimidating(bot))
+    Unit* target = LdwTarget(botAI);
+    if (!LdwPetIntimidating(bot) && !LdwPetHeld(botAI, target))
         return IccDirectAttackAction::Execute(event);
 
-    Unit* target = LdwTarget(botAI);
     return target && AI_VALUE(Unit*, "current target") != target && Attack(target);
 }
 

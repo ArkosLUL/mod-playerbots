@@ -92,6 +92,17 @@ bool DominateDue(LdwState const& state, Player* bot, uint32 now)
            static_cast<int32>(now - latest) <= LDW_DOMINATE_LATE_MS;
 }
 
+bool PushBeatsNextWave(LdwState const& state, float manaPct, uint32 waveMs, uint32 now)
+{
+    if (!state.waveMs || state.pushDrain <= 0.0f)
+        return false;
+
+    int32 const due = static_cast<int32>(state.waveMs + waveMs - now);
+    int32 const need =
+        static_cast<int32>(LDW_PUSH_REACT_MS + manaPct / (state.pushDrain * LDW_PUSH_DRAIN_SHARE) * IN_MILLISECONDS);
+    return due >= need && due <= need + static_cast<int32>(LDW_PUSH_LEAD_MS);
+}
+
 void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
 {
     std::vector<Player*> const members = MembersOnMap(bot);
@@ -140,17 +151,31 @@ void TrackFight(LdwState& state, Player* bot, Creature* boss, uint32 now)
 
     Player* pickup = barrier ? LdwPickupCandidate(bot, boss, state) : nullptr;
     bool const pending = AnyAddUp(state, bot) || (pickup && pickup->GetExactDist2d(boss) > LDW_PICKUP_REACH);
+    float const manaPct = boss->GetPowerPct(POWER_MANA);
     bool hold = false;
-    if (barrier && pending && !state.pushDone && boss->GetPowerPct(POWER_MANA) <= LDW_PUSH_MANA_PCT)
+    if (barrier && pending && !state.pushDone && manaPct <= LDW_PUSH_MANA_PCT)
     {
         if (!state.pushSince)
+        {
             state.pushSince = now;
+            uint32 const fightMs = std::max<uint32>(getMSTimeDiff(state.pullMs, now), 1);
+            state.pushDrain = (100.0f - manaPct) * IN_MILLISECONDS / fightMs;
+        }
 
-        hold = getMSTimeDiff(state.pushSince, now) < (IsHeroic(bot) ? LDW_WAVE_MS_HEROIC : LDW_WAVE_MS_NORMAL);
+        uint32 const waveMs = IsHeroic(bot) ? LDW_WAVE_MS_HEROIC : LDW_WAVE_MS_NORMAL;
+        if (PushBeatsNextWave(state, manaPct, waveMs, now))
+        {
+            state.pushDone = true;
+            state.rush = true;
+        }
+        else
+            hold = getMSTimeDiff(state.pushSince, now) < waveMs;
     }
     else if (!pending && state.pushSince)
         state.pushDone = true;
 
+    if (!barrier)
+        state.rush = false;
     state.push = hold;
 }
 

@@ -14,6 +14,7 @@
 #include "EncounterHelpers.h"
 #include "RaidCombatHelpers.h"
 #include "RaidObs.h"
+#include "RaidRedirectThreat.h"
 #include "ThreatManager.h"
 #include "Timer.h"
 
@@ -49,6 +50,14 @@ std::vector<Creature*> MinionsOn(Player* bot, Unit* target)
 
     return out;
 }
+
+bool OwnStopDue(PlayerbotAI* botAI, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = LiveState(botAI);
+    return state && EncounterHelpers::IsAttackingTarget(bot, boss) &&
+           (state->push.Get() || !LdwRedirectsOntoHerTank(bot, *state));
+}
 }
 
 void UpdateBrake(Player* bot, Creature* boss, LdwState& state)
@@ -62,8 +71,12 @@ void UpdateBrake(Player* bot, Creature* boss, LdwState& state)
                 top = std::max(top, boss->GetThreatMgr().GetThreat(member));
 
         float const own = boss->GetThreatMgr().GetThreat(bot);
-        float const share = state.braked.count(bot->GetGUID()) ? LDW_THREAT_RELEASE : LDW_THREAT_CAP;
-        hold = state.open.Get() || (top > 0.0f && own > 0.0f && own >= share * top);
+        bool const distant = !PlayerbotAI::IsMelee(bot) && bot->GetExactDist2d(boss) > LDW_FAR_THREAT_YARDS;
+        float const cap = distant ? LDW_FAR_THREAT_CAP : LDW_THREAT_CAP;
+        float const release = distant ? LDW_FAR_THREAT_RELEASE : LDW_THREAT_RELEASE;
+        float const share = state.braked.count(bot->GetGUID()) ? release : cap;
+        hold = (state.open.Get() && !LdwRedirectsOntoHerTank(bot, state)) ||
+               (top > 0.0f && own > 0.0f && own >= share * top);
     }
 
     if (hold)
@@ -92,12 +105,28 @@ bool LdwOpenHeld(PlayerbotAI* botAI)
     return state && state->open.Get() && IsDutyBot(bot) && IsRaidDpsBot(bot);
 }
 
+bool LdwRedirectsOntoHerTank(Player* bot, LdwState const& state)
+{
+    auto const redirect = state.redirectTank.find(bot->GetGUID());
+    if (redirect == state.redirectTank.end() ||
+        (redirect->second != state.herTank && redirect->second != state.pickup.Get()))
+        return false;
+
+    return bot->HasAura(SPELL_LDW_MISDIRECTION) || bot->HasAura(SPELL_MISDIRECTION_PROC) ||
+           bot->HasAura(SPELL_LDW_TRICKS_OF_THE_TRADE) || bot->HasAura(SPELL_LDW_TRICKS_PROC);
+}
+
+bool LdwPetHeld(PlayerbotAI* botAI, Unit* pick)
+{
+    return pick && (LdwPushHeld(botAI) || LdwOpenHeld(botAI)) && pick == LdwBoss(botAI);
+}
+
 bool LdwPushStopDue(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     Creature* boss =
         (LdwPushHeld(botAI) || LdwOpenHeld(botAI)) && !IsDominated(bot) ? LdwBoss(botAI) : nullptr;
-    return boss && (EncounterHelpers::IsAttackingTarget(bot, boss) || !MinionsOn(bot, boss).empty());
+    return boss && (OwnStopDue(botAI, boss) || !MinionsOn(bot, boss).empty());
 }
 
 bool LdwStopPush(PlayerbotAI* botAI)
@@ -107,7 +136,7 @@ bool LdwStopPush(PlayerbotAI* botAI)
 
     Player* bot = botAI->GetBot();
     Creature* boss = LdwBoss(botAI);
-    bool const self = EncounterHelpers::StopAttackingTarget(bot, boss);
+    bool const self = OwnStopDue(botAI, boss) && EncounterHelpers::StopAttackingTarget(bot, boss);
     std::vector<Creature*> const minions = MinionsOn(bot, boss);
     Unit* pick = minions.empty() ? nullptr : LdwTarget(botAI);
     for (Creature* minion : minions)
