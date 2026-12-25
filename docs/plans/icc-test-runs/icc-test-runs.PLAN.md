@@ -500,15 +500,19 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   saves more often: read saves beside tank deaths in the comparison.
 - Being built: 421's last two, Festergut r15 and Putricide's phase three (r40), with items 9 to
   11 of [g-predict.PLAN.md](g-predict.PLAN.md) part 4 (`rt/predict-r3-putricide` in
-  `rt-polish-professor-putricide`). The last lane before window 219.
+  `rt-polish-professor-putricide`). Window 219 doesn't wait for it (425).
 - For the next report, questions: Pain Suppression or Hand of Sacrifice for the Assembly's tank
   that has no button left for a Fusion Punch (27 and 26 of 31 deaths from full health at 213
   in the replay); a main tank's cooldown on a Flame Breath over his whole health (4 to 2
   deaths at 200; the lane recommends no).
-- Then window 219 on everything above, some in lower gear (421), and again on what window
-  218 could not judge, with the 25H recordings (408); Ruby Sanctum's first 8 jobs join it
-  (423, [rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); its rosters are made first, by its
-  session if it is up, and the build needs CMake run again). Malygos' speed kill has a window
+- **Window 219** (being built 2026-12-25) on everything above but the last lane, and again on
+  what window 218 could not judge, with the 25H recordings (408) and Ruby Sanctum's first 8
+  jobs (423, [rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); `rsn1`-`rsn3`, `rsh1`-`rsh3`
+  made the same day). Its main part first, while the lane still works; the comparison (424)
+  last, once the lane is done, on the same build. Festergut and Putricide at 226 and 245
+  give the figures without the prediction; the lane's own build pulls them again. For the lower
+  gear the `uld`, `toc` and `os` rosters stand at tier 16, 16 and 14: put them back to 14, 15 and
+  13 after it (`tier` line of the template, then `.dc test roster create <pool>`). Malygos' speed kill has a window
   of its own, and so does Yogg-Saron with no Keeper (`uld-yogg-alone`). One report each, then
   stop.
 **Window 218** (`24171ceaa`, 2026-12-24 to 25), against window 217 for the Lich King. Freezes
@@ -4373,6 +4377,9 @@ proposal of the study is agreed.
     The comparison: window 219's build, with `Playerbots.RaidPredictiveHealing` on and then off,
     30 pulls each of Thorim's hard mode and the Lich King 25H, both halves at the same number
     of raids and with nothing else running; the switch goes before the PR.
+425. **Window 219 starts without the last lane** (2026-12-25, the user: "We should probably not
+    wait for this lane, it will finish while the window runs"). Festergut r15, Putricide r40 and
+    items 9 to 11 of g-predict part 4 go into the build after it.
 
 ## Facts
 
