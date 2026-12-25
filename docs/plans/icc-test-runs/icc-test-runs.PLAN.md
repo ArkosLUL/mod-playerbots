@@ -507,38 +507,64 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   that has no button left for a Fusion Punch (27 and 26 of 31 deaths from full health at 213
   in the replay); a main tank's cooldown on a Flame Breath over his whole health (4 to 2
   deaths at 200; the lane recommends no).
-- Lanes running: Halion r1 (`rt/polish-halion-r1` in `rt-polish-vezax`), Sindragosa r37
-  (`rt/polish-sindragosa-r37`).
+- Merged 2026-12-25, pulled first in window 222: Sindragosa r37 `9e5afc2f4` (healers in ice blocks kept
+  attacking and lost the aura that shields them; tank swap waits for a hurt free tank; hides 21 yd off
+  the far shadow), its hides navprobed.
+- Lanes running: Halion r1 (`rt/polish-halion-r1` in `rt-polish-vezax`), Valithria r21
+  (`rt/polish-valithria-dreamwalker-r21` in `rt-polish-sindragosa`, 429).
 - **Windows of 250-300 raids, back to back, with two lanes beside them** (426), job files in the
   scratchpad's `window219/` to `window222/`:
   - **219**, 2026-12-25 09:52-10:46 on `0cbe79887`. Freezes at 07:56 and 08:11-08:14 UTC voided pulls,
-    Yogg-Saron's with Freya all of them; the runner repeated the rest. Results: Anub'arak r44 25H
-    25 of 30 kills, A 9, B 8, C 8: **meets his done rule** (kills only; its report says C fails, written
-    before `c5227999c`). Algalon r52 26 (A 9, B 7, C 10), one kill short in B. Sindragosa r36 25H
+    Yogg-Saron's with Freya all of them; the runner repeated the rest. **Done:** Anub'arak r44 25H (25 of
+    30 kills, A 9, B 8, C 8; kills only), Putricide r39 25N (30 of 30 clean, 7:06), Sindragosa r36 25N
+    (30 of 30 clean, 7:27). Algalon r52 26 (A 9, B 7, C 10), one kill short in B. Sindragosa r36 25H
     15 kills, 10 clean (10 before), wipes mostly at 3-10%, Frost Aura 346 deaths. Putricide r39 25H 9
     of 10 valid pulls (9 of 23). The Lich King r45 25N 10 valid, 0 kills, best 30%. Ruby Sanctum
     25N: Halion 0 of 3 (26, 34, 49%; Cleave 100 deaths), the other three bosses 3 of 3 each, trash
     12 of 12.
-  - **220**, since 10:54 on `7a4835dc6`: Yogg-Saron r2 with Freya, then with no Keeper (`uld-yogg-alone`);
-    Putricide r40, the Council r22, Blood-Queen r22 and Rotface r15 at 25H and 25N. So far:
-    Putricide r40 25H 25 of 30, all clean, A 9, B 8, C 8: **meets the done rule**, wipes from Expunged
-    Gas. Yogg-Saron with Freya 24 (A 7, B 8, C 9), one kill short in A; 279 deaths to Immortal
-    Guardians. The memory cleanup (430) voided most of the rest: Yogg-Saron with no Keeper 0 of 30
-    valid, but one of 60 pulls killed him (12:19, 6 deaths) and most wipes ended under 10%, by
-    Immortal Guardians; the Council 25H 13 valid, all kills, 12 clean, median 3:19 (4:10), 25N 10
-    valid, all kills, 8 clean (30 clean before); Blood-Queen 25H 6 valid, all clean (all 60 pulls
-    kills), 25N 13 valid, all clean, but 33 of the frozen pulls ran into her berserk at 5:30 with
-    0.3-8% left: 15 s to spare on normal is too little. Putricide's slower kills (25N 7:31, 7:06
-    before) come from load: 40% more pulls at once, the loss mostly before phase three.
-  - **221**, since 11:58 on `52cc1efc3` (same code as 220): the comparison (424), 60 pulls each of the
-    Lich King 25H and Thorim; Malygos' speed kill (r3), both settings on for this window alone; XT-002
-    r15 with `uld` and `os` (213); the missing pulls of the Council, Blood-Queen and Rotface.
-  - **222**: the Lich King r45 25N, the Assembly r13 with `uld` and `os`, Sartharion r6, Malygos r4,
-    Putricide r40 with `toc` and `uld` rosters, Festergut with the same (245, 226), Yogg-Saron with no
-    Keeper again.
-  - Next lanes as one gets free: Valithria (429), Blood-Queen normal (damage), Yogg-Saron's Immortal
-    Guardians with Freya and with no Keeper, Algalon, the Lich King after 221.
+  - **220**, 10:54-11:50 on `7a4835dc6`, and **221**, 12:14-13:12 on the same binary. Freezes voided more
+    than half of both: the hourly memory cleanup (430), then the PC's processor taken by other
+    sessions' video study (12:40, up to 12 s; it runs below normal priority since). Per boss, both
+    windows together:
+    - **Done:** Putricide r40 25H (25 of 30, all clean, A 9, B 8, C 8, wipes from Expunged Gas) and 25N
+      (29 of 30 clean), Rotface r15 25N (30 of 30 clean, 3:59), Blood-Queen r22 25N (24 of 25 clean, 8 in
+      each composition, 5:14 against her berserk at 5:30: a freeze costs the kill). Putricide's slower
+      kills (25N 7:31, 7:06 before) come from load: 40% more pulls at once.
+    - One short: Yogg-Saron with Freya 24 (A 7, B 8, C 9), 279 deaths to Immortal Guardians; the Council
+      r22 25H 27 of 28 kills, 24 clean (A 9, B 8, C 7), median 3:25 (4:10), Flames 31 deaths; its 25N 21
+      of 23 clean, all kills. XT-002 r15 at 226: 23 of 23 clean, all 52 pulls kills; at 213 9 of 10
+      clean, all kills, but 13 of the 40 with a freeze wiped, to Tympanic Tantrum and Searing Light.
+    - Yogg-Saron with no Keeper: 0 of 30 valid, but one of 60 pulls killed him (12:19, 6 deaths) and
+      most wipes ended under 10%, by Immortal Guardians.
+    - **Predictive healing on against off** (424), frozen pulls included on both sides. The Lich King
+      25H, 45 and 45: his tank dead in phase one in 18 and 25 pulls, the free tank in 17 and 28,
+      Infest deaths there 137 and 95, the first winter reached in 30 and 29, no kill, best 56%. Thorim,
+      44 and 46: hard kills 17 and 21, a tank dead in one burst in 13 and 14, a cast heal under way at
+      47 and 33% of the big hits; the bursts (70k in 2.5 s) outrun it. So it keeps the Lich King's
+      tanks up at the raid's cost, and does nothing for Thorim.
+    - **Malygos' speed kill r3**, 47 pulls: 45 kills, both wipes after losing a warlock in the first 35 s.
+      Pools at the burn decide it: 4 pools 13 of 21 at 1 health, kill median 5:33; 3 pools 1 of 22,
+      19% left, 7:49. All 14 burns before the third Vortex had 4 pools and 11 ended at 1 health; of the
+      31 later ones 7 had 4. 46 of 233 sparks reached him (92 of 175). Next round: burn before the
+      third Vortex more often, and keep a fourth spark while three warlocks hold three.
+  - **222** on `9e5afc2f4`: the Lich King r45 25N, Sindragosa r37 25H, the Assembly r13 with `uld` and
+    `os`, Sartharion r6, Putricide r40 with `toc` and `uld` rosters, Festergut with the same (245,
+    226), Yogg-Saron with no Keeper again. After it: 10 Sartharion timing raids of the session "OS
+    strategy simplification" on the same build, then its `rt/os-rebuild` merges and 223 pulls Sartharion
+    again.
+  - **223**: Malygos r4 with the speed kill off, Sartharion on the rebuild, Halion r1, whatever merged.
+  - Next lanes as one gets free: the Lich King (Infest under predictive healing, then phase one),
+    Yogg-Saron's Immortal Guardians with Freya and with no Keeper, Malygos' speed kill r5, the Council
+    r23, Algalon, Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
+- Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
+  floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
+  constellation kite at (1602, -279), Halion's note `hal.burstlet` flipping every tick.
+- Questions from Sindragosa r37 for the next report: may retribution paladins put Hand of Sacrifice on
+  her tank under 35% health, after the healers' spells (ready in range at 11 of 16 first last-phase
+  tank deaths; costs them 30% of his damage for 12 s; recommended); under her 5%, may Unchained Magic
+  carriers stop casting from just before an Icy Grip until the Cold lands (Backlash in that heap killed
+  24 in 5 of 28 last phases; costs six players 10-16 s of casts; recommended).
 - For the lower gear, probed 2026-12-25, the `uld` (not 7, 13 and 15, whose templates disagree with
   their characters), `toc` and `os` rosters stand at tier 16, 16 and 14. Put them back to 14, 15
   and 13 once 421 is judged (`tier` line of the template, then `.dc test roster create <pool>`).
