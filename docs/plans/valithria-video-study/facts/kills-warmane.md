@@ -115,8 +115,8 @@ Places of the abomination once it stands. 34 in ten raids; H's can't be read.
 | A north rug or the ring beside it | 19 | D 1, C 2, F 2, P 3, M 4, O 3, L 4 |
 
 - **How D's and S's tanks hold it (this is the picture for ours):** the tank stands alone between it and the column, 3 to 5 yd off the face, at about (4, 29)
-  and (0, 30). The abomination is 22 to 27 yd from her. Melee stand on her side of it. `tanks.md` puts ours at tank 32.0 and 30.8, abomination 27.4 and
-  26.2: **the same spot, 1 to 2 yd farther out.** The videos do not speak against it.
+  and (0, 30). The abomination is 22 to 27 yd from her. Melee stand on her side of it. `tanks.md` puts ours at tank 32.3 and 31.3, abomination 27.7 and
+  26.7: **the same spot, 1 to 2 yd farther out.** The videos do not speak against it.
 - **How it gets there:** it runs in on its own and the tank waits near the spot. It drifts 5 to 8 yd in the first 15 s, no long drag (D 0:39 to 0:54, 1:39 to
   2:02, 2:31 to 2:58). S puts the second one beside the first one's corpse.
 - **Facing: away from the raid in all seven raids where it can be read** (D, S, C, P, U, M, L). On the walkway it looks at the entrance, on the rugs at the side

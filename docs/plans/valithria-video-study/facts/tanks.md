@@ -2,8 +2,8 @@
 
 ## TLDR
 
-1. **The spot.** Tank 1.15 yd off the pillar's face: **west (0, +32.0), east (0, -30.8)**, offsets from her. The abomination then stops 4.6 yd inward, at
-   **(0, +27.4) and (0, -26.2)**, 14 to 17° off straight outward. The two sides need their own number, the pillars are not equally far out (33.15 and 31.95
+1. **The spot.** Tank with his back to the pillar, as far out as the floor goes: **west (0, +32.3), east (0, -31.3)**, offsets from her. The abomination
+   then stops 4.6 yd inward, at **(0, +27.7) and (0, -26.7)**, 14 to 17° off straight outward. The two sides need their own number, the pillars are not equally far out (33.15 and 31.95
    yd).
 2. **He must not wait there.** A tank at the pillar stops it on the outside, facing the raid. He waits at today's 18 yd stand, taunts at 30 yd, and walks out
    once it is within 8 yd of him: there 9.6 s after its spawn, before the first spray (never before 9.8 s).
@@ -78,14 +78,16 @@ What each side calls a column is a wall pillar 8 to 10 yd wide that runs back to
 |---|---|---|
 | Flat face, for 2.5 yd to each side of the axis | 33.15 yd | 31.95 yd |
 | Walkable floor ends | 32.4 | 31.35 |
-| **Tank** | **(0, +32.0)** | **(0, -30.8)** |
-| **Abomination stops at** | **(0, +27.4)** | **(0, -26.2)** |
+| **Tank** (moved out 0.3 and 0.5 yd after the replay, which had 32.0 and 30.8) | **(0, +32.3)** | **(0, -31.3)** |
+| **Abomination stops at** | **(0, +27.7)** | **(0, -26.7)** |
 | Replayed resting place | 1.1 to 1.4 yd aside, 14° off outward | 1.1 to 1.5 yd aside, 17° off |
 
 - **Why 4.6 yd:** combat reaches 2.625 + 1.5, plus 0.5, is where a chasing creature stops; it hits up to 5.46 yd. Under 2.7 yd it backs off. Checked: 92
   archmages stopped at 4.2 to 4.3 yd, their own sum (2.25 + 1.5 + 0.5). It follows only once he is farther off than that.
 - **Cone:** 104°, 9.5 yd centre to centre, and anyone within 2 yd. From the resting place it covers the tank, the pillar and empty floor beside it.
-- **Floor:** 3x3 grid at 1 yd, both sides: 364.87 to 364.88 at all nine points; the outer row is the edge of the mesh. So 32.0 and 30.8, not a yard more.
+- **Floor:** 3x3 grid at 1 yd, both sides: 364.87 to 364.88 at all nine points; the outer row is the edge of the mesh. In
+  steps of 0.1 yd afterwards (the user: "with tanks back touching the column"): it ends at 32.38 west and 31.36 east, so 32.3 and 31.3 are the last points on
+  it, 0.85 and 0.65 yd from the stone. A character can't walk closer. If a bot fidgets there, 32.0 and 30.8 are the fallback.
 - **Sight from the tank's grid:** clear to her, the raid healer (5, 0), the other tank, all portal places, melee behind the abomination and the door stands at
   30 to 35 yd. Hidden only: adds on the door line beyond 40 to 50 yd.
 - **Way in:** creature paths from the doors run round the pillar (57 yd), a normal path. A tank waiting at the pillar would meet it on the outer flank.
@@ -134,7 +136,7 @@ class without mana. Then back. Never inward through it.
 
 | Where (`src/Ai/Raid/ICC/Valithria/`) | Change |
 |---|---|
-| `Jobs/ValithriaCommon.h:68`, `Jobs/ValithriaCommon.cpp:57` | 18 yd stays as the waiting place; new pillar place per side, 32.0 and 30.8 |
+| `Jobs/ValithriaCommon.h:68`, `Jobs/ValithriaCommon.cpp:57` | 18 yd stays as the waiting place; new pillar place per side, 32.3 and 31.3 |
 | `Jobs/ValithriaTanks.cpp:161-181` | `GetVdTankStand`: hold at the pillar once it is within 8 yd and 35°, else 18 yd |
 | `Jobs/ValithriaTanks.cpp:37` | `TANK_STAND_SLACK` 6 yd fits the waiting place only; at the pillar 1 yd |
 | `ValithriaDefinition.cpp:88-92` | block `Family::TankFace`, `Reach` and `Charge` for a tank waiting or holding (`FreyaDefinition.cpp:277` does it) |

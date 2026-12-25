@@ -5,7 +5,9 @@ walks instead of doing something useful. Also the abomination should be tanked s
 as [Blood Prince Council](../council-video-study/council-video-study.PLAN.md) and [Putricide](../putricide-video-study/putricide-video-study.PLAN.md).
 Research only: no code changes, the user picks what gets built.
 
-**Status:** research finished 2026-12-25, all four sheets done. The proposals below are with the user; none is picked yet, nothing is built.
+**Status:** research finished 2026-12-25, all four sheets done. **All picked** (the user, 2026-12-25), 2 with the tank's back at the
+column, as far out as the floor goes, 4 as its mild version 4b first ("Let's try mild version first"), 5 with the door stand kept for the 10 s before a wave, 9 and
+10 as later tests. Sent to the raid polish loop, which builds and tests them on the user's order there; its plan and log hold what came of each.
 
 **Questions, in this order**
 1. Outside the dream, which of our walks are needed, which are not, and which rule orders them?
@@ -42,10 +44,10 @@ Less walking does not shorten the kill, because damage is about twice what is ne
 | # | Now | Change | Why | Walking | Touches |
 |---|---|---|---|---|---|
 | 1 | A holy paladin heals a hunter's pet parked beside her, for Beacon of Light to copy it onto her. The pet is at full health, so `PlayerbotAI.cpp:418` cuts the cast: 38 of 8,048 finished | `MarkHealAhead()` after the cast (`Classes/ValithriaActions.cpp:135`), as `RaidPredictiveHealing.cpp:900` does | about 37 s a kill [17 to 63] (Estimate) | none | bug; 82 stays |
-| 2 | Abomination held 18 yd from her, turned sideways by the generic `tank face`; everybody dodges its spray all the time | **The user's spot:** tank (0, +32.0) west, (0, -30.8) east, abomination 4.6 yd inward, looking at the column. Tank waits at 18 yd, taunts at 30, walks out once it is within 8 yd. `tank face` blocked. Dodge only from 8.5 s after its spawn or last spray | dodges 221 to 23 a kill, hits on others 6 to about 2 (Estimate); 4 to 11 of 75 deaths | dodges -930 yd, melee +335 without 4 | the 18 yd stand |
+| 2 | Abomination held 18 yd from her, turned sideways by the generic `tank face`; everybody dodges its spray all the time | **The user's spot:** tank with his back at the column, (0, +32.3) west, (0, -31.3) east, where the floor ends; abomination 4.6 yd inward, looking at the column. Tank waits at 18 yd, taunts at 30, walks out once it is within 8 yd. `tank face` blocked. Dodge only from 8.5 s after its spawn or last spray | dodges 221 to 23 a kill, hits on others 6 to about 2 (Estimate); 4 to 11 of 75 deaths | dodges -930 yd, melee +335 without 4 | the 18 yd stand |
 | 3 | A tank without an abomination runs after any add within 50 yd of her (`ValithriaTargets.cpp:139`) | He stays at his 18 yd stand and takes only what comes near it | 16 of 22 abomination deaths had it on a tank and lost it again; up to 20 saved, many of them portal healers, who set the length | about -1,500 yd, up to -2,000 (Estimate) | part of the tanks' 6% of the damage; 2 needs it |
-| 4 | Melee: kind of add before half (`group`, `ValithriaTargets.cpp:183`), 102 target changes a pull each | Melee live at their column, (0, ±20), and take only adds of their half within 15 yd of (0, ±21) | the adds come there: 98% of the abominations, 81% of the suppressers, 64% of the archmages | **-9,070 yd (68%)** | 144, 158 for melee |
-| 4b | as 4, if that is too much | Only compare the half before the kind, one line | nothing gets worse in the replay | -2,670 yd | none |
+| 4, **not now** | Melee: kind of add before half (`group`, `ValithriaTargets.cpp:183`), 102 target changes a pull each | Melee live at their column, (0, ±20), and take only adds of their half within 15 yd of (0, ±21) | the adds come there: 98% of the abominations, 81% of the suppressers, 64% of the archmages | **-9,070 yd (68%)** | 144, 158 for melee |
+| **4b, picked** | as 4 | Only compare the half before the kind, one line | nothing gets worse in the replay | -2,670 yd | none |
 | 5 | Ranged: stand toward the doors between waves; kind of add first, zombies before archmages | No door stand, or only in the 10 s before a wave; what is in reach first, skeletons always first | suppressers channel 93 s a pull, now 91; skeletons live as long | **-3,420 yd (46%)**; with the 10 s stand -2,500 | **201**, 207 |
 | 6 | Everybody runs from a dying zombie though 93% of its bursts are kicked; kites start at 45 yd; healers walk to hit adds | No run with a ready kicker in reach; kite from 20 yd; healers stay; a spray dodge goes round the target only if that is in reach | about 4 burst hits a pull, now under 1 | up to -1,500 yd, part of it already in 4 and 5 | rests on 267 |
 | 7 | Worms are last in the kill order, their rot stacks without end | Worms that bite a tank for over 10 s move up | both tank deaths of `1286`, the turn of the only wipe | almost none | kill order |
@@ -54,6 +56,8 @@ Less walking does not shorten the kill, because damage is about twice what is ne
 | 10 | Free damage dealers do nothing | **Test:** damage paladins and shamans with no target in reach heal her | 4 leaves melee free 45% of the time. Flash of Light 5.8k, Chain Heal 7 to 9k; up to 30 s, less if mana runs out (Estimate) | none | one guide text, no video |
 
 **What it adds up to.** 4 and 5 together in one replay: 20,550 yd a pull to 8,170 (-60%), melee 251 yd a minute to 79, ranged 125 to 68. The rest is small beside it.
+**As picked,** 4b and 5 with the 10 s stand: 15,730 yd (-23%), melee 203, ranged 86, suppressers channel 72 s a pull instead of 91, and only zombies live longer
+than today, 16 s instead of 14 ([walks](facts/walks.md)). Melee are then free 15% of the time, not 45%, so 10 gives little before 4 in full.
 
 **Order.** 1, 7 and 8 stand alone and can share a window. 2 and 3 belong together: a tank who hunts is 15 yd from his stand when the next abomination comes. Then
 4 and 5, with 6. 9 after 2 and 3, 10 after 1 and 4, each in a window of its own.
@@ -73,7 +77,7 @@ Less walking does not shorten the kill, because damage is about twice what is ne
 | 1 | under 80% of the heals on the pet finish |
 | 2 | sprays hit more than 5 others a kill, or over a quarter of the abominations settle more than 8 yd from their place |
 | 3 | more than 12 deaths to an abomination's melee |
-| 4, 5 | melee or ranged over 170 or 120 yd a minute; `suppressers on her` failed in over 3; channelling over 125 s a pull; over 15% of skeletons live over 15 s; archmages a median over 19 s; median kill over 6:30 |
+| 4b, 5 | melee or ranged over 270 or 135 yd a minute (4 in full: 170 or 120); `suppressers on her` failed in over 3; channelling over 125 s a pull; over 15% of skeletons live over 15 s; archmages a median over 15 s (4 in full: 19); median kill over 6:30 |
 | 6 | over 6 burst hits a pull, or more than 28 zombie deaths in all |
 | 7 | skeletons as in 4, 5 |
 | 8 | a skipped portal and she is not at 100% within 30 s in more than 1 of 5 |

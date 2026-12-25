@@ -162,7 +162,7 @@ Adds walk as recorded, but live and die by the damage in the replay. Kites, Fros
 zombies (abomination 50 s against 44), suppressers channel 91 s (99). About 30 of the missing 57 yd of melee are leaps and steps behind, which the
 replay has not. So it walks 20 to 25% less than play: **read the rows against the control, not against play.**
 
-Melee rows have the abomination 25 yd from her, but for the first (`tanks.md` puts it at 27.4 west and 26.2 east, the replay has 25 and 28). "Channel" is the
+Melee rows have the abomination 25 yd from her, but for the first (`tanks.md` puts it at 27.7 west and 26.7 east, the replay has 25 and 28). "Channel" is the
 seconds a pull that suppressers channel on her, all added up, and the share of suppressers that do so at all. "Slow skeletons" live over 15 s. Lifetimes are
 medians in the order suppresser / archmage / zombie / abomination.
 
@@ -209,6 +209,19 @@ medians in the order suppresser / archmage / zombie / abomination.
   widens outward to about 20 yd each side at 60 yd from her (from where bots stood, all 30 pulls).
 - Walking back to a home only when idle costs 5 to 11 yd a minute and wins nothing.
 - What is left of the 4,050 yd: recorded kites 960, Frost Nova and Trap 620, dodges 365, targets 2,100.
+
+### The user's pick: the mild melee rule with the ranged build
+
+Melee only compare the half before the kind; ranged take what is in reach first, skeletons always first. All 30 pulls, abomination at the column.
+
+| Variant | Melee / ranged, yards a minute | Yards a pull, both | Channel | Slow skeletons | Lifetimes | Archmage seconds | Melee free |
+|---|---|---|---|---|---|---|---|
+| Today | 251 / 125 | 20,550 | 91 s, 51% | 11% | 11 / 13 / 14 / 50 | 391 | 7% |
+| **Mild, ranged with the door stand 10 s before a wave** | **203 / 86** | **15,730 (-23%)** | 72 s, 50% | 10% | 11 / 13 / 16 / 37 | 345 | 15% |
+| Mild, ranged without a door stand | 203 / 70 | 14,740 (-28%) | 80 s, 53% | 10% | 12 / 13 / 15 / 37 | 347 | 15% |
+| Melee within 15 yd, ranged with the 10 s stand | 80 / 83 | 9,120 (-56%) | 90 s, 77% | 12% | 13 / 17 / 17 / 32 | 429 | 47% |
+
+Only zombies live longer than today (16 s, not 14), the rest as long or shorter. In play expect melee near 250 yd a minute (308 today), ranged near 120 (170).
 
 ### The build, and how much it hangs on what I assumed
 
