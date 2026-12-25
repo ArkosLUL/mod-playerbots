@@ -319,13 +319,16 @@ All under `tools/raidtest/`, run by the orchestrator only.
 - `window.sh <jobs.json> <head> <out> <label> [prebuilt]` takes the server
   lock (`G:/DevStuff/GitHub/.wave-loop/locks/server` plus an owner file),
   rebuilds and restarts (with `prebuilt`, only restarts onto `build.sh`'s
-  build, refusing if a tree moved since), and runs the window with
-  `--max-raids ${RT_MAX_RAIDS:-120}` and `--stop-file <out>/<label>.stop`
-  (touch it to start no new run; running ones finish). A failed build keeps
-  the lock. Every window takes a new label.
+  build, refusing if a tree moved since, this repo's `docs/` and `tools/`
+  aside), and runs the window with `--max-raids ${RT_MAX_RAIDS:-120}` and
+  `--stop-file <out>/<label>.stop` (touch it to start no new run; running
+  ones finish). A failed build keeps the lock. Every window takes a new
+  label. The `ac-mem-compact` container's hourly memory cleanup freezes a
+  loaded server for seconds, so the window stops it, cleans up while the
+  server is down, and starts it again unless the next window already runs.
 - `build.sh <out> <label>` builds ahead while a window runs and writes the
-  three trees' commits to `<out>/build-<label>.head`. Merge nothing until it
-  returns.
+  three trees' commits to `<out>/build-<label>.head`. Commit only `docs/` and
+  `tools/` until it returns.
 - `merge-lane.sh <branch> "<subject>" [repo]` merges `--no-ff` as
   `Merge <branch>: <subject>` (pass only the subject). It refuses during a
   rebuild or a build, and on no commits, a conflict, `src/` comment lines the

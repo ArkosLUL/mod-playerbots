@@ -5,6 +5,7 @@ JOBS=$1 HEAD=$2 OUT=$3 LABEL=$4 PREBUILT=${5:-}
 ROOT=${RT_ROOT:-/g/DevStuff/GitHub/azerothcore-wotlk-pb}
 LOCKS=${RT_LOCKS:-G:/DevStuff/GitHub/.wave-loop/locks}
 LOCK=$LOCKS/server
+. "$(dirname "$0")/same-code.sh"
 mkdir "$LOCK" || { echo "server lock held by: $(cat "$LOCK/owner")"; exit 1; }
 wait_for_recording() {
   compgen -G "$LOCKS/recording-*" > /dev/null || return 0
@@ -19,7 +20,7 @@ if [ "$PREBUILT" = prebuilt ]; then
   NOW="$(git -C modules/mod-playerbots rev-parse HEAD) $(git -C modules/mod-dungeon-clear rev-parse HEAD) $(git rev-parse HEAD)"
   BUILT=$(cat "$OUT/build-$LABEL.head" 2>/dev/null)
   WANT=$(git -C modules/mod-playerbots rev-parse "$HEAD" 2>/dev/null)
-  if [ "$BUILT" != "$NOW" ] || [ "${BUILT%% *}" != "$WANT" ]; then
+  if ! same_code "$BUILT" "$NOW" || [ "${BUILT%% *}" != "$WANT" ]; then
     echo "refused: build.sh built '$BUILT', the trees are at '$NOW' and the head is '$WANT'; run without prebuilt"
     rm "$LOCK/owner" && rmdir "$LOCK"
     exit 1
@@ -32,6 +33,10 @@ else
   fi
   echo "build ok"
 fi
+docker stop ac-mem-compact > /dev/null
+docker compose $F stop ac-worldserver 2>&1 | tail -1
+docker run --rm --privileged --network none alpine:3.20 \
+  sh -c 'echo 1 > /proc/sys/vm/drop_caches && echo 1 > /proc/sys/vm/compact_memory' || echo "memory cleanup failed"
 docker compose $F up -d --no-deps --force-recreate ac-worldserver 2>&1 | tail -2
 sleep 5
 until docker logs ac-worldserver 2>&1 | grep -q "worldserver-daemon) ready\|Segmentation\|core dumped"; do sleep 3; done
@@ -41,4 +46,6 @@ cd "$ROOT/modules/mod-playerbots" || exit 1
 python tools/raidtest/raidtest.py window --jobs "$JOBS" --head "$HEAD" --max-raids "${RT_MAX_RAIDS:-120}" --skip-rebuild \
   --report-dir "$OUT/$LABEL" --stop-file "$OUT/$LABEL.stop" --owner "raid polish loop orchestrator: $LABEL" \
   > "$OUT/$LABEL.out" 2>&1
-echo "window exit $?"
+CODE=$?
+[ -d "$LOCK" ] || docker start ac-mem-compact > /dev/null
+echo "window exit $CODE"
