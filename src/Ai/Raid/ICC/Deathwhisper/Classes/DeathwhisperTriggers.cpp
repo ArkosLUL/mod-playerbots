@@ -20,6 +20,8 @@
 #include "DeathwhisperShadeEscape.h"
 #include "DeathwhisperStuns.h"
 #include "DeathwhisperTanks.h"
+#include "DeathwhisperThreatDrop.h"
+#include "DeathwhisperWaves.h"
 #include "Playerbots.h"
 #include "RaidDirectTargeting.h"
 
@@ -96,6 +98,14 @@ bool IccLadyDeathwhisperTakeoverTrigger::IsActive() { return LdwTakeoverCooldown
 bool IccLadyDeathwhisperPickupNitroTrigger::IsActive() { return LdwPickupNitroDue(botAI); }
 
 bool IccLadyDeathwhisperCapSwapTrigger::IsActive() { return LdwSwingCapped(botAI); }
+
+bool IccLadyDeathwhisperThreatDropTrigger::IsActive() { return LdwThreatDrop(botAI) != nullptr; }
+
+bool IccLadyDeathwhisperSecondTauntTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return LdwSecondTaunt(botAI, spell) != nullptr;
+}
 
 bool IccLadyDeathwhisperStunTrigger::IsActive()
 {

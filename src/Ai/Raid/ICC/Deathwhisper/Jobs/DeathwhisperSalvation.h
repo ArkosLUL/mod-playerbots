@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERSALVATION_H
 #define PLAYERBOTS_ICCDEATHWHISPERSALVATION_H
 
+class Creature;
 class Player;
 class PlayerbotAI;
 
@@ -14,7 +15,7 @@ namespace IccDeathwhisper
 {
 struct LdwState;
 
-void LdwUpdateSalvations(PlayerbotAI* botAI, LdwState& state);
+void LdwUpdateSalvations(PlayerbotAI* botAI, Creature* boss, LdwState& state);
 Player* LdwSalvationDuty(PlayerbotAI* botAI);
 }
 

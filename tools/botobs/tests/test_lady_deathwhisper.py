@@ -1034,6 +1034,13 @@ class Setup(unittest.TestCase):
         rows = {name: (result, measured) for name, _, result, measured in ldw.guide_rows(load(setup_pull() + [walk_in]))}
         self.assertEqual(rows["raid on her platform"], ("FAIL", "50% of ranged and healer snapshots"))
 
+    def test_platform_leaves_ranged_out_from_the_push_hold(self):
+        floor = snap(18000, [(MEND, -641.0, 2211.0, 100.0, 0), (BRAMBLE, -609.0, 2197.0, 100.0, 0)])
+        push = note(17500, BULWARK, ldw.PUSH, "1")
+        before, after = (ldw.platform_stay(load(setup_pull() + extra))["total"] for extra in ([floor], [floor, push]))
+        self.assertEqual(after["heal"], before["heal"])
+        self.assertLess(after["ranged"], before["ranged"])
+
     def test_platform_is_the_floor_between_the_pillars_behind_them(self):
         hunters_back = snap(18000, [(MEND, -650.0, 2206.9, 100.0, 0), (BRAMBLE, -641.0, 2214.0, 100.0, 0)])
         rows = {name: (result, measured)
@@ -1345,7 +1352,9 @@ def backout_pull() -> list[dict]:
 
 class Backouts(unittest.TestCase):
     def test_each_change_reads_its_own_number(self):
-        self.assertEqual(ldw.change_checks(load(backout_pull())), {
+        report = ldw.change_checks(load(backout_pull()))
+        self.assertEqual(report.pop("phase_two")["ms"], 48000)
+        self.assertEqual(report, {
             "blasts": 1, "bystanders": 1, "blast_dead": 1, "open_dead": 1, "late_dead": 1, "stopped": (2000, 8000),
             "broke": 52000, "wave_age": 2000, "redirects": (2, 1), "at_spawns": [1], "tank_dead": 1,
             "ranged_on_her": 6000, "heal_walks": 1, "cleaved": 1, "push_held": 9000})
@@ -1357,6 +1366,36 @@ class Backouts(unittest.TestCase):
         self.assertIn("broke at 0:52.000, 2.0 s after a spawn, into a fresh wave", text)
         self.assertIn("2 redirect(s) in the hold, 1 used", text)
         self.assertIn("push held 9.0 s [a median over 24 s]", text)
+
+    def test_phase_two_reads_drops_pickups_and_waves(self):
+        fanatics = [(FANATIC, -598.0, 2160.0), (LATE, -579.0, 2160.0)]
+        wave = [snap(60000, [(guid, x, y, 100.0, 0) for guid, x, y in fanatics]),
+                snap(62000, [(guid, x, y, 100.0, BULWARK if guid == FANATIC else ARKOS) for guid, x, y in fanatics]),
+                snap(65000, [(guid, x, y, 100.0, BULWARK) for guid, x, y in fanatics])]
+        records = pull()[:3] + [
+            {"t": 0, "e": "unit", "g": FANATIC, "en": 37890, "n": "Cult Fanatic"},
+            {"t": 0, "e": "unit", "g": LATE, "en": 37890, "n": "Cult Fanatic"},
+            {"t": 0, "e": "unit", "g": ADHERENT, "en": 37949, "n": "Cult Adherent"},
+            note(10, BULWARK, ldw.PHASE, "1"),
+            snap(49000, [(BOSS, -634.0, 2211.0, 100.0, BULWARK), (BRAMBLE, -609.0, 2211.0, 100.0, BOSS)]),
+            note(50000, BULWARK, ldw.PHASE, "2")] + wave + [
+            note(66000, BRAMBLE, ldw.DROP, "feign death"),
+            note(66500, BULWARK, ldw.SECOND_TAUNT, "death grip"),
+            {"t": 67000, "e": "cast", "s": AEGIS, "sp": ldw.HAND_OF_SALVATION, "tgt": BRAMBLE},
+            cleave(70000, ARKOS),
+            cleave(70000, MEND),
+            {"t": 71000, "e": "death", "g": ARKOS, "killer": FANATIC},
+            {"t": 72000, "e": "death", "g": MEND, "killer": ADHERENT},
+            snap(105000, [(FANATIC, -598.0, 2200.0, 50.0, BULWARK), (ADHERENT, -598.0, 2269.0, 100.0, 0)]),
+            {"t": 110000, "e": "end", "out": "kill"}]
+        self.assertEqual(ldw.phase_two_work(load(records), 50000), {
+            "ms": 60000, "drops": {"feign death": 1}, "taunts": {"death grip": 1}, "salvations": 1, "second": [5000],
+            "fanatic_dead": 1, "add_dead": 2, "cleaved": 1, "at_spawns": [1], "ranged_yards": 25.0})
+        text = printed(ldw.show_backouts, load(records))
+        self.assertIn("ranged a median 25 yd from her at it", text)
+        self.assertIn("drops: feign death 1; 1 Salvation(s) [over 8 deaths in the kills, or over 8%]", text)
+        self.assertIn("second fanatic on a tank after 5.0 s; second taunts: death grip 1", text)
+        self.assertIn("phase 2 60 s; 1 cleave hit(s) on melee; 1 add(s) left at its spawns; 2 non-tank", text)
 
     def test_a_pull_that_never_broke_leaves_phase_two_out(self):
         report = ldw.change_checks(load(barrier_pull(False)))

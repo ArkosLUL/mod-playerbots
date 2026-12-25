@@ -14,8 +14,10 @@ struct Position;
 
 namespace IccDeathwhisper
 {
+struct LdwState;
+
 bool LdwOnPlatformDuty(Player* bot);
-bool LdwPlatformReaches(Player* bot, Unit* unit);
+bool LdwPlatformReaches(Player* bot, LdwState const& state, Unit* unit);
 bool LdwHoldsPlatform(PlayerbotAI* botAI);
 bool LdwPlatformWalk(PlayerbotAI* botAI, Position& spot);
 Player* LdwFrostTrapHunter(PlayerbotAI* botAI);

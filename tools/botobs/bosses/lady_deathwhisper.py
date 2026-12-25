@@ -150,7 +150,8 @@ What the generic views miss here:
   than where it stands, `yield` while a cleave stand, a Dominate Mind duty or a shade has it. `--adds` names
   the first tank to die with the healers in reach over its last 10 s.
 - **`--platform` reads her platform as the floor behind the pillars** (x -625 or less, y 2198-2225), from
-  15 s so the walk in from the stairs is left out; a bot off it is charged to the `by` of its last `move`
+  15 s so the walk in from the stairs is left out, and ranged only up to the first push hold, when they leave
+  it for the floor; a bot off it is charged to the `by` of its last `move`
   record, and a tank counts out of reach over 35 yd from the ring's centre, named by its `ldw.role`.
 - **`--barrier` splits phase 1 picks by role**: melee take a Reanimated Adherent, then fanatics, before
   the other adherents while the barrier holds, so `fanatic` and `deformed` should lead their shares. It
@@ -164,6 +165,14 @@ What the generic views miss here:
   out. A spawn counts the older adds alive in the first snapshot of each phase 1 wave but the first. Ranged damage
   on her is each ranged bot's dealt column over snapshot pairs with her targeted, dots left on her while it
   shoots an add missing. Its cleave hits run the whole phase, past a tank death where `--cleave` stops.
+  The phase 2 lines count deaths, cleaves on melee and spawns from the break; the second fanatic's time runs from
+  the snapshot that first shows a wave of two Cult Fanatics to the second one's first tank hold. `ldw.drop` names
+  the Soulshatter, Feign Death or Vanish a bot used on her threat, `ldw.taunt2` the Death Grip, Righteous Defense or
+  area taunt a tank took a loose fanatic with while the class taunt was down.
+- **On 25-man heroic phase 2 waves come to her** (since the round 25 build): `ldw.wavegroup` is `1` on the 3 ranged
+  that shoot the wave's adherents, `ldw.wavehelp` `1` while two fanatics are loose past their fresh hold and everybody
+  may take them, `ldw.pack` `1` once the add tank has them gathered at her and steps out. Its `ldw.door` reads `low` or
+  `high` at the waiting place 12 yd from the middle, then `gather` and `pack`.
   A redirect is a Misdirection or Tricks of the Trade on a tank inside an open hold, `used` once its caster
   attacks her within 3 s.
 - **`--guide` checks the video guide's tactics**, each against the rule in its brackets, from positions,
@@ -225,6 +234,9 @@ OFF_TANK_SHOWN = 5
 SHORT_TANK_MS = 6000
 MISDIRECTION = 34477
 DOOR_STANDS = {"low door": (-598.0, 2179.0), "high door": (-598.0, 2243.26)}
+WAIT_STANDS = {"low door": (-598.0, 2199.13), "high door": (-598.0, 2223.13)}
+DROP = "ldw.drop"
+SECOND_TAUNT = "ldw.taunt2"
 ENTRY = 36855
 ADDS = {37890: "fanatic", 38135: "deformed", 38009: "reanimated fanatic", 37949: "adherent", 38136: "empowered",
         38010: "reanimated adherent"}
@@ -2039,8 +2051,8 @@ def guide_add_door(trace: Trace) -> tuple[str, str]:
     yards = []
     for _, door, rows in phase_two_waves(trace, broke):
         her = her_row(rows, bosses)
-        stand = DOOR_STANDS[door]
-        near = [math.hypot(row[1] - stand[0], row[2] - stand[1]) for guid, row in rows.items()
+        near = [min(math.hypot(row[1] - x, row[2] - y) for x, y in (WAIT_STANDS[door], DOOR_STANDS[door]))
+                for guid, row in rows.items()
                 if trace.role(guid) == "tank" and row[5] > 0 and (not her or her[7] != guid)]
         if near:
             yards.append(min(near))
@@ -2273,6 +2285,7 @@ def on_platform(row: list) -> bool:
 
 def platform_stay(trace: Trace) -> dict:
     stop = phase_one_end(trace)
+    pushed = min((start for start, _ in push_holds(trace)["spans"]), default=stop)
     moves = collections.defaultdict(list)
     for rec in sorted(trace.of("move"), key=lambda rec: rec["t"]):
         if rec.get("ok"):
@@ -2293,7 +2306,7 @@ def platform_stay(trace: Trace) -> dict:
             report["far"][role_at(roles.get(guid, []), rec["t"]) or trace.name(guid)] += 1
         for guid, row in rows.items():
             role = trace.role(guid)
-            if role not in ("ranged", "heal") or row[5] <= 0:
+            if role not in ("ranged", "heal") or row[5] <= 0 or (role == "ranged" and rec["t"] >= pushed):
                 continue
             report["total"][role] += 1
             if on_platform(row):
@@ -2470,7 +2483,7 @@ def ranged_stopped(trace: Trace, broke: int, opens: list[tuple[int, int]]) -> tu
     return held, total
 
 
-def adds_at_spawns(trace: Trace, stop: int) -> list[int]:
+def adds_at_spawns(trace: Trace, stop: int, start: int = 0) -> list[int]:
     adds = {guid for guid, entry in trace.entries.items() if entry in ADDS}
     born: dict[int, int] = {}
     wave = None
@@ -2482,7 +2495,7 @@ def adds_at_spawns(trace: Trace, stop: int) -> list[int]:
         live = [guid for guid, row in snap_rows(rec).items() if guid in adds and row[5] > 0]
         fresh = [guid for guid in live if guid not in born]
         if fresh and (wave is None or when - wave > WAVE_GAP_MS):
-            if wave is not None:
+            if wave is not None and when >= start:
                 out.append(len(live) - len(fresh))
             wave = when
         born.update(dict.fromkeys(fresh, when))
@@ -2498,6 +2511,66 @@ def open_redirects(trace: Trace, opens: list[tuple[int, int]]) -> tuple[int, int
                if any(rec.get("s") == cast.get("s") and rec.get("tgt") in bosses
                       and cast["t"] <= rec["t"] <= cast["t"] + REDIRECT_USED_MS for rec in casts))
     return len(redirects), used
+
+
+def second_fanatics(trace: Trace, broke: int) -> list[int | None]:
+    """Per phase 2 wave of two Cult Fanatics or more: ms from its spawn to the second one's first tank hold."""
+    fanatics = {guid for guid, entry in trace.entries.items() if entry == CULT_FANATIC}
+    waves: list[tuple[int, list[int]]] = []
+    seen: set[int] = set()
+    held: dict[int, int] = {}
+    for rec in trace.of("snap"):
+        for guid, row in snap_rows(rec).items():
+            if guid not in fanatics or row[5] <= 0:
+                continue
+            if guid not in seen:
+                seen.add(guid)
+                if rec["t"] < broke:
+                    continue
+                if not waves or rec["t"] - waves[-1][0] > WAVE_GAP_MS:
+                    waves.append((rec["t"], []))
+                waves[-1][1].append(guid)
+            if trace.role(row[7]) == "tank":
+                held.setdefault(guid, rec["t"])
+    out = []
+    for spawned, guids in waves:
+        if len(guids) < 2:
+            continue
+        holds = sorted(held[guid] for guid in guids if guid in held)
+        out.append(holds[1] - spawned if len(holds) > 1 else None)
+    return out
+
+
+def ranged_from_her(trace: Trace, broke: int) -> float | None:
+    before = [rec for rec in trace.of("snap") if 0 <= rec["t"] <= broke]
+    if not before:
+        return None
+    rows = snap_rows(before[-1])
+    her = her_row(rows, boss_guids(trace))
+    yards = [math.hypot(row[1] - her[1], row[2] - her[2]) for guid, row in rows.items()
+             if her and trace.role(guid) == "ranged" and row[5] > 0]
+    return statistics.median(yards) if yards else None
+
+
+def phase_two_work(trace: Trace, broke: int) -> dict:
+    end = pull_end(trace)
+    kinds = {guid: ADDS[entry] for guid, entry in trace.entries.items() if entry in ADDS}
+    killers = [kinds.get(death.get("killer")) for death in combat_deaths(trace)
+               if death["t"] >= broke and trace.role(death.get("g")) in NON_TANK]
+    notes = [rec for rec in trace.of("note") if rec["t"] >= broke]
+    return {
+        "ms": end - broke,
+        "drops": collections.Counter(str(rec.get("txt")) for rec in notes if rec.get("k") == DROP),
+        "taunts": collections.Counter(str(rec.get("txt")) for rec in notes if rec.get("k") == SECOND_TAUNT),
+        "salvations": sum(1 for rec in trace.of("cast") if rec.get("sp") == HAND_OF_SALVATION and rec["t"] >= broke),
+        "second": second_fanatics(trace, broke),
+        "fanatic_dead": sum(1 for kind in killers if kind in FANATICS),
+        "add_dead": sum(1 for kind in killers if kind),
+        "cleaved": sum(1 for rec in trace.of("dmg") if rec.get("sp") in SHADOW_CLEAVE and rec["t"] >= broke
+                       and trace.role(rec.get("d")) == "melee"),
+        "at_spawns": adds_at_spawns(trace, end, broke),
+        "ranged_yards": ranged_from_her(trace, broke),
+    }
 
 
 def change_checks(trace: Trace) -> dict:
@@ -2532,7 +2605,35 @@ def change_checks(trace: Trace) -> dict:
         "cleaved": sum(1 for rec in trace.of("dmg") if rec.get("sp") in SHADOW_CLEAVE and rec["t"] < stop
                        and trace.role(rec.get("d")) in NON_TANK),
         "push_held": push_holds(trace)["held"],
+        "phase_two": phase_two_work(trace, broke) if broke is not None else None,
     }
+
+
+def counted(counts: collections.Counter) -> str:
+    return ", ".join(f"{name} {count}" for name, count in counts.most_common()) or "none"
+
+
+def phase_two_lines(report: dict) -> tuple[tuple[str, str, str], ...]:
+    work = report["phase_two"]
+    if work is None:
+        return ()
+    held, total = report["stopped"]
+    second = ", ".join("never" if ms is None else f"{ms / 1000:.1f} s" for ms in work["second"]) or "no such wave"
+    yards = f"{work['ranged_yards']:.0f} yd" if work["ranged_yards"] is not None else "unread"
+    return (
+        ("10 ranged off her platform", f"{report['open_dead']} non-tank death(s) to her melee within"
+         f" {OPEN_DEATHS_MS // 1000} s of the break, ranged a median {yards} from her at it; push held"
+         f" {report['push_held'] / 1000:.1f} s", "15 deaths or more, or a median hold over 24 s"),
+        ("3b threat drops at the stop", f"{report['late_dead']} non-tank death(s) to her melee from"
+         f" {SETTLED_MS // 1000} s; ranged stopped {held * 100 / total if total else 0:.1f}%; drops:"
+         f" {counted(work['drops'])}; {work['salvations']} Salvation(s)", "over 8 deaths in the kills, or over 8%"),
+        ("7 both fanatics on the add tank", f"second fanatic on a tank after {second}; second taunts:"
+         f" {counted(work['taunts'])}; {work['fanatic_dead']} non-tank death(s) to a fanatic",
+         "over 12 deaths in the kills, or a median second fanatic past 6 s"),
+        ("2a waves come to her", f"phase 2 {work['ms'] / 1000:.0f} s; {work['cleaved']} cleave hit(s) on melee;"
+         f" {', '.join(map(str, work['at_spawns'])) or 'no'} add(s) left at its spawns; {work['add_dead']} non-tank"
+         " death(s) to adds",
+         "a median over 189 s, a mean over 5 hits, over 5 waves with adds left, or over 12 deaths in the kills"))
 
 
 def show_backouts(trace: Trace) -> None:
@@ -2565,7 +2666,8 @@ def show_backouts(trace: Trace) -> None:
              f" {report['heal_walks']} healer walk(s)", "a median over 3% down, or more walks"),
             ("9 cones left only when due", f"{report['cleaved']} cleave hit(s) on non-tanks in phase 1",
              "a mean over 13"),
-            ("11 adherents first in the hold", f"push held {report['push_held'] / 1000:.1f} s", "a median over 24 s")):
+            ("11 adherents first in the hold", f"push held {report['push_held'] / 1000:.1f} s", "a median over 24 s"),
+            *phase_two_lines(report)):
         print(f"    {change:<35} {value} [{limit}]")
 
 

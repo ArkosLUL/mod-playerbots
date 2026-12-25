@@ -35,6 +35,9 @@ constexpr float LDW_PLATFORM_EYE = 2.0f;
 constexpr float LDW_PLATFORM_FRONT_X = -630.0f;
 constexpr float LDW_PLATFORM_HALF_WIDTH = 13.5f;
 constexpr float LDW_PLATFORM_SHOT_GAP = 5.5f;
+constexpr float LDW_FLOOR_FRONT_X = -618.0f;
+Position const LDW_FLOOR_CASTER_SPOTS[2] = {{-613.0f, 2197.13f, 49.5f}, {-609.0f, 2197.13f, 49.5f}};
+Position const LDW_FLOOR_HUNTER_SPOTS[2] = {{-603.0f, 2197.13f, 49.5f}, {-605.5f, 2192.63f, 49.5f}};
 
 using IcecrownHelpers::IsHealer;
 
@@ -44,8 +47,32 @@ bool OnPlatformDuty(Player* bot)
            (IsHealer(bot) || !PlayerbotAI::IsMelee(bot));
 }
 
-Position PlatformSpot(Player* bot)
+bool LeavesPlatform(Player* bot, LdwState const& state) { return state.pushSince && !IsHealer(bot); }
+
+Position FloorSpot(Player* bot)
 {
+    bool const hunter = bot->getClass() == CLASS_HUNTER;
+    std::vector<Player*> const members = MembersOnMap(bot);
+    size_t const rank = static_cast<size_t>(
+        std::count_if(members.begin(), members.end(),
+                      [bot, hunter](Player* member)
+                      {
+                          return OnPlatformDuty(member) && !IsHealer(member) &&
+                                 (member->getClass() == CLASS_HUNTER) == hunter && member->GetGUID() < bot->GetGUID();
+                      }));
+    Position const& low = (hunter ? LDW_FLOOR_HUNTER_SPOTS : LDW_FLOOR_CASTER_SPOTS)[rank / 2 % 2];
+    if (rank % 2 == 0)
+        return low;
+
+    return Position(low.GetPositionX(), 2.0f * LDW_ROOM_CENTER.GetPositionY() - low.GetPositionY(),
+                    low.GetPositionZ());
+}
+
+Position PlatformSpot(Player* bot, LdwState const* state)
+{
+    if (state && LeavesPlatform(bot, *state))
+        return FloorSpot(bot);
+
     uint32 const counter = bot->GetGUID().GetCounter();
     if (bot->getClass() == CLASS_HUNTER)
     {
@@ -107,12 +134,11 @@ bool WorksFromHere(PlayerbotAI* botAI)
         return OnPlatform(bot) && InReachOfTanks(bot, bot->GetPosition()) && SeesTanks(bot);
 
     LdwState const* state = LiveState(botAI);
-    if (!OnPlatform(bot) && (!state || !state->rush.Get()))
-        return false;
-
+    bool const placed = state && LeavesPlatform(bot, *state) ? bot->GetPositionX() >= LDW_FLOOR_FRONT_X
+                                                             : OnPlatform(bot);
     Unit* target = CurrentTarget(botAI);
-    if (!target)
-        return OnPlatform(bot);
+    if (!placed || !target)
+        return placed;
 
     float const distance = bot->GetExactDist2d(target);
     bool const tooClose =
@@ -132,20 +158,24 @@ bool OwnsPlatform(PlayerbotAI* botAI, Position& spot)
     if (LdwMisdirectDuty(botAI, mdTank))
         return false;
 
-    spot = PlatformSpot(bot);
+    LdwState const* state = LiveState(botAI);
+    spot = PlatformSpot(bot, state);
     if (IsHealer(bot))
         return InReachOfTanks(bot, spot);
 
     Unit* target = CurrentTarget(botAI);
+    if (state && LeavesPlatform(bot, *state))
+        return !target || LdwPlatformReaches(bot, *state, target);
+
     return !target || target->GetExactDist2d(spot) <= PlatformReach(bot);
 }
 }
 
 bool LdwOnPlatformDuty(Player* bot) { return OnPlatformDuty(bot); }
 
-bool LdwPlatformReaches(Player* bot, Unit* unit)
+bool LdwPlatformReaches(Player* bot, LdwState const& state, Unit* unit)
 {
-    Position const spot = PlatformSpot(bot);
+    Position const spot = PlatformSpot(bot, &state);
     return unit->GetExactDist2d(spot) <= PlatformReach(bot) &&
            bot->GetMap()->isInLineOfSight(spot.GetPositionX(), spot.GetPositionY(),
                                           spot.GetPositionZ() + LDW_PLATFORM_EYE, unit->GetPositionX(),

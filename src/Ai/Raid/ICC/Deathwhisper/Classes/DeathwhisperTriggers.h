@@ -212,6 +212,24 @@ public:
     bool IsActive() override;
 };
 
+class IccLadyDeathwhisperThreatDropTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper threat drop";
+
+    IccLadyDeathwhisperThreatDropTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class IccLadyDeathwhisperSecondTauntTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper second taunt";
+
+    IccLadyDeathwhisperSecondTauntTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLadyDeathwhisperStunTrigger : public Trigger
 {
 public:
