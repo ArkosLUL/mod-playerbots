@@ -500,13 +500,21 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   camera's body can die where it stands, and a dead one gets "Watching" but
   no camera. A role seat whose bot dies holds 3 s, moves to the next living
   bot of that role, and returns once the first lives. A followed camera takes
-  its bot's phase, overhead sees all. Overhead
+  its bot's phase, overhead sees all. The Gunship teleports the camera's body
+  aboard, which ends an overhead for good, so the recorder repeats the command
+  every 5 s: DC ignores it while the view is up. Overhead
   hovers `--height` (default 40 yd) above the boss nearest the tank, or
-  `--at`; `OVERHEAD` in `pov.py` holds a boss's centre and height once its
-  first overhead video is checked. Fit them to where living bots stood in
-  past traces: the frame spans about 1.8 × 1.0 the camera's depth (height
-  plus the saved view's distance), its short side along the centre's facing;
-  navprobe `los` from the eye to the corners and straight up must be clear.
+  `--at`; `OVERHEAD` in `pov.py` holds a boss's checked centre and height.
+- **Choosing an overhead spot:** fit it to where living bots stood in past
+  traces: the frame spans about 1.8 × 1.0 the camera's depth (height plus the
+  saved view's distance), its short side along the centre's facing. Then
+  photograph it during the fight and lay those positions over the still.
+  navprobe `los` can't replace the still: it is blocked by ceilings, which
+  don't show from above, and misses some of what does hide the raid (lamps,
+  beams, spikes, the floor of a room above).
+  - A ceiling between the camera's body and its eye pulls the eye down.
+  - To try several spots in one raid, seat the camera on a bot in between: DC
+    refuses an overhead while one is up.
 - **Aiming a followed camera:** the client points it where the unit it rides
   faces, so it rides an invisible unit DC glides on the bot's head, turning at
   up to 90°/s toward the run's nearest focus boss, else the bot's facing.

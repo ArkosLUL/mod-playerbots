@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ctypes
 import datetime
 import itertools
@@ -50,9 +51,19 @@ LIVE_ENCODE = ("-c:v", "h264_nvenc", "-preset", "p4", "-b:v", "4M", "-g", "60")
 
 OVERHEAD: dict[str, tuple[str, float]] = {
     "sartharion": ("3249,528.5,59,0", 55.0),
-    "sindragosa": ("4421.5,2469.6,203.4,0", 70.0),
-    "professor-putricide": ("4356,3227.5,389.4,4.7124", 62.0),
-    "the-lich-king": ("511,-2114.5,840.9,1.5708", 75.0),
+    "iron-assembly": ("1590,122,427.3,1.5708", 55.0),
+    "lord-marrowgar": ("-384,2213,42,0", 58.0),
+    "lady-deathwhisper": ("-598,2212,50.1,1.5708", 75.0),
+    "icecrown-gunship-battle": ("-380,2034,466.8,0", 49.0),
+    "deathbringer-saurfang": ("-502,2211.3,540.6,4.7124", 43.0),
+    "festergut": ("4260.6,3122.3,360.4,1.5708", 34.0),
+    "rotface": ("4416,3152,360.4,1.0472", 54.0),
+    "professor-putricide": ("4363,3221,389.4,4.7124", 85.0),
+    "blood-prince-council": ("4679,2766,362.3,1.5708", 49.0),
+    "blood-queen-lana-thel": ("4594,2771,400.1,1.5708", 29.0),
+    "valithria-dreamwalker": ("4204,2484,364.9,0", 55.0),
+    "sindragosa": ("4446.5,2473,203.4,0", 53.0),
+    "the-lich-king": ("503,-2122.5,840.9,0", 95.0),
     "malygos": ("754,1300.5,266.2,0", 80.0),
 }
 OVERHEAD_HEIGHT = 40.0
@@ -302,6 +313,18 @@ def place_camera(call: Callable[[str], str], camera: str, command: str, clock: C
         sleep(WATCH_EVERY_S)
 
 
+def watching_sleep(call: Callable[[str], str], camera: str, command: str,
+                   sleep: Callable[[float], None]) -> Callable[[float], None]:
+    def rest(seconds: float) -> None:
+        while seconds > 0:
+            sleep(min(seconds, WATCH_EVERY_S))
+            seconds -= WATCH_EVERY_S
+            with contextlib.suppress(soap.SoapError):
+                call(f".revive {camera}")
+                call(command)
+    return rest
+
+
 @dataclass
 class PullClip:
     number: int
@@ -511,12 +534,13 @@ def record_view(args, call: Callable[[str], str], view: str, hwnd: int,
     capture = Capture(args.ffmpeg, hwnd, folder / "raw.mkv", live)
     problems: list[str] = []
     try:
-        reply = place_camera(call, args.camera, watch_command(run_id, args.camera, view, at, height),
-                             time.monotonic, time.sleep)
+        command = watch_command(run_id, args.camera, view, at, height)
+        reply = place_camera(call, args.camera, command, time.monotonic, time.sleep)
         print(f"{view}: {reply.strip().splitlines()[0]}", file=sys.stderr)
         capture.start()
         (live / LIVE_TITLE).write_text(title, encoding="utf-8")
-        runs = dc.wait_runs(call, [run_id], lambda: dc.read_log(DC_RUNS_FILE), time.monotonic, time.sleep,
+        rest = watching_sleep(call, args.camera, command, time.sleep) if view == "overhead" else time.sleep
+        runs = dc.wait_runs(call, [run_id], lambda: dc.read_log(DC_RUNS_FILE), time.monotonic, rest,
                             unavailable=(soap.SoapUnavailable,))
     except (PovError, dc.DcError) as exc:
         problems.append(str(exc))

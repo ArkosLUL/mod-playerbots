@@ -41,10 +41,10 @@ class WatchCommand(unittest.TestCase):
                 pov.views_arg(bad)
 
     def test_a_typed_point_needs_no_anchor(self):
-        self.assertEqual(pov.overhead_point("lord-marrowgar", "1,2.5,-3", 20.0), ((1.0, 2.5, -3.0), 20.0))
+        self.assertEqual(pov.overhead_point("halion", "1,2.5,-3", 20.0), ((1.0, 2.5, -3.0), 20.0))
 
     def test_the_recorder_always_names_the_height_it_draws_the_marks_for(self):
-        self.assertEqual(pov.overhead_point("lord-marrowgar", None, None), (None, pov.OVERHEAD_HEIGHT))
+        self.assertEqual(pov.overhead_point("halion", None, None), (None, pov.OVERHEAD_HEIGHT))
 
     def test_a_boss_with_a_checked_frame_brings_its_point_and_height(self):
         self.assertEqual(pov.overhead_point("sartharion", None, None), ((3249.0, 528.5, 59.0, 0.0), 55.0))
@@ -362,6 +362,21 @@ class PlaceCamera(unittest.TestCase):
 
         with self.assertRaises(pov.PovError):
             pov.place_camera(call, "Cam", "cmd", lambda: next(clock), lambda _: None)
+
+
+class WatchingSleep(unittest.TestCase):
+    def test_a_long_wait_puts_a_lost_overhead_camera_back_every_few_seconds(self):
+        sent, sleeps = [], []
+        pov.watching_sleep(lambda command: sent.append(command) or "Watching", "Cam", "cmd", sleeps.append)(12.0)
+        self.assertEqual(sleeps, [5.0, 5.0, 2.0])
+        self.assertEqual(sent, [".revive Cam", "cmd"] * 3)
+
+    def test_a_server_that_does_not_answer_does_not_end_the_wait(self):
+        def call(_):
+            raise pov.soap.SoapUnavailable("down")
+        sleeps = []
+        pov.watching_sleep(call, "Cam", "cmd", sleeps.append)(10.0)
+        self.assertEqual(sleeps, [5.0, 5.0])
 
 
 class CaptureCommand(unittest.TestCase):
