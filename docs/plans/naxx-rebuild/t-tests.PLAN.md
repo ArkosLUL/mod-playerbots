@@ -69,8 +69,10 @@ patrol where he has one. Every start but Gluth's is aggro, which sets the boss o
 - **Loatheb** evades 50 yd from his spawn (`C/boss_loatheb.cpp:157`).
 - **Razuvious** has two Obedience Crystals (29912, `spawnMask` 1) at 10 and none at 25, where only priests control the Understudies.
 - **Faerlina at 25:** a mind-controlled Worshipper casts Widow's Embrace and dies of it (`C/boss_faerlina.cpp:146-157`).
-- **Four Horsemen:** credited by spell 59450, so DC's roster gets them from `NaxxramasEvents.cpp` on DungeonEncounter bit 8. The
-  success is their boss state 12.
+- **Four Horsemen:** credited by spell 59450, so DC's roster gets them from `NaxxramasEvents.cpp` on DungeonEncounter bit 8,
+  at 10N and 25N only: the 40-man raid has creatures of its own. The success is their boss state 12.
+- **Trash taken away before the first pull** comes back after an hour (`spawntimesecs` 3600), and a run takes it away once. The
+  runner asks for one pull a run; only a run started by hand with a high `pulls=N` can meet it again.
 - **Sapphiron** arrives 21.5 s after a player comes within 40 yd of object 181356, once per instance; after a wipe he is there.
 - **Kel'Thuzad** attacks within 50 yd (`C/boss_kelthuzad.cpp:267`). Never put Sapphiron into his `preDone`: that shuts his gate
   and starts a minute of dialogue (`M/instance_naxxramas.cpp:666`).
