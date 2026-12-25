@@ -589,14 +589,20 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     raid instances were unloading, 1-2 s apart (their Chronicle logs close then). Inside 223 no gap passed 1.3 s.
   - **The raid progression loop is in** (`4f05c7836`, 2026-12-25, the user's "Yes"): new rounds run
     `build-toc-wt/raid-progression-lane.js`. Its first lane, the Lich King r46, went through without a fault.
-  - Merged and in no build yet: the Lich King r46 (433's 1 to 3 with 10, `c887d5b01`), Sindragosa r38 (432 a and b,
+  - Merged and in no build yet: Yogg-Saron r3 (no Keeper and Freya, `f31924e91`: the area taunts fire, tanks build
+    threat before the raid hits a Guardian, Army of the Dead under his 10%), the Lich King r46 (433's 1 to 3 with 10,
+    `c887d5b01`), Sindragosa r38 (432 a and b,
     `e3194dce7`) and the session "Agent-facing docs audit"'s
     fix for cast targets that already despawned (`cbb0e0175`: every raid's cast, wand and heal target checks). A new
     crash, or bots that stop dodging or healing in window 224, goes to that session.
-  - Running: Yogg-Saron r3 (no Keeper and Freya, on 220's and 222's pulls, the old script), Halion r2 (step `fix`:
-    432 c, the 25H Twilight Realm, needless walks, the lone survivor that kept the wipe from counting).
-  - Next lanes as one gets free: Lady
-    Deathwhisper's second half (2a with 3b and 7, 10), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
+  - Running: Halion r2 (step `fix`: 432 c, the 25H Twilight Realm, needless walks, the lone survivor that kept the
+    wipe from counting), Lady Deathwhisper r25 (step `build`: 431's 10, 3b and 7, and 2a only if its replay on 223's
+    pulls still wins 10 s; phase two is already 219 s, as long as the study promised with 2a).
+  - Bots never cast Challenging Shout or Roar through `CanCastSpell` (it always refuses, `engine/pitfalls.md`). Yogg-Saron
+    is fixed; the same fault is in `FreyaTanks.cpp`, `AlgalonActions.cpp`, `AnubarakActions.cpp`, `HalionAdds.cpp` and
+    `RSMiniboss.cpp`. Halion's goes in after r2; the others wait for the user, as three are done bosses.
+  - For the user: Heroism in the third brain trip with no Keeper when the Brain is over 53% (`yogg-saron.md`, question 1).
+  - Next lanes as one gets free: the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
     Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
