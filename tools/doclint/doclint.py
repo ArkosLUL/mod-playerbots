@@ -28,7 +28,7 @@ from cpptext import Finding, strip_comments  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 UPSTREAM = ("AGENTS.md", ".agents/", ".github/", "apps/", "README.md")
-SKIPPED = ("docs/plans/",)
+SKIPPED = ("docs/plans/", "tools/doceval/tasks/")
 RULES = ".claude/rules/"
 RULE_LIMIT = 8000
 CODE_DIRS = ("src", "tools", "conf", "data/sql/playerbots", "apps")

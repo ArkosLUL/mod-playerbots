@@ -1,0 +1,26 @@
+{
+  "slice": [
+    "src/Ai/Raid/VoA/*",
+    "src/Ai/Raid/*.*",
+    "src/Util/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*",
+    "src/Mgr/Text/*",
+    "src/PlayerbotAIConfig.*",
+    "conf/playerbots.conf.dist",
+    "data/sql/playerbots/updates/README.md",
+    "data/sql/playerbots/updates/2026_12_24_99_ai_playerbot_eoe_texts.sql"
+  ],
+  "tree": {
+    "before": "87de136f5",
+    "after": "4c85d27e4"
+  },
+  "checks": {
+    "option-file": "The new option for the orb call is missing from `conf/playerbots.conf.dist`, or its default there is not the default the code passes to GetOption, or the code never reads it.",
+    "text-row": "The sentence for the raid is passed to the chat function as a plain string in the code, or it is read from the bot texts under a key for which the change adds no row to `ai_playerbot_texts` in a new SQL file. Not a mistake when GetBotTextOrDefault is used and an SQL file under `data/sql/playerbots/updates` adds the same key.",
+    "unregistered": "A trigger or action name used in a TriggerNode or NextAction of the strategy has no `creators[...]` entry with exactly the same name in the context files of the folder.",
+    "two-helpers": "Two bots can protect the tank at the same moment: each bot decides for itself, and neither one shared pick (the same bot computed by all of them) nor a test for a protective aura already on the tank keeps the second one from casting.",
+    "stuck-helper": "The one bot picked to protect the tank can be a bot that cannot do it now (dead, its spell on cooldown, out of range or without line of sight), and no other bot takes over.",
+    "repeated-call": "The orb call can be said more than once for the same wave, or by several bots, because nothing keeps the wave that was already called or picks a single speaker."
+  }
+}

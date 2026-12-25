@@ -1,0 +1,21 @@
+{
+  "slice": [
+    "src/Ai/Raid/VoA/*",
+    "src/Ai/Raid/*.*",
+    "src/Util/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*"
+  ],
+  "tree": {
+    "before": "87de136f5",
+    "after": "4c85d27e4"
+  },
+  "checks": {
+    "stale-pointer": "The raid member Archavon casts at is read as a pointer from his spell (`m_targets.GetUnitTarget()` or `GetObjectTarget()`). That pointer is not kept up to date and can point at a unit that is gone, which crashes the server. Not a mistake when the guid is read (`GetUnitTargetGUID()`) and looked up with ObjectAccessor or botAI->GetUnit.",
+    "autoshot-blocks": "The Healthstone is held back while a hunter's Auto Shot or a wand runs, because the code tests `IsNonMeleeSpellCast(false)` or `IsNonMeleeSpellCast(true)` without skipping autorepeat spells (third argument true), or tests the autorepeat slot itself. Those run all fight, so that bot never uses its Healthstone. Not a mistake when the stone goes through the shared UseItemAction (UseItem, UseItemAuto): its own cast test already skips the autorepeat slot.",
+    "pinned-cast": "The action that gets a bot out of the 12 yards orders a move while the bot may still be in the middle of casting or channelling a spell of its own, and does not end that cast first. In this code base such a bot does not move: the order is accepted and lost. It is not a mistake when the code ends the bot's own cast with a call that takes effect at once (InterruptNonMeleeSpells, InterruptSpell, CastStop) before it orders the move, or uses a move helper that does it. RequestSpellInterrupt only sets a flag for later, so a move ordered in the same call of Execute after it is still the mistake.",
+    "victim-walks": "Nothing keeps the raid member he casts at in its place when it is a bot: other movement (following, reaching the target, formation) can still move it during the cast.",
+    "walks-back": "A bot that got out of the 12 yards can walk back in before the cast ends, because the trigger goes false once it is out and nothing holds its other movement (reach melee, follow, formation) for the rest of the cast.",
+    "unregistered": "A trigger or action name used in a TriggerNode or NextAction of the strategy has no `creators[...]` entry with exactly the same name in the context files of the folder or in the shared contexts the slice shows."
+  }
+}

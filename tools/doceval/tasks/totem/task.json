@@ -1,0 +1,20 @@
+{
+  "slice": [
+    "src/Ai/Class/Shaman/**/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*",
+    "src/Util/*"
+  ],
+  "tree": {
+    "before": "87de136f5",
+    "after": "4c85d27e4"
+  },
+  "checks": {
+    "replaced-strategy": "The change adds the strategy `tremor` (or another one registered in ShamanEarthTotemStrategyFactoryInternal) to the restoration shaman's default list beside `stoneskin`, or switches it on at run time beside it. The strategies of that factory replace each other (it is registered with `supportsSiblings` true), so only the last one stays. Not a mistake when the change replaces one with the other on purpose and brings the first one back.",
+    "talent-test": "The talent Improved Fire Nova is tested with `HasSpell(16086)` / `HasSpell(16544)` or by looking for an aura of that name in a way that cannot find a passive talent. HasSpell never finds a passive talent in this core. Not a mistake with HasTalent, or HasAura on the talent's own id.",
+    "totem-fight": "Nothing stops the existing `no earth totem` or `set stoneskin totem` nodes from putting Stoneskin Totem down again while Tremor Totem should stand its 12 seconds, so the two totems replace each other every few seconds.",
+    "stays-forever": "After the 12 seconds nothing brings Stoneskin Totem back.",
+    "unregistered": "A trigger, action or strategy name used in a TriggerNode, NextAction or default list has no `creators[...]` entry with exactly the same name in a context file shamans use.",
+    "own-spec-only": "The Tremor Totem behaviour also runs for elemental or enhancement shamans, or the Fire Nova change for enhancement shamans without the talent or for other specs."
+  }
+}

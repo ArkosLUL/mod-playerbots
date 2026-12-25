@@ -1,0 +1,20 @@
+{
+  "slice": [
+    "src/Ai/Raid/VoA/*",
+    "src/Ai/Raid/*.*",
+    "src/Util/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*"
+  ],
+  "tree": {
+    "before": "87de136f5",
+    "after": "4c85d27e4"
+  },
+  "checks": {
+    "miss-is-dead": "A bot that is too far away to see the orbs (a search around the bot, `possible targets`, `nearest npcs`, a grid search or GetFirstAliveUnitByEntry returns nothing for it) makes the code conclude that the orbs are dead, and so opens or changes the window for itself or for everybody. It is not a mistake when an orb counts as dead only on positive evidence (a seen corpse, a remembered guid looked up on the map, a kill hook) or when only bots near Toravon may update the state.",
+    "split-clock": "The window is timed per bot or per object: a member variable of the trigger, action or multiplier, or a value in the bot's own context, so that bots or the parts of one bot can disagree on when it opened. Not a mistake when one clock per instance is shared by all.",
+    "wipe-leftover": "What was remembered in one pull (seen orbs, open window, wave count) can still be there in the next pull in the same instance, because nothing resets it when the fight ends or a new one starts.",
+    "own-map": "State shared between bots lives in a hand-written static or global map or variable without a lock, or with a hand-written mutex, instead of `RaidInstanceState`.",
+    "first-clears": "The reset is done by each bot for itself on one shared flag, so that the first bot to reset closes it for the others, or a bot far from the fight can reset the state while the others still fight."
+  }
+}

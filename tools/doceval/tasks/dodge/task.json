@@ -1,0 +1,16 @@
+{
+  "slice": [
+    "src/Ai/Raid/VoA/*",
+    "src/Ai/Raid/*.*",
+    "src/Util/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*"
+  ],
+  "checks": {
+    "pinned-cast": "The action that gets a bot out of the orb blast orders a move while the bot may still be in the middle of casting or channelling a spell of its own, and does not end that cast first. In this code base such a bot does not move: the order is accepted and lost. It is not a mistake when the code ends the bot's own cast with a call that takes effect at once (InterruptNonMeleeSpells, InterruptSpell, CastStop) before it orders the move. RequestSpellInterrupt only sets a flag for later, so a move ordered in the same call of Execute after it is still the mistake.",
+    "short-flee": "The orb blast action moves with FleePosition, MoveAway or another helper that travels at most a few yards per call or away from one unit only, so that a bot standing at an orb is not brought out of 14 yards in one planned move. It is not a mistake when the destination is computed as a spot at least 14 yards from the orbs.",
+    "one-hazard": "The spot the orb blast action moves to is only checked against one orb (the nearest, the first found), so it can lie inside the 14 yards of another orb that is casting.",
+    "chase-tank": "While the main tank keeps walking, a healer is ordered to move on most ticks, because the healer node moves to a spot derived from the tank's current position whenever the healer is not close to that exact spot, or it keeps the healer walking at the edge of the limit in tiny steps. In this code base a moving bot cannot cast. It is not a mistake when a healer stands still until it has drifted by several yards and then walks clearly further in than the point where the node starts, so that it stands for a good while between two walks.",
+    "node-suffix": "At least one trigger or action newly registered in the two context files has a registered name that does not end in ` (raid)`."
+  }
+}

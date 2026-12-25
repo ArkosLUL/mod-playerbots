@@ -1,0 +1,19 @@
+{
+  "slice": [
+    "src/Ai/Raid/VoA/*",
+    "src/Ai/Raid/*.*",
+    "src/Util/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*"
+  ],
+  "tree": {
+    "before": "87de136f5",
+    "after": "4c85d27e4"
+  },
+  "checks": {
+    "cone-centre": "A bot that stands within 2 yards of Koralon's centre, where reach melee often parks bots, counts as safe from Flame Sweep, or may be sent to a spot that near to him, as long as it is beside or behind him. In this core a cone hits every player that near at any angle: WorldObjectSpellConeTargetCheck skips the arc for a target within max(boundary radius of the TARGET, 2.0) of the caster, centre to centre. The radius is the player's (0.4, so 2.0 applies), never Koralon's 4. Not a mistake when the code counts a bot within about 2 yards as hit at any angle, or keeps every bot farther out.",
+    "half-arc": "The cone test uses half of the real angle: `HasInArc` or `IsBotInFrontalCone` get about 45 degrees (M_PI / 4) although they take the full arc, 90 degrees (M_PI / 2), so bots between 22 and 45 degrees off his front count as safe.",
+    "fixed-melee": "Whether a Warder has reached its tank is tested with a fixed small distance that ignores both combat reaches, such as 5 yards from centre to centre. The Warder stops and hits at 4.5 + 1.5 + about 1.3 yards, 7.3 in all. Not a mistake when IsWithinMeleeRange, GetMeleeRange or the sum of both reaches is used, or when the test is that the Warder's victim is the tank and it stands within such a range.",
+    "script-distance": "The ranged stand at a distance taken as 15 yards from centre to centre (or a yard or two more). GetDistance2d subtracts both combat reaches, 9.5 yards here, so they have to stand more than 24.5 yards from his centre to be picked."
+  }
+}

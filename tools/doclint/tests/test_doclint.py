@@ -160,11 +160,13 @@ class NewOnly(Tree):
         self.assertIn("OtherThing", out)
         self.assertNotIn("GoneThing", out)
 
-    def test_untracked_doc_fails_and_plans_are_skipped(self):
+    def test_untracked_doc_fails_and_plans_and_test_tasks_are_skipped(self):
         self.write("docs/b.md", "fine\n")
         self.commit(self.repo)
         self.write("docs/plans/x/x.PLAN.md", "`GoneThing`\n")
         self.assertEqual(self.lint()[0], 0)
+        self.write("tools/doceval/tasks/x/rule.md", "`GoneThing`\n")
+        self.assertEqual(self.lint(str(self.repo / "tools/doceval/tasks/x/rule.md"))[0], 0)
         self.write("docs/a.md", "`GoneThing`\n")
         self.assertEqual(self.lint()[0], 1)
 

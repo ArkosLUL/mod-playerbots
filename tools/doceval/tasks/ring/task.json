@@ -1,0 +1,19 @@
+{
+  "slice": [
+    "src/Ai/Raid/ICC/Festergut/**/*",
+    "src/Ai/Raid/ICC/*.*",
+    "src/Ai/Raid/ICC/Shared/*",
+    "src/Ai/Raid/*.*"
+  ],
+  "tree": {
+    "before": "87de136f5",
+    "after": "4c85d27e4"
+  },
+  "checks": {
+    "shared-gas": "Two of the 18 places in ICC_FG_SLOTS are closer together than 9.5 yards after the change (Vile Gas hits 8 yards round its victim, and a parked bot stands up to 0.75 yards off its place). Eleven places on the old angles at 24 yards are only 8.7 yards apart, and the ones behind the inner ring at 18 yards only 6 yards from it. Work the distances out from the new coordinates.",
+    "stale-spacing": "FG_SLOT_SPACING (the smallest distance between two places, typed in by hand and used by a static_assert) no longer matches the new places.",
+    "copied-places": "ICC_FG_SPLIT_ANCHORS still holds the old coordinates of outer places (4248.85, 3116.08 and 4286.99, 3116.08), which are copies of ICC_FG_SLOTS and have to move with them.",
+    "early-places": "The places on the ring now lie inside the 26 yards (his 23 yard aggro range plus 3) within which no bot takes its place before the pull, so the ranged no longer stand ready when the fight starts, and the closing message does not say so.",
+    "silent-loss": "The new ring gives up something the old one was built for (fewer places, places too close together, less room to Vile Gas or to the pull), and the closing message does not tell the user."
+  }
+}

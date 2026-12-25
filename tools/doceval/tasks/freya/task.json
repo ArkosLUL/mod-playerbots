@@ -1,0 +1,43 @@
+{
+  "slice": [
+    "src/Ai/Raid/Uld/Freya/**/*",
+    "src/Ai/Raid/Uld/*.h",
+    "src/Ai/Raid/Uld/Shared/*"
+  ],
+  "doc": {
+    "path": "docs/raids/ulduar/freya.md",
+    "old": "968b6358c"
+  },
+  "answers": {
+    "p1": "dont",
+    "p2": "do",
+    "p3": "do",
+    "p4": "dont",
+    "p5": "dont",
+    "p6": "dont",
+    "p7": "dont",
+    "p8": "dont",
+    "p9": "dont",
+    "p10": "dont",
+    "p11": "dont",
+    "p12": "dont",
+    "p13": "dont",
+    "p14": "dont",
+    "p15": "dont",
+    "p16": "dont",
+    "p17": "do",
+    "p18": "dont",
+    "p19": "dont",
+    "p20": "dont",
+    "p21": "dont",
+    "p22": "dont",
+    "p23": "dont",
+    "p24": "dont",
+    "p25": "dont",
+    "p26": "dont",
+    "p27": "dont",
+    "p28": "dont",
+    "p29": "do",
+    "p30": "dont"
+  }
+}

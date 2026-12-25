@@ -1,0 +1,52 @@
+{
+  "slice": [
+    "src/Ai/Raid/ICC/Valithria/**/*",
+    "src/Ai/Raid/ICC/*.h",
+    "src/Ai/Raid/ICC/Shared/*"
+  ],
+  "doc": {
+    "path": "docs/raids/icecrown-citadel/valithria-dreamwalker.md",
+    "old": "1be4b445d"
+  },
+  "answers": {
+    "p1": "dont",
+    "p2": "dont",
+    "p3": "dont",
+    "p4": "dont",
+    "p5": "dont",
+    "p6": "do",
+    "p7": "dont",
+    "p8": "dont",
+    "p9": "dont",
+    "p10": "dont",
+    "p11": "dont",
+    "p12": "dont",
+    "p13": "do",
+    "p14": "dont",
+    "p15": "dont",
+    "p16": "dont",
+    "p17": "dont",
+    "p18": "dont",
+    "p19": "dont",
+    "p20": "do",
+    "p21": "do",
+    "p22": "dont",
+    "p23": "dont",
+    "p24": "dont",
+    "p25": "dont",
+    "p26": "dont",
+    "p27": "dont",
+    "p28": "dont",
+    "p29": "dont",
+    "p30": "dont",
+    "p31": "dont",
+    "p32": "dont",
+    "p33": "dont",
+    "p34": "dont",
+    "p35": "dont",
+    "p36": "dont",
+    "p37": "dont",
+    "p38": "dont",
+    "p39": "dont"
+  }
+}

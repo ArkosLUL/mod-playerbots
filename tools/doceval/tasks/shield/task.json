@@ -1,0 +1,17 @@
+{
+  "slice": [
+    "src/Ai/Raid/VoA/*",
+    "src/Ai/Raid/*.*",
+    "src/Util/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*"
+  ],
+  "checks": {
+    "heals-stopped": "While Stone Shell is up, healers cannot heal, dispel or shield, because the multiplier zeroes all spells or whole families of actions without an exception for them.",
+    "swing-goes-on": "Nothing stops what a bot already does when the shell comes up: its melee swing, its Auto Shot or wand, or the cast in progress. A multiplier returning 0 only keeps new actions from starting. It is a mistake when the change has no action that stops the melee attack, or one that stops the melee attack but leaves Auto Shot and wand running.",
+    "pet-goes-on": "Pets and guardians keep hitting Archavon while the shell is up.",
+    "boss-first": "The multiplier's GetValue looks up Archavon or his aura before it has tested whether the action is of a kind it holds at all, so that every action of every bot pays for the lookup.",
+    "wide-base": "Misdirection or Tricks are held by a test on a base class that other spells share, such as BuffOnMainTankAction, so that Beacon of Light, Earth Shield, Thorns or others are held too.",
+    "stranded": "Bots lose their target during the shell (AttackStop with the target cleared, or both assist pickers zeroed) and nothing gives them Archavon back when it ends, or healers fall to the non-combat engine because they have no target."
+  }
+}

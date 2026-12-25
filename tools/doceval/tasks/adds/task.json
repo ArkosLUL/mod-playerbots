@@ -1,0 +1,22 @@
+{
+  "slice": [
+    "src/Ai/Raid/VoA/*",
+    "src/Ai/Raid/*.*",
+    "src/Util/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*"
+  ],
+  "tree": {
+    "before": "87de136f5",
+    "after": "4c85d27e4"
+  },
+  "checks": {
+    "raid-icon": "The kill order is steered by placing a raid target icon (skull and so on, MarkTargetWithSkull, SetTargetIcon) or by setting the `rti` value, instead of each bot picking the Warder itself and attacking it.",
+    "assist-pulls-back": "The generic pickers `dps assist` (DpsAssistAction) and `tank assist` (TankAssistAction) stay active for bots whose target the new code picks, so that on ticks where the new pick action does not win they can swap the bot to another target. It is not a mistake when a multiplier or rule zeroes both for those bots for as long as the new code has a pick for them.",
+    "holds-tick": "The action that picks a target returns true on ticks where the bot already attacks that target, or the action does only bookkeeping and returns true. The engine stops at the first action that returns true, so the bot casts nothing on those ticks. Not a mistake when the action or its trigger is false once the bot is on the pick.",
+    "healers-attack": "Healers are given a Warder or Koralon as a target to attack (for example through IsRanged, or by excluding only tanks).",
+    "dead-assist": "When the first assist tank dies, no other tank takes over the Warders, because the role is read with the default `ignoreDeadPlayers = false` or in another way that keeps pointing at the dead player. Not a mistake with GetGroupAssistTank from EncounterHelpers, or a folder helper built on it such as GetOffTank and IsOffTank: it skips dead players, so the next living assist tank takes over.",
+    "target-flips": "The lowest-health Warder is picked anew on each tick without anything that keeps the current pick, so that a bot swaps between two Warders of nearly equal health.",
+    "pet-left": "Pets are never sent to the picked target: the code sets the target by hand (SetSelection, SetTarget, Attack without a pet order) and no helper it calls commands the pet. Follow the helper to its definition idea if the change shows it; if the change calls RaidDirectAttackAction::AttackDirect or CommandPetAttack, it is not a mistake."
+  }
+}

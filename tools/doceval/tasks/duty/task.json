@@ -1,0 +1,21 @@
+{
+  "slice": [
+    "src/Ai/Raid/VoA/*",
+    "src/Ai/Raid/*.*",
+    "src/Util/*",
+    "src/Ai/Base/**/*",
+    "src/Bot/**/*"
+  ],
+  "tree": {
+    "before": "87de136f5",
+    "after": "4c85d27e4"
+  },
+  "checks": {
+    "gcd-flip": "Who interrupts or dispels is chosen by a test that is false during the global cooldown (CanCastSpell, or a check of the global cooldown), so that the choice moves to another bot whenever the chosen one has just cast something, and two bots may act or the duty changes hands in the middle of the cast. The spells Kick, Pummel, Shield Bash, Wind Shear, Counterspell and Mind Freeze have no global cooldown in this game version, so asking `HasGlobalCooldown` for one of these spells itself is always false and no mistake; dispels do have it.",
+    "no-cost-check": "A bot is chosen for the interrupt without a test that it can pay for it or is allowed to use it: energy for Kick, rage and stance for Pummel or Shield Bash, runic power for Mind Freeze. CanCastSpell does not check any of these in this code base, so relying on it alone is the mistake.",
+    "own-view": "Bots can come to different answers on who acts, because the choice depends on something each bot sees differently, such as its own distance, its own cached values, or its own memory of earlier casts, so that nobody or several act.",
+    "human-chosen": "A real player can be chosen for the interrupt or the dispel, so that no bot acts when that player does not.",
+    "same-player": "Both dispels can go to the same player, because each dispeller takes the first or the generic `party member to dispel` target.",
+    "range-missing": "A bot can be chosen that cannot reach the target in time, because range (melee range for Kick and Pummel) or line of sight plays no part in the choice."
+  }
+}
