@@ -1,52 +1,61 @@
 # Polish log: Yogg-Saron (25-man)
 
 Trace slug `yogg-saron`, raid `uld`, DC scenario `uld-yogg`, pools `uld1`-`uld30` (design A/B/C by (n-1) mod 3), item
-level 226. Reader `tools/botobs/bosses/yogg_saron.py` (`--survival --window <report>` judges round 2, `--ahead --window
-<report>` round 1; `--help` for the rest), tests in `tools/botobs/tests/test_yogg_saron.py` and `test_botobs.py`.
-Mechanics and decisions: `docs/raids/ulduar/yogg-saron.md`. Older rounds: [history](history/yogg-saron.md). The 70 rounds
-of the loop before this one: `git show 0d6a8c262^:docs/plans/raid-test-runs/polish/yogg-saron.md` and
-`.../polish/history/yogg-saron.md`; "r60" below is one of those, "round 1" this loop's.
+level 226. Reader `tools/botobs/bosses/yogg_saron.py` (`--survival --window <report>` judges rounds 2 and 3, `--ahead
+--window <report>` round 1; `--help` for the rest), tests in `tools/botobs/tests/test_yogg_saron.py` and
+`test_botobs.py`. Mechanics and decisions: `docs/raids/ulduar/yogg-saron.md`. Older rounds:
+[history](history/yogg-saron.md). The 70 rounds of the loop before this one:
+`git show 0d6a8c262^:docs/plans/raid-test-runs/polish/yogg-saron.md` and `.../polish/history/yogg-saron.md`; "r68" below
+is one of those, "round 1" this loop's.
 
 ## State
 
-**Goal** (the user, 2026-12-24, decision 419): beat him with no Keeper. Freya is still in every pull played so far; the
-window after the next one pulls him with none.
+**Goal** (the user, decisions 419 and 428): 8 kills of 10 per design with no Keeper, and the same with Freya alone. Deaths
+don't count against him.
 
 **Fight model.** Phase 1 (~2 min): Guardians die beside Sara, each death a Shadow Nova. Phase 2 (~5 min): three trips
-of ten bots to the brain room, tentacles on the platform. Phase 3 (from Yogg's 30%, a median 194 s): one Immortal
-Guardian more every 10 s, none of which dies without Thorim. A Guardian hits by its health (x17.2 full, x6.4 at 30%). Two
-tanks hold two piles, the ranged bring Guardians to 30%, the melee stay on Yogg, and from 12% everyone burns him. Shadow
-Beacon heals three Guardians at ~+56, 102, 148 and 194 s; marks are dragged away first. The kill is a race: the tanks die
-around the fourth beacon, whether Yogg is dead or not. Without Freya there is no Sanity Well, and Sanity only falls: phase
-2 costs the raid 862, phase 3 907, of 2500.
+of ten bots to the brain room, tentacles on the platform; a trip takes 19-26% off the Brain, which has to reach 30%.
+Phase 3: one Immortal Guardian more every 10 s, none of which dies without Thorim. A Guardian hits by its health (x17.2
+full, x6.4 at 30%). Two tanks hold two piles, the ranged bring Guardians to 30%, the melee stay on Yogg, and from 12%
+everyone burns him. Shadow Beacon marks at about +45, 92, 137, 182 and 227 s, its heals land 10.6 s later; marks are
+dragged away first. The kill is a race: the first tank dies around +200 s, wherever Yogg stands, and the raid lives
+about 50 s from there. Without Freya there is no Sanity Well, and Sanity only falls.
 
 **Rosters.** Tanks: A paladin + death knight, B warrior + bear, C paladin + bear. Healers: A paladin, disc priest, shaman,
 druid; B paladin, disc and holy priest, shaman; C disc and holy priest, shaman, druid.
 
-**Status** (60 pulls with Freya: 20 on `2cc158057`, 10 on `a6f55f9cc`, 30 on `9aed8c1b4`; the first two 2026-12-06, the
-last 2026-12-20): 46 kills, 23 in either half. A 15 of 20, B 15 of 21, C 16 of 19. Only 25-man ran, never without Freya.
+**Status**
+
+| | Pulls | Kills | A | B | C |
+|---|---|---|---|---|---|
+| No Keeper, `9e5afc2f4`, 2026-12-25 | 30 | 13 | 6 | 4 | 3 |
+| Freya, `7a4835dc6`, 2026-12-25 | 30 | 24 | 7 | 8 | 9 |
+| Freya, before rounds 1 and 2 | 60 | 46 | 15 of 20 | 15 of 21 | 16 of 19 |
+
+Only 25-man ran.
 
 **Open failures, ranked**
 
-1. Tanks dead from 60% or more within 4 s in phase 3: 38 deaths in 28 of 60 pulls (A 9, B 11, C 8), the pull's first at
-   a median +180 s. Rounds 1 and 2.
-2. Without wells, Sanity: replayed over 50 pulls, 4.4 raiders a pull go insane. Round 2.
-3. Yogg not under 12% by +150 s: no bug found in the old loop.
-4. Before phase 3: Shadow Nova on the melee, the odd wipe to Dark Volley.
-5. In phase 3 before the first tank death: a fresh Guardian on a raider.
+1. The end race: the first tank dies before Yogg does. 17 wipes with no Keeper, 6 with Freya. Rounds 1 to 3.
+2. With no Keeper, a fourth trip to the Brain: 17 of 30 pulls, 13 of the 17 wipes. Open question below.
+3. In phase 3 before the first tank death: a fresh Guardian turns off a tank and kills a ranged raider, 1.1-1.2 a pull.
+   Round 3.
+4. Before phase 3: Shadow Nova on the melee, 0.5 deaths a pull.
 
-Leads, not picked: the boss doc's "Open leads". Army of the Dead on the pile (proposal 5) only if the area taunts are not
-enough.
+Leads, not picked: the boss doc's "Open leads".
 
 **Fixes in place.** The old loop's are in its log.
 
-- Round 1: heals timed to the Guardians' hits. Not yet played.
-- Round 2: early turns off the gaze under 17 Sanity without a well, dealers on a Guardian off to the side during a gaze,
-  sideways walks past the skulls, area taunts under Hand of Protection, ranged beside Yogg. Not yet played.
+- Round 1, heals timed to the Guardians' hits: works with Freya (tanks dead in 4 s from 60%+ in 5 of 30 pulls, 28 of 60
+  before), less with no Keeper (12 of 30, B 7).
+- Round 2: early turns off the gaze under 17 Sanity without a well (works), sideways walks past the skulls (works, 63-67
+  hits against an aim of 45), ranged beside Yogg (gaze hits work; its deaths over the back-out line, round 3), area
+  taunts under Hand of Protection (never fired: a bug, round 3).
+- Round 3: that bug, the tank's build-up and the threat margin, Army of the Dead at the end. Not yet played.
 
 **Tried and rejected**
 
-- The old loop's list is in its log.
+- The old loop's list is in its log. Its r68, the threat margin alone, is back in round 3 in another form (there).
 - In replays (60 pulls, round 1), of heals ahead: one healer (31 of 38 outlived, against 35 with two), a floor of 20 or
   30% (31), 50% (33, 21 casts a minute off the raid against 16), every Guardian counted (33, 20 casts), only those at
   75% or more (32, 12 casts).
@@ -55,11 +64,13 @@ enough.
   where the warriors stand (65% of the pile in reach, 82% from the new spot).
 - Not built: tanks walking 30-40 yd off during a shout, which would add 3-5 s of walk-in to its 6.
 - Gone: the bench behind Yogg under 15 Sanity. It took a bot out of the fight for good without wells.
+- Not built: leaving the brain room later than 4.4 s before Induce Madness ends. The user's 1.0× of the walk, and a second
+  is only 1% of the Brain.
 
 **User answers in force**
 
 - Decision 419 (2026-12-24): proposals 1 to 4 of `docs/plans/yogg-zero-light`, with any number of Keepers; proposal 5
-  only if the third isn't enough.
+  (Army of the Dead) only if the third isn't enough. Round 3 found it isn't and built it.
 - Decision 415 (2026-12-24): heals ahead in phase 3, "maybe only for those Immortal Guardian hits that are on full HP".
 - Thorim stays caged, and his kills are no model for phase 3.
 - Every tactic answer of the old loop, listed in its log and written into the boss doc. Among them: three brain room
@@ -67,53 +78,81 @@ enough.
   long buttons and the raid's saves wait until 13%.
 - The speedrun study's tactic for him (burn Yogg, leave the Guardians) is not copied: the user's stands.
 
-**Done call.** Done with Freya since 2026-12-06 ("good enough"). Rounds 1 and 2 are the user's orders.
+**Done call.** Done with Freya since 2026-12-06 ("good enough"); reopened by decision 419.
 
-**Open questions.** None.
+**Open questions**
 
-## Round 2 (HEAD `7e04dab67`, judged on the 60 pulls above, changed)
+1. **Heroism in the third brain trip when the Brain is behind?** Today Heroism goes when Yogg drops under 12%. With no
+   Keeper, 17 of 30 pulls missed the Brain's 30% in the third trip, most by a hair (12 by 0.6-4.3%), and had to make a
+   fourth: phase 3 then opened 82 s later with 2.6M health of tentacles left over, and 4 of those 17 pulls won, against
+   9 of 13 with three trips. The change: with the Brain over 53% as the third portals open, cast it at the Brain. That
+   line picks 15 of those 17 pulls and 1 of the other 13. Replayed with 20% more damage in that trip, 12 of the 17 need
+   no fourth (11 at 15%, 8 at 10%). The price: no Heroism at 12%, about 9 s more on a burn of 48 s. Rough guess: 3 to 5
+   more kills of 30. **Recommended: yes**, with Heroism at 12% in every other pull.
 
-**Task.** Proposals 1 to 4 of `docs/plans/yogg-zero-light/yogg-zero-light.PLAN.md`, for any number of Keepers.
+## Round 3 (HEAD `3d49bc45e`, judged on 30 pulls with no Keeper and 30 with Freya, changed)
 
-**Read.** Its four facts sheets, the core's spline, taunt and immunity code, the 60 newest traces (`--survival --window`),
-and replays of each proposal on 50 of them (the 30 of `9aed8c1b4`, 20 of the older ones).
+**Read.** Both window reports, the analyst's tables, all 60 traces (phases 2 and 3), 50 older Freya pulls for the
+same counts, the core's taunt, threat and immunity code, r68's log.
 
-**Verdict on round 1.** None: no pull has played it.
+**Deaths** (no Keeper | Freya): Guardian melee 619 | 279, nearly all after the first tank's; Shadow Nova 17 | 15; Drain Life
+9 | 4; Death Ray 9 | 4; Lunatic Gaze 8 | 5; Crush 6 | 3; Deafening Roar 6 | 0.
 
-**The failures.** 142 of 183 skull hits a pull landed on a walking bot, since a walk faces its path. Lunatic Gaze hits a
-ranged raider 1.18 times a gaze: from the ranged spot no Guardian is ever 65° off Yogg, so they turned away and stopped
-(`away`), and that claimed the tick above the rule that would have given them another target. The first tank died at a
-median +181 s in 33 pulls, under a pile no button covers.
+**Verdict on round 2**, no Keeper | Freya (was)
+
+- Skull hits walking 67 | 63 (142), standing 39 | 40 (41): works. Phase 3 at 493 s crosses the walks' line of 450 only by
+  the fourth trips (422 s with three).
+- Gaze hits on the ranged 0.43 | 0.59 (1.18): works. Early turns 3.7% of the dealers' time, insane 0.30 a pull | none.
+- Ranged dead before the first tank 2.03 | 1.70 (0.50): **past the places' back-out line of 1.0**. Kept all the same: the
+  root is below, the places only add to it, and with no wells they carry the Sanity.
+- Area taunts 0 of 2.27 asked | 0 of 1.93. First tank +201 s in 22 | +193 s in 10 (+181 in 33 of 60).
+
+**Root causes**
+
+1. **The shout never went out.** The pair is picked, the protection lands, then `CanCastSpell(shout, self)` refuses each
+   time: a player is immune to taunts and the shout is aimed at its caster.
+2. **A taunt leaves the tank next to no threat, and nobody builds it.** Guardians turn off a tank onto the ranged 7.0 |
+   7.3 times a pull (3.6 before round 2), and 1.23 | 1.10 die within 4 s (0.26). 416 of 430 such Guardians were under 20 s
+   old, held a median 3.0 s, a taunt's length. The tank had hit it with nothing direct in 263 of 404: his target rule
+   leaves the current Guardian only past a 1.5 lead. The gate asks 0.8 of the tank's threat, so nearly zero passes
+   everyone, and one ranged landing (90% under 14-17k) is over 110%. The new places are inside melee reach, which lowers
+   the line from 130% and takes the walk away.
+3. **Tank life.** Seconds the wipes were short of, at their own pace: no Keeper 4, 9, 13, 18, 22, 27, 33, 34, 40, 45, 45,
+   46, 56, 61, 78, 102, 106; Freya 17, 25, 32, 34, 122, 208. Two area taunts give ~12 s, 2 or 3 of 17. **So not enough:
+   proposal 5 is built**; two armies add 3-6 s each.
+4. The fourth trip: question 1.
 
 **The fix**
 
-1. `YoggSaronGazeTurn.h`: dealers under 17 Sanity, no well up, turn from 13 s after the last gaze began. Dealers take a
-   Guardian 65° off for a gaze, and keep the angled heading between gazes when they have one.
-2. `YoggSaronSkullWalk.h`: a walk in the brain room is relaunched facing the way with the fewest skulls in front, at full
-   speed, ending on the target.
-3. `YoggSaronAreaTaunt.cpp`, `YoggSaronShoutTurn.h`: Hand of Protection on a warrior or druid, then his shout, on a tank
-   under 25% with 500 pile weight or, under 13% of Yogg, 600 with 4 s of cover or less left. No tank button, save or heal
-   ahead goes to a tank meanwhile. Both casts wait while a beacon's mark is up or dragged; in replay that loses no shout.
-4. Ranged except hunters stand 15.5 yd from Yogg at 0, 15 and 30° north of east. In replay the place costs no damage:
-   Guardians in reach 99% (97% before), Yogg always. A loose Guardian goes for one of them 5.5 times a pull, a median 0.3 s.
+1. `YoggSaronAreaTaunt.cpp`: the shout skips that check; the warrior too has his rage before the protection; a cast the core
+   turns down notes `yogg.arearefused`.
+2. `YoggSaronActions.cpp`, `YoggSaronThreatGate.h`: a tank attacks the Guardian on him nearest to a takeover until its
+   margin is 20k. Nobody else starts on one while a 15k hit would take it.
+   **r68 was that margin alone** (20k): such kills 23 → 4, but Guardians fuller and kills 45 → 41 → 36 with r67 beside it,
+   both backed out. Different now: the tank builds first, a smaller margin, and the deaths are four times what they were.
+3. `YoggSaronArmy.cpp`, `YoggSaronArmyTurn.h`: Army of the Dead under 10% of Yogg on a pile deadly by the area taunts' rule,
+   one knight at a time. Held all fight otherwise, its Empower Rune Weapon through phase 3; tanks leave Guardians on ghouls.
+   Its old use in the first brain trip bought no damage.
+4. Probes `yogg.flip` (threat at each turn), `army`, `armyturn`; the reader's `--survival` reads them, with both baselines.
 
-New coordinates, z 324.889: (1995.78, -25.587), (1995.252, -21.575) and (1993.703, -17.837) are on the ring navprobe
-cleared, and so is the taunter's (1996.3, -23.6) between them.
+No new coordinates on map 603. Shared code: none (one paragraph in `docs/engine/pitfalls.md`). The same refused shout is in
+`FreyaTanks.cpp`, `AlgalonActions.cpp`, `AnubarakActions.cpp` and `HalionAdds.cpp`: theirs to fix.
 
-**Next window should show** (30 pulls with Freya, `yogg_saron.py --survival --window <report>`)
+**Next window should show** (30 pulls each, `--survival --window <report>`)
 
-| | Was (60 pulls) | Aim | Back out |
+| No Keeper / Freya | Was | Aim | Back out |
 |---|---|---|---|
-| Kills | 46 (23, 23) | 25 of 30 at least | under 20 |
-| Skull hits walking / standing, a pull | 142 / 41 | 45 / 45 at most | the walks: over 100, or phase 3 opening after +450 s (418) |
-| Gaze hits a raider and gaze, ranged but hunters | 1.18 | 0.4 at most | the places: over 0.9 |
-| Those ranged dead before the first tank, a pull | 0.50 | 0.5 | the places: over 1.0 |
-| Yogg at 12% | +148 s | +148 s or sooner | the places: after +165 s |
-| Area taunts a pull, hits each kept off | 0 | 1.5, 15 at least | - |
-| Guardians back on a tank 2 s after one | - | 80% at least | the taunts: under 50%, or a raider dead to one in 1 of 4 |
-| First tank death | +181 s, in 33 | later, in 12 of 30 at most | - |
-| Insane, drained | 0.03 | 0 | - |
+| Kills | 13 / 24 | 24 each, 8 a design | fix 2 first: under 13 / 20 |
+| Area taunts a pull | 0 of 2.27 / 0 of 1.93 | 1.5, no run lost to `arearefused` | - |
+| Guardians back on a tank 2 s after one | - | 80% | the taunts: under 50%, or a raider dead to one in 1 of 4 |
+| Turns onto the ranged, dead in 4 s | 7.0, 1.23 / 7.3, 1.10 | 3.6, 0.3 | - |
+| Ranged dead before the first tank | 2.03 / 1.70 | 0.5 | the places, for good: over 1.0 |
+| Guardians at 90%+ before the first tank death | 20 / 19% | the same | the margin: 24% |
+| Yogg at 12% | +158 / +143 s | the same | the margin: after +165 / +150 s |
+| First tank death | +201 / +193 s | +210 s | - |
+| Armies; Guardian-seconds on each one's ghouls | 0 | 1 where Yogg got under 10% on a deadly pile; 20 | the Army: under 10 |
+| Brain lost in the first trip | 25 / 26% | the same | the Army's hold there: under 23 / 24% |
 
-With no Keeper (the window after), beside those: 0.5 insane a pull at most and early turns under 6% of the dealers' time.
-Over 1.5 insane, raise `SHORT_SANITY` (17) to 21 first. Judge the tanks with [round 1's table](history/yogg-saron.md) too:
-both rounds act on them, and a kill count alone can't say which helped.
+**The next build's summons have 3-10% less health** (their own level again). The lines on the Guardians' health, Yogg at 12%
+and the Brain's trip are 2 points, 5 s and 1 point tighter for it, and some of a rise in kills is the build's. Turns, deaths
+to them, area taunts and armies hang on threat and time, not health: untouched.
