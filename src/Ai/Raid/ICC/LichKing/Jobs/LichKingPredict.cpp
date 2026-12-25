@@ -108,7 +108,7 @@ bool RunsOnly(Player* healer)
 bool IsDying(Player* member)
 {
     uint32 const under = IsLkInfested(member) ? sPlayerbotAIConfig.LowHealth : sPlayerbotAIConfig.CriticalHealth;
-    return member->GetHealthPct() < under && !member->GetVehicle() && !IsLkTankPlayer(member);
+    return member->GetHealthPct() < under && !IsTakenAway(member) && !IsLkTankPlayer(member);
 }
 }
 

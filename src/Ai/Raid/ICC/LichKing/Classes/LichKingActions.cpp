@@ -180,6 +180,13 @@ bool IccLichKingGhoulPickupAction::Execute(Event /*event*/)
                        : botAI->CastSpell(duty.spell, target);
 }
 
+bool IccLichKingSpiritThrowAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Unit* spirit = GetLkSpiritThrow(botAI, spellId);
+    return spirit && botAI->CastSpell(spellId, spirit);
+}
+
 bool IccLichKingPlagueCureAction::Execute(Event /*event*/)
 {
     uint32 spellId = 0;

@@ -68,6 +68,12 @@ bool IccLichKingGhoulPickupTrigger::IsActive()
     return GetLkPickup(botAI, duty, target);
 }
 
+bool IccLichKingSpiritThrowTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    return GetLkSpiritThrow(botAI, spellId) != nullptr;
+}
+
 bool IccLichKingPlagueCureTrigger::IsActive()
 {
     uint32 spellId = 0;

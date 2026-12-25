@@ -106,6 +106,22 @@ constexpr PickupRule PICKUP_RULES[] = {
     {CLASS_DRUID, "faerie", "faerie fire (feral)", PickupAim::Unit, 30.0f},
 };
 
+struct SpiritThrow
+{
+    uint8 cls;
+    char const* spell;
+};
+
+constexpr SpiritThrow SPIRIT_THROWS[] = {
+    {CLASS_WARRIOR, "heroic throw"},
+    {CLASS_PALADIN, "judgement of light"},
+    {CLASS_PALADIN, "judgement of wisdom"},
+    {CLASS_PALADIN, "avenger's shield"},
+    {CLASS_DEATH_KNIGHT, "icy touch"},
+    {CLASS_DEATH_KNIGHT, "death coil"},
+    {CLASS_DRUID, "faerie fire (feral)"},
+};
+
 int32 MsAfter(uint32 from, uint32 to) { return static_cast<int32>(to - from); }
 
 bool IsFighting(IccLichKingPhaseId phase)
@@ -512,7 +528,7 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
             elect(ghoulTank, "add", nearest->guid, false);
     }
 
-    Player* addTank = st.phase == IccLichKingPhaseId::One ? freeTank : two || work.alive ? nullptr : leftoverTank;
+    Player* addTank = st.phase == IccLichKingPhaseId::One ? freeTank : nullptr;
     if (addTank)
     {
         AddInfo const* nearest = nullptr;
@@ -970,6 +986,46 @@ bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target)
         return false;
 
     return botAI->CanCastSpell(duty.spell, target);
+}
+
+Unit* GetLkSpiritThrow(PlayerbotAI* botAI, uint32& spellId)
+{
+    spellId = 0;
+    LkState const* st = LiveStateOf(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || st->spirits.empty() || !IsLkDutyBot(bot) || !IsLkTankPlayer(bot) || UnableToAct(bot))
+        return nullptr;
+
+    ObjectGuid const own = bot->GetGUID();
+    Creature* target = nullptr;
+    for (SpiritInfo const& spirit : st->spirits)
+    {
+        auto const itr = st->spiritTank.find(spirit.guid);
+        if (spirit.passive || spirit.settled || itr == st->spiritTank.end() || itr->second != own ||
+            (spirit.victim != own && spirit.hates != own))
+            continue;
+
+        Creature* unit = CreatureOf(bot, spirit.guid);
+        if (unit && unit->IsAlive() && !bot->IsWithinMeleeRange(unit) && bot->IsValidAttackTarget(unit) &&
+            (!target || bot->GetExactDist2d(unit) < bot->GetExactDist2d(target)))
+            target = unit;
+    }
+
+    if (!target)
+        return nullptr;
+
+    for (SpiritThrow const& rule : SPIRIT_THROWS)
+    {
+        uint32 const id = rule.cls == bot->getClass() ? SpellIdOf(botAI, rule.spell) : 0;
+        SpellInfo const* info = KnownReady(bot, id);
+        if (info && RunesReady(bot, info) && botAI->CanCastSpell(id, target))
+        {
+            spellId = id;
+            return target;
+        }
+    }
+
+    return nullptr;
 }
 
 bool IsLkPickupSpellHeld(PlayerbotAI* botAI)

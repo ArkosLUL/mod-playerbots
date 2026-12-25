@@ -50,8 +50,7 @@ constexpr float QUAKE_FROM = 40.0f;
 constexpr float QUAKE_TO = 38.0f;
 constexpr float QUAKE_FLOOR = 44.0f;
 constexpr uint32 QUAKE_STAY_MS = 3000;
-constexpr float SPHERE_SHOOT = 25.0f;
-constexpr float SPHERE_WAIT = 12.0f;
+constexpr float SPHERE_STOP = 25.0f;
 constexpr float SPIRIT_NEAR_HIM = 12.0f;
 constexpr float SPIRIT_BEHIND = 3.0f;
 constexpr float BOUNDARY_ENTER = 3.0f;
@@ -238,12 +237,11 @@ uint32 WinterLandsInMs(Creature* boss)
 
 bool SphereStops(LkState const& st, Player* bot, uint32 now)
 {
-    if (!WalksIn(st, now) || IsLkTankPlayer(bot) || bot->GetExactDist2d(LK_CENTER) > QUAKE_FROM)
+    if (!WalksIn(st, now) || IsLkTankPlayer(bot) || bot->GetExactDist2d(LK_CENTER) > QUAKE_FLOOR)
         return false;
 
-    float const range = IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot) ? SPHERE_SHOOT : SPHERE_WAIT;
     return std::any_of(st.spheres.begin(), st.spheres.end(), [&](SphereInfo const& sphere)
-                       { return sphere.inCombat && bot->GetExactDist2d(sphere.pos) <= range; });
+                       { return sphere.inCombat && bot->GetExactDist2d(sphere.pos) <= SPHERE_STOP; });
 }
 
 void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now)

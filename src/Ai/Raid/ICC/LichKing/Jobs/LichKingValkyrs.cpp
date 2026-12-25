@@ -43,9 +43,8 @@ constexpr uint32 CONTROL_FLIGHT_MS = 1000;
 constexpr float RESCUE_R = 47.0f;
 constexpr float CARRY_SPEED = 3.0f;
 constexpr float DEALER_DPS = 10000.0f;
-constexpr float FOLLOW_FROM = 27.0f;
-constexpr float FOLLOW_UNTIL = 15.0f;
-constexpr float EDGE_FROM = 25.0f;
+constexpr float RANGED_WALK_FROM = 38.0f;
+constexpr float FOLLOW_SLACK = 10.0f;
 constexpr float EDGE_CASTER_R = 36.0f;
 constexpr float EDGE_BEARING_MIN = 4.0f;
 constexpr float EDGE_RELATCH = 4.0f;
@@ -223,13 +222,13 @@ float EdgeTurn(Player* bot)
     return (rank - static_cast<float>(mates.size() - 1) / 2.0f) * EDGE_SPACING_DEG;
 }
 
-bool LedgeSpot(LateState const& st, Player* bot, Creature* valkyr, float reach, Position& out)
+bool LedgeSpot(LateState const& st, Player* bot, Creature* valkyr, float reach, float spare, Position& out)
 {
     Position const from = bot->GetPosition();
     Position const ledge =
         AtRadius(valkyr->GetPosition(), std::min(valkyr->GetExactDist2d(LK_CENTER), LEDGE_R));
     float const length = from.GetExactDist2d(ledge);
-    for (float const slack : {LEDGE_SLACK, PARK})
+    for (float const slack : {spare, PARK})
     {
         Accept const accept = [&](Position const& p)
         { return valkyr->GetExactDist(p) <= reach - slack && PlatformAccepts(bot, p) && !PuddleFouls(st, p); };
@@ -257,7 +256,7 @@ bool LedgeSpot(LateState const& st, Player* bot, Creature* valkyr, float reach, 
     return false;
 }
 
-void UpdateLedge(LateState const& st, LateBot& bs, Player* bot, Creature* valkyr)
+void UpdateLedge(LateState const& st, LateBot& bs, Player* bot, Creature* valkyr, float spare)
 {
     float const reach = PlayerbotAI::IsRanged(bot)
                             ? RANGED_REACH + bot->GetCombatReach() + valkyr->GetCombatReach()
@@ -271,7 +270,7 @@ void UpdateLedge(LateState const& st, LateBot& bs, Player* bot, Creature* valkyr
         return;
     }
 
-    bs.ledge = (kept || LedgeSpot(st, bot, valkyr, reach, bs.ledgeSpot)) &&
+    bs.ledge = (kept || LedgeSpot(st, bot, valkyr, reach, spare, bs.ledgeSpot)) &&
                PlanStep(st, bot, bs.ledgeSpot, bs.ledgeStep);
     if (bs.ledge)
         bs.chase = valkyr->GetGUID();
@@ -371,14 +370,15 @@ void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhase
     Creature* valkyr = phase == IccLichKingPhaseId::Two ? FocusFor(st, bot) : nullptr;
     if (valkyr && IsLkRingDown(bot) && IsLkOffFloor(valkyr))
     {
+        bs.follow = false;
         bs.roundValid = false;
-        UpdateLedge(st, bs, bot, valkyr);
+        UpdateLedge(st, bs, bot, valkyr, LEDGE_SLACK);
         return;
     }
 
-    bs.ledge = false;
     if (!valkyr)
     {
+        bs.ledge = false;
         bs.follow = false;
         bs.roundValid = false;
         bs.chase.Clear();
@@ -387,11 +387,18 @@ void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhase
 
     if (PlayerbotAI::IsRanged(bot))
     {
-        bs.follow = bot->GetExactDist(valkyr) > (bs.follow ? FOLLOW_UNTIL : FOLLOW_FROM);
         bs.roundValid = false;
-        bs.chase = bs.follow ? ObjectGuid::Empty : valkyr->GetGUID();
+        bs.chase = valkyr->GetGUID();
+        if (bs.follow || bot->GetExactDist(valkyr) > RANGED_WALK_FROM)
+            UpdateLedge(st, bs, bot, valkyr, FOLLOW_SLACK);
+        else
+            bs.ledge = false;
+
+        bs.follow = bs.ledge;
         return;
     }
+
+    bs.ledge = false;
 
     Position const from = bot->GetPosition();
     if (InReach(bot, valkyr) || SegmentClear(st.puddles, from, valkyr->GetPosition()))
@@ -428,7 +435,7 @@ void EdgeDuty(LateState const& st, LateBot& bs, Player* bot, Position const* hom
     float const dx = valkyr ? valkyr->GetPositionX() - centre.GetPositionX() : 0.0f;
     float const dy = valkyr ? valkyr->GetPositionY() - centre.GetPositionY() : 0.0f;
     bool const leaving =
-        valkyr && ((bs.edge && bs.edgeFor == valkyr->GetGUID()) || bot->GetExactDist(valkyr) > EDGE_FROM);
+        valkyr && ((bs.edge && bs.edgeFor == valkyr->GetGUID()) || bot->GetExactDist(valkyr) > RANGED_WALK_FROM);
     if (leaving && dx * dx + dy * dy >= EDGE_BEARING_MIN * EDGE_BEARING_MIN)
     {
         float const deg = Position::NormalizeOrientation(std::atan2(dy, dx)) * 180.0f / static_cast<float>(M_PI);
@@ -548,9 +555,9 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
 
     if (Creature* valkyr = FocusFor(st, bot))
         note = std::string(bs.roundValid ? "round "
-                           : bs.ledge    ? "ledge "
                            : bs.edge     ? "edge "
                            : bs.follow   ? "follow "
+                           : bs.ledge    ? "ledge "
                                          : "dps ") +
                Counter(valkyr->GetGUID());
 }

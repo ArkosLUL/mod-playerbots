@@ -637,7 +637,7 @@ void TickLkLate(PlayerbotAI* botAI)
         DetectDefileCast(st, bot, now);
     }
 
-    UpdateDefileDue(st, bot, phase, now);
+    UpdateValkyrDue(st, bot, now);
     DetectVileCast(st, boss, phase, now);
     if (!inFm)
     {

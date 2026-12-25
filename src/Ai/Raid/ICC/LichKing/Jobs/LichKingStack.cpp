@@ -35,7 +35,9 @@ constexpr FrameOffset HOLDER_OFFSET{0.0f, 3.0f};
 constexpr FrameOffset FREE_OFFSET{20.0f, 4.0f};
 constexpr FrameOffset STACK_OFFSET{180.0f, 5.0f};
 constexpr float LATTICE_STEP = 2.0f;
-constexpr float LATTICE_RADIUS = 4.0f;
+constexpr float CAMP_STEP = 1.0f;
+constexpr int LATTICE_RINGS = 2;
+constexpr Polar CAMPS[] = {{250.0f, 10.0f}, {300.0f, 12.0f}, {150.0f, 12.0f}};
 constexpr float ANCHOR_SLIDE_MAX = 20.0f;
 constexpr float ANCHOR_SLIDE_STEP = 1.0f;
 constexpr float LEFTOVER_BESIDE = 5.0f;
@@ -45,6 +47,7 @@ constexpr float LEFTOVER_SLIDE_MAX = 4.0f;
 constexpr float LEFTOVER_SIDES[] = {90.0f, -90.0f};
 constexpr float DRAG_MIN = 0.5f;
 constexpr float DRAG_MAX_R = 32.0f;
+constexpr float DRAG_FROM_CAMP = 34.0f;
 constexpr float EDGE_R = 34.0f;
 constexpr int32 EDGE_FROM_PCT = 43;
 constexpr int32 EDGE_TO_PCT = 40;
@@ -71,10 +74,7 @@ bool EdgeDue(LateState const& st, Creature* boss)
     if (boss->HealthAbovePct(EDGE_FROM_PCT) || !boss->HealthAbovePct(EDGE_TO_PCT))
         return false;
 
-    if (st.frameFor != FRAME_EDGE)
-        return st.valkyrs.empty();
-
-    return std::none_of(st.valkyrs.begin(), st.valkyrs.end(), [](ValkyrInfo const& info) { return info.carrier; });
+    return st.homeFor == FRAME_EDGE || st.valkyrs.empty();
 }
 
 bool PointFouled(LateState const& st, Player* bot, Position const& p)
@@ -183,18 +183,56 @@ bool SetFouled(LateState const& st, Player* bot, Position const& anchor, float f
            PointFouled(st, bot, PointAt(anchor, frame + STACK_OFFSET.deg, STACK_OFFSET.r));
 }
 
-Position SlideAnchor(LateState const& st, Player* bot, float frame, Position const& preferred)
+Position ClearAnchor(LateState const& st, Player* bot, float frame, std::vector<Position> const& wanted,
+                     Position const& current)
 {
-    Accept const accept = [&](Position const& p)
-    { return p.GetExactDist2d(LK_CENTER) <= ANCHOR_MAX_R && !SetFouled(st, bot, p, frame); };
+    auto const clear = [&](Position const& p) { return !SetFouled(st, bot, p, frame); };
+    if (clear(wanted.front()))
+        return wanted.front();
 
+    if (clear(current))
+        return current;
+
+    auto const next = std::find_if(wanted.begin(), wanted.end(), clear);
+    if (next != wanted.end())
+        return *next;
+
+    Accept const accept = [&](Position const& p) { return p.GetExactDist2d(LK_CENTER) <= ANCHOR_MAX_R && clear(p); };
     Position out;
-    if (Sweep(st.anchor, std::vector<HazardCircle>(), ANCHOR_SLIDE_MAX, ANCHOR_SLIDE_STEP, accept, &preferred,
-              FloorZ(), out))
-        return out;
-
-    return st.anchor;
+    return Sweep(current, std::vector<HazardCircle>(), ANCHOR_SLIDE_MAX, ANCHOR_SLIDE_STEP, accept, &wanted.front(),
+                 FloorZ(), out)
+               ? out
+               : current;
 }
+
+std::vector<Position> Lattice(LateState const& st, Player* bot, Position const& around, Position const& anchor,
+                              float step)
+{
+    std::vector<std::pair<float, Position>> spots;
+    float const rowHeight = step * std::sqrt(3.0f) / 2.0f;
+    for (int j = -LATTICE_RINGS; j <= LATTICE_RINGS; ++j)
+        for (int i = -LATTICE_RINGS; i <= LATTICE_RINGS; ++i)
+        {
+            float const ox = step * (static_cast<float>(i) + 0.5f * static_cast<float>(j));
+            float const oy = rowHeight * static_cast<float>(j);
+            if (std::sqrt(ox * ox + oy * oy) > step * LATTICE_RINGS + 0.01f)
+                continue;
+
+            Position const p(around.GetPositionX() + ox, around.GetPositionY() + oy, FloorZ());
+            if (!PointFouled(st, bot, p))
+                spots.emplace_back(p.GetExactDist2d(anchor), p);
+        }
+
+    std::stable_sort(spots.begin(), spots.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
+    std::vector<Position> nodes;
+    nodes.reserve(spots.size());
+    for (auto const& spot : spots)
+        nodes.push_back(spot.second);
+
+    return nodes;
+}
+
+bool StandsInCamp(Player* member) { return PlayerbotAI::IsRanged(member) || IsLkHealer(member); }
 }
 
 void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*> const& members,
@@ -205,18 +243,35 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
         st.stackValid = false;
         st.leftover = false;
         st.frameFor = 0;
+        st.homeFor = 0;
         st.nodes.clear();
+        st.campNodes.clear();
         st.node.clear();
         return;
     }
 
     bool const two = phase == IccLichKingPhaseId::Two;
     ValkyrInfo const* drag = two ? DragValkyr(st) : nullptr;
-    bool const edge = two && !drag && EdgeDue(st, boss);
-    uint8 const frameFor = drag ? FRAME_DRAG : edge ? FRAME_EDGE : two ? 1 : (st.side.Get() == SIDE_WEST ? 3 : 2);
-    float frame = two ? 0.0f : SideDeg(st.side.Get());
+    bool const edge = two && EdgeDue(st, boss);
+    uint8 const homeFor = edge ? FRAME_EDGE : two ? 1 : (st.side.Get() == SIDE_WEST ? 3 : 2);
+    float const homeFrame = two ? 0.0f : SideDeg(st.side.Get());
     Position const centre(LK_CENTER.GetPositionX(), LK_CENTER.GetPositionY(), FloorZ());
-    Position preferred = two ? centre : PointAt(centre, frame, SIDE_R);
+    std::vector<Position> homes;
+    if (edge || !two)
+        homes.push_back(PointAt(centre, homeFrame, edge ? EDGE_R : SIDE_R));
+    else
+        for (Polar const& camp : CAMPS)
+            homes.push_back(PointAt(PointAt(centre, camp.deg, camp.r), homeFrame, STACK_OFFSET.r));
+
+    if (homeFor != st.homeFor)
+        st.home = homes.front();
+
+    st.homeFor = homeFor;
+    st.home = ClearAnchor(st, bot, homeFrame, homes, st.home);
+    st.camp = PointAt(st.home, homeFrame + STACK_OFFSET.deg, STACK_OFFSET.r);
+
+    float frame = homeFrame;
+    Position anchor = st.home;
     if (drag)
     {
         float const dx = drag->pos.GetPositionX() - centre.GetPositionX();
@@ -225,22 +280,18 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
         if (reach >= DRAG_MIN)
             frame = Position::NormalizeOrientation(std::atan2(dy, dx)) * 180.0f / static_cast<float>(M_PI);
 
-        preferred = PointAt(centre, frame, std::min(reach, DRAG_MAX_R));
+        Position preferred = PointAt(centre, frame, std::min(reach, DRAG_MAX_R));
+        if (preferred.GetExactDist2d(st.camp) > DRAG_FROM_CAMP)
+        {
+            preferred = Toward(st.camp, preferred, DRAG_FROM_CAMP);
+            preferred.m_positionZ = FloorZ();
+        }
+
+        anchor = ClearAnchor(st, bot, frame, {preferred}, st.frameFor == FRAME_DRAG ? st.anchor : preferred);
     }
-    else if (edge)
-        preferred = PointAt(centre, frame, EDGE_R);
 
-    if (frameFor != st.frameFor)
-    {
-        st.frameFor = frameFor;
-        st.anchor = preferred;
-    }
-
-    if (!SetFouled(st, bot, preferred, frame))
-        st.anchor = preferred;
-    else if (SetFouled(st, bot, st.anchor, frame))
-        st.anchor = SlideAnchor(st, bot, frame, preferred);
-
+    st.frameFor = drag ? FRAME_DRAG : homeFor;
+    st.anchor = anchor;
     st.frame = frame;
     st.holderSpot = PointAt(st.anchor, frame + HOLDER_OFFSET.deg, HOLDER_OFFSET.r);
     st.freeSpot = PointAt(st.anchor, frame + FREE_OFFSET.deg, FREE_OFFSET.r);
@@ -248,25 +299,9 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
     st.leftover = two && !LeftoversOf(bot).empty() && LeftoverSpot(st, bot, frame, st.leftoverSpot);
     st.stackValid = true;
 
-    std::vector<std::pair<float, Position>> nodes;
-    float const rowHeight = LATTICE_STEP * std::sqrt(3.0f) / 2.0f;
-    for (int j = -2; j <= 2; ++j)
-        for (int i = -2; i <= 2; ++i)
-        {
-            float const ox = LATTICE_STEP * (static_cast<float>(i) + 0.5f * static_cast<float>(j));
-            float const oy = rowHeight * static_cast<float>(j);
-            if (std::sqrt(ox * ox + oy * oy) > LATTICE_RADIUS + 0.01f)
-                continue;
-
-            Position const p(st.stackCentre.GetPositionX() + ox, st.stackCentre.GetPositionY() + oy, FloorZ());
-            if (!PointFouled(st, bot, p))
-                nodes.emplace_back(p.GetExactDist2d(st.anchor), p);
-        }
-
-    std::stable_sort(nodes.begin(), nodes.end(), [](auto const& a, auto const& b) { return a.first < b.first; });
-    st.nodes.clear();
-    for (auto const& entry : nodes)
-        st.nodes.push_back(entry.second);
+    float const step = two ? CAMP_STEP : LATTICE_STEP;
+    st.nodes = Lattice(st, bot, st.stackCentre, st.anchor, step);
+    st.campNodes = drag ? Lattice(st, bot, st.camp, st.home, step) : st.nodes;
 
     std::vector<Player*> melee;
     std::vector<Player*> others;
@@ -276,20 +311,16 @@ void UpdateStack(LateState& st, Player* bot, Creature* boss, std::vector<Player*
             member->GetGUID() == st.freeTank)
             continue;
 
-        (PlayerbotAI::IsRanged(member) || IsLkHealer(member) ? others : melee).push_back(member);
+        (StandsInCamp(member) ? others : melee).push_back(member);
     }
 
     std::sort(melee.begin(), melee.end(), IccGuidLess());
     std::sort(others.begin(), others.end(), IccGuidLess());
+    melee.insert(melee.end(), others.begin(), others.end());
     st.node.clear();
-    if (st.nodes.empty())
-        return;
-
     size_t rank = 0;
     for (Player* member : melee)
-        st.node[member->GetGUID()] = rank++ % st.nodes.size();
-    for (Player* member : others)
-        st.node[member->GetGUID()] = rank++ % st.nodes.size();
+        st.node[member->GetGUID()] = rank++;
 }
 
 bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Position& want, std::string& note)
@@ -298,6 +329,7 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
         return false;
 
     std::string tag;
+    bool inCamp = false;
     if (bot->GetGUID() == st.holder)
     {
         bool const keep = phase == IccLichKingPhaseId::Two && st.leftover && LeftoverOn(bot) && SpareTankAble(st, bot);
@@ -312,14 +344,17 @@ bool StackSpotOf(LateState const& st, Player* bot, IccLichKingPhaseId phase, Pos
     else
     {
         auto const itr = st.node.find(bot->GetGUID());
-        if (itr == st.node.end() || itr->second >= st.nodes.size())
+        inCamp = StandsInCamp(bot);
+        std::vector<Position> const& nodes = inCamp ? st.campNodes : st.nodes;
+        if (itr == st.node.end() || nodes.empty())
             return false;
 
-        want = st.nodes[itr->second];
-        tag = std::to_string(itr->second + 1);
+        size_t const node = itr->second % nodes.size();
+        want = nodes[node];
+        tag = std::to_string(node + 1);
     }
 
-    char const* mode = st.frameFor == FRAME_DRAG ? "drag " : st.frameFor == FRAME_EDGE ? "edge " : "";
+    char const* mode = st.frameFor == FRAME_DRAG ? (inCamp ? "" : "drag ") : st.frameFor == FRAME_EDGE ? "edge " : "";
     note = phase == IccLichKingPhaseId::Two ? std::string("p2 ") + mode + tag
                                             : std::string("p3 ") + SideName(st.side.Get()) + " " + tag;
     return true;
