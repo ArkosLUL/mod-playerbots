@@ -3103,3 +3103,82 @@ inside its wall line.
 **Not changed:** `RedirectRunning` (shared `RaidOpener.cpp`) frees a rogue
 from the opener hold for Tricks on anyone, 33 of 60 pulls. **Shared code:**
 none; the ICC README's key list. **Questions:** none.
+
+## Round 38 (build `18506d3c4`, round 37's code; user-ordered: 414 (l))
+
+**Read:** `w205-professor-putricide-25h-job1.md`, `-25n-job2.md` (30 + 30
+pulls); `--guide`, `--catches`, `--gate`, `--steps` over all 60 traces; the
+25H recordings `631_3_professor-putricide_1798106806` (pull 1) and
+`_1798107385` (pull 2).
+
+**Deaths:** 25H Expunged Gas 256 (14 pulls), melee 100, Eruption 93 (18),
+Mutated Plague 66 (5), Slime Puddle 44 (43 in P3), Transformation 36, Bloat
+19, Unbound Plague 14; 25N melee 62, Mutated Slime 51 (P3), Mutated Plague 18.
+
+**Verdict on round 37:** 374 (on W 60 of 60, first damage inside 4.5 s in 53),
+375's wall slime, 377, 380, 342, 362 and the circle hold; 376 in 37 of 60; 378
+halved the catches (17 of 256, 28 of 294), not in the heroic transitions; 379
+holds but for P3. Fired back-outs, none taken:
+- Opening margin: a healer or ranged bot first in 14 pulls, for 0.2-2 s from
+  52 yd, nobody hit before the tank had him. The reader now says so.
+- Saved slime cap: all but 1 of the 95 slime deaths are P3 pairs.
+- Kite hold +4 yd: the slowed catches (15) have the causes below.
+
+**Root causes and fixes** (`src/Ai/Raid/ICC/Putricide/`):
+1. **Kiter thrown or led back** (13 slowed catches in the transitions).
+   `ChaseFor` drew the route to the ooze stack at 0.1 a yard, up to 24 cost
+   against 12 for a catch, and `DangersFor` skipped the eruption. icch28 4:36
+   thrown from a 31 yd gap to 10; icch22 5:23 and icch4 5:13 thrown aside,
+   then walked back into it. Now 15 yd off every other rooted victim, 4 a
+   second, in every phase; a leg at a cloud under 30 yd off costs up to 6.
+2. **Hopeless route kept.** One planned before the spit landed had gap 0, so
+   `RouteKept` never dropped it: icch5 5:41 turned from 27 yd into the cloud.
+   A route under 16 yd is planned again every 400 ms, the safer kept.
+   Caught routes now score by how late.
+3. **Boost** assumed for the whole route (pull 1, 8:09-8:18: turned past the
+   cloud, Nitro ended, caught) and fired at 9.5-10 yd, the catch's distance.
+   Now 7 yd/s once it ends; used from 12 yd (343, lane may tune).
+4. **Pull 2, 4:57 of the video: Killing Spree, not an eruption.** Icijaf cast
+   it 0.7 s before the bloat landed; it dragged him back every 0.5 s, then
+   his kite walk was refused as a duplicate for 2.5 s: `WalkTo` restarted the
+   stall clock at each refusal. Caught at 9 stacks, 22 dead. The spree is
+   blocked while a cloud picks and for the kiter; the clock runs from the
+   last accepted walk.
+5. **P3 pockets** (all 4 25N wipes, icch1, 7, 17). Grown slimes closed round
+   the raid, `PpRoundPoint` fell back to the straight line and the dodge
+   turned it back: iccn4 25 alive at 8%, 5 healers and 10 ranged turning for
+   38 s, then his tank died and the plague healed him to 20%. `UpdatePpFloor`
+   maps the dry floor; places, and the P1-P2 hold point, leave ground about
+   to close (204 of 223 still had a dry way), a bot already shut in wades once
+   or stands and casts. His P3 spots don't read it.
+6. **Gate.** 14 experiment holds begun within 0.9% of the crossing all leaked
+   over it, 8 with an add up; pull 1 at 0.7% too, two oozes and a cloud. No
+   such hold within 1%.
+
+**Replay** (`PlanRoute` in Python over the window's 387 chases, eruptions and
+slimes as traced), caught old and new: transitions slowed 23, 3 of 130; other
+slowed 6, 3 of 236; unslowed 21, 15 of 21. Seconds within 15 yd of the stack
+0.79, 0.36 a chase.
+
+**Reader:** 414 replaces 237's kite line; 379 counts only turns by the dodge;
+374's slimes spare one drawn by a tank or the driver; 239's first swing is
+heroic only (Tear Gas); the first target passes when a tank has him before he
+hits anyone; `--steps` adds `pp.wade` and `closing`.
+
+**Next window should show** (25H, 25N; was): 414 fails 0 (23, 9); slowed
+transition catches 3 at most (13); Expunged Gas under 100 (256); 379 streaks
+40 s at most a pull (mean 30, 71; worst 403); no `Killing Spree` on a kiter;
+transitions with an experiment up 8 at most of 60 (10); 25N clean 25+, 25H 14+.
+
+**Back-outs** (lane numbers):
+- Boost 12 yd: 8 if boosts are on cooldown for 5 unslowed chases it saved
+  before, or two uses a fight are spent on slowed clouds.
+- Eruption cost 4, toward cost 6: 2 and 3 if other slowed catches pass 5 (2).
+- Gate 1%: 0.5 if over 8 of 60 transitions meet an experiment's add.
+- Wades: if Slime Puddle and Mutated Slime deaths pass 44 and 51, the longest
+  wade 4 to 2 s; if the hold point moves over 20 (25N) or 25 (25H) times a
+  minute from 0:11 to 35% (`--spots`, 17 and 21 on `18506d3c4`), drop the
+  closing rule from `HoldFouled`, keep it for places.
+
+**Navprobe:** none; every new point derives at run time on `OnPpFloor`.
+**Shared code:** none. **Questions:** none.
