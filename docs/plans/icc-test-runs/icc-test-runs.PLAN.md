@@ -493,9 +493,14 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   the first, XT-002's own bomb rule does the job on the second. Putricide r39 `08dd52122`, all
   seven changes of the video study (422), its new places navprobed; aims and back-outs in
   its log.
-- Being built: the fixes to the shared prediction (424, `rt/predict-fix` in `rt-polish-thorim`:
-  Thorim r74, the Lich King r45). Once merged, one lane for 421's last two, Festergut r15 and
-  Putricide's phase three, with items 9 to 11 of [g-predict.PLAN.md](g-predict.PLAN.md) part 4.
+- Merged 2026-12-25: the fixes to the shared prediction (424) `b8de7eba4`, with Thorim r74 and
+  the Lich King r45. In the replay a second healer on the same hit fell from 9-12% of the heals
+  ahead to 4-5%, wrongly followed casts to none. The switch is `51aca15d6`, alone in its commit.
+  With it off the forecast counts no healer's answer, so the Lich King's tanks press their
+  saves more often: read saves beside tank deaths in the comparison.
+- Being built: 421's last two, Festergut r15 and Putricide's phase three (r40), with items 9 to
+  11 of [g-predict.PLAN.md](g-predict.PLAN.md) part 4 (`rt/predict-r3-putricide` in
+  `rt-polish-professor-putricide`). The last lane before window 219.
 - For the next report, questions: Pain Suppression or Hand of Sacrifice for the Assembly's tank
   that has no button left for a Fusion Punch (27 and 26 of 31 deaths from full health at 213
   in the replay); a main tank's cooldown on a Flame Breath over his whole health (4 to 2
