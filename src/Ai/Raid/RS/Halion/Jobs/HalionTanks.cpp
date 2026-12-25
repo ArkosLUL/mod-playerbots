@@ -6,18 +6,21 @@
 
 #include "HalionTanks.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <tuple>
 
 #include "HalionAdds.h"
 #include "HalionCommon.h"
+#include "HalionPredict.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RSData.h"
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
+#include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -30,6 +33,7 @@ enum class Need : uint8
 {
     None,
     Low,
+    Death,
     Breath,
     Handover,
     Volley,
@@ -37,8 +41,9 @@ enum class Need : uint8
     Inferno
 };
 
-constexpr std::array<char const*, 7> NEED_TEXTS = {"",
+constexpr std::array<char const*, 8> NEED_TEXTS = {"",
                                                    "you are low",
+                                                   "his next hits would kill you",
                                                    "his breath is coming",
                                                    "Halion wakes with nobody else on him",
                                                    "the beams are about to fire",
@@ -73,10 +78,22 @@ constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr uint32 SPELL_HAND_OF_SACRIFICE = 6940;
 constexpr uint32 SPELL_WEAKENED_SOUL = 6788;
-constexpr uint32 SPELL_SHIELD_WALL = 871;
 constexpr uint32 SPELL_DIVINE_PROTECTION = 498;
-constexpr uint32 SPELL_BARKSKIN = 22812;
-constexpr uint32 SPELL_ICEBOUND_FORTITUDE = 48792;
+constexpr uint32 SPELL_FORBEARANCE = 25771;
+constexpr uint32 SPELL_AVENGING_WRATH_MARKER = 61987;
+constexpr float WAKE_AHEAD = 2.0f;
+constexpr int32 HELPER_REACT_MS = 300;
+
+struct Cut
+{
+    uint32 spellId = 0;
+    char const* name = nullptr;
+};
+
+constexpr std::array<Cut, 4> CUTS = {{{871, "shield wall"},
+                                      {SPELL_DIVINE_PROTECTION, "divine protection"},
+                                      {22812, "barkskin"},
+                                      {48792, "icebound fortitude"}}};
 
 bool Holds(HalionState const& state, Player* player)
 {
@@ -91,8 +108,17 @@ bool HitsHard(HalionState const& state, Player* tank, uint32 now)
            (state.stage != HalionStage::Physical || getMSTimeDiff(state.startedMs, now) < OPENING_MS);
 }
 
+bool WakesOnHim(HalionState const& state, Player* tank)
+{
+    return state.stage == HalionStage::Twilight && DutyOf(state, tank) == Duty::PhysicalTank &&
+           RealmOf(tank) == HalionRealm::Physical && state.pace.changes && state.pace.changeIn <= WAKE_AHEAD;
+}
+
 Need NeedOf(HalionState const& state, Player* tank, uint32 now)
 {
+    if (WakesOnHim(state, tank))
+        return Need::Handover;
+
     if (!Holds(state, tank))
         return Need::None;
 
@@ -100,6 +126,9 @@ Need NeedOf(HalionState const& state, Player* tank, uint32 now)
     HalionDragon const& dragon = DragonIn(state, realm);
     float const pct = tank->GetHealthPct();
     bool const hard = HitsHard(state, tank, now);
+    if (IsHalionDeathDue(state, tank))
+        return Need::Death;
+
     if (pct < (hard ? LOW_HARD_PCT : LOW_PCT))
         return Need::Low;
 
@@ -127,30 +156,50 @@ Need NeedOf(HalionState const& state, Player* tank, uint32 now)
     return dragon.breathing && hard ? Need::Breath : Need::None;
 }
 
-bool HelpsOnlyBySwing(Need need) { return need != Need::Breath; }
+bool HelpsOnlyBySwing(HalionState const& state, Player* tank, Need need)
+{
+    return need != Need::Breath && (need != Need::Death || !DragonIn(state, RealmOf(tank)).breathing);
+}
 
 bool CutsHits(Player* tank)
 {
-    for (uint32 const spellId : {SPELL_SHIELD_WALL, SPELL_DIVINE_PROTECTION, SPELL_BARKSKIN, SPELL_ICEBOUND_FORTITUDE})
-        if (tank->HasAura(spellId))
-            return true;
+    return std::any_of(CUTS.begin(), CUTS.end(), [tank](Cut const& cut) { return tank->HasAura(cut.spellId); });
+}
 
-    return false;
+Cut const* ReadyCut(PlayerbotAI* botAI, Player* tank)
+{
+    if (CutsHits(tank))
+        return nullptr;
+
+    for (Cut const& cut : CUTS)
+    {
+        SpellInfo const* info = tank->HasSpell(cut.spellId) ? sSpellMgr->GetSpellInfo(cut.spellId) : nullptr;
+        bool const locked = cut.spellId == SPELL_DIVINE_PROTECTION &&
+                            (tank->HasAura(SPELL_FORBEARANCE) || tank->HasAura(SPELL_AVENGING_WRATH_MARKER));
+        if (info && !locked && botAI->CanCastSpell(cut.spellId, tank) &&
+            info->CalcPowerCost(tank, info->GetSchoolMask()) <=
+                static_cast<int32>(tank->GetPower(Powers(info->PowerType))))
+            return &cut;
+    }
+
+    return nullptr;
 }
 
 bool IsCovered(HalionState const& state, Player* tank, Need need, uint32 now)
 {
-    if (!RunningTankDefensive(tank, HelpsOnlyBySwing(need), 0))
+    if (!RunningTankDefensive(tank, HelpsOnlyBySwing(state, tank, need), 0))
         return false;
 
-    return need != Need::Low || !HitsHard(state, tank, now) || CutsHits(tank);
+    bool const needsCut = need == Need::Death || (need == Need::Low && HitsHard(state, tank, now));
+    return !needsCut || CutsHits(tank);
 }
 
 bool SavesForAdds(Player* tank, Need need)
 {
     RsHalionPlan::RaidSize const size = SizeOf(tank);
-    return size.big && size.heroic && RealmOf(tank) == HalionRealm::Physical && need != Need::Low &&
-           need != Need::Inferno && ReadyTankDefensiveCount(tank, false) < 2;
+    bool const early = need == Need::Breath || need == Need::Volley || need == Need::Step;
+    return size.big && size.heroic && RealmOf(tank) == HalionRealm::Physical && early &&
+           ReadyTankDefensiveCount(tank, false) < 2;
 }
 
 bool EntryWithin(HalionState const& state, float seconds)
@@ -182,11 +231,15 @@ bool WantsExternal(HalionState const& state, Player* tank, uint32 now)
     if (need == Need::None || (need == Need::Breath && tank->GetHealthPct() >= BREATH_HEROIC_PCT))
         return false;
 
-    bool const bySwing = HelpsOnlyBySwing(need);
-    bool const own = (!SavesForAdds(tank, need) && ReadyTankDefensiveSpell(tank, bySwing, 0, 0)) ||
-                     IsCovered(state, tank, need, now);
-    return !own || (need == Need::Low &&
-                    tank->GetHealthPct() < (HitsHard(state, tank, now) ? DESPERATE_HARD_PCT : DESPERATE_PCT));
+    bool const bySwing = HelpsOnlyBySwing(state, tank, need);
+    bool const ready = !SavesForAdds(tank, need) && ReadyTankDefensiveSpell(tank, bySwing, 0, 0);
+    bool const covered = IsCovered(state, tank, need, now);
+    if (need == Need::Death && covered)
+        return true;
+
+    return (!ready && !covered) ||
+           ((need == Need::Low || need == Need::Death) &&
+            tank->GetHealthPct() < (HitsHard(state, tank, now) ? DESPERATE_HARD_PCT : DESPERATE_PCT));
 }
 
 char const* ExternalSpell(Player* helper, Player* tank)
@@ -231,6 +284,14 @@ Player* PickHelper(HalionState const& state, Player* tank, std::vector<Player*> 
     }
 
     return best;
+}
+
+void FreeHelper(HalionState const& state, Player* helper, Player* tank)
+{
+    Spell* cast = helper->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (cast && cast->getState() == SPELL_STATE_PREPARING && cast->GetCastTimeRemaining() > HELPER_REACT_MS &&
+        IsHalionDeathDue(state, tank))
+        helper->InterruptSpell(CURRENT_GENERIC_SPELL);
 }
 
 bool WantsPreHeal(HalionState const& state, Player* tank, uint32 now)
@@ -327,7 +388,10 @@ void UpdateExternals(HalionState& state, Player* bot, std::vector<Player*> const
             continue;
 
         if (Player* helper = PickHelper(state, tank, members))
+        {
             state.external.Set(helper->GetGUID(), tank->GetGUID());
+            FreeHelper(state, helper, tank);
+        }
     }
 }
 
@@ -344,7 +408,7 @@ void CallHumanTanks(HalionState& state, Player* sender, std::vector<Player*> con
 
         Need const need = NeedOf(state, member, now);
         uint32 const spellId =
-            need != Need::None ? ReadyTankDefensiveSpell(member, HelpsOnlyBySwing(need), 0, 0) : 0;
+            need != Need::None ? ReadyTankDefensiveSpell(member, HelpsOnlyBySwing(state, member, need), 0, 0) : 0;
         if (spellId)
             CallHumanTankDefensive(sender, member, spellId, 0, NEED_TEXTS[static_cast<std::size_t>(need)],
                                    "hal.humancall");
@@ -362,7 +426,15 @@ uint32 GetHalionTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     Need const need = NeedOf(*state, bot, now);
     if (need != Need::None && !SavesForAdds(bot, need))
     {
-        bool const bySwing = HelpsOnlyBySwing(need);
+        if (Cut const* cut = need == Need::Death || need == Need::Handover ? ReadyCut(botAI, bot) : nullptr)
+        {
+            if (noteKind)
+                NoteDerived(bot, noteKind, cut->name);
+
+            return cut->spellId;
+        }
+
+        bool const bySwing = HelpsOnlyBySwing(*state, bot, need);
         uint32 const second = RunningTankDefensive(bot, bySwing, 0) && !IsCovered(*state, bot, need, now) &&
                                       !HasExternal(bot)
                                   ? ReadyTankDefensiveSpell(bot, bySwing, 0, 0)

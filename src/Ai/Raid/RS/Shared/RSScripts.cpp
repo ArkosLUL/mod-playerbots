@@ -11,6 +11,7 @@
 #include "RSEncounterGate.h"
 #include "RaidObs.h"
 #include "ScriptMgr.h"
+#include "SpellInfo.h"
 
 namespace
 {
@@ -27,6 +28,20 @@ public:
         RsHalion::OnHalionCreatureUpdate(creature);
     }
 };
+
+class RsHalionCastScript : public AllSpellScript
+{
+public:
+    RsHalionCastScript() : AllSpellScript("RsHalionCastScript", {ALLSPELLHOOK_ON_CAST}) {}
+
+    void OnSpellCast(Spell* /*spell*/, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
+    {
+        if (!caster || !spellInfo || caster->GetMapId() != MAP_THE_RUBY_SANCTUM || !caster->ToCreature())
+            return;
+
+        RsHalion::OnHalionCast(caster->ToCreature(), spellInfo->Id);
+    }
+};
 }
 
 void AddSC_RubySanctumBotScripts()
@@ -39,4 +54,5 @@ void AddSC_RubySanctumBotScripts()
     });
 
     new RsCreatureUpdateScript();
+    new RsHalionCastScript();
 }

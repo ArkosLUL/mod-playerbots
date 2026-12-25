@@ -7,11 +7,14 @@
 #ifndef PLAYERBOTS_RSHALION_H
 #define PLAYERBOTS_RSHALION_H
 
+#include "Define.h"
+
 class Creature;
 
 namespace RsHalion
 {
 void OnHalionCreatureUpdate(Creature* creature);
+void OnHalionCast(Creature* caster, uint32 spellId);
 }
 
 #endif

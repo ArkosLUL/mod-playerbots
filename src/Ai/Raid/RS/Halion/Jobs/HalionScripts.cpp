@@ -9,6 +9,7 @@
 #include "Creature.h"
 #include "HalionState.h"
 #include "RSData.h"
+#include "SpellMgr.h"
 
 namespace RsHalion
 {
@@ -32,5 +33,12 @@ void OnHalionCreatureUpdate(Creature* creature)
                 OnHalionSighting(creature);
             break;
     }
+}
+
+void OnHalionCast(Creature* caster, uint32 spellId)
+{
+    bool const dragon = caster->GetEntry() == NPC_HALION || caster->GetEntry() == NPC_TWILIGHT_HALION;
+    if (dragon && spellId == sSpellMgr->GetSpellIdForDifficulty(SPELL_HALION_CLEAVE, caster))
+        OnHalionCleave(caster);
 }
 }

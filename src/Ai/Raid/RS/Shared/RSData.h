@@ -48,6 +48,7 @@ enum SpellIdsRS
     SPELL_FLAME_BEACON                  = 74453,
 
     SPELL_FLAME_BREATH                  = 74525,
+    SPELL_HALION_CLEAVE                 = 74524,
 
     SPELL_FIERY_COMBUSTION              = 74562,
     SPELL_MARK_OF_COMBUSTION            = 74567,

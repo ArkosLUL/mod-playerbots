@@ -24,6 +24,9 @@ The ladders are `InitTriggers` and `getDefaultActions` in `src/Ai/Class/Warrior/
   unconditionally, and 2+ attackers within 8 yd is true on most boss fights with adds. Thunder Clap
   and Demoralizing Shout live in `TankWarriorStrategy`: a DPS spec either cannot cast them or donates a
   GCD to a debuff the tank already carries.
+- **A tank keeps Demoralizing Shout up on a boss**, above Shield Slam, Revenge and Devastate: as a default
+  action alone it never won a global cooldown. Not while Demoralizing Roar, Curse of Weakness or
+  Vindication is on it. A boss whose loose adds its threat would pull holds the class node (Anub'arak).
 - **DPS warriors are the raid's Sunder providers** when no warrior tank is in the group:
   `CastSunderArmorAction::isUseful` yields only to a *warrior* tank. `SunderArmorStackTrigger`
   mirrors that (in a group, no warrior tank, debuff below 5 stacks or under 6s left), so it goes quiet

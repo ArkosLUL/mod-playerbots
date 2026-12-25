@@ -75,6 +75,7 @@ public:
         creators["shield block"] = &WarriorTriggerFactoryInternal::shield_block;
         creators["sunder armor"] = &WarriorTriggerFactoryInternal::sunder_armor;
         creators["sunder armor stack"] = &WarriorTriggerFactoryInternal::sunder_armor_stack;
+        creators["demoralizing shout"] = &WarriorTriggerFactoryInternal::demoralizing_shout;
         creators["revenge"] = &WarriorTriggerFactoryInternal::revenge;
         creators["overpower"] = &WarriorTriggerFactoryInternal::overpower;
         creators["mocking blow"] = &WarriorTriggerFactoryInternal::mocking_blow;
@@ -185,6 +186,7 @@ private:
     static Trigger* revenge(PlayerbotAI* botAI) { return new RevengeAvailableTrigger(botAI); }
     static Trigger* sunder_armor(PlayerbotAI* botAI) { return new SunderArmorDebuffTrigger(botAI); }
     static Trigger* sunder_armor_stack(PlayerbotAI* botAI) { return new SunderArmorStackTrigger(botAI); }
+    static Trigger* demoralizing_shout(PlayerbotAI* botAI) { return new DemoralizingShoutTrigger(botAI); }
     // static Trigger* slam(PlayerbotAI* botAI) { return new SlamTrigger(botAI); }
     static Trigger* vigilance(PlayerbotAI* botAI) { return new VigilanceTrigger(botAI); }
     static Trigger* shattering_throw_trigger(PlayerbotAI* botAI) { return new ShatteringThrowTrigger(botAI); }

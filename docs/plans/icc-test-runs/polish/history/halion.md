@@ -104,3 +104,54 @@ lone shaman's Heroism from 53% is not early.
 | Avenging Wrath off for tanks | Divine Protection in `--falls` never left | the outside tank loses the dragon to a damage dealer in 2 pulls of 10 |
 | Survivor | raid reset within 1 min of the last death inside | the pull still runs over 2 min after it, or someone alive outside goes in while anyone inside lives |
 | 25N | 8 of 10 clean per design still | a design below that |
+
+## Round 3 (build `5f85eeacb`; judged on its own pulls, once they are in, in the log)
+
+**Read.** Build `5f85eeacb`. 25H: 22 valid pulls, `rsh1` to `rsh22` (A 8, B 7, C 7), named by pool below. 25N: 23 pulls,
+scoreboard only. New reader section `--opening`.
+
+**Verdict on round 2** (A, B, C). First tank inside past 4:00 in 4 of 8, 5 of 6, 4 of 5: met in B and C. Dead before
+3:00 in 3 of 19, before 0:30 one (`rsh2`): no back-out. Lure: median 4.5, 5 and 5 cone deaths a pull against a goal of
+2, but the shout made most of them; a dragon rested over 6 yd off home after a lure in 4 pulls, which meets the back-out by
+its letter. It stays, because standing still costs more (432 c) and the pet that drags him before the entry is part of
+it. The rest is in the table above.
+
+**Causes and fixes**
+
+1. *Area shout.* Since `decaf4036` the Ember tank casts Challenging Shout or Roar on the first wave, at 0:35-0:48 in
+   22 of 22. The core adds the target's reach (18) to its 10 yd, so from the ball it always hits Halion. 11 cones with
+   Halion on the shouter killed 86, 25 cones with him on another killed nobody. Now never within 30 yd of him.
+2. *Alone inside.* In `rsh1`, `rsh6`, `rsh7` and `rsh22` adds held the tank until 13-16 s after 75%. The volley came at
+   21 s, healers and raid could only come out 15-17 s after him, and he was dead 7-13 s after going in. The plan
+   believed the clock started with him. Now he goes only when everybody fits before the volley, else after it.
+   A human tank who goes in earlier is followed without that wait.
+3. *External at the door.* Dealt, then dropped 0.1-0.4 s later because he had stepped through (`rsh9`, `rsh12`,
+   `rsh22`). He waits for it, 1.5 s at most.
+4. *Into the mouth at the portal.* `rsh19`: a pet had dragged the dragon 10-17 yd, the raid came out beside the led tank
+   and a breath killed 9. `rsh15`: a Cleave killed 4 the same way. Healers and raid now wait for a breath to end,
+   the raid also for the lead.
+5. *Shield Wall never pressed.* A running Last Stand counted as cover, so protection warriors died with Shield Wall
+   ready in `rsh1`, `rsh2`, `rsh7`, `rsh19` and `rsh22`. On 25H a button that only adds health no longer counts.
+6. *Opening.* Behind a protection warrior the paladin's resistance aura and the first heals turned Halion on a healer in
+   the first second in 5 of 7; a priest died at 0:01 in `rsh2` and `rsh17`. And melee ran through his mouth during the
+   first lead: a Cleave at 0:05 killed 6 (`rsh17`) and 1 (`rsh14`). Both wait now, melee standing 9 s at most.
+7. *Patches at the exits.* `rsh10`: a patch 8 yd from the west exit killed 6 at 4:04, `rsh5` lost 4. Slots keep 12 yd off
+   them where the beams allow, portal walks go round patches.
+8. *Killing Spree* held until 10 s after a volley starts, 9 s let one hit through (`rsh13`).
+
+The waits in 2, 4 and 6 hold bots still where they stand; the only new walking is the detour round a patch.
+
+**Reader.** Beam hits up to 0.5 s after a volley now count for it.
+
+**Next pulls must show, and when to go back**
+
+| Change | Must show | Back if |
+|---|---|---|
+| Area taunt | no "turned on him" in `--opening`; no cone deaths 0:30-1:00 (95 now) | Embers kill 3 or more a pull in phase one in 3 of 10 |
+| All or nobody | first healer inside at most 5 s after the tank in every entry; tank dead within 15 s of it in at most 1 of 10 (6 of 19 now) | the raid enters over 35 s after 75%, or healthy pulls reach 50% after 4:30 |
+| External at the door | missing in at most 2 of 10 (8 of 19 now) | he waits at the portal and still goes without in 3 of 10 |
+| Raid waits for breath and lead | no breath or Cleave deaths in the 5 s after the raid enters | he dies in those 4.5 s in 2 of 10 |
+| Shield Wall over Last Stand | never left in `--falls` | tanks without a button before 3:30 in more pulls than now |
+| Opening | nobody but a tank has Halion over 0.5 s in the first 9 s, no Cleave on others there | the tank dies before 0:15 in 2 of 10, or the 25N kill takes over 5 s longer |
+| Slots off the exits | no patch deaths at an exit | a carrier holds it over 12.5 s or is hit by a beam |
+| 25N | 8 of 10 clean per design still | a design below that |
