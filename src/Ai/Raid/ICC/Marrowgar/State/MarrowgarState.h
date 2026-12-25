@@ -26,8 +26,7 @@ enum class StandKind : uint8
     OffTank,
     Inner,
     Bait,
-    Anchor,
-    Stack
+    Anchor
 };
 
 struct Stand
@@ -39,6 +38,7 @@ struct Stand
     bool held = false;
     bool parked = false;
     bool waiting = false;
+    bool storm = false;
 };
 
 struct Head
@@ -68,7 +68,6 @@ struct LmState
     std::vector<ObjectGuid> offTanks;
     std::vector<ObjectGuid> inner;
     std::vector<ObjectGuid> baits;
-    std::vector<ObjectGuid> stack;
 
     bool pulling = false;
     bool recentreDue = false;
@@ -83,6 +82,7 @@ struct LmState
 
     bool stormArmed = false;
     uint32 stormStartMs = 0;
+    uint32 stormLandMs = 0;
 
     RaidObs::ObsGuidMap<uint8> cover{"lm.cover"};
     bool coverArmed = false;

@@ -44,8 +44,10 @@ struct StormCover
     bool eightMinute;
 };
 
+constexpr StormCover LANDING_COVER = {RaidCover::DivineSacrifice, CLASS_PALADIN, false, false};
+
 constexpr StormCover STORM_COVERS[] = {
-    {RaidCover::DivineSacrifice, CLASS_PALADIN, false, false},
+    LANDING_COVER,
     {RaidCover::DivineHymn, CLASS_PRIEST, true, true},
     {RaidCover::Tranquility, CLASS_DRUID, true, true},
     {RaidCover::AuraMastery, CLASS_PALADIN, false, false},
@@ -142,10 +144,16 @@ void ReleaseCover(LmState& state)
     state.coverHolder = ObjectGuid::Empty;
 }
 
-void DealWindow(LmState& state, Player* bot, uint32 start, uint32 windowsLeft)
+void GiveCover(LmState& state, Player* holder, RaidCover cover, uint32 start)
 {
-    ReleaseCover(state);
+    state.coverSpent |= CoverBit(cover);
+    state.coverHolder = holder->GetGUID();
+    state.coverStartMs = start;
+    state.cover.Set(holder->GetGUID(), static_cast<uint8>(cover));
+}
 
+std::vector<Player*> LivingBots(Player* bot)
+{
     std::vector<Player*> members;
     ForEachMember(bot,
                   [&members](Player* member)
@@ -153,7 +161,28 @@ void DealWindow(LmState& state, Player* bot, uint32 start, uint32 windowsLeft)
                       if (member->IsAlive() && GET_PLAYERBOT_AI(member))
                           members.push_back(member);
                   });
+    return members;
+}
 
+void DealLanding(LmState& state, Player* bot)
+{
+    Player* best = nullptr;
+    for (Player* member : LivingBots(bot))
+        if (CoverReady(state, member, LANDING_COVER) && (!best || member->GetGUID() < best->GetGUID()))
+            best = member;
+
+    if (!best)
+        return;
+
+    GiveCover(state, best, LANDING_COVER.cover, state.stormLandMs);
+    state.coverNext = 1;
+}
+
+void DealWindow(LmState& state, Player* bot, uint32 start, uint32 windowsLeft)
+{
+    ReleaseCover(state);
+
+    std::vector<Player*> const members = LivingBots(bot);
     bool eightMinuteTaken = (state.coverSpent & EightMinuteBits()) != 0;
     std::vector<std::pair<RaidCover, Player*>> ready;
     for (StormCover const& kind : STORM_COVERS)
@@ -179,10 +208,7 @@ void DealWindow(LmState& state, Player* bot, uint32 start, uint32 windowsLeft)
         return;
 
     auto const [cover, holder] = ready.front();
-    state.coverSpent |= CoverBit(cover);
-    state.coverHolder = holder->GetGUID();
-    state.coverStartMs = start;
-    state.cover.Set(holder->GetGUID(), static_cast<uint8>(cover));
+    GiveCover(state, holder, cover, start);
 }
 }
 
@@ -271,9 +297,9 @@ RaidPersonalPick GetLmStormPersonal(PlayerbotAI* botAI)
     return GetRaidPersonalDefensive(botAI, ICC_DEFENSIVE_SCOPE, GetLmStormHit(botAI, hit) ? &hit : nullptr);
 }
 
-void DealLmStormCover(LmState& state, Player* bot, uint32 now)
+void DealLmStormCover(LmState& state, Player* bot, IccLmPhase phase, uint32 now)
 {
-    if (!state.stormArmed)
+    if (phase == IccLmPhase::Normal)
     {
         ReleaseCover(state);
         state.coverArmed = false;
@@ -285,6 +311,13 @@ void DealLmStormCover(LmState& state, Player* bot, uint32 now)
         state.coverArmed = true;
         state.coverNext = 0;
         state.coverSpent = 0;
+    }
+
+    if (!state.stormArmed)
+    {
+        if (!state.coverSpent && UntilMs(state.stormLandMs, now) <= COVER_LEAD_MS)
+            DealLanding(state, bot);
+        return;
     }
 
     uint32 const total = IsRaid25Man(bot) ? LM_STORM_MS_25 : LM_STORM_MS_10;

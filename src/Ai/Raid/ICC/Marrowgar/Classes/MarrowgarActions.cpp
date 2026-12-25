@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -190,9 +191,16 @@ bool IccLmDodgeColdflameAction::Execute(Event /*event*/)
         leash = boss->GetPosition();
 
     Position spot;
-    char const* branch = leashed ? FindLmDodgeSpot(bot, circles, preferNear, &leash, spot) : nullptr;
+    char const* branch = leashed ? FindLmDodgeSpot(bot, circles, preferNear, &leash, nullptr, spot) : nullptr;
+    DodgeRing ring;
+    bool const ringed = !branch && GetLmStormRing(botAI, ring);
     if (!branch)
-        branch = FindLmDodgeSpot(bot, circles, preferNear, nullptr, spot);
+        branch = FindLmDodgeSpot(bot, circles, preferNear, nullptr, ringed ? &ring : nullptr, spot);
+    if (!branch && ringed && ring.soak)
+    {
+        ring.farthest = std::numeric_limits<float>::max();
+        branch = FindLmDodgeSpot(bot, circles, preferNear, nullptr, &ring, spot);
+    }
     if (!branch)
     {
         NoteDodge(bot, "none");

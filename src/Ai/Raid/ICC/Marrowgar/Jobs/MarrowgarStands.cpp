@@ -62,14 +62,10 @@ char const* StandName(StandKind kind)
             return "inner";
         case StandKind::Bait:
             return "bait";
-        case StandKind::Anchor:
-            return "anchor";
         default:
-            return "stack";
+            return "anchor";
     }
 }
-
-bool IsStormStand(StandKind kind) { return kind == StandKind::Anchor || kind == StandKind::Stack; }
 
 bool IsTankStand(StandKind kind)
 {
@@ -81,9 +77,9 @@ Position const& AnchorSpot(uint8 slot)
     switch (slot)
     {
         case 2:
-            return ICC_LM_STORM_ANCHOR_60;
+            return ICC_LM_STORM_ANCHOR_70;
         case 3:
-            return ICC_LM_STORM_ANCHOR_300;
+            return ICC_LM_STORM_ANCHOR_290;
         default:
             return ICC_LM_STORM_ANCHOR_180;
     }
@@ -291,21 +287,86 @@ Position OffTankBeside(LmState const& state, Player* mainTank, Creature* boss, u
     return walk->second.spot;
 }
 
-bool StandBoss(LmState const& state, ObjectGuid guid, StandKind kind, Creature* boss, uint32 now, Position& from)
+Stand const* HeldAs(LmState const& state, ObjectGuid guid, StandKind kind)
 {
-    if (BossSettled(state, now))
+    auto const held = state.stands.find(guid);
+    return held != state.stands.end() && held->second.held && held->second.kind == kind ? &held->second : nullptr;
+}
+
+bool SettledOnSpot(LmState const& state, uint32 now)
+{
+    return BossSettled(state, now) && state.bossLast.GetExactDist2d(ICC_LM_BOSS_SPOT) <= RECENTRE_START;
+}
+
+bool AwaitsReturn(LmState const& state, uint32 now)
+{
+    return state.sliceWindow > ENGAGE_WINDOW && state.sliceArmed && UntilMs(state.sliceOpenMs, now) > 0 &&
+           !SettledOnSpot(state, now);
+}
+
+bool InsideStand(LmState const& state, Player* bot, Creature* boss, bool storm, uint32 now, Position& raw,
+                 Position& from)
+{
+    int32 const index = IndexOf(state.inner, bot->GetGUID());
+    if (index < 0 && !storm)
+        return false;
+
+    Stand const* held = HeldAs(state, bot->GetGUID(), StandKind::Inner);
+    if (storm || AwaitsReturn(state, now))
     {
+        if (held && (PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsHeal(bot)) &&
+            held->spot.GetExactDist2d(ICC_LM_BOSS_SPOT) <= LM_STORM_KEEP)
+        {
+            raw = held->raw;
+            from = held->boss;
+            return true;
+        }
+
+        from = ICC_LM_BOSS_SPOT;
+    }
+    else if (BossSettled(state, now))
         from = state.bossLast;
+    else if (held && boss->GetExactDist2d(held->boss) <= BOSS_HOLD_DRIFT)
+        from = held->boss;
+    else
+        return false;
+
+    size_t const count = state.inner.size();
+    float const share =
+        index >= 0 && count > 1 ? static_cast<float>(index) / static_cast<float>(count - 1) - 0.5f : 0.0f;
+    raw = Offset(from, ICC_LM_TANK_SPOT.GetAngle(&from) + share * LM_INNER_ARC_DEG * DEG, LM_INNER_RADIUS);
+    return true;
+}
+
+bool OutsideStand(LmState const& state, ObjectGuid guid, uint32 now, Position& raw, Position& from)
+{
+    int32 const index = IndexOf(state.baits, guid);
+    if (index < 0)
+        return false;
+
+    Stand const* held = HeldAs(state, guid, StandKind::Bait);
+    if (held && !BossSettled(state, now))
+    {
+        raw = held->raw;
+        from = held->boss;
         return true;
     }
 
-    auto const held = state.stands.find(guid);
-    if (held == state.stands.end() || !held->second.held || held->second.kind != kind ||
-        boss->GetExactDist2d(held->second.boss) > BOSS_HOLD_DRIFT)
-        return false;
-
-    from = held->second.boss;
+    from = SettledOnSpot(state, now) ? state.bossLast : ICC_LM_BOSS_SPOT;
+    raw = BaitSlot(from, static_cast<size_t>(index));
     return true;
+}
+
+bool ShootsFromStand(Player* bot, Unit* pick)
+{
+    return PlayerbotAI::IsRanged(bot) && bot->GetExactDist2d(pick) <= LM_RANGED_SPIKE_REACH;
+}
+
+bool OnFloor(Player* bot, Position const& point)
+{
+    float const ground =
+        bot->GetMapWaterOrGroundLevel(point.GetPositionX(), point.GetPositionY(), point.GetPositionZ());
+    return std::fabs(ground - point.GetPositionZ()) <= STAND_FLOOR_TOLERANCE;
 }
 
 bool DesiredStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase phase, uint32 now, StandKind& kind,
@@ -324,19 +385,13 @@ bool DesiredStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase
         return true;
     }
 
-    if (Unit* pick = GetLmTarget(botAI); pick && pick != boss)
+    if (Unit* pick = GetLmTarget(botAI); pick && pick != boss && !ShootsFromStand(bot, pick))
         return false;
 
     if (storm)
     {
-        int32 const index = IndexOf(state.stack, guid);
-        if (index < 0)
-            return false;
-
-        float const step = 2.0f * static_cast<float>(M_PI) / std::max<size_t>(state.stack.size(), 1);
-        kind = StandKind::Stack;
-        raw = Offset(ICC_LM_STORM_STACK, step * index, LM_STACK_SLOT_RADIUS);
-        return true;
+        kind = StandKind::Inner;
+        return InsideStand(state, bot, boss, true, now, raw, from);
     }
 
     switch (static_cast<IccLmDuty>(DutyOf(state, guid)))
@@ -363,27 +418,11 @@ bool DesiredStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase
             return true;
         }
         case IccLmDuty::Inner:
-        {
-            int32 const index = IndexOf(state.inner, guid);
-            if (index < 0 || !StandBoss(state, guid, StandKind::Inner, boss, now, from))
-                return false;
-
-            size_t const count = state.inner.size();
-            float const share = count > 1 ? static_cast<float>(index) / static_cast<float>(count - 1) - 0.5f : 0.0f;
             kind = StandKind::Inner;
-            raw = Offset(from, ICC_LM_TANK_SPOT.GetAngle(&from) + share * LM_INNER_ARC_DEG * DEG, LM_INNER_RADIUS);
-            return true;
-        }
+            return InsideStand(state, bot, boss, false, now, raw, from);
         case IccLmDuty::Bait:
-        {
-            int32 const index = IndexOf(state.baits, guid);
-            if (index < 0 || !StandBoss(state, guid, StandKind::Bait, boss, now, from))
-                return false;
-
             kind = StandKind::Bait;
-            raw = BaitSlot(from, static_cast<size_t>(index));
-            return true;
-        }
+            return OutsideStand(state, guid, now, raw, from);
         default:
             return false;
     }
@@ -439,6 +478,12 @@ void UpdateStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase 
 
     if (!stand.held || stand.kind != kind || stand.raw.GetExactDist2d(raw) > STAND_RELATCH)
     {
+        if (!OnFloor(bot, raw))
+        {
+            ReleaseStand(bot, stand);
+            return;
+        }
+
         Position const floor = EncounterHelpers::ValidateFloorPoint(bot, raw);
         stand.raw = raw;
         stand.boss = from;
@@ -450,6 +495,7 @@ void UpdateStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase 
 
     float const distance = bot->GetExactDist2d(stand.spot);
     stand.parked = stand.parked ? distance <= LM_STAND_UNPARK : distance <= LM_STAND_PARK;
+    stand.storm = phase != IccLmPhase::Normal;
     stand.waiting = IsMainTankStand(kind) && WaitsForOffTank(state, bot, boss, now, stand);
 
     if (RaidObs::Active())
@@ -473,13 +519,19 @@ bool IccLmTankWaits(PlayerbotAI* botAI)
 bool IccLmHoldsRaidStand(PlayerbotAI* botAI)
 {
     Stand const* stand = HeldStand(botAI);
-    return stand && !IsTankStand(stand->kind) && !IsStormStand(stand->kind);
+    return stand && !IsTankStand(stand->kind) && !stand->storm;
 }
 
 bool IccLmHoldsStormStand(PlayerbotAI* botAI)
 {
     Stand const* stand = HeldStand(botAI);
-    return stand && IsStormStand(stand->kind);
+    return stand && !IsTankStand(stand->kind) && stand->storm;
+}
+
+bool IsLmInside(PlayerbotAI* botAI)
+{
+    LmState const* state = LiveState(botAI);
+    return state && DutyOf(*state, botAI->GetBot()->GetGUID()) == static_cast<uint8>(IccLmDuty::Inner);
 }
 
 bool GetLmStandSpot(PlayerbotAI* botAI, Position& spot)

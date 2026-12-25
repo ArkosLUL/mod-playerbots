@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ICCMARROWGARCOMMON_H
 #define PLAYERBOTS_ICCMARROWGARCOMMON_H
 
+#include <array>
 #include <cmath>
 #include <vector>
 
@@ -36,8 +37,9 @@ constexpr float LM_COLDFLAME_FIRST = LM_COMBAT_REACH / 2.0f;
 constexpr float LM_INNER_RADIUS = 2.0f;
 constexpr float LM_INNER_ARC_DEG = 160.0f;
 constexpr float LM_BAIT_RADIUS = 31.0f;
-constexpr float LM_BAIT_SPACING_DEG = 20.0f;
-constexpr uint32 LM_BAIT_SLOTS = 10;
+constexpr float LM_BAIT_FARTHEST = 37.0f;
+constexpr uint32 LM_BAITS = 2;
+constexpr std::array<float, 8> LM_BAIT_BEARINGS_DEG = {70.0f, 290.0f, 50.0f, 310.0f, 30.0f, 330.0f, 10.0f, 350.0f};
 static_assert(LM_INNER_RADIUS + 1.0f < LM_COLDFLAME_FIRST - LM_COLDFLAME_REACH,
               "a parked inner bot stays clear of every line");
 static_assert(LM_BAIT_RADIUS - 1.0f > LM_COMBAT_REACH + 1.5f + 4.0f / 3.0f + 5.0f, "a parked hunter bait can shoot");
@@ -46,7 +48,7 @@ constexpr float LM_TANK_STACK_OFFSET = 2.0f;
 constexpr float LM_SLICE_KEEPOUT = 8.0f;
 
 constexpr float LM_MELEE_SPIKE_REACH = 10.0f;
-constexpr float LM_STORM_RANGED_REACH = 28.0f;
+constexpr float LM_RANGED_SPIKE_REACH = 28.0f;
 
 constexpr uint32 LM_SLICE_DELAY_MS = 10000;
 constexpr uint32 LM_DEFENSIVE_LEAD_MS = 1000;
@@ -66,7 +68,10 @@ constexpr uint32 LM_LUST_EARLIEST_MS = 5000;
 constexpr uint32 LM_LUST_LATEST_MS = 15000;
 constexpr float LM_LUST_TANK_PARKED = 3.0f;
 
-constexpr float LM_STACK_SLOT_RADIUS = 1.5f;
+constexpr float LM_STORM_INSIDE = 11.0f;
+constexpr float LM_STORM_KEEP = 5.0f;
+constexpr float LM_SOAK_NEAREST = 18.5f;
+constexpr float LM_SOAK_FARTHEST = 22.5f;
 
 constexpr float LM_STAND_PARK = 1.0f;
 constexpr float LM_STAND_UNPARK = 2.5f;
@@ -82,10 +87,10 @@ static_assert(LM_DODGE_TRIGGER < LM_DODGE_TIGHT_CLEARANCE && LM_DODGE_TIGHT_CLEA
 
 inline Position const ICC_LM_BOSS_SPOT(-401.37f, 2211.14f, 41.99f);
 inline Position const ICC_LM_TANK_SPOT(-415.37f, 2211.14f, 41.99f);
-inline Position const ICC_LM_STORM_STACK(-384.0f, 2211.0f, 41.99f);
-inline Position const ICC_LM_STORM_ANCHOR_180(-418.0f, 2211.0f, 41.99f);
-inline Position const ICC_LM_STORM_ANCHOR_60(-367.0f, 2240.44f, 41.76f);
-inline Position const ICC_LM_STORM_ANCHOR_300(-367.0f, 2181.56f, 41.76f);
+inline Position const ICC_LM_STORM_ANCHOR_180(-421.37f, 2211.14f, 41.99f);
+inline Position const ICC_LM_STORM_ANCHOR_70(-394.53f, 2229.93f, 41.99f);
+inline Position const ICC_LM_STORM_ANCHOR_290(-394.53f, 2192.35f, 41.99f);
+constexpr float LM_FLOOR_WEST_X = -427.0f;
 constexpr float LM_GATE_X_LIMIT = -340.0f;
 
 enum class IccLmPhase : uint8
@@ -127,7 +132,7 @@ void ForEachMember(Player* bot, Fn&& fn)
 
 Player* GetMainTank(Player* bot);
 Position Offset(Position const& origin, float angle, float distance);
-Position BaitSlot(Position const& from, size_t index);
+Position BaitSlot(Position const& him, size_t index);
 int32 IndexOf(std::vector<ObjectGuid> const& guids, ObjectGuid guid);
 bool ClearOf(Position const& spot, std::vector<Position> const& circles, float radius);
 IccLmPhase ReadPhase(Creature* boss);

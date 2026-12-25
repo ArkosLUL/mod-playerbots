@@ -854,3 +854,89 @@ and slice shared passing everywhere; `--recentre` `waited` mostly 1-4 s a
 phase, back on spot no worse than 7 FAILs and `stood` still under 5 s;
 slice clear no worse than 6; heroism, soaks, covers, wrath, Deterrence and
 Tricks as on `852104884`; kills no slower (25N median 3:05, 25H 4:10).
+
+## Round 13 (build `347e9b710`, decisions 183, 184)
+
+**Read:** reports `w151-lord-marrowgar-25n-job21.md` and `-25h-job22.md` (60
+valid, 30 each); `--guide`, `--slices` and `--recentre` on all 60; scratch
+reads of every main tank `wait` span against Bone Slice resuming (cut at
+death), the tank and boss tracks of each `back on spot` FAIL (icch20, icch26,
+icch29, iccn7, iccn26) and of the A and B engages (icch1, icch29), every
+non-tank hit beside a tank, every `stack inside` tick, every bot low in a
+storm off a spike; `postmortem.py` on the icch8 wipe.
+
+**Deaths:** 25N Bone Slice 1 (iccn26 B, the main tank alone at 3:05 after a
+post-storm pull left him 17.3 yd off, the bear 11.5 yd behind). 25H Bone
+Slice 63: icch8 B wipe 28 (main tank dead to shared swings at 0:31, 37-39k a
+swing from 53%, the bear 2.0 yd off; rezzed, dead the same way at 1:55),
+icch20 B wipe 27 (phase 3: him 14.4 yd off after the pull, the bear held by
+Coldflame 10-16 yd behind; the parked main tank took 70k alone at 3:08.9),
+icch7 A 6, icch26 B 1, icch22 A 1. Bone Storm 8 in 6, Impaled 5 in 4,
+Coldflame 3 in 3.
+
+**Stop rules:** not polished: `--guide` FAILs in 23 pulls (25n 6, 25h 17).
+Stuck: lone Bone Slice as it resumes (State); not picked.
+
+**Previous fix (r12, decision 176) verdict:** lone swings in Bone Slice's
+first 4 s with him within 8 yd of his spot 36 in 25 pulls → 9 in 8 (pulls
+25N A/B/C 1/0/2, 25H 1/2/2); all lone swings in its first 4 s 39 in 26 → 15
+in 11. Worked in part. 7 of the 9 hit a main tank on `wait` for an off-tank
+5-27 yd off, left behind on the post-storm pull by Coldflame (`held` or
+`short`; icch22's 39.8 yd at −2 s); icch9's main tank was parked, the bear
+9.1 yd off. Back on spot 7 → 9 (25n 0 → 4, all post-storm, none a stalled
+walk), slice clear 6 → 6.
+
+**Decision 184:** keep the wait through the normal phase. Wait spans starting
+after Bone Slice resumed: 65.5 s in 60 pulls, 46.0 s of them starting in its
+first 4 s, where the 36 → 9 came from; the other 19.5 s are 53 stop-and-go
+spans of 0.1-0.6 s on walks begun earlier, with 4 lone and 3 shared swings
+and no Coldflame tick on the waiting main tank. Cutting it to end as Bone
+Slice resumes drops the part that works. The harm found is another (picked
+2). icch8's `waited` 72.0 s was a dead main tank's last `wait` running on:
+5.7 s with the reader fix.
+
+**Picked 1, decision 183 (engage spot):** he walks 15-26 yd toward the door
+in every engage and follows the main tank's pull back; in B he was still off
+as Bone Slice opened in icch20 (15.2 yd, a Bone Spike Graveyard cast rooting
+him at 9 yd until 14 s) and icch26 (9.7 yd, on his spot 0.5 s later).
+`PullFits` (`MarrowgarStands.cpp`) bars any pull from 5 s before Bone Slice
+resumes, so an engage leaving him settled off his spot (icch5's Dazed chase
+14 yd past it, earlier) stays so until the first storm. **Fix:** the engage's
+phase (`sliceWindow` 1) is exempt from that cutoff: the main tank pulls him
+back whenever he settles over 8 yd off, up to three pulls, every difficulty;
+no door wait.
+
+**Picked 2, slice clear (bug):** of 12 non-tank hits beside a tank outside
+the icch8 wipe, 7 were beside a main tank on `wait`. icch7 A 3:01-3:06: the
+post-storm pull from 180 left the main tank on its pull point by the storm
+stack, healers by heroic spikes around it (Ichhao Impaled 0.8 yd off); it
+waited for the bear, `held` by Coldflame 4.2-4.5 yd off from 3:02 to 3:04.5,
+so the wait never ended; swings at +0.1 s (as it began), +2.6 s (in it)
+and +3.9 s (on the stop-and-go walk after) killed 3, 2 and 1 healers and
+ranged. icch26's main tank waited on a `held` bear 3:02.3-3:03.2 too.
+Root cause (`WaitsForOffTank`, `MarrowgarStands.cpp`): the wait ends on
+distance or the off-tank parked, never on an off-tank that cannot come.
+**Fix:** the main tank walks on while the nearest off-tank's walk to its
+stand is `held`, by the search its own walk runs (`FindTankWalk`, split out
+of `TankWalk`); review: a real-player off-tank, which holds no stand, by
+the same search toward the main tank. icch26's hit at 3:04.4 and icch22's
+at 1:33.3 came with the bear `short`, still coming: not changed.
+
+**Reader:** `--recentre` ends each tank's `lm.walk` span at its death and
+adds `off`, his time over 8 yd off his spot from Bone Slice resuming to the
+phase's end, with a total line. Tests for both.
+
+**Not fixed:** back on spot after a storm (question 2: a pull after the
+cutoff); personal saves (the known gap); stack inside (bots walking in before
+their stand latches, or flung by a charge); lone swings (stuck); Deterrence
+in icch9.
+
+**Shared code touched:** none.
+
+**Next window should show:** `--recentre` with no engage phase `off` over a
+few seconds and any engage pull after +10 s ending with him within 8 yd; no
+main tank `wait` while the off-tank is `held`, and non-tank hits beside a
+waiting main tank under 7; lone swings in Bone Slice's first 4 s with him
+on his spot no worse than 9; back on spot no worse than 9;
+heroism, soaks, covers and wrath as on `347e9b710`; kills no slower (25N
+median 3:05, 25H 4:04).

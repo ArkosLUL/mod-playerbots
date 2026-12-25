@@ -15,12 +15,12 @@ tests in `tools/botobs/tests/test_lord_marrowgar.py`. Mechanics and decisions:
 **Done rule:** 8 of 10 clean kills (at most 5 deaths) per roster design at 25n
 and at 25h on one build, then the 10n and 10h checks (one pull per pool).
 Decision 131 adds: every `--guide` line passes in every pull it applies to.
-**Done call:** decision 50, good enough as on `f89dd28f9` (25n, 25h and 10n
-pass; 10h 6/6/9 clean per design), 10h waived. Decisions 127 and 131 reopened
-polish for the mechanics: not polished, `--guide` fails on `347e9b710`.
+**Done call:** decision 191, done, no more rounds; decision 435 reopened it for
+one round on tactics from a video study: a shorter fight with less walking,
+nothing worse.
 
 **Fight model** (`6e1e78f04`, 10-man from `42a171ef9`, engage on `2ecfc013c`
-and `347e9b710`, round walks on `852104884`):
+and `347e9b710`, round walks on `852104884`, distances on `9aed8c1b4`):
 
 - Normal phase, then Bone Storm (cast at 45-50 s, then every 90-95 s; 30 s at
   25, 20 s at 10). Bone Slice is every swing from 10 s after the engage and
@@ -47,23 +47,24 @@ and `347e9b710`, round walks on `852104884`):
   dodging Coldflame on the pull point as he arrives drags him on past his
   spot (iccn7 24.8 yd, iccn26 17.3); a pull walk passing him from the side
   drags him along it.
-- Storms end with him on an anchor: from 180 (2.6 yd from the tank spot) the
-  recentre pull walks 35 yd east onto the storm stack, where healers stand by
-  heroic spikes, and round him back; from 60/300 it walks west, clear of the
-  raid. Coldflame often holds the walk round him or the bear following it
-  (`held`, `short`) until Bone Slice resumes. At 25h a 180 storm can leave
-  the tanks dodged 8 yd west of him, where the 30° `round` point lies past
-  the floor's west edge (x −427). Bone Storm ticks fall with √(d − 9) from
-  his centre past 10 yd and can be parried from the front (Deterrence, 90 s
-  cooldown against storms 90-95 s apart). Coldflame is partly resistible.
+- He settles a median 4.3 yd off his spot (up to 7.8), so a place measured
+  round the spot alone is not a distance from him.
+- Storms end with him on a soak, 20 yd off his spot since r14 (34 yd before:
+  45 yd off it as the storm ended, 6.4 yd 5 s later). From 180 the recentre
+  pull walks east and round him; from 70/290 it walks west. Coldflame often
+  holds the walk round him or the bear following it (`held`, `short`) until
+  Bone Slice resumes. A 180 storm can leave the tanks dodged west of him,
+  where the 30° `round` point lies past the floor's edge (x −427).
+- Bone Storm ticks fall with √(d − 9) from his centre past 10 yd and can be
+  parried from the front (Deterrence, 90 s cooldown against storms 90-95 s
+  apart). The first lands with the aura. Coldflame is partly resistible.
 - Walk back: the off-tank, beside the main tank's live position relatched
   every 2 yd, makes the walk-back wait stop-and-go (0.1-0.6 s spans).
 - Killing Spree ends 6.5 yd behind him, on a Coldflame line's first patch.
 - Spikes: 1 (10) or 3 (25), health 39k / 63k / 113k / 113k (10N, 25N, 10H,
   25H); Impaled takes 10% max health a second, ignores immunities and stuns
-  (no saves cast on it); heroic spikes go on in storms. At 10 all three
-  ranged are Coldflame baits 31 yd out, so a bait's spike gets two ranged; at
-  10H that is too slow (median 11.0 s).
+  (no saves cast on it); heroic spikes go on in storms. 10H, three ranged
+  outside then: a bait's spike lived too long (median 11.0 s).
 - Threat at 10: a combat rogue outran the walking main tank in 15 of 60
   10-man pulls on `42a171ef9`; his swings at it killed the healers.
 - 25h: once a tank dies the swings go to damage dealers and kill 2-3 a swing.
@@ -71,44 +72,32 @@ and `347e9b710`, round walks on `852104884`):
 **Compositions on the newest judged build of each size** (clean of valid
 pulls):
 
-| | 25n `347e9b710` | 25h `347e9b710` | 10n `42a171ef9` | 10h `42a171ef9` |
+| | 25n `9aed8c1b4` | 25h `9aed8c1b4` | 10n `42a171ef9` | 10h `42a171ef9` |
 |---|---|---|---|---|
-| A | 10 of 10 | 9 of 10 | 10 of 10 | 6 of 10 |
-| B | 10 of 10 | 8 of 10 | 10 of 10 | 7 of 10 |
+| A | 10 of 10 | 10 of 10 | 10 of 10 | 6 of 10 |
+| B | 9 of 10 | 10 of 10 | 10 of 10 | 7 of 10 |
 | C | 10 of 10 | 10 of 10 | 10 of 10 | 3 of 10 |
 
-10h on `f89dd28f9`: 6/6/9 clean (decision 50). 25h on `852104884`: 10/9/10.
+The one miss is a reset at 27% (iccn11). Kill medians 25n 3:08, 25h 3:12 (A/B/C
+3:17/3:13/3:09). 10h on `f89dd28f9`: 6/6/9 (decision 50).
 
-**Open failures** on `347e9b710`, `--guide` FAILs of 60 pulls, per
-composition 25N A/B/C, 25H A/B/C:
+**Open failures** on `9aed8c1b4`, costliest first:
 
-1. Back on spot 9 (1/3/0, 0/4/1): 7 post-storm phases where a pull ended with
-   him 8-25 yd off and none may start after it, 4 off to the phase's end
-   (icch29 51 s, iccn5 50 s, icch27 47 s, icch20 30 s, the wipe); causes in
-   Fight model, chase, and icch29's pull point falling inside his leash as
-   he moved. Engages icch20, icch26 (r13 fix). Question 2.
-2. Personal saves 8 (0/0/0, 1/5/2): all unoffered; stack bots took two
-   near-full ticks 8-10 yd from him in a storm's first 4-15 s. The known
-   gap: `GetLmStormHit` counts only his current charge.
-3. Stack inside 8 (0/1/0, 3/1/3), 1-4 ticks: bots walking in to him after a
-   storm before their stand latches, two flung by a charge, a ranged on a
-   spike. Not fixed.
-4. Slice clear 6 (1/1/0, 2/2/0): 12 non-tank hits outside the icch8 wipe, 7
-   beside a main tank on `wait` (icch7 5, r13 fix), others a bait or inner
-   bot crossing a walking main tank.
-5. Lone Bone Slice as it resumes (stuck, question 1): 15 swings in 11 pulls in
-   its first 4 s, 9 with him on his spot, 7 of those with the main tank
-   waiting on an off-tank 5-27 yd off that Coldflame held behind on the pull.
-6. Slice shared 2: the wipes, icch8 (shared swings killed the main tank) and
-   icch20 (post-storm, him 14.4 yd off, the bear held 10-16 yd behind).
-7. Deterrence 1 (icch9).
-8. 10H spikes outlive their victims (waived, decision 50).
-9. Not rechecked since `6e1e78f04`: members other than tanks channelling
+1. Speed: melee in his reach 32% of a storm at 25h, 23% at 25n. r14.
+2. Bots under the floor: 28 falls in 18 25h pulls, 12 in 9 25n pulls; 5 or 6
+   of the 14 deaths at 25h. r14.
+3. Bone Slice, 8 deaths at 25h, 2 at 25n: lone or thinly shared swings as it
+   resumes (stuck, below); non-tank hits beside a tank 0/5/0 at 25h (all
+   icch5 B, 5 killed), 0 at 25n.
+4. `--guide` FAILs, 25h / 25n pulls: back on spot 20 / 14, nearly all an
+   engage settled 8+ yd off as Bone Slice opens, for 5.0 s at most; frost aura
+   3 / 1; slice clear 2 / 0; slice shared 1 / 0; covers 1 / 0; Deterrence
+   0 / 1; stack inside 5 / 2.
+5. Design B has one paladin with Divine Guardian (A and C two): its second
+   storm has none for the landing.
+6. 10H spikes outlive their victims (waived, decision 50).
+7. Not rechecked since `6e1e78f04`: members other than tanks channelling
    Ritual of Souls past the engage.
-
-Deaths on `347e9b710`: 25N Bone Slice 1; 25H Bone Slice 63 (55 in the icch20
-and icch8 B wipes, 6 in icch7), Bone Storm 8, Impaled 5, Coldflame 3. Kill
-medians 25N 3:05, 25H 4:04.
 
 **Fixes in place:**
 
@@ -147,10 +136,12 @@ medians 25N 3:05, 25H 4:04.
   beside it. Worked in part: lone swings in Bone Slice's first 4 s with him
   on his spot 36 in 25 pulls → 9 in 8 on `347e9b710`.
 - r13 (decision 183): the engage's phase is exempt from the 5 s pull cutoff,
-  so an engage leaving him settled off his spot gets another pull. Verdict
-  next window.
+  so an engage leaving him settled off his spot gets another pull. Worked:
+  engage phases ending off his spot up to 51 s → 5.2 s at most.
 - r13: the main tank's wait ends while the off-tank's walk is `held`;
-  `--recentre` cuts `lm.walk` at a death and adds `off`. Verdict next window.
+  `--recentre` cuts `lm.walk` at a death and adds `off`. Worked:
+  non-tank hits beside a tank 12 → 5.
+- r14 (decision 435): five changes, below. Verdict next pulls.
 
 **Rejected:** a third tank in the Bone Slice stack (user: two tanks for every
 ICC boss). Inner bots crossing Coldflame into him after a storm (r4 draft):
@@ -163,7 +154,11 @@ resumes (r10): a `round` stand runs 7 yd ahead of the main tank. Checking
 from 2.3 to 7.6 yd behind on the walk. Cutting the walk-back wait back to end
 as Bone Slice resumes (decision 184, judged r13): 46.0 of the 65.5 s waited
 after it resumed started in its first 4 s, where lone swings fell 36 → 9; the
-rest is stop-and-go with no Coldflame tick on the waiting tank.
+rest is stop-and-go with no Coldflame tick on the waiting tank. Soaks at 60
+and 300 inside his reach (r14): his cross passes the raid under dodge reach.
+Soaks dodging outward (r14, model): melee reach 98 → 87% of a storm; dodging
+east: the cross runs 1.7 yd from the raid. A healer order to fill the raid in
+the storm's cast (r14): the raid is full as it lands.
 
 **User answers in force:** two tanks at 10 and 25; five healers at 25, two at
 10 (decision 61); the loop runs without asking; a spike holding a healer goes
@@ -171,8 +166,9 @@ first (decision 28); a change runs at every difficulty unless its mechanic is
 heroic-only or normal loses by it (decision 30); 10H bait spikes (decision
 49) unbuilt and 10h waived (decision 50); the video guide is the main tactic
 source (decision 62); healers stay inside him, soaks stay a triangle
-(decision 63); every mechanic in every pull (decisions 127, 131); at most one
-8-minute cover a storm (decision 145); a personal save cast in its window
+(decision 63); two baits, the raid inside through the storm (decision 435);
+every mechanic in every pull (decisions 127, 131); at most one 8-minute cover
+a storm (decision 145); a personal save cast in its window
 counts though not offered (decision 150); a `frostWantsMastery` hook only if
 `--covers` shows Aura Mastery never dealt (decision 151, dealt, not built);
 the main tank walks back beside the off-tank (decision 176, r12); the wait
@@ -180,107 +176,77 @@ holds through the normal phase (decision 184, kept r13); an engage leaving him
 off his spot gets the main tank moving him onto it at every difficulty, no
 door wait (decision 183, r13).
 
-**Stuck:** lone Bone Slice as it resumes, picked r1, r10, r12, still present
-on `347e9b710` (9 swings in 8 pulls with him on his spot): called stuck r13,
-not picked; waiver asked (question 1).
+**Stuck, closed by decision 191:** lone Bone Slice as it resumes, picked r1,
+r10, r12: 12 swings in its first 4 s on `9aed8c1b4`, 9 with him on his spot.
 
-**Open questions** (waiting on the user; not built):
+**Open questions:** none. The post-storm re-pull (r13 question 2) was closed
+unbuilt by decision 191.
 
-Answered: plan decision 191 (Marrowgar done, no more rounds; both closed
-unbuilt).
+## Round 14 (on `9aed8c1b4`, decision 435)
 
-1. Waive the stuck rule for lone Bone Slice as it resumes in decision 177's
-   form? r12's fix held for its cause (36 → 9); 7 of the 9 left have another:
-   an off-tank Coldflame holds behind the main tank on the post-storm pull.
-   Recommend yes.
-2. Post-storm re-pull: when a post-storm pull leaves him settled over 8 yd
-   off his spot, the main tank pulls again after the 5 s cutoff, as decision
-   183 does for the engage. 4 of 120 phases on `347e9b710` left him off to
-   the phase's end (icch20's a wipe). Cost: that pull walks through the
-   swings, outside decision 176's 8 yd wait. Recommend yes.
+**Read:** the study `docs/plans/marrowgar-video-study/`, the plan
+`plans/lord-marrowgar-r14-build.md`, and all 60 pulls (30 each) with `--guide`,
+`--recentre`, `--slices` and the new `--pace`.
 
-## Round 13 (build `347e9b710`, decisions 183, 184)
+**r13 verdict** (25H A/B/C; 25N A/B/C). Kept, no back-out met.
 
-**Read:** reports `w151-lord-marrowgar-25n-job21.md` and `-25h-job22.md` (60
-valid, 30 each); `--guide`, `--slices` and `--recentre` on all 60; scratch
-reads of every main tank `wait` span against Bone Slice resuming (cut at
-death), the tank and boss tracks of each `back on spot` FAIL (icch20, icch26,
-icch29, iccn7, iccn26) and of the A and B engages (icch1, icch29), every
-non-tank hit beside a tank, every `stack inside` tick, every bot low in a
-storm off a spike; `postmortem.py` on the icch8 wipe.
+- Engage still over 8 yd off his spot as Bone Slice opens: 5/9/4; 4/9/1 of 10
+  each. Off over 3 s after it in 8 pulls, 5.2 s at worst (51 s before).
+- After a storm: off in 3 of 108 phases (7 of 120 before).
+- Non-tank hits beside a tank 0/5/0; 0/0/0: 5, under the 7 asked.
+- Lone swings in Bone Slice's first 4 s 4/5/3; 4/2/1, with him on his spot
+  3/5/1; 1/2/0: 12 where 9 was asked, no figure for a back-out.
+- The main tank waited 12.2/7.0/19.9 s; 34.5/27.5/28.2 s per design.
 
-**Deaths:** 25N Bone Slice 1 (iccn26 B, the main tank alone at 3:05 after a
-post-storm pull left him 17.3 yd off, the bear 11.5 yd behind). 25H Bone
-Slice 63: icch8 B wipe 28 (main tank dead to shared swings at 0:31, 37-39k a
-swing from 53%, the bear 2.0 yd off; rezzed, dead the same way at 1:55),
-icch20 B wipe 27 (phase 3: him 14.4 yd off after the pull, the bear held by
-Coldflame 10-16 yd behind; the parked main tank took 70k alone at 3:08.9),
-icch7 A 6, icch26 B 1, icch22 A 1. Bone Storm 8 in 6, Impaled 5 in 4,
-Coldflame 3 in 3.
+**The five changes, and why anyone walks:**
 
-**Stop rules:** not polished: `--guide` FAILs in 23 pulls (25n 6, 25h 17).
-Stuck: lone Bone Slice as it resumes (State); not picked.
+1. **Outside places round his fixed spot.** They hung on his live position, so
+   after a storm on a far soak they lay past the floor's edge and bots sank. A
+   place whose ground is over 3 yd off its height is now refused. They slide
+   out from 31 to at most 37 yd: he settles 4.3 yd off his spot, which put a
+   hunter 26-27 yd from him, under the 28.1 yd it needs to shoot.
+2. **No `set behind` for inside bots:** their places are behind him already.
+3. **Two baits at every size,** hunters first, on 70 and 290; a third hunter
+   still baits, as it can't shoot from inside. A bait keeps its place when
+   another dies. Walk: 11 yd in for the storm, 11 yd out after.
+4. **The raid stays inside in Bone Storm,** soaks 20 yd round his spot: every
+   tank on 180 (6 yd from the tank spot), the two baits on 70 and 290. Melee
+   take the 2-4 yd back round his fixed spot to stay in reach; ranged and
+   healers stand still and cast. Soaks dodge along the ring, nobody else goes
+   over 11 yd from his spot. After it, places stay round the fixed spot until
+   he is back.
+5. **Divine Sacrifice as the storm lands,** dealt 1.5 s before, another
+   paladin's each storm where there is one.
 
-**Previous fix (r12, decision 176) verdict:** lone swings in Bone Slice's
-first 4 s with him within 8 yd of his spot 36 in 25 pulls → 9 in 8 (pulls
-25N A/B/C 1/0/2, 25H 1/2/2); all lone swings in its first 4 s 39 in 26 → 15
-in 11. Worked in part. 7 of the 9 hit a main tank on `wait` for an off-tank
-5-27 yd off, left behind on the post-storm pull by Coldflame (`held` or
-`short`; icch22's 39.8 yd at −2 s); icch9's main tank was parked, the bear
-9.1 yd off. Back on spot 7 → 9 (25n 0 → 4, all post-storm, none a stalled
-walk), slice clear 6 → 6.
+Who soaks when someone is missing: warlock, priest, druid, shaman, mage in
+that order, the next living one within a second; a healer only with no ranged
+dps. One tank left holds 180 alone; no bot tank: the next ranged does.
 
-**Decision 184:** keep the wait through the normal phase. Wait spans starting
-after Bone Slice resumed: 65.5 s in 60 pulls, 46.0 s of them starting in its
-first 4 s, where the 36 → 9 came from; the other 19.5 s are 53 stop-and-go
-spans of 0.1-0.6 s on walks begun earlier, with 4 lone and 3 shared swings
-and no Coldflame tick on the waiting main tank. Cutting it to end as Bone
-Slice resumes drops the part that works. The harm found is another (picked
-2). icch8's `waited` 72.0 s was a dead main tank's last `wait` running on:
-5.7 s with the reader fix.
+**Study claims that did not hold:** bots do not enter the storm at 63% health:
+4 of 1,371 non-tanks and no tank were under 80%, so no healer order was built.
+Design B has one Divine Guardian paladin, not two. `set behind` is 98 (25H) and
+64 (25N) orders a pull, not 40.
 
-**Picked 1, decision 183 (engage spot):** he walks 15-26 yd toward the door
-in every engage and follows the main tank's pull back; in B he was still off
-as Bone Slice opened in icch20 (15.2 yd, a Bone Spike Graveyard cast rooting
-him at 9 yd until 14 s) and icch26 (9.7 yd, on his spot 0.5 s later).
-`PullFits` (`MarrowgarStands.cpp`) bars any pull from 5 s before Bone Slice
-resumes, so an engage leaving him settled off his spot (icch5's Dazed chase
-14 yd past it, earlier) stays so until the first storm. **Fix:** the engage's
-phase (`sliceWindow` 1) is exempt from that cutoff: the main tank pulls him
-back whenever he settles over 8 yd off, up to three pulls, every difficulty;
-no door wait.
+**Reader:** `--pace`, one line a change; `--guide` asks for two baits and
+soaks on 70/290, names the cover up as a storm lands and grades the gaps
+after it.
 
-**Picked 2, slice clear (bug):** of 12 non-tank hits beside a tank outside
-the icch8 wipe, 7 were beside a main tank on `wait`. icch7 A 3:01-3:06: the
-post-storm pull from 180 left the main tank on its pull point by the storm
-stack, healers by heroic spikes around it (Ichhao Impaled 0.8 yd off); it
-waited for the bear, `held` by Coldflame 4.2-4.5 yd off from 3:02 to 3:04.5,
-so the wait never ended; swings at +0.1 s (as it began), +2.6 s (in it)
-and +3.9 s (on the stop-and-go walk after) killed 3, 2 and 1 healers and
-ranged. icch26's main tank waited on a `held` bear 3:02.3-3:03.2 too.
-Root cause (`WaitsForOffTank`, `MarrowgarStands.cpp`): the wait ends on
-distance or the off-tank parked, never on an off-tank that cannot come.
-**Fix:** the main tank walks on while the nearest off-tank's walk to its
-stand is `held`, by the search its own walk runs (`FindTankWalk`, split out
-of `TankWalk`); review: a real-player off-tank, which holds no stand, by
-the same search toward the main tank. icch26's hit at 3:04.4 and icch22's
-at 1:33.3 came with the bear `short`, still coming: not changed.
+**Next pulls must show** (each judged alone, `--pace`):
 
-**Reader:** `--recentre` ends each tank's `lm.walk` span at its death and
-adds `off`, his time over 8 yd off his spot from Bone Slice resuming to the
-phase's end, with a total line. Tests for both.
+| Change | 25H now → then | 25N now → then | Back out if |
+|---|---|---|---|
+| Storm inside | melee in reach 32 → 80%; median 3:12 → 3:06 | 23 → 80%; 3:08 → 3:02 | either missed, or over 0.2 deaths a storm (0 now); 5 goes with it. Cross hitting the raid: try 21 yd or 75° first |
+| Cover at landing | 0 of 60 → A, C every storm, B its first; few under 35% | same | a Bone Storm death in a window with no cover up (0 now) |
+| Outside places | 28 falls → 0 | 12 → 0 | any fall, or a hunter bait parked under 28.1 yd from him |
+| Two baits | 8 outside → 2; 2,698 yd between storms → fewer | 8 → 2; 2,193 → fewer | Coldflame ticks on tanks over 4.9 (25H) or 1.5 (25N) a pull |
+| `set behind` | 98 → 0 | 64 → 0 | non-tank hits beside a tank over 5 (25H) or 0 (25N) |
 
-**Not fixed:** back on spot after a storm (question 2: a pull after the
-cutoff); personal saves (the known gap); stack inside (bots walking in before
-their stand latches, or flung by a charge); lone swings (stuck); Deterrence
-in icch9.
+Deaths no worse than 14 (25H) and 4 (25N), clean pulls no fewer than 30 and 29.
+Spike health differs from those pulls since `3d49bc45e`.
 
-**Shared code touched:** none.
+**Places, map 631:** soaks (-421.37, 2211.14, 41.99), (-394.53, 2229.93,
+41.99), (-394.53, 2192.35, 41.99) and baits at 31 yd (-390.77, 2240.27),
+(-390.77, 2182.01) lie on rings the study checked. To check: baits slid to 37
+yd, (-388.72, 2245.91, 41.99) and (-388.72, 2176.37, 41.99).
 
-**Next window should show:** `--recentre` with no engage phase `off` over a
-few seconds and any engage pull after +10 s ending with him within 8 yd; no
-main tank `wait` while the off-tank is `held`, and non-tank hits beside a
-waiting main tank under 7; lone swings in Bone Slice's first 4 s with him
-on his spot no worse than 9; back on spot no worse than 9;
-heroism, soaks, covers and wrath as on `347e9b710`; kills no slower (25N
-median 3:05, 25H 4:04).
+**Shared code touched:** none. Nothing here has run on a server.

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <list>
+#include <utility>
 #include <vector>
 
 #include "CellImpl.h"
@@ -136,7 +137,7 @@ bool IsLmInColdflame(PlayerbotAI* botAI)
 }
 
 char const* FindLmDodgeSpot(Player* bot, std::vector<Position> const& circles, Position const* preferNear,
-                            Position const* leash, Position& spot)
+                            Position const* leash, DodgeRing const* ring, Position& spot)
 {
     Position const from = bot->GetPosition();
     std::vector<HazardCircle> others;
@@ -156,6 +157,10 @@ char const* FindLmDodgeSpot(Player* bot, std::vector<Position> const& circles, P
             if (x >= LM_GATE_X_LIMIT || (leash && leash->GetExactDist2d(x, y) > LM_CHASE_HOLD))
                 return false;
 
+            float const off = ICC_LM_BOSS_SPOT.GetExactDist2d(x, y);
+            if (ring && (off < ring->nearest || off > ring->farthest || x < LM_FLOOR_WEST_X))
+                return false;
+
             Position const to(x, y, from.GetPositionZ());
             return !checkWalk || std::none_of(others.begin(), others.end(), [&](HazardCircle const& other)
                                               { return SegmentCrossesCircle(from, to, other); });
@@ -170,10 +175,13 @@ char const* FindLmDodgeSpot(Player* bot, std::vector<Position> const& circles, P
         bool checkWalk;
         char const* branch;
     };
-    Attempt const attempts[] = {{LM_DODGE_CLEARANCE, true, "move"},
-                                {LM_DODGE_TIGHT_CLEARANCE, true, "tight"},
-                                {LM_DODGE_CLEARANCE, false, "cross"},
-                                {LM_DODGE_TIGHT_CLEARANCE, false, "cross"}};
+    Attempt attempts[] = {{LM_DODGE_CLEARANCE, true, "move"},
+                          {LM_DODGE_TIGHT_CLEARANCE, true, "tight"},
+                          {LM_DODGE_CLEARANCE, false, "cross"},
+                          {LM_DODGE_TIGHT_CLEARANCE, false, "cross"}};
+    if (ring && ring->soak)
+        std::swap(attempts[0], attempts[1]);
+
     char const* branch = "move";
     for (Attempt const& attempt : attempts)
     {
@@ -186,5 +194,20 @@ char const* FindLmDodgeSpot(Player* bot, std::vector<Position> const& circles, P
     }
 
     return spot == Position() ? nullptr : branch;
+}
+
+bool GetLmStormRing(PlayerbotAI* botAI, DodgeRing& ring)
+{
+    Creature* boss = GetLmBoss(botAI);
+    LmState const* state = boss ? LiveState(botAI) : nullptr;
+    if (!state || ReadPhase(boss) == IccLmPhase::Normal)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    float const off = bot->GetExactDist2d(ICC_LM_BOSS_SPOT);
+    ring.soak = AnchorOf(*state, bot->GetGUID()) != 0;
+    ring.nearest = ring.soak ? std::min(LM_SOAK_NEAREST, off) : 0.0f;
+    ring.farthest = std::max(ring.soak ? LM_SOAK_FARTHEST : LM_STORM_INSIDE, off);
+    return true;
 }
 }

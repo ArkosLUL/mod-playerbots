@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCMARROWGARDEFENSIVES_H
 
 #include "Define.h"
+#include "MarrowgarCommon.h"
 #include "RaidDefensive.h"
 
 class Player;
@@ -29,7 +30,7 @@ uint32 GetLmTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsLmTankDefensiveHeld(PlayerbotAI* botAI);
 bool GetLmStormHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidPersonalPick GetLmStormPersonal(PlayerbotAI* botAI);
-void DealLmStormCover(LmState& state, Player* bot, uint32 now);
+void DealLmStormCover(LmState& state, Player* bot, IccLmPhase phase, uint32 now);
 RaidCover GetLmStormCover(PlayerbotAI* botAI);
 bool IsLmStormCoverHeld(PlayerbotAI* botAI);
 bool IsLmStormWrathDue(PlayerbotAI* botAI);

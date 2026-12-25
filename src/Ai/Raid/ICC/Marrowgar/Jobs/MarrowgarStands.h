@@ -18,6 +18,7 @@ bool IccLmHoldsTankStand(PlayerbotAI* botAI);
 bool IccLmTankWaits(PlayerbotAI* botAI);
 bool IccLmHoldsRaidStand(PlayerbotAI* botAI);
 bool IccLmHoldsStormStand(PlayerbotAI* botAI);
+bool IsLmInside(PlayerbotAI* botAI);
 bool GetLmStandSpot(PlayerbotAI* botAI, Position& spot);
 bool GetLmStandWalk(PlayerbotAI* botAI, Position& spot);
 }

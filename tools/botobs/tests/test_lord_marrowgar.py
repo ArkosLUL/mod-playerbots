@@ -25,7 +25,7 @@ from raidobs.trace import Trace  # noqa: E402
 FULL = BOTOBS / "fixtures" / "full-v14.ndjson"
 
 WALL = 6100     # main tank, anchors at 180
-ARROW = 6101    # hunter bait, anchors at 60
+ARROW = 6101    # hunter bait, anchors at 70
 FEL = 6102      # warlock bait, on the stack, dies before the second storm
 BULWARK = 6103  # off-tank, anchors at 180 beside the main tank
 SHIV = 6104     # melee inside
@@ -208,13 +208,14 @@ class SyntheticPull(unittest.TestCase):
 
     def test_anchors_carry_over_without_a_new_row_and_share_a_slot(self):
         first, second = lm.storms(self.trace)
-        self.assertEqual(list(lm.anchors(self.trace, *first).items()), [("180", {WALL, BULWARK}), ("60", {ARROW})])
-        self.assertEqual(lm.anchors(self.trace, *second), {"180": {WALL, BULWARK}, "60": {ARROW}})
+        self.assertEqual(list(lm.anchors(self.trace, *first).items()), [("180", {WALL, BULWARK}), ("70", {ARROW})])
+        self.assertEqual(lm.anchors(self.trace, *second), {"180": {WALL, BULWARK}, "70": {ARROW}})
 
     def test_storm_stands_overlap_the_storm(self):
         first, second = lm.storms(self.trace)
-        self.assertEqual(lm.storm_stands(self.trace, *first), {"anchor": {WALL, ARROW, BULWARK}, "stack": {FEL}})
-        self.assertEqual(lm.storm_stands(self.trace, *second), {"anchor": {ARROW}, "stack": {FEL}})
+        self.assertEqual(lm.storm_stands(self.trace, *first), {"anchor": {WALL, ARROW, BULWARK}, "inner": {SHIV},
+                                                                   "stack": {FEL}})
+        self.assertEqual(lm.storm_stands(self.trace, *second), {"anchor": {ARROW}, "inner": {SHIV}, "stack": {FEL}})
 
     def test_duties_name_the_numbers_and_skip_a_lost_one(self):
         self.assertEqual(lm.duties(self.trace), {"main tank": {WALL}, "off-tank": {BULWARK}, "bait": {ARROW, FEL},
@@ -274,11 +275,13 @@ class SyntheticPull(unittest.TestCase):
             lm.show_storms(self.trace)
         self.assertEqual(out.getvalue(), (
             "BONE STORMS\n"
-            "  1  0:45.000 for 0:20.000  anchors 180: Bulwark, Wall; 60: Arrow\n"
+            "  1  0:45.000 for 0:20.000  anchors 180: Bulwark, Wall; 70: Arrow\n"
             "       on the anchor: Arrow, Bulwark, Wall\n"
+            "       on the inner: Shiv\n"
             "       on the stack: Fel\n"
-            "  2  2:15.000 for 0:20.000  anchors 180: Bulwark, Wall; 60: Arrow\n"
+            "  2  2:15.000 for 0:20.000  anchors 180: Bulwark, Wall; 70: Arrow\n"
             "       on the anchor: Arrow\n"
+            "       on the inner: Shiv\n"
             "       on the stack: Fel\n"))
 
 
@@ -659,7 +662,7 @@ class Guide(unittest.TestCase):
             "  slice shared    PASS ",
             "  slice clear     PASS ",
             "  stack inside    FAIL ",
-            "  baits at range  FAIL ",
+            "  baits at range  PASS ",
             "  frost aura      FAIL ",
             "  spikes          PASS ",
             "  healer spikes   PASS ",
@@ -685,7 +688,7 @@ class Guide(unittest.TestCase):
             "healer spikes": "healers 2.5s, others 4.0s",
             "hunter soaks": "1: 1 of 1 with 1 alive; 2: 1 of 1 with 1 alive",
             "deterrence": "1 of 2 soak storms, 1 tick(s) under it",
-            "storm covers": "1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none, nothing ready",
+            "storm covers": "1: up as it lands, 2 cast, 13.0s of 20.0s from +7.0s; 2: none, nothing ready",
             "storm wrath": "1 of 1",
             "personal saves": "1 of 2 cast, 1 offered, 0 unoffered",
             "back on spot": "worst 3.0 yd over 2"})
@@ -731,7 +734,7 @@ class Guide(unittest.TestCase):
         records.insert(-1, {"e": "spell", "sp": 31821, "n": "Aura Mastery"})
         records.insert(-1, {"t": 10000, "e": "cast", "s": LIGHT, "sp": 31821})
         line = lm.guide_covers(load(records))
-        self.assertEqual((line.value, line.verdict), ("1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none", lm.FAIL))
+        self.assertEqual((line.value, line.verdict), ("1: up as it lands, 2 cast, 13.0s of 20.0s from +7.0s; 2: none", lm.FAIL))
 
     def test_storm_covers_fail_a_pull_that_cast_none(self):
         records = [rec for rec in guide_pull()
@@ -746,7 +749,15 @@ class Guide(unittest.TestCase):
         records[-1]["t"] = 145000
         line = lm.guide_covers(load(records))
         self.assertEqual((line.value, line.verdict),
-                         ("1: 3 cast, 18.9s of 20.0s from +0.0s; 2: none, the pull ended in it", lm.PASS))
+                         ("1: up as it lands, 2 cast, 13.0s of 20.0s from +7.0s; 2: none, the pull ended in it",
+                          lm.PASS))
+
+    def test_storm_covers_pass_a_storm_with_only_the_landing_one_and_nothing_else_ready(self):
+        records = [rec for rec in guide_pull()
+                   if not (rec.get("e") == "cast" and (rec.get("sp") == 64843 or rec["t"] == 52000))]
+        line = lm.guide_covers(load(records))
+        self.assertEqual((line.value, line.verdict),
+                         ("1: up as it lands, none, nothing ready; 2: none, nothing ready", lm.PASS))
 
     def test_a_personal_save_offered_but_never_cast_does_not_count(self):
         records = [rec for rec in guide_pull() if not (rec.get("e") == "cast" and rec.get("sp") == 48173)]
@@ -790,14 +801,82 @@ class Guide(unittest.TestCase):
         line = lm.guide_wrath(load(records))
         self.assertEqual((line.value, line.verdict), ("0 of 2", lm.FAIL))
 
-    def test_ten_man_wants_three_baits(self):
-        records = pull()
-        records[0]["diff"] = 0
-        line = lm.guide_baits(load(records))
-        self.assertEqual((line.value, line.verdict, line.rule), ("2", lm.FAIL, "3 baits at range"))
+    def test_two_baits_at_every_size_and_a_third_only_for_a_third_hunter(self):
+        for diff in (0, 1):
+            records = guide_pull()
+            records[0]["diff"] = diff
+            self.assertEqual(lm.guide_baits(load(records)).verdict, lm.PASS)
+            records.insert(-1, note(150, SHIV, lm.DUTY, "4"))
+            self.assertEqual(lm.guide_baits(load(records)).verdict, lm.FAIL)
+            for member in records[0]["roster"]:
+                if member["g"] in (ARROW, FEL, SHIV):
+                    member["c"] = lm.HUNTER
+            self.assertEqual(lm.guide_baits(load(records)).verdict, lm.PASS)
 
     def test_guide_stays_out_of_the_summary(self):
         self.assertNotIn("guide", lm.SUMMARY)
+
+
+def pace_pull() -> list[dict]:
+    spot_x, spot_y = lm.BOSS_SPOT
+    records = pull()[:-1] + [
+        {"t": 1, "e": "unit", "g": BOSS, "en": lm.BOSS_ENTRY, "n": "Lord Marrowgar", "lvl": 83, "b": 1},
+        note(100, MEND, lm.DUTY, "3"),
+        snap(31000, (BOSS, spot_x, spot_y, 100.0, WALL), (SHIV, spot_x, spot_y, 100.0, BOSS)),
+        snap(32000, (BOSS, spot_x, spot_y, 100.0, WALL), (SHIV, spot_x + 6.0, spot_y, 100.0, BOSS)),
+        snap(45500, (BOSS, spot_x, spot_y, 100.0, 0), (SHIV, spot_x, spot_y, 100.0, BOSS),
+             (MEND, spot_x, spot_y, 30.0, 0)),
+        snap(46500, (BOSS, spot_x + 20.0, spot_y, 100.0, 0), (SHIV, spot_x, spot_y, 90.0, BOSS)),
+        snap(49000, (BOSS, spot_x + 34.0, spot_y, 100.0, 0), (SHIV, spot_x, spot_y, 90.0, BOSS),
+             (MEND, spot_x + 12.0, spot_y, 90.0, 0), (ARROW, spot_x, spot_y + 20.0, 90.0, BOSS)),
+        snap(66000, (BOSS, spot_x, spot_y, 100.0, WALL), (ARROW, spot_x, spot_y + 20.0, 90.0, BOSS)),
+        snap(67000, (BOSS, spot_x, spot_y, 100.0, WALL), (ARROW, spot_x, spot_y + 31.0, 90.0, BOSS)),
+        {"t": 20000, "e": "move", "g": SHIV, "x": 0.0, "y": 0.0, "z": 42.0, "ok": 1, "by": lm.SET_BEHIND},
+        {"t": 21000, "e": "move", "g": SHIV, "x": 0.0, "y": 0.0, "z": 42.0, "ok": 1, "by": "reach melee"},
+        {"t": 22000, "e": "move", "g": WALL, "x": 0.0, "y": 0.0, "z": 42.0, "ok": 1, "by": lm.SET_BEHIND},
+        {"t": 160000, "e": "end", "out": "kill"},
+    ]
+    records[0]["roster"].append({"g": MEND, "n": "Mend", "r": "heal", "c": "x", "h": 0})
+    for when, z in ((70000, 30.0), (71000, 20.0), (80000, 10.0), (81000, 42.0)):
+        fallen = snap(when, (ARROW, spot_x, spot_y + 31.0, 90.0, BOSS))
+        fallen["u"][0][3] = z
+        records.insert(-1, fallen)
+    return records
+
+
+class PaceView(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.row = lm.pace(load(pace_pull()))
+
+    def test_melee_reach_counts_his_distance_and_who_left_the_inside(self):
+        first, second = self.row.storms
+        self.assertEqual((first.reached, first.seen, first.outside), (2, 3, {MEND}))
+        self.assertEqual((second.seen, second.outside), (0, set()))
+
+    def test_the_landing_names_the_cover_up_and_the_lowest_health(self):
+        first, second = self.row.storms
+        self.assertEqual(first.covers, [(44900, "Divine Sacrifice")])
+        self.assertEqual(second.covers, [])
+        self.assertEqual(first.low, {SHIV: 90.0, MEND: 30.0})
+
+    def test_falls_merge_samples_close_together(self):
+        self.assertEqual(self.row.falls, [(ARROW, 70000, 71000), (ARROW, 80000, 80000)])
+
+    def test_walking_is_split_by_phase_and_set_behind_counts_inside_bots_only(self):
+        self.assertAlmostEqual(self.row.walked["between"], 6.0)
+        self.assertAlmostEqual(self.row.walked["after"], 11.0)
+        self.assertEqual((self.row.behind, self.row.baits), (1, {ARROW, FEL}))
+
+    def test_pace_section(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            lm.show_pace(load(pace_pull()))
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[1:3], [
+            "  storm 1 0:45.000  melee in his reach 67% of it; off the inside: Mend",
+            "    as it lands  up: Divine Sacrifice -0.1s; lowest bot 30%, 1 under 35%"])
+        self.assertEqual(lines[-1], "  set behind moved inside bots 1 time(s)")
 
 
 class EveryView(unittest.TestCase):
