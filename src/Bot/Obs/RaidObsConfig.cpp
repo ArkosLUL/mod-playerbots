@@ -79,6 +79,7 @@ std::string EnvFieldsJson()
     // ICC's heroic buffs reach human raiders too and sit outside the raid cheat, so the conf string
     // alone cannot say whether a heroic pull had them.
     out += ",\"iccbuffs\":" + std::to_string(sPlayerbotAIConfig.EnableICCBuffs ? 1 : 0);
+    out += ",\"predictive-healing\":" + std::to_string(sPlayerbotAIConfig.RaidPredictiveHealing ? 1 : 0);
     out += "}";
 
     return out;

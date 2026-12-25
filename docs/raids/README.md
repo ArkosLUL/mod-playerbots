@@ -515,6 +515,9 @@ What the shared part does, every 50 ms:
   healthiest target's first, never a resurrection or a heal on a dying member (`dying`, without one anybody
   at critical health).
 
+`Playerbots.RaidPredictiveHealing = 0` (trace header `predictive-healing`) stops the heals ahead and the
+spike answers on every boss. The forecast runs on for the saves, which then count no answer and fire more.
+
 To turn it on:
 
 1. A `PredictiveHealing::Prediction prediction{"<boss>.ahead", "<boss>.spike"};` in the boss's per-instance
@@ -546,7 +549,8 @@ in, the hits and deaths they are for, what each figure was and its aim) for its 
 way, healer mana and raid deaths. Take them off the old pulls first: the heals are judged by them. Both also
 print what the heals cost (`quality_lines`): overheal on the tank each was for, those within 0.7 s of another
 healer's, those let go with the tank hurt or followed past their own cast, casts broken for a spike with their
-targets' health and deaths, and big hits met by a cast heal, the spells in `calls` apart.
+targets' health and deaths, and big hits met by a cast heal, the spells in `calls` apart. A window that holds
+the switch both on and off prints each half.
 
 ## Per-instance state
 

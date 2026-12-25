@@ -761,6 +761,14 @@ bool BeginRun(Prediction& prediction, uint32 now)
 
 void Run(Prediction& prediction, Player* bot, Fight const& fight, uint32 now)
 {
+    if (!sPlayerbotAIConfig.RaidPredictiveHealing && !fight.healers.empty())
+    {
+        Fight forecastOnly = fight;
+        forecastOnly.healers.clear();
+        Run(prediction, bot, forecastOnly, now);
+        return;
+    }
+
     BuildForecast(prediction, fight);
     FollowAheads(prediction, bot, now);
     AssignSpikes(prediction, fight, bot);
