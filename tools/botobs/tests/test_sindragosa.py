@@ -801,6 +801,8 @@ class Last(unittest.TestCase):
             "    tombs  none\n"
             "    holds  Bulwark 3:20.000 16s peak 0, Aegis 3:36.000 84s peak 0\n"
             "    swaps  3:36.000 Bulwark 0 > Aegis 0, no reset\n"
+            "    swap health  1 swap(s), 0 onto a tank picked under 75% with the outgoing one healthier, 0 of those "
+            "dead within 15 s; 0 wait(s) for a hurt tank\n"
             "    free hides  none\n"
             "    Arcane  hides 0, 0:00.000 hidden  peak 2\n"
             "    Shiv  hides 1, 0:08.000 hidden  peak 4\n"))
@@ -1088,6 +1090,7 @@ class LastAims(unittest.TestCase):
         self.assertNotIn("  C:", out)
         self.assertIn("407 ticks 2/2", out)
         self.assertIn("  cleave: 2 last phase(s)\n    melee time  on her ", out)
+        self.assertIn("  swap health  ", out)
         self.assertIn("  heals ahead: 2 pull(s)\n    a tank dead within 4 s from 60% or more, the raid up  0 of 2 pulls",
                       out)
 
@@ -1494,7 +1497,8 @@ class Guide(unittest.TestCase):
             "place before the last phase), DPS 4, 5, 6, each role on its own first, or where it stood (spot park) while "
             "its Instability runs out]\n"
             "  383 carrier wait   n/a   no carrier picked again  [on heroic a carrier bot picked again within 6 s of "
-            "its Unchained Magic running out on the ground stayed within 5 yd of its place in between]\n"
+            "its Unchained Magic running out on the ground went 5 yd or less farther from its place in between, its "
+            "way back to it from a Blistering Cold aside; not graded with a Cold in between]\n"
             "  unchained grip     n/a   no Icy Grip  [heroic: no bot holds Instability as an Icy Grip lands before "
             "the last phase]\n"
             "  air covers         PASS  1 of 1 tomb set(s)  [each air phase's tombs land under Aura Mastery or "
@@ -1524,6 +1528,9 @@ class Guide(unittest.TestCase):
             "50%: no chilled wait of 1 s or more starts beside one]\n"
             "  asphyxiation       PASS  worst 1 over 3 tomb(s), air 1, ground 0  [no player takes more than 3 "
             "Asphyxiation ticks in one tomb, the first coming about as the air phase's last bomb lands]\n"
+            "  ice guard          n/a   no shielded prisoner  [every bot in an Ice Tomb keeps the tomb's shield "
+            "against Frost damage (69700) until the tomb breaks or Asphyxiation begins: an attack order from inside "
+            "strips it]\n"
             "  300 prisoner heals n/a   0 of 0 in reach healed, 0 of 1 healed  [an asphyxiating prisoner a healer "
             "bot stood within 2 yd of, at least 1 s before its last tick, gets a cast (not a proc) from a healer bot "
             "from a tick before its first: a heal sees its prisoner only from inside the ice block]\n"
@@ -1562,8 +1569,8 @@ class Guide(unittest.TestCase):
             "lives, the outgoing tank hands her over at 5 Mystic Buffet stacks or fewer and the incoming one takes "
             "her at 2 or fewer]\n"
             "  357 swap           PASS  1 of 1 swap(s) right after a breath, 0 breath(s) on both tanks  [each "
-            "last-phase swap comes after a Frost Breath's cast ends and within 10 s of it, and no last-phase breath "
-            "hits both tanks]\n"
+            "last-phase swap comes after a Frost Breath's cast ends and within 10 s of it, or of the phase's start "
+            "where that breath came before it, and no last-phase breath hits both tanks]\n"
             "  246 breath buttons PASS  1 of 1  [each last-phase Frost Breath hitting a tank at 3+ Mystic Buffet "
             "stacks, by its damage rows, meets that tank's own button from 8 s before, one still running there "
             "(sg.defensive covered), or an external, due from 5 stacks or on a warrior or druid with no button "
@@ -2517,6 +2524,77 @@ class Guide(unittest.TestCase):
     def test_a_carrier_walking_to_the_raid_before_its_next_magic_fails_the_wait(self):
         self.assertEqual(self.guide_line(self.picked_again(spot(0, 31)), "383 carrier wait"),
                          (sg.FAIL, "1 of 1 picked again had walked off"))
+
+    def wait_after_the_cold(self, then: tuple[float, float], again: int = 110000) -> tuple[str, str]:
+        records = guide_pull() + [aura(75000, ARCANE, sg.UNCHAINED_MAGIC),
+                                  aura(107000, ARCANE, sg.UNCHAINED_MAGIC, removed=1),
+                                  aura(again, ARCANE, sg.UNCHAINED_MAGIC),
+                                  snap(96900, row(ARCANE, spot(0, 45))), snap(107000, row(ARCANE, spot(0, 31))),
+                                  snap(109500, row(ARCANE, then))]
+        return self.guide_line(records, "383 carrier wait")
+
+    def test_a_carrier_walking_back_to_its_place_from_the_cold_passes_the_wait(self):
+        self.assertEqual(self.wait_after_the_cold(spot(0, 45)), (sg.PASS, "0 of 1 picked again had walked off"))
+
+    def test_a_carrier_leaving_its_place_after_the_cold_fails_the_wait(self):
+        self.assertEqual(self.wait_after_the_cold(spot(0, 20)), (sg.FAIL, "1 of 1 picked again had walked off"))
+
+    def test_a_carrier_dodging_a_cold_between_two_magics_is_not_graded(self):
+        records = self.picked_again(spot(0, 31)) + [cast(42000, SINDRAGOSA, 71049, 5000)]
+        self.assertEqual(self.guide_line(records, "383 carrier wait"), (sg.NONE, "no carrier picked again"))
+
+    def guarded(self, *extra: dict, until: int) -> tuple[str, str]:
+        records = guide_pull() + [aura(57500, SHIV, sg.ICE_GUARD), aura(until, SHIV, sg.ICE_GUARD, removed=1),
+                                  aura(85000, SHIV, sg.ICE_TOMB, removed=1), *extra]
+        return self.guide_line(records, "ice guard")
+
+    def test_a_prisoner_shielded_until_its_tomb_breaks_passes_the_ice_guard(self):
+        self.assertEqual(self.guarded(until=85000), (sg.PASS, "0 of 1 lost it early"))
+
+    def test_a_prisoner_shielded_until_it_asphyxiates_passes_the_ice_guard(self):
+        self.assertEqual(self.guarded(aura(79600, SHIV, sg.ASPHYXIATION), until=79600),
+                         (sg.PASS, "0 of 1 lost it early"))
+
+    def test_a_shield_gone_as_a_late_asphyxiation_is_cast_passes_the_ice_guard(self):
+        self.assertEqual(self.guarded(cast(79600, SHIV, sg.ASPHYXIATION), aura(81200, SHIV, sg.ASPHYXIATION),
+                                      until=79600), (sg.PASS, "0 of 1 lost it early"))
+
+    def test_a_prisoner_losing_its_shield_fails_the_ice_guard(self):
+        self.assertEqual(self.guarded(until=59000), (sg.FAIL, "1 of 1 lost it early: melee 1"))
+
+    def swap_off_the_ground_breath(self, at: int) -> tuple[str, str]:
+        records = [rec for rec in guide_pull() if (rec.get("e"), rec.get("t")) != ("cast", 236000)
+                   and not (rec.get("k") == "sg.tank" and rec["t"] == 240000)]
+        records += [cast(185000, SINDRAGOSA, 73064, 1500, BULWARK), note(at, BULWARK, "sg.tank", "2"),
+                    note(at, AEGIS, "sg.tank", "1")]
+        return self.guide_line(records, "357 swap")
+
+    def test_a_swap_as_the_last_phase_starts_off_the_ground_breath_passes(self):
+        self.assertEqual(self.swap_off_the_ground_breath(203000),
+                         (sg.PASS, "1 of 1 swap(s) right after a breath, 0 breath(s) on both tanks"))
+
+    def test_a_swap_long_into_the_last_phase_off_the_ground_breath_fails(self):
+        self.assertEqual(self.swap_off_the_ground_breath(212000),
+                         (sg.FAIL, "0 of 1 swap(s) right after a breath, 0 breath(s) on both tanks"))
+
+    def test_swaps_onto_a_hurt_tank_and_waits_for_one_are_counted(self):
+        records = guide_pull() + [
+            note(236500, AEGIS, "sg.swap", "hurt"), note(239000, AEGIS, "sg.swap", "walk"),
+            note(239500, AEGIS, "sg.swap", "taunt"),
+            snap(238900, row(BULWARK, spot(270, 18), hp=90), row(AEGIS, spot(320, 14), hp=50)),
+            {"t": 251000, "e": "death", "g": AEGIS, "killer": SINDRAGOSA}]
+        self.assertEqual(sg.swap_health(load(records)), sg.SwapHealth(1, 1, 1, [2500], 0))
+        records.append({"t": 238000, "e": "death", "g": BULWARK, "killer": SINDRAGOSA})
+        self.assertEqual(sg.swap_health(load(records)).wait_deaths, 1)
+        self.assertIn("1 wait(s) for a hurt tank, median 2.5 s, 1 with the holder dead in it",
+                      sg.swap_health_text([sg.swap_health(load(records))]))
+
+    def test_a_tank_hit_on_its_walk_to_the_swap_is_not_a_hurt_pick(self):
+        records = guide_pull() + [
+            note(239000, AEGIS, "sg.swap", "walk"),
+            snap(238900, row(BULWARK, spot(270, 18), hp=90), row(AEGIS, spot(320, 14), hp=100)),
+            snap(239900, row(BULWARK, spot(270, 18), hp=90), row(AEGIS, spot(270, 18), hp=50))]
+        self.assertEqual(sg.swap_health(load(records)), sg.SwapHealth(1, 0, 0, [], 0))
 
     @staticmethod
     def leap_line(*extra: dict, cls: int = sg.CLASS_MAGE) -> tuple[str, str]:

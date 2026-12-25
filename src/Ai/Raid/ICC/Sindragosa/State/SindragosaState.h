@@ -242,6 +242,7 @@ struct SgState
     uint32 swapTauntMs = 0;
     bool swapMissed = false;
     uint32 swappedBreath = 0;
+    ObjectGuid swapHurt;
 
     uint32 airStartMs = 0;
     bool stationReached = false;

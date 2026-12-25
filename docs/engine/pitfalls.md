@@ -697,7 +697,7 @@ Related traps:
   that bot pulled the boss 2-3 s later, in all three pulls. On Vezax both rogues' Tricks went to a fury
   warrior 0.3 s into the pull, tank beside them, and he held the boss ~30 s in all four pulls.
   **Still open** — encounters work around it by suppressing the smart-target node, or by vetoing it
-  off a non-tank (Vezax).
+  off a non-tank (Vezax, Sindragosa at the pull).
 - **No bot has a threat brake.** `ThreatStrategy` stops damage at 80% of the top tank's threat, but
   `AiFactory` only ever removes `threat` and no config adds it, so dps hit at full rate however
   close they get. An encounter that needs one writes its own multiplier (Vezax) and reads
@@ -706,6 +706,10 @@ Related traps:
 
 ## Before the pull, and out of combat
 
+- **`Unit::Attack()` strips the attacker's own `SPELL_AURA_MOD_UNATTACKABLE` auras**, with whatever
+  else the same spell gives. A stunned bot still runs its engine: a healer's `dps assist` inside
+  Sindragosa's ice block took off 69700, which also cuts Frost damage by 99%. Block every attack
+  order while a bot carries such an aura.
 - **`AttackStop()` drops the victim and the swing, nothing else.** Auto Shot or a wand keeps firing
   from `CURRENT_AUTOREPEAT_SPELL`: interrupt that slot too. The `"current target"` AI value survives
   it — and that value is what the class rotation casts at and what `ReachTargetAction` walks to.

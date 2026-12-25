@@ -37,6 +37,9 @@ constexpr uint32 SWAP_BUFFET_MAX = 2;
 constexpr uint32 SWAP_SHED_STACKS = 2;
 constexpr uint32 SWAP_SHED_HOLDER_MAX = 4;
 constexpr int32 SWAP_SHED_LANDS_MS = 2000;
+constexpr float SWAP_HURT_PCT = 75.0f;
+constexpr uint32 SWAP_HURT_WAIT_MS = 8000;
+constexpr uint32 TRICKS_HOLD_MS = 15000;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 DEFENSIVE_BUFFET_STACKS = 3;
 constexpr float HOLDER_LOW_PCT = 50.0f;
@@ -62,6 +65,13 @@ bool ShedsFirst(SgState const& st, Player* tank, Creature* boss)
 
     int32 const landing = BeaconMs(st, tank);
     return landing >= 0 ? landing <= SWAP_SHED_LANDS_MS : FindTomb(st, st.newestTomb) != nullptr;
+}
+
+bool TooHurt(SgState const& st, Player* tank, uint32 now)
+{
+    Player* holder = PlayerOf(tank, st.holder);
+    return holder && tank->GetHealthPct() < SWAP_HURT_PCT && tank->GetHealthPct() < holder->GetHealthPct() &&
+           getMSTimeDiff(st.breathEndMs, now) < SWAP_HURT_WAIT_MS;
 }
 }
 
@@ -135,6 +145,7 @@ void AssignTanks(SgState& st, Player* bot, std::vector<Player*> const& members, 
 
 void UpdateSwap(SgState& st, Player* bot, std::vector<Player*> const& tanks, Creature* boss, uint32 now)
 {
+    st.swapHurt.Clear();
     if (st.swapper)
     {
         Player* swapper = PlayerOf(bot, st.swapper);
@@ -165,6 +176,12 @@ void UpdateSwap(SgState& st, Player* bot, std::vector<Player*> const& tanks, Cre
         PlayerbotAI* ai = GET_PLAYERBOT_AI(tank);
         if (!ai || !ClassTauntReady(ai))
             continue;
+
+        if (TooHurt(st, tank, now))
+        {
+            st.swapHurt = tank->GetGUID();
+            continue;
+        }
 
         st.swapper = tank->GetGUID();
         st.swapBreath = st.breath.Get();
@@ -201,6 +218,8 @@ void NoteSwap(SgState const& st, Player* bot)
     char const* value = "none";
     if (st.swapper == bot->GetGUID())
         value = st.swapMissed ? "missed" : st.swapTaunted ? "taunt" : "walk";
+    else if (st.swapHurt == bot->GetGUID())
+        value = "hurt";
 
     NoteDerived(bot, "sg.swap", value);
 }
@@ -316,5 +335,17 @@ uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 bool IsSgTankDefensiveHeld(PlayerbotAI* botAI)
 {
     return IsSgLive(botAI) && botAI->GetBot()->GetHealthPct() >= TANK_LAST_RESORT_PCT;
+}
+
+bool IsSgTricksHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    SgState const* st = bot->getClass() == CLASS_ROGUE && IsDutyBot(bot) ? LiveStateOf(botAI) : nullptr;
+    if (!st || getMSTimeDiff(st->pullMs, getMSTime()) >= TRICKS_HOLD_MS)
+        return false;
+
+    Unit* pick = botAI->GetAiObjectContext()->GetValue<Unit*>("tricks of the trade target")->Get();
+    Player* member = pick ? pick->ToPlayer() : nullptr;
+    return !member || !IsTankPlayer(member);
 }
 }

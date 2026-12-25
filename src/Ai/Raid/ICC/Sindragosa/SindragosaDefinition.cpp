@@ -141,6 +141,7 @@ void DefineSindragosa(EncounterBuilder& e)
                                Family::Charge | Family::Blink | Family::Disengage);
                    });
     e.Block("icc sindragosa beacon spree", Role::Any, &IsSgSpreeHeld, 0, {"killing spree"});
+    e.Block("icc sindragosa tricks hold", Role::Any, &IsSgTricksHeld, 0, {"tricks of the trade"});
     e.Block("icc sindragosa avoid aoe", Role::Any, &IsSgLive, Family::AvoidAoe);
     e.Block("icc sindragosa taunts", Role::Tank, &IsSgLive, Family::Taunt);
     e.BetweenPulls(&OnSgPlatform, [](EncounterBuilder& s)

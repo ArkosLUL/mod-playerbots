@@ -2977,3 +2977,89 @@ Yes: his heals on hurt players then heal that tank too.
 **Reader:** `--cleave`, also in `--window`; `sg.tombhands`. **Code:** Sindragosa's
 `Common`, `Targets`, `Walks`, `Unchained`, `Multipliers`, `Actions`, `Definition`, `State`, `Tick`.
 **Shared code:** none.
+
+## Round 36 (423, the user's order; ten 25H and ten 25N pulls of 24171ceaa read)
+
+**Order:** the holy paladin keeps Beacon of Light on the tank she is hitting,
+moved at each swap, every size, as for the Lich King. Round 35's question 1,
+answered yes; nothing else in this round.
+
+**What the traces say of 24171ceaa** (`--light`). The class node keeps the first
+tank it picked until the 90 s run out. On her tank: ground 65%, last phase 48%
+(25N 58, 56). Of the last phase it was off him 27% with the paladin able to
+cast, 12% silent, 8% with the holder under 60%, 3% in ice. Of 46 new holders 21
+got it, after a median 2.2 s (25N 35 of 58, 5.5 s). 77% of his direct heals
+reached her tank, 45% as a copy; 19% were copied to the other (25N 72, 44, 24).
+
+**Built, from the Lich King's files**
+
+- *The cast* (+4.75, under spikes, Hand of Freedom and beacon heals, over the
+  heal ahead and the stand walk; the Buffet hide and the carrier's walk go
+  first): when it is missing on the holder or has under 5 s left, he is within
+  60 yd and in sight, and no holder under 60% waits for a direct heal. So one on
+  the right tank is not cast again before it runs low. The class beacon nodes
+  are held while she is live.
+- *The heals:* a heal on the beaconed tank makes no copy. So with it on the hurt
+  holder a tank-side paladin heals the lowest other hurt member whose heal it
+  copies. The heal ahead takes the same one. A holder under 60% in the last
+  phase still gets the direct heal (399c); a prisoner of his side and a free tank
+  hurt worse than the holder keep their turn.
+
+**The cases asked for**
+
+| Case | What the beacon does |
+|---|---|
+| air phase | she hits nobody: stays on the living tank that has it, re-cast there only under 5 s, on the holder when it is gone; moves at touchdown |
+| the paladin in an ice block, or silent (his Unchained Magic hold; heroic from 37% to the last phase) | not cast; stays where it is and moves on his first free cast. A carrier still allowed to cast pays one Instability for it, normal and heroic |
+| her tank dies | `sg.tank` names the other living tank within 0.25 s, the beacon follows on his next free cast; no living tank, no cast |
+| the holder in an ice block | not cast until he is out |
+| two holy paladins | both on her tank: the two auras stack, each copies its own heals. No roster of ours has two, so untested |
+| no holy paladin | nothing (10-man designs without one) |
+
+**Copies that do not land.** A copy needs the tank within 60 yd *and* in sight
+of the paladin, and the tank's 53651 on the healed member. Read on eight pulls:
+715 of about 755 landed, 13 of 14 misses looked into had an ice block between
+paladin and tank. The heal on the other member is picked by that test. The
+shared forecast still counts every copy: the review took fa9432542's fix to it
+back out, as 423 is Sindragosa's alone and the Lich King, Thorim, Algalon,
+Yogg-Saron and Anub'arak, which use it too, would need new pulls. Worth making
+with the next change to `RaidPredictiveHealing`, which pulls them anyway.
+
+**Replayed** on the same pulls, 1.25 s to each cast: on her tank 99% of the
+ground and 79% of the last phase (25N 99, 93), 6.7 casts a pull (7.0; 25N 11.0
+for 9.1). What stays off at 25H is the paladin's silence and ice.
+
+**Next window must show** (`--window`, its beacon block; 25H, 25N in brackets):
+
+| | 24171ceaa | Expected | Back out |
+|---|---|---|---|
+| on her tank, ground | 65% (58) | 90 (95) | under 70 (75) |
+| on her tank, last phase | 48% (56) | 75 (88) | under 55 (65) |
+| a new holder without it | 2.2 s (5.5), 21 of 46 (35 of 58) got it | 3 s or less, most | - |
+| casts a paladin | 7.0 (9.1), none early | about the same | over 10 (14), or over 1 early a pull |
+| direct heals reaching her tank | 77% (72) | 88 (88) | under 75 (70) |
+| his mana, last phase's start and end | 72, 39% (76, 47) | about the same | under 55 or 20 (60 or 30) |
+
+Back out: the shares or the heals, the whole cast (class nodes back); casts,
+re-cast only on a change that held 3 s; mana, the heals on others (heal the
+holder directly, the beacon still follows). His heals ahead now more often land
+as copies, so 415's share of swings with a heal under way should rise over 38%.
+
+**From round 35, still to judge** (420, built in e31714109, in the same next
+window; `cleave` block; its text is in the history):
+
+| | 0a1cfda74 | Expected | Back out |
+|---|---|---|---|
+| melee on neither | 35% (33) | 28 (26) or less | over 35 (33) |
+| melee on her | 55% (56) | more | under 50 |
+| ranged on her | 33% (41) | 39 (47) | under 33 (41) |
+| damage a second on her | 145k (109k) | 155k (116k) | under 145k (109k) |
+| tombs gone under 3 s before the next | 28 of 130 (14 of 164) | no more | over a third (a fifth) |
+| frozen without a beacon | 7 in 3 pulls (0) | 5 or fewer (0) | over 7 (3) |
+
+Back out what fired: melee time or frozen players, MT; ranged time or damage,
+the hands; late tombs, 5000 a hand down to 3500 first, then the hands.
+
+**Reader:** `--light`, also in `--window`; `--window --jobs <n>`. **Code:** Sindragosa's
+`Heals`, `Predict`, `Actions`, `Triggers`, `Definition`. No tank place or run
+touched. **Shared code:** none.
