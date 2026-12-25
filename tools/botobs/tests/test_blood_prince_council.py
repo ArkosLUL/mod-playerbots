@@ -44,7 +44,7 @@ SHIV = 7505     # melee
 MEND = 7506     # healer
 
 ROSTER = ((BULWARK, "Bulwark", "tank"), (AEGIS, "Aegis", "tank"), (VOLLEY, "Volley", "ranged"),
-          (ARCANE, "Arcane", "ranged"), (SHIV, "Shiv", "melee"), (MEND, "Mend", "healer"))
+          (ARCANE, "Arcane", "ranged"), (SHIV, "Shiv", "melee"), (MEND, "Mend", "heal"))
 
 
 def note(when: int, guid: int, key: str, value: str) -> dict:
@@ -134,13 +134,17 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(100, VOLLEY, "bpc.target", "empowered"),
         note(20100, VOLLEY, "bpc.target", "bomb"),
         note(21500, VOLLEY, "bpc.target", "empowered"),
-        # Arcane moves to Keleseth's side, Mend keeps its node, Shiv holds one through the cast only.
-        note(100, ARCANE, "bpc.slot", "13"),
-        note(45300, ARCANE, "bpc.slot", "21"),
-        note(100, MEND, "bpc.slot", "20"),
-        note(15000, SHIV, "bpc.slot", "8"),
+        # Arcane walks into Keleseth's reach and off a vortex, Mend stays, Shiv spreads through the cast.
+        note(100, ARCANE, "bpc.slot", "0"),
+        note(100, ARCANE, "bpc.place", "stay"),
+        note(45300, ARCANE, "bpc.place", "reach"),
+        note(47000, ARCANE, "bpc.place", "stay"),
+        note(50000, ARCANE, "bpc.place", "vortex"),
+        note(52000, ARCANE, "bpc.place", "stay"),
+        note(100, MEND, "bpc.place", "stay"),
+        note(15000, SHIV, "bpc.place", "scatter"),
         note(15000, SHIV, "bpc.hits", "1"),
-        note(19500, SHIV, "bpc.slot", "0"),
+        note(19500, SHIV, "bpc.place", "none"),
         note(19500, SHIV, "bpc.hits", "none"),
         note(30000, SHIV, "bpc.dodge", "melee"),
         note(31000, SHIV, "bpc.dodge", "none"),
@@ -161,6 +165,7 @@ def pull(boss: str = "blood-prince-council") -> list[dict]:
         note(60000, ARCANE, "bpc.ball", "plain step"),
         note(61000, ARCANE, "bpc.ball", "plain clear"),
         note(95000, MEND, "bpc.ball", "inferno fewest"),
+        note(96000, MEND, "bpc.ball", "none"),
         note(95000, MEND, "bpc.flame", "idle"),
         note(96000, MEND, "bpc.flame", "Divine Protection"),
         note(97000, MEND, "bpc.flame", "idle"),
@@ -361,10 +366,10 @@ class Swings(unittest.TestCase):
 
 
 class Spread(unittest.TestCase):
-    def test_rows_count_moves_releases_and_dodges(self):
+    def test_rows_count_walks_by_reason_dodges_detours_and_hits(self):
         rows = {row["guid"]: row for row in bpc.spread_rows(load(pull()))}
-        self.assertEqual((rows[ARCANE]["nodes"], rows[ARCANE]["moves"], rows[ARCANE]["released"]), (2, 1, 0))
-        self.assertEqual((rows[SHIV]["nodes"], rows[SHIV]["moves"], rows[SHIV]["released"]), (1, 0, 1))
+        self.assertEqual(dict(rows[ARCANE]["walks"]), {"reach": 1, "vortex": 1})
+        self.assertEqual(dict(rows[SHIV]["walks"]), {"scatter": 1})
         self.assertEqual(dict(rows[SHIV]["dodges"]), {"melee": 1})
         self.assertEqual(dict(rows[SHIV]["hits"]), {"1": 1})
         self.assertEqual(dict(rows[ARCANE]["detours"]), {"around": 1})
@@ -372,40 +377,44 @@ class Spread(unittest.TestCase):
     def test_section(self):
         self.assertEqual(printed(bpc.show_spread, load(pull())), (
             "SPREAD\n"
-            "  per bot: nodes held, node-to-node moves, releases, vortex dodges, walks around a vortex,"
-            " scatter windows as hits:count\n"
+            "  per bot: walks to a new place by reason, vortex dodges, walks around a vortex, scatter windows as"
+            " hits:count\n"
             "\n"
-            "    Arcane  nodes 2  moves 1  released 0  dodges -  detours around 1  hits -\n"
-            "    Mend  nodes 1  moves 0  released 0  dodges -  detours -  hits -\n"
-            "    Shiv  nodes 1  moves 0  released 1  dodges melee 1  detours -  hits 1:1\n"))
+            "    Arcane  walks reach 1, vortex 1  dodges -  detours around 1  hits -\n"
+            "    Mend  walks -  dodges -  detours -  hits -\n"
+            "    Shiv  walks scatter 1  dodges melee 1  detours -  hits 1:1\n"))
 
 
 def scatter_pull() -> list[dict]:
     return bare_pull(
-        note(100, ARCANE, "bpc.slot", "44"),
-        note(15000, SHIV, "bpc.slot", "44"),
-        note(15000, SHIV, "bpc.hits", "2"),
-        note(15000, VOLLEY, "bpc.slot", "48"),
-        note(15000, VOLLEY, "bpc.hits", "1"),
-        hit(19000, VALANAR, SHIV, 73039),
-        hit(19000, VALANAR, VOLLEY, 73039),
-        note(19500, SHIV, "bpc.hits", "none"),
-        note(19500, VOLLEY, "bpc.hits", "none"))
+        note(100, BULWARK, "bpc.phase", "valanar"), note(45000, BULWARK, "bpc.phase", "keleseth"),
+        note(90000, BULWARK, "bpc.phase", "valanar"),
+        note(100, ARCANE, "bpc.place", "stay"),
+        note(15000, SHIV, "bpc.place", "scatter"), note(19500, SHIV, "bpc.place", "none"),
+        note(15000, VOLLEY, "bpc.place", "scatter"), note(19500, VOLLEY, "bpc.place", "stay"),
+        hit(19000, VALANAR, SHIV, 73039), hit(19000, VALANAR, VOLLEY, 73039), hit(19010, SHIV, VOLLEY, 72817),
+        hit(100000, VALANAR, ARCANE, 73039), hit(100000, ARCANE, SHIV, 72817), hit(100020, ARCANE, MEND, 72817),
+        hit(110000, VALANAR, ARCANE, 73039))
 
 
 class Scatter(unittest.TestCase):
-    def test_rows_split_runners_shared_and_stage(self):
+    def test_rows_split_walkers_and_hits_and_mark_the_second_valanar_phase(self):
         self.assertEqual(bpc.scatter_rows(load(scatter_pull())), [
-            {"t": 19000, "runners": {"melee": 1, "ranged": 1}, "shared": {"melee": 1}, "stage": [44, 48]}])
+            {"t": 19000, "runners": {"melee": 1, "ranged": 1}, "own": {"melee": 1, "ranged": 1}, "shared": {"ranged": 1},
+             "second": False},
+            {"t": 100000, "runners": {}, "own": {"ranged": 1}, "shared": {"melee": 1, "heal": 1}, "second": True},
+            {"t": 110000, "runners": {}, "own": {"ranged": 1}, "shared": {}, "second": False}])
 
     def test_section(self):
         self.assertEqual(printed(bpc.show_scatter, load(scatter_pull())), (
             "SCATTER\n"
-            "  per Empowered Shock Vortex landing: bots running for a node (bpc.hits written) by role, those whose\n"
-            "  node another member also held 300 ms before it landed, stage nodes (43 on) taken\n"
+            "  per Empowered Shock Vortex landing: bots walking to a dealt spot, the hits members took of their own and\n"
+            "  those a neighbour passed on, by role\n"
             "\n"
-            "    0:19.000  runners melee 1, ranged 1  shared melee 1  stage 44, 48\n"
-            "  1 landings: runners melee 1 (1 shared), ranged 1 (0 shared)\n"))
+            "    0:19.000  walking melee 1, ranged 1  own melee 1, ranged 1  shared ranged 1\n"
+            "    1:40.000  walking -  own ranged 1  shared heal 1, melee 1  first of the second Valanar phase\n"
+            "    1:50.000  walking -  own ranged 1  shared -\n"
+            "  3 landings: shared hits 1.0 a cast (heal 1, melee 1, ranged 1)\n"))
 
     def test_no_landing(self):
         self.assertIn("no Empowered Shock Vortex landed", printed(bpc.show_scatter, load(pull())))
@@ -488,7 +497,7 @@ class Idle(unittest.TestCase):
             "    Shoot 5019  1\n"
             "    Claw 47468  1\n"
             "    Execute 47471  1\n"
-            "  3 casts: healer 1, melee 1, pet 1; Searing Totem attacks left out 1\n"))
+            "  3 casts: heal 1, melee 1, pet 1; Searing Totem attacks left out 1\n"))
 
     def test_guide_fails_past_ten(self):
         self.assertEqual(bpc.guide_idle(load(idle_pull())), (True, "3 casts on an idle prince by non-owners"))
@@ -575,9 +584,9 @@ class Prison(unittest.TestCase):
             "\n"
             "    Arcane (ranged)  10.0k in 3  peak 7  deaths 1  rest 9.0 s  knockback 50%, icc bpc stand 40%,"
             " no move 10%\n"
-            "    Mend (healer)  2.0k in 1  peak 3  deaths 0  rest 0.0 s  icc bpc stand 100%\n"
+            "    Mend (heal)  2.0k in 1  peak 3  deaths 0  rest 0.0 s  icc bpc stand 100%\n"
             "\n"
-            "    healer 2.0k  icc bpc stand 100%\n"
+            "    heal   2.0k  icc bpc stand 100%\n"
             "    ranged 10.0k  knockback 50%, icc bpc stand 40%, no move 10%\n"))
 
     def test_normal_has_no_prison(self):
@@ -1017,7 +1026,7 @@ class Opening(unittest.TestCase):
     def test_rows_weigh_each_snapshot_and_stop_at_the_window(self):
         rows, off, taunts, deaths = bpc.opening_rows(load(opening_pull()))
         self.assertEqual(rows, [(500, "valanar on Bulwark (tank)"), (500, "keleseth on Aegis (tank)"),
-                                (500, "taldaram on Mend (healer)"), (900, "Bulwark casts Taunt 355 on Prince Taldaram"),
+                                (500, "taldaram on Mend (heal)"), (900, "Bulwark casts Taunt 355 on Prince Taldaram"),
                                 (1500, "taldaram on Bulwark (tank)"),
                                 (2000, "Aegis casts Righteous Defense 31789 on Mend"), (9000, "Arcane (ranged) died")])
         self.assertEqual(off, {"valanar": 0, "keleseth": 0, "taldaram": 1000})
@@ -1150,7 +1159,7 @@ class Guide(unittest.TestCase):
             " taldaram on a tank 100%  [each >= 80%]\n"
             "    stair-top tanks  FAIL  valanar 0%, taldaram 0% of snapshots on their owner within 8 yd of its spot"
             "  [each >= 80% from 0:15.000]\n"
-            "    stacks           n/a   no healer or ranged sampled in a Keleseth or Taldaram phase  [each >= 50%]\n"
+            "    in reach         n/a   no ranged sampled with a prince empowered  [ranged each <= 12%]\n"
             "    opening          n/a   no snapshot of the raid; deaths in the first 15 s 0"
             "  [no death in the first 15 s]\n"
             "    keleseth heals   n/a   no Empowered Shadow Lance on Keleseth's holder under 3 stacks"
@@ -1310,7 +1319,7 @@ class Infernos(unittest.TestCase):
             "  soak  flares  left  deaths\n"
             "     1:00.000   1:03.000  Bulwark (tank)            2.0    2.0  redirect         1        0"
             "   1/2       2     2       1\n"
-            "     1:20.000   1:23.000  Mend (healer)            20.0    8.0  walked in        1        1"
+            "     1:20.000   1:23.000  Mend (heal)              20.0    8.0  walked in        1        1"
             "   0/0       0     -       2\n"
             "     1:40.000          -  never chased                -      -  -                0        0"
             "   0/0       0     -       0\n"
@@ -1362,11 +1371,11 @@ class VortexHits(unittest.TestCase):
             " landing\n  as it crossed, else the walk it was on; `from inside` and `landed on` were inside since"
             " the vortex\n  appeared, with and without a walk since\n"
             "\n"
-            "    healer   1  knocked in by a bomb 1\n"
+            "    heal     1  knocked in by a bomb 1\n"
             "    melee    1  landed on 1\n"
             "    ranged   1  icc bpc stand walked in 1\n"
             "  stand walks in, by bpc.detour as issued: blocked 1\n"
-            "  3 hits; most: Arcane (ranged) 1, Mend (healer) 1, Shiv (melee) 1\n"))
+            "  3 hits; most: Arcane (ranged) 1, Mend (heal) 1, Shiv (melee) 1\n"))
 
 
 def held(guid: int, spot: tuple, victim: int, off: float = 0.0) -> list:
@@ -1393,31 +1402,42 @@ class GuideStairTop(unittest.TestCase):
         self.assertIsNone(bpc.guide_stair_top(trace)[0])
 
 
-class GuideStacks(unittest.TestCase):
-    def test_a_vortex_on_the_stack_spot_measures_them_against_each_other(self):
-        vortex = CREATURE | 920
-        stacks = dict(bpc.STACKS)
-        trace = load(bare_pull(
-            {"t": 1, "e": "unit", "g": vortex, "en": bpc.SHOCK_VORTEX_NPC, "n": "Shock Vortex"},
-            note(100, BULWARK, "bpc.phase", "keleseth"),
-            snap(10000, at(vortex, stacks["keleseth"]), at(ARCANE, stacks["keleseth"], 15.0),
-                 at(VOLLEY, stacks["keleseth"], 15.0)),
-            snap(40000, at(ARCANE, stacks["keleseth"], 15.0), at(VOLLEY, stacks["keleseth"], 15.0))))
-        self.assertEqual(bpc.guide_stacks(trace), (
-            True, "keleseth 50% (50% moved off it by a vortex) of healer and ranged snapshots within 10 yd"
-                  " of the stack"))
+def places_pull() -> list[dict]:
+    spot = bpc.VALANAR_SPOT
+    records = bare_pull(
+        note(100, BULWARK, "bpc.phase", "valanar"), note(50, BULWARK, "bpc.tank", "5"),
+        snap(10000, at(VALANAR, spot), at(BULWARK, spot), at(VOLLEY, spot, 37.0), at(ARCANE, spot, 34.0),
+             at(MEND, spot, 20.0)),
+        snap(11000, at(VALANAR, spot), at(BULWARK, spot), at(VOLLEY, spot, 37.0), at(ARCANE, spot, 30.0),
+             at(MEND, spot, 40.0)),
+        hit(11500, VALANAR, ARCANE, 72817),
+        snap(12000, at(VALANAR, spot), at(BULWARK, spot), at(VOLLEY, spot, 5.0), at(ARCANE, spot, 10.0),
+             at(MEND, spot, 40.0)),
+        snap(13000, at(VALANAR, spot), at(BULWARK, spot), at(VOLLEY, spot, 5.0), at(ARCANE, spot, 10.0),
+             at(MEND, spot, 40.0)))
+    records[0] = {**records[0], "roster": [{**member, "c": "hunter" if member["g"] == VOLLEY else member["c"]}
+                                           for member in records[0]["roster"]]}
+    return records
 
-    def test_living_healers_and_ranged_near_each_phase_stack(self):
-        stacks = dict(bpc.STACKS)
-        trace = load(bare_pull(
-            note(100, BULWARK, "bpc.phase", "keleseth"),
-            note(45000, BULWARK, "bpc.phase", "taldaram"),
-            snap(10000, at(ARCANE, stacks["keleseth"]), at(VOLLEY, stacks["keleseth"], 20.0)),
-            snap(50000, at(ARCANE, stacks["taldaram"]), at(VOLLEY, stacks["taldaram"], 3.0),
-                 at(SHIV, stacks["keleseth"])),
-            snap(60000, at(ARCANE, stacks["taldaram"]), at(VOLLEY, stacks["keleseth"], health=0.0))))
-        self.assertEqual(bpc.guide_stacks(trace), (
-            True, "keleseth 50%, taldaram 100% of healer and ranged snapshots within 10 yd of the stack"))
+
+class Places(unittest.TestCase):
+    def test_own_yards_leave_a_throw_out_and_a_hunter_shoots_from_7_to_38_yd(self):
+        shares = bpc.place_shares(load(places_pull()))
+        self.assertEqual(shares["yards"], 4.0 + 32.0 + 20.0)
+        self.assertEqual((shares["valanar", "ranged"], shares["valanar", "out"]), (6000, 2000))
+        self.assertEqual((shares["valanar", "owner"], shares["valanar", "bare"]), (3000, 2000))
+
+    def test_guide_row_reads_each_phase(self):
+        self.assertEqual(bpc.guide_reach(load(places_pull())), (
+            False, "V/K/T ranged out of reach of the empowered prince 33/-/-%, his owner short of two healers 67/-/-%"))
+        self.assertEqual(bpc.guide_reach(load(bare_pull())), (None, "no ranged sampled with a prince empowered"))
+
+    def test_change_row_totals_the_places_and_what_they_should_cost_or_save(self):
+        self.assertIn("56 own yd a pull; V/K/T ranged out of reach 33/-/-%, owner short of two healers 67/-/-%; shared"
+                      " vortex hits a cast 0.0, first of the second Valanar phase -; Flames hits 0; Inferno balls with"
+                      " stacks 0 of 0", change_line("own places", load(places_pull())))
+        self.assertIn("shared vortex hits a cast 0.7, first of the second Valanar phase 2;",
+                      change_line("own places", load(scatter_pull())))
 
 
 class GuideOpening(unittest.TestCase):
@@ -1429,7 +1449,7 @@ class GuideOpening(unittest.TestCase):
             {"t": 9000, "e": "death", "g": ARCANE, "killer": VALANAR, "blow": [VALANAR, 3000],
              "rewind": [[9000, VALANAR, 0, 3000]]}))
         self.assertEqual(bpc.guide_opening(trace),
-                         (False, "1 of 2 healers and ranged off the raid's stack at 0:00.500;"
+                         (False, "1 of 3 healers and ranged off the raid's stack at 0:00.500;"
                                  " deaths in the first 15 s 1"))
 
 

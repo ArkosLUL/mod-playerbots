@@ -248,10 +248,12 @@ bool RejoinSpot(BpcState const& st, Player* bot, Unit* target, Position& spot)
 }
 }
 
-bool InVortexWithoutNode(BpcState const& st, Player* bot)
+bool InVortexWithoutPlace(BpcState const& st, Player* bot)
 {
     auto const stand = st.stands.find(bot->GetGUID());
-    if (stand != st.stands.end() && stand->second.kind == StandKind::Node)
+    auto const place = st.places.find(bot->GetGUID());
+    if (stand != st.stands.end() && stand->second.kind == StandKind::Node &&
+        (place == st.places.end() || !place->second.stuck))
         return false;
 
     return InVortex(st, bot->GetPosition(), VORTEX_TRIGGER);
@@ -264,7 +266,7 @@ BpcDodge GetBpcDodge(PlayerbotAI* botAI)
     if (!st)
         return BpcDodge::None;
 
-    if (InVortexWithoutNode(*st, bot))
+    if (InVortexWithoutPlace(*st, bot))
         return BpcDodge::Inside;
 
     Position spot;

@@ -14,6 +14,7 @@
 #include "BloodPrincesDispels.h"
 #include "BloodPrincesFlames.h"
 #include "BloodPrincesNuclei.h"
+#include "BloodPrincesPlaces.h"
 #include "BloodPrincesStands.h"
 #include "BloodPrincesTanks.h"
 #include "BloodPrincesTargets.h"
@@ -361,9 +362,9 @@ bool IccBpcStandAction::Execute(Event /*event*/)
         return false;
     }
 
-    bool const scattering = IsBpcScattering(botAI);
+    bool const urgent = IsBpcUrgentWalk(botAI);
     Position waypoint;
-    BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, !scattering);
+    BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, !urgent);
     if (detour == BpcDetour::Wait)
         return HoldForVortex();
 
@@ -374,8 +375,7 @@ bool IccBpcStandAction::Execute(Event /*event*/)
         if (inFlight->GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE)
             return true;
 
-    return WalkTo(spot, scattering ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT,
-                  scattering);
+    return WalkTo(spot, urgent ? MovementPriority::MOVEMENT_FORCED : MovementPriority::MOVEMENT_COMBAT, urgent);
 }
 
 bool IccBpcNitroAction::Execute(Event /*event*/)

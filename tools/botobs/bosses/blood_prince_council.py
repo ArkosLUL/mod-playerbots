@@ -6,8 +6,8 @@
     blood_prince_council.py <file> --targets   per bot: the resolver branches it was handed
     blood_prince_council.py <file> --tanks     per tank: the princes it owned; each prince's time on its owner
     blood_prince_council.py <file> --swings    Valanar's and Taldaram's melee landing together, against the pool
-    blood_prince_council.py <file> --spread    per bot: the lattice nodes it held, its vortex dodges
-    blood_prince_council.py <file> --scatter   per Empowered Shock Vortex: runners by role, shared, stage nodes
+    blood_prince_council.py <file> --spread    per bot: walks to a new own place by reason, vortex dodges, detours
+    blood_prince_council.py <file> --scatter   per Empowered Shock Vortex: bots spreading, own and shared hits by role
     blood_prince_council.py <file> --vhits     per Shock Vortex hit on a member: by role, how it got in
     blood_prince_council.py <file> --bombs     per duty bot: the Kinetic Bombs it juggled, its shots
     blood_prince_council.py <file> --balls     per bot: ball victim steps and Inferno Flame soaks
@@ -61,13 +61,16 @@ What the generic views miss here:
 - **`--swings` is the heroic tank killer**: a Valanar and a Taldaram melee hit landing within 0.3 s
   on one member, against its health pool (`mhp`) and its health before the first; `killed` when it
   died within 0.2 s of the second.
-- **`bpc.slot` is a lattice node per bot**, 1-49, `0` when it gave it up. Healers keep theirs, the
-  ranged take nodes 20-28 yd off Valanar in his phase (a stage node only once no other is free), and
-  in Keleseth's and Taldaram's phases both share one stack node
-  (21 and 13, the nearest free one while a vortex covers it); before the pull the healers and ranged
-  whose node clears every prince's aggro range already walk there. Everyone else holds one only
-  through Empowered Shock Vortex; `bpc.hits` is the vortex hits that bot takes on it, its own included, `none` outside the
-  cast. `bpc.dodge` is a bot without a node stepping off a Shock Vortex: `melee` (to a spot in melee
+- **`bpc.place` is what a healer or ranged bot does about its own place**: `stay` (it keeps the spot it
+  stands on), or the walk to a new one: `vortex` (a Shock Vortex within 12.75 yd, to the nearest spot 13.5
+  yd clear), `bomb` (its duty bomb out of shot reach), `reach` (1 s out of reach: a caster over 33 yd and
+  a hunter over 38 or under 7 off the empowered prince, a healer without half the raid within 38 yd or
+  leaving a prince's holder short of healers), `scatter` (dealt a spot for Empowered Shock Vortex, melee
+  too); `stuck` in a vortex with no clear spot, `duty` while a ball, a soak or a shot out of reach moves
+  it, `none` for everyone else. `bpc.hits` is the vortex hits a bot takes on its dealt spot, its own
+  included, `none` outside the cast. `bpc.slot` is a lattice node, 1-49, before the pull only: healers and ranged
+  whose node clears every prince's aggro range walk there, and the pull ends it (`0`).
+  `bpc.dodge` is a bot without an own place stepping off a Shock Vortex: `melee` (to a spot in melee
   range of its target), `clear`, `blocked` (no clear spot within 20 yd), or `rejoin`, a melee bot out of
   range of a prince within 12.5 yd plus melee range of a vortex, or past one, walking to a clear spot
   in range.
@@ -76,8 +79,8 @@ What the generic views miss here:
   both legs, so to the one opening the line to the stand most, past every other vortex), `wait` (no
   point clear, on the floor and in sight, and the bot clear of every vortex outside a scatter, so it
   holds where it stands), `blocked` (no point, so it walks straight), `none`. `--spread` counts both
-  per bot. `--scatter` reads each Empowered Shock Vortex landing 0.3 s early: the bots with `bpc.hits`
-  written, those sharing their `bpc.slot` with another member, and the stage nodes (43 on) runners took.
+  per bot. `--scatter` reads each Empowered Shock Vortex landing: the bots on a `scatter` walk 0.3 s
+  before it, the hits members took of their own and those a neighbour passed on, by role.
   `--vhits` names how each Shock Vortex hit got its member within 12 yd: a knock (vortex, Empowered
   Shock Vortex, bomb) landing from 0.5 s before its last snapshot outside, else the walk it was on
   then, by its `by`, a stand walk with its `bpc.detour` as issued.
@@ -87,17 +90,17 @@ What the generic views miss here:
   `--prison` splits each member's Prison damage by what moved it: `knockback` within 2.5 s of a vortex
   or bomb hit, else the last walk's `by` within 4 s, else `no move`.
 - **`bpc.bomb` is the bomb a duty bot juggles**, `0` once it is gone; `bpc.juggle` `shoot` while the
-  bomb falls low with nobody's hit on it, `walk` while its node is out of reach of the bomb as that
-  window opens and it walks to, or stands at, a spot in reach; `wait` otherwise. `bpc.petbomb` is the
+  bomb falls low with nobody's hit on it, `walk` while its place is out of reach of the bomb as that
+  window opens and it walks to a spot in reach; `wait` otherwise. `bpc.petbomb` is the
   bomb the bot's pet stays under.
 - **`bpc.ball` is a ball's victim**: `plain` or `inferno`, `minion` when the ball is on its totem or
   minion, then `clear` (nobody in reach of the explosion), `away` (an Inferno victim walking straight
   away from its ball), `step` (walking clear), `fewest` (walking to the least crowded node) or `none`.
   `bpc.soak` is `1` on a soaker of the live Ball of Inferno Flame; `bpc.flame` is the Inferno victim's
   button or `healthstone`, `safe` when the explosion leaves it above a quarter, `none` with neither,
-  `idle` otherwise. `bpc.wait` is `stop <ball>` when a bot 16.5 yd or more off a Ball of Inferno Flame
-  that is not chasing yet was stopped walking to within 16.5 yd of it; `<ball>` is the ball's guid
-  counter.
+  `idle` otherwise. `bpc.ball` is `none` alone while no ball chases it. `bpc.wait` is `stop <ball>` when
+  a bot 16.5 yd or more off a Ball of Inferno Flame that is not chasing yet was stopped walking to
+  within 16.5 yd of it; `<ball>` is the ball's guid counter.
 - **`--infernos` is what put an Inferno ball's Flames in the raid**: the core marks its victim at
   birth among players more than 10 yd from Taldaram and chases 3 s later. `redirect` is a first
   victim that a live Misdirection or Tricks of the Trade passed the ball's threat to (the core
@@ -151,8 +154,8 @@ What the generic views miss here:
   degrees off that one, which the walk in flight then carried the other way.
 - **`--offspot` is Valanar's owner thrown or dragged off his spot**: each run of snapshots with him more than
   20 yd off it, counted only once he has stood within 20 yd, so the walk in at the pull is left out. The
-  nearest living healer's distance against 38 yd says whether anyone could heal him; normal walks the
-  healers dealt to his spot to within 36 yd of him.
+  nearest living healer's distance against 38 yd says whether anyone could heal him; a healer walks to him
+  once none is in reach.
 - **`--nucleus` also reads the owner's feet**: nucleus and stand walks issued while it held Keleseth, `flips`
   between the two (a walk loop), its time moving and its highest Shadow Prison tick, which on heroic grows
   with every second it moves.
@@ -178,7 +181,9 @@ What the generic views miss here:
 - **`--idle` is damage the council turns into threat**: an idle prince sits at 1 hp and takes none, so
   each cast on one by a member that does not own him, or by any pet, only adds threat on him. A cast
   within 1.5 s of a `bpc.phase` step is left out, and so are a Searing Totem's, counted apart: it takes
-  the nearest enemy itself, and hands off leaves totems out.
+  the nearest enemy itself, and hands off leaves totems out. It sees casts alone: DoTs already on him and a cast
+  under way as the Invocation leaves him still land, and at 25H 13% of the raid's damage went there in a
+  pull that reads 0 casts, so take the damage itself from a combat log.
 - **`bpc.kheal` is a healer's pick in Keleseth's phase**: `focus` while it heals his holder (under 3
   Shadow Resonance stacks and under the almost-full mark), `other` while somebody in reach is lower and
   under the medium mark, `none` otherwise.
@@ -199,8 +204,9 @@ What the generic views miss here:
   sample to the one where it chases somebody else, else its last, against the line from the ball; `inferno soak` compares its Flames per member with a plain
   ball's, which a fully soaked ball matches. `tank jobs` reads each prince's victim per snapshot, on a
   tank, Keleseth also on his stand-in (the guide's warlock, a 25H job); `stair-top tanks` Valanar and Taldaram from 0:15 while on an owner, against the spot that
-  owner holds (Valanar's when it holds both); `stacks` the healers and ranged alive in each phase against its stack spot, or while a
-  Shock Vortex sits within 14.25 yd of it (the bots move off a live one), against their own median;
+  owner holds (Valanar's when it holds both); `in reach` the time ranged stood out of reach of the empowered prince and his owner short
+  of two healers within 38 yd, per phase, where the guide stacks instead; `vortex spread` also names the
+  first cast of the second Valanar phase, which the average hides;
   `opening` the first snapshot, healers and ranged more than 6 yd off the raid's median spot, and the
   deaths before 0:15; `keleseth heals` the holder's last snapshot health before each Empowered Shadow
   Lance under 3 stacks; `hymn on landing` Divine Hymn casts within 5 s after a Kinetic Bomb landing that
@@ -213,7 +219,11 @@ What the generic views miss here:
   `holder buffs` weighs Beacon of Light and Sacred Shield on whoever owns Keleseth over the time he is
   empowered, and counts the pulls whose first owner died in his phase apart from the other tanks' deaths in it.
   `keleseth threat` counts the kills where he turned on a member that did not hold him in his phase
-  (`--flicks`), and the living dealers braked from 0:40 into it.
+  (`--flicks`), and the living dealers braked from 0:40 into it. `own places` is the yards healers and
+  ranged that own no prince walked themselves, the ranged out of reach and the empowered prince's owner
+  short of two healers in each phase, the Empowered Shock Vortex hits a neighbour passed on to healers and ranged per cast
+  and to everybody at the first cast of the second Valanar phase, Flames hits, Inferno balls that went
+  off with stacks, and Kinetic Bombs that went off.
 """
 from __future__ import annotations
 
@@ -293,7 +303,7 @@ CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest",
 THROWN_YD = 20.0
 THROWN_MS = 2500
 VALANAR_SPOT = anchor("ICC_BPC_VALANAR_SPOT")
-OFF_SPOT_YD = radius("BPC_TANK_OFF_SPOT")
+OFF_SPOT_YD = 20.0
 HEAL_REACH_YD = 38.0
 OFF_SPOT_DEATH_MS = 2000
 SHADOW_PRISON = 72999
@@ -310,7 +320,6 @@ IMMUNITIES = frozenset({"Hand of Protection", "Divine Shield", "Ice Block"})
 EMPOWERED_VORTEX = frozenset({72039, 73037, 73038, 73039})
 VORTEX_KNOCKS = frozenset({72038, 72815, 72816, 72817})
 SCATTER_PROBE_MS = 300
-STAGE_FIRST_NODE = 43
 SHOCK_VORTEX = 72037
 SHOCK_VORTEX_HITS = frozenset({71944, 72812, 72813, 72814})
 VORTEX_REACH = radius("VORTEX_RADIUS")
@@ -361,13 +370,17 @@ GUIDE_AWAY_COS = 0.7
 GUIDE_AWAY_SHARE = 0.75
 GUIDE_SOAK_RATIO = 2.0
 TALDARAM_SPOT = anchor("ICC_BPC_TALDARAM_SPOT")
-STACKS = (("keleseth", anchor("ICC_BPC_KELESETH_STACK")), ("taldaram", anchor("ICC_BPC_TALDARAM_STACK")))
+PLACE = "bpc.place"
+PLACE_RESTS = frozenset({"none", "stay", "duty"})
+PLACE_REACH = {False: radius("PLACE_CASTER_REACH"), True: radius("PLACE_HUNTER_REACH")}
+PLACE_NEAR_YD = radius("PLACE_HUNTER_NEAR")
+PLACE_STEP_YD = 0.25
+PLACE_JUMP_YD = 70.0
+PLACE_GAP_MS = 1500
 GUIDE_SPOT_YD = 8.0
 GUIDE_SPOT_SETTLE_MS = 15000
-GUIDE_STACK_YD = 10.0
-GUIDE_STACK_SHARE = 0.5
+GUIDE_OUT_PCT = 12
 SHOCK_VORTEX_NPC = 38422
-STACK_VORTEX_CLEAR = radius("VORTEX_RADIUS") + radius("BPC_STAND_PARK") + 1.5
 GUIDE_OPENING_MS = 15000
 GUIDE_OPENING_OFF_YD = 6.0
 GUIDE_KHEAL_PCT = 90.0
@@ -587,32 +600,14 @@ def show_swings(trace: Trace) -> None:
 
 
 def spread_rows(trace: Trace) -> list[dict]:
-    """Per bot: `nodes` (distinct nodes held), `moves` (node to another node), `released` (back to 0),
-    `dodges` (bpc.dodge spans other than none, by value) and `detours` (bpc.detour, the same)."""
-    dodges = value_counts(trace, "bpc.dodge")
-    detours = value_counts(trace, "bpc.detour")
-    rows = {}
-    for guid, spans in holder_spans(trace, "bpc.slot", icc.pull_end(trace)).items():
-        nodes = {value for value, _, _ in spans if value != "0"}
-        moves = released = 0
-        last = None
-        for value, _, _ in spans:
-            if value == "0":
-                released += last is not None
-                last = None
-                continue
-            moves += last is not None and last != value
-            last = value
-        rows[guid] = {"guid": guid, "nodes": len(nodes), "moves": moves, "released": released}
-    hits = value_counts(trace, "bpc.hits")
-    for guid in set(dodges) | set(hits) | set(detours):
-        rows.setdefault(guid, {"guid": guid, "nodes": 0, "moves": 0, "released": 0})
-    for guid, row in rows.items():
-        counts = dodges.get(guid, collections.Counter())
-        row["dodges"] = collections.Counter({key: n for key, n in counts.items() if key != "none"})
-        row["detours"] = collections.Counter({key: n for key, n in detours.get(guid, {}).items() if key != "none"})
-        row["hits"] = collections.Counter({key: n for key, n in hits.get(guid, {}).items() if key != "none"})
-    return sorted(rows.values(), key=lambda row: trace.name(row["guid"]))
+    """Per bot: `walks` (bpc.place spans that walk, by reason), `dodges` (bpc.dodge spans other than none, by
+    value), `detours` (bpc.detour, the same) and `hits` (bpc.hits, the same)."""
+    counts = {name: value_counts(trace, key) for name, key in
+              (("walks", PLACE), ("dodges", "bpc.dodge"), ("detours", "bpc.detour"), ("hits", "bpc.hits"))}
+    rows = [{"guid": guid, **{name: collections.Counter({value: n for value, n in counts[name].get(guid, {}).items()
+                                                        if value not in PLACE_RESTS}) for name in counts}}
+            for guid in set().union(*counts.values())]
+    return sorted(rows, key=lambda row: trace.name(row["guid"]))
 
 
 def show_spread(trace: Trace) -> None:
@@ -620,14 +615,13 @@ def show_spread(trace: Trace) -> None:
         return
     rows = spread_rows(trace)
     if not rows:
-        print("  bpc.slot and bpc.dodge never written")
+        print("  bpc.place and bpc.dodge never written")
         return
-    print("  per bot: nodes held, node-to-node moves, releases, vortex dodges, walks around a vortex,"
-          " scatter windows as hits:count\n")
+    print("  per bot: walks to a new place by reason, vortex dodges, walks around a vortex, scatter windows as"
+          " hits:count\n")
     for row in rows:
         hits = ", ".join(f"{key}:{row['hits'][key]}" for key in sorted(row["hits"])) or "-"
-        print(f"    {trace.name(row['guid'])}  nodes {row['nodes']}  moves {row['moves']}"
-              f"  released {row['released']}  dodges {counted(row['dodges'])}"
+        print(f"    {trace.name(row['guid'])}  walks {counted(row['walks'])}  dodges {counted(row['dodges'])}"
               f"  detours {counted(row['detours'])}  hits {hits}")
 
 
@@ -637,30 +631,19 @@ def span_value(spans: dict, guid: int, when: int) -> str | None:
 
 def scatter_rows(trace: Trace) -> list[dict]:
     roster = roster_guids(trace)
-    landings = clusters([rec["t"] for rec in trace.of("dmg") if rec.get("sp") in EMPOWERED_VORTEX
-                         and rec.get("d") in roster])
-    end = icc.pull_end(trace)
-    slots, hits = holder_spans(trace, "bpc.slot", end), holder_spans(trace, "bpc.hits", end)
+    hits = [(rec["t"], rec["d"], rec["sp"]) for rec in trace.of("dmg") if rec.get("d") in roster
+            and rec.get("sp") in EMPOWERED_VORTEX | VORTEX_KNOCKS]
+    places = holder_spans(trace, PLACE, icc.pull_end(trace))
+    second = [start for value, start, _ in icc.phase_steps(trace) if value == "valanar"][1:2]
     rows = []
-    for land in landings:
-        probe = land - SCATTER_PROBE_MS
-        held = collections.defaultdict(list)
-        for guid in roster:
-            node = span_value(slots, guid, probe)
-            if node and node != "0":
-                held[node].append(guid)
-        runners, shared, stage = collections.Counter(), collections.Counter(), []
-        for guid in roster:
-            if span_value(hits, guid, probe) in (None, "none"):
-                continue
-            role = trace.role(guid)
-            runners[role] += 1
-            node = span_value(slots, guid, probe)
-            if node and len(held.get(node, [])) > 1:
-                shared[role] += 1
-            if node and node.isdigit() and int(node) >= STAGE_FIRST_NODE:
-                stage.append(int(node))
-        rows.append({"t": land, "runners": runners, "shared": shared, "stage": sorted(stage)})
+    for land in clusters([when for when, _, spell in hits if spell in EMPOWERED_VORTEX]):
+        runners = collections.Counter(trace.role(guid) for guid in roster
+                                      if span_value(places, guid, land - SCATTER_PROBE_MS) == "scatter")
+        near = [(guid, spell) for when, guid, spell in hits if abs(when - land) <= EXPLOSION_GAP_MS]
+        rows.append({"t": land, "runners": runners,
+                     "own": collections.Counter(trace.role(guid) for guid, spell in near if spell in EMPOWERED_VORTEX),
+                     "shared": collections.Counter(trace.role(guid) for guid, spell in near if spell in VORTEX_KNOCKS),
+                     "second": bool(second) and land >= second[0] and not any(row["t"] >= second[0] for row in rows)})
     return rows
 
 
@@ -671,18 +654,13 @@ def show_scatter(trace: Trace) -> None:
     if not rows:
         print("  no Empowered Shock Vortex landed")
         return
-    print("  per Empowered Shock Vortex landing: bots running for a node (bpc.hits written) by role, those whose\n"
-          f"  node another member also held {SCATTER_PROBE_MS} ms before it landed, stage nodes"
-          f" ({STAGE_FIRST_NODE} on) taken\n")
-    runners, shared = collections.Counter(), collections.Counter()
+    print("  per Empowered Shock Vortex landing: bots walking to a dealt spot, the hits members took of their own and"
+          "\n  those a neighbour passed on, by role\n")
     for row in rows:
-        runners.update(row["runners"])
-        shared.update(row["shared"])
-        stage = ", ".join(str(node) for node in row["stage"]) or "-"
-        print(f"    {clock(row['t'])}  runners {counted(row['runners'])}  shared {counted(row['shared'])}"
-              f"  stage {stage}")
-    total = ", ".join(f"{role} {runners[role]} ({shared[role]} shared)" for role in sorted(runners)) or "none"
-    print(f"  {len(rows)} landings: runners {total}")
+        print(f"    {clock(row['t'])}  walking {counted(row['runners'])}  own {counted(row['own'])}"
+              f"  shared {counted(row['shared'])}" + ("  first of the second Valanar phase" if row["second"] else ""))
+    shared = sum((row["shared"] for row in rows), collections.Counter())
+    print(f"  {len(rows)} landings: shared hits {sum(shared.values()) / len(rows):.1f} a cast ({counted(shared)})")
 
 
 def vortex_hit_rows(trace: Trace) -> list[dict]:
@@ -803,7 +781,8 @@ def show_bombs(trace: Trace) -> None:
 def show_balls(trace: Trace) -> None:
     if refuse(trace, "BALLS"):
         return
-    victims = value_counts(trace, "bpc.ball")
+    victims = {guid: chased for guid, counts in value_counts(trace, "bpc.ball").items()
+               if (chased := collections.Counter({key: n for key, n in counts.items() if key != "none"}))}
     soaks = value_counts(trace, "bpc.soak")
     flames = {guid: collections.Counter({key: n for key, n in counts.items() if key != "idle"})
               for guid, counts in value_counts(trace, "bpc.flame").items()}
@@ -2101,14 +2080,14 @@ def phase_at(trace: Trace, when: int) -> tuple[str, int]:
 
 
 def guide_vortex_spread(trace: Trace):
-    roster = roster_guids(trace)
-    hits = [rec for rec in trace.of("dmg") if rec.get("d") in roster]
-    casts = clusters([rec["t"] for rec in hits if rec.get("sp") in EMPOWERED_VORTEX])
-    knocks = sum(rec.get("sp") in VORTEX_KNOCKS for rec in hits)
-    if not casts:
+    rows = scatter_rows(trace)
+    if not rows:
         return None, "no Empowered Shock Vortex landed"
-    rate = knocks / len(casts)
-    return rate <= GUIDE_KNOCKS_PER_CAST, f"{rate:.1f} knockbacks off a neighbour per cast ({knocks} / {len(casts)})"
+    knocks = sum(sum(row["shared"].values()) for row in rows)
+    rate = knocks / len(rows)
+    second = "".join(f"; first of the second Valanar phase {sum(row['shared'].values())}" for row in rows if row["second"])
+    return (rate <= GUIDE_KNOCKS_PER_CAST,
+            f"{rate:.1f} knockbacks off a neighbour per cast ({knocks} / {len(rows)}){second}")
 
 
 def guide_vortex_dodge(trace: Trace):
@@ -2372,37 +2351,71 @@ def live_vortices(trace: Trace) -> list[tuple[int, int, float, float]]:
     return [(samples[0][0], samples[-1][0], samples[0][1], samples[0][2]) for samples in rows if samples]
 
 
-def guide_stacks(trace: Trace):
-    members = {guid for guid in roster_guids(trace) if trace.role(guid) in ("heal", "ranged")}
-    living: dict[int, list[tuple[float, float]]] = collections.defaultdict(list)
-    for rows in track(trace, members, ("t", "x", "y", "hp")).values():
-        for when, x, y, health in rows:
-            if health > 0:
-                living[when].append((x, y))
-    steps = icc.phase_steps(trace)
-    vortices = live_vortices(trace)
-    shares, parts = [], []
-    for name, spot in STACKS:
-        spans = [(start, stop) for value, start, stop in steps if value == name]
-        near = total = moved = 0
-        for when, points in living.items():
-            if not within(spans, when):
-                continue
-            centre = spot[:2]
-            if any(first <= when <= last and math.dist((x, y), centre) < STACK_VORTEX_CLEAR
-                   for first, last, x, y in vortices):
-                centre = (median([x for x, _ in points]), median([y for _, y in points]))
-                moved += len(points)
-            total += len(points)
-            near += sum(math.dist(point, centre) <= GUIDE_STACK_YD for point in points)
-        if total:
-            shares.append(near / total)
-            parts.append(f"{name} {near * 100 / total:.0f}%" +
-                         (f" ({moved * 100 / total:.0f}% moved off it by a vortex)" if moved else ""))
-    if not shares:
-        return None, "no healer or ranged sampled in a Keleseth or Taldaram phase"
-    return (min(shares) >= GUIDE_STACK_SHARE,
-            ", ".join(parts) + f" of healer and ranged snapshots within {GUIDE_STACK_YD:.0f} yd of the stack")
+def place_shares(trace: Trace) -> collections.Counter:
+    """Over the snapshots: `yards` the healers and ranged that own no prince walked themselves (a throw's 2.5 s
+    left out), ms a ranged one was alive (`(phase, "ranged")`) and out of reach (`(phase, "out")`), ms the
+    empowered prince's owner was alive (`(phase, "owner")`) and short of two healers (`(phase, "bare")`)."""
+    end = icc.pull_end(trace)
+    roster = roster_guids(trace)
+    hunters = {member["g"] for member in trace.header.get("roster", []) if class_name(member.get("c")) == "hunter"}
+    owners = {name: owned_intervals(trace, bit) for bit, name in PRINCES}
+    princes = {name: guids_of_entry(trace, entry) for (_, name), (_, entry) in zip(PRINCES, PRINCE_ENTRIES)}
+    steps = [(value, start, stop) for value, start, stop in icc.phase_steps(trace) if value in princes]
+    throws: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("d") in roster and rec.get("sp") in PRISON_KNOCKS:
+            throws[rec["d"]].append(rec["t"])
+    out: collections.Counter = collections.Counter()
+    before: dict[int, tuple[float, float]] = {}
+    shots = [shot for shot in frames(trace) if 0 <= shot["t"] <= end]
+    for shot, after in zip(shots, shots[1:]):
+        when, step = shot["t"], after["t"] - shot["t"]
+        units = {row[0]: row for row in shot.get("u", [])}
+        living = {guid: units[guid][1:3] for guid in roster if guid in units and units[guid][5] > 0}
+        owning = {guid for spans in owners.values() for guid, held in spans.items() if within(held, when)}
+        backs = {guid for guid in living if guid not in owning and trace.role(guid) in ("heal", "ranged")}
+        for guid in backs:
+            thrown = bisect.bisect_right(throws[guid], when)
+            moved = math.dist(living[guid], before[guid]) if guid in before else 0.0
+            if PLACE_STEP_YD < moved < PLACE_JUMP_YD and not (thrown and when - throws[guid][thrown - 1] <= PRISON_KNOCK_MS):
+                out["yards"] += moved
+        before = living
+        phase = next((value for value, start, stop in steps if start <= when < stop), None)
+        spot = next((units[guid][1:3] for guid in princes.get(phase, ()) if guid in units), None)
+        if spot is None or step > PLACE_GAP_MS:
+            continue
+        for guid in backs:
+            if trace.role(guid) == "ranged":
+                off = math.dist(living[guid], spot)
+                far = off > PLACE_REACH[guid in hunters] or (guid in hunters and off < PLACE_NEAR_YD)
+                out[phase, "ranged"] += step
+                out[phase, "out"] += step * far
+        healers = [living[guid] for guid in backs if trace.role(guid) == "heal"]
+        for guid, held in owners[phase].items():
+            if guid in living and within(held, when):
+                covered = sum(math.dist(living[guid], healer) <= HEAL_REACH_YD for healer in healers)
+                out[phase, "owner"] += step
+                out[phase, "bare"] += step * (covered < min(2, len(healers)))
+    return out
+
+
+def phase_percents(shares: collections.Counter, part: str, whole: str) -> list[int | None]:
+    return [round(100 * shares[name, part] / shares[name, whole]) if shares[name, whole] else None
+            for _, name in PRINCES]
+
+
+def slashed(values: list[int | None]) -> str:
+    return "/".join("-" if value is None else str(value) for value in values) + "%"
+
+
+def guide_reach(trace: Trace):
+    shares = place_shares(trace)
+    out, bare = phase_percents(shares, "out", "ranged"), phase_percents(shares, "bare", "owner")
+    known = [value for value in out if value is not None]
+    if not known:
+        return None, "no ranged sampled with a prince empowered"
+    return (max(known) <= GUIDE_OUT_PCT, f"V/K/T ranged out of reach of the empowered prince {slashed(out)}, his owner"
+            f" short of two healers {slashed(bare)}")
 
 
 def guide_opening(trace: Trace):
@@ -2478,7 +2491,7 @@ def guide_nitro(trace: Trace):
 GUIDE = (
     ("tank jobs", f"each >= {GUIDE_HOLD_SHARE:.0%}", guide_tank_jobs),
     ("stair-top tanks", f"each >= {GUIDE_HOLD_SHARE:.0%} from {clock(GUIDE_SPOT_SETTLE_MS)}", guide_stair_top),
-    ("stacks", f"each >= {GUIDE_STACK_SHARE:.0%}", guide_stacks),
+    ("in reach", f"ranged each <= {GUIDE_OUT_PCT}%", guide_reach),
     ("opening", f"no death in the first {GUIDE_OPENING_MS // 1000} s", guide_opening),
     ("keleseth heals", f">= {GUIDE_HOLD_SHARE:.0%} of those lances", guide_keleseth_heals),
     ("hymn on landing", "one after a landing, none elsewhere", guide_hymn),
@@ -2625,6 +2638,29 @@ def say_threat(rows: list) -> str:
             f" {share(sum(row['misdirected'] for row in rows), len(rows))} pulls")
 
 
+def read_places(trace: Trace) -> tuple[collections.Counter, int | None]:
+    rows = scatter_rows(trace)
+    second = next((sum(row["shared"].values()) for row in rows if row["second"]), None)
+    roster = roster_guids(trace)
+    counts = place_shares(trace) + collections.Counter({
+        "casts": len(rows), "shared": sum(row["shared"]["heal"] + row["shared"]["ranged"] for row in rows),
+        "flames": sum(rec.get("sp") in FLAMES and rec.get("d") in roster for rec in trace.of("dmg")),
+        "balls": len(inferno_explosions(trace)), "stacked": len(stacked_explosions(trace)),
+        "bombs": len(explosion_hits(trace))})
+    return counts, second
+
+
+def say_places(rows: list) -> str:
+    total = sum((counts for counts, _ in rows), collections.Counter())
+    seconds = [second for _, second in rows if second is not None]
+    return (f"{total['yards'] / len(rows):.0f} own yd a pull; V/K/T ranged out of reach"
+            f" {slashed(phase_percents(total, 'out', 'ranged'))}, owner short of two healers"
+            f" {slashed(phase_percents(total, 'bare', 'owner'))}; shared vortex hits a cast"
+            f" {total['shared'] / max(total['casts'], 1):.1f}, first of the second Valanar phase"
+            f" {f'{median(seconds):.0f}' if seconds else '-'}; Flames hits {total['flames'] / len(rows):.0f}; Inferno"
+            f" balls with stacks {share(total['stacked'], total['balls'])}; bombs landing {total['bombs'] / len(rows):.1f}")
+
+
 CHANGES = (
     Change("nucleus floor", "was 4 of 30 pulls, 3 holders dead; aim none; back out at any",
            lambda trace: off_floor(trace, under=True), say_floor),
@@ -2632,6 +2668,9 @@ CHANGES = (
            read_lust, say_lust),
     Change("keleseth threat", "was 19 of 28 kills, 45 to 51%, 0%, 0; aim 9 of 28, 25%; back out over 19 of 28 kills",
            read_threat, say_threat),
+    Change("own places", "was 4,324, 8/27/18, 7/17/5, 4.1, 14, 62, 4 of 108, 2.9; aim 1,560, 9/7/10, 7/6/7, 1.0,"
+           " under 12, 17; back out over 2,500, 12% in one, 10% in one, 2.5, 12, -, 1 in 10, 3.5",
+           read_places, say_places),
     Change("holder buffs", "was neither, 5 of 30 pulls, 2; aim 90%, 60%, 2 pulls; back out over 5 pulls or over 5 tanks",
            read_holder_buffs, say_holder_buffs),
 )
@@ -2685,9 +2724,8 @@ SECTIONS = (
     ("tanks", "per tank: the princes it owned; each prince's time on its owner", show_tanks),
     ("swings", "Valanar's and Taldaram's melee landing together on one member, against its health pool",
      show_swings),
-    ("spread", "per bot: lattice nodes held and vortex dodges", show_spread),
-    ("scatter", "per Empowered Shock Vortex landing: runners by role, shared nodes, stage nodes taken",
-     show_scatter),
+    ("spread", "per bot: walks to a new own place by reason, vortex dodges and detours", show_spread),
+    ("scatter", "per Empowered Shock Vortex landing: bots spreading, own and shared hits by role", show_scatter),
     ("vhits", "per Shock Vortex hit on a member: by role, how it got within the vortex's reach", show_vortex_hits),
     ("bombs", "per duty bot: Kinetic Bombs juggled and shots", show_bombs),
     ("balls", "per bot: ball victim steps and Inferno Flame soaks", show_balls),

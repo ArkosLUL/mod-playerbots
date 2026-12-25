@@ -219,7 +219,12 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
     Creature* ball = st ? BallChasing(*st, bot) : nullptr;
     Unit* chased = ball ? ball->GetVictim() : nullptr;
     if (!chased)
+    {
+        if (st && RaidObs::Active())
+            NoteDerived(bot, "bpc.ball", "none");
+
         return false;
+    }
 
     std::string const kind = std::string(ball->GetEntry() == NPC_BPC_BALL_OF_INFERNO_FLAME ? "inferno" : "plain") +
                              (chased != bot ? " minion" : "");

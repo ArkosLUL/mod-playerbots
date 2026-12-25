@@ -70,8 +70,6 @@ constexpr float BPC_NODE_SPACING = 13.5f;
 inline Position const ICC_BPC_VALANAR_SPOT(4678.38f, 2762.50f, 364.086f);
 inline Position const ICC_BPC_TALDARAM_SPOT(4678.38f, 2749.00f, 363.798f);
 inline Position const ICC_BPC_KELESETH_SPOT(4655.00f, 2789.50f, 361.187f);
-inline Position const ICC_BPC_KELESETH_STACK(4666.69f, 2782.75f, 362.267f);
-inline Position const ICC_BPC_TALDARAM_STACK(4655.00f, 2762.50f, 361.189f);
 inline Position const ICC_BPC_NODES[] = {
     {4643.31f, 2742.25f, 361.178f}, {4643.31f, 2728.75f, 361.164f}, {4655.00f, 2735.50f, 361.178f},
     {4666.69f, 2742.25f, 361.266f}, {4678.38f, 2749.00f, 363.798f}, {4619.93f, 2728.75f, 361.160f},

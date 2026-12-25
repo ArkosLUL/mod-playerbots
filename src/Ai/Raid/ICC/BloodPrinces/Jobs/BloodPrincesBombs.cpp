@@ -32,7 +32,6 @@ constexpr float HUNTER_SHOT_REACH = 35.0f;
 constexpr float BOMB_SHOOT_LEAD_S = 5.0f;
 constexpr float BOMB_TARGET_MATCH = 1.5f;
 constexpr float APPROACH_MARGIN = 2.0f;
-constexpr float APPROACH_FLOOR_SEARCH = 2.0f;
 constexpr uint8 BOMB_OUT_OF_REACH_TIERS = 4;
 constexpr float BOMB_NITRO_LEAD_S = 2.0f;
 constexpr float BOMB_NITRO_GAP = 10.0f;
@@ -83,11 +82,9 @@ bool IsBombShooter(BpcState const& st, Player* member)
     return IsDutyBot(member) && !IsTankPlayer(member) && !OwnedBy(st, member) && IsRaidDpsBot(member);
 }
 
-Creature* DutyBomb(BpcState const& st, Player* bot, uint8& node)
+Creature* DutyBomb(BpcState const& st, Player* bot)
 {
     auto const duty = st.bomb.find(bot->GetGUID());
-    auto const held = st.slot.find(bot->GetGUID());
-    node = held != st.slot.end() && held->second >= 1 && held->second <= BPC_NODE_COUNT ? held->second : 0;
     Creature* bomb = duty != st.bomb.end() ? bot->GetMap()->GetCreature(duty->second) : nullptr;
     return bomb && bomb->IsAlive() ? bomb : nullptr;
 }
@@ -258,50 +255,43 @@ Creature* PetShotFor(BpcState const& st, Player* bot)
     return bomb && bomb->IsAlive() && BombLow(st, bomb, BOMB_SHOOT_LEAD_S) ? bomb : nullptr;
 }
 
-bool BombApproach(BpcState const& st, Player* bot, Position& spot)
+bool ShotReaches(Player* bot, Creature* bomb)
 {
-    uint8 node = 0;
-    Creature* bomb = DutyBomb(st, bot, node);
-    if (!bomb || !PlayerbotAI::IsRanged(bot) || st.scatterUntilMs || st.soak.count(bot->GetGUID()) ||
-        ShotFor(st, bot) || BallChasing(st, bot))
+    return PlayerbotAI::IsRanged(bot) && bot->GetExactDist(bomb) <= ShotReach(bot);
+}
+
+bool BombPlace(BpcState const& st, Player* bot, bool walking, Position& spot)
+{
+    Creature* bomb = DutyBomb(st, bot);
+    if (!bomb || !PlayerbotAI::IsRanged(bot) || ShotFor(st, bot))
         return false;
 
-    Position const from = node ? NodeSpot(node) : bot->GetPosition();
+    Position const from = bot->GetPosition();
     float const across = WindowAcross(st, bot, bomb, from, APPROACH_MARGIN);
-    if (across <= 0.0f || from.GetExactDist2d(bomb) <= WindowAcross(st, bot, bomb, from, 0.0f))
+    float const enough = walking ? across : WindowAcross(st, bot, bomb, from, 0.0f);
+    if (across <= 0.0f || from.GetExactDist2d(bomb) <= enough)
         return false;
 
-    if (bot->GetExactDist2d(bomb) <= across)
-        spot = bot->GetPosition();
-    else
-    {
-        float const angle = bomb->GetAngle(bot);
-        float const x = bomb->GetPositionX() + across * std::cos(angle);
-        float const y = bomb->GetPositionY() + across * std::sin(angle);
-        float const searchZ = std::max(BombGround(st, bomb), bot->GetPositionZ()) + APPROACH_FLOOR_SEARCH;
-        float const z = bot->GetMapHeight(x, y, searchZ);
-        spot.Relocate(x, y, z > INVALID_HEIGHT ? z : bot->GetPositionZ());
-    }
+    float const angle = bomb->GetAngle(bot);
+    return OnRoomFloor(bot, bomb->GetPositionX() + across * std::cos(angle),
+                       bomb->GetPositionY() + across * std::sin(angle), spot);
+}
 
-    return !InVortex(st, spot, VORTEX_CLEAR);
+bool ReachesDutyBomb(BpcState const& st, Player* bot, Position const& pos)
+{
+    Creature* bomb = DutyBomb(st, bot);
+    return !bomb || !PlayerbotAI::IsRanged(bot) ||
+           pos.GetExactDist2d(bomb) <= WindowAcross(st, bot, bomb, pos, 0.0f);
 }
 
 bool BombWalkFar(BpcState const& st, Player* bot)
 {
-    uint8 node = 0;
-    Creature* bomb = DutyBomb(st, bot, node);
+    Creature* bomb = DutyBomb(st, bot);
     if (!bomb || !PlayerbotAI::IsRanged(bot) || st.soak.count(bot->GetGUID()) || BallChasing(st, bot) ||
         bomb->HasAura(SPELL_BPC_KINETIC_BOMB_KNOCKBACK) || !BombLow(st, bomb, BOMB_SHOOT_LEAD_S + BOMB_NITRO_LEAD_S))
         return false;
 
     return bot->GetExactDist2d(bomb) > WindowAcross(st, bot, bomb, bot->GetPosition(), 0.0f) + BOMB_NITRO_GAP;
-}
-
-bool NodeReachesBomb(BpcState const& st, Player* bot)
-{
-    uint8 node = 0;
-    Creature* bomb = DutyBomb(st, bot, node);
-    return bomb && node && PlayerbotAI::IsRanged(bot) && NodeSpot(node).GetExactDist(bomb) <= ShotReach(bot);
 }
 
 Unit* GetBpcPetTarget(PlayerbotAI* botAI)

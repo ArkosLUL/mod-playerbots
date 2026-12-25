@@ -10,24 +10,22 @@
 #include <cmath>
 #include <iterator>
 #include <unordered_set>
-#include <utility>
 #include <vector>
 
 #include "BloodPrincesBombs.h"
 #include "BloodPrincesFlames.h"
 #include "BloodPrincesNuclei.h"
+#include "BloodPrincesPlaces.h"
 #include "BloodPrincesTanks.h"
 #include "BloodPrincesVortex.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "Map.h"
-#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidDifficulty.h"
-#include "Spell.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -37,10 +35,6 @@ namespace
 {
 constexpr float HEAL_TAKE = 36.0f;
 constexpr float HEAL_KEEP = 38.0f;
-constexpr float BPC_TANK_OFF_SPOT = 20.0f;
-constexpr float HEAL_REACH_WALK = HEAL_TAKE - 2.0f;
-constexpr float HEAL_REACH_REAIM = 2.0f;
-constexpr float HEAL_REACH_FLOOR_SEARCH = 2.0f;
 constexpr uint8 BPC_PRINCE_PAIR = BPC_PRINCE_VALANAR | BPC_PRINCE_TALDARAM;
 constexpr float VALANAR_RANGED_ZONE = 28.0f;
 constexpr float VALANAR_RANGED_FLOOR_TAKE = 20.0f;
@@ -56,19 +50,12 @@ constexpr float TANK_VORTEX_EDGE = VORTEX_CLEAR + 0.5f;
 constexpr float TANK_EDGE_RISE = 2.5f;
 constexpr float TANK_EDGE_THROUGH = 1.0f;
 
-constexpr float SCATTER_REACH = 28.0f;
-constexpr uint32 SCATTER_LAG_MS = 250;
-constexpr uint32 SCATTER_TAIL_MS = 500;
-
 constexpr uint32 BPC_PRISON_REST_STACKS = 6;
 
 constexpr float WALK_IN_SLACK = 1.5f;
 constexpr float WALK_IN_RISE = 2.5f;
 constexpr uint32 REGAIN_AFTER_MS = 5000;
 constexpr float REGAIN_REACH = TAUNT_RANGE - 5.0f;
-
-constexpr float VORTEX_TARGETS = 30.0f + 1.5f;
-constexpr float VORTEX_SHARED = VORTEX_RADIUS + BPC_STAND_PARK;
 
 using IcecrownHelpers::IsHeroic;
 
@@ -112,29 +99,6 @@ bool InValanarZone(uint8 id) { return ReachesSpot(id, ICC_BPC_VALANAR_SPOT, VALA
 
 bool InMeleeField(uint8 id) { return id >= BPC_STAGE_FIRST_NODE; }
 
-uint8 StackNode(BpcState const& st, uint8 phase)
-{
-    Position const* stack = phase == BPC_PRINCE_KELESETH   ? &ICC_BPC_KELESETH_STACK
-                            : phase == BPC_PRINCE_TALDARAM ? &ICC_BPC_TALDARAM_STACK
-                                                           : nullptr;
-    if (!stack)
-        return 0;
-
-    uint8 best = 0;
-    float bestDistance = 0.0f;
-    for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
-    {
-        float const distance = NodeSpot(node).GetExactDist2d(*stack);
-        if (NodeUsable(st, node) && !InMeleeField(node) && (!best || distance < bestDistance))
-        {
-            best = node;
-            bestDistance = distance;
-        }
-    }
-
-    return best;
-}
-
 void AssignHealers(BpcState& st, std::vector<Player*> const& healers, bool (&used)[BPC_NODE_COUNT + 1])
 {
     std::vector<Position> const spots = TankSpotsInUse(st);
@@ -155,9 +119,6 @@ void AssignHealers(BpcState& st, std::vector<Player*> const& healers, bool (&use
     std::vector<Player*> open;
     for (Player* healer : healers)
     {
-        if (st.scatter.count(healer->GetGUID()))
-            continue;
-
         auto const held = st.slot.find(healer->GetGUID());
         uint8 const id = held != st.slot.end() ? held->second : 0;
         if (NodeUsable(st, id) && !used[id] && !InMeleeField(id) && reachesAny(id, HEAL_KEEP))
@@ -195,43 +156,6 @@ void AssignHealers(BpcState& st, std::vector<Player*> const& healers, bool (&use
         else
             st.slot.erase(healer->GetGUID());
     }
-}
-
-bool OnSideDuty(BpcState const& st, Player* bot)
-{
-    return (ShotFor(st, bot) && !NodeReachesBomb(st, bot)) || BallChasing(st, bot) || st.soak.count(bot->GetGUID());
-}
-
-Player* PairTank(BpcState const& st, Player* bot)
-{
-    for (auto const& [guid, mask] : st.tank)
-        if ((mask & BPC_PRINCE_PAIR) == BPC_PRINCE_PAIR)
-            if (Player* tank = ObjectAccessor::FindPlayer(guid))
-                if (tank->IsAlive() && IccSameInstance(bot, tank))
-                    return tank;
-
-    return nullptr;
-}
-
-bool PairTankReach(BpcState const& st, Player* bot, uint8 node, Position& spot)
-{
-    if (!st.pairTankSettled || st.scatterUntilMs || IsHeroic(bot) || !PlayerbotAI::IsHeal(bot) ||
-        !ReachesSpot(node, ICC_BPC_VALANAR_SPOT, HEAL_TAKE))
-        return false;
-
-    Player* tank = PairTank(st, bot);
-    Position const& from = NodeSpot(node);
-    if (!tank || tank->GetExactDist2d(ICC_BPC_VALANAR_SPOT) <= BPC_TANK_OFF_SPOT ||
-        from.GetExactDist2d(tank) <= HEAL_TAKE)
-        return false;
-
-    float const angle = tank->GetAngle(&from);
-    float const x = tank->GetPositionX() + HEAL_REACH_WALK * std::cos(angle);
-    float const y = tank->GetPositionY() + HEAL_REACH_WALK * std::sin(angle);
-    float const searchZ = std::max(from.GetPositionZ(), tank->GetPositionZ()) + HEAL_REACH_FLOOR_SEARCH;
-    float const z = bot->GetMapHeight(x, y, searchZ);
-    spot.Relocate(x, y, z > INVALID_HEIGHT ? z : from.GetPositionZ());
-    return !InVortex(st, spot, VORTEX_CLEAR);
 }
 
 bool HealerWithin(Player* bot, float range)
@@ -489,79 +413,42 @@ bool OpeningStand(BpcState const& st, PlayerbotAI* botAI, Position& spot)
 }
 }
 
-void AssignSlots(BpcState& st, std::vector<Player*> const& members, Position const& anchor, uint8 phase)
+void AssignOpeningNodes(BpcState& st, std::vector<Player*> const& members)
 {
     std::vector<Player*> healers;
     std::vector<Player*> ranged;
+    std::unordered_set<ObjectGuid> roster;
     for (Player* member : members)
     {
-        if (!IsDutyBot(member) || IsTankPlayer(member) || OwnedBy(st, member))
+        bool const heals = PlayerbotAI::IsHeal(member);
+        if (!IsDutyBot(member) || IsTankPlayer(member) || OwnedBy(st, member) ||
+            (!heals && !PlayerbotAI::IsRanged(member)))
             continue;
 
-        if (PlayerbotAI::IsHeal(member))
-            healers.push_back(member);
-        else if (PlayerbotAI::IsRanged(member))
-            ranged.push_back(member);
+        (heals ? healers : ranged).push_back(member);
+        roster.insert(member->GetGUID());
     }
 
     std::sort(healers.begin(), healers.end(), IccGuidLess());
     std::sort(ranged.begin(), ranged.end(), IccGuidLess());
-
-    std::unordered_set<ObjectGuid> roster;
-    for (Player* member : healers)
-        roster.insert(member->GetGUID());
-    for (Player* member : ranged)
-        roster.insert(member->GetGUID());
-    for (ObjectGuid const& guid : st.scatter)
-        roster.insert(guid);
-
     for (auto itr = st.slot.begin(); itr != st.slot.end();)
         itr = roster.count(itr->first) ? std::next(itr) : st.slot.erase(itr);
 
-    if (!phase)
-        return;
-
-    if (uint8 const stack = StackNode(st, phase))
-    {
-        for (std::vector<Player*> const* group : {&healers, &ranged})
-            for (Player* member : *group)
-                if (!st.scatter.count(member->GetGUID()))
-                    st.slot[member->GetGUID()] = stack;
-
-        return;
-    }
-
     bool used[BPC_NODE_COUNT + 1] = {};
-    auto const held = [&](Player* member) -> uint8
-    {
-        auto const itr = st.slot.find(member->GetGUID());
-        return itr != st.slot.end() ? itr->second : 0;
-    };
-
-    for (ObjectGuid const& guid : st.scatter)
-    {
-        auto const itr = st.slot.find(guid);
-        if (itr != st.slot.end() && itr->second >= 1 && itr->second <= BPC_NODE_COUNT && !st.scatterShared.count(guid))
-            used[itr->second] = true;
-    }
-
     AssignHealers(st, healers, used);
 
-    bool const valanarSide = phase == BPC_PRINCE_VALANAR;
-    auto const rangedNode = [&](uint8 id, bool keep)
+    auto const rangedNode = [&](Player* member, uint8 id, bool keep)
     {
-        float const floor = keep ? VALANAR_RANGED_FLOOR_KEEP : VALANAR_RANGED_FLOOR_TAKE;
-        return NodeUsable(st, id) && (!valanarSide || NodeSpot(id).GetExactDist2d(anchor) >= floor);
+        float const distance = NodeUsable(st, id) ? NodeSpot(id).GetExactDist2d(ICC_BPC_VALANAR_SPOT) : 0.0f;
+        return distance >= (keep ? VALANAR_RANGED_FLOOR_KEEP : VALANAR_RANGED_FLOOR_TAKE) &&
+               distance <= RangedReach(member, keep) && !used[id];
     };
     for (Player* member : ranged)
     {
-        if (st.scatter.count(member->GetGUID()))
-            continue;
-
-        uint8 const id = held(member);
-        if (rangedNode(id, true) && !used[id] && NodeSpot(id).GetExactDist2d(anchor) <= RangedReach(member, true))
+        auto const held = st.slot.find(member->GetGUID());
+        if (held != st.slot.end() && rangedNode(member, held->second, true))
         {
-            used[id] = true;
+            used[held->second] = true;
             continue;
         }
 
@@ -569,8 +456,7 @@ void AssignSlots(BpcState& st, std::vector<Player*> const& members, Position con
         float bestScore = 0.0f;
         for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
         {
-            if (used[node] || !rangedNode(node, false) ||
-                NodeSpot(node).GetExactDist2d(anchor) > RangedReach(member, false))
+            if (!rangedNode(member, node, false))
                 continue;
 
             float const score =
@@ -592,133 +478,14 @@ void AssignSlots(BpcState& st, std::vector<Player*> const& members, Position con
     }
 }
 
-void UpdateScatter(BpcState& st, std::vector<Player*> const& members, Creature* valanar, uint32 now)
+void DropOpeningNodes(BpcState& st)
 {
-    uint32 const vortexId = sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_EMPOWERED_SHOCK_VORTEX, valanar);
-    if (Spell* cast = valanar->FindCurrentSpellBySpellId(vortexId))
-        st.scatterUntilMs = now + static_cast<uint32>(std::max(0, cast->GetCastTimeRemaining())) + SCATTER_TAIL_MS;
-
-    bool const on = st.scatterUntilMs && static_cast<int32>(st.scatterUntilMs - now) > 0;
-    if (!on)
-    {
-        st.scatterUntilMs = 0;
-        for (ObjectGuid const& guid : st.scatter)
-            st.slot.erase(guid);
-
-        st.scatter.clear();
-        st.scatterShared.clear();
-        st.scatterHits.clear();
-        return;
-    }
-
-    bool used[BPC_NODE_COUNT + 1] = {};
+    std::vector<ObjectGuid> dealt;
     for (auto const& entry : st.slot)
-        if (entry.second >= 1 && entry.second <= BPC_NODE_COUNT)
-            used[entry.second] = true;
+        dealt.push_back(entry.first);
 
-    std::vector<Position> carriers;
-    std::vector<Player*> runners;
-    auto const carry = [&](Position const& pos)
-    {
-        if (valanar->GetExactDist2d(pos) <= VORTEX_TARGETS)
-            carriers.push_back(pos);
-    };
-    for (Player* member : members)
-    {
-        auto const held = st.slot.find(member->GetGUID());
-        if (held != st.slot.end() && held->second >= 1 && held->second <= BPC_NODE_COUNT)
-            carry(NodeSpot(held->second));
-        else if (IsDutyBot(member) && !IsTankPlayer(member) && !OwnedBy(st, member))
-            runners.push_back(member);
-        else
-            carry(member->GetPosition());
-    }
-
-    auto const hits = [&](Position const& pos, std::vector<Position> const& extra)
-    {
-        bool const own = valanar->GetExactDist2d(pos) <= VORTEX_TARGETS;
-        auto const sharing = [&](std::vector<Position> const& list)
-        {
-            return std::count_if(list.begin(), list.end(),
-                                 [&](Position const& other) { return other.GetExactDist2d(pos) < VORTEX_SHARED; });
-        };
-        uint8 const count = static_cast<uint8>(sharing(carriers) + sharing(extra));
-        return std::pair<uint8, uint8>(static_cast<uint8>(count + (own ? 1 : 0)), own ? count : 0);
-    };
-
-    int32 const castLeftMs = static_cast<int32>(st.scatterUntilMs - now - SCATTER_TAIL_MS - SCATTER_LAG_MS);
-    float const reach = std::min(SCATTER_REACH, BOT_SPEED * static_cast<float>(std::max(0, castLeftMs)) / 1000.0f);
-
-    std::sort(runners.begin(), runners.end(), IccGuidLess());
-    std::vector<Position> const none;
-    for (size_t index = 0; index < runners.size(); ++index)
-    {
-        Player* member = runners[index];
-        bool const ranged = PlayerbotAI::IsRanged(member);
-        auto const runnerNode = [&](uint8 node)
-        {
-            return NodeUsable(st, node) &&
-                   (!ranged || valanar->GetExactDist2d(NodeSpot(node)) >= VALANAR_RANGED_FLOOR_TAKE);
-        };
-        uint8 best = 0;
-        float bestDistance = 0.0f;
-        for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
-        {
-            if (used[node] || !runnerNode(node))
-                continue;
-
-            float const distance = member->GetExactDist2d(NodeSpot(node));
-            if (distance <= reach && (!best || distance < bestDistance))
-            {
-                best = node;
-                bestDistance = distance;
-            }
-        }
-
-        bool shared = false;
-        if (!best)
-        {
-            std::vector<Position> unplaced;
-            for (size_t later = index + 1; later < runners.size(); ++later)
-                if (valanar->GetExactDist2d(runners[later]) <= VORTEX_TARGETS)
-                    unplaced.push_back(runners[later]->GetPosition());
-
-            auto const [stayHits, stayAdded] = hits(member->GetPosition(), unplaced);
-            uint32 bestCost = stayHits + stayAdded;
-            for (uint8 node = 1; node <= BPC_NODE_COUNT; ++node)
-            {
-                float const distance = member->GetExactDist2d(NodeSpot(node));
-                if (!runnerNode(node) || distance > reach)
-                    continue;
-
-                auto const [taken, added] = hits(NodeSpot(node), none);
-                uint32 const cost = taken + added;
-                if (cost < bestCost || (best && cost == bestCost && distance < bestDistance))
-                {
-                    best = node;
-                    bestCost = cost;
-                    bestDistance = distance;
-                }
-            }
-
-            shared = best && used[best];
-        }
-
-        if (!best)
-        {
-            carry(member->GetPosition());
-            continue;
-        }
-
-        st.scatterHits[member->GetGUID()] = hits(NodeSpot(best), none).first;
-        used[best] = true;
-        st.slot[member->GetGUID()] = best;
-        st.scatter.insert(member->GetGUID());
-        if (shared)
-            st.scatterShared.insert(member->GetGUID());
-
-        carry(NodeSpot(best));
-    }
+    for (ObjectGuid const& guid : dealt)
+        st.slot.erase(guid);
 }
 
 void UpdateStand(BpcState& st, Player* bot)
@@ -781,27 +548,9 @@ void UpdateStand(BpcState& st, Player* bot)
             kind = StandKind::Tank;
             spot = regain;
         }
-
-        if ((owned & BPC_PRINCE_PAIR) == BPC_PRINCE_PAIR &&
-            bot->GetExactDist2d(ICC_BPC_VALANAR_SPOT) <= BPC_TANK_OFF_SPOT)
-            st.pairTankSettled = true;
     }
-    else if (BombApproach(st, bot, spot))
+    else if (PlaceStand(st, bot, spot))
         kind = StandKind::Node;
-    else if (!OnSideDuty(st, bot))
-    {
-        auto const held = st.slot.find(bot->GetGUID());
-        if (held != st.slot.end() && held->second >= 1 && held->second <= BPC_NODE_COUNT)
-        {
-            kind = StandKind::Node;
-            spot = NodeSpot(held->second);
-            Position reach;
-            if (PairTankReach(st, bot, held->second, reach))
-                spot = stand.kind == StandKind::Node && stand.spot.GetExactDist2d(reach) <= HEAL_REACH_REAIM
-                           ? stand.spot
-                           : reach;
-        }
-    }
 
     HoldStand(stand, bot, kind, spot);
     if (kind == StandKind::Tank && stand.parked)
@@ -867,12 +616,6 @@ bool GetBpcStandWalk(PlayerbotAI* botAI, Position& spot)
     return true;
 }
 
-bool IsBpcScattering(PlayerbotAI* botAI)
-{
-    BpcState const* st = LiveState(botAI);
-    return st && st->scatter.count(botAI->GetBot()->GetGUID());
-}
-
 bool IsBpcMovementOwned(PlayerbotAI* botAI)
 {
     BpcState const* st = LiveState(botAI);
@@ -881,7 +624,7 @@ bool IsBpcMovementOwned(PlayerbotAI* botAI)
         return false;
 
     return HeldStand(botAI) || st->soak.count(bot->GetGUID()) || BallChasing(*st, bot) ||
-           InVortexWithoutNode(*st, bot) || NucleusToWalkTo(*st, botAI) || IsBpcBallWaitHeld(botAI) ||
+           InVortexWithoutPlace(*st, bot) || NucleusToWalkTo(*st, botAI) || IsBpcBallWaitHeld(botAI) ||
            IsBpcPrisonResting(botAI);
 }
 
@@ -902,10 +645,9 @@ bool IsBpcPrisonResting(PlayerbotAI* botAI)
         return false;
 
     uint32 const prisonId = sSpellMgr->GetSpellIdForDifficulty(SPELL_BPC_SHADOW_PRISON, valanar);
-    Position approach;
     bool const rest = bot->GetAuraCount(prisonId) >= BPC_PRISON_REST_STACKS && OwnerMayRest(*st, bot) &&
                       !st->scatterUntilMs && !InVortex(*st, bot->GetPosition(), VORTEX_TRIGGER) &&
-                      !OnSideDuty(*st, bot) && !BombWalkFar(*st, bot) && !BombApproach(*st, bot, approach);
+                      !OnSideDuty(*st, bot) && !BombWalkFar(*st, bot) && PlaceWalkOf(*st, bot) != PlaceWalk::Bomb;
     NoteDerived(bot, "bpc.rest", rest ? "rest" : "none");
     return rest;
 }

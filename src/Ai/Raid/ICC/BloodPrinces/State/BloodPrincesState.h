@@ -38,6 +38,24 @@ struct Stand
     bool regained = false;
 };
 
+enum class PlaceWalk : uint8
+{
+    None,
+    Vortex,
+    Bomb,
+    Reach,
+    Scatter
+};
+
+struct Place
+{
+    PlaceWalk walk = PlaceWalk::None;
+    Position goal;
+    uint32 walkMs = 0;
+    uint32 outMs = 0;
+    bool stuck = false;
+};
+
 struct BombSeen
 {
     float rise = 0.0f;
@@ -73,12 +91,10 @@ struct BpcState
     RaidObs::ObsGuidMap<ObjectGuid> dispel{"bpc.dispel"};
     RaidObs::ObsGuidMap<ObjectGuid> massDispel{"bpc.massdispel"};
     RaidObs::ObsGuidSet brake{"bpc.brake"};
-    std::unordered_set<ObjectGuid> scatter;
-    std::unordered_set<ObjectGuid> scatterShared;
+    std::unordered_map<ObjectGuid, Place> places;
     std::unordered_map<ObjectGuid, uint8> scatterHits;
     uint32 scatterUntilMs = 0;
     bool kelesethParked = false;
-    bool pairTankSettled = false;
 
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
