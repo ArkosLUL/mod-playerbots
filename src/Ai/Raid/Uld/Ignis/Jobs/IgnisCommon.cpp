@@ -6,15 +6,11 @@
 
 #include "IgnisCommon.h"
 
-#include "CellImpl.h"
+#include <algorithm>
+
 #include "Creature.h"
-#include "GridNotifiers.h"
-#include "GridNotifiersImpl.h"
 #include "InstanceScript.h"
-#include "Player.h"
-#include "PlayerbotAI.h"
 #include "UldEncounterGate.h"
-#include "Unit.h"
 
 namespace UldIgnis
 {
@@ -22,107 +18,86 @@ const Position ULDUAR_IGNIS_BOSS_ANCHOR = Position(587.5f, 277.8f, 360.8f);
 const Position ULDUAR_IGNIS_WATER_POOL_WEST = Position(526.771f, 277.796f, 360.802f);
 const Position ULDUAR_IGNIS_WATER_POOL_EAST = Position(646.771f, 277.796f, 360.802f);
 
-static bool IgnisPassesSearchCheck(Player* bot, Creature const* ignis)
+namespace
 {
-    return ignis->InSamePhase(bot->GetPhaseMask()) && ignis->GetEntry() == NPC_IGNIS && ignis->IsAlive() &&
-           bot->IsWithinDist(ignis, ULDUAR_IGNIS_ROOM_SEARCH_RADIUS) && bot->InSamePhase(ignis);
-}
+constexpr float ROOM_LIST_RADIUS = 300.0f;
 
-Unit* GetIgnisIf(PlayerbotAI* botAI, bool (*wanted)(Creature const*))
+RaidTickViews<IgnisView> tickViews;
+RaidCreatureList roomCreatures(ULDUAR_IGNIS_BOSS_ANCHOR, ROOM_LIST_RADIUS,
+                               {NPC_IGNIS_IRON_CONSTRUCT, NPC_IGNIS_SCORCHED_GROUND});
+
+IgnisView Look(Player* bot)
 {
-    Player* bot = botAI->GetBot();
-
     InstanceScript* instance = bot->GetInstanceScript();
-    if (!instance)
-    {
-        Creature* ignis = bot->FindNearestCreature(NPC_IGNIS, ULDUAR_IGNIS_ROOM_SEARCH_RADIUS, true);
-        return ignis && wanted(ignis) ? ignis : nullptr;
-    }
+    Creature* boss = instance ? instance->GetCreature(ULD_BOSS_IGNIS) : nullptr;
+    if (!boss || boss->GetEntry() != NPC_IGNIS || !boss->IsAlive() || !boss->InSamePhase(bot->GetPhaseMask()) ||
+        !bot->InSamePhase(boss) || !bot->IsWithinDist(boss, ULDUAR_IGNIS_ROOM_SEARCH_RADIUS))
+        return {};
 
-    Creature* tracked = instance->GetCreature(ULD_BOSS_IGNIS);
-    if (!tracked || !wanted(tracked) || !IgnisPassesSearchCheck(bot, tracked))
-        return nullptr;
-
-    return tracked;
+    return {boss, boss->IsInCombat()};
+}
 }
 
-Unit* GetIgnis(PlayerbotAI* botAI)
+IgnisView const& ViewOf(Player* bot) { return tickViews.Of(bot, &Look); }
+
+bool Engaged(Player* bot) { return ViewOf(bot).engaged; }
+
+bool HasEither(Unit const* unit, uint32 spell10, uint32 spell25)
 {
-    return GetIgnisIf(botAI, [](Creature const*) { return true; });
+    return unit->HasAura(spell10) || unit->HasAura(spell25);
 }
 
-Unit* GetEngagedIgnis(PlayerbotAI* botAI)
+bool RidesSlagPot(Player* bot)
 {
-    return GetIgnisIf(botAI, [](Creature const* ignis) { return ignis->IsInCombat(); });
+    return HasEither(bot, SPELL_IGNIS_SLAG_POT_10, SPELL_IGNIS_SLAG_POT_25) && ViewOf(bot).boss;
 }
 
-bool IsIgnisEngaged(PlayerbotAI* botAI) { return GetEngagedIgnis(botAI) != nullptr; }
-
-void CollectIgnisRoomCreatures(WorldObject const* from, uint32 entry, std::vector<Creature*>& out)
+bool CastFirst(Player* bot, std::vector<std::string> const& spells, Unit* target)
 {
-    constexpr size_t expectedMatches = 32;
-    out.reserve(expectedMatches);
-
-    Acore::AllCreaturesOfEntryInRange check(from, entry, ULDUAR_IGNIS_ROOM_SEARCH_RADIUS);
-    Acore::CreatureListSearcher<Acore::AllCreaturesOfEntryInRange> searcher(from, out, check);
-    Cell::VisitObjects(from, searcher, ULDUAR_IGNIS_ROOM_SEARCH_RADIUS);
+    PlayerbotAI* botAI = AiOf(bot);
+    auto const spell = std::ranges::find_if(
+        spells, [&](std::string const& name) { return botAI->CanCastSpell(name, target); });
+    return spell != spells.end() && botAI->CastSpell(*spell, target);
 }
 
-bool IsIgnisConstructActivated(Unit const* construct)
+std::vector<Creature*> ActiveConstructs(Player* bot)
 {
-    if (!construct || !construct->IsAlive() || construct->GetEntry() != NPC_IGNIS_IRON_CONSTRUCT)
-        return false;
-
-    return !construct->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
-           !construct->HasAura(SPELL_IGNIS_CONSTRUCT_INACTIVE);
+    std::vector<Creature*> constructs =
+        roomCreatures.Near(bot, {NPC_IGNIS_IRON_CONSTRUCT}, ULDUAR_IGNIS_ROOM_SEARCH_RADIUS);
+    std::erase_if(constructs, [](Creature* construct) { return !IsActivated(construct); });
+    return constructs;
 }
 
-bool IsIgnisConstructMolten(Unit const* construct)
+std::vector<Creature*> LitPatches(Player* bot)
 {
-    return construct && construct->HasAura(SPELL_IGNIS_MOLTEN);
+    std::vector<Creature*> patches =
+        roomCreatures.Near(bot, {NPC_IGNIS_SCORCHED_GROUND}, ULDUAR_IGNIS_ROOM_SEARCH_RADIUS);
+    std::erase_if(patches,
+                  [](Creature* patch)
+                  {
+                      return std::min(patch->GetExactDist2d(&ULDUAR_IGNIS_WATER_POOL_WEST),
+                                      patch->GetExactDist2d(&ULDUAR_IGNIS_WATER_POOL_EAST)) <=
+                             ULDUAR_IGNIS_SCORCHED_GROUND_INERT_WATER_RADIUS;
+                  });
+    return patches;
 }
 
-bool IsIgnisConstructBrittle(Unit const* construct)
+bool IsActivated(Unit const* construct)
 {
-    return construct && (construct->HasAura(SPELL_IGNIS_BRITTLE_10) || construct->HasAura(SPELL_IGNIS_BRITTLE_25));
+    return construct->IsAlive() && construct->GetEntry() == NPC_IGNIS_IRON_CONSTRUCT &&
+           !construct->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && !construct->HasAura(SPELL_IGNIS_CONSTRUCT_INACTIVE);
 }
 
-Unit* GetNearestIgnisConstructMatching(WorldObject const* from,
-                                       std::function<bool(Unit const*)> const& predicate)
+bool IsMolten(Unit const* construct) { return construct->HasAura(SPELL_IGNIS_MOLTEN); }
+
+bool IsBrittle(Unit const* construct)
 {
-    if (!from)
-        return nullptr;
-
-    std::vector<Creature*> constructs;
-    CollectIgnisRoomCreatures(from, NPC_IGNIS_IRON_CONSTRUCT, constructs);
-
-    Unit* best = nullptr;
-    float bestDistance = ULDUAR_IGNIS_ROOM_SEARCH_RADIUS;
-
-    for (Creature* construct : constructs)
-    {
-        if (!IsIgnisConstructActivated(construct) || !predicate(construct))
-            continue;
-
-        float const distance = from->GetExactDist2d(construct);
-        if (distance > bestDistance)
-            continue;
-
-        best = construct;
-        bestDistance = distance;
-    }
-
-    return best;
+    return HasEither(construct, SPELL_IGNIS_BRITTLE_10, SPELL_IGNIS_BRITTLE_25);
 }
 
-Position const& GetIgnisNearestWaterPool(WorldObject const* from)
+Position OnFloor(Player* bot, Point at, float searchZ, float fallbackZ)
 {
-    if (!from)
-        return ULDUAR_IGNIS_WATER_POOL_WEST;
-
-    return from->GetExactDist2d(&ULDUAR_IGNIS_WATER_POOL_EAST) <
-                   from->GetExactDist2d(&ULDUAR_IGNIS_WATER_POOL_WEST)
-               ? ULDUAR_IGNIS_WATER_POOL_EAST
-               : ULDUAR_IGNIS_WATER_POOL_WEST;
+    float const z = bot->GetMapWaterOrGroundLevel(at.x, at.y, searchZ);
+    return Position(at.x, at.y, z > INVALID_HEIGHT ? z : fallbackZ);
 }
 }
