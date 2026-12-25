@@ -14,6 +14,7 @@
 #include "SartharionDefensives.h"
 #include "SartharionDrakes.h"
 #include "SartharionHealing.h"
+#include "SartharionPredict.h"
 #include "SartharionRealm.h"
 #include "SartharionStateWrite.h"
 #include "SartharionTanks.h"
@@ -69,6 +70,8 @@ void TickSartharion(PlayerbotAI* botAI)
 
     WarnWithoutOffTank(state, bot);
     InterruptForGuardianSpirit(bot);
+    if (OnThePlatform(bot))
+        UpdatePrediction(state, bot);
 
     if (!EncounterHelpers::IsMechanicTrackerBot(bot, OS_MAP_ID))
         return;

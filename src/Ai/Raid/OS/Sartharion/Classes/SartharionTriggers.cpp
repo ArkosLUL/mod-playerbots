@@ -17,6 +17,7 @@
 #include "SartharionFlank.h"
 #include "SartharionFront.h"
 #include "SartharionHealing.h"
+#include "SartharionPredict.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
 #include "SartharionTanks.h"
@@ -108,6 +109,19 @@ bool SartharionMainTankCooldownTrigger::IsActive()
 bool SartharionBeaconTrigger::IsActive() { return BeaconDueOn(botAI) != nullptr; }
 
 bool SartharionGuardianSpiritTrigger::IsActive() { return GuardianSpiritDueOn(botAI) != nullptr; }
+
+bool SartharionSpikeHealTrigger::IsActive()
+{
+    PredictiveHealing::SpikeAnswer answer;
+    return SpikeHealTarget(botAI, answer) != nullptr;
+}
+
+bool SartharionHealAheadTrigger::IsActive()
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    return HealAheadTarget(botAI, plan, hold) != nullptr;
+}
 
 bool SartharionWaveHotTrigger::IsActive() { return WaveHotFor(botAI).spellId != 0; }
 

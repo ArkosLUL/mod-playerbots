@@ -5,6 +5,7 @@ kill, the guide.
     malygos.py <file>            every section
     malygos.py <file> --summary  the banner, each breath that reached past the main tank, his aggro
     malygos.py <file> --guide    one line per settled phase-one tactic, pass or FAIL against its rule
+    malygos.py --ahead --window <file>...  phase one's breaths on the tank over window reports or traces
 
 What the generic views miss here:
 
@@ -39,6 +40,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.geometry import Unknown, frames, guids_of_entry, radius, track  # noqa: E402
+from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
+from raidobs.hits import health_left, left_text  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
 
 ENCOUNTER = "malygos"
@@ -964,11 +967,53 @@ def show_banner(trace: Trace) -> None:
         print(f"  speed kill on: {speed_line(trace)}")
 
 
+def breath_blow(trace: Trace, rec: dict) -> bool:
+    return rec.get("sp") in BREATH
+
+
+def breath_burst(trace: Trace, death: dict) -> bool:
+    return 2 * sum(rec["a"] for rec in death["hits"] if rec.get("sp") in BREATH + EXPLOSION) >= death["damage"]
+
+
+def ahead_own(trace: Trace, row: dict) -> dict:
+    tanks = {guid for guid in players(trace) if trace.role(guid) == "tank"}
+    left = [health_left(trace, rec) for rec in trace.of("dmg")
+            if rec.get("sp") in BREATH and rec.get("d") in tanks and 0 <= rec["t"] - row["start"] < row["ms"]]
+    return {"breath_left": [health for health in left if health is not None]}
+
+
+def ahead_own_lines(rows: list[dict]) -> list[str]:
+    return [f"health an Arcane Breath left a tank: {left_text([value for row in rows for value in row['breath_left']])}; "
+            f"{AHEAD_WAS['left']}"]
+
+
+AHEAD_WAS = {"bursts": "was none in 30, speed kill none in 30, at 10 none in 30",
+             "kills": "was 29 of 30, speed kill 26, at 10 26",
+             "under": "was 7%, speed kill 12%, at 10 6%",
+             "mana": "was 74% at +60 s, speed kill 76% and 60%, at 10 77% and 69%",
+             "lost": "was 0.20 a pull, speed kill 0.53, at 10 none",
+             "left": "was lowest tenth 39%, lowest 21%, speed kill 45% and 18%, at 10 63% and 37%"}
+AHEAD = Judge(slug="malygos", title="ARCANE BREATH ON THE TANK (nobody heals ahead here)",
+              pulls=r"616_\d+_malygos_\d+\.ndjson", blows="his breaths on a tank", span=phase_one, blow=breath_blow,
+              burst=breath_burst, marks=(60, 120), was=AHEAD_WAS, own=ahead_own, lines=ahead_own_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD) if mine(trace) else None
+
+
+def show_ahead(trace: Trace) -> None:
+    if mine(trace):
+        show_judged(trace, AHEAD)
+
+
 SECTIONS = (
     ("breath", "each Arcane Breath past the main tank: victim, carriers, blast spread, bystanders", show_breath),
     ("aggro", "phase-one stretches someone else held him, and the walk to the flank", show_aggro),
     ("sparks", "each phase-one spark corpse: rest spot, grip, damage dealers buffed", show_sparks),
     ("brake", "malygos.brake latches and malygos.spot jobs", show_brake),
+    ("ahead", "phase one's breaths on the tank as heals ahead would be judged: tank deaths to them, the health one left; "
+     "with --window <reports or traces> the same over a set of pulls", show_ahead),
     ("speed", "the speed kill: steps, each spark's grips and Banishes, release, burn, health left", show_speed),
     ("tricks", "Tricks of the Trade before phase two, by target", show_tricks),
     ("deaths", "deaths by mechanic", show_deaths),
@@ -978,6 +1023,8 @@ SUMMARY = ("breath", "aggro")
 
 
 def main() -> int:
+    if "--window" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

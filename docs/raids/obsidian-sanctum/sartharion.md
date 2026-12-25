@@ -301,6 +301,26 @@ open while he is in reach, a left one shuts it. A healer recasts its own HoT onl
 (`WAVE_HOT_MIN_MANA_PCT`), and after its dispels, group heals and heals on anyone low: the row sits just
 under those.
 
+**One healer heals the main tank ahead, and every healer answers a hit that would kill a tank**
+([predictive tank healing](../README.md#predictive-tank-healing-raidpredictivehealingh), `SartharionPredict.cpp`), for
+raids in lower gear. Counted are his swings and, from its cast's start, a Flame Breath at its top roll through the
+tank's auras and resistance. Ahead goes the beacon's paladin, on the lowest raider in his reach, else the first shaman,
+druid or priest who reaches the tank, a dodging one skipped; nobody with one healer on the platform. The floor is 25%:
+40%, or two or three healers ahead, saved the same tanks for up to 2.2 times the casts.
+
+Replayed on 60 pulls (`e6b08333b`, `f77e72c6e`) with the main tank's health and armor scaled down (0.9% of the health
+at item level 213 a level, armor by the items'), he died without and with it in:
+
+| Item level | Health, armor | Without | With |
+|---|---|---|---|
+| 213 | as recorded | 2 | 1 |
+| 200 | 88%, 97% | 6 | 4 |
+| 183 | 73%, 92% | 19 | 16 |
+
+Five of the six he survived were swings after a breath, so counting only the breath saved one. What stays is mostly a
+single breath of 24-31k under Shadron's power and the Gift, at 1:29-1:42, more than his whole health at 183: no heal
+stops it, only a button.
+
 Ranged stay outside `SpellDistance` 28.5 of Sartharion all fight (36.8 yd and 50.5 yd from the two
 raid holds), yet his 18 yd combat reach keeps him inside their spell range from the home hold, so
 **they damage him too** and need the [threat brake](#only-the-main-tank-ever-touches-sartharion).
@@ -962,8 +982,10 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
 | `sartharion main tank aura` | same name | `ACTION_RAID + 2` |
 | `sartharion resistance aura` | `sartharion raise resistance aura` | `ACTION_RAID + 2` |
 | `sartharion main tank hold` / `sartharion raid hold` / `sartharion portal enter` / `sartharion realm exit` | matching action | `ACTION_RAID + 1` |
+| `sartharion spike heal` | same name | `ACTION_RAID + 0.6` |
 | `os opener redirect` (raid-wide, zeroed here) | `os opener redirect` | `ACTION_RAID + 0.5` |
 | `os stale redirect` (raid-wide, before the pull) | `os drop redirect` | `ACTION_RAID + 0.5` |
+| `sartharion heal ahead` | same name | `ACTION_RAID + 0.5` |
 | `sartharion target` | `sartharion attack target` | `ACTION_RAID` |
 | `sartharion drake rear` | `sartharion drake rear` | `ACTION_MOVE + 6` |
 | `sartharion flank` | `sartharion flank` | `ACTION_MOVE + 5` |
@@ -1229,6 +1251,9 @@ death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wa
 unshifted healer stayed in range of the main tank from 3.6 to 11 s or one of his buttons was up, and
 the waves with neither), `--wavehots` (per right wave: the HoT and shield kinds that healed the main
 tank, their casters, healing against damage taken, the node's casts, the healers' lowest mana),
+`--ahead` (heals ahead and how they ended, answers to a hit that would kill, the health each Flame Breath left a tank,
+how much of its forecast it took; `--ahead --window <reports or traces>` the same over a set of pulls, beside the
+figures before it),
 `--drakebreath` (Shadow Breaths that hit anyone but the off-tank, with his anchor), `--flamebreath`
 (Flame Breaths that hit anyone but the main tank while he lived, with Sartharion's snapshot target just before each landed, the dead standing on a drake, and the threat
 brake's holds), `--loose`
@@ -1264,6 +1289,8 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `both`, `low`, `none`; `gift held` / `low held` while a button waits (at 10, `low held` is a paladin's kept Divine Protection) |
 | `sartharion.beacon` | the holy paladin's beacon - `held`, `due`, `unable` (no cast possible), `realm` (due while shifted), `free` (no living main tank) |
 | `sartharion.wavehot` | a healer's HoT window before a wave - `open`, `shut`, `mana`, `reach`, `realm`, `free` (no other main tank) |
+| `sartharion.ahead`, `sartharion.spike` | a healer's heal ahead (`cast`, `through`, `let go`, `broken`) and its answer to a hit that would kill a tank |
+| `sartharion.breathhit` | the Flame Breath under way as forecast on a tank, `none` without one |
 | `.dragdone`, `.burstwindow`, `.lustwindow` (Heroism), `.tormentwave` | the one-way latches, restated every tick so each trace opens on its value |
 | `sartharion.drakesgone` | no drake of his fight lives, `1`/`0`, restated every tick |
 | `sartharion.chase` | the off-tank closing on a loose drake, `1`/`0`, restated every tick of his |

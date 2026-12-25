@@ -110,6 +110,20 @@ void SartharionNoteDragDone(Player* bot)
         sartharionEncounterStates.For(bot->GetInstanceId()).mainTankDragged = true;
 }
 
+void SartharionNoteHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan)
+{
+    if (healer)
+        PredictiveHealing::NoteAheadCast(sartharionEncounterStates.For(healer->GetInstanceId()).prediction, healer,
+                                         plan);
+}
+
+void SartharionNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer)
+{
+    if (healer)
+        PredictiveHealing::NoteSpikeCast(sartharionEncounterStates.For(healer->GetInstanceId()).prediction, healer,
+                                         answer);
+}
+
 void ResetSartharionEncounter(PlayerbotAI* botAI)
 {
     sartharionEncounterStates.Reset(botAI->GetBot()->GetInstanceId());

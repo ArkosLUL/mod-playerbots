@@ -21,6 +21,7 @@
 #include "SartharionFlank.h"
 #include "SartharionFront.h"
 #include "SartharionHealing.h"
+#include "SartharionPredict.h"
 #include "SartharionState.h"
 #include "SartharionTanks.h"
 #include "SartharionTargets.h"
@@ -538,6 +539,32 @@ bool SartharionGuardianSpiritAction::Execute(Event /*event*/)
 {
     Player* tank = GuardianSpiritDueOn(botAI);
     return tank && botAI->CastSpell(SPELL_GUARDIAN_SPIRIT, tank);
+}
+
+bool SartharionSpikeHealAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::SpikeAnswer answer;
+    Player* tank = SpikeHealTarget(botAI, answer);
+    if (!tank || !PredictiveHealing::CastSpike(botAI, answer, tank, false))
+        return false;
+
+    SartharionNoteSpikeHeal(bot, answer);
+    return true;
+}
+
+bool SartharionHealAheadAction::Execute(Event /*event*/)
+{
+    PredictiveHealing::HealAhead plan;
+    bool hold = false;
+    Player* target = HealAheadTarget(botAI, plan, hold);
+    if (!target || hold)
+        return target != nullptr;
+
+    if (!PredictiveHealing::CastAhead(botAI, plan, target))
+        return false;
+
+    SartharionNoteHealAhead(bot, plan);
+    return true;
 }
 
 bool SartharionWaveHotAction::Execute(Event /*event*/)

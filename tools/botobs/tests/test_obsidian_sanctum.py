@@ -1523,6 +1523,55 @@ class DrakePulls(unittest.TestCase):
         self.assertIn("not a Sartharion pull", printed(sartharion, self.shadron))
 
 
+def health(when: int, pct: float, tank: int = TANK) -> dict:
+    return {"t": when, "e": "snap", "u": [[tank, 3221.4, 513.0, 58.0, 0.0, pct, 0.0, BOSS],
+                                          [PRIEST, 3245.0, 508.0, 58.0, 0.0, 100.0, 80.0, 0]]}
+
+
+def hit(when: int, spell: int, amount: int, before: float, source: int = BOSS, killed: int = 0) -> dict:
+    return {"t": when, "e": "dmg", "s": source, "d": TANK, "sp": spell, "a": amount, "hp": before, "ok": killed}
+
+
+def ahead_pull(source: int = BOSS) -> list[dict]:
+    return pull("sartharion", 28860, "Sartharion", [
+        {"t": 1, "e": "unit", "g": TANK, "mhp": 40000},
+        {"t": 1, "e": "spell", "sp": 48782, "n": "Holy Light"},
+        health(1000, 100.0),
+        note(8000, TANK, sartharion.BREATH_HIT_KEY, "25000"),
+        {"t": 8500, "e": "cast", "s": PRIEST, "sp": 48782, "tgt": TANK, "ct": 2000},
+        note(8500, PRIEST, "sartharion.ahead", f"cast {TANK} by {BOSS} size 25000 left 37"),
+        hit(10000, 58956, 20000, 100.0),
+        note(10000, TANK, sartharion.BREATH_HIT_KEY, "none"),
+        note(10500, PRIEST, "sartharion.ahead", f"through {TANK}"),
+        health(56000, 90.0),
+        hit(58500, 0, 12000, 90.0, source),
+        hit(60000, 0, 24000, 60.0, source, killed=1),
+        {"t": 60000, "e": "death", "g": TANK, "killer": source, "x": 0.0, "y": 0.0, "z": 0.0},
+    ])
+
+
+class SartharionAhead(unittest.TestCase):
+    def read(self, records: list[dict]) -> tuple[dict, str]:
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000000.ndjson", records)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                sartharion.show_ahead(trace)
+            return sartharion.ahead_row(trace), out.getvalue()
+
+    def test_a_tank_dead_to_his_hits_and_what_the_breath_left(self):
+        row, text = self.read(ahead_pull())
+        self.assertEqual([(death["tank"], death["damage"], death["under"]) for death in row["bursts"]],
+                         [(TANK, 36000, False)])
+        self.assertEqual((row["under"], row["breath_left"], row["breath_share"], row["left"]),
+                         ((1, 2), [50.0], [80.0], [37]))
+        self.assertIn("health a Flame Breath left a tank: lowest tenth 50%, lowest 50%, under 25% 0 (n 1)", text)
+        self.assertIn("a Flame Breath took a median 80% of its forecast, at most 80%, over it 0 of 1", text)
+
+    def test_a_tank_dead_to_a_drake_is_none_of_his(self):
+        self.assertEqual(self.read(ahead_pull(source=DRAKE))[0]["bursts"], [])
+
+
 class EveryView(unittest.TestCase):
     def test_every_reader_reads_empty_on_another_boss(self):
         trace = Trace(FULL)
