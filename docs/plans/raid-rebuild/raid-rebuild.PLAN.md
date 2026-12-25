@@ -14,8 +14,11 @@ The user gave the go for "What the go covers" on 2026-12-25, with four lanes at 
 | Step | State |
 |---|---|
 | 1 Obsidian Sanctum | merged (`edda3c60f`); its pulls run in window 225 of the progression loop |
-| 2 to 4 shared parts, contract check, brief | on `rr/shared` |
-| Lanes | none started |
+| 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
+| 6 timing before | runs right after window 225, on its build (`5f85eeacb`) |
+| Lane 1, Hodir and XT-002 | rewritten and reviewed on `rr/hodir-xt002`: 2,785 lines of code became 1,905 and 2,332 became 1,522. Merges after the timing run |
+| Lanes 2 to 5 | run now, on branches from `rr/hodir-xt002` |
+| Lanes 9 and 10 | free: `rt/area-taunts` is merged and pulled (reports in `build-toc-wt/perf/_pmon/rebuild-refs/`) |
 
 **The server is shared with the progression loop's session.** Agreed on 2026-12-25: it runs this plan's pulls inside its
 windows (send it job rows and the commit) and says when a build and restart are done; until then nothing merges into
@@ -113,4 +116,12 @@ message per test window.
 
 ## Old mistakes found
 
-None yet.
+Copied into the new code. Nobody checked a recording for what they cost.
+
+| Boss | Where | What | Fix |
+|---|---|---|---|
+| Hodir | `HodirIcicles.cpp`, `IcicleDodgeDue` | tests only the nearest icicle of each kind, so a spent one can hide a deadly one just behind it | take the nearest dangerous one |
+| Hodir | `HodirBuffs.cpp`, `HoldsFrostResistance` | can choose a real player's paladin for the Frost Resistance Aura, and then no bot raises it | choose among bots |
+| Hodir | `tools/botobs/bosses/hodir.py` | reads the note `hodir.centre`, which no code writes | remove it from the reader |
+| XT-002 | `XT002Targets.cpp`, `PickOf` | can settle on an add out of reach while another one is in reach, and then skips that kind of add | choose among adds the bot may attack |
+| XT-002 | `XT002Carrier.cpp` | `parked` stays set after the debuff ends, so a carrier still in the lot may stop 5 yd from its cell instead of 2 | clear it when the bot carries nothing |
