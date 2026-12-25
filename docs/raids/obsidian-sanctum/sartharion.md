@@ -1063,7 +1063,7 @@ puts them in combat, so an in-combat test would leave them alive forever. Every 
 an encounter unit inside the room box or the realm, so `Attack()` pulls nothing else.
 
 **Humans hold no duties.** The portal squad and the Tranquilizing Shot slots are drawn from bots only
-(`IsOsDutyBot`; a selfbot counts as human), so a player changes who does a job only by doing it. The
+(`IsDutyBot`; a selfbot counts as human), so a player changes who does a job only by doing it. The
 platform eyes may be a human: reading the waves from where he stands is no duty.
 
 Two tanks are a hard requirement ([README.md](README.md)). With no assist tank the tick logs once
