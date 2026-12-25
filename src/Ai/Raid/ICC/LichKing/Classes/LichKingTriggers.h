@@ -173,6 +173,15 @@ public:
     bool IsActive() override;
 };
 
+class IccLichKingShockwaveTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc lich king shockwave";
+
+    IccLichKingShockwaveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class IccLichKingSilenceDispelTrigger : public Trigger
 {
 public:

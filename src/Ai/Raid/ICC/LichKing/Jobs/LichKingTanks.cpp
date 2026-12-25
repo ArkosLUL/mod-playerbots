@@ -148,12 +148,6 @@ bool HoldsShambling(LkState const& st, ObjectGuid const& tank)
                        { return add.entry == NPC_LK_SHAMBLING_HORROR && add.emerged && add.victim == tank; });
 }
 
-bool Shockwaving(Unit* shambling)
-{
-    return shambling->FindCurrentSpellBySpellId(
-               sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_SHOCKWAVE, shambling)) != nullptr;
-}
-
 bool ShamblingTauntHeld(LkState const& st, Player* bot, AddInfo const& add)
 {
     bool const one = st.phase == IccLichKingPhaseId::One;

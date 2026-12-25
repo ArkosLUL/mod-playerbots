@@ -11,12 +11,19 @@
 
 #include "LichKingState.h"
 
+class Spell;
+
 namespace IccLichKing
 {
 void AssignTranquilize(LkState& st, std::vector<Player*> const& members);
 void AssignAddHunters(LkState& st, Creature* boss, std::vector<Player*> const& members);
+Spell* LkStunnableCast(Unit* add);
+bool Shockwaving(Unit* shambling);
+void AssignStunKeeper(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
 bool IsLkEnrageAnswered(LkState const& st, Unit* add);
+bool IsLkStunKept(PlayerbotAI* botAI);
+bool IsLkShockwaveStunDue(PlayerbotAI* botAI);
 
 uint32 LkReadyStun(Player* member, Unit* target);
 uint32 LkReadySlow(Player* member, Unit* target);

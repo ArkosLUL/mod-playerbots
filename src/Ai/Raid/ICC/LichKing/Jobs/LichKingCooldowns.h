@@ -9,6 +9,8 @@
 
 #include <vector>
 
+#include "Define.h"
+
 class Player;
 class PlayerbotAI;
 
@@ -17,6 +19,10 @@ namespace IccLichKing
 bool IsLkValkyrBurstOpen(PlayerbotAI* botAI);
 std::vector<char const*> const& LkValkyrCooldowns(Player* bot);
 bool IsLkValkyrCooldownHeld(PlayerbotAI* botAI, char const* cooldown);
+
+uint32 LkWaveWaitMs(PlayerbotAI* botAI);
+bool MissesLkWave(Player* bot, uint32 spellId, uint32 waveInMs);
+bool TrinketMissesLkWave(Player* bot, uint32 waveInMs);
 }
 
 #endif

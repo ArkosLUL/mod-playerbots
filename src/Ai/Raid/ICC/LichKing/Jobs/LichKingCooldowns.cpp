@@ -6,9 +6,13 @@
 
 #include "LichKingCooldowns.h"
 
+#include <algorithm>
 #include <string_view>
 
 #include "Creature.h"
+#include "Item.h"
+#include "ItemTemplate.h"
+#include "LichKingClock.h"
 #include "LichKingCommon.h"
 #include "LichKingState.h"
 #include "LichKingValkyrs.h"
@@ -16,12 +20,18 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "Timer.h"
 
 namespace IccLichKing
 {
 namespace
 {
 constexpr std::string_view KILLING_SPREE = "killing spree";
+constexpr int32 HELD_FROM_MS = 120000;
+constexpr int32 HELD_TO_MS = 180000;
 
 std::vector<char const*> ClassCooldowns(uint8 cls)
 {
@@ -63,6 +73,11 @@ std::vector<std::vector<char const*>> BuildCooldowns()
 
     return table;
 }
+
+bool Misses(int32 baseMs, int32 cooldownMs, uint32 waveInMs)
+{
+    return baseMs >= HELD_FROM_MS && cooldownMs <= HELD_TO_MS && cooldownMs > static_cast<int32>(waveInMs);
+}
 }
 
 bool IsLkValkyrBurstOpen(PlayerbotAI* botAI)
@@ -86,5 +101,48 @@ std::vector<char const*> const& LkValkyrCooldowns(Player* bot)
 bool IsLkValkyrCooldownHeld(PlayerbotAI* botAI, char const* cooldown)
 {
     return cooldown == KILLING_SPREE && (IsLkTargetOffFloor(botAI) || IsLkFloorGone(botAI));
+}
+
+uint32 LkWaveWaitMs(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    LkState const* st = LiveStateOf(botAI, &boss);
+    return st && st->phase == IccLichKingPhaseId::Winter1 && boss->HealthAbovePct(PUSH_PCT)
+               ? FirstCarryInMs(*st, getMSTime())
+               : 0;
+}
+
+bool MissesLkWave(Player* bot, uint32 spellId, uint32 waveInMs)
+{
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && !bot->GetSpellHistory()->HasCooldown(spellId) &&
+           Misses(static_cast<int32>(std::max(info->RecoveryTime, info->CategoryRecoveryTime)),
+                  EncounterHelpers::SpellCooldownMs(bot, spellId), waveInMs);
+}
+
+bool TrinketMissesLkWave(Player* bot, uint32 waveInMs)
+{
+    for (uint8 const slot : {EQUIPMENT_SLOT_TRINKET1, EQUIPMENT_SLOT_TRINKET2})
+    {
+        Item* trinket = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
+        if (!trinket)
+            continue;
+
+        for (_Spell const& use : trinket->GetTemplate()->Spells)
+        {
+            SpellInfo const* info = use.SpellId > 0 && use.SpellTrigger == ITEM_SPELLTRIGGER_ON_USE
+                                        ? sSpellMgr->GetSpellInfo(use.SpellId)
+                                        : nullptr;
+            if (!info || bot->GetSpellHistory()->HasCooldown(info, trinket->GetEntry()))
+                continue;
+
+            int32 cooldownMs = 0;
+            SpellHistory::GetCooldownDurations(info, trinket->GetEntry(), &cooldownMs, nullptr, nullptr);
+            if (Misses(cooldownMs, cooldownMs, waveInMs))
+                return true;
+        }
+    }
+
+    return false;
 }
 }

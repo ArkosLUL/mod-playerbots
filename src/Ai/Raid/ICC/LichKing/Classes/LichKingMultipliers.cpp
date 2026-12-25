@@ -11,6 +11,7 @@
 #include "HunterActions.h"
 #include "LichKingActions.h"
 #include "LichKingCommon.h"
+#include "LichKingCooldowns.h"
 #include "LichKingDispels.h"
 #include "LichKingFall.h"
 #include "LichKingPlague.h"
@@ -221,4 +222,39 @@ float IccLichKingRedirectMultiplier::GetValue(Action* action)
     Creature* boss = GetLkBoss(botAI);
     Player* holder = GetLkHolder(botAI);
     return boss && holder && action->GetTarget() == holder && GetLkTarget(botAI) == boss ? 1.0f : 0.0f;
+}
+
+float IccLichKingWaveHoldMultiplier::GetValue(Action* action)
+{
+    if (!action)
+        return 1.0f;
+
+    auto const classify = [this, action]
+    {
+        Facts result;
+        if (!EncounterHelpers::IsDpsCooldownAction(bot, action))
+            return result;
+
+        result.trinket = dynamic_cast<UseTrinketAction*>(action);
+        result.cast = dynamic_cast<CastSpellAction*>(action);
+        return result;
+    };
+
+    Facts& facts = _facts.Get(action, classify);
+    if (!facts.trinket && !facts.cast)
+        return 1.0f;
+
+    uint32 const now = getMSTime();
+    if (now != _checkedMs)
+    {
+        _checkedMs = now;
+        _waveInMs = LkWaveWaitMs(botAI);
+    }
+
+    if (!_waveInMs)
+        return 1.0f;
+
+    bool const misses = facts.trinket ? TrinketMissesLkWave(bot, _waveInMs)
+                                      : MissesLkWave(bot, facts.spellId.Get(botAI, facts.cast), _waveInMs);
+    return misses ? 0.0f : 1.0f;
 }

@@ -97,6 +97,8 @@ bool IccLichKingStunTrigger::IsActive()
     return GetLkStunTarget(botAI, spellId) != nullptr;
 }
 
+bool IccLichKingShockwaveTrigger::IsActive() { return IsLkShockwaveStunDue(botAI); }
+
 bool IccLichKingSilenceDispelTrigger::IsActive()
 {
     uint32 spellId = 0;

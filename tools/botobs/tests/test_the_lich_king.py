@@ -1498,7 +1498,9 @@ class Guide(unittest.TestCase):
             "    414 leftover  no Shambling alive in phase two  [0 killed]  -\n"
             "    416 focus     nobody on a Val'kyr with a passenger  [80%]  -\n"
             "    416 freed     nobody carried  [one, every one on normal]  -\n"
-            "    416 edge      nobody carried  [5 or fewer]  -\n"))
+            "    416 edge      nobody carried  [5 or fewer]  -\n"
+            "    423 stuns     no Shockwave into the raid on a move  [every one]  -\n"
+            "    423 cooldowns no cooldown held for a first wave that came  [75%]  -\n"))
 
     def test_a_pull_that_never_got_there_reads_dashes(self):
         out = printed(lk.show_guide, load(phase_one_only()))
@@ -2793,6 +2795,85 @@ class Carries(unittest.TestCase):
         told = lk.aims_text([lk.aims_row(load(wave_pull())), lk.aims_row(load(short_pull()))])
         self.assertTrue(any(line.startswith("phase two, tank deaths") for line in told))
         self.assertTrue(any(line.startswith("Val'kyrs, first wave: 1 of 2") for line in told))
+
+
+def shockwave_cast(when: int) -> dict:
+    return {**cast(when, SHAMBLING, 73794), "ct": 1250}
+
+
+def fronted(when: int, beside: int, casting: int = 0) -> dict:
+    """A snapshot of a Shambling facing the free tank, with one member 5 yd past it."""
+    return {"t": when, "e": "snap", "u": [
+        [SHAMBLING, 500.0, -2120.0, 840.86, 0.0, 100.0, 0.0, BASTION, 0, 0, casting, 0, 1, 0.0],
+        [BASTION, 503.0, -2120.0, 840.86, 0.0, 100.0, 0.0, SHAMBLING, 0, 0, 0, 0, 1, 0.0],
+        [beside, 508.0, -2120.0, 840.86, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 1, 0.0]]}
+
+
+class MoveShockwaves(unittest.TestCase):
+    STUN = ({"t": 1, "e": "spell", "sp": 853, "n": "Hammer of Justice"}, cast(62600, BASTION, 853, SHAMBLING))
+
+    def rows(self, *records: dict) -> list[dict]:
+        return lk.move_shockwaves(load(winter_pull(*records)))
+
+    def test_one_into_the_raid_on_the_way_out_and_one_on_the_way_in(self):
+        hit = (fronted(62000, SHIV), shockwave_cast(62000), dmg(63250, SHIV, 73794, SHAMBLING),
+               {"t": 63400, "e": "death", "g": SHIV, "killer": SHAMBLING})
+        way_in = (cast(80000, LICH_KING, lk.QUAKE), fronted(82000, ARCANE), shockwave_cast(82000),
+                  dmg(83250, ARCANE, 73794, SHAMBLING))
+        self.assertEqual(self.rows(*hit, *way_in), [
+            {"t": 62000, "way": "out", "stopped": False, "died": 1, "raid": True, "kept": False},
+            {"t": 82000, "way": "in", "stopped": False, "died": 0, "raid": True, "kept": False}])
+        self.assertTrue(guide_line(winter_pull(*hit), "423 stuns").endswith("FAIL"))
+
+    def test_a_stunned_one_counts_as_stopped_with_who_stood_in_front(self):
+        kept = note(61000, 0, "lk.stunkeep", str(BASTION))
+        rows = self.rows(kept, *self.STUN, shockwave_cast(62000), fronted(62500, SHIV, 73794), fronted(63200, SHIV),
+                         fronted(64000, SHIV))
+        self.assertEqual(rows, [{"t": 62000, "way": "out", "stopped": True, "died": 0, "raid": True, "kept": True}])
+        self.assertEqual(lk.move_text(rows),
+                         "Shockwaves into the raid on a move: 1 (out 1, in 0, step 0), stopped 1, a stun kept at 1,"
+                         " 0 dead; 0 more on a move caught nobody, stopped 0")
+
+    def test_a_stunned_one_with_nobody_in_front_was_not_into_the_raid(self):
+        rows = self.rows(*self.STUN, shockwave_cast(62000), snap(62500, SHAMBLING, BASTION),
+                         snap(64000, SHAMBLING, BASTION))
+        self.assertEqual([(row["stopped"], row["raid"]) for row in rows], [(True, False)])
+
+    def test_only_casts_on_a_move_count(self):
+        self.assertEqual(self.rows(shockwave_cast(30000), shockwave_cast(75000)), [])
+        stepped = ring_pull(shockwave_cast(26000), shockwave_cast(29000))
+        self.assertEqual([(row["t"], row["way"]) for row in lk.move_shockwaves(load(stepped))], [(26000, "step")])
+
+
+class WaveHold(unittest.TestCase):
+    def pull(self, *records: dict) -> list[dict]:
+        held = [{"t": when, "e": "veto", "g": guid, "m": lk.WAVE_HOLD, "a": name} for when, guid, name in (
+            (12000, SHIV, "cold blood"), (15000, SHIV, "cold blood"), (12000, ARCANE, "icy veins"),
+            (12000, ARKOS, "use trinket"), (33000, ARCANE, "arcane power"))]
+        names = [{"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in (
+            (14177, "Cold Blood"), (12042, "Arcane Power"), (12472, "Icy Veins"), (51533, "Feral Spirit"))]
+        first = [note(100, BULWARK, "lk.phase", "one"), note(10000, BULWARK, "lk.phase", "winter1")]
+        return [*wave_pull(), *names, *first, *held, *records]
+
+    def test_held_ones_and_those_cast_on_the_first_wave(self):
+        records = self.pull(cast(44000, SHIV, 14177), note(44500, ARKOS, "lk.burst", "use trinket"),
+                            cast(14000, ARCANE, 51533))
+        self.assertEqual(lk.cooldown_text([lk.cooldown_row(load(records))]),
+                         "first winter cooldowns: 3 held for the first wave (cold blood 1, icy veins 1, use trinket 1),"
+                         " 2 of the 3 whose wave came cast on it; 1 of 2-3 minutes cast in it (feral spirit 1)")
+        self.assertTrue(guide_line(records, "423 cooldowns").endswith("[75%]  FAIL"))
+        self.assertTrue(guide_line(records + [cast(43000, ARCANE, 12472)], "423 cooldowns").endswith("[75%]  PASS"))
+
+    def test_no_wave_judges_nothing(self):
+        held = {"t": 65000, "e": "veto", "g": SHIV, "m": lk.WAVE_HOLD, "a": "cold blood"}
+        row = lk.cooldown_row(load(winter_pull(held)))
+        self.assertEqual((sum(row["held"].values()), row["kept"], row["wave"]), (1, 0, 0))
+        self.assertIsNone(lk.cooldown_row(load(short_pull())))
+
+    def test_the_aims_carry_both_lines(self):
+        told = lk.aims_text([lk.aims_row(load(self.pull())), lk.aims_row(load(short_pull()))])
+        self.assertTrue(any(line.startswith("Shockwaves into the raid on a move: 0") for line in told))
+        self.assertTrue(any(line.startswith("first winter cooldowns: 3 held") for line in told))
 
 
 class EveryView(unittest.TestCase):

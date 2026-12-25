@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -15,6 +16,7 @@
 #include "Creature.h"
 #include "DBCStructure.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingStands.h"
 #include "Pet.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -37,6 +39,9 @@ constexpr int32 STUN_NEXT_MS = 500;
 constexpr uint32 STUN_STALE_MS = 1500;
 constexpr uint32 STUN_RETRY_MS = 2000;
 constexpr size_t CAST_STUNNERS = 2;
+constexpr uint32 WAY_IN_MS = 14000;
+constexpr uint32 CROSSING_MS = 5000;
+constexpr uint32 CROSSING_STEP_MS = 1000;
 constexpr uint32 SPELL_GNAW = 47481;
 constexpr uint32 SPELL_INTIMIDATION = 19577;
 constexpr uint32 SPELL_INTIMIDATION_STUN = 24394;
@@ -70,11 +75,14 @@ struct ControlSpell
     bool frontal;
 };
 
-constexpr ControlSpell STUN_SPELLS[] = {
+constexpr ControlSpell SINGLE_STUNS[] = {
     {CLASS_PALADIN, "hammer of justice", false}, {CLASS_WARRIOR, "concussion blow", false},
     {CLASS_DRUID, "bash", false},                {CLASS_ROGUE, "kidney shot", false},
-    {CLASS_WARRIOR, "shockwave", true},          {CLASS_PALADIN, "holy wrath", false},
-    {CLASS_WARLOCK, "shadowfury", false},        {0, "war stomp", false},
+};
+
+constexpr ControlSpell AREA_STUNS[] = {
+    {CLASS_WARRIOR, "shockwave", true},   {CLASS_PALADIN, "holy wrath", false},
+    {CLASS_WARLOCK, "shadowfury", false}, {0, "war stomp", false},
 };
 
 constexpr ControlSpell SLOW_SPELLS[] = {
@@ -131,6 +139,17 @@ uint32 ReadyControl(PlayerbotAI* ai, Player* member, Unit* target, ControlSpell 
     return spellId;
 }
 
+template <size_t N>
+uint32 ReadyAmong(ControlSpell const (&spells)[N], PlayerbotAI* ai, Player* member, Unit* target, bool stun, bool now,
+                  bool instant)
+{
+    for (ControlSpell const& entry : spells)
+        if (uint32 const spellId = ReadyControl(ai, member, target, entry, stun, now, instant))
+            return spellId;
+
+    return 0;
+}
+
 uint32 ReadyIntimidation(PlayerbotAI* ai, Player* member, Unit* target, bool now)
 {
     Pet* pet = member->GetPet();
@@ -160,9 +179,11 @@ uint32 ReadyStun(Player* member, Unit* target, bool now, bool chain)
     if (!ai || !member->IsAlive() || !target->IsAlive())
         return 0;
 
-    for (ControlSpell const& entry : STUN_SPELLS)
-        if (uint32 const spellId = ReadyControl(ai, member, target, entry, true, now, !chain))
-            return spellId;
+    if (uint32 const spellId = ReadyAmong(SINGLE_STUNS, ai, member, target, true, now, !chain))
+        return spellId;
+
+    if (uint32 const spellId = ReadyAmong(AREA_STUNS, ai, member, target, true, now, !chain))
+        return spellId;
 
     if (chain && member->getClass() == CLASS_HUNTER)
         return ReadyIntimidation(ai, member, target, now);
@@ -246,12 +267,59 @@ bool Tranquilized(LkState const& st, ObjectGuid const& guid)
     return false;
 }
 
-StunNeed NeedOf(LkState const& st, AddInfo const& add)
+Position SpotAhead(LkState const& st, Player* member, uint32 ms)
+{
+    Position spot = member->GetPosition();
+    float const run = member->GetSpeed(MOVE_RUN) * static_cast<float>(ms) / 1000.0f;
+    LkBotState const* bs = BotOf(st, member);
+    if (bs && bs->walk != WalkKind::None && !bs->walkParked)
+        return Toward(spot, bs->walkSpot, std::min(run, spot.GetExactDist2d(bs->walkSpot)));
+
+    if (member->isMoving())
+        spot.RelocatePolarOffset(0.0f, run);
+
+    return spot;
+}
+
+bool ShockwaveCatches(LkState const& st, Player* bot, AddInfo const& add, std::vector<Player*> const& members,
+                      uint32 ms)
+{
+    Unit* victim = add.victim ? ObjectAccessor::GetUnit(*bot, add.victim) : nullptr;
+    if (!victim)
+        return false;
+
+    Position const from = victim->GetPosition();
+    Position const to = victim->IsPlayer() ? SpotAhead(st, victim->ToPlayer(), ms) : from;
+    return std::any_of(members.begin(), members.end(), [&](Player* member)
+                       {
+                           if (member == victim)
+                               return false;
+
+                           Position const spot = SpotAhead(st, member, ms);
+                           return InShockwave(add.pos, from, spot) || InShockwave(add.pos, to, spot);
+                       });
+}
+
+bool RaidCrosses(LkState const& st, Player* bot, AddInfo const& add, std::vector<Player*> const& members)
+{
+    for (uint32 ms = 0; ms <= CROSSING_MS; ms += CROSSING_STEP_MS)
+        if (ShockwaveCatches(st, bot, add, members, ms))
+            return true;
+
+    return false;
+}
+
+bool IsStunner(LkState const& st, Player* member)
+{
+    return IsLkDutyBot(member) && !UnableToAct(member) && member->GetGUID() != st.holder;
+}
+
+StunNeed NeedOf(LkState const& st, Player* bot, AddInfo const& add, std::vector<Player*> const& members)
 {
     if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.inCombat)
         return StunNeed::None;
 
-    if (add.enraging)
+    if (add.enraging || (add.shocking && ShockwaveCatches(st, bot, add, members, add.castLeftMs)))
         return StunNeed::Cast;
 
     return add.frenzied || (add.enraged && !Tranquilized(st, add.guid)) ? StunNeed::Chain : StunNeed::None;
@@ -354,11 +422,59 @@ void AssignAddHunters(LkState& st, Creature* boss, std::vector<Player*> const& m
         }
 }
 
+Spell* LkStunnableCast(Unit* add)
+{
+    for (uint32 const spellId : {SPELL_LK_SHAMBLING_ENRAGE, SPELL_LK_SHAMBLING_SHOCKWAVE})
+        if (Spell* cast = add->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(spellId, add)))
+            return cast;
+
+    return nullptr;
+}
+
+bool Shockwaving(Unit* shambling)
+{
+    return shambling->FindCurrentSpellBySpellId(
+               sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_SHOCKWAVE, shambling)) != nullptr;
+}
+
+void AssignStunKeeper(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
+{
+    bool const due = st.phase == IccLichKingPhaseId::One || IsWinter(st.phase) ||
+                     (st.quakeMs && getMSTimeDiff(st.quakeMs, now) < WAY_IN_MS);
+    Player* keeper = nullptr;
+    auto best = std::make_tuple(true, true, 0.0f, ObjectGuid::Empty);
+    for (AddInfo const& add : st.adds)
+    {
+        Creature* unit = due && add.entry == NPC_LK_SHAMBLING_HORROR && add.inCombat
+                             ? ObjectAccessor::GetCreature(*bot, add.guid)
+                             : nullptr;
+        if (!unit || !unit->IsAlive())
+            continue;
+
+        for (Player* member : members)
+        {
+            if (!IsStunner(st, member) || PlayerbotAI::IsRanged(member) ||
+                !ReadyAmong(SINGLE_STUNS, GET_PLAYERBOT_AI(member), member, unit, true, false, true))
+                continue;
+
+            auto const rank = std::make_tuple(member->GetGUID() != st.stunKeeper.Get(), member->GetGUID() != add.victim,
+                                              member->GetExactDist2d(add.pos), member->GetGUID());
+            if (keeper && !(rank < best))
+                continue;
+
+            keeper = member;
+            best = rank;
+        }
+    }
+
+    st.stunKeeper = keeper ? keeper->GetGUID() : ObjectGuid::Empty;
+}
+
 void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
     std::unordered_map<ObjectGuid, StunNeed> needs;
     for (AddInfo const& add : st.adds)
-        if (StunNeed const need = NeedOf(st, add); need != StunNeed::None)
+        if (StunNeed const need = NeedOf(st, bot, add, members); need != StunNeed::None)
             needs[add.guid] = need;
 
     std::vector<ObjectGuid> dropped;
@@ -389,7 +505,7 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
 
     std::vector<Player*> stunners;
     for (Player* member : members)
-        if (IsLkDutyBot(member) && !UnableToAct(member) && member->GetGUID() != st.holder)
+        if (IsStunner(st, member))
             stunners.push_back(member);
 
     struct Pick
@@ -417,18 +533,28 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
             continue;
 
         std::vector<Pick> picks;
-        for (Player* member : stunners)
+        auto const consider = [&](Player* member)
         {
             auto const tried = st.stunTried.find(member->GetGUID());
             if (st.stun.count(member->GetGUID()) ||
                 (tried != st.stunTried.end() && getMSTimeDiff(tried->second, now) < STUN_RETRY_MS))
-                continue;
+                return;
 
             uint32 const spellId = ReadyStun(member, unit, false, !cast);
             uint32 const waitMs = spellId ? GcdLeftMs(member, spellId) : 0;
-            if (spellId && (!cast || static_cast<int32>(waitMs) < add.enrageLeftMs))
+            if (spellId && (!cast || static_cast<int32>(waitMs) < add.castLeftMs))
                 picks.push_back({member, PlayerbotAI::IsHeal(member), Casting(member), waitMs});
-        }
+        };
+
+        Player* kept = nullptr;
+        for (Player* member : stunners)
+            if (!add.shocking && member->GetGUID() == st.stunKeeper.Get())
+                kept = member;
+            else
+                consider(member);
+
+        if (kept && picks.empty() && !have && !Tranquilized(st, add.guid) && !RaidCrosses(st, bot, add, members))
+            consider(kept);
 
         std::sort(picks.begin(), picks.end(),
                   [](Pick const& a, Pick const& b)
@@ -465,6 +591,12 @@ bool IsLkEnrageAnswered(LkState const& st, Unit* add)
     return false;
 }
 
+bool IsLkStunKept(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->stunKeeper.Get() == botAI->GetBot()->GetGUID();
+}
+
 uint32 LkReadyStun(Player* member, Unit* target) { return ReadyStun(member, target, true, true); }
 
 uint32 LkReadySlow(Player* member, Unit* target)
@@ -473,11 +605,7 @@ uint32 LkReadySlow(Player* member, Unit* target)
     if (!ai || !member->IsAlive() || !target->IsAlive())
         return 0;
 
-    for (ControlSpell const& entry : SLOW_SPELLS)
-        if (uint32 const spellId = ReadyControl(ai, member, target, entry, false, true, false))
-            return spellId;
-
-    return 0;
+    return ReadyAmong(SLOW_SPELLS, ai, member, target, false, true, false);
 }
 
 uint32 LkReadyInferno(Player* member, Unit* target)
@@ -553,8 +681,14 @@ Unit* GetLkStunTarget(PlayerbotAI* botAI, uint32& spellId)
     if (!add || StunRemainingMs(add) >= STUN_NEXT_MS)
         return nullptr;
 
-    uint32 const enrage = sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SHAMBLING_ENRAGE, add);
-    spellId = ReadyStun(bot, add, true, !add->FindCurrentSpellBySpellId(enrage));
+    spellId = ReadyStun(bot, add, true, !LkStunnableCast(add));
     return spellId ? add : nullptr;
+}
+
+bool IsLkShockwaveStunDue(PlayerbotAI* botAI)
+{
+    uint32 spellId = 0;
+    Unit* add = GetLkStunTarget(botAI, spellId);
+    return add && Shockwaving(add);
 }
 }

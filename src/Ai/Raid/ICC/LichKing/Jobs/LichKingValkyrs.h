@@ -16,6 +16,7 @@ namespace IccLichKing
 {
 constexpr uint32 SPELL_LK_DISENGAGE = 781;
 constexpr float HEROIC_DROP_PCT = 50.0f;
+constexpr int32 PUSH_PCT = 41;
 
 Creature* CarrierOf(LateState const& st, Player* bot, ObjectGuid const& guid);
 Creature* FocusFor(LateState const& st, Player* bot);

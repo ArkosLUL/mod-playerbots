@@ -3881,3 +3881,112 @@ the floor gap sank it 4 yd once. State's open failures 2, 3 and 5-8.
 
 **Shared code:** `PlayerbotAI::UpdateAI` spares the one cast `MarkHealAhead` marked from
 the full-health interrupt; the mark ends with that cast, and only this fight sets it.
+
+## Round 43 (build `9bf26f496`'s results, decisions 414 and 416)
+
+**Read:** `w217-the-lich-king-25h-job1.md` and `w217-the-lich-king-25n-job2.md`, only the
+pulls that count (28 and 30; the rest had server freezes), window 216's 60 for the
+carries, `boss_the_lich_king.cpp`'s Val'kyr and Soul Reaper scripts, the shared
+`RaidPredictiveHealing`.
+
+**Stop rules:** waived, the scope is the user's: 414 a-c and 416 whole.
+
+**Verdict on r42 (413, phase one):** works, no back-out met.
+
+| Line | `d0bdaba21` 25h; 25n | Aim | `9bf26f496` |
+|---|---|---|---|
+| pulls losing his tank; the free tank | 6, 5; 2, 1 | 3, 3 at 25h | 0, 0; 0, 1 |
+| cast heal under way at his hits | 43%; 48% | 75% at 25h | 74% (1019); 65% (707) |
+| Shockwaves killing 5+ after a tank's death | 0; 0 | 0 | 0; 0 |
+| pulls reaching the winter | 29; 30 of 30 | 29; 30 | 28 of 28; 30 of 30 |
+| saves on top of another | 110 of 403; 74 of 307 | under 10 | 0 of 270; 0 of 141 |
+| paladin mana at its end | 56%; 52% | over 25% | 46%; 50% |
+| other deaths | 52; 10 | no more | 8; 11 |
+
+Three B pulls at 25h ended phase one with a paladin under 25% (12% lowest), not looked
+into. First winter deaths to Shamblings are 18 at 25h (5): 17 to three Shockwaves of the
+free tank's as the raid crosses its front (question 1), none by a rule of r42.
+
+**Move of `LichKingPredict` into shared code** (no pull has run on it yet): read side by
+side, one difference: a queued next-swing strike now counts at its weapon percent,
+which he and his adds never use in phase one.
+
+**Root causes:**
+
+- *Phase two's tanks:* a heal under way at 43% of his hits at 25h, his haste after a Soul
+  Reaper, and saves spent on every one of them whether it could kill or not.
+- *Leftover Shamblings:* both 25h pulls (24 dead) had the free tank walk in holding it and
+  die 3.4 and 4.6 s into phase two, unhealed while its healers ran in.
+- *Val'kyrs:* 190k a second over three of them; dealers walked 34-40% of a carry, a third
+  aimed at another one; the shared tank gate held every damage cooldown on them (134
+  casts on a Val'kyr against 319 on him); tank healers held off the stack were grabbed
+  17-27 yd out, next to the edge.
+
+**Built:**
+
+- *414 a:* `PredictsHits` in phase two, spirits and Soul Reaper's delayed hit included, a
+  save only for a predicted death. The two tank healers heal ahead and feed the coming
+  Soul Reaper taker; the free and raid healers only answer spikes, Infest first. The
+  review capped Anti-Magic Shell at half the tank's health, as the core does. A healer on
+  a trap or Defile run no longer counts for a spike (phase one too): the run outranks it.
+- *414 b:* the free tank takes loose and rising Shamblings before spirits, held on the
+  leftover spot; its healers stand for it from phase two's first second.
+- *414 c:* spheres from 28 yd at 25h.
+- *416:* `lk.focus`, one Val'kyr for every damage dealer, a healer's first; stuns, slows
+  and Infernos on the waiting ones first; ranged stand and shoot till 27 yd; edge casters
+  walk out only once she is 25 yd off; damage cooldowns in phase two only while one
+  carries; no healer holds the stack walk for a tank from 5 s before a wave to 6 s after.
+- *Cooldowns:* no clash with the holds before it. Lust, Army, Mirror Image and the summons
+  are held in phase one and the winters only; in phase two 416's rule alone decides. The
+  shared burst gate saves its names for bosses, so a row of his own casts them on her
+  (`lk.burst`): the user wants no shared code changed for cooldowns on adds (409 a).
+- *Reader:* `reaper cover` and `valkyr split` judged the old rules, replaced by `reaper
+  deaths` and the 414 and 416 lines; `--ahead` and `--aims` cover phase two and the waves.
+
+**Next window must show** (30 pulls a size, `--window`):
+
+| Line | `9bf26f496` 25h; 25n | Aim |
+|---|---|---|
+| first waves freeing one, two | 13, 3 of 28 (both windows 25, 7 of 59); 30, 29 of 30 | 90%, half at 25h |
+| first wave freed at 25n | 74 of 81 (both 145 of 163) | 89% or more |
+| over the edge a pull | 8.8 (both 8.0); 5.4 | 5 or fewer at 25h |
+| dealers on a Val'kyr on the same one | 68%; 70% | 90% |
+| ranged, melee walking while one carries | 38%, 39%; 41%, 41% | 20%, no more |
+| pulls losing his tank with the raid up in phase two; the free one | 12, 5; 12, 0 | 5, 2; 5, 0 |
+| cast heal under way at his hits there | 43%; 45% | 60% |
+| killed by a leftover Shambling there | 24; 0 | 5; 0 |
+| spheres burst | 40 of 224; 13 of 240 | 22 at 25h |
+
+**Back out:**
+
+- *416:* at 25n fewer than 89% of the first wave freed: the old split there.
+- *Standing till 27 yd:* Infest deaths over 5.9 a pull at 25h, or `405 valkyr` missed in
+  more than 12 and 18 pulls: follow from 20 yd.
+- *Cooldowns in waves only:* fewer than 6 cast on a wave a pull at 25h: open from phase
+  two's start.
+- *414 a:* paladin mana at phase two's end under 20% on average (31; 38), or Infest deaths
+  as above: heals ahead off there, saves and spikes stay.
+- *No heal hold round a grab:* his tank dead inside those 11 s in 3 pulls: 2 s before.
+- *28 yd:* leftover Shamblings alive into phase two in more than 2 pulls of 28, or first
+  winter spirit deaths over 34 at 25h: 23 yd.
+
+**What would point to another cause:** `416 focus` passing with the first wave still
+unfreed: damage, not aim (question 2). His tank dead with a heal landing on time: the size
+of a hasted pair, not the timing.
+
+**Navprobe:** no new fixed coordinate.
+
+**Missed, not coded:** State's open failures 3 and 5-9.
+
+**Questions:**
+
+1. At 25h three Shockwaves killed 17 as the raid ran past the free tank's Shambling, two
+   3-4 s into the first winter, one as it came back in. Should a melee stun stop that cast
+   while the raid is on the move? (a) Yes, one stunner kept for it; (b) no. Recommend (a).
+2. Some cooldowns of 2-3 min go in the first winter and are still down at the first wave
+   90 s later (Feral Spirit, Avenging Wrath, Cold Blood, about one each a pull). Hold
+   them for the wave? (a) Yes, if the next window misses the first wave's aim; (b) no.
+   Recommend (a).
+
+**Shared code:** `raidobs/healing.py`'s `prediction_row` takes a phase's spans.
+`RaidPredictiveHealing` is unchanged, no bug found.

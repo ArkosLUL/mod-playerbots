@@ -531,11 +531,8 @@ void StandFor(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, St
 bool InShamblingCone(Player* bot, AddInfo const& add, Position const& spot)
 {
     float const apart = add.pos.GetExactDist2d(spot);
-    if (apart < COVER_BOUNDARY)
-        return true;
-
     Unit* victim = add.victim && apart < COVER_CONE_REACH ? ObjectAccessor::GetUnit(*bot, add.victim) : nullptr;
-    return victim && OffDeg(add.pos, spot, victim->GetPosition()) < COVER_CONE_DEG;
+    return victim ? InShockwave(add.pos, victim->GetPosition(), spot) : apart < COVER_BOUNDARY;
 }
 
 bool CoverHolds(LkState const& st, Player* bot, AddInfo const& add, Position const& spot, float nearest = COVER_MIN)
@@ -625,6 +622,12 @@ void UpdateCover(LkState const& st, LkBotState& bs, Player* bot, Position& wante
     wanted = bs.coverSpot;
     note = Tag("cover", add->guid);
 }
+}
+
+bool InShockwave(Position const& add, Position const& victim, Position const& spot)
+{
+    float const apart = add.GetExactDist2d(spot);
+    return apart < COVER_BOUNDARY || (apart < COVER_CONE_REACH && OffDeg(add, spot, victim) < COVER_CONE_DEG);
 }
 
 bool TauntTurnsOnCamp(LkState const& st, Player* bot, AddInfo const& add, Position const& from)
