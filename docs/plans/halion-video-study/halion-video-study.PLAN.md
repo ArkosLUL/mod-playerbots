@@ -4,8 +4,10 @@ The user's ask (2026-12-25): "Let's do additional research for 25 heroic RS, I'v
 three minibosses are the same fight on heroic and die. Research only: no code changes, the user picks what gets built, and only the picks go to the
 progression loop.
 
-**Status:** research finished 2026-12-25: our 34 pulls of window 225, 28 kills and one wipe on 30 videos. **The user has not picked yet.** While it ran the
-user asked: "Maybe we can use predictive healing model for some abilities here?" That is proposal 1, replayed on our tank deaths.
+**Status:** research finished 2026-12-25: our 34 pulls of window 225, 28 kills and one wipe on 30 videos. **Picked by the user the same day: 1, 2, 4, 5 and
+the shout of 3, built in one round; 6 and 7 wait for their conditions (below).** The talent half of 3 is turned down: "Changing default bot talents is a no
+go". Sent to the raid progression loop. While the study ran the user asked: "Maybe we can use predictive healing model for some abilities here?" That is
+proposal 1, replayed on our tank deaths.
 
 The earlier read of nine kills ([physical](../rs-rebuild/facts/video-halion-physical.md), [twilight](../rs-rebuild/facts/video-halion-twilight.md)) asked
 where people stand and walk, and our strategy is built on it. Don't repeat it: this study asks **what keeps the tanks alive and what makes the kill fit in 8
@@ -47,13 +49,13 @@ tank lives through in a replay, today 12% (phase two), 0% (phase three inside), 
 |---|---|---|---|---|---|
 | 1 | Healers start a big heal after the hit | **Predictive healing for the tank in each realm, heroic, from the entry at 75% on.** It sees the next swings (Halion's, the twilight dragon's, the Inferno's), the breath during its 2 s cast, and a Cleave that is due. The hits no heal can stop press his cooldown or an external | lives 61, 84, 82% | none | answers the loop's open question 1; Lay on Hands (its question 2) belongs to the same saves |
 | 2 | Holy paladin outside in phase two, idle; Discipline inside | **They change places for phase two.** The paladin goes in with the raid once the last add is dead, Beacon on the inside tank, Holy Light without a break on whoever is hurt. At 50% he walks out as Discipline does today | with 1: lives 96% in phase two | the same portal walks, another player | none |
-| 3 | A warrior or death knight tank fights a dragon at full strength | **Retribution paladins get Vindication 2/2** (hits 15% smaller), and a warrior tank keeps Demoralizing Shout up on a single boss too | 43% of the inside deaths alone; every raid boss gains | none | changes the template of every retribution bot |
+| 3 | A warrior or death knight tank fights a dragon at full strength | **A warrior tank keeps Demoralizing Shout up on a single boss too** (hits 15% smaller). Turned down: Vindication 2/2 for retribution paladins | 11 of the 23 inside deaths were warriors; with every tank covered 43% of all 23 live. Every raid boss gains | none | no change to default bot talents |
 | 4 | Inside, 60% of the melee time is in his front half | The tank rests 45 to 50 degrees ahead of the next beam, not 30, so the group ends up behind the shoulder | his hits up to 20% rarer; about 7% more damage from those melee | none | none |
 | 5 | Earth Shield stays on the tank outside, and Beacon would too | Both go to the tank of the caster's own realm | 39% of the inside deaths alone | none | none |
 | 6 | Heroism in phase three | Heroism 12 to 15 s after the pull, so that some pulls reach 75% before the third meteor | about 10 s (Estimate) | none | against assumption 10 |
 | 7 | The Ember tank waits outside in phase two | He goes in too and takes the dragon at once when the first tank dies | not measured | one player, two portal walks | none |
 
-**Recommended:** 1 to 5 now, in one round. **6 only if clean pulls run out of time, before anybody touches his health; 7 only if the first tank still dies in
+**Order:** 1 to 5 now, in one round. **6 only if clean pulls run out of time, before anybody touches his health; 7 only if the first tank still dies in
 phase two.**
 
 **The clock with all of it** (Estimate): 8:05 with nobody dead today, about 6 s less from 4, 10 s less from 6: about 7:50. That is a kill only when nearly
@@ -85,10 +87,9 @@ after 50% in 51% of the replays, against 88% when they change places); forecasti
 - **2 and 5, whom:** `PaladinTankToBeaconValue` picks by distance and sight and leaves the first tank only for one 75 points lower;
   `EarthShieldOnMainTankTrigger` and `BuffOnMainTankAction` take the *main tank*. Both need a realm check. `BeaconCopies` too, or a heal outside counts as a
   copy inside.
-- **3, talents:** `Playerbots.PremadeSpecLink.2.2.80 = 050501-05-05232051203331302133231331`; Vindication is digit 6 of the third part, Improved Blessing of
-  Might digit 5, Pursuit of Justice digit 9. Take the two points from Improved Blessing of Might: 137 attack power, and only where no warrior's Battle Shout
-  is up; Pursuit is running speed. Bots of the test pools need a new talent pass before the next pulls (`character_talent`: all 36 of window 225 hold the old
-  one).
+- **3, no talents:** never change a `Playerbots.PremadeSpecLink` template for this or any other gain, the user's word. So the dragon of a death knight tank
+  stays at full strength (7 of the 23 inside deaths): no warrior deals damage inside in any pull that got there, and a cat would have to turn into a bear for the
+  roar.
 - **3, shout:** `TankWarriorStrategy::getDefaultActions` ranks it below Devastate and Revenge, so against one target it hardly comes. Trigger: none of
   Demoralizing Shout, Demoralizing Roar, Vindication, Curse of Weakness on the boss. `DebuffTrigger`s of the druid and the warlock already check that list.
 - **4:** `TANK_REST_LEAD` in `HalionPlan.h` (30 degrees). Prove it in `tools/nativetest/halion_plan_test.cpp`: no beam nearer than today, the tail side stays
@@ -104,7 +105,7 @@ Per pull at 25H, against the build before it; 20 or more valid pulls.
 |---|---|---|
 | 1 | next big hit finds the tank under 80% in 10% of cases or fewer (20 and 16% now); first tank inside dead before 50% in at most 1 pull in 10 | raid deaths not caused by a dragon's mouth rise by more than 2 a pull |
 | 2 | paladin casts 25 times a minute or more in phase two (7 now), Beacon on the inside tank 90% of it | outside tank dead in the first 25 s after 50% in more than 1 pull in 10 |
-| 3 | his hits weakened 90% of the time in either realm (0% inside with a warrior or death knight now) | the raid's damage falls by more than 1% |
+| 3 | his hits weakened 90% of the time wherever a warrior tanks him (66% outside in phase one, 0% inside now) | he loses a dragon to threat |
 | 4 | melee time in his front half 20% or less (60 and 63% now) | a beam or a Tail Lash hits more often than now |
 | 5 | Earth Shield on the inside tank 80% of phases two and three | none |
 
