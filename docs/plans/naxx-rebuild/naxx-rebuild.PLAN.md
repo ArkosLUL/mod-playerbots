@@ -17,7 +17,7 @@ The orchestrator alone edits this table.
 |---|---|---|---|
 | 0 | fight sheets, guide pages (orchestrator) | done | `facts/<slug>.md` for all 15 bosses; manifest `tools/guides/sources/naxx.json`, cache `build-toc-wt/_guides-naxx` |
 | 1 | `s-split`: boss folders, same play ([brief](s-split.PLAN.md)) | running since 2026-12-25 | |
-| 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | running since 2026-12-25 | |
+| 1 | `t-tests`: test rows, `naxx` in the runner ([brief](t-tests.PLAN.md)) | merged 2026-12-25 (DC `4982dcf`, here `nx/t-tests`) | 15 rows, 10N and 25N, on the `os` pools; job file [first-window.jobs.json](first-window.jobs.json), 90 pulls. Needs `s-split` merged and a build |
 | 1 | `r-spider-plague`, `r-military-construct`, `r-thaddius-frostwyrm`: audit and tactic tables ([brief](g-research.PLAN.md)) | done 2026-12-25 | `audit/<slug>.md`, `tactics/<slug>.md` for all 15 bosses, eleven questions for the interview |
 | 2 | first pulls of today's play, then one interview with the user | | |
 | 3 | `b-spider`, `b-plague`, `b-military`, `b-construct`, `b-frostwyrm`: rebuild to the answers | | |
@@ -42,7 +42,8 @@ The orchestrator alone edits this table.
 - **Two instance scripts exist.** The running worldserver was linked with
   `modules/mod-individual-progression/src/naxx40Scripts/instance_naxxramas.cpp`, which has the same class and `AddSC_` name as
   the core's. Boss ids 0-14 are the same in both; the `DATA_*` ids from 106 on are not (`DATA_BARON_RIVENDARE_BOSS` is
-  107 in the core and 106 there), so no bot code may read those. Heigan's eruption sections use the same geometry in both.
+  107 in the core and 106 there), so no bot code may read those. The core's Four Horsemen script asks for ids 107-110 to send
+  bosses home at the room's edge: by reading, Sapphiron is asked there and Rivendare never is. Heigan's eruption sections use the same geometry in both.
   Read the module's copy for anything the instance script decides.
 - **The 40-man raid shares map 533.** It is difficulty 2 (`RAID_DIFFICULTY_10MAN_HEROIC`), level 60, with its own creature
   entries 351000 and up, the same boss names and the same boss ids. Today's strategy runs there too, because most lookups
@@ -62,10 +63,10 @@ The orchestrator alone edits this table.
 
 - **Kel'Thuzad at full damage.** The user had weakened Detonate Mana and Frost Blast in mod-spell-tweaks and had that undone
   on 2026-12-25, the Naxx 40 cuts too. Every build after that day's 20:57 restart has the original values.
-- **Four adds and two mini bosses of the 10-player raid have almost no health** in the live database: Naxxramas Follower
+- **Four adds and two mini bosses of the 10-player raid had almost no health** in the live database: Naxxramas Follower
   16505, Naxxramas Worshipper 16506, Corpse Scarab 16698, Deathchill Servant 16390, Stalagg 15929, Feugen 15930.
-  `vanilla_creatures.sql` in mod-individual-progression sets them to level 60-63. Until that is repaired, 10-player pulls of
-  Thaddius, Faerlina and Anub'Rekhan say little.
+  `vanilla_creatures.sql` in mod-individual-progression sets them to level 60-63; `wotlk_naxxramas_adds.sql` there puts the core's
+  values back. If an upstream merge changes `vanilla_creatures.sql`, the next import runs it again and undoes the repair.
 - **25-player test groups need a third tank** for Patchwerk and Gluth and a fifth healer for Patchwerk. Grobbulus' pull brings
   every living Stitched Giant within 300 yd, so all six have to be dead before it.
 - **Rosters:** the pools `os1`-`os30` and `eoe1`-`eoe30` are geared at item level 213 and stand at progression tier 13, the
