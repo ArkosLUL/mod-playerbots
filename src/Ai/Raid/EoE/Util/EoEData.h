@@ -203,6 +203,7 @@ inline constexpr float SPEED_KILL_RUN_SPEED = 7.0f;
 inline constexpr float SPEED_KILL_STOP_HEALTH_PCT = 55.0f;
 inline constexpr float SPEED_KILL_TANK_STOP_HEALTH_PCT = 52.0f;
 inline constexpr uint32 SPEED_KILL_RELEASE_VORTEX_MS = 12000;
+inline constexpr uint32 SPEED_KILL_WAITED_VORTEX_MS = 30000;
 inline constexpr uint32 SPEED_KILL_LAST_CALL_MS = 3000;
 inline constexpr uint32 SPEED_KILL_POOL_LEFT_MS = 25000;
 inline constexpr uint32 SPEED_KILL_BURN_MIN_MS = 1000;

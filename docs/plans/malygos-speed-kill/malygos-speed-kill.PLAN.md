@@ -134,8 +134,9 @@ paced so he never passes 50% early.
 
 **Keeping the fourth** (round 5): three warlocks hold three sparks, and in 17 of 31 late burns the fourth came
 with too few Death Grips ready. So one held spark is spent: its warlock banishes the fourth, which frees his
-own on the pool spot, and its pool burns 60 s, long enough for the grips to come back. After the Vortex the raid
-waits for a fourth until 15 s before the next one, since four pools end the fight 2:16 sooner than three.
+own on the pool spot, and its pool burns 60 s, long enough for the grips to come back. After the third Vortex the
+raid no longer burns with what it holds, as the Vortex rule has it, but waits for a fourth until 15 s before the
+next one, since four pools end the fight 2:16 sooner than three.
 
 **When it cannot work:** the normal Phase 1 runs even with the setting on when the raid has no living Death
 Knight or fewer than two warlocks, and always at 10. At 25 every test group has two or three Death Knights

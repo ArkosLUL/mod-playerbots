@@ -174,8 +174,8 @@ time. Health, the 12 s rule and the raid's places block none.
 - In 17 of the other 19 the fourth came with three warlocks holding and too few
   grips ready (19 of 31 had none). Nobody restrained it, so the raid killed it
   off the spot or it reached him.
-- 24 of 31 released within 3 s of the landing, 17 with three pools: after a
-  Vortex the code waited for a fourth only while one was already walking.
+- 24 of 31 released within 3 s of the landing, 17 with three pools or fewer:
+  after a Vortex the code waited for a fourth only while one was already walking.
 
 **The warlock deaths:** `616_190`, `616_279`, one breath on the whole clump. The
 tank's first Taunt only drew level with the damage dealers, and one at 90% kept
@@ -192,9 +192,14 @@ swinging and passed him.
    Replayed on the 31 late burns (positions up to the swap only): a swap in 19,
    10 of them for a release before the third Vortex; 14 of the 24 that burned
    with three pools or fewer get one.
-3. After a Vortex it waits for four until 15 s before the next. A pool counts
-   with 25 s left, was 30.
+3. After a Vortex that came 30 s or more into the hold (was 40) it waits for four
+   until 15 s before the next, then takes three; with a pool among the three and
+   no spark walking, at once. 14 of 45 pulls reached 55% 0-5 s before the second
+   Vortex: that one must not count, or six of the late burns would have gone
+   with three before the third. A pool counts with 25 s left, was 30.
 4. Threat brake 50/40% for 20 s after he lands.
+5. With a pool up, a spark held off the pool spot is fetched even while another
+   walks in: the pool's 60 s are running.
 
 Reader: `--speed` names spent sparks and the renewals that lost ground.
 

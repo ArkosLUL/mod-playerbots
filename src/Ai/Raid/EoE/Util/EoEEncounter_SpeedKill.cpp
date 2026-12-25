@@ -180,7 +180,7 @@ void UpdateClock(Player* bot, State& state, Unit* boss, uint32 now)
     {
         state.vortex = true;
         state.nextVortexAt = now;
-        state.waitedVortex = state.holdAt != 0;
+        state.waitedVortex = state.holdAt && getMSTimeDiff(state.holdAt, now) >= SPEED_KILL_WAITED_VORTEX_MS;
     }
 
     if (!state.holdAt && health <= SPEED_KILL_STOP_HEALTH_PCT)

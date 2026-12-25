@@ -193,10 +193,12 @@ zeroed meanwhile.
 **From 55% everyone but the main tank stops**, he at 52%. The **release** waits for four sparks,
 counting held ones, pools with 25 s left and ones a ready Death Grip can bring (three with two
 warlocks, none from five minutes on), for 12 s or more to the next Vortex, since 50% cannot trigger
-in one, and for 70% of the damage dealing bots on the pool spot, never for a real player. After it
-has waited through one Vortex it takes three from 15 s before the next, or at once when a pool is
-running out and no spark is on its way. Sparks are freed 1.5 s apart, because two Death Knights
-cannot chain them all at once. The **burn** starts when the last is dead.
+in one, and for 70% of the damage dealing bots on the pool spot, never for a real player. After a
+Vortex that found the raid already stopped for 30 s it takes three from 15 s before the next, or at
+once when one of the three is a pool, whose 60 s run out, and no spark is on its way. The 30 s
+matter: 14 of 45 pulls reached 55% in the last 5 s before the second Vortex, long before a fourth
+spark comes. Sparks are freed 1.5 s apart, because two Death Knights cannot chain them all at once.
+The **burn** starts when the last is dead.
 
 **Cooldowns.** Those of 90 s or less run until 1:00; longer ones, potions and Bloodlust wait for the
 release. Feral Spirit and Fire Elemental stay unused until P2: they cannot reach him in the air.
