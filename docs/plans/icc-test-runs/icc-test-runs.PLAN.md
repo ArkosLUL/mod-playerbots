@@ -487,13 +487,18 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   same build, read both rounds' tables in his log.
 - Run the full `pb-check` over everything since `24171ceaa` before the next build: the
   lanes were each green on their own, their merges were not checked together.
-- Not started: the three lanes of 421 (Putricide r39 with Festergut r15, XT-002 r15 with
-  Assembly of Iron r13, Sartharion r6 with Malygos r4), and Putricide's seven changes (422).
-  Started 2026-12-25 beside the fixes to the shared prediction (424, `rt/predict-fix` in
-  `rt-polish-thorim`: Thorim r74, the Lich King r45): XT-002 with the Assembly, and Sartharion
-  with Malygos. Putricide's phase three and Festergut follow once r39 (422) is merged.
-- Merged 2026-12-25: Sindragosa r36 `4b4da1b6c` and the Lich King r44 `b3823b9de` (423). Being
-  built: Putricide r39 (422).
+- Merged 2026-12-25: Sindragosa r36 `4b4da1b6c` and the Lich King r44 `b3823b9de` (423);
+  Sartharion r6 with Malygos r4 `41aed3173` and XT-002 r15 with the Assembly of Iron r13
+  `19aa1884a` (421). Malygos and XT-002 run without the prediction: a replay saved nobody on
+  the first, XT-002's own bomb rule does the job on the second.
+- Being built: the fixes to the shared prediction (424, `rt/predict-fix` in `rt-polish-thorim`:
+  Thorim r74, the Lich King r45) and Putricide r39 (422). Once both are merged, one lane for
+  421's last two, Festergut r15 and Putricide's phase three, with items 9 to 11 of
+  [g-predict.PLAN.md](g-predict.PLAN.md) part 4.
+- For the next report, questions: Pain Suppression or Hand of Sacrifice for the Assembly's tank
+  that has no button left for a Fusion Punch (27 and 26 of 31 deaths from full health at 213
+  in the replay); a main tank's cooldown on a Flame Breath over his whole health (4 to 2
+  deaths at 200; the lane recommends no).
 - Then window 219 on everything above, some in lower gear (421), and again on what window
   218 could not judge, with the 25H recordings (408); Ruby Sanctum's first 8 jobs join it
   (423, [rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); its rosters are made first, by its

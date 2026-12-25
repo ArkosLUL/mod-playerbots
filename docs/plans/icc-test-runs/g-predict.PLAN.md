@@ -138,6 +138,16 @@ And for the comparison:
    for, heals ahead landing within 0.7 s of another's, heals let go with the tank 20% down as they were due, casts broken
    for a spike with their targets' health and deaths. Say in the report which line each aim above reads.
 
+Found by part 3's lanes while part 4 was being built, for the lane that follows it (Festergut and Putricide's phase three):
+
+9. **A shield is an absorb, not a heal.** `HealAmount` counts Power Word: Shield as a heal capped at full health, so a full
+   tank facing a hit over his whole health never gets one. Counted right it covers 14 of the 31 such deaths to Fusion
+   Punch at item level 213; in 6 of those a priest who shields was in reach and the tank had no Weakened Soul.
+10. **An absorb soaks only its schools.** `PhysicalAbsorb` counts for every hit, a breath or a punch too: give each hit its
+    school mask and each absorb the hits it can take.
+11. **One reading of a cast's top roll.** `MostBreath` stands in both `SindragosaPredict.cpp` and `SartharionPredict.cpp`, and
+    the Assembly has its own: move it into the shared part.
+
 Fold the lasting rules into `docs/raids/README.md`, "Predictive tank healing". Rounds: `polish/the-lich-king.md` and
 `polish/thorim.md` get a new round each with its aims and back-outs; keep the Lich King's rounds 43 and 44 as still to
 judge. The change holds for Sindragosa, Algalon, Yogg-Saron and Anub'arak too: name what it does there.
