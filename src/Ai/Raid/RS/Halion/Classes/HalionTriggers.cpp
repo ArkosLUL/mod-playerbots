@@ -56,6 +56,12 @@ bool RsHalionBeamTrigger::IsActive()
     return GetHalionStep(botAI, HalionStep::Beam, spot);
 }
 
+bool RsHalionHaltTrigger::IsActive()
+{
+    Position spot;
+    return GetHalionStep(botAI, HalionStep::Halt, spot) && bot->isMoving();
+}
+
 bool RsHalionStandTrigger::IsActive()
 {
     Position spot;

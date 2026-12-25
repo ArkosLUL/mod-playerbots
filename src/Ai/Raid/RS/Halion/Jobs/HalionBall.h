@@ -24,7 +24,7 @@ float MeteorLandsIn(HalionState const& state, uint32 now);
 void UpdateMeteor(HalionState& state, Player* bot, uint32 now);
 void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now);
 Point BallSlotOf(HalionState& state, Player* bot, uint32 now);
-Point TankStandOf(HalionState const& state, uint32 now);
+Point TankStandOf(HalionState const& state, Player* bot, uint32 now);
 }
 
 #endif

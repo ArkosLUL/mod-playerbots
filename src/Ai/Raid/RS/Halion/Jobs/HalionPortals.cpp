@@ -28,6 +28,7 @@ using RsHalionPlan::Volley;
 
 constexpr uint32 ADDS_FIRST_MS = 20000;
 constexpr uint32 EMBERS_LEFT = 3;
+constexpr uint32 HEALERS_AFTER_TANK_MS = 1000;
 constexpr uint32 RAID_AFTER_TANK_MS = 2000;
 constexpr uint32 TANK_LATE_MS = 15000;
 constexpr uint32 TANK_TRIES = 3;
@@ -78,17 +79,22 @@ Point Nearer(Point from, Point a, Point b) { return Distance(from, a) <= Distanc
 
 bool Calm(Volley const& volley, float seconds) { return volley.startsIn > seconds; }
 
-bool MayEnter(HalionState const& state, Player* bot)
+bool MayEnter(HalionState const& state, Player* bot, uint32 now)
 {
     if (state.stage == HalionStage::Both || state.entry == HalionEntry::Raid)
         return true;
 
-    return state.entry == HalionEntry::Tank && DutyOf(state, bot) == Duty::TwilightTank;
+    if (state.entry != HalionEntry::Tank)
+        return false;
+
+    Duty const duty = DutyOf(state, bot);
+    return duty == Duty::TwilightTank || (duty == Duty::InsideHealer && state.tankInsideMs &&
+                                          getMSTimeDiff(state.tankInsideMs, now) >= HEALERS_AFTER_TANK_MS);
 }
 
-bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, PortalRun& run)
+bool PlanEnter(HalionState const& state, Player* bot, Volley const& volley, uint32 now, PortalRun& run)
 {
-    if (state.stage == HalionStage::Physical || HasCombustion(bot) || !MayEnter(state, bot))
+    if (state.stage == HalionStage::Physical || HasCombustion(bot) || !MayEnter(state, bot, now))
         return false;
 
     if (state.stage == HalionStage::Both)
@@ -116,7 +122,8 @@ bool PlanRun(HalionState const& state, Player* bot, uint32 now, PortalRun& run)
         return false;
 
     Volley const volley = VolleyOf(state, now);
-    return realm == HalionRealm::Physical ? PlanEnter(state, bot, volley, run) : PlanLeave(state, bot, volley, run);
+    return realm == HalionRealm::Physical ? PlanEnter(state, bot, volley, now, run)
+                                          : PlanLeave(state, bot, volley, run);
 }
 }
 

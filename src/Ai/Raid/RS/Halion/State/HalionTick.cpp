@@ -52,6 +52,7 @@ constexpr float RATE_SLOWEST = 0.05f;
 constexpr float RATE_FASTEST = 0.30f;
 constexpr int8 ORB_SEATS = 4;
 constexpr uint32 STEP_NEUTRAL = 5;
+constexpr float MOVED_LEAST = 0.3f;
 
 constexpr std::array<uint32, 11> CORPOREALITY = {74836, 74835, 74834, 74833, 74832, 74826,
                                                  74827, 74828, 74829, 74830, 74831};
@@ -108,7 +109,12 @@ void ReadDragon(HalionDragon& dragon, Creature* unit, bool active, uint32 now)
         dragon.activeMs = now;
     }
 
-    dragon.at = At(unit);
+    Point const at = At(unit);
+    if (dragon.speed > 0.0f && RsHalionPlan::Distance(at, dragon.at) > MOVED_LEAST)
+        dragon.movedMs = now;
+
+    dragon.at = at;
+    dragon.speed = unit->GetSpeed(MOVE_RUN);
     dragon.healthPct = unit->GetHealthPct();
     dragon.breathing = Breathing(unit);
     ReadCast(dragon, unit, now);
@@ -220,6 +226,15 @@ void ReadFight(HalionState& state, InstanceScript* instance, Player* bot, Creatu
     state.twilightStep = state.stage == HalionStage::Both ? StepOf(twilight) : STEP_NEUTRAL;
 }
 
+HalionStage LedIn(HalionState const& state)
+{
+    bool const outside = state.physical.homing.leads;
+    if (state.twilight.homing.leads)
+        return outside ? HalionStage::Both : HalionStage::Twilight;
+
+    return outside ? HalionStage::Physical : HalionStage::None;
+}
+
 void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature* halion, uint32 now)
 {
     ReadFight(state, instance, bot, halion, now);
@@ -237,6 +252,7 @@ void Refresh(HalionState& state, InstanceScript* instance, Player* bot, Creature
     UpdateBall(state, bot, members, now);
     UpdateGrips(state, bot, members, now);
     UpdateClump(state, bot, members, now);
+    state.led = LedIn(state);
     UpdateExternals(state, bot, members, now);
     UpdateAuras(state, bot, members);
     UpdateCovers(state, bot, members, now);

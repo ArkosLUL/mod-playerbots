@@ -53,17 +53,22 @@ bool Gathered(HalionState const& state, std::vector<Player*> const& members, Hal
 
     std::size_t wanted = 0;
     std::size_t there = 0;
+    std::size_t strangers = 0;
     for (Player* member : members)
     {
+        bool const here = RealmOf(member) == realm;
         auto const side = state.side.find(member->GetGUID());
         if (side == state.side.end() || side->second != realm)
+        {
+            strangers += here ? 1 : 0;
             continue;
+        }
 
         ++wanted;
-        there += RealmOf(member) == realm ? 1 : 0;
+        there += here ? 1 : 0;
     }
 
-    return there * 5 >= wanted * 4;
+    return there * 5 >= wanted * 4 && strangers * 5 <= there;
 }
 
 bool Due(HalionState const& state, Player* bot, std::vector<Player*> const& members, HalionRealm realm, uint32 now)

@@ -14,6 +14,7 @@
 #include "HalionCarriers.h"
 #include "HalionClump.h"
 #include "HalionCommon.h"
+#include "HalionHoming.h"
 #include "HalionPortals.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -36,7 +37,8 @@ constexpr float HURRY_NOW = 0.3f;
 constexpr float HURRY_PORTAL = 1.0f;
 constexpr float CROSS_SPARE = 1.0f;
 constexpr float NO_HURRY = 60.0f;
-constexpr std::array<char const*, 7> STEP_NAMES = {"none", "stand", "cross", "carry", "escape", "portal", "beam"};
+constexpr std::array<char const*, 8> STEP_NAMES = {"none",   "stand",  "cross", "carry",
+                                                   "escape", "portal", "beam",  "halt"};
 
 struct Walk
 {
@@ -51,6 +53,14 @@ bool Settled(HalionMine& mine, Point from, Point to, float play = START_OFF)
     return mine.parked;
 }
 
+bool KeepsStill(HalionState const& state, Player* bot, uint32 now)
+{
+    HalionRealm const realm = RealmOf(bot);
+    return StandsForDragon(DragonIn(state, realm), bot) && Clear(At(bot), FiresIn(state, realm, now));
+}
+
+Walk Still(Player* bot) { return {bot->isMoving() ? HalionStep::Halt : HalionStep::None, At(bot)}; }
+
 Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
 {
     HalionMine& mine = state.mine[bot->GetGUID()];
@@ -62,8 +72,11 @@ Walk PlanOutside(HalionState& state, Player* bot, uint32 now)
     if (GetPortalWalk(state, bot, now, portal))
         return {HalionStep::Portal, portal};
 
+    if (KeepsStill(state, bot, now))
+        return Still(bot);
+
     bool const tank = DutyOf(state, bot) == Duty::PhysicalTank;
-    Point const to = tank ? TankStandOf(state, now) : BallSlotOf(state, bot, now);
+    Point const to = tank ? TankStandOf(state, bot, now) : BallSlotOf(state, bot, now);
     bool const settled = Settled(mine, from, to);
     if (tank && state.meteor.onTank)
         return {settled ? HalionStep::None : HalionStep::Cross, to};
@@ -92,6 +105,9 @@ Walk PlanInside(HalionState& state, Player* bot, uint32 now)
 
     if (!state.clump.known)
         return {};
+
+    if (KeepsStill(state, bot, now))
+        return Still(bot);
 
     bool urgent = false;
     Point const to = DutyOf(state, bot) == Duty::TwilightTank ? TwilightTankPlaceOf(state, bot, now, urgent)

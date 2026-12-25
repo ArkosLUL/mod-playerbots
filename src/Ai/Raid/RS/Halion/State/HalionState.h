@@ -74,7 +74,8 @@ enum class HalionStep : uint8
     Carry,
     Escape,
     Portal,
-    Beam
+    Beam,
+    Halt
 };
 
 enum class HalionHold : uint8
@@ -110,6 +111,10 @@ struct HalionDragon
     uint32 firstVictimMs = 0;
     uint32 victimSeenMs = 0;
     uint32 victimSinceMs = 0;
+    float speed = 0.0f;
+    uint32 movedMs = 0;
+    RsHalionPlan::Homing homing;
+    RsHalionPlan::Steer steer = RsHalionPlan::Steer::Stand;
 };
 
 struct HalionCutter
@@ -171,6 +176,7 @@ struct HalionCarrier
     HalionRealm realm = HalionRealm::Physical;
     uint32 sinceMs = 0;
     Point slot;
+    HalionFlank flank = HalionFlank::None;
     bool ready = false;
     bool avoided = false;
     ObjectGuid dispeller;
@@ -251,6 +257,8 @@ struct HalionState
 
     HalionClump clump;
     RaidObs::ObsValue<uint32> clumpFlank{"hal.clump"};
+    RaidObs::ObsValue<uint32> clumpFace{"hal.face"};
+    RaidObs::ObsValue<HalionStage> led{"hal.lead"};
     RaidObs::ObsGuidMap<uint32> cover{"hal.cover"};
     uint32 coverMs = 0;
     bool coverLow = false;

@@ -12,6 +12,7 @@
 #include "HalionBall.h"
 #include "HalionCarriers.h"
 #include "HalionCommon.h"
+#include "HalionHoming.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 
@@ -29,16 +30,14 @@ using RsHalionPlan::Polar;
 using RsHalionPlan::TankWalk;
 using RsHalionPlan::Volley;
 
-constexpr float DRAGON_PLAY = 2.0f;
 constexpr float TANK_OUT = 16.0f;
 constexpr float TANK_NEAREST = 14.0f;
 constexpr float TANK_FARTHEST = 19.0f;
 constexpr float TANK_IN_FRONT = 8.0f;
 constexpr float TANK_EARLY = 4.0f;
 constexpr float TANK_AHEAD = 1.0f;
-constexpr float HOME_PLAY = 3.0f;
-constexpr float PULL_BACK_OUT = 20.0f;
-constexpr float PULL_BACK_CALM = 6.0f;
+constexpr float HOME_PLAY = 4.0f;
+constexpr float FACE_STEP = 10.0f;
 constexpr float BEAM_KEEP = 4.0f;
 constexpr float BEAM_AHEAD = 1.0f;
 constexpr float CARRIER_APART = 13.0f;
@@ -70,15 +69,64 @@ std::vector<Circle> ClumpHazards(HalionState const& state, Player* bot, uint32 n
     return hazards;
 }
 
+bool WalksVolley(Volley const& volley) { return volley.startsIn <= TANK_EARLY && volley.endsIn > 0.0f; }
+
+bool HoldsByPlan(HalionState const& state, Player* tank)
+{
+    return IsDutyBot(tank) && DutyOf(state, tank) == Duty::TwilightTank && RealmOf(tank) == HalionRealm::Twilight;
+}
+
+void PlaceTank(HalionState& state, Player* bot, uint32 now)
+{
+    HalionClump& clump = state.clump;
+    HalionDragon& dragon = state.twilight;
+    Volley const volley = VolleyOf(state, now);
+    Player* holder = HolderOf(state, bot, Duty::TwilightTank);
+    bool const waits = !WalksVolley(volley);
+    if (waits && HoldsByPlan(state, holder))
+        SteerDragon(dragon, holder, HOME_PLAY, volley.startsIn - TANK_EARLY, clump.hazards, nullptr, now);
+    else
+        ReleaseDragon(dragon);
+
+    clump.dragon = clump.known ? AnchorBy(clump.dragon, dragon, now) : dragon.at;
+    if (!waits)
+        return;
+
+    Player* tank = PlayerOf(bot, dragon.victim);
+    if (dragon.homing.leads)
+        clump.tankBearing = Bearing(HALION_HOME, dragon.homing.to);
+    else if (IsTankPlayer(tank) && !HoldsByPlan(state, tank))
+    {
+        if (Distance(At(tank), clump.dragon) >= TANK_IN_FRONT)
+            clump.tankBearing = Bearing(clump.dragon, At(tank));
+    }
+    else if (!holder || IsDutyBot(holder))
+        clump.tankBearing = RsHalionPlan::TankWaitBearing(CutterNow(state, now), volley, clump.dragon,
+                                                          clump.tankBearing, TANK_OUT, TANK_EARLY);
+}
+
 float FacingAhead(HalionState const& state, Player* bot, uint32 now)
 {
     HalionClump const& clump = state.clump;
     Player* tank = PlayerOf(bot, state.twilight.victim);
-    if (!tank || !IsTankPlayer(tank) || Distance(At(tank), clump.dragon) < TANK_IN_FRONT)
+    if (!IsTankPlayer(tank) || state.twilight.homing.leads)
         return clump.tankBearing;
 
-    return RsHalionPlan::TankBearingAtStart(CutterNow(state, now), VolleyOf(state, now), clump.dragon, At(tank),
-                                            TANK_EARLY);
+    Volley const volley = VolleyOf(state, now);
+    bool const waits = !WalksVolley(volley);
+    bool const planned = HoldsByPlan(state, tank);
+    if ((waits && !planned) || (!waits && Distance(At(tank), clump.dragon) < TANK_IN_FRONT))
+        return clump.tankBearing;
+
+    Point const from = waits ? Polar(clump.dragon, clump.tankBearing, TANK_OUT) : At(tank);
+    return RsHalionPlan::TankBearingAtStart(CutterNow(state, now), volley, clump.dragon, from, TANK_EARLY);
+}
+
+uint32 InSteps(float bearing)
+{
+    uint32 const steps = static_cast<uint32>(std::lround(RsHalionPlan::Turn(bearing, 2.0f * RsHalionPlan::PI) /
+                                                         (FACE_STEP * DEG)));
+    return steps * static_cast<uint32>(FACE_STEP) % 360;
 }
 
 void DealRows(HalionClump& clump, HalionState const& state, std::vector<Player*> const& members)
@@ -113,11 +161,10 @@ void UpdateClump(HalionState& state, Player* bot, std::vector<Player*> const& me
         return;
     }
 
-    if (!clump.known || Distance(state.twilight.at, clump.dragon) > DRAGON_PLAY)
-        clump.dragon = state.twilight.at;
-
-    clump.facing = FacingAhead(state, bot, now);
     clump.hazards = ClumpHazards(state, bot, now);
+    PlaceTank(state, bot, now);
+    clump.facing = FacingAhead(state, bot, now);
+    state.clumpFace = InSteps(clump.facing);
 
     ClumpRules rules;
     rules.flank = RsHalionPlan::ClumpFlank(clump.dragon, clump.facing, rules, clump.hazards);
@@ -162,7 +209,7 @@ Point TwilightTankPlaceOf(HalionState& state, Player* bot, uint32 now, bool& urg
     Volley const volley = VolleyOf(state, now);
     Point const from = At(bot);
     float const out = Distance(from, clump.dragon);
-    urgent = volley.startsIn <= TANK_EARLY && volley.endsIn > 0.0f;
+    urgent = WalksVolley(volley);
     if (urgent)
     {
         if (out >= TANK_IN_FRONT)
@@ -178,13 +225,9 @@ Point TwilightTankPlaceOf(HalionState& state, Player* bot, uint32 now, bool& urg
                                        RunSpeed(bot));
     }
 
-    bool const strayed = state.twilight.victim == bot->GetGUID() && volley.startsIn > PULL_BACK_CALM &&
-                         Distance(clump.dragon, HALION_HOME) > HOME_PLAY;
-    if (strayed)
-    {
-        clump.tankBearing = Bearing(clump.dragon, HALION_HOME);
-        return Polar(HALION_HOME, clump.tankBearing, PULL_BACK_OUT);
-    }
+    HalionDragon const& dragon = state.twilight;
+    if (dragon.homing.leads && dragon.victim == bot->GetGUID())
+        return dragon.homing.to;
 
     return RsHalionPlan::ShiftStand(clump.dragon, Polar(clump.dragon, clump.tankBearing, TANK_OUT), clump.hazards,
                                     nullptr, 0.0f);

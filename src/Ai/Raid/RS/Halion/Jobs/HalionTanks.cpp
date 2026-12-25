@@ -57,6 +57,9 @@ constexpr float VOLLEY_BEGUN = -1.0f;
 constexpr uint32 HARD_STEP = 7;
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 constexpr float DOOR_WITHIN = 14.0f;
+constexpr float DOOR_EARLY = 2.0f;
+constexpr float PRE_HEAL_ENTRY = 6.0f;
+constexpr uint32 DOOR_EMBERS = 3;
 constexpr float SACRIFICE_MIN_PCT = 50.0f;
 constexpr float PRE_HEAL_VOLLEY = 5.0f;
 constexpr float PRE_HEAL_WAKE_PCT = 52.5f;
@@ -118,10 +121,20 @@ bool SavesForAdds(Player* tank, Need need)
            need != Need::Inferno && ReadyTankDefensiveCount(tank, false) < 2;
 }
 
+bool EntryWithin(HalionState const& state, float seconds)
+{
+    return state.stage == HalionStage::Physical && state.pace.changes && state.pace.changeIn <= seconds;
+}
+
 bool AtTheDoor(HalionState const& state, Player* tank)
 {
+    if (DutyOf(state, tank) != Duty::TwilightTank || RealmOf(tank) != HalionRealm::Physical)
+        return false;
+
+    if (EntryWithin(state, DOOR_EARLY))
+        return !state.infernos && state.embers <= DOOR_EMBERS && !HasCombustion(tank);
+
     return state.stage == HalionStage::Twilight && state.entry == HalionEntry::Tank &&
-           DutyOf(state, tank) == Duty::TwilightTank && RealmOf(tank) == HalionRealm::Physical &&
            RsHalionPlan::Distance(At(tank), state.physical.at) <= DOOR_WITHIN;
 }
 
@@ -156,7 +169,7 @@ char const* ExternalSpell(Player* helper, Player* tank)
     {
         uint32 const spellId = ai->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (info && !helper->GetSpellHistory()->HasCooldown(spellId) &&
+        if (info && helper->HasSpell(spellId) && !helper->GetSpellHistory()->HasCooldown(spellId) &&
             helper->IsWithinCombatRange(tank, helper->GetSpellMaxRangeForTarget(tank, info)) &&
             static_cast<int32>(helper->GetPower(POWER_MANA)) >= info->CalcPowerCost(helper, info->GetSchoolMask()) &&
             helper->IsWithinLOSInMap(tank))
@@ -193,7 +206,7 @@ bool WantsPreHeal(HalionState const& state, Player* tank, uint32 now)
     if (duty == Duty::TwilightTank)
     {
         if (RealmOf(tank) == HalionRealm::Physical)
-            return state.stage == HalionStage::Twilight;
+            return state.stage == HalionStage::Twilight || EntryWithin(state, PRE_HEAL_ENTRY);
 
         return VolleyOf(state, now).startsIn <= PRE_HEAL_VOLLEY;
     }

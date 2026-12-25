@@ -518,7 +518,7 @@ class Halion(unittest.TestCase):
 
     def test_deaths_carry_the_realm(self):
         text = printed(halion.show_deaths, self.trace)
-        self.assertIn("in phase 2 (twilight) to Twilight Cutter 77846 from Twilight Halion", text)
+        self.assertIn("phase 2 (twilight), Twilight Cutter 77846 from Twilight Halion: Shiv", text)
         self.assertIn("last realm noted: twilight 1, physical 1", text)
 
     def test_a_pull_without_phase_three_says_so(self):

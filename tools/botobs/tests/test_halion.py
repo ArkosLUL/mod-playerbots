@@ -13,6 +13,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
@@ -54,6 +55,10 @@ def row(guid: int, x: float = MIDDLE[0], y: float = MIDDLE[1], health: float = 1
     return [guid, x, y, 72.9, 0.0, health, 100, target, 0, 0, 0, dealt, 0, 0]
 
 
+def off_home(when: int) -> float:
+    return MIDDLE[0] + (12.0 if 4000 <= when < 16_000 else 0.0)
+
+
 def snaps() -> list[dict]:
     rows = []
     for step in range(0, 201):
@@ -61,7 +66,9 @@ def snaps() -> list[dict]:
         outside = sum(100_000 if not 60_000 <= tick * 1000 < 70_000 else 20_000 for tick in range(1, step + 1))
         carried = MIDDLE[0] + (40.0 if 21_000 <= when <= 26_000 else 0.0)
         units = [row(TANK), row(ROGUE, dealt=outside), row(MAGE, x=carried, dealt=outside // 2),
-                 row(PLAYER, dealt=outside // 10), row(HALION, health=max(100.0 - step / 4, 1.0))]
+                 row(PLAYER, dealt=outside // 10),
+                 row(HALION, x=off_home(when), health=max(100.0 - step / 4, 1.0), target=TANK),
+                 row(TWILIGHT, target=PALADIN if when >= 100_000 else INNER)]
         if 30_000 <= when <= 50_000:
             units.append(row(INFERNO, health=90.0, target=TANK if when > 33_000 else ROGUE))
         if 34_000 <= when <= 66_000:
@@ -133,7 +140,18 @@ def pull() -> list[dict]:
         {"t": 83_300, "e": "cast", "s": PALADIN, "sp": 31821, "tgt": 0},
         note(130_000, "hal.lust", 1, PALADIN), note(140_000, "hal.lust", 0, PALADIN),
         {"t": 131_000, "e": "cast", "s": PALADIN, "sp": 32182, "tgt": 0},
-        note(61_000, "hal.external", INNER, PRIEST), note(63_000, "hal.external", 0, PRIEST),
+        note(61_000, "hal.external", INNER, PRIEST), note(63_000, "hal.external", INNER, PRIEST),
+        note(63_000, "hal.external", 0, PRIEST),
+        {"t": 61_400, "e": "cast", "s": PRIEST, "sp": 33206, "tgt": INNER},
+        note(70_000, "hal.external", INNER, MAGE), note(74_000, "hal.external", 0, MAGE),
+        note(0, "hal.lead", 0), note(4_500, "hal.lead", 1), note(15_500, "hal.lead", 0),
+        note(100_500, "hal.lead", 2), note(102_000, "hal.lead", 0),
+        hit(75_000, INNER, halion.CLEAVE, source=TWILIGHT), hit(75_000, MAGE, halion.CLEAVE, source=TWILIGHT),
+        hit(75_010, PRIEST, halion.CLEAVE, source=TWILIGHT), hit(76_000, INNER, halion.CLEAVE, source=TWILIGHT),
+        hit(110_000, DRUID, halion.CLEAVE, source=TWILIGHT),
+        {"t": 110_000, "e": "death", "g": DRUID, "killer": TWILIGHT, "blow": [TWILIGHT, 40_000],
+         "rewind": [[110_000, TWILIGHT, halion.CLEAVE, 40_000]]},
+        note(108_000, "hal.side", 1, DRUID), note(108_000, "hal.realm", "twilight", DRUID),
         note(0, "hal.aura", 1, PALADIN),
         note(0, "hal.hold", "opener", MAGE), note(6_000, "hal.hold", "none", MAGE),
         *(note(0, "hal.burst", "open", guid) for guid in (MAGE, ROGUE)),
@@ -200,6 +218,46 @@ class HalionReader(unittest.TestCase):
         self.assertIn("breath on others: Shiv x1", text)
         self.assertIn("own cooldowns shield wall x1", text)
 
+    def test_a_cone_on_others_says_who_held_him(self):
+        breath, held, loose = halion.cone_rows(self.trace)
+        self.assertEqual((breath["name"], breath["realm"], breath["hit"]), ("breath", halion.PHYSICAL, [ROGUE]))
+        self.assertEqual(round(breath["off"]), 12)
+        self.assertEqual((held["name"], held["on"], held["hit"], held["died"]), ("Cleave", INNER, [MAGE, PRIEST], 0))
+        self.assertEqual((loose["on"], loose["hit"], loose["died"]), (PALADIN, [DRUID], 1))
+        text = printed(halion.show_cones, self.trace)
+        self.assertIn("cones on others: 3, 1 deaths", text)
+        self.assertIn("twilight Cleave, on a tank: 1, 2 hits, 0 deaths", text)
+        self.assertIn("1:50.000  twilight Cleave hit 1, killed 1, he was on Lay (heal), dragon 1 yd off home", text)
+
+    def test_a_dragon_off_home_is_timed(self):
+        outside, inside = halion.stray_rows(self.trace)
+        self.assertEqual((outside["away"], outside["settled"], outside["led"]), (12_000, 16_000, 1))
+        self.assertEqual((inside["away"], inside["settled"], inside["led"]), (0, 0, 1))
+
+    def test_a_job_written_again_is_one_job(self):
+        cast, idle = halion.external_rows(self.trace)
+        self.assertEqual((cast["by"], cast["cast"], idle["by"], idle["cast"]), (PRIEST, True, MAGE, False))
+        self.assertIn("told and not cast within 3 s: 1:10.000 Frost (ranged)", printed(halion.show_covers, self.trace))
+
+    def test_a_dead_player_missed_no_realm(self):
+        self.assertEqual(halion.never_on_side(self.trace), [(PRIEST, halion.TWILIGHT)])
+
+    def test_deaths_to_one_blow_share_a_line(self):
+        blow = {"phase": "phase 1", "blow": "Cleave"}
+        rows = [{"t": 1000, "guid": MAGE, **blow}, {"t": 2500, "guid": ROGUE, **blow}, {"t": 9000, "guid": TANK, **blow}]
+        self.assertEqual([len(group) for group in halion.death_groups(rows)], [2, 1])
+        text = printed(halion.show_deaths, self.trace)
+        self.assertIn("deaths: 2, by blow:", text)
+        self.assertIn("1:50.000  phase 2 (twilight), ", text)
+
+    def test_every_section_has_readable_help(self):
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["halion.py", "--help"]), contextlib.redirect_stdout(out):
+            with self.assertRaises(SystemExit) as stopped:
+                halion.main()
+        self.assertEqual(stopped.exception.code, 0)
+        self.assertIn("--cones", out.getvalue())
+
     def test_a_meteor_names_its_target_and_its_victims(self):
         first, second = halion.meteor_rows(self.trace)
         self.assertEqual((first["on"], first["hit"], dict(first["burned"])), ("the ball", [MAGE], {ROGUE: 2}))
@@ -246,7 +304,19 @@ class HalionReader(unittest.TestCase):
         text = printed(halion.show_covers, self.trace)
         self.assertIn("heroism: 2:11.000 by Lay", text)
         self.assertIn("Aura Mastery for Lay, cast 0.8 s later", text)
-        self.assertIn("externals on tanks: 1, Aegis x1", text)
+        self.assertIn("externals on tanks: 2, Aegis x2", text)
+
+    def test_the_guide_grades_what_the_living_raid_did(self):
+        self.assertEqual(halion.standing_until(self.trace), halion.rs.pull_end(self.trace))
+        text = printed(halion.show_guide, self.trace)
+        self.assertRegex(text, r"home inside +pass")
+        self.assertRegex(text, r"beams +FAIL +1 volleys, hit Shiv ")
+        self.assertRegex(text, r"carriers +FAIL +2 carriers, 1 late, blasts caught 1")
+        self.assertRegex(text, r"adds +FAIL")
+
+    def test_heroism_is_asked_of_living_shamans_only(self):
+        with mock.patch.dict(self.trace.classes, {PALADIN: halion.SHAMAN, DRUID: halion.SHAMAN}):
+            self.assertEqual(halion.guide_heroism(self.trace), (True, "1 living shaman(s), cast in: physical"))
 
     def test_a_job_that_ends_is_no_second_job(self):
         text = printed(halion.show_covers, self.trace)
