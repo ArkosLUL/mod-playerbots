@@ -22,11 +22,11 @@ Agents working on mod-playerbots are steered by about 3.6 MB of prose: 0.6 MB of
 
 - **Scope:** shared docs (`docs/engine`, `docs/systems`, `docs/classes`, `docs/raids/README.md`, `docs/README.md`, `CLAUDE.md`, the `raid-boss-strategy-recipe` skill) and boss docs. Not `docs/plans`.
 - **Checks:** keep a check only if it catches a past mistake or one in today's code. The same bar holds for `static_assert`s and safer return types.
-- **Trace checks** join the window report.
+- **Trace checks** join the window report and may run while raids fight, at most two processes at once.
 - **Bugs found in today's code** are listed per boss with a suggested fix, never fixed here.
 - **Cuts:** delete text once a proven check replaces it. If only test runs call it unneeded, the user decides from one list.
 - **Useful warnings no check can hold** go into short `.claude/rules` files that load by source path.
-- **Boss docs:** Anub'arak as a trial, then ICC by how often each doc is opened, then ask about the rest.
+- **Boss docs:** Anub'arak as a trial, then ICC by how often each doc is opened, then the Ulduar, ToC and EoE docs over 50 KB, most-read first, until the $250 limit. Shorter docs stay as they are.
 - **Proof:** a final comparison plus a local log of what each check stops. At most $250 of headless runs.
 - **Upstream files** (`AGENTS.md`, `.agents/`, `apps/codestyle/`, `.github/`) keep their text.
 
@@ -71,7 +71,7 @@ Candidates in `tools/pblint/`, as sibling modules (`pblint.py` is already 1,330 
 
 ## Step 3: Trace checks in the window report
 
-`tools/raidtest/report.py` gains one short section per boss: triggers that never fired, bots standing still despite accepted moves, bots with a target that cast nothing, bots below the floor. Reuse `raidobs/coverage.py` and `raidobs/stuck.py`; the floor check is new, proven on Sindragosa pulls from before `485befdb2`, where falls caused 329 deaths. Run only when no raid is fighting. Test on stored traces; list what the newest windows show.
+`tools/raidtest/report.py` gains one short section per boss: triggers that never fired, bots standing still despite accepted moves, bots with a target that cast nothing, bots below the floor. Reuse `raidobs/coverage.py` and `raidobs/stuck.py`; the floor check is new, proven on Sindragosa pulls from before `485befdb2`, where falls caused 329 deaths. At most two processes at once, also while raids fight (about 0.5 CPU seconds and 130 MB a pull). Test on stored traces; list what the newest windows show.
 
 ## Step 4: Cut the replaced text
 
@@ -105,7 +105,7 @@ Trial on `trial-of-the-crusader/anubarak.md` (254 KB):
 4. Decisions, rejected ideas and known gaps stay.
 5. Compare old and new doc on tasks that tempt an agent to rebuild a rejected idea or break an invariant. **More mistakes with the new doc: stop and ask the user.**
 
-Then the ICC docs while free: Sindragosa, the Lich King, Putricide, Deathwhisper, Blood-Queen, Council, Valithria, then the rest. After ICC, show results and ask about the other raids.
+Then the ICC docs while free: Sindragosa, the Lich King, Putricide, Deathwhisper, Blood-Queen, Council, Valithria, then the rest. After ICC the twelve Ulduar, ToC and EoE docs over 50 KB, most-read first: Iron Assembly, Yogg-Saron, Thorim, Algalon, Northrend Beasts, EoE, Hodir, Freya, Faction Champions, Flame Leviathan, Mimiron, Vezax.
 
 ## Step 7: Proof and close
 

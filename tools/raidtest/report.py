@@ -29,6 +29,7 @@ DEATHS_IN_FULL = 8
 DEATH_LINES = 48
 MECHANICS_SHOWN = 12
 TREND_BUILDS = 4
+SUSPECTS_WAIT_S = 300
 
 
 @dataclass
@@ -542,6 +543,23 @@ def section_reader_summaries(state: State, run: Run, out: TextIO) -> None:
                                                            "--summary"], run, out)
 
 
+def section_silent(state: State, run: Run, out: TextIO) -> None:
+    paths = [str(facts.path) for pool in state.pools for facts in counted_of(state, pool)]
+    if not paths:
+        return
+    try:
+        result = run([sys.executable, str(BOTOBS / "suspects.py"), "--jobs", "1", *paths], capture_output=True,
+                     text=True, encoding="utf-8", errors="replace", cwd=str(BOTOBS), timeout=SUSPECTS_WAIT_S)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"\n## Silent failures\n\nCould not read them: {exc}", file=out)
+        return
+    if result.returncode:
+        print(f"\n## Silent failures\n\nsuspects.py exit {result.returncode}:\n\n```text\n{result.stderr.strip()}\n```",
+              file=out)
+        return
+    print(f"\n{result.stdout.strip()}", file=out)
+
+
 def fewest_and_most_deaths(pulls: list[tuple[str, TraceFacts]]) -> list[tuple[str, TraceFacts]]:
     keep: set[int] = set()
     for comp in {composition(pool) for pool, _ in pulls}:
@@ -561,6 +579,7 @@ def render_digest(state: State, run: Run, out: TextIO) -> None:
     section_trend(state, out)
     section_vetoes_digest(rows, out)
     section_reader_summaries(state, run, out)
+    section_silent(state, run, out)
 
 
 def render(state: State, run: Run = subprocess.run, out: TextIO = sys.stdout, full: bool = False) -> None:
@@ -582,6 +601,7 @@ def render(state: State, run: Run = subprocess.run, out: TextIO = sys.stdout, fu
         if state.quota is None or state.counted.get(pool) or any(row.pool == pool for row in state.rows):
             section_pool(pool, state, run, out)
     section_overall(state, run, out)
+    section_silent(state, run, out)
 
 
 def cell(text: str) -> str:

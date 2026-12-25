@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
 
 SUPPORTED_SCHEMA = 20
@@ -54,9 +55,15 @@ def clock(ms: int) -> str:
     return f"{sign}{ms // 60000:d}:{(ms % 60000) / 1000:06.3f}"
 
 
+RE_EVENT = re.compile(r'\{"\w+": ?-?\d+, ?"e": ?"(\w+)"')
+DEFINITIONS = frozenset({"hdr", "unit", "spell", "covdef", "mhp", "truncated", "end", "pull"})
+
+
 class Trace:
-    def __init__(self, path: pathlib.Path):
+    def __init__(self, path: pathlib.Path, events: frozenset[str] | None = None):
+        """`events` keeps only those records, plus everything that names units, spells and nodes."""
         self.path = path
+        self.wanted = events | DEFINITIONS if events is not None else None
         self.header: dict = {}
         self.records: list[dict] = []
         self.names: dict[int, str] = {}
@@ -91,6 +98,10 @@ class Trace:
                 line = line.strip()
                 if not line:
                     continue
+                if self.wanted is not None:
+                    event = RE_EVENT.match(line)
+                    if event and event.group(1) not in self.wanted:
+                        continue
                 try:
                     rec = json.loads(line)
                 except json.JSONDecodeError:

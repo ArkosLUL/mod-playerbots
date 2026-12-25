@@ -192,6 +192,35 @@ class DigestTest(unittest.TestCase):
     def section(self, text: str, title: str) -> str:
         return text.split(f"\n## {title}\n", 1)[1].split("\n## ", 1)[0]
 
+    def reader_calls(self, run: FakeRun) -> list[list[str]]:
+        return [call for call in run.calls if pathlib.Path(call[1]).parent.name == "bosses"]
+
+    def test_silent_failures_are_read_once_over_all_counted_pulls_in_one_process(self):
+        after = HEAD + datetime.timedelta(minutes=30)
+        counted = {"uld1": [pull("a1", after, "kill", [])], "uld2": [pull("b2", after, "wipe", [])]}
+        _, run = self.render(self.state(counted))
+        calls = [call for call in run.calls if "suspects.py" in call[1]]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][2:4], ["--jobs", "1"])
+        self.assertEqual(calls[0][4:], [str(counted[pool][0].path) for pool in counted])
+
+    def test_a_failed_silent_failures_read_does_not_stop_the_report(self):
+        after = HEAD + datetime.timedelta(minutes=30)
+        state = self.state({"uld1": [pull("a1", after, "kill", [])]})
+
+        def slow(command, **kwargs):
+            if "suspects.py" in command[1]:
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+            return subprocess.CompletedProcess(command, 0, "tool output\n", "")
+
+        def broken(command, **kwargs):
+            return subprocess.CompletedProcess(command, 1 if "suspects.py" in command[1] else 0, "", "bad trace")
+
+        for run, said in ((slow, "Could not read them"), (broken, "bad trace")):
+            out = io.StringIO()
+            render(state, run, out)
+            self.assertIn(said, self.section(out.getvalue(), "Silent failures"))
+
     def test_done_rule_needs_eight_of_ten_clean_pulls_per_composition(self):
         after = HEAD + datetime.timedelta(minutes=30)
         five = [died(1000 * n, "Shadow Crash 62659") for n in range(5)]
@@ -368,7 +397,7 @@ class DigestTest(unittest.TestCase):
         after = HEAD + datetime.timedelta(minutes=30)
         counted = {"uld1": [pull("603_1_general-vezax_1.ndjson", after, "kill", [])]}
         text, run = self.render(self.state(counted))
-        (call,) = run.calls
+        (call,) = self.reader_calls(run)
         self.assertEqual((pathlib.Path(call[1]).name, call[-1]), ("general_vezax.py", "--summary"))
         self.assertIn("### uld1 (A): 603_1_general-vezax_1.ndjson", text)
         self.assertIn("Each valid pull's `--summary`", text)
@@ -383,7 +412,7 @@ class DigestTest(unittest.TestCase):
         state = self.state(counted)
         state.pools = ["uld1", "uld2", "uld4", "uld7", "uld10"]
         text, run = self.render(state)
-        self.assertEqual([pathlib.Path(call[2]).name for call in run.calls], ["b2", "a4", "a7"])
+        self.assertEqual([pathlib.Path(call[2]).name for call in self.reader_calls(run)], ["b2", "a4", "a7"])
         self.assertIn("each composition's pulls with the fewest and the most deaths, 3 of 5", text)
 
 

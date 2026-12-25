@@ -285,7 +285,8 @@ scheduling.
   design, a design's closest and median pull when it has no kill, deaths by
   mechanic, first deaths, the trend over `TREND_BUILDS` (4), and the boss
   reader's `--summary` of each design's pulls with the fewest and the most
-  deaths. Recurring analysis becomes a section of the boss reader
+  deaths, and the [silent failures](observability.md#silent-failures) over
+  all counted pulls. Recurring analysis becomes a section of the boss reader
   (`tools/botobs/bosses/<boss>.py`), never a scratch script; its `SUMMARY`
   lists only sections that say what killed the raid and when. Parsed traces
   are cached under `%TEMP%/raidtest/facts` for 14 days.

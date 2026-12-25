@@ -595,6 +595,21 @@ into a queue entry), `shared` (pushed on a `Trigger*` a sibling node fired this 
   aggregate, and the failures this exists to catch are role-shaped. The view sums with an `n/25 bots`
   column; `--by-bot` splits it.
 
+## Silent failures
+
+`suspects.py <traces>` lists what goes wrong over several pulls without a death to show it; a window's
+job report ends with it (~0.5 CPU seconds and 130 MB a pull, one process per report).
+
+- **Under the floor**: a drop of 5 yd or more, steeper than 45°, to under the raid's usual height there,
+  for 1 s or until death. Skipped on Malygos, whose last phase is flown.
+- **Two movers**: more than 6 turns between two movers, each sending the bot 5 yd or more from the
+  other's goal within 4 s.
+- **Flickering notes**: more than 10 flips between at most three values, each within 0.6 s: a choice that
+  needs a margin to flip, or two writers on one key.
+
+Nodes that never fire, stalls and idle bots stay out: over all bosses they listed only situational cases.
+Read them on one pull with `--coverage`, `--stalls` and `--idle`.
+
 ## Adding a probe
 
 Declare a probe in `RaidObs.h`, define it in the `RaidObs*.cpp` that owns its concern.
