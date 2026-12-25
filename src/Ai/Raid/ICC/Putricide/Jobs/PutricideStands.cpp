@@ -62,9 +62,14 @@ constexpr float DRAG_SHORT = 1.5f;
 constexpr float STAND_PUDDLE_CLEAR = 0.5f;
 constexpr float STAND_BLAST_CLEAR = 0.5f;
 constexpr float MELEE_PUDDLE_CLEAR = 1.0f;
-constexpr float MELEE_STEP = PI_F / 8.0f;
-constexpr uint8 MELEE_STEPS = 4;
-constexpr float MELEE_REAIM = 1.5f;
+constexpr float MELEE_PICK_AHEAD = 2.0f;
+constexpr float MELEE_KEEP = 1.0f;
+constexpr float MELEE_ON_HIM = 0.5f;
+constexpr float MELEE_ARC = 75.0f * PI_F / 180.0f;
+constexpr float MELEE_KEEP_ARC = 85.0f * PI_F / 180.0f;
+constexpr uint8 MELEE_BEARINGS = 16;
+constexpr float MELEE_WAIT_NEAR = 5.0f;
+constexpr uint32 ADDS_APPEAR_MS = 10000;
 constexpr float LAB_RADIUS = 45.0f;
 constexpr float LAB_WALL_RADIUS = 8.0f;
 constexpr float CIRCLE_SPOT_REACH = 3.0f;
@@ -388,84 +393,122 @@ void UpdateHold(PpState& st, Creature* boss)
         AimTankStand(st, him, holder, reach);
 }
 
-void UpdateMeleeStand(PpState& st, Creature* boss)
-{
-    if (st.passive || st.wall.Get())
-    {
-        st.meleeStandSet = false;
-        return;
-    }
-
-    Position const him = boss->GetPosition();
-    Unit* victim = boss->GetVictim();
-    Player* holder = victim ? victim->ToPlayer() : nullptr;
-    Position const holderAt = HolderAt(st, boss);
-    float const back = holderAt.GetExactDist2d(him) >= 0.5f ? AngleTo(holderAt, him) : AngleTo(him, ICC_PP_CENTER);
-    bool const shared = st.phase == 3 && holder && !IsTankPlayer(holder);
-    if (st.meleeStandSet && st.meleeFrom.GetExactDist2d(him) <= MELEE_REAIM &&
-        !StandFouled(st, st.meleeStand, MELEE_PUDDLE_CLEAR) &&
-        (shared || std::fabs(std::remainder(AngleTo(him, st.meleeStand) - back, 2.0f * PI_F)) <=
-                       MELEE_STEPS * MELEE_STEP + 0.01f))
-        return;
-
-    float const reach = MeleeRange(boss) - DRAG_SHORT;
-    for (uint8 step = 0; step <= MELEE_STEPS; ++step)
-    {
-        bool found = false;
-        Position best;
-        float bestClear = 0.0f;
-        for (float const sign : {1.0f, -1.0f})
-        {
-            if (step == 0 && sign < 0.0f)
-                continue;
-
-            Position const at = AtAngle(him, reach, back + sign * step * MELEE_STEP);
-            float const clear = SpotClearance(st, at);
-            if (!StandFouled(st, at, MELEE_PUDDLE_CLEAR) && (!found || clear > bestClear))
-            {
-                best = at;
-                bestClear = clear;
-                found = true;
-            }
-        }
-
-        if (found)
-        {
-            st.meleeStand = best;
-            st.meleeFrom = him;
-            st.meleeStandSet = true;
-            return;
-        }
-    }
-
-    st.meleeStandSet = false;
-}
-
 bool MeleeRole(Player* bot, Creature* boss)
 {
     return !PlayerbotAI::IsHeal(bot) && !PlayerbotAI::IsRanged(bot) && boss->GetVictim() != bot &&
            (IsTankPlayer(bot) || IsRaidDpsBot(bot));
 }
 
-bool MeleeHold(PpState const& st, Player* bot, Creature* boss, Unit* target, Position& spot)
+bool MeleeWait(PpState const& st, Player* bot, Position& spot)
 {
-    if (!MeleeRole(bot, boss) || (target && target != boss))
-        return false;
-
-    if (st.passive)
+    float const clear = PUDDLE_GROWTH + MELEE_PUDDLE_CLEAR;
+    if (!st.heroic)
     {
-        if (NoAdd(st) || AtPpTable(st) || InPuddle(st, st.spotPos, PUDDLE_GROWTH + MELEE_PUDDLE_CLEAR))
+        if (NoAdd(st) || AtPpTable(st) || InPuddle(st, st.spotPos, clear))
             return false;
 
         spot = st.spotPos;
         return true;
     }
 
-    if (!st.meleeStandSet || IsTankPlayer(bot))
+    uint32 const crossedMs = st.phase == 3 ? st.phase3Ms : st.phase2Ms;
+    bool const summoning = crossedMs && getMSTimeDiff(crossedMs, getMSTime()) < ADDS_APPEAR_MS;
+    if (AtPpTable(st) || (st.phase == 3 && NoAdd(st) && !summoning))
         return false;
 
-    spot = st.meleeStand;
-    return true;
+    Position const here(bot->GetPositionX(), bot->GetPositionY(), ICC_PP_CENTER.GetPositionZ());
+    if (!NoAdd(st))
+    {
+        spot = here;
+        return true;
+    }
+
+    for (Position const& place : {ICC_PP_OOZE_SPAWN, st.spotPos})
+        if (!InPuddle(st, place, clear))
+        {
+            spot = here.GetExactDist2d(place) <= MELEE_WAIT_NEAR && !InPuddle(st, here, clear) ? here : place;
+            return true;
+        }
+
+    return false;
+}
+
+bool MeleeSpot(PpState const& st, Player* bot, Creature* boss, Stand const& stand, Position& spot)
+{
+    Position const him = boss->GetPosition();
+    Position const here(bot->GetPositionX(), bot->GetPositionY(), ICC_PP_CENTER.GetPositionZ());
+    Unit* victim = boss->GetVictim();
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    Position const holderAt = HolderAt(st, boss);
+    float const back = holderAt.GetExactDist2d(him) >= 0.5f ? AngleTo(holderAt, him) : AngleTo(him, ICC_PP_CENTER);
+    bool const shared = st.phase == 3 && holder && !IsTankPlayer(holder);
+    float const pickReach = MeleeRange(boss) - DRAG_SHORT;
+    auto const fits = [&](Position const& at, float reach, float arc, float clear)
+    {
+        float const off = at.GetExactDist2d(him);
+        bool const behind = shared || off < MELEE_ON_HIM ||
+                            std::fabs(std::remainder(AngleTo(him, at) - back, 2.0f * PI_F)) <= arc;
+        return off <= reach && behind && !StandFouled(st, at, clear);
+    };
+
+    bool const walks = bot->isMoving();
+    if (fits(here, walks ? pickReach : pickReach + MELEE_KEEP, walks ? MELEE_ARC : MELEE_KEEP_ARC, MELEE_PUDDLE_CLEAR))
+    {
+        spot = here;
+        return true;
+    }
+
+    if (stand.held && stand.id == STAND_MELEE &&
+        fits(stand.spot, pickReach + MELEE_KEEP, MELEE_KEEP_ARC, MELEE_PUDDLE_CLEAR))
+    {
+        spot = stand.spot;
+        return true;
+    }
+
+    float const off = here.GetExactDist2d(him);
+    float const own = off >= MELEE_ON_HIM ? AngleTo(him, here) : back;
+    for (float const clear : {MELEE_PUDDLE_CLEAR + MELEE_PICK_AHEAD, MELEE_PUDDLE_CLEAR})
+        for (float const arc : {MELEE_ARC, PI_F / 2.0f})
+        {
+            bool found = false;
+            float best = 0.0f;
+            auto const consider = [&](float bearing, float radius)
+            {
+                Position const at = AtAngle(him, radius, bearing);
+                float const walk = here.GetExactDist2d(at) + (PpWalkBlocked(st, here, at) ? PLACE_DETOUR : 0.0f);
+                if ((!found || walk < best) && fits(at, pickReach + 0.01f, arc + 0.01f, clear))
+                {
+                    spot = at;
+                    best = walk;
+                    found = true;
+                }
+            };
+
+            for (float const radius : {pickReach, std::clamp(off, MELEE_ON_HIM, pickReach)})
+            {
+                consider(back + arc, radius);
+                consider(back - arc, radius);
+                for (uint8 step = 0; step < MELEE_BEARINGS; ++step)
+                    consider(own + step * 2.0f * PI_F / MELEE_BEARINGS, radius);
+            }
+
+            if (found)
+                return true;
+        }
+
+    return false;
+}
+
+bool MeleeHold(PpState const& st, Player* bot, Creature* boss, Unit* target, Stand const& stand, Position& spot)
+{
+    if (!MeleeRole(bot, boss) || (target && target != boss))
+        return false;
+
+    bool const returning = st.heroic && st.phase == 2 && st.resumedMs && !st.backInMeleeMs;
+    if (st.passive || returning)
+        return MeleeWait(st, bot, spot);
+
+    return !IsTankPlayer(bot) && MeleeSpot(st, bot, boss, stand, spot);
 }
 
 bool RoundHold(PpState const& st, Player* bot, Creature* boss, Unit* target, Stand const& stand, Position& spot)
@@ -978,8 +1021,6 @@ void UpdateSpot(PpState& st, Creature* boss, uint32 now)
         UpdateTableSpot(st, boss);
     else
         UpdateHold(st, boss);
-
-    UpdateMeleeStand(st, boss);
 }
 
 void UpdateSpacers(PpState& st, std::vector<Player*> const& members)
@@ -1041,7 +1082,7 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
             id = STAND_STAY;
             spot = StaySpot(bot, boss);
         }
-        else if (MeleeHold(st, bot, boss, target, spot))
+        else if (MeleeHold(st, bot, boss, target, stand, spot))
             id = STAND_MELEE;
         else if (RoundHold(st, bot, boss, target, stand, spot))
             id = STAND_ROUND;

@@ -129,9 +129,10 @@ What the generic views miss here:
   fouled spot moves to the clear spot nearest the table, and back nearer it once that one is clear by 2 yd
   more, until a puddle fouls 34; from then to the clear spot nearest it, the one farther from every puddle
   and bomb on a tie, and never back.
-  **`pp.stand` is per bot, the kind of stand it holds**: `wall`, `opening`, `tank`, `melee` (his far side from
-  the holder, the hold point in a transition), `round` (its target behind or beside a slime: the nearest
-  clear point in reach of it, else the slime's edge), `reach`, `place`, `stay`, `none`.
+  **`pp.stand` is per bot, the kind of stand it holds**: `wall`, `opening`, `tank`, `melee` (the nearest clear
+  point behind him in reach; in a heroic transition with nothing to hit, 5 yd round where the ooze appears, on
+  normal the hold point), `round` (its target behind or beside a slime: the nearest clear point in reach of it,
+  else the slime's edge), `reach`, `place`, `stay`, `none`.
   **`--drag` reads his snapshot row's target** as the holder from his first phase 3 swing, each snapshot
   standing until the next: the holder walks with him at its back while its moving flag is set and his
   bearing lies over 90 degrees off its facing, as the core's melee roll reads it (no dodge, parry or
@@ -499,6 +500,9 @@ WALL_SLIME_YD = 8.0
 SLIME_DRAWN_YD = 6.0
 SLIME_FLIGHT_MS = 4000
 THROWN_MS = 2000
+MELEE_YD_MIN = 180
+MELEE_MEET_YD = 10.0
+MELEE_MET_PCT = 50
 PLACE_PICKS_MIN = 3
 PARTS = ("P1", "80%", "P2", "35%", "P3")
 RAID_25 = (1, 3)
@@ -2464,6 +2468,43 @@ def place_good(counts: collections.Counter) -> bool:
     return counts["picks"] * 60000 <= PLACE_PICKS_MIN * counts["ms"]
 
 
+def melee_counts(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    at = live_puddles(trace)
+    for gap in own_stretches(trace, ("melee",)):
+        if gap.part not in ("P2", "P3"):
+            continue
+        counts[gap.part, "ms"] += gap.ms
+        counts[gap.part, "yards"] += gap.yards
+        counts["ms"] += gap.ms
+        counts["slime"] += gap.ms if any(math.dist(gap.row[1:3], spot) < radius for _, spot, radius in at(gap.when)) \
+            else 0
+    born = sorted(births(trace, VOLATILE_OOZE).values())
+    rows = rows_before(trace)
+    for _, when in crossings(trace) if heroic(trace) else ():
+        shown = first_in(born, when)
+        melee = living_bots(trace, rows(shown).values(), ("melee",)) if shown is not None else []
+        counts["met"] += sum(math.dist(row[1:3], OOZE_SPAWN) <= MELEE_MEET_YD for row in melee)
+        counts["melee"] += len(melee)
+    return counts if counts["ms"] or counts["melee"] else collections.Counter()
+
+
+def melee_text(counts: collections.Counter) -> str:
+    shown = [f"{part} {pace(counts[part, 'yards'], counts[part, 'ms'])} yd a minute" for part in ("P2", "P3")
+             if counts[part, "ms"]]
+    if counts["ms"]:
+        shown.append(f"{counts['slime'] * 60 / counts['ms']:.1f} s a minute in a slime")
+    if counts["melee"]:
+        shown.append(f"{counts['met']} of {counts['melee']} within {MELEE_MEET_YD:.0f} yd of the ooze as a "
+                     f"transition's first appears")
+    return ", ".join(shown)
+
+
+def melee_good(counts: collections.Counter) -> bool:
+    walked, spent = (sum(counts[part, key] for part in ("P2", "P3")) for key in ("yards", "ms"))
+    return walked * 60000 <= MELEE_YD_MIN * spent and 100 * counts["met"] >= MELEE_MET_PCT * counts["melee"]
+
+
 def guide_pick_energy(trace: Trace) -> tuple[str, str]:
     chases = chase_rows(trace)
     shown, low, total = [], 0, 0
@@ -3664,6 +3705,7 @@ GATE = Pool("422.1 no third add", gate_counts, gate_text)
 RAID_HOME = Pool("422.2 raid by its home point", home_counts, home_text)
 SHARED = Pool("422.3 ooze hits well shared", share_counts, share_text)
 PLACES = Pool("422.4 casters keep places", place_counts, place_text)
+MELEE_WALKS = Pool("422.5 melee walk less", melee_counts, melee_text)
 SAVED_SLIME = Pool("422.7 saved slime kept small", slime_counts, slime_text)
 
 
@@ -3672,6 +3714,7 @@ POOLS: tuple[Pool, ...] = (
     RAID_HOME,
     SHARED,
     PLACES,
+    MELEE_WALKS,
     SAVED_SLIME,
 )
 
@@ -3784,6 +3827,9 @@ GUIDE = (
      functools.partial(guide_pool, SHARED, share_good, "no Ooze Eruption hit a player")),
     (PLACES.name, f"{PLACE_PICKS_MIN} or fewer new places a minute per living ranged or healer bot in phases 1-3",
      functools.partial(guide_pool, PLACES, place_good, "no living ranged or healer bot seen")),
+    (MELEE_WALKS.name, f"the living melee bots {MELEE_YD_MIN} yd a minute or less in phases 2-3 and, on heroic, "
+     f"{MELEE_MET_PCT}%+ of them within {MELEE_MEET_YD:.0f} yd of the ooze as a transition's first appears",
+     functools.partial(guide_pool, MELEE_WALKS, melee_good, "no living melee bot seen from phase 2 on")),
     (SAVED_SLIME.name, f"in phase 2, {BITE_PCT}%+ of Eat Ooze casts within {EAT_BITE_YD:.0f} yd of a slime's middle "
      f"and the saved slime a median {SAVED_SLIME_YD} yd or less",
      functools.partial(guide_pool, SAVED_SLIME, slime_good, "no phase 2")),

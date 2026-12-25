@@ -61,7 +61,7 @@ inline Position const ICC_PP_TABLE(4356.19f, 3262.90f, 389.48f);
 inline Position const ICC_PP_CIRCLE_SPOT(4356.64f, 3232.90f, 389.40f);
 inline Position const ICC_PP_WALL_STACK(4399.00f, 3231.50f, 389.46f);
 inline Position const ICC_PP_HOME(4364.60f, 3225.60f, 389.40f);
-inline Position const ICC_PP_OOZE_SPAWN(4388.00f, 3213.00f, 389.40f);
+inline Position const ICC_PP_OOZE_SPAWN(4380.40f, 3206.60f, 389.40f);
 
 constexpr uint8 PP_WALL_FIRST = 18;
 constexpr uint8 PP_WALL_SPOTS = 16;

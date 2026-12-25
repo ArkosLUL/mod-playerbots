@@ -174,9 +174,6 @@ struct PpState
     Position tankStand;
     RaidObs::ObsValue<Position> hold{"pp.hold"};
     bool holdArrived = false;
-    Position meleeStand;
-    Position meleeFrom;
-    bool meleeStandSet = false;
     RaidObs::ObsValue<bool> wall{"pp.wall"};
     bool wallLeft = false;
     RaidObs::ObsValue<PpGate> gate{"pp.gate"};
