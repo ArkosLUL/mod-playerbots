@@ -982,9 +982,9 @@ through on an unbuttoned main tank, against 11-12k with neither aura and 20-24k 
 | `sartharion main tank aura` | same name | `ACTION_RAID + 2` |
 | `sartharion resistance aura` | `sartharion raise resistance aura` | `ACTION_RAID + 2` |
 | `sartharion main tank hold` / `sartharion raid hold` / `sartharion portal enter` / `sartharion realm exit` | matching action | `ACTION_RAID + 1` |
+| `sartharion spike heal` | same name | `ACTION_RAID + 0.6` |
 | `os opener redirect` (raid-wide, zeroed here) | `os opener redirect` | `ACTION_RAID + 0.5` |
 | `os stale redirect` (raid-wide, before the pull) | `os drop redirect` | `ACTION_RAID + 0.5` |
-| `sartharion spike heal` | same name | `ACTION_RAID + 0.6` |
 | `sartharion heal ahead` | same name | `ACTION_RAID + 0.5` |
 | `sartharion target` | `sartharion attack target` | `ACTION_RAID` |
 | `sartharion drake rear` | `sartharion drake rear` | `ACTION_MOVE + 6` |
