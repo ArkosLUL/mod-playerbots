@@ -41,6 +41,10 @@
                                        held the Lava Blazes, the dead
     sartharion.py --across <file>...   the --finishes, --overlap, --pull and --landings figures of many pulls, as medians
                                        per composition
+    sartharion.py <file> --ahead       the heals timed before his hits and the instants on a tank they would kill, the
+                                       health each Flame Breath left a tank, how much of its forecast it took
+    sartharion.py --ahead --window <file>...
+                                       the same over window reports or traces, each figure beside what it was
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, the holy priest's Guardian Spirit calls, and his keep: the
@@ -209,7 +213,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import obsidian_sanctum as os_common  # noqa: E402
 from raidobs.cli import open_trace, run_sections  # noqa: E402
-from raidobs.trace import Trace, clock, combat_deaths, roster_guids  # noqa: E402
+from raidobs.healing import Judge, judged_row, judged_window, show_judged  # noqa: E402
+from raidobs.hits import health_left, left_text  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
 ENCOUNTER = "sartharion"
 SARTHARION_ENTRY = 28860
@@ -2890,6 +2896,73 @@ def show_deaths(trace: Trace) -> None:
         os_common.show_deaths(trace)
 
 
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    if not live(trace):
+        return None
+    ends = trace.of("end")
+    return 0, ends[-1]["t"] if ends else trace.records[-1].get("t", 0)
+
+
+def his_blow(trace: Trace, rec: dict) -> bool:
+    return rec.get("s") == sartharion_guid(trace)
+
+
+def his_burst(trace: Trace, death: dict) -> bool:
+    return 2 * sum(rec["a"] for rec in death["hits"] if his_blow(trace, rec)) >= death["damage"]
+
+
+def ahead_own(trace: Trace, row: dict) -> dict:
+    """The health each Flame Breath left a tank and, in percent, how much of its forecast (`BREATH_HIT_KEY`) it took."""
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    told = collections.defaultdict(list)
+    for rec in notes(trace, BREATH_HIT_KEY):
+        if str(rec.get("txt", "")).isdigit():
+            told[rec.get("g")].append((rec["t"], int(rec["txt"])))
+    left, share = [], []
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in SPELL_FLAME_BREATH or rec.get("d") not in tanks or not 0 <= rec["t"] < row["ms"]:
+            continue
+        health = health_left(trace, rec)
+        if health is not None:
+            left.append(health)
+        sizes = [size for when, size in told[rec["d"]] if rec["t"] - FLAME_BREATH_CAST_MS <= when <= rec["t"]]
+        if sizes:
+            share.append(100 * (rec.get("a", 0) + rec.get("ab", 0)) / sizes[-1])
+    return {"breath_left": left, "breath_share": share}
+
+
+def ahead_own_lines(rows: list[dict]) -> list[str]:
+    share = [value for row in rows for value in row["breath_share"]]
+    lines = [f"health a Flame Breath left a tank: {left_text([value for row in rows for value in row['breath_left']])}; "
+             f"{AHEAD_WAS['left']}"]
+    if share:
+        lines.append(f"a Flame Breath took a median {statistics.median(share):.0f}% of its forecast, at most "
+                     f"{max(share):.0f}%, over it {sum(value > 100 for value in share)} of {len(share)}; aim none over")
+    return lines
+
+
+FLAME_BREATH_CAST_MS = 2500
+BREATH_HIT_KEY = "sartharion.breathhit"
+AHEAD_WAS = {"bursts": "was none in 30, aim none",
+             "kills": "was 30 of 30, back out under 28",
+             "under": "was 36%, aim 45% at least",
+             "mana": "was 73%, 65% and 58%, back out under 50% at +180 s",
+             "lost": "was none, back out over 0.50 a pull",
+             "left": "was lowest tenth 39%, lowest 6%, 26 of 691 under 25%"}
+AHEAD = Judge(slug="sartharion", title="HEALS AHEAD", pulls=r"615_\d+_sartharion_\d+\.ndjson",
+              blows="his hits of 8k or more on a tank", span=ahead_span, blow=his_blow, burst=his_burst,
+              marks=(60, 120, 180), was=AHEAD_WAS, own=ahead_own, lines=ahead_own_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    if live(trace):
+        show_judged(trace, AHEAD)
+
+
 SECTIONS = (
     ("waves", "tsunami waves by side, how many bots each pattern could reach", show_waves),
     ("corridor", "the profile and hold each bot was sorted into", show_corridor),
@@ -2939,6 +3012,8 @@ SECTIONS = (
     ("landings", "each drake's touchdown, who it was on and when the off-tank held it, its time to 80% and to its death, who "
      "it killed first, the threat brake on it, the squad's wait for Tenebron", show_landings),
     ("whelps", "the Twilight Whelps: who they were on, what they dealt, the dead", show_whelps),
+    ("ahead", "the heals timed before his hits and the instants on a tank they would kill, how the forecast read his "
+     "breath and what it left; with --window <reports or traces> the same over a set of pulls", show_ahead),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),
@@ -2970,6 +3045,8 @@ def across(paths: list[pathlib.Path]) -> int:
 def main() -> int:
     if sys.argv[1:2] == ["--across"]:
         return across([pathlib.Path(name) for name in sys.argv[2:]])
+    if "--window" in sys.argv:
+        return judged_window(AHEAD, ahead_row, sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner,
                         ("windows", "pull", "platform", "pace", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
 

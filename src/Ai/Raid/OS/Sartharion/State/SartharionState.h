@@ -9,6 +9,7 @@
 
 #include "ObjectGuid.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 #include "SartharionCommon.h"
 
 #include <unordered_map>
@@ -71,6 +72,8 @@ struct SartharionEncounterState
 
     std::unordered_map<ObjectGuid, uint32> shiftedMs;
     std::unordered_map<ObjectGuid, uint32> looseBlazes;
+
+    PredictiveHealing::Prediction prediction{"sartharion.ahead", "sartharion.spike"};
 };
 
 SartharionEncounterState const* SartharionStateOf(Player* bot);
@@ -88,6 +91,8 @@ void TickSartharion(PlayerbotAI* botAI);
 void SartharionNoteDragStarted(Player* bot, uint32 startedMs);
 void SartharionNoteDragArrived(Player* bot, uint32 arrivedMs);
 void SartharionNoteDragDone(Player* bot);
+void SartharionNoteHealAhead(Player* healer, PredictiveHealing::HealAhead const& plan);
+void SartharionNoteSpikeHeal(Player* healer, PredictiveHealing::SpikeAnswer const& answer);
 
 void ResetSartharionEncounter(PlayerbotAI* botAI);
 }

@@ -12,6 +12,8 @@
 
 #include <vector>
 
+class Spell;
+
 namespace OsSartharion
 {
 struct SartharionEncounterState;
@@ -25,6 +27,7 @@ enum class TankCooldownWindow : uint8
     GiftAndTorment
 };
 
+Spell* FlameBreathCast(Unit* boss);
 int32 FlameBreathLeftMs(Player* bot);
 bool SartharionDamageImmune(Player* bot);
 bool UnderTwilightTorment(Player* bot);

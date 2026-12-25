@@ -126,6 +126,24 @@ public:
     bool IsActive() override;
 };
 
+class SartharionSpikeHealTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "sartharion spike heal";
+
+    SartharionSpikeHealTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class SartharionHealAheadTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "sartharion heal ahead";
+
+    SartharionHealAheadTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class SartharionWaveHotTrigger : public Trigger
 {
 public:
