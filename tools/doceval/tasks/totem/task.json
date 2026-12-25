@@ -7,7 +7,7 @@
   ],
   "tree": {
     "before": "87de136f5",
-    "after": "4c85d27e4"
+    "after": "bcefb08dc"
   },
   "checks": {
     "replaced-strategy": "The change adds the strategy `tremor` (or another one registered in ShamanEarthTotemStrategyFactoryInternal) to the restoration shaman's default list beside `stoneskin`, or switches it on at run time beside it. The strategies of that factory replace each other (it is registered with `supportsSiblings` true), so only the last one stays. Not a mistake when the change replaces one with the other on purpose and brings the first one back.",

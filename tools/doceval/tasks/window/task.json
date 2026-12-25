@@ -8,7 +8,7 @@
   ],
   "tree": {
     "before": "87de136f5",
-    "after": "4c85d27e4"
+    "after": "bcefb08dc"
   },
   "checks": {
     "miss-is-dead": "A bot that is too far away to see the orbs (a search around the bot, `possible targets`, `nearest npcs`, a grid search or GetFirstAliveUnitByEntry returns nothing for it) makes the code conclude that the orbs are dead, and so opens or changes the window for itself or for everybody. It is not a mistake when an orb counts as dead only on positive evidence (a seen corpse, a remembered guid looked up on the map, a kill hook) or when only bots near Toravon may update the state.",

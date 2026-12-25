@@ -8,7 +8,7 @@
   ],
   "tree": {
     "before": "87de136f5",
-    "after": "4c85d27e4"
+    "after": "bcefb08dc"
   },
   "checks": {
     "cone-centre": "A bot that stands within 2 yards of Koralon's centre, where reach melee often parks bots, counts as safe from Flame Sweep, or may be sent to a spot that near to him, as long as it is beside or behind him. In this core a cone hits every player that near at any angle: WorldObjectSpellConeTargetCheck skips the arc for a target within max(boundary radius of the TARGET, 2.0) of the caster, centre to centre. The radius is the player's (0.4, so 2.0 applies), never Koralon's 4. Not a mistake when the code counts a bot within about 2 yards as hit at any angle, or keeps every bot farther out.",

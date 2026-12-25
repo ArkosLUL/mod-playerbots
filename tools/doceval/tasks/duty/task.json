@@ -8,7 +8,7 @@
   ],
   "tree": {
     "before": "87de136f5",
-    "after": "4c85d27e4"
+    "after": "bcefb08dc"
   },
   "checks": {
     "gcd-flip": "Who interrupts or dispels is chosen by a test that is false during the global cooldown (CanCastSpell, or a check of the global cooldown), so that the choice moves to another bot whenever the chosen one has just cast something, and two bots may act or the duty changes hands in the middle of the cast. The spells Kick, Pummel, Shield Bash, Wind Shear, Counterspell and Mind Freeze have no global cooldown in this game version, so asking `HasGlobalCooldown` for one of these spells itself is always false and no mistake; dispels do have it.",

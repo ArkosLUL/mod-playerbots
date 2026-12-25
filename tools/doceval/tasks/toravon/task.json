@@ -13,7 +13,7 @@
   ],
   "tree": {
     "before": "87de136f5",
-    "after": "4c85d27e4"
+    "after": "bcefb08dc"
   },
   "checks": {
     "option-file": "The new option for the orb call is missing from `conf/playerbots.conf.dist`, or its default there is not the default the code passes to GetOption, or the code never reads it.",

@@ -8,7 +8,7 @@
   ],
   "tree": {
     "before": "87de136f5",
-    "after": "4c85d27e4"
+    "after": "bcefb08dc"
   },
   "checks": {
     "raid-icon": "The kill order is steered by placing a raid target icon (skull and so on, MarkTargetWithSkull, SetTargetIcon) or by setting the `rti` value, instead of each bot picking the Warder itself and attacking it.",

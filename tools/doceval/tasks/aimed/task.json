@@ -8,7 +8,7 @@
   ],
   "tree": {
     "before": "87de136f5",
-    "after": "4c85d27e4"
+    "after": "bcefb08dc"
   },
   "checks": {
     "stale-pointer": "The raid member Archavon casts at is read as a pointer from his spell (`m_targets.GetUnitTarget()` or `GetObjectTarget()`). That pointer is not kept up to date and can point at a unit that is gone, which crashes the server. Not a mistake when the guid is read (`GetUnitTargetGUID()`) and looked up with ObjectAccessor or botAI->GetUnit.",

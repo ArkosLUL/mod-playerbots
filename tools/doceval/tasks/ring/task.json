@@ -7,7 +7,7 @@
   ],
   "tree": {
     "before": "87de136f5",
-    "after": "4c85d27e4"
+    "after": "bcefb08dc"
   },
   "checks": {
     "shared-gas": "Two of the 18 places in ICC_FG_SLOTS are closer together than 9.5 yards after the change (Vile Gas hits 8 yards round its victim, and a parked bot stands up to 0.75 yards off its place). Eleven places on the old angles at 24 yards are only 8.7 yards apart, and the ones behind the inner ring at 18 yards only 6 yards from it. Work the distances out from the new coordinates.",
