@@ -525,10 +525,12 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   their characters), `toc` and `os` rosters stand at tier 16, 16 and 14. Put them back to 14, 15
   and 13 once 421 is judged (`tier` line of the template, then `.dc test roster create <pool>`).
 **Window 218** (`24171ceaa`, 2026-12-24 to 25), against window 217 for the Lich King. Freezes
-of 2-10 s spoiled most of it: 23:40-23:51 as 120 raids started beside three compile checks,
-then 00:07-00:22, largely while the orchestrator read finished traces (heavy reading under
-`env/dist/logs` stalls the server, `docs/systems/raid-test-runs.md`). Read nothing there and
-run no compile check while raids fight.
+of 2-10 s spoiled most of it, 23:40-23:51 and 00:07-00:22. Most likely the recording client, as
+in window 219 (2026-12-25, 10:11-10:14): each message of its MultiBot addon ran a database
+query per online bot on the main thread, and its logins here were 23:37, 23:51, 00:06:58 and
+00:20. Fixed in `57ec350cd`: the camera's addons from the next recording, the query from the
+next build; until then a player logged in with MultiBot freezes the raids too. Window 219 ran
+clean beside two lanes' compile checks and the runner's reports.
 - The Lich King r43, 25H, 16 valid pulls: 0 kills, best 63% (55%), median 68% (65%), 12 of 16
   reach the first winter (28 of 28). Four wipes in phase one: the free tank dies first, then a
   Shockwave or the ghouls take the raid, the main tank last. The free tank's Shamblings hit
