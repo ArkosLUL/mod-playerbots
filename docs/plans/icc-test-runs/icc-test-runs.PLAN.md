@@ -488,12 +488,16 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
 - Run the full `pb-check` over everything since `24171ceaa` before the next build: the
   lanes were each green on their own, their merges were not checked together.
 - Not started: the three lanes of 421 (Putricide r39 with Festergut r15, XT-002 r15 with
-  Assembly of Iron r13, Sartharion r6 with Malygos r4).
+  Assembly of Iron r13, Sartharion r6 with Malygos r4), and Putricide's seven changes (422).
+  They wait for a measurement of the shared prediction (2026-12-25, the user: "we need to
+  make it properly", for an upstream PR). The Lich King r44 and Sindragosa r36 (423) start
+  at once.
 - Then window 219 on everything above, some in lower gear (421), and again on what window
-  218 could not judge, with the 25H recordings (408); Ruby Sanctum's first 8 jobs join it if
-  the user confirms ([rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); its session makes the
-  rosters, the build needs CMake run again). Malygos' speed kill has a window of its own, and
-  so does Yogg-Saron with no Keeper (`uld-yogg-alone`). One report each, then stop.
+  218 could not judge, with the 25H recordings (408); Ruby Sanctum's first 8 jobs join it
+  (423, [rs-tests.PLAN.md](../rs-rebuild/rs-tests.PLAN.md); its rosters are made first, by its
+  session if it is up, and the build needs CMake run again). Malygos' speed kill has a window
+  of its own, and so does Yogg-Saron with no Keeper (`uld-yogg-alone`). One report each, then
+  stop.
 **Window 218** (`24171ceaa`, 2026-12-24 to 25), against window 217 for the Lich King. Freezes
 of 2-10 s spoiled most of it: 23:40-23:51 as 120 raids started beside three compile checks,
 then 00:07-00:22, largely while the orchestrator read finished traces (heavy reading under
@@ -4321,6 +4325,31 @@ proposal of the study is agreed.
     Festergut and Putricide 25N with the `uld` (226) and `toc` (245) ones. Probe one pull of
     each first: Individual Progression holds these raids at tier 13 to 15. Sartharion and
     Malygos already run at 213, the lowest gear any raid of ours wears.
+422. **Putricide's seven changes from the video study** (2026-12-25, the user to the study's
+    session: "Pass all seven to the raid polish loop"; behind them "I still want to cut the
+    unnecessary walks, I think currently bots move too much"). What, why, code places,
+    back-outs, and the doc and reader rows to correct with the build:
+    [the study](../putricide-video-study/putricide-video-study.PLAN.md) § Results; its figures
+    for 2 to 6 come from a replay, not from pulls.
+    - Three rounds, each with a window before the next, so a window can tell them apart (the
+      study's order, the user did not comment on it): r39 takes 1 (never cross 80 or 35% from
+      an experiment's cast until its add is dead, hold from 2% before) and 7 (bite within 13 yd
+      of the slime's middle) beside 421's part; then 2 and 3 together (the raid's place in the
+      heroic transitions, the ooze's stack called up to 12); then 4 to 6 (stand where a dodge
+      ends, melee at any point behind him, he moves only for a slime, bomb or goo).
+    - 1 replaces r38's push within 1%, whose back-out fired (8 of 44 crossings at 25H with an
+      add up). 2 replaces 365's and 377's "no waiting spot" for the heroic transitions, 6
+      replaces 376's way back to the spot; the user was told of 2 before picking.
+    - 2's place (4364.6, 3225.6, 389.4) and eight points 9 yd round it navprobed 2026-12-25: all
+      on floor, clear sight to his table and to both adds' spawns.
+423. **Window 218's four questions, all yes** (2026-12-25).
+    - The Lich King (r44, every size): (a) one melee keeps a stun for a Shambling's Shockwave
+      while the raid runs past it, in phase one's moves and on the ways out to and in from the
+      winter's edge; (b) in the first winter bots hold every damage cooldown of 2-3 minutes that
+      would still be down as the first Val'kyr wave comes, some 90 s later.
+    - Sindragosa (r36, every size): the holy paladin keeps Beacon of Light on the tank she is
+      hitting, moved at each swap, as for the Lich King.
+    - Ruby Sanctum's first 8 jobs join window 219, and the raid gets rounds beyond it.
 
 ## Facts
 
