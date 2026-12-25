@@ -16,6 +16,7 @@ class RazuviousBossHelper : public AiObject
 public:
     RazuviousBossHelper(PlayerbotAI* botAI) : AiObject(botAI) {}
     bool UpdateBossAI();
+    Unit* GetBoss() const { return _unit; }
 
 private:
     void Reset()

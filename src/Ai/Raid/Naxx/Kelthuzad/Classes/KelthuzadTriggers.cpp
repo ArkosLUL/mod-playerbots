@@ -6,10 +6,18 @@
 
 #include "KelthuzadTriggers.h"
 
+#include "KelthuzadProbes.h"
 #include "KelthuzadSpellIds.h"
 #include "Player.h"
 
-bool KelthuzadTrigger::IsActive() { return helper.UpdateBossAI(); }
+bool KelthuzadTrigger::IsActive()
+{
+    if (!helper.UpdateBossAI())
+        return false;
+
+    NaxxKelthuzad::NoteBoss(helper);
+    return true;
+}
 
 bool KelthuzadShadowFissureTrigger::IsActive()
 {

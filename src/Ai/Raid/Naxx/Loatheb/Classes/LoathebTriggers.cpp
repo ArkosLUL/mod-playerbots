@@ -6,4 +6,13 @@
 
 #include "LoathebTriggers.h"
 
-bool LoathebTrigger::IsActive() { return helper.UpdateBossAI(); }
+#include "LoathebProbes.h"
+
+bool LoathebTrigger::IsActive()
+{
+    if (!helper.UpdateBossAI())
+        return false;
+
+    NaxxLoatheb::NoteBoss(helper.GetBoss());
+    return true;
+}

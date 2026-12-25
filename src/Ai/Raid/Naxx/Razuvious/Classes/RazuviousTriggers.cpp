@@ -8,14 +8,15 @@
 
 #include "Playerbots.h"
 #include "RaidDifficulty.h"
+#include "RazuviousProbes.h"
 
 bool RazuviousTankTrigger::IsActive()
 {
-    if (!IsRaid25Man(bot))
-    {
-        return helper.UpdateBossAI() && PlayerbotAI::IsTank(bot);
-    }
-    return helper.UpdateBossAI() && bot->getClass() == CLASS_PRIEST;
+    if (!helper.UpdateBossAI())
+        return false;
+
+    NaxxRazuvious::NoteBoss(helper.GetBoss());
+    return IsRaid25Man(bot) ? bot->getClass() == CLASS_PRIEST : PlayerbotAI::IsTank(bot);
 }
 
 bool RazuviousNontankTrigger::IsActive()

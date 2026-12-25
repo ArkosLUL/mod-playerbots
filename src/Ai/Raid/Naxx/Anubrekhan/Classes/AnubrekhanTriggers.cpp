@@ -6,6 +6,7 @@
 
 #include "AnubrekhanTriggers.h"
 
+#include "AnubrekhanProbes.h"
 #include "Playerbots.h"
 
 bool AnubrekhanTrigger::IsActive()
@@ -19,5 +20,9 @@ bool AnubrekhanTrigger::IsActive()
 
 bool AnubrekhanLocustSwarmTrigger::IsActive()
 {
-    return helper.UpdateBossAI() && helper.IsSwarmFormation();
+    if (!helper.UpdateBossAI())
+        return false;
+
+    NaxxAnubrekhan::NoteBoss(helper);
+    return helper.IsSwarmFormation();
 }

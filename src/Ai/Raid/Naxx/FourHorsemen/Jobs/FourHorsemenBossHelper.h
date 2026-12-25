@@ -24,6 +24,8 @@ public:
                                                    {2484.61f, -2947.07f}};  // left (sir zeliek), right (lady blaumeux)
     FourhorsemanBossHelper(PlayerbotAI* botAI) : AiObject(botAI) {}
     bool UpdateBossAI();
+    Unit* GetZeliek() const { return _sir; }
+    Unit* GetBlaumeux() const { return _lady; }
     void Reset();
     // UpdateBossAI needs Zeliek, and "find target" only sees creatures that already have this bot on
     // their threat list - a melee bot parked on Thane never resolves him. Anything that only needs

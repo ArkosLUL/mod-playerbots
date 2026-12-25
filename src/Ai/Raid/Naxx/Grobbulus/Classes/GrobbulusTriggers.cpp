@@ -6,6 +6,7 @@
 
 #include "GrobbulusTriggers.h"
 
+#include "GrobbulusProbes.h"
 #include "GrobbulusSpellIds.h"
 #include "NaxxSpellIds.h"
 #include "Playerbots.h"
@@ -20,6 +21,7 @@ bool MutatingInjectionMeleeTrigger::IsActive()
     {
         return false;
     }
+    NaxxGrobbulus::NoteBoss(boss);
     return MutatingInjectionTrigger::IsActive() && !PlayerbotAI::IsRanged(bot);
 }
 

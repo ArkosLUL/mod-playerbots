@@ -6,6 +6,7 @@
 
 #include "FourHorsemenTriggers.h"
 
+#include "FourHorsemenProbes.h"
 #include "NaxxRedirectThreat.h"
 
 bool FourhorsemanRedirectThreatTrigger::IsActive()
@@ -34,6 +35,7 @@ bool HorsemanAttractorsTrigger::IsActive()
     {
         return false;
     }
+    NaxxFourHorsemen::NoteBosses(helper.GetZeliek(), helper.GetBlaumeux());
     return helper.IsAttracter(bot);
 }
 

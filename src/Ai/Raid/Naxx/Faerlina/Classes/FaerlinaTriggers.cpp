@@ -6,6 +6,7 @@
 
 #include "FaerlinaTriggers.h"
 
+#include "FaerlinaProbes.h"
 #include "FaerlinaSpellIds.h"
 #include "Playerbots.h"
 
@@ -26,6 +27,8 @@ bool FaerlinaFrenzyTrigger::IsActive()
     {
         return false;
     }
+
+    NaxxFaerlina::NoteBoss(boss);
 
     // Only relevant during the actual encounter.
     if (!bot->IsInCombat() && !boss->IsInCombat())

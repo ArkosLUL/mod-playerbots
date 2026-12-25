@@ -28,6 +28,7 @@ public:
     const float decimatedZombiePct = 10.0f;
     GluthBossHelper(PlayerbotAI* botAI) : AiObject(botAI) {}
     bool UpdateBossAI();
+    Unit* GetBoss() const { return _unit; }
     bool BeforeDecimate();
     // The Decimate cast itself is over in a second, but the zombie wave it releases only reaches the
     // off tank a good while later, so anything that has to react to the wave needs the wider window.

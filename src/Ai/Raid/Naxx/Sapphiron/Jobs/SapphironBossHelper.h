@@ -22,6 +22,7 @@ public:
     const float GENERIC_HEIGHT = 137.29f;
     SapphironBossHelper(PlayerbotAI* botAI) : AiObject(botAI) {}
     bool UpdateBossAI();
+    Unit* GetBoss() const { return _unit; }
     bool IsPhaseGround() { return _unit && !_unit->IsFlying(); }
     bool IsPhaseFlight() { return _unit && _unit->IsFlying(); }
     bool JustLanded();

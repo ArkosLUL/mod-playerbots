@@ -7,12 +7,20 @@
 #include "HeiganTriggers.h"
 
 #include "Group.h"
+#include "HeiganProbes.h"
 #include "HeiganSpellIds.h"
 #include "NaxxSpellIds.h"
 #include "Player.h"
 #include "Playerbots.h"
 
-bool HeiganMeleeTrigger::IsActive() { return helper.UpdateBossAI() && !PlayerbotAI::IsRanged(bot); }
+bool HeiganMeleeTrigger::IsActive()
+{
+    if (!helper.UpdateBossAI())
+        return false;
+
+    NaxxHeigan::NoteBoss(helper);
+    return !PlayerbotAI::IsRanged(bot);
+}
 
 bool HeiganRangedTrigger::IsActive() { return helper.UpdateBossAI() && PlayerbotAI::IsRanged(bot); }
 

@@ -12,7 +12,9 @@
 namespace NaxxSpellIds
 {
     static constexpr uint32 FaerlinaFrenzy = 28798;
+    static constexpr uint32 FaerlinaFrenzy25 = 54100;
     static constexpr uint32 FaerlinaWidowsEmbrace = 28732;
+    static constexpr uint32 FaerlinaWidowsEmbrace25 = 54097;
 }  // namespace NaxxSpellIds
 
 #endif

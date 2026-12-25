@@ -7,6 +7,7 @@
 #include "ThaddiusTriggers.h"
 
 #include "NaxxRedirectThreat.h"
+#include "ThaddiusProbes.h"
 
 bool ThaddiusRedirectThreatTrigger::IsActive()
 {
@@ -49,6 +50,7 @@ bool ThaddiusPhaseTransitionTrigger::IsActive()
     {
         return false;
     }
+    NaxxThaddius::NoteBoss(helper);
     return helper.IsPhaseTransition();
 }
 

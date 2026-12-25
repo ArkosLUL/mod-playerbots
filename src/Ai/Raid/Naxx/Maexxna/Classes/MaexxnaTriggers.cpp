@@ -7,6 +7,7 @@
 #include "MaexxnaTriggers.h"
 
 #include "Group.h"
+#include "MaexxnaProbes.h"
 #include "MaexxnaSpellIds.h"
 #include "ObjectGuid.h"
 #include "Player.h"
@@ -19,6 +20,7 @@ bool MaexxnaTrigger::IsActive()
     {
         return false;
     }
+    NaxxMaexxna::NoteBoss(boss);
     return !PlayerbotAI::IsTank(bot);
 }
 

@@ -6,12 +6,16 @@
 
 #include "GothikTriggers.h"
 
+#include "GothikProbes.h"
+
 bool GothikTrigger::IsActive()
 {
     if (!helper.UpdateBossAI())
     {
         return false;
     }
+
+    NaxxGothik::NoteBoss(helper);
 
     Unit* boss = helper.GetBoss();
     return bot->IsInCombat() || (boss && boss->IsInCombat());

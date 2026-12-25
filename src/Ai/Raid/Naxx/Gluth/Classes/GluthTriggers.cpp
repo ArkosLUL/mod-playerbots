@@ -6,13 +6,21 @@
 
 #include "GluthTriggers.h"
 
+#include "GluthProbes.h"
 #include "GluthSpellIds.h"
 #include "NaxxRedirectThreat.h"
 #include "NaxxSpellIds.h"
 #include "Playerbots.h"
 #include "SpellAuras.h"
 
-bool GluthTrigger::IsActive() { return helper.UpdateBossAI(); }
+bool GluthTrigger::IsActive()
+{
+    if (!helper.UpdateBossAI())
+        return false;
+
+    NaxxGluth::NoteBoss(helper);
+    return true;
+}
 
 bool GluthLowHealthZombieAoeTrigger::IsActive()
 {

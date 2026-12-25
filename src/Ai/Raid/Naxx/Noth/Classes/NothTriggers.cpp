@@ -6,9 +6,17 @@
 
 #include "NothTriggers.h"
 
+#include "NothProbes.h"
 #include "Playerbots.h"
 
-bool NothTrigger::IsActive() { return helper.UpdateBossAI(); }
+bool NothTrigger::IsActive()
+{
+    if (!helper.UpdateBossAI())
+        return false;
+
+    NaxxNoth::NoteBoss(helper);
+    return true;
+}
 
 bool NothCurseTrigger::IsActive()
 {

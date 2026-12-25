@@ -6,12 +6,15 @@
 
 #include "SapphironTriggers.h"
 
+#include "SapphironProbes.h"
+
 bool SapphironGroundTrigger::IsActive()
 {
     if (!helper.UpdateBossAI())
     {
         return false;
     }
+    NaxxSapphiron::NoteBoss(helper);
     return helper.IsPhaseGround();
 }
 
