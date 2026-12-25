@@ -301,15 +301,16 @@ Ulduar with hard mode triggered. Then the 10-man check, one pull per pool,
 by the same rule; a failure goes back into polish. Exceptions the user
 granted:
 
-- Anub'arak, Yogg-Saron, Algalon: 8 of 10 kills, no death limit.
+- Anub'arak, Algalon, Yogg-Saron (without a Keeper too): 8 of 10 kills, no
+  death limit.
 - Mimiron, Thorim: 8 of 10 hard-mode kills, no death limit (Thorim's hard
   mode read by `thorim.py --summary`).
 - Hodir: the Rare Cache is required at 25 and waived at 10.
 - A boss stuck short of the rule may be called "good enough" by the user.
 
-The report's done-rule column counts clean kills and its hard-mode column
-shows only the server toggle: for the kill exceptions read the trend row,
-and read hard mode from the boss reader.
+The report's done rule applies the kill exceptions (`KILLS_ARE_ENOUGH` in
+`report.py`). Its hard-mode column shows only the server toggle: read hard
+mode from the boss reader.
 
 ### Scripts
 

@@ -223,6 +223,25 @@ class DigestTest(unittest.TestCase):
                 found[0].hardmode = True
         self.assertIn("This build passes.", done_rule())
 
+    def test_done_rule_takes_a_kill_with_any_deaths_where_kills_are_enough(self):
+        after = HEAD + datetime.timedelta(minutes=30)
+        many = [died(1000 * n, "Immortal Guardian") for n in range(32)]
+        pools = [f"uld{number}" for number in range(1, 31)]
+        counted = {pool: [pull(pool, after, "kill", many)] for pool in pools}
+        for pool in ("uld1", "uld4", "uld7"):
+            counted[pool] = [pull(pool, after, "wipe", many)]
+        state = self.state(counted)
+        state.boss, state.pools = "yogg-saron", pools
+        text = self.section(self.render(state)[0], "Done rule")
+        self.assertIn("(8 of 10) are kills, however many died;", text)
+        self.assertIn("- A (10 pools): 7 of 10 kills, needs 8; not counted: uld1 wipe 32, uld4 wipe 32, "
+                      "uld7 wipe 32", text)
+        self.assertIn("- B (10 pools): 10 of 10 kills, needs 8\n", text)
+        self.assertIn("This build not yet: A.", text)
+        counted["uld7"] = [pull("uld7", after, "kill", many)]
+        self.assertIn("This build passes, if the boss reader shows hard mode triggered in each kill.",
+                      self.section(self.render(state)[0], "Done rule"))
+
     def test_done_rule_needs_every_pool_pulled_and_a_two_copy_roster_both_clean(self):
         after = HEAD + datetime.timedelta(minutes=30)
         counted = {"uld1": [pull("a1", after, "kill", [])], "uld4": [pull("a4", after, "kill", [])],

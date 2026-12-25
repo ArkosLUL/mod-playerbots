@@ -24,6 +24,7 @@ LOAD_LIMIT_MS = 400
 LOAD_REFERENCE = "one to six parallel 25-man fights read p95 about 307 ms, max under 460"
 DONE_DEATHS = 5
 DONE_SHARE = 0.8
+KILLS_ARE_ENOUGH = frozenset({"algalon", "anub-arak", "mimiron", "thorim", "yogg-saron"})
 DEATHS_IN_FULL = 8
 DEATH_LINES = 48
 MECHANICS_SHOWN = 12
@@ -320,6 +321,12 @@ def clean(facts: TraceFacts) -> bool:
     return facts.outcome == "kill" and len(facts.deaths) <= DONE_DEATHS and facts.hardmode is not False
 
 
+def meets_done_rule(boss: str, facts: TraceFacts) -> bool:
+    if boss in KILLS_ARE_ENOUGH:
+        return facts.outcome == "kill" and facts.hardmode is not False
+    return clean(facts)
+
+
 def clean_needed(pulls: int) -> int:
     return math.ceil(DONE_SHARE * pulls - 1e-9)
 
@@ -335,9 +342,12 @@ def section_done_rule(state: State, out: TextIO) -> None:
     designs = ", ".join(COMPOSITIONS)
     scope = f"every pool of each of {designs} has" if state.quota is None else \
         f"{state.quota} pools of each of {designs} have"
+    kills_enough = state.boss in KILLS_ARE_ENOUGH
+    word = "kills" if kills_enough else "clean"
+    what = "kills, however many died" if kills_enough else f"clean: a kill with at most {DONE_DEATHS} deaths"
     print(f"On one build, {scope} a valid pull and at least "
-          f"{DONE_SHARE:.0%} of each composition's pulls (8 of 10) are clean: a kill with at most {DONE_DEATHS} "
-          "deaths; an Ulduar kill counts only if the boss reader shows hard mode triggered.\n", file=out)
+          f"{DONE_SHARE:.0%} of each composition's pulls (8 of 10) are {what}; an Ulduar kill counts only if "
+          "the boss reader shows hard mode triggered.\n", file=out)
     pulls = newest_build_pulls(state)
     if not pulls:
         print("No valid pull after HEAD.", file=out)
@@ -353,9 +363,9 @@ def section_done_rule(state: State, out: TextIO) -> None:
             continue
         mine = [(pool, facts) for pool, facts in pulls if pool in pools]
         pulled = {name for name, _ in mine}
-        good = sum(1 for _, facts in mine if clean(facts))
+        good = sum(1 for _, facts in mine if meets_done_rule(state.boss, facts))
         need = clean_needed(len(mine))
-        line = f"{good} of {len(mine)} clean, needs {need}"
+        line = f"{good} of {len(mine)} {word}, needs {need}"
         if state.quota is None:
             unpulled = [pool for pool in pools if pool not in pulled]
             short = len(unpulled)
@@ -366,9 +376,9 @@ def section_done_rule(state: State, out: TextIO) -> None:
             label = f"{wanted} of {len(pools)} pools"
         if mine and good >= need and short <= 0:
             passed.append(comp)
-        bad = [(pool, facts) for pool, facts in mine if not clean(facts)]
+        bad = [(pool, facts) for pool, facts in mine if not meets_done_rule(state.boss, facts)]
         if bad:
-            line += "; not clean: " + ", ".join(
+            line += f"; {'not counted' if kills_enough else 'not clean'}: " + ", ".join(
                 f"{pool} {facts.outcome} {len(facts.deaths)}{' hard mode OFF' if facts.hardmode is False else ''}"
                 for pool, facts in bad)
         if short > 0 and state.quota is None:
@@ -379,8 +389,9 @@ def section_done_rule(state: State, out: TextIO) -> None:
     if missing:
         verdict_text = f"can't be judged here: no pool of {', '.join(missing)}"
     elif len(passed) == len(COMPOSITIONS):
-        unknown = any(clean(facts) and facts.hardmode is None for _, facts in pulls)
-        caveat = ", if the boss reader shows hard mode triggered in each clean kill" if unknown else ""
+        unknown = any(meets_done_rule(state.boss, facts) and facts.hardmode is None for _, facts in pulls)
+        each = "kill" if kills_enough else "clean kill"
+        caveat = f", if the boss reader shows hard mode triggered in each {each}" if unknown else ""
         verdict_text = "passes" + caveat
     else:
         verdict_text = "not yet: " + ", ".join(comp for comp in COMPOSITIONS if comp not in passed)
