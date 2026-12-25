@@ -95,7 +95,7 @@ public:
 
 private:
     PlayerbotAI* _botAI;
-    uint32 _atMs = 0;
+    uint32 _tick = 0;
     RazorscaleView _view;
 };
 

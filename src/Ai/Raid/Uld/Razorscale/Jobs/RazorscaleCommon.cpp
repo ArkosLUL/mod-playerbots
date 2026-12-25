@@ -7,7 +7,6 @@
 #include "RazorscaleCommon.h"
 
 #include "Playerbots.h"
-#include "Timer.h"
 
 namespace UldRazorscale
 {
@@ -37,14 +36,13 @@ bool RazorscaleBossHelper::IsFlyingPhaseFor(Unit* boss) { return boss && !IsGrou
 
 RazorscaleView& RazorscaleScan::View()
 {
-    uint32 const now = getMSTime();
-    if (!_atMs || _atMs != now)
+    if (_tick != WorldTick())
     {
         AiObjectContext* context = _botAI->GetAiObjectContext();
         Unit* boss = AI_VALUE2(Unit*, "find target", "razorscale");
         _view = RazorscaleView();
         _view.boss = boss && boss->IsAlive() ? boss : nullptr;
-        _atMs = now;
+        _tick = WorldTick();
     }
 
     return _view;

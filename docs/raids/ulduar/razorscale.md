@@ -79,10 +79,11 @@ clears `DEVOURING_FLAME_CLEAR_RADIUS` + both reaches +
 the walk takes it straight back, every tick.
 
 **The per-tick lookups go through one scan.** `RazorscaleScan` is the
-[per-bot `getMSTime()`-stamped scan](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid),
-held as a `ManualSetValue<RazorscaleScan*>` in `RaidUlduarValueContext` (`UldValueContext.h`) and
-registered in `AiObjectContext::BuildSharedValueContexts`: a value because that is the one per-bot store
-triggers, actions and multipliers can all reach. Without it the harpoons alone cost **12 GameObject
+[per-bot scan](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid), stamped with
+`WorldTick()` so that her pointer cannot go null between two reads of one bot's tick, held as a
+`ManualSetValue<RazorscaleScan*>` in `RaidUlduarValueContext` (`UldValueContext.h`) and registered in
+`AiObjectContext::BuildSharedValueContexts`: a value because that is the one per-bot store triggers,
+actions and multipliers can all reach. Without it the harpoons alone cost **12 GameObject
 sweeps of 200 yd (37 cells) per bot per tick**, and `"nearest hostile npcs"` is a 100 yd sweep plus a LOS
 ray per NPC on every read. Its `RazorscaleView` holds her, the patches and Sentinels, the add to kill,
 the nearest ready gun and whether the movers are held, each filled on first use. `boss` is
@@ -161,7 +162,7 @@ the landings and the deaths.
 ## What it costs
 
 `ViewOf` refreshes the boss, `"nearest hostile npcs"` and `"possible targets no los"` at
-most once per ms per bot, so the first reader of a pass, `razorscale avoid devouring flames`, carries
+most once per world tick per bot, so the first reader of a pass, `razorscale avoid devouring flames`, carries
 the hostile sweep (~29 µs) in its row. It is the same per-bot object on every call (a
 `ManualSetValue` nothing sets). `ReadHostiles` tests the guid's entry before `GetUnit`, safe for the reasons in
 [XT-002](xt002.md#what-it-costs), which hold for these entries too.
