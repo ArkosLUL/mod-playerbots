@@ -321,7 +321,7 @@ void YoggSaronTickAreaTaunt(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     bool const underLine = yogg && yogg->IsAlive() && yogg->GetHealthPct() < ULDUAR_YOGG_SARON_SAVE_LINE_PCT;
     for (Player* member : members)
         if (auto const pile = piles.onTank.find(member->GetGUID()); pile != piles.onTank.end())
-            Judge(moment, {member->GetHealthPct(), pile->second, YoggSaronTankCoverMs(member), underLine});
+            Judge(moment, {member->GetHealthPct(), pile->second, YoggSaronTankCutMs(member), underLine});
 
     Judge(moment, {0.0f, piles.loose, 0, underLine});
 

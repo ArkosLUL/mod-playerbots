@@ -139,6 +139,19 @@ class Survival(unittest.TestCase):
         self.assertEqual(ys.brain_losses([5, 25, 35], rows, 45), [24.0, 21.0, 24.5])
         self.assertEqual(ys.brain_losses([5, 25], [], 45), [])
 
+    def test_heroism_in_the_third_trip(self):
+        rows = [[when, 1, 0.0, 0.0, 0.0, 0.0, hp, 0.0, 0, 0]
+                for when, hp in ((10000, 100.0), (20000, 76.0), (30000, 55.0), (40000, 31.0), (50000, 29.0))]
+        self.assertEqual(ys.brain_lust([5000, 25000, 35000], rows, [38000], 45000),
+                         {"hp": 55.0, "cast": 3.0, "lost": 24.0, "fourth": False})
+        self.assertEqual(ys.brain_lust([5000, 25000, 35000, 45000], rows, [48000], 55000),
+                         {"hp": 55.0, "cast": None, "lost": 24.0, "fourth": True})
+        self.assertIsNone(ys.brain_lust([5000, 25000], rows, [], 45000))
+        lines = "\n".join(ys.survival_lines([{**self.read(yogg_pull(phase(0, 1), phase(30000, 2))),
+                                              "lust": ys.brain_lust([5000, 25000, 35000], rows, [38000], 45000)}]))
+        self.assertIn("Heroism in the third trip: 1 of the 1 pulls", lines)
+        self.assertIn("the trip took 24% (n 1) with it, - without, and 0 needed a fourth", lines)
+
     def test_guardians_that_turn_from_a_tank_onto_a_raider(self):
         def own(*victims: int) -> list[list]:
             return [[when, GUARDIAN, 0.0, 0.0, 0.0, 0.0, 95.0, 0.0, victim, 0]

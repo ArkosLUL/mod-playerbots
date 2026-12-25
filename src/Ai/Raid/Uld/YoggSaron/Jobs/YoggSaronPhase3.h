@@ -55,6 +55,7 @@ bool YoggSaronOutsideGaze(Player* bot, Unit* yogg, Unit* target);
 
 bool YoggSaronPhase3LustWanted(PlayerbotAI* botAI);
 bool YoggSaronPhase3LustReady(PlayerbotAI* botAI);
+bool YoggSaronBrainLustReady(PlayerbotAI* botAI);
 }
 
 #endif

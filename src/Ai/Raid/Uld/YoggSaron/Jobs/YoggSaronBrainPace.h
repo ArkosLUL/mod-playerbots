@@ -15,6 +15,9 @@ inline constexpr float GOAL_PCT = 30.0f;
 inline constexpr float DEFAULT_PCT_PER_MS = 0.0006f;
 inline constexpr unsigned MEASURE_MS = 3000;
 inline constexpr unsigned RESTART_MS = 1000;
+inline constexpr unsigned LUST_TRIP = 3;
+inline constexpr float LUST_OVER_PCT = 53.0f;
+inline constexpr unsigned LUST_MIN_LEFT_MS = 15000;
 
 inline float PctPerMs(float lostPct, unsigned elapsedMs)
 {
@@ -30,6 +33,13 @@ inline bool FinishDue(float healthPct, float pctPerMs, unsigned leftMs, unsigned
 {
     return leftMs <= std::max(floorMs, exitLeadMs + RESTART_MS + FinishMs(healthPct, pctPerMs));
 }
+
+inline bool LustOnBrain(unsigned trip, float healthPct, unsigned keepers)
+{
+    return trip == LUST_TRIP && !keepers && healthPct > LUST_OVER_PCT;
+}
+
+inline bool LustWorth(unsigned leftMs, unsigned exitLeadMs) { return leftMs >= exitLeadMs + LUST_MIN_LEFT_MS; }
 }
 
 #endif

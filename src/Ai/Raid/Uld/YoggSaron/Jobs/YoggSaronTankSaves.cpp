@@ -56,15 +56,16 @@ struct TankButton
     char const* name;
     uint32 spellId;
     uint32 auraId;
+    bool cutsDamage;
 };
 
 constexpr TankButton TANK_BUTTONS[] = {
-    {CLASS_DRUID, "survival instincts", 61336, 61336},
-    {CLASS_DRUID, "frenzied regeneration", 22842, 22842},
-    {CLASS_WARRIOR, "shield wall", 871, 871},
-    {CLASS_WARRIOR, "last stand", 12975, SPELL_LAST_STAND_AURA},
-    {CLASS_PALADIN, "divine protection", SPELL_DIVINE_PROTECTION, SPELL_DIVINE_PROTECTION},
-    {CLASS_DEATH_KNIGHT, "icebound fortitude", 48792, 48792},
+    {CLASS_DRUID, "survival instincts", 61336, 61336, false},
+    {CLASS_DRUID, "frenzied regeneration", 22842, 22842, false},
+    {CLASS_WARRIOR, "shield wall", 871, 871, true},
+    {CLASS_WARRIOR, "last stand", 12975, SPELL_LAST_STAND_AURA, false},
+    {CLASS_PALADIN, "divine protection", SPELL_DIVINE_PROTECTION, SPELL_DIVINE_PROTECTION, true},
+    {CLASS_DEATH_KNIGHT, "icebound fortitude", 48792, 48792, true},
 };
 
 struct RaidSave
@@ -317,7 +318,15 @@ int32 ManaCost(Player* caster, uint32 spellId)
 }
 }
 
-unsigned YoggSaronTankCoverMs(Player* tank) { return std::max(OwnButtonMs(tank), RaidSaveMs(tank)); }
+unsigned YoggSaronTankCutMs(Player* tank)
+{
+    unsigned left = RaidSaveMs(tank);
+    for (TankButton const& row : TANK_BUTTONS)
+        if (row.cutsDamage)
+            left = std::max(left, LeftMs(tank, row.auraId));
+
+    return left;
+}
 
 void YoggSaronTickTankSaves(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {

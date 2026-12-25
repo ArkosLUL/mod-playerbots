@@ -402,6 +402,15 @@ public:
     bool IsActive() override;
 };
 
+class YoggSaronBrainLustTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron brain lust trigger";
+
+    YoggSaronBrainLustTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class YoggSaronPhase3YoggDotTrigger : public YoggSaronTrigger
 {
 public:

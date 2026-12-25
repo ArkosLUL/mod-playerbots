@@ -264,6 +264,7 @@ float YoggSaronMovementGuardMultiplier::SetBehindGuard()
     Position const& middle = ULDUAR_YOGG_SARON_MIDDLE;
 
     bool intoRing = false;
+    bool pastLeash = false;
     for (float const side : {1.0f, -1.0f})
     {
         float const angle = Position::NormalizeOrientation(target->GetOrientation() + side * SET_BEHIND_SPOT_ANGLE);
@@ -272,13 +273,15 @@ float YoggSaronMovementGuardMultiplier::SetBehindGuard()
 
         intoRing = intoRing || middle.GetExactDist2d(x, y) < ULDUAR_YOGG_SARON_BODY_KNOCKBACK_CLEAR_RADIUS ||
                    !YoggSaronRouteClearOfBody(bot, x, y);
+        pastLeash = pastLeash || middle.GetExactDist2d(x, y) - bot->GetCombatReach() > ULDUAR_YOGG_SARON_P1_PILE_LEASH;
     }
 
-    if (!intoRing)
+    bool const leashed = pastLeash && !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot);
+    if (!intoRing && !leashed)
         return 1.0f;
 
     uint32 const phase = YoggSaronPhase(botAI);
-    return phase == 2 || phase == 3 ? 0.0f : 1.0f;
+    return (phase == 1 && leashed) || ((phase == 2 || phase == 3) && intoRing) ? 0.0f : 1.0f;
 }
 
 float YoggSaronMovementGuardMultiplier::GetValue(Action* action)

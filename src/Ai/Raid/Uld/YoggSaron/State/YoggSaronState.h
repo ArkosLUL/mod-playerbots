@@ -74,6 +74,7 @@ struct YoggSaronEncounterState
     uint32 lastWaveMs = 0;
     uint32 nextWaveMs = 0;
     uint32 waveOrdinal = 0;
+    bool brainLust = false;
     uint32 slotWave = 0;
     bool slotPortalsUp = false;
 

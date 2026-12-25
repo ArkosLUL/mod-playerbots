@@ -215,6 +215,8 @@ is the only way a bot closes on anything:
 - inside the ring in phases 2 and 3, at exactly the radius the spacing trigger fires at: a wider band leaves a ring
   where neither moves anybody;
 - `set behind` whose spot or line touches the ring; a melee bot's reach onto a live, unstunned Crusher;
+- in phase 1 a melee dealer's `set behind` whose spot is past `…_P1_PILE_LEASH`: the leash walked it back, 234 times
+  a pull;
 - **nothing under z 300**, which is load-bearing: the brain room's middle is 2.3 yd from the platform's in 2D.
 
 **A reach veto needs a mover in its place** ([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)):
@@ -931,9 +933,13 @@ then, and 64486 stacks per caster.
   then under 85%. Only the strongest cut counts.
 - **A warlock gets its demon back in phase 3** (`yogg-saron warlock pet`): pets are summoned only out of combat. **A pet
   summoned in combat comes without autocast**, so `yogg-saron pet autocast` turns on a damaging spell, never a taunt.
-- **`yogg-saron phase 3 lust` casts once Yogg is under 12%. User call**: cast at +4-31 s it ran out ~80 s before the
-  crossing with the ranged on tentacles. Kills rose 19 → 25 of 60. The stock path wants a boss target, so
-  `UlduarBurstWindowMultiplier`'s Yogg branch holds lust all fight and the node owns it.
+- **With no Keeper, Heroism goes on the Brain when it is still over 53% as the third trip's portals open. User call**
+  (`yogg-saron brain lust`, `YoggSaronBrainPace`, native test): from the shaman on the brain team, once the Brain is
+  its target and the team has 15 s left on it. Such a pull mostly needs a fourth trip, and those kill 10 of 25 against
+  30 of 32 with three. Whoever stood over 100 yd off keeps the next one.
+- **Otherwise `yogg-saron phase 3 lust` casts once Yogg is under 12%. User call**: cast at +4-31 s it ran out
+  ~80 s before the crossing with the ranged on tentacles. Kills rose 19 → 25 of 60. The stock path wants a boss target,
+  so `UlduarBurstWindowMultiplier`'s Yogg branch holds lust all fight and the node owns it.
 - **Phase 2 burst goes only while the bot's target is the Brain** (same branch); **phase 3 burst goes on the adds**
   (`burstAdds`): the shared gate holds it off a non-boss target and no ranged bot cast one in three phase 3s.
 - **Army of the Dead is kept for the last seconds. User call** (`YoggSaronElectArmy`; `YoggSaronArmyTurn`, native
@@ -970,9 +976,12 @@ low-health rule is in time.
 `YoggSaronShoutTurn`, native test). A taunted creature keeps an immune victim, so for the shout's 6 s every swing lands
 on a 10 s protection. The protection's pacify stops neither cast; Deafening Roar's silence stops both.
 
-- **When**: a tank under 25% with 500 pile weight, or under 13% of Yogg 600 with 4 s or less of cover left; from 450 the
-  pair is picked and the taunter walks to `…_AREA_TAUNT_SPOT`. **Never while a beacon's mark is up or dragged**: the
-  shout would take it off its dragger and heal the pile.
+- **When**: a tank under 25% with 500 pile weight, or under 13% of Yogg 600 with 4 s or less left of a button or
+  save that cuts damage; from 450 the pair is picked and the taunter walks to `…_AREA_TAUNT_SPOT`. **Last Stand,
+  Survival Instincts and Frenzied Regeneration only add health, so they don't hold it back**: under 13% with 600 on
+  him a tank died within 8 s in 4 of 12 such moments with one of them running, 11 of 93 with nothing, none of 26 under
+  Shield Wall, Icebound Fortitude, Divine Protection or Pain Suppression. **Never while a
+  beacon's mark is up or dragged**: the shout would take it off its dragger and heal the pile.
 - **The shout is cast without `CanCastSpell`**, which
   [always refuses it](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all).
 - **Who**: a bot warrior or druid, no tank or healer, free of Forbearance; a bot paladin in 30 yd, a tank or healer
@@ -981,6 +990,8 @@ on a 10 s protection. The protection's pacify stops neither cast; Deafening Roar
   protection `CanCastSpell` refuses him bear form and Enrage. A bot's protection is dropped with its shout.
 - Meanwhile bot tanks don't taunt or hit those Guardians, dealers' threat is measured against the tank they go back to,
   and the tank counts as covered for the saves. The heals below read victims, so they expect no hit.
+- **Rejected: 700 on a bare tank before 13% too**: of 22 such moments one ended in his death within 8 s, and the
+  shouts are then missing at the end.
 - In a replay of 50 pulls each keeps 19 hits and 133k off a tank. Tanks walking off 30-40 yd meanwhile: not built.
 
 ### Heals ahead of the Guardians' hits
@@ -1078,20 +1089,21 @@ damage on Yogg is its roster's (no beast mastery hunter, no cat).
 comes back and nothing stands in for a Keeper's passive, so no rule here may need one. Baselines (`--survival` and
 `--ahead`, both `--window`):
 
-| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | None, 30 on `9e5afc2f4` |
-|---|---|---|---|
-| Kills | 46 | 24 | 13 |
-| Skull hits walking / standing | 142 / 41 | 63 / 40 | 67 / 39 |
-| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 73, 34 |
-| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.43 / 0.84 |
-| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 7.0, 1.23 |
-| First tank death | +181 s | +193 s, in 10 | +201 s, in 22 |
-| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +158, 48 s |
-| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | 12 |
-| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | 50% |
+| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | Freya, 30 on `476b865af` | None, 30 on `9e5afc2f4` | None, 57 on `476b865af` |
+|---|---|---|---|---|---|
+| Kills | 46 | 24 | 29 | 13 | 40 |
+| Skull hits walking / standing | 142 / 41 | 63 / 40 | 51 / 35 | 67 / 39 | 64 / 35 |
+| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 100, 52 | 73, 34 | 74, 38 |
+| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.67 / 0.97 | 0.43 / 0.84 | 0.51 / 0.88 |
+| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 1.9, 0.07 | 7.0, 1.23 | 2.2, 0.18 |
+| Area taunts | 0 | 0 | 0.97 | 0 | 1.70 |
+| First tank death | +181 s | +193 s, in 10 | none | +201 s, in 22 | +177 s, in 24 |
+| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +130, 41 s | +158, 48 s | +147, 46 s |
+| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | - | 12 | - |
+| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | - | 50% | - |
 
 The first column is before the sideways walks, early turns, places beside Yogg, area taunts and heals ahead; the area
-taunts never fired in the other two.
+taunts first fired on `476b865af`. Of its 57 pulls with no Keeper a server freeze voided 27 for the kill count.
 
 **Tried and dropped**: a tank or the pets holding a leftover Crusher (Crush ~20k every 0.6-1.8 s); a longer portal
 spread lead and the farthest cluster first in Icecrown (simulated); a 10 s nova gap in the handover (a quarter of its
@@ -1128,9 +1140,9 @@ recorder dropped it, not proof the thing never happened.
 | Phase and pull | `phase`, `engaged`, `handover` (`clearing` a tank / `away` / `lead` / `holding` / `clear`), `leftover`, `rebirthform`, `tankrez` |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash`, `p1pull`, `p1focus`, `p1taunt` (`counts` / `beyond`: whether the death would still count for Sara), `p1leave`, `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold`, `humancall` |
 | Platform | `knockback`, `crush`, `deathray`, `castcut`, `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal`, `levelwalk`, `detour`, `stunned`, `petguard`, `judgement`, `powerbreak`, `walk`, `walkstep` |
-| Portals, Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink`, `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
+| Portals, Sanity | `wave`, `brainlust` (`brain` / `burn`: where Heroism goes, one a wave), `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink`, `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room` (what the bot read), `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread`, `share`, `reprisal`, `reprisalwait`, `reprisalheal`, `regroup`, `skull`, `skullturn`, `skullwalk`, `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash`, `nitro`, `exit`, `exitcancel` |
-| Phase 3 | `station`, `gaze`, `earlyturn`, `burn`, `meleeburn`, `areaduty`, `areacover`, `arearefused` (the spell the core turned down), `areataunt`, `army`, `armyturn`, `p3area`, `p3reach`, `p3dot`, `p3pile`, `ahead`, `spike`, `lust`, `lustready`, `mortalstrike`, `healcut`, `kicknudge`, `markkick`, `roar`, `warlockpet`, `petautocast`, `healerengine` |
+| Phase 3 | `station`, `gaze`, `earlyturn`, `burn`, `meleeburn`, `areaduty`, `areacover`, `arearefused` (the spell the core turned down), `areataunt`, `army`, `armyturn`, `p3area`, `p3reach`, `p3dot`, `p3pile`, `ahead`, `spike`, `lust`, `lustready` (`burn` / `brain`), `mortalstrike`, `healcut`, `kicknudge`, `markkick`, `roar`, `warlockpet`, `petautocast`, `healerengine` |
 | Phase 3 tanks | `tankhold` (what guardian control did), `flip` (on the raider a Guardian turned to: its guid, the tank's threat, the raider's, ms held), `pilespot`, `pileface` (covered before, after), `tankswap`, `swapdefer`, `tankshed`, `saveturn`, `tanksave`, `raidsave`, `tankloh`, `vigilance` |
 | Beacon | `beacondrag` (`claim` / `reach` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot`, `beaconstage`, `beaconbear`, `dragcover` (cover, mark health), `dragdef`, `dragext` |
 

@@ -25,6 +25,8 @@ namespace
 using YoggSaronBrainPace::DEFAULT_PCT_PER_MS;
 using YoggSaronBrainPace::FinishDue;
 using YoggSaronBrainPace::FinishMs;
+using YoggSaronBrainPace::LustOnBrain;
+using YoggSaronBrainPace::LustWorth;
 using YoggSaronBrainPace::PctPerMs;
 
 constexpr unsigned LEAD_MS = 5500;
@@ -70,6 +72,22 @@ void ASlowRaidStartsEarlier()
     CHECK(FinishDue(32.0f, 0.0005f, 10400, LEAD_MS, FLOOR_MS));
     CHECK(!FinishDue(32.0f, 0.001f, 10400, LEAD_MS, FLOOR_MS));
 }
+
+void HeroismGoesOnABrainThatIsBehind()
+{
+    CHECK(LustOnBrain(3, 53.1f, 0));
+    CHECK(!LustOnBrain(3, 53.0f, 0));
+    CHECK(!LustOnBrain(2, 75.0f, 0));
+    CHECK(!LustOnBrain(4, 60.0f, 0));
+    CHECK(!LustOnBrain(3, 60.0f, 1));
+}
+
+void ALateTripKeepsHeroism()
+{
+    CHECK(LustWorth(20500, LEAD_MS));
+    CHECK(!LustWorth(20499, LEAD_MS));
+    CHECK(!LustWorth(0, LEAD_MS));
+}
 }
 
 int main()
@@ -80,6 +98,8 @@ int main()
     AnEarlyRaidHolds();
     TheOldLineIsTheLatestStart();
     ASlowRaidStartsEarlier();
+    HeroismGoesOnABrainThatIsBehind();
+    ALateTripKeepsHeroism();
     std::puts("yogg_brain_pace_test: ok");
     return 0;
 }
