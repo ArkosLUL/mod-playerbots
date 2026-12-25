@@ -628,7 +628,7 @@ target: Misdirection is three shots, and the off-tank pulling a whelp off a heal
 From the last drake's death (struck by the tick, `sartharion.drakesgone`; from the pull
 with none called, never while one circles) **every damage dealer stays on Sartharion, under 10% too; a ranged
 takes only the nearest Lava Blaze in its spell range that has been on a healer or a ranged for 2 s** (user's
-choice; `LooseBlazeFor`, `LOOSE_BLAZE_MS`, stamped by the tracker bot's `UpdateLooseBlazes`), at both sizes. He
+choice; `LooseBlazeFor`, `LOOSE_BLAZE_MS`, stamped by the tracker bot's `UpdateLooseBlazes`, not from the realm, where it sees none), at both sizes. He
 is at 70% then at 25.
 
 - **Why not blazes first for all**: a blaze was nearly always up, so melee were on him and in reach 13-17%
