@@ -239,8 +239,11 @@ due in a hold; his strategy has no potion rule, so potions follow the bots'
 own. The abomination still slows clouds, spits on no ooze (303) and refills
 from slimes. An add that cannot be killed stops counting at 60 s, an
 experiment 10 s overdue too; the energy hold still ends at 45 s. Within 0.6%
-only a live add or a cast stops him. A hold leaks 1.0-1.3% in 10 s, so a long
-one can still drift over: that is what the back-out counts.
+only a live add or a cast stops him. With a cast every 35-40 s holds chain, so
+from 120 s after the gate began only a cast under 8.5 s old holds him (added
+in review; Estimate: from 84% a median 86 s, over two or three casts). A hold
+leaks 1.0-1.3% in 10 s, so a long one can still drift over: that is what the
+back-out counts.
 
 **Changes 2 and 3 meet:** nobody waits for a victim. Bots fight from the
 place; when the ooze picks a victim elsewhere, those who can be there before
@@ -271,7 +274,7 @@ in the first 10 s back after 35% (2.8), 25H clean 14+ of 30.
 
 **Lane numbers:** place 14 and 9 yd, sharers 9 and 8 yd from the victim,
 melee arc 75 and 85 degrees, carrier 10 yd, hold point 10 yd from the ooze
-(15), push 2 s of slack, 1.5 once begun.
+(15), push 2 s of slack, 1.5 once begun, the whole hold 120 s.
 
 **Risks taken:** from the place's far side a cloud at its spawn (35 yd) is out
 of reach until it moves; 376's 12 yd may still miss, since he stays where he

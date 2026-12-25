@@ -530,7 +530,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     }
 
     if (!target)
-        return LeavePuddles(*st, abo, plan);
+        return LeavePuddles(*st, abo, plan) || IsPpAbomBarred(botAI, abo->GetVictim());
 
     Position const here = abo->GetPosition();
     bool const inReach = abo->IsWithinMeleeRange(target);

@@ -39,6 +39,7 @@ constexpr uint32 BOSS_LOSS_MIN_MS = 5000;
 constexpr float TRANSITION_PHASE1_PCT = 80.0f;
 constexpr float TRANSITION_PHASE2_PCT = 35.0f;
 constexpr uint32 GATE_ENERGY_CAP_MS = 45000;
+constexpr uint32 GATE_HOLD_CAP_MS = 120000;
 constexpr uint32 GATE_ADD_CAP_MS = 60000;
 constexpr uint32 GATE_DRIVER_ENERGY = 90;
 constexpr uint32 EXPERIMENT_LANDS_MS = 8500;
@@ -116,12 +117,12 @@ bool ExperimentRunning(PpState const& st, uint32 now)
            std::any_of(st.clouds.begin(), st.clouds.end(), holds);
 }
 
-bool ExperimentAhead(PpState const& st, uint32 now)
+bool ExperimentAhead(PpState const& st, uint32 now, bool capped)
 {
     if (st.experimentMs && getMSTimeDiff(st.experimentMs, now) < EXPERIMENT_LANDS_MS)
         return true;
 
-    if (st.gate.Get() == PpGate::Push && PctToCrossing(st) <= PUSH_COMMIT_PCT)
+    if (capped || (st.gate.Get() == PpGate::Push && PctToCrossing(st) <= PUSH_COMMIT_PCT))
         return false;
 
     int32 const untilDue = static_cast<int32>(NextExperimentMs(st) - now);
@@ -255,9 +256,10 @@ void UpdateGateState(PpState& st, bool heroic, uint32 now)
         return;
     }
 
-    if (ExperimentRunning(st, now))
+    bool const capped = getMSTimeDiff(st.gateSinceMs, now) >= GATE_HOLD_CAP_MS;
+    if (!capped && ExperimentRunning(st, now))
         st.gate = PpGate::HoldAdd;
-    else if (ExperimentAhead(st, now))
+    else if (ExperimentAhead(st, now, capped))
         st.gate = PpGate::HoldExperiment;
     else if (getMSTimeDiff(st.gateSinceMs, now) < GATE_ENERGY_CAP_MS && DriverSaving(st, heroic))
         st.gate = PpGate::HoldEnergy;
