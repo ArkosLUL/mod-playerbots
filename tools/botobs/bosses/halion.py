@@ -764,7 +764,7 @@ def show_cheats(trace: Trace) -> None:
 
 
 SECTIONS = (
-    ("clock", "damage per phase and realm, adds' share, time lost at 75% and 50%", show_clock),
+    ("clock", "damage per phase and realm, adds' share, time lost at the two changes", show_clock),
     ("phases", "physical realm, twilight realm, both at once", show_phases),
     ("tanks", "who held each dragon, swing sizes, lowest health, cooldowns", show_tanks),
     ("meteors", "each marker: on whom, whom it hit, whom the flames burned", show_meteors),

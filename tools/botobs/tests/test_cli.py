@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import importlib
 import io
 import pathlib
 import sys
@@ -37,6 +38,22 @@ class RunSectionsTest(unittest.TestCase):
 
     def test_a_single_section(self):
         self.assertEqual(self.run_reader("--deaths"), "BANNER\n\nDEATHS\n")
+
+
+class BossReaderHelpTest(unittest.TestCase):
+    def test_every_reader_explains_every_flag(self):
+        readers = [path.stem for path in sorted((BOTOBS / "bosses").glob("*.py")) if "run_sections(" in path.read_text("utf-8")]
+        self.assertGreater(len(readers), 40)
+        for name in readers:
+            with self.subTest(name):
+                reader = importlib.import_module(f"bosses.{name}")
+                out = io.StringIO()
+                with mock.patch.object(sys, "argv", [name, "--help"]), contextlib.redirect_stdout(out), \
+                        self.assertRaises(SystemExit) as stop:
+                    reader.main()
+                self.assertEqual(stop.exception.code, 0)
+                bare = [flag for flag, text, _ in getattr(reader, "SECTIONS", ()) if len(text.split()) < 2]
+                self.assertEqual(bare, [])
 
 
 if __name__ == "__main__":
