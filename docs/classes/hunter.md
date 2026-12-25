@@ -34,7 +34,7 @@ order for Explosive Trap (shares Black Arrow's 30 s category, so Black Arrow is 
 - **`maintenance` keeps an unslotted pet.** A pet whose corpse despawned or fell out of range sits in
   `UnslottedPets`, not `CurrentPet`; `InitPet` once tamed a random creature over it, and
   `SavePetToDB(PET_SAVE_AS_CURRENT)` deleted the old one. `pet dead` is true whenever no pet is out
-  but a current or unslotted `character_pet` row exists, so the bot revives or calls it.
+  but `PetStable` holds a current or unslotted one, so the bot revives or calls it.
 - **`InitPet` replaces a pet the bot can't summon.** An exotic pet fails `Pet::LoadPetFromDB` once
   the active spec lacks Beast Mastery (53270), so Revive Pet lands with no pet and `pet dead`
   recasts it all fight. `InitPet` stables it in a free slot, on a player's account opening one
