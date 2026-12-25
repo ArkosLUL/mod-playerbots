@@ -16,8 +16,8 @@ The user gave the go for "What the go covers" on 2026-12-25. Workflow scripts an
 |---|---|
 | 1 Obsidian Sanctum | done: every limit met in window 225, its plan is closed |
 | 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
-| 6 timing before | the first run is void: pmon made every map thread wait for one lock. It runs again, into `rebuild-before-2/`, on the first build with the pmon fix; no rewritten boss merges before |
-| Lane 1, Hodir and XT-002 | rewritten and reviewed on `rr/hodir-xt002`: 2,785 lines of code became 1,905 and 2,332 became 1,522. Merges after the timing run |
+| 6 timing before | done in `rebuild-before-2/`: 160 pulls on mod-playerbots `b41aa01fd`, core `cf27b0149`, mod-dungeon-clear `d660699`. The run in `rebuild-before/` is void, its pmon made every map thread wait for one lock |
+| Lane 1, Hodir and XT-002 | merged (`65135a6dc`): 2,785 lines of code became 1,905 and 2,332 became 1,522. Its 60 pulls are in window 227 (`rebuild-pulls-1.json`) |
 | Lanes 2 to 5 | run since 2026-12-25 19:25, on branches from `rr/hodir-xt002` |
 | Lanes 7, 9 and 10 | run since 20:25, on branches from `Custom` with `rr/hodir-xt002` merged in, so they merge after lane 1. References for Freya and Anub'arak: `build-toc-wt/perf/_pmon/rebuild-refs/` |
 | Lanes 6 and 8 | wait for `raid-pre-pull` |
@@ -65,7 +65,8 @@ no lane is much smaller than the Obsidian Sanctum was (8,797 lines, one agent). 
 | later | Thorim, Algalon, Yogg-Saron | 42,330 | the progression loop closes them |
 
 **Four lanes at a time**, seven since 2026-12-25 evening (user). While `build-toc-wt/rr-hold` exists, no lane starts a
-compile check: create it for a timing run, remove it after.
+compile check: create it for a timing run, remove it after. The folder `build-toc-wt/rr-one-check` makes the lanes' checks
+run one after another (`pb-syntax-check.sh`): seven at once froze the server at 2026-12-25 21:34.
 
 Branch `raid-pre-pull` calls `GetBeastsTankRoster`, `GetAnubarakPrepullTanks`, `GetToCStagedArrival`,
 `GetToCStagingBoss` and the Twin Val'kyr target and tank getters: lanes 6, 7 and 10 keep those names.
@@ -104,6 +105,20 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
 - Median kill time at most 3% over the reference, on the same item level.
 - Every row that ran in the reference pulls still runs (`postmortem.py --coverage`).
 - The raid's share of bot time does not rise between the two timing windows.
+
+The old code in the timing pulls, 10 a boss, on the rosters and item levels the new code meets
+(`python -I build-toc-wt/perf/_pmon/pull_table.py <reports folder>`):
+
+| Boss | Kills | Median | Boss | Kills | Median |
+|---|---|---|---|---|---|
+| Hodir | 10 | 2:46 | Assembly of Iron, hard | 10 | 4:13 |
+| XT-002, hard | 9 | 7:09 | Mimiron, hard | 10 | 8:48 |
+| Auriaya | 10 | 3:15 | Freya | 9 | 5:32 |
+| Razorscale | 10 | 6:21 | Lord Jaraxxus | 10 | 4:37 |
+| Ignis | 10 | 2:41 | Twin Val'kyr | 10 | 3:42 |
+| Kologarn | 10 | 2:19 | Northrend Beasts | 10 | 7:24 |
+| General Vezax, hard | 10 | 5:08 | Faction Champions | 10 | 5:34 |
+| Flame Leviathan | 10 | 4:34 | Anub'arak | 10 | 7:13 |
 
 The Ulduar and ToC rosters go back to item levels 14 and 15 before these pulls, as the progression loop already plans: they
 stand higher now, which would hide a loss.
