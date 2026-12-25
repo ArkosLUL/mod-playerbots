@@ -15,16 +15,15 @@ from typing import Callable, TextIO
 
 import dc
 from pools import COMPOSITIONS, PullRow, by_design, composition, short_designs
-from pulls import BOTOBS, DIFF_IDS, TraceFacts, boss_reader, vetoes_inside
+from pulls import BOTOBS, DIFF_IDS, DONE_DEATHS, TraceFacts, boss_reader, vetoes_inside
+from score import (DONE_SHARE, KILLS_ARE_ENOUGH, cell, clean, clean_needed, headline_of, meets_done_rule, minutes,
+                   newest_build, render_scoreboard)
 
 Run = Callable[..., subprocess.CompletedProcess]
 
 VETO_ROWS_SHOWN = 10
 LOAD_LIMIT_MS = 400
 LOAD_REFERENCE = "one to six parallel 25-man fights read p95 about 307 ms, max under 460"
-DONE_DEATHS = 5
-DONE_SHARE = 0.8
-KILLS_ARE_ENOUGH = frozenset({"algalon", "anub-arak", "mimiron", "thorim", "yogg-saron"})
 DEATHS_IN_FULL = 8
 DEATH_LINES = 48
 MECHANICS_SHOWN = 12
@@ -65,6 +64,7 @@ class JobLine:
     pools: list[tuple[str, int, int]]
     skipped: list[tuple[str, str]] = field(default_factory=list)
     quota: int | None = None
+    score: str = ""
 
 
 @dataclass
@@ -78,13 +78,6 @@ class WindowState:
     stopped: str | None = None
     most_in_flight: int = 0
     traces: list[TraceFacts] = field(default_factory=list)
-
-
-def minutes(ms: int | None) -> str:
-    if ms is None:
-        return "-"
-    seconds = max(0, int(ms)) // 1000
-    return f"{seconds // 60}:{seconds % 60:02d}"
 
 
 def verdict(row: PullRow, diff: str, head_time: datetime.datetime) -> str:
@@ -318,24 +311,23 @@ def section_digest_pulls(rows: list[PullRow], state: State, out: TextIO) -> None
             print(f"\n- pull {index} doesn't count: {text}", file=out)
 
 
-def clean(facts: TraceFacts) -> bool:
-    return facts.outcome == "kill" and len(facts.deaths) <= DONE_DEATHS and facts.hardmode is not False
-
-
-def meets_done_rule(boss: str, facts: TraceFacts) -> bool:
-    if boss in KILLS_ARE_ENOUGH:
-        return facts.outcome == "kill" and facts.hardmode is not False
-    return clean(facts)
-
-
-def clean_needed(pulls: int) -> int:
-    return math.ceil(DONE_SHARE * pulls - 1e-9)
-
-
 def newest_build_pulls(state: State) -> list[tuple[str, TraceFacts]]:
-    pulls = [(pool, facts) for pool in state.pools for facts in counted_of(state, pool) if facts.built]
-    newest = max((facts.built for _, facts in pulls), default=None)
-    return [(pool, facts) for pool, facts in pulls if facts.built == newest]
+    return newest_build([(pool, facts) for pool in state.pools for facts in counted_of(state, pool)])
+
+
+def score_line(state: State) -> str:
+    return headline_of(state.boss, newest_build_pulls(state))
+
+
+def section_scoreboard(state: State, out: TextIO) -> None:
+    pulls = newest_build_pulls(state)
+    counted = {facts.path for _, facts in pulls}
+    render_scoreboard(state.boss, state.diff, pulls, out,
+                      [(pool, facts) for pool, facts in state.history if facts.path not in counted])
+    reader = boss_reader(state.boss)
+    if reader and "\ndef show_guide(" in reader.read_text(encoding="utf-8"):
+        print("\nWhat each failed guide check cost: `python tools/raidtest/checks.py <this report>`, once the "
+              "window has ended.", file=out)
 
 
 def section_done_rule(state: State, out: TextIO) -> None:
@@ -571,6 +563,7 @@ def fewest_and_most_deaths(pulls: list[tuple[str, TraceFacts]]) -> list[tuple[st
 
 def render_digest(state: State, run: Run, out: TextIO) -> None:
     rows = state.rows
+    section_scoreboard(state, out)
     section_digest_pulls(rows, state, out)
     section_done_rule(state, out)
     section_progress(state, out)
@@ -604,10 +597,6 @@ def render(state: State, run: Run = subprocess.run, out: TextIO = sys.stdout, fu
     section_silent(state, run, out)
 
 
-def cell(text: str) -> str:
-    return text.replace("|", "/").replace("\n", " ")
-
-
 def render_window_header(window: WindowState, out: TextIO = sys.stdout) -> None:
     print("# Raid test window\n", file=out)
     stamp = f" committed {window.build_time.astimezone().strftime('%Y-%m-%d %H:%M')}" if window.build_time else ""
@@ -620,14 +609,15 @@ def render_window_header(window: WindowState, out: TextIO = sys.stdout) -> None:
         print(f"\n**Stopped:** {window.stopped}", file=out)
     for note in window.notes:
         print(f"\n{note}", file=out)
-    print("\n| job | label | boss | diff | head | verdict | valid/pulled per pool | skipped pools |", file=out)
-    print("|---|---|---|---|---|---|---|---|", file=out)
+    print("\n| job | label | boss | diff | head | verdict | valid/pulled per pool | skipped pools | score |", file=out)
+    print("|---|---|---|---|---|---|---|---|---|", file=out)
     for job in window.jobs:
         pools = ", ".join(f"{pool} {valid}/{pulled}" for pool, valid, pulled in job.pools)
         skipped = "; ".join(f"{pool}: {why}" for pool, why in job.skipped) or "-"
         print(f"| {job.number} | {cell(job.label) or '-'} | {job.boss} | {job.diff} | `{job.head}` "
-              f"| {cell(job.verdict)} | {pools} | {cell(skipped)} |", file=out)
-    print("\nValid: the pool's valid pulls built after the job's head. Pulled: the pool's pulls in this window. "
+              f"| {cell(job.verdict)} | {pools} | {cell(skipped)} | {cell(job.score) or '-'} |", file=out)
+    print("\nScore: the newest build's pulls that meet the done rule, per roster design. Valid: the pool's valid "
+          "pulls built after the job's head. Pulled: the pool's pulls in this window. "
           "Skipped: pools the job gave up on after their retries also failed before a pull.", file=out)
     quota = next((job.quota for job in window.jobs if job.quota), None)
     if quota:

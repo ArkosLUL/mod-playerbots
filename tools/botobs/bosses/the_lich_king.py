@@ -296,6 +296,7 @@ from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
+from raidobs.areas import Area, around, circle, cone  # noqa: E402
 
 ENCOUNTER = "the-lich-king"
 TITLE = "Lich King"
@@ -558,6 +559,20 @@ SHAMBLING_CONE_YD = 22.0
 SHAMBLING_CONE_DEG = 60.0
 SHAMBLING_INSIDE_YD = 3.0
 HELD_FACING_SHARE = 0.05
+DEFILE_UNIT = 38757
+DEFILE_YD = 10.0
+DEFILE_GROWS = {0: 0.10, 1: 0.05, 2: 0.10, 3: 0.05}
+TRAP_YD = 3.0
+TRAP_ARMS_MS = 5000
+SHRIEK_CONE_YD = 16.5
+SHRIEK_CONE_DEG = 104.0
+ICE_BURST = (69108, 73773, 73774, 73775)
+ICE_BURST_YD = 10.0
+SPIRIT_BURST_YD = 5.0
+WINTER_YD = 45.0
+WINTER_CAST_MS = 2500
+EDGE_YD = 44.0
+EDGE_FALLS_MS = 6500
 CHANNELS = frozenset({"Blizzard", "Hurricane", "Volley", "Mind Sear", "Rain of Fire"})
 FIRST_WINTER = (68981, 74270, 74271, 74272)
 SECOND_WINTER = (72259, 74273, 74274, 74275)
@@ -5267,6 +5282,62 @@ def show_guide(trace: Trace) -> None:
         value, ok = measure(trace)
         verdict = "-" if ok is None else "PASS" if ok else "FAIL"
         print(f"    {name:<13} {value}  [{threshold}]  {verdict}")
+
+
+WALK_JOBS = {"icc lich king plague walk": "carries the plague", "icc lich king frostmourne": "inside Frostmourne",
+             "icc lich king defile": "spreads for Defile"}
+
+
+def walk_areas(trace: Trace) -> list[Area]:
+    """What hits a bot for where it stands: Remorseless Winter, the edge the Quake drops, armed Shadow Traps within
+    the reach that sets one off, Defiles as they grow, Shockwave, Soul Shriek, and the bursts of Ice Spheres and Vile
+    Spirits."""
+    end = icc.pull_end(trace)
+    out = []
+    casts = trace.of("cast")
+    winters = [rec["t"] for rec in casts if rec.get("sp") in FIRST_WINTER + SECOND_WINTER]
+    quakes = [rec["t"] for rec in casts if rec.get("sp") == QUAKE]
+    him = his_guid(trace)
+    out += [around(trace, "Remorseless Winter", start + WINTER_CAST_MS,
+                   next((quake for quake in quakes if quake > start), end), him, WINTER_YD) for start in winters]
+    out += [Area("fallen edge", quake + EDGE_FALLS_MS, next((start for start in winters if start > quake), end),
+                 lambda point, when: dist2(point, LK_CENTRE) > EDGE_YD) for quake in quakes]
+
+    lives: dict[int, list] = {}
+    for when, row in samples_of(trace, SHADOW_TRAP_UNIT) + samples_of(trace, DEFILE_UNIT):
+        lives.setdefault(row[0], [when, when, (row[1], row[2])])[1] = when
+    grown: dict[int, list[int]] = {}
+    for rec in trace.of("dmg"):
+        if rec.get("sp") in DEFILE:
+            grown.setdefault(rec.get("s"), []).append(rec["t"])
+    step = DEFILE_GROWS.get(trace.header.get("diff"), DEFILE_GROWS[3])
+    for guid, (start, stop, spot) in lives.items():
+        if trace.entries.get(guid) == SHADOW_TRAP_UNIT:
+            out.append(circle("Shadow Trap", start + TRAP_ARMS_MS, stop, spot, TRAP_YD))
+            continue
+        out.append(Area("Defile", start, stop, lambda point, when, spot=spot, hit=tuple(sorted(grown.get(guid, ()))):
+                        dist2(point, spot) <= DEFILE_YD * (1 + step * bisect.bisect_right(hit, when))))
+
+    cones = {**dict.fromkeys(SHOCKWAVE, ("Shockwave", SHOCKWAVE_CAST_MS, SHAMBLING_CONE_YD, 2 * SHAMBLING_CONE_DEG)),
+             **dict.fromkeys(SOUL_SHRIEK, ("Soul Shriek", SHRIEK_CAST_MS, SHRIEK_CONE_YD, SHRIEK_CONE_DEG))}
+    turning = [rec for rec in casts if rec.get("sp") in cones]
+    facings = track(trace, {rec["s"] for rec in turning}, cols=("t", "x", "y", "o"))
+    cut = cut_casts(trace, SHOCKWAVE, SHOCKWAVE_CAST_MS)
+    for rec in turning:
+        name, cast_ms, yards, degrees = cones[rec["sp"]]
+        land = rec["t"] + (rec.get("ct") or cast_ms)
+        facing = facing_at(facings.get(rec["s"], []), land)
+        if facing and not cut.get((rec["s"], rec["t"]), (False,))[0]:
+            out.append(cone(name, land, facing[1:3], facing[3], yards, degrees))
+
+    bursts = {}
+    for rec in trace.of("dmg"):
+        burst = rec.get("sp") in ICE_BURST and ("Ice Burst", ICE_BURST_YD) or \
+            rec.get("sp") in SPIRIT_BURST and ("Spirit Burst", SPIRIT_BURST_YD)
+        spot = at(trace, rec.get("s"), rec["t"]) if burst else None
+        if spot:
+            bursts.setdefault((rec["s"], burst[0]), circle(burst[0], rec["t"], rec["t"], spot, burst[1]))
+    return out + list(bursts.values())
 
 
 SECTIONS = (

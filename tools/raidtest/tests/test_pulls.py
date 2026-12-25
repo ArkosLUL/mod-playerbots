@@ -229,7 +229,13 @@ class OutcomeTest(unittest.TestCase):
             source.write_text("two", encoding="utf-8")
             self.assertNotEqual(pulls.code_stamp("freya"), before)
         self.assertNotEqual(pulls.code_stamp("freya"), pulls.code_stamp("xt-002"))
-        self.assertEqual(pulls.code_stamp("xt-002"), pulls.code_stamp())
+
+    def test_new_danger_areas_read_only_their_boss_again(self):
+        with mock.patch.object(pulls.grounds, "known", return_value={}):
+            self.assertEqual(pulls.code_stamp("xt-002"), pulls.code_stamp())
+        with mock.patch.object(pulls.grounds, "known", return_value={1: mock.Mock(spell=1, boss="xt-002")}):
+            self.assertNotEqual(pulls.code_stamp("xt-002"), pulls.code_stamp())
+            self.assertEqual(pulls.code_stamp("auriaya"), pulls.code_stamp())
 
 
 def boss_unit(guid: int, name: str, flagged: bool = True) -> dict:
@@ -261,6 +267,28 @@ class ProgressTest(unittest.TestCase):
             boss_snap(2000, {self.XT: 37.4}), boss_snap(3000, {self.XT: 100.0})])
         self.assertEqual((facts.progress, facts.progress_text), (37.4, "37%"))
         self.assertEqual(pulls.facts_from_json(pulls.facts_to_json(facts)), facts)
+
+    def test_a_wipes_damage_is_read_to_the_sixth_death_and_a_kills_to_the_end(self):
+        rogue = 104
+        snaps = [{"e": "snap", "t": second * 1000,
+                  "u": [[rogue, 0, 0, 0, 0, 100, 100, self.XT, 0, 0, 0, second * 50],
+                        [self.XT, 0, 0, 0, 0, 100 - second, 100, 0, 0, 0, 0, 0]]} for second in range(1, 31)]
+        deaths = [{"e": "death", "t": 20_000, "g": HEALER + 100 + index, "killer": self.XT, "blow": [self.XT, 1]}
+                  for index in range(6)]
+        path = write_trace(self.dir, HEAD + datetime.timedelta(minutes=30), HEAD, length_ms=30_000, out="wipe",
+                           records=[boss_unit(self.XT, "XT-002 Deconstructor"), *snaps, *deaths])
+        lines = path.read_text(encoding="utf-8").splitlines()
+        header = json.loads(lines[0])
+        header["roster"].append({"g": rogue, "n": "Rog", "c": 4, "r": "melee"})
+        path.write_text("\n".join([json.dumps(header), *lines[1:]]) + "\n", encoding="utf-8")
+        wipe = pulls.read_facts(path)
+        self.assertEqual((wipe.damage["ms"], wipe.damage["dealt"]), (20_000, 19 * 50))
+        self.assertEqual(wipe.curve, [100.0, 91.0, 81.0, 71.0])
+        self.assertEqual(pulls.facts_from_json(json.loads(json.dumps(pulls.facts_to_json(wipe)))), wipe)
+        path.write_text(path.read_text(encoding="utf-8").replace('"out": "wipe"', '"out": "kill"'), encoding="utf-8")
+        self.assertEqual(pulls.read_facts(path).damage["ms"], 30_000)
+        with mock.patch.object(pulls, "VEHICLE_FIGHTS", frozenset({"xt-002"})):
+            self.assertEqual(pulls.read_facts(path).damage, {})
 
     def test_an_encounter_of_several_bosses_takes_their_mean(self):
         facts = self.facts("steelbreaker", [

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import datetime
+import os
 import pathlib
 
 from .encounter import boss_from_path, boss_key, canonical_boss, filed_under_map, map_of, recover_boss
+
+BELOW_NORMAL = 0x00004000
 
 
 def pull_time(path: pathlib.Path) -> datetime.datetime | None:
@@ -18,6 +21,14 @@ def pull_time(path: pathlib.Path) -> datetime.datetime | None:
     if len(stem) != 2 or not stem[1].isdigit():
         return None
     return datetime.datetime.fromtimestamp(int(stem[1]), datetime.timezone.utc)
+
+
+def low_priority() -> None:
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), BELOW_NORMAL)
+    else:
+        os.nice(10)
 
 
 def find_traces(roots, boss: str | None = None) -> list[pathlib.Path]:

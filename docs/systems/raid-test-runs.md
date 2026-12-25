@@ -281,15 +281,19 @@ scheduling.
   a run's later pull took at most 792 s more.
 - **Report:** a digest per job, written to `<dir>/<label>-<boss>.md` as the
   job ends, two at a time (`REPORTS_AT_ONCE`: each holds DC's whole run log
-  in RAM): pulls with pool, design and boss health, the done rule per
-  design, a design's closest and median pull when it has no kill, deaths by
-  mechanic, first deaths, the trend over `TREND_BUILDS` (4), and the boss
-  reader's `--summary` of each design's pulls with the fewest and the most
-  deaths, and the [silent failures](observability.md#silent-failures) over
-  all counted pulls. Recurring analysis becomes a section of the boss reader
+  in RAM): the [scoreboard](#the-scoreboard), pulls with pool, design and
+  boss health, the done rule per design, a design's closest and median pull
+  when it has no kill, deaths by mechanic, first deaths, the trend over
+  `TREND_BUILDS` (4), the boss reader's `--summary` of each design's pulls
+  with the fewest and the most deaths, and the
+  [silent failures](observability.md#silent-failures) over all counted
+  pulls. The window's own table gives each job's score in one line.
+  Recurring analysis becomes a section of the boss reader
   (`tools/botobs/bosses/<boss>.py`), never a scratch script; its `SUMMARY`
   lists only sections that say what killed the raid and when. Parsed traces
-  are cached under `%TEMP%/raidtest/facts` for 14 days.
+  are cached under `%TEMP%/raidtest/facts` for 14 days, by the code that
+  reads them: after a change to `pulls.py`, `raidobs/` or a reader with hooks,
+  each boss's next report reads its newest 6 builds again.
 - **Defaults:** `uld`, `os`, `eoe`, `iccn`, `rsn` pull 25n (Ulduar hard mode
   from the toggles), `toc`, `icch`, `rsh` 25h. The 10-man check pulls the same
   difficulty at 10.
@@ -309,9 +313,126 @@ granted:
 - Hodir: the Rare Cache is required at 25 and waived at 10.
 - A boss stuck short of the rule may be called "good enough" by the user.
 
+**Stable** is the second bar. Once every design holds 8 of 10, or one alone
+is at 7, the same build gets 10 more pulls a design, and each design needs
+16 of all 20. A design further short gets a fix, not more pulls: pulling
+until it passes rewards luck.
+
 The report's done rule applies the kill exceptions (`KILLS_ARE_ENOUGH` in
-`report.py`). Its hard-mode column shows only the server toggle: read hard
+`score.py`). Its hard-mode column shows only the server toggle: read hard
 mode from the boss reader.
+
+### The scoreboard
+
+`score.py` opens each report with it, from the newest build's counted
+pulls, designs never pooled:
+
+- the weakest design (fewest pulls meeting the done rule, then slowest
+  kills) and its main problem: too slow for the Berserk, or the mechanic
+  behind most of its failed pulls' first six deaths;
+- what the two bars ask for next, and the [next step](#the-next-step);
+- per design: clears, median kill time, time left before the Berserk, gap
+  to the target kill time, largest loss of damage;
+- the race, for a design short of the rule: the boss's health at the sixth
+  death, and when it would have died at the pace since the pull and at that
+  of the last minute before that death;
+- [walking](#walks): per role, healers too, the time spent walking, the
+  share not needed and the casting time that cost, and the rules costing
+  most.
+
+**Lost damage** (`tools/botobs/raidobs/damage.py`): the time a damage
+dealer was dead, walking, without a target, idle (3 s standing without
+damage or a cast) or in a raid that had stopped hitting, times its own rate
+while standing and hitting, less what it dealt then. It is an upper limit:
+mechanics force part of it. Traces credit a ridden vehicle's damage to
+nobody, so riding time is left out, and Flame Leviathan and Gunship have no
+figures.
+
+**`targets.json`**, seconds from the pull per boss and difficulty:
+`berserk_s` from the core script, absent where the timer starts later
+(Thorim, Algalon) or does nothing (Valithria); `kill_s` a real raid's kill
+in similar gear, scaled to our boss health, the slowest where a study found
+several.
+
+**What a failed check cost:** `checks.py <report.md>` ranks the reader's
+`--guide` checks the counted pulls failed, costliest first. It reads 7-22 s
+a pull, one at a time while raids run, so run it in the background after the
+window. A cost is measured where the reader has `check_costs(trace)`,
+damage lost per check (`sindragosa.py` has one); other checks only compare
+clear rate and kill time between the pulls that failed and held them, a lead
+and not a cost. Never call an unmeasured check harmless.
+
+### The next step
+
+`score.py` names it from the newest builds, with its reason, and what else is
+worth doing after it. The orchestrator does the first one:
+
+| Step | When | Who |
+|---|---|---|
+| `pull` | under 10 valid pulls in a design; every design at 8 of 10, or one alone at 7 | the runner: 10 more a design, same build |
+| `fix` | a design further short | a lane: analyst, builder, reviewer |
+| `positions` | walks nobody needed cost a role 5% of its time | a lane: `raid-positions` plans, then builder, reviewer |
+| `tactics` | short, and the failed pulls' kill would come after the Berserk at the better of their two paces, or two builds in a row gained neither 5 points of clears nor 3% of boss health; or stable but over the target kill time | a lane: `raid-strategist` plans, then builder, reviewer |
+| `done` | stable, and the slowest design meets the target; without a target, two builds in a row saved under 3% | nobody until the next upstream merge |
+
+It cannot see a cause. When the reason does not explain the failed pulls, ask
+`raidobs-analyst` before starting a lane.
+
+### Walks
+
+A walking bot neither casts nor heals, so every walk needs a reason: a new
+or changed strategy stands still by default. `raidobs/walks.py` judges each
+walk, one movement rule's run of steps, by standing still where it began:
+
+- `hit`: within 8 s a danger area would have hit the bot, but not at the
+  walk's end; or an enemy chasing it would have caught it; or an area cast on
+  it would have hit more of the others;
+- `reach`: what it then had to hit, or most of what it healed, would have
+  been out of reach within 3 s;
+- `job`: the rule is in the reader's `WALK_JOBS`, `{rule: job}`. Each bot is
+  judged alone, so a walk that protects the others, such as spreading before
+  a Defile, belongs there;
+- `early`: hit or out of reach only later; `not`: neither. Both count as not
+  needed.
+
+`tools/raidtest/walks.py <trace or report> ...` tables every rule of one
+boss with its reasons; `--rule "<rule>"` lists that rule's walks in one trace
+with their places. Before trusting a boss's figures:
+
+- **Danger areas:** the report lists the ones it knows; a dodge of anything
+  else reads as not needed. `tools/botobs/learn_grounds.py --boss <slug>`
+  learns them from pulls of every build on disk into `raidobs/grounds.json`:
+  who was hit, who was not and where they stood give each enemy ability's
+  centre, shape, reach and timing, used at every raid size and difficulty.
+  Run it for a new boss, or once his pulls reach a phase they had not;
+  `--test` learns on half the pulls and prints how many victims in the other
+  half stood on the areas. `--jobs` above 1 only while no raid is fighting.
+- **What it cannot learn** goes into the reader's `walk_areas(trace)`, from
+  the boss's facts sheet: an ability no recorded bot was hit by (the Lich
+  King's Shadow Trap, drawn at the reach that sets it off, not its blast),
+  ground without a unit (the platform edge that falls), an ability that does
+  no damage or hits most of the raid at once. Hand-check a sample with
+  `--rule`.
+- **Targets are taken as given:** running to a badly chosen one counts as
+  needed.
+- **A needed walk can still be too long or avoidable:** a stacked camp needs
+  every walk out of a trap thrown at one of its members.
+- Tanks are not judged: where one stands moves the boss.
+
+### An agent's first page
+
+`pack.py <report> ... > <scratch>/pack.md` writes the one page an agent on a
+boss starts from: scoreboard, every walking rule, each doc section and each
+function of his code with its line numbers. Pass it in the prompt instead of
+"read the raid doc": whole source files and docs are most of what fills a
+lane's context. `--boss <slug>` prints the map without pulls.
+
+**The agents** (`~/.claude/agents/`) load no `CLAUDE.md` or rules, so their own
+file holds every rule they need; a new rule for lanes goes there too.
+`raid-positions` works out where each role stands, `raid-strategist` finds
+tactics in guides, kill videos, the core script and our pulls; both replay
+their plan on recorded pulls and write no code. `raid-builder` builds a round,
+`raid-reviewer` reads it cold.
 
 ### Scripts
 
@@ -401,31 +522,35 @@ One orchestrator session owns the server; lanes do the code.
   done bosses that lack a pull on every pool, extra pulls; longest runs
   first, so a window ends on short fights. The first window after an
   upstream merge runs every done boss; a shared-code change alone never does.
-- **Lanes** run through the Workflow tool with
-  `build-toc-wt/raid-polish-lane.js` (outside the repo; kinds `polish`, `dc`,
-  `strategy`, `research`, `runner`; `agentType: "raid-lane"`, defined in
-  `~/.claude/agents/raid-lane.md`). A polish lane works in
-  `build-toc-wt/rt-polish-<slug>` on `rt/polish-<slug>-r<n>`, branched from
-  Custom each round. Each lane is a lead plus one fresh reviewer who is never
-  shown the lead's report and fixes bugs and minors on the lane branch.
-  A `polish` lane first runs an `Analyze` phase: the `raidobs-analyst` agent
-  (`~/.claude/agents/raidobs-analyst.md`) reads the traces and its report
-  starts the lead, who returns the claims it found wrong as `analystErrors`;
-  the reviewer never sees either. The lane arg `analysis: "off"` skips the
-  phase, `analysis: "<questions>"` adds questions to it and turns it on for
-  the other kinds; without a report the lead reads the traces itself.
-  Each lane writes its commit messages under its own file names in the
-  shared scratchpad. A lane that appends to a polish log the orchestrator
-  also changed conflicts at the file's end: merge Custom into the lane
-  branch and keep both.
+- **A boss's round** runs through the Workflow tool with
+  `build-toc-wt/raid-progression-lane.js` (outside the repo; its head lists
+  the args), in `build-toc-wt/rt-polish-<slug>` on `rt/polish-<slug>-r<n>`,
+  branched from Custom each round. `step` and `why` are the scoreboard's,
+  `page` is `pack.py`'s. The reviewer never sees the analyst's or the
+  builder's report; `analysis: "<questions>"` adds to the analyst's, `"off"`
+  skips it.
+- **A plan is not built** when it found no clear gain, names places without a
+  floor check or meets a ruling: the lane returns it. Run navprobe on the
+  places, put a ruling's cost to the user, then start again with
+  `step: "build"` and `plan: "<path>"`, or drop it. `only: "plan"` always
+  stops there. Tactics the user picked start as a plan file too.
+- **Other lanes** (`dc`, `strategy`, `research`, `runner`) use
+  `build-toc-wt/raid-polish-lane.js` with `agentType: "raid-lane"`: a lead and
+  a fresh reviewer, plus an analyst with `analysis: "<questions>"`. Each lane
+  writes its commit messages under its own file names in the shared
+  scratchpad.
+- **A polish log changed on both sides** conflicts at the file's end: merge
+  Custom into the lane branch and keep both.
 - **Reviews on the user's platform credits:** launch with
-  `review: "platform"`, then, while `build-toc-wt/_reviews/heartbeat` is
+  `review: "platform"` (a boss's round: `review: "off"`, and `kind: "polish"`
+  in the queued args), then, while `build-toc-wt/_reviews/heartbeat` is
   under 30 s old and `outOfCredits` is false, write the lane's args to
   `_reviews/queue/<tag>.json` and wait for `_reviews/done/<tag>.json`;
-  otherwise rerun with `review: "only"`. `build-toc-wt/raid-review-runner.mjs`
-  is started by the user in their own terminal, never from a session (the
-  credits exclude `claude -p` runs an IDE extension started); its key file is
-  never read. A review cost a median $3.37 (p90 $5.14).
+  otherwise rerun with `review: "only"` (a boss's round: `only: "review"`).
+  `build-toc-wt/raid-review-runner.mjs` is started by the user in their own
+  terminal, never from a session (the credits exclude `claude -p` runs an IDE
+  extension started); its key file is never read. A review cost a median
+  $3.37 (p90 $5.14).
 - **Polish log** per boss: a `## State` section (at most 12 KB, rewritten
   each round: fight model, each design's status, open failures ranked, fixes
   with verdicts, rejected ideas, the user's answers, open questions), then
@@ -438,7 +563,9 @@ One orchestrator session owns the server; lanes do the code.
   tunable only when its decision says `(lane may tune)`. Anything else goes
   to the user as a question with a recommendation: a new tactic, a different
   tank, kill or target order, a role or job assignment, a stand moved over
-  5 yd, a change to the raid cooldown or Heroism plan.
+  5 yd, a change to the raid cooldown or Heroism plan. Exception: a plan by
+  `raid-strategist` or `raid-positions` that breaks no ruling is built and
+  tested first, and the user decides on its result whether it stays.
 - **Reports** go to the user in chat, one message per window (results,
   merges, retunes, questions); a boss and difficulty without a kill gives
   its closest pull's boss health. Questions as one numbered batch per full
