@@ -284,11 +284,15 @@ makes the Brain reachable.
   during a gaze (the cast turns the bot to him). Living Bomb and Devouring Plague only when missing: a refresh skips the
   bomb's explosion and restarts the plague's timer. Worth ~1% of Yogg a phase.
 
-**Nobody hits a Guardian a tank does not lead on** (`YoggSaronGuardianThreatAllows`): a fresh one has a threatless first
-victim and left the tank a median 1.0 s after spawning. A non-tank starts under 0.8 of the tank's threat and keeps on
-under 0.95; with no tank alive it opens. A bot held off drops a tier. **Tried for two windows and backed out**: also
-holding a bot's threat plus 20k under the takeover. Those kills fell to 4-5, but more Guardians stayed at 90%+ and boss
-kills fell.
+**Nobody hits a Guardian a tank does not lead on** (`YoggSaronGuardianThreatAllows`; `YoggSaronThreatGate`, native
+test): a fresh one has a threatless first victim, and a taunt hands the tank only the top threat there is, next to none.
+A non-tank starts under 0.8 of the tank's threat, keeps on under 0.95, and always leaves one landing (15k; nine in ten
+ranged ones are smaller) under 110%, the takeover in melee reach: the ranged stand in it too. With no tank alive it
+opens. A bot held off drops a tier.
+
+**That margin alone (20k) was tried for two windows and backed out**: raiders killed by such a Guardian fell 23 → 4, but
+Guardians stayed fuller and boss kills fell. The taunting tank had cast nothing at it in 169 of 288 turns, so the raid
+waited on threat nobody built. Now the tank [builds up first](#the-tanks-in-phase-3).
 
 **A tier is picked lowest-health first and then held outright**: an order that flips resets every swing and cast in the
 raid. Exceptions: phase 1's shared focus, a much lower leftover, phase 3 ranged without Thorim (heaviest pile). Other
@@ -493,7 +497,8 @@ Crusher left over costs the race even on three (38 of 63 killed, 48 of 56 withou
 
 **A wave takes ~20% of the Brain and three waves need 23.3% each.** Nine dealers do ~0.95% a second, the door opens at
 +22-26 s and they stand on it 11 s later, so a second saved anywhere is ~1%. The last bot in through a portal sets the
-door. A fourth brain-room wave was tried and was worse.
+door. A fourth brain-room wave was tried and was worse. With no Keeper 17 of 30 pulls needed one, 12 of them for the
+last 0.6-4.3% of the Brain, and won 4, against 9 of 13 on three.
 
 **Brain Link** (Sara's 63802, two random players above z 300, 30 s, from 18 s into phase 2 every 30 s): over **20 yd**
 apart costs damage and 2 Sanity a second (63803), else 63804.
@@ -792,7 +797,8 @@ their pile spot.
 
 The bitmask lives in `PERSISTENT_DATA_WATCHERS_MASK`, preferred over Sara's keeper count because it names **which**
 Keeper. Each is +10% damage done; Freya adds +20% healing and the Sanity Wells, Mimiron +20% speed, Thorim +20% health
-and Titanic Storm, Hodir the Protective Gaze. Handled: **Thorim only** and **Freya only**, a raid choice with no option.
+and Titanic Storm, Hodir the Protective Gaze. Handled: **Thorim only**, **Freya only** and **none**, a raid choice with
+no option.
 Without Freya **Sanity (63050, 100 stacks) is a one-way drain**:
 
 | Source | Loss | Avoidable |
@@ -930,8 +936,14 @@ then, and 64486 stacks per caster.
   `UlduarBurstWindowMultiplier`'s Yogg branch holds lust all fight and the node owns it.
 - **Phase 2 burst goes only while the bot's target is the Brain** (same branch); **phase 3 burst goes on the adds**
   (`burstAdds`): the shared gate holds it off a non-boss target and no ranged bot cast one in three phase 3s.
-- **Army of the Dead is held in phase 3**: its ghouls held 7-12 Guardians for 40 s and dropped them together, and 5 of
-  11 pulls lost their first tank within 25 s.
+- **Army of the Dead is kept for the last seconds. User call** (`YoggSaronElectArmy`; `YoggSaronArmyTurn`, native
+  test): one bot death knight, no tank, raises it under 10% of Yogg once a pile is as deadly as
+  [the area taunts](#a-protected-raider-takes-the-piles) ask, with no area taunt running, no beacon's mark out and no
+  other army up. The elected one saves its runes, and Empower Rune Weapon waits for it all phase 3. Tanks leave a
+  Guardian on a ghoul alone.
+  - Earlier in phase 3 its ghouls held 7-12 Guardians for 40 s and dropped them together, and 5 of 11 pulls lost their
+    first tank within 25 s. In the first brain trip, where every army went before, it bought no damage: frost knights
+    fell behind the other melee there, unholy gained as much.
 
 ### The tanks' saves are kept for the end
 
@@ -961,10 +973,12 @@ on a 10 s protection. The protection's pacify stops neither cast; Deafening Roar
 - **When**: a tank under 25% with 500 pile weight, or under 13% of Yogg 600 with 4 s or less of cover left; from 450 the
   pair is picked and the taunter walks to `…_AREA_TAUNT_SPOT`. **Never while a beacon's mark is up or dragged**: the
   shout would take it off its dragger and heal the pile.
+- **The shout is cast without `CanCastSpell`**, which
+  [always refuses it](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all).
 - **Who**: a bot warrior or druid, no tank or healer, free of Forbearance; a bot paladin in 30 yd, a tank or healer
   last.
-- **Order**: protection, then the shout. A druid is a bear with 15 rage **first**: under the protection `CanCastSpell`
-  refuses him bear form and Enrage. A bot's protection is dropped with its shout.
+- **Order**: protection, then the shout, the rage for it **first**; a druid is a bear by then too, since under the
+  protection `CanCastSpell` refuses him bear form and Enrage. A bot's protection is dropped with its shout.
 - Meanwhile bot tanks don't taunt or hit those Guardians, dealers' threat is measured against the tank they go back to,
   and the tank counts as covered for the saves. The heals below read victims, so they expect no hit.
 - In a replay of 50 pulls each keeps 19 hits and 133k off a tank. Tanks walking off 30-40 yd meanwhile: not built.
@@ -987,8 +1001,10 @@ of 60 pulls (38 tank deaths):
 **The bot tank has to hit the Guardians, not only taunt them.** `FindTankTargetSmartStrategy` ranks by not attacking the
 tank, then by `GetDistance`, which takes off Yogg's reach: he always reads nearest. So `yogg-saron guardian control`
 (`ACTION_RAID + 3`) owns it, in order: a swap; taunt the nearest loose Guardian (not Weakened, victim not a tank), a
-paladin failing that by Righteous Defense on its victim; the 5 yd leash to its pile spot; `Attack` the one its lead over
-the highest non-tank is thinnest on, leaving its current one only past 1.5; Yogg rather than walk into the other pile.
+paladin failing that by Righteous Defense on its victim; the 5 yd leash to its pile spot; **build up**: `Attack` the one
+nearest to a takeover while its margin is under 20k, and stay on it until it isn't (never while shedding); `Attack` the
+one its lead over the highest non-tank is thinnest on, leaving its current one only past 1.5; Yogg rather than walk into
+the other pile.
 `TankAssist` is zeroed while a holdable Guardian lives within 70 yd, which covers the spawn ring. **Not gated on Thorim
 or hard mode**: hard mode means fewer Keepers.
 
@@ -1052,18 +1068,30 @@ aura.
 ## Test runs
 
 Scenario `uld-yogg` ([raid test runs](../../systems/raid-test-runs.md)): Sara starts by herself once a player is within
-90 yd, so the raid drops outside the chamber doors at 114 yd and the start moves it to 84. Keepers: **Freya only**
-(user; freeing Thorim too was declined, as more than one Keeper is not that hard mode). Only 25-man ran.
+90 yd, so the raid drops outside the chamber doors at 114 yd and the start moves it to 84. Keepers: **Freya only** or
+**none** (user; freeing Thorim too was declined, as more than one Keeper is not that hard mode). Only 25-man ran.
 
 **Done** (the user, 2026-12-06: "good enough") on `2cc158057`: clean 12/12/12 of 20 per design, kills 15/14/16. B's
 damage on Yogg is its roster's (no beast mastery hunter, no cat).
 
-**The goal is a win with no Keeper** (the user, 2026-12-24): Sanity then never comes back and nothing stands in for a
-Keeper's passive, so no rule here may need one. The baseline before the sideways walks, early turns, places beside Yogg
-and area taunts that serve it (`--survival --window`, 60 pulls): 142 skull hits walking and 41 standing a pull; median
-Sanity 88 at phase 3, the lowest raider's 40; gaze hits a raider and gaze 0.87 melee, 1.18 ranged, 0.75 tanks; the first
-tank death at +181 s; Yogg at 12% at +148 s, dead 44 s later. Tanks dead within 4 s from 60%+ (`--ahead --window`): 28
-of those 60 pulls, a median 5 hits in 2.8 s for 83k, with a cast heal under way at 37% of the hits.
+**The goal is a win with no Keeper** (the user, 2026-12-24), 8 kills of 10 per design, deaths aside: Sanity then never
+comes back and nothing stands in for a Keeper's passive, so no rule here may need one. Baselines (`--survival` and
+`--ahead`, both `--window`):
+
+| A pull | Freya, 60 pulls to `9aed8c1b4` | Freya, 30 on `7a4835dc6` | None, 30 on `9e5afc2f4` |
+|---|---|---|---|
+| Kills | 46 | 24 | 13 |
+| Skull hits walking / standing | 142 / 41 | 63 / 40 | 67 / 39 |
+| Median Sanity at phase 3, the lowest raider's | 88, 40 | 88, 48 | 73, 34 |
+| Gaze hits a raider and gaze, ranged / melee | 1.18 / 0.87 | 0.59 / 0.97 | 0.43 / 0.84 |
+| Guardians off a tank onto the ranged, those dead in 4 s | 3.6, 0.26 (50 pulls) | 7.3, 1.10 | 7.0, 1.23 |
+| First tank death | +181 s | +193 s, in 10 | +201 s, in 22 |
+| Yogg at 12%, dead after | +148, 44 s | +143, 47 s | +158, 48 s |
+| Pulls with a tank dead in 4 s from 60%+ | 28 | 5 | 12 |
+| Guardian hits of 8k+ with a cast heal under way | 37% | 48% | 50% |
+
+The first column is before the sideways walks, early turns, places beside Yogg, area taunts and heals ahead; the area
+taunts never fired in the other two.
 
 **Tried and dropped**: a tank or the pets holding a leftover Crusher (Crush ~20k every 0.6-1.8 s); a longer portal
 spread lead and the farthest cluster first in Icecrown (simulated); a 10 s nova gap in the handover (a quarter of its
@@ -1102,8 +1130,8 @@ recorder dropped it, not proof the thing never happened.
 | Platform | `knockback`, `crush`, `deathray`, `castcut`, `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal`, `levelwalk`, `detour`, `stunned`, `petguard`, `judgement`, `powerbreak`, `walk`, `walkstep` |
 | Portals, Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink`, `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room` (what the bot read), `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread`, `share`, `reprisal`, `reprisalwait`, `reprisalheal`, `regroup`, `skull`, `skullturn`, `skullwalk`, `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash`, `nitro`, `exit`, `exitcancel` |
-| Phase 3 | `station`, `gaze`, `earlyturn`, `burn`, `meleeburn`, `areaduty`, `areacover`, `areataunt`, `p3area`, `p3reach`, `p3dot`, `p3pile`, `ahead`, `spike`, `lust`, `lustready`, `mortalstrike`, `healcut`, `kicknudge`, `markkick`, `roar`, `warlockpet`, `petautocast`, `healerengine` |
-| Phase 3 tanks | `tankhold` (what guardian control did), `pilespot`, `pileface` (covered before, after), `tankswap`, `swapdefer`, `tankshed`, `saveturn`, `tanksave`, `raidsave`, `tankloh`, `vigilance` |
+| Phase 3 | `station`, `gaze`, `earlyturn`, `burn`, `meleeburn`, `areaduty`, `areacover`, `arearefused` (the spell the core turned down), `areataunt`, `army`, `armyturn`, `p3area`, `p3reach`, `p3dot`, `p3pile`, `ahead`, `spike`, `lust`, `lustready`, `mortalstrike`, `healcut`, `kicknudge`, `markkick`, `roar`, `warlockpet`, `petautocast`, `healerengine` |
+| Phase 3 tanks | `tankhold` (what guardian control did), `flip` (on the raider a Guardian turned to: its guid, the tank's threat, the raider's, ms held), `pilespot`, `pileface` (covered before, after), `tankswap`, `swapdefer`, `tankshed`, `saveturn`, `tanksave`, `raidsave`, `tankloh`, `vigilance` |
 | Beacon | `beacondrag` (`claim` / `reach` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot`, `beaconstage`, `beaconbear`, `dragcover` (cover, mark health), `dragdef`, `dragext` |
 
 **What the rows do not say:**

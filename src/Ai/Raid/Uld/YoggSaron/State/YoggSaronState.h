@@ -233,6 +233,21 @@ struct YoggSaronEncounterState
     std::unordered_map<ObjectGuid, uint32> areaCoverPassed;
     uint32 areaScanMs = 0;
 
+    struct Army
+    {
+        ObjectGuid knight;
+        uint32 dueMs = 0;
+    };
+    Army army;
+
+    struct TankHold
+    {
+        ObjectGuid tank;
+        uint32 sinceMs = 0;
+    };
+    std::unordered_map<ObjectGuid, TankHold> obsTankHolds;
+    uint32 obsFlipScanMs = 0;
+
     std::vector<YoggSaronBrainLinkPair> brainLinkPairs;
 
     uint32 hazardNoteMs = 0;

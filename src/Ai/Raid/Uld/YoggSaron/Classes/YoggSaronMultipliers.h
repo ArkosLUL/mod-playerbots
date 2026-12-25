@@ -126,6 +126,23 @@ private:
     RaidActionCache<Facts> _facts;
 };
 
+class YoggSaronArmyRuneHoldMultiplier : public Multiplier
+{
+public:
+    YoggSaronArmyRuneHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "yogg-saron army rune hold") {}
+
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef spellId;
+    };
+
+    RaidActionCache<Facts> _facts;
+};
+
 class YoggSaronRaidSaveHoldMultiplier : public Multiplier
 {
 public:

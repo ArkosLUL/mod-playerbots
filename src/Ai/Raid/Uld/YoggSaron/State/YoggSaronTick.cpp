@@ -261,6 +261,71 @@ void TickYoggSaronObs(YoggSaronEncounterState& state, PlayerbotAI* botAI)
                                                                      : "far");
 }
 
+void NoteYoggSaronFlips(YoggSaronEncounterState& state, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    if (!RaidObs::Active() || !group || YoggSaronRoomOf(bot) != YOGG_SARON_ROOM_ARENA)
+        return;
+
+    constexpr uint32 scanIntervalMs = 250;
+    uint32 const now = getMSTime();
+    if (getMSTimeDiff(state.obsFlipScanMs, now) < scanIntervalMs)
+        return;
+
+    state.obsFlipScanMs = now;
+    if (!YoggSaronInPhase3(botAI))
+    {
+        state.obsTankHolds.clear();
+        return;
+    }
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || member->GetMap() != bot->GetMap())
+            continue;
+
+        for (Unit* attacker : member->getAttackers())
+        {
+            if (attacker->GetVictim() != member)
+                continue;
+
+            ObjectGuid const guardian = attacker->GetGUID();
+            if (!IsYoggSaronHoldableGuardian(attacker))
+            {
+                state.obsTankHolds.erase(guardian);
+                continue;
+            }
+
+            auto const held = state.obsTankHolds.find(guardian);
+            if (PlayerbotAI::IsTank(member))
+            {
+                if (held == state.obsTankHolds.end() || held->second.tank != member->GetGUID())
+                    state.obsTankHolds[guardian] = {member->GetGUID(), now};
+
+                continue;
+            }
+
+            if (held == state.obsTankHolds.end())
+                continue;
+
+            Player* tank = ObjectAccessor::GetPlayer(*bot, held->second.tank);
+            if (tank && tank->IsAlive())
+            {
+                ThreatManager& threat = attacker->GetThreatMgr();
+                RaidObs::Note(member, "yogg.flip",
+                              RaidObs::DescribeAssignment(guardian) + " " +
+                                  std::to_string(static_cast<int32>(threat.GetThreat(tank))) + " " +
+                                  std::to_string(static_cast<int32>(threat.GetThreat(member))) + " " +
+                                  std::to_string(getMSTimeDiff(held->second.sinceMs, now)));
+            }
+
+            state.obsTankHolds.erase(held);
+        }
+    }
+}
+
 bool YoggSaronHoldsPhase1Guardian(Player* human)
 {
     for (Unit* attacker : human->getAttackers())
@@ -412,6 +477,7 @@ void YoggSaronTick(PlayerbotAI* botAI)
     YoggSaronTickPrediction(state, botAI);
     YoggSaronNudgeDrainLifeKicker(state, botAI);
     TickYoggSaronObs(state, botAI);
+    NoteYoggSaronFlips(state, botAI);
 
     if (YoggSaronRoomOf(bot) == YOGG_SARON_ROOM_ARENA)
         UpdateYoggSaronPortals(state, botAI);

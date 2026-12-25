@@ -476,6 +476,12 @@ Position YoggSaronBodyRoute(Player* bot, Position const& spot)
 
 bool IsYoggSaronBot(Player* player) { return player && player->GetSession() && player->GetSession()->IsHeadless(); }
 
+bool YoggSaronHelpless(Player* member)
+{
+    return member->HasUnitState(UNIT_STATE_CONTROLLED) || member->IsCharmed() ||
+           member->HasUnitFlag(UNIT_FLAG_SILENCED);
+}
+
 bool YoggSaronBeforePhase3(PlayerbotAI* botAI)
 {
     uint32 const phase = YoggSaronPhase(botAI);

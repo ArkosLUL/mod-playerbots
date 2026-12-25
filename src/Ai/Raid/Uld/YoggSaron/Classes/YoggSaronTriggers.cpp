@@ -23,6 +23,7 @@
 #include "YoggSaronTanks.h"
 #include "YoggSaronTankSaves.h"
 #include "YoggSaronAreaTaunt.h"
+#include "YoggSaronArmy.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronPhase3.h"
@@ -927,6 +928,8 @@ bool YoggSaronAreaTauntStageTrigger::IsActive() { return YoggSaronAreaTauntStage
 bool YoggSaronAreaCoverTrigger::IsActive() { return YoggSaronAreaCoverTarget(botAI) != nullptr; }
 
 bool YoggSaronAreaShoutTrigger::IsActive() { return YoggSaronAreaShoutSpell(botAI) != nullptr; }
+
+bool YoggSaronArmyTrigger::IsActive() { return YoggSaronArmySpell(botAI) != nullptr; }
 
 bool YoggSaronSqueezeRescueTrigger::IsActive()
 {

@@ -38,8 +38,10 @@
 #include "YoggSaronTentacles.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
+#include "YoggSaronThreatGate.h"
 #include "YoggSaronTankSaves.h"
 #include "YoggSaronAreaTaunt.h"
+#include "YoggSaronArmy.h"
 #include "YoggSaronSkullWalk.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
@@ -1878,7 +1880,7 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
             continue;
 
         Player* victim = unit->GetVictim() ? unit->GetVictim()->ToPlayer() : nullptr;
-        if (!victim || !PlayerbotAI::IsTank(victim))
+        if ((!victim || !PlayerbotAI::IsTank(victim)) && !YoggSaronArmyHolds(unit))
         {
             uint8 const tier = YoggSaronLooseGuardianTier(bot, unit);
             loose.push_back({tier, bot->GetDistance(unit), unit, false, victim && tier == 1});
@@ -1986,6 +1988,33 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
         return MoveTo(bot->GetMapId(), destination.GetPositionX(), destination.GetPositionY(),
                       destination.GetPositionZ(), false, false, false, true, MovementPriority::MOVEMENT_FORCED,
                       true, false);
+    }
+
+    Unit* thin = nullptr;
+    float thinMargin = 0.0f;
+    for (Unit* guardian : inReach)
+    {
+        float const margin = YoggSaronTankThreatMargin(bot, guardian);
+        if (guardian->GetVictim() == bot && YoggSaronThreatGate::Thin(margin) && (!thin || margin < thinMargin))
+        {
+            thin = guardian;
+            thinMargin = margin;
+        }
+    }
+
+    if (thin && !shedding)
+    {
+        Unit* const aim = AI_VALUE(Unit*, "current target");
+        bool const settling = std::find(inReach.begin(), inReach.end(), aim) != inReach.end() &&
+                              aim->GetVictim() == bot &&
+                              YoggSaronThreatGate::Thin(YoggSaronTankThreatMargin(bot, aim));
+        if (settling)
+            return false;
+
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(bot, "yogg.tankhold", "thin attack");
+
+        return Attack(thin);
     }
 
     Unit* hold = nullptr;
@@ -2175,7 +2204,12 @@ bool YoggSaronAreaShoutAction::Execute(Event /*event*/)
         botAI->RemoveShapeshift();
 
     if (!botAI->CastSpell(name, bot))
+    {
+        if (RaidObs::Active())
+            RaidObs::Note(bot, "yogg.arearefused", name);
+
         return false;
+    }
 
     if (!name.starts_with("challenging"))
         return true;
@@ -2187,6 +2221,18 @@ bool YoggSaronAreaShoutAction::Execute(Event /*event*/)
         RaidObs::Note(bot, "yogg.areataunt", "start " + std::to_string(YoggSaronAreaTauntedCount(bot)));
         RaidObs::NoteDerived(bot, "yogg.areaduty", "run");
     }
+
+    return true;
+}
+
+bool YoggSaronArmyAction::Execute(Event /*event*/)
+{
+    char const* spell = YoggSaronArmySpell(botAI);
+    if (!spell || !botAI->CastSpell(spell, bot))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "yogg.army", spell);
 
     return true;
 }
