@@ -8,6 +8,7 @@
 #define PLAYERBOTS_RAZUVIOUSBOSSHELPER_H
 
 #include "AiObject.h"
+#include "ObjectGuid.h"
 #include "Playerbots.h"
 
 class RazuviousBossHelper : public AiObject
@@ -17,9 +18,14 @@ public:
     bool UpdateBossAI();
 
 private:
-    void Reset() { _unit = nullptr; }
+    void Reset()
+    {
+        _unit = nullptr;
+        _unitGuid.Clear();
+    }
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
 };
 
 #endif

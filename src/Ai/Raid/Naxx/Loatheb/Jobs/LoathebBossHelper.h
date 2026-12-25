@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "AiObject.h"
+#include "ObjectGuid.h"
 #include "Playerbots.h"
 
 class LoathebBossHelper : public AiObject
@@ -22,9 +23,14 @@ public:
     bool UpdateBossAI();
 
 private:
-    void Reset() { _unit = nullptr; }
+    void Reset()
+    {
+        _unit = nullptr;
+        _unitGuid.Clear();
+    }
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
 };
 
 #endif

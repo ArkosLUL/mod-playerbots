@@ -184,6 +184,7 @@ protected:
     Unit* ResolvePrepullPet(ObjectGuid& cached, uint32 entry);
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
     Unit* feugen = nullptr;
     Unit* stalagg = nullptr;
 

@@ -8,23 +8,26 @@
 
 #include "GluthSpellIds.h"
 #include "NaxxSpellIds.h"
+#include "ObjectAccessor.h"
 #include "Spell.h"
 #include "SpellInfo.h"
 #include "Timer.h"
 
 bool GluthBossHelper::UpdateBossAI()
 {
+    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();
     }
-    if (_unit && (!_unit->IsInWorld() || !_unit->IsAlive()))
+    if (_unitGuid && (!_unit || !_unit->IsAlive()))
     {
         Reset();
     }
     if (!_unit)
     {
         _unit = AI_VALUE2(Unit*, "find target", "gluth");
+        _unitGuid = _unit ? _unit->GetGUID() : ObjectGuid::Empty;
         if (!_unit)
         {
             return false;
@@ -85,6 +88,7 @@ bool GluthBossHelper::InDecimateWindow() const
 void GluthBossHelper::Reset()
 {
     _unit = nullptr;
+    _unitGuid.Clear();
     _combat_start_ms = 0;
     _decimate_cast_ms = 0;
 }

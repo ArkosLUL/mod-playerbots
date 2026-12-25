@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "AiObject.h"
+#include "ObjectGuid.h"
 #include "Playerbots.h"
 #include "Timer.h"
 
@@ -40,6 +41,7 @@ private:
     void Reset();
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
     uint32 _combat_start_ms = 0;
     uint32 _decimate_cast_ms = 0;
 };

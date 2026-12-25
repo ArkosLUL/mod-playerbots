@@ -111,6 +111,7 @@ private:
     void Reset();
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
     EncounterState* _state = nullptr;
 };
 

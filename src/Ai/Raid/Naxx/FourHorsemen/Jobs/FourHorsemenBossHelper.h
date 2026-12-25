@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "AiObject.h"
+#include "ObjectGuid.h"
 #include "Player.h"
 #include "Playerbots.h"
 #include "Timer.h"
@@ -55,6 +56,7 @@ protected:
     static constexpr uint32 PullWindowMs = 10000;
 
     Unit* _sir = nullptr;
+    ObjectGuid _sirGuid;
     Unit* _lady = nullptr;
     uint32 _combat_start_ms = 0;
     int posToGo = 0;

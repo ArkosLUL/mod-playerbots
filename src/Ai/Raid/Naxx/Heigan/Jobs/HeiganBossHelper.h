@@ -95,6 +95,7 @@ private:
     void Reset();
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
     PhaseState* _state = nullptr;
 };
 

@@ -13,23 +13,26 @@
 
 #include "AnubrekhanSpellIds.h"
 #include "NaxxSpellIds.h"
+#include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Timer.h"
 
 bool AnubrekhanBossHelper::UpdateBossAI()
 {
+    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();
         return false;
     }
-    if (_unit && (!_unit->IsInWorld() || !_unit->IsAlive()))
+    if (_unitGuid && (!_unit || !_unit->IsAlive()))
     {
         Reset();
     }
     if (!_unit)
     {
         _unit = AI_VALUE2(Unit*, "find target", "anub'rekhan");
+        _unitGuid = _unit ? _unit->GetGUID() : ObjectGuid::Empty;
         if (!_unit)
         {
             return false;
@@ -146,5 +149,6 @@ void AnubrekhanBossHelper::Reset()
     }
 
     _unit = nullptr;
+    _unitGuid.Clear();
     _state = nullptr;
 }

@@ -39,17 +39,19 @@ bool ThaddiusBossHelper::UpdateBossAI()
     // Phase-1 logic relies on stable pet pointers (Feugen/Stalagg).
     // Keep them updated even if the boss ("thaddius") is not yet a valid target.
 
+    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();
     }
-    if (_unit && (!_unit->IsInWorld() || !_unit->IsAlive()))
+    if (_unitGuid && (!_unit || !_unit->IsAlive()))
     {
         Reset();
     }
     if (!_unit)
     {
         _unit = AI_VALUE2(Unit*, "find target", "thaddius");
+        _unitGuid = _unit ? _unit->GetGUID() : ObjectGuid::Empty;
     }
 
     // Try to resolve pets by name first (normal case).
@@ -574,6 +576,7 @@ std::pair<float, float> ThaddiusBossHelper::PetPhaseGetPosForRanged(Unit* pet)
 void ThaddiusBossHelper::Reset()
 {
     _unit = nullptr;
+    _unitGuid.Clear();
     feugen = nullptr;
     stalagg = nullptr;
     _sideCacheValid = false;

@@ -22,17 +22,19 @@
 
 bool SapphironBossHelper::UpdateBossAI()
 {
+    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();
     }
-    if (_unit && (!_unit->IsInWorld() || !_unit->IsAlive()))
+    if (_unitGuid && (!_unit || !_unit->IsAlive()))
     {
         Reset();
     }
     if (!_unit)
     {
         _unit = AI_VALUE2(Unit*, "find target", "sapphiron");
+        _unitGuid = _unit ? _unit->GetGUID() : ObjectGuid::Empty;
         if (!_unit)
         {
             return false;
@@ -184,6 +186,7 @@ bool SapphironBossHelper::FindPosToAvoidChill(std::vector<float>& dest)
 void SapphironBossHelper::Reset()
 {
     _unit = nullptr;
+    _unitGuid.Clear();
     _was_flying = false;
     _last_land_ms = 0;
     _last_icebolt_ms = 0;

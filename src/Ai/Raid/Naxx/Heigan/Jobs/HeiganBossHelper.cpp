@@ -10,22 +10,25 @@
 #include <unordered_map>
 
 #include "HeiganSpellIds.h"
+#include "ObjectAccessor.h"
 #include "Timer.h"
 
 bool HeiganBossHelper::UpdateBossAI()
 {
+    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();
         return false;
     }
-    if (_unit && (!_unit->IsInWorld() || !_unit->IsAlive()))
+    if (_unitGuid && (!_unit || !_unit->IsAlive()))
     {
         Reset();
     }
     if (!_unit)
     {
         _unit = AI_VALUE2(Unit*, "find target", "heigan the unclean");
+        _unitGuid = _unit ? _unit->GetGUID() : ObjectGuid::Empty;
         if (!_unit)
         {
             return false;
@@ -138,5 +141,6 @@ uint32 HeiganBossHelper::NextEruptionTick() const
 void HeiganBossHelper::Reset()
 {
     _unit = nullptr;
+    _unitGuid.Clear();
     _state = nullptr;
 }

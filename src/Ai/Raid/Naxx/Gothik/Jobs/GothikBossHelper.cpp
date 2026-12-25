@@ -8,15 +8,17 @@
 
 #include "EncounterHelpers.h"
 #include "GothikSpellIds.h"
+#include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 
 bool GothikBossHelper::UpdateBossAI()
 {
+    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();
     }
-    if (_unit && (!_unit->IsInWorld() || !_unit->IsAlive()))
+    if (_unitGuid && (!_unit || !_unit->IsAlive()))
     {
         Reset();
     }
@@ -31,6 +33,7 @@ bool GothikBossHelper::UpdateBossAI()
         // A bot that battle-rezzed or arrived after the pull never made that threat list.
         _unit = EncounterHelpers::GetFirstAliveUnitByEntry(botAI, NaxxSpellIds::GothikEntry);
     }
+    _unitGuid = _unit ? _unit->GetGUID() : ObjectGuid::Empty;
     return _unit != nullptr;
 }
 

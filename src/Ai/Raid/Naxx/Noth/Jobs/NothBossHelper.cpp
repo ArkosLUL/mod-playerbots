@@ -16,6 +16,7 @@
 #include "Group.h"
 #include "NaxxSpellIds.h"
 #include "NothSpellIds.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "Spell.h"
 #include "SpellAuras.h"
@@ -70,17 +71,19 @@ bool IsCurseDispeller(Player* member)
 
 bool NothBossHelper::UpdateBossAI()
 {
+    _unit = ObjectAccessor::GetUnit(*bot, _unitGuid);
     if (!bot->IsInCombat())
     {
         Reset();
     }
-    if (_unit && (!_unit->IsInWorld() || !_unit->IsAlive()))
+    if (_unitGuid && (!_unit || !_unit->IsAlive()))
     {
         Reset();
     }
     if (!_unit)
     {
         _unit = AI_VALUE2(Unit*, "find target", "noth the plaguebringer");
+        _unitGuid = _unit ? _unit->GetGUID() : ObjectGuid::Empty;
     }
     if (!_unit)
     {
@@ -345,5 +348,6 @@ bool NothBossHelper::IsCastingCripple() const
 void NothBossHelper::Reset()
 {
     _unit = nullptr;
+    _unitGuid.Clear();
     _state = nullptr;
 }

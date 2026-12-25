@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "AiObject.h"
+#include "ObjectGuid.h"
 #include "Player.h"
 #include "Playerbots.h"
 
@@ -115,9 +116,14 @@ public:
     bool IsNearShadowFissure(float x, float y, float radius = FISSURE_DANGER_RADIUS);
 
 private:
-    void Reset() { _unit = nullptr; }
+    void Reset()
+    {
+        _unit = nullptr;
+        _unitGuid.Clear();
+    }
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
 };
 
 #endif

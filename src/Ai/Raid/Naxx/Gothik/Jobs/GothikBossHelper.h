@@ -9,6 +9,7 @@
 
 #include "AiObject.h"
 #include "GothikSpellIds.h"
+#include "ObjectGuid.h"
 #include "Playerbots.h"
 
 // The raid fights the whole encounter on the living side, so nothing here assigns sides - it only
@@ -48,9 +49,14 @@ public:
     Unit* GetBestAdd();
 
 private:
-    void Reset() { _unit = nullptr; }
+    void Reset()
+    {
+        _unit = nullptr;
+        _unitGuid.Clear();
+    }
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
 };
 
 #endif

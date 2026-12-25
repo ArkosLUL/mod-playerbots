@@ -12,12 +12,14 @@
 #include <vector>
 
 #include "FourHorsemenSpellIds.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "RaidDifficulty.h"
 #include "Timer.h"
 
 bool FourhorsemanBossHelper::UpdateBossAI()
 {
+    _sir = ObjectAccessor::GetUnit(*bot, _sirGuid);
     if (!bot->IsInCombat())
     {
         Reset();
@@ -26,13 +28,14 @@ bool FourhorsemanBossHelper::UpdateBossAI()
     {
         _combat_start_ms = getMSTime();
     }
-    if (_sir && (!_sir->IsInWorld() || !_sir->IsAlive()))
+    if (_sirGuid && (!_sir || !_sir->IsAlive()))
     {
         Reset();
     }
     if (!_sir)
     {
         _sir = AI_VALUE2(Unit*, "find target", "sir zeliek");
+        _sirGuid = _sir ? _sir->GetGUID() : ObjectGuid::Empty;
         if (!_sir)
         {
             return false;
@@ -45,6 +48,7 @@ bool FourhorsemanBossHelper::UpdateBossAI()
 void FourhorsemanBossHelper::Reset()
 {
     _sir = nullptr;
+    _sirGuid.Clear();
     _lady = nullptr;
     _combat_start_ms = 0;
     posToGo = 0;

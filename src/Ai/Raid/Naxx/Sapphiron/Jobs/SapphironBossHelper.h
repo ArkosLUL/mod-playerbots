@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "AiObject.h"
+#include "ObjectGuid.h"
 #include "Playerbots.h"
 
 class SapphironBossHelper : public AiObject
@@ -40,6 +41,7 @@ private:
     bool IsBreathCasting();
 
     Unit* _unit = nullptr;
+    ObjectGuid _unitGuid;
     bool _was_flying = false;
     uint32 _last_land_ms = 0;
     uint32 _last_icebolt_ms = 0;
