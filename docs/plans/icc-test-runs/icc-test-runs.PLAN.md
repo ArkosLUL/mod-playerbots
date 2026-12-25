@@ -613,11 +613,11 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - Running: Halion r2 (step `fix`: 432 c, the 25H Twilight Realm, needless walks, the lone survivor that kept the
     wipe from counting), Lady Deathwhisper r25 (step `build`: 431's 10, 3b and 7, and 2a only if its replay on 223's
     pulls still wins 10 s; phase two is already 219 s, as long as the study promised with 2a).
-  - Bots never cast Challenging Shout or Roar through `CanCastSpell` (it always refuses, `engine/pitfalls.md`). Yogg-Saron
-    is fixed; the same fault is in `FreyaTanks.cpp`, `AlgalonActions.cpp`, `AnubarakActions.cpp`, `HalionAdds.cpp` and
-    `RSMiniboss.cpp`. Halion's goes in after r2; the others wait for the user, as three are done bosses.
-  - For the user: Heroism in the third brain trip with no Keeper when the Brain is over 53% (`yogg-saron.md`, question 1).
-  - Next lanes as one gets free: Lord Marrowgar (435, step `build` on the study's plan), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
+  - The refused area taunt (437): fixed on Freya, Algalon, Anub'arak and the three Ruby Sanctum minibosses in branch
+    `rt/area-taunts` (`EncounterHelpers::CastAreaShout`), with 30 pulls each on Freya, Algalon and Anub'arak in window
+    225. Halion's (`HalionAdds.cpp`) goes in after his r2. The class strategies cast the shout through `CanCastSpell`
+    too, so tanks never shout outside these fights; not touched, it would change every raid and dungeon.
+  - Next lanes as one gets free: Yogg-Saron r4 (436, on window 224's pulls), Lord Marrowgar (435, step `build` on the study's plan), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
     Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
@@ -4550,6 +4550,10 @@ proposal of the study is agreed.
     [the study](../marrowgar-video-study/marrowgar-video-study.PLAN.md) § Proposals, each with its own figure in the
     table under them; if 1 comes out, 2 goes with it. Reopens him (191), changes the eight Coldflame baits to two
     (62), keeps 28, 63 and 145. The user knows that no video shows three soaks at 20 yd: the test decides.
+436. **Heroism in the third brain trip with no Keeper** (2026-12-25, the user: "Yes to both"): when the Brain is still
+    over 53% as the third trip's portals open, Heroism goes on the Brain instead of under 12% of Yogg-Saron.
+437. **The refused area taunt is fixed on every boss that has it** (same answer): Freya, Algalon, Anub'arak, Halion and
+    the Ruby Sanctum minibosses, with 30 test pulls each on Freya, Algalon and Anub'arak.
 
 ## Facts
 
