@@ -4610,6 +4610,12 @@ proposal of the study is agreed.
     [the study](../mimiron-video-study/mimiron-video-study.PLAN.md) § Proposals, only after his rewrite (`rr/mimiron`) is
     merged and its test pull has run. 2 stays out. 1 brings back 20 of the Ulduar speedrun study, which waited for a later
     round. 3 is for melee only: the distances are shared by every role today, the tank's run stays.
+439. **Heroic Halion from the video study, in one round after r3** (2026-12-25, the user to the study's session: "Maybe we can
+    use predictive healing model for some abilities here?", then "Other suggestions - agree"): 1, 2, 4, 5 and the shout half
+    of 3 of [the study](../halion-video-study/halion-video-study.PLAN.md) § Proposals. His tanks in both realms get the
+    predictive tank healing on heroic. **Never change the bots' default talents, on any boss** ("Changing default bot talents
+    is a no go"). 6 (Heroism early in phase one) waits until clean pulls run out of time and comes before his health; 7 (the
+    Ember tank goes in for phase two) until the first tank inside still dies there with 1 to 5 built.
 
 ## Facts
 
