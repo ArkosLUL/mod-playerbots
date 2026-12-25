@@ -388,6 +388,18 @@ with their places. Before trusting a boss's figures:
   every walk out of a trap thrown at one of its members.
 - Tanks are not judged: where one stands moves the boss.
 
+### An agent's first page
+
+`pack.py <report> ... > <scratch>/pack.md` writes the one page an agent on a
+boss starts from: scoreboard, every walking rule, each doc section and each
+function of his code with its line numbers. Pass it in the prompt instead of
+"read the raid doc": whole source files and docs are most of what fills a
+lane's context. `--boss <slug>` prints the map without pulls.
+
+Positions are the `raid-positions` agent's job (`~/.claude/agents/`): it plans
+them from the page and replays them on recorded pulls before a lane builds
+them.
+
 ### Scripts
 
 All under `tools/raidtest/`, run by the orchestrator only.
