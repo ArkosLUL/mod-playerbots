@@ -238,7 +238,11 @@ it is built.
    `ldw.pack`), 25H only, the one mode with waves in phase 2. The three shooters
    walk because adherents stop 35 yd out; the add tank walks to gather and turn
    the fanatics; everybody else stands and casts. Ranged whose walk passes her
-   are picked last, for the turns above.
+   are picked last, for the turns above. The add tank is the second bot tank, or
+   another free one while that one is dead, dominated or has her, else the raid
+   would run to the wave again: window 223 had fewer than three free bot tanks
+   in 412 s of 6831 s of phase 2, in 23 of 30 pulls, and her on the second one in
+   another 255 s. This also keeps 2a and 7 with a player as a tank.
 5. Reader: `--backouts` lines for the four; `--guide` takes the new stand and
    leaves ranged off the platform out from the push hold; tested.
 

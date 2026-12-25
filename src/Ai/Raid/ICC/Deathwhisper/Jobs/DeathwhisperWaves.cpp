@@ -35,7 +35,7 @@ constexpr size_t LDW_HELP_LOOSE = 2;
 constexpr float LDW_ANCHOR_RADIUS = 12.0f;
 constexpr float LDW_ANCHOR_DRIFT = 2.0f;
 constexpr float LDW_GATHER_YARDS = 2.0f;
-constexpr float LDW_GATHER_ARRIVED = 3.0f;
+constexpr float LDW_GATHER_ARRIVED = LDW_DOOR_ARRIVED + LDW_ANCHOR_DRIFT;
 constexpr float LDW_GATHERED = 8.0f;
 constexpr float LDW_PACK_YARDS = 11.5f;
 constexpr float LDW_PACK_LOST = 14.0f;
@@ -67,15 +67,23 @@ std::vector<Creature*> LiveAdds(Player* bot, LdwState const& state)
     return adds;
 }
 
-Player* AddTank(Player* bot, Creature* boss)
+Player* AddTank(Player* bot, Creature* boss, LdwState const& state)
 {
     if (!IsHeroic(bot) || !IsRaid25Man(bot) || boss->HasAura(SPELL_LDW_MANA_BARRIER))
         return nullptr;
 
     std::vector<Player*> const tanks = BotTanks(bot);
-    auto const at = std::find_if(tanks.begin(), tanks.end(), [boss, &tanks](Player* tank)
-                                 { return LdwJobOf(tank, boss, tanks) == LdwTankJob::Adds; });
-    return at != tanks.end() ? *at : nullptr;
+    Player* pick = nullptr;
+    for (Player* tank : tanks)
+    {
+        if (boss->GetVictim() == tank || state.pickup.Get() == tank->GetGUID())
+            continue;
+
+        if (!pick || LdwJobOf(tank, boss, tanks) == LdwTankJob::Adds)
+            pick = tank;
+    }
+
+    return pick;
 }
 
 bool CanShoot(Player* member)
@@ -87,6 +95,9 @@ bool CanShoot(Player* member)
 bool ShooterTakes(Player* shooter, Creature* add)
 {
     bool const physical = shooter->getClass() == CLASS_HUNTER;
+    if (add->HasAura(SPELL_LDW_SHROUD_OF_THE_OCCULT))
+        return physical;
+
     switch (add->GetEntry())
     {
         case NPC_LDW_REANIMATED_ADHERENT:
@@ -169,7 +180,6 @@ void SetStand(LdwState& state, Position const& spot, std::string const& name)
 
 void UpdateStand(Player* bot, Player* tank, Creature* boss, LdwState& state)
 {
-    bool const hers = boss->GetVictim() == tank || state.pickup.Get() == tank->GetGUID();
     std::vector<Player*> const tanks = BotTanks(bot);
     std::vector<Creature*> held;
     bool coming = false;
@@ -196,7 +206,7 @@ void UpdateStand(Player* bot, Player* tank, Creature* boss, LdwState& state)
             inReach = true;
     }
 
-    if (hers || astray || (inReach && held.empty()))
+    if (astray || (inReach && held.empty()))
     {
         state.packed = false;
         state.addTankStand.clear();
@@ -270,10 +280,10 @@ Unit* AddTankTaunt(PlayerbotAI* botAI, Creature* boss, char const*& spell)
     }
 }
 
-Unit* HerTankGrip(PlayerbotAI* botAI, LdwState const& state, char const*& spell)
+Unit* HerTankGrip(PlayerbotAI* botAI, Creature* boss, LdwState const& state, char const*& spell)
 {
     Player* bot = botAI->GetBot();
-    if (bot->getClass() != CLASS_DEATH_KNIGHT)
+    if (bot->getClass() != CLASS_DEATH_KNIGHT || LdwJobOf(bot, boss, BotTanks(bot)) != LdwTankJob::Boss)
         return nullptr;
 
     Player* addTank = PlayerOf(bot, state.addTank);
@@ -313,7 +323,7 @@ void LdwUpdateWaves(Player* bot, Creature* boss, LdwState& state)
         return;
     state.wavesUpdatedMs = now;
 
-    Player* tank = AddTank(bot, boss);
+    Player* tank = AddTank(bot, boss, state);
     state.addTank = tank ? tank->GetGUID() : ObjectGuid::Empty;
     if (!tank)
     {
@@ -386,6 +396,6 @@ Unit* LdwSecondTaunt(PlayerbotAI* botAI, char const*& spell)
     if (state->addTank == bot->GetGUID())
         return AddTankTaunt(botAI, boss, spell);
 
-    return boss->GetVictim() == bot ? HerTankGrip(botAI, *state, spell) : nullptr;
+    return boss->GetVictim() == bot ? HerTankGrip(botAI, boss, *state, spell) : nullptr;
 }
 }

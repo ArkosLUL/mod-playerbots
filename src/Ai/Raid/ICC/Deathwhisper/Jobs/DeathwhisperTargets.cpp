@@ -305,13 +305,14 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
         return boss;
     }
 
-    if (LdwJobOf(bot, boss, tanks) == LdwTankJob::Boss && Usable(bot, boss))
+    bool const waveTank = state.addTank == bot->GetGUID();
+    bool const hers = LdwJobOf(bot, boss, tanks) == LdwTankJob::Boss || !state.addTank.IsEmpty();
+    if (hers && !waveTank && Usable(bot, boss))
     {
         why = "boss";
         return boss;
     }
 
-    bool const waveTank = state.addTank == bot->GetGUID();
     Creature* loose = nullptr;
     Creature* grab = nullptr;
     Creature* caster = nullptr;

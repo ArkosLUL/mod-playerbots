@@ -79,9 +79,12 @@ on the school that can hurt it.
 25H only, the one mode with door waves after the break. Replaces everybody running to each wave (431, `3d49bc45e`):
 in a replay of 30 pulls this shortens phase 2 from 222 s to 188 s, 212 s without the threat drops.
 
+- **The add tank** is the second bot tank, or the first other free one while that one is dead, dominated or has her:
+  a tank was away 6% of phase 2 and she was on the second one 4% of it (`3d49bc45e`). So one bot tank beside a
+  player's is enough, and with none the raid runs to the waves as before.
 - **The wave comes to her, the raid stays on her.** Everybody but three shooters skips adds first seen after the
-  break. An add no shooter's school can hurt, and any add left from phase 1, is everybody's as before; stun,
-  kick, shroud and Dominate Mind duties go on.
+  break. An add no shooter's school can hurt (a shrouded adherent with no hunter among them), and any add left from
+  phase 1, is everybody's as before; stun, kick, shroud and Dominate Mind duties go on.
 - **Three ranged shoot the adherents** (`ldw.wavegroup`), who stop 35 yd from the middle whoever holds them (268),
   then the fanatics a tank holds. Picked anew at each spawn by who is nearest the threat stop, never by guid (user
   call); one whose walk there passes within 12 yd of her goes last, as ranged walking past her at the stop turned
@@ -150,8 +153,8 @@ in a replay of 30 pulls this shortens phase 2 from 222 s to 188 s, 212 s without
   s after its spawn, never in 8 of 69 waves. With its taunt down the add tank uses Death Grip, Righteous Defense, or
   Challenging Roar or Shout inside 9 yd (`ldw.taunt2`). A hunter Misdirects the fanatic it isn't on (`ldw.mdside`),
   one hunter keeping Misdirection from 30 s before a two-fanatic wave. A death knight holding her grips a fanatic loose
-  for 1.5 s that the add tank can't taunt; the add tank then taunts it off. Death Grip lands on Cult Fanatics:
-  immunity mask -202 has no grip bit.
+  for 1.5 s that the add tank can't taunt; the add tank then taunts it off. With under three bot tanks up it doesn't, as
+  nobody would. Death Grip lands on Cult Fanatics: immunity mask -202 has no grip bit.
 - **Front stands** (`ldw.door`, 212 and 143): every tank holds its adds between the torch posts in front of her,
   so cleaves and area damage hit adds and her together. Tried: in front of each door (`f1cd37a61`), the platform's
   corners (`72e8bfe59`), all three on the trap spot (`490b0daf0`). None behind the torches, where Warcraft Tavern
