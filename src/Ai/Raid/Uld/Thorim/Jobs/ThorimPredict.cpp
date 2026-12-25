@@ -95,8 +95,7 @@ void AddLightningCharge(PredictiveHealing::Fight& fight, PlayerbotAI* botAI, Cre
     for (Player* tank : fight.tanks)
         if (InLightningChargeConeRanged(BearingFromBoss(boss, tank->GetPositionX(), tank->GetPositionY()),
                                         coneBearing))
-            fight.casts.push_back(
-                {tank->GetGUID(), {boss->GetGUID(), inMs, PredictiveHealing::CastHitSize(boss, tank, charge)}});
+            PredictiveHealing::AddCast(fight, boss, tank, charge, inMs);
 }
 
 Player* LowestHurt(std::vector<Player*> const& members, Player* healer, Unit* holder)

@@ -19,6 +19,7 @@ class Player;
 class PlayerbotAI;
 class Spell;
 class SpellInfo;
+class Unit;
 
 namespace PredictiveHealing
 {
@@ -128,7 +129,7 @@ struct Fight
 bool InHealReach(Player* healer, Player* member);
 bool HoldsBeacon(Player* healer, Player* member);
 bool BeaconCopies(Player* healer, Player* healed, Player* tank);
-uint32 CastHitSize(Creature* caster, Player* tank, SpellInfo const* info);
+uint32 AddCast(Fight& fight, Unit* caster, Player* tank, SpellInfo const* info, uint32 inMs);
 
 bool BeginRun(Prediction& prediction, uint32 now);
 void Run(Prediction& prediction, Player* bot, Fight const& fight, uint32 now);

@@ -148,13 +148,38 @@ uint32 PhysicalAbsorb(Player* tank)
     return static_cast<uint32>(std::min<int64>(sum, tank->GetMaxHealth()));
 }
 
-uint32 SwingSize(Creature* unit, Player* tank, WeaponAttackType hand)
+uint32 SwingSize(Unit* unit, Player* tank, WeaponAttackType hand)
 {
     uint16 const field = hand == OFF_ATTACK ? UNIT_FIELD_MAXOFFHANDDAMAGE : UNIT_FIELD_MAXDAMAGE;
     uint32 const armored = Unit::CalcArmorReducedDamage(
         unit, tank, static_cast<uint32>(unit->GetFloatValue(field)), nullptr, 0, hand);
     return static_cast<uint32>(armored * tank->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
                                                                                 SPELL_SCHOOL_MASK_NORMAL));
+}
+
+uint32 CastSize(Unit* caster, Player* tank, SpellInfo const* info)
+{
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+    {
+        SpellEffectInfo const& effect = info->Effects[i];
+        if (effect.Effect == SPELL_EFFECT_WEAPON_PERCENT_DAMAGE)
+            return static_cast<uint32>(SwingSize(caster, tank, BASE_ATTACK) * effect.CalcValue(caster) / 100.0f);
+
+        if (effect.Effect != SPELL_EFFECT_SCHOOL_DAMAGE)
+            continue;
+
+        uint32 const most = static_cast<uint32>(std::max(effect.BasePoints + effect.DieSides, 0));
+        uint32 const done = caster->SpellDamageBonusDone(tank, info, most, SPELL_DIRECT_DAMAGE, i);
+        uint32 const taken = tank->SpellDamageBonusTaken(caster, info, done, SPELL_DIRECT_DAMAGE);
+        if (Unit::IsDamageReducedByArmor(info->GetSchoolMask(), info))
+            return Unit::CalcArmorReducedDamage(caster, tank, taken, info);
+
+        float const resist = Unit::GetEffectiveResistChance(caster, info->GetSchoolMask(), tank);
+        float const least = std::max(std::floor((resist - RESIST_SPREAD) * RESIST_STEPS) + 1.0f, 0.0f) / RESIST_STEPS;
+        return static_cast<uint32>(static_cast<float>(taken) * (1.0f - least));
+    }
+
+    return 0;
 }
 
 float QueuedSwingFactor(Creature* unit)
@@ -724,29 +749,13 @@ bool BeaconCopies(Player* healer, Player* healed, Player* tank)
            healer->IsWithinCombatRange(tank, BEACON_RANGE) && healer->IsWithinLOSInMap(tank);
 }
 
-uint32 CastHitSize(Creature* caster, Player* tank, SpellInfo const* info)
+uint32 AddCast(Fight& fight, Unit* caster, Player* tank, SpellInfo const* info, uint32 inMs)
 {
-    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
-    {
-        SpellEffectInfo const& effect = info->Effects[i];
-        if (effect.Effect == SPELL_EFFECT_WEAPON_PERCENT_DAMAGE)
-            return static_cast<uint32>(SwingSize(caster, tank, BASE_ATTACK) * effect.CalcValue(caster) / 100.0f);
+    uint32 const size = CastSize(caster, tank, info);
+    if (size)
+        fight.casts.push_back({tank->GetGUID(), {caster->GetGUID(), inMs, size}});
 
-        if (effect.Effect != SPELL_EFFECT_SCHOOL_DAMAGE)
-            continue;
-
-        uint32 const most = static_cast<uint32>(std::max(effect.BasePoints + effect.DieSides, 0));
-        uint32 const done = caster->SpellDamageBonusDone(tank, info, most, SPELL_DIRECT_DAMAGE, i);
-        uint32 const taken = tank->SpellDamageBonusTaken(caster, info, done, SPELL_DIRECT_DAMAGE);
-        if (Unit::IsDamageReducedByArmor(info->GetSchoolMask(), info))
-            return Unit::CalcArmorReducedDamage(caster, tank, taken, info);
-
-        float const resist = Unit::GetEffectiveResistChance(caster, info->GetSchoolMask(), tank);
-        float const least = std::max(std::floor((resist - RESIST_SPREAD) * RESIST_STEPS) + 1.0f, 0.0f) / RESIST_STEPS;
-        return static_cast<uint32>(static_cast<float>(taken) * (1.0f - least));
-    }
-
-    return 0;
+    return size;
 }
 
 bool BeginRun(Prediction& prediction, uint32 now)

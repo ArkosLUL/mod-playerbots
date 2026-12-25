@@ -97,9 +97,7 @@ void AddShockwaves(PredictiveHealing::Fight& fight, LkState const& st, Player* b
         for (Player* tank : fight.tanks)
             if (tank == victim ||
                 InShockwave(unit->GetPosition(), victim->GetPosition(), tank->GetPosition()))
-                fight.casts.push_back(
-                    {tank->GetGUID(),
-                     {unit->GetGUID(), inMs, PredictiveHealing::CastHitSize(unit, tank, cast->GetSpellInfo())}});
+                PredictiveHealing::AddCast(fight, unit, tank, cast->GetSpellInfo(), inMs);
     }
 }
 

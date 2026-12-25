@@ -7,7 +7,6 @@
 #include "IronAssemblyPredict.h"
 
 #include <algorithm>
-#include <cmath>
 
 #include "Group.h"
 #include "IronAssemblyCommon.h"
@@ -28,8 +27,6 @@ namespace UldIronAssembly
 namespace
 {
 constexpr uint32 SPELL_ANTI_MAGIC_SHELL = 48707;
-constexpr float RESIST_SPREAD = 0.2f;
-constexpr float RESIST_STEPS = 10.0f;
 
 uint32 ShellSoak(Player* tank, uint32 hit)
 {
@@ -39,14 +36,6 @@ uint32 ShellSoak(Player* tank, uint32 hit)
 
     return std::min(CalculatePct(hit, shell->GetSpellInfo()->Effects[EFFECT_0].CalcValue(tank)),
                     static_cast<uint32>(std::max(shell->GetAmount(), 0)));
-}
-
-uint32 MostPunch(Unit* steelbreaker, Player* tank, SpellInfo const* punch)
-{
-    float const resist = Unit::GetEffectiveResistChance(steelbreaker, SPELL_SCHOOL_MASK_NATURE, tank, punch);
-    float const least = std::max(std::floor((resist - RESIST_SPREAD) * RESIST_STEPS) + 1.0f, 0.0f) / RESIST_STEPS;
-    uint32 const hit = static_cast<uint32>(IronAssemblyFusionPunchLanding(steelbreaker, tank, punch, least));
-    return hit - ShellSoak(tank, hit);
 }
 
 bool DiesFirst(Player* tank, uint32 inMs)
@@ -87,8 +76,10 @@ void IronAssemblyTickPrediction(IronAssemblyEncounterState& state, PlayerbotAI* 
     }
 
     fight.tanks.push_back(tank);
-    fight.casts.push_back(
-        {tank->GetGUID(), {steelbreaker->GetGUID(), inMs, MostPunch(steelbreaker, tank, punch->GetSpellInfo()), false}});
+    PredictiveHealing::AddCast(fight, steelbreaker, tank, punch->GetSpellInfo(), inMs);
+    for (PredictiveHealing::CastHit& cast : fight.casts)
+        cast.hit.size -= ShellSoak(tank, cast.hit.size);
+
     fight.busy = [](Player* healer) { return IronAssemblyMemberMustMove(GET_PLAYERBOT_AI(healer), healer); };
     PredictiveHealing::Run(state.prediction, bot, fight, now);
 }
