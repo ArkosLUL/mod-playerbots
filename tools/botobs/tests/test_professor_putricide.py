@@ -1110,7 +1110,7 @@ class Guide(unittest.TestCase):
             "GUIDE\n"
             "  each guide tactic: pass or FAIL against its rule [in brackets], then what the pull measured\n"
             "\n"
-            "    no add at a transition        pass  [no ooze, cloud or experiment cast in the 8.5 s before 35% and, "
+            "    422.1 no third add            pass  [no ooze, cloud or experiment cast in the 8.5 s before 35% and, "
             "on heroic, 80%] 80% clean, 35% clean; pp.gate not written\n"
             "    341 hit him to 83%            n/a   [on heroic, damage dealer bots hitting him in 50%+ of his time at "
             "83-84% with no add up] no snapshot of him at 83-84% with no add up\n"
@@ -1204,7 +1204,8 @@ class Guide(unittest.TestCase):
 
     def test_gate_names_what_was_up(self):
         self.assertEqual(pp.guide_gate(load(guided())),
-                         ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 3.0 s, he lost 0.0% in it"))
+                         ("FAIL", "80% cloud up, 35% experiment up 4 s after the last cast; pp.gate held 3.0 s, he lost "
+                                  "0.0% in it"))
 
     def test_gate_counts_what_he_lost_while_held(self):
         first = snap(85500, (PUTRICIDE, 4356.6, 3242.8))
@@ -1212,13 +1213,15 @@ class Guide(unittest.TestCase):
         last = snap(87500, (PUTRICIDE, 4356.6, 3242.8))
         last["u"][0][pp.HEALTH] = 81.1
         self.assertEqual(pp.guide_gate(load(guided() + [first, last])),
-                         ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 3.0 s, he lost 0.5% in it"))
+                         ("FAIL", "80% cloud up, 35% experiment up 4 s after the last cast; pp.gate held 3.0 s, he lost "
+                                  "0.5% in it"))
 
     def test_gate_counts_the_energy_hold(self):
         records = [rec for rec in guided() if not (rec.get("k") == "pp.gate" and rec.get("txt") == "3")]
         records += [note(88000, 0, "pp.gate", "4"), note(89500, 0, "pp.gate", "3")]
         self.assertEqual(pp.guide_gate(load(sorted(records, key=lambda rec: rec.get("t", float("-inf"))))),
-                         ("FAIL", "80% cloud up, 35% experiment up; pp.gate held 4.5 s, he lost 0.0% in it"))
+                         ("FAIL", "80% cloud up, 35% experiment up 4 s after the last cast; pp.gate held 4.5 s, he lost "
+                                  "0.0% in it"))
 
     def test_gate_reads_only_35_on_normal(self):
         early = [snap(89500, (CLOUD, 4340.0, 3211.0)), snap(150000, (MEND, 4356.0, 3201.0))]
@@ -1230,7 +1233,8 @@ class Guide(unittest.TestCase):
         self.assertEqual(pp.guide_gate(load(pull() + [experiment(89900, triggered=True)])),
                          ("pass", "80% clean, 35% clean; pp.gate not written"))
         self.assertEqual(pp.guide_gate(load(pull() + [experiment(89900)])),
-                         ("FAIL", "80% experiment up, 35% clean; pp.gate not written"))
+                         ("FAIL", "80% experiment up 0 s after the last cast, 35% clean 110 s after the last cast; "
+                                  "pp.gate not written"))
 
     def test_gate_skips_a_step_back_after_plague_heals_him(self):
         records = pull() + [note(210000, BULWARK, "pp.phase", "2"), note(215000, BULWARK, "pp.phase", "3"),
@@ -1996,6 +2000,12 @@ class Changes(unittest.TestCase):
         records = pull() + [{"t": 1, "e": "unit", "g": ABOMINATION, "en": 38285, "n": "Mutated Abomination"},
                             riding(10000, (SHIV, 4356.0, 3230.0)), riding(11000, (SHIV, 4356.0, 3230.0))]
         self.assertEqual(pp.own_stretches(load(records), ("melee",)), [])
+
+    def test_the_gate_pools_its_crossings(self):
+        counts = pp.gate_counts(load(guided())) + pp.gate_counts(load(pull())) + pp.gate_counts(load(pull(diff=1)))
+        self.assertEqual(pp.gate_text(counts), "80% 1 of 2, 35% 1 of 3 crossing(s) with an add up or an experiment "
+                                               "landing; held 1 s and 0.0% of his health a pull")
+        self.assertEqual(pp.gate_counts(load(pull()[:6])), {})
 
     def test_a_window_pools_the_pulls_its_reports_list(self):
         with tempfile.TemporaryDirectory() as folder:

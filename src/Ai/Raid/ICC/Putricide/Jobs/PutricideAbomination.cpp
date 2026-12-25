@@ -373,6 +373,13 @@ bool IsPpDriver(PlayerbotAI* botAI)
 
 bool IsPpDriving(PlayerbotAI* botAI) { return IsPpLive(botAI) && RiddenAbomination(botAI->GetBot()); }
 
+bool IsPpAbomBarred(PlayerbotAI* botAI, Unit* victim)
+{
+    Creature* boss = nullptr;
+    PpState const* st = LiveState(botAI, &boss);
+    return st && victim == boss && IsPpGateHolding(*st);
+}
+
 bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
 {
     Creature* boss = nullptr;

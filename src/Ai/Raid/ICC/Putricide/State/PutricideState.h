@@ -65,6 +65,7 @@ struct Add
     ObjectGuid victim;
     uint8 stacks = 0;
     int32 hitLeftMs = 0;
+    uint32 bornMs = 0;
 };
 
 struct Hazard
@@ -139,6 +140,7 @@ struct PpState
     uint64 bossLossHp = 0;
     std::vector<Add> oozes;
     std::vector<Add> clouds;
+    std::unordered_map<ObjectGuid, uint32> addBornMs;
     std::unordered_set<ObjectGuid> pickedClouds;
     std::vector<Puddle> puddles;
     std::vector<PpFloor> floor;

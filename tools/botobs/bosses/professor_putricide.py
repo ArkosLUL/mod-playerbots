@@ -148,10 +148,11 @@ What the generic views miss here:
   energy, `0` none. **`pp.circle` is per warlock bot**, `1` while its Demonic Circle stands.
 - **`pp.gate` is the hold before a transition**, from his 84% in phase 1 on heroic and 37% in phase 2 at
   every difficulty (39% from `55efd424b` through `31f80dc48`): `0` off, `1` an ooze or cloud alive, `2` an Unstable
-  Experiment landing or due within the push's lead, `3` pushing, `4` (heroic 84% only) the abomination
+  Experiment landing or due before the push would cross, `3` pushing, `4` (heroic 84% only) the abomination
   short of 90 energy, `5` (heroic phase 1 only) open: above 83% with no add up, the damage dealers
-  and the slash stay on him. The phase 1 lead is his own health loss over the last 20 s the raid
-  was on him (no add, no hold), 5 s of it at least. While `1`, `2` or `4`, every damage dealer is in
+  and the slash stay on him. The push's time to the line comes from his own health loss over the last 20 s
+  the raid was on him (no add, no hold), 5 s of it at least; `1` ends with the add or 60 s after it
+  appeared. While `1`, `2` or `4` the abomination stops swinging at him too and every damage dealer is in
   `pp.brake`; `--guide` gives the time held and the health he lost in it. `--gate` splits each hold, its states up to the crossing, into spans
   with his snapshot health, the snapshot adds and the abomination's energy as each began, and names the
   experiments cast from the hold's start to the crossing and the adds up at it.
@@ -1880,23 +1881,48 @@ def gate_hold(trace: Trace) -> tuple[int, float]:
 
 
 def guide_gate(trace: Trace) -> tuple[str, str]:
-    marks = crossings(trace)
     held, lost = gate_hold(trace)
     gate = f"; pp.gate held {held / 1000:.1f} s, he lost {lost:.1f}% in it" if notes(trace, "pp.gate") \
         else "; pp.gate not written"
-    if not heroic(trace):
-        marks = [(label, when) for label, when in marks if label == "35%"]
+    marks = gated_crossings(trace)
     if not marks:
         return "n/a", f"he never reached {'80' if heroic(trace) else '35'}%" + gate
-    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT and not rec.get("tr")]
     shown = []
-    for label, when in marks:
-        late = alive_adds(trace, when)
-        if any(when - GATE_LANDS_MS <= cast <= when for cast in casts):
-            late.append("experiment")
-        shown.append(f"{label} {' and '.join(late) + ' up' if late else 'clean'}")
-    clean = all(item.endswith("clean") for item in shown)
-    return ("pass" if clean else "FAIL"), ", ".join(shown) + gate
+    for label, late, since in marks:
+        after = f" {since / 1000:.0f} s after the last cast" if since is not None else ""
+        shown.append(f"{label} {' and '.join(late) + ' up' if late else 'clean'}{after}")
+    return ("FAIL" if any(late for _, late, _ in marks) else "pass"), ", ".join(shown) + gate
+
+
+def gated_crossings(trace: Trace) -> list[tuple[str, list[str], int | None]]:
+    """`(line, what was up, ms since the last experiment cast)` per crossing the gate guards."""
+    casts = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in UNSTABLE_EXPERIMENT and not rec.get("tr")]
+    out = []
+    for label, when in crossings(trace):
+        if label != "35%" and not heroic(trace):
+            continue
+        since = min((when - cast for cast in casts if cast <= when), default=None)
+        landing = ["experiment"] if since is not None and since <= GATE_LANDS_MS else []
+        out.append((label, alive_adds(trace, when) + landing, since))
+    return out
+
+
+def gate_counts(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    for label, late, _ in gated_crossings(trace):
+        counts[label] += 1
+        counts[label, "late"] += bool(late)
+    if counts:
+        held, lost = gate_hold(trace)
+        counts.update({"pulls": 1, "held": held, "lost": lost})
+    return counts
+
+
+def gate_text(counts: collections.Counter) -> str:
+    lines = ", ".join(f"{line} {counts[line, 'late']} of {counts[line]}" for line in ("80%", "35%") if counts[line])
+    held, lost = counts["held"] / counts["pulls"], counts["lost"] / counts["pulls"]
+    return (f"{lines} crossing(s) with an add up or an experiment landing; held {held / 1000:.0f} s and {lost:.1f}% of "
+            f"his health a pull")
 
 
 def gate_rows(trace: Trace) -> list[dict]:
@@ -3465,12 +3491,16 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
     return ("pass" if share >= RECEIVER_SHARE_PCT else "FAIL"), f"{share}% healers or ranged of {len(picks)}: {shown}"
 
 
-POOLS: tuple[Pool, ...] = ()
+GATE = Pool("422.1 no third add", gate_counts, gate_text)
+
+
+POOLS: tuple[Pool, ...] = (
+    GATE,
+)
 
 
 GUIDE = (
-    ("no add at a transition", "no ooze, cloud or experiment cast in the 8.5 s before 35% and, on heroic, 80%",
-     guide_gate),
+    (GATE.name, "no ooze, cloud or experiment cast in the 8.5 s before 35% and, on heroic, 80%", guide_gate),
     ("341 hit him to 83%",
      f"on heroic, damage dealer bots hitting him in {OPEN_HIT_PCT}%+ of his time at {OPEN_PCT[0]:.0f}-"
      f"{OPEN_PCT[1]:.0f}% with no add up", guide_open),

@@ -397,6 +397,8 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
     Unit* swing = plan.duty == PpAbomDuty::Slash ? plan.target : plan.slash;
     if (swing && abo->GetVictim() != swing && abo->IsAIEnabled)
         abo->AI()->AttackStart(swing);
+    else if (!swing && IsPpAbomBarred(botAI, abo->GetVictim()))
+        abo->AttackStop();
 
     if (plan.walk)
     {
