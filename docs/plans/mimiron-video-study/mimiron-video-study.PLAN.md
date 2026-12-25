@@ -4,7 +4,8 @@ The user's ask (2026-12-25): "Let's do the same research for Mimiron 25 hard mod
 Marrowgar](../marrowgar-video-study/marrowgar-video-study.PLAN.md) and [Lady
 Deathwhisper](../deathwhisper-video-study/deathwhisper-video-study.PLAN.md). Research only: no code changes, the user picks what gets built.
 
-**Status:** finished 2026-12-25: 27 kills on video, our 29 kills measured. Four proposals wait for the user.
+**Status:** finished 2026-12-25: 27 kills on video, our 29 kills measured. **The user picked proposals 1, 3 and 4 the same day and turned down 2.** Sent to
+the progression loop, to be built after his rewrite is merged and tested.
 
 An earlier, shorter look at eight kills is [the speedrun study's sheet](../ulduar-speedrun-study/facts/mimiron.md). It holds phase times, health pools and
 three proposals. Proposal 11 (Divine Sacrifice by the clock) is built for phase 2 and was backed out in phase 4. 20 (phase 3 targets) and 21 (phase 4 area
@@ -39,14 +40,17 @@ all 25**, 1,100 yd a bot. So the levers are length and walking; safety only has 
 ## Proposals
 
 Ranked by worth. Baseline: 25-man Firefighter, window 214, 29 of 30 kills, median 9:06, 2.8 deaths a kill, 27,400 yd a pull. Seconds and yards are
-**Estimates**. All four together: about 30 to 35 s and 3,500 to 4,000 yd a pull.
+**Estimates**. 1, 3 and 4 together: about 30 s and 2,000 yd a pull.
 
 | | Now | Change | Worth | Walking | Decisions |
 |---|---|---|---|---|---|
 | 1 | Phase 3 opens with ranged on the Assault Bot, melee still in the wall pocket, the core held until the next bot is up, and melee running to that bot as the unit lands | **a** Ranged on the flying unit until its first landing, Bomb Bots first. **b** Melee leave the pocket with the raid and stand on the pad with the yellow beam. **c** Core used once the next yellow beam is up, or at once with the unit at 40% or less. **d** From the core's use on, melee go under the unit | **25 s** (mean 128 to 99, slower in none of 29) | about 1,500 yd less, as the phase is shorter | Brings back proposal 20 of the Ulduar study, which the user put off |
-| 2 | In phase 4 the pile stays where the tank fled to, 11 yd further each Shock Blast, and he moves it again for 4 fires within 14 yd. All places follow it | **a** After a Shock Blast the tank walks back to the lift at once. **b** He leaves the lift for fire only when it burns under the melee's feet. **c** Raid places are measured from the lift, not from the pile | none measured | **about 1,700 yd less** | Off-tank on the unit and 18 yd healer row stay |
-| 3 | Melee and tank run at once from a Shock Blast and stop at 20 yd | Stop at 17 yd. Then, as a second step, melee start with 2.7 s of the cast left | 4 to 5 s | about 300 yd less | none |
+| 3 | Melee run at once from a Shock Blast and stop at 20 yd | Melee stop at 17 yd. Then, as a second step, they start with 2.7 s of the cast left. The tank runs as now | about 4 s | about 300 yd less | none |
 | 4 | A fire bot's spray lane counts as dangerous all the time | It counts from 3 s after that bot's last spray | helps 1d | about 450 yd less | Fire bots stay alive |
+
+**2, turned down by the user:** bringing the pile back to the lift after each Shock Blast and measuring places from the lift. "I think what we do is better
+(safer)." The tank keeps his 20 yd run, his new spots away from fire, and the raid follows the pile. It stood for about 1,700 yd a pull; evidence for and
+against in Results 4 and [ours](facts/ours.md).
 
 **Build after the rewrite.** Mimiron is being rewritten with less code right now (lane `rr/mimiron` of [the rebuild](../raid-rebuild/raid-rebuild.PLAN.md)).
 The rewrite must play the same, so these picks come after its merge and test, or neither can be judged.
@@ -67,32 +71,23 @@ part of it); a wider tolerance before the raid follows the pile (saves little wh
 - **1c:** `MimironMagneticCoreAction` in `Classes/MimironActions.cpp`: release `hold-bot-up` on the beam as well, and `ULDUAR_MIMIRON_CORE_HOLD_RELEASE_PCT`
   25 to 40. Why free: a landing delays the unit's own timers by 23 s, but the beam npc runs its own 8 s timer.
 - **1d:** the landing takes 4.9 s from the use, time for 30 yd. The unit falls where it stands. Each second the average melee is late costs 1.4 points.
-- **2a:** he stops 17 yd out (proposal 3) and walks back through the pile as the blast goes off, to `ULDUAR_MIMIRON_PHASE4_TANK_SPOT` (1.4 yd from the room
-  centre). The next escape goes the other way if both are free of fire and mines.
-- **2b:** `UpdateMimironPhase4TankSpot` in `Jobs/MimironSpread.cpp`. 69 such moves in 29 kills: fires near him 5 to 0, the raid's Flames damage unchanged at
-  1.7k a second. Keep the rule for fires within about 6 yd of the pile.
-- **2c:** places are laid from `ClampMimironAnchorToRoom(focus position)`. Use the lift while the pile is within about 8 yd of it, otherwise the pile as now.
-  Turns for the Laser Barrage stay on VX-001's real position: its cone starts there. `home4.py`: melee places 1,197 to 563 yd a pull, ranged 1,816 to 1,055,
-  healers 677 to 384.
-- **3:** `ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST` 18 plus `..._FLEE_MARGIN` 2; the blast reaches 15.2 yd centre to centre. From the first step melee are 16 yd
-  out in 1.2 s at the median and 2.2 s in 98% of 688 cases, so 2.7 s leaves half a second. The blast kills, so a melee bot with a mine, fire or the barrage in
-  its way leaves at once, as now.
+- **3:** `ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST` 18 plus `ULDUAR_MIMIRON_SHOCK_FLEE_MARGIN` 2, today shared by every role: only melee change. The blast reaches
+  15.2 yd centre to centre. From the first step melee are 16 yd out in 1.2 s at the median and 2.2 s in 98% of 688 cases, so 2.7 s leaves half a second. The
+  blast kills, so a melee bot with a mine, fire or the barrage in its way leaves at once, as now.
 - **4:** `Jobs/MimironHazards.cpp`, both lanes of each fire bot. All 67 hits in 30 pulls came in the instant of the cast, and no bot sprayed twice within 5.08
   s. Needs the time of each bot's last 64619. A bot that has not sprayed yet counts as dangerous.
 
-**What each must show** (25-man Firefighter, 30 pulls, against window 214)
+**What each must show** (25-man Firefighter, 30 pulls, against window 214 and the rewrite's own test)
 
 | | Works if | Today | Back out if |
 |---|---|---|---|
 | 1 | Phase 3 median 105 s or less, a third landing in at most 5 kills, unit at 80% or less as it first lands | 119 s, 10 kills, 88% | Not shorter by 8 s, or phase 3 deaths rise. If only the first bot dies late, take out a and keep the rest |
-| 2 | Pile's path 70 yd or less, places' travel 2,500 yd or less | 110 and 3,690 yd | Flames damage in phase 4 over 2.5k a second, or fewer than 27 kills. Take out b first |
-| 3 | Melee out of reach 4.5 s a blast or less | 6 s | More than 8 Shock Blast hits in 30 pulls. Take out the later start, keep 17 yd |
+| 3 | Melee out of reach 5 s a blast or less | 6 s | More than 8 Shock Blast hits in 30 pulls. Take out the later start, keep 17 yd |
 | 4 | A quarter fewer sidestep yards in phase 3 | 1,440 yd | Water Spray hits over 1.3 a pull |
 
-1 and 4 change phase 3, 2 and 3 phase 4 (3 also phase 1), so one build can hold all four and each still has its own figure.
+1 and 4 change phase 3, 3 changes phases 1 and 4, so one build can hold all three and each still has its own figure.
 
-**What no video shows:** a private tank's own view of a long phase 4, and anybody who walks to a pad because of its beam (they simply stand near). Both rest
-on our own replays, so the test decides.
+**What no video shows:** anybody who walks to a pad because of its beam (they simply stand near). That rests on our own replay, so the test decides.
 
 ## First look (2026-12-25, our 29 kills of window 214)
 
