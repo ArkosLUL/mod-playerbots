@@ -21,6 +21,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
 bool IsLkMovementOwned(PlayerbotAI* botAI);
 
 bool GetLkQuakeWalk(PlayerbotAI* botAI, Position& spot);
+bool IsLkSphereStopDue(PlayerbotAI* botAI);
 bool GetLkTrapWalk(PlayerbotAI* botAI, Position& spot);
 bool GetLkPlagueWalk(PlayerbotAI* botAI, Position& spot);
 bool GetLkStandWalk(PlayerbotAI* botAI, Position& spot);

@@ -47,6 +47,7 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
 bool GetLkPickup(PlayerbotAI* botAI, PickupDuty& duty, Unit*& target);
 bool IsLkPickupSpellHeld(PlayerbotAI* botAI);
 bool IsLkReaperTauntDue(PlayerbotAI* botAI);
+bool IsLkQuakeAside(PlayerbotAI* botAI);
 bool IsLkReaperTauntKept(PlayerbotAI* botAI);
 Player* GetLkShamblingRedirectTank(PlayerbotAI* botAI);
 Unit* GetLkShamblingDumpTarget(PlayerbotAI* botAI);

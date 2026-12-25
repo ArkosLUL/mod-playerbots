@@ -17,6 +17,9 @@
 #include "LichKingTargets.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
+#include "Timer.h"
 
 using namespace EncounterHelpers;
 
@@ -41,6 +44,11 @@ constexpr float SPIRIT_INNER = 3.0f;
 constexpr float INNER_STEP = 0.5f;
 constexpr float SHAMBLING_CLEAR = 3.9f;
 constexpr float INNER_INSET = 0.5f;
+
+constexpr Polar ASIDE{180.0f, 38.0f};
+constexpr float ASIDE_INNER = 28.0f;
+constexpr float ASIDE_OUTER = 40.0f;
+constexpr uint32 WALK_IN_MS = 15500;
 
 float GapDeg(LkState const& st, ObjectGuid const& tank)
 {
@@ -272,6 +280,67 @@ AddInfo const* HeldLeftover(LkState const& st, Player* bot)
     return best;
 }
 
+bool WalksIn(LkState const& st, uint32 now)
+{
+    return st.quakeMs && !st.quakeSecond && (st.quake || st.phase == IccLichKingPhaseId::Two) &&
+           getMSTimeDiff(st.quakeMs, now) < WALK_IN_MS;
+}
+
+void NoteShrieks(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now)
+{
+    for (auto itr = st.shriekMs.begin(); itr != st.shriekMs.end();)
+        itr = st.spiritSeen.count(itr->first) ? std::next(itr) : st.shriekMs.erase(itr);
+
+    uint32 const spellId = sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_SHRIEK, boss);
+    for (SpiritInfo const& spirit : st.spirits)
+        for (Player* member : members)
+            if (Aura const* aura = member->GetAura(spellId, spirit.guid))
+            {
+                st.shriekMs[spirit.guid] =
+                    now - static_cast<uint32>(std::max(0, aura->GetMaxDuration() - aura->GetDuration()));
+                break;
+            }
+}
+
+bool IsAside(LkState const& st, uint32 now)
+{
+    if (!st.freeTank || !WalksIn(st, now))
+        return false;
+
+    if (st.quake)
+        return std::any_of(st.spirits.begin(), st.spirits.end(), [&](SpiritInfo const& spirit)
+                           { return st.spiritTank.count(spirit.guid); }) ||
+               std::any_of(st.adds.begin(), st.adds.end(), [&](AddInfo const& add)
+                           { return add.entry == NPC_LK_SHAMBLING_HORROR && add.victim == st.freeTank; });
+
+    return std::any_of(st.spirits.begin(), st.spirits.end(), [&](SpiritInfo const& spirit)
+                       {
+                           auto const itr = st.shriekMs.find(spirit.guid);
+                           return spirit.victim == st.freeTank &&
+                                  (itr == st.shriekMs.end() || static_cast<int32>(itr->second - st.quakeMs) < 0);
+                       });
+}
+
+Position AsideSpot(LkState const& st, Player* bot)
+{
+    Position const spot = PolarSpot(ASIDE);
+    ObjectGuid const own = bot->GetGUID();
+    Position const* due = nullptr;
+    for (SpiritInfo const& spirit : st.spirits)
+    {
+        auto const itr = st.spiritTank.find(spirit.guid);
+        if (itr != st.spiritTank.end() && itr->second == own && spirit.victim != own &&
+            (!due || spot.GetExactDist2d(spirit.pos) < spot.GetExactDist2d(*due)))
+            due = &spirit.pos;
+    }
+
+    if (!due || spot.GetExactDist2d(*due) <= TAUNT_FROM)
+        return spot;
+
+    Position const reach = Toward(*due, spot, TAUNT_FROM);
+    return AtRadius(reach, std::clamp(reach.GetExactDist2d(LK_CENTER), ASIDE_INNER, ASIDE_OUTER));
+}
+
 void AssignSpirits(LkState& st, Player* bot)
 {
     st.spiritTanks.clear();
@@ -286,7 +355,7 @@ void AssignSpirits(LkState& st, Player* bot)
         if (!HumanTankHolds(bot, spirit.victim))
             ours.insert(spirit.guid);
 
-    bool const winter = IsWinter(st.phase);
+    bool const winter = IsWinter(st.phase) && !(st.freeTank && st.quake && !st.quakeSecond);
     for (auto itr = st.spiritTank.begin(); itr != st.spiritTank.end();)
     {
         bool const keep = ours.count(itr->first) && IsSpiritTank(st, itr->second) &&

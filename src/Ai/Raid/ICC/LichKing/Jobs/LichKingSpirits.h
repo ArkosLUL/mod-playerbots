@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCLICHKINGSPIRITS_H
 
 #include <string>
+#include <vector>
 
 #include "LichKingState.h"
 
@@ -29,7 +30,11 @@ ObjectGuid ShamblingTank(LkState const& st);
 ShamblingWork ShamblingsFor(LkState const& st, Player* tank);
 SpiritInfo const* HeldSpirit(LkState const& st, Player* bot);
 AddInfo const* HeldLeftover(LkState const& st, Player* bot);
+bool WalksIn(LkState const& st, uint32 now);
+void NoteShrieks(LkState& st, Creature* boss, std::vector<Player*> const& members, uint32 now);
 void AssignSpirits(LkState& st, Player* bot);
+bool IsAside(LkState const& st, uint32 now);
+Position AsideSpot(LkState const& st, Player* bot);
 Position GapStand(LkState const& st, LkBotState& bs, Player* bot, std::string& note);
 bool MeleeSpiritStand(LkState const& st, Player* bot, Position& out);
 }

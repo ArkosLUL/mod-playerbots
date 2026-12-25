@@ -62,6 +62,7 @@ constexpr uint32 TAUNT_AURA_MS = 3000;
 constexpr uint32 EMERGE_TAUNT_LEAD_MS = 1500;
 static_assert(EMERGE_TAUNT_LEAD_MS < TAUNT_AURA_MS);
 constexpr uint32 SHAMBLING_LATE_MS = 3000;
+constexpr uint32 SPIRIT_TAUNT_MS = 2000;
 constexpr uint32 TAUNT_COOLDOWN_MS = 8000;
 constexpr uint32 REDIRECT_TAIL_MS = 10000;
 constexpr char const* TAUNT_REAPER = "reaper";
@@ -238,6 +239,12 @@ bool TakesReaper(LkState const& st, Player* bot)
 {
     auto const itr = st.taunts.find(bot->GetGUID());
     return itr != st.taunts.end() && itr->second.rule && std::string_view(itr->second.rule) == TAUNT_REAPER;
+}
+
+bool EarlyTauntDue(Player* bot, SpiritInfo const& spirit, ObjectGuid const& tank, uint32 now)
+{
+    return spirit.hates && spirit.hates != tank && !HumanTankHolds(bot, spirit.hates) &&
+           getMSTimeDiff(spirit.seenMs, now) >= SPIRIT_TAUNT_MS;
 }
 
 bool ReaperSwapDue(LkState const& st, Player* holder, Creature* boss)
@@ -461,7 +468,7 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
     Player* leftoverTank = IsWinter(st.phase) ? PlayerOf(bot, ShamblingTank(st)) : two ? freeTank : nullptr;
     ShamblingWork const work = leftoverTank ? ShamblingsFor(st, leftoverTank) : ShamblingWork();
     bool const kept = two && ReaperKept(st, leftoverTank, now, REAPER_TAUNT_KEEP_MS);
-    bool const owed = work.loose || work.coming || work.rising;
+    bool const owed = work.loose || work.rising || (work.coming && !IsAside(st, now));
     auto const loose = [&](Player* tank, AddInfo const& add)
     {
         return add.emerged && add.inCombat && add.victim != tank->GetGUID() &&
@@ -483,7 +490,8 @@ void AssignTaunts(LkState& st, Player* bot, Creature* boss, uint32 now)
     for (SpiritInfo const& spirit : st.spirits)
     {
         auto const itr = st.spiritTank.find(spirit.guid);
-        if (spirit.rooted || spirit.passive || itr == st.spiritTank.end() || spirit.victim == itr->second ||
+        if (spirit.passive || itr == st.spiritTank.end() || spirit.victim == itr->second ||
+            (spirit.rooted && !EarlyTauntDue(bot, spirit, itr->second, now)) ||
             (owed && itr->second == leftoverTank->GetGUID()))
             continue;
 
@@ -861,10 +869,13 @@ uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
             if (Unit* unit = add.enraged && add.victim == bot->GetGUID() ? FoeOf(bot, add.guid) : nullptr)
                 enrage = enrage || !IsLkEnrageAnswered(*st, unit);
 
+    bool const aside = st->freeTank == bot->GetGUID() && IsAside(*st, getMSTime()) &&
+                       std::any_of(st->spirits.begin(), st->spirits.end(),
+                                   [&](SpiritInfo const& spirit) { return spirit.victim == bot->GetGUID(); });
     bool const frenzy = FrenzyOn(*st, bot);
     bool const taking = TakesReaper(*st, bot);
     bool const saving = !low && !taking && ReaperKept(*st, bot, getMSTime(), REAPER_SAVE_MS);
-    if (saving || (!low && !reaper && !siphon && !enrage && !frenzy && !taking))
+    if (saving || (!low && !reaper && !siphon && !enrage && !frenzy && !taking && !aside))
     {
         if (noteKind)
             NoteDerived(bot, noteKind, "idle");
@@ -973,6 +984,12 @@ bool IsLkReaperTauntDue(PlayerbotAI* botAI)
     LkState const* st = LiveStateOf(botAI);
     uint32 aoeSpell = 0;
     return st && TakesReaper(*st, botAI->GetBot()) && GetLkTauntTarget(botAI, aoeSpell);
+}
+
+bool IsLkQuakeAside(PlayerbotAI* botAI)
+{
+    LkState const* st = LiveStateOf(botAI);
+    return st && st->quake && st->freeTank == botAI->GetBot()->GetGUID() && IsAside(*st, getMSTime());
 }
 
 bool IsLkReaperTauntKept(PlayerbotAI* botAI)

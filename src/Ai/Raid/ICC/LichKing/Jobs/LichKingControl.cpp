@@ -40,6 +40,8 @@ constexpr uint32 STUN_STALE_MS = 1500;
 constexpr uint32 STUN_RETRY_MS = 2000;
 constexpr size_t CAST_STUNNERS = 2;
 constexpr uint32 WAY_IN_MS = 14000;
+constexpr uint32 WAY_OUT_MS = 12000;
+constexpr uint32 WAY_ROUND_MS = 8000;
 constexpr uint32 CROSSING_MS = 5000;
 constexpr uint32 CROSSING_STEP_MS = 1000;
 constexpr uint32 SPELL_GNAW = 47481;
@@ -320,6 +322,13 @@ bool ShockwaveStunDue(LkState const& st, uint32 now)
            (st.quakeMs && getMSTimeDiff(st.quakeMs, now) < WAY_IN_MS);
 }
 
+bool RaidWalks(LkState const& st, uint32 now)
+{
+    auto const within = [&](uint32 sinceMs, uint32 spanMs) { return sinceMs && getMSTimeDiff(sinceMs, now) < spanMs; };
+    return (st.phase == IccLichKingPhaseId::One && within(st.stepMs, WAY_ROUND_MS)) ||
+           (IsWinter(st.phase) && within(st.winterMs, WAY_OUT_MS)) || within(st.quakeMs, WAY_IN_MS);
+}
+
 StunNeed NeedOf(LkState const& st, Player* bot, AddInfo const& add, std::vector<Player*> const& members, uint32 now)
 {
     if (add.entry != NPC_LK_SHAMBLING_HORROR || !add.inCombat)
@@ -509,6 +518,7 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
     if (needs.empty())
         return;
 
+    bool const walks = RaidWalks(st, now);
     std::vector<Player*> stunners;
     for (Player* member : members)
         if (IsStunner(st, member))
@@ -555,7 +565,7 @@ void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, 
 
         Player* kept = nullptr;
         for (Player* member : stunners)
-            if (!shockwave && member->GetGUID() == st.stunKeeper.Get())
+            if (!shockwave && walks && member->GetGUID() == st.stunKeeper.Get())
                 kept = member;
             else
                 consider(member);

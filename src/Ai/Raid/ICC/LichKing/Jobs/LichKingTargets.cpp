@@ -231,10 +231,11 @@ Unit* WinterPick(Player* bot, LkState const& st, Creature* boss, char const*& ru
         }
     }
 
+    bool const walkIn = st.quake && !st.quakeSecond;
     bool const shamblingFirst = ranged && st.phase == IccLichKingPhaseId::Winter1 && !IsSphereGuard(st, bot);
     float const sphereDue = st.heroic && boss->GetMap()->Is25ManRaid() ? SPHERE_DUE_25H : SPHERE_DUE;
     if (ranged)
-        if (Unit* unit = sphere(shamblingFirst ? sphereDue : SPHERE_ANY))
+        if (Unit* unit = sphere(shamblingFirst && !walkIn ? sphereDue : SPHERE_ANY))
             return unit;
 
     if (shamblingFirst)
@@ -393,10 +394,12 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
     }
 
     LkBotState const* bs = BotOf(st, bot);
+    bool const aside = !ranged && IsAside(st, getMSTime());
     if (AddInfo const* add = Lowest<AddInfo>(
             st.adds, [&](AddInfo const& a)
             {
                 return a.entry == NPC_LK_SHAMBLING_HORROR && a.inCombat && !(bs && bs->brakedAdds.count(a.guid)) &&
+                       !(aside && a.victim == st.freeTank) &&
                        (!ranged || bot->GetExactDist2d(a.pos) <= RANGED_REACH);
             }))
         if (Unit* unit = FoeOf(bot, add->guid))
@@ -409,6 +412,7 @@ Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*&
             st.spirits, [&](SpiritInfo const& s)
             {
                 return s.inCombat && !(bs && bs->brakedAdds.count(s.guid)) &&
+                       !(aside && s.victim == st.freeTank) &&
                        (!ranged || bot->GetExactDist2d(s.pos) <= RANGED_REACH);
             }))
         if (Unit* unit = FoeOf(bot, spirit->guid))
