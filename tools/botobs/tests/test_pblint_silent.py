@@ -138,6 +138,16 @@ class CastTest(Tree):
             void OnSpellCast(Spell* spell) { Unit* target = spell->m_targets.GetUnitTarget(); }
         """, rel="src/Ai/Raid/X/XScripts.cpp"), [])
 
+    def test_a_raid_icon_written_by_a_raid_on_definitions(self):
+        self.write("src/Ai/Raid/X/XDefinition.cpp", "")
+        text = """
+            void A(PlayerbotAI* botAI, Unit* add) { SetRtiTarget(botAI, "skull", add); }
+            Unit* B(Group* group) { return FindUnit(group->GetTargetIcon(RtiTargetValue::skullIndex)); }
+        """
+        self.assertEqual(self.check(silent.check_raid_icon, text, rel="src/Ai/Raid/Y/Actions.cpp"), [])
+        found = self.check(silent.check_raid_icon, text, rel="src/Ai/Raid/X/Boss/Actions.cpp")
+        self.assertEqual([line.split(":")[1] for line in found], ["1"])
+
 
 class NameTest(Tree):
     def test_two_strategies_of_one_group(self):

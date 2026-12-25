@@ -1136,6 +1136,7 @@ NEW_ONLY = {
     "has-spell-talent": silent.check_has_spell_talent,
     "autorepeat-cast-gate": silent.check_autorepeat_cast_gate,
     "cast-target-pointer": silent.check_cast_target_pointer,
+    "raid-icon": silent.check_raid_icon,
     "sibling-strategies": silent.check_sibling_strategies,
     "script-registration": silent.check_script_registration,
     "spell-name": silent.check_spell_name,

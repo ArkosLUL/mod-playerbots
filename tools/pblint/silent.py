@@ -22,6 +22,12 @@ RE_CREATOR_KEY = re.compile(r'creators\["([^"]+)"\]')
 RE_VOID_DEFINITION = re.compile(r"\bvoid\s+(\w+)\s*\(\s*\)\s*\{")
 
 
+def raid_of(rel: str) -> tuple[str, str]:
+    """The raid folder a file is in and its own name, both empty outside a raid."""
+    parts = rel.split("/")
+    return (parts[3], parts[-1]) if rel.startswith("src/Ai/Raid/") and len(parts) > 4 else ("", "")
+
+
 class World:
     """What the scanned files are checked against: the whole module, the core and the spell data."""
 
@@ -32,6 +38,7 @@ class World:
         self.lists: dict[str, set[int]] = defaultdict(set)
         self.defined: set[str] = set()
         self.exclusive: list[tuple[str, set[str]]] = []
+        self.definition_raids = {folder for folder, name in (raid_of(src.rel) for src in sources) if "Definition" in name}
         for text in (src.text for src in sources):
             for name, number in RE_NUMBER_CONST.findall(text):
                 self.numbers[name].add(int(number))
@@ -148,6 +155,21 @@ def check_cast_target_pointer(sources, world: World) -> list[Finding]:
                            f"since is freed memory and reading it crashes the server. Look it up: "
                            f"ObjectAccessor::GetUnit(*caster, spell->m_targets.GetUnitTargetGUID())"))
     return out
+
+
+RE_ICON_WRITE = re.compile(r'\b(?:SetTargetIcon|SetRtiTarget|SetRtiCcTarget|MarkTargetWith\w*)\s*\('
+                           r'|\bSET_AI_VALUE\s*\(\s*std::string\s*,\s*"rti(?: cc)?"')
+
+
+def check_raid_icon(sources, world: World) -> list[Finding]:
+    """Raids built on encounter definitions pick targets in code; the classic ones still mark them."""
+    return [Finding("raid-icon", src.rel, line_of(text, match.start()),
+                    "a raid icon moves only when its marker acts and outlives its target, so the raid keeps hitting the "
+                    "wrong unit. Pick the target per role, Attack() it and declare OwnTargeting; a crowd control duty "
+                    "casts itself. The only icon a bot reads is a player's skull")
+            for src, text, match in _each(sources, RE_ICON_WRITE, "Icon(", "Rti", "MarkTargetWith", '"rti')
+            if raid_of(src.rel)[0] in world.definition_raids
+            and "ObjectGuid::Empty" not in text[match.start():text.find(";", match.start())]]
 
 
 RE_ADD_STRATEGIES = re.compile(r"\baddStrateg(?:ies|iesNoInit)\s*\(")
