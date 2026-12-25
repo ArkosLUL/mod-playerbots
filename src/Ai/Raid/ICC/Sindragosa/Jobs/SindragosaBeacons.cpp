@@ -24,7 +24,7 @@ namespace IccSindragosa
 namespace
 {
 constexpr uint8 LAST_BEACON_SPOT = 7;
-constexpr int32 TOMB_GAP_MS = 20000;
+constexpr int32 TOMB_GAP_MS = 21000;
 constexpr int32 BEACON_LASTS_MS = 7000;
 
 uint8 AirBeaconSpotCount(Player* bot)

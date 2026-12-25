@@ -81,6 +81,8 @@ constexpr float FAR_SHADOW_MIN = 47.0f;
 constexpr float FAR_SHADOW_STEP = 1.0f;
 constexpr float FAR_SHADOW_SIDE = 0.5f;
 constexpr float FAR_SHADOW_KEEP = BACKLASH_KEEP + 0.3f;
+constexpr float FAR_HIDE_KEEP = CARRIER_CROWD + 0.5f;
+constexpr float FAR_HIDE_LEAST = 5.0f;
 constexpr float LAST_MELEE_OFF_HER = 20.5f;
 constexpr float LAST_MELEE_OFF_TOMB = SPLASH_TRIGGER + 0.2f;
 constexpr float LAST_MELEE_REACH = 21.0f;
@@ -244,9 +246,19 @@ bool ReachesHolder(Player* bot, Player* holder, Position const& spot)
                                           bot->GetPhaseMask(), LINEOFSIGHT_ALL_CHECKS, VMAP::ModelIgnoreFlags::Nothing);
 }
 
-bool StepIntoShadow(Player* bot, Creature* boss, Position const& tomb, Position const& from, Position& out)
+TombHide OffFarShadow(SgState const& st, Position const& her, Position const& tomb, TombHide hide)
 {
-    Position const to = Behind(boss->GetPosition(), tomb, RANGED_HIDE.behind);
+    while (st.stands.farValid && hide.behind > FAR_HIDE_LEAST &&
+           HideFrom(her, tomb, hide).GetExactDist2d(st.stands.farShadow) < FAR_HIDE_KEEP)
+        hide.behind = std::max(hide.behind - HIDE_STEP_IN, FAR_HIDE_LEAST);
+
+    return hide;
+}
+
+bool StepIntoShadow(Player* bot, Creature* boss, Position const& tomb, float behind, Position const& from,
+                    Position& out)
+{
+    Position const to = Behind(boss->GetPosition(), tomb, behind);
     float const length = from.GetExactDist2d(to);
     float const bearing = BearingDeg(from, to);
     for (float at = 0.0f; at < length; at += SHADOW_STEP)
@@ -286,11 +298,14 @@ bool LastHide(SgState const& st, SgBotState const& bs, Player* bot, Creature* bo
         return true;
     }
 
+    TombHide hide = tankSide ? HOLDER_HEALER_HIDE : melee ? MELEE_HIDE : RANGED_HIDE;
+    if (!dodge)
+        hide = OffFarShadow(st, her, tomb.pos, hide);
+
     if (!tankSide && (IsHealer(bot) || PlayerbotAI::IsRanged(bot)) &&
-        StepIntoShadow(bot, boss, tomb.pos, IsHealer(bot) ? HealerStand(st) : RangedStand(st), out))
+        StepIntoShadow(bot, boss, tomb.pos, hide.behind, IsHealer(bot) ? HealerStand(st) : RangedStand(st), out))
         return true;
 
-    TombHide const& hide = tankSide ? HOLDER_HEALER_HIDE : melee ? MELEE_HIDE : RANGED_HIDE;
     for (float turn : {hide.turn, 0.0f})
     {
         Position spot;

@@ -686,7 +686,11 @@ bool IsSgLastTombPick(SgState const& st, Player* bot)
 bool IsSgTargetHeld(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    return TargetsByRule(bot) && IsSgLive(botAI) && !GetSgTarget(botAI);
+    if (!IsSgLive(botAI))
+        return false;
+
+    // attacking from inside an ice block strips the aura that shields the prisoner
+    return IsTombed(bot) || (TargetsByRule(bot) && !GetSgTarget(botAI));
 }
 
 bool IsSgRestrained(PlayerbotAI* botAI)

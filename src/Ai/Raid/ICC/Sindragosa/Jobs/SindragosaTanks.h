@@ -26,6 +26,7 @@ char const* GetSgTankStance(PlayerbotAI* botAI);
 
 uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsSgTankDefensiveHeld(PlayerbotAI* botAI);
+bool IsSgTricksHeld(PlayerbotAI* botAI);
 }
 
 #endif
