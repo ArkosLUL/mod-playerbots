@@ -8,7 +8,6 @@
 #include "XT002Triggers.h"
 #include "KologarnTriggers.h"
 #include "AuriayaTriggers.h"
-#include "HodirTriggers.h"
 #include "FreyaTriggers.h"
 #include "ThorimTriggers.h"
 #include "MimironTriggers.h"

@@ -181,9 +181,9 @@ A pull-window redirect uses BT's stateless `boss->GetHealthPct() > 95.0f`, not a
 needs no new state and doubles as the fresh-spawn / fresh-phase test. Use `GetUldUnitByEntry`, not
 `"find target"`, for multi-tank detection: a bot parked on boss A never resolves boss B.
 
-Hodir subclasses `RaidRedirectThreatAction` as `HodirRedirectThreatAction`, feeding whichever tank
-currently holds him. The proc-aura id `35079` still sits in nine per-raid helper headers including
-Ulduar's `UldData.h`; `SPELL_MISDIRECTION_PROC` on the shared header is the one to converge on.
+Hodir's redirect (`RedirectTank`) feeds whichever tank currently holds him. The proc-aura id `35079`
+still sits in nine per-raid helper headers including Ulduar's `UldData.h`; `SPELL_MISDIRECTION_PROC`
+on the shared header is the one to converge on.
 
 ## Normal-mode gaps still open
 
