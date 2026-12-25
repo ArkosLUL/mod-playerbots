@@ -85,9 +85,9 @@ void DefineShadron(EncounterBuilder& e)
     rows.Node("shadron main tank", When(&For<&TankOffDrake, SHADRON>), "shadron main tank",
               Tank(&HoldDrake<SHADRON>), ACTION_RAID + 4);
     rows.Node("shadron portal enter", When(&For<&DrakeEntryPortal, SHADRON>), "shadron enter twilight portal",
-              UsePortal(&For<&DrakeEntryPortal, SHADRON>, &DrakePortalInReach), ACTION_RAID + 1, EncounterRow::Mover);
+              UsePortal(&For<&DrakeEntryPortal, SHADRON>), ACTION_RAID + 1, EncounterRow::Mover);
     rows.Node("shadron realm exit", When(&For<&DrakeExitPortal, SHADRON>), "shadron exit twilight portal",
-              UsePortal(&For<&DrakeExitPortal, SHADRON>, &DrakePortalInReach), ACTION_RAID + 1, EncounterRow::Mover);
+              UsePortal(&For<&DrakeExitPortal, SHADRON>), ACTION_RAID + 1, EncounterRow::Mover);
     rows.Node("shadron target", WhenOffPick(&For<&DrakeTarget, SHADRON>), "shadron attack target",
               AttackPick(&For<&DrakeTarget, SHADRON>), ACTION_RAID);
     e.Node<ShadronMeleeBreathTrigger>("rear flank", ACTION_MOVE + 4);
@@ -112,11 +112,9 @@ void DefineVesperon(EncounterBuilder& e)
     rows.Node("vesperon main tank", When(&For<&TankOffDrake, VESPERON>), "vesperon main tank",
               Tank(&HoldDrake<VESPERON>), ACTION_RAID + 4);
     rows.Node("vesperon portal enter", When(&For<&DrakeEntryPortal, VESPERON>), "vesperon enter twilight portal",
-              UsePortal(&For<&DrakeEntryPortal, VESPERON>, &DrakePortalInReach), ACTION_RAID + 1,
-              EncounterRow::Mover);
+              UsePortal(&For<&DrakeEntryPortal, VESPERON>), ACTION_RAID + 1, EncounterRow::Mover);
     rows.Node("vesperon realm exit", When(&For<&DrakeExitPortal, VESPERON>), "vesperon exit twilight portal",
-              UsePortal(&For<&DrakeExitPortal, VESPERON>, &DrakePortalInReach), ACTION_RAID + 1,
-              EncounterRow::Mover);
+              UsePortal(&For<&DrakeExitPortal, VESPERON>), ACTION_RAID + 1, EncounterRow::Mover);
     rows.Node("vesperon target", WhenOffPick(&For<&DrakeTarget, VESPERON>), "vesperon attack target",
               AttackPick(&For<&DrakeTarget, VESPERON>), ACTION_RAID);
     e.Node<VesperonMeleeBreathTrigger>("rear flank", ACTION_MOVE + 4);

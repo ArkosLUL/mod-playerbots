@@ -581,22 +581,43 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     solo drakes 60 of 60 clean at 25 and 10. Both 10N wipes began with a tank dead at 3:01-3:05, to Sartharion
     (`615_220_sartharion_1798210596`) and to Vesperon (`615_221_sartharion_1798210606`), why not read yet. Its pulls of
     the day (map 615) stay until it has compared them; send it 223b's Sartharion report.
-  - **223b**, from 17:10 on the same build, no restart: ten more pulls a design of the six above, and Halion 25N on
-    `rsn4` to `rsn21`.
+  - **223b**, 17:10-17:29 on the same build, no restart, 188 pulls, no slow server. Both batches together:
+
+    | Boss | Clean | Median kill by design | Next step by the scoreboard |
+    |---|---|---|---|
+    | Sartharion | 60 of 60 | 3:53, 3:55, 3:59 | `tactics`, walking 10-11% |
+    | Valithria 25H | 56 of 60, all kills | 4:58, 4:57, 4:59 | `positions`, walking 28-30% (up to 90 s) |
+    | Valithria 25N | 59 of 60, all kills | 5:27, 5:17, 5:19 | `positions`, walking 29-30% (up to 94 s) |
+    | Malygos, speed kill off | 57 of 60, all kills | 6:04, 6:15, 6:21 | `tactics`, raid stopped 13-16% (up to 34 s) |
+    | Lady Deathwhisper 25H | 60 of 60 | 6:32, 6:30, 6:43 (target 6:35) | `positions`, healers' walks |
+    | Lady Deathwhisper 25N | 60 of 60 | 4:13, 4:15, 4:13 | `done` |
+    | Halion 25N at 270 | 30 of 31 | 4:42-4:54 | over the first bar, 10 to 11 a design |
+
+    The first six hold 16 of 20 in every design: stable. That settles the two kept Malygos questions (where he is
+    released, his threat stop): no change.
+  - **224**, from 17:30 on `f31924e91`: the Lich King r46 25H and 25N, Yogg-Saron r3 with no Keeper and with Freya, Sindragosa
+    r38 25H, and the 25H recordings of the Lich King and Sindragosa. `toc` and `os` rosters go back to tier 15 and 13
+    before the restart; `uld` stays at 16 until Yogg-Saron's rounds can be compared, then back to 14.
   - Ruby Sanctum pools: 1 to 21 of `rsn` and `rsh`, `rsn22`, `rsn23` and `rsh22` exist, geared and audited; the rest up
     to 30 only while no raid runs. `eoe10`'s tank is re-geared.
   - Freezes of 4.8, 2.1, 4.6 and 7.0 s at 16:46-16:48, no pull running: `rsn23` was being made and the window's empty
     raid instances were unloading, 1-2 s apart (their Chronicle logs close then). Inside 223 no gap passed 1.3 s.
   - **The raid progression loop is in** (`4f05c7836`, 2026-12-25, the user's "Yes"): new rounds run
     `build-toc-wt/raid-progression-lane.js`. Its first lane, the Lich King r46, went through without a fault.
-  - Merged and in no build yet: the Lich King r46 (433's 1 to 3 with 10, `c887d5b01`), Sindragosa r38 (432 a and b,
+  - Merged and in no build yet: Yogg-Saron r3 (no Keeper and Freya, `f31924e91`: the area taunts fire, tanks build
+    threat before the raid hits a Guardian, Army of the Dead under his 10%), the Lich King r46 (433's 1 to 3 with 10,
+    `c887d5b01`), Sindragosa r38 (432 a and b,
     `e3194dce7`) and the session "Agent-facing docs audit"'s
     fix for cast targets that already despawned (`cbb0e0175`: every raid's cast, wand and heal target checks). A new
     crash, or bots that stop dodging or healing in window 224, goes to that session.
-  - Running: Yogg-Saron r3 (no Keeper and Freya, on 220's and 222's pulls, the old script), Halion r2 (step `fix`:
-    432 c, the 25H Twilight Realm, needless walks, the lone survivor that kept the wipe from counting).
-  - Next lanes as one gets free: Lady
-    Deathwhisper's second half (2a with 3b and 7, 10), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
+  - Running: Halion r2 (step `fix`: 432 c, the 25H Twilight Realm, needless walks, the lone survivor that kept the
+    wipe from counting), Lady Deathwhisper r25 (step `build`: 431's 10, 3b and 7, and 2a only if its replay on 223's
+    pulls still wins 10 s; phase two is already 219 s, as long as the study promised with 2a).
+  - The refused area taunt (437): fixed on Freya, Algalon, Anub'arak and the three Ruby Sanctum minibosses in branch
+    `rt/area-taunts` (`EncounterHelpers::CastAreaShout`), with 30 pulls each on Freya, Algalon and Anub'arak in window
+    225. Halion's (`HalionAdds.cpp`) goes in after his r2. The class strategies cast the shout through `CanCastSpell`
+    too, so tanks never shout outside these fights; not touched, it would change every raid and dungeon.
+  - Next lanes as one gets free: Yogg-Saron r4 (436, on window 224's pulls), Lord Marrowgar (435, step `build` on the study's plan), the Lich King's next build, Malygos' speed kill r5, the Council r23, Algalon,
     Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
@@ -4524,6 +4545,15 @@ proposal of the study is agreed.
     health modifier until 4 is tested, then the user decides.
 434. **The Assembly stays as it is** (2026-12-25, the user: "No, Iron Assembly is good"): no Pain Suppression or
     Hand of Sacrifice on a tank with no button left for a Fusion Punch, and no more rounds.
+435. **Five Lord Marrowgar changes from the video study, in one round** (2026-12-25, the user to the study's session:
+    "Pass all five to the loop and make them in one round"): 1 to 5 of
+    [the study](../marrowgar-video-study/marrowgar-video-study.PLAN.md) § Proposals, each with its own figure in the
+    table under them; if 1 comes out, 2 goes with it. Reopens him (191), changes the eight Coldflame baits to two
+    (62), keeps 28, 63 and 145. The user knows that no video shows three soaks at 20 yd: the test decides.
+436. **Heroism in the third brain trip with no Keeper** (2026-12-25, the user: "Yes to both"): when the Brain is still
+    over 53% as the third trip's portals open, Heroism goes on the Brain instead of under 12% of Yogg-Saron.
+437. **The refused area taunt is fixed on every boss that has it** (same answer): Freya, Algalon, Anub'arak, Halion and
+    the Ruby Sanctum minibosses, with 30 test pulls each on Freya, Algalon and Anub'arak.
 
 ## Facts
 

@@ -33,8 +33,11 @@ count. I report the real number, also if it is missed, and don't squeeze code to
 ## Status
 
 Steps 1 to 11 are done: merged into `Custom` as `494a75ef1` on 2026-12-25 and tested the same day, every limit
-met. Step 12 is open and waits for the user: which of the old mistakes to fix, the "fewer small steps" change,
-and whether the row helpers move to the shared raid code.
+met. Step 12, on `rt/os-rebuild`, not merged and not pulled: the four old mistakes are fixed, one commit each, and
+the "fewer small steps" change is in. The user decides on the merge and its pulls: Sartharion at both sizes against the
+table below, and the solo drakes for the portal fix. Watch in them: back-and-forth walks of the melee (6.2 a pull between
+`reach melee` and the flank, 5.0 with the landing, 3.2 with the drake rear), about 9 small healer walks a pull, and
+whether melee now leave a living drake too early for the next landing.
 
 | Fight | Limit | New code |
 |---|---|---|
@@ -68,9 +71,9 @@ found are fixed. What still differs from the old code, on purpose:
   `sartharion.wave` row.
 - Which of two units at exactly the same distance is picked can differ.
 
-## Mistakes in the old code, copied
+## Mistakes in the old code, copied, then fixed in step 12
 
-For step 12, the user picks which ones to fix. No recording was checked for what they cost.
+No recording was checked for what they cost.
 
 1. **The main tank stands 1 to 2 yd off his wave lane without moving.** The dodge fires from 1 yd off, its
    move only from 2 yd, and while it fires no other mover may run. `WaveDodge` in `SartharionWaves.cpp`.
@@ -172,8 +175,9 @@ that writes the unchanged values again each tick.
 10. On the go: bring in changes made on `Custom` since the branch started, run `pb-check` again, merge.
 11. **Stop** with the list of test pulls; the user picks the window. Judge them by the limits above.
 12. After good pulls: the user chooses from the list of old mistakes. The "fewer small steps" change
-    gets its own commit and pulls, start and stop distances for walking: wave lane 2.0/3.5 yd, tank
-    hold 1.0/2.0 yd, raid line 8/12 yd. Then move what lasts into the docs and delete the plan.
+    gets its own commit and pulls: the wave lane's start distance 3.5 yd without a wave, and no chase while a
+    damage dealer walks to his own stand (the tank hold and the raid line stay: `sartharion.md`, "Known-open
+    gaps"). Then move what lasts into the docs and delete the plan.
 
 I write it myself in one session, without parallel agents: every part leans on the same shared core.
 The only extra agent is the reviewer in step 7.

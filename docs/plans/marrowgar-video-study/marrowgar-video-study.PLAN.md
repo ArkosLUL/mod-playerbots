@@ -4,8 +4,8 @@ The user's ask (2026-12-25): "Let's do the same for Lord Marrowgar 25 heroic", t
 Deathwhisper](../deathwhisper-video-study/deathwhisper-video-study.PLAN.md) and [the Lich King](../lich-king-video-study/lich-king-video-study.PLAN.md).
 Research only: no code changes, the user picks what gets built.
 
-**Status:** finished 2026-12-25: our 30 pulls, 17 Warmane kills, 7 Classic and 2010 kills, 2 guides. The proposals below wait for the user's picks, which go
-to the raid polish loop.
+**Status:** research finished 2026-12-25: our 30 pulls, 17 Warmane kills, 7 Classic and 2010 kills, 2 guides. **Picked by the user the same day ("Pass all
+five to the loop and make them in one round"): 1 to 5, built and tested together.** Sent to the raid progression loop.
 
 **Questions, in this order**
 1. Where does our time go, and which of it do real raids not lose?
@@ -68,10 +68,18 @@ on every charge, 42 to 78 yd of running a storm); changing sides after each stor
   inside, may cross the tanks.
 - **5:** `Family::SetBehind`, as other ICC bosses do.
 
-**Order:** 3 first and on its own, it is a bug. Then 1 with 2 in one build, 25H against 25H. 4 after that, since it moves the same bots. 5 with any of them.
+**One round, by the user's word:** all five go into one build and one test, so each needs its own figure, and a bad one comes out alone. Compare with window
+199.
 
-**Back out 1** if storms bring more than 0.2 deaths each in 30 pulls (today 0.02), if melee reach stays under 80%, or if the median is not at least 6 s
-shorter. First try 21 yd or 75 degrees if the cross hits the raid. **Back out 4** if Coldflame ticks on tanks rise, or the median doesn't fall.
+| | Works if | Today | Back out if |
+|---|---|---|---|
+| 1 | Melee reach him in at least 80% of a storm, the median kill is at least 6 s shorter | 33%, 3:12 | Not reached, or more than 0.2 deaths a storm. First try 21 yd, or 75 degrees if the cross hits the raid |
+| 2 | A Divine Sacrifice runs as every storm lands, few bots under 35% at the first hit | Covers start at the second hit; the first does 6.5k on average, 12.2k with 1 | It leaves later windows bare and bots die there |
+| 3 | No bot under the floor (`fall.py`), no Impaled death on one | 28 falls in 18 of 30 pulls | |
+| 4 | Two outside, less walking between storms | 8 | Coldflame ticks on tanks rise |
+| 5 | `set behind` no longer moves inside melee | 40 times a pull | |
+
+If 1 comes out, 2 goes with it; 3, 4 and 5 stand on their own.
 
 **No video shows three soaks at 20 yd.** The distance is proven by the Warmane raids, the triangle only by the model, so the test decides.
 

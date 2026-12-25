@@ -59,7 +59,7 @@ bool OsPortalAction::Execute(Event /*event*/)
     if (!portal)
         return false;
 
-    if (!_inReach(bot, portal))
+    if (!portal->IsWithinDistInMap(bot, portal->GetInteractionDistance()))
         return MoveTo(portal, 0.0f, MovementPriority::MOVEMENT_COMBAT);
 
     WorldPacket data(CMSG_GAMEOBJ_USE);

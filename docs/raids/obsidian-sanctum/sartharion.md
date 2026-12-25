@@ -340,7 +340,9 @@ main tank (+0, the boss +7) → ranged/healers (+20)**, with the off-tank on eac
 ([Drakes](#drakes)). The boss faces the main tank, so his cones point west into the empty strip.
 Ranged and healers hold an 8 yd band along X (`RAID_LINE_TOLERANCE`), not a point, so a dozen
 bots don't pile onto one coordinate and fight the collision mover; Y keeps the tight corridor
-tolerance. Two rules enforce "only the off-tank eats it":
+tolerance, opened to 3.5 yd while no wave can reach them (`DRY_CORRIDOR_RELEASE`: a step to heal somebody
+ended 2.3 yd off and was walked back). Never wider under a wave: the left hold is 11.0 yd from the 540 line, so
+3.5 yd off it is inside the 8.5 yd kill half-width. Two rules enforce "only the off-tank eats it":
 
 1. **Nobody crosses west of a drake.** Everyone meets a landing 4 yd **east** of its coord, so the
    drake faces east into empty platform on touchdown, and the ranged line clears Shadron's
@@ -628,7 +630,7 @@ target: Misdirection is three shots, and the off-tank pulling a whelp off a heal
 From the last drake's death (struck by the tick, `sartharion.drakesgone`; from the pull
 with none called, never while one circles) **every damage dealer stays on Sartharion, under 10% too; a ranged
 takes only the nearest Lava Blaze in its spell range that has been on a healer or a ranged for 2 s** (user's
-choice; `LooseBlazeFor`, `LOOSE_BLAZE_MS`, stamped by the tracker bot's `UpdateLooseBlazes`), at both sizes. He
+choice; `LooseBlazeFor`, `LOOSE_BLAZE_MS`, stamped by the tracker bot's `UpdateLooseBlazes`, not from the realm, where it sees none), at both sizes. He
 is at 70% then at 25.
 
 - **Why not blazes first for all**: a blaze was nearly always up, so melee were on him and in reach 13-17%
@@ -685,7 +687,7 @@ bot's own X.
 **Both portal walks end on the portal itself.** A walk to its use range stopped on the edge of its
 use box ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)): squad bots stood
 shifted at the exit for up to 83 s, or never got in. **The use waits for the server's range**
-(`PortalInReach`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
+(`OsPortalAction`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
 the entry and, turned 83°, roughly east and west of the exit: melee that killed the acolyte 10 yd
 west of the exit called it, never walked, and died shifted. A shifted bot takes Twilight Shift 57874's 1018
 shadow a second, doubled while Tenebron lives, and deals 25% less, none of it to the platform.
@@ -1026,6 +1028,10 @@ the other reaches stay open):
   every target. He taunts drakes, blazes and whelps
   from wherever he stands, and his two clamped movers give every position he needs; left open against
   a drake, `ReachTargetAction` walks him onto Vesperon's landing coord past the east edge.
+- **the chase movers for a damage dealer walking to his own stand** (`sartharion stand walk hold`:
+  raid line, drake landing, drake rear, flank): `MoveTo` refuses the same order twice, which gave
+  the tick to `reach melee` and turned him back, 8 yd in 4 s instead of 28. Only while he moves, so a
+  stand he can't walk to leaves reach open.
 - `MoveRandomAction`, `RunAwayAction` and `FleeAction` for everyone: `move random` carries a bot that
   drifted off the arena across the zone, and the other two move on the axis that kills.
 - `RearFlankAction` whenever its target is Sartharion **or a drake**, and `SetBehind` on a drake: see
@@ -1097,12 +1103,13 @@ used: it cannot reject a point, and the dodges must.
 
 ## Known-open gaps
 
-- **Trigger release and action arrival share one constant in three of the four pairs**, so a bot
-  sitting at the edge of its tolerance can oscillate between "arrived" and "go again". The drake-rear
-  pair is the only one built with a deliberate gap — a 140° gate against a 30° draw. Designed bands,
-  never built: corridor Y 2.0/3.5 (stays well inside the 8.5 yd tsunami kill half-width), tank hold
-  1.0/2.0 (the spots are tight and both are measured points), raid line X 8.0/12.0 (X is not a lethal
-  axis, so a wide release is free).
+- **The main tank's hold and the raid line's X start and end a walk at one distance**, so a bot at the
+  edge can go back and forth. Traced, neither does: 0.1 small steps a pull for the tank, 3.5 for all ranged. A wider
+  start is unsafe for both: 2 yd off his right hold he is 8 yd from the 500 line, and 12 yd of X reaches
+  Tail Lash and leaves the healers out of his range.
+- **The raid walks home after every left wave**, though his next is a right one only half the time:
+  102 s of walking a pull over all ranged, 50 s over all healers. Ranged damage dealers could wait in the left lane; healers
+  must be home for the main tank. Unstudied: at Y 551 they stand beside Shadron's and Vesperon's spots.
 - **The off-tank's cooldowns key on his health only.** Shadow Breath is instant and the drake's
   17.5 s cadence is not modelled, so nothing spends a button ahead of a breath.
 - **The raid's south-west corner clears Tail Lash by 1.24 yd** while the tank is on his right hold —
@@ -1270,7 +1277,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
 | `sartharion.realm` | `enter` / `notworth` / `ignored` (Shadron's acolyte, at 10 a later one) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `short` (a short squad skips Vesperon's acolyte) / `shadron`, `vesperon` (finishing him first) / `retreat` (leaving shifted) / `giveup` (leaving it for a short squad) |
-| `sartharion.squadshort` | a squad damage dealer or all its healers dead, `1`/`0` |
+| `sartharion.squadshort` | a squad damage dealer or all its healers dead or offline, `1`/`0`; who heals is settled at the election |
 | `sartharion.vesperontrip` | Vesperon's first acolyte is over, `1`/`0`, restated every tick |
 | `sartharion.finishshadron` | a later acolyte of Vesperon's met Shadron at 25% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
 | `sartharion.finishvesperon` | at 25, Torment came with only Vesperon alive at 35% or less: the squad stays out until he dies, `1`/`0`, restated every tick |

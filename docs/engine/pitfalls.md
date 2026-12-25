@@ -112,7 +112,7 @@ caster mid-cast or mid-channel never kicks either (Yogg-Saron's Drain Life nudge
 `CanCastSpell` asks the target's immunity with no caster, so a friend in Divine Shield reads immune to
 any friendly spell the core would land; cast without it (`algalon berserk hold`'s Righteous Defense).
 It also refuses a bot's own Challenging Shout or Roar **every time**: aimed at the caster, and a player is
-immune to taunts (Yogg-Saron's never fired in 60 pulls).
+immune to taunts. Cast it with `EncounterHelpers::CastAreaShout`.
 
 `EncounterHelpers::UseNitroBoosts` refuses a bot mid-cast (`IsNonMeleeSpellCast`): a kite stops the
 cast before it uses the boots.

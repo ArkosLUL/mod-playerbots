@@ -38,6 +38,7 @@ struct SartharionEncounterState
 
     bool portalSquadElected = false;
     RaidObs::ObsGuidSet portalSquad{"sartharion.portalsquad"};
+    std::unordered_set<ObjectGuid> squadHealers;
     RaidObs::ObsGuidSet platformDealer{"sartharion.platformdealer"};
 
     RaidObs::ObsValue<bool> tenebronWait{"sartharion.tenebronwait"};

@@ -88,21 +88,12 @@ bool UseExplosionPersonal(PlayerbotAI* botAI, Player* bot)
 
 bool CastBackupTaunt(PlayerbotAI* botAI, Player* bot, Unit* boss)
 {
+    if (bot->getClass() != CLASS_PALADIN)
+        return bot->IsWithinDistInMap(boss, ULDUAR_ALGALON_AREA_TAUNT_RANGE) && CastAreaShout(botAI);
+
     Unit* victim = boss->GetVictim();
-    switch (bot->getClass())
-    {
-        case CLASS_PALADIN:
-            return victim && victim != bot && victim->IsPlayer() &&
-                   botAI->CanCastSpell("righteous defense", victim) && botAI->CastSpell("righteous defense", victim);
-        case CLASS_WARRIOR:
-            return bot->IsWithinDistInMap(boss, ULDUAR_ALGALON_AREA_TAUNT_RANGE) &&
-                   botAI->CanCastSpell("challenging shout", bot) && botAI->CastSpell("challenging shout", bot);
-        case CLASS_DRUID:
-            return bot->IsWithinDistInMap(boss, ULDUAR_ALGALON_AREA_TAUNT_RANGE) &&
-                   botAI->CanCastSpell("challenging roar", bot) && botAI->CastSpell("challenging roar", bot);
-        default:
-            return false;
-    }
+    return victim && victim != bot && victim->IsPlayer() && botAI->CanCastSpell("righteous defense", victim) &&
+           botAI->CastSpell("righteous defense", victim);
 }
 }
 
