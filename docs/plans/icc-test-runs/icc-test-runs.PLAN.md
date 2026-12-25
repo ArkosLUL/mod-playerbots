@@ -582,7 +582,9 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     raid instances were unloading, 1-2 s apart (their Chronicle logs close then). Inside 223 no gap passed 1.3 s.
   - **The raid progression loop is in** (`4f05c7836`, 2026-12-25, the user's "Yes"): new rounds run
     `build-toc-wt/raid-progression-lane.js`; one lane first, a second new one after its result is read.
-  - Sindragosa r38 (432 a and b) is merged (`e3194dce7`), not yet in a build.
+  - Merged and in no build yet: Sindragosa r38 (432 a and b, `e3194dce7`) and the session "Agent-facing docs audit"'s
+    fix for cast targets that already despawned (`cbb0e0175`: every raid's cast, wand and heal target checks). A new
+    crash, or bots that stop dodging or healing in window 224, goes to that session.
   - Running: Yogg-Saron r3 (no Keeper and Freya, on 220's and 222's pulls, the old script), the Lich King r46 (433's
     1 to 3 with 10, step `build`).
   - Next lanes as one gets free: Halion r2 (432 c, the 25H Twilight Realm and the lone survivor, on 223's), Lady
