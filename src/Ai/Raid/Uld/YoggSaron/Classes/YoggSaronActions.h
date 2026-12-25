@@ -564,6 +564,16 @@ public:
     bool Execute(Event event) override;
 };
 
+class YoggSaronArmyAction : public Action
+{
+public:
+    static constexpr char const* Name = "yogg-saron army action";
+
+    YoggSaronArmyAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
 class YoggSaronSqueezeRescueAction : public Action
 {
 public:

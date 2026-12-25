@@ -32,22 +32,29 @@ count. I report the real number, also if it is missed, and don't squeeze code to
 
 ## Status
 
-Steps 1 to 10 are done: the user said yes to the 10 timing raids on the old code and to the merge into
-`Custom` (2026-12-25). Next is the polish loop's window 223, 25-man Sartharion on the new code. The 10 timing
-raids on the new code and the other test pulls (10-man, solo drakes) still need the user's go.
+Steps 1 to 11 are done: merged into `Custom` as `494a75ef1` on 2026-12-25 and tested the same day, every limit
+met. Step 12, on `rt/os-rebuild`, not merged and not pulled: the four old mistakes are fixed, one commit each, and
+the "fewer small steps" change is in. The user decides on the merge and its pulls: Sartharion at both sizes against the
+table below, and the solo drakes for the portal fix. Watch in them: back-and-forth walks of the melee (6.2 a pull between
+`reach melee` and the flank, 5.0 with the landing, 3.2 with the drake rear), about 9 small healer walks a pull, and
+whether melee now leave a living drake too early for the next landing.
 
-Old code to compare with, both on build `9e5afc2f4`, 25-man, three drakes:
+| Fight | Limit | New code |
+|---|---|---|
+| Sartharion, 25-man | 27 of 30, median 4:15 | window 223: 30 of 30, median 3:53; the timing raids 10 of 10 |
+| Sartharion, 10-man | 14 of 30 | 28 of 30, median 6:29 |
+| Each solo drake, 25-man and 10-man | every pull a kill | 60 of 60, no deaths |
+| OS rows' share of `updateAiTotalTime` | 6.15% (old code) | 5.77%: triggers 3.70, multipliers 1.28, actions 0.79 |
 
-- **Play:** window 222, 20 of 20 clean kills, median 4:10. The timing raids added 10 of 10 without a death,
-  median 3:53.
-- **Server time** (`build-toc-wt/perf/_pmon/os-before`): the OS rows took 6.15% of `updateAiTotalTime`: triggers
-  4.21 (`sartharion tick` 1.30, `sartharion tsunami corridor` 0.70), multipliers 1.36, actions 0.58. Read with
-  `pmon_top.py <dump> "^(sartharion|os |twilight|tenebron|shadron|vesperon|obsidian)|sartharion"`.
-
-For the timing raids on the new code: `raidtest.py` counts a roster's earlier pulls on the same build, so after
-window 223 the plain job starts nothing. `_pmon/pick_os_pools.py <head> os-jobs.json <out>` writes a job that
-does, with the same design mix (4 A, 3 B, 3 C); then `pmon_window.py` into `_pmon/os-after`. Window 223's build
-also stops summons from taking the boss's level in mod-dungeon-scale, so weaker adds can make its pulls easier.
+- The old code (build `9e5afc2f4`) made 54 of 54 at 25-man in window 222, median 4:12 with 2 to 3 s freezes in
+  most pulls, and 10 of 10 on a quiet server, median 3:53. So the rewrite did not make 25-man kills faster.
+- The new code's build also stops summons from taking the boss's level in mod-dungeon-scale, which takes 3 to
+  10% health off his adds. The 10-man gain (old builds: 14 to 18 of 30) is not proof for the rewrite.
+- Both 10-man wipes began with a tank's death at about 3:00 (`615_220_sartharion_1798210596`,
+  `615_221_sartharion_1798210606`); why the tanks died was not read.
+- Every OS row that ran before still runs. Fissure dodges, melee time in reach, realm trips and bots sent back
+  and forth by two movers are no worse in the traces.
+- Dumps and reports: `build-toc-wt/perf/_pmon/os-before`, `os-after`, `os-pulls`.
 
 The new code is 5,807 lines in 46 files (old: 8,797 in 81), so the 5,000 limit is missed. About 690 of those
 lines are licence headers, includes and guards, 960 are blank.
@@ -64,9 +71,9 @@ found are fixed. What still differs from the old code, on purpose:
   `sartharion.wave` row.
 - Which of two units at exactly the same distance is picked can differ.
 
-## Mistakes in the old code, copied
+## Mistakes in the old code, copied, then fixed in step 12
 
-For step 12, the user picks which ones to fix. No recording was checked for what they cost.
+No recording was checked for what they cost.
 
 1. **The main tank stands 1 to 2 yd off his wave lane without moving.** The dodge fires from 1 yd off, its
    move only from 2 yd, and while it fires no other mover may run. `WaveDodge` in `SartharionWaves.cpp`.
@@ -168,8 +175,9 @@ that writes the unchanged values again each tick.
 10. On the go: bring in changes made on `Custom` since the branch started, run `pb-check` again, merge.
 11. **Stop** with the list of test pulls; the user picks the window. Judge them by the limits above.
 12. After good pulls: the user chooses from the list of old mistakes. The "fewer small steps" change
-    gets its own commit and pulls, start and stop distances for walking: wave lane 2.0/3.5 yd, tank
-    hold 1.0/2.0 yd, raid line 8/12 yd. Then move what lasts into the docs and delete the plan.
+    gets its own commit and pulls: the wave lane's start distance 3.5 yd without a wave, and no chase while a
+    damage dealer walks to his own stand (the tank hold and the raid line stay: `sartharion.md`, "Known-open
+    gaps"). Then move what lasts into the docs and delete the plan.
 
 I write it myself in one session, without parallel agents: every part leans on the same shared core.
 The only extra agent is the reviewer in step 7.

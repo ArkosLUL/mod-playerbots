@@ -157,15 +157,13 @@ class OsPortalAction : public MovementAction
 {
 public:
     using Portal = std::function<GameObject*(Player*)>;
-    using InReach = bool (*)(Player*, GameObject*);
 
-    OsPortalAction(PlayerbotAI* botAI, std::string const& name, Portal portal, InReach inReach)
-        : MovementAction(botAI, name), _portal(std::move(portal)), _inReach(inReach) {}
+    OsPortalAction(PlayerbotAI* botAI, std::string const& name, Portal portal)
+        : MovementAction(botAI, name), _portal(std::move(portal)) {}
     bool Execute(Event event) override;
 
 private:
     Portal _portal;
-    InReach _inReach;
 };
 
 class OsTankAction : public OsWalker<AttackAction>
@@ -275,10 +273,7 @@ inline RowAction AttackPick(OsPickAction::Pick pick, OsPickAction::After after =
 {
     return MakeRow<OsPickAction>(pick, after);
 }
-inline RowAction UsePortal(OsPortalAction::Portal portal, OsPortalAction::InReach inReach)
-{
-    return MakeRow<OsPortalAction>(portal, inReach);
-}
+inline RowAction UsePortal(OsPortalAction::Portal portal) { return MakeRow<OsPortalAction>(portal); }
 }
 
 #endif

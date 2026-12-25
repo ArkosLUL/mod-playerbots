@@ -27,6 +27,7 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "UldActions.h"
+#include "YoggSaronArmy.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronSara.h"
 #include "YoggSaronNova.h"
@@ -519,6 +520,22 @@ float YoggSaronSaveManaHoldMultiplier::GetValue(Action* action)
 
     Facts& facts = _facts.Get(action, classify);
     return facts.cast && YoggSaronOverdrawsSave(botAI, facts.spellId.Get(botAI, facts.cast)) ? 0.0f : 1.0f;
+}
+
+float YoggSaronArmyRuneHoldMultiplier::GetValue(Action* action)
+{
+    if (!action || !YoggSaronArmyElected(bot))
+        return 1.0f;
+
+    auto const classify = [action]
+    {
+        Facts facts;
+        facts.cast = dynamic_cast<CastSpellAction*>(action);
+        return facts;
+    };
+
+    Facts& facts = _facts.Get(action, classify);
+    return facts.cast && YoggSaronSpendsRunes(facts.spellId.Get(botAI, facts.cast)) ? 0.0f : 1.0f;
 }
 
 float YoggSaronRaidSaveHoldMultiplier::GetValue(Action* action)

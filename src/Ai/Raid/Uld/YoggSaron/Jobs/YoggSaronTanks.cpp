@@ -58,6 +58,8 @@
 #include "WorldSession.h"
 #include "YoggSaronPile.h"
 #include "YoggSaronAreaTaunt.h"
+#include "YoggSaronArmy.h"
+#include "YoggSaronThreatGate.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronState.h"
 #include "YoggSaronBeacon.h"
@@ -154,7 +156,7 @@ bool YoggSaronGuardianLoose(PlayerbotAI* botAI, GuidVector const& guardians)
             continue;
 
         Player* victim = unit->GetVictim() ? unit->GetVictim()->ToPlayer() : nullptr;
-        if (!victim || !PlayerbotAI::IsTank(victim))
+        if ((!victim || !PlayerbotAI::IsTank(victim)) && !YoggSaronArmyHolds(unit))
             return true;
     }
 
@@ -263,13 +265,16 @@ Position const& YoggSaronPileSpot(Player* tank)
 
 bool YoggSaronPileHolds(Player* bot, Unit* guardian)
 {
+    if (YoggSaronArmyHolds(guardian))
+        return false;
+
     Player* victim = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
     return !victim || victim == bot || !PlayerbotAI::IsTank(victim);
 }
 
 bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
 {
-    if (tank->HasUnitState(UNIT_STATE_CONTROLLED) || tank->IsCharmed() || tank->HasUnitFlag(UNIT_FLAG_SILENCED))
+    if (YoggSaronHelpless(tank))
         return false;
 
     uint32 const taunt = YoggSaronTauntSpellId(tank);
@@ -298,7 +303,7 @@ Player* YoggSaronLighterPile(Player* bot, Unit* guardian)
         if (!member || member == bot || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
             !PlayerbotAI::IsTank(member) || member->GetHealthPct() < ULDUAR_YOGG_SARON_TANK_SWAP_PCT ||
             member->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT ||
-            YoggSaronBeaconStageSpot(member) || YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member) ||
+            YoggSaronBeaconBusy(member) ||
             (state && state->tankSwap.from == member->GetGUID() && YoggSaronTankSwapLive(bot, *state)) ||
             !YoggSaronTankTauntReady(member, guardian))
             continue;
@@ -465,7 +470,7 @@ Player* YoggSaronVigilanceTarget(PlayerbotAI* botAI)
 bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding)
 {
     Player* tank = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
-    if (YoggSaronAreaTaunted(guardian))
+    if (YoggSaronAreaTaunted(guardian) || YoggSaronArmyHolds(guardian))
         tank = YoggSaronAreaTauntOwner(guardian);
 
     if (!tank || !PlayerbotAI::IsTank(tank))
@@ -484,13 +489,13 @@ bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding)
         return true;
     }
 
-    float const share =
-        holding ? ULDUAR_YOGG_SARON_GUARDIAN_THREAT_KEEP_SHARE : ULDUAR_YOGG_SARON_GUARDIAN_THREAT_START_SHARE;
-
-    return guardian->GetThreatMgr().GetThreat(bot) < share * guardian->GetThreatMgr().GetThreat(tank);
+    return YoggSaronThreatGate::MayHit(guardian->GetThreatMgr().GetThreat(bot),
+                                       guardian->GetThreatMgr().GetThreat(tank), holding);
 }
 
-float YoggSaronTankThreatLead(Player* tank, Unit* guardian)
+namespace
+{
+float HighestRaiderThreat(Unit* guardian)
 {
     float highest = 0.0f;
     for (ThreatReference const* ref : guardian->GetThreatMgr().GetUnsortedThreatList())
@@ -502,11 +507,23 @@ float YoggSaronTankThreatLead(Player* tank, Unit* guardian)
         highest = std::max(highest, ref->GetThreat());
     }
 
+    return highest;
+}
+}
+
+float YoggSaronTankThreatLead(Player* tank, Unit* guardian)
+{
+    float const highest = HighestRaiderThreat(guardian);
     float const own = guardian->GetThreatMgr().GetThreat(tank);
     if (highest <= 0.0f)
         return own > 0.0f ? std::numeric_limits<float>::max() : 0.0f;
 
     return own / highest;
+}
+
+float YoggSaronTankThreatMargin(Player* tank, Unit* guardian)
+{
+    return YoggSaronThreatGate::Margin(guardian->GetThreatMgr().GetThreat(tank), HighestRaiderThreat(guardian));
 }
 
 namespace

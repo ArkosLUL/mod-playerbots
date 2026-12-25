@@ -331,7 +331,7 @@ void HoldSwingsWhenBraked(Player* bot, Unit* target)
 
 void UpdateLooseBlazes(SartharionEncounterState& state, Player* bot)
 {
-    if (!state.drakesGone)
+    if (!state.drakesGone || !OnThePlatform(bot))
         return;
 
     std::unordered_map<ObjectGuid, uint32> loose;

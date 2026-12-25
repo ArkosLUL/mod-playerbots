@@ -99,9 +99,9 @@ void DefineSartharion(EncounterBuilder& e)
     rows.Node("sartharion raid hold", When(&RaidHold), "sartharion raid hold", MoveTo(&RaidHold), ACTION_RAID + 1,
               EncounterRow::Mover);
     rows.Node("sartharion portal enter", When(&TwilightPortalFor), "sartharion enter twilight portal",
-              UsePortal(&DryEntryPortal, &PortalInReach), ACTION_RAID + 1, EncounterRow::Mover);
+              UsePortal(&DryEntryPortal), ACTION_RAID + 1, EncounterRow::Mover);
     rows.Node("sartharion realm exit", When(&LeavesRealm), "sartharion exit twilight portal",
-              UsePortal(&DryExitPortal, &PortalInReach), ACTION_RAID + 1, EncounterRow::Mover);
+              UsePortal(&DryExitPortal), ACTION_RAID + 1, EncounterRow::Mover);
     rows.Node("sartharion spike heal", When(&SpikeHealDue), "sartharion spike heal", Do(&CastSpikeHeal),
               ACTION_RAID + 0.6f);
     rows.Node("sartharion heal ahead", When(&HealAheadDue), "sartharion heal ahead", Do(&CastHealAhead),
@@ -152,6 +152,7 @@ void DefineSartharion(EncounterBuilder& e)
     e.Block("sartharion wave leap hold", Role::Dps, Rule<&LeapHeldByWave>, Family::Charge, {"killing spree"});
     e.Block("sartharion drake front hold", Role::Dps, Rule<&DrakeLeadsIntoHisFront>, Family::Reach | Family::Charge,
             {"reach melee", "killing spree"});
+    e.Block("sartharion stand walk hold", Role::Dps, Rule<&WalksToStand>, Family::Reach, CHASE_NAMES);
     e.OwnMovement("sartharion off-tank movement", Role::Tank, Rule<&OffTankPlaced>, Family::Attack);
     e.OwnMovement("sartharion main tank movement", Role::MainTank, Rule<&MainTankOnBoss>, Family::Attack);
     e.Block("sartharion tank charge hold", Role::Tank, Rule<&TankPlaced>, Family::Charge);

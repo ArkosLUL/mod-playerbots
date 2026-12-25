@@ -28,6 +28,8 @@
 #include "SpellMgr.h"
 #include "ThreatManager.h"
 #include "Timer.h"
+#include "YoggSaronArmy.h"
+#include "YoggSaronArmyTurn.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronPile.h"
@@ -56,7 +58,6 @@ constexpr uint32 COVER_EXPECTED_MS = 2000;
 constexpr uint32 PASSED_MS = 5000;
 constexpr float LOOSE_REACH_YD = 20.0f;
 constexpr float STAGE_FAR_YD = 15.0f;
-constexpr uint32 ROAR_RAGE = 150;
 
 bool OnPlatform(Player* player)
 {
@@ -89,17 +90,6 @@ unsigned WeightOf(Unit* guardian)
     return static_cast<unsigned>(YoggSaronPile::Weight(static_cast<int>(guardian->GetAuraCount(SPELL_EMPOWERED))));
 }
 
-bool Helpless(Player* member)
-{
-    return member->HasUnitState(UNIT_STATE_CONTROLLED) || member->IsCharmed() ||
-           member->HasUnitFlag(UNIT_FLAG_SILENCED);
-}
-
-bool PullsBeacon(Player* member)
-{
-    return YoggSaronBeaconStageSpot(member) || YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member);
-}
-
 uint32 ShoutSpellId(Player* member)
 {
     switch (member->getClass())
@@ -113,9 +103,11 @@ uint32 ShoutSpellId(Player* member)
     }
 }
 
-bool BearCanRoar(Player* druid)
+bool CanPayShout(Player* member)
 {
-    return YoggSaronInBearForm(druid) && druid->GetPower(POWER_RAGE) >= ROAR_RAGE;
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(ShoutSpellId(member));
+    return info && (member->getClass() != CLASS_DRUID || YoggSaronInBearForm(member)) &&
+           info->CalcPowerCost(member, info->GetSchoolMask()) <= static_cast<int32>(member->GetPower(POWER_RAGE));
 }
 
 bool CanShout(Player* member)
@@ -125,13 +117,13 @@ bool CanShout(Player* member)
 
     uint32 const spellId = ShoutSpellId(member);
     if (!spellId || !member->HasSpell(spellId) || member->GetSpellHistory()->HasCooldown(spellId) ||
-        Helpless(member) || PullsBeacon(member))
+        YoggSaronHelpless(member) || YoggSaronBeaconBusy(member))
         return false;
 
     if (member->HasAura(SPELL_FORBEARANCE) && !ProtectedMs(member))
         return false;
 
-    if (member->getClass() != CLASS_DRUID || BearCanRoar(member))
+    if (member->getClass() != CLASS_DRUID || CanPayShout(member))
         return true;
 
     return YoggSaronBearReady(member) && member->HasSpell(SPELL_DRUID_ENRAGE) &&
@@ -140,7 +132,7 @@ bool CanShout(Player* member)
 
 bool CanProtect(Player* member, Player* taunter)
 {
-    if (!IsYoggSaronBot(member) || member == taunter || member->getClass() != CLASS_PALADIN || Helpless(member))
+    if (!IsYoggSaronBot(member) || member == taunter || member->getClass() != CLASS_PALADIN || YoggSaronHelpless(member))
         return false;
 
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
@@ -166,7 +158,7 @@ bool StageFar(Player* member)
 // the bot's cast check refuses bear form and Enrage under Hand of Protection, a druid needs both first
 bool ReadyForCover(Player* taunter)
 {
-    return !StageFar(taunter) && (taunter->getClass() != CLASS_DRUID || BearCanRoar(taunter));
+    return !StageFar(taunter) && CanPayShout(taunter);
 }
 
 Player* PickTaunter(std::vector<Player*> const& members, YoggSaronEncounterState::AreaTaunt const& area)
@@ -198,7 +190,7 @@ Player* PickProtector(std::vector<Player*> const& members, Player* taunter, Yogg
     auto const rank = [&state, taunter](Player* member)
     {
         return std::make_tuple(!InProtectReach(member, taunter), PlayerbotAI::IsTank(member),
-                               state.areaTaunt.protector != member->GetGUID(), PullsBeacon(member),
+                               state.areaTaunt.protector != member->GetGUID(), YoggSaronBeaconBusy(member),
                                PlayerbotAI::IsHeal(member), member->GetGUID());
     };
 
@@ -300,6 +292,7 @@ void YoggSaronTickAreaTaunt(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     {
         area = YoggSaronEncounterState::AreaTaunt();
         state.areaCoverPassed.clear();
+        state.army = YoggSaronEncounterState::Army();
     }
 
     if (!YoggSaronInPhase3(botAI))
@@ -373,6 +366,13 @@ void YoggSaronTickAreaTaunt(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     area.step = step;
     if (taunter)
         NoteDuty(taunter, protector ? protector : ObjectAccessor::GetPlayer(*bot, area.protector), step);
+
+    YoggSaronArmyTurn::Moment army;
+    army.yoggPct = yogg && yogg->IsAlive() ? yogg->GetHealthPct() : 100.0f;
+    army.deadly = moment.deadly;
+    army.areaTaunt = step >= Step::Cover || moment.runningMs;
+    army.markWindow = state.markWindow;
+    YoggSaronElectArmy(state, members, army);
 }
 
 bool YoggSaronAreaTauntRunning(PlayerbotAI* botAI) { return StateWithRun(botAI->GetBot()) != nullptr; }
@@ -490,20 +490,22 @@ char const* YoggSaronAreaShoutSpell(PlayerbotAI* botAI)
     if (!state || state->areaTaunt.step < Step::Cover || state->areaTaunt.taunter != bot->GetGUID())
         return nullptr;
 
-    bool const shout = state->areaTaunt.step == Step::Shout && ProtectedMs(bot) >= YoggSaronShoutTurn::RUN_MS;
-    std::vector<char const*> spells;
-    if (bot->getClass() == CLASS_WARRIOR)
+    if (CanPayShout(bot))
     {
-        if (shout)
-            spells = {"challenging shout"};
-    }
-    else if (!YoggSaronInBearForm(bot))
-        spells = {"dire bear form", "bear form"};
-    else if (bot->GetPower(POWER_RAGE) < ROAR_RAGE)
-        spells = {"enrage"};
-    else if (shout)
-        spells = {"challenging roar"};
+        if (state->areaTaunt.step != Step::Shout || ProtectedMs(bot) < YoggSaronShoutTurn::RUN_MS ||
+            YoggSaronHelpless(bot))
+            return nullptr;
 
+        // don't ask CanCastSpell here, players are immune to taunts so it always refuses the shout
+        return bot->getClass() == CLASS_DRUID ? "challenging roar" : "challenging shout";
+    }
+
+    if (bot->getClass() != CLASS_DRUID)
+        return nullptr;
+
+    std::vector<char const*> const spells = YoggSaronInBearForm(bot)
+                                                ? std::vector<char const*>{"enrage"}
+                                                : std::vector<char const*>{"dire bear form", "bear form"};
     for (char const* spell : spells)
         if (botAI->CanCastSpell(spell, bot))
             return spell;

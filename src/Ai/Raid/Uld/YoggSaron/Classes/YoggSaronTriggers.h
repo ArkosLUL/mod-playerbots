@@ -456,6 +456,15 @@ public:
     bool IsActive() override;
 };
 
+class YoggSaronArmyTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron army trigger";
+
+    YoggSaronArmyTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class YoggSaronSqueezeEscapeTrigger : public YoggSaronTrigger
 {
 public:

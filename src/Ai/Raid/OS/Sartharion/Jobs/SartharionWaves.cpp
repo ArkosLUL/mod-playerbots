@@ -57,6 +57,7 @@ constexpr float TANK_GAP_TURN_MAX_Y = RAID_RIGHT_Y + CORRIDOR_ARRIVAL_TOLERANCE;
 constexpr float TANK_GAP_COMMIT_MAX_Y = 532.0f;
 
 constexpr float TANK_ARRIVAL_TOLERANCE = 1.0f;
+constexpr float DRY_CORRIDOR_RELEASE = 3.5f;
 constexpr float WAVE_STAND_MAX_WALK = 12.0f;
 
 constexpr float FISSURE_CLEAR_RADIUS = 8.0f;
@@ -360,7 +361,7 @@ std::optional<Stand> WaveDodge(Player* bot)
     if (stand.kind == WaveStand::Walk && Distance(At(bot), stand.at) <= WAVE_STAND_MAX_WALK)
         return Dash(stand.at);
 
-    return Dash(CorridorFor(bot), CORRIDOR_ARRIVAL_TOLERANCE);
+    return Dash(CorridorFor(bot), CorridorTolerance(bot));
 }
 
 std::optional<Stand> FissureStep(Player* bot)
@@ -413,10 +414,12 @@ std::optional<Stand> RaidHold(Player* bot)
         return std::nullopt;
 
     Point const corridor = CorridorFor(bot);
-    bool const inCorridor = std::abs(bot->GetPositionY() - corridor.y) <= CORRIDOR_ARRIVAL_TOLERANCE;
+    bool const dry = ViewOf(bot).wave == Wave::None;
+    float const release = dry ? DRY_CORRIDOR_RELEASE : CORRIDOR_ARRIVAL_TOLERANCE;
+    bool const inCorridor = std::abs(bot->GetPositionY() - corridor.y) <= release;
     Stand const hold = inCorridor ? RaidLine(bot) : Walk(corridor);
     bool const onLine = inCorridor && std::abs(bot->GetPositionX() - hold.at.x) <= hold.tolerance;
-    if (onLine || (inCorridor && ViewOf(bot).wave != Wave::None) || FissureBlocks(bot, inCorridor ? hold.at : corridor))
+    if (onLine || (inCorridor && !dry) || FissureBlocks(bot, inCorridor ? hold.at : corridor))
         return std::nullopt;
 
     return hold;

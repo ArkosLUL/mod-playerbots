@@ -22,7 +22,6 @@ bool PlatformHealer(Player* member);
 GameObject* TwilightPortalFor(Player* bot);
 GameObject* DryEntryPortal(Player* bot);
 GameObject* DryExitPortal(Player* bot);
-bool PortalInReach(Player* bot, GameObject* portal);
 float PortalUseReach(Player* bot, GameObject* portal);
 bool LeavesRealm(Player* bot);
 bool RealmWaveWait(Player* bot);

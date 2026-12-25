@@ -269,6 +269,18 @@ bool DrakeLeadsIntoHisFront(Player* bot)
     return InFlameBreath(ViewOf(bot).boss, at, SARTHARION_FRONT_MARGIN_DEGREES);
 }
 
+bool WalksToStand(Player* bot)
+{
+    if (!bot->isMoving())
+        return false;
+
+    for (auto const find : {&RaidHold, &DrakeLanding, &DrakeRear, &FlankWalk})
+        if (std::optional<Stand> const stand = find(bot))
+            return Distance(At(bot), stand->at) > stand->tolerance;
+
+    return false;
+}
+
 bool StandsInPullFront(Player* bot)
 {
     return !PlayerbotAI::IsMainTank(bot) && Fighting(bot) && ViewOf(bot).boss->GetVictim() != bot &&

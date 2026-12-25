@@ -90,7 +90,8 @@ the damage taken (school mask 36); this one is shadow only.
   57935, and leaves through the phase-16 Normal Portal there once no disciple is left, if the drake
   has not stripped the shift first. Both walks end on the portal itself: its use box spans 5.5 yd
   east and west but 10 yd north and south, so a walk to its use range parked a squad 6.6 yd east of
-  it for good ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)).
+  it for good ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)). The use waits for
+  [the server's range](sartharion.md#twilight-realm).
 - Shadron's burst window is shut while 57835 is up; the others use the raid's default.
 - The main tank holds his class defensives; a tank bot the drake is on spends `NextTankDefensive`
   under 40%. A human the drake is on gets the button called instead, whatever his spec: the call keys

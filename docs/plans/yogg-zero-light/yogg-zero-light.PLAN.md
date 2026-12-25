@@ -2,8 +2,8 @@
 
 The user's ask (2026-12-24): study YouTube videos of 0 light kills, so the hard mode strategy, which wins today with Freya as the only Keeper, can also win with none.
 **The research is done. The user picked proposals 1 to 4 (2026-12-24), and the raid polish loop session builds them** for every Keeper count: decision 419 in
-[icc-test-runs](../icc-test-runs/icc-test-runs.PLAN.md), branch `rt/polish-yogg-saron-r2`. Test window 218 pulls him with Freya, 219 with no Keeper. Proposal 5 waits. No pull has run
-without a Keeper yet.
+[icc-test-runs](../icc-test-runs/icc-test-runs.PLAN.md). **Played on 2026-12-25: 13 kills of 30 with no Keeper, 24 of 30 with Freya.** 1, 2 and 4 work; 3 never fired (a bug,
+fixed in round 3). It wouldn't be enough alone, so round 3 built 5 too. Verdicts and what the next pulls must show: [the polish log](../icc-test-runs/polish/yogg-saron.md).
 
 | Sheet | Holds |
 |---|---|
@@ -48,7 +48,8 @@ Earlier work: [December's speed kill study](../ulduar-speedrun-study/facts/yogg-
 4. **Ranged stand beside Yogg in phase 3.** Now: 39 yd off, with the Guardians between them and him, so shooting a Guardian means facing the gaze. All eight filmed raids stand against him.
    Change: a place ~16 yd from him. Gain: fewer gaze hits, ~4% damage. Risk medium: hunters are too close to shoot about half the time. The loop session checked the
    floor with `navprobe`: rings 15.5, 17, 19 and 21 yd round him, from -120° to 120° (0 is east), are all floor, in his sight and walkable from today's ranged spot.
-5. **Army of the Dead kept for the last seconds.** Gain 3-6 s an army, since a full Guardian kills a ghoul a swing on our server. Only if 3 isn't enough.
+5. **Army of the Dead kept for the last seconds.** Gain 3-6 s an army, since a full Guardian kills a ghoul a swing on our server. Only if 3 isn't enough: two area taunts add
+   ~12 s, and 14 of the 17 wipes with no Keeper were short of more.
 
 **Already being built** by the raid polish loop: healing Yogg's tanks before a hit lands (decision 415, `rt/predict-r2`), first pulls in its test window 218.
 
@@ -57,6 +58,4 @@ our core), everybody on Yogg from the start (0-7% wins), an earlier Bloodlust (t
 
 ## Next
 
-1. The loop session builds 1 to 4 and adds the no-Keeper `uld-yogg` row (Keeper mask 0, `mod-dungeon-clear`, `DcTestDungeonRegistry.cpp:687`).
-2. Window 218, with Freya, shows 2, 3 and 4; 1 only shows in window 219, with no Keeper.
-3. Judge by: insane raiders a pull, portal waves, the first tank death, seconds from 12% to the kill, kills. Then decide on 5.
+The polish log's round 3 table judges 3 and 5 on the next pulls of both setups. Its open question, Heroism in the third brain trip when the Brain is behind, waits for the user.
