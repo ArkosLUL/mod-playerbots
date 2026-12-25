@@ -513,12 +513,13 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - **219**, running since 2026-12-25 09:52 on `0cbe79887` (code of `b8de7eba4`): Putricide r39 and
     Sindragosa r36 at 25H and 25N, the Lich King r45 25N, Yogg-Saron r2 with Freya, Algalon r52,
     Anub'arak r44, Ruby Sanctum's first 8 jobs (`rsn1`-`rsn3` and `rsh1`-`rsh3` made the same day).
-  - **220**: Blood-Queen r22 and Rotface r15 at 25H and 25N, XT-002 r15 and the Assembly r13 with
-    `uld` and with `os` rosters (213), Sartharion r6, Malygos r4.
+  - **220**: Yogg-Saron r2 with no Keeper (`uld-yogg-alone`), Blood-Queen r22 and Rotface r15 at 25H
+    and 25N, XT-002 r15 and the Assembly r13 with `uld` and with `os` rosters (213), Sartharion r6,
+    Malygos r4 (normal Phase 1).
   - **221**, on a build with the lanes merged by then: the comparison (424), 60 pulls each of the
-    Lich King 25H and Thorim, with Festergut r15 and Putricide r40.
-  - Then the lower gear of 421 for those two, Malygos' speed kill and Yogg-Saron with no Keeper
-    (`uld-yogg-alone`), each window on the newest build.
+    Lich King 25H and Thorim, with Festergut r15 and Putricide r40; and Malygos' speed kill (r3),
+    whose setting is on for this window alone, since no normal Malygos is pulled in it.
+  - Then the lower gear of 421 for Festergut and Putricide, each window on the newest build.
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - For the lower gear, probed 2026-12-25, the `uld` (not 7, 13 and 15, whose templates disagree with
   their characters), `toc` and `os` rosters stand at tier 16, 16 and 14. Put them back to 14, 15
@@ -4393,7 +4394,9 @@ proposal of the study is agreed.
     and test runs are running", then "2 lanes can run at once"). A window takes 250-300 raids; as
     it ends, the next starts on the newest build, and lanes fix the bosses of the one before.
     The loop no longer stops after a window (told to the user, who didn't object); tactic changes
-    still go to them. The comparison (424) no longer needs the PC to itself: a test setting
+    still go to them. Polish lanes run with the trace analyst on, never `analysis: "off"` (the
+    same day, through the RaidObs session: its cost is to be compared with the 207 lanes
+    before it). The comparison (424) no longer needs the PC to itself: a test setting
     turns the prediction on in every second raid of one window.
 427. **Six Blood Prince Council changes from the video study** (2026-12-25, the user to the study's
     session: "Pass all six to the raid polish loop"):
