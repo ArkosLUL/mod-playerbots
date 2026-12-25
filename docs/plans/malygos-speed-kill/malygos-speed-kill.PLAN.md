@@ -3,10 +3,11 @@
 The user (2026-12-22) is happy with the current Malygos strategy and wants a setting that swaps in
 another Phase 1 for a fast kill. **Goal** (the user, 2026-12-24): burn him to 1 health before Phase 2.
 **Status:** built in polish round 2 (merged `d0bdaba21`), first pulled in window 216 (Test pulls, below).
-Decisions 6 to 9, on the sparks that reached him, were built in polish round 3 and wait for a window with the
-setting on, 25 only. How it runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed
-kill" and "What a trace answers". Only Malygos reads the setting, so its pulls can share a window with other
-bosses, but pulls with the setting on and off cannot share one.
+Decisions 6 to 9, on the sparks that reached him, were built in polish round 3 and pulled in window 221. Polish
+round 5 built what keeps a fourth spark (Vortex rule, below) and waits for a window with the setting on, 25
+only. How it runs, its trace keys and its `--guide` checks are in the boss doc's "P1 — the speed kill" and "What
+a trace answers". Only Malygos reads the setting, so its pulls can share a window with other bosses, but pulls
+with the setting on and off cannot share one.
 
 **Built differently from Design:** the pool spot is 20 yd behind him (Death Knights 21), not 16, since each
 Banish renewal costs a spark up to 1 yd and a Vortex sets him down on the centre; sparks from the tank's side
@@ -131,6 +132,12 @@ Vortex comes at about 3:03. So the usual burn starts at about 2:30. When the fou
 for that Vortex, the raid holds through it and burns after the landing with every spark held by then. Damage is
 paced so he never passes 50% early.
 
+**Keeping the fourth** (round 5): three warlocks hold three sparks, and in 17 of 31 late burns the fourth came
+with too few Death Grips ready. So one held spark is spent: its warlock banishes the fourth, which frees his
+own on the pool spot, and its pool burns 60 s, long enough for the grips to come back. After the third Vortex the
+raid no longer burns with what it holds, as the Vortex rule has it, but waits for a fourth until 15 s before the
+next one, since four pools end the fight 2:16 sooner than three.
+
 **When it cannot work:** the normal Phase 1 runs even with the setting on when the raid has no living Death
 Knight or fewer than two warlocks, and always at 10. At 25 every test group has two or three Death Knights
 and three warlocks. With two warlocks two sparks are held and the third on its grip starts the release.
@@ -207,6 +214,17 @@ Window 216 (`d0bdaba21`, 2026-12-24), setting on, 30 pulls each:
   while banished, last renewed at a median 17 yd from him. Banish renewals were on time (224-264 ms). By side:
   75 of 93 from the tank's side reached him, 17 of 82 from the pool's.
 - **10: 26 kills of 30**, all in the normal Phase 1 with the brake ending at 50% (A 10, B 8, C 8), median 8:04.
+
+Window 221 (`7a4835dc6`, 2026-12-25), setting on, 25, 47 pulls read: 45 kills, both wipes to one breath in the
+first 20 s. Pools at the burn 4 / 3 / 2 in 21 / 22 / 2 pulls; 1 health in 13 of the 21, 1 of the 22, none of the
+two. By group, 1 health: A 8 of 18, B 6 of 13, C 0 of 14, which brings nine ranged damage dealers, not ten. What the
+three ideas above would be worth on these pulls:
+
+- **A fifth spark** would cover all six four-pool burns that missed (they lacked 0.3 to 5.5 s of damage, stalled
+  pulls left out), but no pull had a fifth in hand before the third Vortex, so it costs a later burn.
+- **Holding him off the centre** (+2.5 s): five of those six, none of the 15 three-pool misses.
+- **A burn from a Vortex landing:** 25 of 45 releases were one already, with no gain: four pools gave 1 health in
+  2 of 6 there and in 11 of 13 elsewhere.
 
 **Done when** 8 of 10 pulls per test group are clean kills with four or more pools at the burn (three with two
 warlocks), no spark reached him before 50%, and at 25 he enters Phase 2 at 1 health in most pulls.

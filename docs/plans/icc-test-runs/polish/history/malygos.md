@@ -216,3 +216,48 @@ passing, no explosion by a summon, `malygos summon` casting in P2.
 - Melee lose damage before 55%: pool spot −20 back to −18, knights to −19,
   `SPEED_KILL_MELEE_SLIDE` 7 to 5.
 - Burns from 5:00 leave him over 30%: a question for the user, not a retune.
+
+## Round 4 (2026-12-25)
+
+**Read**: `g-predict.PLAN.md` part 3; no new window. Phase 1 of the 30 valid
+normal pulls at 25 of `9bf26f496` and the 30 of 2026-12-21, and of the 30 speed
+kills and 30 normal pulls at 10 of `d0bdaba21`. 26 of the 56 on `9bf26f496`
+froze 4-5 s and are left out.
+
+**Asked**: heals ahead of Arcane Breath on his tank, for raids in lower gear,
+unless a replay shows they save nobody.
+
+**Replay**, as in Sartharion's Round 6 ([log](sartharion.md), scale included:
+health 88% at item level 200, 73% at 183). His breath from its cast's start, the
+explosion from its aura and his swings counted.
+
+| Main tank dead in Phase 1, without / with heals ahead | 213 | 200 | 183 |
+|---|---|---|---|
+| normal, 25, 60 pulls | 2 / 2 | 3 / 3 | 5 / 5 |
+| speed kill, 25, 30 pulls | 0 / 0 | 0 / 0 | 1 / 1 |
+| normal, 10, 30 pulls | 0 / 0 | 0 / 0 | 0 / 0 |
+
+The same with healing 20 and 40% weaker, healers slow to answer, no 25% button,
+floors 25-70% and 0-2 healers ahead. Why:
+
+- The breath's cast is 1.0 s, less than any heal, so an answer starts late.
+- He was at full health before 93-98% of the breaths: a heal ahead has nothing
+  to add.
+- He died to a breath over his whole health (33-37k after a Power Spark), to
+  two or more carriers blowing up at once or to an Arcane Storm on top, not
+  between two heals.
+- The explosion on him alone comes 5 s after the breath, and ordinary heals had
+  him up by then.
+
+**Decided**: left out in both Phase 1s; no strategy code changed. A heal ahead
+would have cost 1-1.5 casts a minute at 213.
+
+**Reader**: `--ahead`, `--ahead --window`: tank deaths to the breath, the health it
+left, a cast heal under way, each beside the older builds' figures.
+
+**Figures to compare** (`--ahead --window`): no tank dead within 4 s from 60% or
+more in any set; the breath left him, lowest tenth and lowest, 39% and 21% on
+`9bf26f496`, 45% and 18% in the speed kills, 63% and 37% at 10.
+
+**Take it up again** if a pull shows him dead to a breath from under full health
+with no cast heal under way.

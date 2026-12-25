@@ -316,6 +316,24 @@ class SpeedKill(unittest.TestCase):
         self.assertIn("speed kill on: 1 spark(s), 1 banished, 0 reached him; released 0:22.000 at 53.10%; 4 pool(s), "
                       "4 wanted with 3 warlocks; 0.01%, 1 health", printed(mg.show_banner, load(speed_pull())))
 
+    def test_a_spark_spent_for_another_is_named(self):
+        swap = ((21000, MT, "free", f"spark={SPARK} left=9000 why=swap dist=17.0"),)
+        self.assertEqual(self.failed(speed_pull(extra=swap)), set())
+        self.assertIn("1 held spark(s) spent for a loose one: 0:21.000",
+                      printed(mg.show_speed, load(speed_pull(extra=swap))))
+
+    def test_a_renewal_that_loses_ground_is_named(self):
+        records = speed_pull()
+        for rec in records:
+            for unit in rec.get("u", []) if rec["e"] == "snap" and rec["t"] > 19000 else []:
+                if unit[0] == SPARK:
+                    unit[1:3] = speed_spot(-26.0, 26.0)
+        self.assertIn("1 renewal(s) ahead of a Vortex, 0 with a new Chains of Ice, 1 lost 4 yd or more: "
+                      "0:18.000 8 yd unchained", printed(mg.show_speed, load(records)))
+        chained = records + [{"t": 18010, "e": "cast", "s": MELEE, "sp": mg.CHAINS_OF_ICE, "tgt": SPARK}]
+        self.assertIn("1 with a new Chains of Ice",
+                      printed(mg.show_speed, load(sorted(chained, key=lambda rec: rec.get("t", -1)))))
+
     def test_the_section_follows_each_spark(self):
         out = printed(mg.show_speed, load(speed_pull()))
         self.assertIn("spark 1 (pool side): 0:03.000 gripped by Shiv from 31.0 yd, 24 yd clear of him; "
