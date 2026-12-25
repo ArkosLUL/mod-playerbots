@@ -593,17 +593,16 @@ pov.py record --boss lord-marrowgar --scenario icc-marrowgar --raid icch \
   The user's firewall rule opens 8770 to `LocalSubnet`; VLC's
   stream-or-download question gets "Always stream".
 
-  Away from home, the user's own devices reach it through Tailscale, at the
-  address `tailscale serve status` prints; `tailscale serve --bg --http=80
-  127.0.0.1:8770` set that up.
-  - Never forward 8770 on the router or turn on Tailscale's Funnel: the pages
-    have no password.
-  - Keep Tailscale the Windows app: Docker's network changes the outside UDP
-    port per destination, which hinders direct connections.
-  - On mobile data the pages open but full-size MP4s stall: the phone gets
-    only IPv6 there and the home line has only IPv4, so Tailscale relays the
-    video, at about 6 Mbit/s against the 7-18 it needs. The user accepts this
-    and declined 720p copies and an IPv6 tunnel.
+  Away from home, the user's phone opens `http://10.66.66.1:8770/` through
+  WireGuard: the PC's `raidpov` tunnel, UDP 51820 forwarded to it by the
+  router, the home line's static IP in the phone's config.
+  - Never forward 8770 on the router: the pages have no password.
+  - Another device needs its own peer in the tunnel and its address in the
+    firewall rule for 8770, which admits only the phone's `10.66.66.2`.
+  - Not Tailscale: on mobile data the phone gets only IPv6 and the home line
+    has only IPv4, so Tailscale relays the video, at about 6 Mbit/s against
+    the 7-18 it needs. The WireGuard app reaches IPv4 through the carrier's
+    NAT64.
 - **Lock:** a recording holds `locks/recording-<camera>` and
   `locks/recording-<pool>` beside the server lock and refuses to start during
   a rebuild or restart; `window.sh` waits for all of them before rebuilding
