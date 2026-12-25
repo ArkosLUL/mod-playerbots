@@ -63,8 +63,9 @@ is no walk.
     and taken (a neighbour within 12.75 yd, both within 31.5 yd of Valanar), within 28 yd and what it
     runs at 7 yd/s in the cast left less 0.25 s, a ranged bot still in reach of him and of its bomb.
 
-  It stays where that walk, a ball, a soak or a throw ends; melee go back to the prince. Spots lie
-  within 45 yd, on the room's floor, in sight and 13.5 yd off every vortex.
+  It stays where that walk, a ball, a soak or a throw ends; melee go back to the prince. A walk
+  called off, by an Empowered Shock Vortex cast or a lost goal, stops at once. Spots lie within
+  45 yd, on the room's floor, in sight and 13.5 yd off every vortex.
 - **Nodes** (`ICC_BPC_NODES`, 49): 42 is the stair foot below Valanar's spot; 43-49, the stage, are
   every node from 43 on (keep them last): 43-47 and 49 behind his spot, 48 on the south stairs. Dealt
   before the pull only (Opening), a healer or ranged bot each: healers off the stage and, while a node
@@ -260,7 +261,7 @@ while a bot holds either.
   those, 51 yd apart, out of ranged reach of each other.
 - Healers and ranged keep their own places all fight, no stack in any phase (the user's call, over the
   sheet's stacks): the stacks and the nodes dealt anew walked a 25H raid's healers and ranged a mean
-  4,324 yd a pull on `9aed8c1b4`, 21-35 yd at each change of prince before their first cast, and every
+  4,322 yd a pull on `9aed8c1b4`, 21-35 yd at each change of prince before their first cast, and every
   Shock Vortex on the stack moved about 14 bots. Fifteen kills on video keep one place, a
   ranged walking 7-78 yd a minute against our 76-83. Replayed on those pulls, own places walk 1,612 yd, leave
   ranged out of the empowered prince's reach 9/8/11% of Valanar's, Keleseth's and Taldaram's phases
@@ -608,13 +609,14 @@ Shock Vortex 12 (7), Shadow Prison 7 (6), Valanar melee 7 (3), Taldaram melee 5 
 prints each with its value over 30 25H pulls of `9aed8c1b4` (in brackets here), its aim and its
 back-out, and `--window <report>` the same per roster design over a window's pulls.
 
-- `nucleus floor`: nobody under the floor (4 of 30 pulls, 3 holders dead).
-- `bloodlust`: cast 5-10 s into every pull (2 of 30), no dealer killed by Valanar in the first phase.
+- `nucleus floor`: nobody under the floor (6 of 30 pulls, 2 of them by 7-8 yd, 3 holders dead).
+- `bloodlust`: cast 5-10 s into every pull (2 of 30), no dealer killed by Valanar's melee in the
+  first phase.
 - `keleseth threat`: Keleseth on a member not holding him in about 9 of 28 kills (19).
-- `own places`: healers and ranged walk about 1,560 yd a pull (4,324); ranged out of the empowered
+- `own places`: healers and ranged walk about 1,560 yd a pull (4,322); ranged out of the empowered
   prince's reach 9/7/10% of Valanar's, Keleseth's and Taldaram's phases (8/27/18), his owner short of
-  two healers 7/6/7% (7/17/5); 1.0 shared hits a cast on them (4.1), under 12 at the first cast of
-  Valanar's second phase (14); 17 Flames hits (62), 4 of 108 Inferno balls at most going off with
+  two healers 7/6/7% (6/17/5); 1.0 shared hits a cast on them (4.1), under 12 at the first cast of
+  Valanar's second phase (14); 17 Flames hits (62), 5 of 108 Inferno balls at most going off with
   stacks; no more than 2.9 landings.
 - `holder buffs`: Beacon of Light on a damage dealer holding Keleseth 90% of his phase, Sacred Shield
   60% (neither), his holder dead in 2 of 30 pulls (5).

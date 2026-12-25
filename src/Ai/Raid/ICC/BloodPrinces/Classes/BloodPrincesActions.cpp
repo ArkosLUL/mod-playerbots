@@ -71,7 +71,7 @@ bool IccBpcWalkAction::WalkTo(Position const& spot, MovementPriority priority, b
                   false, priority);
 }
 
-bool IccBpcWalkAction::HoldForVortex()
+bool IccBpcWalkAction::StopWalk()
 {
     if (!WalkInFlight())
     {
@@ -324,7 +324,7 @@ bool IccBpcNucleusAction::Execute(Event /*event*/)
     Position waypoint;
     BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, true);
     if (detour == BpcDetour::Wait)
-        return HoldForVortex();
+        return StopWalk();
 
     if (detour == BpcDetour::Via)
         spot = waypoint;
@@ -358,6 +358,9 @@ bool IccBpcStandAction::Execute(Event /*event*/)
     Position spot;
     if (!GetBpcStandWalk(botAI, spot))
     {
+        if (IsBpcPlaceWalkOver(botAI))
+            return StopWalk();
+
         DropWalk();
         return false;
     }
@@ -366,7 +369,7 @@ bool IccBpcStandAction::Execute(Event /*event*/)
     Position waypoint;
     BpcDetour const detour = FindBpcVortexDetour(botAI, spot, waypoint, !urgent);
     if (detour == BpcDetour::Wait)
-        return HoldForVortex();
+        return StopWalk();
 
     if (detour == BpcDetour::Via)
         spot = waypoint;

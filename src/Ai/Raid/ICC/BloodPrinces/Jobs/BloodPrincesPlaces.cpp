@@ -458,4 +458,15 @@ bool IsBpcUrgentWalk(PlayerbotAI* botAI)
             getMSTimeDiff(place->second.walkMs, getMSTime()) >= PLACE_URGENT_MS &&
             InVortex(*st, bot->GetPosition(), VORTEX_TRIGGER));
 }
+
+bool IsBpcPlaceWalkOver(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !bot->isMoving() || Thrown(bot) || OnSideDuty(*st, bot))
+        return false;
+
+    auto const place = st->places.find(bot->GetGUID());
+    return place != st->places.end() && place->second.walk == PlaceWalk::None && !place->second.stuck;
+}
 }

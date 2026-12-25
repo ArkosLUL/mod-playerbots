@@ -20,6 +20,7 @@ void UpdatePlaces(BpcState& st, std::vector<Player*> const& members, Creature* e
 bool PlaceStand(BpcState const& st, Player* bot, Position& spot);
 void NotePlace(BpcState const& st, Player* bot);
 bool IsBpcUrgentWalk(PlayerbotAI* botAI);
+bool IsBpcPlaceWalkOver(PlayerbotAI* botAI);
 }
 
 #endif

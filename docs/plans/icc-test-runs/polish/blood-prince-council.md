@@ -78,7 +78,8 @@ Empowered Shadow Lance deaths a pull over those five: 2.6, 3.5, 1.6, 1.6, 2.0.
    after one (proposal 5, next round).
 4. Empowered Shock Vortex, 12 deaths in 7 pulls, nearly all at the first cast of the
    second Valanar phase (own places).
-5. Falls through the dais, 4 pulls, 3 holders dead, the start of a wipe (r22).
+5. Falls through the dais, 6 pulls (2 by only 7-8 yd), 3 holders dead, the start of a
+   wipe (r22).
 6. No Bloodlust in 28 of 30 pulls (r22).
 7. `--guide` on `50b75b0cb` (FAIL of 30, 25N/25H), older than these builds:
    `vortex spread` 30/30, `hymn on landing` 19/16, `inferno away` 12/11,
@@ -186,7 +187,8 @@ off at 0:15, before the first ball at 0:20. No hunter in the raid: none.
 **2, `f0040a154`: own places** (`Jobs/BloodPrincesPlaces.cpp`, `bpc.place`): the
 rules are in the boss doc's Layout. Gone: both stacks, the live node deal, the
 runner nodes, the healers' walk to a thrown tank at normal (their reach rule
-covers him in every mode). Kept: opening nodes before the pull.
+covers him in every mode). Kept: opening nodes before the pull. The review made a
+called-off walk stop (`IsBpcPlaceWalkOver`): it ran on into the vortex cast.
 
 Replay, 30 pulls, played against this build's rules:
 
@@ -216,14 +218,14 @@ the back-out over 30 pulls:
 
 | Row | was | aim | back out |
 |---|---|---|---|
-| `nucleus floor` | 4 pulls, 3 holders dead | none | any fall |
-| `bloodlust` | 2 pulls | every pull, 5-10 s in | a dealer killed by Valanar in the first phase |
+| `nucleus floor` | 6 pulls, 3 holders dead | none | any fall |
+| `bloodlust` | 2 pulls | every pull, 5-10 s in | a dealer killed by Valanar's melee in the first phase |
 | `keleseth threat`, on a member not holding him | 19 of 28 kills | 9 | over 19 |
-| `own places`, yards a pull | 4,324 | 1,560 | over 2,500 |
+| `own places`, yards a pull | 4,322 | 1,560 | over 2,500 |
 | ranged out of reach V/K/T | 8/27/18% | 9/7/10% | over 12% in one |
-| owner short of two healers V/K/T | 7/17/5% | 7/6/7% | over 10% in one |
+| owner short of two healers V/K/T | 6/17/5% | 7/6/7% | over 10% in one |
 | shared hits a cast, healers and ranged | 4.1 | 1.0 | over 2.5 |
-| Inferno balls with stacks | 4 of 108 | - | over 1 in 10 |
+| Inferno balls with stacks | 5 of 108 | - | over 1 in 10 |
 | bombs landing a pull | 2.9 | - | over 3.5 |
 | `holder buffs`, Beacon and Sacred Shield | neither | 90%, 60% | holder dead in his phase in over 5 pulls, or over 5 other tanks |
 

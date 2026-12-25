@@ -1573,19 +1573,19 @@ class Changes(unittest.TestCase):
         self.assertIn("  B: 1 pull(s)\n    nucleus floor    0 of 1 (0%)", out)
         self.assertIn("  --guide fails  ", out)
 
-    def test_bloodlust_reads_its_phase_and_the_dealers_valanar_killed_in_his_first(self):
-        def killed(when: int, guid: int) -> dict:
+    def test_bloodlust_reads_its_phase_and_the_dealers_valanars_melee_killed_in_his_first(self):
+        def killed(when: int, guid: int, spell: int = 0) -> dict:
             return {"t": when, "e": "death", "g": guid, "killer": VALANAR, "blow": [VALANAR, 60000],
-                    "rewind": [[when, VALANAR, 0, 60000]]}
+                    "rewind": [[when, VALANAR, spell, 60000]]}
 
         trace = load(bare_pull(
             note(100, BULWARK, "bpc.phase", "valanar"), note(45000, BULWARK, "bpc.phase", "keleseth"),
-            cast(6000, MEND, 2825, MEND), killed(9000, SHIV), killed(10000, BULWARK), killed(50000, ARCANE)))
+            cast(6000, MEND, 2825, MEND), killed(9000, SHIV), killed(10000, BULWARK), killed(50000, ARCANE),
+            killed(11000, VOLLEY, 72999)))
         self.assertEqual(change_line("bloodlust", trace), (
-            "cast in 1 of 1 (100%) pulls at a median 0:06.000 (valanar 1); dealers Valanar killed in his first phase 1"
-            " (melee from Prince Valanar 1)  [was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such"
-            " dealer]"))
-        self.assertIn("cast in 0 of 1 (0%) pulls; dealers Valanar killed in his first phase 0  [",
+            "cast in 1 of 1 (100%) pulls at a median 0:06.000 (valanar 1); dealers killed by Valanar's melee in his"
+            " first phase 1  [was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such dealer]"))
+        self.assertIn("cast in 0 of 1 (0%) pulls; dealers killed by Valanar's melee in his first phase 0  [",
                       change_line("bloodlust", load(bare_pull())))
 
     def test_holder_buffs_weigh_his_owner_while_he_is_empowered(self):

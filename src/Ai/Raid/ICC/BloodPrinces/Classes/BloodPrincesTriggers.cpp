@@ -11,6 +11,7 @@
 #include "BloodPrincesDispels.h"
 #include "BloodPrincesFlames.h"
 #include "BloodPrincesNuclei.h"
+#include "BloodPrincesPlaces.h"
 #include "BloodPrincesStands.h"
 #include "BloodPrincesTanks.h"
 #include "BloodPrincesTargets.h"
@@ -103,7 +104,7 @@ bool IccBpcTargetTrigger::IsActive()
 bool IccBpcStandTrigger::IsActive()
 {
     Position spot;
-    return GetBpcStandWalk(botAI, spot);
+    return GetBpcStandWalk(botAI, spot) || IsBpcPlaceWalkOver(botAI);
 }
 
 bool IccBpcNitroTrigger::IsActive() { return GetBpcNitroWalk(botAI) && EncounterHelpers::NitroBoostsReady(bot); }

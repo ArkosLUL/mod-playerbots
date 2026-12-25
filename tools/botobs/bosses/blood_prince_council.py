@@ -2536,27 +2536,26 @@ def say_floor(rows: list) -> str:
             f" {sum(len(fell) for fell in rows)} fell")
 
 
-def valanar_kills(trace: Trace) -> list[str]:
+def valanar_melee_kills(trace: Trace) -> int:
     first_phase = next((stop for value, _, stop in icc.phase_steps(trace) if value == "valanar"), 0)
     valanar = guids_of_entry(trace, VALANAR)
-    return [death_mechanic(trace, death) for death in combat_deaths(trace)
-            if death["t"] <= first_phase and death.get("killer") in valanar
-            and trace.role(death["g"]) in ("melee", "ranged")]
+    return sum(death_mechanic(trace, death).startswith("melee from ") for death in combat_deaths(trace)
+               if death["t"] <= first_phase and death.get("killer") in valanar
+               and trace.role(death["g"]) in ("melee", "ranged"))
 
 
 def read_lust(trace: Trace) -> dict:
     first = first_lust(trace)
     return {"t": first, "phase": phase_at(trace, first)[0] if first is not None else None,
-            "killed": valanar_kills(trace)}
+            "killed": valanar_melee_kills(trace)}
 
 
 def say_lust(rows: list) -> str:
     cast = [row for row in rows if row["t"] is not None]
     when = (f" at a median {clock(median([row['t'] for row in cast]))}"
             f" ({counted(collections.Counter(row['phase'] for row in cast))})") if cast else ""
-    killed = collections.Counter(how for row in rows for how in row["killed"])
-    return (f"cast in {share(len(cast), len(rows))} pulls{when}; dealers Valanar killed in his first phase"
-            f" {sum(killed.values())}" + (f" ({counted(killed)})" if killed else ""))
+    return (f"cast in {share(len(cast), len(rows))} pulls{when}; dealers killed by Valanar's melee in his first"
+            f" phase {sum(row['killed'] for row in rows)}")
 
 
 def overlap(spans: list[tuple[int, int]], start: int, stop: int) -> int:
@@ -2662,13 +2661,13 @@ def say_places(rows: list) -> str:
 
 
 CHANGES = (
-    Change("nucleus floor", "was 4 of 30 pulls, 3 holders dead; aim none; back out at any",
+    Change("nucleus floor", "was 6 of 30 pulls, 3 holders dead; aim none; back out at any",
            lambda trace: off_floor(trace, under=True), say_floor),
     Change("bloodlust", "was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such dealer",
            read_lust, say_lust),
     Change("keleseth threat", "was 19 of 28 kills, 45 to 51%, 0%, 0; aim 9 of 28, 25%; back out over 19 of 28 kills",
            read_threat, say_threat),
-    Change("own places", "was 4,324, 8/27/18, 7/17/5, 4.1, 14, 62, 4 of 108, 2.9; aim 1,560, 9/7/10, 7/6/7, 1.0,"
+    Change("own places", "was 4,322, 8/27/18, 6/17/5, 4.1, 14, 62, 5 of 108, 2.9; aim 1,560, 9/7/10, 7/6/7, 1.0,"
            " under 12, 17; back out over 2,500, 12% in one, 10% in one, 2.5, 12, -, 1 in 10, 3.5",
            read_places, say_places),
     Change("holder buffs", "was neither, 5 of 30 pulls, 2; aim 90%, 60%, 2 pulls; back out over 5 pulls or over 5 tanks",
