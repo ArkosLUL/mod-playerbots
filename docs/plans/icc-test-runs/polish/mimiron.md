@@ -83,7 +83,10 @@ Divine Guardian: A main tank and holy paladin, B holy paladin, C main tank.
 - Priests keep Hymn of Hope and the second Shadowfiend for P4 (Q15). At 10: a warlock (Q12), the main tank on the Junk
   Bots (Q19).
 - Speedrun study, proposal 11 (2026-12-23): Divine Sacrifice after the first barrage of P2 and P4, even at full raid
-  health, and the paladin must live through it. P4's half met its back-out (Round 45). 20 and 21 (P3 and P4 targets) are for a later round.
+  health, and the paladin must live through it. P4's half met its back-out (Round 45). 21 (P4 targets) is for a later round.
+- Video study (2026-12-25, plan decision 438): 1 (with 20, ranged stay on the flying unit in P3), 3 and 4 of
+  `docs/plans/mimiron-video-study/` in one round, once the rewrite `rr/mimiron` is merged and tested. **Never 2:** the P4
+  tank keeps his 20 yd run from Shock Blast and his new spots away from fire, and the raid follows the boss.
 
 **Open questions.** None: round 44's, on the main tank's cast in P4, went out with it.
 

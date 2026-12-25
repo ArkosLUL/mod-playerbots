@@ -666,9 +666,10 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   - To ask after 226: may Yogg-Saron's raid saves run beside Last Stand and the druid's two health buttons (recommended); does
     the Lich King's edge stand from 43% to 40% move 9 yd to 345° (recommended); (150, 12) as his first camp only if under 70% of
     his waves fly on one line.
-  - Running: Sindragosa r39 (step `fix`: B and C, then the Unchained Magic healers' walks).
-  - Next lanes as one gets free: Halion r3 (25H), Algalon (B), the Lich King's 433 8 and 9 once 226 judged r47, Malygos' speed
-    kill r5, the Council r23, Thorim's bursts, Blood-Queen normal (damage).
+  - Running: Sindragosa r39 (step `fix`: B and C, then the Unchained Magic healers' walks), Halion r3 (step `fix`, 25H).
+  - Next lanes as one gets free: Algalon (B), the Lich King's 433 8 and 9 once 226 judged r47, Malygos' speed
+    kill r5, the Council r23, Thorim's bursts, Blood-Queen normal (damage), Mimiron's 438 once his
+    rewrite is merged and tested.
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
@@ -4604,6 +4605,11 @@ proposal of the study is agreed.
     over 53% as the third trip's portals open, Heroism goes on the Brain instead of under 12% of Yogg-Saron.
 437. **The refused area taunt is fixed on every boss that has it** (same answer): Freya, Algalon, Anub'arak, Halion and
     the Ruby Sanctum minibosses, with 30 test pulls each on Freya, Algalon and Anub'arak.
+438. **Three Mimiron hard mode changes from the video study, in one round** (2026-12-25, the user to the study's session: "2.
+    I think what we do is better (safer). Other points - agree"): 1, 3 and 4 of
+    [the study](../mimiron-video-study/mimiron-video-study.PLAN.md) § Proposals, only after his rewrite (`rr/mimiron`) is
+    merged and its test pull has run. 2 stays out. 1 brings back 20 of the Ulduar speedrun study, which waited for a later
+    round. 3 is for melee only: the distances are shared by every role today, the tank's run stays.
 
 ## Facts
 
