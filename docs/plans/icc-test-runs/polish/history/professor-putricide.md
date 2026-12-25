@@ -3182,3 +3182,95 @@ transitions with an experiment up 8 at most of 60 (10); 25N clean 25+, 25H 14+.
 
 **Navprobe:** none; every new point derives at run time on `OnPpFloor`.
 **Shared code:** none. **Questions:** none.
+
+## Round 39 (build `24171ceaa`, round 38's code; user-ordered: 422)
+
+**Read:** `window218/early/q-professor-putricide-3.md` (23 valid pulls 25H)
+and `-1.md` (5 of 25N): `--guide`, `--window`, `--catches`, `--gate`,
+`--steps` over all 28 traces; the video study's `facts/ours.md`, `walks.md`.
+
+**Deaths:** 25H Expunged Gas 95, Mutated Plague 95, his melee 95, Eruption
+87, Transformation 20, Slime Puddle 19, goo 18, Unbound Plague 9, Bloat 6;
+25N melee 31, goo 3, blast 1.
+
+**Verdict on round 38** (aim; found):
+- Slowed transition catches 3 at most; 3, two of them killing 22 and 23
+  (13 before). All catches above 2 stacks 10 of 205 chases, 0 of 22 at 25N.
+- Expunged Gas under 100; 95 in 23 pulls (256 in 30). No Killing Spree on a
+  kiter. Holds.
+- 414 fails 0; 14 of 23 and 0 of 5, all 25 s or less: 22 s near the stack, 6
+  walks at the cloud, 4 kiters hit by an eruption. Better, not done.
+- 379 streaks 40 s at most; 16 of 23 and 4 of 5 pulls, worst 87 s (403).
+- Experiment's add up at 8 of 60 crossings at most; 8 of 44 at 25H alone.
+  **Its back-out fired**, change 1 replaces the rule.
+- Clean 25H 14+ of 30, 25N 25+; 7 of 23, 4 of 5. The boost, eruption and wade
+  back-outs did not fire.
+
+**25H wipes, first cause:** an add up at a crossing 7, a caught cloud 2, his
+tank dead as he returned 2, P3 too slow 2, an ooze living 60 s at 35% 1.
+
+**The seven changes**, a commit each, at every size and difficulty but 2.
+"Was" is 25H on `24171ceaa`, 25N in brackets.
+
+| # | Now | Was | Should show |
+|---|---|---|---|
+| 1 `82bb470c9` | No crossing while an ooze or cloud lives, for 8.5 s from a cast, or with the next cast due before he would cross at his measured rate | a third add at 11 of 44 (2 of 5 at 35%) | 2 of 60 at most |
+| 2 `6586f6f39` | Heroic transitions: ranged and healers fight within 14 yd of (4364.6, 3225.6), going back to 9 | 28, 18% of the time there; 199/125, 195/123 yd a minute | 60%+; about 82/86, 95/89 |
+| 3 `16fd02325` | 12 share an eruption: who stands there, then the nearest free ones who arrive in time | 9 or fewer at 34, 46%; 39% of the called not hit | 24, 36%; under 20% |
+| 4 `59fe8dd1f` | A place is wherever a dodge, throw or stack left the bot; 4.5 yd only near a plague carrier | 4.7 new places a minute (3.7) | 3 at most |
+| 5 `4d8dd5c04` | Melee take the nearest clear point behind him; as he crosses on heroic, straight to where the ooze appears | 229 yd a minute P2, 222 P3 (228, 200); 10% near the ooze | 180 at most; 50%+ |
+| 6 `562447986` | He stays until a slime, bomb, closing floor or lost line forces a move | 121 yd a minute P2, 139 P3 (106, 156) | 90 at most |
+| 7 `126ef98bf` | Bites from within 13 yd of the slime's middle, at any energy | 47% of bites reach, slime median 16 yd (48%, 17) | 90%+, 9 yd at most |
+
+**While change 1 holds:** the raid kills the add, the holder keeps him, the
+abomination stops swinging at him. Bloodlust comes in P3 only, so it is never
+due in a hold; his strategy has no potion rule, so potions follow the bots'
+own. The abomination still slows clouds, spits on no ooze (303) and refills
+from slimes. An add that cannot be killed stops counting at 60 s, an
+experiment 10 s overdue too; the energy hold still ends at 45 s. Within 0.6%
+only a live add or a cast stops him. With a cast every 35-40 s holds chain, so
+from 120 s after the gate began only a cast under 8.5 s old holds him (added
+in review; Estimate: from 84% a median 86 s, over two or three casts). A hold
+leaks 1.0-1.3% in 10 s, so a long one can still drift over: that is what the
+back-out counts.
+
+**Changes 2 and 3 meet:** nobody waits for a victim. Bots fight from the
+place; when the ooze picks a victim elsewhere, those who can be there before
+the hit go: up to 28 yd off with the victim 25 yd from the ooze, 17 yd at 10.
+After the hit those past 14 yd walk back to 9. For a far victim fewer than 12
+come; the replay's 24 and 36% count that. The normal transition gets no
+place and no waiting spot: Tear Gas stuns the raid.
+
+**Reader:** a line per change, `422.1` to `422.7`; `--window` prints all
+seven over report files; 375 and 342 count only bites that reach, 376
+measures to where the ooze appears.
+
+**Next window should also show:** about 3.4 healers within 40 yd of his tank
+in the first 10 s back after 35% (2.8), 25H clean 14+ of 30.
+
+**Back-outs** (each reverts its commit; 53 pulls of `18506d3c4` and
+`24171ceaa`, then `24171ceaa` alone):
+- 1: over 2 of 60 crossings with a third add (of an experiment
+  just cast: 14 of 100, 8 of 44; any add: 11 of 44).
+- 2 and 3, together: hits on 9 or fewer in transitions over 34 / 43% at 80 /
+  35% (34 / 43; 34 / 46).
+- 4: over 23 Unbound Plague deaths in 53 pulls (23; 9 in 23).
+- 5: melee slime time over 1.3 s a minute, 1.4 at 25N (1.3, 1.4 on
+  `24171ceaa`).
+- 6: over 4 tank or melee slime deaths in P3 in 23 pulls (4, and 0 in
+  5 at 25N, on `24171ceaa`).
+- 7: none, a bug under 375.
+
+**Lane numbers:** place 14 and 9 yd, sharers 9 and 8 yd from the victim,
+melee arc 75 and 85 degrees, carrier 10 yd, hold point 10 yd from the ooze
+(15), push 2 s of slack, 1.5 once begun, the whole hold 120 s.
+
+**Risks taken:** from the place's far side a cloud at its spawn (35 yd) is out
+of reach until it moves; 376's 12 yd may still miss, since he stays where he
+was forced.
+
+**Navprobe:** (4364.6, 3225.6, 389.4) and eight points 9 yd round it are on
+floor (the plan's probe). New: `ICC_PP_OOZE_SPAWN` corrected to (4380.4,
+3206.6, 389.4), read from traces, between probed rings; it only aims melee and
+the hold point, whose points derive on `OnPpFloor`. **Shared code:** none.
+**Questions:** none.

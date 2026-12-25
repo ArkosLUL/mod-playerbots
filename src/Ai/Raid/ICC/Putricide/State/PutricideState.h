@@ -17,6 +17,7 @@
 #include "PutricideCommon.h"
 #include "RaidDefensive.h"
 #include "RaidObs.h"
+#include "RaidPredictiveHealing.h"
 
 class Aura;
 
@@ -217,6 +218,7 @@ struct PpState
     std::unordered_map<ObjectGuid, KiteRoute> kiteRoutes;
     std::unordered_map<ObjectGuid, uint32> wadeMs;
     std::unordered_map<ObjectGuid, uint32> spitLandsMs;
+    PredictiveHealing::Prediction prediction{"pp.ahead", "pp.spike"};
 };
 
 struct PpOpening
@@ -238,6 +240,8 @@ void CommitPpKiteRoute(PlayerbotAI* botAI, KiteRoute const& route);
 void NotePpWade(PlayerbotAI* botAI, bool wading);
 bool IsPpWading(PpState const& st, Player* bot);
 void NotePpSpit(Unit* abo, Unit* cloud, SpellInfo const* spit);
+void NotePpAheadCast(PlayerbotAI* botAI, PredictiveHealing::HealAhead const& plan);
+void NotePpSpikeCast(PlayerbotAI* botAI, PredictiveHealing::SpikeAnswer const& answer);
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds);
 Creature* KillPick(Player* bot, std::vector<Add> const& adds);
 bool IsVictimOf(std::vector<Add> const& adds, ObjectGuid guid);

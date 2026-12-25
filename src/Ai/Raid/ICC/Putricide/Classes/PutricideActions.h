@@ -181,6 +181,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccPutricideSpikeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide spike heal";
+
+    IccPutricideSpikeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccPutricideHealAheadAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc putricide heal ahead";
+
+    IccPutricideHealAheadAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccPutricideSoulstoneAction : public UseItemAction
 {
 public:

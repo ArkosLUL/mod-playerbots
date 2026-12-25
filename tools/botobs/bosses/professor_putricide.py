@@ -23,6 +23,8 @@
     professor_putricide.py <file> --gate     each hold before a transition: its states with his health, adds and the abomination's energy, the experiments cast, the adds up as he crossed
     professor_putricide.py <file> --guide    one line per video guide tactic, pass or fail against its rule
     professor_putricide.py <file> --cheats   this encounter's cheat uses
+    professor_putricide.py <file> --ahead    phase 3: the heals timed before his swings and the instants on a tank they would kill, the tanks his swings killed and the health they left
+    professor_putricide.py --ahead --window <report or trace>...  the same over a set of pulls, against the old ones
     professor_putricide.py --window [--traces <folder>] <report>...  the --guide fails and the pooled figures of a
                                                           window report's pulls, by size and composition
 
@@ -266,6 +268,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from bosses import icecrown_citadel as icc  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
+from raidobs.healing import BURST_RAID_ALIVE, Judge, judged_row, judged_window, show_judged  # noqa: E402
+from raidobs.hits import health_left, left_text  # noqa: E402
 from raidobs.paths import LOG_ROOT  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, resolve_guids, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -3933,6 +3937,67 @@ def show_window(arguments: list[str]) -> int:
     return 0
 
 
+def ahead_span(trace: Trace) -> tuple[int, int] | None:
+    start = phase_three(trace) if mine(trace) else None
+    if start is None:
+        return None
+    ends = trace.of("end")
+    return start, ends[-1]["t"] if ends else trace.records[-1].get("t", 0)
+
+
+def his_swing(trace: Trace, rec: dict) -> bool:
+    return not rec.get("sp") and trace.entries.get(rec.get("s")) == PUTRICIDE
+
+
+def his_burst(trace: Trace, death: dict) -> bool:
+    return his_swing(trace, death["hits"][-1])
+
+
+def ahead_own(trace: Trace, row: dict) -> dict:
+    """The health his phase 3 swings `left` a tank and the tanks they `killed`, while the raid was up."""
+    members = roster_guids(trace)
+    tanks = {guid for guid in members if trace.role(guid) == "tank"}
+    deaths = [death["t"] for death in combat_deaths(trace)]
+    fallen = int((1 - BURST_RAID_ALIVE) * len(members))
+    stop = deaths[fallen] if len(deaths) > fallen else row["start"] + row["ms"]
+    left = [health for rec in trace.of("dmg")
+            if rec.get("d") in tanks and row["start"] <= rec["t"] <= stop and his_swing(trace, rec)
+            and (health := health_left(trace, rec)) is not None]
+    return {"swing left": left, "swing killed": sum(health == 0 for health in left)}
+
+
+def ahead_own_lines(rows: list[dict]) -> list[str]:
+    left = [health for row in rows for health in row["swing left"]]
+    return [f"tanks his swings killed, the raid up: {sum(row['swing killed'] for row in rows)} in "
+            f"{sum(bool(row['swing killed']) for row in rows)} of {len(rows)} pulls; {AHEAD_WAS['killed']}",
+            f"health a swing left a tank: {left_text(left)}; {AHEAD_WAS['left']}"]
+
+
+AHEAD_WAS = {"bursts": "was 9 deaths in 7 of 35 at 25N, 3 in 3 of 21 at 25H; aim 3 of 30 pulls at 25N at most",
+             "kills": "was 30 of 35 at 25N, 9 of 21 at 25H; back out under 23 of 30, under 6 of 30",
+             "killed": "was 17 in 8 of 35 at 25N, 6 in 4 of 21 at 25H; aim 8 in 30 pulls at 25N at most",
+             "left": "was lowest tenth 39% and 64 of 1887 under 25% at 25N, 34% at 25H",
+             "under": "was 35% at both sizes; aim 50% at least at 25N",
+             "mana": "was 77% and 77% at 25N, 51% and 58% at 25H; back out under 65%, under 45% at +90 s",
+             "lost": "was 1.23 a pull at 25N, 8.33 at 25H; back out over 2, over 13",
+             "strays": "aim none", "broken": "aim none under 25%",
+             "big": "was 38% at 25N; aim 50% at least"}
+AHEAD = Judge(slug="pp", title="PHASE 3 HEALS AHEAD", pulls=r"631_\d+_professor-putricide_\d+\.ndjson",
+              blows="his swings of 8k or more on a tank", span=ahead_span, blow=his_swing, burst=his_burst,
+              marks=(45, 90), was=AHEAD_WAS, own=ahead_own, lines=ahead_own_lines)
+
+
+def ahead_row(trace: Trace) -> dict | None:
+    return judged_row(trace, AHEAD)
+
+
+def show_ahead(trace: Trace) -> None:
+    if mine(trace):
+        show_judged(trace, AHEAD)
+    else:
+        refuse(trace, "HEALS AHEAD")
+
+
 def show_cheats(trace: Trace) -> None:
     if refuse(trace, "CHEATS"):
         return
@@ -3983,13 +4048,16 @@ SECTIONS = (
              "experiments cast, the adds up as he crossed", show_gate),
     ("guide", "one line per video guide tactic, pass or fail against its rule", show_guide),
     ("cheats", "this encounter's cheat uses", show_cheats),
+    ("ahead", "phase 3: the heals timed before his swings and the instants on a tank they would kill, the tanks his "
+              "swings killed and the health they left; with --window <reports or traces> the same over a set of pulls",
+     show_ahead),
 )
 SUMMARY = ("wear", "bursts")
 
 
 def main() -> int:
     if "--window" in sys.argv:
-        return show_window(sys.argv[1:])
+        return judged_window(AHEAD, ahead_row, sys.argv[1:]) if "--ahead" in sys.argv else show_window(sys.argv[1:])
     return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 

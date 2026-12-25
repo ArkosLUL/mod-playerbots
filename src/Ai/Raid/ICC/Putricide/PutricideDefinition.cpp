@@ -99,6 +99,8 @@ void DefinePutricide(EncounterBuilder& e)
     e.Node<IccPutricideAbominationTrigger, IccPutricideAbominationAction>(ACTION_RAID + 6, EncounterRow::Mover);
     e.Node<IccPutricideBrakeTrigger, IccPutricideBrakeStopAction>(ACTION_RAID + 5);
     e.Node<IccPutricideTargetTrigger, IccPutricideTargetAction>(ACTION_RAID + 4);
+    e.Node<IccPutricideSpikeHealTrigger, IccPutricideSpikeHealAction>(ACTION_RAID + 3.5f);
+    e.Node<IccPutricideHealAheadTrigger, IccPutricideHealAheadAction>(ACTION_RAID + 3.4f);
     e.Node<IccPutricideHolderHealTrigger, IccPutricideHolderHealAction>(ACTION_RAID + 3.2f);
     e.Node<IccPutricideRejuvTrigger, IccPutricideRejuvAction>(ACTION_RAID + 3.15f);
     e.Node<IccPutricideCircleTrigger, IccPutricideCircleAction>(ACTION_RAID + 3.1f);
