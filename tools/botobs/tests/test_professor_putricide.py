@@ -1203,6 +1203,9 @@ class Guide(unittest.TestCase):
             "bot dealt a carrier's soulstone\n"
             "    422.2 raid by its home point  n/a   [in the heroic transitions, from 5 s in, the living ranged and healer "
             "bots 60%+ of their time within 14 yd of (4364.6, 3225.6)] no heroic transition\n"
+            "    422.3 ooze hits well shared   FAIL  [25% or less of Ooze Eruptions on 9 players or fewer (4 in a 10-player "
+            "raid), 20% or less of the called sharers not hit] P1 1 of 1 eruption(s) on 9 players or fewer (4 in a "
+            "10-player raid); 0 of 2 called sharer(s) not hit\n"
             "    422.7 saved slime kept small  n/a   [in phase 2, 90%+ of Eat Ooze casts within 16 yd of a slime's middle "
             "and the saved slime a median 9 yd or less] no phase 2\n"))
 
@@ -2027,6 +2030,17 @@ class Changes(unittest.TestCase):
         self.assertFalse(pp.home_good(counts))
         self.assertTrue(pp.home_good(pp.home_counts(load(pull() + swings + [raid(94000, 4370.0), raid(96000, 4370.0)]))))
         self.assertEqual(pp.home_counts(load(pull(diff=1) + swings + [raid(94000, 4384.6), raid(96000, 4384.6)])), {})
+
+    def test_eruptions_on_few_players_and_late_sharers_count_by_raid_size(self):
+        shared = pull(diff=2) + [hit(36003, SHIV, 72625, OOZE, 7000), hit(36004, BULWARK, 72625, OOZE, 7000)]
+        self.assertEqual(pp.share_counts(load(shared)), {"P1": 1, ("P1", "few"): 0, "called": 2, "late": 0})
+        self.assertTrue(pp.share_good(pp.share_counts(load(shared))))
+        self.assertEqual(pp.share_counts(load(pull(diff=2)))["P1", "few"], 1)
+        late = [rec for rec in shared if not (rec["e"] == "dmg" and rec["d"] == AEGIS)]
+        self.assertEqual(pp.share_text(pp.share_counts(load(late))),
+                         "P1 1 of 1 eruption(s) on 9 players or fewer (4 in a 10-player raid); 1 of 2 called sharer(s) "
+                         "not hit")
+        self.assertFalse(pp.share_good(pp.share_counts(load(late))))
 
     def test_the_saved_slime_is_kept_small_in_phase_two(self):
         def abom(when: int, x: float) -> dict:

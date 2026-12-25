@@ -977,9 +977,14 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
     Stand& stand = st.stands[bot->GetGUID()];
     uint8 id = 0;
     Position spot;
-    bool const free = bot->IsAlive() && IsDutyBot(bot) && !RiddenAbomination(bot) && !KiteCloud(st, bot) &&
-                      !StackDuty(st, bot) && (!IsCarrier(st, bot) || IsTankHolder(bot, st)) &&
-                      bot->GetGUID() != st.driver.Get() && !ReceiveFrom(st, bot, boss);
+    bool const stacks = StackDuty(st, bot);
+    if (stand.stacked && !stacks && bot->isMoving() && !bot->IsOnParabolicSpline())
+        bot->StopMoving();
+
+    stand.stacked = stacks;
+    bool const free = bot->IsAlive() && IsDutyBot(bot) && !RiddenAbomination(bot) && !KiteCloud(st, bot) && !stacks &&
+                      (!IsCarrier(st, bot) || IsTankHolder(bot, st)) && bot->GetGUID() != st.driver.Get() &&
+                      !ReceiveFrom(st, bot, boss);
     if (free)
     {
         PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);

@@ -34,8 +34,10 @@ What the generic views miss here:
   so a step starts at the first bot to note it.
 - **`pp.target` is per bot**: `skull`, `ooze`, `cloud`, `boss`, `brake` (held off him, nothing else to
   hit), `variable ooze`/`variable cloud`/`variable boss` on a 25H intermission.
-- **`pp.stack` is per bot, the rooted Volatile Ooze victim it stands on**, `none` otherwise. Melee stay on
-  the ooze and never note one.
+- **`pp.stack` is per bot, the rooted Volatile Ooze victim it is called to**, `none` otherwise: those already
+  within 9 yd of it and of the point the ooze erupts at, then the nearest who can arrive in time, 12 with
+  everyone else there, until the ooze picks again. Melee stay on the ooze and never note one. The 422.3 line
+  counts a called bot late when the eruption on that victim leaves it out.
   **`pp.stay` is per bot, the ooze whose victim it last stood on or was**, held where it stands until that
   ooze dies; `0` is a release.
 - **`pp.kite` is per bloated bot**, the branch of each leg of a route planned for the bloat's remaining
@@ -495,6 +497,11 @@ WALL_SLIME_YD = 8.0
 SLIME_DRAWN_YD = 6.0
 SLIME_FLIGHT_MS = 4000
 THROWN_MS = 2000
+PARTS = ("P1", "80%", "P2", "35%", "P3")
+RAID_25 = (1, 3)
+FEW_SHARERS = (4, 9)
+FEW_PCT = 25
+LATE_PCT = 20
 TRANSITIONS = ("80%", "35%")
 HOME = (4364.60, 3225.60)
 HOME_YD = 14.0
@@ -2399,6 +2406,32 @@ def home_good(counts: collections.Counter) -> bool:
     return 100 * home >= HOME_PCT * spent
 
 
+def share_counts(trace: Trace) -> collections.Counter:
+    counts: collections.Counter = collections.Counter()
+    parts = pull_parts(trace)
+    few = FEW_SHARERS[trace.header.get("diff") in RAID_25]
+    for burst in burst_rows(trace):
+        part = next((name for name, start, stop in parts if start <= burst["when"] < stop), None)
+        if burst["spell"] in OOZE_ERUPTION and part is not None:
+            counts[part] += 1
+            counts[part, "few"] += len(burst["hit"]) <= few
+    for _, _, _, shared in reach_rows(trace):
+        counts["called"] += 1
+        counts["late"] += not shared
+    return counts
+
+
+def share_text(counts: collections.Counter) -> str:
+    parts = ", ".join(f"{part} {counts[part, 'few']} of {counts[part]}" for part in PARTS if counts[part])
+    return (f"{parts} eruption(s) on {FEW_SHARERS[1]} players or fewer ({FEW_SHARERS[0]} in a 10-player raid); "
+            f"{counts['late']} of {counts['called']} called sharer(s) not hit")
+
+
+def share_good(counts: collections.Counter) -> bool:
+    few, hits = sum(counts[part, "few"] for part in PARTS), sum(counts[part] for part in PARTS)
+    return 100 * few <= FEW_PCT * hits and 100 * counts["late"] <= LATE_PCT * counts["called"]
+
+
 def guide_pick_energy(trace: Trace) -> tuple[str, str]:
     chases = chase_rows(trace)
     shown, low, total = [], 0, 0
@@ -3597,12 +3630,14 @@ def guide_receivers(trace: Trace) -> tuple[str, str]:
 
 GATE = Pool("422.1 no third add", gate_counts, gate_text)
 RAID_HOME = Pool("422.2 raid by its home point", home_counts, home_text)
+SHARED = Pool("422.3 ooze hits well shared", share_counts, share_text)
 SAVED_SLIME = Pool("422.7 saved slime kept small", slime_counts, slime_text)
 
 
 POOLS: tuple[Pool, ...] = (
     GATE,
     RAID_HOME,
+    SHARED,
     SAVED_SLIME,
 )
 
@@ -3710,6 +3745,9 @@ GUIDE = (
     (RAID_HOME.name, f"in the heroic transitions, from {HOME_WALK_MS // 1000} s in, the living ranged and healer bots "
      f"{HOME_PCT}%+ of their time within {HOME_YD:.0f} yd of (4364.6, 3225.6)",
      functools.partial(guide_pool, RAID_HOME, home_good, "no heroic transition")),
+    (SHARED.name, f"{FEW_PCT}% or less of Ooze Eruptions on {FEW_SHARERS[1]} players or fewer ({FEW_SHARERS[0]} in a "
+     f"10-player raid), {LATE_PCT}% or less of the called sharers not hit",
+     functools.partial(guide_pool, SHARED, share_good, "no Ooze Eruption hit a player")),
     (SAVED_SLIME.name, f"in phase 2, {BITE_PCT}%+ of Eat Ooze casts within {EAT_BITE_YD:.0f} yd of a slime's middle "
      f"and the saved slime a median {SAVED_SLIME_YD} yd or less",
      functools.partial(guide_pool, SAVED_SLIME, slime_good, "no phase 2")),

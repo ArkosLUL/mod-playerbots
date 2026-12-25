@@ -68,6 +68,12 @@ struct Add
     uint32 bornMs = 0;
 };
 
+struct StackCall
+{
+    ObjectGuid victim;
+    std::unordered_set<ObjectGuid> called;
+};
+
 struct Hazard
 {
     Position at;
@@ -82,6 +88,7 @@ struct Stand
     Position spot;
     bool held = false;
     bool parked = false;
+    bool stacked = false;
     uint32 placeTriedMs = 0;
     uint32 placePicks = 0;
 };
@@ -207,6 +214,7 @@ struct PpState
     std::unordered_map<ObjectGuid, Stand> stands;
     std::vector<Spacer> spacers;
     RaidObs::ObsGuidMap<ObjectGuid> stay{"pp.stay"};
+    std::unordered_map<ObjectGuid, StackCall> calls;
     RaidObs::ObsGuidSet slotHealers{"pp.slotheal"};
     RaidObs::ObsValue<ObjectGuid> rejuver{"pp.rejuv"};
     std::unordered_map<ObjectGuid, KiteRoute> kiteRoutes;

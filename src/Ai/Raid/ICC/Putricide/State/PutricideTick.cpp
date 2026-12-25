@@ -409,6 +409,7 @@ void RefreshDuties(PpState& st, Player* bot, Creature* boss, uint32 now)
     UpdatePpFloor(st, now);
     UpdateSpot(st, boss, now);
     UpdateSlotHealers(st, members);
+    UpdateStackCalls(st, members);
     UpdateSpacers(st, members);
     UpdateRising(st, bot, now);
     UpdateDriver(st, boss, members);

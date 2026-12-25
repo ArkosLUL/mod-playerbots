@@ -321,7 +321,7 @@ bool IccPutricideStackAction::Execute(Event /*event*/)
 
     if (spot.GetExactDist2d(bot) < STACK_HOLD_YD)
     {
-        if (WalkInFlight())
+        if (bot->isMoving() && !bot->IsOnParabolicSpline())
             bot->StopMoving();
 
         DropWalk();
