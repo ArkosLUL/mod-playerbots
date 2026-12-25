@@ -553,7 +553,7 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
     strategy simplification" on the same build, then its `rt/os-rebuild` merges and 223 pulls Sartharion
     again.
   - **223**: Malygos r4 with the speed kill off, Sartharion on the rebuild, Halion r1, whatever merged.
-  - Next lanes as one gets free: the Lich King (Infest under predictive healing, then phase one),
+  - Next lanes as one gets free: Lady Deathwhisper (431), the Lich King (Infest under predictive healing, then phase one),
     Yogg-Saron's Immortal Guardians with Freya and with no Keeper, Malygos' speed kill r5, the Council
     r23, Algalon, Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
@@ -4462,6 +4462,14 @@ proposal of the study is agreed.
 430. **No memory cleanup while raids run** (2026-12-25, the user: "Yes"): `window.sh` stops the
     `ac-mem-compact` container and cleans up at the restart instead. Its hourly run froze window 220
     for up to 4 s from 11:24 to 11:26.
+431. **Eleven Lady Deathwhisper changes from the video study** (2026-12-25, the user to the study's
+    session: "Agree with recommendations, for question 2 option A, also include 10, 11"): 1 to 11 of
+    [the study](../deathwhisper-video-study/deathwhisper-video-study.PLAN.md) § Proposals, with 2a for
+    the phase two waves; 12 is not built. 2a goes with 3b in one build, 2c is the way back. Changes 13
+    (2a), 212 (10) and 42 (11, the push hold only); 291 stays, only the hold's end moves (4). A wave's
+    group is chosen by who is nearest the threat stop, never by guid. `LDW_THREAT_CAP` is shared with
+    the fanatic cap, so 3a's ranged need a constant of their own. 1: only bystanders wait for the
+    unroot. 9: check first that bots see a fanatic's last cleave.
 
 ## Facts
 
