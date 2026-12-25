@@ -166,8 +166,9 @@ first (decision 28); a change runs at every difficulty unless its mechanic is
 heroic-only or normal loses by it (decision 30); 10H bait spikes (decision
 49) unbuilt and 10h waived (decision 50); the video guide is the main tactic
 source (decision 62); healers stay inside him, soaks stay a triangle
-(decision 63); two baits, the raid inside through the storm (decision 435); every mechanic in every pull (decisions 127, 131); at most one
-8-minute cover a storm (decision 145); a personal save cast in its window
+(decision 63); two baits, the raid inside through the storm (decision 435);
+every mechanic in every pull (decisions 127, 131); at most one 8-minute cover
+a storm (decision 145); a personal save cast in its window
 counts though not offered (decision 150); a `frostWantsMastery` hook only if
 `--covers` shows Aura Mastery never dealt (decision 151, dealt, not built);
 the main tank walks back beside the off-tank (decision 176, r12); the wait
@@ -235,10 +236,10 @@ after it.
 | Change | 25H now → then | 25N now → then | Back out if |
 |---|---|---|---|
 | Storm inside | melee in reach 32 → 80%; median 3:12 → 3:06 | 23 → 80%; 3:08 → 3:02 | either missed, or over 0.2 deaths a storm (0 now); 5 goes with it. Cross hitting the raid: try 21 yd or 75° first |
-| Cover at landing | 0 of 60 → A, C every storm, B its first; few under 35% | same | later windows run bare and bots die in them |
-| Outside places | 28 falls → 0 | 12 → 0 | a bait can't shoot, or a new fall |
+| Cover at landing | 0 of 60 → A, C every storm, B its first; few under 35% | same | a Bone Storm death in a window with no cover up (0 now) |
+| Outside places | 28 falls → 0 | 12 → 0 | any fall, or a hunter bait parked under 28.1 yd from him |
 | Two baits | 8 outside → 2; 2,698 yd between storms → fewer | 8 → 2; 2,193 → fewer | Coldflame ticks on tanks over 4.9 (25H) or 1.5 (25N) a pull |
-| `set behind` | 98 → 0 | 64 → 0 | inside bots parried or cleaved |
+| `set behind` | 98 → 0 | 64 → 0 | non-tank hits beside a tank over 5 (25H) or 0 (25N) |
 
 Deaths no worse than 14 (25H) and 4 (25N), clean pulls no fewer than 30 and 29.
 Spike health differs from those pulls since `3d49bc45e`.

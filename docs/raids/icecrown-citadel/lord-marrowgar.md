@@ -211,9 +211,9 @@ victim on every swing.
 - **Raid cover**: Bone Storm (ticks in [Mechanics](#mechanics)) is physical and unreduced by armor,
   and the guides keep one raid cooldown running through it. **Its first tick lands with the aura**, 12.2k at
   25H on everybody inside him, so a Divine Sacrifice is dealt in the cast, 1.5 s before (`DealLanding`), and
-  takes the first window below. `DealLmStormCover` (the tick) splits the storm from its second tick into 6 s windows of three ticks (25: five, 10: three) and deals each, 1.5 s
-  before it, to one holder in this order: Divine Sacrifice (a paladin with Divine Guardian at 50%+
-  health), Divine Hymn, Tranquility, Aura Mastery (a paladin holding its own Frost Resistance Aura, for
+  takes the first window below. `DealLmStormCover` (the tick) splits the storm from its second tick into 6 s
+  windows of three ticks (25: five, 10: three) and deals each, 1.5 s before it, to one holder in
+  this order: Divine Sacrifice (a paladin with Divine Guardian at 50%+ health), Divine Hymn, Tranquility, Aura Mastery (a paladin holding its own Frost Resistance Aura, for
   the Coldflame crossing the storm). Each is dealt once a storm, and only one of Divine Hymn and
   Tranquility (user's call), so the next storm keeps one. Healers go
   first for the channels, never a channel to an anchor. With fewer ready than windows left, the early
@@ -268,9 +268,9 @@ None.
 
 ## Targets for the next pull
 
-25N: no Bone Slice on a non-tank; no Coldflame tick inside him; baits dodge (`--dodges` mostly `move`,
-few `tight`, `cross` or `none`); every storm's anchors on their stands (`--storms`), charges ending on
-them; spikes dying before the second tick; a tank button in every Bone Slice
+25N: no Bone Slice on a non-tank; no Coldflame tick inside him; baits dodge (`--dodges` mostly `move`
+between storms, few `cross` or `none`; a soak in a storm `tight`); every storm's anchors on their stands (`--storms`),
+charges ending on them; spikes dying before the second tick; a tank button in every Bone Slice
 window (`--defensives`); `--guide` PASS on every line it can grade. 25H: the same with spikes through
 storms.
 
