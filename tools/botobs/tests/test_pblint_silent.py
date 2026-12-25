@@ -147,6 +147,13 @@ class CastTest(Tree):
         self.assertEqual(self.check(silent.check_raid_icon, text, rel="src/Ai/Raid/Y/Actions.cpp"), [])
         found = self.check(silent.check_raid_icon, text, rel="src/Ai/Raid/X/Boss/Actions.cpp")
         self.assertEqual([line.split(":")[1] for line in found], ["1"])
+        text = """
+            void A(PlayerbotAI* botAI) { botAI->GetAiObjectContext()->GetValue<std::string>("rti")->Set("diamond"); }
+            void B(PlayerbotAI* botAI) { botAI->GetAiObjectContext()->GetValue<std::string>("rti")->Set("skull"); }
+            bool C(PlayerbotAI* botAI) { return AI_VALUE(std::string, "rti") == "diamond"; }
+        """
+        found = self.check(silent.check_raid_icon, text, rel="src/Ai/Raid/X/Boss/Actions.cpp")
+        self.assertEqual([line.split(":")[1] for line in found], ["1"])
 
 
 class NameTest(Tree):

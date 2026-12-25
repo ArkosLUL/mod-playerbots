@@ -881,10 +881,8 @@ before the pull began cannot have been set by that pull. Any encounter that writ
 owes the next one a reset.
 
 `rti` and `rti cc` outlive the session too: `AiObjectContext::Save` persists them to the bot's DB
-store. Group target icons don't: `Group::SetTargetIcon` keeps them in memory only, so a restart
-clears them and a migration resets `rti`, never icons. It also strips every other icon from that
-target, so a CC icon placed on a skulled unit erases the skull. An encounter that writes one restores
-it, through an ungated node where the encounter gate can close before cleanup.
+store. An encounter that writes one restores `skull` or `moon` through an ungated node, since the
+encounter gate can close before cleanup.
 
 **A shared staleness flag cleared by the first actor starves every other actor.** When each bot
 resets itself on one instance-wide flag, **the first bot to reset closes it for the other 24**, who
@@ -1029,9 +1027,9 @@ by half-width plus stand error, not full width or radius.
 caster's tail: a negative `spell_cone` angle leaves only that arc in front safe
 ([Spinestalker's Tail Sweep](../raids/icecrown-citadel/sindragosa.md#rimefang-and-spinestalker)).
 
-**A cone hits anything inside the caster's boundary at any bearing.** `WorldObjectSpellConeTargetCheck`
-passes a target within `Unit::IsWithinBoundaryRadius` — max(target's boundary radius,
-`MIN_MELEE_REACH` 2.0), centre to centre — before it tests the arc
+**A cone hits a player within 2 yd of the caster's centre at any bearing.**
+`WorldObjectSpellConeTargetCheck` passes a target within max(the target's boundary radius,
+`MIN_MELEE_REACH` 2.0), never the caster's radius, before it tests the arc
 ([VX-001's Laser Barrage](../raids/ulduar/mimiron.md#the-dodge)). Reach melee keeps nobody out: on a
 target that moves it parks bots 0.3-2 yd off its centre and, in range, never moves them again
 ([the Lich King's Shamblings](../raids/icecrown-citadel/the-lich-king.md#duties)).

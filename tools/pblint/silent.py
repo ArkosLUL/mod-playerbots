@@ -158,7 +158,9 @@ def check_cast_target_pointer(sources, world: World) -> list[Finding]:
 
 
 RE_ICON_WRITE = re.compile(r'\b(?:SetTargetIcon|SetRtiTarget|SetRtiCcTarget|MarkTargetWith\w*)\s*\('
-                           r'|\bSET_AI_VALUE\s*\(\s*std::string\s*,\s*"rti(?: cc)?"')
+                           r'|\bSET_AI_VALUE\s*\(\s*std::string\s*,\s*"rti(?: cc)?"'
+                           r'|GetValue<std::string>\(\s*(?:"rti"\s*\)\s*->\s*Set\s*\((?!\s*"skull"\s*\))'
+                           r'|"rti cc"\s*\)\s*->\s*Set\s*\((?!\s*"moon"\s*\)))')
 
 
 def check_raid_icon(sources, world: World) -> list[Finding]:
