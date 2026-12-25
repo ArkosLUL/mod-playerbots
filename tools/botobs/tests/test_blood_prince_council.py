@@ -1566,6 +1566,22 @@ class Changes(unittest.TestCase):
         self.assertIn("cast in 0 of 1 (0%) pulls; dealers Valanar killed in his first phase 0  [",
                       change_line("bloodlust", load(bare_pull())))
 
+    def test_holder_buffs_weigh_his_owner_while_he_is_empowered(self):
+        trace = load(bare_pull(
+            note(100, BULWARK, "bpc.phase", "valanar"), note(40000, BULWARK, "bpc.phase", "keleseth"),
+            note(80000, BULWARK, "bpc.phase", "taldaram"), note(50, AEGIS, "bpc.tank", "2"),
+            note(60000, AEGIS, "bpc.tank", "0"), note(60000, SHIV, "bpc.tank", "2"), note(50, BULWARK, "bpc.tank", "1"),
+            aura(30000, AEGIS, MEND, 53563), aura(50000, AEGIS, MEND, 53563, removed=True),
+            aura(65000, SHIV, MEND, 53563), aura(40000, AEGIS, MEND, 53601),
+            aura(50000, AEGIS, MEND, 53601, removed=True), aura(40000, BULWARK, MEND, 53601),
+            {"t": 60200, "e": "death", "g": AEGIS, "killer": KELESETH, "blow": [KELESETH, 60000],
+             "rewind": [[60200, KELESETH, 72811, 60000]]},
+            {"t": 70000, "e": "death", "g": BULWARK, "killer": VALANAR, "blow": [VALANAR, 60000],
+             "rewind": [[70000, VALANAR, 0, 60000]]}))
+        self.assertIn("Beacon 62%, Sacred Shield 25% of his phases on his owner; first owner dead in one in"
+                      " 1 of 1 (100%) pulls, other tanks 1  [", change_line("holder buffs", trace))
+        self.assertIn("nobody owned Keleseth while he was empowered", change_line("holder buffs", load(bare_pull())))
+
 
 class InlinePool:
     def __init__(self, _jobs: int) -> None:

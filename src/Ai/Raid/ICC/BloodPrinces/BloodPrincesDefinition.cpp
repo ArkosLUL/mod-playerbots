@@ -49,6 +49,7 @@ void DefineBloodPrinces(EncounterBuilder& e)
                    { s.Node<IccBpcStandTrigger, IccBpcStandAction>(ACTION_RAID + 4, EncounterRow::Mover); });
     e.Node<IccBpcBrakeTrigger, IccBpcBrakeStopAction>(ACTION_RAID + 3);
     e.Node<IccBpcHandsOffTrigger, IccBpcHandsOffAction>(ACTION_RAID + 2);
+    e.Node<IccBpcHolderBuffTrigger, IccBpcHolderBuffAction>(ACTION_RAID + 1.5f);
     e.Node<IccBpcKelesethHealTrigger, IccBpcKelesethHealAction>(ACTION_RAID + 1);
 
     e.LiveMultiplier<IccBpcSplashMultiplier>(Family::Spell);
@@ -98,6 +99,9 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Block("icc bpc ball redirects", Role::Any, &IsBpcLive, 0,
             {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
     e.Block("icc bpc owner protection hold", Role::Any, &IsBpcProtectOnOwner, 0, {"hand of protection on party"});
+    e.Block("icc bpc holder buffs", Role::Any, &IsBpcHolderBuffer, 0,
+            {"beacon of light on tank", "beacon of light on main tank", "sacred shield on tank",
+             "sacred shield on main tank"});
     e.Block("icc bpc drop guard", Role::Any, &IsBpcDirectHitPick, Family::DropTarget);
     e.Block("icc bpc tank defensive hold", Role::Tank, &IsBpcTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc bpc tank form", Role::Tank, &IsBpcLive, 0, {"caster form"});

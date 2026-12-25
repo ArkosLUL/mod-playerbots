@@ -13,6 +13,7 @@
 
 namespace IccBloodPrinces
 {
+Player* OwnerOf(BpcState const& st, Player* bot, uint8 bit);
 bool SplitsPrincePair(Player* bot);
 bool LeadsOwnPrinces(Player* bot, uint8 owned);
 void AssignTanks(BpcState& st, std::vector<Player*> const& members, bool split);

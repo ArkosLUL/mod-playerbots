@@ -12,6 +12,7 @@
 
 #include "BloodPrincesFlames.h"
 #include "BloodPrincesNuclei.h"
+#include "BloodPrincesTanks.h"
 #include "BossAuraTriggers.h"
 #include "Creature.h"
 #include "ICCData.h"
@@ -24,6 +25,7 @@
 #include "RaidTankDefensive.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
+#include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -52,6 +54,7 @@ constexpr std::ptrdiff_t HYMN_MIN_HURT = 3;
 constexpr float HYMN_REACH = 40.0f;
 constexpr char const* HYMN_DUE = "due";
 constexpr uint32 KELESETH_HEAL_STACKS = 3;
+constexpr int32 HOLDER_BUFF_REFRESH_MS = 5000;
 constexpr RaidDefensiveScope BPC_PRISON_SCOPE{ICC_MAP_ID, "icc.cover", "bpc.prison"};
 
 struct ExternalSpell
@@ -65,6 +68,17 @@ constexpr ExternalSpell EXTERNALS[] = {
     {"pain suppression", CLASS_PRIEST, false},
     {"guardian spirit", CLASS_PRIEST, true},
     {"hand of sacrifice", CLASS_PALADIN, false},
+};
+
+struct HolderBuff
+{
+    char const* name;
+    uint32 spellId;
+};
+
+constexpr HolderBuff HOLDER_BUFFS[] = {
+    {"beacon of light", SPELL_BPC_BEACON_OF_LIGHT},
+    {"sacred shield", SPELL_BPC_SACRED_SHIELD},
 };
 
 using IcecrownHelpers::CanPayFor;
@@ -319,6 +333,31 @@ bool HymnCoverDue(BpcState const& st, PlayerbotAI* botAI)
     NoteDerived(botAI->GetBot(), "bpc.hymncast", check);
     return check == HYMN_DUE;
 }
+
+Player* EmpoweredKelesethHolder(BpcState const& st, Player* bot)
+{
+    Creature* keleseth = LivePrince(bot, BPC_PRINCE_KELESETH);
+    if (!keleseth || !keleseth->HasAura(SPELL_BPC_INVOCATION_KELESETH))
+        return nullptr;
+
+    if (Player* owner = OwnerOf(st, bot, BPC_PRINCE_KELESETH))
+        return owner;
+
+    Player* human = keleseth->GetVictim() ? keleseth->GetVictim()->ToPlayer() : nullptr;
+    return human && !IsDutyBot(human) && IsTankPlayer(human) ? human : nullptr;
+}
+
+Player* HolderToBuff(PlayerbotAI* botAI)
+{
+    BpcState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || bot->getClass() != CLASS_PALADIN || !IsDutyBot(bot) || !PlayerbotAI::IsHeal(bot))
+        return nullptr;
+
+    Player* holder = EmpoweredKelesethHolder(*st, bot);
+    Aura const* beacon = holder ? holder->GetAura(SPELL_BPC_BEACON_OF_LIGHT) : nullptr;
+    return holder != bot && (!beacon || beacon->GetCasterGUID() == bot->GetGUID()) ? holder : nullptr;
+}
 }
 
 uint32 GetBpcTankDefensive(PlayerbotAI* botAI, char const* noteKind)
@@ -503,6 +542,30 @@ Player* GetBpcKelesethHeal(PlayerbotAI* botAI)
     NoteDerived(bot, "bpc.kheal", "focus");
     return owner;
 }
+
+Player* GetBpcHolderBuff(PlayerbotAI* botAI, char const*& spell)
+{
+    spell = nullptr;
+    Player* bot = botAI->GetBot();
+    Player* holder = HolderToBuff(botAI);
+    if (!holder || bot->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
+        bot->GetExactDist2d(holder) > sPlayerbotAIConfig.HealDistance || !bot->IsWithinLOSInMap(holder))
+        return nullptr;
+
+    for (HolderBuff const& buff : HOLDER_BUFFS)
+    {
+        Aura const* held = holder->GetAura(buff.spellId);
+        if ((held && held->GetDuration() >= HOLDER_BUFF_REFRESH_MS) || !botAI->CanCastSpell(buff.name, holder))
+            continue;
+
+        spell = buff.name;
+        return holder;
+    }
+
+    return nullptr;
+}
+
+bool IsBpcHolderBuffer(PlayerbotAI* botAI) { return HolderToBuff(botAI) != nullptr; }
 
 bool GetBpcPrisonHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {

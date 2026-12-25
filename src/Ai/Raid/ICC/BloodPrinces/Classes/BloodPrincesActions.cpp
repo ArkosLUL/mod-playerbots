@@ -395,3 +395,10 @@ bool IccBpcKelesethHealAction::Execute(Event /*event*/)
     Player* owner = GetBpcKelesethHeal(botAI);
     return owner && CastRaidThroughputHeal(botAI, owner);
 }
+
+bool IccBpcHolderBuffAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Player* holder = GetBpcHolderBuff(botAI, spell);
+    return holder && botAI->CastSpell(spell, holder);
+}

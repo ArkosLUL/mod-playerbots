@@ -205,6 +205,8 @@ What the generic views miss here:
   brackets the value before it over the 30 valid 25H pulls of `9aed8c1b4` (28 kills), its aim and the
   value it is backed out at. `--window` prints the same line over every pull a window report lists, all
   and per composition, so read the verdict there: the numbers in brackets are 25H and over 30 pulls.
+  `holder buffs` weighs Beacon of Light and Sacred Shield on whoever owns Keleseth over the time he is
+  empowered, and counts the pulls whose first owner died in his phase apart from the other tanks' deaths in it.
 """
 from __future__ import annotations
 
@@ -317,6 +319,7 @@ SPARKS = frozenset({71807, 72796, 72797, 72798})
 EXTERNAL_AURAS = frozenset({33206, 47788, 6940})
 LUSTS = frozenset({32182, 2825})
 LUST_PHASES = ("valanar", "taldaram")
+BEACON, SACRED_SHIELD = 53563, 53601
 AURA_MASTERY = 31821
 DIVINE_GUARDIAN = 70940
 INFERNO_BALL, PLAIN_BALL = 38451, 38332
@@ -2528,11 +2531,54 @@ def say_lust(rows: list) -> str:
             f" {sum(killed.values())}" + (f" ({counted(killed)})" if killed else ""))
 
 
+def overlap(spans: list[tuple[int, int]], start: int, stop: int) -> int:
+    covered = 0
+    for begin, end in sorted(spans):
+        begin = max(begin, start)
+        if begin < min(end, stop):
+            covered += min(end, stop) - begin
+            start = min(end, stop)
+    return covered
+
+
+def read_holder_buffs(trace: Trace) -> collections.Counter:
+    phases = [(start, stop) for value, start, stop in icc.phase_steps(trace) if value == "keleseth"]
+    owners = owned_intervals(trace, KELESETH_BIT)
+    row: collections.Counter = collections.Counter(phased=bool(phases))
+    for spell in (BEACON, SACRED_SHIELD):
+        worn = aura_spans(trace, frozenset({spell}))
+        for guid, spans in owners.items():
+            for start, stop in phases:
+                for begin, end in spans:
+                    row[spell] += overlap(worn.get(guid, []), max(start, begin), min(stop, end))
+    row["held"] = sum(overlap(spans, start, stop) for spans in owners.values() for start, stop in phases)
+    first = min(owners, key=lambda guid: owners[guid][0][0], default=None)
+    for death in combat_deaths(trace):
+        if not within(phases, death["t"]):
+            continue
+        if any(start <= death["t"] <= stop + FLICK_LANCE_TAIL_MS for start, stop in owners.get(death["g"], [])):
+            row["first"] += death["g"] == first
+        else:
+            row["tanks"] += trace.role(death["g"]) == "tank"
+    return row
+
+
+def say_holder_buffs(rows: list) -> str:
+    total = sum(rows, collections.Counter())
+    if not total["held"]:
+        return "nobody owned Keleseth while he was empowered"
+    return (f"Beacon {percent(total[BEACON], total['held'])}, Sacred Shield {percent(total[SACRED_SHIELD], total['held'])}"
+            f" of his phases on his owner; first owner dead in one in {share(total['first'], len(rows))} pulls,"
+            f" other tanks {total['tanks']}")
+
+
 CHANGES = (
     Change("nucleus floor", "was 4 of 30 pulls, 3 holders dead; aim none; back out at any",
            lambda trace: off_floor(trace, under=True), say_floor),
     Change("bloodlust", "was 2 of 30 pulls; aim every pull, 5 to 10 s in; back out on one such dealer",
            read_lust, say_lust),
+    Change("holder buffs", "was neither, 5 of 30 pulls, 2; aim 90%, 60%, 2 pulls; back out over 5 pulls or over 5 tanks",
+           read_holder_buffs, say_holder_buffs),
 )
 
 

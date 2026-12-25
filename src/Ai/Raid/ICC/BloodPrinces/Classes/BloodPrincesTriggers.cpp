@@ -109,3 +109,9 @@ bool IccBpcStandTrigger::IsActive()
 bool IccBpcNitroTrigger::IsActive() { return GetBpcNitroWalk(botAI) && EncounterHelpers::NitroBoostsReady(bot); }
 
 bool IccBpcKelesethHealTrigger::IsActive() { return GetBpcKelesethHeal(botAI) != nullptr; }
+
+bool IccBpcHolderBuffTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return GetBpcHolderBuff(botAI, spell) != nullptr;
+}

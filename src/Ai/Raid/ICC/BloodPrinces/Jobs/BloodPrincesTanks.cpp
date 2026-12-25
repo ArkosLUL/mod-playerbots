@@ -16,6 +16,7 @@
 #include "EncounterHelpers.h"
 #include "Map.h"
 #include "MoveSpline.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -96,6 +97,17 @@ Player* PickStandIn(BpcState const& st, std::vector<Player*> const& members)
 
     return best;
 }
+}
+
+Player* OwnerOf(BpcState const& st, Player* bot, uint8 bit)
+{
+    for (auto const& [guid, mask] : st.tank)
+        if (mask & bit)
+            if (Player* owner = ObjectAccessor::FindPlayer(guid))
+                if (owner->IsAlive() && IccSameInstance(bot, owner))
+                    return owner;
+
+    return nullptr;
 }
 
 bool SplitsPrincePair(Player* bot) { return IcecrownHelpers::IsHeroic(bot) && bot->GetMap()->Is25ManRaid(); }

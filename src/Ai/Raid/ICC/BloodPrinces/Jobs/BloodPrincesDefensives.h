@@ -22,6 +22,8 @@ Player* GetBpcLanceExternal(PlayerbotAI* botAI, char const*& spell);
 RaidCover GetBpcRaidCover(PlayerbotAI* botAI);
 void AssignHymn(BpcState& st, std::vector<Player*> const& members);
 Player* GetBpcKelesethHeal(PlayerbotAI* botAI);
+Player* GetBpcHolderBuff(PlayerbotAI* botAI, char const*& spell);
+bool IsBpcHolderBuffer(PlayerbotAI* botAI);
 bool GetBpcPrisonHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidPersonalPick GetBpcPrisonDefensive(PlayerbotAI* botAI);
 RaidPersonalPick GetBpcFlameDefensive(PlayerbotAI* botAI);

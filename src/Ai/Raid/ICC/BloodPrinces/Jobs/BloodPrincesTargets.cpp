@@ -60,17 +60,6 @@ bool IsEmpoweredPrinceUnit(Unit* unit)
     }
 }
 
-Player* OwnerOf(BpcState const& st, Player* bot, uint8 bit)
-{
-    for (auto const& [guid, mask] : st.tank)
-        if (mask & bit)
-            if (Player* owner = ObjectAccessor::FindPlayer(guid))
-                if (owner->IsAlive() && IccSameInstance(bot, owner))
-                    return owner;
-
-    return nullptr;
-}
-
 Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
 {
     Player* bot = botAI->GetBot();

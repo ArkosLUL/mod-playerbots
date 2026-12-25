@@ -180,4 +180,13 @@ public:
     bool IsActive() override;
 };
 
+class IccBpcHolderBuffTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "icc bpc holder buff";
+
+    IccBpcHolderBuffTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 #endif
