@@ -741,8 +741,8 @@ def bomb_row(trace: Trace, bomb: dict, healers: set, latches: dict, deaths: list
         if snap["t"] > stop or not spot:
             break
         gaps = {guid: dist2(spot[1:3], unit[1:3]) for guid, unit in rows.items()
-                if guid in healers and unit[5] > 0}
-        if carrier in healers:
+                if guid in healers and guid != carrier and unit[5] > 0}
+        if kind == "self":
             gaps[carrier] = 0.0
         if gaps and min(gaps.values()) > HEAL_RANGE and row["out"] is None:
             row["out"] = snap["t"]

@@ -412,10 +412,17 @@ class Bombs(unittest.TestCase):
         records[0]["roster"][-1].update(r="heal", h=1)
         text = printed(xt.show_bombs, load(records))
         self.assertIn("  3:20.000 Cleaver (heal), Mender in reach 3:21.000, closest 6 yd, 6 yd at expiry,"
-                      " nearest healer 0 yd at expiry, carrier 94% when the bomb hit (10.3k, 4.2k absorbed)\n", text)
+                      " nearest healer 6 yd at expiry, carrier 94% when the bomb hit (10.3k, 4.2k absorbed)\n", text)
         self.assertIn("    Mender in range 3:23.000 with the carrier at 70%, 2 heals on it for 15.5k", text)
         self.assertIn("  healers in reach: 1 carriers", text)
         self.assertNotIn("healer carriers:", text)
+
+    def test_a_healer_carrier_out_of_reach_reads_the_healer_sent_to_it(self):
+        records = self.bomb_pull(sent=True)
+        records[0]["roster"][-1]["r"] = "heal"
+        self.assertIn("  3:20.000 Cleaver (heal) out of range from 3:23.000, Mender sent 3:23.100, closest 34 yd,"
+                      " 34 yd at expiry, back on its slot 4 s after, nearest healer 34 yd at expiry,",
+                      printed(xt.show_bombs, load(records)))
 
     def test_a_healer_carrier_never_under_the_ceiling_is_left_out(self):
         records = self.bomb_pull(sent=False)

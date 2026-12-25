@@ -208,8 +208,9 @@ void UpdateXT002BombHeals(XT002BombHealState& state, Player* bot)
     float const healRange = sPlayerbotAIConfig.HealDistance;
     auto const covered = [&healers, healRange](Player* carrier)
     {
-        return std::any_of(healers.begin(), healers.end(), [carrier, healRange](Player* healer)
-                           { return healer->GetExactDist2d(carrier) <= healRange; });
+        return HealsItselfUnderXT002Bomb(carrier) ||
+               std::any_of(healers.begin(), healers.end(), [carrier, healRange](Player* healer)
+                           { return healer != carrier && healer->GetExactDist2d(carrier) <= healRange; });
     };
 
     std::vector<ObjectGuid> released;
