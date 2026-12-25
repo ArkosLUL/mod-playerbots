@@ -7,15 +7,15 @@
 #ifndef PLAYERBOTS_TOCJORMUNGARSTOXIN_H
 #define PLAYERBOTS_TOCJORMUNGARSTOXIN_H
 
-#include "JormungarsCommon.h"
+#include "JormungarsState.h"
 
 namespace ToCNorthrendBeasts
 {
-struct ToxinHealState;
-
-Player* GetWormToxinHealTarget(PlayerbotAI* botAI);
-char const* GetWormToxinSelfPurge(PlayerbotAI* botAI);
-void RefreshToxinHeals(PlayerbotAI* botAI, ToxinHealState& state);
+void RefreshToxinHeals(Player* bot, ToxinHealState& state);
+bool ToxinCarrierHurt(Player* bot);
+bool HealToxinCarrier(Player* bot);
+bool ToxinPurgeDue(Player* bot);
+bool PurgeToxin(Player* bot);
 }
 
 #endif

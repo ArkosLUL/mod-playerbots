@@ -7,17 +7,16 @@
 #ifndef PLAYERBOTS_TOCICEHOWLDAZE_H
 #define PLAYERBOTS_TOCICEHOWLDAZE_H
 
-#include <vector>
-
-#include "IcehowlCommon.h"
+class Player;
 
 namespace ToCNorthrendBeasts
 {
-char const* GetIcehowlDazeLust(PlayerbotAI* botAI);
-
-bool IcehowlDazeBurstOpen(PlayerbotAI* botAI);
-
-std::vector<char const*> const& IcehowlDazeCooldowns(Player* bot);
+bool DazeNitroDue(Player* bot);
+bool RunDazeNitro(Player* bot);
+char const* DazeLust(Player* bot);
+bool CastDazeLust(Player* bot);
+bool DazeBurstOpen(Player* bot);
+bool PressDazeBurst(Player* bot);
 }
 
 #endif

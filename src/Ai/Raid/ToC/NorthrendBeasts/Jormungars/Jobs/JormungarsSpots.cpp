@@ -6,206 +6,175 @@
 
 #include "JormungarsSpots.h"
 
-#include <cmath>
-#include <functional>
-
-#include "Player.h"
-
-using namespace EncounterHelpers;
+#include <initializer_list>
+#include <limits>
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
+constexpr std::array<char const*, 12> REASON_NAMES = {"none",  "cure",  "run",  "pool",   "spray", "bile",
+                                                      "sweep", "clump", "spew", "spread", "melee", "reach"};
+constexpr std::array<char const*, 11> TIER_NAMES = {"stand",  "full",    "pair",   "nospread", "partner", "direct",
+                                                    "detour", "partial", "escape", "loose",    "cross"};
+constexpr float REACH_SEARCH_SLACK = 0.05f;
+constexpr uint32 CURE_BEARINGS = 16;
+constexpr float CURE_BEARING_STEP = 2.0f * RAID_PI / CURE_BEARINGS;
 constexpr float CURE_DIRECT_INSET = 1.0f;
-constexpr float CURE_PARTIAL_TURN = static_cast<float>(M_PI) / 8.0f;
+constexpr float CURE_DETOUR_STEP = 6.0f;
+constexpr float CURE_PARTIAL_STEP = 25.0f;
+constexpr float CURE_PARTIAL_TURN = RAID_PI / 8.0f;
 
-bool DirectCureSpot(Player* bot, WormMovePlan const& plan, Position& spot)
+Circles CirclesFor(WormPlan const& plan, uint8 uses, uint8 without = 0)
 {
-    Position const& partner = plan.partnerPos;
-    float const reach = plan.partnerReach - CURE_DIRECT_INSET;
-    float const step = 2.0f * static_cast<float>(M_PI) / WORM_CURE_DIRECT_BEARINGS;
-    bool found = false;
-    float nearest = 0.0f;
-    for (uint32 bearing = 0; bearing < WORM_CURE_DIRECT_BEARINGS; ++bearing)
-    {
-        float const angle = step * bearing;
-        Position const candidate(partner.GetPositionX() + reach * std::cos(angle),
-                                 partner.GetPositionY() + reach * std::sin(angle), partner.GetPositionZ());
-        float const walk = bot->GetExactDist2d(candidate);
-        if ((found && walk >= nearest) || !WormSpotStillSafe(plan, candidate))
-            continue;
+    Circles circles = {{plan.ground.from, 0.0f}};
+    for (WormCircle const& circle : plan.circles)
+        if ((circle.uses & uses) && !(circle.uses & without))
+            circles.emplace_back(circle.centre, circle.clearance);
 
-        spot = candidate;
-        nearest = walk;
-        found = true;
-    }
-
-    return found;
+    return circles;
 }
 
-bool DetourCureSpot(Player* bot, WormMovePlan const& plan, Position& spot)
+std::vector<Position> CureStands(WormPlan const& plan)
 {
-    if (!plan.acceptVia || !plan.escapeAccept)
-        return false;
+    auto const& [partner, reach] = *plan.ground.partner;
+    std::vector<Position> stands;
+    for (uint32 bearing = 0; bearing < CURE_BEARINGS; ++bearing)
+        stands.push_back(Offset(partner, CURE_BEARING_STEP * bearing, reach - CURE_DIRECT_INSET));
 
-    Position const& partner = plan.partnerPos;
-    float const reach = plan.partnerReach - CURE_DIRECT_INSET;
-    float const step = 2.0f * static_cast<float>(M_PI) / WORM_CURE_DIRECT_BEARINGS;
-    std::vector<Position> ends;
-    for (uint32 bearing = 0; bearing < WORM_CURE_DIRECT_BEARINGS; ++bearing)
-    {
-        Position const end(partner.GetPositionX() + reach * std::cos(step * bearing),
-                           partner.GetPositionY() + reach * std::sin(step * bearing), partner.GetPositionZ());
-        if (ClearOfCircles(plan.urgentCircles, end))
-            ends.push_back(end);
-    }
+    return stands;
+}
 
-    bool found = false;
-    float shortest = 0.0f;
-    for (uint32 bearing = 0; bearing < WORM_CURE_DIRECT_BEARINGS && !ends.empty(); ++bearing)
-    {
-        for (float leg = WORM_CURE_DETOUR_STEP; leg <= WORM_SEARCH_RADIUS; leg += WORM_CURE_DETOUR_STEP)
+std::optional<Position> DirectCureSpot(WormPlan const& plan)
+{
+    std::vector<Position> stands = CureStands(plan);
+    std::ranges::stable_sort(stands, {}, [&plan](Position const& stand)
+                             { return plan.ground.from.GetExactDist2d(stand); });
+    auto const stand = std::ranges::find_if(stands, [&plan](Position const& at)
+                                            { return !UnsafeCause(plan, at, plan.urgent); });
+    return stand != stands.end() ? std::optional(*stand) : std::nullopt;
+}
+
+std::optional<Position> DetourCureSpot(WormPlan const& plan, Circles const& hard, SpotTest const& flees)
+{
+    std::vector<Position> ends = CureStands(plan);
+    Circles const urgent = CirclesFor(plan, USE_URGENT);
+    std::erase_if(ends, [&urgent](Position const& end) { return !ClearOf(urgent, end); });
+
+    std::optional<Position> spot;
+    float shortest = std::numeric_limits<float>::max();
+    for (uint32 bearing = 0; bearing < CURE_BEARINGS && !ends.empty(); ++bearing)
+        for (float leg = CURE_DETOUR_STEP; leg <= WORM_SEARCH_RADIUS && leg < shortest; leg += CURE_DETOUR_STEP)
         {
-            Position const via(bot->GetPositionX() + leg * std::cos(step * bearing),
-                               bot->GetPositionY() + leg * std::sin(step * bearing), bot->GetPositionZ());
-            if ((found && leg >= shortest) || !ClearOfCircles(plan.circles, via) ||
-                !plan.escapeAccept(via.GetPositionX(), via.GetPositionY()))
+            Position const via = Offset(plan.ground.from, CURE_BEARING_STEP * bearing, leg);
+            if (!ClearOf(hard, via) || !flees(via.GetPositionX(), via.GetPositionY()))
                 continue;
 
             for (Position const& end : ends)
-            {
-                float const walk = leg + via.GetExactDist2d(end);
-                if ((found && walk >= shortest) || !plan.acceptVia(via, end.GetPositionX(), end.GetPositionY()))
-                    continue;
-
-                spot = via;
-                shortest = walk;
-                found = true;
-            }
+                if (float const walk = leg + via.GetExactDist2d(end);
+                    walk < shortest && !SpotFailure(plan.ground, via, end, false))
+                {
+                    spot = via;
+                    shortest = walk;
+                }
         }
-    }
 
-    return found;
+    return spot;
 }
 
-bool PartialCureSpot(Player* bot, WormMovePlan const& plan, Position& spot)
+std::optional<Position> PartialCureSpot(WormPlan const& plan, Circles const& hard, SpotTest const& flees)
 {
-    if (bot->GetExactDist2d(plan.partnerPos) <= WORM_SEARCH_RADIUS)
-        return false;
-
-    float const heading = bot->GetAngle(plan.partnerPos.GetPositionX(), plan.partnerPos.GetPositionY());
-    for (float const turn : {0.0f, CURE_PARTIAL_TURN, -CURE_PARTIAL_TURN, 2.0f * CURE_PARTIAL_TURN,
-                             -2.0f * CURE_PARTIAL_TURN})
-    {
-        float const x = bot->GetPositionX() + WORM_CURE_PARTIAL_STEP * std::cos(heading + turn);
-        float const y = bot->GetPositionY() + WORM_CURE_PARTIAL_STEP * std::sin(heading + turn);
-        Position const candidate(x, y, bot->GetPositionZ());
-        if (ClearOfCircles(plan.circles, candidate) && (!plan.escapeAccept || plan.escapeAccept(x, y)))
+    Position const& from = plan.ground.from;
+    Position const& partner = plan.ground.partner->first;
+    if (from.GetExactDist2d(partner) > WORM_SEARCH_RADIUS)
+        for (float const turn : {0.0f, 1.0f, -1.0f, 2.0f, -2.0f})
         {
-            spot = candidate;
-            return true;
+            Position const step = Offset(from, from.GetAngle(&partner) + turn * CURE_PARTIAL_TURN, CURE_PARTIAL_STEP);
+            if (ClearOf(hard, step) && flees(step.GetPositionX(), step.GetPositionY()))
+                return step;
         }
-    }
 
-    return false;
+    return {};
 }
 }
 
-bool ClearOfCircles(std::vector<HazardCircle> const& circles, Position const& spot)
+char const* Name(WormReason reason) { return REASON_NAMES[static_cast<std::size_t>(reason)]; }
+
+char const* Name(WormTier tier) { return TIER_NAMES[static_cast<std::size_t>(tier)]; }
+
+char const* UnsafeCause(WormPlan const& plan, Position const& spot, bool fleeing, bool crossing)
 {
-    for (HazardCircle const& circle : circles)
-        if (circle.first.GetExactDist2d(spot) < circle.second)
-            return false;
+    for (WormCircle const& circle : plan.circles)
+        if ((circle.uses & USE_URGENT) && circle.centre.GetExactDist2d(spot) < circle.clearance)
+            return Name(circle.reason);
 
-    return true;
+    return SpotFailure(plan.ground, plan.ground.from, spot, fleeing, crossing);
 }
 
-bool FindWormSpot(Player* bot, WormMovePlan const& plan, Position& spot, WormSpotTier& tier)
+std::optional<WormSpot> FindWormSpot(Player* bot, WormPlan const& plan)
 {
-    auto const fits = [&plan](float x, float y)
-    { return (!plan.accept || plan.accept(x, y)) && (!plan.roleAccept || plan.roleAccept(x, y)); };
+    WormGround const& ground = plan.ground;
+    SpotTest const holds = [&](float x, float y) { return !SpotFailure(ground, ground.from, {x, y}, false); };
+    SpotTest const fits = [&](float x, float y)
+    { return holds(x, y) && Reaches(plan.reach, {x, y}, REACH_SEARCH_SLACK); };
+    SpotTest const flees = [&](float x, float y) { return !SpotFailure(ground, ground.from, {x, y}, true); };
+    SpotTest const crosses = [&](float x, float y) { return !SpotFailure(ground, ground.from, {x, y}, true, true); };
 
-    if (plan.hasStand && ClearOfCircles(plan.circles, plan.stand) && ClearOfCircles(plan.spreadCircles, plan.stand) &&
-        fits(plan.stand.GetPositionX(), plan.stand.GetPositionY()))
+    auto const found = [&plan](std::optional<Position> const& at, WormTier tier)
+    { return at ? std::optional(WormSpot{*at, plan.reason, tier}) : std::nullopt; };
+    constexpr uint8 all = USE_HARD | USE_SPREAD;
+    if (plan.stand && ClearOf(CirclesFor(plan, all), *plan.stand) &&
+        fits(plan.stand->GetPositionX(), plan.stand->GetPositionY()))
+        return found(plan.stand, WormTier::Stand);
+
+    struct Attempt
     {
-        spot = plan.stand;
-        tier = WormSpotTier::Stand;
-        return true;
-    }
-
+        bool due;
+        uint8 uses;
+        uint8 without;
+        SpotTest const& accept;
+        WormTier tier;
+    };
     HazardSweepCache sweep;
-    std::vector<HazardCircle> const ownSpot = {{bot->GetPosition(), 0.0f}};
-    auto const search = [&](std::vector<HazardCircle> const& hazards, std::function<bool(float, float)> const& accept,
-                            WormSpotTier found)
+    auto const search = [&](std::initializer_list<Attempt> attempts) -> std::optional<WormSpot>
     {
-        Position const clear =
-            FindNearestPositionClearOfHazards(bot, hazards.empty() ? ownSpot : hazards, WORM_SEARCH_RADIUS,
-                                              SWEEP_DISTANCE_STEP, SWEEP_ANGLE_STEP, &plan.preferNear, accept, &sweep);
-        if (clear == Position())
-            return false;
+        for (Attempt const& attempt : attempts)
+            if (attempt.due)
+                if (auto const spot = found(ClearSpot(bot, CirclesFor(plan, attempt.uses, attempt.without),
+                                                      WORM_SEARCH_RADIUS, &plan.preferNear, attempt.accept, sweep),
+                                            attempt.tier))
+                    return spot;
 
-        spot = clear;
-        tier = found;
-        return true;
+        return {};
     };
 
-    if (plan.escapeFirst && search(plan.escapeCircles, plan.escapeAccept, WormSpotTier::Escape))
-        return true;
+    uint8 given = 0;
+    for (WormCircle const& circle : plan.circles)
+        given |= circle.uses;
+    constexpr uint8 escape = USE_URGENT | USE_ESCAPE;
+    bool const loosens = plan.urgent && (given & USE_CLEAN);
+    bool const cures = plan.reason == WormReason::Cure || plan.reason == WormReason::Run;
+    if (auto const spot = search({{plan.escapeFirst, escape, 0, flees, WormTier::Escape},
+                                  {true, all, 0, fits, WormTier::Full},
+                                  {(given & USE_PAIR) != 0, all, USE_PAIR, fits, WormTier::Pair},
+                                  {!plan.spreadStrict && (given & USE_SPREAD), USE_HARD, 0, fits, WormTier::NoSpread},
+                                  {cures, USE_HARD, 0, holds, WormTier::Partner},
+                                  {plan.urgent && !plan.escapeFirst, escape, 0, flees, WormTier::Escape},
+                                  {loosens, escape, USE_CLEAN, flees, WormTier::Loose}}))
+        return spot;
 
-    std::vector<HazardCircle> withSpread = plan.circles;
-    withSpread.insert(withSpread.end(), plan.spreadCircles.begin(), plan.spreadCircles.end());
-    if (search(withSpread, fits, WormSpotTier::Full))
-        return true;
-
-    if (plan.pairable)
+    if (cures)
     {
-        std::vector<HazardCircle> withPair = plan.circles;
-        withPair.insert(withPair.end(), plan.pairCircles.begin(), plan.pairCircles.end());
-        if (search(withPair, fits, WormSpotTier::Pair))
-            return true;
+        Circles const hard = CirclesFor(plan, USE_HARD);
+        if (auto const spot = found(DirectCureSpot(plan), WormTier::Direct))
+            return spot;
+        if (auto const spot = found(DetourCureSpot(plan, hard, flees), WormTier::Detour))
+            return spot;
+        if (auto const spot = found(PartialCureSpot(plan, hard, flees), WormTier::Partial))
+            return spot;
     }
 
-    if (!plan.spreadStrict && !plan.spreadCircles.empty() && search(plan.circles, fits, WormSpotTier::NoSpread))
-        return true;
-
-    bool const cureWalk = IsWormCureReason(plan.reason);
-    if (cureWalk && search(plan.circles, plan.accept, WormSpotTier::Partner))
-        return true;
-
-    if (plan.urgent)
-    {
-        if (!plan.escapeFirst && search(plan.escapeCircles, plan.escapeAccept, WormSpotTier::Escape))
-            return true;
-
-        if (plan.looseCircles.size() != plan.escapeCircles.size() &&
-            search(plan.looseCircles, plan.escapeAccept, WormSpotTier::Loose))
-            return true;
-    }
-
-    if (cureWalk)
-    {
-        if (DirectCureSpot(bot, plan, spot))
-        {
-            tier = WormSpotTier::Direct;
-            return true;
-        }
-
-        if (DetourCureSpot(bot, plan, spot))
-        {
-            tier = WormSpotTier::Detour;
-            return true;
-        }
-
-        if (PartialCureSpot(bot, plan, spot))
-        {
-            tier = WormSpotTier::Partial;
-            return true;
-        }
-    }
-
-    return plan.urgent && (search(plan.escapeCircles, plan.crossAccept, WormSpotTier::Cross) ||
-                           (plan.looseCircles.size() != plan.escapeCircles.size() &&
-                            search(plan.looseCircles, plan.crossAccept, WormSpotTier::Cross)));
+    return search({{plan.urgent, escape, 0, crosses, WormTier::Cross},
+                   {loosens, escape, USE_CLEAN, crosses, WormTier::Cross}});
 }
 }

@@ -11,7 +11,14 @@
 
 namespace ToCNorthrendBeasts
 {
-BeastsDpsPick GetBeastsDpsTarget(PlayerbotAI* botAI);
+uint32 StageOf(Unit* unit);
+Unit* DpsPick(Player* bot);
+template <uint32 Stage>
+Unit* DpsPickIn(Player* bot)
+{
+    Unit* pick = DpsPick(bot);
+    return pick && StageOf(pick) == Stage ? pick : nullptr;
+}
 }
 
 #endif

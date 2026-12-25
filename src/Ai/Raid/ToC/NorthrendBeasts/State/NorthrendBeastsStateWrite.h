@@ -12,7 +12,7 @@
 
 namespace ToCNorthrendBeasts
 {
-extern RaidInstanceState<BeastsState> beastsStates;
+extern RaidInstanceState<BeastsFight> beastsFights;
 }
 
 #endif
