@@ -4,7 +4,7 @@ The user's ask (2026-12-25): "I am happy with how simplification turned out for 
 bosses in Ulduar and ToC in an agent loop where you will be orchestrator".
 
 Goal: each boss plays as it does now, costs no more server time, and has clearly less code. The model is the Obsidian
-Sanctum rewrite ([os-rebuild](../os-rebuild/os-rebuild.PLAN.md)): 6,083 lines of code became 4,173 (blank lines, licence
+Sanctum rewrite (`494a75ef1`, `edda3c60f`): 6,083 lines of code became 4,173 (blank lines, licence
 headers and includes not counted), and the new code killed Sartharion in 60 of 60 pulls at 25, as fast as the old.
 
 ## Status
@@ -13,9 +13,9 @@ The user gave the go for "What the go covers" on 2026-12-25, with four lanes at 
 
 | Step | State |
 |---|---|
-| 1 Obsidian Sanctum | merged (`edda3c60f`); its pulls run in window 225 of the progression loop |
+| 1 Obsidian Sanctum | done: every limit met in window 225, its plan is closed |
 | 2 to 4 shared parts, contract check, brief | merged (`c74c460fd`) |
-| 6 timing before | runs right after window 225, on its build (`5f85eeacb`) |
+| 6 timing before | the first run is void: pmon made every map thread wait for one lock. It runs again, into `rebuild-before-2/`, on the first build with the pmon fix; no rewritten boss merges before |
 | Lane 1, Hodir and XT-002 | rewritten and reviewed on `rr/hodir-xt002`: 2,785 lines of code became 1,905 and 2,332 became 1,522. Merges after the timing run |
 | Lanes 2 to 5 | run now, on branches from `rr/hodir-xt002` |
 | Lanes 9 and 10 | free: `rt/area-taunts` is merged and pulled (reports in `build-toc-wt/perf/_pmon/rebuild-refs/`) |
@@ -80,7 +80,7 @@ changes nothing: several Ulduar bosses already have one-line triggers, so they m
 5. **References**: the newest results under "Test runs" in each boss doc. Item level and coverage come from that window's
    report and traces when the boss is judged.
 6. **Timing before**: one window of 10 raids a boss with `pmon` on, right after window 225 and before any rewritten boss
-   merges. Rows: `build-toc-wt/perf/_pmon/timing_rows.py`, results in `rebuild-before/` beside it. All bosses fight at once, at
+   merges. Rows: `build-toc-wt/perf/_pmon/timing_rows.py`, results in `rebuild-before-2/` beside it. All bosses fight at once, at
    most 90 raids: compare the boss-prefixed rows' time per bot-second (seconds from the window report), not one
    boss's share of the total.
 7. **Each lane**: worktree `build-toc-wt/rr-<lane>`, branch `rr/<lane>`; map, rewrite, contract check, `pb-check`, native tests,
