@@ -10,6 +10,7 @@
 
 #include "HalionCarriers.h"
 #include "HalionCommon.h"
+#include "HalionHoming.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RSData.h"
@@ -39,14 +40,15 @@ constexpr float ON_TANK_WITHIN = 12.0f;
 constexpr float ARM_KEEP = 3.5f;
 constexpr float TURN_PLAY = 20.0f * DEG;
 constexpr uint32 TURN_AFTER_MS = 5000;
-constexpr float DRAGON_PLAY = 2.0f;
+constexpr float ANCHOR_PLAY = 0.1f;
 constexpr uint32 ARRIVAL_MS = 8000;
 constexpr uint32 METEOR_FALLS_MS = 6500;
 constexpr uint32 ARMS_SPREAD_MS = 9000;
 constexpr float LATE_CARRIER_WITHIN = 18.0f;
 constexpr Point TANK_PLACE{3141.05f, 532.55f};
-constexpr float HOME_PLAY = 3.0f;
-constexpr float PULL_BACK_OUT = 20.0f;
+constexpr float HOME_PLAY = 5.0f;
+constexpr float LEAD_APART = 14.0f;
+constexpr float NO_VOLLEYS = 60.0f;
 constexpr float METEOR_BLAST = 13.5f;
 constexpr float FLAME_KEEP = 4.0f;
 constexpr float PATCH_RADIUS = 6.0f;
@@ -79,12 +81,26 @@ void FlipFlank(HalionState& state)
     Restamp(state);
 }
 
-void FollowDragon(HalionState& state, uint32 now)
+void SteerOutside(HalionState& state, Player* bot, uint32 now)
+{
+    Player* tank = HolderOf(state, bot, Duty::PhysicalTank);
+    if (!IsDutyBot(tank) || state.meteor.onTank)
+    {
+        ReleaseDragon(state.physical);
+        return;
+    }
+
+    SteerDragon(state.physical, tank, HOME_PLAY, NO_VOLLEYS, FiresIn(state, HalionRealm::Physical, now),
+                ArmsAhead(state, now), now);
+}
+
+void FollowDragon(HalionState& state, Player* bot, uint32 now)
 {
     HalionDragon const& dragon = state.physical;
     if (state.flank == HalionFlank::None)
     {
-        state.ballDragon = dragon.at;
+        state.ballDragon = HALION_HOME;
+        state.ballFacing = Bearing(HALION_HOME, TANK_PLACE);
         state.flank = HalionFlank::Left;
         Restamp(state);
     }
@@ -92,13 +108,19 @@ void FollowDragon(HalionState& state, uint32 now)
     if (!dragon.active)
         return;
 
-    if (Distance(dragon.at, state.ballDragon) > DRAGON_PLAY)
+    Point const anchor = AnchorBy(state.ballDragon, dragon, now);
+    if (Distance(anchor, state.ballDragon) > ANCHOR_PLAY)
     {
-        state.ballDragon = dragon.at;
+        state.ballDragon = anchor;
         Restamp(state);
     }
 
-    bool const steady = !dragon.victim || state.meteor.onTank || OffAngle(dragon.facing, state.ballFacing) <= TURN_PLAY;
+    if (dragon.homing.leads && Distance(dragon.homing.to, BallCentre(state)) < LEAD_APART)
+        FlipFlank(state);
+
+    Player* victim = PlayerOf(bot, dragon.victim);
+    bool const steady = !victim || victim->isMoving() || dragon.homing.leads || state.meteor.onTank ||
+                        OffAngle(dragon.facing, state.ballFacing) <= TURN_PLAY;
     if (steady)
     {
         state.ballOffMs = 0;
@@ -249,7 +271,8 @@ void UpdateMeteor(HalionState& state, Player* bot, uint32 now)
 
 void UpdateBall(HalionState& state, Player* bot, std::vector<Player*> const& members, uint32 now)
 {
-    FollowDragon(state, now);
+    SteerOutside(state, bot, now);
+    FollowDragon(state, bot, now);
     LeaveLateCarriers(state, bot, now);
 
     std::vector<Player*> crew;
@@ -300,16 +323,18 @@ Point BallSlotOf(HalionState& state, Player* bot, uint32 now)
     return mine.slot;
 }
 
-Point TankStandOf(HalionState const& state, uint32 now)
+Point TankStandOf(HalionState const& state, Player* bot, uint32 now)
 {
     HalionMeteor const& meteor = state.meteor;
     if (meteor.onTank)
         return MeteorPending(state, now) ? meteor.tankFar : meteor.tankNear;
 
-    bool const strayed = state.physical.active && Distance(state.physical.at, HALION_HOME) > HOME_PLAY;
-    Point const stand =
-        strayed ? Polar(HALION_HOME, Bearing(state.physical.at, HALION_HOME), PULL_BACK_OUT) : TANK_PLACE;
-    return RsHalionPlan::ShiftStand(HALION_HOME, stand, FiresIn(state, HalionRealm::Physical, now), ArmsAhead(state, now),
-                                    ARM_KEEP);
+    HalionDragon const& dragon = state.physical;
+    if (dragon.homing.leads && dragon.victim == bot->GetGUID())
+        return dragon.homing.to;
+
+    Point const stand = Polar(state.ballDragon, Bearing(HALION_HOME, TANK_PLACE), Distance(HALION_HOME, TANK_PLACE));
+    return RsHalionPlan::ShiftStand(state.ballDragon, stand, FiresIn(state, HalionRealm::Physical, now),
+                                    ArmsAhead(state, now), ARM_KEEP);
 }
 }

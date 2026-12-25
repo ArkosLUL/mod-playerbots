@@ -38,6 +38,8 @@ constexpr std::array<float, 3> SLOT_ANGLES = {112.5f, 67.5f, 135.0f};
 constexpr float SLOT_REACHED = 3.0f;
 constexpr float SLOT_APART = 12.0f;
 constexpr float PATCH_APART = 5.0f;
+constexpr float BLAST_APART = 13.0f;
+constexpr float CURE_REACH = 36.0f;
 constexpr float ALONE_WITHIN = 13.0f;
 constexpr float HUMAN_OUT = 30.0f;
 constexpr uint32 LATE_MS = 8000;
@@ -53,11 +55,16 @@ bool Carries(Player* player, HalionRealm realm)
     return realm == HalionRealm::Physical ? HasCombustion(player) : HasConsumption(player);
 }
 
-std::vector<Circle> SlotHazards(HalionState const& state, Player* player, uint32 now)
+std::vector<Circle> SlotHazards(HalionState const& state, Player* player, std::vector<Player*> const& members,
+                                uint32 now)
 {
     std::vector<Circle> hazards = FiresIn(state, RealmOf(player), now);
     for (Circle& hazard : hazards)
         hazard.radius += PATCH_APART;
+
+    for (Player* member : LivingIn(members, HalionRealm::Physical))
+        if (member != player && !state.carriers.count(member->GetGUID()))
+            hazards.push_back({At(member), BLAST_APART});
 
     for (auto const& [guid, carrier] : state.carriers)
         if (guid != player->GetGUID())
@@ -68,6 +75,19 @@ std::vector<Circle> SlotHazards(HalionState const& state, Player* player, uint32
             hazards.push_back({gate, SLOT_APART});
 
     return hazards;
+}
+
+bool CanDispel(Player* player, Player* carrier)
+{
+    char const* name = IsDutyBot(player) ? HalionDispelName(player) : nullptr;
+    PlayerbotAI* ai = name ? GET_PLAYERBOT_AI(player) : nullptr;
+    uint32 const spellId = ai ? ai->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get() : 0;
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && player->HasSpell(spellId) && player->InSamePhase(carrier) &&
+           !player->GetSpellHistory()->HasCooldown(spellId) &&
+           info->CheckShapeshift(player->GetShapeshiftForm()) == SPELL_CAST_OK &&
+           static_cast<int32>(player->GetPower(POWER_MANA)) >= info->CalcPowerCost(player, info->GetSchoolMask()) &&
+           player->GetExactDist(carrier) <= DISPEL_RANGE && player->IsWithinLOSInMap(carrier);
 }
 
 void AimInside(HalionState& state, HalionCarrier& carrier, Player* player, std::vector<Player*> const& members,
@@ -104,20 +124,23 @@ void AimInside(HalionState& state, HalionCarrier& carrier, Player* player, std::
     state.slot.Set(player->GetGUID(), Spot(carrier.slot));
 }
 
-Point RimSlot(HalionState const& state, Player* player, uint32 now)
+Point RimSlot(HalionState const& state, Player* player, std::vector<Player*> const& members, uint32 now)
 {
     Point const from = At(player);
-    std::vector<Circle> const hazards = SlotHazards(state, player, now);
+    Point const ball = BallCentre(state);
+    bool const curesHimself = CanDispel(player, player);
+    std::vector<Circle> const hazards = SlotHazards(state, player, members, now);
     float const side = RsHalionPlan::Signed(RsHalionPlan::Bearing(state.ballDragon, from) - state.ballFacing) < 0.0f
                            ? -1.0f
                            : 1.0f;
-    auto const nearest = [&](std::vector<float> const& angles, Point& slot)
+    auto const nearest = [&](std::vector<float> const& angles, bool cured, Point& slot)
     {
         float best = std::numeric_limits<float>::max();
         for (float const angle : angles)
         {
             Point const point = Polar(MIDDLE, state.ballFacing + angle * DEG, SLOT_OUT);
-            if (Clear(point, hazards) && Distance(from, point) < best)
+            bool const reached = !cured || curesHimself || Distance(point, ball) <= CURE_REACH;
+            if (reached && Clear(point, hazards) && Distance(from, point) < best)
             {
                 best = Distance(from, point);
                 slot = point;
@@ -136,8 +159,8 @@ Point RimSlot(HalionState const& state, Player* player, uint32 now)
         ring.push_back(angle);
 
     Point slot = Polar(MIDDLE, state.ballFacing + side * SLOT_ANGLES.front() * DEG, SLOT_OUT);
-    if (!nearest(own, slot))
-        nearest(ring, slot);
+    if (!nearest(own, true, slot) && !nearest(ring, true, slot))
+        nearest(ring, false, slot);
 
     return slot;
 }
@@ -150,18 +173,6 @@ bool Alone(Player* player, std::vector<Player*> const& members)
                             return member != player && member->IsAlive() && member->InSamePhase(player) &&
                                    Distance(At(member), At(player)) < ALONE_WITHIN;
                         });
-}
-
-bool CanDispel(Player* player, Player* carrier)
-{
-    char const* name = IsDutyBot(player) ? HalionDispelName(player) : nullptr;
-    PlayerbotAI* ai = name ? GET_PLAYERBOT_AI(player) : nullptr;
-    uint32 const spellId = ai ? ai->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get() : 0;
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && player->InSamePhase(carrier) && !player->GetSpellHistory()->HasCooldown(spellId) &&
-           info->CheckShapeshift(player->GetShapeshiftForm()) == SPELL_CAST_OK &&
-           static_cast<int32>(player->GetPower(POWER_MANA)) >= info->CalcPowerCost(player, info->GetSchoolMask()) &&
-           player->GetExactDist(carrier) <= DISPEL_RANGE && player->IsWithinLOSInMap(carrier);
 }
 
 Player* PickDispeller(HalionState const& state, Player* carrier, std::vector<Player*> const& members)
@@ -248,7 +259,10 @@ void UpdateCarriers(HalionState& state, Player* bot, std::vector<Player*> const&
         if (realm == HalionRealm::Twilight)
             AimInside(state, carrier, member, members, now, true);
         else
-            carrier.slot = RimSlot(state, member, now);
+        {
+            carrier.slot = RimSlot(state, member, members, now);
+            carrier.flank = state.flank;
+        }
 
         state.carriers[member->GetGUID()] = carrier;
         state.slot.Set(member->GetGUID(), Spot(carrier.slot));
@@ -262,9 +276,11 @@ void UpdateCarriers(HalionState& state, Player* bot, std::vector<Player*> const&
 
         if (carrier.realm == HalionRealm::Twilight)
             AimInside(state, carrier, player, members, now, false);
-        else if (!carrier.ready && !Clear(carrier.slot, FiresIn(state, carrier.realm, now)))
+        else if (!carrier.ready && (!Clear(carrier.slot, FiresIn(state, carrier.realm, now)) ||
+                                    (carrier.flank != state.flank && !CanDispel(player, player))))
         {
-            carrier.slot = RimSlot(state, player, now);
+            carrier.slot = RimSlot(state, player, members, now);
+            carrier.flank = state.flank;
             state.slot.Set(guid, Spot(carrier.slot));
         }
 

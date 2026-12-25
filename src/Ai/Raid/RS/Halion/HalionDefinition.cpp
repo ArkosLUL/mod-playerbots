@@ -40,6 +40,7 @@ void DefineHalion(EncounterBuilder& e)
     e.Node<RsHalionCarryTrigger, RsHalionCarryAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
     e.Node<RsHalionCrossTrigger, RsHalionCrossAction>(ACTION_EMERGENCY + 4, EncounterRow::Mover);
     e.Node<RsHalionPortalTrigger, RsHalionPortalAction>(ACTION_EMERGENCY + 3, EncounterRow::Mover);
+    e.Node<RsHalionHaltTrigger, RsHalionHaltAction>(ACTION_EMERGENCY + 2, EncounterRow::Mover);
     e.Node<RsHalionLustTrigger, RsHalionLustAction>(ACTION_RAID + 12);
     e.Node<RsHalionExternalTrigger, RsHalionExternalAction>(ACTION_RAID + 11);
     e.Node<RsHalionRaidCoverTrigger, RsHalionRaidCoverAction>(ACTION_RAID + 10.5f);

@@ -15,7 +15,7 @@ Phase one is outside down to 75%, phase two inside down to 50%, phase three both
 
 | Ability (ids) | Script |
 |---|---|
-| Both dragons | Health 11.2M / 40.4M / 15.3M / 58.6M, times the server's raid boss modifier. Reach 18: **a tank within 20.8 yd never moves him.** Swing 1.5 s, about 7k / 20k / 9k / 35k on a geared tank (*est.*). Tauntable with diminishing returns; immune to control, roots and knockback. Berserk 8 min after the pull, in both realms |
+| Both dragons | Health 11.2M / 40.4M / 15.3M / 58.6M, times the server's raid boss modifier. Reach 18: **a tank within 20.8 yd never moves him.** Past that he runs at about 10 yd/s, right into a walking tank, and rests within 0.4 s of the tank standing still in reach. Swing 1.5 s, about 7k (*est.*) / 14-22k, one in ten over 25-36k / 9k / 35k (*est.*) on a geared tank. Tauntable with diminishing returns; immune to control, roots and knockback. Berserk 8 min after the pull, in both realms |
 | Breath 74525 fire, 74806 shadow | First after 10-15 s, then every 10-12 s, 2 s cast, no turning meanwhile: 17-22k / 26-34k / 26-34k / 39-51k in a 24° cone, 60° on 10N |
 | Cleave 74524 | Every 8-10 s, 75% of a swing on the tank and 9 more within 10 yd of him, front half only |
 | Tail Lash 74531 | Every 10 s, 82° behind him, 30 yd, 2 s stun. **95-130° off his facing nothing directional hits** |
@@ -52,10 +52,26 @@ gets it, a human inside counts for the inside.
   plate damage dealer. A raised player goes back in when the inside lacks a healer or has fewer than two
   damage dealers.
 
+## Keeping him home
+
+Both dragons are fought where they appear, in the room's middle. The raid starts 35 yd east, so the pull
+alone takes Halion about 20 yd off. `SteerHome` (`HalionPlan.h`, run by `HalionHoming.cpp`) brings him
+back:
+
+- **One lead.** When he rests more than 5 yd from home outside, 4 inside, or his tank has him in reach
+  there, the tank runs to a spot 8-19 yd past home on the far side, farther the nearer the dragon is, and
+  stops dead (`rs halion halt`) once the dragon passes within 3 yd of home. In simulation he rests within
+  4 yd of home in under 10 s from anywhere up to 38 yd off, the pull included.
+- **Only with time for it**: inside, a lead must end before the tank's walk for the next volley. Without
+  the time, or off home by less, the tank stands still, so that he rests where he is.
+- **The raid stands for the dragon at home** during a lead, else for the place he last rested, never for
+  one on the run. The ball changes flank when the lead spot is within 14 yd of it, and turns after his
+  facing only when his victim has stood still for 5 s.
+- A bot tank only: a human tank's dragon is followed, not steered.
+
 ## Outside
 
-- **Tank** 15 yd south of C, (3141.05, 532.55), alone in front. If Halion has left his home by 3 yd, his
-  tank walks him back.
+- **Tank** 15 yd south of the dragon's resting place, at home (3141.05, 532.55), alone in front.
 - **Ball.** Everybody else stands within 5 yd of one point, 15 yd out and 112° off his facing, on his
   left at the pull; melee on his side of it. Hunters stand 27-33 yd out on the same flank: with his
   reach, anything under 26 yd is too close for their shots.
@@ -64,9 +80,11 @@ gets it, a human inside counts for the inside.
   and 4 yd off live flames.
 - **Meteor on the tank**: 14 yd onto the diagonal away from the ball, 7 yd from the marker after the
   impact. His tail may point at the ball for 4 s, his mouth never does.
-- **Combustion**: the carrier runs to a slot 40 yd out on his own flank, clear of patches, portals and
-  the other carrier. Its cures are vetoed until it stands there, then one named dispeller acts, the
-  carrier itself first. After 8 s it is dispelled anywhere nobody is within 13 yd, after 12.5 s in any
+- **Combustion**: the carrier runs to a slot 40 yd out on his own flank, clear of patches, portals, the
+  other carrier and by 13 yd of everybody else outside (hunters stand far out too). One who can't cure
+  himself takes a slot within 36 yd of the ball, or no dispeller reaches him, and a new one when the ball
+  changes flank. Its cures are vetoed until it stands there, then one named dispeller acts, the carrier
+  itself first. After 8 s it is dispelled anywhere nobody is within 13 yd, after 12.5 s in any
   case; the ball changes flank for a carrier who won't leave it.
 
 ## Adds (25H)
@@ -85,15 +103,20 @@ gets it, a human inside counts for the inside.
 
 ## Inside
 
-- **Going in**: the twilight tank with one external, HoTs and a shield; the raid 2 s after him. If he
-  isn't in after 15 s, the next tank goes. No beam comes for 21 s.
+- **Going in**: the twilight tank with one external, HoTs and a shield; his healers 1 s after him, the
+  raid 2 s. He enters within 0.4 s of 75%, so the HoTs start 6 s and the external 2 s before it (with
+  adds: no Inferno and three Embers at most, else at the portal). If he isn't in after 15 s, the next
+  tank goes. No beam comes for 21 s.
 - **Tank** 16 yd out (14 to 19). From 4 s before a volley, once an orb gap has him in its middle, he
-  walks with it until the beams end.
+  walks with it until the beams end. **Right after a volley he goes to where that next walk will start**
+  (`TankWaitBearing`), the nearer way: leaving it to the last 4 s turns the dragon 30° and more just
+  before the volley, his mouth across the clump.
 - **Clump** on the dragon's left flank, 90° from the tank's bearing: melee 14.5 to 19.5 yd out, ranged
   and healers 19.5 to 24.5, hunters 27.5. It stands and casts while its gap holds, and moves on in short
   steps. On heroic it stands in the gap beside the tank's. Its gap is chosen from where the tank **will**
   stand when the beams start; chosen from where he stands now, members end up in the wrong gap. In
-  simulation it stays 3.2 yd or more off every beam and walks 35-43% of a volley.
+  simulation it stays 2.5 yd or more off every beam with the dragon up to 5 yd from home, and nobody
+  stands in the Cleave between volleys.
 - **A volley is never called late.** A breath can hold one back 2 s, and the next then follows in 27, so
   it is timed from when that one was due (`NextShot`). In simulation beams 2 s after the call miss the
   clump; 1 s before it they hit it on heroic.
@@ -116,8 +139,9 @@ gets it, a human inside counts for the inside.
   25-man, one after the other for 16 s on 10-man, where no healer is with him yet.
 - Leavers take the nearer portal if they reach it 1.2 s before a volley, else walk the volley first; a
   Consumption carrier goes once clean. The ball forms on the flank most come out on.
-- **Heroism** (`hal.lust`): one shaman a realm, once the dragon is on its tank and 80% of the realm's
-  people are there (15 s at most), inside with no volley within 5 s. A lone shaman casts inside at 52%.
+- **Heroism** (`hal.lust`): one shaman a realm, once the dragon is on its tank, 80% of the realm's people
+  are there and those still due to leave are at most a fifth of them, or the other shaman carries
+  Exhaustion out (15 s at most), inside with no volley within 5 s. A lone shaman casts inside at 52%.
   Class nodes never cast it here.
 - **Corporeality**: while a realm's own dragon stands at step 3 or lower, every second damage dealer
   there leaves him alone until step 4. Tanks spend a cooldown at step 7.
@@ -168,7 +192,9 @@ No cheat is left, not even a gated one.
 
 ## Known gaps
 
-- **Nothing here has run in a pull.** The planner (`HalionPlan.h`) is tested natively, the rest compiles.
+- **A dragon whose tank just died** turns on somebody in the clump or the ball and holds his mouth over it
+  until the next tank has him: one breath killed nine. Nobody carries him off the raid.
+- Heroic and 10-man have never been pulled.
 - The Inferno and Halion on one tank: if he dies there with cooldowns used, the twilight tank takes the
   Inferno in phase one, 15 yd from the ball; phase three then needs a new answer.
 - An Inferno loose on a damage dealer isn't brought to the tank; without a hunter he meets it with area
@@ -177,11 +203,13 @@ No cheat is left, not even a gated one.
 
 ## What a trace answers
 
-`tools/botobs/bosses/halion.py`; `--summary` prints clock, phases, adds and deaths.
+`tools/botobs/bosses/halion.py`; `--summary` prints clock, phases, cones, adds and deaths, `--guide` grades
+the settled tactics until half the raid is dead.
 
 | Question | Section | Keys |
 |---|---|---|
 | Where the 8 min went: damage per phase and realm, share into adds, seconds lost at 75% and 50% | `--clock` | `hal.phase`, `hal.realm` |
+| Each Cleave or breath on others, who held him then, how far he was from home and how long, how often he was led back | `--cones` | `hal.tank`, `hal.twitank`, `hal.lead` (1 outside, 2 inside, 3 both) |
 | Swing sizes against the estimate, breath on others, each tank's lowest health and buttons | `--tanks` | `hal.tank`, `hal.twitank`, `hal.defensive` |
 | Whom each meteor marked, hit and burned | `--meteors` | `hal.meteor` (1 ball, 2 tank, 3 elsewhere) |
 | Adds alive at each meteor, how long a wave lived, on whom the Inferno was, Ember health against 263k, each Grip and when the Ember tank had it | `--adds` | `hal.embers`, `hal.infernos`, `hal.grip` |
@@ -193,8 +221,28 @@ No cheat is left, not even a gated one.
 | Corporeality steps, 5 balanced | `--corporeality` | `hal.corpphys`, `hal.corptwi` |
 | Killing blows by phase and realm | `--deaths` | |
 
-No section reads `hal.duty` (the job dealt), `hal.ball` and `hal.clump` (the flank), `hal.slot` (a
-carrier's spot) or `hal.humancall`.
+No section reads `hal.duty` (the job dealt), `hal.ball` and `hal.clump` (the flank), `hal.face` (the
+facing the clump is planned for, in steps of 10°), `hal.slot` (a carrier's spot) or `hal.humancall`.
 
-The first pull settles: the 25H swing (35k) and Embers (263k), the marker's facing against its arms, the
-beams' speed, whether a carrier's death leaves a patch, how far Combustion throws.
+The first heroic pull settles the swing (35k) and Embers (263k); still open on normal: the marker's
+facing against its arms, the beams' speed, whether a carrier's death leaves a patch, how far Combustion
+throws.
+
+## Test runs
+
+Scenario `rs-halion` ([raid test runs](../../systems/raid-test-runs.md)): Baltharus, Saviana and
+Zarithrian set done in that order, the trash and all three despawned. The raid drops at (3156, 498.3,
+72.7), the first pull comes 45 s after it is ready. Tanks and healers: 25N 2 and 5, 10N 2 and 2, 25H 3
+and 5, 10H 2 and 3. Every 25-man raid has two shamans and two hunters, 10H two shamans, 10N neither for
+certain. Raid `rsn` (25N, 10N) wears what the heroic ICC pool wears, `rsh` (25H, 10H) everything but
+heroic Ruby Sanctum loot; no zone buff on any size.
+
+**Done** by the rule: 8 of 10 clean per roster design at 25N, then the same at 25H and the 10-man checks.
+**If clean heroic pulls run out of time, back to the user with the numbers** (§ Decisions).
+
+Baseline (25N, `0cbe79887`, one pull per design, three more spoiled by a server freeze): no kill, all
+wipes with 31-33 deaths; closest 34% (A), 26% (B), 49% (C); phase two after 1:18-1:42, phase three after
+2:38-3:30. Deaths over all six: Cleave 100, his swings 44, Dark Breath 22, Dusk Shroud 12, Consumption
+patches 4, a beam 1. Between volleys 26 twilight Cleaves reached the clump although a tank held him (59
+deaths), 25 of them after his facing had turned 30° or more. He was dragged up to 21 yd off home outside
+and 39 inside.

@@ -161,6 +161,13 @@ bool RsHalionBeamAction::Execute(Event /*event*/)
     return WalkFor(&GetHalionWalk<HalionStep::Beam>, MovementPriority::MOVEMENT_FORCED, true);
 }
 
+bool RsHalionHaltAction::Execute(Event /*event*/)
+{
+    bot->StopMoving();
+    AI_VALUE(LastMovement&, "last movement").clear();
+    return true;
+}
+
 bool RsHalionStandAction::Execute(Event /*event*/)
 {
     return WalkFor(&GetHalionWalk<HalionStep::Stand>, MovementPriority::MOVEMENT_COMBAT, false);

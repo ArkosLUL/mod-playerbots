@@ -505,10 +505,11 @@ struct TankWalk
 };
 
 constexpr float GAP_MIDDLE = PI / 4.0f;
+constexpr float VOLLEY_KNOWN = 40.0f;
 
 inline float TankBearingAtStart(Cutter const& cutter, Volley const& volley, Point dragon, Point tank, float early)
 {
-    if (volley.startsIn <= 0.0f)
+    if (volley.startsIn <= 0.0f || volley.startsIn > VOLLEY_KNOWN)
         return Bearing(dragon, tank);
 
     float const idle = std::max(volley.startsIn - early, 0.0f);
@@ -535,6 +536,91 @@ inline TankWalk FollowGap(Cutter const& cutter, Volley const& volley, Point drag
     walk.moves = true;
     walk.bearing = Bearing(dragon, Polar(cutter.pivot, bearing, out));
     return walk;
+}
+
+inline float TankWaitBearing(Cutter const& cutter, Volley const& volley, Point dragon, float bearing, float out,
+                             float early)
+{
+    constexpr float NEAREST = 60.0f * DEG;
+    constexpr float FARTHEST = 87.0f * DEG;
+    constexpr float GOAL = 74.0f * DEG;
+    if (volley.startsIn <= early || volley.startsIn > VOLLEY_KNOWN)
+        return bearing;
+
+    Point const at = Polar(dragon, bearing, out);
+    float const lead = Lead(cutter, QUARTER, at, volley.startsIn - early);
+    if (lead >= NEAREST && lead <= FARTHEST)
+        return bearing;
+
+    float const ahead = GOAL - lead > QUARTER / 2.0f ? GOAL - lead - QUARTER : GOAL - lead;
+    float const turned = Bearing(cutter.pivot, at) + cutter.Way() * ahead;
+    return Bearing(dragon, Polar(cutter.pivot, turned, Distance(cutter.pivot, at)));
+}
+
+struct Chaser
+{
+    Point at;
+    float speed = 10.0f;
+    bool rests = true;
+};
+
+struct Homing
+{
+    bool leads = false;
+    Point to;
+};
+
+enum class Steer : uint8_t
+{
+    Stand,
+    Lead,
+    Halt
+};
+
+inline Point LeadSpot(Point home, Chaser const& dragon, float tankSpeed)
+{
+    constexpr float CHASES_FROM = 20.0f;
+    constexpr float NOTICES = 0.2f;
+    constexpr float NEAREST = 8.0f;
+    constexpr float FARTHEST = 19.0f;
+    float const off = Distance(home, dragon.at);
+    float const out = CHASES_FROM - off + tankSpeed * (off / std::max(dragon.speed, 1.0f) - NOTICES);
+    return Polar(home, Bearing(dragon.at, home), std::clamp(out, NEAREST, FARTHEST));
+}
+
+inline Steer SteerHome(Homing& homing, Point home, float play, Chaser const& dragon, Point tank, float tankSpeed,
+                       float calm)
+{
+    constexpr float PASSES_HOME = 3.0f;
+    constexpr float REACHES = 19.0f;
+    constexpr float SETTLES = 2.0f;
+    float const speed = std::max(tankSpeed, 1.0f);
+    float const off = Distance(home, dragon.at);
+    bool const strayed = off > play;
+    bool const reached = Distance(tank, dragon.at) <= REACHES;
+    if (!strayed && (dragon.rests || (reached && off <= PASSES_HOME)))
+        homing.leads = false;
+    else if (strayed && (dragon.rests || (reached && !homing.leads)))
+    {
+        Point const to = LeadSpot(home, dragon, speed);
+        if (homing.leads || Distance(tank, to) / speed + SETTLES <= calm)
+            homing = {true, to};
+    }
+
+    if (homing.leads)
+        return Steer::Lead;
+
+    return reached && !dragon.rests ? Steer::Halt : Steer::Stand;
+}
+
+inline Point AnchorOf(Point anchor, Point home, Chaser const& dragon, Homing const& homing)
+{
+    constexpr float PLAY = 2.0f;
+    constexpr float RUNAWAY = 12.0f;
+    if (homing.leads)
+        return home;
+
+    return Distance(anchor, dragon.at) > (dragon.rests ? PLAY : RUNAWAY) ? dragon.at : anchor;
 }
 
 struct ClumpRules
@@ -693,7 +779,7 @@ inline Point HoldInGap(Cutter const& cutter, Point from, float seconds)
 
 inline Point ClumpStep(Cutter const& cutter, Volley const& volley, Point from, Point place, float speed)
 {
-    constexpr float WALK_KEEP = 3.0f;
+    constexpr float WALK_KEEP = 3.4f;
     constexpr float STAY = 0.8f;
     constexpr float AIM = 0.6f;
     return WalkMeetsBeam(cutter, volley, from, place, speed, WALK_KEEP, STAY)
