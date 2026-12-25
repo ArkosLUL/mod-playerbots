@@ -152,6 +152,7 @@ void DefineSartharion(EncounterBuilder& e)
     e.Block("sartharion wave leap hold", Role::Dps, Rule<&LeapHeldByWave>, Family::Charge, {"killing spree"});
     e.Block("sartharion drake front hold", Role::Dps, Rule<&DrakeLeadsIntoHisFront>, Family::Reach | Family::Charge,
             {"reach melee", "killing spree"});
+    e.Block("sartharion stand walk hold", Role::Dps, Rule<&WalksToStand>, Family::Reach, CHASE_NAMES);
     e.OwnMovement("sartharion off-tank movement", Role::Tank, Rule<&OffTankPlaced>, Family::Attack);
     e.OwnMovement("sartharion main tank movement", Role::MainTank, Rule<&MainTankOnBoss>, Family::Attack);
     e.Block("sartharion tank charge hold", Role::Tank, Rule<&TankPlaced>, Family::Charge);
