@@ -498,28 +498,28 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   ahead to 4-5%, wrongly followed casts to none. The switch is `51aca15d6`, alone in its commit.
   With it off the forecast counts no healer's answer, so the Lich King's tanks press their
   saves more often: read saves beside tank deaths in the comparison.
-- Being built: 421's last two, Festergut r15 and Putricide's phase three (r40), with items 9 to
-  11 of [g-predict.PLAN.md](g-predict.PLAN.md) part 4 (`rt/predict-r3-putricide` in
-  `rt-polish-professor-putricide`). Window 219 doesn't wait for it (425).
+- Merged 2026-12-25, pulled first in window 220: 421's last two, Festergut r15 (prediction left out, nobody
+  dies) and Putricide's phase three r40, with items 9 to 11 of [g-predict.PLAN.md](g-predict.PLAN.md) part 4
+  `ec63cfd84`; Blood Prince Council r22 (427; changes 1, 2, 3's first half, 4 and 6) `7a4835dc6`, its nodes
+  43-47 navprobed: 5 and the looser threat brake are round 23. The comparison's setting
+  `Playerbots.RaidPredictiveHealingAlternate` `a2aea4f09` goes out with `51aca15d6` before the upstream PR.
 - For the next report, questions: Pain Suppression or Hand of Sacrifice for the Assembly's tank
   that has no button left for a Fusion Punch (27 and 26 of 31 deaths from full health at 213
   in the replay); a main tank's cooldown on a Flame Breath over his whole health (4 to 2
   deaths at 200; the lane recommends no).
-- Being built too: Blood Prince Council r22 (427, `rt/polish-blood-prince-council-r22` in
-  `rt-polish-icecrown-gunship-battle`), changes 1, 2, 3's first half, 4 and 6; 5 and the looser
-  threat brake are round 23.
+- Lanes running: Halion r1 (`rt/polish-halion-r1` in `rt-polish-vezax`), Sindragosa r37
+  (`rt/polish-sindragosa-r37`).
 - **Windows of 250-300 raids, back to back, with two lanes beside them** (426), job files in the
-  scratchpad's `window219/`:
-  - **219**, running since 2026-12-25 09:52 on `0cbe79887` (code of `b8de7eba4`): Putricide r39 and
-    Sindragosa r36 at 25H and 25N, the Lich King r45 25N, Yogg-Saron r2 with Freya, Algalon r52,
-    Anub'arak r44, Ruby Sanctum's first 8 jobs (`rsn1`-`rsn3` and `rsh1`-`rsh3` made the same day).
-  - **220**: Yogg-Saron r2 with no Keeper (`uld-yogg-alone`), Blood-Queen r22 and Rotface r15 at 25H
-    and 25N, XT-002 r15 and the Assembly r13 with `uld` and with `os` rosters (213), Sartharion r6,
-    Malygos r4 (normal Phase 1).
-  - **221**, on a build with the lanes merged by then: the comparison (424), 60 pulls each of the
-    Lich King 25H and Thorim, with Festergut r15 and Putricide r40; and Malygos' speed kill (r3),
-    whose setting is on for this window alone, since no normal Malygos is pulled in it.
-  - Then the lower gear of 421 for Festergut and Putricide, each window on the newest build.
+  scratchpad's `window219/` to `window222/`:
+  - **219**, 2026-12-25 09:52-10:46 on `0cbe79887`. Freezes at 07:56 and 08:11-08:14 UTC voided pulls,
+    Yogg-Saron's with Freya all of them; the runner repeated the rest.
+  - **220**, since 10:54 on `7a4835dc6`: Yogg-Saron r2 with Freya, then with no Keeper (`uld-yogg-alone`);
+    Putricide r40, the Council r22, Blood-Queen r22 and Rotface r15 at 25H and 25N.
+  - **221**: the comparison (424), 60 pulls each of the Lich King 25H and Thorim; Malygos' speed kill (r3),
+    both settings on for this window alone; Festergut with `toc` and `uld` rosters (245, 226); XT-002 r15
+    with `uld` and `os` (213).
+  - **222**: the Lich King r45 25N, the Assembly r13 with `uld` and `os`, Sartharion r6, Malygos r4,
+    Putricide r40 with `toc` and `uld` rosters.
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - For the lower gear, probed 2026-12-25, the `uld` (not 7, 13 and 15, whose templates disagree with
   their characters), `toc` and `os` rosters stand at tier 16, 16 and 14. Put them back to 14, 15
