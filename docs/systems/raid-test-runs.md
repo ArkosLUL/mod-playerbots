@@ -370,7 +370,9 @@ walk, one movement rule's run of steps, by standing still where it began:
   end;
 - `reach`: what it then had to hit, or most of what it healed, would have
   been out of reach within 3 s;
-- `job`: the rule is in the reader's `WALK_JOBS`, `{rule: job}`;
+- `job`: the rule is in the reader's `WALK_JOBS`, `{rule: job}`. Each bot is
+  judged alone, so a walk that protects the others, such as spreading before
+  a Defile, belongs there;
 - `early`: hit or out of reach only later; `not`: neither. Both count as not
   needed.
 

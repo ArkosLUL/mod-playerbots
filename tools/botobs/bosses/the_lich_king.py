@@ -5283,7 +5283,8 @@ def show_guide(trace: Trace) -> None:
         print(f"    {name:<13} {value}  [{threshold}]  {verdict}")
 
 
-WALK_JOBS = {"icc lich king plague walk": "carries the plague", "icc lich king frostmourne": "inside Frostmourne"}
+WALK_JOBS = {"icc lich king plague walk": "carries the plague", "icc lich king frostmourne": "inside Frostmourne",
+             "icc lich king defile": "spreads for Defile"}
 
 
 def walk_areas(trace: Trace) -> list[Area]:
