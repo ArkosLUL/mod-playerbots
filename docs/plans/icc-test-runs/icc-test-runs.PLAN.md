@@ -512,8 +512,10 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
   the far shadow), its hides navprobed.
 - Merged 2026-12-25, for window 223: Halion r1 `50e0707f4` (his mouth off the raid, one lead home, heals
   at the entry), its places navprobed on map 724.
-- Lanes running: Valithria r21 (`rt/polish-valithria-dreamwalker-r21` in `rt-polish-sindragosa`, 429),
-  Lady Deathwhisper's first half of 431 (`rt-polish-vezax`).
+- Merged 2026-12-25, for window 223: Valithria r21 `37b29464c` (429; tanks at the pillars, free tank by his
+  stand, pet heals that finish), its places navprobed.
+- Lanes running: Sindragosa r38 (`rt/polish-sindragosa-r38` in `rt-polish-sindragosa`, 432 a and b), Lady
+  Deathwhisper's first half of 431 (`rt-polish-vezax`).
 - **Windows of 250-300 raids, back to back, with two lanes beside them** (426), job files in the
   scratchpad's `window219/` to `window222/`:
   - **219**, 2026-12-25 09:52-10:46 on `0cbe79887`. Freezes at 07:56 and 08:11-08:14 UTC voided pulls,
@@ -549,16 +551,31 @@ Most of it is spoiled, below. **State at the PC's shutdown (2026-12-25, 01:00):*
       19% left, 7:49. All 14 burns before the third Vortex had 4 pools and 11 ended at 1 health; of the
       31 later ones 7 had 4. 46 of 233 sparks reached him (92 of 175). Next round: burn before the
       third Vortex more often, and keep a fourth spark while three warlocks hold three.
-  - **222** on `9e5afc2f4`: the Lich King r45 25N, Sindragosa r37 25H, the Assembly r13 with `uld` and
-    `os`, Sartharion r6, Putricide r40 with `toc` and `uld` rosters, Festergut with the same (245,
-    226), Yogg-Saron with no Keeper again. After it: 10 Sartharion timing raids of the session "OS
-    strategy simplification" on the same build, then its `rt/os-rebuild` merges and 223 pulls Sartharion
-    again.
-  - **223**: Malygos r4 with the speed kill off, Sartharion on the rebuild, Halion r1, whatever merged.
-  - Next lanes as one gets free: Sindragosa r38 (432 a, b, on 222's pulls), Halion r2 (432 c, on 223's), Lady
-    Deathwhisper's second half (2a with 3b and 7, 10), the Lich King (Infest under predictive healing, then phase one),
-    Yogg-Saron's Immortal Guardians with Freya and with no Keeper, Malygos' speed kill r5, the Council
-    r23, Algalon, Thorim's bursts, Blood-Queen normal (damage).
+  - **222**, 13:43-15:07 on `9e5afc2f4`, 120 raids at once. World updates of 2-3.3 s (13:47, 13:56,
+    14:06-14:08) spoiled most early pulls, with other sessions' containers on 4-8 cores beside it; at 14:30:01
+    the world thread computed for 8.1 s, cause unknown (`freezewatch.py` records its call stack since).
+    Kills in brackets count spoiled pulls too:
+    - **Yogg-Saron with no Keeper: 13 of 30, all valid** (A 6, B 4, C 3), kills at 9:48-12:01. 16 of 17 wipes
+      ended under 10%, most at 1-3%, at 10:22-13:34, to Immortal Guardians (619 deaths): time decides.
+    - Festergut r15 at 245: 30 of 30 clean, 4:40; at 226 0 of 27, his 5 min berserk with 6-13% left.
+    - Putricide r40 at 245: 4 of 4 clean (22 of 60); at 226 1 of 14, 10 min berserk with 3-36% left.
+    - The Assembly r13 at 226: 24 of 24 clean (59 of 60), 4:30; at 213 4 of 9 (26 of 59), High Voltage 834
+      deaths with only Steelbreaker left, a Fusion Punch death in 27 of 59 pulls.
+    - Sartharion r6: 20 of 20 clean (54 of 54), 4:10.
+    - Sindragosa r37 25H: 5 of 13, 3 clean (25 of 60; 15 of 30 before), Frost Aura 631 deaths.
+    - The Lich King r45 25N: 4 valid, no kill in 60, best 38%, over the edge by a Val'kyr 662 deaths.
+    After it: 10 Sartharion timing raids of the session "OS strategy simplification" on the same build, then its
+    `rt/os-rebuild` merges and 223 pulls Sartharion again.
+  - **223**, at most 90 raids at once and a third pull a pool, so fewer pulls are lost: Valithria r21 and Lady
+    Deathwhisper r24 (25H, 25N), Sartharion on the rebuild, Malygos r4 with the speed kill off, Halion r1 (25N
+    on `rsn1`-`rsn3`, 25H on `rsh1`-`rsh3`, five pulls each). Its build turns off mod-dungeon-scale's
+    "summons take their summoner's level" (the user, 2026-12-25): level 80 adds of a level 83 boss have 9.7%
+    less health, level 82 ones 3.3%, so add fights do not compare with earlier windows one to one. Then the other 27
+    `rsn` and 27 `rsh` pools get created (rs-tests.PLAN.md step 8), between windows.
+  - Next lanes as one gets free: Yogg-Saron's Immortal Guardians with no Keeper and with Freya (on 222's
+    pulls), Halion r2 (432 c, on 223's), Lady Deathwhisper's second half (2a with 3b and 7, 10), the Lich King
+    once the user picked from [his study](../lich-king-video-study/lich-king-video-study.PLAN.md), Malygos' speed kill
+    r5, the Council r23, Algalon, Thorim's bursts, Blood-Queen normal (damage).
   - The 25H recordings of the Lich King, Putricide and Sindragosa (408) go beside them.
 - Seen in passing by the docs audit session's "Silent failures" list (2026-12-25): a ranged bot under the
   floor for 96 s on the Council's trash at (4532, 2736), an Algalon tank at z 332 for 26 s on a
