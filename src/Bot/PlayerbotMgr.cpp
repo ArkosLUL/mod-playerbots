@@ -109,7 +109,7 @@ void PlayerbotHolder::AddPlayerBot(ObjectGuid playerGuid, uint32 masterAccountId
     bool sameAccount = sPlayerbotAIConfig.AllowAccountBots && accountId == masterAccountId;
     Guild* guild = masterPlayer ? sGuildMgr->GetGuildById(masterPlayer->GetGuildId()) : nullptr;
     bool sameGuild = sPlayerbotAIConfig.AllowGuildBots && guild && guild->GetMember(playerGuid);
-    // Cheap checks first: the add class and linked account checks each hit the DB synchronously.
+    // Cheap checks first: the linked account check hits the DB synchronously.
     bool ownerAllowed = isRndbot || sameAccount || sameGuild ||
                         sRandomPlayerbotMgr.IsAddclassBot(playerGuid.GetCounter()) ||
                         (sPlayerbotAIConfig.AllowTrustedAccountBots && IsAccountLinked(accountId, masterAccountId));
