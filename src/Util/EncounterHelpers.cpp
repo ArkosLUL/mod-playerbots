@@ -1903,6 +1903,9 @@ char const* ClassTauntSpell(Player* bot)
             return nullptr;
     }
 }
+
+constexpr uint32 SPELL_CHALLENGING_SHOUT = 1161;
+constexpr uint32 SPELL_CHALLENGING_ROAR = 5209;
 }  // namespace
 
 bool CastClassTaunt(PlayerbotAI* botAI, Unit* target)
@@ -1916,6 +1919,27 @@ bool ClassTauntReady(PlayerbotAI* botAI)
     char const* taunt = ClassTauntSpell(botAI->GetBot());
     uint32 const spellId = taunt ? botAI->GetAiObjectContext()->GetValue<uint32>("spell id", taunt)->Get() : 0;
     return spellId && !botAI->GetBot()->GetSpellHistory()->HasCooldown(spellId);
+}
+
+uint32 ReadyAreaShout(Player* bot)
+{
+    uint32 const spellId = bot->getClass() == CLASS_WARRIOR ? SPELL_CHALLENGING_SHOUT
+                           : bot->getClass() == CLASS_DRUID ? SPELL_CHALLENGING_ROAR
+                                                            : 0;
+    if (!spellId || !bot->HasSpell(spellId) || bot->GetSpellHistory()->HasCooldown(spellId))
+        return 0;
+
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    return info && info->CheckShapeshift(bot->GetShapeshiftForm()) == SPELL_CAST_OK &&
+                   info->CalcPowerCost(bot, info->GetSchoolMask()) <= static_cast<int32>(bot->GetPower(POWER_RAGE))
+               ? spellId
+               : 0;
+}
+
+bool CastAreaShout(PlayerbotAI* botAI)
+{
+    // don't ask CanCastSpell here, players are immune to taunts so it always refuses the shout
+    return botAI->CastSpell(ReadyAreaShout(botAI->GetBot()), botAI->GetBot());
 }
 
 int32 SpellCooldownMs(Player* bot, uint32 spellId)
