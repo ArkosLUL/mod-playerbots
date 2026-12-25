@@ -111,6 +111,8 @@ was built, so **round 3 is not judged and its values are missing below**; the fi
 
 1. *Beacon and Earth Shield* went to the main tank or by distance, and the realms share their coordinates: Earth Shield
    never sat on the tank inside, Beacon 27% of phase two. Halion's own row now picks the tank of the caster's realm.
+   Sacred Shield too, without pulling it off the tank about to go in: in `724_17_halion_1798216473` it changed tanks
+   every second for 6 s there.
 2. *The paladin goes in, Discipline stays out* for phase two. He follows the tank after the adds, 20 s after 75% at the
    latest. The outside tank presses his button 2 s before 50%, one that cuts hits first.
 3. *Predictive healing*, heroic from 75% on, one prediction a realm. The Cleave's time comes from a new cast script. A

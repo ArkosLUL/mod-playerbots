@@ -343,7 +343,7 @@ Player* SnaredCarrier(HalionState const& state, Player* healer)
 
         Player* nearest = nullptr;
         for (Player* member : LivingIn(MembersOf(healer), HalionRealm::Twilight))
-            if (member != player && IsDutyBot(member) && IsHealer(member) &&
+            if (member != player && IsDutyBot(member) && IsHealer(member) && member->getClass() != CLASS_PALADIN &&
                 (!nearest || member->GetExactDist(player) < nearest->GetExactDist(player)))
                 nearest = member;
 

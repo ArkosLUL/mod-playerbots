@@ -200,6 +200,8 @@ and at the tank's place the blast reaches nobody else.
 - **Beacon of Light, Sacred Shield and Earth Shield sit on the tank of their caster's own realm**
   (`rs halion tank buff`, `HalionBuffs.cpp`), on the twilight tank already while both still wait outside. The
   class nodes, held here, pick the main tank or go by distance, and both realms share their coordinates.
+  Sacred Shield is on one target at a time: the one put on the twilight tank before he goes in stays there,
+  and a paladin gives none to a slowed carrier, else two rows pull it back and forth every second.
 - Lay on Hands stays with the class nodes (the user).
 
 ## Holding back, cooldowns, movement

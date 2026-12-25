@@ -23,11 +23,12 @@ struct TankBuff
     uint8 classId = 0;
     char const* spell = nullptr;
     bool ownCopy = false;
+    bool isPreHeal = false;
 };
 
-constexpr std::array<TankBuff, 3> TANK_BUFFS = {{{CLASS_PALADIN, "beacon of light", true},
-                                                 {CLASS_PALADIN, "sacred shield", false},
-                                                 {CLASS_SHAMAN, "earth shield", false}}};
+constexpr std::array<TankBuff, 3> TANK_BUFFS = {{{CLASS_PALADIN, "beacon of light", true, false},
+                                                 {CLASS_PALADIN, "sacred shield", false, true},
+                                                 {CLASS_SHAMAN, "earth shield", false, false}}};
 
 bool GoesInside(HalionState const& state, Player* bot)
 {
@@ -47,6 +48,13 @@ Player* TankOfRealm(HalionState const& state, Player* bot)
     Player* victim = dragon.active ? PlayerOf(bot, dragon.victim) : nullptr;
     return IsTankPlayer(victim) ? victim : nullptr;
 }
+
+bool IsOnTheNextTank(PlayerbotAI* botAI, HalionState const& state, Player* tank, char const* spell)
+{
+    Player* bot = botAI->GetBot();
+    Player* next = HolderOf(state, bot, Duty::TwilightTank);
+    return next && next != tank && next->InSamePhase(bot) && botAI->HasAura(spell, next, false, true);
+}
 }
 
 Player* GetHalionTankBuff(PlayerbotAI* botAI, std::string& spell)
@@ -61,12 +69,15 @@ Player* GetHalionTankBuff(PlayerbotAI* botAI, std::string& spell)
         return nullptr;
 
     for (TankBuff const& buff : TANK_BUFFS)
-        if (buff.classId == bot->getClass() && !botAI->HasAura(buff.spell, tank, false, buff.ownCopy) &&
-            botAI->CanCastSpell(buff.spell, tank))
-        {
-            spell = buff.spell;
-            return tank;
-        }
+    {
+        if (buff.classId != bot->getClass() || botAI->HasAura(buff.spell, tank, false, buff.ownCopy) ||
+            (buff.isPreHeal && IsOnTheNextTank(botAI, *state, tank, buff.spell)) ||
+            !botAI->CanCastSpell(buff.spell, tank))
+            continue;
+
+        spell = buff.spell;
+        return tank;
+    }
 
     return nullptr;
 }
