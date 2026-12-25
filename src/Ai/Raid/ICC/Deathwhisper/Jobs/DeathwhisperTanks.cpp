@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <iterator>
 #include <limits>
+#include <string>
 #include <vector>
 
 #include "DeathwhisperBrake.h"
@@ -17,6 +18,7 @@
 #include "DeathwhisperKite.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTargets.h"
+#include "DeathwhisperWaves.h"
 #include "LastMovementValue.h"
 #include "RaidDifficulty.h"
 #include "RaidObs.h"
@@ -32,6 +34,7 @@ namespace
 constexpr uint32 LDW_MD_UPDATE_MS = 200;
 constexpr uint32 LDW_MD_DUTY_TIMEOUT_MS = 5000;
 constexpr float LDW_MD_SHOT_REACH = 35.0f;
+constexpr int32 LDW_MD_COOLDOWN_MS = 30000;
 constexpr float LDW_STAND_BOOKED = 0.1f;
 
 using IcecrownHelpers::PlayerOf;
@@ -214,6 +217,19 @@ Player* EntranceReserve(Player* bot)
     return reserve;
 }
 
+bool MisdirectionKept(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LdwState const* state = bot->getClass() == CLASS_HUNTER ? LiveState(botAI) : nullptr;
+    if (!state || state->addTank.IsEmpty() || state->herTank.IsEmpty() || EntranceReserve(bot) != bot)
+        return false;
+
+    return LdwTwoFanaticsDue(*state, LDW_MD_COOLDOWN_MS) ||
+           std::any_of(state->adds.begin(), state->adds.end(),
+                       [bot, state](ObjectGuid guid)
+                       { return LdwFreshFanatic(*state, ObjectAccessor::GetCreature(*bot, guid)); });
+}
+
 bool KeepsSideDuty(Player* bot, LdwState const& state, ObjectGuid hunterGuid, ObjectGuid tankGuid, uint32 now)
 {
     Player* holder = PlayerOf(bot, hunterGuid);
@@ -228,15 +244,39 @@ bool KeepsSideDuty(Player* bot, LdwState const& state, ObjectGuid hunterGuid, Ob
     if (Misdirecting(holder))
         return true;
 
+    if (tankGuid == state.addTank && HeldByTank(unit))
+        return false;
+
     return getMSTimeDiff(since->second, now) <= LDW_MD_DUTY_TIMEOUT_MS && MisdirectReady(holder);
+}
+
+bool NeedsAddTankMisdirect(Player* bot, LdwState const& state, Player* addTank, Creature* add)
+{
+    PlayerbotAI* addTankAI = GET_PLAYERBOT_AI(addTank);
+    if (!addTankAI || add->GetEntry() != NPC_LDW_CULT_FANATIC || HeldByTank(add) || !LdwWaveAdd(state, add))
+        return false;
+
+    if (!LdwFreshFanatic(state, add))
+        return true;
+
+    auto const fanatics = std::count_if(state.adds.begin(), state.adds.end(),
+                                        [bot, &state](ObjectGuid guid)
+                                        {
+                                            Creature* other = ObjectAccessor::GetCreature(*bot, guid);
+                                            return other && other->IsAlive() &&
+                                                   other->GetEntry() == NPC_LDW_CULT_FANATIC &&
+                                                   LdwWaveAdd(state, other);
+                                        });
+    return fanatics > 1 && (!EncounterHelpers::ClassTauntReady(addTankAI) || CurrentTarget(addTankAI) != add);
 }
 
 void UpdateSideMisdirects(Player* bot, Creature* boss, LdwState& state, uint32 now)
 {
     bool const barrier = boss->HasAura(SPELL_LDW_MANA_BARRIER);
+    Player* const addTank = barrier ? nullptr : PlayerOf(bot, state.addTank);
     std::vector<ObjectGuid> done;
     for (auto const& [hunter, tank] : state.mdSide)
-        if (!barrier || !KeepsSideDuty(bot, state, hunter, tank, now))
+        if ((!barrier && tank != state.addTank) || !KeepsSideDuty(bot, state, hunter, tank, now))
             done.push_back(hunter);
 
     for (ObjectGuid const& hunter : done)
@@ -246,7 +286,7 @@ void UpdateSideMisdirects(Player* bot, Creature* boss, LdwState& state, uint32 n
         state.mdSideSince.erase(hunter);
     }
 
-    if (!barrier)
+    if (!barrier && !addTank)
         return;
 
     std::vector<Player*> const tanks = BotTanks(bot);
@@ -263,7 +303,7 @@ void UpdateSideMisdirects(Player* bot, Creature* boss, LdwState& state, uint32 n
                state.mdAdd == add;
     };
 
-    Player* const reserve = EntranceReserve(bot);
+    Player* const reserve = barrier ? EntranceReserve(bot) : nullptr;
     for (Player* member : MembersOnMap(bot))
     {
         if (member->getClass() != CLASS_HUNTER || member == reserve || !IsDutyBot(member) || IsDominated(member) ||
@@ -277,7 +317,11 @@ void UpdateSideMisdirects(Player* bot, Creature* boss, LdwState& state, uint32 n
         for (ObjectGuid const& guid : state.adds)
         {
             Creature* add = ObjectAccessor::GetCreature(*bot, guid);
-            Player* tank = add && add->IsAlive() && LdwHitsHard(add) ? sideTank(add->GetVictim()) : nullptr;
+            if (!add || !add->IsAlive() || !LdwHitsHard(add))
+                continue;
+
+            Player* tank = barrier ? sideTank(add->GetVictim())
+                                   : (NeedsAddTankMisdirect(bot, state, addTank, add) ? addTank : nullptr);
             if (!tank || dutyOn(guid) || member->GetExactDist2d(add) > LDW_MD_SHOT_REACH ||
                 !member->IsWithinLOSInMap(add) || LdwCappedOnAdd(member, add, true))
                 continue;
@@ -441,7 +485,7 @@ Player* LdwRedirectTank(PlayerbotAI* botAI)
 
     Player* bot = botAI->GetBot();
     Creature* boss = LdwBoss(botAI);
-    if (!boss || boss->HasAura(SPELL_LDW_MANA_BARRIER))
+    if (!boss || boss->HasAura(SPELL_LDW_MANA_BARRIER) || MisdirectionKept(botAI))
         return nullptr;
 
     Unit* victim = boss->GetVictim();
@@ -463,37 +507,28 @@ bool LdwDoorStand(PlayerbotAI* botAI, Position& spot)
     if (!boss || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return false;
 
-    std::vector<Player*> const tanks = BotTanks(bot);
-    LdwTankJob const job = LdwJobOf(bot, boss, tanks);
-    size_t side = 0;
-    bool waiting = false;
-    bool const front = job == LdwTankJob::Low || job == LdwTankJob::High || job == LdwTankJob::Spare;
-    if (front)
-        waiting = true;
-    else if (job == LdwTankJob::Adds && IsHeroic(bot) && IsRaid25Man(bot) && boss->GetVictim() != bot)
-    {
-        LdwState const* state = LiveState(botAI);
-        side = state ? state->waves & 1 : 0;
-        waiting = state != nullptr;
-    }
-
+    LdwTankJob const job = LdwJobOf(bot, boss, BotTanks(bot));
     bool standing = false;
-    if (waiting)
+    std::string name = "none";
+    if (job == LdwTankJob::Low || job == LdwTankJob::High || job == LdwTankJob::Spare)
     {
         Unit* pick = LdwTarget(botAI);
-        standing = !pick || pick == boss || (front && pick->GetVictim() == bot);
+        standing = !pick || pick == boss || pick->GetVictim() == bot;
+        if (standing)
+        {
+            spot = job == LdwTankJob::Spare ? LDW_FROST_TRAP_SPOT
+                                            : LDW_FRONT_SIDE_STANDS[job == LdwTankJob::High ? 1 : 0];
+            name = job == LdwTankJob::Spare ? "front" : (job == LdwTankJob::High ? "front high" : "front low");
+        }
     }
-
-    char const* name = "none";
-    if (standing && front)
+    else if (LdwState const* state = LiveState(botAI))
     {
-        spot = job == LdwTankJob::Spare ? LDW_FROST_TRAP_SPOT : LDW_FRONT_SIDE_STANDS[job == LdwTankJob::High ? 1 : 0];
-        name = job == LdwTankJob::Spare ? "front" : (job == LdwTankJob::High ? "front high" : "front low");
-    }
-    else if (standing)
-    {
-        spot = LDW_DOOR_STANDS[side];
-        name = side ? "high" : "low";
+        standing = state->addTank == bot->GetGUID() && !state->addTankStand.empty() && boss->GetVictim() != bot;
+        if (standing)
+        {
+            spot = state->addTankSpot;
+            name = state->addTankStand;
+        }
     }
 
     RaidObs::NoteDerived(bot, "ldw.door", name);
@@ -512,9 +547,10 @@ bool LdwDoorWalkStale(PlayerbotAI* botAI)
 
     Position const booked(last.lastMoveShort.GetPositionX(), last.lastMoveShort.GetPositionY(), last.lastMoveShort.GetPositionZ());
     auto bookedAt = [&booked](Position const& stand) { return booked.GetExactDist2d(stand) <= LDW_STAND_BOOKED; };
+    LdwState const* state = LiveState(botAI);
     bool const standWalk = bookedAt(LDW_FROST_TRAP_SPOT) ||
                            std::any_of(std::begin(LDW_FRONT_SIDE_STANDS), std::end(LDW_FRONT_SIDE_STANDS), bookedAt) ||
-                           std::any_of(std::begin(LDW_DOOR_STANDS), std::end(LDW_DOOR_STANDS), bookedAt);
+                           (state && !LdwIsEmpty(state->addTankSpot) && bookedAt(state->addTankSpot));
     if (!standWalk || LdwKitesDeformed(botAI))
         return false;
 
@@ -606,10 +642,10 @@ bool LdwHoldsDoor(PlayerbotAI* botAI)
     return LdwDoorStand(botAI, spot);
 }
 
-bool LdwBarrierHeld(PlayerbotAI* botAI)
+bool LdwKeepsMisdirection(PlayerbotAI* botAI)
 {
     Creature* boss = LdwBoss(botAI);
-    return boss && boss->HasAura(SPELL_LDW_MANA_BARRIER);
+    return boss && (boss->HasAura(SPELL_LDW_MANA_BARRIER) || MisdirectionKept(botAI));
 }
 
 void LdwUpdateMisdirect(PlayerbotAI* botAI, Creature* boss, LdwState& state)

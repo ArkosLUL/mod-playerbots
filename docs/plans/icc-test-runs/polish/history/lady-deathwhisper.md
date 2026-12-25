@@ -1980,3 +1980,76 @@ next door's add tank 25H 9 (5, not root-caused); reanimated 25H 6 (decision
 gaps); Bolts, Frost Trap, Aura Mastery, Vampiric Might, takeover, two tanks
 share her 25H 1 each; 25N takeover, two tanks, push 1 each; Frostbolt Volley
 90 (72 after her berserk).
+
+## Round 24 (on `9aed8c1b4`)
+
+**Read.** The analyst's report on windows 198 (25H, 25N) and 199 (25H), 30
+traces each; the video study's plan and phase 1 sheet, its replays `ldw-p1/r9.py`
+and scratch copies of them over both windows' 60 25H pulls and 19 10-man ones;
+the core's Shadow Cleave, shade and threat redirect code.
+
+**Verdict on R23.** Fresh hold: never-held fanatics killed 18 and 23 non-tanks
+(47; drop at 35 or more), works at 25H; 25N 2. Settle: spans off a tank she was
+on under 6 s 19 and 20 (25; lengthen at 15 or more), their deaths 17 and 33
+(39); berserk wipes 2 and 7 (over 6), push FAIL 13 and 11 (over 9). So the counts
+ask for a 5 s settle and a 5 s fresh hold. Neither was changed: this round's 4,
+5, 6 and 11 act on the same seconds, and two causes at once could not be told
+apart. Judge both again next window by the same limits.
+
+**Picked.** Proposals 1, 3a, 4, 5, 6, 8, 9 and 11 of
+[the study](../../../deathwhisper-video-study/deathwhisper-video-study.PLAN.md)
+(431), all at every size and difficulty; 1 answers a heroic-only mechanic.
+
+**Fixes.**
+
+1. Bystanders clear a shade's victim only once the shade's root is over
+   (`Jobs/DeathwhisperHazards.cpp`); its victim runs from the spawn as before.
+2. 3a: ranged over 10.5 yd from her hold fire from 100% of the top tank's threat
+   until under 90% (`LDW_FAR_THREAT_*`, `UpdateBrake`); melee, near ranged and
+   the fanatic cap keep 90% and 80%.
+3. 4: the push hold ends for the next wave (`PushBeatsNextWave` in
+   `State/DeathwhisperTick.cpp`, new note `ldw.rush`). Time needed: 0.5 s plus
+   her mana at 0.6 of her average drain, and 2 s spare. In the replay a plain
+   average drain with 1 s spare won 2 s if adds slowed the drain, this one 7.7 s
+   at 0.35, 0.5 and 0.75 of the average, with 4.1 breaks into a fresh wave
+   against 7.2. In the rush ranged take her first on normal too.
+4. 5: a redirect onto her tank or the pickup tank frees its hunter or rogue from
+   the open hold (`LdwRedirectsOntoHerTank`), her before adds when in reach; its
+   pet stays held. The tank is taken from the cast, as the core keeps it private,
+   and the redirect from its aura, as Vigilance keeps `HasRedirects` true.
+5. 6: melee skip an add not yet within 12 yd of a front stand or her, up to 12 s
+   after its first sighting (`StillWalkingIn`).
+6. 8: on the platform a bot walks back only with its target, for a healer a
+   tank, out of reach or sight, or a hunter too near (`WorksFromHere`).
+7. 9: bots can see the last cleave: the core calls the cast hook for every
+   creature, and 850 cleaves in 30 pulls came 13.9 s or more after the first
+   sighting and 9.5 s or more apart. Only a due cone moves a bot (`CleaveDue`); a
+   queued cleave counts as due, as it lands up to 11 s after its cast.
+8. 11: melee take adherents first in the push hold only; in the rush ranged are
+   back on her, so 42's fanatics first holds.
+9. Reader: `--backouts`, `ldw.rush` in `--barrier`; tested.
+
+Shared code touched: `Shared/ICCScripts.cpp` registers the new listener
+`Jobs/DeathwhisperScripts.cpp`. No new absolute place.
+
+**Back-outs**, per 30 pulls at 25H; now = windows 199/198 (25N). Read with
+`--backouts`.
+
+| Change | Back out over | Now |
+|---|---|---|
+| 1 | 24 blasts, 90 bystander hits or 4 dead | 12/5, 39/4, 1/0 (0) |
+| 3a | 8 deaths to her melee from 30 s after the break in kills, or ranged stopped 8% of that time | 4/5, 13.3/14.3% (2.9%) |
+| 4 | 5 breaks into a wave under 10 s old, or a median break past 3:10 | 7/6, 3:04/3:09 (0, 2:45) |
+| 5 | 17 deaths to her melee in the first 10 s | 22/20 (0) |
+| 6 | 1.2 adds alive at the next phase 1 spawn, or tanks dying to fanatics in phase 1 in 2 pulls | 0.38/0.83, 0/0 (0) |
+| 8 | ranged damage on her in phase 1 3% down, or more healer walks a pull | 15.5M/16.2M, 22/27 (8.6M, 15) |
+| 9 | 13 cleave hits a pull on non-tanks in phase 1 | 9.5/11.1 (2.2) |
+| 11 | 24 s median push hold | 20.6/23.5 (0) |
+
+Any of them goes if 25N loses the done rule.
+
+**Next window should show** at 25H: `ldw.rush` in pulls with a late last wave,
+breaks into a fresh wave at most 5, median break at most 3:05; redirects in the
+open hold mostly used (21 of 49 and 20 of 53, 25N 43 of 53); ranged stopped
+under 8%; phase 2 yards about 5,000 down; median pull under 7:50, wipes round
+her berserk under 2, clean 8 or more in every design; 25N clean 30.

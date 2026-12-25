@@ -14,6 +14,7 @@
 #include "DeathwhisperCommon.h"
 #include "DeathwhisperHazards.h"
 #include "DeathwhisperState.h"
+#include "DeathwhisperThreatDrop.h"
 #include "RaidCombatHelpers.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -28,6 +29,7 @@ constexpr uint32 LDW_SALVATION_UPDATE_MS = 200;
 constexpr uint32 LDW_SALVATION_TIMEOUT_MS = 3000;
 constexpr uint32 SPELL_LDW_HAND_OF_SALVATION = 1038;
 constexpr char const* LDW_SALVATION = "hand of salvation";
+constexpr float LDW_SALVATION_STOP_SHARE = 0.9f;
 
 using IcecrownHelpers::PlayerOf;
 
@@ -48,10 +50,18 @@ float CapShare(Player* member, std::vector<ObjectGuid> const& adds)
     return top;
 }
 
-bool Held(Player* member, LdwState const& state)
+float HeldShare(Player* member, Creature* boss, LdwState const& state)
 {
-    return member->IsAlive() && IsRaidDpsBot(member) && !IsDominated(member) &&
-           !member->HasAura(SPELL_LDW_HAND_OF_SALVATION) && CapShare(member, state.adds) > 0.0f;
+    if (!member->IsAlive() || !IsRaidDpsBot(member) || IsDominated(member) ||
+        member->HasAura(SPELL_LDW_HAND_OF_SALVATION))
+        return 0.0f;
+
+    float share = CapShare(member, state.adds);
+    if (boss->HasAura(SPELL_LDW_MANA_BARRIER))
+        return share;
+
+    float const stop = LdwHerStopShare(member, boss);
+    return stop >= LDW_SALVATION_STOP_SHARE && !LdwDropReady(member) ? std::max(share, stop) : share;
 }
 
 bool ReadySalvation(Player* paladin, Player* target)
@@ -84,7 +94,7 @@ bool Busy(Player* member, LdwState const& state)
 }
 }
 
-void LdwUpdateSalvations(PlayerbotAI* botAI, LdwState& state)
+void LdwUpdateSalvations(PlayerbotAI* botAI, Creature* boss, LdwState& state)
 {
     uint32 const now = getMSTime();
     if (state.salvationUpdatedMs && getMSTimeDiff(state.salvationUpdatedMs, now) < LDW_SALVATION_UPDATE_MS)
@@ -101,7 +111,8 @@ void LdwUpdateSalvations(PlayerbotAI* botAI, LdwState& state)
         auto const since = state.salvationSince.find(holderGuid);
         bool const stale =
             since == state.salvationSince.end() || getMSTimeDiff(since->second, now) > LDW_SALVATION_TIMEOUT_MS;
-        if (!holder || !holder->IsAlive() || IsDominated(holder) || !target || !Held(target, state) || stale ||
+        if (!holder || !holder->IsAlive() || IsDominated(holder) || !target ||
+            HeldShare(target, boss, state) <= 0.0f || stale ||
             LdwShadeLeadMs(holder, state).has_value())
             done.push_back(holderGuid);
         if (stale)
@@ -117,8 +128,11 @@ void LdwUpdateSalvations(PlayerbotAI* botAI, LdwState& state)
     std::vector<Player*> const members = MembersOnMap(bot);
     std::vector<std::pair<float, Player*>> held;
     for (Player* member : members)
-        if (Held(member, state) && !DutyOn(state, member->GetGUID()))
-            held.emplace_back(CapShare(member, state.adds), member);
+    {
+        float const share = HeldShare(member, boss, state);
+        if (share > 0.0f && !DutyOn(state, member->GetGUID()))
+            held.emplace_back(share, member);
+    }
 
     std::sort(held.begin(), held.end(), [](auto const& a, auto const& b) { return a.first > b.first; });
     for (auto const& entry : held)
@@ -159,6 +173,7 @@ Player* LdwSalvationDuty(PlayerbotAI* botAI)
         return nullptr;
 
     Player* target = PlayerOf(bot, duty->second);
-    return target && Held(target, *state) && ReadySalvation(bot, target) ? target : nullptr;
+    Creature* boss = LdwBoss(botAI);
+    return target && boss && HeldShare(target, boss, *state) > 0.0f && ReadySalvation(bot, target) ? target : nullptr;
 }
 }

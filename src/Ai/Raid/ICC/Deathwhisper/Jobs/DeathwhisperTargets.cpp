@@ -15,6 +15,7 @@
 #include "DeathwhisperPlatform.h"
 #include "DeathwhisperState.h"
 #include "DeathwhisperTanks.h"
+#include "DeathwhisperWaves.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
@@ -24,6 +25,9 @@ namespace IccDeathwhisper
 {
 namespace
 {
+constexpr int LDW_SHOOTER_LATER = 10;
+constexpr int32 LDW_TAUNT_COOLDOWN_MS = 8000;
+
 bool Usable(Player* bot, Unit* unit)
 {
     return unit && unit->IsAlive() && unit->IsInCombat() && !unit->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
@@ -144,6 +148,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
     bool const onBarrier = !melee && barrier && !push && (IsHeroic(bot) || rush);
     bool const meleeOnWaves = melee && barrier && !push;
     bool const fromPlatform = barrier && !push && LdwOnPlatformDuty(bot);
+    bool const shooter = state.waveGroup.count(bot->GetGUID()) != 0;
     bool const redirects = state.open.Get() && LdwRedirectsOntoHerTank(bot, state);
     if (redirects && Usable(bot, boss) && (!melee || bot->IsWithinMeleeRange(boss)))
     {
@@ -161,10 +166,12 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current,
         if (!Usable(bot, add))
             continue;
 
-        int const tier = meleeOnWaves ? MeleeBarrierTier(add) : AddTier(add, physical);
+        int tier = meleeOnWaves ? MeleeBarrierTier(add) : AddTier(add, physical);
+        if (tier >= 0 && shooter && !LdwIsAdherent(add))
+            tier += LDW_SHOOTER_LATER;
         if (tier < 0 || (onBarrier && !OnlyRangedCanTake(add, physical)) ||
-            (fromPlatform && !LdwPlatformReaches(bot, add)) || (melee && LdwIsDeformed(add)) ||
-            (meleeOnWaves && add != current && StillWalkingIn(state, boss, add)))
+            (fromPlatform && !LdwPlatformReaches(bot, state, add)) || (melee && LdwIsDeformed(add)) ||
+            (meleeOnWaves && add != current && StillWalkingIn(state, boss, add)) || LdwLeavesWaveAdd(bot, state, add))
             continue;
 
         if (LdwCappedOnAdd(bot, add, add == current))
@@ -304,8 +311,10 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
         return boss;
     }
 
+    bool const waveTank = state.addTank == bot->GetGUID();
     Creature* loose = nullptr;
     Creature* grab = nullptr;
+    Creature* caster = nullptr;
     Unit* held = nullptr;
     Unit* endangered = nullptr;
     float endangeredShare = 0.0f;
@@ -316,6 +325,14 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
         Creature* add = ObjectAccessor::GetCreature(*bot, guid);
         if (!Usable(bot, add))
             continue;
+
+        if (waveTank && LdwIsAdherent(add) && LdwWaveAdd(state, add))
+        {
+            if (!HeldByTank(add) && bot->GetExactDist2d(add) <= LDW_TAUNT_RANGE &&
+                (!caster || bot->GetExactDist2d(add) < bot->GetExactDist2d(caster)))
+                caster = add;
+            continue;
+        }
 
         if (add->GetVictim() == bot)
         {
@@ -380,6 +397,12 @@ Unit* TankPick(PlayerbotAI* botAI, Creature* boss, LdwState const& state, Unit* 
     {
         why = "loose";
         return loose;
+    }
+
+    if (caster && tauntReady && LdwNextWaveMs(state) > LDW_TAUNT_COOLDOWN_MS)
+    {
+        why = "loose";
+        return caster;
     }
 
     if (held)

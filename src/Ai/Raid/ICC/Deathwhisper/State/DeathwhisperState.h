@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERSTATE_H
 #define PLAYERBOTS_ICCDEATHWHISPERSTATE_H
 
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -109,6 +110,15 @@ struct LdwState
     bool pushDone = false;
     RaidObs::ObsValue<bool> push{"ldw.push"};
     RaidObs::ObsValue<bool> rush{"ldw.rush"};
+
+    ObjectGuid addTank;
+    RaidObs::ObsGuidSet waveGroup{"ldw.wavegroup"};
+    RaidObs::ObsValue<bool> waveHelp{"ldw.wavehelp"};
+    RaidObs::ObsValue<bool> packed{"ldw.pack"};
+    uint32 groupWave = 0;
+    uint32 wavesUpdatedMs = 0;
+    Position addTankSpot;
+    std::string addTankStand;
 
     std::unordered_map<ObjectGuid, LdwCleaveStand> cleaveStands;
     std::unordered_map<ObjectGuid, uint32> cleaveSearchMs;

@@ -61,6 +61,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Node<IccLadyDeathwhisperVolleyCoverTrigger, IccLadyDeathwhisperVolleyCoverAction>(ACTION_RAID + 8.5f);
     e.Node<IccLadyDeathwhisperDefensiveTrigger, IccLadyDeathwhisperDefensiveAction>(ACTION_RAID + 8);
     e.Node<IccLadyDeathwhisperBoltKickTrigger, IccLadyDeathwhisperBoltKickAction>(ACTION_RAID + 7.5f);
+    e.Node<IccLadyDeathwhisperThreatDropTrigger, IccLadyDeathwhisperThreatDropAction>(ACTION_RAID + 7.3f);
     e.Node<IccLadyDeathwhisperCapSwapTrigger, IccLadyDeathwhisperCapSwapAction>(ACTION_RAID + 7.2f);
     e.Node<IccLadyDeathwhisperSplashStopTrigger, IccLadyDeathwhisperSplashStopAction>(ACTION_RAID + 7.15f);
     e.Node<IccLadyDeathwhisperPushStopTrigger, IccLadyDeathwhisperPushStopAction>(ACTION_RAID + 7.1f);
@@ -71,6 +72,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Node<IccLadyDeathwhisperPurgeTrigger, IccLadyDeathwhisperPurgeAction>(ACTION_RAID + 4.5f);
     e.Node<IccLadyDeathwhisperSalvationTrigger, IccLadyDeathwhisperSalvationAction>(ACTION_RAID + 4.4f);
     e.Node<IccLadyDeathwhisperTauntTrigger, IccLadyDeathwhisperTauntAction>(ACTION_RAID + 4);
+    e.Node<IccLadyDeathwhisperSecondTauntTrigger, IccLadyDeathwhisperSecondTauntAction>(ACTION_RAID + 3.95f);
     e.Node<IccLadyDeathwhisperStunTrigger, IccLadyDeathwhisperStunAction>(ACTION_RAID + 3.9f);
     e.Node<IccLadyDeathwhisperSnareTrigger, IccLadyDeathwhisperSnareAction>(ACTION_RAID + 3.8f);
     e.Node<IccLadyDeathwhisperPickupNitroTrigger, IccLadyDeathwhisperPickupNitroAction>(ACTION_RAID + 3.6f);
@@ -134,7 +136,8 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.Block("lady deathwhisper tank defensives", Role::Tank, &LdwFightLive, 0, HeldTankDefensiveNames());
     e.Block("lady deathwhisper tank cooldowns", Role::Tank, &LdwHoldsTankCooldowns, 0, LdwTankDamageCooldowns());
     e.Block("lady deathwhisper cover reserve", Role::Any, &LdwFightLive, 0, {"aura mastery", "divine sacrifice"});
-    e.Block("lady deathwhisper misdirection reserve", Role::Any, &LdwBarrierHeld, 0, {"misdirection on main tank"});
+    e.Block("lady deathwhisper misdirection reserve", Role::Any, &LdwKeepsMisdirection, 0,
+            {"misdirection on main tank"});
     e.Block("lady deathwhisper volley cover hold", Role::Any, &IsLdwVolleyCoverHeld, 0, RaidCoverClassNodes());
     e.OwnTargeting("lady deathwhisper targeting", Role::Any, &LdwOwnsTargeting);
 

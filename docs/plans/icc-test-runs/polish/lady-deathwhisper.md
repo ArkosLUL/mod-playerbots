@@ -17,7 +17,7 @@ turns onto non-tanks, tanks left in its reach, each kill, its snare duty and the
 snares and stuns on it, `--control` the fanatic stuns, side Misdirections,
 Hands of Salvation, cap swaps and fanatic shares, `--brake` the brake, the
 fanatic cap and the fresh hold, `--guide` the video guide's tactics,
-`--backouts` one pull's share of the number each round 24 change is backed out
+`--backouts` one pull's share of the number each change of 431 is backed out
 on), tests in
 `tools/botobs/tests/test_lady_deathwhisper.py`. Mechanics and decisions:
 `docs/raids/icecrown-citadel/lady-deathwhisper.md`. Older rounds:
@@ -57,47 +57,38 @@ Volley's 4 s slow is Magic. A bot mid-cast runs no triggers. Her combat reach
 is 6: Auto Shot needs 13.8 yd from her. No trace records an aura on a creature.
 The Touch of Insignificance swap taunt runs on normal only.
 
-**Barrier.** 25N breaks at a median 2:45 (2:37-3:43 on `9aed8c1b4`). 25H with
-the zone buff: 3:03 and 3:08 on `9aed8c1b4` (2:28-4:31), 3:08 on `ba5375e96`,
-3:46 on `7f46b4b07` (R20's hold). Her average drain from the pull is 0.44-0.67%
-a second at 25H, about 0.6 on the other sizes; with adds still up after the hold
-it is 1.5-3 times slower.
+**Barrier.** On `3d49bc45e` 25H with the zone buff breaks at a median 2:59, 25N
+2:45 on `9aed8c1b4`; 25H 3:03 and 3:08 there, 3:46 on `7f46b4b07` (R20's hold).
+Her average drain from the pull is 0.44-0.67% a second at 25H, about 0.6 on the
+other sizes; with adds still up after the hold it is 1.5-3 times slower.
 
-**What kills 25H on `9aed8c1b4`** (windows 199 and 198, 30 pulls each): 27 and
-23 kills at 6:55-9:41, median pull 7:53 and 8:16; nine of the ten wipes at
-9:54-10:25, round her berserk. Deaths: her melee 47 in 19 pulls and 85 in 22;
-Frostbolt Volley 35 and 84; Cult Fanatic melee 47 and 65. 22 and 20 of her melee
-deaths come in the first 10 s after the break, nearly all on ranged.
-Non-tanks killed by Cult Fanatics no tank ever held 18 and 23, lost ones 28 and
-42.
+**What costs 25H on `3d49bc45e`** (window 223, 30 pulls): 74 deaths, 34 to her,
+17 to fanatics. Her melee killed 15 non-tanks in the first 10 s after the break
+(10 warlocks, 5 mages) and 10 later than 30 s after it; fanatics 12 non-tanks in
+phase 2. Phase 2 is a median 219 s of a 6:38 kill (204-294): in it the raid runs
+to a wave every 45 s and back, and ranged stand at the threat stop 10%.
 
-**Status.** Done on `407177dd1` (R23's code, before the upstream merge
-`2b308c666`): 25N 30 kills clean, 25H 30 kills clean 10/9/8, 10N 30 clean, 10H
-28 kills clean 9/9/10. On `9aed8c1b4` (same boss code) 25N 30 kills clean, 25H
-clean 9/8/6 and 8/4/5: C short in both, B in one. `--guide` failing in 22 and 23
-of 30 at 25H, 13 at 25N. Round 24's build has not run.
+**Status.** Every design clean in every pull on `3d49bc45e` (R24): 25H 30 clean
+kills at a median 6:38, 25N 30 at 4:15. `--guide` fails a line in 17 of 30 at
+25H. 10-man last on `407177dd1`: 10N 30 clean, 10H 28 kills clean 9/9/10. R25's
+build has not run.
 
-**Open failures, ranked** (`--guide` FAIL on `9aed8c1b4`, windows 199/198 of 30
-at 25H):
+**Open failures, ranked** (`--guide` FAIL on `3d49bc45e`, of 30 at 25H):
 
-1. Kill length: nine of ten wipes end round her berserk. Round 24 aims at it.
-2. Her melee on dealers: 22/20 within 10 s of the break (round 24's 5), 19/20
-   spans off a tank she was on under 6 s with 17/33 deaths. Picked R4, R22, R23.
-3. Wave cleared before the push 13/11 (round 24's 4 and 11).
-4. Cult Fanatics on non-tanks: never held 18/23, lost 28/42 (next round's 7).
-5. No dominated player dies 6/5, 25N 5. Decision 290: next fix starts the area
-   hold earlier.
-6. Reanimated adds 0/8 (268), Divine Sacrifice 2/6: 19 of 28 casts had a shade
-   within 12 yd of its victim.
-7. Next door's add tank 3/4: in 107 of 373 waves he is still walking there, free
-   of adds in all but one. Next round's 2a moves his stand.
-8. Shades 3/1, Vampiric Might 2/2, takeover 1/2, Frost Trap 0/3, Blast 0/2,
-   pickup 1/0; 25N Bolts 4, Frost Resistance Aura 2, two tanks, lust, Frostbolt
-   rotation, Vampiric Might, Blast 1 each.
-9. Healers spend about half their phase 1 effective healing on non-tanks
+1. Phase 2 length and her melee on dealers (R25's 2a, 3b, 10).
+2. Wave cleared before the push 11 (13/11 on `9aed8c1b4`): 1 of them into a wave
+   under 10 s old, so mostly adds a hold gave up on.
+3. The second fanatic of a phase 2 wave: a median 6.4 s to a tank, never in 8 of
+   69 waves (R25's 7).
+4. No dominated player dies 5. Decision 290: next fix starts the area hold
+   earlier.
+5. Reanimated adds 2 (268), two tanks share her 2, shades 2, Blast 2, Bolts 1,
+   the add tank's stand 1.
+6. Healers spend about half their phase 1 effective healing on non-tanks
    (generic heal engine, not this boss's code).
 
-**Fixes in place** (verdicts on `9aed8c1b4`, 25H FAIL windows 199/198).
+**Fixes in place** (verdicts on `9aed8c1b4`, 25H FAIL windows 199/198, unless
+named).
 
 - R1 fanatic cap (`ldw.addcap`), R18 area retune and cap swap, R23 fresh hold
   (`ldw.fresh`): never-held kills 47 to 18/23, Cult Fanatic melee 66 to 47/65.
@@ -111,7 +102,8 @@ at 25H):
   class interrupt hold; R18 front stand (212), R19 side stands; R18 side
   Misdirection, Hand of Salvation (214), fanatic window from 60% (57), spare
   share, heal first.
-- R2 door stands, the 25H phase 2 add tank only: 3/4.
+- R2 door stands, the 25H phase 2 add tank only: 3/4, 1 on `3d49bc45e`; replaced
+  by R25.
 - R3 tank pick, R4 pickup tank, R19 13 yd reach: pickup 1/0.
 - R3/R4 phase 1 ranged on her (29): heroic only.
 - R7 bolt kick duty: Bolts 0/0, 25N 4. R9 spot interrupters, Frostbolt rotation
@@ -127,7 +119,9 @@ at 25H):
 - R22 open hold, R23 5 s plus the 3 s settle (`ldw.open`): spans off a tank under
   6 s 25 to 19/20, their deaths 39 to 17/33; back-outs met on count, left as they
   are for one round (Round 24).
-- R24 the study's 1, 3a, 4, 5, 6, 8, 9, 11 (431): not run yet.
+- R24 the study's 1, 3a, 4, 5, 6, 8, 9, 11 (431): median 25H kill 8:07 to 6:38 on
+  `3d49bc45e`. All work; 3a met its back-outs and stays, see Round 25.
+- R25 the study's 10, 3b, 7, 2a (431): not run yet.
 
 **Tried and rejected.**
 
@@ -148,6 +142,9 @@ at 25H):
   one), latest-wave cap, two-interval cap (`7f46b4b07`): push
   FAIL 25H 13 to 8, but holds up to 114 s moved the median break 3:08 to 3:46
   and 4 25H pulls into her berserk. Backed out in R21.
+
+- 2c in place of 2a, only a small group on each wave (replay, window 223): 208 s
+  against 188 s. 4 shooters instead of 3: 190 s.
 
 **User answers in force.** Three tanks, five healers at 25, two and two at 10
 (61). The video guide is the tactics source (62). The loop runs without
@@ -188,84 +185,86 @@ window shows normal loses by it (30). Healers within 40 yd of the tanks (41,
 the user's: 258). Melee kill a Reanimated Adherent, then fanatics, before
 adherents in phase 1 (42); the reanimated pickup and kill orders stay as built
 (268). mod-dungeon-scale keeps the mana percent on a rescale (43). The video
-study's 1 to 11 with 2a, 12 not built (431); 2a, 3b, 7 and 10 go in the next
-round together, a wave's group picked by who is nearest the threat stop, never
-by guid. The push hold is kept until over 2 25H berserk wipes in a window are
+study's 1 to 11 with 2a, 12 not built (431); a wave's group is picked by who is
+nearest the threat stop, never by guid; 10 replaces 212 from the push hold on,
+2a replaces 13 in phase 2. The push hold is kept until over 2 25H berserk wipes in a window are
 decided by its length (291). Dominated deaths keep polishing (290). Stuck rule
 waived for the Deformed kite (179) while each round's fix holds for its own
 cause. Done call: every size met it on `407177dd1`; no change may cost 25N.
 
 **Open questions.** None.
 
-## Round 24 (on `9aed8c1b4`)
+## Round 25 (on `3d49bc45e`)
 
-**Read.** The analyst's report on windows 198 (25H, 25N) and 199 (25H), 30
-traces each; the video study's plan and phase 1 sheet, its replays `ldw-p1/r9.py`
-and scratch copies of them over both windows' 60 25H pulls and 19 10-man ones;
-the core's Shadow Cleave, shade and threat redirect code.
+**Read.** Window 223's 30 25H traces, its 25N figures from the plan
+[lady-deathwhisper-r25-build](plans/lady-deathwhisper-r25-build.md), window
+199's 30 25H for comparison; the study's phase 2 replays, refitted to window 223
+(add health, 100/90% stop, real phase 2 219 s, model 222 s).
 
-**Verdict on R23.** Fresh hold: never-held fanatics killed 18 and 23 non-tanks
-(47; drop at 35 or more), works at 25H; 25N 2. Settle: spans off a tank she was
-on under 6 s 19 and 20 (25; lengthen at 15 or more), their deaths 17 and 33
-(39); berserk wipes 2 and 7 (over 6), push FAIL 13 and 11 (over 9). So the counts
-ask for a 5 s settle and a 5 s fresh hold. Neither was changed: this round's 4,
-5, 6 and 11 act on the same seconds, and two causes at once could not be told
-apart. Judge both again next window by the same limits.
+**Verdict on R24.** Works in every design: 25H 30 clean kills, median 8:07 to
+6:38, 25N 30 clean. No change goes.
 
-**Picked.** Proposals 1, 3a, 4, 5, 6, 8, 9 and 11 of
-[the study](../../deathwhisper-video-study/deathwhisper-video-study.PLAN.md)
-(431), all at every size and difficulty; 1 answers a heroic-only mechanic.
+- 1, 4, 5, 6, 9, 11: inside their limits (2 blasts, 1 break into a fresh wave,
+  15 early deaths, 0.38 adds left, 9.0 cleaves, 23.6 s hold).
+- 8: ranged damage on her in phase 1 is lower only because the phase is shorter:
+  85.5k a second to the break against 83.8k in window 199. Stays.
+- 3a: over both lines, 10 late deaths (8) and ranged stopped 10.1% (8%). It
+  contributes, it is not the cause alone: the 10 come from 6 turns off a live
+  tank 37-184 s after the break. In 3 or 4 of them a ranged at 90-100% of the
+  tank's threat had come within about 10 yd of her, where the core turns her at
+  110%, and 5 of 6 came as a wave spawned and `reach spell` walked ranged past
+  her; window 199, at 90%, had 3 such turns. 3b drops exactly those dealers and
+  2a ends most of the walks, so 3a stays with 3b beside it.
 
-**Fixes.**
+**Replay of 2a, asked for first.** Phase 2 at 25H: today 222 s, 3b alone 216, 2a
+alone 212, 2a with 3b 188 (190 with half the splash, 194 with none; 4 shooters
+190); waves cleared in 30-34 s, 0 adds at the next spawn. Over the 10 s bar, so
+it is built.
 
-1. Bystanders clear a shade's victim only once the shade's root is over
-   (`Jobs/DeathwhisperHazards.cpp`); its victim runs from the spawn as before.
-2. 3a: ranged over 10.5 yd from her hold fire from 100% of the top tank's threat
-   until under 90% (`LDW_FAR_THREAT_*`, `UpdateBrake`); melee, near ranged and
-   the fanatic cap keep 90% and 80%.
-3. 4: the push hold ends for the next wave (`PushBeatsNextWave` in
-   `State/DeathwhisperTick.cpp`, new note `ldw.rush`). Time needed: 0.5 s plus
-   her mana at 0.6 of her average drain, and 2 s spare. In the replay a plain
-   average drain with 1 s spare won 2 s if adds slowed the drain, this one 7.7 s
-   at 0.35, 0.5 and 0.75 of the average, with 4.1 breaks into a fresh wave
-   against 7.2. In the rush ranged take her first on normal too.
-4. 5: a redirect onto her tank or the pickup tank frees its hunter or rogue from
-   the open hold (`LdwRedirectsOntoHerTank`), her before adds when in reach; its
-   pet stays held. The tank is taken from the cast, as the core keeps it private,
-   and the redirect from its aura, as Vigilance keeps `HasRedirects` true.
-5. 6: melee skip an add not yet within 12 yd of a front stand or her, up to 12 s
-   after its first sighting (`StillWalkingIn`).
-6. 8: on the platform a bot walks back only with its target, for a healer a
-   tank, out of reach or sight, or a hunter too near (`WorksFromHere`).
-7. 9: bots can see the last cleave: the core calls the cast hook for every
-   creature, and 850 cleaves in 30 pulls came 13.9 s or more after the first
-   sighting and 9.5 s or more apart. Only a due cone moves a bot (`CleaveDue`); a
-   queued cleave counts as due, as it lands up to 11 s after its cast.
-8. 11: melee take adherents first in the push hold only; in the rush ranged are
-   back on her, so 42's fanatics first holds.
-9. Reader: `--backouts`, `ldw.rush` in `--barrier`; tested.
+**Changes**, all from the plan, in its order.
 
-Shared code touched: `Shared/ICCScripts.cpp` registers the new listener
-`Jobs/DeathwhisperScripts.cpp`. No new absolute place.
+1. **10** (`Jobs/DeathwhisperPlatform.cpp`): from the push hold on, ranged stand
+   on the floor, casters 26-29 yd from her place on the platform, hunters 35;
+   every size and difficulty. They walk once, for the break: ranged stood a
+   median 10 yd from her at it, and all 15 early deaths were ranged.
+2. **3b** (`Jobs/DeathwhisperThreatDrop.cpp`, `ldw.drop`;
+   `DeathwhisperSalvation.cpp`): from 90% of the tank's threat, before a
+   ranged's stop at 100%, as the turns came from 90-100%. Salvation from 90% of
+   the own stop, nearest first, skipping who has a drop ready.
+3. **7** (`Jobs/DeathwhisperWaves.cpp`, `DeathwhisperTanks.cpp`, `ldw.taunt2`):
+   a second taunt by class, the hunter's Misdirection on the other fanatic, one
+   hunter keeping it for two-fanatic waves, the death knight's grip.
+4. **2a** (`Jobs/DeathwhisperWaves.cpp`, `ldw.wavegroup`, `ldw.wavehelp`,
+   `ldw.pack`), 25H only, the one mode with waves in phase 2. The three shooters
+   walk because adherents stop 35 yd out; the add tank walks to gather and turn
+   the fanatics; everybody else stands and casts. Ranged whose walk passes her
+   are picked last, for the turns above.
+5. Reader: `--backouts` lines for the four; `--guide` takes the new stand and
+   leaves ranged off the platform out from the push hold; tested.
 
-**Back-outs**, per 30 pulls at 25H; now = windows 199/198 (25N). Read with
-`--backouts`.
+No shared code touched.
+
+**New places**, map 631, z 49.5: waiting (-598, 2199.13), (-598, 2223.13);
+casters (-613, 2197.13), (-613, 2225.13), (-609, 2197.13), (-609, 2225.13);
+hunters (-603, 2197.13), (-603, 2225.13), (-605.5, 2192.63), (-605.5, 2229.63).
+Players stood within 1.5 yd of each 850 times or more in window 223, at z
+49.4-49.9. Sight from them to her at (-634.7, 2211.4, 52) past the torch posts
+is not checked; without it a bot walks into sight as before.
+
+**Back-outs**, per 30 pulls at 25H, by `--backouts`:
 
 | Change | Back out over | Now |
 |---|---|---|
-| 1 | 24 blasts, 90 bystander hits or 4 dead | 12/5, 39/4, 1/0 (0) |
-| 3a | 8 deaths to her melee from 30 s after the break in kills, or ranged stopped 8% of that time | 4/5, 13.3/14.3% (2.9%) |
-| 4 | 5 breaks into a wave under 10 s old, or a median break past 3:10 | 7/6, 3:04/3:09 (0, 2:45) |
-| 5 | 17 deaths to her melee in the first 10 s | 22/20 (0) |
-| 6 | 1.2 adds alive at the next phase 1 spawn, or tanks dying to fanatics in phase 1 in 2 pulls | 0.38/0.83, 0/0 (0) |
-| 8 | ranged damage on her in phase 1 3% down, or more healer walks a pull | 15.5M/16.2M, 22/27 (8.6M, 15) |
-| 9 | 13 cleave hits a pull on non-tanks in phase 1 | 9.5/11.1 (2.2) |
-| 11 | 24 s median push hold | 20.6/23.5 (0) |
+| 10 | not under 15 deaths to her melee in the first 10 s, or a median push hold over 24 s | 15, 23.6 s |
+| 3b | 8 deaths to her melee from 30 s after the break, or ranged stopped 8% of that time | 10, 10.1% |
+| 7 | 12 non-tanks killed by fanatics in phase 2, or a median second fanatic past 6 s | 12, 6.4 s (never in 8 of 69) |
+| 2a | a median phase 2 over 189 s, 5 cleave hits a pull on melee, adds left at a spawn in 5 waves, or 12 non-tanks killed by adds in phase 2 | 219 s, 0.7, 0 of 132, 12 |
 
-Any of them goes if 25N loses the done rule.
+Any goes if a design falls under 8 clean of 10, or a median kill passes 6:38 at
+25H or 4:15 at 25N. Where window 223 is already better than the study's line,
+its figure is the line.
 
-**Next window should show** at 25H: `ldw.rush` in pulls with a late last wave,
-breaks into a fresh wave at most 5, median break at most 3:05; redirects in the
-open hold mostly used (21 of 49 and 20 of 53, 25N 43 of 53); ranged stopped
-under 8%; phase 2 yards about 5,000 down; median pull under 7:50, wipes round
-her berserk under 2, clean 8 or more in every design; 25N clean 30.
+**Next pulls should show** at 25H: phase 2 at most 189 s, kills near 6:10; 6 or
+fewer early and 4 or fewer late deaths to her melee; ranged stopped about 5%;
+the second fanatic on a tank by 4 s. At 25N only 10 and 3b act: phase 2 at most
+96 s.

@@ -23,6 +23,8 @@
 #include "DeathwhisperSalvation.h"
 #include "DeathwhisperShadeEscape.h"
 #include "DeathwhisperStuns.h"
+#include "DeathwhisperThreatDrop.h"
+#include "DeathwhisperWaves.h"
 #include "EncounterHelpers.h"
 #include "RaidCombatHelpers.h"
 #include "ICCSharedHelpers.h"
@@ -366,6 +368,27 @@ bool IccLadyDeathwhisperCapSwapAction::Execute(Event /*event*/)
         Attack(pick);
 
     RaidObs::Note(bot, "ldw.capswap", pick && pick != swing ? "swap" : "stop");
+    return true;
+}
+
+bool IccLadyDeathwhisperThreatDropAction::Execute(Event /*event*/)
+{
+    char const* spell = LdwThreatDrop(botAI);
+    if (!spell || !botAI->CastSpell(spell, bot))
+        return false;
+
+    RaidObs::Note(bot, "ldw.drop", spell);
+    return true;
+}
+
+bool IccLadyDeathwhisperSecondTauntAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Unit* target = LdwSecondTaunt(botAI, spell);
+    if (!target || !botAI->CastSpell(spell, target))
+        return false;
+
+    RaidObs::Note(bot, "ldw.taunt2", spell);
     return true;
 }
 

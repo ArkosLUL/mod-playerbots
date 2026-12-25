@@ -22,6 +22,11 @@ namespace IccDeathwhisper
 {
 namespace
 {
+bool FarFrom(Player* member, Creature* boss)
+{
+    return !PlayerbotAI::IsMelee(member) && member->GetExactDist2d(boss) > LDW_FAR_THREAT_YARDS;
+}
+
 bool AreaCappedOn(Player* bot, Unit* add)
 {
     if (!LdwHitsHard(add) || !HeldByTank(add))
@@ -60,23 +65,31 @@ bool OwnStopDue(PlayerbotAI* botAI, Creature* boss)
 }
 }
 
+float LdwHerThreatShare(Player* member, Creature* boss)
+{
+    float top = 0.0f;
+    for (Player* other : MembersOnMap(member))
+        if (other != member && IsTankPlayer(other))
+            top = std::max(top, boss->GetThreatMgr().GetThreat(other));
+
+    return top > 0.0f ? boss->GetThreatMgr().GetThreat(member) / top : 0.0f;
+}
+
+float LdwHerStopShare(Player* member, Creature* boss)
+{
+    return LdwHerThreatShare(member, boss) / (FarFrom(member, boss) ? LDW_FAR_THREAT_CAP : LDW_THREAT_CAP);
+}
+
 void UpdateBrake(Player* bot, Creature* boss, LdwState& state)
 {
     bool hold = false;
     if (IsDutyBot(bot) && IsRaidDpsBot(bot) && !boss->HasAura(SPELL_LDW_MANA_BARRIER))
     {
-        float top = 0.0f;
-        for (Player* member : MembersOnMap(bot))
-            if (member != bot && IsTankPlayer(member))
-                top = std::max(top, boss->GetThreatMgr().GetThreat(member));
-
-        float const own = boss->GetThreatMgr().GetThreat(bot);
-        bool const distant = !PlayerbotAI::IsMelee(bot) && bot->GetExactDist2d(boss) > LDW_FAR_THREAT_YARDS;
+        bool const distant = FarFrom(bot, boss);
         float const cap = distant ? LDW_FAR_THREAT_CAP : LDW_THREAT_CAP;
         float const release = distant ? LDW_FAR_THREAT_RELEASE : LDW_THREAT_RELEASE;
-        float const share = state.braked.count(bot->GetGUID()) ? release : cap;
         hold = (state.open.Get() && !LdwRedirectsOntoHerTank(bot, state)) ||
-               (top > 0.0f && own > 0.0f && own >= share * top);
+               LdwHerThreatShare(bot, boss) >= (state.braked.count(bot->GetGUID()) ? release : cap);
     }
 
     if (hold)

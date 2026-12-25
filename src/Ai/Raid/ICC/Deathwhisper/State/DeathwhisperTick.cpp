@@ -24,6 +24,7 @@
 #include "DeathwhisperStateWrite.h"
 #include "DeathwhisperStuns.h"
 #include "DeathwhisperTanks.h"
+#include "DeathwhisperWaves.h"
 #include "DynamicObject.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -273,6 +274,7 @@ void LdwTick(PlayerbotAI* botAI)
     Scan(state, bot, boss);
     LdwBreakShadeCasts(bot, state);
     LdwUpdatePickup(bot, boss, state);
+    LdwUpdateWaves(bot, boss, state);
     LdwUpdateFanaticShare(bot, boss, state);
     LdwUpdateCleaveStand(botAI, state);
     LdwUpdateHealerStand(botAI, state);
@@ -284,7 +286,7 @@ void LdwTick(PlayerbotAI* botAI)
     LdwEndIceBlock(bot, state);
     LdwUpdateStuns(botAI, state);
     LdwUpdateSnares(botAI, state);
-    LdwUpdateSalvations(botAI, state);
+    LdwUpdateSalvations(botAI, boss, state);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);
 }

@@ -230,6 +230,24 @@ public:
     bool Execute(Event event) override;
 };
 
+class IccLadyDeathwhisperThreatDropAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper threat drop";
+
+    IccLadyDeathwhisperThreatDropAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class IccLadyDeathwhisperSecondTauntAction : public Action
+{
+public:
+    static constexpr char const* Name = "icc lady deathwhisper second taunt";
+
+    IccLadyDeathwhisperSecondTauntAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class IccLadyDeathwhisperStunAction : public Action
 {
 public:

@@ -32,7 +32,7 @@ bool LdwDoorWalkStale(PlayerbotAI* botAI);
 bool LdwHoldsDoor(PlayerbotAI* botAI);
 bool LdwDragsToCenter(PlayerbotAI* botAI);
 bool LdwCenterWalk(PlayerbotAI* botAI, Position& spot);
-bool LdwBarrierHeld(PlayerbotAI* botAI);
+bool LdwKeepsMisdirection(PlayerbotAI* botAI);
 bool LdwPickupNitroDue(PlayerbotAI* botAI);
 bool LdwTakeoverWindow(PlayerbotAI* botAI);
 bool LdwHoldsTankCooldowns(PlayerbotAI* botAI);
