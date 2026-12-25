@@ -136,7 +136,7 @@ same counts, the core's taunt, threat and immunity code, r68's log.
 4. Probes `yogg.flip` (threat at each turn), `army`, `armyturn`; the reader's `--survival` reads them, with both baselines.
 
 No new coordinates on map 603. Shared code: none (one paragraph in `docs/engine/pitfalls.md`). The same refused shout is in
-`FreyaTanks.cpp`, `AlgalonActions.cpp`, `AnubarakActions.cpp` and `HalionAdds.cpp`: theirs to fix.
+`FreyaTanks.cpp`, `AlgalonActions.cpp`, `AnubarakActions.cpp`, `HalionAdds.cpp` and `RSMiniboss.cpp`: theirs to fix.
 
 **Next window should show** (30 pulls each, `--survival --window <report>`)
 

@@ -265,6 +265,9 @@ Position const& YoggSaronPileSpot(Player* tank)
 
 bool YoggSaronPileHolds(Player* bot, Unit* guardian)
 {
+    if (YoggSaronArmyHolds(guardian))
+        return false;
+
     Player* victim = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
     return !victim || victim == bot || !PlayerbotAI::IsTank(victim);
 }
@@ -467,7 +470,7 @@ Player* YoggSaronVigilanceTarget(PlayerbotAI* botAI)
 bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding)
 {
     Player* tank = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
-    if (YoggSaronAreaTaunted(guardian))
+    if (YoggSaronAreaTaunted(guardian) || YoggSaronArmyHolds(guardian))
         tank = YoggSaronAreaTauntOwner(guardian);
 
     if (!tank || !PlayerbotAI::IsTank(tank))

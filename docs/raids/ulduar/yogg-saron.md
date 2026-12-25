@@ -939,8 +939,8 @@ then, and 64486 stacks per caster.
 - **Army of the Dead is kept for the last seconds. User call** (`YoggSaronElectArmy`; `YoggSaronArmyTurn`, native
   test): one bot death knight, no tank, raises it under 10% of Yogg once a pile is as deadly as
   [the area taunts](#a-protected-raider-takes-the-piles) ask, with no area taunt running, no beacon's mark out and no
-  other army up. The elected one saves its runes, and Empower Rune Weapon waits for it all phase 3. Tanks leave a
-  Guardian on a ghoul alone.
+  other army up. The elected one saves its runes, and Empower Rune Weapon waits for it all phase 3. Tanks neither
+  taunt nor hit a Guardian on a ghoul, and dealers measure their threat on it against the tank it goes back to.
   - Earlier in phase 3 its ghouls held 7-12 Guardians for 40 s and dropped them together, and 5 of 11 pulls lost their
     first tank within 25 s. In the first brain trip, where every army went before, it bought no damage: frost knights
     fell behind the other melee there, unholy gained as much.
